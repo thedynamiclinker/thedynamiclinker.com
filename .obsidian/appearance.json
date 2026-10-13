@@ -1,0 +1,25 @@
+{
+  "cssTheme": "Everforest",
+  "theme": "obsidian",
+  "accentColor": "",
+  "enabledCssSnippets": [
+    "code",
+    "font-mono",
+    "font-phoenician",
+    "font-serif",
+    "font-size",
+    "hide-properties",
+    "howto",
+    "image",
+    "ld",
+    "proto",
+    "tags",
+    "font-general"
+  ],
+  "textFontFamily": "Noto Sans",
+  "interfaceFontFamily": "Noto Sans",
+  "monospaceFontFamily": "Noto Sans Mono",
+  "baseFontSize": 18,
+  "baseFontSizeAction": true,
+  "nativeMenus": false
+}
