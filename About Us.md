@@ -43,11 +43,11 @@ The difference lies in one word: Tools.
 
 All companies with finite funding and finite time face the decision of where to invest the time and energy of their team.
 
-But software is less tangible than a building or a bridge, so even the best C-Suite and management team often misses how much more efficient their builders could be if their builders didn't also have to build their own tools. The master builder does not make the hammer, the drill, the circular saw, or the crane.
+But software is less tangible than a building or a bridge, so even the best C-Suites and management teams often miss how much more efficient their engineering teams could be if their builders didn't also have to build their own tools. The master builder does not make the hammer, the drill, the circular saw, or the crane. The best engineers have the skills required to make their own tools, but doing so is rarely the best use of their time.
 
-Ken Thompson and Dennis Ritchie, two of the most influential and productive developers in our field's history, had a brilliant manager named Doug McIlroy. Without a manager like him, their work on Unix and C may never have left Bell Labs. Thanks to him, their work still runs the world of technology, through latter day systems like Linux, and through the use of C to implement modern languages like python. McIlroy understood the importance of tools.
+Ken Thompson and Dennis Ritchie, two of the most influential and productive developers in our field's history, had a brilliant manager named Doug McIlroy. Without a manager like him, their work on Unix and C may never have left Bell Labs. Thanks to him, their work still runs the world of technology through latter day systems like Linux, and through the use of C to implement everything from modern operating system kernels to high level languages like python.
 
-It is now 56 years since Unix began, and 48 years since Doug summarized his philosophy of engineering in the following short list of principles:
+It is now 56 years since Unix began, and 48 years since McIlroy summarized his philosophy of engineering in the following short list of principles:
 
 - Make each program do one thing well. To do a new job, build afresh rather than complicate old programs by adding new "features".
 
@@ -63,13 +63,13 @@ It is not easy to find timeless principles in our field.
 
 But we believe that no engineering team in the half century since, nor any team in the modern era of LLMs, Agents, and AI can afford to neglect the importance of tools.
 
-As the baseline of what we call competence at our jobs increasingly becomes what would have been called super-human ten years ago, it is not we the humans whose hand will create the majority of what we make.
+As the baseline of what we call competence at our jobs increasingly becomes what would have been called super-human ten years ago, it is not We the Humans whose hand will create the majority of what we make.
 
-It is Tools.
+It is tools.
 
 To build a product, stop building products.
 
-It is now not unheard of for products built over years by top teams to be recreated in an afternoon by a clever dev with the right tools.
+It is now not unheard of for products built over years by top engineering teams to be recreated in an afternoon by a clever dev with the right tools.
 
 The reports of our field's death have been greatly exaggerated.
 
@@ -81,12 +81,16 @@ In our field, it is virtually impossible to beat whichever team is best able to 
 
 Tools alone determine how well we do that.
 
-If you'd like to know more about the status of your organization's software, past and present, we'd love to meet for a no obligation trial of two weeks.
+We specialize in making your engineers more productive, more efficient, less overwhelmed, and less frustrated. We do so without requiring engineers to standardize on top-down systems that threaten to break their preferred workflow or decrease the utility habits they've learned over years.
 
-If the first two weeks go well, we'd love to help your organization better achieve its goals by doing what we do best: investing in the long term success of your company by building tools to turn your organization's daily problems into effortless solutions.
+We founded LD to make life better for developers and for the organizations that depend on them.
 
-Contact us email or text for a free consultation.
+If you'd like a better large scale view of your organization from a software perspective, we'd love to meet for a no obligation trial of two weeks.
+
+If we enjoy working together during that time, we'd love to help your organization better achieve its goals by doing what we do best: investing in the long term success of your company by building tools to turn your organization's daily problems into effortless solutions.
+
+Contact us for a free consultation.
 
 email: root@thedynamiclinker.com
 linkedin: [thedynamiclinker](https://www.linkedin.com/company/thedynamiclinker)
-phone: 425-331-0322
+phone: +1-425-331-0322
