@@ -8,7 +8,7 @@ An apocalypse is an unveiling. We date this one to 2017, when [Attention Is All 
 
 ## How we got here
 
-A few of us went down to GitHub in a trench coat and got root on academia. That’s [the Root Enterprise story](https://github.com/thedynamiclinker/the-root-enterprise#readme), anyway. The idea is to put the work out in the open, where you can read it, where you can run it, and where you can tell us what’s wrong with it.
+A few of us went down to GitHub in a trench coat and got root on academia. That’s [the Root Enterprise story](https://github.com/the-root-enterprise#our-story), anyway. The idea is to put the work out in the open, where you can read it, where you can run it, and where you can tell us what’s wrong with it.
 
 ## Software people can work with
 
