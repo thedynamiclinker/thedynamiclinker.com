@@ -17,7 +17,9 @@ So, one day, when no one was looking, we snuck down to github in our best trench
 But we still got our hands on a damn good piece of real estate. So we had to make some webpages! Like this one you're looking at now. In order to tell you and other poor ignorant people all about the Root Enterprise and its various esteemed organizations. So that's what we're gonna do now. Come inside.
 
 Professionally,<br>
-Jason Wilkes (CEO & Founder), Ramya Kottapalli (COO & Founder), and YHWH (Old Testament God, Senior Software Developer)
+Jason Wilkes (CEO & Founder),<br>
+Ramya Kottapalli (COO & Founder),<br>
+and YHWH (Old Testament God, Senior Software Developer)
 
 ## Software people can work with
 
