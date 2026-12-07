@@ -1,0 +1,27 @@
+body {
+  margin: 0;
+  background: #f8f7f2;
+}
+
+.published-container {
+  min-height: 100vh;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font: 1.05rem / var(--line-height-normal, 1.65) var(--font-text, system-ui, sans-serif);
+}
+
+.markdown-preview-view {
+  max-width: var(--page-width, 740px);
+  margin-inline: auto;
+  padding: 2rem 1rem 4rem;
+}
+
+.markdown-preview-view :is(h1, h2, h3) { font-family: var(--heading-font, Georgia, serif); }
+.markdown-preview-view img { max-width: 100%; height: auto; }
+.markdown-preview-view a { color: var(--text-accent, #245c40); }
+.markdown-preview-view table { border-collapse: collapse; }
+.markdown-preview-view :is(th, td) {
+  padding: .35rem .6rem;
+  border: 1px solid var(--background-modifier-border, #ddd);
+  text-align: left;
+}
