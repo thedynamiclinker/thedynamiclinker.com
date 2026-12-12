@@ -1,0 +1,29 @@
+{
+  "name": "the-root-enterprise-site",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-07",
+  "compatibility_flags": ["global_fetch_private_origin"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "thedynamiclinker.com/*", "zone_name": "thedynamiclinker.com" },
+    { "pattern": "we.thedynamiclinker.com", "custom_domain": true },
+    { "pattern": "ew.thedynamiclinker.com", "custom_domain": true },
+    { "pattern": "us.thedynamiclinker.com", "custom_domain": true },
+    { "pattern": "su.thedynamiclinker.com", "custom_domain": true },
+    { "pattern": "nhs.thedynamiclinker.com", "custom_domain": true },
+    { "pattern": "new.thedynamiclinker.com", "custom_domain": true },
+    { "pattern": "ed.thedynamiclinker.com", "custom_domain": true },
+    { "pattern": "school.thedynamiclinker.com", "custom_domain": true },
+    { "pattern": "de.thedynamiclinker.com", "custom_domain": true },
+    { "pattern": "shell.thedynamiclinker.com", "custom_domain": true },
+    { "pattern": "old.thedynamiclinker.com", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./site",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}

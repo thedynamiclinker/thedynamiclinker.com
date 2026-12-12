@@ -154,3 +154,86 @@
     aspect-ratio: 1.9;
   }
 }
+
+.enterprise-level h4 {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.enterprise-level h4 a {
+  color: inherit;
+  text-underline-offset: .2em;
+}
+
+.enterprise-cell {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.org-output,
+.shell-pair {
+  margin: 0 clamp(.55rem, 2vw, 1.4rem) clamp(.85rem, 2.2vw, 1.6rem);
+}
+
+.org-output {
+  display: grid;
+  grid-template-columns: minmax(0, 4rem) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(.5rem, 2vw, 1.25rem);
+  border-top: 1px solid var(--paper-rule);
+  padding-block-start: .85rem;
+}
+
+.output-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: .15rem;
+  box-shadow: 0 3px 8px #18171436;
+}
+
+.output-portrait img {
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.org-output h5 { margin: 0; font: 400 clamp(1.2rem, 2.4vw, 2rem)/1.05 var(--serif); }
+.org-output p { margin: .35rem 0; font-size: .9rem; line-height: 1.4; }
+.org-output a { color: inherit; text-underline-offset: .16em; }
+.output-link { font-size: .78rem; font-weight: 650; }
+
+.shell-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid #4d414c;
+  border-radius: .4rem;
+  background: #27212b;
+  color: #fff5e9;
+  text-decoration: none;
+}
+
+.shell-pair > span {
+  display: grid;
+  grid-template-rows: 2rem auto 1fr;
+  align-items: center;
+  justify-items: center;
+  gap: .35rem;
+  padding: clamp(.45rem, 1.3vw, .95rem);
+  text-align: center;
+}
+
+.shell-pair > span + span { border-inline-start: 1px solid #68596a; }
+.shell-pair:hover { background: #443249; }
+.shell-pair:hover strong { text-decoration: underline; text-underline-offset: .15em; }
+.shell-pair img { width: 2rem; height: 2rem; object-fit: contain; }
+.shell-pair b { color: #f3b88a; font: 400 2.3rem/1 var(--serif); }
+.shell-pair strong { font: 400 clamp(1.08rem, 2.2vw, 1.6rem)/1 var(--serif); }
+.shell-pair small { font-size: clamp(.63rem, 1.25vw, .82rem); line-height: 1.3; }
+.ix-reading { font-size: .72em; }
+
+@media (max-width: 36rem) {
+  .org-output { grid-template-columns: 1fr; align-content: start; }
+  .output-image { width: min(3.8rem, 100%); }
+}
