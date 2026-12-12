@@ -45,9 +45,9 @@ h2 { font: 400 clamp(2rem, 5vw, 3.1rem)/1 var(--serif); }
 .cover { grid-template-columns: 39% 1fr; }
 .cover img { width: 100%; }
 .screen img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
-.portrait img { aspect-ratio: 1.3; object-position: center 34%; }
-.inline-work { grid-template-columns: 4rem 1fr; margin-top: .65rem; }
-.ix-mark { display: grid; place-items: center; color: #fbe2c9; background: #322536; font: 400 2.85rem/1 var(--serif); }
+.archive-terminal img { aspect-ratio: auto; }
+.inline-work { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: .65rem; }
+.inline-work img { width: 100%; height: 100%; object-fit: contain; background: #1a151a; }
 .links { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .75rem; font-size: .86rem; }
 .page-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
 .page img { width: 100%; aspect-ratio: .72; object-fit: contain; background: #d6cbb9; }
