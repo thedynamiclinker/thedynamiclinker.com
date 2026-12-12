@@ -114,6 +114,18 @@
   font-size: .9rem;
 }
 
+.enterprise-archive-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+}
+
+.enterprise-archive-link img {
+  width: 1.625rem;
+  height: 1.625rem;
+  object-fit: contain;
+}
+
 @media (max-width: 36rem) {
   .enterprise-card {
     align-items: flex-start;
