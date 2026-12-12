@@ -1,0 +1,167 @@
+@import url("dev.css?v=scripts");
+
+@font-face {
+  font-family: "Yue Egyptian";
+  src: url("assets/fonts/yue-egyptian.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Yue Cuneiform";
+  src: url("assets/fonts/yue-cuneiform.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Yue IPA";
+  src: url("assets/fonts/yue-ipa.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+014B, U+025A, U+0262, U+0283, U+02B7;
+}
+
+:root {
+  --shell: #2b2520;
+  --rail: #382f27;
+  --chrome: #46382d;
+  --chrome-rule: #826a54;
+  --chrome-ink: #fff4dd;
+  --chrome-muted: #e7d2b4;
+  --lavender: #f0c78d;
+  --selected: #604631;
+  --paper: #f6ecd6;
+  --paper-deep: #ead8b8;
+  --paper-rule: #bca17c;
+  --ink: #31241b;
+  --muted: #604a3c;
+  --gold: #805029;
+  --green: #4d6235;
+  --serif: "Instrument Serif", "Root Han", "Yue IPA", Georgia, serif;
+  --sans: "DM Sans", "Root Han", "Yue IPA", system-ui, sans-serif;
+  --mono: "Mono for YHWH", "Root Han", "Yue IPA", ui-monospace, monospace;
+}
+
+.masthead {
+  background-color: var(--shell);
+  border-bottom-color: #987655;
+}
+
+.masthead .wordmark::after { color: var(--lavender); }
+
+.workspace { box-shadow: 0 .5rem 1.5rem #150f0b42; }
+
+.file-location::before, .button-accent::before { color: #d2e3af; }
+
+.file-tab { background: var(--rail); }
+
+.hero, .member-hero {
+  background:
+    radial-gradient(ellipse at 14% 12%, #fff8e8, transparent 67%),
+    linear-gradient(155deg, var(--paper), #e9cfaa);
+}
+
+.hero-copy::after, .hero::after {
+  filter: grayscale(1) sepia(.7) saturate(1.25) contrast(1.24);
+  mix-blend-mode: multiply;
+}
+
+.hero-copy::after { opacity: .72; }
+.hero::after { opacity: .3; }
+
+.hero .asset-window, .member-portrait {
+  box-shadow: 0 .5rem 1.2rem #5a3a2638;
+}
+
+.hero .asset-bar, .member-portrait .asset-bar { color: var(--lavender); }
+
+.hero-actions .button-accent:hover { color: var(--shell); }
+
+html[data-appearance="yue"] .yue-archive {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(.55rem, 1.6cqw, 1.1rem);
+}
+
+.yue-archive > * {
+  display: grid;
+  min-inline-size: 0;
+  aspect-ratio: 3 / 2;
+  place-items: center;
+  border: 1px solid var(--paper-rule);
+  border-radius: .22rem;
+  padding: clamp(.32rem, .7cqw, .55rem);
+  background: #fbf2df;
+}
+
+.yue-archive img {
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.yue-egyptian, .yue-cuneiform {
+  color: #754c2f;
+  font-size: clamp(1.35rem, 2.8cqw, 2.25rem);
+  line-height: 1.16;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.yue-egyptian {
+  background: #efe0b9;
+  font-family: "Yue Egyptian", serif;
+}
+
+.yue-cuneiform {
+  background: #f0d5ad;
+  font-family: "Yue Cuneiform", serif;
+  font-size: clamp(1rem, 2.2cqw, 1.85rem);
+}
+
+.group h3 { border-top-color: var(--gold); }
+.group h3, .overline { text-transform: none; }
+.directory-grid > .group:last-child h3 { border-top-color: var(--green); }
+
+.workspace-main a:focus-visible { outline-color: var(--gold); }
+
+.workspace-main a:hover { color: var(--gold); }
+
+.workspace-main :is(.books-section, .member-portrait) a:hover {
+  color: var(--chrome-ink);
+}
+
+.workspace-main :is(.books-section, .member-portrait) a:focus-visible {
+  outline-color: var(--lavender);
+}
+
+.story, .root-section {
+  background:
+    radial-gradient(ellipse at 88% 100%, #d0a36d54, transparent 72%),
+    var(--paper-deep);
+}
+
+.root-section::before { opacity: .31; }
+html[data-appearance="yue"] .root-note { --welcome-accent: var(--green); }
+
+.book-card { border-inline-start: .2rem solid #bd8b58; }
+.book-card:nth-child(even) { border-inline-start-color: #b5c19b; }
+
+.member-statement {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+
+.member-statement blockquote {
+  border-left-color: var(--gold);
+  color: var(--gold);
+}
+
+.statement-sources { color: var(--muted); }
+
+@media (max-width: 48rem) {
+  html[data-appearance="yue"] .yue-archive {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

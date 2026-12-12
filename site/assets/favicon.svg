@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>The Dynamic Linker</title>
+  <rect width="64" height="64" rx="12" fill="#292333"/>
+  <path fill="#d9c8fa" transform="translate(14.5 9.6) scale(.7)" d="M0 0h8v56h27v8H0zM15 1h35v63h-8V9H15z"/>
+</svg>
