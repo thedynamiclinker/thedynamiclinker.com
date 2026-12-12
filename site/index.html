@@ -9,9 +9,10 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" id="appearance-style" href="corp.css?v=scripts">
   <link rel="stylesheet" href="appearance.css?v=yhwh-shell">
+  <link rel="stylesheet" href="enterprise.css">
   <script src="appearance.js?v=next-glyph"></script>
 </head>
-<body>
+<body class="enterprise-home">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="masthead" id="top">
     <div class="wrap masthead-inner">
@@ -29,7 +30,7 @@
         <button class="appearance-toggle" id="appearance-toggle" type="button" aria-label="switch to 明" hidden>
           <span class="appearance-icon" aria-hidden="true">日</span>
         </button>
-        <a class="masthead-github" href="https://github.com/the-root-enterprise">GitHub <span aria-hidden="true">↗</span></a>
+        <a class="masthead-github" href="https://github.com/thedynamiclinker">GitHub <span aria-hidden="true">↗</span></a>
       </div>
     </div>
   </header>
@@ -52,12 +53,10 @@
 
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="overline">Publishers of books and code</p>
           <h1 id="hero-title">The Root<br><em>Enterprise.</em></h1>
           <p class="hero-intro">Getting root on the universe, so you don't have to.</p>
           <div class="hero-actions">
             <a class="button button-accent" href="#organizations">Explore the organizations</a>
-            <a class="line-link" href="#new-books">Find our books</a>
           </div>
         </div>
         <figure class="asset-window">
@@ -78,99 +77,55 @@
       </section>
 
       <div class="paper">
-        <section class="directory" id="organizations" aria-labelledby="directory-title">
+        <section class="directory enterprise-directory" id="organizations" aria-labelledby="directory-title">
           <div class="wrap">
             <h2 id="directory-title">The organizations</h2>
             <p class="directory-tagline">Some of our books are old. Some of our code is moral.</p>
-            <div class="directory-grid">
-              <section class="group" aria-labelledby="books">
-                <h3 id="books">Books</h3>
-                <ul class="organizations">
-                  <li class="organization">
-                    <img src="assets/organizations/logos-demos.png" alt="" width="52" height="52" loading="lazy">
-                    <div class="organization-copy">
-                      <h4>Logos Demos</h4>
-                      <p>Publisher and financial sponsor of esteemed works in mathematics, computing, and religion, such as We The Nameless, Sudocode, and Burn Math Class.</p>
-                      <div class="organization-links">
-                        <a href="https://github.com/logos-demos" aria-label="Logos Demos on GitHub">GitHub</a>
-                        <a href="https://logos-demos.github.io/" aria-label="Logos Demos website">Website</a>
-                      </div>
-                    </div>
-                  </li>
-                  <li class="organization">
-                    <img src="assets/organizations/shower-shoes.png" alt="" width="52" height="52" loading="lazy">
-                    <div class="organization-copy">
-                      <h4>Shower Shoes</h4>
-                      <p>Books for beginners, like kids learning calculus or adults learning the alphabet.</p>
-                      <div class="organization-links">
-                        <a href="https://github.com/shower-shoes" aria-label="Shower Shoes on GitHub">GitHub</a>
-                        <a href="https://shower-shoes.github.io/" aria-label="Shower Shoes website">Website</a>
-                      </div>
-                    </div>
-                  </li>
-                  <li class="organization">
-                    <img src="assets/organizations/the-old-books.png" alt="" width="52" height="52" loading="lazy">
-                    <div class="organization-copy">
-                      <h4>The Old Books</h4>
-                      <p>Reading editions of books that have outlived the worlds that made them.</p>
-                      <div class="organization-links">
-                        <a href="https://github.com/the-old-books" aria-label="The Old Books on GitHub">GitHub</a>
-                        <a href="https://the-old-books.github.io/" aria-label="The Old Books website">Website</a>
-                      </div>
-                    </div>
-                  </li>
-                </ul>
+            <div class="enterprise-map">
+              <div class="enterprise-columns">
+                <h3 id="books"><span>WE</span> Human minds</h3>
+                <h3 id="code"><span>SU</span> Machine minds</h3>
+              </div>
+              <section class="enterprise-level" aria-labelledby="level-core">
+                <h4 id="level-core">Core</h4>
+                <div class="enterprise-pair">
+                  <a class="enterprise-card" href="https://wethenameless.com/">
+                    <img src="assets/organizations/the-book-of-we.png" alt="" width="460" height="460">
+                    <span><strong>The Book of We</strong><em>We The Nameless</em></span>
+                  </a>
+                  <a class="enterprise-card" href="https://github.com/logos-demos/sudocode">
+                    <img src="assets/organizations/the-book-of-us.png" alt="" width="460" height="460">
+                    <span><strong>The Book of Us</strong><em>Sudocode</em></span>
+                  </a>
+                </div>
               </section>
-              <section class="group" aria-labelledby="code">
-                <h3 id="code">Code</h3>
-                <ul class="organizations">
-                  <li class="organization">
-                    <img src="assets/organizations/the-third-mountain.jpg" alt="" width="52" height="52" loading="lazy">
-                    <div class="organization-copy">
-                      <h4>The Third Mountain</h4>
-                      <p>The locus of software development in the new academia, and the home of the beloved YHWH app, the Wnix operating system, and the ιχ prototype. <a class="unlisted-download-link" href="yhwh/android/">Install YHWH today!</a></p>
-                      <div class="organization-links">
-                        <a href="https://github.com/the-third-mountain" aria-label="The Third Mountain on GitHub">GitHub</a>
-                        <a href="https://the-third-mountain.github.io/" aria-label="The Third Mountain website">Website</a>
-                      </div>
-                    </div>
-                  </li>
-                  <li class="organization">
-                    <img src="assets/organizations/worse-is-better.png" alt="" width="52" height="52" loading="lazy">
-                    <div class="organization-copy">
-                      <h4>Worse is Better</h4>
-                      <p>Systems tools, Nix work, and the occasional piece of moral code.</p>
-                      <div class="organization-links">
-                        <a href="https://github.com/worse-is-better" aria-label="Worse is Better on GitHub">GitHub</a>
-                        <a href="https://worse-is-better.github.io/" aria-label="Worse is Better website">Website</a>
-                      </div>
-                    </div>
-                  </li>
-                  <li class="organization">
-                    <img src="assets/organizations/yhwhs-sacred-landfill.png" alt="" width="52" height="52" loading="lazy">
-                    <div class="organization-copy">
-                      <h4>YHWH’s Sacred Landfill</h4>
-                      <p>An archive of early Root Enterprise programs and experiments.</p>
-                      <div class="organization-links">
-                        <a href="https://github.com/yhwhs-sacred-landfill" aria-label="YHWH’s Sacred Landfill on GitHub">GitHub</a>
-                        <a href="https://yhwhs-sacred-landfill.github.io/" aria-label="YHWH’s Sacred Landfill website">Website</a>
-                      </div>
-                    </div>
-                  </li>
-                </ul>
+              <section class="enterprise-level" aria-labelledby="level-stdlib">
+                <h4 id="level-stdlib">Stdlib</h4>
+                <div class="enterprise-pair">
+                  <a class="enterprise-card" href="https://shower-shoes.github.io/">
+                    <img src="assets/organizations/new-human-school.png" alt="" width="460" height="460" loading="lazy">
+                    <span><strong>New Human School</strong><em>A curriculum</em></span>
+                  </a>
+                  <a class="enterprise-card" href="https://the-third-mountain.github.io/">
+                    <img src="assets/organizations/new-human-shell.png" alt="" width="460" height="460" loading="lazy">
+                    <span><strong>New Human Shell</strong><em>Wnix and YHWH</em></span>
+                  </a>
+                </div>
+              </section>
+              <section class="enterprise-level" aria-labelledby="level-extern">
+                <h4 id="level-extern">Extern</h4>
+                <div class="enterprise-pair">
+                  <a class="enterprise-card" href="https://the-old-books.github.io/">
+                    <img src="assets/organizations/old-world-books.png" alt="" width="460" height="460" loading="lazy">
+                    <span><strong>Old World Books</strong><em>Editions to read</em></span>
+                  </a>
+                  <a class="enterprise-card" href="https://github.com/the-third-mountain/omen">
+                    <img src="assets/organizations/old-world-code.png" alt="" width="460" height="460" loading="lazy">
+                    <span><strong>Old World Code</strong><em>Forks to use</em></span>
+                  </a>
+                </div>
               </section>
             </div>
-            <article class="organization organization-standalone" aria-labelledby="ld-name">
-              <img src="assets/organizations/ld.png" alt="" width="52" height="52" loading="lazy">
-              <div class="organization-copy">
-                <h3 id="ld-name">LD</h3>
-                <p>Self-explanatory.</p>
-                <div class="organization-links">
-                  <a href="https://github.com/thedynamiclinker" aria-label="LD on GitHub">GitHub</a>
-                  <a href="https://thedynamiclinker.github.io/" aria-label="LD website">Website</a>
-                </div>
-              </div>
-            </article>
           </div>
         </section>
 
@@ -227,7 +182,10 @@
             <div class="root-note">
               <h2 id="root-title">Welcoming our newest member</h2>
               <p class="welcome-intro">We are proud to welcome a highly experienced and very well regarded new member to the Root Enterprise. Yes, that’s right. The Old Testament God has joined the team. We look forward to working with him as he brings his name to the digital world.</p>
-              <a class="button button-accent welcome-link" href="yhwh.html">Read YHWH’s bio</a>
+              <div class="welcome-actions">
+                <a class="button button-accent welcome-link" href="yhwh.html">Read YHWH’s bio</a>
+                <a class="line-link" href="yhwh/android/">Get YHWH for Android</a>
+              </div>
             </div>
           </div>
         </section>
@@ -265,7 +223,10 @@
   <footer class="footer">
     <div class="wrap footer-inner">
       <a class="wordmark" href="#top"><span class="wordmark-icon"><span class="ld-mark" aria-hidden="true"></span></span>The Root Enterprise</a>
-      <a href="https://github.com/the-root-enterprise">Find us on GitHub</a>
+      <div class="enterprise-footer-links">
+        <a href="https://yhwhs-sacred-landfill.github.io/">Earth · The Old Trashtament</a>
+        <a id="ld-name" href="https://thedynamiclinker.github.io/" aria-label="The Dynamic Linker on GitHub Pages"><code>$ ld pluribus* -o unum</code></a>
+      </div>
     </div>
   </footer>
 </body>
