@@ -54,6 +54,8 @@
   letter-spacing: -.015em;
 }
 
+.ld-entry .ld-mono { font-family: var(--mono); }
+.ld-entry .ld-sans { font-family: var(--sans); }
 #latin-hebrew { font-family: "LD Sans", "Noto Sans", "DejaVu Sans", system-ui, sans-serif; }
 
 .ld-entry p {
@@ -101,40 +103,8 @@
   border-top: 1px solid var(--paper-rule);
 }
 
-.ld-greek {
-  --angle-size: clamp(2.5rem, 7vw, 4.5rem);
-  display: flex;
-  inline-size: fit-content;
-  align-items: center;
-  gap: clamp(1rem, 3vw, 2rem);
-  margin-top: 1rem;
-  padding: clamp(.8rem, 2vw, 1.4rem);
-  border-radius: .3rem;
-  background: var(--ld-slate);
-  color: var(--ld-gold);
-  font: clamp(1.8rem, 4.25vw, 2.65rem) / 1 system-ui, sans-serif;
-}
-
-.ld-angle {
-  position: relative;
-  width: var(--angle-size);
-  aspect-ratio: 1;
-}
-
-.ld-angle::before {
-  position: absolute;
-  inset: 0;
-  background: currentColor;
-  clip-path: polygon(0 100%, 46% 0, 54% 0, 100% 100%, 89% 100%, 50% 14%, 11% 100%);
-  content: "";
-}
-
-.ld-angle-closed::after {
-  position: absolute;
-  inset: auto 4% 0;
-  height: calc(var(--angle-size) * .09);
-  background: #e7a874;
-  content: "";
+.ld-entry .ld-greek {
+  font: clamp(1.8rem, 4.25vw, 2.65rem) / 1 var(--sans);
 }
 
 .ld-install {
@@ -157,11 +127,4 @@
 
 @media (max-width: 42rem) {
   .ld-entry { grid-template-columns: minmax(0, 1fr); }
-}
-
-@media (forced-colors: active) {
-  .ld-angle::before, .ld-angle-closed::after {
-    forced-color-adjust: none;
-    background: CanvasText;
-  }
 }

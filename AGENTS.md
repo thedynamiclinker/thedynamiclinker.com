@@ -64,16 +64,16 @@ more specific Android APK routes are managed on their own Workers.
 The hub identifies as The Root Enterprise and keeps the homepage line
 “Getting root on the universe, so you don't have to.” LD is the visual
 signature. Use `site/assets/favicon.svg` for the shared mark, which traces
-the paired corners in `include/ld.png` and the YHWH app. The Greek diagram
-in `site/ld.css` follows Jason’s Λ → Δ sketch and highlights only the
-new base stroke.
+the paired corners in `include/ld.png` and the YHWH app. Put the Greek
+section immediately after `LꞀ` and render `Λ → Δ` as Unicode text.
 
 Edit “What is LD?” in `site/ld.html`. Keep the large LꞀ in the bundled
 Noto Sans subset so both letters render sans in every appearance. State the LꞀ line
 as “LD is LꞀ, which is obvious if you know the alphabet.” Link “the
 alphabet” to `https://en.wikipedia.org/wiki/History_of_the_alphabet`.
-Use Jason’s direct phrasing on this page. Head the Lord section with
-`L||ᴅ` and say that `||` means “or” in code, setting “or” in small caps. The photos and reading there refer
-to Sinai 358. Keep the project's reading distinct from the cited
-transliteration. Link to public YHWH installs and label source build
+Use Jason’s direct phrasing on this page. Use monospace for `/bin/ld`,
+`/lib/ld`, and `L||ᴅ`, and sans for `Λ Δ`. Head the Sinai 358 section `ʾLD`
+and keep `ʾLD LM` in its description. Keep the project's reading distinct
+from the cited transliteration. Say that `||` means “or” in code, setting
+“or” in small caps. Link to public YHWH installs and label source build
 instructions by what they provide.

@@ -9,7 +9,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" id="appearance-style" href="corp.css?v=ld">
   <link rel="stylesheet" href="appearance.css?v=ld">
-  <link rel="stylesheet" href="ld.css?v=alphabet">
+  <link rel="stylesheet" href="ld.css?v=alphabet-glyphs">
   <script src="appearance.js?v=ld"></script>
 </head>
 <body>
@@ -60,23 +60,23 @@
       </div>
       <article class="wrap ld-article">
         <section class="ld-entry" aria-labelledby="linker">
-          <h2 id="linker">The linker</h2>
+          <h2 class="ld-mono" id="linker">/bin/ld</h2>
           <div>
-            <p>LD is the linker at the last step of compile time. It unites many individually useless bits of code into one task that runs. When a program uses shared libraries, <code>ld</code> also sets it up for dynamic linking when it runs.</p>
+            <p>LD is the linker, the last step of compile time. It unites many individually useless bits of code into one task that runs. When a program uses shared libraries, <code>ld</code> also sets it up for dynamic linking when it runs.</p>
             <p class="ld-source"><a href="https://sourceware.org/binutils/docs/ld.html">GNU’s <code>ld</code> manual</a></p>
           </div>
         </section>
         <section class="ld-entry" aria-labelledby="loader">
-          <h2 id="loader">The loader</h2>
+          <h2 class="ld-mono" id="loader">/lib/ld</h2>
           <div>
-            <p>LD is also the dynamic linker and loader. On Linux, <code>ld.so</code> runs behind the scenes each time you start a dynamically linked executable. It finds the shared libraries, finishes hooking up the code, and hands the program control. That so-called executable needs a little help to execute.</p>
+            <p>LD is the dynamic linker/loader, the first step of runtime. On Linux, <code>ld.so</code> runs behind the scenes each time you start a dynamically linked executable. It finds the shared libraries, finishes hooking up the code, and hands the program control. That so-called executable needs a little help to execute.</p>
             <p class="ld-source"><a href="https://github.com/old-world-code/noelf">See the noelf project</a> · <a href="https://man7.org/linux/man-pages/man8/ld.so.8.html"><code>ld.so</code> manual</a></p>
           </div>
         </section>
         <section class="ld-entry" aria-labelledby="sinai">
-          <h2 id="sinai">ʾLD LM</h2>
+          <h2 id="sinai">ʾLD</h2>
           <div>
-            <p>LD is what we call the earliest name of God in the Proto-Sinaitic inscriptions. At the turquoise mines of Serabit el-Khadim, Sinai 358 bears the words that Frank Moore Cross and William F. Albright read as <i>ʾL Ḏ ʿLM</i>, “El, god of eternity.”</p>
+            <p>LD is what we call ʾLD LM, the earliest name of God in the Proto-Sinaitic inscriptions. At the turquoise mines of Serabit el-Khadim, Sinai 358 bears the words that Frank Moore Cross and William F. Albright read as <i>ʾL Ḏ ʿLM</i>, “El, god of eternity.”</p>
             <p class="ld-source"><a href="https://abelsitali.org/wp-content/uploads/2018/09/CANAANITE-MYTH-AND-HEBREW-EPIC.pdf#page=28">Cross’s reading of ʾL Ḏ ʿLM</a></p>
             <figure class="ld-inscription">
               <div class="ld-inscription-images">
@@ -91,25 +91,21 @@
             </figure>
           </div>
         </section>
-        <section class="ld-entry" aria-labelledby="greek">
-          <h2 id="greek" lang="el">Λ Δ</h2>
-          <div>
-            <p>LD is Λ Δ in Greek. Add a little horizontal stroke to the open base of Λ and you get Δ. Two ends that used to be apart are part of one closed figure.</p>
-            <div class="ld-greek" role="img" aria-label="Lambda becomes delta when the base closes">
-              <span class="ld-angle" aria-hidden="true"></span>
-              <span aria-hidden="true">→</span>
-              <span class="ld-angle ld-angle-closed" aria-hidden="true"></span>
-            </div>
-          </div>
-        </section>
         <section class="ld-entry" aria-labelledby="latin-hebrew">
           <h2 id="latin-hebrew">LꞀ</h2>
           <div>
-            <p>LD is LꞀ, which is obvious if you know <a href="https://en.wikipedia.org/wiki/History_of_the_alphabet">the alphabet</a>. Same idea in a more global form. Most adults know tens of thousands of useless synonyms for the same things in their native language, but have a funny mental block about learning the 22 or so squiggles in a new alphabet. Kids have no such defect.</p>
+            <p>LD is LꞀ, which is obvious if you know <a href="https://en.wikipedia.org/wiki/History_of_the_alphabet">the alphabet</a>. Most adults know tens of thousands of useless synonyms for the same things in their native language, but have a funny mental block about learning the 22 or so squiggles in a new alphabet. Kids have no such defect.</p>
+          </div>
+        </section>
+        <section class="ld-entry" aria-labelledby="greek">
+          <h2 class="ld-sans" id="greek" lang="el">Λ Δ</h2>
+          <div>
+            <p>LD is Λ Δ, in something called "the alphabet." In the alphabet, Λ is L and Δ is D. You should really learn the alphabet, it's great. You're not missing a lot, just a little.</p>
+            <p class="ld-greek" lang="el">Λ → Δ</p>
           </div>
         </section>
         <section class="ld-entry" aria-labelledby="lord">
-          <h2 id="lord">L||ᴅ</h2>
+          <h2 class="ld-mono" id="lord">L||ᴅ</h2>
           <div>
             <p>LD is what you get when you censor “Lord” as <code>L--d</code> or <code>L||d</code>. In code, <code>||</code> means <span class="ld-smallcaps">or</span>. In the centuries after the Babylonian Exile, it became customary to say <i>Adonai</i> (“Lord”) in place of YHWH, as if he’s Voldemort or something. That’s why so many English Bibles say <span class="ld-smallcaps">Lord</span> in small caps.</p>
             <p class="ld-source"><a href="https://bible.org/sites/bible.org/resources/netbible/pre.htm">Why the NET Bible prints <span class="ld-smallcaps">Lord</span></a></p>
