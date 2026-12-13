@@ -17,6 +17,8 @@ const gateways = new Map([
   ["old", "/old/"],
 ]);
 
+const rangedVideos = new Set(["/img/astounding.mp4", "/img/yhwh-and-el.mp4"]);
+
 async function videoResponse(request, asset) {
   const headers = new Headers(asset.headers);
   headers.set("Accept-Ranges", "bytes");
@@ -51,7 +53,7 @@ export default {
     const url = new URL(request.url);
     if (url.hostname === home) {
       const asset = await env.ASSETS.fetch(request);
-      if (url.pathname === "/img/astounding.mp4" && asset.status === 200) {
+      if (rangedVideos.has(url.pathname) && asset.status === 200) {
         return videoResponse(request, asset);
       }
       return asset.status === 404 ? fetch(request) : asset;

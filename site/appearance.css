@@ -18,7 +18,9 @@
 }
 
 .member-portrait { max-inline-size: 27rem; }
-.member-portrait > img { width: 100%; height: auto; }
+.member-portrait > a { display: block; }
+.member-portrait > a:focus-visible { outline-offset: -3px; }
+.member-portrait > a > img { width: 100%; height: auto; }
 
 .hero-intro { max-inline-size: 34ch; text-wrap: pretty; }
 

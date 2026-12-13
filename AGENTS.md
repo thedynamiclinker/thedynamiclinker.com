@@ -121,6 +121,30 @@ ffmpeg -i img/astounding.mp4 -map 0:v:0 -map 0:a:0 -c:v libx264 \
 Keep the MP4 under Cloudflare's 25 MiB static asset limit and serve byte
 ranges for browser playback and seeking.
 
+## YHWH and El
+
+`site/yhwh-and-el.html` is the unlisted page reached through the profile
+photo in `site/yhwh.html`. Keep that link on the image and leave its caption
+as written. Set the heading in the bundled Pinyon Script.
+
+`site/img/yhwh-and-el.mp4` contains 1:04:34 through 1:12:32 from On The
+Lamb video 5, `https://fukkot.com/5-do-it-yourself-apocalypse.mp4`. Use
+the original MP4 as `source` and run this in Bash from the hub checkout
+to rebuild the web clip:
+
+```sh
+work=$(mktemp -d)
+video=(-ss 01:04:34 -i "$source" -t 478 -map 0:v:0 -vf scale=-2:540
+       -c:v libx264 -preset veryfast -pix_fmt yuv420p
+       -b:v 350k -maxrate 700k -bufsize 1200k -passlogfile "$work/encode")
+ffmpeg "${video[@]}" -pass 1 -an -f null /dev/null &&
+ffmpeg "${video[@]}" -pass 2 -map 0:a:0 -map_metadata -1 -map_chapters -1 \
+  -c:a aac -b:a 72k -movflags +faststart site/img/yhwh-and-el.mp4
+```
+
+Check the clip's duration and size with `ffprobe` before exporting. The hub
+serves byte ranges for both video pages from `worker.mjs`.
+
 ## LD
 
 The hub identifies as The Root Enterprise and keeps the homepage line
