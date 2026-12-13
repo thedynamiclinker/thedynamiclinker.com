@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Toward a Pro Human AI Apocalypse. The Root Enterprise. Getting root on the universe, so you don't have to.">
-  <meta name="theme-color" content="#181714">
+  <meta name="theme-color" content="#f8f5eb">
   <title>The Root Enterprise</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" id="appearance-style" href="corp.css?v=ld">
-  <link rel="stylesheet" href="appearance.css?v=ld">
-  <link rel="stylesheet" href="enterprise.css?v=orgs">
-  <script src="appearance.js?v=ld"></script>
+  <link rel="stylesheet" href="corp.css?v=ld">
+  <link rel="stylesheet" href="appearance.css?v=theme-dial">
+  <link rel="stylesheet" href="enterprise.css?v=previews">
+  <link rel="stylesheet" href="home-themes.css">
+  <script src="appearance.js?v=theme-dial"></script>
 </head>
 <body class="enterprise-home">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -28,35 +29,25 @@
         <a href="yhwh.html">Meet YHWH</a>
       </nav>
       <div class="masthead-actions">
-        <button class="appearance-toggle" id="appearance-toggle" type="button" aria-label="switch to 明" hidden>
-          <span class="appearance-icon" aria-hidden="true">日</span>
-        </button>
+        <button class="appearance-toggle" id="appearance-toggle" type="button" aria-label="Change appearance" hidden></button>
       </div>
     </div>
   </header>
 
   <div class="workspace wrap">
-    <nav class="workspace-nav" aria-label="Main navigation">
-      <p class="nav-label">Workspace</p>
-      <a href="index.html" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span>Overview</a>
-      <a href="ld.html"><span class="nav-icon" aria-hidden="true">λ</span>What is LD?</a>
-      <a href="#organizations"><span class="nav-icon" aria-hidden="true">▤</span>Organizations</a>
-      <a href="#new-books"><span class="nav-icon" aria-hidden="true">▥</span>Books</a>
-      <a href="#our-story"><span class="nav-icon" aria-hidden="true">#</span>Our story</a>
-      <a href="yhwh.html"><span class="nav-icon" aria-hidden="true">›</span>Meet YHWH</a>
-    </nav>
-
     <main id="main" class="workspace-main" tabindex="-1">
-      <div class="file-bar">
-        <span class="file-location">/root</span>
-        <span class="file-tab"><span class="file-icon" aria-hidden="true"></span>README.md</span>
+      <div class="yue-field" aria-hidden="true">
+        <span class="yue-wedges">𒀭 𒊩</span>
+        <span class="yue-greek">Λ ➝ Δ</span>
+        <span class="yue-latin">LꞀ</span>
+        <span class="yue-alphabet" dir="rtl">𐤀𐤁𐤂𐤃𐤄𐤅𐤆𐤇𐤈𐤉𐤊𐤋𐤌𐤍𐤎𐤏𐤐𐤑𐤒𐤓𐤔𐤕</span>
       </div>
 
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <h1 id="hero-title" data-preserve-copy>Toward a Pro Human <em>AI Apocalypse</em></h1>
-          <p class="enterprise-name" data-preserve-copy>The Root Enterprise.</p>
-          <p class="hero-intro" data-preserve-copy>Getting root on the universe, so you don't have to.</p>
+          <h1 id="hero-title">Toward a Pro Human <em>AI Apocalypse</em></h1>
+          <p class="enterprise-name">The Root Enterprise.</p>
+          <p class="hero-intro">Getting root on the universe, so you don't have to.</p>
           <div class="hero-actions">
             <a class="button button-accent" href="ld.html">What is LD?</a>
             <a class="line-link" href="#organizations">The orgs.</a>
@@ -65,27 +56,22 @@
         <div class="ld-plate">
           <img src="assets/favicon.svg" width="320" height="320" alt="LD" fetchpriority="high">
         </div>
-        <!-- Artwork and font credits are in assets/artwork.md. -->
-        <div class="yue-archive" aria-hidden="true">
-          <figure class="yue-serabit">
-            <img src="assets/serabit-inscription-367.jpg" width="318" height="635" alt="" loading="lazy">
-          </figure>
-          <div class="yue-egyptian"><span>𓀀 𓉐 𓈖<br>𓇋 𓇳</span></div>
-          <div class="yue-cuneiform"><span>𒄿𒉡𒈠 𒄿𒇻<br>𒅁𒉡𒌑 𒀀𒉿𒇻𒁮</span></div>
-          <figure class="yue-kuntillet">
-            <img src="assets/kuntillet-ajrud-pithos-b.jpg" width="960" height="716" alt="" loading="lazy">
-          </figure>
-        </div>
       </section>
 
       <div class="paper">
-        <section class="directory enterprise-directory" id="organizations" aria-labelledby="directory-title" data-preserve-copy>
+        <section class="directory enterprise-directory" id="organizations" aria-labelledby="directory-title">
           <div class="wrap">
             <h2 id="directory-title">The orgs.</h2>
             <div class="enterprise-map">
               <div class="enterprise-columns">
-                <p id="books"><b>We</b> | the subject | human minds as experience</p>
-                <p id="code"><b>Us</b> | the objects | humans minds as computation</p>
+                <p class="enterprise-column" id="books">
+                  <span class="column-heading"><b>We</b> <span>the subject</span></span>
+                  <span class="column-purpose">Human minds as experience</span>
+                </p>
+                <p class="enterprise-column" id="code">
+                  <span class="column-heading"><b>Us</b> <span>the objects</span></span>
+                  <span class="column-purpose">Humans minds as computation</span>
+                </p>
               </div>
 
               <section class="enterprise-level" id="new-books" aria-labelledby="level-core">
@@ -130,12 +116,28 @@
                       <h4 id="org-school">New Human School</h4>
                     </div>
                     <div class="org-showcase showcase-school">
-                      <div class="cover-lettering" role="img" aria-label="Burn Math Class">
-                        <span style="--cover-top: 80"></span>
-                        <span style="--cover-top: 240"></span>
-                        <span style="--cover-top: 378"></span>
+                      <div class="school-math">
+                        <div class="cover-lettering" role="img" aria-label="Burn Math Class">
+                          <span style="--cover-top: 80"></span>
+                          <span style="--cover-top: 240"></span>
+                          <span style="--cover-top: 378"></span>
+                        </div>
+                        <p>Where mathematics goes now that problem-solving is automated. (2016, Basic Books).</p>
                       </div>
-                      <p>Where mathematics goes now that problem-solving is automated. (2016, Basic Books).</p>
+                      <div class="school-cun">
+                        <span class="cuneiform-mark" aria-hidden="true">𒀀</span>
+                        <div><h5>A Taste of Cun</h5><p>Remembering Sumerian</p></div>
+                      </div>
+                      <div class="school-language">
+                        <div class="school-language-panel">
+                          <span class="letter-sample" lang="phn" dir="rtl" aria-hidden="true">𐤀𐤁𐤂</span>
+                          <h5>Letters</h5>
+                        </div>
+                        <div class="school-language-panel">
+                          <span class="word-sample" aria-hidden="true">we /wiː/</span>
+                          <h5>Words</h5>
+                        </div>
+                      </div>
                     </div>
                   </a>
 
@@ -147,14 +149,13 @@
                     <div class="org-showcase shell-pair">
                       <div class="shell-feature-panel">
                         <span class="paleo-wordmark" lang="hbo-Phnx" dir="rtl">𐤉𐤄𐤅𐤄</span>
+                        <p class="shell-feature-label"><strong>YHWH</strong></p>
                         <p>Guess who's back?</p>
                       </div>
                       <div class="shell-feature-panel">
                         <span class="ix-wordmark" lang="el">ιχ</span>
-                        <div>
-                          <p class="ix-lineage">unix <span>→</span> nix <span>→</span> ix</p>
-                          <p>The second coming of unix</p>
-                        </div>
+                        <p class="shell-feature-label ix-lineage">unix <span>→</span> nix <span>→</span> ix</p>
+                        <p>The second coming of unix</p>
                       </div>
                     </div>
                   </a>
@@ -171,15 +172,21 @@
                     </div>
                     <div class="org-showcase showcase-stack">
                       <div class="showcase-row">
-                        <img class="showcase-cover" src="https://old-world-books.org/assets/gilgamesh-cover.webp" alt="" width="910" height="1300" loading="lazy">
-                        <div><h5>Our species' first book</h5><p>Gilgamesh</p></div>
+                        <div class="showcase-emblem book-emblem">
+                          <span class="cuneiform-mark" aria-hidden="true">𒀭</span>
+                          <span>Gilgamesh</span>
+                        </div>
+                        <h5>Our species' first book</h5>
                       </div>
                       <div class="showcase-row">
-                        <img class="showcase-cover" src="https://old-world-books.org/assets/enuma-elish-cover.webp" alt="" width="910" height="1300" loading="lazy">
-                        <div><h5>Our species' first creation story</h5><p>Enuma Elish</p></div>
+                        <div class="showcase-emblem book-emblem">
+                          <span class="cuneiform-mark" aria-hidden="true">𒀭</span>
+                          <span>Enuma Elish</span>
+                        </div>
+                        <h5>Our species' first creation story</h5>
                       </div>
                       <div class="showcase-row">
-                        <img class="showcase-cover" src="https://old-world-books.org/assets/gilgamesh-hello-world.webp" alt="" width="910" height="1300" loading="lazy">
+                        <img class="showcase-tavern" src="https://old-world-books.org/assets/hello-world/sumerian-dog-joke-16.jpg" alt="Three Sumerian tavern patrons drink through long straws from a shared jar." width="678" height="452" loading="lazy">
                         <div><h5>Our species' first joke</h5><p>Hello World</p></div>
                       </div>
                     </div>
@@ -192,16 +199,16 @@
                     </div>
                     <div class="org-showcase showcase-stack showcase-code">
                       <div class="showcase-row">
-                        <img src="https://old-world-code.org/assets/unix-v0-terminal.webp" alt="" width="960" height="384" loading="lazy">
+                        <code class="showcase-emblem code-emblem" aria-hidden="true">@ ls</code>
                         <div><h5>Unix v0</h5><p>PDP‑7 Unix in C and x86</p></div>
                       </div>
                       <div class="showcase-row">
-                        <img src="https://old-world-code.org/assets/danger-enuma-elish.webp" alt="" width="1236" height="376" loading="lazy">
+                        <span class="showcase-emblem code-emblem" aria-hidden="true"><span class="keyhole"></span></span>
                         <div><h5>Rubberhose</h5><p>Julian Assange's plausibly deniable cryptosystem</p></div>
                       </div>
-                      <div class="showcase-index">
-                        <img src="https://old-world-code.org/assets/git-first-ls.webp" alt="" width="1010" height="189" loading="lazy">
-                        <p>Python 0.9.1 · Linux 0.01 · git: the first commit</p>
+                      <div class="showcase-row">
+                        <code class="showcase-emblem code-emblem" aria-hidden="true">&gt;&gt;&gt;</code>
+                        <div><h5>Python 0.9.1</h5><p>Linux 0.01 · git: the first commit</p></div>
                       </div>
                     </div>
                   </a>
@@ -210,8 +217,11 @@
             </div>
 
             <a class="enterprise-ld" href="https://github.com/thedynamiclinker">
-              <img src="assets/favicon.svg" width="64" height="64" alt="" loading="lazy">
-              <div><h3>LD</h3><code>$ ld pluribus* -o unum</code></div>
+              <div class="enterprise-ld-title">
+                <img src="assets/favicon.svg" width="64" height="64" alt="" loading="lazy">
+                <h3>LD</h3>
+              </div>
+              <code>$ ld pluribus* -o unum</code>
             </a>
           </div>
         </section>

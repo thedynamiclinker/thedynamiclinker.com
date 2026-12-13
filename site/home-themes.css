@@ -1,0 +1,441 @@
+@font-face {
+  font-family: "Mono for YHWH";
+  src: url("assets/fonts/mono-for-yhwh.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LD Sans";
+  src: url("assets/fonts/ld-sans.woff2") format("woff2");
+  font-display: swap;
+}
+
+.enterprise-home {
+  --paper: #f8f5eb;
+  --story-paper: #efeadc;
+  --ink: #242018;
+  --muted: #5c5447;
+  --rust: #963b25;
+  --rule: #cdbfac;
+  --lavender: var(--rust);
+  --accent-ink: #fffdf5;
+  --surface: #fffdf6;
+  --card-radius: .2rem;
+  --card-shadow: 0 .24rem .7rem #25190f08;
+  --showcase-surface: #25343a;
+  --showcase-ink: #fff6e9;
+  --showcase-highlight: #f3d99b;
+  --showcase-rule: #647479;
+  --title-font: var(--serif);
+  --title-weight: 400;
+  --title-size: clamp(3.9rem, 7vw, 7rem);
+  --title-leading: .88;
+  --title-tracking: -.025em;
+  --display-font: var(--serif);
+  --display-weight: 400;
+  --plate-bg: #2c3a41;
+  --plate-border: #48565a;
+  --plate-radius: .25rem;
+  --gutter: clamp(1rem, 4.5vw, 4.75rem);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.enterprise-home :is(.masthead, .footer, .hero) {
+  position: relative;
+  background: transparent;
+  color: var(--ink);
+}
+
+.enterprise-home .wrap,
+.enterprise-home .hero,
+.enterprise-home .root-grid {
+  width: min(calc(100% - 2 * var(--gutter)), 78rem);
+}
+
+.enterprise-home .workspace.wrap { width: auto; }
+.enterprise-home main { position: relative; isolation: isolate; }
+
+.enterprise-home .masthead-inner {
+  min-height: 5.7rem;
+  padding-block: .55rem;
+  border-color: var(--rule);
+}
+
+.enterprise-home .corp-nav,
+.enterprise-home .wordmark { color: var(--ink); }
+.enterprise-home .corp-nav { font-weight: 600; }
+.enterprise-home .corp-nav a:hover { color: var(--rust); }
+
+.enterprise-home .appearance-toggle {
+  --dial-face: var(--surface);
+  --dial-border: var(--rule);
+  --dial-ink: var(--ink);
+  --dial-active: var(--rust);
+}
+
+.enterprise-home .hero {
+  gap: clamp(1.55rem, 6vw, 5.5rem);
+  padding-block: clamp(2.7rem, 6.2vw, 5.85rem);
+}
+
+.enterprise-home .hero h1 {
+  font: var(--title-weight) var(--title-size) / var(--title-leading) var(--title-font);
+  letter-spacing: var(--title-tracking);
+  word-spacing: var(--title-word-spacing, normal);
+  text-wrap: wrap;
+}
+
+.enterprise-home .hero h1 em {
+  color: var(--rust);
+  font-style: var(--title-accent-style, italic);
+}
+
+.enterprise-home .hero-intro { color: var(--muted); }
+.enterprise-home .hero-actions .line-link { color: var(--ink); }
+
+.enterprise-home .button {
+  background: var(--rust);
+  color: var(--accent-ink);
+  border-radius: var(--card-radius);
+}
+
+.enterprise-home .button:hover { background: color-mix(in srgb, var(--rust) 86%, var(--ink)); }
+
+.enterprise-home .ld-plate {
+  position: relative;
+  isolation: isolate;
+  inline-size: min(100%, 23rem);
+  overflow: hidden;
+  border-radius: var(--plate-radius);
+  background: var(--plate-bg);
+  box-shadow: var(--plate-shadow, .7rem .7rem 0 #e7d8cb);
+}
+
+.enterprise-home .ld-plate img {
+  inline-size: min(70%, 16rem);
+  border-radius: 18%;
+}
+
+.enterprise-home .enterprise-directory {
+  border-top: 1px solid var(--rule);
+  background: var(--directory-bg, transparent);
+}
+
+.enterprise-home :is(.enterprise-directory h2, .story h2, .root-note h2, .enterprise-card-title h4) {
+  font-family: var(--display-font);
+  font-weight: var(--display-weight);
+}
+
+.enterprise-home .enterprise-level h3 { color: var(--rust); }
+
+.enterprise-home .enterprise-card {
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+.enterprise-home .enterprise-card:is(:hover, :focus-visible) {
+  border-color: var(--rust);
+  background: color-mix(in srgb, var(--rust) 6%, var(--surface));
+}
+
+.enterprise-home .showcase-stack h5,
+.enterprise-home .showcase-book h5,
+.enterprise-home .school-cun h5 {
+  font-family: var(--feature-font, var(--serif));
+  font-weight: var(--feature-weight, 400);
+}
+
+.enterprise-home .showcase-school { background: var(--school-surface, #191614); }
+
+.enterprise-home .root-note {
+  --welcome-accent: var(--rust);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+.enterprise-home .story { background: var(--story-bg, var(--story-paper)); }
+.enterprise-home .root-section { background: var(--root-bg, transparent); }
+.enterprise-home .footer { color: var(--muted); }
+
+/* 日 — ink, ivory, and a warm spot color. */
+[data-appearance="corp"] .enterprise-home {
+  --plate-bg: linear-gradient(145deg, #30434a, #1e292e);
+  --directory-bg: linear-gradient(145deg, #eee7d8, #f8f5eb 29rem);
+}
+
+[data-appearance="corp"] .enterprise-home .ld-plate::before {
+  position: absolute;
+  inset: 6%;
+  z-index: -1;
+  border: 1px solid #9caa9f45;
+  outline: 1px solid #9caa9f45;
+  outline-offset: .3rem;
+  content: "";
+  pointer-events: none;
+}
+
+/* 明 — saturated studio colors, broad type, and softer surfaces. */
+[data-appearance="workspace"] .enterprise-home {
+  --paper: #f5f2ff;
+  --story-paper: #ebe5ff;
+  --ink: #251742;
+  --muted: #52466b;
+  --rust: #5224b8;
+  --rule: #c8b9e9;
+  --accent-ink: #fffaff;
+  --surface: #fffdff;
+  --card-radius: .85rem;
+  --card-shadow: 0 .35rem 0 #e2d7f8;
+  --showcase-surface: #34205e;
+  --showcase-ink: #fbf5ff;
+  --showcase-highlight: #eff78a;
+  --showcase-rule: #8271a0;
+  --school-surface: #25163c;
+  --title-font: var(--sans);
+  --title-size: clamp(3.1rem, 6.4vw, 6.2rem);
+  --title-leading: .92;
+  --title-weight: 850;
+  --title-tracking: -.055em;
+  --title-word-spacing: .035em;
+  --title-accent-style: normal;
+  --display-font: var(--sans);
+  --display-weight: 750;
+  --feature-font: var(--sans);
+  --feature-weight: 700;
+  --plate-bg: repeating-linear-gradient(137deg, #dfff6b 0 1.6rem, #e8ff9c 1.6rem 3.2rem);
+  --plate-border: #74679b;
+  --plate-radius: 36% 64% 55% 45% / 50% 46% 54% 50%;
+  --plate-shadow: .65rem .65rem 0 #ccbaef;
+  --directory-bg: linear-gradient(160deg, #f1ebff, #f5f2ff 60%);
+}
+
+[data-appearance="workspace"] .enterprise-column {
+  --column-alignment: center;
+  border: 1px solid var(--rule);
+  border-radius: var(--card-radius);
+  background: #ebe3ff;
+}
+
+[data-appearance="workspace"] .enterprise-home .hero {
+  border-radius: 1.75rem;
+  background: radial-gradient(ellipse at 73% 47%, #e1d2ff, transparent 60%);
+}
+
+[data-appearance="workspace"] .enterprise-home :is(.enterprise-directory h2, .story h2, .root-note h2, .enterprise-card-title h4) {
+  letter-spacing: -.052em;
+}
+
+[data-appearance="workspace"] .enterprise-home .ld-plate img { transform: rotate(-9deg); }
+
+[data-appearance="workspace"] .enterprise-home .hero-actions .button {
+  background: #dcf668;
+  color: #251742;
+  box-shadow: 0 .18rem 0 #a6bb40;
+}
+
+[data-appearance="workspace"] .enterprise-home .hero-actions .button:hover { background: #cee94e; }
+
+/* 月 — a dim console with a mint signal. */
+[data-appearance="dev"] .enterprise-home {
+  color-scheme: dark;
+  --paper: #10191e;
+  --story-paper: #15232a;
+  --ink: #edf7f2;
+  --muted: #afc1c4;
+  --rust: #95eac2;
+  --rule: #3b5557;
+  --accent-ink: #102b25;
+  --surface: #17262e;
+  --card-radius: 0;
+  --card-shadow: none;
+  --showcase-surface: #112229;
+  --showcase-ink: #e5f7ef;
+  --showcase-highlight: #b8f3d2;
+  --showcase-rule: #446363;
+  --school-surface: #0b171c;
+  --mono: "Mono for YHWH", ui-monospace, monospace;
+  --title-font: var(--mono);
+  --title-size: clamp(2.7rem, 5.3vw, 4.95rem);
+  --title-leading: .99;
+  --title-tracking: -.07em;
+  --title-accent-style: normal;
+  --display-font: var(--mono);
+  --display-weight: 600;
+  --feature-font: var(--mono);
+  --feature-weight: 500;
+  --plate-bg:
+    radial-gradient(ellipse, #356258 0, #183138 45%, transparent 75%),
+    repeating-linear-gradient(0deg, #568e7b46 0 1px, transparent 1px .42rem),
+    #101c21;
+  --plate-border: #567b73;
+  --plate-radius: 50%;
+  --plate-shadow: 0 0 2.75rem #63bf9629;
+  --directory-bg: #131f25;
+  background-image:
+    linear-gradient(#5ea49b14 1px, transparent 1px),
+    linear-gradient(90deg, #5ea49b14 1px, transparent 1px);
+  background-size: 1.75rem 1.75rem;
+}
+
+[data-appearance="dev"] .enterprise-column {
+  background: #192b33;
+  font-family: var(--mono);
+}
+
+[data-appearance="dev"] .enterprise-column:last-child { --column-alignment: end; }
+
+[data-appearance="dev"] .enterprise-home .ld-plate img {
+  filter: hue-rotate(105deg) saturate(.82) brightness(1.14);
+}
+
+[data-appearance="dev"] .enterprise-home .enterprise-card-title h4 {
+  font-size: clamp(1.12rem, 2vw, 1.7rem);
+  line-height: 1.12;
+  letter-spacing: -.04em;
+}
+
+/* 曰 — familiar marks carry through a quiet, warm ground. */
+[data-appearance="yue"] .enterprise-home {
+  --paper: #f0e7d5;
+  --story-paper: #e8deca;
+  --ink: #2c342c;
+  --muted: #565748;
+  --rust: #8a3e2c;
+  --rule: #bead90;
+  --accent-ink: #fff8e9;
+  --surface: #f8f0df;
+  --card-radius: .65rem;
+  --card-shadow: 0 .25rem .65rem #4d392914;
+  --showcase-surface: #384338;
+  --showcase-ink: #fff7e0;
+  --showcase-highlight: #f7d9ac;
+  --showcase-rule: #849079;
+  --school-surface: #302d25;
+  --title-font: Georgia, serif;
+  --title-size: clamp(3.3rem, 6.05vw, 5.85rem);
+  --title-leading: .97;
+  --title-tracking: -.065em;
+  --display-font: Georgia, serif;
+  --feature-font: Georgia, serif;
+  --plate-bg: radial-gradient(ellipse at 33% 22%, #ede1c8, #d3c0a1);
+  --plate-border: #a99370;
+  --plate-radius: 50% 49% 48% 50% / 47% 50% 50% 53%;
+  --plate-shadow: 0 .65rem 1.35rem #57482d25;
+  --directory-bg: linear-gradient(#efe5d0a1, #f0e7d563 65%);
+  --story-bg: #e8decaac;
+  background-image: radial-gradient(ellipse at 70% 22%, #f9f0df, transparent 55%);
+}
+
+[data-appearance="yue"] .enterprise-columns {
+  position: relative;
+  border-block: 1px solid var(--rule);
+  background: #f8eedb77;
+}
+
+[data-appearance="yue"] .enterprise-columns::before {
+  position: absolute;
+  inset: 18% 50%;
+  border-inline-start: 1px solid var(--rule);
+  content: "";
+}
+
+[data-appearance="yue"] .enterprise-column {
+  padding-inline: clamp(.35rem, 2vw, 1.5rem);
+  border: 0;
+}
+
+[data-appearance="yue"] .enterprise-column:first-child { --column-alignment: end; }
+
+.yue-field { display: none; }
+
+[data-appearance="yue"] .yue-field {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  color: #8f4a36;
+  pointer-events: none;
+}
+
+.yue-field::before {
+  position: absolute;
+  inset: -5.5rem 7% auto auto;
+  inline-size: min(59rem, 81vw);
+  aspect-ratio: 1080 / 966;
+  clip-path: inset(20% 4% 16% 4%);
+  background: url("assets/wadi-el-hol.jpg") center / contain no-repeat;
+  mix-blend-mode: multiply;
+  opacity: .13;
+  content: "";
+}
+
+.yue-field span { position: absolute; opacity: .14; line-height: 1; }
+
+.yue-wedges {
+  inset: 12rem auto auto -2rem;
+  font: clamp(6rem, 14vw, 17rem) "Noto Sans Cuneiform", serif;
+  transform: rotate(-11deg);
+}
+
+.yue-greek {
+  inset: auto auto 19% -1.9rem;
+  font: clamp(5rem, 12vw, 13rem) Georgia, serif;
+  transform: rotate(-9deg);
+}
+
+.yue-latin {
+  inset: auto -.05em 10% auto;
+  font: clamp(9rem, 25vw, 27rem) "LD Sans", sans-serif;
+  transform: rotate(-12deg);
+}
+
+.yue-alphabet {
+  inset: .65rem 4% auto auto;
+  inline-size: min(31rem, 57vw);
+  color: #4b5c47;
+  font: clamp(1.4rem, 4.5vw, 4rem) / 1.25 "YHWH Paleo Hebrew", serif;
+  overflow-wrap: anywhere;
+  transform: rotate(8deg);
+}
+
+[data-appearance="yue"] .enterprise-home .ld-plate img { filter: sepia(.32); }
+
+@media (max-width: 64rem) {
+  .enterprise-home .masthead-inner { row-gap: .3rem; }
+  .enterprise-home .corp-nav { padding-block: .2rem .35rem; }
+}
+
+@media (max-width: 43rem) {
+  .enterprise-home .corp-nav {
+    gap: .35rem .65rem;
+    font-size: .85rem;
+  }
+
+  .enterprise-home .hero {
+    gap: 1.45rem;
+    padding-block: 2rem 1.5rem;
+  }
+
+  .enterprise-home .hero h1 {
+    font-size: var(--mobile-title-size, clamp(3rem, 11vw, 5.3rem));
+    text-wrap: balance;
+  }
+
+  [data-appearance="workspace"] .enterprise-home { --mobile-title-size: clamp(2.42rem, 9.5vw, 4.8rem); }
+  [data-appearance="dev"] .enterprise-home { --mobile-title-size: clamp(2.2rem, 8.8vw, 4.2rem); }
+  [data-appearance="yue"] .enterprise-home { --mobile-title-size: clamp(2.6rem, 9.4vw, 4.85rem); }
+
+  .enterprise-home .ld-plate {
+    justify-self: center;
+    inline-size: 100%;
+    aspect-ratio: 2.8 / 1;
+    box-shadow: none;
+  }
+
+  .enterprise-home .ld-plate img { inline-size: min(27%, 8.35rem); }
+  .yue-field::before { inset: 4.5rem 0 auto auto; }
+}

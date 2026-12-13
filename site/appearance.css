@@ -21,7 +21,6 @@
 .member-portrait > img { width: 100%; height: auto; }
 
 .hero-intro { max-inline-size: 34ch; text-wrap: pretty; }
-.yue-archive { display: none; }
 
 .unlisted-download-link,
 .unlisted-download-link:hover {
@@ -180,30 +179,83 @@
 }
 
 .appearance-toggle {
+  --dial-size: clamp(3.65rem, 6vw, 4.6rem);
+  --dial-radius: calc(var(--dial-size) * .335);
+  --dial-face: var(--chrome);
+  --dial-border: var(--chrome-rule);
+  --dial-ink: var(--chrome-ink);
+  --dial-active: var(--lavender);
+  position: relative;
   display: grid;
   place-items: center;
-  inline-size: 2.2rem;
-  block-size: 2.2rem;
+  inline-size: var(--dial-size);
+  block-size: var(--dial-size);
+  flex: none;
   padding: 0;
-  border: 1px solid var(--chrome-rule);
-  border-radius: .35rem;
-  background: transparent;
-  color: var(--chrome-muted);
+  border: 1px solid var(--dial-border);
+  border-radius: 50%;
+  background: var(--dial-face);
+  color: var(--dial-ink);
   cursor: pointer;
 }
 
 .appearance-toggle[hidden] { display: none; }
 
-.appearance-toggle:hover {
-  background: var(--chrome);
-  color: var(--chrome-ink);
-}
+.appearance-toggle:hover { border-color: var(--dial-active); }
 
 .appearance-toggle:focus-visible {
-  outline: 2px solid var(--lavender);
-  outline-offset: 3px;
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
 }
 
-.appearance-icon {
-  font: 1.35rem / 1 "Root Han", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+.appearance-toggle::before,
+.appearance-toggle::after {
+  position: absolute;
+  content: "";
+  border-radius: 50%;
+}
+
+.appearance-toggle::before {
+  inset: 22%;
+  border: 1px solid var(--dial-border);
+}
+
+.appearance-toggle::after {
+  inline-size: .27rem;
+  block-size: .27rem;
+  background: var(--dial-active);
+}
+
+.appearance-dial {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--dial-angle));
+  pointer-events: none;
+  transition: transform .34s cubic-bezier(.2, .7, .25, 1);
+}
+
+.appearance-mark {
+  position: absolute;
+  inset: 0;
+  inline-size: 1.35em;
+  block-size: 1.35em;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  transform: rotate(var(--mark-angle)) translateY(calc(-1 * var(--dial-radius)))
+    rotate(calc(0deg - var(--mark-angle) - var(--dial-angle)));
+  transition: transform .34s cubic-bezier(.2, .7, .25, 1);
+  font: clamp(.82rem, 1.45vw, 1rem) / 1 "Root Han", sans-serif;
+  opacity: .8;
+}
+
+.appearance-mark[data-active] {
+  color: var(--dial-active);
+  font-weight: 700;
+  opacity: 1;
+  text-shadow: 0 0 .5rem color-mix(in srgb, currentColor 42%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appearance-dial, .appearance-mark { transition: none; }
 }
