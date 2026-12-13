@@ -1,10 +1,4 @@
 @font-face {
-  font-family: "Mono for YHWH";
-  src: url("assets/fonts/mono-for-yhwh.woff2") format("woff2");
-  font-display: swap;
-}
-
-@font-face {
   font-family: "LD Sans";
   src: url("assets/fonts/ld-sans.woff2") format("woff2");
   font-display: swap;
@@ -175,124 +169,6 @@
   pointer-events: none;
 }
 
-/* 明 — saturated studio colors, broad type, and softer surfaces. */
-[data-appearance="workspace"] .enterprise-home {
-  --paper: #f5f2ff;
-  --story-paper: #ebe5ff;
-  --ink: #251742;
-  --muted: #52466b;
-  --rust: #5224b8;
-  --rule: #c8b9e9;
-  --accent-ink: #fffaff;
-  --surface: #fffdff;
-  --card-radius: .85rem;
-  --card-shadow: 0 .35rem 0 #e2d7f8;
-  --showcase-surface: #34205e;
-  --showcase-ink: #fbf5ff;
-  --showcase-highlight: #eff78a;
-  --showcase-rule: #8271a0;
-  --title-font: var(--sans);
-  --title-size: clamp(3.1rem, 6.4vw, 6.2rem);
-  --title-leading: .92;
-  --title-weight: 850;
-  --title-tracking: -.055em;
-  --title-word-spacing: .035em;
-  --title-accent-style: normal;
-  --display-font: var(--sans);
-  --display-weight: 750;
-  --feature-font: var(--sans);
-  --feature-weight: 700;
-  --plate-bg: repeating-linear-gradient(137deg, #dfff6b 0 1.6rem, #e8ff9c 1.6rem 3.2rem);
-  --plate-border: #74679b;
-  --plate-radius: 36% 64% 55% 45% / 50% 46% 54% 50%;
-  --plate-shadow: .65rem .65rem 0 #ccbaef;
-  --directory-bg: linear-gradient(160deg, #f1ebff, #f5f2ff 60%);
-}
-
-[data-appearance="workspace"] .enterprise-column {
-  --column-alignment: center;
-  border: 1px solid var(--rule);
-  border-radius: var(--card-radius);
-  background: #ebe3ff;
-}
-
-[data-appearance="workspace"] .enterprise-home .hero {
-  border-radius: 1.75rem;
-  background: radial-gradient(ellipse at 73% 47%, #e1d2ff, transparent 60%);
-}
-
-[data-appearance="workspace"] .enterprise-home :is(.enterprise-directory h2, .story h2, .root-note h2, .enterprise-card-title h4) {
-  letter-spacing: -.052em;
-}
-
-[data-appearance="workspace"] .enterprise-home .ld-plate img { transform: rotate(-9deg); }
-
-[data-appearance="workspace"] .enterprise-home .hero-actions .button {
-  background: #dcf668;
-  color: #251742;
-  box-shadow: 0 .18rem 0 #a6bb40;
-}
-
-[data-appearance="workspace"] .enterprise-home .hero-actions .button:hover { background: #cee94e; }
-
-/* 月 — a dim console with a mint signal. */
-[data-appearance="dev"] .enterprise-home {
-  color-scheme: dark;
-  --paper: #10191e;
-  --story-paper: #15232a;
-  --ink: #edf7f2;
-  --muted: #afc1c4;
-  --rust: #95eac2;
-  --rule: #3b5557;
-  --accent-ink: #102b25;
-  --surface: #17262e;
-  --card-radius: 0;
-  --card-shadow: none;
-  --showcase-surface: #112229;
-  --showcase-ink: #e5f7ef;
-  --showcase-highlight: #b8f3d2;
-  --showcase-rule: #446363;
-  --mono: "Mono for YHWH", ui-monospace, monospace;
-  --title-font: var(--mono);
-  --title-size: clamp(2.7rem, 5.3vw, 4.95rem);
-  --title-leading: .99;
-  --title-tracking: -.07em;
-  --title-accent-style: normal;
-  --display-font: var(--mono);
-  --display-weight: 600;
-  --feature-font: var(--mono);
-  --feature-weight: 500;
-  --plate-bg:
-    radial-gradient(ellipse, #356258 0, #183138 45%, transparent 75%),
-    repeating-linear-gradient(0deg, #568e7b46 0 1px, transparent 1px .42rem),
-    #101c21;
-  --plate-border: #567b73;
-  --plate-radius: 50%;
-  --plate-shadow: 0 0 2.75rem #63bf9629;
-  --directory-bg: #131f25;
-  background-image:
-    linear-gradient(#5ea49b14 1px, transparent 1px),
-    linear-gradient(90deg, #5ea49b14 1px, transparent 1px);
-  background-size: 1.75rem 1.75rem;
-}
-
-[data-appearance="dev"] .enterprise-column {
-  background: #192b33;
-  font-family: var(--mono);
-}
-
-[data-appearance="dev"] .enterprise-column:last-child { --column-alignment: end; }
-
-[data-appearance="dev"] .enterprise-home .ld-plate img {
-  filter: hue-rotate(105deg) saturate(.82) brightness(1.14);
-}
-
-[data-appearance="dev"] .enterprise-home .enterprise-card-title h4 {
-  font-size: clamp(1.12rem, 2vw, 1.7rem);
-  line-height: 1.12;
-  letter-spacing: -.04em;
-}
-
 /* 曰 — familiar marks carry through a quiet, warm ground. */
 [data-appearance="yue"] .enterprise-home {
   --paper: #f0e7d5;
@@ -420,8 +296,6 @@
     text-wrap: balance;
   }
 
-  [data-appearance="workspace"] .enterprise-home { --mobile-title-size: clamp(2.42rem, 9.5vw, 4.8rem); }
-  [data-appearance="dev"] .enterprise-home { --mobile-title-size: clamp(2.2rem, 8.8vw, 4.2rem); }
   [data-appearance="yue"] .enterprise-home { --mobile-title-size: clamp(2.6rem, 9.4vw, 4.85rem); }
 
   .enterprise-home .ld-plate {

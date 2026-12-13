@@ -58,16 +58,18 @@ specifically asks you to write it.
 ## Appearances
 
 Keep homepage wording, link targets, and content order in `site/index.html`.
-Keep shared tile layout in `site/enterprise.css` and appearance experiments
-in `site/home-themes.css`. The right-hand control cycles 日 → 明 → 月 → 曰 in
+Keep shared tile layout in `site/enterprise.css`. Keep the homepage base
+and the 日 and 曰 treatments in `site/home-themes.css`. 明 and 月 live in
+`site/alternate-themes.css` and use the shared page layout from `site/corp.css`. The right-hand control cycles 日 → 明 → 月 → 曰 in
 quarter turns and shows the active appearance at twelve o'clock. Leave
 clear space between the glyphs and both rings.
 `site/appearance.js` also shares the reader's saved choice with the LD and
 YHWH pages.
 
 - 日 uses editorial type and parallel left-aligned headings.
-- 明 uses saturated studio colors and centered heading panels.
-- 月 uses a dark console palette and headings aligned toward the outer edges.
+- 明 uses a centered cobalt poster, pale blue paper, and ruled columns.
+- 月 uses warm type on midnight ink, with the LD mark in a softly lit
+  arch on the left of the desktop hero.
 - 曰 sets the paired headings toward the center and uses warm clay for the
   showcases. Keep the page copy intact. Use Wadi el-Hol, cuneiform, Greek,
   LꞀ, and the full Phoenician alphabet as quiet background marks around

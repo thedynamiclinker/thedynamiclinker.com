@@ -1,8 +1,8 @@
 (() => {
   const appearances = [
     { name: "corp", glyph: "日", label: "Day", stylesheet: "corp.css", color: "#f8f5eb" },
-    { name: "workspace", glyph: "明", label: "Studio", stylesheet: "style.css", color: "#f5f2ff" },
-    { name: "dev", glyph: "月", label: "Night", stylesheet: "dev.css", color: "#10191e" },
+    { name: "workspace", glyph: "明", label: "Cobalt", stylesheet: "corp.css", color: "#edf2fc" },
+    { name: "dev", glyph: "月", label: "Midnight", stylesheet: "corp.css", color: "#191722" },
     { name: "yue", glyph: "曰", label: "Speech", stylesheet: "yue.css", color: "#f0e7d5" },
   ];
   const preferenceKey = "root-enterprise-appearance";
