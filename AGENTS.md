@@ -9,9 +9,10 @@ cell has one link to the organization landing page, with one half for YHWH
 and one half for ix.
 In the Old World row, put Gilgamesh above Enuma Elish and Unix v0 above
 Rubberhose. Put short links to `old-world-code.org/#python` and `#linux`
-beneath Rubberhose. Use the organization sites' published preview images. Put the
-Sumerian dog joke banner last in the homepage's main content, before the
-footer, and link it directly to the joke in Hello World.
+beneath Rubberhose, then the Git first-commit banner linking to
+`old-world-code.org/git/`. Use the organization sites' published preview
+images. Put the Sumerian dog joke banner last in the homepage's main content,
+before the footer, and link it directly to the joke in Hello World.
 
 The `site/new/` and `site/old/` directories hold the two shared front doors.
 Use assets from the owning organization when the organization already publishes
