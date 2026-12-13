@@ -36,8 +36,9 @@ Change these homepage requirements when Jason specifically asks.
   Old World Code homepage.
 - Keep the Burn Math Class cover lettering and “Where mathematics goes now
   that problem-solving is automated. (2016, Basic Books).” inside the
-  New Human School tile. Follow it with A Taste of Cun and then a pair of
-  small panels for Letters (The Alphabet) and Words (The Big LD Dict).
+  New Human School tile. Follow it with A Taste of Cun, marked by 𒈗 above
+  𒊩, and then a pair of small panels for Letters (The Alphabet) and
+  Words (The Big LD Dict). Use a dictionary icon in the Words panel.
 - Split New Human Shell between YHWH and ix. Show `𐤉𐤄𐤅𐤄` in the
   Paleo Hebrew font, bold YHWH, and “Guess who's back?” on three aligned
   rows. Align them with `ιχ`, `unix → nix → ix`, and “The second coming of

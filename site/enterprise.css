@@ -1,8 +1,8 @@
 @font-face {
   font-family: "Noto Sans Cuneiform";
-  src: url("assets/fonts/noto-sans-cuneiform-subset.woff2") format("woff2");
+  src: url("assets/fonts/noto-sans-cuneiform-subset.woff2?v=school-marks") format("woff2");
   font-display: swap;
-  unicode-range: U+12000, U+1202D, U+122A9;
+  unicode-range: U+12000, U+1202D, U+12217, U+122A9;
 }
 
 .enterprise-home .hero {
@@ -278,7 +278,24 @@
 }
 
 .letter-sample { font: 1.45rem / 1 "YHWH Paleo Hebrew", serif; }
-.word-sample { font: italic 1.45rem / 1 var(--serif); }
+
+.dictionary-mark {
+  inline-size: 1.35rem;
+  block-size: 1.1rem;
+  border: 1px solid currentColor;
+  border-inline-start-width: .24rem;
+  border-radius: .12rem;
+}
+
+.dictionary-mark::after {
+  display: block;
+  inline-size: 54%;
+  block-size: 1px;
+  margin: .24rem auto 0;
+  background: currentColor;
+  box-shadow: 0 .22rem currentColor;
+  content: "";
+}
 
 .shell-pair {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -361,6 +378,13 @@
 }
 
 .cuneiform-mark { font: 400 2rem / 1 "Noto Sans Cuneiform", serif; }
+
+.school-cun-mark {
+  display: grid;
+  justify-items: center;
+  flex: none;
+  font-size: clamp(1.1rem, 2.35vw, 1.45rem);
+}
 
 /* Upright MUNUS as drawn in Hello World's early Sumerian chart. */
 .munus-mark {
