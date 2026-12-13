@@ -1,4 +1,4 @@
-@import url("dev.css?v=scripts");
+@import url("dev.css?v=ld");
 
 @font-face {
   font-family: "Yue Egyptian";
@@ -45,8 +45,6 @@
   border-bottom-color: #987655;
 }
 
-.masthead .wordmark::after { color: var(--lavender); }
-
 .workspace { box-shadow: 0 .5rem 1.5rem #150f0b42; }
 
 .file-location::before, .button-accent::before { color: #d2e3af; }
@@ -67,11 +65,11 @@
 .hero-copy::after { opacity: .72; }
 .hero::after { opacity: .3; }
 
-.hero .asset-window, .member-portrait {
+.member-portrait {
   box-shadow: 0 .5rem 1.2rem #5a3a2638;
 }
 
-.hero .asset-bar, .member-portrait .asset-bar { color: var(--lavender); }
+.member-portrait .asset-bar { color: var(--lavender); }
 
 .hero-actions .button-accent:hover { color: var(--shell); }
 

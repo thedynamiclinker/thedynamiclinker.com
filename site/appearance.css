@@ -1,3 +1,8 @@
+:root {
+  --ld-slate: #26343a;
+  --ld-gold: #ebd49a;
+}
+
 @font-face {
   font-family: "YHWH Paleo Hebrew";
   src: url("assets/fonts/babel-paleo-hebrew-phoenician.ttf") format("truetype");
@@ -22,14 +27,6 @@
 .unlisted-download-link:hover {
   color: inherit;
   text-decoration: none;
-}
-
-.asset-window > .hero-caption {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: .4rem .8rem;
-  text-align: center;
 }
 
 .root-note {

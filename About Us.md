@@ -1,10 +1,12 @@
-# The Dynamic Linker
+# The Root Enterprise
 
 **Toward a pro-human AI apocalypse.**
 
 An apocalypse is an unveiling. We date this one to 2017, when [Attention Is All You Need](https://arxiv.org/abs/1706.03762) introduced the Transformer. We’re still finding out what it means to make software, learn a craft, and do good work in the world it opened up.
 
-![Root Enterprise profile picture|72](include/root-slash.png)
+![LD|72](include/ld.png)
+
+[What is LD?](https://thedynamiclinker.com/ld)
 
 ## How we got here
 
@@ -16,9 +18,9 @@ We make small tools for working programmers. The things we care about are old pr
 
 The old Unix idea of small programs that work together still gives us somewhere to start. We try to make each tool useful on its own and easy to combine with the way someone already works.
 
-## The Root Enterprise
+## Find us
 
-The Dynamic Linker is the software side of a small group that also publishes old books and teaches old ways of reading.
+We write software, publish old books, and teach old ways of reading.
 
 - [The Root Enterprise directory](https://thedynamiclinker.com/#organizations)
 - [The Dynamic Linker on GitHub](https://github.com/thedynamiclinker)

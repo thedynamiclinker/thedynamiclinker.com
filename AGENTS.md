@@ -25,5 +25,19 @@ Keep `/assets/new-human-school-seal.png` available for the Root Enterprise READM
 
 Run `npx wrangler dev` from this checkout to preview the hub and the two
 front doors. Add aliases in `worker.mjs` and `wrangler.jsonc` together. Deploy
-from here with `npx wrangler deploy`. The separate, more specific Android APK
+from here with `npx wrangler deploy --assets <export-directory>` after
+exporting the committed hub with Root’s `get websites` command. The separate, more specific Android APK
 routes are managed on their own Workers.
+
+## LD
+
+The hub identifies as The Root Enterprise and keeps the homepage line
+“Getting root on the universe, so you don't have to.” LD is the visual
+signature. Use `site/assets/favicon.svg` for the shared mark, which traces
+the paired corners in `include/ld.png` and the YHWH app. The Greek diagram
+in `site/ld.css` adds one stroke to the same Λ shape to make Δ.
+
+Edit “What is LD?” in `site/ld.html`. The photos and reading there refer
+to Sinai 358. Keep the project's reading distinct from the cited
+transliteration. Link to public YHWH installs and label source build
+instructions by what they provide.

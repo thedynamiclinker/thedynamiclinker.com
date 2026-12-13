@@ -87,15 +87,6 @@ h2 em { color: var(--gold); }
   transform: translateY(-150%);
 }
 .skip-link:focus { transform: none; }
-.ld-mark {
-  display: inline-block;
-  flex: none;
-  height: var(--ld-size, 1.35rem);
-  aspect-ratio: 50 / 64;
-  background: currentColor;
-  /* Keep the YHWH app's LD geometry available when opening the HTML directly. */
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 64'%3E%3Cpath d='M0 0h8v56h27v8H0zM15 1h35v63h-8V9H15z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
 .masthead { border-bottom: 1px solid var(--chrome-rule); color: var(--chrome-ink); }
 .corp-nav { display: none; }
 .masthead-inner, .footer-inner {
@@ -113,24 +104,7 @@ h2 em { color: var(--gold); }
   letter-spacing: -.025em;
   text-decoration: none;
 }
-.wordmark-icon {
-  display: grid;
-  place-items: center;
-  width: 2.35rem;
-  height: 2.35rem;
-  border: 1px solid var(--chrome-rule);
-  border-radius: .3rem;
-  background: var(--selected);
-  color: var(--lavender);
-}
-.masthead .wordmark::after {
-  content: "𐤉𐤄𐤅𐤄" / "";
-  margin-inline-start: .55rem;
-  color: var(--gold);
-  font: 1.4rem / 1 var(--paleo);
-  letter-spacing: .12em;
-  direction: rtl;
-}
+.wordmark-icon { flex: none; width: 2.35rem; height: 2.35rem; }
 
 .masthead-github {
   display: inline-flex;
@@ -321,7 +295,7 @@ h2 em { color: var(--gold); }
 .button-accent { background: var(--selected); color: var(--lavender); }
 .button-accent:hover { background: var(--lavender); color: var(--shell); }
 .line-link { display: inline-block; color: var(--green); font: .9rem / 1.5 var(--mono); }
-.asset-window, .member-portrait {
+.member-portrait {
   overflow: clip;
   border: 1px solid var(--chrome-rule);
   border-radius: .4rem;
@@ -338,8 +312,6 @@ h2 em { color: var(--gold); }
   color: var(--chrome-ink);
   font: .78rem / 1.2 var(--mono);
 }
-.asset-bar .ld-mark { --ld-size: .95rem; color: var(--lavender); }
-.hero-image { width: 100%; height: auto; aspect-ratio: 6 / 5; object-fit: cover; }
 
 .root-grid, .books-section, .member-bio, .statement-inner { padding-inline: var(--inset); }
 .books-section { padding-block: var(--section-space); }
@@ -608,7 +580,6 @@ h2 em { color: var(--gold); }
   .hero, .member-hero { gap: 1.75rem; }
   .hero-copy::after { width: min(72%, 22rem); }
   .hero h1 { font-size: clamp(2.6rem, 9.5cqw, 4.65rem); }
-  .hero-image { aspect-ratio: 3 / 2; }
   .member-portrait { width: min(100%, 30rem); }
   .footer-inner { flex-wrap: wrap; }
 }
@@ -617,20 +588,13 @@ h2 em { color: var(--gold); }
   .wrap { width: calc(100% - 1.25rem); }
   .masthead-inner { min-height: 4rem; gap: .5rem; }
   .wordmark { gap: .4rem; font-size: .85rem; }
-  .masthead .wordmark::after { margin-inline-start: 0; font-size: .86rem; letter-spacing: .04em; }
-  .wordmark-icon { width: 1.9rem; height: 1.9rem; --ld-size: 1.12rem; }
+  .wordmark-icon { width: 1.9rem; height: 1.9rem; }
   .masthead-github { flex: none; gap: .35rem; padding: .42rem; font-size: .68rem; white-space: nowrap; }
   .workspace-nav { padding: .45rem; }
   .workspace-nav a { gap: .3rem; padding-inline: .4rem; font-size: .76rem; }
   .nav-icon { flex-basis: .78rem; font-size: .82rem; }
   .hero h1 { font-size: clamp(2.25rem, 11cqw, 3.65rem); }
 }
-@media (max-width: 22rem) {
-  .masthead .wordmark::after { display: none; }
-}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-}
-@media (forced-colors: active) {
-  .ld-mark { forced-color-adjust: none; background: CanvasText; }
 }

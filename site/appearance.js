@@ -31,7 +31,7 @@
   let selected = savedAppearance() ?? appearances[0];
 
   function applyAppearance(appearance) {
-    const href = `${appearance.stylesheet}?v=scripts`;
+    const href = `${appearance.stylesheet}?v=ld`;
     if (stylesheet.getAttribute("href") !== href) {
       stylesheet.href = href;
     }
@@ -89,7 +89,7 @@
     // The copy editor works with source wording and its own editable spans.
     if (document.getElementById("changes-data") || restoreCopy.length) return;
     const walker = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT);
-    const skip = ".root-section, .story-copy > p, script, style, code, pre, [hidden], [aria-hidden='true'], [contenteditable], a[href^='mailto:']";
+    const skip = "[data-preserve-copy], .root-section, .story-copy > p, script, style, code, pre, [hidden], [aria-hidden='true'], [contenteditable], a[href^='mailto:']";
     const nodes = [];
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (!node.parentElement.closest(skip)) nodes.push(node);

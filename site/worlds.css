@@ -27,6 +27,8 @@ a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .skip:not(:focus) { clip-path: inset(50%); }
 .wrap { width: min(72rem, calc(100% - 2 * clamp(1rem, 5vw, 4rem))); margin-inline: auto; }
 .mast { display: flex; gap: 1rem; justify-content: space-between; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--rule); font-size: .86rem; }
+.world-brand { display: inline-flex; gap: .55rem; align-items: center; }
+.world-brand img { flex: none; }
 main { padding-bottom: 4rem; }
 h1, h2, p { margin: 0; }
 h1 { font: 400 clamp(3rem, 9vw, 8.5rem)/.92 var(--serif); letter-spacing: -.035em; padding: clamp(2rem, 6.5vw, 5.5rem) 0; text-wrap: balance; }

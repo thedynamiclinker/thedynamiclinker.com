@@ -77,15 +77,6 @@ h2 em { color: var(--red); }
   transform: translateY(-150%);
 }
 .skip-link:focus { transform: none; }
-.ld-mark {
-  display: inline-block;
-  flex: none;
-  height: var(--ld-size, 1.35rem);
-  aspect-ratio: 50 / 64;
-  background: currentColor;
-  /* Keep the YHWH app's LD geometry available when opening the HTML directly. */
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 64'%3E%3Cpath d='M0 0h8v56h27v8H0zM15 1h35v63h-8V9H15z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
 .masthead { color: var(--chrome-ink); }
 .corp-nav { display: none; }
 .masthead-inner, .footer-inner {
@@ -104,16 +95,7 @@ h2 em { color: var(--red); }
   letter-spacing: -.025em;
   text-decoration: none;
 }
-.wordmark-icon {
-  display: grid;
-  place-items: center;
-  width: 2.35rem;
-  height: 2.35rem;
-  border: 1px solid #4f425e;
-  border-radius: .5rem;
-  background: #292333;
-  color: var(--lavender);
-}
+.wordmark-icon { flex: none; width: 2.35rem; height: 2.35rem; }
 .masthead-github {
   display: inline-flex;
   gap: .65rem;
@@ -256,7 +238,7 @@ h2 em { color: var(--red); }
 .button-accent { background: #342949; color: #faf4ff; }
 .button-accent:hover { background: #493962; }
 .line-link { display: inline-block; color: var(--blue); font-weight: 630; }
-.asset-window, .member-portrait {
+.member-portrait {
   overflow: clip;
   border: 1px solid var(--chrome-rule);
   border-radius: .4rem;
@@ -273,8 +255,6 @@ h2 em { color: var(--red); }
   color: var(--chrome-ink);
   font: .78rem / 1.2 var(--mono);
 }
-.asset-bar .ld-mark { --ld-size: .95rem; color: var(--lavender); }
-.hero-image { width: 100%; height: auto; aspect-ratio: 6 / 5; object-fit: cover; }
 
 .root-grid, .books-section, .member-bio, .statement-inner { padding-inline: var(--inset); }
 .books-section { padding-block: var(--section-space); }
@@ -524,7 +504,6 @@ h2 em { color: var(--red); }
   }
   .hero, .member-hero { gap: 1.75rem; }
   .hero h1 { font-size: clamp(4.55rem, 13.5vw, 6.2rem); }
-  .hero-image { aspect-ratio: 3 / 2; }
   .member-portrait { width: min(100%, 30rem); }
   .footer-inner { flex-wrap: wrap; }
 }
@@ -533,7 +512,7 @@ h2 em { color: var(--red); }
   .wrap { width: calc(100% - 1.25rem); }
   .masthead-inner { min-height: 4rem; gap: .5rem; }
   .wordmark { gap: .45rem; font-size: .93rem; }
-  .wordmark-icon { width: 1.9rem; height: 1.9rem; --ld-size: 1.12rem; }
+  .wordmark-icon { width: 1.9rem; height: 1.9rem; }
   .masthead-github { flex: none; gap: .35rem; padding: .42rem; font-size: .68rem; white-space: nowrap; }
   .workspace-nav { padding: .45rem; }
   .workspace-nav a { gap: .3rem; padding-inline: .4rem; font-size: .76rem; }
@@ -542,7 +521,4 @@ h2 em { color: var(--red); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-}
-@media (forced-colors: active) {
-  .ld-mark { forced-color-adjust: none; background: CanvasText; }
 }

@@ -121,15 +121,9 @@ h1, h2, h3, h4, p, figure { margin: 0; }
   text-decoration: none;
 }
 
-.wordmark-icon {
-  flex: none;
-  width: 2.15rem;
-  height: 2.15rem;
-  border: 1px solid #756653;
-  background: url("assets/root-slash.png") center / cover no-repeat;
-}
+.wordmark-icon { flex: none; width: 2.35rem; height: 2.35rem; }
 
-.wordmark-icon .ld-mark, .workspace-nav, .file-bar, .asset-bar { display: none; }
+.workspace-nav, .file-bar, .asset-bar { display: none; }
 
 .corp-nav {
   display: flex;
@@ -225,23 +219,6 @@ h1, h2, h3, h4, p, figure { margin: 0; }
 }
 
 .button:hover { background: #ffdec5; }
-
-.hero .asset-window {
-  overflow: clip;
-  border: 1px solid var(--chrome-rule);
-  border-radius: .3rem;
-  background: var(--chrome);
-}
-
-.hero .hero-caption { border-bottom: 1px solid var(--chrome-rule); }
-
-.hero-image {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1.2;
-  object-fit: cover;
-  object-position: 52% center;
-}
 
 .directory {
   padding-block: var(--section-space);
@@ -506,7 +483,6 @@ h2 {
   .hero h1, .member-hero h1 { font-size: clamp(3.7rem, 15vw, 7rem); }
   .hero-intro, .member-intro { margin-top: 1.25rem; }
   .hero-actions { margin-top: 1.4rem; }
-  .hero-image { aspect-ratio: 1.55; }
   .member-portrait { width: min(100%, 31rem); }
 
   .story-grid, .book-grid, .bio-section, .statement-inner {

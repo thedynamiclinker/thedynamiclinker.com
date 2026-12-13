@@ -1,0 +1,163 @@
+.ld-page {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.ld-title {
+  background: var(--ld-slate);
+  color: var(--ld-gold);
+}
+
+.ld-title-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 62rem;
+  padding-block: clamp(2.5rem, 7vw, 6rem);
+}
+
+.ld-title h1 {
+  font: 400 clamp(3.2rem, 9vw, 8rem) / .95 var(--serif);
+  letter-spacing: -.035em;
+}
+
+.ld-title img {
+  width: clamp(3.2rem, 13vw, 8rem);
+  height: auto;
+  flex: none;
+}
+
+.ld-article {
+  max-width: 62rem;
+  padding-block: clamp(1.5rem, 5vw, 4rem);
+}
+
+.ld-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr);
+  align-items: start;
+  gap: .75rem clamp(1.4rem, 5vw, 4rem);
+  padding-block: clamp(1.4rem, 3vw, 2.6rem);
+  border-top: 1px solid var(--paper-rule);
+}
+
+.ld-entry h2 {
+  font: 400 clamp(1.95rem, 4vw, 3.2rem) / 1 var(--serif);
+  letter-spacing: -.015em;
+}
+
+.ld-entry p {
+  max-width: 64ch;
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  line-height: 1.65;
+}
+
+.ld-entry p + p { margin-top: .85rem; }
+.ld-entry .ld-source, .ld-inscription figcaption {
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.ld-entry .ld-smallcaps { font-variant-caps: small-caps; }
+
+.ld-inscription {
+  margin-top: 1.15rem;
+  border: 1px solid var(--paper-rule);
+}
+
+.ld-inscription-images {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: #e8e0d0;
+}
+
+.ld-inscription-images a {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: clamp(.4rem, 1.6vw, 1rem);
+}
+
+.ld-inscription-images a + a { border-inline-start: 1px solid #b5ac99; }
+.ld-inscription-images a:focus-visible { outline-offset: -4px; }
+.ld-inscription-images img {
+  width: 100%;
+  height: clamp(10rem, 25vw, 22rem);
+  object-fit: contain;
+}
+
+.ld-inscription figcaption {
+  padding: .65rem .9rem;
+  border-top: 1px solid var(--paper-rule);
+}
+
+.ld-greek {
+  --angle-size: clamp(2.5rem, 7vw, 4.5rem);
+  display: flex;
+  inline-size: fit-content;
+  align-items: center;
+  gap: clamp(.45rem, 2vw, 1.25rem);
+  margin-top: 1rem;
+  padding: clamp(.8rem, 2vw, 1.4rem);
+  border-radius: .3rem;
+  background: var(--ld-slate);
+  color: var(--ld-gold);
+  font: 1.3rem / 1 var(--mono);
+}
+
+.ld-angle {
+  position: relative;
+  width: var(--angle-size);
+  aspect-ratio: 1;
+}
+
+.ld-angle::before {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  clip-path: polygon(0 100%, 46% 0, 54% 0, 100% 100%, 89% 100%, 50% 14%, 11% 100%);
+  content: "";
+}
+
+.ld-angle-closed::after, .ld-stroke {
+  height: calc(var(--angle-size) * .09);
+  background: #e7a874;
+}
+
+.ld-angle-closed::after {
+  position: absolute;
+  inset: auto 4% 0;
+  content: "";
+}
+
+.ld-stroke { width: calc(var(--angle-size) * .92); }
+
+.ld-install {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+
+.ld-install a {
+  padding: .55rem .8rem;
+  border: 1px solid var(--paper-rule);
+  border-radius: .25rem;
+  text-decoration: none;
+}
+
+.ld-install a:hover {
+  border-color: currentColor;
+  text-decoration: underline;
+}
+
+@media (max-width: 42rem) {
+  .ld-entry { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (forced-colors: active) {
+  .ld-angle::before, .ld-angle-closed::after, .ld-stroke {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
