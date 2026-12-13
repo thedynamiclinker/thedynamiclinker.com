@@ -1,13 +1,44 @@
 # The Dynamic Linker
 
-The homepage leads with “Toward a Pro Human AI Apocalypse.”
-Keep each organization and its featured work in one tile linked to the
-organization’s landing page. The grid shares a row size across its tiers
-so adding a longer feature grows all the tiles together. Keep the book
-anchors and the We and Us column anchors. Use the organization sites’
-published preview images. Gilgamesh goes above Enuma Elish and Unix v0
-goes above Rubberhose. The Sumerian dog joke lives inside Old World Books’
-tile. The centered LD tile below the grid links to the GitHub organization.
+## Homepage
+
+Change these homepage requirements when Jason specifically asks.
+
+- Lead with “Toward a Pro Human AI Apocalypse” as the largest headline.
+  Keep “The Root Enterprise.” and “Getting root on the universe, so you
+  don't have to.” together below it.
+- Title the directory “The orgs.” Keep the We and Us headings exactly as
+  written, including in the Yue appearance.
+  - `We | the subject | human minds as experience`
+  - `Us | the objects | humans minds as computation`
+- Give every org one tile with the same width and height at a given screen
+  size. Keep its name and featured work inside the tile’s single link to
+  the org’s landing page. Keep deep links and purchases on the owning sites.
+  Keep the three book anchors and the We and Us column anchors on the hub.
+- Follow the grid with one centered LD tile linking to
+  `https://github.com/thedynamiclinker`. Its entire description is
+  `$ ld pluribus* -o unum`. This tile takes the place of the Public
+  repositories section.
+- Put Gilgamesh above Enuma Elish in Old World Books. Use “Our species'
+  first book” and “Our species' first creation story” as the descriptions.
+  Keep the Sumerian dog joke inside the same tile. In Old World Code, put
+  Unix v0 above Rubberhose. Use the owning sites’ published preview images.
+- Keep the Burn Math Class cover lettering and “Where mathematics goes now
+  that problem-solving is automated. (2016, Basic Books).” inside the
+  New Human School tile.
+- Split New Human Shell between YHWH and ix. Show `𐤉𐤄𐤅𐤄` in the
+  Paleo Hebrew font with “Guess who's back?” underneath. Show one large
+  `ιχ` with a medium-sized `unix → nix → ix` underneath and the caption
+  “The second coming of unix.” Use the one horizontal arrow glyph for both
+  steps.
+
+Use Jason’s supplied wording and short phrases he already wrote. Look in
+prior prompts, the relevant project sources and history, and `var/yamr`
+for the right words. Check connected writing or conversation sources when
+available. Keep the visible copy brief. Save new prose for places Jason
+specifically asks you to write it.
+
+## Hosting
 
 The `site/new/` and `site/old/` directories hold the two shared front doors.
 Use assets from the owning organization when the organization already publishes
@@ -21,8 +52,8 @@ Keep `/assets/new-human-school-seal.png` available for the Root Enterprise READM
 Run `npx wrangler dev` from this checkout to preview the hub and the two
 front doors. Add aliases in `worker.mjs` and `wrangler.jsonc` together. Deploy
 from here with `npx wrangler deploy --assets <export-directory>` after
-exporting the committed hub with Root’s `get websites` command. The separate, more specific Android APK
-routes are managed on their own Workers.
+exporting the committed hub with Root’s `get websites` command. The separate,
+more specific Android APK routes are managed on their own Workers.
 
 ## LD
 
