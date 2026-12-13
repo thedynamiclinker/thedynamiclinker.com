@@ -1,0 +1,19 @@
+.cover-lettering {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(.18rem, .55vw, .45rem);
+  inline-size: min(100%, 27rem);
+  mix-blend-mode: screen;
+}
+
+/* Keep the chalk colors and screen the cover's black surround into the tile. */
+.cover-lettering > span {
+  /* Three 326 × 146 crops of the original 421 × 639 cover, starting at x = 38. */
+  aspect-ratio: 326 / 146;
+  background: url("assets/burn-math-class.jpg") no-repeat;
+  background-size: calc(100% * 421 / 326) auto;
+  background-position: calc(100% * 38 / (421 - 326)) calc(100% * var(--cover-top) / (639 - 146));
+  filter: contrast(1.12) brightness(1.35);
+}
+
+.cover-lettering > span:last-child { clip-path: inset(8% 0 9%); }

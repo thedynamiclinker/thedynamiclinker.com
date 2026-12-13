@@ -246,23 +246,6 @@
 
 .school-math p { max-inline-size: 39ch; }
 
-.cover-lettering {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(.18rem, .55vw, .45rem);
-  inline-size: min(100%, 27rem);
-}
-
-/* Three 326 × 146 crops of the published 421 × 639 cover, starting at x = 38. */
-.cover-lettering span {
-  aspect-ratio: 326 / 146;
-  background: url("assets/burn-math-class.jpg") no-repeat;
-  background-size: calc(100% * 421 / 326) auto;
-  background-position: calc(100% * 38 / (421 - 326)) calc(100% * var(--cover-top) / (639 - 146));
-}
-
-.cover-lettering span:last-child { clip-path: inset(8% 0 9%); }
-
 .school-cun {
   display: flex;
   gap: .85rem;
@@ -300,24 +283,6 @@
 }
 
 .letter-sample { font: 1.45rem / 1 "YHWH Paleo Hebrew", serif; }
-
-.dictionary-mark {
-  inline-size: 1.35rem;
-  block-size: 1.1rem;
-  border: 1px solid currentColor;
-  border-inline-start-width: .24rem;
-  border-radius: .12rem;
-}
-
-.dictionary-mark::after {
-  display: block;
-  inline-size: 54%;
-  block-size: 1px;
-  margin: .24rem auto 0;
-  background: currentColor;
-  box-shadow: 0 .22rem currentColor;
-  content: "";
-}
 
 .shell-pair {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -408,34 +373,6 @@
   font-size: clamp(1.1rem, 2.35vw, 1.45rem);
 }
 
-/* Preserve the bowed edge and offset point in Hello World's MUNUS drawing. */
-.munus-mark {
-  position: relative;
-  inline-size: 1.9rem;
-  block-size: 2rem;
-}
-
-.munus-mark::before,
-.munus-mark::after {
-  position: absolute;
-  inset: .33rem 0;
-  background: currentColor;
-  content: "";
-}
-
-.munus-mark::before {
-  clip-path: polygon(evenodd,
-    0 5%, 22% 6%, 58% 4%, 100% 0, 98% 12%, 56% 91%,
-    50% 99%, 44% 100%, 38% 92%, 18% 41%, 0 5%,
-    9% 11%, 22% 12%, 58% 10%, 92% 7%, 90% 14%,
-    54% 86%, 47% 94%, 42% 86%, 22% 39%, 9% 11%);
-}
-
-.munus-mark::after {
-  clip-path: polygon(45% 43%, 48% 45%, 49% 52%, 50% 88%,
-    48% 97%, 46% 94%, 44% 49%);
-}
-
 .book-emblem {
   gap: .23rem;
   font: 650 clamp(.7rem, 1.1vw, .78rem) / 1.16 var(--sans);
@@ -456,37 +393,6 @@
 }
 
 .code-emblem { font: 600 clamp(1.2rem, 2.3vw, 1.85rem) / 1 var(--mono); }
-
-.keyhole {
-  position: relative;
-  inline-size: 1.25em;
-  aspect-ratio: 1;
-  border: .06em solid currentColor;
-  border-radius: 50%;
-}
-
-.keyhole::before,
-.keyhole::after {
-  content: "";
-  position: absolute;
-  inset-inline-start: 50%;
-  background: currentColor;
-  transform: translateX(-50%);
-}
-
-.keyhole::before {
-  inset-block-start: .22em;
-  inline-size: .36em;
-  aspect-ratio: 1;
-  border-radius: 50%;
-}
-
-.keyhole::after {
-  inset-block-end: .19em;
-  inline-size: .36em;
-  block-size: .4em;
-  clip-path: polygon(37% 0, 63% 0, 100% 100%, 0 100%);
-}
 
 .enterprise-ld {
   display: grid;

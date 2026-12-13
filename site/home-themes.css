@@ -147,8 +147,6 @@
   font-weight: var(--feature-weight, 400);
 }
 
-.enterprise-home .showcase-school { background: var(--school-surface, #191614); }
-
 .enterprise-home .root-note {
   --welcome-accent: var(--rust);
   border-radius: var(--card-radius);
@@ -193,7 +191,6 @@
   --showcase-ink: #fbf5ff;
   --showcase-highlight: #eff78a;
   --showcase-rule: #8271a0;
-  --school-surface: #25163c;
   --title-font: var(--sans);
   --title-size: clamp(3.1rem, 6.4vw, 6.2rem);
   --title-leading: .92;
@@ -255,7 +252,6 @@
   --showcase-ink: #e5f7ef;
   --showcase-highlight: #b8f3d2;
   --showcase-rule: #446363;
-  --school-surface: #0b171c;
   --mono: "Mono for YHWH", ui-monospace, monospace;
   --title-font: var(--mono);
   --title-size: clamp(2.7rem, 5.3vw, 4.95rem);
@@ -313,7 +309,6 @@
   --showcase-ink: #fff7e0;
   --showcase-highlight: #f7d9ac;
   --showcase-rule: #aa8072;
-  --school-surface: #442e28;
   --title-font: Georgia, serif;
   --title-size: clamp(3.3rem, 6.05vw, 5.85rem);
   --title-leading: .97;

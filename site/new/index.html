@@ -6,7 +6,9 @@
   <meta name="description" content="Books, a shell, and an operating system from New Human School and New Human Shell.">
   <title>New Human · The Root Enterprise</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/worlds.css?v=ld">
+  <link rel="stylesheet" href="/worlds.css?v=gateways">
+  <link rel="stylesheet" href="/burn-lettering.css?v=letters">
+  <link rel="stylesheet" href="/reading-marks.css?v=gateways">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -15,34 +17,84 @@
     <a href="https://old.thedynamiclinker.com/">Old World <span aria-hidden="true">↗</span></a>
   </header>
   <main class="wrap" id="main">
-    <h1>Build some culture<br> you fucking savages</h1>
-    <div class="world-grid">
-      <section aria-labelledby="school">
+    <header class="world-hero">
+      <div>
+        <p class="world-name">New Human</p>
+        <h1>Build some culture<br> you fucking savages</h1>
+      </div>
+      <div class="world-figure" aria-hidden="true"><span>𐤉</span><span>&gt;_</span></div>
+    </header>
+
+    <section class="world-grid" aria-label="New Human organizations">
+      <header class="world-org">
         <h2 id="school"><a class="org-link" href="https://new-human-school.org/"><img src="/assets/organizations/new-human-school.png" alt="" width="460" height="460">New Human School <span aria-hidden="true">↗</span></a></h2>
         <p>Learn to read the old world.</p>
-        <a class="work cover" href="https://new-human-school.org/#burn-math-class">
-          <img src="/assets/burn-math-class.jpg" alt="" width="421" height="639">
-          <span><strong>Burn Math Class</strong><small>Beginning on the first page, mathematics does not exist.</small></span>
-        </a>
-        <div class="links">
-          <a href="https://www.amazon.com/dp/0465053734">Get the book ↗</a>
-          <a href="https://github.com/new-human-school/a-taste-of-cun">A Taste of Cun ↗</a>
-          <a href="https://github.com/new-human-school/the-alphabet">The Alphabet ↗</a>
-        </div>
-      </section>
-      <section aria-labelledby="shell">
-        <h2 id="shell"><a class="org-link" href="https://new-human-shell.org/"><img src="/assets/organizations/new-human-shell.png" alt="" width="460" height="460">New Human Shell <span aria-hidden="true">↗</span></a></h2>
+      </header>
+      <header class="world-org">
+        <h2 id="shell"><a class="org-link" href="https://new-human-shell.org/"><img src="/assets/organizations/new-human-shell.png?v=mono" alt="" width="460" height="460">New Human Shell <span aria-hidden="true">↗</span></a></h2>
         <p>Getting root on the universe.</p>
-        <a class="work screen" href="https://new-human-shell.org/#yhwh">
-          <img src="https://new-human-shell.org/assets/yhwh-el-exodus.webp" width="1492" height="948" alt="YHWH El on Linux, with a file browser beside pillars of smoke and fire">
-          <span><strong>YHWH</strong><small>Root on the universe.</small></span>
+      </header>
+
+      <div class="world-pair">
+        <a class="work work-feature" href="https://new-human-school.org/#burn-math-class">
+          <span class="work-visual" aria-hidden="true">
+            <span class="cover-lettering">
+              <span style="--cover-top: 80"></span>
+              <span style="--cover-top: 240"></span>
+              <span style="--cover-top: 378"></span>
+            </span>
+          </span>
+          <span class="work-copy"><strong>Burn Math Class</strong><small>Beginning on the first page, mathematics does not exist.</small></span>
+          <span class="work-arrow" aria-hidden="true">↗</span>
         </a>
-        <a class="work inline-work" href="https://new-human-shell.org/#ix">
-          <img src="https://new-human-shell.org/assets/ix-horeb.webp" width="720" height="200" alt="The ix boot prototype at a shell prompt in QEMU">
-          <span><strong>ιχ (ix)</strong><small>The second coming of Unix.</small></span>
+        <a class="work work-feature" href="https://new-human-shell.org/ix/">
+          <span class="work-visual work-ix" aria-hidden="true">
+            <span lang="el">ιχ</span>
+          </span>
+          <span class="work-copy"><strong>ιχ (ix)</strong><small class="work-lineage">unix → nix → ix</small><small>The second coming of Unix.</small></span>
+          <span class="work-arrow" aria-hidden="true">↗</span>
         </a>
-      </section>
-    </div>
+      </div>
+
+      <div class="world-pair">
+        <a class="work" href="https://new-human-school.org/a-taste-of-cun/">
+          <span class="work-visual work-cuneiform" aria-hidden="true"><span>𒈗</span><span>𒊩</span></span>
+          <span class="work-copy"><strong>A Taste of Cun</strong><small>Remembering Sumerian</small></span>
+          <span class="work-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="work" href="https://new-human-shell.org/#yhwh">
+          <span class="work-visual work-paleo" lang="hbo-Phnx" dir="rtl" aria-hidden="true">𐤉𐤄𐤅𐤄</span>
+          <span class="work-copy"><strong>YHWH</strong><small>Root on the universe.</small></span>
+          <span class="work-arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>
+
+      <div class="world-pair">
+        <a class="work" href="https://new-human-school.org/#the-alphabet">
+          <span class="work-visual work-paleo" lang="phn" dir="rtl" aria-hidden="true">𐤀𐤁𐤂</span>
+          <span class="work-copy"><strong>Letters</strong><small>The Alphabet</small></span>
+          <span class="work-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="work" href="https://github.com/new-human-shell/the-we-board">
+          <span class="work-visual work-terminal" aria-hidden="true">ABC</span>
+          <span class="work-copy"><strong>The We Board</strong><small>Type the signs you learn in the School.</small></span>
+          <span class="work-arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>
+
+      <div class="world-pair">
+        <a class="work" href="https://new-human-school.org/#the-big-ld-dict">
+          <span class="work-visual" aria-hidden="true"><span class="dictionary-mark"></span></span>
+          <span class="work-copy"><strong>Words</strong><small>The Big LD Dict</small></span>
+          <span class="work-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="work" href="https://github.com/new-human-shell/yhwh-shaddai">
+          <span class="work-visual work-terminal" aria-hidden="true">~ $</span>
+          <span class="work-copy"><strong>Shaddai</strong><small>Runs in your terminal.</small></span>
+          <span class="work-arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </section>
   </main>
 </body>
 </html>

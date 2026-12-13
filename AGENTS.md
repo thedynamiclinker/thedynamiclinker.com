@@ -19,7 +19,9 @@ Change these homepage requirements when Jason specifically asks.
   size. Make each tile link to its org’s landing page. Give the Sumerian
   Dog Joke emblem its own link inside Old World Books. Keep purchases
   on the owning sites and preserve the book, We, and Us anchors.
-- In the Sudocode preview, put “Us, in two bits.” above “Computing,
+- In the We The Nameless preview, put bold “The most famous book in
+  human history.” above “We made it better.” Use the same two-paragraph
+  pattern for Sudocode, with bold “Us, in two bits.” above “Computing,
   history, and how we built minds.”
 - Follow the grid with one centered LD tile linking to
   `https://github.com/thedynamiclinker`. Center the LD mark and name together
@@ -40,6 +42,8 @@ Change these homepage requirements when Jason specifically asks.
   New Human School tile. Follow it with A Taste of Cun, marked by 𒈗 above
   𒊩, and then a pair of small panels for Letters (The Alphabet) and
   Words (The Big LD Dict). Use a dictionary icon in the Words panel.
+  Composite the three Burn Math Class cover words over the showcase
+  background with `site/burn-lettering.css`.
 - Split New Human Shell between YHWH and ix. Show `𐤉𐤄𐤅𐤄` in the
   Paleo Hebrew font, bold YHWH, and “Guess who's back?” on three aligned
   rows. Align them with `ιχ`, `unix → nix → ix`, and “The second coming of
@@ -68,6 +72,15 @@ YHWH pages.
   showcases. Keep the page copy intact. Use Wadi el-Hol, cuneiform, Greek,
   LꞀ, and the full Phoenician alphabet as quiet background marks around
   the content.
+
+## Gateways
+
+Use aligned School/Shell and Books/Code pairs in `site/new/` and `site/old/`.
+Pair Enuma Elish with Rubberhose, which carries the poem in its source.
+Use readable wordmarks and terminal prompts in the small panels. Keep
+page screenshots on the owning sites. Keep the logo PNGs, prominent org
+marks on the owning sites, and GitHub avatars in sync. The New Human Shell
+mark is monospace `a|b`.
 
 ## Hosting
 
