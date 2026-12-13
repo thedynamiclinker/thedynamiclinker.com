@@ -8,6 +8,14 @@
   <title>Spread Sheetmusic</title>
   <style>
     @font-face {
+      font-family: "Cormorant Garamond";
+      src: url("assets/fonts/cormorant-garamond-medium-italic.woff2") format("woff2");
+      font-style: italic;
+      font-weight: 500;
+      font-display: swap;
+    }
+
+    @font-face {
       font-family: "Pinyon Script";
       src: url("assets/fonts/pinyon-script.woff2") format("woff2");
       font-weight: 400;
@@ -27,10 +35,10 @@
 
     .astounding h1 {
       margin-bottom: clamp(.9rem, 2.8vw, 1.75rem);
-      font-family: var(--serif);
+      font-family: "Cormorant Garamond", var(--serif);
       font-size: clamp(3.5rem, 9vw, 8rem);
       font-style: italic;
-      letter-spacing: -.025em;
+      font-weight: 500;
     }
 
     .astounding video {
@@ -52,11 +60,11 @@
       margin-top: clamp(1.5rem, 4vw, 2.75rem);
       font-family: "Pinyon Script", var(--serif);
       font-size: clamp(2.85rem, 6vw, 5.25rem);
+      font-weight: 400;
     }
 
     .astounding :is(h1, .astounding-coda) {
       color: #754124;
-      font-weight: 400;
       line-height: 1.18;
       text-align: center;
     }
@@ -64,7 +72,7 @@
 </head>
 <body class="astounding-page">
   <main class="astounding" aria-labelledby="astounding-title">
-    <h1 id="astounding-title">"Astounding"</h1>
+    <h1 id="astounding-title">“Astounding”</h1>
     <video controls playsinline preload="metadata" width="1920" height="1080" aria-label="Spread Sheetmusic">
       <source src="img/astounding.mp4" type="video/mp4">
       <a href="img/astounding.mp4">Spread Sheetmusic (MP4)</a>
