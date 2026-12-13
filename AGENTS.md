@@ -21,6 +21,8 @@ the path and query intact. `nhs` and `new` serve the same New Human page, and
 `old` serves the Old World page. The same pages are available on the hub at
 `/new/` and `/old/`.
 
+Keep `/assets/new-human-school-seal.png` available for the Root Enterprise README.
+
 Run `npx wrangler dev` from this checkout to preview the hub and the two
 front doors. Add aliases in `worker.mjs` and `wrangler.jsonc` together. Deploy
 from here with `npx wrangler deploy`. The separate, more specific Android APK
