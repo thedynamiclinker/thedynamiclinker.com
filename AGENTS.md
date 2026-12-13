@@ -7,9 +7,12 @@ Change these homepage requirements when Jason specifically asks.
 - Lead with “Toward a Pro Human AI Apocalypse” as the largest headline.
   Keep “The Root Enterprise.” and “Getting root on the universe, so you
   don't have to.” together below it.
-- Title the directory “The orgs.” Put the two column headings directly
-  under the title, aligned with the two columns of tiles. Give each a
-  name and descriptor on the first line and its purpose underneath.
+- Center “What are We?” above the directory. Lead into the question
+  with “The AI apocalypse has a lot of people worrying about where We
+  the humans are heading and what will become of us.” Use “So,” to lead
+  from that sentence into the question. Put the two column headings
+  directly under the title, aligned with the two columns of tiles. Give
+  each a name and descriptor on the first line and its purpose underneath.
   - `We | the subject` above `Human minds as experience`
   - `Us | the objects` above `Humans minds as computation`
 - Give every org one tile with the same width and height at a given screen
