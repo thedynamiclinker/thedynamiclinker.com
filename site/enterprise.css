@@ -183,6 +183,7 @@
 
 .feature-stack { display: grid; gap: .85rem; }
 .feature-stack > :is(.org-output, .book-output) { margin: 0; }
+.release-links { display: flex; flex-wrap: wrap; gap: .15rem .75rem; }
 
 .org-output {
   display: grid;
