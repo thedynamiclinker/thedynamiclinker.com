@@ -153,6 +153,28 @@
   text-underline-offset: .15em;
 }
 
+.enterprise-card-with-links {
+  position: relative;
+  isolation: isolate;
+}
+
+.enterprise-card-link { text-decoration: none; }
+
+.enterprise-card-link::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--card-radius);
+  content: "";
+}
+
+.enterprise-card-link:focus-visible { outline: none; }
+
+.enterprise-card-link:focus-visible::after {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
 .enterprise-card-title {
   display: flex;
   gap: .65rem;
@@ -386,31 +408,32 @@
   font-size: clamp(1.1rem, 2.35vw, 1.45rem);
 }
 
-/* Upright MUNUS as drawn in Hello World's early Sumerian chart. */
+/* Preserve the bowed edge and offset point in Hello World's MUNUS drawing. */
 .munus-mark {
   position: relative;
-  inline-size: 1.75rem;
+  inline-size: 1.9rem;
   block-size: 2rem;
 }
 
 .munus-mark::before,
 .munus-mark::after {
   position: absolute;
+  inset: .33rem 0;
   background: currentColor;
   content: "";
 }
 
 .munus-mark::before {
-  inset: .36rem 0;
-  clip-path: polygon(evenodd, 0 0, 100% 0, 50% 100%, 0 0,
-    13% 9%, 50% 83%, 87% 9%, 13% 9%);
+  clip-path: polygon(evenodd,
+    0 5%, 22% 6%, 58% 4%, 100% 0, 98% 12%, 56% 91%,
+    50% 99%, 44% 100%, 38% 92%, 18% 41%, 0 5%,
+    9% 11%, 22% 12%, 58% 10%, 92% 7%, 90% 14%,
+    54% 86%, 47% 94%, 42% 86%, 22% 39%, 9% 11%);
 }
 
 .munus-mark::after {
-  inset-block: .95rem .4rem;
-  inset-inline-start: calc(50% - .0625rem);
-  inline-size: .125rem;
-  border-radius: 1px;
+  clip-path: polygon(45% 43%, 48% 45%, 49% 52%, 50% 88%,
+    48% 97%, 46% 94%, 44% 49%);
 }
 
 .book-emblem {
@@ -418,6 +441,20 @@
   font: 650 clamp(.7rem, 1.1vw, .78rem) / 1.16 var(--sans);
   white-space: nowrap;
 }
+
+.book-emblem-link {
+  position: relative;
+  z-index: 2;
+  text-decoration: none;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+.book-emblem-link:hover {
+  border-color: currentColor;
+  text-decoration: underline;
+}
+
 .code-emblem { font: 600 clamp(1.2rem, 2.3vw, 1.85rem) / 1 var(--mono); }
 
 .keyhole {

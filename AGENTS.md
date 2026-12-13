@@ -16,9 +16,9 @@ Change these homepage requirements when Jason specifically asks.
   - `We | the subject` above `Human minds as experience`
   - `Us | the objects` above `Humans minds as computation`
 - Give every org one tile with the same width and height at a given screen
-  size. Keep its name and featured work inside the tile’s single link to
-  the org’s landing page. Keep deep links and purchases on the owning sites.
-  Keep the three book anchors and the We and Us column anchors on the hub.
+  size. Make each tile link to its org’s landing page. Give the Sumerian
+  Dog Joke emblem its own link inside Old World Books. Keep purchases
+  on the owning sites and preserve the book, We, and Us anchors.
 - In the Sudocode preview, put “Us, in two bits.” above “Computing,
   history, and how we built minds.”
 - Follow the grid with one centered LD tile linking to
@@ -28,9 +28,10 @@ Change these homepage requirements when Jason specifically asks.
   World Books tile. Give “Our species' first book,” “Our species' first
   creation story,” and “Our species' first joke” the larger type. In the
   hub tile, put Gilgamesh and Enuma Elish beneath separate Dingir signs
-  beside their feature headings. Put Hello World beneath the upright
-  MUNUS sign from its 3000 BC illustration on Old World Books. Reuse the
-  same themed frame for all three signs.
+  beside their feature headings. Put “Sumerian Dog Joke” beneath the
+  upright MUNUS sign from the 3000 BC illustration. Link the emblem to
+  the top of Hello World at `https://old-world-books.org/hello-world/`.
+  Reuse the same themed frame for all three signs.
 - In Old World Code, put Unix v0 above Rubberhose. Use small emblems
   (`@ ls`, a keyhole, and `>>>`) in the hub tile. Keep screenshots on the
   Old World Code homepage.
