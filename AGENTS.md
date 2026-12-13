@@ -16,6 +16,8 @@ Change these homepage requirements when Jason specifically asks.
   size. Keep its name and featured work inside the tile’s single link to
   the org’s landing page. Keep deep links and purchases on the owning sites.
   Keep the three book anchors and the We and Us column anchors on the hub.
+- In the Sudocode preview, put “Us, in two bits.” above “Computing,
+  history, and how we built minds.”
 - Follow the grid with one centered LD tile linking to
   `https://github.com/thedynamiclinker`. Center the LD mark and name together
   and center `$ ld pluribus* -o unum` on its own line underneath.
