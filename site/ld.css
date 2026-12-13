@@ -56,6 +56,12 @@
 
 .ld-entry .ld-mono { font-family: var(--mono); }
 .ld-entry .ld-sans { font-family: var(--sans); }
+#sinai {
+  inline-size: max-content;
+  transform: scaleX(1.22);
+  transform-origin: left center;
+}
+
 #latin-hebrew { font-family: "LD Sans", "Noto Sans", "DejaVu Sans", system-ui, sans-serif; }
 
 .ld-entry p {
@@ -72,14 +78,22 @@
 
 .ld-entry .ld-smallcaps { font-variant-caps: small-caps; }
 
-.ld-inscription {
+.ld-inscriptions {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(.6rem, 1.4vw, 1rem);
   margin-top: 1.15rem;
+}
+
+.ld-inscription {
   border: 1px solid var(--paper-rule);
 }
 
 .ld-inscription-images {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   background: #e8e0d0;
 }
 
@@ -109,4 +123,9 @@
 
 @media (max-width: 42rem) {
   .ld-entry { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 30rem) {
+  .ld-inscriptions { grid-template-columns: minmax(0, 1fr); }
+  .ld-inscription:last-child { width: min(100%, 15rem); }
 }

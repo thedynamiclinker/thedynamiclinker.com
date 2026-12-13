@@ -115,9 +115,13 @@ Noto Sans subset so both letters render sans in every appearance. State the LꞀ
 as “LD is LꞀ, which is obvious if you know the alphabet.” Link “the
 alphabet” to `https://en.wikipedia.org/wiki/History_of_the_alphabet`.
 Use Jason’s direct phrasing on this page. Use monospace for `/bin/ld`,
-`/lib/ld`, and `L||ᴅ`, and sans for `Λ Δ`. Head the Sinai 358 section `ʾLD`
+`/lib/ld`, and `L||D`, and sans for `Λ Δ`. Link `/bin/ld` to Wikipedia’s
+“Linker (computing)” and `/lib/ld` to OSDev Wiki’s “Dynamic Linker.”
+Head the Sinai 358 section with a wider serif `ʾLD`
 and keep `ʾLD LM` in its description. Keep the project's reading distinct
-from the cited transliteration. Say that `||` means “or” in code, setting
+from the cited transliteration. Keep Butin's photograph and drawing of
+Sinai 358 together, with the Sinai 367 drawing from the earlier 曰 theme
+alongside them under its own caption. Say that `||` means “or” in code, setting
 “or” in small caps. Link “If you’re curious, ask YHWH” to the Downloads
 section on Meet YHWH. Keep the Android APK link and the desktop and iOS
 instructions in that section. Label source builds by what they provide.
