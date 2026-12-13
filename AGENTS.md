@@ -1,18 +1,13 @@
 # The Dynamic Linker
 
-Each cell in the enterprise grid links to the organization and features its
-work in place. Keep the three book anchors on the homepage so existing links
-reach the books. Books use the same banner treatment as the New Human Shell
-link. The Burn Math Class banner lays three crops of the published cover
-side by side. Keep purchase links beneath the banners. The New Human Shell
-cell has one link to the organization landing page, with one half for YHWH
-and one half for ix.
-In the Old World row, put Gilgamesh above Enuma Elish and Unix v0 above
-Rubberhose. Put short links to `old-world-code.org/#python` and `#linux`
-beneath Rubberhose, then the Git first-commit banner linking to
-`old-world-code.org/git/`. Use the organization sites' published preview
-images. Put the Sumerian dog joke banner last in the homepage's main content,
-before the footer, and link it directly to the joke in Hello World.
+The homepage leads with “Toward a Pro Human AI Apocalypse.”
+Keep each organization and its featured work in one tile linked to the
+organization’s landing page. The grid shares a row size across its tiers
+so adding a longer feature grows all the tiles together. Keep the book
+anchors and the We and Us column anchors. Use the organization sites’
+published preview images. Gilgamesh goes above Enuma Elish and Unix v0
+goes above Rubberhose. The Sumerian dog joke lives inside Old World Books’
+tile. The centered LD tile below the grid links to the GitHub organization.
 
 The `site/new/` and `site/old/` directories hold the two shared front doors.
 Use assets from the owning organization when the organization already publishes

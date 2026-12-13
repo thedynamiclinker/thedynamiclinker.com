@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="The Root Enterprise. Getting root on the universe, so you don't have to. Meet LD and the organizations.">
+  <meta name="description" content="Toward a Pro Human AI Apocalypse. The Root Enterprise. Getting root on the universe, so you don't have to.">
   <meta name="theme-color" content="#181714">
   <title>The Root Enterprise</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" id="appearance-style" href="corp.css?v=ld">
   <link rel="stylesheet" href="appearance.css?v=ld">
-  <link rel="stylesheet" href="enterprise.css?v=ld">
+  <link rel="stylesheet" href="enterprise.css?v=orgs">
   <script src="appearance.js?v=ld"></script>
 </head>
 <body class="enterprise-home">
@@ -31,7 +31,6 @@
         <button class="appearance-toggle" id="appearance-toggle" type="button" aria-label="switch to 明" hidden>
           <span class="appearance-icon" aria-hidden="true">日</span>
         </button>
-        <a class="masthead-github" href="https://github.com/thedynamiclinker">GitHub <span aria-hidden="true">↗</span></a>
       </div>
     </div>
   </header>
@@ -55,17 +54,17 @@
 
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <h1 id="hero-title" data-preserve-copy>The Root<br><em>Enterprise.</em></h1>
+          <h1 id="hero-title" data-preserve-copy>Toward a Pro Human <em>AI Apocalypse</em></h1>
+          <p class="enterprise-name" data-preserve-copy>The Root Enterprise.</p>
           <p class="hero-intro" data-preserve-copy>Getting root on the universe, so you don't have to.</p>
           <div class="hero-actions">
             <a class="button button-accent" href="ld.html">What is LD?</a>
-            <a class="line-link" href="#organizations">Explore the organizations</a>
+            <a class="line-link" href="#organizations">The orgs.</a>
           </div>
         </div>
-        <figure class="ld-plate">
+        <div class="ld-plate">
           <img src="assets/favicon.svg" width="320" height="320" alt="LD" fetchpriority="high">
-          <figcaption><code>$ ld pluribus* -o unum</code></figcaption>
-        </figure>
+        </div>
         <!-- Artwork and font credits are in assets/artwork.md. -->
         <div class="yue-archive" aria-hidden="true">
           <figure class="yue-serabit">
@@ -80,139 +79,140 @@
       </section>
 
       <div class="paper">
-        <section class="directory enterprise-directory" id="organizations" aria-labelledby="directory-title">
+        <section class="directory enterprise-directory" id="organizations" aria-labelledby="directory-title" data-preserve-copy>
           <div class="wrap">
-            <h2 id="directory-title">The organizations</h2>
-            <p class="directory-tagline">Some of our books are old. Some of our code is moral.</p>
+            <h2 id="directory-title">The orgs.</h2>
             <div class="enterprise-map">
               <div class="enterprise-columns">
-                <h3 id="books"><span>WE</span> Human minds</h3>
-                <h3 id="code"><span>SU</span> Machine minds</h3>
+                <p id="books"><b>We</b> | the subject | human minds as experience</p>
+                <p id="code"><b>Us</b> | the objects | humans minds as computation</p>
               </div>
+
               <section class="enterprise-level" id="new-books" aria-labelledby="level-core">
-                <h4 id="level-core">Core</h4>
+                <h3 id="level-core">Core</h3>
                 <div class="enterprise-pair">
-                  <article class="enterprise-cell" id="we-the-nameless">
-                    <a class="enterprise-card" href="https://the-book-of-we.org/">
-                      <img src="assets/organizations/the-book-of-we.png" alt="" width="460" height="460">
-                      <span><strong>The Book of We</strong><em>The Bible is weirder than you remember.</em></span>
-                    </a>
-                    <div class="book-output">
-                      <a class="feature-banner book-banner" href="https://the-book-of-we.org/#inside">
-                        <img src="assets/genesis-cover.jpg" alt="" width="1024" height="1536" loading="lazy">
-                        <span>We The Nameless</span>
-                      </a>
-                      <p>The most famous book in human history. We made it better.</p>
-                      <a class="output-link" href="https://www.amazon.com/dp/B0HNQ23QKT">Get Genesis ↗</a>
+                  <a class="enterprise-card" id="we-the-nameless" href="https://the-book-of-we.org/" aria-labelledby="org-we">
+                    <div class="enterprise-card-title">
+                      <img src="assets/organizations/the-book-of-we.png" alt="" width="460" height="460" loading="lazy">
+                      <h4 id="org-we">The Book of We</h4>
                     </div>
-                  </article>
-                  <article class="enterprise-cell" id="sudocode">
-                    <a class="enterprise-card" href="https://the-book-of-us.org/">
-                      <img src="assets/organizations/the-book-of-us.png" alt="" width="460" height="460">
-                      <span><strong>The Book of Us</strong><em>Computing, from pre-Turing logicians to the modern AI apocalypse.</em></span>
-                    </a>
-                    <div class="book-output">
-                      <a class="feature-banner book-banner" href="https://the-book-of-us.org/">
-                        <img src="assets/sudocode-cover.png" alt="" width="1600" height="2400" loading="lazy">
-                        <span>Sudocode</span>
-                      </a>
-                      <p>Zero has root. One has questions.</p>
-                      <a class="output-link" href="https://www.amazon.com/dp/B0HVQT2XPZ">Read on Kindle ↗</a>
+                    <div class="org-showcase showcase-book">
+                      <img src="assets/genesis-cover.jpg" alt="" width="1024" height="1536" loading="lazy">
+                      <div>
+                        <h5>We The Nameless</h5>
+                        <p>The most famous book in human history. We made it better.</p>
+                      </div>
                     </div>
-                  </article>
+                  </a>
+
+                  <a class="enterprise-card" id="sudocode" href="https://the-book-of-us.org/" aria-labelledby="org-us">
+                    <div class="enterprise-card-title">
+                      <img src="assets/organizations/the-book-of-us.png" alt="" width="460" height="460" loading="lazy">
+                      <h4 id="org-us">The Book of Us</h4>
+                    </div>
+                    <div class="org-showcase showcase-book">
+                      <img src="assets/sudocode-cover.png" alt="" width="1600" height="2400" loading="lazy">
+                      <div>
+                        <h5>Sudocode</h5>
+                        <p>Zero has root. One has questions.</p>
+                      </div>
+                    </div>
+                  </a>
                 </div>
               </section>
+
               <section class="enterprise-level" aria-labelledby="level-stdlib">
-                <h4 id="level-stdlib"><span>Stdlib</span><a href="https://new.thedynamiclinker.com/">New Human ↗</a></h4>
+                <h3 id="level-stdlib"><span>Stdlib</span><a href="/new/">New Human</a></h3>
                 <div class="enterprise-pair">
-                  <article class="enterprise-cell" id="burn-math-class">
-                    <a class="enterprise-card" href="https://new-human-school.org/">
+                  <a class="enterprise-card" id="burn-math-class" href="https://new-human-school.org/" aria-labelledby="org-school">
+                    <div class="enterprise-card-title">
                       <img src="assets/organizations/new-human-school.png" alt="" width="460" height="460" loading="lazy">
-                      <span><strong>New Human School</strong><em>Academia is dead, time for school.</em></span>
-                    </a>
-                    <div class="book-output">
-                      <a class="feature-banner cover-banner" href="https://new-human-school.org/#burn-math-class" aria-label="Burn Math Class">
-                        <span class="cover-lettering" aria-hidden="true">
-                          <span style="--cover-top: 80"></span>
-                          <span style="--cover-top: 240"></span>
-                          <span style="--cover-top: 378"></span>
-                        </span>
-                      </a>
-                      <p>Where mathematics goes now that problem-solving is automated. (2016, Basic Books).</p>
-                      <a class="output-link" href="https://www.amazon.com/dp/0465053734">Get the book ↗</a>
+                      <h4 id="org-school">New Human School</h4>
                     </div>
-                  </article>
-                  <article class="enterprise-cell">
-                    <a class="enterprise-card" href="https://new-human-shell.org/">
+                    <div class="org-showcase showcase-school">
+                      <div class="cover-lettering" role="img" aria-label="Burn Math Class">
+                        <span style="--cover-top: 80"></span>
+                        <span style="--cover-top: 240"></span>
+                        <span style="--cover-top: 378"></span>
+                      </div>
+                      <p>Where mathematics goes now that problem-solving is automated. (2016, Basic Books).</p>
+                    </div>
+                  </a>
+
+                  <a class="enterprise-card" href="https://new-human-shell.org/" aria-labelledby="org-shell">
+                    <div class="enterprise-card-title">
                       <img src="assets/organizations/new-human-shell.png" alt="" width="460" height="460" loading="lazy">
-                      <span><strong>New Human Shell</strong><em>Sick of digital life? Your laptop has gods in it. Come create the new world you filthy animals.</em></span>
-                    </a>
-                    <a class="feature-banner shell-pair" href="https://new-human-shell.org/">
-                      <span><img src="assets/yhwh-app-icon.png" alt="" width="512" height="512" loading="lazy"><strong>YHWH</strong><small>Root on the universe</small></span>
-                      <span><b aria-hidden="true">ιχ</b><strong>ιχ <span class="ix-reading">(ix)</span></strong><small>Unix’s second coming</small></span>
-                    </a>
-                  </article>
+                      <h4 id="org-shell">New Human Shell</h4>
+                    </div>
+                    <div class="org-showcase shell-pair">
+                      <div class="shell-feature-panel">
+                        <span class="paleo-wordmark" lang="hbo-Phnx" dir="rtl">𐤉𐤄𐤅𐤄</span>
+                        <p>Guess who's back?</p>
+                      </div>
+                      <div class="shell-feature-panel">
+                        <span class="ix-wordmark" lang="el">ιχ</span>
+                        <div>
+                          <p class="ix-lineage">unix <span>→</span> nix <span>→</span> ix</p>
+                          <p>The second coming of unix</p>
+                        </div>
+                      </div>
+                    </div>
+                  </a>
                 </div>
               </section>
+
               <section class="enterprise-level" aria-labelledby="level-extern">
-                <h4 id="level-extern"><span>Extern</span><a href="https://old.thedynamiclinker.com/">Old World ↗</a></h4>
+                <h3 id="level-extern"><span>Extern</span><a href="/old/">Old World</a></h3>
                 <div class="enterprise-pair">
-                  <article class="enterprise-cell">
-                    <a class="enterprise-card" href="https://old-world-books.org/">
+                  <a class="enterprise-card" href="https://old-world-books.org/" aria-labelledby="org-old-books">
+                    <div class="enterprise-card-title">
                       <img src="assets/organizations/old-world-books.png" alt="" width="460" height="460" loading="lazy">
-                      <span><strong>Old World Books</strong><em>Bigger than Shakespeare.</em></span>
-                    </a>
-                    <div class="feature-stack">
-                      <div class="book-output">
-                        <a class="feature-banner book-banner" href="https://old-world-books.org/#gilgamesh">
-                          <img src="https://old-world-books.org/assets/gilgamesh-cover.webp" alt="" width="910" height="1300" loading="lazy">
-                          <span>Gilgamesh</span>
-                        </a>
-                        <p>An interlinear edition.</p>
-                      </div>
-                      <a class="feature-banner book-banner" href="https://old-world-books.org/#enuma-elish">
-                        <img src="https://old-world-books.org/assets/enuma-elish-cover.webp" alt="" width="910" height="1300" loading="lazy">
-                        <span>Enuma Elish</span>
-                      </a>
+                      <h4 id="org-old-books">Old World Books</h4>
                     </div>
-                  </article>
-                  <article class="enterprise-cell">
-                    <a class="enterprise-card" href="https://old-world-code.org/">
+                    <div class="org-showcase showcase-stack">
+                      <div class="showcase-row">
+                        <img class="showcase-cover" src="https://old-world-books.org/assets/gilgamesh-cover.webp" alt="" width="910" height="1300" loading="lazy">
+                        <div><h5>Gilgamesh</h5><p>Our species' first book</p></div>
+                      </div>
+                      <div class="showcase-row">
+                        <img class="showcase-cover" src="https://old-world-books.org/assets/enuma-elish-cover.webp" alt="" width="910" height="1300" loading="lazy">
+                        <div><h5>Enuma Elish</h5><p>Our species' first creation story</p></div>
+                      </div>
+                      <div class="showcase-index">
+                        <img src="https://old-world-books.org/assets/gilgamesh-dog-joke.webp" alt="" width="910" height="1300" loading="lazy">
+                        <p>Our species' first joke</p>
+                      </div>
+                    </div>
+                  </a>
+
+                  <a class="enterprise-card" href="https://old-world-code.org/" aria-labelledby="org-old-code">
+                    <div class="enterprise-card-title">
                       <img src="assets/organizations/old-world-code.png" alt="" width="460" height="460" loading="lazy">
-                      <span><strong>Old World Code</strong><em>Summoning the old gods.</em></span>
-                    </a>
-                    <div class="feature-stack">
-                      <a class="feature-banner terminal-banner" href="https://old-world-code.org/#unix">
-                        <img src="https://old-world-code.org/assets/unix-v0-terminal.webp" alt="" width="960" height="384" loading="lazy">
-                        <span>Unix v0<small>PDP‑7 Unix in C and x86</small></span>
-                      </a>
-                      <div class="org-output">
-                        <a href="https://old-world-code.org/#rubberhose" class="output-image output-portrait"><img src="https://old-world-code.org/assets/danger-enuma-elish.webp" alt="Explore Rubberhose" width="1236" height="376" loading="lazy"></a>
-                        <div><h5><a href="https://old-world-code.org/#rubberhose">Rubberhose</a></h5><p>Julian Assange's plausibly deniable cryptosystem, and why he put <i>Enuma Elish</i> in the source code. The guy we forked this from took it down so I think we're the primary maintainers of this now.</p></div>
-                      </div>
-                      <p class="release-links">
-                        <a class="output-link" href="https://old-world-code.org/#python">Python 0.9.1</a>
-                        <a class="output-link" href="https://old-world-code.org/#linux">Linux 0.01</a>
-                      </p>
-                      <a class="feature-banner terminal-banner" href="https://old-world-code.org/git/">
-                        <img src="https://old-world-code.org/assets/git-first-ls.webp" alt="" width="1010" height="189" loading="lazy">
-                        <span>git: the first commit</span>
-                      </a>
+                      <h4 id="org-old-code">Old World Code</h4>
                     </div>
-                  </article>
+                    <div class="org-showcase showcase-stack">
+                      <div class="showcase-row">
+                        <img src="https://old-world-code.org/assets/unix-v0-terminal.webp" alt="" width="960" height="384" loading="lazy">
+                        <div><h5>Unix v0</h5><p>PDP‑7 Unix in C and x86</p></div>
+                      </div>
+                      <div class="showcase-row">
+                        <img src="https://old-world-code.org/assets/danger-enuma-elish.webp" alt="" width="1236" height="376" loading="lazy">
+                        <div><h5>Rubberhose</h5><p>Julian Assange's plausibly deniable cryptosystem</p></div>
+                      </div>
+                      <div class="showcase-index">
+                        <img src="https://old-world-code.org/assets/git-first-ls.webp" alt="" width="1010" height="189" loading="lazy">
+                        <p>Python 0.9.1 · Linux 0.01 · git: the first commit</p>
+                      </div>
+                    </div>
+                  </a>
                 </div>
               </section>
             </div>
-          </div>
-        </section>
 
-        <section class="directory" aria-labelledby="repository-title">
-          <div class="wrap">
-            <h2 id="repository-title">Public repositories</h2>
-            <ul class="organizations repository-list">
-              <li class="organization-links"><a href="https://github.com/thedynamiclinker/thedynamiclinker.com">Website source</a></li>
-              <li class="organization-links"><a href="https://github.com/orgs/thedynamiclinker/repositories">Public repository catalog</a></li>
-            </ul>
+            <a class="enterprise-ld" href="https://github.com/thedynamiclinker">
+              <img src="assets/favicon.svg" width="64" height="64" alt="" loading="lazy">
+              <div><h3>LD</h3><code>$ ld pluribus* -o unum</code></div>
+            </a>
           </div>
         </section>
 
@@ -265,14 +265,6 @@
             </div>
           </div>
         </section>
-
-        <div class="wrap closing-feature">
-          <a class="feature-banner book-banner book-banner-with-description" href="https://old-world-books.org/hello-world/#sumerian-dog-joke">
-            <img src="https://old-world-books.org/assets/gilgamesh-dog-joke.webp" alt="" width="910" height="1300" loading="lazy">
-            <span>Our species' first joke</span>
-            <small>Not a book, just some context.</small>
-          </a>
-        </div>
       </div>
     </main>
   </div>
