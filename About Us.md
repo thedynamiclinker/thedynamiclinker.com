@@ -20,7 +20,7 @@ The old Unix idea of small programs that work together still gives us somewhere 
 
 The Dynamic Linker is the software side of a small group that also publishes old books and teaches old ways of reading.
 
-- [The Root Enterprise directory](https://thedynamiclinker.github.io/)
+- [The Root Enterprise directory](https://thedynamiclinker.com/#organizations)
 - [The Dynamic Linker on GitHub](https://github.com/thedynamiclinker)
 - [We The Nameless](https://wethenameless.com/)
 
