@@ -171,6 +171,11 @@
   justify-self: center;
 }
 
+[data-appearance="dev"] .enterprise-home .ld-plate img {
+  border-radius: 0;
+  clip-path: inset(8% 16%);
+}
+
 [data-appearance="dev"] .enterprise-home .ld-plate::before {
   position: absolute;
   inset: 6%;
