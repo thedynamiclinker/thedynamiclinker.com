@@ -51,16 +51,18 @@ specifically asks you to write it.
 Keep homepage wording, link targets, and content order in `site/index.html`.
 Keep shared tile layout in `site/enterprise.css` and appearance experiments
 in `site/home-themes.css`. The right-hand control cycles 日 → 明 → 月 → 曰 in
-quarter turns and shows the active appearance at twelve o'clock.
+quarter turns and shows the active appearance at twelve o'clock. Leave
+clear space between the glyphs and both rings.
 `site/appearance.js` also shares the reader's saved choice with the LD and
 YHWH pages.
 
 - 日 uses editorial type and parallel left-aligned headings.
 - 明 uses saturated studio colors and centered heading panels.
 - 月 uses a dark console palette and headings aligned toward the outer edges.
-- 曰 sets the paired headings toward the center. Keep the page copy intact.
-  Use Wadi el-Hol, cuneiform, Greek, LꞀ, and the full Phoenician alphabet
-  as quiet background marks around the content.
+- 曰 sets the paired headings toward the center and uses warm clay for the
+  showcases. Keep the page copy intact. Use Wadi el-Hol, cuneiform, Greek,
+  LꞀ, and the full Phoenician alphabet as quiet background marks around
+  the content.
 
 ## Hosting
 
@@ -95,5 +97,6 @@ Use Jason’s direct phrasing on this page. Use monospace for `/bin/ld`,
 `/lib/ld`, and `L||ᴅ`, and sans for `Λ Δ`. Head the Sinai 358 section `ʾLD`
 and keep `ʾLD LM` in its description. Keep the project's reading distinct
 from the cited transliteration. Say that `||` means “or” in code, setting
-“or” in small caps. Link to public YHWH installs and label source build
-instructions by what they provide.
+“or” in small caps. Link “If you’re curious, ask YHWH” to the Downloads
+section on Meet YHWH. Keep the Android APK link and the desktop and iOS
+instructions in that section. Label source builds by what they provide.

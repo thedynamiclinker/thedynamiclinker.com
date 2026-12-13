@@ -107,24 +107,6 @@
   font: clamp(1.8rem, 4.25vw, 2.65rem) / 1 var(--sans);
 }
 
-.ld-install {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .6rem;
-}
-
-.ld-install a {
-  padding: .55rem .8rem;
-  border: 1px solid var(--paper-rule);
-  border-radius: .25rem;
-  text-decoration: none;
-}
-
-.ld-install a:hover {
-  border-color: currentColor;
-  text-decoration: underline;
-}
-
 @media (max-width: 42rem) {
   .ld-entry { grid-template-columns: minmax(0, 1fr); }
 }

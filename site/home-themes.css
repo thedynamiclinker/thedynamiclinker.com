@@ -309,11 +309,11 @@
   --surface: #f8f0df;
   --card-radius: .65rem;
   --card-shadow: 0 .25rem .65rem #4d392914;
-  --showcase-surface: #384338;
+  --showcase-surface: #6b413a;
   --showcase-ink: #fff7e0;
   --showcase-highlight: #f7d9ac;
-  --showcase-rule: #849079;
-  --school-surface: #302d25;
+  --showcase-rule: #aa8072;
+  --school-surface: #442e28;
   --title-font: Georgia, serif;
   --title-size: clamp(3.3rem, 6.05vw, 5.85rem);
   --title-leading: .97;

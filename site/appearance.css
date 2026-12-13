@@ -171,6 +171,27 @@
   .shell-promo-icon { width: min(65%, 12rem); }
 }
 
+.yhwh-download-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+
+.yhwh-download-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: .55rem .8rem;
+  border: 1px solid var(--paper-rule);
+  border-radius: .25rem;
+  text-decoration: none;
+}
+
+.yhwh-download-links a:hover {
+  border-color: currentColor;
+  text-decoration: underline;
+}
+
 .masthead-actions {
   display: flex;
   align-items: center;
@@ -179,8 +200,9 @@
 }
 
 .appearance-toggle {
-  --dial-size: clamp(3.65rem, 6vw, 4.6rem);
-  --dial-radius: calc(var(--dial-size) * .335);
+  --dial-size: clamp(4.4rem, 6.5vw, 5.2rem);
+  --dial-inner-inset: .38;
+  --dial-radius: calc(var(--dial-size) * (1 - var(--dial-inner-inset)) / 2);
   --dial-face: var(--chrome);
   --dial-border: var(--chrome-rule);
   --dial-ink: var(--chrome-ink);
@@ -191,6 +213,7 @@
   inline-size: var(--dial-size);
   block-size: var(--dial-size);
   flex: none;
+  margin-block: .3rem;
   padding: 0;
   border: 1px solid var(--dial-border);
   border-radius: 50%;
@@ -216,7 +239,7 @@
 }
 
 .appearance-toggle::before {
-  inset: 22%;
+  inset: calc(100% * var(--dial-inner-inset));
   border: 1px solid var(--dial-border);
 }
 
@@ -237,8 +260,8 @@
 .appearance-mark {
   position: absolute;
   inset: 0;
-  inline-size: 1.35em;
-  block-size: 1.35em;
+  inline-size: 1.2em;
+  block-size: 1.2em;
   margin: auto;
   display: grid;
   place-items: center;
