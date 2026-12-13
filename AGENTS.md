@@ -80,7 +80,7 @@ Pair Enuma Elish with Rubberhose, which carries the poem in its source.
 Use readable wordmarks and terminal prompts in the small panels. Keep
 page screenshots on the owning sites. Keep the logo PNGs, prominent org
 marks on the owning sites, and GitHub avatars in sync. The New Human Shell
-mark is monospace `a|b`.
+mark is white `a|b` on black in Noto Sans Mono Regular.
 
 ## Hosting
 
