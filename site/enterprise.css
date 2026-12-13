@@ -175,10 +175,14 @@
 
 .org-output,
 .book-output,
+.feature-stack,
 .shell-pair {
   align-self: start;
   margin: 0 clamp(.55rem, 2vw, 1.4rem) clamp(.85rem, 2.2vw, 1.6rem);
 }
+
+.feature-stack { display: grid; gap: .85rem; }
+.feature-stack > :is(.org-output, .book-output) { margin: 0; }
 
 .org-output {
   display: grid;
@@ -218,14 +222,16 @@
 .feature-banner:hover { background: #443249; }
 
 .book-banner,
-.cover-banner {
+.cover-banner,
+.terminal-banner {
   display: flex;
   align-items: center;
   min-height: clamp(3.5rem, 7vw, 6rem);
   padding: clamp(.4rem, 1.35vw, .85rem);
 }
 
-.book-banner {
+.book-banner,
+.terminal-banner {
   gap: clamp(.4rem, 1.4vw, .9rem);
   font: 400 clamp(1.05rem, 2vw, 1.7rem)/1.05 var(--serif);
 }
@@ -237,7 +243,28 @@
   border-radius: .12rem;
 }
 
-.book-banner:hover span {
+.book-banner-with-description {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: .45rem;
+}
+
+.book-banner-with-description small { grid-column: 1 / -1; }
+
+.terminal-banner img {
+  width: 48%;
+  height: auto;
+  flex: none;
+  border-radius: .15rem;
+}
+
+.terminal-banner small { display: block; margin-top: .3rem; }
+
+.book-banner-with-description small,
+.terminal-banner small { font: 400 .78rem/1.35 var(--sans); }
+
+.book-banner:hover span,
+.terminal-banner:hover span {
   text-decoration: underline;
   text-underline-offset: .15em;
 }
@@ -299,4 +326,6 @@
 @media (max-width: 36rem) {
   .org-output { grid-template-columns: 1fr; align-content: start; }
   .output-image { width: min(3.8rem, 100%); }
+  .terminal-banner { align-items: stretch; flex-direction: column; }
+  .terminal-banner img { width: 100%; }
 }
