@@ -200,10 +200,12 @@
   background-image: radial-gradient(ellipse at 70% 22%, #f9f0df, transparent 55%);
 }
 
-/* On the light tile, multiply the inked lettering into the lilac ground. */
-[data-appearance="yue"] .enterprise-home .cover-lettering { mix-blend-mode: multiply; }
+/* Multiply the inked lettering into light showcase grounds. */
+:is([data-appearance="yue"], [data-appearance="workspace"]) .enterprise-home .cover-lettering {
+  mix-blend-mode: multiply;
+}
 
-[data-appearance="yue"] .enterprise-home .cover-lettering > span {
+:is([data-appearance="yue"], [data-appearance="workspace"]) .enterprise-home .cover-lettering > span {
   filter: invert(1) hue-rotate(180deg) saturate(1.15) brightness(.76) contrast(2.35);
 }
 

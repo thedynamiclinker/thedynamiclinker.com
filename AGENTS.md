@@ -67,7 +67,9 @@ clear space between the glyphs and both rings.
 YHWH pages.
 
 - 日 uses editorial type and parallel left-aligned headings.
-- 明 uses a centered cobalt poster, pale blue paper, and ruled columns.
+- 明 uses condensed Barlow headings, cool white, and signal-yellow accents.
+  Keep the headline above the identity and entry links. Join the six
+  organization tiles into a ruled directory with paired We and Us columns.
 - 月 uses warm type on midnight ink, with the LD mark in a softly lit
   arch on the left of the desktop hero. Give the mark a tight,
   square-corner crop inside the arch.
