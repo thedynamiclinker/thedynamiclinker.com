@@ -7,4 +7,4 @@
 - The YHWH shell feature uses the [El app icon](https://github.com/the-third-mountain/yhwh-el/blob/master/share/yhwh/assets/icon.png).
 - [Photograph of Sinai 358](https://commons.wikimedia.org/wiki/File:Romain_Butin,_Serabit_el-Khadim_inscriptions,_358_(photo)_(cropped).jpg) and [tracing of Sinai 358](https://commons.wikimedia.org/wiki/File:Romain_Butin,_Serabit_el-Khadim_inscriptions,_358.jpg) from Romain F. Butin are in the public domain.
 - The large LꞀ on the LD page uses Noto Sans 2.015 Regular, subset to U+004C and U+A780. [Font license](fonts/OFL-ld-sans.txt)
-- The hub’s Hello World preview uses the [tavern illustration from Old World Books](https://old-world-books.org/assets/hello-world/sumerian-dog-joke-16.jpg).
+- The hub’s Hello World emblem follows the upright MUNUS sign in the [3000 BC chart in Hello World](https://old-world-books.org/hello-world/#munus).

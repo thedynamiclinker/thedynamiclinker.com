@@ -25,9 +25,9 @@ Change these homepage requirements when Jason specifically asks.
   World Books tile. Give “Our species' first book,” “Our species' first
   creation story,” and “Our species' first joke” the larger type. In the
   hub tile, put Gilgamesh and Enuma Elish beneath separate Dingir signs
-  beside their feature headings. Use Old World Books’ published Sumerian
-  tavern illustration beside Hello World. The joke itself lives on the
-  owning site in Hello World.
+  beside their feature headings. Put Hello World beneath the upright
+  MUNUS sign from its 3000 BC illustration on Old World Books. Reuse the
+  same themed frame for all three signs.
 - In Old World Code, put Unix v0 above Rubberhose. Use small emblems
   (`@ ls`, a keyhole, and `>>>`) in the hub tile. Keep screenshots on the
   Old World Code homepage.

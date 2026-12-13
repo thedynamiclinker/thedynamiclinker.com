@@ -297,6 +297,8 @@
 .ix-wordmark {
   color: var(--showcase-highlight);
   font: 400 clamp(2.9rem, 6vw, 5.4rem) / 1 Georgia, "Times New Roman", serif;
+  /* Align the visible tops of the marks while allowing for the chi descender. */
+  translate: 0 -.12em;
 }
 
 .shell-feature-panel .shell-feature-label {
@@ -329,13 +331,6 @@
 
 .showcase-row > h5 { margin: 0; }
 
-.showcase-tavern {
-  inline-size: 100%;
-  block-size: auto;
-  border: 1px solid var(--showcase-rule);
-  border-radius: .18rem;
-}
-
 .showcase-emblem {
   display: grid;
   min-block-size: clamp(3.5rem, 6.7vw, 4.6rem);
@@ -350,6 +345,34 @@
 }
 
 .cuneiform-mark { font: 400 2rem / 1 "Noto Sans Cuneiform", serif; }
+
+/* Upright MUNUS as drawn in Hello World's early Sumerian chart. */
+.munus-mark {
+  position: relative;
+  inline-size: 1.75rem;
+  block-size: 2rem;
+}
+
+.munus-mark::before,
+.munus-mark::after {
+  position: absolute;
+  background: currentColor;
+  content: "";
+}
+
+.munus-mark::before {
+  inset: .36rem 0;
+  clip-path: polygon(evenodd, 0 0, 100% 0, 50% 100%, 0 0,
+    13% 9%, 50% 83%, 87% 9%, 13% 9%);
+}
+
+.munus-mark::after {
+  inset-block: .95rem .4rem;
+  inset-inline-start: calc(50% - .0625rem);
+  inline-size: .125rem;
+  border-radius: 1px;
+}
+
 .book-emblem {
   gap: .23rem;
   font: 650 clamp(.7rem, 1.1vw, .78rem) / 1.16 var(--sans);
