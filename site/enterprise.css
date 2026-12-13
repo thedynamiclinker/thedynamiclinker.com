@@ -252,9 +252,11 @@
 }
 
 .showcase-stack {
-  grid-template-rows: repeat(2, 1fr) auto;
+  grid-auto-rows: 1fr;
   padding-inline: var(--showcase-padding);
 }
+
+.showcase-code { grid-template-rows: 1fr 1fr auto; }
 
 .showcase-row,
 .showcase-index {

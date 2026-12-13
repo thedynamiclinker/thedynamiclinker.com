@@ -7,8 +7,8 @@ Change these homepage requirements when Jason specifically asks.
 - Lead with “Toward a Pro Human AI Apocalypse” as the largest headline.
   Keep “The Root Enterprise.” and “Getting root on the universe, so you
   don't have to.” together below it.
-- Title the directory “The orgs.” Keep the We and Us headings exactly as
-  written, including in the Yue appearance.
+- Title the directory “The orgs.” Put the column headings directly under
+  the title. Keep them exactly as written in all four appearances.
   - `We | the subject | human minds as experience`
   - `Us | the objects | humans minds as computation`
 - Give every org one tile with the same width and height at a given screen
@@ -19,10 +19,14 @@ Change these homepage requirements when Jason specifically asks.
   `https://github.com/thedynamiclinker`. Its entire description is
   `$ ld pluribus* -o unum`. This tile takes the place of the Public
   repositories section.
-- Put Gilgamesh above Enuma Elish in Old World Books. Use “Our species'
-  first book” and “Our species' first creation story” as the descriptions.
-  Keep the Sumerian dog joke inside the same tile. In Old World Code, put
-  Unix v0 above Rubberhose. Use the owning sites’ published preview images.
+- Feature Gilgamesh, Enuma Elish, and Hello World in that order in the Old
+  World Books tile. Give “Our species' first book,” “Our species' first
+  creation story,” and “Our species' first joke” the larger type. Put each
+  work’s title beneath its feature heading. Follow the same hierarchy on
+  the Old World gateway. The joke itself lives on Old World Books in
+  Hello World. Use its opening page for the hub preview.
+- In Old World Code, put Unix v0 above Rubberhose. Use the owning sites’
+  published preview images.
 - Keep the Burn Math Class cover lettering and “Where mathematics goes now
   that problem-solving is automated. (2016, Basic Books).” inside the
   New Human School tile.
@@ -63,7 +67,8 @@ signature. Use `site/assets/favicon.svg` for the shared mark, which traces
 the paired corners in `include/ld.png` and the YHWH app. The Greek diagram
 in `site/ld.css` adds one stroke to the same Λ shape to make Δ.
 
-Edit “What is LD?” in `site/ld.html`. The photos and reading there refer
+Edit “What is LD?” in `site/ld.html`. Keep the large LꞀ in the bundled
+Noto Sans subset so both letters render sans in every appearance. The photos and reading there refer
 to Sinai 358. Keep the project's reading distinct from the cited
 transliteration. Link to public YHWH installs and label source build
 instructions by what they provide.

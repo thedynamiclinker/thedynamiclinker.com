@@ -1,3 +1,10 @@
+@font-face {
+  font-family: "LD Sans";
+  src: url("assets/fonts/ld-sans.woff2") format("woff2");
+  font-display: block;
+  unicode-range: U+004C, U+A780;
+}
+
 .ld-page {
   background: var(--paper);
   color: var(--ink);
@@ -46,6 +53,8 @@
   font: 400 clamp(1.95rem, 4vw, 3.2rem) / 1 var(--serif);
   letter-spacing: -.015em;
 }
+
+#latin-hebrew { font-family: "LD Sans", "Noto Sans", "DejaVu Sans", system-ui, sans-serif; }
 
 .ld-entry p {
   max-width: 64ch;
