@@ -65,7 +65,8 @@ The hub identifies as The Root Enterprise and keeps the homepage line
 “Getting root on the universe, so you don't have to.” LD is the visual
 signature. Use `site/assets/favicon.svg` for the shared mark, which traces
 the paired corners in `include/ld.png` and the YHWH app. The Greek diagram
-in `site/ld.css` adds one stroke to the same Λ shape to make Δ.
+in `site/ld.css` follows Jason’s Λ → Δ sketch and highlights only the
+new base stroke.
 
 Edit “What is LD?” in `site/ld.html`. Keep the large LꞀ in the bundled
 Noto Sans subset so both letters render sans in every appearance. State the LꞀ line

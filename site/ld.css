@@ -106,13 +106,13 @@
   display: flex;
   inline-size: fit-content;
   align-items: center;
-  gap: clamp(.45rem, 2vw, 1.25rem);
+  gap: clamp(1rem, 3vw, 2rem);
   margin-top: 1rem;
   padding: clamp(.8rem, 2vw, 1.4rem);
   border-radius: .3rem;
   background: var(--ld-slate);
   color: var(--ld-gold);
-  font: 1.3rem / 1 var(--mono);
+  font: clamp(1.8rem, 4.25vw, 2.65rem) / 1 system-ui, sans-serif;
 }
 
 .ld-angle {
@@ -129,18 +129,13 @@
   content: "";
 }
 
-.ld-angle-closed::after, .ld-stroke {
-  height: calc(var(--angle-size) * .09);
-  background: #e7a874;
-}
-
 .ld-angle-closed::after {
   position: absolute;
   inset: auto 4% 0;
+  height: calc(var(--angle-size) * .09);
+  background: #e7a874;
   content: "";
 }
-
-.ld-stroke { width: calc(var(--angle-size) * .92); }
 
 .ld-install {
   display: flex;
@@ -165,7 +160,7 @@
 }
 
 @media (forced-colors: active) {
-  .ld-angle::before, .ld-angle-closed::after, .ld-stroke {
+  .ld-angle::before, .ld-angle-closed::after {
     forced-color-adjust: none;
     background: CanvasText;
   }
