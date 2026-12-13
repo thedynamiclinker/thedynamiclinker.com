@@ -68,7 +68,10 @@ the paired corners in `include/ld.png` and the YHWH app. The Greek diagram
 in `site/ld.css` adds one stroke to the same Λ shape to make Δ.
 
 Edit “What is LD?” in `site/ld.html`. Keep the large LꞀ in the bundled
-Noto Sans subset so both letters render sans in every appearance. The photos and reading there refer
+Noto Sans subset so both letters render sans in every appearance. State the LꞀ line
+as “LD is LꞀ, which is obvious if you know the alphabet.” Link “the
+alphabet” to `https://en.wikipedia.org/wiki/History_of_the_alphabet`.
+Use Jason’s direct phrasing on this page. The photos and reading there refer
 to Sinai 358. Keep the project's reading distinct from the cited
 transliteration. Link to public YHWH installs and label source build
 instructions by what they provide.
