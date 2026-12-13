@@ -5,6 +5,12 @@
   unicode-range: U+12000, U+1202D, U+12217, U+122A9;
 }
 
+@font-face {
+  font-family: "Mono for YHWH";
+  src: url("assets/fonts/mono-for-yhwh.woff2") format("woff2");
+  font-display: swap;
+}
+
 .enterprise-home .hero {
   grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
 }
@@ -184,7 +190,7 @@
 }
 
 .enterprise-card-title img {
-  width: clamp(1.9rem, 4vw, 2.7rem);
+  width: clamp(2.6rem, 4.8vw, 3.4rem);
   height: auto;
   flex: none;
   border-radius: .18rem;
@@ -328,6 +334,8 @@
   white-space: nowrap;
 }
 
+.shell-feature-panel .yhwh-label { font-weight: 400; }
+
 .ix-lineage span {
   color: var(--showcase-highlight);
   font: 400 1.3em / 0 system-ui, sans-serif;
@@ -392,7 +400,43 @@
   text-decoration: underline;
 }
 
-.code-emblem { font: 600 clamp(1.2rem, 2.3vw, 1.85rem) / 1 var(--mono); }
+.showcase-code {
+  container-type: inline-size;
+  --code-emblem-width: clamp(2.5rem, 18cqi, 6rem);
+}
+
+.showcase-code .showcase-row {
+  grid-template-columns: var(--code-emblem-width) minmax(0, 1fr);
+  gap: clamp(.35rem, 2.4cqi, .95rem);
+}
+
+.showcase-system-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.showcase-system-pair .showcase-row { padding-inline-end: clamp(.25rem, 1.6cqi, .85rem); }
+
+.showcase-code .showcase-system-pair .showcase-row + .showcase-row {
+  grid-template-columns: minmax(0, 1fr) var(--code-emblem-width);
+  padding-inline: clamp(.25rem, 1.6cqi, .85rem) 0;
+  border-inline-start: 1px solid var(--showcase-rule);
+  text-align: end;
+}
+
+.showcase-system-pair h5 { font-size: clamp(1.12rem, 6cqi, 2.25rem); }
+.showcase-system-pair p { font-size: clamp(.75rem, 2.65cqi, .95rem); }
+
+.code-emblem {
+  padding-inline: .2rem;
+  font: 600 clamp(.8rem, 5cqi, 1.85rem) / 1 var(--mono);
+  white-space: nowrap;
+}
+
+.code-version {
+  font: 400 .71em / 1 "Mono for YHWH", var(--mono);
+  white-space: nowrap;
+}
 
 .enterprise-ld {
   display: grid;

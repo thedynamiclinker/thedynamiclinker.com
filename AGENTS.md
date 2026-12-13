@@ -18,7 +18,8 @@ Change these homepage requirements when Jason specifically asks.
 - Give every org one tile with the same width and height at a given screen
   size. Make each tile link to its org’s landing page. Give the Sumerian
   Dog Joke emblem its own link inside Old World Books. Keep purchases
-  on the owning sites and preserve the book, We, and Us anchors.
+  on the owning sites and preserve the book, We, and Us anchors. Give the
+  organization marks prominent space beside their names.
 - In the We The Nameless preview, put bold “The most famous book in
   human history.” above “We made it better.” Use the same two-paragraph
   pattern for Sudocode, with bold “Us, in two bits.” above “Computing,
@@ -34,9 +35,10 @@ Change these homepage requirements when Jason specifically asks.
   upright MUNUS sign from the 3000 BC illustration. Link the emblem to
   the top of Hello World at `https://old-world-books.org/hello-world/`.
   Reuse the same themed frame for all three signs.
-- In Old World Code, put Unix v0 above Rubberhose. Use small emblems
-  (`@ ls`, a keyhole, and `>>>`) in the hub tile. Keep screenshots on the
-  Old World Code homepage.
+- In Old World Code, pair Unix v0 and Linux 0.01 in the top row with
+  their `@ ls` and `# ls` emblems at the outside edges. Set versions in
+  Mono for YHWH for its slashed zero. Give Python (`>>>`) and Rubberhose
+  (keyhole) the next two rows. Keep screenshots on the Old World Code homepage.
 - Keep the Burn Math Class cover lettering and “Where mathematics goes now
   that problem-solving is automated. (2016, Basic Books).” inside the
   New Human School tile. Follow it with A Taste of Cun, marked by 𒈗 above
@@ -45,7 +47,7 @@ Change these homepage requirements when Jason specifically asks.
   Composite the three Burn Math Class cover words over the showcase
   background with `site/burn-lettering.css`.
 - Split New Human Shell between YHWH and ix. Show `𐤉𐤄𐤅𐤄` in the
-  Paleo Hebrew font, bold YHWH, and “Guess who's back?” on three aligned
+  Paleo Hebrew font, regular-weight YHWH, and “Guess who's back?” on three aligned
   rows. Align them with `ιχ`, `unix → nix → ix`, and “The second coming of
   unix” across the tile.
 
@@ -73,9 +75,9 @@ YHWH pages.
 - 月 uses warm type on midnight ink, with the LD mark in a softly lit
   arch on the left of the desktop hero. Give the mark a tight,
   square-corner crop inside the arch.
-- 曰 sets the paired headings toward the center and uses dusty lilac with
-  dark ink for the showcases. Blend the Burn Math Class lettering into
-  the light tile. Keep the page copy intact. Use Wadi el-Hol, cuneiform, Greek,
+- 曰 sets the paired headings toward the center and uses the page's warm
+  paper and dark ink for the showcases. Blend the Burn Math Class lettering
+  into the paper. Keep the page copy intact. Use Wadi el-Hol, cuneiform, Greek,
   LꞀ, and the full Phoenician alphabet as quiet background marks around
   the content.
 
@@ -108,9 +110,9 @@ more specific Android APK routes are managed on their own Workers.
 ## Astounding
 
 Publish Spread Sheetmusic at `/astounding` from `site/astounding.html`.
-Keep the quoted heading and the “Memento Mori” line below the note in
-Pinyon Script. Keep the video controls and Jason's wording. Old World
-Books links here from Hello World.
+Use Instrument Serif Italic for the quoted heading and Pinyon Script for
+the “Memento Mori” line below the note. Keep the video controls and Jason's
+wording. Old World Books links here from Hello World.
 The web encode uses `img/astounding.mp4` from the Root checkout. From the
 Root workspace, run:
 
