@@ -1,7 +1,7 @@
 (() => {
   const appearances = [
     { name: "corp", glyph: "日", label: "Day", stylesheet: "corp.css", color: "#f8f5eb" },
-    { name: "workspace", glyph: "明", label: "Midpoint", stylesheet: "corp.css", color: "#898687" },
+    { name: "workspace", glyph: "明", label: "Modern", stylesheet: "corp.css", color: "#f4f6fb" },
     { name: "dev", glyph: "月", label: "Midnight", stylesheet: "corp.css", color: "#191722" },
     { name: "yue", glyph: "曰", label: "Speech", stylesheet: "yue.css", color: "#f0e7d5" },
   ];

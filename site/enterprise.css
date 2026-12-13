@@ -237,7 +237,7 @@
 }
 
 .showcase-school {
-  grid-template-rows: 1fr auto auto;
+  grid-template-rows: 1fr auto;
   gap: .65rem;
   padding: var(--showcase-padding);
   text-align: center;
@@ -252,43 +252,33 @@
 
 .school-math p { max-inline-size: 39ch; }
 
-.school-cun {
-  display: flex;
-  gap: .85rem;
+.school-projects { display: grid; grid-auto-rows: 1fr; }
+
+.school-project {
+  display: grid;
+  grid-template-columns: clamp(2.9rem, 6vw, 4rem) minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
+  gap: clamp(.55rem, 1.6vw, .85rem);
   padding-block: .5rem;
-  border-block: 1px solid var(--showcase-rule);
+  border-block-start: 1px solid var(--showcase-rule);
   text-align: start;
 }
 
-.showcase-school .school-cun h5 { font-size: clamp(1.3rem, 2.3vw, 1.9rem); }
-
-.school-language {
+.school-project-mark {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .65rem;
-}
-
-.school-language-panel {
-  display: grid;
-  grid-template-rows: 1.8rem auto;
   place-items: center;
-  gap: .12rem;
-  padding: .32rem .45rem .45rem;
-  border: 1px solid var(--showcase-rule);
-  border-radius: .18rem;
-  background: color-mix(in srgb, var(--showcase-highlight) 8%, var(--showcase-surface));
   color: var(--showcase-highlight);
 }
 
-.showcase-school .school-language-panel h5 {
+.school-project h5 {
   margin: 0;
-  color: var(--showcase-ink);
-  font: 650 .8rem / 1.2 var(--sans);
+  font-family: var(--feature-font, var(--serif));
+  font-size: clamp(1.3rem, 2.3vw, 1.9rem);
+  font-weight: var(--feature-weight, 400);
 }
 
-.letter-sample { font: 1.45rem / 1 "YHWH Paleo Hebrew", serif; }
+.school-project p { margin-block-start: .24rem; }
+.letter-sample { font: clamp(1.15rem, 2.1vw, 1.45rem) / 1 "YHWH Paleo Hebrew", serif; }
 
 .shell-pair {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -375,9 +365,6 @@
 .cuneiform-mark { font: 400 2rem / 1 "Noto Sans Cuneiform", serif; }
 
 .school-cun-mark {
-  display: grid;
-  justify-items: center;
-  flex: none;
   font-size: clamp(1.1rem, 2.35vw, 1.45rem);
 }
 
@@ -426,6 +413,8 @@
 
 .showcase-system-pair h5 { font-size: clamp(1.12rem, 6cqi, 2.25rem); }
 .showcase-system-pair p { font-size: clamp(.75rem, 2.65cqi, .95rem); }
+
+.unix-port strong { display: block; font-size: 1.08em; font-weight: 650; }
 
 .code-emblem {
   padding-inline: .2rem;

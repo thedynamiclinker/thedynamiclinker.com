@@ -35,15 +35,16 @@ Change these homepage requirements when Jason specifically asks.
   upright MUNUS sign from the 3000 BC illustration. Link the emblem to
   the top of Hello World at `https://old-world-books.org/hello-world/`.
   Reuse the same themed frame for all three signs.
-- In Old World Code, pair Unix v0 and Linux 0.01 in the top row with
-  their `@ ls` and `# ls` emblems at the outside edges. Set versions in
-  Mono for YHWH for its slashed zero. Give Python (`>>>`) and Rubberhose
-  (keyhole) the next two rows. Keep screenshots on the Old World Code homepage.
+- In Old World Code, put Rubberhose (keyhole) first and Python (`>>>`) second.
+  Pair Unix v0 and Linux 0.01 in the bottom row with their `~ @` and `~ #`
+  emblems at the outside edges. Give “PDP-7 Unix” more weight above the port
+  details. Set versions in Mono for YHWH for its slashed
+  zero. Keep screenshots on the Old World Code homepage.
 - Keep the Burn Math Class cover lettering and “Where mathematics goes now
   that problem-solving is automated. (2016, Basic Books).” inside the
-  New Human School tile. Follow it with A Taste of Cun, marked by 𒈗 above
-  𒊩, and then a pair of small panels for Letters (The Alphabet) and
-  Words (The Big LD Dict). Use a dictionary icon in the Words panel.
+  New Human School tile. Follow it with three matching rows for
+  A Taste of Cun, The Alphabet, and The Big LD Dict. Set 𒈗 above 𒊩,
+  Phoenician letters, and a small dictionary mark in their left column.
   Composite the three Burn Math Class cover words over the showcase
   background with `site/burn-lettering.css`.
 - Split New Human Shell between YHWH and ix. Show `𐤉𐤄𐤅𐤄` in the
@@ -69,9 +70,9 @@ clear space between the glyphs and both rings.
 YHWH pages.
 
 - 日 uses editorial type and parallel left-aligned headings.
-- 明 takes a 50–50 sRGB mix of the 日 and 月 paper and showcase colors.
-  Lift the reading surfaces from that gray and keep the text legible. Center
-  the LD mark between its right-hand position in 日 and left-hand one in 月.
+- 明 is the modern light appearance. Use a sans-serif headline, a
+  two-column hero, and restrained indigo on pale blue and white surfaces.
+  Keep the directory copy and links shared with the other appearances.
 - 月 uses warm type on midnight ink, with the LD mark in a softly lit
   arch on the left of the desktop hero. Give the mark a tight,
   square-corner crop inside the arch.

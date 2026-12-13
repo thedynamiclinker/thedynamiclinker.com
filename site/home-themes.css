@@ -5,7 +5,7 @@
 }
 
 .enterprise-home {
-  --paper: var(--day-home-paper);
+  --paper: #f8f5eb;
   --story-paper: #efeadc;
   --ink: #242018;
   --muted: #5c5447;
@@ -16,7 +16,7 @@
   --surface: #fffdf6;
   --card-radius: .2rem;
   --card-shadow: 0 .24rem .7rem #25190f08;
-  --showcase-surface: var(--day-showcase);
+  --showcase-surface: #25343a;
   --showcase-ink: #fff6e9;
   --showcase-highlight: #f3d99b;
   --showcase-rule: #647479;
@@ -135,8 +135,7 @@
 }
 
 .enterprise-home .showcase-stack h5,
-.enterprise-home .showcase-book h5,
-.enterprise-home .school-cun h5 {
+.enterprise-home .showcase-book h5 {
   font-family: var(--feature-font, var(--serif));
   font-weight: var(--feature-weight, 400);
 }
@@ -155,7 +154,7 @@
 /* 日 — ink, ivory, and a warm spot color. */
 [data-appearance="corp"] .enterprise-home {
   --plate-bg: linear-gradient(145deg, #30434a, #1e292e);
-  --directory-bg: linear-gradient(145deg, #eee7d8, var(--day-home-paper) 29rem);
+  --directory-bg: linear-gradient(145deg, #eee7d8, #f8f5eb 29rem);
 }
 
 [data-appearance="corp"] .enterprise-home .ld-plate::before {
@@ -201,9 +200,9 @@
 }
 
 /* Multiply the inked lettering into the paper. */
-[data-appearance="yue"] .enterprise-home .cover-lettering { mix-blend-mode: multiply; }
+:is([data-appearance="yue"], [data-appearance="workspace"]) .enterprise-home .cover-lettering { mix-blend-mode: multiply; }
 
-[data-appearance="yue"] .enterprise-home .cover-lettering > span {
+:is([data-appearance="yue"], [data-appearance="workspace"]) .enterprise-home .cover-lettering > span {
   filter: invert(1) hue-rotate(180deg) saturate(1.15) brightness(.76) contrast(2.35);
 }
 
