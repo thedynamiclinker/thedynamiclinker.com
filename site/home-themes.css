@@ -5,7 +5,7 @@
 }
 
 .enterprise-home {
-  --paper: #f8f5eb;
+  --paper: var(--day-home-paper);
   --story-paper: #efeadc;
   --ink: #242018;
   --muted: #5c5447;
@@ -16,7 +16,7 @@
   --surface: #fffdf6;
   --card-radius: .2rem;
   --card-shadow: 0 .24rem .7rem #25190f08;
-  --showcase-surface: #25343a;
+  --showcase-surface: var(--day-showcase);
   --showcase-ink: #fff6e9;
   --showcase-highlight: #f3d99b;
   --showcase-rule: #647479;
@@ -155,7 +155,7 @@
 /* 日 — ink, ivory, and a warm spot color. */
 [data-appearance="corp"] .enterprise-home {
   --plate-bg: linear-gradient(145deg, #30434a, #1e292e);
-  --directory-bg: linear-gradient(145deg, #eee7d8, #f8f5eb 29rem);
+  --directory-bg: linear-gradient(145deg, #eee7d8, var(--day-home-paper) 29rem);
 }
 
 [data-appearance="corp"] .enterprise-home .ld-plate::before {
@@ -200,12 +200,10 @@
   background-image: radial-gradient(ellipse at 70% 22%, #f9f0df, transparent 55%);
 }
 
-/* Multiply the inked lettering into light showcase grounds. */
-:is([data-appearance="yue"], [data-appearance="workspace"]) .enterprise-home .cover-lettering {
-  mix-blend-mode: multiply;
-}
+/* On the light tile, multiply the inked lettering into the lilac ground. */
+[data-appearance="yue"] .enterprise-home .cover-lettering { mix-blend-mode: multiply; }
 
-:is([data-appearance="yue"], [data-appearance="workspace"]) .enterprise-home .cover-lettering > span {
+[data-appearance="yue"] .enterprise-home .cover-lettering > span {
   filter: invert(1) hue-rotate(180deg) saturate(1.15) brightness(.76) contrast(2.35);
 }
 
