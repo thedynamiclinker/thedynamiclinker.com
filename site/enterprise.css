@@ -272,6 +272,9 @@
 .book-output p { margin: .6rem 0 .26rem; font-size: .9rem; line-height: 1.4; }
 .book-output .output-link { color: inherit; text-underline-offset: .16em; }
 
+.closing-feature { padding-block: clamp(1rem, 3vw, 2rem); }
+.closing-feature .book-banner { max-inline-size: 29rem; }
+
 .cover-banner {
   justify-content: center;
   background: #000;

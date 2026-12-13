@@ -7,9 +7,10 @@ link. The Burn Math Class banner lays three crops of the published cover
 side by side. Keep purchase links beneath the banners. The New Human Shell
 cell has one link to the organization landing page, with one half for YHWH
 and one half for ix.
-In the Old World row, link Hello World to the Sumerian dog joke and put it
-above Gilgamesh, with Enuma Elish below. Lead Old World Code with Unix v0
-before Rubberhose. Use the organization sites' published preview images.
+In the Old World row, put Gilgamesh above Enuma Elish and Unix v0 above
+Rubberhose. Use the organization sites' published preview images. Put the
+Sumerian dog joke banner last in the homepage's main content, before the
+footer, and link it directly to the joke in Hello World.
 
 The `site/new/` and `site/old/` directories hold the two shared front doors.
 Use assets from the owning organization when the organization already publishes
