@@ -168,12 +168,15 @@
 
 .enterprise-cell {
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
 }
 
 .org-output,
+.book-output,
 .shell-pair {
+  align-self: start;
   margin: 0 clamp(.55rem, 2vw, 1.4rem) clamp(.85rem, 2.2vw, 1.6rem);
 }
 
@@ -204,14 +207,75 @@
 .org-output a { color: inherit; text-underline-offset: .16em; }
 .output-link { font-size: .78rem; font-weight: 650; }
 
-.shell-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.feature-banner {
   border: 1px solid #4d414c;
   border-radius: .4rem;
   background: #27212b;
   color: #fff5e9;
   text-decoration: none;
+}
+
+.feature-banner:hover { background: #443249; }
+
+.book-banner,
+.cover-banner {
+  display: flex;
+  align-items: center;
+  min-height: clamp(3.5rem, 7vw, 6rem);
+  padding: clamp(.4rem, 1.35vw, .85rem);
+}
+
+.book-banner {
+  gap: clamp(.4rem, 1.4vw, .9rem);
+  font: 400 clamp(1.05rem, 2vw, 1.7rem)/1.05 var(--serif);
+}
+
+.book-banner img {
+  width: clamp(1.28rem, 3vw, 2.45rem);
+  height: auto;
+  flex: none;
+  border-radius: .12rem;
+}
+
+.book-banner:hover span {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+.book-output p { margin: .6rem 0 .26rem; font-size: .9rem; line-height: 1.4; }
+.book-output .output-link { color: inherit; text-underline-offset: .16em; }
+
+.cover-banner {
+  justify-content: center;
+  background: #000;
+  padding-inline: clamp(.2rem, 2vw, 1.15rem);
+}
+
+.cover-banner:hover {
+  background: #000;
+  border-color: #f3b88a;
+}
+
+.cover-lettering {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(.15rem, .55vw, .45rem);
+  width: min(100%, 27rem);
+}
+
+/* Three 326 × 146 crops from the 421 × 639 cover, starting at x = 38. */
+.cover-lettering span {
+  aspect-ratio: 326 / 146;
+  background: url("assets/burn-math-class.jpg") no-repeat;
+  background-size: calc(100% * 421 / 326) auto;
+  background-position: calc(100% * 38 / (421 - 326)) calc(100% * var(--cover-top) / (639 - 146));
+}
+
+.cover-lettering span:last-child { clip-path: inset(8% 0 9%); }
+
+.shell-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .shell-pair > span {
@@ -225,7 +289,6 @@
 }
 
 .shell-pair > span + span { border-inline-start: 1px solid #68596a; }
-.shell-pair:hover { background: #443249; }
 .shell-pair:hover strong { text-decoration: underline; text-underline-offset: .15em; }
 .shell-pair img { width: 2rem; height: 2rem; object-fit: contain; }
 .shell-pair b { color: #f3b88a; font: 400 2.3rem/1 var(--serif); }

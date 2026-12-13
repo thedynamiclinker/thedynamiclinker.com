@@ -2,8 +2,11 @@
 
 Each cell in the enterprise grid links to the organization and features its
 work in place. Keep the three book anchors on the homepage so existing links
-reach the books. The New Human Shell cell has one link to the organization
-landing page, with one half for YHWH and one half for ix.
+reach the books. Books use the same banner treatment as the New Human Shell
+link. The Burn Math Class banner lays three crops of the published cover
+side by side. Keep purchase links beneath the banners. The New Human Shell
+cell has one link to the organization landing page, with one half for YHWH
+and one half for ix.
 
 The `site/new/` and `site/old/` directories hold the two shared front doors.
 Use assets from the owning organization when the organization already publishes
