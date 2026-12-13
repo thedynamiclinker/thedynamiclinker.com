@@ -71,8 +71,9 @@ YHWH pages.
 - 月 uses warm type on midnight ink, with the LD mark in a softly lit
   arch on the left of the desktop hero. Give the mark a tight,
   square-corner crop inside the arch.
-- 曰 sets the paired headings toward the center and uses warm clay for the
-  showcases. Keep the page copy intact. Use Wadi el-Hol, cuneiform, Greek,
+- 曰 sets the paired headings toward the center and uses dusty lilac with
+  dark ink for the showcases. Blend the Burn Math Class lettering into
+  the light tile. Keep the page copy intact. Use Wadi el-Hol, cuneiform, Greek,
   LꞀ, and the full Phoenician alphabet as quiet background marks around
   the content.
 
