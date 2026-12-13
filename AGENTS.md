@@ -103,6 +103,24 @@ from here with `npx wrangler deploy --assets <export-directory>` after
 exporting the committed hub with Root’s `get websites` command. The separate,
 more specific Android APK routes are managed on their own Workers.
 
+## Astounding
+
+Publish Spread Sheetmusic at `/astounding` from `site/astounding.html`.
+Keep the quoted heading in Instrument Serif Italic, the video controls,
+and Jason's exact note. Old World Books links here from Hello World.
+The web encode uses `img/astounding.mp4` from the Root checkout. From the
+Root workspace, run:
+
+```sh
+ffmpeg -i img/astounding.mp4 -map 0:v:0 -map 0:a:0 -c:v libx264 \
+  -preset fast -threads 4 -crf 21 -maxrate 1400k -bufsize 2800k \
+  -c:a copy -movflags +faststart \
+  src/thedynamiclinker/thedynamiclinker.com/site/img/astounding.mp4
+```
+
+Keep the MP4 under Cloudflare's 25 MiB static asset limit and serve byte
+ranges for browser playback and seeking.
+
 ## LD
 
 The hub identifies as The Root Enterprise and keeps the homepage line
