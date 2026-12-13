@@ -106,8 +106,9 @@ more specific Android APK routes are managed on their own Workers.
 ## Astounding
 
 Publish Spread Sheetmusic at `/astounding` from `site/astounding.html`.
-Keep the quoted heading in Instrument Serif Italic, the video controls,
-and Jason's exact note. Old World Books links here from Hello World.
+Keep the quoted heading and the “Memento Mori” line below the note in
+Pinyon Script. Keep the video controls and Jason's wording. Old World
+Books links here from Hello World.
 The web encode uses `img/astounding.mp4` from the Root checkout. From the
 Root workspace, run:
 
