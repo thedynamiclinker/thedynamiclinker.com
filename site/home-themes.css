@@ -42,14 +42,35 @@
 .enterprise-home main { position: relative; isolation: isolate; }
 
 .enterprise-home .masthead-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: clamp(.35rem, 1.4vw, 1.5rem);
   min-height: 5rem;
   padding-block: .2rem;
   border-color: var(--rule);
 }
 
 .enterprise-home .wordmark { color: var(--ink); }
-.enterprise-home .masthead .wordmark { font-size: .92rem; }
+.enterprise-home .masthead .wordmark {
+  justify-self: start;
+  font-size: .92rem;
+  line-height: 1.2;
+}
+.enterprise-home .masthead .wordmark:hover { text-decoration: underline; }
 .enterprise-home .masthead .wordmark-icon { width: 2rem; height: 2rem; }
+.enterprise-home .masthead-name {
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  font-weight: 650;
+  line-height: 1.15;
+  text-align: center;
+}
+.enterprise-home .masthead-actions { justify-self: end; }
+
+@media (max-width: 30rem) {
+  .enterprise-home .masthead-name { max-inline-size: 9ch; text-wrap: balance; }
+  .enterprise-home .masthead .wordmark { gap: .35rem; font-size: .84rem; }
+  .enterprise-home .masthead .wordmark-icon { width: 1.75rem; height: 1.75rem; }
+}
 
 .enterprise-home .appearance-toggle {
   --dial-face: var(--surface);

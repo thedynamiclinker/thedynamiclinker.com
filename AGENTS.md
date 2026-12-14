@@ -4,7 +4,8 @@
 
 Change these homepage requirements when Jason specifically asks.
 
-- Keep the homepage masthead to the Root wordmark and appearance dial.
+- Link the LD mark and “What is LD?” together on the left of the homepage
+  masthead. Center “The Root Enterprise” and keep the appearance dial on the right.
   Lead with “Toward a Pro Human AI Apocalypse” as the largest headline
   and give “What are We?” its own prominent space in the first viewport.
   In every appearance, follow the motto with the original paragraph and
@@ -76,6 +77,12 @@ come from `site/assets/root-theme/`. The right-hand control cycles
 twelve o'clock. Mount it on every page, including the gateways and
 unlisted videos. The choice follows the reader within the same origin.
 Keep the special heading fonts on the unlisted video pages.
+
+The themed organization templates opt into the shared 曰 artwork with
+`data-root-speech` on `<html>`. The shared glyphs, Wadi el-Hol tracing,
+and credits live in `site/assets/root-theme/`. Start the artwork after
+the lead section if it has `data-root-theme-fixed`, as the Sudocode
+banner does. Keep the hub homepage’s own authored placement.
 
 - 日 is the default. On wide screens, put a modest LD mark beside the motto
   and leave enough room for “Toward a Pro Human” to read as one line. Put

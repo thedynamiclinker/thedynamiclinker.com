@@ -36,7 +36,34 @@
 
   applyAppearance();
 
+  function mountSpeechArtwork() {
+    if (!root.hasAttribute("data-root-speech")) return;
+    const main = document.querySelector("main");
+    const first = main?.firstElementChild;
+    const ground = first?.hasAttribute("data-root-theme-fixed") ? first.nextElementSibling : main;
+    if (!ground) return;
+
+    const artwork = document.createElement("div");
+    artwork.className = "root-speech-art";
+    artwork.setAttribute("aria-hidden", "true");
+    for (const [name, glyphs] of [
+      ["cuneiform", "𒀭 𒊩"],
+      ["alphabet", "𐤀𐤁𐤂𐤃𐤄𐤅𐤆𐤇𐤈𐤉𐤊𐤋𐤌𐤍𐤎𐤏𐤐𐤑𐤒𐤓𐤔𐤕"],
+      ["greek", "Λ ➝ Δ"],
+      ["latin", "LꞀ"],
+    ]) {
+      const mark = document.createElement("span");
+      mark.className = `root-speech-${name}`;
+      mark.textContent = glyphs;
+      artwork.append(mark);
+    }
+    ground.classList.add("root-speech-ground");
+    ground.prepend(artwork);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    mountSpeechArtwork();
+
     const toggle = document.getElementById("appearance-toggle");
     if (!toggle) return;
 

@@ -26,6 +26,24 @@
   unicode-range: U+65E5, U+660E, U+66F0, U+6708;
 }
 
+@font-face {
+  font-family: "Root Cuneiform";
+  src: url("noto-sans-cuneiform-subset.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Root Phoenician";
+  src: url("babel-paleo-hebrew-phoenician.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Root LD";
+  src: url("ld-sans.woff2") format("woff2");
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
   --root-bg: #f8f5eb;
@@ -145,6 +163,73 @@
 
 :where(html[data-root-theme] tbody tr:nth-child(even):not([data-root-theme-fixed], [data-root-theme-fixed] *)) {
   background: var(--root-row);
+}
+
+.root-speech-art { display: none; }
+
+:where(html[data-appearance="yue"]) .root-speech-ground {
+  position: relative;
+  isolation: isolate;
+}
+
+:where(html[data-appearance="yue"]) .root-speech-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  max-block-size: 46rem;
+  overflow: clip;
+  mask-image: linear-gradient(#000 76%, transparent);
+  color: #8f4a36;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The source and credits for the artwork are in speech-art.md. */
+.root-speech-art::before {
+  position: absolute;
+  inset: -2rem -5% auto auto;
+  inline-size: clamp(28rem, 72vw, 55rem);
+  aspect-ratio: 1080 / 966;
+  clip-path: inset(17% 4% 16% 4%);
+  background: url("wadi-el-hol.jpg") center / contain no-repeat;
+  mix-blend-mode: multiply;
+  opacity: .13;
+  content: "";
+}
+
+.root-speech-art span {
+  position: absolute;
+  opacity: .12;
+}
+
+.root-speech-cuneiform {
+  inset: clamp(4.5rem, 12vw, 9.5rem) auto auto -.12em;
+  font: clamp(5.8rem, 13vw, 14rem) / 1 "Root Cuneiform", serif;
+  white-space: nowrap;
+  transform: rotate(-11deg);
+}
+
+.root-speech-alphabet {
+  inset: 1.2rem 3% auto auto;
+  inline-size: min(76%, 29rem);
+  direction: rtl;
+  overflow-wrap: anywhere;
+  color: #4b5c47;
+  font: clamp(1.6rem, 4.3vw, 3.55rem) / 1.22 "Root Phoenician", serif;
+  transform: rotate(8deg);
+}
+
+.root-speech-greek {
+  inset: auto auto 14% 4%;
+  font: clamp(3.1rem, 7vw, 7rem) / 1 Georgia, serif;
+  transform: rotate(-9deg);
+}
+
+.root-speech-latin {
+  inset: auto -.06em 11% auto;
+  font: clamp(6rem, 17vw, 14rem) / 1 "Root LD", sans-serif;
+  transform: rotate(-12deg);
 }
 
 .appearance-toggle {
