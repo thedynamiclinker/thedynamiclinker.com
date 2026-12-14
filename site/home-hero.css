@@ -67,6 +67,28 @@
   letter-spacing: -.025em;
 }
 
+@media (min-width: 52rem) {
+  [data-appearance="corp"] .home-hero {
+    --day-seal-size: clamp(6rem, 11vw, 9.5rem);
+  }
+
+  [data-appearance="corp"] .home-hero h1 {
+    margin-inline-end: calc(var(--day-seal-size) + clamp(1.25rem, 3vw, 3rem));
+  }
+
+  [data-appearance="corp"] .hero-seal {
+    display: block;
+    grid-area: title;
+    justify-self: end;
+    inline-size: var(--day-seal-size);
+  }
+
+  [data-appearance="corp"] .hero-seal img {
+    inline-size: 100%;
+    block-size: auto;
+  }
+}
+
 /* 明: a light split screen, with a dedicated field for the question. */
 [data-appearance="workspace"] .home-hero {
   grid-template:

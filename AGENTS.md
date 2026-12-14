@@ -77,9 +77,10 @@ twelve o'clock. Mount it on every page, including the gateways and
 unlisted videos. The choice follows the reader within the same origin.
 Keep the special heading fonts on the unlisted video pages.
 
-- 日 is the default. Set the motto across the editorial page. Put the
-  opening paragraph and the question side by side below the rule on wide
-  screens and stack them on mobile.
+- 日 is the default. On wide screens, put a modest LD mark beside the motto
+  and leave enough room for “Toward a Pro Human” to read as one line. Put
+  the opening paragraph and the question side by side below the rule on
+  wide screens and stack them on mobile.
 - 明 is the modern light appearance. Set the motto and paragraph beside
   an indigo question panel on wide screens.
 - 月 centers the motto on midnight ink with a faint grid. Set the
