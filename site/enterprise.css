@@ -33,33 +33,12 @@
   padding-block: clamp(2rem, 5vw, 4rem);
 }
 
-.directory-heading { text-align: center; }
-
-.directory-heading p {
-  max-inline-size: 53ch;
-  margin-inline: auto;
-  color: var(--muted);
-  font-size: clamp(1rem, 1.6vw, 1.24rem);
-  line-height: 1.48;
-  text-wrap: balance;
-}
-
-.directory-heading .directory-bridge {
-  margin-block: .65rem .45rem;
-  color: var(--rust);
-}
-
-.enterprise-directory h2 {
-  font-size: clamp(2.3rem, 5.8vw, 4.75rem);
-}
-
 .enterprise-map {
   display: grid;
   grid-template-rows: auto;
   /* Each tier contributes a heading and one flexible row of cards. */
   grid-auto-rows: auto 1fr;
   row-gap: .6rem;
-  margin-top: clamp(1.2rem, 3vw, 2.2rem);
 }
 
 .enterprise-columns,

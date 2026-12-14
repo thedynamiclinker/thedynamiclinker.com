@@ -85,7 +85,23 @@
   font-style: var(--title-accent-style, italic);
 }
 
-.enterprise-home .hero-actions .line-link { color: var(--ink); }
+.hero-opening p {
+  max-inline-size: 48ch;
+  color: var(--muted);
+  font-size: clamp(1.05rem, 1.75vw, 1.3rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.hero-opening .opening-bridge {
+  margin-block: .65rem .25rem;
+  color: var(--rust);
+}
+
+.hero-opening h2 {
+  font-size: clamp(2.05rem, 4.15vw, 3.65rem);
+  line-height: 1.1;
+}
 
 .enterprise-home .button {
   background: var(--rust);
@@ -115,7 +131,7 @@
   background: var(--directory-bg, transparent);
 }
 
-.enterprise-home :is(.enterprise-directory h2, .story h2, .root-note h2, .enterprise-card-title h4) {
+.enterprise-home :is(.hero-opening h2, .story h2, .root-note h2, .enterprise-card-title h4) {
   font-family: var(--display-font);
   font-weight: var(--display-weight);
 }
