@@ -47,8 +47,9 @@ Change these homepage requirements when Jason specifically asks.
   Reuse the same themed frame for all three signs.
 - In Old World Code, put Rubberhose (keyhole) first and Python (`>>>`) second.
   Pair Unix v0 and Linux 0.01 in the bottom row with their `~ @` and `~ #`
-  emblems at the outside edges. Credit the young Julian Assange, Guido van
-  Rossum, Ken Thompson, and Linus Torvalds under their respective titles.
+  emblems at the outside edges. On phones, stack Linux 0.01 above Unix v0.
+  Credit the young Julian Assange, Guido van Rossum, Ken Thompson, and
+  Linus Torvalds under their respective titles.
   Set versions in Mono for YHWH for its slashed zero. Keep screenshots
   on the Old World Code homepage.
 - Keep the Burn Math Class cover lettering and “Where mathematics goes now

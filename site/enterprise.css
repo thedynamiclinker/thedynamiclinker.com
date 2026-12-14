@@ -588,11 +588,15 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .showcase-system-pair > .showcase-row:first-child {
+    order: 1;
+    border-block-start: 1px solid var(--showcase-rule);
+  }
+
   .showcase-code .showcase-system-pair .showcase-row { padding-inline: 0; }
   .showcase-code .showcase-system-pair .showcase-row + .showcase-row {
     padding-inline: 0;
     border-inline-start: 0;
-    border-block-start: 1px solid var(--showcase-rule);
   }
 
   .showcase-system-pair .code-emblem { grid-row: 1; }
