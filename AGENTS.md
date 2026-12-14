@@ -4,15 +4,15 @@
 
 Change these homepage requirements when Jason specifically asks.
 
-- Lead with “Toward a Pro Human AI Apocalypse” as the largest headline.
-  Keep “The Root Enterprise.” and “Getting root on the universe, so you
-  don't have to.” together as a smaller heading immediately below “Our story.”
-- In every appearance, put “The AI apocalypse has a lot of people
-  worrying about where We the humans are heading and what will become
-  of us.” directly below the headline. Follow with “So,” and “What are
-  We?” in the same hero text. Start the directory with headings aligned
-  with the two columns of tiles. Give each a name and descriptor on the
-  first line and its purpose underneath.
+- Keep the homepage masthead to the Root wordmark and appearance dial.
+  Lead with “Toward a Pro Human AI Apocalypse” as the largest headline
+  and give “What are We?” its own prominent space in the first viewport.
+  In every appearance, follow the motto with the original paragraph and
+  “So,” then the question. Keep “The Root Enterprise.” and
+  “Getting root on the universe, so you don't have to.” together as a
+  smaller heading immediately below “Our story.”
+- Start the directory with headings aligned with the two columns of tiles.
+  Give each a name and descriptor on the first line and its purpose underneath.
   - `We | the subject` above `Human minds as experience`
   - `Us | the objects` above `Humans minds as computation`
 - Give every org one tile with the same width and height at a given screen
@@ -61,26 +61,30 @@ specifically asks you to write it.
 ## Appearances
 
 Keep homepage wording, link targets, and content order in `site/index.html`.
-Keep shared tile layout in `site/enterprise.css`. Keep the homepage base
-and the 日 and 曰 treatments in `site/home-themes.css`. 明 and 月 live in
-`site/alternate-themes.css` and use the shared page layout from `site/corp.css`. The right-hand control cycles 日 → 明 → 月 → 曰 in
-quarter turns and shows the active appearance at twelve o'clock. Leave
-clear space between the glyphs and both rings.
+Keep the four opening layouts in `site/home-hero.css` and the shared tile
+layout in `site/enterprise.css`. Use `site/home-themes.css` for the homepage
+base, 日 and 曰 palettes, and 曰 background marks. The 明 and 月 palettes
+live in `site/alternate-themes.css`. The right-hand control cycles
+日 → 明 → 月 → 曰 in quarter turns and shows the active appearance at
+twelve o'clock. Use the bundled Noto Sans Mono CJK KR subset for the dial.
+Ghostty identifies that face with `ghostty +show-face --string=日明月曰`.
+`site/assets/fonts/OFL-appearance-han.txt` records the source face, release,
+and changes made for the subset. Leave clear space between the glyphs and
+both rings.
 `site/appearance.js` also shares the reader's saved choice with the LD and
 YHWH pages.
 
-- 日 uses editorial type and parallel left-aligned headings.
-- 明 is the modern light appearance. Use a sans-serif headline, a
-  two-column hero, and restrained indigo on pale blue and white surfaces.
-  Keep the directory copy and links shared with the other appearances.
-- 月 uses warm type on midnight ink, with the LD mark in a softly lit
-  arch on the left of the desktop hero. Give the mark a tight,
-  square-corner crop inside the arch.
-- 曰 sets the paired headings toward the center and uses the page's warm
-  paper and dark ink for the showcases. Blend the Burn Math Class lettering
-  into the paper. Keep the page copy intact. Use Wadi el-Hol, cuneiform, Greek,
-  LꞀ, and the full Phoenician alphabet as quiet background marks around
-  the content.
+- 日 is the default. Set the motto across the editorial page. Put the
+  opening paragraph and the question side by side below the rule on wide
+  screens and stack them on mobile.
+- 明 is the modern light appearance. Set the motto and paragraph beside
+  an indigo question panel on wide screens.
+- 月 centers the motto on midnight ink with a faint grid. Give the
+  question a bordered line in Mono for YHWH.
+- 曰 pairs the opening text with the LD seal on wide screens. Keep Wadi
+  el-Hol, cuneiform, Greek, LꞀ, and the full Phoenician alphabet in the
+  background. Use clay for We, mineral green for Us, and sandstone for
+  the LD tile. Blend the Burn Math Class lettering into the warm inset.
 
 ## Gateways
 

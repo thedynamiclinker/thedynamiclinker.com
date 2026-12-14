@@ -11,10 +11,11 @@
 }
 
 @font-face {
-  font-family: "Root Han";
-  src: url("assets/fonts/root-han.woff2") format("woff2");
+  font-family: "Root Appearance Han";
+  src: url("assets/fonts/appearance-han.woff2") format("woff2");
   font-display: swap;
-  unicode-range: U+4E00-9FFF;
+  font-weight: 400 700;
+  unicode-range: U+65E5, U+660E, U+66F0, U+6708;
 }
 
 .member-portrait { max-inline-size: 27rem; }
@@ -270,7 +271,7 @@
   transform: rotate(var(--mark-angle)) translateY(calc(-1 * var(--dial-radius)))
     rotate(calc(0deg - var(--mark-angle) - var(--dial-angle)));
   transition: transform .34s cubic-bezier(.2, .7, .25, 1);
-  font: clamp(.82rem, 1.45vw, 1rem) / 1 "Root Han", sans-serif;
+  font: clamp(1rem, 1.55vw, 1.125rem) / 1 "Root Appearance Han", sans-serif;
   opacity: .8;
 }
 

@@ -1,8 +1,9 @@
-© 2017-2024 Adobe (http://www.adobe.com/).
+© 2014-2021 Adobe (http://www.adobe.com/).
 
-Root Han is a renamed WOFF2 subset of Noto Serif CJK TC Regular.
-Source: https://github.com/notofonts/noto-cjk/tree/main/Serif/OTF/TraditionalChinese
-Changes: subset to the Han characters used by the website, rename the font, and encode as WOFF2.
+Root Appearance Han contains the four dial glyphs from Noto Sans Mono CJK KR.
+Source: https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/Variable/OTC
+The source is face 1 in NotoSansMonoCJK-VF.otf.ttc from release Sans2.004.
+Changes: retain 日明月曰, remove layout features, rename the family, and encode as WOFF2.
 
 This Font Software is licensed under the SIL Open Font License,
 Version 1.1.

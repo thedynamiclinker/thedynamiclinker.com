@@ -11,22 +11,6 @@
   font-display: swap;
 }
 
-.enterprise-home .hero {
-  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
-}
-
-.enterprise-home .hero h1 { margin: 0 0 .34em; }
-
-.ld-plate {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  justify-self: end;
-  border: 1px solid var(--plate-border);
-}
-
-.ld-plate img { block-size: auto; }
-
 .enterprise-directory {
   --org-gap: clamp(.65rem, 1.7vw, 1.3rem);
   --showcase-padding: clamp(.75rem, 2vw, 1.45rem);
@@ -460,8 +444,6 @@
 }
 
 @media (max-width: 43rem) {
-  .enterprise-home .hero { grid-template-columns: minmax(0, 1fr); }
-
   .enterprise-map { grid-auto-rows: auto 1fr 1fr; }
   .enterprise-level { grid-row: span 3; }
 
