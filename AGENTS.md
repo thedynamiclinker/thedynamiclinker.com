@@ -33,6 +33,8 @@ Change these homepage requirements when Jason specifically asks.
 - Follow the grid with one centered LD tile linking to
   `https://github.com/thedynamiclinker`. Center the LD mark and name together
   and center `$ ld pluribus* -o unum` on its own line underneath.
+- Set the roles in the story sign-off in muted italic type without
+  parentheses. Keep each name and its full role on one line on phones.
 - Feature Gilgamesh, Enuma Elish, and Hello World in that order in the Old
   World Books tile. Give “Our species' first book,” “Our species' first
   creation story,” and “Our species' first joke” the larger type. In the

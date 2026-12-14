@@ -152,6 +152,14 @@
   font-size: .85em;
   text-wrap: balance;
 }
+
+.enterprise-home .signoff-role {
+  margin-inline-start: .2em;
+  color: var(--muted);
+  font-family: var(--serif);
+  font-size: clamp(.8rem, 4vw, .92em);
+}
+
 .enterprise-home .root-section { background: var(--root-section-bg, transparent); }
 .enterprise-home .footer { color: var(--muted); }
 
