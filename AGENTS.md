@@ -208,7 +208,8 @@ and keep `ʾLD LM` in its description. Keep the project's reading distinct
 from the cited transliteration. Keep Butin's photograph and drawing of
 Sinai 358 together, with the Sinai 367 drawing from the earlier 曰 theme
 alongside them under its own caption. Say that `||` means “or” in code, setting
-“or” in small caps. Use `LD` as the final row’s heading.
+“or” in small caps. Set the final row’s `LD` in the same regular-width
+sans serif as `Λ Δ`.
 Link the closing YHWH reference to Meet YHWH at `/yhwh`. Keep the Android APK
 link and the desktop and iOS instructions in Downloads. Label source builds
 by what they provide.
