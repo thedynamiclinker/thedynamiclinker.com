@@ -166,8 +166,9 @@ ranges for browser playback and seeking.
 ## YHWH and El
 
 `site/yhwh-and-el.html` is the unlisted page reached through the profile
-photo in `site/yhwh.html`. Keep that link on the image and leave its caption
-as written. Set the heading in the bundled Pinyon Script.
+photo in `site/yhwh.html`. Keep that link on the image and the Exodus
+reference in its caption. Let the biography follow the portrait directly.
+Set the video page heading in the bundled Pinyon Script.
 
 `site/img/yhwh-and-el.mp4` contains 1:04:34 through 1:12:32 from On The
 Lamb video 5, `https://fukkot.com/5-do-it-yourself-apocalypse.mp4`. Use
