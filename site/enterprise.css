@@ -63,7 +63,7 @@
   font-size: clamp(.72rem, 1.22vw, 1rem);
 }
 
-.column-purpose { text-wrap: pretty; }
+.column-purpose { font-size: 1.055em; text-wrap: pretty; }
 
 .enterprise-level {
   display: grid;
