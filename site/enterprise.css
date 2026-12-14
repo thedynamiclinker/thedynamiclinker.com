@@ -17,15 +17,6 @@
 
 .enterprise-home .hero h1 { margin: 0 0 .34em; }
 
-.enterprise-name {
-  font: 650 clamp(1.1rem, 1.8vw, 1.45rem) / 1.25 var(--sans);
-}
-
-.enterprise-home .hero-intro {
-  margin-top: .35rem;
-  max-inline-size: 38ch;
-}
-
 .ld-plate {
   display: grid;
   place-items: center;

@@ -85,7 +85,6 @@
   font-style: var(--title-accent-style, italic);
 }
 
-.enterprise-home .hero-intro { color: var(--muted); }
 .enterprise-home .hero-actions .line-link { color: var(--ink); }
 
 .enterprise-home .button {
@@ -148,6 +147,19 @@
 }
 
 .enterprise-home .story { background: var(--story-bg, var(--story-paper)); }
+
+.enterprise-home .story-subtitle {
+  margin-block-start: 1rem;
+  font: var(--display-weight) clamp(1.4rem, 2.8vw, 2.3rem) / 1.2 var(--display-font);
+}
+
+.enterprise-home .story-subtitle span {
+  display: block;
+  margin-block-start: .25em;
+  color: var(--muted);
+  font-size: .85em;
+  text-wrap: balance;
+}
 .enterprise-home .root-section { background: var(--root-bg, transparent); }
 .enterprise-home .footer { color: var(--muted); }
 

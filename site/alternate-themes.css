@@ -55,11 +55,6 @@
 
 [data-appearance="workspace"] .enterprise-home .hero h1 { text-wrap: balance; }
 
-[data-appearance="workspace"] .enterprise-home .hero-intro {
-  max-inline-size: 42ch;
-  text-wrap: pretty;
-}
-
 [data-appearance="workspace"] .enterprise-home .ld-plate img {
   inline-size: min(54%, 12rem);
   box-shadow: 0 .65rem 1.85rem #273e7429;

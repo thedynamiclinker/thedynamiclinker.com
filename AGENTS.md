@@ -6,7 +6,7 @@ Change these homepage requirements when Jason specifically asks.
 
 - Lead with “Toward a Pro Human AI Apocalypse” as the largest headline.
   Keep “The Root Enterprise.” and “Getting root on the universe, so you
-  don't have to.” together below it.
+  don't have to.” together as a smaller heading immediately below “Our story.”
 - Center “What are We?” above the directory. Lead into the question
   with “The AI apocalypse has a lot of people worrying about where We
   the humans are heading and what will become of us.” Use “So,” to lead
