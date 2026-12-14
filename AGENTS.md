@@ -25,7 +25,8 @@ Change these homepage requirements when Jason specifically asks.
   Let each mobile tier fit its own content. Make each tile link to its org’s
   landing page. Give the Sumerian Dog Joke emblem its own link inside
   Old World Books. Keep purchases
-  on the owning sites and preserve the book, We, and Us anchors. Give the
+  on the owning sites and preserve the book, We, and Us anchors. Use `/#books`
+  for the hub’s Books links. Give the
   organization marks prominent space beside their names.
 - In the We The Nameless preview, put bold “The most famous book in
   human history.” above “We made it better.” Use the same two-paragraph
@@ -208,6 +209,6 @@ from the cited transliteration. Keep Butin's photograph and drawing of
 Sinai 358 together, with the Sinai 367 drawing from the earlier 曰 theme
 alongside them under its own caption. Say that `||` means “or” in code, setting
 “or” in small caps. Use `LD` as the final row’s heading.
-Link “If you’re curious, ask YHWH” to the Downloads
-section on Meet YHWH. Keep the Android APK link and the desktop and iOS
-instructions in that section. Label source builds by what they provide.
+Link the closing YHWH reference to Meet YHWH at `/yhwh`. Keep the Android APK
+link and the desktop and iOS instructions in Downloads. Label source builds
+by what they provide.
