@@ -1,5 +1,6 @@
 .home-hero {
   display: grid;
+  grid-template: "title" "summary" "question" / minmax(0, 1fr);
   align-items: start;
   row-gap: clamp(1.15rem, 2.4vw, 2rem);
   width: min(calc(100% - 2 * var(--gutter)), 78rem);
@@ -21,11 +22,13 @@
 
 .hero-summary {
   grid-area: summary;
-  max-inline-size: 42ch;
+  justify-self: center;
+  max-inline-size: 54ch;
   color: var(--muted);
-  font-size: clamp(1.05rem, 1.55vw, 1.25rem);
+  font-size: clamp(1.15rem, 1.75vw, 1.45rem);
   line-height: 1.5;
-  text-wrap: pretty;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .hero-question {
@@ -33,26 +36,26 @@
   font: var(--display-weight) clamp(2.65rem, 6vw, 5.5rem) / .95 var(--display-font);
   letter-spacing: -.035em;
   word-spacing: .035em;
+  text-align: center;
   text-wrap: balance;
 }
 
 .question-lead {
+  display: block;
+  margin-block-end: .17em;
   color: var(--rust);
-  font-size: .76em;
+  font-size: .58em;
+  line-height: 1.1;
 }
 
 :is([data-appearance="corp"], [data-appearance="yue"]) .question-lead { font-style: italic; }
 
 .hero-seal { display: none; }
 
-/* 日: the opening of an editorial, with the question on the second baseline. */
+/* 日: the opening of an editorial, with a rule under the motto. */
 [data-appearance="corp"] .home-hero {
-  grid-template:
-    "title title"
-    "rule rule"
-    "summary question" / minmax(0, 1fr) minmax(0, .83fr);
+  grid-template: "title" "rule" "summary" "question" / minmax(0, 1fr);
   align-items: center;
-  column-gap: clamp(2rem, 7vw, 7rem);
 }
 
 [data-appearance="corp"] .home-hero::before {
@@ -89,12 +92,8 @@
   }
 }
 
-/* 明: a light split screen, with a dedicated field for the question. */
+/* 明: a light field, with a dedicated panel for the question. */
 [data-appearance="workspace"] .home-hero {
-  grid-template:
-    "title question" 1fr
-    "summary question" auto / minmax(0, 1.48fr) minmax(0, 1fr);
-  column-gap: clamp(1.75rem, 4.5vw, 4.25rem);
   margin-block: clamp(1.25rem, 3.4vw, 3rem);
   padding: clamp(1.2rem, 3.6vw, 3.4rem);
   border: 1px solid var(--rule);
@@ -104,7 +103,6 @@
 }
 
 [data-appearance="workspace"] .home-hero h1 {
-  align-self: end;
   font: 660 clamp(2.4rem, 5.1vw, 5.2rem) / .99 var(--sans);
   letter-spacing: -.047em;
   word-spacing: .035em;
@@ -115,8 +113,8 @@
 [data-appearance="workspace"] .hero-question {
   position: relative;
   isolation: isolate;
-  align-content: center;
-  align-self: stretch;
+  justify-self: center;
+  inline-size: min(100%, 42rem);
   overflow: hidden;
   padding: clamp(1.25rem, 3vw, 2.7rem) clamp(.9rem, 3vw, 2.7rem);
   border: 1px solid #cbd5f2;
@@ -144,7 +142,6 @@
 [data-appearance="dev"] .home-hero {
   position: relative;
   isolation: isolate;
-  grid-template: "title" "summary" "question";
   justify-items: center;
   text-align: center;
 }
@@ -172,8 +169,6 @@
   letter-spacing: -.018em;
 }
 
-[data-appearance="dev"] .hero-summary { max-inline-size: 49ch; }
-
 [data-appearance="dev"] .hero-question {
   margin-block-start: .08em;
   font-size: clamp(2.45rem, 5.2vw, 5rem);
@@ -181,12 +176,13 @@
 
 [data-appearance="dev"] .question-lead { font-style: italic; }
 
-/* 曰: keep the seal alongside the opening and the inscriptions behind it. */
+/* 曰: keep the seal alongside the motto and the inscriptions behind it. */
 [data-appearance="yue"] .home-hero {
   grid-template:
     "title seal"
-    "summary seal"
-    "question seal" / minmax(0, 1fr) minmax(0, .32fr);
+    "summary summary"
+    "question question" / minmax(0, 1fr) minmax(0, .32fr);
+  align-items: center;
   column-gap: clamp(1.5rem, 4vw, 4.4rem);
 }
 
@@ -214,19 +210,17 @@
 }
 
 @media (max-width: 52rem) {
-  [data-appearance="workspace"] .home-hero { grid-template: "title" "summary" "question"; }
   [data-appearance="workspace"] .hero-question::before { inset-block-start: -110%; }
 
-  [data-appearance="yue"] .home-hero { grid-template: "title" "summary" "question"; }
+  [data-appearance="yue"] .home-hero { grid-template: "title" "summary" "question" / minmax(0, 1fr); }
   [data-appearance="yue"] .hero-seal { display: none; }
 }
 
 @media (max-width: 46rem) {
-  [data-appearance="corp"] .home-hero { grid-template: "title" "summary" "rule" "question"; }
   [data-appearance="corp"] .home-hero::before { margin-block-start: 0; }
 }
 
 @media (max-width: 40rem) {
   [data-appearance="workspace"] .home-hero h1 { font-size: clamp(2.15rem, 8.9vw, 3.6rem); }
-  [data-appearance="workspace"] .hero-question { font-size: clamp(1.8rem, 7.5vw, 3.8rem); }
+  [data-appearance="workspace"] .hero-question { font-size: clamp(2rem, 7.5vw, 3.8rem); }
 }

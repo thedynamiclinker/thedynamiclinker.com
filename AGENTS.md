@@ -8,11 +8,12 @@ Change these homepage requirements when Jason specifically asks.
   masthead. Center “The Root Enterprise” and keep the appearance dial on the right.
   Lead with “Toward a Pro Human AI Apocalypse” as the largest headline
   and give “What are We?” its own prominent space in the first viewport.
-  In every appearance, follow the motto with the original paragraph and
-  set “So What are We?” as one heading. Keep “So” on the same baseline
-  as “What” even when the heading wraps. Keep “The Root Enterprise.” and
-  “Getting root on the universe, so you don't have to.” together as a
-  smaller heading immediately below “Our story.”
+  In every appearance, center the original paragraph below the motto and
+  give it a modest increase in type size. Center “So What are We?” beneath
+  it as one heading, with “So” on its own smaller line above “What are We?”
+  Keep “The Root Enterprise.” and “Getting root on the universe, so you
+  don't have to.” together as a smaller heading immediately below
+  “Our story.”
 - Start the directory with headings aligned with the two columns of tiles.
   Give each a name and descriptor on the first line and its purpose underneath.
   On phones, keep the headings visible while scrolling the directory. Keep
@@ -88,18 +89,18 @@ the lead section if it has `data-root-theme-fixed`, as the Sudocode
 banner does. Keep the hub homepage’s own authored placement.
 
 - 日 is the default. On wide screens, put a modest LD mark beside the motto
-  and leave enough room for “Toward a Pro Human” to read as one line. Put
-  the opening paragraph and the question side by side below the rule on
-  wide screens and stack them on mobile.
-- 明 is the modern light appearance. Set the motto and paragraph beside
-  an indigo question panel on wide screens.
+  and leave enough room for “Toward a Pro Human” to read as one line.
+  Keep the rule between the motto and the opening paragraph.
+- 明 is the modern light appearance. Keep the indigo question panel.
 - 月 centers the motto on midnight ink with a faint grid. Set the
   open question in Instrument Serif, centered beneath the paragraph.
   Align the directory headings to the outside edges on wide screens.
-- 曰 pairs the opening text with the LD seal on wide screens. Keep Wadi
+- 曰 pairs the motto with the LD seal on wide screens. Keep Wadi
   el-Hol, cuneiform, Greek, LꞀ, and the full Phoenician alphabet in the
-  background. Share the 日 backgrounds and layout for the six paired
-  organization tiles, including their showcases. Keep the sandstone LD tile.
+  background. Repeat the tracing and lettering in the directory, story,
+  and welcome backgrounds. Share the 日 backgrounds and layout for the
+  six paired organization tiles, including their showcases. Keep the
+  sandstone LD tile.
 
 ## Gateways
 

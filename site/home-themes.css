@@ -203,6 +203,11 @@
 
 [data-appearance="yue"] .enterprise-column:first-child { --column-alignment: end; }
 
+[data-appearance="yue"] .enterprise-home :is(.enterprise-directory, .story, .root-section) {
+  position: relative;
+  isolation: isolate;
+}
+
 .yue-field { display: none; }
 
 [data-appearance="yue"] .yue-field {
@@ -256,6 +261,19 @@
   transform: rotate(8deg);
 }
 
+.yue-field-lower { mix-blend-mode: multiply; }
+
+.yue-field-lower::before {
+  inset: var(--yue-inscription-position, 12% auto auto -6%);
+  inline-size: min(57rem, 85vw);
+  mix-blend-mode: normal;
+  opacity: .11;
+}
+
+.yue-field-lower span { opacity: .09; }
+.story .yue-field-lower { --yue-inscription-position: 18% auto auto -8%; }
+.root-section .yue-field-lower { --yue-inscription-position: 0 -15% auto auto; }
+
 @media (max-width: 43rem) {
-  .yue-field::before { inset: 4.5rem 0 auto auto; }
+  .yue-field:not(.yue-field-lower)::before { inset: 4.5rem 0 auto auto; }
 }
