@@ -45,9 +45,10 @@ Change these homepage requirements when Jason specifically asks.
   Reuse the same themed frame for all three signs.
 - In Old World Code, put Rubberhose (keyhole) first and Python (`>>>`) second.
   Pair Unix v0 and Linux 0.01 in the bottom row with their `~ @` and `~ #`
-  emblems at the outside edges. Give “PDP-7 Unix” more weight above the port
-  details. Set versions in Mono for YHWH for its slashed
-  zero. Keep screenshots on the Old World Code homepage.
+  emblems at the outside edges. Credit the young Julian Assange, Guido van
+  Rossum, Ken Thompson, and Linus Torvalds under their respective titles.
+  Set versions in Mono for YHWH for its slashed zero. Keep screenshots
+  on the Old World Code homepage.
 - Keep the Burn Math Class cover lettering and “Where mathematics goes now
   that problem-solving is automated. (2016, Basic Books).” inside the
   New Human School tile. Follow it with three matching rows for

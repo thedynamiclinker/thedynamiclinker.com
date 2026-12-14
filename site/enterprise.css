@@ -374,8 +374,6 @@
 .showcase-system-pair h5 { font-size: clamp(1.12rem, 6cqi, 2.25rem); }
 .showcase-system-pair p { font-size: clamp(.75rem, 2.65cqi, .95rem); }
 
-.unix-port strong { display: block; font-size: 1.08em; font-weight: 650; }
-
 .code-emblem {
   padding-inline: .2rem;
   font: 600 clamp(.8rem, 5cqi, 1.85rem) / 1 var(--mono);
