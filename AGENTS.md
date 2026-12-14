@@ -191,7 +191,9 @@ The hub identifies as The Root Enterprise and keeps the homepage line
 “Getting root on the universe, so you don't have to.” LD is the visual
 signature. Use `site/assets/favicon.svg` for the shared mark, which traces
 the paired corners in `include/ld.png` and the YHWH app. Put the Greek
-section immediately after `LꞀ` and render `Λ → Δ` as Unicode text.
+section immediately after `LꞀ`. Link “the alphabet” in the Greek paragraph
+to New Human School’s The Alphabet PDF. Follow the paragraph with
+“So basically, Λ → Δ.” in the same body type.
 
 Edit “What is LD?” in `site/ld.html`. Keep the large LꞀ in the bundled
 Noto Sans subset so both letters render sans in every appearance. State the LꞀ line

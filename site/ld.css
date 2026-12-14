@@ -117,10 +117,6 @@
   border-top: 1px solid var(--paper-rule);
 }
 
-.ld-entry .ld-greek {
-  font: clamp(1.8rem, 4.25vw, 2.65rem) / 1 var(--sans);
-}
-
 @media (max-width: 42rem) {
   .ld-entry { grid-template-columns: minmax(0, 1fr); }
 }
