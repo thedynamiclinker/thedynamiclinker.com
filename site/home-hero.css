@@ -28,20 +28,20 @@
   text-wrap: pretty;
 }
 
-.hero-question { grid-area: question; }
-
-.hero-question p {
-  margin-block-end: .26rem;
-  color: var(--rust);
-  line-height: 1.3;
-}
-
-.hero-question h2 {
+.hero-question {
+  grid-area: question;
   font: var(--display-weight) clamp(2.65rem, 6vw, 5.5rem) / .95 var(--display-font);
   letter-spacing: -.035em;
   word-spacing: .035em;
   text-wrap: balance;
 }
+
+.question-lead {
+  color: var(--rust);
+  font-size: .76em;
+}
+
+:is([data-appearance="corp"], [data-appearance="yue"]) .question-lead { font-style: italic; }
 
 .hero-seal { display: none; }
 
@@ -93,15 +93,16 @@
 [data-appearance="workspace"] .hero-question {
   position: relative;
   isolation: isolate;
-  display: grid;
-  align-content: end;
+  align-content: center;
   align-self: stretch;
   overflow: hidden;
-  padding: clamp(1.3rem, 3vw, 2.7rem);
+  padding: clamp(1.25rem, 3vw, 2.7rem) clamp(.9rem, 3vw, 2.7rem);
   border: 1px solid #cbd5f2;
   border-radius: .7rem;
   background: #e5eafb;
   color: #243665;
+  font-size: clamp(3rem, 5.4vw, 5.3rem);
+  letter-spacing: -.048em;
 }
 
 [data-appearance="workspace"] .hero-question::before {
@@ -115,13 +116,6 @@
   box-shadow: 0 0 0 1.1rem #e5eafb, 0 0 0 calc(1.1rem + 1px) #667ebc38,
     0 0 0 2.2rem #e5eafb, 0 0 0 calc(2.2rem + 1px) #667ebc23;
   content: "";
-}
-
-[data-appearance="workspace"] .hero-question h2 {
-  max-inline-size: 9ch;
-  font-size: clamp(3rem, 5.4vw, 5.3rem);
-  letter-spacing: -.048em;
-  text-wrap: wrap;
 }
 
 /* 月: an open dark stage, with a monospaced line for the question. */
@@ -159,26 +153,11 @@
 [data-appearance="dev"] .hero-summary { max-inline-size: 49ch; }
 
 [data-appearance="dev"] .hero-question {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: center;
-  gap: .25rem 1.15rem;
-  padding: .9rem clamp(1rem, 3vw, 2.2rem);
-  border: 1px solid var(--rule);
-  border-radius: .5rem;
-  background: #231e2c;
-  box-shadow: 0 .45rem 1.7rem #0b080e4d, inset .2rem 0 #be8dac;
-}
-
-[data-appearance="dev"] .hero-question :is(p, h2) {
-  margin: 0;
-  font-family: "Mono for YHWH", var(--mono);
-}
-
-[data-appearance="dev"] .hero-question h2 {
-  font-size: clamp(1.6rem, 6.3vw, 3.2rem);
-  letter-spacing: -.055em;
+  inline-size: min(100%, 35rem);
+  padding: .9rem .45rem 1rem;
+  border-block: 1px solid var(--rule);
+  font: 400 clamp(1.6rem, 6.3vw, 3.2rem) / 1.08 "Mono for YHWH", var(--mono);
+  letter-spacing: -.05em;
 }
 
 /* 曰: keep the seal alongside the opening and the inscriptions behind it. */
@@ -215,19 +194,18 @@
 
 @media (max-width: 52rem) {
   [data-appearance="workspace"] .home-hero { grid-template: "title" "summary" "question"; }
-  [data-appearance="workspace"] .hero-question h2 { max-inline-size: none; }
   [data-appearance="workspace"] .hero-question::before { inset-block-start: -110%; }
 
   [data-appearance="yue"] .home-hero { grid-template: "title" "summary" "question"; }
   [data-appearance="yue"] .hero-seal { display: none; }
 }
 
-@media (max-width: 40rem) {
+@media (max-width: 46rem) {
   [data-appearance="corp"] .home-hero { grid-template: "title" "summary" "rule" "question"; }
   [data-appearance="corp"] .home-hero::before { margin-block-start: 0; }
+}
 
+@media (max-width: 40rem) {
   [data-appearance="workspace"] .home-hero h1 { font-size: clamp(2.15rem, 8.9vw, 3.6rem); }
-  [data-appearance="workspace"] .hero-question h2 { font-size: clamp(2.1rem, 8.9vw, 3.8rem); }
-
-  [data-appearance="dev"] .hero-question { justify-content: start; }
+  [data-appearance="workspace"] .hero-question { font-size: clamp(1.8rem, 7.5vw, 3.8rem); }
 }

@@ -444,12 +444,152 @@
 }
 
 @media (max-width: 43rem) {
-  .enterprise-map { grid-auto-rows: auto 1fr 1fr; }
-  .enterprise-level { grid-row: span 3; }
+  .enterprise-directory {
+    --org-gap: clamp(.55rem, 2.5vw, 1rem);
+    --showcase-padding: clamp(.45rem, 2vw, .85rem);
+    padding-block-start: clamp(1.15rem, 4.5vw, 1.75rem);
+  }
+
+  .enterprise-map { grid-auto-rows: auto; }
+
+  .enterprise-directory .enterprise-map .enterprise-columns {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 3;
+    gap: var(--org-gap);
+    background: var(--surface);
+  }
+
+  .enterprise-directory .enterprise-map .enterprise-column {
+    align-content: start;
+    justify-items: center;
+    padding: .55rem .25rem .65rem;
+    text-align: center;
+  }
+
+  .enterprise-column .column-purpose { max-inline-size: 19ch; }
+  .enterprise-map :is([id], a) { scroll-margin-block-start: 6.5rem; }
 
   .enterprise-pair {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: subgrid;
-    grid-row: span 2;
+    grid-template-rows: auto 1fr;
+    row-gap: .35rem;
   }
+
+  .enterprise-card {
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    padding: .35rem;
+  }
+
+  .enterprise-card-title {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: .4rem;
+    padding: .15rem .15rem .1rem;
+    text-align: center;
+  }
+
+  .enterprise-card-title img { inline-size: clamp(2rem, 9vw, 3rem); }
+  .enterprise-card-title h4 { font-size: clamp(1.15rem, 4.3vw, 1.75rem); }
+  .enterprise-card :is(h4, h5, p) { text-wrap: balance; }
+  .org-showcase h5 { font-size: clamp(1rem, 3.65vw, 1.55rem); }
+  .org-showcase p { font-size: clamp(.81rem, 2.8vw, .95rem); }
+
+  .showcase-book {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: .65rem;
+    text-align: center;
+  }
+
+  .showcase-book img {
+    inline-size: min(76%, 7.5rem);
+    block-size: auto;
+  }
+
+  .showcase-school {
+    grid-template-rows: auto auto;
+    align-content: start;
+  }
+
+  .school-math .cover-lettering {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 .3rem;
+    inline-size: min(100%, 9rem);
+  }
+
+  .school-math .cover-lettering > :last-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+    inline-size: calc((100% - .3rem) / 2);
+  }
+
+  .school-projects { grid-auto-rows: auto; }
+
+  .school-project {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: .22rem;
+    text-align: center;
+  }
+
+  .shell-pair {
+    grid-template: 1fr 1fr / minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .shell-feature-panel {
+    grid-row: auto;
+    grid-template-rows: auto auto auto;
+    align-content: center;
+    row-gap: .25rem;
+  }
+
+  .shell-feature-panel > :is(:first-child, :last-child, .shell-feature-label) { grid-row: auto; }
+
+  .shell-feature-panel + .shell-feature-panel {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--showcase-rule);
+  }
+
+  .shell-feature-panel .ix-lineage { white-space: normal; }
+
+  .showcase-stack { grid-auto-rows: auto; align-content: start; }
+  .showcase-stack:not(.showcase-code) { grid-auto-rows: 1fr; }
+
+  .showcase-stack .showcase-row,
+  .showcase-code .showcase-system-pair .showcase-row + .showcase-row {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: .35rem;
+    text-align: center;
+  }
+
+  .showcase-emblem { min-block-size: 2.25rem; }
+
+  .book-emblem {
+    grid-template-columns: 1.3rem minmax(0, 1fr);
+    align-items: center;
+    padding-inline: .25rem;
+    text-wrap: balance;
+    white-space: normal;
+  }
+
+  .book-emblem .cuneiform-mark { font-size: 1.15rem; }
+  .book-emblem .munus-mark { max-inline-size: 100%; }
+  .book-emblem-link { min-block-size: 2.75rem; }
+
+  .showcase-system-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .showcase-code .showcase-system-pair .showcase-row { padding-inline: 0; }
+  .showcase-code .showcase-system-pair .showcase-row + .showcase-row {
+    padding-inline: 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--showcase-rule);
+  }
+
+  .showcase-system-pair .code-emblem { grid-row: 1; }
 }

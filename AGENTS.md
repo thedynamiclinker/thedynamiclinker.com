@@ -8,16 +8,21 @@ Change these homepage requirements when Jason specifically asks.
   Lead with “Toward a Pro Human AI Apocalypse” as the largest headline
   and give “What are We?” its own prominent space in the first viewport.
   In every appearance, follow the motto with the original paragraph and
-  “So,” then the question. Keep “The Root Enterprise.” and
+  set “So, What are We?” as one heading. Keep “So,” on the same baseline
+  as “What” even when the heading wraps. Keep “The Root Enterprise.” and
   “Getting root on the universe, so you don't have to.” together as a
   smaller heading immediately below “Our story.”
 - Start the directory with headings aligned with the two columns of tiles.
   Give each a name and descriptor on the first line and its purpose underneath.
+  On phones, keep the headings visible while scrolling the directory. Keep
+  We on the left and Us on the right through every tier. Reflow the contents
+  inside each tile so the two paths stay visible together.
   - `We | the subject` above `Human minds as experience`
   - `Us | the objects` above `Humans minds as computation`
-- Give every org one tile with the same width and height at a given screen
-  size. Make each tile link to its org’s landing page. Give the Sumerian
-  Dog Joke emblem its own link inside Old World Books. Keep purchases
+- Give every org one tile. Match tile width and height within each pair.
+  Let each mobile tier fit its own content. Make each tile link to its org’s
+  landing page. Give the Sumerian Dog Joke emblem its own link inside
+  Old World Books. Keep purchases
   on the owning sites and preserve the book, We, and Us anchors. Give the
   organization marks prominent space beside their names.
 - In the We The Nameless preview, put bold “The most famous book in
@@ -79,8 +84,8 @@ YHWH pages.
   screens and stack them on mobile.
 - 明 is the modern light appearance. Set the motto and paragraph beside
   an indigo question panel on wide screens.
-- 月 centers the motto on midnight ink with a faint grid. Give the
-  question a bordered line in Mono for YHWH.
+- 月 centers the motto on midnight ink with a faint grid. Set the
+  question in Mono for YHWH between two fine rules.
 - 曰 pairs the opening text with the LD seal on wide screens. Keep Wadi
   el-Hol, cuneiform, Greek, LꞀ, and the full Phoenician alphabet in the
   background. Use clay for We, mineral green for Us, and sandstone for
