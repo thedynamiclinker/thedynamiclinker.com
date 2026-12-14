@@ -25,7 +25,7 @@
 }
 
 .ld-title h1 {
-  font: 400 clamp(3.2rem, 9vw, 8rem) / .95 var(--serif);
+  font: var(--root-heading-weight) clamp(3.2rem, 9vw, 8rem) / .95 var(--root-heading);
   letter-spacing: -.035em;
 }
 
@@ -50,7 +50,7 @@
 }
 
 .ld-entry h2 {
-  font: 400 clamp(1.95rem, 4vw, 3.2rem) / 1 var(--serif);
+  font: var(--root-heading-weight) clamp(1.95rem, 4vw, 3.2rem) / 1 var(--root-heading);
   letter-spacing: -.015em;
 }
 

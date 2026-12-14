@@ -206,6 +206,12 @@
 
 .school-math p { max-inline-size: 39ch; }
 
+.school-cover {
+  display: grid;
+  justify-items: center;
+  inline-size: min(100%, 29rem);
+}
+
 .school-projects { display: grid; grid-auto-rows: 1fr; }
 
 .school-project {

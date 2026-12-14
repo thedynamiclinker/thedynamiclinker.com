@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-appearance="corp">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,9 @@
   <meta name="theme-color" content="#211922">
   <title>An-iconic god among gods</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/corp.css?v=ld">
+  <link rel="stylesheet" href="/assets/root-theme/theme.css?v=1">
+  <link rel="stylesheet" href="/corp.css?v=enterprise-theme">
+  <link rel="stylesheet" href="/appearance.css?v=enterprise-theme">
   <style>
     @font-face {
       font-family: "Pinyon Script";
@@ -16,15 +18,14 @@
     }
 
     .yhwh-and-el-page {
-      background: #211922;
-      color: #f6e6db;
-      color-scheme: dark;
+      background: var(--root-page-image) var(--root-bg);
+      color: var(--root-ink);
     }
 
     .yhwh-and-el {
       width: min(calc(100% - 2 * clamp(1rem, 5vw, 4rem)), 68rem);
       margin-inline: auto;
-      padding-block: clamp(2.5rem, 6vw, 5rem);
+      padding-block: clamp(.75rem, 2.5vw, 2rem) clamp(2.5rem, 6vw, 5rem);
     }
 
     .yhwh-and-el header {
@@ -33,13 +34,14 @@
     }
 
     .yhwh-and-el h1 {
+      color: var(--root-accent);
       font: 400 clamp(3rem, 8vw, 6.75rem) / 1.13 "Pinyon Script", "Instrument Serif", cursive;
       text-wrap: balance;
     }
 
     .yhwh-and-el h2 {
       margin-top: .45rem;
-      color: #e8c9d4;
+      color: var(--root-muted);
       font: italic 400 clamp(1.35rem, 3.4vw, 2.1rem) / 1.18 var(--serif);
       text-wrap: balance;
     }
@@ -49,12 +51,17 @@
       width: 100%;
       height: auto;
       aspect-ratio: 16 / 9;
-      border: 1px solid #624852;
+      border: 1px solid var(--root-rule);
+      border-radius: var(--root-radius);
       background: #000;
     }
   </style>
+  <script src="/assets/root-theme/theme.js?v=1"></script>
 </head>
 <body class="yhwh-and-el-page">
+  <div class="video-appearance wrap">
+    <button class="appearance-toggle" id="appearance-toggle" type="button" aria-label="Change appearance" hidden></button>
+  </div>
   <main class="yhwh-and-el" aria-labelledby="yhwh-and-el-title">
     <header>
       <h1 id="yhwh-and-el-title">An-iconic god among gods</h1>

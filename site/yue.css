@@ -9,17 +9,19 @@
   --chrome-muted: #e7d2b4;
   --lavender: #f0c78d;
   --selected: #604631;
-  --paper: #f6ecd6;
-  --paper-deep: #ead8b8;
-  --paper-rule: #bca17c;
-  --ink: #31241b;
-  --muted: #604a3c;
-  --gold: #805029;
+  --paper: var(--root-bg);
+  --paper-deep: var(--root-inset);
+  --paper-rule: var(--root-rule);
+  --ink: var(--root-ink);
+  --muted: var(--root-muted);
+  --gold: var(--root-accent);
   --green: #4d6235;
   --serif: "Instrument Serif", Georgia, serif;
   --sans: "DM Sans", system-ui, sans-serif;
   --mono: "Mono for YHWH", ui-monospace, monospace;
 }
+
+h1, h2 { font-family: var(--root-heading); }
 
 .masthead {
   background-color: var(--shell);

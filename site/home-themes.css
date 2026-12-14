@@ -5,23 +5,23 @@
 }
 
 .enterprise-home {
-  --paper: #f8f5eb;
-  --story-paper: #efeadc;
-  --ink: #242018;
-  --muted: #5c5447;
-  --rust: #963b25;
-  --rule: #cdbfac;
+  --paper: var(--root-bg);
+  --story-paper: var(--root-inset);
+  --ink: var(--root-ink);
+  --muted: var(--root-muted);
+  --rust: var(--root-accent);
+  --rule: var(--root-rule);
   --lavender: var(--rust);
-  --accent-ink: #fffdf5;
-  --surface: #fffdf6;
-  --card-radius: .2rem;
-  --card-shadow: 0 .24rem .7rem #25190f08;
+  --accent-ink: var(--root-on-accent);
+  --surface: var(--root-surface);
+  --card-radius: var(--root-radius);
+  --card-shadow: var(--root-shadow);
   --showcase-surface: #25343a;
   --showcase-ink: #fff6e9;
   --showcase-highlight: #f3d99b;
   --showcase-rule: #647479;
-  --display-font: var(--serif);
-  --display-weight: 400;
+  --display-font: var(--root-heading);
+  --display-weight: var(--root-heading-weight);
   --gutter: clamp(1rem, 4.5vw, 4.75rem);
   background: var(--paper);
   color: var(--ink);
@@ -116,32 +116,22 @@
   font-size: .85em;
   text-wrap: balance;
 }
-.enterprise-home .root-section { background: var(--root-bg, transparent); }
+.enterprise-home .root-section { background: var(--root-section-bg, transparent); }
 .enterprise-home .footer { color: var(--muted); }
 
 /* 日 — ink, ivory, and a warm spot color. */
 [data-appearance="corp"] .enterprise-home {
-  --directory-bg: linear-gradient(145deg, #eee7d8, #f8f5eb 29rem);
+  --directory-bg: linear-gradient(145deg, #eee7d8, var(--paper) 29rem);
 }
 
 /* 曰 — familiar marks carry through a quiet, warm ground. */
 [data-appearance="yue"] .enterprise-home {
-  --paper: #f0e7d5;
   --story-paper: #e8deca;
-  --ink: #2c342c;
-  --muted: #565748;
-  --rust: #8a3e2c;
-  --rule: #bead90;
-  --accent-ink: #fff8e9;
-  --surface: #f8f0df;
-  --card-radius: .65rem;
-  --card-shadow: 0 .25rem .65rem #4d392914;
-  --showcase-surface: #e7d7bd;
+  --showcase-surface: var(--root-inset);
   --showcase-ink: #2f261c;
   --showcase-highlight: #503624;
   --showcase-rule: #aa9072;
-  --display-font: Georgia, serif;
-  --feature-font: Georgia, serif;
+  --feature-font: var(--root-heading);
   --plate-bg: radial-gradient(ellipse at 33% 22%, #ede1c8, #d3c0a1);
   --plate-border: #a99370;
   --plate-radius: 50% 49% 48% 50% / 47% 50% 50% 53%;
@@ -151,7 +141,7 @@
   background-image: radial-gradient(ellipse at 70% 22%, #f9f0df, transparent 55%);
 }
 
-/* Each pair reads We and Us, in clay and mineral green bookcloth. */
+/* Each pair reads We and Us, in clay and cool slate bookcloth. */
 [data-appearance="yue"] .enterprise-pair > .enterprise-card {
   --surface: #e5c6ad;
   --showcase-surface: #f5e9d6;
@@ -164,18 +154,14 @@
 }
 
 [data-appearance="yue"] .enterprise-pair > .enterprise-card + .enterprise-card {
-  --surface: #c8d0bd;
-  --showcase-surface: #e9eddf;
-  --showcase-ink: #263226;
-  --showcase-highlight: #304637;
+  --surface: #c3cdd4;
+  --showcase-surface: #e6edf0;
+  --showcase-ink: #26333b;
+  --showcase-highlight: #2e4654;
 }
 
 /* Multiply the inked lettering into the paper. */
-:is([data-appearance="yue"], [data-appearance="workspace"]) .enterprise-home .cover-lettering { mix-blend-mode: multiply; }
-
-:is([data-appearance="yue"], [data-appearance="workspace"]) .enterprise-home .cover-lettering > span {
-  filter: invert(1) hue-rotate(180deg) saturate(1.15) brightness(.76) contrast(2.35);
-}
+[data-appearance="yue"] .enterprise-home .cover-lettering { mix-blend-mode: multiply; }
 
 [data-appearance="yue"] .enterprise-home .cover-lettering > span {
   filter: invert(1) hue-rotate(180deg) saturate(.8) brightness(.73) contrast(2.35);

@@ -1,20 +1,25 @@
 <!doctype html>
-<html lang="en" class="new-world">
+<html lang="en" data-appearance="corp" class="new-world">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Books, a shell, and an operating system from New Human School and New Human Shell.">
   <title>New Human · The Root Enterprise</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/worlds.css?v=gateways">
-  <link rel="stylesheet" href="/burn-lettering.css?v=letters">
+  <link rel="stylesheet" href="/assets/root-theme/theme.css?v=1">
+  <link rel="stylesheet" href="/worlds.css?v=enterprise-theme">
+  <link rel="stylesheet" href="/burn-lettering.css?v=chalk">
   <link rel="stylesheet" href="/reading-marks.css?v=gateways">
+  <script src="/assets/root-theme/theme.js?v=1"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="wrap mast">
     <a class="world-brand" href="https://thedynamiclinker.com/#organizations"><img src="/assets/favicon.svg" width="32" height="32" alt="">The Root Enterprise</a>
-    <a href="https://old.thedynamiclinker.com/">Old World <span aria-hidden="true">↗</span></a>
+    <div class="mast-actions">
+      <a href="https://old.thedynamiclinker.com/">Old World <span aria-hidden="true">↗</span></a>
+      <button class="appearance-toggle" id="appearance-toggle" type="button" aria-label="Change appearance" hidden></button>
+    </div>
   </header>
   <main class="wrap" id="main">
     <header class="world-hero">
@@ -37,7 +42,7 @@
 
       <div class="world-pair">
         <a class="work work-feature" href="https://new-human-school.org/#burn-math-class">
-          <span class="work-visual" aria-hidden="true">
+          <span class="work-visual cover-stock" aria-hidden="true">
             <span class="cover-lettering">
               <span style="--cover-top: 80"></span>
               <span style="--cover-top: 240"></span>

@@ -4,30 +4,18 @@
   --dark: #242d45;
   --chalk: #fbfcff;
   --clay: #dce4fa;
-  --paper: #f4f6fb;
-  --story-paper: #eaf0f8;
-  --ink: #1b2439;
-  --muted: #4c5870;
-  --rust: #3d508e;
-  --rule: #c5cfe1;
   --chrome: var(--dark);
   --chrome-ink: var(--chalk);
   --chrome-muted: #dce4fa;
   --chrome-rule: #7685aa;
-  --accent-ink: #fff;
-  --surface: #fff;
-  --card-radius: .8rem;
-  --card-shadow: 0 .25rem .8rem #22325610;
-  --showcase-surface: #edf2fa;
+  --showcase-surface: var(--root-inset);
   --showcase-ink: #253047;
   --showcase-highlight: #273e74;
   --showcase-rule: #a9b8d0;
-  --display-font: var(--sans);
-  --display-weight: 630;
-  --feature-font: var(--sans);
+  --feature-font: var(--root-heading);
   --feature-weight: 600;
   --directory-bg: var(--paper);
-  --root-bg: var(--paper);
+  --root-section-bg: var(--paper);
 }
 
 [data-appearance="workspace"] .enterprise-columns {
@@ -48,6 +36,11 @@
 
 [data-appearance="workspace"] .enterprise-home .showcase-row h5 { letter-spacing: -.035em; }
 
+[data-appearance="workspace"] .school-cover {
+  padding: clamp(.2rem, .65vw, .55rem) clamp(.3rem, 1.15vw, .95rem);
+  border-radius: .2rem;
+}
+
 [data-appearance="workspace"] .enterprise-ld {
   border-color: var(--rule);
   background: var(--surface);
@@ -56,25 +49,15 @@
 /* 月 — a reading room after dark. */
 [data-appearance="dev"],
 [data-appearance="dev"] .enterprise-home {
-  color-scheme: dark;
-  --dark: #191722;
+  --dark: var(--root-bg);
   --chalk: #fff3e9;
   --clay: #f2cba7;
-  --paper: #191722;
   --story-paper: #241f2e;
-  --ink: #fbf0e9;
-  --muted: #cbc0cf;
-  --rust: #f1caa4;
-  --rule: #594a61;
   --chrome: #2c2537;
   --chrome-ink: #fff3e9;
   --chrome-muted: #e4d1e4;
   --chrome-rule: #715d76;
-  --accent-ink: #2f2135;
-  --surface: #2a2435;
-  --card-radius: .65rem;
-  --card-shadow: 0 .4rem 1.2rem #0a081451;
-  --showcase-surface: #242031;
+  --showcase-surface: var(--root-inset);
   --showcase-ink: #fff2e8;
   --showcase-highlight: #efd2a4;
   --showcase-rule: #715f78;

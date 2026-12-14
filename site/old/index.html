@@ -1,19 +1,24 @@
 <!doctype html>
-<html lang="en" class="old-world">
+<html lang="en" data-appearance="corp" class="old-world">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Gilgamesh, the Enuma Elish, and old code worth reading.">
   <title>Old World · The Root Enterprise</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/worlds.css?v=gateways">
+  <link rel="stylesheet" href="/assets/root-theme/theme.css?v=1">
+  <link rel="stylesheet" href="/worlds.css?v=enterprise-theme">
   <link rel="stylesheet" href="/reading-marks.css?v=gateways">
+  <script src="/assets/root-theme/theme.js?v=1"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="wrap mast">
     <a class="world-brand" href="https://thedynamiclinker.com/#organizations"><img src="/assets/favicon.svg" width="32" height="32" alt="">The Root Enterprise</a>
-    <a href="https://new.thedynamiclinker.com/">New Human <span aria-hidden="true">↗</span></a>
+    <div class="mast-actions">
+      <a href="https://new.thedynamiclinker.com/">New Human <span aria-hidden="true">↗</span></a>
+      <button class="appearance-toggle" id="appearance-toggle" type="button" aria-label="Change appearance" hidden></button>
+    </div>
   </header>
   <main class="wrap" id="main">
     <header class="world-hero">

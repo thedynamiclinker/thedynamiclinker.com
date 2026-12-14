@@ -17,3 +17,10 @@
 }
 
 .cover-lettering > span:last-child { clip-path: inset(8% 0 9%); }
+
+/* Screen the chalk lettering on charcoal in the pale showcases. */
+[data-appearance="workspace"] .cover-stock,
+[data-appearance="yue"] .work-visual.cover-stock {
+  isolation: isolate;
+  background: #444347;
+}

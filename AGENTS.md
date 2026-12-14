@@ -8,7 +8,7 @@ Change these homepage requirements when Jason specifically asks.
   Lead with “Toward a Pro Human AI Apocalypse” as the largest headline
   and give “What are We?” its own prominent space in the first viewport.
   In every appearance, follow the motto with the original paragraph and
-  set “So, What are We?” as one heading. Keep “So,” on the same baseline
+  set “So What are We?” as one heading. Keep “So” on the same baseline
   as “What” even when the heading wraps. Keep “The Root Enterprise.” and
   “Getting root on the universe, so you don't have to.” together as a
   smaller heading immediately below “Our story.”
@@ -50,8 +50,9 @@ Change these homepage requirements when Jason specifically asks.
   New Human School tile. Follow it with three matching rows for
   A Taste of Cun, The Alphabet, and The Big LD Dict. Set 𒈗 above 𒊩,
   Phoenician letters, and a small dictionary mark in their left column.
-  Composite the three Burn Math Class cover words over the showcase
-  background with `site/burn-lettering.css`.
+  Composite the three Burn Math Class cover words with
+  `site/burn-lettering.css`. Use a charcoal backing in 明 to preserve
+  the chalk colors on its light blue showcase.
 - Split New Human Shell between YHWH and ix. Show `𐤉𐤄𐤅𐤄` in the
   Paleo Hebrew font, regular-weight YHWH, and “Guess who's back?” on three aligned
   rows. Align them with `ιχ`, `unix → nix → ix`, and “The second coming of
@@ -68,16 +69,13 @@ specifically asks you to write it.
 Keep homepage wording, link targets, and content order in `site/index.html`.
 Keep the four opening layouts in `site/home-hero.css` and the shared tile
 layout in `site/enterprise.css`. Use `site/home-themes.css` for the homepage
-base, 日 and 曰 palettes, and 曰 background marks. The 明 and 月 palettes
-live in `site/alternate-themes.css`. The right-hand control cycles
+base and 曰 background marks. The 明 and 月 homepage adjustments live in
+`site/alternate-themes.css`. The enterprise palette, typography, and dial
+come from `site/assets/root-theme/`. The right-hand control cycles
 日 → 明 → 月 → 曰 in quarter turns and shows the active appearance at
-twelve o'clock. Use the bundled Noto Sans Mono CJK KR subset for the dial.
-Ghostty identifies that face with `ghostty +show-face --string=日明月曰`.
-`site/assets/fonts/OFL-appearance-han.txt` records the source face, release,
-and changes made for the subset. Leave clear space between the glyphs and
-both rings.
-`site/appearance.js` also shares the reader's saved choice with the LD and
-YHWH pages.
+twelve o'clock. Mount it on every page, including the gateways and
+unlisted videos. The choice follows the reader within the same origin.
+Keep the special heading fonts on the unlisted video pages.
 
 - 日 is the default. Set the motto across the editorial page. Put the
   opening paragraph and the question side by side below the rule on wide
@@ -85,10 +83,11 @@ YHWH pages.
 - 明 is the modern light appearance. Set the motto and paragraph beside
   an indigo question panel on wide screens.
 - 月 centers the motto on midnight ink with a faint grid. Set the
-  question in Mono for YHWH between two fine rules.
+  open question in Instrument Serif, centered beneath the paragraph.
+  Align the directory headings to the outside edges on wide screens.
 - 曰 pairs the opening text with the LD seal on wide screens. Keep Wadi
   el-Hol, cuneiform, Greek, LꞀ, and the full Phoenician alphabet in the
-  background. Use clay for We, mineral green for Us, and sandstone for
+  background. Use clay for We, blue-gray slate for Us, and sandstone for
   the LD tile. Blend the Burn Math Class lettering into the warm inset.
 
 ## Gateways

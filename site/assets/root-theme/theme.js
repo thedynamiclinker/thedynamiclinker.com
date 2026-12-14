@@ -1,18 +1,19 @@
 (() => {
   const appearances = [
-    { name: "corp", glyph: "日", label: "Day", stylesheet: "corp.css", color: "#f8f5eb" },
-    { name: "workspace", glyph: "明", label: "Modern", stylesheet: "corp.css", color: "#f4f6fb" },
-    { name: "dev", glyph: "月", label: "Midnight", stylesheet: "corp.css", color: "#191722" },
-    { name: "yue", glyph: "曰", label: "Speech", stylesheet: "yue.css", color: "#f0e7d5" },
+    { name: "corp", glyph: "日", label: "Day" },
+    { name: "workspace", glyph: "明", label: "Modern" },
+    { name: "dev", glyph: "月", label: "Midnight" },
+    { name: "yue", glyph: "曰", label: "Speech" },
   ];
   const preferenceKey = "root-enterprise-appearance";
-  const stylesheet = document.getElementById("appearance-style");
-  const themeColor = document.querySelector('meta[name="theme-color"]');
+  const root = document.documentElement;
   const stepAngle = 360 / appearances.length;
 
   function savedIndex() {
     try {
-      const saved = localStorage.getItem(preferenceKey);
+      // Book of We and We the Nameless used a light/dark switch before the dial.
+      const legacyDark = localStorage.getItem("wethenameless-appearance") === "moon";
+      const saved = localStorage.getItem(preferenceKey) ?? (legacyDark ? "dev" : "corp");
       return Math.max(0, appearances.findIndex(({ name }) => name === saved));
     } catch {
       return 0;
@@ -21,15 +22,16 @@
 
   let turn = savedIndex();
   const activeIndex = () => turn % appearances.length;
+  const stylesheet = document.querySelector("link[data-speech-href]");
+  const defaultHref = stylesheet?.getAttribute("href");
 
   function applyAppearance() {
-    const appearance = appearances[activeIndex()];
-    document.documentElement.dataset.appearance = appearance.name;
+    const { name } = appearances[activeIndex()];
+    root.dataset.appearance = name;
     if (stylesheet) {
-      const href = `${appearance.stylesheet}?v=theme-dial`;
+      const href = name === "yue" ? stylesheet.dataset.speechHref : defaultHref;
       if (stylesheet.getAttribute("href") !== href) stylesheet.href = href;
     }
-    if (themeColor) themeColor.content = appearance.color;
   }
 
   applyAppearance();
@@ -38,13 +40,16 @@
     const toggle = document.getElementById("appearance-toggle");
     if (!toggle) return;
 
+    const themeColor = document.querySelector('meta[name="theme-color"]') ?? document.createElement("meta");
+    themeColor.name = "theme-color";
+    if (!themeColor.isConnected) document.head.append(themeColor);
+
     const dial = document.createElement("span");
     dial.className = "appearance-dial";
     dial.setAttribute("aria-hidden", "true");
     const marks = appearances.map(({ glyph }, index) => {
       const mark = document.createElement("span");
       mark.className = "appearance-mark";
-      mark.dataset.glyph = glyph;
       mark.textContent = glyph;
       mark.style.setProperty("--mark-angle", `${index * stepAngle}deg`);
       dial.append(mark);
@@ -54,12 +59,19 @@
 
     function render() {
       applyAppearance();
-      const active = appearances[activeIndex()];
-      const next = appearances[(activeIndex() + 1) % appearances.length];
+      const index = activeIndex();
+      const active = appearances[index];
+      const next = appearances[(index + 1) % appearances.length];
       dial.style.setProperty("--dial-angle", `${-turn * stepAngle}deg`);
-      marks.forEach((mark, index) => mark.toggleAttribute("data-active", index === activeIndex()));
+      marks.forEach((mark, position) => mark.toggleAttribute("data-active", position === index));
       toggle.setAttribute("aria-label", `Appearance: ${active.glyph} ${active.label}. Switch to ${next.glyph} ${next.label}`);
       toggle.title = `Switch to ${next.glyph} ${next.label}`;
+      themeColor.content = getComputedStyle(root).getPropertyValue("--root-bg").trim();
+    }
+
+    function restore() {
+      turn += (savedIndex() - activeIndex() + appearances.length) % appearances.length;
+      render();
     }
 
     render();
@@ -71,14 +83,16 @@
       try {
         localStorage.setItem(preferenceKey, appearances[activeIndex()].name);
       } catch {
-        // The dial still works for the rest of this visit.
+        // Storage can be disabled while the control is still usable.
       }
     });
 
     window.addEventListener("pageshow", ({ persisted }) => {
-      if (!persisted) return;
-      turn += (savedIndex() - activeIndex() + appearances.length) % appearances.length;
-      render();
+      if (persisted) restore();
+    });
+
+    window.addEventListener("storage", ({ key }) => {
+      if (key === preferenceKey || key === null) restore();
     });
   });
 })();

@@ -1,10 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-appearance="corp">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="corp.css?v=ld">
+  <link rel="stylesheet" href="/assets/root-theme/theme.css?v=1">
+  <link rel="stylesheet" href="corp.css?v=enterprise-theme">
+  <link rel="stylesheet" href="/appearance.css?v=enterprise-theme">
   <title>Spread Sheetmusic</title>
   <style>
     @font-face {
@@ -23,14 +25,14 @@
     }
 
     .astounding-page {
-      background: #f9efdf;
-      color: #28231f;
+      background: var(--root-page-image) var(--root-bg);
+      color: var(--root-ink);
     }
 
     .astounding {
       width: min(calc(100% - 2 * clamp(1rem, 5vw, 4rem)), 70rem);
       margin-inline: auto;
-      padding-block: clamp(1rem, 5vw, 4rem);
+      padding-block: clamp(.75rem, 2.5vw, 2rem) clamp(1rem, 5vw, 4rem);
     }
 
     .astounding h1 {
@@ -46,6 +48,8 @@
       width: 100%;
       height: auto;
       aspect-ratio: 16 / 9;
+      border: 1px solid var(--root-rule);
+      border-radius: var(--root-radius);
       background: #000;
     }
 
@@ -64,13 +68,17 @@
     }
 
     .astounding :is(h1, .astounding-coda) {
-      color: #754124;
+      color: var(--root-accent);
       line-height: 1.18;
       text-align: center;
     }
   </style>
+  <script src="/assets/root-theme/theme.js?v=1"></script>
 </head>
 <body class="astounding-page">
+  <div class="video-appearance wrap">
+    <button class="appearance-toggle" id="appearance-toggle" type="button" aria-label="Change appearance" hidden></button>
+  </div>
   <main class="astounding" aria-labelledby="astounding-title">
     <h1 id="astounding-title">“Astounding”</h1>
     <video controls playsinline preload="metadata" width="1920" height="1080" aria-label="Spread Sheetmusic">

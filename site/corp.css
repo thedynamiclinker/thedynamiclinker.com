@@ -19,16 +19,15 @@
 }
 
 :root {
-  color-scheme: light;
   --dark: #181714;
   --chalk: #fff5e6;
   --clay: #ffc49e;
-  --paper: #faf2e4;
-  --story-paper: #f0e3d0;
-  --ink: #262119;
-  --muted: #60564a;
-  --rust: #823619;
-  --rule: #cfc0ab;
+  --paper: var(--root-bg);
+  --story-paper: var(--root-inset);
+  --ink: var(--root-ink);
+  --muted: var(--root-muted);
+  --rust: var(--root-accent);
+  --rule: var(--root-rule);
   --chrome: #27211b;
   --chrome-ink: var(--chalk);
   --chrome-muted: #dccab9;
@@ -36,9 +35,9 @@
   --rail: var(--dark);
   --lavender: var(--clay);
   --paper-rule: var(--rule);
-  --serif: "Instrument Serif", Georgia, serif;
-  --sans: "DM Sans", system-ui, sans-serif;
-  --mono: ui-monospace, monospace;
+  --serif: var(--root-serif);
+  --sans: var(--root-sans);
+  --mono: var(--root-mono);
   --gutter: clamp(1.25rem, 5vw, 5rem);
   --section-space: clamp(4rem, 7vw, 7rem);
 }

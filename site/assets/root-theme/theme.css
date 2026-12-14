@@ -1,0 +1,228 @@
+@font-face {
+  font-family: "Root Sans";
+  src: url("dm-sans.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Root Serif";
+  src: url("instrument-serif.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Root Serif";
+  src: url("instrument-serif-italic.woff2") format("woff2");
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Root Appearance Han";
+  src: url("appearance-han.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400 700;
+  unicode-range: U+65E5, U+660E, U+66F0, U+6708;
+}
+
+:root {
+  color-scheme: light;
+  --root-bg: #f8f5eb;
+  --root-surface: #fffdf6;
+  --root-inset: #efeadc;
+  --root-ink: #242018;
+  --root-muted: #5c5447;
+  --root-accent: #963b25;
+  --root-on-accent: #fffdf5;
+  --root-rule: #cdbfac;
+  --root-sans: "Root Sans", system-ui, sans-serif;
+  --root-serif: "Root Serif", Georgia, serif;
+  --root-mono: ui-monospace, monospace;
+  --root-heading: var(--root-serif);
+  --root-heading-weight: 400;
+  --root-display-spacing: -.025em;
+  --root-radius: .2rem;
+  --root-shadow: 0 .24rem .7rem #25190f08;
+  --root-row: transparent;
+  --root-page-image: none;
+}
+
+:root[data-appearance="workspace"] {
+  --root-bg: #f4f6fb;
+  --root-surface: #fff;
+  --root-inset: #edf2fa;
+  --root-ink: #1b2439;
+  --root-muted: #4c5870;
+  --root-accent: #3d508e;
+  --root-on-accent: #fff;
+  --root-rule: #c5cfe1;
+  --root-heading: var(--root-sans);
+  --root-heading-weight: 630;
+  --root-display-spacing: -.045em;
+  --root-radius: .8rem;
+  --root-shadow: 0 .25rem .8rem #22325610;
+  --root-row: var(--root-inset);
+}
+
+:root[data-appearance="dev"] {
+  color-scheme: dark;
+  --root-bg: #191722;
+  --root-surface: #2a2435;
+  --root-inset: #242031;
+  --root-ink: #fbf0e9;
+  --root-muted: #cbc0cf;
+  --root-accent: #f1caa4;
+  --root-on-accent: #2f2135;
+  --root-rule: #715f78;
+  --root-radius: .65rem;
+  --root-shadow: 0 .4rem 1.2rem #0a081451;
+  --root-row: var(--root-inset);
+  --root-page-image: radial-gradient(ellipse 56rem 44rem at 50% 14rem, #35273d, transparent);
+}
+
+:root[data-appearance="yue"] {
+  --root-bg: #f0e7d5;
+  --root-surface: #f8f0df;
+  --root-inset: #e7d7bd;
+  --root-ink: #2c342c;
+  --root-muted: #565748;
+  --root-accent: #8a3e2c;
+  --root-on-accent: #fff8e9;
+  --root-rule: #bead90;
+  --root-heading: Georgia, serif;
+  --root-display-spacing: -.035em;
+  --root-radius: .65rem;
+  --root-shadow: 0 .25rem .65rem #4d392914;
+  --root-row: color-mix(in srgb, var(--root-inset) 45%, transparent);
+  --root-page-image: radial-gradient(ellipse 56rem 44rem at 70% 16rem, #f9f0df, transparent);
+}
+
+/* Site styles can adapt the layout and the treatment of authored artwork. */
+:where(html[data-root-theme] body) {
+  background-color: var(--root-bg);
+  background-image: var(--root-page-image);
+  color: var(--root-ink);
+  font-family: var(--root-sans);
+}
+
+:where(html[data-root-theme] :is(h1, h2, h3, h4, h5, h6):not([data-root-theme-fixed], [data-root-theme-fixed] *)) {
+  font-family: var(--root-heading);
+  font-weight: var(--root-heading-weight);
+  letter-spacing: var(--root-display-spacing);
+}
+
+:where(html[data-root-theme] a:not([data-root-theme-fixed], [data-root-theme-fixed] *)) {
+  color: var(--root-accent);
+  text-underline-offset: .22em;
+}
+
+:where(html[data-root-theme] :is(code, pre, kbd, samp):not([data-root-theme-fixed], [data-root-theme-fixed] *)) {
+  font-family: var(--root-mono);
+}
+
+:where(html[data-root-theme] pre:not([data-root-theme-fixed], [data-root-theme-fixed] *)) {
+  overflow: auto;
+  padding: .75rem 1rem;
+  border: 1px solid var(--root-rule);
+  border-radius: var(--root-radius);
+  background: var(--root-inset);
+  color: var(--root-ink);
+}
+
+:where(html[data-root-theme] :is(hr, th, td):not([data-root-theme-fixed], [data-root-theme-fixed] *)) {
+  border-color: var(--root-rule);
+}
+
+:where(html[data-root-theme] table:not([data-root-theme-fixed], [data-root-theme-fixed] *)) {
+  border-collapse: collapse;
+}
+
+:where(html[data-root-theme] thead:not([data-root-theme-fixed], [data-root-theme-fixed] *)) {
+  background: var(--root-inset);
+  color: var(--root-ink);
+}
+
+:where(html[data-root-theme] tbody tr:nth-child(even):not([data-root-theme-fixed], [data-root-theme-fixed] *)) {
+  background: var(--root-row);
+}
+
+.appearance-toggle {
+  --dial-size: clamp(4.4rem, 6.5vw, 5.2rem);
+  --dial-inner-inset: .38;
+  --dial-radius: calc(var(--dial-size) * (1 - var(--dial-inner-inset)) / 2);
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--dial-size);
+  block-size: var(--dial-size);
+  flex: none;
+  margin-block: .3rem;
+  padding: 0;
+  border: 1px solid var(--dial-border, var(--root-rule));
+  border-radius: 50%;
+  background: var(--dial-face, var(--root-surface));
+  color: var(--dial-ink, var(--root-ink));
+  cursor: pointer;
+}
+
+.appearance-toggle[hidden] { display: none; }
+
+.appearance-toggle:hover { border-color: var(--dial-active, var(--root-accent)); }
+
+.appearance-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.appearance-toggle::before,
+.appearance-toggle::after {
+  position: absolute;
+  content: "";
+  border-radius: 50%;
+}
+
+.appearance-toggle::before {
+  inset: calc(100% * var(--dial-inner-inset));
+  border: 1px solid var(--dial-border, var(--root-rule));
+}
+
+.appearance-toggle::after {
+  inline-size: .27rem;
+  block-size: .27rem;
+  background: var(--dial-active, var(--root-accent));
+}
+
+.appearance-dial {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--dial-angle));
+  pointer-events: none;
+  transition: transform .34s cubic-bezier(.2, .7, .25, 1);
+}
+
+.appearance-mark {
+  position: absolute;
+  inset: 0;
+  inline-size: 1.2em;
+  block-size: 1.2em;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  transform: rotate(var(--mark-angle)) translateY(calc(-1 * var(--dial-radius)))
+    rotate(calc(0deg - var(--mark-angle) - var(--dial-angle)));
+  transition: transform .34s cubic-bezier(.2, .7, .25, 1);
+  font: clamp(1rem, 1.55vw, 1.125rem) / 1 "Root Appearance Han", sans-serif;
+  opacity: .8;
+}
+
+.appearance-mark[data-active] {
+  color: var(--dial-active, var(--root-accent));
+  font-weight: 700;
+  opacity: 1;
+  text-shadow: 0 0 .5rem color-mix(in srgb, currentColor 42%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appearance-dial, .appearance-mark { transition: none; }
+}

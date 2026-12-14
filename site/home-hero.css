@@ -63,7 +63,7 @@
 }
 
 [data-appearance="corp"] .home-hero h1 {
-  font: 400 clamp(2.95rem, 8.9vw, 8.5rem) / .89 var(--serif);
+  font: var(--display-weight) clamp(2.95rem, 8.9vw, 8.5rem) / .89 var(--display-font);
   letter-spacing: -.025em;
 }
 
@@ -118,7 +118,7 @@
   content: "";
 }
 
-/* 月: an open dark stage, with a monospaced line for the question. */
+/* 月: an open dark stage, with the centered question set like a second title. */
 [data-appearance="dev"] .home-hero {
   position: relative;
   isolation: isolate;
@@ -153,12 +153,11 @@
 [data-appearance="dev"] .hero-summary { max-inline-size: 49ch; }
 
 [data-appearance="dev"] .hero-question {
-  inline-size: min(100%, 35rem);
-  padding: .9rem .45rem 1rem;
-  border-block: 1px solid var(--rule);
-  font: 400 clamp(1.6rem, 6.3vw, 3.2rem) / 1.08 "Mono for YHWH", var(--mono);
-  letter-spacing: -.05em;
+  margin-block-start: .08em;
+  font-size: clamp(2.45rem, 5.2vw, 5rem);
 }
+
+[data-appearance="dev"] .question-lead { font-style: italic; }
 
 /* 曰: keep the seal alongside the opening and the inscriptions behind it. */
 [data-appearance="yue"] .home-hero {
@@ -170,7 +169,7 @@
 }
 
 [data-appearance="yue"] .home-hero h1 {
-  font: 400 clamp(2.35rem, 6.05vw, 6rem) / .98 Georgia, serif;
+  font: var(--display-weight) clamp(2.35rem, 6.05vw, 6rem) / .98 var(--display-font);
   letter-spacing: -.06em;
 }
 
