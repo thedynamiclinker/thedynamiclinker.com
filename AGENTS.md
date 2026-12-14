@@ -168,6 +168,8 @@ ranges for browser playback and seeking.
 `site/yhwh-and-el.html` is the unlisted page reached through the profile
 photo in `site/yhwh.html`. Keep that link on the image and the Exodus
 reference in its caption. Let the biography follow the portrait directly.
+Use Bible Gateway for biblical references in the biography. Cite 1 Esdras
+4:45 in NRSVUE for the Edomites footnote.
 Set the video page heading in the bundled Pinyon Script.
 
 `site/img/yhwh-and-el.mp4` contains 1:04:34 through 1:12:32 from On The
