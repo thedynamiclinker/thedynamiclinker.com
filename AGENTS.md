@@ -95,8 +95,8 @@ banner does. Keep the hub homepage’s own authored placement.
   Align the directory headings to the outside edges on wide screens.
 - 曰 pairs the opening text with the LD seal on wide screens. Keep Wadi
   el-Hol, cuneiform, Greek, LꞀ, and the full Phoenician alphabet in the
-  background. Use clay for We, blue-gray slate for Us, and sandstone for
-  the LD tile. Blend the Burn Math Class lettering into the warm inset.
+  background. Share the 日 backgrounds and layout for the six paired
+  organization tiles, including their showcases. Keep the sandstone LD tile.
 
 ## Gateways
 
