@@ -107,11 +107,12 @@ to the Worker in `alias.mjs`, which serves the live hub and keeps same-site
 links and redirects on the alias. Deploy alias changes from this checkout:
 
 ```sh
-npx wrangler deploy --config wrangler.aliases.jsonc --profile root-enterprise-domains
+npx wrangler deploy --config wrangler.aliases.jsonc --profile root-enterprise-aliases
 ```
 
-Use a Wrangler profile with access to the alias zone on other machines.
-Publish site edits through the hub's normal release so both domains pick them up.
+Use a Wrangler profile with Workers Scripts and Workers Routes write access
+in the account that holds the alias zone. Publish site edits through the hub's
+normal release so both domains pick them up.
 
 Run `npx wrangler dev` from this checkout to preview the hub and the two
 front doors. Add aliases under `thedynamiclinker.com` in `worker.mjs` and
