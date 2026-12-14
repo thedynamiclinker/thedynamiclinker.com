@@ -102,6 +102,12 @@ the path and query intact. `nhs` and `new` serve the same New Human page, and
 
 Keep `/assets/new-human-school-seal.png` available for the Root Enterprise README.
 
+Serve `ld0.org` as a Cloudflare Custom Domain on the hub Worker. Both apex
+domains serve the same export and keep their own hostname in the address bar.
+For paths outside the export, the alias fetches the hub apex so its separate
+downloads and legacy origin are reachable. Keep one source checkout and deploy
+both names together.
+
 Run `npx wrangler dev` from this checkout to preview the hub and the two
 front doors. Add aliases in `worker.mjs` and `wrangler.jsonc` together. Deploy
 from here with `npx wrangler deploy --assets <export-directory>` after
