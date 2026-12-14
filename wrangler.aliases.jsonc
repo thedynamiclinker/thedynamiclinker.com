@@ -1,0 +1,10 @@
+{
+  "name": "the-root-enterprise-aliases",
+  "account_id": "2ee45c470cb2be89e84790986ab373a5",
+  "main": "alias.mjs",
+  "compatibility_date": "2026-12-07",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "ld0.org", "custom_domain": true }],
+  "vars": { "HUB_ORIGIN": "https://thedynamiclinker.com" }
+}

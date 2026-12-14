@@ -1,5 +1,4 @@
 const home = "thedynamiclinker.com";
-const hubAlias = "ld0.org";
 
 const orgs = new Map([
   ["we", "the-book-of-we.org"],
@@ -52,18 +51,12 @@ async function videoResponse(request, asset) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.hostname === home || url.hostname === hubAlias) {
+    if (url.hostname === home) {
       const asset = await env.ASSETS.fetch(request);
       if (rangedVideos.has(url.pathname) && asset.status === 200) {
         return videoResponse(request, asset);
       }
-      if (asset.status !== 404) return asset;
-      if (url.hostname === home) return fetch(request);
-
-      url.protocol = "https:";
-      url.hostname = home;
-      url.port = "";
-      return fetch(new Request(url, request));
+      return asset.status === 404 ? fetch(request) : asset;
     }
     if (!url.hostname.endsWith("." + home)) {
       return new Response("Not found", { status: 404 });

@@ -102,15 +102,21 @@ the path and query intact. `nhs` and `new` serve the same New Human page, and
 
 Keep `/assets/new-human-school-seal.png` available for the Root Enterprise README.
 
-Serve `ld0.org` as a Cloudflare Custom Domain on the hub Worker. Both apex
-domains serve the same export and keep their own hostname in the address bar.
-For paths outside the export, the alias fetches the hub apex so its separate
-downloads and legacy origin are reachable. Keep one source checkout and deploy
-both names together.
+Keep `ld0.org` in its Cloudflare account. `wrangler.aliases.jsonc` attaches it
+to the Worker in `alias.mjs`, which serves the live hub and keeps same-site
+links and redirects on the alias. Deploy alias changes from this checkout:
+
+```sh
+npx wrangler deploy --config wrangler.aliases.jsonc --profile root-enterprise-domains
+```
+
+Use a Wrangler profile with access to the alias zone on other machines.
+Publish site edits through the hub's normal release so both domains pick them up.
 
 Run `npx wrangler dev` from this checkout to preview the hub and the two
-front doors. Add aliases in `worker.mjs` and `wrangler.jsonc` together. Deploy
-from here with `npx wrangler deploy --assets <export-directory>` after
+front doors. Add aliases under `thedynamiclinker.com` in `worker.mjs` and
+`wrangler.jsonc` together. Deploy from here with
+`npx wrangler deploy --assets <export-directory>` after
 exporting the committed hub with Root’s `get websites` command. The separate,
 more specific Android APK routes are managed on their own Workers.
 
