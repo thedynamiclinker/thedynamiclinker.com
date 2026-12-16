@@ -1,8 +1,8 @@
-name: Publish YHWH Mobile 1.4.1
+name: Publish YHWH Mobile 1.4.2
 
 on:
   push:
-    branches: ['deploy/yhwh-mobile-1.4.1']
+    branches: ['deploy/yhwh-mobile-1.4.2']
 
 permissions:
   contents: read
@@ -22,8 +22,8 @@ jobs:
         shell: bash
     env:
       MOBILE_REPO: new-human-shell/yhwh-mobile
-      BUILD_ID: '49883523940'
-      BUILD_COMMIT: '15bc4e33407db2e0dccf0695ec5d05f3ea94cf8c'
+      BUILD_ID: '49897270838'
+      BUILD_COMMIT: '531ff15656f87559956a869f9e6800fa04b9a6cd'
       APK_URL: https://thedynamiclinker.com/yhwh/android/yhwh-mobile.apk
       WRANGLER_SEND_METRICS: 'false'
       WRANGLER_HIDE_BANNER: 'true'
@@ -63,7 +63,7 @@ jobs:
           # Preserve the signing certificate used for in-place updates from 1.4.0.
           grep -Fi "certificate SHA-256 digest: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c" "$RUNNER_TEMP/signer"
           "$(dirname "$tools")/aapt" dump badging "$RUNNER_TEMP/yhwh-mobile.apk" > "$RUNNER_TEMP/badging"
-          grep -F "package: name='org.rootenterprise.yhwhmobile' versionCode='6' versionName='1.4.1'" "$RUNNER_TEMP/badging"
+          grep -F "package: name='org.rootenterprise.yhwhmobile' versionCode='7' versionName='1.4.2'" "$RUNNER_TEMP/badging"
 
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
         with:
