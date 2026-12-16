@@ -45,11 +45,12 @@ Change these homepage requirements when Jason specifically asks.
   upright MUNUS sign from the 3000 BC illustration. Link the emblem to
   the top of Hello World at `https://old-world-books.org/hello-world/`.
   Reuse the same themed frame for all three signs.
-- In Old World Code, put Rubberhose (keyhole) first and Python (`>>>`) second.
-  Pair Unix v0 and Linux 0.01 in the bottom row with their `~ @` and `~ #`
-  emblems at the outside edges. On phones, stack Linux 0.01 above Unix v0.
-  Credit the young Julian Assange, Guido van Rossum, Ken Thompson, and
-  Linus Torvalds under their respective titles.
+- In Old World Code, center `zero-to-ix` across the first row and link it to
+  `https://old-world-code.org/#zero-to-ix`. Pair Unix v0 and Linux 0.01 in
+  the second row and Python 0.9.1 and Rubberhose in the third. Keep their
+  `~ @`, `~ #`, `>>>` and keyhole emblems at the outside edges. On phones,
+  stack the projects in reading order. Credit the young Ken Thompson,
+  Linus Torvalds, Guido van Rossum and Julian Assange under their titles.
   Set versions in Mono for YHWH for its slashed zero. Keep screenshots
   on the Old World Code homepage.
 - Keep the Burn Math Class cover lettering and “Where mathematics goes now
