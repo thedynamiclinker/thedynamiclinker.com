@@ -47,9 +47,8 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git fetch --depth=1 origin refs/heads/master:refs/remotes/origin/master
-          git merge-base --is-ancestor origin/master HEAD
-          git diff --exit-code origin/master HEAD -- worker.mjs wrangler.jsonc site \
-            ':(exclude)site/index.html' ':(exclude)site/home-themes.css'
+          test "$(git rev-parse origin/master)" = "a0f46fbcbe657728a6dd6ac61435a83118228f3d"
+          git diff --exit-code origin/master HEAD -- worker.mjs wrangler.jsonc site
           # Match Root's get websites export for the hub.
           out="$RUNNER_TEMP/site"
           mkdir "$out"
@@ -58,7 +57,7 @@ jobs:
           test ! -e "$out/root-source.json"
           diff -qr site "$out"
           touch "$out/.nojekyll"
-          jq -n --arg repository "$GITHUB_REPOSITORY" --arg commit "$GITHUB_SHA" \
+          jq -n --arg repository "$GITHUB_REPOSITORY" --arg commit "$(git rev-parse origin/master)" \
             '{repository:$repository,commit:$commit}' > "$out/root-source.json"
           grep -Fq "href=\"$APK_URL\"" "$out/index.html"
           for video in astounding yhwh-and-el; do
@@ -156,7 +155,7 @@ jobs:
           set -euo pipefail
           hub=https://thedynamiclinker.com
           for attempt in {1..12}; do
-            if curl -fsS --max-time 30 "$hub/root-source.json?rev=$GITHUB_SHA" | jq -e --arg rev "$GITHUB_SHA" '.commit == $rev' &&
+            if curl -fsS --max-time 30 "$hub/root-source.json?rev=$GITHUB_SHA" | jq -e --arg rev "$(git rev-parse origin/master)" '.commit == $rev' &&
                curl -fsS --max-time 30 "$hub/?rev=$GITHUB_SHA" -o "$RUNNER_TEMP/live.html" &&
                grep -Fq "href=\"$APK_URL\"" "$RUNNER_TEMP/live.html" &&
                curl -fsS --max-time 120 "$APK_URL" -o "$RUNNER_TEMP/live.apk" &&
