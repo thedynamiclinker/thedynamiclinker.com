@@ -38,7 +38,7 @@ Change these homepage requirements when Jason specifically asks.
 - Set the roles in the story sign-off in muted italic type without
   parentheses. Keep each name and its full role on one line on phones.
   J’s sign-off links discreetly to `site/yhwh/android/mobile/`. Keep that
-  page unlisted and noindex with YHWH Mobile and YHWH Cloud
+  page unlisted and noindex with YHWH Mobile, YHWH Cloud, and We Board
   in the list. Their APKs live on separate download Workers.
 - Feature Gilgamesh, Enuma Elish, and Hello World in that order in the Old
   World Books tile. Give “Our species' first book,” “Our species' first
