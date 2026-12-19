@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-appearance="corp" data-root-theme data-root-speech>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#181714">
+  <title>YHWH for Android · The Root Enterprise</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/root-theme/theme.css?v=1">
+  <link rel="stylesheet" href="/corp.css?v=enterprise-theme">
+  <link rel="stylesheet" href="/alternate-themes.css?v=enterprise-theme">
+  <script src="/assets/root-theme/theme.js?v=1"></script>
+  <style>
+    body { background: var(--root-bg) var(--root-page-image); }
+    main { padding-block: clamp(3.5rem, 11vh, 9rem); }
+    .downloads { max-width: 42rem; }
+    h1 { font-size: clamp(2.1rem, 7.5vw, 4.5rem); line-height: 1.08; }
+    p { margin-block: 1rem 2.25rem; color: var(--root-muted); }
+    .apk {
+      display: flex;
+      align-items: center;
+      gap: clamp(.6rem, 3vw, 1.25rem);
+      padding-block: 1.25rem;
+      border-block-start: 1px solid var(--root-rule);
+      font-size: clamp(1rem, 3.3vw, 1.5rem);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .apk:last-child { border-block-end: 1px solid var(--root-rule); }
+    .apk :is(img, svg) { width: clamp(2.75rem, 10vw, 4rem); height: auto; border-radius: 22%; }
+    .apk span { margin-inline-start: auto; font: 600 .95rem var(--root-mono); color: var(--root-accent); }
+    .apk:hover span, .apk:focus-visible span { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="wordmark" href="/">
+        <img class="wordmark-icon" src="/assets/favicon.svg" width="38" height="38" alt="">
+        <span>The Root Enterprise</span>
+      </a>
+      <button class="appearance-toggle" id="appearance-toggle" type="button" aria-label="Change appearance" hidden></button>
+    </div>
+  </header>
+  <main>
+    <div class="wrap downloads">
+      <h1>YHWH for Android</h1>
+      <p>Download an APK and open it on your Android phone to install.</p>
+      <a class="apk" href="/yhwh/android/yhwh-mobile.apk" download="yhwh-mobile.apk">
+        <img src="/assets/yhwh-app-icon.png" width="64" height="64" alt="">
+        YHWH Mobile <span>↓ APK</span>
+      </a>
+      <a class="apk" href="/yhwh/android/yhwh-cloud.apk" download="yhwh-cloud.apk">
+        <svg viewBox="0 0 108 108" aria-hidden="true">
+          <rect width="108" height="108" fill="#232a2e"/>
+          <g transform="translate(29 22)">
+            <path d="M0 0h8v56h27v8H0z" fill="#a7c080"/>
+            <path d="M15 1h35v63h-8V9H15z" fill="#a7c080"/>
+          </g>
+        </svg>
+        YHWH Cloud <span>↓ APK</span>
+      </a>
+    </div>
+  </main>
+</body>
+</html>
