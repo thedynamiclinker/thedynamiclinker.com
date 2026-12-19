@@ -39,7 +39,9 @@ Change these homepage requirements when Jason specifically asks.
   parentheses. Keep each name and its full role on one line on phones.
   J’s sign-off links discreetly to `site/yhwh/android/mobile/`. Keep that
   page unlisted and noindex with YHWH Mobile, YHWH Cloud, and We Board
-  in the list. Their APKs live on separate download Workers.
+  in the list. Their APKs live on separate download Workers. Show each
+  upload time in the reader's time zone using a HEAD request to the APK.
+  Use the original deployment timestamp only for an exact legacy ETag.
 - Feature Gilgamesh, Enuma Elish, and Hello World in that order in the Old
   World Books tile. Give “Our species' first book,” “Our species' first
   creation story,” and “Our species' first joke” the larger type. In the

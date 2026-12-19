@@ -29,7 +29,9 @@
     }
     .apk:last-child { border-block-end: 1px solid var(--root-rule); }
     .apk :is(img, svg) { width: clamp(2.75rem, 10vw, 4rem); height: auto; border-radius: 22%; }
-    .apk span { margin-inline-start: auto; font: 600 .95rem var(--root-mono); color: var(--root-accent); }
+    .apk strong { min-width: 0; font-weight: inherit; }
+    .apk small { display: block; text-wrap: balance; margin-top: .25rem; color: var(--root-muted); font: 400 .875rem/1.4 var(--root-sans, sans-serif); }
+    .apk span { white-space: nowrap; margin-inline-start: auto; font: 600 .95rem var(--root-mono); color: var(--root-accent); }
     .apk:hover span, .apk:focus-visible span { text-decoration: underline; }
   </style>
 </head>
@@ -49,7 +51,8 @@
       <p>Download an APK and open it on your Android phone to install.</p>
       <a class="apk" href="/yhwh/android/yhwh-mobile.apk" download="yhwh-mobile.apk">
         <img src="/assets/yhwh-app-icon.png" width="64" height="64" alt="">
-        YHWH Mobile <span>↓ APK</span>
+        <strong>YHWH Mobile<small>Uploaded <time>…</time></small></strong>
+        <span>↓ APK</span>
       </a>
       <a class="apk" href="/yhwh/android/yhwh-cloud.apk" download="yhwh-cloud.apk">
         <svg viewBox="0 0 108 108" aria-hidden="true">
@@ -59,7 +62,8 @@
             <path d="M15 1h35v63h-8V9H15z" fill="#a7c080"/>
           </g>
         </svg>
-        YHWH Cloud <span>↓ APK</span>
+        <strong>YHWH Cloud<small>Uploaded <time>…</time></small></strong>
+        <span>↓ APK</span>
       </a>
       <a class="apk" href="/yhwh/android/weboard.apk" download="weboard.apk">
         <svg viewBox="0 0 108 108" aria-hidden="true">
@@ -84,9 +88,39 @@
           <path fill="#26352E"
             d="M33,63h6v6h-6zM43,63h22v6h-22zM69,63h6v6h-6z" />
         </svg>
-        We Board <span>↓ APK</span>
+        <strong>We Board<small>Uploaded <time>…</time></small></strong>
+        <span>↓ APK</span>
       </a>
     </div>
   </main>
+  <script>
+    // The last releases before the APK Workers served Last-Modified.
+    // Only use their original deployment times for the exact same bytes.
+    const legacyUploads = new Map([
+      ['"sha256-837332fcc5d695022183418e59225b584942f6924f7363a1b9fc1c97197d2a7c"', '2026-12-16T20:46:56.172Z'],
+      ['"sha256-c3f97b00ae85528d055c4d0d1d7d0c27d4e53402c12676cc614587303c9208cd"', '2026-12-19T21:23:42.161Z'],
+      ['"sha256-d548949bc1b2d9fed04feba507cf984e61e7827e252f61a687718225c5960af6"', '2026-12-08T14:08:35.679Z'],
+    ]);
+    const localTime = new Intl.DateTimeFormat(undefined, {
+      month: 'short', day: 'numeric', year: 'numeric',
+      hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+    });
+    async function showUpload(link) {
+      const time = link.querySelector('time');
+      try {
+        const response = await fetch(link.href, { method: 'HEAD', cache: 'no-store' });
+        if (!response.ok) throw new Error('Unavailable');
+        const uploaded = response.headers.get('Last-Modified') ||
+          legacyUploads.get(response.headers.get('ETag'));
+        const date = new Date(uploaded);
+        time.dateTime = date.toISOString();
+        time.title = date.toUTCString();
+        time.textContent = localTime.format(date);
+      } catch {
+        time.parentElement.textContent = 'Upload time unavailable';
+      }
+    }
+    document.querySelectorAll('a.apk').forEach(showUpload);
+  </script>
 </body>
 </html>
