@@ -1,0 +1,102 @@
+name: Check both published Android previews
+on:
+  push:
+    branches: [test/phone-previews]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Get the real downloads and prepare the test
+        run: |
+          set -e
+          for name in weboard yhwh-cloud; do
+            curl -fsS --retry 3 "https://thedynamiclinker.com/yhwh/android/$name.apk" -o "$name.apk"
+            sha256sum "$name.apk"
+          done
+          if ! test -w /dev/kvm; then
+            sudo chgrp "$(id -gn)" /dev/kvm
+            sudo chmod g+rw /dev/kvm
+          fi
+          cat > phone.py <<'PY'
+          import subprocess as sp, time, re, xml.etree.ElementTree as ET
+          def adb(*args):
+              return sp.check_output(['adb', *map(str,args)], timeout=90).decode().strip()
+          def shell(*args):
+              return adb('shell', *args)
+          board='org.weboard.ime.preview'
+          cloud='com.thedynamiclinker.yhwh.cloud.preview'
+          def launch(app, activity):
+              print(shell('am','start','-W','-n',f"{app}/{app[:-8]}.{activity}"),flush=True)
+          def dump():
+              path='/data/local/tmp/check.xml'
+              shell('uiautomator','dump',path)
+              nodes=list(ET.fromstring(adb('exec-out','cat',path)).iter('node'))
+              print([n.get('text') or n.get('content-desc') for n in nodes if n.get('text') or n.get('content-desc')][:80], flush=True)
+              return nodes
+          def tap(label):
+              for i in range(4):
+                  for n in dump():
+                      if label in [n.get('text'),n.get('content-desc')]:
+                          a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')))
+                          shell('input','tap',(a+c)//2,(b+d)//2)
+                          return
+                  time.sleep(1)
+              raise ValueError(label)
+          shell('input','keyevent','82')
+          shell('settings','put','secure','show_ime_with_hard_keyboard','1')
+          print(adb('install','yhwh-cloud.apk'))
+          print(adb('install','weboard.apk'))
+          adb('logcat','-c')
+          launch(cloud,'BoxActivity')
+          time.sleep(5)
+          dump()
+          assert shell('pidof',cloud)
+          launch(board,'SettingsActivity')
+          tap('Skip for now')
+          tap('Try it')
+          ime=board+'/org.weboard.ime.WeboardService'
+          print(shell('ime','enable',ime))
+          print(shell('ime','set',ime))
+          for n in dump():
+              if n.get('class')=='android.widget.EditText':
+                  a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')))
+                  shell('input','tap',(a+c)//2,(b+d)//2)
+                  break
+          time.sleep(2)
+          keys={}
+          for n in dump():
+              label=n.get('text') or n.get('content-desc') or ''
+              if n.get('package')!=board:continue
+              a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')))
+              keys[label.lower().split('.')[0]]=((a+c)//2,(b+d)//2)
+          for l in ['t','e','h','space']:
+              shell('input','tap',*keys[l])
+              time.sleep(.25)
+          def field():
+              return next(n.get('text') for n in dump() if n.get('class')=='android.widget.EditText')
+          assert field().lower().strip()=='the'
+          shell('input','tap',*keys['delete'])
+          assert field().lower().strip()=='teh'
+          print('Typing, correction and undo passed',flush=True)
+          print(shell('dumpsys','package',board).split('versionCode=')[1][:20])
+          sp.run(['curl','-fsS','https://thedynamiclinker.com/yhwh/android/weboard.apk','-o','new.apk'],check=True)
+          print(adb('install','-r','new.apk'))
+          print(shell('dumpsys','package',board).split('versionCode=')[1][:20])
+          launch(board,'SettingsActivity')
+          assert not any(n.get('text')=='Skip for now' for n in dump())
+          print('Reinstall preserved settings',flush=True)
+          PY
+      - name: Exercise the signed APKs
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 3072M
+          disable-animations: true
+          emulator-boot-timeout: 240
+          script: python3 -u phone.py
