@@ -5,7 +5,6 @@ import json
 import os
 from pathlib import Path
 import re
-import secrets
 import subprocess
 import sys
 import tempfile
@@ -13,12 +12,12 @@ import time
 import urllib.error
 import urllib.request
 
-# The digest allows exactly one transition from the original laptop-built app.
+# Pin the certificate of each preview so subsequent APKs install over it.
 APPS = {
     'weboard': ('new-human-shell/the-we-board', 'org.weboard.ime.preview', 'yhwh-apk-weboard',
-                'e90a6ff626ea20ab33d97c1cd15077d235e27c2302dd99af218792e43da0ca7c'),
+                '1b23f541f412bfd212633af47385eb7f93ec261ccefab2827cfa267b0efc4190'),
     'yhwh-cloud': ('new-human-shell/yhwh-cloud', 'com.thedynamiclinker.yhwh.cloud.preview',
-                   'yhwh-apk-cloud', 'd5f42143aabb2fd9ccd052c43e3e9d170284eda08bc68e7e1e9547fa66b5373e'),
+                   'yhwh-apk-cloud', 'e4a6f2322a08ee47fa791f3e9ed82a7b8e95deb29b7ff3c43517f08e34fec2d0'),
 }
 TEMP = Path(os.environ['RUNNER_TEMP'])
 PLAN = TEMP / 'android-builds.json'
@@ -61,7 +60,7 @@ def storage():
         if page >= listing['result_info']['total_pages']:
             break
         page += 1
-    return cf('', {'title': TITLE}, 'POST')['result']['id']
+    raise RuntimeError('Missing preview signing namespace. Restore the existing signing records.')
 
 
 def get(ns, name):
@@ -128,30 +127,16 @@ def certificate(apk):
     return found[0]
 
 
-def sign(ns, app, source, destination, initial):
+def sign(ns, app, source, destination):
     # A different key per package. Never expose signing material to an app build,
     # a Git checkout, downloadable artifacts, or the public Worker.
     with tempfile.TemporaryDirectory(dir=TEMP) as folder:
         store, password = Path(folder) / 'app.p12', Path(folder) / 'pass'
         saved = get(ns, app + '-signing')
-        if saved:
-            password.write_text(saved['password'])
-            store.write_bytes(base64.b64decode(saved['p12'], validate=True))
-        elif initial:
-            password.write_text(secrets.token_urlsafe(32))
-            run('keytool', '-genkeypair', '-keystore', store, '-storetype', 'PKCS12',
-                '-storepass:file', password, '-alias', app, '-keyalg', 'RSA', '-keysize', '3072',
-                '-validity', '12000', '-dname', f'CN={app} Preview, O=New Human Shell')
-            saved = dict(password=password.read_text(), p12=base64.b64encode(store.read_bytes()).decode())
-            put(ns, app + '-signing', saved)
-            for _ in range(12):
-                if get(ns, app + '-signing') == saved:
-                    break
-                time.sleep(6)
-            else:
-                raise RuntimeError('Could not verify the stored preview key')
-        else:
-            raise RuntimeError('The current preview key is unavailable. Keeping the installed identity.')
+        if not saved:
+            raise RuntimeError('Missing preview signing record. Restore the original key.')
+        password.write_text(saved['password'])
+        store.write_bytes(base64.b64decode(saved['p12'], validate=True))
         run(tools('apksigner'), 'sign', '--ks', store, '--ks-pass', 'file:' + str(password),
             '--out', destination, source)
 
@@ -162,7 +147,7 @@ def fetch(url, path):
 
 
 def publish_one(ns, app, build):
-    _, package, worker, first_sha = APPS[app]
+    _, package, worker, expected_signer = APPS[app]
     url = HOST + app + '.apk'
     source = TEMP / app / 'preview.apk'
     if not source.is_file() or source.is_symlink() or metadata(source) != (package, build['code']):
@@ -170,17 +155,17 @@ def publish_one(ns, app, build):
     run(tools('zipalign'), '-c', '4', source)
     previous = TEMP / (app + '-previous.apk')
     prior_hash = fetch(url, previous)
-    first = prior_hash == first_sha
+    old_package, old_code = metadata(previous)
+    if old_package != package or certificate(previous) != expected_signer:
+        raise RuntimeError('Another release channel owns this download')
     signed = TEMP / (app + '.apk')
-    sign(ns, app, source, signed, first)
+    sign(ns, app, source, signed)
     signer = certificate(signed)
+    if signer != expected_signer:
+        raise RuntimeError('The signing key does not match the installed preview')
     digest = sha(signed)
-    if not first:
-        old_package, old_code = metadata(previous)
-        if old_package != package or certificate(previous) != signer:
-            raise RuntimeError('Another release channel owns this download')
-        if old_code >= build['code'] and digest != prior_hash:
-            raise RuntimeError('Refusing to overwrite a newer or different build')
+    if old_code >= build['code'] and digest != prior_hash:
+        raise RuntimeError('Refusing to overwrite a newer or different build')
     if prior_hash != digest:
         run('python3', TEMP / 'publisher/bin/publish-apk', '--name', worker, '--', signed, url)
     for _ in range(12):
