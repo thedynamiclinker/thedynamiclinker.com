@@ -20,12 +20,19 @@ jobs:
             sudo chgrp "$(id -gn)" /dev/kvm
             sudo chmod g+rw /dev/kvm
           fi
+          python3 -m pip install -q Pillow
           cat > phone.py <<'PY'
           import subprocess as sp, time, re, xml.etree.ElementTree as ET
           def adb(*args):
               return sp.check_output(['adb', *map(str,args)], timeout=90).decode().strip()
           def shell(*args):
               return adb('shell', *args)
+          from PIL import Image
+          from io import BytesIO
+          def snap(name):
+              data=sp.check_output(['adb','exec-out','screencap','-p'],timeout=30)
+              open(name+'.png','wb').write(data)
+              return Image.open(BytesIO(data)).convert('RGB')
           board='org.weboard.ime.preview'
           cloud='com.thedynamiclinker.yhwh.cloud.preview'
           def launch(app, activity):
@@ -51,10 +58,13 @@ jobs:
           print(adb('install','weboard.apk'))
           adb('logcat','-c')
           launch(cloud,'BoxActivity')
-          time.sleep(5)
+          time.sleep(12)
+          snap('cloud')
           dump()
+          print(shell('logcat','-d','-t','500','chromium:E','AndroidRuntime:E','*:S')[-2000:])
           assert shell('pidof',cloud)
           launch(board,'SettingsActivity')
+          snap('import')
           tap('Skip for now')
           tap('Try it')
           ime=board+'/org.weboard.ime.WeboardService'
@@ -66,19 +76,31 @@ jobs:
                   shell('input','tap',(a+c)//2,(b+d)//2)
                   break
           time.sleep(2)
-          keys={}
-          for n in dump():
-              label=n.get('text') or n.get('content-desc') or ''
-              if n.get('package')!=board:continue
-              a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')))
-              keys[label.lower().split('.')[0]]=((a+c)//2,(b+d)//2)
+          # The IME is a separate window and is absent from uiautomator's editor tree.
+          shot=snap('keys')
+          w,h=shot.size
+          pixel=shot.load()
+          bands=[]
+          for y in range(h//2,h):
+              hits=sum(1 for x in range(0,w,6) if all(abs(c-t)<=3 for c,t in zip(pixel[x,y],(56,57,58))))
+              if hits < w/6*.24: continue
+              if not bands or y-bands[-1][1]>4: bands.append([y,y])
+              else: bands[-1][1]=y
+          bands=[(i+j)//2 for i,j in bands if j-i>h*.010]
+          print(w,h,bands)
+          assert len(bands)>=5
+          num,q,a,z,space=bands[-5:]
+          keys={'t':(int(.45*w),q),'e':(int(.25*w),q),'h':(int(.60*w),a),'space':(int(.52*w),space),'delete':(int(.93*w),z)}
           for l in ['t','e','h','space']:
+              if l=='space': snap('prediction')
               shell('input','tap',*keys[l])
-              time.sleep(.25)
+              time.sleep(.4)
+          snap('corrected')
           def field():
               return next(n.get('text') for n in dump() if n.get('class')=='android.widget.EditText')
           assert field().lower().strip()=='the'
           shell('input','tap',*keys['delete'])
+          snap('undo')
           assert field().lower().strip()=='teh'
           print('Typing, correction and undo passed',flush=True)
           print(shell('dumpsys','package',board).split('versionCode=')[1][:20])
@@ -100,3 +122,11 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 240
           script: python3 -u phone.py
+
+      - name: Save disposable test screens
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-smoke
+          path: '*.png'
+          retention-days: 1
