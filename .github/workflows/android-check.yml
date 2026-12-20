@@ -1,0 +1,19 @@
+name: Check Android publishing
+on:
+  push:
+    branches: [deploy/android-check]
+permissions:
+  contents: read
+jobs:
+  publisher:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check access to Cloudflare Workers and private build storage
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -eu
+          test -n "$TOKEN" && test -n "$ACCOUNT" || exit 1
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/storage/kv/namespaces?per_page=1")
+          echo "Private storage availability: $status"
