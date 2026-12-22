@@ -129,7 +129,7 @@ function takeOrder(book, sandbox) {
       for (const [name, value] of Object.entries({
         name: 'Test Reader', phone_number: '+1 202 555 0112', email: 'reader@example.org',
         country_code: 'US', street1: '101 Independence Ave SE', street2: '',
-        city: 'Washington', state_code: 'DC', postcode: '20540'
+        city: 'Washington', state_code: 'DC', postcode: '20540-0002'
       })) fields.namedItem(name).value = value;
       shipping.dispatchEvent(new Event('input'));
     };
