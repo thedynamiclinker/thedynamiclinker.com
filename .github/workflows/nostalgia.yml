@@ -2,7 +2,7 @@ name: Publish Nostalgia maker
 on:
   push:
     branches: [deploy/nostalgia]
-    paths: [".github/workflows/nostalgia.yml", ".github/scripts/nostalgia.py", ".github/nostalgia/release.json"]
+    paths: [".github/nostalgia/release.json"]
 permissions:
   contents: read
 concurrency:
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && !github.event.deleted && github.event.before != 'a67be4ccc3187e3db030d587eeae028094e587ad'
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && !github.event.deleted
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -47,56 +47,3 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 .github/scripts/nostalgia.py
-  # One page-only release. Do not redeploy the hub on subsequent APK uploads.
-  add-download:
-    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.event.before == 'a67be4ccc3187e3db030d587eeae028094e587ad' && !github.event.deleted
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    env:
-      HUB_REV: '139991bc7810cbd256d5bbb702e02a4ec1a2076d'
-      PRIOR: '10f0cc705293924f6d03adc5ad10b6482f28bcb8'
-      WRANGLER_SEND_METRICS: 'false'
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: '139991bc7810cbd256d5bbb702e02a4ec1a2076d'
-          fetch-depth: 2
-          persist-credentials: false
-      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Check only the unlisted download page changed and export the committed site
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$HUB_REV"
-          test "$(git rev-parse HEAD^)" = "$PRIOR"
-          test "$(git diff --name-only HEAD^ HEAD)" = 'site/yhwh/android/mobile/index.html'
-          node --test tests/books.mjs
-          test -z "$(git ls-tree -r HEAD:site | grep -v '^100644 blob\|^100755 blob' || true)"
-          mkdir "$RUNNER_TEMP/site"
-          git archive HEAD:site | tar -x -C "$RUNNER_TEMP/site"
-          touch "$RUNNER_TEMP/site/.nojekyll"
-          jq -n --arg repository "$GITHUB_REPOSITORY" --arg commit "$HUB_REV" '{repository:$repository,commit:$commit}' > "$RUNNER_TEMP/site/root-source.json"
-          npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
-          curl -fsS --retry 3 https://ld0.org/yhwh/android/nostalgia.apk -o "$RUNNER_TEMP/nostalgia.apk"
-          echo '5a55270f5ad294b88c97bf6d39d2961bd99af8f806ce6dc006756c9e0076bfc4  '"$RUNNER_TEMP/nostalgia.apk" | sha256sum -c -
-          curl -fsS --retry 3 https://thedynamiclinker.com/root-source.json | jq -e --arg old "$PRIOR" '.commit==$old'
-      - name: Publish the LD site with the new download
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: '"$RUNNER_TEMP/cli/node_modules/.bin/wrangler" deploy --keep-vars --assets "$RUNNER_TEMP/site"'
-      - name: Check both downloads pages
-        run: |
-          set -euo pipefail
-          for host in thedynamiclinker.com ld0.org; do
-            for i in {1..16}; do
-              if curl -fsS "https://$host/yhwh/android/mobile/" -o "$RUNNER_TEMP/check.html" && grep -Fq 'href="/yhwh/android/nostalgia.apk"' "$RUNNER_TEMP/check.html"; then break; fi
-              sleep 4
-            done
-            grep -Fq noindex "$RUNNER_TEMP/check.html"
-            for app in yhwh-mobile yhwh-cloud weboard nostalgia; do
-              grep -Fq "href=\"/yhwh/android/$app.apk\"" "$RUNNER_TEMP/check.html"
-            done
-          done
