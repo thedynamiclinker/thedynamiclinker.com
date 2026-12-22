@@ -1,6 +1,6 @@
 // Only storefront requests cross the link to the press. Never proxy admin,
 // provider downloads, webhooks, browser cookies or authorization headers.
-export function bookRequest(request) {
+export async function bookRequest(request) {
   const path = new URL(request.url).pathname.slice("/api/books/".length);
   const read = request.method === "GET" && /^(catalog|[a-f0-9]{64})$/.test(path);
   const write = request.method === "POST" && /^(start|[a-f0-9]{64}\/(quote|checkout|support))$/.test(path);
@@ -18,7 +18,12 @@ export function bookRequest(request) {
     headers.set("Content-Type", "application/json");
     headers.set("Origin", origin);
   }
-  return fetch("https://history.dog/api/order/ld/" + path, {
-    method: request.method, headers, body: request.body, redirect: "error", cache: "no-store"
+  const result = await fetch("https://history.dog/api/order/ld/" + path, {
+    method: request.method, headers, body: request.body, redirect: "manual"
   });
+  if (!result.headers.get("Content-Type")?.startsWith("application/json")) {
+    await result.body?.cancel();
+    return error(502, "The press is temporarily unavailable.");
+  }
+  return result;
 }

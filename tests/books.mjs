@@ -13,6 +13,7 @@ test("both domains reach only the customer routes, without forwarding cookies or
   const calls = [];
   t.mock.method(globalThis, "fetch", async (url, init) => {
     if (url instanceof Request) return worker.fetch(url, {});
+    assert.equal(init.redirect, "manual");
     calls.push({url, init});
     return Response.json({mode:"sandbox"});
   });
