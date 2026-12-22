@@ -16,8 +16,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import urllib.error
-import urllib.request
 from zipfile import ZipFile
 
 APP = 'nostalgia'
@@ -59,13 +57,15 @@ def prepare(apk, der, code):
 
 
 def live():
-    try:
-        with urllib.request.urlopen(URL, timeout=60) as response:
-            return response.read()
-    except urllib.error.HTTPError as error:
-        if error.code != 404:
-            raise
-        return None
+    with tempfile.TemporaryDirectory(dir=api['TEMP']) as tmp:
+        path = Path(tmp) / "current.apk"
+        status = api['output']("curl", "-sS", "--max-time", "90", "--retry", "3",
+                               "--output", path, "--write-out", "%{http_code}", URL)
+        if status == "404":
+            return None
+        if status != "200":
+            raise RuntimeError("Unexpected download status " + status)
+        return path.read_bytes()
 
 
 def save_once(name, value):
