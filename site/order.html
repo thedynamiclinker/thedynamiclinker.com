@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-appearance="corp" data-root-speech>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f8f5eb">
+  <title>Order a book · The Root Enterprise</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/root-theme/theme.css?v=1">
+  <link rel="stylesheet" href="/corp.css?v=enterprise-theme">
+  <link rel="stylesheet" href="/home-themes.css?v=signoff">
+  <link rel="stylesheet" href="/alternate-themes.css?v=outer">
+  <link rel="stylesheet" href="/books.css">
+  <script src="/assets/root-theme/theme.js?v=1"></script>
+  <script type="module" src="/books.js"></script>
+</head>
+<body class="enterprise-home">
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="wordmark" href="/#order">
+        <img class="wordmark-icon" src="/assets/favicon.svg" width="38" height="38" alt="">
+        <span>All books</span>
+      </a>
+      <a class="masthead-name" href="/">The Root Enterprise</a>
+      <div class="masthead-actions">
+        <button class="appearance-toggle" id="appearance-toggle" type="button" aria-label="Change appearance" hidden></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap book-shop order-page">
+    <h1 id="shop-title">Order a book</h1>
+    <p>Printed by Lulu · Checkout with Stripe</p>
+    <p id="shop-notice" role="status"></p>
+    <noscript>Enable JavaScript to see delivery prices and check out.</noscript>
+
+    <div class="order-layout" hidden>
+      <section class="selection" aria-labelledby="title">
+        <img id="cover" alt="">
+        <div>
+          <h2 id="title"></h2>
+          <p id="format"></p>
+          <p class="draft" hidden>Rough draft · Still partially in progress</p>
+          <a class="line-link" id="change" href="/#order">Choose another book</a>
+        </div>
+      </section>
+      <div>
+        <form id="shipping" method="post" hidden>
+          <h2>Shipping details</h2>
+          <p>Lulu uses your address to calculate printing, shipping and tax. Review the total before paying.</p>
+          <button type="button" id="sample" hidden>Use a sample address</button>
+          <div class="fields">
+            <label>Copies (1–25)<input type="number" inputmode="numeric" name="quantity" value="1" min="1" max="25" required></label>
+            <label>Country<select name="country_code" autocomplete="shipping country" required></select></label>
+            <label>Full name<input name="name" autocomplete="shipping name" maxlength="35" required></label>
+            <label>Phone for delivery<input type="tel" name="phone_number" autocomplete="shipping tel" minlength="8" maxlength="20" required></label>
+            <label class="wide">Email<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+            <label class="wide">Street address<input name="street1" autocomplete="shipping address-line1" maxlength="30" required></label>
+            <label class="wide">Apartment, suite or unit (optional)<input name="street2" autocomplete="shipping address-line2" maxlength="30"></label>
+            <label class="wide">City or town<input name="city" autocomplete="shipping address-level2" maxlength="30" required></label>
+            <label>State or province code<input name="state_code" autocomplete="shipping address-level1" maxlength="3" placeholder="NC"></label>
+            <label>Postal code<input name="postcode" autocomplete="shipping postal-code" maxlength="64" required></label>
+          </div>
+          <button class="button">Get delivery options</button>
+        </form>
+
+        <form id="payment" method="post" hidden>
+          <h2 id="delivery" tabindex="-1">Delivery options</h2>
+          <div id="rates" role="radiogroup" aria-labelledby="delivery"></div>
+          <dl id="amounts" aria-live="polite"></dl>
+          <label class="consent"><input type="checkbox" required><span id="confirm"></span></label>
+          <button class="button"></button>
+        </form>
+
+        <section id="receipt" hidden>
+          <h2 id="number"></h2>
+          <div id="status" role="status"></div>
+          <button class="button" id="resume" hidden>Resume Stripe checkout</button>
+          <p>Save this private link to check your order.</p>
+          <details>
+            <summary>Need help?</summary>
+            <form id="support" method="post">
+              <label>Message to the publisher<textarea name="message" maxlength="1500" rows="4" required></textarea></label>
+              <button class="button">Send message</button>
+              <p role="status"></p>
+            </form>
+          </details>
+          <a class="line-link" href="/#order">Order another book</a>
+        </section>
+        <p id="error" role="alert" tabindex="-1"></p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

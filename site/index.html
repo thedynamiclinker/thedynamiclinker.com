@@ -16,7 +16,9 @@
   <link rel="stylesheet" href="burn-lettering.css?v=chalk">
   <link rel="stylesheet" href="alternate-themes.css?v=outer">
   <link rel="stylesheet" href="home-hero.css?v=centered-opening">
+  <link rel="stylesheet" href="/books.css">
   <script src="/assets/root-theme/theme.js?v=1"></script>
+  <script type="module" src="/books.js"></script>
 </head>
 <body class="enterprise-home">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -71,7 +73,7 @@
               </div>
 
               <section class="enterprise-level" id="new-books" aria-labelledby="level-core">
-                <h3 id="level-core">Core</h3>
+                <h3 id="level-core"><span>Core</span><a href="#order">Order a book</a></h3>
                 <div class="enterprise-pair">
                   <a class="enterprise-card" id="we-the-nameless" href="https://the-book-of-we.org/" aria-labelledby="org-we">
                     <div class="enterprise-card-title">
@@ -246,6 +248,40 @@
                 <h3>LD</h3>
               </div>
               <code>$ ld pluribus* -o unum</code>
+            </a>
+          </div>
+        </section>
+
+        <section id="order" class="wrap book-shop" aria-labelledby="shop-title">
+          <h2 id="shop-title">Order a book</h2>
+          <p>Printed by Lulu · Checkout with Stripe</p>
+          <p id="shop-notice" role="status"></p>
+          <div class="bookshelf">
+            <a href="/order?book=genesis">
+              <img src="https://the-book-of-we.org/_wtn/genesis-hardback.jpg" alt="" width="1216" height="1618" loading="lazy">
+              <div>
+                <p>We The Nameless</p>
+                <h3>Genesis</h3>
+              </div>
+              <span>Order Genesis →</span>
+            </a>
+            <a href="/order?book=samuel">
+              <img src="https://the-book-of-we.org/_wtn/samuel-hardback.jpg" alt="" width="1216" height="1618" loading="lazy">
+              <div>
+                <p>We The Nameless</p>
+                <h3>Samuel</h3>
+                <p class="draft">Rough draft · Still partially in progress</p>
+              </div>
+              <span>Order Samuel →</span>
+            </a>
+            <a href="/order?book=sudocode">
+              <img src="/assets/sudocode-cover.png" alt="" width="1600" height="2400" loading="lazy">
+              <div>
+                <p>The Book of Roots</p>
+                <h3>Sudocode</h3>
+                <p class="draft">Rough draft · Still partially in progress</p>
+              </div>
+              <span>Order Sudocode →</span>
             </a>
           </div>
         </section>

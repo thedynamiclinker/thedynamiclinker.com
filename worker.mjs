@@ -1,3 +1,5 @@
+import {bookRequest} from "./books.mjs";
+
 const home = "thedynamiclinker.com";
 
 const orgs = new Map([
@@ -52,6 +54,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.hostname === home) {
+      if (url.pathname.startsWith("/api/books/")) return bookRequest(request);
       const asset = await env.ASSETS.fetch(request);
       if (rangedVideos.has(url.pathname) && asset.status === 200) {
         return videoResponse(request, asset);

@@ -24,8 +24,8 @@ Change these homepage requirements when Jason specifically asks.
 - Give every org one tile. Match tile width and height within each pair.
   Let each mobile tier fit its own content. Make each tile link to its org’s
   landing page. Give the Sumerian Dog Joke emblem its own link inside
-  Old World Books. Keep purchases
-  on the owning sites and preserve the book, We, and Us anchors. Use `/#books`
+  Old World Books. Keep the directory links to
+  the owning sites and preserve the book, We, and Us anchors. Use `/#books`
   for the hub’s Books links. Give the
   organization marks prominent space beside their names.
 - In the We The Nameless preview, put bold “The most famous book in
@@ -75,6 +75,22 @@ prior prompts, the relevant project sources and history, and `var/yamr`
 for the right words. Check connected writing or conversation sources when
 available. Keep the visible copy brief. Save new prose for places Jason
 specifically asks you to write it.
+
+## Print orders
+
+Link “Order a book” from Core to `/#order`, after the directory. Offer
+Genesis and Samuel from We The Nameless and Sudocode, The Book of Roots.
+Keep the rough draft and work in progress notices for Samuel and Sudocode
+on the shelf, order form and checkout. Keep test mode obvious.
+
+The alias and hub use the same `site/order.html` and `site/books.js`.
+Keep `/api/books/` limited to customer actions in `books.mjs`. The shared
+press in `notarealdeveloper/history.dog` owns the edition manifest, private
+PDFs, price calculation, Stripe webhook and Lulu submission. See its
+`docs/editions.md` to replace or validate an edition. Keep receipts in
+URL fragments and provider credentials out of both sites. Run
+`node --test tests/books.mjs` before exporting and check /#order and
+/order?book=samuel on both domains after deploying.
 
 ## Appearances
 
