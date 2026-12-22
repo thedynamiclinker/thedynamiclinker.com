@@ -29,7 +29,7 @@ TRANSPORT = APP + '-transport'
 SIGNING = APP + '-signing'
 FILE_NAMES = {'AndroidManifest.xml', 'resources.arsc', 'classes.dex',
               'res/drawable/nostalgia_icon.xml', 'res/drawable/notification_icon.xml',
-              'res/xml/network_security.xml'}
+              'res/xml/network_security.xml', 'res/xml/copy_projects.xml'}
 
 
 def verify_bare(apk):
