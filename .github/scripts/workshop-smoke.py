@@ -3,9 +3,9 @@ import hashlib, os, pathlib, re, subprocess as sp, sys, time, zipfile
 import xml.etree.ElementTree as ET
 apps=[
     ('ancestral','org.rootenterprise.ancestral/.MainActivity','Task board','Overdue','Ancestral',
-        'c17023a208846ddfbb139a999a511f49ec0118f6c9693efd825f55704f359c6e','e48dd44809dbb89185f923e283a41052b1b0f845094620c1c003a215538ba511'),
+        '385f42e23278807d936b5cf5ef5c9f9dbc5988f5d777f4a988d35172f4848073','e48dd44809dbb89185f923e283a41052b1b0f845094620c1c003a215538ba511'),
     ('optimal','com.thedynamiclinker.optimal/.MainActivity','Sample budget','Price per m²','Optimal',
-        'b474f6fc2e8c41bad4c535bd3384d894a5792a80bb27df39928a7f199e67ad95','c996ea1145eca5e907f031ac751b6d77ef44c9d04476cfcfe2ff9e94009743d1'),
+        '9aafafaff78fbd4abead60a1750e2d0210dad97958e7f70d28062f7e017b1929','c996ea1145eca5e907f031ac751b6d77ef44c9d04476cfcfe2ff9e94009743d1'),
 ]
 apps=[entry for entry in apps if entry[0]==os.environ['TEST_APP']]
 assert len(apps)==1
@@ -18,7 +18,7 @@ if sys.argv[1]=='download':
         assert signer in sp.check_output([tool,'verify','--print-certs',str(path)]).decode()
         with zipfile.ZipFile(path) as z:
             key=next(k for k in z.namelist() if k.endswith('/workshop.js'))
-            assert hashlib.sha256(z.read(key)).hexdigest()==('ed8ac7a2e8c6ee6da8bc0270b8fe5ac7b89d21754d279912306412cb61254678' if app=='ancestral' else 'cc15bc40728abac413bb8f3403746081855360109080000efb2c55212de20365')
+            assert hashlib.sha256(z.read(key)).hexdigest()==('bdb229d6ca7a0f0183ae0d129a3c7b05f6394fbccc3816a647c39eb31f0881fe' if app=='ancestral' else '6ccc879c11d7dfdde52377e9c93b0b0d0202ac6600b3f1fdd127fa1e0604690f')
             assert not any(b'SignInFixture' in z.read(f) for f in z.namelist() if f.endswith('.dex'))
         print(name,'signed release and workshop confirmed')
     sys.exit(0)
@@ -61,7 +61,7 @@ def look(label,hit=False,swipe=False):
         if trial in (0,1,3,6):
             print('Looking for',label,[r[0][:30] for r in rows][:22],flush=True)
         if trial==2 and label in ('to family','Apply to project','Add to Ancestral','Add to Optimal'):
-            button={'to family':'Add someone','Apply to project':'Pine scarf','Add to Ancestral':'Orchard','Add to Optimal':'My studio controls'}[label]
+            button={'to family':'Add someone','Apply to project':'Pine scarf','Add to Ancestral':'Scorekeeper','Add to Optimal':'Scorekeeper'}[label]
             if any(button.lower() in r[0] for r in rows):
                 look(button,True,True)
                 continue
@@ -86,39 +86,17 @@ for app,activity,title,proof,name,_,_ in apps:
     # Let the emulator finish WebView setup and verify a first tap before testing.
     time.sleep(3)
     open_editor()
-    look('Done', True)
-    if app=='ancestral':
-        open_editor()
-        look('Add someone',True,True)
-        look('to family',True,True)
-        look('All family')
-        start()
-        look('1 family')
-        open_editor()
-        look('Undo last family edit',True,True)
-        start()
-        look('0 family')
-        print('Built-in example updated actual household count and undo survived restart',flush=True)
-    start()
-    open_editor()
-    look('Continue with ChatGPT')
-    if app=='ancestral':
-        look('Orchard',True,True)
-        check='Orchard'
-    else:
-        look('Pine scarf',True,True)
-        look('Apply to project',True,True)
-        look('Scarf',swipe=True)
-        look('35 × 180',swipe=True)
-        open_editor()
-        look('My studio controls',True,True)
-        check='Sketch'
+    look('Use credits after plan limits',True,True)
+    look('100%',swipe=True)
+    look('Open ChatGPT Usage',swipe=True)
+    look('Scorekeeper',True,True)
     look('Add to '+name,True,True)
-    look(check)
+    look('+1 Blue',True,True)
+    look('Blue leads',swipe=True)
     start()
-    look(check)
-    print(name,'built-in workshop example survived Android restart',flush=True)
-
-
-
-
+    look('Blue leads',swipe=True)
+    look('Undo round',True,True)
+    look('Tie',swipe=True)
+    start()
+    look('Tie',swipe=True)
+    print(name,'credit settings help, editable scorekeeper, history and undo verified after restart',flush=True)
