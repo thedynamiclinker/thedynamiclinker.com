@@ -1,0 +1,33 @@
+name: Check YHWH Weather upgrade identity
+on:
+  push:
+    branches: [deploy/yhwh-weather]
+    paths: ['.github/workflows/weather-upgrade-check.yml']
+permissions:
+  contents: read
+jobs:
+  identity:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/deploy/yhwh-weather'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify the published package and check for an existing release slot
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import runpy
+          api = runpy.run_path('.github/scripts/android-previews.py')
+          apk = api['TEMP'] / 'existing-weather.apk'
+          digest = api['fetch'](api['HOST'] + 'yhwh-weather.apk', apk)
+          print('Existing Weather APK', api['metadata'](apk), api['certificate'](apk), digest)
+          ns = api['storage']()
+          for slot in ('yhwh-weather-signing', 'weather-signing'):
+              found = api['cf'](f'/{ns}/keys?prefix={slot}&limit=10')['result']
+              print(slot, 'available', any(entry['name'] == slot for entry in found))
+          PY
