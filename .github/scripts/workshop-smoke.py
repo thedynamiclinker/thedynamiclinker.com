@@ -4,8 +4,8 @@ import xml.etree.ElementTree as ET
 apps=[
     ('weboard','org.weboard.ime.preview/org.weboard.ime.SettingsActivity','Scorekeeper','Blue leads','We Board',
         'eaaf9f537e5073f4f97a7ac2f6dceae828d600a5d0a3c1bac174d52f323c250c','1b23f541f412bfd212633af47385eb7f93ec261ccefab2827cfa267b0efc4190'),
-    ('yhwh-weather-2','com.thedynamiclinker.yhwh.weather.agent/com.thedynamiclinker.yhwh.weather.WeatherActivity','Scorekeeper','Blue leads','YHWH Weather',
-        '38262a6e2b6aa6cdd4f657ce2941725db9abe1e2744e07864e8a055d3973e5bb','979d9527ac226668423366ab461bcb26fdc1bd5c20d6ae12a17fd64a7ab7927a'),
+    ('weather','com.thedynamiclinker.yhwh.weather.agent/com.thedynamiclinker.yhwh.weather.WeatherActivity','Scorekeeper','Blue leads','YHWH Weather',
+        '9e5123a98b96630e09be5efdb1175b5c0c8dfff733bd57b4540bf06654c9208c','979d9527ac226668423366ab461bcb26fdc1bd5c20d6ae12a17fd64a7ab7927a'),
 ]
 apps=[entry for entry in apps if entry[0]==os.environ['TEST_APP']]
 assert len(apps)==1
@@ -16,6 +16,9 @@ if sys.argv[1]=='download':
         sp.check_call(['curl','-fsS','--retry','3','--max-time','90','https://thedynamiclinker.com/yhwh/android/'+path.name,'-o',str(path)])
         assert hashlib.sha256(path.read_bytes()).hexdigest()==sha
         assert signer in sp.check_output([tool,'verify','--print-certs',str(path)]).decode()
+        info = sp.check_output([str(pathlib.Path(tool).with_name('aapt2')),'dump','badging',str(path)]).decode()
+        assert "application-label:'YHWH Weather'" in info and "versionCode='8'" in info
+        print('Launcher label and version verified: YHWH Weather 2.0.1 (8)')
         with zipfile.ZipFile(path) as z:
             key=next(k for k in z.namelist() if k.endswith('/workshop.js'))
             assert hashlib.sha256(z.read(key)).hexdigest()==('45ab9374bcccdb1ab1c26c7ad1c2d9a0fc3fa56cf7caf1e867123e38e5db71dd' if app=='weboard' else '087ee38851a8cadd3e2accb8fde0c624ba156dd960be21294f8fd85ac5ed3ac4')
@@ -47,6 +50,21 @@ def look(label,hit=False,swipe=False):
             line=' '.join((node.get('text','')+' '+node.get('content-desc','')).split()).lower()
             x,y,r,b=map(int,re.findall(r'-?\d+',node.get('bounds')))
             if line and x<r and y<b and b>0 and y<h:rows.append((line,node.get('class',''),x,y,r,b))
+        if not rows and trial in (0, 2, 5) and label=='Connect agent':
+            # A fresh emulator occasionally shows a system overlay at boot.
+            system=[n for n in xml.iter('node') if n.get('package')=='android']
+            if system:
+                print('System overlay', [n.get('text','')[:100] for n in system if n.get('text','')][:12],flush=True)
+                resumed=adb('shell','dumpsys','activity','activities')
+                if any(pkg in line and 'topResumedActivity' in line for line in resumed.splitlines()):
+                    adb('shell','input','keyevent','KEYCODE_BACK')
+                    time.sleep(1.0)
+                continue
+        if not rows and trial==4 and label=='Connect agent':
+            print('Reopening launcher after system overlay',flush=True)
+            adb('shell','am','start','-W','-n',activity)
+            time.sleep(1.5)
+            continue
         matches=[s for s in rows if label.lower() in s[0]]
         if not matches and label=='Connect agent': matches=[s for s in rows if s[0] in ('agent','connectagent')]
         matches.sort(key=lambda s:(not s[1].endswith('Button'),len(s[0])))

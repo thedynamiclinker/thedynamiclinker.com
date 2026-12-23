@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [yhwh-weather-2]
+        app: [weather]
     env:
       TEST_APP: ${{ matrix.app }}
     steps:
