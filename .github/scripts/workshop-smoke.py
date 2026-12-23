@@ -3,9 +3,9 @@ import hashlib, os, pathlib, re, subprocess as sp, sys, time, zipfile
 import xml.etree.ElementTree as ET
 apps=[
     ('ancestral','org.rootenterprise.ancestral/.MainActivity','Task board','Overdue','Ancestral',
-        '385f42e23278807d936b5cf5ef5c9f9dbc5988f5d777f4a988d35172f4848073','e48dd44809dbb89185f923e283a41052b1b0f845094620c1c003a215538ba511'),
+        '11abb54eefe50cd47eb51bada7f338f650cc69746c0071c62f1b73a7de5b9550','e48dd44809dbb89185f923e283a41052b1b0f845094620c1c003a215538ba511'),
     ('optimal','com.thedynamiclinker.optimal/.MainActivity','Sample budget','Price per m²','Optimal',
-        '9aafafaff78fbd4abead60a1750e2d0210dad97958e7f70d28062f7e017b1929','c996ea1145eca5e907f031ac751b6d77ef44c9d04476cfcfe2ff9e94009743d1'),
+        '9a2eb019144b6cd6338402f6c1112bfe8f3ff7e67256955a6484ffeff86b9921','c996ea1145eca5e907f031ac751b6d77ef44c9d04476cfcfe2ff9e94009743d1'),
 ]
 apps=[entry for entry in apps if entry[0]==os.environ['TEST_APP']]
 assert len(apps)==1
@@ -18,7 +18,7 @@ if sys.argv[1]=='download':
         assert signer in sp.check_output([tool,'verify','--print-certs',str(path)]).decode()
         with zipfile.ZipFile(path) as z:
             key=next(k for k in z.namelist() if k.endswith('/workshop.js'))
-            assert hashlib.sha256(z.read(key)).hexdigest()==('bdb229d6ca7a0f0183ae0d129a3c7b05f6394fbccc3816a647c39eb31f0881fe' if app=='ancestral' else '6ccc879c11d7dfdde52377e9c93b0b0d0202ac6600b3f1fdd127fa1e0604690f')
+            assert hashlib.sha256(z.read(key)).hexdigest()==('1bd2c1f23849a4e6bc142fb83b009c4ec75faee24f602bf63c7d1102c32028b0' if app=='ancestral' else '9d5ec498e764f3259b0f1078fa76f5558618c42c0f6aba19b604a2d3134bbb46')
             assert not any(b'SignInFixture' in z.read(f) for f in z.namelist() if f.endswith('.dex'))
         print(name,'signed release and workshop confirmed')
     sys.exit(0)
