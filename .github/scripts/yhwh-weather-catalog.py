@@ -8,14 +8,18 @@ def fetch():
 def links(html):
     return set(re.findall(r'href=["\'](/yhwh/android/[^"\']+\.apk)["\']',html))
 old = fetch()
-if "/yhwh/android/yhwh-weather-2.apk" in links(old):
-    print("YHWH Weather 2 is already listed on the live catalog.")
+canonical = '/yhwh/android/weather.apk'
+old_weather = {'/yhwh/android/yhwh-weather-2.apk', '/yhwh/android/yhwh-weather.apk'}
+weather = re.compile(r'^[ \t]*<a class="apk" href="/yhwh/android/(?:yhwh-weather-2|yhwh-weather|weather)\.apk"[^>]*>.*?</a>\s*?\n', re.M | re.S)
+if old.count(entry) == 1 and not old_weather.intersection(links(old)):
+    print('The unlisted catalog already has the maintained YHWH Weather entry.')
     raise SystemExit(0)
+base = weather.sub('', old)
 anchor = '      <a class="apk" href="/yhwh/android/yhwh-cloud.apk"'
-if old.count(anchor) != 1 or len(links(old)) < 5:
-    raise SystemExit("The unlisted catalog changed. Inspect before adding the weather link.")
-page = old.replace(anchor, entry + anchor)
-if links(page) != links(old) | {"/yhwh/android/yhwh-weather-2.apk"}:
+if base.count(anchor) != 1 or len(links(base)) < 5 or any(url in links(base) for url in old_weather | {canonical}):
+    raise SystemExit('Unfamiliar Android catalog. Preserve other apps.')
+page = base.replace(anchor, entry + anchor)
+if links(page) != (links(old) - old_weather) | {canonical} or page.count(entry) != 1:
     raise SystemExit("Unexpected change to the Android links.")
 if fetch() != old:
     raise SystemExit("Catalog changed during release. Recheck the latest copy.")
@@ -27,8 +31,8 @@ with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as directory:
 for _ in range(15):
     try:
         live = fetch()
-        if links(page).issubset(links(live)) and entry.strip() in live:
-            print("Verified the unlisted Android catalog lists YHWH Weather 2 and retains the other downloads.")
+        if links(page).issubset(links(live)) and live.count(entry) == 1 and not old_weather.intersection(links(live)):
+            print("Verified the unlisted Android catalog lists YHWH Weather and retains the other downloads.")
             break
     except subprocess.CalledProcessError: pass
     time.sleep(5)

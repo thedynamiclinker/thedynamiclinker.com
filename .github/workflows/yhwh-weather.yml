@@ -14,10 +14,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      BUILD_COMMIT: '8d4b8ab2a154904550277bf601181878fa7cead2'
-      BUILD_ID: '51463454265'
-      BUILD_SHA256: '6c32624e58f1458927427058d8d3525c912152994aed23a5187f3f300cb86054'
-      VERSION_CODE: '7'
+      BUILD_COMMIT: '7d4d86a1ff876857ee054df3be50e2914b4ce3cb'
+      BUILD_ID: '51464615119'
+      BUILD_SHA256: '0ef2e75eec60a27560d08c30d965dc8d1ebee0a0b6714f26f99335486bc2519f'
+      VERSION_CODE: '8'
       WRANGLER_SEND_METRICS: 'false'
       WRANGLER_HIDE_BANNER: 'true'
     steps:
@@ -56,14 +56,14 @@ jobs:
               .head_branch == "master" and .path == ".github/workflows/weather.yml" and
               .event == "push" and .status == "completed" and .conclusion == "success"'
           gh run download "$BUILD_ID" --repo "$repo" --name weather-unsigned --dir "$RUNNER_TEMP/build"
-      - name: Sign and verify Weather 2 independently of the local release
+      - name: Sign and verify Weather independently of the local release
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 .github/scripts/yhwh-weather.py
       - uses: actions/upload-artifact@v4
         with:
-          name: yhwh-weather-2
+          name: yhwh-weather
           path: ${{ runner.temp }}/yhwh-weather-2.apk
           if-no-files-found: error
       - name: Publish and verify only the unlisted Android catalog
