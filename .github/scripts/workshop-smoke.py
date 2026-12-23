@@ -56,6 +56,7 @@ for app,activity,title,proof,name,_,_ in apps:
     print('Testing',name,flush=True)
     adb('install',app+'.apk')
     adb('shell','am','start','-W','-n',activity)
+    if app=='weboard':look('Skip for now',True)
     look('Connect agent',True,True)
     look('Continue with ChatGPT')
     look(title,True,True)
@@ -69,4 +70,5 @@ for app,activity,title,proof,name,_,_ in apps:
         adb('shell','input','keyevent','4')
     look(proof,swipe=True)
     print(name,'offline tool survived process restart',flush=True)
+
 
