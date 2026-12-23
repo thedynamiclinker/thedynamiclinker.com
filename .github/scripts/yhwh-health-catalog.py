@@ -8,8 +8,10 @@ def fetch():
 def links(html):
     return set(re.findall(r'href=["\'](/yhwh/android/[^"\']+\.apk)["\']',html))
 old = fetch()
-if "/yhwh/android/yhwh-health-2.apk" in links(old):
-    print("YHWH Health 2 is already listed on the live catalog.")
+def current(html):
+    return "/yhwh/android/yhwh-health-2.apk" in links(html) and '<strong>YHWH Health<small>' in html and 'download="yhwh-health.apk"' in html
+if current(old):
+    print("YHWH Health is already listed on the live catalog.")
     raise SystemExit(0)
 if not links(old) or not links(old).issubset(links(page)):
     raise SystemExit("Existing live entries differ from source; refusing to replace them.")
@@ -21,8 +23,8 @@ with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as directory:
 for _ in range(15):
     try:
         live = fetch()
-        if links(page).issubset(links(live)):
-            print("Verified the unlisted Android catalog lists YHWH Health 2 and retains the other downloads.")
+        if links(page).issubset(links(live)) and current(live):
+            print("Verified the unlisted Android catalog lists YHWH Health and retains the other downloads.")
             break
     except subprocess.CalledProcessError: pass
     time.sleep(5)

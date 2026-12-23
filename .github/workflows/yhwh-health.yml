@@ -14,10 +14,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      BUILD_COMMIT: '3393bde434b5fef59307a3660b4f068fc85b0ada'
-      BUILD_ID: '51460502970'
-      BUILD_SHA256: '07cbca846399927ab477cac6ae4b6459c821f3871a407b274c7c00c2805f8811'
-      VERSION_CODE: '8'
+      BUILD_COMMIT: 'eb043622b41c1043fdd2469c69b08e8de1cbae37'
+      BUILD_ID: '51461184040'
+      BUILD_SHA256: '4c82c104983eb1ca2f89d02b3a580c0dd7c0579acad660418d4e518c0e68048d'
+      VERSION_CODE: '9'
       WRANGLER_SEND_METRICS: 'false'
       WRANGLER_HIDE_BANNER: 'true'
     steps:
@@ -44,6 +44,8 @@ jobs:
           echo 'd40ce1ea3245078969412764a4360fb8100a74028b5260bfc2b7d42159eacf79  publisher/lib/cloudflare/apk-download.mjs' | sha256sum -c -
           npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
           echo "ROOT_WRANGLER=$RUNNER_TEMP/cli/node_modules/.bin/wrangler" >> "$GITHUB_ENV"
+          # Keep the original download URL stable while using the app name for saved APKs.
+          sed -i 's/^    filename = Path(path).name$/    filename = "yhwh-health.apk"/' publisher/bin/publish-apk
       - name: Fetch the successful Health master build without executing app code
         env:
           GH_TOKEN: ${{ github.token }}
@@ -56,15 +58,24 @@ jobs:
               .head_branch == "master" and .path == ".github/workflows/health.yml" and
               .event == "push" and .status == "completed" and .conclusion == "success"'
           gh run download "$BUILD_ID" --repo "$repo" --name health-unsigned --dir "$RUNNER_TEMP/build"
-      - name: Sign and verify Health 2 independently of the local release
+      - name: Sign and verify YHWH Health independently of the local release
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 .github/scripts/yhwh-health.py
+      - name: Check Android label, package name and attachment filename
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/yhwh-health-2.apk"
+          tools=$(find "$ANDROID_HOME/build-tools" -type f -name aapt2 | sort -V | tail -1)
+          "$tools" dump badging "$apk" > "$RUNNER_TEMP/info"
+          grep -Fx "application-label:'YHWH Health'" "$RUNNER_TEMP/info"
+          curl -fsSI --retry 3 https://thedynamiclinker.com/yhwh/android/yhwh-health-2.apk | grep -Fi 'filename="yhwh-health.apk"'
+          mv "$apk" "$RUNNER_TEMP/yhwh-health.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: yhwh-health-2
-          path: ${{ runner.temp }}/yhwh-health-2.apk
+          name: yhwh-health
+          path: ${{ runner.temp }}/yhwh-health.apk
           if-no-files-found: error
       - name: Publish and verify only the unlisted Android catalog
         env:
