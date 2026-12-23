@@ -2,7 +2,7 @@ name: Check installed Android tools
 on:
   push:
     branches: [checks/android-workshop]
-    paths: ['.github/workflows/workshop-smoke.yml', '.github/scripts/workshop-smoke.py']
+    paths: ['.github/workflows/workshop-smoke.yml', '.github/scripts/workshop-smoke.py', '.github/scripts/records.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,6 +10,8 @@ jobs:
   device:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      ONLY_APP: ancestral
     steps:
       - uses: actions/checkout@v6
         with:

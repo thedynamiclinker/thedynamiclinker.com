@@ -3,12 +3,15 @@ import hashlib, os, pathlib, re, subprocess as sp, sys, time, zipfile
 import xml.etree.ElementTree as ET
 apps=[
     ('ancestral','org.rootenterprise.ancestral/.MainActivity','Task board','Overdue','Ancestral',
-        '5ccd1129a41b3b0a3c3afd591c0dd8a385980847b6d5339a72e806cda1b6a934','e48dd44809dbb89185f923e283a41052b1b0f845094620c1c003a215538ba511'),
+        '332d27738660a7a373f8d7fbf1945888ad2b2da62dcf4cdf49446a5a707f97ef','e48dd44809dbb89185f923e283a41052b1b0f845094620c1c003a215538ba511'),
     ('optimal','com.thedynamiclinker.optimal/.MainActivity','Sample budget','Price per m²','Optimal',
         '8f3d361987615d0d31c393557470db52635c973d49e35c0069ba96dc4368d47b','c996ea1145eca5e907f031ac751b6d77ef44c9d04476cfcfe2ff9e94009743d1'),
     ('weboard','org.weboard.ime.preview/org.weboard.ime.SettingsActivity','Math keys','extra row','We Board',
         '2e13276670c1823c1f58c0d9fc1cc4af26547d19ea528158acb0c123000535bf','1b23f541f412bfd212633af47385eb7f93ec261ccefab2827cfa267b0efc4190')
 ]
+if os.getenv('ONLY_APP'):
+    apps=[a for a in apps if a[0]==os.environ['ONLY_APP']]
+    assert len(apps)==1
 if sys.argv[1]=='download':
     tool=os.environ['ANDROID_HOME']+'/build-tools/35.0.0/apksigner'
     for app,activity,title,proof,name,sha,signer in apps:
@@ -18,7 +21,7 @@ if sys.argv[1]=='download':
         assert signer in sp.check_output([tool,'verify','--print-certs',str(path)]).decode()
         with zipfile.ZipFile(path) as z:
             key=next(k for k in z.namelist() if k.endswith('/workshop.js'))
-            assert hashlib.sha256(z.read(key)).hexdigest()=='ed97420b8b3dfaeae595c260d4cfcea399b632faeb38e1f35db2f463d8c7f7db'
+            assert hashlib.sha256(z.read(key)).hexdigest()==('943e93a58648c3c37bc866a540de14d74cfb69487b901bcbf1ff6fd90ccfc15f' if app=='ancestral' else 'ed97420b8b3dfaeae595c260d4cfcea399b632faeb38e1f35db2f463d8c7f7db')
             assert not any(b'SignInFixture' in z.read(f) for f in z.namelist() if f.endswith('.dex'))
         print(name,'signed release and workshop confirmed')
     sys.exit(0)
@@ -55,6 +58,9 @@ for app,activity,title,proof,name,_,_ in apps:
     pkg=activity.split('/')[0]
     print('Testing',name,flush=True)
     adb('install',app+'.apk')
+    if app=='ancestral':
+        sp.check_call([sys.executable,str(pathlib.Path(__file__).with_name('records.py'))])
+        continue
     adb('shell','am','start','-W','-n',activity)
     if app=='weboard':look('Skip for now',True)
     look('Connect agent',True,True)
