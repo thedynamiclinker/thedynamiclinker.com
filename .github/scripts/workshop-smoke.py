@@ -29,7 +29,7 @@ def adb(*args):
 assert adb('shell','getprop','ro.kernel.qemu').strip()=='1' or adb('shell','getprop','ro.boot.qemu').strip()=='1'
 w,h=map(int,re.findall(r'(\d+)x(\d+)',adb('shell','wm','size'))[-1])
 def look(label,hit=False,swipe=False):
-    for trial in range(14):
+    for trial in range(12):
         time.sleep(.8)
         try:
             adb('shell','uiautomator','dump','/data/local/tmp/check.xml')
@@ -46,15 +46,31 @@ def look(label,hit=False,swipe=False):
         matches.sort(key=lambda s:(not s[1].endswith('Button'),len(s[0])))
         if matches:
             line,_,x,y,r,b=matches[0]
+            print('Bounds',label,x,y,r,b,h,flush=True)
+            if swipe and hit and label!='Connect agent' and trial<9 and ((y+b)/2>h*.79 or (y+b)/2<h*.19):
+                end=.37 if (y+b)/2>h*.79 else .81
+                adb('shell','input','swipe',str(w//2),str(h*59//100),str(w//2),str(int(h*end)),'580')
+                time.sleep(.45)
+                continue
             if hit:adb('shell','input','tap',str((x+r)//2),str((y+b)//2))
             print('Tapped' if hit else 'Found',label,flush=True)
             return
         if label=='Agent workshop' and trial in (1,4,7) and any(r[0] in ('connect agent','agent','connectagent') for r in rows):
             print('Waiting for WebView input',flush=True)
             look('Connect agent',True)
-        if swipe and trial>=1:adb('shell','input','swipe',str(w//2),str(h*76//100),str(w//2),str(h*44//100),'450')
+        if trial in (0,1,3,6):
+            print('Looking for',label,[r[0][:30] for r in rows][:22],flush=True)
+        if trial==2 and label in ('to family','Apply to project','Add to Ancestral','Add to Optimal'):
+            button={'to family':'Add someone','Apply to project':'Pine scarf','Add to Ancestral':'Orchard','Add to Optimal':'My studio controls'}[label]
+            if any(button.lower() in r[0] for r in rows):
+                look(button,True,True)
+                continue
+        if swipe and trial>=1:adb('shell','input','swipe',str(w//2),str(h*76//100),str(w//2),str(h*52//100),'610')
     print('Bundled controls seen on clean emulator:',[s[0][:40] for s in rows][:35],flush=True)
     raise AssertionError(label)
+# Ensure examples are fully within the WebView for accessibility taps.
+adb('shell','wm','density','285')
+time.sleep(2)
 for app,activity,title,proof,name,_,_ in apps:
     pkg=activity.split('/')[0]
     print('Testing',name,flush=True)
@@ -72,8 +88,17 @@ for app,activity,title,proof,name,_,_ in apps:
     open_editor()
     look('Done', True)
     if app=='ancestral':
-        # Already tracked Android integration test for the built-in record demo
-        sp.check_call([sys.executable,str(pathlib.Path(__file__).with_name("records.py"))])
+        open_editor()
+        look('Add someone',True,True)
+        look('to family',True,True)
+        look('All family')
+        start()
+        look('1 family')
+        open_editor()
+        look('Undo last family edit',True,True)
+        start()
+        look('0 family')
+        print('Built-in example updated actual household count and undo survived restart',flush=True)
     start()
     open_editor()
     look('Continue with ChatGPT')
@@ -93,5 +118,7 @@ for app,activity,title,proof,name,_,_ in apps:
     start()
     look(check)
     print(name,'built-in workshop example survived Android restart',flush=True)
+
+
 
 
