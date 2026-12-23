@@ -28,6 +28,12 @@ def adb(*args):
     return sp.check_output(['adb','-e',*args],timeout=25,stderr=sp.STDOUT).decode(errors='replace')
 assert adb('shell','getprop','ro.kernel.qemu').strip()=='1' or adb('shell','getprop','ro.boot.qemu').strip()=='1'
 w,h=map(int,re.findall(r'(\d+)x(\d+)',adb('shell','wm','size'))[-1])
+def report():
+    for line in adb('shell','dumpsys','activity','activities').splitlines():
+        if 'mResumedActivity' in line or 'topResumedActivity' in line: print(line[:240],flush=True)
+    for line in adb('logcat','-d','-s','AndroidRuntime:E').splitlines()[-42:]:
+        print(line[:250],flush=True)
+
 def look(label,hit=False,swipe=False):
     for trial in range(12):
         time.sleep(.8)
@@ -60,6 +66,7 @@ def look(label,hit=False,swipe=False):
             look('Connect agent',True)
         if trial in (0,1,3,6):
             print('Looking for',label,[r[0][:30] for r in rows][:22],flush=True)
+            if not rows: print('Window owners',sorted(set(n.get('package','') for n in xml.iter('node'))),flush=True)
         if trial==2 and label in ('Add to We Board','Add to YHWH Weather'):
             button='Scorekeeper'
             if any(button.lower() in r[0] for r in rows):
@@ -67,6 +74,7 @@ def look(label,hit=False,swipe=False):
                 continue
         if swipe and trial>=1:adb('shell','input','swipe',str(w//2),str(h*76//100),str(w//2),str(h*52//100),'610')
     print('Bundled controls seen on clean emulator:',[s[0][:40] for s in rows][:35],flush=True)
+    report()
     raise AssertionError(label)
 # Ensure examples are fully within the WebView for accessibility taps.
 adb('shell','wm','density','285')
@@ -74,11 +82,12 @@ time.sleep(2)
 for app,activity,title,proof,name,_,_ in apps:
     pkg=activity.split('/')[0]
     print('Testing',name,flush=True)
-    adb('install',app+'.apk')
+    print(adb('install',app+'.apk'),flush=True)
     def start():
         adb('shell','am','force-stop',pkg)
-        adb('shell','am','start','-W','-n',activity)
+        print(adb('shell','am','start','-W','-n',activity),flush=True)
         time.sleep(3.0)
+        report()
     def reopen_tools():
         start()
         look('Connect agent',True,True)

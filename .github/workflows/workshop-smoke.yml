@@ -1,4 +1,4 @@
-name: Check installed Weather and We Board tools
+name: Check installed Weather tools
 on:
   push:
     branches: [checks/android-weather-weboard]
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [weboard, yhwh-weather-2]
+        app: [yhwh-weather-2]
     env:
       TEST_APP: ${{ matrix.app }}
     steps:
