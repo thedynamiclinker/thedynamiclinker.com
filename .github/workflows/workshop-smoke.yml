@@ -1,0 +1,29 @@
+name: Check installed Android tools
+on:
+  push:
+    branches: [checks/android-workshop]
+    paths: ['.github/workflows/workshop-smoke.yml', '.github/scripts/workshop-smoke.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify published APKs
+        run: python3 .github/scripts/workshop-smoke.py download
+      - name: Enable emulator acceleration
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: default
+          disable-animations: true
+          script: python3 .github/scripts/workshop-smoke.py device
