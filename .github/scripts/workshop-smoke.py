@@ -29,7 +29,8 @@ def adb(*args):
 assert adb('shell','getprop','ro.kernel.qemu').strip()=='1' or adb('shell','getprop','ro.boot.qemu').strip()=='1'
 w,h=map(int,re.findall(r'(\d+)x(\d+)',adb('shell','wm','size'))[-1])
 def look(label,hit=False,swipe=False):
-    for trial in range(12):
+    rows=[]
+    for trial in range(14):
         time.sleep(.8)
         try:
             adb('shell','uiautomator','dump','/data/local/tmp/check.xml')
@@ -41,6 +42,13 @@ def look(label,hit=False,swipe=False):
             line=' '.join((node.get('text','')+' '+node.get('content-desc','')).split()).lower()
             x,y,r,b=map(int,re.findall(r'-?\d+',node.get('bounds')))
             if line and x<r and y<b and b>0 and y<h:rows.append((line,node.get('class',''),x,y,r,b))
+        if not rows and trial in (1,4,9):
+            packages={n.get('package') for n in xml.iter('node')}
+            print('Foreground packages on emulator',packages,flush=True)
+            if trial==4 and label=='Connect agent' and pkg not in packages:
+                assert not adb('logcat','-b','crash','-d','-t','60').count('Process: '+pkg+',')
+                start()
+                continue
         matches=[s for s in rows if label.lower() in s[0]]
         if not matches and label=='Connect agent': matches=[s for s in rows if s[0] in ('agent','connectagent')]
         matches.sort(key=lambda s:(not s[1].endswith('Button'),len(s[0])))
@@ -66,6 +74,7 @@ def look(label,hit=False,swipe=False):
                 look(button,True,True)
                 continue
         if swipe and trial>=1:adb('shell','input','swipe',str(w//2),str(h*76//100),str(w//2),str(h*52//100),'610')
+    print('Emulator crash log',adb('logcat','-b','crash','-d','-t','35')[-1200:],flush=True)
     print('Bundled controls seen on clean emulator:',[s[0][:40] for s in rows][:35],flush=True)
     raise AssertionError(label)
 # Ensure examples are fully within the WebView for accessibility taps.
@@ -77,7 +86,12 @@ for app,activity,title,proof,name,_,_ in apps:
     adb('install',app+'.apk')
     def start():
         adb('shell','am','force-stop',pkg)
-        adb('shell','am','start','-W','-n',activity)
+        time.sleep(1.5)
+        adb('shell','input','keyevent','KEYCODE_WAKEUP')
+        adb('shell','wm','dismiss-keyguard')
+        result=adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',activity)
+        print('Launch result',result[:340],flush=True)
+        assert 'Status: ok' in result
         time.sleep(3.0)
     def open_editor():
         look('Connect agent',True,True)
