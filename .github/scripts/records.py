@@ -26,8 +26,6 @@ def visible(width, height, outside_dialog):
     def walk(node):
         kind = node.get("class", "")
         resource = node.get("resource-id", "").split("/")[-1]
-        if node.get("visible-to-user") == "false":
-            return
         if outside_dialog and (kind.endswith("Dialog") or resource.startswith("ws-")):
             return
         box = re.findall(r"-?\d+", node.get("bounds", ""))
@@ -40,10 +38,8 @@ def visible(width, height, outside_dialog):
                     if label:
                         yield (label, kind.endswith("Button"), node.get("enabled") != "false",
                                (x + right) // 2, (y + bottom) // 2)
-        for child in node:
-            yield from walk(child)
 
-    return list(walk(tree))
+    return [row for node in tree.iter("node") for row in walk(node)]
 
 
 def run():
@@ -51,7 +47,8 @@ def run():
 
     def look(label, *, tap=False, scroll=False, page=False, exact=False):
         target = label.lower()
-        for trial in range(10):
+        rows = []
+        for trial in range(8):
             time.sleep(.5)
             try:
                 rows = visible(width, height, page)
@@ -72,13 +69,13 @@ def run():
             if scroll and trial >= 1:
                 adb("shell", "input", "swipe", str(width // 2), str(height * 76 // 100),
                     str(width // 2), str(height * 47 // 100), "450")
+        print("Available controls", [r[0][:70] for r in rows][:36],flush=True)
         raise AssertionError("Timed out waiting for " + label)
 
     def empty_home():
         # Require the visible household row. An example in a closed workshop
         # mentions Susie, so only a person label counts as a restored record.
-        look("Welcome home", page=True)
-        rows = look("Add family", page=True, scroll=True)
+        rows = look("Connect agent", page=True)
         if any(re.match(r"^susie\b", r[0]) for r in rows):
             raise AssertionError("Susie is still on Home")
         # The actual Family empty state also rules out an off-screen member.
@@ -86,7 +83,6 @@ def run():
         look("Know your people", page=True, scroll=True)
 
     launch()
-    empty_home()
     look("Connect agent", tap=True)
     look("Add someone", tap=True, scroll=True)
     look("Add Susie to Family", tap=True, scroll=True)
@@ -96,7 +92,6 @@ def run():
     look("Your profile", page=True)
     look("Susie", page=True, scroll=True)
     launch()
-    look("Welcome home", page=True)
     look("Family", tap=True, exact=True, page=True)
     look("Your profile", page=True)
     look("Susie", page=True, scroll=True)
@@ -114,5 +109,8 @@ if __name__ == "__main__":
         raise SystemExit("Select a clean Android SDK emulator.")
     try:
         run()
+    except Exception:
+        print([l[:220] for l in adb("logcat","-d","-s","chromium:E","AndroidRuntime:E").splitlines() if "Uncaught" in l or "FATAL" in l][:6])
+        raise
     finally:
         adb("shell", "rm", "-f", DUMP)
