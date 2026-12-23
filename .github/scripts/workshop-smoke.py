@@ -1,5 +1,5 @@
 """Opt-in test for the signed downloads. Isolated emulator. No live account."""
-import hashlib, os, pathlib, re, subprocess as sp, sys, time, urllib.request, zipfile
+import hashlib, os, pathlib, re, subprocess as sp, sys, time, zipfile
 import xml.etree.ElementTree as ET
 apps=[
     ('ancestral','org.rootenterprise.ancestral/.MainActivity','Task board','Overdue','Ancestral',
@@ -13,8 +13,7 @@ if sys.argv[1]=='download':
     tool=os.environ['ANDROID_HOME']+'/build-tools/35.0.0/apksigner'
     for app,activity,title,proof,name,sha,signer in apps:
         path=pathlib.Path(app+'.apk')
-        with urllib.request.urlopen('https://thedynamiclinker.com/yhwh/android/'+path.name,timeout=60) as data:
-            path.write_bytes(data.read())
+        sp.check_call(['curl','-fsS','--retry','3','--max-time','90','https://thedynamiclinker.com/yhwh/android/'+path.name,'-o',str(path)])
         assert hashlib.sha256(path.read_bytes()).hexdigest()==sha
         assert signer in sp.check_output([tool,'verify','--print-certs',str(path)]).decode()
         with zipfile.ZipFile(path) as z:
@@ -70,3 +69,4 @@ for app,activity,title,proof,name,_,_ in apps:
         adb('shell','input','keyevent','4')
     look(proof,swipe=True)
     print(name,'offline tool survived process restart',flush=True)
+
