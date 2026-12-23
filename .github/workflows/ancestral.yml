@@ -1,0 +1,49 @@
+name: Publish Ancestral
+on:
+  push:
+    branches: [deploy/ancestral]
+    paths: [".github/ancestral/release.json", ".github/workflows/ancestral.yml", ".github/scripts/ancestral.py"]
+permissions:
+  contents: read
+concurrency:
+  group: publish-ancestral
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/deploy/ancestral' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      WRANGLER_HIDE_BANNER: 'true'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            .github/ancestral
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
+        if: hashFiles('.github/ancestral/release.json') != ''
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Get the pinned Android download Worker
+        if: hashFiles('.github/ancestral/release.json') != ''
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          base=https://raw.githubusercontent.com/thedynamiclinker/the-third-mountain/2f4db333cf60380e0e7a0229b8f0b852d4b2b65f
+          mkdir -p publisher/bin publisher/lib/cloudflare
+          for file in bin/publish-apk lib/cloudflare/apk-download.mjs; do
+            curl -fsS --retry 3 "$base/$file" -o "publisher/$file"
+          done
+          echo 'd293f4bf6d46201b5087af2d7f6f4acfead2b4f8abdb28019818c3e0368c8070  publisher/bin/publish-apk' | sha256sum -c -
+          echo 'd40ce1ea3245078969412764a4360fb8100a74028b5260bfc2b7d42159eacf79  publisher/lib/cloudflare/apk-download.mjs' | sha256sum -c -
+          npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
+          echo "ROOT_WRANGLER=$RUNNER_TEMP/cli/node_modules/.bin/wrangler" >> "$GITHUB_ENV"
+      - name: Provision or sign and verify Ancestral APK
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 .github/scripts/ancestral.py
