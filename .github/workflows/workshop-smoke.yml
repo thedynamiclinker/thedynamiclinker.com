@@ -1,7 +1,7 @@
-name: Check installed Android tools
+name: Check installed Weather and We Board tools
 on:
   push:
-    branches: [checks/android-workshop]
+    branches: [checks/android-weather-weboard]
     paths: ['.github/workflows/workshop-smoke.yml', '.github/scripts/workshop-smoke.py']
   workflow_dispatch:
 permissions:
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [ancestral, optimal]
+        app: [weboard, yhwh-weather-2]
     env:
       TEST_APP: ${{ matrix.app }}
     steps:

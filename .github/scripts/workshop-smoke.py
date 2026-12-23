@@ -2,10 +2,10 @@
 import hashlib, os, pathlib, re, subprocess as sp, sys, time, zipfile
 import xml.etree.ElementTree as ET
 apps=[
-    ('ancestral','org.rootenterprise.ancestral/.MainActivity','Task board','Overdue','Ancestral',
-        '385f42e23278807d936b5cf5ef5c9f9dbc5988f5d777f4a988d35172f4848073','e48dd44809dbb89185f923e283a41052b1b0f845094620c1c003a215538ba511'),
-    ('optimal','com.thedynamiclinker.optimal/.MainActivity','Sample budget','Price per m²','Optimal',
-        '9aafafaff78fbd4abead60a1750e2d0210dad97958e7f70d28062f7e017b1929','c996ea1145eca5e907f031ac751b6d77ef44c9d04476cfcfe2ff9e94009743d1'),
+    ('weboard','org.weboard.ime.preview/org.weboard.ime.SettingsActivity','Scorekeeper','Blue leads','We Board',
+        'eaaf9f537e5073f4f97a7ac2f6dceae828d600a5d0a3c1bac174d52f323c250c','1b23f541f412bfd212633af47385eb7f93ec261ccefab2827cfa267b0efc4190'),
+    ('yhwh-weather-2','com.thedynamiclinker.yhwh.weather.agent/com.thedynamiclinker.yhwh.weather.WeatherActivity','Scorekeeper','Blue leads','YHWH Weather',
+        '38262a6e2b6aa6cdd4f657ce2941725db9abe1e2744e07864e8a055d3973e5bb','979d9527ac226668423366ab461bcb26fdc1bd5c20d6ae12a17fd64a7ab7927a'),
 ]
 apps=[entry for entry in apps if entry[0]==os.environ['TEST_APP']]
 assert len(apps)==1
@@ -18,7 +18,7 @@ if sys.argv[1]=='download':
         assert signer in sp.check_output([tool,'verify','--print-certs',str(path)]).decode()
         with zipfile.ZipFile(path) as z:
             key=next(k for k in z.namelist() if k.endswith('/workshop.js'))
-            assert hashlib.sha256(z.read(key)).hexdigest()==('bdb229d6ca7a0f0183ae0d129a3c7b05f6394fbccc3816a647c39eb31f0881fe' if app=='ancestral' else '6ccc879c11d7dfdde52377e9c93b0b0d0202ac6600b3f1fdd127fa1e0604690f')
+            assert hashlib.sha256(z.read(key)).hexdigest()==('45ab9374bcccdb1ab1c26c7ad1c2d9a0fc3fa56cf7caf1e867123e38e5db71dd' if app=='weboard' else '087ee38851a8cadd3e2accb8fde0c624ba156dd960be21294f8fd85ac5ed3ac4')
             assert not any(b'SignInFixture' in z.read(f) for f in z.namelist() if f.endswith('.dex'))
         print(name,'signed release and workshop confirmed')
     sys.exit(0)
@@ -60,8 +60,8 @@ def look(label,hit=False,swipe=False):
             look('Connect agent',True)
         if trial in (0,1,3,6):
             print('Looking for',label,[r[0][:30] for r in rows][:22],flush=True)
-        if trial==2 and label in ('to family','Apply to project','Add to Ancestral','Add to Optimal'):
-            button={'to family':'Add someone','Apply to project':'Pine scarf','Add to Ancestral':'Scorekeeper','Add to Optimal':'Scorekeeper'}[label]
+        if trial==2 and label in ('Add to We Board','Add to YHWH Weather'):
+            button='Scorekeeper'
             if any(button.lower() in r[0] for r in rows):
                 look(button,True,True)
                 continue
@@ -79,13 +79,17 @@ for app,activity,title,proof,name,_,_ in apps:
         adb('shell','am','force-stop',pkg)
         adb('shell','am','start','-W','-n',activity)
         time.sleep(3.0)
-    def open_editor():
+    def reopen_tools():
+        start()
         look('Connect agent',True,True)
-        look('Agent workshop')
+        if app=='weboard':
+            look('Agent workshop')
+            look('Done',True)
     start()
-    # Let the emulator finish WebView setup and verify a first tap before testing.
-    time.sleep(3)
-    open_editor()
+    if app=='weboard':look('Skip for now',True,True)
+    look('Connect agent',True,True)
+    look('Agent workshop')
+    look('Continue with ChatGPT',swipe=True)
     look('Use credits after plan limits',True,True)
     look('100%',swipe=True)
     look('Open ChatGPT Usage',swipe=True)
@@ -93,10 +97,12 @@ for app,activity,title,proof,name,_,_ in apps:
     look('Add to '+name,True,True)
     look('+1 Blue',True,True)
     look('Blue leads',swipe=True)
-    start()
+    time.sleep(1.5)
+    reopen_tools()
     look('Blue leads',swipe=True)
     look('Undo round',True,True)
     look('Tie',swipe=True)
-    start()
+    time.sleep(1.5)
+    reopen_tools()
     look('Tie',swipe=True)
     print(name,'credit settings help, editable scorekeeper, history and undo verified after restart',flush=True)
