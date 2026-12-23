@@ -67,7 +67,8 @@ for app,activity,title,proof,name,_,_ in apps:
     adb('shell','am','start','-W','-n',activity)
     if app=='weboard':
         look('Connect agent',True,True)
-        adb('shell','input','keyevent','4')
+        look('Enable Math keys',swipe=True)
+        look('Done',True)
     look(proof,swipe=True)
     print(name,'offline tool survived process restart',flush=True)
 
