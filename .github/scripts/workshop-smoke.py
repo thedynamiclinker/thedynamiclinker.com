@@ -7,6 +7,8 @@ apps=[
     ('optimal','com.thedynamiclinker.optimal/.MainActivity','Sample budget','Price per m²','Optimal',
         'b474f6fc2e8c41bad4c535bd3384d894a5792a80bb27df39928a7f199e67ad95','c996ea1145eca5e907f031ac751b6d77ef44c9d04476cfcfe2ff9e94009743d1'),
 ]
+apps=[entry for entry in apps if entry[0]==os.environ['TEST_APP']]
+assert len(apps)==1
 if sys.argv[1]=='download':
     tool=os.environ['ANDROID_HOME']+'/build-tools/35.0.0/apksigner'
     for app,activity,title,proof,name,sha,signer in apps:
@@ -47,6 +49,9 @@ def look(label,hit=False,swipe=False):
             if hit:adb('shell','input','tap',str((x+r)//2),str((y+b)//2))
             print('Tapped' if hit else 'Found',label,flush=True)
             return
+        if label=='Agent workshop' and trial in (1,4,7) and any(r[0] in ('connect agent','agent','connectagent') for r in rows):
+            print('Waiting for WebView input',flush=True)
+            look('Connect agent',True)
         if swipe and trial>=1:adb('shell','input','swipe',str(w//2),str(h*76//100),str(w//2),str(h*44//100),'450')
     print('Bundled controls seen on clean emulator:',[s[0][:40] for s in rows][:35],flush=True)
     raise AssertionError(label)
@@ -57,11 +62,20 @@ for app,activity,title,proof,name,_,_ in apps:
     def start():
         adb('shell','am','force-stop',pkg)
         adb('shell','am','start','-W','-n',activity)
+        time.sleep(3.0)
+    def open_editor():
+        look('Connect agent',True,True)
+        look('Agent workshop')
+    start()
+    # Let the emulator finish WebView setup and verify a first tap before testing.
+    time.sleep(3)
+    open_editor()
+    look('Done', True)
     if app=='ancestral':
         # Already tracked Android integration test for the built-in record demo
         sp.check_call([sys.executable,str(pathlib.Path(__file__).with_name("records.py"))])
     start()
-    look('Connect agent',True,True)
+    open_editor()
     look('Continue with ChatGPT')
     if app=='ancestral':
         look('Orchard',True,True)
@@ -71,7 +85,7 @@ for app,activity,title,proof,name,_,_ in apps:
         look('Apply to project',True,True)
         look('Scarf',swipe=True)
         look('35 × 180',swipe=True)
-        look('Connect agent',True)
+        open_editor()
         look('My studio controls',True,True)
         check='Sketch'
     look('Add to '+name,True,True)
@@ -79,4 +93,5 @@ for app,activity,title,proof,name,_,_ in apps:
     start()
     look(check)
     print(name,'built-in workshop example survived Android restart',flush=True)
+
 

@@ -10,6 +10,12 @@ jobs:
   device:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [ancestral, optimal]
+    env:
+      TEST_APP: ${{ matrix.app }}
     steps:
       - uses: actions/checkout@v6
         with:
