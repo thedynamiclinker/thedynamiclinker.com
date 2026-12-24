@@ -1,0 +1,58 @@
+name: Deploy the Ancestral inbox
+on:
+  push:
+    branches: [deploy/ancestral-inbox]
+    paths:
+      - .github/ancestral-inbox/source
+      - .github/workflows/ancestral-inbox.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ancestral-inbox-production
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github/ancestral-inbox
+          persist-credentials: false
+      - id: source
+        name: Read the approved Ancestral source revision
+        run: |
+          sha=$(cat .github/ancestral-inbox/source)
+          [[ $sha =~ ^[a-f0-9]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+        with:
+          repository: new-human-shell/ancestral
+          ref: ${{ steps.source.outputs.sha }}
+          path: ancestral
+          sparse-checkout: messaging
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check the inbox and install the deployment CLI
+        working-directory: ancestral/messaging
+        run: |
+          node --test worker.test.mjs
+          npm install --prefix "$RUNNER_TEMP/cli" --no-audit --no-fund wrangler@4.174.0
+      - name: Publish the phone inbox on its own route
+        working-directory: ancestral/messaging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: "$RUNNER_TEMP/cli/node_modules/.bin/wrangler deploy"
+      - name: Check the live API
+        run: |
+          for attempt in {1..15}; do
+            code=$(curl -sS -X POST --max-time 10 --output reply --write-out '%{http_code}' https://thedynamiclinker.com/api/ancestral/v1/inbox) || true
+            if [[ "$code" = 401 ]] && jq -e '.error | type == "string"' reply; then exit 0; fi
+            sleep 4
+          done
+          exit 1
