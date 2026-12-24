@@ -70,7 +70,7 @@ def adb(*args):
         raise
 
 
-def snapshot():
+def dump_ui():
     for _ in range(5):
         time.sleep(.65)
         try:
@@ -123,6 +123,70 @@ def scroll(up=False):
         str(width // 2), str(height * y2 // 100), "530")
 
 
+def wake():
+    adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+    adb("shell", "wm", "dismiss-keyguard")
+
+
+def overview(nodes):
+    packages = sorted({n.get("package", "") for n in nodes})
+    visible = [(n.get("package"), label(n)[:90], n.get("resource-id", "")[-58:]) for n in nodes
+               if label(n) and not n.get("class", "").endswith("EditText")]
+    print("Visible packages", packages, "UI", visible[:30], flush=True)
+
+
+def foreground():
+    for command, pattern in ((("window",), "mCurrentFocus|mFocusedApp|mShowingLockscreen|isKeyguardShowing"),
+                             (("activity", "activities"), "topResumedActivity|mResumedActivity")):
+        lines = adb("shell", "dumpsys", *command).splitlines()
+        print("Foreground", [s.strip()[:200] for s in lines if re.search(pattern, s)][:9], flush=True)
+
+
+def diagnostics():
+    # Test AVD only. Do not dump editor text fields or log unrelated app data.
+    try:
+        overview(dump_ui())
+    except Exception as error:
+        print("UI dump failed", error, flush=True)
+    try:
+        foreground()
+        print("Density", adb("shell", "wm", "density").strip(), flush=True)
+        print("Crash buffer", adb("logcat", "-d", "-b", "crash", "-t", "80")[-5500:], flush=True)
+        events = adb("logcat", "-d", "-t", "1200").splitlines()
+        print("Startup and system events", [s[:320] for s in events if any(
+            x in s for x in (PKG, " FATAL EXCEPTION", "ReactNativeJS", "ANR in ", "Application Not Responding")
+        )][-35:], flush=True)
+    except sp.SubprocessError as error:
+        print("Diagnostics failed", error, flush=True)
+
+
+def system_prompt(nodes):
+    system = [n for n in nodes if n.get("package") in ("android", "com.android.systemui")]
+    message = " ".join(label(n) for n in system).replace("’", "'")
+    if "keeps stopping" in message or "has stopped" in message:
+        if "yhwh" in message:
+            raise AssertionError("Android reported a YHWH startup crash")
+    if "isn't responding" in message or "not responding" in message:
+        return target(system, "Wait")
+    if any(msg in message for msg in ("internal problem", "problem was detected", "older version of android",
+                                     "api compatibility", "page size compatibility", "16 kb page")):
+        return target(system, "OK", "Got it")
+    return None
+
+
+def snapshot():
+    for _ in range(4):
+        nodes = dump_ui()
+        prompt = system_prompt(nodes)
+        if prompt is None:
+            return nodes
+        overview(nodes)
+        print("Handling known AOSP prompt", flush=True)
+        tap(prompt)
+        time.sleep(1)
+    raise AssertionError("Android system prompt persisted")
+
+
 def find(name, hit=True, *, exact=False):
     for attempt in range(16):
         nodes = snapshot()
@@ -148,9 +212,12 @@ def find(name, hit=True, *, exact=False):
                 tap(node)
             return app
         if attempt in (2, 6, 10):
-            print("Waiting for", name, "foreground packages", sorted({n.get("package", "") for n in nodes}),
-                  "controls", [label(n)[:40] for n in app if label(n) and not n.get("class", "").endswith("EditText")][:18],
-                  flush=True)
+            print("Waiting for", name, flush=True)
+            overview(nodes)
+            if not app:
+                foreground()
+                wake()
+                check(PKG not in adb("logcat", "-b", "crash", "-d"), "YHWH crashed")
         if name == "Agent workshop" and attempt in (3, 8):
             button = target(app, "Connect agent")
             if button is not None:
@@ -217,9 +284,21 @@ def enter_json(payload):
 
 def start(expected):
     adb("shell", "am", "force-stop", PKG)
-    out = adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN",
-              "-c", "android.intent.category.LAUNCHER", "-n", PKG + "/" + MAIN)
-    check("Status: ok" in out, "Launcher failed")
+    for attempt in range(2):
+        wake()
+        out = adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN",
+                  "-c", "android.intent.category.LAUNCHER", "-n", PKG + "/" + MAIN)
+        print("Launch", out.strip()[:580], flush=True)
+        check("Status: ok" in out, "Launcher failed")
+        nodes = snapshot()
+        overview(nodes)
+        if any(n.get("package") == PKG or n.get("package", "").endswith(".permissioncontroller") for n in nodes):
+            break
+        foreground()
+        check(PKG not in adb("logcat", "-b", "crash", "-d"), "YHWH crashed on launch")
+        if not attempt:
+            print("Allowing emulator launcher to settle before relaunch", flush=True)
+            time.sleep(3)
     # The React Native Welcome heading is visible before opening the WebView.
     find(expected, False, exact=True)
     find("Connect agent")
@@ -274,9 +353,11 @@ def device():
           "Use a disposable emulator only")
     check("package:" + PKG not in adb("shell", "pm", "list", "packages", PKG), "Expected fresh emulator")
     width, height = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
-    adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
-    adb("shell", "wm", "dismiss-keyguard")
-    adb("shell", "wm", "density", "285")
+    wake()
+    # Avoid recreating System UI and the launcher by changing density just after boot.
+    print("Display", width, height, adb("shell", "wm", "density").strip(), flush=True)
+    adb("shell", "settings", "put", "system", "screen_off_timeout", "900000")
+    time.sleep(3)
     check("Success" in adb("install", str(APK)), "Install failed")
     # The release asks for shared storage on first boot, before the Welcome
     # screen. Only the newly installed signed package gets this test grant.
@@ -286,6 +367,9 @@ def device():
         report = adb("shell", "appops", "get", "--uid", PKG, "MANAGE_EXTERNAL_STORAGE")
         check("allow" in report.lower(), "Emulator did not apply the file manager startup grant")
         exercise()
+    except Exception:
+        diagnostics()
+        raise
     finally:
         adb("shell", "am", "force-stop", PKG)
         adb(*op, "default")
