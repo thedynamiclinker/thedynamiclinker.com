@@ -19,6 +19,10 @@
     { "pattern": "shell.thedynamiclinker.com", "custom_domain": true },
     { "pattern": "old.thedynamiclinker.com", "custom_domain": true }
   ],
+  "durable_objects": {
+    "bindings": [{ "name": "TOUCHRIS_ROOMS", "class_name": "TouchRisRooms" }]
+  },
+  "migrations": [{ "tag": "touchris-rooms-v1", "new_sqlite_classes": ["TouchRisRooms"] }],
   "assets": {
     "directory": "./site",
     "binding": "ASSETS",

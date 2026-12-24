@@ -42,6 +42,9 @@ Change these homepage requirements when Jason specifically asks.
   in the list. Their APKs live on separate download Workers. Show each
   upload time in the reader's time zone using a HEAD request to the APK.
   Use the original deployment timestamp only for an exact legacy ETag.
+  Keep iPhone and iPad releases on the unlisted iOS page at `/yhwh/ios/`,
+  reached through R’s COO sign-off. “Our team” in the masthead jumps to
+  the sign-off at `/#team`.
 - Feature Gilgamesh, Enuma Elish, and Hello World in that order in the Old
   World Books tile. Give “Our species' first book,” “Our species' first
   creation story,” and “Our species' first joke” the larger type. In the

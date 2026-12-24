@@ -1,0 +1,372 @@
+import { W, H, fallingCells } from './engine.js';
+
+const CELL = 20;
+const COLORS = [
+  { name: 'red bolt', ink: '#561421', shade: '#aa232f', face: '#f44a48', light: '#ffb397' },
+  { name: 'mint cross', ink: '#073938', shade: '#137b67', face: '#35d79b', light: '#b9ffd2' },
+  { name: 'amber ring', ink: '#63370c', shade: '#ad6410', face: '#ffbb38', light: '#fff29e' }
+];
+
+function rect(ctx, color, x, y, w, h) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, h);
+}
+
+function stamp(ctx, rows, palette, x = 0, y = 0, size = 1) {
+  rows.forEach((row, dy) => {
+    for (let dx = 0; dx < row.length; dx++) {
+      const color = palette[row[dx]];
+      if (color) rect(ctx, color, x + dx * size, y + dy * size, size, size);
+    }
+  });
+}
+
+// Each tile uses a different silhouette and mark, readable even on the smaller rival board.
+const SPARKS = [
+  [
+    '..lllfff.', '.llfffffs', 'llfffkkfs', 'lfffkkffs', 'lffkkkffs',
+    'lfffkkffs', 'lffkkffss', '.ffkffssk', '..sssssk.'
+  ],
+  [
+    '...llf...', '...lff...', '..llfff..', 'lllfffffs', 'lffkkkffs',
+    'lfffkffss', '..sfkfs..', '...fss...', '...ssk...'
+  ],
+  [
+    '..lllll..', '.llffffs.', 'llffkfffs', 'lffkkkffs', 'lfkkfkkfs',
+    'lffkkkffs', 'sfffkffss', '.sffffsk.', '..sssssk.'
+  ]
+];
+const LANTERN = [
+  '...www...', '..wt.tw..', '.wwwwwww.', '..sfffs..', '.sfffffs.',
+  '.sfffffs.', '.ssfffss.', '..sssss..', 'wwwwwwwww'
+];
+const MARKS = [
+  ['..xx.', '.xx..', '.xxx.', '..xx.', '.xx..'],
+  ['..x..', '..x..', 'xxxxx', '..x..', '..x..'],
+  ['.xxx.', 'x...x', 'x...x', 'x...x', '.xxx.']
+];
+const tileSprites = new Map();
+
+function tile(ctx, x, y, color, goal = false) {
+  if (!COLORS[color]) return;
+  const key = color + (goal ? 3 : 0);
+  let sprite = tileSprites.get(key);
+  if (!sprite) {
+    const colors = COLORS[color];
+    const palette = { k: colors.ink, s: colors.shade, f: colors.face, l: colors.light,
+      w: '#e1ded5', t: '#748184' };
+    sprite = document.createElement('canvas');
+    sprite.width = sprite.height = CELL;
+    const art = sprite.getContext('2d');
+    stamp(art, goal ? LANTERN : SPARKS[color], palette, 1, 1, 2);
+    if (goal) stamp(art, MARKS[color], { x: colors.ink }, 7, 9);
+    tileSprites.set(key, sprite);
+  }
+  ctx.drawImage(sprite, x, y);
+}
+
+// The two halves separate once they lock. Preview the split on uneven stacks.
+function landingPreview(game) {
+  const pair = fallingCells(game, true);
+  if (pair.length === 2 && pair[0].x !== pair[1].x) {
+    for (const cell of pair) {
+      while (cell.y + 1 < H && !game.board[cell.y + 1][cell.x]) cell.y++;
+    }
+  }
+  return pair;
+}
+
+function drawPreview(ctx, cell) {
+  const x = cell.x * CELL, y = cell.y * CELL;
+  const { face } = COLORS[cell.color];
+  for (const [dx, dy] of [[2, 2], [12, 2], [2, 16], [12, 16]]) {
+    rect(ctx, face, x + dx, y + dy, 6, 2);
+  }
+  for (const [dx, dy] of [[2, 4], [16, 4], [2, 12], [16, 12]]) {
+    rect(ctx, face, x + dx, y + dy, 2, 4);
+  }
+}
+
+const ICONS = {
+  left: ['....x....','...xx....','..xxx....','.xxxxxxx.','.xxxxxxx.','..xxx....','...xx....','....x....'],
+  right:['....x....','....xx...','....xxx..','.xxxxxxx.','.xxxxxxx.','....xxx..','....xx...','....x....'],
+  down: ['...xx....','...xx....','...xx....','.xxxxxx.','..xxxx..','...xx...'],
+  drop: ['...xx....','...xx....','.xxxxxx.','..xxxx..','...xx...','........','.xxxxxx.','.xxxxxx.'],
+  rotate: ['...xxx...', '..xxxxx..', '.xx...xx.', '.x.....x.', '.......x.', '.....xxxx', '......xx.', '.......x.'],
+  pause:['..xx.xx..','..xx.xx..','..xx.xx..','..xx.xx..','..xx.xx..','..xx.xx..']
+};
+
+function icon(ctx, name) {
+  const ink = '#473346', cream = '#ffe8bc', pink = '#eb9180', mint = '#9dd1c1', brass = '#f0ba83';
+  const r = (c,x,y,w,h) => rect(ctx,c,x,y,w,h);
+  if (ICONS[name]) {
+    stamp(ctx, ICONS[name], { x:name === 'drop' ? brass : name === 'rotate' ? mint : cream }, 3, 5, 2);
+  } else if (name === 'lantern') {
+    tile(ctx, 2, 2, 2, true);
+  } else if (name === 'duel') {
+    stamp(ctx, [
+      '...xxxx............','..x....x...........', '..x....x...........',
+      '.xxxxxxxx..........', 'xxxxxxxxxx...xxx...', '.xbbbbbx....x...x..',
+      '.xbccbbx....x...x..','..xbbbxx...xxxxxxx.', '..xbbbxx..xxxxxxxxx',
+      '.xxxxxxxx..xmmmmmx.', '..xxxxxx...xmaammx.', '............xmmmx..',
+      '............xmmmx..','...........xxxxxxx.', '............xxxxx..'
+    ], {x:ink,b:'#c67264',c:'#fff0bd',m:'#619c91',a:'#dcf6d9'},2,4);
+  } else if (name === 'ticket') {
+    stamp(ctx, ['..mmmmmmmmmmmmm..','..mnnnnnnnnnnnm..','.mmnnkkknnknnnmm.',
+      '.mnnknnnknknnnnm.','..mnknnnknknnnm..','...mnnknnnknnm...',
+      '..mnknnnknknnnm..','.mnnnkkknnknnnnm.','.mmnnnnnnnnnnnmm.','..mmmmmmmmmmmmm..'],
+      {m:'#b0dfc8',n:'#74ae9e',k:'#3e6b6e'},3,7);
+  } else if (name === 'fox') {
+    stamp(ctx, ['.rr.........rr.','.ror.......ror.','.roorrrrrrroor.','.rrrorooroorrr.',
+      '..rooooooooor..','.rooooooooooor.','roowwwoowwwwoor','rwwkwwwwwwwkwwr',
+      '.rwwwwwwwwwwwr.','..rwwwwkkwwwr..','....rwwkkwwr...','.....rwwwrr....'],
+      {r:'#a2605e',o:'#e69469',w:cream,k:ink},4,6);
+  } else if (name === 'book') {
+    stamp(ctx, ['xxxxxxxx.xxxxxxxx','xmmmmmxxxxmmmmmmx','xmmmmmmxxmmmmmmmx',
+      'xmmxxxmxxmxxxmmmx','xmmmmmmxxmmmmmmmx','xmmxxxmxxmxxxxmmx',
+      'xmmmmmmxxmmmmmmmx','xxxxxxxxxxxxxxxxx','.......xx........'],
+      {x:'#d4b498',m:'#806978'},3,8);
+  } else if (name === 'match') {
+    r(pink,3,3,8,8); r(pink,13,3,8,8); r(pink,3,13,8,8); r(pink,13,13,8,8);
+    for (const [x,y] of [[5,5],[15,5],[5,15],[15,15]]) r(cream,x,y,3,2);
+  } else if (name === 'spark') {
+    stamp(ctx,['.....x.','....xx.','...xx..','..xxxx.','.xxxxx.','...xx..','..xx...','.x.....'],
+      {x:brass},5,4,2);
+  }
+}
+
+function decorate(node = document) {
+  for (const holder of node.querySelectorAll('.glyph[data-icon]')) {
+    if (holder.dataset.drawn === holder.dataset.icon) continue;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 24;
+    icon(canvas.getContext('2d'), holder.dataset.icon);
+    holder.replaceChildren(canvas);
+    holder.dataset.drawn = holder.dataset.icon;
+  }
+}
+
+function makeBoard(canvas, ghost) {
+  const ctx = canvas.getContext('2d');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let model, oldTiles, score, frame, sparks = [];
+  function paint(time) {
+    frame = 0;
+    if (!model) return;
+    rect(ctx, '#000000', 0, 0, W * CELL, H * CELL);
+    for (let y = 1; y < H; y++) {
+      rect(ctx, '#323a39', 0, y * CELL, 2, 1);
+      rect(ctx, '#323a39', W * CELL - 2, y * CELL, 2, 1);
+    }
+    for (let x = 1; x < W; x++) rect(ctx, '#323a39', x * CELL, H * CELL - 2, 1, 2);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const item = model.board[y][x];
+      if (item) tile(ctx, x * CELL, y * CELL, item.color, item.goal);
+    }
+    const active = fallingCells(model);
+    if (ghost) {
+      for (const cell of landingPreview(model)) {
+        if (!active.some(part => part.x === cell.x && part.y === cell.y)) drawPreview(ctx, cell);
+      }
+    }
+    for (const cell of active) tile(ctx, cell.x * CELL, cell.y * CELL, cell.color);
+    sparks = sparks.filter(s => time < s.start + 270);
+    for (const s of sparks) {
+      const t = Math.max(0,(time-s.start)/270);
+      ctx.globalAlpha = 1-t;
+      for (const [dx,dy] of [[-1,-1],[1,-1],[1,1],[-1,1]]) {
+        const step = Math.round(3 + 7*t);
+        rect(ctx,s.light,s.x*CELL+9+dx*step,s.y*CELL+9+dy*step,2,2);
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (sparks.length) frame = requestAnimationFrame(paint);
+  }
+  return {
+    update(game) {
+      if (!game) return;
+      const time = performance.now();
+      if (!reduced.matches && oldTiles && game.score > score) {
+        for (let y=0;y<H;y++) for (let x=0;x<W;x++) {
+          const was = oldTiles[y][x], now = game.board[y][x];
+          if (was && (!now || was.color !== now.color || was.goal !== now.goal)) {
+            sparks.push({ x, y, start:time, light:COLORS[was.color].light });
+          }
+        }
+      }
+      model = game; score = game.score;
+      oldTiles = game.board.map(row=>row.slice());
+      cancelAnimationFrame(frame);
+      paint(time);
+    },
+    reset() { cancelAnimationFrame(frame); model = oldTiles = null; sparks = []; score = 0; }
+  };
+}
+
+export function createView(handlers) {
+  const get = id => document.getElementById(id);
+  const screen = {home:get('home'),match:get('match'),room:get('room')};
+  const panel = get('panel'), panelTitle = get('panel-title'), content = get('panel-content');
+  const myBoard = makeBoard(get('my-board'),true), otherBoard = makeBoard(get('their-board'),false);
+  const next = get('next-pair').getContext('2d');
+  let scene = 'home', overlay = '', overlayKey = '', closeAction, toastTimer, delay, repeat, held, lastInput;
+  decorate();
+
+  function release() {
+    clearTimeout(delay); clearInterval(repeat);
+    held?.classList.remove('held'); held = null;
+  }
+  function change(which) {
+    release();
+    scene = which; document.body.dataset.screen = which;
+    for (const [id,element] of Object.entries(screen)) element.hidden = id !== which;
+    window.scrollTo(0,0);
+  }
+  function dismiss() {
+    overlay = ''; overlayKey = ''; closeAction = null;
+    if (panel.open) panel.close();
+  }
+  function dismissOverlay() {
+    if (!panel.open) return false;
+    closeAction?.();
+    return true;
+  }
+  function dialog(kind, key, title, symbol, canDismiss, fill) {
+    if (overlay === kind && key === overlayKey && panel.open) return;
+    release();
+    overlay = kind; overlayKey = key; closeAction = canDismiss;
+    panelTitle.textContent = title;
+    get('panel-icon').dataset.icon = symbol;
+    get('close-panel').hidden = !canDismiss;
+    content.replaceChildren();
+    fill();
+    decorate(panel);
+    if (!panel.open) panel.showModal();
+  }
+  function action(label, primary, onClick) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.textContent = label;
+    button.className = 'action ' + (primary ? 'primary' : 'secondary');
+    button.addEventListener('click',onClick);
+    return button;
+  }
+  function textLine(text) {
+    const p = document.createElement('p'); p.textContent = text; content.append(p);
+  }
+  function actions(...buttons) {
+    const row = document.createElement('div'); row.className='panel-actions';
+    row.append(...buttons); content.append(row);
+  }
+  function joinForm(code = '') {
+    dialog('join',code,'Join a room','ticket',dismiss,() => {
+      textLine(code ? 'Your invitation is ready. Join when you want to play.' : 'Enter the eight-character code from your friend.');
+      const form = document.createElement('form');
+      const input = document.createElement('input');
+      input.id='join-code'; input.name='room'; input.type='text'; input.required=true;
+      input.autocomplete='off'; input.autocapitalize='characters'; input.spellcheck=false;
+      input.setAttribute('aria-label','Room code'); input.placeholder='Room code'; input.value=code;
+      const join = action('Join room',true,()=>{}); join.type='submit'; join.classList.add('wide');
+      form.append(input,join); content.append(form);
+      input.addEventListener('input',()=>input.setCustomValidity(''));
+      form.addEventListener('submit',event => {
+        event.preventDefault();
+        let value=input.value.trim().toUpperCase();
+        try {value = new URL(input.value).searchParams.get('room')?.toUpperCase() || value;} catch {}
+        if (!/^[A-Z0-9]{8}$/.test(value)) {
+          input.setCustomValidity('Enter an eight-character room code.'); input.reportValidity(); return;
+        }
+        dismiss(); handlers.join(value);
+      });
+      if (code) join.autofocus = true; else input.autofocus = true;
+    });
+  }
+  function rules() {
+    dialog('rules','', 'How to play','book',dismiss,()=>{
+      content.innerHTML = '<ul class="rules-list"><li><i class="glyph" data-icon="match" aria-hidden="true"></i><span><strong>Connect four sparks</strong>Turn and drop each pair. Four or more of one color touching along their edges clear together. After landing, the two halves can fall apart.</span></li><li><i class="glyph" data-icon="lantern" aria-hidden="true"></i><span><strong>Clear six lanterns</strong>The little lanterns stay anchored. Include them in matching groups. Clear yours first to win, or outlast a rival whose board fills up.</span></li><li><i class="glyph" data-icon="spark" aria-hidden="true"></i><span><strong>Send a little trouble</strong>Big groups and chain reactions send extra sparks to your rival’s board.</span></li></ul><p class="keyboard-note">Keyboard: ← → move, ↑ rotates, ↓ lowers, Space drops, Esc opens the match menu.</p>';
+      const done=action('Got it',true,dismiss); done.classList.add('wide'); content.append(done);
+    });
+  }
+  get('close-panel').addEventListener('click',dismissOverlay);
+  panel.addEventListener('cancel',e=>{e.preventDefault();dismissOverlay();});
+  document.addEventListener('click',event=>{
+    const el=event.target.closest('button[data-do]'); if (!el || el.disabled) return;
+    const what=el.dataset.do;
+    if (what==='joinForm') joinForm(); else if (what==='rules') rules(); else handlers[what]?.();
+  });
+  function move(value) {
+    if (scene==='match' && !panel.open) handlers.input(value);
+  }
+  for (const button of document.querySelectorAll('[data-input]')) {
+    const value=button.dataset.input;
+    button.addEventListener('pointerdown',e=>{
+      if (e.button !== 0 || held) return;
+      e.preventDefault();
+      button.setPointerCapture(e.pointerId); held=button; held.classList.add('held');
+      lastInput=button; move(value);
+      if (['left','right','down'].includes(value)) delay=setTimeout(()=>{repeat=setInterval(()=>move(value),95);},230);
+    });
+    button.addEventListener('lostpointercapture',release);
+    button.addEventListener('pointerup',release);
+    button.addEventListener('pointercancel',release);
+    button.addEventListener('click',e=>{
+      if (e.detail===0 || lastInput !== button) move(value);
+      lastInput=null;
+    });
+    button.addEventListener('contextmenu',e=>e.preventDefault());
+  }
+  window.addEventListener('blur',release);
+  document.addEventListener('keydown',e=>{
+    if (scene!=='match' || panel.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code==='Escape') {e.preventDefault();handlers.pause();return;}
+    const value={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'rotate',ArrowDown:'down',Space:'drop'}[e.code];
+    if (!value) return;
+    e.preventDefault();
+    if (e.repeat && (value==='drop' || value==='rotate')) return;
+    move(value);
+  });
+  return {
+    home() {dismiss(); change('home'); myBoard.reset(); otherBoard.reset();},
+    setLinkCode:joinForm, dismissOverlay, rules,
+    lobby({code,link,status,canShare}) {
+      dismiss();
+      if(scene!=='room') change('room');
+      get('room-status').textContent=status;
+      get('invite-details').hidden=!code; get('room-code').textContent=code;
+      get('room-link').value=link;
+      get('share-room').disabled=get('copy-room').disabled=!canShare;
+    },
+    game({you,rival,rivalName,status,mode,round=1,speed=1,best=0}) {
+      screen.match.dataset.mode = mode;
+      if(panel.open) dismiss();
+      if(scene!=='match') change('match');
+      myBoard.update(you); otherBoard.update(rival);
+      get('rival-name').textContent=rivalName;
+      get('my-goals').textContent=you.goals; get('their-goals').textContent=rival?.goals ?? '—';
+      get('round').textContent = round;
+      get('speed').textContent = speed;
+      get('best').textContent = best.toLocaleString();
+      get('score').textContent = you.score.toLocaleString();
+      get('game-status').textContent=status || (you.pending ? 'Incoming sparks: ' + you.pending : you.chain>1 ? 'Chain ×' + you.chain : '');
+      next.clearRect(0,0,40,20); you.next.forEach((color,i)=>tile(next,i*20,0,color));
+      next.canvas.setAttribute('aria-label','Next pair: '+you.next.map(c=>COLORS[c].name).join(' and '));
+    },
+    pause({title,detail,canResume=true}) {
+      dialog('pause',JSON.stringify([title,detail,canResume]),title,'pause',canResume ? ()=>handlers.resume() : null,()=>{
+        textLine(detail);
+        const leave=action('Main menu',false,handlers.leave);
+        if(canResume) actions(action('Resume',true,handlers.resume),leave); else actions(leave);
+      });
+    },
+    result({title,detail,rematchLabel='Play again',canRematch=true}) {
+      dialog('result',JSON.stringify([title,detail,rematchLabel,canRematch]),title,'lantern',null,()=>{
+        textLine(detail);
+        const again=action(rematchLabel,true,handlers.rematch); again.disabled=!canRematch;
+        actions(again,action('Main menu',false,handlers.leave));
+      });
+    },
+    message(text) {
+      const toast=get('toast'); clearTimeout(toastTimer);
+      toast.textContent=text; toast.hidden=false; toastTimer=setTimeout(()=>{toast.hidden=true;},4400);
+    }
+  };
+}

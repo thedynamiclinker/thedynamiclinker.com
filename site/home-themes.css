@@ -61,6 +61,18 @@
   text-align: center;
 }
 .enterprise-home .masthead-actions { justify-self: end; }
+.enterprise-home .team-jump {
+  display: block;
+  width: fit-content;
+  margin-inline: auto;
+  padding-block: .3rem;
+  color: var(--rust);
+  font-size: .84rem;
+  font-weight: 500;
+  text-underline-offset: .17em;
+  white-space: nowrap;
+}
+.enterprise-home #team { scroll-margin-block-start: 1rem; }
 
 @media (max-width: 30rem) {
   .enterprise-home .masthead-name { max-inline-size: 9ch; text-wrap: balance; }

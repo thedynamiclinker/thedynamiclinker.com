@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "TouchRis 2",
+  "short_name": "TouchRis 2",
+  "description": "A lantern-lit falling-color puzzle for two.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101a2a",
+  "theme_color": "#101a2a",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

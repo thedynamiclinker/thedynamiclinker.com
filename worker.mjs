@@ -1,5 +1,7 @@
 import {bookRequest} from "./books.mjs";
 
+export {TouchRisRooms} from "./touchris/rooms.mjs";
+
 const home = "thedynamiclinker.com";
 
 const orgs = new Map([
@@ -54,6 +56,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.hostname === home) {
+      if (url.pathname === "/yhwh/ios/touchris-2/api/room") {
+        return env.TOUCHRIS_ROOMS.getByName("rooms").fetch(request);
+      }
       if (url.pathname.startsWith("/api/books/")) return bookRequest(request);
       const asset = await env.ASSETS.fetch(request);
       if (rangedVideos.has(url.pathname) && asset.status === 200) {

@@ -1,0 +1,59 @@
+name: Publish Root Enterprise hub
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'site/yhwh/ios/**'
+      - 'touchris/**'
+      - worker.mjs
+      - wrangler.jsonc
+      - tests/touchris-room-live.mjs
+      - .github/workflows/publish-hub.yml
+permissions:
+  contents: read
+concurrency:
+  group: root-enterprise-hub-production
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify the hub and export committed assets
+        run: |
+          set -euo pipefail
+          node --test tests/books.mjs
+          revision=$(git rev-parse HEAD)
+          output="$RUNNER_TEMP/hub-site"
+          mkdir "$output"
+          git archive --format=tar "$revision:site" | tar -xf - -C "$output"
+          touch "$output/.nojekyll"
+          jq -n --arg repo "$GITHUB_REPOSITORY" --arg rev "$revision" '{repository:$repo,commit:$rev}' > "$output/root-source.json"
+      - name: Deploy hub and room service
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx --yes wrangler@4.174.0 deploy --config wrangler.jsonc --assets "$RUNNER_TEMP/hub-site"
+      - name: Verify release and play across both hostnames
+        run: |
+          set -euo pipefail
+          revision=$(git rev-parse HEAD)
+          for host in thedynamiclinker.com ld0.org; do
+            for i in {1..18}; do
+              if curl -fsSL "https://$host/root-source.json?release=$revision" | jq -e --arg rev "$revision" '.commit == $rev'; then break; fi
+              test "$i" -lt 18
+              sleep 5
+            done
+          done
+          node tests/touchris-room-live.mjs https://ld0.org https://thedynamiclinker.com
