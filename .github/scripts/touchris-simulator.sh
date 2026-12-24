@@ -14,6 +14,41 @@ print(next((d for d in devices if d["state"] == "Booted"), devices[0])["udid"])
 ')
 xcrun simctl bootstatus "$phone" -b
 
+collect_diagnostics() {
+  local status=$? file
+  if [ "$status" -eq 0 ]; then return; fi
+  set +e
+  echo "Collecting TouchRis launch diagnostics after exit $status."
+  # CrashReporter writes to either host or device on different simulator runtimes.
+  for path in "$HOME/Library/Logs/DiagnosticReports" \
+              "$HOME/Library/Developer/CoreSimulator/Devices/$phone/data/Library/Logs/CrashReporter"; do
+    if [ -d "$path" ]; then
+      find "$path" -maxdepth 3 -type f -name 'TouchRis2*' -exec cp {} "$screens/" \;
+    fi
+  done
+  xcrun simctl spawn "$phone" log show --last 5m --style compact --info \
+    --predicate 'process == "TouchRis2" OR eventMessage CONTAINS[c] "org.ld0.lanternduel" OR eventMessage CONTAINS[c] "TouchRis2"' \
+    >"$screens/launch-system.log" 2>&1
+  xcrun simctl spawn "$phone" launchctl list | awk '/TouchRis2|lanternduel/' >"$screens/launch-processes.log"
+  tail -45 "$screens/app.stderr.log" "$screens/launch-system.log" 2>/dev/null
+  python3 - "$screens" <<'PYCRASH'
+import json, pathlib, sys
+for file in pathlib.Path(sys.argv[1]).glob('*.ips'):
+    try:
+        _, body = file.read_text().split('\n', 1)
+        crash = json.loads(body)
+        print(file.name, crash.get('exception'), crash.get('termination'), crash.get('asi'))
+        for thread in crash.get('threads', []):
+            if thread.get('triggered'):
+                print([(frame.get('symbol'),frame.get('imageOffset')) for frame in thread.get('frames', [])[:15]])
+    except (OSError, ValueError):
+        pass
+PYCRASH
+  return "$status"
+}
+trap collect_diagnostics EXIT
+
+
 # AXe provides individual HID taps on CoreSimulator without requiring an XCTest session.
 curl --fail --location --retry 3 --output "$work/axe.tar.gz" \
   'https://github.com/cameroncooke/AXe/releases/download/v1.0.0/AXe-macOS-v1.0.0.tar.gz'
@@ -51,8 +86,20 @@ swiftc "$work/read-screen.swift" -o "$work/read-screen"
 
 xcodebuild build -project TouchRis2.xcodeproj -scheme TouchRis2 -configuration Debug \
   -destination "platform=iOS Simulator,id=$phone" -derivedDataPath "$work/build"
-xcrun simctl install "$phone" "$work/build/Build/Products/Debug-iphonesimulator/TouchRis2.app"
-xcrun simctl launch "$phone" org.ld0.lanternduel
+app="$work/build/Build/Products/Debug-iphonesimulator/TouchRis2.app"
+for file in Game/index.html Game/game.js Game/style.css TouchRis2 Info.plist; do test -s "$app/$file"; done
+xcrun simctl install "$phone" "$app"
+installed=$(xcrun simctl get_app_container "$phone" org.ld0.lanternduel app)
+ls -l "$installed/Game"
+launch=$(SIMCTL_CHILD_NSUnbufferedIO=YES xcrun simctl launch --stdout="$screens/app.stdout.log" --stderr="$screens/app.stderr.log" "$phone" org.ld0.lanternduel)
+echo "$launch" | tee "$screens/launch-process.log"
+pid=${launch##*: }
+sleep 5
+if ! ps -p "$pid" -o pid=,state=,comm= >>"$screens/launch-process.log"; then
+  echo "TouchRis process $pid exited during startup." >&2
+  xcrun simctl io "$phone" screenshot "$screens/home.png"
+  exit 1
+fi
 
 screen_word() {
   local file="$1" word="$2" attempt
