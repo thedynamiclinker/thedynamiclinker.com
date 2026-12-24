@@ -5,7 +5,7 @@ apps=[
     ('ancestral','org.rootenterprise.ancestral/.MainActivity','Task board','Overdue','Ancestral',
         'd5314c09eae61699171d34c04caefa145fdbd1c92cc9ceac58669e1c7a31ddaa','e48dd44809dbb89185f923e283a41052b1b0f845094620c1c003a215538ba511'),
     ('optimal','com.thedynamiclinker.optimal/.MainActivity','Sample budget','Price per m²','Optimal',
-        'f41a425259fa891f797b95afe762bdd616ca77e093b927433ca4f7085b98f992','c996ea1145eca5e907f031ac751b6d77ef44c9d04476cfcfe2ff9e94009743d1'),
+        '58337dfeb5b35b3b97ff910971db179f3a5969e625a871dedb749cbd61ed1f96','c996ea1145eca5e907f031ac751b6d77ef44c9d04476cfcfe2ff9e94009743d1'),
 ]
 apps=[entry for entry in apps if entry[0]==os.environ['TEST_APP']]
 assert len(apps)==1
@@ -18,8 +18,8 @@ if sys.argv[1]=='download':
         assert signer in sp.check_output([tool,'verify','--print-certs',str(path)]).decode()
         with zipfile.ZipFile(path) as z:
             key=next(k for k in z.namelist() if k.endswith('/workshop.js'))
-            assert hashlib.sha256(z.read(key)).hexdigest()==('eaa923a78c7a8e78d1a08adb2605fd04221886daf369bd9066c8116002191082' if app=='ancestral' else 'c042131bd202e5d8e2e9b8d43c45132551afa11d4d78ee5a9375704431d665f3')
-            assert b'ws-test-info' in z.read(key) and b'checkPlan' in z.read(key)
+            assert hashlib.sha256(z.read(key)).hexdigest()==('c09dda05a9b1911bf2241995b9d50aa388fd45165c06eb636890913ba4e1f998' if app=='ancestral' else '4f4a3bed2ed657137bfad138ac4683b388bf7f724f5fb48d0623f3863982b905')
+            assert b'FolderCards' in z.read(key) and b'ws-test-info' in z.read(key) and b'checkPlan' in z.read(key)
             assert not any(b'SignInFixture' in z.read(f) for f in z.namelist() if f.endswith('.dex'))
         print(name,'signed release and workshop confirmed')
     sys.exit(0)
@@ -103,7 +103,7 @@ for app,activity,title,proof,name,_,_ in apps:
     open_editor()
     look('Use credits after plan limits',True,True)
     look('100%',swipe=True)
-    look('Open ChatGPT Usage',swipe=True)
+    look('Check account and usage',swipe=True)
     look('Scorekeeper',True,True)
     look('Add to '+name,True,True)
     look('+1 Blue',True,True)

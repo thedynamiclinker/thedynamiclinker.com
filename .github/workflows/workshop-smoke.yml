@@ -2,7 +2,7 @@ name: Check installed Android tools
 on:
   push:
     branches: [checks/android-workshop]
-    paths: ['.github/workflows/workshop-smoke.yml', '.github/scripts/workshop-smoke.py']
+    paths: ['.github/workflows/workshop-smoke.yml', '.github/scripts/workshop-smoke.py', '.github/scripts/nostalgia-smoke.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,8 +13,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [ancestral, optimal]
+        app: [ancestral, optimal, nostalgia]
     env:
+      NOSTALGIA_SHA256: '8fb7f9d25adb405daad92723816bbe5fb484c409278dfaaa2dd1050b7767cd04'
+      NOSTALGIA_SIGNER_SHA256: 'f6f8e84900f3f8277e8333a43759d835109f13284176e47737d324d82b3f09c8'
       TEST_APP: ${{ matrix.app }}
     steps:
       - uses: actions/checkout@v6
@@ -22,7 +24,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: .github/scripts
       - name: Verify published APKs
-        run: python3 .github/scripts/workshop-smoke.py download
+        run: python3 .github/scripts/${{ matrix.app == 'nostalgia' && 'nostalgia-smoke.py' || 'workshop-smoke.py' }} download
       - name: Enable emulator acceleration
         run: sudo setfacl -m "u:$USER:rw" /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
@@ -32,4 +34,4 @@ jobs:
           profile: pixel_6
           target: default
           disable-animations: true
-          script: python3 .github/scripts/workshop-smoke.py device
+          script: python3 .github/scripts/${{ matrix.app == 'nostalgia' && 'nostalgia-smoke.py' || 'workshop-smoke.py' }} device
