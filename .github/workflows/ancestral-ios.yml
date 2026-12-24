@@ -1,0 +1,91 @@
+name: Publish Ancestral for iPhone and iPad
+on:
+  push:
+    branches: [deploy/ancestral-ios]
+    paths: ['.github/ancestral-ios/candidate.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ancestral-ios-downloads
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/deploy/ancestral-ios'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      commit: ${{ steps.plan.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ancestral-ios
+      - name: Verify that the exact native build passed on Ancestral main
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          plan=.github/ancestral-ios/candidate.json
+          commit=$(jq -er '.commit | strings | select(test("^[a-f0-9]{40}$"))' "$plan")
+          run=$(jq -er '.run | numbers | select(. > 0 and floor == .)' "$plan")
+          gh api "repos/new-human-shell/ancestral/actions/runs/$run" |
+            jq -e --arg sha "$commit" '.head_sha == $sha and .conclusion == "success" and .path == ".github/workflows/ios.yml" and .event == "push" and .head_branch == "main"'
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+        with:
+          repository: new-human-shell/ancestral
+          ref: ${{ steps.plan.outputs.commit }}
+          path: app-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          repository: new-human-shell/ancestral
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.plan.outputs.run }}
+          name: ancestral-ios
+          path: bundle/downloads
+      - name: Prepare the Safari app and personal-signing downloads
+        env:
+          SOURCE: ${{ steps.plan.outputs.commit }}
+        run: |
+          set -euo pipefail
+          python3 app-source/ios-web/build.py "$PWD/bundle/ancestral"
+          python3 .github/ancestral-ios/publish.py verify bundle "$SOURCE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coo-ancestral
+          path: bundle/
+          retention-days: 5
+          if-no-files-found: error
+  publish:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ancestral-ios
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          path: hub
+          sparse-checkout: site/yhwh/ios
+      - uses: actions/download-artifact@v4
+        with:
+          name: coo-ancestral
+          path: bundle
+      - name: Publish only Ancestral's files and COO card on the current hub
+        env:
+          SOURCE: ${{ needs.prepare.outputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 .github/ancestral-ios/publish.py promote bundle hub "$SOURCE"
+          gh workflow run publish-hub.yml --ref master
