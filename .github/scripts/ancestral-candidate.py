@@ -8,7 +8,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import time
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 REPO = 'new-human-shell/ancestral'
 DIR = Path('.github/ancestral')
@@ -68,15 +68,20 @@ def confirm_device_test(candidate):
     raise RuntimeError('Android inbox test is still running')
 
 
+def public_url(url):
+    return urlopen(Request(url, headers={'User-Agent': 'Ancestral release check',
+                                         'Cache-Control': 'no-cache'}), timeout=35)
+
+
 def verify(candidate):
     digest = (TEMP / 'ancestral-digest').read_text().strip()
     for origin in HOSTS:
         for attempt in range(8):
             try:
-                with urlopen(origin + PAGE_PATH, timeout=35) as response:
+                with public_url(origin + PAGE_PATH) as response:
                     if f'href="{APK_PATH}"' not in response.read().decode():
                         raise ValueError('Catalog is missing the Ancestral download')
-                with urlopen(origin + PAGE_PATH + 'updates.json', timeout=35) as response:
+                with public_url(origin + PAGE_PATH + 'updates.json') as response:
                     feed = json.load(response)
                 rows = [r for r in feed['apps'] if r['packageName'] == PACKAGE]
                 if (len(rows) != 1 or rows[0]['versionCode'] != candidate['version_code']

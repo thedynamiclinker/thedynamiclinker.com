@@ -174,7 +174,9 @@ def publish(work):
         time.sleep(5)
     else:
         raise RuntimeError('Could not verify release on both hosts')
-    api['put'](ns, RELEASE, dict(code=plan['code'], sha256=digest, signer=signer, sha=candidate['commit'], publisher=os.environ['GITHUB_SHA'], run=candidate['run_id']))
+    if not record or record.get('sha256') != digest or record.get('sha') != candidate['commit']:
+        api['put'](ns, RELEASE, dict(code=plan['code'], sha256=digest, signer=signer,
+                                     sha=candidate['commit'], publisher=os.environ['GITHUB_SHA'], run=candidate['run_id']))
     (api['TEMP'] / 'ancestral-digest').write_text(digest)
     print(f"Verified both hosts, {PACKAGE} code {plan['code']} SHA256 {digest} signer {signer}")
 
