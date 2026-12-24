@@ -2,7 +2,7 @@ name: Build a signed suite update
 on:
   push:
     branches: ['build/android-suite-*']
-    paths: ['.github/android-suite/candidate.json']
+    paths: ['.github/android-suite/candidate.json', '.github/workflows/suite-candidate.yml']
 permissions:
   contents: read
   actions: read
@@ -54,6 +54,17 @@ jobs:
           repository: ${{ needs.plan.outputs.repo }}
           ref: ${{ needs.plan.outputs.source }}
           path: app
+      - name: Check out pinned health dictionary and headers
+        if: needs.plan.outputs.app == 'health'
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          repository: new-human-shell/yhwh-el
+          ref: 521d2a00725f71b4e46d2e853aa1070aee309704
+          path: app/src/yhwh-el
+          sparse-checkout: |
+            etc/default
+            include
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
         with:
           node-version: '24'
