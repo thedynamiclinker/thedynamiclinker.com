@@ -44,16 +44,35 @@ jobs:
           done
       - name: Enable Android virtualization
         run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - name: Boot Android 17 and wait for an interactive system
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          "$sdk/sdkmanager" 'platform-tools' 'emulator' 'system-images;android-37.0;google_apis;x86_64' > "$RUNNER_TEMP/android-sdk.log"
+          echo no | "$sdk/avdmanager" create avd --force -n yhwhtest --package 'system-images;android-37.0;google_apis;x86_64' --device pixel_2
+          "$ANDROID_HOME/platform-tools/adb" start-server
+          "$ANDROID_HOME/emulator/emulator" -avd yhwhtest -port 5554 -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -no-metrics -memory 4096 -cores 2 > "$RUNNER_TEMP/android17-boot.log" 2>&1 &
+          emulator_pid=$!
+          for i in $(seq 1 140); do
+            kill -0 "$emulator_pid" || { tail -70 "$RUNNER_TEMP/android17-boot.log"; exit 1; }
+            boot=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') || true
+            if [ "$boot" = 1 ] && adb shell cmd package path android >/dev/null &&
+               adb shell wm dismiss-keyguard && adb shell input keyevent KEYCODE_HOME; then
+              adb shell getprop ro.build.fingerprint
+              adb shell settings put global window_animation_scale 0
+              adb shell settings put global transition_animation_scale 0
+              adb shell settings put global animator_duration_scale 0
+              exit 0
+            fi
+            sleep 4
+          done
+          tail -70 "$RUNNER_TEMP/android17-boot.log"
+          adb logcat -d -b crash | tail -70
+          exit 1
       - name: Exercise trust setup, Android confirmation, and subsequent suite updates
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
-        with:
-          api-level: '37.0'
-          system-image-api-level: '37.0'
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          script: python3 .github/android-suite/exercise-updates-android17.py --mobile "$RUNNER_TEMP/signed-updates/yhwh-mobile.apk" --health "$RUNNER_TEMP/health-base.apk" --weather "$RUNNER_TEMP/weather-base.apk" --report "$RUNNER_TEMP/suite-install-proof.json"
+        run: |
+          python3 .github/android-suite/exercise-updates-android17.py --mobile "$RUNNER_TEMP/signed-updates/yhwh-mobile.apk" --health "$RUNNER_TEMP/health-base.apk" --weather "$RUNNER_TEMP/weather-base.apk" --report "$RUNNER_TEMP/suite-install-proof.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
