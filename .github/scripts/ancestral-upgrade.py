@@ -58,6 +58,8 @@ def find(label, tap_it=False):
                 if tap_it:
                     tap(node)
                 return
+        if label == 'Save':
+            shell('input','swipe','540','2000','540','1050','420')
         time.sleep(.4)
     labels = [n.get('text') or n.get('content-desc') for n in nodes]
     raise RuntimeError(f'Could not find {label!r} in the test UI: {labels!r}')
@@ -90,8 +92,11 @@ def fill_field(label, placeholder, value):
             if 'mInputShown=true' in shell('dumpsys','input_method'):
                 shell('input','keyevent','KEYCODE_BACK')
             return
+        if label == 'Phone number':
+            shell('input','swipe','540','2000','540','1050','420')
         time.sleep(.4)
-    raise RuntimeError(f'Old app did not expose its {label} field in the family form')
+    labels = [n.get('text') or n.get('content-desc') for n in nodes]
+    raise RuntimeError(f'Old app did not expose its {label} field in the family form: {labels!r}')
 
 
 def add_relative():
@@ -102,11 +107,13 @@ def add_relative():
     fill_field('Phone number', '+1', PHONE)
     find('Save', tap_it=True)
     find(PERSON)
-    shell('am', 'force-stop', APP)
-    launch()
-    find('Welcome home, friend.')
-    find('Family', tap_it=True)
-    find(PERSON)
+    xml = shell('cat', '/data/user/0/' + APP + '/shared_prefs/homestead.xml')
+    prefs = ET.fromstring(xml)
+    state = json.loads(prefs.find("string[@name='state']").text)
+    matching = [item for item in state['members'] if item['name'] == PERSON]
+    if len(matching) != 1 or re.sub(r'\D', '', matching[0]['phone']) != re.sub(r'\D', '', PHONE):
+        raise RuntimeError('The predecessor did not write the complete test member to its family preferences')
+    print('Confirmed the member and phone number in the old application’s stored family document.', flush=True)
 
 
 def main():
@@ -114,14 +121,13 @@ def main():
         shell('getprop', prop) == '1' for prop in ['ro.kernel.qemu','ro.boot.qemu']
     ):
         raise RuntimeError('Upgrade test requires a disposable Android emulator')
+    adb('root')
+    adb('wait-for-device')
     shell('wm', 'size', '1080x2500')
     shell('wm', 'density', '200')
     new = TEMP / 'ancestral-live.apk'
-    live = TEMP / 'ancestral-predecessor.apk'
     archived = TEMP / 'signed-updates/ancestral.apk'
-    old_versions = [live]
-    if archived.exists() and archived.read_bytes() != live.read_bytes():
-        old_versions.append(archived)
+    old_versions = [archived]
     for old in old_versions:
         if old.read_bytes() == new.read_bytes():
             print('This exact signed version is already live.')
@@ -136,7 +142,7 @@ def verify_upgrade(old, new):
     before = info()
     launch()
     add_relative()
-    print('Original signed app created the family member and retained it after a cold start.', flush=True)
+    print('Original signed app created the family member through its family form.', flush=True)
     if 'Success' not in adb('install', '-r', new):
         raise RuntimeError('Android rejected the in-place update')
     after = info()

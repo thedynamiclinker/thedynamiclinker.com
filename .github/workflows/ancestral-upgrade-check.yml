@@ -1,0 +1,58 @@
+name: Verify the archived Ancestral Android upgrade
+on:
+  push:
+    branches: [checks/ancestral-inbox-upgrade]
+    paths:
+      - '.github/scripts/ancestral-upgrade.py'
+      - '.github/workflows/ancestral-upgrade-check.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            .github/ancestral
+      - uses: actions/checkout@v6
+        with:
+          ref: 69b266eb2a8e08f76701913a3d587342997e0627
+          path: archived
+          persist-credentials: false
+          sparse-checkout: |
+            .github/general-mobile
+            .github/scripts
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51529200536
+          name: native-candidate-ancestral
+          path: ${{ runner.temp }}/signed-and-pinned
+      - name: Open the archived signed APK and verify the published APK
+        env:
+          APP_ID: ancestral
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 archived/.github/general-mobile/rollout.py restore
+          cd "$RUNNER_TEMP"
+          echo '62cc123e9edc00443df77a4c86b87dafa32b8a1838caedd8c3bcd93f8e0a94a6  signed-updates/ancestral.apk' | sha256sum -c -
+          curl -fsSL --retry 3 -A 'Ancestral release check' https://thedynamiclinker.com/yhwh/android/ancestral.apk -o ancestral-live.apk
+          echo '782527aedfbac6d8bec5b93be9e20e84ceecd66a19549d7e414e0522b70bc344  ancestral-live.apk' | sha256sum -c -
+          sha256sum ancestral-live.apk | cut -d' ' -f1 > ancestral-digest
+      - name: Enable KVM on the disposable runner
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - name: Test the upgrade from the signed 0.12.3 APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python3 .github/scripts/ancestral-upgrade.py
