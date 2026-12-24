@@ -47,7 +47,7 @@ JOURNAL = Path("mobile-proof-results.json")
 CANDIDATE_EDITOR = {'ancestral': '949de025e33a8fcddb8b5beb415bf640025f75945ce303bafc8178fc9f10de98', 'board': '41a6e9dc9098cd1ce065990906b63f61e90e1e0ef864c831af37619eaa2a4d3c', 'cloud': '76d05752a1ef3a5ad5c7cef31dde25f8b5ad335246b719d49357455d2b646389', 'health': '329e3b17c4f99cab10aa6811df58372171b82f8dcbc9e7c240ccd56ca7288d91', 'mobile': '916dce79458aa6e780033cdcaacfa0426b6cbf5ad4becd29f085d829a492ed05', 'nostalgia': 'b41da19ec6c08cff84d8da0bc1f2f4e108f77d391ce0a7fbfbe0a8aec0e5a9dd', 'optimal': 'b51fafdb75f29490e9b12fd702ff72999f45246c6fe720d6e1551472893a7cd3', 'weather': 'd61f9251b4d26711a0e99784d3b8098a2e7d7d05a60f086a5bf07e1c127416c0'}
 CANDIDATE_VERSION = {
     "mobile": ("1.10.2", "21"), "weather": ("2.3.1", "15"), "board": ("1.11.1", "115"),
-    "cloud": ("2.5.1", "109"), "health": ("2.3.1", "17"), "ancestral": ("0.12.1", "17"),
+    "cloud": ("2.5.1", "109"), "health": ("2.3.2", "18"), "ancestral": ("0.12.1", "17"),
     "optimal": ("1.8.1", "21"), "nostalgia": ("1.3.1", "15"),
 }
 
