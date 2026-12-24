@@ -34,8 +34,8 @@ jobs:
     uses: ./.github/workflows/general-mobile-one.yml
     with:
       app: ${{ matrix.app }}
-      source: ${{ matrix.sha }}
-      build_run: ${{ matrix.reuse_run }}
+      stage_run: ${{ matrix.stage }}
+      proof_run: ${{ matrix.proof }}
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

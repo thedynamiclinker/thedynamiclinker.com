@@ -13,6 +13,7 @@ import time
 import uuid
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
+from import_visual import import_confirmation
 
 FILES = {
     'mobile': ('yhwh-mobile.apk', 'YHWH Mobile'),
@@ -113,6 +114,14 @@ def find(nodes,labels=(),rids=(),owner=None):
         if rid in rids or any(s.casefold() in accepted for s in names):
             return (str(x),str(y))
 
+def agent_action(rows):
+    labels=['Connect agent','▣ Connect agent','Agent tools','Talk to agent','Agent connected','Open agent workshop']
+    # Some Android Buttons combine the human-readable title and subtitle in a single SpannableString.
+    for names,rid,x,y,pkg in rows:
+        titles=[s.splitlines()[0].strip() for s in names if s and s.splitlines()]
+        point=find([(titles,rid,x,y,pkg)],labels,['agent-connect','loom-agent','health_agent'])
+        if point:return point
+
 def wait_for(labels=(),rids=(),seconds=28,scroll=False,owner=None,tap=False):
     end=time.monotonic()+seconds
     tries=0
@@ -129,6 +138,17 @@ def wait_for(labels=(),rids=(),seconds=28,scroll=False,owner=None,tap=False):
 
 def tap(*labels,**kwargs): wait_for(labels,**kwargs,tap=True)
 def see(*labels,**kwargs): wait_for(labels,**kwargs)
+
+def confirm_file_import():
+    deadline=time.monotonic()+42
+    while time.monotonic()<deadline:
+        rows=ui()
+        point=find(rows,['Replace all'],['ws-replace']) or import_confirmation(rows)
+        if point:
+            shell('input','tap',*point)
+            return
+        time.sleep(.4)
+    raise RuntimeError('File import confirmation was not found in the workshop or on the screen')
 
 def open_launcher(pkg):
     comp=shell('cmd','package','resolve-activity','--brief','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER',pkg)
@@ -150,6 +170,18 @@ def navigate(pkg,app,feature,importing,launch=True):
         signature=', '.join((r[0][0] or r[0][1] or r[1])[:70] for r in rows if any(r[0]) or r[1])
         if signature!=logged:
             note('Visible '+app+': '+signature[:900]);logged=signature
+        if app=='mobile':
+            if find(rows,['Review permissions?']):
+                later=find(rows,['Later'])
+                if later:shell('input','tap',*later);time.sleep(.4);continue
+            special=find(rows,['Allow access to manage all files','Allow managing all files'],owner='com.android.settings')
+            own=find(rows,['YHWH Mobile','YHWH'],owner='com.android.settings')
+            if own and special:
+                # The file-manager predecessor already requested this on the same QA emulator.
+                # Verify the real system app-op before using Back to return to its normal launcher.
+                if 'allow' not in shell('cmd','appops','get',pkg,'MANAGE_EXTERNAL_STORAGE').casefold():
+                    shell('input','tap',*special);time.sleep(.4)
+                shell('input','keyevent','4');time.sleep(.4);continue
         if importing:
             point=find(rows,['Import'],['ws-import'])
             if point: shell('input','tap',*point);return
@@ -162,11 +194,14 @@ def navigate(pkg,app,feature,importing,launch=True):
         if find(rows,['Agent workshop'],['ws-dialog','ws-ask','ws-send','ws-export']):
             shell('input','swipe','400','1450','400','360','250')
             continue
+        if app=='board' and find(rows,['Import keyboard settings']):
+            skip=find(rows,['Skip for now'])
+            if skip:
+                shell('input','tap',*skip);time.sleep(.4);continue
         # Health/Weather can present first-run permissions independent of the feature.
         p=find(rows,["Don’t allow","Don't allow"],['permission_deny_button'],'permissioncontroller')
         if p: shell('input','tap',*p);time.sleep(.4);continue
-        p=find(rows,['Connect agent','▣ Connect agent','Agent tools','Talk to agent','Agent connected','Open agent workshop'],
-               ['agent-connect','loom-agent','health_agent'])
+        p=agent_action(rows)
         if p and not reached_tools:
             shell('input','tap',*p);time.sleep(.6);continue
         state=str([(r[0],r[1]) for r in rows])
@@ -186,12 +221,17 @@ def check(app,apk,pkg,title,temp,surfaces,services):
     bundle={'format':'agent-snippets','version':1,'app':title,'items':[{'id':uuid.uuid4().hex,'enabled':True,'states':{},
         'tool':{'title':name,'place':'home','blocks':[{'type':'page','key':'instrument','label':'Launch '+name,'html':source}]}}]}
     surface_label='Registered interface '+name
+    visible_label='Studio '+bundle['items'][0]['id'][:6]
     surface=None
     if surfaces and app in ('ancestral','optimal'):
         surface={'kind':'dom','selector':'#brand','set':{'description':surface_label}}
     elif surfaces and app=='weather':
-        surface={'kind':'native','selector':{'type':'Button','text':'Connect agent'},'set':{'description':surface_label}}
-    if surface: bundle['items'][0]['tool']['surface']=[surface]
+        surface={'kind':'native','selector':{'activity':'WeatherActivity','type':'Button','text':'Connect agent\nPersonalize your forecast'},'set':{'description':surface_label}}
+    if surface:
+        bundle['items'][0]['tool']['surface']=[surface]
+        if app in ('ancestral','optimal'):
+            selector='.hero-copy p' if app=='ancestral' else '#modes button[data-mode="art"]'
+            bundle['items'][0]['tool']['surface'].append({'kind':'dom','selector':selector,'set':{'text':visible_label}})
     path.write_text(json.dumps(bundle))
     basename=shell('pm','path',pkg)
     route=next((p[len('package:'):] for p in basename.splitlines() if p.endswith('/base.apk')),None)
@@ -214,7 +254,7 @@ def check(app,apk,pkg,title,temp,surfaces,services):
         tap('Show roots','Open navigation drawer','Show navigation drawer',rids=['drawer_handle'])
         tap('Downloads')
         tap(filename)
-    tap('Replace all',rids=['ws-replace'],scroll=True)
+    confirm_file_import()
     see('Snippet set replaced.',seconds=35)
     note(app+': installed bundle acknowledged by the workshop')
     # Close the workshop, then test the installed button while still in the same process.
@@ -252,7 +292,9 @@ def check(app,apk,pkg,title,temp,surfaces,services):
     see('Saved checks 1')
     if surface:
         open_launcher(pkg)
-        see(surface_label,scroll=True)
+        see(surface_label,seconds=45)
+        if app in ('ancestral','optimal'):
+            see(visible_label,seconds=30)
     return {'batteryCharging':service_value,'surfaceChange':surface['kind'] if surface else None,'sha256':digest(apk),'featureId':bundle['items'][0]['id'],'publicImport':True,'featureActivity':True,
             'contactsPermissionDenied':True,'contactsPermissionGranted':True,'queriedContactsProvider':True,
             'accelerometerRead':True,'coldRestartPersisted':True,'modelRequests':0}

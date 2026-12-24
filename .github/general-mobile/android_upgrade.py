@@ -7,6 +7,7 @@ import re
 import shlex
 import subprocess
 import time
+import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parent
@@ -46,6 +47,53 @@ def inspect(package, code, name):
     return created[1].strip(), uid[1]
 
 
+def deny_startup_dialog():
+    # On a fresh test emulator an Android runtime permission can own the top
+    # Activity, including while an in-place upgrade stops its requesting app.
+    raw=adb("exec-out","uiautomator","dump","/dev/tty")
+    a,b=raw.find("<hierarchy"),raw.rfind("</hierarchy>")
+    if a<0 or b<0:
+        return False
+    for node in ET.fromstring(raw[a:b+12]).iter("node"):
+        if not node.get("package","").endswith(".permissioncontroller"):
+            continue
+        if node.get("resource-id","").split("/")[-1]!="permission_deny_button":
+            continue
+        pts=[int(x) for x in re.findall(r"-?\d+",node.get("bounds",""))]
+        if len(pts)!=4:
+            continue
+        shell("input","tap",str((pts[0]+pts[2])//2),str((pts[1]+pts[3])//2))
+        print("Dismissed Android's optional first-run permission on the test emulator.",flush=True)
+        return True
+    return False
+
+
+def enable_file_manager_storage(package, activities):
+    if package!="org.rootenterprise.yhwhmobile" or "AppManageExternalStorageActivity" not in activities:
+        return False
+    text=adb("exec-out","uiautomator","dump","/dev/tty")
+    a,b=text.find("<hierarchy"),text.rfind("</hierarchy>")
+    if a<0 or b<0:return False
+    nodes=[n for n in ET.fromstring(text[a:b+12]).iter("node") if n.get("package")=="com.android.settings"]
+    labels=" ".join(n.get("text","")+" "+n.get("content-desc","") for n in nodes).casefold()
+    if not any(t in labels for t in ("all files access","manage all files","allow access to manage all files")):return False
+    switches=[n for n in nodes if n.get("checkable")=="true" and ("switch" in n.get("class","").lower() or "switch" in n.get("resource-id","").lower())]
+    if not switches:switches=[n for n in nodes if n.get("checkable")=="true"]
+    if len(switches)!=1:
+        shell("input","keyevent","4")
+        print("Dismissed the file manager's optional all-files access page on the test emulator.",flush=True)
+        return True
+    control=switches[0]
+    if control.get("checked")!="true":
+        pts=[int(x) for x in re.findall(r"-?\d+",control.get("bounds",""))]
+        if len(pts)!=4:return False
+        shell("input","tap",str((pts[0]+pts[2])//2),str((pts[1]+pts[3])//2))
+        time.sleep(.5)
+    shell("input","keyevent","4")
+    print("Returned from Android's per-app all-files switch for the file manager on the empty test emulator.",flush=True)
+    return True
+
+
 def launch(package):
     shell("am", "force-stop", package)
     reply = shell("cmd", "package", "resolve-activity", "--brief",
@@ -56,7 +104,9 @@ def launch(package):
     reply = shell("am", "start", "-W", "-a", "android.intent.action.MAIN", "-c",
                   "android.intent.category.LAUNCHER", "-n", components[0])
     assert "Status: ok" in reply and "Error:" not in reply, f"Launch failed for {package}: {reply}"
-    deadline = time.monotonic() + 15
+    deadline = time.monotonic() + 32
+    denied=0
+    retried=False
     stable_pid = None
     observed = 0
     while time.monotonic() < deadline:
@@ -70,8 +120,23 @@ def launch(package):
                   if re.search(r"(?:topResumedActivity|mResumedActivity|ResumedActivity|mLastPausedActivity|mLastPausedHistoryRecord)",line)]
         visible = any(package + "/" in line and "Paused" not in line for line in owners)
         consent = any(("permissioncontroller/" in line or "packageinstaller/" in line) and "Paused" not in line for line in owners)
-        behind_consent = consent and any(package + "/" in line and "Paused" in line for line in owners)
-        if pid and (visible or behind_consent):
+        if denied<3 and any("com.android.settings/" in line and "Paused" not in line for line in owners) and enable_file_manager_storage(package,activities):
+            denied+=1
+            observed=0
+            time.sleep(.7)
+            continue
+        if consent and denied<3 and deny_startup_dialog():
+            denied+=1
+            observed=0
+            time.sleep(.6)
+            continue
+        if denied and not pid and not consent and not retried:
+            # A stale dialog may have belonged to the previous process version.
+            again=shell("am","start","-W","-n",components[0])
+            assert "Status: ok" in again and "Error:" not in again, f"Launcher did not resume: {again}"
+            retried=True
+            continue
+        if pid and visible:
             observed = observed + 1 if stable_pid == pid else 1
             stable_pid = pid
             if observed >= 3:
