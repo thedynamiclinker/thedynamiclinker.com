@@ -1,0 +1,142 @@
+name: Stage two private Android update candidates
+on:
+  push:
+    branches: [checks/private-weather-board]
+    paths: ['.github/workflows/private-weather-board.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  candidate:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/checks/private-weather-board'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: weather
+            repo: new-human-shell/yhwh-weather
+            run: 51493306356
+            source: 06b8a08e089386efc38653160ad8be1dece6da14
+            signer_ref: 9a6ca3f5977d90b135c29e738cd1447970305d24
+            channel: yhwh-weather-2
+            package: com.thedynamiclinker.yhwh.weather.agent
+            code: 15
+            signer: 979d9527ac226668423366ab461bcb26fdc1bd5c20d6ae12a17fd64a7ab7927a
+            workshop: d61f9251b4d26711a0e99784d3b8098a2e7d7d05a60f086a5bf07e1c127416c0
+            artifact: weather-unsigned
+            file: weather-unsigned.apk
+          - app: weboard
+            repo: new-human-shell/the-we-board
+            run: 51493296055
+            source: ce8dbf8c64048ecebe91cace492bfc19a71098cb
+            signer_ref: 26be5b9a1bbb15d8cd9a745d045926444a48e99b
+            channel: weboard
+            package: org.weboard.ime.preview
+            code: 115
+            signer: 1b23f541f412bfd212633af47385eb7f93ec261ccefab2827cfa267b0efc4190
+            workshop: 41a6e9dc9098cd1ce065990906b63f61e90e1e0ef864c831af37619eaa2a4d3c
+            artifact: android-preview
+            file: preview.apk
+    env:
+      APP: ${{ matrix.app }}
+      REPO: ${{ matrix.repo }}
+      RUN: ${{ matrix.run }}
+      SOURCE: ${{ matrix.source }}
+      CHANNEL: ${{ matrix.channel }}
+      PACKAGE: ${{ matrix.package }}
+      CODE: ${{ matrix.code }}
+      SIGNER: ${{ matrix.signer }}
+      WORKSHOP: ${{ matrix.workshop }}
+      ARTIFACT: ${{ matrix.artifact }}
+      APK_FILE: ${{ matrix.file }}
+    steps:
+      - name: Check out the exact existing release signer
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.signer_ref }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify the original successful source build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          gh api "repos/$REPO/actions/runs/$RUN" | jq -e --arg sha "$SOURCE" --arg repo "$REPO"             '.head_sha == $sha and .head_repository.full_name == $repo and .head_branch == "master" and .event == "push" and .conclusion == "success"'
+          gh run download "$RUN" --name "$ARTIFACT" --repo "$REPO" --dir "$RUNNER_TEMP/source"
+          test -f "$RUNNER_TEMP/source/$APK_FILE" && test ! -L "$RUNNER_TEMP/source/$APK_FILE"
+          actual=$(unzip -p "$RUNNER_TEMP/source/$APK_FILE" assets/agent/workshop.js | sha256sum | cut -d' ' -f1)
+          test "$actual" = "$WORKSHOP"
+          if [[ "$APP" == weather ]]; then
+            echo "0f18295c4879ab116dca9ddada86a920ede45b6d23ee1fcc99b1d25ee7970636  $RUNNER_TEMP/source/$APK_FILE" | sha256sum -c -
+          fi
+          cat > "$RUNNER_TEMP/recipient.pem" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEMzCCApugAwIBAgIUQj3/I2tzQLhCdxxVJtbUsbhuHuwwDQYJKoZIhvcNAQEL
+          BQAwKTEnMCUGA1UEAwweTW9iaWxlIGNhbmRpZGF0ZSB0ZXN0IGRlbGl2ZXJ5MB4X
+          DTI2MTIyNDAyNDgyNloXDTI2MTIyNzAyNDgyNlowKTEnMCUGA1UEAwweTW9iaWxl
+          IGNhbmRpZGF0ZSB0ZXN0IGRlbGl2ZXJ5MIIBojANBgkqhkiG9w0BAQEFAAOCAY8A
+          MIIBigKCAYEAuqxvtvHeyQBkWSY4ypBnlA5Qr9JGMvOmR4YQdqiXD1UXrUNV0Ncg
+          4F2532qVjRCxilX8EynZZ7nAd3FK8c2kOhHgbKGlhKKbdSxW5b71T6f/xubKan7N
+          vFJ7436KO/zij5tgHwj6ZA52oarPjKHi8GuwXz81ntt7uV/m4cwrcjvxf95F06yK
+          RHTPM/7wIhdXmvMkwXvs1CBcHesz56WsZGq20ws0EKtJHMnuXBgM/qxn1byVE905
+          IOWqRiYgH9tLXrfJnIoDsik4JNZ6IV47OXqoelzvO4rihdyXJ/Kx5FmxXlKWuJ47
+          NO5/VD5y3NFElDnaLpEGHdlEtZUDhwsC0ro7Wn02009jZyDize4ShsudmXxA0n7/
+          mcJD+M4kC/60hg9PjSwwC+3mu6mGHqL6/Z5y+9l9MbemMzdRzzuwwfJBWiPOtcgQ
+          5CEWathAJT4Xh/CTCRHTndjcNeCQ+wtOESCPa3sf+A8EDfdrlyedTWEMJMgeo2qL
+          EhSShBlyoBBRAgMBAAGjUzBRMB0GA1UdDgQWBBRD5OsLMwq9NUZg4MwBtITJeeLk
+          gDAfBgNVHSMEGDAWgBRD5OsLMwq9NUZg4MwBtITJeeLkgDAPBgNVHRMBAf8EBTAD
+          AQH/MA0GCSqGSIb3DQEBCwUAA4IBgQCfGmpz1/XWRwXEu5oxf+K/bUO6nDtmHSKK
+          Uzw2XYihfa+hzgONLsoQDo42dsJIL7F67TiQ7t9VFwp9pU4yNgAmngxBjJBgHGLF
+          hkvbiOr9TL1S1w71ZgmPR/y/f7LfxgNWs1UNHBtvH4b0jnjqUH8LwWjVpp9Kn/wq
+          4gMjVJKvxuVUmW3/KlvGBimiKiyrVD3HtFbBp538RS5TF9hYi0nmVkovZcJpIMXc
+          TifrXizURHmD21NlF7m8HyRptZZX7tWA8S9nzg2zxrKf4X7zENLA7n2HLy6P5JJi
+          EQG1ThVeSznNo5/E723bChnCQr1eI5V8/BBhtQbpQc2C22nlKrb6YDVfnemLTl2s
+          1SOfo5Va2WhFcc6fLNwrOV+FeSXtCWotJb/XwsrY7QTbfloaoZmbzutgRZP1C4gb
+          03epZm6RPXpY0e4JdB4dhQfvYjQVgdJ6pT7e2ZnsF4aLuxUkKwuLvt5mGJCDhH1x
+          HIb7bfWT96pRLphw0aiwDh+gNozBDeg=
+          -----END CERTIFICATE-----
+          PEM
+          expected='2F:39:42:60:02:EC:22:4D:FB:86:85:E5:C0:84:F8:E6:49:DC:03:42:9F:18:85:26:51:B2:B2:75:10:D6:A3:B2'
+          test "$(openssl x509 -noout -sha256 -fingerprint -in "$RUNNER_TEMP/recipient.pem" | cut -d= -f2)" = "$expected"
+      - name: Sign with the existing channel identity and seal the APK
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import os, runpy, subprocess
+          from pathlib import Path
+          api = runpy.run_path('.github/scripts/android-previews.py')
+          root = Path(os.environ['RUNNER_TEMP'])
+          src = root / 'source' / os.environ['APK_FILE']
+          dest = root / 'candidate.apk'
+          expected = (os.environ['PACKAGE'], int(os.environ['CODE']))
+          if api['metadata'](src) != expected:
+              raise SystemExit('Wrong package or version')
+          api['run'](api['tools']('zipalign'), '-c', '4', src)
+          try:
+              api['sign'](api['storage'](), os.environ['CHANNEL'], src, dest)
+              cert = api['certificate'](dest)
+              if cert != os.environ['SIGNER'] or api['metadata'](dest) != expected:
+                  raise SystemExit('Wrong signed APK')
+              subprocess.run(['openssl','cms','-encrypt','-binary','-aes-256-cbc','-outform','DER',
+                              '-in',str(dest),'-out',str(root/'candidate.cms'),str(root/'recipient.pem')],check=True)
+              print('PRIVATE CANDIDATE',os.environ['APP'],expected[1],api['sha'](dest),cert)
+          finally:
+              dest.unlink(missing_ok=True)
+          PY
+      - name: Return only the sealed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: private-${{ matrix.app }}
+          path: ${{ runner.temp }}/candidate.cms
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
