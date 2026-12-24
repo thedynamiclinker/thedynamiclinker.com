@@ -34,7 +34,14 @@ def ui():
     try:
         result = adb('exec-out', 'uiautomator', 'dump', '/dev/tty')
         doc = result[result.index('<hierarchy'):result.rindex('</hierarchy>')+12]
-        return list(ET.fromstring(doc).iter('node'))
+        nodes = list(ET.fromstring(doc).iter('node'))
+        if any("Quickstep isn't responding" in node.get('text', '') for node in nodes):
+            dismiss = next((node for node in nodes if node.get('text', '') == 'Close app'), None)
+            if dismiss is not None:
+                tap(dismiss)
+                launch()
+                return []
+        return nodes
     except (ValueError, ET.ParseError, subprocess.SubprocessError):
         return []
 
@@ -45,7 +52,7 @@ def tap(node):
 
 
 def find(label, tap_it=False):
-    end = time.monotonic() + 45
+    end = time.monotonic() + 80
     while time.monotonic() < end:
         nodes = ui()
         for node in nodes:
