@@ -171,6 +171,11 @@ if cmp -s "$screens/before-drop.png" "$screens/after-drop.png"; then
   echo 'Drop left the screen unchanged.' >&2
   exit 1
 fi
+# Start with a fresh round for the pause check. The computer can legitimately
+# finish the previous round while the simulator is recording and analyzing images.
+xcrun simctl terminate "$phone" org.ld0.lanternduel
+xcrun simctl launch "$phone" org.ld0.lanternduel
+tap_word fresh-practice Practice
 tap_word match Menu
 screen_word paused Resume
 tap_word pause-menu 'Main menu'
