@@ -52,12 +52,38 @@ def launch(package):
                   "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", package)
     components = [v.strip() for v in reply.splitlines() if v.strip().startswith(package+"/")]
     assert len(components) == 1, f"No single launcher in {package}: {reply}"
+    adb("logcat", "-c")
     reply = shell("am", "start", "-W", "-a", "android.intent.action.MAIN", "-c",
                   "android.intent.category.LAUNCHER", "-n", components[0])
     assert "Status: ok" in reply and "Error:" not in reply, f"Launch failed for {package}: {reply}"
-    time.sleep(1)
-    running = shell("ps", "-A", "-o", "NAME").splitlines()
-    assert any(p == package or p.startswith(package+":") for p in running), f"Launcher exited for {package}"
+    deadline = time.monotonic() + 15
+    stable_pid = None
+    observed = 0
+    while time.monotonic() < deadline:
+        time.sleep(.5)
+        # Android ps NAME presentation can truncate or pad long package names.
+        # pidof queries the whole process name. Require a stable live PID and an
+        # actual app Activity in Android's foreground stack across several samples.
+        pid = subprocess.run(["adb","shell","pidof",package], capture_output=True, text=True).stdout.strip()
+        activities = shell("dumpsys","activity","activities")
+        owners = [line.strip() for line in activities.splitlines()
+                  if re.search(r"(?:topResumedActivity|mResumedActivity|ResumedActivity|mLastPausedActivity|mLastPausedHistoryRecord)",line)]
+        visible = any(package + "/" in line and "Paused" not in line for line in owners)
+        consent = any(("permissioncontroller/" in line or "packageinstaller/" in line) and "Paused" not in line for line in owners)
+        behind_consent = consent and any(package + "/" in line and "Paused" in line for line in owners)
+        if pid and (visible or behind_consent):
+            observed = observed + 1 if stable_pid == pid else 1
+            stable_pid = pid
+            if observed >= 3:
+                break
+        else:
+            observed = 0
+    crash = adb("logcat","-d","-b","crash","-t","150")
+    if observed < 3 or re.search(r"(?:Process: |>>> )"+re.escape(package)+r"(?=[,: ]|$)",crash,re.M):
+        print("Launch result",package,reply,"process",pid,"foreground",owners,"crash buffer:",crash[-10000:],flush=True)
+        details = shell("dumpsys","activity","exit-info",package)
+        print("Recent process exits:",details[:3500],flush=True)
+        raise AssertionError("App failed to remain alive in foreground: "+package)
     return components[0]
 
 
