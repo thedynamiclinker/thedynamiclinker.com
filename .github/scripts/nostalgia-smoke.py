@@ -225,7 +225,7 @@ def install_custom():
 
 def choose_tree(roots):
     entered = submitted = drawer = False
-    names = [label for name in roots for label in (("Downloads", "Download") if name == "Download" else (name,))]
+    names = [alias for name in roots for alias in (("Downloads", "Download") if name == "Download" else (name,))]
     for step in range(25):
         nodes = snapshot()
         picker = [n for n in nodes if n.get("package", "").endswith(".documentsui")]

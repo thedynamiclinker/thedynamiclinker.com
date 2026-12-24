@@ -1,7 +1,7 @@
-name: Check installed Android tools
+name: Check installed Nostalgia tools
 on:
   push:
-    branches: [checks/android-workshop]
+    branches: [checks/nostalgia-android]
     paths: ['.github/workflows/workshop-smoke.yml', '.github/scripts/workshop-smoke.py', '.github/scripts/nostalgia-smoke.py']
   workflow_dispatch:
 permissions:
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [ancestral, optimal, nostalgia]
+        app: [nostalgia]
     env:
       NOSTALGIA_SHA256: '450f5cddd26ab8757e625dae4ef538b7d85d05d81a0621cbbdce9356fa275a30'
       NOSTALGIA_SIGNER_SHA256: 'f6f8e84900f3f8277e8333a43759d835109f13284176e47737d324d82b3f09c8'
