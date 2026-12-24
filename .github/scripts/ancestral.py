@@ -116,7 +116,7 @@ def publish(work):
         raise RuntimeError('Restore the existing release records')
     if record and (record['signer'] != signing['signer'] or record['code'] > plan['code']):
         raise RuntimeError('Refusing a signer change or downgrade')
-    source, signed = work / 'ancestral.apk', work / (APP + '.apk')
+    source, signed = work / 'unsigned.apk', work / (APP + '.apk')
     key = work / 'transport.pem'
     key.write_text(transport['key'])
     run('openssl', 'cms', '-decrypt', '-binary', '-inform', 'DER', '-in', ENVELOPE,
@@ -127,6 +127,10 @@ def publish(work):
     verify_bare(source)
     if api['metadata'](source) != (PACKAGE, plan['code']):
         raise ValueError('Unexpected ancestral package or version')
+    candidate = json.loads((DIR / 'candidate.json').read_text())
+    manifest = api['output'](api['tools']('aapt2'), 'dump', 'badging', source).splitlines()[0]
+    if plan['code'] != candidate['version_code'] or f"versionName='{candidate['version_name']}'" not in manifest.split():
+        raise ValueError('The candidate version differs from the built APK')
     run(api['tools']('zipalign'), '-c', '4', source)
     api['sign'](ns, APP, source, signed)
     signer, digest = api['certificate'](signed), api['sha'](signed)
@@ -141,6 +145,7 @@ def publish(work):
         old_package, old_code = api['metadata'](old)
         if old_package != PACKAGE or api['certificate'](old) != signer:
             raise RuntimeError('Another channel owns this download')
+        print(f'Previous APK verified: code {old_code}, signer {signer}, SHA256 {fingerprint(previous)}')
         if old_code >= plan['code'] and fingerprint(previous) != digest:
             raise RuntimeError('Refusing to replace a newer or different build')
     elif record:
@@ -157,7 +162,8 @@ def publish(work):
         time.sleep(5)
     else:
         raise RuntimeError('Could not verify release on both hosts')
-    api['put'](ns, RELEASE, dict(code=plan['code'], sha256=digest, signer=signer, sha=os.environ['GITHUB_SHA']))
+    api['put'](ns, RELEASE, dict(code=plan['code'], sha256=digest, signer=signer, sha=candidate['commit'], publisher=os.environ['GITHUB_SHA'], run=candidate['run_id']))
+    (api['TEMP'] / 'ancestral-digest').write_text(digest)
     print(f"Verified both hosts, {PACKAGE} code {plan['code']} SHA256 {digest} signer {signer}")
 
 

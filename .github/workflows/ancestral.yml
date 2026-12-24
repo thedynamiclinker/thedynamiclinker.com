@@ -2,17 +2,18 @@ name: Publish Ancestral
 on:
   push:
     branches: [deploy/ancestral]
-    paths: [".github/ancestral/release.json", ".github/workflows/ancestral.yml", ".github/scripts/ancestral.py"]
+    paths: ['.github/ancestral/candidate.json']
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: publish-ancestral
+  group: android-suite-production
   cancel-in-progress: false
 jobs:
   release:
     if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/deploy/ancestral' && !github.event.deleted
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       WRANGLER_SEND_METRICS: 'false'
       WRANGLER_HIDE_BANNER: 'true'
@@ -23,13 +24,24 @@ jobs:
           sparse-checkout: |
             .github/scripts
             .github/ancestral
+      - name: Download the exact tested Ancestral build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/ancestral-candidate.py
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          path: production
+          persist-credentials: false
+          sparse-checkout: |
+            .github/android-suite
+            .github/scripts
+            site/yhwh/android/mobile
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
-        if: hashFiles('.github/ancestral/release.json') != ''
         with:
           node-version: '24'
           package-manager-cache: false
       - name: Get the pinned Android download Worker
-        if: hashFiles('.github/ancestral/release.json') != ''
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
@@ -42,14 +54,15 @@ jobs:
           echo 'd40ce1ea3245078969412764a4360fb8100a74028b5260bfc2b7d42159eacf79  publisher/lib/cloudflare/apk-download.mjs' | sha256sum -c -
           npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
           echo "ROOT_WRANGLER=$RUNNER_TEMP/cli/node_modules/.bin/wrangler" >> "$GITHUB_ENV"
-      - name: Provision or sign and verify Ancestral APK
+      - name: Sign and publish Ancestral with its existing key
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 .github/scripts/ancestral.py
-      - name: Publish and verify only the unlisted Android catalog
-        if: hashFiles('.github/ancestral/release.json') != ''
+      - name: Refresh the production update catalog and verify both install links
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: python3 .github/scripts/ancestral-catalog.py
+        run: |
+          python3 production/.github/android-suite/catalog.py deploy
+          python3 .github/scripts/ancestral-candidate.py verify

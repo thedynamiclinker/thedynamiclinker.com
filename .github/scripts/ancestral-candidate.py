@@ -1,0 +1,75 @@
+"""Select an Ancestral APK by its successful app build. Confirm both published feed rows."""
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import time
+from urllib.request import urlopen
+
+REPO = 'new-human-shell/ancestral'
+DIR = Path('.github/ancestral')
+TEMP = Path(os.environ['RUNNER_TEMP'])
+PACKAGE = 'org.rootenterprise.ancestral'
+APK_PATH = '/yhwh/android/ancestral.apk'
+PAGE_PATH = '/yhwh/android/mobile/'
+HOSTS = ('https://thedynamiclinker.com', 'https://ld0.org')
+
+
+def github(path):
+    return json.loads(subprocess.check_output(['gh', 'api', f'repos/{REPO}/{path}']))
+
+
+def download(candidate):
+    run_id = candidate['run_id']
+    commit = candidate['commit']
+    if type(run_id) is not int or not re.fullmatch('[a-f0-9]{40}', commit):
+        raise ValueError('Invalid candidate commit or run')
+    run = github(f'actions/runs/{run_id}')
+    if (run['head_repository']['full_name'] != REPO or run['head_branch'] != 'main'
+            or run['head_sha'] != commit or run['path'] != '.github/workflows/android.yml'
+            or run['event'] != 'push' or run['conclusion'] != 'success'):
+        raise ValueError('Selected artifact must come from the exact successful Ancestral main build')
+    with TemporaryDirectory(dir=TEMP) as folder:
+        subprocess.run(['gh', 'run', 'download', str(run_id), '--repo', REPO,
+                        '--name', 'ancestral-release', '--dir', folder], check=True)
+        for name in ('release.json', 'ancestral.cms'):
+            source = Path(folder) / name
+            if not source.is_file() or source.is_symlink():
+                raise ValueError('Unexpected artifact layout: ' + name)
+            shutil.copyfile(source, DIR / name)
+    plan = json.loads((DIR / 'release.json').read_text())
+    if plan['code'] != candidate['version_code']:
+        raise ValueError('Selected package does not match the requested version')
+    print(f'Using Ancestral CI run {run_id} for commit {commit}, version {candidate["version_name"]}')
+
+
+def verify(candidate):
+    digest = (TEMP / 'ancestral-digest').read_text().strip()
+    for origin in HOSTS:
+        for attempt in range(8):
+            try:
+                with urlopen(origin + PAGE_PATH, timeout=35) as response:
+                    if f'href="{APK_PATH}"' not in response.read().decode():
+                        raise ValueError('Catalog is missing the Ancestral download')
+                with urlopen(origin + PAGE_PATH + 'updates.json', timeout=35) as response:
+                    feed = json.load(response)
+                rows = [r for r in feed['apps'] if r['packageName'] == PACKAGE]
+                if (len(rows) != 1 or rows[0]['versionCode'] != candidate['version_code']
+                        or rows[0]['versionName'] != candidate['version_name'] or rows[0]['sha256'] != digest
+                        or rows[0]['url'] not in {h + APK_PATH for h in HOSTS}):
+                    raise ValueError('Live Ancestral update does not match the signed package')
+                print(f'{origin}: install link and version {candidate["version_name"]} verified, SHA256 {digest}')
+                break
+            except (ValueError, KeyError, OSError):
+                if attempt == 7:
+                    raise
+                time.sleep(5)
+
+
+if __name__ == '__main__':
+    candidate = json.loads((DIR / 'candidate.json').read_text())
+    (verify if sys.argv[1:] == ['verify'] else download)(candidate)
