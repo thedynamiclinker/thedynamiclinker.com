@@ -1,0 +1,31 @@
+name: Check signed Nostalgia Maker runtime and Undo
+on:
+  push:
+    branches: [checks/nostalgia-tools]
+    paths: ['.github/workflows/nostalgia-tools.yml', '.github/scripts/nostalgia-tools.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    env:
+      NOSTALGIA_SHA256: "467093386132d1cff2c1a009d4555e6edd64dfc240e5af191fc8c1fe12f2c22f"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify signed Nostalgia Maker APK, signer and payload
+        run: python3 .github/scripts/nostalgia-tools.py download
+      - name: Enable emulator acceleration
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: default
+          disable-animations: true
+          script: python3 .github/scripts/nostalgia-tools.py device
