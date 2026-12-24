@@ -8,6 +8,7 @@ import re
 import subprocess
 import tempfile
 from zipfile import ZipFile
+from dex_bridge import verify as verify_bridge
 
 FILES={'mobile':'yhwh-mobile.apk','weather':'weather.apk','health':'yhwh-health.apk','cloud':'yhwh-cloud.apk',
        'board':'weboard.apk','ancestral':'ancestral.apk','optimal':'optimal.apk','nostalgia':'nostalgia.apk'}
@@ -35,7 +36,8 @@ def check(apk,app,dir):
         page=editor.split(b'const FeaturePages=',1)[1].split(b'return {valid,capabilities,request,mount,preflight}',1)[0]
         assert b'new Function(' not in page,(app,'preflight incompatible with deployed CSP')
         dex=[archive.read(n) for n in archive.namelist() if re.fullmatch(r'classes\d*\.dex',n)]
-        for marker in (b'Lapp/featurehost/FeaturePageActivity;',b'Lorg/yhwh/runtime/NativeCapabilities;',b'yhwh-feature-port',b'Content-Security-Policy',b'worker-src'):
+        bridge=verify_bridge(dex)
+        for marker in (b'Lapp/featurehost/FeaturePageActivity;',b'yhwh-feature-port',b'Content-Security-Policy',b'worker-src'):
             assert any(marker in d for d in dex) or any(marker in h for h in assets.values()), (app,marker)
         if app=='mobile':
             hermes=archive.read('assets/index.android.bundle')
@@ -53,7 +55,7 @@ def check(apk,app,dir):
             (location/core).write_bytes(archive.read('assets/'+core))
         (dir/(app+'.js')).write_bytes(editor)
         return {'file':apk.name,'apkSha256':sha256(apk.read_bytes()).hexdigest(),'editorSha256':sha256(editor).hexdigest(),
-                'agentAssetsInspected':len(assets)}
+                'agentAssetsInspected':len(assets),'androidJavascriptInterface':bridge}
 def main():
     p=argparse.ArgumentParser();p.add_argument('apk_dir',type=Path);p.add_argument('--receipt',type=Path)
     p.add_argument('--harness',type=Path,default=Path(__file__).resolve().parent.parent/'qa-dec24/verify_replies.cjs')
