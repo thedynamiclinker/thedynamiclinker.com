@@ -17,6 +17,8 @@
     .downloads { max-width: 42rem; }
     h1 { font-size: clamp(2.1rem, 7.5vw, 4.5rem); line-height: 1.08; }
     p { margin-block: 1rem 2.25rem; color: var(--root-muted); }
+    .suite-setup { display: flex; flex-wrap: wrap; gap: .8rem 1.25rem; align-items: center; margin-block: .75rem 1.25rem; }
+    .suite-setup a:first-child { display: inline-block; padding: .7rem 1rem; color: var(--root-bg); background: var(--root-accent); font-weight: 700; }
     .apk {
       display: flex;
       align-items: center;
@@ -48,6 +50,13 @@
   <main>
     <div class="wrap downloads">
       <h1>YHWH for Android</h1>
+      <!-- suite-setup -->
+      <div class="suite-setup">
+        <a href="/yhwh/android/yhwh-mobile.apk" download="yhwh-mobile.apk">Set up updates</a>
+        <a href="intent://suite/#Intent;scheme=yhwh-updates;package=org.rootenterprise.yhwhmobile;S.browser_fallback_url=https%3A%2F%2Fld0.org%2Fyhwh%2Fandroid%2Fyhwh-mobile.apk;end">Open installed updater</a>
+      </div>
+      <p>Install YHWH Mobile once to update your installed apps together.</p>
+      <!-- /suite-setup -->
       <p>Download an APK and open it on your Android phone to install.</p>
       <a class="apk" href="/yhwh/android/yhwh-mobile.apk" download="yhwh-mobile.apk">
         <img src="/assets/yhwh-app-icon.png" width="64" height="64" alt="">

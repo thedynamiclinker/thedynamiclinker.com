@@ -1,0 +1,41 @@
+name: Refresh the Android update catalog
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - .github/android-suite/baseline.json
+      - .github/android-suite/catalog.py
+      - .github/android-suite/catalog.mjs
+      - .github/workflows/android-suite-index.yml
+      - site/yhwh/android/mobile/index.html
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: android-suite-production
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/android-suite
+            site/yhwh/android/mobile
+      - name: Refresh verified packages on the production catalog
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EVENT: ${{ github.event_name }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          if [ "$EVENT" = schedule ]; then
+            python3 .github/android-suite/catalog.py deploy
+          else
+            python3 .github/android-suite/catalog.py deploy --redeploy
+          fi
