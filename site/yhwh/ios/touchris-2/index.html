@@ -74,12 +74,21 @@
         <div class="preview"><span>Next pair</span><canvas id="next-pair" width="40" height="20" aria-label="Next pair"></canvas></div>
         <p class="game-status" id="game-status" role="status"></p>
       </div>
-      <div class="control-pad" aria-label="Piece controls">
-        <button type="button" data-input="left" aria-label="Move left"><i class="glyph" data-icon="left" aria-hidden="true"></i><span>Left</span></button>
-        <button type="button" data-input="right" aria-label="Move right"><i class="glyph" data-icon="right" aria-hidden="true"></i><span>Right</span></button>
-        <button type="button" data-input="rotate" aria-label="Rotate pair"><i class="glyph" data-icon="rotate" aria-hidden="true"></i><span>Turn</span></button>
-        <button type="button" data-input="down" aria-label="Lower pair"><i class="glyph" data-icon="down" aria-hidden="true"></i><span>Lower</span></button>
-        <button type="button" data-input="drop" aria-label="Drop pair"><i class="glyph" data-icon="drop" aria-hidden="true"></i><span>Drop</span></button>
+      <div class="control-pad" role="group" aria-label="Game controller">
+        <div class="dpad" role="group" aria-label="Directional pad">
+          <button class="north" type="button" data-input="drop" aria-label="Up — hard drop" title="Hard drop"><span aria-hidden="true">▴</span></button>
+          <button class="west" type="button" data-input="left" aria-label="Move left"><span aria-hidden="true">◂</span></button>
+          <button class="east" type="button" data-input="right" aria-label="Move right"><span aria-hidden="true">▸</span></button>
+          <button class="south" type="button" data-input="down" aria-label="Down — soft drop" title="Soft drop"><span aria-hidden="true">▾</span></button>
+        </div>
+        <div class="system-keys">
+          <button type="button" data-do="guide" aria-label="Select — toggle landing guide" aria-pressed="true">Select</button>
+          <button type="button" data-do="pause" aria-label="Start — pause game">Start</button>
+        </div>
+        <div class="face-keys">
+          <button type="button" data-input="rotateBack" aria-label="B — rotate counterclockwise" title="Turn counterclockwise">B</button>
+          <button type="button" data-input="rotate" aria-label="A — rotate clockwise" title="Turn clockwise">A</button>
+        </div>
       </div>
     </section>
 

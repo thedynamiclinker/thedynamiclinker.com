@@ -112,8 +112,9 @@ function shifted(board, piece, action) {
       const position = { ...piece, x: piece.x + (action === 'left' ? -1 : 1) };
       return fits(board, position) ? position : null;
     }
-    case 'rotate': {
-      const rotation = (piece.rotation + 1) % 4;
+    case 'rotate':
+    case 'rotateBack': {
+      const rotation = (piece.rotation + (action === 'rotate' ? 1 : 3)) % 4;
       // Kick away from a side wall, the floor or the ceiling.
       for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, -1], [0, 1]]) {
         const position = { ...piece, rotation, x: piece.x + dx, y: piece.y + dy };
@@ -271,16 +272,16 @@ function evaluate(game, oldScore, oldGoals) {
   return (oldGoals - game.goals) * 120 + (game.score - oldScore) * 0.45 + promise - heightCost * 0.8;
 }
 
-// Search only placements reachable with the player's own controls.
-export function botTurn(game) {
-  if (game.status !== 'playing') return false;
-  const reachable = [game.active];
+// Keep the route to each reachable placement so Practice can show every move.
+export function planBotTurn(game) {
+  if (game.status !== 'playing') return [];
+  const reachable = [{ piece: game.active, parent: -1, action: null }];
   const key = p => (p.y * W + p.x) * 4 + p.rotation;
   const visited = new Set([key(game.active)]);
   const tested = new Set();
-  let best = game.active, bestScore = -Infinity;
+  let best = 0, bestScore = -Infinity;
   for (let i = 0; i < reachable.length; i++) {
-    const position = reachable[i];
+    const position = reachable[i].piece;
     const landed = landing(game.board, position);
     if (!tested.has(key(landed))) {
       tested.add(key(landed));
@@ -289,7 +290,7 @@ export function botTurn(game) {
       lock(trial);
       const score = evaluate(trial, game.score, game.goals);
       if (score > bestScore) {
-        best = position;
+        best = i;
         bestScore = score;
         if (score === Infinity) break;
       }
@@ -298,9 +299,23 @@ export function botTurn(game) {
       const moved = shifted(game.board, position, action);
       if (!moved || visited.has(key(moved))) continue;
       visited.add(key(moved));
-      reachable.push(moved);
+      reachable.push({ piece: moved, parent: i, action });
     }
   }
-  game.active = best;
-  return act(game, 'drop');
+  const moves = [];
+  for (let node = reachable[best]; node.parent >= 0; node = reachable[node.parent]) {
+    moves.push(node.action);
+  }
+  moves.reverse();
+  const piece = reachable[best].piece;
+  const distance = landing(game.board, piece).y - piece.y;
+  // One last down at the landing row locks this pair and spawns the next.
+  for (let i = 0; i <= distance; i++) moves.push('down');
+  return moves;
+}
+
+export function botTurn(game) {
+  const moves = planBotTurn(game);
+  for (const action of moves) act(game, action);
+  return moves.length > 0;
 }

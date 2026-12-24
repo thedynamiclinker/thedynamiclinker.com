@@ -199,6 +199,7 @@ function makeBoard(canvas, ghost) {
       cancelAnimationFrame(frame);
       paint(time);
     },
+    setGuide(on) { ghost = on; if (model) this.update(model); },
     reset() { cancelAnimationFrame(frame); model = oldTiles = null; sparks = []; score = 0; }
   };
 }
@@ -209,12 +210,20 @@ export function createView(handlers) {
   const panel = get('panel'), panelTitle = get('panel-title'), content = get('panel-content');
   const myBoard = makeBoard(get('my-board'),true), otherBoard = makeBoard(get('their-board'),false);
   const next = get('next-pair').getContext('2d');
-  let scene = 'home', overlay = '', overlayKey = '', closeAction, toastTimer, delay, repeat, held, lastInput;
+  let scene = 'home', overlay = '', overlayKey = '', closeAction, toastTimer;
+  const held = new Map();
+  let showGuide = true;
   decorate();
 
+  function releasePointer(id) {
+    const press = held.get(id);
+    if (!press) return;
+    clearTimeout(press.timer);
+    held.delete(id);
+    press.button?.classList.remove('held');
+  }
   function release() {
-    clearTimeout(delay); clearInterval(repeat);
-    held?.classList.remove('held'); held = null;
+    for (const id of held.keys()) releasePointer(id);
   }
   function change(which) {
     release();
@@ -282,46 +291,92 @@ export function createView(handlers) {
   }
   function rules() {
     dialog('rules','', 'How to play','book',dismiss,()=>{
-      content.innerHTML = '<ul class="rules-list"><li><i class="glyph" data-icon="match" aria-hidden="true"></i><span><strong>Connect four sparks</strong>Turn and drop each pair. Four or more of one color touching along their edges clear together. After landing, the two halves can fall apart.</span></li><li><i class="glyph" data-icon="lantern" aria-hidden="true"></i><span><strong>Clear six lanterns</strong>The little lanterns stay anchored. Include them in matching groups. Clear yours first to win, or outlast a rival whose board fills up.</span></li><li><i class="glyph" data-icon="spark" aria-hidden="true"></i><span><strong>Send a little trouble</strong>Big groups and chain reactions send extra sparks to your rival’s board.</span></li></ul><p class="keyboard-note">Keyboard: ← → move, ↑ rotates, ↓ lowers, Space drops, Esc opens the match menu.</p>';
+      content.innerHTML = '<ul class="rules-list"><li><i class="glyph" data-icon="match" aria-hidden="true"></i><span><strong>Connect four sparks</strong>Turn and drop each pair. Four or more of one color touching along their edges clear together. After landing, the two halves can fall apart.</span></li><li><i class="glyph" data-icon="lantern" aria-hidden="true"></i><span><strong>Clear six lanterns</strong>The little lanterns stay anchored. Include them in matching groups. Clear yours first to win, or outlast a rival whose board fills up.</span></li><li><i class="glyph" data-icon="spark" aria-hidden="true"></i><span><strong>Send a little trouble</strong>Big groups and chain reactions send extra sparks to your rival’s board.</span></li></ul><p class="keyboard-note"><strong>D-pad</strong> · Left/right move, down lowers, up drops instantly. <strong>A / B</strong> · Turn clockwise / counterclockwise. <strong>Start</strong> pauses. <strong>Select</strong> toggles the landing guide.</p><p class="keyboard-note">Keyboard · Arrows move or turn, Z/X turn, Space drops, Enter pauses.</p>';
       const done=action('Got it',true,dismiss); done.classList.add('wide'); content.append(done);
     });
   }
   get('close-panel').addEventListener('click',dismissOverlay);
   panel.addEventListener('cancel',e=>{e.preventDefault();dismissOverlay();});
+  panel.addEventListener('click', e => {
+    // A modal receives backdrop taps. Keep Start reachable with the same thumb while paused.
+    if (e.target !== panel || overlay !== 'pause' || !closeAction) return;
+    const start = document.querySelector('.system-keys [data-do="pause"]').getBoundingClientRect();
+    if (e.clientX >= start.left && e.clientX <= start.right && e.clientY >= start.top && e.clientY <= start.bottom) dismissOverlay();
+  });
   document.addEventListener('click',event=>{
     const el=event.target.closest('button[data-do]'); if (!el || el.disabled) return;
     const what=el.dataset.do;
+    if (what==='guide') {
+      showGuide = !showGuide;
+      myBoard.setGuide(showGuide);
+      el.setAttribute('aria-pressed',String(showGuide));
+      return;
+    }
     if (what==='joinForm') joinForm(); else if (what==='rules') rules(); else handlers[what]?.();
   });
   function move(value) {
     if (scene==='match' && !panel.open) handlers.input(value);
   }
+  const pad = document.querySelector('.dpad');
+  const directions = new Map([...pad.querySelectorAll('button')].map(button => [button.dataset.input, button]));
+  function pressButton(id, button) {
+    releasePointer(id);
+    const press = {button, timer:0};
+    held.set(id,press);
+    if (!button) return;
+    const value = button.dataset.input;
+    button.classList.add('held');
+    move(value);
+    if (!['left','right','down'].includes(value) || !held.has(id)) return;
+    function repeat() {
+      if (held.get(id) !== press) return;
+      move(value);
+      if (held.get(id) === press) press.timer = setTimeout(repeat, value === 'down' ? 75 : 90);
+    }
+    press.timer = setTimeout(repeat, 220);
+  }
+  function directionAt(e) {
+    const bounds = pad.getBoundingClientRect();
+    const x = (e.clientX - bounds.left) / bounds.width - .5;
+    const y = (e.clientY - bounds.top) / bounds.height - .5;
+    if (Math.max(Math.abs(x),Math.abs(y)) > .58 || Math.hypot(x,y) < .12) return null;
+    const direction = Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'drop' : 'down');
+    return directions.get(direction);
+  }
   for (const button of document.querySelectorAll('[data-input]')) {
-    const value=button.dataset.input;
-    button.addEventListener('pointerdown',e=>{
-      if (e.button !== 0 || held) return;
+    button.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || scene !== 'match' || panel.open) return;
       e.preventDefault();
-      button.setPointerCapture(e.pointerId); held=button; held.classList.add('held');
-      lastInput=button; move(value);
-      if (['left','right','down'].includes(value)) delay=setTimeout(()=>{repeat=setInterval(()=>move(value),95);},230);
+      button.setPointerCapture(e.pointerId);
+      pressButton(e.pointerId, button);
     });
-    button.addEventListener('lostpointercapture',release);
-    button.addEventListener('pointerup',release);
-    button.addEventListener('pointercancel',release);
-    button.addEventListener('click',e=>{
-      if (e.detail===0 || lastInput !== button) move(value);
-      lastInput=null;
+    button.addEventListener('pointermove', e => {
+      if (!pad.contains(button) || !held.has(e.pointerId)) return;
+      const nextButton = directionAt(e);
+      if (nextButton !== held.get(e.pointerId).button) pressButton(e.pointerId,nextButton);
     });
-    button.addEventListener('contextmenu',e=>e.preventDefault());
+    for (const event of ['lostpointercapture','pointerup','pointercancel']) {
+      button.addEventListener(event, e => releasePointer(e.pointerId));
+    }
+    button.addEventListener('click', e => {
+      // Keyboard and assistive clicks have no preceding pointer press.
+      if (e.detail === 0) move(button.dataset.input);
+    });
+    button.addEventListener('contextmenu',e => e.preventDefault());
   }
   window.addEventListener('blur',release);
   document.addEventListener('keydown',e=>{
-    if (scene!=='match' || panel.open || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code==='Escape') {e.preventDefault();handlers.pause();return;}
-    const value={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'rotate',ArrowDown:'down',Space:'drop'}[e.code];
+    if (scene!=='match' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (panel.open) return;
+    if (e.code==='Escape' || (e.code==='Enter' && !e.target.closest('button'))) {
+      e.preventDefault(); if (!e.repeat) handlers.pause(); return;
+    }
+    if (e.code === 'Space' && e.target.closest('button')) return;
+    const value={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'rotate',ArrowDown:'down',
+      KeyZ:'rotateBack',KeyX:'rotate',Space:'drop'}[e.code];
     if (!value) return;
     e.preventDefault();
-    if (e.repeat && (value==='drop' || value==='rotate')) return;
+    if (e.repeat && ['drop','rotate','rotateBack'].includes(value)) return;
     move(value);
   });
   return {

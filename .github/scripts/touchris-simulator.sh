@@ -64,6 +64,15 @@ import Vision
 guard CommandLine.arguments.count == 3,
       let image = NSImage(contentsOfFile: CommandLine.arguments[1]),
       let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { exit(2) }
+if CommandLine.arguments[2] == "<rival playfield>" {
+    // The right well occupies this region on the portrait iPhone Pro used below.
+    let width = CGFloat(cg.width), height = CGFloat(cg.height)
+    let area = CGRect(x: width * 0.65, y: height * 0.18, width: width * 0.29, height: height * 0.32).integral
+    guard let region = cg.cropping(to: area),
+          let pixels = NSBitmapImageRep(cgImage: region).representation(using: .png, properties: [:]) else { exit(2) }
+    FileHandle.standardOutput.write(pixels)
+    exit(0)
+}
 let textRequest = VNRecognizeTextRequest()
 textRequest.recognitionLevel = .accurate
 textRequest.recognitionLanguages = ["en-US"]
@@ -137,7 +146,25 @@ tap_word() {
 }
 
 tap_word home Practice
-tap_word before-drop Drop
+screen_word match-start Menu
+previous=""
+changes=0
+for sample in 1 2 3 4 5 6; do
+  frame="$screens/fox-$sample.png"
+  xcrun simctl io "$phone" screenshot "$frame"
+  "$work/read-screen" "$frame" '<rival playfield>' >"$work/fox-$sample.png"
+  if [[ -n "$previous" ]] && ! cmp -s "$previous" "$work/fox-$sample.png"; then
+    changes=$((changes + 1))
+    if (( changes >= 2 )); then break; fi
+  fi
+  previous="$work/fox-$sample.png"
+  sleep 0.35
+done
+if (( changes < 2 )); then echo "The Practice rival did not move across frames." >&2; exit 1; fi
+
+# USB HID usage 44 is the space bar, bound to hard drop on the gamepad screen.
+xcrun simctl io "$phone" screenshot "$screens/before-drop.png"
+"$axe" key 44 --udid "$phone"
 sleep 0.4
 screen_word after-drop Menu
 if cmp -s "$screens/before-drop.png" "$screens/after-drop.png"; then
@@ -170,4 +197,4 @@ screen_word share-target '<LD host>'
 xcrun simctl terminate "$phone" org.ld0.lanternduel
 xcrun simctl openurl "$phone" 'touchris2://room/ABCDEFGH'
 screen_word invitation ABCDEFGH
-echo 'iPhone smoke passed: Practice, Drop, pause, a live private room, native Copy/Share, and a cold room invitation.'
+echo 'iPhone smoke passed: animated Practice rival, Drop, pause, a live private room, native Copy/Share, and a cold room invitation.'

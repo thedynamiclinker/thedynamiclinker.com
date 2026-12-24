@@ -122,7 +122,7 @@ h1.wordmark {
 
 /* The meters, paired wells, preview rack and controls mount on one cabinet. */
 #match {
-  --well-max:min(268px,calc((100svh - 280px - max(16px,env(safe-area-inset-top)) - max(16px,env(safe-area-inset-bottom))) * .538));
+  --well-max:min(268px,calc((100svh - 352px - max(16px,env(safe-area-inset-top)) - max(16px,env(safe-area-inset-bottom))) * .538));
   --play-width:min(100%,calc(2 * var(--well-max) + 28px));
   max-width:666px; padding:clamp(8px,1.8vw,16px); margin:0 auto;
   display:grid; grid-template-areas:"nav" "meters" "boards" "rack" "keys"; gap:8px;
@@ -197,19 +197,61 @@ h1.wordmark {
 }
 .game-status { font:600 12px/1.2 var(--mono); color:var(--mint); margin:0; }
 .game-status:empty { display:none; }
-.control-pad { grid-area:keys; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(4px,1.3vw,9px); }
-.control-pad button {
-  display:grid; justify-items:center; align-content:center; gap:2px; min-width:0;
-  height:clamp(50px,7.4svh,62px); padding:4px 1px;
-  user-select:none; -webkit-user-select:none; touch-action:none; -webkit-touch-callout:none;
-  background:linear-gradient(150deg,#486366,#29474b 70%); color:#f5edda;
-  border:1px solid #74918b; border-bottom:4px solid #11282b; border-radius:4px 9px;
-  box-shadow:0 2px 0 #020909;
+/* The buttons respond across the entire thumb target, including the space around each cap. */
+.control-pad {
+  grid-area:keys; display:flex; justify-content:space-between; align-items:center;
+  padding:5px clamp(5px,2vw,17px); gap:3px; min-width:0;
+  border:1px solid #64706b; border-radius:9px 3px; border-bottom:3px solid #071519;
+  background:linear-gradient(165deg,#344246,#27363b 60%,#303e42);
+  box-shadow:inset 0 1px #84918a,0 2px #0a191b;
+  user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
 }
-.control-pad button[data-input="rotate"] { border-top-color:#9be6bc; background:linear-gradient(150deg,#476a56,#2c5148); }
-.control-pad button[data-input="drop"] { border-top-color:#ffd580; background:linear-gradient(150deg,#785b3a,#594332); }
-.control-pad .glyph { width:24px; height:24px; }
-.control-pad button span { font:600 11px/1 var(--mono); }
+.control-pad button { touch-action:none; color:#f5efdb; padding:0; -webkit-appearance:none; appearance:none; }
+.dpad {
+  --arm:36%; position:relative; isolation:isolate; flex:none; width:clamp(100px,28vw,124px); aspect-ratio:1;
+  border-radius:50%; background:radial-gradient(circle,#243035 55%,#1b292c 68%,#61706c 71%,transparent 73%);
+  touch-action:none;
+}
+.dpad::before {
+  content:""; position:absolute; inset:7%; background:linear-gradient(140deg,#576164,#20262a 65%);
+  clip-path:polygon(32% 0,68% 0,68% 32%,100% 32%,100% 68%,68% 68%,68% 100%,32% 100%,32% 68%,0 68%,0 32%,32% 32%);
+}
+.dpad button {
+  position:absolute; width:100%; height:50%; border:0; background:none; display:grid; justify-items:center;
+  clip-path:polygon(0 0,100% 0,56% 100%,44% 100%);
+}
+.dpad .north { top:0; align-items:start; padding-top:7%; }
+.dpad .south { bottom:0; align-items:end; padding-bottom:7%; clip-path:polygon(44% 0,56% 0,100% 100%,0 100%); }
+.dpad .west,.dpad .east { width:50%; height:100%; top:0; align-items:center; }
+.dpad .west { left:0; justify-items:start; padding-left:9%; clip-path:polygon(0 0,100% 44%,100% 56%,0 100%); }
+.dpad .east { right:0; justify-items:end; padding-right:9%; clip-path:polygon(100% 0,100% 100%,0 56%,0 44%); }
+.dpad button span { font:700 22px/1 system-ui,sans-serif; color:#bdc4bc; text-shadow:0 1px #071216; }
+.dpad button.held,.dpad button:active,.dpad button:focus-visible { background:#7fbbb439; transform:none; }
+.dpad button.held span { color:#ffffff; }
+.system-keys,.face-keys { display:flex; justify-content:center; align-items:center; flex:none; }
+.system-keys { gap:clamp(0px,.8vw,8px); align-self:end; margin-bottom:6px; }
+.system-keys button {
+  min-width:44px; min-height:44px; border:0; background:none; display:grid; align-content:center; justify-items:center; gap:6px;
+  font:700 clamp(8px,2vw,10px)/1 var(--mono); text-transform:uppercase; letter-spacing:.04em;
+}
+.system-keys button::before {
+  content:""; width:27px; height:8px; border-radius:8px; background:linear-gradient(#676f70,#343c40);
+  border:1px solid #131e21; box-shadow:inset 0 1px #89928f,0 2px #11181b;
+}
+.face-keys { gap:clamp(2px,1vw,9px); }
+.face-keys button {
+  width:clamp(44px,12vw,61px); aspect-ratio:1; border-radius:50%; border:3px solid #1c2428;
+  background:linear-gradient(150deg,#ff7856,#c9493b 62%,#9b3730);
+  box-shadow:inset 0 2px #ffae84,inset 0 -4px #8b302b,0 2px #121c1f;
+  font:800 clamp(21px,5vw,30px)/1 var(--mono); text-shadow:0 1px #6b2927;
+}
+.face-keys button:first-child { margin-top:18px; }
+.face-keys button:last-child { margin-bottom:18px; }
+.face-keys button.held,.face-keys button:active { box-shadow:inset 0 2px 4px #7e2826,0 1px #121c1f; }
+@media (max-width:345px) {
+  .system-keys { flex-direction:column; gap:0; align-self:center; margin:0; }
+  .control-pad { padding-inline:4px; }
+}
 .room-screen { max-width:480px; margin:clamp(0px,5vh,55px) auto 0; text-align:center; overflow:hidden; }
 .room-illustration {
   display:grid; place-items:center; height:103px; border-bottom:2px solid var(--brass);
@@ -245,7 +287,7 @@ dialog::backdrop { background:#03090cce; }
 #toast { position:fixed; bottom:max(22px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); z-index:50; width:max-content; max-width:90vw; padding:10px 15px; background:var(--deep); border:1px solid var(--brass); border-radius:2px; color:var(--paper); font-size:14px; box-shadow:0 3px 0 var(--under); }
 @media (max-width:639px) {
   #arcade { padding:max(8px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left)); }
-  #match { --well-max:min(268px,calc((100svh - 259px - max(8px,env(safe-area-inset-top)) - max(9px,env(safe-area-inset-bottom))) * .538)); }
+  #match { --well-max:min(268px,calc((100svh - 327px - max(8px,env(safe-area-inset-top)) - max(9px,env(safe-area-inset-bottom))) * .538)); }
   #home { margin-top:clamp(0px,4vh,25px); }
   .poster { height:clamp(177px,48vw,239px); min-height:0; }
   h1.wordmark { font-size:clamp(31px,8.5vw,46px); }
@@ -269,25 +311,29 @@ dialog::backdrop { background:#03090cce; }
   .menu-option small { font-size:12px; }
   .guide-link { grid-column:1 / -1; margin:0 auto; }
   #match {
-    --well-max:min(240px,calc((100svh - 111px - max(4px,env(safe-area-inset-top)) - max(4px,env(safe-area-inset-bottom))) * .538));
-    max-width:835px; padding:6px 10px 9px; gap:4px 12px;
-    grid-template-columns:minmax(0,1fr) minmax(145px,29%);
-    grid-template-rows:auto auto auto 1fr; grid-template-areas:"nav nav" "boards meters" "boards rack" "boards keys";
+    --well-max:min(185px,calc((100svh - 117px - max(4px,env(safe-area-inset-top)) - max(4px,env(safe-area-inset-bottom))) * .538));
+    position:relative; max-width:900px; padding:5px 8px 7px; gap:4px 12px;
+    grid-template-columns:minmax(94px,1fr) minmax(0,2.25fr) minmax(94px,1fr);
+    grid-template-rows:auto 1fr auto;
+    grid-template-areas:"nav nav nav" "meters boards rack" "keys keys keys";
   }
-  .game-nav { min-height:39px; }
+  .game-nav { min-height:32px; }
+  .game-nav .small-button { min-height:32px; }
   .meters { grid-template-columns:repeat(2,minmax(0,1fr)); align-self:start; }
   .meters div { padding:3px 5px; }
   .meters div:nth-child(3) { border-left:0; }
   .meters dt,.preview span { font-size:10px; }
   .meters dd { font-size:14px; }
-  .rack { min-height:30px; flex-wrap:wrap; gap:2px 7px; padding:0; }
+  .rack { align-self:start; flex-direction:column; flex-wrap:wrap; gap:6px; padding:0; }
   .rack::after { display:none; }
   .game-status { font-size:11px; }
-  .preview { gap:5px; }
+  .preview { gap:5px; flex-wrap:wrap; justify-content:center; }
   #next-pair { width:45px; height:23px; }
-  .control-pad { grid-template-columns:repeat(3,minmax(0,1fr)); align-self:end; gap:4px; }
-  .control-pad button { height:44px; gap:1px; padding:2px; }
-  .control-pad .glyph { width:19px; height:19px; }
-  .control-pad button span { font-size:10px; }
+  .control-pad { display:contents; }
+  .dpad { position:absolute; bottom:9px; left:10px; width:clamp(94px,19vw,134px); }
+  .face-keys { position:absolute; bottom:18px; right:12px; gap:3px; }
+  .face-keys button { width:clamp(44px,8vw,64px); }
+  .system-keys { grid-area:keys; justify-self:center; margin:0; gap:16px; }
+
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; animation:none!important; } }

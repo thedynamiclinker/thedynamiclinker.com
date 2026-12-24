@@ -1,11 +1,12 @@
-import { W, H, createGame, act, tick, botTurn, addPressure, takeAttack } from './engine.js';
+import { W, H, createGame, act, tick, planBotTurn, addPressure, takeAttack } from './engine.js';
 import { createRoom, joinRoom } from './net.js';
 
 const baseFallInterval = 960;
 const minFallInterval = 420;
+const botStepInterval = 270;
 const gravityInterval = pieces => Math.max(minFallInterval, baseFallInterval - pieces * 5);
 
-const actions = new Set(['left', 'right', 'rotate', 'down', 'drop']);
+const actions = new Set(['left', 'right', 'rotate', 'rotateBack', 'down', 'drop']);
 
 function boardSnapshot(game) {
   return {
@@ -33,11 +34,12 @@ export function makeController(view, options = {}) {
   const transport = options.transport || { createRoom, joinRoom };
   const now = options.now || (() => performance.now());
   const seed = options.seed || (() => crypto.getRandomValues(new Uint32Array(1))[0]);
-  const invite = options.invite || (code => new URL('?room=' + code, location.href).href);
+  const invite = options.invite || (code => new URL('./?room=' + code, location.href).href);
   let best = Number.isSafeInteger(options.best) && options.best > 0 ? options.best : 0;
   let generation = 0, mode = '', scene = 'home', room = null, round = 0;
   let you, rival, result, locallyPaused, peerPaused, linkStatus, readyLocal, readyPeer;
   let disconnectEnd = false, lastGravity, nextBot, reported;
+  let botMoves = [];
 
   function send(message) {
     room?.send({ ...message, round });
@@ -50,7 +52,7 @@ export function makeController(view, options = {}) {
   }
   function resetClocks() {
     lastGravity = now();
-    nextBot = lastGravity + 4200;
+    nextBot = lastGravity + botStepInterval;
   }
   function render() {
     if (scene === 'game') {
@@ -76,6 +78,7 @@ export function makeController(view, options = {}) {
     round = index;
     you = createGame(roundSeed);
     rival = createGame(roundSeed);
+    botMoves = [];
     readyLocal = readyPeer = locallyPaused = peerPaused = reported = false;
     disconnectEnd = false;
     scene = 'game';
@@ -220,8 +223,9 @@ export function makeController(view, options = {}) {
         afterMove(you, room?.seat ?? 0);
       }
       if (scene === 'game' && mode === 'solo' && t >= nextBot) {
-        nextBot = t + 4200;
-        botTurn(rival);
+        nextBot = t + botStepInterval;
+        if (!botMoves.length) botMoves = planBotTurn(rival);
+        act(rival, botMoves.shift());
         afterMove(rival, 1);
       }
     },
