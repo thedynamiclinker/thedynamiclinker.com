@@ -7,6 +7,7 @@ import re
 import shlex
 import subprocess
 import time
+import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parent
@@ -46,6 +47,27 @@ def inspect(package, code, name):
     return created[1].strip(), uid[1]
 
 
+def deny_startup_dialog():
+    # On a fresh test emulator an Android runtime permission can own the top
+    # Activity, including while an in-place upgrade stops its requesting app.
+    raw=adb("exec-out","uiautomator","dump","/dev/tty")
+    a,b=raw.find("<hierarchy"),raw.rfind("</hierarchy>")
+    if a<0 or b<0:
+        return False
+    for node in ET.fromstring(raw[a:b+12]).iter("node"):
+        if not node.get("package","").endswith(".permissioncontroller"):
+            continue
+        if node.get("resource-id","").split("/")[-1]!="permission_deny_button":
+            continue
+        pts=[int(x) for x in re.findall(r"-?\d+",node.get("bounds",""))]
+        if len(pts)!=4:
+            continue
+        shell("input","tap",str((pts[0]+pts[2])//2),str((pts[1]+pts[3])//2))
+        print("Dismissed Android's optional first-run permission on the test emulator.",flush=True)
+        return True
+    return False
+
+
 def launch(package):
     shell("am", "force-stop", package)
     reply = shell("cmd", "package", "resolve-activity", "--brief",
@@ -56,7 +78,9 @@ def launch(package):
     reply = shell("am", "start", "-W", "-a", "android.intent.action.MAIN", "-c",
                   "android.intent.category.LAUNCHER", "-n", components[0])
     assert "Status: ok" in reply and "Error:" not in reply, f"Launch failed for {package}: {reply}"
-    deadline = time.monotonic() + 15
+    deadline = time.monotonic() + 32
+    denied=0
+    retried=False
     stable_pid = None
     observed = 0
     while time.monotonic() < deadline:
@@ -70,8 +94,18 @@ def launch(package):
                   if re.search(r"(?:topResumedActivity|mResumedActivity|ResumedActivity|mLastPausedActivity|mLastPausedHistoryRecord)",line)]
         visible = any(package + "/" in line and "Paused" not in line for line in owners)
         consent = any(("permissioncontroller/" in line or "packageinstaller/" in line) and "Paused" not in line for line in owners)
-        behind_consent = consent and any(package + "/" in line and "Paused" in line for line in owners)
-        if pid and (visible or behind_consent):
+        if consent and denied<3 and deny_startup_dialog():
+            denied+=1
+            observed=0
+            time.sleep(.6)
+            continue
+        if denied and not pid and not consent and not retried:
+            # A stale dialog may have belonged to the previous process version.
+            again=shell("am","start","-W","-n",components[0])
+            assert "Status: ok" in again and "Error:" not in again, f"Launcher did not resume: {again}"
+            retried=True
+            continue
+        if pid and visible:
             observed = observed + 1 if stable_pid == pid else 1
             stable_pid = pid
             if observed >= 3:

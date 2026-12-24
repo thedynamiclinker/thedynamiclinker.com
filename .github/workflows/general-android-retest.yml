@@ -1,0 +1,23 @@
+name: Retest signed Android packages on a disposable phone
+on:
+  push:
+    branches: [checks/general-android-retest-20261224]
+    paths: ['.github/general-mobile/**', '.github/workflows/general-android-retest.yml', '.github/workflows/general-mobile-one.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  apps:
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ["weather","board","health","nostalgia"]
+        revision: [post-install]
+    uses: ./.github/workflows/general-mobile-one.yml
+    with:
+      app: ${{ matrix.app }}
+      stage_run: 51525182837
+      proof_run: 0
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
