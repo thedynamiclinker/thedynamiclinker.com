@@ -1,11 +1,11 @@
-name: Publish Lantern Duel APK
+name: Publish Touchris 2 APK
 on:
   workflow_dispatch:
   push:
     branches: [master]
     paths:
-      - releases/android/lantern-duel.apk
-      - .github/workflows/lantern-duel-apk.yml
+      - releases/android/touchris-2.apk
+      - .github/workflows/touchris-2-apk.yml
 permissions:
   contents: read
 concurrency:
@@ -21,18 +21,19 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: releases/android
-      - name: Verify the signed Lantern Duel release
+      - name: Verify the signed Touchris 2 release
         shell: bash
         run: |
           set -euo pipefail
-          apk=releases/android/lantern-duel.apk
+          apk=releases/android/touchris-2.apk
           tools="$ANDROID_HOME/build-tools/35.0.0"
           if [[ ! -x "$tools/apksigner" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"; fi
-          "$tools/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/lantern-signers.txt"
-          signer=$(awk '/certificate SHA-256 digest:/{print $NF}' "$RUNNER_TEMP/lantern-signers.txt" | sort -u)
+          "$tools/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/touchris-signers.txt"
+          signer=$(awk '/certificate SHA-256 digest:/{print $NF}' "$RUNNER_TEMP/touchris-signers.txt" | sort -u)
           test "$signer" = 397bd22286a2ea260a92654ef0144b17f7e7439c68e8480036aa082be643ce71
           "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
           grep -F "package: name='org.ld0.lanternduel'" "$RUNNER_TEMP/badging.txt"
+          grep -Fx "application-label:'Touchris 2'" "$RUNNER_TEMP/badging.txt"
       - uses: actions/checkout@v6
         with:
           repository: thedynamiclinker/the-third-mountain
@@ -55,13 +56,16 @@ jobs:
           WRANGLER_SEND_METRICS: 'false'
         run: |
           set -euo pipefail
-          apk=releases/android/lantern-duel.apk
-          route=/yhwh/android/lantern-duel.apk
+          apk=releases/android/touchris-2.apk
+          route=/yhwh/android/touchris-2.apk
           export ROOT_WRANGLER="$RUNNER_TEMP/cli/node_modules/.bin/wrangler"
           python3 publisher/bin/publish-apk "$apk" "https://thedynamiclinker.com$route" --name yhwh-apk-lantern-duel
           for host in thedynamiclinker.com ld0.org; do
             for attempt in {1..18}; do
-              if curl -fsSL "https://$host$route?release=$GITHUB_SHA" -o "$RUNNER_TEMP/live.apk" && cmp -s "$apk" "$RUNNER_TEMP/live.apk"; then break; fi
+              if curl -fsSL "https://$host$route?release=$GITHUB_SHA" -o "$RUNNER_TEMP/live.apk" && cmp -s "$apk" "$RUNNER_TEMP/live.apk"; then
+                previous=$(curl -sS -o /dev/null -w '%{http_code}' "https://$host/yhwh/android/lantern-duel.apk?release=$GITHUB_SHA")
+                if [[ "$previous" == 404 || "$previous" == 410 ]]; then break; fi
+              fi
               test "$attempt" -lt 18
               sleep 5
             done
