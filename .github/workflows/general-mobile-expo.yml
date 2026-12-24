@@ -16,7 +16,7 @@ jobs:
         include:
           - app: mobile
             repo: new-human-shell/yhwh-mobile
-            sha: 1193f56dcb0d62fd564f886947dfec1dd1e57050
+            sha: f32fb8343f6c161a10ba08fe42a779ff99fc4921
             version: 1.10.4
             code: 23
             reuse_run: 0
