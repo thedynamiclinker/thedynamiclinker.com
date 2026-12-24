@@ -68,9 +68,12 @@ let textRequest = VNRecognizeTextRequest()
 textRequest.recognitionLevel = .accurate
 textRequest.usesLanguageCorrection = false
 try VNImageRequestHandler(cgImage: cg).perform([textRequest])
-let target = CommandLine.arguments[2]
+let query = CommandLine.arguments[2]
+let exact = query.hasPrefix("=")
+let target = exact ? String(query.dropFirst()) : query
 for observation in textRequest.results ?? [] {
     guard let candidate = observation.topCandidates(1).first,
+          !exact || candidate.string.caseInsensitiveCompare(target) == .orderedSame,
           let match = candidate.string.range(of: target, options: .caseInsensitive) else { continue }
     let box = (try? candidate.boundingBox(for: match))?.boundingBox ?? observation.boundingBox
     let x = Int(box.midX * CGFloat(cg.width) / 3)
@@ -129,6 +132,30 @@ if cmp -s "$screens/before-drop.png" "$screens/after-drop.png"; then
 fi
 tap_word match Menu
 screen_word paused Resume
+tap_word pause-menu 'Main menu'
+tap_word choose-friend 'Play with a friend'
+screen_word active-room 'Waiting for your rival'
+tap_word room-copy 'Copy link'
+read_invite() {
+  local value attempt
+  for attempt in {1..8}; do
+    value=$(xcrun simctl pbpaste "$phone" || true)
+    if [[ "$value" =~ ^https://ld0\.org/yhwh/ios/touchris-2/\?room=[A-HJ-NP-Z2-9]{8}$ ]]; then
+      printf '%s' "$value"
+      return 0
+    fi
+    sleep 1
+  done
+  echo 'The simulator clipboard did not contain an LD room invitation.' >&2
+  return 1
+}
+invite=$(read_invite)
+printf 'TouchRis share test' | xcrun simctl pbcopy "$phone"
+tap_word room-share 'Share invite'
+tap_word share-sheet '=Copy'
+shared=$(read_invite)
+test "$shared" = "$invite"
+tap_word leave-room 'Back to menu'
 xcrun simctl openurl "$phone" 'touchris2://room/ABCDEFGH'
 screen_word invitation ABCDEFGH
-echo 'iPhone smoke passed: Practice, Drop, pause, and a prefilled room invitation.'
+echo 'iPhone smoke passed: Practice, Drop, pause, a live private room, native Copy/Share, and a prefilled room invitation.'
