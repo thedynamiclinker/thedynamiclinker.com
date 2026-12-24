@@ -1,0 +1,214 @@
+name: Build and verify eight native feature hosts
+on:
+  push:
+    branches: [deploy/general-mobile-20261224]
+    paths:
+      - '.github/general-mobile/**'
+      - '.github/workflows/general-mobile.yml'
+permissions:
+  contents: read
+concurrency:
+  group: general-mobile-release
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.projects.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/general-mobile
+            .github/scripts
+      - id: projects
+        run: python3 .github/general-mobile/rollout.py plan
+  build:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: gate
+          persist-credentials: false
+          sparse-checkout: .github/general-mobile
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ matrix.repo }}
+          ref: ${{ matrix.sha }}
+          path: project
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        if: matrix.app == 'health'
+        with:
+          repository: new-human-shell/yhwh-el
+          ref: 521d2a00725f71b4e46d2e853aa1070aee309704
+          path: project/src/yhwh-el
+          persist-credentials: false
+          sparse-checkout: |
+            etc/default
+            include
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ (matrix.app == 'mobile' || matrix.app == 'health' || matrix.app == 'weather') && '21' || '17' }}
+      - name: Prepare Android SDK
+        run: |
+          set -euo pipefail
+          for v in 35 36; do
+            if [ ! -f "$ANDROID_HOME/platforms/android-$v/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/$v.0.0/d8" ]; then
+              "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-$v" "build-tools;$v.0.0"
+            fi
+          done
+      - name: Compile exact project revision and seal its APK
+        working-directory: project
+        env:
+          APP_ID: ${{ matrix.app }}
+          REVISION: ${{ matrix.sha }}
+          RELEASE_NAME: ${{ matrix.version }}
+          RELEASE_CODE: ${{ matrix.code }}
+        run: |
+          control="$GITHUB_WORKSPACE/gate/.github/general-mobile"
+          bash "$control/build.sh" "$APP_ID" "$REVISION" "$RELEASE_NAME" "$RELEASE_CODE" "$control"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: general-native-${{ matrix.app }}
+          path: ${{ runner.temp }}/sealed/
+          retention-days: 2
+          if-no-files-found: error
+  sign:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/general-mobile
+            .github/scripts
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: general-native-*
+          path: ${{ runner.temp }}/unsigned
+          merge-multiple: true
+      - name: Verify source builds, signing identities and predecessor APKs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 .github/general-mobile/rollout.py sign
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sealed-tested-native-candidates
+          path: ${{ runner.temp }}/signed-and-pinned
+          retention-days: 3
+          if-no-files-found: error
+  devices:
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [mobile, weather, board, cloud, health, ancestral, optimal, nostalgia]
+    env:
+      APP_ID: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/general-mobile
+            .github/scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sealed-tested-native-candidates
+          path: ${{ runner.temp }}/signed-and-pinned
+      - name: Restore the signed APKs and verify their pinned digests
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 .github/general-mobile/rollout.py restore
+      - name: Enable Android virtualization
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - name: Test production upgrade and a new feature on Android
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: bash .github/general-mobile/check-android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-device-proof-${{ matrix.app }}
+          path: |
+            ${{ runner.temp }}/mobile-update-android.json
+            ${{ runner.temp }}/feature-proof-android.json
+            ${{ runner.temp }}/feature-gate-diagnostics-*/
+          if-no-files-found: warn
+  verify_and_ship:
+    needs: [sign, devices]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      WRANGLER_HIDE_BANNER: 'true'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/general-mobile
+            .github/scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: sealed-tested-native-candidates
+          path: ${{ runner.temp }}/signed-and-pinned
+      - name: Restore the signed APKs and verify their pinned digests
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 .github/general-mobile/rollout.py restore
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Prepare existing pinned download publisher
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          base=https://raw.githubusercontent.com/thedynamiclinker/the-third-mountain/2f4db333cf60380e0e7a0229b8f0b852d4b2b65f
+          mkdir -p publisher/bin publisher/lib/cloudflare
+          for file in bin/publish-apk lib/cloudflare/apk-download.mjs; do
+            curl -fsS --retry 3 "$base/$file" -o "publisher/$file"
+          done
+          echo 'd293f4bf6d46201b5087af2d7f6f4acfead2b4f8abdb28019818c3e0368c8070  publisher/bin/publish-apk' | sha256sum -c -
+          echo 'd40ce1ea3245078969412764a4360fb8100a74028b5260bfc2b7d42159eacf79  publisher/lib/cloudflare/apk-download.mjs' | sha256sum -c -
+          npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
+          echo "ROOT_WRANGLER=$RUNNER_TEMP/cli/node_modules/.bin/wrangler" >> "$GITHUB_ENV"
+      - name: Verify empty starting state and new generated features in the signed apps
+        run: bash .github/general-mobile/check-workshops.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-native-android
+          path: |
+            ${{ runner.temp }}/mobile-update-receipt.json
+            ${{ runner.temp }}/feature-proof-workshops.json
+          if-no-files-found: error
+      - name: Publish tested files and verify all live downloads
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 .github/general-mobile/rollout.py publish

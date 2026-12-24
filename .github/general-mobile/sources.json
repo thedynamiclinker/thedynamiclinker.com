@@ -1,0 +1,42 @@
+{
+  "mobile": {
+    "repo": "new-human-shell/yhwh-mobile",
+    "source": "2a275bdbebd0fb8a04cc923e6304d7dac13f0cad",
+    "workshop_sha256": "eba1c47240fabb2c30bf45ca73828330c080fe2aeab473e20f4858533bbed7da"
+  },
+  "weather": {
+    "repo": "new-human-shell/yhwh-weather",
+    "source": "b7606acb2d0eabc9e4247ee30e57658d1b1c39ff",
+    "workshop_sha256": "2eb8af5bf2d7850da55b07618821b2ffda22931e685285deff5a5f3cf7b12195"
+  },
+  "board": {
+    "repo": "new-human-shell/the-we-board",
+    "source": "a38e68d792704862067e63cd24be84e05a36170c",
+    "workshop_sha256": "fbecff041597fa120eea31969d1eb3cf8e74099310568d96d33c3f10de10c46a"
+  },
+  "cloud": {
+    "repo": "new-human-shell/yhwh-cloud",
+    "source": "3282239b988a20e9425cddf5d2ae42568eb0ea5b",
+    "workshop_sha256": "109dec7406863c2192f87ff40753f78fd1bf7c7d3ed4cd1804c16693faef79e0"
+  },
+  "health": {
+    "repo": "new-human-shell/yhwh-health",
+    "source": "b5e97bbd83fa1d26208eb6f307621666d2f152ac",
+    "workshop_sha256": "a521b53e3ac982d21324b54ae7b42abfe7e10be5f55da38624b3e34abd151fc2"
+  },
+  "ancestral": {
+    "repo": "new-human-shell/ancestral",
+    "source": "2de600eba877c3a76084c2c5eaad2fe6ca8721ee",
+    "workshop_sha256": "36abb6ef974336a53698f52c58ee009dd6f6dd1d8f2af7ddb5c767685926b362"
+  },
+  "optimal": {
+    "repo": "new-human-shell/optimal",
+    "source": "40f14701efc994ae547773fb520ab8908cd585b6",
+    "workshop_sha256": "fec4f89386710ac2668e8d8b355efec779d0d77fd07270928be64e71a260479d"
+  },
+  "nostalgia": {
+    "repo": "notarealdeveloper/nostalgia",
+    "source": "642eded25c5790d2c9e9ef2549f8ba8e94b87abf",
+    "workshop_sha256": "5fd7b778ad9f330fc19c5566d68b41bb63eec8f69abf86c4be8baaa312f0d52d"
+  }
+}
