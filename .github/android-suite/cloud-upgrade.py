@@ -102,17 +102,48 @@ def session_details(targets):
     assert len(members) == len(targets)
     if len(members) > 1:
         assert parent not in members
-    dumped = adb("shell", "dumpsys", "package")
-    sections = {int(i): text for i, text in re.findall(
-        r"(?ms)^\s*Session (\d+):\s*(.*?)(?=^\s*Session \d+:|\Z)", dumped)}
-    observed = sections[parent]
-    assert "installerPackageName=" + CLOUD in observed
-    if len(members) > 1:
-        assert "isMultiPackage=true" in observed
-        for child in members:
-            assert "mParentSessionId=" + str(parent) in sections[child], (parent, child)
-    return {"parent": parent, "children": members, "expected": expected,
-            "systemMultiPackage": "isMultiPackage=true" in observed}
+    # On Android 15 the active session headings use "Active Session" or "Active Child Session".
+    raw = adb("shell", "dumpsys", "package", "installs")
+    heads = list(re.finditer(r"(?m)^[ \t]*(?:Active (?:Child )?)?Session (\d+):", raw))
+    sections = {int(h[1]): raw[h.end():(heads[i+1].start() if i+1 < len(heads) else len(raw))]
+                for i, h in enumerate(heads)}
+    ids = {parent, *members}
+    facts = {"parent": parent, "children": members, "expected": expected}
+    # Record compact raw PM data before approving, even if a future dump changes format.
+    dump_lines = raw.splitlines()
+    evidence = []
+    for i, line in enumerate(dump_lines):
+        if any(re.search(r"\b" + str(sid) + r"\b", line) for sid in ids):
+            window = dump_lines[max(0,i-1):i+9]
+            for item in window:
+                if item.strip() and item not in evidence:
+                    evidence.append(item)
+    facts["androidDump"] = "\n".join(evidence)[:12500]
+    if parent in sections and all(m in sections for m in members):
+        observed = sections[parent]
+        multi = "isMultiPackage=true" in observed
+        linked = all("mParentSessionId=" + str(parent) in sections[m] for m in members if m != parent)
+        facts["systemMultiPackage"] = multi
+        facts["systemConfirmedSession"] = "installerPackageName=" + CLOUD in observed and (
+            len(members) == 1 or multi and linked)
+    else:
+        # The package manager also persists session IDs to a typed XML ledger.
+        try:
+            data = adb("shell", "abx2xml", "/data/system/install_sessions.xml", "-", check=False)
+            if not data.lstrip().startswith("<"):
+                data = adb("shell", "cat", "/data/system/install_sessions.xml")
+            sessions = {int(n.get("sessionId")): n for n in ET.fromstring(data).findall("session")}
+            row = sessions[parent]
+            multi = row.get("multiPackage") == "true"
+            facts["systemMultiPackage"] = multi
+            facts["androidLedger"] = {str(k): {key: sessions[k].get(key) for key in (
+                "installerPackageName", "multiPackage", "sessionId", "parentSessionId")} for k in ids}
+            children = sorted(int(n.get("sessionId")) for n in row.findall("childSession"))
+            facts["systemConfirmedSession"] = row.get("installerPackageName") == CLOUD and (len(members) == 1 or
+                multi and children == members and all(int(sessions[c].get("parentSessionId")) == parent for c in members))
+        except (OSError, ValueError, KeyError, ET.ParseError, UnicodeError) as error:
+            facts["systemParseError"] = str(error)
+    return facts
 
 
 def finish_transaction(key, targets, require_source=False):
@@ -168,9 +199,14 @@ def select_local_folder():
     adb("push", TMP / "signed-updates/weboard.apk", shared + "/keyboard-release.apk")
     tap(find_control("Choose local folder", 1))
     opened = False
+    previous_labels = []
     deadline = time.monotonic() + 70
     while time.monotonic() < deadline:
         nodes = gui()
+        visible = device.known_labels(nodes, docs)
+        if visible != previous_labels:
+            print("Folder picker", visible, flush=True)
+            previous_labels = visible
         consent = control(nodes, "Allow", docs | device.SYSTEM_INSTALLERS | {"android"})
         if consent is not None:
             tap(consent)
@@ -253,6 +289,7 @@ def main():
         mark(pkg)
         targets[pkg] = releases[pkg]["versionCode"]
     launch()
+    find_control("Update All")
     toggle = find_control("Automatically check and download", 1)
     assert toggle.get("checked") == "false"
     tap(toggle)
@@ -289,6 +326,8 @@ def main():
     finish_transaction("local SAF folder", {pkg: releases[pkg]["versionCode"]})
     package_bytes(pkg, releases[pkg]["sha256"])
     check_marker(CLOUD)
+    for tx in report["transactions"].values():
+        assert tx["sessions"].get("systemConfirmedSession"), tx["sessions"]
 
 
 if __name__ == "__main__":
