@@ -1,0 +1,36 @@
+name: Check Android approximate location and Weather tools
+on:
+  push:
+    branches: [checks/auto-weather]
+    paths: ['.github/workflows/auto-weather.yml', '.github/scripts/auto-weather.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      WEATHER_SHA256: 'd5b90304a803b0cb91e035e93ec687b04c532601605f7e8c2b99abd7aa09f033'
+      WEATHER_SIGNER_SHA256: '979d9527ac226668423366ab461bcb26fdc1bd5c20d6ae12a17fd64a7ab7927a'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify signed Weather 2.2.1 APK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          python3 .github/scripts/auto-weather.py download
+      - name: Enable disposable Android emulator
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          force-avd-creation: true
+          disable-animations: true
+          script: python3 .github/scripts/auto-weather.py device
