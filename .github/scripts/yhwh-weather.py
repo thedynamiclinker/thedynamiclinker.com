@@ -32,6 +32,8 @@ signer = api['certificate'](signed)
 if signer != record['signer'] or api['metadata'](signed) != (PACKAGE,version):
     raise SystemExit('Signing identity or package mismatch')
 digest = api['sha'](signed)
+if digest != os.environ['SIGNED_SHA256']:
+    raise SystemExit('Signed APK differs from the tested release')
 print('Signed Weather APK', digest, 'signer', signer, flush=True)
 if status == '200':
     old, code = api['metadata'](prior)
