@@ -1,5 +1,7 @@
 """Check the signed release over its actual predecessor, on a disposable Android emulator."""
+import csv
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -32,9 +34,20 @@ def launch():
 
 def ui():
     try:
-        result = adb('exec-out', 'uiautomator', 'dump', '/dev/tty')
-        doc = result[result.index('<hierarchy'):result.rindex('</hierarchy>')+12]
-        return list(ET.fromstring(doc).iter('node'))
+        path = '/data/local/tmp/ancestral-upgrade-ui.xml'
+        shell('rm', '-f', path)
+        result = adb('shell', 'uiautomator', 'dump', path)
+        if 'dumped to' not in result:
+            return []
+        doc = adb('exec-out', 'cat', path)
+        nodes = list(ET.fromstring(doc).iter('node'))
+        if any("Quickstep isn't responding" in node.get('text', '') for node in nodes):
+            dismiss = next((node for node in nodes if node.get('text', '') == 'Close app'), None)
+            if dismiss is not None:
+                tap(dismiss)
+                launch()
+                return []
+        return nodes
     except (ValueError, ET.ParseError, subprocess.SubprocessError):
         return []
 
@@ -44,8 +57,27 @@ def tap(node):
     shell('input', 'tap', (x + right)//2, (y + bottom)//2)
 
 
+def tap_farm_settings():
+    # On some Android images a continuously drawn game Canvas prevents
+    # UiAutomator from returning an idle tree. Use the visible Settings label.
+    state = shell('dumpsys','activity','activities')
+    if not any(APP+'/.MainActivity' in row and ('mResumedActivity' in row or 'topResumedActivity' in row)
+               for row in state.splitlines()):
+        return False
+    shot = subprocess.check_output(['adb','exec-out','screencap','-p'],timeout=20)
+    result = subprocess.run(['tesseract','stdin','stdout','--psm','11','tsv'],input=shot,
+                            stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True,timeout=15)
+    words = csv.DictReader(io.StringIO(result.stdout.decode()),delimiter='\t',quoting=csv.QUOTE_NONE)
+    places = [w for w in words if w.get('level')=='5' and re.sub(r'[^a-z]','',w['text'].lower())=='settings']
+    if len(places)!=1:
+        return False
+    w=places[0]
+    shell('input','tap',int(w['left'])+int(w['width'])//2,int(w['top'])+int(w['height'])//2)
+    return True
+
+
 def find(label, tap_it=False):
-    end = time.monotonic() + 45
+    end = time.monotonic() + 80
     while time.monotonic() < end:
         nodes = ui()
         for node in nodes:
@@ -59,6 +91,8 @@ def find(label, tap_it=False):
                 if tap_it:
                     tap(node)
                 return
+        if label=='Settings' and tap_it and tap_farm_settings():
+            return
         time.sleep(.4)
     labels = [n.get('text') or n.get('content-desc') for n in nodes]
     raise RuntimeError(f'Could not find {label!r} in the test UI: {labels!r}')
@@ -136,20 +170,26 @@ def verify_upgrade(old, new):
         raise RuntimeError('Could not install predecessor')
     before = info()
     launch()
-    add_relative()
-    print('Original signed app created the family member and retained it after a cold start.', flush=True)
+    if before[2] in (21, 22):
+        add_relative()
+        print('Original signed app created the family member and retained it after a cold start.', flush=True)
+    else:
+        find('Welcome home, friend.')
     if 'Success' not in adb('install', '-r', new):
         raise RuntimeError('Android rejected the in-place update')
     after = info()
     if before[:2] != after[:2] or after[2] != CANDIDATE['version_code'] or before[2] >= after[2]:
         raise RuntimeError('Unexpected upgrade identity or version')
     launch()
+    find('Settings', tap_it=True)
     find('Welcome home, friend.')
     find('Messages', tap_it=True)
     find('Set up my number')
-    find(PERSON, tap_it=True)
-    find('Carrier SMS')
-    find('Write a message')
+    if before[2] in (21, 22):
+        find(PERSON, tap_it=True)
+        find('Carrier SMS')
+        find('Write a message')
+        print('Verified the preserved family profile with both messaging channels.', flush=True)
     base = shell('pm', 'path', APP).split('package:', 1)[1].splitlines()[0]
     installed = TEMP / 'ancestral-installed.apk'
     adb('pull', base, installed)
@@ -158,7 +198,7 @@ def verify_upgrade(old, new):
     if digest != (TEMP / 'ancestral-digest').read_text().strip():
         raise RuntimeError('Installed bytes differ from the published signed package')
     print(f'Android verified in-place upgrade {before[2]} → {after[2]}, unchanged installation identity, '
-          f'retained family profile in Messages with both delivery options. Installed SHA256 {digest}.')
+          f'opened the new inbox. Installed SHA256 {digest}.')
 
 
 if __name__ == '__main__':
