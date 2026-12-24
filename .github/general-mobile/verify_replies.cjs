@@ -5,6 +5,10 @@ const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const {webcrypto}=require('node:crypto');
 const apps={mobile:'YHWH Mobile',weather:'YHWH Weather',cloud:'YHWH Cloud',health:'YHWH Health',board:'We Board',ancestral:'Ancestral',optimal:'Optimal',nostalgia:'Nostalgia'};
+if(process.env.APP_ID){
+  if(!Object.hasOwn(apps,process.env.APP_ID))throw Error('Unknown app selection');
+  for(const key of Object.keys(apps))if(key!==process.env.APP_ID)delete apps[key];
+}
 const dir=process.argv[2] || path.join(__dirname,'reply-patched');
 const classic=process.argv.includes('--baseline');
 const sparse=process.argv.includes('--sparse');

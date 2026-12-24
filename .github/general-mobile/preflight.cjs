@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),http=require('node:http'),os=require('node:os');
 const {spawn}=require('node:child_process'),{Worker:NodeWorker}=require('node:worker_threads'),{webcrypto}=require('node:crypto');
-const apps=['mobile','cloud','health','board','weather','ancestral','optimal','nostalgia'];
+const apps=['mobile','cloud','health','board','weather','ancestral','optimal','nostalgia'].filter(app=>!process.env.APP_ID||process.env.APP_ID===app);
 function instrument(src){
  const marker='return {setup,open,back,refresh};';
  if(src.split(marker).length!==2)throw Error('Unexpected editor export');

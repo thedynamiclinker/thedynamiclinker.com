@@ -1,0 +1,74 @@
+name: Verify each signed Android workshop in real Chrome
+on:
+  push:
+    branches: [checks/general-signed-browser-20261224]
+    paths: ['.github/workflows/general-signed-browser.yml', '.github/general-mobile/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [mobile, weather, board, cloud, health, ancestral, optimal, nostalgia]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      APP_ID: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/general-mobile
+            .github/scripts
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Retrieve the signed artifact once the source build is complete
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run="$(jq -r --arg app "$APP_ID" '.[$app].run' .github/general-mobile/candidate-runs.json)"
+          for attempt in $(seq 1 120); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" |
+              jq -e --arg name "native-candidate-$APP_ID" 'any(.artifacts[]; .name==$name and (.expired|not))' >/dev/null; then
+              gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "native-candidate-$APP_ID" --dir "$RUNNER_TEMP/signed-and-pinned"; exit 0
+            fi
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .status)" = completed ]; then exit 1; fi
+            sleep 12
+          done
+          exit 1
+      - name: Restore exact tested signed APK
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 .github/general-mobile/rollout.py restore
+      - name: Inspect actual APK and run all browser and model-fixture contracts
+        run: |
+          set -euo pipefail
+          cd .github/general-mobile
+          assets="$RUNNER_TEMP/qa"
+          mkdir -p "$assets"
+          python3 - "$assets" <<'PY'
+          import json,os,sys
+          from pathlib import Path
+          from check_no_demo_apks import FILES,check
+          app=os.environ['APP_ID'];tmp=Path(os.environ['RUNNER_TEMP'])
+          result=check(tmp/'signed-updates'/FILES[app],app,Path(sys.argv[1]))
+          (tmp/'signed-qa.json').write_text(json.dumps(result))
+          PY
+          export REPLY_HARNESS="$PWD/verify_replies.cjs"
+          node no_demos.cjs "$assets"
+          node planner_contracts.cjs "$assets"
+          node preflight.cjs "$assets" --chrome
+          node verify_replies.cjs "$assets" --sparse
+          node check_runtime.cjs --chrome "$assets/$APP_ID.js"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-signed-workshop-${{ matrix.app }}
+          path: ${{ runner.temp }}/signed-qa.json
+          if-no-files-found: error

@@ -1,6 +1,10 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const bundle=process.argv[2], suiteRoot=path.resolve(__dirname,'..');
 const apps={mobile:['target ID map','extra8','showClock'],cloud:['Target ID map','Box','editorSize'],health:['historyFirst','steps','controls'],board:['options.rows','options.ui','custom keys'],weather:['options.order','city','current'],ancestral:['addPerson','updateAppearance','ageDelta','navHome','records'],optimal:['yarns','region','transform','pattern','draft'],nostalgia:['anotherLabel','maxStars','memoryOrder']};
+if(process.env.APP_ID){
+  if(!Object.hasOwn(apps,process.env.APP_ID))throw Error('Unknown app selection');
+  for(const key of Object.keys(apps))if(key!==process.env.APP_ID)delete apps[key];
+}
 function asset(app,key){
   if(key==='workshop.js' && process.env.CONTRACT_EDITOR_DIR)return fs.readFileSync(path.join(process.env.CONTRACT_EDITOR_DIR,app+'.js'),'utf8');
   if(bundle)return fs.readFileSync(path.join(bundle,app,key),'utf8');
