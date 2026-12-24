@@ -1,8 +1,8 @@
-name: Publish YHWH Mobile 1.10.0
+name: Publish YHWH Mobile 1.10.1
 
 on:
   push:
-    branches: ['deploy/yhwh-mobile-1.10.0']
+    branches: ['deploy/yhwh-mobile-1.10.1']
 
 permissions:
   contents: read
@@ -22,8 +22,8 @@ jobs:
         shell: bash
     env:
       MOBILE_REPO: new-human-shell/yhwh-mobile
-      BUILD_ID: '51483546622'
-      BUILD_COMMIT: '544e134c31032f390d7e3b9de6fee4953b04f11f'
+      BUILD_ID: '51488916731'
+      BUILD_COMMIT: '99c2a8ed1427b743fb7405044aa47ea4deb4f0dd'
       APK_URL: https://thedynamiclinker.com/yhwh/android/yhwh-mobile.apk
       WRANGLER_SEND_METRICS: 'false'
       WRANGLER_HIDE_BANNER: 'true'
@@ -56,14 +56,14 @@ jobs:
           mapfile -d '' files < <(find "$RUNNER_TEMP/build" -type f -name '*.apk' -print0)
           test "${#files[@]}" = 1
           cp -- "${files[0]}" "$RUNNER_TEMP/yhwh-mobile.apk"
-          echo "eed2229b65e427237c0aae11de26abbe02609d8cbf411060127e87f611ebfd88  $RUNNER_TEMP/yhwh-mobile.apk" | sha256sum -c -
+          echo "e6d0c4ce46bbba9912e0d18146c500ac57430b6ee61146a87e714679d37787f8  $RUNNER_TEMP/yhwh-mobile.apk" | sha256sum -c -
           echo "APK_SHA256=$(sha256sum "$RUNNER_TEMP/yhwh-mobile.apk" | cut -d' ' -f1)" >> "$GITHUB_ENV"
           tools=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
           "$tools" verify --print-certs "$RUNNER_TEMP/yhwh-mobile.apk" | tee "$RUNNER_TEMP/signer"
           # Preserve the signing certificate used for in-place updates from 1.4.0.
           grep -Fi "certificate SHA-256 digest: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c" "$RUNNER_TEMP/signer"
           "$(dirname "$tools")/aapt" dump badging "$RUNNER_TEMP/yhwh-mobile.apk" > "$RUNNER_TEMP/badging"
-          grep -F "package: name='org.rootenterprise.yhwhmobile' versionCode='19' versionName='1.10.0'" "$RUNNER_TEMP/badging"
+          grep -F "package: name='org.rootenterprise.yhwhmobile' versionCode='20' versionName='1.10.1'" "$RUNNER_TEMP/badging"
 
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
         with:
@@ -93,7 +93,7 @@ jobs:
           curl -fsSL --retry 3 https://ld0.org/yhwh/android/mobile/ -o "$RUNNER_TEMP/mobile.html"
           grep -Fq '/yhwh/android/yhwh-mobile.apk' "$RUNNER_TEMP/mobile.html"
           curl -fsS --retry 3 "$APK_URL" -o "$RUNNER_TEMP/previous.apk"
-          echo "3c0c4208aee1e5c656cc9cef554940dd828d2e8e3860c5079f4f9c449dc25866  $RUNNER_TEMP/previous.apk" | sha256sum -c -
+          echo "eed2229b65e427237c0aae11de26abbe02609d8cbf411060127e87f611ebfd88  $RUNNER_TEMP/previous.apk" | sha256sum -c -
 
       - name: Deploy the separate APK Worker
         env:
