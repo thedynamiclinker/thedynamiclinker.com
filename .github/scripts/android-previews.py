@@ -19,6 +19,10 @@ APPS = {
     'yhwh-cloud': ('new-human-shell/yhwh-cloud', 'com.thedynamiclinker.yhwh.cloud.preview',
                    'yhwh-apk-cloud', 'e4a6f2322a08ee47fa791f3e9ed82a7b8e95deb29b7ff3c43517f08e34fec2d0'),
 }
+VERIFIED_PREVIEWS = {
+    'ce8dbf8c64048ecebe91cace492bfc19a71098cb': (51493296055, '660cef094fba95e13e10f63cb20de08f94403399f7a4b9b41016058ed7c4611e'),
+    'cc4f9ba3e729f9b7feb9d99f96d8b2e2d6d0ae18': (51493303795, '75e4b0019f641e20f929f767111d7cffa78f2dd1eadce2d3cf83fa3f96e58920'),
+}
 TEMP = Path(os.environ['RUNNER_TEMP'])
 PLAN = TEMP / 'android-builds.json'
 TITLE = 'LD Android Preview Signing'
@@ -77,14 +81,12 @@ def select():
     selected = {}
     for app, (repo, *_) in APPS.items():
         head = output('gh', 'api', f'repos/{repo}/branches/master', '--jq', '.commit.sha')
-        # These two specific candidates are awaiting an installed-app account check.
-        if head in ["ce8dbf8c64048ecebe91cace492bfc19a71098cb","cc4f9ba3e729f9b7feb9d99f96d8b2e2d6d0ae18"]:
-            print(f'Waiting for device verification of {app} {head}')
-            continue
         url = f'repos/{repo}/actions/workflows/android-preview.yml/runs?branch=master&head_sha={head}&status=success'
         builds = json.loads(output('gh', 'api', url))['workflow_runs']
         release = get(ns, app + '-published')
         for job in builds:
+            if head in VERIFIED_PREVIEWS and int(job['id']) != VERIFIED_PREVIEWS[head][0]:
+                continue
             if (job['head_sha'] != head or job['head_branch'] != 'master'
                     or job['head_repository']['full_name'] != repo
                     or job['event'] not in ('push', 'workflow_dispatch')
@@ -170,6 +172,9 @@ def publish_one(ns, app, build):
     if signer != expected_signer:
         raise RuntimeError('The signing key does not match the installed preview')
     digest = sha(signed)
+    pin = VERIFIED_PREVIEWS.get(build['sha'])
+    if pin and (build['run'], digest) != pin:
+        raise RuntimeError('Signed APK differs from the tested release')
     if old_code >= build['code'] and digest != prior_hash:
         raise RuntimeError('Refusing to overwrite a newer or different build')
     if prior_hash != digest:
