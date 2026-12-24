@@ -66,7 +66,8 @@ def tap_farm_settings():
         return False
     shot = subprocess.check_output(['adb','exec-out','screencap','-p'],timeout=20)
     result = subprocess.run(['tesseract','stdin','stdout','--psm','11','tsv'],input=shot,
-                            stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True,timeout=15)
+                            stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True,timeout=40,
+                            env={**os.environ,'OMP_THREAD_LIMIT':'1'})
     words = csv.DictReader(io.StringIO(result.stdout.decode()),delimiter='\t',quoting=csv.QUOTE_NONE)
     places = [w for w in words if w.get('level')=='5' and re.sub(r'[^a-z]','',w['text'].lower())=='settings']
     if len(places)!=1:
@@ -91,8 +92,12 @@ def find(label, tap_it=False):
                 if tap_it:
                     tap(node)
                 return
-        if label=='Settings' and tap_it and tap_farm_settings():
-            return
+        if label == 'Settings' and tap_it:
+            try:
+                if tap_farm_settings():
+                    return
+            except (ValueError, subprocess.SubprocessError):
+                pass
         time.sleep(.4)
     labels = [n.get('text') or n.get('content-desc') for n in nodes]
     raise RuntimeError(f'Could not find {label!r} in the test UI: {labels!r}')
@@ -129,8 +134,32 @@ def fill_field(label, placeholder, value):
     raise RuntimeError(f'Old app did not expose its {label} field in the family form')
 
 
-def add_relative():
+def settings_home(code):
+    if code >= 23:
+        find('Settings', tap_it=True)
     find('Welcome home, friend.')
+
+
+def footer_setting(disable=False):
+    find('SMS footnote', tap_it=True)
+    end = time.monotonic() + 30
+    while time.monotonic() < end:
+        choices = [node for node in ui()
+                   if node.get('class') == 'android.widget.CheckBox' and node.get('checkable') == 'true']
+        if len(choices) == 1:
+            if disable and choices[0].get('checked') == 'true':
+                tap(choices[0])
+                continue
+            if choices[0].get('checked') != 'false':
+                raise RuntimeError('The saved SMS footnote preference was lost')
+            find('Save', tap_it=True)
+            return
+        time.sleep(.4)
+    raise RuntimeError('The signed app did not show its SMS footnote preference')
+
+
+def add_relative(code):
+    settings_home(code)
     find('Family', tap_it=True)
     find('+ Add family', tap_it=True)
     fill_field('Name', 'Aunt Caroline', PERSON)
@@ -139,9 +168,12 @@ def add_relative():
     find(PERSON)
     shell('am', 'force-stop', APP)
     launch()
-    find('Welcome home, friend.')
+    settings_home(code)
     find('Family', tap_it=True)
     find(PERSON)
+    if code >= 23:
+        find('Messages', tap_it=True)
+        footer_setting(disable=True)
 
 
 def main():
@@ -149,6 +181,9 @@ def main():
         shell('getprop', prop) == '1' for prop in ['ro.kernel.qemu','ro.boot.qemu']
     ):
         raise RuntimeError('Upgrade test requires a disposable Android emulator')
+    shell('svc', 'power', 'stayon', 'true')
+    shell('input', 'keyevent', 'KEYCODE_WAKEUP')
+    shell('wm', 'dismiss-keyguard')
     shell('wm', 'size', '1080x2500')
     shell('wm', 'density', '200')
     new = TEMP / 'ancestral-live.apk'
@@ -170,8 +205,8 @@ def verify_upgrade(old, new):
         raise RuntimeError('Could not install predecessor')
     before = info()
     launch()
-    if before[2] in (21, 22):
-        add_relative()
+    if before[2] >= 21:
+        add_relative(before[2])
         print('Original signed app created the family member and retained it after a cold start.', flush=True)
     else:
         find('Welcome home, friend.')
@@ -185,7 +220,10 @@ def verify_upgrade(old, new):
     find('Welcome home, friend.')
     find('Messages', tap_it=True)
     find('Set up my number')
-    if before[2] in (21, 22):
+    if before[2] >= 23:
+        footer_setting()
+        print('Verified the preserved SMS footnote setting.', flush=True)
+    if before[2] >= 21:
         find(PERSON, tap_it=True)
         find('Carrier SMS')
         find('Write a message')
