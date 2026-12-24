@@ -1,0 +1,29 @@
+name: Seal signed Nostalgia Maker for private on-device test
+on:
+  push:
+    branches: [checks/nostalgia-candidate-1.3.1]
+    paths: ['.github/nostalgia-candidate/**', '.github/scripts/nostalgia-candidate.py', '.github/workflows/nostalgia-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            .github/nostalgia-candidate
+      - name: Check, sign and seal the exact candidate
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 .github/scripts/nostalgia-candidate.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sealed-nostalgia-candidate
+          path: candidate.cms
+          retention-days: 1
+          if-no-files-found: error
