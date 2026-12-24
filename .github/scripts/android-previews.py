@@ -90,6 +90,8 @@ def select():
             if not release or code > release['code']:
                 selected[app] = dict(run=int(job['id']), sha=head, code=code)
                 print(f'{app} build {code} from {head}')
+            elif code == release['code'] and release.get('sha') == head:
+                print(f"Already published {app} code {code} from {head} SHA256 {release.get('sha256')}")
             break
     PLAN.write_text(json.dumps(dict(namespace=ns, builds=selected)))
     with open(os.environ['GITHUB_OUTPUT'], 'a') as outputs:
