@@ -1,0 +1,69 @@
+name: Exercise candidate agent tools on Android
+on:
+  push:
+    branches: [checks/agent-tools]
+    paths: ['.github/workflows/candidate-tools.yml', '.github/scripts/candidate-tools.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: ancestral
+            sha: d4653c40d2623be63977bfd85474e49cc3e5d806
+            version: 0.12.1
+            code: 17
+          - app: optimal
+            sha: cf361b88fa90223df55ca1c4a483b9332289586c
+            version: 1.8.1
+            code: 21
+    env:
+      TEST_APP: ${{ matrix.app }}
+      EXPECTED_VERSION: ${{ matrix.version }}
+      EXPECTED_CODE: ${{ matrix.code }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/checkout@v6
+        with:
+          repository: new-human-shell/${{ matrix.app }}
+          ref: ${{ matrix.sha }}
+          path: source
+          persist-credentials: false
+      - name: Build and sign for this disposable Android device
+        run: |
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$bt/d8" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+          if [[ "$TEST_APP" == ancestral ]]; then
+            UNSIGNED_ONLY=1 bash source/tools/build.sh
+          else
+            UNSIGNED=1 COMPILE_SDK=35 BUILD_TOOLS=35.0.0 TARGET_SDK=35 bash source/build.sh
+          fi
+          key="$RUNNER_TEMP/test-key.jks"
+          keytool -genkeypair -keystore "$key" -alias emulator -keyalg RSA -keysize 2048 -validity 1 -storepass android -keypass android -dname 'CN=Disposable Emulator'
+          "$bt/apksigner" sign --ks "$key" --ks-pass pass:android --out "$TEST_APP.apk" "source/build/$TEST_APP-unsigned.apk"
+          rm "$key"
+          "$bt/apksigner" verify "$TEST_APP.apk"
+          "$bt/aapt2" dump badging "$TEST_APP.apk" > "$RUNNER_TEMP/badging"
+          grep -F "versionCode='$EXPECTED_CODE' versionName='$EXPECTED_VERSION'" "$RUNNER_TEMP/badging"
+          sha256sum "$TEST_APP.apk"
+      - name: Enable emulator acceleration
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: default
+          disable-animations: true
+          script: python3 .github/scripts/candidate-tools.py
