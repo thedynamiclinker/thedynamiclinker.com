@@ -202,6 +202,9 @@ def main(args):
         adb("uninstall",pkg)
         adb("install","-i",HUB,getattr(args,key))
         assert version(pkg)==code and installer(pkg)==HUB
+    # Normal runs are twelve hours apart; a same-minute fixture can hit Android's silent-update throttle.
+    report["seedToJobDelaySeconds"] = 40
+    time.sleep(report["seedToJobDelaySeconds"])
     pre_job_taps = len(report["taps"])
     scheduled=adb("shell","cmd","jobscheduler","run","-f",HUB,"1813207")
     assert "running job" in scheduled.lower(), scheduled
