@@ -3,5 +3,6 @@
   "run_id": 51686290521,
   "device_run_id": 51686290567,
   "version_code": 24,
-  "version_name": "0.16.0"
+  "version_name": "0.16.0",
+  "upgrade_check": "saved-family-from-0.15"
 }

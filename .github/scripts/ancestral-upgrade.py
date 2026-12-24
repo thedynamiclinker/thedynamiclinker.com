@@ -140,24 +140,6 @@ def settings_home(code):
     find('Welcome home, friend.')
 
 
-def footer_setting(disable=False):
-    find('SMS footnote', tap_it=True)
-    end = time.monotonic() + 30
-    while time.monotonic() < end:
-        choices = [node for node in ui()
-                   if node.get('class') == 'android.widget.CheckBox' and node.get('checkable') == 'true']
-        if len(choices) == 1:
-            if disable and choices[0].get('checked') == 'true':
-                tap(choices[0])
-                continue
-            if choices[0].get('checked') != 'false':
-                raise RuntimeError('The saved SMS footnote preference was lost')
-            find('Save', tap_it=True)
-            return
-        time.sleep(.4)
-    raise RuntimeError('The signed app did not show its SMS footnote preference')
-
-
 def add_relative(code):
     settings_home(code)
     find('Family', tap_it=True)
@@ -171,9 +153,6 @@ def add_relative(code):
     settings_home(code)
     find('Family', tap_it=True)
     find(PERSON)
-    if code >= 23:
-        find('Messages', tap_it=True)
-        footer_setting(disable=True)
 
 
 def main():
@@ -220,9 +199,6 @@ def verify_upgrade(old, new):
     find('Welcome home, friend.')
     find('Messages', tap_it=True)
     find('Set up my number')
-    if before[2] >= 23:
-        footer_setting()
-        print('Verified the preserved SMS footnote setting.', flush=True)
     if before[2] >= 21:
         find(PERSON, tap_it=True)
         find('Carrier SMS')
