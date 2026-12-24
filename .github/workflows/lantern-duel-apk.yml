@@ -26,8 +26,10 @@ jobs:
         run: |
           set -euo pipefail
           apk=releases/android/lantern-duel.apk
-          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          signer=$("$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p')
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"; fi
+          "$tools/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/lantern-signers.txt"
+          signer=$(awk '/certificate SHA-256 digest:/{print $NF}' "$RUNNER_TEMP/lantern-signers.txt" | sort -u)
           test "$signer" = 397bd22286a2ea260a92654ef0144b17f7e7439c68e8480036aa082be643ce71
           "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
           grep -F "package: name='org.ld0.lanternduel'" "$RUNNER_TEMP/badging.txt"
