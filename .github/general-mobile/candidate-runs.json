@@ -7,7 +7,8 @@
   "weather": {
     "run": 51525182837,
     "commit": "fb4df06caa92c0b7596686da551e5a6cf01e4a08",
-    "source": "b7606acb2d0eabc9e4247ee30e57658d1b1c39ff"
+    "source": "b7606acb2d0eabc9e4247ee30e57658d1b1c39ff",
+    "proof": 51527656220
   },
   "board": {
     "run": 51525182837,

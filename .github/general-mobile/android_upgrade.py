@@ -68,6 +68,32 @@ def deny_startup_dialog():
     return False
 
 
+def enable_file_manager_storage(package, activities):
+    if package!="org.rootenterprise.yhwhmobile" or "AppManageExternalStorageActivity" not in activities:
+        return False
+    text=adb("exec-out","uiautomator","dump","/dev/tty")
+    a,b=text.find("<hierarchy"),text.rfind("</hierarchy>")
+    if a<0 or b<0:return False
+    nodes=[n for n in ET.fromstring(text[a:b+12]).iter("node") if n.get("package")=="com.android.settings"]
+    labels=" ".join(n.get("text","")+" "+n.get("content-desc","") for n in nodes).casefold()
+    if not any(t in labels for t in ("all files access","manage all files","allow access to manage all files")):return False
+    switches=[n for n in nodes if n.get("checkable")=="true" and ("switch" in n.get("class","").lower() or "switch" in n.get("resource-id","").lower())]
+    if not switches:switches=[n for n in nodes if n.get("checkable")=="true"]
+    if len(switches)!=1:
+        shell("input","keyevent","4")
+        print("Dismissed the file manager's optional all-files access page on the test emulator.",flush=True)
+        return True
+    control=switches[0]
+    if control.get("checked")!="true":
+        pts=[int(x) for x in re.findall(r"-?\d+",control.get("bounds",""))]
+        if len(pts)!=4:return False
+        shell("input","tap",str((pts[0]+pts[2])//2),str((pts[1]+pts[3])//2))
+        time.sleep(.5)
+    shell("input","keyevent","4")
+    print("Returned from Android's per-app all-files switch for the file manager on the empty test emulator.",flush=True)
+    return True
+
+
 def launch(package):
     shell("am", "force-stop", package)
     reply = shell("cmd", "package", "resolve-activity", "--brief",
@@ -94,6 +120,11 @@ def launch(package):
                   if re.search(r"(?:topResumedActivity|mResumedActivity|ResumedActivity|mLastPausedActivity|mLastPausedHistoryRecord)",line)]
         visible = any(package + "/" in line and "Paused" not in line for line in owners)
         consent = any(("permissioncontroller/" in line or "packageinstaller/" in line) and "Paused" not in line for line in owners)
+        if denied<3 and any("com.android.settings/" in line and "Paused" not in line for line in owners) and enable_file_manager_storage(package,activities):
+            denied+=1
+            observed=0
+            time.sleep(.7)
+            continue
         if consent and denied<3 and deny_startup_dialog():
             denied+=1
             observed=0

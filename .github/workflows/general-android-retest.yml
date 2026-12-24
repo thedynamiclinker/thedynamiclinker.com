@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: ["weather"]
+        app: ["mobile"]
         revision: [post-install]
     uses: ./.github/workflows/general-mobile-one.yml
     with:

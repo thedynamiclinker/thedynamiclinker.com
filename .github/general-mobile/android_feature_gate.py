@@ -170,6 +170,18 @@ def navigate(pkg,app,feature,importing,launch=True):
         signature=', '.join((r[0][0] or r[0][1] or r[1])[:70] for r in rows if any(r[0]) or r[1])
         if signature!=logged:
             note('Visible '+app+': '+signature[:900]);logged=signature
+        if app=='mobile':
+            if find(rows,['Review permissions?']):
+                later=find(rows,['Later'])
+                if later:shell('input','tap',*later);time.sleep(.4);continue
+            special=find(rows,['Allow access to manage all files','Allow managing all files'],owner='com.android.settings')
+            own=find(rows,['YHWH Mobile','YHWH'],owner='com.android.settings')
+            if own and special:
+                # The file-manager predecessor already requested this on the same QA emulator.
+                # Verify the real system app-op before using Back to return to its normal launcher.
+                if 'allow' not in shell('cmd','appops','get',pkg,'MANAGE_EXTERNAL_STORAGE').casefold():
+                    shell('input','tap',*special);time.sleep(.4)
+                shell('input','keyevent','4');time.sleep(.4);continue
         if importing:
             point=find(rows,['Import'],['ws-import'])
             if point: shell('input','tap',*point);return
