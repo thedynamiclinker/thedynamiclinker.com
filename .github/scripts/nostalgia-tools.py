@@ -301,7 +301,7 @@ def enter_json(payload):
 
 def choose_tree(roots):
     entered = submitted = drawer = False
-    names = [label for name in roots for label in (("Downloads", "Download") if name == "Download" else (name,))]
+    names = [folder_title for name in roots for folder_title in (("Downloads", "Download") if name == "Download" else (name,))]
     for step in range(25):
         nodes = snapshot()
         picker = [n for n in nodes if n.get("package", "").endswith(".documentsui")]
