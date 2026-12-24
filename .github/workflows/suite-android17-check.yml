@@ -1,10 +1,10 @@
-name: Check the released Cloud updater on Android 15
+name: Verify YHWH Cloud updating its own signed installation
 on:
   push:
-    branches: ['checks/cloud-suite-upgrade-20261224']
+    branches: ['checks/cloud-name-self-update']
     paths:
       - '.github/workflows/suite-android17-check.yml'
-      - '.github/android-suite/cloud-upgrade.py'
+      - '.github/android-suite/self-update.py'
 permissions:
   contents: read
   actions: read
@@ -21,17 +21,11 @@ jobs:
           sparse-checkout: |
             .github/android-suite
             .github/scripts
-      - name: Restore reference devices' APKs from exact signed candidates
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Capture the existing signed release before promotion
         run: |
-          for app in cloud weather health board; do
-            run=$(jq -r --arg k "$app" '.[$k].run' .github/android-suite/sources.json)
-            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "native-candidate-$app" --dir "$RUNNER_TEMP/$app"
-            APP_ID="$app" SEALED_PATH="$RUNNER_TEMP/$app" python3 .github/android-suite/rollout.py restore
-          done
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 'https://ld0.org/yhwh/android/yhwh-cloud.apk' -o cloud-113.apk
+          echo 'b19327b52318cba9a006eea52c63a19f9782521063d59d8f420714c6f736a63d  cloud-113.apk' | sha256sum -c -
       - name: Enable Android virtualization
         run: sudo setfacl -m "u:$USER:rw" /dev/kvm
       - name: Run a short upgrade test on Android 15
@@ -42,10 +36,10 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 .github/android-suite/cloud-upgrade.py
+          script: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 .github/android-suite/self-update.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cloud-upgrade-proof
-          path: ${{ runner.temp }}/cloud-upgrade-proof.json
+          name: cloud-self-update-proof
+          path: ${{ runner.temp }}/cloud-self-update-proof.json
           if-no-files-found: warn
