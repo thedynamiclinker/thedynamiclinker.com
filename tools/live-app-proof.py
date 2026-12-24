@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Run one live after-install change per connected Android app over USB.
+"""Verify one live after-install change per app on a connected Android runtime.
 
 Run: python3 live-app-proof.py
 Resume: run the same command again from the same directory.
-Requires Python 3.9+, Android platform-tools on PATH, and one unlocked phone.
+Requires Python 3.9+, Android platform-tools, and a running Android emulator.
+When multiple Android runtimes are attached, select one with ANDROID_SERIAL.
 Each prompt goes to the account connected inside that app. Apply with ChatGPT
-installs its generated standalone tool and leaves it available on the phone.
+installs its generated standalone tool and leaves it available on the Android runtime.
 The JSON journal records the app version, editor fingerprint, test label and progress.
 """
 import argparse
@@ -42,7 +43,7 @@ APPS = {
                   "At 30 frames per second show the frame at 2 seconds. On the button advance 1.5 seconds and recalculate."),
 }
 JOURNAL = Path("mobile-proof-results.json")
-# Identify the candidate by the bytes installed on the phone, independent of signing.
+# Identify the candidate by the bytes installed in the emulator, independent of signing.
 CANDIDATE_EDITOR = {'ancestral': '949de025e33a8fcddb8b5beb415bf640025f75945ce303bafc8178fc9f10de98', 'board': '41a6e9dc9098cd1ce065990906b63f61e90e1e0ef864c831af37619eaa2a4d3c', 'cloud': '76d05752a1ef3a5ad5c7cef31dde25f8b5ad335246b719d49357455d2b646389', 'health': '329e3b17c4f99cab10aa6811df58372171b82f8dcbc9e7c240ccd56ca7288d91', 'mobile': '916dce79458aa6e780033cdcaacfa0426b6cbf5ad4becd29f085d829a492ed05', 'nostalgia': 'b41da19ec6c08cff84d8da0bc1f2f4e108f77d391ce0a7fbfbe0a8aec0e5a9dd', 'optimal': 'b51fafdb75f29490e9b12fd702ff72999f45246c6fe720d6e1551472893a7cd3', 'weather': 'd61f9251b4d26711a0e99784d3b8098a2e7d7d05a60f086a5bf07e1c127416c0'}
 CANDIDATE_VERSION = {
     "mobile": ("1.10.2", "21"), "weather": ("2.3.1", "15"), "board": ("1.11.1", "115"),
@@ -53,11 +54,11 @@ CANDIDATE_VERSION = {
 
 def adb(*args, timeout=25):
     try:
-        result = subprocess.run(["adb", "-d", *args], text=True, capture_output=True, timeout=timeout)
+        result = subprocess.run(["adb", *args], text=True, capture_output=True, timeout=timeout)
     except FileNotFoundError:
         raise RuntimeError("Install Android platform-tools and put adb on PATH.") from None
     if result.returncode:
-        raise RuntimeError("ADB needs one unlocked, USB-authorized Android phone.")
+        raise RuntimeError("ADB could not reach the Android runtime or complete the command. Check adb devices and ANDROID_SERIAL.")
     return result.stdout
 
 
@@ -172,7 +173,7 @@ def execute(name, journal, manual, installed):
     match = re.search(r"^\s*versionName=([^\s]+)", version_info, re.M)
     code_match = re.search(r"^\s*versionCode=(\d+)", version_info, re.M)
     if not match or not code_match:
-        raise RuntimeError("App is missing for the connected phone user.")
+        raise RuntimeError("App is missing for the current Android user.")
     entry = journal.setdefault(name, {"label": unit + secrets.token_hex(2).upper(), "stage": "new"})
     version, label = match[1], entry["label"]
     editor_hash = current_editor(name, package)
@@ -199,21 +200,21 @@ def execute(name, journal, manual, installed):
               f"{rule} Name its button {action}. Display {label}= followed by the answer, no spaces or units. Persist state.")
     open_app(package)
     if stage == "new":
-        print(f"\n{name} {version}. Open Connect agent on your phone. Connect your usual account if asked.")
+        print(f"\n{name} {version}. Open Connect agent in the emulator. Connect your usual account if asked.")
         field = seek(package, None, "Waiting for the app's empty request box.", 150, "ws-ask", "EditText", "editor")
         if find(read_ui(package), "What would you like to change?") is None:
             raise RuntimeError("Open the new-tool editor. An existing tool may be selected")
         showing_hint = field.get("showing-hint") == "true"
         if not showing_hint and field.get("text", "").strip() not in ("", field.get("hint", "")):
             # Some Android WebViews expose their placeholder as the field text.
-            # Verify empty on the phone before we type into an ambiguous field.
-            if input("Check your phone. Is the request box empty and ready for a NEW tool? [y/N] ").lower() != "y":
+            # Verify empty in the emulator before we type into an ambiguous field.
+            if input("Check the request field. Is the request box empty and ready for a NEW tool? [y/N] ").lower() != "y":
                 raise RuntimeError("Kept the current draft")
         if find(read_ui(package), suffix="ws-new") is not None:
             raise RuntimeError("An existing snippet is open for editing. Tap New first")
         if manual:
             print(prompt)
-            input("Enter that prompt on the phone, then press Return here before submitting: ")
+            input("Enter that prompt in the emulator, then press Return here before submitting: ")
         else:
             tap(field)
             focused = find(read_ui(package), suffix="ws-ask", widget="EditText")
@@ -238,7 +239,7 @@ def execute(name, journal, manual, installed):
         rows = read_ui(package)
         if (find(rows, "Agent workshop") is not None or find(rows, suffix="ws-install") is not None
                 or find(rows, "Preview first", widget="Button") is not None):
-            raise RuntimeError("The generated tool is still in a preview. Review it on the phone before continuing")
+            raise RuntimeError("The generated tool is still in a preview. Review it in the emulator before continuing")
         if find(rows, initial) is None:
             raise RuntimeError("The generated button exists, but the initial value was not verified.")
         entry["stage"] = stage = "tapping"
@@ -306,7 +307,7 @@ def main():
     if any(n not in APPS for n in names):
         parser.error("Unknown app")
     if adb("get-state").strip() != "device":
-        raise SystemExit("Connect one USB-authorized device.")
+        raise SystemExit("Select a running emulator with ANDROID_SERIAL.")
     if args.install_candidates:
         install_candidates(names)
     journal = json.loads(JOURNAL.read_text()) if JOURNAL.exists() else {}
