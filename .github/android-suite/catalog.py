@@ -117,8 +117,9 @@ def main():
             return
         (stage/'updates.json').write_text(json.dumps(desired, separators=(',', ':'))+'\n')
         page = (ROOT/'site/yhwh/android/mobile/index.html').read_text()
-        # First publish can precede the Mobile upgrade. Display setup only once it works.
-        if rows[0]['versionCode'] <= CONFIG['mobile']['code']:
+        # The setup link requires the first Cloud build with its own installer.
+        cloud = next(row for row in rows if row['packageName'] == CONFIG['cloud']['package'])
+        if cloud['versionCode'] < 113:
             page = re.sub(r'<!-- suite-setup -->.*?<!-- /suite-setup -->', '', page, flags=re.S)
         (stage/'index.html').write_text(page)
         shutil.copyfile(HERE/'catalog.mjs', stage/'catalog.mjs')
@@ -141,7 +142,7 @@ def main():
                             raise ValueError('Index mismatch on '+host)
                     with get(host+PAGE) as response:
                         content = response.read().decode()
-                        if 'YHWH for Android' not in content or ('Set up updates' in content) != ('Set up updates' in page):
+                        if 'YHWH for Android' not in content or ('scheme=yhwh-cloud-updates;' in content) != ('scheme=yhwh-cloud-updates;' in page):
                             raise ValueError('Catalog mismatch on '+host)
                     print('Verified catalog and all eight release rows on',host)
                 if batch and batch['state'] == 'publishing':
