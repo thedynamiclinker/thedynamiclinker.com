@@ -13,7 +13,7 @@ jobs:
   release:
     if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/deploy/ancestral' && !github.event.deleted
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       WRANGLER_SEND_METRICS: 'false'
       WRANGLER_HIDE_BANNER: 'true'
@@ -54,6 +54,22 @@ jobs:
           echo 'd40ce1ea3245078969412764a4360fb8100a74028b5260bfc2b7d42159eacf79  publisher/lib/cloudflare/apk-download.mjs' | sha256sum -c -
           npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
           echo "ROOT_WRANGLER=$RUNNER_TEMP/cli/node_modules/.bin/wrangler" >> "$GITHUB_ENV"
+      - name: Stage the signed upgrade and its production predecessor
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 .github/scripts/ancestral.py --stage
+      - name: Enable KVM on the disposable runner
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - name: Install the signed upgrade over the previous production APK and open its saved family
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: default
+          disable-animations: true
+          script: python3 .github/scripts/ancestral-upgrade.py
       - name: Sign and publish Ancestral with its existing key
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

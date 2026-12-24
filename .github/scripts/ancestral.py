@@ -150,6 +150,16 @@ def publish(work):
             raise RuntimeError('Refusing to replace a newer or different build')
     elif record:
         raise RuntimeError('Previous release missing')
+    tested = api['TEMP'] / 'ancestral-digest'
+    if '--stage' in sys.argv:
+        if previous is None:
+            raise RuntimeError('Missing previous production installation for upgrade test')
+        (api['TEMP'] / 'ancestral-predecessor.apk').write_bytes(previous)
+        (api['TEMP'] / 'ancestral-live.apk').write_bytes(signed.read_bytes())
+        tested.write_text(digest)
+        return
+    if tested.read_text().strip() != digest:
+        raise RuntimeError('Signed release differs from the Android-tested package')
     if previous is None or fingerprint(previous) != digest:
         run('python3', api['TEMP'] / 'publisher/bin/publish-apk', '--name', WORKER, '--', signed, URL)
     for _ in range(15):
