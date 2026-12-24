@@ -1,0 +1,26 @@
+name: Verify eight installed-app editors on both download sites
+on:
+  push:
+    branches: [checks/verify-mobile]
+    paths: ['.github/workflows/verify-mobile.yml', '.github/scripts/verify-mobile.*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  downloads:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Check links, download hashes, signers, packages, permissions and bundled scripts
+        run: python3 .github/scripts/verify-mobile.py
+      - name: Test the chat buttons with simulated replies, without an account
+        run: |
+          mkdir -p "$RUNNER_TEMP/offline"
+          npm install --prefix "$RUNNER_TEMP/offline" --ignore-scripts --no-audit --no-fund --no-save playwright-core@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/offline/node_modules"
+          export CHROME_PATH="$(command -v google-chrome)"
+          node .github/scripts/verify-mobile.cjs "$RUNNER_TEMP/workshops"
