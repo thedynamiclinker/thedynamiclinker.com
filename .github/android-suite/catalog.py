@@ -71,7 +71,7 @@ def verify(app, digest, previous, tmp):
         if hashlib.file_digest(data, 'sha256').hexdigest() != digest:
             raise ValueError('Publication changed during download: ' + app['file'])
     details = subprocess.check_output([tool('apksigner'), 'verify', '--print-certs', apk], text=True)
-    if re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})$', details, re.M) != [app['signer']]:
+    if re.findall(r'certificate SHA-256 digest: ([0-9a-f]{64})', details) != [app['signer']]:
         raise ValueError('Signer changed: ' + app['file'])
     result = subprocess.check_output([tool('aapt2'), 'dump', 'badging', apk], text=True)
     package = re.match(r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", result)
