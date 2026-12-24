@@ -40,14 +40,24 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           python3 archived/.github/general-mobile/rollout.py restore
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import os
+          import runpy
+          os.umask(0o077)
+          release = runpy.run_path('archived/.github/general-mobile/rollout.py')
+          release['decrypt'](Path('.github/ancestral/ancestral-013-archived.cms'),
+                             Path(os.environ['RUNNER_TEMP']) / 'ancestral-predecessor.apk', release['API']['storage']())
+          PYTHON
           cd "$RUNNER_TEMP"
+          echo '782527aedfbac6d8bec5b93be9e20e84ceecd66a19549d7e414e0522b70bc344  ancestral-predecessor.apk' | sha256sum -c -
           echo '62cc123e9edc00443df77a4c86b87dafa32b8a1838caedd8c3bcd93f8e0a94a6  signed-updates/ancestral.apk' | sha256sum -c -
           curl -fsSL --retry 3 -A 'Ancestral release check' https://thedynamiclinker.com/yhwh/android/ancestral.apk -o ancestral-live.apk
-          echo '782527aedfbac6d8bec5b93be9e20e84ceecd66a19549d7e414e0522b70bc344  ancestral-live.apk' | sha256sum -c -
+          echo 'bf46a2174d4fe0c4701b3a5a0865d44494f05659cc43f61654c8da024ec43127  ancestral-live.apk' | sha256sum -c -
           sha256sum ancestral-live.apk | cut -d' ' -f1 > ancestral-digest
       - name: Enable KVM on the disposable runner
         run: sudo setfacl -m "u:$USER:rw" /dev/kvm
-      - name: Test the upgrade from the signed 0.12.3 APK
+      - name: Upgrade saved family profiles from signed 0.13.0 and 0.12.3
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
