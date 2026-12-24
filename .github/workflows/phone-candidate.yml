@@ -1,0 +1,38 @@
+name: Prepare encrypted install candidates for one test phone
+on:
+  push:
+    branches: [checks/phone-candidates-health-cloud]
+    paths: ['.github/workflows/phone-candidate.yml', '.github/scripts/phone-candidate.py', '.github/scripts/phone-recipient.pem']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    strategy:
+      matrix:
+        app: [health, cloud]
+    env:
+      TEST_APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Fetch and verify the pinned build before signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/phone-candidate.py fetch
+      - name: Apply the existing release signature and seal for the test phone
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 .github/scripts/phone-candidate.py seal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sealed-${{ matrix.app }}-candidate
+          path: ${{ runner.temp }}/sealed/*.cms
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 0
