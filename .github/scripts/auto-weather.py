@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 APP = "weather"
-NAME, VERSION, HOME = "YHWH Weather", "2.2.1", "Weather tools"
+NAME, VERSION, HOME = "YHWH Weather", "2.3.0", "Weather tools"
 BASE = "com.thedynamiclinker.yhwh.weather"
 PKG, LAUNCH = BASE + ".agent", BASE + ".WeatherActivity"
 APK = Path(os.environ.get("RUNNER_TEMP", ".")) / "weather.apk"
@@ -38,7 +38,7 @@ def verify():
     signers = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})$", details, re.M)
     check(signers == [cert], "Unexpected signing certificate")
     meta = sp.check_output([tools / "aapt2", "dump", "badging", APK], text=True)
-    check(f"package: name='{PKG}' versionCode='13' versionName='{VERSION}'" in meta,
+    check(f"package: name='{PKG}' versionCode='14' versionName='{VERSION}'" in meta,
           "Wrong package or release version")
     check(f"launchable-activity: name='{LAUNCH}'" in meta, "Unexpected launcher")
     check(COARSE in meta and "ACCESS_FINE_LOCATION" not in meta and "ACCESS_BACKGROUND_LOCATION" not in meta,
@@ -314,7 +314,8 @@ def exercise():
     title = "weather" + secrets.token_hex(3)
     tool = {"title": "session", "place": "home", "options": {"locationMode": "auto", "title": title},
             "blocks": [{"type": "stepper", "key": "count", "label": "round", "start": 2},
-                       {"type": "text", "text": marker + "{count}"}]}
+                       {"type": "text", "text": marker + "{count}"},
+                       {"type":"plugin","key":"run","init":{"n":6},"code":"if(event.id)state.n+=3;return['Hill'+state.n,{type:'button',id:'go',label:'Climb'}]"}]}
     find("Connect agent", hit=True, prefix=True)
     find("Agent workshop")
     input_json(tool)
@@ -322,6 +323,8 @@ def exercise():
     find(marker + "2")
     find("Add to YHWH Weather", hit=True)
     find(HOME)
+    find("Climb", hit=True)
+    find("Hill9")
     find("Increase round", hit=True)
     find(marker + "3")
     inject()
@@ -335,7 +338,8 @@ def exercise():
     find(title)
     find("Connect agent", hit=True, prefix=True)
     find(marker + "3")
-    print("PASS tool value, automatic mode and native title survived restart")
+    find("Hill9")
+    print("PASS worker, tool value, automatic mode and native title survived restart")
 
     find("Connect agent", hit=True)
     find("Agent workshop")
