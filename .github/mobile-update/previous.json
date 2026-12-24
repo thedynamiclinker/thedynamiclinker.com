@@ -1,0 +1,66 @@
+{
+  "mobile": {
+    "file": "yhwh-mobile.apk",
+    "package": "org.rootenterprise.yhwhmobile",
+    "version": "1.10.2",
+    "code": 21,
+    "signer": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+    "sha256": "226c31acae598fcc37c649ad2fe8944ffff9aab5be2e680fa81b2deee274e58e"
+  },
+  "weather": {
+    "file": "weather.apk",
+    "package": "com.thedynamiclinker.yhwh.weather.agent",
+    "version": "2.3.1",
+    "code": 15,
+    "signer": "979d9527ac226668423366ab461bcb26fdc1bd5c20d6ae12a17fd64a7ab7927a",
+    "sha256": "3373d268a53a5868d6e55340a0253863e08893900ad95b92b35004113e15fb9b"
+  },
+  "board": {
+    "file": "weboard.apk",
+    "package": "org.weboard.ime.preview",
+    "version": "1.11.1",
+    "code": 115,
+    "signer": "1b23f541f412bfd212633af47385eb7f93ec261ccefab2827cfa267b0efc4190",
+    "sha256": "660cef094fba95e13e10f63cb20de08f94403399f7a4b9b41016058ed7c4611e"
+  },
+  "cloud": {
+    "file": "yhwh-cloud.apk",
+    "package": "com.thedynamiclinker.yhwh.cloud.preview",
+    "version": "2.5.1",
+    "code": 109,
+    "signer": "e4a6f2322a08ee47fa791f3e9ed82a7b8e95deb29b7ff3c43517f08e34fec2d0",
+    "sha256": "75e4b0019f641e20f929f767111d7cffa78f2dd1eadce2d3cf83fa3f96e58920"
+  },
+  "health": {
+    "file": "yhwh-health.apk",
+    "package": "com.thedynamiclinker.yhwh.health.mobile",
+    "version": "2.3.2",
+    "code": 18,
+    "signer": "84d701e4a2c03b2dce1496a2733ba51f662e91d8601574cc72e4a9b8e1461467",
+    "sha256": "a53e1112bf0a9627eeb92cb6a085c149c22fa6959b26aee300162c61c7871876"
+  },
+  "ancestral": {
+    "file": "ancestral.apk",
+    "package": "org.rootenterprise.ancestral",
+    "version": "0.12.1",
+    "code": 17,
+    "signer": "e48dd44809dbb89185f923e283a41052b1b0f845094620c1c003a215538ba511",
+    "sha256": "e45007804b766db13e00040a11fffbb37b545ae22de458cbf76d36b6329ab1ab"
+  },
+  "optimal": {
+    "file": "optimal.apk",
+    "package": "com.thedynamiclinker.optimal",
+    "version": "1.8.1",
+    "code": 21,
+    "signer": "c996ea1145eca5e907f031ac751b6d77ef44c9d04476cfcfe2ff9e94009743d1",
+    "sha256": "5334ec79d533e85563844f0ae0bb07a020c919d7e7c274db7e49dd5f1f28d0ac"
+  },
+  "nostalgia": {
+    "file": "nostalgia.apk",
+    "package": "org.rootenterprise.nostalgia.maker",
+    "version": "1.3.1",
+    "code": 15,
+    "signer": "f6f8e84900f3f8277e8333a43759d835109f13284176e47737d324d82b3f09c8",
+    "sha256": "6bcbb2579f18eeed1ec39b571872dbba46f91bc8fcc04576aec9fca3ccdabd6b"
+  }
+}

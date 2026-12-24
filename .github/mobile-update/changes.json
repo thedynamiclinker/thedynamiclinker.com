@@ -1,0 +1,50 @@
+{
+  "mobile": {
+    "assets/agent/workshop.js": {
+      "before": "916dce79458aa6e780033cdcaacfa0426b6cbf5ad4becd29f085d829a492ed05",
+      "after": "eacb0ae201c430984347cfc2c9331f761149073d88beb5e2ad383f8017a38d79"
+    }
+  },
+  "weather": {
+    "assets/agent/workshop.js": {
+      "before": "d61f9251b4d26711a0e99784d3b8098a2e7d7d05a60f086a5bf07e1c127416c0",
+      "after": "75d39e1c9cc75bc903bfb2f4f3bb66a5d82e6ba3c6368c2005713a39fdc57748"
+    }
+  },
+  "board": {
+    "assets/agent/workshop.js": {
+      "before": "41a6e9dc9098cd1ce065990906b63f61e90e1e0ef864c831af37619eaa2a4d3c",
+      "after": "98db77dcc052ef951426b5d7c1bd1db4a51064c9686996e31c179300745f33ba"
+    }
+  },
+  "cloud": {
+    "assets/agent/workshop.js": {
+      "before": "76d05752a1ef3a5ad5c7cef31dde25f8b5ad335246b719d49357455d2b646389",
+      "after": "4c6149a815e19527871cfba3334ec2632fe240e950bb193cbd314f6cabe50e86"
+    }
+  },
+  "health": {
+    "assets/agent/workshop.js": {
+      "before": "329e3b17c4f99cab10aa6811df58372171b82f8dcbc9e7c240ccd56ca7288d91",
+      "after": "740f92f702276e549effff78a403bfa282b9dd118c51b32381f7e93bdef19370"
+    }
+  },
+  "ancestral": {
+    "assets/workshop.js": {
+      "before": "949de025e33a8fcddb8b5beb415bf640025f75945ce303bafc8178fc9f10de98",
+      "after": "be9b2dfcc012af23be37d8d959594934d5ccaef56480bcd0094673dbe536dbc1"
+    }
+  },
+  "optimal": {
+    "assets/workshop.js": {
+      "before": "b51fafdb75f29490e9b12fd702ff72999f45246c6fe720d6e1551472893a7cd3",
+      "after": "b5b1a670a10fce9e36c15ace641ae214a60f2224f617f6137e95a3b9ea865b5f"
+    }
+  },
+  "nostalgia": {
+    "res/raw/agent_workshop_js.txt": {
+      "before": "b41da19ec6c08cff84d8da0bc1f2f4e108f77d391ce0a7fbfbe0a8aec0e5a9dd",
+      "after": "a38bfafa5f0ee03c82c2d9150cb844b08bb9b30f64430dc1163bcdbcafa3c1f9"
+    }
+  }
+}

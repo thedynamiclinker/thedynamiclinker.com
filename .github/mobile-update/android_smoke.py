@@ -1,0 +1,99 @@
+"""Install each signed production predecessor, launch, upgrade in place, and launch again."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import time
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parent
+TMP = Path(os.environ["RUNNER_TEMP"])
+PREVIOUS = json.loads((ROOT/"previous.json").read_text())
+CHANGES = json.loads((ROOT/"changes.json").read_text())
+SIGNED = json.loads((TMP/"mobile-update-receipt.json").read_text())["digests"]
+
+
+def run(*cmd, timeout=90):
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    if result.returncode:
+        raise RuntimeError(f"{cmd[0]} {cmd[1]} failed: {(result.stderr or result.stdout)[-900:]}")
+    return result.stdout
+
+
+def adb(*args):
+    return run("adb", *args).strip()
+
+
+def shell(*args):
+    return adb("shell", shlex.join(args))
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def inspect(package, code, name):
+    info = shell("dumpsys", "package", package)
+    assert re.search(r"\bversionCode="+str(code)+r"(?:\s|$)", info), f"{package} versionCode did not advance to {code}"
+    assert re.search(r"\bversionName="+re.escape(name)+r"(?:\s|$)", info), f"{package} versionName mismatch"
+    created = re.search(r"\bfirstInstallTime=([^\n]+)", info)
+    uid = re.search(r"\b(?:userId|appId)=(\d+)", info)
+    assert created and uid, f"Android did not identify installation for {package}"
+    return created[1].strip(), uid[1]
+
+
+def launch(package):
+    shell("am", "force-stop", package)
+    reply = shell("cmd", "package", "resolve-activity", "--brief",
+                  "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", package)
+    components = [v.strip() for v in reply.splitlines() if v.strip().startswith(package+"/")]
+    assert len(components) == 1, f"No single launcher in {package}: {reply}"
+    reply = shell("am", "start", "-W", "-a", "android.intent.action.MAIN", "-c",
+                  "android.intent.category.LAUNCHER", "-n", components[0])
+    assert "Status: ok" in reply and "Error:" not in reply, f"Launch failed for {package}: {reply}"
+    time.sleep(1)
+    running = shell("ps", "-A", "-o", "NAME").splitlines()
+    assert any(p == package or p.startswith(package+":") for p in running), f"Launcher exited for {package}"
+    return components[0]
+
+
+def verify_app(ident, app):
+    old, new = TMP/(ident+"-base.apk"), TMP/"signed-updates"/app["file"]
+    assert digest(old) == app["sha256"] and digest(new) == SIGNED[ident], f"{ident} APK hash changed"
+    assert "Success" in adb("install", str(old)), ident+" predecessor install failed"
+    before=inspect(app["package"], app["code"], app["version"])
+    launcher=launch(app["package"])
+    assert "Success" in adb("install", "-r", str(new)), ident+" in-place update failed"
+    prefix, patch = app["version"].rsplit(".", 1)
+    version = f"{prefix}.{int(patch)+1}"
+    after=inspect(app["package"], app["code"]+1, version)
+    assert after == before, f"{ident} lost installation identity during update"
+    assert launch(app["package"]) == launcher, f"{ident} launcher changed unexpectedly"
+    paths = shell("pm", "path", app["package"]).splitlines()
+    bases = [line[len("package:"):] for line in paths if line.startswith("package:") and line.endswith("/base.apk")]
+    assert len(bases) == 1, ident+" installed base APK missing"
+    pulled=TMP/(ident+"-device-readback.apk")
+    adb("pull", bases[0], str(pulled))
+    assert digest(pulled) == SIGNED[ident], ident+" installed file differs from signed APK"
+    with ZipFile(pulled) as apk:
+        for path, expected in CHANGES[ident].items():
+            assert hashlib.sha256(apk.read(path)).hexdigest() == expected["after"], ident+" editor bytes differ"
+    pulled.unlink()
+    return {"package":app["package"], "code":app["code"]+1,"version":version,"launcher":launcher,
+            "upgradedInPlace":True,"runningAfterRestart":True,"deviceApkSha256":SIGNED[ident]}
+
+
+if __name__=="__main__":
+    for key in ["window_animation_scale","transition_animation_scale","animator_duration_scale"]:
+        shell("settings","put","global",key,"0")
+    shell("input","keyevent","82")
+    passed={}
+    for ident,app in PREVIOUS.items():
+        passed[ident]=verify_app(ident,app)
+        print(ident,json.dumps(passed[ident]),flush=True)
+        (TMP/"mobile-update-android.json").write_text(json.dumps(passed,indent=2)+"\n")
+    assert len(passed)==8
