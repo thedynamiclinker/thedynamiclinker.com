@@ -5,7 +5,6 @@ import json
 import re
 import subprocess
 import time
-import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -94,7 +93,7 @@ def known_labels(nodes, packages):
 
 
 def main(args):
-    release = json.loads(urllib.request.urlopen(FEED, timeout=25).read())
+    release = json.loads(subprocess.check_output(["curl", "--fail", "--silent", "--show-error", "--retry", "3", "--max-time", "30", FEED]))
     assert release["schema"] == 1 and len(release["apps"]) == 8
     apps = {r["packageName"]: r for r in release["apps"]}
     assert len(apps) == 8 and not (installed() & apps.keys()), "Use a clean emulator"

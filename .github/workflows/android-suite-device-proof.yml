@@ -1,0 +1,49 @@
+name: Check the live suite updater on Android 15
+on:
+  push:
+    branches: ['checks/android-suite-install-api35']
+    paths: ['.github/android-suite/exercise-updates.py', '.github/workflows/android-suite-device-proof.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  PLAN_FILE: sources.json
+jobs:
+  device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/android-suite
+            .github/scripts
+      - name: Restore reference devices' APKs from exact signed candidates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          for app in mobile weather health; do
+            run=$(jq -r --arg k "$app" '.[$k].run' .github/android-suite/sources.json)
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "native-candidate-$app" --dir "$RUNNER_TEMP/$app"
+            APP_ID="$app" SEALED_PATH="$RUNNER_TEMP/$app" python3 .github/android-suite/rollout.py restore
+          done
+      - name: Enable Android virtualization
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - name: Exercise trust setup, Android confirmation, and subsequent suite updates
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: python3 .github/android-suite/exercise-updates.py --mobile "$RUNNER_TEMP/signed-updates/yhwh-mobile.apk" --health "$RUNNER_TEMP/health-base.apk" --weather "$RUNNER_TEMP/weather-base.apk" --report "$RUNNER_TEMP/suite-install-proof.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suite-install-proof
+          path: ${{ runner.temp }}/suite-install-proof.json
+          if-no-files-found: warn
