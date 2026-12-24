@@ -44,7 +44,28 @@ def download(candidate):
     plan = json.loads((DIR / 'release.json').read_text())
     if plan['code'] != candidate['version_code']:
         raise ValueError('Selected package does not match the requested version')
+    with open(os.environ['GITHUB_OUTPUT'], 'a') as outputs:
+        print('settings=' + json.dumps({'verify_0123': candidate.get('verify_0123') is True}), file=outputs)
     print(f'Using Ancestral CI run {run_id} for commit {commit}, version {candidate["version_name"]}')
+
+
+def confirm_device_test(candidate):
+    run_id = candidate['device_run_id']
+    if type(run_id) is not int:
+        raise ValueError('Invalid Android test run ID')
+    for attempt in range(48):
+        run = github(f'actions/runs/{run_id}')
+        if (run['head_repository']['full_name'] != REPO or run['head_branch'] != 'main'
+                or run['head_sha'] != candidate['commit'] or run['path'] != '.github/workflows/inbox-device.yml'
+                or run['event'] != 'push'):
+            raise ValueError('Android inbox test targeted different source')
+        if run['status'] == 'completed':
+            if run['conclusion'] != 'success':
+                raise ValueError('The real Android inbox test failed')
+            print(f'Android inbox test passed in run {run_id}')
+            return
+        time.sleep(10)
+    raise RuntimeError('Android inbox test is still running')
 
 
 def verify(candidate):
@@ -72,4 +93,9 @@ def verify(candidate):
 
 if __name__ == '__main__':
     candidate = json.loads((DIR / 'candidate.json').read_text())
-    (verify if sys.argv[1:] == ['verify'] else download)(candidate)
+    if sys.argv[1:] == ['verify']:
+        verify(candidate)
+    elif sys.argv[1:] == ['confirm-device']:
+        confirm_device_test(candidate)
+    else:
+        download(candidate)

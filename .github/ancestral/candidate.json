@@ -1,3 +1,8 @@
 {
-  "hold": "Wait for a version above the active Android suite release"
+  "commit": "29b3198698d9a4b6e6eda5739dfceb851262ba24",
+  "run_id": 51658597285,
+  "device_run_id": 51658597196,
+  "version_code": 21,
+  "version_name": "0.13.0",
+  "verify_0123": true
 }

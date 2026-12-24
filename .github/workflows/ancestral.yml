@@ -25,6 +25,7 @@ jobs:
             .github/scripts
             .github/ancestral
       - name: Download the exact tested Ancestral build
+        id: candidate
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/ancestral-candidate.py
@@ -59,6 +60,34 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 .github/scripts/ancestral.py --stage
+      - name: Read the archived 0.12.3 verifier
+        if: ${{ fromJSON(steps.candidate.outputs.settings).verify_0123 }}
+        uses: actions/checkout@v6
+        with:
+          ref: 69b266eb2a8e08f76701913a3d587342997e0627
+          path: archived
+          persist-credentials: false
+          sparse-checkout: |
+            .github/general-mobile
+            .github/scripts
+      - name: Load the saved 0.12.3 signed release
+        if: ${{ fromJSON(steps.candidate.outputs.settings).verify_0123 }}
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51529200536
+          name: native-candidate-ancestral
+          path: ${{ runner.temp }}/signed-and-pinned
+      - name: Verify the archived predecessor against its original production fingerprint
+        if: ${{ fromJSON(steps.candidate.outputs.settings).verify_0123 }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APP_ID: ancestral
+        run: |
+          python3 archived/.github/general-mobile/rollout.py restore
+          cd "$RUNNER_TEMP"
+          echo '62cc123e9edc00443df77a4c86b87dafa32b8a1838caedd8c3bcd93f8e0a94a6  signed-updates/ancestral.apk' | sha256sum -c -
       - name: Enable KVM on the disposable runner
         run: sudo setfacl -m "u:$USER:rw" /dev/kvm
       - name: Install the signed upgrade over the previous production APK and open its saved family
@@ -70,6 +99,10 @@ jobs:
           target: default
           disable-animations: true
           script: python3 .github/scripts/ancestral-upgrade.py
+      - name: Confirm the real Android inbox test on this exact source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/ancestral-candidate.py confirm-device
       - name: Sign and publish Ancestral with its existing key
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

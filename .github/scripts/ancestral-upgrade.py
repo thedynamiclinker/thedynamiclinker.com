@@ -93,7 +93,7 @@ def seed():
 
 
 def main():
-    if adb('get-serialno').startswith('emulator-') is False or not any(
+    if not adb('get-serialno').startswith('emulator-') or not any(
         shell('getprop', prop) == '1' for prop in ['ro.kernel.qemu','ro.boot.qemu']
     ):
         raise RuntimeError('Upgrade test requires a disposable Android emulator')
@@ -103,13 +103,27 @@ def main():
         raise RuntimeError('AOSP emulator root is required to seed the old synthetic family')
     shell('wm', 'size', '1080x2160')
     shell('wm', 'density', '280')
-    old = TEMP / 'ancestral-predecessor.apk'
     new = TEMP / 'ancestral-live.apk'
+    live = TEMP / 'ancestral-predecessor.apk'
+    archived = TEMP / 'signed-updates/ancestral.apk'
+    old_versions = [live]
+    if archived.exists() and archived.read_bytes() != live.read_bytes():
+        old_versions.append(archived)
+    for old in old_versions:
+        if old.read_bytes() == new.read_bytes():
+            print('This exact signed version is already live.')
+            continue
+        verify_upgrade(old, new)
+        adb('uninstall', APP)
+
+
+def verify_upgrade(old, new):
     if 'Success' not in adb('install', old):
         raise RuntimeError('Could not install predecessor')
     before = info()
     seed()
     launch()
+    find('Welcome home, Upgrade Tester.')
     find('Family', tap_it=True)
     find(PERSON)
     print('Original signed app opened the saved family member.', flush=True)
@@ -119,6 +133,7 @@ def main():
     if before[:2] != after[:2] or after[2] != CANDIDATE['version_code'] or before[2] >= after[2]:
         raise RuntimeError('Unexpected upgrade identity or version')
     launch()
+    find('Welcome home, Upgrade Tester.')
     find('Messages', tap_it=True)
     find('Set up my number')
     find(PERSON, tap_it=True)
