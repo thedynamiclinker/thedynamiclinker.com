@@ -15,7 +15,7 @@ jobs:
       matrix:
         app: [ancestral, optimal, nostalgia]
     env:
-      NOSTALGIA_SHA256: '8fb7f9d25adb405daad92723816bbe5fb484c409278dfaaa2dd1050b7767cd04'
+      NOSTALGIA_SHA256: '450f5cddd26ab8757e625dae4ef538b7d85d05d81a0621cbbdce9356fa275a30'
       NOSTALGIA_SIGNER_SHA256: 'f6f8e84900f3f8277e8333a43759d835109f13284176e47737d324d82b3f09c8'
       TEST_APP: ${{ matrix.app }}
     steps:
