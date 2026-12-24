@@ -1,0 +1,40 @@
+name: Check Cloud and Health plugin changes
+on:
+  push:
+    branches: [checks/cloud-tools]
+    paths: ['.github/workflows/cloud-tools.yml', '.github/scripts/cloud-tools.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [cloud, health]
+    env:
+      CLOUD_SHA256: '563e31f02cc88fd574a2bb6c2a0d9312ebd0df5f28f04a755e98b650005198bc'
+      HEALTH_SHA256: 'a9e26969fe590615d1d58bd732093acbe2316d0e93a95d6b46f160e1ba16432a'
+      TEST_APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify downloaded package, release signature, version and tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          python3 .github/scripts/cloud-tools.py download
+      - name: Enable emulator acceleration
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: default
+          force-avd-creation: true
+          disable-animations: true
+          script: python3 .github/scripts/cloud-tools.py device
