@@ -1,0 +1,75 @@
+name: Check installed Weather and We Board runtime changes
+on:
+  push:
+    branches: [checks/installed-weather-board]
+    paths: ['.github/workflows/installed-poc.yml', '.github/scripts/installed-*.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  installed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: weather
+            repo: new-human-shell/yhwh-weather
+            run: 51493306356
+            sha: 06b8a08e089386efc38653160ad8be1dece6da14
+            artifact: weather-unsigned
+            file: weather-unsigned.apk
+            workshop: d61f9251b4d26711a0e99784d3b8098a2e7d7d05a60f086a5bf07e1c127416c0
+          - app: weboard
+            repo: new-human-shell/the-we-board
+            run: 51493296055
+            sha: ce8dbf8c64048ecebe91cace492bfc19a71098cb
+            artifact: android-preview
+            file: preview.apk
+            workshop: 41a6e9dc9098cd1ce065990906b63f61e90e1e0ef864c831af37619eaa2a4d3c
+    env:
+      APP: ${{ matrix.app }}
+      REPO: ${{ matrix.repo }}
+      BUILD: ${{ matrix.run }}
+      SOURCE: ${{ matrix.sha }}
+      ARTIFACT: ${{ matrix.artifact }}
+      FILE: ${{ matrix.file }}
+      WORKSHOP: ${{ matrix.workshop }}
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify the source build and sign for this disposable emulator
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          gh api "repos/$REPO/actions/runs/$BUILD" | jq -e --arg sha "$SOURCE" --arg repo "$REPO"             '.head_sha == $sha and .head_repository.full_name == $repo and .head_branch == "master" and .conclusion == "success"'
+          gh run download "$BUILD" --repo "$REPO" --name "$ARTIFACT" --dir "$RUNNER_TEMP/source"
+          input="$RUNNER_TEMP/source/$FILE"
+          test "$(unzip -p "$input" assets/agent/workshop.js | sha256sum | cut -d' ' -f1)" = "$WORKSHOP"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/poc.p12" -keyalg RSA -keysize 2048 -validity 2             -alias emulator -dname 'CN=Disposable emulator' -storepass local-poc
+          output="$RUNNER_TEMP/$APP.apk"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/poc.p12" --ks-pass pass:local-poc --out "$output" "$input"
+          hash=$(sha256sum "$output" | cut -d' ' -f1)
+          cert=$(keytool -exportcert -alias emulator -storepass local-poc -keystore "$RUNNER_TEMP/poc.p12" | sha256sum | cut -d' ' -f1)
+          echo "${APP^^}_SHA256=$hash" >> "$GITHUB_ENV"
+          echo "${APP^^}_SIGNER_SHA256=$cert" >> "$GITHUB_ENV"
+      - name: Enable emulator acceleration
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - name: Install a new tool, use it, force-stop and undo
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          force-avd-creation: true
+          disable-animations: true
+          script: python3 .github/scripts/installed-${{ matrix.app }}.py device
