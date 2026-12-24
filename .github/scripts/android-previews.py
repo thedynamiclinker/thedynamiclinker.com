@@ -23,6 +23,11 @@ VERIFIED_PREVIEWS = {
     'ce8dbf8c64048ecebe91cace492bfc19a71098cb': (51493296055, '660cef094fba95e13e10f63cb20de08f94403399f7a4b9b41016058ed7c4611e'),
     'cc4f9ba3e729f9b7feb9d99f96d8b2e2d6d0ae18': (51493303795, '75e4b0019f641e20f929f767111d7cffa78f2dd1eadce2d3cf83fa3f96e58920'),
 }
+# Native releases signed and tested by the eight-app release.
+GENERAL_RELEASES = {
+    '3282239b988a20e9425cddf5d2ae42568eb0ea5b': (111, '003be89511dfc7e5372935561b1f0b10c2987dbf8fd9b0ff57c1165544c32ce9'),
+    'c581e04ea9caff8eeaafd5cfe9ccb02eacf19f00': (117, '289af8b919822933c2d10f07621315967f4ad9dd63113c2f2052b947cfb567a6'),
+}
 TEMP = Path(os.environ['RUNNER_TEMP'])
 PLAN = TEMP / 'android-builds.json'
 TITLE = 'LD Android Preview Signing'
@@ -84,6 +89,12 @@ def select():
         url = f'repos/{repo}/actions/workflows/android-preview.yml/runs?branch=master&head_sha={head}&status=success'
         builds = json.loads(output('gh', 'api', url))['workflow_runs']
         release = get(ns, app + '-published')
+        if head in GENERAL_RELEASES:
+            code, digest = GENERAL_RELEASES[head]
+            if release and release.get('code') == code and release.get('sha256') == digest and release.get('sha') == head:
+                print(f'{app} native release {code} already verified from {head}.')
+                continue
+            raise RuntimeError(f'{app} live release record differs from the tested revision {head}.')
         for job in builds:
             if head in VERIFIED_PREVIEWS and int(job['id']) != VERIFIED_PREVIEWS[head][0]:
                 continue
