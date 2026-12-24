@@ -1,0 +1,37 @@
+name: Check live Weather forecast and city selection on Android
+on:
+  push:
+    branches: [checks/live-weather]
+    paths: ['.github/workflows/live-weather.yml', '.github/scripts/live-weather.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  forecast:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      WEATHER_SHA256: 'c983480ddf51b3ed74653dc3038807973383c068e6d1e709307191e533a4945a'
+      WEATHER_SIGNER_SHA256: '979d9527ac226668423366ab461bcb26fdc1bd5c20d6ae12a17fd64a7ab7927a'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify the published Weather APK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          python3 .github/scripts/auto-weather.py download
+      - name: Enable emulator acceleration
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - name: Check live automatic forecast and manual city selection
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          force-avd-creation: true
+          disable-animations: true
+          script: python3 .github/scripts/live-weather.py
