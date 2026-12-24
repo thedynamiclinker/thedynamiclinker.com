@@ -1,0 +1,60 @@
+name: Prove installed Health and Cloud candidates
+on:
+  push:
+    branches: [checks/mobile-candidates]
+    paths: ['.github/workflows/candidate-tools.yml', '.github/scripts/candidate-tools.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [cloud, health]
+    env:
+      TEST_APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Test-sign the candidate from the source build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ $TEST_APP == cloud ]]; then
+            source=cc4f9ba3e729f9b7feb9d99f96d8b2e2d6d0ae18
+            run=51493303795
+            artifact=android-preview
+            file=preview.apk
+            workshop=76d05752a1ef3a5ad5c7cef31dde25f8b5ad335246b719d49357455d2b646389
+          else
+            source=a5c36245443fd46f120e75642c24a5fdf6311ec2
+            run=51493307958
+            artifact=health-unsigned
+            file=health-unsigned.apk
+            workshop=329e3b17c4f99cab10aa6811df58372171b82f8dcbc9e7c240ccd56ca7288d91
+          fi
+          repo=new-human-shell/yhwh-$TEST_APP
+          gh api "repos/$repo/actions/runs/$run" | jq -e --arg sha "$source" '.head_sha==$sha and .conclusion=="success" and .head_branch=="master"'
+          gh run download "$run" --repo "$repo" --name "$artifact" --dir "$RUNNER_TEMP/candidate"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -alias test -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable emulator' -storepass android -keypass android
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/test.jks" --ks-pass pass:android --out "yhwh-$TEST_APP.apk" "$RUNNER_TEMP/candidate/$file"
+          echo "CANDIDATE_WORKSHOP_SHA=$workshop" >> "$GITHUB_ENV"
+      - name: Enable emulator acceleration
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: default
+          force-avd-creation: true
+          disable-animations: true
+          script: python3 .github/scripts/candidate-tools.py device
