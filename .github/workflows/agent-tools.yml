@@ -1,0 +1,37 @@
+name: Check installed Android agent tools
+on:
+  push:
+    branches: [checks/agent-tools]
+    paths: ['.github/workflows/agent-tools.yml', '.github/scripts/agent-tools.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [ancestral, optimal]
+    env:
+      ANCESTRAL_SHA256: '0e71a235a4e59264eb2da2f122071722df9b0802d22fa8e29a5ec8f05e16126c'
+      OPTIMAL_SHA256: '7cdf60dfc31f3d4ffc2c5728f00f1d9cff0a32036bd63d8866d285f285d17a48'
+      TEST_APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify downloaded package, release signature, version and tools
+        run: python3 .github/scripts/agent-tools.py download
+      - name: Enable emulator acceleration
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: default
+          disable-animations: true
+          script: python3 .github/scripts/agent-tools.py device
