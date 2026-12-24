@@ -1,77 +1,21 @@
-name: Publish tested Android workshop upgrades
+name: Stop superseded Android release
 on:
   push:
     branches: [deploy/mobile-workshop-20261224]
-    paths:
-      - '.github/mobile-update/**'
-      - '.github/workflows/mobile-workshop-update.yml'
 permissions:
-  contents: read
+  actions: write
 concurrency:
   group: mobile-workshop-release
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
-  upgrade:
-    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && !github.event.deleted
+  stop:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      WRANGLER_SEND_METRICS: 'false'
-      WRANGLER_HIDE_BANNER: 'true'
     steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            .github/mobile-update
-            .github/scripts
-      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Prepare existing pinned download publisher
-        run: |
-          set -euo pipefail
-          cd "$RUNNER_TEMP"
-          base=https://raw.githubusercontent.com/thedynamiclinker/the-third-mountain/2f4db333cf60380e0e7a0229b8f0b852d4b2b65f
-          mkdir -p publisher/bin publisher/lib/cloudflare
-          for file in bin/publish-apk lib/cloudflare/apk-download.mjs; do
-            curl -fsS --retry 3 "$base/$file" -o "publisher/$file"
-          done
-          echo 'd293f4bf6d46201b5087af2d7f6f4acfead2b4f8abdb28019818c3e0368c8070  publisher/bin/publish-apk' | sha256sum -c -
-          echo 'd40ce1ea3245078969412764a4360fb8100a74028b5260bfc2b7d42159eacf79  publisher/lib/cloudflare/apk-download.mjs' | sha256sum -c -
-          npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
-          echo "ROOT_WRANGLER=$RUNNER_TEMP/cli/node_modules/.bin/wrangler" >> "$GITHUB_ENV"
-      - name: Check live predecessors, assemble and verify eight signed updates
+      - name: Cancel the superseded workflow if it is still running
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: python3 .github/mobile-update/publish.py stage
-      - name: Test actual signed workshops with model fixtures and real Chromium
+          GH_TOKEN: ${{ github.token }}
         run: |
-          root=.github/mobile-update
-          python3 "$root/check_signed_replies.py" --apk-dir "$RUNNER_TEMP/signed-updates" --receipt "$RUNNER_TEMP/mobile-update-tests.json" --runtime-check "$root/check_runtime.cjs"
-      - name: Enable the runner's Android virtualization device
-        run: sudo chmod 666 /dev/kvm
-      - name: Install all eight production predecessors and upgrade and launch each on Android
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          script: python3 .github/mobile-update/android_smoke.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mobile-update-digests
-          path: |
-            ${{ runner.temp }}/mobile-update-receipt.json
-            ${{ runner.temp }}/mobile-update-tests.json
-            ${{ runner.temp }}/mobile-update-android.json
-          if-no-files-found: error
-      - name: Protect existing versions, publish tested APKs and verify both catalogs
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: python3 .github/mobile-update/publish.py publish
+          state=$(gh api repos/thedynamiclinker/thedynamiclinker.com/actions/runs/51517671291 --jq .status)
+          if [ "$state" != completed ]; then
+            gh api -X POST repos/thedynamiclinker/thedynamiclinker.com/actions/runs/51517671291/cancel || true
+          fi
