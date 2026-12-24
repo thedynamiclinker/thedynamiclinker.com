@@ -1,0 +1,32 @@
+name: Sign private ancestral test candidate
+on:
+  push:
+    branches: [checks/2026-12-23-candidate-ancestral]
+    paths: ['.github/scripts/sign-private-candidate.py', '.github/workflows/sign-private-candidate.yml', '.github/ancestral/**']
+permissions:
+  contents: read
+jobs:
+  sign-candidate:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/checks/2026-12-23-candidate-ancestral'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            .github/ancestral
+      - name: Sign the pinned build and encrypt the result for its recipient
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 .github/scripts/sign-private-candidate.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ancestral-private-candidate
+          path: |
+            candidate-output/ancestral.cms
+            candidate-output/receipt.json
+          retention-days: 1
+          if-no-files-found: error
