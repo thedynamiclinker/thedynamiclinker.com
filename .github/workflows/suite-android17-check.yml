@@ -1,7 +1,7 @@
-name: Verify YHWH Cloud updating its own signed installation
+name: Verify self-update and the new Cloud home on Android
 on:
   push:
-    branches: ['checks/cloud-name-self-update']
+    branches: ['checks/cloud-home-upgrade']
     paths:
       - '.github/workflows/suite-android17-check.yml'
       - '.github/android-suite/self-update.py'
@@ -24,8 +24,8 @@ jobs:
       - name: Capture the existing signed release before promotion
         run: |
           cd "$RUNNER_TEMP"
-          curl -fsSL --retry 3 'https://ld0.org/yhwh/android/yhwh-cloud.apk' -o cloud-113.apk
-          echo 'b19327b52318cba9a006eea52c63a19f9782521063d59d8f420714c6f736a63d  cloud-113.apk' | sha256sum -c -
+          curl -fsSL --retry 3 'https://ld0.org/yhwh/android/yhwh-cloud.apk' -o cloud-114.apk
+          echo '62443e1e1e397c593119725516d0b17da4f88d87093cec5c39a84e604e0eca31  cloud-114.apk' | sha256sum -c -
       - name: Enable Android virtualization
         run: sudo setfacl -m "u:$USER:rw" /dev/kvm
       - name: Run a short upgrade test on Android 15
