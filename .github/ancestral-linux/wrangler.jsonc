@@ -5,8 +5,14 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [
-    {"pattern":"thedynamiclinker.com/yhwh/linux/ancestral/*","zone_name":"thedynamiclinker.com"},
-    {"pattern":"ld0.org/yhwh/linux/ancestral/*","zone_name":"ld0.org"}
+    {
+      "pattern": "thedynamiclinker.com/yhwh/linux/ancestral/*",
+      "zone_name": "thedynamiclinker.com"
+    }
   ],
-  "assets":{"directory":"./public","binding":"FILES","run_worker_first":true}
+  "assets": {
+    "directory": "./public",
+    "binding": "FILES",
+    "run_worker_first": true
+  }
 }

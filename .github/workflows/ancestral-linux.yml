@@ -56,8 +56,6 @@ jobs:
         run: |
           set -euo pipefail
           cd packages
-          for site in thedynamiclinker.com ld0.org; do
-            for f in *.AppImage *.tar.gz; do
-              curl -fsSL --retry 4 --retry-all-errors "https://$site/yhwh/linux/ancestral/$f" | sha256sum | diff - <(sha256sum "$f" | sed 's/  .*/  -/')
-            done
+          for f in *.AppImage *.tar.gz; do
+            curl -fsSL --retry 4 --retry-all-errors "https://thedynamiclinker.com/yhwh/linux/ancestral/$f" | sha256sum | diff - <(sha256sum "$f" | sed 's/  .*/  -/')
           done
