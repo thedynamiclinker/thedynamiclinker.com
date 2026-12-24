@@ -1,0 +1,117 @@
+name: Compile the corrected private-microphone Android manifest
+on:
+  push:
+    branches: [checks/general-mobile-expo-20261224]
+    paths: ['.github/workflows/general-mobile-expo.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: mobile
+            repo: new-human-shell/yhwh-mobile
+            sha: 1193f56dcb0d62fd564f886947dfec1dd1e57050
+            version: 1.10.4
+            code: 23
+            reuse_run: 0
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: gate
+          persist-credentials: false
+          sparse-checkout: .github/general-mobile
+      - name: Wait for the pinned build artifact
+        if: matrix.reuse_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN: ${{ matrix.reuse_run }}
+          APP_ID: ${{ matrix.app }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 75); do
+            if gh api "repos/$REPOSITORY/actions/runs/$RUN/artifacts?per_page=100" |
+              jq -e --arg name "general-native-$APP_ID" 'any(.artifacts[]; .name == $name and (.expired | not))' >/dev/null; then exit 0; fi
+            if [ "$(gh api "repos/$REPOSITORY/actions/runs/$RUN" --jq .status)" = completed ]; then
+              echo "The upstream build ended without its expected artifact" >&2
+              exit 1
+            fi
+            sleep 15
+          done
+          exit 1
+      - name: Recover successful build from the same source revision
+        if: matrix.reuse_run
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ matrix.reuse_run }}
+          name: general-native-${{ matrix.app }}
+          path: ${{ runner.temp }}/sealed
+      - name: Verify recovered build provenance
+        if: matrix.reuse_run
+        env:
+          APP_ID: ${{ matrix.app }}
+          REVISION: ${{ matrix.sha }}
+        run: |
+          cd "$RUNNER_TEMP/sealed"
+          test -s "$APP_ID.cms"
+          jq -e --arg app "$APP_ID" --arg source "$REVISION" '.app == $app and .source == $source' "$APP_ID.json"
+      - uses: actions/checkout@v6
+        if: ${{ !matrix.reuse_run }}
+        with:
+          repository: ${{ matrix.repo }}
+          ref: ${{ matrix.sha }}
+          path: project
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        if: ${{ !matrix.reuse_run && matrix.app == 'health' }}
+        with:
+          repository: new-human-shell/yhwh-el
+          ref: 521d2a00725f71b4e46d2e853aa1070aee309704
+          path: project/src/yhwh-el
+          persist-credentials: false
+          sparse-checkout: |
+            etc/default
+            include
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
+        if: ${{ !matrix.reuse_run }}
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-java@v5
+        if: ${{ !matrix.reuse_run }}
+        with:
+          distribution: temurin
+          java-version: ${{ (matrix.app == 'mobile' || matrix.app == 'health' || matrix.app == 'weather') && '21' || '17' }}
+      - name: Prepare Android SDK
+        if: ${{ !matrix.reuse_run }}
+        run: |
+          set -euo pipefail
+          for v in 35 36; do
+            if [ ! -f "$ANDROID_HOME/platforms/android-$v/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/$v.0.0/d8" ]; then
+              "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-$v" "build-tools;$v.0.0"
+            fi
+          done
+      - name: Compile exact project revision and seal its APK
+        if: ${{ !matrix.reuse_run }}
+        working-directory: project
+        env:
+          APP_ID: ${{ matrix.app }}
+          REVISION: ${{ matrix.sha }}
+          RELEASE_NAME: ${{ matrix.version }}
+          RELEASE_CODE: ${{ matrix.code }}
+        run: |
+          control="$GITHUB_WORKSPACE/gate/.github/general-mobile"
+          bash "$control/build.sh" "$APP_ID" "$REVISION" "$RELEASE_NAME" "$RELEASE_CODE" "$control"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: general-native-${{ matrix.app }}
+          path: ${{ runner.temp }}/sealed/
+          retention-days: 2
+          if-no-files-found: error
