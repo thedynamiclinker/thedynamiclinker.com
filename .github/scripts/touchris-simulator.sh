@@ -66,14 +66,12 @@ guard CommandLine.arguments.count == 3,
       let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { exit(2) }
 let textRequest = VNRecognizeTextRequest()
 textRequest.recognitionLevel = .accurate
+textRequest.recognitionLanguages = ["en-US"]
 textRequest.usesLanguageCorrection = false
 try VNImageRequestHandler(cgImage: cg).perform([textRequest])
-let query = CommandLine.arguments[2]
-let exact = query.hasPrefix("=")
-let target = exact ? String(query.dropFirst()) : query
+let target = CommandLine.arguments[2]
 for observation in textRequest.results ?? [] {
     guard let candidate = observation.topCandidates(1).first,
-          !exact || candidate.string.caseInsensitiveCompare(target) == .orderedSame,
           let match = candidate.string.range(of: target, options: .caseInsensitive) else { continue }
     let box = (try? candidate.boundingBox(for: match))?.boundingBox ?? observation.boundingBox
     let x = Int(box.midX * CGFloat(cg.width) / 3)
@@ -152,7 +150,10 @@ read_invite() {
 invite=$(read_invite)
 printf 'TouchRis share test' | xcrun simctl pbcopy "$phone"
 tap_word room-share 'Share invite'
-tap_word share-sheet '=Copy'
+screen_word share-opened 'Add to Reading List'
+# Vision can read the native Copy label's final letter as a Cyrillic у.
+# Confirm the sheet first, then locate the action by its unambiguous prefix.
+tap_word share-sheet 'Cop'
 shared=$(read_invite)
 test "$shared" = "$invite"
 tap_word leave-room 'Back to menu'
