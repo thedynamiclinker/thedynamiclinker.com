@@ -110,7 +110,7 @@ def main():
         (stage/'index.html').write_text(page)
         shutil.copyfile(HERE/'catalog.mjs', stage/'catalog.mjs')
         (stage/'wrangler.json').write_text(json.dumps({
-            'name':'yhwh-android-suite-index','main':'catalog.mjs','compatibility_date':'2026-12-07',
+            'name':'yhwh-android-catalog','main':'catalog.mjs','compatibility_date':'2026-12-07',
             'workers_dev':False,'preview_urls':False,
             'rules':[{'type':'Text','globs':['**/*.html'],'fallthrough':True}],
             'routes':[{'pattern':'thedynamiclinker.com'+PAGE+'*','zone_name':'thedynamiclinker.com'}],
