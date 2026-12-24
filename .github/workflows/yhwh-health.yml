@@ -14,10 +14,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      BUILD_COMMIT: '5e2c106de472768f9592d3b844f64390d96e7184'
-      BUILD_ID: '51475711510'
-      BUILD_SHA256: '4d8118492fa1c0ec75b4f2dab7536bab2e6d6afddb85d98de853235728ea3943'
-      VERSION_CODE: '13'
+      BUILD_COMMIT: '5694bf85f0d5512c28fe527c5036b2462f6dccaa'
+      BUILD_ID: '51478093603'
+      BUILD_SHA256: 'ba4eb748499293b70223719e9f52d2c2d12e5560de64cccde3a24b1b17710f98'
+      VERSION_CODE: '14'
       WRANGLER_SEND_METRICS: 'false'
       WRANGLER_HIDE_BANNER: 'true'
     steps:
