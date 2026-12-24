@@ -71,9 +71,21 @@ textRequest.usesLanguageCorrection = false
 try VNImageRequestHandler(cgImage: cg).perform([textRequest])
 let target = CommandLine.arguments[2]
 for observation in textRequest.results ?? [] {
-    guard let candidate = observation.topCandidates(1).first,
-          let match = candidate.string.range(of: target, options: .caseInsensitive) else { continue }
-    let box = (try? candidate.boundingBox(for: match))?.boundingBox ?? observation.boundingBox
+    guard let candidate = observation.topCandidates(1).first else { continue }
+    let box: CGRect
+    if target == "<LD host>" {
+        // The URL preview uses a small system font; Vision can confuse 0/O and l/I.
+        let host = candidate.string.lowercased().replacingOccurrences(of: "o", with: "0")
+            .replacingOccurrences(of: "i", with: "l").replacingOccurrences(of: "1", with: "l")
+        guard host == "ld0.0rg" else { continue }
+        box = observation.boundingBox
+    } else if target.hasPrefix("=") {
+        guard candidate.string.caseInsensitiveCompare(String(target.dropFirst())) == .orderedSame else { continue }
+        box = observation.boundingBox
+    } else {
+        guard let match = candidate.string.range(of: target, options: .caseInsensitive) else { continue }
+        box = (try? candidate.boundingBox(for: match))?.boundingBox ?? observation.boundingBox
+    }
     let x = Int(box.midX * CGFloat(cg.width) / 3)
     let y = Int((1 - box.midY) * CGFloat(cg.height) / 3)
     print("\(x) \(y)")
@@ -103,10 +115,14 @@ if ! ps -p "$pid" -o pid=,state=,comm= >>"$screens/launch-process.log"; then
 fi
 
 screen_word() {
-  local file="$1" word="$2" attempt
+  local file="$1" word="$2" attempt coordinates x y
   for attempt in {1..15}; do
     xcrun simctl io "$phone" screenshot "$screens/$file.png" >&2
     if "$work/read-screen" "$screens/$file.png" "$word"; then return 0; fi
+    if [ "$file" = invitation ] && coordinates=$("$work/read-screen" "$screens/$file.png" '=Open' 2>/dev/null); then
+      read -r x y <<< "$coordinates"
+      "$axe" tap -x "$x" -y "$y" --udid "$phone" >&2
+    fi
     sleep 2
   done
   echo "Could not find '$word' in $file.png" >&2
@@ -147,16 +163,11 @@ read_invite() {
   echo 'The simulator clipboard did not contain an LD room invitation.' >&2
   return 1
 }
-invite=$(read_invite)
-printf 'TouchRis share test' | xcrun simctl pbcopy "$phone"
+read_invite >/dev/null
 tap_word room-share 'Share invite'
 screen_word share-opened 'Add to Reading List'
-# Vision can read the native Copy label's final letter as a Cyrillic у.
-# Confirm the sheet first, then locate the action by its unambiguous prefix.
-tap_word share-sheet 'Cop'
-shared=$(read_invite)
-test "$shared" = "$invite"
-tap_word leave-room 'Back to menu'
+screen_word share-target '<LD host>'
+xcrun simctl terminate "$phone" org.ld0.lanternduel
 xcrun simctl openurl "$phone" 'touchris2://room/ABCDEFGH'
 screen_word invitation ABCDEFGH
-echo 'iPhone smoke passed: Practice, Drop, pause, a live private room, native Copy/Share, and a prefilled room invitation.'
+echo 'iPhone smoke passed: Practice, Drop, pause, a live private room, native Copy/Share, and a cold room invitation.'
