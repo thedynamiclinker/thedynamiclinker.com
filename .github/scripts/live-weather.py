@@ -9,6 +9,25 @@ avd = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(avd)
 
 
+def dismiss_stuck_launcher(read_nodes):
+    def read():
+        nodes = read_nodes()
+        for _ in range(3):
+            system = [n for n in nodes if n.get("package") == "android"]
+            if not any("quickstep" in n.get("text", "").casefold() and
+                       "responding" in n.get("text", "").casefold() for n in system):
+                break
+            button = avd.lookup(system, "Close app")
+            if button is None:
+                break
+            print("Dismissing the fresh emulator's stalled launcher", flush=True)
+            avd.tap(button)
+            time.sleep(1)
+            nodes = read_nodes()
+        return nodes
+    return read
+
+
 def forecast(city):
     deadline = time.monotonic() + 70
     retried = False
@@ -37,7 +56,9 @@ def select_city():
     field = next(n for n in rows if n.get("class", "").endswith("EditText"))
     avd.tap(field)
     avd.shell("input", "text", "Auckland")
-    avd.shell("input", "keyevent", "KEYCODE_ENTER")
+    if re.search("m(InputShown|IsInputViewShown)=true", avd.shell("dumpsys", "input_method")):
+        avd.shell("input", "keyevent", "KEYCODE_BACK")
+    avd.find("Search", hit=True)
     deadline = time.monotonic() + 40
     while time.monotonic() < deadline:
         rows = avd.snapshot()
@@ -64,7 +85,9 @@ def main():
     avd.wake()
     avd.shell("settings", "put", "system", "screen_off_timeout", "900000")
     avd.width, avd.height = map(int, re.findall(r"(\d+)x(\d+)", avd.shell("wm", "size"))[-1])
+    avd.dump_all = dismiss_stuck_launcher(avd.dump_all)
     avd.check("Success" in avd.adb("install", str(avd.APK)), "APK installation failed")
+    time.sleep(3)
     try:
         avd.prepare_location()
         avd.start()
