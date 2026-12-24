@@ -135,9 +135,34 @@ def fill_field(label, placeholder, value):
 
 
 def settings_home(code):
-    if code >= 23:
-        find('Settings', tap_it=True)
-    find('Welcome home, friend.')
+    if code < 23:
+        find('Welcome home, friend.')
+        return
+    # The WebView may still be completing its first layout when its Settings
+    # label enters the accessibility tree. Verify the navigation, then retry a
+    # visible button if the previous tap did not take effect.
+    end = time.monotonic() + 105
+    while time.monotonic() < end:
+        nodes = ui()
+        def labeled(node, label):
+            return any(node.get(attr, '').strip() == label for attr in ('text', 'content-desc'))
+        if any(labeled(n, 'Welcome home, friend.') for n in nodes):
+            return
+        permission = next((n for n in nodes if n.get('resource-id','').endswith(':id/permission_deny_button')), None)
+        if permission is not None:
+            tap(permission)
+        else:
+            settings = next((n for n in nodes if labeled(n, 'Settings') and n.get('enabled') == 'true'
+                             and n.get('bounds') not in ('', '[0,0][0,0]')), None)
+            if settings is not None:
+                tap(settings)
+            else:
+                try:
+                    tap_farm_settings()
+                except (ValueError, subprocess.SubprocessError):
+                    pass
+        time.sleep(.8)
+    raise RuntimeError('Could not open Settings from the signed farm')
 
 
 def add_relative(code):
@@ -195,8 +220,7 @@ def verify_upgrade(old, new):
     if before[:2] != after[:2] or after[2] != CANDIDATE['version_code'] or before[2] >= after[2]:
         raise RuntimeError('Unexpected upgrade identity or version')
     launch()
-    find('Settings', tap_it=True)
-    find('Welcome home, friend.')
+    settings_home(after[2])
     find('Messages', tap_it=True)
     find('Set up my number')
     if before[2] >= 21:
