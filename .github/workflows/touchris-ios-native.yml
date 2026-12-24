@@ -1,0 +1,45 @@
+name: Build TouchRis 2 for iOS
+on:
+  push:
+    branches: [master]
+    paths:
+      - site/yhwh/ios/TouchRis2-Xcode.zip
+      - .github/workflows/touchris-ios-native.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: site/yhwh/ios
+          persist-credentials: false
+      - name: Open the published Xcode project
+        run: unzip -q site/yhwh/ios/TouchRis2-Xcode.zip -d "$RUNNER_TEMP/source"
+      - name: Play on an iPhone simulator
+        working-directory: ${{ runner.temp }}/source/TouchRis2
+        run: |
+          simulator=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for runtime,devices in json.load(sys.stdin)["devices"].items() if ".iOS-" in runtime for d in devices if d["name"].startswith("iPhone")))')
+          xcrun simctl bootstatus "$simulator" -b
+          xcodebuild test -project TouchRis2.xcodeproj -scheme TouchRis2 \
+            -destination "platform=iOS Simulator,id=$simulator" -parallel-testing-enabled NO \
+            -derivedDataPath "$RUNNER_TEMP/simulator"
+      - name: Package device build for personal signing
+        working-directory: ${{ runner.temp }}/source/TouchRis2
+        run: |
+          xcodebuild build -project TouchRis2.xcodeproj -scheme TouchRis2 -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/device" CODE_SIGNING_ALLOWED=NO
+          mkdir "$RUNNER_TEMP/Payload"
+          ditto "$RUNNER_TEMP/device/Build/Products/Release-iphoneos/TouchRis2.app" "$RUNNER_TEMP/Payload/TouchRis2.app"
+          cd "$RUNNER_TEMP"
+          ditto -c -k --keepParent Payload TouchRis2-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TouchRis2-for-personal-signing
+          path: ${{ runner.temp }}/TouchRis2-unsigned.ipa
+          if-no-files-found: error
