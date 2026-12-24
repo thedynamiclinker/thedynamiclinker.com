@@ -1,0 +1,62 @@
+name: Check signed suite updates on Android 17
+on:
+  push:
+    branches: ['checks/android17-suite-updater-20261224']
+    paths:
+      - '.github/workflows/suite-android17-check.yml'
+      - '.github/android-suite/exercise-updates-android17.py'
+permissions:
+  contents: read
+  actions: read
+env:
+  PLAN_FILE: sources.json
+jobs:
+  device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/android-suite
+            .github/scripts
+      - name: Confirm the matching eight versions are live
+        run: |
+          python3 - <<'PYCODE'
+          import subprocess
+          from pathlib import Path
+          import json
+          baseline=json.loads(Path(".github/android-suite/baseline.json").read_text())
+          live=json.loads(subprocess.check_output(["curl","-fsSL","--retry","3","--max-time","30","https://ld0.org/yhwh/android/mobile/updates.json"]))
+          assert live["schema"]==1 and {r["packageName"]:r["versionCode"] for r in live["apps"]}=={r["package"]:r["code"]+1 for r in baseline.values()}
+          PYCODE
+      - name: Restore reference devices' APKs from exact signed candidates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          for app in mobile weather health; do
+            run=$(jq -r --arg k "$app" '.[$k].run' .github/android-suite/sources.json)
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "native-candidate-$app" --dir "$RUNNER_TEMP/$app"
+            APP_ID="$app" SEALED_PATH="$RUNNER_TEMP/$app" python3 .github/android-suite/rollout.py restore
+          done
+      - name: Enable Android virtualization
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - name: Exercise trust setup, Android confirmation, and subsequent suite updates
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: '37.0'
+          system-image-api-level: '37.0'
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: python3 .github/android-suite/exercise-updates-android17.py --mobile "$RUNNER_TEMP/signed-updates/yhwh-mobile.apk" --health "$RUNNER_TEMP/health-base.apk" --weather "$RUNNER_TEMP/weather-base.apk" --report "$RUNNER_TEMP/suite-install-proof.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android17-suite-install-proof
+          path: ${{ runner.temp }}/suite-install-proof.json
+          if-no-files-found: warn
