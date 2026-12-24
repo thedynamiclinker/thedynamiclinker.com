@@ -15,7 +15,7 @@ import zipfile
 
 PKG = "org.weboard.ime.preview"
 LAUNCH = "org.weboard.ime.SettingsActivity"
-VERSION, CODE = "1.10.1", "112"
+VERSION, CODE = "1.11.0", "114"
 APK = Path(os.environ.get("RUNNER_TEMP", ".")) / "weboard.apk"
 SCREEN = "/data/local/tmp/board-tool.xml"
 
@@ -182,6 +182,7 @@ def run_tool():
         "blocks": [
             {"type": "stepper", "key": "count", "label": "Round", "start": 2},
             {"type": "text", "text": marker + "{count}"},
+            {"type":"plugin","key":"cursor","init":{"n":6},"code":"if(event.id)state.n+=2;return['Mark'+state.n,{type:'button',id:'go',label:'Advance'}]"},
         ],
     }
     start("Preferences", first=True)
@@ -191,13 +192,16 @@ def run_tool():
     find("Add to We Board", hit=True)
     find("My tools")
     find(marker + "2")
+    find("Advance", hit=True)
+    find("Mark8")
     find("Increase Round", hit=True)
     find(marker + "3")
     print("PASS entered JSON, previewed, installed and changed the tool", flush=True)
     start(label)
     home()
     find(marker + "3")
-    print("PASS native settings label, installed tool and value survived force-stop", flush=True)
+    find("Mark8")
+    print("PASS worker, native settings label, installed tool and value survived force-stop", flush=True)
     find("Connect agent", hit=True)
     find("Agent workshop")
     find("Undo", hit=True)
