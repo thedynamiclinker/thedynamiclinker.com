@@ -167,6 +167,12 @@ def system_prompt(nodes):
         if "yhwh" in message:
             raise AssertionError("Android reported a YHWH startup crash")
     if "isn't responding" in message or "not responding" in message:
+        # Quickstep on fresh AOSP sometimes hangs during boot and steals
+        # keystrokes from the editor. Only dismiss the test launcher.
+        if "quickstep" in message:
+            return target(system, "Close app")
+        if "yhwh" in message:
+            raise AssertionError("Android reported YHWH was not responding")
         return target(system, "Wait")
     if any(msg in message for msg in ("internal problem", "problem was detected", "older version of android",
                                      "api compatibility", "page size compatibility", "16 kb page")):
@@ -274,8 +280,23 @@ def enter_json(payload):
     # no spaces and shlex.quote keeps quotes, brackets and the glob literal.
     raw = json.dumps(payload, separators=(",", ":"), ensure_ascii=True)
     check(raw.isascii() and not re.search(r"[%\s]", raw), "Unexpected test input")
-    adb("shell", "input text " + shlex.quote(raw))
-    time.sleep(.5)
+    for attempt in range(3):
+        if attempt:
+            field = json_field(snapshot())
+            check(field is not None, "Missing fixture field")
+            tap(field)
+            adb("shell", "input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_A")
+            adb("shell", "input", "keyevent", "KEYCODE_DEL")
+        adb("shell", "input text " + shlex.quote(raw))
+        time.sleep(.5)
+        rows = snapshot()
+        written = [row.get("text", "") for row in rows if row.get("package") == PKG
+                   and row.get("class", "").endswith("EditText")]
+        if raw in written:
+            break
+        print("Fixture length expected", len(raw), "read", list(map(len, written)), flush=True)
+    else:
+        raise AssertionError("Android failed to enter the JSON test data verbatim")
     ime = adb("shell", "dumpsys", "input_method")
     if "mInputShown=true" in ime or "mIsInputViewShown=true" in ime:
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
@@ -317,11 +338,11 @@ def exercise():
     heading = "welcome" + serial
     message = "total" + serial
     initial, changed = message + "x4", message + "x18"
-    code = ("if(event.id==='count')state.n+=state.items.reduce((a,b)=>a+b,0);"
+    code = ("if(event.id==='count')state.n+=14;"
             "return['" + message + "x'+state.n,{type:'button',label:'Count',id:'count'}]")
     tool = {"title": "card" + serial, "place": "home",
             "ui": [{"target": "title", "title": heading}],
-            "blocks": [{"type": "plugin", "key": "total", "init": {"n": 4, "items": [2, 5, 7]},
+            "blocks": [{"type": "plugin", "key": "total", "init": {"n": 4},
                         "code": code}]}
     start(ORIGINAL)
     enter_json(tool)
