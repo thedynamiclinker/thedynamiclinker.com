@@ -114,6 +114,14 @@ def find(nodes,labels=(),rids=(),owner=None):
         if rid in rids or any(s.casefold() in accepted for s in names):
             return (str(x),str(y))
 
+def agent_action(rows):
+    labels=['Connect agent','▣ Connect agent','Agent tools','Talk to agent','Agent connected','Open agent workshop']
+    # Some Android Buttons combine the human-readable title and subtitle in a single SpannableString.
+    for names,rid,x,y,pkg in rows:
+        titles=[s.splitlines()[0].strip() for s in names if s and s.splitlines()]
+        point=find([(titles,rid,x,y,pkg)],labels,['agent-connect','loom-agent','health_agent'])
+        if point:return point
+
 def wait_for(labels=(),rids=(),seconds=28,scroll=False,owner=None,tap=False):
     end=time.monotonic()+seconds
     tries=0
@@ -181,8 +189,7 @@ def navigate(pkg,app,feature,importing,launch=True):
         # Health/Weather can present first-run permissions independent of the feature.
         p=find(rows,["Don’t allow","Don't allow"],['permission_deny_button'],'permissioncontroller')
         if p: shell('input','tap',*p);time.sleep(.4);continue
-        p=find(rows,['Connect agent','▣ Connect agent','Agent tools','Talk to agent','Agent connected','Open agent workshop'],
-               ['agent-connect','loom-agent','health_agent'])
+        p=agent_action(rows)
         if p and not reached_tools:
             shell('input','tap',*p);time.sleep(.6);continue
         state=str([(r[0],r[1]) for r in rows])
@@ -207,7 +214,7 @@ def check(app,apk,pkg,title,temp,surfaces,services):
     if surfaces and app in ('ancestral','optimal'):
         surface={'kind':'dom','selector':'#brand','set':{'description':surface_label}}
     elif surfaces and app=='weather':
-        surface={'kind':'native','selector':{'type':'Button','text':'Connect agent'},'set':{'description':surface_label}}
+        surface={'kind':'native','selector':{'activity':'WeatherActivity','type':'Button','text':'Connect agent\nPersonalize your forecast'},'set':{'description':surface_label}}
     if surface:
         bundle['items'][0]['tool']['surface']=[surface]
         if app in ('ancestral','optimal'):

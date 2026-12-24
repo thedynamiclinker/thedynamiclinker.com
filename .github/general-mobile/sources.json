@@ -26,12 +26,12 @@
   },
   "ancestral": {
     "repo": "new-human-shell/ancestral",
-    "source": "2de600eba877c3a76084c2c5eaad2fe6ca8721ee",
+    "source": "40a8172f6fad486e86badb3a9794397ed7b1890c",
     "workshop_sha256": "36abb6ef974336a53698f52c58ee009dd6f6dd1d8f2af7ddb5c767685926b362"
   },
   "optimal": {
     "repo": "new-human-shell/optimal",
-    "source": "40f14701efc994ae547773fb520ab8908cd585b6",
+    "source": "07a90eb5246022b98b42b6332956d58ff5c34089",
     "workshop_sha256": "fec4f89386710ac2668e8d8b355efec779d0d77fd07270928be64e71a260479d"
   },
   "nostalgia": {
