@@ -60,6 +60,22 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 .github/scripts/ancestral.py --stage
+      - name: Confirm the real Android inbox test on this exact source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/ancestral-candidate.py confirm-device
+      - name: Sign and publish Ancestral with its existing key
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 .github/scripts/ancestral.py
+      - name: Refresh the production update catalog and verify both install links
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 production/.github/android-suite/catalog.py deploy
+          python3 .github/scripts/ancestral-candidate.py verify
       - name: Read the archived 0.12.3 verifier
         if: ${{ fromJSON(steps.candidate.outputs.settings).verify_0123 }}
         uses: actions/checkout@v6
@@ -99,19 +115,3 @@ jobs:
           target: default
           disable-animations: true
           script: python3 .github/scripts/ancestral-upgrade.py
-      - name: Confirm the real Android inbox test on this exact source
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/ancestral-candidate.py confirm-device
-      - name: Sign and publish Ancestral with its existing key
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: python3 .github/scripts/ancestral.py
-      - name: Refresh the production update catalog and verify both install links
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          python3 production/.github/android-suite/catalog.py deploy
-          python3 .github/scripts/ancestral-candidate.py verify

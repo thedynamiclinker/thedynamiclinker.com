@@ -136,6 +136,8 @@ def publish(work):
     signer, digest = api['certificate'](signed), api['sha'](signed)
     if plan.get('signed_sha256', digest) != digest:
         raise RuntimeError('Signed APK differs from the tested release')
+    if candidate.get('tested_sha256') and digest != candidate['tested_sha256']:
+        raise RuntimeError('Signed APK differs from the install-tested candidate')
     if signer != signing['signer']:
         raise RuntimeError('Unexpected signing certificate')
     previous = live()

@@ -4,5 +4,7 @@
   "device_run_id": 51658597196,
   "version_code": 21,
   "version_name": "0.13.0",
+  "tested_sha256": "782527aedfbac6d8bec5b93be9e20e84ceecd66a19549d7e414e0522b70bc344",
+  "upgrade_test_run": 51658746024,
   "verify_0123": true
 }

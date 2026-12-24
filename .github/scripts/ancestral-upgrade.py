@@ -73,23 +73,40 @@ def info():
     return first[1].strip(), uid[1], int(version[1])
 
 
-def seed():
-    fixture = {'version':1, 'profile':{'name':'Upgrade Tester'}, 'projects':[],
-               'members':[{'id':'upgrade-member','name':PERSON,'phone':PHONE,'likes':'Seed catalogues'}]}
-    pref = ET.Element('map')
-    ET.SubElement(pref, 'string', name='state').text = json.dumps(fixture)
-    prefs = TEMP / 'ancestral-upgrade-prefs.xml'
-    ET.ElementTree(pref).write(prefs, encoding='utf-8', xml_declaration=True)
-    base = '/data/user/0/' + APP
-    owner = shell('stat', '-c', '%u:%g', base)
-    directory = base + '/shared_prefs'
-    shell('mkdir', '-p', directory)
-    shell('chown', owner, directory)
-    target = directory + '/homestead.xml'
-    adb('push', prefs, target)
-    shell('chown', owner, target)
-    shell('chmod', '600', target)
-    shell('restorecon', '-RF', directory)
+def fill_field(label, placeholder, value):
+    end = time.monotonic() + 30
+    while time.monotonic() < end:
+        nodes = ui()
+        for i, node in enumerate(nodes):
+            if node.get('class') != 'android.widget.EditText':
+                continue
+            annotations = ' '.join([node.get('text',''),node.get('content-desc',''),node.get('hint','')]).casefold()
+            previous = nodes[i-1] if i else node
+            previous_label = (previous.get('text','') or previous.get('content-desc','')).strip().casefold()
+            if label.casefold() not in annotations and placeholder.casefold() not in annotations and previous_label != label.casefold():
+                continue
+            tap(node)
+            shell('input','text',value.replace(' ', '%s'))
+            if 'mInputShown=true' in shell('dumpsys','input_method'):
+                shell('input','keyevent','KEYCODE_BACK')
+            return
+        time.sleep(.4)
+    raise RuntimeError(f'Old app did not expose its {label} field in the family form')
+
+
+def add_relative():
+    find('Welcome home, friend.')
+    find('Family', tap_it=True)
+    find('+ Add family', tap_it=True)
+    fill_field('Name', 'Aunt Caroline', PERSON)
+    fill_field('Phone number', '+1', PHONE)
+    find('Save', tap_it=True)
+    find(PERSON)
+    shell('am', 'force-stop', APP)
+    launch()
+    find('Welcome home, friend.')
+    find('Family', tap_it=True)
+    find(PERSON)
 
 
 def main():
@@ -97,12 +114,8 @@ def main():
         shell('getprop', prop) == '1' for prop in ['ro.kernel.qemu','ro.boot.qemu']
     ):
         raise RuntimeError('Upgrade test requires a disposable Android emulator')
-    adb('root')
-    adb('wait-for-device')
-    if shell('id', '-u') != '0':
-        raise RuntimeError('AOSP emulator root is required to seed the old synthetic family')
-    shell('wm', 'size', '1080x2160')
-    shell('wm', 'density', '280')
+    shell('wm', 'size', '1080x2500')
+    shell('wm', 'density', '200')
     new = TEMP / 'ancestral-live.apk'
     live = TEMP / 'ancestral-predecessor.apk'
     archived = TEMP / 'signed-updates/ancestral.apk'
@@ -121,19 +134,16 @@ def verify_upgrade(old, new):
     if 'Success' not in adb('install', old):
         raise RuntimeError('Could not install predecessor')
     before = info()
-    seed()
     launch()
-    find('Welcome home, Upgrade Tester.')
-    find('Family', tap_it=True)
-    find(PERSON)
-    print('Original signed app opened the saved family member.', flush=True)
+    add_relative()
+    print('Original signed app created the family member and retained it after a cold start.', flush=True)
     if 'Success' not in adb('install', '-r', new):
         raise RuntimeError('Android rejected the in-place update')
     after = info()
     if before[:2] != after[:2] or after[2] != CANDIDATE['version_code'] or before[2] >= after[2]:
         raise RuntimeError('Unexpected upgrade identity or version')
     launch()
-    find('Welcome home, Upgrade Tester.')
+    find('Welcome home, friend.')
     find('Messages', tap_it=True)
     find('Set up my number')
     find(PERSON, tap_it=True)
