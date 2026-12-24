@@ -1,6 +1,3 @@
 {
-  "commit": "eea31ea4be110c0aeb4c7941a6cd83f9208d10e4",
-  "run_id": 51657681394,
-  "version_code": 20,
-  "version_name": "0.13.0"
+  "hold": "Wait for a version above the active Android suite release"
 }
