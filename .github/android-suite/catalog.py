@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -90,8 +91,20 @@ def main():
     with tempfile.TemporaryDirectory() as work:
         stage = Path(work)
         apps = list(CONFIG.values())
+        # A suite publication may have moved some APK routes before a retry. Keep
+        # serving the previous complete index until all eight intended digests match.
+        batch = None
+        if os.environ.get('CLOUDFLARE_API_TOKEN'):
+            api = runpy.run_path(str(HERE.parent/'scripts/android-previews.py'))
+            namespace = api['storage']()
+            batch = api['get'](namespace, 'suite-update-batch')
         with ThreadPoolExecutor(max_workers=4) as pool:
             digests = list(pool.map(hashes, apps))
+            if batch and batch['state'] == 'publishing' and dict(zip(CONFIG, digests)) != batch['digests']:
+                if '--redeploy' in sys.argv:
+                    raise ValueError('Waiting for all eight members of the pending release')
+                print('Keeping the previous complete feed while a release is pending.')
+                return
             rows = list(pool.map(lambda pair: verify(pair[0], pair[1], prior.get(pair[0]['package']), stage), zip(apps, digests)))
             if list(pool.map(hashes, apps)) != digests:
                 raise ValueError('Production changed while building the feed. Retry.')
@@ -131,6 +144,8 @@ def main():
                         if 'YHWH for Android' not in content or ('Set up updates' in content) != ('Set up updates' in page):
                             raise ValueError('Catalog mismatch on '+host)
                     print('Verified catalog and all eight release rows on',host)
+                if batch and batch['state'] == 'publishing':
+                    api['put'](namespace, 'suite-update-batch', dict(batch, state='complete'))
                 return
             except (OSError, ValueError, KeyError):
                 if attempt == 19:

@@ -26,6 +26,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             .github/android-suite
+            .github/scripts
             site/yhwh/android/mobile
       - name: Refresh verified packages on the production catalog
         env:
