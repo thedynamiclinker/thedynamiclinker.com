@@ -1,11 +1,7 @@
 {
-  "commit": "29b3198698d9a4b6e6eda5739dfceb851262ba24",
-  "run_id": 51658597285,
-  "device_run_id": 51658597196,
-  "version_code": 21,
-  "version_name": "0.13.0",
-  "tested_sha256": "782527aedfbac6d8bec5b93be9e20e84ceecd66a19549d7e414e0522b70bc344",
-  "upgrade_test_run": 51658746024,
-  "verify_0123": true,
-  "verification": "Refresh the post-publication verification and archived upgrade"
+  "commit": "e45a70761628ed44bc50548b101c18e236d3bd8f",
+  "run_id": 51667647384,
+  "device_run_id": 51667647330,
+  "version_code": 22,
+  "version_name": "0.14.0"
 }
