@@ -1,0 +1,58 @@
+{
+  "mobile": {
+    "repo": "new-human-shell/yhwh-mobile",
+    "source": "574a5aa5498182def88399a0c0a3140d1fd0a77a",
+    "workshop_sha256": "ad75fff17af40d397664cb8d2d0c1bbe83cc63a72cae24b68e636e8bac989283",
+    "candidateCommit": "6b24d1944b0fcde5b8c083d2d7c3d56845a2b955",
+    "run": 51655668543
+  },
+  "weather": {
+    "repo": "new-human-shell/yhwh-weather",
+    "source": "408d33838b96c1451ae794fb5495271c9776308e",
+    "workshop_sha256": "8a6a4f9eee4f76325ede40621301a1ac40d0c450f8c4dc118145b8e26b42782a",
+    "candidateCommit": "7b18376cd44bf2cbb057bd1374b501aee6b5b48a",
+    "run": 51655678918
+  },
+  "board": {
+    "repo": "new-human-shell/the-we-board",
+    "source": "4a4237676f077ca2cf635b4fbcdfc25fb2749f0a",
+    "workshop_sha256": "eb82852a1bb6730c49434280f2f73cb82261966d9f18435d71e7295eda327a9f",
+    "candidateCommit": "bfcdc252824c4719317fdcb27bbd2e51db432df6",
+    "run": 51655660019
+  },
+  "cloud": {
+    "repo": "new-human-shell/yhwh-cloud",
+    "source": "613dff2113d51c3a3878410cb39946a9c5dff2be",
+    "workshop_sha256": "7b893a71e2fa7b9b5fbeb4e76bac2caf821c0c1b72d17f60f72c260430f1be3c",
+    "candidateCommit": "e71e4f5dc3dbb488199ce23b34b1a8fc785cc290",
+    "run": 51655684742
+  },
+  "health": {
+    "repo": "new-human-shell/yhwh-health",
+    "source": "7b318fc56fb35f50fab838fc2baa007993f12f4a",
+    "workshop_sha256": "a957b754f8332aaf1d2a9ed4ab196f777694c44937e431f6af6a50dd7b7a0e05",
+    "candidateCommit": "a0d112e43df936d3721388797fabf13942771cdd",
+    "run": 51655908828
+  },
+  "ancestral": {
+    "repo": "new-human-shell/ancestral",
+    "source": "89cf5bf30a7d44d4a861f41f621693f84b108f82",
+    "workshop_sha256": "4f51111eadbb11046c77e1612a44d2c64982e1cd2347cca466e5310f55b0fcbb",
+    "candidateCommit": "bc22df39741a6bd8238bd32d56e3aed65614a483",
+    "run": 51656085872
+  },
+  "optimal": {
+    "repo": "new-human-shell/optimal",
+    "source": "56cb6e66d28b08b3a2762e7fd3f45c45beee91ee",
+    "workshop_sha256": "3b04282df7cfc28f4e0456df70b060b4b3b1f78307b6ebe0d02b4c8e36709793",
+    "candidateCommit": "e2cbb6e98a2c752bea9b388afe1c7dd32b68d4c8",
+    "run": 51655671716
+  },
+  "nostalgia": {
+    "repo": "notarealdeveloper/nostalgia",
+    "source": "c7b4d91df0c5f72f3a3e90e68b6cf59fdb59da8e",
+    "workshop_sha256": "a96554deaed7af27ae118a2f4b7f17a557992b94cdf3f4cb3900113832fe6a32",
+    "candidateCommit": "bd6e947b4b5b5da88eb498fe5ef0354a144d20c1",
+    "run": 51655765891
+  }
+}
