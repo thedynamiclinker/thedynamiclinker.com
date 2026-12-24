@@ -77,6 +77,10 @@ def select():
     selected = {}
     for app, (repo, *_) in APPS.items():
         head = output('gh', 'api', f'repos/{repo}/branches/master', '--jq', '.commit.sha')
+        # These two specific candidates are awaiting an installed-app account check.
+        if head in ["ce8dbf8c64048ecebe91cace492bfc19a71098cb","cc4f9ba3e729f9b7feb9d99f96d8b2e2d6d0ae18"]:
+            print(f'Waiting for device verification of {app} {head}')
+            continue
         url = f'repos/{repo}/actions/workflows/android-preview.yml/runs?branch=master&head_sha={head}&status=success'
         builds = json.loads(output('gh', 'api', url))['workflow_runs']
         release = get(ns, app + '-published')
