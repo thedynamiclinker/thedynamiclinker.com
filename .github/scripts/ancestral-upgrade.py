@@ -54,7 +54,8 @@ def find(label, tap_it=False):
                 break
             values = (node.get('text',''), node.get('content-desc',''))
             if any(label.casefold() == value.strip().casefold() or
-                   label == PERSON and value.strip().startswith(PERSON) for value in values):
+                   label == PERSON and (value.strip().startswith(PERSON) or
+                    value.strip() in {f'View {PERSON}’s profile', f"View {PERSON}'s profile"}) for value in values):
                 if tap_it:
                     tap(node)
                 return
