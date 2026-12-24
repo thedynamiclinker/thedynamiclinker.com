@@ -30,11 +30,15 @@ SIGNING = APP + '-signing'
 FILE_NAMES = {'AndroidManifest.xml', 'resources.arsc', 'classes.dex',
               'res/drawable/nostalgia_icon.xml', 'res/drawable/notification_icon.xml',
               'res/xml/network_security.xml', 'res/xml/copy_projects.xml'}
+# Only the six packaged workshop files. No media, user configs or imported assets.
+WORKSHOP = {'res/raw/agent_' + name + '.txt' for name in (
+    'index_html', 'base_css', 'workshop_css', 'workshop_js', 'native_agent_js', 'start_js'
+)}
 
 
 def verify_bare(apk):
     with ZipFile(apk) as z:
-        if sorted(z.namelist()) != sorted(FILE_NAMES) or z.testzip():
+        if sorted(z.namelist()) not in (sorted(FILE_NAMES), sorted(FILE_NAMES | WORKSHOP)) or z.testzip():
             raise ValueError('Expected only the unsigned maker manifest, resources and code')
 
 
