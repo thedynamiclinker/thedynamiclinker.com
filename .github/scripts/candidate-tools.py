@@ -34,6 +34,15 @@ ui.TOOL["title"] = "WarpGauge" if app == "optimal" else "KinGauge"
 ui.device()
 ui.find("Connect agent")
 ui.find("Undo")
+# Wait for the workshop's own acknowledgement before stopping its process.
+# A tap coordinate alone does not establish the WebView handled the click.
+try:
+    ui.find("Restored. Tap Undo again to switch back.", False, True)
+except AssertionError:
+    print("Workshop accessibility after tapping Undo:", [(ui.label(n), n.get("resource-id"), n.get("bounds")) for n in ui.snapshot() if ui.label(n)], flush=True)
+    raise
+ui.find("Done")
+absent("Advance")
 ui.start()
 absent("Advance")
 absent("Reading11")
