@@ -89,8 +89,21 @@ def select():
         url = f'repos/{repo}/actions/workflows/android-preview.yml/runs?branch=master&head_sha={head}&status=success'
         builds = json.loads(output('gh', 'api', url))['workflow_runs']
         release = get(ns, app + '-published')
+        # A manually tested suite release is the build of record for its exact
+        # source. A subsequent default-branch CI run must not repackage it.
+        if release and release.get('sha') == head and release.get('signer') == APPS[app][3]:
+            req = urllib.request.Request(HOST + app + '.apk', method='HEAD')
+            with urllib.request.urlopen(req, timeout=30) as response:
+                etag = response.headers.get('ETag')
+            if etag != '"sha256-' + release['sha256'] + '"':
+                raise RuntimeError(f'{app} download differs from its signed release record.')
+            print(f"{app} already served from {head} at version code {release['code']}.")
+            continue
         if head in GENERAL_RELEASES:
             code, digest = GENERAL_RELEASES[head]
+            if release and release.get('code', 0) > code:
+                print(f'{app} already has a newer signed release; waiting for its source branch.')
+                continue
             if release and release.get('code') == code and release.get('sha256') == digest and release.get('sha') == head:
                 print(f'{app} native release {code} already verified from {head}.')
                 continue

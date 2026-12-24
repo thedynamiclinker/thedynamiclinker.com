@@ -15,7 +15,7 @@ permissions:
   actions: read
   contents: read
 concurrency:
-  group: android-preview-publisher
+  group: android-suite-production
   cancel-in-progress: false
 
 jobs:
