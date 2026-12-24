@@ -1,7 +1,7 @@
 {
   "mobile": {
     "repo": "new-human-shell/yhwh-mobile",
-    "source": "2a275bdbebd0fb8a04cc923e6304d7dac13f0cad",
+    "source": "f32fb8343f6c161a10ba08fe42a779ff99fc4921",
     "workshop_sha256": "eba1c47240fabb2c30bf45ca73828330c080fe2aeab473e20f4858533bbed7da"
   },
   "weather": {

@@ -20,12 +20,16 @@ TMP = Path(os.environ["RUNNER_TEMP"])
 API = runpy.run_path(str(ROOT.parent / "scripts/android-previews.py"))
 PREVIOUS = json.loads((ROOT / "previous.json").read_text())
 PLAN = json.loads((ROOT / "sources.json").read_text())
+APP = os.environ.get("APP_ID")
+if APP:
+    PLAN={APP:PLAN[APP]}
+    PREVIOUS={APP:PREVIOUS[APP]}
 KEY = {"board":"weboard", "cloud":"yhwh-cloud", "health":"yhwh-health-2", "weather":"yhwh-weather-2"}
 WORKER = {"board":"weboard", "cloud":"cloud", "health":"health", "weather":"weather-current"}
 HOSTS = ("https://ld0.org", "https://thedynamiclinker.com")
 BASE = "/yhwh/android/"
 SIGNED = TMP / "signed-updates"
-SEALED = TMP / "signed-and-pinned"
+SEALED = Path(os.environ.get("SEALED_PATH", TMP / "signed-and-pinned"))
 RECEIPT = TMP / "mobile-update-receipt.json"
 CERT_HASH = "8aef3db4854e221a0a300e5755e3fdbb667bb7b84a0a1b7cf6c87331c37da29a"
 
@@ -101,11 +105,11 @@ def validate_plan():
     for ident,p in PLAN.items():
         need(bool(re.fullmatch(r"[0-9a-f]{40}",p['source'])), "Pin source for "+ident)
         v,code=version(ident)
-        if ident!='nostalgia':
-            need(p['repo'].startswith("new-human-shell/"), "Unexpected source owner")
-            previous=completed.get(ident,{})
-            run=previous.get("run") if previous.get("source")==p["source"] else None
-            include.append(dict(app=ident,repo=p['repo'],sha=p['source'],version=v,code=code,reuse_run=run))
+        previous=completed.get(ident,{})
+        run=previous.get("run") if previous.get("source")==p["source"] else None
+        if ident!="nostalgia":
+            need(p["repo"].startswith("new-human-shell/") and isinstance(run,int) and run>0, "An immutable source build is required for "+ident)
+        include.append(dict(app=ident,sha=p['source'],reuse_run=run or 0))
     with open(os.environ['GITHUB_OUTPUT'],'a') as f:
         print("matrix="+json.dumps({'include':include},separators=(',',':')),file=f)
 
@@ -141,6 +145,7 @@ def sign():
         need('app.featurehost.FeaturePageActivity' in source_acts, "Missing native feature Activity for "+ident)
         for grant in ('android.permission.CAMERA','android.permission.RECORD_AUDIO','android.permission.ACTIVITY_RECOGNITION'):
             need(grant in badging, "Missing feature permission "+grant+" in "+ident)
+        call(sys.executable,ROOT/'check_android_permissions.py',ROOT/'permission-contracts'/(ident+'.xml'),signed,'--aapt2',API['tools']('aapt2'))
         with ZipFile(signed) as z:
             expected=p['workshop_sha256']
             hits=[k for k in z.namelist() if k.endswith(('/workshop.js','/agent_workshop_js.txt'))]
@@ -153,7 +158,16 @@ def sign():
         print("Signed", ident, old['package'], v, code, d,flush=True)
         return ident,d
     with ThreadPoolExecutor(max_workers=3) as pool:
-        hashes=dict(pool.map(one,PREVIOUS))
+        futures={ident:pool.submit(one,ident) for ident in PREVIOUS}
+        hashes={}
+        errors=[]
+        for ident,future in futures.items():
+            try:
+                _,hashes[ident]=future.result()
+            except Exception as exc:
+                print(f"::error::{ident} package gate: {exc}", flush=True)
+                errors.append(ident)
+        need(not errors, "Package gates failed: "+", ".join(errors))
     ledger={'commit':os.environ['GITHUB_SHA'],'digests':hashes,'sources':{k:v['source'] for k,v in PLAN.items()}}
     RECEIPT.write_text(json.dumps(ledger,indent=2)+'\n')
     (SEALED/'receipt.json').write_bytes(RECEIPT.read_bytes())
@@ -185,6 +199,19 @@ def restore():
                 target.write_bytes(z.read('signed/'+app['file']))
                 need(digest(old)==app['sha256'] and digest(target)==ledger['digests'][ident], "Staged APK digest mismatch")
                 need(API['certificate'](target)==app['signer'], "Restored signer changed")
+
+
+def combine():
+    hashes={}
+    for ident,source in PLAN.items():
+        path=TMP/"signed-release-sets"/("native-candidate-"+ident)
+        env=dict(os.environ, APP_ID=ident, SEALED_PATH=str(path))
+        call(sys.executable,__file__,"restore",env=env)
+        part=json.loads(RECEIPT.read_text())
+        need(part["sources"]=={ident:source["source"]} and set(part["digests"])=={ident}, "Candidate source mismatch: "+ident)
+        hashes.update(part["digests"])
+    ledger={"commit":os.environ["GITHUB_SHA"],"digests":hashes,"sources":{k:v["source"] for k,v in PLAN.items()}}
+    RECEIPT.write_text(json.dumps(ledger,indent=2)+"\n")
 
 
 def publish():
@@ -229,4 +256,4 @@ def publish():
 
 if __name__ == '__main__':
     os.umask(0o077)
-    {'plan':validate_plan,'sign':sign,'restore':restore,'publish':publish}[sys.argv[1]]()
+    {'plan':validate_plan,'sign':sign,'restore':restore,'combine':combine,'publish':publish}[sys.argv[1]]()
