@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 7
     strategy:
       matrix:
-        app: [health, cloud]
+        app: [health]
     env:
       TEST_APP: ${{ matrix.app }}
     steps:

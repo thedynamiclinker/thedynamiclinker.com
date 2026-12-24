@@ -1,4 +1,4 @@
-"""Stage the two specified builds for in-place testing with the existing Android signatures."""
+"""Stage the specified Health build for in-place testing with the existing Android signatures."""
 from pathlib import Path
 import hashlib
 import json
@@ -12,14 +12,10 @@ os.umask(0o077)
 BASE = Path(os.environ['RUNNER_TEMP'])
 APP = os.environ['TEST_APP']
 CONFIG = {
-    'health': ('a5c36245443fd46f120e75642c24a5fdf6311ec2', 51493307958, 17729657870,
-               'e18219bcc671b5133e60967e7558ece6c3caace13d410620cfa30634123466e9',
-               'health-unsigned.apk', 'yhwh-health-2', 'com.thedynamiclinker.yhwh.health.mobile', 17,
+    'health': ('0d159a8e2f4897f33646cf1db77d7206f6f08ab9', 51497070766, 17732395914,
+               'ce958dbfd4218d2e98a99b6bf6fc3fe45d1d9147e2d6d5cdbff798fa5b5131a3',
+               'health-unsigned.apk', 'yhwh-health-2', 'com.thedynamiclinker.yhwh.health.mobile', 18,
                '84d701e4a2c03b2dce1496a2733ba51f662e91d8601574cc72e4a9b8e1461467'),
-    'cloud': ('cc4f9ba3e729f9b7feb9d99f96d8b2e2d6d0ae18', 51493303795, 17731120401,
-              'b4c0d085fcff17167d7a54a16690c626128cf845afd5ef4626dabe5061245285',
-              'preview.apk', 'yhwh-cloud', 'com.thedynamiclinker.yhwh.cloud.preview', 109,
-              'e4a6f2322a08ee47fa791f3e9ed82a7b8e95deb29b7ff3c43517f08e34fec2d0'),
 }
 sha, run_id, artifact, digest, member, key_name, package, code, cert = CONFIG[APP]
 api = runpy.run_path('.github/scripts/android-previews.py')
