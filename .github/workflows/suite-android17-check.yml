@@ -1,4 +1,4 @@
-name: Verify self-update and the new Cloud home on Android
+name: Verify the published Cloud home on Android
 on:
   push:
     branches: ['checks/cloud-home-upgrade']
@@ -21,11 +21,11 @@ jobs:
           sparse-checkout: |
             .github/android-suite
             .github/scripts
-      - name: Capture the existing signed release before promotion
+      - name: Download the published signed build
         run: |
           cd "$RUNNER_TEMP"
-          curl -fsSL --retry 3 'https://ld0.org/yhwh/android/yhwh-cloud.apk' -o cloud-114.apk
-          echo '62443e1e1e397c593119725516d0b17da4f88d87093cec5c39a84e604e0eca31  cloud-114.apk' | sha256sum -c -
+          curl -fsSL --retry 3 'https://ld0.org/yhwh/android/yhwh-cloud.apk' -o cloud-115.apk
+          echo '9d634e6cc5a731e4326121448a58309188b00d3dff44faeef661cb1710f39f42  cloud-115.apk' | sha256sum -c -
       - name: Enable Android virtualization
         run: sudo setfacl -m "u:$USER:rw" /dev/kvm
       - name: Run a short upgrade test on Android 15
