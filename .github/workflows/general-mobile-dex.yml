@@ -1,0 +1,51 @@
+name: Trace the signed Android feature bridge in DEX
+on:
+  push:
+    branches: [checks/general-mobile-dex-20261224]
+    paths: ['.github/workflows/general-mobile-dex.yml', '.github/general-mobile/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [mobile]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      APP_ID: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/general-mobile
+            .github/scripts
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Retrieve the signed artifact once the source build is complete
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run="$(jq -r --arg app "$APP_ID" '.[$app].run' .github/general-mobile/candidate-runs.json)"
+          for attempt in $(seq 1 120); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" |
+              jq -e --arg name "native-candidate-$APP_ID" 'any(.artifacts[]; .name==$name and (.expired|not))' >/dev/null; then
+              gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "native-candidate-$APP_ID" --dir "$RUNNER_TEMP/signed-and-pinned"; exit 0
+            fi
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .status)" = completed ]; then exit 1; fi
+            sleep 12
+          done
+          exit 1
+      - name: Restore exact tested signed APK
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 .github/general-mobile/rollout.py restore
+      - name: Inspect exact Android WebView bridge registrations and release class references
+        run: python3 .github/general-mobile/mobile_dex_report.py
