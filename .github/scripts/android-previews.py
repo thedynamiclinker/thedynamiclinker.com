@@ -92,7 +92,9 @@ def select():
         # A manually tested suite release is the build of record for its exact
         # source. A subsequent default-branch CI run must not repackage it.
         if release and release.get('sha') == head and release.get('signer') == APPS[app][3]:
-            req = urllib.request.Request(HOST + app + '.apk', method='HEAD')
+            req = urllib.request.Request(HOST + app + '.apk', method='HEAD',
+                                         headers={'User-Agent': 'YHWH Android release index',
+                                                  'Cache-Control': 'no-cache'})
             with urllib.request.urlopen(req, timeout=30) as response:
                 etag = response.headers.get('ETag')
             if etag != '"sha256-' + release['sha256'] + '"':
