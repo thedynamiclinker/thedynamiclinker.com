@@ -1,0 +1,42 @@
+name: Offline signed Cloud and Weather tools
+on:
+  push:
+    branches: [checks/cloud-weather]
+    paths: ['.github/workflows/cloud-weather.yml', '.github/scripts/cloud-weather.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [cloud, weather]
+    env:
+      TEST_APP: ${{ matrix.app }}
+      CLOUD_SHA256: 'cac263e93ee5e2369a346cb79fc901722f053525ae324561879bd3a54710e769'
+      CLOUD_SIGNER_SHA256: 'e4a6f2322a08ee47fa791f3e9ed82a7b8e95deb29b7ff3c43517f08e34fec2d0'
+      WEATHER_SHA256: '4a337b07581d738fed29f3f52c550029beebf7d9fe10b47bd0c3125f0c756959'
+      WEATHER_SIGNER_SHA256: '979d9527ac226668423366ab461bcb26fdc1bd5c20d6ae12a17fd64a7ab7927a'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify the signed release
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          python3 .github/scripts/cloud-weather.py download
+      - name: Enable emulator acceleration
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          force-avd-creation: true
+          disable-animations: true
+          script: python3 .github/scripts/cloud-weather.py device
