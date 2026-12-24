@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
-      MOBILE_SHA256: "3c0c4208aee1e5c656cc9cef554940dd828d2e8e3860c5079f4f9c449dc25866"
+      MOBILE_SHA256: "eed2229b65e427237c0aae11de26abbe02609d8cbf411060127e87f611ebfd88"
     steps:
       - uses: actions/checkout@v6
         with:

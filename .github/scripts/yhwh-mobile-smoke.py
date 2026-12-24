@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Signed YHWH Mobile 1.9.2. Disposable English x86_64 API 35 AVD only.
+"""Signed YHWH Mobile 1.10.0. Disposable English x86_64 API 35 AVD only.
 
 Export MOBILE_SHA256 from the verified release build. Run this script with
 download and then device in the same directory. No account, model, shared
@@ -24,8 +24,8 @@ APK = pathlib.Path("yhwh-mobile.apk")
 URL = "https://thedynamiclinker.com/yhwh/android/yhwh-mobile.apk"
 SHA = os.getenv("MOBILE_SHA256", "")
 SIGNER = "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
-VERSION = "1.9.2"
-CODE = "18"
+VERSION = "1.10.0"
+CODE = "19"
 PKG = "org.rootenterprise.yhwhmobile"
 MAIN = PKG + ".MainActivity"
 SCREEN = "/data/local/tmp/mobile-check.xml"
@@ -54,7 +54,7 @@ def verify(apk):
         for name in ("index.html", "workshop.js", "native-agent.js", "base.css", "workshop.css", "start.js"):
             check(z.read("assets/agent/" + name), "Empty editor asset")
         js = z.read("assets/agent/workshop.js")
-        check(all(term in js for term in (b"Edit snippet JSON", b"Preview JSON", b"ws-undo", b"previewRule")),
+        check(all(term in js for term in (b"Edit snippet JSON", b"Preview JSON", b"ws-undo", b"previewRule", b"new Worker(", b"Plugins.guard")),
               "Missing editing or undo controls")
         check(not any(b"SignInFixture" in z.read(f) for f in z.namelist() if f.endswith(".dex")),
               "Unexpected account test fixture")
@@ -315,35 +315,41 @@ def dismiss_editor():
 def exercise():
     serial = str(100000 + secrets.randbelow(900000))
     heading = "welcome" + serial
-    message = "hello" + serial
+    message = "total" + serial
+    initial, changed = message + "x4", message + "x18"
+    code = ("if(event.id==='count')state.n+=state.items.reduce((a,b)=>a+b,0);"
+            "return['" + message + "x'+state.n,{type:'button',label:'Count',id:'count'}]")
     tool = {"title": "card" + serial, "place": "home",
             "ui": [{"target": "title", "title": heading}],
-            "blocks": [{"type": "text", "text": message}]}
+            "blocks": [{"type": "plugin", "key": "total", "init": {"n": 4, "items": [2, 5, 7]},
+                        "code": code}]}
     start(ORIGINAL)
     enter_json(tool)
     # A separate view must display the text. The raw JSON must not count.
-    find(message, False, exact=True)
+    find(initial, False, exact=True)
     find("Add to YHWH Mobile")
     find("My tools", False, exact=True)
-    find(message, False, exact=True)
-    print("PASS manual JSON, live preview, installation and rendered card", flush=True)
+    find(initial, False, exact=True)
+    find("Count")
+    find(changed, False, exact=True)
+    print("PASS preview, install and run a new JS tool on Android, sum changed from 4 to 18", flush=True)
 
     start(heading)
     dismiss_editor()
-    find(message, False, exact=True)
-    print("PASS new native heading and generated card both survived restart", flush=True)
+    find(changed, False, exact=True)
+    print("PASS new native heading and calculated total both survived restart", flush=True)
     find("Connect agent")
     find("Agent workshop", False)
     find("Undo")
     find("Restored. Tap Undo again", False)
     dismiss_editor()
     rows = find("Connect agent", False, exact=True)
-    check(not any(label(n) in (message, tool["title"], "edit") for n in rows), "Tool still present after Undo")
+    check(not any(label(n) in (initial, changed, "count", tool["title"], "edit") for n in rows), "Tool still present after Undo")
     start(ORIGINAL)
     find("No snippets yet", False)
     dismiss_editor()
     rows = find("Connect agent", False, exact=True)
-    check(not any(label(n) in (message, tool["title"], "edit") for n in rows), "Undo did not persist")
+    check(not any(label(n) in (initial, changed, "count", tool["title"], "edit") for n in rows), "Undo did not persist")
     print("PASS Undo restored the original Welcome heading and empty tools after another restart", flush=True)
 
 
