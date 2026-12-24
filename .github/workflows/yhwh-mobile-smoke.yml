@@ -1,0 +1,31 @@
+name: Check installed YHWH Mobile changes
+on:
+  push:
+    branches: [checks/yhwh-mobile-smoke]
+    paths: ['.github/workflows/yhwh-mobile-smoke.yml', '.github/scripts/yhwh-mobile-smoke.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      MOBILE_SHA256: "3c0c4208aee1e5c656cc9cef554940dd828d2e8e3860c5079f4f9c449dc25866"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify signed YHWH Mobile APK, signer and payload
+        run: python3 .github/scripts/yhwh-mobile-smoke.py download
+      - name: Enable emulator acceleration
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: default
+          disable-animations: true
+          script: python3 .github/scripts/yhwh-mobile-smoke.py device
