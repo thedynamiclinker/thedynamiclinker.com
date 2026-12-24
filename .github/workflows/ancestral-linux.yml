@@ -1,0 +1,63 @@
+name: Publish Ancestral for Linux
+on:
+  push:
+    branches: [deploy/ancestral-linux]
+    paths: ['.github/ancestral-linux/candidate.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ancestral-linux-downloads
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ancestral-linux
+      - name: Check the release build
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          plan=.github/ancestral-linux/candidate.json
+          run=$(jq -er '.run | numbers' "$plan")
+          commit=$(jq -er '.commit | strings' "$plan")
+          gh api "repos/new-human-shell/ancestral/actions/runs/$run" |
+            jq -e --arg sha "$commit" '.head_sha == $sha and .conclusion == "success" and .path == ".github/workflows/linux.yml" and .event == "push" and .head_branch == "main"'
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: new-human-shell/ancestral
+          run-id: ${{ steps.build.outputs.run }}
+          name: ancestral-linux-x64
+          path: packages
+      - name: Prepare the verified downloads
+        run: |
+          (cd packages && sha256sum -c SHA256SUMS)
+          python3 .github/ancestral-linux/prepare.py packages downloads
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install the publishing CLI
+        run: npm install --prefix "$RUNNER_TEMP/cli" --no-audit --no-fund wrangler@4.174.0
+      - name: Publish both desktop downloads
+        working-directory: downloads
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: '"$RUNNER_TEMP/cli/node_modules/.bin/wrangler" deploy'
+      - name: Verify both downloads on the production channel
+        run: |
+          set -euo pipefail
+          cd packages
+          for site in thedynamiclinker.com ld0.org; do
+            for f in *.AppImage *.tar.gz; do
+              curl -fsSL --retry 4 --retry-all-errors "https://$site/yhwh/linux/ancestral/$f" | sha256sum | diff - <(sha256sum "$f" | sed 's/  .*/  -/')
+            done
+          done
