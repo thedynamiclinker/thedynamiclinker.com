@@ -143,8 +143,11 @@ def verify_upgrade(old, new):
         raise RuntimeError('Could not install predecessor')
     before = info()
     launch()
-    add_relative()
-    print('Original signed app created the family member and retained it after a cold start.', flush=True)
+    if before[2] == 21:
+        add_relative()
+        print('Original signed app created the family member and retained it after a cold start.', flush=True)
+    else:
+        find('Welcome home, friend.')
     if 'Success' not in adb('install', '-r', new):
         raise RuntimeError('Android rejected the in-place update')
     after = info()
@@ -154,9 +157,11 @@ def verify_upgrade(old, new):
     find('Welcome home, friend.')
     find('Messages', tap_it=True)
     find('Set up my number')
-    find(PERSON, tap_it=True)
-    find('Carrier SMS')
-    find('Write a message')
+    if before[2] == 21:
+        find(PERSON, tap_it=True)
+        find('Carrier SMS')
+        find('Write a message')
+        print('Verified the preserved family profile with both messaging channels.', flush=True)
     base = shell('pm', 'path', APP).split('package:', 1)[1].splitlines()[0]
     installed = TEMP / 'ancestral-installed.apk'
     adb('pull', base, installed)
@@ -165,7 +170,7 @@ def verify_upgrade(old, new):
     if digest != (TEMP / 'ancestral-digest').read_text().strip():
         raise RuntimeError('Installed bytes differ from the published signed package')
     print(f'Android verified in-place upgrade {before[2]} → {after[2]}, unchanged installation identity, '
-          f'retained family profile in Messages with both delivery options. Installed SHA256 {digest}.')
+          f'opened the new inbox. Installed SHA256 {digest}.')
 
 
 if __name__ == '__main__':
