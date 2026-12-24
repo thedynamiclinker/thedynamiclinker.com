@@ -51,6 +51,8 @@ signer = api['certificate'](signed)
 if signer != record['signer'] or api['metadata'](signed) != (PACKAGE,version):
     raise SystemExit('Signing identity or package mismatch')
 digest = api['sha'](signed)
+if digest != os.environ['SIGNED_SHA256']:
+    raise SystemExit('Signed APK differs from the tested release')
 print('Signed Health APK', digest, 'signer', signer, flush=True)
 # The original locally signed APK is the only allowed package transition.
 legacy = status == '200' and api['sha'](prior) == '300b8cdf56cb350731070e90f6459f9cff923c09c69905542b4d78807117a8a9'
