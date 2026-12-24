@@ -1,0 +1,114 @@
+name: Build a signed suite update
+on:
+  push:
+    branches: ['build/android-suite-*']
+    paths: ['.github/android-suite/candidate.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      app: ${{ steps.plan.outputs.app }}
+      repo: ${{ steps.plan.outputs.repo }}
+      source: ${{ steps.plan.outputs.source }}
+      version: ${{ steps.plan.outputs.version }}
+      code: ${{ steps.plan.outputs.code }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/android-suite
+      - id: plan
+        run: |
+          cd .github/android-suite
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json,re
+          from pathlib import Path
+          candidate=json.loads(Path("candidate.json").read_text())
+          assert len(candidate)==1
+          app,row=next(iter(candidate.items()))
+          base=json.loads(Path("baseline.json").read_text())[app]
+          assert re.fullmatch(r"[0-9a-f]{40}",row["source"])
+          assert row["repo"].startswith("new-human-shell/") or app=="nostalgia" and row["repo"]=="notarealdeveloper/nostalgia"
+          parts=base["version"].split(".")
+          print("app="+app,"repo="+row["repo"],"source="+row["source"],"code="+str(base["code"]+1),"version="+".".join(parts[:-1]+[str(int(parts[-1])+1)]),sep="\n")
+          PY
+  build:
+    needs: plan
+    if: needs.plan.outputs.app != 'nostalgia'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          path: control
+          sparse-checkout: .github/android-suite
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          repository: ${{ needs.plan.outputs.repo }}
+          ref: ${{ needs.plan.outputs.source }}
+          path: app
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare current Android build tools
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          for api in 35 36; do
+            if [ ! -f "$ANDROID_HOME/platforms/android-$api/android.jar" ]; then "$sdk" "platforms;android-$api"; fi
+          done
+          if [ ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" ]; then "$sdk" 'build-tools;35.0.0'; fi
+      - name: Compile pinned source and seal its APK
+        env:
+          APP: ${{ needs.plan.outputs.app }}
+          REV: ${{ needs.plan.outputs.source }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          CODE: ${{ needs.plan.outputs.code }}
+        working-directory: app
+        run: bash ../control/.github/android-suite/build.sh "$APP" "$REV" "$VERSION" "$CODE" "$GITHUB_WORKSPACE/control/.github/android-suite"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiled
+          path: ${{ runner.temp }}/sealed/
+          if-no-files-found: error
+          retention-days: 3
+  sign:
+    needs: [plan, build]
+    if: always() && needs.plan.result == 'success' && (needs.build.result == 'success' || (needs.plan.outputs.app == 'nostalgia' && needs.build.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    env:
+      APP_ID: ${{ needs.plan.outputs.app }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/android-suite
+            .github/scripts
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.app != 'nostalgia'
+        with:
+          name: compiled
+          path: ${{ runner.temp }}/unsigned
+      - name: Sign and compare package, version, workshop, permissions and predecessor
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 .github/android-suite/rollout.py sign
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-candidate-${{ needs.plan.outputs.app }}
+          path: ${{ runner.temp }}/signed-and-pinned/
+          if-no-files-found: error
+          retention-days: 5
