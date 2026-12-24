@@ -16,6 +16,8 @@ fixture=false
 changed=false
 cleanup() {
     if $changed; then
+        if [[ "$old_provider" == null ]]; then adb shell settings delete secure voice_recognition_service >/dev/null || true
+        else adb shell settings put secure voice_recognition_service "'$old_provider'" >/dev/null || true; fi
         if [[ -n "$old_ime" && "$old_ime" != null ]]; then adb shell ime set "$old_ime" >/dev/null || true; fi
         adb shell ime disable "$ime" >/dev/null || true
         if [[ "$hard" == null ]]; then adb shell settings delete secure show_ime_with_hard_keyboard >/dev/null || true
@@ -48,15 +50,17 @@ fi
 cat > "$tmp/AndroidManifest.xml" <<'XML'
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.weboard.smoke">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <queries><package android:name="org.weboard.ime.preview"/></queries>
     <application android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".Smoke$Host" android:exported="false"
             android:windowSoftInputMode="stateAlwaysVisible|adjustResize"/>
-        <activity android:name=".Smoke$Speech" android:exported="true">
+        <service android:name=".Smoke$Speech" android:exported="true"
+            android:permission="android.permission.RECORD_AUDIO">
             <intent-filter>
-                <action android:name="android.speech.action.RECOGNIZE_SPEECH"/>
-                <category android:name="android.intent.category.DEFAULT"/>
+                <action android:name="android.speech.RecognitionService"/>
             </intent-filter>
-        </activity>
+        </service>
     </application>
     <instrumentation android:name=".Smoke" android:targetPackage="org.weboard.smoke"/>
 </manifest>
@@ -84,6 +88,7 @@ for pkg in "$board" "$app" org.weboard.ime com.google.android.gms; do
     if grep -Fxq "package:$pkg" <<< "$packages"; then die 'Use a fresh default AOSP image'; fi
 done
 old_ime=$(adb shell settings get secure default_input_method)
+old_provider=$(adb shell settings get secure voice_recognition_service)
 hard=$(adb shell settings get secure show_ime_with_hard_keyboard)
 # This test runs only on a throwaway AOSP emulator. Disconnect before installing
 # either APK. No external recognition provider or live ChatGPT request is used.
@@ -95,9 +100,15 @@ adb install "$tmp/fixture.apk"
 fixture=true
 adb install "$apk"
 installed=true
-resolver=$(adb shell cmd package resolve-activity --brief -a android.speech.action.RECOGNIZE_SPEECH)
-grep -Fq 'org.weboard.smoke/.Smoke$Speech' <<< "$resolver" || die 'Synthetic speech provider is not the default'
+# Only these freshly installed disposable-emulator packages get test permissions.
+# Android enforces audio access on both sides of the recognition binder, although
+# this provider never opens audio and returns a synthetic bundle.
+adb shell pm grant "$app" android.permission.RECORD_AUDIO
+adb shell pm grant "$board" android.permission.RECORD_AUDIO
 changed=true
+provider='org.weboard.smoke/.Smoke$Speech'
+adb shell settings put secure voice_recognition_service "'$provider'"
+[[ "$(adb shell settings get secure voice_recognition_service)" == "$provider" ]] || die 'Test provider did not activate'
 adb shell settings put secure show_ime_with_hard_keyboard 1
 adb shell ime enable "$ime"
 adb shell ime set "$ime"

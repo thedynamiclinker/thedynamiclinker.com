@@ -8,6 +8,11 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.RecognitionService;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.RemoteException;
 import android.text.InputType;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
@@ -17,17 +22,19 @@ import android.widget.LinearLayout;
 
 import java.util.ArrayList;
 
-/** A separate, disposable package with no permissions. Exercises the installed release unchanged. */
+/** A separate, disposable package with a synthetic Android speech service. Exercises the installed release unchanged. */
 public final class Smoke extends Instrumentation {
     private static final String BOARD = "org.weboard.ime.preview";
     private static final String PHRASE = "The blue kite landed near the fountain.";
-    private static volatile boolean providerRan;
+    private static volatile int calls;
+    private static volatile boolean delay;
+    private static volatile boolean sent;
     private UiAutomation ui;
     private Host host;
     private String stage = "start";
 
     public static final class Host extends Activity {
-        EditText message, password;
+        EditText message, other, password;
 
         @Override public void onCreate(Bundle state) {
             super.onCreate(state);
@@ -38,7 +45,14 @@ public final class Smoke extends Instrumentation {
             message.setId(101);
             message.setHint("Message");
             message.setInputType(InputType.TYPE_CLASS_TEXT);
+            message.setOnEditorActionListener((view, id, event) -> { sent = true; return true; });
             fields.addView(message);
+            other = new EditText(this);
+            // Same app, field ID and input type, but a different editor connection.
+            other.setId(101);
+            other.setHint("Other conversation");
+            other.setInputType(InputType.TYPE_CLASS_TEXT);
+            fields.addView(other);
             password = new EditText(this);
             password.setId(102);
             password.setHint("Password");
@@ -54,25 +68,31 @@ public final class Smoke extends Instrumentation {
         }
     }
 
-    /** Only the exact free-form speech contract returns the deterministic phrase. */
-    public static final class Speech extends Activity {
-        @Override public void onCreate(Bundle state) {
-            super.onCreate(state);
-            Intent input = getIntent();
-            if (BOARD.equals(getCallingPackage())
-                    && RecognizerIntent.ACTION_RECOGNIZE_SPEECH.equals(input.getAction())
-                    && RecognizerIntent.LANGUAGE_MODEL_FREE_FORM.equals(
-                            input.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL))
-                    && input.getBooleanExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
-                    && input.getIntExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 0) == 1
-                    && !input.getBooleanExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)) {
-                providerRan = true;
+    public static final class Speech extends RecognitionService {
+        private Callback active;
+        @Override protected void onStartListening(Intent input, Callback callback) {
+            if (!RecognizerIntent.ACTION_RECOGNIZE_SPEECH.equals(input.getAction())
+                    || !RecognizerIntent.LANGUAGE_MODEL_FREE_FORM.equals(input.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL))
+                    || !input.getBooleanExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
+                    || input.getIntExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 0) != 1
+                    || input.getBooleanExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)) {
+                try { callback.error(SpeechRecognizer.ERROR_CLIENT); } catch (RemoteException ignored) {}
+                return;
+            }
+            active = callback;
+            calls++;
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                if (active != callback) return;
+                active = null;
                 ArrayList<String> matches = new ArrayList<>();
                 matches.add(PHRASE);
-                setResult(RESULT_OK, new Intent().putStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS, matches));
-            }
-            finish();
+                Bundle result = new Bundle();
+                result.putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, matches);
+                try { callback.results(result); } catch (RemoteException ignored) {}
+            }, delay ? 2300 : 400);
         }
+        @Override protected void onStopListening(Callback callback) {}
+        @Override protected void onCancel(Callback callback) { active = null; }
     }
 
     @Override public void onCreate(Bundle args) {
@@ -134,6 +154,12 @@ public final class Smoke extends Instrumentation {
         return value[0];
     }
 
+    private void waitForCall(int expected) {
+        long deadline = SystemClock.uptimeMillis() + 10000;
+        while (calls < expected && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(50);
+        require(calls == expected);
+    }
+
     private void checkFlow() {
         ui = getUiAutomation();
         AccessibilityServiceInfo info = ui.getServiceInfo();
@@ -144,28 +170,26 @@ public final class Smoke extends Instrumentation {
         host = (Host) startActivitySync(new Intent(getTargetContext(), Host.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         runOnMainSync(() -> host.showKeyboard(host.message));
-        step("mic");
+        step("one-tap-no-review");
         press("Voice typing");
-        step("speech-to-editable-review");
-        AccessibilityNodeInfo draft = expect(PHRASE);
-        require(providerRan && draft.isEditable() && !draft.isPassword());
-        require(message().isEmpty());
-        step("optional-cleanup");
-        require(expect("Clean up with ChatGPT").isEnabled());
-        step("return-to-original");
-        press("Return to insert");
-        String confirmation = "Insert dictation here?";
-        if (waitFor(confirmation, 4500) == null) {
-            // Some Android versions restore focus without bringing back the soft keyboard.
-            runOnMainSync(() -> host.showKeyboard(host.message));
-            expect(confirmation);
-        }
-        step("explicit-insert");
-        require(message().isEmpty());
-        press("Insert");
-        long deadline = SystemClock.uptimeMillis() + 6000;
+        long deadline = SystemClock.uptimeMillis() + 15000;
         while (message().isEmpty() && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(100);
-        require(PHRASE.equals(message()));
+        require(calls == 1 && PHRASE.equals(message()) && !sent);
+        require(find("Return to insert") == null && find("Insert dictation here?") == null);
+        step("cancel-delayed-recognition");
+        delay = true;
+        press("Voice typing");
+        waitForCall(2);
+        press("Cancel voice typing");
+        SystemClock.sleep(2700);
+        require(PHRASE.equals(message()) && !sent);
+        step("different-editor-with-same-id");
+        press("Voice typing");
+        waitForCall(3);
+        runOnMainSync(() -> host.showKeyboard(host.other));
+        SystemClock.sleep(2700);
+        runOnMainSync(() -> require(host.other.getText().length() == 0));
+        require(PHRASE.equals(message()) && !sent);
         step("password-no-mic");
         runOnMainSync(() -> host.showKeyboard(host.password));
         String privateLabel = "Dictionary disabled in this private field";

@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      WEBOARD_SHA256: 'ee0b0f4dbdc524f15fb415976cf2b34ccf107fcea9c07a844a0b88dbff714b44'
+      WEBOARD_SHA256: '872daee1643fa303178fe4d7681931ee9527039dee8daee9f97a54c8b77de02b'
       WEBOARD_SIGNER_SHA256: '1b23f541f412bfd212633af47385eb7f93ec261ccefab2827cfa267b0efc4190'
     steps:
       - uses: actions/checkout@v6
