@@ -96,12 +96,16 @@ def version(ident):
 def validate_plan():
     need(set(PLAN)==set(PREVIOUS), "Missing app source")
     include = []
+    cache_file=ROOT / "completed-builds.json"
+    completed=json.loads(cache_file.read_text()) if cache_file.exists() else {}
     for ident,p in PLAN.items():
         need(bool(re.fullmatch(r"[0-9a-f]{40}",p['source'])), "Pin source for "+ident)
         v,code=version(ident)
         if ident!='nostalgia':
             need(p['repo'].startswith("new-human-shell/"), "Unexpected source owner")
-            include.append(dict(app=ident,repo=p['repo'],sha=p['source'],version=v,code=code))
+            previous=completed.get(ident,{})
+            run=previous.get("run") if previous.get("source")==p["source"] else None
+            include.append(dict(app=ident,repo=p['repo'],sha=p['source'],version=v,code=code,reuse_run=run))
     with open(os.environ['GITHUB_OUTPUT'],'a') as f:
         print("matrix="+json.dumps({'include':include},separators=(',',':')),file=f)
 
