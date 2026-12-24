@@ -1,0 +1,18 @@
+name: Stop the superseded Mobile build
+on:
+  push:
+    branches: [checks/retire-mobile-candidate-20261224]
+permissions:
+  actions: write
+jobs:
+  cancel:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Stop only the superseded microphone-only Mobile revision
+        run: |
+          set -euo pipefail
+          run="$(gh api repos/$GITHUB_REPOSITORY/actions/runs/51524783169 --jq .head_sha)"
+          test "$run" = 'e306ce2a9b6d83fb1a99e4fc753b3a1abea936bf'
+          gh api --method POST repos/$GITHUB_REPOSITORY/actions/runs/51524783169/cancel
