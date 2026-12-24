@@ -122,6 +122,7 @@ def find(name, hit=False, prefix=False):
             return rows
         if rows and attempt >= 1 and name != "Agent workshop":
             scroll(up=6 <= attempt < 11)
+    print("Visible on test emulator", [labels(n)[0][:50] for n in rows if labels(n)[0]][:22],flush=True)
     raise AssertionError("Missing " + name)
 
 
@@ -163,7 +164,8 @@ def start():
     info = shell("am", "start", "-W", "-a", "android.intent.action.MAIN",
                  "-c", "android.intent.category.LAUNCHER", "-n", PKG + "/" + LAUNCH)
     check("Status: ok" in info, "Launcher failed")
-    find("Connect agent", hit=True)
+    # The native Weather button includes the subtitle in its accessible label.
+    find("Connect agent", hit=True, prefix=APP=="weather")
 
 
 def home():

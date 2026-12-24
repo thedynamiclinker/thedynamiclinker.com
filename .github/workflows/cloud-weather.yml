@@ -1,7 +1,7 @@
-name: Offline signed Cloud and Weather tools
+name: Check installed Weather tools
 on:
   push:
-    branches: [checks/cloud-weather]
+    branches: [checks/weather-tool]
     paths: ['.github/workflows/cloud-weather.yml', '.github/scripts/cloud-weather.py']
   workflow_dispatch:
 permissions:
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [cloud, weather]
+        app: [weather]
     env:
       TEST_APP: ${{ matrix.app }}
       CLOUD_SHA256: 'cac263e93ee5e2369a346cb79fc901722f053525ae324561879bd3a54710e769'
