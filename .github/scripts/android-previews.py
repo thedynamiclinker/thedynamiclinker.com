@@ -116,12 +116,8 @@ def select():
                     or job['event'] not in ('push', 'workflow_dispatch')
                     or job['conclusion'] != 'success'):
                 continue
-            code = int(job['run_number']) + 100
-            if not release or code > release['code']:
-                selected[app] = dict(run=int(job['id']), sha=head, code=code)
-                print(f'{app} build {code} from {head}')
-            elif code == release['code'] and release.get('sha') == head:
-                print(f"Already published {app} code {code} from {head} SHA256 {release.get('sha256')}")
+            selected[app] = dict(run=int(job['id']), sha=head)
+            print(f"{app} from verified build {job['id']} at {head}")
             break
     PLAN.write_text(json.dumps(dict(namespace=ns, builds=selected)))
     with open(os.environ['GITHUB_OUTPUT'], 'a') as outputs:
@@ -182,8 +178,12 @@ def publish_one(ns, app, build):
     _, package, worker, expected_signer = APPS[app]
     url = HOST + app + '.apk'
     source = TEMP / app / 'preview.apk'
-    if not source.is_file() or source.is_symlink() or metadata(source) != (package, build['code']):
+    if not source.is_file() or source.is_symlink():
+        raise RuntimeError('Missing preview APK')
+    actual_package, code = metadata(source)
+    if actual_package != package or code < 1:
         raise RuntimeError('Unexpected preview package or version')
+    build = dict(build, code=code)
     run(tools('zipalign'), '-c', '4', source)
     previous = TEMP / (app + '-previous.apk')
     prior_hash = fetch(url, previous)
