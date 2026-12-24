@@ -20,6 +20,7 @@ TMP = Path(os.environ["RUNNER_TEMP"])
 API = runpy.run_path(str(ROOT.parent / "scripts/android-previews.py"))
 PREVIOUS = json.loads((ROOT / "previous.json").read_text())
 PLAN = json.loads((ROOT / "sources.json").read_text())
+STAGING = json.loads((ROOT/'candidate-runs.json').read_text())
 APP = os.environ.get("APP_ID")
 if APP:
     PLAN={APP:PLAN[APP]}
@@ -109,7 +110,9 @@ def validate_plan():
         run=previous.get("run") if previous.get("source")==p["source"] else None
         if ident!="nostalgia":
             need(p["repo"].startswith("new-human-shell/") and isinstance(run,int) and run>0, "An immutable source build is required for "+ident)
-        include.append(dict(app=ident,sha=p['source'],reuse_run=run or 0))
+        stage=STAGING[ident]
+        need(stage["source"]==p["source"] and re.fullmatch(r"[0-9a-f]{40}",stage["commit"]), "Candidate source changed: "+ident)
+        include.append(dict(app=ident,stage=stage["run"],proof=stage.get("proof",0)))
     with open(os.environ['GITHUB_OUTPUT'],'a') as f:
         print("matrix="+json.dumps({'include':include},separators=(',',':')),file=f)
 
@@ -191,7 +194,12 @@ def restore():
             need(z.read('receipt.json')==(SEALED/'receipt.json').read_bytes(), "Staged manifest changed")
             RECEIPT.write_bytes(z.read('receipt.json'))
             ledger=json.loads(RECEIPT.read_text())
-            need(ledger['commit']==os.environ['GITHUB_SHA'], "Another campaign signed these builds")
+            expected={os.environ["GITHUB_SHA"]}
+            if APP and STAGING[APP]["source"]==PLAN[APP]["source"]:
+                expected.add(STAGING[APP]["commit"])
+            need(ledger["commit"] in expected, "Unexpected signing workflow revision")
+            if APP:
+                need(ledger["sources"]=={APP:PLAN[APP]["source"]}, "Unexpected candidate source")
             for ident,app in PREVIOUS.items():
                 old=TMP/(ident+'-base.apk')
                 old.write_bytes(z.read(ident+'-base.apk'))
