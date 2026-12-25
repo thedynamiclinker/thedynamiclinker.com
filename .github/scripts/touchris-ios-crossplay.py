@@ -201,15 +201,40 @@ def join(code):
 
 
 def practice():
-    home()
-    assert navigation("solo", "practice-home", click=True), "No native Practice control"
-    own, rival = wait_counts(lambda *_: True, "Expected two Practice playfields", 35)
-    # One native control locks the player's pair while the practice rival takes its turn.
-    capture("practice-before-drop")
-    press("drop")
-    mine, theirs = wait_counts(lambda a, b: a > own and b > rival, "Practice player and rival did not advance", 25)
-    print(f"iOS Practice board {own} -> {mine}; computer board {rival} -> {theirs}.")
-    capture("practice-boards")
+    for attempt in range(1, 5):
+        home()
+        assert navigation("solo", "practice-home", click=True), "No native Practice control"
+        deadline = time.monotonic() + 10
+        own = None
+        while time.monotonic() < deadline:
+            state = display()
+            point = state.get("controls", {}).get("drop")
+            counts = board_counts(state)
+            if point and counts:
+                own = counts[0]
+                # The click must precede screenshots: Fox can win in a few seconds.
+                hit(state, point)
+                break
+            if "main-menu" in state.get("navigation", {}):
+                break
+            time.sleep(.06)
+        if own is not None:
+            try:
+                mine, theirs = wait_counts(lambda a, b: a > own and b >= 1,
+                                           "Practice own drop and computer turn", 17)
+                print(f"iOS Practice board {own} -> {mine}; opponent placed {theirs}.", flush=True)
+                capture("practice-boards")
+                break
+            except AssertionError as error:
+                print(f"Practice attempt {attempt}: {error}", flush=True)
+        if "main-menu" not in display().get("navigation", {}):
+            raise AssertionError(f"The running Practice round did not accept the hard drop: {display()}")
+        capture(f"early-practice-finish-{attempt}")
+        print(f"Practice attempt {attempt} ended before the controls were tested; starting fresh.", flush=True)
+        sim("terminate", DEVICE, BUNDLE)
+        sim("launch", DEVICE, BUNDLE)
+    else:
+        raise AssertionError("Practice ended before the user and Fox could both act in four rounds")
     sim("terminate", DEVICE, BUNDLE)
     sim("launch", DEVICE, BUNDLE)
     home()

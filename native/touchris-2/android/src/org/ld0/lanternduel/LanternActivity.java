@@ -3,7 +3,9 @@ package org.ld0.lanternduel;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.webkit.*;
 import java.io.IOException;
 import java.io.InputStream;
@@ -65,6 +67,10 @@ public final class LanternActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         game = new WebView(this);
+        // The AOSP virtual display can use a software layer for this 2D canvas game.
+        if ("ranchu".equals(Build.HARDWARE) || "goldfish".equals(Build.HARDWARE)) {
+            game.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
         game.setBackgroundColor(0xff0e1726);
         game.setOnApplyWindowInsetsListener((v, insets) -> {
             v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
