@@ -1,0 +1,495 @@
+'use strict';
+const $=s=>document.querySelector(s);
+const main=$('#main'), modal=$('#modal'), modalContent=$('#modal-content');
+const native=window.AncestralNative;
+const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const escAttr=esc;
+const stages=['Idea','Building','Launched','Paused'];
+const relationships=['Mom','Dad','Grandma','Grandpa','Aunt','Uncle','Brother','Sister','Spouse','Wife','Husband','Child','Son','Daughter','Cousin','Friend','Other'];
+const privateKinds=['Interest','Knowledge','Skill','Idea to explore','Memory','Other'];
+const heartMax=8;
+const revenueGoalDefault=1000;
+const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
+function goal(value){const n=Number(value);return Number.isSafeInteger(n)&&n>=1&&n<=1000000000?n:revenueGoalDefault}
+function githubUrl(value){
+ try {let v=String(value||'').trim();if(!v.startsWith('https://')&&v.startsWith('github.com/'))v='https://'+v;
+ const u=new URL(v);if(u.protocol!=='https:'||u.hostname!=='github.com'||u.port||u.username||u.password||u.search||u.hash||!/^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/?$/.test(u.pathname))return '';
+ return 'https://github.com'+u.pathname.replace(/\/$/,'')}catch(e){return ''}
+}
+function normalizePrivateNotes(items){const seen=new Set();return (Array.isArray(items)?items:[]).slice(0,2000).filter(n=>n&&typeof n.id==='string'&&n.id&&!seen.has(n.id)&&seen.add(n.id)&&typeof n.body==='string'&&n.body.trim()).map(n=>({id:n.id,kind:privateKinds.includes(n.kind)?n.kind:'Other',body:str(n.body),created:Number.isFinite(n.created)?n.created:0}))}
+function normalizeResources(items){const seen=new Set();return (Array.isArray(items)?items:[]).slice(0,500).filter(r=>r&&typeof r.id==='string'&&r.id&&!seen.has(r.id)&&seen.add(r.id)&&githubUrl(r.url)).map(r=>({id:r.id,type:'GitHub',url:githubUrl(r.url),label:str(r.label,180)}))}
+
+const base=()=>({version:1,profile:person({id:'self',name:'You',relation:'Me',avatar:0},'self'),members:[],projects:[],drafts:{},heartStart:{version:1,people:{}},settings:{revenueGoal:revenueGoalDefault}});
+const str=(v,max=6000)=>typeof v==='string'?v.slice(0,max):'';
+const avatarNum=n=>Number.isInteger(n)&&n>=0&&n<16?n:0;
+function sexValue(v){return v==='Male'?'Male':'Female'}
+function todayIso(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function validBirthday(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return '';const d=new Date(v+'T00:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==v||v>todayIso()||Number(v.slice(0,4))<1800)return '';return v}
+function ageValue(v){if(v===null||v===undefined||v==='')return null;const n=Number(v);return Number.isInteger(n)&&n>=0&&n<=130?n:null}
+function currentAge(p){const b=validBirthday(p?.birthday);if(b){const today=todayIso();return Number(today.slice(0,4))-Number(b.slice(0,4))-(today.slice(5)<b.slice(5)?1:0)}return ageValue(p?.age)}
+function ageStage(p){const n=currentAge(p);return n===null?3:n<3?0:n<13?1:n<18?2:n<60?3:4}
+function person(p,id){
+ const sex=sexValue(p?.sex),birthday=validBirthday(p?.birthday),age=ageValue(p?.age),stage=ageStage({birthday,age}),avatar=avatarNum(p?.avatar);
+ const voice=FarmVoice.normalize(p?.voice);
+ return {id,...(voice?{voice}:{}),name:str(p?.name,150)||'Unnamed',relation:str(p?.relation,150),sex,birthday,age:birthday?null:age,avatar,appearance:AvatarMaker.migrate(p?.appearance,avatar,sex,stage),phone:str(p?.phone,80),likes:str(p?.likes),knows:str(p?.knows),skills:str(p?.skills),notes:str(p?.notes),privateNotes:normalizePrivateNotes(p?.privateNotes)};
+}
+function appearanceFor(p){return AvatarMaker.withContext(p.appearance,avatarNum(p.avatar),sexValue(p.sex),ageStage(p))}
+function ageLabel(p){const n=currentAge(p);return n===null?'':n===0?'Under 1 year':n+' '+(n===1?'year':'years')+' old'}
+function relationLabel(p){return [p.relation||'Family',ageLabel(p)].filter(Boolean).join(' · ')}
+function birthdayLabel(p){const b=validBirthday(p?.birthday);return b?new Date(b+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}):''}
+function normalize(raw){
+ if(!raw||raw.version!==1||!Array.isArray(raw.members)||!Array.isArray(raw.projects)||!raw.profile)throw Error('Not an Ancestral backup');
+ const out=base(),ids=new Set(['self']);out.profile=person(raw.profile,'self');
+ for(const p of raw.members.slice(0,2000)){if(!p||typeof p.id!=='string'||!p.id||['__proto__','constructor','prototype'].includes(p.id)||ids.has(p.id))continue;ids.add(p.id);out.members.push(person(p,p.id))}
+ const pids=new Set();for(const p of raw.projects.slice(0,2000)){
+  if(!p||typeof p.id!=='string'||!p.id||pids.has(p.id))continue;pids.add(p.id);
+  const tids=new Set(), tasks=[];for(const t of (Array.isArray(p.tasks)?p.tasks:[]).slice(0,2000)){
+   if(!t||typeof t.id!=='string'||!t.id||tids.has(t.id))continue;tids.add(t.id);
+   tasks.push({id:t.id,title:str(t.title,300)||'Untitled task',done:t.done===true,assignee:ids.has(t.assignee)?t.assignee:'',due:str(t.due,10)});
+  }
+  out.projects.push({id:p.id,title:str(p.title,180)||'Untitled idea',description:str(p.description),stage:stages.includes(p.stage)?p.stage:'Idea',members:[...new Set((Array.isArray(p.members)?p.members:[]).filter(i=>ids.has(i)))],target:str(p.target,50),pledged:str(p.pledged,50),notes:str(p.notes),tasks,resources:normalizeResources(p.resources)});
+ }
+ const farm = Homestead.normalized(raw.farm, out.members);
+ if(farm) out.farm=farm;
+ out.settings.revenueGoal=goal(raw.settings?.revenueGoal);
+ if(typeof raw.settings?.smsFooter==='string')out.settings.smsFooter=raw.settings.smsFooter.slice(0,1200);
+ if(raw.settings?.smsFooterEnabled===false)out.settings.smsFooterEnabled=false;
+ if(raw.settings?.chatChannels){
+  const channels={};
+  for(const id of ids){
+   const channel=raw.settings.chatChannels[id];
+   if(id!=='self'&&(channel==='app'||channel==='sms'))channels[id]=channel;
+  }
+  out.settings.chatChannels=channels;
+ }
+ if(raw.drafts&&typeof raw.drafts==='object')for(const id of ids)if(id!=='self'&&typeof raw.drafts[id]==='string')out.drafts[id]=str(raw.drafts[id]);
+ // Old installs and old backups start at zero. Derive the baseline in memory,
+ // then include it in the next ordinary save or export, without clearing undo.
+ const storedPeople=raw.heartStart?.people;
+ const previous=raw.heartStart?.version===1&&storedPeople&&typeof storedPeople==='object'&&!Array.isArray(storedPeople)&&storedPeople;
+ for(const person of [out.profile,...out.members]){
+  const stored=previous&&Object.prototype.hasOwnProperty.call(previous,person.id)?previous[person.id]:undefined;
+  if(previous&&stored===undefined)continue;
+  const start=Array.isArray(stored)&&stored.every(n=>Number.isInteger(n)&&n>=0&&n<=4294967295)
+   ?stored:[...heartInfo(person,out,[]).words];
+  if(start.length)out.heartStart.people[person.id]=start;
+ }
+ return out;
+}
+const familyKey='ancestral.v1', undoKey=familyKey+'.undo';
+function readFamily(){return native?native.load():localStorage.getItem(familyKey)||''}
+function parseFamily(raw){return raw?normalize(JSON.parse(raw)):base()}
+let lastRead=null;
+function load(){
+ try{const raw=readFamily(),value=parseFamily(raw);lastRead=raw;return value}
+ catch(e){lastRead=null;return base()}
+}
+let state=load(),tab='home',detail=null,query='',stageFilter='All',view={},dialogKind='',toastTimer;
+function save(){try{const json=JSON.stringify(state);if(native){if(!native.save(json))throw Error()}else if(readFamily()!==json){localStorage.removeItem(undoKey);localStorage.setItem(familyKey,json)}lastRead=json;return true}catch(e){toast('Could not save changes. Export a backup before leaving.');return false}}
+const people=()=>[state.profile,...state.members], getPerson=id=>people().find(p=>p.id===id),project=id=>state.projects.find(p=>p.id===id);
+// Baselines contain compact word identifiers, never copies of old notes.
+// Count each normalized word once per person, independent of capitalization,
+// spaces, repeated saves, note IDs, project IDs or how often a profile opens.
+function wordId(word){
+ let id=2166136261;
+ for(let i=0;i<word.length;i++)id=Math.imul(id^word.charCodeAt(i),16777619);
+ return id>>>0;
+}
+function heartInfo(person,family,baseline){
+ const fields=[person.likes,person.knows,person.skills,person.notes,
+  ...(person.privateNotes||[]).map(n=>n.body),
+  ...family.projects.filter(p=>p.members.includes(person.id)).map(p=>[p.title,p.description,p.notes].join(' '))];
+ const seen=new Set(baseline),words=new Set();
+ let entries=0;
+ for(const field of fields){
+  const before=words.size;
+  for(const word of (field||'').normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu)||[]){
+   const key=wordId(word);
+   if(!seen.has(key))words.add(key);
+  }
+  if(words.size>before)entries++;
+ }
+ return {words,entries,points:Math.min(heartMax,entries+Math.floor(words.size/30))};
+}
+function discovery(p){
+ const start=state.heartStart?.people?.[p.id];
+ return heartInfo(p,state,Array.isArray(start)?start:[]);
+}
+function heartPoints(p){return discovery(p).points}
+function hearts(p,compact=false){
+ const n=heartPoints(p);
+ return `<div class="heart-track ${compact?'compact-hearts':''}" aria-label="Getting to know each other: ${n} of ${heartMax} hearts"><div class="heart-row">${Array.from({length:heartMax},(_,i)=>icon(i<n?'heart-full':'heart-empty','heart')).join('')}</div><strong class="heart-count">${n}/${heartMax}</strong></div>`;
+}
+function heartPanel(p){
+ const info=discovery(p),count=info.words.size;
+ return `<div class="panel heart-panel" data-region="hearts"><div class="region-head"><h2>Getting to know you</h2>${textBtn('Milestones','heart-roadmap',p.id)}</div>${hearts(p)}<p class="muted heart-caption">${info.points===heartMax?'Full hearts! You can keep adding notes.':count?count+' distinct new '+(count===1?'word':'words')+' across '+info.entries+' '+(info.entries===1?'entry.':'entries.'):'Start at zero. Add a new interest, skill, fact, note or shared idea to earn a heart.'}</p><div class="heart-actions">${btn('+ Private note','add-private-note',p.id,'small green')}</div></div>`}
+const tasks=()=>state.projects.flatMap(p=>p.tasks.map(t=>({...t,project:p})));
+const icon=(name,cl='')=>`<img class="${cl}" src="art/${name}.png" alt="">`;
+const avatar=(p,cl='avatar',kind='portrait')=>`<img class="${cl}${kind==='full'?' full-avatar':''}" src="${AvatarMaker.image(appearanceFor(p),kind,avatarNum(p?.avatar),currentAge(p))}" alt="">`;
+const btn=(label,act,id='',cl='')=>`<button type="button" class="btn ${cl}" data-act="${act}" data-id="${escAttr(id)}">${label}</button>`;
+const textBtn=(label,act,id='')=>`<button type="button" class="textbtn" data-act="${act}" data-id="${escAttr(id)}">${label}</button>`;
+const pageHead=(title,sub,action='')=>`<div class="page-head"><div><h1>${title}</h1>${sub?'<p>'+sub+'</p>':''}</div>${action}</div>`;
+const heading=(name,title,action='')=>`<div class="region-head"><h2>${icon(name)}${title}</h2>${action}</div>`;
+const empty=(art,title,body,action='')=>`<div class="panel empty">${icon(art)}<h3>${title}</h3><p>${body}</p>${action}</div>`;
+function toast(message){const t=$('#toast');t.textContent=message;t.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),3200)}
+function navigate(to,next=null,options={}){if(FarmGame.isOpen())FarmGame.close();tab=to;detail=next;query='';view=options;stageFilter=view.stage||'All';render();main.scrollTop=0}
+function render(){
+ if(FarmGame.isOpen()){Homestead.refresh();return}
+ $('#profile').innerHTML=avatar(state.profile,'');$('#profile').setAttribute('aria-label','View profile: '+state.profile.name);
+ for(const b of document.querySelectorAll('[data-tab]')){b.classList.toggle('active',b.dataset.tab===tab);if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
+ if(tab==='home')main.innerHTML=home();
+ else if(tab==='ideas')main.innerHTML=detail?projectView(detail):ideas();
+ else if(tab==='family')main.innerHTML=detail?personView(detail):family();
+ else if(tab==='messages')main.innerHTML=Inbox.page();
+ else main.innerHTML=about();
+ if(tab==='messages')Inbox.refresh();
+ Workshop.refresh();
+}
+const taskSummary=p=>[p.tasks.filter(t=>t.done).length,p.tasks.length];
+function memberLine(p){const members=p.members.map(getPerson).filter(Boolean);return members.length?`<div class="member-list">${members.slice(0,5).map(m=>avatar(m,'member-pic')).join('')}<span class="muted">${esc(members.map(m=>m.name).join(', '))}</span></div>`:'<p class="muted details">No collaborators yet</p>'}
+function progress(done,total,label){return `<progress value="${done}" max="${total||1}"></progress><div class="progress-label"><span>${label}</span><strong>${done} / ${total}</strong></div>`}
+function ideaCard(p){const [done,total]=taskSummary(p);return `<button class="panel click-card" data-act="open-project" data-id="${escAttr(p.id)}"><div class="card-top"><img class="card-icon" src="art/seed.png" alt=""><div><h3>${esc(p.title)}</h3>${p.description?'<p class="muted clamp">'+esc(p.description)+'</p>':''}</div><span class="badge ${p.stage}">${p.stage}</span></div>${memberLine(p)}${total?progress(done,total,'Tasks completed'):'<p class="muted details">No tasks yet</p>'}${p.target?'<p class="muted details">Funding: '+esc(p.pledged||'0')+' / '+esc(p.target)+'</p>':''}</button>`}
+function taskRow(t,p){return `<div class="taskline ${t.done?'undo':''}"><input type="checkbox" data-task="${escAttr(t.id)}" data-project="${escAttr(p.id)}" aria-label="${escAttr(t.title)}" ${t.done?'checked':''}><div><strong>${esc(t.title)}</strong><small>${esc([getPerson(t.assignee)?.name,t.due?'Due '+t.due:'',tab==='home'?p.title:''].filter(Boolean).join(' · '))}</small></div>${tab==='home'?textBtn('Open','open-project',p.id):`<button data-act="edit-task" data-id="${escAttr(t.id)}" data-project="${escAttr(p.id)}">Edit</button>`}</div>`}
+function home(){
+ const open=tasks().filter(t=>!t.done),count=state.projects.filter(p=>p.stage!=='Paused').length;
+ return `<section class="hero" data-region="welcome"><img class="hero-art" src="art/homestead.png" alt="Pixel-art family homestead with a cottage, orchard, and vegetable garden"><div class="hero-copy"><h1>Welcome home, ${esc(state.profile.name==='You'?'friend':state.profile.name)}.</h1><p>Build something with the people you love.</p></div></section>
+ <div class="stats" data-region="stats"><button class="stat" data-tab="family">${icon('kin')}<strong>${state.members.length}</strong><span>Family</span></button><button class="stat" data-tab="ideas">${icon('seed')}<strong>${count}</strong><span>Active ideas</span></button><button class="stat" data-act="jump-tasks">${icon('task')}<strong>${open.length}</strong><span>Open tasks</span></button></div>
+ <div data-workshop="home"></div>
+ <section class="region" data-region="household">${heading('kin','Your family',textBtn('+ Add','add-person'))}<div class="family-strip"><button class="person-small" data-act="profile">${avatar(state.profile)}<span>${esc(state.profile.name)}</span></button>${state.members.map(p=>`<button class="person-small" data-act="open-person" data-id="${escAttr(p.id)}">${avatar(p)}<span>${esc(p.name)}</span></button>`).join('')}<button class="person-small" data-act="add-person"><span class="add-avatar">+</span><span>Add family</span></button></div></section>
+ <section class="region" data-region="ventures">${heading('seed','Growing ideas',textBtn('All ideas','all-ideas'))}${state.projects.length?state.projects.slice(0,4).map(ideaCard).join(''):empty('seed','Every venture starts with a seed','Capture a startup idea, then choose who you might build it with.',btn('+ Plant an idea','add-project','','green'))}</section>
+ <section class="region" id="open-tasks" data-region="tasks">${FamilyAgent.taskList(open,view.tasks)}</section>`;
+}
+function ideas(){
+ const list=state.projects.filter(p=>(stageFilter==='All'||stageFilter===p.stage)&&[p.title,p.description,...p.members.map(id=>getPerson(id)?.name)].join(' ').toLowerCase().includes(query.toLowerCase()));
+ return pageHead('Ideas','A small portfolio of family ventures.',btn('+ New idea','add-project','','green'))+`<div data-workshop="ideas"></div><div class="search-row"><input id="idea-search" aria-label="Search ideas" placeholder="Find an idea…" value="${escAttr(query)}"><select id="stage-filter" aria-label="Filter idea stage" class="compact-select">${['All',...stages].map(s=>`<option ${s===stageFilter?'selected':''}>${s}</option>`).join('')}</select></div><div id="idea-list">${list.length?list.map(ideaCard).join(''):empty('seed',state.projects.length?'No matching ideas':'Plant your first idea',state.projects.length?'Try a different search or stage.':'Start with something you and a family member could enjoy building.',state.projects.length?'':btn('+ New idea','add-project','','green'))}</div>`;
+}
+function projectView(id){
+ const p=project(id);if(!p){detail=null;return ideas()}const [done,total]=taskSummary(p);
+ return `${btn('‹ All ideas','all-ideas','','small plain back')}<div class="panel"><div class="card-top"><img class="card-icon" src="art/seed.png" alt=""><div><h1>${esc(p.title)}</h1></div><span class="badge ${p.stage}">${p.stage}</span></div>${p.description?'<p class="details">'+esc(p.description)+'</p>':''}<div class="actions">${btn('Edit idea','edit-project',id)}${btn('Add task','add-task',id,'green')}</div></div>
+ <div data-workshop="idea"></div>
+ <div class="panel"><h2>Collaborators</h2>${p.members.length?p.members.map(i=>getPerson(i)).filter(Boolean).map(m=>`<button class="person-link" data-act="open-person" data-id="${escAttr(m.id)}">${avatar(m,'member-pic')}${esc(m.name)}</button>`).join(''): '<p class="muted details">No collaborators selected yet.</p>'}</div>
+ <div class="panel"><h2>Tasks</h2>${total?progress(done,total,'Completed'):''}${p.tasks.length?p.tasks.map(t=>taskRow(t,p)).join(''):'<p class="muted details">What is the smallest useful next step?</p>'}<div class="actions">${btn('+ Add task','add-task',id,'green')}</div></div>
+ <div class="panel"><h2>${icon('coin','inline-icon')} Funding</h2><p class="muted details">Planning only — no payments are collected.</p><p class="details"><strong>Target: </strong>${esc(p.target||'Not set')}<br><strong>Committed: </strong>${esc(p.pledged||'Not set')}</p>${textBtn('Edit funding','edit-project',id)}</div>
+ ${resourcePanel(p)}
+ ${p.notes?'<div class="panel"><h2>Notes</h2><p class="details">'+esc(p.notes)+'</p></div>':''}${btn('Delete idea','delete-project',id,'small danger')}`;
+}
+function resourcePanel(p){return `<div class="panel resource-panel"><div class="region-head"><h2>Workshop</h2>${textBtn('Integrations','integration-roadmap',p.id)}</div><p class="muted">Keep the resources for this venture together.</p>
+ <div class="resource-list">${(p.resources||[]).map(r=>`<div class="resource"><button class="resource-open" data-act="open-resource" data-id="${escAttr(r.id)}" data-project="${escAttr(p.id)}">${icon('github')}<div><strong>${esc(r.label||r.url.replace('https://github.com/',''))}</strong><small>GitHub · Local reference</small></div></button><button class="textbtn" data-act="delete-resource" data-id="${escAttr(r.id)}" data-project="${escAttr(p.id)}">Remove</button></div>`).join('')}</div>
+ <button class="github-add" data-act="add-github" data-id="${escAttr(p.id)}">${icon('github')}<span><img class="github-label" src="art/githublabel.png" alt="GitHub"><small>Add repository</small></span><span class="github-plus">+</span></button>
+ <p class="muted local-status">Links only. Shared access and connected services are coming later.</p></div>`}
+const tags=s=>str(s).split(/[,\n]+/).map(s=>s.trim()).filter(Boolean);
+function tagSection(label,value){return value.trim()?`<div class="tag-label">${label}</div><div class="field-tags">${tags(value).map(v=>'<span>'+esc(v)+'</span>').join('')}</div>`:''}
+const expandedFamily = new Set();
+function personCard(p, self=false){
+ const id=escAttr(p.id), expanded=expandedFamily.has(p.id);
+ const tags=tagSection('Likes',p.likes)+tagSection('Knows',p.knows)+tagSection('Skills',p.skills);
+ return `<div class="family-card"><button type="button" class="panel click-card family-profile" data-act="open-person" data-id="${id}" aria-label="View ${escAttr(p.name)}’s profile">
+  <span class="family-summary">${avatar(p)}<span><strong>${esc(p.name)}</strong><span class="muted">${self?'Your profile':esc(relationLabel(p))}</span></span></span>
+  ${self?'':hearts(p,true)}${tags?`<div id="family-tags-${id}" class="family-tags" ${expanded?'':'hidden'}>${tags}</div>`:''}
+ </button>${tags?`<button type="button" data-act="toggle-family" data-id="${id}" class="family-disclosure" aria-label="Interests and skills for ${escAttr(p.name)}" aria-controls="family-tags-${id}" aria-expanded="${expanded}"><span aria-hidden="true">›</span></button>`:''}</div>`;
+}
+function toggleFamily(id,button){
+ const tags=document.getElementById(button.getAttribute('aria-controls'));
+ if(!tags)return;
+ tags.hidden=!tags.hidden;
+ button.setAttribute('aria-expanded',String(!tags.hidden));
+ if(tags.hidden)expandedFamily.delete(id);else expandedFamily.add(id);
+}
+function family(){
+ const members=FamilyAgent.orderMembers(state.members,view.by);
+ return pageHead('Family','Start with who they are, not what they can do for you.',btn('+ Add family','add-person','','green'))+
+  textBtn('Homes on the farm','farm-houses')+'<div data-workshop="family"></div>'+personCard(state.profile,true)+
+  (members.length?members.map(p=>personCard(p)).join(''):empty('kin','Know your people','Add the people in your family. Record their interests, knowledge, and skills; ideas can come later.',btn('+ Add family member','add-person','','green')));
+}
+function personView(id){
+ const p=getPerson(id);if(!p){detail=null;return family()}const ventures=state.projects.filter(v=>v.members.includes(id));
+ return `${btn('‹ All family','all-family','','small plain back')}<div class="panel"><div class="card-top">${avatar(p,'avatar big','full')}<div><h1>${esc(p.name)}</h1><p class="muted">${esc(relationLabel(p))}</p>${p.birthday?'<p class="muted">Birthday: '+esc(birthdayLabel(p))+'</p>':''}${p.phone?'<p class="muted">'+esc(p.phone)+'</p>':''}</div></div><div class="actions">${btn('Edit profile','edit-person',id)}${id==='self'?'':btn('Message','open-chat',id,'green')}${id==='self'?'':btn('Invite','invite-person',id,'small')}</div></div>
+ <div data-workshop="person"></div>
+ ${id==='self'?'':heartPanel(p)}
+ <div class="panel"><h2>Things ${id==='self'?'you':esc(p.name)} like${id==='self'?'':'s'}</h2>${p.likes?'<p class="details">'+esc(p.likes)+'</p>':'<p class="muted details">Hobbies, fascinations, things that bring joy.</p>'}</div>
+ <div class="panel"><h2>Knowledge & skills</h2><h3 class="details">Things ${id==='self'?'you know':'they know'}</h3><p class="details">${esc(p.knows)||'Not added yet.'}</p><h3 class="details">Things ${id==='self'?'you':'they'} can do</h3><p class="details">${esc(p.skills)||'Not added yet.'}</p></div>
+ <div class="panel"><div class="region-head"><h2>Private notebook</h2>${btn('+ Note','add-private-note',id,'small green')}</div>
+ ${p.notes?'<p class="details">'+esc(p.notes)+'</p>':''}
+ ${(p.privateNotes||[]).length?(p.privateNotes||[]).map(n=>`<div class="notebook-entry"><div class="notebook-head"><span class="note-kind">${esc(n.kind)}</span><span class="muted">${n.created?esc(new Date(n.created).toLocaleDateString()):''}</span>${textBtn('Edit','edit-private-note',n.id)}</div><p>${esc(n.body)}</p></div>`).join(''):'<p class="muted details">Little things worth remembering about this person. Only on your device.</p>'}
+ </div>
+ <section class="region">${heading('seed','Ideas together',btn('+ New','add-project-with',id,'small green'))}${ventures.length?ventures.map(ideaCard).join(''):empty('seed','No ideas yet','What could you make together?',btn('+ Start an idea','add-project-with',id,'green'))}</section>
+ ${id==='self'?'':btn('Remove family member','delete-person',id,'small danger')}`;
+}
+function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>Work like family again.</p></div></div><div class="panel about-copy"><h2>A note from Ancestral</h2>
+ <p>Hi there. I’m an app Jason made by whispering very quietly into AI speech-to-text on the drive home from the farm, while Mei and Luna were asleep in the back seat.</p>
+ <p>If you’re reading this inside the app, congratulations! You’ve already downloaded me. If Jason sent you a screenshot, go to <a href="https://thedynamiclinker.com/" data-act="website">thedynamiclinker.com</a>, scroll down to <strong>CEO</strong>, and download Ancestral from his secret little app store. I’m not in any public app store yet — remember, I was made on a car ride.</p>
+ <p>On an iPhone? You’ll have to wait until Ramya arrives in Wilmington. She has an iPhone and understands this stuff well enough to help Jason test the iOS version. Stay tuned!</p></div>
+ <div class="panel about-copy"><h2>What are we building?</h2>
+ <img class="about-art" src="art/megastore.png" alt="An original pixel-art megastore, a faceless modern corporation"><div class="about-art-label">MEGAMART · THE OLD WAY</div>
+ <p>Startups used to be costly. Building and maintaining software, managing source code, and keeping a business alive meant a tremendous investment of time and energy. Even a remarkably productive person might only have the bandwidth for one or two ventures.</p>
+ <p>For much of human history, people worked in small groups, often with close kin. Hunting together meant sharing risk and the uncertain rewards of meat. Gathering food meant more dependable sustenance. The work of staying alive was also the work of staying close.</p>
+ <p>The modern world can be a lonely place. We spend much of our waking lives working for enormous, faceless institutions, often with people who are not part of our lives outside work. Then we fly across the country for the holidays and make small talk with the people we love.</p>
+ <img class="about-art" src="art/homestead.png" alt="Family members cultivating a pixel-art farm"><div class="about-art-label">OUR OWN LITTLE ECONOMY</div>
+ <p>AI changes what is possible. As agents make it easier to build and maintain businesses, a small family can try things that once took an entire company. An aunt, an uncle, a sibling, or a cousin can become a real collaborator — not just someone we see at Christmas.</p>
+ <p>Instead of making small talk, we can undertake meaningful projects together, share the work and the rewards, and build our own little family-centered economy. And perhaps our work can bring us closer to the people it should have been about all along.</p>
+ <p><strong>Ancestral is a place to start.</strong> Keep track of what your family knows and loves, plant ideas together, and take the next small step.</p></div>
+ <div class="panel"><h2>Sharing &amp; sync</h2><p class="muted details">Family profiles and ideas stay on this device. Ancestral messages are stored in an online inbox addressed to your phone number.</p><div class="actions">${btn('Invites &amp; sync','invite-person','','small')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
+ <div class="panel"><h2>Harvest goal</h2><p class="muted details">Future collaboration revenue target for the third heart row.</p><div class="settings-line"><strong>${money(state.settings.revenueGoal)}</strong>${btn('Change goal','revenue-settings','','small green')}</div><p class="muted">Planning only — no Stripe connection or revenue tracking yet.</p></div>
+ <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. ${native?.platform==='ios'||native?.platform==='web'?'Phone texts open in Messages.':'Carrier texts use Android’s SMS history.'} To reopen your Ancestral inbox on another phone, save your inbox recovery key from Messages.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.17.0 · Family homestead.</p>`}
+function input(name,label,value='',placeholder='',type='text',required=false,max=150){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${required?'required':''} maxlength="${max}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}"></label>`}
+function area(name,label,value='',placeholder=''){return `<label class="field"><span>${label}</span><textarea name="${name}" maxlength="6000" placeholder="${escAttr(placeholder)}">${esc(value)}</textarea></label>`}
+function select(name,label,values,current){return `<label class="field"><span>${label}</span><select name="${name}">${values.map(([value,display])=>`<option value="${escAttr(value)}" ${value===current?'selected':''}>${esc(display)}</option>`).join('')}</select></label>`}
+const foot=(label='Save')=>`<div class="form-foot">${btn('Cancel','close-modal')}<button class="btn green" type="submit">${label}</button></div>`;
+const showModal=(title,kind,html,handler)=>{dialogKind=kind;modal.dataset.kind=kind;modalContent.innerHTML=`<div class="dialog-head"><h2 id="modal-title">${title}</h2><button class="close" data-act="close-modal" aria-label="Close">×</button></div><form id="editor">${html}</form>`;$('#editor').addEventListener('submit',e=>{e.preventDefault();handler(new FormData(e.target));});if(!modal.open)modal.showModal();};
+function closeModal(){if(modal.open)modal.close();dialogKind='';delete modal.dataset.kind;modalContent.innerHTML=''}
+const avatarSections=[['face','Face'],['features','Features'],['hair','Hair'],['hats','Hats'],['glasses','Glasses'],['shirts','Shirts'],['pants','Pants'],['presets','Presets']];
+function avatarEditorMarkup(a,section,presetNumber,recordedAge){
+ const mk=AvatarMaker,years=mk.visualAge(a,recordedAge);
+ const picture=(look,kind)=>mk.image(look,kind,presetNumber,recordedAge);
+ const fineAge=`<section class="maker-group visual-age">
+  <div class="maker-label"><label for="visual-age"><strong>Visual age</strong></label><button type="button" class="btn small plain" data-visual-reset>Reset to automatic</button></div>
+  <div class="visual-age-row"><button type="button" class="btn small" data-visual-step="-5" aria-label="Look five years younger">Younger</button>
+  <input id="visual-age" type="number" inputmode="numeric" min="0" max="130" step="1" placeholder="${years}" value="${a.visualAge??''}">
+  <button type="button" class="btn small" data-visual-step="5" aria-label="Look five years older">Older</button></div>
+  <small>Choose a look in years. The birthday and actual age stay the same.</small></section>`;
+ function colorPicker(key,title){
+  const list=mk.colors[key],current=a[key];
+  return `<section class="maker-group"><div class="maker-label"><strong>${title}</strong><label class="color-custom">Custom <input type="color" data-custom-color="${key}" value="${escAttr(current)}" aria-label="Custom ${title.toLowerCase()}"></label></div><div class="swatch-grid">${list.map(([label,color])=>`<button type="button" class="swatch ${current===color?'chosen':''}" data-color-key="${key}" data-color-value="${color}" title="${escAttr(label)}" aria-label="${escAttr(title+': '+label)}" aria-pressed="${current===color}"><img src="${mk.swatch(color)}" alt=""></button>`).join('')}</div><small class="choice-name">${esc(list.find(v=>v[1]===current)?.[0]||current.toUpperCase())}</small></section>`;
+ }
+ function styles(key,title,kind='portrait'){
+  const list=mk.styles[key],current=key==='ageLook'&&a.visualAge!=null?-1:a[key],order=key==='facial'?[0,1,6,7,8,9,12,4,2,3,10,11,5]:list.map((_,i)=>i);
+  return `<section class="maker-group"><div class="maker-label"><strong>${title}</strong><span class="choice-name">${esc(list[current]??'Custom')}</span></div><div class="sprite-options ${kind==='full'?'body-options':''}">${order.map(i=>{const label=list[i];return `<button type="button" class="sprite-option ${current===i?'chosen':''}" data-style-key="${key}" data-style-value="${i}" aria-pressed="${current===i}" aria-label="${escAttr(title+': '+label)}"><img src="${picture({...a,[key]:i,...(key==='ageLook'?{visualAge:undefined}:{})},kind)}" alt=""><small>${esc(label)}</small></button>`}).join('')}</div></section>`;
+ }
+ let options='';
+ if(section==='face')options=fineAge+styles('ageLook','Age appearance','full')+colorPicker('skin','Skin tone')+colorPicker('eyes','Eye color')+styles('facial','Facial hair')+styles('detail','Face details')+colorPicker('background','Portrait background');
+ else if(section==='features')options=styles('faceShape','Face shape')+styles('eyeShape','Eye shape')+styles('noseShape','Nose shape')+styles('brows','Eyebrows');
+ else if(section==='hair')options=styles('hair','Hairstyle')+colorPicker('hairColor','Hair color');
+ else if(section==='hats')options=styles('hat','Hat style')+colorPicker('hatColor','Hat color');
+ else if(section==='glasses')options=styles('glasses','Eyewear')+colorPicker('glassesColor','Frame color');
+ else if(section==='shirts')options=styles('shirt','Top','full')+colorPicker('shirtColor','Top color');
+ else if(section==='pants')options=styles('pants','Bottoms','full')+colorPicker('pantsColor','Bottoms color')+styles('shoes','Footwear','full')+colorPicker('shoeColor','Footwear color');
+ else options=`<section class="maker-group"><div class="maker-label"><strong>Starting presets</strong></div><div class="sprite-options">${Array.from({length:16},(_,i)=>`<button type="button" class="sprite-option ${JSON.stringify(a)===JSON.stringify(mk.preset(i,a.sex,a.stage))?'chosen':''}" data-avatar-preset="${i}" aria-label="Preset ${i+1}"><img src="${picture(mk.preset(i,a.sex,a.stage),'portrait')}" alt=""><small>Preset ${i+1}</small></button>`).join('')}</div></section>`;
+ return `<div class="maker-title"><h3>Design your character</h3><button type="button" class="btn small plain" data-avatar-random>Shuffle</button></div>
+  <div class="character-preview"><div class="full-preview"><img src="${picture(a,'full')}" alt="Full-body character preview"></div><div class="portrait-preview"><img src="${picture(a,'portrait')}" alt="Profile portrait preview"><span>Portrait</span><small>Change any part below</small></div></div>
+  <div class="appearance-tabs" aria-label="Appearance categories">${avatarSections.map(([k,label])=>`<button type="button" class="${section===k?'active':''}" data-avatar-section="${k}" aria-pressed="${section===k}">${label}</button>`).join('')}</div>
+  <div class="appearance-options">${options}</div>`;
+}
+function personEditor(id='',incomingPhone='',chatOptions={}){
+ const p=getPerson(id)||{name:'',relation:'',sex:'Female',birthday:'',age:null,avatar:state.members.length%16,phone:incomingPhone,likes:'',knows:'',skills:'',notes:''};
+ const isSelf=id==='self';
+ const existing=p.relation||'',customExisting=existing&&!relationships.includes(existing);
+ const relationOptions=[['','Select relationship'],...relationships.filter(r=>r!=='Other').map(r=>[r,r]),...(customExisting?[[existing,existing]]:[]),['Other','Other (type your own)']];
+ const relationFields=`<div class="field relationship-field"><label for="relationship-select">Relationship</label><select id="relationship-select" name="relation">${relationOptions.map(([value,display])=>`<option value="${escAttr(value)}" ${value===existing?'selected':''} ${customExisting&&value===existing?'data-current-custom':''}>${esc(display)}</option>`).join('')}</select><div id="relation-custom" hidden><input name="customRelation" aria-label="Custom relationship" maxlength="150" placeholder="Type a relationship"><button type="button" class="btn small green" id="relation-done" aria-label="Use this relationship">✓</button></div></div>`;
+ const demographics=`<fieldset class="sex-field"><legend>Sex</legend><div class="sex-choices">${['Female','Male'].map(sex=>`<label><input type="radio" name="sex" value="${sex}" ${sexValue(p.sex)===sex?'checked':''}><span>${sex}</span></label>`).join('')}</div></fieldset>
+ <div class="birthday-age"><label class="field"><span>Birthday (optional)</span><input type="date" name="birthday" min="1800-01-01" max="${todayIso()}" value="${escAttr(p.birthday||'')}"></label><label class="field"><span>Age (optional)</span><input name="age" type="number" min="0" max="130" step="1" inputmode="numeric" placeholder="Years" value="${currentAge(p)??''}" ${p.birthday?'disabled':''}></label></div>
+ <p class="muted demographic-hint" id="age-hint">${p.birthday?'Age is calculated from the birthday.':'Either birthday or age can set the character’s age.'}</p>`;
+ let draft=p.appearance?appearanceFor(p):AvatarMaker.preset(avatarNum(p.avatar),sexValue(p.sex),ageStage(p));
+ let presetNumber=avatarNum(p.avatar),section='face';
+ const pics=`<details class="appearance-disclosure"><summary><img class="member-pic" alt="" src="${AvatarMaker.image(draft,'portrait',presetNumber,currentAge(p))}">Edit appearance</summary><div id="avatar-maker" class="avatar-maker"></div></details>`;
+ showModal(id?'Edit '+esc(isSelf?'your profile':p.name):'Add family member','person',input('name','Name',p.name,'e.g. Aunt Caroline','text',true)+(!isSelf?relationFields+Homestead.chooseHome(p,!id):'')+demographics+pics+input('phone','Phone number',p.phone,'+1 …','tel',false,80)+(!isSelf?btn('Choose from contacts','pick-contact','','small'):'')+area('likes','Things they like',p.likes,'Hobbies, favourite topics, passions…')+area('knows','Things they know',p.knows,'Knowledge, experience, subjects…')+area('skills','Things they can do',p.skills,'Skills, craft, work, talents…')+area('notes','Notes',p.notes,'Anything worth remembering')+foot(),f=>{
+ const next=person({voice:p.voice,name:f.get('name').trim(),relation:isSelf?'Me':f.get('relation')==='Other'?(str(f.get('customRelation')).trim()||'Other'):(f.get('relation')||'Family'),sex:f.get('sex'),birthday:f.get('birthday'),age:f.get('age'),avatar:presetNumber,appearance:draft,phone:f.get('phone').trim(),likes:f.get('likes'),knows:f.get('knows'),skills:f.get('skills'),notes:f.get('notes'),privateNotes:p.privateNotes||[]},id||uid());
+ if(!f.get('name').trim())return toast('Enter a name');
+ if(isSelf)state.profile=next;else if(id)state.members[state.members.findIndex(x=>x.id===id)]=next;else state.members.push(next);
+ if(!isSelf)Homestead.assign(next,f.get('residence'));
+ save();closeModal();if(incomingPhone)navigate('messages',next.id,chatOptions);else if(!id)navigate('family',next.id);else render();toast('Profile saved')});
+ const maker=$('#avatar-maker'),editor=$('#editor'),birth=editor.elements.birthday,age=editor.elements.age;
+ // Other replaces the dropdown temporarily. Only this profile's current custom label
+ // is inserted in its own dropdown; it never becomes a global relationship option.
+ if(!isSelf){
+  const rel=editor.elements.relation,custom=editor.elements.customRelation,wrap=$('#relation-custom');
+  let previous=rel.value==='Other'?'':rel.value;
+  function commitCustom(){
+   if(wrap.hidden)return;
+   const value=custom.value.trim();
+   const next=value&&value!=='Other'?value:previous;
+   for(const option of rel.querySelectorAll('[data-current-custom]'))if(option.value!==next)option.remove();
+   if(next&&!Array.from(rel.options).some(o=>o.value===next)){
+    const option=new Option(next,next);option.dataset.currentCustom='';rel.add(option,rel.options.length-1);
+   }
+   rel.value=next;previous=rel.value;wrap.hidden=true;rel.hidden=false;custom.value='';
+  }
+  rel.addEventListener('change',()=>{
+   if(rel.value==='Other'){rel.hidden=true;wrap.hidden=false;custom.value='';custom.focus()}
+   else {previous=rel.value;for(const option of rel.querySelectorAll('[data-current-custom]'))if(option.value!==previous)option.remove()}
+  });
+  custom.addEventListener('blur',commitCustom);
+  custom.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commitCustom();rel.focus()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();custom.value='';commitCustom();rel.focus()}});
+  $('#relation-done').addEventListener('click',commitCustom);
+ }
+
+ let manualAge=p.birthday?'':(p.age??'');
+ const editorAge=()=>currentAge({birthday:validBirthday(birth.value),age:age.value});
+ const appearancePanel=maker.closest('details');
+ function redraw(){
+  appearancePanel.querySelector('summary img').src=AvatarMaker.image(draft,'portrait',presetNumber,editorAge());
+  if(appearancePanel.open)maker.innerHTML=avatarEditorMarkup(draft,section,presetNumber,editorAge());
+ }
+ appearancePanel.addEventListener('toggle',()=>{if(appearancePanel.open)redraw()});
+ function updatePreview(){
+  for(const kind of ['full','portrait'])maker.querySelector('.'+kind+'-preview img').src=AvatarMaker.image(draft,kind,presetNumber,editorAge());
+ }
+ maker.addEventListener('input',e=>{
+  const input=e.target;
+  if(input.id!=='visual-age'||!input.validity.valid)return;
+  const years=input.value===''?'auto':input.valueAsNumber;
+  draft=AvatarMaker.setVisualAge(draft,years);
+  // Preserve focus and the caret while typing, including the intermediate digits.
+  updatePreview();
+  for(const button of maker.querySelectorAll('[data-style-key=ageLook]')){
+   const selected=years==='auto'&&button.dataset.styleValue==='0';
+   button.classList.toggle('chosen',selected);
+   button.setAttribute('aria-pressed',String(selected));
+  }
+  maker.querySelector('[data-style-key=ageLook]').closest('section').querySelector('.choice-name').textContent=years==='auto'?'Automatic':'Custom';
+ });
+ function updateDemographic(){
+  const sex=sexValue(editor.elements.sex.value),birthday=validBirthday(birth.value),stage=ageStage({birthday,age:age.value});
+  if(draft.sex!==sex||draft.stage!==stage)draft=AvatarMaker.updateContext(draft,presetNumber,sex,stage);
+  redraw();
+ }
+ birth.addEventListener('input',()=>{
+  const birthday=validBirthday(birth.value);
+  if(birthday){if(!age.disabled)manualAge=age.value;age.disabled=true;age.value=currentAge({birthday});$('#age-hint').textContent='Age is calculated from the birthday.'}
+  else {if(age.disabled)age.value=manualAge;age.disabled=false;$('#age-hint').textContent='Either birthday or age can set the character’s age.'}
+  updateDemographic();
+ });
+ age.addEventListener('input',()=>{manualAge=age.value;updateDemographic()});
+ for(const radio of editor.querySelectorAll('[name=sex]'))radio.addEventListener('change',updateDemographic);
+ maker.addEventListener('click',e=>{
+  const el=e.target.closest('[data-avatar-section],[data-style-key],[data-color-key],[data-avatar-preset],[data-avatar-random],[data-visual-step],[data-visual-reset]');
+  if(!el)return;
+  if(el.dataset.avatarSection){section=el.dataset.avatarSection;redraw();return}
+  if(el.hasAttribute('data-visual-reset'))draft=AvatarMaker.setVisualAge(draft,'auto');
+  else if(el.dataset.visualStep){
+   const years=AvatarMaker.visualAge(draft,editorAge())+Number(el.dataset.visualStep);
+   draft=AvatarMaker.setVisualAge(draft,Math.min(130,Math.max(0,years)));
+  }else if(el.dataset.styleKey){
+   const k=el.dataset.styleKey,i=Number(el.dataset.styleValue);
+   if(AvatarMaker.styles[k]?.[i]!==undefined){
+    if(k==='ageLook')draft=AvatarMaker.setVisualAge(draft,'auto');
+    draft={...draft,[k]:i};
+   }
+  }
+  else if(el.dataset.colorKey){const k=el.dataset.colorKey,v=el.dataset.colorValue;if(AvatarMaker.colors[k]&&AvatarMaker.validHex(v))draft={...draft,[k]:v}}
+  else if(el.dataset.avatarPreset!==undefined){presetNumber=Number(el.dataset.avatarPreset);draft=AvatarMaker.preset(presetNumber,draft.sex,draft.stage)}
+  else if(el.hasAttribute('data-avatar-random')){draft=AvatarMaker.randomize(draft.sex,draft.stage)}
+  redraw();
+ });
+ maker.addEventListener('change',e=>{
+  const k=e.target.dataset.customColor;
+  if(k&&AvatarMaker.colors[k]&&AvatarMaker.validHex(e.target.value)){draft={...draft,[k]:e.target.value.toLowerCase()};redraw()}
+ });
+ redraw();
+}
+
+window.receiveContact=json=>{try{const c=JSON.parse(json);if(dialogKind==='person'){if(!$('#editor [name=name]').value.trim())$('#editor [name=name]').value=c.name||'';$('#editor [name=phone]').value=c.phone||''}}catch(e){toast('Unable to load contact')}};
+function projectEditor(id='',withId=''){
+ const p=project(id)||{title:'',description:'',stage:'Idea',members:withId?[...new Set(['self',withId])]:['self'],target:'',pledged:'',notes:'',tasks:[],resources:[]};
+ const checks=`<label class="field"><span>Who might build this together?</span></label><div class="members-check">${people().map(m=>`<label class="checkline"><input type="checkbox" name="members" value="${escAttr(m.id)}" ${p.members.includes(m.id)?'checked':''}>${avatar(m,'member-pic')}<span>${esc(m.name)} ${m.id==='self'?'(you)':''}</span></label>`).join('')}</div>`;
+ showModal(id?'Edit idea':'Plant an idea','project',input('title','Idea / venture name',p.title,'e.g. Make a tiny business together','text',true,180)+area('description','What could we build?',p.description,'What, for whom, and why?')+select('stage','Stage',stages.map(s=>[s,s]),p.stage)+checks+input('target','Funding target (optional)',p.target,'e.g. $2,000','text',false,50)+input('pledged','Funding committed (optional)',p.pledged,'e.g. $500','text',false,50)+area('notes','Notes',p.notes,'Experiments, conversations, possible business model…')+foot(id?'Save idea':'Plant idea'),f=>{
+ const title=f.get('title').trim();if(!title)return toast('Enter an idea name');
+ const memberIds=f.getAll('members').filter(i=>getPerson(i)), next={id:id||uid(),title,description:f.get('description'),stage:f.get('stage'),members:memberIds,target:f.get('target'),pledged:f.get('pledged'),notes:f.get('notes'),tasks:p.tasks,resources:p.resources||[]};
+ if(id)state.projects[state.projects.findIndex(x=>x.id===id)]=next;else state.projects.unshift(next);
+ save();closeModal();navigate('ideas',next.id);toast(id?'Idea saved':'Idea planted!')});
+}
+function privateNoteEditor(personId,noteId=''){
+ const p=getPerson(personId);if(!p)return;
+ const notes=p.privateNotes||(p.privateNotes=[]);
+ const n=notes.find(x=>x.id===noteId)||{kind:'Interest',body:'',created:Date.now()};
+ showModal(noteId?'Edit private note':'Add private note','private-note',select('kind','What kind of note?',privateKinds.map(k=>[k,k]),n.kind)+area('body','Note',n.body,'Something they love, know, or might enjoy building…')+
+ (noteId?`<button class="btn small danger" type="button" data-act="delete-private-note" data-id="${escAttr(noteId)}" data-person="${escAttr(personId)}">Delete note</button>`:'')+foot('Save note'),f=>{
+ const body=str(f.get('body')).trim();if(!body)return toast('Write a little note first');
+ const next={id:noteId||uid(),kind:privateKinds.includes(f.get('kind'))?f.get('kind'):'Other',body,created:n.created};
+ if(noteId)notes[notes.findIndex(x=>x.id===noteId)]=next;else notes.unshift(next);
+ save();closeModal();render();toast('Private note saved')
+ });
+}
+function removePrivateNote(personId,noteId){
+ const p=getPerson(personId);if(!p)return;
+ confirmBox('Remove this note?','Remove this private note from your device?',()=>{p.privateNotes=p.privateNotes.filter(n=>n.id!==noteId);save();render();toast('Note removed')},'Remove');
+}
+function stub(title,body){
+ showModal(title,'stub',body+`<div class="form-foot"><button type="submit" class="btn green">Got it</button></div>`,()=>closeModal());
+}
+function invitePerson(id){
+ const p=getPerson(id);
+ if(!p||id==='self'){
+  return stub('Invites &amp; sync','<p>Open someone’s family profile and choose Invite to send the app link by text. Shared profiles and ideas are planned.</p>');
+ }
+ if(!p.phone)return toast('Add a phone number to this profile first.');
+ const appLink=native?.platform==='ios'||native?.platform==='web'?'https://ld0.org/yhwh/ios/':'https://thedynamiclinker.com/yhwh/android/mobile/';
+ const body='Join me on Ancestral. Download the app here: '+appLink+' and open Messages to set up your number.';
+ showModal('Invite '+esc(p.name),'invite',area('invite','Text invitation',body)+foot('Open SMS app'),values=>{
+  const text=String(values.get('invite')||'').trim();
+  if(!text)return toast('Enter an invitation.');
+  closeModal();Inbox.openSms(id,text);
+ });
+}
+function heartRoadmap(id){
+ const p=getPerson(id);
+ stub('Heart milestones',`<div class="milestone"><div class="milestone-title">${icon('heart-full')}<strong>1. Get to know each other</strong></div><p>Everyone starts at zero. Existing details stay on the profile. Each interest, knowledge, skill or notes section, private note or shared idea earns one heart when it adds new words. Every 30 distinct new words earn another, up to eight. Repeated words, names, birthdays and character edits add nothing. Removing information can lower the total.</p>${p&&id!=='self'?hearts(p):''}</div>
+ <div class="milestone"><div class="milestone-title">${icon('heart-shared')}<strong>2. Keep in touch</strong></div><p>Coming later. Unlock the second row when an invitation is accepted. Shared communication and contributions will fill it.</p></div>
+ <div class="milestone"><div class="milestone-title">${icon('heart-harvest')}<strong>3. Harvest together</strong></div><p>Coming later. Unlock the third row at your first dollar earned together, then grow toward your chosen goal of ${money(state.settings.revenueGoal)}. No revenue is monitored today.</p></div>`);
+}
+function revenueSettings(){
+ showModal('Harvest goal','revenue-settings',`<p class="note">Choose how much shared revenue will fill the future third heart row. This is a local preference only.</p><label class="field"><span>Revenue goal (USD)</span><input type="number" name="revenueGoal" min="1" max="1000000000" step="1" required value="${state.settings.revenueGoal}"></label>`+foot('Save goal'),f=>{const n=Number(f.get('revenueGoal'));if(!Number.isSafeInteger(n)||n<1||n>1000000000)return toast('Enter a positive whole-dollar amount');state.settings.revenueGoal=n;save();closeModal();render();toast('Harvest goal saved')});
+}
+function githubEditor(projectId){
+ const p=project(projectId);if(!p)return;
+ showModal('Add GitHub repository','github',`<p class="note">A private bookmark for now. This does not connect an account, grant access, or synchronize the repository.</p>`+input('url','Repository URL','','https://github.com/owner/repository','text',true,300)+input('label','Label (optional)','','e.g. Main app')+foot('Save reference'),f=>{
+ const url=githubUrl(f.get('url'));if(!url)return toast('Enter a GitHub owner/repository URL');
+ p.resources=p.resources||[];if(p.resources.some(r=>r.url===url))return toast('Repository already saved');
+ p.resources.push({id:uid(),type:'GitHub',url,label:str(f.get('label'),180).trim()});save();closeModal();render();toast('Repository reference saved')
+ });
+}
+function openResource(projectId,resourceId){
+ const r=project(projectId)?.resources?.find(r=>r.id===resourceId),url=githubUrl(r?.url);
+ if(!url)return;
+ if(native&&typeof native.openGithub==='function')native.openGithub(url);else window.open(url,'_blank','noopener');
+}
+function removeResource(projectId,resourceId){
+ const p=project(projectId);if(!p)return;
+ confirmBox('Remove repository reference?','This only removes the local reference. The GitHub repository is not changed.',()=>{p.resources=p.resources.filter(r=>r.id!==resourceId);save();render();toast('Reference removed')},'Remove');
+}
+function integrationRoadmap(){stub('Connected workshop',`<p>Not implemented yet. A reminder for Jason to connect shared resources in a future version:</p><ul class="roadmap-list"><li>GitHub repositories and code</li><li>Cloudflare sites and apps</li><li>Stripe revenue and shared venture milestones</li><li>Shared files, accounts and permissions</li></ul><p class="note">No accounts are linked. Never store credentials or API keys in notes.</p>`)}
+function taskEditor(pId,tId=''){
+ const p=project(pId);if(!p)return;const t=p.tasks.find(x=>x.id===tId)||{title:'',done:false,assignee:'',due:''};
+ showModal(tId?'Edit task':'Add a next step','task',input('title','Task',t.title,'The smallest useful next step','text',true,300)+select('assignee','Assign to',[['','Unassigned'],...people().map(m=>[m.id,m.name])],t.assignee)+input('due','Due date (optional)',t.due,'','date')+(tId?btn('Delete task','delete-task',tId,'danger small'):'')+foot(),f=>{const title=f.get('title').trim();if(!title)return toast('Enter a task');const next={id:tId||uid(),title,done:t.done,assignee:f.get('assignee'),due:f.get('due')};if(tId)p.tasks[p.tasks.findIndex(x=>x.id===tId)]=next;else p.tasks.push(next);save();closeModal();render();toast('Task saved')});
+ if(tId)modalContent.querySelector('[data-act="delete-task"]').dataset.project=pId;
+}
+function confirmBox(title,message,action,label='Confirm'){showModal(title,'confirm',`<p>${esc(message)}</p>`+foot(label),()=>{closeModal();action()})}
+function deletePerson(id){const p=getPerson(id);if(!p||id==='self')return;confirmBox('Remove family member?',p.name+' will be removed from Ancestral profiles and project assignments. Your phone’s contacts and SMS are not changed.',()=>{state.members=state.members.filter(m=>m.id!==id);if(state.farm)state.farm=Homestead.normalized(state.farm,state.members);delete state.drafts[id];delete state.heartStart.people[id];for(const p of state.projects){p.members=p.members.filter(i=>i!==id);for(const t of p.tasks)if(t.assignee===id)t.assignee=''}save();navigate('family');toast('Family member removed')},'Remove')}
+function deleteProject(id){const p=project(id);if(p)confirmBox('Delete idea?',p.title+' and its tasks will be removed.',()=>{state.projects=state.projects.filter(p=>p.id!==id);save();navigate('ideas');toast('Idea removed')},'Delete')}
+function deleteTask(pId,tId){const p=project(pId);if(p)confirmBox('Delete task?','This next step will be removed.',()=>{p.tasks=p.tasks.filter(t=>t.id!==tId);save();render();toast('Task removed')},'Delete')}
+function exportBackup(){const data=JSON.stringify(state,null,2);if(native)native.exportBackup(data);else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='ancestral-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Backup downloaded')}}
+window.receiveBackup=json=>{let restored;try{restored=normalize(JSON.parse(json));}catch(e){toast('This file is not a valid Ancestral backup.');return}confirmBox('Restore this homestead?','Replace local data with '+restored.members.length+' family members and '+restored.projects.length+' ideas? Export your current data first if you want to keep it.',()=>{state=restored;save();navigate('home');toast('Backup restored')},'Restore')};
+function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
+ case 'website':if(native)native.openWebsite();else window.open('https://thedynamiclinker.com/','_blank','noopener');break;case 'home':navigate('home');break;case 'profile':navigate('family','self');break;
+ case 'toggle-family':toggleFamily(id,b);break;
+ case 'all-ideas':navigate('ideas');break;case 'all-family':navigate('family');break;case 'all-messages':navigate('messages');break;
+ case 'add-person':personEditor();break;case 'edit-person':personEditor(id);break;case 'open-person':navigate('family',id);break;case 'delete-person':deletePerson(id);break;
+ case 'invite-person':invitePerson(id);break;case 'heart-roadmap':heartRoadmap(id);break;case 'revenue-settings':revenueSettings();break;
+ case 'add-private-note':privateNoteEditor(id);break;case 'edit-private-note':privateNoteEditor(detail,id);break;case 'delete-private-note':removePrivateNote(b.dataset.person,id);break;
+ case 'add-github':githubEditor(id);break;case 'open-resource':openResource(b.dataset.project,id);break;case 'delete-resource':removeResource(b.dataset.project,id);break;case 'integration-roadmap':integrationRoadmap();break;
+ case 'add-project':projectEditor();break;case 'add-project-with':projectEditor('',id);break;case 'edit-project':projectEditor(id);break;case 'open-project':navigate('ideas',id);break;case 'delete-project':deleteProject(id);break;
+ case 'add-task':taskEditor(id);break;case 'edit-task':taskEditor(b.dataset.project,id);break;case 'delete-task':deleteTask(b.dataset.project,id);break;
+ case 'clear-task-view':FamilyAgent.showTasks('all');break;case 'jump-tasks':$('#open-tasks')?.scrollIntoView({behavior:'smooth'});break;case 'close-modal':closeModal();break;
+ case 'export-backup':exportBackup();break;case 'import-backup':native?native.importBackup():$('#backup-file').click();break;
+ case 'pick-contact':native?native.pickContact():toast('Contact picker available on Android');break;
+ case 'open-chat':navigate('messages',id);break;
+ default:Inbox.action(act,id);
+}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-tab]');if(!b)return;if(b.tagName==='A')e.preventDefault();if(b.dataset.tab)navigate(b.dataset.tab);else handleAct(b.dataset.act,b.dataset.id||'',b)});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.matches('[data-task]')){const p=project(t.dataset.project),task=p?.tasks.find(x=>x.id===t.dataset.task);if(task){task.done=t.checked;save();const y=main.scrollTop;render();main.scrollTop=y;toast(task.done?'One step closer!':'Task reopened')}}
+ if(t.id==='stage-filter'){stageFilter=t.value;render()}
+});
+document.addEventListener('input',e=>{if(e.target.id==='idea-search'){query=e.target.value;const lis=state.projects.filter(p=>(stageFilter==='All'||p.stage===stageFilter)&&[p.title,p.description,...p.members.map(id=>getPerson(id)?.name)].join(' ').toLowerCase().includes(query.toLowerCase()));$('#idea-list').innerHTML=lis.length?lis.map(ideaCard).join(''):empty('seed','No matching ideas','Try a different search.')}
+ if(e.target.id==='sms-body')Inbox.updateDraft(e.target.value);
+});
+$('#backup-file').addEventListener('change',async e=>{const f=e.target.files[0];if(f&&f.size<=2_000_000)window.receiveBackup(await f.text());else if(f)toast('Backup is too large.');e.target.value=''});
+modal.addEventListener('cancel',e=>{e.preventDefault();closeModal()});
+window.handleBack=()=>{if(modal.open){closeModal();return true}if(FarmGame.isOpen()||tab==='home'&&!detail||tab==='messages'&&detail){if(Homestead.back())return true;if(FarmGame.isOpen())return false}if(detail||view.smsRecipient){navigate(tab);return true}if(tab!=='home'){navigate('home');return true}return false};
+setInterval(()=>{if(tab==='messages'&&!document.hidden&&!modal.open)Inbox.refresh()},8000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){Inbox.receiveSmsIntent();window.smsChanged()}});
+const FamilyAgent=createFamilyAgent();
+FamilyAgent.setup();
+Homestead.open();
+modal.addEventListener('close',()=>Inbox.receiveSmsIntent());
+Inbox.receiveSmsIntent();
