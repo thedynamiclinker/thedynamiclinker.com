@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Drive the installed TouchRis 2 release through its visible Android accessibility tree."""
+import argparse
+import os
+from pathlib import Path
+import re
+import subprocess
+import time
+from xml.etree import ElementTree as ET
+
+PACKAGE = "org.ld0.lanternduel"
+GAME = "https://ld0.org/yhwh/ios/touchris-2/"
+CODE = re.compile(r"[A-HJ-NP-Z2-9]{8}")
+EVIDENCE = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "touchris-android-evidence"
+EVIDENCE.mkdir(parents=True, exist_ok=True)
+
+
+def adb(*args, timeout=20):
+    return subprocess.check_output(["adb", *args], timeout=timeout)
+
+
+def screen():
+    # Each dump starts an accessibility session and sees the WebView's actual virtual nodes.
+    adb("shell", "uiautomator", "dump", "/sdcard/touchris-ui.xml", timeout=18)
+    raw = adb("exec-out", "cat", "/sdcard/touchris-ui.xml")
+    xml = ET.fromstring(raw)
+    nodes = [n for n in xml.iter("node") if n.get("package") == PACKAGE]
+    EVIDENCE.joinpath("last-screen.xml").write_bytes(raw)
+    return nodes
+
+
+def labels(node):
+    return [node.get(key, "").strip() for key in ("text", "content-desc")]
+
+
+def find(nodes, pattern):
+    regex = re.compile(pattern, re.I)
+    return next((node for node in nodes if any(regex.search(x) for x in labels(node))), None)
+
+
+def wait(find_value, description, seconds=95):
+    deadline = time.monotonic() + seconds
+    last = ""
+    while time.monotonic() < deadline:
+        try:
+            nodes = screen()
+            value = find_value(nodes)
+            if value is not None:
+                return value
+            last = " | ".join(x for node in nodes for x in labels(node) if x)[:1100]
+        except (subprocess.SubprocessError, OSError, ET.ParseError) as err:
+            last = str(err)
+        time.sleep(.3)
+    raise AssertionError(f"Timed out waiting for {description}. Last visible UI: {last}")
+
+
+def center(node):
+    coords = list(map(int, re.findall(r"-?\d+", node.attrib["bounds"])))
+    x1, y1, x2, y2 = coords
+    if x2 <= x1 or y2 <= y1:
+        raise AssertionError(f"Invisible control: {labels(node)}")
+    return str((x1+x2)//2), str((y1+y2)//2)
+
+
+def tap(node):
+    adb("shell", "input", "tap", *center(node))
+
+
+def control(pattern):
+    return wait(lambda nodes: find(nodes, pattern), pattern)
+
+
+def capture(name):
+    target = EVIDENCE / f"{time.time_ns()}-{name}.png"
+    target.write_bytes(adb("exec-out", "screencap", "-p"))
+
+
+def read_room(nodes):
+    for node in nodes:
+        for label in labels(node):
+            if CODE.fullmatch(label):
+                return label
+            found = re.search(r"[?&]room=([A-HJ-NP-Z2-9]{8})(?:$|[^A-Z2-9])", label)
+            if found:
+                return found[1]
+    return None
+
+
+def host(output):
+    tap(control(r"^Play with a friend"))
+    code = wait(read_room, "a native invitation code")
+    url = GAME + "?room=" + code
+    wait(lambda nodes: True if any(url in text for node in nodes for text in labels(node))
+         else None, "the canonical public invitation link")
+    capture("host-invite")
+    tap(control(r"^Share invite$"))
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        windows = adb("shell", "dumpsys", "activity", "activities").decode(errors="replace")
+        if any(re.search(r"(?:mResumedActivity|topResumedActivity).*ChooserActivity", line)
+               for line in windows.splitlines()):
+            break
+        time.sleep(.3)
+    else:
+        raise AssertionError("The room's Share invite button did not open the Android share sheet")
+    capture("share-sheet")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    wait(lambda nodes: code if read_room(nodes) == code else None, "the same room after sharing")
+    output.write_text(code + "\n")
+
+
+def join(code):
+    if not CODE.fullmatch(code):
+        raise ValueError("Invalid room invitation code")
+    # Target the installed package so the test also covers WebView before Android's
+    # asynchronous domain verification has completed on a freshly created emulator.
+    url = GAME + "?room=" + code
+    adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW",
+        "-c", "android.intent.category.BROWSABLE", "-d", url, "-p", PACKAGE)
+    control_now = wait(lambda nodes: find(nodes, r"^Join room$") if
+                       any(code in label for n in nodes for label in labels(n)) else None,
+                       "the received invitation code and Join room button")
+    capture("incoming-invite")
+    tap(control_now)
+
+
+def board_count(nodes, name):
+    regex = re.compile(name + r" playfield,\s*(\d+) pairs? placed", re.I)
+    for node in nodes:
+        for label in labels(node):
+            m = regex.search(label)
+            if m:
+                return int(m[1])
+    return None
+
+
+def play(solo=False):
+    def state(nodes):
+        me = board_count(nodes, "Your")
+        rival = board_count(nodes, "Rival")
+        drop = find(nodes, r"hard drop|^drop pair$")
+        return (me, rival, drop) if me is not None and rival is not None and drop is not None else None
+
+    before, rival_before, drop = wait(state, "two native boards and hard-drop control")
+    x, y = center(drop)
+    # Real touch input, with time for each pointerup to reach the game.
+    adb("shell", f"input tap {x} {y}; sleep .15; input tap {x} {y}; sleep .15; input tap {x} {y}")
+    mine, theirs = wait(lambda nodes: (
+        (board_count(nodes, "Your"), board_count(nodes, "Rival"))
+        if (board_count(nodes, "Your") or 0) >= before + 3
+        and (solo or (board_count(nodes, "Rival") or 0) >= 3) else None
+    ), "three placed pairs and a synchronized rival board", seconds=75)
+    print(f"Android board advanced from {before} to {mine} pairs; rival from {rival_before} to {theirs}.")
+    capture("practice" if solo else "mixed-match")
+
+
+def leave():
+    def location(nodes):
+        for page, pattern in (("home", r"^Play with a friend"), ("exit", r"^Main menu$|^Back to menu$"), ("pause", r"^Match menu$|^Start.*pause game$")):
+            node = find(nodes, pattern)
+            if node is not None:
+                return page, node
+        return None
+
+    page, button = wait(location, "match controls or Main menu")
+    if page == "home":
+        return
+    tap(button)
+    if page == "pause":
+        tap(control(r"^Main menu$"))
+    control(r"^Play with a friend")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    commands = parser.add_subparsers(dest="cmd", required=True)
+    for cmd in ("play", "practice", "leave"):
+        commands.add_parser(cmd)
+    commands.add_parser("host").add_argument("output", type=Path)
+    commands.add_parser("join").add_argument("code")
+    args = parser.parse_args()
+    if args.cmd == "host":
+        host(args.output)
+    elif args.cmd == "join":
+        join(args.code)
+    elif args.cmd == "play":
+        play()
+    elif args.cmd == "leave":
+        leave()
+    else:
+        # Cold-launch while disconnected, after both multiplayer rooms have ended.
+        adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
+        try:
+            adb("shell", "svc", "wifi", "disable")
+            adb("shell", "svc", "data", "disable")
+            adb("shell", "am", "force-stop", PACKAGE)
+            adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.LanternActivity")
+            tap(control(r"^Practice"))
+            play(solo=True)
+            leave()
+        finally:
+            adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
+            adb("shell", "svc", "wifi", "enable")
+            adb("shell", "svc", "data", "enable")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        capture("failure")
+        (EVIDENCE / "logcat.txt").write_bytes(adb("logcat", "-d", "-t", "700"))
+        raise

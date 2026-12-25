@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Drive the simulator build using rendered UI, HID input and the accessibility tree."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+ROOT = Path(os.environ["RUNNER_TEMP"])
+WORK = ROOT / "touchris-smoke"
+EVIDENCE = ROOT / "touchris-ios-evidence"
+EVIDENCE.mkdir(exist_ok=True)
+DEVICE = (WORK / "device-id").read_text().strip()
+AXE = str(WORK / "AXe-Final-20250601-143647" / "axe")
+OCR = str(WORK / "read-screen")
+BUNDLE = "org.ld0.lanternduel"
+BASE = "https://ld0.org/yhwh/ios/touchris-2/"
+CODE = re.compile(r"[A-HJ-NP-Z2-9]{8}")
+
+
+def call(*args, timeout=35):
+    return subprocess.run(args, capture_output=True, text=True, check=True, timeout=timeout).stdout.strip()
+
+
+def sim(*args):
+    return call("xcrun", "simctl", *args)
+
+
+def capture(name):
+    path = EVIDENCE / (name + ".png")
+    sim("io", DEVICE, "screenshot", str(path))
+    return path
+
+
+def tap(x, y):
+    call(AXE, "tap", "-x", str(x), "-y", str(y), "--udid", DEVICE)
+
+
+def locate(image, label):
+    result = subprocess.run([OCR, str(image), label], text=True, capture_output=True, timeout=20)
+    if result.returncode == 0:
+        coordinates = result.stdout.strip().split()
+        if len(coordinates) == 2 and all(v.isdecimal() for v in coordinates):
+            return coordinates
+    return None
+
+
+def word(label, name, *, click=False, seconds=60, allow_dialogs=()):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        image = capture(name)
+        coordinates = locate(image, label)
+        if coordinates:
+            if click:
+                tap(*coordinates)
+            return
+        # Handle the simulator's first Safari launch and the OS app-link confirmation.
+        for dialog in allow_dialogs:
+            button = locate(image, "=" + dialog)
+            if button:
+                tap(*button)
+                break
+        time.sleep(1)
+    raise AssertionError(f"Timed out waiting for {label!r} in {name}")
+
+
+def accessibility():
+    tree = call(AXE, "describe-ui", "--udid", DEVICE, timeout=20)
+    # AXe uses JSON for the accessibility tree; log lines can precede it on some releases.
+    for match in re.finditer(r"(?m)^\s*[\[{]", tree):
+        try:
+            data, _ = json.JSONDecoder().raw_decode(tree, match.end() - 1)
+            return data
+        except ValueError:
+            pass
+    raise ValueError("No simulator accessibility tree")
+
+
+def board_counts(tree):
+    text = json.dumps(tree, ensure_ascii=False)
+    values = [re.search(name + r" playfield,\s*(\d+) pairs? placed", text, re.I)
+              for name in ("Your", "Rival")]
+    if all(values):
+        return tuple(int(v.group(1)) for v in values)
+    return None
+
+
+def wait_counts(fn, description, timeout):
+    deadline = time.monotonic() + timeout
+    last = None
+    while time.monotonic() < deadline:
+        try:
+            tree = accessibility()
+            last = board_counts(tree)
+            if last is not None and fn(*last):
+                return last
+        except (subprocess.SubprocessError, ValueError) as exc:
+            last = str(exc)
+        time.sleep(.5)
+    raise AssertionError(f"{description}; last board state {last}")
+
+
+def host(path):
+    word("Play with a friend", "create", click=True)
+    word("Waiting for your rival", "host-room")
+    word("Copy link", "copy-invite", click=True)
+    for _ in range(8):
+        url = sim("pbpaste", DEVICE)
+        if url.startswith(BASE + "?room="):
+            code = url.removeprefix(BASE + "?room=")
+            if CODE.fullmatch(code):
+                path.write_text(code + "\n")
+                return
+        time.sleep(1)
+    raise AssertionError("Native clipboard did not contain a valid shared room link")
+
+
+def join(code):
+    if not CODE.fullmatch(code):
+        raise ValueError("Invalid room code")
+    # Shared links open in Safari; the link in the web invitation opens the installed app.
+    sim("openurl", DEVICE, BASE + "?room=" + code)
+    word("Open in TouchRis 2", "safari-invitation", click=True, seconds=85,
+         allow_dialogs=("Continue", "Not Now", "Start Browsing", "Use Safari"))
+    word("Join room", "native-invitation", seconds=65, allow_dialogs=("Open",))
+    # Safari also has a Join room control. Verify that the application receiving the URL is
+    # foreground and the native form contains the untouched invitation before consuming it.
+    deadline = time.monotonic() + 40
+    while time.monotonic() < deadline:
+        tree = accessibility()
+        content = json.dumps(tree, ensure_ascii=False)
+        if code in content and "Join room" in content and "Open in TouchRis 2" not in content:
+            break
+        image = capture("native-confirmation")
+        confirm = locate(image, "=Open")
+        if confirm:
+            tap(*confirm)
+        time.sleep(.4)
+    else:
+        raise AssertionError("The prefilled native confirmation did not open from Safari")
+    word("Join room", "accept-invite", click=True)
+
+
+def play():
+    own, rival = wait_counts(lambda *_: True, "Expected two native playfields", 120)
+    # Both ranks are read from visible native WebKit accessibility. Spread the drops to avoid
+    # ending a live game while the other runner is collecting its board.
+    for key in (80, 44, 79, 44, 79, 44):
+        call(AXE, "key", str(key), "--udid", DEVICE)
+    placed, replicated = wait_counts(lambda a, b: a >= own + 3 and b >= 3,
+                                      "Hard drops or rival snapshots did not arrive", 60)
+    print(f"iOS board {own} -> {placed} pairs; rival {rival} -> {replicated}.")
+    capture("mixed-match-" + str(time.time_ns()))
+
+
+def leave():
+    deadline = time.monotonic() + 45
+    while time.monotonic() < deadline:
+        image = capture("leave-room")
+        if locate(image, "Play with a friend"):
+            return
+        for item in ("Main menu", "Back to menu", "=Menu"):
+            coords = locate(image, item)
+            if coords:
+                tap(*coords)
+                break
+        time.sleep(.5)
+    raise AssertionError("Could not return to the game menu after a mixed match")
+
+
+parser = argparse.ArgumentParser()
+sub = parser.add_subparsers(dest="command", required=True)
+sub.add_parser("host").add_argument("path", type=Path)
+sub.add_parser("join").add_argument("code")
+sub.add_parser("play")
+sub.add_parser("leave")
+args = parser.parse_args()
+try:
+    if args.command == "host":
+        host(args.path)
+    elif args.command == "join":
+        join(args.code)
+    elif args.command == "play":
+        play()
+    else:
+        leave()
+except Exception:
+    try:
+        capture("failure")
+        (EVIDENCE / "failure-accessibility.json").write_text(json.dumps(accessibility(), ensure_ascii=False))
+    except Exception as evidence_error:
+        print(f"Could not save all simulator diagnostics: {evidence_error}", file=sys.stderr)
+    raise

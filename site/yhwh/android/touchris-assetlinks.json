@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "org.ld0.lanternduel",
+      "sha256_cert_fingerprints": [
+        "39:7B:D2:22:86:A2:EA:26:0A:92:65:4E:F0:14:4B:17:F7:E7:43:9C:68:E8:48:00:36:AA:08:2B:E6:43:CE:71"
+      ]
+    }
+  }
+]

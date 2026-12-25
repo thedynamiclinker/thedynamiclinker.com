@@ -1,0 +1,148 @@
+name: TouchRis 2 native crossplay
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, 'touchris-preview', 'touchris-preview-*']
+    paths:
+      - .github/workflows/touchris-crossplay.yml
+      - .github/scripts/touchris-ios-crossplay.py
+      - .github/scripts/touchris-android-crossplay.py
+      - .github/scripts/touchris-android-boot.sh
+      - .github/scripts/touchris-wait-artifact.sh
+      - .github/scripts/touchris-simulator.sh
+      - site/yhwh/ios/TouchRis2-Xcode.zip
+      - releases/android/touchris-2.apk
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  ios:
+    name: iOS
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/scripts
+            site/yhwh/ios
+          persist-credentials: false
+      - name: Install the packaged game on an iPhone
+        run: |
+          unzip -q site/yhwh/ios/TouchRis2-Xcode.zip -d "$RUNNER_TEMP/source"
+          bash .github/scripts/touchris-simulator.sh "$RUNNER_TEMP/source/TouchRis2" --prepare
+      - name: Wait for the Android phone and create a native iOS invitation
+        run: |
+          bash .github/scripts/touchris-wait-artifact.sh android-ready Android
+          python3 .github/scripts/touchris-ios-crossplay.py host "$RUNNER_TEMP/message.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: touchris-${{ github.run_attempt }}-ios-room
+          path: ${{ runner.temp }}/message.txt
+          if-no-files-found: error
+          retention-days: 1
+      - name: Play the iPhone-hosted room with Android and record its board
+        run: |
+          python3 .github/scripts/touchris-ios-crossplay.py play
+          bash .github/scripts/touchris-wait-artifact.sh android-first-ok Android
+          python3 .github/scripts/touchris-ios-crossplay.py leave
+          echo done > "$RUNNER_TEMP/message.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: touchris-${{ github.run_attempt }}-ios-first-done
+          path: ${{ runner.temp }}/message.txt
+          retention-days: 1
+      - name: Open the Android invitation in Safari and play in the iPhone app
+        run: |
+          code=$(bash .github/scripts/touchris-wait-artifact.sh android-room Android)
+          python3 .github/scripts/touchris-ios-crossplay.py join "$code"
+          python3 .github/scripts/touchris-ios-crossplay.py play
+          echo done > "$RUNNER_TEMP/message.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: touchris-${{ github.run_attempt }}-ios-second-ok
+          path: ${{ runner.temp }}/message.txt
+          retention-days: 1
+      - name: Close the Android-hosted room
+        run: |
+          bash .github/scripts/touchris-wait-artifact.sh android-second-done Android
+          python3 .github/scripts/touchris-ios-crossplay.py leave
+      - name: Save iPhone evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: touchris-iPhone-evidence-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/touchris-ios-evidence
+            ${{ runner.temp }}/touchris-screens
+          if-no-files-found: ignore
+          retention-days: 7
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/scripts
+            releases/android
+          persist-credentials: false
+      - name: Install the signed APK on an Android phone
+        run: |
+          bash .github/scripts/touchris-android-boot.sh
+          echo ready > "$RUNNER_TEMP/message.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: touchris-${{ github.run_attempt }}-android-ready
+          path: ${{ runner.temp }}/message.txt
+          retention-days: 1
+      - name: Open the iPhone invitation and play in the Android app
+        run: |
+          code=$(bash .github/scripts/touchris-wait-artifact.sh ios-room iOS)
+          python3 .github/scripts/touchris-android-crossplay.py join "$code"
+          python3 .github/scripts/touchris-android-crossplay.py play
+          echo done > "$RUNNER_TEMP/message.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: touchris-${{ github.run_attempt }}-android-first-ok
+          path: ${{ runner.temp }}/message.txt
+          retention-days: 1
+      - name: Leave the iPhone-hosted game and send an Android invitation
+        run: |
+          bash .github/scripts/touchris-wait-artifact.sh ios-first-done iOS
+          python3 .github/scripts/touchris-android-crossplay.py leave
+          python3 .github/scripts/touchris-android-crossplay.py host "$RUNNER_TEMP/message.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: touchris-${{ github.run_attempt }}-android-room
+          path: ${{ runner.temp }}/message.txt
+          if-no-files-found: error
+          retention-days: 1
+      - name: Play the Android-hosted room and verify iPhone board updates
+        run: |
+          python3 .github/scripts/touchris-android-crossplay.py play
+          bash .github/scripts/touchris-wait-artifact.sh ios-second-ok iOS
+          python3 .github/scripts/touchris-android-crossplay.py leave
+          echo done > "$RUNNER_TEMP/message.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: touchris-${{ github.run_attempt }}-android-second-done
+          path: ${{ runner.temp }}/message.txt
+          retention-days: 1
+      - name: Play Practice without a network connection
+        run: python3 .github/scripts/touchris-android-crossplay.py practice
+      - name: Save Android evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: touchris-Android-evidence-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/touchris-android-evidence
+          if-no-files-found: ignore
+          retention-days: 7

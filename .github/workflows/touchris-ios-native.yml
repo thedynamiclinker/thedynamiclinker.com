@@ -1,7 +1,7 @@
 name: Build TouchRis 2 for iOS
 on:
   push:
-    branches: [master]
+    branches: [master, touchris-preview-1-0-5]
     paths:
       - site/yhwh/ios/TouchRis2-Xcode.zip
       - .github/workflows/touchris-ios-native.yml
@@ -38,6 +38,7 @@ jobs:
           if-no-files-found: error
 
   simulator:
+    if: github.ref == 'refs/heads/master'
     runs-on: macos-15
     timeout-minutes: 18
     steps:

@@ -9,6 +9,7 @@ on:
       - worker.mjs
       - wrangler.jsonc
       - tests/touchris-room-live.mjs
+      - tests/touchris-game.mjs
       - .github/workflows/publish-hub.yml
 permissions:
   contents: read
@@ -32,7 +33,7 @@ jobs:
       - name: Verify the hub and export committed assets
         run: |
           set -euo pipefail
-          node --test tests/books.mjs
+          node --test tests/books.mjs tests/touchris-game.mjs
           revision=$(git rev-parse HEAD)
           output="$RUNNER_TEMP/hub-site"
           mkdir "$output"
