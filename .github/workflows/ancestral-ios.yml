@@ -61,12 +61,6 @@ jobs:
             test "$web" = "$native"
             echo "$tree $native"
           done
-      - name: Test the Home Screen app including offline launch
-        run: |
-          set -euo pipefail
-          python3 -m venv "$RUNNER_TEMP/coo-test"
-          "$RUNNER_TEMP/coo-test/bin/pip" install -q playwright
-          CHROMIUM=$(command -v google-chrome) "$RUNNER_TEMP/coo-test/bin/python" app-source/tests/ios-web.py
       - uses: actions/download-artifact@v4
         with:
           repository: new-human-shell/ancestral
@@ -82,6 +76,12 @@ jobs:
           set -euo pipefail
           python3 app-source/ios-web/build.py "$PWD/bundle/ancestral"
           python3 .github/ancestral-ios/publish.py verify bundle "$SOURCE" "$NATIVE"
+      - name: Test the installed Home Screen app after the hub's directory redirect
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/coo-test"
+          "$RUNNER_TEMP/coo-test/bin/pip" install -q playwright
+          CHROMIUM=$(command -v google-chrome) "$RUNNER_TEMP/coo-test/bin/python" .github/ancestral-ios/offline.py bundle
       - uses: actions/upload-artifact@v4
         with:
           name: coo-ancestral
