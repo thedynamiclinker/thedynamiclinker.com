@@ -50,10 +50,10 @@
   "optimal": {
     "file": "optimal.apk",
     "package": "com.thedynamiclinker.optimal",
-    "version": "1.8.3",
-    "code": 23,
+    "version": "1.8.6",
+    "code": 26,
     "signer": "c996ea1145eca5e907f031ac751b6d77ef44c9d04476cfcfe2ff9e94009743d1",
-    "sha256": "f272dbc66ed56087b706b3cb960ba7446f9361ba1f08922e89617f667a8f810c"
+    "sha256": "2f3587ece50044ecd63bca689c7ea4847334efaf9eb2f7370c81df4778ac7986"
   },
   "nostalgia": {
     "file": "nostalgia.apk",
