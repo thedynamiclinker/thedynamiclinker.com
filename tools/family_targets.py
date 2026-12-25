@@ -29,7 +29,7 @@ APPS = {
     "nostalgia": Target("notarealdeveloper/nostalgia", "", "org.rootenterprise.nostalgia", ""),
     "optimal": Target("new-human-shell/optimal", "575f1f8d70891647d59172759defdcb04f02ae71", "com.thedynamiclinker.optimal", "Optimal"),
     "touchris-2": Target("thedynamiclinker/thedynamiclinker.com", "8b8e9ecf1d7e68d686c097ba7f4f0e25bc5344d8", "org.ld0.lanternduel", "TouchRis2"),
-    "ancestral": Target("new-human-shell/ancestral", "f2c995f6843a8e411e8f3faa4974c7734e3dbbf2", "org.rootenterprise.ancestral", "Ancestral"),
+    "ancestral": Target("new-human-shell/ancestral", "e47548273a25c2a39589a6a70ae91cc3b09cf9cf", "org.rootenterprise.ancestral", "Ancestral"),
     "dos-loom": Target("notarealdeveloper/loom", "", "org.ld0.dos", "DOS"),
 }
 

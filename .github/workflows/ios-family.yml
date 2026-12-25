@@ -53,13 +53,17 @@ jobs:
         run: |
           check=true
           if [[ "$GITHUB_EVENT_NAME" == push && "$PREVIOUS" == "$(git rev-parse HEAD^)" ]] &&
-             git diff --quiet "$PREVIOUS" HEAD -- tools/family_build.py tools/family_targets.py tools/family_plan.py tools/family-deps.txt; then
-            check=false
+             git diff --quiet "$PREVIOUS" HEAD -- tools/family_build.py tools/family_plan.py tools/family-deps.txt; then
+            if git diff --quiet "$PREVIOUS" HEAD -- tools/family_targets.py; then
+              check=false
+            else
+              python -m tools.family_pin >> "$GITHUB_OUTPUT"
+            fi
           fi
           echo "archive=$check" >> "$GITHUB_OUTPUT"
       - id: projects
         env:
-          APP: ${{ inputs.app }}
+          APP: ${{ inputs.app || steps.selection.outputs.app }}
         run: python -m tools.family_plan
   build:
     needs: plan
