@@ -59,8 +59,8 @@ def hash_file(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def validate(bundle, source):
-    if not re.fullmatch(r"[a-f0-9]{40}", source):
+def validate(bundle, source, native):
+    if not all(re.fullmatch(r"[a-f0-9]{40}", revision) for revision in (source, native)):
         raise ValueError("Invalid release revision")
     check_files(bundle)
     downloads = bundle / "downloads"
@@ -89,7 +89,8 @@ def validate(bundle, source):
         raise ValueError("Web app manifest missing")
     # Fingerprint the Safari install separately from the native downloads.
     assets = {p.relative_to(web).as_posix(): hash_file(p) for p in sorted(web.rglob("*")) if p.is_file()}
-    return {"source": source, "version": info["CFBundleShortVersionString"], "sha256": sums,
+    return {"source": source, "webSource": source, "nativeSource": native,
+            "version": info["CFBundleShortVersionString"], "sha256": sums,
             "webAssets": assets, "icon": icon}
 
 
@@ -120,22 +121,29 @@ def update_catalog(page, icon):
     return page.replace("  </main>", card(icon) + "  </main>", 1)
 
 
-def stage_files(bundle, hub, source):
-    release = validate(bundle, source)
+def stage_files(bundle, hub, source, native):
+    release = validate(bundle, source, native)
     coo = hub / SITE
     page = coo / "index.html"
     rendered = update_catalog(page.read_text(), release["icon"])
     target = coo / "ancestral"
+    if source != native:
+        previous = json.loads((target / RECEIPT).read_text())
+        if (previous.get("nativeSource", previous["source"]) != native or
+                previous["sha256"] != release["sha256"] or
+                any(hash_file(coo / name) != digest for name, digest in release["sha256"].items())):
+            raise ValueError("Web-only update does not match the existing native release")
     if target.exists():
         shutil.rmtree(target)
     shutil.copytree(bundle / "ancestral", target)
     (target / RECEIPT).write_text(json.dumps(release, indent=2) + "\n")
-    for name in (IPA, PROJECT):
-        shutil.copyfile(bundle / "downloads" / name, coo / name)
+    if source == native:
+        for name in (IPA, PROJECT):
+            shutil.copyfile(bundle / "downloads" / name, coo / name)
     page.write_text(rendered)
 
 
-def promote(bundle, hub, source):
+def promote(bundle, hub, source, native):
     def git(*args, **options):
         return subprocess.run(["git", "-C", str(hub), *args], text=True, **options)
     git("config", "user.name", "github-actions[bot]", check=True)
@@ -145,7 +153,7 @@ def promote(bundle, hub, source):
     for _ in range(5):
         git("fetch", "--no-tags", "--depth=1", "origin", "master", check=True)
         git("checkout", "-B", "master", "FETCH_HEAD", check=True)
-        stage_files(bundle, hub, source)
+        stage_files(bundle, hub, source, native)
         git("add", "--", *[str(SITE / item) for item in ("index.html", "ancestral", IPA, PROJECT)], check=True)
         if git("diff", "--cached", "--quiet").returncode == 0:
             return
@@ -159,8 +167,8 @@ def promote(bundle, hub, source):
 if __name__ == "__main__":
     mode, bundle, *args = sys.argv[1:]
     if mode == "verify":
-        print(json.dumps(validate(Path(bundle), args[0])))
+        print(json.dumps(validate(Path(bundle), *args)))
     elif mode == "promote":
-        promote(Path(bundle), Path(args[0]), args[1])
+        promote(Path(bundle), Path(args[0]), *args[1:])
     else:
         raise SystemExit("expected verify or promote")

@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       commit: ${{ steps.plan.outputs.commit }}
+      native: ${{ steps.plan.outputs.native }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -29,10 +30,13 @@ jobs:
           set -euo pipefail
           plan=.github/ancestral-ios/candidate.json
           commit=$(jq -er '.commit | strings | select(test("^[a-f0-9]{40}$"))' "$plan")
+          native=$(jq -er '(.native // .commit) | strings | select(test("^[a-f0-9]{40}$"))' "$plan")
           run=$(jq -er '.run | numbers | select(. > 0 and floor == .)' "$plan")
           gh api "repos/new-human-shell/ancestral/actions/runs/$run" |
-            jq -e --arg sha "$commit" '.head_sha == $sha and .conclusion == "success" and .path == ".github/workflows/ios.yml" and .event == "push" and .head_branch == "main"'
+            jq -e --arg sha "$native" '.head_sha == $sha and .conclusion == "success" and .path == ".github/workflows/ios.yml" and .event == "push" and .head_branch == "main"'
+          test "$(gh api "repos/new-human-shell/ancestral/compare/$commit...main" --jq .merge_base_commit.sha)" = "$commit"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "native=$native" >> "$GITHUB_OUTPUT"
           echo "run=$run" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v6
         with:
@@ -40,6 +44,29 @@ jobs:
           ref: ${{ steps.plan.outputs.commit }}
           path: app-source
           persist-credentials: false
+      - uses: actions/checkout@v6
+        if: steps.plan.outputs.native != steps.plan.outputs.commit
+        with:
+          repository: new-human-shell/ancestral
+          ref: ${{ steps.plan.outputs.native }}
+          path: native-source
+          persist-credentials: false
+      - name: Verify the complete native and shared asset trees before reusing the tested archives
+        if: steps.plan.outputs.native != steps.plan.outputs.commit
+        run: |
+          set -euo pipefail
+          for tree in ios app/src/main/assets .github/workflows/ios.yml; do
+            native=$(git -C native-source rev-parse "HEAD:$tree")
+            web=$(git -C app-source rev-parse "HEAD:$tree")
+            test "$web" = "$native"
+            echo "$tree $native"
+          done
+      - name: Test the Home Screen app including offline launch
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/coo-test"
+          "$RUNNER_TEMP/coo-test/bin/pip" install -q playwright
+          CHROMIUM=$(command -v google-chrome) "$RUNNER_TEMP/coo-test/bin/python" app-source/tests/ios-web.py
       - uses: actions/download-artifact@v4
         with:
           repository: new-human-shell/ancestral
@@ -50,10 +77,11 @@ jobs:
       - name: Prepare the Safari app and personal-signing downloads
         env:
           SOURCE: ${{ steps.plan.outputs.commit }}
+          NATIVE: ${{ steps.plan.outputs.native }}
         run: |
           set -euo pipefail
           python3 app-source/ios-web/build.py "$PWD/bundle/ancestral"
-          python3 .github/ancestral-ios/publish.py verify bundle "$SOURCE"
+          python3 .github/ancestral-ios/publish.py verify bundle "$SOURCE" "$NATIVE"
       - uses: actions/upload-artifact@v4
         with:
           name: coo-ancestral
@@ -84,8 +112,9 @@ jobs:
       - name: Publish only Ancestral's files and COO card on the current hub
         env:
           SOURCE: ${{ needs.prepare.outputs.commit }}
+          NATIVE: ${{ needs.prepare.outputs.native }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 .github/ancestral-ios/publish.py promote bundle hub "$SOURCE"
+          python3 .github/ancestral-ios/publish.py promote bundle hub "$SOURCE" "$NATIVE"
           gh workflow run publish-hub.yml --ref master
