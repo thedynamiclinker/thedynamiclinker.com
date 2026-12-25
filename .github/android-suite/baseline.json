@@ -26,10 +26,10 @@
   "cloud": {
     "file": "yhwh-cloud.apk",
     "package": "com.thedynamiclinker.yhwh.cloud.preview",
-    "version": "2.5.3",
-    "code": 111,
+    "version": "2.6.3",
+    "code": 123,
     "signer": "e4a6f2322a08ee47fa791f3e9ed82a7b8e95deb29b7ff3c43517f08e34fec2d0",
-    "sha256": "003be89511dfc7e5372935561b1f0b10c2987dbf8fd9b0ff57c1165544c32ce9"
+    "sha256": "997b9378473b00415d08d6a9b09d784c5007a0808626de538a7e06e0167e0fc9"
   },
   "health": {
     "file": "yhwh-health.apk",
