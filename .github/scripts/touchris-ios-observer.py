@@ -31,14 +31,16 @@ def instrument(project):
         let destination = FileManager.default.temporaryDirectory.appendingPathComponent("touchris-display.json")
         Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak webView] timer in
             guard let webView else { timer.invalidate(); return }
-            guard webView.window?.windowScene?.activationState == .foregroundActive else { return }
-            webView.evaluateJavaScript(query) { value, _ in
-                guard var state = value as? [String: Any] else { return }
-                let origin = webView.convert(CGPoint.zero, to: nil)
-                state["origin"] = [origin.x, origin.y]
-                state["time"] = Date().timeIntervalSince1970
-                if let data = try? JSONSerialization.data(withJSONObject: state) {
-                    try? data.write(to: destination, options: .atomic)
+            Task { @MainActor in
+                guard webView.window?.windowScene?.activationState == .foregroundActive else { return }
+                webView.evaluateJavaScript(query) { value, _ in
+                    guard var state = value as? [String: Any] else { return }
+                    let origin = webView.convert(CGPoint.zero, to: nil)
+                    state["origin"] = [origin.x, origin.y]
+                    state["time"] = Date().timeIntervalSince1970
+                    if let data = try? JSONSerialization.data(withJSONObject: state) {
+                        try? data.write(to: destination, options: .atomic)
+                    }
                 }
             }
         }
