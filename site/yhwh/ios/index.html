@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#f8f5eb">
   <title>iOS apps · The Root Enterprise</title>
@@ -23,7 +24,18 @@
     .app:is(:hover, :focus-visible) .action { text-decoration: underline; }
     .install { margin-block: 1.2rem .7rem; line-height: 1.55; }
     .project { color: var(--root-muted); text-underline-offset: .17em; }
+    .catalog-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .catalog-heading h1 { margin: 0; }
+    .todo { color: var(--root-accent); text-underline-offset: .2em; }
+    #family-status { color: var(--root-muted); line-height: 1.5; margin: .75rem 0 1.5rem; }
+    article + article { border-block-start: 0; }
+    .native { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .85rem; margin-block: 1rem; }
+    .family-install { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 44px; padding: .45rem .9rem; border: 1px solid currentColor; border-radius: .4rem; color: var(--root-accent); font-weight: 650; text-decoration: none; }
+    .family-install:is(:hover, :focus-visible) { text-decoration: underline; }
+    .native small { color: var(--root-muted); }
+    .dos-title { font-size: clamp(1.65rem, 5vw, 2.2rem); }
   </style>
+  <script defer src="/yhwh/ios/family-install.js"></script>
 </head>
 <body>
   <header class="masthead">
@@ -36,13 +48,21 @@
     </div>
   </header>
   <main class="wrap">
-    <h1>iOS apps</h1>
+    <div class="catalog-heading">
+      <h1>iOS apps</h1>
+      <a class="todo" href="todo/">COO Todo</a>
+    </div>
+    <p id="family-status" aria-live="polite">Open your family invite in Safari to install signed apps. For first-time setup, use COO Todo.</p>
     <article aria-labelledby="touchris-title">
       <a class="app" href="/yhwh/ios/touchris-2/">
         <img src="/yhwh/ios/touchris-2/apple-touch-icon.png" alt="" width="64" height="64">
         <h2 id="touchris-title">TouchRis 2</h2>
         <span class="action">Play <span aria-hidden="true">→</span></span>
       </a>
+      <div class="native">
+        <a class="family-install" data-app="touchris-2" aria-describedby="touchris-2-status" href="todo/">Install TouchRis 2</a>
+        <small id="touchris-2-status" data-install-status="touchris-2">Family setup required</small>
+      </div>
       <p class="install">To keep the game on your iPhone or iPad, open it in Safari and choose <strong>Share → Add to Home Screen</strong>.</p>
       <p><a class="project" href="/yhwh/ios/TouchRis2-unsigned.ipa" download>Native iPhone and iPad build (.ipa)</a> · Requires personal signing.</p>
       <p><a class="project" href="/yhwh/ios/TouchRis2-Xcode.zip" download>Download the Xcode project</a></p>
@@ -55,11 +75,22 @@
         <h2 id="ancestral-title">Ancestral</h2>
         <span class="action">Open <span aria-hidden="true">→</span></span>
       </a>
+      <div class="native">
+        <a class="family-install" data-app="ancestral" aria-describedby="ancestral-status" href="todo/">Install Ancestral</a>
+        <small id="ancestral-status" data-install-status="ancestral">Family setup required</small>
+      </div>
       <p class="install">Open your family farm in Safari. Choose <strong>Share → Add to Home Screen</strong> to keep it on your iPhone or iPad.</p>
       <p><a class="project" href="/yhwh/ios/Ancestral-unsigned.ipa" download>Native iPhone and iPad build (.ipa)</a> · Requires personal signing.</p>
       <p><a class="project" href="/yhwh/ios/Ancestral-Xcode.zip" download>Download the Xcode project</a></p>
     </article>
     <!-- End Ancestral iOS entry -->
+    <article aria-labelledby="dos-loom-title">
+      <h2 id="dos-loom-title" class="dos-title">DOS/Loom</h2>
+      <div class="native">
+        <a class="family-install" data-app="dos-loom" aria-describedby="dos-loom-status" href="todo/">Install DOS/Loom</a>
+        <small id="dos-loom-status" data-install-status="dos-loom">Family setup required</small>
+      </div>
+    </article>
   </main>
 </body>
 </html>

@@ -19,6 +19,7 @@
     { "pattern": "shell.thedynamiclinker.com", "custom_domain": true },
     { "pattern": "old.thedynamiclinker.com", "custom_domain": true }
   ],
+  "r2_buckets": [{ "binding": "FAMILY_IOS" }],
   "durable_objects": {
     "bindings": [{ "name": "TOUCHRIS_ROOMS", "class_name": "TouchRisRooms" }]
   },

@@ -1,4 +1,5 @@
 import {bookRequest} from "./books.mjs";
+import {familyRelease} from "./ios-family.mjs";
 
 export {TouchRisRooms} from "./touchris/rooms.mjs";
 
@@ -56,6 +57,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.hostname === home) {
+      if (url.pathname.startsWith("/yhwh/ios/family/")) {
+        return familyRelease(request, env.FAMILY_IOS);
+      }
       if (url.pathname === "/.well-known/assetlinks.json") {
         const asset = new URL("/yhwh/android/touchris-assetlinks.json", url);
         return env.ASSETS.fetch(new Request(asset, request));

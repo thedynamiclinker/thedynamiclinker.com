@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-appearance="corp" data-root-theme data-root-speech>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f8f5eb">
+  <title>COO Todo · The Root Enterprise</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/root-theme/theme.css?v=1">
+  <link rel="stylesheet" href="/corp.css?v=enterprise-theme">
+  <link rel="stylesheet" href="/alternate-themes.css?v=enterprise-theme">
+  <script src="/assets/root-theme/theme.js?v=1"></script>
+  <style>
+    body { background: var(--root-bg) var(--root-page-image); color: var(--root-ink); }
+    main.wrap { max-width: 94ch; padding-block: clamp(2rem, 6vw, 4rem); }
+    a { color: var(--root-accent); text-underline-offset: .18em; }
+    .heading { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.5rem; margin: 1rem 0; }
+    h1 { font-size: clamp(2.25rem, 6vw, 4rem); margin: 0; }
+    #copy { min-height: 44px; border: 1px solid currentColor; border-radius: .4rem; padding: .4rem .85rem; font: inherit; color: var(--root-accent); background: transparent; cursor: pointer; }
+    pre { max-width: 80ch; white-space: pre-wrap; overflow-wrap: anywhere; font: .95rem/1.55 ui-monospace, Menlo, Consolas, monospace; margin: 0; padding-block: 1rem; }
+    #copy-status { color: var(--root-muted); }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="wordmark" href="/yhwh/ios/">
+        <img class="wordmark-icon" src="/assets/favicon.svg" width="38" height="38" alt="">
+        <span>The Root Enterprise</span>
+      </a>
+      <button class="appearance-toggle" id="appearance-toggle" type="button" aria-label="Change appearance" hidden></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <a href="../">← iOS apps</a>
+    <div class="heading">
+      <h1>COO Todo</h1>
+      <button id="copy" type="button" hidden>Copy prompt</button>
+      <span id="copy-status" role="status"></span>
+    </div>
+    <pre id="prompt">Set up private ad hoc installs for TouchRis 2, Ancestral, and DOS/Loom on
+my family&#x27;s iPhones. Use the COO page at https://ld0.org/yhwh/ios/.
+
+My two steps
+[ ] Use one active Apple Developer Program membership ($99/year in the US).
+    If LD already has one, use it. Otherwise enroll and complete Apple&#x27;s
+    identity, two-factor, and payment steps.
+    <a href="https://developer.apple.com/programs/enroll/" rel="noreferrer">https://developer.apple.com/programs/enroll/</a>
+
+[ ] Register each iPhone once. Connect it to a Mac, tap Trust, and open
+    Finder. Select the phone, click the details below its name, and copy
+    its UDID. In Apple Developer, open Devices &gt; +, enter a name and the
+    UDID, and register it. On Windows, use Apple Devices to find the UDID.
+    <a href="https://developer.apple.com/account/resources/devices/list" rel="noreferrer">https://developer.apple.com/account/resources/devices/list</a>
+
+Do the rest for me
+Use thedynamiclinker/thedynamiclinker.com on GitHub. Follow
+tools/ios-family.md. Reuse LD&#x27;s signing access. Create or refresh one ad
+hoc profile per app with all registered family phones. Build for real
+iPhones on hosted macOS, sign, verify, and publish each ready app. Keep
+device IDs, signed files, signing keys, and the family invite private.
+
+Check each live Install button, its manifest, and its IPA. Give me one
+private link to open in Safari on each registered phone. Tell me which
+apps are ready and ask me to confirm they launch. If Apple needs me,
+give me the exact screen and action.</pre>
+  </main>
+  <script>
+    const copy = document.getElementById("copy");
+    const prompt = document.getElementById("prompt");
+    const status = document.getElementById("copy-status");
+    copy.hidden = false;
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(prompt.textContent);
+        status.textContent = "Copied.";
+      } catch {
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(prompt);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = document.execCommand("copy") ? "Copied." : "Prompt selected. Choose Copy.";
+      }
+    });
+  </script>
+</body>
+</html>

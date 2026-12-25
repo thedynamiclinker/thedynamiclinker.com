@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { familyRelease } from "../ios-family.mjs";
+
+const prefix = "/yhwh/ios/family/";
+const invite = "0123456789abcdef".repeat(2);
+const bundle = `${invite}/ancestral/v1.2-3/app.ipa`;
+const request = (path, options) => new Request(new URL(path, "https://example.com"), options);
+
+test("all app manifests and the release index have private typed responses", async () => {
+  const files = ["touchris-2", "ancestral", "dos-loom"].map(
+    app => [`${app}/1_B-2/manifest.plist`, "text/xml"],
+  );
+  files.push(["releases.json", "application/json"]);
+  for (const [file, type] of files) {
+    const key = `${invite}/${file}`;
+    const bucket = {
+      async get(readKey) {
+        assert.equal(readKey, key);
+        return { size: 3, body: "abc" };
+      },
+    };
+    const response = await familyRelease(request(prefix + key), bucket);
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), "abc");
+    assert.equal(response.headers.get("content-type").split(";")[0], type);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+  }
+});
+
+test("bucket initialization and unpublished or unrecognized release paths fail closed", async () => {
+  for (const bucket of [undefined, { get: async () => null }]) {
+    assert.equal((await familyRelease(request(prefix + bundle), bucket)).status, 404);
+  }
+  for (const path of [
+    "/elsewhere", prefix, prefix + invite + "/", prefix + bundle + "/",
+    prefix + bundle.replace(invite, "aaaa"), prefix + bundle.replace(invite, invite.toUpperCase()),
+    prefix + bundle.replace("ancestral", "other"), prefix + bundle.replace("app.ipa", "private.txt"),
+    prefix + bundle.replace("v1.2-3", "_1"), prefix + bundle.replace("v1.2-3", "v1..2"),
+    prefix + bundle.replace("v1.2-3", "a".repeat(65)), prefix + bundle.replace("app.ipa", "%2Fapp.ipa"),
+  ]) {
+    const response = await familyRelease(request(path), {});
+    assert.equal(response.status, 404, path);
+  }
+  const response = await familyRelease(request(prefix + bundle, { method: "POST" }), {});
+  assert.equal(response.status, 405);
+  assert.equal(response.headers.get("allow"), "GET, HEAD");
+});
+
+test("HEAD retrieves IPA metadata without opening a body", async () => {
+  const response = await familyRelease(request(prefix + bundle, { method: "HEAD" }), {
+    head: async key => {
+      assert.equal(key, bundle);
+      return { size: 42, httpEtag: '"example"' };
+    },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.body, null);
+  assert.equal(response.headers.get("content-type"), "application/octet-stream");
+  assert.equal(response.headers.get("content-length"), "42");
+  assert.equal(response.headers.get("accept-ranges"), "bytes");
+  assert.equal(response.headers.get("etag"), '"example"');
+});
+
+test("IPA delivery streams full and partial bodies and reports invalid ranges", async () => {
+  const bucket = {
+    head: async () => ({ size: 6 }),
+    async get(key, { range }) {
+      assert.equal(key, bundle);
+      if (!range) return { size: 6, body: "abcdef" };
+      switch (range.get("Range")) {
+        case "bytes=2-3": return { size: 6, body: "cd", range: { offset: 2, length: 2 } };
+        case "bytes=7-": throw new Error("range not satisfiable (10039)");
+        default: assert.fail("unexpected range");
+      }
+    },
+  };
+  const serve = headers => familyRelease(request(prefix + bundle, { headers }), bucket);
+  const partial = await serve({ Range: "bytes=2-3" });
+  assert.equal(partial.status, 206);
+  assert.equal(partial.headers.get("content-range"), "bytes 2-3/6");
+  assert.equal(partial.headers.get("content-length"), "2");
+  assert.equal(await partial.text(), "cd");
+  const outside = await serve({ Range: "bytes=7-" });
+  assert.equal(outside.status, 416);
+  assert.equal(outside.headers.get("content-range"), "bytes */6");
+  for (const headers of [{}, { Range: "bytes=2-3", "If-Range": '"previous"' }]) {
+    const full = await serve(headers);
+    assert.equal(full.status, 200);
+    assert.equal(await full.text(), "abcdef");
+  }
+});
