@@ -17,9 +17,12 @@ test("listed iOS apps have install controls and signing identifiers", () => {
   const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
   const ios = read("site/yhwh/ios/index.html");
   const validator = read("tools/ios-family-manifest.py");
+  const cards = Array.from(ios.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/g), match => match[1]);
+  assert.equal(cards.length, apps.length);
   for (const app of apps) {
-    assert.ok(ios.includes('class="family-install" data-app="' + app + '"'));
-    assert.ok(ios.includes('data-install-status="' + app + '"'));
+    const card = cards.find(html => html.includes('class="family-install" data-app="' + app + '"'));
+    assert.ok(card, app + " has an install card");
+    assert.ok(card.includes('data-install-status="' + app + '"'));
     assert.match(validator, new RegExp('"' + app + '": "[a-z][a-zA-Z0-9.-]+"'));
   }
 });
