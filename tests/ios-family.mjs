@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { familyRelease } from "../ios-family.mjs";
 
 const prefix = "/yhwh/ios/family/";
@@ -7,10 +8,24 @@ const invite = "0123456789abcdef".repeat(2);
 const bundle = `${invite}/ancestral/v1.2-3/app.ipa`;
 const request = (path, options) => new Request(new URL(path, "https://example.com"), options);
 
+const apps = [
+  "touchris-2", "ancestral", "dos-loom", "yhwh-mobile", "yhwh-health",
+  "yhwh-weather", "yhwh-cloud", "we-board", "nostalgia", "optimal",
+];
+
+test("listed iOS apps have install controls and signing identifiers", () => {
+  const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
+  const ios = read("site/yhwh/ios/index.html");
+  const validator = read("tools/ios-family-manifest.py");
+  for (const app of apps) {
+    assert.ok(ios.includes('class="family-install" data-app="' + app + '"'));
+    assert.ok(ios.includes('data-install-status="' + app + '"'));
+    assert.match(validator, new RegExp('"' + app + '": "[a-z][a-zA-Z0-9.-]+"'));
+  }
+});
+
 test("all app manifests and the release index have private typed responses", async () => {
-  const files = ["touchris-2", "ancestral", "dos-loom"].map(
-    app => [`${app}/1_B-2/manifest.plist`, "text/xml"],
-  );
+  const files = apps.map(app => [app + "/1_B-2/manifest.plist", "text/xml"]);
   files.push(["releases.json", "application/json"]);
   for (const [file, type] of files) {
     const key = `${invite}/${file}`;

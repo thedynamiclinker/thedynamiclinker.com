@@ -2,13 +2,12 @@
   'use strict';
 
   const storageKey = 'ld0.coo.family';
-  const allowedApps = new Set(['touchris-2', 'ancestral', 'dos-loom']);
   const summary = document.getElementById('family-status');
   const installs = [];
 
   for (const link of document.querySelectorAll('.family-install[data-app]')) {
     const slug = link.dataset.app;
-    if (!allowedApps.has(slug)) continue;
+    if (!/^[a-z0-9-]+$/.test(slug)) continue;
     const status = document.querySelector(`[data-install-status="${slug}"]`);
     installs.push({ link, slug, status, fallback: link.href });
   }

@@ -7,7 +7,22 @@ Use an active LD Apple Developer team and the registered family iPhones.
 | --- | --- | --- |
 | touchris-2 | Hub: `site/yhwh/ios/TouchRis2-Xcode.zip`, scheme TouchRis2 | org.ld0.lanternduel |
 | ancestral | `new-human-shell/ancestral`, ios/Ancestral.xcodeproj, scheme Ancestral | org.rootenterprise.ancestral |
+| yhwh-mobile | `new-human-shell/yhwh-mobile` | org.rootenterprise.yhwhmobile |
+| yhwh-health | `new-human-shell/yhwh-health` | org.ld0.yhwh-health |
+| yhwh-weather | `new-human-shell/yhwh-weather` | org.ld0.yhwh-weather |
+| yhwh-cloud | `new-human-shell/yhwh-cloud` | com.thedynamiclinker.yhwh.cloud |
+| we-board | `new-human-shell/the-we-board` | org.weboard.ime |
+| nostalgia | `notarealdeveloper/nostalgia` | org.rootenterprise.nostalgia |
+| optimal | `new-human-shell/optimal` | com.thedynamiclinker.optimal |
 | dos-loom | `notarealdeveloper/loom`, ios/DOS.xcodeproj, scheme DOS | org.ld0.dos |
+
+Health uses the HealthKit capability. Its widget target is
+`org.ld0.yhwh-health.widget`. Add the group `group.org.ld0.yhwh-health` to
+both Health targets and include the registered phones in both profiles.
+We Board needs App IDs and profiles for both the container and its keyboard extension (`org.weboard.ime.keyboard`).
+Enable the app group `group.org.weboard.ime` on both IDs. Use the same family
+device list for the app and extension. Use the iOS build workflow in each app
+repository for its project generation and build commands.
 
 1. Use the current project for each app. Register its App ID if needed.
    Use an Apple Distribution identity and an ad hoc provisioning profile
@@ -38,8 +53,8 @@ Use an active LD Apple Developer team and the registered family iPhones.
    against the signed local file. Then read and update
    `<invite>/releases.json` in the same bucket. Preserve the other apps.
    Serialize publishes for that invite or use a conditional object write.
-   The `expires` value is the earliest expiration of the signing profile
-   or distribution certificate, in UTC. Each catalog entry looks like:
+   The `expires` value is the earliest expiration across all profiles and signing
+   certificates in the IPA, in UTC. Each catalog entry looks like:
 
        {"apps":{"ancestral":{"build":"42-r2","expires":"2027-12-01T00:00:00Z"}}}
 

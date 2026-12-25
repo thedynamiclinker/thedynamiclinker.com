@@ -14,6 +14,13 @@ from zipfile import is_zipfile
 
 
 BUNDLE_IDS = {
+    "yhwh-mobile": "org.rootenterprise.yhwhmobile",
+    "yhwh-health": "org.ld0.yhwh-health",
+    "yhwh-weather": "org.ld0.yhwh-weather",
+    "yhwh-cloud": "com.thedynamiclinker.yhwh.cloud",
+    "we-board": "org.weboard.ime",
+    "nostalgia": "org.rootenterprise.nostalgia",
+    "optimal": "com.thedynamiclinker.optimal",
     "ancestral": "org.rootenterprise.ancestral",
     "dos-loom": "org.ld0.dos",
     "touchris-2": "org.ld0.lanternduel",
@@ -61,6 +68,15 @@ def validate_profile(profile, signed, leaf_certificate, bundle_id):
         raise InvalidBuild("The profile does not authorize this application identifier.")
 
 
+def signed_profile(bundle, bundle_id, prefix):
+    profile = plistlib.loads(run("Could not decode the embedded provisioning profile.",
+        "/usr/bin/security", "cms", "-D", "-i", bundle / "embedded.mobileprovision"))
+    signed = plistlib.loads(run("Could not read the signed app entitlements.", "/usr/bin/codesign",
+        "--display", "--entitlements", "-", "--xml", f"--extract-certificates={prefix}", bundle))
+    validate_profile(profile, signed, Path(f"{prefix}0").read_bytes(), bundle_id)
+    return profile, signed
+
+
 def make_manifest(slug, ipa, url, work):
     parsed = urlsplit(url)
     if (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
@@ -88,11 +104,30 @@ def make_manifest(slug, ipa, url, work):
     bundle_id = info["CFBundleIdentifier"]
     if bundle_id != BUNDLE_IDS[slug] or info.get("CFBundleSupportedPlatforms") != ["iPhoneOS"]:
         raise InvalidBuild("Expected the selected app built for a physical iPhone or iPad.")
-    profile = plistlib.loads(run("Could not decode the embedded provisioning profile.",
-        "/usr/bin/security", "cms", "-D", "-i", app / "embedded.mobileprovision"))
-    signed = plistlib.loads(run("Could not read the signed app entitlements.", "/usr/bin/codesign",
-        "--display", "--entitlements", "-", "--xml", f"--extract-certificates={work}/cert", app))
-    validate_profile(profile, signed, (work / "cert0").read_bytes(), bundle_id)
+    profile, signed = signed_profile(app, bundle_id, work / "main-cert")
+    required = {
+        "we-board": {"org.weboard.ime.keyboard": "group.org.weboard.ime"},
+        "yhwh-health": {"org.ld0.yhwh-health.widget": "group.org.ld0.yhwh-health"},
+    }.get(slug, {})
+    extensions = set()
+    for number, extension in enumerate((app / "PlugIns").glob("*.appex")):
+        identifier = plistlib.loads((extension / "Info.plist").read_bytes())["CFBundleIdentifier"]
+        if not identifier.startswith(bundle_id + ".") or identifier in extensions:
+            raise InvalidBuild("Unexpected extension bundle identifier.")
+        extensions.add(identifier)
+        ext_profile, ext_signed = signed_profile(extension, identifier, work / f"ext-{number}-cert")
+        if (set(profile["ProvisionedDevices"]) - set(ext_profile["ProvisionedDevices"])
+                or signed["com.apple.developer.team-identifier"] != ext_signed["com.apple.developer.team-identifier"]):
+            raise InvalidBuild("The extension does not cover the app team and family devices.")
+        group = required.get(identifier)
+        if group and any(group not in ent.get("com.apple.security.application-groups", [])
+                         for ent in (signed, ext_signed, profile["Entitlements"], ext_profile["Entitlements"])):
+            raise InvalidBuild("The app and extension must share their application group.")
+    if slug == "we-board" and not required.keys() <= extensions:
+        raise InvalidBuild("The system keyboard extension is missing.")
+    if slug == "yhwh-health" and any(not ent.get("com.apple.developer.healthkit")
+                                    for ent in (signed, profile["Entitlements"])):
+        raise InvalidBuild("HealthKit must be enabled for the Health app.")
 
     version = info["CFBundleVersion"]
     title = info.get("CFBundleDisplayName") or info.get("CFBundleName")
