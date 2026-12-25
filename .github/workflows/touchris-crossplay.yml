@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/touchris-crossplay.yml
       - .github/scripts/touchris-ios-crossplay.py
+      - .github/scripts/touchris-ios-observer.py
       - .github/scripts/touchris-android-crossplay.py
       - .github/scripts/touchris-android-boot.sh
       - .github/scripts/touchris-wait-artifact.sh
@@ -35,6 +36,7 @@ jobs:
       - name: Install the packaged game on an iPhone
         run: |
           unzip -q site/yhwh/ios/TouchRis2-Xcode.zip -d "$RUNNER_TEMP/source"
+          python3 .github/scripts/touchris-ios-observer.py "$RUNNER_TEMP/source/TouchRis2"
           bash .github/scripts/touchris-simulator.sh "$RUNNER_TEMP/source/TouchRis2" --prepare
       - name: Verify Practice and its rival on the iPhone
         run: python3 .github/scripts/touchris-ios-crossplay.py practice
@@ -97,8 +99,10 @@ jobs:
             releases/android
           persist-credentials: false
       - name: Install the signed APK on an Android phone
+        run: bash .github/scripts/touchris-android-boot.sh
+      - name: Check cold-start Practice and its boards offline
         run: |
-          bash .github/scripts/touchris-android-boot.sh
+          python3 .github/scripts/touchris-android-crossplay.py practice
           echo ready > "$RUNNER_TEMP/message.txt"
       - uses: actions/upload-artifact@v4
         with:
@@ -138,8 +142,6 @@ jobs:
           name: touchris-${{ github.run_attempt }}-android-second-done
           path: ${{ runner.temp }}/message.txt
           retention-days: 1
-      - name: Play Practice without a network connection
-        run: python3 .github/scripts/touchris-android-crossplay.py practice
       - name: Save Android evidence
         if: always()
         uses: actions/upload-artifact@v4

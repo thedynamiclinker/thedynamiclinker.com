@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive the simulator build using rendered UI, HID input and the accessibility tree."""
+"""Drive the simulator build through native HID and read the visible WebKit board counters."""
 import argparse
 import json
 import os
@@ -79,13 +79,38 @@ def accessibility():
     raise ValueError("No simulator accessibility tree")
 
 
-def board_counts(tree):
-    text = json.dumps(tree, ensure_ascii=False)
-    values = [re.search(name + r" playfield,\s*(\d+) pairs? placed", text, re.I)
-              for name in ("Your", "Rival")]
+def display():
+    global display_file
+    if display_file is None:
+        container = Path(sim("get_app_container", DEVICE, BUNDLE, "data"))
+        display_file = container / "tmp" / "touchris-display.json"
+    try:
+        state = json.loads(display_file.read_text())
+        if 0 <= time.time() - state["time"] <= 3:
+            return state
+    except (FileNotFoundError, ValueError, KeyError):
+        pass
+    return {}
+
+
+display_file = None
+
+
+def board_counts(state):
+    labels = [state.get(key, "") for key in ("mine", "rival")]
+    values = [re.match(name + r" playfield,\s*(\d+) pairs? placed", label, re.I)
+              for name, label in zip(("Your", "Rival"), labels)]
     if all(values):
         return tuple(int(v.group(1)) for v in values)
-    return None
+
+
+def press(action):
+    state = display()
+    point = state.get("controls", {}).get(action)
+    if not point:
+        raise AssertionError(f"No visible {action} control in foreground")
+    x, y = (round(n + offset) for n, offset in zip(point, state["origin"]))
+    tap(x, y)
 
 
 def wait_counts(fn, description, timeout):
@@ -93,8 +118,7 @@ def wait_counts(fn, description, timeout):
     last = None
     while time.monotonic() < deadline:
         try:
-            tree = accessibility()
-            last = board_counts(tree)
+            last = board_counts(display())
             if last is not None and fn(*last):
                 return last
         except (subprocess.SubprocessError, ValueError) as exc:
@@ -125,14 +149,11 @@ def join(code):
     sim("openurl", DEVICE, BASE + "?room=" + code)
     word("Open in TouchRis 2", "safari-invitation", click=True, seconds=85,
          allow_dialogs=("Continue", "Not Now", "Start Browsing", "Use Safari"))
-    word("Join room", "native-invitation", seconds=65, allow_dialogs=("Open",))
-    # Safari also has a Join room control. Verify that the application receiving the URL is
-    # foreground and the native form contains the untouched invitation before consuming it.
-    deadline = time.monotonic() + 40
+    # Only the foreground native app writes this state, taken from its visible join field.
+    deadline = time.monotonic() + 65
     while time.monotonic() < deadline:
-        tree = accessibility()
-        content = json.dumps(tree, ensure_ascii=False)
-        if code in content and "Join room" in content and "Open in TouchRis 2" not in content:
+        if display().get("invite") == code:
+            capture("native-prefilled-invitation")
             break
         image = capture("native-confirmation")
         confirm = locate(image, "=Open")
@@ -140,7 +161,7 @@ def join(code):
             tap(*confirm)
         time.sleep(.4)
     else:
-        raise AssertionError("The prefilled native confirmation did not open from Safari")
+        raise AssertionError("The native app did not display the exact shared code from Safari")
     word("Join room", "accept-invite", click=True)
 
 
@@ -148,7 +169,8 @@ def practice():
     word("Practice", "practice-home", click=True)
     own, rival = wait_counts(lambda *_: True, "Expected two Practice playfields", 35)
     # One native control locks the player's pair while the practice rival takes its turn.
-    call(AXE, "key", "44", "--udid", DEVICE)
+    capture("practice-before-drop")
+    press("drop")
     mine, theirs = wait_counts(lambda a, b: a > own and b > rival, "Practice player and rival did not advance", 25)
     print(f"iOS Practice board {own} -> {mine}; computer board {rival} -> {theirs}.")
     capture("practice-boards")
@@ -159,10 +181,9 @@ def practice():
 
 def play():
     own, rival = wait_counts(lambda *_: True, "Expected two native playfields", 120)
-    # Both ranks are read from visible native WebKit accessibility. Spread the drops to avoid
-    # ending a live game while the other runner is collecting its board.
-    for key in (80, 44, 79, 44, 79, 44):
-        call(AXE, "key", str(key), "--udid", DEVICE)
+    # Tap the visible controls at their rendered locations, distributing the three pairs.
+    for action in ("left", "drop", "right", "drop", "right", "drop"):
+        press(action)
     placed, replicated = wait_counts(lambda a, b: a >= own + 3 and b >= 3,
                                       "Hard drops or rival snapshots did not arrive", 60)
     print(f"iOS board {own} -> {placed} pairs; rival {rival} -> {replicated}.")
@@ -206,6 +227,7 @@ try:
 except Exception:
     try:
         capture("failure")
+        (EVIDENCE / "failure-display.json").write_text(json.dumps(display(), ensure_ascii=False))
         (EVIDENCE / "failure-accessibility.json").write_text(json.dumps(accessibility(), ensure_ascii=False))
     except Exception as evidence_error:
         print(f"Could not save all simulator diagnostics: {evidence_error}", file=sys.stderr)
