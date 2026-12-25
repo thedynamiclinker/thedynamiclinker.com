@@ -24,6 +24,7 @@ hint=s=>'<p>'+s+'</p>',title=s=>'<h2>'+s+'</h2>',kicker=s=>'<div class="kicker">
 line=(t,n,b)=>'<div class="line"><div class="desc">'+esc(t)+hint(esc(n))+'</div>'+b+'</div>';
 const nav=document.querySelector('nav');nav.innerHTML=tabs.map(t=>btn(t,icon(t)+t)).join('');
 let p,plan,tab='Design',mode='art',back=false,tool='Pen',ink=2,size=13,manual=false,undo=[],redo=[],stroke,saveTimer,msgTimer,draftDirty=false,sheetExit=null;
+const main=document.querySelector('main');
 const surface=new Fabric.Surface($('view'),pointer);
 // Keep extensions separate from the saved textile. Route their design edits
 // through the same validation, history and autosave as the hand controls.
@@ -109,7 +110,10 @@ function updateMode(){
  if(mode==='art')back=false;
  surface.pan=!(tab==='Draw'&&tool!=='Move');surface.cross=tab==='Inspect'&&!manual;
  surface.set(p,plan,mode,back);
- document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+ document.querySelectorAll('[data-mode]').forEach(b=>{
+   const active=b.dataset.mode===mode;
+   b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));
+ });
  LoomControls.clear();$('backface').textContent=back?'Back':'Front';$('backface').classList.toggle('on',back);
  $('tile').classList.toggle('on',!!surface.showGrid);readout();LoomControls.render()
 }
@@ -122,11 +126,21 @@ function changeTab(t,m,side=back){
  refresh(true);
 }
 function refresh(reset=false){
- const scroll=panel.scrollTop;
- nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act===tab));
+ const browse=tab!=='Draw'&&tab!=='Inspect';
+ const scroll=(main.classList.contains('browse')?main:panel).scrollTop;
+ const optionsOpen=!reset&&$('design-options')?.open;
+ main.classList.toggle('browse',browse);
+ surface.setInteractive(!browse);
+ $('view').setAttribute('aria-label',browse?'Pattern preview':tab==='Draw'?'Pattern drawing area':'Pattern inspector');
+ nav.querySelectorAll('button').forEach(b=>{
+   const active=b.dataset.act===tab;
+   b.classList.toggle('on',active);
+   if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+ });
  panel.innerHTML=({Design:designPanel,Draw:drawPanel,Weave:weavePanel,Inspect:inspectPanel,Export:exportPanel})[tab]();
  updateMode();extensions.mount(panel,tab);
- panel.scrollTop=reset?0:scroll
+ if(optionsOpen&&$('design-options'))$('design-options').open=true;
+ (browse?main:panel).scrollTop=reset?0:scroll
 }
 $('modes').onclick=e=>{
  const m=e.target.closest('button')?.dataset.mode;if(!m||!p)return;
@@ -137,6 +151,7 @@ $('modes').onclick=e=>{
  else{mode=m;refresh()}
 };
 $('backface').onclick=()=>{if(mode==='art'){mode='cloth';if(tab==='Draw')tab='Inspect'}back=!back;refresh()};
+$('explore').onclick=()=>{changeTab('Inspect',mode,back);nav.querySelector('[aria-current]').focus({preventScroll:true})};
 $('fit').onclick=()=>{surface.showGrid=false;surface.home();updateMode()};
 $('out').onclick=()=>surface.magnify(surface.zoom/2);
 $('in').onclick=()=>surface.magnify(surface.zoom*2);
@@ -158,14 +173,16 @@ window.addEventListener('loom-image',e=>{
 window.loomBack=()=>{if(guideBack)return guideBack();if(!mask.hidden){hide();return true}if(tab!=='Design'){changeTab('Design');return true}flush();return false};
 window.addEventListener('loom-export',e=>{if(e.detail.status==='saved')message('Saved '+e.detail.name);if(e.detail.status==='error')message('Export failed. Try another folder.')});
 function designPanel(){
- return btn('hello','<span><b>Hello World</b> · Photo to woven wrap</span><span aria-hidden="true">→</span>','hello')+kicker(esc(p.product)+' · '+p.width+' × '+p.length+' cm')+
-  row('<h1>'+esc(p.name)+'</h1>',btn('details','Details','link'))+
-  hint(p.art.palette.length+' regions · '+p.mmW+' × '+p.mmH+' mm repeat · '+fmt(p.nx*p.ny)+' crossings')+
+ return row('<h1>'+esc(p.name)+'</h1>',btn('details','Project details','link'))+
+  hint(esc(p.product)+' · '+p.width+' × '+p.length+' cm')+
   spread(btn('open',icon('open')+' Open image','primary'),btn('layout',icon('tile')+' Layout'))+
+  btn('hello','<span><b>Hello World</b> · Photo to woven wrap</span><span aria-hidden="true">→</span>','hello')+
+  '<details id="design-options"><summary>Samples and settings</summary>'+
   spread(btn('new','Blank tile'),btn('study','Line study'),btn('ice','Ice Plum'))+
-  hint('Open artwork, a photo, a weave BMP, an indexed TIFF or a saved project. Pinch to zoom, drag to pan. Tap the four squares to check joins.')+
-  block(row(title('Mill settings'),btn('spec','Set sizes','link'))+hint(esc(p.fiber)+' · '+p.gsm+' g/m² · '+round(p.nx*10/p.mmW)+' ends/cm · '+round(p.ny*10/p.mmH)+' picks/cm'))+
-  btn('help','How to make a first sample','full')
+  block(row(title('Mill settings'),btn('spec','Set sizes','link'))+
+    hint(esc(p.fiber)+' · '+p.gsm+' g/m² · '+round(p.nx*10/p.mmW)+' ends/cm · '+round(p.ny*10/p.mmH)+' picks/cm')+
+    hint(p.art.palette.length+' regions · '+p.mmW+' × '+p.mmH+' mm repeat · '+fmt(p.nx*p.ny)+' crossings'))+
+  btn('help','How to make a first sample','full')+'</details>'
 }
 function swatches(){
  return '<div class="swatches">'+p.art.palette.map((c,i)=>btn('ink:'+i,'',i===ink?'chosen':'').replace('<button','<button title="Region '+(i+1)+'" aria-label="Region '+(i+1)+'" style="background:'+c+'"')).join('')+(p.art.palette.length<8?btn('add','+','link'):'')+'</div>'
@@ -238,11 +255,10 @@ function pointer(stage,pt){
      if(Object.keys(overrides).length>150000)return message('Manual edit limit reached.');
      apply({...p,overrides});return;
    }
-   if(tab!=='Inspect'&&tab!=='Draw'){tab='Inspect';if(mode==='art')mode='cloth';refresh(true)}
    return
  }
- if(tab!=='Draw'||surface.pan)return;
  if(stage==='cancel'){stroke=null;surface.invalidate();surface.request();return}
+ if(tab!=='Draw'||surface.pan)return;
  const {art}=p,{w,h}=art;
  if(stage==='start'){
    const {x,y}=pixel(pt,art),pos=y*w+x;
@@ -468,7 +484,7 @@ function goToThread(){
  },'Go')
 }
 function menu(){
- modal('Optimal',kicker('Local studio · v1.6.0')+btn('hello','Hello World · Photo to woven wrap →','hello')+
+ modal('Optimal',kicker('Local studio')+btn('hello','Hello World · Photo to woven wrap →','hello')+
   line('Factories','Choose contacts and copy their emails',btn('factories','Browse mills'))+
   line('Open file','Artwork, weave or saved project',btn('open','Browse'))+
   line('Save editable copy','Keep pattern, setup and manual changes',btn('download:optimal','Save'))+
@@ -481,7 +497,7 @@ function menu(){
 function help(){
  modal('From sketch to sample',[
  ['1   Start with an image','Choose Open image for photos, generated artwork, line drawings, SVG, 8-bit indexed TIFF, 1-bit BMP or an Optimal project. Export PNG from your image generator for a predictable import. Choose Ink for dark pencil on white paper. Crop shadows or borders. Color mode separates up to eight regions. Tone and Ink use the two sliders to split the drawing into three regions.'],
- ['2   Plan the repeat','Choose Full tile for a seamless design. Mirror when opposite edges do not meet. Use spaced or staggered motifs for isolated objects. Four squares shows the boundaries. Tap the zoom number to reset. Layout changes move the artwork and clear manual lift edits. Use Undo to restore.'],
+ ['2   Plan the repeat','Choose Full tile for a seamless design. Mirror when opposite edges do not meet. Use spaced or staggered motifs for isolated objects. Choose Inspect pattern to pan or pinch. The four squares show repeat boundaries. Tap the zoom number to reset. Layout changes move the artwork and clear manual lift edits. Use Undo to restore.'],
  ['3   Retouch','Draw with your finger or a stylus. Pinch with two fingers, or use Move. Pick samples an existing region. The fill tool follows a connected region across repeat edges. Use Edit region to recolor or merge. A project saves the indexed artwork after conversion. Keep the original image for retracing.'],
  ['4   Specify the fabric','Under Design, set Details. Under Weave, enter the repeat dimensions and usable ends and picks from your mill. Assign one binding per region. Match bindings uses five-end structures for the two yarns. Changing binding assignments retains pinned lifts until cleared.'],
  ['5   Inspect','Cloth illustrates the two yarns. Back mirrors the fabric and swaps the visible yarn. Inspect shows the front coordinates. Check floats on both sides and at joins. An unbound thread needs correction. Use Flip lifts at high zoom for individual exceptions.'],

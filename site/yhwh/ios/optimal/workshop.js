@@ -378,7 +378,7 @@ const Mini=(()=>{
  }
 
 
-
+ 
  return {validate,bind,restore};
 })();
 /* end mini-programs */
@@ -387,7 +387,7 @@ const Mini=(()=>{
 // presentation rules. Native file handles, rows and paths never enter state.
 const FolderCards=(()=>{
  const pageSize=50;
-
+ 
  function validate(b){
   fields(b,'type label glob title subtitle action wide');
   if(b.glob===undefined)b.glob='*';
@@ -628,7 +628,7 @@ const Plugins=(()=>{
  };
  const ident=k=>typeof k==='string'&&/^[A-Za-z][a-zA-Z0-9_]{0,47}$/.test(k)&&!(k in {});
  const device={location:'Use approximate location',readText:'Choose text file',saveText:'Save text file',shareText:'Review and share text',scanFolder:'Choose folder to scan'};
-
+ 
  function validateBlock(b){
    fields(b,'type key init code wide');
    fail(ident(b.key)&&typeof b.code==='string'&&b.code.trim().length>0&&b.code.length<=48000,'A plugin needs a unique key and a JS function body under 48,000 characters.');
@@ -1416,7 +1416,10 @@ function restyle(){
   }else{
     show('#counter','showCounter');show('#panel .hello','showTutorial');
     put('#stage','background-color',opt.canvas);
-    if(opt.canvasPercent!==undefined&&window.innerWidth<740)put('#work','flex-basis',opt.canvasPercent+'vh');
+    if(opt.canvasPercent!==undefined&&window.innerWidth<740){
+      put('main:not(.browse) #work','flex-basis',opt.canvasPercent+'vh');
+      put('#work','--preview-height','max(100px, calc('+opt.canvasPercent+'vh - 96px))');
+    }
   }
   document.querySelectorAll('nav button').forEach((b,i)=>{
     const t=family?names(b.dataset.tab||'tab'):b.dataset.act;

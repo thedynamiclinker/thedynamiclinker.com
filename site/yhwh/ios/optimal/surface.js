@@ -72,6 +72,13 @@ const Fabric=(()=>{
      for(const ev of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])c.addEventListener(ev,e=>this.pointer(e));
      this.observer=new ResizeObserver(()=>this.request());this.observer.observe(c);
    }
+   setInteractive(enabled){
+     if(this.interactive===enabled)return;
+     this.interactive=enabled;
+     if(this.drag==='paint')this.handler('cancel');
+     for(const id of this.points.keys())if(this.c.hasPointerCapture(id))this.c.releasePointerCapture(id);
+     this.points.clear();this.drag=null;this.tapped=false;
+   }
    invalidate(){this.img=null}
    request(){if(this.pending)return;this.pending=true;requestAnimationFrame(()=>{this.pending=false;if(this.p)this.draw()})}
    set(p,plan,mode,back){
@@ -118,7 +125,7 @@ const Fabric=(()=>{
    home(z=1){this.cx=.5;this.cy=.5;this.magnify(z)}
    coord(p){const g=this.geo(),x=g.x+p.x/g.W,y=g.y+p.y/g.H;return {x:this.back?1-x:x,y}}
    pointer(e){
-    if(!this.p)return;e.preventDefault();
+    if(!this.interactive||!this.p)return;e.preventDefault();
     const c=this.c,r=c.getBoundingClientRect(),a={x:e.clientX-r.left,y:e.clientY-r.top},id=e.pointerId,pts=this.points;
     const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
     if(e.type==='pointerdown'){
