@@ -36,6 +36,8 @@ jobs:
         run: |
           unzip -q site/yhwh/ios/TouchRis2-Xcode.zip -d "$RUNNER_TEMP/source"
           bash .github/scripts/touchris-simulator.sh "$RUNNER_TEMP/source/TouchRis2" --prepare
+      - name: Verify Practice and its rival on the iPhone
+        run: python3 .github/scripts/touchris-ios-crossplay.py practice
       - name: Wait for the Android phone and create a native iOS invitation
         run: |
           bash .github/scripts/touchris-wait-artifact.sh android-ready Android

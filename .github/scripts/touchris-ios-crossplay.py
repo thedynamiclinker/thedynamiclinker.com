@@ -144,6 +144,19 @@ def join(code):
     word("Join room", "accept-invite", click=True)
 
 
+def practice():
+    word("Practice", "practice-home", click=True)
+    own, rival = wait_counts(lambda *_: True, "Expected two Practice playfields", 35)
+    # One native control locks the player's pair while the practice rival takes its turn.
+    call(AXE, "key", "44", "--udid", DEVICE)
+    mine, theirs = wait_counts(lambda a, b: a > own and b > rival, "Practice player and rival did not advance", 25)
+    print(f"iOS Practice board {own} -> {mine}; computer board {rival} -> {theirs}.")
+    capture("practice-boards")
+    sim("terminate", DEVICE, BUNDLE)
+    sim("launch", DEVICE, BUNDLE)
+    word("Play with a friend", "home-after-practice")
+
+
 def play():
     own, rival = wait_counts(lambda *_: True, "Expected two native playfields", 120)
     # Both ranks are read from visible native WebKit accessibility. Spread the drops to avoid
@@ -176,6 +189,7 @@ sub = parser.add_subparsers(dest="command", required=True)
 sub.add_parser("host").add_argument("path", type=Path)
 sub.add_parser("join").add_argument("code")
 sub.add_parser("play")
+sub.add_parser("practice")
 sub.add_parser("leave")
 args = parser.parse_args()
 try:
@@ -183,6 +197,8 @@ try:
         host(args.path)
     elif args.command == "join":
         join(args.code)
+    elif args.command == "practice":
+        practice()
     elif args.command == "play":
         play()
     else:

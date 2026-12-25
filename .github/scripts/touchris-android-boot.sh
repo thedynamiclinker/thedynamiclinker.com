@@ -4,20 +4,40 @@ set -euo pipefail
 sdk="${ANDROID_HOME:?Android SDK required}"
 export PATH="$sdk/platform-tools:$sdk/emulator:$PATH"
 printf '%s\n' "$sdk/platform-tools" "$sdk/emulator" >> "$GITHUB_PATH"
+export ANDROID_USER_HOME="$RUNNER_TEMP/touchris-android-user"
+export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+printf 'ANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\n' \
+  "$ANDROID_USER_HOME" "$ANDROID_EMULATOR_HOME" "$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+mkdir -p "$ANDROID_AVD_HOME"
 avd=touchris
+device="$ANDROID_AVD_HOME/$avd.avd"
 image='system-images;android-35;google_apis;x86_64'
 log="$RUNNER_TEMP/touchris-android-evidence"
 mkdir -p "$log"
 sudo chmod a+rw /dev/kvm
 "$sdk/cmdline-tools/latest/bin/sdkmanager" --install platform-tools emulator "$image"
-echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd --name "$avd" --device pixel_6 --package "$image" --force
+echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd \
+  --name "$avd" --device pixel_6 --package "$image" --path "$device" --force
+test -s "$device/config.ini"
+# The SDK command-line tools and emulator can select different user config roots.
+# Anchor the AVD descriptor in the exact directory the emulator will search.
+printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$device" > "$ANDROID_AVD_HOME/$avd.ini"
+"$sdk/emulator/emulator" -list-avds | tee "$log/avds.txt"
+grep -Fx "$avd" "$log/avds.txt"
 adb start-server
 nohup "$sdk/emulator/emulator" -avd "$avd" -port 5554 -no-window -no-audio -no-boot-anim \
   -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none -cores 2 \
   > "$log/emulator.log" 2>&1 < /dev/null &
+emulator_pid=$!
 export ANDROID_SERIAL=emulator-5554
 echo "ANDROID_SERIAL=$ANDROID_SERIAL" >> "$GITHUB_ENV"
-timeout 180 adb wait-for-device
+for ((i=0; i<90; i++)); do
+  if ! kill -0 "$emulator_pid" 2>/dev/null; then tail -80 "$log/emulator.log"; exit 1; fi
+  if [[ "$(adb get-state 2>/dev/null || true)" == device ]]; then break; fi
+  sleep 2
+done
+if [[ "$(adb get-state 2>/dev/null || true)" != device ]]; then tail -80 "$log/emulator.log"; exit 1; fi
 for ((i=0; i<120; i++)); do
   [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]] && break
   sleep 2
