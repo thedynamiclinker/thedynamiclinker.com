@@ -491,7 +491,7 @@ function menu(){
   line('Save editable copy','Keep pattern, setup and manual changes',btn('download:optimal','Save'))+
   line('Start fresh','Create an empty design',btn('new','New'))+
   line('Ice Plum','Original 35 cm repeat',btn('ice','Open'))+
-  line('Angora Rabbit','The Optimal rabbit in staggered rows',btn('angora','Open'))+
+  line('Angora Rabbit','Angora rabbits, carrots and timothy hay',btn('angora','Open'))+
   line('Plum study','Practice with line art',btn('study','Try'))+
   btn('help','How Optimal works','full')+
   hint('The current design is saved locally. Save a project file before starting another if you want to keep both.'))

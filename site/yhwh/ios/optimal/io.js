@@ -62,7 +62,7 @@ const IO=(()=>{
    const art=Trace.convert(pixels,{mode:'color',colors:8,clean:0});
    const p=Project.newProject(art,'Angora Rabbit');
    p.mmH=p.mmW*art.h/art.w;
-   p.ny=760;
+   p.ny=5*Math.round(p.ny*art.h/art.w/5);
    // Keep the middle shade on the same five-end diagonal as the other four.
    // Two rows use 3/5 lifts, three use 2/5, so the binding points line up at joins.
    p.bindings[2]={name:'Mixed 2/5 and 3/5',size:5,bits:'11000'+'10011'+'01100'+'11001'+'00110'};
