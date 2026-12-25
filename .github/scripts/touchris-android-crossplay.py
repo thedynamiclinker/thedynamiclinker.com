@@ -112,11 +112,23 @@ def host(output):
 def join(code):
     if not CODE.fullmatch(code):
         raise ValueError("Invalid room invitation code")
-    # Target the installed package so the test also covers WebView before Android's
-    # asynchronous domain verification has completed on a freshly created emulator.
     url = GAME + "?room=" + code
-    adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW",
-        "-c", "android.intent.category.BROWSABLE", "-d", url, "-p", PACKAGE)
+    intent = ["-a", "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE", "-d", url]
+    resolve = ["shell", "cmd", "package", "resolve-activity", "--brief"]
+    system_handler = adb(*resolve, *intent).decode().strip()
+    native_handler = adb(*resolve, *intent, "-p", PACKAGE).decode().strip()
+    if PACKAGE + "/" not in native_handler:
+        raise AssertionError("Installed APK did not resolve the HTTPS room intent: " + native_handler)
+    association = adb("shell", "pm", "get-app-links", PACKAGE).decode(errors="replace")
+    (EVIDENCE / "android-app-links.txt").write_text(
+        f"System handler: {system_handler}\nPackage handler: {native_handler}\n{association}")
+    if PACKAGE + "/" in system_handler:
+        print("Android verified the domain and selected TouchRis 2 automatically.")
+        adb("shell", "am", "start", "-W", *intent)
+    else:
+        # A preview build can be verified before its public domain statement is deployed.
+        print("Android resolved the native game's manifest. Current default: " + system_handler)
+        adb("shell", "am", "start", "-W", *intent, "-p", PACKAGE)
     control_now = wait(lambda nodes: find(nodes, r"^Join room$") if
                        any(code in label for n in nodes for label in labels(n)) else None,
                        "the received invitation code and Join room button")
