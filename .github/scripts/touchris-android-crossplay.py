@@ -50,6 +50,8 @@ def wait(find_value, description, seconds=95):
             last = " | ".join(x for node in nodes for x in labels(node) if x)[:1100]
         except (subprocess.SubprocessError, OSError, ET.ParseError) as err:
             last = str(err)
+            if subprocess.run(["adb", "get-state"], capture_output=True, timeout=5).returncode:
+                raise RuntimeError("The Android emulator disconnected") from err
         time.sleep(.3)
     raise AssertionError(f"Timed out waiting for {description}. Last visible UI: {last}")
 
@@ -215,15 +217,17 @@ def main():
             leave()
             print("Returned to the native home screen after offline Practice.", flush=True)
         finally:
-            adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
-            adb("shell", "svc", "wifi", "enable")
-            adb("shell", "svc", "data", "enable")
+            if subprocess.run(["adb", "get-state"], capture_output=True, timeout=5).returncode == 0:
+                adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
+                adb("shell", "svc", "wifi", "enable")
+                adb("shell", "svc", "data", "enable")
 
 
 if __name__ == "__main__":
     try:
         main()
     except Exception:
-        capture("failure")
-        (EVIDENCE / "logcat.txt").write_bytes(adb("logcat", "-d", "-t", "700"))
+        if subprocess.run(["adb", "get-state"], capture_output=True, timeout=5).returncode == 0:
+            capture("failure")
+            (EVIDENCE / "logcat.txt").write_bytes(adb("logcat", "-d", "-t", "700"))
         raise

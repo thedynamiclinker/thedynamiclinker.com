@@ -142,6 +142,17 @@ jobs:
           name: touchris-${{ github.run_attempt }}-android-second-done
           path: ${{ runner.temp }}/message.txt
           retention-days: 1
+      - name: Capture emulator diagnostics
+        if: failure()
+        run: |
+          out="$RUNNER_TEMP/touchris-android-evidence"
+          mkdir -p "$out"
+          systemctl show touchris-android-emulator -p ActiveState,SubState,Result,ExecMainCode,ExecMainStatus,MemoryPeak > "$out/service.txt" || true
+          sudo journalctl -u touchris-android-emulator --no-pager -n 100 > "$out/service-log.txt" || true
+          sudo journalctl -k --no-pager | grep -Ei 'oom|out of memory|killed process|segfault|qemu|emulator' | tail -100 > "$out/kernel.txt" || true
+          free -h > "$out/memory.txt"
+          df -h "$RUNNER_TEMP" > "$out/disk.txt"
+          adb devices -l > "$out/adb-devices.txt" || true
       - name: Save Android evidence
         if: always()
         uses: actions/upload-artifact@v4

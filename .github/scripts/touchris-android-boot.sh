@@ -20,20 +20,30 @@ sudo chmod a+rw /dev/kvm
 echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd \
   --name "$avd" --device pixel_6 --package "$image" --path "$device" --force
 test -s "$device/config.ini"
+# Keep SwiftShader's framebuffers and the guest heap small for a hosted runner.
+sed -i -E '/^(hw.lcd.(height|width|density)|hw.ramSize|vm.heapSize)[[:space:]]*=/d' "$device/config.ini"
+printf '%s\n' 'hw.lcd.width=720' 'hw.lcd.height=1280' 'hw.lcd.density=280' \
+  'hw.ramSize=2048' 'vm.heapSize=192' >> "$device/config.ini"
 # The SDK command-line tools and emulator can select different user config roots.
 # Anchor the AVD descriptor in the exact directory the emulator will search.
 printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$device" > "$ANDROID_AVD_HOME/$avd.ini"
 "$sdk/emulator/emulator" -list-avds | tee "$log/avds.txt"
 grep -Fx "$avd" "$log/avds.txt"
 adb start-server
-nohup "$sdk/emulator/emulator" -avd "$avd" -port 5554 -no-window -no-audio -no-boot-anim \
-  -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none -cores 2 \
-  > "$log/emulator.log" 2>&1 < /dev/null &
-emulator_pid=$!
+# Keep the emulator in its own service across Actions steps and record its exit status.
+unit=touchris-android-emulator
+sudo systemd-run --unit="$unit" --uid="$(id -u)" --gid="$(id -g)" --service-type=exec \
+  --setenv="HOME=$HOME" --setenv="PATH=$PATH" --setenv="ANDROID_HOME=$sdk" \
+  --setenv="ANDROID_USER_HOME=$ANDROID_USER_HOME" --setenv="ANDROID_AVD_HOME=$ANDROID_AVD_HOME" \
+  --setenv="ANDROID_EMULATOR_HOME=$ANDROID_EMULATOR_HOME" \
+  --property="StandardOutput=append:$log/emulator.log" --property=StandardError=inherit \
+  "$sdk/emulator/emulator" -avd "$avd" -port 5554 -no-window -no-audio -no-boot-anim \
+  -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -cores 2 -memory 2048 \
+  -camera-back none -camera-front none
 export ANDROID_SERIAL=emulator-5554
 echo "ANDROID_SERIAL=$ANDROID_SERIAL" >> "$GITHUB_ENV"
 for ((i=0; i<90; i++)); do
-  if ! kill -0 "$emulator_pid" 2>/dev/null; then tail -80 "$log/emulator.log"; exit 1; fi
+  if ! systemctl is-active --quiet "$unit"; then tail -80 "$log/emulator.log"; exit 1; fi
   if [[ "$(adb get-state 2>/dev/null || true)" == device ]]; then break; fi
   sleep 2
 done
