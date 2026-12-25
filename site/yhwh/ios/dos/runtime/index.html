@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DOS</title>
+<style>
+:root { color-scheme: dark; font: 16px system-ui, sans-serif; background: black; color: #eee; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+#viewport { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+#picture { min-width: 100%; min-height: 100%; width: max-content; display: grid; place-items: center; }
+#viewport.text #picture { align-items: start; padding-top: 5px; }
+canvas { background: black; image-rendering: pixelated; touch-action: none; display: block;
+  -webkit-tap-highlight-color: transparent; }
+canvas:focus { outline: none; }
+#viewport.pannable canvas { touch-action: pan-x pan-y; }
+nav { position: fixed; left: var(--edge-left, 0px); bottom: var(--edge-bottom, 0px);
+  max-width: calc(100% - 48px - var(--edge-left, 0px) - var(--edge-right, 0px)); display: flex; gap: 4px;
+  padding: 4px; background: #141414ef; overflow-x: auto; border-radius: 0 6px 0 0; }
+nav[hidden] { display: none; }
+button { min-height: 42px; padding: 0 .75em; color: #ededed; background: #292929; font: inherit;
+  border: 1px solid #494949; border-radius: 4px; white-space: nowrap; }
+#controls-toggle { position: fixed; right: var(--edge-right, 0px); bottom: var(--edge-bottom, 0px); width: 48px; height: 48px; padding: 0;
+  display: grid; place-items: center; background: transparent; border: 0; }
+#controls-toggle span { display: grid; place-items: center; width: 27px; height: 24px; border-radius: 12px;
+  background: #242424d9; color: white; border: 1px solid #777; font: bold 18px/1 system-ui, sans-serif; }
+#status { position: fixed; left: 8px; top: 8px; max-width: calc(100% - 16px); background: #151515;
+  color: white; border-radius: 3px; padding: 5px 8px; margin: 0; pointer-events: none; }
+#status:empty { display: none; }
+#checkpoint-panel { width: min(30rem, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; border: 1px solid #777;
+  border-radius: 8px; padding: 14px; background: #141414; color: #eee; }
+#checkpoint-panel::backdrop { background: #000a; }
+#checkpoint-panel header, #checkpoint-panel .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#checkpoint-panel header { justify-content: space-between; }
+#checkpoint-panel h2 { font-size: 1.15rem; margin: 0; }
+#checkpoint-panel label { display: block; margin: .7rem 0 .25rem; }
+#checkpoint-panel input, #checkpoint-panel select { box-sizing: border-box; width: 100%; min-height: 42px; padding: 4px 8px; font: inherit; }
+#checkpoint-panel .actions { margin-top: .45rem; }
+#checkpoint-status { min-height: 1.3em; margin: .6rem 0 0; }
+#checkpoint-last { margin: .25rem 0; color: #ccc; font-size: .9rem; }
+</style>
+<link rel="manifest" href="../app.webmanifest">
+<link rel="apple-touch-icon" href="../icon-180.png"><meta name="theme-color" content="#11151b">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="host.css"></head>
+<body>
+<div id="viewport"><div id="picture"><canvas aria-label="DOS display" tabindex="0"></canvas></div></div>
+<nav id="tools" aria-label="DOS controls">
+  <button id="escape">Esc</button><button id="f5">F5</button>
+  <button id="zoom" aria-pressed="false">Zoom</button>
+  <button id="checkpoints" aria-haspopup="dialog">Checkpoints</button>
+  <button id="save">Save drive</button>
+  <button id="sound" aria-pressed="false">Sound</button>
+</nav>
+<button id="controls-toggle" aria-label="Hide controls" aria-expanded="true" aria-controls="tools"><span aria-hidden="true">⋯</span></button>
+<p id="status" role="status">Starting DOS…</p>
+<dialog id="checkpoint-panel" aria-labelledby="checkpoint-title">
+  <header><h2 id="checkpoint-title">Checkpoints</h2><button id="checkpoint-close">Close</button></header>
+  <p id="checkpoint-last">Waiting for DOS…</p>
+  <label for="checkpoint-name">New checkpoint name</label>
+  <input id="checkpoint-name" type="text" maxlength="80" autocomplete="off">
+  <div class="actions"><button id="checkpoint-create">Save checkpoint</button><button id="checkpoint-import">Import file</button></div>
+  <label for="checkpoint-list">Saved checkpoints</label>
+  <select id="checkpoint-list"></select>
+  <div class="actions"><button id="checkpoint-restore">Restore</button><button id="checkpoint-export">Export file</button><button id="checkpoint-delete">Delete</button></div>
+  <button id="checkpoint-retry" hidden>Resume automatic saving</button>
+  <p id="checkpoint-status" role="status" aria-live="polite"></p>
+</dialog>
+<script src="checkpoints.js"></script>
+<header id="web-toolbar"><button id="web-keyboard" type="button">Keyboard</button><button id="web-open-files" type="button">Files</button></header>
+<dialog id="web-files" aria-labelledby="web-files-heading">
+<h2 id="web-files-heading">Files</h2>
+<p><a href="https://www.mocagh.org/lucasfilm/loom-book.pdf#page=2" target="_blank" rel="noopener">Book of Patterns</a></p>
+<p id="web-install">In Safari, choose <b>Share → Add to Home Screen</b> to open DOS as an app.</p>
+<p id="web-offline" role="status">Preparing offline copy…</p>
+<form method="dialog"><button id="web-fullscreen" type="button">Full screen</button><button>Close</button></form></dialog>
+<input id="web-ime" type="text" aria-label="DOS keyboard" tabindex="-1" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter">
+<input id="web-import" type="file" hidden>
+<script src="storage.js"></script>
+<script src="vendor/emulators.js"></script>
+<script src="host.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+DOSBox as distributed by js-dos emulators 8.3.9 (GPL version 2).
+The browser API comes from the upstream npm release. The DOSBox worker and
+WebAssembly are built with shell-input.patch, build-checkpoint-worker.py and
+checkpoint-worker.js. These changes report the command prompt and active
+program to the host and implement whole-machine checkpoints shared by Android
+and iOS. Modified December 24, 2026.
+See LICENSE, LICENSE-core-js and LICENSE-browser-pack in this directory.
+
+The corresponding emulator source, source map and build information are included in
+android/vendor-src/ in the loom repository.
+https://github.com/notarealdeveloper/loom/tree/master/android/vendor-src
+
+Upstream browser/runtime and native engine revisions:
+https://github.com/js-dos/emulators/tree/d63fa891738b728fddaf5a913ffa5d3a14aefa54
+https://github.com/js-dos/dosbox/tree/98d1639f66ec91652f5661cf2f4df689721a73e0
