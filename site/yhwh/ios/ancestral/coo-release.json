@@ -1,5 +1,7 @@
 {
-  "source": "531e0d10d9f67a17af6b767e63381c47e4fc5ae7",
+  "source": "aefe44a42253545b10c6b4d5da3fa2399351cf5c",
+  "webSource": "aefe44a42253545b10c6b4d5da3fa2399351cf5c",
+  "nativeSource": "531e0d10d9f67a17af6b767e63381c47e4fc5ae7",
   "version": "0.17.0",
   "sha256": {
     "Ancestral-unsigned.ipa": "34ea219985239840df4042ef775dfe2f7b6df668e59b67c3e62d1126ce4704c3",
@@ -60,7 +62,7 @@
     "manifest.webmanifest": "92d174015cdd7ccf83c5641bbb45570739f5ec54bbdeca7417b377869752483d",
     "messaging.js": "f6362e0ac46abc2e2637d6432578d8132b377f0cab0a92ef28fc0f7ae512dc23",
     "style.css": "7ad99574ecdf766b62351069ae8361d6342e881a3ce5b9de86243d29802f2e46",
-    "sw.js": "a55f0e4df6808e75db885695bf8c6d1022eb3a02ca7c097fdc1f234982218e97",
+    "sw.js": "0a9e901491ad6e083424a81b1b8a5b82d3226a782488ddc6e6b19b7d8fa8e686",
     "workshop.css": "18dff0814b07c605206d601f9960baca3da1531f8229ecdbd6bf86f62e3e7b83",
     "workshop.js": "fe2b7526650291dbe34a1406c7de74326fc05e2f101a4fa0d252d3e53b2b255a"
   },
