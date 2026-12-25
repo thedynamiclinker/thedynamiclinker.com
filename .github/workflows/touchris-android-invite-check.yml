@@ -1,0 +1,31 @@
+name: Check Android invitation links
+on:
+  push:
+    branches: [touchris-preview-1-0-5]
+    paths:
+      - .github/workflows/touchris-android-invite-check.yml
+      - .github/scripts/touchris-android-link-check.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/scripts
+            releases/android
+          persist-credentials: false
+      - name: Install the published game on Android
+        run: bash .github/scripts/touchris-android-boot.sh
+      - name: Open a public room invitation
+        run: python3 .github/scripts/touchris-android-link-check.py link ABCD2345
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TouchRis-Android-link-handling
+          path: ${{ runner.temp }}/touchris-android-evidence
+          retention-days: 7
