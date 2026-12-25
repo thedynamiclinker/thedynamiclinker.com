@@ -1,0 +1,16 @@
+.prepare-photo .ph-modes,.prepare-photo .ph-tools{display:flex;gap:5px;align-items:stretch}
+.prepare-photo .ph-modes{background:#eeeee6;padding:4px;border-radius:12px}
+.prepare-photo .ph-modes button,.prepare-photo .ph-tools button{flex:1;min-width:0;font-size:14px;padding:6px 4px;min-height:43px}
+.prepare-photo .ph-modes button{border:0}
+.prepare-photo .ph-modes button:not(.on){background:none}
+.prepare-photo .ph-tools [data-photo="crop"]{flex:1.65}
+.prepare-photo .ph-tools [data-photo="rotate"]{flex:1.26}
+.prepare-photo p.ph-hint{margin:9px 0;font-size:15px;line-height:1.4}
+.prepare-photo .ph-frame{padding:22px;background:#ebe9e0;border-radius:14px;margin-bottom:10px;display:flex;align-items:center;justify-content:center}
+.prepare-photo .ph-layer{position:relative;line-height:0}
+.prepare-photo .ph-layer canvas{width:100%;display:block;height:auto;border-radius:0;box-shadow:0 1px 4px #15263122}
+.prepare-photo button.ph-dot{position:absolute;transform:translate(-50%,-50%);touch-action:none;width:44px;height:44px;min-height:44px;padding:0;border:0;background:none;cursor:grab}
+.prepare-photo button.ph-dot:before{content:'';width:17px;height:17px;border:3px solid white;border-radius:50%;background:#127067;box-shadow:0 1px 4px #172f4099}
+.prepare-photo button.ph-dot:active{cursor:grabbing}
+.prepare-photo button.ph-dot:active:before{background:#e8bf55}
+@media(max-width:345px){.prepare-photo .ph-tools button{font-size:13px}}

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 500 500" width="1000" height="1000">
+<title>Plum study • synthetic line-art input</title>
+<defs>
+ <path id="leaf" d="M0 0 Q-50 -51 7 -115 Q36 -66 0 0Z" fill="#c2c2c2"/>
+ <g id="blade">
+   <use xlink:href="#leaf"/>
+   <path d="M0 4 Q-16 -57 7 -115 M-4 -25 L-19 -50 M-6 -48 L9 -72 M-3 -71 L-11 -89"/>
+ </g>
+ <g id="stamen" stroke-width="3.3" fill="#343434">
+   <path d="M0 0 Q-5 -18 -12 -29 M0 0 Q5 -18 7 -38 M0 0 Q13 -16 17 -23" fill="none"/>
+   <circle cx="-12" cy="-29" r="3"/><circle cx="7" cy="-38" r="3.5"/><circle cx="17" cy="-23" r="2.8"/>
+ </g>
+ <g id="plum" fill="#fff">
+  <path d="M-39 -48 C-64 -102 26 -127 33 -57 C78 -89 127 -1 61 10 C106 58 22 117 0 56 C-26 114 -99 68 -59 13 C-132 7 -88 -83 -39 -48 Z"/>
+  <path d="M-39 -48 Q-30 -39 -21 -29 M33 -57 L22 -39 M61 10 L44 8 M0 56 L1 44 M-59 13 L-41 10" stroke-width="3"/>
+  <use xlink:href="#stamen"/><use xlink:href="#stamen" transform="rotate(72)"/><use xlink:href="#stamen" transform="rotate(144)"/><use xlink:href="#stamen" transform="rotate(216)"/><use xlink:href="#stamen" transform="rotate(288)"/>
+  <circle r="9"/>
+ </g>
+</defs>
+<rect width="500" height="500" fill="white"/>
+<g stroke="#303030" fill="none" stroke-width="5.7" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M70 446 Q157 354 178 304 C219 232 259 210 302 170 Q330 114 398 55 M77 452 Q154 381 189 312 Q226 237 309 177 Q351 108 398 55 M179 313 Q123 272 119 208 M248 223 Q312 251 384 213 M306 172 Q269 125 281 66"/>
+ <use xlink:href="#blade" transform="translate(137 367) rotate(-61) scale(.95)"/>
+ <use xlink:href="#blade" transform="translate(139 367) rotate(108) scale(.85)"/>
+ <use xlink:href="#blade" transform="translate(309 167) rotate(76)"/>
+ <use xlink:href="#blade" transform="translate(268 233) rotate(140) scale(1.1)"/>
+ <use xlink:href="#blade" transform="translate(123 253) rotate(-53) scale(.88)"/>
+ <use xlink:href="#plum" transform="translate(229 241) rotate(-22)"/>
+ <use xlink:href="#plum" transform="translate(113 158) rotate(21) scale(.78)"/>
+ <use xlink:href="#plum" transform="translate(398 220) rotate(49) scale(.69)"/>
+ <use xlink:href="#plum" transform="translate(278 83) rotate(4) scale(.52)"/>
+ <path d="M377 71 C356 43 398 7 412 44 C424 66 401 75 377 71Z M377 71 Q390 40 410 43 M369 57 L377 72 395 77" fill="white"/>
+</g>
+</svg>

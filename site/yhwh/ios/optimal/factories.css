@@ -1,0 +1,22 @@
+.factory-list{padding-top:14px}
+.factory-list .mill-tools,.mill-type{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.factory-list button{font-size:15px;min-height:44px;padding:7px}
+.factory-list .mill-tools{padding:6px 0;background:var(--paper);position:sticky;top:0;z-index:1}
+.factory-list button[data-mill=more]{background:var(--mint);color:var(--green);border-color:#abcab7}
+.mill-entry{border:1px solid var(--line);background:white;border-radius:15px;margin:3px 0 12px}
+.mill-entry.picked{border-color:var(--green);background:#edf6f0}
+.guide .mill-entry label{cursor:pointer;display:flex;align-items:flex-start;gap:12px;margin:0;padding:13px 12px 0}
+.guide .mill-entry input[type=checkbox]{flex:none;width:22px;height:22px;min-height:22px;margin:2px 0;padding:0}
+.guide .mill-entry label>span{flex:1;min-width:0}
+.mill-entry strong{display:block;font:650 18px/1.23 system-ui,sans-serif}
+.mill-entry small,.mill-detail,.mill-address{display:block;font-size:15px;font-weight:400;line-height:1.42;margin-top:4px}
+.mill-entry small{color:#4c626c}
+.mill-address{font-weight:630;color:var(--green);margin:7px 0}
+.mill-type{margin:1px 8px 2px 46px;font-size:13px;font-weight:620;color:var(--muted)}
+.guide .factory-actions{font:600 14px/1.3 system-ui,sans-serif;color:var(--green)}
+.guide .factory-actions textarea{font-size:14px;padding:5px 8px;min-height:35px;resize:none;word-break:normal;overflow-wrap:anywhere;margin:5px 0 0}
+.guide .factory-actions .gpair{margin:8px 0 0}
+.factory-actions button{font-size:16px;min-height:44px}
+.guide .factory-actions button.primary{flex:2.4}
+@media(max-height:530px){.guide .factory-actions textarea{height:35px}.factory-list .mill-tools{position:static}}
+@media(max-width:345px){.factory-list .mill-tools button{font-size:14px;padding:6px 5px}}

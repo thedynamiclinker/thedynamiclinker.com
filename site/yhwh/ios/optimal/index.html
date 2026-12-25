@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Optimal</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="guide.css"><link rel="stylesheet" href="photo.css"><link rel="stylesheet" href="assist.css"><link rel="stylesheet" href="factories.css"><link rel="stylesheet" href="workshop.css">
+</head>
+<body class="ws-loom">
+<header><button id="brand" aria-label="Open projects and help"><img src="optimal.webp" alt=""><span>Optimal<small id="doc">Opening Ice Plum…</small></span></button>
+<button id="loom-agent" aria-label="Connect agent" aria-haspopup="dialog" disabled>
+<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+<path fill="#172f40" d="M3 0h3v1h1v3h1V1h1V0h3v1h1v5h-1v1h1v1h1v2h1v3h-2v2h-2v1H4v-1H2v-2H0v-3h1V8h1V7h1V6H2V1h1Z"/>
+<path fill="#fffefa" d="M3 1h2v1h1v3h1v1h1V5h1V2h1V1h2v4h-1v2h-1v1h2v1h1v2h1v1h-2v2h-2v1H5v-1H3v-2H1v-1h1V9h1V8h2V7H4V5H3Z"/>
+<path fill="#ea9488" d="M4 2h1v3H4ZM10 2h1v3h-1ZM7 11h1v1H7Z"/>
+<path fill="#a0d3c4" d="M3 12h1v1h2v1h3v-1h2v-1h1v2h-2v1H5v-1H3Z"/>
+<path fill="#172f40" d="M4 9h1v2H4ZM10 9h1v2h-1ZM6 12h1v1H6ZM8 12h1v1H8Z"/>
+<path fill="#ffda77" d="M14 1h1v2h1v1h-1v2h-1V4h-1V3h1Z"/>
+</svg><span>Connect agent</span></button>
+<button class="icon" id="undo" title="Undo"></button><button class="icon" id="redo" title="Redo"></button><button id="save" class="icon" title="Save project"></button><button class="icon" id="more" title="Project menu"></button></header>
+<main>
+<section id="work">
+<div class="row bar">
+<div class="switch" id="modes"><button data-mode="art">Repeat</button><button data-mode="cloth">Cloth</button><button data-mode="lift">Lift plan</button></div>
+<button id="backface">Front</button>
+</div>
+<div id="stage"><canvas id="view"></canvas><div id="mark"></div><div id="floating"></div></div>
+<div class="row foot"><span id="counter"></span><div class="cluster"><button class="icon" id="out" title="Zoom out"></button><button id="fit" title="Fit one repeat">1×</button><button class="icon" id="in" title="Zoom in"></button><button class="icon" id="tile" title="Tile repeats"></button></div></div>
+</section>
+<section id="panel"></section>
+</main>
+<nav></nav>
+<input type="file" hidden id="file">
+<input type="file" hidden id="pick" accept="image/*,.optimal,.tif,.tiff,.bmp,.svg">
+<input type="file" hidden id="camera" accept="image/*" capture="environment">
+<div id="mask" hidden><article><div class="row" id="sheethead"><h2 id="sheettitle"></h2><button class="icon" id="x" title="Close"></button></div><div id="body"></div><div id="actions"></div></article></div>
+<div id="toast" hidden role="status"></div><div id="busy" hidden><strong></strong></div>
+<script src="engine.js"></script><script src="trace.js"></script><script src="project.js"></script>
+<script src="adacad.js"></script><script src="pack.js"></script><script src="surface.js"></script><script src="io.js"></script><script src="sample.js"></script><script src="yard.js"></script><script src="ee.js"></script>
+<script src="letter.js"></script><script src="photo.js"></script><script src="assist.js"></script><script src="factories.js"></script><script src="guide.js"></script>
+<script src="workshop.js"></script><script src="loom-changes.js"></script><script src="loom-controls.js"></script><script src="loom-agent.js"></script><script src="app.js"></script>
+</body></html>
