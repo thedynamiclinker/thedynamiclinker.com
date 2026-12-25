@@ -115,7 +115,12 @@ def update_catalog(page, icon):
     if page.count(BEGIN) == page.count(END) == 1:
         lo = page.index(BEGIN)
         hi = page.index(END, lo) + len(END)
-        return page[:lo] + card(icon).strip("\n") + page[hi:]
+        # The hub owns the family installation, source and setup links. Updating
+        # the files behind these stable URLs preserves its current card.
+        entry = page[lo:hi]
+        if all('href="' + path + '"' in entry for path in (ROUTE, "/yhwh/ios/" + IPA, "/yhwh/ios/" + PROJECT)):
+            return page
+        raise ValueError("The Ancestral download links on the COO page changed")
     if BEGIN in page or END in page or 'id="ancestral-title"' in page or page.count("  </main>") != 1:
         raise ValueError("COO catalog structure changed")
     return page.replace("  </main>", card(icon) + "  </main>", 1)
