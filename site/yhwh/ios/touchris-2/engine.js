@@ -280,6 +280,7 @@ export function planBotTurn(game) {
   const visited = new Set([key(game.active)]);
   const tested = new Set();
   let best = 0, bestScore = -Infinity;
+  let runnerUp = 0, runnerUpScore = -Infinity;
   for (let i = 0; i < reachable.length; i++) {
     const position = reachable[i].piece;
     const landed = landing(game.board, position);
@@ -290,9 +291,14 @@ export function planBotTurn(game) {
       lock(trial);
       const score = evaluate(trial, game.score, game.goals);
       if (score > bestScore) {
+        runnerUp = best;
+        runnerUpScore = bestScore;
         best = i;
         bestScore = score;
         if (score === Infinity) break;
+      } else if (score < bestScore && score > runnerUpScore) {
+        runnerUp = i;
+        runnerUpScore = score;
       }
     }
     for (const action of ['left', 'right', 'rotate']) {
@@ -302,12 +308,15 @@ export function planBotTurn(game) {
       reachable.push({ piece: moved, parent: i, action });
     }
   }
+  // Fox sometimes settles for the next-best safe landing. Always take an immediate win.
+  const relaxedTurn = game.pieces % 6 === 5 && Number.isFinite(runnerUpScore) && bestScore !== Infinity;
+  const target = relaxedTurn ? runnerUp : best;
   const moves = [];
-  for (let node = reachable[best]; node.parent >= 0; node = reachable[node.parent]) {
+  for (let node = reachable[target]; node.parent >= 0; node = reachable[node.parent]) {
     moves.push(node.action);
   }
   moves.reverse();
-  const piece = reachable[best].piece;
+  const piece = reachable[target].piece;
   const distance = landing(game.board, piece).y - piece.y;
   // One last down at the landing row locks this pair and spawns the next.
   for (let i = 0; i <= distance; i++) moves.push('down');

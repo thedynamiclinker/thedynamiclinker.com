@@ -56,6 +56,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.hostname === home) {
+      if (url.pathname === "/.well-known/assetlinks.json") {
+        const asset = new URL("/yhwh/android/touchris-assetlinks.json", url);
+        return env.ASSETS.fetch(new Request(asset, request));
+      }
       if (url.pathname === "/yhwh/ios/touchris-2/api/room") {
         return env.TOUCHRIS_ROOMS.getByName("rooms").fetch(request);
       }

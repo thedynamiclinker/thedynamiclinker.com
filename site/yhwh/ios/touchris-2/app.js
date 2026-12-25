@@ -44,7 +44,7 @@ const initialCode = url.searchParams.get('room');
 if (initialCode) {
   const code = initialCode.toUpperCase().trim();
   // An invite preview or someone opening an old link should never silently take the other seat.
-  if (/^[A-Z0-9]{8}$/.test(code)) view.setLinkCode(code);
+  if (/^[A-HJ-NP-Z2-9]{8}$/.test(code)) view.setLinkCode(code);
   else view.message('That room link is incomplete.');
 }
 window.lanternBack = () => {

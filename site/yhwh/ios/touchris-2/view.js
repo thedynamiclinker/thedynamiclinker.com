@@ -21,6 +21,52 @@ function stamp(ctx, rows, palette, x = 0, y = 0, size = 1) {
   });
 }
 
+// A pixel panorama of the harbor where the lanterns are made. Draw once at its native resolution.
+function drawHarbor(canvas) {
+  const ctx = canvas.getContext('2d');
+  const box = (color, x, y, w, h) => rect(ctx, color, x, y, w, h);
+  const bands = [[0,'#342737'],[23,'#56313f'],[46,'#794044'],[70,'#ab5447'],[88,'#d2704e'],[100,'#ed9861'],[114,'#f5bd77']];
+  for (const [y,color] of bands) box(color,0,y,320,148-y);
+  // Broken cloud bands and a low, faceted sun.
+  stamp(ctx,['...oooo...','..oooooo..','.oooooooo.','oooooooooo','oooooooooo','oooooooooo','.oooooooo.','..oooooo..'],{o:'#ffd590'},257,27,2);
+  for (const [x,y,w] of [[0,29,65],[31,26,23],[49,31,29],[193,40,56],[215,37,23],[267,64,42],[243,68,28],[4,80,33],[9,76,13]]) {
+    box('#97504c',x,y,w,2);
+  }
+  for (const [x,y] of [[44,15],[106,12],[276,17],[151,24],[28,53],[206,9],[222,30],[92,34]]) box('#ebc898',x,y,1,1);
+  // Stepped ridgelines and brick chimneys give the sunset its scale.
+  function ridge(points, color) {
+    for (let i=1;i<points.length;i++) {
+      const [x0,y0]=points[i-1], [x1,y1]=points[i];
+      for (let x=x0;x<x1;x+=2) {
+        const y=Math.round((y0+(y1-y0)*(x-x0)/(x1-x0))/2)*2;
+        box(color,x,y,2,148-y);
+      }
+    }
+  }
+  ridge([[0,102],[31,91],[49,98],[83,84],[108,97],[141,89],[165,99],[193,80],[214,90],[249,73],[268,86],[292,76],[320,92]],'#91504b');
+  ridge([[0,108],[30,100],[57,106],[94,95],[129,111],[156,101],[181,108],[205,96],[233,104],[271,91],[293,95],[320,83]],'#603d45');
+  for (const [x,y,w,h] of [[0,114,31,16],[31,111,17,19],[51,117,22,13],[83,108,22,22],[107,116,15,14],[180,109,23,21],[204,116,25,14],[243,111,26,19],[285,106,35,24]]) {
+    box('#352f3b',x,y,w,h); box('#493541',x-2,y-2,w+4,2);
+    for (let k=4;k<w-2;k+=7) box('#dd935d',x+k,y+4,2,3);
+  }
+  for (const [x,y,h] of [[14,103,12],[88,91,20],[96,96,16],[187,97,15],[257,99,15],[291,90,18]]) {
+    box('#493541',x,y,4,h); box('#493541',x-1,y-1,6,2);
+  }
+  box('#352f3b',0,126,320,3); box('#59424a',0,129,320,19);
+  for (let i=0;i<42;i++) box(i%3?'#986353':'#ed9f67',(i*47+7)%320,130+(i*17)%16,3+(i*11)%14,1);
+  // Foreground lantern cables bow between the quay posts.
+  for (let x=0;x<320;x++) {
+    const y=Math.round(5+Math.sin(x*Math.PI/320)*16);
+    box('#2b242d',x,y,1,2);
+  }
+  const lantern=['...ww...','..wwww..','.wwwwww.','drggggrd','drgyygrd','drgyygrd','drggggrd','.wwwwww.','...rr...','...rr...'];
+  for (const [x,drop,scale] of [[12,7,2],[52,2,1],[105,3,1],[158,4,1],[210,3,1],[264,2,1],[294,7,2]]) {
+    const y=Math.round(5+Math.sin((x+4*scale)*Math.PI/320)*16);
+    box('#33272d',x+4*scale-1,y,2,drop);
+    stamp(ctx,lantern,{w:'#49303a',r:'#d96146',d:'#77403e',g:'#f69c55',y:'#ffdc82'},x,y+drop,scale);
+  }
+}
+
 // Each tile uses a different silhouette and mark, readable even on the smaller rival board.
 const SPARKS = [
   [
@@ -149,16 +195,24 @@ function decorate(node = document) {
 function makeBoard(canvas, ghost) {
   const ctx = canvas.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const label = canvas.getAttribute('aria-label');
+  const backdrop = document.createElement('canvas');
+  backdrop.width = W * CELL; backdrop.height = H * CELL;
+  const base = backdrop.getContext('2d');
+  rect(base, '#090b13', 0, 0, backdrop.width, backdrop.height);
+  for (let x = 0; x < W; x++) {
+    if (x % 2) rect(base, '#0c0e16', x * CELL, 0, CELL, backdrop.height);
+    for (let y = 1; y < H; y++) rect(base, '#25242c', x * CELL, y * CELL, 1, 1);
+  }
+  for (let y = 1; y < H; y++) {
+    rect(base, '#584443', 0, y * CELL, 2, 1);
+    rect(base, '#584443', backdrop.width - 2, y * CELL, 2, 1);
+  }
   let model, oldTiles, score, frame, sparks = [];
   function paint(time) {
     frame = 0;
     if (!model) return;
-    rect(ctx, '#000000', 0, 0, W * CELL, H * CELL);
-    for (let y = 1; y < H; y++) {
-      rect(ctx, '#323a39', 0, y * CELL, 2, 1);
-      rect(ctx, '#323a39', W * CELL - 2, y * CELL, 2, 1);
-    }
-    for (let x = 1; x < W; x++) rect(ctx, '#323a39', x * CELL, H * CELL - 2, 1, 2);
+    ctx.drawImage(backdrop, 0, 0);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const item = model.board[y][x];
       if (item) tile(ctx, x * CELL, y * CELL, item.color, item.goal);
@@ -185,6 +239,8 @@ function makeBoard(canvas, ghost) {
   return {
     update(game) {
       if (!game) return;
+      const description = `${label}, ${game.pieces} ${game.pieces === 1 ? 'pair' : 'pairs'} placed, ${game.goals} ${game.goals === 1 ? 'lantern' : 'lanterns'} left`;
+      if (canvas.getAttribute('aria-label') !== description) canvas.setAttribute('aria-label', description);
       const time = performance.now();
       if (!reduced.matches && oldTiles && game.score > score) {
         for (let y=0;y<H;y++) for (let x=0;x<W;x++) {
@@ -200,7 +256,7 @@ function makeBoard(canvas, ghost) {
       paint(time);
     },
     setGuide(on) { ghost = on; if (model) this.update(model); },
-    reset() { cancelAnimationFrame(frame); model = oldTiles = null; sparks = []; score = 0; }
+    reset() { cancelAnimationFrame(frame); model = oldTiles = null; sparks = []; score = 0; canvas.setAttribute('aria-label', label); }
   };
 }
 
@@ -213,6 +269,7 @@ export function createView(handlers) {
   let scene = 'home', overlay = '', overlayKey = '', closeAction, toastTimer;
   const held = new Map();
   let showGuide = true;
+  drawHarbor(get('lantern-harbor'));
   decorate();
 
   function releasePointer(id) {
@@ -266,6 +323,7 @@ export function createView(handlers) {
     const row = document.createElement('div'); row.className='panel-actions';
     row.append(...buttons); content.append(row);
   }
+  const validRoomCode = /^[A-HJ-NP-Z2-9]{8}$/;
   function joinForm(code = '') {
     dialog('join',code,'Join a room','ticket',dismiss,() => {
       textLine(code ? 'Your invitation is ready. Join when you want to play.' : 'Enter the eight-character code from your friend.');
@@ -276,12 +334,20 @@ export function createView(handlers) {
       input.setAttribute('aria-label','Room code'); input.placeholder='Room code'; input.value=code;
       const join = action('Join room',true,()=>{}); join.type='submit'; join.classList.add('wide');
       form.append(input,join); content.append(form);
+      const mobile = /Android|iPhone|iPod|iPad/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const native = /(?:LanternDuelNative|TouchRis2Native)\//i.test(navigator.userAgent);
+      if (validRoomCode.test(code) && mobile && !native && ['http:', 'https:'].includes(location.protocol)) {
+        const open = document.createElement('a');
+        open.className = 'open-native'; open.textContent = 'Open in TouchRis 2';
+        open.href = 'touchris2://room/' + code;
+        content.append(open);
+      }
       input.addEventListener('input',()=>input.setCustomValidity(''));
       form.addEventListener('submit',event => {
         event.preventDefault();
         let value=input.value.trim().toUpperCase();
         try {value = new URL(input.value).searchParams.get('room')?.toUpperCase() || value;} catch {}
-        if (!/^[A-Z0-9]{8}$/.test(value)) {
+        if (!validRoomCode.test(value)) {
           input.setCustomValidity('Enter an eight-character room code.'); input.reportValidity(); return;
         }
         dismiss(); handlers.join(value);

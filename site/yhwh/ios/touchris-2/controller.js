@@ -3,7 +3,7 @@ import { createRoom, joinRoom } from './net.js';
 
 const baseFallInterval = 960;
 const minFallInterval = 420;
-const botStepInterval = 270;
+const botStepInterval = 300;
 const gravityInterval = pieces => Math.max(minFallInterval, baseFallInterval - pieces * 5);
 
 const actions = new Set(['left', 'right', 'rotate', 'rotateBack', 'down', 'drop']);
@@ -223,7 +223,8 @@ export function makeController(view, options = {}) {
         afterMove(you, room?.seat ?? 0);
       }
       if (scene === 'game' && mode === 'solo' && t >= nextBot) {
-        nextBot = t + botStepInterval;
+        nextBot += botStepInterval;
+        if (nextBot <= t) nextBot = t + botStepInterval;
         if (!botMoves.length) botMoves = planBotTurn(rival);
         act(rival, botMoves.shift());
         afterMove(rival, 1);
