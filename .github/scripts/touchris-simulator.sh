@@ -150,7 +150,7 @@ if [[ "${2:-}" = "--prepare" ]]; then
   exit
 fi
 
-tap_word home Practice
+tap_word home '1P VS COM'
 screen_word match-start Menu
 previous=""
 changes=0
@@ -165,7 +165,7 @@ for sample in 1 2 3 4 5 6; do
   previous="$work/fox-$sample.png"
   sleep 0.35
 done
-if (( changes < 2 )); then echo "The Practice rival did not move across frames." >&2; exit 1; fi
+if (( changes < 2 )); then echo "The computer rival did not move across frames." >&2; exit 1; fi
 
 # USB HID usage 44 is the space bar, bound to hard drop on the gamepad screen.
 xcrun simctl io "$phone" screenshot "$screens/before-drop.png"
@@ -180,10 +180,11 @@ fi
 # finish the previous round while the simulator is recording and analyzing images.
 xcrun simctl terminate "$phone" org.ld0.lanternduel
 xcrun simctl launch "$phone" org.ld0.lanternduel
-tap_word fresh-practice Practice
+tap_word fresh-computer '1P VS COM'
 tap_word match Menu
 screen_word paused Resume
 tap_word pause-menu 'Main menu'
+tap_word human-menu '1P VS 2P'
 tap_word choose-friend 'Play with a friend'
 screen_word active-room 'Waiting for your rival'
 tap_word room-copy 'Copy link'
@@ -207,4 +208,4 @@ screen_word share-target '<LD host>'
 xcrun simctl terminate "$phone" org.ld0.lanternduel
 xcrun simctl openurl "$phone" 'touchris2://room/ABCDEFGH'
 screen_word invitation ABCDEFGH
-echo 'iPhone smoke passed: animated Practice rival, Drop, pause, a live private room, native Copy/Share, and a cold room invitation.'
+echo 'iPhone smoke passed: animated computer rival, Drop, pause, a live private room, native Copy/Share, and a cold room invitation.'

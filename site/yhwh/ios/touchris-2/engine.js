@@ -29,8 +29,8 @@ function nextPair(game) {
   return [draw(game, 'pieceRng', 3), draw(game, 'pieceRng', 3)];
 }
 
-export function createGame(seed = 1) {
-  const game = {
+function emptyGame(seed, goals, score = 0) {
+  return {
     board: Array.from({ length: H }, () => Array(W).fill(null)),
     active: null,
     next: null,
@@ -38,13 +38,17 @@ export function createGame(seed = 1) {
     layoutRng: seedNumber('lanterns/' + seed),
     pressureRng: seedNumber('pressure/' + seed),
     status: 'playing',
-    goals: 6,
-    score: 0,
+    goals,
+    score,
     pieces: 0,
     chain: 0,
     pending: 0,
     outgoing: 0
   };
+}
+
+export function createGame(seed = 1) {
+  const game = emptyGame(seed, 6);
   const columns = shuffle(game, Array.from({ length: W }, (_, x) => x));
   const colors = shuffle(game, [0, 0, 1, 1, 2, 2]);
   for (let i = 0; i < colors.length; i++) {
@@ -68,6 +72,33 @@ export function createGame(seed = 1) {
   game.next = nextPair(game);
   spawn(game);
   return game;
+}
+
+// The harbor fills from the lower decks upward. Leave at least four rows of maneuvering room.
+export function createSoloGame(seed, round = 1, score = 0) {
+  const height = Math.min(H - 4, 2 + Math.ceil(round / 2));
+  const goals = Math.min(32, 4 + round - 1);
+  const game = emptyGame('solo/' + seed + '/' + round, goals, score);
+  game.round = round;
+  const slots = shuffle(game, Array.from({length: height * W}, (_, n) => n))
+    .slice(0, goals).sort((a, b) => a - b);
+  for (const slot of slots) {
+    const y = H - height + Math.floor(slot / W);
+    const x = slot % W;
+    // In row order, only the cell above and the one to the left have been dealt.
+    // At least one of the three colors can always be placed without an opening match.
+    for (const color of shuffle(game, [0, 1, 2])) {
+      game.board[y][x] = { color, goal: true };
+      if (!components(game.board).some(group => group.length >= 4)) break;
+    }
+  }
+  game.next = nextPair(game);
+  spawn(game);
+  return game;
+}
+
+export function soloFallInterval(round, pieces = 0) {
+  return Math.max(300, 960 - (round - 1) * 38 - Math.min(pieces * 3, 90));
 }
 
 function cells(piece) {
@@ -228,7 +259,7 @@ function lock(game) {
   game.active = null;
   game.pieces++;
   game.chain = 0;
-  resolve(game, true);
+  resolve(game, !game.round);
   if (game.status === 'playing') deliverPressure(game);
   if (game.status === 'playing') spawn(game);
 }

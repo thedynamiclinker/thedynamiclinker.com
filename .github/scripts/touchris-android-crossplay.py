@@ -89,6 +89,7 @@ def read_room(nodes):
 
 
 def host(output):
+    tap(control(r"^1P VS 2P"))
     tap(control(r"^Play with a friend"))
     code = wait(read_room, "a native invitation code")
     url = GAME + "?room=" + code
@@ -184,29 +185,29 @@ def board_count(nodes, name):
     return None
 
 
-def play(solo=False):
+def play(computer=False):
     def state(nodes):
         me = board_count(nodes, "Your")
         rival = board_count(nodes, "Rival")
         drop = find(nodes, r"hard drop|^drop pair$")
         return (me, rival, drop) if me is not None and rival is not None and drop is not None else None
 
-    before, rival_before, drop = wait(state, "two native boards and hard-drop control", seconds=95 if solo else 240)
+    before, rival_before, drop = wait(state, "two native boards and hard-drop control", seconds=95 if computer else 240)
     x, y = center(drop)
     # Real touch input, with time for each pointerup to reach the game.
     adb("shell", f"input tap {x} {y}; sleep .15; input tap {x} {y}; sleep .15; input tap {x} {y}")
     mine, theirs = wait(lambda nodes: (
         (board_count(nodes, "Your"), board_count(nodes, "Rival"))
         if (board_count(nodes, "Your") or 0) >= before + 3
-        and (solo or (board_count(nodes, "Rival") or 0) >= 3) else None
+        and (board_count(nodes, "Rival") or 0) >= (1 if computer else 3) else None
     ), "three placed pairs and a synchronized rival board", seconds=75)
     print(f"Android board advanced from {before} to {mine} pairs; rival from {rival_before} to {theirs}.")
-    capture("practice" if solo else "mixed-match")
+    capture("versus-computer" if computer else "mixed-match")
 
 
 def leave():
     def location(nodes):
-        for page, pattern in (("home", r"^Play with a friend"), ("exit", r"^Main menu$|^Back to menu$"), ("pause", r"^Match menu$|^Start.*pause game$")):
+        for page, pattern in (("home", r"^1P VS 2P"), ("exit", r"^Main menu$|^Back to menu$"), ("pause", r"^Match menu$|^Start.*pause game$")):
             node = find(nodes, pattern)
             if node is not None:
                 return page, node
@@ -218,13 +219,13 @@ def leave():
     tap(button)
     if page == "pause":
         tap(control(r"^Main menu$"))
-    control(r"^Play with a friend")
+    control(r"^1P VS 2P")
 
 
 def main():
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="cmd", required=True)
-    for cmd in ("play", "practice", "leave"):
+    for cmd in ("play", "offline", "leave"):
         commands.add_parser(cmd)
     commands.add_parser("host").add_argument("output", type=Path)
     commands.add_parser("join").add_argument("code")
@@ -238,20 +239,27 @@ def main():
     elif args.cmd == "leave":
         leave()
     else:
-        # Cold-launch while disconnected, after both multiplayer rooms have ended.
+        # The two local modes must work from a cold launch with no network.
         adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
         try:
             adb("shell", "svc", "wifi", "disable")
             adb("shell", "svc", "data", "disable")
             adb("shell", "am", "force-stop", PACKAGE)
             adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.LanternActivity")
-            practice_button = control(r"^Practice")
-            print("TouchRis home opened offline. Practice control: " + str(labels(practice_button)), flush=True)
+            solo_button = control(r"^1\s*PLAYER")
             capture("offline-home")
-            tap(practice_button)
-            play(solo=True)
+            tap(solo_button)
+            wait(lambda nodes: board_count(nodes, "Your")
+                 if board_count(nodes, "Rival") is None else None, "a single playfield")
+            tap(control(r"hard drop"))
+            wait(lambda nodes: (board_count(nodes, "Your") or None)
+                 if board_count(nodes, "Rival") is None else None, "a placed pair on the solo board")
+            capture("offline-single-player")
             leave()
-            print("Returned to the native home screen after offline Practice.", flush=True)
+            tap(control(r"^1P VS COM"))
+            play(computer=True)
+            leave()
+            print("Both local modes accepted input offline.", flush=True)
         finally:
             if subprocess.run(["adb", "get-state"], capture_output=True, timeout=5).returncode == 0:
                 adb("shell", "cmd", "connectivity", "airplane-mode", "disable")

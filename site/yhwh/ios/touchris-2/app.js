@@ -23,19 +23,25 @@ async function shareInvite() {
     catch (error) {if (error?.name !== 'AbortError') await copyInvite();}
   } else await copyInvite();
 }
-const handlers = Object.fromEntries(['solo','create','join','input','pause','resume','leave','rematch']
+const handlers = Object.fromEntries(['solo','computer','create','join','input','pause','resume','leave','rematch']
   .map(name => [name, (...args) => controller[name](...args)]));
 const view = createView({...handlers, share:shareInvite, copy:copyInvite});
-const bestKey = 'touchris2.personalBest';
-let savedBest = 0;
-try { savedBest = Number(localStorage.getItem(bestKey)); } catch { /* Storage may be disabled. */ }
+const duelBestKey = 'touchris2.personalBest';
+const soloBestKey = 'touchris2.soloBest';
+function readBest(key) {
+  try {
+    const value = Number(localStorage.getItem(key));
+    return Number.isSafeInteger(value) && value > 0 ? value : 0;
+  } catch { return 0; }
+}
 controller = makeController(view, {
-  best: savedBest,
-  recordBest(score) {
+  best: readBest(duelBestKey),
+  soloBest: readBest(soloBestKey),
+  recordBest(score, mode) {
+    const key = mode === 'solo' ? soloBestKey : duelBestKey;
     try {
-      const previous = Number(localStorage.getItem(bestKey));
-      localStorage.setItem(bestKey, String(Math.max(score, Number.isSafeInteger(previous) ? previous : 0)));
-    } catch { /* Keep the current session's record when storage is unavailable. */ }
+      localStorage.setItem(key, String(Math.max(score, readBest(key))));
+    } catch { /* Keep the session record when storage is unavailable. */ }
   }
 });
 view.home();

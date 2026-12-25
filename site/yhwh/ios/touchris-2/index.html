@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="apple-mobile-web-app-title" content="TouchRis 2">
   <meta name="application-name" content="TouchRis 2">
-  <meta name="description" content="An original falling-color game for two. Send a room to a friend and race to clear six lanterns.">
+  <meta name="description" content="Clear lanterns in solo rounds, race a friend, or challenge the computer.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -23,23 +23,22 @@
         <canvas id="lantern-harbor" width="320" height="148" aria-hidden="true"></canvas>
         <div class="poster-copy">
           <h1 class="wordmark" aria-label="TouchRis 2">T<span class="small-caps">ouch</span>R<span class="small-caps">is</span> <span class="numeral">2</span></h1>
-          <p>A falling-color puzzle for two.</p>
         </div>
       </div>
       <div class="menu">
-        <button class="menu-option make" type="button" data-do="create">
+        <button class="menu-option make" type="button" data-do="solo">
+          <i class="glyph" data-icon="lantern" aria-hidden="true"></i>
+          <span><strong>1 PLAYER</strong><small>Single player</small></span>
+          <i class="go" aria-hidden="true">›</i>
+        </button>
+        <button class="menu-option" type="button" data-do="human">
           <i class="glyph" data-icon="duel" aria-hidden="true"></i>
-          <span><strong>Play with a friend</strong><small>Create a private room</small></span>
+          <span><strong>1P VS 2P</strong><small>Versus human</small></span>
           <i class="go" aria-hidden="true">›</i>
         </button>
-        <button class="menu-option" type="button" data-do="joinForm">
-          <i class="glyph" data-icon="ticket" aria-hidden="true"></i>
-          <span><strong>Join a room</strong><small>Enter a friend’s code</small></span>
-          <i class="go" aria-hidden="true">›</i>
-        </button>
-        <button class="menu-option" type="button" data-do="solo">
+        <button class="menu-option" type="button" data-do="computer">
           <i class="glyph" data-icon="fox" aria-hidden="true"></i>
-          <span><strong>Practice</strong><small>Play the computer</small></span>
+          <span><strong>1P VS COM</strong><small>Versus computer</small></span>
           <i class="go" aria-hidden="true">›</i>
         </button>
       </div>
@@ -49,7 +48,7 @@
     <section id="match" aria-label="Match" hidden>
       <div class="game-nav">
         <div class="word-brand">TouchRis <b>2</b></div>
-        <span class="match-mode mode-duel">Versus</span><span class="match-mode mode-practice">Practice</span>
+        <span class="match-mode" id="match-mode"></span>
         <button class="small-button" type="button" data-do="pause" aria-label="Match menu"><i class="glyph" data-icon="pause" aria-hidden="true"></i>Menu</button>
       </div>
       <dl class="meters" aria-label="Match statistics">

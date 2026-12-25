@@ -313,7 +313,7 @@ export function createView(handlers) {
     const button = document.createElement('button');
     button.type = 'button'; button.textContent = label;
     button.className = 'action ' + (primary ? 'primary' : 'secondary');
-    button.addEventListener('click',onClick);
+    if (onClick) button.addEventListener('click',onClick);
     return button;
   }
   function textLine(text) {
@@ -324,8 +324,17 @@ export function createView(handlers) {
     row.append(...buttons); content.append(row);
   }
   const validRoomCode = /^[A-HJ-NP-Z2-9]{8}$/;
+  function humanMenu() {
+    dialog('human','','Versus human','duel',dismiss,() => {
+      const create = action('Play with a friend',true);
+      const join = action('Join a room',false);
+      create.dataset.do = 'create';
+      join.dataset.do = 'joinForm';
+      actions(create,join);
+    });
+  }
   function joinForm(code = '') {
-    dialog('join',code,'Join a room','ticket',dismiss,() => {
+    dialog('join',code,'Join a room','ticket',code ? dismiss : humanMenu,() => {
       textLine(code ? 'Your invitation is ready. Join when you want to play.' : 'Enter the eight-character code from your friend.');
       const form = document.createElement('form');
       const input = document.createElement('input');
@@ -357,7 +366,7 @@ export function createView(handlers) {
   }
   function rules() {
     dialog('rules','', 'How to play','book',dismiss,()=>{
-      content.innerHTML = '<ul class="rules-list"><li><i class="glyph" data-icon="match" aria-hidden="true"></i><span><strong>Connect four sparks</strong>Turn and drop each pair. Four or more of one color touching along their edges clear together. After landing, the two halves can fall apart.</span></li><li><i class="glyph" data-icon="lantern" aria-hidden="true"></i><span><strong>Clear six lanterns</strong>The little lanterns stay anchored. Include them in matching groups. Clear yours first to win, or outlast a rival whose board fills up.</span></li><li><i class="glyph" data-icon="spark" aria-hidden="true"></i><span><strong>Send a little trouble</strong>Big groups and chain reactions send extra sparks to your rival’s board.</span></li></ul><p class="keyboard-note"><strong>D-pad</strong> · Left/right move, down lowers, up drops instantly. <strong>A / B</strong> · Turn clockwise / counterclockwise. <strong>Start</strong> pauses. <strong>Select</strong> toggles the landing guide.</p><p class="keyboard-note">Keyboard · Arrows move or turn, Z/X turn, Space drops, Enter pauses.</p>';
+      content.innerHTML = '<ul class="rules-list"><li><i class="glyph" data-icon="match" aria-hidden="true"></i><span><strong>Connect four sparks</strong>Turn and drop each pair. Four or more of one color touching along their edges clear together. After landing, the two halves can fall apart.</span></li><li><i class="glyph" data-icon="lantern" aria-hidden="true"></i><span><strong>Clear the lanterns</strong>Lanterns stay anchored until you include them in matching groups. In single player, clear the board’s lanterns to reach the next round. Your score carries over.</span></li><li><i class="glyph" data-icon="spark" aria-hidden="true"></i><span><strong>Win a duel</strong>Against a friend or the computer, clear your six lanterns first or outlast your rival. Big groups and chains send extra sparks to their board.</span></li></ul><p class="keyboard-note"><strong>D-pad</strong> · Left/right move, down lowers, up drops instantly. <strong>A / B</strong> · Turn clockwise / counterclockwise. <strong>Start</strong> pauses. <strong>Select</strong> toggles the landing guide.</p><p class="keyboard-note">Keyboard · Arrows move or turn, Z/X turn, Space drops, Enter pauses.</p>';
       const done=action('Got it',true,dismiss); done.classList.add('wide'); content.append(done);
     });
   }
@@ -378,7 +387,7 @@ export function createView(handlers) {
       el.setAttribute('aria-pressed',String(showGuide));
       return;
     }
-    if (what==='joinForm') joinForm(); else if (what==='rules') rules(); else handlers[what]?.();
+    if (what==='human') humanMenu(); else if (what==='joinForm') joinForm(); else if (what==='rules') rules(); else handlers[what]?.();
   });
   function move(value) {
     if (scene==='match' && !panel.open) handlers.input(value);
@@ -458,9 +467,11 @@ export function createView(handlers) {
     },
     game({you,rival,rivalName,status,mode,round=1,speed=1,best=0}) {
       screen.match.dataset.mode = mode;
+      get('match-mode').textContent = { solo:'1 PLAYER', online:'1P VS 2P', computer:'1P VS COM' }[mode];
       if(panel.open) dismiss();
       if(scene!=='match') change('match');
-      myBoard.update(you); otherBoard.update(rival);
+      myBoard.update(you);
+      if (rival) otherBoard.update(rival);
       get('rival-name').textContent=rivalName;
       get('my-goals').textContent=you.goals; get('their-goals').textContent=rival?.goals ?? '—';
       get('round').textContent = round;

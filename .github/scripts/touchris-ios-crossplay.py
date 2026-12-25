@@ -138,7 +138,7 @@ def home():
     # Simulator services can report boot complete before the first WebKit page paints.
     # A new app process retries the ordinary bundled entry. Reboot only during preflight.
     for attempt in range(3):
-        if navigation("solo", f"practice-home-{attempt}", seconds=25):
+        if navigation("solo", f"home-{attempt}", seconds=25):
             return
         if attempt == 0:
             sim("terminate", DEVICE, BUNDLE)
@@ -165,6 +165,7 @@ def wait_counts(fn, description, timeout):
 
 
 def host(path):
+    assert navigation("human", "versus-human", click=True), "No versus-human menu"
     assert navigation("create", "create", click=True), "No native Create control"
     assert navigation("copy", "copy-invite", click=True), "No native copyable invitation"
     for _ in range(8):
@@ -212,10 +213,28 @@ def join(code):
     assert navigation("accept", "accept-invite", click=True), "No native Join room control"
 
 
-def practice():
+def local_modes():
+    home()
+    assert navigation("solo", "single-player-menu", click=True), "No single-player control"
+    deadline = time.monotonic() + 20
+    dropped = False
+    while time.monotonic() < deadline:
+        state = display()
+        if state.get("mine") and not state.get("rival"):
+            point = state.get("controls", {}).get("drop")
+            if point and not dropped:
+                hit(state, point)
+                dropped = True
+            elif dropped and re.search(r"playfield, [1-9]\d* pairs? placed", state["mine"], re.I):
+                capture("single-player")
+                break
+        time.sleep(.15)
+    else:
+        raise AssertionError("Expected a single visible playfield that accepts drops")
+    leave()
     for attempt in range(1, 5):
         home()
-        assert navigation("solo", "practice-home", click=True), "No native Practice control"
+        assert navigation("computer", "computer-menu", click=True), "No versus-computer control"
         deadline = time.monotonic() + 10
         own = None
         while time.monotonic() < deadline:
@@ -233,20 +252,20 @@ def practice():
         if own is not None:
             try:
                 mine, theirs = wait_counts(lambda a, b: a > own and b >= 1,
-                                           "Practice own drop and computer turn", 17)
-                print(f"iOS Practice board {own} -> {mine}; opponent placed {theirs}.", flush=True)
+                                           "Player drop and computer turn", 17)
+                print(f"iOS versus-computer board {own} -> {mine}; opponent placed {theirs}.", flush=True)
                 capture("practice-boards")
                 break
             except AssertionError as error:
-                print(f"Practice attempt {attempt}: {error}", flush=True)
+                print(f"Computer match attempt {attempt}: {error}", flush=True)
         if "main-menu" not in display().get("navigation", {}):
-            raise AssertionError(f"The running Practice round did not accept the hard drop: {display()}")
+            raise AssertionError(f"The running computer round did not accept the hard drop: {display()}")
         capture(f"early-practice-finish-{attempt}")
-        print(f"Practice attempt {attempt} ended before the controls were tested; starting fresh.", flush=True)
+        print(f"Computer match attempt {attempt} ended before the controls were tested; starting fresh.", flush=True)
         sim("terminate", DEVICE, BUNDLE)
         sim("launch", DEVICE, BUNDLE)
     else:
-        raise AssertionError("Practice ended before the user and Fox could both act in four rounds")
+        raise AssertionError("Computer matches ended before the user and Fox could both act in four attempts")
     sim("terminate", DEVICE, BUNDLE)
     sim("launch", DEVICE, BUNDLE)
     home()
@@ -268,7 +287,7 @@ def leave():
     while time.monotonic() < deadline:
         state = display()
         options = state.get("navigation", {})
-        if "create" in options:
+        if "human" in options:
             capture("returned-home")
             return
         for action in ("main-menu", "leave", "pause"):
@@ -284,7 +303,7 @@ sub = parser.add_subparsers(dest="command", required=True)
 sub.add_parser("host").add_argument("path", type=Path)
 sub.add_parser("join").add_argument("code")
 sub.add_parser("play")
-sub.add_parser("practice")
+sub.add_parser("local")
 sub.add_parser("leave")
 args = parser.parse_args()
 try:
@@ -292,8 +311,8 @@ try:
         host(args.path)
     elif args.command == "join":
         join(args.code)
-    elif args.command == "practice":
-        practice()
+    elif args.command == "local":
+        local_modes()
     elif args.command == "play":
         play()
     else:

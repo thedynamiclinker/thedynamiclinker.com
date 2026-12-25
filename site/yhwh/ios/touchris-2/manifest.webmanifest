@@ -2,7 +2,7 @@
   "id": "./",
   "name": "TouchRis 2",
   "short_name": "TouchRis 2",
-  "description": "A lantern-lit falling-color puzzle for two.",
+  "description": "Clear lanterns in solo rounds, race a friend, or challenge the computer.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

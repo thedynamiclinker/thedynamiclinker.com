@@ -1,4 +1,4 @@
-import { W, H, createGame, act, tick, planBotTurn, addPressure, takeAttack } from './engine.js';
+import { W, H, createGame, createSoloGame, soloFallInterval, act, tick, planBotTurn, addPressure, takeAttack } from './engine.js';
 import { createRoom, joinRoom } from './net.js';
 
 const baseFallInterval = 960;
@@ -36,6 +36,7 @@ export function makeController(view, options = {}) {
   const seed = options.seed || (() => crypto.getRandomValues(new Uint32Array(1))[0]);
   const invite = options.invite || (code => new URL('./?room=' + code, location.href).href);
   let best = Number.isSafeInteger(options.best) && options.best > 0 ? options.best : 0;
+  let soloBest = Number.isSafeInteger(options.soloBest) && options.soloBest > 0 ? options.soloBest : 0;
   let generation = 0, mode = '', scene = 'home', room = null, round = 0;
   let you, rival, result, locallyPaused, peerPaused, linkStatus, readyLocal, readyPeer;
   let disconnectEnd = false, lastGravity, nextBot, reported;
@@ -54,6 +55,9 @@ export function makeController(view, options = {}) {
     lastGravity = now();
     nextBot = lastGravity + botStepInterval;
   }
+  function fallInterval() {
+    return mode === 'solo' ? soloFallInterval(round, you.pieces) : gravityInterval(you.pieces);
+  }
   function render() {
     if (scene === 'game') {
       if (blocked()) {
@@ -63,21 +67,23 @@ export function makeController(view, options = {}) {
         view.pause({title:info[0], detail:info[1], canResume:!!locallyPaused});
         return;
       }
-      const speed = 1 + Math.floor((baseFallInterval - gravityInterval(you.pieces)) / 60);
-      view.game({ you, rival, mode, round, speed, best, rivalName:mode === 'solo' ? 'Fox' : 'Rival', status:'' });
+      const speed = 1 + Math.floor((baseFallInterval - fallInterval()) / 60);
+      view.game({ you, rival, mode, round, speed, best:mode === 'solo' ? soloBest : best, rivalName:mode === 'computer' ? 'Fox' : 'Rival', status:'' });
     } else if (scene === 'lobby') {
       view.lobby({code:room?.code || '', link:room ? invite(room.code) : '',
         status:room ? (linkStatus === 'reconnecting' ? 'Reconnecting to the room…' : 'Waiting for your rival…') : 'Opening the room…',
         canShare:!!room});
+    } else if (scene === 'result' && mode === 'solo') {
+      view.result(result);
     } else if (scene === 'result') {
       view.result({ ...result, rematchLabel:readyLocal ? 'Waiting for rival…' : readyPeer ? 'Accept rematch' : 'Play again',
         canRematch:!disconnectEnd && !readyLocal });
     }
   }
-  function start(index, roundSeed) {
+  function start(index, roundSeed, score = 0) {
     round = index;
-    you = createGame(roundSeed);
-    rival = createGame(roundSeed);
+    you = mode === 'solo' ? createSoloGame(roundSeed, round, score) : createGame(roundSeed);
+    rival = mode === 'solo' ? null : createGame(roundSeed);
     botMoves = [];
     readyLocal = readyPeer = locallyPaused = peerPaused = reported = false;
     disconnectEnd = false;
@@ -89,7 +95,7 @@ export function makeController(view, options = {}) {
   function finish(winner, reason) {
     if (scene !== 'game') return;
     const won = winner === (room?.seat ?? 0);
-    const rivalName = mode === 'solo' ? 'Fox' : 'Your rival';
+    const rivalName = mode === 'computer' ? 'Fox' : 'Your rival';
     result = { title:won ? 'You won!' : rivalName + ' won!',
       detail:reason === 'cleared' ? (won ? 'You cleared your last lantern.' : rivalName + ' cleared the last lantern.')
            : (won ? rivalName + ' ran out of space.' : 'Your board ran out of space.') };
@@ -103,9 +109,27 @@ export function makeController(view, options = {}) {
     finish(winner, reason);
   }
   function afterMove(game, side) {
+    if (mode === 'solo') {
+      if (you.score > soloBest) {
+        soloBest = you.score;
+        options.recordBest?.(soloBest, mode);
+      }
+      render();
+      if (you.status === 'playing') return;
+      const cleared = you.status === 'won';
+      result = {
+        title: cleared ? 'Round ' + round + ' clear!' : 'Game over',
+        detail: cleared ? 'All lanterns cleared. Score ' + you.score.toLocaleString() + '.'
+                        : 'Round ' + round + ' · Score ' + you.score.toLocaleString(),
+        rematchLabel: cleared ? 'Next round' : 'Play again'
+      };
+      scene = 'result';
+      render();
+      return;
+    }
     if (game === you && you.score > best) {
       best = you.score;
-      options.recordBest?.(best);
+      options.recordBest?.(best, mode);
     }
     const amount = takeAttack(game);
     if (amount > 0) {
@@ -207,6 +231,7 @@ export function makeController(view, options = {}) {
   }
   return {
     solo() {depart(); mode = 'solo'; start(1, seed());},
+    computer() {depart(); mode = 'computer'; start(1, seed());},
     create() {return connect();},
     join(value) {const code = String(value).trim().toUpperCase(); if (code) return connect(code); view.message('Enter your room code.');},
     input(action) {
@@ -217,12 +242,12 @@ export function makeController(view, options = {}) {
     step() {
       if (scene !== 'game' || blocked() || reported) return;
       const t = now();
-      if (t - lastGravity >= gravityInterval(you.pieces)) {
+      if (t - lastGravity >= fallInterval()) {
         lastGravity = t;
         tick(you);
         afterMove(you, room?.seat ?? 0);
       }
-      if (scene === 'game' && mode === 'solo' && t >= nextBot) {
+      if (scene === 'game' && mode === 'computer' && t >= nextBot) {
         nextBot += botStepInterval;
         if (nextBot <= t) nextBot = t + botStepInterval;
         if (!botMoves.length) botMoves = planBotTurn(rival);
@@ -233,6 +258,11 @@ export function makeController(view, options = {}) {
     pause() {pause(true);}, resume() {pause(false);},
     rematch() {
       if (scene !== 'result' || disconnectEnd || readyLocal) return;
+      if (mode === 'solo') {
+        if (you.status === 'won') start(round + 1, seed(), you.score);
+        else start(1, seed());
+        return;
+      }
       if (!room) {start(round + 1, seed()); return;}
       readyLocal = true; send({type:'again'}); render(); newRematch();
     },

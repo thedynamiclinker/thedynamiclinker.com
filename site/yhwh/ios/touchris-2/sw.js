@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = 'ld0-touchris2:' + scope + ':';
-const cacheName = prefix + '2';
+const cacheName = prefix + '3';
 const shell = [
   './', 'style.css', 'app.js', 'controller.js', 'net.js', 'engine.js', 'view.js',
   'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'
