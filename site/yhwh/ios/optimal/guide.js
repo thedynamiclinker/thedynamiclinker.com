@@ -60,7 +60,7 @@ const Guide=(()=>{
    let page='start',source,original,photo,prepared,photoState,params={},traceKey,traced;
    let lastPocket=null,d,flip=false,joins=false,ink=false,spot=[.35,.4],letters={},zh=false,to='contact@lennylamb.com',assist;
    let suggestion,active=true,preferences={},lastDesign='';
-   const names={start:'Hello World',photo:'1 of 6 · Prepare',repeat:'2 of 6 · Repeat',weave:'3 of 6 · Weave',
+   const names={start:'Wrap guide',photo:'1 of 6 · Prepare',repeat:'2 of 6 · Repeat',weave:'3 of 6 · Weave',
      threads:'4 of 6 · Threads',files:'5 of 6 · Mill files',mail:'6 of 6 · Email',proof:'Artwork proofs',edit:'Open in the editor',factories:'Factory contacts'};
    const pages=Object.keys(names);
    const cleanup=()=>{photo?.destroy();photo=null;assist?.();assist=null};
@@ -213,14 +213,14 @@ const Guide=(()=>{
    const views={
      start:()=>[heading('From sketch to woven wrap','Start with your own picture, or follow along with a practice design.')+
        pair(button('camera','Take a photo','primary'),button('pick','Choose image','deep'))+
-       pair(button('study','Try a pencil sketch'),button('angora','Try Angora Rabbit'))+
+       pair(button('study','Try a pencil sketch'),button('ice','Try Ice Plum'))+
        button('factories','Factories','gw')+
        figure('A detail of your open design')+button('current','Use current design · '+esc(api.project.name),'gw')+
        `<div class="gpath"><p><strong>1 · The artist</strong> draws a motif. You can photograph a sketch or choose a digital drawing.</p>
         <p><strong>2 · The pattern designer</strong> usually cleans the drawing, joins the edges and decides which threads cross. Optimal drafts those steps. You check them on screen.</p>
         <p><strong>3 · The mill</strong> adapts the draft to its yarns and loom. You’ll leave with a sample request ready to review.</p></div>`+
        button('jump','Skip to the Ice Plum mill files','link gw')+
-       `<p class="gfootnote">Use drawings you have permission to reproduce. Your editor stays as it is until you choose to load a design.</p>`,'Try Ice Plum'],
+       `<p class="gfootnote">Use drawings you have permission to reproduce. Your editor stays as it is until you choose to load a design.</p>`,'Try Angora Rabbit'],
      photo:()=>[heading('Keep just the design','Choose Pencil for paper or Fabric for cloth. Crop out the table and straighten the edges.')+
        '<div id="prep"></div><div id="helper"></div>'+pair(button('camera','Retake photo'),button('pick','Change image'))+
        '<p class="gfootnote">You can finish all six steps offline.</p>','Make a repeat'],
@@ -283,7 +283,7 @@ const Guide=(()=>{
        '<h3>EE Exclusives</h3><p>Send this separate ZIP to exclusives@eelabels.nl for a quote on a standard polyester warp. It includes a tile, a 150 cm layout and a sample request.</p>'+
        pair(button('ee','Save EE ZIP','deep'),link('ee','Sample terms')),'Back to mill files'],
      edit:()=>[heading('Refine your artwork',`Open ${esc(source.name)} in place of the current editor design. Save your current work first if you need a separate copy.`)+
-       '<p>Use the pen or fill tool, then return to Hello World and choose <b>Use current design</b>. Choose the weave after your changes.</p>'+
+       '<p>Use the pen or fill tool, then return to the Wrap guide and choose <b>Use current design</b>. Choose the weave after your changes.</p>'+
        button('keep','Save current work first','gw'),'Open in editor']
    };
 
@@ -332,12 +332,12 @@ const Guide=(()=>{
        case 'pick':case 'camera':$(key).click();return;
        case 'factories':previous=page;return show('factories');
        case 'current':return use(api.project);
-       case 'angora':return api.busy('Opening Angora Rabbit…',async()=>use(await IO.angora()));
+       case 'ice':return api.busy('Opening Ice Plum…',async()=>use(await IO.ice()));
        case 'study':return api.busy('Opening a drawing…',async()=>use({image:await IO.picture('line.svg'),name:'Plum study'},true));
        case 'jump':return api.busy('Drafting Ice Plum…',async()=>{use(await IO.ice());d=Sample.from(source);show('files')});
        case 'next':
          switch(page){
-           case 'start':return api.busy('Opening Ice Plum…',async()=>use(await IO.ice()));
+           case 'start':return api.busy('Opening Angora Rabbit…',async()=>use(await IO.angora()));
            case 'photo':return prepare();
            case 'repeat':return d?show('weave'):weave(false);
            case 'weave':return show('threads');
@@ -385,7 +385,7 @@ const Guide=(()=>{
      const b=e.target.closest('[data-guide]');if(!b)return;
      try{go(b.dataset.guide)}catch(err){api.fail(err)}
    }
-   api.modal('Hello World','');
+   api.modal('Wrap guide','');
    paper.classList.add('guide');
    paper.addEventListener('click',click);paper.addEventListener('change',change);
    api.setBack(back);

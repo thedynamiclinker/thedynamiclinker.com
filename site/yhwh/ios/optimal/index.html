@@ -4,7 +4,7 @@
 <title>Optimal</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="guide.css"><link rel="stylesheet" href="photo.css"><link rel="stylesheet" href="assist.css"><link rel="stylesheet" href="factories.css"><link rel="stylesheet" href="workshop.css">
 </head>
 <body class="ws-loom">
-<header><button id="brand" aria-label="Open projects and help"><img src="optimal.webp" alt=""><span>Optimal<small id="doc">Opening Ice Plum…</small></span></button>
+<header><button id="brand" aria-label="Open projects and help"><img src="optimal.webp" alt=""><span>Optimal<small id="doc">Opening project…</small></span></button>
 <button id="loom-agent" aria-label="Connect agent" aria-haspopup="dialog" disabled>
 <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
 <path fill="#172f40" d="M3 0h3v1h1v3h1V1h1V0h3v1h1v5h-1v1h1v1h1v2h1v3h-2v2h-2v1H4v-1H2v-2H0v-3h1V8h1V7h1V6H2V1h1Z"/>
@@ -18,11 +18,11 @@
 <main class="browse">
 <section id="work">
 <div class="row bar">
-<div class="switch" id="modes"><button data-mode="art">Repeat</button><button data-mode="cloth">Cloth</button><button data-mode="lift">Lift plan</button></div>
-<button id="backface">Front</button>
+<div class="switch" id="modes" role="group" aria-label="Preview modes"><button data-mode="art">Artwork</button><button data-mode="cloth">Woven cloth</button><button data-mode="lift">Lift plan</button></div>
+<button id="backface">See back</button>
 </div>
 <div id="stage"><canvas id="view" role="img" aria-label="Pattern preview"></canvas><div id="mark"></div><div id="floating"></div></div>
-<div class="row foot"><span id="counter"></span><button id="explore" aria-controls="panel">Inspect pattern</button><div class="cluster"><button class="icon" id="out" title="Zoom out"></button><button id="fit" title="Fit one repeat">1×</button><button class="icon" id="in" title="Zoom in"></button><button class="icon" id="tile" title="Tile repeats"></button></div></div>
+<div class="row foot"><button id="counter" type="button" aria-haspopup="dialog"><span><span id="count-kind"></span><span id="count-size"></span></span><b aria-hidden="true">?</b></button><button id="explore" aria-controls="panel">Inspect pattern</button><div class="cluster"><button class="icon" id="out" title="Zoom out"></button><button id="fit" title="Fit one repeat">1×</button><button class="icon" id="in" title="Zoom in"></button><button class="icon" id="tile" title="Tile repeats"></button></div></div>
 </section>
 <section id="panel"></section>
 </main>
@@ -30,7 +30,7 @@
 <input type="file" hidden id="file">
 <input type="file" hidden id="pick" accept="image/*,.optimal,.tif,.tiff,.bmp,.svg">
 <input type="file" hidden id="camera" accept="image/*" capture="environment">
-<div id="mask" hidden><article><div class="row" id="sheethead"><h2 id="sheettitle"></h2><button class="icon" id="x" title="Close"></button></div><div id="body"></div><div id="actions"></div></article></div>
+<div id="mask" hidden><article role="dialog" aria-modal="true" aria-labelledby="sheettitle"><div class="row" id="sheethead"><h2 id="sheettitle"></h2><button class="icon" id="x" title="Close"></button></div><div id="body"></div><div id="actions"></div></article></div>
 <div id="toast" hidden role="status"></div><div id="busy" hidden><strong></strong></div>
 <script src="engine.js"></script><script src="trace.js"></script><script src="project.js"></script>
 <script src="adacad.js"></script><script src="pack.js"></script><script src="surface.js"></script><script src="io.js"></script><script src="sample.js"></script><script src="yard.js"></script><script src="ee.js"></script>

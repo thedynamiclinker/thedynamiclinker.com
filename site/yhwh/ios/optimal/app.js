@@ -25,6 +25,8 @@ line=(t,n,b)=>'<div class="line"><div class="desc">'+esc(t)+hint(esc(n))+'</div>
 const nav=document.querySelector('nav');nav.innerHTML=tabs.map(t=>btn(t,icon(t)+t)).join('');
 let p,plan,tab='Design',mode='art',back=false,tool='Pen',ink=2,size=13,manual=false,undo=[],redo=[],stroke,saveTimer,msgTimer,draftDirty=false,sheetExit=null;
 const main=document.querySelector('main');
+const workspace=[document.querySelector('header'),main,nav];
+let sheetTrigger=null;
 const surface=new Fabric.Surface($('view'),pointer);
 // Keep extensions separate from the saved textile. Route their design edits
 // through the same validation, history and autosave as the hand controls.
@@ -46,17 +48,25 @@ async function busy(s,fn){
  try{await new Promise(r=>setTimeout(r,36));return await fn()}catch(e){fail(e)}finally{$('busy').hidden=true}
 }
 function hide(){
- if(sheetExit)sheetExit();sheetExit=null;mask.hidden=true;body.replaceChildren();$('actions').replaceChildren();
+ if(sheetExit)sheetExit();sheetExit=null;
+ if(mask.hidden)return;
+ mask.hidden=true;body.replaceChildren();$('actions').replaceChildren();
+ workspace.forEach(el=>el.inert=false);
+ if(sheetTrigger?.isConnected)sheetTrigger.focus({preventScroll:true});
+ sheetTrigger=null;
 }
 function modal(label,html,apply,ok='Apply',cancel='Cancel'){
- hide();$('sheettitle').textContent=label;body.innerHTML=html;
+ const trigger=mask.hidden?document.activeElement:sheetTrigger;
+ hide();sheetTrigger=trigger;$('sheettitle').textContent=label;body.innerHTML=html;
  if(apply){
    $('actions').innerHTML=btn('close',cancel)+'<button class="primary" id="accept">'+ok+'</button>';
    $('accept').onclick=async()=>{try{if(await apply()!==false)hide()}catch(e){fail(e)}};
  }
- mask.hidden=false;body.scrollTop=0;
+ mask.hidden=false;body.scrollTop=0;$('x').focus({preventScroll:true});
+ workspace.forEach(el=>el.inert=true);
 }
 $('x').onclick=hide;mask.addEventListener('click',e=>{if(e.target===mask)hide()});
+mask.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();hide()}});
 function confirmDo(label,note,fn){
  modal(label,hint(esc(note)),()=>{hide();fn();return false},'Continue');
 }
@@ -103,7 +113,10 @@ function readout(){
    const g=lens.getContext('2d'),a=lens.width/17,b=lens.height/9;
    g.strokeStyle='#081a24';g.lineWidth=5;g.strokeRect(8*a,4*b,a,b);g.strokeStyle='#7af4cc';g.lineWidth=3;g.strokeRect(8*a,4*b,a,b)
  }
- $('counter').textContent=mode==='art'?p.art.w+' × '+p.art.h+' px':nx+' × '+ny+' threads';
+ const artwork=mode==='art';
+ $('count-kind').textContent=artwork?'Image size':(back?'Back':'Front')+' · Weave grid';
+ $('count-size').textContent=artwork?p.art.w+' × '+p.art.h+' px':nx+' ends × '+ny+' picks';
+ $('counter').setAttribute('aria-label',$('count-kind').textContent+', '+$('count-size').textContent+'. Explain these numbers');
  $('floating').textContent=manual?'Tap to flip a crossing':tab==='Draw'&&tool!=='Move'?tool+' · '+(tool==='Pen'||tool==='Line'?size+' px':'region '+(ink+1)):surface.showGrid?'Repeat boundaries':'';
 }
 function updateMode(){
@@ -114,7 +127,8 @@ function updateMode(){
    const active=b.dataset.mode===mode;
    b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));
  });
- LoomControls.clear();$('backface').textContent=back?'Back':'Front';$('backface').classList.toggle('on',back);
+ LoomControls.clear();$('backface').textContent=back?'See front':'See back';$('backface').classList.toggle('on',back);
+ $('backface').title=back?'Show the front of the cloth':'Show the back of the cloth';
  $('tile').classList.toggle('on',!!surface.showGrid);readout();LoomControls.render()
 }
 function changeTab(t,m,side=back){
@@ -151,6 +165,7 @@ $('modes').onclick=e=>{
  else{mode=m;refresh()}
 };
 $('backface').onclick=()=>{if(mode==='art'){mode='cloth';if(tab==='Draw')tab='Inspect'}back=!back;refresh()};
+$('counter').onclick=()=>{if(p)explainSize()};
 $('explore').onclick=()=>{changeTab('Inspect',mode,back);nav.querySelector('[aria-current]').focus({preventScroll:true})};
 $('fit').onclick=()=>{surface.showGrid=false;surface.home();updateMode()};
 $('out').onclick=()=>surface.magnify(surface.zoom/2);
@@ -158,7 +173,7 @@ $('in').onclick=()=>surface.magnify(surface.zoom*2);
 $('tile').onclick=()=>{surface.showGrid=!surface.showGrid;surface.home(surface.showGrid?.5:1);updateMode()};
 let guideBack=null;
 function walkthrough(file=null,camera=false,directory=false,sample=null){
- return busy(file?'Opening your picture…':'Opening Hello World…',()=>Guide.start({
+ return busy(file?'Opening your picture…':'Opening the wrap guide…',()=>Guide.start({
    project:p,modal,hide,busy,fail,message,loadProject,btn,esc,
    onExit:fn=>{sheetExit=fn},setBack:fn=>{guideBack=fn}
  },file,camera,directory,sample))
@@ -174,16 +189,16 @@ window.loomBack=()=>{if(guideBack)return guideBack();if(!mask.hidden){hide();ret
 window.addEventListener('loom-export',e=>{if(e.detail.status==='saved')message('Saved '+e.detail.name);if(e.detail.status==='error')message('Export failed. Try another folder.')});
 function designPanel(){
  return row('<h1>'+esc(p.name)+'</h1>',btn('details','Project details','link'))+
-  hint(esc(p.product)+' · '+p.width+' × '+p.length+' cm')+
-  spread(btn('open',icon('open')+' Open image','primary'),btn('layout',icon('tile')+' Layout'))+
-  btn('hello','<span><b>Hello World</b> · Photo to woven wrap</span><span aria-hidden="true">→</span>','hello')+
+  hint(esc(p.product)+' · '+p.width+' × '+p.length+' cm finished')+
+  btn('hello','<span><b>Make a wrap, step by step</b><small>Use this pattern or your own picture, then make a sample for a mill.</small></span><span aria-hidden="true">→</span>','hello')+
+  spread(btn('open',icon('open')+' Open image'),btn('layout',icon('tile')+' Arrange repeat'))+
+  btn('help','Find a tool','tool-help link')+
   '<details id="design-options"><summary>Samples and settings</summary>'+
   spread(btn('ice','Ice Plum'),btn('angora','Angora Rabbit'))+
   spread(btn('study','Line study'),btn('new','Blank tile'))+
   block(row(title('Mill settings'),btn('spec','Set sizes','link'))+
     hint(esc(p.fiber)+' · '+p.gsm+' g/m² · '+round(p.nx*10/p.mmW)+' ends/cm · '+round(p.ny*10/p.mmH)+' picks/cm')+
-    hint(p.art.palette.length+' regions · '+p.mmW+' × '+p.mmH+' mm repeat · '+fmt(p.nx*p.ny)+' crossings'))+
-  btn('help','How to make a first sample','full')+'</details>'
+    hint(p.art.palette.length+' color regions · '+round(p.mmW/10)+' × '+round(p.mmH/10)+' cm per tile'))+'</details>'
 }
 function swatches(){
  return '<div class="swatches">'+p.art.palette.map((c,i)=>btn('ink:'+i,'',i===ink?'chosen':'').replace('<button','<button title="Region '+(i+1)+'" aria-label="Region '+(i+1)+'" style="background:'+c+'"')).join('')+(p.art.palette.length<8?btn('add','+','link'):'')+'</div>'
@@ -219,7 +234,8 @@ function quality(){
  return '<div class="notice '+(flags.length?'warning':'')+'">'+(flags.length?flags.join('<br>'):'Longest float '+plan.worst.len+' · within your limit of '+p.maxFloat+' on both faces, including joins.')+'</div>'
 }
 function weavePanel(){
- return row(title('Assign weaves'),btn('spec',p.nx+' × '+p.ny+' · Change','link'))+bindingList()+
+ return row(title('Assign weaves'),btn('spec','Change thread grid','link'))+
+  hint('Choose how the two yarns cross in each color of your artwork. The percentage is the share of the grid covered by that color.')+bindingList()+
   row('<h3>Yarn colors</h3>',btn('yarn',sw(p.warp)+' Warp '+sw(p.weft)+' Weft','link'))+
   quality()+spread(btn('auto','Match bindings'),btn('Inspect','Inspect draft','primary'))+
   hint('Each region selects a binding. The cloth view simulates two yarns. Yarn count, luster and finishing affect the real sample.')
@@ -228,16 +244,19 @@ function inspectPanel(){
  let n=Object.keys(p.overrides).length;
  return row(title('Thread inspector'),btn('manual',manual?'Done editing':'Flip lifts',manual?'on':'link'))+
  '<div class="lens"><canvas id="lens" width="408" height="270"></canvas><div id="read"></div></div>'+
- hint(manual?'Tap a crossing to change the interlacing. Undo restores the previous lift.':'Tap any point to inspect it. End 1 is leftmost on the front. Pick 1 is at the bottom.')+
+ hint(manual?'Tap a crossing to change which thread lies on top. Undo restores it.':'Tap the pattern to see which yarn is on top. An end is one lengthwise thread. A pick is one pass of the crosswise yarn.')+
  quality()+spread(btn('jump','Longest float'),btn('goto','Go to thread'))+
- '<div class="stats">Across · '+plan.runs[0].map(fmt).join(' / ')+' &nbsp; Along · '+plan.runs[1].map(fmt).join(' / ')+'</div>'+
- hint('White / black runs. Front black lifts warp. White shows weft. '+fmt(plan.lifted)+' warp lifts. '+n+' hand edits.')+
+ '<details><summary>How long are the floats?</summary>'+
+ hint('A float is the stretch of yarn between crossings where it changes sides. This check includes the join between tiles.')+
+ '<table class="run-table"><caption>Longest runs in crossings · front lift plan</caption><thead><tr><th>Direction</th><th>White</th><th>Black</th></tr></thead><tbody>'+
+ plan.runs.map((pair,i)=>'<tr><th scope="row">'+(i?'Lengthwise':'Across')+'</th><td>'+fmt(pair[0])+'</td><td>'+fmt(pair[1])+'</td></tr>').join('')+'</tbody></table>'+
+ hint('Black puts the lengthwise yarn on top. White puts the crosswise yarn on top. '+fmt(plan.lifted)+' warp lifts · '+n+' hand edits.')+'</details>'+
  (n?btn('clearEdits','Clear manual lifts','full'):'')+btn('spec','Set repeat and float limit','full')
 }
 function exportPanel(){
  const rows=[...(AdaCad.supported(plan)?[['ada','AdaCAD project','Edit the full Jacquard lift plan in AdaCAD']]:[]),['optimal','Optimal project','Reopen all regions, weaves and manual edits'],['tif','Indexed TIFF','Full artwork with one index per region'],['zones','Thread TIFF','One region per thread crossing'],['bmp','Weave BMP','1 bit per crossing, black lifts warp'],['svg','SVG outlines','Vector regions for design editing'],['png','Artwork PNG','Flat repeat for approval'],['cloth','Cloth PNG','Front simulation at the target aspect ratio'],['yard','WOVNS Morris PNG','1 yard · artwork proof only, uploaded colors remap']];
  return row(title('Mill package'),btn('details','Edit brief','link'))+
- btn('hello','Hello World · Prepare a mill email →','hello')+btn('factories','Factories · Copy addresses','full')+
+ btn('hello','Wrap guide · Prepare a mill sample →','hello')+btn('factories','Find a mill','full')+
  hint('Single-layer Jacquard · '+esc(p.product)+' · '+p.width+' × '+p.length+' cm. Includes an English / 中文 sample brief, weave files and previews.')+
  quality()+spread(btn('download:zip','Save ZIP','primary'),btn('share:zip',icon('share')+' Share ZIP','deep'))+
  hint('For quotation and sample review. The mill must confirm yarns, harness, selvedges and controller format. No infant use until the finished product has been evaluated and tested.')+
@@ -485,7 +504,7 @@ function goToThread(){
  },'Go')
 }
 function menu(){
- modal('Optimal',kicker('Local studio')+btn('hello','Hello World · Photo to woven wrap →','hello')+
+ modal('Projects and help',btn('hello','Make a wrap, step by step →','hello')+
   line('Factories','Choose contacts and copy their emails',btn('factories','Browse mills'))+
   line('Open file','Artwork, weave or saved project',btn('open','Browse'))+
   line('Save editable copy','Keep pattern, setup and manual changes',btn('download:optimal','Save'))+
@@ -493,11 +512,28 @@ function menu(){
   line('Ice Plum','Original 35 cm repeat',btn('ice','Open'))+
   line('Angora Rabbit','Angora rabbits, carrots and timothy hay',btn('angora','Open'))+
   line('Plum study','Practice with line art',btn('study','Try'))+
-  btn('help','How Optimal works','full')+
-  hint('The current design is saved locally. Save a project file before starting another if you want to keep both.'))
+  btn('help','Find a tool','full')+
+  hint('Save an editable copy to keep this design when you start another.'))
+}
+function explainSize(){
+ const tile=round(p.mmW/10)+' × '+round(p.mmH/10)+' cm';
+ modal('Pattern measurements',
+  block(title('Image size')+hint('One copy of the artwork is '+fmt(p.art.w)+' pixels wide and '+fmt(p.art.h)+' pixels high. A pixel is one small square of color in the picture.'))+
+  block(title('Weave grid')+hint('To weave one copy, the loom uses '+fmt(p.nx)+' lengthwise threads (warp ends) and '+fmt(p.ny)+' passes of crosswise yarn (weft picks). The lift plan shows which yarn is on top at each crossing.'))+
+  block(title('Size on the fabric')+hint('Each copy of this pattern covers '+tile+'. The copies tile across the finished '+esc(p.product.toLowerCase())+', which measures '+p.width+' × '+p.length+' cm.'))+
+  spread(btn('spec','Edit repeat size'),btn('details','Edit finished size')));
 }
 function help(){
- modal('From sketch to sample',[
+ modal('Find a tool',
+ btn('hello','Make a wrap, step by step →','hello')+
+ line('Choose a picture or sample','Open artwork, switch patterns, or set the finished size.',btn('Design','Design'))+
+ line('Change the drawing','Paint a line, fill a shape, or pick a color.',btn('Draw','Draw'))+
+ line('Preview the woven fabric','Choose yarn colors and how they cross.',btn('Weave','Weave'))+
+ line('Look at one crossing','Zoom in to see which thread passes over the other.',btn('Inspect','Inspect'))+
+ line('Save or share','Keep an editable copy, download artwork, or prepare a ZIP for a mill.',btn('Export','Export'))+
+ line('Manage my tools','Find or switch off a custom tool added to this device.',btn('my-tools','Open tools'))+
+ btn('measurements','What do the preview numbers mean?','full')+
+ '<details><summary>Sketch-to-sample reference</summary>'+[
  ['1   Start with an image','Choose Open image for photos, generated artwork, line drawings, SVG, 8-bit indexed TIFF, 1-bit BMP or an Optimal project. Export PNG from your image generator for a predictable import. Choose Ink for dark pencil on white paper. Crop shadows or borders. Color mode separates up to eight regions. Tone and Ink use the two sliders to split the drawing into three regions.'],
  ['2   Plan the repeat','Choose Full tile for a seamless design. Mirror when opposite edges do not meet. Use spaced or staggered motifs for isolated objects. Choose Inspect pattern to pan or pinch. The four squares show repeat boundaries. Tap the zoom number to reset. Layout changes move the artwork and clear manual lift edits. Use Undo to restore.'],
  ['3   Retouch','Draw with your finger or a stylus. Pinch with two fingers, or use Move. Pick samples an existing region. The fill tool follows a connected region across repeat edges. Use Edit region to recolor or merge. A project saves the indexed artwork after conversion. Keep the original image for retracing.'],
@@ -505,7 +541,7 @@ function help(){
  ['5   Inspect','Cloth illustrates the two yarns. Back mirrors the fabric and swaps the visible yarn. Inspect shows the front coordinates. Check floats on both sides and at joins. An unbound thread needs correction. Use Flip lifts at high zoom for individual exceptions.'],
  ['6   Request a woven sample','Save a project to continue later. Share the mill ZIP for quotation. Its English and Chinese brief includes a front simulation, indexed design, region map and binding files, plus the final 1-bit draft. A printer can use the repeat artwork separately. Ask a weaving technician to confirm yarns, shrinkage, density, selvedges, loom layout and machine format.'],
  ['About this draft','Single-layer, one warp and one weft color. Artwork colors label weave regions. The simulation does not predict drape, strength, shrinkage or finished color. This draft has no production controls. Check the finished wrap for safety before carrying a baby.']
- ].map(([a,b])=>block('<h3>'+a+'</h3>'+hint(b))).join(''))
+ ].map(([a,b])=>block('<h3>'+a+'</h3>'+hint(b))).join('')+'</details>')
 }
 function act(key){
  let [k,v]=key.split(':');
@@ -518,6 +554,8 @@ function act(key){
   case 'angora':hide();busy('Opening Angora Rabbit…',async()=>loadProject(await IO.angora()));break;
   case 'new':startBlank();break;
   case 'help':help();break;
+  case 'my-tools':hide();Workshop.openTools();break;
+  case 'measurements':explainSize();break;
   case 'factories':walkthrough(null,false,true);break;
   case 'hello':walkthrough();break;
   case 'spec':spec();break;
@@ -567,7 +605,7 @@ $('more').onclick=$('brand').onclick=menu;$('save').onclick=()=>download('optima
  try{
   let initial=null;
   try{initial=IO.draft()}catch(e){message('The saved draft could not be read. Opening the example.')}
-  loadProject(initial||await IO.ice(),false)
+  loadProject(initial||await IO.angora(),false)
  }catch(e){
   fail(e);loadProject(Project.newProject({w:600,h:600,a:new Uint8Array(360000).fill(1),palette:Engine.palette},'Untitled'),false);
  }

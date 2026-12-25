@@ -1282,6 +1282,8 @@ function card(item,preview=false){
     const out=E('output');
     if(b.type==='value'){
       row.append(label,out);
+      if(loom&&typeof b.expr==='string'&&own(cfg.metrics,b.expr)&&cfg.metrics[b.expr]!==b.label)
+        row.append(E('small',cfg.metrics[b.expr]+' for the open design.'));
       updates.push(v=>out.textContent=fmt(calc(b.expr,v))+(b.unit?' '+b.unit:''));
     }else if(b.type==='text'||b.type==='heading'){
       updates.push(v=>row.textContent=sub(b.text,v));
@@ -1303,7 +1305,9 @@ function card(item,preview=false){
       const minus=B('−',()=>change(-1)),plus=B('+',()=>change(1));
       minus.setAttribute('aria-label','Decrease '+b.label);plus.setAttribute('aria-label','Increase '+b.label);
       const controls=E('div',null,'ws-step');controls.append(minus,out,plus);
-      row.append(label,controls);updates.push(()=>out.textContent=fmt(state[k]));
+      row.append(label,controls);
+      if(loom)row.append(E('small','Manual tally. Tap + to add '+(b.step||1)+' or − to subtract '+(b.step||1)+'.'+(preview?'':' This device remembers the count.')));
+      updates.push(()=>out.textContent=fmt(state[k]));
     }else if(b.type==='list'){
       const box=E('div'),input=E('input');input.maxLength=140;input.placeholder='New item';input.setAttribute('aria-label',b.label);
       function change(rows){save({[k]:rows});draw()}
@@ -1433,6 +1437,7 @@ function refresh(){
     for(const i of items)if(i.enabled&&i.tool.place===slot.dataset.workshop&&i.tool.blocks.length){
       try{slot.append(card(i))}catch{slot.append(B('Review '+i.tool.title,()=>open(i.id)))}
     }
+    if(loom&&slot.childElementCount)slot.prepend(E('h2','My tools'));
   }
   if(loom)LoomControls.clear();
   restyle();
@@ -1534,7 +1539,7 @@ function showReceipt(result){
 let applyNext=false,applyReply=false;
 let requestedBase=null;
 function confirmTool(title){
-  const note=E('div',title+' saved. Undo in My snippets.');
+  const note=E('div',title+' saved. Undo in My tools.');
   note.setAttribute('role','status');
   Object.assign(note.style,{position:'fixed',bottom:'16px',left:'5%',right:'5%',background:'#172e32',color:'#fff',padding:'12px',borderRadius:'12px',textAlign:'center',pointerEvents:'none',zIndex:2147483646});
   document.body.append(note);
@@ -1738,7 +1743,7 @@ function install(){
   const place=draft.place,checkUI=!!draft.ui;
   clearProposal();editing='';
   refresh();
-  if(loom&&checkUI)cfg.notify(LoomControls.verified()?'Controls saved and checked. Conditional changes appear when active.':'Saved, but some controls could not be verified. Check My snippets.');
+  if(loom&&checkUI)cfg.notify(LoomControls.verified()?'Controls saved and checked. Conditional changes appear when active.':'Saved, but some controls could not be verified. Check My tools.');
   dialog.close();
   const box=Array.from(document.querySelectorAll('[data-workshop]')).find(s=>s.dataset.workshop===place);
   if(box)box.scrollIntoView({block:'nearest'});
@@ -1810,7 +1815,7 @@ function makeDialog(){
     '<div id="ws-proposal" hidden><div id="ws-preview"></div><button id="ws-install" class="ws-primary"></button>'+
     '<button id="ws-discard" class="ws-link">Discard preview</button></div>'+
     '<details id="ws-source"><summary>Edit snippet JSON</summary><textarea rows="7" id="ws-json" spellcheck="false" aria-label="Snippet JSON"></textarea><button id="ws-check">Preview JSON</button></details>'+
-    '<div class="ws-line ws-sub"><strong>My snippets <span id="ws-count"></span></strong><button id="ws-new">New</button><button id="ws-undo">Undo</button></div>'+
+    '<div class="ws-line ws-sub"><strong id="ws-tools-heading" tabindex="-1">My tools <span id="ws-count"></span></strong><button id="ws-new">New</button><button id="ws-undo">Undo</button></div>'+
     '<p>Changes run in order. Later settings win. Undo restores your previous set.</p><details id="ws-versions" hidden></details><div id="ws-items"></div>'+
     '<div class="ws-line"><button id="ws-export">Export all</button><button id="ws-import">Import</button><button id="ws-reset">Reset</button></div>'+
     '<input type="file" id="ws-file" accept=".json,application/json" hidden>'+
@@ -1915,6 +1920,12 @@ function open(which=''){
   if(loadProblem)tell(loadProblem);
   if(!pending)command('status');
 }
+function openTools(){
+  open();
+  const heading=$('tools-heading');
+  heading.focus({preventScroll:true});
+  heading.scrollIntoView({block:'center'});
+}
 // A tool's local inputs may be private. Keep the resolved proposal out of
 // draft, the JSON editor, the account request and the exported definition.
 function reviewTool(tool){
@@ -1969,5 +1980,5 @@ function setup(config){
   loadVersions();
   refresh();
 }
-return {setup,open,back,refresh};
+return {setup,open,openTools,back,refresh};
 })();

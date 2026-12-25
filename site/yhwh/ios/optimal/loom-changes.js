@@ -278,7 +278,7 @@ const LoomChanges=(()=>{
       }
     }
     for(const msg of [...warnings,...changes])add(root,'p',msg,'ws-message');
-    add(root,'p',(proposal.changed?'The top Undo arrow restores the entire edit. ':'')+(cloth.pocket?'Pocket weave opens in Hello World for review and export. The editor keeps the single-layer source.':'No files will be shared.'));
+    add(root,'p',(proposal.changed?'The top Undo arrow restores the entire edit. ':'')+(cloth.pocket?'Pocket weave opens in the Wrap guide for review and export. The editor keeps the single-layer source.':'No files will be shared.'));
   }
   return {plan,preview,checkFields,instructions};
 })();

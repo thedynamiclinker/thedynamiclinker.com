@@ -146,6 +146,17 @@ main.browse{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavi
 .browse .foot .cluster{display:none}
 #panel:has(#design-options) .hello{margin:1px 0 8px;background:var(--mint);color:var(--green)}
 #panel:has(#design-options) .hello b{color:inherit}
+#panel:has(#design-options) .hello{margin:10px 0 0;padding:12px 14px;gap:8px;text-align:left}
+#panel:has(#design-options) .hello small{display:block;margin-top:3px;font:normal 12px/1.35 system-ui,sans-serif;color:var(--green)}
+#panel .tool-help{min-height:38px;padding-left:0}
+.foot #counter{display:inline-flex;align-items:center;gap:7px;min-height:44px;border:0;padding:3px 6px;text-align:left;background:transparent;color:var(--green)}
+#count-kind,#count-size{display:block}
+#count-kind{font:600 12px/1.35 system-ui,sans-serif}
+#count-size{font:11px/1.35 var(--mono);color:var(--muted)}
+#counter b{font:600 11px/15px system-ui,sans-serif;border:1px solid currentColor;border-radius:50%;text-align:center;width:17px;height:17px}
+.run-table{width:100%;margin:9px 0;text-align:left;border-collapse:collapse;font-size:12px}
+.run-table caption{text-align:left;color:var(--muted);margin-bottom:5px}
+.run-table th,.run-table td{padding:4px 8px;border-bottom:1px solid var(--line)}
 #design-options{border-top:1px solid var(--line);border-bottom:0;padding:0}
 #design-options summary{padding:13px 1px;min-height:44px;color:var(--green)}
 #design-options[open] summary{padding-bottom:4px}

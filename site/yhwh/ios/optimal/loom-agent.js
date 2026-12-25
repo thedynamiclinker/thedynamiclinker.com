@@ -36,7 +36,7 @@ const LoomAgent=(()=>{
       layout:go('Open layout editor','layout'),palette:go('Choose yarns','yarn'),
       longestFloat:{label:'Jump to longest float',run:()=>{changeTab('Inspect');act('jump')}},
       factories:go('Browse mill contacts','factories'),
-      tutorial:go('Start Hello World','hello'),
+      tutorial:go('Open Wrap guide','hello'),
       yarns:{label:'Apply warp and weft display colors',args:{warp:'color',weft:'color'},run:({warp,weft})=>{
         if(![warp,weft].every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)))return;
         edit({warp,weft,warpSpec:warp,weftSpec:weft},'cloth');
