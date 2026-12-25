@@ -64,3 +64,41 @@ repository for its project generation and build commands.
    registered iPhone. If iOS requests Developer Mode, follow its prompt
    under Settings > Privacy & Security, restart, and confirm. Refresh the
    profiles and redistribute before expiration or after adding a phone.
+
+## Hosted builds
+
+[Family iPhone builds](../.github/workflows/ios-family.yml) uses one disposable
+macOS runner per app. Its default run only checks device archives and bundle IDs.
+No job publishes an Actions artifact. A failed app leaves the other jobs running.
+
+1. Check the pinned source revisions and generation commands in
+   [family_targets.py](family_targets.py) against the current iOS projects.
+   The `all` selection reports and skips projects without a verified revision.
+   Nostalgia and DOS/Loom still need their source workflows. For DOS, confirm
+   which runtime and game files the family can use before adding a build step.
+2. Confirm the LD team, enabled iPhones, HealthKit, and the two app groups
+   described above. Each release includes every enabled iPhone on that team.
+   Optionally set the Actions variable `FAMILY_PHONE_COUNT` to reject an
+   unexpected count. Review the actual device list in the Apple portal.
+3. Reuse the protected release credentials. Map existing secret names to the
+   workflow inputs below if necessary. Keep the values out of the repository,
+   build logs, screenshots, and support messages.
+4. Once the workflow is on `master`, go to **Actions → Family iPhone builds →
+   Run workflow**. Choose one app key or `all`. Enable private publishing only
+   for the reviewed revision on `master`. This can register missing ordinary
+   App IDs and create profiles. It never revokes a certificate or a profile.
+   Health and We Board require their capabilities on the team first.
+5. Check each job. The publisher verifies the manifest and package bytes before
+   updating the catalog. An error after a catalog write may mean the new entry
+   is already active. Inspect it before retrying. A verified link still needs a
+   launch test on the registered phones.
+
+| Purpose | Actions secret names |
+| --- | --- |
+| Team and App Store Connect provisioning key | `APPLE_TEAM_ID`, `ASC_ISSUER_ID`, `ASC_KEY_ID`, `ASC_KEY_P8_BASE64` |
+| Existing Apple Distribution identity | `IOS_DISTRIBUTION_P12_BASE64`, `IOS_DISTRIBUTION_P12_PASSWORD` |
+| Private R2 bucket and bucket-scoped S3 credentials | `CLOUDFLARE_ACCOUNT_ID`, `FAMILY_R2_BUCKET`, `FAMILY_R2_ACCESS_KEY_ID`, `FAMILY_R2_SECRET_ACCESS_KEY` |
+| Existing private invitation | `FAMILY_INVITE` |
+
+Use the owner’s private copy of the invitation for delivery. CI does not print
+the link. Keep public bucket access disabled.
