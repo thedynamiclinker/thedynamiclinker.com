@@ -104,13 +104,49 @@ def board_counts(state):
         return tuple(int(v.group(1)) for v in values)
 
 
+def hit(state, point):
+    x, y = (round(n + offset) for n, offset in zip(point, state["origin"]))
+    tap(x, y)
+
+
 def press(action):
     state = display()
     point = state.get("controls", {}).get(action)
     if not point:
         raise AssertionError(f"No visible {action} control in foreground")
-    x, y = (round(n + offset) for n, offset in zip(point, state["origin"]))
-    tap(x, y)
+    hit(state, point)
+
+
+def navigation(action, name, *, click=False, seconds=45):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        state = display()
+        point = state.get("navigation", {}).get(action)
+        if state.get("gameLoaded") and point:
+            capture(name)
+            if click:
+                hit(state, point)
+            return True
+        time.sleep(.4)
+    capture(name + "-missing")
+    print(f"Missing {action} in {name}: {display()}", flush=True)
+    return False
+
+
+def home():
+    # Simulator services can report boot complete before the first WebKit page paints.
+    # A new app process retries the ordinary bundled entry. Reboot only during preflight.
+    for attempt in range(3):
+        if navigation("solo", f"practice-home-{attempt}", seconds=25):
+            return
+        if attempt == 0:
+            sim("terminate", DEVICE, BUNDLE)
+            sim("launch", DEVICE, BUNDLE)
+        if attempt == 1:
+            call("xcrun", "simctl", "shutdown", DEVICE, timeout=80)
+            call("xcrun", "simctl", "bootstatus", DEVICE, "-b", timeout=280)
+            sim("launch", DEVICE, BUNDLE)
+    raise AssertionError("No playable native home screen after relaunch and simulator restart")
 
 
 def wait_counts(fn, description, timeout):
@@ -128,9 +164,8 @@ def wait_counts(fn, description, timeout):
 
 
 def host(path):
-    word("Play with a friend", "create", click=True)
-    word("Waiting for your rival", "host-room")
-    word("Copy link", "copy-invite", click=True)
+    assert navigation("create", "create", click=True), "No native Create control"
+    assert navigation("copy", "copy-invite", click=True), "No native copyable invitation"
     for _ in range(8):
         url = sim("pbpaste", DEVICE)
         if url.startswith(BASE + "?room="):
@@ -162,11 +197,12 @@ def join(code):
         time.sleep(.4)
     else:
         raise AssertionError("The native app did not display the exact shared code from Safari")
-    word("Join room", "accept-invite", click=True)
+    assert navigation("accept", "accept-invite", click=True), "No native Join room control"
 
 
 def practice():
-    word("Practice", "practice-home", click=True)
+    home()
+    assert navigation("solo", "practice-home", click=True), "No native Practice control"
     own, rival = wait_counts(lambda *_: True, "Expected two Practice playfields", 35)
     # One native control locks the player's pair while the practice rival takes its turn.
     capture("practice-before-drop")
@@ -176,7 +212,7 @@ def practice():
     capture("practice-boards")
     sim("terminate", DEVICE, BUNDLE)
     sim("launch", DEVICE, BUNDLE)
-    word("Play with a friend", "home-after-practice")
+    home()
 
 
 def play():
@@ -193,13 +229,14 @@ def play():
 def leave():
     deadline = time.monotonic() + 45
     while time.monotonic() < deadline:
-        image = capture("leave-room")
-        if locate(image, "Play with a friend"):
+        state = display()
+        options = state.get("navigation", {})
+        if "create" in options:
+            capture("returned-home")
             return
-        for item in ("Main menu", "Back to menu", "=Menu"):
-            coords = locate(image, item)
-            if coords:
-                tap(*coords)
+        for action in ("main-menu", "leave", "pause"):
+            if action in options:
+                hit(state, options[action])
                 break
         time.sleep(.5)
     raise AssertionError("Could not return to the game menu after a mixed match")

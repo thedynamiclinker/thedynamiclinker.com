@@ -19,12 +19,29 @@ def instrument(project):
           const element = id => document.getElementById(id);
           const label = id => visible(element(id)) ? element(id).getAttribute('aria-label') || '' : '';
           const point = e => { const b = e.getBoundingClientRect(); return [b.x+b.width/2,b.y+b.height/2]; };
+          const atControl = e => {
+            if (!visible(e) || e.disabled) return false;
+            const [x,y] = point(e);
+            return e.contains(document.elementFromPoint(x,y));
+          };
+          const navigation = {};
+          for (const e of document.querySelectorAll('button')) {
+            if (!atControl(e)) continue;
+            const key = e.dataset.do || (e.type === 'submit' ? 'accept' :
+                         e.textContent.trim() === 'Main menu' ? 'main-menu' : '');
+            if (key && !navigation[key]) navigation[key] = point(e);
+          }
           const controls = {};
           for (const e of document.querySelectorAll('button[data-input]')) {
-            if (visible(e) && !e.disabled) controls[e.dataset.input] = point(e);
+            if (atControl(e)) controls[e.dataset.input] = point(e);
           }
           const field = element('join-code');
-          return {mine:label('my-board'), rival:label('their-board'), controls,
+          return {mine:label('my-board'), rival:label('their-board'), controls, navigation,
+                  documentTitle: document.title, page: location.protocol + location.pathname.split('/').pop(),
+                  documentState: document.readyState, viewport: [innerWidth,innerHeight],
+                  bodyChildren: document.body?.childElementCount ?? -1,
+                  home: visible(element('home')), match: visible(element('match')), room: visible(element('room')),
+                  gameLoaded: typeof window.touchRisInvitation === 'function',
                   invite:visible(field) && field.closest('dialog[open]') ? field.value : ''};
         })()
         """

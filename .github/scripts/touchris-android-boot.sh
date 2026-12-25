@@ -16,18 +16,26 @@ image='system-images;android-35;google_apis;x86_64'
 log="$RUNNER_TEMP/touchris-android-evidence"
 mkdir -p "$log"
 sudo chmod a+rw /dev/kvm
-"$sdk/cmdline-tools/latest/bin/sdkmanager" --install platform-tools emulator "$image"
+"$sdk/cmdline-tools/latest/bin/sdkmanager" --install platform-tools "$image"
+archive="$RUNNER_TEMP/emulator-linux_x64-15004761.zip"
+curl -fL --retry 3 --retry-all-errors --max-time 160 -o "$archive" \
+  https://dl.google.com/android/repository/emulator-linux_x64-15004761.zip
+echo "58bfdf0572f06ec007a7287154cdc6b2ebfea947d07a1e26a0f6b5e1a39e9191  $archive" | sha256sum -c
+mkdir -p "$RUNNER_TEMP/touchris-pinned-sdk"
+unzip -q "$archive" -d "$RUNNER_TEMP/touchris-pinned-sdk"
+emulator="$RUNNER_TEMP/touchris-pinned-sdk/emulator/emulator"
+"$emulator" -version
 echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd \
   --name "$avd" --device pixel_6 --package "$image" --path "$device" --force
 test -s "$device/config.ini"
-# Keep SwiftShader's framebuffers and the guest heap small for a hosted runner.
+# Keep software framebuffers and the guest heap small for a hosted runner.
 sed -i -E '/^(hw.lcd.(height|width|density)|hw.ramSize|vm.heapSize)[[:space:]]*=/d' "$device/config.ini"
 printf '%s\n' 'hw.lcd.width=720' 'hw.lcd.height=1280' 'hw.lcd.density=280' \
   'hw.ramSize=2048' 'vm.heapSize=192' >> "$device/config.ini"
 # The SDK command-line tools and emulator can select different user config roots.
 # Anchor the AVD descriptor in the exact directory the emulator will search.
 printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$device" > "$ANDROID_AVD_HOME/$avd.ini"
-"$sdk/emulator/emulator" -list-avds | tee "$log/avds.txt"
+"$emulator" -list-avds | tee "$log/avds.txt"
 grep -Fx "$avd" "$log/avds.txt"
 adb start-server
 # Keep the emulator in its own service across Actions steps and record its exit status.
@@ -37,8 +45,8 @@ sudo systemd-run --unit="$unit" --uid="$(id -u)" --gid="$(id -g)" --service-type
   --setenv="ANDROID_USER_HOME=$ANDROID_USER_HOME" --setenv="ANDROID_AVD_HOME=$ANDROID_AVD_HOME" \
   --setenv="ANDROID_EMULATOR_HOME=$ANDROID_EMULATOR_HOME" \
   --property="StandardOutput=append:$log/emulator.log" --property=StandardError=inherit \
-  "$sdk/emulator/emulator" -avd "$avd" -port 5554 -no-window -no-audio -no-boot-anim \
-  -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -cores 2 -memory 2048 \
+  "$emulator" -avd "$avd" -port 5554 -no-window -no-audio -no-boot-anim \
+  -no-snapshot -gpu lavapipe -feature -Vulkan -cores 2 -memory 2048 \
   -camera-back none -camera-front none
 export ANDROID_SERIAL=emulator-5554
 echo "ANDROID_SERIAL=$ANDROID_SERIAL" >> "$GITHUB_ENV"
