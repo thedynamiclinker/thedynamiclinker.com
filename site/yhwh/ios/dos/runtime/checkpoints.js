@@ -1,6 +1,9 @@
 "use strict";
 (() => {
     const panel = document.getElementById("checkpoint-panel");
+    const restart = document.getElementById("restart"), restartPanel = document.getElementById("restart-panel");
+    const confirmRestart = document.getElementById("restart-confirm"), cancelRestart = document.getElementById("restart-cancel");
+    const restartStatus = document.getElementById("restart-status");
     const field = id => document.getElementById("checkpoint-" + id);
     const list = field("list"), name = field("name"), message = field("status");
     const maxBytes = 640 * 1024 * 1024;
@@ -16,7 +19,7 @@
     let lastSaved = 0, inputGeneration = 0, capturedGeneration = 0;
     const date = ms => new Date(ms).toLocaleString();
     const url = id => "../checkpoint/" + id;
-    const labels = {auto:"Automatic", previous:"Previous automatic", undo:"Before restore"};
+    const labels = {auto:"Automatic", previous:"Previous automatic"};
 
     function queue(action) {
         const promise = chain.then(action);
@@ -77,6 +80,8 @@
     }
     async function put(id, blob) { await checked(await fetch(url(id), {method:"POST", body:blob})); }
     function buttons() {
+        restart.disabled = busy || !ready;
+        confirmRestart.disabled = cancelRestart.disabled = busy;
         const selected = !!list.value && validId(list.value);
         field("create").disabled = busy || !ready;
         field("import").disabled = busy || typeof window.DOSHost?.importCheckpoint !== "function";
@@ -154,6 +159,7 @@
             automaticEnabled = false;
             fail(new Error("Automatic restore unavailable: " + (error?.message || error)));
         } finally {
+            await window.finishDosStartup?.();
             ready = true; starting = false; buttons();
             field("retry").hidden = automaticEnabled;
             schedule();
@@ -181,6 +187,29 @@
         window.showDosControls?.(false);
         try { await refresh(); } catch (e) { fail(e); }
     };
+    restart.onclick = () => {
+        restartStatus.textContent = "";
+        restartPanel.showModal();
+        window.showDosControls?.(false);
+    };
+    cancelRestart.onclick = () => restartPanel.close();
+    restartPanel.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
+    restartPanel.addEventListener("close", () => document.querySelector("canvas").focus({preventScroll:true}));
+    confirmRestart.onclick = () => manual(async () => {
+        restoring = true;
+        try {
+            restartStatus.textContent = "Saving your spot and starting Loom…";
+            await put("undo", (await capture("Before restart")).blob);
+            await window.restartDosLoom(async bytes => {
+                await put("auto", (await envelope("Automatic", bytes)).blob);
+            });
+            automaticEnabled = true;
+            lastSaved = Date.now(); capturedGeneration = inputGeneration;
+            restartPanel.close();
+        } catch (error) {
+            restartStatus.textContent = "Could not start over: " + (error?.message || error);
+        } finally { restoring = false; }
+    });
     field("close").onclick = close;
     panel.addEventListener("close", () => {
         delete field("delete").dataset.confirm;

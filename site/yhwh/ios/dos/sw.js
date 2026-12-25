@@ -1,5 +1,5 @@
 "use strict";
-const cacheId = "dos-web-d3ca2725b2378611fbe5";
+const cacheId = "dos-web-e795fad4e3da8db1bb1d";
 const resources = ["app.webmanifest", "drive.zip", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "mount.json", "runtime/checkpoints.js", "runtime/host.css", "runtime/host.js", "runtime/index.html", "runtime/runtime.js", "runtime/storage.js", "runtime/vendor/LICENSE", "runtime/vendor/LICENSE-browser-pack", "runtime/vendor/LICENSE-core-js", "runtime/vendor/NOTICE.txt", "runtime/vendor/emulators.js", "runtime/vendor/wdosbox.js", "runtime/vendor/wdosbox.wasm"];
 const scope = self.registration.scope;
 const urls = new Set(resources.map(file => new URL(file, scope).href));

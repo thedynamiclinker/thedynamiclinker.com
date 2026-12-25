@@ -10,6 +10,7 @@ const saveButton = document.querySelector("#save");
 const soundButton = document.querySelector("#sound");
 let dos, pixels, sound, nextSoundTime = 0, zoomed = false, statusTimeout;
 let checkpointBusy = false, checkpointRestoring = false, backgroundPaused = false, pickerMarker = "", checkpointBootBundle;
+let loomBoot;
 window.dosCheckpointReady = false;
 const guestInputLocked = () => checkpointRestoring || backgroundPaused || window.DOSCheckpoints?.restoring;
 
@@ -165,7 +166,7 @@ const held = new Set();
 function physicalKey(event) {
     const code = keyCode(event.code);
     if (!dos || guestInputLocked() || event.isComposing || code === undefined || event.metaKey ||
-        event.target.closest?.("#checkpoint-panel, input, textarea, [contenteditable=true]")) return;
+        event.target.closest?.("dialog, input, textarea, [contenteditable=true]")) return;
     if (event.target.closest("button") && ["Space", "Enter", "NumpadEnter", "Tab"].includes(event.code)) return;
     event.preventDefault();
     const pressed = event.type === "keydown";
@@ -194,7 +195,7 @@ function characterKeys(char) {
 }
 let typing = Promise.resolve();
 function queueKeys(strokes, automated = false) {
-    if (!automated && (guestInputLocked() || document.activeElement?.closest("#checkpoint-panel"))) return;
+    if (!automated && (guestInputLocked() || document.activeElement?.closest("dialog"))) return;
     typing = typing.then(async () => {
         for (const keys of strokes) {
             if (!dos || !keys.length) continue;
@@ -463,15 +464,19 @@ async function boot() {
         [".jsdos/cat.bat", encoder.encode("@echo off\r\ntype %1 %2 %3 %4 %5 %6 %7 %8 %9\r\n")]
     ])];
     checkpointBootBundle = init[0].slice();
+    if (executable) {
+        loomBoot = {config, executable, pickerMarker, launch};
+        document.getElementById("restart").hidden = false;
+    }
     if (archive) init.unshift(archive);
     dos = await emulators.dosboxWorker(init);
     sizeDisplay(dos.width(), dos.height());
-    bindEngine(dos, launch && executable ? executable : "");
+    bindEngine(dos);
     try { display.putImageData(await dos.screenshot(), 0, 0); } catch (_) { /* First frame is pending. */ }
     if (launch && !executable) status("No DOS Loom executable found. Type LOOM to choose another copy.");
     else status("");
 }
-function bindEngine(engine, autoLaunch) {
+function bindEngine(engine) {
     engine.events().onFrameSize((width, height) => { if (dos === engine) sizeDisplay(width,height); });
     engine.events().onFrame((rgb, rgba) => { if (dos === engine) drawFrame(rgb,rgba); });
     engine.events().onSoundPush(samples => { if (dos === engine) playSamples(samples); });
@@ -496,12 +501,6 @@ function bindEngine(engine, autoLaunch) {
             activeProgram = name;
         }
         if (message === "[LOG_EXEC]Parsing command line: " + pickerMarker) chooseLoom();
-        if (autoLaunch && message === "[LOG_EXEC]Parsing command line: rem LOOM-READY") {
-            // Listeners are installed before the game starts. Use the full name so
-            // a stale launch can never fall back to the command that opens the picker.
-            queueKeys(Array.from("C:\\" + autoLaunch + "\r", characterKeys), true);
-            autoLaunch = "";
-        }
     });
     engine.events().onExit(() => {
         if (dos !== engine) return;
@@ -524,28 +523,70 @@ function checkpointMessage(engine, op, frontend, bytes, deadline = 120000) {
             op, bytes, frontend, port:channel.port2}, [channel.port2]);
     });
 }
-async function restoreInFreshWorker(original, bytes) {
-    // The original worker remains intact until its replacement has resumed a real
-    // guest instruction slice and produced a frame. A failed import can be discarded.
+// A launch link waits for automatic restore. A saved game resumes in place;
+// at a DOS prompt Esc clears any partially typed input before running Loom.
+window.finishDosStartup = async () => {
+    if (!loomBoot?.launch || !shellInput || activeProgram === "LOOM") return;
+    queueKeys([[256], ...Array.from("c:\\" + loomBoot.executable.toLowerCase() + "\r", characterKeys)], true);
+    await typing;
+};
+
+async function freshLoomBundles(original) {
+    if (!loomBoot) throw new Error("The mounted drive has no Loom executable.");
+    const archive = await original.persist(false);
+    if (!(archive instanceof Uint8Array) || !archive.length) throw new Error("Could not preserve the current DOS drive.");
+    const config = loomBoot.config + "C:\\" + loomBoot.executable + "\r\n";
+    const launch = await systemZip([[".jsdos/dosbox.conf", new TextEncoder().encode(config)]]);
+    return [archive, checkpointBootBundle.slice(), launch];
+}
+
+async function waitForLoom(engine) {
+    const deadline = performance.now() + 15000;
+    do {
+        await delay(50);
+        try {
+            const state = await checkpointMessage(engine, "probe", undefined, undefined, 3000);
+            if (state.program === "LOOM") return state;
+        } catch (error) {
+            if (error.message !== "DOS is not at a resumable instruction boundary") throw error;
+        }
+    } while (performance.now() < deadline);
+    throw new Error("Loom did not start on the current DOS drive.");
+}
+
+async function replaceInFreshWorker(original, bytes, saveOpening) {
+    // Keep the current worker until the new one has a real frame. A restart also
+    // commits the opening checkpoint before the old worker can be discarded.
     let candidate;
     const pausedAt = Date.now();
     original.pause();
     clearAudio();
     try {
-        candidate = await emulators.dosboxWorker([checkpointBootBundle.slice()]);
-        const restored = await checkpointMessage(candidate, "restore", undefined, bytes);
-        candidate.resume();
-        const deadline = performance.now() + 6000;
-        let resumed;
-        do {
-            await delay(20);
-            resumed = await checkpointMessage(candidate, "probe", undefined, undefined, 3000);
-            if (resumed.count > restored.count) break;
-            if (performance.now() >= deadline) throw new Error("The saved DOS session could not resume");
-        } while (true);
+        let saved, resumed;
+        if (saveOpening) {
+            candidate = await emulators.dosboxWorker(await freshLoomBundles(original));
+            resumed = await waitForLoom(candidate);
+            saved = {pickerMarker:loomBoot.pickerMarker, held:[], cursor:null, keys:candidate.keyMatrix,
+                elapsed:Date.now() - candidate.startedAt, mounted:true};
+        } else {
+            candidate = await emulators.dosboxWorker([checkpointBootBundle.slice()]);
+            const restored = await checkpointMessage(candidate, "restore", undefined, bytes);
+            candidate.resume();
+            const deadline = performance.now() + 6000;
+            do {
+                await delay(20);
+                resumed = await checkpointMessage(candidate, "probe", undefined, undefined, 3000);
+                if (resumed.count > restored.count) break;
+                if (performance.now() >= deadline) throw new Error("The saved DOS session could not resume");
+            } while (true);
+            saved = restored.frontend;
+        }
         const frame = await candidate.screenshot();
-        const saved = restored.frontend;
-        bindEngine(candidate, "");
+        if (saveOpening) {
+            const opening = await checkpointMessage(candidate, "capture", saved);
+            await saveOpening(opening.bytes);
+        }
+        bindEngine(candidate);
         if (backgroundPaused) {
             candidate.pause();
             backgroundPausedAt = Date.now();
@@ -577,20 +618,22 @@ async function restoreInFreshWorker(original, bytes) {
         }
     }
 }
-async function requestCheckpoint(op, bytes) {
+async function requestCheckpoint(op, bytes, saveOpening) {
     if (!dos || !window.dosCheckpointReady) throw new Error("DOS is still starting");
     if (checkpointBusy) throw new Error("Another DOS checkpoint is in progress");
     checkpointBusy = true;
-    checkpointRestoring = op === "restore";
+    checkpointRestoring = op !== "capture";
     try {
         await Promise.all([typing, loomMouseEvents]);
         const engine = dos;
-        if (op === "restore") return await restoreInFreshWorker(engine, bytes);
+        if (op === "restore") return await replaceInFreshWorker(engine, bytes);
+        if (op === "restart") return await replaceInFreshWorker(engine, undefined, saveOpening);
         const frontend = {pickerMarker, held:[...held], cursor:loomCursor, keys:engine.keyMatrix,
             elapsed:(backgroundPausedAt ?? Date.now()) - engine.startedAt, mounted:hasMountedArchive};
         return (await checkpointMessage(engine, "capture", frontend)).bytes;
     } finally { checkpointBusy = false; checkpointRestoring = false; }
 }
+window.restartDosLoom = saveOpening => requestCheckpoint("restart", undefined, saveOpening);
 window.captureDosCheckpoint = () => requestCheckpoint("capture");
 window.restoreDosCheckpoint = bytes => requestCheckpoint("restore", bytes);
 let backgroundPausedAt;
