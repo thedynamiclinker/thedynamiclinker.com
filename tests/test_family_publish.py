@@ -70,6 +70,7 @@ class PublishTests(unittest.TestCase):
         self.gets, self.overrides, self.status = [], {}, 200
         self.enterContext(patch.dict(os.environ, FAMILY_INVITE=INVITE, CLOUDFLARE_ACCOUNT_ID="d"*32,
                                      FAMILY_R2_BUCKET="test-bucket", AWS_SECRET_ACCESS_KEY="fixture"))
+        self.enterContext(patch.object(p, "resolve", return_value=("test-bucket", "test", "fixture")))
         self.enterContext(patch.object(p, "_client", return_value=self.store))
         self.enterContext(patch.object(p.http.client, "HTTPSConnection",
                                       side_effect=lambda *a, **k: Connection(self, *a, **k)))

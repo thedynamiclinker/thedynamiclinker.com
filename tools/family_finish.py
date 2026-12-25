@@ -59,7 +59,11 @@ def main():
         stage = "private delivery"
         publish(slug, out/"app.ipa", build, APPS[slug].bundle, info["version"], info["expiry"])
         stage = "live Install button check after catalog write"
-        verify_button(slug, build, os.environ["FAMILY_INVITE"])
+        invite = os.environ.pop("FAMILY_INVITE")
+        for env in ("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "FAMILY_R2_BUCKET",
+                    "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"):
+            os.environ.pop(env, None)
+        verify_button(slug, build, invite)
         print("Verified live signed package, manifest, catalog and Install URL. Phone launch still needs testing.")
         return 0
     except PublishError as e:

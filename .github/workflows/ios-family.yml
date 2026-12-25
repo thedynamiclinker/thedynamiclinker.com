@@ -2,7 +2,7 @@ name: Family iPhone builds
 on:
   push:
     branches: [ios/family-release-checks]
-    paths: ['.github/workflows/ios-family.yml', 'tools/family_*', 'tests/test_family_*']
+    paths: ['.github/workflows/ios-family.yml', 'tools/family_*', 'tests/test_family_*', 'tests/ios-family-buttons.mjs']
   workflow_dispatch:
     inputs:
       app:
@@ -26,10 +26,12 @@ jobs:
     timeout-minutes: 10
     outputs:
       matrix: ${{ steps.projects.outputs.matrix }}
+      archive: ${{ steps.selection.outputs.archive }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          fetch-depth: 2
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /tools/
@@ -44,13 +46,24 @@ jobs:
           python -m pip install -q -r tools/family-deps.txt
           python -m unittest discover -s tests -p 'test_family_*.py'
           node --test tests/ios-family.mjs tests/ios-family-buttons.mjs
+      - id: selection
+        name: Select device checks for changes to build inputs
+        env:
+          PREVIOUS: ${{ github.event.before }}
+        run: |
+          check=true
+          if [[ "$GITHUB_EVENT_NAME" == push && "$PREVIOUS" == "$(git rev-parse HEAD^)" ]] &&
+             git diff --quiet "$PREVIOUS" HEAD -- tools/family_build.py tools/family_targets.py tools/family_plan.py tools/family-deps.txt; then
+            check=false
+          fi
+          echo "archive=$check" >> "$GITHUB_OUTPUT"
       - id: projects
         env:
           APP: ${{ inputs.app }}
         run: python -m tools.family_plan
   build:
     needs: plan
-    if: "!inputs.publish || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master')"
+    if: "needs.plan.outputs.archive == 'true' && (!inputs.publish || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'))"
     strategy:
       fail-fast: false
       max-parallel: ${{ inputs.publish && 1 || 4 }}
@@ -106,6 +119,7 @@ jobs:
         env:
           LD_RUNNER_TYPE: ${{ runner.environment }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           FAMILY_R2_BUCKET: ${{ secrets.FAMILY_R2_BUCKET }}
           AWS_ACCESS_KEY_ID: ${{ secrets.FAMILY_R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.FAMILY_R2_SECRET_ACCESS_KEY }}

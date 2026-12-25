@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 from datetime import datetime, timezone
+from tools.family_storage import resolve
 
 HOST = "ld0.org"
 BASE = "/yhwh/ios/family/"
@@ -28,13 +29,13 @@ def _check(condition):
         raise ValueError("Unexpected release data")
 
 
-def _client(account):
+def _client(account, access, secret):
     import boto3
     from botocore.config import Config
     return boto3.session.Session().client(
         "s3", endpoint_url=f"https://{account}.r2.cloudflarestorage.com", region_name="auto",
-        aws_access_key_id=os.environ["AWS_ACCESS_KEY_ID"],
-        aws_secret_access_key=os.environ["AWS_SECRET_ACCESS_KEY"],
+        aws_access_key_id=access,
+        aws_secret_access_key=secret,
         config=Config(signature_version="s3v4", s3={"addressing_style": "path"},
                       retries={"total_max_attempts": 1}, request_checksum_calculation="when_required",
                       response_checksum_validation="when_required", proxies={}),
@@ -107,9 +108,7 @@ def publish(slug, ipa_path, build_key, bundle_id, bundle_version, expiry):
         logging.disable(logging.CRITICAL)
         account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
         invite = os.environ["FAMILY_INVITE"]
-        bucket = os.environ["FAMILY_R2_BUCKET"]
         _check(all(re.fullmatch(r"[a-f0-9]{32}", s) for s in (account, invite)))
-        _check(re.fullmatch(r"[a-z0-9][a-z0-9-]{1,61}[a-z0-9]", bucket))
         _check(slug in SLUGS and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", build_key)
                and ".." not in build_key)
         dt = datetime.strptime(expiry, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
@@ -122,8 +121,10 @@ def publish(slug, ipa_path, build_key, bundle_id, bundle_version, expiry):
         stage = "signature and manifest validation"
         manifest = _manifest(slug, path, url)
         _validate(manifest, url, bundle_id, bundle_version)
+        stage = "verifying private storage"
+        bucket, access, secret = resolve(account)
+        client = _client(account, access, secret)
         stage = "private package upload"
-        client = _client(account)
         opts = dict(Bucket=bucket, IfNoneMatch="*", CacheControl="private, no-store")
         with path.open("rb") as ipa:
             expected = hashlib.file_digest(ipa, "sha256").digest()

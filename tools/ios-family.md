@@ -97,8 +97,18 @@ No job publishes an Actions artifact. A failed app leaves the other jobs running
 | --- | --- |
 | Team and App Store Connect provisioning key | `APPLE_TEAM_ID`, `ASC_ISSUER_ID`, `ASC_KEY_ID`, `ASC_KEY_P8_BASE64` |
 | Existing Apple Distribution identity | `IOS_DISTRIBUTION_P12_BASE64`, `IOS_DISTRIBUTION_P12_PASSWORD` |
-| Private R2 bucket and bucket-scoped S3 credentials | `CLOUDFLARE_ACCOUNT_ID`, `FAMILY_R2_BUCKET`, `FAMILY_R2_ACCESS_KEY_ID`, `FAMILY_R2_SECRET_ACCESS_KEY` |
+| Existing Cloudflare deployment and private storage | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` |
+| Optional bucket name check and separate R2 credentials | `FAMILY_R2_BUCKET`, `FAMILY_R2_ACCESS_KEY_ID`, `FAMILY_R2_SECRET_ACCESS_KEY` |
 | Existing private invitation | `FAMILY_INVITE` |
+
+The storage check reads the deployed Worker’s `FAMILY_IOS` binding and
+checks that neither a managed nor a custom domain exposes the bucket.
+It never reads an object or tests writes. The publisher checks again before
+uploading and uses Cloudflare's [documented token mapping](https://developers.cloudflare.com/r2/api/tokens/)
+if the two scoped keys are absent. The deployment token must have permission
+to inspect those settings. Object writes need separate R2 authorization on
+the selected credential. Avoid broadening the deployment token if a
+bucket-scoped key pair is available.
 
 Use the owner’s private copy of the invitation for delivery. CI does not print
 the link. Keep public bucket access disabled.
