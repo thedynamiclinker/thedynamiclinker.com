@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import time
@@ -177,6 +178,19 @@ def host(path):
     raise AssertionError("Native clipboard did not contain a valid shared room link")
 
 
+def confirm_safari_open(image):
+    # Vision can return the two inline UIKit actions together as "Cancel Open".
+    # Cancel fixes the action row. The trailing action on this iPhone Pro is Open.
+    cancel = locate(image, "Cancel")
+    if not cancel or not locate(image, "Open in"):
+        return False
+    with image.open("rb") as png:
+        png.seek(16)
+        width = struct.unpack(">I", png.read(4))[0]
+    tap(round(.85 * width / 3), int(cancel[1]))
+    return True
+
+
 def join(code):
     if not CODE.fullmatch(code):
         raise ValueError("Invalid room code")
@@ -191,9 +205,7 @@ def join(code):
             capture("native-prefilled-invitation")
             break
         image = capture("native-confirmation")
-        confirm = locate(image, "=Open")
-        if confirm:
-            tap(*confirm)
+        confirm_safari_open(image)
         time.sleep(.4)
     else:
         raise AssertionError("The native app did not display the exact shared code from Safari")

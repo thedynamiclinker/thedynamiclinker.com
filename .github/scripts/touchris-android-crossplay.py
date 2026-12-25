@@ -19,12 +19,12 @@ def adb(*args, timeout=20):
     return subprocess.check_output(["adb", *args], timeout=timeout)
 
 
-def screen():
+def screen(all_packages=False):
     # Each dump starts an accessibility session and sees the WebView's actual virtual nodes.
     adb("shell", "uiautomator", "dump", "/sdcard/touchris-ui.xml", timeout=18)
     raw = adb("exec-out", "cat", "/sdcard/touchris-ui.xml")
     xml = ET.fromstring(raw)
-    nodes = [n for n in xml.iter("node") if n.get("package") == PACKAGE]
+    nodes = [n for n in xml.iter("node") if all_packages or n.get("package") == PACKAGE]
     EVIDENCE.joinpath("last-screen.xml").write_bytes(raw)
     return nodes
 
@@ -121,19 +121,55 @@ def join(code):
     native_handler = adb(*resolve, *intent, "-p", PACKAGE).decode().strip()
     if PACKAGE + "/" not in native_handler:
         raise AssertionError("Installed APK did not resolve the HTTPS room intent: " + native_handler)
-    association = adb("shell", "pm", "get-app-links", PACKAGE).decode(errors="replace")
-    (EVIDENCE / "android-app-links.txt").write_text(
-        f"System handler: {system_handler}\nPackage handler: {native_handler}\n{association}")
-    if PACKAGE + "/" in system_handler:
-        print("Android verified the domain and selected TouchRis 2 automatically.")
-        adb("shell", "am", "start", "-W", *intent)
-    else:
-        # A preview build can be verified before its public domain statement is deployed.
-        print("Android resolved the native game's manifest. Current default: " + system_handler)
+    association = adb("shell", "pm", "get-app-links", "--user", "current", PACKAGE).decode(errors="replace")
+
+    def acceptance(nodes):
+        owned = [n for n in nodes if n.get("package") == PACKAGE]
+        return find(owned, r"^Join room$") if any(
+            code in label for n in owned for label in labels(n)) else None
+
+    # Launch the ordinary public URL first, exactly as another app would.
+    adb("shell", "am", "start", "-W", *intent)
+    route = "system HTTPS handler"
+    deadline = time.monotonic() + 55
+    control_now = None
+    selected = False
+    while time.monotonic() < deadline:
+        try:
+            nodes = screen(all_packages=True)
+        except (subprocess.SubprocessError, OSError, ET.ParseError):
+            time.sleep(.5)
+            continue
+        control_now = acceptance(nodes)
+        if control_now is not None:
+            break
+        system = [n for n in nodes if n.get("package") in
+                  {"android", "com.android.intentresolver", "com.google.android.intentresolver"}]
+        choice = find(system, r"^TouchRis 2$")
+        once = find(system, r"^Just once$|^Only once$|^Just this once$|^Open$")
+        if selected and once is not None and once.get("enabled") != "false":
+            tap(once)
+        elif choice is not None:
+            capture("android-open-with")
+            tap(choice)
+            selected = True
+            route = "TouchRis 2 selected in the Android system chooser"
+        else:
+            # Some Android profiles give the URL to their browser first.
+            browser = [n for n in nodes if n.get("package") != PACKAGE]
+            handoff = find(browser, r"^Open in TouchRis 2$")
+            if handoff is not None:
+                tap(handoff)
+                selected = True
+                route = "public web invitation opened the installed app"
+        time.sleep(.4)
+    if control_now is None:
+        route = "explicit package fallback after the ordinary HTTPS intent"
         adb("shell", "am", "start", "-W", *intent, "-p", PACKAGE)
-    control_now = wait(lambda nodes: find(nodes, r"^Join room$") if
-                       any(code in label for n in nodes for label in labels(n)) else None,
-                       "the received invitation code and Join room button")
+        control_now = wait(acceptance, "the received code in the native Join room form")
+    print("Android invitation reached the native game via " + route + ".", flush=True)
+    (EVIDENCE / "android-app-links.txt").write_text(
+        f"Successful route: {route}\nSystem handler: {system_handler}\nPackage handler: {native_handler}\n{association}")
     capture("incoming-invite")
     tap(control_now)
 
@@ -155,7 +191,7 @@ def play(solo=False):
         drop = find(nodes, r"hard drop|^drop pair$")
         return (me, rival, drop) if me is not None and rival is not None and drop is not None else None
 
-    before, rival_before, drop = wait(state, "two native boards and hard-drop control")
+    before, rival_before, drop = wait(state, "two native boards and hard-drop control", seconds=95 if solo else 240)
     x, y = center(drop)
     # Real touch input, with time for each pointerup to reach the game.
     adb("shell", f"input tap {x} {y}; sleep .15; input tap {x} {y}; sleep .15; input tap {x} {y}")
