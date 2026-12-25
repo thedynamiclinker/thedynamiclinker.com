@@ -56,6 +56,20 @@ const IO=(()=>{
     return Fabric.scale(i,Math.max(1,Math.round(i.naturalWidth*f)),Math.max(1,Math.round(i.naturalHeight*f)));
    }finally{if(src.startsWith('blob:'))URL.revokeObjectURL(src)}
  }
+ async function angora(){
+   const tile=await picture('optimal-angora-repeat.png');
+   const pixels=tile.getContext('2d').getImageData(0,0,tile.width,tile.height);
+   const art=Trace.convert(pixels,{mode:'color',colors:8,clean:0});
+   const p=Project.newProject(art,'Angora Rabbit');
+   p.mmH=p.mmW*art.h/art.w;
+   p.ny=760;
+   // Keep the middle shade on the same five-end diagonal as the other four.
+   // Two rows use 3/5 lifts, three use 2/5, so the binding points line up at joins.
+   p.bindings[2]={name:'Mixed 2/5 and 3/5',size:5,bits:'11000'+'10011'+'01100'+'11001'+'00110'};
+   p.warp=art.palette[0];p.warpSpec='Midnight navy';
+   p.weft=art.palette[art.palette.length-1];p.weftSpec='Warm ivory';
+   return p;
+ }
  async function open(file){
    if(file.size>64*1024*1024)throw Error('Open a file smaller than 64 MB.');
    let h=new Uint8Array(await file.slice(0,32).arrayBuffer()),name=file.name.replace(/\.[^.]+$/,'').slice(0,120)||'My design';
@@ -79,5 +93,5 @@ const IO=(()=>{
    try{return {image:await picture(file),name}}
    catch(e){throw Error('Use a photo, PNG, JPEG, WebP, SVG, an indexed TIFF, a 1-bit weave BMP or a saved .optimal project.')}
  }
- return {save,open,picture,draft,setDraft,ice,output,png};
+ return {save,open,picture,draft,setDraft,ice,angora,output,png};
 })();

@@ -178,7 +178,8 @@ function designPanel(){
   spread(btn('open',icon('open')+' Open image','primary'),btn('layout',icon('tile')+' Layout'))+
   btn('hello','<span><b>Hello World</b> · Photo to woven wrap</span><span aria-hidden="true">→</span>','hello')+
   '<details id="design-options"><summary>Samples and settings</summary>'+
-  spread(btn('new','Blank tile'),btn('study','Line study'),btn('ice','Ice Plum'))+
+  spread(btn('ice','Ice Plum'),btn('angora','Angora Rabbit'))+
+  spread(btn('study','Line study'),btn('new','Blank tile'))+
   block(row(title('Mill settings'),btn('spec','Set sizes','link'))+
     hint(esc(p.fiber)+' · '+p.gsm+' g/m² · '+round(p.nx*10/p.mmW)+' ends/cm · '+round(p.ny*10/p.mmH)+' picks/cm')+
     hint(p.art.palette.length+' regions · '+p.mmW+' × '+p.mmH+' mm repeat · '+fmt(p.nx*p.ny)+' crossings'))+
@@ -490,6 +491,7 @@ function menu(){
   line('Save editable copy','Keep pattern, setup and manual changes',btn('download:optimal','Save'))+
   line('Start fresh','Create an empty design',btn('new','New'))+
   line('Ice Plum','Original 35 cm repeat',btn('ice','Open'))+
+  line('Angora Rabbit','The Optimal rabbit in staggered rows',btn('angora','Open'))+
   line('Plum study','Practice with line art',btn('study','Try'))+
   btn('help','How Optimal works','full')+
   hint('The current design is saved locally. Save a project file before starting another if you want to keep both.'))
@@ -513,6 +515,7 @@ function act(key){
   case 'open':hide();$('file').click();break;
   case 'study':hide();busy('Opening the drawing…',async()=>renderLayout({name:'Plum study',image:await IO.picture('line.svg'),study:true}));break;
   case 'ice':hide();busy('Restoring Ice Plum…',async()=>loadProject(await IO.ice()));break;
+  case 'angora':hide();busy('Opening Angora Rabbit…',async()=>loadProject(await IO.angora()));break;
   case 'new':startBlank();break;
   case 'help':help();break;
   case 'factories':walkthrough(null,false,true);break;

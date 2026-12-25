@@ -213,7 +213,8 @@ const Guide=(()=>{
    const views={
      start:()=>[heading('From sketch to woven wrap','Start with your own picture, or follow along with a practice design.')+
        pair(button('camera','Take a photo','primary'),button('pick','Choose image','deep'))+
-       pair(button('study','Try a pencil sketch'),button('factories','Factories'))+
+       pair(button('study','Try a pencil sketch'),button('angora','Try Angora Rabbit'))+
+       button('factories','Factories','gw')+
        figure('A detail of your open design')+button('current','Use current design · '+esc(api.project.name),'gw')+
        `<div class="gpath"><p><strong>1 · The artist</strong> draws a motif. You can photograph a sketch or choose a digital drawing.</p>
         <p><strong>2 · The pattern designer</strong> usually cleans the drawing, joins the edges and decides which threads cross. Optimal drafts those steps. You check them on screen.</p>
@@ -331,6 +332,7 @@ const Guide=(()=>{
        case 'pick':case 'camera':$(key).click();return;
        case 'factories':previous=page;return show('factories');
        case 'current':return use(api.project);
+       case 'angora':return api.busy('Opening Angora Rabbit…',async()=>use(await IO.angora()));
        case 'study':return api.busy('Opening a drawing…',async()=>use({image:await IO.picture('line.svg'),name:'Plum study'},true));
        case 'jump':return api.busy('Drafting Ice Plum…',async()=>{use(await IO.ice());d=Sample.from(source);show('files')});
        case 'next':
