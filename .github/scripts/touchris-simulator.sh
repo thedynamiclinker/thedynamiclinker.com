@@ -145,6 +145,11 @@ tap_word() {
   "$axe" tap -x "$x" -y "$y" --udid "$phone"
 }
 
+if [[ "${2:-}" = "--prepare" ]]; then
+  printf '%s\n' "$phone" > "$work/device-id"
+  exit
+fi
+
 tap_word home Practice
 screen_word match-start Menu
 previous=""
