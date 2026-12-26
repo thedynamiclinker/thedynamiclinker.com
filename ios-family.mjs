@@ -1,5 +1,5 @@
 // The invite is a bearer capability. Resolve only known release filenames.
-const route = /^\/yhwh\/ios\/family\/([0-9a-f]{32}\/(?:releases\.json|(?:touchris-2|ancestral|dos-loom|yhwh-mobile|yhwh-health|yhwh-weather|yhwh-cloud|we-board|nostalgia|optimal)\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/(?:manifest\.plist|app\.ipa)))$/;
+const route = /^\/yhwh\/ios\/family\/([0-9a-f]{32}\/(?:releases\.json|(?:touchris-2|ancestral|dos-loom|yhwh-mobile|yhwh-mobile-mix|yhwh-health|yhwh-weather|yhwh-cloud|we-board|nostalgia|optimal)\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/(?:manifest\.plist|app\.ipa)))$/;
 const types = {
   "releases.json": "application/json; charset=utf-8",
   "manifest.plist": "text/xml; charset=utf-8",
