@@ -9,7 +9,7 @@ const bundle = `${invite}/ancestral/v1.2-3/app.ipa`;
 const request = (path, options) => new Request(new URL(path, "https://example.com"), options);
 
 const apps = [
-  "touchris-2", "ancestral", "dos-loom", "yhwh-mobile", "yhwh-mobile-mix", "yhwh-health",
+  "touchris-2", "ancestral", "dos-loom", "yhwh-mobile", "yhwh-health",
   "yhwh-weather", "yhwh-cloud", "we-board", "nostalgia", "optimal",
 ];
 

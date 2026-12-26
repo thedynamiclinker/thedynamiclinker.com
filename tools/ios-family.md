@@ -8,7 +8,6 @@ Use an active LD Apple Developer team and the registered family iPhones.
 | touchris-2 | Hub: `site/yhwh/ios/TouchRis2-Xcode.zip`, scheme TouchRis2 | org.ld0.lanternduel |
 | ancestral | `new-human-shell/ancestral`, ios/Ancestral.xcodeproj, scheme Ancestral | org.rootenterprise.ancestral |
 | yhwh-mobile | `new-human-shell/yhwh-mobile` | org.rootenterprise.yhwhmobile |
-| yhwh-mobile-mix | `new-human-shell/yhwh-mobile` (mobile-mix branch) | org.rootenterprise.yhwhmobilemix |
 | yhwh-health | `new-human-shell/yhwh-health` | org.ld0.yhwh-health |
 | yhwh-weather | `new-human-shell/yhwh-weather` | org.ld0.yhwh-weather |
 | yhwh-cloud | `new-human-shell/yhwh-cloud` | com.thedynamiclinker.yhwh.cloud |
