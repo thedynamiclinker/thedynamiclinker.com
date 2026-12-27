@@ -53,9 +53,12 @@ canvas{display:block;max-width:100%}
 #mark{position:absolute;border-radius:50%;width:24px;height:24px;border:1.7px solid white;box-shadow:0 0 1px 1px #13283b,inset 0 0 1px 1px #13283b;transform:translate(-50%,-50%);pointer-events:none;display:none;place-items:center}
 #mark:after{content:'';width:4px;height:4px;background:white;box-shadow:0 0 0 1px #162b3c;border-radius:100%}
 #floating{position:absolute;left:10px;bottom:10px;padding:5px 9px;background:#0f263ad9;color:#fff;border-radius:8px;font-size:11px;pointer-events:none}#floating:empty{display:none}
-.foot{height:41px;gap:0;color:var(--muted);font:11px/1.3 var(--mono)}
+.foot{min-height:44px;gap:0;color:var(--muted);font:11px/1.3 var(--mono)}
 .foot .icon{min-width:34px;min-height:38px;padding:5px}.foot button{color:var(--ink);font-size:12px;padding:4px 6px}
-.foot .cluster{gap:0}
+.foot .cluster{flex:none;gap:0}
+#out,#fit,#in{min-width:44px;min-height:44px;padding:0;white-space:nowrap}
+#out,#in{color:var(--green);background:var(--mint) padding-box;border:4px solid transparent;border-radius:14px}
+#out svg,#in svg{width:24px;height:24px}
 #panel{overflow:auto;overscroll-behavior:contain;padding:13px 15px 25px;min-height:0;flex:1;background:var(--paper);border-top:1px solid var(--line)}
 h1,h2,h3,p{margin:0}
 h1{font:normal 27px/1.12 Georgia,serif;letter-spacing:-.4px;overflow-wrap:anywhere}
@@ -106,7 +109,7 @@ small{font-size:11px;color:var(--muted);font-weight:400}
 @media(min-width:740px),(orientation:landscape) and (min-width:540px){
 main{flex-direction:row}#work{flex:1;padding:0 14px}#panel{flex:0 0 clamp(318px,38vw,505px);border-top:none;border-left:1px solid var(--line);padding:20px}
 nav{justify-content:center;gap:10px}nav button{max-width:125px}article{border-radius:18px}#mask{align-items:center}}
-@media(max-height:610px){header{padding:1px 8px}nav{padding:0}nav button{min-height:36px;flex-direction:row}nav svg{display:none}.bar{padding:3px 0}#work{flex-basis:47vh}#brand img{width:31px;height:31px}.foot{height:36px}.bar button{min-height:26px}.foot .icon{min-height:32px}}
+@media(max-height:610px){header{padding:1px 8px}nav{padding:0}nav button{min-height:36px;flex-direction:row}nav svg{display:none}.bar{padding:3px 0}#work{flex-basis:47vh}#brand img{width:31px;height:31px}.bar button{min-height:26px}}
 
 
 /* Local agent previews and custom control labels. */
@@ -142,7 +145,6 @@ main.browse{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavi
 .browse #panel{flex:1 0 auto;overflow:visible;min-width:0}
 #explore{display:none}
 .browse #explore{display:inline-flex;min-height:42px;padding:6px 8px;font:600 13px/1.3 system-ui,sans-serif;color:var(--green)}
-.browse .foot{height:auto;min-height:44px}
 .browse .foot .cluster{display:none}
 #panel:has(#design-options) .hello{margin:1px 0 8px;background:var(--mint);color:var(--green)}
 #panel:has(#design-options) .hello b{color:inherit}
@@ -154,6 +156,17 @@ main.browse{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavi
 #count-kind{font:600 12px/1.35 system-ui,sans-serif}
 #count-size{font:11px/1.35 var(--mono);color:var(--muted)}
 #counter b{font:600 11px/15px system-ui,sans-serif;border:1px solid currentColor;border-radius:50%;text-align:center;width:17px;height:17px}
+/* The zoom row shares the canvas width with the weave dimensions. */
+main:not(.browse) #work{container-type:inline-size}
+@container (max-width:365px){
+ .foot #counter{gap:3px;padding-inline:0}
+ #count-size{font:clamp(10px,3.2cqi,11px)/1.35 system-ui,sans-serif}
+ .bar button{padding-inline:6px}
+}
+@media(orientation:landscape) and (min-width:540px) and (max-width:660px){
+ main:not(.browse) #work{padding-inline:8px}
+ main:not(.browse) #panel{flex-basis:min(318px,100vw - 320px);padding:12px}
+}
 .run-table{width:100%;margin:9px 0;text-align:left;border-collapse:collapse;font-size:12px}
 .run-table caption{text-align:left;color:var(--muted);margin-bottom:5px}
 .run-table th,.run-table td{padding:4px 8px;border-bottom:1px solid var(--line)}
