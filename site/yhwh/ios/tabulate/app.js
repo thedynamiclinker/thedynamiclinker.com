@@ -121,14 +121,26 @@
     return drums ? 'Clap or drum a rhythm. Each hit becomes an X.' : guitar ? 'Set your phone near the amp. Pick one note at a time.' : 'Sing, hum or play one note at a time.'; }
   function lowNotes() { return take.notes.some(function(a){return a.midi<40;}); }
   try {
-    var stored = JSON.parse(localStorage.getItem(storageKey));
+    // A bundled file's origin may report an empty local store for one
+    // reload. Reuse this view's latest successful index in that case.
+    // Audio stays in IndexedDB. Persistent data always takes precedence.
+    var indexText=localStorage.getItem(storageKey);
+    if(!indexText && location.protocol==='file:' && !localStorage.length){
+      try {indexText=sessionStorage.getItem(storageKey);} catch(ignore) {}
+    }
+    var stored = JSON.parse(indexText);
     if (stored && Array.isArray(stored.takes) && typeof stored.serial === 'number'){
       state=stored;
       state.takes.forEach(function(item){if(item.audioUnsaved)delete item.audioId;});
     }
   } catch (ignore) {}
   function persist(history) {
-    localStorage.setItem(storageKey,JSON.stringify(history,function(k,v){return this.parts && k==='notes'?undefined:v;}));
+    var text=JSON.stringify(history,function(k,v){return this.parts && k==='notes'?undefined:v;});
+    localStorage.setItem(storageKey,text);
+    if(location.protocol==='file:'){
+      try {sessionStorage.setItem(storageKey,text);}
+      catch(ignore){try{sessionStorage.removeItem(storageKey);}catch(blocked){}}
+    }
   }
   function store() {
     try { persist(state); saved = true; }

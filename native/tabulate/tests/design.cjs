@@ -118,8 +118,27 @@ async function run(){
     assert.notDeepEqual(output,wav);assert(output.length>44);
     if(dir)fs.writeFileSync(path.join(dir,name+'-output.wav'),output);
     assert(!await p.evaluate(()=>JSON.stringify(localStorage).includes('sk-xxxx')));
-    await tap('openEdit');await p.reload();await p.waitForSelector('#original[data-saved=yes]');
+    await tap('openEdit');await p.waitForSelector('#shade',{state:'hidden'});
+    await p.waitForFunction(id=>document.querySelector('#original').dataset.saved==='yes' && JSON.parse(localStorage['tabulate.v1']).takes[0].id===id,edit.id);
+    await p.reload();await p.waitForSelector('#original[data-saved=yes]');
     await checkFile(p,edit,output);await checkFile(p,take,wav);
+    if(mode==='offline' && name==='hat'){
+      // Emulate an empty file-origin local storage view for a single reload.
+      // A normal reload above must pass before testing recovery.
+      await p.addInitScript(()=>{
+        const memory=new Map();
+        Object.defineProperty(window,'localStorage',{value:{
+          get length(){return memory.size;},
+          getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,String(v)),removeItem:k=>memory.delete(k)
+        }});
+      });
+      await p.reload();await p.waitForSelector('#original[data-saved=yes]');
+      await p.tap('#takes');
+      assert.equal(await p.locator('#take-'+edit.id).count(),1);
+      assert.equal(await p.locator('#take-'+take.id).count(),1);
+      await checkFile(p,edit,output);await checkFile(p,take,wav);
+      console.log('Recovered original and edited WAV and scores during empty file-origin reload.');
+    }
     console.log(mode,name,edit.title,edit.audioLength,'s',edit.notes.length,'events. Render, compare, score, save and reload passed.');
   }catch(e){console.error(name,mode,(await p.innerText('body')).slice(-600));throw e;}
   finally{await p.close();}

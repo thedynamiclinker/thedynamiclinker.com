@@ -74,7 +74,9 @@ function taps(rate){
    },item.audioId),'base64');
    assert.equal(edited.subarray(0,4).toString(),'RIFF');assert.notDeepEqual(edited,wav);
    if(dir&&online)fs.writeFileSync(path.join(dir,'output.wav'),edited);
-   await tap('openEdit');await p.reload();await p.waitForSelector('#original[data-saved=yes]');
+   await tap('openEdit');await p.waitForSelector('#shade',{state:'hidden'});
+   await p.waitForFunction(id=>document.querySelector('#original').dataset.saved==='yes' && JSON.parse(localStorage['tabulate.v1']).takes[0].id===id,item.id);
+   await p.reload();await p.waitForSelector('#original[data-saved=yes]');
    await checkFile(p,item,edited);await checkFile(p,source,wav);
    assert.deepEqual(await p.evaluate(()=>commands),[]);
    assert.deepEqual(errors,[]);
