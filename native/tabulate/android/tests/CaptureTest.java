@@ -1,0 +1,78 @@
+package org.ld0.tabulate.test;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.WebView;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+/** The emulator may return silence. Assert actual PCM delivery independently of pitch. */
+public final class CaptureTest extends Instrumentation {
+    private WebView page;
+
+    @Override public void onCreate(Bundle args) { super.onCreate(args); start(); }
+
+    private WebView find(View child) {
+        if (child instanceof WebView) return (WebView)child;
+        if (child instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup)child;
+            for (int i = 0; i < group.getChildCount(); ++i) {
+                WebView result = find(group.getChildAt(i));
+                if (result != null) return result;
+            }
+        }
+        return null;
+    }
+
+    private String js(String code) throws InterruptedException {
+        CountDownLatch received = new CountDownLatch(1);
+        String[] result = new String[1];
+        runOnMainSync(() -> page.evaluateJavascript(code, value -> {
+            result[0] = value;
+            received.countDown();
+        }));
+        if (!received.await(5, TimeUnit.SECONDS)) throw new AssertionError("WebView timed out");
+        return result[0];
+    }
+
+    private void await(String expression) throws InterruptedException {
+        long deadline = SystemClock.elapsedRealtime() + 15000;
+        while (SystemClock.elapsedRealtime() < deadline) {
+            if ("true".equals(js("Boolean(" + expression + ")"))) return;
+            SystemClock.sleep(150);
+        }
+        throw new AssertionError("Waiting for " + expression + ". Page state " +
+                js("[location.href,window.checkInput,document.body.innerText.slice(0,300)]"));
+    }
+
+    @Override public void onStart() {
+        Bundle report = new Bundle();
+        try {
+            Activity activity = startActivitySync(new Intent(Intent.ACTION_MAIN)
+                    .setClassName("org.ld0.tabulate", "org.ld0.tabulate.MainActivity")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            runOnMainSync(() -> page = find(activity.getWindow().getDecorView()));
+            if (page == null) throw new AssertionError("No WebView");
+            await("window.TabulateAndroid && typeof window.tabulateInput === 'function' && document.getElementById('record')");
+            js("(function(){var original = window.tabulateInput;" +
+                    "var s = window.checkInput = {chunks:0};" +
+                    "window.tabulateInput=function(k,v){" +
+                    " if (k==='pcm') {if (atob(v).length>=2048) ++s.chunks;} else s[k]=v;" +
+                    " return original(k,v); };" +
+                    "document.getElementById('record').click();})()");
+            await("checkInput.start >= 16000 && checkInput.chunks >= 4 && /stop/i.test(document.getElementById('record').textContent)");
+            js("document.getElementById('record').click()");
+            await("checkInput.stop === '' && !checkInput.error && /record/i.test(document.getElementById('record').textContent)");
+            report.putString("stream", "Tabulate capture passed " + js("checkInput"));
+            finish(Activity.RESULT_OK, report);
+        } catch (Throwable t) {
+            report.putString("stream", "Tabulate capture failed " + t);
+            finish(Activity.RESULT_CANCELED, report);
+        }
+    }
+}

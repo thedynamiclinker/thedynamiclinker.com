@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f5f0e4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tabulate">
+<meta name="referrer" content="no-referrer">
+<title>Tabulate · Sound to sheet music</title>
+<link rel="icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="tab.css">
+</head>
+<body>
+<main>
+<header>
+  <h1><img src="pick.svg" width="38" height="38" alt="">Tabulate</h1>
+  <button class="bare" id="takes"><svg viewBox="0 0 24 24"><path d="M3 5v14M7 5v14M11 5v14M15 5l5 14"/></svg>Takes</button>
+  <button class="bare" id="help" aria-label="How to use Tabulate"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.25Q12 12.4 12 14m0 3v.1"/></svg></button>
+</header>
+<nav class="row" aria-label="Notation">
+ <button id="sheetMode" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M8 17V5l12-2v12M8 9l12-2"/><ellipse cx="5" cy="17.5" rx="3" ry="2.5" fill="currentColor"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5" fill="currentColor"/></svg>Sheet music</button>
+ <button id="guitarMode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 5h20M2 12h5m10 0h5M2 19h20m-12-9q1-2 4-1l-4 6h4"/></svg>Guitar tab</button>
+ <button id="rhythmMode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 15h18M8 11l8 8m0-8-8 8m8 0V3"/></svg>Percussion</button>
+</nav>
+<section class="deck" aria-label="Input">
+  <div class="screen">
+    <div class="row readout"><span><i id="lamp"></i><span id="source">Ready</span></span><span id="time">0:00</span></div>
+    <div class="row scope">
+      <div class="tuner"><b id="pitch">–</b><span id="hz">NOTE</span></div>
+      <canvas id="wave" width="560" height="140" aria-hidden="true"></canvas>
+    </div>
+  </div>
+  <div class="row buttons">
+    <button id="record"><i></i><span id="recLabel">Record</span></button>
+    <button id="import"><svg viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg>Import</button>
+    <input type="file" id="file" accept="audio/*,.wav,.m4a,.mp3" hidden>
+  </div>
+</section>
+<p id="status" role="status">Sing, hum or play one note at a time.</p>
+<section id="sheet" aria-label="Transcription">
+  <div class="row sheetTop">
+    <span class="micro" id="kind">Example riff</span>
+    <span id="meta" class="micro">Standard · E A D G B e</span>
+  </div>
+  <div id="score" aria-label="Sheet music"></div>
+  <div id="tab" hidden aria-label="Tab, highest string first"></div>
+  <div class="row controls">
+    <button id="play"><svg viewBox="0 0 24 24" id="playIcon"><path d="M6 4l14 8-14 8Z" fill="currentColor"/></svg><span id="playLabel">Play</span></button>
+    <button class="bare" id="speed" aria-label="Change playback speed">1×</button>
+    <button class="bare" id="fix"><svg viewBox="0 0 24 24"><path d="M3 7h5m6 0h7M3 17h10m6 0h2"/><circle cx="11" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg>Fix up</button>
+    <button class="bare" id="share" aria-label="Share or export"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10.5 6-4m-6 7 6 4"/></svg></button>
+  </div>
+</section>
+<div class="row footer"><span id="count"></span><span id="hint">Tap a fret number to edit.</span></div>
+<noscript>Enable JavaScript for on-device guitar transcription.</noscript>
+</main>
+<div id="shade" hidden>
+ <section id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+  <div class="row"><h2 id="panelTitle"></h2><button class="bare" id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <div id="body"></div>
+ </section>
+</div>
+<script src="pitch.js"></script>
+<script src="tab.js"></script>
+<script src="music.js"></script>
+<script src="score.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

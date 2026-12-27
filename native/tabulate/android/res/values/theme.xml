@@ -1,0 +1,8 @@
+<resources>
+    <style name="Tabulate" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#f5f0e4</item>
+        <item name="android:statusBarColor">#f5f0e4</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#a42c1c</item>
+    </style>
+</resources>
