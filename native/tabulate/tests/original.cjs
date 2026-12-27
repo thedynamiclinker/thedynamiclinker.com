@@ -195,7 +195,7 @@ async function run() {
     assert.ok((await fs.readFile(await file.path())).equals(stereo));
     await page.click('#close');
     await page.click('#takes');
-    await button(/^Delete Take 2$/i).click();
+    await page.locator('#historyView').getByRole('button',{name:/^Delete Take 2$/i}).click();
     await button(/^Delete take$/i).click();
     await page.waitForFunction(id => new Promise((resolve, reject) => {
       const req = indexedDB.open('tabulate-audio');

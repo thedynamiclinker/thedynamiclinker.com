@@ -49,12 +49,13 @@
       ['Tidy up the score','Fix up can move notes to a scale or straighten the beat. Use the little help buttons to learn the terms. Restore original brings back the first transcription.','Fix up',function(){api.mode('sheet');$('fix').click();},['fix']],
       ['Clean the performance','Choose Render fixed audio. Compare Play original with Play fixed at 21 seconds. Adjust noise reduction, then save a WAV copy. The original stays intact.','Fix audio',function(){api.mode('sheet');api.openStudio(false);},['studio']],
       ['Describe a change','Ask ChatGPT to reduce speech from 21 to 27 seconds, or change a note by number. Check the suggested settings and preview the audio before saving.','Ask ChatGPT',function(){api.openStudio(true);},['ask']],
-      ['Keep or share','Open Takes to search by name or opening notes. Star a favorite or rename it. Choose Make project to add instruments and restore earlier edits in Versions. Share a score link, export MusicXML or save the audio separately.','Share',function(){$('share').click();},['share','takes','allTakes']],
-      ['Try your own music','Choose Solo for one melody or Voice + guitar for two parts. Select Percussion before recording claps. Tap Record and Stop, or Import a recording. Find this tour again in Takes.','',null,['single','mixed','record','import']]
+      ['Keep or share','Open History to search by name or opening notes. Star a favorite or rename it. Choose Make project to add instruments and restore earlier edits in Versions. Share a score link, export MusicXML or save the audio separately.','Share',function(){$('share').click();},['share','takes','allTakes']],
+      ['Try your own music','Choose Solo for one melody or Voice + guitar for two parts. Select Percussion before recording claps. Tap Record and Stop, or Import a recording. Find this tour again in History.','',null,['single','mixed','record','import']]
     ];
     show(0);
   }
   function start() {
+    TakeHistory.studio();
     var box=api.dialog('Moonlight Sonata');
     add(box,'p','A 40-second piano performance with some deliberate interruptions. Listen for the conversation, then try filtering it out.');
     add(box,'p','Tabulate will listen for a single line and save a new take. You can follow the guide or explore on your own.','sub');

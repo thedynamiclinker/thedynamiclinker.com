@@ -361,7 +361,7 @@
       take.raw=clone(take.notes); take.rawBpm=take.bpm;
       remember();
       load(take);
-      if (saved) status(guitar?'Saved in Takes. Fret positions are suggestions.':'Saved in Takes. Tempo is estimated. Adjust it in Fix up.');
+      if (saved) status(guitar?'Saved in History. Fret positions are suggestions.':'Saved in History. Tempo is estimated. Adjust it in Fix up.');
     } else if(keep) {
       take.mode=view();take.bpm=take.rawBpm=100;take.raw=[];
       remember();load(take);
@@ -726,7 +726,10 @@
   $('close').onclick=close;
   $('shade').onclick=function(e){if (e.target===this) close();};
   document.addEventListener('keydown',function(e){
-    if (e.key==='Escape' && !$('shade').hidden) close();
+    if (e.key==='Escape') {
+      if (!$('shade').hidden)close();
+      else TakeHistory.studio();
+    }
     if (e.key==='Tab' && !$('shade').hidden) {
       var a=$('panel').querySelectorAll('button:not(:disabled),select,input,textarea');
       if (e.shiftKey && document.activeElement===a[0]) {e.preventDefault();a[a.length-1].focus();}
@@ -1013,11 +1016,11 @@
   }
   function openTake(item,action) {
     if(busy)return;
-    silence();close();source(!!item.parts);
+    silence();close();TakeHistory.studio();source(!!item.parts);
     switchView(item.mode||'sheet');load(item);status(tip());
     if(action==='original' && item.audioId)playOriginal(0);
     else if(action==='play' && item.notes.length)play();
-    else $('sheet').scrollIntoView({block:'nearest'});
+    $('sheet').scrollIntoView({block:'nearest'});
   }
   function applyVersion(item,v){
     if(item.parts && v.parts){
@@ -1081,20 +1084,25 @@
         status('The recording could not be erased. Check device storage.',true);
       });
       close();
-      if(take===item)openTake(state.takes[0]||example());
-      else TakeHistory.refresh();
+      if(take===item){
+        var fallback=state.takes[0]||example();
+        source(!!fallback.parts);switchView(fallback.mode||'sheet');load(fallback);
+      }
+      TakeHistory.show();
     },'danger'));
-    ask.appendChild(btn('Cancel',TakeHistory.show));
+    ask.appendChild(btn('Cancel',close));
   }
-  TakeHistory.init({dialog:dialog,close:close,current:function(){return take;},
+  TakeHistory.init({silence:silence,onStudio:function(){sheet();paint();},current:function(){return take;},
     list:function(){return state.takes;},open:openTake,
     rename:function(item,title){title=String(title).trim().slice(0,80);return title?tag(item,'title',title):false;},
     star:function(item){return tag(item,'star',!item.star);},project:makeProject,
     versions:function(item){return item.revisions||[];},restore:restoreVersion,remove:confirmRemoval,
     demo:function(){close();Tour.start();},example:function(){openTake(example());}});
-  $('takes').onclick=function(){if(!busy)TakeHistory.show();};
   document.addEventListener('change',function(e){
-    if(e.target.id==='guideLanguage'){TakeHistory.refresh();if(typeof updateStyle==='function')updateStyle();}
+    if(e.target.id==='guideLanguage'){
+      TakeHistory.refresh();updateStyle();
+      if(!$('historyView').hidden)TakeHistory.show();
+    }
   });
   $('help').onclick=function(){
     var box=dialog('How to use Tabulate');
@@ -1111,7 +1119,7 @@
     info('Fix up.','The score uses 4/4 and rounded note lengths. Playback keeps the original timing until you change it. Choose a scale or tighten the rhythm. Restore original undoes all edits.');
     info('ChatGPT.','Use the person icon for optional feedback on a part. The review uses the notes and timing you choose to send.');
     info('Original.','Replay or scrub through the original performance. Play score lets you hear the written notes. Open Fix audio for cleanup, or ask ChatGPT for edits. Only your instructions and note data are sent when you ask.');
-    info('Takes.','Tap All takes to search by title, date, opening notes or key. Tap the star to bookmark. Make a project to keep versions before each edit. Restoring keeps the newer version too.');
+    info('History.','Tap History at the top to search by title, date, opening notes or key. Tap the star to bookmark. Make a project to keep versions before each edit. Restoring keeps the newer version too.');
     info('Playback style.','Pick a sound next to Play score. Swing trio adds a walking bass and brushes. A chamber orchestra adds strings and flute. Save score audio in Share to keep what you hear.');
     info('Project instruments.','Tap + Instrument to double the score with another instrument or add a copy of a saved part. Layered sound goes into the score WAV. The original recording and the written score stay separate.');
     info('Share.','Send a link, print from a browser or export MusicXML for a notation editor. The audio stays on your device.');
@@ -1137,7 +1145,7 @@
       status('Shared take. Play it here or edit a copy on this device.');return true;
     } catch(e) {return false;}
   }
-  window.addEventListener('hashchange',function(){if(!busy && location.hash==='#moonlight')Tour.start();else linked();});
+  window.addEventListener('hashchange',function(){TakeHistory.studio();if(!busy && location.hash==='#moonlight')Tour.start();else linked();});
   var screenWidth=window.innerWidth;
   window.addEventListener('resize',function(){
     if (screenWidth!==window.innerWidth) {

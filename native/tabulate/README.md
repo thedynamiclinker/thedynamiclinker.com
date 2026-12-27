@@ -43,9 +43,10 @@ key are estimates. Percussion does not identify individual kit pieces.
 
 ## Find a take and build an arrangement
 
-The top card returns to your latest take. **All takes** opens a searchable
-list with recording dates, estimated musical details and the first five
-notes. Star favorites, rename them or search by the opening pitches, such
+Tap **History** beside **Studio** to see your recordings and scores.
+Your search, filter and position stay in place when you switch back
+from the score. In Studio, **All takes** opens the unfiltered list.
+Each row shows a timestamp, estimated key, and the first five notes. Star favorites, rename them or search by the opening pitches, such
 as CDEFG. **Original** plays the recording and **Play score** plays the
 written notes. Use **Make project** to keep earlier versions as you edit.
 Restoring an older version also keeps the current version.
@@ -114,6 +115,7 @@ node tests/original.cjs
 node tests/plan.cjs
 node tests/studio.cjs
 node tests/history.cjs
+node tests/history-tabs.cjs
 node tests/performance.cjs
 node tests/ensemble.cjs
 # Android SDK platform and build tools 35

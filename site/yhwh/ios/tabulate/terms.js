@@ -13,7 +13,7 @@
     'Audio only':'仅音频','First transcription':'首次转谱','Sung correction':'哼唱纠正','Note edit':'编辑音符',
     'Chamber music':'室内乐','Swing':'摇摆节奏','Walking bass':'行进贝斯','Brushes':'鼓刷','Arpeggio':'琶音','Pad':'铺底音色','Harmony':'和声',
 
-    'Takes':'录音库', 'Take':'录音', 'Example':'示例', 'Live':'现场', 'Shared':'已分享',
+    'History':'录音历史', 'Studio':'工作室', 'Take':'录音', 'Example':'示例', 'Live':'现场', 'Shared':'已分享',
     'All takes':'全部录音', 'All':'全部', 'Starred':'已收藏', 'Star':'收藏', 'Unstar':'取消收藏',
     'Projects':'项目', 'Project':'项目', 'Make project':'转为项目', 'Versions':'历史版本',
     'Restore':'还原', 'Rename':'重命名', 'Take name':'录音名称', 'Score only':'仅有乐谱',

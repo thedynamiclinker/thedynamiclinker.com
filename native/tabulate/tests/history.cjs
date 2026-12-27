@@ -105,6 +105,8 @@ async function run() {
     const revision = page.locator('.take-version[data-version="0"]');
     await checkPreview(revision, firstPitches);
     await revision.locator('.take-restore').tap();
+    assert.equal(await page.getAttribute('#studioTab','aria-pressed'),'true');
+    assert.deepEqual(midi((await readTakes(page)).find(take=>take.id===first.id).notes), firstPitches);
     await page.reload();
     const after = await readTakes(page);
     const original = after.find(take => take.id === first.id);

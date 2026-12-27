@@ -57,6 +57,7 @@ jobs:
           node tests/plan.cjs
           node tests/studio.cjs
           node tests/history.cjs
+          node tests/history-tabs.cjs
           node tests/performance.cjs
           node tests/ensemble.cjs
       - name: Enable hardware acceleration

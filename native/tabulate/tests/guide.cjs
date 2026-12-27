@@ -40,10 +40,10 @@ async function main() {
       await fits();
     }
     await page.tap('#takes');
-    await explain('Takes');
+    await explain('History');
     assert.match(await page.innerText('#guideOverlay'),/Opening notes/);
     await closeCard();
-    await page.tap('#close');
+    await page.tap('#studioTab');
     await page.tap('#instrument');
     await explain('Playback style');
     assert.match(await page.innerText('#guideOverlay'),/Swing trio \/ 摇摆爵士三重奏/);

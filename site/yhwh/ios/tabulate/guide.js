@@ -45,7 +45,7 @@
 
   // Each card answers the question at the control that raised it.
   var help={
-    'Takes':[
+    'History':[
       ['Take','One recording or import and the notes it produced. Tap its name to open the music. Tap the star to find it again in Starred.'],
       ['Opening notes','Search for the first few sounds with or without octave numbers. C E G finds C4 E4 G4. Use # to type a sharp.'],
       ['Key','The ≈ mark means a guess from the first part of the melody. Another key might fit just as well.'],
@@ -309,7 +309,7 @@
     });
     var title=$('panelTitle'), topic=direct(title);
     if (/^Share /.test(topic)) topic='MusicXML';
-    if (['MusicXML','Fix audio','Playback style','Takes'].indexOf(topic)!==-1 && !title.querySelector('.g-info')) {
+    if (['MusicXML','Fix audio','Playback style'].indexOf(topic)!==-1 && !title.querySelector('.g-info')) {
       title.appendChild(info(topic));
     }
     title.classList.toggle('g-explained',!!title.querySelector('.g-info'));
@@ -319,7 +319,7 @@
     var full=!records, updatePanel=full, updateScore=full;
     if (full) {
       document.documentElement.classList.toggle('g-dual',dual);
-      list(document,'#takes,nav [aria-pressed],.inputs .micro,#single,#mixed,#source,#hz,#recLabel,#import,#parts button,#kind,#meta,#count,#hint,#playLabel,#fix,#originalLabel,#studio,#ask,#demo span:not(.g-zh),#tour button,#tour h3,#soundNotice button',annotate);
+      list(document,'#workspaces button > span,#historyHeading,nav [aria-pressed],.inputs .micro,#single,#mixed,#source,#hz,#recLabel,#import,#parts button,#kind,#meta,#count,#hint,#playLabel,#fix,#originalLabel,#studio,#ask,#demo span:not(.g-zh),#tour button,#tour h3,#soundNotice button',annotate);
     } else records.forEach(function(r){
       var n=r.target;
       if (n.id==='panelTitle' || $('body').contains(n)) updatePanel=true;
@@ -362,6 +362,7 @@
       control.parentNode.insertBefore(row,control);
       row.appendChild(control);row.appendChild(info(direct(control)));
     });
+    document.querySelector('.historyHead').appendChild(info('History'));
     document.querySelector('.inputs .micro').appendChild(info('Input'));
     document.querySelector('.tuner').appendChild(info('Pitch'));
     document.querySelector('.sheetTop').appendChild(info('4/4'));

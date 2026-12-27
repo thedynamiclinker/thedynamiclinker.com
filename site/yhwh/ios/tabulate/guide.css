@@ -6,8 +6,8 @@ button.g-info:hover,button.g-info:focus-visible{color:#a73318}
 .g-nav{position:relative;width:33.333%;min-width:0}
 .g-nav button[aria-pressed]{width:100%;padding:4px 27px 4px 5px;min-height:46px;line-height:1.1}
 .g-nav button.g-info{position:absolute;right:1px;top:50%;margin-top:-19px;height:38px}
-.g-dual .g-nav button[aria-pressed],.g-dual #single,.g-dual #mixed,.g-dual #takes,.g-dual #import,.g-dual #fix,.g-dual #studio,.g-dual #ask,.g-dual #parts button{display:block}
-.g-dual .g-nav svg,.g-dual #import svg,.g-dual #fix svg,.g-dual #takes svg,.g-dual #studio svg,.g-dual #ask svg{display:none}
+.g-dual .g-nav button[aria-pressed],.g-dual #single,.g-dual #mixed,.g-dual #import,.g-dual #fix,.g-dual #studio,.g-dual #ask,.g-dual #parts button{display:block}
+.g-dual .g-nav svg,.g-dual #import svg,.g-dual #fix svg,.g-dual #studio svg,.g-dual #ask svg{display:none}
 .inputs button.g-info,.tuner button.g-info{color:#c9dbd1}
 .inputs .micro{position:relative;padding-right:27px}
 .inputs .micro button.g-info{position:absolute;right:0;top:50%;margin-top:-16px}

@@ -1,7 +1,7 @@
 // Notes and dates are searchable display cues. Only the take ID identifies a recording.
 (function (root) {
   'use strict';
-  var api, pageSize=16, guessCache=typeof WeakMap==='function'?new WeakMap():null;
+  var api, pageSize=16, active=0, limit=pageSize, savedScroll=0, studioScroll=0, guessCache=typeof WeakMap==='function'?new WeakMap():null;
   var icons={
     star:'M12 2.8l2.9 5.9 6.6 1-4.8 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.8-4.6 6.6-1z',
     wave:'M3 10v4m4-8v12m5-15v18m5-14v10m4-8v6',
@@ -131,26 +131,50 @@
   function refresh(){
     if(!api)return;
     var recent=document.getElementById('recent'), t=api.list()[0];
+    var count=document.getElementById('historyCount');
+    count.hidden=!t;
+    count.textContent=String(api.list().length);
     recent.textContent='';
     recent.hidden=!t;
     if(!t)return;
     star(recent,t);
     var card=signature(recent,index(t));
     el(card,'span','tk-recent-meta',length(t)+(t.audioId?'':' · '+term('Score only')));
-    var all=button(recent,'tk-all','All takes',show);
+    var all=button(recent,'tk-all','All takes',function(){show(true);});
     all.id='allTakes';icon(all,'right');
     disabled();
   }
-  function show(){
-    var box=api.dialog('Takes'), shell=el(box,'section','tk-history');
+  function setView(history) {
+    document.getElementById('historyView').hidden=!history;
+    document.getElementById('studioView').hidden=history;
+    document.getElementById('studioTab').setAttribute('aria-pressed',String(!history));
+    document.getElementById('takes').setAttribute('aria-pressed',String(history));
+  }
+  function studio(){
+    if(document.getElementById('historyView').hidden)return;
+    savedScroll=root.pageYOffset;
+    setView(false);
+    api.onStudio();
+    root.scrollTo(0,studioScroll);
+  }
+  function show(clear){
+    var opening=document.getElementById('historyView').hidden;
+    if(opening)studioScroll=root.pageYOffset;
+    else savedScroll=root.pageYOffset;
+    api.silence();
+    var box=document.getElementById('historyContent'), prior=document.getElementById('takeSearch');
+    var query=prior ? prior.value:'';
+    if(clear===true){active=0;limit=pageSize;query='';savedScroll=0;}
+    box.textContent='';
+    setView(true);
+    var shell=el(box,'section','tk-history');
     shell.id='takeHistory';
-    var shade=document.getElementById('shade'), panel=document.getElementById('panel');
-    shade.classList.add('history-open');
-    var active=0, limit=pageSize, entries, filterButtons=[];
+    var entries, filterButtons=[];
     var tools=el(shell,'div','tk-tools'), field=el(tools,'div','tk-search');
     icon(field,'search');
     var search=el(field,'input');
     search.id='takeSearch';search.type='search';search.autocomplete='off';
+    search.value=query;
     search.placeholder='Name, notes, date or key';
     search.setAttribute('aria-label',term('Search takes'));
     var filters=el(tools,'div','tk-filters');
@@ -211,7 +235,6 @@
           el(text,'span','take-notes',firstFive(line(rev),t.mode==='percussion'));
           button(group,'take-restore','Restore',function(){
             if (!api.restore(t,j)) return failed();
-            if (!shade.hidden && box.contains(shell)) api.close();
           });
         });
       }
@@ -239,7 +262,8 @@
       var actions=el(row,'div','tk-actions');
       if(t.audioId) button(actions,'take-original','Original',function(){api.open(t,'original');},'wave');
       else el(actions,'small','take-noaudio',term('Score only')).title='No original recording is attached';
-      button(actions,'take-play','Play score',function(){api.open(t,'play');},'play');
+      if(line(t).length)button(actions,'take-play','Play score',function(){api.open(t,'play');},'play');
+      else el(actions,'small','take-noaudio','No notes heard');
       var more=el(row,'div','tk-edit');
       var ren=button(more,'take-rename','Rename',function(){rename(row,t);},'rename');
       ren.setAttribute('aria-label','Rename '+t.title);
@@ -278,20 +302,24 @@
         button(list,'tk-more','Show more',function(){limit+=pageSize;render();});
       }
     }
-    function reset(){limit=pageSize;panel.scrollTop=shell.scrollTop=0;render();}
+    function reset(){
+      limit=pageSize;render();
+      // Keep the search and both tabs visible when filtering a long list.
+      root.scrollTo(0,Math.min(root.pageYOffset,document.querySelector('header').offsetHeight));
+    }
     search.oninput=reset;
     entries=api.list().map(index);
-    reset();
+    render();
+    root.scrollTo(0,savedScroll);
   }
   function init(config){
     api=config;
-    var shade=document.getElementById('shade');
-    var modal=new MutationObserver(function(){
-      if (shade.hidden || !document.getElementById('takeHistory')) shade.classList.remove('history-open');
-    });
-    modal.observe(shade,{attributes:true,attributeFilter:['hidden']});
-    modal.observe(document.getElementById('body'),{childList:true});
+    document.getElementById('studioTab').onclick=studio;
+    document.getElementById('takes').onclick=function(){
+      if(document.getElementById('historyView').hidden)show();
+      else root.scrollTo(0,0);
+    };
     new MutationObserver(disabled).observe(document.getElementById('takes'),{attributes:true,attributeFilter:['disabled']});
   }
-  root.TakeHistory={init:init,refresh:refresh,show:show};
+  root.TakeHistory={init:init,refresh:refresh,show:show,studio:studio};
 }(window));
