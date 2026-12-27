@@ -119,3 +119,8 @@ checkDuet([],[],1,310);
 checkDuet(dense,across,6,270);
 assert.equal(JSON.stringify({voice,guitar}),snapshot);
 console.log('Aligned voice and guitar, independent editing and multipart MusicXML passed.');
+const tabs = Score.xml([{midi:40,s:5,f:0,start:0,duration:0.5},{midi:67,s:0,f:3,start:0.5,duration:0.5}],120,'Riff','guitar');
+assert.match(tabs,/<sign>TAB<\/sign>/);
+assert.equal((tabs.match(/<staff-tuning line=/g)||[]).length,6);
+assert.match(tabs,/<string>6<\/string><fret>0<\/fret>/);
+assert.match(tabs,/<string>1<\/string><fret>3<\/fret>/);

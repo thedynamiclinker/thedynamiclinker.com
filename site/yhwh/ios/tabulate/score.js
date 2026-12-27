@@ -143,10 +143,11 @@
   }
   function xml(notes,bpm,title,mode) {
     var drums=mode==='percussion';
-    return xmlStart(title)+'<score-part id="P1"><part-name>'+(drums?'Percussion':'Melody')+'</part-name>'+
+    var tabs=mode==='guitar'?notes:null;
+    return xmlStart(title)+'<score-part id="P1"><part-name>'+(drums?'Percussion':tabs?'Guitar':'Melody')+'</part-name>'+
       (drums?'<score-instrument id="P1-I1"><instrument-name>Closed Hi-Hat</instrument-name></score-instrument>'+
       '<midi-instrument id="P1-I1"><midi-channel>10</midi-channel><midi-unpitched>43</midi-unpitched></midi-instrument>':'')+
-      '</score-part></part-list>'+xmlPart(score(notes,bpm,drums),1,tempo(bpm),drums)+'</score-partwise>\n';
+      '</score-part></part-list>'+xmlPart(score(notes,bpm,drums),1,tempo(bpm),drums,tabs)+'</score-partwise>\n';
   }
   function duetXml(voice,guitar,bpm,title) {
     var parts=duetParts(voice,guitar,bpm);
@@ -159,14 +160,21 @@
     return xmlStart(title)+instrument(1,'Voice',54)+instrument(2,'Guitar',25)+'</part-list>'+
       xmlPart(parts[0],1,tempo(bpm),false)+xmlPart(parts[1],2,tempo(bpm),false)+'</score-partwise>\n';
   }
-  function xmlPart(bars,id,speed,drums) {
+  function xmlPart(bars,id,speed,drums,tabs) {
     var s='<part id="P'+id+'">\n';
     bars.forEach(function(bar,i) {
       s+='<measure number="'+(i+1)+'">\n';
-      if (!i || bar.bass!==bars[i-1].bass) {
+      if (!i || (!tabs && bar.bass!==bars[i-1].bass)) {
         s+='<attributes>';
         if (!i) s+='<divisions>4</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time>';
         if (drums) s+='<clef><sign>percussion</sign><line>1</line></clef><staff-details><staff-lines>1</staff-lines></staff-details></attributes>\n';
+        else if (tabs) {
+          s+='<clef><sign>TAB</sign><line>5</line></clef><staff-details><staff-lines>6</staff-lines>';
+          ['E2','A2','D3','G3','B3','E4'].forEach(function(t,k){
+            s+='<staff-tuning line="'+(k+1)+'"><tuning-step>'+t[0]+'</tuning-step><tuning-octave>'+t[1]+'</tuning-octave></staff-tuning>';
+          });
+          s+='</staff-details></attributes>\n';
+        }
         else s+='<clef>'+(bar.bass ? '<sign>F</sign><line>4</line>' : '<sign>G</sign><line>2</line>')+'</clef></attributes>\n';
       }
       if (!i && id===1) s+='<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>'+speed+
@@ -187,7 +195,14 @@
         if (p && a.len!==16) s+='<stem>'+(a.up?'up':'down')+'</stem>';
         if (p && drums) s+='<notehead>x</notehead>';
         a.beams.forEach(function(v,j){s+='<beam number="'+(j+1)+'">'+v+'</beam>';});
-        if (a.from || a.to) s+='<notations>'+(a.from?'<tied type="stop"/>':'')+(a.to?'<tied type="start"/>':'')+'</notations>';
+        if (a.from || a.to || (tabs && p)) {
+          s+='<notations>'+(a.from?'<tied type="stop"/>':'')+(a.to?'<tied type="start"/>':'');
+          if (tabs && p) {
+            var position=tabs[a.id];
+            s+='<technical><string>'+(position.s+1)+'</string><fret>'+position.f+'</fret></technical>';
+          }
+          s+='</notations>';
+        }
         s+='</note>\n';
       });
       if (i===bars.length-1) s+='<barline location="right"><bar-style>light-heavy</bar-style></barline>';

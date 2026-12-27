@@ -62,12 +62,12 @@
   $('guitarPart').onclick=function(){showPart('guitar');};
   $('single').onclick=function(){source(false);status(tip());};
   $('mixed').onclick=function(){
-    if (drums) choose('sheet');
+    if (drums || guitar) choose('sheet');
     source(true);status(tip());
   };
   $('account').onclick=function(){
     if (combined()) return chooseTrack('ChatGPT',function(){$('account').click();});
-    Account.open(dialog,{title:take.title,mode:view(),notes:take.notes,bpm:take.bpm});
+    Account.open(dialog,{title:take.title,mode:take.part==='guitar' && !drums?'guitar':view(),notes:take.notes,bpm:take.bpm});
   };
   function view() {return drums?'percussion':(guitar?'guitar':'sheet');}
   function switchView(mode) {
@@ -664,6 +664,7 @@
     var length=drums?null:select(box,'Duration',[[0,'As played · '+a.duration.toFixed(2)+' s'],[0.25,'Sixteenth note'],[0.5,'Eighth note'],[1,'Quarter note'],[2,'Half note'],[4,'Whole note']],0);
     var message=elem('p','','danger');box.appendChild(message);
     box.appendChild(btn('Save changes',function(){
+      notes=clone(take.notes);a=notes[index];
       var start=a.start+Number(shift.value), prev=notes[index-1], next=notes[index+1];
       if (start<0 || (prev && start<prev.start+0.03) || (next && start>next.start-0.03)) {
         message.textContent='That would move this note past a neighbor or the start.';return;
@@ -671,6 +672,9 @@
       a.start=start;
       if (prev && prev.start+prev.duration>start) prev.duration=start-prev.start;
       if (length && +length.value) a.duration=Number(length.value)*60/take.bpm;
+      if (next && length && +length.value && a.duration>next.start-start+0.0001) {
+        message.textContent='That length overlaps the next note. Choose a shorter duration.';return;
+      }
       if (next) a.duration=Math.min(a.duration,next.start-start);
       if (pitchField) {
         a.midi=+pitchField.value;
@@ -680,7 +684,7 @@
       commit(notes,take.bpm,'Saved. You can restore the original in Fix up.');
     },'primary'));
     if (notes.length>1) box.appendChild(btn(drums?'Remove hit':'Remove note',function(){
-      notes.splice(index,1);commit(notes,take.bpm,'Removed. You can restore the original in Fix up.');
+      notes=clone(take.notes);notes.splice(index,1);commit(notes,take.bpm,'Removed. You can restore the original in Fix up.');
     },'danger'));
   }
   function cleanup() {
@@ -748,8 +752,8 @@
       },fallback);
     } else fallback();
   }
-  function exportScore() {
-    var xml=combined()?Score.duetXml(take.parts.voice.notes,take.parts.guitar.notes,take.bpm,take.title):Score.xml(take.notes,take.bpm,take.title,drums?'percussion':'sheet');
+  function exportScore(asTab) {
+    var xml=combined()?Score.duetXml(take.parts.voice.notes,take.parts.guitar.notes,take.bpm,take.title):Score.xml(take.notes,take.bpm,take.title,drums?'percussion':asTab===true?'guitar':'sheet');
     if (bridge) {bridge.postMessage('xml:'+xml);return;}
     var file=new Blob([xml],{type:'application/vnd.recordare.musicxml+xml'});
     var url=URL.createObjectURL(file), a=elem('a');
@@ -769,6 +773,7 @@
       var field=elem('textarea');field.readOnly=true;field.value=Tab.text(take.notes);
       field.setAttribute('aria-label','Guitar tab text');
       box.appendChild(field);
+      box.appendChild(btn('Export tab as MusicXML',function(){exportScore(true);},'primary'));
       box.appendChild(btn('Share tab as text',function(){shareText(field.value,box);}));
     }
     box.appendChild(btn(guitar?'Export staff as MusicXML':'Export MusicXML',exportScore));
@@ -812,6 +817,7 @@
     info('Spark 40.','Point this device at the amp. For direct input, plug the amp into a computer by USB, select the Spark as its audio input and open this web app there. Or import a short recording.');
     info('Percussion.','Select it before you clap or play. Each X is one hit. Switching a melody to this view shows its rhythm. A drum take has no pitches.');
     info('Fix up.','The score uses 4/4 and rounded note lengths. Playback keeps the original timing until you change it. Choose a scale or tighten the rhythm. Restore original undoes all edits.');
+    info('ChatGPT.','Use the person icon for optional feedback on a part. The review uses the notes and timing you choose to send.');
     info('Share.','Send a link, print from a browser or export MusicXML for a notation editor. The audio stays on your device.');
   };
   function linked() {

@@ -43,6 +43,13 @@ jobs:
           path: native/tabulate/build/tabulate-unsigned.apk
           if-no-files-found: error
           retention-days: 7
+      - name: Test microphone, file import, duet export and sung edits
+        working-directory: native/tabulate
+        run: |
+          npm install --prefix "$RUNNER_TEMP/check" --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          export NODE_PATH="$RUNNER_TEMP/check/node_modules" CHROME_PATH="$(which google-chrome)"
+          node tests/browser.cjs
+          node tests/duet-browser.cjs
       - name: Enable hardware acceleration
         run: sudo setfacl -m "u:$USER:rw" /dev/kvm
       - name: Open Tabulate and test the Android recording path
