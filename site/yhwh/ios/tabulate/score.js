@@ -37,7 +37,11 @@
     notes.forEach(function(n,i) {
       write(starts[i],-1,null);
       var end=Math.max(starts[i]+1,tick(n.start+n.duration));
+      // A hit has an onset, not a sustained pitch. End its notated value
+      // on the next subdivision, at most one beat away, without tying hits.
+      if (drums) end=now+(now%2 ? 1 : now%4 ? 2 : 4);
       if (i+1<notes.length) end=Math.min(end,starts[i+1]);
+      if (drums && end-now===3) end=now+2;
       write(end,i,pitch(n.midi));
     });
     write(now ? Math.ceil(now/16)*16 : 16,-1,null);
@@ -57,7 +61,7 @@
         return cost;
       });
       bar.items.forEach(function(a) {
-        if (a.p && !a.from) {
+        if (a.p && !a.from && !drums) {
           var step=a.p.step;
           if ((seen[step]||0)!==a.p.sharp) a.acc=a.p.sharp?'sharp':'natural';
           seen[step]=a.p.sharp;
@@ -72,9 +76,15 @@
     for (var i=bars.length-1;i>=0;--i) {
       var b=bars[i]; b.bass=!drums && c===1; c=b.prev[c];
       b.items.forEach(function(a) {
-        if (a.p) { a.y=drums ? 20 : 40-5*(a.p.step-(b.bass ? 18 : 30)); a.up=drums || a.y>20; a.drum=drums; if (drums) a.acc=null; }
+        if (a.p) { a.y=drums ? 20 : 40-5*(a.p.step-(b.bass ? 18 : 30)); a.up=drums || a.y>20; a.drum=drums; }
       });
       beam(b.items);
+      b.items.forEach(function(a,j) {
+        if (a.p && a.up && a.len<=3 && !a.beams.length && j<b.items.length-1) {
+          a.width+=6;
+          b.width+=6;
+        }
+      });
     }
     return bars;
   }
@@ -188,7 +198,7 @@
       var tip=a.beams.length ? a.tip : y-sign*33;
       s+=line(sign*5.6,y,sign*5.6,tip,1.45);
       if (a.len<=3 && !a.beams.length) {
-        var flag=path('M-0.7 0C-1 8 14 10 8 22C12 7 1 10 0.7 0Z');
+        var flag=path('M-0.7 0C-1 10 12 8 8 22C16 9 3 8 0.7 0Z');
         s+=g(sign*5.6,tip,flag+(a.len===1?g(0,6,flag):''),' scale(1 '+sign+')');
       }
     }
@@ -226,7 +236,7 @@
     });
     rows.forEach(function(r,ri) {
       var w=Math.max(width,r.used+8), scale=width/w, x=4;
-      var y=top+(ri ? 9:20)-r.lo*scale;
+      var y=top+(ri ? 9:26)-r.lo*scale;
       function place(content) {return g(0,y,content,' scale('+scale+')');}
       var low=drums?10:0, high=drums?30:40;
       var base=line(x,low,x,high,1);
@@ -250,8 +260,11 @@
           var p=a.p, next=b.items[i+1], id=a.id;
           var group=g(a.x,0,note(a));
           var dir=a.up ? 1:-1;
-          if (a.to) group+=tie(a.x+4,next ? next.x-4:end-1,a.y,a.up);
-          if (a.from && !i) group+=tie(x+1,a.x-4,a.y,a.up);
+          if (a.to) {
+            var over=!next && !bars[b.i+1].first && !bars[b.i+1].change;
+            group+=tie(a.x+4,next ? next.x-4:over ? end+8:end-1,a.y,a.up);
+          }
+          if (a.from && !i && b.lead) group+=tie(x-3,a.x-4,a.y,a.up);
           a.beams.forEach(function(kind,l) {
             if (kind==='end') return;
             var dx=kind==='backward hook' ? -8 : kind==='forward hook' ? 8 : next.x-a.x;

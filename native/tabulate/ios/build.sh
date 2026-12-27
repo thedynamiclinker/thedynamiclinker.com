@@ -31,7 +31,7 @@ xcrun --sdk "$sdk" ibtool --compile "$app/LaunchScreen.storyboardc" --target-dev
     --minimum-deployment-target "$min" --module Tabulate ios/LaunchScreen.storyboard
 xcrun --sdk "$sdk" clang -target "$target" -isysroot "$(xcrun --sdk "$sdk" --show-sdk-path)" \
     -fobjc-arc -fblocks -Os -Wall -Wno-deprecated-declarations -Werror=implicit-function-declaration \
-    -framework UIKit -framework WebKit -framework AVFoundation -framework Foundation \
+    -framework UIKit -framework CoreGraphics -framework WebKit -framework AVFoundation -framework Foundation \
     ios/Tabulate.m -o "$app/Tabulate"
 test "$(lipo -archs "$app/Tabulate")" = "$arch"
 codesign --force --sign - --timestamp=none "$app"
