@@ -82,6 +82,8 @@ jobs:
           node tests/design.cjs
           node tests/drag-project.cjs
           node tests/wave-return.cjs
+          node tests/browser-audio.cjs
+          node tests/render-browser.cjs
       - name: Enable hardware acceleration
         run: sudo setfacl -m "u:$USER:rw" /dev/kvm
       - name: Open Tabulate and test the Android recording path

@@ -354,7 +354,7 @@
     Smart.mount(box,{take:take,dialog:config.dialog,field:request,prepare:prepare,
       resume:function(text){config.prompt=text;ask(config);},
       description:'Musical analysis · Audio stays here',
-      file:function(){return SoundDesign.inputAudio(take,clip,encode);},
+      file:function(wav){return SoundDesign.inputAudio(take,clip,encode,wav);},
       local:function(message){return QuickFix.plan(message,take.audioLength)||SoundDesign.fallback(message,take.audioLength);},
       lock:function(busy){suggestions.hidden=busy;},
       audio:function(req,done){attach(take,progress,req,done);},

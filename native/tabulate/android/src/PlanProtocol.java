@@ -256,7 +256,7 @@ final class PlanProtocol {
         HttpsURLConnection c=(HttpsURLConnection)new URL(endpoint).openConnection();
         running=c;
         try{
-            c.setConnectTimeout(15000); c.setReadTimeout(events?90000:22000);
+            c.setConnectTimeout(15000); c.setReadTimeout(events?600000:22000);
             c.setUseCaches(false); c.setInstanceFollowRedirects(false);
             c.setRequestProperty("User-Agent","Tabulate/1.0.0 (Android)");
             c.setRequestProperty("Accept",events?"text/event-stream":"application/json");
@@ -365,14 +365,23 @@ final class PlanProtocol {
         throw new Notice("The request was interrupted. No changes applied.");
     }
 
+    static JSONObject withEffort(JSONObject request, JSONObject data)throws Exception{
+        if(!data.has("effort"))return request;
+        String effort=data.optString("effort","");
+        if(effort.isEmpty())effort="max";
+        if(!Arrays.asList("low","medium","high","xhigh","max").contains(effort))
+            throw new Notice("Choose a reasoning level in Smart fix settings.");
+        return request.put("reasoning",new JSONObject().put("effort",effort));
+    }
+
     static String toolRequest(String model,JSONObject data)throws Exception{
         String rules=data.getString("instructions");
         String message=data.getString("input");
         if(model.length()>150||rules.isEmpty()||rules.length()>49000||
            message.isEmpty())throw new Notice("Try a shorter request.");
-        return new JSONObject().put("model",model).put("instructions",rules)
+        return withEffort(new JSONObject().put("model",model).put("instructions",rules)
             .put("input",new JSONArray().put(new JSONObject().put("role","user").put("content",message)))
-            .put("store",false).put("stream",true).toString();
+            .put("store",false).put("stream",true),data).toString();
     }
 
     // The ChatGPT plan route cannot accept input_audio. Only a separately
@@ -410,8 +419,8 @@ final class PlanProtocol {
         JSONArray content=new JSONArray()
             .put(new JSONObject().put("type","input_audio").put("audio_url",audio))
             .put(new JSONObject().put("type","input_text").put("text",message));
-        return new JSONObject().put("model","gpt-6.3-astra").put("instructions",rules)
+        return withEffort(new JSONObject().put("model","gpt-6.3-astra").put("instructions",rules)
             .put("input",new JSONArray().put(new JSONObject().put("role","user").put("content",content)))
-            .put("store",false).put("stream",true).toString();
+            .put("store",false).put("stream",true),data).toString();
     }
 }

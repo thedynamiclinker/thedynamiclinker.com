@@ -46,6 +46,7 @@ public final class ChatAssistant {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final AtomicInteger version=new AtomicInteger();
     private final PlanProtocol net=new PlanProtocol();
+    private volatile RemoteRender rendering;
     private volatile ServerSocket receiver;
     private JSONObject db;
     private JSONArray textModels=new JSONArray();
@@ -134,6 +135,24 @@ public final class ChatAssistant {
                 case 429:throw new Notice("Check the API project's usage or billing limits, or try later.");
                 default:throw new Notice("OpenAI could not finish this audio request (HTTP "+e.code+").");
             }
+        }
+    }
+    private String apiRender(JSONObject data,int ticket)throws Exception{
+        if(!db.has("audioApiKey"))throw new Notice("Connect your OpenAI API key first.");
+        RemoteRender job=new RemoteRender(audioKey(db.opt("audioApiKey")),(at,message)->{
+            if(ticket==version.get())progress(at,message);
+        });
+        Runnable timeout=job::timeout;
+        rendering=job;
+        try{
+            if(ticket!=version.get())throw new Notice("Canceled.");
+            main.postDelayed(timeout,RemoteRender.TIMEOUT_MS);
+            byte[] wav=job.render(data);
+            if(ticket!=version.get())throw new Notice("Canceled.");
+            return "data:audio/wav;base64,"+android.util.Base64.encodeToString(wav,android.util.Base64.NO_WRAP);
+        }finally{
+            main.removeCallbacks(timeout);
+            rendering=null;
         }
     }
     private JSONArray profiles()throws Exception{return db.getJSONArray("profiles");}
@@ -434,12 +453,17 @@ public final class ChatAssistant {
                     .put("pending",!p.has("sub")).put("signedIn",verified)
                     .put("connected",verified&&p.has("access")&&granted(p.optString("scope"))));
             }
-            JSONObject packet=new JSONObject().put("type",op).put("message",message).put("result",result)
+            boolean wave="apiRender".equals(op)&&result!=null;
+            JSONObject packet=new JSONObject().put("type",op).put("message",message).put("result",wave?null:result)
                 .put("apiConnected",db!=null&&db.has("audioApiKey"))
                 .put("selected",selection()).put("textModels",textModels).put("accounts",labels);
             if(requestId!=null)packet.put("requestId",requestId);
             if(message!=null)packet.put("stage",stage).put("reason",reason);
-            String js="window.dispatchEvent(new CustomEvent('plan-result',{detail:JSON.parse("+JSONObject.quote(packet.toString())+")}))";
+            String detail="JSON.parse("+JSONObject.quote(packet.toString())+")";
+            // Only native Base64 reaches this branch. Escape it once instead of
+            // serializing a multi-megabyte string inside another JSON string.
+            if(wave)detail="Object.assign("+detail+",{result:"+JSONObject.quote(result)+"})";
+            String js="window.dispatchEvent(new CustomEvent('plan-result',{detail:"+detail+"}))";
             main.post(()->{
                 if(ticket!=version.get()||web==null)return;
                 if(resumed)web.evaluateJavascript(js,null);
@@ -450,13 +474,15 @@ public final class ChatAssistant {
     private void stop(){
         version.incrementAndGet();ServerSocket s=receiver;
         if(s!=null)try{s.close();}catch(IOException ignored){}
+        RemoteRender current=rendering;
+        if(current!=null)current.cancel();
         net.cancel();
     }
     @JavascriptInterface public void command(String op,String payload){
         if(activity==null||op==null||payload==null)return;
         if("cancel".equals(op)||"signOut".equals(op)||"apiDisconnect".equals(op))stop();
         final int ticket=version.get();
-        if(payload.length()>150000+("apiReview".equals(op)?AUDIO_URL_LIMIT:0)){
+        if(payload.length()>150000+("apiReview".equals(op)||"apiRender".equals(op)?AUDIO_URL_LIMIT:0)){
             worker.execute(()->{
                 if(ticket!=version.get())return;
                 stage="Prepare request";
@@ -484,6 +510,7 @@ public final class ChatAssistant {
                     case "apiConnect":setAudioKey(audioKey(data.opt("key")));break;
                     case "apiDisconnect":setAudioKey(null);break;
                     case "apiReview":stage="Review recording";result=apiReview(data,ticket);break;
+                    case "apiRender":stage="Make audio";result=apiRender(data,ticket);break;
                     case "login":
                         signingIn=true;
                         try{login(data.getInt("index"),ticket,data.optBoolean("consent",false));}

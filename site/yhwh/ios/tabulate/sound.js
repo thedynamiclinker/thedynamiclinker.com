@@ -239,12 +239,12 @@
     out.forEach(function(n){n.velocity=.27+.73*Math.sqrt(n.velocity/high);});
     return out;
   }
-  function inputAudio(take,clip,encode){
+  function inputAudio(take,clip,encode,wav){
     var mimes={wav:'wav',mp3:'mpeg',mp4:'mp4',m4a:'mp4',webm:'webm',ogg:'ogg'};
     return Originals.read(take.audioId).then(function(bytes){
       var ext=take.extension||'wav',mime=mimes[ext],converted=false;
       if(!bytes || !bytes.byteLength)throw Error('No file');
-      if(!mime || bytes.byteLength>9*1024*1024-64){
+      if(!mime || (wav && mime!=='wav') || bytes.byteLength>9*1024*1024-64){
         // Keep every second of long recordings. Box-filter the mono mix
         // before downsampling. No change to the source in History.
         var rate=Math.min(16000,clip.sampleRate,Math.floor((9*1024*1024-128)/2/clip.duration));

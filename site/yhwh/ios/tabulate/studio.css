@@ -133,3 +133,7 @@
   #panel{overscroll-behavior:contain}
   #panel input:not([type=range]),#panel select,#panel textarea{font-size:16px}
 }
+#body .fixEffort{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0;font-size:14px;font-weight:600;color:#3d5149}
+#body .fixEffort select{margin:0;width:auto;max-width:65%;min-height:41px;padding:4px 8px;background:transparent;border:none;color:#234c40;font-weight:600}
+#body #connectFile{margin:0 0 8px;min-height:40px;padding:3px 0;font-size:14px;color:#355b4c}
+#body .fixEffort[hidden],#body #connectFile[hidden]{display:none}

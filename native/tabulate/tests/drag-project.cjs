@@ -57,8 +57,8 @@ const {openRecorder,recording,capture,saved,checkFile}=require('./original.cjs')
    await page.waitForSelector('.tl-row[data-track="1"]');
    assert.deepEqual((await tracks()).map(t=>t.clips[0].audioId),[sources[3].audioId,sources[4].audioId]);
    assert.equal((await owner()).revisions.length,1);
-   await page.tap('#mixUndo');assert.equal((await tracks()).length,1);
-   await page.tap('#mixRedo');assert.equal((await tracks()).length,2);
+   await page.locator('#mixUndo').tap();await page.locator('.tl-row').nth(1).waitFor({state:'detached'});assert.equal((await tracks()).length,1);
+   await page.locator('#mixRedo').tap();await page.locator('.tl-row').nth(1).waitFor();assert.equal((await tracks()).length,2);
    // Page through the shelf, then layer a third take.
    const clip=n=>'.mixClip[data-clip="'+n+'"]';
    await page.tap('#mixFind');await page.fill('.mixFind','Take 1');

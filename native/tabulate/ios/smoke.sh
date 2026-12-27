@@ -1,6 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+mkdir -p build
+xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library -target "$(uname -m)-apple-macosx12.0" \
+    ios/AudioRender.swift ios/tests/RenderCheck.swift -o build/RenderCheck
+build/RenderCheck
 bash ios/build.sh iphonesimulator
 device=$(python3 - <<'PY'
 import json, subprocess

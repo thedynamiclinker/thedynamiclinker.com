@@ -21,7 +21,7 @@ import WebKit
               let data = packet["data"] as? [String: Any] else { return }
         Task { @MainActor [weak web] in
             let status = await plan.perform(op, data)
-            guard let view = web, view.url?.path == index?.path else { return }
+            guard let view = web, view.url?.isFileURL == true, view.url?.path == index?.path else { return }
             view.callAsyncJavaScript(
                 "window.dispatchEvent(new CustomEvent('plan-result', {detail:packet}));",
                 arguments: ["packet": status], in: nil, in: .page, completionHandler: nil)

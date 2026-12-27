@@ -43,7 +43,7 @@ async function run(){
       if(type==='review'||type==='apiReview')return;
       if(type==='apiConnect')full=true;if(type==='apiDisconnect')full=false;
       const detail={type,requestId:data.requestId,apiConnected:full,selected:0,accounts:[{connected:true,email:'test'}],
-        textModels:[{slug:'test',display:'My account'}]};
+        textModels:[{slug:'gpt-6.3-astra',display:'My account'}]};
       setTimeout(()=>dispatchEvent(new CustomEvent('plan-result',{detail})),5);
     }};
   });
@@ -63,6 +63,7 @@ async function run(){
     await tap('ask');await p.fill('.request',requests[name]);
     if(mode==='api'){
       await tap('fixSettings');await p.tap('.audioConnection summary');
+      await p.selectOption('#audioEngine','design');
       await p.fill('#audioKey','sk-'+'x'.repeat(22));await tap('connectAudio');
       await p.waitForSelector('#forgetAudio:visible');await tap('fixSettings');
       assert.match(await p.innerText('.fixStatus'),/full recording/i);
@@ -74,6 +75,7 @@ async function run(){
       const {type,data}=await p.evaluate(()=>calls.at(-1));
       const input=JSON.parse(data.input);
       assert.equal(input.instructions,requests[name]);
+      assert.equal(data.effort,'max');
       assert.doesNotMatch(data.instructions,/one of:|supported instruments|drum to|hat means/);
       if(mode==='api'){
         assert.equal(type,'apiReview');assert.deepEqual(Buffer.from(data.audioUrl.split(',')[1],'base64'),wav);

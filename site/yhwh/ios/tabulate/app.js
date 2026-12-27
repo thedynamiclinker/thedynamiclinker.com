@@ -1546,6 +1546,6 @@
     else status(tip());
   }
   if (location.protocol==='https:' && 'serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(function(){});
+    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(function(){});
   }
 }());

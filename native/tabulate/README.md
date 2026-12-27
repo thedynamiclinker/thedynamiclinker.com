@@ -163,14 +163,27 @@ The gear offers three connections.
 - **ChatGPT sign-in** on Android and iOS 15+ sends the request, note
   pitches, timing, strengths and detected attacks. The [plan connection](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
   cannot send raw audio or use hosted Code Interpreter.
-- **Full recording · OpenAI API** uses a separate, billable API key on
-  Android and iOS 15+. **Save key and enable uploads** stores your key
-  in the native encrypted account store. Each Submit with uploads enabled
-  sends the recording, including background audio, to OpenAI with your
-  instructions. Long or incompatible recordings are converted to full-length
-  mono WAV for transport. This uses [audio understanding](https://developers.openai.com/api/docs/guides/audio-understanding)
-  and returns a sound design. Turn off uploads or remove the key in the same
-  panel. Signing out of the plan account leaves this connection independent.
+- **Full recording · OpenAI API** sends the recording and request to
+  OpenAI. Connect once in the app or in the current browser tab using a
+  separate API key. Mobile stores it in the encrypted account store.
+  The HTTPS web version keeps it in memory until you reload or leave the
+  page. Use a trusted browser. API use is billed separately.
+  New connections default to **Return a finished WAV**. The model uses
+  [Code Interpreter](https://developers.openai.com/api/docs/guides/tools-code-interpreter)
+  to process the samples in a fresh temporary container. The input is a
+  lossless base64 encoding of WAV bytes. Other formats and large files
+  are converted to a full-length mono WAV. The app retrieves edited.wav,
+  requests container deletion and transcribes and saves the result. Tool
+  charges apply. Keep Smart fix open during the request. Closing cancels
+  the transfer. Remote work may still incur charges. The tool needs access
+  to responses, containers and container files. Output must be a playable
+  PCM WAV up to 8 MiB and 5 minutes. Very long recordings may need trimming.
+  **Design the sound, render here** instead uses
+  [audio understanding](https://developers.openai.com/api/docs/guides/audio-understanding)
+  and the on-device sound engine. Turn off uploads or remove the key in
+  the same panel. Signing out of the plan leaves this connection independent.
+  For Astra, **Reasoning** defaults to Max. You can change it beside
+  Submit. Tabulate remembers that choice on this device.
 - **Advanced audio service** sends the full original to a trusted HTTPS
   service after confirmation. The included [optional relay](agent/README.md)
   returns a design. For services that render audio themselves, choose

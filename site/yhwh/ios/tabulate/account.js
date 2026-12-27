@@ -151,7 +151,13 @@
     try{model=localStorage.getItem('tabulate.model')||'';}catch(ignore){}
     if (!android && !apple) {
       onDevice();
-      append('p','Account sign-in is available in the Android app and the iPhone or iPad app on iOS 15 or later.','sub');
+      if(window.BrowserAudio){
+        append('p','To send a recording to OpenAI and get a finished WAV here, open Smart fix and choose Connect for full audio. Your API key is used only in this tab. Separate API and tool charges apply.','sub');
+        var fix=document.getElementById('ask');
+        if(fix && !fix.hidden && !fix.disabled && document.getElementById('original').getAttribute('data-saved')==='yes'){
+          button('Open Smart fix',function(){fix.click();},'primary');
+        }
+      }else append('p','Full recording edits require a secure browser or the installed app.','sub');
       return;
     }
     if (pending) {

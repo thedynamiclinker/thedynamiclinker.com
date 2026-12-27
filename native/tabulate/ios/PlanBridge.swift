@@ -87,7 +87,7 @@ private final class PlanSession: NSObject, URLSessionTaskDelegate {
             guard ticket == id else { throw CancellationError() }
             return packet(op, data, result: result)
         } catch {
-            let safe = (error as? PlanFailure)?.errorDescription ??
+            let safe = (error as? PlanFailure)?.errorDescription ?? (error as? RenderFailure)?.message ??
                 (error is CancellationError ? "Canceled." : "The connection was interrupted. Try again.")
             return packet(op, data, message: safe)
         }
@@ -100,7 +100,8 @@ private final class PlanSession: NSObject, URLSessionTaskDelegate {
     }
     private func call(_ endpoint: String, access: String? = nil, form: [String: String]? = nil, json: [String: Any]? = nil, audio: Bool = false) async throws -> (Data, HTTPURLResponse) {
         var r = URLRequest(url: URL(string: endpoint)!)
-        r.cachePolicy = .reloadIgnoringLocalCacheData; r.timeoutInterval = json == nil ? 30 : 120
+        r.cachePolicy = .reloadIgnoringLocalCacheData
+        r.timeoutInterval = json == nil ? 30 : (json?["reasoning"] == nil ? 120 : 600)
         r.setValue(json == nil ? "application/json" : "text/event-stream", forHTTPHeaderField: "Accept")
         if let access = access { r.setValue("Bearer " + access, forHTTPHeaderField: "Authorization") }
         if let form = form {
@@ -234,9 +235,10 @@ private final class PlanSession: NSObject, URLSessionTaskDelegate {
         return found
     }
 
-    private func response(model: String, instructions: String, content: Any, audioKey: String? = nil) async throws -> (String, [String: Any]) {
-        let request: [String: Any] = ["model": model, "instructions": instructions, "store": false, "stream": true,
+    private func response(model: String, instructions: String, content: Any, audioKey: String? = nil, effort: String? = nil) async throws -> (String, [String: Any]) {
+        var request: [String: Any] = ["model": model, "instructions": instructions, "store": false, "stream": true,
                                       "input": [["role": "user", "content": content]]]
+        SmartEffort.add(effort, to: &request)
         let token: String
         if let audioKey = audioKey { token = audioKey }
         else { token = try await access() }
@@ -287,17 +289,25 @@ private final class PlanSession: NSObject, URLSessionTaskDelegate {
         case "apiDisconnect":
             accounts.audioApiKey = nil
             try store(accounts)
-        case "apiReview":
+        case "apiReview", "apiRender":
             // Audio inputs require the user's separate, billable API account.
             // Never fall back to a selected OAuth profile for this request.
             guard let key = accounts.audioApiKey else { throw PlanFailure("Connect your OpenAI API key first.") }
             guard let instructions = data["instructions"] as? String, let input = data["input"] as? String,
                   !instructions.isEmpty, !input.isEmpty, instructions.utf16.count <= 49000,
                   input.utf16.count <= 74000 else { throw PlanFailure("Try a shorter request.") }
-            guard let url = data["audioUrl"] as? String, Self.inlineAudio(url)
-            else { throw PlanFailure("Choose a shorter recording in WAV, MP3, M4A, Ogg or WebM format.") }
+            guard let url = data["audioUrl"] as? String else { throw PlanFailure("Missing audio recording.") }
+            let effort = try SmartEffort.read(data["effort"])
+            if op == "apiRender" {
+                let transport = session
+                let editor = AudioRender(key: key) { request, limit in
+                    try await AudioRender.receive(request, limit: limit, using: transport)
+                }
+                return try await editor.render(url, instructions: instructions, input: input, effort: effort)
+            }
+            guard Self.inlineAudio(url) else { throw PlanFailure("Choose a shorter recording in WAV, MP3, M4A, Ogg or WebM format.") }
             let content = [["type": "input_audio", "audio_url": url], ["type": "input_text", "text": input]]
-            return try await response(model: "gpt-6.3-astra", instructions: instructions, content: content, audioKey: key).0
+            return try await response(model: "gpt-6.3-astra", instructions: instructions, content: content, audioKey: key, effort: effort).0
         case "login": try await login(index: data["index"] as? Int ?? -1, consent: data["consent"] as? Bool ?? false)
         case "usage":
             if let presenter = presenter {
@@ -343,7 +353,8 @@ private final class PlanSession: NSObject, URLSessionTaskDelegate {
             guard let instructions = data["instructions"] as? String, let input = data["input"] as? String,
                   !instructions.isEmpty, !input.isEmpty, instructions.count <= 49000,
                   input.count <= 74000 else { throw PlanFailure("Try a shorter request.") }
-            return try await response(model: model, instructions: instructions, content: input).0
+            let effort = try SmartEffort.read(data["effort"])
+            return try await response(model: model, instructions: instructions, content: input, effort: effort).0
         default: throw PlanFailure("Unsupported agent operation.")
         }
         return nil

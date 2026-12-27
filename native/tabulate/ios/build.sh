@@ -42,7 +42,7 @@ planTarget="${target/ios12.0/ios15.0}"
 xcrun --sdk "$sdk" swiftc -swift-version 5 -parse-as-library -emit-library -module-name TabulateAccount \
     -target "$planTarget" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" -Osize \
     -Xlinker -install_name -Xlinker @rpath/TabulateAccount.framework/TabulateAccount \
-    ios/TabulateAccount.swift ios/LoopbackSignIn.swift ios/PlanBridge.swift -o "$framework/TabulateAccount"
+    ios/TabulateAccount.swift ios/LoopbackSignIn.swift ios/PlanBridge.swift ios/AudioRender.swift -o "$framework/TabulateAccount"
 codesign --force --sign - --timestamp=none "$framework"
 codesign --verify --strict "$framework"
 codesign --force --sign - --timestamp=none "$app"
