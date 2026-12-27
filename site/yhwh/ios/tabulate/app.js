@@ -641,6 +641,7 @@
   function displayAudio() {
     var has=!!take.audioId && !busy, notice=$('soundNotice');
     $('originalTrack').hidden=!has;
+    $('studioView').classList.toggle('recorded',has);
     if(!playback) $('playLabel').textContent=has?'Play score':'Play';
     if(!has) return;
     var stateName=Originals.state(take.audioId);
@@ -761,7 +762,7 @@
     }
     label([]);
     p.follow=Follow.create({box:$(guitar?'tab':'score'),events:events,notes:notes,
-      duet:combined(),tab:guitar,onChange:label});
+      duet:combined(),tab:guitar,onChange:label,toggle:$('followToggle')});
   }
   function endFollowing(p){
     if(!p.follow)return;
@@ -1216,6 +1217,7 @@
     silence();close();TakeHistory.studio();sourceFor(item);
     switchView(item.mode||'sheet');load(item);status(tip());
     if(action==='tracks'){ProjectDesk.open(item);return;}
+    if(action && action.layer){ProjectDesk.open(item,{layer:action.layer});return;}
     if(action==='original' && item.audioId)playOriginal(0);
     else if(action==='play' && item.notes.length)play();
     $('sheet').scrollIntoView({block:'nearest'});
@@ -1298,7 +1300,7 @@
     ask.appendChild(btn('Cancel',close));
   }
   TakeHistory.init({silence:silence,onStudio:function(){sheet();paint();},current:function(){return take;},
-    list:function(){return state.takes;},open:openTake,
+    list:function(){return state.takes;},open:openTake,dialog:dialog,
     rename:function(item,title){title=String(title).trim().slice(0,80);return title?tag(item,'title',title):false;},
     star:function(item){return tag(item,'star',!item.star);},project:makeProject,
     versions:function(item){return item.revisions||[];},restore:restoreVersion,remove:confirmRemoval,
@@ -1325,8 +1327,8 @@
     info('Fix up.','The score uses 4/4 and rounded note lengths. Playback keeps the original timing until you change it. Choose a scale or tighten the rhythm. Restore original undoes all edits.');
     info('Smart fix.','Describe the sound you want and tap Submit. The edit saves as a new take in History. Your connected account receives your words, notes and timing. Only the optional audio service receives the recording.');
     info('Original.','Replay or scrub through the recording. Play score lets you hear the written notes. Open Fix audio to adjust the sound yourself.');
-    info('History.','Tap History at the top to search by title, date, opening notes or key. Tap the star to bookmark. Make a project to keep versions before each edit. Restoring keeps the newer version too.');
-    info('Follow the music.','The gold box follows the current note, fret or drum hit. Original follows the recorded timing. Play score follows your edits and the chosen style.');
+    info('History.','Search by title, date, opening notes or key. Star favorites. Drag the dotted handle onto another take to layer both recordings, or tap it to choose a project. Use Undo or Versions to go back.');
+    info('Follow the music.','The current note, fret or hit lights up as the music plays. Scroll the score to look around, then tap Resume to catch up. Tap Follow to switch automatic scrolling on or off.');
     info('Clef.','Tap the sign at the left of any staff or use Clef above the score. Pick Auto, Treble clef or Bass clef. The pitches stay the same.');
     info('Playback style.','Pick a sound next to Play score. Swing trio adds a walking bass and brushes. A chamber orchestra adds strings and flute. Save score audio in Share to keep what you hear.');
     info('Project instruments.','Tap + Instrument to double the score with another instrument or add a copy of a saved part. Layered sound goes into the score WAV. The original recording and the written score stay separate.');
@@ -1406,7 +1408,14 @@
       }
       return {notes:notes,raw:raw,instrument:track.instrument};
     }
-    if(o.drum && o.drum!=='original' && o.mix!==0){
+    if(o.outputNotes){
+      item.mode=o.outputMode==='percussion'?'percussion':'sheet';
+      item.notes=o.outputNotes.filter(function(n){return n.duration>=.005 && n.start<buffer.duration;}).map(function(n,i){
+        return {midi:n.midi,start:n.start,duration:n.duration,sourceIndex:i};
+      });
+      Tab.fit(item.notes);item.raw=clone(item.notes);
+      if(item.notes.length)item.bpm=Music.suggest(item.notes).bpm;
+    }else if(o.drum && o.drum!=='original' && o.mix!==0){
       // Use the same hit order, pitch cycle and note lengths as DrumFix.
       var pitch={bass:40,guitar:52,piano:60,strings:55}[o.drum],pitches=o.pitches||[],k=0;
       var rhythm=o.percussion==null?source.mode==='percussion':o.percussion;
@@ -1513,6 +1522,13 @@
   $('settings').onclick=function(){
     var box=dialog('Settings');
     Guide.settings(box);
+    var label=elem('label',undefined,'choice'), follow=elem('input');
+    follow.type='checkbox';follow.id='autoFollow';follow.checked=Follow.enabled();
+    follow.onchange=function(){Follow.setEnabled(follow.checked);};
+    label.appendChild(follow);
+    label.appendChild(elem('span','Follow the score during playback'));
+    box.appendChild(label);
+    box.appendChild(elem('p','Only the music scrolls. You can always move around the page.','sub'));
     box.appendChild(btn('ChatGPT account',function(){$('account').click();}));
     box.appendChild(btn('Tutorials',function(){close();Tour.lessons();}));
     box.appendChild(btn('Guided tour',function(){close();Tour.start();}));

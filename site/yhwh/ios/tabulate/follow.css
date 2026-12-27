@@ -1,22 +1,35 @@
-/* A filled cue and outline remain legible across the staff and in sunlight. */
-.engraved .tone.playing rect.current-beat{fill:rgba(255,189,59,.32);stroke:#ab421d;stroke-width:1.7;rx:5px;ry:5px}
+/* A soft mark over the sounding note. Keep keyboard focus distinct. */
+.engraved .tone.playing rect.current-beat{fill:rgba(255,183,31,.42);stroke:none;rx:10px;ry:15px;mix-blend-mode:multiply}
 #score .engraved .tone.playing,#previewScore .engraved .tone.playing{fill:#862f12;color:#862f12}
-#tab .note.playing{color:#45250a;background:#ffda81;box-shadow:0 0 0 2px #a94019;font-weight:bold}
-#sheet.following .sheetTop{display:none}
-#playHead{min-height:45px;font-size:14px}
-#playHead b{background:#ffe1a0;color:#572a0f;border-radius:7px;padding:4px 9px;font-size:16px}
-#currentNumber{margin:0 8px;color:#4c574d;font-variant-numeric:tabular-nums}
-#followStop{min-height:42px;padding:0 2px;color:#a43822}
-#followStop i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;background:currentColor}
+#tab .note.playing{color:#45250a;background:#ffda81;border-radius:14px;font-weight:bold}
+/* Keep the header height stable when playback starts, stops or changes pitch. */
+#scoreHeader{position:relative;min-height:48px}
+#sheet.following .sheetTop{visibility:hidden}
+#playHead{position:absolute;top:0;right:0;bottom:0;left:0}
+#playHead>div{min-width:0;flex:1}
+#playHead b,#currentNumber{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#playHead b{font-size:15px;color:#92331d;line-height:1.25}
+#currentNumber{font-size:12px;color:#4c574d;font-variant-numeric:tabular-nums}
+#followToggle,#followStop{font-size:14px;min-height:44px;flex:none}
+#followToggle{color:#62665d;padding:0 9px}
+#followToggle[aria-pressed=true]{color:#29543b}
+#followToggle svg{width:17px;height:17px;margin-right:5px}
+#followToggle[aria-pressed=false] svg circle:last-child{display:none}
+#followToggle.paused,#body .resumeScore{color:#983821}
+#body .resumeScore{margin:auto}
+#followStop{padding:0 2px 0 10px;color:#a43822}
+#followStop i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:currentColor}
 #followStop .g-zh{display:inline;margin:0 0 0 4px}
-#sheet.following #score,#sheet.following #tab{overscroll-behavior:contain;overflow-anchor:none}
-@media(max-width:365px){#playHead b{font-size:14px;padding:4px}#currentNumber{font-size:12px}#followStop{font-size:13px}}
-@media print{#playHead{display:none!important}#sheet.following .sheetTop{display:flex}.engraved .tone.playing rect.current-beat{fill:none;stroke:none}}
-#clefMenu{font-size:13px;color:#304b40;border:1px solid #dcd6c7;border-radius:9px;margin:-6px 5px;min-height:32px;padding:2px 7px}
+#sheet #followStop.tourTarget{outline:none}
+.g-dual #followToggle svg{display:none}
+#score,#tab,#previewScore,#mixStaff{overflow-anchor:none}
+@media(max-width:365px){#followToggle,#followStop{font-size:13px;padding-left:5px}#followToggle{padding-right:5px}#currentNumber{font-size:11px}}
+@media print{#playHead{display:none!important}#sheet.following .sheetTop{visibility:visible}.engraved .tone.playing rect.current-beat{fill:none;stroke:none}}
+#clefMenu{font-size:13px;color:#304b40;margin:-6px 5px;min-height:36px;padding:2px 7px}
 #clefMenu svg{height:13px;width:13px;margin:0 0 0 3px}
 #sheet .sheetTop #kind{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #body .clefOption{display:flex;align-items:center;text-align:left;padding:13px 12px;white-space:normal;line-height:1.25;border:1px solid #d9d3c4;border-radius:15px;min-height:78px;margin:9px 0;background:#fffdf7}
-#body .clefOption[aria-pressed=true]{background:#e7eee4;border-color:#55765e;box-shadow:inset 0 0 0 1px #55765e}
+#body .clefOption[aria-pressed=true]{background:#e7eee4;border-color:#55765e}
 .clefOption small{display:block;margin-top:4px;font-size:13px;line-height:1.3;font-weight:400;color:#525b54}
 .clefIcon{flex:none;display:flex;width:43px;height:54px;align-items:center;justify-content:center;margin-right:11px;color:#243c33}
 .clefIcon svg{width:100%;height:100%;margin:0;stroke:none;fill:currentColor}

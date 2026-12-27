@@ -81,6 +81,12 @@ for the score or to retune the recording. A guide works best on a single,
 clearly pitched line. Hearing an artifact? Undo, shorten the selection and
 try again. Sources stay available when you change a splice.
 
+In History, drag a recording by its handle onto another take to layer them.
+Tap the handle to choose a destination without dragging. In **Project tracks**,
+drag a saved take onto **+ Add a track** or drop it on a waveform to preview
+a splice. Select the replacement range first to target a specific passage.
+Use Undo to reverse a change.
+
 Layer recordings with **Add track**. Set the start of a track, pan, volume
 and tone. Solo or mute parts and export the mix to stereo WAV. The project
 score aligns parts for MusicXML. An arrangement can play the recordings
@@ -89,12 +95,14 @@ preserve earlier choices. Export important mixes and keep source backups.
 
 ## Follow the notes
 
-During **Original**, a gold box follows the detected notes at the time they
+During **Original**, a soft highlight follows the detected notes at the time they
 were recorded. During **Play score** it follows the arranged timing and
 playback speed. Added accompaniment does not move the highlight. You can
 seek in the recording, follow both lines of a duet, or use the smaller
-score inside **Fix audio** when comparing previews. The box clears during
-rests or when playback stops.
+score inside **Fix audio** when comparing previews. The highlight clears during
+rests or when playback stops. **Follow** moves just the score. Scroll the
+score yourself to pause and tap **Resume** to jump back. Toggle Follow in
+the player or Settings. The app remembers your preference.
 
 Tap the clef on the left of a staff or use **Clef** above it. **Auto**
 weighs how long notes would need extra lines above or below each staff
@@ -131,32 +139,47 @@ Check by ear. **Restore original** in Fix up resets the selected score part.
 
 ## Smart fix
 
-Tap **Record**, tap out a rhythm, then tap **Stop**. Open **Smart fix**
-beside the recording. Type or dictate “Make this sound like a hi-hat” or
-tap a suggestion and press **Submit**. You can start in the default Sheet
-music mode. The app looks for taps in the recording itself.
+Record or import a performance. Open **Smart fix**, describe what to change
+and tap **Submit**. Try “Play this melody on a school recorder” or “Turn
+my taps into a hi-hat and extend it to 20 seconds.” The starting notation
+mode can be Sheet music even for taps. **Try an idea** has example prompts.
 
-**Play edit** plays the new WAV. Compare it with **Original**, then use
-**Open take** to keep editing or **Export WAV** for a file outside the app.
-The new take is saved automatically in **History** alongside the original.
-If storage is full, free up space and try again. The original stays intact.
+The model can design a sound with its own spectrum, shaped noise, pitch
+changes, envelopes, effects, event sequences and layers. Sound names are
+free text. The app also offers conventional cleanup and note correction.
+Tabulate renders the model’s design locally. This is synthesized audio,
+and realism depends on the design and the quality of the transcription.
+The design renderer handles up to five minutes within memory and processing
+limits. The score follows the main layer. Secondary harmonies and effects
+are audible in the WAV. Some common edits also work offline.
 
-On Android and iOS 15+, the connected account gets the instructions and
-timed note or hit data, including pitches when available. Tabulate receives
-the edit directly, checks it and renders the WAV on the device. The regular
-connection sends no audio file. Account usage limits apply. Use the gear to
-change the model or manage the account. Common edits such as changing taps
-to a drum kit can also run on the device without a connection. The result
-identifies when the phone interpreted the request.
+Use **Play edit** and **Original** to compare. The new WAV and score are
+saved together in **History**. **Open take** lets you keep editing and
+**Export WAV** makes a standalone file. If saving fails, free space and
+retry. Your original stays intact.
 
-- **Activity** shows what was sent, the file status and progress in plain
-  language. Up to eight recent requests are kept across takes on this device.
-  **Clear activity** removes entries for the current take.
-- To send a full recording, use the gear, then **Advanced audio service**
-  and **Send this recording to my service**. Verify the destination and
-  confirm each upload. This includes all background sounds. See the
-  [optional audio service](agent/README.md) for setup and API costs.
-  You can use Smart fix without setting up a service.
+The gear offers three connections.
+
+- **ChatGPT sign-in** on Android and iOS 15+ sends the request, note
+  pitches, timing, strengths and detected attacks. The [plan connection](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
+  cannot send raw audio or use hosted Code Interpreter.
+- **Full recording · OpenAI API** uses a separate, billable API key on
+  Android and iOS 15+. **Save key and enable uploads** stores your key
+  in the native encrypted account store. Each Submit with uploads enabled
+  sends the recording, including background audio, to OpenAI with your
+  instructions. Long or incompatible recordings are converted to full-length
+  mono WAV for transport. This uses [audio understanding](https://developers.openai.com/api/docs/guides/audio-understanding)
+  and returns a sound design. Turn off uploads or remove the key in the same
+  panel. Signing out of the plan account leaves this connection independent.
+- **Advanced audio service** sends the full original to a trusted HTTPS
+  service after confirmation. The included [optional relay](agent/README.md)
+  returns a design. For services that render audio themselves, choose
+  **Ask for a finished WAV** to send just the original and your words.
+  Tabulate accepts a PCM WAV response, transcribes it and saves a new take.
+
+**Activity** shows the request, upload status and outcome in plain language.
+The last eight requests across takes are stored locally. **Clear activity**
+removes entries for this take.
 
 ## Build and check
 
@@ -201,6 +224,9 @@ node tests/quickfix.cjs
 node tests/smart-save.cjs
 node tests/connected.cjs
 node tests/instant.cjs
+node tests/design.cjs
+node tests/drag-project.cjs
+node tests/wave-return.cjs
 # Android SDK platform and build tools 35
 bash android/build.sh
 # macOS with Xcode

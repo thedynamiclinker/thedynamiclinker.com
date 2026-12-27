@@ -21,6 +21,7 @@ import javax.net.ssl.SSLSocketFactory;
 /** One user-confirmed request to the user's own service. Never uses plan credentials. */
 final class AudioAgent {
     static final int MAX_AUDIO = 24 * 1024 * 1024;
+    static final int MAX_WAV = 8 * 1024 * 1024;
     private static final int MAX_REPLY = 32000;
     private final URI target;
     private final String token;
@@ -102,7 +103,25 @@ final class AudioAgent {
         if (connection != null) new Thread(connection::disconnect, "Cancel audio request").start();
     }
 
-    String upload(File file, String extension, String type, String text) throws IOException {
+    // Do not raise the text allowance for services returning a rendered file.
+    // Keep the bytes binary until the WebView handoff on the audio I/O thread.
+    static final class Reply {
+        final String json;
+        final byte[] wav;
+        Reply(byte[] data, boolean wave) throws IOException {
+            if (wave) {
+                if (data.length < 12 || data[0] != 'R' || data[1] != 'I' || data[2] != 'F' || data[3] != 'F' ||
+                        data[8] != 'W' || data[9] != 'A' || data[10] != 'V' || data[11] != 'E') throw new IOException();
+                wav = data;
+                json = null;
+            } else {
+                json = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(data)).toString();
+                wav = null;
+            }
+        }
+    }
+
+    Reply upload(File file, String extension, String type, String text) throws IOException {
         if (cancelled) throw new IOException();
         for (InetAddress address : InetAddress.getAllByName(target.getHost()))
             if (!isPublic(address)) throw new IOException();
@@ -110,7 +129,7 @@ final class AudioAgent {
     }
 
     // Kept separate from DNS and connection setup for the offline wire-format test.
-    String post(HttpsURLConnection c, File file, String extension, String type, String text) throws IOException {
+    Reply post(HttpsURLConnection c, File file, String extension, String type, String text) throws IOException {
         long length = file.length();
         if (cancelled || length <= 0 || length > MAX_AUDIO) throw new IOException();
         String boundary = "Tabulate-" + UUID.randomUUID();
@@ -131,7 +150,7 @@ final class AudioAgent {
             c.setDoOutput(true);
             c.setFixedLengthStreamingMode((int) length + head.length + tail.length);
             c.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
-            c.setRequestProperty("Accept", "application/json");
+            c.setRequestProperty("Accept", "audio/wav, application/json");
             c.setRequestProperty("Cache-Control", "no-store");
             if (authenticated()) c.setRequestProperty("Authorization", "Bearer " + token);
             byte[] chunk = new byte[16384];
@@ -146,15 +165,20 @@ final class AudioAgent {
                 out.write(tail);
             }
             int code = c.getResponseCode();
-            if (cancelled || code < 200 || code >= 300 || c.getContentLength() > MAX_REPLY) throw new IOException();
+            if (cancelled || code < 200 || code >= 300) throw new IOException();
+            String mime = c.getContentType();
+            boolean wave = mime != null && "audio/wav".equalsIgnoreCase(mime.split(";", 2)[0].trim());
+            int limit = wave ? MAX_WAV : MAX_REPLY;
+            if (c.getContentLength() > limit) throw new IOException();
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             try (InputStream in = c.getInputStream()) {
                 while ((n = in.read(chunk)) != -1) {
-                    if (cancelled || bytes.size()+n > MAX_REPLY) throw new IOException();
+                    if (cancelled || bytes.size()+n > limit) throw new IOException();
                     bytes.write(chunk, 0, n);
                 }
             }
-            return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes.toByteArray())).toString();
+            if (cancelled || bytes.size() == 0) throw new IOException();
+            return new Reply(bytes.toByteArray(), wave);
         } finally {
             active = null;
             c.disconnect();

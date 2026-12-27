@@ -85,14 +85,20 @@
     <button id="bothPart">Full score</button><button id="voicePart">Part 1</button><button id="guitarPart">Part 2</button>
     <button id="thirdPart" hidden>Part 3</button><button id="fourthPart" hidden>Part 4</button>
   </div>
-  <div class="row sheetTop">
-    <span class="micro" id="kind">Example</span>
-    <button id="clefMenu" class="bare" aria-haspopup="dialog" hidden><span>Clef</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
-    <span id="meta" class="micro">4/4</span>
-  </div>
-  <div id="playHead" class="row" hidden>
-    <div class="row"><b id="currentName">–</b><span id="currentNumber"></span></div>
-    <button id="followStop" class="bare"><i></i>Stop</button>
+  <div id="scoreHeader">
+    <div class="row sheetTop">
+      <span class="micro" id="kind">Example</span>
+      <button id="clefMenu" class="bare" aria-haspopup="dialog" hidden><span>Clef</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
+      <span id="meta" class="micro">4/4</span>
+    </div>
+    <div id="playHead" class="row" hidden>
+      <div><b id="currentName">–</b><span id="currentNumber"></span></div>
+      <button id="followToggle" class="bare" aria-pressed="true" aria-label="Follow the score">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
+        <span>Follow</span>
+      </button>
+      <button id="followStop" class="bare"><i></i>Stop</button>
+    </div>
   </div>
   <div id="score" aria-label="Sheet music"></div>
   <div id="tab" hidden aria-label="Tab, highest string first"></div>
@@ -133,6 +139,7 @@
 <script src="repair.js"></script>
 <script src="follow.js"></script>
 <script src="quickfix.js"></script>
+<script src="sound.js"></script>
 <script src="smart.js"></script>
 <script src="drumfix.js"></script>
 <script src="studio.js"></script>

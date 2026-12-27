@@ -66,11 +66,15 @@ static NSURL *AgentTarget(NSString *value) {
     return url.URL;
 }
 
+static const NSUInteger AgentMaxJSON = 32000;
+static const NSUInteger AgentMaxWAV = 8 * 1024 * 1024;
+
 @interface AudioAgent : NSObject <NSURLSessionDataDelegate>
 @property (nonatomic, strong) NSURL *target;
 @property (nonatomic, copy) NSString *token, *boundary;
 @property (nonatomic, strong) NSURLSession *session;
 @property (nonatomic, strong) NSMutableData *reply;
+@property (nonatomic, assign) NSUInteger replyLimit;
 @property (nonatomic, copy) void (^completion)(NSString *);
 - (instancetype)initWithRequest:(NSDictionary *)request;
 - (void)post:(NSURL *)file completion:(void (^)(NSString *))completion;
@@ -93,14 +97,15 @@ static NSURL *AgentTarget(NSString *value) {
 - (void)cancel {
     self.completion = nil;
     self.token = nil;
+    self.reply = nil;
     [self.session invalidateAndCancel];
     self.session = nil;
 }
 
-- (void)end:(NSString *)json {
+- (void)end:(NSString *)result {
     void (^done)(NSString *) = self.completion;
     [self cancel];
-    if (done) done(json);
+    if (done) done(result);
 }
 
 - (void)post:(NSURL *)file completion:(void (^)(NSString *))completion {
@@ -128,7 +133,7 @@ static NSURL *AgentTarget(NSString *value) {
             req.HTTPMethod = @"POST";
             req.HTTPShouldHandleCookies = NO;
             [req setValue:[@"multipart/form-data; boundary=" stringByAppendingString:agent.boundary] forHTTPHeaderField:@"Content-Type"];
-            [req setValue:@"application/json" forHTTPHeaderField:@"Accept"];
+            [req setValue:@"audio/wav, application/json" forHTTPHeaderField:@"Accept"];
             if (agent.token.length) [req setValue:[@"Bearer " stringByAppendingString:agent.token] forHTTPHeaderField:@"Authorization"];
             agent.token = nil;
             [[agent.session uploadTaskWithRequest:req fromFile:file] resume];
@@ -145,7 +150,9 @@ static NSURL *AgentTarget(NSString *value) {
 - (void)URLSession:(NSURLSession *)session dataTask:(NSURLSessionDataTask *)task
     didReceiveResponse:(NSURLResponse *)response completionHandler:(void (^)(NSURLSessionResponseDisposition))done {
     NSInteger code = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
-    if (code < 200 || code >= 300 || response.expectedContentLength > 32000) {
+    self.replyLimit = [response.MIMEType.lowercaseString isEqualToString:@"audio/wav"] ? AgentMaxWAV : AgentMaxJSON;
+    if (!self.completion || code < 200 || code >= 300 || response.expectedContentLength > (int64_t)self.replyLimit) {
+        self.reply = nil;
         done(NSURLSessionResponseCancel);
         return;
     }
@@ -154,7 +161,7 @@ static NSURL *AgentTarget(NSString *value) {
 }
 
 - (void)URLSession:(NSURLSession *)session dataTask:(NSURLSessionDataTask *)task didReceiveData:(NSData *)data {
-    if (!self.reply || data.length > 32000 - self.reply.length) {
+    if (!self.reply || data.length > self.replyLimit - self.reply.length) {
         self.reply = nil;
         [task cancel];
     } else {
@@ -163,11 +170,24 @@ static NSURL *AgentTarget(NSString *value) {
 }
 
 - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error {
-    NSString *json = nil;
-    if (!error && self.reply.length &&
-        [[NSJSONSerialization JSONObjectWithData:self.reply options:0 error:NULL] isKindOfClass:NSDictionary.class]) {
-        json = [[NSString alloc] initWithData:self.reply encoding:NSUTF8StringEncoding];
+    NSData *data = self.reply;
+    self.reply = nil;
+    if (error || !data.length || !self.completion) { [self end:nil]; return; }
+    if (self.replyLimit == AgentMaxWAV) {
+        const uint8_t *bytes = data.bytes;
+        if (data.length < 12 || memcmp(bytes, "RIFF", 4) || memcmp(bytes + 8, "WAVE", 4)) {
+            [self end:nil];
+            return;
+        }
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+            NSString *file = [@"data:audio/wav;base64," stringByAppendingString:[data base64EncodedStringWithOptions:0]];
+            dispatch_async(dispatch_get_main_queue(), ^{ [self end:file]; });
+        });
+        return;
     }
+    NSString *json = nil;
+    if ([[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] isKindOfClass:NSDictionary.class])
+        json = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
     [self end:json];
 }
 @end

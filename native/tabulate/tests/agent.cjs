@@ -5,6 +5,8 @@ const assert=require('node:assert/strict');
 const {randomBytes}=require('node:crypto');
 const {existsSync}=require('node:fs');
 const {resolve}=require('node:path');
+const soundPath=resolve(__dirname,'../web/sound.js');
+const sound=existsSync(soundPath)?require(soundPath):null;
 const local=resolve(__dirname,'../agent/server.cjs');
 const {createAgent}=require(existsSync(local)?local:resolve(__dirname,'../../site/native/tabulate/agent/server.cjs'));
 const token=randomBytes(32).toString('hex'),key=randomBytes(32).toString('hex');
@@ -93,6 +95,53 @@ async function run(){
   assert.equal(native.headers.get('access-control-allow-origin'),null);
   assert.deepEqual(sent.messages[1].content[1].input_audio,{data:mp3.toString('base64'),format:'mp3'});
 
+  // A never-before-seen sound with a longer render, a melody, percussion,
+  // custom notes and an independent continuous layer. No preset identifiers.
+  const custom={title:'月光汽笛 · Moonlit glass kettle',description:'A clear ringing melody over breathy pulses.',
+    duration:20,space:.3,echo:.125,feedback:.4,fadeIn:.02,fadeOut:.5,
+    voices:[
+      {events:'notes',partials:[1,-.25,.07],ratios:[1,2.01,4.97],flutter:3,flutterDepth:.2},
+      {events:'hits',partials:[],noise:.25,highpass:3300,decay:.1,sustain:0,length:.1},
+      {events:[[0,.2,62,.7],[.3,.5,70]],vibrato:4.2,depth:15},
+      {events:'once',noise:.15,lowpass:2200,pan:-.25}
+    ]};
+  const compose={...lead,instructions:'Play it on a moonlit glass kettle, then extend to 20 seconds.'};
+  const prompt=[compose.instructions,sound?.instructions||'Design custom voices.',JSON.stringify(compose)].join('\n\n');
+  reply=()=>envelope(custom);
+  const generated=await expect(request({text:prompt}),200,true);
+  assert.deepEqual(generated.body,custom);
+  assert.match(sent.messages[0].content,/voices/);
+  assert.doesNotMatch(sent.messages[0].content,/drum|supported instruments|choose from/i);
+  assert.equal(sent.messages[1].content[0].text.replace(/\r\n/g,'\n'),prompt);
+  if(sound){
+    const design=sound.parse(generated.body,lead.seconds);
+    assert.equal(design.duration,20);assert.equal(design.voices.length,4);
+    const ac={createBuffer(numberOfChannels,length,sampleRate){
+      const channels=Array.from({length:numberOfChannels},()=>new Float32Array(length));
+      return {numberOfChannels,length,sampleRate,duration:length/sampleRate,getChannelData:c=>channels[c]};
+    }};
+    const input=ac.createBuffer(1,8000*lead.seconds,8000);
+    const notes=lead.notes.map(([start,duration,midi])=>({start,duration,midi}));
+    const out=await sound.render(ac,input,design,notes,notes,{});
+    assert.equal(out.duration,20);assert.equal(out.numberOfChannels,2);
+    assert.ok(out.getChannelData(0).every(Number.isFinite));
+    assert.ok(out.getChannelData(0).subarray(-8000).some(v=>Math.abs(v)>.001));
+  }
+  const effects={title:'A longer echo',duration:20,loop:1.2,voices:[],reverse:true,echo:.3,gain:1.2};
+  reply=()=>envelope(effects);
+  assert.deepEqual((await expect(request(),200,true)).body,effects);
+  for(const change of [
+    {title:key},{title:token},{description:key},{duration:301},{duration:-5},{to:30},
+    {reverse:1},{feedback:1},{constructor:'invalid'},{voices:null},{voices:Array(25).fill({})},
+    {voices:[{events:'invalid'}]},{voices:[{events:[[0,1,130]]}]},{voices:[{events:[[0,1,60,1.5]]}]},
+    {voices:[{partials:[1,0],ratios:[1]}]},{voices:[{partials:[]}]},{voices:[{partials:[null]}]},
+    {voices:[{noise:-1}]},{voices:[{pan:2}]},{voices:[{hz:48000}]},{voices:[{code:'reject'}]},
+    {voices:[{url:'https://example.com/sample.wav'}]}
+  ]){
+    reply=()=>envelope({...custom,...change});await expect(request({score:lead}),502,true);
+  }
+  reply=()=>envelope(hat);
+
   for(const [opts,status] of [
     [{text:null},400],[{text:' '},400],[{audio:null},400],[{extra:'audio'},400],[{extra:'unexpected'},400],
     [{text:key},400],[{text:token},400],[{type:'audio/mp4'},415],[{audio:mp3},415],[{audio:Buffer.from('not audio')},415],
@@ -144,6 +193,6 @@ async function run(){
   assert.equal(release.length,2);
   release.forEach(done=>done());
   for(const response of await Promise.all(pending))assert.equal(response.status,200);
-  console.log('Audio relay passed offline authorization, CORS, multipart WAV and MP3, limits, plan checks and provider error tests.');
+  console.log('Audio relay passed authorization, CORS, WAV and MP3, 20-second original timbre, effects, legacy edits, limits and provider errors.');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

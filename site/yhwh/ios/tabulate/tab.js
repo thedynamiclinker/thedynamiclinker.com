@@ -19,10 +19,10 @@
     // Notes below the guitar's low E stay at concert pitch in the score.
     // Never silently shift them by an octave in the guitar view.
     for (n=0; n<notes.length; n++) {
-      if (notes[n].midi<40) {
+      if (notes[n].midi<40 || notes[n].midi>88) {
         var from=0;
         for (i=0;i<notes.length;i++) {
-          if (notes[i].midi>=40) continue;
+          if (notes[i].midi>=40 && notes[i].midi<=88) continue;
           if (i>from) fit(notes.slice(from,i));
           notes[i].s=-1; notes[i].f=notes[i].midi-36; from=i+1;
         }
@@ -82,7 +82,7 @@
       if (start>65535 || dur>65535) return '';
       // Values 0..149 are frets and 150..153 already mean C2..D♯2.
       // Give E1..B1 their own range so a bass note never decodes as a fret.
-      var position=a.s===-1 ? (a.midi<36?154+a.midi-28:150+a.f) : a.s * 25 + a.f;
+      var position=a.midi>88 ? 163+a.midi-89 : a.midi<28 ? 202+a.midi : a.s===-1 ? (a.midi<36?154+a.midi-28:150+a.f) : a.s * 25 + a.f;
       bytes += String.fromCharCode(position, start>>8, start&255, dur>>8, dur&255);
     }
     return btoa(bytes).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -96,8 +96,9 @@
       var p = bytes.charCodeAt(i), s = Math.floor(p/25), f = p%25;
       var start = (bytes.charCodeAt(i+1)*256 + bytes.charCodeAt(i+2))/100;
       var duration = (bytes.charCodeAt(i+3)*256 + bytes.charCodeAt(i+4))/100;
-      if (p>161 || start<last || start>600 || duration<=0 || duration>600) throw Error('Invalid note');
-      if (p>=154) f=p-154-8;
+      if (p===162 || p>229 || start<last || start>600 || duration<=0 || duration>600) throw Error('Invalid note');
+      if(p>=163){s=6;f=(p>=202?p-202:p-163+89)-36;}
+      else if (p>=154) f=p-154-8;
       out.push({s:s===6?-1:s,f:f,midi:s===6?36+f:tuning[s]+f,start:start,duration:duration});
       last = start;
     }

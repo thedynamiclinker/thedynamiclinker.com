@@ -100,3 +100,36 @@
 #body .fixSteps{padding-left:18px;font-size:13px;line-height:1.55;color:#626a5b}
 #body .fixActivity{overflow-wrap:anywhere}
 #body .fixPrefs .fixAttach input{width:auto;margin-right:8px}
+/* One place to describe the edit. Keep reference and connection details quiet. */
+#body .fixIdeas summary,#body .audioConnection summary{color:#395646;padding:12px 0;cursor:pointer;font-size:14px;font-weight:600}
+#body .fixIdeas .fixExamples{margin:0 0 12px}
+#body .fixIdeas .fixExamples button{min-height:40px}
+#body .request:focus{outline:none;box-shadow:0 0 0 1px #63806b;border-color:#63806b}
+#body .request:focus-visible{outline:none}
+#body .audioConnection{border-top:1px solid #ddd4c1}
+#body .fixPrefs .audioConnection button{padding:7px 4px}
+#body .fixPrefs [hidden]{display:none!important}
+#body .fixPrefs input{min-width:0;box-sizing:border-box}
+#body .fixTitle{margin-top:7px}
+#body .fixStatus{margin-top:2px}
+#body .fixActivity{margin-bottom:-7px}
+/* Fit the transport and first staff together on phones. Keep full tap targets. */
+@media screen and (max-width:619px) {
+  header{height:66px}
+  #workspaces{margin-bottom:11px}
+  #studioView #recent{border:none;background:transparent;margin:-6px 0 6px;padding:0}
+  #studioView #recent .tk-all{background:transparent;padding-right:0}
+  .recorded .deck .screen{padding:9px 14px 11px}
+  .recorded .scope{height:49px;margin-top:4px}
+  .recorded .scope .tuner b{font-size:28px;letter-spacing:-1px}
+  .recorded .scope .tuner span{margin-top:3px}
+  .recorded #status{margin:9px 0 11px;font-size:13px}
+  .recorded .buttons{margin-top:10px}
+  .recorded .buttons button{height:49px}
+  #studioView #originalTrack{padding:10px 0 6px;margin:0}
+  #studioView #original:not([aria-pressed=true]){background:none;border:0;padding:0 3px}
+  #studioView #studioRow #ask{background:#265143;color:white;padding:0 12px;min-height:42px}
+  #historyView .tk-history input:focus{outline:none;border-color:#46624f;box-shadow:0 0 0 1px #46624f}
+  #panel{overscroll-behavior:contain}
+  #panel input:not([type=range]),#panel select,#panel textarea{font-size:16px}
+}

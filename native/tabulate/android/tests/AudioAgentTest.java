@@ -9,6 +9,8 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.cert.Certificate;
@@ -20,6 +22,8 @@ public final class AudioAgentTest {
     private static final class Fake extends HttpsURLConnection {
         final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         int status = 200;
+        int declared = -1;
+        String mime = "application/json";
         byte[] response = "{\"plan\":1}".getBytes(StandardCharsets.UTF_8);
         boolean closed;
         Fake() throws IOException { super(URI.create(ADDRESS).toURL()); }
@@ -31,7 +35,8 @@ public final class AudioAgentTest {
         @Override public OutputStream getOutputStream() { return bytes; }
         @Override public InputStream getInputStream() { return new ByteArrayInputStream(response); }
         @Override public int getResponseCode() { return status; }
-        @Override public int getContentLength() { return -1; }
+        @Override public int getContentLength() { return declared; }
+        @Override public String getContentType() { return mime; }
         @Override public void disconnect() { closed = true; }
         int length() { return fixedContentLength; }
     }
@@ -43,6 +48,16 @@ public final class AudioAgentTest {
     private static void fails(AudioAgent agent, Fake c, File f) throws Exception {
         try { agent.post(c, f, "wav", "audio/wav", "Review"); throw new AssertionError("Expected upload failure"); }
         catch (IOException expected) {}
+    }
+    private static Fake wave(int length) throws IOException {
+        Fake c = new Fake();
+        c.mime = "Audio/WAV; rate=44100";
+        c.response = ByteBuffer.allocate(length).order(ByteOrder.LITTLE_ENDIAN)
+                .putInt(0x46464952).putInt(length - 8).putInt(0x45564157)
+                .putInt(0x20746d66).putInt(16).putShort((short)1).putShort((short)1)
+                .putInt(44100).putInt(88200).putShort((short)2).putShort((short)16)
+                .putInt(0x61746164).putInt(length - 44).putShort((short)-2026).array();
+        return c;
     }
     public static void main(String[] args) throws Exception {
         for (String address : new String[]{"http://example.org/a", "https://example.org/a?x=1",
@@ -62,8 +77,9 @@ public final class AudioAgentTest {
             AudioAgent agent = new AudioAgent(ADDRESS, "unit-test");
             check(agent.destination().equals("my-music.example.org:8443"));
             Fake c = new Fake();
-            String answer = agent.post(c, file, "wav", "audio/wav", "音乐");
-            check(c.closed && answer.equals("{\"plan\":1}") && c.length() == c.bytes.size());
+            AudioAgent.Reply answer = agent.post(c, file, "wav", "audio/wav", "音乐");
+            check(c.closed && answer.wav == null && answer.json.equals("{\"plan\":1}") && c.length() == c.bytes.size());
+            check("audio/wav, application/json".equals(c.getRequestProperty("Accept")));
             check(!c.getInstanceFollowRedirects() && c.getConnectTimeout() > 0 && c.getReadTimeout() > 0);
             check(c.getRequestMethod().equals("POST") && "Bearer unit-test".equals(c.getRequestProperty("Authorization")));
             String data = c.bytes.toString("ISO-8859-1");
@@ -78,6 +94,21 @@ public final class AudioAgentTest {
             check(redirect.getRequestProperty("Authorization") == null);
             Fake tooBig = new Fake(); tooBig.response = new byte[32001];
             fails(anonymous, tooBig, file);
+            Fake rendered = wave(AudioAgent.MAX_WAV);
+            AudioAgent.Reply audio = agent.post(rendered, file, "wav", "audio/wav", "Make a new sound");
+            check(rendered.closed && audio.json == null && java.util.Arrays.equals(audio.wav, rendered.response));
+            Fake overLimit = wave(AudioAgent.MAX_WAV + 2);
+            fails(anonymous, overLimit, file);
+            Fake declaredLarge = wave(46); declaredLarge.declared = AudioAgent.MAX_WAV + 1;
+            fails(anonymous, declaredLarge, file);
+            Fake mislabeled = wave(65536); mislabeled.mime = "application/json";
+            fails(anonymous, mislabeled, file);
+            Fake truncated = new Fake(); truncated.mime = "audio/wav";
+            fails(anonymous, truncated, file);
+            Fake wrongHeader = wave(80000); wrongHeader.response[0] = 0;
+            fails(anonymous, wrongHeader, file);
+            Fake wrongType = wave(80000); wrongType.response[9] = 0;
+            fails(anonymous, wrongType, file);
             Fake cancelled = new Fake(); agent.cancel();
             fails(agent, cancelled, file); check(cancelled.bytes.size() == 0);
             try (java.io.RandomAccessFile oversized = new java.io.RandomAccessFile(file, "rw")) {
@@ -85,6 +116,6 @@ public final class AudioAgentTest {
             }
             Fake large = new Fake(); fails(anonymous, large, file); check(large.bytes.size() == 0);
         } finally { Files.deleteIfExists(file.toPath()); }
-        System.out.println("Passed Android agent destination, format, cancellation, redirect and size checks.");
+        System.out.println("Passed Android agent JSON and WAV replies, destination, cancellation, redirect and size checks.");
     }
 }

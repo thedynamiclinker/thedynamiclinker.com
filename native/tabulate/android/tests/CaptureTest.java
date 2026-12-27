@@ -103,6 +103,31 @@ public final class CaptureTest extends Instrumentation {
         await("window.shareProbe==='rejected' && TabulateAndroid.canAgentAudio()");
     }
 
+    // This test only runs on the clean, disposable emulator. A fake key must
+    // never be reflected in a receipt or used to make a network request.
+    private void checkApiBridge() throws InterruptedException {
+        js("window.apiProbe={};window.fakeKey='sk-'+'placeholder'.repeat(3);" +
+           "window.addEventListener('plan-result',function(e){var d=e.detail;" +
+           " if(!/^probe/.test(d.requestId))return;" +
+           " apiProbe[d.requestId]={connected:d.apiConnected,failed:!!d.message};" +
+           " if(JSON.stringify(d).indexOf(fakeKey)>=0)apiProbe.leaked=true;" +
+           "});window.probe=function(type,id,extra){TabulatePlan.command(type," +
+           " JSON.stringify(Object.assign({requestId:id},extra||{})));};" +
+           "probe('apiStatus','probeInitial')");
+        await("apiProbe.probeInitial && apiProbe.probeInitial.connected===false && !apiProbe.probeInitial.failed");
+        js("probe('apiConnect','probeSave',{key:fakeKey})");
+        await("apiProbe.probeSave && apiProbe.probeSave.connected && !apiProbe.probeSave.failed");
+        js("probe('status','probeCheck')");
+        await("apiProbe.probeCheck && apiProbe.probeCheck.connected");
+        js("probe('apiDisconnect','probeClear')");
+        await("apiProbe.probeClear && apiProbe.probeClear.connected===false && !apiProbe.probeClear.failed");
+        // Above the old 150 kB limit. With no key saved the bridge must
+        // report the original request ID, without attempting plan sign-in.
+        js("probe('apiReview','probeRecording',{audioUrl:'data:audio/wav;base64,'+'A'.repeat(300000)," +
+           " instructions:'Analyze',input:'Example'})");
+        await("apiProbe.probeRecording && apiProbe.probeRecording.failed && !apiProbe.leaked");
+    }
+
     @Override public void onStart() {
         Bundle report = new Bundle();
         try {
@@ -115,6 +140,7 @@ public final class CaptureTest extends Instrumentation {
             await("window.TabulatePlan && window.TabulateAndroid && typeof window.tabulateInput === 'function' && document.getElementById('record')");
             checkAudioStore();
             checkAudioTransfer();
+            checkApiBridge();
             js("(function(){var original = window.tabulateInput;" +
                     "var s = window.checkInput = {chunks:0};" +
                     "window.tabulateInput=function(k,v){" +

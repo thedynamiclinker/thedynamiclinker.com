@@ -64,13 +64,13 @@
   function call(s,op,data,reply){
     if(session!==s)return;
     data.requestId='fix'+(++counter);
-    if(JSON.stringify(data).length>148000 || (data.input && data.input.length>74000))return reply({message:'Choose a shorter recording.'});
+    if(JSON.stringify(data).length>148000+(op==='apiReview'?12*1024*1024:0) || (data.input && data.input.length>74000))return reply({message:'Choose a shorter recording.'});
     s.pending={id:data.requestId,type:op,done:reply};
     s.timeout=setTimeout(function(){
       if(session===s && s.pending && s.pending.id===data.requestId){
         cancel(s);reply({message:'No reply yet. Check your connection.'});
       }
-    },op==='review'?95000:18000);
+    },op==='apiReview'?133000:op==='review'?95000:18000);
     try{post(op,data);}catch(e){clearTimeout(s.timeout);s.pending=null;reply({message:'Account unavailable.'});}
   }
   root.addEventListener('plan-result',function(event){
@@ -97,7 +97,40 @@
       },'bare');
       button(settings,'fixRefresh','Refresh connection',function(){lookup(true);},'bare');
     }else el(settings,'p','Sign in through the installed phone app for connected edits. Common edits work here on this device.','sub');
-    var use,server,token;
+    var use,server,token,finished,api=false,apiPanel,keyBox,connect,disconnect,apiNote,sendAudio;
+    function usingApi(){return api && sendAudio && sendAudio.checked && !(use && use.checked);}
+    if(opts.file && (android||apple)){
+      apiPanel=details(settings,'Full recording · OpenAI API');apiPanel.className='audioConnection';
+      el(apiPanel,'p','Optional. ChatGPT sign-in accepts musical analysis. To send audio, save your own API key on this device. Requests are billed separately to that API account.','sub');
+      keyBox=el(apiPanel,'input');keyBox.setAttribute('aria-label','OpenAI API key');keyBox.id='audioKey';
+      keyBox.type='password';keyBox.autocomplete='off';keyBox.placeholder='API key';keyBox.spellcheck=false;
+      function change(connecting){
+        if(s.pending || s.busy)return;
+        var key=keyBox.value.trim();keyBox.value='';
+        if(connecting && !key){apiNote.textContent='Enter your key first.';return;}
+        call(s,connecting?'apiConnect':'apiDisconnect',connecting?{key:key}:{},function(d){
+          if(d.message || !!d.apiConnected!==connecting){
+            apiNote.textContent=connecting?'Could not save the key. Check it and try again.':'Could not remove the key. Please retry.';
+          }else{
+            api=connecting;sendAudio.checked=api;put('tabulate.audio.upload',api?'on':'off');
+            apiNote.textContent=api?'Saved. Submit sends the full recording to OpenAI.':'Key removed.';
+            if(api && use){use.checked=false;panel.hidden=true;}
+          }
+          if(!api && !ready)lookup(false);else state();
+        });state();
+      }
+      connect=button(apiPanel,'connectAudio','Save key and enable uploads',function(){change(true);},'bare');
+      var consent=el(apiPanel,'label',null,'choice fixAttach');
+      sendAudio=el(consent,'input');sendAudio.type='checkbox';sendAudio.id='sendAudio';
+      el(consent,'span','Upload audio on Submit');
+      sendAudio.onchange=function(){
+        put('tabulate.audio.upload',sendAudio.checked?'on':'off');
+        if(sendAudio.checked && use){use.checked=false;panel.hidden=true;}
+        if(!sendAudio.checked && !ready)lookup(false);else state();
+      };
+      disconnect=button(apiPanel,'forgetAudio','Remove key',function(){change(false);},'bare');
+      apiNote=el(apiPanel,'p','','sub');apiNote.setAttribute('role','status');
+    }
     if(opts.audio){
       var audioOptions=details(settings,'Advanced audio service');
       el(audioOptions,'p','Optional. Only use this if you have a trusted service for full recordings. The standard account uses your instructions and note times.','sub');
@@ -107,18 +140,27 @@
       var panel=el(audioOptions,'div');panel.hidden=true;
       server=el(el(panel,'label','Service address'),'input');server.type='url';server.id='fixUrl';server.value=get(agentKey);server.autocomplete='off';server.placeholder='https://…';
       token=el(el(panel,'label','Service token (optional)'),'input');token.type='password';token.id='fixToken';token.autocomplete='off';
-      el(panel,'p','Never enter a provider key or password. Only the address is remembered.','sub');
+      el(panel,'p','Only the address is remembered. Use the service token here, never a provider key.','sub');
+      var wavForm=el(panel,'label',null,'choice fixAttach');
+      finished=el(wavForm,'input');finished.type='checkbox';finished.id='finishedAudio';
+      el(wavForm,'span','Ask for a finished WAV');
+      el(panel,'p','For services that create audio directly. Sends just the file and your words.','sub');
       use.onchange=function(){panel.hidden=!use.checked;state();};
     }
     var ledger=activity(host,take);
     function state(){
-      label.hidden=!ready;
+      label.hidden=!ready || !!usingApi();
+      if(apiPanel){
+        keyBox.hidden=connect.hidden=api;
+        sendAudio.parentNode.hidden=disconnect.hidden=!api;
+        connect.disabled=disconnect.disabled=!!s.pending;
+      }
       if(s.busy)return;
       var direct=use && use.checked;
       submit.disabled=!!s.pending && !direct;
       status.className='sub fixStatus';
       status.textContent=direct?'Full recording and instructions · confirm before sending':s.pending?'Checking connection…':
-        ready?modelName+' · '+opts.description:problem || (opts.local?'On this device · No upload':'Connect an account to suggest settings.');
+        usingApi()?'OpenAI API · Uploads full recording · Billed separately':ready?modelName+' · '+opts.description:problem || (opts.local?'On this device · No upload':'Connect an account to suggest settings.');
       if(ready)who.textContent=account.email||'Connected';
       else who.textContent=problem || ((android||apple)?'No account connected.':'');
     }
@@ -133,18 +175,22 @@
       if(session!==s)return;
       lock(false);state();status.textContent=plain(message)||'Could not finish the edit. Try again.';status.className='danger fixStatus';
       if(s.receipt){log(s.receipt,status.textContent);draw(ledger,take,s.receipt);}
-      status.scrollIntoView({block:'nearest'});
+      var dialog=document.getElementById('panel');
+      if(dialog && status.getBoundingClientRect().bottom>dialog.getBoundingClientRect().bottom)dialog.scrollTop+=status.getBoundingClientRect().bottom-dialog.getBoundingClientRect().bottom+12;
     }
     function lookup(force){
       if(!android && !apple){state();return;}
       if(s.pending || s.busy)return;
       ready=false;problem='';
       function loaded(d){
+        if(sendAudio && typeof d.apiConnected==='boolean'){
+          api=d.apiConnected;sendAudio.checked=api && get('tabulate.audio.upload')==='on';
+        }
         selected=d.selected;account=(d.accounts||[])[selected];
         if(d.message){problem='Connection unavailable. '+(opts.local?'Common edits still work here.':'Check settings.');state();return;}
         if(account && account.connected){
           var models=d.textModels||[];
-          if(d.type==='status' && (!models.length || force)){call(s,'textModels',{},loaded);state();return;}
+          if(d.type==='status' && (!models.length || force) && (!usingApi() || force)){call(s,'textModels',{},loaded);state();return;}
           if(!models.length){problem='No model available. Refresh in settings.';state();return;}
           model=get(modelKey);
           if(!models.some(function(m){return m.slug===model;}))model=models[0].slug;
@@ -164,7 +210,7 @@
       if(s.busy || submit.disabled)return;
       var message=opts.field.value.trim();
       if(!message){opts.field.focus();fail('Describe the change first.');return;}
-      var direct=use && use.checked,url='',route=ready?modelName:'On this device';
+      var direct=use && use.checked,url='',upload=usingApi(),route=upload?'OpenAI API':ready?modelName:'On this device';
       if(direct){
         try{
           var parsed=new URL(server.value.trim());
@@ -189,38 +235,64 @@
       function submitPlan(){
         if(!flow.active())return;
         var plan=opts.plan(message);
+        var retried=false;
+        function requestDesign(repair){
+          progress(repair?'Refining the sound…':'Asking '+modelName+'…');
+          var guidance=repair?' Design a fresh numeric voices array with custom partials and noise. Use explicit events if the analysis is empty. Invent the closest sound. Include all requested timing changes.':'';
+          call(s,'review',{account:selected,email:account.email,model:model,instructions:plan.rules+guidance,input:plan.input},function(d){
+            if(d.message || !d.result)return useLocal('The account could not complete the request.');
+            progress('Received your edit.');apply(d.result,false);
+          });
+        }
         function apply(value,isLocal){
           if(!flow.active())return;
-          try{plan.apply(value,receipt,flow,local);}
+          try{plan.apply(value,receipt,flow,local,direct && !isLocal);}
           catch(e){
+            if(!isLocal && !retried && !direct && !upload && ready && !local && opts.file){
+              retried=true;return requestDesign(true);
+            }
+            if(direct && !isLocal && finished.checked)return fail('The service did not return a playable WAV. Your original is safe.');
             if(!isLocal && local)return useLocal('The reply could not make this change.');
             fail(e.userMessage||'That edit could not be applied. Try a different description.');
           }
         }
         function useLocal(why){
           if(!flow.active())return;
-          if(!local)return fail(why+' '+(ready || direct?'Try a simpler change or check settings.':'Connect an account in settings for more edits.'));
+          if(!local)return fail((why?why+' ':'')+(ready || direct || upload?'Check the connection in settings or try again.':'Open the gear to connect an account for creative edits.'));
           receipt.local=true;
           progress((why?why+' ':'')+'Editing on this device.');
           apply(JSON.stringify(local),true);
         }
         if(direct){
           progress('Preparing the file for confirmation…');
-          opts.audio({text:message+'\n\n'+plan.rules+'\n\n'+plan.input,url:url,token:token.value},function(type,reply){
+          opts.audio({text:finished.checked?message:message+'\n\n'+plan.rules+'\n\n'+plan.input,url:url,token:token.value},function(type,reply){
             if(!flow.active())return;
             if(type==='audioPlan'){
               receipt.files='Uploaded · '+file+' · '+route;
+              if(finished.checked && !/^data:audio\/wav;base64,/.test(reply))return fail('No WAV received. Check the selected service.');
               progress('Received your edit.');apply(reply,false);
             }else if(type==='audioCancel'){receipt.files='Canceled · No delivery confirmed.';fail('Canceled.');}
             else{receipt.files='Delivery unconfirmed · '+file;fail('The audio service could not finish this request. Check your settings.');}
           });
-        }else if(ready){
-          progress('Asking '+modelName+'…');
-          call(s,'review',{account:selected,email:account.email,model:model,instructions:plan.rules,input:plan.input},function(d){
-            if(d.message || !d.result)return useLocal('The account could not complete the request.');
-            progress('Received your edit.');apply(d.result,false);
+        }else if(upload){
+          progress('Preparing your recording…');
+          return opts.file().then(function(fileData){
+            if(!flow.active())return;
+            var sent=file+' · '+(fileData.converted?'Full-length mono WAV':'Original file')+' · '+Math.ceil(fileData.bytes/1024)+' KB';
+            receipt.files='Sending · '+sent;
+            progress('Sending the recording and your request to OpenAI…');
+            call(s,'apiReview',{instructions:plan.rules,input:plan.input,audioUrl:fileData.url},function(d){
+              if(!flow.active())return;
+              if(d.message || !d.result){
+                receipt.files='Delivery unconfirmed · '+sent;
+                return fail(plain(d.message)||'No reply from the audio service. Check the key in settings.');
+              }
+              receipt.files='Uploaded · '+sent+' · OpenAI API';
+              progress('Recording received. Making your copy…');apply(d.result,false);
+            });
           });
-        }else useLocal(problem||'');
+        }else if(ready)requestDesign(false);
+        else useLocal(problem||'');
       }
       Promise.resolve().then(function(){return opts.prepare && opts.prepare(message,local);}).then(submitPlan).catch(function(e){
         if(flow.active())fail(e.userMessage||'Could not read the recording. Try reopening this take.');

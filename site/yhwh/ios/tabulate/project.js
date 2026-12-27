@@ -56,6 +56,7 @@
     say('');
   }
   function dismiss(){
+    TakeHistory.cancelDrag();
     stop();stamp++;
     if(timeline){timeline.destroy();timeline=null;}
     if(drag)drag.clear();
@@ -129,6 +130,7 @@
     item=t;mix=t.arrangement?clone(t.arrangement):initial(t);
     (t.guides||[]).forEach(function(g){addSource(mix,g);});
     index=0;from=0;to=0;
+    if(selection && selection.layer){layer(selection.layer);return;}
     if(selection){from=selection.from;to=selection.to;}
     else if(t.demo && !t.arrangement && t.audioLength>27){from=21;to=27;}
     if(selection && selection.guide)review(false,selection.guide,selection.file,'tune');
@@ -146,6 +148,124 @@
     mix=clone(next);index=Math.min(next.tracks.length-1,idx);
     from=Math.max(0,Math.min(a,ProjectMix.length(next)));to=Math.max(from,Math.min(b,ProjectMix.length(next)));
     home();say('Saved · '+label);
+  }
+  function layer(t){
+    // Only add a reference. The source WAV and its own score stay intact.
+    try{
+      var next=clone(mix), track=Cuts.source(t);
+      if(!Cuts.length(track))throw Error('This take is empty.');
+      addSource(next,t);
+      next.tracks.push(track);
+      commit(next,'Added '+t.title,next.tracks.length-1,0,Cuts.length(track));
+    }catch(e){home();error(e);}
+  }
+  function clipShelf(lane){
+    var available=api.list().filter(function(t){return t!==item && (t.audioId || t.parts || (t.notes||[]).length);});
+    var surface=lane.querySelector('.tl-surface'), zone=button(surface,'Add','Add a track',function(){pick(true);},'bare mixDrop');
+    if(!available.length)return;
+    var rack=el(lane,'section',null,'mixRack');
+    surface.parentNode.insertBefore(rack,surface.nextSibling);
+    var line=el(rack,'div',null,'mixRackLine'), page=0, size=2, matches=available;
+    var hint=el(line,'span','Drag onto a wave or + Add a track');
+    if(available.length>size){
+      var find=el(line,'input',null,'mixFind');
+      find.hidden=true;find.type='search';find.placeholder='Find a take';
+      find.setAttribute('aria-label','Find a saved take by name');
+      find.oninput=function(){
+        var query=find.value.trim().toLowerCase();
+        matches=available.filter(function(t){return t.title.toLowerCase().indexOf(query)>=0;});
+        page=0;draw();
+      };
+      find.onkeydown=function(e){if(e.key==='Enter')find.blur();};
+      var search=button(line,'Find',null,function(){
+        find.hidden=!find.hidden;hint.hidden=!find.hidden;
+        search.setAttribute('aria-expanded',String(!find.hidden));
+        search.setAttribute('aria-label',find.hidden?'Search saved takes':'Close search');
+        if(!find.hidden)find.focus();
+        else{find.value='';find.oninput();}
+      },'bare');
+      search.setAttribute('aria-expanded','false');search.setAttribute('aria-label','Search saved takes');
+      el(search,'i').setAttribute('aria-hidden','true');
+    }
+    var prev=button(line,'Previous','‹',function(){page--;draw();},'bare');
+    var next=button(line,'Next','›',function(){page++;draw();},'bare');
+    prev.setAttribute('aria-label','Previous saved takes');next.setAttribute('aria-label','Next saved takes');
+    var clips=el(rack,'div',null,'mixClips');
+    function draw(){
+      prev.hidden=next.hidden=matches.length<=size;
+      prev.disabled=!page;next.disabled=(page+1)*size>=matches.length;
+      clips.textContent='';
+      if(!matches.length)help(clips,'No matching takes.');
+      matches.slice(page*size,(page+1)*size).forEach(function(t){
+        var chip=button(clips,null,null,function(){useClip(t);},'bare mixClip');
+        chip.setAttribute('data-clip',t.id);
+        chip.setAttribute('aria-label','Use '+t.title+' in this project');
+        el(chip,'i',null,'tk-grip').setAttribute('aria-hidden','true');
+        var label=el(chip,'span');
+        el(label,'b',t.title);
+        el(label,'small',when(t.audioLength||t.length||0)+(t.audioId?t.arrangement?' · Original':'':' · Score'));
+        var landing;
+        function clear(){
+          if(!landing)return;
+          landing.classList.remove('mixLanding','mixFit');
+          landing=null;
+        }
+        TakeHistory.grab(chip,t.title,{
+          begin:function(){
+            stop();
+            lane.classList.add('mixDragging');
+            zone.textContent='Drop to add a track';
+          },
+          over:function(node,x){
+            clear();
+            if(!node || !surface.contains(node))return;
+            var row=node.closest('.tl-row');
+            if(!row){
+              if(!zone.contains(node))return;
+              landing=zone;zone.classList.add('mixLanding');
+              return {label:'Add '+t.title,layer:true};
+            }
+            var i=+row.getAttribute('data-track');
+            var stage=landing=row.querySelector('.tl-stage'), rect=stage.getBoundingClientRect();
+            var time=timeline.locate(i,x);
+            var fit=span() && i===index && (x<rect.left || (time>=from && time<=to));
+            stage.classList.add('mixLanding');
+            if(fit)stage.classList.add('mixFit');
+            else stage.style.setProperty('--dropX',Math.max(1,Math.min(x-rect.left,rect.width-2))+'px');
+            return {label:fit?'Replace selection':'Insert at '+when(time),index:i,start:fit?from:time,end:fit?to:time};
+          },
+          end:function(){
+            clear();
+            lane.classList.remove('mixDragging');
+            zone.textContent='Add a track';
+          },
+          drop:function(target){
+            if(target.layer){layer(t);return;}
+            index=target.index;from=target.start;to=target.end;
+            // Existing material is never overwritten by a gesture.
+            previewClip(t);
+          }
+        });
+      });
+    }
+    draw();
+  }
+  function previewClip(t){
+    if((t.mode==='percussion')!==(selected().mode==='percussion')){
+      useClip(t);return;
+    }
+    review(false,Cuts.source(t),t);
+  }
+  function useClip(t){
+    var box=panel('Use this take'), source=Cuts.source(t);
+    var mismatch=(t.mode==='percussion')!==(selected().mode==='percussion');
+    el(box,'strong',t.title+' · '+when(Cuts.length(source)),'mixTitle');
+    if(mismatch)help(box,'Keep the rhythm and melody on separate tracks. Choose Line up to start this track at the cursor.');
+    button(box,'Layer','Add as new track',function(){layer(t);},'primary');
+    button(box,'Align','Line up & trim',function(){review(true,source,t);});
+    if(!mismatch)button(box,'Splice',span()?'Replace selection':'Insert at '+when(from),function(){previewClip(t);});
+    button(box,'Hear','Listen',function(b){run(b,one(source));},'bare mixBack');
+    back(box);
   }
   function selected(){return mix.tracks[index];}
   function span(){return to-from>.005;}
@@ -183,7 +303,9 @@
   function home(){
     var box=panel('Project tracks');
     var top=el(box,'div',null,'mixHeading');
-    el(top,'strong',item.title);el(top,'small',mix.tracks.length+' '+Guide.term(mix.tracks.length===1?'Track':'Tracks')+' · '+when(ProjectMix.length(mix)));
+    var identity=el(top,'div');
+    el(identity,'strong',item.title);
+    el(identity,'small',mix.tracks.length+' '+Guide.term(mix.tracks.length===1?'Track':'Tracks')+' · '+when(ProjectMix.length(mix)));
     var lane=el(box,'div'), row=group(box);
     button(row,'Play','Play mix',function(b){run(b,mix);},'primary');
     var part=button(row,'Region','Play selection',function(b){run(b,mix,span()?{from:from,to:to}:{from:from});});
@@ -191,17 +313,25 @@
     timeline=Timeline.create(lane,mix,{index:index,from:from,to:to,audio:api.audio,change:function(i,a,b){
       stop();index=i;from=a;to=b;update();
     }});
+    clipShelf(lane);
     update();
-    row=group(box);
     button(row,'Edit','Edit passage',edit,'warm');
-    button(row,'Add','Add a track',function(){pick(true);},'warm');
-    row=group(box);
-    button(row,'Score','Project score',score);
-    button(row,'Settings','Track settings',settings);
-    row=group(box);
-    button(row,'Files','Recordings',files);
-    button(row,'Export','Export mix',exports);
-    row=group(box);
+    var tools=el(box,'div',null,'mixTools');
+    function tool(id,name,label,fn,path){
+      var b=button(tools,id,null,fn,'bare');
+      var ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+      var p=document.createElementNS(ns,'path');p.setAttribute('d',path);
+      svg.setAttribute('aria-hidden','true');svg.setAttribute('viewBox','0 0 24 24');
+      svg.appendChild(p);b.appendChild(svg);
+      var full=Guide.term(label),zh=full.split(' / ')[1];
+      el(b,'span',name);
+      if(zh)el(b,'small',zh).lang='zh-Hans';
+      b.setAttribute('aria-label',full);b.title=full;
+    }
+    tool('Score','Score','Project score',score,'M9 18V5L20 3V16M9 9L20 7M9 18a3 2.5 0 1 1-6 0a3 2.5 0 1 1 6 0M20 16a3 2.5 0 1 1-6 0a3 2.5 0 1 1 6 0');
+    tool('Settings','Track','Track settings',settings,'M5 3v5m0 5v8M12 3v10m0 5v3M19 3v4m0 5v9M3 8h4v5H3zM10 13h4v5h-4zM17 7h4v5h-4z');
+    tool('Files','Files','Recordings',files,'M2 6v14h20V7H11L9 4H2zm0 4h20');
+    tool('Export','Export','Export mix',exports,'M4 13v7h16v-7M12 15V3m-5 5 5-5 5 5');
     function revisit(a,b,label){
       if(!a.length)return;
       var restored=a[a.length-1];
@@ -210,9 +340,9 @@
       index=Math.min(index,mix.tracks.length-1);from=to=0;
       home();say(label+' · saved');
     }
-    button(row,'Undo','Undo',function(){revisit(past,future,'Undo');},'bare').disabled=!past.length;
-    button(row,'Redo','Redo',function(){revisit(future,past,'Redo');},'bare').disabled=!future.length;
-    help(box,item.demo && !item.arrangement?'The talking is selected. Tap Edit passage to try a different performance.':'Drag on the wave or across notes in Project score. Edits are saved here. Studio keeps the source take.');
+    button(top,'Undo','Undo',function(){revisit(past,future,'Undo');},'bare').disabled=!past.length;
+    button(top,'Redo','Redo',function(){revisit(future,past,'Redo');},'bare').disabled=!future.length;
+    if(item.demo && !item.arrangement)help(box,'The talking is selected. Tap Edit passage to try a different performance.');
   }
   function edit(noteIndex){
     var box=panel('Edit passage');

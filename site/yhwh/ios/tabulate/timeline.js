@@ -287,10 +287,12 @@
       duration.textContent=' / '+clock(total);
       choose(i,a,b,true);draw();
     }
-    function position(x){
-      var u=(x-drag.rect.left)/drag.rect.width;
+    function secondsAt(rect,x){
+      var u=(x-rect.left)/rect.width;
       return limit(milli(left+clamp(u,0,1)*span()));
     }
+    function position(x){return secondsAt(drag.rect,x);}
+    function locate(i,x){return secondsAt(rows[i].stage.getBoundingClientRect(),x);}
     function begin(e,j){
       if(gone || drag || (e.button!=null && e.button!==0) || !rows.length || e.isPrimary===false)return;
       var touch=e.touches;
@@ -357,7 +359,7 @@
     listen(ruler,-1);globalListeners('addEventListener');
     if(root.ResizeObserver){resize=new root.ResizeObserver(draw);resize.observe(surface);}
     set(options.index||0,options.from||0,options.to);
-    return {set:set,cursor:cursor,destroy:destroy};
+    return {set:set,cursor:cursor,destroy:destroy,locate:locate};
   }
   root.Timeline={create:create};
 }(window));

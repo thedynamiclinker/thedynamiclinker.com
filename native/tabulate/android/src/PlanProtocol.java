@@ -29,6 +29,7 @@ final class PlanProtocol {
     static final String API = "https://api.openai.com/v1";
     static final String GRANT = "chatgpt.tokens.use.direct";
     static final String SCOPE = "openid profile email offline_access resource.invoke " + GRANT;
+    static final int AUDIO_URL_LIMIT = 12 * 1024 * 1024;
     static class Notice extends Exception {
         Notice(String s) {super(s);}
     }
@@ -371,6 +372,46 @@ final class PlanProtocol {
            message.isEmpty())throw new Notice("Try a shorter request.");
         return new JSONObject().put("model",model).put("instructions",rules)
             .put("input",new JSONArray().put(new JSONObject().put("role","user").put("content",message)))
+            .put("store",false).put("stream",true).toString();
+    }
+
+    // The ChatGPT plan route cannot accept input_audio. Only a separately
+    // configured API account may use this request, with the key in the header.
+    static String audioKey(Object value)throws Notice{
+        String key=value instanceof String?((String)value).trim():"";
+        if(key.length()>512 || !key.matches("sk-[A-Za-z0-9_-]{16,509}"))
+            throw new Notice("Enter your OpenAI API key. It starts with sk-.");
+        return key;
+    }
+
+    static boolean inlineAudio(String value){
+        if(value==null || value.length()>AUDIO_URL_LIMIT)return false;
+        int first=value.indexOf(',')+1;
+        if(first==0 || first>32 ||
+            !value.substring(0,first).matches("data:audio/(wav|mpeg|mp4|ogg|webm);base64,"))return false;
+        int end=value.length();
+        if(end-first<4 || (end-first)%4!=0)return false;
+        if(value.endsWith("=="))end-=2;
+        else if(value.endsWith("="))end--;
+        for(int i=first;i<end;i++){
+            char c=value.charAt(i);
+            if((c<'A'||c>'Z') && (c<'a'||c>'z') && (c<'0'||c>'9') && c!='+' && c!='/')return false;
+        }
+        return true;
+    }
+
+    static String audioRequest(JSONObject data)throws Exception{
+        Object rules=data.opt("instructions"),message=data.opt("input"),audio=data.opt("audioUrl");
+        if(!(rules instanceof String) || ((String)rules).isEmpty() || ((String)rules).length()>49000 ||
+           !(message instanceof String) || ((String)message).isEmpty() || ((String)message).length()>74000)
+            throw new Notice("Try a shorter request.");
+        if(!(audio instanceof String) || !inlineAudio((String)audio))
+            throw new Notice("Choose a shorter recording in WAV, MP3, M4A, Ogg or WebM format.");
+        JSONArray content=new JSONArray()
+            .put(new JSONObject().put("type","input_audio").put("audio_url",audio))
+            .put(new JSONObject().put("type","input_text").put("text",message));
+        return new JSONObject().put("model","gpt-6.3-astra").put("instructions",rules)
+            .put("input",new JSONArray().put(new JSONObject().put("role","user").put("content",content)))
             .put("store",false).put("stream",true).toString();
     }
 }

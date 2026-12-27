@@ -11,7 +11,7 @@ h2{font-size:29px;letter-spacing:-1px}
 button,select{font:600 16px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:inherit;border:1px solid #c2bcac;border-radius:11px;background:transparent;justify-content:center;cursor:pointer;padding:0 16px;min-height:46px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;white-space:nowrap}
 button:disabled{opacity:.45;cursor:default}
 button:active:not(:disabled){opacity:.72;transform:translateY(1px)}
-button:focus-visible,select:focus-visible{outline:3px solid #ce692e;outline-offset:2px}
+button:focus-visible,select:focus-visible{outline:2px solid #a93821;outline-offset:2px}
 button.bare{background:none;border:0;padding:0 10px;font-size:15px}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;margin-right:8px}
 #help,#close{padding:0 0 0 11px;min-width:38px}
@@ -77,7 +77,8 @@ nav button[aria-pressed=true]{color:#232f29;background:#fffcf3;box-shadow:0 1px 
 #score svg{display:block;width:100%;height:auto;stroke:none;fill:#222b27;margin:0}
 #score .tone{cursor:pointer}
 #score .playing{color:#ba3d24;fill:#ba3d24}
-#score .tone:focus{outline-color:#ba3d24}
+#score .tone:focus-visible,#mixStaff .tone:focus-visible{outline:2px solid #a93821;outline-offset:1px}
+.engraved [role=button]:focus:not(:focus-visible){outline:none}
 .waiting{padding:24px 0;color:#666955;line-height:1.5}
 #share svg{margin-right:0;width:22px;height:22px}
 #share{min-width:39px}

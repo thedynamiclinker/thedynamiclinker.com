@@ -49,11 +49,18 @@
       target=node;
       if(target)target.classList.add('tourTarget');
     }
-    if(!node || !center || !node.getClientRects().length)return;
+    if(node && center)show(node);
+  }
+  function show(node){
+    if(!node.getClientRects().length)return;
     if(node===$('tone0') && $('score').scrollTop) $('score').scrollTop=0;
     var b=node.getBoundingClientRect(), panel=$('panel'), box=panel.getBoundingClientRect();
     var top=modal()?box.top+10:$('workspaces').offsetHeight+12;
     var bottom=modal()?box.bottom-12:root.innerHeight-inset()-12;
+    if(node===$('score') || node===$('tab')){
+      var heading=$('scoreHeader').getBoundingClientRect();
+      if(b.bottom-heading.top<=bottom-top)b={top:heading.top,bottom:b.bottom,height:b.bottom-heading.top};
+    }
     var report=modal() && inPanel('.mixReport');
     if(report && report.textContent)top+=report.offsetHeight+5;
     var tools=isHistory() && $('historyView').querySelector('.tk-tools');
@@ -165,6 +172,10 @@
       if(!run)return;
       tried=true;
       if(expanded)explain();
+      // The guided Play action takes the learner to the music once. From
+      // here the score moves inside its own pane and the page stays free.
+      if(!playing() && !modal() && (target===$('original') || target===$('play')))
+        show($('score').hidden?$('tab'):$('score'));
       run();defer();
     }).id='tourAction';
     add(row,'button',null,'bare',function(){go(position+1);}).id='tourNext';
@@ -259,7 +270,7 @@
       if(!active.project)return hint('Make project keeps a version each time you edit. Try it on the demo.','Make project',function(){row.querySelector('.take-project').click();},row.querySelector('.take-project'));
       return hint('Your project is ready. Rename it here or open Versions to revisit an edit.','Back to Studio',TakeHistory.studio,row.querySelector('.take-versions'));
     }
-    if(playing())return hint(selected('original') && active.demo?'Hear the voices? Watch the gold box follow each piano note.':'The gold box follows your written notes. Listen for differences.','Stop',tap('followStop'),$('followStop'));
+    if(playing())return hint(selected('original') && active.demo?'Hear the voices? Watch the gold highlight follow each piano note.':'The gold highlight follows your written notes. Listen for differences.','Stop',tap('followStop'),$('followStop'));
     if(step===0 && tried && active.demo)return hint('Now tap Next to hear the notes the app picked out.','Replay 0:21',pages[step].action,$('original'));
     if(step===2 && selected('rhythmMode'))return hint('Each X marks a hit. Try a drum sound at those times or tap Next.','Try drums',tap('studio'),$('score'));
     if(step>=3 && step<=5 && active.notes!==notes)return hint('Changes saved. Listen to your edit, then tap Next.','Hear edit',tap('play'),$('play'));

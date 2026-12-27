@@ -374,7 +374,7 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
         NSURL *target = job.agent.target;
         NSString *host = target.port ? [NSString stringWithFormat:@"%@:%@", target.host, target.port] : target.host;
         NSString *note = [NSString stringWithFormat:
-            @"Send %@ of audio and your edit instructions to %@? This external service may charge you. You can review its reply before applying changes.",
+            @"Send %@ of audio and your edit instructions to %@? This service may keep the recording and charge you. The original stays in History.",
             amount, host];
         UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Send audio to your agent?"
                                                                        message:note preferredStyle:UIAlertControllerStyleAlert];
@@ -389,12 +389,12 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
         [alert addAction:[UIAlertAction actionWithTitle:@"Send audio" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
             TabulateAudioExport *current = weakJob;
             if (!current || weakView.exporting != current) return;
-            [current.agent post:current.file completion:^(NSString *json) {
+            [current.agent post:current.file completion:^(NSString *reply) {
                 TabulateView *view = weakView;
                 if (!weakJob || view.exporting != weakJob) return;
                 view.exporting = nil;
-                if (json) [view send:@"audioPlan" value:json];
-                else [view send:@"error" value:@"No usable edit plan. Check your public HTTPS endpoint, access and response format."];
+                if (reply) [view send:@"audioPlan" value:reply];
+                else [view send:@"error" value:@"No usable audio or edit returned. Check the service address and access settings."];
             }];
         }]];
         [self presentViewController:alert animated:YES completion:nil];

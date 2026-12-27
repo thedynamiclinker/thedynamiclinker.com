@@ -330,14 +330,20 @@ public final class MainActivity extends Activity {
     private void upload(AudioExport job) {
         String result = null;
         try {
-            String text = job.agent.upload(job.file, job.extension, job.type, job.text);
-            // Return data, never JavaScript. The page validates the action schema.
-            try (JsonReader json = new JsonReader(new StringReader(text))) {
-                if (json.peek() != JsonToken.BEGIN_OBJECT) throw new IOException();
-                json.skipValue();
-                if (json.peek() != JsonToken.END_DOCUMENT) throw new IOException();
+            AudioAgent.Reply response = job.agent.upload(job.file, job.extension, job.type, job.text);
+            if (response.wav != null) {
+                // Only generated Base64 goes into this literal. Do this on the worker,
+                // avoiding a second JSON escape pass over megabytes on the UI thread.
+                result = call("audioPlan", "'data:audio/wav;base64," +
+                        Base64.encodeToString(response.wav, Base64.NO_WRAP) + "'");
+            } else {
+                try (JsonReader json = new JsonReader(new StringReader(response.json))) {
+                    if (json.peek() != JsonToken.BEGIN_OBJECT) throw new IOException();
+                    json.skipValue();
+                    if (json.peek() != JsonToken.END_DOCUMENT) throw new IOException();
+                }
+                result = call("audioPlan", JSONObject.quote(response.json));
             }
-            result = text;
         } catch (IOException | RuntimeException ignored) {
             // Do not show URLs, bearer tokens, upstream errors or response bodies.
         } finally {
@@ -348,8 +354,8 @@ public final class MainActivity extends Activity {
             if (exporting != job) return;
             main.removeCallbacks(job.timeout);
             exporting = null;
-            if (reply == null) emit("error", "The audio service could not return a valid edit plan. Check its address and access settings.");
-            else emit("audioPlan", reply);
+            if (reply == null) emit("error", "No usable audio or edit returned. Check the service address and access settings.");
+            else if (page != null) page.evaluateJavascript(reply, null);
         });
     }
 

@@ -39,6 +39,86 @@
     }
     return b;
   }
+  // Use a small, explicit grab area so swiping the rest of the row always
+  // scrolls. A tap or keyboard activation still uses the button's click.
+  var cancelDrag;
+  function cancel(){if(cancelDrag)cancelDrag();}
+  function grab(node,title,handlers){
+    node.classList.add('tk-grab');
+    var pointer=!!root.PointerEvent;
+    function start(event){
+      if(node.disabled || event.isPrimary===false || event.button>0 ||
+          (event.touches && event.touches.length!==1))return;
+      cancel();
+      var origin=event.touches?event.touches[0]:event, finger=event.pointerId, ghost, target, moving=false;
+      if(finger!=null && node.setPointerCapture)node.setPointerCapture(finger);
+      function move(e){
+        if(e.pointerId!==finger)return;
+        if(!document.body.contains(node) || (e.touches && e.touches.length!==1))return clear();
+        var at=e.touches?e.touches[0]:e;
+        if(!moving && Math.abs(origin.clientX-at.clientX)+Math.abs(origin.clientY-at.clientY)<7)return;
+        if(e.cancelable)e.preventDefault();
+        if(!moving){
+          moving=true;
+          node.classList.add('tk-lifted');
+          ghost=el(document.body,'div','tk-ghost');
+          ghost.setAttribute('aria-hidden','true');
+          if(handlers.begin)handlers.begin();
+        }
+        hover(at);
+      }
+      function hover(at){
+        var x=at.clientX,y=at.clientY;
+        target=handlers.over(document.elementFromPoint(x,y),x,y);
+        ghost.textContent=target?target.label:title;
+        var w=ghost.offsetWidth;
+        ghost.style.left=Math.max(6,Math.min(innerWidth-w-6,x-w/2))+'px';
+        ghost.style.top=(y<74?y+28:y-67)+'px';
+      }
+      function clear(){
+        cancelDrag=null;
+        listeners('removeEventListener');
+        if(!moving)return;
+        node.classList.remove('tk-lifted');
+        ghost.parentNode.removeChild(ghost);
+        handlers.end();
+        // A captured pointer may still produce a click on the source.
+        function ignore(e){if(e.detail){e.preventDefault();e.stopImmediatePropagation();}}
+        node.addEventListener('click',ignore,true);
+        setTimeout(function(){node.removeEventListener('click',ignore,true);},300);
+      }
+      function finish(e){
+        if(e.pointerId!==finger)return;
+        if(moving)hover(e.changedTouches?e.changedTouches[0]:e);
+        clear();
+        if(target)handlers.drop(target);
+      }
+      function key(e){
+        if(e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();clear();}
+      }
+      function listeners(name){
+        root[name]('blur',clear);
+        root[name]('keydown',key,true);
+        if(pointer){
+          root[name]('pointermove',move);
+          root[name]('pointerup',finish);
+          root[name]('pointercancel',clear);
+          node[name]('lostpointercapture',clear);
+        }else{
+          root[name]('mousemove',move);
+          root[name]('mouseup',finish);
+          root[name]('touchmove',move,{passive:false});
+          root[name]('touchend',finish);
+          root[name]('touchcancel',clear);
+        }
+      }
+      cancelDrag=clear;
+      listeners('addEventListener');
+    }
+    if(pointer)node.onpointerdown=start;
+    else {node.ontouchstart=start;node.onmousedown=start;}
+    node.oncontextmenu=function(e){e.preventDefault();};
+  }
   function pad(n){return (n<10?'0':'')+n;}
   function length(t){
     var seconds=Math.max(0,Math.round(t.audioLength||t.length||0));
@@ -152,12 +232,14 @@
   }
   function studio(){
     if(document.getElementById('historyView').hidden)return;
+    cancel();
     savedScroll=root.pageYOffset;
     setView(false);
     api.onStudio();
     root.scrollTo(0,studioScroll);
   }
   function show(clear){
+    cancel();
     var opening=document.getElementById('historyView').hidden;
     if(opening)studioScroll=root.pageYOffset;
     else savedScroll=root.pageYOffset;
@@ -194,6 +276,66 @@
     el(shell,'p','sub tk-local','Saved on this device. Export important recordings before clearing app data.');
     function failed(){
       report.textContent='Could not save. Check device storage and try again.';
+    }
+    function layer(handle,t){
+      function destinations(){
+        var others=entries.filter(function(e){return e.take!==t;});
+        return others.filter(function(e){return e.take.project;}).concat(others.filter(function(e){return !e.take.project;}));
+      }
+      function send(target){api.open(target,{layer:t});}
+      function choose(){
+        var host=api.dialog('Add to project');
+        el(host,'p','sub','Layer '+(t.arrangement?'the original from ':'')+t.title+' over another take. Both originals stay in History.');
+        var field=el(host,'input','tk-find');
+        field.type='search';field.placeholder='Find a project or take';field.setAttribute('aria-label',field.placeholder);
+        var results=el(host,'div','tk-picks'), items=destinations();
+        function matches(){
+          results.textContent='';
+          var query=normalize(field.value);
+          items.forEach(function(entry){
+            var target=entry.take;
+            if(query && !entry.search.some(function(s){return s.indexOf(query)>=0;}))return;
+            var choice=el(results,'button','bare tk-pick');
+            el(choice,'strong','',target.title);
+            el(choice,'small','',(target.project?'Project':'Start project')+' · '+entry.date);
+            choice.onclick=function(){send(target);};
+          });
+          if(!results.firstChild)el(results,'p','sub','No matching takes.');
+        }
+        field.oninput=matches;matches();
+      }
+      handle.onclick=choose;
+      handle.title='Drag onto another take, or tap to choose a project';
+      handle.setAttribute('aria-label','Add '+(t.arrangement?'the original from ':'')+t.title+' to a project');
+      var dock,landing;
+      grab(handle,t.title,{
+        begin:function(){
+          // Occupy the search area while dragging so the list never jumps.
+          dock=el(tools,'div','tk-dock');
+          el(dock,'small','','Drop on a take below or choose a project');
+          var line=el(dock,'div','');
+          destinations().filter(function(e){return e.take.project;}).slice(0,2).forEach(function(e){
+            var cell=el(line,'span','tk-destination',e.take.title);
+            cell.setAttribute('data-take',e.take.id);
+          });
+          el(line,'span','tk-destination','Choose…');
+        },
+        over:function(node){
+          if(landing)landing.classList.remove('tk-landing');
+          landing=node && node.closest('.tk-destination,.take-item');
+          if(!landing)return;
+          var id=landing.getAttribute('data-take');
+          var entry=id && entries.find(function(e){return String(e.take.id)===id;});
+          if(entry && entry.take===t)return;
+          landing.classList.add('tk-landing');
+          return entry?{label:(t.arrangement?'Layer original on ':'Layer on ')+entry.take.title,take:entry.take}:{label:'Choose a project'};
+        },
+        end:function(){
+          if(landing)landing.classList.remove('tk-landing');
+          dock.parentNode.removeChild(dock);
+        },
+        drop:function(target){if(target.take)send(target.take);else choose();}
+      });
     }
     function rename(row,t) {
       var old=document.getElementById('takeRename');
@@ -254,6 +396,11 @@
       el(corner,'b','tk-length',length(t));
       contour(corner,t);
       if(t.project)el(corner,'small','tk-badge',term('Project'));
+      if(entries.length>1 && (t.audioId || line(t).length)){
+        var handle=button(head,'take-layer','');
+        el(handle,'i','tk-grip').setAttribute('aria-hidden','true');
+        layer(handle,t);
+      }
       var details=el(row,'div','tk-details');
       el(details,'span','tk-date',entry.date);
       if (entry.key) el(details,'span','tk-key',entry.key).title='Estimated key';
@@ -262,7 +409,7 @@
       var actions=el(row,'div','tk-actions');
       if(t.audioId) button(actions,'take-original','Original',function(){api.open(t,'original');},'wave');
       else el(actions,'small','take-noaudio',term('Score only')).title='No original recording is attached';
-      if (t.arrangement || (t.guides && t.guides.length))button(actions,'take-mix','Tracks',function(){api.open(t,'tracks');},'wave');
+      if (t.project || t.arrangement || (t.guides && t.guides.length))button(actions,'take-mix','Tracks',function(){api.open(t,'tracks');},'wave');
       if(line(t).length)button(actions,'take-play','Play score',function(){api.open(t,'play');},'play');
       else el(actions,'small','take-noaudio','No notes heard');
       var more=el(row,'div','tk-edit');
@@ -284,6 +431,7 @@
       remove.setAttribute('aria-label','Delete '+t.title);remove.title=term('Delete');
     }
     function render(){
+      cancel();
       report.textContent='';list.textContent='';
       filterButtons.forEach(function(b,i){b.setAttribute('aria-pressed',String(active===i));});
       var query=normalize(search.value);
@@ -310,6 +458,12 @@
     }
     search.oninput=reset;
     entries=api.list().map(index);
+    if(entries.length>1){
+      var hint=el(shell,'div','tk-layerHint','Drag ');
+      el(hint,'i','tk-grip').setAttribute('aria-hidden','true');
+      el(hint,'span','',' onto a take to layer, or tap to choose.');
+      shell.insertBefore(hint,list);
+    }
     render();
     root.scrollTo(0,savedScroll);
   }
@@ -322,5 +476,5 @@
     };
     new MutationObserver(disabled).observe(document.getElementById('takes'),{attributes:true,attributeFilter:['disabled']});
   }
-  root.TakeHistory={init:init,refresh:refresh,show:show,studio:studio};
+  root.TakeHistory={init:init,refresh:refresh,show:show,studio:studio,grab:grab,cancelDrag:cancel};
 }(window));

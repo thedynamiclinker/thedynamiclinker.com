@@ -2,6 +2,12 @@
 // it over multiple systems, so use each event's identity and time interval.
 (function(root){
   'use strict';
+  var setting='tabulate.follow', enabled=true;
+  try{enabled=root.localStorage.getItem(setting)!=='off';}catch(ignore){}
+  function setEnabled(value){
+    enabled=!!value;
+    try{root.localStorage.setItem(setting,enabled?'on':'off');}catch(ignore){}
+  }
   function original(take,editedTiming) {
     return take.notes.map(function(note,index){
       var paired=take.parts && take.part==='both';
@@ -15,6 +21,8 @@
   }
   function create(options){
     var box=options.box, notes=options.notes, cursor=0, previous=-Infinity, active=[], lastCheck=-Infinity;
+    var toggle=options.toggle, listening=false, browsing=false, resumeButton;
+    var frame=0, position=0;
     // A walking bass, a doubling part or a drum fill has no printed note.
     var events=options.events.filter(function(e){return e.index>=0 && notes[e.index] && e.duration>0;});
     var nextStart=Object.create(null);
@@ -33,8 +41,65 @@
         a.node.removeAttribute('aria-current');
       }
     }
-    function stop(){
+    function clearMarks(){
       active.forEach(clear);active=[];cursor=0;previous=lastCheck=-Infinity;
+    }
+    // Playback owns only the notation pane. Moving around the page has no
+    // effect on it. Scrolling the pane itself hands it over to the reader.
+    function cancelMotion(){
+      if(frame)root.cancelAnimationFrame(frame);
+      frame=0;
+    }
+    function control(){
+      if(toggle){
+        var label=browsing?'Resume following the score':'Follow the score';
+        toggle.querySelector('span').textContent=browsing?'Resume':root.Guide.term('Follow');
+        toggle.setAttribute('aria-pressed',String(enabled && !browsing));
+        toggle.setAttribute('aria-label',root.Guide.term(label));
+        toggle.title=browsing?'Return to the current note':enabled?'Stop scrolling the score':'Follow the current note';
+        toggle.classList.toggle('paused',browsing);
+      }else if(browsing && options.local && box.parentNode){
+        resumeButton=document.createElement('button');
+        resumeButton.className='bare resumeScore';
+        resumeButton.textContent='Resume following the score';
+        resumeButton.onclick=toggleFollow;
+        box.parentNode.insertBefore(resumeButton,box.nextSibling);
+      }
+      if(!browsing && resumeButton){
+        if(resumeButton.parentNode)resumeButton.parentNode.removeChild(resumeButton);
+        resumeButton=null;
+      }
+    }
+    function browse(){
+      if(!enabled || browsing || Math.abs(box.scrollTop-position)<1)return;
+      cancelMotion();
+      browsing=true;
+      control();
+    }
+    function toggleFollow(){
+      if(!browsing)setEnabled(!enabled);
+      browsing=false;
+      cancelMotion();
+      position=box.scrollTop;
+      control();
+      reveal();
+    }
+    function start(){
+      listening=true;
+      position=box.scrollTop;
+      box.addEventListener('scroll',browse);
+      if(toggle)toggle.onclick=toggleFollow;
+      control();
+    }
+    function stop(){
+      cancelMotion();
+      clearMarks();
+      if(!listening)return;
+      listening=false;
+      box.removeEventListener('scroll',browse);
+      if(toggle)toggle.onclick=null;
+      browsing=false;
+      control();
     }
     function bind(a){
       var index=a.event.index,n=notes[index];
@@ -56,8 +121,27 @@
       a.mark=a.heads[i];a.mark.classList.add('current-beat');
       return true;
     }
+    function moveTo(target){
+      var start=box.scrollTop, distance=target-start;
+      if(Math.abs(distance)<1)return;
+      if(!root.requestAnimationFrame || (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches)){
+        box.scrollTop=target;position=box.scrollTop;return;
+      }
+      var began=root.performance.now(), duration=Math.min(185,115+Math.abs(distance)*.2);
+      function advance(now){
+        frame=0;
+        // A swipe or scrollbar drag can arrive before the next scroll event.
+        browse();
+        if(browsing || !enabled)return;
+        var t=Math.min(1,Math.max(0,(now-began)/duration));
+        box.scrollTop=start+distance*(1-Math.pow(1-t,3));
+        position=box.scrollTop;
+        if(t<1)frame=root.requestAnimationFrame(advance);
+      }
+      frame=root.requestAnimationFrame(advance);
+    }
     function reveal(){
-      if(!active.length || !box.clientHeight)return;
+      if(!enabled || browsing || frame || !active.length || !box.clientHeight || box.scrollHeight<=box.clientHeight)return;
       var pane=box.getBoundingClientRect(), top=Infinity,bottom=-Infinity,last;
       active.forEach(function(a){
         var head=a.mark||a.node;
@@ -68,24 +152,15 @@
       if(!last)return;
       // Keep simultaneous notes visible together when they fit.
       if(bottom-top>pane.height-8){top=last.top;bottom=last.bottom;}
-      if(top<pane.top+4 || bottom>pane.bottom-4){
-        var start=box.scrollTop;
-        box.scrollTop+=Math.round((top+bottom)/2-pane.top-pane.height*(active.length>1 ? .5 : .42));
-        top-=box.scrollTop-start;bottom-=box.scrollTop-start;
-      }
-      if(options.local)return;
-      var tabs=document.getElementById('workspaces'), view=root.visualViewport;
-      var ceiling=(view?view.offsetTop:0)+tabs.offsetHeight+6;
-      var floor=(view?view.offsetTop+view.height:root.innerHeight)-6-(root.Tour && root.Tour.inset?root.Tour.inset():0);
-      // Reposition the page only if necessary, leaving easy access to Stop.
-      if(top<ceiling || bottom>floor || pane.top<ceiling-1 || pane.bottom>floor+1){
-        var room=floor-ceiling, margin=Math.min(46,Math.max(0,room-pane.height));
-        var delta=pane.height<=room ? pane.top-ceiling-margin : (top+bottom-ceiling-floor)*.5;
-        if(Math.abs(delta)>1)root.scrollBy(0,Math.round(delta));
+      var edge=Math.min(22,pane.height*.08,(pane.height-(bottom-top))*.5);
+      if(top<pane.top+edge || bottom>pane.bottom-edge){
+        var offset=(top+bottom)/2-pane.top-pane.height*(active.length>1 ? .5 : .42);
+        moveTo(Math.max(0,Math.min(box.scrollHeight-box.clientHeight,box.scrollTop+offset)));
       }
     }
     function update(t,force){
-      if(t<previous){stop();force=true;}
+      if(!listening)start();
+      if(t<previous){clearMarks();cancelMotion();force=true;}
       previous=t;
       var moved=!!force, changed=!!force;
       for(var k=active.length-1;k>=0;k--){
@@ -101,7 +176,7 @@
     }
     return {update:update,stop:stop};
   }
-  var api={original:original,create:create};
+  var api={original:original,create:create,enabled:function(){return enabled;},setEnabled:setEnabled};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.Follow=api;
 }(this));

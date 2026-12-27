@@ -500,8 +500,8 @@
     });
     el.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" class="engraved" width="100%" height="'+Math.ceil(top)+
       '" viewBox="0 0 '+width+' '+Math.ceil(top)+'" style="display:block;width:100%;height:auto;stroke:none;stroke-linecap:butt;margin:0;background:#fffcf3;color:#222b27;fill:currentColor">'+
-      '<style>.engraved .tone.playing,.engraved .tone:focus{color:#ba3d24;fill:#ba3d24}'+
-      '@media screen{.clef-choice:focus .clef-hit,.clef-choice:hover .clef-hit{fill:#ba3d241a;stroke:#ba3d24;stroke-width:1}}</style>'+staff+tones+'</svg>';
+      '<style>.engraved .tone.playing{color:#ba3d24;fill:#ba3d24}'+
+      '@media (hover:hover){.clef-choice:hover .clef-hit{fill:#ba3d241a}}</style>'+staff+tones+'</svg>';
     function activate(e) {
       var t=e.target;
       while (t && t!==el) {

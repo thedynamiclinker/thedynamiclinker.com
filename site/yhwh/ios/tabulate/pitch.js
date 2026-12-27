@@ -11,7 +11,7 @@
     this.bass = this.bassEnergy = this.trebleEnergy = 0;
     this.lowPeak = this.highPeak = 0;
     this.lastHit = -1;
-    this.voiced = [];
+    this.voiced = []; this.quietFrames = 0;
     // Average down to about 12 kHz. The sliding window covers three
     // cycles at the bottom of each range (40 ms for E2, 50 ms for C2).
     this.step = Math.max(1, Math.round(sampleRate / 12000));
@@ -185,11 +185,14 @@
   // sustained pitch instead of counting each swell as another pluck.
   GuitarTracker.prototype.sing = function (t, key, hz, rms) {
     var a = this.active, history = this.voiced, hop = this.hop / this.rate;
+    // A breath between two identical pitches still starts a new note.
+    // Bridge unpitched consonants, but split a sustained energy gap.
+    this.quietFrames = rms < Math.max(.0012, this.peak*.035) ? this.quietFrames+1 : 0;
     if (key < 35.5 || key >= 88.5 || rms < this.peak * 0.055) {
       this.onFrame({midi: null, hz: 0, rms: rms});
       history.length = 0;
       // Bridge brief consonants. A longer break ends at the last vowel.
-      if (a && t - a.last > 0.11) this.close(a.last + hop);
+      if (a && (t - a.last > 0.11 || this.quietFrames*hop >= .06)) this.close(a.last + hop);
       return;
     }
     if (!history.length) this.segmentStart = Math.max(0, t - hop);

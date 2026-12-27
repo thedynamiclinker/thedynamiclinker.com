@@ -112,6 +112,30 @@ public final class ChatAssistant {
         String data=url64(c.getIV())+"."+url64(c.doFinal(bytes(db.toString())));
         if(!prefs().edit().putString("accounts",data).commit())throw new IOException();
     }
+    // Stored in the same encrypted, non-backed-up record but never selected
+    // as a ChatGPT login or shared with the optional third-party audio service.
+    private void setAudioKey(String value)throws Exception{
+        Object previous=db.opt("audioApiKey");
+        db.put("audioApiKey",value);
+        try{save();}
+        catch(Exception e){db.put("audioApiKey",previous);throw e;}
+    }
+    private String apiReview(JSONObject data,int ticket)throws Exception{
+        if(!db.has("audioApiKey"))throw new Notice("Connect your OpenAI API key first.");
+        String key=audioKey(db.opt("audioApiKey"));
+        String body=audioRequest(data);
+        if(ticket!=version.get())throw new Notice("Canceled.");
+        try{
+            return net.request(API+"/responses",key,body,true);
+        }catch(HttpFailure e){
+            switch(e.code){
+                case 401:throw new Notice("OpenAI declined this API key. Check the key in Smart fix settings.");
+                case 403:case 404:throw new Notice("Check this API project's access to GPT-6.3 Astra.");
+                case 429:throw new Notice("Check the API project's usage or billing limits, or try later.");
+                default:throw new Notice("OpenAI could not finish this audio request (HTTP "+e.code+").");
+            }
+        }
+    }
     private JSONArray profiles()throws Exception{return db.getJSONArray("profiles");}
     private JSONObject current()throws Exception{
         JSONObject p=profiles().optJSONObject(db.optInt("selected",-1));
@@ -411,6 +435,7 @@ public final class ChatAssistant {
                     .put("connected",verified&&p.has("access")&&granted(p.optString("scope"))));
             }
             JSONObject packet=new JSONObject().put("type",op).put("message",message).put("result",result)
+                .put("apiConnected",db!=null&&db.has("audioApiKey"))
                 .put("selected",selection()).put("textModels",textModels).put("accounts",labels);
             if(requestId!=null)packet.put("requestId",requestId);
             if(message!=null)packet.put("stage",stage).put("reason",reason);
@@ -429,13 +454,18 @@ public final class ChatAssistant {
     }
     @JavascriptInterface public void command(String op,String payload){
         if(activity==null||op==null||payload==null)return;
-        if("cancel".equals(op)||"signOut".equals(op))stop();
+        if("cancel".equals(op)||"signOut".equals(op)||"apiDisconnect".equals(op))stop();
         final int ticket=version.get();
-        if(payload.length()>150000){
+        if(payload.length()>150000+("apiReview".equals(op)?AUDIO_URL_LIMIT:0)){
             worker.execute(()->{
                 if(ticket!=version.get())return;
                 stage="Prepare request";
-                respond(op,"The request was too large to send. Try a smaller change.","Size limit",null,ticket,null);
+                // Preserve the UI's request ID even if we cannot allocate
+                // another full copy of a large inline recording to parse it.
+                java.util.regex.Matcher id=java.util.regex.Pattern
+                    .compile("\"requestId\"\\s*:\\s*\"([a-zA-Z0-9_-]{1,96})\"").matcher(payload);
+                respond(op,"The request was too large to send. Try a smaller change.","Size limit",null,ticket,
+                        id.find()?id.group(1):null);
             });
             return;
         }
@@ -450,7 +480,10 @@ public final class ChatAssistant {
                 if(requestId!=null&&!requestId.matches("[a-zA-Z0-9_-]{1,96}"))return;
                 if(!op.equals("cancel"))load();
                 switch(op){
-                    case "status":case "cancel":break;
+                    case "status":case "apiStatus":case "cancel":break;
+                    case "apiConnect":setAudioKey(audioKey(data.opt("key")));break;
+                    case "apiDisconnect":setAudioKey(null);break;
+                    case "apiReview":stage="Review recording";result=apiReview(data,ticket);break;
                     case "login":
                         signingIn=true;
                         try{login(data.getInt("index"),ticket,data.optBoolean("consent",false));}
@@ -462,6 +495,7 @@ public final class ChatAssistant {
                     case "textModels":discoverText();break;
                     case "checkPlan":result=checkPlan(data,ticket);break;
                     case "review":
+                        if(data.has("audioUrl"))throw new Notice("For full recordings, connect an API key in Smart fix settings.");
                         if(db.getInt("selected")!=data.getInt("account") ||
                            !current().optString("email","Account "+(db.getInt("selected")+1)).equals(data.getString("email")))
                             throw new Notice("The active account changed. Reopen ChatGPT before sending.");

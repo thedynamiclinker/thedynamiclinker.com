@@ -2,6 +2,10 @@
 (function (window) {
   'use strict';
   var terms = {
+    'Try an idea':'试试这些想法','Flute':'长笛','Recorder':'竖笛','20 s hi-hat':'20 秒踩镲',
+    'Ask for a finished WAV':'请求返回成品 WAV','Upload audio on Submit':'提交时上传音频',
+    'Full recording · OpenAI API':'完整录音 · OpenAI API','Save key and enable uploads':'保存密钥并启用上传',
+    'Remove key':'移除密钥','Layer':'叠加','Add a track':'添加音轨',
     'Play edit':'播放修改版','Open take':'打开录音','Export WAV':'导出 WAV','Reduce noise':'降噪',
     'Your edit is ready':'修改完成','Working…':'处理中…','Back to Smart fix':'返回智能修正',
     'Advanced audio service':'高级音频服务','Send this recording to my service':'将录音发送到我的音频服务',
@@ -146,6 +150,8 @@
     'Position in original recording':'原始录音播放位置', 'Synthesized':'合成音', 'Synth':'合成音',
     'Play':'播放', 'Pause':'暂停', 'Resume':'继续播放', 'Stop':'停止', 'Replay':'重播',
     'Playback':'回放', 'Playback speed':'播放速度', 'Change playback speed':'调整播放速度',
+    'Follow':'跟随', 'Follow the score':'跟随乐谱', 'Resume following the score':'继续跟随乐谱',
+    'Follow the score during playback':'播放时自动跟随乐谱',
     'Waveform':'波形', 'Loudness':'响度', 'Volume':'音量', 'Level':'电平',
     'Tuner':'调音器', 'Pitch':'音高', 'Frequency':'频率', 'Hz':'赫兹', 'Hertz':'赫兹',
     'Piano':'钢琴', 'Piano keyboard':'钢琴键盘', 'White keys':'白键', 'Black keys':'黑键',

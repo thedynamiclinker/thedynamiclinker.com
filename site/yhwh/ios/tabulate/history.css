@@ -100,3 +100,22 @@
 @media(max-width:365px){#workspaces button{font-size:15px}#historyView .tk-history .take-score{padding-left:2px}}
 @media(max-height:540px){.tk-tools{position:static}#workspaces{min-height:45px}}
 @media print{#workspaces,#historyView{display:none!important}}
+
+/* Dragging is confined to the grip, leaving the rest of History for scrolling. */
+.tk-grab{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.tk-grab.tk-lifted{opacity:.46;cursor:grabbing}
+.tk-grip{display:inline-block;width:13px;height:20px;flex:none;vertical-align:middle;margin:0 5px;color:#60786a;background:radial-gradient(circle,currentColor 1.55px,transparent 1.9px) 0 0 / 50% 33.333%}
+#historyView .tk-history .take-layer{width:42px;margin-right:-8px;color:#476254;min-height:52px;flex:none}
+.tk-layerHint{text-align:center;color:#546457;font-size:13px;line-height:1.45;margin:1px 0 11px}
+.tk-ghost{position:fixed;z-index:50;pointer-events:none;max-width:65vw;padding:9px 14px;font-size:14px;line-height:1.3;font-weight:600;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;color:white;background:#253f34;border-radius:12px;box-shadow:0 3px 14px #152c273d}
+.tk-dock{position:absolute;top:0;left:0;width:100%;height:100%;padding:9px 0;background:#f5f0e4;text-align:center;color:#345344;display:flex;flex-direction:column;justify-content:center;z-index:2}
+.tk-dock>div{display:flex;gap:7px;margin-top:5px}
+.tk-destination{flex:1;min-width:0;border-radius:12px;background:#e5e9db;border:1px dashed #6d8373;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:16px 6px;font-size:14px;font-weight:600}
+.tk-destination.tk-landing,.take-item.tk-landing{background:#ddedda;border-color:#5d8068;box-shadow:inset 0 0 0 1px #5d8068}
+#body .tk-find{width:100%;min-height:44px;padding:6px 12px;border:1px solid #bfc3af;background:white;border-radius:10px;color:#243b31}
+#body .tk-pick{display:block;text-align:left;width:100%;padding:12px 3px;overflow-wrap:anywhere;border-radius:0;border-bottom:1px solid #ddd8c9}
+#body .tk-pick:hover{background:#eff0e7}
+#body .tk-pick strong,#body .tk-pick small{display:block}
+#body .tk-pick small{color:#637669;font-weight:400;margin-top:4px}
+@media(max-height:540px){.tk-dock{position:fixed;top:45px;left:0;height:86px;padding:3px 11px}}
+button.tk-grab.tk-lifted{outline:none}
