@@ -87,6 +87,22 @@ public final class CaptureTest extends Instrumentation {
             throw new AssertionError("Original audio storage failed: " + js("window.audioProbe"));
     }
 
+    // Exercise both bridge entry points without launching another app,
+    // displaying a network prompt or sending test data off the emulator.
+    private void checkAudioTransfer() throws InterruptedException {
+        js("(function(){var old=window.tabulateInput;window.shareProbe='';" +
+                "window.tabulateInput=function(k,v){" +
+                " if(k==='audioReady'){" +
+                "  if(!window.shareProbe){window.shareProbe='opening';TabulateAndroid.postMessage('audio:data:AQID');}" +
+                "  else{window.shareProbe='ready';TabulateAndroid.postMessage('audio:abort');}" +
+                " }else if(k==='error'){window.shareProbe='rejected';window.tabulateInput=old;}" +
+                " else old(k,v);" +
+                "};TabulateAndroid.postMessage('shareAudio:'+JSON.stringify({ext:'wav',text:'Review this note'}));})()");
+        await("window.shareProbe==='ready'");
+        js("TabulateAndroid.postMessage('agentAudio:'+JSON.stringify({ext:'wav',text:'Review',url:'https://127.0.0.1/'}))");
+        await("window.shareProbe==='rejected' && TabulateAndroid.canAgentAudio()");
+    }
+
     @Override public void onStart() {
         Bundle report = new Bundle();
         try {
@@ -98,6 +114,7 @@ public final class CaptureTest extends Instrumentation {
             waitForDocument();
             await("window.TabulatePlan && window.TabulateAndroid && typeof window.tabulateInput === 'function' && document.getElementById('record')");
             checkAudioStore();
+            checkAudioTransfer();
             js("(function(){var original = window.tabulateInput;" +
                     "var s = window.checkInput = {chunks:0};" +
                     "window.tabulateInput=function(k,v){" +

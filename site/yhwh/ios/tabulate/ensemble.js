@@ -98,11 +98,12 @@
     notes.forEach(function(n,index) {
       if (!n || !isFinite(n.start) || (!percussion && !isFinite(n.midi))) return;
       lines.push({index:index,midi:clamp(Math.round(+n.midi||60),12,115),start:+n.start,
-        duration:clamp(+n.duration||0.1,0.025,300),part:n.part});
+        duration:clamp(+n.duration||0.1,0.025,300),part:n.part,instrument:n.instrument});
     });
     if (!lines.length) return {events:[],duration:0};
     lines.sort(function(a,b){return a.start-b.start || a.index-b.index;});
-    var origin=lines[0].start, end=0;
+    var origin=lines[0].start, end=0, parts=[];
+    if(duet)lines.forEach(function(n){if(parts.indexOf(n.part)<0)parts.push(n.part);});
     function swing(t) {
       if (!jazz) return t;
       var b=t/beat,whole=Math.floor(b),f=b-whole;
@@ -131,11 +132,14 @@
         add(name,n.midi,start,name==='ride'?0.4:0.17,phrase*0.38,0,n.index);
         return;
       }
-      var second=n.part==='guitar',level=phrase*(duet?(second?0.65:0.86):1);
+      var position=parts.indexOf(n.part), second=duet && position>0;
+      var level=phrase*(duet?(second?0.65:0.86)*Math.sqrt(2/Math.max(2,parts.length)):1);
       level*=chamber?0.205:synth?0.205:jazz?0.30:0.365;
-      var pan=duet?(second?-0.26:0.18):clamp((n.midi-62)/90,-0.22,0.22);
+      var pan=duet?(parts.length>2?0.42-position*0.84/(parts.length-1):(second?-0.26:0.18)):clamp((n.midi-62)/90,-0.22,0.22);
       var name=acoustic?'guitar':jazz?'keys':chamber?(second?'strings':'flute'):
         synth?(second?'pad':'lead'):'piano';
+      if (duet && chamber && n.instrument==='flute') name='flute';
+      if (duet && chamber && /^(cello|violin|bass)$/.test(n.instrument)) name='strings';
       if (styleId==='flute' || styleId==='strings' || styleId==='bass') {
         name=styleId;
         level*=styleId==='flute'?0.57:styleId==='strings'?0.84:1;

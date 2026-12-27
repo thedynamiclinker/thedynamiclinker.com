@@ -19,6 +19,10 @@
 <link rel="stylesheet" href="performance.css">
 <link rel="stylesheet" href="guide.css">
 <link rel="stylesheet" href="follow.css">
+<link rel="stylesheet" href="parts.css">
+<link rel="stylesheet" href="timeline.css">
+<link rel="stylesheet" href="project.css">
+<link rel="stylesheet" href="coach.css">
 </head>
 <body>
 <main>
@@ -31,6 +35,7 @@
 <div id="workspaces" role="group" aria-label="Workspace">
   <button id="studioTab" aria-pressed="true" aria-controls="studioView"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10v4M7 6v12M12 3v18M17 7v10M21 10v4"/></svg><span>Studio</span></button>
   <button id="takes" aria-pressed="false" aria-controls="historyView"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5M12 7v5l3 2"/></svg><span>History</span><small id="historyCount" hidden aria-hidden="true"></small></button>
+  <button id="tutorials" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/></svg><span>Tutorials</span></button>
 </div>
 <section id="historyView" aria-labelledby="historyHeading" hidden>
   <div class="row historyHead"><h2 id="historyHeading">History</h2></div>
@@ -45,7 +50,8 @@
 </nav>
 <section id="tour" hidden></section>
 <section class="deck" aria-label="Input">
-  <div class="row inputs"><span class="micro">Input</span><button id="single" aria-pressed="true">Solo</button><button id="mixed" aria-pressed="false">Voice + guitar <small>Beta</small></button></div>
+  <div class="row inputs"><span class="micro">Input</span><button id="single" aria-pressed="true">Single part</button><button id="mixed" aria-pressed="false">Multiple parts</button></div>
+  <button id="partSetup" aria-haspopup="dialog" class="bare" hidden><span>Instrument hints</span><b id="partPlan">Auto</b><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
   <div class="screen">
     <div class="row readout"><span><i id="lamp"></i><span id="source">Ready</span></span><span id="time">0:00</span></div>
     <div class="row scope">
@@ -63,7 +69,8 @@
 <button id="demo" class="row"><span class="demoMark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM9 4v16M15 4v16M8 4h2v9H8zM14 4h2v9h-2z"/></svg></span><span>Moonlight Sonata<small>Guided demo · 40 sec</small></span><span class="demoArrow" aria-hidden="true">›</span></button>
 <section id="sheet" aria-label="Transcription">
   <div id="parts" hidden class="row">
-    <button id="bothPart">Both</button><button id="voicePart">Voice</button><button id="guitarPart">Guitar</button>
+    <button id="bothPart">Full score</button><button id="voicePart">Part 1</button><button id="guitarPart">Part 2</button>
+    <button id="thirdPart" hidden>Part 3</button><button id="fourthPart" hidden>Part 4</button>
   </div>
   <div class="row sheetTop">
     <span class="micro" id="kind">Example</span>
@@ -84,10 +91,12 @@
     </div>
     <div class="row" id="studioRow">
       <button class="bare" id="studio"><svg viewBox="0 0 24 24"><path d="M3 10v4M7 6v12M11 3v18M15 8v8M19 6v12M23 10v4"/></svg>Fix audio</button>
+      <button class="bare" id="recheck" aria-haspopup="dialog">Find parts</button>
       <button class="bare" id="ask"><svg viewBox="0 0 24 24"><path d="M12 3q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9ZM19 2v5M16.5 4.5h5"/></svg>Smart fix</button>
     </div>
     <div id="soundNotice" role="status" hidden></div>
   </div>
+  <button id="tracks" hidden aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="13" height="4" rx="1"/><rect x="8" y="10" width="14" height="4" rx="1"/><rect x="2" y="17" width="16" height="4" rx="1"/></svg><span>Project tracks</span><small id="trackSummary"></small><i></i></button>
   <div class="row" id="performance" hidden>
     <button class="bare" id="instrument" aria-label="Choose playback style"><svg viewBox="0 0 24 24"><path d="M8 17V5l12-2v12M8 10l12-2"/><ellipse cx="5" cy="17.5" rx="3" ry="2.5" fill="currentColor"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5" fill="currentColor"/></svg><span id="soundName">Pure tones</span><span class="chevron"></span></button>
     <span id="styleCaption" class="micro">Playback style</span>
@@ -115,6 +124,7 @@
 <script src="music.js"></script>
 <script src="score.js"></script>
 <script src="duet.js"></script>
+<script src="parts.js"></script>
 <script src="account.js"></script>
 <script src="originals.js"></script>
 <script src="selection.js"></script>
@@ -122,11 +132,17 @@
 <script src="guide.js"></script>
 <script src="repair.js"></script>
 <script src="follow.js"></script>
+<script src="smart.js"></script>
+<script src="drumfix.js"></script>
 <script src="studio.js"></script>
 <script src="tour.js"></script>
 <script src="history.js"></script>
 <script src="ensemble.js"></script>
 <script src="performance.js"></script>
+<script src="cuts.js"></script>
+<script src="mix.js"></script>
+<script src="timeline.js"></script>
+<script src="project.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

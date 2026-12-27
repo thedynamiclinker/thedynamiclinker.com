@@ -53,7 +53,7 @@
       if (drums) end=now+(now%2 ? 1 : now%4 ? 2 : 4);
       if (i+1<notes.length) end=Math.min(end,starts[i+1]);
       if (drums && end-now===3) end=now+2;
-      write(end,i,pitch(n.midi));
+      write(end,i,pitch(drums?60:n.midi));
     });
     write(now ? Math.ceil(now/16)*16 : 16,-1,null);
 
@@ -108,13 +108,49 @@
     return bars;
   }
 
-  // Both parts share the first attack and the last bar, including rests.
-  function duetParts(voice,guitar,bpm,options) {
-    var anchor=Math.min(voice.length?voice[0].start:Infinity,guitar.length?guitar[0].start:Infinity);
-    var guitarClef=clefChoice(options,'guitar');
-    var parts=[score(voice,bpm,false,anchor,clefChoice(options,'voice')),score(guitar,bpm,false,anchor,guitarClef)];
-    var count=Math.max(parts[0].length,parts[1].length);
-    if (!guitar.length && guitarClef==='auto') parts[1][0].bass=true;
+  // Keep track identifiers independent of labels: two people can play the
+  // same instrument and a later language change should not break note IDs.
+  var instruments={
+    voice:['Voice',54],guitar:['Guitar',25],piano:['Piano',1],bass:['Bass',33],
+    violin:['Violin',41],cello:['Cello',43],flute:['Flute',74],brass:['Brass',62]
+  };
+  function instrument(key) {
+    return Object.prototype.hasOwnProperty.call(instruments,key) ? instruments[key] : null;
+  }
+  function trackName(track,k) {
+    var hint=instrument(track.instrument);
+    return String(track.name || (track.mode==='percussion'?'Percussion':hint ? hint[0] : 'Part '+(k+1)));
+  }
+  function duetTracks(voice,guitar) {
+    return [{id:'voice',instrument:'voice',notes:voice},{id:'guitar',instrument:'guitar',notes:guitar}];
+  }
+  function soloOptions(track,options){
+    var opts=options||{}, single={};
+    Object.keys(opts).forEach(function(key){single[key]=opts[key];});
+    ['name','shortName','exportName','instrument'].forEach(function(key){
+      if(track[key])single[key]=track[key];
+    });
+    if(opts.clefs && opts.clefs[track.id])single.clefs={solo:opts.clefs[track.id]};
+    return single;
+  }
+  // Compute the shared origin before quantizing. This preserves pickups
+  // and entrances halfway through the piece, including entirely silent parts.
+  function aligned(tracks,bpm,options) {
+    if(!tracks.length)throw new RangeError('Choose at least one part.');
+    var anchor=Infinity, count=0, used=Object.create(null);
+    tracks.forEach(function(track){
+      if(typeof track.id!=='string' || !/^[a-zA-Z][a-zA-Z0-9_-]*$/.test(track.id) || used[track.id])
+        throw new Error('Each part needs a unique identifier.');
+      used[track.id]=true;
+      if(track.notes.length)anchor=Math.min(anchor,track.notes[0].start);
+    });
+    var parts=tracks.map(function(track){
+      var drums=track.mode==='percussion', clef=clefChoice(options,track.id);
+      var bars=score(track.notes,bpm,drums,anchor,clef);
+      if(!drums && !track.notes.length && clef==='auto' && /^(bass|cello|guitar)$/.test(track.instrument))bars[0].bass=true;
+      count=Math.max(count,bars.length);
+      return bars;
+    });
     parts.forEach(function(bars) {
       while (bars.length<count) bars.push({bass:bars[bars.length-1].bass,width:114,
         items:[{beat:0,len:16,p:null,id:-1,beams:[],width:spacing[16],pad:0}]});
@@ -154,24 +190,37 @@
       '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n'+
       '<score-partwise version="4.0"><work><work-title>'+esc(title||'Tabulate')+'</work-title></work><part-list>';
   }
+  function xmlInstrument(track,k) {
+    var id=k+1, hint=instrument(track.instrument), name=track.exportName||trackName(track,k);
+    var s='<score-part id="P'+id+'"><part-name>'+esc(name)+'</part-name>';
+    // Channel 10 is reserved for drums. Continue large scores on a new port.
+    var channel=k%15+1;
+    if(channel>=10)channel++;
+    if(track.mode==='percussion')s+='<score-instrument id="P'+id+'-I1"><instrument-name>Closed Hi-Hat</instrument-name></score-instrument>'+
+      '<midi-instrument id="P'+id+'-I1"><midi-channel>10</midi-channel><midi-unpitched>43</midi-unpitched></midi-instrument>';
+    else if(hint)s+='<score-instrument id="P'+id+'-I1"><instrument-name>'+esc(hint[0])+'</instrument-name></score-instrument>'+
+      (k>=15?'<midi-device id="P'+id+'-I1" port="'+(1+Math.floor(k/15))+'"/>':'')+
+      '<midi-instrument id="P'+id+'-I1"><midi-channel>'+channel+'</midi-channel><midi-program>'+hint[1]+
+      '</midi-program></midi-instrument>';
+    return s+'</score-part>';
+  }
   function xml(notes,bpm,title,mode,options) {
     var drums=mode==='percussion';
     var tabs=mode==='guitar'?notes:null;
-    return xmlStart(title)+'<score-part id="P1"><part-name>'+(drums?'Percussion':tabs?'Guitar':'Melody')+'</part-name>'+
-      (drums?'<score-instrument id="P1-I1"><instrument-name>Closed Hi-Hat</instrument-name></score-instrument>'+
-      '<midi-instrument id="P1-I1"><midi-channel>10</midi-channel><midi-unpitched>43</midi-unpitched></midi-instrument>':'')+
-      '</score-part></part-list>'+xmlPart(score(notes,bpm,drums,null,clefChoice(options,'solo')),1,tempo(bpm),drums,tabs)+'</score-partwise>\n';
+    var config=options||{}, hint=instrument(config.instrument);
+    var kind=hint?config.instrument:(tabs?'guitar':'auto');
+    var name=config.exportName||config.name||(!drums && kind==='auto'?'Melody':null);
+    var part=xmlInstrument({mode:mode,name:name,instrument:kind},0);
+    return xmlStart(title)+part+'</part-list>'+xmlPart(score(notes,bpm,drums,null,clefChoice(options,'solo')),1,tempo(bpm),drums,tabs)+'</score-partwise>\n';
   }
   function duetXml(voice,guitar,bpm,title,options) {
-    var parts=duetParts(voice,guitar,bpm,options);
-    function instrument(id,name,program) {
-      return '<score-part id="P'+id+'"><part-name>'+name+'</part-name>'+
-        '<score-instrument id="P'+id+'-I1"><instrument-name>'+name+'</instrument-name></score-instrument>'+
-        '<midi-instrument id="P'+id+'-I1"><midi-channel>'+id+'</midi-channel><midi-program>'+program+
-        '</midi-program></midi-instrument></score-part>';
-    }
-    return xmlStart(title)+instrument(1,'Voice',54)+instrument(2,'Guitar',25)+'</part-list>'+
-      xmlPart(parts[0],1,tempo(bpm),false)+xmlPart(parts[1],2,tempo(bpm),false)+'</score-partwise>\n';
+    return multiXml(duetTracks(voice,guitar),bpm,title,options);
+  }
+  function multiXml(tracks,bpm,title,options) {
+    if(tracks.length===1)return xml(tracks[0].notes,bpm,title,tracks[0].mode==='percussion'?'percussion':'sheet',soloOptions(tracks[0],options));
+    var parts=aligned(tracks,bpm,options);
+    return xmlStart(title)+tracks.map(xmlInstrument).join('')+'</part-list>'+
+      parts.map(function(bars,k){return xmlPart(bars,k+1,tempo(bpm),tracks[k].mode==='percussion');}).join('')+'</score-partwise>\n';
   }
   function xmlPart(bars,id,speed,drums,tabs) {
     var s='<part id="P'+id+'">\n';
@@ -201,7 +250,7 @@
         s+='<duration>'+a.len+'</duration>';
         if (a.from) s+='<tie type="stop"/>';
         if (a.to) s+='<tie type="start"/>';
-        if (p && drums) s+='<instrument id="P1-I1"/>';
+        if (p && drums) s+='<instrument id="P'+id+'-I1"/>';
         s+='<type>'+types[a.len]+'</type>';
         if (a.dot) s+='<dot/>';
         if (a.acc) s+='<accidental>'+a.acc+'</accidental>';
@@ -245,12 +294,12 @@
     return '<svg viewBox="-5 -17 42 78" fill="currentColor" stroke="none" aria-hidden="true" focusable="false">'+
       (kind==='bass'?bass:treble)+'</svg>';
   }
-  function clefSymbol(x,isBass,part,interactive) {
+  function clefSymbol(x,isBass,part,interactive,name) {
     var body=isBass?bass:treble;
     if (!interactive) return g(x,0,body);
     var kind=isBass?'bass':'treble';
     return '<g transform="translate('+x+' 0)" class="clef-choice" data-part="'+part+'" data-clef="'+kind+
-      '" role="button" aria-haspopup="dialog" aria-label="Change '+(part==='solo'?'':part+' ')+kind+
+      '" role="button" aria-haspopup="dialog" aria-label="Change '+(part==='solo'?'':esc(name)+' ')+kind+
       ' clef" tabindex="0" style="cursor:pointer"><rect class="clef-hit" x="-5" y="-15" width="38" height="73" rx="6" fill="transparent"/>'+body+'</g>';
   }
   function rest(a) {
@@ -287,7 +336,7 @@
     var w=x2-x, h=Math.min(12,Math.max(5,w*0.2))*(up?1:-1);
     return g(x,y+(up?6:-6),path('M0 0Q'+w/2+' '+h+' '+w+' 0Q'+w/2+' '+(h*1.4)+' 0 0Z'));
   }
-  // Build one spacing column per distinct onset in either part. Each column
+  // Build one spacing column per distinct onset across parts. Each column
   // reserves room for the widest accidental and flag at that point in time.
   function measure(parts,i) {
     var ticks=[], slots=[], change=false;
@@ -362,35 +411,55 @@
     engrave(el,[score(notes,bpm,drums,null,clefChoice(options,'solo'))],bpm,onEdit,drums,options);
   }
   function duet(el,voice,guitar,bpm,onEdit,options) {
-    engrave(el,duetParts(voice,guitar,bpm,options),bpm,onEdit,false,options);
+    multi(el,duetTracks(voice,guitar),bpm,onEdit,options);
   }
-  function engrave(el,parts,bpm,onEdit,drums,options) {
+  function multi(el,tracks,bpm,onEdit,options) {
+    if(tracks.length===1)return render(el,tracks[0].notes,bpm,onEdit,tracks[0].mode,soloOptions(tracks[0],options));
+    engrave(el,aligned(tracks,bpm,options),bpm,onEdit,false,options,tracks);
+  }
+  // Labels are in screen coordinates so a dense bar can shrink without
+  // turning the part names into tiny print. Keep full text in the ARIA label.
+  function staffLabel(track,name,width) {
+    var label=String(width<390 && track.shortName || name), cost=0, out='';
+    for(var j=0;j<label.length;j++){
+      var c=label.charAt(j);
+      if(/[\uD800-\uDBFF]/.test(c) && /[\uDC00-\uDFFF]/.test(label.charAt(j+1)))c+=label.charAt(++j);
+      cost+=/[a-z0-9 ]/.test(c)?8:12;
+      if(cost>width-95){out+='…';break;}
+      out+=c;
+    }
+    return '<text x="9" y="0" fill="#506659" font-family="sans-serif" font-size="11" font-weight="bold" letter-spacing="0.35" aria-label="'+esc(name)+'">'+esc(out)+'</text>';
+  }
+  function engrave(el,parts,bpm,onEdit,drums,options,tracks) {
     var onClef=!drums && options && options.onClef;
     var width=Math.max(255,el.clientWidth||320), multi=parts.length>1;
     var rows=layout(parts,width), staff='', top=0, tones='';
-    var names=multi?['Voice','Guitar']:['Note'];
+    var labeled=multi || !!(options && (options.name || (!drums && instrument(options.instrument))));
+    var names=multi?tracks.map(trackName):[labeled?trackName(options,0):'Note'];
     var groups=parts.map(function(){return [];});
     rows.forEach(function(r,ri) {
       var w=r.width, scale=width/w, upper;
       parts.forEach(function(bars,k) {
-        var limits=r.bounds[k];
-        var y=top+(multi ? (k?15:ri?30:25) : ri?9:26)-limits.lo*scale;
+        var limits=r.bounds[k], hits=multi?tracks[k].mode==='percussion':drums;
+        var y=top+(multi ? (k?16:ri?25:27) : ri?9:26)-limits.lo*scale;
         function place(content) {return g(0,y,content,' scale('+scale+')');}
-        var low=drums?10:0, high=drums?30:40;
+        var low=hits?10:0, high=hits?30:40;
         var base=line(4,low,4,high,1);
-        for (var j=0;j<=40;j+=10) if (!drums || j===20) base+=line(4,j,w-4,j,0.85);
+        for (var j=0;j<=40;j+=10) if (!hits || j===20) base+=line(4,j,w-4,j,0.85);
+        if (multi || (labeled && !ri))
+          staff+=g(0,y+limits.lo*scale-5,staffLabel(multi?tracks[k]:options,names[k],width));
         if (multi) {
-          base+='<text x="9" y="'+(limits.lo-6)+'" fill="#59685f" font-family="sans-serif" font-size="11" font-weight="bold" letter-spacing="0.8">'+names[k]+'</text>';
-          if (!k) upper=y;
-          else staff+=line(4*scale,upper,4*scale,y+40*scale,1.5);
+          if (!k) upper=y+low*scale;
+          else if (k===parts.length-1) staff+=line(4*scale,upper,4*scale,y+high*scale,1.5);
         }
-        if (!ri && !k) base+=g(multi?w-60:7,limits.lo-10,'<ellipse rx="4" ry="2.8" transform="rotate(-18)"/>'+line(3.5,0,3.5,-11,1.2)+text(10,2,'= '+tempo(bpm),13));
-        else if (ri && !k) base+=text(multi?w-22:3,multi?limits.lo-6:-7,r.bars[0].i+1,10);
+        if (!ri && !k) staff+=g(labeled?width-59:7,y+limits.lo*scale-9,'<ellipse rx="4" ry="2.8" transform="rotate(-18)"/>'+line(3.5,0,3.5,-11,1.2)+text(10,2,'= '+tempo(bpm),13));
+        else if (ri && !k && multi) staff+=text(width-28,y+limits.lo*scale-5,r.bars[0].i+1,10);
+        else if (ri && !k) base+=text(3,-7,r.bars[0].i+1,10);
         r.bars.forEach(function(m) {
           var b=bars[m.i], x=m.left, end=m.end;
           if (m.first || b.change) {
-            base+=drums ? g(x+6,0,path('M7 9H13V31H7ZM18 9H24V31H18Z')) :
-              clefSymbol(x+6,b.bass,multi?names[k].toLowerCase():'solo',onClef);
+            base+=hits ? g(x+6,0,path('M7 9H13V31H7ZM18 9H24V31H18Z')) :
+              clefSymbol(x+6,b.bass,multi?tracks[k].id:'solo',onClef,names[k]);
           }
           if (!m.i) base+=g(x+42,1,four+g(0,20,four));
           x+=m.lead;
@@ -411,7 +480,7 @@
               base+=line(a.x+dir*5.6,a.tip+dir*(l*7+2),a.x+dir*5.6+dx,a.tip+dir*(l*7+2)+dy,4.2);
             });
             group+=g(a.x,a.y,'<rect x="-10" y="-19" width="21" height="38" fill="transparent" data-units="'+a.len+'"/>');
-            if (!groups[k][id]) groups[k][id]={body:'',label:drums?'Hit':p.letter+(p.sharp?' sharp ':'')+p.octave};
+            if (!groups[k][id]) groups[k][id]={body:'',label:hits?'Hit':p.letter+(p.sharp?' sharp ':'')+p.octave};
             groups[k][id].body+=place(group);
           });
           if (m.i===bars.length-1) base+=line(end-5,low,end-5,high,1.1)+line(end-1.5,low,end-1.5,high,3);
@@ -422,9 +491,10 @@
       });
     });
     groups.forEach(function(list,k) {
-      var prefix=multi?names[k].toLowerCase():'tone';
+      var prefix=multi?tracks[k].id:'tone';
+      var domId=esc(options && options.prefix || '')+prefix;
       list.forEach(function(group,i) {
-        tones+='<g id="'+prefix+i+'" class="tone" data-note="'+i+'" data-part="'+prefix+'" aria-label="'+names[k]+' '+(i+1)+', '+group.label+'"'+
+        tones+='<g id="'+domId+i+'" class="tone" data-note="'+i+'" data-part="'+prefix+'" aria-label="'+esc(names[k])+' '+(i+1)+', '+group.label+'"'+
           (onEdit?' role="button" tabindex="0" style="cursor:pointer"':'')+'>'+group.body+'</g>';
       });
     });
@@ -453,7 +523,7 @@
     el.onclick=onEdit || onClef ? activate:null;
     el.onkeydown=onEdit || onClef ? function(e){if(e.key==='Enter'||e.key===' ') activate(e);} : null;
   }
-  var api={render:render,xml:xml,duet:duet,duetXml:duetXml,clefIcon:clefIcon};
+  var api={render:render,xml:xml,duet:duet,duetXml:duetXml,multi:multi,multiXml:multiXml,clefIcon:clefIcon};
   if (typeof module==='object' && module.exports) module.exports=api;
   else root.Score=api;
 }(this));

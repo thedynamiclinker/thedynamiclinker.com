@@ -1,0 +1,56 @@
+/* A common time axis for every track. The dialog controls keep their own font
+   and tap area, including when labels have a second language. */
+#body .timeline{margin:12px 0;color:#203932;line-height:1.28;min-width:0;font-variant-numeric:tabular-nums}
+.tl-surface{background:#1d302b;color:#fff9e7;padding:6px 8px 9px;border-radius:15px;box-shadow:inset 0 1px 4px #182821}
+#body .timeline button{min-width:0;padding:0 6px;line-height:1.15;font-weight:600;white-space:normal;margin:0;touch-action:manipulation}
+#body .tl-surface button:focus-visible{outline:2px solid #ffd195;outline-offset:-2px}
+#body .tl-surface button:active{transform:none}
+.tl-header{display:flex;align-items:center;margin:0 0 4px 3px}
+.tl-time{flex:1;min-width:0;font:600 16px "SFMono-Regular",Consolas,monospace;color:#ffcb89;letter-spacing:-.4px}
+.tl-time small{font-size:11px;color:#d2ddd5;white-space:nowrap;font-weight:400;letter-spacing:0}
+#body .timeline .tl-zoom{width:36px;height:36px;min-height:36px;font-size:21px;color:#f4f9ed;background:#344d43;flex:none;border-radius:10px}
+#body .timeline .tl-scale{min-height:36px;min-width:39px;color:#fff8e8;font:600 13px "SFMono-Regular",Consolas,monospace;padding:0 3px}
+.tl-axis,.tl-row{display:flex;align-items:stretch}
+.tl-tabwidth,#body .timeline .tl-track{width:25%;max-width:96px;flex:none}
+.tl-tabwidth{color:#baccc2;font-size:11px;align-self:center;padding-left:3px;line-height:1.2;overflow:hidden}
+.tl-scroll{max-height:235px;max-height:min(39vh,290px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#71847c transparent;position:relative}
+.tl-row{align-items:stretch;height:49px;margin-top:4px;opacity:1}
+.tl-row:first-child{margin-top:0}
+#body .timeline .tl-track{padding:2px 6px 3px;text-align:left;border-radius:9px 0 0 9px;color:#f6f7ee;min-height:0;font-size:12px;display:block;background:#2d413a}
+#body .timeline .tl-track small{display:block;letter-spacing:.04em;font:600 11px "SFMono-Regular",Consolas,monospace;margin-bottom:3px}
+.tl-track span{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#body .timeline .tl-track[aria-pressed=true]{background:#455e53}
+#body .timeline .tl-track[aria-pressed=true] small:before{content:'●';font-size:10px;margin-right:4px}
+.tl-row.tl-muted .tl-media{opacity:.4}
+.tl-stage{flex:1;min-width:0;position:relative;overflow:hidden;border-radius:0 9px 9px 0;background:#152721;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.tl-row.tl-current .tl-stage{box-shadow:inset 0 0 0 1px #ffce8580}
+.tl-stage:focus-visible{outline:2px solid #ffc87b;outline-offset:-2px}
+.timeline canvas{width:100%;height:100%;background:none;border:0;pointer-events:none}
+.tl-ruler{position:relative;flex:1;min-width:0;height:23px;overflow:hidden;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.tl-stage > *, .tl-ruler > *{pointer-events:none}
+.tl-selection{position:absolute;top:0;bottom:0;min-width:2px;background:rgba(255,194,96,.22);border:solid #ffd18f;border-width:0 2px}
+.tl-selection.tl-pin{background:#ffbb64;border:0;width:2px}
+.tl-selection:before,.tl-selection:after{content:'';position:absolute;left:-2px;top:0;height:12px;width:7px;background:#ffd18f;border-radius:0 4px 4px 0}
+.tl-selection:after{left:auto;right:-2px;top:auto;bottom:0;border-radius:4px 0 0 4px}
+.tl-selection.tl-pin:before,.tl-selection.tl-pin:after{height:6px;width:6px;border-radius:50%}
+.tl-playhead{position:absolute;top:0;bottom:0;width:2px;background:#fff;margin-left:-1px;box-shadow:0 0 4px #000a}
+.tl-ruler .tl-playhead{width:0;height:0;top:auto;bottom:0;border:5px solid transparent;border-bottom:0;border-top:7px solid #fff;background:none;margin-left:-5px;box-shadow:none}
+.tl-warning{position:absolute;right:5px;top:4px;color:#ffd7a0;font-size:11px}
+#body .timeline .tl-pan{display:block;width:100%;height:28px;margin:3px 0 -5px;accent-color:#ffd18f;cursor:ew-resize}
+#body .timeline .tl-note{margin:8px 1px;color:#526259;font-size:13px}
+.tl-fields{display:flex;align-items:stretch;justify-content:space-between}
+#body .timeline .tl-fields label{width:33%;min-width:0;margin:0 6px 0 0;color:#44534d;font-size:12px}
+#body .timeline .tl-fields label>span{display:block;margin:0 0 4px;overflow-wrap:anywhere}
+#body .timeline .tl-fields input{width:100%;height:40px;display:block;background:#fffdf7;margin:0;padding:6px 7px;border:1px solid #b9b5a7;border-radius:9px;color:#25382e;font:500 16px -apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums}
+#body .timeline .tl-all{align-self:flex-end;flex:1;height:auto;min-height:40px;font-size:14px;padding:4px;color:#29463a;background:#e3ebdb;border-radius:9px}
+@media(max-width:370px){
+ #body .timeline .tl-fields input{padding:4px;font-size:16px}
+ #body .timeline .tl-all{font-size:13px}
+ #body .timeline .tl-track{padding-left:4px}
+ .tl-time small{display:block}
+ .tl-row{height:45px}
+}
+.tl-chinese{display:block;font:500 11px/1.1 -apple-system,BlinkMacSystemFont,Arial,sans-serif;margin-top:1px}
+#body .tl-stage.tourTarget{outline-offset:-2px;outline-color:#ffce84;outline-width:2px}
+.tl-muted .tl-track small{line-height:1}
+.tl-muted .tl-track small .tl-chinese{line-height:1;margin:0}

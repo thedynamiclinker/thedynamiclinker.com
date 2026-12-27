@@ -2,6 +2,7 @@ package org.ld0.tabulate;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -9,7 +10,11 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Base64;
+import android.util.JsonReader;
+import android.util.JsonToken;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -28,10 +33,14 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
+import java.io.StringReader;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.json.JSONObject;
+import org.json.JSONException;
 
 public final class MainActivity extends Activity {
     private static final int MIC = 1, PICK = 2, CREATE_XML = 3, CREATE_AUDIO = 4;
@@ -40,6 +49,7 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> picker;
     private String pendingXml;
     private final ExecutorService audioIO = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
     private AudioExport exporting;
     private Capture capture;
     private ChatAssistant account;
@@ -47,6 +57,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        audioIO.execute(() -> SharedAudio.clean(getApplicationContext()));
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(PAPER);
         page = new WebView(this);
@@ -131,7 +142,7 @@ public final class MainActivity extends Activity {
             }
             writeScore(uri, xml);
         } else if (code == CREATE_AUDIO) {
-            if (exporting == null || !exporting.choosing) return;
+            if (exporting == null || !exporting.choosing || exporting.text != null) return;
             if (result != RESULT_OK) {
                 discardAudio();
                 emit("audioCancel", "");
@@ -144,34 +155,42 @@ public final class MainActivity extends Activity {
         }
     }
 
-    // Only the system picker supplies a destination. Stream acknowledged chunks
-    // to an app-private temp file so large WAVs never cross the bridge in one go.
+    // The existing acknowledged audio stream serves three explicit actions:
+    // save, share via the chooser, or confirm one request to a custom agent.
     private static final class AudioExport {
-        final String extension, type;
+        final String extension, type, text;
+        final AudioAgent agent;
+        AlertDialog confirmation;
+        Runnable timeout;
         boolean busy, choosing;
         File file;
         FileOutputStream stream;
         int size;
 
-        AudioExport(String extension) {
-            this.extension = extension;
-            switch (extension) {
-                case "wav": type = "audio/wav"; break;
-                case "m4a": case "mp4": type = "audio/mp4"; break;
-                case "mp3": type = "audio/mpeg"; break;
-                case "ogg": type = "audio/ogg"; break;
-                case "flac": type = "audio/flac"; break;
-                case "aac": type = "audio/aac"; break;
-                case "webm": type = "audio/webm"; break;
-                case "caf": type = "audio/x-caf"; break;
-                case "aif": type = "audio/aiff"; break;
-                case "bin": type = "application/octet-stream"; break;
-                default: throw new IllegalArgumentException();
+        AudioExport(String command) throws JSONException, URISyntaxException {
+            if (command.startsWith("audio:open:")) {
+                extension = command.substring(11);
+                text = null;
+                agent = null;
+            } else {
+                JSONObject request = new JSONObject(command.substring(11));
+                if (!(request.opt("ext") instanceof String) || !(request.opt("text") instanceof String))
+                    throw new IllegalArgumentException();
+                extension = request.getString("ext");
+                text = request.getString("text");
+                if (text.trim().isEmpty() || text.length() > 74000) throw new IllegalArgumentException();
+                if (command.startsWith("agentAudio:")) {
+                    if (!(request.opt("url") instanceof String) ||
+                            request.has("token") && !(request.opt("token") instanceof String))
+                        throw new IllegalArgumentException();
+                    agent = new AudioAgent(request.getString("url"), request.optString("token", ""));
+                } else agent = null;
             }
+            type = text == null && "bin".equals(extension) ? "application/octet-stream" : SharedAudio.mime(extension);
         }
 
         void accept(String command, File cache) throws IOException {
-            if (command.startsWith("audio:open:")) {
+            if (file == null) {
                 file = File.createTempFile("tabulate-audio-", "." + extension, cache);
                 stream = new FileOutputStream(file);
             } else if ("audio:finish".equals(command) && size > 0) {
@@ -180,7 +199,8 @@ public final class MainActivity extends Activity {
             } else if (command.startsWith("audio:data:") && command.length() <= 11 + 65536) {
                 String payload = command.substring(11);
                 byte[] block = Base64.decode(payload, Base64.NO_WRAP);
-                if (block.length == 0 || block.length > 49152 || size + block.length > 250 * 1024 * 1024 ||
+                int limit = agent == null ? 250 * 1024 * 1024 : AudioAgent.MAX_AUDIO;
+                if (block.length == 0 || block.length > 49152 || size + block.length > limit ||
                         !Base64.encodeToString(block, Base64.NO_WRAP).equals(payload)) throw new IOException();
                 stream.write(block);
                 size += block.length;
@@ -196,7 +216,11 @@ public final class MainActivity extends Activity {
     private void discardAudio() {
         AudioExport old = exporting;
         exporting = null;
-        if (old != null) audioIO.execute(old::discard);
+        if (old == null) return;
+        if (old.confirmation != null) old.confirmation.dismiss();
+        if (old.timeout != null) main.removeCallbacks(old.timeout);
+        if (old.agent != null) old.agent.cancel();
+        audioIO.execute(old::discard);
     }
 
     private void audioCommand(String command) {
@@ -204,16 +228,18 @@ public final class MainActivity extends Activity {
             discardAudio();
             return;
         }
-        if (command.startsWith("audio:open:")) {
-            if (exporting != null || command.length() > 15) {
+        if (command.startsWith("audio:open:") || command.startsWith("shareAudio:") || command.startsWith("agentAudio:")) {
+            if (exporting != null || command.length() > 150000) {
                 discardAudio();
                 emit("error", "Could not start the audio export. Try again.");
                 return;
             }
             try {
-                exporting = new AudioExport(command.substring(11));
-            } catch (IllegalArgumentException e) {
-                emit("error", "This audio format cannot be exported.");
+                exporting = new AudioExport(command);
+            } catch (IllegalArgumentException | JSONException | URISyntaxException e) {
+                emit("error", command.startsWith("agentAudio:") ?
+                        "Check the public HTTPS address, token and audio format. Do not include credentials, a query or fragment in the address." :
+                        "Check the audio format and request length.");
                 return;
             }
         }
@@ -232,7 +258,8 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     if (exporting != job) return;
                     discardAudio();
-                    emit("error", "Could not prepare the audio. Check free space or try a shorter recording.");
+                    emit("error", job.agent == null ? "Could not prepare the audio. Check free space or try a shorter recording." :
+                            "Could not prepare the audio. Check free space and choose a recording of at most 24 MB.");
                 });
             }
         });
@@ -246,6 +273,17 @@ public final class MainActivity extends Activity {
             emit("audioCancel", "");
         } else if (job.stream != null) {
             emit("audioReady", "");
+        } else if (job.agent != null) {
+            confirmUpload(job);
+        } else if (job.text != null) {
+            try {
+                SharedAudio.offer(this, job.file, job.extension, job.text);
+                exporting = null;
+                emit("saved", "Opened sharing options. Check the attachment and instructions in the app you choose.");
+            } catch (IOException | RuntimeException e) {
+                discardAudio();
+                emit("error", "Could not share this audio. Save the file and copy the instructions separately.");
+            }
         } else {
             try {
                 job.choosing = true;
@@ -257,6 +295,62 @@ public final class MainActivity extends Activity {
                 emit("error", "Android could not open the save dialog.");
             }
         }
+    }
+
+    private void cancelUpload(AudioExport job) {
+        if (exporting != job) return;
+        discardAudio();
+        emit("audioCancel", "Upload cancelled.");
+    }
+
+    private void confirmUpload(AudioExport job) {
+        job.choosing = true;
+        String size = String.format(Locale.US, "%,d bytes", job.size);
+        String message = "Send your audio (" + size + "), instructions" +
+                (job.agent.authenticated() ? " and access token" : "") + " to\n\n" + job.agent.destination() +
+                "\n\nThis service may keep the recording and charge you. Send only if you trust it.";
+        job.confirmation = new AlertDialog.Builder(this)
+                .setTitle("Send audio to your agent?")
+                .setMessage(message)
+                .setNegativeButton("Cancel", (dialog, which) -> cancelUpload(job))
+                .setOnCancelListener(dialog -> cancelUpload(job))
+                .setPositiveButton("Send audio", (dialog, which) -> {
+                    if (exporting != job || !foreground) { cancelUpload(job); return; }
+                    job.confirmation = null;
+                    job.timeout = () -> {
+                        if (exporting != job) return;
+                        discardAudio();
+                        emit("error", "The audio request timed out.");
+                    };
+                    main.postDelayed(job.timeout, 120000);
+                    audioIO.execute(() -> upload(job));
+                }).show();
+    }
+
+    private void upload(AudioExport job) {
+        String result = null;
+        try {
+            String text = job.agent.upload(job.file, job.extension, job.type, job.text);
+            // Return data, never JavaScript. The page validates the action schema.
+            try (JsonReader json = new JsonReader(new StringReader(text))) {
+                if (json.peek() != JsonToken.BEGIN_OBJECT) throw new IOException();
+                json.skipValue();
+                if (json.peek() != JsonToken.END_DOCUMENT) throw new IOException();
+            }
+            result = text;
+        } catch (IOException | RuntimeException ignored) {
+            // Do not show URLs, bearer tokens, upstream errors or response bodies.
+        } finally {
+            job.discard();
+        }
+        final String reply = result;
+        runOnUiThread(() -> {
+            if (exporting != job) return;
+            main.removeCallbacks(job.timeout);
+            exporting = null;
+            if (reply == null) emit("error", "The audio service could not return a valid edit plan. Check its address and access settings.");
+            else emit("audioPlan", reply);
+        });
     }
 
     private void saveAudio(Uri destination) {
@@ -314,6 +408,10 @@ public final class MainActivity extends Activity {
     }
 
     public final class Bridge {
+        @JavascriptInterface public boolean canShareAudio() {
+            return new Intent(Intent.ACTION_SEND).setType("audio/*").resolveActivity(getPackageManager()) != null;
+        }
+        @JavascriptInterface public boolean canAgentAudio() { return true; }
         @JavascriptInterface public void postMessage(String message) {
             runOnUiThread(() -> {
                 if (page == null || message == null) return;
@@ -333,7 +431,7 @@ public final class MainActivity extends Activity {
                     }
                 } else if (message.startsWith("xml:")) {
                     exportScore(message.substring(4));
-                } else if (message.startsWith("audio:")) {
+                } else if (message.startsWith("audio:") || message.startsWith("shareAudio:") || message.startsWith("agentAudio:")) {
                     audioCommand(message);
                 } else if (message.startsWith("share:") && foreground) {
                     if (message.length() > 200000) {

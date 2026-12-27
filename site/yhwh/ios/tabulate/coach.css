@@ -1,0 +1,74 @@
+/* The card follows Studio, History and the current dialog. Keep a matching
+   gutter below each scroll area, including the playback viewport. */
+html.tour-open{scroll-padding-bottom:var(--tourSpace)}
+html.tour-open body{padding-bottom:165px;padding-bottom:var(--tourSpace)}
+html.tour-open #shade{padding-bottom:165px;padding-bottom:var(--tourSpace)}
+html.tour-open #panel{max-height:100%}
+#tour{
+  position:fixed;left:0;right:0;bottom:6px;z-index:9;margin:0 auto;width:calc(100% - 16px);max-width:640px;
+  border:1px solid #264339;border-radius:17px;background:#203b32;color:#fffdf4;
+  box-shadow:0 3px 24px rgba(21,40,31,.27);padding:6px 14px 10px;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom, 0px));line-height:1.3;
+}
+#tour .coachTrack{height:3px;border-radius:3px;background:#527064;overflow:hidden;margin:1px 4px 2px}
+#tourProgress{height:100%;background:#ffc57e;border-radius:3px}
+#tour .coachHeader,#tour .coachNav{display:flex;align-items:center}
+#tour .coachStep{font:600 12px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;color:#ffce93;white-space:nowrap}
+#tour button{color:inherit;line-height:1.15;white-space:normal}
+#tour button:focus-visible{outline-color:#ffce93}
+#tour #tourMore{flex:1;display:flex;text-align:left;justify-content:flex-start;min-width:0;min-height:34px;font:bold 19px Georgia,serif;letter-spacing:-.3px}
+#tourMore i{flex:none;width:7px;height:7px;transform:rotate(45deg);border:solid #ffce93;border-width:0 2px 2px 0;margin:-3px 0 0 9px}
+#tourMore[aria-expanded=true] i{transform:rotate(-135deg);margin-top:5px}
+#tour #endTour{min-height:34px;color:#deebe4;letter-spacing:0;flex:none}
+#tour p{color:#fffdf4;margin:1px 0 10px;font-size:15px;line-height:1.32}
+#tour #tourDetail{color:#d0e1d9;max-height:18vh;overflow-y:auto;font-size:14px}
+#tour .coachNav button{min-height:42px;padding:4px 0}
+#tour #tourAction{flex:1;min-width:0;padding:4px 10px;color:#243c32;background:#ffd196;font-size:15px;letter-spacing:0}
+#tour #tourBack,#tour #tourNext{flex:none;min-width:52px;padding:4px 5px}
+#tour #tourBack{justify-content:flex-start}
+#tour #tourNext{justify-content:flex-end}
+#tour .g-zh{font-size:11px;line-height:1.15;color:inherit}
+.tourTarget{outline:3px solid #cf602e;outline-offset:2px}
+#workspaces .tourTarget{outline-offset:-3px}
+@media(max-width:370px),(max-height:650px){
+  #tour{padding:5px 10px 8px;padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px))}
+  #tour p,#tour #tourAction{font-size:14px}
+  #tour #tourMore{font-size:17px;padding:0 7px}
+  #tour p{margin:0 0 7px}
+}
+@media(max-height:420px){
+  #tour{bottom:3px;padding:2px 9px 5px}
+  #tour p{font-size:13px;margin:0 0 4px}
+  #tour #tourMore,#tour #endTour{min-height:28px}
+  #tour .coachNav button{min-height:34px}
+  html.tour-open #shade{padding-top:6px}
+  html.tour-open #score,html.tour-open #tab{max-height:32vh}
+}
+@media print{
+  #tour{display:none!important}
+  html.tour-open body{padding-bottom:0}
+}
+
+/* A short lesson uses the same persistent guide as the full tour. */
+#panel:has(.lessonGrid){max-width:600px}
+#body .lessonIntro{font-size:15px;margin:10px 0 15px;line-height:1.4;color:#47554e}
+.lessonGrid{display:flex;flex-wrap:wrap;justify-content:space-between}
+#body .lessonTile{position:relative;width:48.5%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;white-space:normal;background:#f5f0e4;color:#233830;border:1px solid #ded7c7;border-radius:16px;padding:13px 14px 14px;margin:0 0 11px;line-height:1.2}
+#body .lessonTile:hover,#body .lessonSuggested{border-color:#5e8b70;background:#edf0df}
+.lessonMark{display:flex;width:38px;height:38px;align-items:center;justify-content:center;border-radius:12px;background:#24483c;color:#e9f3cb}
+.lessonMark svg{width:23px;height:23px;margin:0;stroke-width:1.65}
+.lessonTile:nth-child(4n+2) .lessonMark{background:#edddbd;color:#80461b}
+.lessonTile:nth-child(4n+3) .lessonMark{background:#bd452a;color:#fff3d9}
+.lessonTile:nth-child(4n) .lessonMark{background:#d4e1d8;color:#24523f}
+.lessonNumber{position:absolute;right:13px;top:15px;font:600 13px "SFMono-Regular",Consolas,monospace;color:#687561}
+.lessonTitle{display:block;margin-top:10px;font:bold 19px/1.12 Georgia,serif;letter-spacing:-.5px;color:#24382f}
+.lessonHint{display:block;font-weight:400;font-size:14px;color:#525a50;line-height:1.33;margin-top:5px}
+#body #fullTour{margin-top:4px}
+@media(max-width:370px){
+ #body .lessonTile{padding:11px 9px;border-radius:14px;margin-bottom:8px}
+ .lessonTitle{font-size:17px}
+ .lessonHint{font-size:13px}
+ .lessonMark{width:33px;height:33px}
+ .lessonMark svg{width:21px;height:21px}
+}
+.lessonChinese{display:block;margin-top:3px;color:#396652;font:500 13px/1.2 -apple-system,BlinkMacSystemFont,Arial,sans-serif}

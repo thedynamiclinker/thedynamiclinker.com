@@ -10,7 +10,7 @@
     if(style!=='pure')return Ensemble.arrange(notes,bpm,style,mode);
     var end=0,events=[],origin=notes[0].start;
     notes.forEach(function(n,i){
-      var e={start:n.start-origin,duration:n.duration,index:i,midi:n.midi,part:n.part,pure:true};
+      var e={start:n.start-origin,duration:n.duration,index:i,midi:n.midi,part:n.part,instrument:n.instrument,pure:true};
       end=Math.max(end,e.start+e.duration);events.push(e);
     });
     return {events:events,duration:end+.14};
@@ -93,7 +93,7 @@
     if(!take.id)add(box,'p','Record or import a take to start a project.','sub');
   }
   function shortNotes(t){
-    var notes=t.parts?(t.parts.voice.notes.length?t.parts.voice.notes:t.parts.guitar.notes):t.notes;
+    var notes=t.parts?Parts.first(t.parts):t.notes;
     return (notes||[]).map(function(n){return {midi:n.midi,start:n.start,duration:n.duration};});
   }
   function layers(item) {
@@ -115,9 +115,9 @@
     api.list().forEach(function(other){
       if(other===item)return;
       if(other.parts){
-        ['voice','guitar'].forEach(function(name){
+        Parts.ids(other.parts).forEach(function(name){
           var track=other.parts[name];
-          if(track.notes.length)candidates.push({title:other.title+' · '+name,take:other,track:track});
+          if(track.notes.length)candidates.push({title:other.title+' · '+Guide.term(Parts.name(other,name)),take:other,track:track});
         });
       }else if(other.notes.length)candidates.push({title:other.title,take:other,track:other});
     });

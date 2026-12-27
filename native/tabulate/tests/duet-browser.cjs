@@ -59,6 +59,11 @@ async function run() {
     });
     await page.goto(pathToFileURL(path.resolve(__dirname,'../web/index.html')).href);
     await page.locator('#mixed').click();
+    await page.tap('#partSetup');
+    await page.selectOption('#partCount','2');
+    await page.selectOption('#hint0','voice');
+    await page.selectOption('#hint1','guitar');
+    await page.tap('#applyParts');
     assert.equal(await page.locator('#mixed').getAttribute('aria-pressed'),'true');
     await page.locator('#record').click();
     await capture(page,mix(rate,voice,guitar,1,0)[0]);

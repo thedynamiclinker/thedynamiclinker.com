@@ -108,7 +108,7 @@
       if (e.isPrimary === false || (e.touches && e.touches.length > 1)) return clear();
       if (e.button && e.button !== 0) return;
       var mode = document.getElementById('rhythmMode'), n = noteAt(e.target);
-      if (!n || (mode && mode.getAttribute('aria-pressed') === 'true')) return;
+      if (!n || (box.id==='tab' && mode && mode.getAttribute('aria-pressed') === 'true')) return;
       clear();
       blockClickUntil = 0;
       var p = e.touches ? e.touches[0] : e;

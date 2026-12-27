@@ -1,5 +1,5 @@
 /* Keep spaces between notes available for scrolling the score. */
-#score .tone[role=button]:not([aria-label$=", Hit"]),
+#score .tone[role=button],#mixStaff .tone[role=button],
 #tab .note:enabled {
   touch-action:none;
   -webkit-user-select:none;

@@ -189,3 +189,72 @@ assert.match(Score.xml([{midi:40,s:5,f:0,start:0,duration:1}],120,'','guitar',by
 const outlier=[note(64,0,0.75),note(36,0.75,0.125),note(65,0.875,1.125)];
 assert.deepEqual(Score.xml(outlier,120,'','sheet').match(/<sign>.?<\/sign>/g),['<sign>G</sign>']);
 console.log('Automatic and forced clefs, per-part activation, pitch preservation and MusicXML passed.');
+
+// Track IDs are stable even with duplicate instrument hints and translated
+// labels. A part can start later or be silent without shifting any other part.
+{
+  const tracks=[
+    {id:'voice',instrument:'auto',notes:voice},
+    {id:'guitar',instrument:'cello',notes:guitar},
+    {id:'third',instrument:'violin',name:'Violin & "<tag>"',shortName:'Vln.',notes:[note(72,9.5,.5)]},
+    {id:'fourth',instrument:'violin',name:'Violin II / 小提琴',notes:[note(69,9.5,1)]}
+  ];
+  const copy=JSON.stringify(tracks);
+  const options={clefs:{voice:'treble',guitar:'bass',third:'treble',fourth:'bass'},onClef:pick};
+  for (const count of [2,3,4]) {
+    const group=tracks.slice(0,count);
+    const xml=Score.multiXml(group,120,'Ensemble',options);
+    const parts=xml.match(/<part id="P\d+">[\s\S]*?<\/part>/g);
+    assert.equal(parts.length,count);
+    assert.match(xml,/<part-name>Part 1<\/part-name><\/score-part>/);
+    assert.doesNotMatch(xml,/<part-name>Voice|<part-name>Guitar|<tag>/);
+    assert.equal((xml.match(/<sound tempo=/g)||[]).length,1);
+    assert.equal((xml.match(/<midi-program>41<\/midi-program>/g)||[]).length,count-2);
+    assert.deepEqual(pitches(xml),pitches(Score.multiXml(group,120,'Ensemble')));
+    if(count>2)assert.match(xml,/<part-name>Violin &amp; &quot;&lt;tag&gt;&quot;<\/part-name>/);
+    parts.forEach((part,k)=>{
+      assert.deepEqual(part.match(/<sign>.?<\/sign>/g),[k%2?'<sign>F</sign>':'<sign>G</sign>']);
+      const bars=part.match(/<measure number="\d+">[\s\S]*?<\/measure>/g);
+      assert.equal(bars.length,3);
+      for(const bar of bars)assert.equal([...bar.matchAll(/<duration>(\d+)<\/duration>/g)].reduce((n,m)=>n+Number(m[1]),0),16);
+      if(k>1)assert.match(part,/<note><rest\/><duration>4<\/duration>/);
+    });
+    for(const width of [255,360,740]){
+      const el={clientWidth:width};
+      let edited;
+      Score.multi(el,group,120,(part,index)=>{edited=[part,index];},options);
+      const svg=el.innerHTML;
+      assert.doesNotMatch(svg,/<tag>|NaN|Infinity|undefined/);
+      if(count>2)assert.match(svg,width<390?/>Vln\.<\/text>/:/>Violin &amp; &quot;&lt;tag&gt;&quot;<\/text>/);
+      const anchor=id=>Number(svg.split('id="'+id+'"')[1].split('translate(')[2].split(' ')[0]);
+      assert.ok(Number.isFinite(anchor('voice0')));
+      for(const {id,notes} of group){
+        assert.equal(anchor(id+(id==='guitar'?2:0)),anchor('voice0'));
+        assert.ok(svg.includes('data-part="'+id+'" data-clef="'+options.clefs[id]+'"'));
+        activateClef(el,id,options.clefs[id]);
+        notes.forEach((_,i)=>{
+          assert.ok(svg.includes('id="'+id+i+'" class="tone" data-note="'+i+'" data-part="'+id+'"'));
+          const target={getAttribute:k=>({'data-part':id,'data-note':String(i)})[k]||null};
+          el.onclick({target,preventDefault(){}});
+          assert.deepEqual(edited,[id,i]);
+        });
+      }
+    }
+  }
+  assert.equal(JSON.stringify(tracks),copy);
+  assert.throws(()=>Score.multiXml([tracks[0],tracks[0]],120),/unique/);
+  assert.throws(()=>Score.multiXml([tracks[0],{...tracks[1],id:'bad"id'}],120),/identifier/);
+  const empty=tracks.map(t=>({...t,notes:[]}));
+  assert.equal(Score.multiXml(empty,120).match(/<rest measure="yes"/g).length,4);
+  const programs={voice:54,guitar:25,piano:1,bass:33,violin:41,cello:43,flute:74,brass:62};
+  for(const [instrument,program] of Object.entries(programs)){
+    const settings={instrument,name:'A & B'};
+    const xml=Score.xml(voice,120,'Solo','sheet',settings);
+    assert.match(xml,/<part-name>A &amp; B<\/part-name>/);
+    assert.ok(xml.includes('<midi-program>'+program+'</midi-program>'));
+    Score.render(selectable,voice,120,null,'sheet',settings);
+    assert.match(selectable.innerHTML,/>A &amp; B<\/text>/);
+    assert.match(selectable.innerHTML,/id="tone0"/);
+  }
+}
+console.log('Two to four parts, aligned entrances, labels, instruments and independent clefs passed.');

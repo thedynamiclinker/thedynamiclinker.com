@@ -15,14 +15,18 @@
   }
   function translation(key){
     if (Object.prototype.hasOwnProperty.call(Terms,key)) return Terms[key];
-    var m=/^(\d+) (notes?|hits?)$/.exec(key);
+    var m=/^(Part|Guitar|Voice|Piano|Bass|Violin|Cello|Flute|Brass) ([1-4])$/.exec(key);
+    if(m)return Terms[m[1]]+' '+m[2];
+    m=/^([1-4]) parts?$/.exec(key);
+    if(m)return m[1]+' 个声部';
+    m=/^(\d+) (notes?|hits?)$/.exec(key);
     if (m) return m[1]+' '+Terms[' '+m[2]];
     m=/^Take (\d+) · Moonlight Sonata · (.+)$/.exec(key);
     if (m) return '录音 '+m[1]+' · 月光奏鸣曲 · '+translation(m[2]);
     m=/^(Note|Hit|Take) (\d+)(?: · (.+))?$/i.exec(key);
     if (m) return Terms[m[1].toLowerCase()]+' '+m[2]+(m[3]?' · '+(translation(m[3])||m[3]):'');
-    m=/^(?:((?:Voice|Guitar)) · )?Starting at note (\d+)$/.exec(key);
-    if (m) return (m[1]?Terms[m[1]]+' · ':'')+'从第 '+m[2]+' 个音符开始';
+    m=/^(?:((?:Part|Guitar|Voice|Piano|Bass|Violin|Cello|Flute|Brass)(?: [1-4])?) · )?Starting at note (\d+)$/.exec(key);
+    if (m) return (m[1]?translation(m[1])+' · ':'')+'从第 '+m[2]+' 个音符开始';
     m=/^All (\d+) notes$/.exec(key);
     if (m) return '全部 '+m[1]+' 个音符';
     m=/^([eEBGDA]) string · fret (\d+)$/.exec(key);
@@ -89,9 +93,30 @@
       ['Rest','A rest is a space in time where you leave out the clap.']
     ],
     'Input':[
-      ['Solo','Use this for one melody at a time, sung or played. For a rhythm, choose Percussion before recording.'],
-      ['Voice + guitar','Sing a clear melody above a line of lower, individually picked notes. The app tries to follow both. Chords and similar pitches can confuse it.'],
-      ['Part','A part is one performer’s line. Choose Voice or Guitar to hear that line alone, or Both to hear them together.']
+      ['Single part','Follow one melody, sung or played. For a rhythm, choose Percussion before recording.'],
+      ['Multiple parts','Follow up to four lines of music played at once. Try two people singing different notes. Auto works without knowing who plays what.'],
+      ['Full score','A part is one line of music. The full score lines them up so you can see which notes sound together. Tap a part to play or edit it alone.']
+    ],
+    'Project tracks':[
+      ['Track','A row of sound. Put a piano on one row and a singer on another to hear both at once.'],
+      ['Timeline','Time runs from left to right. Sounds above each other happen together. Drag across a row to choose a passage.'],
+      ['Splice','Join recordings by replacing or inserting a short passage. You can listen before saving.'],
+      ['Project score','Edit the music for each track. Studio keeps the source performance. History holds your saved versions.']
+    ],
+    'Track settings':[
+      ['Pan','Move the sound between the left and right speakers. Zero puts it in the middle.'],
+      ['Tone & stereo','Low adds weight to bass notes. Mid brings voices forward. High adds brightness. Each step is one decibel, a small change in sound level.']
+    ],
+    'Review splice':[
+      ['Fit to selection','Speed up or slow down the new clip to fill exactly the space you picked.'],
+      ['Fade (ms)','A fade brings the new sound in gently. The unit is one thousandth of a second. Try 30 for a quick blend.'],
+      ['Pitch','To tune a performance, the app compares the pitches in the two clips and adjusts the recorded sound.']
+    ],
+    'Instrument hints':[
+      ['Auto','Start here. The app listens for pitches moving together over time. If the results sound mixed up, give it a clue.'],
+      ['Number of parts','Choose how many lines to look for. Two people playing the very same notes may sound like one.'],
+      ['Instrument hints','Name any sounds you recognize. For instance, a flute tends to hold a steady note while a plucked guitar fades. Leave the rest on Auto.'],
+      ['Find parts','Try again on the original recording. Each try saves a new score. You can play each written part alone. Play original always plays the whole recording.']
     ],
     'Pitch':[
       ['Pitch','How high or low a sound is. On a piano the notes get higher as you move right.'],
@@ -293,7 +318,7 @@
   function panel() {
     var box=$('body');
     annotate($('panelTitle'));
-    list(box,'option,button:not(.g-info),strong,.choice span:not(.g-zh),h3,a',annotate);
+    list(box,'option,summary,button:not(.g-info),strong,.choice span:not(.g-zh),h3,a',annotate);
     list(box,'label',function(label){
       var field=label.querySelector('input,select');
       var name=direct(label) || (label.querySelector('span') && direct(label.querySelector('span')));
@@ -309,7 +334,7 @@
     });
     var title=$('panelTitle'), topic=direct(title);
     if (/^Share /.test(topic)) topic='MusicXML';
-    if (['MusicXML','Fix audio','Playback style'].indexOf(topic)!==-1 && !title.querySelector('.g-info')) {
+    if (['MusicXML','Fix audio','Playback style','Instrument hints','Project tracks','Review splice','Track settings'].indexOf(topic)!==-1 && !title.querySelector('.g-info')) {
       title.appendChild(info(topic));
     }
     title.classList.toggle('g-explained',!!title.querySelector('.g-info'));
@@ -319,7 +344,7 @@
     var full=!records, updatePanel=full, updateScore=full;
     if (full) {
       document.documentElement.classList.toggle('g-dual',dual);
-      list(document,'#workspaces button > span,#followStop,#clefMenu span,#historyHeading,nav [aria-pressed],.inputs .micro,#single,#mixed,#source,#hz,#recLabel,#import,#parts button,#kind,#meta,#count,#hint,#playLabel,#fix,#originalLabel,#studio,#ask,#demo span:not(.g-zh),#tour button,#tour h3,#soundNotice button',annotate);
+      list(document,'#workspaces button > span,#followStop,#clefMenu span,#tracks>span,#historyHeading,nav [aria-pressed],.inputs .micro,#single,#mixed,#partSetup > span,#recheck,#source,#hz,#recLabel,#import,#kind,#meta,#count,#hint,#playLabel,#fix,#originalLabel,#studio,#ask,#demo span:not(.g-zh),#tour button,#tour h3,#soundNotice button',annotate);
     } else records.forEach(function(r){
       var n=r.target;
       if (n.id==='panelTitle' || $('body').contains(n)) updatePanel=true;

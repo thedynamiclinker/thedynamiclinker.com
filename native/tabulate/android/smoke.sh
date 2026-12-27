@@ -6,7 +6,9 @@ tools="$ANDROID_HOME/build-tools/35.0.0"
 platform="$ANDROID_HOME/platforms/android-35/android.jar"
 tmp=$(mktemp -d "$PWD/build/smoke.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp"/{classes,dex}
+mkdir -p "$tmp"/{classes,dex,host}
+javac -source 8 -target 8 -Xlint:-options -d "$tmp/host" android/src/AudioAgent.java android/tests/AudioAgentTest.java
+java -cp "$tmp/host" org.ld0.tabulate.AudioAgentTest
 javac -source 8 -target 8 -Xlint:-options -bootclasspath "$platform:$tools/core-lambda-stubs.jar" \
     -d "$tmp/classes" android/tests/CaptureTest.java
 "$tools/d8" --min-api 23 --lib "$platform" --output "$tmp/dex" "$tmp"/classes/org/ld0/tabulate/test/*.class

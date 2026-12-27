@@ -5,6 +5,7 @@
   var android = window.TabulatePlan;
   var apple = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tabulatePlan;
   var serial = 0, active, pending, info, part, box, model = '';
+  try{model=localStorage.getItem('tabulate.model')||'';}catch(ignore){}
   var instructions = 'Review this one-part transcription from Tabulate. You have notes and timing only. ' +
     'Suggest tempo, rhythmic grouping, and up to three specific edits by note number. Explain uncertain guesses. ' +
     'For pitched music suggest a likely key and scale. For percussion discuss timing only. ' +
@@ -35,7 +36,7 @@
       if (!percussion) row.push(Math.round(n.midi));
       return row;
     });
-    return JSON.stringify({part:percussion ? 'percussion' : part.mode === 'guitar' ? 'guitar' : 'melody',
+    return JSON.stringify({part:percussion ? 'percussion' : part.instrument && part.instrument !== 'auto' ? part.instrument : part.mode === 'guitar' ? 'guitar' : 'melody',
       bpm:Math.round(part.bpm || 120), columns:percussion ? ['onsetMs','lengthMs'] : ['onsetMs','lengthMs','midi'],
       events:rows});
   }
@@ -130,7 +131,7 @@
       if (!models.length) button('Load models',function () { call('textModels'); },'primary');
       else {
         if (!models.some(function (m) { return m.slug === model; })) model=models[0].slug;
-        choices('Model',models.map(function (m) {return {label:m.display || m.slug,id:m.slug};}),model,function (id) { model=id; });
+        choices('Model',models.map(function (m) {return {label:m.display || m.slug,id:m.slug};}),model,function (id) { model=id;try{localStorage.setItem('tabulate.model',id);}catch(ignore){} });
         append('p',part.plan?'Send your instructions, notes and times to the selected model for an edit plan. Audio stays on your device. This can use plan limits or credits.':'Review sends timing, tempo and pitches for this part only. Audio and other takes stay on this device. Reviews and tests can use plan limits or credits.');
         if (part.notes.length || part.plan) button(part.plan?'Request audio edits':'Send notes for review',function () {
           var input=promptData();

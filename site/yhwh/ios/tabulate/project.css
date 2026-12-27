@@ -1,0 +1,53 @@
+#tracks{width:100%;min-height:47px;padding:5px 10px;color:#274638;background:#e6efe4;border:1px solid #c2d4c5;justify-content:flex-start;margin:9px 0;font-size:15px;text-align:left}
+#tracks>small{margin-left:auto;font-size:12px;line-height:1.2;color:#456154;text-align:right;max-width:40%;white-space:normal}
+#tracks>i{display:block;width:7px;height:7px;border-top:1.6px solid;border-right:1.6px solid;transform:rotate(45deg);margin:0 3px 0 8px}
+#tracks>svg{width:20px;margin-right:8px;flex-shrink:0}
+#workspaces svg{flex-shrink:0}
+#panel.mixPanel{max-width:620px;overscroll-behavior:contain}
+#panel.mixPanel>div:first-child{margin-bottom:6px}
+#body .mixDesk{overflow-wrap:anywhere}
+#body .mixDesk .mixHeading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+#body .mixHeading strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#body .mixHeading small,#body .mixFile small{font:12px monospace;color:#647165;white-space:nowrap}
+#body .mixDesk .mixRow{display:flex;gap:8px;align-items:stretch;margin:8px 0 0}
+#body .mixDesk .mixRow>*{flex:1;min-width:0;width:0;margin:0;padding:6px;font-size:15px}
+#body .mixRow label{display:flex;flex-direction:column;justify-content:space-between;padding:0;font-size:13px}
+#body .mixDesk input[type=text],#body .mixDesk input[type=number]{display:block;margin:4px 0 0;width:100%;padding:9px 12px;border:1px solid #ccc3ae;border-radius:9px;font:16px -apple-system,BlinkMacSystemFont,sans-serif;background:#fffdf8;color:#22372e}
+#body .mixDesk .timeline input[type=number]{padding:5px;margin:0;font-size:14px}
+#body .mixDesk select{min-width:0;max-width:100%;text-overflow:ellipsis;background-color:#fffdf8}
+#body .mixDesk button.warm{background:#f7e5c6;border-color:#eacda2;color:#7d391d}
+#body .mixDesk button.mixBack{min-height:41px;font-size:14px;margin:6px auto 0;color:#385a4c}
+#body .mixDesk button.danger{color:#a33820}
+#body .mixDesk .mixTrim{margin-top:13px;border-radius:12px;background:#eee9dc;padding:10px 12px}
+#body .mixTrim summary{cursor:pointer;color:#315244;font-size:15px;font-weight:600;min-height:24px}
+#body .mixDesk .mixTitle{display:block;color:#426450;font-weight:500;font-size:14px;line-height:1.4}
+#body .mixDesk .sub{margin:8px 0;font-size:14px;line-height:1.4}
+#body .mixDesk .mixReport:empty{display:none}
+#body .mixReport{position:sticky;top:-3px;z-index:3;background:#e7efe0;border-radius:9px;color:#234a39;font-weight:600;padding:7px 10px;margin:3px 0 9px;font-size:14px;text-align:center}
+#body .mixReport.danger{background:#fce8db;color:#912f1d}
+.mixFile{padding:12px 0;border-top:1px solid #dcd4c2}
+.mixFile strong,.mixFile small{display:block}
+#mixStaff{max-height:43vh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#mixStaff svg{display:block;width:100%;height:auto;stroke:none;fill:#223028;margin:0}
+#mixStaff .tone{cursor:pointer;touch-action:none}
+#mixStaff .tone.phrase-selected rect{fill:#fea86444;stroke:#a74221;stroke-width:1}
+#mixStaff .tone.playing{fill:#9f3f24}
+#historyView .tk-actions{flex-wrap:wrap;gap:4px}
+#historyView .tk-actions .take-mix{flex:1;min-width:65px}
+@media(max-width:415px){
+ #workspaces button{padding:0 2px;font-size:15px}
+ #workspaces svg{width:16px;height:16px;margin-right:4px}
+ #panel.mixPanel{padding:13px}
+ #panel.mixPanel h2{font-size:26px}
+ #body .mixDesk .mixRow button{padding:6px 4px;font-size:14px}
+ #historyView .tk-actions:has(.take-mix) button svg{display:none}
+}
+@media(max-width:364px){
+ #workspaces svg{display:none}
+ #workspaces button{font-size:14px}
+ #tracks{padding:5px;font-size:14px}
+ #tracks svg{margin-right:4px}
+}
+@media print{#tracks{display:none!important}}
+#body .mixTrim input[type=range]{width:100%;display:block;accent-color:#ab4225;min-height:30px;cursor:pointer}
+.mixTrim output{float:right;color:#914526;font-variant-numeric:tabular-nums}

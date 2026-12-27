@@ -41,7 +41,7 @@
 #previewScore svg{display:block;width:100%;height:auto;stroke:none;fill:#222b27;margin:0}
 #previewScore .tone{cursor:default}
 #body .preview input,#body .mix input[type=range]{display:block;min-height:32px;width:100%;accent-color:#ab4023;margin:3px 0}
-#body .request{white-space:pre-wrap;min-height:105px;font:16px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+#body .request,#body .planReply{white-space:pre-wrap;min-height:105px;font:16px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
 #body .planChanges{max-height:115px;overflow:auto;white-space:pre-wrap;font:14px/1.5 monospace}
 #tour{background:#e2ebdb;border:1px solid #c7d5be;padding:9px 15px 14px;border-radius:15px;color:#293d31;margin:0 0 15px;scroll-margin-top:8px}
 #tour .micro{color:#405746}
@@ -52,3 +52,28 @@
 #tour #endTour{min-height:32px;font-size:12px;padding:0}
 .tourTarget{outline:2px solid #c86532;outline-offset:2px}
 @media(max-width:370px){#tour button{font-size:13px;padding:0 8px}}
+#body .fixStatus{margin:9px 0 5px;line-height:1.35;font-size:13px}
+#body .fixSource{padding:10px 12px;background:#edf1e5;border-radius:11px;color:#304c3d;overflow-wrap:anywhere}
+.fixSource strong,.fixSource small{display:block;line-height:1.35}
+.fixSource strong{font-size:14px}
+.fixSource small{font-size:13px;margin-top:1px}
+.fixSubmit{display:flex;align-items:stretch;gap:7px;margin-top:12px}
+#body .fixSubmit button{margin:0}
+#body .fixSubmit .primary{flex:1}
+#body .fixSubmit #fixSettings{padding:0;width:46px;flex:none;border:1px solid #bbb6a8}
+#fixSettings svg{margin:0;width:22px;height:22px}
+#fixSettings[aria-expanded=true]{background:#f4e5ce}
+#body .fixPrefs{padding:12px;border-radius:13px;background:#f3eee1;margin:8px 0;overflow-wrap:anywhere}
+#body .fixPrefs .sub{font-size:13px;margin:6px 0}
+#body .fixPrefs input{display:block;width:100%;margin-top:4px;border:1px solid #c1bcad;border-radius:8px;background:#fffcf3;padding:10px}
+#body .fixPrefs textarea{display:block;margin:10px 0;font-size:14px;white-space:pre-wrap;min-height:88px;max-height:170px}
+#body .fixPrefs .bare{display:inline-flex;padding:0 6px;color:#9e381c;font-size:14px}
+#body .fixPrefs label:first-child{margin-top:0}
+#body label.fixAttach{cursor:pointer;min-height:42px;margin-top:3px}
+#body .fixLog{border-top:1px solid #ddd4c1;color:#3a544a;font-size:14px;margin:3px 0}
+#body .fixLog .fixLog{border-color:#e9e4d5}
+.fixLog summary{padding:11px 0;font-weight:600;cursor:pointer}
+#body .fixLog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 monospace;max-height:220px;background:#eeeee4;padding:10px;overflow:auto;border-radius:9px}
+#body .fixLog p{margin:4px 0;line-height:1.4}
+#body .fixResult{font-size:15px;line-height:1.45;color:#243b2e}
+#body .mix select{display:block;width:100%;margin:6px 0;max-width:100%}

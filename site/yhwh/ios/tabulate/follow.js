@@ -66,17 +66,17 @@
         top=Math.min(last.top,top);bottom=Math.max(last.bottom,bottom);
       });
       if(!last)return;
-      // Keep simultaneous duet notes visible as a pair when they fit.
+      // Keep simultaneous notes visible together when they fit.
       if(bottom-top>pane.height-8){top=last.top;bottom=last.bottom;}
       if(top<pane.top+4 || bottom>pane.bottom-4){
         var start=box.scrollTop;
-        box.scrollTop+=Math.round((top+bottom)/2-pane.top-pane.height*.42);
+        box.scrollTop+=Math.round((top+bottom)/2-pane.top-pane.height*(active.length>1 ? .5 : .42));
         top-=box.scrollTop-start;bottom-=box.scrollTop-start;
       }
       if(options.local)return;
       var tabs=document.getElementById('workspaces'), view=root.visualViewport;
       var ceiling=(view?view.offsetTop:0)+tabs.offsetHeight+6;
-      var floor=(view?view.offsetTop+view.height:root.innerHeight)-6;
+      var floor=(view?view.offsetTop+view.height:root.innerHeight)-6-(root.Tour && root.Tour.inset?root.Tour.inset():0);
       // Reposition the page only if necessary, leaving easy access to Stop.
       if(top<ceiling || bottom>floor || pane.top<ceiling-1 || pane.bottom>floor+1){
         var room=floor-ceiling, margin=Math.min(46,Math.max(0,room-pane.height));

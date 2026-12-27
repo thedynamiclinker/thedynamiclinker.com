@@ -51,8 +51,7 @@
   }
   function line(item){
     if (!item.parts) return item.notes||[];
-    var voice=item.parts.voice.notes;
-    return voice.length ? voice : item.parts.guitar.notes;
+    return Parts.first(item.parts);
   }
   function firstFive(notes,drums){
     return notes.slice(0,5).map(function(n){return drums?'×':Tab.name(n.midi);}).join('  ');
@@ -75,7 +74,8 @@
   function index(t) {
     var notes=firstFive(line(t),t.mode==='percussion'), date=stamp(t.date), key=kind(t);
     var search=[t.title,notes,notes.replace(/\d/g,''),date,key,t.demo?'Moonlight Sonata':'',
-      t.parts?'voice guitar duet':t.mode,t.project?'project':'',t.star?'starred':'',length(t)];
+      t.parts?'multiple parts '+Parts.ids(t.parts).map(function(id){return term(Parts.name(t,id));}).join(' '):t.mode,t.project?'project':'',t.star?'starred':'',length(t)];
+    if(t.arrangement)t.arrangement.tracks.concat(t.arrangement.sources).forEach(function(a){search.push(a.title||a.name||'');});
     return {take:t,notes:notes,date:date,key:key,search:search.map(normalize)};
   }
   function setStar(star,t){
@@ -257,11 +257,12 @@
       var details=el(row,'div','tk-details');
       el(details,'span','tk-date',entry.date);
       if (entry.key) el(details,'span','tk-key',entry.key).title='Estimated key';
-      if (t.parts) el(details,'span','',term('Voice + guitar'));
+      if (t.parts) el(details,'span','',term(Parts.ids(t.parts).length+' parts'));
       if (t.demo) el(details,'span','',term('Moonlight Sonata'));
       var actions=el(row,'div','tk-actions');
       if(t.audioId) button(actions,'take-original','Original',function(){api.open(t,'original');},'wave');
       else el(actions,'small','take-noaudio',term('Score only')).title='No original recording is attached';
+      if (t.arrangement || (t.guides && t.guides.length))button(actions,'take-mix','Tracks',function(){api.open(t,'tracks');},'wave');
       if(line(t).length)button(actions,'take-play','Play score',function(){api.open(t,'play');},'play');
       else el(actions,'small','take-noaudio','No notes heard');
       var more=el(row,'div','tk-edit');
