@@ -80,7 +80,8 @@ async function playOriginal(page, wav, trigger = page.locator('#original')) {
     const sound = window.lastBuffer;
     const input = new DataView(Uint8Array.from(atob(base64), c => c.charCodeAt(0)).buffer);
     const channels = input.getUint16(22, true), frames = input.getUint32(40, true) / (2 * channels);
-    if (sound.numberOfChannels !== channels || sound.length !== frames) return 'Different channels or frame count';
+    if (sound.numberOfChannels !== channels || sound.length !== frames)
+      return 'Playback ' + sound.numberOfChannels + 'x' + sound.length + ', expected ' + channels + 'x' + frames;
     for (let c = 0; c < channels; c++) {
       const output = sound.getChannelData(c);
       for (let i = 0; i < frames; i++) {
@@ -186,6 +187,23 @@ async function run() {
     assert.deepEqual(second.notes.map(n => n.midi), [67, 69, 71]);
     await page.reload();
     await checkFile(page, second, stereo);
+    await playOriginal(page, stereo);
+    // Reproduce the file-origin race with a one-read-old local index.
+    // Keep IndexedDB untouched and require the same loaded take and samples.
+    await page.addInitScript(stale => {
+      const read = Storage.prototype.getItem;
+      Storage.prototype.getItem = function(key) {
+        if (this === localStorage && key === 'tabulate.v1' && JSON.parse(read.call(sessionStorage,key)).takes.length === 2) {
+          Storage.prototype.getItem = read;
+          window.staleRead = true;
+          return stale;
+        }
+        return read.call(this,key);
+      };
+    }, JSON.stringify({serial:1,takes:[edited]}));
+    await page.reload();
+    assert.equal(await page.evaluate(() => window.staleRead), true);
+    await page.locator('#kind').filter({hasText:'Take 2'}).waitFor();
     await playOriginal(page, stereo);
     await page.click('#share');
     const download = page.waitForEvent('download');
