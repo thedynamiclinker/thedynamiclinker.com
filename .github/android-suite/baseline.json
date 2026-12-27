@@ -18,10 +18,10 @@
   "board": {
     "file": "weboard.apk",
     "package": "org.weboard.ime.preview",
-    "version": "1.15.3",
-    "code": 134,
+    "version": "1.16.0",
+    "code": 136,
     "signer": "1b23f541f412bfd212633af47385eb7f93ec261ccefab2827cfa267b0efc4190",
-    "sha256": "1bc9c423dd64b8fb997c60fbde055996d92b868f644853690fd53a154393d33b"
+    "sha256": "89f55f4240b74be8e7c3f28454185b31e3ca5f811e575ed9b4a9767aa7d42d02"
   },
   "cloud": {
     "file": "yhwh-cloud.apk",
