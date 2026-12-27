@@ -29,6 +29,23 @@ public final class CaptureTest extends Instrumentation {
         return null;
     }
 
+    // A command submitted to the initial blank document can lose its callback
+    // during navigation. Wait for the packaged document on the UI thread.
+    private void waitForDocument() {
+        long deadline = SystemClock.elapsedRealtime() + 45000;
+        String[] url = new String[1];
+        int[] progress = new int[1];
+        while (SystemClock.elapsedRealtime() < deadline) {
+            runOnMainSync(() -> {
+                url[0] = page.getUrl();
+                progress[0] = page.getProgress();
+            });
+            if ("file:///android_asset/index.html".equals(url[0]) && progress[0] == 100) return;
+            SystemClock.sleep(150);
+        }
+        throw new AssertionError("Document never loaded. URL " + url[0] + ", progress " + progress[0]);
+    }
+
     private String js(String code) throws InterruptedException {
         CountDownLatch received = new CountDownLatch(1);
         String[] result = new String[1];
@@ -36,12 +53,12 @@ public final class CaptureTest extends Instrumentation {
             result[0] = value;
             received.countDown();
         }));
-        if (!received.await(5, TimeUnit.SECONDS)) throw new AssertionError("WebView timed out");
+        if (!received.await(20, TimeUnit.SECONDS)) throw new AssertionError("No response for " + code);
         return result[0];
     }
 
     private void await(String expression) throws InterruptedException {
-        long deadline = SystemClock.elapsedRealtime() + 15000;
+        long deadline = SystemClock.elapsedRealtime() + 30000;
         while (SystemClock.elapsedRealtime() < deadline) {
             if ("true".equals(js("Boolean(" + expression + ")"))) return;
             SystemClock.sleep(150);
@@ -58,6 +75,7 @@ public final class CaptureTest extends Instrumentation {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
             runOnMainSync(() -> page = find(activity.getWindow().getDecorView()));
             if (page == null) throw new AssertionError("No WebView");
+            waitForDocument();
             await("window.TabulatePlan && window.TabulateAndroid && typeof window.tabulateInput === 'function' && document.getElementById('record')");
             js("(function(){var original = window.tabulateInput;" +
                     "var s = window.checkInput = {chunks:0};" +
