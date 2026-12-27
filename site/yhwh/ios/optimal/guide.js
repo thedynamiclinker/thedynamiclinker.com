@@ -266,15 +266,19 @@ const Guide=(()=>{
        '<p class="gfootnote">The .optimal copy keeps the artwork and single-layer settings. Keep the ZIP for your chosen layer assignments.</p>','Review email with ZIP'],
      mail:()=>{
        const q=letters[zh]||Letter.make(d,zh);
-       return [heading('Ask for a sample',`Your email app will open with <b>${esc(d.tag)}.zip</b>. Check the recipient and attachment before sending.`)+
+       const file='<b>'+esc(d.tag)+'.zip</b>';
+       return [heading('Ask for a sample',window.Native?
+         `Your email app will open with ${file}. Check the recipient and attachment before sending.`:
+         `Save ${file} to Files first. Open the email draft, attach the ZIP yourself and review the recipient before sending.`)+
+         (window.Native?'':button('zip','Save mill ZIP','deep gw'))+
          pair(button('english','English',zh?'':'on'),button('chinese','中文',zh?'on':''))+
          button('factories','Factories · Copy addresses','gw')+
          input('mail-to','Mill email · change as needed',esc(to),'email','maxlength="254" autocomplete="off"')+
          `<p class="gfootnote">The suggested address is LennyLamb’s general contact. Ask whether they accept custom work, or enter your own mill.</p>`+
          input('mail-sub','Subject',esc(q.subject),'text','maxlength="250"')+
          `<label>Message<textarea id="mail-body" rows="12" maxlength="5500">${esc(q.message)}</textarea></label>`+
-         pair(button('copy','Copy message'),button('zip','Save ZIP'))+link('wrap','LennyLamb wholesale')+
-         '<p class="gfootnote">If your email app skips a field, paste the message or attach the saved ZIP. Nothing goes out until you send it.</p>','Choose email app'];
+         (window.Native?pair(button('copy','Copy message'),button('zip','Save ZIP')):button('copy','Copy message','gw'))+link('wrap','LennyLamb wholesale')+
+         '<p class="gfootnote">If your email app skips a field, paste the message or attach the saved ZIP. Nothing goes out until you send it.</p>',window.Native?'Choose email app':'Open email draft'];
      },
      proof:()=>[heading('Check the picture in cloth','These services weave your artwork using their own materials and structures. Choose a mill sample to test the actual wrap construction.')+
        figure('One yard of Morris artwork')+
@@ -348,6 +352,11 @@ const Guide=(()=>{
              const q=letters[zh];
              if(to&&!$('mail-to').checkValidity())return api.message('Check the address or clear it to choose in your email app.');
              if(!q.subject.trim()||!q.message.trim())return api.message('Enter a subject and message first.');
+             if(!window.Native){
+               const recipient=encodeURIComponent(to).replace('%40','@');
+               location.href='mailto:'+recipient+'?subject='+encodeURIComponent(q.subject)+'&body='+encodeURIComponent(q.message);
+               return;
+             }
              return api.busy('Attaching the ZIP…',()=>exportFile('zip',{to,...q}));
            }
          }
