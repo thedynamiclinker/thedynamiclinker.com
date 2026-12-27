@@ -35,6 +35,7 @@ jobs:
           node tests/pitch.js
           node tests/music.cjs
           node tests/score.cjs
+          node tests/duet.cjs
           bash android/build.sh
       - uses: actions/upload-artifact@v4
         with:

@@ -34,6 +34,7 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> picker;
     private String pendingXml;
     private Capture capture;
+    private ChatAssistant account;
     private boolean foreground, requesting, startPending;
 
     @Override public void onCreate(Bundle state) {
@@ -75,6 +76,8 @@ public final class MainActivity extends Activity {
             }
         });
         page.addJavascriptInterface(new Bridge(), "TabulateAndroid");
+        account = ChatAssistant.attach(this, page);
+        page.addJavascriptInterface(account, "TabulatePlan");
         page.loadUrl("file:///android_asset/index.html");
     }
 
@@ -248,11 +251,13 @@ public final class MainActivity extends Activity {
         super.onResume();
         foreground = true;
         page.onResume();
+        account.onResume(this);
         begin();
     }
 
     @Override protected void onPause() {
         foreground = false;
+        account.onPause(this);
         if (capture != null) stopInput();
         page.onPause();
         super.onPause();
@@ -262,6 +267,8 @@ public final class MainActivity extends Activity {
         if (capture != null) capture.stopping = true;
         if (picker != null) picker.onReceiveValue(null);
         page.removeJavascriptInterface("TabulateAndroid");
+        account.detach(this);
+        page.removeJavascriptInterface("TabulatePlan");
         ((FrameLayout)page.getParent()).removeView(page);
         page.destroy();
         page = null;

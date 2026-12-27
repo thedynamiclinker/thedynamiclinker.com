@@ -34,6 +34,17 @@ xcrun --sdk "$sdk" clang -target "$target" -isysroot "$(xcrun --sdk "$sdk" --sho
     -framework UIKit -framework CoreGraphics -framework WebKit -framework AVFoundation -framework Foundation \
     ios/Tabulate.m -o "$app/Tabulate"
 test "$(lipo -archs "$app/Tabulate")" = "$arch"
+framework="$app/Frameworks/TabulateAccount.framework"
+mkdir -p "$framework"
+cp ios/AccountInfo.plist "$framework/Info.plist"
+plutil -replace CFBundleSupportedPlatforms.0 -string "$platform" "$framework/Info.plist"
+planTarget="${target/ios12.0/ios15.0}"
+xcrun --sdk "$sdk" swiftc -swift-version 5 -parse-as-library -emit-library -module-name TabulateAccount \
+    -target "$planTarget" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" -Osize \
+    -Xlinker -install_name -Xlinker @rpath/TabulateAccount.framework/TabulateAccount \
+    ios/TabulateAccount.swift ios/LoopbackSignIn.swift ios/PlanBridge.swift -o "$framework/TabulateAccount"
+codesign --force --sign - --timestamp=none "$framework"
+codesign --verify --strict "$framework"
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict "$app"
 if [[ "$sdk" = iphoneos ]]; then

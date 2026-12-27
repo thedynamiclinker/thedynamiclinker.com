@@ -16,6 +16,10 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
     return [data base64EncodedStringWithOptions:0];
 }
 
+@protocol AccountHandler <WKScriptMessageHandler>
+- (instancetype)initWithPresenter:(UIViewController *)presenter;
+@end
+
 // WKUserContentController owns its script handlers.
 @interface TabulateBridge : NSObject <WKScriptMessageHandler>
 @property (nonatomic, weak) id<WKScriptMessageHandler> target;
@@ -54,6 +58,15 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
     TabulateBridge *bridge = [TabulateBridge new];
     bridge.target = self;
     [config.userContentController addScriptMessageHandler:bridge name:@"tabulate"];
+    if (@available(iOS 15.0, *)) {
+        NSURL *url = [NSBundle.mainBundle.privateFrameworksURL URLByAppendingPathComponent:@"TabulateAccount.framework"];
+        NSBundle *bundle = [NSBundle bundleWithURL:url];
+        if ([bundle loadAndReturnError:nil]) {
+            Class handler = NSClassFromString(@"TabulateAccount");
+            id<AccountHandler> account = [(id<AccountHandler>)[handler alloc] initWithPresenter:self];
+            if (account) [config.userContentController addScriptMessageHandler:account name:@"tabulatePlan"];
+        }
+    }
     self.page = [[WKWebView alloc] initWithFrame:CGRectZero configuration:config];
     self.page.navigationDelegate = self;
     self.page.opaque = NO;

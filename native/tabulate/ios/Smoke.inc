@@ -7,7 +7,7 @@
 
 - (void)webView:(WKWebView *)view didFinishNavigation:(WKNavigation *)navigation {
     if (![NSProcessInfo.processInfo.arguments containsObject:@"--smoke"]) return;
-    [view evaluateJavaScript:@"document.getElementById('record').click()" completionHandler:^(id value, NSError *error) {
+    [view evaluateJavaScript:@"if (!window.webkit.messageHandlers.tabulatePlan) throw new Error('Account module did not load');document.getElementById('record').click()" completionHandler:^(id value, NSError *error) {
         if (error) [self saveResult:error.localizedDescription];
     }];
 }

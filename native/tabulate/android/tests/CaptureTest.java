@@ -58,7 +58,7 @@ public final class CaptureTest extends Instrumentation {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
             runOnMainSync(() -> page = find(activity.getWindow().getDecorView()));
             if (page == null) throw new AssertionError("No WebView");
-            await("window.TabulateAndroid && typeof window.tabulateInput === 'function' && document.getElementById('record')");
+            await("window.TabulatePlan && window.TabulateAndroid && typeof window.tabulateInput === 'function' && document.getElementById('record')");
             js("(function(){var original = window.tabulateInput;" +
                     "var s = window.checkInput = {chunks:0};" +
                     "window.tabulateInput=function(k,v){" +

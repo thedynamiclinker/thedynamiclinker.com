@@ -103,3 +103,23 @@ nav button svg{width:17px;height:17px;margin-right:5px}
 @media(max-width:415px){nav button svg{display:none}}
 @media(max-width:355px){nav button{font-size:13px}}
 @media(min-width:600px){nav button{font-size:16px}}
+#account{min-width:36px;padding:0 5px}
+#account svg{margin:0;width:23px;height:23px}
+#help{padding:0;min-width:34px}
+.inputs{background:#1f2e2a;border-radius:17px 17px 0 0;padding:6px 10px 4px 18px;border-bottom:1px solid #ffffff26}
+.inputs button,#parts button{font-size:14px;min-height:39px;border:0;border-radius:9px;padding:0 12px}
+.inputs .micro{color:#c4d2c3;margin-right:auto}
+.inputs button{color:#c7d2c5}
+.inputs button[aria-pressed=true]{background:#42554b;color:white}
+.inputs small{color:#ffbe75;margin-left:7px;font-size:10px;letter-spacing:.8px;text-transform:uppercase}
+.screen{border-radius:0 0 17px 17px;box-shadow:none;padding-top:14px}
+#parts{border-bottom:1px solid #ded9cc;padding:10px 0 8px}
+#parts button{flex:1}
+#parts button[aria-pressed=true]{background:#eae4d6}
+#body .danger{white-space:normal}
+#meta{text-transform:none}
+#body button{white-space:normal}
+#body .entry{white-space:nowrap}
+@media(max-width:380px){#takes{padding:0 7px}#takes svg{display:none}.inputs{padding-left:12px}.inputs button{padding:0 9px}.inputs small{font-size:9px}}
+@media(max-height:710px){.inputs button{min-height:33px}.scope{height:55px}.screen{padding-top:9px}}
+@media print{#account,#parts{display:none!important}}

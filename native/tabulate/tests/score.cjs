@@ -60,3 +60,62 @@ assert.ok(height(420)>height(1000));
 assert.match(inspect([],'sheet',1),/<rest measure="yes"/);
 render([]);
 console.log('Score and MusicXML checks passed for both pitched and percussion parts.');
+
+// The vocal starts one quarter later, then shares attacks with the guitar.
+// There is an extra sixteenth in just the guitar and a tied final vocal note.
+const voice = [note(66, 9.5, .5),note(67,10,.5),note(65,10.5,2.75)];
+const guitar = [note(40,9,.125),note(45,9.125,.375),note(45,9.5,.5),note(48,10,.5),note(46,10.5,.5)];
+const snapshot=JSON.stringify({voice,guitar});
+function checkDuet(v,g,count,width) {
+  const doc=Score.duetXml(v,g,120,'V & G');
+  assert.match(doc, /<work-title>V &amp; G<\/work-title>/);
+  assert.match(doc, /<part-name>Voice<\/part-name>[\s\S]*<part-name>Guitar<\/part-name>/);
+  assert.equal((doc.match(/<sound tempo="120"/g)||[]).length,1);
+  const parts=doc.match(/<part id="P[12]">[\s\S]*?<\/part>/g);
+  assert.equal(parts.length,2);
+  for(const part of parts) {
+    const mm=part.match(/<measure number="\d+">[\s\S]*?<\/measure>/g);
+    assert.equal(mm.length,count);
+    for(const bar of mm) {
+      const durations=[...bar.matchAll(/<duration>(\d+)<\/duration>/g)];
+      assert.equal(durations.reduce((sum,m)=>sum+Number(m[1]),0),16);
+    }
+  }
+  const el={clientWidth:width};
+  let edit;
+  Score.duet(el,v,g,120,(track,index)=>{edit=[track,index];});
+  const svg=el.innerHTML;
+  assert.doesNotMatch(svg,/NaN|Infinity|undefined/);
+  assert.equal((svg.match(/class="tone"/g)||[]).length,v.length+g.length);
+  for (const [id,track] of [['voice',v],['guitar',g]]) {
+    track.forEach((_,i)=>{
+      assert.ok(svg.includes('id="'+id+i+'"'));
+      const target={getAttribute:k=>k==='data-note'?String(i):id};
+      const ev={target,preventDefault(){}};
+      el.onclick(ev);
+      assert.deepEqual(edit,[id,i]);
+      edit=null;
+      el.onkeydown({...ev,key:'Enter'});
+      assert.deepEqual(edit,[id,i]);
+    });
+  }
+  return {parts,svg};
+}
+for (const width of [260,370,820]) {
+  const {parts,svg}=checkDuet(voice,guitar,3,width);
+  assert.match(parts[0],/<note><rest\/><duration>4<\/duration>/);
+  assert.match(parts[1],/<note><pitch><step>E<\/step><octave>2/);
+  assert.equal((parts[1].match(/<rest measure="yes"/g)||[]).length,2);
+  // Compare note anchors in the shared staff coordinate system.
+  function x(id) {
+    const first=svg.split('id="'+id+'"')[1].split('translate(');
+    return Number(first[2].split(' ')[0]);
+  }
+  for(let i=0;i<3;i++) assert.equal(x('voice'+i),x('guitar'+(i+2)));
+}
+assert.equal((checkDuet(voice,[],2,310).parts[1].match(/<rest measure="yes"/g)||[]).length,2);
+checkDuet([],guitar,1,310);
+checkDuet([],[],1,310);
+checkDuet(dense,across,6,270);
+assert.equal(JSON.stringify({voice,guitar}),snapshot);
+console.log('Aligned voice and guitar, independent editing and multipart MusicXML passed.');

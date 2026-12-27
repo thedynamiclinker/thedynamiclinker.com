@@ -95,6 +95,7 @@ final class Capture extends Thread {
         byte[] bytes = new byte[PACKET];
         int filled = 0;
         long lastData = SystemClock.elapsedRealtime(), check = lastData + 500;
+        long origin = lastData, frames = 0;
         while (!stopping) {
             int n = input.read(bytes, filled, PACKET - filled, AudioRecord.READ_NON_BLOCKING);
             long now = SystemClock.elapsedRealtime();
@@ -109,7 +110,14 @@ final class Capture extends Thread {
                 SystemClock.sleep(6);
                 continue;
             }
-            lastData = now;
+            // Some devices (including a virtual microphone without a host
+            // sound card) can deliver initial buffered PCM in a tight loop.
+            // Keep the producer within two packets of real time so a burst
+            // cannot flood WebView before its first callback is delivered.
+            frames += n / 2;
+            long ahead = origin + (frames - PACKET) * 1000L / rate - now;
+            if (ahead > 0) SystemClock.sleep(ahead);
+            lastData = SystemClock.elapsedRealtime();
             filled += n;
             if (filled == PACKET) {
                 if (queued.get() >= 24) return "Audio processing fell behind. Close other apps and try a shorter take.";

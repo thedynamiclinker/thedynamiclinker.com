@@ -1,5 +1,5 @@
-var cacheName = 'tabulate-1.0.0-v1';
-var assets = ['./','./index.html','./app.js','./tab.js','./music.js','./score.js','./pitch.js','./tab.css','./apple-touch-icon.png','./pick.svg','./icon.png','./app.webmanifest'];
+var cacheName = 'tabulate-1.0.0-v2';
+var assets = ['./','./index.html','./app.js','./duet.js','./account.js','./tab.js','./music.js','./score.js','./pitch.js','./tab.css','./apple-touch-icon.png','./pick.svg','./icon.png','./app.webmanifest'];
 self.addEventListener('install',function(event){
   event.waitUntil(caches.open(cacheName).then(function(cache){return cache.addAll(assets)}).then(function(){return self.skipWaiting()}));
 });

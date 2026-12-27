@@ -10,9 +10,11 @@ phones = [(tuple(map(int, runtime.split('.iOS-')[1].split('-'))), phone['udid'])
           for phone in group if phone['name'].startswith('iPhone')]
 if not phones:
     raise SystemExit('Install an iOS Simulator runtime in Xcode first')
-print(max(phones)[1])
+print(max(phones,key=lambda x:(x[0][0]==18,x[0]))[1])
 PY
 )
+echo "Starting the iPhone simulator"
+xcrun simctl boot "$device" || xcrun simctl list devices booted | grep -F "$device"
 xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" build/Tabulate.app
 id=org.ld0.tabulate

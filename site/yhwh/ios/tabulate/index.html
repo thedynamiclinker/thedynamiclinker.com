@@ -19,6 +19,7 @@
 <header>
   <h1><img src="pick.svg" width="38" height="38" alt="">Tabulate</h1>
   <button class="bare" id="takes"><svg viewBox="0 0 24 24"><path d="M3 5v14M7 5v14M11 5v14M15 5l5 14"/></svg>Takes</button>
+  <button class="bare" id="account" aria-label="Connect ChatGPT"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1c0-7 16-7 16 0v1"/></svg></button>
   <button class="bare" id="help" aria-label="How to use Tabulate"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.25Q12 12.4 12 14m0 3v.1"/></svg></button>
 </header>
 <nav class="row" aria-label="Notation">
@@ -27,6 +28,7 @@
  <button id="rhythmMode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 15h18M8 11l8 8m0-8-8 8m8 0V3"/></svg>Percussion</button>
 </nav>
 <section class="deck" aria-label="Input">
+  <div class="row inputs"><span class="micro">Input</span><button id="single" aria-pressed="true">Solo</button><button id="mixed" aria-pressed="false">Voice + guitar <small>Beta</small></button></div>
   <div class="screen">
     <div class="row readout"><span><i id="lamp"></i><span id="source">Ready</span></span><span id="time">0:00</span></div>
     <div class="row scope">
@@ -42,9 +44,12 @@
 </section>
 <p id="status" role="status">Sing, hum or play one note at a time.</p>
 <section id="sheet" aria-label="Transcription">
+  <div id="parts" hidden class="row">
+    <button id="bothPart">Both</button><button id="voicePart">Voice</button><button id="guitarPart">Guitar</button>
+  </div>
   <div class="row sheetTop">
-    <span class="micro" id="kind">Example riff</span>
-    <span id="meta" class="micro">Standard · E A D G B e</span>
+    <span class="micro" id="kind">Example</span>
+    <span id="meta" class="micro">4/4</span>
   </div>
   <div id="score" aria-label="Sheet music"></div>
   <div id="tab" hidden aria-label="Tab, highest string first"></div>
@@ -68,6 +73,8 @@
 <script src="tab.js"></script>
 <script src="music.js"></script>
 <script src="score.js"></script>
+<script src="duet.js"></script>
+<script src="account.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
