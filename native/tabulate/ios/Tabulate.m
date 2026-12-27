@@ -30,10 +30,65 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
 }
 @end
 
+// One private directory per export. The share sheet keeps the file alive until
+// the receiving app has finished reading it, including on an iPad popover.
+@interface TabulateAudioExport : NSObject
+@property (nonatomic, strong) NSURL *directory, *file;
+@property (nonatomic, strong) NSOutputStream *stream;
+@property (nonatomic) NSUInteger size;
+@property (nonatomic) BOOL busy;
+@end
+
+@implementation TabulateAudioExport
+- (BOOL)accept:(NSString *)command {
+    if ([command hasPrefix:@"audio:open:"] && command.length <= 15 && !self.file) {
+        NSString *suffix = [command substringFromIndex:11];
+        NSArray *types = @[@"wav", @"m4a", @"mp3", @"ogg", @"flac", @"aac", @"mp4", @"webm", @"caf", @"aif", @"bin"];
+        if (![types containsObject:suffix]) return NO;
+        NSURL *temp = [NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES];
+        NSURL *folder = [temp URLByAppendingPathComponent:NSUUID.UUID.UUIDString isDirectory:YES];
+        if (![NSFileManager.defaultManager createDirectoryAtURL:folder withIntermediateDirectories:NO
+                                                     attributes:nil error:NULL]) return NO;
+        self.directory = folder;
+        self.file = [[folder URLByAppendingPathComponent:@"Tabulate"] URLByAppendingPathExtension:suffix];
+        self.stream = [NSOutputStream outputStreamWithURL:self.file append:NO];
+        [self.stream open];
+        return self.stream.streamStatus == NSStreamStatusOpen;
+    }
+    if (!self.stream) return NO;
+    if ([command isEqualToString:@"audio:finish"] && self.size > 0) {
+        [self.stream close];
+        BOOL ok = self.stream.streamStatus == NSStreamStatusClosed && !self.stream.streamError;
+        self.stream = nil;
+        return ok;
+    }
+    if (![command hasPrefix:@"audio:data:"] || command.length > 11 + 65536) return NO;
+    NSString *payload = [command substringFromIndex:11];
+    NSData *chunk = [[NSData alloc] initWithBase64EncodedString:payload options:0];
+    if (!chunk.length || chunk.length > 49152 || self.size + chunk.length > 250 * 1024 * 1024 ||
+        ![[chunk base64EncodedStringWithOptions:0] isEqualToString:payload]) return NO;
+    const uint8_t *bytes = chunk.bytes;
+    NSUInteger offset = 0;
+    while (offset < chunk.length) {
+        NSInteger count = [self.stream write:bytes + offset maxLength:chunk.length - offset];
+        if (count <= 0) return NO;
+        offset += (NSUInteger)count;
+    }
+    self.size += chunk.length;
+    return YES;
+}
+
+- (void)dealloc {
+    [_stream close];
+    if (_directory) [NSFileManager.defaultManager removeItemAtURL:_directory error:NULL];
+}
+@end
+
 @interface TabulateView : UIViewController <WKNavigationDelegate, WKScriptMessageHandler>
 @property (nonatomic, strong) WKWebView *page;
 @property (nonatomic, strong) NSURL *index;
 @property (nonatomic, strong) AVAudioEngine *engine;
+@property (nonatomic, strong) TabulateAudioExport *exporting;
 @property (nonatomic, assign) NSUInteger generation;
 @property (nonatomic, assign) BOOL pending, sessionActive, tapped, received;
 - (void)stop;
@@ -101,6 +156,7 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
 
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)view {
     [self releaseInput];
+    self.exporting = nil;
     [view loadFileURL:self.index allowingReadAccessToURL:self.index.URLByDeletingLastPathComponent];
 }
 
@@ -258,12 +314,67 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
     }];
 }
 
+- (void)shareAudio:(TabulateAudioExport *)job {
+    if (self.presentedViewController || !self.view.window ||
+        UIApplication.sharedApplication.applicationState == UIApplicationStateBackground) {
+        self.exporting = nil;
+        [self send:@"error" value:@"Return to Tabulate to export audio."];
+        return;
+    }
+    UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[job.file]
+                                                                        applicationActivities:nil];
+    sheet.popoverPresentationController.sourceView = self.view;
+    sheet.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(self.view.bounds),
+                                                                CGRectGetMidY(self.view.bounds), 1, 1);
+    __weak TabulateView *weakSelf = self;
+    sheet.completionWithItemsHandler = ^(UIActivityType t, BOOL done, NSArray *items, NSError *error) {
+        TabulateView *view = weakSelf;
+        if (view.exporting != job) return;
+        view.exporting = nil;
+        if (error) [view send:@"error" value:@"Could not export the audio."];
+        else if (done) [view send:@"saved" value:@"Exported audio."];
+        else [view send:@"audioCancel" value:@""];
+    };
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+
+- (void)audioCommand:(NSString *)command {
+    if ([command isEqualToString:@"audio:abort"]) {
+        self.exporting = nil;
+        return;
+    }
+    if ([command hasPrefix:@"audio:open:"] && !self.exporting) self.exporting = [TabulateAudioExport new];
+    TabulateAudioExport *job = self.exporting;
+    if (!job || job.busy || command.length > 11 + 65536) {
+        self.exporting = nil;
+        [self send:@"error" value:@"Could not prepare the audio. Try exporting again."];
+        return;
+    }
+    job.busy = YES;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        BOOL ok = [job accept:command];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (self.exporting != job) return;
+            if (!ok) {
+                self.exporting = nil;
+                [self send:@"error" value:@"Could not prepare the audio. Check free space or try a shorter recording."];
+            } else if (job.stream) {
+                job.busy = NO;
+                [self send:@"audioReady" value:@""];
+            } else {
+                [self shareAudio:job];
+            }
+        });
+    });
+}
+
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
     if (!message.frameInfo.isMainFrame || ![self isLocal:message.frameInfo.request.URL] ||
         ![message.body isKindOfClass:NSString.class]) return;
     NSString *command = message.body;
     if ([command isEqualToString:@"start"]) [self start];
     else if ([command isEqualToString:@"stop"]) [self stop];
+    else if ([command hasPrefix:@"audio:"]) [self audioCommand:command];
     else if ([command hasPrefix:@"xml:"] && command.length > 4 && !self.presentedViewController) {
         NSURL *dir = [NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES];
         NSURL *url = [dir URLByAppendingPathComponent:@"Tabulate.musicxml"];

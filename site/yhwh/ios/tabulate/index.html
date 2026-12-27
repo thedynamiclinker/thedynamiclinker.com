@@ -13,6 +13,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="app.webmanifest">
 <link rel="stylesheet" href="tab.css">
+<link rel="stylesheet" href="selection.css">
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="guide.css">
 </head>
 <body>
 <main>
@@ -20,6 +23,7 @@
   <h1><img src="pick.svg" width="38" height="38" alt="">Tabulate</h1>
   <button class="bare" id="takes"><svg viewBox="0 0 24 24"><path d="M3 5v14M7 5v14M11 5v14M15 5l5 14"/></svg>Takes</button>
   <button class="bare" id="account" aria-label="Connect ChatGPT"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1c0-7 16-7 16 0v1"/></svg></button>
+  <button class="bare" id="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M9 4l1-2h4l1 2 2 1 2-.5 2 3-1 2 .5 2 1.5 1.5-1 4-2 .5-2 1-.5 2-4 1-1.5-1.5-2-.5-2 1-3-2 .5-2-1-2-2-1v-4l2-1 1-2-.5-2 3-2z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
   <button class="bare" id="help" aria-label="How to use Tabulate"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.25Q12 12.4 12 14m0 3v.1"/></svg></button>
 </header>
 <nav class="row" aria-label="Notation">
@@ -27,6 +31,7 @@
  <button id="guitarMode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 5h20M2 12h5m10 0h5M2 19h20m-12-9q1-2 4-1l-4 6h4"/></svg>Guitar tab</button>
  <button id="rhythmMode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 15h18M8 11l8 8m0-8-8 8m8 0V3"/></svg>Percussion</button>
 </nav>
+<section id="tour" hidden></section>
 <section class="deck" aria-label="Input">
   <div class="row inputs"><span class="micro">Input</span><button id="single" aria-pressed="true">Solo</button><button id="mixed" aria-pressed="false">Voice + guitar <small>Beta</small></button></div>
   <div class="screen">
@@ -43,6 +48,7 @@
   </div>
 </section>
 <p id="status" role="status">Sing, hum or play one note at a time.</p>
+<button id="demo" class="row"><span class="demoMark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM9 4v16M15 4v16M8 4h2v9H8zM14 4h2v9h-2z"/></svg></span><span>Moonlight Sonata<small>Guided demo · 40 sec</small></span><span class="demoArrow" aria-hidden="true">›</span></button>
 <section id="sheet" aria-label="Transcription">
   <div id="parts" hidden class="row">
     <button id="bothPart">Both</button><button id="voicePart">Voice</button><button id="guitarPart">Guitar</button>
@@ -53,6 +59,18 @@
   </div>
   <div id="score" aria-label="Sheet music"></div>
   <div id="tab" hidden aria-label="Tab, highest string first"></div>
+  <div id="originalTrack" hidden>
+    <div class="row recording">
+      <button id="original" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8Z" fill="currentColor"/></svg><span id="originalLabel">Original</span></button>
+      <input id="seek" type="range" aria-label="Position in original recording" min="0" max="1" value="0" step="0.01">
+      <span id="duration">0:00</span>
+    </div>
+    <div class="row" id="studioRow">
+      <button class="bare" id="studio"><svg viewBox="0 0 24 24"><path d="M3 10v4M7 6v12M11 3v18M15 8v8M19 6v12M23 10v4"/></svg>Fix audio</button>
+      <button class="bare" id="ask"><svg viewBox="0 0 24 24"><path d="M12 3q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9ZM19 2v5M16.5 4.5h5"/></svg>Ask ChatGPT</button>
+    </div>
+    <div id="soundNotice" role="status" hidden></div>
+  </div>
   <div class="row controls">
     <button id="play"><svg viewBox="0 0 24 24" id="playIcon"><path d="M6 4l14 8-14 8Z" fill="currentColor"/></svg><span id="playLabel">Play</span></button>
     <button class="bare" id="speed" aria-label="Change playback speed">1×</button>
@@ -75,6 +93,13 @@
 <script src="score.js"></script>
 <script src="duet.js"></script>
 <script src="account.js"></script>
+<script src="originals.js"></script>
+<script src="selection.js"></script>
+<script src="terms.js"></script>
+<script src="guide.js"></script>
+<script src="repair.js"></script>
+<script src="studio.js"></script>
+<script src="tour.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

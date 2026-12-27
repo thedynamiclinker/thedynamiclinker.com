@@ -12,6 +12,36 @@
     }];
 }
 
+// Test both the real WebKit file origin and the native-to-page sample count.
+// Reading after the save completes ensures the buffer came from IndexedDB.
+- (void)checkSmokeRecording:(NSUInteger)attempts {
+    NSString *script =
+        @"(function(){var count=document.querySelectorAll('#score .tone').length;"
+         "var saved=document.getElementById('original').getAttribute('data-saved');"
+         "if(count===3 && saved==='yes' && !window.smokeAudio){"
+         " window.smokeAudio='checking';"
+         " var item=JSON.parse(localStorage.getItem('tabulate.v1')).takes[0];"
+         " Originals.read(item.audioId).then(function(b){"
+         "   window.smokeAudio=b && b.byteLength===144044 && new DataView(b).getUint32(24,true)===48000"
+         "     ?'ok':'Unexpected WAV';"
+         " },function(e){window.smokeAudio=String(e);});"
+         "}"
+         "return [count,saved||'missing',window.smokeAudio||'waiting',document.getElementById('status').textContent];})()";
+    [self.page evaluateJavaScript:script completionHandler:^(NSArray *items, NSError *error) {
+        if (error) [self saveResult:error.localizedDescription];
+        else if (items.count == 4 && [items[0] integerValue] == 3 &&
+                 [items[1] isEqualToString:@"yes"] && [items[2] isEqualToString:@"ok"]) {
+            [self saveResult:@"3 notes, original WAV saved and read back at 48 kHz."];
+        } else if (!attempts || (items.count == 4 && [items[1] isEqualToString:@"failed"])) {
+            [self saveResult:[NSString stringWithFormat:@"Audio smoke test failed %@", items]];
+        } else {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 4), dispatch_get_main_queue(), ^{
+                [self checkSmokeRecording:attempts - 1];
+            });
+        }
+    }];
+}
+
 - (void)smokeTake {
     AVAudioFormat *format = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:48000 channels:1];
     AVAudioPCMBuffer *buffer = [[AVAudioPCMBuffer alloc] initWithPCMFormat:format frameCapacity:2400];
@@ -27,11 +57,5 @@
         }
     }
     [self send:@"stop" value:@""];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-        [self.page evaluateJavaScript:@"[document.querySelectorAll('#score .tone').length,document.getElementById('status').textContent]"
-                    completionHandler:^(NSArray *items, NSError *error) {
-            if (error) [self saveResult:error.localizedDescription];
-            else [self saveResult:[NSString stringWithFormat:@"%@ notes, %@", items.firstObject, items.lastObject]];
-        }];
-    });
+    [self checkSmokeRecording:40];
 }

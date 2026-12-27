@@ -1,0 +1,23 @@
+/* Keep spaces between notes available for scrolling the score. */
+#score .tone[role=button]:not([aria-label$=", Hit"]),
+#tab .note:enabled {
+  touch-action:none;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
+#score .tone.phrase-selected {
+  color:#942f19;
+  fill:#942f19;
+}
+#score .tone.phrase-selected rect {
+  fill:rgba(223,116,48,.17);
+  stroke:#ce7144;
+  stroke-width:1;
+  rx:5px;
+}
+#tab .note.phrase-selected {
+  color:#902e18;
+  background:#f9ddc3;
+  box-shadow:inset 0 0 0 1px #ce7144;
+}

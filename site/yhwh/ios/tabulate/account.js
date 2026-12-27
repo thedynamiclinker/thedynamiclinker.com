@@ -23,7 +23,12 @@
     b.onclick = action;
     return b;
   }
+  function usePlan(reply) {
+    try {part.plan.apply(reply);}
+    catch(e) {append('p','Could not use that plan. Ask for a valid JSON reply with note numbers and times in this recording.','danger');}
+  }
   function promptData() {
+    if(part.plan)return part.plan.input;
     var percussion = part.mode === 'percussion';
     var rows = part.notes.map(function (n) {
       var row = [Math.round(1000*n.start), Math.round(1000*n.duration)];
@@ -41,12 +46,12 @@
   }
   function handoff() {
     reset();
-    append('p','Copy the request below and paste it into ChatGPT for a review. The request includes this part’s notes and timing. Your recording stays here.');
+    append('p',part.plan?'Copy this request into ChatGPT and paste its reply below. Your recording stays on this device.':'Copy the request below and paste it into ChatGPT for a review. The request includes this part’s notes and timing. Your recording stays here.');
     var field = append('textarea');
     field.setAttribute('aria-label','Review request');
     field.readOnly = true;
     field.style.whiteSpace='pre-wrap';
-    field.value = instructions + '\n\n' + promptData();
+    field.value = (part.plan?part.plan.rules:instructions) + '\n\n' + promptData();
     var message = append('p','','sub');
     button('Copy request',function () {
       function manual() {
@@ -63,6 +68,11 @@
       var link = append('a','Open ChatGPT');
       link.href='https://chatgpt.com/';link.target='_blank';link.rel='noopener noreferrer';
       link.style.cssText='display:block;text-align:center;margin:15px 0;color:inherit';
+    }
+    if(part.plan) {
+      var reply=append('textarea',null,'request');
+      reply.id='planReply';reply.setAttribute('aria-label','Paste ChatGPT reply');reply.placeholder='Paste ChatGPT’s reply here';
+      button('Preview audio plan',function(){usePlan(reply.value);},'primary');
     }
     if (android || apple) button('Back to account',function () { render(); });
     else append('p','Direct sign-in is available in the Android app and the installed iPhone or iPad app on iOS 15 or later.','sub');
@@ -99,7 +109,9 @@
     reset();
     var accounts = info.accounts || [], selected = info.selected, a = accounts[selected], models = info.textModels || [];
     if (message) append('p',message,'danger');
-    if (info.result && info.type === 'review') {
+    if (info.result && info.type === 'review' && part.plan) {
+      usePlan(info.result);if(!document.body.contains(box))return;
+    } else if (info.result && info.type === 'review') {
       append('p','Review · suggestions only','sub');
       append('p',info.result).style.whiteSpace='pre-wrap';
     } else if (info.result && info.type === 'checkPlan') {
@@ -111,7 +123,7 @@
       });
     } else if (a) append('p',a.email);
     if (!a || !a.connected) {
-      append('p','Use an eligible ChatGPT plan to review the selected part. Connecting sends no music. You can keep working offline.');
+      append('p',part.plan?'Connect ChatGPT to plan audio edits. Your original audio stays here.':'Use an eligible ChatGPT plan to review the selected part. Connecting sends no music. You can keep working offline.');
       if (a && a.signedIn) append('p','Signed in. Approve plan access to request a review.');
       button('Continue with ChatGPT',function () { call('login',{index:a?selected:-1,consent:!!(a && a.signedIn)}); },'primary');
     } else {
@@ -119,11 +131,11 @@
       else {
         if (!models.some(function (m) { return m.slug === model; })) model=models[0].slug;
         choices('Model',models.map(function (m) {return {label:m.display || m.slug,id:m.slug};}),model,function (id) { model=id; });
-        append('p','Review sends timing, tempo and pitches for this part only. Audio and other takes stay on this device. Reviews and tests can use plan limits or credits.');
-        if (part.notes.length) button('Send notes for review',function () {
+        append('p',part.plan?'Send your instructions, notes and times to the selected model for an edit plan. Audio stays on your device. This can use plan limits or credits.':'Review sends timing, tempo and pitches for this part only. Audio and other takes stay on this device. Reviews and tests can use plan limits or credits.');
+        if (part.notes.length || part.plan) button(part.plan?'Request audio edits':'Send notes for review',function () {
           var input=promptData();
           if (input.length>74000) { render('Choose a shorter part for review.');return; }
-          call('review',{account:selected,email:a.email,model:model,instructions:instructions,input:input});
+          call('review',{account:selected,email:a.email,model:model,instructions:part.plan?part.plan.rules:instructions,input:input});
         },'primary');
         button('Test connection',function () { call('checkPlan',{model:model}); });
         append('p','The test sends a random code, with no notes.','sub');
@@ -140,7 +152,7 @@
   }
   window.addEventListener('plan-result',function (event) {
     var d=event.detail || {};
-    if (!box || !box.parentNode || !active) return;
+    if (!box || !document.body.contains(box) || !active || document.getElementById("shade").hidden) {pending=null; active=null;return;}
     if (d.type==='progress') {
       var label=document.getElementById('planProgress');
       if (label && pending==='login') label.textContent=d.message;
@@ -155,12 +167,14 @@
     else render(d.message);
   });
   window.Account={open:function (dialog,take) {
+    if (pending && box && !document.body.contains(box)) { pending=null; active=null; }
     var host=dialog('ChatGPT');
     box=document.createElement('div');
     host.appendChild(box);
     part=take;
     if (!android && !apple) { handoff();return; }
     if (pending) {
+      active=null;
       append('p','An account request is in progress.');
       button('Cancel request',function () { call('cancel'); });
       return;

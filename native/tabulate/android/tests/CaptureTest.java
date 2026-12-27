@@ -67,6 +67,26 @@ public final class CaptureTest extends Instrumentation {
                 js("[location.href,window.checkInput,document.body.innerText.slice(0,300)]"));
     }
 
+    // Silence from an emulator is normal and produces no score. Independently
+    // verify persistent binary storage in the installed WebView's file origin.
+    private void checkAudioStore() throws InterruptedException {
+        js("(function(){window.audioProbe='pending';var item={length:0};" +
+                "function fail(e){window.audioProbe=String(e);}" +
+                "try{Originals.prepare(item,new Uint8Array([0,127,128,255]).buffer);" +
+                "Originals.save(item.audioId).then(function(){" +
+                " if(Originals.state(item.audioId)!=='yes') throw Error('Audio still in memory');" +
+                " return Originals.read(item.audioId);" +
+                "}).then(function(bytes){" +
+                " var ok=new Uint8Array(bytes).join(',')==='0,127,128,255';" +
+                " return Originals.remove(item.audioId).then(function(){" +
+                "  window.audioProbe=ok?'ok':'Audio bytes did not round trip';" +
+                " });" +
+                "}).catch(fail);}catch(e){fail(e);}})()");
+        await("window.audioProbe && window.audioProbe!=='pending'");
+        if (!"true".equals(js("window.audioProbe==='ok'")))
+            throw new AssertionError("Original audio storage failed: " + js("window.audioProbe"));
+    }
+
     @Override public void onStart() {
         Bundle report = new Bundle();
         try {
@@ -77,6 +97,7 @@ public final class CaptureTest extends Instrumentation {
             if (page == null) throw new AssertionError("No WebView");
             waitForDocument();
             await("window.TabulatePlan && window.TabulateAndroid && typeof window.tabulateInput === 'function' && document.getElementById('record')");
+            checkAudioStore();
             js("(function(){var original = window.tabulateInput;" +
                     "var s = window.checkInput = {chunks:0};" +
                     "window.tabulateInput=function(k,v){" +

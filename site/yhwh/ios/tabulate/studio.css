@@ -1,0 +1,49 @@
+#settings{min-width:32px;padding:0 4px}
+#settings svg{margin:0;width:21px;height:21px}
+#demo{width:100%;min-height:54px;padding:9px 13px;margin:0 0 16px;border:1px solid #d2cabc;background:#fdf8eb;text-align:left;line-height:1.2;color:#283a32;font-size:16px}
+#demo .demoMark{display:flex;padding:7px;margin-right:11px;border-radius:9px;background:#263c33;color:#fff3d7}
+#demo svg{width:21px;height:21px;margin:0;stroke-width:1.5}
+#demo small{display:block;font-size:12px;color:#646654;font-weight:400;margin-top:3px}
+#demo .demoArrow{margin-left:auto;font-size:28px;font-weight:400}
+#originalTrack{border-top:1px solid #dcd5c6;padding:10px 0 4px}
+#original{padding:0 11px;font-size:15px;min-height:41px;border-color:#d5c9ad;background:#f7f0de}
+#original svg{margin-right:5px;width:16px}
+#original[aria-pressed=true]{background:#ad3b24;color:#fff;border-color:transparent}
+#original[aria-pressed=true] svg{display:none}
+#seek{flex:1;width:0;min-width:44px;min-height:38px;margin:0 11px;accent-color:#a83c24}
+#duration{color:#656352;font:13px monospace}
+#soundNotice{font-size:13px;line-height:1.4;color:#9e381c;padding:6px 0}
+#studioRow{padding-top:3px}
+#studioRow button{padding:0 4px;min-height:40px}
+#studioRow button svg{margin-right:5px}
+#studioRow #ask{font-size:14px;color:#546d5e}
+#originalTrack:not([hidden])+.controls #play{padding:0 10px;font-size:15px}
+#originalTrack:not([hidden])+.controls #play svg{margin-right:5px}
+#status{margin-bottom:13px}
+@media(max-width:375px){#takes svg,#fix svg{display:none}#takes{padding:0 4px}#settings,#help,#account{min-width:30px}#originalTrack:not([hidden])+.controls #speed{padding:0 8px}#studioRow button{font-size:14px}}
+@media(max-width:340px){h1{font-size:27px}h1 img{width:30px;margin-right:4px}#originalTrack:not([hidden])+.controls #play svg{display:none}}
+@media print{#demo,#tour,#settings,#originalTrack{display:none!important}}
+#body .mix{display:flex;flex-wrap:wrap;justify-content:space-between}
+#body .mix label{margin:10px 0 0;min-width:0;width:100%}
+#body .mix .choice{width:auto;font-weight:500;margin:7px 8px 3px 0;min-height:35px}
+#body .mix .choice input{margin-right:5px;flex-shrink:0}
+#body .mix output{float:right;color:#a43822;font-family:monospace}
+#body .region{width:100%;margin:0;flex-wrap:wrap}
+#body .region label{width:49%;margin:6px 0 0}
+#body .region input{width:100%;margin:2px 0 0}
+#body .preview{border-top:1px solid #d5cebd;margin-top:14px}
+#body .preview .ruler{min-height:26px;font:13px monospace}
+#body .preview .ruler button{font-size:13px;padding:0 4px;min-height:36px;text-decoration:underline;color:#a43822}
+#body .preview button{font-size:14px;padding:0 7px}
+#body .preview input,#body .mix input[type=range]{display:block;min-height:32px;width:100%;accent-color:#ab4023;margin:3px 0}
+#body .request{white-space:pre-wrap;min-height:105px;font:16px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+#body .planChanges{max-height:115px;overflow:auto;white-space:pre-wrap;font:14px/1.5 monospace}
+#tour{background:#e2ebdb;border:1px solid #c7d5be;padding:9px 15px 14px;border-radius:15px;color:#293d31;margin:0 0 15px;scroll-margin-top:8px}
+#tour .micro{color:#405746}
+#tour h3{margin:4px 0;font:italic bold 23px Georgia,serif;letter-spacing:-.5px}
+#tour p{font-size:14px;line-height:1.42;margin:5px 0 12px}
+#tour button{font-size:14px;min-height:40px;padding:0 10px}
+#tour .lessonAction{background:#fffdf2;border:0;white-space:normal}
+#tour #endTour{min-height:32px;font-size:12px;padding:0}
+.tourTarget{outline:2px solid #c86532;outline-offset:2px}
+@media(max-width:370px){#tour button{font-size:13px;padding:0 8px}}

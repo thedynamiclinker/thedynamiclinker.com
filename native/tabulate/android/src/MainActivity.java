@@ -9,6 +9,7 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Base64;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -21,18 +22,25 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
-    private static final int MIC = 1, PICK = 2, CREATE_XML = 3;
+    private static final int MIC = 1, PICK = 2, CREATE_XML = 3, CREATE_AUDIO = 4;
     private static final int PAPER = 0xfff5f0e4;
     private WebView page;
     private ValueCallback<Uri[]> picker;
     private String pendingXml;
+    private final ExecutorService audioIO = Executors.newSingleThreadExecutor();
+    private AudioExport exporting;
     private Capture capture;
     private ChatAssistant account;
     private boolean foreground, requesting, startPending;
@@ -122,7 +130,153 @@ public final class MainActivity extends Activity {
                 return;
             }
             writeScore(uri, xml);
+        } else if (code == CREATE_AUDIO) {
+            if (exporting == null || !exporting.choosing) return;
+            if (result != RESULT_OK) {
+                discardAudio();
+                emit("audioCancel", "");
+            } else if (uri == null) {
+                discardAudio();
+                emit("error", "Please choose a writable location for the audio.");
+            } else {
+                saveAudio(uri);
+            }
         }
+    }
+
+    // Only the system picker supplies a destination. Stream acknowledged chunks
+    // to an app-private temp file so large WAVs never cross the bridge in one go.
+    private static final class AudioExport {
+        final String extension, type;
+        boolean busy, choosing;
+        File file;
+        FileOutputStream stream;
+        int size;
+
+        AudioExport(String extension) {
+            this.extension = extension;
+            switch (extension) {
+                case "wav": type = "audio/wav"; break;
+                case "m4a": case "mp4": type = "audio/mp4"; break;
+                case "mp3": type = "audio/mpeg"; break;
+                case "ogg": type = "audio/ogg"; break;
+                case "flac": type = "audio/flac"; break;
+                case "aac": type = "audio/aac"; break;
+                case "webm": type = "audio/webm"; break;
+                case "caf": type = "audio/x-caf"; break;
+                case "aif": type = "audio/aiff"; break;
+                case "bin": type = "application/octet-stream"; break;
+                default: throw new IllegalArgumentException();
+            }
+        }
+
+        void accept(String command, File cache) throws IOException {
+            if (command.startsWith("audio:open:")) {
+                file = File.createTempFile("tabulate-audio-", "." + extension, cache);
+                stream = new FileOutputStream(file);
+            } else if ("audio:finish".equals(command) && size > 0) {
+                stream.close();
+                stream = null;
+            } else if (command.startsWith("audio:data:") && command.length() <= 11 + 65536) {
+                String payload = command.substring(11);
+                byte[] block = Base64.decode(payload, Base64.NO_WRAP);
+                if (block.length == 0 || block.length > 49152 || size + block.length > 250 * 1024 * 1024 ||
+                        !Base64.encodeToString(block, Base64.NO_WRAP).equals(payload)) throw new IOException();
+                stream.write(block);
+                size += block.length;
+            } else throw new IOException();
+        }
+
+        void discard() {
+            try { if (stream != null) stream.close(); } catch (IOException ignored) {}
+            if (file != null) file.delete();
+        }
+    }
+
+    private void discardAudio() {
+        AudioExport old = exporting;
+        exporting = null;
+        if (old != null) audioIO.execute(old::discard);
+    }
+
+    private void audioCommand(String command) {
+        if ("audio:abort".equals(command)) {
+            discardAudio();
+            return;
+        }
+        if (command.startsWith("audio:open:")) {
+            if (exporting != null || command.length() > 15) {
+                discardAudio();
+                emit("error", "Could not start the audio export. Try again.");
+                return;
+            }
+            try {
+                exporting = new AudioExport(command.substring(11));
+            } catch (IllegalArgumentException e) {
+                emit("error", "This audio format cannot be exported.");
+                return;
+            }
+        }
+        AudioExport job = exporting;
+        if (!foreground || job == null || job.busy || job.choosing) {
+            discardAudio();
+            emit("error", "Could not prepare the audio. Try exporting again.");
+            return;
+        }
+        job.busy = true;
+        audioIO.execute(() -> {
+            try {
+                job.accept(command, getCacheDir());
+                runOnUiThread(() -> audioProgress(job));
+            } catch (IOException | RuntimeException e) {
+                runOnUiThread(() -> {
+                    if (exporting != job) return;
+                    discardAudio();
+                    emit("error", "Could not prepare the audio. Check free space or try a shorter recording.");
+                });
+            }
+        });
+    }
+
+    private void audioProgress(AudioExport job) {
+        if (exporting != job) return;
+        job.busy = false;
+        if (!foreground) {
+            discardAudio();
+            emit("audioCancel", "");
+        } else if (job.stream != null) {
+            emit("audioReady", "");
+        } else {
+            try {
+                job.choosing = true;
+                startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType(job.type)
+                        .putExtra(Intent.EXTRA_TITLE, "Tabulate." + job.extension), CREATE_AUDIO);
+            } catch (ActivityNotFoundException | SecurityException e) {
+                discardAudio();
+                emit("error", "Android could not open the save dialog.");
+            }
+        }
+    }
+
+    private void saveAudio(Uri destination) {
+        AudioExport job = exporting;
+        exporting = null;
+        audioIO.execute(() -> {
+            try (FileInputStream in = new FileInputStream(job.file);
+                 OutputStream out = getContentResolver().openOutputStream(destination, "w")) {
+                if (out == null) throw new IOException();
+                byte[] block = new byte[64 * 1024];
+                int count;
+                while ((count = in.read(block)) != -1) out.write(block, 0, count);
+            } catch (IOException | RuntimeException e) {
+                runOnUiThread(() -> emit("error", "Could not save the audio. Try another location."));
+                return;
+            } finally {
+                job.discard();
+            }
+            runOnUiThread(() -> emit("saved", "Saved audio."));
+        });
     }
 
     // The page supplies only score text. Android's document picker supplies the destination.
@@ -179,6 +333,8 @@ public final class MainActivity extends Activity {
                     }
                 } else if (message.startsWith("xml:")) {
                     exportScore(message.substring(4));
+                } else if (message.startsWith("audio:")) {
+                    audioCommand(message);
                 } else if (message.startsWith("share:") && foreground) {
                     if (message.length() > 200000) {
                         emit("error", "This tab is too long to share in one message.");
@@ -264,6 +420,8 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        discardAudio();
+        audioIO.shutdown();
         if (capture != null) capture.stopping = true;
         if (picker != null) picker.onReceiveValue(null);
         page.removeJavascriptInterface("TabulateAndroid");

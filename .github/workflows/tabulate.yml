@@ -36,6 +36,7 @@ jobs:
           node tests/music.cjs
           node tests/score.cjs
           node tests/duet.cjs
+          node tests/repair.cjs
           bash android/build.sh
       - uses: actions/upload-artifact@v4
         with:
@@ -50,6 +51,10 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/check/node_modules" CHROME_PATH="$(which google-chrome)"
           node tests/browser.cjs
           node tests/duet-browser.cjs
+          node tests/original.cjs
+          node tests/selection.cjs
+          node tests/guide.cjs
+          node tests/studio.cjs
       - name: Enable hardware acceleration
         run: sudo setfacl -m "u:$USER:rw" /dev/kvm
       - name: Open Tabulate and test the Android recording path
