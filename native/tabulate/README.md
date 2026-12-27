@@ -139,7 +139,7 @@ music mode. The app looks for taps in the recording itself.
 **Play edit** plays the new WAV. Compare it with **Original**, then use
 **Open take** to keep editing or **Export WAV** for a file outside the app.
 The new take is saved automatically in **History** alongside the original.
-If storage is full, export the result before closing the preview.
+If storage is full, free up space and try again. The original stays intact.
 
 On Android and iOS 15+, the connected account gets the instructions and
 timed note or hit data, including pitches when available. Tabulate receives
