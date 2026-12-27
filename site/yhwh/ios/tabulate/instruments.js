@@ -20,8 +20,24 @@
     'drum':'Snare drum','clap':'Hand clap','tom tom':'Tom','bongo':'Bongos','cymbal':'Crash cymbal',
     '大号':'Tuba','小提琴':'Violin','钢琴':'Piano','吉他':'Acoustic guitar','长笛':'Flute','大提琴':'Cello','小号':'Trumpet','萨克斯':'Tenor saxophone'
   };
+  // Some file-origin WebViews return an empty local store for one reload.
+  // Keep a view-local mirror of these two non-credential preferences only.
+  // Never restore upload consent, connections, API keys or recorded audio.
+  function preference(key,value){
+    if(key!==store && key!=='tabulate.model')throw Error('Unknown preference');
+    if(value===undefined){
+      const saved=localStorage.getItem(key);
+      if(saved!=null||location.protocol!=='file:')return saved;
+      try{return sessionStorage.getItem(key);}catch(e){return null;}
+    }
+    localStorage.setItem(key,value);
+    if(location.protocol==='file:'){
+      try{sessionStorage.setItem(key,value);}
+      catch(e){try{sessionStorage.removeItem(key);}catch(ignore){}}
+    }
+  }
   function imports(){
-    try{return JSON.parse(localStorage.getItem(store)||'[]').filter(s=>s&&typeof s.name==='string'&&/^note-/.test(s.id));}
+    try{return JSON.parse(preference(store)||'[]').filter(s=>s&&typeof s.name==='string'&&/^note-/.test(s.id));}
     catch(e){return [];}
   }
   function custom(name){return imports().find(s=>s.name===name);}
@@ -108,7 +124,7 @@
     select.onchange=choose;
     remove.onclick=async()=>{
       const s=custom(select.value);if(!s||!confirm('Remove '+s.name+' from Instruments? Saved edits stay in History.'))return;
-      try{localStorage.setItem(store,JSON.stringify(imports().filter(i=>i.id!==s.id)));await Originals.remove(s.id);
+      try{preference(store,JSON.stringify(imports().filter(i=>i.id!==s.id)));await Originals.remove(s.id);
         remove.hidden=true;list();field.value='';field.dispatchEvent(new Event('input'));status.textContent='Sample removed.';}
       catch(e){status.textContent='Could not remove this sample.';}
     };
@@ -141,7 +157,7 @@
         const trim=audio().createBuffer(Math.min(buf.numberOfChannels,2),buf.length-start,buf.sampleRate);
         for(let c=0;c<trim.numberOfChannels;c++)trim.getChannelData(c).set(buf.getChannelData(c).subarray(start));
         await Originals.saveInstrument(id,Studio.wave(trim,false));
-        try{localStorage.setItem(store,JSON.stringify(imports().concat({id,name,type,key,level:2})));}
+        try{preference(store,JSON.stringify(imports().concat({id,name,type,key,level:2})));}
         catch(e){await Originals.remove(id);throw e;}
         list();select.value=name;choose();status.textContent='Saved '+name+'.';more.open=false;
       }catch(e){status.textContent=e.userMessage||'Could not save that note. Try a shorter WAV file.';}
@@ -151,5 +167,5 @@
     add(panel,'p','Recordings by Versilian Studios and Ivy Audio (CC0). Additional sounds adapted from FluidR3 by Frank Wen, packaged by Benjamin Gleitzman (CC BY 3.0 US, creativecommons.org/licenses/by/3.0/us/).').className='sub';
     return panel;
   }
-  Object.assign(root.Instruments,{plan,parse,resolve,custom,mount});
+  Object.assign(root.Instruments,{plan,parse,resolve,custom,mount,preference});
 }(this));

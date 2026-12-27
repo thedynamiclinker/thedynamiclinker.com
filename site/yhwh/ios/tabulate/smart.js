@@ -125,7 +125,7 @@
     var icon=document.querySelector('#settings svg');if(icon)gear.appendChild(icon.cloneNode(true));else gear.textContent='⚙';
     var settings=el(host,'section',null,'fixPrefs');settings.hidden=true;settings.id='fixPrefs';
     var label=el(settings,'label','Model'), picker=el(label,'select');picker.id='fixModel';
-    picker.onchange=function(){model=picker.value;modelName=picker.options[picker.selectedIndex].text;put(modelKey,model);state();};
+    picker.onchange=function(){model=picker.value;modelName=picker.options[picker.selectedIndex].text;try{Instruments.preference(modelKey,model);}catch(ignore){}state();};
     var who=el(settings,'p','','sub');
     if(android||apple){
       button(settings,'fixConnect','Manage account',function(){
@@ -267,7 +267,7 @@
           var models=d.textModels||[];
           if(d.type==='status' && (!models.length || force) && (!usingApi() || force)){call(s,'textModels',{},loaded);state();return;}
           if(!models.length){problem='No model available. Refresh in settings.';state();return;}
-          model=get(modelKey);
+          try{model=Instruments.preference(modelKey)||'';}catch(e){model='';}
           if(!models.some(function(m){return m.slug===model;}))model=models[0].slug;
           picker.textContent='';
           models.forEach(function(m){el(picker,'option',m.display||m.slug).value=m.slug;});

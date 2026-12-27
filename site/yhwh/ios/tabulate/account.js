@@ -107,7 +107,7 @@
       if (!models.length) button('Load models',function () { call('textModels'); },'primary');
       else {
         if (!models.some(function (m) { return m.slug === model; })) model=models[0].slug;
-        choices('Model',models.map(function (m) {return {label:m.display || m.slug,id:m.slug};}),model,function (id) { model=id;try{localStorage.setItem('tabulate.model',id);}catch(ignore){} });
+        choices('Model',models.map(function (m) {return {label:m.display || m.slug,id:m.slug};}),model,function (id) { model=id;try{Instruments.preference('tabulate.model',id);}catch(ignore){} });
         append('p',part.returnToEdit?'Smart fix sends your instructions and note data. Your recording stays on this device. Requests and tests can use plan limits or credits.':'Review sends timing, tempo and pitches for this part only. Audio and other takes stay on this device. Reviews and tests can use plan limits or credits.');
         if (!part.returnToEdit && part.notes.length) button('Send notes for review',function () {
           var input=promptData();
@@ -148,7 +148,7 @@
     box=document.createElement('div');
     host.appendChild(box);
     part=take;
-    try{model=localStorage.getItem('tabulate.model')||'';}catch(ignore){}
+    try{model=Instruments.preference('tabulate.model')||'';}catch(ignore){}
     if (!android && !apple) {
       onDevice();
       if(window.BrowserAudio){

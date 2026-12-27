@@ -1,4 +1,4 @@
-var cacheName = 'tabulate-1.7.0-v1';
+var cacheName = 'tabulate-1.7.1-v1';
 importScripts('./banks.js');
 var assets = ['./banks.js','./sampler.js','./instruments.js','./phrase.js','./','./index.html','./originals.js','./selection.js','./selection.css','./terms.js','./demo-audio.js','./repair.js','./browser-audio.js','./smart.js','./quickfix.js','./sound.js','./drumfix.js','./studio.js','./follow.js','./follow.css','./studio.css','./tour.js','./guide.js','./guide.css','./history.js','./history.css','./ensemble.js','./performance.js','./performance.css','./app.js','./duet.js','./parts.js','./parts.css','./coach.css','./cuts.js','./mix.js','./timeline.js','./timeline.css','./project.js','./project.css','./account.js','./tab.js','./music.js','./score.js','./pitch.js','./tab.css','./apple-touch-icon.png','./pick.svg','./icon.png','./app.webmanifest'];
 Object.keys(SampleBanks).forEach(function(name){assets.push('./samples/'+SampleBanks[name].file+'.js');});

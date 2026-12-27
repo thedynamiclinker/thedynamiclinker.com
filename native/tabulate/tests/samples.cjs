@@ -79,7 +79,18 @@ const {capture,recording,openRecorder,checkFile}=require('./original.cjs');
     await page.getByRole('button',{name:'Save instrument'}).tap();
     await page.waitForFunction(()=>!!Instruments.custom('Glass jar'));
     assert.deepEqual(await page.evaluate(()=>calls.filter(c=>c!=='status')),[]);
-    await tap('close');await page.reload();await page.waitForSelector('#original[data-saved=yes]');
+    await tap('close');
+    // Force the bundled WebView's transient missing preference reads.
+    await page.evaluate(()=>Instruments.preference('tabulate.model','chosen'));
+    await page.addInitScript(()=>{
+      const get=Storage.prototype.getItem;
+      Storage.prototype.getItem=function(k){
+        if(this===localStorage && (k==='tabulate.local-instruments.v1'||k==='tabulate.model'))return null;
+        return get.call(this,k);
+      };
+    });
+    await page.reload();await page.waitForSelector('#original[data-saved=yes]');
+    assert.equal(await page.evaluate(()=>Instruments.preference('tabulate.model')),'chosen');
     await page.evaluate(()=>window.calls=[]);
     const saved=await page.evaluate(()=>Instruments.custom('Glass jar'));
     assert(Math.abs(saved.key-57)<.1);
