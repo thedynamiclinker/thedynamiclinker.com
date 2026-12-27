@@ -130,6 +130,7 @@
     'Playback':'回放', 'Playback speed':'播放速度', 'Change playback speed':'调整播放速度',
     'Follow':'跟随', 'Follow the score':'跟随乐谱', 'Resume following the score':'继续跟随乐谱',
     'Follow the score during playback':'播放时自动跟随乐谱',
+    'Show all rests':'显示所有休止符',
     'Waveform':'波形', 'Loudness':'响度', 'Volume':'音量', 'Level':'电平',
     'Tuner':'调音器', 'Pitch':'音高', 'Frequency':'频率', 'Hz':'赫兹', 'Hertz':'赫兹',
     'Piano':'钢琴', 'Piano keyboard':'钢琴键盘', 'White keys':'白键', 'Black keys':'黑键',

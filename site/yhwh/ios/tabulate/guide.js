@@ -60,7 +60,8 @@
       ['Clef','The curly sign on the left tells you which pitch each line means. Treble is for higher notes and bass is for lower ones.'],
       ['Notehead','The round part of a note shows its pitch. The fill, stick and little flags tell you how long to hold it.'],
       ['Rest','A rest tells you when to stay silent. A curved tie between two notes of the same pitch means keep holding the sound.'],
-      ['Measure','Vertical lines divide the music into short groups of beats. Each group is one measure, also called a bar.']
+      ['Measure','Vertical lines divide the music into measures, also called bars. Count four beats in each bar.'],
+      ['Bar line','Stay silent across blank space up to the bar line. A short tick marks one silent beat before a note. Turn on Show all rests in Settings for standard notation.']
     ],
     'Guitar tab':[
       ['Strings','Imagine the six strings laid flat. The thin, high E string goes on the top line. The thick, low E goes on the bottom.'],

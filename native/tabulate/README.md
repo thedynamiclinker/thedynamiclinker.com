@@ -21,6 +21,11 @@ scale in the key you selected.
   for picked notes on a standard six-string guitar. The same pitch has several
   possible fingerings. Tap a number to change its string.
 - **Percussion** follows attacks on one rhythm line. Select it before recording.
+- By default, leave blank space silent up to the next barline. Each short
+  vertical tick before a note counts as one silent beat. Partial beats before
+  a note and entirely silent measures still use rest symbols. Turn on
+  **Settings → Show all rests** for standard notation. The preference stays
+  on this device. Playback and MusicXML always include the full timing.
 - **Single part** follows one line. **Multiple parts** estimates up to four
   pitched lines, even in a mono recording. Leave **Instrument hints** on Auto
   or specify a number of parts and any instruments you recognize. The tracker

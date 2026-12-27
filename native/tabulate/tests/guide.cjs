@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright');
+const Tab = require('../web/tab.js');
 
 async function main() {
   const browser = await chromium.launch({executablePath:process.env.CHROME_PATH || undefined});
@@ -30,6 +31,8 @@ async function main() {
     assert.equal(await page.getAttribute('#sheetMode','aria-pressed'),'true');
     await page.tap('#settings');
     await page.selectOption('#guideLanguage','en-zh');
+    await page.getByText('显示所有休止符').waitFor();
+    await fits();
     await page.tap('#close');
     await page.reload();
     assert.equal(await page.evaluate(()=>Guide.term('Key')),'Key / 调');
@@ -83,6 +86,32 @@ async function main() {
     await page.selectOption('#guideLanguage','en');
     await page.tap('#close');
     assert.equal(await page.locator('.g-zh').count(),0);
+    // Two missed beats, an empty bar, a delayed entrance and an eighth rest.
+    const notes=Tab.fit([[0,.5],[1.5,.125],[4.5,.25],[5,.25]].map(([start,duration])=>({midi:64,start,duration})));
+    await page.goto(page.url()+'#sheet.120.'+Tab.encode(notes));
+    await page.locator('#score .silent-beats').first().waitFor({state:'attached'});
+    const display=()=>page.locator('#score').evaluate(s=>{
+      const visible=selector=>[...s.querySelectorAll(selector)].filter(n=>n.getBoundingClientRect().height>0).length;
+      return [visible('.rest'),visible('.silent-beats path')];
+    });
+    const heads=()=>page.locator('#score .tone').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
+    const before=await heads();
+    assert.equal(before.length,4);
+    assert.deepEqual(await display(),[2,3]);
+    await page.tap('#settings');
+    assert.equal(await page.isChecked('#showAllRests'),false);
+    await page.tap('#showAllRests');
+    await page.tap('#close');
+    assert.deepEqual(await display(),[8,0]);
+    assert.deepEqual(await heads(),before);
+    await page.reload();
+    assert.deepEqual(await display(),[8,0]);
+    await page.tap('#settings');
+    assert.equal(await page.isChecked('#showAllRests'),true);
+    await page.tap('#showAllRests');
+    await page.tap('#close');
+    await page.reload();
+    assert.deepEqual(await display(),[2,3]);
     assert.deepEqual(errors,[]);
     console.log('Passed local bilingual preferences, display widths, scale playback, help, and unchanged editor controls.');
   } catch(e) {
