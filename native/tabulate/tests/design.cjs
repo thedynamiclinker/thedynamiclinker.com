@@ -24,6 +24,10 @@ assert.deepEqual(Tab.decode(Tab.encode(whole)),whole);
 assert.throws(()=>Sound.parse({voices:[{partials:['oops']}]},4));
 assert.throws(()=>Sound.parse({voices:[],duration:1e6},4));
 assert.throws(()=>Sound.parse({voices:[{events:'constructor'}]},4));
+assert.equal(Sound.duration(requests.hat),20);
+assert.equal(Sound.duration('Make a 2 second echo and give me a very slow fade.'),null);
+assert.equal(Sound.duration('Stretch the echo to 3 seconds.'),null);
+assert.equal(Sound.duration('Make it last 1.5 minutes'),90);
 const shortcuts=['flute','hat'];
 for(const name of shortcuts)assert(Sound.fallback(requests[name],5));
 async function run(){

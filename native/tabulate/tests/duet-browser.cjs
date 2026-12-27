@@ -130,7 +130,11 @@ async function run() {
     const reengraved=await readTake(page);
     assert.deepEqual(reengraved.clefs,{voice:'bass',guitar:'treble'});
     assert.deepEqual(reengraved.parts,restored.parts);
+    // After editing at the bottom, Original can sit halfway under the sticky
+    // Studio bar. Put it fully in view before sending a physical touch.
+    await page.locator('#original').evaluate(el=>el.scrollIntoView({block:'center'}));
     await page.tap('#original');
+    assert.equal(await page.getAttribute('#original','aria-pressed'),'true');
     await page.waitForFunction(()=>document.querySelector('#score .tone.playing[data-part="voice"]') &&
       document.querySelector('#score .tone.playing[data-part="guitar"]'));
     await page.tap('#followStop');
@@ -139,7 +143,8 @@ async function run() {
     assert.deepEqual(errors,[]);
     console.log('Passed mono duet, two-part MusicXML, sung edit preview and apply, reload and original restoration.');
   } catch (error) {
-    console.error({errors,status:await page.locator('#status').textContent(),dialog:await page.locator('#panel').innerText()});
+    console.error({errors,status:await page.locator('#status').textContent(),
+      dialog:await page.isVisible('#panel')?await page.locator('#panel').innerText():null});
     throw error;
   } finally {
     await browser.close();

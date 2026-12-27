@@ -192,8 +192,10 @@
     });
   }
   function duration(text){
-    var match=text.toLowerCase().match(/(?:\b(?:expand|extend|lengthen|repeat|loop|shorten|trim|stretch|pad|last|make|turn|give|create|for|until)\b[^.!?]{0,85}?)(\d+(?:\.\d+)?)\s*[- ]?(minutes?|mins?|seconds?|secs?|s)\b/);
-    if(!match || /\b(?:between|from|first|last|after|before|by|at)\s+\d|\d\s*(?:s|seconds?)?\s*to\s*\d/i.test(text))return null;
+    // Only infer an explicit target for the whole clip. Effect times and
+    // section boundaries belong to the model (e.g. "make a 2 second echo").
+    var match=text.toLowerCase().match(/\b(?:(?:expand|extend|lengthen|repeat|loop|shorten|trim|stretch|pad)(?:\s+(?:it|this|that|the|my|clip|recording|audio|song|beat|rhythm|track|out)){0,3}\s+(?:(?:to|for|until)\s+)?|(?:make\s+(?:it|this|that|the (?:clip|track|recording))\s+(?:last\s+)?|lasts?\s+for\s+))(\d+(?:\.\d+)?)\s*[- ]?(minutes?|mins?|seconds?|secs?|s)\b/);
+    if(!match || /\b(?:between|from|first|after|before|by|at)\s+\d|\d\s*(?:s|seconds?)?\s*to\s*\d/i.test(text))return null;
     var value=+match[1]*(match[2][0]==='m'?60:1);
     return value>0 && value<=300?value:null;
   }

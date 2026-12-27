@@ -260,7 +260,7 @@
       var design=SoundDesign.parse(data,config.take.audioLength);
       var title=typeof data.title==='string' && !/[{}<>]/.test(data.title)?data.title.trim().slice(0,38):'';
       var desc=typeof data.description==='string' && !/[{}<>]/.test(data.description)?data.description.slice(0,500):'';
-      return {title:title||'New sound',options:{design:design,from:design.from,to:design.duration},changes:[],description:desc};
+      return {title:title||'New sound',hasLength:data.duration!=null,options:{design:design,from:design.from,to:design.duration},changes:[],description:desc};
     }
     var duration=config.take.audioLength, options={};
     Object.keys(data).forEach(function(k){check(['noise','gain','piano','pitch','timing','from','to','edits','drum','mix','pitches','description'].indexOf(k)>=0);});
@@ -381,7 +381,7 @@
             throw Error('Empty edit');
           if(local && local.drum==='original' && o.drum)throw Error('Unexpected replacement');
           if(o.design){
-            if(requestedDuration){o.design.duration=requestedDuration;o.to=requestedDuration;}
+            if(requestedDuration && !plan.hasLength){o.design.duration=requestedDuration;o.to=requestedDuration;}
             if(o.design.voices.length && !tracks.length && !attacks.length && o.design.voices.every(function(v){return typeof v.events==='string' && v.events!=='once';}))throw Error('Specify events');
             o.mode=take.mode;
           }else if(!delivered && requestedDuration && Math.abs(requestedDuration-take.audioLength)>.01)throw Error('Missing requested length');
@@ -396,7 +396,7 @@
           flow.progress(o.design||o.drum?'Making your recording…':'Editing a copy…');
           Promise.resolve().then(function(){
             if(!flow.active())return;
-            if(delivered)return finishedWave(ac,reply,o,prepared.drums,requestedDuration);
+            if(delivered)return finishedWave(ac,reply,o,prepared.drums);
             if(o.design)return SoundDesign.render(ac,clip,o.design,accents,SoundDesign.dynamics(clip,attacks),o);
             return o.drum?DrumFix.render(ac,clip,prepared.part.notes,o):Repair.render(ac,clip,work.raw,work.notes,o);
           }).then(function(out){
@@ -422,7 +422,7 @@
   }
   // A rendering service can return its own performance directly. Do not
   // interpret its sound as a preset or apply any further synthesis.
-  function finishedWave(ac,reply,o,drums,target){
+  function finishedWave(ac,reply,o,drums){
     if(reply.length>11184838)throw Error('Large WAV');
     var data=atob(reply.slice(reply.indexOf(',')+1));
     if(data.length<44 || data.length>8388608 || data.slice(0,4)!=='RIFF' || data.slice(8,12)!=='WAVE')throw Error('Invalid WAV');
@@ -432,7 +432,7 @@
     if(data.slice(12,16)!=='fmt ' || [1,3,65534].indexOf(view.getUint16(20,true))<0 ||
        view.getUint16(22,true)>2 || view.getUint32(24,true)<8000)throw Error('Use PCM');
     return new Promise(function(resolve,reject){ac.decodeAudioData(bytes.buffer,resolve,reject);}).then(function(buffer){
-      if(o.cancelled() || buffer.duration>300 || (target && Math.abs(buffer.duration-target)>.1))throw Error('Check duration');
+      if(o.cancelled() || buffer.duration>300)throw Error('Check duration');
       var notes=[],samples=buffer.getChannelData(0);
       var tracker=new GuitarTracker(buffer.sampleRate,function(n){if(notes.length<2900)notes.push(n);},null,'melody');
       if(!drums){tracker.push(samples);tracker.finish();}
