@@ -42,10 +42,10 @@
   "ancestral": {
     "file": "ancestral.apk",
     "package": "org.rootenterprise.ancestral",
-    "version": "0.12.3",
-    "code": 19,
+    "version": "0.18.2",
+    "code": 28,
     "signer": "e48dd44809dbb89185f923e283a41052b1b0f845094620c1c003a215538ba511",
-    "sha256": "62cc123e9edc00443df77a4c86b87dafa32b8a1838caedd8c3bcd93f8e0a94a6"
+    "sha256": "aadb7af25cccdc16af267344427cb2eafd5d3c97c9525a96df9bedf22ede2c3d"
   },
   "optimal": {
     "file": "optimal.apk",
