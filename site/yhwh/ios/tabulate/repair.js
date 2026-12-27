@@ -83,9 +83,14 @@
     function block() { return {re:new Float32Array(N),im:new Float32Array(N)}; }
     var spectrum=block(), changed=block(), history=[];
     var amount=o.noise==null ? 0.8 : clamp(+o.noise||0,0,1);
-    var floor=Math.pow(10,-amount*1.9), piano=!!o.piano;
-    var guide=new Float32Array(half+1), baseline=new Float32Array(half+1);
+    // Look ahead for piano sustain so that the mask catches hammer attacks.
+    // Other sources use a centered window to follow shorter, changing sounds.
+    var piano=!!o.piano, center=piano?1:5;
+    var floor=Math.pow(1-amount*0.975,piano ? 4 : 2.5);
+    var strength=clamp(amount/0.8,0,1);
+    var guide=new Float32Array(half+1), match=new Float32Array(half+1), baseline=new Float32Array(half+1);
     var stable=new Float32Array(half+1), last=new Float32Array(half+1);
+    var support=new Float32Array(half+1);
     var change=edits(raw,notes,o);
     var peaks=new Float32Array(half+1);
     var score=raw.filter(valid).map(function(n){return {start:n.start,end:end(n),f:hz(n.midi)};});
@@ -121,23 +126,44 @@
       var lo=Math.max(0,from-at+half),hi=Math.min(N,to-at+half);
       for (i=lo;i<hi;i++) out[at+i-half]+=weight*window[i]*z.re[i];
     }
-    function prepare(t) {
+    function prepare(t,z) {
       while (iChange<change.length && change[iChange].start<=t+dt/2) active.push(change[iChange++]);
       while (iNote<score.length && score[iNote].start<=t+0.08) targets.push(score[iNote++]);
       var i;
       for (i=active.length-1;i>=0;i--) if (active[i].end<=t-dt/2) active.splice(i,1);
       for (i=targets.length-1;i>=0;i--) if (targets[i].end<=t-0.22) targets.splice(i,1);
       if (!amount) return;
-      guide.fill(0);
+      guide.fill(0);match.fill(0);
+      // A fast scored passage may be shorter than the sustain window. Save
+      // matching harmonic peaks if the frame has a distinct pitched attack.
+      var clarity=0;
+      if (piano && targets.length) {
+        ridges(z);
+        var total=1e-15, maximum=0, air=0;
+        for (i=1;i<maxBin;i++) {
+          var power=z.re[i]*z.re[i]+z.im[i]*z.im[i];
+          total+=power;
+          if (i*step>3000) air+=power;
+          maximum=Math.max(power,maximum);
+        }
+        // Fricatives have a broad high-frequency tail even during a key.
+        clarity=ramp((maximum/total-0.055)/0.165)/(1+Math.pow(air/total*900,2));
+      }
       for (i=0;i<targets.length;i++) {
         var n=targets[i], gate=ramp((t-n.start+0.08)/0.06)*ramp((n.end-t+0.22)/0.20);
         var width=piano?0.008:0.032;
+        var near=peaks[Math.round(n.f/step)] || 0;
+        var fundamental=clarity*ramp(2-Math.abs(near-n.f)/(2+n.f*0.011));
         for (var h=1;h<=28 && h*n.f<12500;h++) {
           var f=h*n.f/step, radius=1.9+f*width;
           var a=Math.max(1,Math.floor(f-radius*1.5)),b=Math.min(half,Math.ceil(f+radius*1.5));
           for (var j=a;j<=b;j++) {
             var keep=gate*ramp(1.5-Math.abs(j-f)/radius);
             if (guide[j]<keep) guide[j]=keep;
+            if (fundamental) {
+              var peak=ramp(2-Math.abs(peaks[j]-f*step)/(3+f*step*0.014));
+              match[j]=Math.max(match[j],peak*keep*fundamental);
+            }
           }
         }
       }
@@ -187,9 +213,15 @@
         if (k<=maxBin) {
           var lock=coherence(k);
           if (piano) {
-            g=ramp((lock-0.47)/0.42);
-            g=Math.max(g,guide[k]*0.88*ramp((lock-0.17)/0.44));
+            g=ramp((lock-0.30-0.37*strength)/(0.56-0.32*strength));
+            g=Math.max(g,guide[k]*0.88*ramp((lock-0.17-0.38*strength)/0.30));
+
+            if (k*step>650) g*=1-0.67*strength*(1-guide[k])*(1-ramp((lock-0.80)/0.17));
+            // Reject brief bright spectral islands in otherwise diffuse sound.
+            support[k]=0.78*support[k]+0.22*g;
+            g*=1-strength*(1-ramp(support[k]/0.60))*(0.32+0.52*ramp((k*step-420)/800));
             if (k*step<52) g*=ramp(k*step/52);
+            g=Math.max(g,0.95*match[k]);
           } else if (score.length) {
             g=Math.max(guide[k],0.46*ramp((lock-0.45)/0.45));
           } else {
@@ -200,8 +232,8 @@
       }
       for (k=0;k<=half;k++) {
         // Frequency and time smoothing reduce isolated musical noise.
-        g=Math.max(stable[k],(stable[k-1]||0)*0.68,(stable[k+1]||0)*0.68);
-        g=last[k]=Math.max(last[k]*0.68,g);
+        g=Math.max(stable[k],(stable[k-1]||0)*0.72,(stable[k+1]||0)*0.72);
+        g=last[k]=Math.max(last[k]*(piano?0.77:0.68),g);
         var gain=floor+(1-floor)*g;
         spectrum.re[k]=gain*z.re[k]; spectrum.im[k]=gain*z.im[k];
       }
@@ -269,17 +301,18 @@
     return function next() {
       if (cursor>=limit || (!amount && !change.length)) return 1;
       var t=cursor/rate;
-      prepare(t);
+
       if (amount) {
         if (cursor===first) {
-          for (var i=0;i<11;i++) read(history[i],cursor+(i-5)*H);
+          for (var i=0;i<11;i++) read(history[i],cursor+(i-center)*H);
         } else {
           var z=history.shift();
-          read(z,cursor+5*H);
+          read(z,cursor+(10-center)*H);
           history.push(z);
         }
-        filter(history[5]);
-      } else read(spectrum,cursor);
+        prepare(t,history[center]);
+        filter(history[center]);
+      } else { prepare(t); read(spectrum,cursor); }
       if (active.length) ridges(spectrum);
       for (var j=0;j<active.length;j++) move(active[j],t);
       if (cursor+half>from && cursor-half<to) add(spectrum,cursor,1);

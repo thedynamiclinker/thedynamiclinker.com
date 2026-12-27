@@ -226,7 +226,8 @@
       input.checked=settings[key];input.onchange=changed;el(group,'span',label);return input;
     }
     var piano=toggle('piano','Piano'), pitch=toggle('pitch','Pitch edits'), timing=toggle('timing','Timing edits');
-    if(config.drums){piano.parentNode.hidden=pitch.parentNode.hidden=timing.parentNode.hidden=true;}
+    if(config.drums)piano.parentNode.hidden=true;
+    if(!work.notes.length)pitch.parentNode.hidden=timing.parentNode.hidden=true;
     var fields=el(form,'div',null,'row region');
     function seconds(title,key) {
       var group=el(fields,'label',title), input=el(group,'input');
@@ -313,5 +314,5 @@
     }
     read().catch(function(){feedback.textContent='The recording could not be opened.';render.disabled=true;});
   }
-  root.Studio={open:open,close:close,original:original,init:function(b){bridge=b;},event:event};
+  root.Studio={pause:function(){stop(view);},open:open,close:close,original:original,init:function(b){bridge=b;},event:event};
 }(window));

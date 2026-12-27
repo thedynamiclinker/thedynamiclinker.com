@@ -90,7 +90,14 @@ async function noise() {
   assert.ok(amplitude(out,57,.3,1.7)>.225);
   assert.ok(amplitude(out,65,.3,1.7)>.095);
   assert.ok(rms(out,2.15,2.85)<.25*rms(buf,2.15,2.85));
-  const hit=signal(16000,1.8,t=>.03*random()+(t>=.8&&t<.85?.8*random():0));
+  const short=[note(64,.11,.1),note(69,.25,.12)];
+  const fast=signal(48000,.6,t=>short.reduce((sum,n)=>sum+
+    (t>=n.start && t<n.start+n.duration ? .25*Math.sin(hz(n.midi)*tau*t):0),0));
+  const run=await render(fast,short,short,{noise:.85});
+  for (const n of short) {
+    assert.ok(amplitude(run,n.midi,n.start,n.start+n.duration)>.18);
+  }
+  const hit=signal(16000,1.8,t=>.03*random()+(t>=.8&&t<.85 ? .8*random():0));
   const cleaned=await render(hit,[],[],{noise:.8,piano:false});
   assert.ok(rms(cleaned,.8,.85)>.6*rms(hit,.8,.85));
   assert.ok(rms(cleaned,.3,.7)<.75*rms(hit,.3,.7));

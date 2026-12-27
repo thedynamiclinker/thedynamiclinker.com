@@ -15,12 +15,14 @@
     for(var i=0;i<all.length;i++)all[i].classList.remove('tourTarget');
   }
   function finish(){
+    api.silence();
     active=null;markOff();$('tour').hidden=true;
     $('tour').textContent='';
     $('demo').hidden=!!api.take().audioId;
   }
   function show(i) {
     if(!active || i>=pages.length)return finish();
+    api.silence();
     var box=$('tour'), p=pages[i];step=i;box.hidden=false;box.textContent='';markOff();
     var header=add(box,'div',null,'row');
     add(header,'span','Moonlight Sonata  ·  '+(i+1)+' / '+pages.length,'micro');

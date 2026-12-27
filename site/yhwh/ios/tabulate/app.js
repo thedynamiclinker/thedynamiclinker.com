@@ -101,7 +101,10 @@
   function lowNotes() { return take.notes.some(function(a){return a.midi<40;}); }
   try {
     var stored = JSON.parse(localStorage.getItem(storageKey));
-    if (stored && Array.isArray(stored.takes) && typeof stored.serial === 'number') state = stored;
+    if (stored && Array.isArray(stored.takes) && typeof stored.serial === 'number'){
+      state=stored;
+      state.takes.forEach(function(item){if(item.audioUnsaved)delete item.audioId;});
+    }
   } catch (ignore) {}
   function store() {
     try { localStorage.setItem(storageKey,JSON.stringify(state,function(k,v){return this.parts && k==='notes'?undefined:v;})); saved = true; }
@@ -192,7 +195,15 @@
         $('score').scrollTop=scrollEnd ? $('score').scrollHeight : scoreTop;
       } else $('score').appendChild(elem('p',drums?'Waiting for the first hit…':'Waiting for the first note…','waiting'));
     }
-    $('share').disabled = $('play').disabled = !notes.length || !!busy;
+    $('share').disabled=!!busy || (!notes.length && !take.audioId);
+    $('play').disabled=!notes.length || !!busy;
+    if(!notes.length && take.audioId && !busy){
+      var empty=guitar?tab:$('score');
+      empty.textContent='';
+      empty.appendChild(elem('p','No notes detected here. The original recording is available below.','waiting'));
+      $('hint').textContent='Audio only';
+      return;
+    }
     if (!guitar) return;
     if (lowNotes()) {
       tab.appendChild(elem('p','This melody goes below the guitar’s low E. Open Sheet music or use Fix up to raise the melody an octave.','waiting'));
@@ -314,7 +325,9 @@
       if (error || !sung.length || cancel) {status(error || (cancel?'Edit cancelled.':'No sustained notes heard. Try singing the phrase again.'),!cancel);return;}
       reviewSinging(request,sung);return;
     }
-    var keep=made && take.notes.length && !cancel;
+    // A spoken or noisy take may have no clear notes. Keep the sound so the
+    // user can still clean it, listen again or save it outside Tabulate.
+    var keep=made && !cancel && (take.notes.length || made.file || made.frames>=made.rate*0.25);
     if (keep) {
       if(made.parts) {
         ['voice','guitar'].forEach(function(name){
@@ -345,6 +358,10 @@
       remember();
       load(take);
       if (saved) status(guitar?'Saved in Takes. Fret positions are suggestions.':'Saved in Takes. Tempo is estimated. Adjust it in Fix up.');
+    } else if(keep) {
+      take.mode=view();take.bpm=take.rawBpm=100;take.raw=[];
+      remember();load(take);
+      if(saved)status('Audio saved. No clear notes detected. Try Fix audio to reduce noise or export your recording.');
     } else {
       load(previous || take);
       if (!error && !cancel) error=drums?'No clear hits heard. Clap closer to the microphone.':'No clear notes heard. Move closer to the amp and try a clean tone.';
@@ -353,7 +370,7 @@
     previous=null;
     if (keep) {
       saveOriginal(take);
-      if (made.demo) Tour.ready(take);
+      if (made.demo && take.notes.length) Tour.ready(take);
     }
     if (error) status(error,true);
   }
@@ -490,7 +507,7 @@
     if(!has) return;
     var stateName=Originals.state(take.audioId);
     $('original').setAttribute('data-saved',stateName);
-    $('duration').textContent=clock(take.audioLength);
+    if(!sourcePlayer) $('duration').textContent=clock(take.audioLength);
     $('seek').max=take.audioLength||1;
     notice.hidden=stateName==='yes';
     notice.textContent=stateName==='pending'?'Saving recording…':'';
@@ -505,9 +522,14 @@
       $('soundNotice').textContent='Storage full. Export the original and score now.';
       return;
     }
-    function refresh(){if(take===item) displayAudio();}
+    function refresh(){
+      if(Originals.state(item.audioId)==='failed')item.audioUnsaved=true;
+      else delete item.audioUnsaved;
+      if (state.takes.indexOf(item)>=0)store();
+      if(take===item) displayAudio();
+    }
     Originals.save(item.audioId).then(refresh,refresh);
-    refresh();
+    displayAudio();
   }
   function stopOriginal() {
     if (!sourcePlayer) return;
@@ -923,6 +945,7 @@
       box.appendChild(btn('Save original audio',function(){Studio.original(take,box);}));
       box.appendChild(btn('Save fixed audio…',function(){openStudio(false);}));
     }
+    if(!take.notes.length)return;
     var encoded=combined()?Tab.encode(take.parts.voice.notes)+'~'+Tab.encode(take.parts.guitar.notes):Tab.encode(take.notes);
     if (encoded && encoded.length<=20000) {
       var link='https://ld0.org/yhwh/ios/tabulate/#'+(combined()?'both':view())+'.'+take.bpm+'.'+encoded;
@@ -1011,7 +1034,7 @@
       status('Shared take. Play it here or edit a copy on this device.');return true;
     } catch(e) {return false;}
   }
-  window.addEventListener('hashchange',linked);
+  window.addEventListener('hashchange',function(){if(!busy && location.hash==='#moonlight')Tour.start();else linked();});
   var screenWidth=window.innerWidth;
   window.addEventListener('resize',function(){
     if (screenWidth!==window.innerWidth) {
@@ -1021,6 +1044,7 @@
   });
   function pause() {
     silence();
+    Studio.pause();
     if (!bridge && (busy==='record' || busy==='waiting')) stop();
   }
   document.addEventListener('visibilitychange',function(){if (document.hidden) pause();});
@@ -1040,7 +1064,7 @@
     box.appendChild(btn('ChatGPT account',function(){$('account').click();}));
     box.appendChild(btn('Guided tour',function(){close();Tour.start();}));
   };
-  Tour.init({dialog:dialog,close:close,status:status,importAudio:importAudio,mode:choose,audio:audio,
+  Tour.init({dialog:dialog,silence:silence,close:close,status:status,importAudio:importAudio,mode:choose,audio:audio,
     take:function(){return take;},openStudio:openStudio,
     edit:function(i){editAt(i);}, sing:function(i,n){singFrom(i,n);}});
   $('demo').onclick=Tour.start;
@@ -1048,7 +1072,8 @@
   if (!linked()) {
     var initial=state.takes[0]||example();
     source(!!initial.parts);switchView(initial.mode);load(initial);
-    if (location.hash) status('Could not open this link. Check that you received the whole address.',true);
+    if (location.hash==='#moonlight') Tour.start();
+    else if (location.hash) status('Could not open this link. Check that you received the whole address.',true);
     else status(tip());
   }
   if (location.protocol==='https:' && 'serviceWorker' in navigator) {

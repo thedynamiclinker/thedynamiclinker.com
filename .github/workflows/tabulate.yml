@@ -54,6 +54,7 @@ jobs:
           node tests/original.cjs
           node tests/selection.cjs
           node tests/guide.cjs
+          node tests/plan.cjs
           node tests/studio.cjs
       - name: Enable hardware acceleration
         run: sudo setfacl -m "u:$USER:rw" /dev/kvm

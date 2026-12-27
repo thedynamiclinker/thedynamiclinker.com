@@ -7,6 +7,15 @@ two-line estimation, playback and MusicXML export run locally.
 
 ## Try it
 
+[Start the guided Moonlight Sonata demo](https://ld0.org/yhwh/ios/tabulate/#moonlight).
+The 40-second piano performance includes voices and room noise. The offline
+app loads a metadata-stripped MP3 from demo-audio.js and transcribes it on
+the device each time. This exercise follows one line of the piano part.
+Use **Settings** for English or bilingual English and Simplified Chinese
+terms. Tap an information button for examples. The scale guide plays the
+scale in the key you selected.
+
+
 - **Sheet music** follows one sung, hummed or played line. Use **Guitar tab**
   for picked notes on a standard six-string guitar. The same pitch has several
   possible fingerings. Tap a number to change its string.
@@ -15,7 +24,8 @@ two-line estimation, playback and MusicXML export run locally.
   picked low notes. Use **Both**, **Voice** or **Guitar** to play or export.
   A separated stereo file helps when the parts cross. Both lines use concert
   pitch. They are synthesized on playback. This does not extract audio stems.
-- Select a note, choose **Sing replacement**, choose a count and sing.
+- Drag across notes or frets to select a phrase. You can also select a
+  single note and choose **Sing replacement**. Sing one note at a time.
   Review the octave and timing. **Apply replacement** changes only that phrase.
   **Fix up** can move pitches to a scale or snap the rhythm to eighths or
   sixteenths. **Restore original** resets the selected part.
@@ -33,15 +43,36 @@ key are estimates. Percussion does not identify individual kit pieces.
 
 ## Storage and optional review
 
-Takes store note events on the device, retaining the 30 most recent. Keep
-the app open for recordings up to five minutes. File imports are limited
-to 24 MiB. A shared link carries note data in the fragment and can be read by
-anyone who gets the link. Export MusicXML for longer takes.
+**Original** replays the whole performance. **Play score** synthesizes the
+notes in the current part. Recording a sung correction changes only the
+score after confirmation. It preserves the original performance.
+
+Takes keep note events in local storage and audio in IndexedDB. The
+microphone saves a mono 16-bit WAV at the input rate. Imports retain their
+original bytes and channels. A recording without clear notes can still be
+cleaned and exported. Deleting a take removes its recording. Older scores
+and shared links have no recording. Export important work before clearing
+app or browser storage. An unavailable audio store triggers an on-screen
+warning with an option to retry. Keep the app open for recordings up to
+five minutes. File imports are limited to 24 MiB. A shared link carries
+note data in its URL fragment and can be opened by anyone who gets it.
+
+**Fix audio** renders a new copy from the original. Configure noise
+reduction, piano filtering, note pitch, timing, volume and a time window.
+Use the same preview position for both versions, then **Save fixed WAV**.
+Signal processing runs locally, using a time-varying spectral filter and
+the original pitch and time associated with each edited note. Speech may
+remain audible. Filtering can soften attacks or change a nearby note.
+Check by ear. **Restore original** in Fix up resets the selected score part.
 
 The optional ChatGPT connection uses system browser sign-in on Android and
 iOS 15+. The account panel can send one selected part's timing and pitches
 for suggestions when requested. It can use plan limits or credits. The web
-version and older Apple devices offer a copyable prompt. Audio stays local.
+version and older Apple devices offer a copyable prompt. **Ask ChatGPT**
+requests a structured edit plan based on your instructions, notes and times.
+The browser accepts a pasted plan too. Tabulate checks the ranges, renders
+the result on the device and waits for your approval to apply note changes.
+The model never receives the recording.
 
 ## Build and check
 
@@ -54,9 +85,15 @@ node tests/pitch.js
 node tests/music.cjs
 node tests/score.cjs
 node tests/duet.cjs
+node tests/repair.cjs
 # With Playwright on the Node path and CHROME_PATH set to a Chromium executable
 node tests/browser.cjs
 node tests/duet-browser.cjs
+node tests/selection.cjs
+node tests/guide.cjs
+node tests/original.cjs
+node tests/plan.cjs
+node tests/studio.cjs
 # Android SDK platform and build tools 35
 bash android/build.sh
 # macOS with Xcode
