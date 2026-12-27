@@ -127,8 +127,11 @@
       state.takes.forEach(function(item){if(item.audioUnsaved)delete item.audioId;});
     }
   } catch (ignore) {}
+  function persist(history) {
+    localStorage.setItem(storageKey,JSON.stringify(history,function(k,v){return this.parts && k==='notes'?undefined:v;}));
+  }
   function store() {
-    try { localStorage.setItem(storageKey,JSON.stringify(state,function(k,v){return this.parts && k==='notes'?undefined:v;})); saved = true; }
+    try { persist(state); saved = true; }
     catch (e) { saved=false; status('Storage unavailable. Export this take before closing.',true); }
     if(take)TakeHistory.refresh();
   }
@@ -484,7 +487,7 @@
     } else if(keep) {
       take.mode=view();take.bpm=take.rawBpm=100;take.raw=[];
       remember();load(take);
-      if(saved)status('Audio saved. No clear notes detected. Try Fix audio to reduce noise or export your recording.');
+      if(saved)status('Audio saved. No clear notes detected. You can still use Smart fix or play the recording.');
     } else {
       if(previous && previous.mode==='percussion' && !drums){source(false);switchView('percussion');}
       load(previous || take);
@@ -1046,7 +1049,7 @@
     var box=dialog(drums?'Hit '+(index+1):'Note '+(index+1)+' · '+Tab.name(a.midi)), pitchField, posField;
     if (!drums) {
       var options=[];
-      for (var m=guitar?40:36;m<=88;m++) options.push([m,Tab.name(m)]);
+      for (var m=guitar?40:28;m<=88;m++) options.push([m,Tab.name(m)]);
       pitchField=select(box,'Pitch',options,a.midi);
       function positions(){
         if (posField) box.removeChild(posField.parentNode);
@@ -1111,7 +1114,8 @@
     var result;
     function preview(){
       if (!(+bpm.value>=40 && +bpm.value<=220)) {info.textContent='Choose a tempo from 40 to 220.';result=null;return;}
-      result=Music.fix(take.notes,{pitch:!!pitchOption && pitchOption.checked,root:key?+key.value:0,scale:scale?scale.value:'chromatic',bpm:Math.round(+bpm.value),grid:+grid.value,minMidi:guitar&& !lowNotes()?40:36});
+      var low=take.notes.some(function(n){return n.midi<36;})?28:36;
+      result=Music.fix(take.notes,{pitch:!!pitchOption && pitchOption.checked,root:key?+key.value:0,scale:scale?scale.value:'chromatic',bpm:Math.round(+bpm.value),grid:+grid.value,minMidi:guitar && !lowNotes()?40:low});
       var pitches=0,moved=0;
       result.forEach(function(n,i){
         if (n.midi!==take.notes[i].midi) pitches++;
@@ -1319,8 +1323,8 @@
     info('Spark 40.','Point this device at the amp. For direct input, plug the amp into a computer by USB, select the Spark as its audio input and open this web app there. Or import a short recording.');
     info('Percussion.','Select it before you clap or play. Each X is one hit. Switching a melody to this view shows its rhythm. A drum take has no pitches.');
     info('Fix up.','The score uses 4/4 and rounded note lengths. Playback keeps the original timing until you change it. Choose a scale or tighten the rhythm. Restore original undoes all edits.');
-    info('Smart fix.','Use the person icon for optional feedback on a part. The review uses the notes and timing you choose to send.');
-    info('Original.','Replay or scrub through the original performance. Play score lets you hear the written notes. Open Fix audio for cleanup, or choose Smart fix for edits. Only your instructions and note data are sent when you ask.');
+    info('Smart fix.','Describe the sound you want and tap Submit. The edit saves as a new take in History. Your connected account receives your words, notes and timing. Only the optional audio service receives the recording.');
+    info('Original.','Replay or scrub through the recording. Play score lets you hear the written notes. Open Fix audio to adjust the sound yourself.');
     info('History.','Tap History at the top to search by title, date, opening notes or key. Tap the star to bookmark. Make a project to keep versions before each edit. Restoring keeps the newer version too.');
     info('Follow the music.','The gold box follows the current note, fret or drum hit. Original follows the recorded timing. Play score follows your edits and the chosen style.');
     info('Clef.','Tap the sign at the left of any staff or use Clef above the score. Pick Auto, Treble clef or Bass clef. The pitches stay the same.');
@@ -1373,10 +1377,112 @@
   }
   document.addEventListener('visibilitychange',function(){if (document.hidden) pause();});
   window.addEventListener('pagehide',pause);
+  // The edited WAV is a new source. Carry its score forward without copying
+  // the parent's project, saved versions, playback layers or repair settings.
+  function editedTake(source,part,buffer,o,description) {
+    var name=source.demo && /^Take \d+$/.test(source.title)?'Moonlight Sonata':source.title;
+    var suffix=' · '+String(description||'Edited').slice(0,40);
+    var item={title:name.slice(0,80-suffix.length)+suffix,extension:'wav',length:buffer.duration,
+      bpm:source.bpm,mode:source.mode,sourceTake:source.id};
+    var first=Math.round((o.from||0)*buffer.sampleRate), last=Math.round((o.to==null?buffer.duration:o.to)*buffer.sampleRate);
+    function inside(start){
+      var at=Math.round(start*buffer.sampleRate);
+      return at>=first && at<last;
+    }
+    function line(track,changed) {
+      var notes=clone(changed && part && o.notes || track.notes),raw=clone(track.raw||track.notes);
+      if(changed && (o.pitch||o.timing)){
+        // Rebase subsequent edits on the audio we just rendered. Keep an
+        // unshifted or untuned dimension bound to the original performance.
+        raw=notes.map(function(n,i){
+          var r=raw[n.sourceIndex==null?i:n.sourceIndex]||n;
+          var t=n.sourceStart==null?r.start:n.sourceStart;
+          var end=n.sourceEnd==null?r.start+r.duration:n.sourceEnd;
+          var moved=o.timing && inside(t);
+          delete n.sourceStart;delete n.sourceEnd;n.sourceIndex=i;
+          return {midi:o.pitch && inside(t)?n.midi:r.midi,start:moved?n.start:t,duration:moved?n.duration:end-t,sourceIndex:i};
+        });
+        Tab.fit(raw);Tab.fit(notes);
+      }
+      return {notes:notes,raw:raw,instrument:track.instrument};
+    }
+    if(o.drum && o.drum!=='original' && o.mix!==0){
+      // Use the same hit order, pitch cycle and note lengths as DrumFix.
+      var pitch={bass:40,guitar:52,piano:60,strings:55}[o.drum],pitches=o.pitches||[],k=0;
+      var rhythm=o.percussion==null?source.mode==='percussion':o.percussion;
+      var events=o.hits || (part||source).notes;
+      item.mode=pitch?'sheet':'percussion';
+      if(pitch && o.drum!=='strings')item.instrument=o.drum;
+      item.notes=events.map(function(n,i){
+        var t=n.start, stop=Math.min(events[i+1]?events[i+1].start:buffer.duration,buffer.duration);
+        var key=60,duration=n.duration||.1;
+        if(pitch){
+          key=(!rhythm && n.midi)||pitch;
+          if(inside(t)){
+            if(pitches.length)key=pitches[k++%pitches.length];
+            if(rhythm)duration=Math.min(.77,Math.min(stop,last/buffer.sampleRate)-t);
+          }
+        }else duration=.1;
+        return {midi:key,start:t,duration:Math.max(.01,Math.min(duration,stop-t)),sourceIndex:i};
+      });
+      Tab.fit(item.notes);item.raw=clone(item.notes);
+      if(o.hits && item.notes.length && !source.notes.length)item.bpm=Music.suggest(item.notes).bpm;
+    }else{
+      if(source.clefs)item.clefs=clone(source.clefs);
+      if(source.parts){
+        item.parts={};
+        Parts.ids(source.parts).forEach(function(id){
+          item.parts[id]=line(source.parts[id],!part || source.parts[id]===part);
+        });
+        selectPart(item,source.part);
+      }else{
+        var solo=line(source,true);
+        item.notes=solo.notes;item.raw=solo.raw;item.instrument=solo.instrument;
+      }
+    }
+    item.rawBpm=item.bpm;
+    return item;
+  }
+  function saveCopy(source,part,buffer,options,description){
+    var item,o=options||{};
+    function check(){
+      if((o.cancelled && o.cancelled()) || busy || take!==source || state.takes.indexOf(source)<0 ||
+         (combined()?null:currentTrack())!==part){
+        var e=Error('Edit canceled.');e.name='AbortError';throw e;
+      }
+    }
+    // Publish metadata only after IndexedDB commits. Roll back the file if
+    // the editor closed or the separate score store ran out of space.
+    return Promise.resolve().then(function(){
+      check();
+      item=editedTake(source,part,buffer,o,description);
+      Originals.prepare(item,Studio.wave(buffer,false));
+      return Originals.save(item.audioId);
+    }).then(function(){
+      check();
+      item.id=state.serial+1;item.date=Date.now();
+      if(state.takes.some(function(t){return t.title===item.title;})){
+        var number=' #'+item.id;
+        item.title=item.title.slice(0,80-number.length)+number;
+      }
+      var next={serial:item.id,takes:[item].concat(state.takes)};
+      persist(next);
+      state=next;saved=true;
+    }).catch(function(e){
+      function failed(){
+        if(e && e.name==='AbortError')throw e;
+        throw Error('Could not save the edited copy. Free up space and try again. The original is unchanged.');
+      }
+      if(item && item.audioId)return Originals.remove(item.audioId).then(failed,failed);
+      failed();
+    }).then(function(){TakeHistory.refresh();return item;});
+  }
   function openStudio(ask) {
     if (!take.audioId || busy) return;
-    var part=combined()?null:currentTrack();
-    Studio.open({take:take,part:part,drums:drums,dialog:dialog,audio:audio,ask:ask,bridge:bridge,store:store,
+    var source=take,part=combined()?null:currentTrack();
+    Studio.open({take:source,part:part,drums:drums,dialog:dialog,audio:audio,ask:ask,bridge:bridge,store:store,
+      saveCopy:function(buffer,options,description){return saveCopy(source,part,buffer,options,description);},
+      openCopy:function(item){if(state.takes.indexOf(item)>=0)openTake(item);},
       commit:function(notes){commit(notes,take.bpm,'Updated the score. Open Fix audio to hear these changes.');}});
   }
   Studio.init(bridge);

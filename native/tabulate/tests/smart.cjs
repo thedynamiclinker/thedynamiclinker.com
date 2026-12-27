@@ -1,5 +1,5 @@
 // Capture, edit and export a realistic table rhythm. In CI the service and
-// mobile share sheet are simulated. No user files or accounts are required.
+// mobile upload confirmation are simulated. No user files or accounts are required.
 'use strict';
 const fs=require('fs'),path=require('path'),{chromium}=require('playwright');
 const assert=require('node:assert/strict'),{openRecorder,capture,checkFile}=require('./original.cjs');
@@ -42,11 +42,13 @@ function rhythm(rate){
   const item=await p.evaluate(()=>JSON.parse(localStorage['tabulate.v1']).takes[0]);
   assert.equal(item.notes.length,12);
   await tap('ask');await ready();
-  await p.fill('.request','Make it sound like a hi-hat.');await photo('fix-before');
+  await p.fill('.request','Make my tabs sounds like a hi-hat.');await photo('fix-before');
   assert.equal(await p.locator('#fixModel').isVisible(),false);
   await tap('fixSettings');await p.selectOption('#fixModel','test-two');await tap('fixSettings');
-  assert.equal(await p.isChecked('#fixAttach'),false);
+  assert.equal(await p.locator('#fixAttach,#fixPaste,#planReply,#fixRoute').count(),0);
+  assert.doesNotMatch(await p.innerText('#body'),/share recording|another app|JSON|paste|copy instructions/i);
   await tap('planRequest');
+  await p.waitForFunction(()=>receipts.some(r=>r.type==='review'));
   const pending=await p.evaluate(()=>receipts);
   assert.deepEqual(pending.map(r=>r.type),['status','review']);
   const data=pending[1].d, req=JSON.parse(data.input);
@@ -62,10 +64,17 @@ function rhythm(rate){
     result=JSON.parse(fs.readFileSync(path.join(folder,'edit-reply.json'),'utf8'));
   }
   await p.evaluate(({data,result})=>dispatchEvent(new CustomEvent('plan-result',{detail:{requestId:data.requestId,type:'review',result:JSON.stringify(result)}})),{data,result});
-  await p.waitForSelector('#saveWav');assert.equal(await p.inputValue('#mix-drum'),'hat');
+  await p.waitForSelector('#fixResult');assert.match(await p.innerText('#fixResult'),/Hi-hat/);
+  assert.equal(await p.locator('#renderAudio,#mix-drum').count(),0);
+  const takes=()=>p.evaluate(()=>JSON.parse(localStorage['tabulate.v1']).takes);
+  const [copy,source]=await takes();assert.equal(source.audioId,item.audioId);
+  assert.equal(copy.mode,'percussion');assert.equal(copy.notes.length,12);assert.notEqual(copy.audioId,source.audioId);
+  assert.equal(copy.extension,'wav');
+  assert.deepEqual(copy.notes.map(n=>n.start),source.notes.map(n=>n.start));
+  assert.equal(await p.evaluate(()=>commands.some(c=>/^(shareAudio|agentAudio|audio:open)/.test(c))),false);
   await photo('fix-after');await p.click('#fixActivity > summary');await photo('fix-log');
   const activity=await p.innerText('#fixActivity');
-  assert.match(activity,/Files uploaded · None/);assert.match(activity,/12 hits/);
+  assert.match(activity,/No file uploaded/);assert.match(activity,/Saved/);assert.doesNotMatch(activity,/JSON|schema|\{|drum:|\[\[/);
   await p.click('#fixActivity > summary');await p.click('#afterAudio');
   await p.waitForFunction(()=>document.querySelector('#previewScore .playing')?.getBoundingClientRect().width>0);await p.click('#afterAudio');
   const samples=await p.evaluate(()=>Array.from(lastBuffer.getChannelData(0).slice(0,lastBuffer.sampleRate*.5)));
@@ -80,11 +89,12 @@ function rhythm(rate){
     });
     fs.writeFileSync(path.join(folder,'hats.wav'),Buffer.from(raw,'base64'));
   }
-  await tap('close');await p.reload();await tap('ask');await ready();
+  await tap('openEdit');await p.waitForSelector('#original[data-saved=yes]');
+  await p.reload();await p.waitForSelector('#original[data-saved=yes]');
+  await p.tap('#takes');await p.tap('#take-'+source.id+' .take-score');await tap('ask');await ready();
   assert.equal(await p.inputValue('#fixModel'),'test-two');
   await p.fill('.request','Turn the beat into a bass guitar.');
-  await tap('fixAttach');
-  await p.selectOption('#fixRoute','agent');
+  await tap('fixSettings');await p.click('#fixPrefs .fixLog summary');await tap('fixRemote');
   await p.fill('#fixUrl','https://audio.example.org/edit');await p.fill('#fixToken','example-token');
   await photo('fix-attach');await tap('planRequest');
   await p.waitForFunction(()=>commands.some(c=>c.startsWith('agentAudio:')));
@@ -101,16 +111,18 @@ function rhythm(rate){
   assert.equal(transfer.header.token,'example-token');assert.match(transfer.header.text,/bass guitar/);
   assert.deepEqual(Buffer.from(transfer.raw,'base64'),original);
   await p.evaluate(r=>tabulateInput('audioPlan',JSON.stringify(r)),{...result,drum:'bass',pitches:[40,43,45],description:'Use a three-note bass pattern.'});
-  await p.waitForSelector('#saveWav');assert.equal(await p.inputValue('#mix-drum'),'bass');
+  await p.waitForSelector('#fixResult');assert.match(await p.innerText('#fixResult'),/Bass guitar/);
   await p.click('#fixActivity>summary');assert.match(await p.innerText('#fixActivity'),/Uploaded · Take 1/);
   assert.ok(!JSON.stringify(await p.evaluate(()=>Object.entries(localStorage))).includes('example-token'));
-  await tap('close');await tap('ask');await ready();await p.fill('.request','Use a ride cymbal.');
-  await tap('fixAttach');await tap('planRequest');
-  await p.waitForFunction(()=>commands.some(c=>c.startsWith('shareAudio:')));
-  await p.evaluate(()=>tabulateInput('audioCancel','Canceled'));
-  await p.waitForFunction(()=>document.querySelector('.fixStatus').textContent==='Canceled');
+  await tap('close');await tap('ask');await ready();
+  await p.fill('.request','Make this sound like a hi-hat');await tap('planRequest');
+  await p.waitForFunction(()=>receipts.at(-1).type==='review');
+  await p.evaluate(()=>dispatchEvent(new CustomEvent('plan-result',{detail:{requestId:receipts.at(-1).d.requestId,type:'review',result:'{"drum":"original"}'}})));
+  await p.waitForSelector('#fixResult');assert.match(await p.innerText('#fixResult'),/Hi-hat/);
+  assert.match(await p.innerText('#body'),/Edited on this device/);
+  assert.doesNotMatch(await p.innerText('#body'),/JSON|paste|\{/i);
   assert.deepEqual(errors,[]);
-  console.log('12 taps → one-submit plan → hats, audible change, raw agent attachment → bass, activity and canceled sharing passed.');
+  console.log('12 taps → one Submit → hi-hat WAV in History. Source, fallback, playback, uploads, bass and human-readable Activity passed.');
  }catch(e){console.error(e,errors,await p.locator('#body').innerText().catch(()=>''));process.exitCode=1;}
  finally{await b.close();}
 })();

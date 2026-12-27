@@ -53,24 +53,20 @@ const url=pathToFileURL(path.resolve(__dirname,'../web/index.html')).href;
  assert.ok(talk<keys-3 && keys>-6);
  await p.click('#close');await p.click('#tourNext');
  await p.click('.lessonAction');await p.click('#planRequest');
- const prompt=await p.locator('textarea[aria-label="Review request"]').inputValue();
- assert.ok(prompt.includes('talking') && prompt.includes('durationSeconds'));
- const plan={gain:1,noise:0.75,piano:true,pitch:true,timing:false,from:0,to:null,edits:[{note:2,midi:62}]};
- await p.fill('#planReply',JSON.stringify({...plan,gain:500}));await button('Preview audio plan').click();
- await p.locator('#body .danger').first().waitFor();
- await p.fill('#planReply',JSON.stringify(plan));await button('Preview audio plan').click();
- assert.equal(await p.inputValue('#mix-noise'),'0.75');
- assert.equal((await first()).notes[1].midi,take.notes[1].midi);
- await button('Apply edits to score').click();
- assert.equal((await first()).notes[1].midi,62);
- assert.equal((await first()).audioId,take.audioId);
+ await p.waitForSelector('#fixResult',{timeout:50000});
+ assert.match(await p.innerText('#fixResult'),/Saved to History/);
+ assert.doesNotMatch(await p.innerText('#body'),/JSON|Paste|Copy request/);
+ assert.notEqual((await first()).audioId,take.audioId);
+ const source=await p.evaluate(()=>JSON.parse(localStorage['tabulate.v1']).takes[1]);
+ assert.equal(source.audioId,take.audioId);
+ await p.click('#close');
  await p.click('#endTour');
  await p.click('#settings');await p.selectOption('#guideLanguage','en-zh');await p.click('#close');
  await p.setViewportSize({width:320,height:660});await shoot('small');
  await p.click('#studio');await shoot('smallstudio');
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  assert.deepEqual(errors,[]);
- console.log('Passed interactive demo, original, guided score edit, real WAV repair and bounded ChatGPT edit plan.');
+ console.log('Passed interactive demo, original, guided score edit, real WAV repair and automatic in-app edited take.');
  } catch(e){console.error(e,errors,(await p.locator('body').innerText()).slice(-650)); await shoot('failure');process.exitCode=1;}
  finally{await browser.close();}
 })()

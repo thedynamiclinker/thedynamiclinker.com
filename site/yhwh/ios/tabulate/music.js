@@ -99,7 +99,7 @@
   function fix(notes, options) {
     var o = options || {}, key = keys.indexOf(o.scale) >= 0 ? o.scale : 'major';
     var tonic = ((Math.round(+o.root || 0) % 12) + 12) % 12;
-    var low = Math.max(36, Math.ceil(+o.minMidi || 36));
+    var low = Math.max(28, Math.ceil(+o.minMidi || 36));
     var high = Math.min(88, Math.floor(+o.maxMidi || 88));
     var allowed = [], i, j;
     for (i = low; i <= high; i++) {

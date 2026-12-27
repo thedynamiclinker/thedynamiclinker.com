@@ -80,7 +80,10 @@
     for (var i=0;i<notes.length;i++) {
       var a = notes[i], start = Math.round(a.start*100), dur = Math.round(a.duration*100);
       if (start>65535 || dur>65535) return '';
-      bytes += String.fromCharCode(a.s===-1 ? 150+a.f : a.s * 25 + a.f, start>>8, start&255, dur>>8, dur&255);
+      // Values 0..149 are frets and 150..153 already mean C2..D♯2.
+      // Give E1..B1 their own range so a bass note never decodes as a fret.
+      var position=a.s===-1 ? (a.midi<36?154+a.midi-28:150+a.f) : a.s * 25 + a.f;
+      bytes += String.fromCharCode(position, start>>8, start&255, dur>>8, dur&255);
     }
     return btoa(bytes).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   }
@@ -93,7 +96,8 @@
       var p = bytes.charCodeAt(i), s = Math.floor(p/25), f = p%25;
       var start = (bytes.charCodeAt(i+1)*256 + bytes.charCodeAt(i+2))/100;
       var duration = (bytes.charCodeAt(i+3)*256 + bytes.charCodeAt(i+4))/100;
-      if (p>153 || start<last || start>600 || duration<=0 || duration>600) throw Error('Invalid note');
+      if (p>161 || start<last || start>600 || duration<=0 || duration>600) throw Error('Invalid note');
+      if (p>=154) f=p-154-8;
       out.push({s:s===6?-1:s,f:f,midi:s===6?36+f:tuning[s]+f,start:start,duration:duration});
       last = start;
     }

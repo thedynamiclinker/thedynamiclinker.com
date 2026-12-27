@@ -68,6 +68,19 @@
 <p id="status" role="status">Sing, hum or play one note at a time.</p>
 <button id="demo" class="row"><span class="demoMark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM9 4v16M15 4v16M8 4h2v9H8zM14 4h2v9h-2z"/></svg></span><span>Moonlight Sonata<small>Guided demo · 40 sec</small></span><span class="demoArrow" aria-hidden="true">›</span></button>
 <section id="sheet" aria-label="Transcription">
+  <div id="originalTrack" hidden>
+    <div class="row recording">
+      <button id="original" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8Z" fill="currentColor"/></svg><span id="originalLabel">Original</span></button>
+      <input id="seek" type="range" aria-label="Position in original recording" min="0" max="1" value="0" step="0.01">
+      <span id="duration">0:00</span>
+    </div>
+    <div class="row" id="studioRow">
+      <button class="bare" id="studio"><svg viewBox="0 0 24 24"><path d="M3 10v4M7 6v12M11 3v18M15 8v8M19 6v12M23 10v4"/></svg>Fix audio</button>
+      <button class="bare" id="recheck" aria-haspopup="dialog">Find parts</button>
+      <button class="bare" id="ask"><svg viewBox="0 0 24 24"><path d="M12 3q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9ZM19 2v5M16.5 4.5h5"/></svg>Smart fix</button>
+    </div>
+    <div id="soundNotice" role="status" hidden></div>
+  </div>
   <div id="parts" hidden class="row">
     <button id="bothPart">Full score</button><button id="voicePart">Part 1</button><button id="guitarPart">Part 2</button>
     <button id="thirdPart" hidden>Part 3</button><button id="fourthPart" hidden>Part 4</button>
@@ -83,19 +96,6 @@
   </div>
   <div id="score" aria-label="Sheet music"></div>
   <div id="tab" hidden aria-label="Tab, highest string first"></div>
-  <div id="originalTrack" hidden>
-    <div class="row recording">
-      <button id="original" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8Z" fill="currentColor"/></svg><span id="originalLabel">Original</span></button>
-      <input id="seek" type="range" aria-label="Position in original recording" min="0" max="1" value="0" step="0.01">
-      <span id="duration">0:00</span>
-    </div>
-    <div class="row" id="studioRow">
-      <button class="bare" id="studio"><svg viewBox="0 0 24 24"><path d="M3 10v4M7 6v12M11 3v18M15 8v8M19 6v12M23 10v4"/></svg>Fix audio</button>
-      <button class="bare" id="recheck" aria-haspopup="dialog">Find parts</button>
-      <button class="bare" id="ask"><svg viewBox="0 0 24 24"><path d="M12 3q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9ZM19 2v5M16.5 4.5h5"/></svg>Smart fix</button>
-    </div>
-    <div id="soundNotice" role="status" hidden></div>
-  </div>
   <button id="tracks" hidden aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="13" height="4" rx="1"/><rect x="8" y="10" width="14" height="4" rx="1"/><rect x="2" y="17" width="16" height="4" rx="1"/></svg><span>Project tracks</span><small id="trackSummary"></small><i></i></button>
   <div class="row" id="performance" hidden>
     <button class="bare" id="instrument" aria-label="Choose playback style"><svg viewBox="0 0 24 24"><path d="M8 17V5l12-2v12M8 10l12-2"/><ellipse cx="5" cy="17.5" rx="3" ry="2.5" fill="currentColor"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5" fill="currentColor"/></svg><span id="soundName">Pure tones</span><span class="chevron"></span></button>
@@ -132,6 +132,7 @@
 <script src="guide.js"></script>
 <script src="repair.js"></script>
 <script src="follow.js"></script>
+<script src="quickfix.js"></script>
 <script src="smart.js"></script>
 <script src="drumfix.js"></script>
 <script src="studio.js"></script>

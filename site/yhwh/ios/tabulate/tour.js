@@ -185,16 +185,16 @@
   }
   function panelCue(title){
     var primary=inPanel('.primary'), select=inPanel('select');
-    var ledger=inPanel('#fixActivity'), send=inPanel('#planRequest,#mixPlan'), attach=inPanel('#fixAttach');
-    if(ledger && ledger.open)return hint('Review the request and any reply in Activity. Close it to continue.','Close Activity',function(){ledger.open=false;},ledger.querySelector('summary'));
+    var ledger=inPanel('#fixActivity'), send=inPanel('#planRequest,#mixPlan');
+    if(ledger && ledger.open)return hint('Activity shows what was sent and what changed.','Close Activity',function(){ledger.open=false;},ledger.querySelector('summary'));
+    if(inPanel('#fixResult')){
+      if($('afterAudio').textContent.indexOf('Stop')===0)return hint('Tap Original to compare. Both recordings are safe in History.','Original',tap('beforeAudio'),$('beforeAudio'));
+      return hint('Your new copy is saved. Listen, compare, or open it for another edit.','Play edit',tap('afterAudio'),$('afterAudio'));
+    }
     if(send){
-      if(attach && attach.checked)return locate('This option includes the recording. Check the destination before you share it.',$('fixRoute'));
-      var button=send.textContent;
-      var guide=button.indexOf('Submit')===0?'Describe the edit, then tap Submit. Your recording stays on this device.':
-        button.indexOf('Prepare')===0?'Prepare a text request to copy. Your recording stays on this device.':
-        'Connect an account to request edits. Your recording stays on this device.';
-      if(ledger)return hint(guide,'View activity',function(){ledger.open=true;point(ledger.querySelector('summary'),true);},inPanel('.request')||send);
-      return locate(guide,inPanel('.request')||send);
+      if(send.disabled)return locate('Wait here while Tabulate works on your request.',inPanel('.fixStatus')||send);
+      if(send.id==='mixPlan')return locate('Describe the splice, then tap Submit. Check the proposed settings before applying.',inPanel('.request')||send);
+      return locate('Describe the sound you want or tap an example. Submit makes a new recording in History.',inPanel('.request')||send);
     }
     if(step===4 && inPanel('#mixApply'))return locate('Compare Before and After. Apply splice keeps the tuned sound in your project.',$('mixAfter'));
     if(step===4 && inPanel('#mixRegion'))return hint('Play the selected passage to hear your project. Studio keeps the original.','Hear passage',tap('mixRegion'),$('mixRegion'));
@@ -328,7 +328,7 @@
     page('Sing an edit','Try replacing three notes with your voice, or tap Next to skip.','Drag across notes to select a phrase. Preview it before saving. To hear your new notes in a copy of the recording, use Pitch edits in Fix audio.','Try 3 notes','score',function(){sheet();api.sing(0,Math.min(3,active.notes.length));}),
     page('Tidy the timing','Open Fix up and try moving notes closer to the beat.','Pitch correction is optional. Tap an information button for help with scales or timing. Restore original brings the first transcription back.','Open Fix up','fix'),
     page('Quiet the room','Open Fix audio to reduce the talking you heard at 0:21.','Try the suggested settings first. Stronger filtering can soften the piano. The new sound is a separate copy.','Fix audio','studio'),
-    page('Describe a fix','Try Smart fix to describe an edit in your own words.','Submit sends text, notes and timing. Only Attach recording includes audio. Check the destination first. Activity shows requests and replies.','Smart fix','ask'),
+    page('Describe a fix','Try Smart fix to describe an edit in your own words.','Submit makes an edited copy and saves it in History. Tap Play edit to listen. Your original stays safe.','Smart fix','ask'),
     page('Save a copy','Open Share to export the score or the recording.','A score link contains notes only. MusicXML keeps the notes editable. Choose a WAV file to listen outside this app.','Open Share','share'),
     page('Find it later','Open History to find your recording and score together.','Search by title, date or opening notes. Star favorites and turn important recordings into projects.','Open History','takes'),
     page('Separate parts','Choose Multiple parts when you hear more than one melody.','Single part writes one line. Multiple parts listens for simultaneous lines. Choose Auto or set a part count. Add hints if you know the instruments.','Multiple parts','mixed'),

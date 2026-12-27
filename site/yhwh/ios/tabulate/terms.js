@@ -2,6 +2,9 @@
 (function (window) {
   'use strict';
   var terms = {
+    'Play edit':'播放修改版','Open take':'打开录音','Export WAV':'导出 WAV','Reduce noise':'降噪',
+    'Your edit is ready':'修改完成','Working…':'处理中…','Back to Smart fix':'返回智能修正',
+    'Advanced audio service':'高级音频服务','Send this recording to my service':'将录音发送到我的音频服务',
     'Original recording':'原始录音','Replacement mix':'替换比例','Hi-hat':'踩镲','Open hi-hat':'开镲','Drum kit':'架子鼓',
     'Kick drum':'底鼓','Snare drum':'小军鼓','Ride cymbal':'叮叮镲','Tom':'嗵鼓','Rim click':'敲击鼓边',
     'Hand clap':'拍手','Brush':'鼓刷','Bass guitar':'低音吉他','Attach recording':'附上录音','Submit':'提交',

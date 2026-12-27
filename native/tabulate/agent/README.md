@@ -1,6 +1,6 @@
 # Optional audio agent for Tabulate
 
-This Node 22+ service handles **My audio agent** in Smart fix. It runs separately from the app and requires an operator with an OpenAI API account. Installing Tabulate does not install or start this service.
+This Node 22+ service handles full-file uploads under **Advanced audio service** in Smart fix. It runs separately from the app and requires an operator with an OpenAI API account. Installing Tabulate does not install or start this service.
 
 Each authorized request sends the selected recording and instructions, including any attached score, to OpenAI for a text edit plan. The app renders the sound on the device. API charges and the operator's data controls apply. The relay requests `store: false` and does not write uploaded files, credentials, prompts or replies to disk or logs. Make sure any infrastructure in front of it also keeps that data out of logs.
 
@@ -22,7 +22,7 @@ From the Tabulate native directory, run `node tests/agent.cjs` for offline check
 
 Use a publicly trusted HTTPS hostname with a public network address. The native apps reject private addresses and redirects. Restrict access and set usage limits before making it reachable. At most two requests run concurrently in each process.
 
-In **Smart fix**, choose **My audio agent** and enter the full endpoint, for example `https://audio.example.org:8443/edit`. The access token field takes the agent token without the word `Bearer`. Never enter the operator's OpenAI key. Confirm the destination and recording before sending.
+In **Smart fix**, tap the gear, expand **Advanced audio service**, select **Send this recording to my service** and enter the full endpoint, for example `https://audio.example.org:8443/edit`. The access token field takes the agent token without the word `Bearer`. Never enter the operator's OpenAI key. Confirm the destination and recording before sending.
 
 ## Request and response
 

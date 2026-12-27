@@ -131,34 +131,32 @@ Check by ear. **Restore original** in Fix up resets the selected score part.
 
 ## Smart fix
 
-For example, record some taps in **Percussion**, tap **Smart fix**, type
-“Make it sound like a hi-hat” and choose **Submit**. Listen with **Play
-fixed**. **Play original** starts at the same point. To try another sound,
-choose **Drum kit** or **Bass guitar** and render again. The renderer uses
-the performance's timing and accents. The agent can also specify a pitch
-pattern or mix the new sound with the recording. **Save fixed WAV** writes
-a separate file. Instrument replacement is optional.
+Tap **Record**, tap out a rhythm, then tap **Stop**. Open **Smart fix**
+beside the recording. Type or dictate “Make this sound like a hi-hat” or
+tap a suggestion and press **Submit**. You can start in the default Sheet
+music mode. The app looks for taps in the recording itself.
 
-- With the standard ChatGPT connection, the app sends text instructions
-  and score events, including timing and available pitches. The plan
-  connection cannot upload audio. Sign in through the system browser on
-  Android or iOS 15+. Use the gear to change the model. Plan limits apply.
-  The web app and older Apple devices offer a copyable request.
-- **Attach recording** selects the full original file, including anything
-  audible in the background. Choose **Another app** to share it with the
-  instructions and paste back a JSON reply. Check the destination before
-  sending. The share sheet cannot tell Tabulate whether delivery succeeded.
-- **My audio agent** sends the recording and instructions by HTTPS after
-  confirmation. This requires an operator-configured service. See the
-  [optional audio agent](agent/README.md) for setup, format limits and
-  separate API charges. Only use a service you trust.
-- **What will be sent?** shows the request before submission. **Activity**
-  keeps up to five recent requests across takes on this device, including
-  the instructions, file status, returned plan and rendering messages.
-  Use **Clear activity** to remove entries for the current take.
+**Play edit** plays the new WAV. Compare it with **Original**, then use
+**Open take** to keep editing or **Export WAV** for a file outside the app.
+The new take is saved automatically in **History** alongside the original.
+If storage is full, export the result before closing the preview.
 
-Tabulate checks the response against a fixed set of edits, renders locally
-and asks before applying note changes. Listen before saving.
+On Android and iOS 15+, the connected account gets the instructions and
+timed note or hit data, including pitches when available. Tabulate receives
+the edit directly, checks it and renders the WAV on the device. The regular
+connection sends no audio file. Account usage limits apply. Use the gear to
+change the model or manage the account. Common edits such as changing taps
+to a drum kit can also run on the device without a connection. The result
+identifies when the phone interpreted the request.
+
+- **Activity** shows what was sent, the file status and progress in plain
+  language. Up to eight recent requests are kept across takes on this device.
+  **Clear activity** removes entries for the current take.
+- To send a full recording, use the gear, then **Advanced audio service**
+  and **Send this recording to my service**. Verify the destination and
+  confirm each upload. This includes all background sounds. See the
+  [optional audio service](agent/README.md) for setup and API costs.
+  You can use Smart fix without setting up a service.
 
 ## Build and check
 
@@ -199,6 +197,10 @@ node tests/project-save.cjs
 node tests/drumfix.cjs
 node tests/smart.cjs
 node tests/agent.cjs
+node tests/quickfix.cjs
+node tests/smart-save.cjs
+node tests/connected.cjs
+node tests/instant.cjs
 # Android SDK platform and build tools 35
 bash android/build.sh
 # macOS with Xcode
