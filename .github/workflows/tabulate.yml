@@ -1,0 +1,64 @@
+name: Tabulate mobile builds
+on:
+  push:
+    branches: [master, 'build/tabulate-*']
+    paths:
+      - 'native/tabulate/**'
+      - 'site/yhwh/ios/tabulate/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tabulate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            native/tabulate
+            site/yhwh/ios/tabulate
+      - name: Test transcription and build for Android
+        working-directory: native/tabulate
+        run: |
+          set -euo pipefail
+          cp -R ../../site/yhwh/ios/tabulate web
+          if [ ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" ] || [ ! -e "$ANDROID_HOME/platforms/android-35/android.jar" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          node tests/pitch.js
+          bash android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tabulate-android
+          path: native/tabulate/build/tabulate-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            native/tabulate
+            site/yhwh/ios/tabulate
+      - name: Build for iPhone and iPad
+        working-directory: native/tabulate
+        run: |
+          cp -R ../../site/yhwh/ios/tabulate web
+          bash ios/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tabulate-ios
+          path: native/tabulate/build/Tabulate-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+      - name: Exercise the microphone bridge in the simulator
+        working-directory: native/tabulate
+        run: bash ios/smoke.sh
