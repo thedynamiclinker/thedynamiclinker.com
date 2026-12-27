@@ -1,7 +1,5 @@
 {
-  "commit": "c8723bde04fdc8e3aa041110467eb0afb809887b",
-  "run_id": 52185160678,
-  "device_run_id": 52185160685,
-  "version_code": 34,
-  "version_name": "0.19.5"
+  "commit": "81775a3bac71ce90ece343968e9beeb52f7c6228",
+  "version_code": 35,
+  "version_name": "0.19.6"
 }
