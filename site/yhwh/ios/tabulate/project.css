@@ -49,8 +49,8 @@
  #tracks svg{margin-right:4px}
 }
 @media print{#tracks{display:none!important}}
-#body .mixTrim input[type=range]{width:100%;display:block;accent-color:#ab4225;min-height:30px;cursor:pointer}
-.mixTrim output{float:right;color:#914526;font-variant-numeric:tabular-nums}
+#body .mixDesk #mixPan{width:100%;display:block;accent-color:#ab4225;min-height:30px;cursor:pointer}
+#body .mixDesk output{float:right;color:#914526;font-variant-numeric:tabular-nums}
 
 /* Keep the project overview, active track and edits together on phones. */
 #body .mixHeading>div{flex:1;min-width:0}

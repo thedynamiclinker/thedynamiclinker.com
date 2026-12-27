@@ -17,6 +17,8 @@
     return instrument(line.instrument || id); // Existing voice + guitar recordings.
   }
   function name(t,id){
+    var part=t.parts && t.parts[id] || t;
+    if(part.partLabel)return part.partLabel;
     var order=ids(t.parts), k=kind(t,id);
     if(k==='auto')return 'Part '+(order.indexOf(id)+1);
     var same=order.filter(function(key){return kind(t,key)===k;});
@@ -32,27 +34,36 @@
   function plan(settings) {
     var count=settings && +settings.count;
     if([2,3,4].indexOf(count)<0)count=0;
-    var hints=settings && settings.hints||[];
-    return {count:count,hints:slots.slice(0,count||4).map(function(id,i){return instrument(hints[i]);})};
+    // Names stay with the score. A known transcription hint can help
+    // separate simultaneous lines. Any other name uses automatic tracking.
+    var hints=settings && settings.hints||[],names=settings && settings.names||[];
+    var full=slots.slice(0,count||4).map(function(id,i){
+      var value=String(names[i] || hints[i] || '').trim().slice(0,48);
+      var known=instrument(value.toLowerCase());
+      if(known!=='auto')return label(known);
+      return value.toLowerCase()==='auto'?'':value;
+    });
+    return {count:count,names:full,hints:full.map(function(value){return instrument(value.toLowerCase());})};
   }
   function describe(options){
-    var opts=plan(options), names=opts.hints.filter(function(id){return id!=='auto';});
+    var opts=plan(options), names=opts.names.filter(Boolean);
     var summary=opts.count?Guide.term(opts.count+' parts'):Guide.term('Auto');
-    if(names.length)summary+=' · '+names.map(function(id){return Guide.term(label(id));}).join(' + ');
+    if(names.length)summary+=' · '+names.map(function(id){return Guide.term(id);}).join(' + ');
     return summary;
   }
   function open(api,previous,canRetry,retryFirst,canSingle){
     var host=api.dialog('Instrument hints'), opts=plan(previous), rows=[];
     var line=document.createElement('p');
-    line.textContent='Leave everything on Auto, or name sounds you recognize. Hints help sort similar pitches and tell sustained notes from plucked ones.';
+    line.textContent='Name any of the parts, or leave them blank for Auto. Recognized names help separate notes. These labels only affect the score.';
     line.className='sub';host.appendChild(line);
     var form=document.createElement('div');form.className='hintForm';host.appendChild(form);
     var count=api.select(form,'Number of parts',[[0,'Auto · up to 4'],[2,'2 parts'],[3,'3 parts'],[4,'4 parts']],opts.count);
     count.id='partCount';
-    var choices=instruments.map(function(id){return [id,label(id)];});
     var grid=document.createElement('div');grid.className='hintGrid';form.appendChild(grid);
     slots.forEach(function(id,i){
-      var row=api.select(grid,'Part '+(i+1),choices,opts.hints[i]||'auto');
+      var group=document.createElement('label');group.textContent='Part '+(i+1);grid.appendChild(group);
+      var row=document.createElement('input');row.type='text';row.maxLength=48;
+      row.value=opts.names[i]||'';row.placeholder=Guide.term('Auto');group.appendChild(row);
       row.id='hint'+i;rows.push(row);
     });
     function draw(){
@@ -60,11 +71,11 @@
     }
     count.onchange=draw;draw();
     var reset=api.btn('Reset to Auto',function(){
-      count.value='0';rows.forEach(function(row){row.value='auto';});draw();
+      count.value='0';rows.forEach(function(row){row.value='';});draw();
     },'bare');
     reset.id='resetParts';form.appendChild(reset);
     function submit(retry){
-      var options=plan({count:+count.value,hints:rows.map(function(r){return r.value;})});
+      var options=plan({count:+count.value,names:rows.map(function(r){return r.value;})});
       api.use(options,retry);
     }
     if(canRetry){

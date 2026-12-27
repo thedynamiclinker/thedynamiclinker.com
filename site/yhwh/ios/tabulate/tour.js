@@ -196,30 +196,16 @@
   }
   function panelCue(title){
     var primary=inPanel('.primary'), select=inPanel('select');
-    var ledger=inPanel('#fixActivity'), send=inPanel('#planRequest,#mixPlan');
+    var ledger=inPanel('#fixActivity'), send=inPanel('#planRequest');
     if(ledger && ledger.open)return hint('Activity shows what was sent and what changed.','Close Activity',function(){ledger.open=false;},ledger.querySelector('summary'));
     if(inPanel('#fixResult')){
       if($('afterAudio').textContent.indexOf('Stop')===0)return hint('Tap Original to compare. Both recordings are safe in History.','Original',tap('beforeAudio'),$('beforeAudio'));
       return hint('Your new copy is saved. Listen, compare, or open it for another edit.','Play edit',tap('afterAudio'),$('afterAudio'));
     }
     if(send){
-      if(send.disabled)return locate('Wait here while Tabulate works on your request.',inPanel('.fixStatus')||send);
-      if(send.id==='mixPlan')return locate('Describe the splice, then tap Submit. Check the proposed settings before applying.',inPanel('.request')||send);
-      return locate('Describe the sound you want or tap an example. Submit makes a new recording in History.',inPanel('.request')||send);
-    }
-    if(step===4 && inPanel('#mixApply'))return locate('Compare Before and After. Apply splice keeps the tuned sound in your project.',$('mixAfter'));
-    if(step===4 && inPanel('#mixRegion'))return hint('Play the selected passage to hear your project. Studio keeps the original.','Hear passage',tap('mixRegion'),$('mixRegion'));
-    if(inPanel('#renderAudio')){
-      if($('renderAudio').disabled)return hint('Wait for the new copy. Your original stays saved.','Working…',null,$('renderAudio'));
-      if(!$('afterAudio').disabled){
-        if($('afterAudio').textContent.indexOf('Stop')===0)return hint('Listen for the piano under the voices. Stop to compare.','Stop',tap('afterAudio'),$('afterAudio'));
-        if($('beforeAudio').textContent.indexOf('Stop')===0)return hint('Now try Play fixed at the same spot.','Hear fixed',tap('afterAudio'),$('afterAudio'));
-        return hint('Compare Play original and Play fixed. Save the WAV if you like it.','Hear original',tap('beforeAudio'),$('beforeAudio'));
-      }
-      var sound=inPanel('#mix-drum');
-      if(sound && sound.value!=='original')return hint('Adjust Replacement mix to blend the new sound with your recording. Render a copy to hear it.','Render copy',tap('renderAudio'),inPanel('#mix-mix,#mix-blend')||sound);
-      if(step===2 && sound)return hint('Choose a drum sound for the hits marked X. Try a hi-hat first.','Try hi-hat',function(){sound.value='hat';sound.onchange();},sound);
-      return hint(ledger?'Review Activity to see the suggested changes. Render a copy to hear them.':'Tap Render fixed audio to make a quieter copy on this device.','Render copy',tap('renderAudio'),$('renderAudio'));
+      if(inPanel('#audioKey') && !$('audioKey').hidden && !$('fixPrefs').hidden)return locate('Enter your API key here or skip this step. Nothing is sent until you tap Submit.',$('audioKey'));
+      if(send.disabled && send.textContent.indexOf('Working')===0)return locate('Keep this screen open while OpenAI edits the recording.',inPanel('.fixStatus')||send);
+      return locate('Describe the result in your own words. Submit uploads this clip to OpenAI and uses API credits.',inPanel('.request')||send);
     }
     if(inPanel('#partCount')){
       var retry=inPanel('#retryParts'), field=changed?$('hint0'):$('partCount');
@@ -231,7 +217,7 @@
     if(title.indexOf('Review replacement')===0){
       if(!primary)return locate('This phrase did not fit. Sing again or discard the attempt.',inPanel('button:not(.g-info)'));
       var listen=inPanel('button:not(.g-info)');
-      return hint(inPanel('#tuneRecording')?'Apply replacement edits the score. Tune the recording too lets you try the sound.':'Listen first. Choose Apply replacement to keep it or Discard to go back.','Play it back',function(){listen.click();},primary);
+      return hint('Listen first. Choose Apply replacement to keep it or Discard to go back.','Play it back',function(){listen.click();},primary);
     }
     if(title.indexOf('Note ')===0 && select){
       if(changed)return hint('Save your edit, or tap Skip to leave this note as it was.','Save this note',function(){primary.click();},primary);
@@ -243,8 +229,6 @@
     }
     if(title.indexOf('Share ')===0)return locate('Save original audio for the performance. Choose MusicXML for editable notes.',inPanel('button'));
     if(inPanel('[data-clef-value]'))return locate('Try Treble or Bass. The same notes move to different lines.',inPanel('[data-clef-value="treble"]'));
-    if(inPanel('[data-instrument]'))return locate('Choose a sound and listen. The notes stay the same.',inPanel('[data-instrument="piano"]'));
-    if(step===7 && title.indexOf('ChatGPT')===0)return locate('You can review the request here, or close to skip the account step.',inPanel('textarea')||$('close'));
     return hint('Finish here or close this panel to return to the lesson.','Return',api.close,$('close'));
   }
   function context(){
@@ -263,7 +247,8 @@
     var result=step>=10 && secondScore();
     if(api.take()!==active && !result)return hint('You opened another take. Return to the demo to keep practicing.','Return to demo',backToDemo,$('takes'));
     if(isHistory()){
-      if(step!==9)return hint('Tap Studio to get back to your lesson.','Back to Studio',TakeHistory.studio,$('studioTab'));
+      if(step!==9 && step!==7)return hint('Tap Studio to get back to your lesson.','Back to Studio',TakeHistory.studio,$('studioTab'));
+      if(step===7)return hint('Play the copy or return to the original. Your recordings are saved separately.','Back to Studio',TakeHistory.studio,$('historyContent'));
       var row=$('take-'+active.id);
       if(!row)return hint('Clear your search and filters to find the saved demo.','All takes',function(){TakeHistory.show(true);},$('takeSearch'));
       if(!active.star)return hint('Tap the star on your demo so you can find it in Starred.','Star demo',function(){row.querySelector('.take-star').click();},row.querySelector('.take-star'));
@@ -272,7 +257,7 @@
     }
     if(playing())return hint(selected('original') && active.demo?'Hear the voices? Watch the gold highlight follow each piano note.':'The gold highlight follows your written notes. Listen for differences.','Stop',tap('followStop'),$('followStop'));
     if(step===0 && tried && active.demo)return hint('Now tap Next to hear the notes the app picked out.','Replay 0:21',pages[step].action,$('original'));
-    if(step===2 && selected('rhythmMode'))return hint('Each X marks a hit. Try a drum sound at those times or tap Next.','Try drums',tap('studio'),$('score'));
+    if(step===2 && selected('rhythmMode'))return hint('Each X marks a hit. Listen to the rhythm or tap Next.','Hear rhythm',tap('play'),$('score'));
     if(step>=3 && step<=5 && active.notes!==notes)return hint('Changes saved. Listen to your edit, then tap Next.','Hear edit',tap('play'),$('play'));
     if(result && step===10){
       if(!api.take().parts)return hint('Only one line stood out. Adjust the hints or tap Next to try your own music.','Adjust hints',tap('recheck'),$('recheck'));
@@ -283,7 +268,7 @@
       return hint('Ready for separate lines. Try the optional instrument hints, or leave it on Auto.','View hints',tap('partSetup'),$('partSetup'));
     }
     if(active.demo!==true && step===0)return hint('Play the recording. Listen for a place you would like to change.','Hear original',tap('original'),$('original'));
-    if(active.demo!==true && step===6)return hint('Open Fix audio to adjust the volume or reduce noise.','Fix audio',tap('studio'),$('studio'));
+    if(active.demo!==true && step===6)return hint('Open Smart fix to describe a change to this recording.','Smart fix',tap('ask'),$('ask'));
     if(lesson && lesson.id==='record' && position===0 && waiting && !active.notes.length && active.audioId)
       return hint('No clear notes yet. Try a short tune, one note at a time.','Try again',tap('record'),$('record'));
     if(step===1 && lesson)return hint('Listen to the score. Each highlighted note is one sound the app heard.','Play score',tap('play'),$('play'));
@@ -333,13 +318,13 @@
     page('Hear the room','Start at 0:21. Listen for talking over the piano.','The original recording is saved with its score. Drag the time slider to listen from another spot. Tap the arrow beside any lesson title for more help.','Hear 0:21','original',function(){
       $('seek').value=21;$('original').click();
     }),
-    page('Hear the score','Play the written notes. The voices should be gone.','Tap 1× to slow down. Open the sound menu above Play score to hear a piano, guitar or jazz arrangement.','Play score','play'),
+    page('Hear the score','Play the written notes. The voices should be gone.','Tap 1× to slow down. Tap Original to hear the performance again.','Play score','play'),
     page('Read the rhythm','Try Percussion to see when each note starts.','Sheet music shows pitch and timing. Tap the clef to change how the notes sit on the lines. Guitar tab uses string and fret numbers. Some low piano notes fall outside the guitar range.','Try rhythm','rhythmMode',function(){api.mode('percussion');}),
     page('Change a note','Open the first piano note and try a new pitch.','Tap any note on the staff to edit its pitch, start or length. Changing the score leaves the recorded performance alone.','Edit first note','tone0',function(){sheet();api.edit(0);}),
-    page('Sing an edit','Try replacing three notes with your voice, or tap Next to skip.','Drag across notes to select a phrase. Preview it before saving. To hear your new notes in a copy of the recording, use Pitch edits in Fix audio.','Try 3 notes','score',function(){sheet();api.sing(0,Math.min(3,active.notes.length));}),
+    page('Sing an edit','Try replacing three notes with your voice, or tap Next to skip.','Drag across notes to select a phrase. Preview it before saving. Your recording stays unchanged.','Try 3 notes','score',function(){sheet();api.sing(0,Math.min(3,active.notes.length));}),
     page('Tidy the timing','Open Fix up and try moving notes closer to the beat.','Pitch correction is optional. Tap an information button for help with scales or timing. Restore original brings the first transcription back.','Open Fix up','fix'),
-    page('Quiet the room','Open Fix audio to reduce the talking you heard at 0:21.','Try the suggested settings first. Stronger filtering can soften the piano. The new sound is a separate copy.','Fix audio','studio'),
-    page('Describe a fix','Try Smart fix to describe an edit in your own words.','Submit makes an edited copy and saves it in History. Tap Play edit to listen. Your original stays safe.','Smart fix','ask'),
+    page('Quiet the room','Open Smart fix and describe the talking you heard at 0:21.','Say which sounds to keep and which to quiet. Submit sends the complete recording and your request to OpenAI. API charges apply.','Smart fix','ask'),
+    page('Check an edit','Open History to compare the new take with the original.','When the edit finishes, Tabulate saves it as a separate take. You can submit another edit from that version.','Open History','takes'),
     page('Save a copy','Open Share to export the score or the recording.','A score link contains notes only. MusicXML keeps the notes editable. Choose a WAV file to listen outside this app.','Open Share','share'),
     page('Find it later','Open History to find your recording and score together.','Search by title, date or opening notes. Star favorites and turn important recordings into projects.','Open History','takes'),
     page('Separate parts','Choose Multiple parts when you hear more than one melody.','Single part writes one line. Multiple parts listens for simultaneous lines. Choose Auto or set a part count. Add hints if you know the instruments.','Multiple parts','mixed'),
@@ -355,7 +340,7 @@
     }
     if(inPanel('#mixStaff'))return help(6,'Follow the tracks together. Tap a note to change it or drag to select a phrase.',$('mixPlay').textContent.indexOf('Stop')===0?'Stop':'Play together','mixPlay',$('mixStaff'));
     if(inPanel('#mixPitch')){
-      if(changed)return help(6,'Keep just the score change, or tap Tune audio too to update the sound.','Save note','mixWrite');
+      if(changed)return help(6,'Save this note to the score. The original recording stays intact.','Save note','mixWrite');
       var pitch=locate('Choose another pitch. Then decide whether to change the recording too.',$('mixPitch'));
       pitch.progress=6;return pitch;
     }
@@ -387,7 +372,7 @@
   var desk=page('Splice a clip','Open Tracks to replace just one part of the recording.','Drag on a waveform to select time. Adjust Start and End for precision. The highlighted track receives your edit.','Open Tracks','tracks');
   var layers=page('Layer tracks','Open Tracks to add a second recording.','Each row is a track. For separate files of the same performance, line up the first beat before adding the next track.','Open Tracks','tracks');
   var clef=page('Read the staff','Try another clef. The notes move, but the sound stays the same.','The clef tells you how to read the lines. Auto chooses an easy position for this melody.','Choose clef','clefMenu');
-  var sound=page('Choose a sound','Try a piano, swing trio or chamber orchestra.','You can change the way the notes sound without changing what you wrote.','Choose sound','instrument');
+  var sound=page('Change the sound','Open Smart fix on this recording.','Describe the sound you imagine. Mention any changes in length or timing. Submit uses API credits.','Smart fix','ask');
   var guitar=page('Read guitar tab','Try guitar tab. Each line is a string. The numbers tell you where to press.','Low piano notes may fall outside the guitar range. Fix up can raise the whole tune by one octave.','Try guitar tab','guitarMode');
   var library=[
     ['record','Record to score','Turn a melody into notes.','Record your voice or instrument, or import an audio file. Listen back and tidy the timing.',[pages[0],pages[1],pages[5]],'M9 5a3 3 0 0 1 6 0v7a3 3 0 1 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8'],
@@ -396,9 +381,9 @@
     ['sing','Sing a fix','Hum the notes you want.','Choose a phrase to sing back. You can review your pitches or change a note by hand.',[pages[4],pages[3],pages[1]],'M3 13v2M6 10v8M9 7v14M12 11v6M19 13V3l3 2M19 13a3 2 0 1 1-3-2 3 2 0 0 1 3 2Z'],
     ['layer','Layer tracks','Line up two recordings.','Add another instrument from a second recording. Listen to the mix, then read both parts together.',[layers],'M3 4h12v4H3ZM8 10h13v4H8ZM3 16h15v4H3ZM6 2v20'],
     ['parts','Find parts','Split a single recording.','When two instruments play together, try separate lines. Give the app a hint or let it estimate.',[pages[10],pages[11]],'M3 12h4c5 0 4-7 9-7h5M3 12h4c5 0 4 7 9 7h5M18 2l3 3-3 3M18 16l3 3-3 3'],
-    ['clean','Clean up audio','Reduce background noise.','Compare the original with a quieter copy. Try Smart fix to describe an edit in words.',[pages[0],pages[6],pages[7]],'M9 4l2 6 6 2-6 2-2 6-2-6-5-2 5-2 2-6ZM19 2v5M16.5 4.5h5M19 17v5M16.5 19.5h5'],
+    ['clean','Clean up audio','Reduce background noise.','Use Smart fix to describe what to keep and what to quiet.',[pages[0],pages[6],pages[7]],'M9 4l2 6 6 2-6 2-2 6-2-6-5-2 5-2 2-6ZM19 2v5M16.5 4.5h5M19 17v5M16.5 19.5h5'],
     ['read','Read the score','Try clefs, rhythm and tab.','See the same notes as sheet music, percussion and guitar tab.',[clef,pages[2],guitar],'M2 5h20M2 10h20M2 15h20M2 20h20M6 4v17M17 4v17M10 8l4 4M14 8l-4 4'],
-    ['sound','Playback styles','Hear a new arrangement.','Try another instrument and play the same melody. Compare the sound with your recording.',[sound,pages[1]],'M4 10h4l6-5v14l-6-5H4ZM17 9q3 3 0 6M20 6q5 6 0 12'],
+    ['sound','Reimagine a clip','Ask for a new sound.','Use Smart fix to describe a transformation. Compare both versions in History.',[sound,pages[7]],'M4 10h4l6-5v14l-6-5H4ZM17 9q3 3 0 6M20 6q5 6 0 12'],
     ['save','Save and share','Keep a project and export.','Find a take in History, star it and keep earlier versions. Export a score or recording.',[pages[9],pages[8]],'M12 15V2M7 7l5-5 5 5M4 11v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9']
   ].map(function(v){return {id:v[0],title:v[1],short:v[2],intro:v[3],route:v[4],icon:v[5],project:v[0]==='splice'||v[0]==='layer'};});
   function lessons(completed){

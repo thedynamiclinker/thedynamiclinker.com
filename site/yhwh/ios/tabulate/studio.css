@@ -42,7 +42,6 @@
 #previewScore .tone{cursor:default}
 #body .preview input,#body .mix input[type=range]{display:block;min-height:32px;width:100%;accent-color:#ab4023;margin:3px 0}
 #body .request{white-space:pre-wrap;min-height:105px;font:16px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
-#body .planChanges{max-height:115px;overflow:auto;white-space:pre-wrap;font:14px/1.5 monospace}
 #tour{background:#e2ebdb;border:1px solid #c7d5be;padding:9px 15px 14px;border-radius:15px;color:#293d31;margin:0 0 15px;scroll-margin-top:8px}
 #tour .micro{color:#405746}
 #tour h3{margin:4px 0;font:italic bold 23px Georgia,serif;letter-spacing:-.5px}
@@ -69,7 +68,6 @@
 #body .fixPrefs textarea{display:block;margin:10px 0;font-size:14px;white-space:pre-wrap;min-height:88px;max-height:170px}
 #body .fixPrefs .bare{display:inline-flex;padding:0 6px;color:#9e381c;font-size:14px}
 #body .fixPrefs label:first-child{margin-top:0}
-#body label.fixAttach{cursor:pointer;min-height:42px;margin-top:3px}
 #body .fixLog{border-top:1px solid #ddd4c1;color:#3a544a;font-size:14px;margin:3px 0}
 #body .fixLog .fixLog{border-color:#e9e4d5}
 .fixLog summary{padding:11px 0;font-weight:600;cursor:pointer}
@@ -83,8 +81,6 @@
 .fixTitle span{flex:none;color:#6a695e;font-size:13px}
 #body .request{display:block;min-height:96px;padding:11px 12px;resize:vertical}
 #body .request:focus{outline:2px solid #9e5d28;outline-offset:1px}
-#body .fixExamples{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-#body .fixExamples .bare{margin:0;padding:5px 10px;border:1px solid #cfd9c7;border-radius:18px;color:#345747;background:#f0f4eb;min-height:36px;font-size:13px}
 #body .fixSubmit{margin:11px 0 14px}
 #body .fixWaiting .primary{opacity:1;background:#486254}
 #body .fixWaiting .primary:before{content:"";display:inline-block;width:13px;height:13px;border:2px solid #ffffff77;border-top-color:#fff;border-radius:50%;animation:fixSpin .8s linear infinite;margin-right:10px}
@@ -99,15 +95,9 @@
 #body #afterAudio.primary:before{content:"";border-left:9px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-right:9px}
 #body .fixSteps{padding-left:18px;font-size:13px;line-height:1.55;color:#626a5b}
 #body .fixActivity{overflow-wrap:anywhere}
-#body .fixPrefs .fixAttach input{width:auto;margin-right:8px}
 /* One place to describe the edit. Keep reference and connection details quiet. */
-#body .fixIdeas summary,#body .audioConnection summary{color:#395646;padding:12px 0;cursor:pointer;font-size:14px;font-weight:600}
-#body .fixIdeas .fixExamples{margin:0 0 12px}
-#body .fixIdeas .fixExamples button{min-height:40px}
 #body .request:focus{outline:none;box-shadow:0 0 0 1px #63806b;border-color:#63806b}
 #body .request:focus-visible{outline:none}
-#body .audioConnection{border-top:1px solid #ddd4c1}
-#body .fixPrefs .audioConnection button{padding:7px 4px}
 #body .fixPrefs [hidden]{display:none!important}
 #body .fixPrefs input{min-width:0;box-sizing:border-box}
 #body .fixTitle{margin-top:7px}
@@ -135,8 +125,17 @@
 }
 #body .fixEffort{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0;font-size:14px;font-weight:600;color:#3d5149}
 #body .fixEffort select{margin:0;width:auto;max-width:65%;min-height:41px;padding:4px 8px;background:transparent;border:none;color:#234c40;font-weight:600}
-#body #connectFile{margin:0 0 8px;min-height:40px;padding:3px 0;font-size:14px;color:#355b4c}
-#body .fixEffort[hidden],#body #connectFile[hidden]{display:none}
-#body .localInstruments select,#body .localInstruments input{box-sizing:border-box;display:block;width:100%;max-width:100%;margin:0 0 8px;padding:9px;border:1px solid #bbb6a8;border-radius:8px;background:#fffcf3;font:inherit}
-#body .localInstruments summary{padding:9px 0}
-#body .localInstruments .sub{font-size:13px;line-height:1.4}
+
+#kind{min-width:0;max-width:60%;overflow-wrap:anywhere;white-space:normal}
+#body{overflow-wrap:anywhere}
+#panelTitle{overflow-wrap:anywhere;min-width:0}
+#body .fixPrefs input[hidden],#body .fixPrefs[hidden],#body .fixPrefs button[hidden]{display:none!important}
+#body .fixStatus{min-height:36px;margin:10px 0;color:#455e51}
+#body .fixStatus.danger{color:#a43822;font-weight:600}
+#body .fixSubmit .primary{min-height:48px}
+#body .fixTitle{font-size:15px}
+#body .fixListen button{flex:1}
+#body #editAgain{color:#315b49;min-height:42px}
+#body .request{min-height:122px}
+#studioRow{justify-content:space-between;gap:12px}
+#studioRow #ask.bare{font-size:16px;background:#265143;color:white;padding:0 16px;min-height:44px}

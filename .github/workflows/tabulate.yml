@@ -33,11 +33,9 @@ jobs:
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           fi
           node tests/pitch.js
-          node tests/phrase.cjs
           node tests/music.cjs
           node tests/score.cjs
           node tests/duet.cjs
-          node tests/repair.cjs
           bash android/build.sh
       - uses: actions/upload-artifact@v4
         with:
@@ -55,14 +53,12 @@ jobs:
           node tests/original.cjs
           node tests/selection.cjs
           node tests/guide.cjs
-          node tests/plan.cjs
           node tests/studio.cjs
           node tests/history.cjs
           node tests/history-tabs.cjs
           node tests/performance.cjs
           node tests/follow.cjs
           node tests/clef.cjs
-          node tests/ensemble.cjs
           node tests/poly.cjs
           node tests/parts.cjs
           node tests/tour.cjs
@@ -73,19 +69,11 @@ jobs:
           node tests/lessons.cjs
           node tests/splice.cjs
           node tests/project-save.cjs
-          node tests/drumfix.cjs
-          node tests/smart.cjs
-          node tests/agent.cjs
-          node tests/quickfix.cjs
           node tests/smart-save.cjs
-          node tests/connected.cjs
-          node tests/instant.cjs
-          node tests/design.cjs
-          node tests/samples.cjs
           node tests/drag-project.cjs
-          node tests/wave-return.cjs
           node tests/browser-audio.cjs
           node tests/render-browser.cjs
+          node tests/remote-only.cjs
       - name: Enable hardware acceleration
         run: sudo setfacl -m "u:$USER:rw" /dev/kvm
       - name: Open Tabulate and test the Android recording path

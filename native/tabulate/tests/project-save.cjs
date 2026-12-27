@@ -36,23 +36,22 @@ const {openRecorder,recording,saved,checkFile}=require('./original.cjs');
   const refs=await p.evaluate(()=>ProjectDesk.references({arrangement:{tracks:[{clips:[{audioId:'current'}]}]},
     revisions:[{arrangement:{tracks:[{clips:[{audioId:'old'}]}]}}]}));
   assert.deepEqual(refs.sort(),['current','old']);
-  // Inject quota failure only after IndexedDB has accepted a tuned recording.
+  // A failed project save must not affect a recording already saved in History.
   await click('mixUndo');await p.click('.tl-all');await click('mixEdit');await click('mixReplace');
-  await upload('mixFile',b);await p.selectOption('#mixMode','tune');
+  await upload('mixFile',b);await p.selectOption('#mixMode','fit');
+  await p.waitForFunction(()=>document.querySelector('#mixMode').value==='fit');
   const before=await state();
   await p.evaluate(()=>{
-    const prepare=Originals.prepare, put=Storage.prototype.setItem;
-    Originals.prepare=(t,bytes)=>{prepare(t,bytes);window.fixedId=t.audioId;};
+    const put=Storage.prototype.setItem;
     Storage.prototype.setItem=function(k,v){
       if(k==='tabulate.v1')throw new DOMException('test quota','QuotaExceededError');
       return put.call(this,k,v);
     };
-    window.restoreStorage=()=>{Storage.prototype.setItem=put;Originals.prepare=prepare;};
+    window.restoreStorage=()=>{Storage.prototype.setItem=put;};
   });
   await click('mixApply');await p.waitForSelector('.mixReport.danger');
   assert.match(await p.textContent('.mixReport'),/Storage full/);
-  assert.ok(await p.evaluate(()=>!!window.fixedId));
-  await p.waitForFunction(async()=>!await Originals.read(window.fixedId));
+  await checkFile(p,(await takes()).find(t=>t.id===3),b);
   assert.deepEqual(await state(),before);await checkFile(p,original,a);
   await p.evaluate(()=>restoreStorage());await click('mixBack');await click('mixAdd');
   // Reject a real recording write without disrupting playback of earlier takes.
@@ -70,7 +69,7 @@ const {openRecorder,recording,saved,checkFile}=require('./original.cjs');
   assert.deepEqual(await state(),before);
   await p.reload();await checkFile(p,original,a);await checkFile(p,patch,b);
   assert.deepEqual(errors,[]);
-  console.log('Passed delayed and failed project saves, copy through Undo, and tuned-file cleanup on storage quota failure.');
+  console.log('Passed delayed and failed project saves, copy through Undo, and original file integrity after storage quota failure.');
  }catch(e){console.error(e,errors,(await p.innerText('body')).slice(-600));process.exitCode=1;}
  finally{await browser.close();}
 })();

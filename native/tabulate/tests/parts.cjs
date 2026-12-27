@@ -32,7 +32,7 @@ async function run(){
   await tap('thirdPart');assert.equal(await p.locator('#score .tone').count(),5);await tap('bothPart');
   await tap('original');await p.waitForFunction(()=>document.querySelectorAll('#score .tone.playing').length===4);
   await tap('original');await tap('recheck');await p.selectOption('#partCount','3');
-  await p.selectOption('#hint0','flute');await p.selectOption('#hint1','violin');await p.selectOption('#hint2','bass');
+  await p.fill('#hint0','flute');await p.fill('#hint1','violin');await p.fill('#hint2','bass');
   await picture('hints');await tap('retryParts');
   await p.waitForFunction(()=>JSON.parse(localStorage['tabulate.v1']).takes.length===2);
   const [second,old]=await data();assert.deepEqual(old.parts,first.parts);assert.equal(second.audioId,first.audioId);
@@ -61,6 +61,11 @@ async function run(){
   assert.match(await p.innerText('#thirdPart'),/贝斯/);
   await tap('partSetup');await picture('hints-zh');
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await tap('close');
+  await tap('partSetup');await p.selectOption('#partCount','2');
+  await p.fill('#hint0','Glass & wind');await p.fill('#hint1','瓷碗');await tap('applyParts');
+  assert.ok((await p.innerText('#partPlan')).includes('Glass & wind + 瓷碗'));
+  await tap('partSetup');assert.equal(await p.inputValue('#hint0'),'Glass & wind');
+  await tap('resetParts');assert.equal(await p.inputValue('#hint0'),'');await tap('close');
   assert.deepEqual(errors,[]);
   console.log('Auto quartet, saved audio retry to hinted trio, playback, MusicXML, revisions, shared source deletion and bilingual links passed.');
  }catch(err){console.error(await p.locator('body').innerText().catch(()=>''),errors);throw err;}

@@ -1,5 +1,5 @@
 // CHROME_PATH=/path/to/chrome node tests/project.cjs
-// Only microphone input is simulated. Imports, detection, editing, rendering,
+// The microphone and the API bridge are simulated. Imports, detection, editing, rendering,
 // playback, local storage and IndexedDB all use the bundled application.
 'use strict';
 const assert=require('node:assert/strict');
@@ -16,7 +16,7 @@ async function run(){
   p.setDefaultTimeout(9000);
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
-  const takes=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('tabulate.v1')).takes);
+  const takes=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('tabulate.v1') || sessionStorage.getItem('tabulate.v1')).takes);
   const owner=async()=> (await takes()).find(t=>t.id===1);
   const arrangement=async()=> (await owner()).arrangement;
   const title=async expected=>{
@@ -73,6 +73,18 @@ async function run(){
     assert.ok(!(await takes()).some(t=>t.id===take.id));
   }
   try{
+    await p.addInitScript(()=>{
+      window.editUploads=[];
+      window.TabulatePlan={command(type,packed){
+        const data=JSON.parse(packed);
+        const reply={type,requestId:data.requestId,apiConnected:true};
+        if(type==='apiRender'){
+          editUploads.push(data);
+          reply.result=window.responseWav;
+        }
+        setTimeout(()=>dispatchEvent(new CustomEvent('plan-result',{detail:reply})),5);
+      }};
+    });
     const rate=await openRecorder(p);
     const main=recording(rate,2,[60,62,64,65,67,69]);
     const harmony=recording(rate,1,[48,50,52,53,55]);
@@ -163,9 +175,7 @@ async function run(){
     await title('Review splice');
     await p.selectOption('#mixMode','score');
     const scored=await apply();
-    const synth=scored.tracks[1].clips.find(c=>!c.audioId);
-    assert.ok(synth && synth.style && synth.style!=='recording');
-    near(synth.start,.65);near(synth.duration,.6);
+    assert.deepEqual(scored.tracks[1].clips,fitted.tracks[1].clips,'A score edit must leave the recording alone');
     assert.deepEqual(pitches(scored.tracks[1]).slice(1,3),[67,69]);
     assert.deepEqual(scored.tracks[0],lead);
     const singer=(await takes()).find(t=>![first.id,second.id,imported.id].includes(t.id));
@@ -206,22 +216,39 @@ async function run(){
     assert.equal(await p.locator('#score .tone.playing').count(),0);
     await p.click('#mixPlay');
 
-    // A pitch correction stores a new audio clip without touching the take.
+    // Editing notation preserves the underlying recorded clips.
     await tones.nth(0).locator('rect[data-units]').first().tap();
     await p.selectOption('#mixPitch','61');
-    await p.click('#mixPitchFix');await title('Review splice');
-    assert.equal(await p.inputValue('#mixMode'),'tune');
-    const tuned=await apply();
-    assert.equal(tuned.tracks[0].notes[0].midi,61);
-    const corrected=tuned.tracks[0].clips.find(c=>!reused.sources.some(s=>s.audioId===c.audioId));
-    assert.ok(corrected && corrected.audioId);
-    assert.ok(tuned.sources.some(s=>s.audioId===corrected.audioId));
-    assert.deepEqual(tuned.tracks[1],reused.tracks[1]);
-    await p.reload();
-    assert.ok(await p.evaluate(async id=>(await Originals.read(id)).byteLength>44,corrected.audioId));
+    assert.equal(await p.locator('#mixPitchFix').count(),0);
+    await p.click('#mixWrite');await tracks(2);
+    const written=await arrangement();
+    assert.equal(written.tracks[0].notes[0].midi,61);
+    assert.deepEqual(written.tracks[0].clips,reused.tracks[0].clips);
+    assert.deepEqual(written.tracks[1],reused.tracks[1]);
+
+    // This source is kept only by the project after its History entry
+    // was deleted. Smart fix must send the original patch, never the mix.
+    await p.click('#mixFiles');
+    await p.locator('.mixFile').filter({hasText:imported.title}).locator('.mixSmartFix').click();
+    await title('Smart fix');
+    const request='Move every other gesture behind a passing freight train.';
+    const returned=recording(16000,1,[59,63,66,70,74]);
+    await p.evaluate(payload=>window.responseWav=payload,'data:audio/wav;base64,'+returned.toString('base64'));
+    await p.fill('.request',request);
+    await p.click('#planRequest');
+    await p.waitForSelector('#openEdit');
+    assert.equal(await p.evaluate(()=>editUploads.length),1);
+    const [sent]=await p.evaluate(()=>editUploads);
+    assert.equal(sent.input,request);
+    assert.ok(sent.audioUrl==='data:audio/wav;base64,'+patch.toString('base64'),'Smart fix must upload the selected project recording byte for byte');
+    const result=(await takes())[0];
+    assert.notEqual(result.id,first.id);
+    await checkFile(p,result,returned);
+    await checkFile(p,imported,patch);
+    assert.deepEqual(await arrangement(),written);
     await checkFile(p,first,main);
     assert.deepEqual(errors,[]);
-    console.log('Project tracks, score gestures, microphone and file splices, previews, undo, reuse and surviving History deletion passed.');
+    console.log('Project tracks, score gestures, microphone and file splices, previews, undo, reuse, History deletion and exact project Smart fix source passed.');
   }catch(error){
     console.error(await p.locator('body').innerText({timeout:1000}).catch(()=>''),errors);
     throw error;

@@ -41,13 +41,9 @@
       throw Error('Enter a number between '+field.min+' and '+field.max+'.');
     return v;
   }
-  function styles(rec){
-    return (rec?[['recording','Use the recording']]:[]).concat([['pure','Pure tones']],Ensemble.styles.map(function(s){return [s.id,s.name];}));
-  }
   function stop(){
     if(!job)return;
     var last=job;job=null;
-    if(last.temp)Originals.remove(last.temp).catch(function(){});
     if(last.clock)clearInterval(last.clock);
     if(last.src){last.src.onended=null;try{last.src.stop();}catch(e){}last.src.disconnect();}
     if(last.b)last.b.textContent=last.text;
@@ -114,8 +110,7 @@
     base.instrument=t.instrument||'auto';
     addSource(a,t);
     (t.layers||[]).forEach(function(layer){
-      var track=Cuts.source({title:layer.title||PerformancePlayer.name(layer.style),notes:layer.notes||base.notes,
-        style:layer.style,mode:layer.mode||base.mode});
+      var track=Cuts.source({title:layer.title||'Score',notes:layer.notes||base.notes,mode:layer.mode||base.mode});
       track.mute=!!layer.mute;
       a.tracks.push(Cuts.shift(track,layer.delay||0));
     });
@@ -133,8 +128,7 @@
     if(selection && selection.layer){layer(selection.layer);return;}
     if(selection){from=selection.from;to=selection.to;}
     else if(t.demo && !t.arrangement && t.audioLength>27){from=21;to=27;}
-    if(selection && selection.guide)review(false,selection.guide,selection.file,'tune');
-    else if(selection && selection.edit)edit();else home();
+    if(selection && selection.edit)edit();else home();
   }
   function commit(next,label,idx,a,b){
     if(ProjectMix.length(next)>300.01)throw Error('This mix would be longer than five minutes. Trim the recording or use a shorter clip.');
@@ -265,6 +259,7 @@
     button(box,'Align','Line up & trim',function(){review(true,source,t);});
     if(!mismatch)button(box,'Splice',span()?'Replace selection':'Insert at '+when(from),function(){previewClip(t);});
     button(box,'Hear','Listen',function(b){run(b,one(source));},'bare mixBack');
+    if(t.audioId)smartButton(box,t);
     back(box);
   }
   function selected(){return mix.tracks[index];}
@@ -370,7 +365,7 @@
         function proposed(){
           var next=clone(mix);
           next.tracks[index]=Cuts.edit(target,from,to,clip,'fit',{gain:read(gain)/100,fade:read(fade)/1000});
-          next.tracks[index].style='recording';return next;
+          return next;
         }
         var row=group(pane);
         button(row,'Before','Before',function(b){run(b,mix,{from:Math.max(0,from-.5),to:to+.5});});
@@ -378,13 +373,12 @@
         button(pane,'Apply','Save changes',function(){commit(proposed(),'Passage volume',index,from,to);},'primary');
         back(pane);
       });
-      button(box,'Notes','Use the notes',function(){review(false,Cuts.slice(selected(),from,to),null,'score');});
       button(box,'Duplicate','Repeat once',function(){
         var output=clone(mix);
         output.tracks[index]=Cuts.edit(selected(),to,to,Cuts.slice(selected(),from,to),'insert');
         commit(output,'Repeated passage',index,to,to+(to-from));
       });
-      help(box,'Cut closes the gap on this track. Silence leaves the other notes in place. Use the notes replaces this passage with a score performance.');
+      help(box,'Cut closes the gap on this track. Silence leaves the other notes in place.');
     }
     back(box);
     function change(mode,label){
@@ -450,58 +444,56 @@
     }
     back(box,add?home:edit);
   }
-  function review(add,source,take,initialMode,plan){
-    var box=panel(add?'Review track':'Review splice'), mark=stamp, total=Cuts.length(source);
-    var previous=selected(), row, mode, name, place, offset, style, note, modes=[];
+  function review(add,source,take){
+    var box=panel(add?'Review track':'Review splice'), total=Cuts.length(source);
+    var previous=selected(), row, mode, name, place, offset, note, modes=[];
     var original=source.clips.some(function(c){return c.audioId;});
     if(!total){help(box,'This source has no sound.');back(box);return;}
     el(box,'strong',source.name+' · '+when(total),'mixTitle');
     if(add){
       name=input(box,'Name','Track name',source.name);
-      place=choices(box,'Place','Line up',[['zero','Start together'],['first','Match first notes'],['here','At selection'],['end','After the mix']],plan?plan.mode:'zero');
-      offset=input(box,'Offset','Fine adjustment (s)',plan?plan.offset:0,-300,300);
+      place=choices(box,'Place','Line up',[['zero','Start together'],['first','Match first notes'],['here','At selection'],['end','After the mix']],'zero');
+      offset=input(box,'Offset','Fine adjustment (s)',0,-300,300);
     }else{
       if(span()){
         modes.push(['fit','Fit to selection'],['replace','Use new length']);
-        if(source.mode!=='percussion' && source.notes.length && previous.notes.length && previous.clips.some(function(c){return c.audioId;}))
-          modes.push(['tune','Tune my recording to these notes']);
-        if(source.notes.length)modes.push(['score','Play these notes on an instrument']);
+        if(source.notes.length)modes.push(['score','Replace only the written notes']);
       }
       modes.push(['insert','Insert here'],['append','Add at end']);
-      mode=choices(box,'Mode','How to combine',modes,plan?plan.mode:initialMode||modes[0][0]);
-      if(!mode.value)mode.value=modes[0][0];
-      style=choices(box,'Voice','Instrument',styles(false),previous.mode==='guitar'?'acoustic':'piano');
+      mode=choices(box,'Mode','How to combine',modes,modes[0][0]);
       note=help(box,'');
-      mode.onchange=function(){
-        style.parentNode.hidden=mode.value!=='score';
-        note.textContent={fit:'Keeps the other tracks in time. The clip speeds up or slows down without changing key.',
-          replace:'Moves later audio on this track to make room for the new length.',
-          tune:'Keeps the recorded sound and rhythm. The new performance guides pitch only. Best for one clear melody.',
-          score:'Plays the new notes with the chosen instrument. No voice recording will be heard here.',
-          insert:'Moves the rest of this track later.',append:'Plays the clip at the end of this track.'}[mode.value];
-      };mode.onchange();
     }
     var trim=el(box,'details',null,'mixTrim');el(trim,'summary','Trim & blend');
     row=group(trim);
-    var start=input(row,'In','Start (s)',plan?plan.start:0,0,total+.001);
-    var end=input(row,'Out','End (s)',plan?plan.end:sec(total),0,total+.001);
-    row=group(trim);
-    var gain=input(row,'Gain','Volume (%)',plan?plan.gain:100,0,150);
-    var fade=input(row,'Fade','Fade (ms)',plan?plan.fade:30,0,500);
-    help(trim,'Use just the sound between these times. A short fade smooths the join.');
+    var start=input(row,'In','Start (s)',0,0,total+.001);
+    var end=input(row,'Out','End (s)',sec(total),0,total+.001);
+    var levels=group(trim);
+    var gain=input(levels,'Gain','Volume (%)',100,0,150);
+    var fade=input(levels,'Fade','Fade (ms)',30,0,500);
+    var blend=help(trim,'Use just the sound between these times. A short fade smooths the join.');
+    if(mode){
+      mode.onchange=function(){
+        note.textContent={fit:'Keeps the other tracks in time. The clip speeds up or slows down without changing key.',
+          replace:'Moves later audio on this track to make room for the new length.',
+          score:'Fits the new notes to your selection. The recording stays the same.',
+          insert:'Moves the rest of this track later.',append:'Plays the clip at the end of this track.'}[mode.value];
+        levels.hidden=blend.hidden=mode.value==='score';
+        trim.querySelector('summary').textContent=levels.hidden?'Trim notes':'Trim & blend';
+      };
+      mode.onchange();
+    }
     var trimToNotes=button(trim,'TrimNotes','Trim silence to notes',function(){
       start.value=sec(Math.max(0,source.notes[0].start-.02));
       end.value=sec(Math.min(total,source.notes.reduce(function(t,n){return Math.max(t,n.start+n.duration);},0)+.04));
     });
     trimToNotes.disabled=!source.notes.length;
-    if(plan){trim.open=true;help(box,'Suggested settings. Listen and adjust before applying.');}
     function settings(){
       var left=read(start),right=Math.min(total,read(end));
       if(right-left<.025){trim.open=true;throw Error('Choose a longer section of the new recording.');}
-      return {mode:add?place.value:mode.value,start:left,end:right,gain:read(gain),fade:read(fade),offset:add?read(offset):0};
+      return {mode:add?place.value:mode.value,start:left,end:right,gain:levels.hidden?100:read(gain),fade:levels.hidden?0:read(fade),offset:add?read(offset):0};
     }
     function preview(opts,src){
-      var next=clone(mix), pos=from, size=Cuts.length(src), settings={fade:opts.fade/1000,gain:opts.gain/100,style:style && style.value};
+      var next=clone(mix), pos=from, size=Cuts.length(src), settings={fade:opts.fade/1000,gain:opts.gain/100};
       addSource(next,take);
       if(clipboard && source===clipboard.track)clipboard.sources.forEach(function(s){
         if(src.clips.some(function(c){return c.audioId===s.audioId;}))addSource(next,s);
@@ -517,9 +509,9 @@
         next.tracks.push(moved);
       }else{
         if(opts.mode==='append')pos=Cuts.length(previous);
-        var track=Cuts.edit(previous,from,to,src,opts.mode==='tune'?'fit':opts.mode,settings);
-        track.style='recording';next.tracks[index]=track;
-        if(['fit','score','tune'].indexOf(opts.mode)>=0)size=to-from;
+        var track=Cuts.edit(previous,from,to,src,opts.mode,settings);
+        next.tracks[index]=track;
+        if(['fit','score'].indexOf(opts.mode)>=0)size=to-from;
       }
       if(ProjectMix.length(next)>300.01)throw Error('Choose a shorter section. The mix must fit in five minutes.');
       return {mix:next,index:add?next.tracks.length-1:index,start:Math.max(0,pos),end:pos+size};
@@ -528,102 +520,38 @@
       if(job && job.b===b){stop();return;}
       stop();
       var opts=settings(), src=Cuts.slice(source,opts.start,opts.end);
-      function show(proposal){
-        var label=add?'Added track':opts.mode==='tune'?'Tuned recording':opts.mode==='score'?'Used written notes':'Spliced recording';
-        if(apply)commit(proposal.mix,label,proposal.index,proposal.start,proposal.end);
-        else run(b,proposal.mix,{from:Math.max(0,proposal.start-.45),to:Math.min(ProjectMix.length(proposal.mix),proposal.end+.45)});
-      }
-      if(opts.mode!=='tune'){show(preview(opts,src));return;}
-      var pendingFile, current=job={b:b,text:b.textContent};b.textContent='Cancel';
-      function discard(){
-        if(!pendingFile)return;
-        var id=pendingFile;pendingFile=null;
-        if(!api.list().some(function(t){return references(t).indexOf(id)>=0;}))Originals.remove(id).catch(function(){});
-      }
-      var raw=clone(previous);
-      raw.notes.forEach(function(n){if(n.recordedMidi!=null)n.midi=n.recordedMidi;});
-      ProjectMix.tune(api.audio(),raw,from,to,src,{cancelled:function(){return job!==current;},progress:function(f){if(job===current)say('Tuning · '+Math.round(f*100)+'%');}}).then(function(result){
-        if(job!==current)return;
-        stop();
-        var fixed={mode:previous.mode,title:'Tuned passage',length:result.buffer.duration,notes:result.notes,extension:'wav'};
-        Originals.prepare(fixed,Studio.wave(result.buffer,true));
-        pendingFile=fixed.audioId;
-        var proposal=preview(opts,Cuts.source(fixed));addSource(proposal.mix,fixed);
-        if(apply){
-          b.disabled=true;
-          return Originals.save(fixed.audioId).then(function(){
-            if(stamp!==mark){discard();return;}
-            b.disabled=false;show(proposal);pendingFile=null;
-          },function(){b.disabled=false;throw Error('Could not save the tuned clip. Check available storage.');});
-        }
-        show(proposal);
-        if(job){job.temp=fixed.audioId;pendingFile=null;}
-        else discard();
-      }).catch(function(e){discard();if(stamp===mark && e.name!=='AbortError'){stop();error(e);}});
+      var proposal=preview(opts,src);
+      if(apply){
+        var label=add?'Added track':opts.mode==='score'?'Updated written notes':'Spliced recording';
+        commit(proposal.mix,label,proposal.index,proposal.start,proposal.end);
+      }else run(b,proposal.mix,{from:Math.max(0,proposal.start-.45),to:Math.min(ProjectMix.length(proposal.mix),proposal.end+.45),
+        scoreOnly:opts.mode==='score'});
     }
     row=group(box);
-    button(row,'Before','Before',function(b){run(b,mix,{from:Math.max(0,from-.45),to:span()?to+.45:Math.min(ProjectMix.length(mix),from+total)});});
+    button(row,'Before','Before',function(b){run(b,mix,{from:Math.max(0,from-.45),to:span()?to+.45:Math.min(ProjectMix.length(mix),from+total),scoreOnly:mode && mode.value==='score'});});
     button(row,'After','After',function(b){build(b,false);});
     button(box,'Apply',add?'Add track':'Apply splice',function(b){build(b,true);},'primary');
-    button(box,'Smart','Suggest settings',function(){
-      var current=settings();
-      smart(add,source,modes,current,function(suggestion){review(add,source,take,initialMode,suggestion);});
-    },'bare mixBack');
     if(!original)help(box,'This clip uses the written notes.');
     back(box);
   }
-  // A model can propose only bounded parameters for the selected two sources.
-  // No titles, audio, paths or unrelated project data are sent.
-  function smart(add,src,modes,current,done){
-    var box=panel('Smart fix');
-    var request=el(box,'textarea',null,'request');request.setAttribute('aria-label','Edit instructions');
-    request.placeholder=add?'Bring the new track in with my first note and make it a little quieter.':'Fit the new take into the gap. Trim the silence and soften the joins.';
-    request.maxLength=1100;
-    help(box,'Only your instructions, note times, pitches and settings go to the model. Your recordings stay here. You review the settings first.');
-    var allowed=add?['zero','first','here','end']:modes.map(function(p){return p[0];});
-    function brief(track){return track.notes.slice(0,180).map(function(n){return [sec(n.start),sec(n.duration),n.midi];});}
-    Smart.mount(box,{id:'mixPlan',take:item,dialog:api.dialog,field:request,
-      description:'Instructions, note data and settings · No recordings',plan:function(){
-      var data={instructions:request.value,selection:[from,to],existingNotes:brief(selected()),newNotes:brief(src),
-        newLength:Cuts.length(src),settings:current,modes:allowed};
-      var rules='Suggest one nondestructive edit. Only output JSON with exactly the same keys as settings. Times are seconds. Notes are [start,duration,MIDI]. '+
-        'start and end trim only the new recording. gain 0..150 percent, fade 0..500 milliseconds, offset -300..300 seconds (only for adding tracks, otherwise zero). '+
-        'Choose only a listed mode. zero starts together, first lines up first notes, here starts at selection, end after project, fit keeps length, replace ripples, insert pushes later, append at track end. '+
-        'Prefer the recorded sound. Use tune only if asked to correct recorded pitch. Use score only for explicit synthesis. No extra fields.';
-      return {rules:rules,input:JSON.stringify(data),apply:function(text,receipt){
-        var v=JSON.parse(text);
-        if(!v || Object.keys(v).length!==6 || allowed.indexOf(v.mode)<0)throw Error();
-        ['start','end','gain','fade','offset'].forEach(function(k){if(typeof v[k]!=='number' || !isFinite(v[k]))throw Error();});
-        if(v.start<0 || v.end-v.start<.025 || v.end>Cuts.length(src)+.001 || v.gain<0 || v.gain>150 || v.fade<0 || v.fade>500 || Math.abs(v.offset)>300 || (!add && v.offset))throw Error();
-        Smart.log(receipt,'Suggested settings ready. Review before applying.');
-        done(v);
-      }};
-    }});
-    back(box,function(){done(current);});
-  }
   function settings(){
-    var box=panel('Track settings'), track=selected(), row;
+    var box=panel('Track settings'), track=selected();
     var name=input(box,'Name','Track name',track.name);
-    var sound=choices(box,'Sound','Playback style',styles(!!track.clips.length),track.style);
     var row=group(box), gain=input(row,'Level','Volume (%)',Math.round(track.volume*100),0,150), move=input(row,'Shift','Move by (s)',0,-300,300);
     help(box,'Positive numbers move this track later. Negative numbers trim its beginning.');
     var muted=choices(box,'Muted','Track sound',[[0,'On'],[1,'Muted']],track.mute?1:0);
-    var color=el(box,'details',null,'mixTrim');el(color,'summary','Tone & stereo');
-    help(color,'Pan moves the sound left or right. Lift or soften low, middle and high sounds. Zero leaves them alone.');
-    function slider(id,label,value,limit){
-      var field=el(color,'label',label), out=el(field,'output'), slider=el(field,'input');
-      slider.id='mix'+id;slider.type='range';slider.min=-limit;slider.max=limit;slider.step=1;slider.value=value||0;
-      slider.oninput=function(){var v=Number(slider.value);out.textContent=limit===100?(v?Math.abs(v)+(v<0?' L':' R'):'0'):(v>0?'+':'')+v+' dB';};
-      slider.oninput();return slider;
-    }
-    var eq=track.eq||{}, pan=slider('Pan','Pan',Math.round(100*(track.pan||0)),100);
-    var low=slider('Low','Low',eq.low,12), mid=slider('Mid','Mid',eq.mid,12), high=slider('High','High',eq.high,12);
-    button(color,'Flat','Reset tone',function(){[pan,low,mid,high].forEach(function(f){f.value=0;f.oninput();});},'bare mixBack');
+    var field=el(box,'label','Pan'), out=el(field,'output'), pan=el(field,'input');
+    pan.id='mixPan';pan.type='range';pan.min=-100;pan.max=100;pan.step=1;pan.value=Math.round(100*(track.pan||0));
+    pan.oninput=function(){
+      var v=Number(pan.value);
+      out.textContent=v?Math.abs(v)+(v<0?' L':' R'):'Center';
+    };
+    pan.oninput();
     function changed(){
       var next=clone(mix), shift=read(move), nextTrack=Cuts.shift(track,shift);
       if(Cuts.length(nextTrack)<.01)throw Error('That would remove the entire track.');
-      nextTrack.style=sound.value;nextTrack.name=name.value.trim()||track.name;nextTrack.volume=read(gain)/100;nextTrack.mute=!!+muted.value;
-      nextTrack.pan=+pan.value/100;nextTrack.eq={low:+low.value,mid:+mid.value,high:+high.value};
+      nextTrack.name=name.value.trim()||track.name;nextTrack.volume=read(gain)/100;nextTrack.mute=!!+muted.value;
+      nextTrack.pan=+pan.value/100;
       next.tracks[index]=nextTrack;
       return next;
     }
@@ -640,16 +568,28 @@
     },'bare mixBack danger');
     back(box);
   }
+  function smartButton(row,file){
+    button(row,'','Smart fix',function(){
+      // A project can outlive its original History entry. Resolve the exact
+      // source by audioId, never by selection, track index or displayed name.
+      var origin=api.list().filter(function(t){return t.audioId===file.audioId;})[0];
+      var duration=file.audioLength||file.length;
+      api.smart({id:origin?origin.id:'source-'+file.audioId,title:file.title,audioId:file.audioId,
+        length:duration,audioLength:duration,mode:file.mode,extension:file.extension,
+        notes:file.notes||[],bpm:file.bpm||mix.bpm});
+    },'primary mixSmartFix');
+  }
   function files(){
     var box=panel('Recordings');
-    help(box,'Original files stay intact. Choose a recording to hear it alone or use it again.');
+    help(box,'Smart fix edits one complete recording. Your mix and original files stay intact.');
     mix.sources.forEach(function(file){
       var line=el(box,'section',null,'mixFile');
-      el(line,'strong',file.title);el(line,'small',when(file.audioLength)+' · '+(file.notes||[]).length+' notes');
+      el(line,'strong',file.title);el(line,'small',when(file.audioLength||file.length||0)+' · '+(file.notes||[]).length+' notes');
       var row=group(line);
       button(row,'','Listen',function(b){run(b,one(Cuts.source(file)));});
-      button(row,'','Save audio',function(){Studio.original(file,line);});
+      smartButton(row,file);
       row=group(line);
+      button(row,'','Save audio',function(){Studio.original(file,line);},'bare');
       button(row,'','Add a track',function(){review(true,Cuts.source(file),file);},'bare');
       button(row,'','Splice',function(){review(false,Cuts.source(file),file);},'bare');
     });
@@ -687,7 +627,7 @@
     if(!parts.some(function(t){return t.notes.length;})){help(box,'No notes found yet. Try adding a melody.');back(box);return;}
     var row=group(box);
     button(row,'Play','Play mix',function(b){run(b,mix);},'primary');
-    button(row,'ScorePlay','Hear notes',function(b){run(b,mix,{style:'piano'});});
+    button(row,'ScorePlay','Hear notes',function(b){run(b,mix,{scoreOnly:true});});
     help(box,'Tap one note to change it. Drag across several notes to edit the recording underneath.');
     if(!staff){
       staff=document.createElement('div');staff.id='mixStaff';
@@ -720,24 +660,18 @@
     for(var j=36;j<=88;j++)options.push([j,Tab.name(j)]);
     var pitch=choices(box,'Pitch','Pitch',options,n.midi);
     var row=group(box);
-    button(row,'Write','Edit score only',function(){
+    button(row,'Write','Save note',function(){
       var next=clone(mix), note=next.tracks[index].notes[i];
-      if(note.recordedMidi==null)note.recordedMidi=note.midi;
       note.midi=+pitch.value;Tab.fit([note]);commit(next,'Note edit',index,from,to);
     });
-    if(selected().clips.some(function(c){return c.audioId;}))button(row,'PitchFix','Tune audio too',function(){
-      var guide=Cuts.slice(selected(),from,to);
-      guide.notes=[{midi:+pitch.value,start:0,duration:to-from}];
-      review(false,guide,null,'tune');
-    });
+    help(box,'Writing a note keeps your recording intact. To edit a recording, choose Files and tap Smart fix.');
   }
   function exports(){
     var box=panel('Export mix');
-    var style=choices(box,'Output','Sound',[['','As mixed']].concat(styles(false)),'');
-    help(box,'As mixed keeps the recorded tracks, fades and volume changes. Pick an instrument to hear a new performance from the notes.');
-    button(box,'Play','Listen first',function(b){run(b,mix,{style:style.value});});
+    help(box,'Save the mix as you hear it, including track levels and fades.');
+    button(box,'Play','Listen first',function(b){run(b,mix);});
     button(box,'Wav','Save mix · WAV',function(b){
-      run(b,mix,{style:style.value},function(buffer){Studio.mix(buffer,box);});
+      run(b,mix,{},function(buffer){Studio.mix(buffer,box);});
     },'primary');
     if(mix.tracks.some(function(t){return t.notes.length;})){
       button(box,'Xml','Export MusicXML',function(){

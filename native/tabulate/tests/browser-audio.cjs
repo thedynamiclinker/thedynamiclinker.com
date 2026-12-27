@@ -78,25 +78,21 @@ async function run(){
     assert.ok((await p.command('apiRender',{...request,...fields})).message);
   }
   assert.equal(p.calls.length,0);
-  const review=await p.command('apiReview',request);
-  assert.equal(review.result,'{"gain":1.25}');
-  const reviewData=JSON.parse(p.calls[0].options.body);
-  assert.deepEqual(reviewData.input[0].content,[
-    {type:'input_audio',audio_url:request.audioUrl},{type:'input_text',text:request.input}
-  ]);
-  assert.equal(reviewData.store,false);assert.equal(reviewData.reasoning.effort,request.effort);
+  assert.ok((await p.command('apiReview',request)).message);
+  assert.equal(p.calls.length,0);
   const result=await p.command('apiRender',request);
   assert.equal(result.result,prefix+edited.toString('base64'));
-  assert.deepEqual(p.calls.map(c=>c.op),['POST /responses','POST /containers','POST '+files,'POST /responses',
+  assert.deepEqual(p.calls.map(c=>c.op),['POST /containers','POST '+files,'POST /responses',
     'GET '+files,'GET '+resultURL,'DELETE '+route]);
   const payload=n=>JSON.parse(p.calls[n].options.body);
-  assert.deepEqual(payload(1),{name:'Tabulate',memory_limit:'1g',expires_after:{anchor:'last_active_at',minutes:20}});
-  const form=p.calls[2].options.body;
+  assert.deepEqual(payload(0),{name:'Tabulate',memory_limit:'1g',expires_after:{anchor:'last_active_at',minutes:20}});
+  const form=p.calls[1].options.body;
   assert.deepEqual([...form.keys()],['file']);
   const file=form.get('file');
   assert.equal(file.name,'recording.txt');assert.equal(file.type,'text/plain');
   assert.equal(await file.text(),source.toString('base64'));
-  assert.deepEqual(payload(3),{model:'gpt-6.3-astra',instructions:request.instructions,input:request.input,
+  assert.deepEqual(payload(2),{model:'gpt-6.3-astra',instructions:request.instructions,input:[{role:'user',
+    content:[{type:'input_audio',audio_url:request.audioUrl},{type:'input_text',text:request.input}]}],
     store:false,reasoning:{effort:'max'},tools:[{type:'code_interpreter',container}],tool_choice:'required'});
   assert.equal((await p.command('apiDisconnect')).apiConnected,false);
   await connect(p);p.events.pagehide();
@@ -107,11 +103,11 @@ async function run(){
     ['POST /responses',()=>new Response(key,{status:429})],
     ['POST /responses',()=>json({status:'incomplete'})],
     ['GET '+files,()=>json({data:[{...generated,id:'cfile_../other'}]})],
-    ['GET '+files,()=>json({data:[{...generated,path:'/mnt/data/wrong.wav'}]})],
+    ['GET '+files,()=>json({data:[{...generated,path:'/mnt/data/wrong.txt'}]})],
     ['GET '+resultURL,()=>new Response('wrong audio')],
-    ['GET '+resultURL,()=>new Response(edited,{headers:{'Content-Length':String(8*1024*1024+1)}})],
+    ['GET '+resultURL,()=>new Response(edited,{headers:{'Content-Length':String(24*1024*1024+1)}})],
     ['GET '+resultURL,()=>new Response(new ReadableStream({start(c){
-      c.enqueue(new Uint8Array(8*1024*1024));c.enqueue(new Uint8Array([1]));c.close();
+      c.enqueue(new Uint8Array(24*1024*1024));c.enqueue(new Uint8Array([1]));c.close();
     }}))]
   ]){
     const q=page(undefined,op=>op===phase && wrong());
@@ -132,8 +128,8 @@ async function run(){
     }));
     await connect(q);const operation=q.command('apiRender',request);
     await pending;
-    assert.match((await q.command('apiReview',request)).message,/already running/);
-    if(action==='timeout')q.timers.get(600000)();
+    assert.match((await q.command('apiRender',request)).message,/already running/);
+    if(action==='timeout')q.timers.get(900000)();
     else await q.command(action);
     const reply=await operation;
     assert.match(reply.message,action==='timeout'?/timed out/:/Canceled/);

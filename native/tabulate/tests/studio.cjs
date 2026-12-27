@@ -1,4 +1,4 @@
-// The demo must really transcribe and filter the audio, with no prewritten score.
+// The demo must really transcribe and attach the audio, with no prewritten score.
 const {chromium}=require('playwright'), path=require('path'),{pathToFileURL}=require('url');
 const assert=require('assert/strict'),fs=require('fs');
 const url=pathToFileURL(path.resolve(__dirname,'../web/index.html')).href;
@@ -11,6 +11,16 @@ const url=pathToFileURL(path.resolve(__dirname,'../web/index.html')).href;
  const first=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('tabulate.v1')).takes[0]);
  const button=name=>p.locator('#panel').getByRole('button',{name});
  try{
+ await p.addInitScript(()=>{
+   window.TabulatePlan={command(type,raw){
+     let data=JSON.parse(raw);
+     const reply={type,requestId:data.requestId,apiConnected:true};
+     if(type==='apiRender'){
+       window.last=data;reply.message='API unavailable for test';
+     }
+     setTimeout(()=>dispatchEvent(new CustomEvent('plan-result',{detail:reply})),0);
+   }};
+ });
  await p.goto(url); await shoot('start');
  await p.click('#demo');await p.click('#startDemo');await p.locator('#tourNext').waitFor();
  await p.locator('#original[data-saved=yes]').waitFor();
@@ -29,44 +39,24 @@ const url=pathToFileURL(path.resolve(__dirname,'../web/index.html')).href;
  assert.equal((await first()).notes[0].midi,take.notes[0].midi+1);
  for(let i=0;i<3;i++)await p.click('#tourNext');
  await p.click('.lessonAction');await shoot('beforefix');
- await p.click('#renderAudio');
- await p.locator('#saveWav').waitFor({timeout:50000});
- await shoot('fixed');
- await p.click('#beforeAudio');await p.waitForTimeout(210);await p.click('#afterAudio');
- assert.equal(await p.innerText('#afterAudio'),'Stop');await p.click('#afterAudio');
- const file=p.waitForEvent('download');await p.click('#saveWav');
- const out=fs.readFileSync(await (await file).path());
- assert.equal(out.subarray(0,4).toString(),'RIFF');
- const rate=out.readUInt32LE(24);assert.equal(out.readUInt16LE(22),1);
- assert.equal(out.length-8,out.readUInt32LE(4));
- assert.ok(out.length>rate*40*2);
- if(process.env.PICTURES)fs.writeFileSync(process.env.PICTURES+'/result.wav',out);
- const energy=await p.evaluate(async()=>{
-  const ac=new AudioContext(), take=JSON.parse(localStorage.getItem('tabulate.v1')).takes[0];
-  const clip=await ac.decodeAudioData(await Originals.read(take.audioId));
-  const data=clip.getChannelData(0);const energy=(a,b)=>data.slice(a*ac.sampleRate,b*ac.sampleRate).reduce((s,x)=>s+x*x,0);
-  return [energy(21.6,23.6),energy(1.1,6)];
- });
- function db(a,b,n){let v=0;for(let i=Math.round(a*rate);i<Math.round(b*rate);i++)v+=(out.readInt16LE(44+2*i)/32768)**2;return 10*Math.log10(v/energy[n]);}
- const talk=db(21.6,23.6,0), keys=db(1.1,6,1);
- console.log('RMS change in speech-heavy and piano sections (dB)',talk,keys);
- assert.ok(talk<keys-3 && keys>-6);
- await p.click('#close');await p.click('#tourNext');
- await p.click('.lessonAction');await p.click('#planRequest');
- await p.waitForSelector('#fixResult',{timeout:50000});
- assert.match(await p.innerText('#fixResult'),/Saved to History/);
- assert.doesNotMatch(await p.innerText('#body'),/JSON|Paste|Copy request/);
- assert.notEqual((await first()).audioId,take.audioId);
- const source=await p.evaluate(()=>JSON.parse(localStorage['tabulate.v1']).takes[1]);
- assert.equal(source.audioId,take.audioId);
+ await p.fill('.request','Please reduce the conversation over the piano.');
+ await p.click('#planRequest');
+ await p.waitForSelector('.fixStatus.danger');
+ assert.equal(await p.evaluate(async()=>{
+   const original=await Originals.read(JSON.parse(localStorage['tabulate.v1']).takes[0].audioId);
+   const data=atob(window.last.audioUrl.split(',')[1]);
+   return window.last.audioUrl.startsWith('data:audio/mpeg;base64,') && original.byteLength===data.length &&
+     new Uint8Array(original).every((b,i)=>b===data.charCodeAt(i));
+ }),true);
+ assert.equal((await first()).audioId,take.audioId);
  await p.click('#close');
  await p.click('#endTour');
  await p.click('#settings');await p.selectOption('#guideLanguage','en-zh');await p.click('#close');
  await p.setViewportSize({width:320,height:660});await shoot('small');
- await p.click('#studio');await shoot('smallstudio');
+ await p.click('#ask');await shoot('smallstudio');
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  assert.deepEqual(errors,[]);
- console.log('Passed interactive demo, original, guided score edit, real WAV repair and automatic in-app edited take.');
+ console.log('Passed interactive demo, original, guided score edit, unchanged MP3 upload, remote failure retains original.');
  } catch(e){console.error(e,errors,(await p.locator('body').innerText()).slice(-650)); await shoot('failure');process.exitCode=1;}
  finally{await browser.close();}
 })()

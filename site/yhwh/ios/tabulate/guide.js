@@ -53,26 +53,7 @@
       ['Take','One recording or import and the notes it produced. Tap its name to open the music. Tap the star to find it again in Starred.'],
       ['Opening notes','Search for the first few sounds with or without octave numbers. C E G finds C4 E4 G4. Use # to type a sharp.'],
       ['Key','The ≈ mark means a guess from the first part of the melody. Another key might fit just as well.'],
-      ['Project','Choose Make project to add instruments and keep earlier edits. Restore brings back an older score and keeps the version you just had.']
-    ],
-    'Music':[
-      ['Music','Choose This score to play the same notes again on a second instrument. When you edit those notes, both instruments follow.'],
-      ['Take','Choose a saved take to copy its notes into this project. Later edits to that take leave the copy alone.']
-    ],
-    'Start after':[
-      ['Start after','At the start lines up the first sounds. Choose a delay to let the first instrument play a little on its own.'],
-      ['One bar','Here one bar is four beats. At 120 beats per minute, one bar takes two seconds.']
-    ],
-    'Playback style':[
-      ['Pure tones','One simple sound per note. Try this first when checking pitches or timing.'],
-      ['Studio piano','Imagine a tiny hammer tapping a string. The note starts clearly and fades as the string rings.'],
-      ['Acoustic guitar','A finger plucks each string. The hollow wooden body helps the sound carry.'],
-      ['Bowed strings','Players draw bows across the strings to keep each note going. A small wobble in the pitch is called vibrato.'],
-      ['Solo flute','One player blows across a small hole in a tube to make a light, airy sound. Listen for the melody.'],
-      ['Upright bass','A big instrument played standing on its end. Here the player plucks its thick strings to make low, round notes.'],
-      ['Swing trio','Three players. The piano gives pairs of notes a long-short bounce. The bass walks from note to note. Brushes swish across the drums.'],
-      ['Chamber orchestra','A small group plays together. Listen for the flute and bowed strings playing different notes that fit the tune.'],
-      ['Analog synth','An electronic sound. The pad is the soft sound held in the background. An arpeggio plays the notes of a chord one after another.']
+      ['Project','Choose Make project to arrange tracks and keep earlier edits. Restore brings back an older score and keeps the version you just had.']
     ],
     'Sheet music':[
       ['Staff','Read from left to right. The five lines and the spaces between them show pitch. Higher dots mean higher sounds.'],
@@ -105,12 +86,12 @@
     ],
     'Track settings':[
       ['Pan','Move the sound between the left and right speakers. Zero puts it in the middle.'],
-      ['Tone & stereo','Low adds weight to bass notes. Mid brings voices forward. High adds brightness. Each step is one decibel, a small change in sound level.']
+      ['Volume','Balance this track against the other recordings. At 100% it plays at its original level.']
     ],
     'Review splice':[
       ['Fit to selection','Speed up or slow down the new clip to fill exactly the space you picked.'],
       ['Fade (ms)','A fade brings the new sound in gently. The unit is one thousandth of a second. Try 30 for a quick blend.'],
-      ['Pitch','To tune a performance, the app compares the pitches in the two clips and adjusts the recorded sound.']
+      ['Use new length','Keep the incoming clip at its own speed. The material that follows moves to fit.']
     ],
     'Instrument hints':[
       ['Auto','Start here. The app listens for pitches moving together over time. If the results sound mixed up, give it a clue.'],
@@ -175,31 +156,19 @@
       ['MusicXML','A file other sheet music programs can open and edit. It carries the notes and rhythm. Use the original recording to hear your actual voice or instrument.'],
       ['Share a link','Opens a copy of these notes in Tabulate. Anyone who gets the link can read them. The recording stays on this device.']
     ],
-    'Noise reduction':[
-      ['Noise reduction','Makes background sounds quieter. Try a little at a time and listen to the ends of notes. Too much can cut into quiet singing.']
-    ],
-    'Pitch edits':[
-      ['Pitch edits','Adjust how high or low the sound is. Listen for changes in tone, especially on a recording with more than one instrument.']
-    ],
-    'Piano':[
-      ['Piano','Use a narrower range around each pitch to keep steady piano tones clear. Try leaving this off for a singer or a guitar with bends.']
-    ],
-    'Timing edits':[
-      ['Timing edits','Adjust when notes start and stop. Try a short phrase, then listen for gaps or sounds that run together.']
-    ],
     'Volume':[
       ['Volume','How loud you hear the sound. Lower it if loud notes start to crackle.']
     ],
-    'Fix audio':[
-      ['Original','What the microphone heard or what you imported. Play score uses instrument sounds to read the notes back to you.'],
-      ['Play fixed','Listen to your edits before saving. Compare with the original to check that the music still sounds natural.'],
-      ['WAV','An audio file you can play outside Tabulate. A WAV saves the sound, while MusicXML saves the written music.']
+    'Smart fix':[
+      ['Original','The entire recording named here goes to OpenAI with your request. Use a project file to edit a different recording.'],
+      ['WAV','A file containing the finished sound. Play edit lets you compare it with your original.'],
+      ['Reasoning','How much time the model can spend working through the edit. Higher settings can cost more.']
     ],
     'Move off-key notes to the scale':[
       ['Pitch correction','Moves notes outside the chosen scale to a nearby note in it. In C major, C♯ would move to a white piano key. Leave this off to keep intentional surprises.']
     ]
   };
-  help.Instrument=help['Playback style'].slice(1);
+
 
   var flavors={
     major:'In C, play just the white keys from C to the next C. This familiar pattern is often called do, re, mi.',
@@ -334,7 +303,7 @@
     });
     var title=$('panelTitle'), topic=direct(title);
     if (/^Share /.test(topic)) topic='MusicXML';
-    if (['MusicXML','Fix audio','Playback style','Instrument hints','Project tracks','Review splice','Track settings'].indexOf(topic)!==-1 && !title.querySelector('.g-info')) {
+    if (['MusicXML','Smart fix','Instrument hints','Project tracks','Review splice','Track settings'].indexOf(topic)!==-1 && !title.querySelector('.g-info')) {
       title.appendChild(info(topic));
     }
     title.classList.toggle('g-explained',!!title.querySelector('.g-info'));
@@ -344,7 +313,7 @@
     var full=!records, updatePanel=full, updateScore=full;
     if (full) {
       document.documentElement.classList.toggle('g-dual',dual);
-      list(document,'#workspaces button > span,#followStop,#clefMenu span,#tracks>span,#historyHeading,nav [aria-pressed],.inputs .micro,#single,#mixed,#partSetup > span,#recheck,#source,#hz,#recLabel,#import,#kind,#meta,#count,#hint,#playLabel,#fix,#originalLabel,#studio,#ask,#demo span:not(.g-zh),#tour button,#tour h3,#soundNotice button',annotate);
+      list(document,'#workspaces button > span,#followStop,#clefMenu span,#tracks>span,#historyHeading,nav [aria-pressed],.inputs .micro,#single,#mixed,#partSetup > span,#recheck,#source,#hz,#recLabel,#import,#kind,#meta,#count,#hint,#playLabel,#fix,#originalLabel,#ask,#demo span:not(.g-zh),#tour button,#tour h3,#soundNotice button',annotate);
     } else records.forEach(function(r){
       var n=r.target;
       if (n.id==='panelTitle' || $('body').contains(n)) updatePanel=true;

@@ -61,8 +61,8 @@ async function run() {
     await page.locator('#mixed').click();
     await page.tap('#partSetup');
     await page.selectOption('#partCount','2');
-    await page.selectOption('#hint0','voice');
-    await page.selectOption('#hint1','guitar');
+    await page.fill('#hint0','voice');
+    await page.fill('#hint1','guitar');
     await page.tap('#applyParts');
     assert.equal(await page.locator('#mixed').getAttribute('aria-pressed'),'true');
     await page.locator('#record').click();

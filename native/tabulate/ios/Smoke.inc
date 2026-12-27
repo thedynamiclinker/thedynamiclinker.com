@@ -23,7 +23,19 @@
          " var item=JSON.parse(localStorage.getItem('tabulate.v1')).takes[0];"
          " Originals.read(item.audioId).then(function(b){"
          "   window.smokeAudio=b && b.byteLength===144044 && new DataView(b).getUint32(24,true)===48000"
-         "     ?'ok':'Unexpected WAV';"
+         "     ?'checking account':'Unexpected WAV';"
+         "   if(window.smokeAudio!=='checking account')return;"
+         "   window.addEventListener('plan-result',function(e){"
+         "     var reply=e.detail;"
+         "     if(reply.type!=='status'||typeof reply.apiConnected!=='boolean')return;"
+         "     setTimeout(function(){"
+         "       var submit=document.getElementById('planRequest'), key=document.getElementById('audioKey');"
+         "       var state=submit && key && key.type==='password' && submit.disabled===!reply.apiConnected"
+         "         && key.hidden===reply.apiConnected && document.getElementById('fixEffort');"
+         "       window.smokeAudio=state?'ok':'Smart fix did not reflect API key status';"
+         "     },0);"
+         "   });"
+         "   document.getElementById('ask').click();"
          " },function(e){window.smokeAudio=String(e);});"
          "}"
          "return [count,saved||'missing',window.smokeAudio||'waiting',document.getElementById('status').textContent];})()";
@@ -31,7 +43,7 @@
         if (error) [self saveResult:error.localizedDescription];
         else if (items.count == 4 && [items[0] integerValue] == 3 &&
                  [items[1] isEqualToString:@"yes"] && [items[2] isEqualToString:@"ok"]) {
-            [self saveResult:@"3 notes, original WAV saved and read back at 48 kHz."];
+            [self saveResult:@"3 notes, original WAV saved at 48 kHz, Smart fix API status verified."];
         } else if (!attempts || (items.count == 4 && [items[1] isEqualToString:@"failed"])) {
             [self saveResult:[NSString stringWithFormat:@"Audio smoke test failed %@", items]];
         } else {

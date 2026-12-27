@@ -174,7 +174,7 @@
         ctx.fillStyle='rgba(224,246,238,.085)';
         marks.forEach(function(x){ctx.fillRect(x,0,1,h);});
         ctx.fillRect(0,h/2,w,1);
-        if(clips.length && (!t.style || t.style==='recording')){
+        if(clips.length){
           // Rendered-note inserts and recorded clips can share the same row.
           // Draw dots only in the intervals where no waveform is available.
           var windows=[];

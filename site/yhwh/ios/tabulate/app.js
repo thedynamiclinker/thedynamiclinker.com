@@ -86,8 +86,7 @@
   $('partSetup').onclick=function(){hints(false);};
   $('recheck').onclick=function(){hints(true);};
   $('account').onclick=function(){
-    if (combined()) return chooseTrack('ChatGPT',function(){$('account').click();});
-    Account.open(dialog,{title:take.title,mode:view(),instrument:Parts.kind(take,take.part),notes:take.notes,bpm:take.bpm});
+    Account.open(dialog);
   };
   function view() {return drums?'percussion':(guitar?'guitar':'sheet');}
   function switchView(mode) {
@@ -203,7 +202,7 @@
   function notationOptions(){
     var choices=take.clefs||{}, part=take.parts?take.part:'solo';
     var opts={clefs:combined()?choices:{solo:choices[part]},onClef:busy?null:chooseClef};
-    if((take.parts && !combined()) || (!take.parts && Parts.kind(take,part)!=='auto')){
+    if((take.parts && !combined()) || (!take.parts && (take.partLabel || Parts.kind(take,part)!=='auto'))){
       opts.exportName=Parts.name(take,part);opts.name=Guide.term(opts.exportName);
       opts.instrument=Parts.kind(take,part);
     }
@@ -230,10 +229,13 @@
       var button=btn('',function(){
         close();
         if(old===id)return;
-        changeSound(take,title,function(){
-          if(!take.clefs)take.clefs={};
-          take.clefs[part]=id;
-        });
+        if(take.project)checkpoint(take,title);
+        if(!take.clefs)take.clefs={};
+        take.clefs[part]=id;
+        if(take.id){
+          store();
+          if(!saved && take.project){applyVersion(take,take.revisions.shift());status('Storage full. Your project has not changed.',true);}
+        }
         sheet();
         var group=anchor && $(anchor.id);
         if(group){
@@ -279,7 +281,6 @@
     ProjectDesk.refresh(take,busy);
     $('settings').disabled=$('demo').disabled=!!busy;
     displayAudio();
-    updateStyle();
     Tour.update(take,busy);
     var tab = $('tab'), notes = take.notes, offset = tab.scrollTop;
     var scoreTop=$('score').scrollTop;
@@ -394,7 +395,9 @@
     if (mixed && !patch) {
       take.inputPlan=Parts.plan(inputPlan);local.parts={};
       Parts.slots.slice(0,take.inputPlan.count||4).forEach(function(key,i){
-        local.parts[key]={notes:[],instrument:take.inputPlan.hints[i]};
+        var hint=take.inputPlan.hints[i];
+        local.parts[key]={notes:[],instrument:hint};
+        if(hint==='auto' && take.inputPlan.names[i])local.parts[key].partLabel=take.inputPlan.names[i];
       });
       local.tracker=new Duet.Multi(rate,function(slot,note){accept(note,Parts.slots[slot]);},function(frames){
         var sounding=frames.filter(function(f){return f.midi!=null;});
@@ -480,6 +483,7 @@
       }else{
         var only=made.parts[found[0]];
         take.instrument=only.instrument;
+        if(only.partLabel)take.partLabel=only.partLabel;
         take.notes=Tab.fit(only.notes);take.raw=clone(take.notes);
       }
       take.bpm=take.rawBpm=Music.suggest(take.notes).bpm;
@@ -800,7 +804,6 @@
   function pluck(ac,master,n,when,length) {
     var gain=ac.createGain(), voice;
     var hit=n.mode ? n.mode==='percussion' : drums;
-    var plucked=n.mode ? (n.mode==='guitar' || /^(guitar|bass)$/.test(n.instrument)) : guitar || /^(guitar|bass)$/.test(n.instrument || Parts.kind(take,n.part||take.part));
     if (hit) {
       var buf=ac.createBuffer(1,Math.round(ac.sampleRate*0.09),ac.sampleRate);
       var x=buf.getChannelData(0);
@@ -809,37 +812,17 @@
       voice.buffer=buf; length=0.09;
     } else {
       voice=ac.createOscillator();
-      voice.type=plucked?'triangle':'sine';
+      voice.type='sine';
       voice.frequency.value=440*Math.pow(2,(n.midi-69)/12);
     }
     gain.gain.setValueAtTime(0.0001,when);
     gain.gain.linearRampToValueAtTime(hit?0.52:0.22,when+0.005);
-    gain.gain.exponentialRampToValueAtTime(plucked?0.024:0.14,when+length*0.9);
+    gain.gain.exponentialRampToValueAtTime(0.14,when+length*0.9);
     gain.gain.linearRampToValueAtTime(0,when+length);
     voice.connect(gain); gain.connect(master);
     voice.start(when);voice.stop(when+length+0.02);
   }
-  function updateStyle(){
-    $('performance').hidden=!!busy || !take.notes.length;
-    $('soundName').textContent=Guide.term(PerformancePlayer.name(take.style));
-    $('instruments').hidden=!take.project;
-    $('styleCaption').hidden=!!take.project;
-    $('styleCaption').textContent=Guide.term('Playback style');
-    $('instruments').textContent=(take.layers&&take.layers.length?'+'+take.layers.length+' ':'+ ')+Guide.term('Instrument');
-  }
-  function changeSound(item,label,action) {
-    if(item.project)checkpoint(item,label);
-    action();
-    if(item.id) {
-      store();
-      if(!saved && item.project){applyVersion(item,item.revisions.shift());status('Storage full. Your project has not changed.',true);}
-    }
-    updateStyle();
-  }
-  PerformancePlayer.init({list:function(){return state.takes;},select:select,dialog:dialog,
-    close:close,pluck:pluck,play:play,project:makeProject,change:changeSound});
-  $('instrument').onclick=function(){if(!busy)PerformancePlayer.picker(take);};
-  $('instruments').onclick=function(){if(!busy)PerformancePlayer.layers(take);};
+  PerformancePlayer.init({pluck:pluck});
   function play() {
     if (playback) return silence();
     stopOriginal();
@@ -1022,21 +1005,6 @@
           preview.forEach(function(a){pluck(ac,previewBus,a,origin+a.start-start,Math.max(0.05,a.duration));});
         } catch(e){names.textContent='Audio preview unavailable.';}
       }));
-      if(take.id && take.audioId && !take.arrangement && !take.parts){
-        var tuneButton=btn('Tune the recording too',function(){
-          if(!request.guide)return;
-          var file=request.guide, guide=Cuts.source(file);
-          guide.notes=clone(preview).map(function(n){n.start-=start;return n;});
-          guide.length=span;
-          request.guide=null;
-          (take.guides||(take.guides=[])).push(file);store();
-          Originals.save(file.audioId).catch(function(){status('The guide could not be saved. Check storage.',true);});
-          close();
-          ProjectDesk.open(take,{from:start,to:start+span,guide:guide,file:file});
-        });
-        tuneButton.id='tuneRecording';
-        box.appendChild(tuneButton);
-      }
       box.appendChild(btn('Apply replacement',function(){
         if (preview.some(function(a){return a.duration<0.01;})) {names.textContent='Too many notes in this passage. Try a shorter phrase.';return;}
         if(request.guide){
@@ -1107,7 +1075,7 @@
   function cleanup() {
     if (combined()) return chooseTrack('Fix up',cleanup);
     var box=dialog('Fix up'), suggested=Music.suggest(take.notes), pitchOption, key, scale;
-    if (take.audioId) box.appendChild(btn('Fix the recording…',function(){openStudio(false);}));
+    if (take.audioId) box.appendChild(btn('Smart fix · edit the recording',function(){openStudio();}));
     box.appendChild(elem('p',drums?'Tighten the rhythm to the nearest beat subdivision.':'Key and tempo are guesses. Keep any intentional notes outside the scale by leaving pitch correction off.'));
     if (!drums) {
       var two=elem('div',undefined,'two');
@@ -1184,7 +1152,6 @@
     var box=dialog('Share '+take.title);
     if (take.audioId) {
       box.appendChild(btn('Save original audio',function(){Studio.original(take,box);}));
-      box.appendChild(btn('Save fixed audio…',function(){openStudio(false);}));
     }
     if(!take.notes.length)return;
     var encoded=combined()?Parts.encode(take):Tab.encode(take.notes);
@@ -1215,7 +1182,7 @@
     }
     return clone({arrangement:item.arrangement,date:item.updated||item.date,label:label||item.summary||'First transcription',
       notes:item.parts?undefined:item.notes, parts:tracks,part:item.part,
-      bpm:item.bpm,length:item.length,style:item.style||'pure',layers:item.layers||[],clefs:item.clefs,repair:item.repair});
+      bpm:item.bpm,length:item.length,style:item.style||'pure',layers:item.layers||[],clefs:item.clefs});
   }
   function checkpoint(item,label) {
     if(item.project){
@@ -1242,7 +1209,7 @@
     item.arrangement=v.arrangement ? clone(v.arrangement) : undefined;
     item.bpm=v.bpm;item.length=v.length;item.style=v.style||'pure';
     item.clefs=clone(v.clefs||{});
-    item.layers=clone(v.layers||[]);item.repair=v.repair && clone(v.repair);
+    item.layers=clone(v.layers||[]);
     item.updated=v.date;item.summary=v.label;
   }
   function restoreVersion(item,index) {
@@ -1262,7 +1229,6 @@
     if(!saved){item[field]=old;return false;}
     if(item===take) {
       $('kind').textContent=item.demo && /^Take \d+$/.test(item.title)?'Moonlight Sonata':item.title;
-      if(typeof updateStyle==='function')updateStyle();
     }
     return true;
   }
@@ -1319,7 +1285,7 @@
     demo:function(){close();Tour.start();},example:function(){openTake(example());}});
   document.addEventListener('change',function(e){
     if(e.target.id==='guideLanguage'){
-      TakeHistory.refresh();updateStyle();Parts.render(take,busy);source(mixed);sheet();
+      TakeHistory.refresh();Parts.render(take,busy);source(mixed);sheet();
       if(!$('historyView').hidden)TakeHistory.show();
     }
   });
@@ -1337,13 +1303,11 @@
     info('Spark 40.','Point this device at the amp. For direct input, plug the amp into a computer by USB, select the Spark as its audio input and open this web app there. Or import a short recording.');
     info('Percussion.','Select it before you clap or play. Each X is one hit. Switching a melody to this view shows its rhythm. A drum take has no pitches.');
     info('Fix up.','The score uses 4/4 and rounded note lengths. Playback keeps the original timing until you change it. Choose a scale or tighten the rhythm. Restore original undoes all edits.');
-    info('Smart fix.','Describe the sound you want and tap Submit. The edit saves as a new take in History. Choose Instruments or name a sound. “On this device” keeps the audio here. Check the status before submitting a connected edit.');
-    info('Original.','Replay or scrub through the recording. Play score lets you hear the written notes. Open Fix audio to adjust the sound yourself.');
+    info('Smart fix.','Type your request and tap Submit. The full recording and your words go to OpenAI using your API key. Listen to the WAV, compare the original and find the new take in History. API charges apply.');
+    info('Original.','Replay or scrub through the recording. Play score lets you check the written notes.');
     info('History.','Search by title, date, opening notes or key. Star favorites. Drag the dotted handle onto another take to layer both recordings, or tap it to choose a project. Use Undo or Versions to go back.');
     info('Follow the music.','The current note, fret or hit lights up as the music plays. Scroll the score to look around, then tap Resume to catch up. Tap Follow to switch automatic scrolling on or off.');
     info('Clef.','Tap the sign at the left of any staff or use Clef above the score. Pick Auto, Treble clef or Bass clef. The pitches stay the same.');
-    info('Playback style.','Pick a sound next to Play score. Swing trio adds a walking bass and brushes. A chamber orchestra adds strings and flute. Save score audio in Share to keep what you hear.');
-    info('Project instruments.','Tap + Instrument to double the score with another instrument or add a copy of a saved part. Layered sound goes into the score WAV. The original recording and the written score stay separate.');
     info('Share.','Send a link, print from a browser or export MusicXML for a notation editor. The audio stays on your device.');
   };
   function linked() {
@@ -1391,84 +1355,37 @@
   }
   document.addEventListener('visibilitychange',function(){if (document.hidden) pause();});
   window.addEventListener('pagehide',pause);
-  // The edited WAV is a new source. Carry its score forward without copying
-  // the parent's project, saved versions, playback layers or repair settings.
-  function editedTake(source,part,buffer,o,description) {
+  // Transcribe a copy only for the display. A performance without
+  // detectable notes is still a valid edit and can be edited again.
+  function editedTake(source,buffer) {
     var name=source.demo && /^Take \d+$/.test(source.title)?'Moonlight Sonata':source.title;
-    var suffix=' · '+String(description||'Edited').slice(0,40);
-    var item={title:name.slice(0,80-suffix.length)+suffix,extension:'wav',length:buffer.duration,
-      bpm:source.bpm,mode:source.mode,sourceTake:source.id};
-    var first=Math.round((o.from||0)*buffer.sampleRate), last=Math.round((o.to==null?buffer.duration:o.to)*buffer.sampleRate);
-    function inside(start){
-      var at=Math.round(start*buffer.sampleRate);
-      return at>=first && at<last;
+    var item={title:name.slice(0,67)+' · Edit',extension:'wav',length:buffer.duration,
+      bpm:source.bpm||100,mode:'sheet',sourceTake:source.id,notes:[]};
+    function analyze(mode){
+      var line=[];
+      var tracker=new GuitarTracker(buffer.sampleRate,function(n){
+        if(line.length<2900 && n.duration>=.005 && n.start<buffer.duration)
+          line.push({midi:n.midi,start:n.start,duration:n.duration,sourceIndex:line.length});
+      },null,mode);
+      tracker.push(buffer.getChannelData(0));tracker.finish();
+      return line;
     }
-    function line(track,changed) {
-      var notes=clone(changed && part && o.notes || track.notes),raw=clone(track.raw||track.notes);
-      if(changed && (o.pitch||o.timing)){
-        // Rebase subsequent edits on the audio we just rendered. Keep an
-        // unshifted or untuned dimension bound to the original performance.
-        raw=notes.map(function(n,i){
-          var r=raw[n.sourceIndex==null?i:n.sourceIndex]||n;
-          var t=n.sourceStart==null?r.start:n.sourceStart;
-          var end=n.sourceEnd==null?r.start+r.duration:n.sourceEnd;
-          var moved=o.timing && inside(t);
-          delete n.sourceStart;delete n.sourceEnd;n.sourceIndex=i;
-          return {midi:o.pitch && inside(t)?n.midi:r.midi,start:moved?n.start:t,duration:moved?n.duration:end-t,sourceIndex:i};
-        });
-        Tab.fit(raw);Tab.fit(notes);
+    try{
+      item.notes=analyze('melody');
+      if(!item.notes.length){
+        item.notes=analyze('percussion');
+        if(item.notes.length)item.mode='percussion';
       }
-      return {notes:notes,raw:raw,instrument:track.instrument};
-    }
-    if(o.outputNotes){
-      item.mode=o.outputMode==='percussion'?'percussion':'sheet';
-      item.notes=o.outputNotes.filter(function(n){return n.duration>=.005 && n.start<buffer.duration;}).map(function(n,i){
-        return {midi:n.midi,start:n.start,duration:n.duration,sourceIndex:i};
-      });
-      Tab.fit(item.notes);item.raw=clone(item.notes);
+      Tab.fit(item.notes);
       if(item.notes.length)item.bpm=Music.suggest(item.notes).bpm;
-    }else if(o.drum && o.drum!=='original' && o.mix!==0){
-      // Use the same hit order, pitch cycle and note lengths as DrumFix.
-      var pitch={bass:40,guitar:52,piano:60,strings:55}[o.drum],pitches=o.pitches||[],k=0;
-      var rhythm=o.percussion==null?source.mode==='percussion':o.percussion;
-      var events=o.hits || (part||source).notes;
-      item.mode=pitch?'sheet':'percussion';
-      if(pitch && o.drum!=='strings')item.instrument=o.drum;
-      item.notes=events.map(function(n,i){
-        var t=n.start, stop=Math.min(events[i+1]?events[i+1].start:buffer.duration,buffer.duration);
-        var key=60,duration=n.duration||.1;
-        if(pitch){
-          key=(!rhythm && n.midi)||pitch;
-          if(inside(t)){
-            if(pitches.length)key=pitches[k++%pitches.length];
-            if(rhythm)duration=Math.min(.77,Math.min(stop,last/buffer.sampleRate)-t);
-          }
-        }else duration=.1;
-        return {midi:key,start:t,duration:Math.max(.01,Math.min(duration,stop-t)),sourceIndex:i};
-      });
-      Tab.fit(item.notes);item.raw=clone(item.notes);
-      if(o.hits && item.notes.length && !source.notes.length)item.bpm=Music.suggest(item.notes).bpm;
-    }else{
-      if(source.clefs)item.clefs=clone(source.clefs);
-      if(source.parts){
-        item.parts={};
-        Parts.ids(source.parts).forEach(function(id){
-          item.parts[id]=line(source.parts[id],!part || source.parts[id]===part);
-        });
-        selectPart(item,source.part);
-      }else{
-        var solo=line(source,true);
-        item.notes=solo.notes;item.raw=solo.raw;item.instrument=solo.instrument;
-      }
-    }
-    item.rawBpm=item.bpm;
+    }catch(ignore){item.notes=[];}
+    item.raw=clone(item.notes);item.rawBpm=item.bpm;
     return item;
   }
-  function saveCopy(source,part,buffer,options,description){
-    var item,o=options||{};
+  function saveCopy(source,owner,output,active){
+    var item;
     function check(){
-      if((o.cancelled && o.cancelled()) || busy || take!==source || state.takes.indexOf(source)<0 ||
-         (combined()?null:currentTrack())!==part){
+      if(!active() || busy || take!==owner || state.takes.indexOf(owner)<0){
         var e=Error('Edit canceled.');e.name='AbortError';throw e;
       }
     }
@@ -1476,8 +1393,8 @@
     // the editor closed or the separate score store ran out of space.
     return Promise.resolve().then(function(){
       check();
-      item=editedTake(source,part,buffer,o,description);
-      Originals.prepare(item,Studio.wave(buffer,false));
+      item=editedTake(source,output.buffer);
+      Originals.prepare(item,output.bytes);
       return Originals.save(item.audioId);
     }).then(function(){
       check();
@@ -1498,16 +1415,15 @@
       failed();
     }).then(function(){TakeHistory.refresh();return item;});
   }
-  function openStudio(ask) {
-    if (!take.audioId || busy) return;
-    var source=take,part=combined()?null:currentTrack();
-    Studio.open({take:source,part:part,drums:drums,dialog:dialog,audio:audio,ask:ask,bridge:bridge,store:store,
-      saveCopy:function(buffer,options,description){return saveCopy(source,part,buffer,options,description);},
-      openCopy:function(item){if(state.takes.indexOf(item)>=0)openTake(item);},
-      commit:function(notes){commit(notes,take.bpm,'Updated the score. Open Fix audio to hear these changes.');}});
+  function openStudio(file) {
+    var owner=take, source=file && file.audioId ? file : owner;
+    if(!source.audioId || busy)return;
+    Studio.open({take:source,drums:source.mode==='percussion',dialog:dialog,audio:audio,
+      saveCopy:function(output,active){return saveCopy(source,owner,output,active);},
+      openCopy:function(item){if(state.takes.indexOf(item)>=0)openTake(item);}});
   }
   Studio.init(bridge);
-  ProjectDesk.init({dialog:dialog,close:close,audio:audio,select:select,bridge:bridge,project:makeProject,
+  ProjectDesk.init({smart:openStudio,dialog:dialog,close:close,audio:audio,select:select,bridge:bridge,project:makeProject,
     list:function(){return state.takes;},status:status,
     change:function(item,label,mix){
       if(!item.project && !makeProject(item))return false;
@@ -1515,7 +1431,7 @@
       item.arrangement=mix;
       remember();
       if(!saved){applyVersion(item,item.revisions.shift());return false;}
-      ProjectDesk.refresh(item,busy);updateStyle();
+      ProjectDesk.refresh(item,busy);
       return true;
     },
     capture:function(item,mode,file,done,label){
@@ -1529,8 +1445,7 @@
   });
   $('tracks').onclick=function(){if(!busy)ProjectDesk.open(take);};
   $('tutorials').onclick=function(){if(!busy){close();TakeHistory.studio();Tour.lessons();}};
-  $('studio').onclick=function(){openStudio(false);};
-  $('ask').onclick=function(){openStudio(true);};
+  $('ask').onclick=function(){openStudio();};
   $('settings').onclick=function(){
     var box=dialog('Settings');
     Guide.settings(box);

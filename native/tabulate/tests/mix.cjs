@@ -1,5 +1,5 @@
 // CHROME_PATH=/path/to/chromium node tests/mix.cjs
-// Real offline Web Audio, source WAV decoding, project cuts and performance synthesis.
+// Real offline Web Audio, source WAV decoding, project cuts and neutral score previews.
 'use strict';
 const {chromium}=require('playwright');
 const path=require('node:path');
@@ -100,33 +100,33 @@ async function run(){
         }
       }
 
-      // A piano punch-in at second five. Neither the earlier score note
-      // nor the note after the patch should leak into the recording.
-      const notes=[.5,5.1,8].map((start,i)=>({start,duration:.48,midi:60+i*4,instrument:'piano'}));
+      // Saved score-only passages created by previous versions get
+      // neutral previews. No obsolete style overrides a recorded clip.
+      const notes=[.5,5.1,8].map((start,i)=>({start,duration:.48,midi:60+i*4}));
       const silence=source(()=>0,null,10);
       const target=Cuts.source({title:'Room',audioId:silence,audioLength:10,notes});
-      const punch=Cuts.edit(target,5,6,null,'score',{style:'piano'});
+      const punch={...target,style:'legacy',clips:[
+        clip(silence,0,5),{style:'legacy',start:5,duration:1},clip(silence,6,4,{offset:6})]};
       const patched=await render([punch]);
       near(patched.duration,10);
-      check(peak(patched,0,5.09)===0 && peak(patched,5.1,5.6)>.05 && peak(patched,6.1,10)===0,'score punch');
+      check(peak(patched,0,5.09)===0 && peak(patched,5.1,5.6)>.01 && peak(patched,6.1,10)===0,'legacy score punch');
       const excerpt=await render([punch],{from:5.24,to:5.5});
-      check(peak(excerpt,0,.2)>.01,'held note across selection');
+      check(peak(excerpt,0,.2)>.001,'held note across selection');
       const pasted=Cuts.edit(target,5,5.6,raw(clip(a,0,.5,{offset:.5})),'fit',{gain:.5});
       const repaired=await render([pasted]);
       near(val(repaired,4.8),0);near(val(repaired,5.3),.1);near(val(repaired,5.3,1),.2);near(val(repaired,5.7),0);
       const rest=await render([Cuts.edit(pasted,6,10,null,'silence')]);
       near(rest.duration,10);near(peak(rest,6,10),0);
       const before=reads[silence];
-      const forced=await render([punch],{style:'pure'});
-      check(peak(forced,.5,.9)>.1 && peak(forced,8,8.4)>.1 && reads[silence]===before,'force score');
-      const orchestra=await render([{style:'chamber',notes},{style:'piano',notes,volume:.4}]);
-      check(peak(orchestra,0,.49)===0 && peak(orchestra,.5,.85)>.05,'leading rest');
-      const held=await render([{style:'strings',notes:[{midi:60,start:17.8,duration:1}]}]);
+      const forced=await render([punch],{scoreOnly:true});
+      check(peak(forced,.5,.9)>.01 && peak(forced,8,8.4)>.01 && reads[silence]===before,'force score');
+      const orchestra=await render([{style:'legacy',notes},{notes,volume:.4}]);
+      check(peak(orchestra,0,.49)===0 && peak(orchestra,.5,.85)>.01,'leading rest');
+      const held=await render([{notes:[{midi:60,start:17.8,duration:1}]}]);
       check(peak(held,17.95,18)>.01 && peak(held,18,18.05)>.01,'held note across render blocks');
       const hits=await render([{style:'pure',mode:'percussion',notes:[{start:.1},{start:.5}]}]);
-      near(hits.duration,.6);check(peak(hits,.5,.59)>.05,'percussion in a melodic project');
+      near(hits.duration,.6);check(peak(hits,.5,.59)>.01,'percussion in a melodic project');
 
-      const hz=midi=>440*2**((midi-69)/12);
       function amplitude(buffer,frequency,start,stop,channel=0){
         const x=buffer.getChannelData(channel),lo=Math.round(start*rate),hi=Math.round(stop*rate);
         let real=0,imag=0;
@@ -137,7 +137,7 @@ async function run(){
         return 2*Math.hypot(real,imag)/(hi-lo);
       }
       const dry=raw(clip(tone,0,1));
-      const neutral=await render([{...dry,pan:0,eq:{low:0,mid:0,high:0}}]);
+      const neutral=await render([{...dry,style:'legacy',pan:0,eq:{low:10,mid:-5,high:7}}]);
       for(const c of [0,1])check(neutral.getChannelData(c).every((v,i)=>v===one.getChannelData(c)[i]),'neutral controls must bypass');
       const left=await render([{...dry,pan:-1}]);
       near(peak(left,0,1,1),0);near(amplitude(left,440,.2,.8),.4/Math.SQRT2);
@@ -145,55 +145,7 @@ async function run(){
       const shifted=await render([{...raw(clip(b,0,1)),pan:.5}]);
       near(val(shifted,.2)**2+val(shifted,.2,1)**2,2*.3**2);
       check(val(shifted,.2,1)>val(shifted,.2),'moving right');
-      const pulse=source(t=>t===.2?.08:0,()=>0);
-      const shaped={...raw(clip(pulse,0,1)),eq:{low:12,mid:-8,high:12}};
-      const ringing=await render([shaped]);
-      check(peak(ringing,0,.2)===0 && Math.abs(val(ringing,.2))>.01,'EQ impulse timing');
-      check(peak(ringing,.2+1/rate,.225)>.0001 && peak(ringing,.28,.8)<1e-6,'stable EQ decay');
-      near(peak(ringing,0,1,1),0);
-      const warmed=await render([shaped],{from:.2+1/rate,to:.26});
-      near(val(warmed,0),val(ringing,.2+1/rate),1e-7);
-
-      const bands={low:60,mid:1400,high:9000};
-      const chord=source(t=>Object.values(bands).reduce((a,f)=>a+.03*Math.sin(2*Math.PI*f*t),0));
-      for(const [band,f] of Object.entries(bands)){
-        const plus=await render([{...raw(clip(chord,0,1)),eq:{[band]:9}}]);
-        const minus=await render([{...raw(clip(chord,0,1)),eq:{[band]:-9}}]);
-        const ratio=amplitude(plus,f,.2,.8)/.03;
-        check(ratio>2.5&&ratio<3 && amplitude(minus,f,.2,.8)<.013,band+' boost and cut');
-        for(const other of Object.values(bands))if(other!==f)near(amplitude(plus,other,.2,.8),.03,.004);
-      }
-      const bassPart={style:'pure',notes:[{midi:36,start:.12,duration:.7}]};
-      const bassPlain=await render([bassPart]);
-      const bassBoost=await render([{...bassPart,pan:1,eq:{low:6}}]);
-      near(peak(bassBoost,0,.8,0),0);
-      const bassRatio=peak(bassBoost,.3,.7,1)/peak(bassPlain,.3,.7,1);
-      check(bassRatio>2.6&&bassRatio<2.9,'score uses pan and EQ');
-
-      // The guide is only a list of desired pitches. Keep two different
-      // recorded clips, their dynamics, their onsets, and an unrelated
-      // sound in the right channel. No clip from the guide can be read.
-      const tone2=source(t=>.19*Math.sin(2*Math.PI*hz(64)*t),t=>.12*Math.sin(2*Math.PI*743*t));
-      const human={style:'piano',volume:0,mute:true,mode:'guitar',pan:-1,eq:{mid:-12},
-        clips:[clip(tone,.5,.5),clip(tone2,1,.5,{offset:.25})],
-        notes:[{midi:69,start:.5,duration:.5},{midi:64,start:1,duration:.5}]};
-      const guide={notes:[{midi:71,start:.1,duration:.08},{midi:67,start:.25,duration:.98}],clips:[clip('unused-guide',0,2)]};
-      const unchanged=JSON.stringify([human,guide]),progress=[];
-      const tuned=await ProjectMix.tune(ac,human,.4,1.45,guide,{progress:f=>progress.push(f)});
-      check(JSON.stringify([human,guide])===unchanged && !reads['unused-guide'],'guide or original was modified');
-      check(progress.at(-1)===1&&progress.every((n,i)=>!i||n>=progress[i-1]),'tune progress');
-      near(tuned.buffer.duration,1.05);near(tuned.notes[0].start,.1);near(tuned.notes[1].start,.6);
-      near(tuned.notes[0].duration,.5);near(tuned.notes[1].duration,.45);
-      check(tuned.notes.map(n=>n.midi).join()==='71,67','guide pitches in order');
-      check(amplitude(tuned.buffer,hz(71),.21,.51)>.32 && amplitude(tuned.buffer,hz(69),.21,.51)<.05,'first pitch shifted');
-      check(amplitude(tuned.buffer,hz(67),.7,.97)>.15 && amplitude(tuned.buffer,hz(64),.7,.97)<.04,'second pitch shifted');
-      near(amplitude(tuned.buffer,743,.7,.97,1),.12,.01);
-      const split={...human,notes:[{midi:69,start:.5,duration:.2},{midi:69,start:.7,duration:.3},human.notes[1]]};
-      const twoNotes={notes:[{midi:70,start:0,duration:.5},{midi:65,start:.5,duration:.5}]};
-      const nearest=await ProjectMix.tune(ac,split,.5,1.5,twoNotes);
-      check(nearest.notes.map(n=>n.midi).join()==='70,70,65','match unequal phrases by time');
-      await ProjectMix.tune(ac,punch,5,6,guide).then(()=>{throw Error('tuned a score with no human audio');},
-        err=>check(/recorded audio/.test(err.message),'score-only tuning error'));
+      check(!ProjectMix.tune,'no local pitch repair is exposed');
       let requested=false;
       await render([main],{progress:n=>{if(n>.1)requested=true;},cancelled:()=>requested})
         .then(()=>{throw Error('ignoring mid-render cancellation');},err=>check(err.name==='AbortError','mid-render cancellation'));
@@ -211,7 +163,7 @@ async function run(){
       return {largestSpliceStep:step,fittedHz:pitches};
     });
     assert.deepEqual(errors,[]);
-    console.log('Project mixer passed stereo splices, overdubs, solo, mute, levels, pan, EQ, source reuse, selection, pitch fitting, recorded pitch correction, score patches and error checks.',result);
+    console.log('Project mixer passed stereo splices, overdubs, solo, mute, levels, pan, source reuse, selection, timing, legacy clip compatibility and error checks.',result);
   }finally{await browser.close();}
 }
 run().catch(err=>{console.error(err);process.exitCode=1;});

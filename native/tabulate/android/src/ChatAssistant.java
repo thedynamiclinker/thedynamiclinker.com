@@ -28,8 +28,9 @@ import javax.crypto.*;
 import javax.crypto.spec.GCMParameterSpec;
 import static org.ld0.tabulate.PlanProtocol.*;
 
-/** Optional single-device plan access. Only public account labels, models and
- * suggestions cross the local WebView bridge. All token changes run serially. */
+/** Sign-in and the independent Smart fix API key share encrypted storage.
+ * The WebView receives audio, public account details and connection status.
+ * Credentials are never returned to the page. */
 public final class ChatAssistant {
     // Keep the pending callback and account executor independent of a single
     // Activity. Android may recreate the screen while the browser is in front.
@@ -47,6 +48,8 @@ public final class ChatAssistant {
     private final AtomicInteger version=new AtomicInteger();
     private final PlanProtocol net=new PlanProtocol();
     private volatile RemoteRender rendering;
+    private RemoteRender.Recording incoming;
+    private WaveDelivery delivery;
     private volatile ServerSocket receiver;
     private JSONObject db;
     private JSONArray textModels=new JSONArray();
@@ -65,19 +68,24 @@ public final class ChatAssistant {
         resumed=true;
         if(pendingResult!=null&&pendingTicket==version.get())web.evaluateJavascript(pendingResult,null);
         pendingResult=null;
+        if(delivery!=null)delivery.next();
         web.evaluateJavascript("window.dispatchEvent(new CustomEvent('plan-resume'))",null);
     }
     void detach(Activity owner){
         if(activity!=owner)return;
-        activity=null;web=null;resumed=false;pendingResult=null;
+        activity=null;web=null;resumed=false;pendingResult=null;delivery=null;
         if(!signingIn||owner.isFinishing())stop();
     }
     private void progress(String at,String text){
+        progress(at,text,version.get(),null);
+    }
+    private void progress(String at,String text,int ticket,String requestId){
+        if(ticket!=version.get())return;
         stage=at;
-        int ticket=version.get();
         main.post(()->{
             if(web!=null&&resumed&&ticket==version.get())web.evaluateJavascript(
-                "window.dispatchEvent(new CustomEvent('plan-result',{detail:{type:'progress',message:"+JSONObject.quote(text)+"}}))",null);
+                "window.dispatchEvent(new CustomEvent('plan-result',{detail:{type:'progress',stage:"+JSONObject.quote(at)+
+                ",requestId:"+JSONObject.quote(requestId==null?"":requestId)+",message:"+JSONObject.quote(text)+"}}))",null);
         });
     }
     private long now(){return System.currentTimeMillis()/1000;}
@@ -113,43 +121,26 @@ public final class ChatAssistant {
         String data=url64(c.getIV())+"."+url64(c.doFinal(bytes(db.toString())));
         if(!prefs().edit().putString("accounts",data).commit())throw new IOException();
     }
-    // Stored in the same encrypted, non-backed-up record but never selected
-    // as a ChatGPT login or shared with the optional third-party audio service.
+    // Stored in the same encrypted, non-backed-up record, separately from ChatGPT sign-in.
     private void setAudioKey(String value)throws Exception{
         Object previous=db.opt("audioApiKey");
         db.put("audioApiKey",value);
         try{save();}
         catch(Exception e){db.put("audioApiKey",previous);throw e;}
     }
-    private String apiReview(JSONObject data,int ticket)throws Exception{
+    private byte[] apiRender(JSONObject data,RemoteRender.Recording recording,int ticket)throws Exception{
         if(!db.has("audioApiKey"))throw new Notice("Connect your OpenAI API key first.");
-        String key=audioKey(db.opt("audioApiKey"));
-        String body=audioRequest(data);
-        if(ticket!=version.get())throw new Notice("Canceled.");
-        try{
-            return net.request(API+"/responses",key,body,true);
-        }catch(HttpFailure e){
-            switch(e.code){
-                case 401:throw new Notice("OpenAI declined this API key. Check the key in Smart fix settings.");
-                case 403:case 404:throw new Notice("Check this API project's access to GPT-6.3 Astra.");
-                case 429:throw new Notice("Check the API project's usage or billing limits, or try later.");
-                default:throw new Notice("OpenAI could not finish this audio request (HTTP "+e.code+").");
-            }
-        }
-    }
-    private String apiRender(JSONObject data,int ticket)throws Exception{
-        if(!db.has("audioApiKey"))throw new Notice("Connect your OpenAI API key first.");
-        RemoteRender job=new RemoteRender(audioKey(db.opt("audioApiKey")),(at,message)->{
-            if(ticket==version.get())progress(at,message);
-        });
+        String requestId=data.optString("requestId","");
+        RemoteRender job=new RemoteRender(audioKey(db.opt("audioApiKey")),
+                (at,message)->progress(at,message,ticket,requestId));
         Runnable timeout=job::timeout;
         rendering=job;
         try{
             if(ticket!=version.get())throw new Notice("Canceled.");
             main.postDelayed(timeout,RemoteRender.TIMEOUT_MS);
-            byte[] wav=job.render(data);
+            byte[] wav=job.render(data,recording);
             if(ticket!=version.get())throw new Notice("Canceled.");
-            return "data:audio/wav;base64,"+android.util.Base64.encodeToString(wav,android.util.Base64.NO_WRAP);
+            return wav;
         }finally{
             main.removeCallbacks(timeout);
             rendering=null;
@@ -330,7 +321,7 @@ public final class ChatAssistant {
         select(i);
         stage="Plan permissions";
         if(!granted(next.optString("scope")))
-            throw new Notice("Signed in. Enable ChatGPT plan use to request suggestions.");
+            throw new Notice("Signed in. Enable ChatGPT plan access to test this account.");
     }
     private void select(int i)throws Exception{
         profiles().getJSONObject(i);
@@ -340,7 +331,7 @@ public final class ChatAssistant {
         JSONObject next=p.optJSONObject("rotation");
         String client=p.getString("client"),subject=p.getString("sub");
         if(next==null){
-            if(!p.has("refresh_token"))throw new Notice("Sign in again to request suggestions.");
+            if(!p.has("refresh_token"))throw new Notice("Sign in again to test the connection.");
             String form=form("grant_type","refresh_token","client_id",client,
                 "refresh_token",p.getString("refresh_token"),"resource",API);
             String response;
@@ -378,7 +369,7 @@ public final class ChatAssistant {
     }
     private String access()throws Exception{
         JSONObject p=current();
-        if(!granted(p.optString("scope")))throw new Notice("Enable ChatGPT plan usage before requesting suggestions.");
+        if(!granted(p.optString("scope")))throw new Notice("Enable ChatGPT plan usage to test this account.");
         if(p.has("rotation")||p.optLong("expires")<now()+90){
             String prior=stage;stage="Refresh sign-in";
             p=refresh(p);
@@ -423,13 +414,6 @@ public final class ChatAssistant {
         }
         throw new Notice("This model is no longer listed. Choose another model to test.");
     }
-    private String extend(JSONObject data)throws Exception{
-        if(data.getString("input").length()>74000)throw new Notice("Try a shorter request.");
-        String model=data.getString("model");
-        for(int i=0;i<textModels.length();i++)if(model.equals(textModels.getJSONObject(i).getString("slug")))
-            return net.request(API+"/responses",access(),toolRequest(model,data),true);
-        throw new Notice("Reload the available models and choose one.");
-    }
     private int selection()throws Exception{
         if(db==null)return -1;
         int current=db.optInt("selected",-1);
@@ -443,7 +427,54 @@ public final class ChatAssistant {
         }
         return -1;
     }
-    private void respond(String op,String message,String reason,String result,int ticket,String requestId){
+    // Send one acknowledged chunk at a time. Large recordings never become a
+    // single Base64 Java string or a single giant evaluateJavascript call.
+    // All state here belongs to the UI thread except the worker's byte encoding.
+    private final class WaveDelivery {
+        final byte[] wav;
+        final String detail;
+        final int ticket;
+        int offset;
+        boolean waiting;
+        WaveDelivery(byte[] wav,String detail,int ticket){
+            this.wav=wav;this.detail=detail;this.ticket=ticket;
+        }
+        void next(){
+            if(delivery!=this||web==null||!resumed||waiting||ticket!=version.get())return;
+            if(offset==wav.length){
+                delivery=null;
+                web.evaluateJavascript("(function(){var d="+detail+",a=window.__tabulateWav;"+
+                    "delete window.__tabulateWav;d.result='data:audio/wav;base64,'+a.join('');"+
+                    "window.dispatchEvent(new CustomEvent('plan-result',{detail:d}));})()",null);
+                return;
+            }
+            waiting=true;
+            int start=offset, count=Math.min(192*1024,wav.length-start); // multiple of three
+            worker.execute(()->{
+                if(ticket!=version.get())return;
+                String encoded=android.util.Base64.encodeToString(wav,start,count,android.util.Base64.NO_WRAP);
+                String js=(start==0?"window.__tabulateWav=[];":"")+"window.__tabulateWav.push('"+encoded+"')";
+                main.post(()->{
+                    if(delivery!=this||web==null||ticket!=version.get())return;
+                    if(!resumed){waiting=false;return;}
+                    web.evaluateJavascript(js,ack->{
+                        if(delivery!=this||ticket!=version.get())return;
+                        if(ack==null||"null".equals(ack)){
+                            delivery=null;
+                            web.evaluateJavascript("delete window.__tabulateWav;"+
+                                "window.dispatchEvent(new CustomEvent('plan-result',{detail:Object.assign("+
+                                detail+",{message:'The audio transfer was interrupted.'})}))",null);
+                            return;
+                        }
+                        offset+=count;
+                        waiting=false;
+                        next();
+                    });
+                });
+            });
+        }
+    }
+    private void respond(String op,String message,String reason,Object result,int ticket,String requestId){
         try{
             JSONArray labels=new JSONArray();
             if(db!=null)for(int i=0;i<profiles().length();i++){
@@ -453,36 +484,65 @@ public final class ChatAssistant {
                     .put("pending",!p.has("sub")).put("signedIn",verified)
                     .put("connected",verified&&p.has("access")&&granted(p.optString("scope"))));
             }
-            boolean wave="apiRender".equals(op)&&result!=null;
+            boolean wave="apiRender".equals(op)&&result instanceof byte[];
             JSONObject packet=new JSONObject().put("type",op).put("message",message).put("result",wave?null:result)
                 .put("apiConnected",db!=null&&db.has("audioApiKey"))
                 .put("selected",selection()).put("textModels",textModels).put("accounts",labels);
             if(requestId!=null)packet.put("requestId",requestId);
             if(message!=null)packet.put("stage",stage).put("reason",reason);
             String detail="JSON.parse("+JSONObject.quote(packet.toString())+")";
-            // Only native Base64 reaches this branch. Escape it once instead of
-            // serializing a multi-megabyte string inside another JSON string.
-            if(wave)detail="Object.assign("+detail+",{result:"+JSONObject.quote(result)+"})";
             String js="window.dispatchEvent(new CustomEvent('plan-result',{detail:"+detail+"}))";
             main.post(()->{
                 if(ticket!=version.get()||web==null)return;
-                if(resumed)web.evaluateJavascript(js,null);
+                if(wave){
+                    delivery=new WaveDelivery((byte[])result,detail,ticket);
+                    delivery.next();
+                }else if(resumed)web.evaluateJavascript(js,null);
                 else {pendingTicket=ticket;pendingResult=js;}
             });
         }catch(Exception ignored){}
     }
     private void stop(){
-        version.incrementAndGet();ServerSocket s=receiver;
+        synchronized(this){version.incrementAndGet();incoming=null;}
+        main.post(()->{
+            if(delivery!=null&&delivery.ticket!=version.get()){
+                delivery=null;
+                if(web!=null)web.evaluateJavascript("delete window.__tabulateWav",null);
+            }
+        });
+        ServerSocket s=receiver;
         if(s!=null)try{s.close();}catch(IOException ignored){}
         RemoteRender current=rendering;
         if(current!=null)current.cancel();
         net.cancel();
     }
+    // The bundled WebView slices larger recordings before crossing the Java
+    // bridge. The metadata must stay identical through the last slice.
+    @JavascriptInterface public synchronized boolean commandAudio(String metadata,String piece,boolean last){
+        if(activity==null||metadata==null||metadata.length()>150000||piece==null||piece.length()>262144){
+            incoming=null;
+            return false;
+        }
+        if(piece.startsWith("data:"))incoming=new RemoteRender.Recording(metadata);
+        if(incoming==null||!metadata.equals(incoming.metadata)||!incoming.add(piece,last)){
+            incoming=null;
+            return false;
+        }
+        if(last){
+            RemoteRender.Recording complete=incoming;
+            incoming=null;
+            dispatch("apiRender",metadata,complete);
+        }
+        return true;
+    }
     @JavascriptInterface public void command(String op,String payload){
+        dispatch(op,payload,null);
+    }
+    private void dispatch(String op,String payload,RemoteRender.Recording recording){
         if(activity==null||op==null||payload==null)return;
         if("cancel".equals(op)||"signOut".equals(op)||"apiDisconnect".equals(op))stop();
         final int ticket=version.get();
-        if(payload.length()>150000+("apiReview".equals(op)||"apiRender".equals(op)?AUDIO_URL_LIMIT:0)){
+        if(payload.length()>150000+("apiRender".equals(op)?AUDIO_URL_LIMIT:0)){
             worker.execute(()->{
                 if(ticket!=version.get())return;
                 stage="Prepare request";
@@ -497,7 +557,8 @@ public final class ChatAssistant {
         }
         worker.execute(()->{
             if(ticket!=version.get())return;
-            String result=null,message=null,reason=null,requestId=null;
+            Object result=null;
+            String message=null,reason=null,requestId=null;
             stage="Saved accounts";
             try{
                 JSONObject data=new JSONObject(payload);
@@ -509,8 +570,7 @@ public final class ChatAssistant {
                     case "status":case "apiStatus":case "cancel":break;
                     case "apiConnect":setAudioKey(audioKey(data.opt("key")));break;
                     case "apiDisconnect":setAudioKey(null);break;
-                    case "apiReview":stage="Review recording";result=apiReview(data,ticket);break;
-                    case "apiRender":stage="Make audio";result=apiRender(data,ticket);break;
+                    case "apiRender":stage="Make audio";result=apiRender(data,recording,ticket);break;
                     case "login":
                         signingIn=true;
                         try{login(data.getInt("index"),ticket,data.optBoolean("consent",false));}
@@ -521,13 +581,7 @@ public final class ChatAssistant {
                     case "signOut":stage="Sign out";signOut();break;
                     case "textModels":discoverText();break;
                     case "checkPlan":result=checkPlan(data,ticket);break;
-                    case "review":
-                        if(data.has("audioUrl"))throw new Notice("For full recordings, connect an API key in Smart fix settings.");
-                        if(db.getInt("selected")!=data.getInt("account") ||
-                           !current().optString("email","Account "+(db.getInt("selected")+1)).equals(data.getString("email")))
-                            throw new Notice("The active account changed. Reopen ChatGPT before sending.");
-                        stage="Review notes";result=extend(data);break;
-                    default:return;
+                    default:throw new Notice("This request is unavailable. Reopen Smart fix.");
                 }
             }catch(HttpFailure ex){
                 message=ex.getMessage();

@@ -2,7 +2,7 @@
 
 A mobile recording and score editor for melodies, guitar and percussion.
 The browser version is at https://ld0.org/yhwh/ios/tabulate/. The same files
-are bundled into Android and iOS. Recording, pitch tracking, basic editing,
+are bundled into Android and iOS. Recording, pitch tracking, score editing,
 multipart estimation, playback and MusicXML export run locally.
 
 ## Try it
@@ -57,15 +57,9 @@ as CDEFG. **Original** plays the recording and **Play score** plays the
 written notes. Use **Make project** to keep earlier versions as you edit.
 Restoring an older version also keeps the current version.
 
-Tap **Pure tones** under the score to hear a different instrument or
-arrangement. Swing trio adds a bass line, chords and brushed drums.
-Chamber orchestra adds strings and woodwinds. The accompaniments are
-estimates generated locally. They leave the written notes untouched.
-In a project use **+ Instrument** to double your melody or copy a line
-from another saved take. Offset the start by beats, mute or remove
-individual parts. Use **Save score audio · WAV** in the export panel
-to save a stereo performance with the current sounds and playback speed.
-MusicXML exports the written score without these extra playback parts.
+Use **Play score** to check the written pitches and timing with a neutral
+reference tone. **Original** always plays the saved recording. To change
+how a recording sounds, use **Smart fix**.
 
 ## Edit a performance
 
@@ -76,10 +70,8 @@ demo to replace the speech from 21 to 27 seconds with a clean phrase.
 In **Project tracks**, drag across the waveform or notes. Select **Replace
 passage** and record, import or choose a saved clip. Trim the donor, then
 listen to the transition before applying. Fit keeps the old duration.
-Replace moves later material on that track. You can also use a sung guide
-for the score or to retune the recording. A guide works best on a single,
-clearly pitched line. Hearing an artifact? Undo, shorten the selection and
-try again. Sources stay available when you change a splice.
+**Use new length** moves later material on that track. You can also use
+a sung guide for the written score. Sources stay available after a splice.
 
 In History, drag a recording by its handle onto another take to layer them.
 Tap the handle to choose a destination without dragging. In **Project tracks**,
@@ -87,20 +79,16 @@ drag a saved take onto **+ Add a track** or drop it on a waveform to preview
 a splice. Select the replacement range first to target a specific passage.
 Use Undo to reverse a change.
 
-Layer recordings with **Add track**. Set the start of a track, pan, volume
-and tone. Solo or mute parts and export the mix to stereo WAV. The project
-score aligns parts for MusicXML. An arrangement can play the recordings
-or render an instrument from the written notes. Undo and saved versions
+Layer recordings with **Add track**. Set the start of a track, pan and volume. Solo or mute parts and export the mix to stereo WAV. The project
+score aligns parts for MusicXML. Undo and saved versions
 preserve earlier choices. Export important mixes and keep source backups.
 
 ## Follow the notes
 
 During **Original**, a soft highlight follows the detected notes at the time they
 were recorded. During **Play score** it follows the arranged timing and
-playback speed. Added accompaniment does not move the highlight. You can
-seek in the recording, follow both lines of a duet, or use the smaller
-score inside **Fix audio** when comparing previews. The highlight clears during
-rests or when playback stops. **Follow** moves just the score. Scroll the
+playback speed. Seek in the recording or follow both lines of a duet.
+The highlight clears during rests or when playback stops. **Follow** moves just the score. Scroll the
 score yourself to pause and tap **Resume** to jump back. Toggle Follow in
 the player or Settings. The app remembers your preference.
 
@@ -112,11 +100,7 @@ pitches, fret numbers or sound. Each take and project version retains
 its clef choices. MusicXML includes the chosen clefs. A shared note link
 uses automatic layout.
 
-## Storage and optional review
-
-**Original** replays the whole performance. **Play score** synthesizes the
-notes in the current part. A sung correction can change the score or
-retune a copy. It preserves the original performance.
+## Storage
 
 Takes keep note events in local storage and audio in IndexedDB. The
 microphone saves a mono 16-bit WAV at the input rate. Imports retain their
@@ -129,86 +113,39 @@ warning with an option to retry. Keep the app open for recordings up to
 five minutes. File imports are limited to 24 MiB. A shared link carries
 note data in its URL fragment and can be opened by anyone who gets it.
 
-**Fix audio** renders a new copy from the original. Configure noise
-reduction, piano filtering, note pitch, timing, volume and a time window.
-Use the same preview position for both versions, then **Save fixed WAV**.
-Signal processing runs locally, using a time-varying spectral filter and
-the original pitch and time associated with each edited note. Speech may
-remain audible. Filtering can soften attacks or change a nearby note.
-Check by ear. **Restore original** in Fix up resets the selected score part.
-
 ## Smart fix
 
-Record or import a performance. Open **Smart fix**, describe what to change
-and tap **Submit**. Try “Play this melody on a school recorder” or “Turn
-my taps into a hi-hat and extend it to 20 seconds.” The starting notation
-mode can be Sheet music even for taps. **Try an idea** has example prompts.
+Open a recording in Studio or select a source in Project files. Tap
+**Smart fix**, type the request, then **Submit**. Listen to the returned
+WAV, compare the original, or use **Edit this version** to send the result
+as the next input. Each successful edit saves a separate take in History.
+If storage is full, export the result before closing.
 
-For instrument changes, try “Replace my voice with a real tuba. Keep the
-notes and timing. Make it three times as long.” Tabulate finds the pitch,
-attack and accent of each note in a single sung, hummed or played line.
-It plays samples at those times, varying the articulation and take where
-available. The voice is removed. A repeat keeps the opening and closing
-rests. Add “continuously” to join the musical phrases. **Instruments** lists
-the banks and lets you import and name a note or a percussion hit. See
-[recordings and credits](samples/README.md).
+Every submission uses the OpenAI API key. The ChatGPT session is separate
+and optional. The gear controls reasoning effort (Max by default) and the key.
+Mobile builds reuse secure storage. The HTTPS web app keeps the key in memory
+for the current tab only. API and Code Interpreter charges apply.
 
-When the status shows **On this device · No upload**, no account or API
-key is needed. Instruments outside their recorded range are transposed
-and can sound less natural. Complex mixes can yield incorrect notes.
-For more involved requests a connected model can select an instrument
-or design an approximation. Explicit third-party or API upload choices
-in the current edit still apply.
+1. Read the selected recording from the audio store. Never infer the requested
+   edit from the text or from the detected notes.
+2. Place the file bytes as base64 in recording.txt in a fresh temporary
+   OpenAI container. The [Responses request](https://developers.openai.com/api/docs/guides/audio-understanding)
+   includes the same clip as input_audio and the exact prompt as input_text.
+   GPT-6.3 Astra listens to the input and uses [Code Interpreter](https://developers.openai.com/api/docs/guides/tools-code-interpreter)
+   to create the finished audio in the container.
+3. Download the assistant-created WAV from that workspace. Request container
+   deletion on completion or failure. Inactive containers expire after 20 minutes.
+   Closing Smart fix cancels the local wait. Remote processing may still incur
+   charges. Activity shows upload confirmation and progress.
+4. Keep the returned bytes intact for storage and export. Playback and
+   transcription use a decoded copy. Failed requests, text replies and
+   invalid audio never trigger a local render or a replacement take.
 
-The model can design a sound with its own spectrum, shaped noise, pitch
-changes, envelopes, effects, event sequences and layers. Sound names are
-free text. The app also offers conventional cleanup and note correction.
-Tabulate renders the model’s design locally. This is synthesized audio,
-and realism depends on the design and the quality of the transcription.
-The design renderer handles up to five minutes within memory and processing
-limits. The score follows the main layer. Secondary harmonies and effects
-are audible in the WAV. Some common edits also work offline.
-
-Use **Play edit** and **Original** to compare. The new WAV and score are
-saved together in **History**. **Open take** lets you keep editing and
-**Export WAV** makes a standalone file. If saving fails, free space and
-retry. Your original stays intact.
-
-The gear offers three connections.
-
-- **ChatGPT sign-in** on Android and iOS 15+ sends the request, note
-  pitches, timing, strengths and detected attacks. The [plan connection](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
-  cannot send raw audio or use hosted Code Interpreter.
-- **Full recording · OpenAI API** sends the recording and request to
-  OpenAI. Connect once in the app or in the current browser tab using a
-  separate API key. Mobile stores it in the encrypted account store.
-  The HTTPS web version keeps it in memory until you reload or leave the
-  page. Use a trusted browser. API use is billed separately.
-  New connections default to **Return a finished WAV**. The model uses
-  [Code Interpreter](https://developers.openai.com/api/docs/guides/tools-code-interpreter)
-  to process the samples in a fresh temporary container. The input is a
-  lossless base64 encoding of WAV bytes. Other formats and large files
-  are converted to a full-length mono WAV. The app retrieves edited.wav,
-  requests container deletion and transcribes and saves the result. Tool
-  charges apply. Keep Smart fix open during the request. Closing cancels
-  the transfer. Remote work may still incur charges. The tool needs access
-  to responses, containers and container files. Output must be a playable
-  PCM WAV up to 8 MiB and 5 minutes. Very long recordings may need trimming.
-  **Design the sound, render here** instead uses
-  [audio understanding](https://developers.openai.com/api/docs/guides/audio-understanding)
-  and the on-device sound engine. Turn off uploads or remove the key in
-  the same panel. Signing out of the plan leaves this connection independent.
-  For Astra, **Reasoning** defaults to Max. You can change it beside
-  Submit. Tabulate remembers that choice on this device.
-- **Advanced audio service** sends the full original to a trusted HTTPS
-  service after confirmation. The included [optional relay](agent/README.md)
-  returns a design. For services that render audio themselves, choose
-  **Ask for a finished WAV** to send just the original and your words.
-  Tabulate accepts a PCM WAV response, transcribes it and saves a new take.
-
-**Activity** shows the request, upload status and outcome in plain language.
-The last eight requests across takes are stored locally. **Clear activity**
-removes entries for this take.
+Supported WAV, MP3, M4A/MP4, WebM and Ogg inputs use their original bytes
+within the 40 MiB data URL limit. Other decodable inputs use a full-length
+WAV for transmission. The mobile transfer limit for a returned WAV is 24 MiB.
+If the returned samples are identical, the app flags this and offers a download
+without adding a duplicate take.
 
 ## Build and check
 
@@ -218,25 +155,22 @@ Copy it into an empty web directory for local checks, as CI does.
 ```sh
 cp -R ../../site/yhwh/ios/tabulate web
 node tests/pitch.js
-node tests/phrase.cjs
 node tests/music.cjs
 node tests/score.cjs
 node tests/duet.cjs
-node tests/repair.cjs
+
 # With Playwright on the Node path and CHROME_PATH set to a Chromium executable
 node tests/browser.cjs
 node tests/duet-browser.cjs
 node tests/selection.cjs
 node tests/guide.cjs
 node tests/original.cjs
-node tests/plan.cjs
 node tests/studio.cjs
 node tests/history.cjs
 node tests/history-tabs.cjs
 node tests/performance.cjs
 node tests/follow.cjs
 node tests/clef.cjs
-node tests/ensemble.cjs
 node tests/poly.cjs
 node tests/parts.cjs
 node tests/tour.cjs
@@ -247,24 +181,19 @@ node tests/project.cjs
 node tests/lessons.cjs
 node tests/splice.cjs
 node tests/project-save.cjs
-node tests/drumfix.cjs
-node tests/smart.cjs
-node tests/agent.cjs
-node tests/quickfix.cjs
 node tests/smart-save.cjs
-node tests/connected.cjs
-node tests/instant.cjs
-node tests/design.cjs
-node tests/samples.cjs
 node tests/drag-project.cjs
-node tests/wave-return.cjs
+node tests/browser-audio.cjs
+node tests/render-browser.cjs
+node tests/remote-only.cjs
 # Android SDK platform and build tools 35
 bash android/build.sh
 # macOS with Xcode
 bash ios/build.sh
 ```
 
-Tabulate CI exercises the Android input on an emulator and feeds synthetic
+The Smart fix tests intercept the API or simulate the native bridges. They
+use no live credentials or credits. Tabulate CI exercises the Android input on an emulator and feeds synthetic
 samples through the iOS bridge on a simulator. Only the master release job
 can use the private per-package Android signing record. Bump the version code
 on every new release. The Apple device artifact needs personal provisioning.

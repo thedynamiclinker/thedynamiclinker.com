@@ -2,7 +2,6 @@
 #import <WebKit/WebKit.h>
 #import <AVFoundation/AVFoundation.h>
 #import <math.h>
-#import "AudioAgent.inc"
 
 // AVAudioEngine supplies native-rate float samples. Preserve the first channel
 // of a stereo interface, including units that put a dry signal on one side.
@@ -36,8 +35,6 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
 @interface TabulateAudioExport : NSObject
 @property (nonatomic, strong) NSURL *directory, *file;
 @property (nonatomic, strong) NSOutputStream *stream;
-@property (nonatomic, copy) NSString *instructions;
-@property (nonatomic, strong) AudioAgent *agent;
 @property (nonatomic) NSUInteger size;
 @property (nonatomic) BOOL busy;
 @end
@@ -55,28 +52,6 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
 }
 
 - (BOOL)accept:(NSString *)command {
-    // Only an explicit share request includes text. Keep the exact edit
-    // instructions and reply format alongside this one temporary file.
-    BOOL upload = [command hasPrefix:@"agentAudio:"];
-    if (upload || [command hasPrefix:@"shareAudio:"]) {
-        if (self.file) return NO;
-        NSString *payload = [command substringFromIndex:11];
-        NSData *json = [payload dataUsingEncoding:NSUTF8StringEncoding];
-        if (!json) return NO;
-        NSDictionary *request = [NSJSONSerialization JSONObjectWithData:json options:0 error:NULL];
-        if (![request isKindOfClass:NSDictionary.class]) return NO;
-        NSString *suffix = request[@"ext"], *text = request[@"text"];
-        NSArray *types = @[@"wav", @"mp3", @"m4a", @"ogg", @"webm", @"aac", @"flac", @"mp4", @"caf", @"aif"];
-        if (![suffix isKindOfClass:NSString.class] || ![types containsObject:suffix] ||
-            ![text isKindOfClass:NSString.class] || text.length > 74000 ||
-            ![text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length) return NO;
-        self.instructions = text;
-        if (upload) {
-            self.agent = [[AudioAgent alloc] initWithRequest:request];
-            if (!self.agent) return NO;
-        }
-        command = [@"audio:open:" stringByAppendingString:suffix];
-    }
     if ([command hasPrefix:@"audio:open:"] && command.length <= 15 && !self.file) {
         NSString *suffix = [command substringFromIndex:11];
         NSArray *types = @[@"wav", @"m4a", @"mp3", @"ogg", @"flac", @"aac", @"mp4", @"webm", @"caf", @"aif", @"bin"];
@@ -90,25 +65,10 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
         self.stream = [NSOutputStream outputStreamWithURL:self.file append:NO];
         [self.stream open];
         if (self.stream.streamStatus != NSStreamStatusOpen) return NO;
-        if (!self.agent) return YES;
-        NSDictionary *mime = @{@"wav":@"audio/wav", @"mp3":@"audio/mpeg", @"m4a":@"audio/mp4",
-                               @"ogg":@"audio/ogg", @"webm":@"audio/webm", @"aac":@"audio/aac",
-                               @"flac":@"audio/flac", @"mp4":@"audio/mp4", @"caf":@"audio/x-caf", @"aif":@"audio/aiff"};
-        NSString *header = [NSString stringWithFormat:
-            @"--%@\r\nContent-Disposition: form-data; name=\"instructions\"\r\n"
-             "Content-Type: text/plain; charset=utf-8\r\n\r\n%@\r\n"
-             "--%@\r\nContent-Disposition: form-data; name=\"audio\"; filename=\"audio.%@\"\r\n"
-             "Content-Type: %@\r\n\r\n",
-            self.agent.boundary, self.instructions, self.agent.boundary, suffix, mime[suffix]];
-        self.instructions = nil;
-        return [self writeBlock:[header dataUsingEncoding:NSUTF8StringEncoding]];
+        return YES;
     }
     if (!self.stream) return NO;
     if ([command isEqualToString:@"audio:finish"] && self.size > 0) {
-        if (self.agent) {
-            NSString *end = [NSString stringWithFormat:@"\r\n--%@--\r\n", self.agent.boundary];
-            if (![self writeBlock:[end dataUsingEncoding:NSUTF8StringEncoding]]) return NO;
-        }
         [self.stream close];
         BOOL ok = self.stream.streamStatus == NSStreamStatusClosed && !self.stream.streamError;
         self.stream = nil;
@@ -117,7 +77,7 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
     if (![command hasPrefix:@"audio:data:"] || command.length > 11 + 65536) return NO;
     NSString *payload = [command substringFromIndex:11];
     NSData *chunk = [[NSData alloc] initWithBase64EncodedString:payload options:0];
-    NSUInteger maxBytes = (self.agent ? 24 : 250) * 1024 * 1024;
+    NSUInteger maxBytes = 250 * 1024 * 1024;
     if (!chunk.length || chunk.length > 49152 || self.size + chunk.length > maxBytes ||
         ![[chunk base64EncodedStringWithOptions:0] isEqualToString:payload]) return NO;
     if (![self writeBlock:chunk]) return NO;
@@ -126,7 +86,6 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
 }
 
 - (void)dealloc {
-    [_agent cancel];
     [_stream close];
     if (_directory) [NSFileManager.defaultManager removeItemAtURL:_directory error:NULL];
 }
@@ -369,39 +328,7 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
         [self send:@"error" value:@"Return to Tabulate to export audio."];
         return;
     }
-    if (job.agent) {
-        NSString *amount = [NSByteCountFormatter stringFromByteCount:(int64_t)job.size countStyle:NSByteCountFormatterCountStyleFile];
-        NSURL *target = job.agent.target;
-        NSString *host = target.port ? [NSString stringWithFormat:@"%@:%@", target.host, target.port] : target.host;
-        NSString *note = [NSString stringWithFormat:
-            @"Send %@ of audio and your edit instructions to %@? This service may keep the recording and charge you. The original stays in History.",
-            amount, host];
-        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Send audio to your agent?"
-                                                                       message:note preferredStyle:UIAlertControllerStyleAlert];
-        __weak TabulateView *weakView = self;
-        __weak TabulateAudioExport *weakJob = job;
-        [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(UIAlertAction *action) {
-            TabulateView *view = weakView;
-            if (!weakJob || view.exporting != weakJob) return;
-            view.exporting = nil;
-            [view send:@"audioCancel" value:@"Upload cancelled."];
-        }]];
-        [alert addAction:[UIAlertAction actionWithTitle:@"Send audio" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-            TabulateAudioExport *current = weakJob;
-            if (!current || weakView.exporting != current) return;
-            [current.agent post:current.file completion:^(NSString *reply) {
-                TabulateView *view = weakView;
-                if (!weakJob || view.exporting != weakJob) return;
-                view.exporting = nil;
-                if (reply) [view send:@"audioPlan" value:reply];
-                else [view send:@"error" value:@"No usable audio or edit returned. Check the service address and access settings."];
-            }];
-        }]];
-        [self presentViewController:alert animated:YES completion:nil];
-        return;
-    }
-    NSArray *toShare = job.instructions ? @[job.file, job.instructions] : @[job.file];
-    UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:toShare
+    UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[job.file]
                                                                         applicationActivities:nil];
     sheet.popoverPresentationController.sourceView = self.view;
     sheet.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(self.view.bounds),
@@ -412,9 +339,8 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
         if (view.exporting != job) return;
         view.exporting = nil;
         if (error) [view send:@"error" value:@"Could not export the audio."];
-        else if (done) [view send:@"saved" value:job.instructions ?
-                         @"Share sheet closed. Check the selected app for the file and instructions." : @"Exported audio."];
-        else [view send:@"audioCancel" value:job.instructions ? @"Sharing cancelled." : @""];
+        else if (done) [view send:@"saved" value:@"Exported audio."];
+        else [view send:@"audioCancel" value:@""];
     };
     [self presentViewController:sheet animated:YES completion:nil];
 }
@@ -424,10 +350,9 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
         self.exporting = nil;
         return;
     }
-    BOOL withText = [command hasPrefix:@"shareAudio:"] || [command hasPrefix:@"agentAudio:"];
-    if ((withText || [command hasPrefix:@"audio:open:"]) && !self.exporting) self.exporting = [TabulateAudioExport new];
+    if ([command hasPrefix:@"audio:open:"] && !self.exporting) self.exporting = [TabulateAudioExport new];
     TabulateAudioExport *job = self.exporting;
-    if (!job || job.busy || command.length > (withText ? 148000 : 11 + 65536)) {
+    if (!job || job.busy || command.length > 11 + 65536) {
         self.exporting = nil;
         [self send:@"error" value:@"Could not prepare the audio. Try exporting again."];
         return;
@@ -439,9 +364,7 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
             if (self.exporting != job) return;
             if (!ok) {
                 self.exporting = nil;
-                [self send:@"error" value:[command hasPrefix:@"agentAudio:"] ?
-                    @"Check the public HTTPS address, access token and audio format." :
-                    @"Could not prepare the audio. Check free space or try a shorter recording."];
+                [self send:@"error" value:@"Could not prepare the audio. Check free space or try a shorter recording."];
             } else if (job.stream) {
                 job.busy = NO;
                 [self send:@"audioReady" value:@""];
@@ -458,8 +381,7 @@ static NSString *EncodePCM(AVAudioPCMBuffer *buffer) {
     NSString *command = message.body;
     if ([command isEqualToString:@"start"]) [self start];
     else if ([command isEqualToString:@"stop"]) [self stop];
-    else if ([command hasPrefix:@"audio:"] || [command hasPrefix:@"shareAudio:"] ||
-             [command hasPrefix:@"agentAudio:"]) [self audioCommand:command];
+    else if ([command hasPrefix:@"audio:"]) [self audioCommand:command];
     else if ([command hasPrefix:@"xml:"] && command.length > 4 && !self.presentedViewController) {
         NSURL *dir = [NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES];
         NSURL *url = [dir URLByAppendingPathComponent:@"Tabulate.musicxml"];

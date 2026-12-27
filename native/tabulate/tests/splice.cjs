@@ -1,5 +1,4 @@
-// Render the included performance with two deliberate, human-played splices.
-// The account is simulated. Actual PCM processing, storage and file export are local.
+// Replace the spoken passage with an earlier section of the performance.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('node:fs');
 (async()=>{
@@ -14,16 +13,6 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=
    return fs.readFileSync(await dl.path());
  };
  try{
-  await p.addInitScript(()=>{
-    window.sent=[];
-    window.TabulatePlan={command(type,s){
-      const data=JSON.parse(s);sent.push([type,data]);
-      const reply={type,requestId:data.requestId,accounts:[{email:'test',connected:true,signedIn:true}],selected:0,
-        textModels:[{slug:'test',display:'Test model'}]};
-      if(type==='review')reply.result=JSON.stringify({mode:'fit',start:0,end:6,gain:100,fade:35,offset:0});
-      setTimeout(()=>window.dispatchEvent(new CustomEvent('plan-result',{detail:reply})),2);
-    }};
-  });
   await p.goto(pathToFileURL(path.resolve(__dirname,'../web/index.html')).href+'#moonlight');
   await tap('startDemo');await p.waitForSelector('#original[data-saved=yes]');await tap('endTour');
   await p.evaluate(()=>document.getElementById('sheet').scrollIntoView());
@@ -31,16 +20,12 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=
   assert.equal(await p.inputValue('.tl-start'),'21');
   await tap('mixEdit');await tap('mixReplace');await tap('mixExample');
   await p.waitForSelector('#mixApply');await shot('review');
-  await tap('mixSmart');await p.fill('.request','Blend the clip in smoothly and keep the same pace.');
-  await tap('mixPlan');
-  await p.waitForSelector('#mixApply');
-  const request=await p.evaluate(()=>JSON.parse(sent.find(s=>s[0]==='review')[1].input));
-  assert.deepEqual(request.selection,[21,27]);
-  assert.deepEqual(Object.keys(request).sort(),['existingNotes','instructions','modes','newLength','newNotes','selection','settings']);
-  assert.equal(await p.inputValue('#mixFade'),'35');
+  assert.equal(await p.locator('#mixSmart, #mixPlan, #mixVoice').count(),0);
+  await p.click('.mixTrim summary');
+  await p.fill('#mixFade','35');
   await tap('mixApply');await tap('mixFiles');await shot('recordings');await tap('mixBack');
   await tap('mixExport');await shot('export');
-  assert.equal(await p.inputValue('#mixOutput'),'');
+  assert.equal(await p.locator('#mixOutput').count(),0);
   const xml=(await save('mixXml')).toString();
   assert.ok(xml.includes('<score-partwise') && xml.includes('<note>'));
   const wav=await save('mixWav');
@@ -68,7 +53,7 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=
   await tap('mixBack');await tap('mixScore');await shot('score');
   await tap('mixBack');await tap('mixSettings');await shot('settings');
   assert.deepEqual(errors,[]);
-  console.log('Moonlight, approved edit plan, WAV and MusicXML passed. Sample correlation at unchanged and replaced points',correlation(raw.original,15),correlation(raw.clean,22));
+  console.log('Moonlight splice, WAV and MusicXML passed. Sample correlation at unchanged and replaced points',correlation(raw.original,15),correlation(raw.clean,22));
  }catch(e){console.error(e,errors,await p.locator('body').innerText());process.exitCode=1;}
  finally{await browser.close();}
 })();

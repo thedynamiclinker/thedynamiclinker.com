@@ -7,7 +7,7 @@
 .hintGrid{display:flex;flex-wrap:wrap;justify-content:space-between}
 .hintGrid label{width:48.5%;min-width:0}
 #body .hintForm label{display:block;font-size:13px;margin:10px 0 0}
-#body .hintForm select{display:block;padding:5px 8px;min-height:42px;font-size:16px;margin:4px 0 0;background:#fffdf8;text-overflow:ellipsis}
+#body .hintForm select,#body .hintForm input{width:100%;min-width:0;box-sizing:border-box;display:block;padding:5px 8px;min-height:42px;font-size:16px;margin:4px 0 0;background:#fffdf8;text-overflow:ellipsis}
 #body #resetParts{font-weight:500;margin-left:auto;min-height:40px;padding:0;color:#9e3821;font-size:14px}
 #body #retrySingle{width:100%;margin-top:4px;color:#314e40}
 #parts{flex-wrap:wrap;gap:4px}
@@ -38,5 +38,5 @@
  .g-dual .hintGrid label{width:100%}
  .g-dual #body .hintGrid label{display:flex;align-items:center;gap:4px;margin-top:4px}
  .g-dual #body .hintGrid label .g-zh{display:inline}
- .g-dual #body .hintGrid label select{width:64%;margin-left:auto}
+ .g-dual #body .hintGrid label input{width:64%;margin-left:auto}
 }

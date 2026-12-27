@@ -21,7 +21,7 @@ const {recording, checkFile} = require('./original.cjs');
       return rate;
     });
     const original = recording(rate, 1, [60, 63, 65]);
-    const target = recording(rate, 1, [70, 74, 73, 74]);
+    const target = recording(22050, 2, [70, 74, 73, 74]);
     const alternate = recording(rate, 1, [65, 64, 66, 65, 64]);
     const key = 'sk-' + 'x'.repeat(24);
     page.on('pageerror', e => errors.push(e));
@@ -64,12 +64,11 @@ const {recording, checkFile} = require('./original.cjs');
     await page.setInputFiles('#file', {name: 'source.wav', mimeType: 'audio/wav', buffer: original});
     await page.waitForSelector('#original[data-saved=yes]');
     await page.tap('#ask');
-    await page.fill('.request', 'Turn this into birdsong.');
-    await page.tap('#connectFile');
+    await page.fill('.request', 'Make this sound like a real tuba.');
+    assert.equal(await page.isDisabled('#planRequest'),true);
     await page.fill('#audioKey', key);
     await page.tap('#connectAudio');
-    await page.waitForSelector('#forgetAudio:visible');
-    await page.tap('#fixSettings');
+    await page.waitForSelector('#planRequest:enabled');
     assert.equal(await page.inputValue('#fixEffort'), 'max');
     await page.tap('#planRequest');
     await page.waitForSelector('#fixResult');
@@ -78,13 +77,22 @@ const {recording, checkFile} = require('./original.cjs');
     assert.equal(takes.length, 2);
     assert.ok(uploads[0].includes(original.toString('base64')) && !uploads[0].includes('data:audio'));
     assert.equal(responses[0].tools[0].container, 'cntr_room');
-    assert.equal(JSON.parse(responses[0].input).instructions, 'Turn this into birdsong.');
+    assert.deepEqual(responses[0].input,[{role:'user',content:[
+      {type:'input_audio',audio_url:'data:audio/wav;base64,'+original.toString('base64')},
+      {type:'input_text',text:'Make this sound like a real tuba.'}
+    ]}]);
+    assert.match(await page.textContent('#fixActivity'),/Uploaded/);
+    assert.match(await page.textContent('#fixActivity'),/Recording uploaded/);
+    assert.doesNotMatch(responses[0].instructions,/tuba|preset|catalog|schema|JSON/i);
     assert.equal(responses[0].reasoning.effort, 'max');
     await checkFile(page, takes[0], target);
     await checkFile(page, takes[1], original);
 
-    await page.tap('#close');
-    await page.tap('#ask');
+    const downloading = page.waitForEvent('download');
+    await page.tap('#saveWav');
+    assert.ok(fs.readFileSync(await (await downloading).path()).equals(target));
+    await page.tap('#editAgain');
+    await page.tap('#fixSettings');
     await page.waitForSelector('#fixEffort:visible');
     await page.selectOption('#fixEffort', 'medium');
     await page.fill('.request', 'Now make a cuckoo clock.');
@@ -93,7 +101,9 @@ const {recording, checkFile} = require('./original.cjs');
     takes = await history();
     assert.equal(takes.length, 3);
     assert.equal(responses[1].reasoning.effort, 'medium');
-    assert.equal(JSON.parse(responses[1].input).instructions, 'Now make a cuckoo clock.');
+    assert.equal(responses[1].input[0].content[1].text, 'Now make a cuckoo clock.');
+    assert.equal(responses[1].input[0].content[0].audio_url, 'data:audio/wav;base64,'+target.toString('base64'));
+    assert.ok(uploads[1].includes(target.toString('base64')));
     await checkFile(page, takes[0], alternate);
     const sequence = [
       'POST /containers', 'POST /containers/cntr_room/files', 'POST /responses',

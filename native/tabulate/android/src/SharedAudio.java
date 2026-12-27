@@ -52,7 +52,7 @@ public final class SharedAudio extends ContentProvider {
             if (f.getName().startsWith("tabulate-audio-") && f.lastModified() <= cutoff) f.delete();
     }
 
-    static void offer(Context context, File staged, String extension, String text) throws IOException {
+    static void offer(Context context, File staged, String extension) throws IOException {
         Intent send = new Intent(Intent.ACTION_SEND).setType(mime(extension));
         if (send.resolveActivity(context.getPackageManager()) == null) throw new IOException();
         File dir = directory(context);
@@ -61,10 +61,10 @@ public final class SharedAudio extends ContentProvider {
         if (!staged.renameTo(file)) throw new IOException();
         try {
             Uri uri = new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(file.getName()).build();
-            send.putExtra(Intent.EXTRA_TEXT, text).putExtra(Intent.EXTRA_STREAM, uri)
+            send.putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             send.setClipData(ClipData.newRawUri("Tabulate audio", uri));
-            context.startActivity(Intent.createChooser(send, "Share recording and instructions"));
+            context.startActivity(Intent.createChooser(send, "Share recording"));
             // The receiver may open the stream after this activity resumes.
             new Handler(Looper.getMainLooper()).postDelayed(file::delete, LIFETIME);
         } catch (RuntimeException e) {

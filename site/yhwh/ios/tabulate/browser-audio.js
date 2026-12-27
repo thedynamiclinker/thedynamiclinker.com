@@ -9,7 +9,7 @@
      !root.TextDecoder || !root.ReadableStream || !root.FormData)return;
 
   var host='https://api.openai.com/v1', key='', job=null;
-  var wavPrefix='data:audio/wav;base64,', maxWav=8*1024*1024;
+  var wavPrefix='data:audio/wav;base64,', maxWav=24*1024*1024;
   function Notice(text){this.text=text;}
   function requireValue(ok,message){if(!ok)throw new Notice(message);}
   function check(signal){requireValue(!signal.aborted,'Canceled.');}
@@ -22,7 +22,7 @@
   // Bound the decoded body even for compressed or chunked responses.
   async function bytes(response,audio){
     var limit=audio?maxWav:4*1024*1024;
-    var message=audio?'The WAV exceeds 8 MiB. Try a shorter edit or mono sound.':'The service returned too much information.';
+    var message=audio?'The WAV exceeds 24 MiB. Try a shorter edit or mono sound.':'The service returned too much information.';
     var chunks=[],length=0,reader=response.body.getReader(),part;
     try{
       requireValue(!(Number(response.headers.get('content-length'))>limit),message);
@@ -58,36 +58,24 @@
     try{return JSON.parse(new root.TextDecoder().decode(data));}
     catch(e){throw new Notice('The service returned an incomplete answer. Please retry.');}
   }
-  function validate(data,render){
+  function validate(data){
     requireValue(typeof data.instructions==='string' && data.instructions && data.instructions.length<=49000 &&
       typeof data.input==='string' && data.input && data.input.length<=74000,'Describe the change in a shorter message.');
     var url=data.audioUrl;
-    requireValue(typeof url==='string' && url.length<=12*1024*1024 &&
-      (render?url.indexOf(wavPrefix)===0:/^data:audio\/(wav|mpeg|mp4|ogg|webm);base64,/.test(url)),
-      render?'Choose a shorter WAV recording.':'Choose a shorter recording in WAV, MP3, M4A, Ogg or WebM format.');
+    requireValue(typeof url==='string' && url.length<=40*1024*1024 &&
+      /^data:audio\/(wav|mpeg|mp4|ogg|webm);base64,/.test(url),
+      'Choose a shorter recording in WAV, MP3, M4A, Ogg or WebM format.');
     var encoded=url.slice(url.indexOf(',')+1);
     requireValue(encoded.length>=4 && encoded.length%4===0 && /^[A-Za-z0-9+/]+=*$/.test(encoded) &&
       encoded.slice(-3)!=='===','Check the audio file and try again.');
-    var payload={model:'gpt-6.3-astra',store:false,instructions:data.instructions,input:data.input};
+    var payload={model:'gpt-6.3-astra',store:false,instructions:data.instructions,input:[
+      {role:'user',content:[{type:'input_audio',audio_url:url},{type:'input_text',text:data.input}]}
+    ]};
     if(data.effort!=null && data.effort!==''){
       requireValue(typeof data.effort==='string' && /^(low|medium|high|xhigh|max)$/.test(data.effort),'Choose a reasoning effort in settings.');
       payload.reasoning={effort:data.effort};
     }
     return payload;
-  }
-  async function review(token,signal,payload,url){
-    payload.input=[{role:'user',content:[{type:'input_audio',audio_url:url},{type:'input_text',text:payload.input}]}];
-    var response=await request(token,signal,'/responses','POST',payload);
-    requireValue(response.status==='completed' && Array.isArray(response.output),'The model did not finish this edit. Try again.');
-    var text='';
-    response.output.forEach(function(item){
-      if(item.type==='message' && item.role==='assistant' && Array.isArray(item.content))
-        item.content.forEach(function(piece){
-          if(piece.type==='output_text' && typeof piece.text==='string')text+=piece.text;
-        });
-    });
-    requireValue(text.trim() && text.length<=74000,'The service did not return a usable edit. Try again.');
-    return text;
   }
   function fileId(item){
     requireValue(item && typeof item.id==='string' && /^cfile_[A-Za-z0-9_-]{1,128}$/.test(item.id),
@@ -103,9 +91,10 @@
     for(var i=0;i<data.length;i+=24576)blocks.push(root.btoa(string(data.subarray(i,i+24576))));
     return wavPrefix+blocks.join('');
   }
-  async function render(token,signal,payload,url){
+  async function render(token,signal,payload,url,progress){
     var workspace;
     try{
+      progress('Workspace','Preparing a temporary audio workspace…');
       var created=await request(token,signal,'/containers','POST',{name:'Tabulate',memory_limit:'1g',
         expires_after:{anchor:'last_active_at',minutes:20}});
       var id=created && created.id;
@@ -114,21 +103,25 @@
       workspace='/containers/'+id;
       check(signal);
       var files=workspace+'/files',form=new root.FormData();
-      form.append('file',new root.Blob([url.slice(wavPrefix.length)],{type:'text/plain'}),'recording.txt');
+      form.append('file',new root.Blob([url.slice(url.indexOf(',')+1)],{type:'text/plain'}),'recording.txt');
+      progress('Upload','Uploading your recording to OpenAI…');
       var upload=await request(token,signal,files,'POST',form);
       var original=fileId(upload);
       requireValue(upload.container_id===id,'Could not verify the recording upload.');
+      progress('Render','Recording uploaded. OpenAI is making your edit…');
       payload.tools=[{type:'code_interpreter',container:id}];
       payload.tool_choice='required';
       var response=await request(token,signal,'/responses','POST',payload);
       requireValue(response.status==='completed','The model did not finish this edit. Try again.');
+      progress('Download','Getting the finished audio…');
       var list=await request(token,signal,files,'GET');
-      var file=Array.isArray(list.data) && list.data.find(function(f){
+      var filesOut=(Array.isArray(list.data)?list.data:[]).filter(function(f){
         return f && f.container_id===id && f.source==='assistant' && f.id!==original &&
-          typeof f.path==='string' && f.path.split('/').pop()==='edited.wav';
+          typeof f.path==='string' && /\.wav$/i.test(f.path);
       });
+      var file=filesOut.find(function(f){return f.path.split('/').pop()==='edited.wav';}) || filesOut[0];
       requireValue(file,'The model did not finish a WAV. Try again or rephrase your request.');
-      requireValue(!(file.bytes>maxWav),'The WAV exceeds 8 MiB. Try a shorter edit or mono sound.');
+      requireValue(!(file.bytes>maxWav),'The WAV exceeds 24 MiB. Try a shorter edit or mono sound.');
       var wav=await request(token,signal,files+'/'+fileId(file)+'/content','GET',null,true);
       check(signal);
       return asWave(wav);
@@ -154,7 +147,7 @@
     if(message)reply.message=message;
     return reply;
   }
-  async function command(op,data){
+  async function command(op,data,progress){
     var current;
     try{
       data=data||{};
@@ -166,13 +159,13 @@
       }
       if(op==='apiDisconnect'){cancel();key='';return answer();}
       if(op==='cancel'){cancel();return answer();}
-      requireValue(op==='apiReview' || op==='apiRender','This operation requires the installed app.');
+      requireValue(op==='apiRender','This operation requires the installed app.');
       requireValue(key,'Connect your OpenAI API key first.');
       requireValue(!job,'An audio edit is already running.');
-      var isRender=op==='apiRender',payload=validate(data,isRender);
+      var payload=validate(data);
       current=job={controller:new root.AbortController()};
-      current.timer=root.setTimeout(function(){current.timedOut=true;current.controller.abort();},600000);
-      var result=await (isRender?render:review)(key,current.controller.signal,payload,data.audioUrl);
+      current.timer=root.setTimeout(function(){current.timedOut=true;current.controller.abort();},900000);
+      var result=await render(key,current.controller.signal,payload,data.audioUrl,progress||function(){});
       check(current.controller.signal);
       return answer(result);
     }catch(e){

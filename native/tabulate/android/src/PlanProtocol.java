@@ -29,7 +29,7 @@ final class PlanProtocol {
     static final String API = "https://api.openai.com/v1";
     static final String GRANT = "chatgpt.tokens.use.direct";
     static final String SCOPE = "openid profile email offline_access resource.invoke " + GRANT;
-    static final int AUDIO_URL_LIMIT = 12 * 1024 * 1024;
+    static final int AUDIO_URL_LIMIT = 40 * 1024 * 1024;
     static class Notice extends Exception {
         Notice(String s) {super(s);}
     }
@@ -233,9 +233,10 @@ final class PlanProtocol {
     // The diagnostic is deliberately small. It shares no notes or saved
     // prompt, and can never dispatch an action from the returned text.
     static String checkBody(String model,String challenge)throws Exception{
-        return toolRequest(model,new JSONObject()
+        return new JSONObject().put("model",model)
             .put("instructions","Echo the user's short code exactly, without punctuation or formatting.")
-            .put("input",challenge));
+            .put("input",new JSONArray().put(new JSONObject().put("role","user").put("content",challenge)))
+            .put("store",false).put("stream",true).toString();
     }
     static void verifyEcho(String reply,String challenge)throws Notice{
         if(!challenge.equals(reply.trim()))
@@ -258,7 +259,7 @@ final class PlanProtocol {
         try{
             c.setConnectTimeout(15000); c.setReadTimeout(events?600000:22000);
             c.setUseCaches(false); c.setInstanceFollowRedirects(false);
-            c.setRequestProperty("User-Agent","Tabulate/1.0.0 (Android)");
+            c.setRequestProperty("User-Agent","Tabulate/1.8.0 (Android)");
             c.setRequestProperty("Accept",events?"text/event-stream":"application/json");
             if(access!=null)c.setRequestProperty("Authorization","Bearer "+access);
             if(body!=null) {
@@ -314,7 +315,7 @@ final class PlanProtocol {
                 }
             }
         }
-        if (result.length() == 0) throw new Notice("No suggestion returned. Try another model.");
+        if (result.length() == 0) throw new Notice("The test returned no response. Try another model.");
         return result.toString();
     }
 
@@ -366,22 +367,11 @@ final class PlanProtocol {
     }
 
     static JSONObject withEffort(JSONObject request, JSONObject data)throws Exception{
-        if(!data.has("effort"))return request;
         String effort=data.optString("effort","");
         if(effort.isEmpty())effort="max";
         if(!Arrays.asList("low","medium","high","xhigh","max").contains(effort))
             throw new Notice("Choose a reasoning level in Smart fix settings.");
         return request.put("reasoning",new JSONObject().put("effort",effort));
-    }
-
-    static String toolRequest(String model,JSONObject data)throws Exception{
-        String rules=data.getString("instructions");
-        String message=data.getString("input");
-        if(model.length()>150||rules.isEmpty()||rules.length()>49000||
-           message.isEmpty())throw new Notice("Try a shorter request.");
-        return withEffort(new JSONObject().put("model",model).put("instructions",rules)
-            .put("input",new JSONArray().put(new JSONObject().put("role","user").put("content",message)))
-            .put("store",false).put("stream",true),data).toString();
     }
 
     // The ChatGPT plan route cannot accept input_audio. Only a separately
@@ -391,36 +381,5 @@ final class PlanProtocol {
         if(key.length()>512 || !key.matches("sk-[A-Za-z0-9_-]{16,509}"))
             throw new Notice("Enter your OpenAI API key. It starts with sk-.");
         return key;
-    }
-
-    static boolean inlineAudio(String value){
-        if(value==null || value.length()>AUDIO_URL_LIMIT)return false;
-        int first=value.indexOf(',')+1;
-        if(first==0 || first>32 ||
-            !value.substring(0,first).matches("data:audio/(wav|mpeg|mp4|ogg|webm);base64,"))return false;
-        int end=value.length();
-        if(end-first<4 || (end-first)%4!=0)return false;
-        if(value.endsWith("=="))end-=2;
-        else if(value.endsWith("="))end--;
-        for(int i=first;i<end;i++){
-            char c=value.charAt(i);
-            if((c<'A'||c>'Z') && (c<'a'||c>'z') && (c<'0'||c>'9') && c!='+' && c!='/')return false;
-        }
-        return true;
-    }
-
-    static String audioRequest(JSONObject data)throws Exception{
-        Object rules=data.opt("instructions"),message=data.opt("input"),audio=data.opt("audioUrl");
-        if(!(rules instanceof String) || ((String)rules).isEmpty() || ((String)rules).length()>49000 ||
-           !(message instanceof String) || ((String)message).isEmpty() || ((String)message).length()>74000)
-            throw new Notice("Try a shorter request.");
-        if(!(audio instanceof String) || !inlineAudio((String)audio))
-            throw new Notice("Choose a shorter recording in WAV, MP3, M4A, Ogg or WebM format.");
-        JSONArray content=new JSONArray()
-            .put(new JSONObject().put("type","input_audio").put("audio_url",audio))
-            .put(new JSONObject().put("type","input_text").put("text",message));
-        return withEffort(new JSONObject().put("model","gpt-6.3-astra").put("instructions",rules)
-            .put("input",new JSONArray().put(new JSONObject().put("role","user").put("content",content)))
-            .put("store",false).put("stream",true),data).toString();
     }
 }

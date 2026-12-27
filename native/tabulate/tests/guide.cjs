@@ -44,13 +44,7 @@ async function main() {
     assert.match(await page.innerText('#guideOverlay'),/Opening notes/);
     await closeCard();
     await page.tap('#studioTab');
-    await page.tap('#instrument');
-    await explain('Playback style');
-    assert.match(await page.innerText('#guideOverlay'),/Swing trio \/ 摇摆爵士三重奏/);
-    await fits();
-    await closeCard();
-    assert.ok(await page.locator('[data-instrument] strong').evaluateAll(labels=>labels.every(l=>l.querySelector('.g-zh'))));
-    await page.tap('#close');
+    assert.equal(await page.locator('#instrument').count(),0);
     await page.tap('#fix');
     const key = page.locator('.two select').first();
     const scale = page.locator('.two select').last();

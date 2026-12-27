@@ -80,11 +80,11 @@ async function run(){
     await stop('#followStop');
     assert.equal(await p.getAttribute('#original','aria-pressed'),'false');
 
-    // Start a style with accompaniment at half speed. The written melody
+    // Start score playback at half speed. The written melody
     // should stay visible inside the notation even when the player reads
     // another part of the app. Never pull the viewport or keyboard focus back.
     await p.tap('#speed');await p.tap('#speed');
-    await p.tap('#instrument');await p.tap('[data-instrument=chamber]');
+    await p.tap('#play');
     await p.evaluate(()=>{document.getElementById('settings').focus();scrollTo(0,0);});
     await visible('tone0');
     await visible('tone1');

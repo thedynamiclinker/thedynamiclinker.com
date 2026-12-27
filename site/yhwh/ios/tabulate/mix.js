@@ -77,33 +77,13 @@
   }
   function smooth(x){return x*x*(3-2*x);}
 
-  // Normalized two-pole shelf and peaking filters. Direct form II needs
-  // just two state values per channel, independent of recording length.
-  function filter(b0,b1,b2,a0,a1,a2){
-    return {b0:b0/a0,b1:b1/a0,b2:b2/a0,a1:a1/a0,a2:a2/a0,l1:0,l2:0,r1:0,r2:0};
-  }
-  function controls(track,rate){
-    var eq=track.eq||{},filters=[],pan=Math.max(-1,Math.min(1,number(track.pan,0)));
-    function band(name,hz){
-      var db=Math.max(-12,Math.min(12,number(eq[name],0)));
-      if(!db)return;
-      var a=Math.pow(10,db/40),w=2*Math.PI*Math.min(hz/rate,.42);
-      var c=Math.cos(w),s=Math.sin(w),v=s*Math.sqrt(2*a),p=a+1,m=a-1;
-      if(name==='mid'){
-        var alpha=s/(2*.9);
-        filters.push(filter(1+alpha*a,-2*c,1-alpha*a,1+alpha/a,-2*c,1-alpha/a));
-      }else if(name==='low'){
-        filters.push(filter(a*(p-m*c+v),2*a*(m-p*c),a*(p-m*c-v),p+m*c+v,-2*(m+p*c),p+m*c-v));
-      }else{
-        filters.push(filter(a*(p+m*c+v),-2*a*(m+p*c),a*(p+m*c-v),p-m*c+v,2*(m-p*c),p-m*c-v));
-      }
-    }
-    band('low',180);band('mid',1400);band('high',5000);
-    if(!pan && !filters.length)return null;
+  function balance(track){
+    var pan=Math.max(-1,Math.min(1,number(track.pan,0)));
+    if(!pan)return null;
     // Equal power for mono. For stereo, carry the far channel into the
     // near channel instead of losing half a recording at hard pan.
     var angle=Math.abs(pan)*Math.PI/4,cross=Math.sin(angle),near=Math.cos(angle);
-    return {filters:filters,pan:pan,near:near,cross:cross,far:Math.abs(pan)===1?0:near-cross};
+    return {pan:pan,near:near,cross:cross,far:Math.abs(pan)===1?0:near-cross};
   }
 
   // Mix one run, optionally overlapping two phase-aligned grains. Absolute
@@ -119,13 +99,6 @@
         r=ch.r[prev+i]*(1-blend)+r*blend;
       }
       if(fx){
-        for(var j=0;j<fx.filters.length;j++){
-          var f=fx.filters[j],left=f.b0*l+f.l1,right=f.b0*r+f.r1;
-          f.l1=f.b1*l-f.a1*left+f.l2;f.l2=f.b2*l-f.a2*left;
-          f.r1=f.b1*r-f.a1*right+f.r2;f.r2=f.b2*r-f.a2*right;
-          l=left;r=right;
-        }
-        if(index<0)continue;
         if(fx.pan<0){l=l*fx.near+r*fx.cross;r*=fx.far;}
         if(fx.pan>0){r=r*fx.near+l*fx.cross;l*=fx.far;}
       }
@@ -227,7 +200,7 @@
       return n.start*rate<job.end && (n.start+n.duration)*rate>job.start;
     }).sort(function(a,b){return a.start-b.start;});
     if(!notes.length)return;
-    var plan=player.plan({notes:notes,bpm:job.bpm,style:job.style},mode);
+    var plan=player.plan({notes:notes,bpm:job.bpm},mode);
     // PerformancePlayer puts the first attack at zero. Restore the part's
     // position before selecting events, including notes held across a cut.
     var origin=notes[0].start;
@@ -281,12 +254,13 @@
       if(solo?index!==options.solo:track.mute)return;
       var volume=Math.min(1.5,Math.max(0,number(track.volume,1)));
       if(!volume)return;
-      var style=options.style||track.style||((track.clips||[]).length?'recording':'pure');
       var bpm=project.bpm||100;
-      if(style!=='recording'){
+      // Earlier projects stored a playback style on every track. Prefer
+      // actual clips whenever present, regardless of those old settings.
+      if(options.scoreOnly || !(track.clips||[]).length){
         var end=frame(full);
         enqueue({start:0,end:end,head:0,tail:Math.min(end,frame(.005)),extend:0,
-          track:track,style:style,bpm:bpm,gain:volume});
+          track:track,bpm:bpm,gain:volume});
         return;
       }
       var cuts=[];
@@ -296,7 +270,7 @@
         var fade=Math.min(Math.floor((end-start)/2),frame(number(c.fade,.025)));
         cuts.push({start:start,end:end,head:fade,tail:fade,extend:0,
           gain:volume*Math.max(0,number(c.gain,1)),track:track,bpm:bpm,
-          style:c.style,id:c.audioId,offset:frame(c.offset),
+          id:c.audioId,offset:frame(c.offset),
           source:c.sourceDuration>0?Math.max(1,frame(c.sourceDuration)):end-start});
       });
       cuts.sort(function(a,b){return a.start-b.start;});
@@ -305,7 +279,7 @@
         if(overlap<0 || b.end<=a.end || !a.gain || !b.gain)continue;
         if(!overlap && a.id && a.id===b.id && a.offset+a.source===b.offset &&
             a.source===a.end-a.start && b.source===b.end-b.start && a.gain===b.gain){
-          // A lossless split should not reset a filter inside a note.
+          // Preserve a continuous recording across a lossless split.
           a.end=b.end;a.tail=b.tail;a.source+=b.source;
           cuts.splice(i--,1);
         }else if(!overlap){
@@ -367,10 +341,8 @@
               progress(.9*(done+fraction)/total,'Mixing '+(job.track.name||'track'));
             }
             update(0);
-            job.fx=controls(job.track,rate);
-            // Warm the filter with a short section before a preview so
-            // its first sound matches playback from the beginning.
-            job.readFrom=from-(job.fx && job.fx.filters.length?Math.ceil(.04*rate):0);
+            job.fx=balance(job.track);
+            job.readFrom=from;
             var request=audio?recording(dst,job,audio,update):score(dst,job,update);
             return Promise.resolve(request).then(function(){job.fx=null;update(1);done++;});
           });
@@ -380,76 +352,5 @@
       }).then(function(){progress(1,'Mix ready');return result;});
     });
   }
-  function pitched(n){
-    return n && n.midi>0 && n.midi<=127 && isFinite(n.start) && n.duration>0 && isFinite(n.duration);
-  }
-  function byStart(a,b){return a.start-b.start;}
-  function centers(notes){
-    var first=notes[0].start,last=first;
-    notes.forEach(function(n){last=Math.max(last,n.start+n.duration);});
-    return notes.map(function(n){return (n.start-first+n.duration/2)/(last-first);});
-  }
-  // A sung guide supplies pitch only. Keep the original player's attacks,
-  // note lengths, rests and all unscored sound in the selected recording.
-  function tune(ac,track,from,to,guideTrack,options){
-    options=options||{};
-    return Promise.resolve().then(function(){
-      if(!(isFinite(from) && isFinite(to) && from>=0 && to>from))throw Error('Select a passage to tune.');
-      if(!track || !guideTrack)throw Error('Choose a recording and a pitch guide.');
-      if(track.mode==='percussion' || guideTrack.mode==='percussion')throw Error('Choose pitched music for the recording and guide.');
-      var guide=(guideTrack.notes||[]).filter(pitched).sort(byStart);
-      if(!guide.length)throw Error('Choose a guide with at least one pitched note.');
-      // Rounding on the audio grid avoids an extra guide match when an
-      // adjacent note ends a fraction of a sample beyond a decimal cut.
-      function intersects(a,b,item){
-        var left=Math.max(a,item.start),right=Math.min(b,item.start+item.duration);
-        return Math.round(right*ac.sampleRate)>Math.round(left*ac.sampleRate);
-      }
-      var clips=(track.clips||[]).filter(function(c){
-        if(!intersects(from,to,c))return false;
-        if(!c.audioId)throw Error('Choose recorded audio for tuning. This passage includes a score-only clip.');
-        return true;
-      });
-      if(!clips.length)throw Error('Select a passage with recorded audio.');
-      var raw=[];
-      (track.notes||[]).forEach(function(n){
-        if(!pitched(n))return;
-        var start=Math.max(from,n.start),stop=Math.min(to,n.start+n.duration);
-        if(!clips.some(function(c){return intersects(start,stop,c);}))return;
-        var note={start:start-from,duration:stop-start,midi:n.midi};
-        if(n.part!=null)note.part=n.part;
-        if(n.instrument)note.instrument=n.instrument;
-        raw.push(note);
-      });
-      if(!raw.length)throw Error('Select a recorded passage with detected notes.');
-      raw.sort(byStart);
-      var sourceTimes=centers(raw),guideTimes=centers(guide);
-      var notes=raw.map(function(n,i){
-        // Count-matched phrases pair in order. When a guide omits or
-        // repeats notes, match by relative time within the sounding phrase.
-        var j=i;
-        if(raw.length!==guide.length){
-          j=0;
-          for(var k=1;k<guide.length;k++){
-            if(Math.abs(guideTimes[k]-sourceTimes[i])<Math.abs(guideTimes[j]-sourceTimes[i]))j=k;
-          }
-        }
-        var note={start:n.start,duration:n.duration,midi:guide[j].midi};
-        if(n.part!=null)note.part=n.part;
-        if(n.instrument)note.instrument=n.instrument;
-        return note;
-      });
-      var project={tracks:[{style:'recording',name:track.name,clips:clips}]};
-      var goal=(Math.round(from*ac.sampleRate)+Math.round((to-from)*ac.sampleRate))/ac.sampleRate;
-      return render(ac,project,{from:from,to:goal,cancelled:options.cancelled,progress:function(f){
-        if(options.progress)options.progress(.3*f,'Preparing recording');
-      }}).then(function(input){
-        return root.Repair.render(ac,input,raw,notes,{pitch:true,timing:false,noise:0,piano:!!options.piano,
-          cancelled:options.cancelled,onProgress:function(f){
-            if(options.progress)options.progress(.3+.7*Math.min(1,f),'Tuning recorded notes');
-          }});
-      }).then(function(buffer){return {buffer:buffer,notes:notes};});
-    });
-  }
-  root.ProjectMix={render:render,length:length,wave:wave,tune:tune};
+  root.ProjectMix={render:render,length:length,wave:wave};
 }(window));

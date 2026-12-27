@@ -42,7 +42,6 @@
   }
   function byStart(a,b){return (a.start||0)-(b.start||0);}
   function voice(n){return n.part==null?'':String(n.part);}
-  function synthStyle(style){return style && style!=='recording'?style:'piano';}
 
   // Read each passage without changing its owner. Resolve overlaps within
   // one voice only. A vocal and a guitar can occupy the same instant.
@@ -96,8 +95,8 @@
     passage(out,track,Math.max(0,-offset),end,Math.max(0,offset),1,{});
     return out;
   }
-  function synthesized(duration,style){
-    return {start:0,offset:0,duration:duration,sourceDuration:duration,style:synthStyle(style),gain:1,fade:Math.min(.025,duration/2)};
+  function scoreClip(duration){
+    return {start:0,offset:0,duration:duration,sourceDuration:duration,style:'pure',gain:1,fade:Math.min(.025,duration/2)};
   }
   function edit(track,from,to,replacement,mode,options){
     options=options||{};
@@ -121,9 +120,9 @@
       if(replacement.mode && (track.mode==='percussion')!==(replacement.mode==='percussion'))
         throw new Error('Choose a part of the same kind. Keep percussion and pitched music on separate tracks.');
       var notes=replacement.notes||[];
-      if(mode==='score' && !notes.length)throw new Error('Select a passage containing notes to render.');
-      if(mode==='score' || (notes.length && !(replacement.clips||[]).length)){
-        replacement={mode:replacement.mode||track.mode,notes:notes,clips:[synthesized(size,mode==='score'?options.style:replacement.style)]};
+      if(mode==='score' && !notes.length)throw new Error('Select a passage containing notes.');
+      if(notes.length && !(replacement.clips||[]).length){
+        replacement={mode:replacement.mode||track.mode,notes:notes,clips:[scoreClip(size)]};
       }
     }
     var width=keep?span:size;
@@ -131,13 +130,19 @@
     passage(out,track,0,a,0,1,options,'before');
     if(patch)passage(out,replacement,0,size,a,width/size,options,'patch');
     passage(out,track,b,end,a+width,1,options,'after');
+    // The score and the recording are independent. Replacing written
+    // notes never introduces material from the guide or changes a fade.
+    if(mode==='score'){
+      out.clips=clone(track.clips||[]);
+      out.length=Math.max(end,b);
+    }
     return out;
   }
   // A mixed take has a single original recording. An isolated written
   // part must play from its notes, otherwise all the other parts leak in.
   function source(item,partId){
     var isolated=!!(item.parts && partId && partId!=='both'), notes=[];
-    var mode=item.mode||'sheet',style=synthStyle(item.style);
+    var mode=item.mode||'sheet';
     if(item.parts){
       if(isolated && !Object.prototype.hasOwnProperty.call(item.parts,partId))throw new Error('This part is unavailable.');
       (isolated?[partId]:Object.keys(item.parts)).forEach(function(id){
@@ -146,8 +151,6 @@
         (part.notes||[]).forEach(function(event,index){
           var n=clone(event);
           if(!isolated){n.part=id;n.index=index;}
-          var raw=part.raw && part.raw[n.sourceIndex==null?index:n.sourceIndex];
-          if(raw && raw.midi!==n.midi)n.recordedMidi=raw.midi;
           n.instrument=part.instrument||n.instrument||id;
           notes.push(n);
         });
@@ -155,19 +158,15 @@
       notes.sort(byStart);
     }else{
       notes=clone(item.notes||[]);
-      if(item.raw)notes.forEach(function(n,i){
-        var raw=item.raw[n.sourceIndex==null?i:n.sourceIndex];
-        if(raw && raw.midi!==n.midi)n.recordedMidi=raw.midi;
-      });
     }
     var result={name:item.title||item.name||'Recording',mode:mode,notes:notes,clips:[],mute:false,volume:1,
-      length:Math.max(positive(item.length,0),positive(item.audioLength,0)),style:style};
+      length:Math.max(positive(item.length,0),positive(item.audioLength,0)),style:'pure'};
     var end=length(result);
     if(item.audioId && !isolated){
       var seconds=item.audioLength||end;
       result.style='recording';
       if(seconds)result.clips.push({audioId:item.audioId,start:0,offset:0,duration:seconds,sourceDuration:seconds,fade:Math.min(.025,seconds/2),gain:1});
-    }else if(notes.length && end)result.clips.push(synthesized(end,style));
+    }else if(notes.length && end)result.clips.push(scoreClip(end));
     result.length=end;
     return result;
   }
