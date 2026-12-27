@@ -1,14 +1,14 @@
 {
-  "source": "4e0f308fb309007437ecc54a8c5bf3652450565e",
-  "webSource": "4e0f308fb309007437ecc54a8c5bf3652450565e",
-  "nativeSource": "4e0f308fb309007437ecc54a8c5bf3652450565e",
-  "version": "0.19.3",
+  "source": "feb47d0c058bcfb10946249289db141e58089e06",
+  "webSource": "feb47d0c058bcfb10946249289db141e58089e06",
+  "nativeSource": "feb47d0c058bcfb10946249289db141e58089e06",
+  "version": "0.19.4",
   "sha256": {
-    "Ancestral-unsigned.ipa": "040c4bce67922ee281ef7d6621ecc13401cfeb8a3f560e60859b5462342c2a8a",
-    "Ancestral-Xcode.zip": "834108b9e838cb8ae8c0e18ead8a8a30bec0f01f3835b48152509690bad6ed59"
+    "Ancestral-unsigned.ipa": "1a8d0823c717eb914a5233da34399151734b8add12875739b130f12c1edf9bf6",
+    "Ancestral-Xcode.zip": "f9f83ade5f772fc92183d2c46504e557e1c5efbb0404346f8c32f58b6c392581"
   },
   "webAssets": {
-    "app.js": "134a1c60ae1e04ff9dc0c8f3338bb1e01dbba44e251e839a2338e9128c02b433",
+    "app.js": "0089757e9eef06ac7b237448f96eb2040235b524f69199a15fcb92131914e95a",
     "apple-touch-icon.png": "b93b55029803c184a32c59bc2faf99ca83b0fe8232d09b71015cce67817cc9c1",
     "art/agent.png": "ba58bdacf495727946dacdc6e6f147efe49cc00032cfc0e5235de167056dd6ce",
     "art/avatar0.png": "155a7cdb9ded8636e6af9f13daebb17b2ff3d568fa45b3a6a4f996667c7f57f9",
@@ -57,7 +57,7 @@
     "art/seed.png": "246f37166af6c5166d6b61972ef83db0649df971d34e848ef90236e162d22e01",
     "art/task.png": "8be478f0efb53fa69b739e1fe090093e0502cd116c74b2add0352b9a3fffd07b",
     "art/wood-grain.png": "0378241bb5fdd43896adc20452ec6e23da89e0482165640f39045714798444e7",
-    "avatar.js": "e63538e3aff7a5fb07556957a850fce7fd209fa9ce02c71c96644fe22e168887",
+    "avatar.js": "c00f684b5ffd7c0e9833204369fce747385de53fd7bc5f712caa148c31e6420b",
     "browser-bridge.js": "6f24d7142d660c57b74431f39e314de198dfc534762316a4efad4c5f72c882ee",
     "family-agent.js": "7e709a752ab5a774c48cc4020ebedda33d1a5d08cc172131390d23c075ac94ba",
     "family-changes.js": "df9807ecd7e585a15107dedcddbc5a4d7e8c5228a730d9dcc74b4e8c3113544a",
@@ -68,7 +68,7 @@
     "farm-home.css": "6e75c367b3ecb8d51c12fd1faec5ac601033773d0ee69e536e73c8a73f6778b9",
     "farm-home.js": "1f80235d1f70e6526d94cd98682dcda464b4d3a5f608afdc71f9f91ed4383634",
     "farm-lines.js": "1e6678c38e70af856907f806c3fd7e762a7bb896b4fd4757df090846685e0d24",
-    "farm-sprites.js": "bcb9c42b7d4be1337ed832718bdea70571b2b6fcdc693e9a8afd722978f5a313",
+    "farm-sprites.js": "8c397da7b47c936e4883218cd9d4a0dc68be74a7a40ef13d0d2e5a92a38c6bbe",
     "farm-voice-history.js": "498a025c0c13efcdec456101c1d61084bc88f2964025f9ec7ac7a01275dd4887",
     "farm-voice-spec.js": "933a6718034946761ebc80306b021752ef5239e3f46b0fc367c5edd4f008b42d",
     "farm-voice.js": "bfd7f0b7ebd05fe77f8ce65f967e4a0284862c8e97568d69b8fb74025dec3ad7",
@@ -82,7 +82,7 @@
     "pet-profile.js": "1a1bc7e73e35f7adbd230197faa104b78e26a97680f9bc16a31c4dbca1b6174c",
     "pets.js": "8e8bd532b178e5139cbb5a1738926b85951bf4361b5184c3a0143b8e4d899624",
     "style.css": "2f03d6b366dc66f762076d51ab365404b06704efb3e49e2a1ae66e51cfd22959",
-    "sw.js": "7dbf6a595c794a70dbe6a99824d3dd2f0849341e3243e924a1e7918f554c5dd4",
+    "sw.js": "4d83ee40e555bf442170c94b3ff26dd471797c707fb3df74c144e1ab7a6abf1d",
     "workshop.css": "18dff0814b07c605206d601f9960baca3da1531f8229ecdbd6bf86f62e3e7b83",
     "workshop.js": "fe2b7526650291dbe34a1406c7de74326fc05e2f101a4fa0d252d3e53b2b255a"
   },
