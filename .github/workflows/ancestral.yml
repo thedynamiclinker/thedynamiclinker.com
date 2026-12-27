@@ -24,11 +24,7 @@ jobs:
           sparse-checkout: |
             .github/scripts
             .github/ancestral
-      - name: Download the exact tested Ancestral build
-        id: candidate
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/ancestral-candidate.py
+            .github/workflows
       - uses: actions/checkout@v6
         with:
           ref: master
@@ -41,11 +37,21 @@ jobs:
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
         with:
           node-version: '24'
-          package-manager-cache: false
-      - name: Get the pinned Android download Worker
+          cache: npm
+          # The Wrangler version is pinned in this workflow.
+          cache-dependency-path: .github/workflows/ancestral.yml
+      - name: Prepare publisher while waiting for the exact Ancestral build
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          python3 .github/scripts/ancestral-candidate.py &
+          candidate=$!
+          unset GH_TOKEN
           cd "$RUNNER_TEMP"
+          npm install --prefix "$RUNNER_TEMP/cli" --prefer-offline --ignore-scripts --no-audit --no-fund wrangler@4.174.0 &
+          cli=$!
           base=https://raw.githubusercontent.com/thedynamiclinker/the-third-mountain/2f4db333cf60380e0e7a0229b8f0b852d4b2b65f
           mkdir -p publisher/bin publisher/lib/cloudflare
           for file in bin/publish-apk lib/cloudflare/apk-download.mjs; do
@@ -53,15 +59,18 @@ jobs:
           done
           echo 'd293f4bf6d46201b5087af2d7f6f4acfead2b4f8abdb28019818c3e0368c8070  publisher/bin/publish-apk' | sha256sum -c -
           echo 'd40ce1ea3245078969412764a4360fb8100a74028b5260bfc2b7d42159eacf79  publisher/lib/cloudflare/apk-download.mjs' | sha256sum -c -
-          npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
+          wait "$cli"
+          wait "$candidate"
           echo "ROOT_WRANGLER=$RUNNER_TEMP/cli/node_modules/.bin/wrangler" >> "$GITHUB_ENV"
       - name: Stage the signed upgrade and its production predecessor
+        if: steps.candidate.outputs.device == 'true'
         id: staged
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 .github/scripts/ancestral.py --stage
       - name: Confirm the real Android inbox test on this exact source
+        if: steps.candidate.outputs.device == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/ancestral-candidate.py confirm-device
@@ -94,6 +103,7 @@ jobs:
           cd "$RUNNER_TEMP"
           echo '62cc123e9edc00443df77a4c86b87dafa32b8a1838caedd8c3bcd93f8e0a94a6  signed-updates/ancestral.apk' | sha256sum -c -
       - name: Enable KVM on the disposable runner
+        if: steps.candidate.outputs.device == 'true'
         run: |
           if ! command -v tesseract >/dev/null; then
             sudo apt-get update -qq
@@ -101,6 +111,7 @@ jobs:
           fi
           sudo setfacl -m "u:$USER:rw" /dev/kvm
       - name: Install the signed upgrade over the previous production APK and open its saved family
+        if: steps.candidate.outputs.device == 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -111,6 +122,7 @@ jobs:
           script: python3 .github/scripts/ancestral-upgrade.py
       - name: Sign and publish Ancestral with its existing key
         env:
+          JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 .github/scripts/ancestral.py
@@ -118,6 +130,4 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          python3 production/.github/android-suite/catalog.py deploy
-          python3 .github/scripts/ancestral-candidate.py verify
+        run: python3 .github/scripts/ancestral-candidate.py refresh

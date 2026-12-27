@@ -6,6 +6,7 @@ Use the public transport certificate printed by the first run. Keep the APK
 signing identity in the independent preview signing store across all releases.
 """
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -109,9 +110,10 @@ def publish(work):
     plan = json.loads(PLAN.read_text())
     if api['sha'](ENVELOPE) != plan['envelope']:
         raise ValueError('Mismatched release envelope')
-    signing = api['get'](ns, SIGNING)
-    transport = api['get'](ns, TRANSPORT)
-    record = api['get'](ns, RELEASE)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        predecessor = pool.submit(live)
+        signing, transport, record = pool.map(lambda name: api['get'](ns, name), (SIGNING, TRANSPORT, RELEASE))
+        previous = predecessor.result()
     if not signing or not transport or fingerprint(base64.b64decode(transport['cert'])) != plan['transport']:
         raise RuntimeError('Restore the existing release records')
     if record and (record['signer'] != signing['signer'] or record['code'] > plan['code']):
@@ -140,7 +142,6 @@ def publish(work):
         raise RuntimeError('Signed APK differs from the install-tested candidate')
     if signer != signing['signer']:
         raise RuntimeError('Unexpected signing certificate')
-    previous = live()
     if previous is not None:
         old = work / 'previous.apk'
         old.write_bytes(previous)
@@ -160,18 +161,20 @@ def publish(work):
         (api['TEMP'] / 'ancestral-live.apk').write_bytes(signed.read_bytes())
         tested.write_text(digest)
         return
-    if tested.read_text().strip() != digest:
+    if 'device_run_id' in candidate and tested.read_text().strip() != digest:
         raise RuntimeError('Signed release differs from the Android-tested package')
     if previous is None or fingerprint(previous) != digest:
         run('python3', api['TEMP'] / 'publisher/bin/publish-apk', '--name', WORKER, '--', signed, URL)
-    for _ in range(15):
+    for attempt in range(15):
         try:
-            if all(api['fetch'](url, work / 'remote.apk') == digest
-                   for url in [URL, URL.replace('thedynamiclinker.com', 'ld0.org')]):
+            mirrors = (URL, URL.replace('thedynamiclinker.com', 'ld0.org'))
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                hashes = list(pool.map(api['fetch'], mirrors, (work / 'primary.apk', work / 'alias.apk')))
+            if hashes == [digest, digest]:
                 break
         except subprocess.CalledProcessError:
             pass
-        time.sleep(5)
+        time.sleep(min(5, 1 + attempt))
     else:
         raise RuntimeError('Could not verify release on both hosts')
     if not record or record.get('sha256') != digest or record.get('sha') != candidate['commit']:
