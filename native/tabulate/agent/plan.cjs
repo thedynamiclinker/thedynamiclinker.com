@@ -85,6 +85,14 @@ function validate(text,instructions){
     return plan;
   }
   const score=scoreOf(instructions);
+  if(Object.hasOwn(plan,'sample')){
+    check(Object.keys(plan).every(k=>['sample','repeat','seconds','continuous'].includes(k)));
+    check(typeof plan.sample==='string' && /^[a-zA-Z0-9 -]{1,48}$/.test(plan.sample));
+    if(plan.repeat!=null)check(Number.isInteger(plan.repeat) && range(plan.repeat,1,300));
+    if(plan.seconds!=null)check(range(plan.seconds,.01,300) && !(plan.repeat>1));
+    if(plan.continuous!=null)check(typeof plan.continuous==='boolean');
+    return plan;
+  }
   if(Object.hasOwn(plan,'voices')){
     checkDesign(plan,score.seconds);
     return plan;

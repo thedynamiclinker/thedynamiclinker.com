@@ -71,6 +71,7 @@
   }
   root.Originals={
     mic:mic,prepare:prepare,save:save,
+    saveInstrument:function(id,data){return query('put',id,data);},
     state:function(id){return cache[id]?cache[id].status:'yes';},
     // decodeAudioData may detach its input. Never pass it our only copy.
     read:function(id){

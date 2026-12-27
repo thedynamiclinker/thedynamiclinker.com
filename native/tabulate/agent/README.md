@@ -33,6 +33,8 @@ Send `POST /edit` with an Authorization bearer token and multipart form data. Bo
 
 The only upstream endpoint is [OpenAI Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create). The relay uses [GPT-Audio-1.5](https://developers.openai.com/api/docs/models/gpt-audio-1.5) with an audio input and a text response. The relay validates a response up to 32,000 bytes before forwarding it. The app checks the plan again against the recording.
 
+An instrument substitution may return `{"sample":"Tuba","repeat":3}`. The app resolves the name against local instruments and performs the edit on the device. Optional `seconds` sets a total duration in place of a repeat count.
+
 For a new sound, the model creates up to 24 layers in `voices`. Each layer can follow detected notes or attacks, run continuously or play a new sequence. The model specifies harmonics, noise, pitch, envelopes and modulation numerically. The `title` can name any sound. A `duration` up to 300 seconds can extend or shorten a clip, so a short tapping pattern can become a 20-second rhythm. Sound quality depends on the recording and the model's design. For an effect on the recording alone, the model can leave `voices` empty and apply changes such as echo, filtering, fades or reverb. The relay also accepts conventional repairs and validates legacy edits from earlier versions.
 
 A 401 indicates an invalid or missing agent token. A 403 indicates a disallowed browser origin. A 413 or 415 indicates a size or format issue. A 429 indicates capacity or provider limits. A 502 or 504 indicates an unusable response or timeout. Provider error bodies are discarded.

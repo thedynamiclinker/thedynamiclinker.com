@@ -134,6 +134,17 @@
       button(settings,'fixRefresh','Refresh connection',function(){lookup(true);},'bare');
     }
     var use,server,token,finished,api=false,apiPanel,keyBox,connect,disconnect,apiNote,sendAudio,engine,explain,shortcut;
+    // A known sample can play offline even while account discovery is pending.
+    // Honor an explicit choice of upload processing for the current edit.
+    var selectedUpload=false;
+    function localSample(){
+      if(!opts.sample || (use && use.checked) || (selectedUpload && usingApi()))return null;
+      var p=opts.sample(opts.field.value);
+      if(!p)return null;
+      // A connected rhythm editor can also supply a drum pattern or a kit.
+      if((ready || s.pending) && !usingApi() && SampleBanks[p.sample] && SampleBanks[p.sample].drum)return null;
+      return p;
+    }
     function usingApi(){return api && sendAudio && sendAudio.checked && !(use && use.checked);}
     if(opts.file && (android||apple||browser)){
       apiPanel=details(settings,'Full recording · OpenAI API');apiPanel.className='audioConnection';
@@ -148,7 +159,7 @@
       function explainEngine(){
         explain.textContent=engine.value==='render'?'Submit sends the full recording and your request. OpenAI processes the audio in a temporary workspace and returns a WAV. API and Code Interpreter charges apply. This can take several minutes.':'Submit uploads your full recording. The model analyzes it and designs an edit for this device to render. API charges apply.';
       }
-      engine.onchange=function(){put('tabulate.audio.engine',engine.value);explainEngine();state();};
+      engine.onchange=function(){selectedUpload=true;put('tabulate.audio.engine',engine.value);explainEngine();state();};
       explainEngine();
       shortcut=button(host,'connectFile','Connect for full audio',function(){
         settings.hidden=false;gear.setAttribute('aria-expanded','true');apiPanel.open=true;
@@ -166,7 +177,7 @@
           if(d.message || !!d.apiConnected!==connecting){
             apiNote.textContent=connecting?'Could not save the key. Check it and try again.':'Could not remove the key. Please retry.';
           }else{
-            api=connecting;sendAudio.checked=api;if(api)put('tabulate.audio.engine',engine.value);put('tabulate.audio.upload',api?'on':'off');
+            api=connecting;selectedUpload=connecting;sendAudio.checked=api;if(api)put('tabulate.audio.engine',engine.value);put('tabulate.audio.upload',api?'on':'off');
             apiNote.textContent=api?'Connected. Submit sends the full recording to OpenAI.':'Key removed.';
             if(api && use){use.checked=false;panel.hidden=true;}
           }
@@ -177,7 +188,7 @@
       var consent=el(apiPanel,'label',null,'choice fixAttach');
       sendAudio=el(consent,'input');sendAudio.type='checkbox';sendAudio.id='sendAudio';
       el(consent,'span','Upload audio on Submit');
-      sendAudio.onchange=function(){
+      sendAudio.onchange=function(){selectedUpload=sendAudio.checked;
         put('tabulate.audio.upload',sendAudio.checked?'on':'off');
         if(sendAudio.checked && use){use.checked=false;panel.hidden=true;}
         if(!sendAudio.checked && !ready)lookup(false);else state();
@@ -202,6 +213,7 @@
       use.onchange=function(){panel.hidden=!use.checked;state();};
     }
     var ledger=activity(host,take);
+    if(opts.sample)opts.field.addEventListener('input',state);
     function state(){
       label.hidden=!ready || !!usingApi();
       if(apiPanel){
@@ -213,9 +225,14 @@
       levels();
       if(s.busy)return;
       var direct=use && use.checked;
-      submit.disabled=!!s.pending && !direct;
+      var sample=localSample();
+      submit.disabled=!!s.pending && !direct && !sample;
+      if(sample){
+        effortLine.hidden=true;
+        if(shortcut)shortcut.hidden=true;
+      }
       status.className='sub fixStatus';
-      status.textContent=direct?'Full recording and instructions · confirm before sending':s.pending?'Checking connection…':
+      status.textContent=sample?sample.sample+' · On this device · No upload':direct?'Full recording and instructions · confirm before sending':s.pending?'Checking connection…':
         usingApi()?'OpenAI API · Uploads full recording · '+(engine.value==='render'?'Returns WAV · API + tools billed separately':'Rendered here · Billed separately'):ready?modelName+' · '+opts.description:problem || (opts.local?'On this device · No upload':'Connect an account to suggest settings.');
       if(ready)who.textContent=account.email||'Connected';
       else who.textContent=problem || ((android||apple)?'No account connected.':'');
@@ -268,11 +285,12 @@
       if(s.busy || submit.disabled)return;
       var message=opts.field.value.trim();
       if(!message){opts.field.focus();fail('Describe the change first.');return;}
-      var direct=use && use.checked,url='',upload=usingApi(),route=upload?'OpenAI API':ready?modelName:'On this device';
+      var sample=localSample();
+      var direct=use && use.checked,url='',upload=!sample && usingApi(),route=sample?'On this device · Samples':upload?'OpenAI API':ready?modelName:'On this device';
       s.progress=progress;
       var render=upload && engine.value==='render';
       if(render)route='OpenAI API · Studio render';
-      if(!direct && (ready || upload))route+=' · '+effort.options[effort.selectedIndex].text+' reasoning';
+      if(!sample && !direct && (ready || upload))route+=' · '+effort.options[effort.selectedIndex].text+' reasoning';
       if(direct){
         try{
           var parsed=new URL(server.value.trim());
@@ -293,7 +311,7 @@
         status:function(text){if(session===s)status.textContent=text;}
       };
       progress('Reading the recording…');
-      var local=opts.local && opts.local(message);
+      var local=sample || (opts.local && opts.local(message));
       function submitPlan(){
         if(!flow.active())return;
         var plan=opts.plan(message);
@@ -325,6 +343,7 @@
           progress((why?why+' ':'')+'Editing on this device.');
           apply(JSON.stringify(local),true);
         }
+        if(sample)return useLocal('');
         if(direct){
           progress('Preparing the file for confirmation…');
           opts.audio({text:finished.checked?message:message+'\n\n'+plan.rules+'\n\n'+plan.input,url:url,token:token.value},function(type,reply){

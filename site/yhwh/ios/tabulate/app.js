@@ -1337,7 +1337,7 @@
     info('Spark 40.','Point this device at the amp. For direct input, plug the amp into a computer by USB, select the Spark as its audio input and open this web app there. Or import a short recording.');
     info('Percussion.','Select it before you clap or play. Each X is one hit. Switching a melody to this view shows its rhythm. A drum take has no pitches.');
     info('Fix up.','The score uses 4/4 and rounded note lengths. Playback keeps the original timing until you change it. Choose a scale or tighten the rhythm. Restore original undoes all edits.');
-    info('Smart fix.','Describe the sound you want and tap Submit. The edit saves as a new take in History. Your connected account receives your words, notes and timing. Only the optional audio service receives the recording.');
+    info('Smart fix.','Describe the sound you want and tap Submit. The edit saves as a new take in History. Choose Instruments or name a sound. “On this device” keeps the audio here. Check the status before submitting a connected edit.');
     info('Original.','Replay or scrub through the recording. Play score lets you hear the written notes. Open Fix audio to adjust the sound yourself.');
     info('History.','Search by title, date, opening notes or key. Star favorites. Drag the dotted handle onto another take to layer both recordings, or tap it to choose a project. Use Undo or Versions to go back.');
     info('Follow the music.','The current note, fret or hit lights up as the music plays. Scroll the score to look around, then tap Resume to catch up. Tap Follow to switch automatic scrolling on or off.');

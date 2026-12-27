@@ -137,3 +137,6 @@
 #body .fixEffort select{margin:0;width:auto;max-width:65%;min-height:41px;padding:4px 8px;background:transparent;border:none;color:#234c40;font-weight:600}
 #body #connectFile{margin:0 0 8px;min-height:40px;padding:3px 0;font-size:14px;color:#355b4c}
 #body .fixEffort[hidden],#body #connectFile[hidden]{display:none}
+#body .localInstruments select,#body .localInstruments input{box-sizing:border-box;display:block;width:100%;max-width:100%;margin:0 0 8px;padding:9px;border:1px solid #bbb6a8;border-radius:8px;background:#fffcf3;font:inherit}
+#body .localInstruments summary{padding:9px 0}
+#body .localInstruments .sub{font-size:13px;line-height:1.4}

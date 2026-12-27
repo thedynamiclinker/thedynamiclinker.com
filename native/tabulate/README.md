@@ -144,6 +144,22 @@ and tap **Submit**. Try “Play this melody on a school recorder” or “Turn
 my taps into a hi-hat and extend it to 20 seconds.” The starting notation
 mode can be Sheet music even for taps. **Try an idea** has example prompts.
 
+For instrument changes, try “Replace my voice with a real tuba. Keep the
+notes and timing. Make it three times as long.” Tabulate finds the pitch,
+attack and accent of each note in a single sung, hummed or played line.
+It plays samples at those times, varying the articulation and take where
+available. The voice is removed. A repeat keeps the opening and closing
+rests. Add “continuously” to join the musical phrases. **Instruments** lists
+the banks and lets you import and name a note or a percussion hit. See
+[recordings and credits](samples/README.md).
+
+When the status shows **On this device · No upload**, no account or API
+key is needed. Instruments outside their recorded range are transposed
+and can sound less natural. Complex mixes can yield incorrect notes.
+For more involved requests a connected model can select an instrument
+or design an approximation. Explicit third-party or API upload choices
+in the current edit still apply.
+
 The model can design a sound with its own spectrum, shaped noise, pitch
 changes, envelopes, effects, event sequences and layers. Sound names are
 free text. The app also offers conventional cleanup and note correction.
@@ -202,6 +218,7 @@ Copy it into an empty web directory for local checks, as CI does.
 ```sh
 cp -R ../../site/yhwh/ios/tabulate web
 node tests/pitch.js
+node tests/phrase.cjs
 node tests/music.cjs
 node tests/score.cjs
 node tests/duet.cjs
@@ -238,6 +255,7 @@ node tests/smart-save.cjs
 node tests/connected.cjs
 node tests/instant.cjs
 node tests/design.cjs
+node tests/samples.cjs
 node tests/drag-project.cjs
 node tests/wave-return.cjs
 # Android SDK platform and build tools 35

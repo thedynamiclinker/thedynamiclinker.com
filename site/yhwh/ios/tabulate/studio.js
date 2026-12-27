@@ -255,6 +255,7 @@
     function check(ok){if(!ok)throw Error('This plan contains an unsupported edit or a value outside the recording.');}
     function valid(n,a,b){return typeof n==='number' && isFinite(n) && n>=a && n<=b;}
     check(data && typeof data==='object' && !Array.isArray(data));
+    if(data.sample!=null)return Instruments.parse(data);
     if(data.unsupported)throw Error('No design returned');
     if(Array.isArray(data.voices)){
       var design=SoundDesign.parse(data,config.take.audioLength);
@@ -315,11 +316,13 @@
     request.placeholder='Describe a sound or an edit…';
     if(config.prompt!=null)request.value=config.prompt;
     else if(take.demo)request.value='Reduce the talking from 21 to 27 seconds. Keep the piano sounding natural.';
+    var instruments=Instruments.mount(box,request,config.audio);
     var suggestions=el(box,'details',null,'fixIdeas');el(suggestions,'summary','Try an idea');
     var examples=el(suggestions,'div',null,'fixExamples');
     function suggestion(name,instruction){
       action(examples,name,function(){request.value=instruction;suggestions.open=false;request.dispatchEvent(new Event('input'));},'bare');
     }
+    suggestion('Tuba','Replace my voice with a real tuba. Keep the notes and timing.');
     suggestion('Flute','Make this sound like a flute.');
     suggestion('20 s hi-hat','Make this sound like a hi-hat and extend it to 20 seconds.');
     suggestion('Hi-hat','Make this sound like a hi-hat.');
@@ -340,6 +343,7 @@
     function prepare(message,local){
       prepared=config;hits=null;
       return read().then(function(buffer){
+        if(local && local.sample && !config.drums && !/\b(?:ta[pb]s?|tapping|claps?|knocks?)\b/i.test(message))return;
         var voice=local && local.drum, percussion=(local && local.percussion) || (voice && !/^(original|bass|guitar|piano|strings)$/.test(voice));
         var taps=QuickFix.taps(message), empty=config.part && !config.part.notes.length;
         if((!config.drums && (taps || percussion)) || empty){
@@ -355,11 +359,12 @@
       resume:function(text){config.prompt=text;ask(config);},
       description:'Musical analysis · Audio stays here',
       file:function(wav){return SoundDesign.inputAudio(take,clip,encode,wav);},
-      local:function(message){return QuickFix.plan(message,take.audioLength)||SoundDesign.fallback(message,take.audioLength);},
-      lock:function(busy){suggestions.hidden=busy;},
+      sample:function(message){return Instruments.plan(message);},
+      local:function(message){return Instruments.plan(message)||QuickFix.plan(message,take.audioLength)||SoundDesign.fallback(message,take.audioLength);},
+      lock:function(busy){instruments.hidden=suggestions.hidden=busy;},
       audio:function(req,done){attach(take,progress,req,done);},
       plan:function(message){
-        var rules=SoundDesign.instructions;
+        var rules=SoundDesign.instructions+'\nFor a simple instrument substitution, prefer a recorded sample by returning {"sample":"instrument name"} with optional repeat (integer total passes), seconds (instead of repeat) or continuous (boolean). Preserve notes and timing. Match names even in other languages. If absent, design an approximation with voices and describe it as synthesized. Available samples include '+Object.keys(SampleBanks).join(', ')+'.';
         var requestedDuration=SoundDesign.duration(message);
         var tracks=prepared.part?prepared.part.notes:score(config).notes.sort(function(a,b){return a.start-b.start;});
         var accents=SoundDesign.dynamics(clip,tracks);
@@ -375,28 +380,44 @@
         return {rules:rules,input:JSON.stringify(data),apply:function(reply,receipt,flow,local,service){
           var delivered=service && typeof reply==='string' && reply.indexOf('data:audio/wav;base64,')===0;
           var plan=delivered?{options:{from:0},changes:[],description:'Received a finished WAV from your service.'}:parse(reply,prepared), o=plan.options;
-          if(!delivered && !o.design && local && local.drum && local.drum!=='original' && (o.drum!==local.drum || !o.mix))throw Error('Wrong sound');
+          if(!delivered && !o.design && !o.samplePlan && local && local.drum && local.drum!=='original' && (o.drum!==local.drum || !o.mix))throw Error('Wrong sound');
           if(o.drum && !o.mix)throw Error('No replacement requested');
-          if(!delivered && !o.design && !o.drum && !o.noise && o.gain===1 && !o.pitch && !o.timing && !o.piano && !plan.changes.length)
+          // A connected editor may return the legacy name for a straight
+          // instrument change. Preserve custom patterns, blends and FX.
+          if(local && local.sample && o.drum && sounds[o.drum]===local.sample &&
+             o.mix===1 && !(o.pitches||[]).length && !o.noise && o.gain===1 &&
+             !o.pitch && !o.timing && !o.piano && o.from===0 && o.to===take.audioLength){
+            var sampled=Instruments.parse(local);
+            sampled.description=plan.description||sampled.description;
+            plan=sampled;o=sampled.options;
+          }
+          if(!delivered && !o.design && !o.samplePlan && !o.drum && !o.noise && o.gain===1 && !o.pitch && !o.timing && !o.piano && !plan.changes.length)
             throw Error('Empty edit');
           if(local && local.drum==='original' && o.drum)throw Error('Unexpected replacement');
-          if(o.design){
+          if(o.samplePlan){
+            o.taps=!!config.drums || /\b(?:ta[pb]s?|tapping|claps?|knocks?)\b/i.test(message);
+            o.useScore=!!config.drums || !!take.parts || !!(config.part && config.part.notes.some(function(n,i){
+              var raw=config.part.raw[i];
+              return !raw || n.midi!==raw.midi || Math.abs(n.start-raw.start)>.002 || Math.abs(n.duration-raw.duration)>.002;
+            }));
+          }else if(o.design){
             if(requestedDuration && !plan.hasLength){o.design.duration=requestedDuration;o.to=requestedDuration;}
             if(o.design.voices.length && !tracks.length && !attacks.length && o.design.voices.every(function(v){return typeof v.events==='string' && v.events!=='once';}))throw Error('Specify events');
             o.mode=take.mode;
           }else if(!delivered && requestedDuration && Math.abs(requestedDuration-take.audioLength)>.01)throw Error('Missing requested length');
           receipt.summary=plan.description;
           config.prompt=message;
-          var label=delivered?'Studio edit':o.design?plan.title:o.drum?sounds[o.drum]:plan.changes.length?'Note edit':o.noise?'Noise reduced':o.gain!==1?'Volume edit':'Edited';
+          var label=delivered?'Studio edit':o.design||o.samplePlan?plan.title:o.drum?sounds[o.drum]:plan.changes.length?'Note edit':o.noise?'Noise reduced':o.gain!==1?'Volume edit':'Edited';
           var work=score(config);
           if(plan.changes.length){work.notes=plan.notes;o.notes=plan.notes;}
           if(o.drum){o.percussion=prepared.drums;o.hits=hits||undefined;}
           o.cancelled=function(){return !flow.active();};
           o.onProgress=function(f){flow.status('Making your copy · '+Math.round(100*f)+'%');};
-          flow.progress(o.design||o.drum?'Making your recording…':'Editing a copy…');
+          flow.progress(o.samplePlan?'Matching your notes to '+label+'…':o.design||o.drum?'Making your recording…':'Editing a copy…');
           Promise.resolve().then(function(){
             if(!flow.active())return;
             if(delivered)return finishedWave(ac,reply,o,prepared.drums);
+            if(o.samplePlan)return Instruments.render(ac,clip,o.samplePlan,accents,SoundDesign.dynamics(clip,attacks),o);
             if(o.design)return SoundDesign.render(ac,clip,o.design,accents,SoundDesign.dynamics(clip,attacks),o);
             return o.drum?DrumFix.render(ac,clip,prepared.part.notes,o):Repair.render(ac,clip,work.raw,work.notes,o);
           }).then(function(out){
@@ -413,8 +434,8 @@
             },function(){
               if(flow.active())flow.fail('Could not save a new recording. Free up some space and try again. Your original is safe.');
             });
-          }).catch(function(){
-            if(flow.active())flow.fail(delivered?'The returned WAV could not be used. Check its format and length.':o.drum?'No clear hits in this section. Try a recording with distinct taps.':'Could not edit this recording. Try a shorter passage.');
+          }).catch(function(err){
+            if(flow.active())flow.fail(err.userMessage || (o.samplePlan?'Could not render those samples. Try a shorter, single-line recording.':delivered?'The returned WAV could not be used. Check its format and length.':o.drum?'No clear hits in this section. Try a recording with distinct taps.':'Could not edit this recording. Try a shorter passage.'));
           });
         }};
       }
@@ -489,6 +510,7 @@
     var choices=el(host,'div',null,'row fixListen');
     var open=action(choices,'Open take',function(){config.openCopy(item);});open.id='openEdit';
     var exportFile=action(choices,'Export WAV',function(){stop(v);deliver(encode(out,false),'wav',label.replace(/[^A-Za-z0-9_-]+/g,'-'),host);});exportFile.id='saveWav';
+    if(options.samplePlan)el(card,'span',Instruments.parse(options.samplePlan).description);
     var note=receipt.local?'Edited on this device. ':'';
     el(host,'p',note+'Your original is still in History.','sub');
     Smart.activity(host,item,receipt);
