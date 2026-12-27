@@ -14,6 +14,7 @@ from zipfile import is_zipfile
 
 
 BUNDLE_IDS = {
+    "tabulate": "org.ld0.tabulate",
     "yhwh-mobile": "org.rootenterprise.yhwhmobile",
     "yhwh-health": "org.ld0.yhwh-health",
     "yhwh-weather": "org.ld0.yhwh-weather",

@@ -5,6 +5,7 @@ Use an active LD Apple Developer team and the registered family iPhones.
 
 | App key | Xcode project or source | Bundle ID |
 | --- | --- | --- |
+| tabulate | Hub `native/tabulate/ios` and `site/yhwh/ios/tabulate` | org.ld0.tabulate |
 | touchris-2 | Hub: `site/yhwh/ios/TouchRis2-Xcode.zip`, scheme TouchRis2 | org.ld0.lanternduel |
 | ancestral | `new-human-shell/ancestral`, ios/Ancestral.xcodeproj, scheme Ancestral | org.rootenterprise.ancestral |
 | yhwh-mobile | `new-human-shell/yhwh-mobile` | org.rootenterprise.yhwhmobile |
