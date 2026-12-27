@@ -312,20 +312,6 @@
     }
     return s+(a.dot ? dot(10,15,1.7):'');
   }
-  // A barline ends a trailing silence. Before the next note count whole
-  // skipped beats, but spell out subdivisions and completely silent bars.
-  function silence(a,m,trailing) {
-    var ticks='', wholeBeats=a.beat%4===0 && a.len%4===0;
-    var optional=a.len!==16 && (trailing || wholeBeats);
-    if (optional && !trailing) {
-      for (var beat=a.beat;beat<a.beat+a.len;beat+=4) {
-        var x=m.beatX[beat];
-        ticks+=line(x,14,x,26,1.5);
-      }
-      ticks='<g class="silent-beats" opacity="0.55">'+ticks+'</g>';
-    }
-    return ticks+'<g class="rest'+(optional?' optional-rest':'')+'">'+g(a.x,0,rest(a))+'</g>';
-  }
   function note(a) {
     var y=a.y, sign=a.up?1:-1, s='', whole=a.len===16;
     for (var v=-10;v>=y;v-=10) s+=line(-10,v,10,v,1.2);
@@ -407,19 +393,10 @@
         m.left=x;
         x+=m.lead;
         m.end=x+m.width+surplus;
-        var stretch=(m.end-x-20)/m.content, cursor=x+10, prev=0;
-        m.beatX=[];
+        var stretch=(m.end-x-20)/m.content, cursor=x+10;
         m.columns.forEach(function(c) {
-          var t=c.items[0].beat, at=cursor+c.pad+2;
-          // Another part can subdivide a long rest. Use its actual column
-          // positions and interpolate only between adjacent onsets.
-          for (var j=prev+1;j<t;j++) {
-            if (j%4===0) m.beatX[j]=m.beatX[prev]+(at-m.beatX[prev])*(j-prev)/(t-prev);
-          }
-          m.beatX[t]=at;
-          prev=t;
           c.items.forEach(function(a) {
-            a.x=a.p || a.len!==16 ? at : (x+m.end)/2;
+            a.x=a.p || a.len!==16 ? cursor+c.pad+2 : (x+m.end)/2;
           });
           cursor+=c.width*stretch;
         });
@@ -486,10 +463,12 @@
           }
           if (!m.i) base+=g(x+42,1,four+g(0,20,four));
           x+=m.lead;
-          var last=b.items.length-1;
-          while (last>=0 && !b.items[last].p) last--;
           b.items.forEach(function(a,i) {
-            if (!a.p) { base+=silence(a,m,i>last); return; }
+            // Keep every time slot for alignment. Only draw a rest when requested.
+            if (!a.p) {
+              if (api.showAllRests) base+='<g class="rest">'+g(a.x,0,rest(a))+'</g>';
+              return;
+            }
             var p=a.p, next=b.items[i+1], id=a.id;
             var group=g(a.x,0,note(a));
             var dir=a.up ? 1:-1;
@@ -526,8 +505,6 @@
     el.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" class="engraved" width="100%" height="'+Math.ceil(top)+
       '" viewBox="0 0 '+width+' '+Math.ceil(top)+'" style="display:block;width:100%;height:auto;stroke:none;stroke-linecap:butt;margin:0;background:#fffcf3;color:#222b27;fill:currentColor">'+
       '<style>.engraved .tone.playing{color:#ba3d24;fill:#ba3d24}'+
-      '.engraved .optional-rest,.show-all-rests .engraved .silent-beats{display:none}'+
-      '.show-all-rests .engraved .optional-rest{display:inline}'+
       '@media (hover:hover){.clef-choice:hover .clef-hit{fill:#ba3d241a}}</style>'+staff+tones+'</svg>';
     function activate(e) {
       var t=e.target;
@@ -550,7 +527,7 @@
     el.onclick=onEdit || onClef ? activate:null;
     el.onkeydown=onEdit || onClef ? function(e){if(e.key==='Enter'||e.key===' ') activate(e);} : null;
   }
-  var api={render:render,xml:xml,duet:duet,duetXml:duetXml,multi:multi,multiXml:multiXml,clefIcon:clefIcon};
+  var api={showAllRests:false,render:render,xml:xml,duet:duet,duetXml:duetXml,multi:multi,multiXml:multiXml,clefIcon:clefIcon};
   if (typeof module==='object' && module.exports) module.exports=api;
   else root.Score=api;
 }(this));

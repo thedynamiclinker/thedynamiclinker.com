@@ -89,29 +89,43 @@ async function main() {
     // Two missed beats, an empty bar, a delayed entrance and an eighth rest.
     const notes=Tab.fit([[0,.5],[1.5,.125],[4.5,.25],[5,.25]].map(([start,duration])=>({midi:64,start,duration})));
     await page.goto(page.url()+'#sheet.120.'+Tab.encode(notes));
-    await page.locator('#score .silent-beats').first().waitFor({state:'attached'});
-    const display=()=>page.locator('#score').evaluate(s=>{
-      const visible=selector=>[...s.querySelectorAll(selector)].filter(n=>n.getBoundingClientRect().height>0).length;
-      return [visible('.rest'),visible('.silent-beats path')];
-    });
+    await page.getByText('4 notes',{exact:true}).waitFor();
+    const rests=page.locator('#score .rest');
+    const preview=page.locator('#restPreview .rest');
     const heads=()=>page.locator('#score .tone').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
     const before=await heads();
     assert.equal(before.length,4);
-    assert.deepEqual(await display(),[2,3]);
+    assert.equal(await rests.count(),0);
     await page.tap('#settings');
     assert.equal(await page.isChecked('#showAllRests'),false);
+    assert.equal(await preview.count(),0);
     await page.tap('#showAllRests');
+    assert.equal(await preview.filter({visible:true}).count(),2);
+    assert.equal(await rests.count(),8);
     await page.tap('#close');
-    assert.deepEqual(await display(),[8,0]);
+    assert.equal(await rests.filter({visible:true}).count(),8);
     assert.deepEqual(await heads(),before);
     await page.reload();
-    assert.deepEqual(await display(),[8,0]);
+    assert.equal(await rests.filter({visible:true}).count(),8);
     await page.tap('#settings');
     assert.equal(await page.isChecked('#showAllRests'),true);
     await page.tap('#showAllRests');
+    assert.equal(await preview.count(),0);
+    assert.equal(await rests.count(),0);
     await page.tap('#close');
     await page.reload();
-    assert.deepEqual(await display(),[2,3]);
+    assert.equal(await rests.count(),0);
+    // Previously, a bar with only eighth rests looked identical in both modes.
+    const eighths=Tab.fit([0,.5,1,1.5].map(start=>({midi:67,start,duration:start===1.5 ? .5 : .25})));
+    await page.goto(page.url().split('#')[0]+'#sheet.120.'+Tab.encode(eighths));
+    await page.locator('#tone3[aria-label*="G4"]').waitFor();
+    assert.equal(await rests.count(),0);
+    await page.tap('#settings');
+    await page.getByText('Show all rests',{exact:true}).tap();
+    assert.equal(await rests.filter({visible:true}).count(),3);
+    await page.tap('#showAllRests');
+    assert.equal(await rests.count(),0);
+    await page.tap('#close');
     assert.deepEqual(errors,[]);
     console.log('Passed local bilingual preferences, display widths, scale playback, help, and unchanged editor controls.');
   } catch(e) {

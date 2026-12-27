@@ -52,6 +52,23 @@ render(dense,'percussion',265);
 const gapped = [note(60,7,.01),note(60,7.01,.01),note(60,12,.1)];
 assert.match(inspect(gapped,'sheet',3),/<rest measure="yes"/);
 render(gapped,'percussion');
+// Hidden rests must be absent from the SVG, including full bars, offbeat
+// entrances and silent parts. Every pause still goes into MusicXML.
+{
+  const tracks=[{id:'drums',mode:'percussion',notes:gapped},
+    {id:'voice',notes:[note(67,7.25,.125),note(68,7.5,.5)]},{id:'bass',notes:[]}];
+  const xml=Score.multiXml(tracks,120), el={clientWidth:285};
+  const draw=()=>{Score.multi(el,tracks,120);return el.innerHTML;};
+  const compact=draw();
+  assert.doesNotMatch(compact,/class="rest"|silent-beats/);
+  assert.match(xml,/<rest measure="yes"/);
+  Score.showAllRests=true;
+  const full=draw();
+  assert.equal(full.match(/class="rest"/g).length,xml.match(/<rest[ /]/g).length);
+  assert.equal(Score.multiXml(tracks,120),xml);
+  Score.showAllRests=false;
+  assert.equal(draw(),compact);
+}
 const across = [note(64,4,8)];
 assert.equal((inspect(across,'sheet',4).match(/<tie type="start"/g)||[]).length,3);
 render(across);

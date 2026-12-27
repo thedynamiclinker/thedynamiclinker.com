@@ -24,8 +24,8 @@
   }
   var bridge = window.TabulateAndroid || (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tabulate);
   var storageKey = 'tabulate.v1', state = {serial:0,takes:[]}, saved = true;
-  var restKey='tabulate.showAllRests', pageClasses=document.documentElement.classList;
-  try {pageClasses.toggle('show-all-rests',localStorage.getItem(restKey)==='on');} catch(ignore) {}
+  var restKey='tabulate.showAllRests';
+  try {Score.showAllRests=localStorage.getItem(restKey)==='on';} catch(ignore) {}
   var take, previous, busy = '', recording, webInput, generation = 0, stopping = false;
   var sound, playback, speed = 1, lastFocus, dirty = false;
   var wave = $('wave'), ctx = wave.getContext('2d'), levels = [], latest, ticks = 0;
@@ -1462,16 +1462,28 @@
     box.appendChild(label);
     box.appendChild(elem('p','Only the music scrolls. You can always move around the page.','sub'));
     var restLabel=elem('label',undefined,'choice'), rests=elem('input');
-    rests.type='checkbox';rests.id='showAllRests';rests.checked=pageClasses.contains('show-all-rests');
+    rests.type='checkbox';rests.id='showAllRests';rests.checked=Score.showAllRests;
+    var preview=elem('div');
+    preview.id='restPreview';
+    preview.setAttribute('aria-hidden','true');
+    function previewRests(){
+      // Show the same one-bar example even when the current take has no gaps.
+      Score.render(preview,[{midi:67,start:0,duration:0.25},{midi:71,start:0.5,duration:0.5},
+        {midi:69,start:1.5,duration:0.5}],120,null,'sheet',{prefix:'restPreview-'});
+    }
     rests.onchange=function(){
-      pageClasses.toggle('show-all-rests',rests.checked);
+      Score.showAllRests=rests.checked;
+      previewRests();
+      if (!guitar && !$('studioView').hidden) sheet(false);
       try {localStorage.setItem(restKey,rests.checked?'on':'off');}
       catch(ignore) {status('Rest display changed for this session. Device storage is unavailable.',true);}
     };
     restLabel.appendChild(rests);
     restLabel.appendChild(elem('span','Show all rests'));
     box.appendChild(restLabel);
-    box.appendChild(elem('p','With this off, a short tick marks each silent beat before a note. Blank space at the end of a bar means silence.','sub'));
+    box.appendChild(elem('p','When off, gaps stay blank. Playback and MusicXML keep the timing.','sub'));
+    box.appendChild(preview);
+    previewRests();
     box.appendChild(btn('ChatGPT account',function(){$('account').click();}));
     box.appendChild(btn('Tutorials',function(){close();Tour.lessons();}));
     box.appendChild(btn('Guided tour',function(){close();Tour.start();}));
