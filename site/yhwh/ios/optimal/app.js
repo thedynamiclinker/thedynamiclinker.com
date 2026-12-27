@@ -194,6 +194,7 @@ function designPanel(){
   spread(btn('open',icon('open')+' Open image'),btn('layout',icon('tile')+' Arrange repeat'))+
   btn('help','Find a tool','tool-help link')+
   '<details id="design-options"><summary>Samples and settings</summary>'+
+  btn('poms','<img src="midnight-poms.png" width="44" height="44" alt=""> Midnight Poms','full')+
   spread(btn('ice','Ice Plum'),btn('angora','Angora Rabbit'))+
   spread(btn('study','Line study'),btn('new','Blank tile'))+
   block(row(title('Mill settings'),btn('spec','Set sizes','link'))+
@@ -511,6 +512,7 @@ function menu(){
   line('Start fresh','Create an empty design',btn('new','New'))+
   line('Ice Plum','Original 35 cm repeat',btn('ice','Open'))+
   line('Angora Rabbit','Angora rabbits, carrots and timothy hay',btn('angora','Open'))+
+  line('Midnight Poms','Tiny Pomeranians among stars and flowers',btn('poms','Open'))+
   line('Plum study','Practice with line art',btn('study','Try'))+
   btn('help','Find a tool','full')+
   hint('Save an editable copy to keep this design when you start another.'))
@@ -552,6 +554,7 @@ function act(key){
   case 'study':hide();busy('Opening the drawing…',async()=>renderLayout({name:'Plum study',image:await IO.picture('line.svg'),study:true}));break;
   case 'ice':hide();busy('Restoring Ice Plum…',async()=>loadProject(await IO.ice()));break;
   case 'angora':hide();busy('Opening Angora Rabbit…',async()=>loadProject(await IO.angora()));break;
+  case 'poms':hide();busy('Opening Midnight Poms…',async()=>loadProject(await IO.midnightPoms()));break;
   case 'new':startBlank();break;
   case 'help':help();break;
   case 'my-tools':hide();Workshop.openTools();break;
@@ -605,6 +608,9 @@ $('more').onclick=$('brand').onclick=menu;$('save').onclick=()=>download('optima
  try{
   let initial=null;
   try{initial=IO.draft()}catch(e){message('The saved draft could not be read. Opening the example.')}
+  if(!initial&&new URLSearchParams(location.search).get('sample')==='midnight-poms'){
+   try{initial=await IO.midnightPoms()}catch(e){message('Midnight Poms could not load. Opening Angora Rabbit instead.')}
+  }
   loadProject(initial||await IO.angora(),false)
  }catch(e){
   fail(e);loadProject(Project.newProject({w:600,h:600,a:new Uint8Array(360000).fill(1),palette:Engine.palette},'Untitled'),false);

@@ -56,6 +56,18 @@ const IO=(()=>{
     return Fabric.scale(i,Math.max(1,Math.round(i.naturalWidth*f)),Math.max(1,Math.round(i.naturalHeight*f)));
    }finally{if(src.startsWith('blob:'))URL.revokeObjectURL(src)}
  }
+ async function midnightPoms(){
+   const tile=await picture('midnight-poms.png');
+   const pixels=tile.getContext('2d').getImageData(0,0,tile.width,tile.height);
+   const motif=Trace.convert(pixels,{mode:'color',colors:4,clean:0});
+   // Four sets of nine small dogs in the standard 35 cm wrap repeat.
+   const art=Trace.layout(motif,{w:2*motif.w,h:2*motif.h,columns:2,rows:2});
+   const p=Project.newProject(art,'Midnight Poms');
+   p.warp=art.palette[0];p.warpSpec='Deep spruce';
+   p.weft=art.palette[3];p.weftSpec='Warm cream';
+   p.notes='Keep the 36 small Pomeranians per 35 cm square. Please check the eyes, pale muzzles and stars on a woven swatch. The four artwork colors mark weave regions for two yarns.';
+   return p;
+ }
  async function angora(){
    const tile=await picture('optimal-angora-repeat.png');
    const pixels=tile.getContext('2d').getImageData(0,0,tile.width,tile.height);
@@ -93,5 +105,5 @@ const IO=(()=>{
    try{return {image:await picture(file),name}}
    catch(e){throw Error('Use a photo, PNG, JPEG, WebP, SVG, an indexed TIFF, a 1-bit weave BMP or a saved .optimal project.')}
  }
- return {save,open,picture,draft,setDraft,ice,angora,output,png};
+ return {save,open,picture,draft,setDraft,ice,angora,midnightPoms,output,png};
 })();
