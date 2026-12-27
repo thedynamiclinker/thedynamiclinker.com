@@ -11,7 +11,8 @@ const Tab = require('../web/tab.js');
 // Deliberately different harmonics on each side, with leading/trailing silence.
 // The imported stereo file must survive the mono analysis path intact.
 function recording(rate, channels, pitches) {
-  const bytes = Buffer.alloc(44 + 2 * channels * rate * 2);
+  const frames = Math.round(rate * Math.max(2, .2 + .6 * pitches.length));
+  const bytes = Buffer.alloc(44 + 2 * channels * frames);
   bytes.write('RIFF');
   bytes.writeUInt32LE(bytes.length - 8, 4);
   bytes.write('WAVEfmt ', 8);
@@ -69,9 +70,9 @@ async function checkFile(page, take, wav) {
   assert.ok(match, 'The persisted WAV should match the input byte for byte');
 }
 
-async function playOriginal(page, wav) {
+async function playOriginal(page, wav, trigger = page.locator('#original')) {
   await page.evaluate(() => {window.lastBuffer = null;});
-  await page.click('#original');
+  await trigger.click();
   await page.waitForFunction(() => window.lastBuffer && document.querySelector('#original').getAttribute('aria-pressed') === 'true');
   // Compare every sample reaching playback. A synth recreation would have the
   // right pitches but different harmonics, silence and channel balance.
@@ -92,6 +93,24 @@ async function playOriginal(page, wav) {
   assert.equal(result, 'OK');
 }
 
+async function openRecorder(page) {
+  await page.addInitScript(() => {
+    window.commands = [];
+    if (!localStorage.getItem('browserMode')) window.TabulateAndroid = {postMessage:value => window.commands.push(value)};
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      window.lastBuffer = this.buffer;
+      return start.apply(this, args);
+    };
+  });
+  await page.goto(pathToFileURL(path.resolve(__dirname, '../web/index.html')).href);
+  return page.evaluate(async () => {
+    const audio = new AudioContext();
+    await audio.close();
+    return audio.sampleRate;
+  });
+}
+
 async function run() {
   const browser = await chromium.launch({executablePath:process.env.CHROME_PATH || undefined});
   const page = await browser.newPage({viewport:{width:360,height:760}, isMobile:true, hasTouch:true});
@@ -100,22 +119,8 @@ async function run() {
   page.on('pageerror', e => errors.push(e.message));
   const button = name => page.locator('#panel').getByRole('button', {name});
   try {
-    await page.addInitScript(() => {
-      window.commands = [];
-      if (!localStorage.getItem('browserMode')) window.TabulateAndroid = {postMessage:value => window.commands.push(value)};
-      const start = AudioBufferSourceNode.prototype.start;
-      AudioBufferSourceNode.prototype.start = function (...args) {
-        window.lastBuffer = this.buffer;
-        return start.apply(this, args);
-      };
-    });
-    await page.goto(pathToFileURL(path.resolve(__dirname, '../web/index.html')).href);
+    const rate = await openRecorder(page);
     assert.ok(await page.locator('#original').isHidden(), 'The example has no recording');
-    const rate = await page.evaluate(async () => {
-      const audio = new AudioContext();
-      await audio.close();
-      return audio.sampleRate;
-    });
     const mic = recording(rate, 1, [60, 62, 64]);
     const stereo = recording(rate, 2, [67, 69, 71]);
     await page.click('#record');
@@ -214,4 +219,5 @@ async function run() {
     await browser.close();
   }
 }
-run().catch(error => {console.error(error); process.exitCode = 1;});
+module.exports = {openRecorder, recording, capture, saved, checkFile, playOriginal};
+if (require.main === module) run().catch(error => {console.error(error); process.exitCode = 1;});

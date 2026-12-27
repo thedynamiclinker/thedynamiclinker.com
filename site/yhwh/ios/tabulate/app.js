@@ -108,7 +108,8 @@
   } catch (ignore) {}
   function store() {
     try { localStorage.setItem(storageKey,JSON.stringify(state,function(k,v){return this.parts && k==='notes'?undefined:v;})); saved = true; }
-    catch (e) { saved=false; status('Storage unavailable. Share this take before closing.',true); }
+    catch (e) { saved=false; status('Storage unavailable. Export this take before closing.',true); }
+    if(take)TakeHistory.refresh();
   }
   function remember() {
     var idx = state.takes.indexOf(take);
@@ -166,6 +167,7 @@
     $('parts').hidden=!take.parts;
     $('settings').disabled=$('demo').disabled=!!busy;
     displayAudio();
+    updateStyle();
     Tour.update(take,busy);
     if (take.parts) ['both','voice','guitar'].forEach(function(part){
       $(part+'Part').setAttribute('aria-pressed',String(part===take.part));
@@ -178,7 +180,7 @@
     if (recording && total>32) notes=notes.slice(-32);
     var columns = Math.min(16, Math.max(5,Math.floor((tab.clientWidth-36)/34)));
     tab.textContent = '';
-    $('kind').textContent = take.demo?'Moonlight Sonata':take.title;
+    $('kind').textContent = take.demo && /^Take \d+$/.test(take.title)?'Moonlight Sonata':take.title;
     $('count').textContent = total + (drums?(total===1?' hit':' hits'):(total===1?' note':' notes'));
     $('meta').textContent = guitar ? 'Standard · E A D G B e' : '4/4 · '+(take.bpm || 100)+' BPM';
     $('hint').textContent = busy ? (drums?'Listening for hits':'Listening for a melody') : drums?'Tap an X to edit.': 'Tap to edit · Drag to sing a fix';
@@ -237,6 +239,7 @@
     take = item;
     $('seek').value=0;
     if (item.parts) selectPart(item,item.part||'both');
+    TakeHistory.refresh();
     $('tab').scrollTop = 0;
     sheet();
     $('time').textContent = clock(take.length);
@@ -258,6 +261,7 @@
     $('account').disabled=$('single').disabled=$('mixed').disabled=!!mode;
     $('sheetMode').disabled=$('guitarMode').disabled=$('rhythmMode').disabled=!!mode;
     document.body.className = mode ? 'live' : '';
+    $('recent').hidden=!!mode || !state.takes.length;
     $('takes').disabled=$('share').disabled=$('play').disabled=$('import').disabled=$('speed').disabled=$('help').disabled=!!mode;
     $('record').disabled=false;
     $('recLabel').textContent=mode==='record' ? 'Stop' : (mode ? 'Cancel' : 'Record');
@@ -635,37 +639,63 @@
     voice.connect(gain); gain.connect(master);
     voice.start(when);voice.stop(when+length+0.02);
   }
+  function updateStyle(){
+    $('performance').hidden=!!busy || !take.notes.length;
+    $('soundName').textContent=Guide.term(PerformancePlayer.name(take.style));
+    $('instruments').hidden=!take.project;
+    $('styleCaption').hidden=!!take.project;
+    $('styleCaption').textContent=Guide.term('Playback style');
+    $('instruments').textContent=(take.layers&&take.layers.length?'+'+take.layers.length+' ':'+ ')+Guide.term('Instrument');
+  }
+  function changeSound(item,label,action) {
+    if(item.project)checkpoint(item,label);
+    action();
+    if(item.id) {
+      store();
+      if(!saved && item.project){applyVersion(item,item.revisions.shift());status('Storage full. Your project has not changed.',true);}
+    }
+    updateStyle();
+  }
+  PerformancePlayer.init({list:function(){return state.takes;},select:select,dialog:dialog,
+    close:close,pluck:pluck,play:play,project:makeProject,change:changeSound});
+  $('instrument').onclick=function(){if(!busy)PerformancePlayer.picker(take);};
+  $('instruments').onclick=function(){if(!busy)PerformancePlayer.layers(take);};
   function play() {
     if (playback) return silence();
     stopOriginal();
     var notes=take.notes;
     if (busy || !notes.length) return;
     try {
-      var ac=audio(), master=ac.createGain();
-      master.connect(ac.destination);
-      var finishTime=endTime(notes), p=playback={master:master,lit:[]}, base=ac.currentTime+0.06, origin=notes[0].start, next=0, current=-1;
+      var ac=audio(), mix=PerformancePlayer.plan(take,combined()?'both':view());
+      var master=PerformancePlayer.output(ac,mix), events=mix.events;
+      var p=playback={master:master,lit:[]}, base=ac.currentTime+.22, next=0, current=0;
+      var until=Object.create(null);
       $('source').textContent='Playback';$('playLabel').textContent='Stop';
       $('playIcon').firstChild.setAttribute('d','M5 5H19V19H5Z');
       function step(){
-        var t=origin+(ac.currentTime-base)*speed;
-        while (next<notes.length && notes[next].start<t+0.16*speed) {
-          var a=notes[next++];
-          pluck(ac,master,a,base+(a.start-origin)/speed,Math.max(0.05,a.duration/speed));
-        }
-        p.lit=p.lit.filter(function(i){
-          var alive=notes[i].start+Math.max(0.09,notes[i].duration)>t;
-          if (!alive) highlight(i,false);
-          return alive;
-        });
-        while (current+1<notes.length && notes[current+1].start<=t) {
-          current++;p.lit.push(current);highlight(current,true);pitch(notes[current].midi);
-        }
-        $('time').textContent=clock(t);
-        if (t>finishTime+0.12) silence();
+        if(playback!==p)return;
+        try {
+          var t=(ac.currentTime-base)*speed;
+          while(next<events.length && events[next].start<t+.4*speed){
+            var a=events[next++];
+            PerformancePlayer.sound(ac,master,a,base+a.start/speed,speed);
+          }
+          p.lit=p.lit.filter(function(i){
+            if(until[i]>t)return true;
+            highlight(i,false);return false;
+          });
+          while(current<events.length && events[current].start<=t){
+            var event=events[current++], index=event.index;
+            if(index<0 || !notes[index])continue;
+            until[index]=event.start+Math.max(.09,event.duration);
+            p.lit.push(index);highlight(index,true);pitch(notes[index].midi);
+          }
+          $('time').textContent=clock(t);
+          if(t>mix.duration+.08)silence();
+        }catch(e){silence();status('Could not play this sound. Try Pure tones.',true);}
       }
-      p.timer=setInterval(step,25);
-      step();
-    } catch (e){silence();status('Audio playback is unavailable on this device.',true);}
+      p.timer=setInterval(step,25);step();
+    } catch(e){silence();status('Audio playback is unavailable on this device.',true);}
   }
   $('play').onclick=play;
   $('speed').onclick=function(){
@@ -713,6 +743,9 @@
   }
   function commit(notes,bpm,message,part) {
     close();
+    checkpoint(take, /^Replaced/.test(message)?'Sung correction':/^Removed/.test(message)?'Removed a note':
+      /^Changes/.test(message)?'Key or rhythm change':/^Restored/.test(message)?'Original notes restored':
+      /^Updated/.test(message)?'ChatGPT edit':/^Raised/.test(message)?'Raised an octave':'Note edit');
     var track=part?take.parts[part]:currentTrack();
     track.notes=notes;
     take.notes=combined()?merge(take.parts):notes;
@@ -720,6 +753,7 @@
     take.length=Math.max(take.audioLength||0,endTime(take.parts?merge(take.parts):notes));
     remember();load(take);
     if (saved) status(message);
+    else if(take.project && take.revisions.length){applyVersion(take,take.revisions.shift());load(take);status('Storage full. The edit was rolled back to keep your earlier versions.',true);}
   }
   var stopReview=null;
   function chooseTrack(title,callback){
@@ -940,7 +974,7 @@
     setTimeout(function(){URL.revokeObjectURL(url);},60000);
   }
   $('share').onclick=function(){
-    var box=dialog('Share '+take.title.toLowerCase());
+    var box=dialog('Share '+take.title);
     if (take.audioId) {
       box.appendChild(btn('Save original audio',function(){Studio.original(take,box);}));
       box.appendChild(btn('Save fixed audio…',function(){openStudio(false);}));
@@ -959,43 +993,109 @@
       box.appendChild(btn('Export tab as MusicXML',function(){exportScore(true);},'primary'));
       box.appendChild(btn('Share tab as text',function(){shareText(field.value,box);}));
     }
+    PerformancePlayer.download(box,take,combined()?'both':view(),speed);
     box.appendChild(btn(guitar?'Export staff as MusicXML':'Export MusicXML',exportScore));
     if (!bridge && window.print) box.appendChild(btn('Print / Save PDF',function(){close();window.print();}));
   };
-  $('takes').onclick=function(){
-    var box=dialog('Takes');
-    box.appendChild(btn('Moonlight Sonata · guided demo',function(){close();Tour.start();}));
-    box.appendChild(elem('p','Takes and original recordings stay on this device until you delete them or clear app data. Export important recordings for safekeeping.','sub'));
-    state.takes.forEach(function(item){
-      if (item.parts) selectPart(item,item.part||'both');
-      var row=elem('div',undefined,'row');
-      var entry=btn(item.title+(item.demo?' · Moonlight Sonata':'')+' · '+item.notes.length+(item.mode==='percussion'?' hits':' notes'),function(){
-        close();source(!!item.parts);switchView(item.mode);load(item);status(tip());
-      },'entry');
-      entry.appendChild(elem('small',new Date(item.date).toLocaleString()+(item.audioId?' · Audio':' · Score only')));
-      row.appendChild(entry);
-      var remove=btn('Delete',function(){
-        var ask=dialog('Delete '+item.title+'?');
-        ask.appendChild(elem('p',item.audioId?'Delete the recording, score and edits from this device?':'This removes the take and its original transcription from this device.'));
-        ask.appendChild(btn('Delete take',function(){
-          var idx=state.takes.indexOf(item);
-          if(idx<0) return;
-          state.takes.splice(idx,1);store();
-          if(!saved){state.takes.splice(idx,0,item);close();return;}
-          if(item.audioId) Originals.remove(item.audioId).catch(function(){
-            status('The recording could not be erased. Check device storage.',true);
-          });
-          close();
-          if (take===item) {
-            var next=state.takes[0]||example();switchView(next.mode);load(next);status(tip());
-          }
-        },'danger'));
-        ask.appendChild(btn('Cancel',close));
-      },'bare danger');
-      remove.setAttribute('aria-label','Delete '+item.title);row.appendChild(remove);box.appendChild(row);
-    });
-    box.appendChild(btn('Open example melody',function(){close();switchView('sheet');load(example());status(tip());}));
-  };
+  // Store the score for each revision. Every revision shares the take's immutable audio.
+  function snapshot(item,label) {
+    return clone({date:item.updated||item.date,label:label||item.summary||'First transcription',
+      notes:item.parts?undefined:item.notes, parts:item.parts?{voice:{notes:item.parts.voice.notes},
+      guitar:{notes:item.parts.guitar.notes}}:undefined,part:item.part,
+      bpm:item.bpm,length:item.length,style:item.style||'pure',layers:item.layers||[],repair:item.repair});
+  }
+  function checkpoint(item,label) {
+    if(item.project){
+      if(!item.revisions)item.revisions=[];
+      item.revisions.unshift(snapshot(item));
+    }
+    item.updated=Date.now();item.summary=label;
+  }
+  function openTake(item,action) {
+    if(busy)return;
+    silence();close();source(!!item.parts);
+    switchView(item.mode||'sheet');load(item);status(tip());
+    if(action==='original' && item.audioId)playOriginal(0);
+    else if(action==='play' && item.notes.length)play();
+    else $('sheet').scrollIntoView({block:'nearest'});
+  }
+  function applyVersion(item,v){
+    if(item.parts && v.parts){
+      item.parts.voice.notes=clone(v.parts.voice.notes);
+      item.parts.guitar.notes=clone(v.parts.guitar.notes);
+      selectPart(item,v.part||'both');
+    }else item.notes=clone(v.notes);
+    item.bpm=v.bpm;item.length=v.length;item.style=v.style||'pure';
+    item.layers=clone(v.layers||[]);item.repair=v.repair && clone(v.repair);
+    item.updated=v.date;item.summary=v.label;
+  }
+  function restoreVersion(item,index) {
+    var old=item.revisions && item.revisions[index];
+    if (!old || busy)return false;
+    checkpoint(item,'Restored revision');
+    applyVersion(item,old);
+    item.updated=Date.now();item.summary='Restored revision';
+    store();
+    if(!saved){applyVersion(item,item.revisions.shift());return false;}
+    openTake(item);status('Restored. The previous version is still in Versions.');
+    return true;
+  }
+  function tag(item,field,value){
+    var old=item[field];
+    item[field]=value;store();
+    if(!saved){item[field]=old;return false;}
+    if(item===take) {
+      $('kind').textContent=item.demo && /^Take \d+$/.test(item.title)?'Moonlight Sonata':item.title;
+      if(typeof updateStyle==='function')updateStyle();
+    }
+    return true;
+  }
+  function makeProject(item) {
+    if(item.project)return true;
+    item.revisions=[];
+    // When promoting an edited take, keep the very first transcription as well.
+    var earlier=snapshot(item,'First transcription'), different=item.bpm!==item.rawBpm;
+    earlier.date=item.date;earlier.bpm=item.rawBpm;earlier.layers=[];earlier.style='pure';
+    if(item.parts) {
+      ['voice','guitar'].forEach(function(name){
+        var track=item.parts[name];
+        if(JSON.stringify(track.notes)!==JSON.stringify(track.raw))different=true;
+        earlier.parts[name].notes=clone(track.raw);
+      });
+    } else {
+      if(JSON.stringify(item.notes)!==JSON.stringify(item.raw))different=true;
+      earlier.notes=clone(item.raw);
+    }
+    if(different)item.revisions.push(earlier);
+    return tag(item,'project',true);
+  }
+  function confirmRemoval(item) {
+    var ask=dialog('Delete '+item.title+'?');
+    ask.appendChild(elem('p',item.audioId?'Delete this recording, score and all its versions from this device?':'Delete the score and all its versions from this device?'));
+    ask.appendChild(btn('Delete take',function(){
+      var idx=state.takes.indexOf(item);
+      if(idx<0)return;
+      state.takes.splice(idx,1);store();
+      if(!saved){state.takes.splice(idx,0,item);close();return;}
+      if(item.audioId) Originals.remove(item.audioId).catch(function(){
+        status('The recording could not be erased. Check device storage.',true);
+      });
+      close();
+      if(take===item)openTake(state.takes[0]||example());
+      else TakeHistory.refresh();
+    },'danger'));
+    ask.appendChild(btn('Cancel',TakeHistory.show));
+  }
+  TakeHistory.init({dialog:dialog,close:close,current:function(){return take;},
+    list:function(){return state.takes;},open:openTake,
+    rename:function(item,title){title=String(title).trim().slice(0,80);return title?tag(item,'title',title):false;},
+    star:function(item){return tag(item,'star',!item.star);},project:makeProject,
+    versions:function(item){return item.revisions||[];},restore:restoreVersion,remove:confirmRemoval,
+    demo:function(){close();Tour.start();},example:function(){openTake(example());}});
+  $('takes').onclick=function(){if(!busy)TakeHistory.show();};
+  document.addEventListener('change',function(e){
+    if(e.target.id==='guideLanguage'){TakeHistory.refresh();if(typeof updateStyle==='function')updateStyle();}
+  });
   $('help').onclick=function(){
     var box=dialog('How to use Tabulate');
     box.appendChild(btn('Take the guided tour',function(){close();Tour.start();},'primary'));
@@ -1011,6 +1111,9 @@
     info('Fix up.','The score uses 4/4 and rounded note lengths. Playback keeps the original timing until you change it. Choose a scale or tighten the rhythm. Restore original undoes all edits.');
     info('ChatGPT.','Use the person icon for optional feedback on a part. The review uses the notes and timing you choose to send.');
     info('Original.','Replay or scrub through the original performance. Play score lets you hear the written notes. Open Fix audio for cleanup, or ask ChatGPT for edits. Only your instructions and note data are sent when you ask.');
+    info('Takes.','Tap All takes to search by title, date, opening notes or key. Tap the star to bookmark. Make a project to keep versions before each edit. Restoring keeps the newer version too.');
+    info('Playback style.','Pick a sound next to Play score. Swing trio adds a walking bass and brushes. A chamber orchestra adds strings and flute. Save score audio in Share to keep what you hear.');
+    info('Project instruments.','Tap + Instrument to double the score with another instrument or add a copy of a saved part. Layered sound goes into the score WAV. The original recording and the written score stay separate.');
     info('Share.','Send a link, print from a browser or export MusicXML for a notation editor. The audio stays on your device.');
   };
   function linked() {

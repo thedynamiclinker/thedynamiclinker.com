@@ -2,7 +2,26 @@
 (function (window) {
   'use strict';
   var terms = {
+    'Playback style':'播放风格','Pure tones':'纯音','Studio piano':'录音室钢琴','Acoustic guitar':'原声吉他',
+    'Swing trio':'摇摆爵士三重奏','Chamber orchestra':'室内乐团','Analog synth':'模拟合成器',
+    'Bowed strings':'弓弦乐组','Solo flute':'长笛独奏','Upright bass':'低音提琴',
+    'Lead':'主旋律','Same score':'同一乐谱',
+    'Project instruments':'项目乐器','Instrument':'乐器','Music':'乐谱','Start after':'延后开始',
+    'Add instrument':'添加乐器','At the start':'同时开始','Half a beat':'半拍','One beat':'一拍','Two beats':'两拍','One bar':'一小节',
+    'Mute':'静音','Unmute':'取消静音','Remove part':'移除声部','Save score audio · WAV':'导出乐谱音频 · WAV',
+    'Make project to add instruments':'创建项目以添加乐器','This score · follows your edits':'此乐谱 · 跟随编辑',
+    'Audio only':'仅音频','First transcription':'首次转谱','Sung correction':'哼唱纠正','Note edit':'编辑音符',
+    'Chamber music':'室内乐','Swing':'摇摆节奏','Walking bass':'行进贝斯','Brushes':'鼓刷','Arpeggio':'琶音','Pad':'铺底音色','Harmony':'和声',
+
     'Takes':'录音库', 'Take':'录音', 'Example':'示例', 'Live':'现场', 'Shared':'已分享',
+    'All takes':'全部录音', 'All':'全部', 'Starred':'已收藏', 'Star':'收藏', 'Unstar':'取消收藏',
+    'Projects':'项目', 'Project':'项目', 'Make project':'转为项目', 'Versions':'历史版本',
+    'Restore':'还原', 'Rename':'重命名', 'Take name':'录音名称', 'Score only':'仅有乐谱',
+    'Search takes':'搜索录音', 'Show more':'显示更多', 'Current':'当前', 'No matches':'没有匹配项',
+    'No takes yet':'暂无录音', 'No earlier versions':'暂无历史版本', 'Opening notes':'开头的音符',
+    'Restored revision':'还原历史版本', 'Removed a note':'删除音符', 'Raised an octave':'升高了一个八度',
+    'Original notes restored':'已还原原始音符', 'Key or rhythm change':'调整调性或节奏', 'ChatGPT edit':'ChatGPT 修改',
+    'Muted part':'声部已静音', 'Unmuted part':'已取消声部静音', 'Removed part':'移除声部',
     'Settings':'设置', 'Language':'语言', 'English':'英语', 'Simplified Chinese':'简体中文',
     'Help':'帮助', 'How to use Tabulate':'Tabulate 使用指南', 'Tutorial':'教程',
     'Learn':'学习', 'Learn more':'了解更多', 'Getting started':'入门', 'Guide':'指南',

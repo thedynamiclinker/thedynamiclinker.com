@@ -41,6 +41,25 @@ room reflections, coincident harmonics, distortion and overlapping pitches
 can produce missing, extra or swapped notes. The physical strings, tempo and
 key are estimates. Percussion does not identify individual kit pieces.
 
+## Find a take and build an arrangement
+
+The top card returns to your latest take. **All takes** opens a searchable
+list with recording dates, estimated musical details and the first five
+notes. Star favorites, rename them or search by the opening pitches, such
+as CDEFG. **Original** plays the recording and **Play score** plays the
+written notes. Use **Make project** to keep earlier versions as you edit.
+Restoring an older version also keeps the current version.
+
+Tap **Pure tones** under the score to hear a different instrument or
+arrangement. Swing trio adds a bass line, chords and brushed drums.
+Chamber orchestra adds strings and woodwinds. The accompaniments are
+estimates generated locally. They leave the written notes untouched.
+In a project use **+ Instrument** to double your melody or copy a line
+from another saved take. Offset the start by beats, mute or remove
+individual parts. Use **Save score audio · WAV** in the export panel
+to save a stereo performance with the current sounds and playback speed.
+MusicXML exports the written score without these extra playback parts.
+
 ## Storage and optional review
 
 **Original** replays the whole performance. **Play score** synthesizes the
@@ -94,6 +113,9 @@ node tests/guide.cjs
 node tests/original.cjs
 node tests/plan.cjs
 node tests/studio.cjs
+node tests/history.cjs
+node tests/performance.cjs
+node tests/ensemble.cjs
 # Android SDK platform and build tools 35
 bash android/build.sh
 # macOS with Xcode

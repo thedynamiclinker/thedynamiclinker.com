@@ -15,7 +15,7 @@
   function clamp(t,lo,hi){return Math.min(hi,Math.max(lo,t));}
   function clone(x){return JSON.parse(JSON.stringify(x));}
   function sec(x){return Math.round(100*x)/100;}
-  function encode(buffer) {
+  function encode(buffer,protectPeaks) {
     var size=buffer.length, rate=buffer.sampleRate, count=Math.min(2,buffer.numberOfChannels);
     var bytes=size*count*2, wav=new ArrayBuffer(44+bytes), data=new DataView(wav);
     function tag(at,s){for(var j=0;j<s.length;j++)data.setUint8(at+j,s.charCodeAt(j));}
@@ -24,9 +24,19 @@
     data.setUint32(24,rate,true);data.setUint32(28,rate*count*2,true);
     data.setUint16(32,count*2,true);data.setUint16(34,16,true);
     tag(36,'data');data.setUint32(40,bytes,true);
+    // Reduce the entire mix together if overlapping parts would clip.
+    var scale=32768;
+    if(protectPeaks){
+      var peak=0;
+      for(var k=0;k<count;k++){
+        var track=buffer.getChannelData(k);
+        for(var j=0;j<size;j++)peak=Math.max(peak,Math.abs(track[j]));
+      }
+      if(peak>.98)scale*=.98/peak;
+    }
     for(var c=0;c<count;c++){
       var samples=buffer.getChannelData(c);
-      for(var i=0;i<size;i++)data.setInt16(44+2*(i*count+c),clamp(Math.round(samples[i]*32768),-32768,32767),true);
+      for(var i=0;i<size;i++)data.setInt16(44+2*(i*count+c),clamp(Math.round(samples[i]*scale),-32768,32767),true);
     }
     return wav;
   }
@@ -314,5 +324,5 @@
     }
     read().catch(function(){feedback.textContent='The recording could not be opened.';render.disabled=true;});
   }
-  root.Studio={pause:function(){stop(view);},open:open,close:close,original:original,init:function(b){bridge=b;},event:event};
+  root.Studio={score:function(buffer,host){deliver(encode(buffer,true),'wav','score',host);},pause:function(){stop(view);},open:open,close:close,original:original,init:function(b){bridge=b;},event:event};
 }(window));

@@ -1,0 +1,88 @@
+/* The latest recording has one compact row. The library uses the whole screen on phones. */
+#recent{display:flex;align-items:center;margin:-6px 0 14px;border-radius:13px;background:#fffcf3;border:1px solid #d5cebd;padding:3px 6px 3px 2px}
+#recent .tk,#body .tk-history .tk{padding:0 7px;margin:0;min-height:42px;font-size:14px;line-height:1.25;border:0;border-radius:9px;min-width:0;letter-spacing:0}
+#recent .tk:hover,#body .tk-history .tk:hover{background-color:#e9e6d8}
+#recent .tk svg,.tk-history .tk svg,.tk-search svg{width:18px;height:18px;flex:none;margin-right:6px;stroke-width:1.8}
+#recent .take-star,#body .tk-history .take-star,#body .tk-history .take-delete{flex:none;width:42px;min-height:42px;color:#6c716c}
+#recent .take-star svg,#body .tk-history .take-star svg,#body .tk-history .take-delete svg{margin:0}
+#recent .take-star svg,#body .tk-history .take-star svg{width:22px;height:22px}
+#recent .take-star[aria-pressed=true] svg,#body .tk-history .take-star[aria-pressed=true] svg{fill:#ffb44c;stroke:#a85c14}
+#recent .take-score,#body .tk-history .take-score{display:block;flex:1;padding:6px;text-align:left;font-size:16px}
+#recent .take-title,.tk-history .take-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;line-height:1.3}
+#recent .take-notes,.tk-history .take-notes,.tk-recent-meta,.tk-length{font-family:"SFMono-Regular",Consolas,monospace;font-variant-numeric:tabular-nums}
+#recent .take-notes,.tk-history .take-notes{display:block;color:#ad3c20;font-weight:600;font-size:13px;line-height:1.4;word-spacing:2px;margin-top:2px}
+#recent .tk-all{background:#eae6d8;padding:0 6px 0 10px;color:#254037}
+#recent .tk-all svg{margin:0 0 0 1px}
+.tk-recent-meta{display:none;font-size:12px;color:#5e6c65}
+.tk-zh{display:block;font-size:12px;font-weight:500;margin-top:2px}
+#shade.history-open{padding:0}
+.history-open #panel{display:flex;flex-direction:column;max-height:none;height:100%;width:100%;max-width:640px;border-radius:0;padding:0;overflow:hidden;background:#f5f0e4}
+.history-open #panel>.row{flex:none;padding:14px 21px 4px}
+.history-open #body{display:flex;flex-direction:column;min-height:0;flex:1}
+.history-open .tk-history{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 16px 30px;scroll-padding-top:122px}
+.tk-tools{position:sticky;top:0;z-index:2;background:#f5f0e4;padding:7px 0 10px}
+.tk-search{position:relative}
+.tk-search svg{position:absolute;left:12px;top:13px;color:#6a716a}
+#body .tk-history input{font:400 16px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#222b27;width:100%;min-width:0;display:block;line-height:1.25;border:1px solid #c4beaf;background:#fffcf3;border-radius:11px;min-height:44px;padding:9px 11px}
+#body .tk-history input:focus{outline:2px solid #456955;outline-offset:1px}
+#body .tk-history #takeSearch{padding-left:38px}
+.tk-filters,.tk-head,.tk-edit,.tk-actions,.take-version,.tk-rename{display:flex;align-items:center}
+.tk-filters{border-radius:11px;margin-top:9px;padding:3px;background:#e6e0d1}
+#body .tk-history .tk-filter{flex:1;color:#555953;min-height:38px}
+#body .tk-history .tk-filter[aria-pressed=true]{background:#fffcf3;color:#23332d;box-shadow:0 1px 4px #302d2126}
+.tk-alert{color:#9b331b;font-size:14px}
+.tk-alert:not(:empty){margin-top:8px}
+.take-item,.tk-empty{padding:5px 11px 2px;border:1px solid #d5cebd;border-radius:15px;box-shadow:0 2px 3px #3a372508;background:#fffcf3;margin:0 0 12px}
+.take-item[aria-current=true]{border-color:#779082;box-shadow:inset 3px 0 0 #46624f}
+.tk-head{margin-left:-7px}
+.tk-corner{display:flex;flex-direction:column;text-align:right;flex:none;align-items:flex-end;padding-left:5px}
+.tk-length{font-size:13px;line-height:1.4}
+.tk-badge{background:#e4edde;color:#334f3e;font-size:11px;font-weight:600;border-radius:5px;margin:3px 0 0;padding:3px 5px}
+.tk-details,.tk-date{color:#5b615c;font-weight:400;font-size:13px;line-height:1.45}
+.tk-details{display:flex;align-items:center;flex-wrap:wrap;padding:2px 0 10px}
+.tk-details span+span:before{content:"·";margin:0 6px;color:#7f826e}
+.tk-actions{margin-bottom:7px}
+#body .tk-history .take-original,#body .tk-history .take-play,.take-noaudio{flex:1;background:#f1ecdf;color:#304239}
+#body .tk-history .take-play{margin-left:8px;background:#233b32;color:#fffcf3}
+#body .tk-history .take-play:hover{background:#3a5148}
+.take-noaudio{text-align:center;background:none;color:#746a55;font-size:13px}
+.tk-edit{border-top:1px solid #e3ddcf;justify-content:space-between}
+#body .tk-history .tk-edit .tk{font-size:13px;color:#4c5e55}
+#body .tk-history .tk-edit .take-delete{color:#a14a37}
+#body .tk-history .tk-edit .take-versions[aria-expanded=true]{color:#933820}
+.tk-revisions,.tk-rename{border-top:1px solid #e3ddcf;padding:10px 0}
+.tk-rename{flex-wrap:wrap;justify-content:flex-end}
+#body .tk-history .tk-save,#body .tk-history .take-restore{background:#233b32;color:#fffcf3;min-height:40px;padding:0 14px}
+#body .tk-history .tk-save,#body .tk-history .tk-cancel{margin:9px 0 0 6px}
+#body .tk-history .tk-revisions p{margin:0 0 6px}
+.take-version{justify-content:space-between;border-top:1px solid #e3ddcf;padding:10px 0;font-size:14px}
+.tk-version-text{min-width:0;overflow-wrap:anywhere;margin-right:10px}
+.tk-version-text .tk-date{display:block}
+.tk-empty{text-align:center;padding:18px 10px}
+.tk-examples{margin-top:10px;border-top:1px solid #d5cebd;padding-top:7px}
+#body .tk-history .tk-example,#body .tk-history .tk-more{width:100%;color:#395f4b}
+#body .tk-history .tk-local{font-size:13px;color:#62665d;text-align:center}
+@media(min-width:540px){
+  .history-open #panel{height:90%;border-radius:20px;max-width:min(92%,640px)}
+  .history-open .tk-history{padding:0 22px 35px}
+  #recent .take-score{position:relative;padding-right:130px}
+  .tk-recent-meta{position:absolute;top:50%;right:10px;transform:translateY(-50%);display:block}
+}
+@media(max-width:365px){
+  .history-open .tk-history{padding-left:11px;padding-right:11px}
+  #recent .take-notes,.tk-history .take-notes{font-size:12px;word-spacing:0}
+  #recent .tk-all{font-size:13px;padding:0 7px}
+  #recent .tk-all svg{display:none}
+  #recent .take-star{width:36px}
+  #body .tk-history .tk-edit .tk{padding:0 5px}
+}
+@media print{#recent{display:none!important}}
+
+#recent .take-score{position:relative}
+#recent .take-title{padding-right:72px}
+.tk-time{font-size:12px;font-weight:400;position:absolute;top:8px;right:6px;color:#58675f;line-height:1.4}
+.tk-contour{position:relative;display:block;width:58px;height:24px;margin-top:2px}
+.tk-contour i{display:block;position:absolute;width:9px;height:4px;border-radius:4px;background:#a63e24}
+.tk-contour .tk-onset{width:3px;height:14px;margin-top:-5px}
+@media(min-width:540px){.tk-time{right:134px}}
+@media(max-width:360px){#recent .take-title{padding-right:60px}.tk-time{font-size:11px}}

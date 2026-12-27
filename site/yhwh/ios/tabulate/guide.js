@@ -33,6 +33,8 @@
     if (m) return '四四拍 · 每分钟 '+m[1]+' 拍';
     if (key==='Standard · E A D G B e') return Terms['Standard tuning'];
     if (/^Share /.test(key)) return Terms.Share;
+    m=/^Added (.+)$/.exec(key);
+    if (m && Object.prototype.hasOwnProperty.call(Terms,m[1])) return '添加了'+Terms[m[1]];
     if (/^Delete .+\?$/.test(key)) return '确认删除？';
     return '';
   }
@@ -43,6 +45,31 @@
 
   // Each card answers the question at the control that raised it.
   var help={
+    'Takes':[
+      ['Take','One recording or import and the notes it produced. Tap its name to open the music. Tap the star to find it again in Starred.'],
+      ['Opening notes','Search for the first few sounds with or without octave numbers. C E G finds C4 E4 G4. Use # to type a sharp.'],
+      ['Key','The ≈ mark means a guess from the first part of the melody. Another key might fit just as well.'],
+      ['Project','Choose Make project to add instruments and keep earlier edits. Restore brings back an older score and keeps the version you just had.']
+    ],
+    'Music':[
+      ['Music','Choose This score to play the same notes again on a second instrument. When you edit those notes, both instruments follow.'],
+      ['Take','Choose a saved take to copy its notes into this project. Later edits to that take leave the copy alone.']
+    ],
+    'Start after':[
+      ['Start after','At the start lines up the first sounds. Choose a delay to let the first instrument play a little on its own.'],
+      ['One bar','Here one bar is four beats. At 120 beats per minute, one bar takes two seconds.']
+    ],
+    'Playback style':[
+      ['Pure tones','One simple sound per note. Try this first when checking pitches or timing.'],
+      ['Studio piano','Imagine a tiny hammer tapping a string. The note starts clearly and fades as the string rings.'],
+      ['Acoustic guitar','A finger plucks each string. The hollow wooden body helps the sound carry.'],
+      ['Bowed strings','Players draw bows across the strings to keep each note going. A small wobble in the pitch is called vibrato.'],
+      ['Solo flute','One player blows across a small hole in a tube to make a light, airy sound. Listen for the melody.'],
+      ['Upright bass','A big instrument played standing on its end. Here the player plucks its thick strings to make low, round notes.'],
+      ['Swing trio','Three players. The piano gives pairs of notes a long-short bounce. The bass walks from note to note. Brushes swish across the drums.'],
+      ['Chamber orchestra','A small group plays together. Listen for the flute and bowed strings playing different notes that fit the tune.'],
+      ['Analog synth','An electronic sound. The pad is the soft sound held in the background. An arpeggio plays the notes of a chord one after another.']
+    ],
     'Sheet music':[
       ['Staff','Read from left to right. The five lines and the spaces between them show pitch. Higher dots mean higher sounds.'],
       ['Clef','The curly sign on the left tells you which pitch each line means. Treble is for higher notes and bass is for lower ones.'],
@@ -147,6 +174,7 @@
       ['Pitch correction','Moves notes outside the chosen scale to a nearby note in it. In C major, C♯ would move to a white piano key. Leave this off to keep intentional surprises.']
     ]
   };
+  help.Instrument=help['Playback style'].slice(1);
 
   var flavors={
     major:'In C, play just the white keys from C to the next C. This familiar pattern is often called do, re, mi.',
@@ -211,7 +239,8 @@
   function explain(button,name) {
     dismiss();
     opener=button;overlay=el('div','g-shade');overlay.id='guideOverlay';
-    var card=el('section','g-card'), header=el('div','row'), title=el('h2','',term(name)), close=el('button','bare','×');
+    var card=el('section','g-card'), header=el('div','row'), title=el('h2','',name), close=el('button','bare','×');
+    annotate(title);
     card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-labelledby','guideTitle');
     title.id='guideTitle';close.id='guideClose';close.setAttribute('aria-label',term('Close'));close.onclick=dismiss;
     header.appendChild(title);header.appendChild(close);card.appendChild(header);
@@ -278,9 +307,11 @@
       if (field.type==='number' || field.type==='checkbox' || field.type==='range') label.classList.add('g-control');
       label.appendChild(info(name));
     });
-    var title=$('panelTitle');
-    if (/^Share /.test(direct(title)) && !title.querySelector('.g-info')) title.appendChild(info('MusicXML'));
-    if (direct(title)==='Fix audio' && !title.querySelector('.g-info')) title.appendChild(info('Fix audio'));
+    var title=$('panelTitle'), topic=direct(title);
+    if (/^Share /.test(topic)) topic='MusicXML';
+    if (['MusicXML','Fix audio','Playback style','Takes'].indexOf(topic)!==-1 && !title.querySelector('.g-info')) {
+      title.appendChild(info(topic));
+    }
     title.classList.toggle('g-explained',!!title.querySelector('.g-info'));
   }
   function refresh(records){

@@ -42,14 +42,14 @@
         if($('original').getAttribute('aria-pressed')==='true')$('original').click();
         $('seek').value=21;$('original').click();
       },['original']],
-      ['Listen to the notes','Play score uses the notes Tabulate picked out. Listen for missing or extra notes. Pedal, chords and voices can confuse a single melody line. Use 1× to slow it down.','Play score',function(){$('play').click();},['play','speed']],
+      ['Listen to the notes','Play score reads the notes Tabulate heard. Tap 1× to slow down and check for missing or extra notes. Tap Pure tones to try Studio piano or Swing trio. Changing the sound leaves your score and recording intact.','Play score',function(){$('play').click();},['play','speed','instrument']],
       ['Read it three ways','Try Percussion to see the rhythm as Xs, then return to Sheet music. Guitar tab gives string and fret numbers. For low piano notes, raise the score an octave in Fix up first.','Try rhythm',function(){api.mode('percussion');},['sheetMode','guitarMode','rhythmMode']],
       ['Correct a note','Tap a note. Change Pitch to move it up or down, Timing to move it earlier or later, or remove an extra note. Save, then listen again.','Edit first note',function(){api.mode('sheet');api.edit(0);},['score']],
       ['Sing a correction','Drag across some notes or fret numbers. Tap Start singing, sing the phrase, then stop. Review the new pitches and keep the original timing if you like.','Try 3 notes',function(){api.mode('sheet');api.sing(0,Math.min(3,take.notes.length));},['score','tab']],
       ['Tidy up the score','Fix up can move notes to a scale or straighten the beat. Use the little help buttons to learn the terms. Restore original brings back the first transcription.','Fix up',function(){api.mode('sheet');$('fix').click();},['fix']],
       ['Clean the performance','Choose Render fixed audio. Compare Play original with Play fixed at 21 seconds. Adjust noise reduction, then save a WAV copy. The original stays intact.','Fix audio',function(){api.mode('sheet');api.openStudio(false);},['studio']],
       ['Describe a change','Ask ChatGPT to reduce speech from 21 to 27 seconds, or change a note by number. Check the suggested settings and preview the audio before saving.','Ask ChatGPT',function(){api.openStudio(true);},['ask']],
-      ['Keep or share','Takes stores your performance and edits here. Share a score link, export MusicXML for a notation app or save the original audio. Score links contain no sound.','Share',function(){$('share').click();},['share','takes']],
+      ['Keep or share','Open Takes to search by name or opening notes. Star a favorite or rename it. Choose Make project to add instruments and restore earlier edits in Versions. Share a score link, export MusicXML or save the audio separately.','Share',function(){$('share').click();},['share','takes','allTakes']],
       ['Try your own music','Choose Solo for one melody or Voice + guitar for two parts. Select Percussion before recording claps. Tap Record and Stop, or Import a recording. Find this tour again in Takes.','',null,['single','mixed','record','import']]
     ];
     show(0);
