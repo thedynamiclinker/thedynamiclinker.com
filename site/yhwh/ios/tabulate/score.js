@@ -14,7 +14,11 @@
     var pc=m%12, octave=Math.floor(m/12)-1;
     return {letter:'CDEFGAB'[white[pc]], octave:octave, sharp:black[pc], step:7*octave+white[pc]};
   }
-  function score(notes,bpm,drums,anchor) {
+  function clefChoice(options,part) {
+    var setting=options && options.clefs && options.clefs[part];
+    return setting==='treble' || setting==='bass' ? setting : 'auto';
+  }
+  function score(notes,bpm,drums,anchor,choice) {
     var bars=[], now=0, base=anchor==null ? (notes.length ? notes[0].start : 0) : anchor, rate=tempo(bpm)/15;
     function tick(t) { return Math.round((t-base)*rate); }
     function write(end,id,p) {
@@ -53,8 +57,11 @@
     });
     write(now ? Math.ceil(now/16)*16 : 16,-1,null);
 
-    // Prefer a stable clef across bars, changing only when it saves ledger lines.
-    var costs=[0,0], change=24;
+    // Minimize the number of ledger lines read over time. A short outlier
+    // should not dictate an entire passage, and splitting a tied note into
+    // several symbols must not give it more influence. A switch needs the
+    // equivalent of saving one ledger line per beat for a whole measure.
+    var costs=[0,0], change=4;
     bars.forEach(function(bar) {
       var previous=costs, seen={};
       bar.prev=[];
@@ -63,7 +70,10 @@
         bar.prev[c]=from;
         var cost=previous[from]+(from===c ? 0 : change);
         bar.items.forEach(function(a) {
-          if (a.p) cost+=Math.pow(Math.max(0,Math.abs(a.p.step-center)-5),2);
+          if (a.p) {
+            var lines=Math.max(0,Math.floor((Math.abs(a.p.step-center)-4)/2));
+            cost+=lines*a.len/4;
+          }
         });
         return cost;
       });
@@ -81,7 +91,9 @@
     });
     var c=costs[0]<=costs[1] ? 0 : 1;
     for (var i=bars.length-1;i>=0;--i) {
-      var b=bars[i]; b.bass=!drums && c===1; c=b.prev[c];
+      var b=bars[i];
+      b.bass=!drums && (choice==='bass' || (choice!=='treble' && c===1));
+      c=b.prev[c];
       b.items.forEach(function(a) {
         if (a.p) { a.y=drums ? 20 : 40-5*(a.p.step-(b.bass ? 18 : 30)); a.up=drums || a.y>20; a.drum=drums; }
       });
@@ -97,11 +109,12 @@
   }
 
   // Both parts share the first attack and the last bar, including rests.
-  function duetParts(voice,guitar,bpm) {
+  function duetParts(voice,guitar,bpm,options) {
     var anchor=Math.min(voice.length?voice[0].start:Infinity,guitar.length?guitar[0].start:Infinity);
-    var parts=[score(voice,bpm,false,anchor),score(guitar,bpm,false,anchor)];
+    var guitarClef=clefChoice(options,'guitar');
+    var parts=[score(voice,bpm,false,anchor,clefChoice(options,'voice')),score(guitar,bpm,false,anchor,guitarClef)];
     var count=Math.max(parts[0].length,parts[1].length);
-    if (!guitar.length) parts[1][0].bass=true;
+    if (!guitar.length && guitarClef==='auto') parts[1][0].bass=true;
     parts.forEach(function(bars) {
       while (bars.length<count) bars.push({bass:bars[bars.length-1].bass,width:114,
         items:[{beat:0,len:16,p:null,id:-1,beams:[],width:spacing[16],pad:0}]});
@@ -141,16 +154,16 @@
       '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n'+
       '<score-partwise version="4.0"><work><work-title>'+esc(title||'Tabulate')+'</work-title></work><part-list>';
   }
-  function xml(notes,bpm,title,mode) {
+  function xml(notes,bpm,title,mode,options) {
     var drums=mode==='percussion';
     var tabs=mode==='guitar'?notes:null;
     return xmlStart(title)+'<score-part id="P1"><part-name>'+(drums?'Percussion':tabs?'Guitar':'Melody')+'</part-name>'+
       (drums?'<score-instrument id="P1-I1"><instrument-name>Closed Hi-Hat</instrument-name></score-instrument>'+
       '<midi-instrument id="P1-I1"><midi-channel>10</midi-channel><midi-unpitched>43</midi-unpitched></midi-instrument>':'')+
-      '</score-part></part-list>'+xmlPart(score(notes,bpm,drums),1,tempo(bpm),drums,tabs)+'</score-partwise>\n';
+      '</score-part></part-list>'+xmlPart(score(notes,bpm,drums,null,clefChoice(options,'solo')),1,tempo(bpm),drums,tabs)+'</score-partwise>\n';
   }
-  function duetXml(voice,guitar,bpm,title) {
-    var parts=duetParts(voice,guitar,bpm);
+  function duetXml(voice,guitar,bpm,title,options) {
+    var parts=duetParts(voice,guitar,bpm,options);
     function instrument(id,name,program) {
       return '<score-part id="P'+id+'"><part-name>'+name+'</part-name>'+
         '<score-instrument id="P'+id+'-I1"><instrument-name>'+name+'</instrument-name></score-instrument>'+
@@ -228,6 +241,18 @@
   var four=path('M9 0H14L3 12H9V8L13 5V12H16V14H13V16H15V18H7V16H9V14H0V12Z');
   var sharp=path('M-3 -11H-1.8V12H-3ZM2 -13H3.2V10H2ZM-5 -5L5 -8V-5L-5 -2ZM-5 4L5 1V4L-5 7Z');
   var natural=path('M-3.5 -12H-2V-4L3.5 -6V12H2V4L-3.5 6ZM-2 -1V3L2 1V-3Z');
+  function clefIcon(kind) {
+    return '<svg viewBox="-5 -17 42 78" fill="currentColor" stroke="none" aria-hidden="true" focusable="false">'+
+      (kind==='bass'?bass:treble)+'</svg>';
+  }
+  function clefSymbol(x,isBass,part,interactive) {
+    var body=isBass?bass:treble;
+    if (!interactive) return g(x,0,body);
+    var kind=isBass?'bass':'treble';
+    return '<g transform="translate('+x+' 0)" class="clef-choice" data-part="'+part+'" data-clef="'+kind+
+      '" role="button" aria-haspopup="dialog" aria-label="Change '+(part==='solo'?'':part+' ')+kind+
+      ' clef" tabindex="0" style="cursor:pointer"><rect class="clef-hit" x="-5" y="-15" width="38" height="73" rx="6" fill="transparent"/>'+body+'</g>';
+  }
   function rest(a) {
     var s;
     if (a.len>=8) s=path(a.len===16 ? 'M-6 10H6V15H-6Z':'M-6 15H6V20H-6Z');
@@ -306,8 +331,8 @@
         bars[i].lead=m.lead;
         bars[i].items.forEach(function(a) {
           if (!a.p) return;
-          limits.lo=Math.min(limits.lo,a.y-14,a.up ? (a.tip||a.y-33)-4 : a.y);
-          limits.hi=Math.max(limits.hi,a.y+14,!a.up ? (a.tip||a.y+33)+4 : a.y);
+          limits.lo=Math.min(limits.lo,a.y-19,a.up ? (a.tip||a.y-33)-4 : a.y);
+          limits.hi=Math.max(limits.hi,a.y+19,!a.up ? (a.tip||a.y+33)+4 : a.y);
         });
       });
     });
@@ -332,14 +357,15 @@
     return rows;
   }
 
-  function render(el,notes,bpm,onEdit,mode) {
+  function render(el,notes,bpm,onEdit,mode,options) {
     var drums=mode==='percussion';
-    engrave(el,[score(notes,bpm,drums)],bpm,onEdit,drums);
+    engrave(el,[score(notes,bpm,drums,null,clefChoice(options,'solo'))],bpm,onEdit,drums,options);
   }
-  function duet(el,voice,guitar,bpm,onEdit) {
-    engrave(el,duetParts(voice,guitar,bpm),bpm,onEdit,false);
+  function duet(el,voice,guitar,bpm,onEdit,options) {
+    engrave(el,duetParts(voice,guitar,bpm,options),bpm,onEdit,false,options);
   }
-  function engrave(el,parts,bpm,onEdit,drums) {
+  function engrave(el,parts,bpm,onEdit,drums,options) {
+    var onClef=!drums && options && options.onClef;
     var width=Math.max(255,el.clientWidth||320), multi=parts.length>1;
     var rows=layout(parts,width), staff='', top=0, tones='';
     var names=multi?['Voice','Guitar']:['Note'];
@@ -362,7 +388,10 @@
         else if (ri && !k) base+=text(multi?w-22:3,multi?limits.lo-6:-7,r.bars[0].i+1,10);
         r.bars.forEach(function(m) {
           var b=bars[m.i], x=m.left, end=m.end;
-          if (m.first || b.change) base+=g(x+6,0,drums?path('M7 9H13V31H7ZM18 9H24V31H18Z'):b.bass?bass:treble);
+          if (m.first || b.change) {
+            base+=drums ? g(x+6,0,path('M7 9H13V31H7ZM18 9H24V31H18Z')) :
+              clefSymbol(x+6,b.bass,multi?names[k].toLowerCase():'solo',onClef);
+          }
           if (!m.i) base+=g(x+42,1,four+g(0,20,four));
           x+=m.lead;
           b.items.forEach(function(a,i) {
@@ -381,7 +410,7 @@
               var dy=kind.indexOf('hook')>=0 ? 0 : next.tip-a.tip;
               base+=line(a.x+dir*5.6,a.tip+dir*(l*7+2),a.x+dir*5.6+dx,a.tip+dir*(l*7+2)+dy,4.2);
             });
-            group+=g(a.x,a.y,'<rect x="-10" y="-19" width="21" height="38" fill="transparent"/>');
+            group+=g(a.x,a.y,'<rect x="-10" y="-19" width="21" height="38" fill="transparent" data-units="'+a.len+'"/>');
             if (!groups[k][id]) groups[k][id]={body:'',label:drums?'Hit':p.letter+(p.sharp?' sharp ':'')+p.octave};
             groups[k][id].body+=place(group);
           });
@@ -401,24 +430,30 @@
     });
     el.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" class="engraved" width="100%" height="'+Math.ceil(top)+
       '" viewBox="0 0 '+width+' '+Math.ceil(top)+'" style="display:block;width:100%;height:auto;stroke:none;stroke-linecap:butt;margin:0;background:#fffcf3;color:#222b27;fill:currentColor">'+
-      '<style>.engraved .tone.playing,.engraved .tone:focus{color:#ba3d24;fill:#ba3d24}</style>'+staff+tones+'</svg>';
+      '<style>.engraved .tone.playing,.engraved .tone:focus{color:#ba3d24;fill:#ba3d24}'+
+      '@media screen{.clef-choice:focus .clef-hit,.clef-choice:hover .clef-hit{fill:#ba3d241a;stroke:#ba3d24;stroke-width:1}}</style>'+staff+tones+'</svg>';
     function activate(e) {
       var t=e.target;
       while (t && t!==el) {
         var id=t.getAttribute('data-note');
-        if (id!==null) {
+        if (id!==null && onEdit) {
           e.preventDefault();
           if (multi) onEdit(t.getAttribute('data-part'),+id);
           else onEdit(+id);
           return;
         }
+        if (onClef && t.getAttribute('data-clef')) {
+          e.preventDefault();
+          onClef(t.getAttribute('data-part'),t.getAttribute('data-clef'));
+          return;
+        }
         t=t.parentNode;
       }
     }
-    el.onclick=onEdit ? activate:null;
-    el.onkeydown=onEdit ? function(e){if(e.key==='Enter'||e.key===' ') activate(e);} : null;
+    el.onclick=onEdit || onClef ? activate:null;
+    el.onkeydown=onEdit || onClef ? function(e){if(e.key==='Enter'||e.key===' ') activate(e);} : null;
   }
-  var api={render:render,xml:xml,duet:duet,duetXml:duetXml};
+  var api={render:render,xml:xml,duet:duet,duetXml:duetXml,clefIcon:clefIcon};
   if (typeof module==='object' && module.exports) module.exports=api;
   else root.Score=api;
 }(this));

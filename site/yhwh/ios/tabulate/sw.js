@@ -1,5 +1,5 @@
-var cacheName = 'tabulate-1.2.1-v1';
-var assets = ['./','./index.html','./originals.js','./selection.js','./selection.css','./terms.js','./demo-audio.js','./repair.js','./studio.js','./studio.css','./tour.js','./guide.js','./guide.css','./history.js','./history.css','./ensemble.js','./performance.js','./performance.css','./app.js','./duet.js','./account.js','./tab.js','./music.js','./score.js','./pitch.js','./tab.css','./apple-touch-icon.png','./pick.svg','./icon.png','./app.webmanifest'];
+var cacheName = 'tabulate-1.3.0-v1';
+var assets = ['./','./index.html','./originals.js','./selection.js','./selection.css','./terms.js','./demo-audio.js','./repair.js','./studio.js','./follow.js','./follow.css','./studio.css','./tour.js','./guide.js','./guide.css','./history.js','./history.css','./ensemble.js','./performance.js','./performance.css','./app.js','./duet.js','./account.js','./tab.js','./music.js','./score.js','./pitch.js','./tab.css','./apple-touch-icon.png','./pick.svg','./icon.png','./app.webmanifest'];
 self.addEventListener('install',function(event){
   event.waitUntil(caches.open(cacheName).then(function(cache){return cache.addAll(assets)}).then(function(){return self.skipWaiting()}));
 });

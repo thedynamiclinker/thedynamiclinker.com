@@ -91,6 +91,46 @@
       if(document.body.contains(host))deliver(bytes,take.extension||'wav','original',host);
     }).catch(function(){el(host,'p','Could not load the original recording.','danger');});
   }
+  // The fixed WAV can use edited timing in just one part of the original.
+  function previewEvents(take,options){
+    var raw=Follow.original(take,false);
+    if(!options || !options.timing)return raw;
+    var adjusted=Follow.original(take,true);
+    if(options.from<=0 && options.to>=take.audioLength)return adjusted;
+    var events=[];
+    function within(notes,from,to){
+      notes.forEach(function(note){
+        var a=Math.max(from,note.start), b=Math.min(to,note.start+note.duration);
+        if(b>a)events.push({index:note.index,start:a,duration:b-a});
+      });
+    }
+    within(raw,0,options.from);
+    within(adjusted,options.from,options.to);
+    within(raw,options.to,take.audioLength);
+    return events;
+  }
+  function followPreview(v,fixed){
+    var box=v.staff, take=fixed && v.proposal ? v.proposal:v.config.take;
+    if(!take.notes.length)return;
+    var duet=!!take.parts && take.part==='both';
+    box.hidden=false;
+    if(v.shown!==take || v.width!==box.clientWidth){
+      // Scope the engraving before insertion so its IDs never duplicate the editor's.
+      var layout={clientWidth:box.clientWidth};
+      if(duet)Score.duet(layout,take.parts.voice.notes,take.parts.guitar.notes,take.bpm,null,{clefs:take.clefs});
+      else Score.render(layout,take.notes,take.bpm,null,v.config.drums?'percussion':'sheet',
+        {clefs:{solo:(take.clefs||{})[take.parts?take.part:'solo']}});
+      box.innerHTML=layout.innerHTML.replace(/ id="/g,' id="preview-');
+      v.shown=take;v.width=box.clientWidth;
+    }
+    v.follow=Follow.create({box:box,events:previewEvents(take,fixed && take.repair),
+      notes:take.notes,duet:duet,local:true,prefix:'preview-'});
+    var panel=document.getElementById('panel'), bounds=panel.getBoundingClientRect();
+    var bottom=box.getBoundingClientRect().bottom+8;
+    var top=v.current.getBoundingClientRect().top-8;
+    if(top<bounds.top || bottom>bounds.bottom)
+      panel.scrollTop+=Math.min(top-bounds.top,bottom-bounds.bottom);
+  }
   function stop(v) {
     if(!v) return;
     if(v.src){
@@ -99,6 +139,8 @@
       v.src.disconnect(); v.src=null;
     }
     if(v.current){v.current.textContent=v.currentLabel;v.current=null;}
+    if(v.follow){v.follow.stop();v.follow=null;}
+    v.scrub=false;
     clearInterval(v.timer);
   }
   function close() {
@@ -107,7 +149,7 @@
       clearTimeout(transfer.timer);bridge.postMessage('audio:abort');transfer=null;
     }
   }
-  function play(v,clip,button,label) {
+  function play(v,clip,button,label,fixed) {
     var same=v.current===button;
     stop(v);
     if (same) return;
@@ -118,12 +160,17 @@
     button.textContent='Stop';
     v.src=source;v.current=button;v.currentLabel=label;
     source.onended=function(){stop(v);v.seek.value=v.start;v.seek.oninput();};
+    followPreview(v,fixed);
     var at=ac.currentTime;
     source.start(0,offset);
-    v.timer=setInterval(function(){
-      v.seek.value=offset+ac.currentTime-at;
-      v.seek.oninput();
-    },100);
+    function tick(){
+      if(v.scrub)return;
+      var t=offset+ac.currentTime-at;
+      if(v.follow)v.follow.update(t);
+      v.seek.value=t;v.seek.oninput();
+    }
+    tick();
+    v.timer=setInterval(tick,30);
   }
   function score(config) {
     var raw=[], notes=[];
@@ -180,8 +227,8 @@
     return {options:options,notes:notes,changes:changes};
   }
   function ask(config) {
-    var box=config.dialog('Ask ChatGPT');
-    el(box,'p','Describe a change. ChatGPT can suggest note edits and audio settings. You’ll hear a preview before saving.');
+    var box=config.dialog('Smart fix');
+    el(box,'p','Describe a change. Review the suggested notes and audio settings before saving.');
     var request=el(box,'textarea',null,'request');
     request.setAttribute('aria-label','Audio instructions');
     request.maxLength=1200;
@@ -217,6 +264,11 @@
     var work=score(config);
     if(plan && plan.changes.length) {
       work.notes=plan.notes;
+      v.proposal=Object.create(take);v.proposal.notes=plan.notes;
+      if(take.parts){
+        v.proposal.parts=Object.create(take.parts);
+        v.proposal.parts[take.part]={notes:plan.notes,raw:config.part.raw};
+      }
       el(host,'p','Suggested edits · preview only','micro');
       el(host,'p',plan.changes.join('\n'),'planChanges');
     }
@@ -256,17 +308,25 @@
     var seek=v.seek=el(preview,'input');
     seek.type='range';seek.min=0;seek.max=duration;seek.step=.05;seek.value=v.start;
     seek.setAttribute('aria-label','Preview position');
-    seek.oninput=function(){stamp.textContent=(+seek.value).toFixed(1)+' / '+duration.toFixed(1)+' s';};seek.oninput();
-    seek.onchange=function(){stop(v);v.start=+seek.value;};
+    seek.oninput=function(e){
+      if(e && v.current)v.scrub=true;
+      stamp.textContent=(+seek.value).toFixed(1)+' / '+duration.toFixed(1)+' s';
+    };seek.oninput();
+    seek.onchange=function(){
+      var resume=v.current;
+      stop(v);v.start=+seek.value;
+      if(resume)resume.click();
+    };
     var actions=el(preview,'div',null,'row');
     function listen(fixed,label){
       var b=action(actions,label,function(){
         if(v.current && v.current!==b){seek.value=v.start;seek.oninput();}
-        play(v,fixed?v.fixed:v.clip,b,label);
+        play(v,fixed?v.fixed:v.clip,b,label,fixed);
       });
       b.id=fixed?'afterAudio':'beforeAudio';b.disabled=true;return b;
     }
     var before=listen(false,'Play original'),after=listen(true,'Play fixed');
+    v.staff=el(preview,'div');v.staff.id='previewScore';v.staff.hidden=true;
     var save=action(preview,'Save fixed WAV',function(){
       try{deliver(encode(v.fixed),'wav','fixed',host);}catch(e){feedback.textContent='Not enough memory to export. Try a shorter take.';}
     },'primary');
@@ -274,9 +334,10 @@
     if(plan && plan.changes.length)action(host,'Apply edits to score',function(){
       config.commit(plan.notes);
     });
-    action(host,'Ask ChatGPT',function(){config.ask=true;ask(config);},'bare');
+    action(host,'Smart fix',function(){config.ask=true;ask(config);},'bare');
     function changed(){
       stop(v);v.fixed=null;after.disabled=true;save.hidden=true;
+      v.staff.hidden=true;
       if (!v.running)feedback.textContent='';
       v.generation=(v.generation||0)+1;
     }

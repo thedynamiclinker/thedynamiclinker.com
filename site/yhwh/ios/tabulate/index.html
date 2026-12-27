@@ -18,12 +18,13 @@
 <link rel="stylesheet" href="history.css">
 <link rel="stylesheet" href="performance.css">
 <link rel="stylesheet" href="guide.css">
+<link rel="stylesheet" href="follow.css">
 </head>
 <body>
 <main>
 <header>
   <h1><img src="pick.svg" width="38" height="38" alt="">Tabulate</h1>
-  <button class="bare" id="account" aria-label="Connect ChatGPT"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1c0-7 16-7 16 0v1"/></svg></button>
+  <button class="bare" id="account" aria-label="Connect an agent"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1c0-7 16-7 16 0v1"/></svg></button>
   <button class="bare" id="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M9 4l1-2h4l1 2 2 1 2-.5 2 3-1 2 .5 2 1.5 1.5-1 4-2 .5-2 1-.5 2-4 1-1.5-1.5-2-.5-2 1-3-2 .5-2-1-2-2-1v-4l2-1 1-2-.5-2 3-2z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
   <button class="bare" id="help" aria-label="How to use Tabulate"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.25Q12 12.4 12 14m0 3v.1"/></svg></button>
 </header>
@@ -66,7 +67,12 @@
   </div>
   <div class="row sheetTop">
     <span class="micro" id="kind">Example</span>
+    <button id="clefMenu" class="bare" aria-haspopup="dialog" hidden><span>Clef</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
     <span id="meta" class="micro">4/4</span>
+  </div>
+  <div id="playHead" class="row" hidden>
+    <div class="row"><b id="currentName">–</b><span id="currentNumber"></span></div>
+    <button id="followStop" class="bare"><i></i>Stop</button>
   </div>
   <div id="score" aria-label="Sheet music"></div>
   <div id="tab" hidden aria-label="Tab, highest string first"></div>
@@ -78,7 +84,7 @@
     </div>
     <div class="row" id="studioRow">
       <button class="bare" id="studio"><svg viewBox="0 0 24 24"><path d="M3 10v4M7 6v12M11 3v18M15 8v8M19 6v12M23 10v4"/></svg>Fix audio</button>
-      <button class="bare" id="ask"><svg viewBox="0 0 24 24"><path d="M12 3q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9ZM19 2v5M16.5 4.5h5"/></svg>Ask ChatGPT</button>
+      <button class="bare" id="ask"><svg viewBox="0 0 24 24"><path d="M12 3q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9ZM19 2v5M16.5 4.5h5"/></svg>Smart fix</button>
     </div>
     <div id="soundNotice" role="status" hidden></div>
   </div>
@@ -115,6 +121,7 @@
 <script src="terms.js"></script>
 <script src="guide.js"></script>
 <script src="repair.js"></script>
+<script src="follow.js"></script>
 <script src="studio.js"></script>
 <script src="tour.js"></script>
 <script src="history.js"></script>

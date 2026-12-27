@@ -124,3 +124,68 @@ assert.match(tabs,/<sign>TAB<\/sign>/);
 assert.equal((tabs.match(/<staff-tuning line=/g)||[]).length,6);
 assert.match(tabs,/<string>6<\/string><fret>0<\/fret>/);
 assert.match(tabs,/<string>1<\/string><fret>3<\/fret>/);
+
+// A clef is a reading aid. It can change note positions and stems, but
+// must preserve every pitch and onset, including tied notes and rests.
+const byClef = solo => ({clefs:{solo}});
+const pitches = xml => xml.match(/<pitch>.*?<\/pitch>|<duration>\d+<\/duration>/g);
+const mixed = [note(36,0,1), note(60,1,0.5), note(61,1.5,0.5), note(88,2,6)];
+const before = JSON.stringify(mixed);
+const selectable = {clientWidth:276};
+let clicked;
+const pick = (part,name) => {clicked=[part,name];};
+function activateClef(node,part,clef) {
+  const group={getAttribute:attr=>({'data-part':part,'data-clef':clef})[attr] || null};
+  const path={getAttribute:()=>null,parentNode:group};
+  for(const key of [null,'Enter',' ']) {
+    clicked=null;
+    let consumed=false;
+    const evt={target:key?group:path,key,preventDefault(){consumed=true;}};
+    if(key)node.onkeydown(evt);
+    else node.onclick(evt);
+    assert.equal(consumed,true);
+    assert.deepEqual(clicked,[part,clef]);
+  }
+}
+const auto=Score.xml(mixed,120,'','sheet',byClef('auto'));
+assert.match(auto,/<sign>F<\/sign>.*[\s\S]*<sign>G<\/sign>/);
+assert.deepEqual(Score.xml(mixed,120,'','sheet',byClef('unknown')),auto);
+for (const [clef,sign] of [['treble','G'],['bass','F']]) {
+  const options={...byClef(clef),onClef:pick};
+  const xml=Score.xml(mixed,120,'','sheet',options);
+  assert.deepEqual(pitches(xml),pitches(auto));
+  assert.deepEqual(xml.match(/<sign>.?<\/sign>/g),['<sign>'+sign+'</sign>']);
+  Score.render(selectable,mixed,120,null,'sheet',options);
+  const svg=selectable.innerHTML;
+  assert.ok(svg.includes('class="clef-choice" data-part="solo" data-clef="'+clef+'" role="button"'));
+  assert.match(svg,/aria-haspopup="dialog" aria-label="Change (treble|bass) clef" tabindex="0"/);
+  assert.doesNotMatch(svg,/undefined|NaN|Infinity/);
+  assert.doesNotMatch(svg,new RegExp('data-clef="'+(clef==='bass'?'treble':'bass')+'"'));
+  assert.equal((svg.match(/class="clef-choice"/g)||[]).length,4);
+  assert.equal((svg.match(/data-units="16"/g)||[]).length,3);
+  // Concert middle C sits on a ledger line below treble or above bass.
+  assert.ok(svg.split('id="tone1"')[1].split('id="tone2"')[0].includes('translate(0 '+(clef==='bass'?-10:50)+')'));
+  activateClef(selectable,'solo',clef);
+  assert.match(Score.clefIcon(clef),/^<svg.*<path/);
+}
+assert.equal(JSON.stringify(mixed),before);
+const override={clefs:{voice:'bass',guitar:'treble'},onClef:pick};
+Score.duet(selectable,voice,guitar,120,null,override);
+assert.match(selectable.innerHTML,/data-part="voice" data-clef="bass"/);
+assert.match(selectable.innerHTML,/data-part="guitar" data-clef="treble"/);
+activateClef(selectable,'voice','bass');
+activateClef(selectable,'guitar','treble');
+const swapped=Score.duetXml(voice,guitar,120,'duet',override);
+assert.deepEqual(swapped.match(/<sign>.?<\/sign>/g),['<sign>F</sign>','<sign>G</sign>']);
+assert.deepEqual(pitches(swapped),pitches(Score.duetXml(voice,guitar,120,'duet')));
+assert.deepEqual(Score.duetXml([],[],120,'duet',override).match(/<sign>.?<\/sign>/g),
+  ['<sign>F</sign>','<sign>G</sign>']);
+Score.render(selectable,dense,120,null,'percussion',{...byClef('bass'),onClef:pick});
+assert.doesNotMatch(selectable.innerHTML,/class="clef-choice"/);
+assert.equal(selectable.onclick,null);
+assert.match(Score.xml(dense,120,'','percussion',byClef('treble')),/<sign>percussion<\/sign>/);
+assert.match(Score.xml([{midi:40,s:5,f:0,start:0,duration:1}],120,'','guitar',byClef('treble')),/<sign>TAB<\/sign>/);
+// A brief low pitch should not force a treble melody to be read in bass.
+const outlier=[note(64,0,0.75),note(36,0.75,0.125),note(65,0.875,1.125)];
+assert.deepEqual(Score.xml(outlier,120,'','sheet').match(/<sign>.?<\/sign>/g),['<sign>G</sign>']);
+console.log('Automatic and forced clefs, per-part activation, pitch preservation and MusicXML passed.');

@@ -35,6 +35,11 @@
 #body .preview .ruler{min-height:26px;font:13px monospace}
 #body .preview .ruler button{font-size:13px;padding:0 4px;min-height:36px;text-decoration:underline;color:#a43822}
 #body .preview button{font-size:14px;padding:0 7px}
+.g-dual #body .preview .row button:not(.bare){display:block;white-space:normal}
+.g-dual #body .preview .row button:not(.bare) .g-zh{display:block;margin-left:0}
+#previewScore{max-height:24vh;margin-top:10px;overflow:auto;overflow-anchor:none;border-radius:8px;background:#fffcf3;-webkit-overflow-scrolling:touch}
+#previewScore svg{display:block;width:100%;height:auto;stroke:none;fill:#222b27;margin:0}
+#previewScore .tone{cursor:default}
 #body .preview input,#body .mix input[type=range]{display:block;min-height:32px;width:100%;accent-color:#ab4023;margin:3px 0}
 #body .request{white-space:pre-wrap;min-height:105px;font:16px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
 #body .planChanges{max-height:115px;overflow:auto;white-space:pre-wrap;font:14px/1.5 monospace}

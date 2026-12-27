@@ -1,0 +1,31 @@
+/* A filled cue and outline remain legible across the staff and in sunlight. */
+.engraved .tone.playing rect.current-beat{fill:rgba(255,189,59,.32);stroke:#ab421d;stroke-width:1.7;rx:5px;ry:5px}
+#score .engraved .tone.playing,#previewScore .engraved .tone.playing{fill:#862f12;color:#862f12}
+#tab .note.playing{color:#45250a;background:#ffda81;box-shadow:0 0 0 2px #a94019;font-weight:bold}
+#sheet.following .sheetTop{display:none}
+#playHead{min-height:45px;font-size:14px}
+#playHead b{background:#ffe1a0;color:#572a0f;border-radius:7px;padding:4px 9px;font-size:16px}
+#currentNumber{margin:0 8px;color:#4c574d;font-variant-numeric:tabular-nums}
+#followStop{min-height:42px;padding:0 2px;color:#a43822}
+#followStop i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;background:currentColor}
+#followStop .g-zh{display:inline;margin:0 0 0 4px}
+#sheet.following #score,#sheet.following #tab{overscroll-behavior:contain;overflow-anchor:none}
+@media(max-width:365px){#playHead b{font-size:14px;padding:4px}#currentNumber{font-size:12px}#followStop{font-size:13px}}
+@media print{#playHead{display:none!important}#sheet.following .sheetTop{display:flex}.engraved .tone.playing rect.current-beat{fill:none;stroke:none}}
+#clefMenu{font-size:13px;color:#304b40;border:1px solid #dcd6c7;border-radius:9px;margin:-6px 5px;min-height:32px;padding:2px 7px}
+#clefMenu svg{height:13px;width:13px;margin:0 0 0 3px}
+#sheet .sheetTop #kind{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#body .clefOption{display:flex;align-items:center;text-align:left;padding:13px 12px;white-space:normal;line-height:1.25;border:1px solid #d9d3c4;border-radius:15px;min-height:78px;margin:9px 0;background:#fffdf7}
+#body .clefOption[aria-pressed=true]{background:#e7eee4;border-color:#55765e;box-shadow:inset 0 0 0 1px #55765e}
+.clefOption small{display:block;margin-top:4px;font-size:13px;line-height:1.3;font-weight:400;color:#525b54}
+.clefIcon{flex:none;display:flex;width:43px;height:54px;align-items:center;justify-content:center;margin-right:11px;color:#243c33}
+.clefIcon svg{width:100%;height:100%;margin:0;stroke:none;fill:currentColor}
+.clefTick{margin-left:auto;padding-left:9px;color:#365641;font-weight:bold;font-size:18px}
+.clef-choice{cursor:pointer}
+.clef-choice:focus-visible{outline:2px solid #b33e23}
+@media(max-width:365px){#clefMenu{padding:2px 5px;margin-left:1px}.clefIcon{width:35px;margin-right:9px}#body .clefOption{padding:10px}}
+@media print{#clefMenu{display:none!important}}
+.g-dual #body button.clefOption:not(.bare):not(.entry){flex-wrap:nowrap}
+#body .clefOption .clefIcon+span{flex:1;min-width:0}
+#body .clefOption .clefTick{flex:none}
+.g-dual #body .clefOption strong .g-zh{white-space:nowrap}

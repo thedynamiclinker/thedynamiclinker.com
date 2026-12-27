@@ -116,6 +116,21 @@ async function run() {
     assert.equal(restored.bpm,original.bpm);
     await page.locator('#bothPart').click();
     assert.equal(await page.locator('#score .tone').count(),voice.length+guitar.length);
+    await page.locator('#score .clef-choice[data-part="voice"]').first().tap();
+    await page.tap('[data-clef-value="bass"]');
+    await page.tap('#clefMenu');
+    await button(/^Guitar$/).tap();
+    await page.tap('[data-clef-value="treble"]');
+    assert.equal(await page.getAttribute('#bothPart','aria-pressed'),'true');
+    const reengraved=await readTake(page);
+    assert.deepEqual(reengraved.clefs,{voice:'bass',guitar:'treble'});
+    assert.deepEqual(reengraved.parts,restored.parts);
+    await page.tap('#original');
+    await page.waitForFunction(()=>document.querySelector('#score .tone.playing[data-part="voice"]') &&
+      document.querySelector('#score .tone.playing[data-part="guitar"]'));
+    await page.tap('#followStop');
+    await page.tap('#guitarPart');
+    assert.deepEqual(await page.locator('#score .clef-choice').evaluateAll(xs=>Array.from(new Set(xs.map(x=>x.dataset.clef)))),['treble']);
     assert.deepEqual(errors,[]);
     console.log('Passed mono duet, two-part MusicXML, sung edit preview and apply, reload and original restoration.');
   } catch (error) {

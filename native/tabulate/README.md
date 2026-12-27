@@ -61,6 +61,23 @@ individual parts. Use **Save score audio · WAV** in the export panel
 to save a stereo performance with the current sounds and playback speed.
 MusicXML exports the written score without these extra playback parts.
 
+## Follow the notes
+
+During **Original**, a gold box follows the detected notes at the time they
+were recorded. During **Play score** it follows the arranged timing and
+playback speed. Added accompaniment does not move the highlight. You can
+seek in the recording, follow both lines of a duet, or use the smaller
+score inside **Fix audio** when comparing previews. The box clears during
+rests or when playback stops.
+
+Tap the clef on the left of a staff or use **Clef** above it. **Auto**
+weighs how long notes would need extra lines above or below each staff
+and avoids frequent switches. **Treble clef** and **Bass clef** override
+that choice for a part. They move the printed notes without changing the
+pitches, fret numbers or sound. Each take and project version retains
+its clef choices. MusicXML includes the chosen clefs. A shared note link
+uses automatic layout.
+
 ## Storage and optional review
 
 **Original** replays the whole performance. **Play score** synthesizes the
@@ -88,7 +105,7 @@ Check by ear. **Restore original** in Fix up resets the selected score part.
 The optional ChatGPT connection uses system browser sign-in on Android and
 iOS 15+. The account panel can send one selected part's timing and pitches
 for suggestions when requested. It can use plan limits or credits. The web
-version and older Apple devices offer a copyable prompt. **Ask ChatGPT**
+version and older Apple devices offer a copyable prompt. **Smart fix**
 requests a structured edit plan based on your instructions, notes and times.
 The browser accepts a pasted plan too. Tabulate checks the ranges, renders
 the result on the device and waits for your approval to apply note changes.
@@ -117,6 +134,8 @@ node tests/studio.cjs
 node tests/history.cjs
 node tests/history-tabs.cjs
 node tests/performance.cjs
+node tests/follow.cjs
+node tests/clef.cjs
 node tests/ensemble.cjs
 # Android SDK platform and build tools 35
 bash android/build.sh

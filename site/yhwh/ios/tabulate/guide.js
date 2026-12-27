@@ -319,7 +319,7 @@
     var full=!records, updatePanel=full, updateScore=full;
     if (full) {
       document.documentElement.classList.toggle('g-dual',dual);
-      list(document,'#workspaces button > span,#historyHeading,nav [aria-pressed],.inputs .micro,#single,#mixed,#source,#hz,#recLabel,#import,#parts button,#kind,#meta,#count,#hint,#playLabel,#fix,#originalLabel,#studio,#ask,#demo span:not(.g-zh),#tour button,#tour h3,#soundNotice button',annotate);
+      list(document,'#workspaces button > span,#followStop,#clefMenu span,#historyHeading,nav [aria-pressed],.inputs .micro,#single,#mixed,#source,#hz,#recLabel,#import,#parts button,#kind,#meta,#count,#hint,#playLabel,#fix,#originalLabel,#studio,#ask,#demo span:not(.g-zh),#tour button,#tour h3,#soundNotice button',annotate);
     } else records.forEach(function(r){
       var n=r.target;
       if (n.id==='panelTitle' || $('body').contains(n)) updatePanel=true;
