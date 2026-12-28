@@ -1,6 +1,6 @@
 {
-  "commit": "dc22fb28db65146c15a8cb9b06f18e7479c4f2be",
-  "native": "dc22fb28db65146c15a8cb9b06f18e7479c4f2be",
-  "run": 52332744503,
+  "commit": "7f8f2a3521fad7764606a68f641ee2e18a5d805c",
+  "native": "7f8f2a3521fad7764606a68f641ee2e18a5d805c",
+  "run": 52336223262,
   "check": "installed-web-app"
 }
