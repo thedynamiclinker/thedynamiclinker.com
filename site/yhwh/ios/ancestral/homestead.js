@@ -5639,7 +5639,7 @@ window.FarmDay=(()=>{
       '<div><strong>'+esc(m.name)+'</strong> <small>8:'+m.minute+' PM</small><p>'+esc(m.body)+'</p></div></div>').join('');
     const closed=data.visiting&&!FarmKeys.canEnter(!!FarmKeys.held());
     const tvOn=FarmOutings.adultShow(t).on??(t.bedtime&&!t.sleep&&!t.breakfast&&!data.time.lightsOut);
-    const stop=FarmTowns.vacation(t)?'Christmas break. The family is in Wilmington. Scarlet is looking after Solomon.':t.winterBreak&&!FarmYears.future()?'Preschool is closed for Christmas break.':FarmYears.future()?'You’re walking as Luna, twenty-five years later.':FarmYears.age()>=8?FarmYears.schedule(t):closed?'Rabbit’s Howse is closed. Visiting hours are 6:45 AM–8:30 PM.':
+    const stop=FarmTowns.vacation(t)?'Christmas break. The family is in Wilmington. Scarlett is looking after Solomon.':t.winterBreak&&!FarmYears.future()?'Preschool is closed for Christmas break.':FarmYears.future()?'You’re walking as Luna, twenty-five years later.':FarmYears.age()>=8?FarmYears.schedule(t):closed?'Rabbit’s Howse is closed. Visiting hours are 6:45 AM–8:30 PM.':
       data.time.lightsOut&&!tvOn?'The bedroom is dark.':t.nap&&t.school?'Luna is at preschool. Mei is “napping” in the guest room upstairs.':
       t.breakfast?'Mei is making Luna’s breakfast. Ramya is sleeping in.':
       t.school?'Luna is at preschool until 3 PM.':t.outing?'Mei and Luna are in town.':
@@ -8444,6 +8444,10 @@ window.FarmWilmington=(()=>{
       block('toilet',410,151,18,18);rug(373,176,38,18,teal);
       wall(348,206,6,47);wall(438,206,6,47);
       rug(374,266,44,40,rose);stairs(396,257,'parents-up',true);exit(396,'Wilmington');
+      // A second mat at the front opens straight onto the family street.
+      mats(351,319);frame(334,324,35,10,teal[0]);text(351,326,'FAMILY',linen);
+      f([[347,311],[355,311],[351,315]],linen);
+      portal('side-street',351,320,'Gage, Campbell & Nash','neighbor-street','down',351,298,box(333,309,36,26));
       area('Front hall',344,208,98,115);
       musicRoom();
       area('Living room',444,144,204,181);
@@ -8776,7 +8780,7 @@ window.FarmHouses=(()=>{
   const teal=['#244459','#286e7a','#3f9d96','#8bdabc'];
   const violet=['#473261','#73529a','#a684cb','#d8c7fb'];
   const sizes={rabbit:[720,336],upstairs:[864,226]};
-  const labels={rabbit:'Rabbit’s Howse',upstairs:'Upstairs'};
+  const labels={rabbit:'Yayayay House',upstairs:'Upstairs'};
   const point=(x,y)=>({x,y});
   const box=(x,y,w,h)=>({x,y,w,h});
   const noise=(x,y)=>FarmArt.noise(x,y);
@@ -25212,6 +25216,7 @@ window.FarmElsewhere=(()=>{
   const mei=()=>local('early-mei','Mei',27,'Female','mei',{hair:8,shirtColor:'#b84b57'});
   function neighborName(t){
     if(get('knowNell')||FarmLife.get('discoveries',[]).includes('away-nell'))return 'Nell';
+    if(!FarmDogs.alive('dipper',t))return 'A neighbor';
     const met=new Date(get('dipperDay',day(t))*86400000);
     const month=met.getUTCMonth()+18,year=met.getUTCFullYear();
     const end=Math.min(met.getUTCDate(),new Date(Date.UTC(year,month+1,0)).getUTCDate());
@@ -25222,10 +25227,10 @@ window.FarmElsewhere=(()=>{
     if(FarmAnnex.has(id))return FarmAnnex.locals(id,t,local);
     switch(id){
       case 'neighborhood':return [
-        ...(FarmDogs.alive('dipper',t)?[dog('dipper')]:[]),local('neighbor',neighborName(t),46,'Female',10,{hat:2,hatColor:'#9d4936'}),
+        ...(FarmDogs.alive('dipper',t)?[FarmDogs.actor('dipper',t)]:[]),local('neighbor',neighborName(t),46,'Female',10,{hat:2,hatColor:'#9d4936'}),
         t.night?local('custodian','Sol',40,'Male',3):local('student','Kit',17,'Female',4)];
       case 'grandma':return [local('grandma','Grandma',83,'Female',5,{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'})];
-      case 'briarwood':case 'oakhurst':return FarmDogs.locals(id,t,dog);
+      case 'briarwood':case 'oakhurst':return FarmDogs.locals(id,t);
       case 'elsewhen':{
         const waiting=[local('conductor','Conductor',64,'Female',12,{hat:13,hatColor:'#24485e',shirtColor:'#23435b'})];
         if(FarmYears.future())waiting.push({...local('right-brace','Clark',46,'Male',9,{shirtColor:'#398689',hair:3}),onTime:true});
@@ -25409,6 +25414,11 @@ window.FarmElsewhere=(()=>{
 
   const walkOptions=t=>[window.FarmNeighbors?.walk?.(t)].filter(Boolean);
   function neighbor(t){
+    const where=FarmDogs.location('dipper',t);
+    if(!where)return page(neighborName(t),'“Can you hear the wind chimes? They’re three houses down.”');
+    if(where===FarmDogs.pasture)return page(neighborName(t),
+      '“I saw Dipper at Grandma’s. He still sits on your foot if he thinks you’re about to leave.”',
+      [['Visit Grandma’s pasture',()=>FarmGame.visitPlace(FarmDogs.pasture)]]);
     const since=get('dipperDay');
     if(since===null)put('dipperDay',day(t));
     if(neighborName(t)==='Nell'){
@@ -25425,6 +25435,7 @@ window.FarmElsewhere=(()=>{
     const key=id.slice(5);
     if(key==='neighbor')neighbor(t);
     else if(key==='dipper'){
+      if(!FarmDogs.alive('dipper',t))return false;
       if(get('dipperDay')===null)put('dipperDay',day(t));
       page('Dipper','He sits on my foot. This is how we agreed I would stay a little longer.',walkOptions(t));
     }else if(actor.person.placeDog)FarmAlbum.dog(key,t);
@@ -30950,9 +30961,12 @@ window.FarmNeighborsArt=(()=>{
     meadow(16);a.stamp('fence',35,36);a.stamp('fence',101,36);
     r(0,37,160,27,'#deb575');for(let j=-1;j<5;j++)line(13+52*j,37,4+52*j,64,caramel);
     const x=74+Math.round(6*Math.sin(n/4));
-    const img=FarmElsewhere.petFrame({placeDog:'dipper',pet:{species:'dog',breed:'golden-retriever'}},'right',Math.floor(n/3)%2);
-    e(x,57,24,3,'#7d432d55');
-    if(img)d.drawImage(img,x-24,0,48,64);
+    const t=FarmDay.time();
+    if(FarmDogs.alive('dipper',t)){
+      const img=FarmElsewhere.petFrame(FarmDogs.actor('dipper',t),'right',Math.floor(n/3)%2);
+      e(x,57,24,3,'#7d432d55');
+      if(img)d.drawImage(img,x-24,0,48,64);
+    }else pot(a,x,48,true,red);
     for(let i=0;i<6;i++)e(120+i*3,48+4*Math.sin(i*.6),1,1,cream);
   }
   function paper(a,fold,s){
@@ -30978,13 +30992,60 @@ window.FarmNeighborsArt=(()=>{
       if(side===2||side===true){line(48,27,56,20,'#f98a33',2);line(56,20,104,20,'#f98a33',2);}
     }
   }
+  function nameplate(a,x,y,sign,roof){
+    a.sign(x,y,sign,roof);
+    if(!sign.includes('+'))return;
+    // Leave room for the plus in the pixel font, which only has letters and digits.
+    const mid=x+(sign.startsWith('NASH')?-3:-1);
+    a.r(mid-2,y+6,5,1,cream);a.r(mid,y+4,1,5,cream);
+  }
+  function porch(a,x,key,width,t){
+    const {r,e,f,box,line}=a;
+    const large=key==='family-nc',half=width/2;
+    const [siding,roof,sign]={
+      gage:[teal,plum,'GAGE'],campbell:[blue,mud,'CAMPBELL'],
+      'family-nc':['#d1825a',dark,'MARK + SUSIE'],nash:[sand,teal,'NASH + TAYLOR']
+    }[key];
+    const top=large?33:52;
+    e(x,108,half+2,6,'#3022394a');
+    box(x-half,top,width,110-top,siding,ink,cream);
+    for(let y=top+4;y<107;y+=5)r(x-half+1,y,width-2,1,'#fff6d144');
+    box(x+half-15,top-17,9,14,oak);box(x+half-17,top-18,13,5,sand);
+    f([[x-half-2,top+3],[x-half+9,top-16],[x+half-9,top-16],[x+half+2,top+3]],ink);
+    f([[x-half,top+1],[x-half+10,top-14],[x+half-10,top-14],[x+half,top+1]],roof);
+    for(let j=0;j<3;j++)r(x-half+9-j*3,top-11+5*j,width-18+j*6,1,'#ffffff33');
+    if(large){
+      for(const off of [-27,0,27])a.window(x+off-7,37,14,17,t.night);
+      box(x-half+1,55,width-2,7,dark,ink,cream);
+      box(x-half+3,63,24,45,oak,ink,sand);
+      for(let j=0;j<6;j++)box(x-half+5,70+j*6,20,7,cream,caramel);
+      for(let i=0;i<3;i++)r(x-half+6+i*6,72,5,3,blue);
+      a.window(x+15,72,22,21,t.night);
+      r(x+16,83,20,8,'#53bccc');r(x+20,86,4,2,gold);r(x+24,85,2,4,red);
+      pot(a,x+32,110,true,peach);
+      if(t.christmas)for(let i=-39;i<=39;i+=6)e(x+i,33,1,2,[red,gold,lime][(i+39)/6%3]);
+    }else{
+      for(const u of [-1,1])a.window(x+u*(half-9)-5,74,10,17,t.night);
+      pot(a,x+half-8,109,true,key==='campbell'?peach:gold);
+      if(key==='gage'){
+        for(const u of [-24,-14]){e(x+u,104,4,4,ink);e(x+u,104,3,3,siding);}
+        line(x-24,104,x-19,98,cream);line(x-19,98,x-14,104,cream);
+        line(x-14,104,x-16,95,red);r(x-18,95,5,2,ink);r(x-23,97,5,2,ink);
+      }
+      if(key==='campbell')for(let i=0;i<3;i++)box(x-13+i*9,43,8,9,[peach,cream,gold][i],ink);
+    }
+    box(x-9,73,18,36,large?red:oak,ink,sand);box(x-6,77,12,12,t.night?gold:cream);
+    r(x,78,1,10,caramel);r(x-5,82,10,1,caramel);r(x+5,95,2,2,gold);
+    box(x-13,108,26,5,caramel,ink,sand);box(x-15,112,30,3,sand);
+    nameplate(a,x,55,sign,roof);
+  }
   function house(a,x,index,night){
     const {r,e,f,box,line}=a;
-    const paint=[teal,red,leaf,blue,sand,'#759a88'][index];
-    const roof=[plum,ink,dark,mud,teal,plum][index];
+    const paint=[red,leaf,'#759a88'][index];
+    const roof=[ink,dark,plum][index];
     e(x,108,51,5,'#3022394a');box(x-44,57,88,51,paint,ink,sand);
     for(let y=61;y<105;y+=7)r(x-42,y,84,1,'#fff4be40');
-    if(index===2){
+    if(index===1){
       for(let j=0;j<5;j++)a.stamp('tree',x-43+j*20,87,j%2);
       for(const u of [-1,1]){a.stamp('fence',x+u*33,106);pot(a,x+u*29,109);}
       sheet(a,x,62,39,24,night,true);
@@ -30999,12 +31060,12 @@ window.FarmNeighborsArt=(()=>{
       }
       r(x-46,62,92,4,caramel);r(x-44,66,88,2,ink);
       for(const u of [-1,1]){
-        a.window(x+u*27-10,71,20,22,night);pot(a,x+u*33,109,true,index===1?gold:peach);
+        a.window(x+u*27-10,71,20,22,night);pot(a,x+u*33,109,true,index===0?gold:peach);
       }
       box(x-10,74,20,33,oak);box(x-7,78,14,12,night?gold:cream);r(x+5,95,2,2,gold);
     }
     box(x-17,105,34,6,caramel,ink,sand);box(x-20,110,40,4,sand);
-    a.sign(x,57,['GAGE','MUSIC','GARDEN','CAMPBELL','NASH + TAYLOR','SCOTT + SHEILA'][index],roof);
+    nameplate(a,x,57,['MUSIC','GARDEN','SCOTT + SHEILA'][index],roof);
   }
   // The tip plants for one step and swings forward on the next.
   function cane(p,actor,x,y,pose){
@@ -31202,8 +31263,11 @@ window.FarmNeighborsArt=(()=>{
     if(outdoor){
       a.meadow(49,night);
       a.lane(0,154,w,154,18);a.lane(w/2,157,w/2,h,17);
-      if(street)for(let i=0;i<doors.length;i++){
-        const x=61+112*i;a.lane(x,154,x,100,10);house(a,x,i,night);
+      if(street)for(const [key,x,width] of doors){
+        a.lane(x,154,x,100,10);
+        const index=['music','yard','scott'].indexOf(key);
+        if(index<0)porch(a,x,key,width,t);
+        else house(a,x,index,night);
       }
       else{
         for(let j=4;j<w;j+=44)a.stamp('fence',j,84);
@@ -31280,14 +31344,19 @@ window.FarmNeighbors=(()=>{
   const room=id=>'neighbor-'+id;
   const here=id=>()=>open(room(id));
   const exit=['Stand up',()=>closeModal(),'done'];
-  const streetDoors=['gage','music','yard','campbell','nash','scott'];
+  // Share the actual porch positions with the art. The two small houses
+  // have separate doors and rooms, only a few steps from the family porch.
+  const streetDoors=[
+    ['music',61,88],['yard',173,88],['gage',259,54],['campbell',317,54],
+    ['family-nc',393,88],['nash',478,70],['scott',571,88]
+  ];
   const hayesBirthday='2026-08-22';
   function hayesMonths(t=FarmDay.time()){
     const [year,month,day]=hayesBirthday.split('-').map(Number);
     return 12*(t.year+FarmYears.age()-3-year)+t.month+1-month-Number(t.day<day);
   }
   const rooms={
-    street:['The side street','neighborhood','The neighborhood',[
+    street:['Wilmington · Side street','neighborhood','The neighborhood',[
       ['post','The bills on the gate'],['prints','A blue envelope']]],
     music:['Mark’s music room','street','Side street',[
       ['jacket','The record collection'],['keys','Play the piano'],['guitar','The guitar'],
@@ -31336,6 +31405,11 @@ window.FarmNeighbors=(()=>{
     Nell:[46,'Female',10,'Dipper has a thing about hats. He swallowed most of one.'],
     'Dipper and company':[46,'Female',10,'We’ll stay by the gate. He’s never seen a picture before.']
   };
+  function guestFor(t=FarmDay.time()){
+    const guest=read().plusOne;
+    if(guest==='Dipper and company'&&!FarmDogs.alive('dipper',t))return;
+    return guest;
+  }
   // A pair of visiting hours. If someone leaves a house, their empty
   // workbench still invites you to try the thing they were figuring out.
   function visitors(place,t){
@@ -31378,8 +31452,8 @@ window.FarmNeighbors=(()=>{
       }
       person.neighbor=place;person.neighborKey=k;return person;
     });
-    const guest=read().plusOne;
-    if(place==='screening'&&Object.hasOwn(tickets,guest)){
+    const guest=place==='screening'?guestFor(t):null;
+    if(Object.hasOwn(tickets,guest)){
       const [age,sex,avatar]=tickets[guest];
       group.push({...local('neighbor-guest',FarmCoffee.label(guest),age,sex,avatar),guestKey:guest,neighbor:place,neighborKey:'guest'});
     }
@@ -31390,7 +31464,7 @@ window.FarmNeighbors=(()=>{
     if(window.FarmSideRide?.has(id))return FarmSideRide.make(id,t);
     const place=id.slice(9),street=place==='street';
     const [name,out,label,things]=rooms[place];
-    const w=street?10+streetDoors.length*112:320,h=252,targets=[],blocks=[],points=[];
+    const w=street?632:320,h=252,targets=[],blocks=[],points=[];
     function door(key,to,label,x,y,up=false){
       targets.push({kind:'portal',id:key,to,label,x,y,dir:up?'up':'down',
         arrival:{x,y:y+(up?19:-25)},hitbox:up?{x:x-44,y:19,w:88,h:92}:{x:x-24,y:y-6,w:48,h:20}});
@@ -31404,10 +31478,13 @@ window.FarmNeighbors=(()=>{
       targets.push({kind:'portal',id:'cutting',to:'neighbor-cutting',label:'Through the cutting',x:w-17,y:154,
         dir:'right',arrival:{x:w-48,y:154},hitbox:{x:w-44,y:119,w:43,h:56}});
     }
-    if(street)for(const [i,key] of streetDoors.entries()){
-      const x=61+112*i;
-      door(key,room(key),rooms[key][0],x,119,true);
-      blocks.push({key,x:x-43,y:87,w:86,h:24});
+    if(street)for(const [key,x,width] of streetDoors){
+      const parents=key==='family-nc';
+      door(key,parents?key:room(key),parents?'Mark and Susie’s house':rooms[key][0],x,119,true);
+      const porch=targets.at(-1);
+      if(parents)porch.townLink=true;
+      porch.hitbox={x:x-width/2,y:11,w:width,h:103};
+      blocks.push({key,x:x-width/2,y:87,w:width,h:24});
     }
     const coords=street?[[82,211],[w-82,211]]:[[51,108],[160,108],[269,108],[51,216],[269,216]];
     things.forEach(([key,label],i)=>{
@@ -31425,7 +31502,8 @@ window.FarmNeighbors=(()=>{
       [[63,146],[123,165],[198,165],[255,146],[222,193]].map(([x,y])=>({x,y,fixed:true,face:'up'})):
       [{x:street?174:87,y:150,path:[{x:street?174:87,y:150},{x:street?220:129,y:150}]},
         {x:street?305:221,y:153,fixed:true,face:'left'},{x:161,y:178,fixed:true,face:'up'}];
-    return {name,w,h,targets,blocks,bounds:{x:11,y:89,w:w-22,h:h-97},seats,spots:{},spawn:targets[0].arrival,
+    const entry=street?targets.find(target=>target.id==='family-nc'):targets[0];
+    return {name,w,h,targets,blocks,bounds:{x:11,y:89,w:w-22,h:h-97},seats,spots:{},spawn:entry.arrival,
       paint:A.room(place,w,h,t,points,read,streetDoors)};
   }
   function meet(person){
@@ -31442,7 +31520,8 @@ window.FarmNeighbors=(()=>{
         gage:'I’m directly below the beam. Can you tell how much taller I can sit?',
         campbell:s.ending?'Keep your eye on the flowerpot.':'I think I’ve got the height of the hat about right.',
         mark:s.tune?'When you hear the bit we wrote, watch Susie’s left hand.':'I’ll follow the crank with the guitar.',
-        guest:tickets[person.guestKey||person.name]?.[3],
+        guest:person.guestKey==='Nell'&&!FarmDogs.alive('dipper',FarmDay.time())?
+          'I always keep the seat by the gate. You get a good view of the whole garden.':tickets[person.guestKey||person.name]?.[3],
         susie:s.shows?.length?'Nobody got up. I suppose we have to run it again.':'If you sit by the screen you can watch the faces. That’s the best part.'
       };
       return scene(person.name,'“'+seat[k]+'”',[['Watch the film',play,'show'],exit]);
@@ -31537,7 +31616,7 @@ window.FarmNeighbors=(()=>{
   const goShow=()=>open(room('screening'));
   function susie(){
     if(!read().invited)write({invited:day()});
-    const s=read(),ready=s.strip&&s.belt,last=s.shows?.[0];
+    const s=read(),ready=s.strip&&s.belt,last=s.shows?.[0],guest=guestFor();
     const line=last?'There were people standing at the gate who never came in. I’ve put the chairs on the other side of it this time.':
       ready?'I sent everybody a ticket. There’s no charge. I thought they’d like having something to hand me.':
       s.strip?'Campbell left the film in a biscuit tin. The biscuits are in a film tin now. Will you see how Gage is getting on?':
@@ -31547,7 +31626,7 @@ window.FarmNeighbors=(()=>{
       ready&&['Find a seat',goShow,'show'],
       !s.belt&&['Gage has the projector',here('gage'),'gage'],
       !s.strip&&['Campbell has the picture',here('campbell'),'campbell'],
-      ['A place by the gate',gate,'gate',s.plusOne?'Saved for '+FarmCoffee.label(s.plusOne):'Who always misses the show?'],
+      ['A place by the gate',gate,'gate',guest?'Saved for '+FarmCoffee.label(guest):'Who always misses the show?'],
       ['Susie’s seed packets',seeds,'seeds'],
       !s.tune&&['Ask Mark about music',here('music'),'music'],
       ['One of the old pictures','loose-prints','prints'],
@@ -31571,7 +31650,8 @@ window.FarmNeighbors=(()=>{
   function gate(){
     const regulars=get('regulars',{}),s=read();
     const candidates=['Bea','Cal','Tess','Sid','Chef','Jo','Mara'].filter(name=>regulars.visits?.[name]||name==='Mara'&&s.nights?.length);
-    if(s.pavement)candidates.push(get('elsewhere',{}).knowNell?'Nell':'Dipper and company');
+    if(s.pavement&&get('elsewhere',{}).knowNell)candidates.push('Nell');
+    else if(s.pavement&&FarmDogs.alive('dipper',FarmDay.time()))candidates.push('Dipper and company');
     const pick=name=>{write({plusOne:name});scene('One handwritten ticket',name==='Mara'?'“I get off at six.” Susie turns the ticket over and writes “Also showing at breakfast.”':
       'Susie writes '+FarmCoffee.label(name)+' in very small letters. “Plenty of room in case they’re bringing someone.”',[['Back to Susie',susie,'back']]);};
     scene('One more chair','“Somebody who works when the rest of us play. Who do you know?”',[
@@ -31587,7 +31667,7 @@ window.FarmNeighbors=(()=>{
     if(s.hand)captions.push(s.hand===1?'An enormous bird steals the picture.':'Two ears come up behind the fence.');
     const last=frame===captions.length-1;
     function done(){
-      const d=day(),showings=[{day:d,guest:s.plusOne,seed:s.seed,music:!!s.tune,power:!!s.cord,hand:s.hand},...(s.shows||[]).filter(v=>v.day!==d)].slice(0,12);
+      const d=day(),showings=[{day:d,guest:guestFor(),seed:s.seed,music:!!s.tune,power:!!s.cord,hand:s.hand},...(s.shows||[]).filter(v=>v.day!==d)].slice(0,12);
       write({shows:showings});
       event('side-show','The first night we hung a sheet in the garden and watched a hat fly.');
       credits();
@@ -31601,13 +31681,14 @@ window.FarmNeighbors=(()=>{
     FarmDevices.sound([notes[frame],notes[(frame+1)%6]-12]);
   }
   function credits(){
-    const s=read(),name=s.plusOne;
+    const s=read(),name=guestFor();
     const guest=({Mara:'The overnight waitress has fallen asleep. Susie goes all the way around the garden to get a blanket without waking her.',
       Chef:'The chef high-fives the hand on the screen.',Tess:'Tess had the front two rows put the pictures back in order.',
       Sid:'Sid wants to know if we could do one with a bus.',Bea:'Bea asks who to credit for the wind.',
       Jo:'Jo is sitting down. Nobody has seen her sit down in weeks.',Cal:'Cal timed the whole picture. We beat the coffee.',
       Roy:'Roy says it was better than the book. You find out he’s seen it three times.',
-      Nell:'Her hand goes straight to Dipper’s collar when he sees the hat.',
+      Nell:FarmDogs.alive('dipper',FarmDay.time())?'Her hand goes straight to Dipper’s collar when he sees the hat.':
+        'Nell stays to help fold the sheet. The hat on the screen slips out of sight.',
       'Dipper and company':'Dipper went round the back to see where the hat came down.'})[name];
     show('Nobody leaves',say('susie','I didn’t know a picture that short could have an intermission.')+
       text(FarmCoffee.local(guest)||'The shadows of the people coming in late are still walking across the sheet.')+
@@ -31622,6 +31703,7 @@ window.FarmNeighbors=(()=>{
     write({souvenir:s.shows[0]});open('loose-prints',2);
   }
   function walk(t=FarmDay.time()){
+    if(!FarmDogs.alive('dipper',t))return null;
     return ['Walk to the corner together',()=>pavement(t)];
   }
   function pavement(t){
@@ -31662,7 +31744,8 @@ window.FarmNeighbors=(()=>{
       ['Corrections',s.shows?.length?'We called it a silent picture. The chair in the second row made a little noise throughout.':
         'The article about the pool was printed right side up. The photograph was upside down.',
         v.coffee==='chalk'?'The digital timer reported at Panera is in fact a small slate.':v.coffee==='clock'?'The digits above the counter refer to the age of the coffee. They are not the price.':
-        'The guest of honor at Tuesday’s breakfast was a dog. We misspelled his name. It is Dipper.']
+        FarmDogs.alive('dipper',t)?'The guest of honor at Tuesday’s breakfast was a dog. We misspelled his name. It is Dipper.':
+        'The woman walking to the corner on Tuesday was walking home. We printed the photograph backwards.']
     ];
     const [title,first,last]=rows[fold];
     const root=show('The Three Streets',fine(issue)+'<article class="nb-news"><b>'+esc(title)+'</b>'+
@@ -40168,16 +40251,18 @@ window.FarmDogs=(()=>{
     if(Number.isInteger(t))return t;
     return (t.year+FarmYears.age()-3)*10000+(t.month+1)*100+t.day;
   }
-  function alive(key,t){
+  function location(key,t){
     const row=records[key],n=day(t);
-    return !!row&&row.joined<=n&&n<row.arrived;
+    if(!row||n<row.joined)return null;
+    return n<row.arrived?row.home:pasture;
   }
+  const alive=(key,t)=>!!records[key]&&location(key,t)===records[key].home;
   function age(key,t){
     const row=records[key];
     if(!row)return null;
     return Math.max(0,Math.floor((Math.min(day(t),row.arrived)-row.born)/10000));
   }
-  const arrivals=t=>Object.values(records).filter(d=>d.arrived<=day(t)).sort((a,b)=>a.arrived-b.arrived);
+  const arrivals=t=>Object.values(records).filter(d=>location(d.key,t)===pasture).sort((a,b)=>a.arrived-b.arrived);
   const breeds={peter:'scottish-terrier',simba:'pomeranian',dipper:'golden-retriever',buddy:'golden-retriever',katie:'corgi'};
   function actor(key,t){
     const {name,arrived}=records[key],years=age(key,t),farm=day(t)>=arrived;
@@ -40185,7 +40270,7 @@ window.FarmDogs=(()=>{
       dogStage:farm?'farm':years<1?'puppy':years>=10?'senior':'grown'};
   }
   function locals(id,t){
-    const waiting=id===pasture?arrivals(t):Object.values(records).filter(d=>d.home===id&&alive(d.key,t));
+    const waiting=id===pasture?arrivals(t):Object.values(records).filter(d=>location(d.key,t)===id);
     return waiting.map(d=>({...actor(d.key,t),briar:id===pasture?'pasture':'yard-visit'}));
   }
 
@@ -40377,7 +40462,9 @@ window.FarmDogs=(()=>{
       FarmLife.event('pasture-'+key,row.name+' brought the ball back.');
       show('One more throw?',[['One more',fetch],['Sit a while',hello]],true);
     };
-    show(lines[key],[['Throw a ball',fetch],...(roll?[['Open the old photograph',()=>FarmBriar.visit(roll.key)]]:[])]);
+    const waiting=key==='whiskers'&&location('yogi',t)!==location(key,t);
+    show(waiting?'Two short barks. He listens at the gate for an answer.':lines[key],
+      [['Throw a ball',fetch],...(roll?[['Open the old photograph',()=>FarmBriar.visit(roll.key)]]:[])]);
   }
   function use(target,t){
     const {page}=FarmElsewhere.ui,here=arrivals(t);
@@ -40404,7 +40491,7 @@ window.FarmDogs=(()=>{
     };
     here.reverse();turn(0);
   }
-  return {pasture,records,day,age,alive,arrivals,actor,locals,frame,attach,make,meet,use};
+  return {pasture,records,day,age,location,alive,arrivals,actor,locals,frame,attach,make,meet,use};
 })();
 
 ;
@@ -40424,9 +40511,11 @@ window.FarmBriar=(()=>{
     ['yard','June 4','The fence committee','The swing','Keep Roxy in the yard long enough for a picture.','fence','Half a tube sock']
   ].map(([key,date,title,place,task,action,mark],i)=>({key,date,title,place,task,action,mark,i}));
   const order=[4,5,0,3,2];
+  // Only the six photographs recreate their cast. Outside them each dog
+  // lives in one place, either at home or in Grandma's pasture.
   const residents={barn:['petie'],wire:['charles','mickey','piper'],signals:['buddy','yogi','whiskers'],
     garden:['yogi','whiskers','buddy'],woods:['oscar','jack','archie'],yard:['roxy','oscar'],
-    fields:['petie','jack','roxy'],kitchen:['grandma','archie']};
+    fields:[],kitchen:['grandma']};
   const area=k=>'briar-'+k;
   const has=id=>id===FarmDogs.pasture||typeof id==='string'&&id.startsWith('briar-')&&Object.hasOwn(residents,id.slice(6));
   const room=k=>rolls.find(rec=>rec.key===k);
@@ -40445,12 +40534,7 @@ window.FarmBriar=(()=>{
   function locals(id,t,local,dog){
     if(id===FarmDogs.pasture)return FarmDogs.locals(id,t);
     const key=id.slice(6);
-    // Album scenes belong to their own plates. In the fields and kitchen
-    // the actual date determines which dogs have arrived at the farm.
-    const cast=residents[key].filter(name=>name==='grandma'||room(key)||
-      FarmDogs.day(t)>=FarmDogs.records[name].arrived||
-      (FarmDogs.records[name].home==='briarwood'&&FarmDogs.alive(name,t)));
-    return cast.map(name=>{
+    return residents[key].map(name=>{
       const actor=name==='grandma'?local('grandma','Grandma',83,'Female',5,{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'}):dog(name);
       return {...actor,name:faces[name]||actor.name,briar:key};
     });
@@ -40487,7 +40571,6 @@ window.FarmBriar=(()=>{
         base('deposit','The Russell bank',470,244,72,55);
         base('socks','A moving basket',553,245,38,32);
         block('apple',57,218,15,15);block('apple',226,218,15,15);block('stone',388,222,24,12);
-        pace(176,160,260,160);pace(459,158,526,184);pace(336,219,405,172);
         break;
       case 'barn':
         base('court','Three diplomatic missions',176,111,82,74);
@@ -40544,7 +40627,7 @@ window.FarmBriar=(()=>{
         base('editor','The editors’ desk',286,110,65,46);
         base('album','The old envelope',57,210,66,39);
         base('field-map','Back fields map',286,210,67,47);
-        seat(93,141,'right');pace(197,139,252,146);
+        seat(93,141,'right');
         break;
     }
     const name=field?'Back fields · Waxhaw':rec?rec.place+' · '+rec.date:'Kitchen darkroom';
@@ -121522,7 +121605,12 @@ window.FarmGame=(()=>{
     FarmYard.mount();
     time=FarmNight.timeFor(model);
     castHouses(model.houses);
-    const restore=FarmNight.read(time,model)?.inBed===true&&!FarmYears.future();
+    // A cold launch chooses the family's address. Coming back from Settings
+    // or resuming a walk must leave the player exactly where they stood.
+    const first=!previousWorld&&!model.visiting&&!time.preview&&FarmYears.age()===3;
+    const chooser=first&&!FarmLife.role&&Homestead.newPlayer()&&!localStorage.getItem('ancestral.chosen.v1');
+    const wilmington=first&&(FarmTowns.vacation(time)||chooser&&FarmTowns.holiday(time));
+    const restore=!wilmington&&FarmNight.read(time,model)?.inBed===true&&!FarmYears.future();
     const world=String(model.profile.id||'self');
     if(previousWorld!==world){sitting=null;scene='outside';houseId=null;player={x:0,y:129,face:'down',walking:false,stride:0};returnSpot=null;}
     previousWorld=world;
@@ -121536,7 +121624,9 @@ window.FarmGame=(()=>{
       FarmOutings.tvOff();
     }
     paused=false;clearInput();rebuild();resize();
-    if(restore&&map?.spots.jason)restInDark();
+    if(wilmington)visitParents();
+    else if(restore&&map?.spots.jason)restInDark();
+    else if(first&&FarmLife.household&&FarmDogs.day(time)>=20270102&&!sharedWorld())goHome();
     paint();schedule();
     FarmKin.welcome(ui.stage);
     ui.canvas.focus({preventScroll:true});
@@ -121580,6 +121670,10 @@ window.FarmGame=(()=>{
     clearInput();sitting=null;actorSprites.clear();
     const previous=time;
     time=FarmNight.timeFor(model);FarmOutings.clockChanged(previous,time);
+    if(FarmTowns.vacation(time)){
+      visitParents();note('Wilmington · '+time.label,3);
+      ui.canvas.focus({preventScroll:true});return;
+    }
     const canGoIn=!model.visiting||FarmKeys.canEnter(model.houseKey);
     if(canGoIn&&(!FarmNight.read(time,model)?.inBed||area==='rabbit')&&houseId==='home'&&scene==='inside'&&['rabbit','upstairs','yard'].includes(area)){
       // Keep your spot beside the telephone when answering across years.
@@ -121856,6 +121950,9 @@ window.FarmGame=(()=>{
     }
     if(elsewhere(area))return;
     if(holiday&&area==='rabbit'){
+      if(!family.some(p=>p.pet&&p.name?.trim().toLowerCase()==='solomon')){
+        family=[...family,{id:'story:solomon',story:true,name:'Solomon',pet:{species:'cat',breed:'orange-tabby'}}];
+      }
       const [mother,child]=FarmTowns.sitters(time);
       const feed=time.minutes<600||time.minutes>=1035;
       position(mother,'',{x:86,y:98,path:feed?[{x:86,y:98},{x:51,y:106},{x:38,y:93}]:[{x:86,y:98},{x:198,y:167}]});
@@ -121951,6 +122048,10 @@ window.FarmGame=(()=>{
       const start=FarmCallClock.state(before),next=FarmCallClock.state(time);
       if(start.phase!==next.phase&&next.phase==='ring')note('Mark’s pager is going off.',8);
       if(start.phase!==next.phase&&next.phase==='kitchen')note('A key turns in the front door.',8);
+    }
+    if(!time.preview&&!before.preview&&FarmTowns.vacation(before)&&!FarmTowns.vacation(time)&&
+        area?.startsWith('parents')&&!modal.open){
+      goHome();note('Austin · Yayayay House. Solomon is waiting.',5);return;
     }
     if(guestClosing()){
       if(modal.open)closeModal();
@@ -122454,7 +122555,8 @@ window.FarmGame=(()=>{
     ui.head.classList.toggle('in-transit',away);
     ui.watch.classList.toggle('preview',time.preview);
     ui.watch.classList.toggle('unread',!model.visiting&&FarmDay.texts(time).length>0);
-    if(ui.place.textContent!==location)ui.place.textContent=location;
+    const heading=area==='parents'&&location==='Front hall'?'Wilmington · Front hall':location;
+    if(ui.place.textContent!==heading)ui.place.textContent=heading;
     const inBed=sitting?.kind==='bed';
     ui.choices.hidden=!(inBed&&!sitting.asleep&&FarmNight.canSettle(time,model,currentHouse));
     ui.labels.hidden=!!sitting?.asleep;
@@ -123849,7 +123951,7 @@ window.FarmOverworld=(()=>{
     const home=family();
     area('town','lane','Homestead','house','Homestead Lane · Pflugerville, Texas','field',[
       make('outside','The lane','path','Homestead Lane · Pflugerville','front gate homes',()=>{FarmGame.visitPlace('town');FarmGame.walkTo({kind:'portal',id:'lane'});}),
-      make('rabbit','Home','house',home?'Rabbit’s Howse · Pflugerville':'The front door · Pflugerville','kitchen dinner downstairs home family',wing(false)),
+      make('rabbit','Home','house',home?'Yayayay House · Pflugerville':'The front door · Pflugerville','kitchen dinner downstairs home family yayayay house yay yay yay scarlett charlie solomon',wing(false)),
       home&&make('upstairs','Upstairs','attic','Home · upstairs','nursery bed bedroom laptop books',wing(false,'stairs')),
       home&&make('yard','Back yard','garden','Home · back yard','swing yard garden tree',wing(false,'yard')),
       home&&dir('home-song','Our song','music','After the Oh','household music kitchen song piano'),
@@ -141953,7 +142055,7 @@ window.FarmAbroadArt=(()=>{
     for(let i=0;i<4;i++)r(162-3*i,125+2*i,52+6*i,2,i%2?cream:tan);
     sign(187,89,'GRIFFITH',teal);
     apartment(a,t,306,132,77,'#df9469');sign(344,85,'HOME',brown);
-    for(const [x,y] of [[14,132],[91,131],[287,132],[389,132]]){
+    for(const [x,y] of [[3,132],[91,131],[287,132],[389,132]]){
       const h=y-58-n(x,y)%40;
       e(x,y,9,3,shadow);line(x,y,x+4,h,brown,4);line(x+2,y,x+6,h,tan);
       for(const [dx,dy] of [[-17,-9],[-19,3],[-12,12],[1,-16],[16,-9],[20,4],[13,13]]){
@@ -142216,7 +142318,7 @@ window.FarmAbroadArt=(()=>{
       la?['#f6cb9d','#efdbb4','#ad4c65']:['#b59593','#ceaab1',blue];
     const cover=colors[2];
     a.room(colors[0],colors[1],0,64);
-    // A floor lamp and a picture window over the work table.
+    // A picture window over the work table.
     box(19,12,78,45,'#814a36',ink,gold);
     r(22,15,72,39,t.night?'#303358':sky);
     for(let i=0;i<7;i++){
@@ -142244,7 +142346,47 @@ window.FarmAbroadArt=(()=>{
         a.books(x+4,y+17+i*16,12-i);
       }
     };
-    shelf(258,23);
+    if(ny){
+      // A yellow duck, bright wooden blocks and a tiny shirt hung to dry.
+      shelf(258,23);
+      line(232,14,309,10,brown);line(232,14,210,12,brown);
+      for(const x of [237,273]){
+        r(x,12,14,10,x===237?mint:cream);r(x+2,21,10,9,x===237?mint:cream);
+        r(x+2,10,2,6,tan);r(x+10,10,2,6,tan);
+      }
+      e(241,63,11,4,shadow);e(241,58,9,6,gold);e(236,51,5,5,gold);
+      r(231,51,4,2,red);r(235,49,2,2,ink);
+      for(const [i,x,y] of [[0,224,61],[1,233,62],[2,227,52]])box(x,y,10,10,[blue,red,moss][i],ink,cream);
+    }else if(uni){
+      box(235,13,79,43,pine,brown,sand);
+      for(let i=0;i<3;i++){
+        box(242+i*17,21+i*7,15,11,pine,cream);
+        r(245+i*17,25+i*7,8,2,[pink,gold,mint][i]);
+        line(255+i*17,26+i*7,260+i*17,26+i*7,cream);
+      }
+      box(231,53,87,5,tan,brown);r(271,51,8,2,cream);
+      a.f([[296,32],[309,32],[304,40],[308,65],[302,72],[295,65],[299,40]],pink);
+      r(297,38,9,2,'#b34079');line(297,60,305,54,cream,2);
+      for(let i=0;i<5;i++)box(242+i*3,74-i*5,31,6,i%2?teal:gold,brown,cream);
+    }else if(la){
+      box(238,11,78,43,ink,brown,sand);r(242,15,70,35,blue);
+      for(let i=0;i<60;i++)r(242+n(5,i)%68,16+n(6,i)%33,1,1,snow);
+      for(const [x,y,u,v] of [[255,22,268,26],[268,26,281,20],[281,20,289,27],[289,27,303,31],[303,31,296,42],[296,42,282,38],[282,38,289,27]]){
+        line(x,y,u,v,sky);e(x,y,2,2,gold);
+      }
+      for(const dx of [-15,0,15])line(272,49,272+dx,76,brown,2);
+      line(258,55,291,36,ink,6);line(259,55,291,36,cream,3);line(285,36,292,47,ink,3);
+      box(304,53,11,21,tan,brown,sand);e(309,49,9,8,moss);e(306,47,5,5,green);
+    }else{
+      // A rainy window looking across the water.
+      box(233,10,83,49,brown,ink,sand);r(236,13,77,43,t.night?blue:'#abc5d3');
+      a.f([[236,41],[260,19],[287,41]],slate);
+      a.f([[247,30],[260,19],[274,30],[261,26],[255,29]],snow);
+      r(236,40,77,14,teal);r(245,48,21,1,mint);r(284,45,19,2,sky);
+      for(let i=0;i<15;i++)r(238+n(i,38)%73,15+n(i,47)%32,1,5,'#ffffffaa');
+      r(272,12,3,45,brown);r(235,36,80,3,brown);box(230,55,89,6,sand,brown,cream);
+      box(292,48,13,11,cream,brown);box(276,47,13,12,red,brown);box(255,48,13,11,mint,brown);
+    }
     // Kitchen, tea and a little strip of light under the stove.
     box(19,129,46,50,tan,brown,cream);
     box(21,135,42,40,brown,ink,tan);r(41,137,2,37,cream);
@@ -142252,7 +142394,14 @@ window.FarmAbroadArt=(()=>{
     for(const x of [28,53]){e(x,126,9,6,slate);e(x,126,6,4,ink);}
     e(29,118,9,7,teal);r(22,111,14,6,mint);r(25,109,9,2,teal);r(28,106,3,4,ink);
     line(22,118,15,112,teal,3);line(37,113,40,118,teal,3);
-    a.rug(100,100,129,57,[brown,cover,ny?'#ffcb92':uni?'#99dbc1':'#bdc1de']);
+    if(ny||uni)a.rug(100,100,129,57,[ny?brown:pine,cover,ny?'#ffcb92':'#99dbc1']);
+    else{
+      e(161,129,65,33,ink);e(161,129,63,32,cover);
+      e(161,129,58,29,cream);e(161,129,56,28,la?tan:mint);
+      for(let i=0;i<12;i++)e(161+41*Math.sin(i*Math.PI/6),129+20*Math.cos(i*Math.PI/6),6,3,cover);
+      e(161,129,31,16,cover);e(161,129,26,12,la?gold:blue);
+      e(161,129,18,9,cream);e(161,129,14,7,cover);
+    }
     for(let i=0;i<2;i++){box(185+22*i,20,18,21,cream,brown);r(188+i*22,24,12,12,i?mint:blue);e(194+i*22,30,3,4,tan);}
     // The postcard tin slips down behind the couch.
     box(261,83,53,84,cover,ink,sand);
@@ -142260,12 +142409,26 @@ window.FarmAbroadArt=(()=>{
       box(263,84+i*27,38,27,colors[0],ink,cream);box(299,84+i*27,13,27,cover,brown,sand);
     }
     for(const y of [79,161])box(258,y,58,10,cover,ink,cream);
-    box(279,91,17,17,snow,brown);r(284,94,6,10,cover);r(281,98,12,3,cover);
-    if(ny&&FarmFamilyHistory.people(id,t).some(p=>p.historyId==='ramya')){
+    for(const y of [90,138]){
+      box(279,y,17,17,snow,brown);
+      a.f([[287,y+3],[293,y+8],[287,y+14],[281,y+8]],cover);
+    }
+    if(uni||la){
+      box(260,111,44,24,la?teal:'#cb5082',ink,cream);
+      for(let i=0;i<5;i++)r(261,113+i*5,42,1,i%2?cream:gold);
+      for(let i=0;i<6;i++)r(259,112+i*4,4,1,cream);
+    }
+    const ramya=ny&&FarmFamilyHistory.people(id,t).find(p=>p.historyId==='ramya');
+    if(ramya){
       box(114,44,51,36,sand,brown,cream);box(118,49,42,24,snow,brown);
       r(120,52,12,17,cream);box(133,50,23,22,pink,brown);
       for(let x=116;x<165;x+=6)r(x,66,2,15,tan);
       box(112,65,55,4,gold,brown);r(139,27,1,24,brown);e(139,47,4,3,gold);
+      if(ramya.age===0){
+        // Leave a little blanket under the swaddled baby on the rug.
+        box(121,104,28,18,cream,brown,snow);
+        for(const x of [123,144])for(let y=106;y<121;y+=4)r(x,y,3,2,pink);
+      }
     }else if(la){
       // Half-packed crate, a strip of packing tape and a route in blue.
       box(112,13,56,34,sand,brown,cream);r(114,15,51,29,sky);
@@ -142284,10 +142447,10 @@ window.FarmAbroadArt=(()=>{
     if(snowy)r(19,52,77,3,snow);
     box(94,180,40,16,brown,ink);r(96,182,36,12,cover);
     for(let x=99;x<133;x+=6)r(x,184,2,7,tan);
-    sign(167,210,uni?'CAMPUS':la?'GRIFFITH':ny?'STREET':'PIKE PLACE',teal);
-    sign(279,210,'JUNCTION',blue);
-    m.door('street',uni?'waterloo-campus':id.replace('-home','-street'),uni?'To campus':'Down to the street',167,219,'down',72,23);
-    m.door('exit','crossroads','Back to the crossroads',279,219,'down',61,23);
+    sign(146,210,uni?'CAMPUS':la?'GRIFFITH':ny?'STREET':'PIKE PLACE',teal);
+    sign(238,184,'JUNCTION',blue);
+    m.door('street',uni?'waterloo-campus':id.replace('-home','-street'),uni?'To campus':'Down to the street',146,219,'down',72,23);
+    m.door('exit','crossroads','Back to the crossroads',238,193,'right',61,26);
     m.prop(ny?'parentsPC':uni?'notebook':la?'chart':'remote',ny?'The desk by the window':uni?'A computer science notebook':la?'A star chart':'Remote desk · Seattle',55,97,76,65);
     m.prop(ny?'crib':uni?'suitcase':la?'north':'vase',ny?'By the wall':uni?'A suitcase':la?'A box for Santa Barbara':'A blue vase',140,86,50,59);
     m.prop('chai','A pot of tea',74,151,63,64,12);
@@ -142326,6 +142489,16 @@ window.FarmAbroadArt=(()=>{
         r(u+4*dir,y-8,3,9,ink);e(u+6*dir,y-9,3,3,ink);r(u+7*dir,y-9,3,1,gold);r(u+4*dir,y-8,2,1,cream);
       }
     }
+    if(id==='losangeles-street'&&!t.night){
+      const x=63+43*Math.cos(clock*.6),y=21+6*Math.sin(clock*.6);
+      f([[x-7,y-3],[x,y],[x+6,y-3],[x+2,y+1],[x,y+3],[x-2,y+1]],ink);
+    }
+    if(id==='newyork-street'){
+      for(let i=0;i<6;i++){
+        const y=(clock*8+i*4)%22;
+        e(296+Math.sin(y*.23)*3,129-y,7-y*.18,2,'#ffffff35');
+      }
+    }
     if(id==='seattle-street'||id==='waterloo-campus'&&(t.month===11||t.month<3)){
       const rain=id==='seattle-street';
       for(let i=0;i<70;i++){
@@ -142360,10 +142533,21 @@ window.FarmAbroadArt=(()=>{
     };
     if(inside){
       home(a,t,m,id);
-      for(const [x,y] of [[134,105],[198,107],[223,146],[96,164],[131,165]])seats.push({x,y,fixed:true});
+      const arrival={x:179,y:190};
+      for(const door of targets)if(door.kind==='portal')door.arrival=arrival;
+      const positions={
+        'newyork-home':[[110,110],[181,100],[135,118]],
+        'waterloo-home':[[102,134],[177,99]],
+        'losangeles-home':[[160,129]],
+        'seattle-home':[[103,132],[219,141],[161,109]]
+      };
+      for(const [x,y] of positions[id])seats.push({x,y,fixed:true});
     }else{
       if(water)river(a,t,m,id==='london-river');else makers[id](a,t,m);
-      a.sign(200,240,'JUNCTION',teal);m.door('exit','crossroads','To the crossroads',200,247,'down',66,28);
+      // On phones the inventory covers the bottom right of the street.
+      // Plant the junction marker on the near curb, left of the crossing.
+      a.sign(150,214,'JUNCTION',teal);m.door('exit','crossroads','To the crossroads',156,224,'down',66,28);
+      targets.at(-1).arrival={x:200,y:220};
       for(const x of [47,352])a.flowers(x,226,7);
       seats.push({x:154,y:182,path:[{x:154,y:182},{x:228,y:182},{x:125,y:194}]},
         {x:282,y:184,fixed:true},{x:93,y:177,fixed:true});
@@ -142793,6 +142977,8 @@ window.FarmTowns=(()=>{
       return byId(steps[0]==='parents'?'family-nc':steps[0]);
     }
     if(local&&stop){
+      if(k==='neighbor-street'&&steps[0]==='parents')return byId('family-nc');
+      if(k==='parents'&&steps[0]==='neighbor-street')return byId('side-street');
       const i=steps.indexOf(k);
       for(let j=steps.length-1;j>i;j--){
         const dest=steps[j],door=toward(dest);
@@ -142943,21 +143129,30 @@ window.FarmTowns=(()=>{
         const x=Math.floor(clock*13)%350-24;
         p.rect(x,22,14,2,cream);p.rect(x+3,19,4,7,cream);p.rect(x,20,2,3,'#b44c39');}};
   }
-  const vacation=t=>{
-    const n=(t.year+FarmYears.age()-3)*10000+(t.month+1)*100+t.day;
-    return !FarmLife.visiting&&FarmLife.household&&FarmLife.get('familyFlightLeg',0)!==2&&n>=20261220&&(n<20270102||n===20270102&&t.minutes<12*60);
+  // Only the return flight on its own date can shorten the holiday.
+  // An old boarding pass must never move the family out of a December visit.
+  const holiday=t=>{
+    const n=FarmDogs.day(t);
+    return n>=20261220&&(n<20270102||n===20270102&&t.minutes<720&&FarmLife.get('familyFlightLeg',0)!==2);
   };
+  const vacation=t=>!FarmLife.visiting&&FarmLife.household&&holiday(t);
   function sitters(t){
-    function person(id,name,years,look,line){
-      const appearance={...AvatarMaker.namedPreset(look,'Female'),visualAge:years,shirtColor:id==='scarlet'?'#be4b42':'#e59740',hairColor:'#291e28'};
-      return {id:'austin:'+id,name,age:years,sex:'Female',appearance,story:true,line};
-    }
+    const mother={...AvatarMaker.preset(7,'Female'),visualAge:32,skin:'#efb48a',eyes:'#412630',
+      shirt:11,shirtColor:'#be4b42',hair:9,hairColor:'#291e28',glasses:0,hat:0};
+    // Charlie has a short, straight fringe and overalls. Her card and walk
+    // cycle deliberately share no template or accessories with Luna.
+    const child={...AvatarMaker.preset(4,'Female',1),visualAge:3,skin:'#f2bc92',eyes:'#38202a',
+      faceShape:0,eyeShape:3,brows:2,noseShape:2,expression:1,hair:7,hairColor:'#211b24',
+      shirt:4,shirtColor:'#f8be45',pants:2,pantsColor:'#367d85',shoes:1,shoeColor:'#b04338',
+      hat:0,glasses:0,detail:0,background:'#95cfc6'};
     return [
-      person('scarlet','Scarlet',32,'mei',t.minutes<600?'I fed Solomon. He says I didn’t.':'He sits on the bag before I’ve even got it open.'),
-      person('charlie','Charlie',3,'luna','Here, kitty. I saved you a seat.')
+      {id:'austin:scarlet',name:'Scarlett',age:32,sex:'Female',appearance:mother,story:true,
+        line:t.minutes<600?'I fed Solomon. He says I didn’t.':'He sits on the bag before I’ve even got it open.'},
+      {id:'austin:charlie',name:'Charlie',age:3,sex:'Female',appearance:child,story:true,
+        line:'Here, kitty. I saved you a seat.'}
     ];
   }
-  return {all,here,has,report,bearing,route,cityFor,routable,waypoint,walk,airport,arrive,guide,compass,gate,addRoad,use,make,locals:()=>[],vacation,sitters,
+  return {all,here,has,report,bearing,route,cityFor,routable,waypoint,walk,airport,arrive,guide,compass,gate,addRoad,use,make,locals:()=>[],holiday,vacation,sitters,
     get guiding(){return guiding;},get key(){return here().id;}};
 })();
 
@@ -143316,7 +143511,7 @@ window.FarmFlights=(()=>{
   const day=()=>FarmPocket.date();
   const familyDay='2027-01-02';
   const hints={
-    austin:'Pflugerville · the drive home',wilmington:'Wilmington, NC',charlotte:'A short walk to Waxhaw & Briarwood',
+    austin:'Pflugerville · Yayayay House',wilmington:'Wilmington, NC',charlotte:'A short walk to Waxhaw & Briarwood',
     boone:'Charlotte, then a coach up to App State',edmonton:'The University of Alberta',
     losangeles:'Griffith Observatory',seattle:'Pike Place · Puget Sound',waterloo:'University of Waterloo',newyork:'Manhattan',
     london:'Thames · Westminster',paris:'Seine · the Louvre',hyderabad:'Charminar · the Fish Building',
@@ -143325,7 +143520,8 @@ window.FarmFlights=(()=>{
   function family(){
     if(!FarmLife.household||FarmLife.visiting||
        day()<'2026-12-20'||day()>familyDay)return null;
-    const n=FarmLife.get('familyFlightLeg',0);
+    const n=day()===familyDay?FarmLife.get('familyFlightLeg',0):0;
+    if(day()===familyDay&&!FarmTowns.holiday(FarmDay.time())&&n!==1)return null;
     return n===0?{from:'wilmington',to:'charlotte',date:familyDay,family:true}:
       n===1?{from:'charlotte',to:'austin',date:familyDay,family:true}:null;
   }
@@ -143426,7 +143622,8 @@ window.FarmFlights=(()=>{
       const usedPasses=[t,...FarmLife.get('usedPasses',[])].slice(0,32);
       if(!FarmLife.merge(t.family?{usedPasses,familyFlightLeg:t.to==='charlotte'?1:2}:{usedPasses,boardingPass:null}))return;
       closeModal();
-      if(t.to==='boone')FarmTowns.walk('boone');
+      if(t.family&&t.to==='austin')FarmGame.goHome();
+      else if(t.to==='boone')FarmTowns.walk('boone');
       else FarmTowns.arrive(t.to);
       FarmGame.note(t.family&&t.to==='charlotte'?'Austin connection · Gate 1':t.to==='boone'?'The Boone coach pulls up at App State.':city(t.to).name+' · '+hints[t.to],5);
     }
