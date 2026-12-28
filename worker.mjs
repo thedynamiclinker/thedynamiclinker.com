@@ -77,7 +77,11 @@ export default {
         } });
       }
       if (url.pathname === "/yhwh/ios/ancestral/api/air-return" && request.method === "GET") return airReturn();
-      if (url.pathname === "/yhwh/ios/ancestral/api/together") return porch(request, env);
+      // Forward the original Upgrade request as well as ordinary POSTs.
+      // Wrapping a 101 response below would detach the player's socket.
+      if (url.pathname === "/yhwh/ios/ancestral/api/together") {
+        return porch(request, env);
+      }
       if (url.pathname.startsWith("/yhwh/ios/family/")) {
         return familyRelease(request, env.FAMILY_IOS);
       }

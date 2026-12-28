@@ -1,6 +1,7 @@
 import {Air,airRoute} from './air.mjs';
 // One private door per pair. Nothing here reads or writes phone-number inboxes.
 import {Family} from './family.mjs';
+import {Steps} from './steps.mjs';
 import {syncYard} from './yard.mjs';
 const day = 86400000, lease = 8000;
 const secret = /^[0-9a-f]{64}$/;
@@ -14,6 +15,11 @@ const json64 = s => b64(bytes(JSON.stringify(s)));
 const algorithm = {name:'ECDSA',namedCurve:'P-256'};
 
 export async function porch(request, env) {
+  if(request.method==='GET'&&request.headers.get('Upgrade')?.toLowerCase()==='websocket'){
+    const room=/^\?motion=(family|[0-9a-f]{32})$/.exec(new URL(request.url).search)?.[1];
+    if(!room)return fail('Invalid room.',400);
+    return env.ANCESTRAL_PORCH.getByName(room==='family'?'family:v1':room).fetch(request);
+  }
   if(request.method !== 'POST')return fail('Use the game to open this door.',405);
   if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))return fail('Expected JSON.',415);
   if(!request.body || Number(request.headers.get('content-length'))>6144)return fail('Bad size.',413);
@@ -63,7 +69,8 @@ async function ring(endpoint,pair){
 export class AncestralPorch {
   constructor(ctx,env={}){
     this.airKey=env.ANCESTRAL_STRIPE_KEY;
-    this.family=new Family(ctx.storage,env,position,digest);
+    this.steps=new Steps(position);
+    this.family=new Family(ctx.storage,env,position,digest,this.steps);
     this.ctx=ctx;
     this.db=ctx.storage;
     this.here={};
@@ -80,7 +87,7 @@ export class AncestralPorch {
     }
     if(this.room.permanent)return;
     if(this.room.expires>Date.now())return this.db.setAlarm(this.room.expires);
-    this.here={};this.room=null;this.stars=[];await this.db.deleteAll();
+    this.steps.clear();this.here={};this.room=null;this.stars=[];await this.db.deleteAll();
   }
   // A pagehide can overtake the last walk, or arrive after a new tab took over.
   // No heartbeat, step or tab identifier is written to durable storage.
@@ -100,8 +107,10 @@ export class AncestralPorch {
       }
     }
     this.here[me]=p?{p,at:now,tab}:null;
+    return this.steps.observe(this.room.names[me],this.room.keys[me],data,p,now+lease);
   }
   async fetch(request){
+    if(request.method==='GET'&&request.headers.get('Upgrade')?.toLowerCase()==='websocket')return this.steps.upgrade();
     const data=await request.json();
     if(new URL(request.url).pathname==='/air')return this.ctx.blockConcurrencyWhile(()=>new Air(this.ctx,this.airKey).handle(data));
     const member=await digest(data.key);
@@ -134,7 +143,7 @@ export class AncestralPorch {
     if(me<0)return fail('That key no longer opens this door.',403);
     const other=1-me;
     if(op==='close'){
-      this.room=null;this.here={};this.stars=[];this.sessions=[new Map(),new Map()];this.db.deleteAlarm();this.db.deleteAll();
+      this.steps.clear();this.room=null;this.here={};this.stars=[];this.sessions=[new Map(),new Map()];this.db.deleteAlarm();this.db.deleteAll();
       return reply({state:'closed'});
     }
     if(room.ticket){
@@ -198,13 +207,13 @@ export class AncestralPorch {
     }
     const yard=op==='sync'&&data.world===1&&data.yard?syncYard(room,me,data,now):null;
     if(changed||yard?.changed)this.db.put('room',room);
-    this.seen(me,data,now);
+    const motion=this.seen(me,data,now);
     const seen=this.here[other];
     const presenceMs=seen?Math.max(0,seen.at+lease-now):0;
     const entries=data.since===room.seq?undefined:
       this.stars.filter(e=>!room.entries.some(r=>r.id===e.id)).concat(room.entries);
     return reply({state:'together',world:1,now,as:room.names[me],other:peer,
-      presence:presenceMs?seen.p:null,presenceMs,seq:room.seq,yard:yard?.reply,
+      motion,presence:presenceMs?seen.p:null,presenceMs,seq:room.seq,yard:yard?.reply,
       entries,bell:!!room.bell[me]});
   }
 }

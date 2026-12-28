@@ -15,7 +15,8 @@ const pin=/^[0-9a-f]{64}$/;
 const tab=/^[0-9a-f]{24}$/;
 const lease=10000;
 export class Family {
-  constructor(db,env,position,digest){
+  constructor(db,env,position,digest,steps){
+    this.steps=steps;
     this.db=db;this.owner=env.ANCESTRAL_OWNER_SHA256;
     this.position=position;this.digest=digest;this.online={};
   }
@@ -46,7 +47,9 @@ export class Family {
       if(existing&&existing.phone!==p.phone)return err('This assignment changed.',409);
       const seat=book.seats[target]??={phone:p.phone,devices:[]};
       seat.devices.push(member);
-      if(seat.devices.length>8)seat.devices.shift();
+      if(seat.devices.length>8&&seat.devices.shift()===this.online[target]?.device){
+        delete this.online[target];this.steps.drop(target);
+      }
       delete book.pending[target];
       return save(ok({as:target,id:book.id,other:'jason',owner:false}));
     }
@@ -55,7 +58,7 @@ export class Family {
     if(op==='family-logout'){
       if(owner)return err('Remove or change the trusted device fingerprint first.',409);
       const s=book.seats[as];s.devices=s.devices.filter(d=>d!==member);
-      if(this.online[as]?.device===member)delete this.online[as];
+      if(this.online[as]?.device===member){delete this.online[as];this.steps.drop(as);}
       return save(ok({left:true}));
     }
     if(op.startsWith('family-')){
@@ -64,7 +67,7 @@ export class Family {
       if(!guests.includes(role))return err('Choose a character.');
       if(op==='family-cancel'){delete book.pending[role];return save(admin());}
       if(op==='family-revoke'){
-        delete this.online[role];delete book.pending[role];delete book.seats[role];
+        this.steps.drop(role);delete this.online[role];delete book.pending[role];delete book.seats[role];
         book.letters=book.letters.filter(m=>m.who!==role&&m.to!==role);
         book.seq++;return save(admin());
       }
@@ -89,10 +92,13 @@ export class Family {
     if(!roles.includes(other)||other===as)return err('Choose another player.');
     if(!['sync','take','send','answer'].includes(op))return err('This action is unavailable in the family world.');
     const position=this.position(data.position);
-    if(data.away){if(current?.tab===session)delete this.online[as];return ok({away:true});}
-    if(current?.tab===session&&current.tick>=data.tick)return err('An earlier step arrived late.',409);
+    const same=current?.tab===session&&current.device===member;
     if(!Number.isSafeInteger(data.tick))return err('Missing step.');
-    this.online[as]={device:member,tab:session,tick:data.tick,until:now+lease,position};
+    if(same&&current.tick>=data.tick)return err('An earlier step arrived late.',409);
+    if(data.away){
+      if(same){delete this.online[as];this.steps.drop(as);}
+      return ok({away:true});
+    }
     let changed=false;
     if(op==='send'){
       if(other!=='jason'&&!book.seats[other])return err('That player hasn’t joined yet.',409);
@@ -113,6 +119,8 @@ export class Family {
       if(data.yes===true)entry.agreed=true;else book.letters.splice(book.letters.indexOf(entry),1);
       book.seq++;changed=true;
     }
+    this.online[as]={device:member,tab:session,tick:data.tick,until:now+lease,position};
+    const motion=this.steps.observe(as,member,data,position,now+lease);
     const yard=syncYard(book,roles.indexOf(as),data,now);
     const visitors={};
     for(const role of roles){
@@ -120,7 +128,7 @@ export class Family {
       if(role!==as&&v?.position&&v.until>now)visitors[role]={...v.position,ms:v.until-now};
     }
     const entries=data.since===book.seq?undefined:book.letters.filter(e=>e.who===as&&e.to===other||e.who===other&&e.to===as);
-    const result=ok({state:'together',as,other,now,visitors,seq:book.seq,entries,world:1,yard:yard.reply,
+    const result=ok({state:'together',motion,as,other,now,visitors,seq:book.seq,entries,world:1,yard:yard.reply,
       people:guests.filter(k=>book.seats[k]),presence:visitors[other]||null,presenceMs:visitors[other]?.ms||0});
     return changed||yard.changed?save(result):result;
   }
