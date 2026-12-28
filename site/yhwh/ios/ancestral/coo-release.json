@@ -1,11 +1,11 @@
 {
-  "source": "32972d018da25a2fe9bc8cae421092cae8b48228",
-  "webSource": "32972d018da25a2fe9bc8cae421092cae8b48228",
-  "nativeSource": "32972d018da25a2fe9bc8cae421092cae8b48228",
+  "source": "575be65178aeb9a1cae7d0d58775bbe6a4016d18",
+  "webSource": "575be65178aeb9a1cae7d0d58775bbe6a4016d18",
+  "nativeSource": "575be65178aeb9a1cae7d0d58775bbe6a4016d18",
   "version": "0.88.0",
   "sha256": {
-    "Ancestral-unsigned.ipa": "c1f25476e9224430ec89426efe8b7b2e5fb206c963c2a777d429200d2f49cac7",
-    "Ancestral-Xcode.zip": "e6e03d577ab3c29a6cc21d32d0fe3e92d525b4b59593efed701c6afd828b1963"
+    "Ancestral-unsigned.ipa": "4191452aff1c76c3b0640dcd260a5f36c5d561b56306cb26cf21c477e9c54a17",
+    "Ancestral-Xcode.zip": "b5db5b31f23f76c14d6dc562464914123f18f16479d5580f98dd572eb7f30394"
   },
   "webAssets": {
     "app.js": "8d4c46552ad3cdae5477479581e238b9273f8e699c31cc8ed42fd268d14afdeb",
@@ -609,7 +609,7 @@
     "farm-tty.css": "ccabf6e82bffe16c9679c71d164aabb423bce34ecbc55fbc3cf34a33e2ab082c",
     "farm-tty.js": "e32c11b3ebf343586f434ca02073d7ae3e5087ebb8cfab17db9b1e57e30fd6e3",
     "farm-tv.js": "46434f9e228b1aeb960a154a0fca98a0da7ab57190392387788ff2f915ae7986",
-    "farm-updates.js": "d307815a307a4448f6ac5a1dd13347db8a9633e5029fb22bda479af9598cf0a5",
+    "farm-updates.js": "a13554bd1825f1a99e48773bd6ee54c7c49b4be6499769939ff664e4ccfbb4df",
     "farm-videos.css": "9998e668ab91fce174c41ad7f410629704d9d809747ea4133aaf5ff46911e670",
     "farm-videos.js": "c0a32a013c927265ae65b9cfdbab8befea2a5a5ce5d2dd7ecafc8a2f1f2acec6",
     "farm-voice-history.js": "f97a1f7ae1d59ff9ab7264a07c40247ff28a394f1353009662d817de5d847b47",
@@ -669,17 +669,17 @@
     "fonts/OFL.txt": "0b700740d19d2817b5db90f0451d6f19a6cc9dd94a251b53abb52fefced4a97f",
     "handoff.css": "1f8592ab1ce6da2cca23d4a24b3134ae2d2f2bdd655fd18850b0b8831bdfa356",
     "homestead.css": "52fa6dd1d6e6c583dc308a84638a317fd8bfd778f786ecbd7f4439bc8d190148",
-    "homestead.js": "31cd05117e92b05bc24c7f19f961979c2e8e6c9d4d803455513801b18f74bcd6",
+    "homestead.js": "02c0f75761698eb60524db03365342b7b286049362235a0dd883facf25d7987f",
     "icon-192.png": "0632c54ae34e8ff43fc66593566d2ad1483e4be8314480974586f7d1e6825aa8",
     "icon-512.png": "7f6b30b9ec4b9609a514c8549621ceccae0694cc56849d99d5dc9fbe6cf86bf4",
-    "index.html": "b21aad877e3c0dc2a570149f0729956b807177388ab264ad1ff32c03913324e6",
+    "index.html": "df045440be27886090df054b9f57b1f040dee711331a558427b38ed3fdc35d32",
     "journal.css": "9d2ef364af904c4abe30286add3603c77e48587da63cb966d3fcaafd8db60a1e",
     "manifest.webmanifest": "92d174015cdd7ccf83c5641bbb45570739f5ec54bbdeca7417b377869752483d",
     "messaging.js": "6a43c152cfbfc5706c043baa12988ba25278d309cd564ff50837fc790d9949dd",
     "pet-profile.js": "56b1231baecbec5d07e96bf41ac02d00fe1ddf517c9fc877bea9e146a351c5b7",
     "pets.js": "8e8bd532b178e5139cbb5a1738926b85951bf4361b5184c3a0143b8e4d899624",
     "style.css": "cbafd97072fb9900fb9c891c5324f1f009ccb170f855c0c40876b1692c0ed320",
-    "sw.js": "f6c7243ead6ddfe218b6d3dc89a1e652c06a32969929fe63bb4411ef4e85dbba",
+    "sw.js": "983df7a12dece6169431889fd07f8b277034626f532dcb402f9266fdfc765f9c",
     "workshop.css": "18dff0814b07c605206d601f9960baca3da1531f8229ecdbd6bf86f62e3e7b83",
     "workshop.js": "3b5e89609493d1e875bb12528cf257712f44800ef9088b416a07a47d45b4b896"
   },
