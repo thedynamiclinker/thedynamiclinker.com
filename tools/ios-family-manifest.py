@@ -17,6 +17,7 @@ BUNDLE_IDS = {
     "tabulate": "org.ld0.tabulate",
     "yhwh-mobile": "org.rootenterprise.yhwhmobile",
     "yhwh-health": "org.ld0.yhwh-health",
+    "yhwh-journal": "dev.rskottap.yhwhhealth",
     "yhwh-weather": "org.ld0.yhwh-weather",
     "yhwh-cloud": "com.thedynamiclinker.yhwh.cloud",
     "we-board": "org.weboard.ime",
@@ -109,6 +110,7 @@ def make_manifest(slug, ipa, url, work):
     required = {
         "we-board": {"org.weboard.ime.keyboard": "group.org.weboard.ime"},
         "yhwh-health": {"org.ld0.yhwh-health.widget": "group.org.ld0.yhwh-health"},
+        "yhwh-journal": {"dev.rskottap.yhwhhealth.share": "group.dev.rskottap.yhwhhealth"},
     }.get(slug, {})
     extensions = set()
     for number, extension in enumerate((app / "PlugIns").glob("*.appex")):
@@ -126,7 +128,9 @@ def make_manifest(slug, ipa, url, work):
             raise InvalidBuild("The app and extension must share their application group.")
     if slug == "we-board" and not required.keys() <= extensions:
         raise InvalidBuild("The system keyboard extension is missing.")
-    if slug == "yhwh-health" and any(not ent.get("com.apple.developer.healthkit")
+    if slug == "yhwh-journal" and not required.keys() <= extensions:
+        raise InvalidBuild("The journal recipe share extension is missing.")
+    if slug in ("yhwh-health", "yhwh-journal") and any(not ent.get("com.apple.developer.healthkit")
                                     for ent in (signed, profile["Entitlements"])):
         raise InvalidBuild("HealthKit must be enabled for the Health app.")
 
