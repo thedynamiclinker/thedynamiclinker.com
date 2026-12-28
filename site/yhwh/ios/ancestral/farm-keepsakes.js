@@ -177,7 +177,8 @@ window.FarmKeepsakes=(()=>{
       '<label>When <select aria-label="When"><option>Any time</option><option>Morning</option><option>Evening</option><option>In bed</option></select></label>',
       [['Keep this line',()=>{
         const s=root.querySelector('textarea').value.trim();if(!s)return;
-        set('told.'+k,[{s,when:root.querySelector('select').value},...data].slice(0,60));remember(k);
+        if(data.length>=FarmLife.limits.lines)return toast('These pages are full. Choose a line below to remove it first.');
+        set('told.'+k,[{s,when:root.querySelector('select').value},...data]);remember(k);
       },'keep'],
       ...data.map(({s,when},i)=>[s,()=>scene(when,s,[['Remove this line',()=>{set('told.'+k,data.filter((_,j)=>i!==j));remember(k);},'remove'],['Leave it here',()=>remember(k)]]),'line'+i,when]),
       ['Switch person',people,'people'],back]);
@@ -210,7 +211,7 @@ window.FarmKeepsakes=(()=>{
     show('The high shelf',text('Keep up to three local copies of this story, including its drawings and letters. Your actual contacts, the ordinary clock and the old farm settings stay as they are.')+
       fine('These copies are on this device. Removing the app or clearing its data can erase them.'),[
         ...[1,2,3].map(i=>{const slot=FarmLife.snapshot(i);return ['Shelf '+i,()=>choose(i),'slot'+i,slot?label(slot):'Empty'];}),
-        undo&&['Undo the last return',()=>{if(FarmLife.restore('undo'))shelves();},'undo',label(undo)],['Copy the letters and journal',transcript,'paper'],back]);
+        undo&&['Undo the last return',()=>{if(FarmLife.restore('undo'))shelves();},'undo',label(undo)],['Save or open a keepsake file','letterbox','file'],['Copy the letters and journal',transcript,'paper'],back]);
   }
   function transcript(){
     const letters=get('letters',[]).map(l=>l.author+' · '+l.date+' · For Luna at '+l.to+'\n'+l.body);

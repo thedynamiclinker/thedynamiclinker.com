@@ -43,8 +43,9 @@ window.FarmDevices=(()=>{
     else{r(4,3,10,11,'#fff1cb');r(4,3,10,2,'#ffc040');for(let i=0;i<3;i++)r(6,6+i*2,6-i,1,'#9b6250');}
   }
   function home(id=FarmLife.role){
+    if(!FarmLife.household)return FarmDay.showClock();
     if(FarmYears.future())return show('Luna’s phone',fine('An imagined visit · 25 years later'),[
-      ['The computer I grew up with','old-home','old-home'],['Things I recognize','growing'],['Letters in the house','capsule'],
+      ['The computer I grew up with','old-home','old-home'],['Things I recognize','growing'],['Letters in the house','capsule'],['The camera roll','photos','photos'],
       ['The family album','gallery'],['An old recording','recording'],['The photograph','elsewhen'],
       ['Marks on the door','years','years'],['Music','score'],['Back to three',()=>open('era',3),'three']]);
     if(!screens[id])id='jason';
@@ -62,11 +63,14 @@ window.FarmDevices=(()=>{
     root.querySelectorAll('button[data-app]').forEach(b=>b.onclick=shortcuts[b.dataset.app]);
   }
   function borrow(id){
+    if(!FarmLife.household)return FarmDay.showClock();
     if(id===FarmLife.role)return home(id);
     const ok=id==='mei'?'Here, Bunny. Look at the one where his ears go backwards.':'Here you go, Bun. Don’t close the tab with the two translations. I finally got them lined up.';
     show('Can I see your phone?',say(id,ok),[['Take a look',()=>home(id),'accept'],['Maybe later',closeModal]]);
   }
-  function back(id){return ['‹ Back to the phone',()=>home(id),'back'];}
+  function back(id){
+    return FarmLife.household?['‹ Back to the phone',()=>home(id),'back']:['‹ Farm clock','clock','back'];
+  }
   // Saved at household time. A late arrival sees the tail of a conversation
   // that started without them. Watching or closing the thread never rerolls it.
   const regular=[
@@ -98,6 +102,7 @@ window.FarmDevices=(()=>{
     [['mei','Is a picture of a duck a duck?'],['ramya','What happened?'],['mei','Lulu says we have ducks in the bathroom and I cannot argue with her.']]
   ];
   function family(id=FarmLife.role){
+    if(!FarmLife.household)return FarmDay.showClock();
     const t=FarmDay.time(),key=today(t),minute=t.minutes<389?t.minutes+1440:t.minutes;
     const log=[...regular];
     threads[(t.day+t.month)%threads.length].forEach(([k,s],i)=>log.push([1060+i*2,k,s]));
@@ -154,18 +159,19 @@ window.FarmDevices=(()=>{
       fine('Choose a walk to go straight there. The little town runs on your local clock.'),
       [['Briarwood Road','neighborhood','neighborhood','Grandma, the school, a dog whose name you know.'],
        ['An old photograph','elsewhen','elsewhen','Go back to a place, then take the same road home.'],
-       ['Grandma’s kitchen','grandma'],['The Russell Dynasty','briarwood'],['Christmas, one day','carolina'],['Find a nearby person or object','clock'],back('jason')]);
+       ['Grandma’s kitchen','grandma'],['The Russell Dynasty','briarwood'],['Christmas, one day','carolina'],FarmLife.household&&['Back to the house',()=>FarmGame.goHome(),'home'],['Find a nearby person or object','clock'],back('jason')]);
   }
   function journal(){
     const pages=get('journal',[]);
-    show('Things worth keeping',pages.length?pages.map(({caption,day})=>'<div class="life-paper">'+fine(day)+text(caption)+'</div>').join(''):
+    const notes=rows=>rows.map(({caption,day})=>'<div class="life-paper">'+fine(day)+text(caption)+'</div>').join('');
+    show('Things worth keeping',pages.length?notes(pages.slice(0,2))+(pages.length>2?'<details><summary>Earlier pages · '+(pages.length-2)+'</summary>'+notes(pages.slice(2))+'</details>':''):
       text('The first page is still warm from the printer. There’s room here for what happens next.'),
       [['While I was out','traces','traces'],['In our own words','my-words','remember'],['Letters for later','capsule','letters'],['Lulu’s first words','words'],['Family drawings','gallery'],['Keep a copy of this world','save-world','shelf'],back('jason')]);
   }
   function photos(){
     const items=[['A girl in a paper crown','gallery'],['The dog on the swing','oakhurst'],['A house in California','escondido'],
       ['Two breakfasts, eight hours apart','california'],['A little brass bell','trading'],['The picture with a name crossed out','grandma']];
-    show('Camera roll',fine('A few photographs have a very long exposure.'),items);
+    show('Camera roll',fine('A few photographs have a very long exposure.'),[['Take a picture','camera','take'],['My roll of twelve','roll','roll'],...items]);
   }
   function cat(){
     const count=get('cats',302);const root=show('Solomon · '+count,canvas(144,85,'An orange tabby curled up inside the box his bed came in.')+

@@ -4,6 +4,7 @@
 'use strict';
 window.FarmLife=(()=>{
   let storage='',book={},role='',visiting=false,household=false,profile=null;
+  const limits={words:40,lines:60};
   const names={jason:'Jason',mei:'Mei',ramya:'Ramya',luna:'Luna',mark:'Mark',susie:'Susie'};
   function start(model){
     role=FarmDay.role(model.profile);profile=model.profile;visiting=model.visiting;
@@ -47,6 +48,11 @@ window.FarmLife=(()=>{
     }catch{toast('The shelf couldn’t be restored.');return false;}
   }
   function get(key,fallback){return Object.hasOwn(book,key)?book[key]:fallback;}
+  function merge(values){
+    const next={...book,...values};
+    try{localStorage.setItem(storage,JSON.stringify(next));book=next;return true;}
+    catch{toast('The device is full. Nothing was imported.');return false;}
+  }
   function set(key,value){
     book[key]=value;
     try{localStorage.setItem(storage,JSON.stringify(book));return true;}
@@ -72,7 +78,7 @@ window.FarmLife=(()=>{
     if(id==='laptop')return FarmLaptop.open('Office',profile);
     toast('That door is closed for now.');
   }
-  return {start,cast,snapshot,restore,get,set,event,today,open,register,names,get role(){return role;},get visiting(){return visiting;},get household(){return household;},get profile(){return profile;}};
+  return {start,cast,limits,snapshot,restore,get,set,merge,event,today,open,register,names,get role(){return role;},get visiting(){return visiting;},get household(){return household;},get profile(){return profile;}};
 })();
 
 // Tiny pages use the game's own Back/close handling. Bind handlers directly
