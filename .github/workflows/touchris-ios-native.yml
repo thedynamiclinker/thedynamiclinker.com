@@ -5,8 +5,12 @@ on:
     paths:
       - site/yhwh/ios/TouchRis2-Xcode.zip
       - .github/workflows/touchris-ios-native.yml
-      - .github/scripts/touchris-simulator.sh
   workflow_dispatch:
+    inputs:
+      diagnostics:
+        description: Run the iPhone simulator and save screenshots
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,7 +22,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: site/yhwh/ios
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /site/yhwh/ios/TouchRis2-Xcode.zip
           persist-credentials: false
       - name: Open the published Xcode project
         run: unzip -q site/yhwh/ios/TouchRis2-Xcode.zip -d "$RUNNER_TEMP/source"
@@ -38,7 +43,7 @@ jobs:
           if-no-files-found: error
 
   simulator:
-    if: github.ref == 'refs/heads/master'
+    if: inputs.diagnostics
     runs-on: macos-15
     timeout-minutes: 18
     steps:

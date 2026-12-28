@@ -1,0 +1,21 @@
+name: Mobile site diagnostics
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify family installs and the TouchRis game
+        run: node --test tests/ios-family.mjs tests/touchris-game.mjs
+      - name: Play a room across both live domains
+        run: node tests/touchris-room-live.mjs https://ld0.org https://thedynamiclinker.com

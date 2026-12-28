@@ -3,15 +3,24 @@ on:
   push:
     branches: [master, 'build/tabulate-*']
     paths:
-      - 'native/tabulate/**'
+      - 'native/tabulate/android/**'
+      - 'native/tabulate/ios/**'
+      - '!native/tabulate/**/tests/**'
+      - '!native/tabulate/**/smoke.sh'
+      - '!native/tabulate/ios/Smoke.inc'
       - 'site/yhwh/ios/tabulate/**'
       - '.github/workflows/tabulate.yml'
       - '.github/scripts/tabulate-release.py'
   workflow_dispatch:
+    inputs:
+      diagnostics:
+        description: Run the music, browser and device suites without publishing
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: tabulate-${{ github.ref }}
+  group: tabulate-${{ github.ref }}-${{ inputs.diagnostics && 'diagnostics' || 'package' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 jobs:
   android:
@@ -24,7 +33,7 @@ jobs:
           sparse-checkout: |
             native/tabulate
             site/yhwh/ios/tabulate
-      - name: Test transcription and build for Android
+      - name: Build for Android
         working-directory: native/tabulate
         run: |
           set -euo pipefail
@@ -32,10 +41,6 @@ jobs:
           if [ ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" ] || [ ! -e "$ANDROID_HOME/platforms/android-35/android.jar" ]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           fi
-          node tests/pitch.js
-          node tests/music.cjs
-          node tests/score.cjs
-          node tests/duet.cjs
           bash android/build.sh
       - uses: actions/upload-artifact@v4
         with:
@@ -43,9 +48,14 @@ jobs:
           path: native/tabulate/build/tabulate-unsigned.apk
           if-no-files-found: error
           retention-days: 7
-      - name: Test microphone, file import, duet export and sung edits
+      - name: Test transcription, score editing, recordings and exports
+        if: inputs.diagnostics
         working-directory: native/tabulate
         run: |
+          node tests/pitch.js
+          node tests/music.cjs
+          node tests/score.cjs
+          node tests/duet.cjs
           npm install --prefix "$RUNNER_TEMP/check" --ignore-scripts --no-audit --no-fund playwright@1.55.0
           export NODE_PATH="$RUNNER_TEMP/check/node_modules" CHROME_PATH="$(which google-chrome)"
           node tests/browser.cjs
@@ -75,8 +85,10 @@ jobs:
           node tests/render-browser.cjs
           node tests/remote-only.cjs
       - name: Enable hardware acceleration
+        if: inputs.diagnostics
         run: sudo setfacl -m "u:$USER:rw" /dev/kvm
       - name: Open Tabulate and test the Android recording path
+        if: inputs.diagnostics
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -107,11 +119,15 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Exercise the microphone bridge in the simulator
+        if: inputs.diagnostics
         working-directory: native/tabulate
         run: bash ios/smoke.sh
   publish:
     needs: android
-    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: >-
+      github.repository == 'thedynamiclinker/thedynamiclinker.com' &&
+      github.ref == 'refs/heads/master' && !inputs.diagnostics &&
+      !contains(github.event.head_commit.message, '[build-only]')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     concurrency:

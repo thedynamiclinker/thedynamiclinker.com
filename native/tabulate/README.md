@@ -201,8 +201,12 @@ bash ios/build.sh
 ```
 
 The Smart fix tests intercept the API or simulate the native bridges. They
-use no live credentials or credits. Tabulate CI exercises the Android input on an emulator and feeds synthetic
-samples through the iOS bridge on a simulator. Only the master release job
+use no live credentials or credits. To run the full suite, open **Actions → Tabulate mobile builds → Run workflow**
+and check **diagnostics**. This also exercises the Android input on an emulator
+and feeds synthetic samples through the iOS bridge on a simulator. Diagnostic
+runs cannot publish. Normal pushes package Android and iOS in parallel.
+Include `[build-only]` in a commit message to build both artifacts without
+publishing the APK. Only the master release job
 can use the private per-package Android signing record. Bump the version code
 on every new release. The Apple device artifact needs personal provisioning.
 Use the verified IPA from the same revision on the unlisted iOS page.

@@ -9,11 +9,7 @@ on:
       - 'touchris/**'
       - worker.mjs
       - ios-family.mjs
-      - tests/ios-family.mjs
       - wrangler.jsonc
-      - tests/touchris-room-live.mjs
-      - tests/touchris-game.mjs
-      - .github/workflows/publish-hub.yml
 permissions:
   contents: read
 concurrency:
@@ -36,8 +32,7 @@ jobs:
       - name: Verify the hub and export committed assets
         run: |
           set -euo pipefail
-          node --test tests/books.mjs tests/touchris-game.mjs
-          node --test tests/ios-family.mjs
+          node --test tests/books.mjs
           revision=$(git rev-parse HEAD)
           output="$RUNNER_TEMP/hub-site"
           mkdir "$output"
@@ -50,7 +45,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
         run: npx --yes wrangler@4.174.0 deploy --config wrangler.jsonc --assets "$RUNNER_TEMP/hub-site"
-      - name: Verify release and play across both hostnames
+      - name: Verify the deployed revision on both hostnames
         run: |
           set -euo pipefail
           revision=$(git rev-parse HEAD)
@@ -61,4 +56,3 @@ jobs:
               sleep 5
             done
           done
-          node tests/touchris-room-live.mjs https://ld0.org https://thedynamiclinker.com

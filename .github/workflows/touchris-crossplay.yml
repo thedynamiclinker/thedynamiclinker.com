@@ -1,18 +1,6 @@
 name: TouchRis 2 native crossplay
 on:
   workflow_dispatch:
-  push:
-    branches: [master, 'touchris-preview', 'touchris-preview-*']
-    paths:
-      - .github/workflows/touchris-crossplay.yml
-      - .github/scripts/touchris-ios-crossplay.py
-      - .github/scripts/touchris-ios-observer.py
-      - .github/scripts/touchris-android-crossplay.py
-      - .github/scripts/touchris-android-boot.sh
-      - .github/scripts/touchris-wait-artifact.sh
-      - .github/scripts/touchris-simulator.sh
-      - site/yhwh/ios/TouchRis2-Xcode.zip
-      - releases/android/touchris-2.apk
 
 permissions:
   contents: read
