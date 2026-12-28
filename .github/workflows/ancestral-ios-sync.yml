@@ -1,0 +1,140 @@
+name: Catch up Ancestral on the COO page
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/ancestral-ios-sync.yml']
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+
+permissions:
+  contents: read
+  actions: read
+# Never replace a queued release on deploy/ancestral-ios.
+concurrency:
+  group: ancestral-ios-sync
+  cancel-in-progress: false
+env:
+  PUBLISHER: d5b4f0a7b21495062d5e0c3db9a679c8d0b8ad1c
+  BUILDS: repos/new-human-shell/ancestral/actions/workflows/ios.yml/runs?branch=main&event=push&status=success&per_page=1
+
+jobs:
+  select:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      source: ${{ steps.plan.outputs.source }}
+      base: ${{ steps.plan.outputs.base }}
+      run: ${{ steps.plan.outputs.run }}
+    steps:
+      - name: Find a newer successful main build, ignoring Android receipts
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          release="repos/$GITHUB_REPOSITORY/contents/site/yhwh/ios/ancestral/coo-release.json?ref=master"
+          base=$(gh api -H 'Accept: application/vnd.github.raw+json' "$release" | jq -er .webSource)
+          build=$(gh api "$BUILDS" | jq -ec '.workflow_runs[0] | select(.path == ".github/workflows/ios.yml" and
+              .event == "push" and .head_branch == "main" and .conclusion == "success")')
+          source=$(jq -er .head_sha <<< "$build")
+          [[ $base =~ ^[0-9a-f]{40}$ && $source =~ ^[0-9a-f]{40}$ ]]
+          if [[ $base == "$source" ]]; then exit 0; fi
+          # Give the normal release priority. Ignore expired native archives.
+          age=$(jq -r 'now - (.updated_at | fromdateiso8601) | floor' <<< "$build")
+          if (( age < 120 || age >= 30*86400 )); then exit 0; fi
+          compare=repos/new-human-shell/ancestral/compare
+          status=$(gh api "$compare/$base...$source" --jq .status)
+          if [[ $status != ahead ]]; then exit 0; fi
+          test "$(gh api "$compare/$source...main" --jq .merge_base_commit.sha)" = "$source"
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          jq -r '"run=\(.id)"' <<< "$build" >> "$GITHUB_OUTPUT"
+
+  prepare:
+    needs: select
+    if: needs.select.outputs.source != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.PUBLISHER }}
+          sparse-checkout: .github/ancestral-ios
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: new-human-shell/ancestral
+          ref: ${{ needs.select.outputs.source }}
+          path: app-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          repository: new-human-shell/ancestral
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.select.outputs.run }}
+          name: ancestral-ios
+          path: bundle/downloads
+      - name: Build Safari, check the matching iOS archives and test offline play
+        env:
+          SOURCE: ${{ needs.select.outputs.source }}
+        run: |
+          set -euo pipefail
+          python3 app-source/ios-web/build.py "$PWD/bundle/ancestral"
+          python3 .github/ancestral-ios/publish.py verify bundle "$SOURCE" "$SOURCE"
+          python3 -m venv "$RUNNER_TEMP/coo-test"
+          "$RUNNER_TEMP/coo-test/bin/pip" install -q playwright
+          CHROMIUM=$(command -v google-chrome) "$RUNNER_TEMP/coo-test/bin/python" .github/ancestral-ios/offline.py bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coo-ancestral
+          path: bundle/
+          retention-days: 5
+          if-no-files-found: error
+
+  publish:
+    needs: [select, prepare]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.PUBLISHER }}
+          sparse-checkout: .github/ancestral-ios
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          path: hub
+          sparse-checkout: site/yhwh/ios
+      - uses: actions/download-artifact@v4
+        with:
+          name: coo-ancestral
+          path: bundle
+      - name: Advance only the release checked above
+        env:
+          BASE: ${{ needs.select.outputs.base }}
+          SOURCE: ${{ needs.select.outputs.source }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current=$(jq -er .webSource hub/site/yhwh/ios/ancestral/coo-release.json)
+          latest=$(gh api "$BUILDS" --jq '.workflow_runs[0].head_sha')
+          if [[ $current != "$BASE" || $latest != "$SOURCE" ]]; then exit 0; fi
+          # Validate again on the trusted runner. A single fast-forward push
+          # yields to concurrent changes on master. The next check can retry.
+          python3 -I - "$SOURCE" <<'PY'
+          import runpy, sys
+          from pathlib import Path
+          stage = runpy.run_path('.github/ancestral-ios/publish.py')['stage_files']
+          stage(Path('bundle'), Path('hub'), sys.argv[1], sys.argv[1])
+          PY
+          git -C hub add -- site/yhwh/ios/{index.html,ancestral,Ancestral-unsigned.ipa,Ancestral-Xcode.zip}
+          git -C hub -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Publish Ancestral for iPhone and iPad (${SOURCE:0:12})"
+          git -C hub push origin HEAD:master
+          gh workflow run publish-hub.yml --repo "$GITHUB_REPOSITORY" --ref master
