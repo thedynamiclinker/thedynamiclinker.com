@@ -108,7 +108,7 @@ window.FarmOverworld=(()=>{
     area('town','schoolhouse','The school','school','New Human School','field',[
       make('annex','The hall','school','New Human School','nsh school hall cloakroom'),
       make('clocks','Maths','tower','Mathematics room','clock pendulums math'),
-      make('bits','Computers','radio','Computer room','software games'),
+      make('bits','Computers','radio','Computer room','software games Spool Pip Soot'),
       make('bindery','Workshop','barn','The workshop','book binding loom'),
       make('optimal-studio','Optimal','loom','Mei’s workshop','weaving loom'),
       make('stacks','Library','library','The lending library','books'),
@@ -187,7 +187,7 @@ window.FarmOverworld=(()=>{
       make('neighbor-first','First print','photo','The garden · first print','Grandma younger Susie'),
       make('neighbor-second','Next print','photo','The garden · second print','Grandma old photograph'),
       dir('loose-prints','Envelope','books','The blue envelope','photographs tape'),
-      dir('one-room','One Room','attic','One Room','2017 fold out')
+      get('oneRoom',{}).book&&dir('one-room','One Room','attic','One Room','2017 fold out')
     ],'photographs');
     const homes=get('reach',{}).homes||[];
     area('years','reach','Reach','port','Reach','port',[
@@ -202,6 +202,25 @@ window.FarmOverworld=(()=>{
       homes.includes('dock')&&make('reach-isle','Far bank','bridge','The far bank','island'),
       homes.length===5&&make('reach-summit','Summit','dome','The observatory')
     ],'students teachers');
+    // A reader has to find the river through We the Nameless first.
+    // The first fold follows the lower bank, the second goes uphill.
+    if(privateMap()&&window.FarmRiverCity?.summary?.()?.entered){
+      const stops=[
+        ['ford','Ford','boat'],['dock','Docks','port'],['reed','Reeds','palm'],
+        ['sluice','Sluice','bridge'],['kiln','Kiln','kiln'],['clay','Clay','dig'],
+        ['market','Market','awning'],['oven','Oven','kiln'],['grain','Grain','crop'],
+        ['court','Court','terrace'],['vat','Vat','vat'],['flax','Flax','crop'],
+        ['ridge','Ridge','terrace'],['press','Press','vat'],['fruit','Orchard','garden'],
+        ['well','Well','well'],['pan','Pans','vat'],['salt','Salt','peak'],
+        ['gate','Gate','citygate'],['archive','Archive','terrace'],['dig','Dig','dig'],
+        ['road','Road','path']
+      ];
+      area('years','river','Lower River','citygate','The Lower River','silt',[
+        ...stops.map(([k,short,icon])=>make('rivercity-'+k,short,icon,FarmRiverCity.label(k),k)),
+        dir('river-people','People','awning','The names of the city','inhabitants residents'),
+        dir('river-arrive','Return','boat','The Lower River','We the Nameless arrival')
+      ],'we the nameless');
+    }
     const view=get('duetHours',{}).focus;
     if(home&&age===3)area('years','hours','Mornings','cafe','Two Mornings','dawn',[
       dir('two-mornings','Begin','house','Two Mornings','Ramya Mei'),
@@ -266,14 +285,26 @@ window.FarmOverworld=(()=>{
       const who=cast.people[k],at=cast.place(k,w.time),place=w.byId.get(FarmBindery.room(at||who.home));
       add(who.name,place,at?place?.title:'Out · next visit',()=>cast.route(k),'bindery quay bookbindery',0);
     }
+    // The list changes across generations. Index only those living now,
+    // using a read-only snapshot, never by creating a new visitor or hour.
+    if(w.byId.has('river-people')&&window.FarmRiverPeople){
+      const s=window.FarmRiver?.ready?.();
+      if(s)for(const k of FarmRiverPeople.live(s)){
+        const at=FarmRiverPeople.place(s,k),p=w.byId.get('rivercity-'+at)||w.byId.get('river-people');
+        add(FarmRiverPeople.name(k),p,p.title+' · The Lower River',()=>go('river-person',k),'river city',0);
+      }
+    }
     for(const p of w.byId.values()){
+      if(p.district.id==='river')continue;
       if(p.note&&p.id!=='jing-flat')continue;
       const street=town.includes(p.id);
       if(!street&&!FarmElsewhere.isArea(p.id))continue;
       const locals=street?FarmDay.locals(p.id,w.time):FarmElsewhere.locals(p.id,w.time);
       if(p.id==='town'&&FarmJing.lunch(w.time))locals.push(FarmJing.person());
       for(const person of locals){
-        if(/^(row|tram|noon|quay):/.test(person.id))continue;
+        // A character in a supper or a field sketch is already in the
+        // live timetable. Keep the story searchable as a place.
+        if(person.thursday||person.dawnPort||/^(row|tram|noon|quay):/.test(person.id))continue;
         const label=p.title+(p.district.sheet==='town'?'':' · '+p.district.title);
         const visit=()=>{
           enter(p);
@@ -456,7 +487,9 @@ window.FarmOverworld=(()=>{
       if(places.length>12){
         const paging=node('div','ow-pages'),n=Math.ceil(places.length/12);
         for(let i=0;i<n;i++){
-          const b=button('Sheet '+(i+1),()=>switchTo(district,sheet,i));b.disabled=i===offset;paging.append(b);
+          const label=district?.id==='river'?['Lower bank','High terraces'][i]:'Sheet '+(i+1);
+          const b=button(label,()=>switchTo(district,sheet,i));
+          b.dataset.leaf=String(i);b.disabled=i===offset;paging.append(b);
         }
         body.append(paging);
       }
