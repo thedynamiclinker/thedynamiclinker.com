@@ -1,0 +1,498 @@
+/* Original score for Ancestral. The cartridge, so to speak, consists of
+   these parts and the recipes for a small bank of pitched PCM samples.
+   All mixing and performance happen locally, after the listener opts in. */
+'use strict';
+window.FarmScore=(()=>{
+  // One character per quaver, '-' carries a note, '.' is silence.
+  // 1..7 = degrees in the parent major scale, 8..e = the next octave.
+  // L/M/N below the tonic, s is the raised fifth on the way to vi.
+  const tones={L:-5,M:-3,N:-1,1:0,2:2,3:4,4:5,5:7,6:9,7:11,8:12,9:14,a:16,b:17,c:19,d:21,e:23,s:8,f:6,t:10};
+  // Bass offset followed by close-voiced chord tones. Lowercase letters
+  // include inversions, the minor plagal turn and a few borrowed chords.
+  const chords={
+    C:[0,0,4,7,12],c:[4,0,4,7,12],J:[7,0,4,7,12],
+    D:[2,2,5,9,14],d:[5,2,5,9,12],E:[4,4,7,11,14],S:[4,4,8,11,14],
+    F:[5,0,5,9,12],f:[5,0,5,8,12],G:[7,2,7,11,14],g:[11,2,7,11,14],
+    A:[9,0,4,9,12],a:[7,0,4,9,12],B:[2,2,6,9,12],T:[10,2,5,10,14],
+    H:[8,0,3,8,12],R:[7,2,5,7,11],P:[0,0,5,9,12],Q:[0,0,4,7,10]
+  };
+  const pieces={};
+  function part(id,title,where,root,tempo,meter,style,voices,harmony,melody,answer){
+    pieces[id]={id,title,where,root,tempo,meter,style,voices:voices.split(' '),
+      harmony:harmony.replace(/ /g,''),melody:melody.split(' '),answer:answer.split(' ')};
+  }
+  // The rising third, leap to 8 and fall to 7 come back in the family
+  // music. The second voice has its own four-bar phrases between solos.
+  part('road','There You Are','Homestead Lane',62,280,6,'ride','flute horn strings',
+    'CgAE FcDG CAFG DFGC',
+    '3-58-- 7-5-23 6-89-8 7--5-. 4-68-a 9-53-- 2-46-8 7----5 a-9-85 6-386- 4-6b-a 9-87-5 6--4-2 4-68-6 5-79-7 8----.',
+    '1--3-5 2--.23 3-54-3 2--5--');
+  part('hook','Three Coats on One Hook','Home',60,184,6,'waltz','reed piano violin',
+    'CcFD GgAC FfCE DFGC',
+    '5---.3 8--753 6-4--1 2---.4 5-2-7- 98-7-5 6--3-2 3---.5 6-85-4 s--5-. 3-5-8- 7--5-3 4-62-4 68-6-4 5-2-7- 8----.',
+    '3--1-- 5-43-2 1--4-- M--2--');
+  part('arms','A Head Against Your Shoulder','Mei & Luna',65,122,6,'cradle','celesta reed flute',
+    'PCDc FgAC FCEE DfGC',
+    '6---54 5--3-- 4-6-2- 3----. 4--6-8 7-5--2 3--6-- 5----. 8-6--4 3--5-8 7--9-7 5----. 6-42-- 4--s-- 5---23 1----.',
+    '1--4-- 3---21 2--1-M 1--.23');
+  part('night','One Window Left','After dark',60,127,8,'still','piano flute cello',
+    'AaFc DEAS AFCE DfSA',
+    '3---6--3 1--.3-2- 1---4-6- 5----.32 2---4--6 7-5--32- 3--6--.3 s------. 6---8-9- a--86--4 5---3-1- N---.3-5 6--42--- 1--s--54 3---s-7- 6------.',
+    '1---M--- L--.123- 4---.2-1 3-------');
+  part('town','A Table by the Window','IHOP & Main Street',58,226,8,'skip','reed trumpet piano',
+    'CADG CEFR FADE DGJC',
+    '3.5-8.53 6--.38-6 4-26-.42 5.79-75. 8-.53-12 3.57--.5 6-48-6.4 2--.5-7- 6.8-a-68 9--86-.3 42.46-82 3---.57- 6--.2-46 5.7-9-75 8-3.5-23 1----...',
+    '1.3-5-3. M--.1-3- 2.14--.6 7--5-2-.');
+  part('trial','The People v. One Missing Sock','Before the bell',60,236,8,'march','horn trumpet reed',
+    'ASAA DASA CTFQ DASA',
+    '6-36-836 7-.3s-73 6-8-a-98 6--.3-56 4-64-246 3-68-a86 7-.39-7s 6---.36- 85-38-9a t-.25-t- 68-4b-a8 5-3-t--. 46-82-46 3-6-a-86 7-39-.7s 6-----..',
+    '3-1-3-5- s---3-2- 1--M1-2- 3---.M1-');
+  part('gear','A Machine for Making Mistakes','Workshop',62,242,7,'gears','mallet pluck flute',
+    'ADSG CgAF DAFB GDSA',
+    '36-83.6 42-46-2 3s-73s7 5-29.75 83-58-a 75-29.7 86-35-6 4-68-4. 24-6b-9 8-36-a8 64-86.4 2f-6f-2 57-92.5 64-26-8 7s-379s 6--3-..',
+    '1-313-1 M--214- 3--23-7 5--72-.');
+  part('else','The Things We Almost Kept','Elsewhen',61,144,8,'tide','violin piano horn',
+    'AEFc DGCS AFCE DfSA',
+    '6--.3-12 3--.5-7- 8---64-2 3------. 4-62--.4 5--29--7 8---5-3- s-----.. 6-8-aa-9 8--.b-a6 5--8--.5 7---9--7 6-4--2-4 1--s--54 3-----s- 6------.',
+    '3---1--M L---N-2- 1--2-4-- 5---3---');
+  part('snow','The Bus Before Daybreak','Edmonton',64,148,6,'still','bell flute piano',
+    'AEFc DgAS ACDF fGCA',
+    '6--.83 5---.7 8-6-4- 3----. 2--4-6 7--5-2 3-1--M N----. 3-6-8- a-85-- 9-.642 4---.6 s--8-- 7-5-9- 8-3-5- 6----.',
+    '1--M-- 3--2-N 1-4-2- 3-----');
+  part('west','Eight Hours West','California',65,257,6,'ride','flute violin trumpet',
+    'FCGD FcAG ACEF DGFC',
+    '.46a-8 5-35-- 2-57-9 8-64-. .46b-a 8-53-1 3-68-6 7---.5 6-3-68 a-95-- 7-59-7 8--6-4 2-4-68 9-75-- 6-48-6 5----.',
+    '1-24-- 3--1-- N-25-- 4--2--');
+  part('band','The Fifth Kitchen Chair','Mark & Susie’s',59,213,8,'skip','trumpet reed mallet',
+    'CFCD GCAE FDcA DGR C',
+    '5-3.58-3 4.68-.64 3--.1-35 642-4--. 2-57-.9- 8---.35- 6.38-6-3 5--.7-53 4.68-46- 9--.6-42 3-58-.53 6--1-3.6 4-62-4.6 5--.7-9- 2.45-7.9 8-----..',
+    '3--15-.3 4--.6-42 3.1-3--5 6--42--.');
+  part('ink','The Book Noticed','Reading room',62,165,6,'waltz','pluck flute reed',
+    'DCAg FEAD FCBG DfGC',
+    '2-46-2 3---51 M-1-3- 2----. 4--68- 7--532 3-6-8- 9--.64 6-48-a 5--83- 2-6f-2 5----. 4-26-- s--4-1 2-57-2 1----.',
+    'M--2-- 1-35-- 6--3-- 2---NL');
+  part('class','The Day We Invented Zero','New Human School',63,220,8,'skip','mallet flute reed',
+    'CFAG cDGR CcFA DFGC',
+    '1..35-83 4-68-.64 6-3..168 7----.52 3-58..53 6-24-62. 5-79-7.2 5----.57 8-5.a-98 7-53-.25 6--4b-a8 6----.31 2-4.6-42 4-68..64 57-92-57 8------.',
+    '3-.1.3-5 6-.4-2.1 3--6.3-1 2--57---');
+  part('december','An Extra Place for Christmas','Carolina',60,190,6,'cradle','horn celesta strings',
+    'CgAF DEFR CcFD GFC C',
+    '3--58- 9-7-52 3-68-- 6---.4 2--469 7--5-3 4-6b-- 9----. a-9a-8 5---.3 6-48-6 4-2--4 5-79-5 6-48-a 9--5-3 1----.',
+    '1-35-- 2--7-- 6--3-1 4--.21');
+  part('chair','Here You Are Again','Luna at 28',62,180,6,'tide','piano violin horn',
+    'FCE A DgCG AcFD FfGC',
+    '6-8a-- 9--5-3 5-7-9- 8----. 4-6-42 5--7-9 a-85-3 2----. 3-68-a 9--853 6--4-1 2---.4 6-48-a s--4-1 2-57-9 8----.',
+    '1--4-- 3--.21 N-2-3- 1---.3');
+  part('orchard','A Line of Paw Prints','Briarwood Farm',60,248,6,'ride','reed flute pluck',
+    'CFCG AcDG FAET DFGC',
+    '1-353- 4--681 3-58-3 2---.5 6-38-6 5-31-- 2-46-2 5---.7 8-6b-a 6-38-a 7-95-- t--52- 4-26-4 6-48-6 75-29- 8----.',
+    '3--1-2 4--1-- 5--31- N--2--');
+  part('letter','For When You Find This','A letter in Luna’s room',65,111,6,'letter','piano celesta cello',
+    'PcDF AcDG FfCE DgPC',
+    '6----. 5---32 4-6-2- 1----. .36-8- 5---.3 4--62- 2----. 6---54 s-8--4 5--3-1 N----. 2--4-6 7-5--- 8--6-4 3----.',
+    '1---4- 3--1-- M--2-- 1----.');
+
+  // Relative amplitudes of the partials, attack, release, decay time and
+  // depth of the slow pitch motion. A zero decay is a held instrument.
+  const voices={
+    flute:[[1,.21,.11,.055,.018],.055,.16,0,.17],
+    reed:[[1,.055,.51,.035,.21,.06,.057],.044,.12,0,.09],
+    horn:[[1,.67,.55,.28,.125,.075,.04],.062,.18,0,.09],
+    trumpet:[[1,.77,.57,.42,.34,.17,.09,.055],.024,.09,0,.08],
+    strings:[[1,.63,.33,.34,.15,.16,.11,.12,.06],.19,.42,0,.2],
+    violin:[[1,.49,.44,.28,.23,.1,.14,.065,.047],.083,.24,0,.26],
+    cello:[[1,.88,.52,.53,.25,.15,.2,.08],.082,.23,0,.24],
+    bass:[[1,.52,.22,.08,.048],.016,.082,.57,.02],
+    piano:[[1,.56,.31,.13,.12,.086,.033],.008,.35,.39,.03],
+    pluck:[[1,.38,.29,.06,.1,.02,.07],.005,.11,.13,.02],
+    harp:[[1,.29,.12,.07,.04,.11],.008,.29,.32,.04],
+    mallet:[[1,.02,.04,.28,.025,.09],.003,.14,.14,.03],
+    celesta:[[1,.04,.35,.048,.14,.08],.006,.37,.35,.03],
+    bell:[[1,.025,.16,.016,.23,.04,.012],.009,.53,.48,.06],
+    kick:[[],.003,.09,.066,0],snare:[[],.002,.067,.058,0],brush:[[],.003,.05,.036,0]
+  };
+  let ac=null,master=null,bank=new Map(),performanceBus=null,driver=0,muting=0;
+  let area='',time={},playing=false,away=false,preview='',available=true,played=0,scene='';
+  const prefs=()=>FarmLife.get('score',{enabled:false,quiet:false});
+  const noiseInstrument=name=>!voices[name][0].length;
+  // A whole number of cycles in a loop, including the chorus and vibrato,
+  // keeps even a long, transposed string note continuous across the seam.
+  function sample(name){
+    if(bank.has(name))return bank.get(name);
+    const [partials,,,,vibrato]=voices[name],percussion=!partials.length;
+    const rate=24000,size=percussion?7200:18000,turns=196;
+    const buffer=ac.createBuffer(1,size,rate),data=buffer.getChannelData(0);
+    const tau=Math.PI*2,section=['violin','cello','strings','horn'].includes(name);
+    let seed=9281,prev=0,peak=.01;
+    for(let i=0;i<size;i++){
+      const t=i/size,p=tau*t;
+      let x=0;
+      if(percussion){
+        seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+        const u=seed/2147483648-1;
+        if(name==='kick')x=Math.sin(p*16+6*(1-Math.exp(-t*19)))+.13*u*Math.exp(-60*t);
+        if(name==='snare')x=.67*u+.44*Math.sin(p*53)+.28*Math.sin(p*83);
+        if(name==='brush')x=u-prev;
+        prev=u;
+      }else{
+        const phase=p*turns+vibrato*Math.sin(p*4);
+        for(let h=1;h<=partials.length;h++){
+          let detune=0;
+          if(name==='bell'&&h>=3)detune=h===3?-51:47;
+          if(name==='celesta'&&h>=3)detune=h===3?7:-3;
+          if(name==='piano'&&h>=4)detune=h-3;
+          const a=phase*h+p*detune;
+          x+=partials[h-1]*(Math.sin(a)+(section?.39*Math.sin(a+p)+.26*Math.sin(a-p):0));
+        }
+      }
+      data[i]=x;peak=Math.max(peak,Math.abs(x));
+    }
+    for(let i=0;i<size;i++)data[i]=Math.round(data[i]*16383/peak)/16383;
+    const result={buffer,hz:turns*rate/size};
+    bank.set(name,result);return result;
+  }
+  function ramp(param,value,seconds){
+    const now=ac.currentTime;
+    if(param.cancelAndHoldAtTime)param.cancelAndHoldAtTime(now);
+    else{const v=param.value;param.cancelScheduledValues(now);param.setValueAtTime(v,now);}
+    param.linearRampToValueAtTime(value,now+seconds);
+  }
+  function createAudio(){
+    const Context=window.AudioContext||window.webkitAudioContext;
+    ac=new Context();
+    master=ac.createGain();master.gain.value=0;
+    const silk=ac.createBiquadFilter();silk.type='lowpass';silk.frequency.value=7300;silk.Q.value=.36;
+    master.connect(silk);silk.connect(ac.destination);
+    ac.onstatechange=()=>{if(ac.state==='running')pump();};
+  }
+  function bus(piece){
+    const output=ac.createGain();output.gain.value=0;output.connect(master);
+    const lanes=[-.58,-.27,0,.26,.53].map(pan=>{
+      const channel=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();
+      if(channel.pan)channel.pan.value=pan;
+      channel.connect(output);return channel;
+    });
+    // Two short, filtered returns. They live inside this cue's own fader,
+    // so even the room tail disappears when the game goes to sleep.
+    const send=ac.createGain();send.gain.value=.16;
+    const dark=ac.createBiquadFilter();dark.type='lowpass';dark.frequency.value=3100;
+    for(const lane of lanes)lane.connect(dark);
+    dark.connect(send);
+    const taps=[.139,.251].map((delay,i)=>{
+      const returnPath=ac.createDelay(.4);returnPath.delayTime.value=delay;
+      const level=ac.createGain();level.gain.value=i?.52:.71;
+      send.connect(returnPath);returnPath.connect(level);level.connect(output);
+      return level;
+    });
+    const song={piece,output,lanes,taps,live:new Set(),index:0,next:ac.currentTime+.055};
+    ramp(output.gain,1,.36);
+    return song;
+  }
+  function release(song,immediate){
+    if(!song)return;
+    const fade=immediate?0:.42;
+    ramp(song.output.gain,0,fade);
+    for(const source of song.live){
+      try{source.stop(ac.currentTime+fade);}catch{}
+    }
+    const dispose=()=>{
+      song.output.disconnect();
+      for(const lane of song.lanes)lane.disconnect();
+      for(const tap of song.taps)tap.disconnect();
+    };
+    if(immediate)dispose();else setTimeout(dispose,540);
+  }
+  function note(song,name,midi,at,length,level,lane){
+    const [,attack,release,decay]=voices[name],perc=noiseInstrument(name);
+    const wave=sample(name),src=ac.createBufferSource(),env=ac.createGain();
+    src.buffer=wave.buffer;src.loop=!perc;
+    src.playbackRate.value=perc?1:440*2**((midi-69)/12)/wave.hz;
+    const a=Math.min(attack,length*.46),end=length+release;
+    const volume=level*(midi>79?.84:1);
+    env.gain.setValueAtTime(0,at);
+    env.gain.linearRampToValueAtTime(volume,at+a);
+    env.gain.exponentialRampToValueAtTime(Math.max(.00008,volume*(decay?Math.exp(-(length-a)/decay):.77)),at+length);
+    env.gain.exponentialRampToValueAtTime(.00004,at+end);
+    src.connect(env);env.connect(song.lanes[lane]);
+    song.live.add(src);src.onended=()=>{song.live.delete(src);src.disconnect();env.disconnect();};
+    src.start(at);src.stop(at+end+.009);played++;
+  }
+  function duration(row,i){
+    let n=1;
+    while(i+n<row.length&&row[i+n]==='-')n++;
+    return n;
+  }
+  // Three passes. The first introduces the tune, the middle hands it to a
+  // second player against a written reply. The last starts in the
+  // subdominant, comes back to the opening key and thins to a cadence.
+  function scoreTick(song){
+    const p=song.piece,{meter:m,style:k}=p;
+    const i=song.index%m,bar=Math.floor(song.index/m)%48,b=bar%16,pass=Math.floor(bar/16);
+    const tender=['cradle','still','letter','tide'].includes(k),odd=k==='gears',march=k==='march';
+    const full=pass===1||(pass===2&&b>7&&b<14);
+    const quiet=bar<3||bar>=46||k==='letter'&&bar<8;
+    const transpose=pass===2&&b<8?(tender?-5:5):0;
+    const root=p.root+transpose,h=chords[p.harmony[b]],row=p.melody[b];
+    const unit=60/p.tempo,accent=i===0?1.13:i===3&&m===6?1.05:.92;
+    const swell=quiet?.79:full?1.07:.96;
+    const at=song.next+(k==='skip'&&i%2?.119*unit:0);
+    const beat=(name,midi,n,volume,lane=2,late=0)=>{
+      note(song,name,midi,at+late*unit,n*unit,volume*accent*swell,lane);
+    };
+    const [solo,second,third]=p.voices;
+    const leader=pass===1?second:pass===2&&b<8?third:solo;
+    const shift=leader==='cello'?-12:leader==='bell'&&p.root<63?12:0;
+    if(Object.hasOwn(tones,row[i])){
+      const n=duration(row,i),pitch=root+tones[row[i]];
+      beat(leader,pitch+shift,n*(march?.76:.96),leader==='trumpet'?.21:.18,2);
+      if(full&&b>=8&&b<=13&&n>=2&&k!=='letter'){
+        beat(tender?'flute':'horn',pitch-12,n*.91,.071,3,.041);
+      }
+    }
+    if(!quiet&&(pass===1||b%8>=4)){
+      const reply=p.answer[b%4];
+      // Keep a reply in the harmony when the phrase is reharmonized.
+      if(Object.hasOwn(tones,reply[i])){
+        const pitch=tones[reply[i]];
+        const candidates=h.slice(1).flatMap(q=>[q-12,q,q+12]);
+        const nearest=candidates.reduce((a,q)=>Math.abs(q-pitch)<Math.abs(a-pitch)?q:a);
+        const value=Math.abs(nearest-pitch)<2||i%2?pitch:nearest;
+        beat(pass===1?solo:third,root+value-12,duration(reply,i)*.9,.087,1,.034);
+      }
+    }
+    const bass=root-24+h[0];
+    if(!i&&!(k==='letter'&&quiet)){
+      beat(tender?'cello':'bass',bass,tender?m*.83:march?1.55:2.48,.143,2);
+      if((!quiet||tender)&&k!=='skip'){
+        const strings=tender?'strings':full?'strings':'horn';
+        for(const v of [1,2,3]){
+          if(quiet&&v===2||!full&&v===1)continue;
+          beat(strings,root-12+h[v],m*.92,tender?.058:.048,v===2?0:4,v*.045);
+        }
+      }
+    }
+    // The pulse changes character with the location. The pottery wheel
+    // turns in 2 + 2 + 3. In the cafes the second eighth hangs back.
+    if(k==='gears'){
+      const w=[1,3,2,4,3,1,2][i];
+      beat(b%2?'pluck':'mallet',root-12+h[w],.72,.095,i%2?0:4);
+      if(i===2||i===4)beat('bass',bass+(i===2?7:12),1.1,.103);
+      if(i===6||full&&i===3)beat('brush',60,.38,.055,1);
+    }else if(march){
+      if(i===2||i===4||i===6)beat('bass',bass+(i===4?7:12),1.28,.119);
+      if(i===2||i===6){
+        beat('snare',60,.67,.108,3);
+        for(const v of [2,3])beat('horn',root-12+h[v],.84,.071,1);
+      }
+      if(!(i%4))beat('kick',60,.78,.153);
+      if(!quiet&&b%4===3&&i>=6){beat('snare',60,.31,.073,4,.48);if(i===7)beat('snare',60,.28,.062,4);}
+    }else if(k==='skip'){
+      if(i===4)beat('bass',bass+7,1.72,.14);
+      if(i===6&&b%2===1)beat('bass',root-24+chords[p.harmony[(b+1)%16]][0]-1,1.6,.094);
+      if(i===2||i===5||i===7&&b%2===0){
+        for(const v of [1,2,3])beat('piano',root-12+h[v],.82,.072,v===2?1:4);
+      }
+      if(i%2===1&&!quiet)beat('brush',60,.36,.043,4);
+      if(!(i%4)&&full)beat('kick',60,.74,.09,1);
+    }else if(k==='ride'){
+      if(i===3)beat('bass',bass+7,2.43,.131);
+      if(!quiet||i===1||i===4){
+        const j=[1,3,4,2,3,4][i];
+        beat(full?'harp':'pluck',root-12+h[j],1.37,.086,i<3?0:4);
+      }
+      if(full||b>7){
+        if(!i||i===3)beat('kick',60,.92,.11);
+        if(i===4)beat('snare',60,.44,.06,3);
+        if(b%4===3&&i===5)beat('brush',60,.5,.061,4);
+      }
+    }else if(k==='waltz'){
+      if(i===2||i===4)for(const v of [2,3])beat('piano',root-12+h[v],1.12,.078,3);
+      if(i===5&&full)beat('pluck',root+h[1],.8,.076,0);
+      if(i===4&&full&&b%2===1)beat('bass',bass+12,1.68,.078,2);
+    }else{
+      const figure=m===8?[1,3,4,2,3,2,4,3]:[1,3,4,2,3,4];
+      const j=figure[i];
+      if(k==='letter'&&quiet){
+        if(!i||i===3&&b%2)beat('piano',root-12+h[j],2.8,.072,1);
+      }else if(!i||i===2||i===4||full&&i!==m-1){
+        beat(k==='still'||k==='letter'?'piano':'harp',root-12+h[j],1.98,.068,i%3?1:4,.067);
+      }
+      if(b%4===3&&i===m-2&&!quiet)beat('bell',root+12+h[1],1.94,.046,4,.08);
+    }
+    const ritard=bar===47?1+.31*i/m:b===15?1+.115*i/m:1;
+    song.next+=unit*ritard;song.index=(song.index+1)%(m*48);
+  }
+
+  // The transport schedules a short way ahead on the audio clock. A slow
+  // frame cannot dump all the missed beats on the player at once.
+  function pump(){
+    clearTimeout(driver);driver=0;
+    if(!performanceBus||ac.state!=='running')return;
+    if(document.hidden||away||!playing||time.lightsOut){sync();return;}
+    const now=ac.currentTime,song=performanceBus;
+    if(song.next<now-.05)song.next=now+.025;
+    while(song.next<now+.16)scoreTick(song);
+    driver=setTimeout(pump,51);
+  }
+  function hush(){
+    clearTimeout(driver);driver=0;
+    if(performanceBus){release(performanceBus,true);performanceBus=null;}
+    if(ac&&ac.state==='running')ac.suspend().catch(()=>{});
+  }
+  let duckEnd=0;
+  function adjust(){
+    if(!master)return;
+    const quiet=performance.now()<duckEnd;
+    ramp(master.gain,(prefs().quiet?.19:.51)*(quiet?.2:1),quiet?.057:.22);
+  }
+  function duck(ms=1400){
+    if(!performanceBus)return;
+    duckEnd=Math.max(duckEnd,performance.now()+Math.min(120000,Math.max(100,Number(ms)||1400)));
+    clearTimeout(muting);adjust();
+    muting=setTimeout(adjust,Math.ceil(duckEnd-performance.now())+5);
+  }
+  function route(){
+    const dialog=document.querySelector('#modal[open]');
+    if(dialog){
+      const tag=dialog.querySelector('[data-score]')?.dataset.score;
+      if(tag==='mute')return '';
+      if(Object.hasOwn(pieces,tag))return tag;
+      if(dialog.dataset.kind==='life-score'&&preview)return preview;
+      if(dialog.dataset.kind==='life-mark'||dialog.querySelector('.bk-slots,#dx-sound')||
+          dialog.querySelector('#modal-title')?.textContent==='Headphones')return '';
+      const page=dialog.querySelector('[data-book]')?.dataset.book;
+      if(page){
+        if(page==='workshop'||page==='sudo')return 'gear';
+        if(page==='school')return 'class';
+        if(page==='radical')return 'night';
+        return 'ink';
+      }
+    }
+    if(FarmLife.get('age',3)===28)return 'chair';
+    if(area==='upstairs')return 'arms';
+    if(area==='rabbit')return time.night?'night':time.morningLuna?'arms':'hook';
+    if(area==='parents'||area==='parents-up')return time.christmas?'december':'band';
+    if(area==='school')return 'class';
+    if(area==='trading')return 'trial';
+    if(area==='edmonton')return 'snow';
+    if(area==='carolina')return 'december';
+    if(['elsewhen','apartment','grandma'].includes(area))return 'else';
+    if(['briarwood','oakhurst','yard'].includes(area))return 'orchard';
+    if(['santabarbara','california','escondido'].includes(area))return 'west';
+    if(['town','panera','heb','bbq','ihop'].includes(area))return 'town';
+    if(time.night)return 'night';
+    if(time.minutes<480)return 'west';
+    return 'road';
+  }
+  function sync(gesture=false){
+    scene=route();
+    if(!playing||time.lightsOut||away||document.hidden||!scene||!prefs().enabled){
+      if(ac)hush();
+      return;
+    }
+    if(!available)return;
+    if(!ac&&!gesture&&!navigator.userActivation?.hasBeenActive)return;
+    try{
+      if(!ac)createAudio();
+      if(ac.state!=='running'){
+        if(!gesture&&performanceBus)return;
+        ac.resume().catch(()=>{});
+      }
+      if(performanceBus?.piece.id===scene){if(!driver)pump();return;}
+      if(performanceBus)release(performanceBus,false);
+      performanceBus=bus(pieces[scene]);
+      adjust();pump();
+    }catch{
+      available=false;
+      if(ac)hush();
+    }
+  }
+  function update(place,now,active){
+    area=place||'outside';time=now||{};playing=!!active;
+    if(!playing)preview='';
+    sync();
+  }
+  const active=()=>playing&&prefs().enabled;
+  function wake(){
+    if(active()&&(!ac||ac.state!=='running'))sync(true);
+  }
+  function watch(){
+    const dialog=document.querySelector('#modal');
+    if(!dialog)return;
+    new MutationObserver(()=>{
+      if(!dialog.open||dialog.dataset.kind!=='life-score')preview='';
+      if(active())sync();
+    }).observe(dialog,{attributes:true,attributeFilter:['open','data-kind','data-score'],childList:true,subtree:true});
+  }
+  // A saved preference never bypasses the platform audio gesture requirement.
+  document.addEventListener('pointerup',wake,true);
+  document.addEventListener('keydown',wake,true);
+  document.addEventListener('visibilitychange',()=>{if(active())sync();});
+  window.addEventListener('pagehide',()=>{away=true;hush();});
+  window.addEventListener('pageshow',()=>{away=false;if(active())sync();});
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch,{once:true});
+  else watch();
+
+  function listen(){
+    const {show,canvas,fine,text,animate}=FarmPage;
+    const {enabled,quiet}=prefs(),track=pieces[route()]||pieces.road;
+    const ids=Object.keys(pieces);
+    function change(changes){
+      FarmLife.set('score',{enabled,quiet,...changes});
+      sync(true);adjust();listen();
+    }
+    function select(id){
+      preview=id;change({enabled:true});
+    }
+    const silent=time.lightsOut?'Lights out. The music will wait until morning.':
+      !available?'Audio is unavailable on this device.':
+      enabled?preview?'Listening here. Close to follow the world again.':'Music follows the places you visit.':
+      'Music is off. It only plays in the game.';
+    const root=show('The listening room',canvas(160,55,'Notes rising from a lamplit house on the hill')+
+      '<b>'+esc(track.title)+'</b>'+fine(track.where+' · '+ids.length+' original pieces')+text(silent),[
+        [enabled?'Mute music':'Turn music on',()=>change({enabled:!enabled}),'score-switch'],
+        [quiet?'Volume · quiet   ›   regular':'Volume · regular   ›   quiet',()=>change({quiet:!quiet}),'score-quiet'],
+        ['Listen to a piece',catalog,'score-list'],
+        preview&&['Follow the world',()=>select(''),'score-auto']
+      ],'score');
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    animate(root,({rect:r,ellipse:e,poly:f},j)=>{
+      const n=enabled&&!time.lightsOut?j:0;
+      for(let i=0;i<5;i++)r(0,i*11,160,11,['#212441','#39355f','#704c71','#c17471','#eca466'][i]);
+      for(let i=0;i<52;i++){
+        const x=FarmArt.noise(i,6)%160,y=FarmArt.noise(i,2)%32;
+        r(x,y,(i+n)%25===0?2:1,1,'#ead6a7');
+      }
+      e(135,13,9,9,'#ffe5a8');e(131,11,8,9,'#39355f');
+      for(let x=0;x<160;x++){
+        const y=Math.floor(40+Math.sin(x/13)*4+Math.cos(x/27)*4);
+        r(x,y,1,55-y,'#373350');r(x,43+Math.cos(x/17)*4,1,21,'#212039');
+      }
+      for(const x of [6,12,19,111,117,141,149,155]){
+        const h=18+FarmArt.noise(x,4)%16;
+        f([[x,53-h],[x-8,50],[x+8,50]],'#171d31');
+      }
+      r(31,32,30,17,'#493247');r(40,19,4,11,'#39283c');
+      f([[26,34],[46,19],[66,34]],'#1d2035');
+      for(const x of [34,49]){r(x,36,8,8,'#f6ad54');r(x+3,36,1,8,'#473145');r(x,39,8,1,'#473145');}
+      for(let i=0;i<6;i++){
+        const d=(n+i*11)%66,x=46+d*1.2,y=22-13*Math.sin(d/31)+Math.cos((d+i)/5)*4;
+        e(x,y,2,1,'#ffde95');r(x+1,y-6,1,7,'#ffde95');
+        if(i%3===1)r(x+2,y-5,2,2,'#ffde95');
+      }
+    },reduced||!enabled?0:147);
+    function catalog(){
+      show('Choose a piece',fine('Tap a title to listen. This also turns on music for the farm.'),[
+        ['‹ Listening room',listen,'score-back'],
+        ...ids.map(id=>[pieces[id].title,()=>select(id),'cue-'+id,pieces[id].where])
+      ],'score');
+    }
+  }
+  function inspect(){
+    return {scene,track:performanceBus?.piece.id||null,state:ac?.state||'idle',
+      playing,enabled:prefs().enabled,quiet:prefs().quiet,played,
+      position:performanceBus?.index||0,tracks:Object.keys(pieces).length};
+  }
+  FarmLife.register({score:listen});
+  return {update,duck,inspect};
+})();
