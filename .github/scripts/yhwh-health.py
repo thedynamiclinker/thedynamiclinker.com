@@ -1,5 +1,5 @@
 """Publish the managed YHWH Health build at its canonical download URL."""
-import base64, hashlib, os, runpy, secrets, subprocess, tempfile, time
+import os, runpy, subprocess, time
 from pathlib import Path
 
 os.umask(0o077)
@@ -23,28 +23,10 @@ ns = api['storage']()
 record = api['get'](ns, KEY)
 prior = TMP / 'previous.apk'
 status = output('curl', '-sS', '--max-time', '60', '--retry', '2', '-o', prior, '-w', '%{http_code}', URL)
-if status not in ('404', '200'):
-    raise SystemExit('Cannot determine prior version: ' + status)
-if not record:
-    if status != '404' or api['get'](ns, RELEASE):
-        raise SystemExit('An earlier release exists. Restore the original Health 2 key.')
-    with tempfile.TemporaryDirectory(dir=TMP) as work:
-        password, store = Path(work) / 'password', Path(work) / 'health.p12'
-        password.write_text(secrets.token_urlsafe(32))
-        run('keytool','-genkeypair','-keystore',store,'-storetype','PKCS12',
-            '-storepass:file',password,'-alias',APP,'-keyalg','RSA','-keysize','3072',
-            '-validity','12000','-dname','CN=YHWH Health 2')
-        cert = subprocess.check_output(['keytool','-exportcert','-keystore',store,
-                                        '-storepass:file',password,'-alias',APP])
-        record = dict(password=password.read_text(), p12=base64.b64encode(store.read_bytes()).decode(),
-                      signer=hashlib.sha256(cert).hexdigest())
-        api['put'](ns, KEY, record)
-    for _ in range(15):
-        if api['get'](ns, KEY) == record:
-            break
-        time.sleep(5)
-    else:
-        raise SystemExit('Could not confirm signing record')
+if status != '200':
+    raise SystemExit('Cannot verify the installed Health APK')
+if not record or record['signer'] != '84d701e4a2c03b2dce1496a2733ba51f662e91d8601574cc72e4a9b8e1461467':
+    raise SystemExit('Restore the original managed Health signing record.')
 signed = TMP / 'yhwh-health.apk'
 api['sign'](ns, APP, unsigned, signed)
 signer = api['certificate'](signed)
@@ -54,20 +36,12 @@ digest = api['sha'](signed)
 if digest != os.environ['SIGNED_SHA256']:
     raise SystemExit('Signed APK differs from the tested release')
 print('Signed Health APK', digest, 'signer', signer, flush=True)
-# The original locally signed APK is the only allowed package transition.
-legacy = status == '200' and api['sha'](prior) == '300b8cdf56cb350731070e90f6459f9cff923c09c69905542b4d78807117a8a9'
-if legacy:
-    live = api['fetch'](api['HOST'] + APP + '.apk', TMP / 'managed.apk')
-    if live != digest:
-        raise SystemExit('Managed APK has changed. Check the latest signed build.')
-    print('Replacing local 1.2.1 with the byte-identical managed download', live)
-elif status == '200':
-    old, code = api['metadata'](prior)
-    if old != PACKAGE or api['certificate'](prior) != signer or code > version:
-        raise SystemExit('Incompatible package, signing identity or version')
-    if code == version and api['sha'](prior) != digest:
-        raise SystemExit('Increase versionCode for a new APK')
-if status != '200' or api['sha'](prior) != digest:
+old, code = api['metadata'](prior)
+if old != PACKAGE or api['certificate'](prior) != signer or code > version:
+    raise SystemExit('Incompatible package, signing identity or version')
+if code == version and api['sha'](prior) != digest:
+    raise SystemExit('Increase versionCode for a new APK')
+if api['sha'](prior) != digest:
     run('python3', TMP / 'publisher/bin/publish-apk','--name','yhwh-apk-health','--',signed,URL)
 for _ in range(18):
     try:

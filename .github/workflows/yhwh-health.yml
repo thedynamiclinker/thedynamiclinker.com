@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: publish-yhwh-health
+  group: android-suite-production
   cancel-in-progress: false
 jobs:
   release:
@@ -14,11 +14,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      BUILD_COMMIT: '0d159a8e2f4897f33646cf1db77d7206f6f08ab9'
-      BUILD_ID: '51497070766'
-      BUILD_SHA256: '32e6273d1a134e97577de721ddc84ff948511c0d4d5817e8abdd2ce90eb3f9e9'
-      SIGNED_SHA256: 'a53e1112bf0a9627eeb92cb6a085c149c22fa6959b26aee300162c61c7871876'
-      VERSION_CODE: '18'
+      BUILD_COMMIT: 'df6bbcdf720f6fa233cc761402e228df46db08e0'
+      BUILD_ID: '52397151592'
+      BUILD_SHA256: 'de2b48ee902744d49586d0694f88c5d0ac1b3733758f3a76d4661c0fc20d1c14'
+      SIGNED_SHA256: '4fa2de0c3245f4a3f83be19db66734d9ca0775a3bfb51071931633cb3c528037'
+      VERSION_CODE: '22'
       WRANGLER_SEND_METRICS: 'false'
       WRANGLER_HIDE_BANNER: 'true'
     steps:
@@ -26,6 +26,15 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
+            .github/scripts
+      - name: Use the current suite indexer instead of the old single-page catalog
+        uses: actions/checkout@v6
+        with:
+          ref: 1b50ed4d1bd22a3650a76c5a117054a68e1b897b
+          path: current-catalog
+          persist-credentials: false
+          sparse-checkout: |
+            .github/android-suite
             .github/scripts
             site/yhwh/android/mobile
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
@@ -75,8 +84,8 @@ jobs:
           name: yhwh-health
           path: ${{ runner.temp }}/yhwh-health.apk
           if-no-files-found: error
-      - name: Publish and verify only the unlisted Android catalog
+      - name: Refresh signed Android catalog on both domains
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: python3 .github/scripts/yhwh-health-catalog.py
+        run: python3 current-catalog/.github/android-suite/catalog.py deploy --redeploy
