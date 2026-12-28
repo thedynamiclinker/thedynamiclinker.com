@@ -1,5 +1,13 @@
 import {porch} from "./ancestral/porch.mjs";
-export {AncestralPorch} from "./ancestral/porch.mjs";
+import {AncestralPorch as Porch} from "./ancestral/porch.mjs";
+// Optional public fingerprint from the organizer's own phone. Never put a
+// bearer key, phone number or invitation code into this file.
+const organizerFingerprint = "";
+export class AncestralPorch extends Porch {
+  constructor(ctx, env) {
+    super(ctx, {ANCESTRAL_OWNER_SHA256: env.ANCESTRAL_OWNER_SHA256 || organizerFingerprint});
+  }
+}
 import {bookRequest} from "./books.mjs";
 import {familyRelease} from "./ios-family.mjs";
 

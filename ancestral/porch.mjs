@@ -1,4 +1,5 @@
 // One private door per pair. Nothing here reads or writes phone-number inboxes.
+import {Family} from './family.mjs';
 import {syncYard} from './yard.mjs';
 const day = 86400000, lease = 8000;
 const secret = /^[0-9a-f]{64}$/;
@@ -28,7 +29,9 @@ export async function porch(request, env) {
     data=JSON.parse(raw+decoder.decode());
   } catch {return fail('Incomplete letter.');}
   if(typeof data?.id!=='string'||!/^[0-9a-f]{32}$/.test(data.id)||typeof data.key!=='string'||!secret.test(data.key))return fail('Invalid door key.',403);
-  return env.ANCESTRAL_PORCH.getByName(data.id).fetch('https://porch.local/',{method:'POST',body:raw});
+  if(typeof data.op!=='string')return fail('Choose an action.');
+  // Legacy keys are always routed by a 32-hex id, never the reserved object.
+  return env.ANCESTRAL_PORCH.getByName(data.family===true?'family:v1':data.id).fetch('https://porch.local/',{method:'POST',body:raw});
 }
 function position(p){
   if(!p || typeof p.place!=='string'|| !/^[a-zA-Z0-9_:-]{1,75}$/.test(p.place) ||
@@ -56,7 +59,8 @@ async function ring(endpoint,pair){
 }
 
 export class AncestralPorch {
-  constructor(ctx){
+  constructor(ctx,env={}){
+    this.family=new Family(ctx.storage,env,position,digest);
     this.ctx=ctx;
     this.db=ctx.storage;
     this.here={};
@@ -93,6 +97,7 @@ export class AncestralPorch {
   async fetch(request){
     const data=await request.json();
     const member=await digest(data.key);
+    if(data.family===true)return this.ctx.blockConcurrencyWhile(()=>this.family.handle(data,member));
     const {op}=data, now=Date.now();
     const validTicket=typeof data.ticket==='string'&&secret.test(data.ticket)&&data.ticket!==data.key;
     const ticket=validTicket?await digest(data.ticket):null;
