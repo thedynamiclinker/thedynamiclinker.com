@@ -1,3 +1,4 @@
+import {airReturn} from './ancestral/air.mjs';
 import {porch} from "./ancestral/porch.mjs";
 import {AncestralPorch as Porch} from "./ancestral/porch.mjs";
 // Optional public fingerprint from the organizer's own phone. Never put a
@@ -5,7 +6,7 @@ import {AncestralPorch as Porch} from "./ancestral/porch.mjs";
 const organizerFingerprint = "";
 export class AncestralPorch extends Porch {
   constructor(ctx, env) {
-    super(ctx, {ANCESTRAL_OWNER_SHA256: env.ANCESTRAL_OWNER_SHA256 || organizerFingerprint});
+    super(ctx, {ANCESTRAL_STRIPE_KEY: env.ANCESTRAL_STRIPE_KEY, ANCESTRAL_OWNER_SHA256: env.ANCESTRAL_OWNER_SHA256 || organizerFingerprint});
   }
 }
 import {bookRequest} from "./books.mjs";
@@ -75,6 +76,7 @@ export default {
           Location: url.href, "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"
         } });
       }
+      if (url.pathname === "/yhwh/ios/ancestral/api/air-return" && request.method === "GET") return airReturn();
       if (url.pathname === "/yhwh/ios/ancestral/api/together") return porch(request, env);
       if (url.pathname.startsWith("/yhwh/ios/family/")) {
         return familyRelease(request, env.FAMILY_IOS);
