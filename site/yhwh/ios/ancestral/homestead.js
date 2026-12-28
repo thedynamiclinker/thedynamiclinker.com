@@ -89,11 +89,27 @@ const styles={
  glasses:['None','Round','Rectangular','Square','Half-rim','Cat-eye','Sunglasses','Monocle','Two-tone','Readers','Fine wire','Round wire'],
  facial:['None','Stubble','Moustache','Goatee','Full beard','Sideburns','Heavy stubble','Short boxed','Neat trimmed','Medium beard','Chin beard','Van Dyke','Rounded beard','Salt and pepper','Tapered beard'],
  detail:['None','Freckles','Earrings','Rosy cheeks','Beauty mark','Silver hoops'],
- hat:['None','Straw hat','Baseball cap','Beanie','Beret','Wide brim','Bucket hat','Bandana','Flower crown','Ranch hat','Hood','Top hat','Sun visor','Flat cap','Ribbon bow','Wool cap','Garden bonnet','Embroidered cap'],
+ hat:['None','Straw hat','Baseball cap','Beanie','Beret','Wide brim','Bucket hat','Bandana','Flower crown','Ranch hat','Hood','Top hat','Sun visor','Flat cap','Ribbon bow','Wool cap','Garden bonnet','Embroidered cap','Santa hat'],
  shirt:['T-shirt','Collared shirt','Flannel','Sweater','Overalls','Jacket','Blouse','Hoodie','Striped shirt','Vest','Tunic','Cardigan','Floral tank','Strawberries','Zip fleece','Fitted sweater'],
  pants:['Jeans','Chinos','Shorts','Skirt','Work trousers','Wide-leg','Dress trousers','Long skirt','Printed pajamas'],
  shoes:['Boots','Sneakers','Loafers','Sandals','Hiking boots','Bare feet','House socks'],
  expression:['Smile','Grin','Soft smile','Half smile']
+};
+// The festive cap has its own dyes. Changing back to a regular hat restores its colour.
+const santa={
+ id:styles.hat.indexOf('Santa hat'),
+ colors:{'!':'#531933','+':'#ff7061','*':'#e32432','-':'#a10e2c','#':'#fffdf3','~':'#cac7dc'},
+ rows:[
+  '.....!!!!!!!.....',
+  '...!!++++***!!...',
+  '..!++*****--**!..',
+  '.!+*****---!-*!..',
+  '!!##!##!###!!-!..',
+  '!#########~~!!!!.',
+  '.!!!!!!!!!!!~###!',
+  '............!##~!',
+  '.............!!..'
+ ]
 };
 const colors={skin,hairColor:hairColors,eyes:eyeColors,shirtColor:fabric,pantsColor:fabric,hatColor:fabric,glassesColor:fabric,shoeColor:fabric,background:backgrounds};
 const paletteFor=(key)=>colors[key];
@@ -464,7 +480,7 @@ function renderSprite(a,years,rear=false){
   if(x>=33||y>=40||y>24&&x>20)return p.d;
   return p.m;
  };
- if(backHair[a.hair])paint(union(backHair[a.hair]),h,hairTone);
+ if(backHair[a.hair]&&!(a.hat===santa.id&&a.hair===11))paint(union(backHair[a.hair]),h,hairTone);
  if(a.hair===25){
   flat(P(13,26,12,31,7,38,9,32),mix(h.m,'#97889f',.33));
   flat(P(11,28,8,30,5,36,7,31),h.d);
@@ -945,6 +961,23 @@ function renderSprite(a,years,rear=false){
  if(hatStyle===14){shape(P(25,8,32,5,35,8,35,11,39,12,39,16,32,14,29,12,24,15,21,13,21,9),hat,ht);rect(29,9,3,4,hat.d);pix(30,9,hat.h)}
  if(hatStyle===15){shape(P(12,13,13,8,16,4,21,2,29,2,34,6,36,10,36,17,12,17),hat,ht);shape(P(21,1,23,0,27,0,29,2,27,4,23,4),hat,ht);rect(13,13,22,3,hat.d);rect(17,14,14,1,hat.l)}
  if(hatStyle===16){shape(P(13,9,16,4,21,2,29,2,34,5,36,10,35,14,13,14),hat,ht);shape(P(10,12,38,12,41,15,38,19,32,17,16,17,9,19,6,16),hat,ht);rect(14,13,20,2,band);rect(11,15,26,1,hat.l);pix(34,14,hat.h)}
+ if(hatStyle===santa.id){
+  // Fold the tip over one ear. The pom-pom changes sides in the rear view.
+  const felt={o:'#5a1734',d:'#a10e2c',m:'#e32432',l:'#ff6352'};
+  const fleece={o:'#59415b',d:'#b7b1cd',m:'#e8e6f1',l:'#fffdf3'};
+  const cap=(...xy)=>P(...xy.map((v,i)=>rear&&i%2===0?W-v:v));
+  shape(cap(10,14,13,8,19,3,25,1,33,1,38,4,41,9,41,15,37,16,34,9,36,14),felt,
+   (x,y,p)=>y<4||x+y<24?p.l:y>10||y>6&&x>28?p.d:p.m);
+  flat(cap(27,12,33,5,35,6,32,10,33,13),felt.d);
+  flat(cap(34,7,37,9,39,14,37,15),felt.m);
+  flat(cap(34,7,35,7,37,12,36,12),felt.o);
+  flat(cap(14,10,19,6,24,5,20,7,17,10),felt.l);
+  shape(cap(9,14,12,11,16,11,19,10,23,11,27,10,31,11,35,11,38,13,38,17,35,18,31,17,27,18,23,17,18,18,15,17,11,18,9,17),
+    fleece,(x,y,p)=>y>15||x>34?p.d:y<14||x<17?p.l:p.m);
+  for(const x of [13,19,26,32]){rect(x,14,3,2,fleece.l);pix(x-1,15,fleece.m)}
+  shape(cap(35,16,37,13,41,13,44,16,43,20,40,22,36,21,34,18),fleece,
+    (x,y,p)=>y>18?p.d:y<17||x<38?p.l:p.m);
+ }
  // Compose head and body separately for height and age proportions, with no interpolation.
  const head=canvas(W,H);head.getContext('2d').drawImage(c,0,0);
  r.d.clearRect(0,0,W,H);
@@ -990,6 +1023,9 @@ function swaddle(a){
   '...oooooo...'
  ].forEach((row,y)=>{for(let x=0;x<row.length;x++)if(colors[row[x]]){
   d.fillStyle=colors[row[x]];d.fillRect(x+6,y+15,1,1);
+ }});
+ if(a.hat===santa.id)santa.rows.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(santa.colors[row[x]]){
+  d.fillStyle=santa.colors[row[x]];d.fillRect(x+5,y+12,1,1);
  }});
  return c;
 }
@@ -1038,7 +1074,7 @@ function randomize(sex='Female',stage=3){
  if(sex==='Female'||stage<2)a.facial=0;
  for(const [key,list] of Object.entries(colors))a[key]=list[Math.floor(Math.random()*list.length)][1];return a;
 }
-return {styles,colors,paletteFor,preset,namedPresets,namedPreset,normalize,visualAge,setVisualAge,withContext,migrate,updateContext,shades:pal,mix,worldHead,worldSprite,swaddle,image,swatch,randomize,validHex};
+return {styles,colors,paletteFor,santa,preset,namedPresets,namedPreset,normalize,visualAge,setVisualAge,withContext,migrate,updateContext,shades:pal,mix,worldHead,worldSprite,swaddle,image,swatch,randomize,validHex};
 })();
 
 ;
@@ -4930,6 +4966,7 @@ window.FarmSprites = (() => {
       if(h===3||h===21)draw(2,1,['...344431','..45532d','..431ds','.21ds']);
       if(h===2||h===15)draw(3,4,['2211111112','1s......s1']);
     }
+    if(a.hat===AvatarMaker.santa.id)return; // Tuck the spikes or top bun inside the cap.
     if(h===4)draw(2,-1,['..0..0...0','.030040.030','03434304320','03223322210']);
     if(h===11)draw(side?1:5,-1,['.0000.','045430','032210','.0110.']);
   }
@@ -4988,6 +5025,10 @@ window.FarmSprites = (() => {
   function headwear(draw,a,side,rear) {
     const h=a.hat;
     if(!h)return;
+    if(h===AvatarMaker.santa.id){
+      draw(1,-1,AvatarMaker.santa.rows,side||rear);
+      return;
+    }
     if(h===14){
       draw(side?1:2,0,['II...II','IGIJIFI','IFFyFKI','II...II']);
       return;
@@ -5260,6 +5301,7 @@ window.FarmSprites = (() => {
     if(a.seated){size.top+=25-size.waist;size.waist=25;}
     if(asleep)a.asleep=true;
     const colors=palette(a),frames=new Map();
+    if(a.hat===AvatarMaker.santa.id)Object.assign(colors,AvatarMaker.santa.colors);
     function frame(direction='down',pose=0) {
       if(a.seated){direction='down';pose=0;}
       const key=direction+pose;
@@ -11452,6 +11494,180 @@ window.FarmPage=(()=>{
 })();
 
 ;
+/* farm-records.js */
+/* YHWH El's static music shelf. See new-human-shell/yhwh-el 521d2a00
+   etc/default/{levels,songs}.json. No search terms or photos leave the device.
+   Only an explicit play request contacts the selected recording's host. */
+'use strict';
+window.FarmRecords=(()=>{
+  const entries=[
+    ["dawkins","Dust in the Wind","Kansas · Dawkins","tH2w6Oxx0kQ"],
+    ["nietzsche","O Fortuna","Carl Orff · Nietzsche","GXFSK0ogeg4"],
+    ["samuel","Hallelujah","John Cale · Samuel","vEOZLQ3d1FI"],
+    ["genesis","Take Me to Church","Hozier · Genesis","PVjiKRfKpPI"],
+    ["exodus","When You Believe","Song of the Sea · Exodus","NieC8KA0EvI",140],
+    ["chandelier","Chandelier","Sia","2vjPBrBU-TM"],
+    ["alive","Alive","Sia","t2NgsJrrAyM"],
+    ["bird-set-free","Bird Set Free","Sia","KrT_0J6m6y8"],
+    ["footprints","Footprints","Sia","gAmlaJSOyd0"],
+    ["unstoppable","Unstoppable","Sia","cxjvTXo9WWM"],
+    ["cheap-thrills","Cheap Thrills","Sia","zJSNy0tQkOc"],
+    ["sunrise-sunset","Sunrise, Sunset","Fiddler on the Roof","DBJeF_Lav2o"],
+    ["turn-turn-turn","Turn! Turn! Turn!","The Byrds","xVOJla2vYx8"],
+    ["father-and-son","Father and Son","Cat Stevens","P6zaCV4niKk"],
+    ["o-caritas","O’ Caritas","Cat Stevens","4h6oeDq3Wf8"],
+    ["where-do-the-children-play","Where Do the Children Play?","Cat Stevens","Eb4kfolKwGA"],
+    ["the-boy-with-a-moon-and-star-on-his-head","The Boy With a Moon and Star on His Head","Cat Stevens","AaUii7TOvLM"],
+    ["trouble","Trouble","Cat Stevens","R2O3Se5024s"],
+    ["dont-be-shy","Don’t Be Shy","Cat Stevens","TyEgdgm3vBI"],
+    ["for-the-damaged-coda","For the Damaged Coda","Blonde Redhead","5SSdvNcAagI"],
+    ["spread-sheet-music","Astounding","YHWH · Spread Sheet Music","astounding"],
+    ["sabaton-night-witches","Night Witches","Sabaton","jcemHIqmkYI"],
+    ["sabaton-ghost-division","Ghost Division","Sabaton","ICfzQVh3lvs"],
+    ["sabaton-great-war","Great War","Sabaton","HkbG39-T4H0"],
+    ["sabaton-gott-mit-uns","Gott Mit Uns","Sabaton","rLXBjLN1fOY"],
+    ["sabaton-killing-ground","Killing Ground","Sabaton","f56Yrs445XU"],
+    ["sabaton-carolus-rex","Carolus Rex","Sabaton","nxwv8-oAasI"],
+    ["sabaton-lion-from-the-north","The Lion from the North","Sabaton","KkszNmr6Qh0"]
+  ];
+  const catalog=Object.fromEntries(entries.map(([key,title,where,source,start=0],i)=>{
+    const id='el-'+key;
+    return [id,{id,title,where,source,start,index:i,voices:['YHWH','El',source==='astounding'?'video':'YouTube']}];
+  }));
+  const movie='https://raw.githubusercontent.com/new-human-shell/yhwh-el/521d2a00725f71b4e46d2e853aa1070aee309704/share/yhwh/assets/songs/spread-sheet-music.mp4';
+
+  // Draw a center crop into one low-resolution canvas. Quantize RGB channels
+  // independently to a 512-colour palette. Keep the alpha channel intact.
+  function pixelate(source,width=72,height=0){
+    const w=source.naturalWidth||source.videoWidth||source.width;
+    const h=source.naturalHeight||source.videoHeight||source.height;
+    if(!(w>0&&h>0))throw Error('Choose a readable image.');
+    const size=n=>Math.min(512,Math.max(1,Math.round(n)));
+    const c=document.createElement('canvas');
+    c.width=size(width);c.height=size(height||h*c.width/w);
+    const d=c.getContext('2d'),scale=Math.min(w/c.width,h/c.height);
+    const sw=c.width*scale,sh=c.height*scale;
+    d.imageSmoothingQuality='high';
+    d.drawImage(source,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);
+    const frame=d.getImageData(0,0,c.width,c.height);
+    for(let i=0;i<frame.data.length;i++)if(i%4!==3)frame.data[i]=Math.round(frame.data[i]*7/255)*255/7;
+    d.putImageData(frame,0,0);return c;
+  }
+  const key=id=>'ancestral.cover.v1.'+id;
+  function custom(canvas,id){
+    canvas.dataset.cover=id;
+    let data;
+    try{data=localStorage.getItem(key(id));}catch{return;}
+    if(!data?.startsWith('data:image/png;base64,'))return;
+    const img=new Image();
+    img.onload=()=>{
+      if(canvas.dataset.cover!==id||localStorage.getItem(key(id))!==data)return;
+      const d=canvas.getContext('2d');d.imageSmoothingEnabled=false;
+      d.drawImage(img,0,0,canvas.width,canvas.height);
+    };
+    img.src=data;
+  }
+  function art(canvas,track){
+    const i=track.index,ink='#131329',gold='#fff0ae';
+    const [light,shade]=[['#ff9183','#aa3657'],['#ffd067','#d77340'],['#b5eeba','#2f8279'],
+      ['#efb8ff','#7d4da2'],['#94e1f8','#33719c']][i%5];
+    const {rect:r,ellipse:e}=FarmArt.brush(canvas.getContext('2d'));
+    r(0,0,144,96,shade);
+    for(let x=-96;x<144;x+=24)for(let y=0;y<96;y+=4)r(x+y,y,12,4,light);
+    e(75,51,40,40,shade);e(72,48,40,40,ink);
+    for(let radius=35;radius>=20;radius-=6){e(72,48,radius,radius,'#35354e');e(72,48,radius-2,radius-2,ink);}
+    e(72,48,16,16,light);e(72,48,6,6,ink);
+    for(const [x,y] of [[41,17],[108,70]]){r(x-5,y,12,2,gold);r(x,y-5,2,12,gold);}
+    custom(canvas,track.id);
+  }
+  // Source bytes stay in memory. Only the tiny sleeve is kept on this device.
+  function covers(root,current,refresh){
+    const button=root.querySelector('.mix-cover'),input=root.querySelector('input[type=file]');
+    const menu=root.querySelector('.mix-photo'),reset=menu.querySelector('.mix-reset');
+    let target='';
+    button.onclick=()=>{
+      menu.hidden=!menu.hidden;
+      try{reset.hidden=!localStorage.getItem(key(current()));}catch{reset.hidden=true;}
+    };
+    reset.onclick=()=>{
+      menu.hidden=true;
+      try{localStorage.removeItem(key(current()));refresh(current());}
+      catch{toast('Could not reset this cover.');}
+    };
+    async function importPhoto(url){
+      const id=target;target='';
+      if(!id||!root.isConnected)return;
+      try{
+        const image=new Image();image.src=url;
+        await image.decode();
+        if(!root.isConnected)return;
+        const cover=pixelate(image,72,48).toDataURL();
+        localStorage.setItem(key(id),cover);
+        refresh(id);toast('Pixel cover saved on this device.');
+      }catch{toast('Could not save that cover. Try a smaller image.');}
+    }
+    menu.querySelector('.mix-choose').onclick=()=>{
+      menu.hidden=true;target=current();
+      if(window.AncestralGPT?.chooseCover)AncestralGPT.chooseCover();
+      else{input.value='';input.click();}
+    };
+    input.onchange=async()=>{
+      const file=input.files?.[0];if(!file)return;
+      if(file.size>30*1024*1024||!/^image\/(png|jpeg|webp|gif|avif|heic|heif)$/i.test(file.type)){
+        toast('Choose a photo under 30 MB.');return;
+      }
+      const url=URL.createObjectURL(file);
+      try{await importPhoto(url);}finally{URL.revokeObjectURL(url);input.value='';}
+    };
+    const receive=e=>{if(typeof e.detail==='string'&&e.detail.startsWith('data:image/jpeg;base64,'))importPhoto(e.detail);};
+    window.addEventListener('record-cover',receive);
+    return ()=>window.removeEventListener('record-cover',receive);
+  }
+  // Never load third-party scripts into the game. Native apps show an isolated
+  // WebView. Browser playback uses the official, visible cross-origin player.
+  function play(root,track,back){
+    const pane=root.querySelector('.mix-record'),movieTrack=track.source==='astounding';
+    pane.hidden=false;pane.dataset.score='mute';
+    pane.querySelector('h3').textContent=track.title;
+    pane.querySelector('p').textContent=track.where;
+    const stage=pane.querySelector('.mix-stage'),original=pane.querySelector('a');
+    const done=()=>{
+      window.removeEventListener('record-closed',done);
+      const clip=stage.querySelector('video');
+      if(clip){clip.pause();clip.removeAttribute('src');clip.load();}
+      stage.replaceChildren();pane.hidden=true;delete pane.dataset.score;
+      if(root.isConnected)back();
+    };
+    pane.querySelector('button').onclick=done;
+    if(window.AncestralGPT?.playRecord){
+      original.hidden=true;
+      window.addEventListener('record-closed',done,{once:true});
+      try{AncestralGPT.playRecord(track.source,track.start);}
+      catch{done();toast('Could not open the player.');}
+    }else{
+      original.hidden=false;
+      original.textContent=movieTrack?'Open video':'Open YouTube';
+      original.href=movieTrack?movie:'https://www.youtube.com/watch?v='+track.source+'&t='+track.start+'s';
+      if(movieTrack){
+        const v=document.createElement('video');
+        v.playsInline=true;v.controls=true;v.src=movie;
+        v.onerror=()=>{if(v.isConnected)toast('Could not stream the video. Try Open video.');};
+        stage.append(v);v.play().catch(()=>{});
+      }else{
+        const f=document.createElement('iframe');
+        f.title=track.title+' · YouTube';f.referrerPolicy='strict-origin-when-cross-origin';
+        f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
+        f.sandbox='allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox';
+        f.src='https://www.youtube-nocookie.com/embed/'+track.source+'?playsinline=1&autoplay=1&start='+track.start;
+        stage.append(f);
+      }
+    }
+    return done;
+  }
+  return {catalog,art,custom,covers,pixelate,play};
+})();
+
+;
 /* farm-score.js */
 /* Original score for Ancestral. The cartridge, so to speak, consists of
    these parts and the recipes for a small bank of pitched PCM samples.
@@ -12803,10 +13019,12 @@ window.FarmScore=(()=>{
   }
   function listen(){
     const ids=Object.keys(pieces);
+    const records=FarmRecords.catalog,collection={...pieces,...records};
+    const elIds=Object.keys(records),allIds=[...ids,...elIds];
     const liked=FarmLife.get('scoreLikes',[]);
-    const hearts=new Set(Array.isArray(liked)?liked.filter(id=>ids.includes(id)):[]);
+    const hearts=new Set(Array.isArray(liked)?liked.filter(id=>allIds.includes(id)):[]);
     let current=pieces[route()]||pieces.road,points=timeline(current),hold=0;
-    let favorites=false,queue=ids,library=false,moving=false,repeat=false;
+    let favorites=false,elOnly=false,queue=ids,library=false,moving=false,repeat=false,endRecord=null;
     const icon={
       play:'M6 3v18l15-9Z',pause:'M5 4h5v16H5zm9 0h5v16h-5z',
       prev:'M4 4h3v16H4zm16 0L7 12l13 8Z',next:'M20 4h-3v16h3zM4 4l13 8-13 8Z',
@@ -12827,7 +13045,14 @@ window.FarmScore=(()=>{
     const button=(action,label,shape,caption='')=>'<button type="button" data-choice="score-'+action+
       '" aria-label="'+label+'" title="'+label+'">'+glyph(shape)+caption+'</button>';
     const root=FarmPage.show('Music',
-      '<div class="mix"><section class="mix-player">'+
+      '<div class="mix"><div class="mix-find">'+glyph('search')+
+      '<input type="search" enterkeyhint="search" autocapitalize="off" autocomplete="off" aria-label="Find music by title or place" placeholder="Song or artist">'+
+      '<button type="button" class="mix-cover" aria-label="Edit cover">Cover</button></div>'+
+      '<div class="mix-photo" hidden><input type="file" accept="image/*" hidden>'+
+      '<button type="button" class="mix-choose">Pixelate photo</button><button type="button" class="mix-reset">Restore art</button></div>'+
+      '<section class="mix-record" hidden><div class="mix-stage"></div><h3></h3><p></p>'+
+      '<div><button type="button">Back to music</button><a target="_blank" rel="noopener"></a></div></section>'+
+      '<section class="mix-player">'+
       '<canvas width="144" height="96" class="mix-art" aria-hidden="true"></canvas>'+
       '<div class="mix-meta"><div aria-live="polite"><h3></h3><span></span></div>'+
       button('heart','Add to favorites','heart')+'</div>'+
@@ -12838,10 +13063,9 @@ window.FarmScore=(()=>{
       '<div class="mix-modes">'+button('list','Open library','list','Library')+
       button('auto','Follow the world','world','Follow world')+'</div>'+
       '<div class="mix-status"></div></section>'+
-      '<section class="mix-library" hidden><div class="mix-find">'+glyph('search')+
-      '<input type="search" autocapitalize="off" autocomplete="off" aria-label="Find music by title or place" placeholder="Title, place or instrument"></div>'+
+      '<section class="mix-library" hidden>'+
       '<div class="mix-filters">'+button('all','All tracks','list','All')+
-       button('liked','Favorites','heart','Favorites')+'</div><div class="mix-list"></div>'+
+       button('el','YHWH El songs','notes','YHWH El')+button('liked','Favorites','heart','Favorites')+'</div><div class="mix-list"></div>'+
        '<div class="mix-bar">'+button('back','Back to player','back')+
        '<button type="button" data-choice="score-now"><b></b><small></small></button>'+
        button('toggle','Play','play')+'</div></section></div>',[],'score');
@@ -12867,6 +13091,7 @@ window.FarmScore=(()=>{
     function render(){
       const {enabled,quiet}=prefs();
       const [top,mid]=sleeve(artwork,current.id);
+      FarmRecords.custom(artwork,current.id);
       modal.style.setProperty('--mix-sky',top);modal.style.setProperty('--mix-glow',mid);
       find('.mix-meta h3').textContent=find('.mix-bar b').textContent=current.title;
       find('.mix-meta span').textContent=find('.mix-bar small').textContent=current.where;
@@ -12925,48 +13150,73 @@ window.FarmScore=(()=>{
     set('auto',()=>{queue=ids;repeat=false;select('',false);});
     set('repeat',()=>{repeat=!repeat;if(repeat&&!preview)preview=current.id;render();});
     set('heart',()=>favorite(current.id));
-    function libraryMode(show){
+    function libraryMode(show,keep=false){
       library=show;player.hidden=show;shelf.hidden=!show;
+      find('.mix-cover').hidden=show;find('.mix-photo').hidden=true;
       document.getElementById('modal-title').textContent=show?'Library':'Music';
       modal.scrollTop=0;
-      if(show){search.value='';favorites=false;tracks();list.scrollTop=0;}
+      if(!keep){search.value='';favorites=false;elOnly=false;}
+      if(show){tracks();list.scrollTop=0;}
       else list.replaceChildren();
     }
     set('list',()=>libraryMode(true));set('back',()=>libraryMode(false));set('now',()=>libraryMode(false));
-    set('all',()=>{favorites=false;tracks();});set('liked',()=>{favorites=true;tracks();});
+    for(const filter of ['all','liked','el'])set(filter,()=>{
+      favorites=filter==='liked';elOnly=filter==='el';tracks();list.scrollTop=0;
+    });
     // Keep album art while browsing and searching. The whole cache leaves
     // with this sheet, including every offscreen row.
     const cache=new Map();
+    const releaseCovers=FarmRecords.covers(root,()=>current.id,id=>{cache.delete(id);render();});
+    function record(id){
+      const scroll=list.scrollTop;
+      shelf.hidden=true;find('.mix-find').hidden=true;search.blur();modal.scrollTop=0;
+      document.getElementById('modal-title').textContent='YHWH El';
+      endRecord=FarmRecords.play(root,records[id],()=>{
+        endRecord=null;find('.mix-find').hidden=false;
+        libraryMode(true,true);list.scrollTop=scroll;sync(true);
+      });
+      sync();
+    }
     function trackRow(id){
       if(cache.has(id))return cache.get(id);
-      const {title,where}=pieces[id],row=document.createElement('div');
+      const {title,where,source}=collection[id],row=document.createElement('div');
       row.className='mix-row';
-      row.innerHTML='<button type="button" class="mix-cue" data-choice="cue-'+id+'">'+
-        '<canvas width="144" height="96" aria-hidden="true"></canvas><span><b>'+esc(title)+'</b><small>'+esc(where)+
+      row.innerHTML='<button type="button" class="mix-cue" data-choice="'+(source?'record-':'cue-')+id+'">'+
+        '<canvas width="144" height="96" aria-hidden="true"></canvas><span><b>'+esc(title)+'</b><small>'+esc(where)+(source?(source==='astounding'?' · Video':' · YouTube'):'')+
         '</small></span></button><button type="button" class="mix-like"></button>';
       row.firstChild.onclick=()=>{
+        if(source){record(id);return;}
         queue=favorites?ids.filter(key=>hearts.has(key)):ids;
         libraryMode(false);select(id);
       };
       row.lastChild.onclick=()=>favorite(id);
-      sleeve(row.querySelector('canvas'),id);
+      const cover=row.querySelector('canvas');
+      if(source)FarmRecords.art(cover,records[id]);
+      else{sleeve(cover,id);FarmRecords.custom(cover,id);}
       cache.set(id,row);
       return row;
     }
+    const clean=value=>value.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
     function tracks(){
-      const query=search.value.trim().toLowerCase();
-      const rows=ids.filter(id=>{
-        const {title,where,voices}=pieces[id];
-        return (!favorites||hearts.has(id))&&[title,where,...voices].join(' ').toLowerCase().includes(query);
+      const query=clean(search.value),terms=query.split(' ');
+      const rows=(elOnly?elIds:allIds).filter(id=>{
+        const {title,where,voices}=collection[id];
+        const words=clean([title,where,...voices].join(' '));
+        return (!favorites||hearts.has(id))&&terms.every(term=>words.includes(term));
       });
-      pressed('all',!favorites);pressed('liked',favorites);
+      if(query){
+        const rank=id=>clean(collection[id].title)===query?0:clean(collection[id].title).startsWith(query)?1:
+          clean(collection[id].where).startsWith(query)?2:3;
+        rows.sort((a,b)=>rank(a)-rank(b));
+      }
+      pressed('all',!favorites&&!elOnly);pressed('el',elOnly);pressed('liked',favorites);
       const at=list.scrollTop;
       list.replaceChildren();
       for(const id of rows){
         const row=trackRow(id),saved=hearts.has(id),button=row.lastChild;
         row.firstChild.setAttribute('aria-current',String(id===current.id));
         if(button.getAttribute('aria-pressed')!==String(saved)){
-          button.setAttribute('aria-label',(saved?'Remove from favorites':'Add to favorites')+' · '+pieces[id].title);
+          button.setAttribute('aria-label',(saved?'Remove from favorites':'Add to favorites')+' · '+collection[id].title);
           button.setAttribute('aria-pressed',String(saved));
           button.innerHTML=glyph('heart',saved);
         }
@@ -12980,7 +13230,16 @@ window.FarmScore=(()=>{
       }
       list.scrollTop=at;
     }
-    search.oninput=()=>{tracks();list.scrollTop=0;};
+    search.onfocus=()=>{if(!library)libraryMode(true,true);};
+    search.oninput=()=>{if(!library)libraryMode(true,true);else tracks();list.scrollTop=0;};
+    search.onkeydown=e=>{
+      if(e.isComposing||!['Enter','ArrowDown'].includes(e.key))return;
+      e.preventDefault();e.stopPropagation();
+      const first=list.querySelector('.mix-cue');
+      if(e.key==='ArrowDown')first?.focus();
+      else if(first&&clean(search.value))first.click();
+      else if(!first)toast('No matches. Try another title or artist.');
+    };
     if(FarmLife.household&&window.FarmHomeSong){
       const song=document.createElement('button');song.type='button';song.dataset.choice='home-song';
       song.className='mix-home';song.innerHTML=glyph('notes')+'After the Oh · At the kitchen table';
@@ -12989,7 +13248,7 @@ window.FarmScore=(()=>{
     }
     render();
     function tick(){
-      if(!root.isConnected||!modal.open)return;
+      if(!root.isConnected||!modal.open){releaseCovers();endRecord?.();return;}
       const song=performanceBus;
       if(!moving&&song&&song.piece===current){
         if(song.wrapAt&&ac.currentTime>=song.wrapAt){
@@ -29800,7 +30059,7 @@ window.FarmDevices=(()=>{
   const apps={
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['Yahweh','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],inbox:['Inbox','#3b5786'],ideas:['Ideas','#98702f'],
-    walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#177864'],record:['Record','#a43f4b'],
+    walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],record:['Record','#a43f4b'],
     updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],keys:['Keys','#77568c'],
     globe:['Globe','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
     contacts:['Contacts','#197961'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
@@ -29819,7 +30078,6 @@ window.FarmDevices=(()=>{
   };
   const icons={
     walkies:['..**....**..','..**....**..','..**....**..','..**....**..','..********..','.**********.','.**.****.**.','..***..***..','...******...'],
-    gpt:['..********..','.**********.','**........**','**.*.**.*.**','**........**','.**********.','..****......','..**........','..*.........'],
     updates:['.....**.....','.....**.....','..*..**..*..','..********..','...******...','....****....','*....**....*','*..........*','************'],
     keys:['..***.......','.**.**......','**...**.....','**...*******','.**.**..*.*.','..***...*.*.','...........*'],
     contacts:['************','*..........*','*.***.****.*','*.***......*','*.....***..*','*****......*','*****.****.*','*..........*','************'],
@@ -29841,12 +30099,36 @@ window.FarmDevices=(()=>{
   };
   function appIcon(el,id,star){
     const d=el.getContext('2d'),{rect:r,ellipse:e}=FarmArt.brush(d);
+    if(id==='gpt')d.setTransform(2,0,0,2,0,0);
     d.clearRect(0,0,18,18);
     const color=apps[id][1];
     r(2,1,14,16,'#172336');r(1,3,16,12,'#172336');r(2,1,14,15,color);r(1,3,16,11,color);
     r(3,1,12,1,'#ffffff66');r(3,15,12,1,'#00000030');
     const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',ideas:'time',projects:'shelf',inbox:'family',messages:'family',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
-    if(id==='spacetime'){
+    if(id==='gpt'){
+      // A finer pixel grid leaves six open loops even on the smallest phone.
+      // Turn the top half through 180° to complete the knot.
+      const knot=[
+        '........#####.............',
+        '......##############......',
+        '.....###.....########.....',
+        '....###.......###..###....',
+        '....##.........##....##...',
+        '....######......##...###..',
+        '..##########....##....##..',
+        '.###.....####...##....##..',
+        '.##........####.##....##..',
+        '##.......#########....###.',
+        '##.....####....###....####',
+        '##....####......##...##.##',
+        '##..######......##..###.##'
+      ];
+      d.save();d.resetTransform();
+      knot.forEach((row,y)=>[...row].forEach((v,x)=>{
+        if(v==='#'){r(5+x,4+y,1,1,'#111116');r(30-x,29-y,1,1,'#111116');}
+      }));
+      d.restore();
+    }else if(id==='spacetime'){
       // Hand-pixelled italic g with Greek mu and nu sharing a lower baseline.
       const glyph=(x,y,rows,c)=>rows.forEach((row,j)=>[...row].forEach((bit,i)=>{if(bit==='1')r(x+i,y+j,1,1,c);}));
       // Distant stars and an inclined violet ring around the metric.
@@ -29911,7 +30193,7 @@ window.FarmDevices=(()=>{
       if(note)b.title=note;
       b.setAttribute('aria-keyshortcuts','F');
       b.onclick=click;
-      icon.width=icon.height=18;icon.setAttribute('aria-hidden','true');
+      icon.width=icon.height=id==='gpt'?36:18;icon.setAttribute('aria-hidden','true');
       b.append(icon,apps[id][0]+(alert?' •':''));
       function draw(){
         const star=stars.has(id);
@@ -145092,12 +145374,14 @@ window.FarmCards=(()=>{
     return person?{name:person.name,phone:person.phone}:{name:cardNames[c.key]||c.name};
   }
   function face(c,rec={}){
+    if(window.FarmLondonVisitors?.owns(c))return FarmLondonVisitors.face();
     const src=rec.photo||c.face;
     if(allowedPhoto(src))return '<img class="calling-face" alt="" src="'+src+'">';
     return '<b class="calling-face">'+esc(c.name.slice(0,1))+'</b>';
   }
   function exchange(p,area,t){
     if(FarmLife.visiting||!p?.name||p.pet)return;
+    if(p.cabRank)return FarmLondonVisitors.exchange(p.cabRank);
     const key=keyOf(p),known=list().find(x=>x.key===key);
     if(known)return card(known);
     const name=p.counterName||p.counterRole?p.name:p.name.split(' ')[0];
@@ -145116,6 +145400,7 @@ window.FarmCards=(()=>{
     exchange({id:'story:kite',name:'Kite',age:FarmAge.kite},null,FarmDay.time());
   }
   function card(c){
+    if(window.FarmLondonVisitors?.owns(c))return FarmLondonVisitors.card();
     const rec=details(c),y=FarmDay.time().year;
     const title=rec.later&&y>=rec.after?rec.later:rec.name||c.name;
     const words=text(title)+text(rec.phone||'No number on this card')+
@@ -145126,6 +145411,7 @@ window.FarmCards=(()=>{
   }
   function book(prefer){
     if(FarmLife.visiting)return;
+    if(prefer!=='game'&&window.FarmLondonVisitors?.nearby())return FarmLondonVisitors.card(true);
     const rows=list().map(c=>({name:c.name,key:c.key,choice:'card-'+c.key,action:()=>card(c),
       face:face(c),detail:c.place+' · '+c.year}));
     FarmDirectory.open('cards',rows,[
@@ -145209,7 +145495,7 @@ window.FarmCards=(()=>{
   }
   FarmLife.register({contacts:book,voicemail});
   return {clubNumber:()=>links().get('sip-club')?.phone||'',
-    people:()=>list().map(c=>({key:c.key,name:c.name,year:c.year,date:c.date,place:c.place,face:c.face?face(c):''})),
+    people:()=>list().filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>({key:c.key,name:c.name,year:c.year,date:c.date,place:c.place,face:c.face?face(c):''})),
     book,exchange,kite,receive,receiveContact,check,voicemail};
 })();
 
@@ -156123,9 +156409,9 @@ window.FarmRamyaApp=(()=>{
 'use strict';
 window.FarmGPT=(()=>{
   const max=32000;
-  const chat='You are GPT on the pocket phone in Ancestral. Reply directly and naturally. You have this conversation only. You cannot read the game, change records, edit files, publish builds or contact services. For local family records and tools, the user can tap App edit for a Workshop preview. For game code or deployment, the user can tap Release to take the request to their own ChatGPT coding chat.';
+  const chat='You are GPT on the pocket phone in Ancestral. Reply directly and naturally. You have this conversation only. You cannot read the game, change records, edit files, publish builds or contact services. For local family records and tools, the user can tap App edit for a Workshop preview. For game changes, write the change request directly. A Release button below your reply opens a draft in ChatGPT Work or an email to Dot. The user sends it there.';
   const tidy='Clean up this dictated text. Return only the corrected transcript in the original language, preserving the speaker’s phrasing, intent, names, dates, numbers and any uncertainty. Fix punctuation and obvious recognition errors. Never answer or carry out the request.';
-  const release='Please implement this Ancestral change in https://github.com/new-human-shell/ancestral. Start from the latest main, preserve other changes and test the affected features. Commit and push a checkpoint through the existing release workflow. Verify the new web version at https://ld0.org/ancestral/ and the signed Android download at https://ld0.org/yhwh/android/ancestral.apk. Report anything you could not verify. Keep private conversations and captures out of the repository.';
+  const release='Start a coding task to implement this Ancestral change in https://github.com/new-human-shell/ancestral. Start from the latest main, preserve other changes and test the affected features. Release the browser, iOS and Android versions through the existing workflows. Verify the new web version at https://ld0.org/ancestral/, the iOS release at https://ld0.org/yhwh/ios/ and the signed Android download at https://ld0.org/yhwh/android/ancestral.apk. Report anything you could not verify. Keep private conversations and captures out of the repository.';
   const icon={
     mic:['....###....','...#####...','...#####...','...#####...','.#.#####.#.','.#.#####.#.','.#..###..#.','..#.....#..','...#####...','.....#.....','...#####...'],
     send:['.....#.....','....###....','...#####...','..##.#.##..','.##..#..##.','.....#.....','.....#.....','.....#.....','.....#.....','.....#.....','...........'],
@@ -156183,13 +156469,17 @@ window.FarmGPT=(()=>{
     const halt=button('Stop',null,'cancel');
     top.append(recent,fresh,settings,halt);
     const modes=['Chat','App edit','Release'].map(name=>button(name,()=>{
-      mode=name;if(screen!=='chat')show();controls();
+      mode=name;
+      const latest=thread.messages.at(-1);
+      if(name==='Release'&&!field.value.trim()&&latest?.role==='assistant')return handoff(latest.text);
+      if(screen!=='chat')show();controls();
     },name.toLowerCase().replace(' ','-')));
     $('#gpt-modes').append(...modes);
     const clean=button('Polish',()=>ask(true),'polish');
     const undo=button('Undo polish',()=>{field.value=unclean;edit();},'undo');
     const external=button('Open ChatGPT ↗',()=>copy('',true),'external');
-    foot.append(clean,undo,external);
+    const post=button('Set up Dot',()=>setup(),'dot');
+    foot.append(post,clean,undo,external);
     function controls(){
       const locked=busy||!!recording;
       recent.disabled=fresh.disabled=settings.disabled=locked;
@@ -156205,12 +156495,16 @@ window.FarmGPT=(()=>{
       if(mic.dataset.icon!==mic.title){mic.dataset.icon=mic.title;glyph(mic,recording?'stop':'mic');}
       clean.hidden=!account?.connected||manual||!field.value.trim()||locked||!!unclean;
       undo.hidden=!unclean||locked;
-      external.disabled=locked;
+      external.disabled=post.disabled=locked;
+      post.textContent=dotAddress()?'Dot mail':'Set up Dot';
+      const reading=screen==='handoff'||screen==='setup';
+      modal.dataset.gptView=screen;
+      if(reading){note(screen==='setup'?'Choose an address in ChatGPT.':'Only this draft leaves the game.');return;}
       if(!locked)note(storageError?'Couldn’t save on this device. Copy your words before closing.':
-        mode==='Release'?'Review, then paste in your coding chat.':
+        mode==='Release'?'Review before opening ChatGPT or Mail.':
         mode==='App edit'?'Opens the Workshop for a preview.':
         !account?.connected?'Type a draft or connect to chat.':
-        manual?'Copy the prompt and paste a reply from ChatGPT.':'Send includes recent turns. Plan or API usage may apply.');
+        manual?'Open the prompt in ChatGPT. Bring its reply back here.':'Send includes recent turns. Plan or API usage may apply.');
     }
     function save(){
       if(!key)return;
@@ -156256,7 +156550,7 @@ window.FarmGPT=(()=>{
     function message(row){
       const mine=row.role==='user',reply=row.role==='assistant';
       const item=node(mine?'mine':reply?'reply':'handoff','');
-      item.append(node('by',mine?'You':reply?'GPT':'Copied for ChatGPT'),node('words',row.text));
+      item.append(node('by',mine?'You':reply?'GPT':'Release draft'),node('words',row.text));
       const actions=node('links','');
       actions.append(button('Copy',()=>copy(row.text)),button('Use in draft',()=>{
         if(busy||recording)return;
@@ -156264,6 +156558,7 @@ window.FarmGPT=(()=>{
         if(value.length>max)return note('Too long to append. Copy the message instead.');
         field.value=value;edit();field.focus();
       }));
+      if(reply||row.role==='release')actions.prepend(button(reply?'Release':'Reopen draft',()=>handoff(row.text,!reply),'release-'+log.childElementCount));
       item.append(actions);log.append(item);
     }
     function show(){
@@ -156384,27 +156679,99 @@ window.FarmGPT=(()=>{
         return true;
       }catch{note('Select the text, copy, then open ChatGPT.');return false;}
     }
-    function handoff(){
+    // Keep the account's model authorization separate from external apps.
+    // Only an explicit action sends the reviewed text to a fixed destination.
+    function validDot(s){return /^(?!\.)(?!.*\.\.)[a-z0-9.-]{1,30}@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)?dotmail\.com$/.test(s)&&!s.includes('.@');}
+    function dotAddress(){
+      try{const address=localStorage.getItem(key+'.dot')||'';return validDot(address)?address:'';}
+      catch{return '';}
+    }
+    function launch(kind,text='',address=''){
+      if(recording||busy||!active())return;
+      if(kind==='email'&&!validDot(address))return note('Check your Dot address.');
+      const instructions={work:'Check the draft in ChatGPT and tap Send.',email:'Check the From address in Mail and tap Send.',
+        dots:'Choose your Dot and ask it to set up email.',share:'Choose an app, then review and send.'};
+      try{
+        if(window.AncestralGPT?.compose)AncestralGPT.compose(kind,text,address);
+        else if(kind==='email')location.href='mailto:'+address+'?subject=Ancestral%20release&body='+encodeURIComponent(text);
+        else if(kind==='share')navigator.share({text,...(file&&navigator.canShare?.({files:[file]})?{files:[file]}:{})})
+          .catch(e=>{if(active())note(e.name==='AbortError'?'Your draft is still here.':'Couldn’t share. Try Copy.');});
+        else window.open(kind==='dots'?'https://chatgpt.com/dots':workLink(text),'_blank','noopener,noreferrer');
+        note(instructions[kind]);
+      }catch{note('Couldn’t open that app. Your draft is still here.');}
+    }
+    function workLink(text){return 'https://chatgpt.com/?prompt='+encodeURIComponent(text)+'&surface=work';}
+    function setup(back=show){
+      if(busy||recording)return;
+      screen='setup';controls();
+      const panel=node('post',''),label=document.createElement('label'),value=document.createElement('input');
+      label.textContent='Your Dot’s email';value.type='email';value.id='gpt-address';value.spellcheck=false;
+      value.autocapitalize='none';value.autocomplete='off';value.maxLength=107;
+      value.placeholder='name@dotmail.com';value.value=dotAddress();label.append(value);
+      const choices=node('links','');
+      function storeAddress(remove){
+        const address=value.value.trim().toLowerCase();
+        if(!remove&&!validDot(address)){
+          value.setAttribute('aria-invalid','true');value.focus();
+          return note('Enter your full personal or workspace Dot address ending in dotmail.com.');
+        }
+        try{
+          if(remove)localStorage.removeItem(key+'.dot');else localStorage.setItem(key+'.dot',address);
+        }catch{return note('Couldn’t save this address on your device.');}
+        back();note(remove?'Address removed.':'Dot saved. Choose Email Dot in Release.');
+      }
+      choices.append(button('Save address',()=>storeAddress(false),'save-dot'),button('Back',back,'back-dot'));
+      if(value.value)choices.append(button('Forget address',()=>storeAddress(true),'forget-dot'));
+      value.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();storeAddress(false);}};
+      const art=document.createElement('canvas');art.width=42;art.height=20;
+      const {rect:r,poly:p}=FarmArt.brush(art.getContext('2d'));
+      r(11,3,22,16,'#0b1922');r(12,4,20,13,'#efa45b');
+      p([[12,17],[22,8],[32,17]],'#ffcd7b');p([[12,4],[22,13],[32,4]],'#fff0c9');
+      for(const x of [19,22])r(x,9,3,3,'#bc434e');
+      r(20,11,4,2,'#bc434e');r(21,13,2,1,'#bc434e');
+      for(const [x,y] of [[5,12],[37,5],[8,3]]){r(x-2,y,5,1,'#f0b86e');r(x,y-2,1,5,'#ffffd3');}
+      panel.append(art,node('hello','Mail for Dot'),
+        node('hint','1. Open your Dot and ask “Set up an email address for yourself.” Confirm a permanent handle. Already have one? Check Customize → Contact info.'),
+        button('Open Dots ↗',()=>launch('dots'),'open-dots'),
+        node('hint','2. Enter the address from Dot’s welcome email. It stays on this device.'),label,choices,
+        node('hint','3. Choose Release → Email Dot. Send from the email on your ChatGPT account. Dot can start a coding task if you’ve set up Ancestral in Codex Cloud.'));
+      log.replaceChildren(panel);log.scrollTop=0;
+    }
+    function handoff(source=field.value.trim(),resume=false){
+      if(busy||recording||!source)return;
       screen='handoff';controls();
       const request=document.createElement('textarea');request.id='gpt-release-text';
       request.setAttribute('aria-label','Release request');request.maxLength=64000;
       const prefix=release+(file?' I will attach a game recording separately.':'');
-      const value=field.value.trim();
-      request.value=prefix+'\n\n'+value;
-      const actions=node('links','');
-      const take=button('Copy & open ChatGPT',async()=>{
+      request.value=resume?source:prefix+'\n\n'+source;
+      const actions=node('links',''),address=dotAddress();
+      const intro=node('hint','ChatGPT opens a new Work draft. The text may appear in browser history. Check the account and tap Send.');
+      function take(kind){
+        const text=request.value.trim();if(!text)return;
+        if(thread.messages.at(-1)?.text!==text){thread.messages.push({role:'release',text});save();}
+        launch(kind,text,kind==='email'?address:'');
+      }
+      const work=button('Open in ChatGPT ↗',()=>take('work'),'publish');
+      const mail=button('Email Dot ↗',()=>take('email'),'email-dot');
+      const share=button(file&&navigator.canShare?.({files:[file]})?'Share with clip':'Share…',()=>take('share'),'share');
+      const editDot=button(address?'Change Dot':'Set up Dot',()=>setup(()=>handoff(request.value,true)),'edit-dot');
+      const copyOnly=button('Copy',()=>copy(request.value),'copy-request');
+      actions.append(work);
+      if(address)actions.append(mail);
+      if(navigator.share||window.AncestralGPT?.compose)actions.append(share);
+      actions.append(copyOnly,editDot);
+      function check(){
         const text=request.value.trim();
-        if(!text||!await copy(text,true)||!active())return;
-        if(thread.messages.at(-1)?.text!==text)thread.messages.push({role:'release',text});
-        thread.draft=field.value='';unclean='';save();show();
-        note('Paste into ChatGPT to submit. No release has run here.');
-      },'publish');
-      actions.append(take,button('Copy only',()=>copy(request.value),'copy-request'));
-      if(file&&navigator.canShare?.({files:[file]}))actions.append(button('Share with clip',async()=>{
-        try{await navigator.share({files:[file],text:request.value});}
-        catch(e){if(e.name!=='AbortError')note('Save the clip and attach it in ChatGPT.');}
-      }));
-      log.replaceChildren(node('by','Review your request'),node('hint','Paste it into a ChatGPT conversation with repository access and send it there.'),request,actions);
+        let fits=false;
+        try{fits=workLink(text).length<=7600;}catch{}
+        work.disabled=!text||!fits;mail.disabled=share.disabled=copyOnly.disabled=!text;
+        intro.textContent=fits?'A new ChatGPT Work draft uses a link that may stay in browser history. Check the account and tap Send.':
+          'Too long for a ChatGPT link. Use Email Dot, Share or Copy to keep the whole request.';
+      }
+      request.oninput=check;check();
+      log.replaceChildren(node('by','Review release request'),intro,request,actions);
+      if(address)log.append(node('hint','To '+address+' · Send from your ChatGPT account email.'));
+      if(source.length>64000&&!resume)note('Long reply. Review the full text before sharing.');
       log.scrollTop=0;
     }
     send.onclick=()=>mode==='Chat'?ask():mode==='App edit'?workshop(false):handoff();
@@ -156766,6 +157133,7 @@ window.FarmTrust=(()=>{
     }
     if(['trust-revoke','trust-confirm','family-revoke'].includes(op))FarmIcons.refreshPortrait();
     if(op==='trust-me'&&!fields.portraits&&!response.body?.linked){
+      localStorage.removeItem('ancestral.flowers.local.v1');
       FarmIcons.forgetPortrait();FarmTogether.forgetFamily();
       if(FarmLife.profile?.invited)Homestead.resumeStory();
     }
@@ -157020,6 +157388,7 @@ window.FarmFamilyKeys=(()=>{
         await FarmMail.signOut();
         FarmTogether.forgetFamily();
         if(FarmLife.profile?.invited)Homestead.resumeStory();
+        localStorage.removeItem('ancestral.flowers.local.v1');
         localStorage.removeItem('ancestral.family-device.v1');
         FarmAccess.refresh();open();
       }),'keys-leave'],back]);
@@ -157048,6 +157417,10 @@ window.FarmFamilyKeys=(()=>{
       ['Profile & invitations',()=>menu(info),'keys-manage',info.owner?'Invite others · Web of trust':'Edit your profile · Check replies'],
       !info.owner&&['Sign out this device',logout,'keys-logout']
     ]);
+    const flower=document.createElement('button');
+    flower.type='button';flower.dataset.choice='keys-vows';flower.textContent='✿';
+    flower.setAttribute('aria-label','Pressed flowers');flower.onclick=()=>FarmVows.open();
+    root.append(flower);
   }
   function open(pick){
     if(FarmLife.visiting)return;
@@ -157069,6 +157442,264 @@ window.FarmFamilyKeys=(()=>{
   }
   window.addEventListener('load',invitation,{once:true});
   window.addEventListener('hashchange',invitation);
+  return {open};
+})();
+
+;
+/* farm-vows.js */
+/* A pressed flower tucked behind a linked key. The relay owns the pair's
+   state, including outstanding invitations. Never infer consent from a save,
+   another pair, a story character or a previous evening. */
+'use strict';
+window.FarmVows=(()=>{
+  const titles=['Partner','Girlfriend','Boyfriend'];
+  const next={friends:'flowers',dating:'ring',engaged:'wedding'};
+  const nouns={flowers:'a date',ring:'an engagement',wedding:'a wedding',night:'a private moment'};
+  const labels={flowers:'Ask to date',ring:'Propose',wedding:'Plan our wedding',night:'A moment alone'};
+  const accept={flowers:'Yes, let’s date',ring:'Yes, let’s get engaged',wedding:'I do',night:'I agree to this moment'};
+  const monthDay=ms=>new Date(ms).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+
+  // A quiet bend in the path, two empty swings, and the entire town's
+  // supply of folding chairs conspicuously absent from the ceremony.
+  function scene(root,kind){
+    const c=document.createElement('canvas');c.width=144;c.height=47;
+    c.setAttribute('aria-hidden','true');root.append(c);
+    const {rect:r,ellipse:e,poly:p}=FarmArt.brush(c.getContext('2d'));
+    const night=kind==='night',wedding=kind==='wedding';
+    const sky=night?['#161f46','#2e3961','#425581','#707594']:['#668caa','#8db3bc','#fbb597','#ffe098'];
+    const field=night?'#212f40':'#65835a',dark=night?'#131831':'#374d44',wood=night?'#342b44':'#80503c';
+    const pink='#f4929d',gold='#ffc255',white='#fff1bc';
+    sky.forEach((color,i)=>r(0,9*i,144,12,color));
+    e(100,12,7,7,white);if(night)e(103,10,6,6,sky[0]);
+    for(let i=0;i<16;i++){
+      const x=(i*71)%139,y=(i*7)%19;
+      if(night)r(x,y,1,1,i%3?white:'#b8bde4');
+      else if(i%4===1){r(x,y+3,16,1,'#fee3bc');r(x+4,y+2,8,1,'#fee3bc');}
+    }
+    for(let i=0;i<15;i++){
+      const x=12*i,y=(i*97)%12;
+      e(x,36,18,6+y,night?'#313e55':'#80926b');
+      e(x+4,39,12,4+y,field);
+    }
+    r(0,36,144,11,field);
+    p([[68,35],[76,35],[93,47],[52,47]],night?'#475063':'#d59d68');
+    for(const x of [5,20,119,137]){
+      r(x,7,5,32,wood);r(x,7,2,32,dark);
+      for(const [dx,dy,size] of [[0,7,13],[-11,9,9],[11,10,8],[3,1,14]]){
+        e(x+dx,dy,size,size,dark);e(x+dx,dy-4,size,size,night?'#243450':'#597a4d');
+      }
+    }
+    const flower=(x,y,color)=>{
+      r(x-1,y,3,1,color);r(x,y-1,1,3,color);r(x,y,1,1,gold);
+    };
+    if(wedding){
+      for(const x of [50,91]){r(x,13,3,26,wood);r(x,13,1,25,white);}
+      p([[49,17],[49,12],[71,4],[94,12],[94,17],[72,9]],dark);
+      for(let i=0;i<=16;i++)flower(48+i*3,6+Math.abs(i-8),i%2?pink:white);
+      for(let i=0;i<6;i++)for(const x of [51,92])flower(x+i%2,16+i*4,i%2?white:pink);
+      for(let i=0;i<27;i++)r((i*41)%143,(i*67)%41,1,2,[gold,pink,white][i%3]);
+    }else{
+      for(const x of [47,94])r(x,10,3,29,wood);
+      r(44,9,56,3,wood);r(44,9,56,1,night?'#80516a':'#e29966');
+      for(const x of [55,76]){
+        for(const a of [x+1,x+10])r(a,12,1,18,night?'#8b819c':'#f4d390');
+        r(x,29,13,3,dark);r(x,29,13,1,night?'#fbc091':'#c77951');
+      }
+    }
+    for(let i=0;i<24;i++){
+      const x=i*47%144,y=37+i*13%10;
+      if(Math.abs(x-72)<21)continue;
+      r(x,y,1,3,dark);flower(x,y-1,i%3?pink:white);
+      if(night)r(x+2,y-11,1,1,gold);
+    }
+    if(kind==='ring'||wedding){
+      for(const x of (wedding?[68,76]:[72])){
+        e(x,21,7,7,'#895044');e(x,21,6,6,gold);e(x,21,4,4,'#ac674e');
+        e(x,21,3,3,sky[2]);r(x-2,15,4,2,white);r(x-5,19,1,3,white);
+      }
+      if(!wedding)p([[68,13],[70,11],[74,11],[76,13],[72,17]],'#fcffff');
+    }
+  }
+
+  function open(){
+    if(FarmLife.visiting)return;
+    showModal('Pressed flowers','farm-vows','<section class="vow-book"></section>',()=>{});
+    const root=modal.querySelector('.vow-book');
+    let me,peers=[],busy=false;
+    const active=()=>modal.open&&root.isConnected&&!FarmLife.visiting;
+    function add(tag,text,cls,parent=root){
+      const el=document.createElement(tag);if(cls)el.className=cls;
+      if(text!=null)el.textContent=text;parent.append(el);return el;
+    }
+    const note=s=>add('small',s),line=s=>add('div',s);
+    function button(id,label,action,cls='',parent=root){
+      const b=add('button',label,cls,parent);b.type='button';b.dataset.vow=id;
+      b.onclick=()=>{if(!busy&&active())action();};return b;
+    }
+    function check(label){
+      const row=add('label','','vow-check'),input=add('input','',null,row);
+      input.type='checkbox';add('span',label,null,row);return input;
+    }
+    function page(title,art){
+      root.replaceChildren();modal.scrollTop=0;
+      if(art)scene(root,art);
+      add('div',title,'vow-title');
+    }
+    const back=()=>button('back','‹ Back to keys',()=>FarmFamilyKeys.open(),'vow-quiet');
+    const refresh=peer=>button('refresh','Refresh',()=>request({},peer?.id));
+    const people=()=>button('people','‹ Pressed flowers',list,'vow-quiet');
+    function status(message){
+      root.querySelector('[role=status]')?.remove();
+      const msg=add('div',message,'vow-status');msg.setAttribute('role','status');
+      msg.scrollIntoView({block:'nearest'});
+    }
+    async function request(fields={},id=''){
+      if(!active()||busy)return;
+      busy=true;root.setAttribute('aria-busy','true');
+      status(fields.action?'Folding the paper…':'Checking the flower box…');
+      try{
+        const packet=await FarmTrust.api('trust-vows',fields);
+        if(!active())return;
+        if(!packet?.me?.id)throw Error('Open your approved invitation in Keys first.');
+        me=packet.me;peers=(packet.peers||[]).filter(p=>p.id&&p.id!==me.id);
+        FarmStork.receive(packet);
+        const peer=peers.find(p=>p.id===id);
+        if(!me.enabled)setup();
+        else if(!peer)list();
+        else if(packet.event?.accepted&&fields.action==='accept')celebrate(peer,packet.event.kind);
+        else pair(peer);
+      }catch(err){
+        if(!active())return;
+        page('A loose page');
+        line(err.message||'The line went quiet.');
+        note('Check the latest reply before trying again.');
+        button('refresh','Refresh',()=>request({},id));back();
+      }finally{busy=false;root.removeAttribute('aria-busy');}
+    }
+    function setup(){
+      page('For adult players','flowers');
+      note('Turn it on to be visible here to linked adults who also opt in. Only the two of you see each relationship in the game.');
+      line('What should a date call you?');
+      const names=add('div','','vow-options');
+      let title=titles.includes(me.title)?me.title:titles[0];
+      const select=label=>{
+        title=label;
+        for(const b of names.children)b.setAttribute('aria-pressed',String(b.textContent===title));
+      };
+      for(const name of titles)button('title-'+name.toLowerCase(),name,()=>select(name),'',names);
+      select(title);
+      const adult=check('I’m 18 or older and want to take part.');
+      const enable=button('enable','Turn on for '+me.name,()=>{if(adult.checked)request({action:'enable',adult:true,title});},'vow-yes');
+      enable.disabled=true;adult.onchange=()=>{enable.disabled=!adult.checked;};
+      back();
+    }
+    function list(){
+      page(me.name+' · '+me.title,'flowers');
+      if(!peers.length)note('No flowers yet. Only approved contacts who also turn this on appear here.');
+      for(const peer of peers){
+        const b=button('peer',peer.name,()=>pair(peer),'vow-peer');
+        const mark=peer.pending?(peer.pending.from===me.id?' · Waiting for a reply':' · A sealed note'):'';
+        add('small',stage(peer)+mark,'',b);
+      }
+      note('Each relationship has its own two seats. No seating chart required.');
+      refresh();button('disable','Turn off pressed flowers',()=>{
+        page('Close the flower box?');
+        line('This ends all your in-game relationships and cancels your invitations here.');
+        button('confirm-disable','Turn off and clear all',()=>request({action:'disable'}),'vow-caution');people();
+      },'vow-quiet');
+      back();
+    }
+    function stage(peer){
+      if(peer.stage==='married')return 'Married'+(peer.marriedAt?' · '+monthDay(peer.marriedAt):'');
+      if(peer.stage==='engaged')return 'Engaged';
+      if(peer.stage==='dating')return 'Dating · '+peer.title;
+      return 'Friends';
+    }
+    const send=(p,fields)=>request({peer:p.id,rev:p.rev,...fields},p.id);
+    function pair(p){
+      page(me.name+' & '+p.name,({dating:'flowers',engaged:'ring',married:'wedding'})[p.stage]||'flowers');
+      line(stage(p));
+      if(p.eveningAt&&p.stage!=='friends'){
+        const time=new Date(p.eveningAt).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+        button('evening','Beyond the swings · '+time,()=>celebrate(p,'night'));
+      }
+      const pending=p.pending;
+      if(pending){
+        const mine=pending.from===me.id;
+        line(mine?'You asked for '+nouns[pending.kind]+'.':p.name+' would like '+nouns[pending.kind]+'.');
+        if(pending.kind==='night')terms(p,pending.carrier);
+        note('Expires '+new Date(pending.until).toLocaleString());
+        const answer=action=>send(p,{action,request:pending.id});
+        if(mine)button('cancel','Withdraw invitation',()=>answer('cancel'));
+        else{
+          button('review','Read & decide',()=>review(p,pending.kind,pending.carrier,pending),'vow-yes');
+          button('decline','No thanks',()=>answer('decline'));
+        }
+      }else{
+        const kind=next[p.stage];
+        if(kind)button(kind,labels[kind],()=>review(p,kind),'vow-yes');
+        if(p.stage==='married')button('album','Our wedding day',()=>celebrate(p,'wedding'));
+        if(['dating','engaged','married'].includes(p.stage))button('night',labels.night,()=>moment(p));
+      }
+      refresh(p);
+      if(p.stage!=='friends')button('end','End this relationship',()=>{
+        page('Go back to friends?');
+        line('This ends your relationship with '+p.name+' and any invitation between you. Other relationships stay the same.');
+        button('confirm-end','End relationship',()=>send(p,{action:'end'}),'vow-caution');
+        button('return','Keep things as they are',()=>pair(p));
+      },'vow-quiet');
+      people();
+    }
+    function moment(p){
+      page('A moment alone','night');
+      line('With '+p.name+', beyond the swings. The camera stays behind.');
+      note('Choose what to ask for this time. Both players decide separately.');
+      button('none','A private moment only',()=>review(p,'night','none'),'vow-yes');
+      note('Or allow a 1 in 4 chance of a game pregnancy. Choose who would carry.');
+      button('me','I would carry',()=>review(p,'night',me.id));
+      button('them',p.name+' would carry',()=>review(p,'night',p.id));
+      button('return','Never mind',()=>pair(p),'vow-quiet');
+    }
+    function terms(p,carrier){
+      if(carrier==='none')line('No chance of a game pregnancy.');
+      else if(carrier===p.id||carrier===me.id){
+        line('1 in 4 chance of a game pregnancy for '+(carrier===me.id?'you':p.name)+'.');
+        note('The game keeps the result quiet until the next expected period.');
+      }else throw Error('This request has changed. Refresh it.');
+    }
+    function review(p,kind,carrier,pending){
+      page(me.name+' & '+p.name,kind);
+      line(({flowers:'Start dating in Ancestral?',ring:'Get engaged in Ancestral?',wedding:'Take each other as spouses in Ancestral?',
+        night:'Share a private moment beyond the swings? It happens off screen.'})[kind]);
+      if(kind==='wedding')note('The owls will witness. The mice have already sampled the cake.');
+      if(kind==='night')terms(p,carrier);
+      const approval=kind==='night'?check('I agree to this choice for this time only.'):null;
+      const act=button('confirm',pending?accept[kind]:kind==='wedding'?'I do · Ask '+p.name:'Ask '+p.name,()=>{
+        if(approval&&!approval.checked)return;
+        if(pending&&pending.until<=Date.now())return request({},p.id);
+        const fields=pending?{action:'accept',request:pending.id}:{action:'offer',kind};
+        if(kind==='night')fields.carrier=carrier;
+        send(p,fields);
+      },'vow-yes');
+      if(approval){act.disabled=true;approval.onchange=()=>{act.disabled=!approval.checked;};}
+      if(!pending&&kind==='night')button('change','Change my choice',()=>moment(p));
+      if(pending)button('decline','No thanks',()=>send(p,{action:'decline',request:pending.id}));
+      button('return','‹ Back',()=>pair(p),'vow-quiet');
+    }
+    function celebrate(p,kind){
+      page(me.name+' & '+p.name,kind);
+      if(kind==='wedding'){
+        line('Married in Ancestral'+(p.marriedAt?' · '+monthDay(p.marriedAt):''));
+        line('“Do you promise to save each other the last strawberry?”');
+        line('“I do.”');line('“I do.”');
+        note('By the authority vested in this apple tree, you may now argue over which side of the bed is yours.');
+      }else if(kind==='night')line('The camera waits by the swings. Somewhere, a cricket finishes its solo.');
+      else line(kind==='ring'?'Engaged. One ring, two very wide smiles.':'It’s a date. Someone remembered the picnic blanket.');
+      button('return','Back to the garden',()=>pair(p),'vow-yes');
+      people();
+    }
+    request();
+  }
   return {open};
 })();
 
@@ -159239,6 +159870,100 @@ window.FarmSquareMile=(()=>{
 })();
 
 ;
+/* farm-london-visitors.js */
+/* Two porters on the pavement. The passengers appear only in still scenes. */
+'use strict';
+window.FarmLondonVisitors=(()=>{
+  const {show,text,fine}=FarmPage;
+  const rank=t=>{
+    if(t.year<2000)return;
+    for(const [start,stop] of [[480,'moorgate'],[720,'bank'],[1020,'city']])
+      if(t.minutes>=start&&t.minutes<start+90)return stop;
+  };
+  const uniforms=[
+    ['blue','Porter in blue',13,'#4779af'],
+    ['gold','Porter in gold',2,'#d19b34']
+  ];
+  function porters(t,local){
+    if(!rank(t))return [];
+    return uniforms.map(([key,name,hat,color],i)=>({
+      ...local('rank-'+key,name,26+i*4,i?'Male':'Female',i+5,{hat,hatColor:color,shirtColor:color}),
+      londonWalk:true,cabRank:key
+    }));
+  }
+  function routes(t){
+    const stop=rank(t);
+    if(!stop)return [];
+    const {x,y}=FarmLondon.nodes.find(s=>s.id===stop);
+    // Two separate loops parallel to the kerb, clear of doors and Tube signs.
+    return uniforms.map((_,i)=>{
+      const along=i?-1:1;
+      const path=[[-34,0],[43,1],[83,6],[35,8],[-74,6],[-82,1]]
+        .map(([u,v])=>({x:x+along*u,y:y+14+i*19+v}));
+      return {...path[0],path};
+    });
+  }
+  const leave=['Step away',()=>closeModal(),'leave'];
+  const key='square-mile-vacation',email='jtwvacation@gmail';
+  const owns=c=>c.key===key;
+  function nearby(){
+    const {area,near}=FarmGame.inspect();
+    return area==='london-city'&&near?.kind==='person'&&near.id==='past:rank-blue';
+  }
+  const face=(gold=false)=>'<span class="rank-photo'+(gold?' rank-gold':'')+'" aria-hidden="true"></span>';
+  function pane(gold,words,choices,body=''){
+    show(gold?'Ghislaine':'Jeff','<div class="rank-letter">'+face(gold)+
+      '<div>'+text('“'+words+'”')+'</div></div>'+body+fine('City of London · A fictional encounter'),choices,'rank');
+  }
+  function card(save=false){
+    if(FarmLife.visiting)return;
+    const rows=FarmLife.get('exchanges',[]);
+    if(save&&!rows.some(owns)){
+      const row={key,name:'Jeff',email,place:'City of London',year:FarmDay.time().year,date:FarmPocket.date()};
+      if(!FarmLife.merge({exchanges:[row,...rows]}))return;
+    }
+    // This incomplete address is printed on a game card. It has no dial,
+    // mail or real-address-book action.
+    pane(false,'I don’t like giving out my fake name or my real name anymore. I’m still in the vacation business, though.',[
+      ['Contacts',()=>FarmCards.book('game'),'contacts'],leave
+    ],'<div class="rank-card"><small>JEFF · VACATIONS</small><strong>'+email+'</strong></div>');
+  }
+  function talk(color,topic='hello'){
+    const ask=(label,next)=>[label,()=>talk(color,next),'rank-'+next];
+    if(color==='gold'){
+      const answers={
+        hello:'The porter says you wanted a word. You’ve got until the meter ticks over.',
+        name:'You can pronounce it either way. I won’t turn round.',
+        cab:'There’s nobody in that cab. And if he asks, you haven’t seen me.',
+        island:'I only booked the return tickets. Nobody ever asks about the return tickets.',
+        return:'You’re very good at asking the wrong questions in the right order.',
+        card:'A card? Of course. Here’s one for a very good dry cleaner.'
+      };
+      return pane(true,answers[topic],[
+        topic==='name'?ask('Can I get your number?','card'):ask('Is your name Ghislaine?','name'),
+        ask('Who’s in the other cab?','cab'),
+        topic==='island'?ask('Who’s coming back?','return'):ask('What about the island?','island'),leave
+      ]);
+    }
+    const answers={
+      hello:'Tell the porter he can leave the meter running. I’m just here to visit some friends I work for.',
+      name:'Jeff will do. If the driver asks, the booking’s under the name of the hotel.',
+      friends:'Well, that depends. Are you asking who I work for or who my friends are?',
+      both:'That’s two questions. I said I had time for one.',
+      home:'I have an island. The postman hates me.',
+      island:'Which island? You know, that’s exactly what the postman keeps asking.'
+    };
+    pane(false,answers[topic],[
+      topic==='name'?ask('Who do you work for?','friends'):topic==='friends'?ask('Both.','both'):ask('Jeff who?','name'),
+      topic==='home'?ask('Which island?','island'):ask('Where do you live?','home'),
+      !FarmLife.visiting&&['Can I have your card?',()=>card(true),'rank-card'],leave
+    ]);
+  }
+  function exchange(color){return color==='blue'?card(true):talk(color,'card');}
+  return {porters,routes,talk,nearby,exchange,card,owns,face};
+})();
+
+;
 /* farm-london.js */
 /* London on foot. One continuous floor, with distance compressed to keep
    stations, river crossings and the Temple Bar boundary in walking range. */
@@ -159440,12 +160165,19 @@ window.FarmLondon=(()=>{
   function locals(id,t,local){
     if(window.FarmSquareMile?.has(id))return FarmSquareMile.locals(id,local);
     if(id==='london-bank')return [];
-    return pedestrians.map(([name],i)=>({...local('ldn-'+i,name,25+i*6,i%2?'Male':'Female',i+3,{hat:i===1?2:0}),londonWalk:true,ldn:i}));
+    const people=pedestrians.map(([name],i)=>({...local('ldn-'+i,name,25+i*6,i%2?'Male':'Female',i+3,{hat:i===1?2:0}),londonWalk:true,ldn:i}));
+    return people.concat(FarmLondonVisitors.porters(t,local));
   }
-  function meet(p){if(p.squareMile)return FarmSquareMile.meet(p);FarmDay.showText(p.name,pedestrians[p.ldn][3]);}
+  function meet(p){
+    if(p.squareMile)return FarmSquareMile.meet(p);
+    if(p.cabRank)return FarmLondonVisitors.talk(p.cabRank);
+    FarmDay.showText(p.name,pedestrians[p.ldn][3]);
+  }
   let lastBump=-9;
   function bump(a,n){
-    if(a?.person?.londonWalk&&!a.person.squareMile&&n-lastBump>3){lastBump=n;FarmGame.note(pedestrians[a.person.ldn][3],3);}
+    if(a?.person?.londonWalk&&!a.person.squareMile&&n-lastBump>3){
+      lastBump=n;FarmGame.note(a.person.cabRank?'Someone in the cab wants a word.':pedestrians[a.person.ldn][3],3);
+    }
   }
   let memory;
   function make(id,t){
@@ -159471,6 +160203,7 @@ window.FarmLondon=(()=>{
     portal('exit','london-street','Westminster · Return to junction',883,1104,957,1088);
     portal('south','london-river','Thames riverboat',1254,1270,1191,1265);
     const seats=pedestrians.map(([,x,y])=>({x,y,path:[{x,y},{x:x-41,y},{x:x+38,y}]}));
+    seats.push(...FarmLondonVisitors.routes(t));
     return {name:'London · On foot',w,h,bounds:{x:10,y:22,w:w-20,h:h-32},blocks,targets,seats,spots:{},spawn:targets[targets.length-2].arrival,
       paint(d,p,n,time,sprites,player){
         const a=FarmPlacesArt.kit(d.canvas),x=player.x,y=player.y;
@@ -160474,13 +161207,519 @@ window.FarmPhysical=(()=>{
 })();
 
 ;
+/* farm-cycles.js */
+/* A civil-date journal. Only the caller knows where a given book lives.
+   Never infer anything about the game from the device's real-life dates. */
+'use strict';
+window.FarmCycles=(()=>{
+  const flows=['Not logged','Spotting','Light','Medium','Heavy'];
+  const symptoms=['Cramps','Headache','Bloating','Fatigue','Tenderness','Backache','Nausea','Mood changes'];
+  const windows=[7,30,90,183,365];
+  const months='January February March April May June July August September October November December'.split(' ');
+  const day=86400000,ms=d=>Date.parse(d+'T00:00:00Z'),iso=t=>new Date(t).toISOString().slice(0,10);
+  const valid=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(ms(d))&&iso(ms(d))===d;
+  const diff=(a,b)=>(ms(a)-ms(b))/day,plus=(d,n)=>iso(ms(d)+n*day);
+  const label=d=>months[Number(d.slice(5,7))-1].slice(0,3)+' '+Number(d.slice(-2))+', '+d.slice(0,4);
+  const span=(a,b)=>label(a)+' – '+label(b);
+  const count=n=>n+' day'+(n===1?'':'s');
+  const flow=entry=>Number.isInteger(entry?.period)&&flows[entry.period]?entry.period:0;
+  const hasEntry=e=>!!(flow(e)||e?.notes||e?.symptoms?.length);
+  function el(parent,tag,text,cls){
+    const node=document.createElement(tag);
+    if(cls)node.className=cls;
+    if(text!=null)node.textContent=text;
+    parent.append(node);return node;
+  }
+  const line=(p,text,cls)=>el(p,'div',text,cls),hint=(p,text)=>el(p,'small',text);
+  const row=p=>line(p,'','yh-row');
+  function button(p,key,text,act,pressed){
+    const b=el(p,'button',text);b.type='button';b.dataset.cycle=key;b.onclick=act;
+    if(pressed!==undefined)b.setAttribute('aria-pressed',String(pressed));
+    return b;
+  }
+  function field(p,name,title,type,value){
+    const input=el(el(p,'label',title,'yh-field'),'input');
+    input.name=name;input.type=type;input.value=value;input.autocomplete='off';
+    return input;
+  }
+  function badge(p){
+    const c=el(p,'canvas');c.width=c.height=18;c.setAttribute('aria-hidden','true');
+    const ctx=c.getContext('2d');
+    const rect=(x,y,w,h,fill)=>{ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);};
+    rect(1,3,16,15,'#13192b');rect(2,2,14,14,'#ffdca6');rect(2,2,14,4,'#f07792');
+    for(const x of [4,12]){rect(x,0,2,4,'#86afbc');rect(x,0,1,3,'#c4f4ed');}
+    [5,10].forEach(x=>rect(x,7,3,1,'#ae3e63'));
+    [10,10,8,6,4,2].forEach((w,i)=>rect(9-w/2,8+i,w,1,'#ae3e63'));
+    rect(5,8,2,1,'#ff9fbb');
+  }
+  function withoutLog(entry){
+    const rest={...entry};delete rest.period;delete rest.symptoms;delete rest.notes;
+    return rest;
+  }
+  // Count adjacent dates with logged flow. Spotting is a separate observation.
+  function runs(dates,days){
+    const periods=[];
+    for(const d of dates)if(flow(days[d])>1){
+      const prev=periods.at(-1);
+      if(prev&&diff(d,prev.end)===1){prev.end=d;prev.length++;}
+      else periods.push({start:d,end:d,length:1});
+    }
+    return periods;
+  }
+  function open({root,real,date,owner,read,write,story}){
+    const pane=el(root,'section',null,'cy-book');
+    let view='calendar',month=date.slice(0,8)+'01',length=30,compare=30,end=date;
+    let book,days,dates,periods,logged,cycleLength,periodLength,expected,showEstimate;
+    function fail(message){
+      pane.querySelector('.yh-error')?.remove();
+      const msg=line(pane,message,'yh-error');msg.setAttribute('role','alert');
+      msg.scrollIntoView({block:'nearest'});
+    }
+    function save(next){
+      let saved=false;
+      try{saved=write(next);}catch{}
+      if(saved)refresh();
+      else fail('Could not save. Your changes are still here. Check device storage and try again.');
+    }
+    function clear(){
+      pane.replaceChildren();
+      const dialog=pane.closest('dialog');if(dialog)dialog.scrollTop=0;
+    }
+    function refresh(){
+      clear();
+      try{book=read()||{};}
+      catch{return fail('Could not open this journal. Reopen Health to try again.');}
+      days=book.days||{};
+      if(Array.isArray(days)||typeof days!=='object')return fail('Could not open these dates. No changes were made.');
+      // Retain later entries, but do not reveal them when the game clock rewinds.
+      dates=Object.keys(days).filter(d=>valid(d)&&d<=date&&hasEntry(days[d])).sort();
+      logged=dates.filter(d=>flow(days[d]));periods=runs(dates,days);
+      cycleLength=Number.isInteger(book.cycleLength)&&book.cycleLength>0&&book.cycleLength<=365?book.cycleLength:28;
+      periodLength=Number.isInteger(book.periodLength)&&book.periodLength>0&&book.periodLength<=cycleLength?book.periodLength:Math.min(5,cycleLength);
+      const last=periods.at(-1)?.start||'';
+      expected=last?plus(last,cycleLength):'';
+      const late=expected?Math.max(0,diff(date,expected)):0;
+      const head=line(pane,'','cy-head');badge(head);
+      const info=line(head,'');
+      line(info,'Period · '+owner,'yh-title');hint(info,label(date));
+      button(head,'log',hasEntry(days[date])?'Edit today':'Log today',()=>edit(date));
+      const summary=line(pane,'','cy-summary');
+      const paused=!real&&story&&story({root:line(pane,'','cy-story'),today:date,late,expected,last,cycleLength,refresh});
+      showEstimate=!paused&&book.estimates!==false;
+      if(last&&!paused){
+        line(summary,'Cycle day '+(1+diff(date,last))+' · Started '+label(last));
+        if(showEstimate){
+          hint(summary,'Estimated start '+label(expected)+' · '+(late?count(late)+' past estimate':
+            expected===date?'Today':'In '+count(diff(expected,date))));
+        }
+      }else if(!last&&!paused)hint(summary,'Tap a date to log flow, symptoms or a note.');
+      const tabs=row(pane);
+      for(const [key,title] of Object.entries({calendar:'Calendar',trends:'Trends',history:'History'}))
+        button(tabs,key,title,()=>{view=key;refresh();},key===view);
+      if(view==='calendar')calendar();
+      if(view==='history')history(dates);
+      if(view==='trends')trends();
+      button(pane,'settings','Lengths & estimates',settings);
+      if(real)hint(pane,'Saved only on this device.'+(showEstimate&&expected?' Estimates are approximate. Don’t use them for birth control.':''));
+    }
+    function calendar(){
+      const title=line(pane,'','cy-month'),m=Number(month.slice(5,7))-1;
+      const shift=n=>{const d=new Date(ms(month));d.setUTCMonth(m+n);return iso(d);};
+      const change=n=>{month=shift(n);refresh();};
+      button(title,'previous','‹',()=>change(-1)).setAttribute('aria-label','Previous month');
+      const back=button(title,'today',months[m]+' '+month.slice(0,4),()=>{month=date.slice(0,8)+'01';refresh();});
+      back.setAttribute('aria-label',back.textContent+' · Return to today');
+      button(title,'next','›',()=>change(1)).setAttribute('aria-label','Next month');
+      const grid=line(pane,'','cy-grid'),first=plus(month,-((new Date(ms(month)).getUTCDay()+6)%7));
+      for(const wd of ['M','T','W','T','F','S','S'])hint(grid,wd);
+      const cells=Math.ceil(diff(shift(1),first)/7)*7;
+      for(let i=0;i<cells;i++){
+        const d=plus(first,i),entry=d<=date?days[d]:null;
+        const b=button(grid,d,String(Number(d.slice(-2))),()=>edit(d));
+        b.disabled=d>date;
+        if(d===date)b.setAttribute('aria-current','date');
+        if(d.slice(0,7)!==month.slice(0,7))b.classList.add('cy-out');
+        const pred=showEstimate&&expected&&d>=expected&&diff(d,expected)<periodLength;
+        if(flow(entry))b.dataset.mark='period';
+        else if(pred)b.dataset.mark='estimate';
+        if(entry?.notes||entry?.symptoms?.length)b.classList.add('cy-note');
+        b.setAttribute('aria-label',[label(d),flow(entry)?flows[entry.period]:pred?'Estimate':'',b.classList.contains('cy-note')?'Journal':''].filter(Boolean).join(' · '));
+      }
+      const key=line(pane,'','cy-key');
+      hint(key,'Flow').dataset.mark='period';
+      if(showEstimate&&expected)hint(key,'Estimate').dataset.mark='estimate';
+      hint(key,'Journal').className='cy-note';
+      if(month.slice(0,7)!==date.slice(0,7))button(pane,'jump','Today',back.onclick);
+    }
+    function edit(d){
+      clear();
+      const existing=days[d]||{},recorded=hasEntry(existing);
+      const header=row(pane);
+      button(header,'cancel','‹ Back',refresh);
+      line(header,real?'Period · Real life':owner+' · Game','cy-owner');
+      const when=field(pane,'day','Date','date',d);when.max=date;when.min='0001-01-01';
+      line(pane,'Flow','yh-title');
+      let chosen=flow(existing);
+      const picker=line(pane,'','cy-flows');
+      function choose(value){
+        chosen=value;
+        Array.from(picker.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===value)));
+        repeat.parentElement.hidden=!chosen;
+      }
+      flows.forEach((name,i)=>button(picker,'flow-'+i,name,()=>choose(i)));
+      const repeat=field(pane,'through','Repeat flow through (optional)','date','');
+      repeat.max=date;repeat.min=d;when.onchange=()=>{repeat.min=when.value;};
+      choose(chosen);
+      line(pane,'Symptoms','yh-title');
+      const tags=line(pane,'','cy-tags'),selected=new Set(existing.symptoms||[]);
+      for(const name of symptoms)button(tags,'symptom-'+name.toLowerCase().replace(' ','-'),name,e=>{
+        if(selected.has(name))selected.delete(name);else selected.add(name);
+        e.currentTarget.setAttribute('aria-pressed',String(selected.has(name)));
+      },selected.has(name));
+      const notes=el(el(pane,'label','Notes','yh-field'),'textarea');
+      notes.name='notes';notes.value=existing.notes||'';notes.rows=3;notes.autocomplete='off';notes.spellcheck=false;
+      function store(remove){
+        const start=remove?d:when.value,until=remove||!chosen||!repeat.value?start:repeat.value;
+        if(!valid(start)||!valid(until)||start>date||start<when.min||until<start||until>date)
+          return fail('Choose a date and an optional end date from then through today.');
+        if(diff(until,start)>365)return fail('Log up to one year at a time.');
+        if(start!==d&&hasEntry(days[start]))return fail('That day already has an entry. Open it in the calendar to edit it.');
+        const next={...days};
+        function put(key,item){if(Object.keys(item).length)next[key]=item;else delete next[key];}
+        put(d,withoutLog(existing));
+        if(!remove){
+          const item={...next[start]};
+          if(chosen)item.period=chosen;
+          if(selected.size)item.symptoms=[...selected];
+          if(notes.value.trim())item.notes=notes.value;
+          if(!hasEntry(item)&&!recorded)return fail('Choose flow or a symptom, or write a note.');
+          put(start,item);
+          // A range fills blanks only. Keep any flow, symptoms and notes already logged.
+          for(let i=1;i<=diff(until,start);i++){
+            const key=plus(start,i);
+            if(!flow(next[key]))put(key,{...next[key],period:chosen});
+          }
+        }
+        month=start.slice(0,8)+'01';
+        save({...book,days:next});
+      }
+      const actions=row(pane);
+      button(actions,'save','Save',()=>store(false));
+      if(recorded)button(actions,'delete','Delete day',e=>{
+        e.currentTarget.disabled=true;
+        line(pane,'Remove flow, symptoms and notes for '+label(d)+'?');
+        const confirm=row(pane);
+        button(confirm,'confirm','Remove',()=>store(true));
+        button(confirm,'keep','Keep',()=>{confirm.previousElementSibling.remove();confirm.remove();actions.lastChild.disabled=false;});
+        confirm.scrollIntoView({block:'nearest'});
+      });
+    }
+    function settings(){
+      clear();
+      line(pane,'Lengths & estimates','yh-title');
+      hint(pane,'A period starts on the first of consecutive days marked Light, Medium or Heavy. Spotting stays in your log.');
+      const cycle=field(pane,'cycleLength','Days between starts','number',cycleLength);
+      const duration=field(pane,'periodLength','Days of flow','number',periodLength);
+      for(const input of [cycle,duration]){input.min=1;input.max=365;input.inputMode='numeric';}
+      let on=book.estimates!==false;
+      const title=()=>on?'Estimates on':'Estimates off';
+      button(pane,'estimates',title(),e=>{
+        on=!on;e.currentTarget.setAttribute('aria-pressed',String(on));e.currentTarget.textContent=title();
+      },on);
+      hint(pane,'The estimate adds your cycle length to the latest start. Missing logs can shift it.');
+      const actions=row(pane);
+      button(actions,'save','Save',()=>{
+        const n=cycle.valueAsNumber,m=duration.valueAsNumber;
+        if(!Number.isInteger(n)||!Number.isInteger(m)||n<1||n>365||m<1||m>n)
+          return fail('Enter whole days from 1 to 365. Flow cannot exceed cycle length.');
+        save({...book,cycleLength:n,periodLength:m,estimates:on});
+      });
+      button(actions,'cancel','Cancel',refresh);
+      if(dates.length)button(pane,'clear','Clear period journal',e=>{
+        e.currentTarget.disabled=true;
+        line(pane,'Permanently erase this '+(real?'device':'game')+' journal for '+owner+'?');
+        const confirm=row(pane);
+        button(confirm,'confirm','Erase',()=>{
+          const next={...days};
+          for(const d of dates){
+            const rest=withoutLog(next[d]);
+            if(Object.keys(rest).length)next[d]=rest;else delete next[d];
+          }
+          save({...book,days:next});
+        });
+        button(confirm,'keep','Keep',settings);
+        confirm.scrollIntoView({block:'nearest'});
+      });
+    }
+    function history(keys){
+      if(!keys.length)return hint(pane,'No entries yet.');
+      const list=line(pane,'','yh-list cy-list');
+      for(const d of [...keys].reverse()){
+        const item=days[d];
+        const b=button(list,d,label(d)+(flow(item)?' · '+flows[item.period]:''),()=>edit(d));
+        if(item.symptoms?.length)hint(b,item.symptoms.join(' · '));
+        if(item.notes)hint(b,item.notes);
+      }
+    }
+    function trends(){
+      const start=plus(end,1-length),previous=plus(start,-compare);
+      const range=(from,through)=>logged.filter(d=>d>=from&&d<=through);
+      const current=range(start,end),prior=range(previous,plus(start,-1));
+      const options=(key,active,change)=>{
+        const bar=row(pane);bar.classList.add('cy-options');
+        for(const n of windows)button(bar,key+n,n,()=>{change(n);refresh();},n===active);
+      };
+      line(pane,'Days to show','yh-title');
+      options('days-',length,n=>length=n);
+      const pager=line(pane,'','cy-month');
+      button(pager,'earlier','‹',()=>{end=plus(start,-1);refresh();}).setAttribute('aria-label','Earlier dates');
+      hint(pager,span(start,end));
+      const next=button(pager,'later','›',()=>{end=[plus(end,length),date].sort()[0];refresh();});
+      next.disabled=end===date;next.setAttribute('aria-label','Later dates');
+      if(current.length){
+        const last=current.at(-1);
+        line(pane,'Last logged · '+flows[flow(days[last])]+' · '+label(last));
+        const chart=el(pane,'canvas',null,'cy-chart');
+        chart.width=Math.max(current.length*2,280);chart.height=64;
+        const ctx=chart.getContext('2d'),step=chart.width/current.length;
+        const scrub=el(pane,'input',null,'cy-scrub');
+        scrub.type='range';scrub.min=0;scrub.max=current.length-1;scrub.value=current.length-1;
+        scrub.setAttribute('aria-label','Browse logged days');
+        const detail=button(pane,'detail','',()=>edit(current[+scrub.value]));
+        function draw(){
+          const focus=current[+scrub.value];
+          detail.textContent=label(focus)+' · '+flows[flow(days[focus])]+' · Edit';
+          scrub.setAttribute('aria-valuetext',detail.textContent);
+          ctx.clearRect(0,0,chart.width,chart.height);
+          current.forEach((d,i)=>{
+            const h=flow(days[d])*15;
+            ctx.fillStyle=d===focus?'#ffde8f':'#f195b1';
+            ctx.fillRect(Math.floor(i*step),64-h,Math.max(1,Math.floor(step*.8)),h);
+          });
+        }
+        const pick=e=>{
+          const rect=chart.getBoundingClientRect();
+          scrub.value=Math.floor((e.clientX-rect.left)*current.length/rect.width);
+          draw();
+        };
+        chart.onpointerdown=e=>{chart.setPointerCapture(e.pointerId);pick(e);};
+        chart.onpointermove=e=>{if(chart.hasPointerCapture(e.pointerId))pick(e);};
+        scrub.oninput=draw;draw();
+      }
+      line(pane,'Compare with previous days','yh-title');
+      options('prior-',compare,n=>compare=n);
+      hint(pane,span(previous,plus(start,-1)));
+      const stats=line(pane,'','cy-counts');
+      ['Flow','This','Prior'].forEach(t=>hint(stats,t));
+      for(const [i,name] of ['Logged',...flows.slice(1)].entries()){
+        line(stats,name);
+        for(const list of [current,prior])line(stats,String(i?list.filter(d=>flow(days[d])===i).length:list.length));
+      }
+      const starts=periods.filter(r=>r.start>=start&&r.start<=end);
+      if(starts.length){
+        line(pane,'Period starts','yh-title');
+        for(const r of starts.slice().reverse()){
+          const prev=periods[periods.indexOf(r)-1];
+          hint(pane,label(r.start)+' · '+count(r.length)+' of flow'+(prev?' · '+count(diff(r.start,prev.start))+' since prior start':''));
+        }
+      }
+      line(pane,'History','yh-title');
+      history(current);
+    }
+    refresh();
+  }
+  return {open};
+})();
+
+;
+/* farm-stork.js */
+/* A fictional storyline in this player's saved farm. Real-life journals
+   never instantiate it. The TV link has no query string or form data. */
+'use strict';
+window.FarmStork=(()=>{
+  const day=86400000;
+  const shift=(date,n)=>new Date(Date.parse(date)+n*day).toISOString().slice(0,10);
+  function gameDate(){
+    const t=FarmDay.time();
+    return new Date(Date.UTC(t.year+FarmYears.age()-3,t.month,t.day)).toISOString().slice(0,10);
+  }
+  const asPlayer=()=>FarmLife.profile?.invited?FarmLife.profile.id.slice(8):FarmLife.role;
+  const token='ancestral.family-device.v1',slot='ancestral.flowers.local.v1';
+  // The server only draws once, on mutual acceptance. Schedule discoveries
+  // against the selected player's local game calendar, never their device log.
+  function receive({me,arrivals=[],peers=[]}){
+    if(!me||!localStorage.getItem(token))return false;
+    const prior=JSON.parse(localStorage.getItem(slot)||'{}');
+    if(!me.enabled){localStorage.removeItem(slot);return false;}
+    const cache=prior.id===me.id?prior:{id:me.id,as:me.as,seen:[],visits:[],offers:{}};
+    const before=cache.visits.length,now=gameDate();
+    const offers={};
+    for(const {pending:p} of peers)if(p?.carrier===me.id)offers[p.id]=cache.offers[p.id]||now;
+    for(const a of arrivals){
+      if(cache.seen.includes(a.id))continue;
+      const date=cache.offers[a.id]||shift(now,-Math.max(0,Math.floor((Date.now()-a.at)/day)));
+      cache.visits.push({id:a.id,date,partner:a.partner});
+      cache.seen.push(a.id);
+    }
+    cache.offers=offers;
+    localStorage.setItem(slot,JSON.stringify(cache));
+    return before!==cache.visits.length;
+  }
+  function sync(current,refresh){
+    if(!localStorage.getItem(token)||!localStorage.getItem(slot))return;
+    FarmTrust.api('trust-vows').then(packet=>{
+      if(current()&&receive(packet))refresh();
+    }).catch(e=>{if(current()&&e.code===403)localStorage.removeItem(slot);});
+  }
+  function calendar(actor,today,last,length){
+    if(actor!==asPlayer()||!localStorage.getItem(token))return;
+    const data=JSON.parse(localStorage.getItem(slot)||'{}');
+    if(data.as!==actor)return;
+    const eligible=data.visits.filter(v=>v.date<=today&&(!last||last<=v.date)).sort((a,b)=>a.date.localeCompare(b.date));
+    if(!eligible.length)return;
+    const first=eligible[0].date;
+    const interval=length*day;
+    const due=last?shift(last,length*(1+Math.floor((Date.parse(first)-Date.parse(last))/interval))):shift(first,length);
+    return {due,first,days:(Date.parse(today)-Date.parse(due))/day,
+      names:[...new Set(eligible.filter(v=>v.date<=due).map(v=>v.partner))]};
+  }
+  function retire(actor,today){
+    const data=JSON.parse(localStorage.getItem(slot)||'{}');
+    if(actor!==asPlayer()||actor!==data.as)return;
+    data.visits=data.visits.filter(v=>v.date>today);
+    localStorage.setItem(slot,JSON.stringify(data));
+  }
+  function envelope(root,opened){
+    const canvas=document.createElement('canvas');canvas.width=84;canvas.height=20;
+    canvas.setAttribute('aria-hidden','true');root.append(canvas);
+    const {rect:r,poly:p}=FarmArt.brush(canvas.getContext('2d'));
+    r(29,5,26,15,'#1c1b32');r(30,6,24,13,'#ffcc80');
+    if(opened){
+      p([[30,6],[42,0],[54,6]],'#e59468');r(33,1,18,12,'#fff0be');
+      r(36,4,12,1,'#824960');r(36,6,9,1,'#824960');
+    }
+    p([[30,6],[42,14],[54,6],[54,19],[30,19]],'#f7bc70');
+    p([[30,19],[42,11],[54,19]],'#ffe197');
+    if(!opened)p([[30,6],[42,15],[54,6]],'#fff2c1');
+    r(39,11,6,4,'#b83855');r(40,10,4,6,'#d44d57');r(40,11,2,1,'#ffaea1');
+    for(const x of [14,24,60,70]){
+      const y=x%4?6:13;
+      r(x-2,y,5,1,'#f7be7b');r(x,y-2,1,5,'#fff9d9');
+    }
+  }
+  function show({root,today,late,last,cycleLength,actor,current,button,line,input,refresh}){
+    const owner=FarmLife.names[actor]||FarmLife.profile.name,key='stork.'+actor,prior=FarmLife.get(key)||{};
+    const save=value=>{if(current()&&root.isConnected&&FarmLife.merge({[key]:value}))refresh();};
+    const elapsed=start=>Math.floor((Date.parse(today)-Date.parse(start))/86400000);
+    // A jump back in time can't overwrite a pregnancy later in this save.
+    if(prior.started>today||prior.date>today)return false;
+    const visit=calendar(actor,today,last,cycleLength);
+    const reveal=visit&&visit.days>=7;
+    const active=!!prior.started||reveal,missed=visit?visit.days>0:late>0&&prior.dismissed!==last;
+    const story=prior.started||prior.period===last?{...prior}:{};
+    if(visit&&visit.days>0&&!prior.started){
+      if(story.arrival!==visit.first){
+        story.arrival=visit.first;
+        story.names=[...new Set([...(Array.isArray(story.names)?story.names:[]),...visit.names])];
+      }
+      if(reveal)story.started=visit.first;
+    }
+    const candidates=Array.isArray(story.names)?story.names.filter(n=>typeof n==='string'&&n.trim()):[];
+    const card=line(root,'','yh-stork');
+    const action=(name,id,fn)=>button(card,name,id,fn);
+    const sub=text=>line(card,text,'yh-sub');
+    const title=text=>line(card,text,'yh-title');
+    const field=label=>input(card,'father','text',label,'',54);
+    const clean=n=>n.trim().replace(/\s+/g,' ');
+    function confirm(){
+      card.replaceChildren();
+      title('Start a family on this farm?');
+      sub(owner+' will be pregnant in this game only. Real life will carry on as scheduled.');
+      const partner=field('Other parent · optional');
+      if(FarmLife.role&&FarmLife.role!==actor&&candidates.length===0)partner.value=FarmLife.names[FarmLife.role];
+      action('Start game pregnancy','confirm-pregnant',()=>{
+        const name=clean(partner.value),names=[...candidates];
+        if(name&&!names.some(n=>n.toLowerCase()===name.toLowerCase()))names.push(name);
+        save({period:last,started:today,date:today,names});
+      });
+      action('Cancel','cancel-stork',refresh);
+    }
+    if(!missed&&!active){
+      if(prior.baby)line(card,'Welcome, '+prior.baby+'! · '+prior.date,'yh-good');
+      if(visit&&!last)sub('Next game period expected '+visit.due+'.');
+      action('Have a baby in Ancestral','pregnant',confirm);
+      return false;
+    }
+    if(active){
+      const age=elapsed(story.started);
+      title(owner+' is pregnant · Game day '+(age+1));
+      sub(age<266?'Stork delivery in '+(266-age)+' game days. Signature required.':'The stork is at the gate. It has been ringing the wrong doorbell.');
+      if(age>=266){
+        const baby=input(card,'baby','text','Baby’s name','',54);
+        action('Welcome the baby','welcome',()=>{
+          const name=clean(baby.value);
+          if(!name)return toast('Give the baby a name.');
+          retire(actor,today);save({baby:name,date:today,dismissed:last});
+        });
+      }
+    }else{
+      title('Who got you pregnant?');
+      sub(visit?'Missed game period · '+visit.due+'. The stork will check back in '+(7-visit.days)+' days.':'Or did you just forget to log it? The stork would like a head count.');
+      action('Start a game pregnancy','pregnant',confirm);
+    }
+    line(card,'Possible fathers · Game only','yh-caption');
+    candidates.forEach((name,i)=>{
+      const row=line(card,'','yh-row');
+      line(row,name);
+      button(row,'Remove','remove-father-'+i,()=>save({...story,period:last,date:today,
+        names:candidates.filter((_,j)=>j!==i),result:null})).setAttribute('aria-label','Remove '+name);
+    });
+    const who=field('Add a possible father');
+    function add(){
+      const name=clean(who.value);
+      if(!name)return toast('Enter a name first.');
+      if(candidates.some(n=>n.toLowerCase()===name.toLowerCase()))return toast('Already on the list.');
+      save({...story,period:last,date:today,names:[...candidates,name],result:null});
+    }
+    who.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();add();}};
+    action('Add name','add-father',add);
+    if(candidates.length>1){
+      envelope(card,!!story.result);
+      if(story.result&&candidates.includes(story.result)){
+        title('The envelope says… '+story.result+'!');
+        sub('The pixel studio has spoken. The stork refuses to comment.');
+      }else{
+        sub('One high chair. '+candidates.length+' folding chairs. We’re going to need a studio.');
+        action('Open the envelope · random game result','envelope',()=>{
+          save({...story,period:last,date:today,result:candidates[Math.floor(Math.random()*candidates.length)]});
+          FarmDevices.sound([0,3,7,null,12]);
+        }).className='yh-envelope';
+      }
+      action('Maury · Official show page ↗','maury',()=>{
+        if(window.AncestralNative?.openMaury)AncestralNative.openMaury();
+        else window.open('https://titansoftalk.com/maury/','_blank','noopener,noreferrer');
+      });
+      sub('Casting ended. Reruns are still on. No names leave the farm.');
+    }
+    if(!active)action('Just late · dismiss','dismiss-stork',()=>{retire(actor,today);save({dismissed:last,date:today});});
+    else action('Reset pregnancy story','reset-stork',()=>{
+      card.replaceChildren();title('Remove this game pregnancy and the list of names?');
+      action('Reset story','confirm-reset',()=>{retire(actor,today);save({dismissed:last,date:today});});
+      action('Cancel','cancel-stork',refresh);
+    });
+    return active;
+  }
+  return {show,receive,sync,asPlayer};
+})();
+
+;
 /* farm-yahweh.js */
 /* Two clocks, two worlds. Nothing from the device's health store, position
    or chosen documents belongs in a portable game or a multiplayer request. */
 'use strict';
 window.FarmYahweh=(()=>{
   const {get,set}=FarmLife;
-  const allowed=()=>!FarmLife.visiting&&!FarmYears.future()&&['jason','mei','ramya'].includes(FarmLife.role);
+  const allowed=()=>!FarmLife.visiting&&!FarmYears.future()&&(FarmLife.profile?.invited||['jason','mei','ramya'].includes(FarmLife.role));
   const day=1440,stride=12; // two six-pixel poses between successive footfalls
   const pad=n=>String(n).padStart(2,'0');
   const stamp=t=>Date.UTC(t.year+FarmYears.age()-3,t.month,t.day)/60000+t.minutes;
@@ -160701,11 +161940,43 @@ window.FarmYahweh=(()=>{
     try{localStorage.setItem(privateKey(k),JSON.stringify(data));return true;}
     catch{toast('Out of storage on this device.');return false;}
   }
-  function health(realm='game',part='activity',preview){
+  function health(realm='game',part='activity',preview,actor=FarmStork.asPlayer()){
     flush();
     const real=realm==='real',night=part==='sleep',metric=night?'sleepMinutes':'steps';
-    const root=page('health',realm,r=>health(r,part));
-    tabs(root,{activity:'Activity',sleep:'Sleep'},part,a=>health(realm,a,preview));
+    const root=page('health',realm,r=>health(r,part,null,actor));
+    tabs(root,{activity:'Activity',sleep:'Sleep',cycle:'Cycle'},part,a=>health(realm,a,preview,actor));
+    if(part==='cycle'){
+      // A character on this farm never changes another player's saved world.
+      const player=FarmLife.profile,owner=real?'Real life':FarmLife.names[actor]||player.name;
+      const date=real?localDay():iso(stamp(FarmDay.time()));
+      const slot=privateKey('cycles'),key='yhwhCycle.'+actor;
+      if(!real&&!player.invited){
+        const who=line(root,'','yh-row');
+        for(const id of ['jason','mei','ramya'])
+          button(who,FarmLife.names[id],'cycle-'+id,()=>health('game',part,null,id),id===actor);
+      }
+      const view=line(root,'','yh-tracker');
+      const current=()=>alive(view)&&player===FarmLife.profile;
+      function read(){
+        if(!real)return get(key,{});
+        try{return JSON.parse(localStorage.getItem(slot)||'{}');}
+        catch{throw Error('Could not read your local cycle log. No entries were changed.');}
+      }
+      function write(value){
+        if(!current())return false;
+        if(!real)return FarmLife.merge({[key]:value});
+        try{localStorage.setItem(slot,JSON.stringify(value));return true;}
+        catch{toast('The cycle log could not be saved on this device.');return false;}
+      }
+      try{
+        FarmCycles.open({root:view,real,date,owner,read,write,story:real?null:
+          data=>FarmStork.show({...data,actor,current,button,line,input})});
+        if(!real&&actor===FarmStork.asPlayer())FarmStork.sync(current,()=>{
+          if(!view.querySelector('input:focus,textarea:focus,[name=day],[name=cycleLength]'))health('game',part,null,actor);
+        });
+      }catch(e){warn(root,e);}
+      return;
+    }
     const h=activity(),saved=real?readPrivate('health'):[],date=real?localDay():iso(stamp(FarmDay.time()));
     if(night){
       picture(root,'sleep');
@@ -160727,7 +161998,7 @@ window.FarmYahweh=(()=>{
       button(root,'Discard preview','discard',()=>health(realm,part));
       return;
     }
-    const label=line(root,(real?'Real life':FarmLife.names[FarmLife.role])+' · '+date,'yh-sub');
+    const label=line(root,(real?'Real life':FarmLife.names[FarmLife.role]||FarmLife.profile.name)+' · '+date,'yh-sub');
     const total=line(root,amount(value(date)),'yh-big');
     const dates=Array.from({length:7},(_,i)=>iso(Date.parse(date+'T00:00:00Z')/60000+(i-6)*day));
     const cap=Math.max(1,...dates.map(d=>value(d)||0));
@@ -160735,11 +162006,11 @@ window.FarmYahweh=(()=>{
     const readout=line(root,'','yh-sub');
     function detail(d){
       const row=real?saved.find(a=>a.day===d):null;
-      label.textContent=(real?'Real life':FarmLife.names[FarmLife.role])+' · '+d;
+      label.textContent=(real?'Real life':FarmLife.names[FarmLife.role]||FarmLife.profile.name)+' · '+d;
       total.textContent=amount(value(d));
       readout.textContent=real?row?.sleepEstimatedIncomplete&&night?'The sleep estimate may be incomplete.':row?'Saved on this device':'No entry saved':
         night?h.nights.filter(([a,b])=>iso(b)===d).map(([a,b])=>clock(a%day)+' – '+clock(b%day)).join(' · ')||'No sleep recorded':
-        'Walking in '+FarmLife.names[FarmLife.role]+'’s world';
+        'Walking in '+(FarmLife.names[FarmLife.role]||FarmLife.profile.name)+'’s world';
       for(const b of chart.children)b.setAttribute('aria-pressed',String(b.dataset.yh===d));
     }
     dates.forEach(d=>{

@@ -4048,7 +4048,7 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
 .gpt-mine {background:#255654;box-shadow:0 2px #1a4344,inset 0 2px #417771;margin-left:10%}
 .gpt-handoff {background:#39495c}
 .gpt-by {color:#ffc973;margin:0 0 6px}
-.gpt-words {user-select:text;-webkit-user-select:text;white-space:pre-wrap;font:400 16px/1.36 system-ui,sans-serif}
+.gpt-words {user-select:text;-webkit-user-select:text;white-space:pre-wrap;}
 .gpt-links {margin-top:8px;flex-wrap:wrap}
 #modal[data-kind=farm-gpt] :is(.gpt-links button,#gpt-foot button,#gpt-clip button) {font-size:17px;color:#a8edcd;box-shadow:none;background:transparent;padding:4px;border:0;min-height:29px}
 #modal[data-kind=farm-gpt] #gpt-publish {background:#ffd17b;color:#2e2b28;padding:10px}
@@ -4059,7 +4059,7 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
 #gpt-clip:empty {display:none}
 #gpt-clip {overflow-wrap:anywhere}
 #gpt-foot {justify-content:flex-end}
-#modal[data-kind=farm-gpt] textarea {resize:none;background:#fff5d7;border:2px solid #0c2329;box-shadow:inset 0 2px #ecd19d;font:400 16px/1.23 system-ui,sans-serif}
+#modal[data-kind=farm-gpt] textarea {resize:none;background:#fff5d7;border:2px solid #0c2329;box-shadow:inset 0 2px #ecd19d;}
 #modal[data-kind=farm-gpt] #gpt-ask {min-height:56px;height:clamp(60px,9vh,84px);padding:8px}
 #modal[data-kind=farm-gpt] #gpt-ask::placeholder {color:#74624e}
 #modal[data-kind=farm-gpt] :is(#gpt-mic,#gpt-send) {aspect-ratio:1;display:grid;place-content:center;flex:none;width:46px;background:#227866;box-shadow:inset 0 2px #4da98d,0 2px #11242b}
@@ -4076,6 +4076,23 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
 @media(max-width:370px){
   #modal[data-kind=farm-gpt] .gpt-top button {padding:4px;font-size:16px}
 }
+#modal[data-kind=farm-gpt] .gpt-words,
+#modal[data-kind=farm-gpt] :is(textarea,input) {font:400 20px/1.16 var(--farm-pixel);font-synthesis:none;letter-spacing:normal}
+#modal[data-kind=farm-gpt] :is(input,textarea){color:#302c2c}
+#modal[data-kind=farm-gpt] #gpt-dot{margin-right:auto;color:#ffd17b}
+#modal[data-kind=farm-gpt] .gpt-reply .gpt-links button:first-child{color:#ffd17b}
+#modal[data-kind=farm-gpt][data-gpt-view=setup] :is(.gpt-compose,#gpt-foot,#gpt-modes,#gpt-clip),
+#modal[data-kind=farm-gpt][data-gpt-view=handoff] :is(.gpt-compose,#gpt-foot,#gpt-modes){display:none}
+#modal[data-kind=farm-gpt] #gpt-release-text{height:52%;line-height:1.1}
+#modal[data-kind=farm-gpt] .gpt-links button{min-height:36px;padding:5px 8px}
+#modal[data-kind=farm-gpt] #gpt-email-dot{background:#315957;color:#fff2c7}
+.gpt-post{display:flex;flex-direction:column;gap:11px;padding:8px}
+.gpt-post .gpt-hello,.gpt-post canvas{align-self:center;color:#ffd17b}
+.gpt-post canvas{width:105px;image-rendering:pixelated}
+.gpt-post .gpt-hint{font-size:20px;line-height:1.1}
+.gpt-post label{color:#ffd17b}
+.gpt-post .gpt-links{margin:0}
+#gpt-foot{flex-wrap:wrap}
 
 /* farm-videos.css */
 #modal[data-kind=life-videos]{background:#191923;color:#fff4d8;border-color:#635251;box-shadow:0 0 0 2px #221d25}
@@ -4179,6 +4196,40 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
  .mix-status{margin-top:4px}
  .mix .mix-home{grid-column:1/-1;margin-top:7px;padding-top:5px}
  .mix-list{height:max(108px,100dvh - 247px)}
+}
+/* The game draws the sleeve and lettering. Video controls belong to the player. */
+#modal[data-kind=life-score] .mix,
+#modal[data-kind=life-score] .mix :is(input,button,small,span,b,h3,p,a){
+ font-family:var(--farm-pixel);font-weight:400;letter-spacing:normal;font-synthesis:none
+}
+.mix .mix-find{border-radius:2px;box-shadow:inset 0 -2px #0003;margin-bottom:10px}
+.mix .mix-find input[type=search]{font-size:20px;flex:1}
+.mix .mix-cover,.mix .mix-photo button,.mix-record :is(button,a){
+ color:var(--lime);background:#16172c66;padding:6px 11px;font-size:19px;line-height:1;min-height:40px
+}
+.mix-photo,.mix-record>div:last-child{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:8px 0}
+.mix-record h3{font-size:26px;line-height:1.1;margin-top:12px}
+.mix-record p{font-size:19px;color:var(--muted)}
+.mix-record a{display:inline-flex;align-items:center;text-decoration:underline}
+.mix-stage :is(iframe,video){display:block;width:100%;min-width:200px;min-height:200px;aspect-ratio:16/9;border:none;background:#000}
+.mix-filters{grid-template-columns:.75fr 1.25fr 1.25fr}
+.mix-filters button{padding:3px;gap:4px}
+.mix-list{scroll-padding-block:6px}
+.mix-status,.mix-meta span,.mix-time{font:400 17px/1.1 var(--farm-pixel)}
+.mix-meta h3{font-size:27px}
+.mix-art,.mix-filters button,.mix-modes button,.mix-bar,.mix-row canvas{border-radius:2px}
+.mix-modes button,.mix-filters button,.mix-row b{font-size:19px}
+.mix-row .mix-cue,.mix-bar [data-choice=score-now]{overflow-wrap:anywhere}
+@media(max-height:680px){
+ .mix .mix-find input[type=search]{font-size:18px;padding:5px 1px}
+ .mix .mix-find{margin-bottom:5px}
+ .mix-art{width:min(100%,32vh)}
+ .mix-meta{margin:6px 0 2px}
+ .mix-meta h3{font-size:22px}
+}
+@media(max-width:350px){
+ .mix-filters svg{display:none}
+ .mix-filters button{font-size:17px}
 }
 
 /* farm-together.css */
@@ -4385,6 +4436,32 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps button{font-size:
 }
 @media(max-width:365px){#ldn {font-size:18px}}
 
+/* farm-london-visitors.css */
+.rank-letter {
+  display:flex;align-items:center;gap:12px;padding:12px;
+  background:#202838;border:3px solid #382832;box-shadow:inset 0 0 0 2px #b58e61;
+  color:#fff0c9;font:400 23px/1.05 var(--farm-pixel)
+}
+.little-life .rank-letter p {margin:0;color:inherit;font:inherit}
+.rank-photo {
+  display:block;flex:none;width:min(32vw,144px);aspect-ratio:1;
+  background:#c39867 url("art/london-visitors.png") left center/200% 100% no-repeat;
+  image-rendering:pixelated;box-shadow:0 0 0 2px #f0c886
+}
+.rank-photo.rank-gold {background-position:right center}
+.directory-face .rank-photo {width:100%;box-shadow:none}
+.rank-card {
+  display:grid;gap:5px;padding:12px;margin:12px 0;text-align:center;
+  border:3px double #735042;background:#fff5d7;color:#2e3c4a;
+  font:400 24px/1 var(--farm-pixel);overflow-wrap:anywhere
+}
+.rank-card small {color:#78412a;letter-spacing:2px;font-size:18px}
+.rank-card strong {font-weight:400}
+@media(max-width:380px) {
+  .rank-letter {display:block;font-size:21px}
+  .rank-letter .rank-photo {margin:0 auto 10px}
+}
+
 /* farm-spacetime.css */
 #modal[data-kind=spacetime] {width:min(95vw,460px);background:#161930;color:#fff1ce;border:3px solid #0d0e20;box-shadow:0 0 0 2px #dca668;max-height:calc(100dvh - 12px)}
 #modal[data-kind=spacetime] .dialog-inner {padding:10px}
@@ -4555,6 +4632,101 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps button{font-size:
 .yh-alert{width:min(340px,90vw);margin:auto;max-height:85vh;overflow:auto;border:4px solid #efc479;padding:5px;background:#8d5860}
 .yh-alert::backdrop{background:#141428ad}
 .yh-alert button{background:#ac4654;box-shadow:inset 0 2px #da7780,inset 0 -2px #6b3144}
+.yh-tracker,.yh-stork{display:flex;flex-direction:column;gap:8px;min-width:0}
+.yh-stork{padding:10px;background:#332a49;box-shadow:inset 0 0 0 2px #715271}
+.yh-stork .yh-row{align-items:center}
+.yh-stork .yh-row button{flex:0 0 auto;max-width:45%}
+.yh-stork canvas{height:40px;width:100%;object-fit:contain}
+.yh-stork .yh-envelope{color:#352334;background:#ffda8b;box-shadow:inset 0 3px #fff3b9,inset 0 -3px #ba7652}
+
+/* farm-vows.css */
+/* The little button is tucked into Keys, never on a shared family card. */
+#modal button[data-choice=keys-vows]{
+  display:flex;align-items:center;justify-content:center;margin-left:auto;width:44px;height:44px;font-size:0;
+  color:#803950;border:none;background:none;box-shadow:none;text-align:center
+}
+#modal button[data-choice=keys-vows]::before{
+  content:'';display:block;width:28px;height:28px;image-rendering:pixelated;
+  background:center/cover url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 14 14' shape-rendering='crispEdges'%3E%3Cpath fill='%233f634c' d='M6 6h2v5h1v-1h1V9h3v2h-1v1h-2v1H8v1H6v-2H4v-1H2V9h3v1h1Z'/%3E%3Cpath fill='%238fb058' d='M7 9h1v3H7zM10 10h2v1h-2zM3 9h2v1H3z'/%3E%3Cpath fill='%23903551' d='M5 0h4v2h2v1h1v3h-2v2H8v1H6V8H4V6H2V3h1V2h2Z'/%3E%3Cpath fill='%23db5678' d='M6 1h2v2h3v2H9v2H8v1H6V7H5V5H3V3h3Z'/%3E%3Cpath fill='%23ffbf9e' d='M3 3h2v1H3zM6 1h2v1H6zM9 3h2v1H9z'/%3E%3Cpath fill='%23ffdb69' d='M6 3h2v2H6z'/%3E%3C/svg%3E")
+}
+#modal[data-kind=farm-vows]{max-width:415px;overscroll-behavior:contain}
+#modal[data-kind=farm-vows] .dialog-inner{padding:13px}
+#modal[data-kind=farm-vows] .dialog-head{margin-bottom:9px}
+#modal[data-kind=farm-vows] .dialog-head h2{color:#773853;font:400 29px/1 var(--farm-pixel)}
+.vow-book{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:12px;
+  border:3px solid #934f49;background:#ffe7b4;box-shadow:inset 0 0 0 3px #e3a467,0 3px #be754b;
+  color:#4a2c36;font:400 23px/1.1 var(--farm-pixel);overflow-wrap:anywhere
+}
+.vow-book canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border:2px solid #542f39}
+.vow-book .vow-title{font-size:28px;color:#892f50}
+.vow-book small{display:block;color:#66433a;font:400 19px/1.1 var(--farm-pixel)}
+.vow-book button{
+  min-height:44px;padding:6px 9px;cursor:pointer;min-width:0;touch-action:manipulation;
+  color:#482935;background:#f9c27d;border:2px solid #743c39;box-shadow:inset 0 2px #ffe0a1,inset 0 -3px #dc8348;
+  font:inherit;overflow-wrap:anywhere
+}
+.vow-book button:active{transform:translateY(1px)}
+.vow-book button:focus-visible,.vow-check:focus-within{outline:3px solid #3f6179;outline-offset:1px}
+.vow-book button:is(.vow-yes,[aria-pressed=true]){background:#376354;color:#ffeec1;box-shadow:inset 0 2px #739674,inset 0 -3px #214236;border-color:#273b31}
+.vow-book button.vow-quiet{background:transparent;box-shadow:none;border:0;color:#763950;text-decoration:underline;text-underline-offset:4px}
+.vow-book button.vow-peer{text-align:left;background:#ffe1a0}
+.vow-book button.vow-caution{color:#fff3c7;background:#893c51;box-shadow:inset 0 2px #bc6369,inset 0 -3px #632942}
+.vow-book .vow-options{display:flex;gap:4px;flex-wrap:wrap}
+.vow-book .vow-options button{font-size:20px;flex:1 0 auto;padding-inline:6px}
+.vow-book .vow-check{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer}
+.vow-book .vow-check input{width:24px;height:24px;flex:none;accent-color:#306455;margin:0}
+.vow-book .vow-status{color:#733e58}
+.vow-book[aria-busy=true] button{opacity:.65}
+@media(max-width:350px){
+  .vow-book{font-size:21px;padding:10px}
+  .vow-book .vow-options button{font-size:18px;padding-inline:3px}
+}
+
+/* farm-cycles.css */
+/* The health journal stays inside the little phone's night-blue frame. */
+.cy-book,.cy-story{display:flex;flex-direction:column;gap:7px;min-width:0}
+.cy-book [hidden],.cy-story:empty,.cy-summary:empty{display:none}
+.cy-head{display:flex;align-items:center;gap:7px}
+.cy-head canvas{width:36px;height:36px;flex:none}
+.cy-head>div{flex:1;min-width:0}
+.cy-head button{max-width:38%}
+.cy-owner{align-self:center;text-align:right}
+.cy-summary{background:#151d30;border-left:4px solid #f195b1;padding:6px 9px}
+.cy-book .cy-summary small{color:#ffd1dc}
+.cy-book .yh-row button,.cy-book .cy-month button{padding:4px 2px}
+.cy-book button:is([data-cycle=log],[data-cycle=save]){background:#a83f65;color:#fff2e7;box-shadow:inset 0 2px #f788a4,inset 0 -3px #68294b}
+.cy-book button:is([data-cycle=delete],[data-cycle=confirm],[data-cycle=clear]){background:#713646;box-shadow:inset 0 2px #b8697c,inset 0 -3px #502838}
+.cy-month{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:5px;text-align:center}
+.cy-month button{font-size:26px}
+.cy-month button[data-cycle=today]{font-size:23px;color:#ffdda0;background:transparent;box-shadow:none;border:none}
+.cy-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.cy-book .cy-grid button{position:relative;min-height:37px;padding:3px 0 5px;font-size:20px;line-height:1;border:0;box-shadow:inset 0 -2px #1c3245;background:#304656}
+.cy-book .cy-grid button.cy-out{background:#273647;color:#a8c3cf}
+.cy-book .cy-grid button[aria-current=date]{outline:2px solid #ffcf7c;outline-offset:-2px}
+.cy-book .cy-grid button:focus-visible{outline:2px solid #fff8ed;outline-offset:-2px}
+.cy-key{display:flex;justify-content:space-around;align-items:center;flex-wrap:wrap;gap:3px}
+.cy-grid [data-mark]::after,.cy-grid .cy-note::before{content:'';position:absolute;bottom:4px;left:calc(50% - 5px);width:10px}
+.cy-grid [data-mark]::after,.cy-key [data-mark]::before{height:4px;background:#ff8dac}
+.cy-grid [data-mark=estimate]::after,.cy-key [data-mark=estimate]::before{box-sizing:border-box;background:none;border:1px dashed #fabae0}
+.cy-grid .cy-note::before,.cy-key .cy-note::before{background:#a7ecc5;width:4px;height:4px;left:auto;right:4px}
+.cy-key small::before{content:'';display:inline-block;vertical-align:middle;margin-right:4px;width:10px}
+.cy-flows,.cy-tags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.cy-flows>button:first-child{grid-column:1/-1}
+.cy-book .cy-flows button[aria-pressed=true]{background:#ffb0c4;color:#461f39;box-shadow:inset 0 2px #ffedd5,inset 0 -3px #cd6081}
+.cy-book .cy-list small{white-space:pre-wrap;margin-top:3px}
+.cy-book .yh-field input[type=date]{appearance:none;-webkit-appearance:none;text-align:left}
+.cy-book .yh-field input::-webkit-date-and-time-value{text-align:left}
+.cy-book .cy-chart{width:100%;height:75px;background:repeating-linear-gradient(0deg,#384357 0 2px,#141d2e 2px 17.58px);touch-action:pan-y}
+.cy-book input.cy-scrub[type=range]{padding:0;min-width:0;min-height:32px;box-shadow:none;background:transparent;border:0;accent-color:#ffbaaa}
+.cy-counts{display:grid;grid-template-columns:2fr 1fr 1fr;text-align:center;background:#172035;padding:7px;gap:4px}
+.cy-counts>:nth-child(3n+1){text-align:left}
+.cy-counts>:nth-child(3n+2){color:#ffb6c9}
+@media(max-width:360px){
+  .cy-head canvas{width:26px;height:26px}
+  .cy-book .yh-title{font-size:22px}
+  .cy-book .yh-row button,.cy-book .cy-tags button{font-size:18px;padding-inline:1px}
+}
 
 /* farm-admin.css */
 /* The owner's pocket journal uses the farm's ink, paper and beveled keys.
