@@ -5,7 +5,6 @@ on:
     branches: [master]
     paths:
       - releases/android/loom.apk
-      - .github/workflows/loom-apk.yml
 permissions:
   contents: read
 concurrency:
@@ -20,7 +19,10 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-          sparse-checkout: releases/android
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /releases/android/loom.apk
+            /.github/workflows/loom-apk.yml
       - name: Verify the signed loom release
         shell: bash
         run: |
@@ -45,9 +47,10 @@ jobs:
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
         with:
           node-version: '24'
-          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: .github/workflows/loom-apk.yml
       - name: Install the hub's Wrangler version
-        run: npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
+        run: npm install --prefer-offline --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
       - name: Publish and check both download URLs
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

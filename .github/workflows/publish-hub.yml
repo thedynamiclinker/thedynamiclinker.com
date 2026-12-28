@@ -28,7 +28,8 @@ jobs:
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
         with:
           node-version: '24'
-          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: .github/workflows/publish-hub.yml
       - name: Verify the hub and export committed assets
         run: |
           set -euo pipefail
@@ -44,7 +45,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
-        run: npx --yes wrangler@4.174.0 deploy --config wrangler.jsonc --assets "$RUNNER_TEMP/hub-site"
+        run: npx --yes --prefer-offline wrangler@4.174.0 deploy --config wrangler.jsonc --assets "$RUNNER_TEMP/hub-site"
       - name: Verify the deployed revision on both hostnames
         run: |
           set -euo pipefail

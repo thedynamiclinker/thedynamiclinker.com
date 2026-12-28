@@ -9,8 +9,6 @@ on:
       - '!native/tabulate/**/smoke.sh'
       - '!native/tabulate/ios/Smoke.inc'
       - 'site/yhwh/ios/tabulate/**'
-      - '.github/workflows/tabulate.yml'
-      - '.github/scripts/tabulate-release.py'
   workflow_dispatch:
     inputs:
       diagnostics:
@@ -142,6 +140,7 @@ jobs:
           sparse-checkout: |
             /.github/scripts/android-previews.py
             /.github/scripts/tabulate-release.py
+            /.github/workflows/tabulate.yml
       - uses: actions/download-artifact@v4
         with:
           name: tabulate-android
@@ -158,14 +157,15 @@ jobs:
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
         with:
           node-version: '24'
-          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: .github/workflows/tabulate.yml
       - name: Prepare release tools
         run: |
           set -euo pipefail
           if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
           fi
-          npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
+          npm install --prefer-offline --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
       - name: Sign Tabulate and verify both APK downloads
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

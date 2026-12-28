@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.request
 
@@ -45,6 +46,17 @@ def existing():
 
 
 def hashes(app):
+    # The alias and canonical host can briefly disagree just after upload.
+    for delay in (1, 2, 4, 8, None):
+        digest = mirror_digest(app)
+        if digest is not None:
+            return digest
+        if delay is None:
+            raise ValueError('Mirrors have different APKs: ' + app['file'])
+        time.sleep(delay)
+
+
+def mirror_digest(app):
     digests = set()
     for host in HOSTS:
         with get(host + BASE + app['file'], 'HEAD') as result:
@@ -52,9 +64,7 @@ def hashes(app):
             if not match:
                 raise ValueError('Missing digest for ' + app['file'])
             digests.add(match[1])
-    if len(digests) != 1:
-        raise ValueError('Mirrors have different APKs: ' + app['file'])
-    return digests.pop()
+    return digests.pop() if len(digests) == 1 else None
 
 
 def tool(name):
@@ -133,7 +143,6 @@ def main():
         cli = os.environ.get('ROOT_WRANGLER') or shutil.which('wrangler')
         argv = [cli] if cli else ['npx','--yes','wrangler@4.174.0']
         subprocess.run([*argv,'deploy','--config','wrangler.json'], cwd=stage, check=True)
-        import time
         for attempt in range(20):
             try:
                 for host in HOSTS:

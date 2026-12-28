@@ -5,8 +5,6 @@ on:
     branches: [master]
     paths:
       - .github/mobile-source.txt
-      - .github/workflows/mobile-apk.yml
-      - .github/scripts/mobile-release.py
 permissions:
   contents: read
 concurrency:
@@ -24,7 +22,7 @@ jobs:
           sparse-checkout: |
             .github
             site/yhwh/android/mobile
-      - name: Download the tested APK from the pinned source release
+      - name: Download the signed APK from the pinned source release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -49,8 +47,9 @@ jobs:
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
         with:
           node-version: '24'
-          package-manager-cache: false
-      - run: npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
+          cache: npm
+          cache-dependency-path: .github/workflows/mobile-apk.yml
+      - run: npm install --prefer-offline --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
       - name: Verify the in-place update, publish it and refresh Update All
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -4,8 +4,6 @@ on:
   push:
     branches: [master]
     paths:
-      - .github/workflows/android-previews.yml
-      - .github/scripts/android-previews.py
       - .github/android-previews.json
   schedule:
     - cron: '3,13,23,33,43,53 * * * *'
@@ -14,20 +12,38 @@ on:
 permissions:
   actions: read
   contents: read
-concurrency:
-  group: android-suite-production
-  cancel-in-progress: false
 
 jobs:
+  ready:
+    if: github.event_name == 'push' && github.repository == 'thedynamiclinker/thedynamiclinker.com'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Wait for pinned source builds without blocking other releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/android-previews.py wait
   publish:
-    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master'
+    needs: ready
+    if: >-
+      !cancelled() && (needs.ready.result == 'success' || github.event_name != 'push') &&
+      github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master'
+    concurrency:
+      group: android-suite-production
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github
+            site/yhwh/android/mobile
       - name: Select successful builds from each current master
         id: builds
         env:
@@ -39,7 +55,8 @@ jobs:
         if: steps.builds.outputs.pending == 'yes'
         with:
           node-version: '24'
-          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: .github/workflows/android-previews.yml
       - name: Get the pinned Android download Worker
         if: steps.builds.outputs.pending == 'yes'
         run: |
@@ -52,7 +69,7 @@ jobs:
           done
           echo 'd293f4bf6d46201b5087af2d7f6f4acfead2b4f8abdb28019818c3e0368c8070  publisher/bin/publish-apk' | sha256sum -c -
           echo 'd40ce1ea3245078969412764a4360fb8100a74028b5260bfc2b7d42159eacf79  publisher/lib/cloudflare/apk-download.mjs' | sha256sum -c -
-          npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
+          npm install --prefer-offline --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
           echo "ROOT_WRANGLER=$RUNNER_TEMP/cli/node_modules/.bin/wrangler" >> "$GITHUB_ENV"
       - name: Download the unsigned APKs
         if: steps.builds.outputs.pending == 'yes'
@@ -66,4 +83,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
           WRANGLER_HIDE_BANNER: 'true'
-        run: python3 .github/scripts/android-previews.py publish
+        run: |
+          python3 .github/scripts/android-previews.py publish
+          python3 .github/android-suite/catalog.py deploy

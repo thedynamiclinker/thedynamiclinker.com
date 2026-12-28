@@ -81,13 +81,41 @@ def put(ns, name, value):
         raise RuntimeError('Could not persist private Android release data')
 
 
+def push_runs(repo, head):
+    path = f'repos/{repo}/actions/workflows/android-preview.yml/runs?branch=master&head_sha={head}&event=push'
+    runs = json.loads(output('gh', 'api', path))['workflow_runs']
+    return [job for job in runs if job['head_sha'] == head and job['head_branch'] == 'master'
+            and job['head_repository']['full_name'] == repo and job['event'] == 'push']
+
+
+def wait_for_pins():
+    # A pin can arrive while the app is compiling. Wait outside the shared
+    # production lock. Selection rechecks master and the exact successful run.
+    pins = json.loads((Path(__file__).parents[1] / 'android-previews.json').read_text())
+    for app, head in pins.items():
+        repo = APPS[app][0]
+        if not re.fullmatch('[0-9a-f]{40}', head):
+            raise ValueError('Invalid source revision')
+        if head != output('gh', 'api', f'repos/{repo}/branches/master', '--jq', '.commit.sha'):
+            continue
+        for attempt in range(120):
+            jobs = push_runs(repo, head)
+            if any(job['conclusion'] == 'success' for job in jobs):
+                break
+            if jobs and all(job['status'] == 'completed' for job in jobs):
+                raise RuntimeError(f'{app} build failed at {head}')
+            if not jobs and attempt >= 5:
+                raise RuntimeError(f'No Android push build for {app} at {head}')
+            time.sleep(5)
+        else:
+            raise TimeoutError(f'{app} still building. Scheduled publication will retry.')
+
+
 def select():
     ns = storage()
     selected = {}
     for app, (repo, *_) in APPS.items():
         head = output('gh', 'api', f'repos/{repo}/branches/master', '--jq', '.commit.sha')
-        url = f'repos/{repo}/actions/workflows/android-preview.yml/runs?branch=master&head_sha={head}&status=success'
-        builds = json.loads(output('gh', 'api', url))['workflow_runs']
         release = get(ns, app + '-published')
         # A manually tested suite release is the build of record for its exact
         # source. A subsequent default-branch CI run must not repackage it.
@@ -110,13 +138,10 @@ def select():
                 print(f'{app} native release {code} already verified from {head}.')
                 continue
             raise RuntimeError(f'{app} live release record differs from the tested revision {head}.')
-        for job in builds:
+        for job in push_runs(repo, head):
             if head in VERIFIED_PREVIEWS and int(job['id']) != VERIFIED_PREVIEWS[head][0]:
                 continue
-            if (job['head_sha'] != head or job['head_branch'] != 'master'
-                    or job['head_repository']['full_name'] != repo
-                    or job['event'] not in ('push', 'workflow_dispatch')
-                    or job['conclusion'] != 'success'):
+            if job['status'] != 'completed' or job['conclusion'] != 'success':
                 continue
             selected[app] = dict(run=int(job['id']), sha=head)
             print(f"{app} from verified build {job['id']} at {head}")
@@ -234,4 +259,4 @@ def publish():
 
 if __name__ == '__main__':
     os.umask(0o077)
-    {'select': select, 'download': download, 'publish': publish}[sys.argv[1]]()
+    {'wait': wait_for_pins, 'select': select, 'download': download, 'publish': publish}[sys.argv[1]]()
