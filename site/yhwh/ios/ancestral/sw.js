@@ -1,11 +1,11 @@
 // Scope every cache entry to this copy of the installed homestead.
 const scope = self.registration.scope;
 const prefix = 'ancestral-home:' + new URL(scope).pathname + ':';
-const cacheName = prefix + 'dccd3291a4a5e9f7165d';
+const cacheName = prefix + '1ec57dcccea17564f029';
 // The static host redirects index.html to its directory. Precache the final
 // navigation URL so the offline browser receives a non-redirected response.
 const files = new Set(["app.js", "apple-touch-icon.png", "art/agent.png", "art/avatar0.png", "art/avatar1.png", "art/avatar10.png", "art/avatar11.png", "art/avatar12.png", "art/avatar13.png", "art/avatar14.png", "art/avatar15.png", "art/avatar2.png", "art/avatar3.png", "art/avatar4.png", "art/avatar5.png", "art/avatar6.png", "art/avatar7.png", "art/avatar8.png", "art/avatar9.png", "art/book.png", "art/coin.png", "art/gear.png", "art/github.png", "art/githublabel.png", "art/green-grain.png", "art/heart-empty.png", "art/heart-full.png", "art/heart-harvest.png", "art/heart-shared.png", "art/home.png", "art/homestead.png", "art/howse.png", "art/icon0.png", "art/icon1.png", "art/icon10.png", "art/icon11.png", "art/icon2.png", "art/icon3.png", "art/icon4.png", "art/icon5.png", "art/icon6.png", "art/icon7.png", "art/icon8.png", "art/icon9.png", "art/kin.png", "art/lock.png", "art/megastore.png", "art/message.png", "art/paper-grain.png", "art/pet-angora.png", "art/pet-black.png", "art/pet-dutch.png", "art/pet-golden-retriever.png", "art/pet-holland-lop.png", "art/pet-jack-russell.png", "art/pet-orange-tabby.png", "art/pet-pomeranian.png", "art/pet-walk.png", "art/pet-white.png", "art/seed.png", "art/task.png", "art/we-abc.png", "art/we-babel.png", "art/we-bricks.png", "art/we-creation.png", "art/we-flood.png", "art/we-genesis.png", "art/we-math.png", "art/we-one.png", "art/we-samuel.png", "art/we-sea.png", "art/we-shell.png", "art/we-sources.png", "art/we-sudocode.png", "art/we-terror.png", "art/we-two.png", "art/we-zero-and-one.png", "art/wood-grain.png", "browser-bridge.js", "fonts/Ancestral-Han.woff", "fonts/Ancestral-Telugu.woff", "fonts/Jersey10-Regular.ttf", "fonts/OFL-Ancestral-Scripts.txt", "fonts/OFL.txt", "handoff.css", "homestead.css", "homestead.js", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest"].map(path => path === 'index.html' ? scope : new URL(path, scope).href));
-const integrity = {"app.js": "sha256-jCs0Kj5SvjBnsnwxsg1Hkfh+GbuxMC7t6DW7AMxFWw4=", "browser-bridge.js": "sha256-40C4TeBWAkfHBMs081kXh2I0HNrrwpOUdBhbWgvsw+I=", "handoff.css": "sha256-H4WSqxzm2izKI9SiSzE0ri0vK91lX9GIULC4gxvfo1Y=", "homestead.css": "sha256-sy5C2xvHGPbO+jjH7MeX7dED7TlItIugkqv+wGPQiGw=", "homestead.js": "sha256-noOAqDXyFwvdjtv6ry0+KWL3S6B88eeMOC63n3xyll8="};
+const integrity = {"app.js": "sha256-KIiGtDoKaXdmrhmeumIhFqLSiR9Rkk4RBC1y5Scyv70=", "browser-bridge.js": "sha256-40C4TeBWAkfHBMs081kXh2I0HNrrwpOUdBhbWgvsw+I=", "handoff.css": "sha256-H4WSqxzm2izKI9SiSzE0ri0vK91lX9GIULC4gxvfo1Y=", "homestead.css": "sha256-1bMulh7y+i/E2dAz7knSYYFHxF0n86SygeSg0h5pOWw=", "homestead.js": "sha256-YkgI1yLljsRWPlW/u+3qusWMRCkD4/iwIx3GlsL0kP0="};
 const indexPath = new URL('index.html', scope).pathname;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -14,7 +14,7 @@ self.addEventListener('install', event => {
     await cache.addAll([...files].map(url => new Request(url, {cache:'reload', credentials:'omit',
       integrity:integrity[url.slice(scope.length)] || ''})));
     const page = await cache.match(scope);
-    if (!page || !(await page.text()).includes('<meta name="ancestral-build" content="dccd3291a4a5e9f7165d">')) {
+    if (!page || !(await page.text()).includes('<meta name="ancestral-build" content="1ec57dcccea17564f029">')) {
       await caches.delete(cacheName);
       throw Error('The page and scripts belong to different releases.');
     }
