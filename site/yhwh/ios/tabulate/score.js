@@ -1,10 +1,9 @@
-// One quantized score drives both the page and MusicXML. Pitches are concert pitch.
+// Note values use the sixteenth grid. The staff spaces attacks by elapsed time.
 (function (root) {
   'use strict';
   var white = [0,0,1,1,2,3,3,4,4,5,5,6], black = [0,1,0,1,0,0,1,0,1,0,1,0];
   var lengths = [16,12,8,6,4,3,2,1];
   var types = {1:'16th',2:'eighth',3:'eighth',4:'quarter',6:'quarter',8:'half',12:'half',16:'whole'};
-  var spacing = {1:19,2:24,3:29,4:33,6:39,8:47,12:52,16:60};
   function esc(s) {
     return String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/&/g,'&amp;')
       .replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -18,17 +17,19 @@
     var setting=options && options.clefs && options.clefs[part];
     return setting==='treble' || setting==='bass' ? setting : 'auto';
   }
-  function score(notes,bpm,drums,anchor,choice) {
+  function score(notes,bpm,drums,anchor,choice,display) {
     var bars=[], now=0, base=anchor==null ? (notes.length ? notes[0].start : 0) : anchor, rate=tempo(bpm)/15;
     function tick(t) { return Math.round((t-base)*rate); }
     function write(end,id,p) {
-      var start=now;
-      while (now<end) {
+      var start=now, limit=p ? Math.max(start+1,end) : end;
+      // Two attacks can fall in the same written slot. Give each a symbol
+      // without pushing the second attack or later measures forward.
+      while (now<limit) {
         var beat=now%16, len;
-        if (!beat) bars.push({items:[], width:20});
+        if (!beat && !bars[now/16]) bars.push({items:[]});
         for (var k=0;k<lengths.length;k++) {
           len=lengths[k];
-          if (len>end-now || beat+len>16) continue;
+          if (len>limit-now || beat+len>16) continue;
           // A dotted value must fit inside its parent beat. Never chain
           // dotted rests across the stronger beats of a longer silence.
           if (len===3 || len===6 || len===12) {
@@ -38,13 +39,23 @@
           } else if (beat%len===0) break;
         }
         var bar=bars[bars.length-1];
-        bar.items.push({id:id,p:p,beat:beat,len:len,dot:len===3||len===6||len===12,
+        var at=beat;
+        if (display && p && now===start) at+=(notes[id].start-base)*rate-start;
+        bar.items.push({id:id,p:p,beat:beat,at:at,len:len,dot:len===3||len===6||len===12,
           from:p && now>start,to:p && now+len<end, beams:[]});
         now+=len;
       }
+      now=end;
     }
     var starts=[], last=-1;
-    notes.forEach(function(n) { last=Math.max(last+1,tick(n.start)); starts.push(last); });
+    notes.forEach(function(n) {
+      var slot=tick(n.start);
+      last=Math.max(last+1,slot);
+      // Keep distinct written values where possible, but a fast run must
+      // never push the staff into a later bar or past the next subdivision.
+      if (display) last=Math.min(last,Math.ceil((n.start-base)*rate),slot-slot%16+15);
+      starts.push(last);
+    });
     notes.forEach(function(n,i) {
       write(starts[i],-1,null);
       var end=Math.max(starts[i]+1,tick(n.start+n.duration));
@@ -83,11 +94,7 @@
           if ((seen[step]||0)!==a.p.sharp) a.acc=a.p.sharp?'sharp':'natural';
           seen[step]=a.p.sharp;
         }
-        a.pad=a.acc ? 12 : 0;
-        a.width=spacing[a.len]+a.pad;
-        bar.width+=a.width;
       });
-      bar.width=Math.max(114,bar.width);
     });
     var c=costs[0]<=costs[1] ? 0 : 1;
     for (var i=bars.length-1;i>=0;--i) {
@@ -98,12 +105,6 @@
         if (a.p) { a.y=drums ? 20 : 40-5*(a.p.step-(b.bass ? 18 : 30)); a.up=drums || a.y>20; a.drum=drums; }
       });
       beam(b.items);
-      b.items.forEach(function(a,j) {
-        if (a.p && a.up && a.len<=3 && !a.beams.length && j<b.items.length-1) {
-          a.width+=6;
-          b.width+=6;
-        }
-      });
     }
     return bars;
   }
@@ -135,7 +136,7 @@
   }
   // Compute the shared origin before quantizing. This preserves pickups
   // and entrances halfway through the piece, including entirely silent parts.
-  function aligned(tracks,bpm,options) {
+  function aligned(tracks,bpm,options,display) {
     if(!tracks.length)throw new RangeError('Choose at least one part.');
     var anchor=Infinity, count=0, used=Object.create(null);
     tracks.forEach(function(track){
@@ -146,14 +147,14 @@
     });
     var parts=tracks.map(function(track){
       var drums=track.mode==='percussion', clef=clefChoice(options,track.id);
-      var bars=score(track.notes,bpm,drums,anchor,clef);
+      var bars=score(track.notes,bpm,drums,anchor,clef,display);
       if(!drums && !track.notes.length && clef==='auto' && /^(bass|cello|guitar)$/.test(track.instrument))bars[0].bass=true;
       count=Math.max(count,bars.length);
       return bars;
     });
     parts.forEach(function(bars) {
-      while (bars.length<count) bars.push({bass:bars[bars.length-1].bass,width:114,
-        items:[{beat:0,len:16,p:null,id:-1,beams:[],width:spacing[16],pad:0}]});
+      while (bars.length<count) bars.push({bass:bars[bars.length-1].bass,
+        items:[{beat:0,at:0,len:16,p:null,id:-1,beams:[]}]});
     });
     return parts;
   }
@@ -166,9 +167,10 @@
         var up=run[0].drum || sum>20*run.length;
         var edge=(up ? Math.min.apply(null,ys)-32 : Math.max.apply(null,ys)+32);
         var slope=Math.max(-6, Math.min(6,ys[ys.length-1]-ys[0]));
+        var span=run[run.length-1].at-run[0].at;
         run.forEach(function(a,i) {
           a.up=up;
-          a.tip=edge+slope*(i/(run.length-1)-0.5);
+          a.tip=edge+slope*(span ? (a.at-run[0].at)/span-0.5 : 0);
           a.beams.push(i===0 ? 'begin' : i===run.length-1 ? 'end' : 'continue');
           if (a.len===1) {
             var left=i && run[i-1].len===1, right=run[i+1] && run[i+1].len===1;
@@ -336,86 +338,76 @@
     var w=x2-x, h=Math.min(12,Math.max(5,w*0.2))*(up?1:-1);
     return g(x,y+(up?6:-6),path('M0 0Q'+w/2+' '+h+' '+w+' 0Q'+w/2+' '+(h*1.4)+' 0 0Z'));
   }
-  // Build one spacing column per distinct onset across parts. Each column
-  // reserves room for the widest accidental and flag at that point in time.
-  function measure(parts,i) {
-    var ticks=[], slots=[], change=false;
-    parts.forEach(function(bars) {
-      var b=bars[i];
-      b.change=i>0 && b.bass!==bars[i-1].bass;
-      change=change || b.change;
-      b.items.forEach(function(a) {
-        var c=slots[a.beat];
-        if (!c) { c=slots[a.beat]={items:[],pad:0,extra:0}; ticks.push(a.beat); }
-        c.items.push(a);
-        c.pad=Math.max(c.pad,a.pad);
-        c.extra=Math.max(c.extra,a.width-spacing[a.len]-a.pad);
-      });
-    });
-    ticks.sort(function(a,b){return a-b;});
-    var content=0;
-    var columns=ticks.map(function(t,k) {
-      var c=slots[t], duration=(ticks[k+1]||16)-t;
-      c.width=(spacing[duration]||Math.round(16+11*Math.sqrt(duration)))+c.pad+c.extra;
-      content+=c.width;
-      return c;
-    });
-    return {i:i,change:change,columns:columns,content:content,width:Math.max(114,20+content)};
+  // Narrow crowded symbols around their centers. Moving a sharp or flag
+  // together with its note keeps the start time and tap target in sync.
+  function fitNeighbors(prev,a) {
+    a.stretch=1;
+    a.hit=21;
+    if (!prev) return;
+    var gap=Math.max(1,a.x-prev.x);
+    var right=prev.p && prev.up && prev.len<=3 && !prev.beams.length ? 18 : prev.dot ? 13 : 7;
+    var left=a.acc ? 18 : 7;
+    var factor=Math.max(0.46,gap/(right+left+2));
+    a.stretch=Math.min(a.stretch,factor);
+    prev.stretch=Math.min(prev.stretch,factor);
+    a.hit=Math.min(a.hit,gap);
+    prev.hit=Math.min(prev.hit,gap);
   }
 
+  // The entire piece gets one ruler. Reserve the same clef and time
+  // signature margin on every system. Never justify a short last line.
   function layout(parts,width) {
-    var rows=[], row;
+    var rows=[], row, lead=64, margin=4, inset=16;
+    var fixed=2*(margin+inset)+lead;
+    var capacity=Math.min(parts[0].length,Math.max(1,Math.floor((width-fixed)/256)));
+    var paper=Math.max(width,fixed+capacity*16*17);
+    var unit=(paper-fixed)/(capacity*16), barWidth=16*unit;
     parts[0].forEach(function(_,i) {
-      var m=measure(parts,i), needed=m.width+(m.change ? 38:0);
-      if (!row || row.used+needed>width-8) {
-        row={used:0,bars:[],bounds:parts.map(function(){return {lo:-16,hi:59};})};
+      // A clef change belongs in the left margin, never in the time axis.
+      var change=i && parts.some(function(bars){return bars[i].bass!==bars[i-1].bass;});
+      if (!row || row.bars.length===capacity || change) {
+        row={paper:paper,bars:[],bounds:parts.map(function(){return {lo:-16,hi:59};})};
         rows.push(row);
-        m.first=true;
       }
-      m.lead=m.first ? (i ? 41:64) : m.change ? 38:0;
-      row.used+=m.width+m.lead;
+      var column=row.bars.length, first=column===0;
+      var start=margin+lead+inset+column*barWidth;
+      var m={i:i,first:first,clef:margin,music:start-inset,end:start+barWidth};
       row.bars.push(m);
       parts.forEach(function(bars,k) {
-        var limits=row.bounds[k];
-        bars[i].lead=m.lead;
-        bars[i].items.forEach(function(a) {
+        var limits=row.bounds[k], b=bars[i];
+        b.first=first;
+        b.items.forEach(function(a) {
+          // A half-slot inset centers the downbeat in its rounding window.
+          // Sharps, rests and other parts never move a note off the ruler.
+          a.x=start+(a.at+0.5)*unit;
+          if (!a.p && a.len===16) a.x=start+barWidth/2;
+          // Reserve the same ink bounds with or without visible rests.
+          fitNeighbors(limits.prev,a);
+          limits.prev=a;
           if (!a.p) return;
           limits.lo=Math.min(limits.lo,a.y-19,a.up ? (a.tip||a.y-33)-4 : a.y);
           limits.hi=Math.max(limits.hi,a.y+19,!a.up ? (a.tip||a.y+33)+4 : a.y);
         });
       });
     });
-    rows.forEach(function(r) {
-      var x=4;
-      r.width=Math.max(width,r.used+8);
-      var surplus=(r.width-8-r.used)/r.bars.length;
-      r.bars.forEach(function(m) {
-        m.left=x;
-        x+=m.lead;
-        m.end=x+m.width+surplus;
-        var stretch=(m.end-x-20)/m.content, cursor=x+10;
-        m.columns.forEach(function(c) {
-          c.items.forEach(function(a) {
-            a.x=a.p || a.len!==16 ? cursor+c.pad+2 : (x+m.end)/2;
-          });
-          cursor+=c.width*stretch;
-        });
-        x=m.end;
-      });
+    rows.forEach(function(r){
+      var last=r.bars[r.bars.length-1];
+      last.end+=inset;
+      r.width=last.end+margin;
     });
     return rows;
   }
 
   function render(el,notes,bpm,onEdit,mode,options) {
     var drums=mode==='percussion';
-    engrave(el,[score(notes,bpm,drums,null,clefChoice(options,'solo'))],bpm,onEdit,drums,options);
+    engrave(el,[score(notes,bpm,drums,null,clefChoice(options,'solo'),true)],bpm,onEdit,drums,options);
   }
   function duet(el,voice,guitar,bpm,onEdit,options) {
     multi(el,duetTracks(voice,guitar),bpm,onEdit,options);
   }
   function multi(el,tracks,bpm,onEdit,options) {
     if(tracks.length===1)return render(el,tracks[0].notes,bpm,onEdit,tracks[0].mode,soloOptions(tracks[0],options));
-    engrave(el,aligned(tracks,bpm,options),bpm,onEdit,false,options,tracks);
+    engrave(el,aligned(tracks,bpm,options,true),bpm,onEdit,false,options,tracks);
   }
   // Labels are in screen coordinates so a dense bar can shrink without
   // turning the part names into tiny print. Keep full text in the ARIA label.
@@ -438,7 +430,7 @@
     var names=multi?tracks.map(trackName):[labeled?trackName(options,0):'Note'];
     var groups=parts.map(function(){return [];});
     rows.forEach(function(r,ri) {
-      var w=r.width, scale=width/w, upper;
+      var w=r.width, scale=width/r.paper, upper;
       parts.forEach(function(bars,k) {
         var limits=r.bounds[k], hits=multi?tracks[k].mode==='percussion':drums;
         var y=top+(multi ? (k?16:ri?25:27) : ri?9:26)-limits.lo*scale;
@@ -456,34 +448,35 @@
         else if (ri && !k && multi) staff+=text(width-28,y+limits.lo*scale-5,r.bars[0].i+1,10);
         else if (ri && !k) base+=text(3,-7,r.bars[0].i+1,10);
         r.bars.forEach(function(m) {
-          var b=bars[m.i], x=m.left, end=m.end;
-          if (m.first || b.change) {
-            base+=hits ? g(x+6,0,path('M7 9H13V31H7ZM18 9H24V31H18Z')) :
-              clefSymbol(x+6,b.bass,multi?tracks[k].id:'solo',onClef,names[k]);
+          var b=bars[m.i], end=m.end;
+          if (m.first) {
+            base+=hits ? g(m.clef+6,0,path('M7 9H13V31H7ZM18 9H24V31H18Z')) :
+              clefSymbol(m.clef+6,b.bass,multi?tracks[k].id:'solo',onClef,names[k]);
           }
-          if (!m.i) base+=g(x+42,1,four+g(0,20,four));
-          x+=m.lead;
+          if (!m.i) base+=g(m.clef+42,1,four+g(0,20,four));
           b.items.forEach(function(a,i) {
+            var squeeze=a.stretch<1?' scale('+a.stretch+' 1)':'';
             // Keep every time slot for alignment. Only draw a rest when requested.
             if (!a.p) {
-              if (api.showAllRests) base+='<g class="rest">'+g(a.x,0,rest(a))+'</g>';
+              if (api.showAllRests) base+='<g class="rest">'+g(a.x,0,rest(a),squeeze)+'</g>';
               return;
             }
             var p=a.p, next=b.items[i+1], id=a.id;
-            var group=g(a.x,0,note(a));
+            var group=g(a.x,0,note(a),squeeze);
             var dir=a.up ? 1:-1;
             if (a.to) {
-              var over=!next && !bars[m.i+1].lead;
-              group+=tie(a.x+4,next ? next.x-4:over ? end+8:end-1,a.y,a.up);
+              var over=!next && !bars[m.i+1].first;
+              group+=tie(a.x+4,next ? next.x-4:over ? bars[m.i+1].items[0].x-4:end-1,a.y,a.up);
             }
-            if (a.from && !i && m.lead) group+=tie(x-3,a.x-4,a.y,a.up);
+            if (a.from && !i && m.first) group+=tie(m.music-3,a.x-4,a.y,a.up);
             a.beams.forEach(function(kind,l) {
               if (kind==='end') return;
-              var dx=kind==='backward hook' ? -8 : kind==='forward hook' ? 8 : next.x-a.x;
+              var stem=a.x+dir*5.6*a.stretch;
+              var to=kind==='backward hook' ? stem-8 : kind==='forward hook' ? stem+8 : next.x+dir*5.6*next.stretch;
               var dy=kind.indexOf('hook')>=0 ? 0 : next.tip-a.tip;
-              base+=line(a.x+dir*5.6,a.tip+dir*(l*7+2),a.x+dir*5.6+dx,a.tip+dir*(l*7+2)+dy,4.2);
+              base+=line(stem,a.tip+dir*(l*7+2),to,a.tip+dir*(l*7+2)+dy,4.2);
             });
-            group+=g(a.x,a.y,'<rect x="-10" y="-19" width="21" height="38" fill="transparent" data-units="'+a.len+'"/>');
+            group+=g(a.x,a.y,'<rect x="'+(-a.hit/2)+'" y="-19" width="'+a.hit+'" height="38" fill="transparent" data-units="'+a.len+'"/>');
             if (!groups[k][id]) groups[k][id]={body:'',label:hits?'Hit':p.letter+(p.sharp?' sharp ':'')+p.octave};
             groups[k][id].body+=place(group);
           });

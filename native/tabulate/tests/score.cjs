@@ -2,6 +2,10 @@
 const assert = require('node:assert/strict');
 const Score = require('../web/score.js');
 function note(midi, start, duration) {return {midi, start, duration};}
+function headX(svg,id) {
+  const first=svg.split('id="'+id+'"')[1].split('translate(');
+  return Number(first[2].split(' ')[0]);
+}
 function render(notes, mode, width = 310) {
   const el = {clientWidth:width};
   let edited = -1;
@@ -52,6 +56,22 @@ render(dense,'percussion',265);
 const gapped = [note(60,7,.01),note(60,7.01,.01),note(60,12,.1)];
 assert.match(inspect(gapped,'sheet',3),/<rest measure="yes"/);
 render(gapped,'percussion');
+// Compare the first head of each attack. Irregular starts, accidentals,
+// written durations, line breaks and blank bars must not change the scale.
+for (const mode of ['sheet','percussion']) {
+  for (const width of [310,1140]) {
+    const times=[0,.23,.69,1.38,2,2.23,2.26,2.69,3.38];
+    const notes=times.map((t,i)=>note(i%2?66:65,7+t,i%3?.095:.2));
+    const svg=render(notes,mode,width);
+    const x=i=>headX(svg,'tone'+i);
+    const rate=(x(1)-x(0))/.23;
+    assert.ok(rate>0);
+    times.forEach((t,i)=>{
+      const start=width===310 && i>=4 ? 4 : 0;
+      assert.ok(Math.abs((x(i)-x(start))-(t-times[start])*rate)<1e-6);
+    });
+  }
+}
 // Hidden rests must be absent from the SVG, including full bars, offbeat
 // entrances and silent parts. Every pause still goes into MusicXML.
 {
@@ -123,12 +143,7 @@ for (const width of [260,370,820]) {
   assert.match(parts[0],/<note><rest\/><duration>4<\/duration>/);
   assert.match(parts[1],/<note><pitch><step>E<\/step><octave>2/);
   assert.equal((parts[1].match(/<rest measure="yes"/g)||[]).length,2);
-  // Compare note anchors in the shared staff coordinate system.
-  function x(id) {
-    const first=svg.split('id="'+id+'"')[1].split('translate(');
-    return Number(first[2].split(' ')[0]);
-  }
-  for(let i=0;i<3;i++) assert.equal(x('voice'+i),x('guitar'+(i+2)));
+  for(let i=0;i<3;i++) assert.equal(headX(svg,'voice'+i),headX(svg,'guitar'+(i+2)));
 }
 assert.equal((checkDuet(voice,[],2,310).parts[1].match(/<rest measure="yes"/g)||[]).length,2);
 checkDuet([],guitar,1,310);

@@ -21,6 +21,9 @@ scale in the key you selected.
   for picked notes on a standard six-string guitar. The same pitch has several
   possible fingerings. Tap a number to change its string.
 - **Percussion** follows attacks on one rhythm line. Select it before recording.
+- In sheet music and percussion, twice the horizontal distance between note
+  starts means twice the elapsed time. All parts share the same time scale,
+  including across bar lines and on the last line of a score.
 - The score hides all rest symbols by default. Gaps and empty bars stay blank.
   Turn on **Settings → Show all rests** to see every pause. The preview and
   score update immediately. The preference stays on this device. Playback
@@ -44,8 +47,9 @@ scale in the key you selected.
   it as the recording input and open the web app there. Alternatively use
   **Import**. Keep backing tracks and delay off during initial tests.
 
-The score uses 4/4, a sixteenth-note display grid and twelve equal divisions of
-the octave. Detected note times are retained separately from notation rounding.
+The score uses 4/4 and twelve equal divisions of the octave. Note values and
+MusicXML use a sixteenth-note grid. Horizontal positions use the actual start
+times, including starts between sixteenths.
 Solo melodies cover C2 through E6. Guitar tab starts at E2. Dense chords,
 room reflections, coincident harmonics, distortion and overlapping pitches
 can produce missing, extra or swapped notes. The physical strings, tempo and
