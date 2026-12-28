@@ -12,9 +12,9 @@ os.umask(0o077)
 BASE = Path(os.environ['RUNNER_TEMP'])
 APP = os.environ['TEST_APP']
 CONFIG = {
-    'health': ('0d159a8e2f4897f33646cf1db77d7206f6f08ab9', 51497070766, 17732395914,
-               'ce958dbfd4218d2e98a99b6bf6fc3fe45d1d9147e2d6d5cdbff798fa5b5131a3',
-               'health-unsigned.apk', 'yhwh-health-2', 'com.thedynamiclinker.yhwh.health.mobile', 18,
+    'health': ('df6bbcdf720f6fa233cc761402e228df46db08e0', 52397151592, 18093405312,
+               '470c05383c810724c35f7d1ce4090e14ae5326553b5ffb4189cae1f54b012086',
+               'health-unsigned.apk', 'yhwh-health-2', 'com.thedynamiclinker.yhwh.health.mobile', 22,
                '84d701e4a2c03b2dce1496a2733ba51f662e91d8601574cc72e4a9b8e1461467'),
 }
 sha, run_id, artifact, digest, member, key_name, package, code, cert = CONFIG[APP]
