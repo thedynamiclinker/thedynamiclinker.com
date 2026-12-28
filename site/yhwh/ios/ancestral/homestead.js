@@ -11085,7 +11085,7 @@ window.FarmLife=(()=>{
     return {id:'story:'+k,story:true,name:names[k],sex,appearance:AvatarMaker.namedPreset(k==='susie'?'susie-older':k,sex)};
   }
   function cast(houses){
-    if(visiting||!(role==='jason'&&(profile.story||get('storyFamily'))||profile.story&&['mei','ramya'].includes(role)))return houses;
+    if(visiting||!(role==='jason'&&(profile.story||get('storyFamily'))||profile.story&&['mei','ramya','luna'].includes(role)))return houses;
     const seen=FarmDay.cast(houses.flatMap(h=>h.residents)),result=houses.map(h=>({...h,residents:[...h.residents]}));
     const reserved=result.find(h=>h.id==='home');
     if(!reserved)return houses;
@@ -11801,7 +11801,7 @@ window.FarmScore=(()=>{
     master.connect(silk);silk.connect(ac.destination);
     ac.onstatechange=()=>{if(ac.state==='running')pump();};
   }
-  function bus(piece){
+  function bus(piece,index=0){
     const output=ac.createGain();output.gain.value=0;output.connect(master);
     const lanes=[-.58,-.27,0,.26,.53].map(pan=>{
       const channel=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();
@@ -11820,7 +11820,7 @@ window.FarmScore=(()=>{
       send.connect(returnPath);returnPath.connect(level);level.connect(output);
       return level;
     });
-    const song={piece,output,lanes,taps,live:new Set(),index:0,next:ac.currentTime+.055};
+    const song={piece,output,lanes,taps,live:new Set(),index,next:ac.currentTime+.055};
     ramp(output.gain,1,.36);
     return song;
   }
@@ -11857,6 +11857,11 @@ window.FarmScore=(()=>{
     let n=1;
     while(i+n<row.length&&row[i+n]==='-')n++;
     return n;
+  }
+  function beatLength(p,index){
+    const bar=Math.floor(index/p.meter),fraction=(index%p.meter)/p.meter;
+    const ritard=bar===47?1+.31*fraction:bar%16===15?1+.115*fraction:1;
+    return 60/p.tempo*ritard;
   }
   // Three passes. The first introduces the tune, the middle hands it to a
   // second player against a written reply. The last starts in the
@@ -12287,8 +12292,8 @@ window.FarmScore=(()=>{
       }
       if(b%4===3&&i===m-2&&!quiet)beat('bell',root+12+h[1],1.94,.046,4,.08);
     }
-    const ritard=bar===47?1+.31*i/m:b===15?1+.115*i/m:1;
-    song.next+=unit*ritard;song.index=(song.index+1)%(m*48);
+    song.next+=beatLength(p,song.index);song.index=(song.index+1)%(m*48);
+    if(!song.index)song.wrapAt=song.next;
   }
 
   // The transport schedules a short way ahead on the audio clock. A slow
@@ -12418,7 +12423,7 @@ window.FarmScore=(()=>{
     if(time.minutes<480)return 'west';
     return 'road';
   }
-  function sync(gesture=false){
+  function sync(gesture=false,index=0){
     scene=route();
     if(!playing||time.lightsOut||away||document.hidden||!scene||!prefs().enabled){
       if(ac)hush();
@@ -12438,7 +12443,7 @@ window.FarmScore=(()=>{
         return;
       }
       if(performanceBus)release(performanceBus,false);
-      performanceBus=bus(pieces[scene]);
+      performanceBus=bus(pieces[scene],index);
       adjust();pump();
     }catch{
       available=false;
@@ -12471,132 +12476,304 @@ window.FarmScore=(()=>{
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch,{once:true});
   else watch();
 
+  // Small record sleeves share a horizon and a palette with the player.
+  // The light, sky and little details vary from one arrangement to the next.
+  const sleeveColors=[
+    ['#393267','#a25375','#ef8565','#ffd48a','#502e57','#292042','#191b36'],
+    ['#28377d','#5269ae','#67aabe','#b6ece4','#365c84','#253963','#1c2144'],
+    ['#3c2458','#67407f','#b36799','#fdad8f','#603969','#382958','#221d3b'],
+    ['#275979','#408d9c','#93cfa2','#fedb8a','#42786d','#225559','#152e42'],
+    ['#533758','#a94362','#e37059','#f8b257','#64334b','#39253e','#211c35']
+  ];
+  function sleeve(canvas,id){
+    const {rect:r,ellipse:e,poly:f}=FarmArt.brush(canvas.getContext('2d'));
+    const seed=Object.keys(pieces).indexOf(id),noise=i=>FarmArt.noise(i,seed);
+    const sea='west bottles thursdays teacup updraft chalk unwritten starfish tideline daywater ferryride silt shards torrent columns brasswater minutehand coast'.split(' ').includes(id);
+    const town='town trial gear sparks class brass platform afterhours noon crossing bankholiday turnstile outlet aisles till yardbell'.split(' ').includes(id);
+    const snow=['snow','december','lanterns','dawnwatch'].includes(id);
+    const palette=sleeveColors[snow?1:seed%5];
+    const [top,mid,glow,sun,haze,hill,ink]=palette,cream='#fff3b5';
+    for(const [y,c] of [[0,top],[12,mid+'40'],[17,mid+'70'],[22,mid],[29,glow+'68'],[34,glow+'9e'],[39,glow],[46,sun+'85'],[51,sun]])r(0,y,144,96-y,c);
+    const sx=101+noise(70)%20;
+    e(sx,34,22,22,sun+'20');e(sx,34,17,17,sun+'50');e(sx,34,13,13,cream);
+    if(seed%4===1)e(sx-4,30,11,11,mid);
+    for(let i=0;i<90;i++){
+      const x=noise(i)%144,y=noise(i+918)%30;
+      r(x,y,1,1,i%3?cream+'8f':cream);if(!i||i%29===0){r(x-1,y,3,1,cream);r(x,y-1,1,3,cream);}
+    }
+    for(let i=0;i<6;i++){
+      const x=noise(i+5)%144,y=25+noise(i+31)%20;
+      r(x-13,y,26,1,sun);r(x-4,y-1,10,1,sun);r(x+5,y+2,14,1,cream+'99');
+    }
+    for(let j=0;j<2;j++)for(let x=0;x<144;x++){
+      const y=44+j*9+Math.round(7*Math.sin(x/16+j*2+seed)+4*Math.cos(x/10))+noise((x>>2)+j)%3;
+      r(x,y,1,96-y,j?hill:haze);
+    }
+    function fir(x,y,h){
+      r(x-1,y-h+3,2,h,ink);
+      for(let j=1;j<=3;j++){
+        const u=y-h+(j-1)*h/5,b=Math.floor(j*h/11),v=Math.round(u+h*.39);
+        f([[x,Math.round(u)],[x-b,v],[x+b+1,v]],ink);
+        if(snow)f([[x,Math.round(u)],[x-b+1,v-1],[x,v-4]],'#b2d5e6');
+      }
+    }
+    if(town){
+      for(let x=0;x<144;x+=12){
+        const y=32+noise(x)%25;
+        r(x,y,11,70-y,hill);r(x+3,y-4,4,4,hill);
+        for(let i=0;i<7;i++)for(let k=0;k<2;k++)
+          r(x+2+k*4,y+3+i*5,2,3,noise(x+3*i+k)%3?haze:sun);
+      }
+      r(59,27,14,49,hill);r(61,23,10,5,hill);r(64,14,3,10,hill);
+      for(let i=0;i<3;i++)r(61+i*4,28,1,39,sun);
+    }
+    if(sea||town){
+      r(0,62,144,34,hill);r(0,62,144,2,glow);
+      for(let i=0;i<162;i++){
+        const x=noise(i+10)%144,y=63+noise(i)%33;
+        r(x,y,1+i%9,1,Math.abs(x-sx)<10?(i%2?sun:cream):i%3?haze:ink);
+      }
+    }
+    if(sea){
+      f([[0,59],[27,60],[43,72],[60,75],[71,83],[0,91]],ink);
+      f([[28,31],[36,31],[41,72],[23,72]],ink);r(29,34,6,30,cream);
+      r(28,47,8,7,glow);r(27,56,10,11,cream);
+      r(24,27,16,8,ink);r(27,28,10,5,sun);r(25,25,14,2,ink);r(30,22,4,3,ink);
+      f([[37,30],[100,20],[100,40]],cream+'36');
+      f([[85,65],[94,53],[94,65]],cream);r(84,66,15,2,ink);
+    }else if(!town){
+      for(let i=0;i<22;i++)fir(i*7,69,8+noise(i+34)%22);
+      f([[0,70],[33,63],[65,66],[130,89],[144,89],[144,96],[0,96]],ink);
+      // A light through the kitchen window, a plume of smoke and a path.
+      r(39,45,27,22,hill);r(38,52,30,16,ink);r(43,33,5,18,ink);
+      for(let j=0;j<4;j++)e(45-j*2,30-j*3,2+j,1+j%2,cream+'85');
+      f([[31,53],[52,35],[74,53]],ink);f([[40,51],[52,40],[65,51]],haze);
+      r(50,45,5,5,sun);r(52,45,1,5,ink);
+      for(const x of [41,58]){
+        r(x,55,7,7,sun);r(x+1,56,5,5,cream);r(x+3,55,1,7,ink);r(x,58,7,1,ink);
+      }
+      r(50,55,6,13,glow);r(51,55,4,9,sun);
+      f([[50,68],[57,68],[76,75],[62,81],[92,96],[57,96],[46,81],[67,75]],haze);
+      for(let j=0;j<17;j++)r(52+noise(j)%39,71+noise(j+80)%23,2,1,sun+'99');
+    }
+    for(const x of [3,15,132,141])fir(x,96,31+noise(x)%36);
+    for(let i=0;i<68;i++){
+      const x=noise(i+234)%144,y=80+noise(i+72)%18;
+      if(x<39||x>108){r(x,y,2,16,ink);r(x,y-1,2,2,i%3?haze:glow);}
+    }
+    if(snow)for(let j=0;j<160;j++)r(noise(j)%144,noise(j+7)%96,1,1,cream);
+    return palette;
+  }
+
+  // A beat index is the scheduler's next note. Convert it to a listening
+  // position using the actual audio clock, including the slowed cadences.
+  function timeline(p){
+    const points=[0];
+    for(let i=0;i<48*p.meter;i++)points.push(points.at(-1)+beatLength(p,i));
+    return points;
+  }
   function listen(){
-    const {show,canvas,fine,text,animate,group,actions}=FarmPage;
-    const {enabled,quiet}=prefs(),track=pieces[route()]||pieces.road;
     const ids=Object.keys(pieces);
-    function change(changes){
-      FarmLife.set('score',{enabled,quiet,...changes});
-      sync(true);adjust();listen();
+    const liked=FarmLife.get('scoreLikes',[]);
+    const hearts=new Set(Array.isArray(liked)?liked.filter(id=>ids.includes(id)):[]);
+    let current=pieces[route()]||pieces.road,points=timeline(current),hold=0;
+    let favorites=false,queue=ids,library=false,moving=false,repeat=false;
+    const icon={
+      play:'M6 3v18l15-9Z',pause:'M5 4h5v16H5zm9 0h5v16h-5z',
+      prev:'M4 4h3v16H4zm16 0L7 12l13 8Z',next:'M20 4h-3v16h3zM4 4l13 8-13 8Z',
+      heart:'M12 21 3 12Q-1 5 6 3Q10 2 12 6Q14 2 18 3Q25 5 21 12Z',
+      quiet:'M3 9h4l6-5v16l-6-5H3Z M16 8q4 4 0 8',volume:'M3 9h4l6-5v16l-6-5H3Z M16 8q4 4 0 8M19 5q7 7 0 14',
+      world:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3q-8 9 0 18q8-9 0-18Z',
+      list:'M3 4v16M8 4v16M13 4v16M17 4l4 16',
+      loop:'M4 11V9q0-3 3-3h12l-3-3m3 3-3 3M20 13v2q0 3-3 3H5l3 3m-3-3 3-3',
+      search:'M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0M15 15l6 6',
+      notes:'M8 18a3 2 0 1 0-6 0a3 2 0 1 0 6 0V6l13-3v12a3 2 0 1 0-6 0a3 2 0 1 0 6 0',
+      back:'M10 5l-7 7 7 7M4 12h17'
+    };
+    function glyph(id,fill=false){
+      const solid=fill||['play','pause','prev','next'].includes(id);
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icon[id]+'" fill="'+(solid?'currentColor':'none')+
+        '" stroke="currentColor" stroke-width="'+(solid?1:2)+'" stroke-linejoin="round" stroke-linecap="round"/></svg>';
     }
-    function select(id){
-      preview=id;change({enabled:true});
+    const button=(action,label,shape,caption='')=>'<button type="button" data-choice="score-'+action+
+      '" aria-label="'+label+'" title="'+label+'">'+glyph(shape)+caption+'</button>';
+    const root=FarmPage.show('Music',
+      '<div class="mix"><section class="mix-player">'+
+      '<canvas width="144" height="96" class="mix-art" aria-hidden="true"></canvas>'+
+      '<div class="mix-meta"><div aria-live="polite"><h3></h3><span></span></div>'+
+      button('heart','Add to favorites','heart')+'</div>'+
+      '<div class="mix-time"><span></span><input type="range" aria-label="Playback position" min="0" step="0.1"><span></span></div>'+
+      '<div class="mix-transport">'+button('quiet','Quiet volume','volume')+
+       button('previous','Previous track','prev')+button('switch','Play','play')+
+       button('next','Next track','next')+button('repeat','Repeat track','loop')+'</div>'+
+      '<div class="mix-modes">'+button('list','Open library','list','Library')+
+      button('auto','Follow the world','world','Follow world')+'</div>'+
+      '<div class="mix-status"></div></section>'+
+      '<section class="mix-library" hidden><div class="mix-find">'+glyph('search')+
+      '<input type="search" autocapitalize="off" autocomplete="off" aria-label="Find music by title or place" placeholder="Title, place or instrument"></div>'+
+      '<div class="mix-filters">'+button('all','All tracks','list','All')+
+       button('liked','Favorites','heart','Favorites')+'</div><div class="mix-list"></div>'+
+       '<div class="mix-bar">'+button('back','Back to player','back')+
+       '<button type="button" data-choice="score-now"><b></b><small></small></button>'+
+       button('toggle','Play','play')+'</div></section></div>',[],'score');
+    const find=s=>root.querySelector(s),choice=key=>find('[data-choice=score-'+key+']');
+    const artwork=find('.mix-art'),seek=find('.mix-time input'),search=find('input[type=search]'),list=find('.mix-list');
+    const secs=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+    const set=(key,action)=>choice(key).onclick=action;
+    const label=(key,title)=>{choice(key).title=title;choice(key).setAttribute('aria-label',title);};
+    const pressed=(key,value)=>choice(key).setAttribute('aria-pressed',String(value));
+    const player=find('.mix-player'),shelf=find('.mix-library');
+    const position=()=>{
+      if(!performanceBus||performanceBus.piece!==current)return hold;
+      const {next,index,wrapAt}=performanceBus;
+      if(!index&&!wrapAt)return 0;
+      return Math.min(points.at(-1),Math.max(0,(index?points[index]:points.at(-1))+ac.currentTime-next));
+    };
+    function meter(seconds){
+      const elapsed=find('.mix-time span');
+      if(elapsed.textContent!==secs(seconds))elapsed.textContent=secs(seconds);
+      seek.value=seconds;seek.style.setProperty('--progress',100*seconds/points.at(-1)+'%');
+      seek.setAttribute('aria-valuetext',secs(seconds)+' of '+secs(points.at(-1)));
     }
-    const silent=time.lightsOut?'Lights out. The music will wait until morning.':
-      !available?'Audio is unavailable on this device.':
-      enabled?preview?'Listening here. Close to follow the world again.':'Music follows the places you visit.':
-      'Music is off. It only plays in the game.';
-    const root=show('The listening room',canvas(160,55,'Notes rising from a lamplit house on the hill')+
-      '<b>'+esc(track.title)+'</b>'+fine(track.where+' · '+ids.length+' original pieces')+text(silent),[
-        ['Listen to a piece',catalog,'score-list'],
-        group('Sound',[
-          [enabled?'Mute music':'Turn music on',()=>change({enabled:!enabled}),'score-switch'],
-          [quiet?'Volume · quiet   ›   regular':'Volume · regular   ›   quiet',()=>change({quiet:!quiet}),'score-quiet']
-        ],(enabled?'Music on':'Music off')+' · '+(quiet?'Quiet':'Regular volume')),
-        FarmLife.household&&window.FarmHomeSong&&['After the Oh','home-song-table','home-song','A tune that begins at the kitchen table.'],
-        preview&&['Follow the world',()=>select(''),'score-auto']
-      ],'score');
-    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    animate(root,({rect:r,ellipse:e,poly:f},j)=>{
-      const n=enabled&&!time.lightsOut?j:0;
-      for(let i=0;i<5;i++)r(0,i*11,160,11,['#212441','#39355f','#704c71','#c17471','#eca466'][i]);
-      for(let i=0;i<52;i++){
-        const x=FarmArt.noise(i,6)%160,y=FarmArt.noise(i,2)%32;
-        r(x,y,(i+n)%25===0?2:1,1,'#ead6a7');
+    function render(){
+      const {enabled,quiet}=prefs();
+      const [top,mid]=sleeve(artwork,current.id);
+      modal.style.setProperty('--mix-sky',top);modal.style.setProperty('--mix-glow',mid);
+      find('.mix-meta h3').textContent=find('.mix-bar b').textContent=current.title;
+      find('.mix-meta span').textContent=find('.mix-bar small').textContent=current.where;
+      find('.mix-time span:last-child').textContent=secs(points.at(-1));
+      seek.max=points.at(-1);meter(position());
+      for(const id of ['switch','toggle']){
+        choice(id).innerHTML=glyph(enabled?'pause':'play');label(id,enabled?'Pause':'Play');
       }
-      e(135,13,9,9,'#ffe5a8');e(131,11,8,9,'#39355f');
-      for(let x=0;x<160;x++){
-        const y=Math.floor(40+Math.sin(x/13)*4+Math.cos(x/27)*4);
-        r(x,y,1,55-y,'#373350');r(x,43+Math.cos(x/17)*4,1,21,'#212039');
+      pressed('quiet',quiet);label('quiet',quiet?'Restore regular volume':'Quiet volume');
+      choice('quiet').innerHTML=glyph(quiet?'quiet':'volume');
+      pressed('auto',!preview);pressed('repeat',repeat);
+      pressed('heart',hearts.has(current.id));
+      choice('heart').innerHTML=glyph('heart',hearts.has(current.id));
+      label('heart',hearts.has(current.id)?'Remove from favorites':'Add to favorites');
+      find('.mix-status').textContent=!available?'Sound is unavailable on this device.':
+        time.lightsOut?'Music resumes in the morning.':!route()?'A quiet moment.':
+        preview?'Close to follow the world again.':'Music changes as you travel.';
+      if(library)tracks();
+    }
+    function select(id,autoplay=true){
+      preview=id;
+      current=pieces[id]||pieces[route()]||pieces.road;
+      points=timeline(current);hold=0;
+      if(autoplay&&!prefs().enabled)FarmLife.set('score',{...prefs(),enabled:true});
+      if(performanceBus?.piece===current){
+        release(performanceBus,true);performanceBus=null;
       }
-      for(const x of [6,12,19,111,117,141,149,155]){
-        const h=18+FarmArt.noise(x,4)%16;
-        f([[x,53-h],[x-8,50],[x+8,50]],'#171d31');
+      sync(true);render();
+    }
+    function skip(by){
+      const at=queue.indexOf(current.id);
+      select(queue[(Math.max(0,at)+by+queue.length)%queue.length]);
+    }
+    function toggle(){
+      const {enabled}=prefs();
+      if(enabled)hold=position();
+      FarmLife.set('score',{...prefs(),enabled:!enabled});
+      sync(true,beat(hold));render();
+    }
+    function favorite(id){
+      if(hearts.has(id))hearts.delete(id);else hearts.add(id);
+      FarmLife.set('scoreLikes',[...hearts]);render();
+    }
+    const beat=seconds=>Math.max(0,Math.min(points.length-2,points.findLastIndex(t=>t<=seconds)));
+    seek.oninput=()=>{moving=true;meter(Number(seek.value));};
+    seek.onchange=()=>{
+      moving=false;hold=Number(seek.value);
+      if(performanceBus){
+        release(performanceBus,true);performanceBus=null;sync(true,beat(hold));
       }
-      r(31,32,30,17,'#493247');r(40,19,4,11,'#39283c');
-      f([[26,34],[46,19],[66,34]],'#1d2035');
-      for(const x of [34,49]){r(x,36,8,8,'#f6ad54');r(x+3,36,1,8,'#473145');r(x,39,8,1,'#473145');}
-      for(let i=0;i<6;i++){
-        const d=(n+i*11)%66,x=46+d*1.2,y=22-13*Math.sin(d/31)+Math.cos((d+i)/5)*4;
-        e(x,y,2,1,'#ffde95');r(x+1,y-6,1,7,'#ffde95');
-        if(i%3===1)r(x+2,y-5,2,2,'#ffde95');
-      }
-    },reduced||!enabled?0:147);
-    function catalog(){
-      // Keep one copy of each recording. A new score stays reachable even
-      // before somebody files it in the room where it was first heard.
-      const left=new Set(ids);
-      const song=id=>[pieces[id].title,()=>select(id),'cue-'+id,pieces[id].where];
-      const record=(label,keys)=>group(label,keys.split(' ').filter(id=>left.delete(id)).map(song));
-      const shelves=[
-        group('The homestead',[
-          group('Under our roof',[
-            record('Homestead Lane','road hook night'),
-            record('Mei and Ramya','arms mornings orange shuttle'),
-            record('Through Luna’s eyes','chair letter papertrain'),
-            record('On the couch','cushion windowsill paws')
-          ]),
-          group('Visiting family',[
-            record('Mark & Susie’s','band secondCup december'),
-            record('On the road','backroad west snow lamps'),
-            record('Together again','wheel orchard swaptable supperbell')
-          ]),
-          group('Up the stairs',[
-            record('Moving the piano','upright hoist castors fourhands'),
-            record('Near the window','stairlight windowlight dawnwatch'),
-            record('After dark','nightwire elevenseconds sleepwalker')
-          ])
-        ],'Family, visits and evenings at home'),
-        group('In town',[
-          group('Station Row',[
-            record('Along the tracks','platform greenway afterhours moontide'),
-            record('The market and fair','yardbell turnstile bankholiday'),
-            record('At the pictures','paperback outofframe pawprints tealeaves')
-          ]),
-          group('Main Street',[
-            record('At the counter','town outlet ladle'),
-            record('Halfway Grocery','aisles porchlight till'),
-            record('Jing’s neighborhood','blueGlass forest noon'),
-            record('With friends','handrail puddles sparrows crossing')
-          ]),
-          group('The school and library',[
-            record('Before and after class','trial class brass spool'),
-            record('Making things','gear sparks reach'),
-            record('Between the pages','ink imprint edges')
-          ])
-        ],'Station Row, Main Street and school'),
-        group('Farther away',[
-          group('Excursions',[
-            record('Bus stops and dining cars','busfare picnic thursdays ferryride'),
-            record('On the coast','unwritten chalk tideline'),
-            record('Across time','else lanterns receiver')
-          ]),
-          group('Above and below',[
-            record('The Upstairs Ocean','updraft starfish columns'),
-            record('Sea crossings','brasswater daywater teacup bottles'),
-            record('The Lower River','silt shards torrent')
-          ]),
-          group('Hills and workshops',[
-            record('Learning to write','signalhill signs'),
-            record('Measuring the night','calipers waterwheel minutehand')
-          ])
-        ],'Excursions, the Upstairs Ocean and other worlds')
-      ];
-      if(left.size)shelves[2].ways.push(group('New recordings',Array.from(left,song)));
-      const back=['‹ Listening room',listen,'score-back'];
-      const panel=show('Choose a piece',
-        '<input type="text" aria-label="Find music by title or place" placeholder="Title or place" autocomplete="off">'+
-        fine('Tap a title to listen. This also turns on music for the farm.'),
-        [...shelves,back],'score');
-      const search=panel.querySelector('input'),list=panel.querySelector('.life-actions');
-      search.oninput=()=>{
-        const q=search.value.trim().toLowerCase();
-        const matches=ids.filter(id=>(pieces[id].title+' '+pieces[id].where).toLowerCase().includes(q));
-        list.replaceChildren();
-        const results=matches.length?matches.map(song):[['No matches · Clear search',()=>{search.value='';search.oninput();}]];
-        actions([...(q?results:shelves),back],list);
+    };
+    seek.onpointercancel=()=>{moving=false;};
+    set('switch',toggle);set('toggle',toggle);
+    set('next',()=>skip(1));set('previous',()=>skip(-1));
+    set('quiet',()=>{FarmLife.set('score',{...prefs(),quiet:!prefs().quiet});adjust();render();});
+    set('auto',()=>{queue=ids;repeat=false;select('',false);});
+    set('repeat',()=>{repeat=!repeat;if(repeat&&!preview)preview=current.id;render();});
+    set('heart',()=>favorite(current.id));
+    function libraryMode(show){
+      library=show;player.hidden=show;shelf.hidden=!show;
+      document.getElementById('modal-title').textContent=show?'Library':'Music';
+      modal.scrollTop=0;
+      if(show){search.value='';favorites=false;tracks();list.scrollTop=0;}
+      else list.replaceChildren();
+    }
+    set('list',()=>libraryMode(true));set('back',()=>libraryMode(false));set('now',()=>libraryMode(false));
+    set('all',()=>{favorites=false;tracks();});set('liked',()=>{favorites=true;tracks();});
+    // Keep album art while browsing and searching. The whole cache leaves
+    // with this sheet, including every offscreen row.
+    const cache=new Map();
+    function trackRow(id){
+      if(cache.has(id))return cache.get(id);
+      const {title,where}=pieces[id],row=document.createElement('div');
+      row.className='mix-row';
+      row.innerHTML='<button type="button" class="mix-cue" data-choice="cue-'+id+'">'+
+        '<canvas width="144" height="96" aria-hidden="true"></canvas><span><b>'+esc(title)+'</b><small>'+esc(where)+
+        '</small></span></button><button type="button" class="mix-like"></button>';
+      row.firstChild.onclick=()=>{
+        queue=favorites?ids.filter(key=>hearts.has(key)):ids;
+        libraryMode(false);select(id);
       };
+      row.lastChild.onclick=()=>favorite(id);
+      sleeve(row.querySelector('canvas'),id);
+      cache.set(id,row);
+      return row;
     }
+    function tracks(){
+      const query=search.value.trim().toLowerCase();
+      const rows=ids.filter(id=>{
+        const {title,where,voices}=pieces[id];
+        return (!favorites||hearts.has(id))&&[title,where,...voices].join(' ').toLowerCase().includes(query);
+      });
+      pressed('all',!favorites);pressed('liked',favorites);
+      const at=list.scrollTop;
+      list.replaceChildren();
+      for(const id of rows){
+        const row=trackRow(id),saved=hearts.has(id),button=row.lastChild;
+        row.firstChild.setAttribute('aria-current',String(id===current.id));
+        if(button.getAttribute('aria-pressed')!==String(saved)){
+          button.setAttribute('aria-label',(saved?'Remove from favorites':'Add to favorites')+' · '+pieces[id].title);
+          button.setAttribute('aria-pressed',String(saved));
+          button.innerHTML=glyph('heart',saved);
+        }
+        list.append(row);
+      }
+      if(!rows.length){
+        const clear=document.createElement('button');clear.type='button';clear.className='mix-none';
+        clear.textContent=query?'No matches · Clear search':'Heart a track to save it here. See all tracks';
+        clear.onclick=()=>{if(query)search.value='';else favorites=false;tracks();};
+        list.append(clear);
+      }
+      list.scrollTop=at;
+    }
+    search.oninput=()=>{tracks();list.scrollTop=0;};
+    if(FarmLife.household&&window.FarmHomeSong){
+      const song=document.createElement('button');song.type='button';song.dataset.choice='home-song';
+      song.className='mix-home';song.innerHTML=glyph('notes')+'After the Oh · At the kitchen table';
+      song.onclick=()=>FarmLife.open('home-song-table');
+      player.append(song);
+    }
+    render();
+    function tick(){
+      if(!root.isConnected||!modal.open)return;
+      const song=performanceBus;
+      if(!moving&&song&&song.piece===current){
+        if(song.wrapAt&&ac.currentTime>=song.wrapAt){
+          song.wrapAt=0;
+          if(preview&&!repeat&&queue.length>1)skip(1);
+        }
+        if(!library)meter(position());
+      }else if(!preview&&song&&song.piece!==current){
+        current=song.piece;points=timeline(current);hold=0;render();
+      }
+      setTimeout(tick,250);
+    }
+    tick();
   }
   // A little wordless voice like the short sampled greetings on a cartridge.
   let lastLine=-1;
@@ -24997,7 +25174,7 @@ window.FarmFamilyHistory=(()=>{
     return '';
   }
   const portraits={
-    father:['梅松林？','Male',1964,2,'#e7ac81',2,'#347186',3],
+    father:['梅松林','Male',1964,2,'#e7ac81',2,'#347186',3],
     mother:['钟立民','Female',1967,6,'#edb583',9,'#b74254',0],
     satish:['Satish','Male',1969,8,'#af6946',3,'#538fb5',2],
     roopa:['Roopa','Female',1973,11,'#bd7956',10,'#be3e67',0],
@@ -25096,9 +25273,8 @@ window.FarmFamilyHistory=(()=>{
     }
     return cast;
   }
-  // Keep the default family books as the players left them. These figures
-  // are available under "Add someone I know". The book saves only a name
-  // and role. Re-read the address each time the player opens a page.
+  // Jason's family book and the optional directory use the same identities.
+  // Re-read the address each time the player opens a page.
   function connections(){
     const relatives=['mother','father','roopa','satish'].map(k=>({id:'history:'+k,name:portraits[k][0]}));
     const dogs=Object.values(FarmDogs.records).map(d=>({id:'dog:'+d.key,name:d.name}));
@@ -25113,6 +25289,10 @@ window.FarmFamilyHistory=(()=>{
       return {door,person:FarmDogs.actor(key,t),note:door===FarmDogs.pasture?'At Grandma’s farm':''};
     }
     const key=id.replace(/^history:/,'');
+    if(day>=19900101&&day<19970101){
+      if(key==='sheila')return null;
+      if(['scott','susie','jason'].includes(key))return {door:'neighbor-scott',note:'5005 Pine Street'};
+    }
     let door=residence(key,t,day);
     if(door===null)return null;
     if(key==='mother'||key==='father')door='beijing-home';
@@ -29325,13 +29505,14 @@ window.FarmNotes=(()=>{
 
 ;
 /* farm-devices.js */
-/* The phones on the farm are props with local lives of their own. No calls,
-   contacts or messages here reach the real phone, inbox or another player.
-   The owner's notebook also opens their separate account drawer. */
+/* Real device tools are confined to the player's own phone. Borrowed
+   phones still show only the character's story and imaginary contacts. */
 'use strict';
 window.FarmDevices=(()=>{
   const {group,arrange,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
+    camera:['Camera','#335773'],gpt:['GPT','#177864'],record:['Record','#a43f4b'],
+    updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],keys:['Keys','#77568c'],
     globe:['Globe','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
     contacts:['Contacts','#197961'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
     field:['Bag','#a66d38'],saves:['Saves','#58558c'],watch:['Clock','#834361'],
@@ -29348,6 +29529,9 @@ window.FarmDevices=(()=>{
     ramya:['family','proofs','desk','thoughts','news','work','photos','music','notes']
   };
   const icons={
+    gpt:['..********..','.**********.','**........**','**.*.**.*.**','**........**','.**********.','..****......','..**........','..*.........'],
+    updates:['.....**.....','.....**.....','..*..**..*..','..********..','...******...','....****....','*....**....*','*..........*','************'],
+    keys:['..***.......','.**.**......','**...**.....','**...*******','.**.**..*.*.','..***...*.*.','...........*'],
     contacts:['************','*..........*','*.***.****.*','*.***......*','*.....***..*','*****......*','*****.****.*','*..........*','************'],
     voicemail:['.***....***.','*...*..*...*','*...*..*...*','*...*..*...*','.**********.','............','............','..********..'],
     field:['....****....','...*....*...','.**********.','.**......**.','***.****.***','***......***','***.****.***','.**......**.','.**********.'],
@@ -29371,7 +29555,12 @@ window.FarmDevices=(()=>{
     r(2,1,14,16,'#172336');r(1,3,16,12,'#172336');r(2,1,14,15,color);r(1,3,16,11,color);
     r(3,1,12,1,'#ffffff66');r(3,15,12,1,'#00000030');
     const pattern=icons[id]||icons[({messages:'family',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
-    if(id==='globe'){e(9,9,6,6,'#b5ece9');e(9,9,5,5,'#3285bc');r(5,6,5,3,'#b2db69');r(8,9,3,4,'#8dcd51');r(12,7,2,4,'#b2db69');}
+    if(id==='camera'){
+      r(3,6,12,7,'#fff7d2');r(5,4,5,2,'#fff7d2');e(9,9,3,3,'#122438');e(9,9,2,2,'#6eabc4');r(8,8,2,1,'#fff');
+      r(13,6,1,1,'#ee7d4a');
+    }else if(id==='record'){e(9,8,5,5,'#ffefc2');e(9,8,4,4,color);e(9,8,2,2,'#fff6d7');}
+    else if(id==='videos'){for(let i=0;i<8;i++)r(8-i/2,4+i,2+i,1,i%4<2?'#fffad7':'#fead49');r(3,12,12,2,'#fff8da');}
+    else if(id==='globe'){e(9,9,6,6,'#b5ece9');e(9,9,5,5,'#3285bc');r(5,6,5,3,'#b2db69');r(8,9,3,4,'#8dcd51');r(12,7,2,4,'#b2db69');}
     else if(id==='flights'){r(3,8,12,2,'#fff8cb');for(let i=0;i<5;i++)r(7+i,4+i,2,10-i*2,'#fff8cb');r(3,6,2,6,'#ffca5f');}
     else if(id==='cars'){r(3,8,12,4,'#ffda65');r(5,5,8,4,'#fff6ba');r(6,6,6,2,'#427a92');r(4,11,3,3,'#29263a');r(11,11,3,3,'#29263a');}
     else if(id==='shell'){for(let i=0;i<4;i++){r(4+i,5+i,2,1,'#97f6a9');r(4+i,11-i,2,1,'#97f6a9');}r(9,11,5,1,'#fff6bf');}
@@ -29387,7 +29576,8 @@ window.FarmDevices=(()=>{
   }
   function quick(root,ids){
     const dock=document.createElement('div');dock.className='pocket-apps pocket-dock';
-    const actions={shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmPocket.messages,dates:FarmPocket.dates,contacts:FarmCards.book,voicemail:FarmCards.voicemail,roads:()=>FarmGlobe.usa(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
+    const actions={camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
+      keys:()=>FarmFamilyKeys.open(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmPocket.messages,dates:FarmPocket.dates,contacts:FarmCards.book,voicemail:FarmCards.voicemail,roads:()=>FarmGlobe.usa(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
@@ -29396,7 +29586,7 @@ window.FarmDevices=(()=>{
       b.type='button';b.dataset.instrument='true';b.dataset.shortcut=id;
       b.dataset.app=id;
       b.onclick=actions[id];icon.width=icon.height=18;icon.dataset.app=id;appIcon(icon);delete icon.dataset.app;
-      b.append(icon,apps[id][0]+((id==='calls'||id==='voicemail')&&FarmPocket.missed()||id==='messages'&&FarmIV.phone(FarmDay.time())?' •':''));dock.append(b);
+      b.append(icon,apps[id][0]+((id==='calls'||id==='voicemail')&&FarmPocket.missed()||id==='messages'&&FarmIV.phone(FarmDay.time())?' •':''));if(id==='updates'&&window.FarmUpdates?.ready())b.append(' •');dock.append(b);
     }
     root.querySelector('.pocket-status').after(dock);
   }
@@ -29424,7 +29614,8 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
-    quick(root,['calls','messages','contacts','roads','dates','notes',id==='jason'?'pocket':'score',get('phoneRooted')===true?'shell':'field','saves','globe','flights','cars']);
+    quick(root,['calls','messages','contacts','roads','camera','gpt','record','updates','score','videos','keys','notes',
+      'dates',get('phoneRooted')===true?'shell':'field','saves','globe','flights','cars',...(id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
     const guide=localGuide();if(guide)return guide();
@@ -31036,15 +31227,15 @@ window.FarmNeighborsArt=(()=>{
     a.sign(x,y,sign,roof);
     if(!sign.includes('+'))return;
     // Leave room for the plus in the pixel font, which only has letters and digits.
-    const mid=x+(sign.startsWith('NASH')?-3:-1);
+    const mid=x+(sign.startsWith('GAGE')?-9:sign.startsWith('NASH')?-3:-1);
     a.r(mid-2,y+6,5,1,cream);a.r(mid,y+4,1,5,cream);
   }
-  function porch(a,x,key,width,t){
+  function porch(a,x,key,width,t,era){
     const {r,e,f,box,line}=a;
     const large=key==='family-nc',half=width/2;
     const [siding,roof,sign]={
-      gage:[teal,plum,'GAGE'],campbell:[blue,mud,'CAMPBELL'],
-      'family-nc':['#d1825a',dark,'MARK + SUSIE'],nash:[sand,teal,'NASH + TAYLOR']
+      gage:[teal,plum,'GAGE + CAMPBELL'],
+      'family-nc':['#d1825a',dark,era.pine?'MARK':'MARK + SUSIE'],nash:[sand,teal,'NASH + TAYLOR']
     }[key];
     const top=large?33:52;
     e(x,108,half+2,6,'#3022394a');
@@ -31065,21 +31256,111 @@ window.FarmNeighborsArt=(()=>{
       pot(a,x+32,110,true,peach);
       if(t.christmas)for(let i=-39;i<=39;i+=6)e(x+i,33,1,2,[red,gold,lime][(i+39)/6%3]);
     }else{
-      for(const u of [-1,1])a.window(x+u*(half-9)-5,74,10,17,t.night);
-      pot(a,x+half-8,109,true,key==='campbell'?peach:gold);
       if(key==='gage'){
-        for(const u of [-24,-14]){e(x+u,104,4,4,ink);e(x+u,104,3,3,siding);}
-        line(x-24,104,x-19,98,cream);line(x-19,98,x-14,104,cream);
-        line(x-14,104,x-16,95,red);r(x-18,95,5,2,ink);r(x-23,97,5,2,ink);
+        for(const side of [-1,1]){
+          const u=x+side*33;
+          a.window(u-12,70,24,23,t.night);
+          for(const j of [-17,12])box(u+j,72,5,20,blue,ink,cream);
+          box(u-13,38,26,14,cream,ink,sand);a.window(u-9,38,18,12,t.night);
+          a.f([[u-17,38],[u,27],[u+17,38]],ink);
+          a.f([[u-13,37],[u,30],[u+13,37]],red);
+        }
+        // Campbell dries prints above Gage’s bicycle.
+        line(x+17,78,x+48,74,plum);
+        for(let i=0;i<3;i++){
+          const u=x+19+i*10,v=78-i;
+          box(u,v,9,11,[peach,cream,gold][i],ink);r(u+3,v-2,2,4,oak);
+          r(u+2,v+6,5,1,plum);r(u+3,v+4,3,2,plum);
+        }
+        for(const u of [-43,-26]){e(x+u,104,6,6,ink);e(x+u,104,5,5,siding);}
+        line(x-43,104,x-35,95,cream);line(x-35,95,x-26,104,cream);
+        line(x-26,104,x-29,92,red);r(x-31,92,6,2,ink);r(x-39,94,6,2,ink);
+        pot(a,x+38,110,true,peach);
+      }else{
+        for(const u of [-1,1])a.window(x+u*(half-9)-5,74,10,17,t.night);
+        pot(a,x+half-8,109,true,gold);
       }
-      if(key==='campbell')for(let i=0;i<3;i++)box(x-13+i*9,43,8,9,[peach,cream,gold][i],ink);
     }
     box(x-9,73,18,36,large?red:oak,ink,sand);box(x-6,77,12,12,t.night?gold:cream);
     r(x,78,1,10,caramel);r(x-5,82,10,1,caramel);r(x+5,95,2,2,gold);
     box(x-13,108,26,5,caramel,ink,sand);box(x-15,112,30,3,sand);
     nameplate(a,x,55,sign,roof);
   }
-  function house(a,x,index,night){
+  function pineStreet(a,x,night){
+    const {box,r,e,line,f}=a;
+    e(x,109,49,6,'#30223955');
+    box(x+22,26,10,24,red,ink,peach);box(x+20,24,14,5,mud,ink,sand);
+    box(x-44,55,88,56,'#53964b',ink,cream);
+    for(let y=58;y<107;y+=5)r(x-43,y,86,1,'#89b952');
+    f([[x-50,58],[x-39,37],[x+39,37],[x+50,58]],ink);
+    f([[x-47,56],[x-38,39],[x+38,39],[x+47,56]],dark);
+    for(let i=0;i<3;i++)r(x-37-i*3,42+i*5,75+i*6,1,teal);
+    f([[x-31,55],[x,24],[x+31,55]],ink);
+    f([[x-27,55],[x,28],[x+27,55]],cream);
+    f([[x-23,55],[x,32],[x+23,55]],leaf);
+    e(x,45,7,7,ink);e(x,45,6,6,cream);e(x,45,5,5,night?gold:blue);
+    r(x,40,1,10,cream);r(x-5,45,10,1,cream);
+    box(x-45,55,90,4,cream);a.sign(x,56,'5005 PINE STREET','#184935');
+    for(const j of [-1,1]){
+      const u=x+j*27;
+      a.window(u-9,72,18,20,night);
+      for(const dx of [-13,9])box(u+dx,73,4,19,dark,ink,teal);
+      box(u-11,94,23,6,cream,ink,sand);a.flowers(u-9,93,6);
+      box(x+j*43-2,59,5,51,cream,plum);
+    }
+    box(x-10,71,21,37,mud,ink,peach);box(x-7,74,15,31,red);
+    box(x-6,75,13,12,night?gold:cream);r(x,76,1,10,plum);r(x-5,80,11,1,plum);
+    r(x+5,94,2,2,gold);box(x-13,107,27,5,sand);box(x-16,111,33,4,cream);
+    for(let i=0;i<3;i++)line(x-32+i*4,109,x-29+i*4,110,[cream,peach,blue][i]);
+    e(x+28,111,4,4,plum);e(x+28,110,3,3,red);r(x+26,109,4,1,cream);
+  }
+  function broadPorch(a,x,night,roxy){
+    const {box,r,e,f,line}=a;
+    e(x,109,71,6,'#30223955');
+    box(x-66,45,132,62,'#aa5541',ink,sand);
+    for(let j=0;j<14;j++){
+      const y=47+j*4;
+      r(x-65,y,130,1,'#db8655');
+      for(let i=0;i<15;i++)r(x-64+i*8+(j%2)*4,y-3,1,3,'#db8655');
+    }
+    box(x-48,16,11,25,mud,ink,peach);box(x-50,14,15,5,oak,ink,sand);
+    f([[x-71,46],[x-54,24],[x+54,24],[x+71,46]],ink);
+    f([[x-68,44],[x-53,26],[x+53,26],[x+68,44]],'#485171');
+    for(let i=0;i<4;i++)r(x-53-i*3,28+i*4,107+i*6,1,'#75859a');
+    for(const off of [-46,0,46]){
+      const u=x+off,wide=off?22:31,y=off?22:9;
+      box(u-wide+4,40,wide*2-8,25,'#c16a4f',ink,cream);
+      f([[u-wide,42],[u,y],[u+wide,42]],ink);
+      f([[u-wide+3,41],[u,y+4],[u+wide-3,41]],cream);
+      f([[u-wide+8,41],[u,y+8],[u+wide-8,41]],'#bd6548');
+      if(!off){e(u,29,7,7,plum);e(u,29,5,5,cream);r(u,24,1,11,oak);r(u-5,29,11,1,oak);}
+      for(const d of [-9,9])a.window(u+d-6,43,12,14,night);
+    }
+    box(x-68,61,136,8,dark,ink,cream);r(x-65,68,130,4,plum);
+    box(x-66,105,132,6,caramel,ink,sand);
+    for(const off of [-62,-37,-14,14,37,62]){
+      box(x+off-2,68,5,38,cream,ink,sand);box(x+off-3,99,7,7,sand);
+    }
+    for(const off of [-49,-25,25,49])a.window(x+off-8,74,16,20,night);
+    for(const off of [-1,1]){
+      const left=off===1?x+18:x-61;
+      r(left,94,44,2,cream);
+      for(let i=0;i<9;i++)r(left+1+i*5,95,2,10,cream);
+    }
+    box(x-10,72,20,33,teal,ink,lime);box(x-7,75,14,13,night?gold:cream);
+    r(x-5,93,9,3,dark);r(x+5,93,2,2,gold);box(x-16,106,32,5,sand);box(x-19,110,38,5,cream);
+    nameplate(a,x,58,'SCOTT + SHEILA',plum);
+    pot(a,x-52,111,true,peach);
+    if(roxy){
+      box(x+29,98,25,14,sand,plum);f([[x+25,99],[x+41,88],[x+58,99]],ink);
+      f([[x+29,98],[x+41,90],[x+54,98]],red);
+      e(x+41,106,5,5,plum);r(x+36,106,10,6,plum);
+      e(x+25,111,3,3,blue);r(x+24,109,2,1,cream);
+    }
+  }
+  function house(a,x,index,night,era){
+    if(index===2&&era.pine)return pineStreet(a,x,night);
+    if(index===2&&era.large)return broadPorch(a,x,night,era.roxy);
     const {r,e,f,box,line}=a;
     const paint=[red,leaf,'#759a88'][index];
     const roof=[ink,dark,plum][index];
@@ -31154,7 +31435,7 @@ window.FarmNeighborsArt=(()=>{
     a.e(x,y-32,14,10,ink);a.e(x,y-32,5,4,red);a.r(x,y-32,2,1,gold);
     a.line(x+13,y-39,x+9,y-27,cream,2);
   }
-  function item(a,key,x,y,s,place,tick=0){
+  function item(a,key,x,y,s,place,era,tick=0){
     const {r,e,box,line,table}=a;
     const old=place==='first'||place==='second',screen=place==='screening';
     switch(key.replace(/-[ab]$/,'')){
@@ -31193,9 +31474,48 @@ window.FarmNeighborsArt=(()=>{
         r(x-16,y-62,32,21,'#91b8bc');
         for(const d of [-8,8]){
           e(x+d,y-46,7,6,d<0?blue:red);
-          e(x+d,y-54,6,6,d<0?'#ded1bd':oak);
+          e(x+d,y-54,6,6,d<0&&!era.pine&&!era.large?'#ded1bd':oak);
           e(x+d,y-52,5,4,'#efb88a');
           for(const q of [-2,2])r(x+d+q,y-53,1,2,ink);
+        }
+        if(era.pine||era.roxy){
+          if(era.roxy)for(const u of [-4,4])e(x+u,y-47,2,2,oak);
+          e(x,y-45,5,5,era.pine?oak:cream);
+          e(x,y-43,4,3,era.pine?'#efb88a':cream);
+          for(const u of [-2,2])r(x+u,y-45,1,2,ink);
+          if(era.roxy)r(x-1,y-42,3,2,ink);
+        }
+        break;
+      case 'wood-train':
+        e(x,y-12,31,11,plum);e(x,y-12,29,9,sand);e(x,y-12,26,8,plum);e(x,y-12,24,6,'#b67047');
+        for(const u of [-22,-6,10]){
+          box(x+u,y-14,15,10,u===10?red:u===-6?blue:gold);
+          for(const j of [3,11]){e(x+u+j,y-4,3,3,ink);e(x+u+j,y-4,1,1,cream);}
+        }
+        box(x+9,y-22,9,10,red);r(x+11,y-20,5,5,cream);r(x+21,y-20,3,7,ink);r(x+20,y-21,5,3,ink);
+        for(let i=0;i<3;i++)e(x+20-i*5,y-25-i*3,2+i,2+i,cream);
+        break;
+      case 'pencil':
+        box(x-24,y-53,48,52,caramel,ink,sand);box(x-18,y-49,38,48,oak,ink,caramel);
+        for(let j=0;j<2;j++)box(x-14,y-46+j*22,29,20,caramel,plum,sand);
+        e(x+13,y-25,2,2,gold);
+        for(let i=0;i<Math.min(era.year-1989,7);i++)r(x-23,y-14-i*4,i%2?3:5,1,ink);
+        a.sign(x+1,y-45,'JASON',teal);break;
+      case 'roxy-bed':
+        e(x,y-10,33,12,ink);e(x,y-11,32,11,oak);e(x,y-14,32,10,sand);
+        e(x,y-14,30,9,plum);e(x,y-13,28,7,red);
+        for(let i=0;i<3;i++){
+          const u=x-11+i*8,v=y-14-i%2*4,c=[cream,gold,blue][i];
+          box(u,v-6,6,11,c);r(u-3,v,6,4,c);r(u+1,v-3,4,1,teal);
+        }
+        for(let i=-4;i<=4;i++)r(x+i*6,y-4-Math.abs(i),2,3,sand);
+        a.sign(x,y-34,'ROXY',dark);break;
+      case 'cleats':
+        a.rug(x-35,y-19,70,18,[mud,red,sand]);
+        for(const u of [-22,2]){
+          box(x+u,y-30,13,18,teal);box(x+u,y-19,21,12,dark,ink,blue);
+          r(x+u+1,y-10,19,3,cream);r(x+u+3,y-26,6,1,cream);r(x+u+3,y-23,6,1,cream);
+          for(let j=0;j<4;j++)r(x+u+2+j*5,y-7,3,2,plum);
         }
         break;
       case 'card':
@@ -31295,7 +31615,7 @@ window.FarmNeighborsArt=(()=>{
         box(x-11,y-26,22,4,plum);r(x-2,y-38,4,13,oak);box(x-13,y-43,26,12,gold,plum,cream);break;
     }
   }
-  function room(place,w,h,t,points,read,doors){
+  function room(place,w,h,t,points,read,doors,era){
     const floor=document.createElement('canvas');floor.width=w;floor.height=h;
     const a=FarmPlacesArt.kit(floor),{r,e,box}=a;
     const s=read(),street=place==='street',old=place==='first'||place==='second';
@@ -31306,8 +31626,8 @@ window.FarmNeighborsArt=(()=>{
       if(street)for(const [key,x,width] of doors){
         a.lane(x,154,x,100,10);
         const index=['music','yard','scott'].indexOf(key);
-        if(index<0)porch(a,x,key,width,t);
-        else house(a,x,index,night);
+        if(index<0)porch(a,x,key,width,t,era);
+        else house(a,x,index,night,era);
       }
       else{
         for(let j=4;j<w;j+=44)a.stamp('fence',j,84);
@@ -31320,20 +31640,41 @@ window.FarmNeighborsArt=(()=>{
       for(const x of [2,w-29])for(const y of [115,182,231])a.flowers(x,y,8);
       if(old){a.r(5,116,9,3,cream);a.r(9,112,2,10,cream);a.r(299,118,9,3,cream);a.r(303,114,2,10,cream);}
     }else{
-      a.room(...({music:['#806277','#997681'],campbell:['#da9564','#f4b978'],gage:['#598a8a','#72aa9f'],nash:['#c07851','#e7b379'],scott:['#6d8f83','#efc997']}[place]),0,87);
-      const theme=place==='music'?[plum,red,gold]:[dark,teal,'#8ecba8'];
+      const pine=place==='scott'&&era.pine,large=place==='scott'&&era.large;
+      a.room(...({music:['#806277','#997681'],campbell:['#da9564','#f4b978'],gage:['#598a8a','#72aa9f'],nash:['#c07851','#e7b379'],
+        scott:pine?['#8bbc69','#cce694']:large?['#ac674f','#d2875a']:['#6d8f83','#efc997']}[place]),0,87);
+      const theme=place==='music'||large?[plum,red,gold]:pine?[dark,blue,cream]:[dark,teal,'#8ecba8'];
       a.rug(25,127,w-50,38,theme);a.rug(w/2-24,173,48,48,theme);
       if(place==='nash'){
         e(160,146,28,14,plum);e(160,145,27,13,cream);e(160,145,24,11,gold);
         for(const j of [-1,1])e(160+j*19,145,3,3,cream);
       }
-      for(const x of [104,215]){
+      if(large){
+        for(const x of [155,w-155]){
+          box(x-24,22,48,63,oak,ink,sand);
+          for(let i=0;i<3;i++){
+            box(x-21,26+i*19,42,17,plum);a.books(x-19,42+i*19,8);
+          }
+        }
+        if(era.roxy)for(let j=0;j<7;j++){
+          const x=88+j*42,y=193+(j%2?6:0)+Math.round(5*Math.sin(j));
+          e(x,y,3,2,'#7e372f88');for(let i=-1;i<=1;i++)e(x+2*i,y-4+Math.abs(i),1,1,'#7e372f88');
+        }
+      }
+      if(pine)a.sign(w/2,17,'5005 PINE STREET','#184935');
+      for(const x of [104,w-105]){
         a.window(x-13,21,28,44,night);pot(a,x,81);
         a.f([[x-12,71],[x+12,71],[x+44,132],[x+9,132]],night?'#7299ee33':'#ffeca833');
       }
-      for(const x of [73,248]){a.r(x,9,1,16,ink);bright(a,x,27);}
+      for(const x of [73,w-72]){a.r(x,9,1,16,ink);bright(a,x,27);}
     }
-    for(const {key,x,y} of points)item(a,key,x,y,s,place);
+    for(const {key,x,y} of points)item(a,key,x,y,s,place,era);
+    if(place==='gage'){
+      box(287,117,33,59,oak,ink,cream);box(291,121,28,50,dark,ink,caramel);
+      box(294,125,20,14,cream,plum,sand);r(299,134,10,2,ink);r(302,130,5,4,ink);
+      a.text(305,144,'STUDIO',cream);
+      a.f([[304,154],[311,159],[304,164]],gold);r(297,158,9,3,gold);r(289,172,30,2,gold);
+    }
     if(place==='music'&&window.FarmLift){
       box(287,117,33,59,oak,ink,cream);box(291,121,28,50,dark,ink,caramel);
       for(let i=0;i<6;i++)r(293+4*i,125,3,13,cream);
@@ -31341,7 +31682,7 @@ window.FarmNeighborsArt=(()=>{
       a.text(305,143,'LIFT',gold);r(291,153,24,1,sand);e(295,158,2,2,gold);
       r(288,172,32,2,gold);
     }
-    a.sign(w/2,h-20,street?'BACK':'OUT');
+    a.sign(w/2,h-20,street?'BACK':place==='campbell'?'KITCHEN':'OUT');
     if(old)r(0,0,w,h,'#ce884744');
     if(night&&outdoor)r(0,0,w,h,'#15214766');
     const moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -31384,12 +31725,16 @@ window.FarmNeighbors=(()=>{
   const room=id=>'neighbor-'+id;
   const here=id=>()=>open(room(id));
   const exit=['Stand up',()=>closeModal(),'done'];
-  // Share the actual porch positions with the art. The two small houses
-  // have separate doors and rooms, only a few steps from the family porch.
-  const streetDoors=[
-    ['music',61,88],['yard',173,88],['gage',259,54],['campbell',317,54],
-    ['family-nc',393,88],['nash',478,70],['scott',571,88]
+  // Keep both rooms in old saves. The only street entrance is the shared porch.
+  const streetDoors=large=>[
+    ['music',61,88],['yard',173,88],['gage',288,104],
+    ['family-nc',393,88],['nash',478,70],large?['scott',594,134]:['scott',571,88]
   ];
+  function household(t=FarmDay.time()){
+    const year=t.year+FarmYears.age()-3;
+    const pine=FarmKin.pine(t),large=year>=2001&&year<=2016;
+    return {year,pine,large,roxy:large&&FarmDogs.location('roxy',t)==='neighbor-scott'};
+  }
   const hayesBirthday='2026-08-22';
   function hayesMonths(t=FarmDay.time()){
     const [year,month,day]=hayesBirthday.split('-').map(Number);
@@ -31401,10 +31746,10 @@ window.FarmNeighbors=(()=>{
     music:['Mark’s music room','street','Side street',[
       ['jacket','The record collection'],['keys','Play the piano'],['guitar','The guitar'],
       ['cabinet','Turntable and Tabulate'],['library','Books on the armchair']]],
-    gage:['Gage’s place','street','Side street',[
+    gage:['Gage and Campbell’s house','street','Side street',[
       ['tools','Two kitchen drawers'],['belt','The old projector'],['bike','A bicycle, upside down'],
       ['crate','The free pile'],['g-note','By the front door']]],
-    campbell:['Campbell’s place','street','Side street',[
+    campbell:['Campbell’s studio','gage','Gage and Campbell’s house',[
       ['wash','A row of prints'],['film','Four little pictures'],['hats','A coat stand'],
       ['lamp','Make a shadow'],['c-note','Under the doormat']]],
     nash:['Nash and Taylor’s place','street','Side street',[
@@ -31429,7 +31774,7 @@ window.FarmNeighbors=(()=>{
   const cast={
     gage:['Gage',30,'Male','gage'],campbell:['Campbell',29,'Male','campbell'],
     nash:['Nash',30,'Male','nash'],taylor:['Taylor',30,'Female','taylor'],hayes:['Baby Hayes',0,'Male','hayes'],
-    scott:['Scott',70,'Male','scott'],sheila:['Sheila',66,'Female','sheila'],
+    scott:['Scott',70,'Male','scott'],sheila:['Sheila',66,'Female','sheila'],jason:['Jason',7,'Male','jason'],
     mark:['Mark',69,'Male','mark'],susie:['Susie',67,'Female','susie-older'],
     grams:['Grandma',74,'Female',5],june:['June',35,'Female',6]
   };
@@ -31453,21 +31798,21 @@ window.FarmNeighbors=(()=>{
   // A pair of visiting hours. If someone leaves a house, their empty
   // workbench still invites you to try the thing they were figuring out.
   function visitors(place,t){
-    if(place==='screening')return ['gage','campbell','mark','susie'];
+    if(place==='screening')return FarmKin.pine(t)?['gage','campbell','mark']:['gage','campbell','mark','susie'];
     if(place==='first')return ['susie'];
     if(place==='second')return ['grams'];
     if(t.minutes>=1380||t.minutes<420)return [];
-    if(place==='scott')return ['scott','sheila'];
+    const {pine}=household(t);
+    if(place==='scott')return pine?['scott','susie','jason']:['scott','sheila'];
     if(place==='nash')return hayesMonths(t)<0?['nash','taylor']:['nash','taylor','hayes'];
-    const home={mark:'music',susie:'yard',gage:'gage',campbell:'campbell',june:'street'};
-    const talk=t.minutes>=930&&t.minutes<1110;
-    if(talk&&t.dayOfWeek%2)home.gage='campbell';
-    if(talk&&!(t.dayOfWeek%2))home.campbell='gage';
+    const home={mark:'music',susie:'yard',gage:'gage',campbell:'gage',june:'street'};
+    if(t.minutes>=930&&t.minutes<1110&&t.dayOfWeek%2)home.gage=home.campbell='campbell';
     if(t.minutes>=1140&&t.minutes<1260){
       home.susie='music';
       if(read().belt&&read().strip){home.gage='yard';home.campbell='yard';}
     }
     if(t.minutes<570)home.susie='street';
+    if(pine)delete home.susie;
     if(window.FarmCallClock?.location(t))delete home.mark;
     for(const k of ['gage','campbell'])if(window.FarmSideRide?.at(k,t))delete home[k];
     return Object.keys(home).filter(k=>home[k]===place);
@@ -31484,14 +31829,22 @@ window.FarmNeighbors=(()=>{
       if(k==='nash'||k==='taylor')age+=FarmYears.age()-3;
       const person=local('neighbor-'+k,name,age,sex,preset,k==='grams'?{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'}:{});
       if(k==='hayes')person.birthday=hayesBirthday;
-      if(k==='scott'||k==='sheila'){
-        const year=t.year+FarmYears.age()-3;
-        person.appearance.visualAge=Math.max(18,age+year-2026);
-        person.age=person.appearance.visualAge;
-        if(k==='scott')person.appearance.cane=year>=2026;
+      if(place==='scott'){
+        const {year,pine}=household(t);
+        person.age=person.appearance.visualAge=k==='jason'?year-1987:Math.max(18,age+year-2026);
+        if(k==='scott'){
+          person.appearance.cane=year>=2026;
+          if(year<2017)person.appearance.hairColor=pine?'#664637':'#947258';
+        }
+        if(k==='susie')Object.assign(person.appearance,{hair:9,shirtColor:'#bb4b54'});
+        if(k==='jason'){
+          person.historyId='jason';
+          Object.assign(person.appearance,{hair:3,facial:0,glasses:0,shirtColor:'#3779a5',pantsColor:'#c59562'});
+        }
       }
       person.neighbor=place;person.neighborKey=k;return person;
     });
+    if(place==='scott')group.push(...FarmDogs.locals(id,t));
     const guest=place==='screening'?guestFor(t):null;
     if(Object.hasOwn(tickets,guest)){
       const [age,sex,avatar]=tickets[guest];
@@ -31503,13 +31856,23 @@ window.FarmNeighbors=(()=>{
   function make(id,t){
     if(window.FarmSideRide?.has(id))return FarmSideRide.make(id,t);
     const place=id.slice(9),street=place==='street';
-    const [name,out,label,things]=rooms[place];
-    const w=street?632:320,h=252,targets=[],blocks=[],points=[];
+    const [title,out,label,items]=rooms[place];
+    const era=household(t),doors=streetDoors(era.large),family=place==='scott';
+    const houseName=era.pine?'5005 Pine Street · Scott and Susie’s house':rooms.scott[0];
+    const name=family?houseName:era.pine&&place==='yard'?'The garden':title;
+    const things=[...items];
+    if(family&&era.pine)things.push(['wood-train','Jason’s train'],['pencil','Pencil marks on the door']);
+    if(family&&era.roxy)things.push(['roxy-bed','Roxy’s basket'],['cleats','A pair of muddy cleats']);
+    const w=street?(era.large?678:632):family&&era.large?448:320,h=252,targets=[],blocks=[],points=[];
     function door(key,to,label,x,y,up=false){
       targets.push({kind:'portal',id:key,to,label,x,y,dir:up?'up':'down',
         arrival:{x,y:y+(up?19:-25)},hitbox:up?{x:x-44,y:19,w:88,h:92}:{x:x-24,y:y-6,w:48,h:20}});
     }
     door('exit',Object.hasOwn(rooms,out)?room(out):out,label,w/2,h-21);
+    if(place==='gage'){
+      targets.push({kind:'portal',id:'campbell',to:room('campbell'),label:rooms.campbell[0],x:303,y:153,
+        dir:'right',arrival:{x:273,y:153},hitbox:{x:282,y:119,w:38,h:60}});
+    }
     if(place==='music'&&window.FarmLift){
       targets.push({kind:'portal',id:'service',to:'lift-yard',label:'On three · The piano truck',
         x:303,y:153,dir:'right',arrival:{x:273,y:153},hitbox:{x:282,y:119,w:38,h:60}});
@@ -31518,15 +31881,17 @@ window.FarmNeighbors=(()=>{
       targets.push({kind:'portal',id:'cutting',to:'neighbor-cutting',label:'Through the cutting',x:w-17,y:154,
         dir:'right',arrival:{x:w-48,y:154},hitbox:{x:w-44,y:119,w:43,h:56}});
     }
-    if(street)for(const [key,x,width] of streetDoors){
+    if(street)for(const [key,x,width] of doors){
       const parents=key==='family-nc';
-      door(key,parents?key:room(key),parents?'Mark and Susie’s house':rooms[key][0],x,119,true);
+      const title=parents?(era.pine?'Mark’s house':'Mark and Susie’s house'):
+        key==='scott'?houseName:key==='yard'&&era.pine?'The garden':rooms[key][0];
+      door(key,parents?key:room(key),title,x,119,true);
       const porch=targets.at(-1);
       if(parents)porch.townLink=true;
       porch.hitbox={x:x-width/2,y:11,w:width,h:103};
       blocks.push({key,x:x-width/2,y:87,w:width,h:24});
     }
-    const coords=street?[[82,211],[w-82,211]]:[[51,108],[160,108],[269,108],[51,216],[269,216]];
+    const coords=street?[[82,211],[w-82,211]]:[[51,108],[w/2,108],[w-51,108],[51,216],[w-51,216]];
     things.forEach(([key,label],i)=>{
       const [x,y]=coords[i],width=key==='play'?96:74,height=i<3?78:43;
       points.push({key,x,y});
@@ -31535,7 +31900,9 @@ window.FarmNeighbors=(()=>{
     });
     const seats=place==='scott'?
       [{x:71,y:147,path:[{x:127,y:147},{x:127,y:177},{x:71,y:177},{x:71,y:147}]},
-       {x:211,y:140,path:[{x:249,y:140},{x:249,y:167},{x:211,y:167},{x:211,y:140}]}]:
+       {x:w-109,y:140,path:[{x:w-109,y:140},{x:w-71,y:140},{x:w-71,y:167},{x:w-109,y:167}]},
+       era.pine?{x:105,y:181,path:[{x:105,y:181},{x:87,y:181}]}:
+       {x:w/2,y:174,path:[{x:w/2,y:174},{x:w/2,y:132},{x:w/2-17,y:132},{x:w/2-17,y:174}]}]:
       place==='nash'?
       [{x:102,y:156,fixed:true,face:'right'},{x:218,y:156,fixed:true,face:'left'},{x:160,y:150,fixed:true,face:'down'}]:
       place==='screening'?
@@ -31544,7 +31911,7 @@ window.FarmNeighbors=(()=>{
         {x:street?305:221,y:153,fixed:true,face:'left'},{x:161,y:178,fixed:true,face:'up'}];
     const entry=street?targets.find(target=>target.id==='family-nc'):targets[0];
     return {name,w,h,targets,blocks,bounds:{x:11,y:89,w:w-22,h:h-97},seats,spots:{},spawn:entry.arrival,
-      paint:A.room(place,w,h,t,points,read,streetDoors)};
+      paint:A.room(place,w,h,t,points,read,doors,era)};
   }
   function meet(person){
     if(person.ride)return FarmSideRide.meet(person);
@@ -31574,7 +31941,7 @@ window.FarmNeighbors=(()=>{
     if(k==='susie')return susie();
     const g=k==='gage',away=place!==k,returning=before!==undefined&&before<d;
     const line=g?
-      away?'I just came over to drop off some tracing paper. That was two hours ago.':
+      away?'I came in here to drop off some tracing paper. That was two hours ago.':
       s.shows?.length?'The kids want the bit where it broke down. How much trouble would it be to break it again?':
       s.belt?'Listen. That squeak on every fourth turn? It used to be on every turn.':
       returning?'I got the little wheel unstuck. I can’t for the life of me remember how the belts go.':
@@ -31588,7 +31955,7 @@ window.FarmNeighbors=(()=>{
       away&&['Stay and listen',()=>visitPair(g),'stay'],
       [g?'Help with the projector':'Look through the drawings',g?belts:film,'help'],
       window.FarmSideRide?.option(k),
-      [away?'Walk over to the house':'On the doormat',away?here(k):()=>note(g),'where'],
+      [away?(g?'Back to the kitchen':'Campbell’s studio'):'On the doormat',away?here(k):()=>note(g),'where'],
       s.invited&&['About the picture show',susie,'show'],exit]);
   }
   function visitPair(g){
@@ -31603,8 +31970,8 @@ window.FarmNeighbors=(()=>{
     const name=g?'Gage':'Campbell';
     scene('A note from '+name,s.shows?.length?'“For the next one, can I sit in the audience for a change?”':
       (g?s.belt:s.strip)?'“Tell Susie I’ll bring it over. If I’m late it’s because I’m testing it outdoors.”':
-      '“If I’m out I’m probably at '+(g?'Campbell’s':'Gage’s')+'. Go ahead and have a try, I’ve left everything out.”',
-      [window.FarmSideRide?.miss(g?'gage':'campbell'),['Walk next door',here(g?'campbell':'gage'),'next'],['Go see Susie',susie,'visit'],exit]);
+      '“Try the '+(g?'studio':'kitchen')+' if I’m not here. Go ahead and have a try, I’ve left everything out.”',
+      [window.FarmSideRide?.miss(g?'gage':'campbell'),[g?'Campbell’s studio':'Back to the kitchen',here(g?'campbell':'gage'),'next'],['Go see Susie',susie,'visit'],exit]);
   }
   function belts(){
     const s=read(),straps=s.belts||[0,0,0],dirs=[1];
@@ -31642,7 +32009,7 @@ window.FarmNeighbors=(()=>{
       complete&&!s.strip&&['A new flower for the garden',()=>finish(1),'bloom'],
       complete&&!s.strip&&['A hat returned',()=>finish(0),'return'],
       !s.strip&&strip.length&&['Lift the last frame',()=>{write({frames:strip.slice(0,-1)});film();},'undo'],
-      s.strip&&!s.belt&&['Walk over to Gage’s',here('gage'),'gage'],
+      s.strip&&!s.belt&&['Back to Gage’s kitchen',here('gage'),'gage'],
       s.strip&&['Take the film to Susie',susie,'visit'],exit],'neighbors');
     drawing(root,a=>A.shadow(a,s.strip?4:active,s.ending));
   }
@@ -31860,6 +32227,16 @@ window.FarmNeighbors=(()=>{
   }
   function visitDad(person){
     const dad=person.neighborKey==='scott',isJason=FarmLife.role==='jason';
+    const era=household();
+    if(era.pine){
+      const child=person.neighborKey==='jason';
+      const words=child?(person.age<5?'“Choo choo! Daddy, look!”':'“I made a railroad all the way to the kitchen. You have to buy a ticket to get a snack.”'):
+        dad?'“Jason’s building a railroad. Susie and I have been taking the long way around the rug.”':
+          '“Stand up straight for me, Jason. Let’s see how much you’ve grown since Christmas.”';
+      return show(person.name,'<div class="life-speaker">'+avatar(person,'life-portrait')+'<div>'+text(words)+'</div></div>',[
+        child?['Play trains',train,'train']:dad?['Sit with Scott',rocker,'sit']:['See the pencil marks',pencil,'height'],
+        ['Look at the picture',familyFrame,'frame'],exit],'neighbors');
+    }
     const s=read(),today=day();
     const words=dad?
       s.stayed===today?'“I was wondering if you were going to stay a little longer.”':
@@ -31886,7 +32263,18 @@ window.FarmNeighbors=(()=>{
     scene('The tea tray','A slice of lemon comes loose from the pitcher and slips into your glass.',[exit]);
   }
   function familyFrame(){
-    scene('The photo by the window','Scott, Jason’s father, and Sheila, his stepmom. One corner of the print has faded in the sun.',[exit]);
+    const {pine,roxy}=household();
+    scene('The photo by the window',pine?'Scott and Susie in front of the green house. Jason is between them, holding a wooden engine.':
+      roxy?'Scott and Sheila have their good shoes on. Roxy has one muddy paw on each of them.':
+        'Scott, Jason’s father, and Sheila, his stepmom. One corner of the print has faded in the sun.',[exit]);
+  }
+  function train(){
+    scene('Pine Street station','A red engine with a cotton ball for steam. The last car is carrying three raisins.',[
+      ['Blow the whistle',()=>{FarmDevices.sound([0,7,12]);scene('All aboard!','The train takes a wide turn around the rocking chair. One raisin makes it to the kitchen.',[exit]);},'whistle'],exit]);
+  }
+  function pencil(){
+    const age=household().year-1987;
+    scene('The kitchen door','“Jason, '+age+'” in pencil. Just above it there’s a second mark, crossed out. Someone was standing on tiptoe.',[exit]);
   }
   function familyVisit(person){
     const key=person.neighborKey,months=hayesMonths();
@@ -31929,12 +32317,14 @@ window.FarmNeighbors=(()=>{
     const id=typeof target==='string'?target:target.id;
     if(/-[ab]$/.test(id))return open('photo-detail',id);
     const s=read();
-    const routes={rocker,'tea-tray':pourTea,'family-frame':familyFrame,post:()=>paper(),prints:()=>open('loose-prints'),cabinet:()=>open('mark'),card,mobile,
+    const routes={'wood-train':train,pencil,rocker,'tea-tray':pourTea,'family-frame':familyFrame,post:()=>paper(),prints:()=>open('loose-prints'),cabinet:()=>open('mark'),card,mobile,
       belt:belts,film,lamp:shadow,'g-note':()=>note(true),'c-note':()=>note(false),sheet:susie,
       jacket:()=>open('record-shelf'),keys:()=>open('piano'),guitar:()=>open('strings'),
       library:()=>open('music-books'),play:()=>play(),plants:seeds,'camera-night':snapshot};
     if(routes[id])return routes[id]();
     const details={
+      'roxy-bed':['Roxy’s basket','A very neat pile of socks, rolled up in the corner. Each one a different color.', ['Look for a match',()=>scene('One more sock','A very small twitch from under the cushion. The sock has a squeaker inside it.',[exit]),'sock']],
+      cleats:['Cleats by the door','Two small cleat prints in the mud and four little paw prints between them.', ['Look at the picture',familyFrame,'frame']],
       quilt:['A patchwork quilt','Every square is a different size. Taylor stitched a little yellow bird into the corner of each one.', ['Find the bird on the mobile',mobile,'mobile']],
       tools:['The cutlery drawer','One side for forks and spoons. The other side for the things Gage couldn’t identify when he took the projector apart.', ['Try putting them back',belts,'fix']],
       bike:['The chain is on the counter','A loop of string goes around the two wheels. Twisting it once makes the front wheel run backwards.', ['Try it on the projector',belts,'fix']],
@@ -32509,7 +32899,7 @@ window.FarmSideRide=(()=>{
     if(!place)return null;
     return ['Look for '+name(k),()=>{
       open(room(place));FarmGame.walkTo({kind:'person',id:'past:neighbor-'+k});
-    },'find',rooms[place]?.[0]||({street:'The side street',gage:'Gage’s place',campbell:'Campbell’s place',yard:'Susie’s garden'})[place]];
+    },'find',rooms[place]?.[0]||({street:'The side street',gage:'Gage and Campbell’s house',campbell:'Campbell’s studio',yard:'Susie’s garden'})[place]];
   }
   const miss=k=>['At '+name(k)+'’s door',()=>door(k),'knock-'+k];
   function door(k,s=read()){
@@ -40270,7 +40660,7 @@ window.FarmDogs=(()=>{
     ['rex',      19730312,19871017,'briarwood','Rex at the door and his friend Katie'],
     ['katie',    19741020,19890616,'briarwood','The corgi in Rex’s entry'],
     ['petie',    19920403,20100314,'briarwood','Early 1990s to around 2010'],
-    ['roxy',     19930516,20070713,'oakhurst','Childhood soccer uniforms'],
+    ['roxy',     20010713,20160713,'neighbor-scott','Scott and Sheila’s Wilmington house'],
     ['mickey',   19950826,19990909,'briarwood','The second sitting, died young'],
     ['charles',  19960322,19990517,'briarwood','The third sitting, died young'],
     ['piper',    19960714,20101022,'briarwood','Mickey’s correspondent'],
@@ -121957,6 +122347,7 @@ window.FarmGame=(()=>{
     // in Austin. Keep personal contacts and live partners in their own saves.
     if(time.preview&&!model.world&&!model.visiting)
       family=family.filter(p=>!p.story||FarmFamilyHistory.residence(FarmDay.role(p),time)==='');
+    if(FarmKin.pine(time))family=family.filter(p=>FarmDay.role(p)!=='susie');
     const roles=FarmDay.cast(family);
     const seats=map.seats;
     let slot=0;
@@ -121976,6 +122367,7 @@ window.FarmGame=(()=>{
         }
         if(!found)return;
       }
+      if(youngerSelf(a))a.anchor={...spot,path:null,fixed:true};
       if(spot.task){a.anchor=spot;FarmHearth.attach(a,time,clock);}
       actors.push(a);
     }
@@ -122405,12 +122797,14 @@ window.FarmGame=(()=>{
     if(!who){castSource=castList=null;return actors;}
     if(castSource!==actors||castRole!==who||castCount!==actors.length){
       castSource=actors;castRole=who;castCount=actors.length;
-      castList=actors.filter(a=>a.role!==who);
+      const live=who.split(',');
+      castList=actors.filter(a=>!live.includes(a.role));
     }
     return castList;
   }
   function visibleActors(){
     const who=window.FarmTogether?.peerRole(),list=localActors(who);
+    if(who&&FarmTogether.familyActive())return [...list,...FarmTogether.guests(sharedPlace(),sharedDay())];
     const visitor=who&&FarmTogether.companion(sharedPlace(),sharedDay());
     return visitor?[...list,visitor]:list;
   }
@@ -122511,10 +122905,11 @@ window.FarmGame=(()=>{
     if(FarmHands.busy)return;
     if(t.snapshot)return FarmElsewhere.talk({id:t.id,person:t.snapshot},time);
     if(t.kind==='person'&&!visibleActors().includes(t))return;
+    if(youngerSelf(t))return paradox(t);
     if(t.id==='kin-mirror'&&t.kind==='look')return FarmKin.mirror();
     if(area==='parents-up'&&t.id==='tiny-laptop')return FarmDesk.open('little',closeModal);
     if(t.flights)return FarmFlights.use(t,time);
-    if(t.online)return FarmTogether.talk();
+    if(t.online)return FarmTogether.familyActive()?FarmTogether.choosePeer(t.role):FarmTogether.talk();
     if(t.kind==='sign')return readSign(t.door);
     if(t.kind==='yard'&&yardMap){
       const k=FarmYard.selected;
@@ -122634,13 +123029,36 @@ window.FarmGame=(()=>{
     if(who.species==='cat'||who.child)return 3;
     return 4;
   }
+  // Compare stable historical identities. Two people can have the same
+  // first name. A normal relative or another live player is never a double.
+  function youngerSelf(a){
+    const p=a?.person;
+    if(!p||a.online||p.pet||!(p.age<18))return false;
+    const then=p.historyId||(p.escondidoPort==='luna'?'luna':'');
+    return then&&then===(FarmYears.future()?'luna':FarmLife.role);
+  }
+  let warned=null;
+  function paradox(a){
+    const line={
+      jason:'You remember that green house. You don’t remember a grown man who looked exactly like you. Let’s keep it that way.',
+      mei:'小心！ She’s about to turn around. You know because you remember almost seeing yourself.',
+      ramya:'If she sees you now, you’ll remember this room twice. Back up a step.',
+      luna:'She’s reaching for your hand. Somebody else needs to help you take that first step.'
+    };
+    const id=a.person.historyId||'luna';
+    clearInput();
+    return FarmPage.scene('Don’t touch your younger self',[line[id],'Give causality a little room.'],[
+      ['Keep my distance',closeModal,'paradox-back']]);
+  }
   function passable(x,y,who=player){
     const rx=footWidth(who),ry=2;
     if(!groundClear(x,y,rx,ry))return false;
     if(scene!=='inside')return true;
     const overlaps=a=>!a.carried&&a!==who&&Math.abs(a.x-x)<rx+footWidth(a)&&Math.abs(a.y-y)<ry+2;
     if(who!==player&&overlaps(player))return false;
-    if(map)return !actors.some(a=>overlaps(a)&&(!a.role||a.role!==window.FarmTogether?.peerRole()));
+    if(who===player&&actors.some(a=>youngerSelf(a)&&Math.hypot(a.x-x,a.y-y)<23))return false;
+    if(who!==player&&youngerSelf(who)&&actors.includes(who)&&Math.hypot(player.x-x,player.y-y)<23)return false;
+    if(map)return !actors.some(a=>overlaps(a)&&(!a.role||!window.FarmTogether?.peerRole()?.split(',').includes(a.role)));
     const wing=Math.floor((x+roomW/2)/roomW);
     for(let i=Math.max(0,wing-1);i<=Math.min(residentsByWing.length-1,wing+1);i++){
       if(residentsByWing[i]?.some(overlaps))return false;
@@ -122662,7 +123080,7 @@ window.FarmGame=(()=>{
   }
   function reachable(from,to){
     if(to.bed)to=to.bed.approach;
-    const d=dist(from,to),radius=to.kind==='door'?23:to.kind==='exit'?13:to.id==='scale'?7:to.kind==='yard'?14:18;
+    const d=dist(from,to),radius=youngerSelf(to)?34:to.kind==='door'?23:to.kind==='exit'?13:to.id==='scale'?7:to.kind==='yard'?14:18;
     if(d>radius)return false;
     // A nearby character or doorway across a wall is still out of reach.
     const n=Math.ceil(d/2);
@@ -122701,6 +123119,7 @@ window.FarmGame=(()=>{
         const [vx,vy]=directions[t.dir];
         if(dx*vx+dy*vy<1)return false;
         if(area==='town'&&t.to==='outside')return x<=12&&y>=132&&y<=170;
+        if(area==='town-walk')return Math.abs(t.x-x)<9&&Math.abs(t.y-y)<39;
         return Math.abs(t.x-x)<9&&Math.abs(t.y-y)<6&&reachable(player,t);
       });
       if(door){changeArea(door);return 0;}
@@ -122771,7 +123190,7 @@ window.FarmGame=(()=>{
     // A link may go quiet while a dialog is open or a path is in progress.
     // Retire stale hit areas and prompts before the next input is handled.
     const who=window.FarmTogether?.peerRole();
-    const peer=who&&FarmTogether.companion(sharedPlace(),sharedDay())||who;
+    const peer=who&&FarmTogether.familyActive()?who+':'+FarmTogether.guests(sharedPlace(),sharedDay()).map(p=>p.role).join(','):who&&FarmTogether.companion(sharedPlace(),sharedDay())||who;
     if(shownPeer!==peer){
       if(!who&&map&&!sitting)placePlayer();
       if(who&&modal.open&&modal.querySelector('[data-choice=porch-write]'))closeModal();
@@ -122797,6 +123216,9 @@ window.FarmGame=(()=>{
       animate(player,distance);moving=player.walking;
       window.FarmAlongRoad?.step({area,scene,map,player,actors:localActors(),dt,ui,time,clock,groundClear,sitting,bounds});
       updateNear();centerCamera();
+      const past=actors.find(a=>youngerSelf(a)&&dist(a,player)<33);
+      if(past&&warned!==past&&!modal.open)note('Careful! That’s you. Keep your distance.',3);
+      warned=past;
       if(now-lastPaint>(scene==='outside'&&!moving?140:40)||moving||held.size){updateHud();paint();lastPaint=now;}
     }else if(held.size||destination)clearInput();
     frameRequest=requestAnimationFrame(tick);
@@ -123996,7 +124418,7 @@ window.FarmOverworld=(()=>{
       districts.push({sheet,id,label,icon,title,style,terms,places,sketch});
     }
     const dir=(id,label,icon,title,terms='',visit)=>make(id,label,icon,title,terms,visit||call(id));
-    const home=family();
+    const home=family(),pine=FarmKin.pine(time),parentsName=pine?'Mark':'Mark and Susie';
     area('town','lane','Homestead','house','Homestead Lane · Pflugerville, Texas','field',[
       make('outside','The lane','path','Homestead Lane · Pflugerville','front gate homes',()=>{FarmGame.visitPlace('town');FarmGame.walkTo({kind:'portal',id:'lane'});}),
       make('rabbit','Home','house',home?'Yayayay House · Pflugerville':'The front door · Pflugerville','kitchen dinner downstairs home family yayayay house yay yay yay scarlett charlie solomon',wing(false)),
@@ -124020,18 +124442,18 @@ window.FarmOverworld=(()=>{
       make('jing-landing','Pear Tree','flat','Pear Tree Court','jing apartment')
     ],'town main street north austin texas tx');
     area('town','street-east','Wilmington','garden','Wilmington · North Carolina','field',[
-      home&&make('parents','Parents','cottage','Mark and Susie’s house','grandparents parents',wing(true)),
-      home&&make('parents-up','Upstairs','attic','Mark and Susie · upstairs','bedroom',wing(true,'stairs')),
-      home&&make('parents-loft','Loft','attic','Mark and Susie · loft','guest bedroom',wing(true,'loft')),
-      home&&make('parents-yard','Patio','garden','Mark and Susie · backyard','kayaks garage',wing(true,'patio')),
+      home&&make('parents','Parents','cottage',parentsName+'’s house','grandparents parents',wing(true)),
+      home&&make('parents-up','Upstairs','attic',parentsName+' · upstairs','bedroom',wing(true,'stairs')),
+      home&&make('parents-loft','Loft','attic',parentsName+' · loft','guest bedroom',wing(true,'loft')),
+      home&&make('parents-yard','Patio','garden',parentsName+' · backyard','kayaks garage',wing(true,'patio')),
       make('neighborhood','East road','path','Briarwood Road','neighborhood neighbourhood dog gate'),
       make('neighbor-street','Side street','street','The side street','Dipper'),
-      make('neighbor-gage','Gage','house','Gage’s place'),
+      make('neighbor-gage','Gage','house','Gage and Campbell’s house'),
       make('neighbor-music','Mark','music','Mark’s music room','guitars piano records'),
-      make('neighbor-campbell','Campbell','attic','Campbell’s place'),
+      make('neighbor-campbell','Campbell','attic','Campbell’s studio'),
       make('neighbor-nash','Nash & Taylor','house','Nash and Taylor’s place','Baby Hayes mobile quilt'),
-      make('neighbor-scott','Scott & Sheila','house','Scott and Sheila’s house','Wilmington Scott Sheila'),
-      make('neighbor-yard','Susie','garden','Susie’s garden','plants projector movie'),
+      make('neighbor-scott',pine?'Scott & Susie':'Scott & Sheila','house',pine?'5005 Pine Street':'Scott and Sheila’s house',pine?'Wilmington Scott Susie Jason 5005 Pine Street':'Wilmington Scott Sheila Roxy'),
+      make('neighbor-yard',pine?'Garden':'Susie','garden',pine?'The garden':'Susie’s garden','plants projector movie'),
       get('sideStreet',{}).shows?.length&&make('neighbor-screening','Screening','cinema','An open-air cinema','movie pictures'),
       dir('loose-prints','Two prints','photo','Grandma’s garden prints','photos negatives'),
       dir('street-paper','The paper','press','The neighborhood paper','newspaper')
@@ -124346,7 +124768,7 @@ window.FarmOverworld=(()=>{
       }
     }
     const hints={Bea:'panera',Cal:'panera',Tess:'panera',Sid:'panera',Mara:'ihop','Ms. Rose':'school',Daisy:'school',
-      Gage:'neighbor-gage',Campbell:'neighbor-campbell',Susie:'neighbor-yard',Mark:'neighbor-music',June:'town'};
+      Gage:'neighbor-gage',Campbell:'neighbor-gage',Susie:FarmKin.pine(w.time)?'neighbor-scott':'neighbor-yard',Mark:'neighbor-music',June:'town'};
     for(const [name,id] of Object.entries(hints)){
       const p=w.byId.get(id);
       const label=FarmCoffee.label(name);
@@ -124356,6 +124778,7 @@ window.FarmOverworld=(()=>{
     if(family()){
       for(const key of ['mei','ramya','luna','jason','susie','mark']){
         const name=FarmLife.names[key],parents=key==='mark'||key==='susie';
+        if((key==='susie'||key==='jason')&&FarmKin.pine(w.time))continue;
         if(key===w.game.viewpoint||!name||FarmFamilyHistory.residence(key,w.time)!=='')continue;
         const where=FarmDay.location(key,parents?'parents':'rabbit',w.time),p=w.byId.get(where);
         if(!p||result.some(q=>q.title===name&&q.place.id===where))continue;
@@ -134672,7 +135095,7 @@ const FarmVoice = (() => {
       throw Error('The connected account changed. Please try again.');
     return answer.result;
   }
-  return {normalize,checkedLines,edit,illustrate};
+  return {normalize,checkedLines,edit,illustrate,command};
 })();
 
 ;
@@ -135068,6 +135491,9 @@ window.FarmVoid=(()=>{
     const hour=date.getUTCHours(),dow=date.getUTCDay();
     const t={minutes:hour*60+date.getUTCMinutes(),weekday:dow>0&&dow<6};
     const city=requested||album[day];
+    if((!city||city==='wilmington')&&year>=1990&&year<=1996)return 'neighbor-scott';
+    if(city==='wilmington'&&year>=2001&&year<=2016)return 'neighbor-scott';
+    if(city==='escondido'&&year>=2023&&year<=2025)return 'escondido-house';
     if(city){
       const ramya=FarmFamilyHistory.residence('ramya',t,day);
       if(ramya?.startsWith(city+'-'))return ramya;
@@ -140671,7 +141097,7 @@ window.FarmKit=(()=>{
       refresh();row.append(head,group,hint);panel.append(row);
     }
     if(!FarmLife.visiting){
-      const who=['jason','ramya'].includes(FarmLife.role)?FarmLife.names[FarmLife.role]+' · Family / player':'Jason or Ramya';
+      const who=['jason','ramya','mei','luna'].includes(FarmLife.role)?FarmLife.names[FarmLife.role]+' · Family / player':'Jason or Ramya';
       const pick=action(who,()=>FarmKin.menu(),'player','family');pick.id='kit-player';panel.append(pick);
     }
     const light=action('Play together',()=>FarmTogether.menu(),'together','key');
@@ -144029,7 +144455,10 @@ window.FarmWalksFar=(()=>{
     }
   }
   function shade(a,t,from=0){
-    if(t.night||dusk(t))a.r(0,from,280,247-from,t.night?'#1d1a525e':'#ce535421');
+    if(!t.night&&!dusk(t))return;
+    const base=t.night?'#1d1a52':'#ce5354',alpha=t.night?94:33;
+    for(let i=0;i<from;i++)a.r(0,i,280,1,base+Math.round(i*alpha/from).toString(16).padStart(2,'0'));
+    a.r(0,from,280,247-from,base+alpha.toString(16));
   }
   function glow(a,x,y,s){
     for(const n of [s,Math.ceil(s*.68),Math.ceil(s*.46)])a.e(x,y,n,n,'#ffb13d26');
@@ -144042,6 +144471,8 @@ window.FarmWalksFar=(()=>{
   function bush(a,x,y,s,colors=green){
     const {e,r}=a;
     e(x,y,s,Math.ceil(.65*s),colors[0]);
+    e(x-1,y-3,s-1,Math.ceil(.56*s),colors[1]);
+    for(let i=0;i<s;i++)r(x+seed(x,i)%(s+1)-Math.floor(s/2),y-seed(y,i)%Math.ceil(s/2),3,1,colors[2]);
     for(let j=0;j<7;j++){
       const u=x+(seed(j,x)%s*2)-s,b=y-Math.floor(s*.13)-seed(j,y)%Math.ceil(s*.46);
       const z=2+seed(j,3)%Math.ceil(s*.35);
@@ -144137,6 +144568,12 @@ window.FarmWalksFar=(()=>{
       }
     }
     stones(a,115,204,['#b68a72','#deb58b','#edc696','#f6d6a1'],19);
+    for(const u of [0,280]){
+      for(let i=0;i<38;i++){
+        const x=u+(u?-1:1)*(seed(i,u)%42),y=117+seed(u,i)%69;
+        e(x,y,3+i%5,2,'#4b484516');r(x,y,3,1,i%4?'#acc158':'#cb6e36');
+      }
+    }
     // White balustrade, red posts and silk lamps.
     box(0,109,280,7,'#d39d79',oak,paper);
     for(let u=0;u<280;u+=11)box(u-2,96,5,14,'#d5ae8c',oak,paper);
@@ -144191,7 +144628,7 @@ window.FarmWalksFar=(()=>{
       for(let j=0;j<3;j++)r(x+1+j*5,y+3,2,6,'#eb9775');
     }
     // A scalloped skyline beyond the bazaar roofs.
-    for(const [x,y,s] of [[193,37,26],[149,31,13],[239,30,13],[166,23,6],[221,23,6]]){
+    for(const [x,y,s] of [[193,37,25],[149,31,13],[239,30,13],[166,23,6],[221,23,6]]){
       const pale='#ffd094';
       box(x-s,y,2*s+1,45,'#da8c63',wine,pale);
       e(x,y,s,s,wine);e(x,y-1,s-1,s-1,pale);e(x+2,y-1,Math.ceil(s*.66),s-1,'#eca56c');
@@ -144241,22 +144678,27 @@ window.FarmWalksFar=(()=>{
       }
       r(x-2,y-1,w+6,2,ink);
     }
-    shop(67,61,70,'#a82e56',false);
-    shop(194,60,90,'#e8532d',true);
+    shop(67,61,70,'#a82e56',true);
+    shop(194,60,90,'#e8532d',false);
     shop(-7,46,80,'#078778',true);
     const d=a.d;
     d.save();d.font='11px "Noto Sans Telugu",sans-serif';d.textAlign='center';d.fillStyle=paper;
-    r(3,28,57,16,wine);d.fillStyle=lit;d.fillText('పట్టు',31,40,48);d.restore();
-    box(208,41,60,16,pine,ink,gold);a.text(238,47,'BANGLES',paper);
+    r(5,32,53,14,wine);d.fillStyle=lit;d.fillText('పట్టు',31,43,48);d.restore();
+
     // Flower strings hang in loops from the canopies.
     for(let i=0;i<4;i++)for(let j=0;j<70;j+=3){
       const u=i*70+j,v=22+(j*(70-j))*.012+i*5;
       e(u,v,2,2,brick);e(u,v-1,2,2,j%5?gold:paper);
       if(j%12===0){r(u,v+2,2,4,pine);e(u+1,v+7,2,2,red);}
     }
+    box(208,41,60,16,pine,ink,gold);a.text(238,47,'BANGLES',paper);
     for(const u of [12,66,210,268]){
       box(u-9,106,19,10,oak,ink,gold);
       for(let i=0;i<22;i++)e(u-7+seed(u,i)%15,100+seed(i,5)%8,2,2,i%2?gold:'#fc8227');
+    }
+    for(let i=0;i<93;i++){
+      const u=seed(i,32)%280,v=(i%2?116:181)+seed(i,12)%13;
+      r(u,v,2,2,[gold,red,rose,lit][i%4]);r(u+1,v+2,2,1,shadow);
     }
     // Blue tea handcart. A striped jar and six tiny glasses on the tray.
     const x=159;
@@ -144400,6 +144842,7 @@ window.FarmWalksFar=(()=>{
     for(const x of [95,113])e(x,99,3,6,pine);
     r(100,101,11,1,oak);r(99,103,14,1,oak);
     box(119,113,9,9,teal,ink,paper);line(122,115,118,106,ink);line(124,115,127,105,oak);
+    for(let i=0;i<75;i++)r(seed(i,66)%280,121+seed(i,41)%70,2,1,i%2?rose:paper);
     // Café tables, stone wall and a sea of geraniums below.
     for(const u of [51,207]){
       for(const x of [u-24,u+24]){
@@ -144458,7 +144901,7 @@ window.FarmWalksFar=(()=>{
     stones(a,51,121,['#692f3e','#b5523f','#aa4138','#ce7051'],8,4);
     for(let u=0;u<=280;u+=7)r(u,44,2,8,navy);
     box(-1,50,282,7,navy,ink,'#fab454');r(0,44,280,1,ink);r(0,47,280,1,slate);
-    stones(a,120,196,['#88707c','#be9b8a','#b69994','#dbc9b2'],19,7);
+    a.d.save();a.d.beginPath();a.d.rect(0,0,280,121);a.d.clip();
     for(const [u,col,word] of [[42,'#296656','FLOWERS'],[140,'#a13d3c','BAKERY'],[238,'#254862','BOOKS']]){
       e(u,120,48,5,shadow);
       for(const [rad,hue] of [[43,ink],[42,'#cf8151'],[36,wine],[34,ink]]){
@@ -144496,6 +144939,9 @@ window.FarmWalksFar=(()=>{
         for(let j=0;j<5;j++)box(u-27+j%2*2,116-4*j,17,5,[red,teal][j%2],ink,lit);
       }
     }
+    a.d.restore();
+    stones(a,121,196,['#88707c','#be9b8a','#b69994','#dbc9b2'],19,7);
+    for(const u of [42,140,238])e(u,122,46,3,shadow);
     for(const u of [7,76,264]){
       box(u-4,94,9,15,lit,ink,gold);r(u,94,1,14,wine);
       f([[u-6,94],[u,86],[u+6,94]],ink);
@@ -144533,7 +144979,7 @@ window.FarmWalksFar=(()=>{
       for(const u of [7,76,264])glow(a,u,101,17);
       glow(a,92,77,13);
     }
-    return {name:'London · Under the arches',look:{x:92,y:128,label:'Red telephone box',
+    return {name:'Under the arches',look:{x:92,y:128,label:'Red telephone box',
       line:'You lift the receiver. The dial tone disappears under the rumble of the train. When the last carriage passes, it’s still there.',
       night:'Someone has used the back of a train ticket as a bookmark. A whole little library is crammed into the box.'},
       animate(p,c){
@@ -144643,7 +145089,7 @@ window.FarmWalksFar=(()=>{
       if(folded)b(x+7,y-7,6,4,ink);
       o(u,v,4,4,ink);b(u+2,v,5,2,ink);b(u-3,v,4,2,paper);b(u+1,v-2,1,1,lit);
     };
-    return {name:'Waterloo Park · Silver Lake',look:{x:124,y:133,label:'Give the goose a moment',
+    return {name:'Park · Silver Lake',look:{x:124,y:133,label:'Give the goose a moment',
       line:'You step to the left. The goose steps to the left. You both apologize.',
       night:'Somewhere on the far bank, a goose answers a car horn.'},
       animate(p,c){
@@ -144677,7 +145123,7 @@ window.FarmWalks=(()=>{
     const row=(name,go,id)=>[name,()=>{closeModal();FarmGame.walkTo({kind:'portal',id:go});},id];
     const page=FarmPage.show(view.name,FarmPage.canvas(210,92,look.label)+
       FarmPage.text(t.night&&look.night||look.line),[
-        ['Stay here',closeModal,'linger'],row('Walk into '+c.name,'town','walk-town'),
+        window.FarmVideos?.offer(c),['Stay here',closeModal,'linger'],row('Walk into '+c.name,'town','walk-town'),
         row(c.id==='boone'?'To the Charlotte coach':'Back to '+c.code,'exit','walk-out')]);
     const d=page.querySelector('canvas').getContext('2d');
     d.imageSmoothingEnabled=false;
@@ -145055,7 +145501,8 @@ window.FarmTowns=(()=>{
   paths('panera','laptop-outlet:work');
   paths('heb','bbq');
   paths('parents','parents-up parents-yard parents-loft');
-  paths('neighbor-street','neighborhood neighbor-gage neighbor-music neighbor-yard neighbor-campbell neighbor-nash neighbor-scott neighbor-cutting');
+  paths('neighbor-street','neighborhood neighbor-gage neighbor-music neighbor-yard neighbor-nash neighbor-scott neighbor-cutting');
+  paths('neighbor-gage','neighbor-campbell');
   paths('neighbor-yard','neighbor-screening:sheet');
   paths('neighbor-cutting','neighbor-shed neighbor-oven neighbor-glass neighbor-stairs');
   paths('grandma','oakhurst:album briar-pasture');
@@ -145170,7 +145617,8 @@ window.FarmTowns=(()=>{
   function make(k,t){
     if(k==='airport')return FarmFlights.map(t);
     if(k==='town-walk')return FarmWalks.make(here(),t);
-    const c=here(),adjacent=trails.get(c.id),w=300,h=247,spawn={x:150,y:179};
+    const town=here(),c=town.id==='wilmington'&&FarmKin.pine(t)?{...town,l:'MARK'}:town;
+    const adjacent=trails.get(c.id),w=300,h=247,spawn={x:150,y:179};
     const canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
     const brush=FarmPlacesArt.kit(canvas),{r,box,text}=brush;
     const {move,blocks}=FarmJunction.square(brush,c,t,adjacent);
@@ -145902,6 +146350,9 @@ window.FarmTogether=(()=>{
     return panel;
   }
   function save(){
+    // Family sessions are resumed with a fresh authorization check. Keep
+    // the previous two-person world and its keys intact on this install.
+    if(state?.family)return;
     if(state)localStorage.setItem(slot,JSON.stringify(state));else localStorage.removeItem(slot);
   }
   function remember(){
@@ -145964,6 +146415,11 @@ window.FarmTogether=(()=>{
   }
   function update(msg){
     if(!state||!msg?.state||msg.state==='closed')return;
+    if(state.family){
+      if(msg.other!==state.other)return;
+      visitors=msg.visitors||{};heard=performance.now();
+      if(msg.people)state.people=msg.people;
+    }
     const before=state.stage, seq=revision, was=!!live;
     if(msg.as&&msg.other){state.as=msg.as;state.other=msg.other;}
     state.stage=msg.state;
@@ -146004,7 +146460,7 @@ window.FarmTogether=(()=>{
     let response;
     const yard=op==='sync'&&paired()?FarmSharedYard.request(session):undefined;
     try{response=await transport({id:session.id,key:session.key,op,since:revision,position:pos(),
-      world:1,session:tab,tick:++tick,yard,...extra});}
+      world:1,session:tab,tick:++tick,yard,...(session.family?{family:true,other:session.other}:{}),...extra});}
     catch{throw Error('No signal. Check your connection and try again.');}
     if(response.code!==200||!response.body) {
       const err=Error(response.body?.error||'The line went quiet. Try again.');err.code=response.code;throw err;
@@ -146032,7 +146488,9 @@ window.FarmTogether=(()=>{
     }catch(e){
       if(session===state&&cycle===epoch&&!hidden()){
         failure++;
-        if([403,410].includes(e.code)){
+        if(state.family&&[403,409,410,503].includes(e.code)){
+          familyLeave(false);announce(e.code===409?'Control moved to another device.':'Your family key needs to be checked.');
+        }else if([403,410].includes(e.code)){
           state.expired=true;live=remote=null;entries=[];FarmWorld.forget(state.id);save();
           if(FarmGame.isOpen())FarmGame.refresh();
           if(visible())menu();else announce('The shared door has closed.');
@@ -146053,12 +146511,73 @@ window.FarmTogether=(()=>{
     finally{busy=false;wake();}
   }
   const row=['Back',menu,'porch-back'];
+  let visitors={},heard=0,parked=null;
+  const familyActive=()=>state?.family===true&&paired();
+  async function familyEnter(info,take){
+    if(FarmLife.visiting||state?.family)throw Error('Leave the current visit first.');
+    const session={...info,family:true,host:info.owner,stage:'together',read:0};
+    const msg=await api(take?'take':'sync',{since:-1,position:null},session);
+    if(msg.as!==info.as||msg.state!=='together')throw Error('Check your character key.');
+    if(state){
+      depart();state.paused=true;save();parked=state;
+    }
+    ++epoch;state=session;revision=-1;entries=[];live=remote=null;visitors={};
+    clearTimeout(statusExpiry);clearTimeout(timer);
+    enter();update(msg);FarmWorld.resume(state.id,state.as);
+    FarmGame.porchStart(info.owner,live);FarmGame.note('Family world · '+title(state.as),4);
+    flush();
+  }
+  function familyLeave(send=true){
+    if(!state?.family)return;
+    if(send)depart();
+    ++epoch;clearTimeout(statusExpiry);clearTimeout(timer);
+    const original=state.previous;
+    state=parked;parked=null;live=remote=null;visitors={};revision=-1;entries=[];
+    if(original==null)localStorage.removeItem(Homestead.storyKey);
+    else localStorage.setItem(Homestead.storyKey,original);
+    Homestead.open();
+  }
+  function familyRoles(){
+    if(!familyActive()||hidden()||FarmYears.future())return '';
+    return Object.keys(names).filter(k=>{
+      const v=visitors[k];
+      return k!==state.as&&v&&performance.now()-heard<v.ms&&v.day===FarmGame.presence()?.day;
+    }).join(',');
+  }
+  const familySprites=new Map();
+  function guests(place,day){
+    if(!familyActive())return [];
+    return familyRoles().split(',').filter(k=>k&&visitors[k].place===place&&visitors[k].day===day).map(k=>{
+      const v=visitors[k];
+      if(!familySprites.has(k))familySprites.set(k,{id:'porch:'+k,kind:'person',person:Homestead.actor(k),role:k,online:true,anchor:{fixed:true}});
+      return Object.assign(familySprites.get(k),{x:v.x,y:v.y,face:v.face,walking:v.walking,stride:v.walking?Math.floor(performance.now()/110)%4:0});
+    });
+  }
+  function choosePeer(k){
+    if(!familyActive()||!Object.hasOwn(names,k)||k===state.as)return;
+    ++epoch;state.other=k;entries=[];revision=-1;live=visitors[k]||null;remote=null;
+    last=heard;lease=live?.ms||0;
+    menu();flush();
+  }
   function menu(){
+    if(state?.family){
+      if(!familyActive())return familyLeave();
+      const peers=['jason',...state.people].filter(k=>k!==state.as&&k!==state.other);
+      const ready=state.other==='jason'||state.people.includes(state.other);
+      panelFor('menu','Family · '+title(state.as),'<div class="life-strip"><p class="porch-status" role="status"></p></div>',[
+        ready&&['Talk to '+title(state.other),talk,'porch-talk'],
+        ready&&['Letters & memories',letters,'porch-letters'],
+        ...peers.map(k=>['Find '+title(k),()=>choosePeer(k),'peer-'+k]),
+        ['My family key',()=>FarmFamilyKeys.open(),'keys-open'],['Pause family play',familyLeave,'keys-pause']
+      ]);
+      status();return;
+    }
     if(state?.expired)return panelFor('expired','The door is closed',text('This invitation was put away or expired.'),[
       ['Put away my key',()=>{restore();reset();menu();},'porch-forget']]);
     if(!state){
       return panelFor('start','Play together',text('One house, two people. Whoever steps away goes back to their everyday routine.'),[
-        ['Invite someone',choose,'porch-start'],['Use an invitation',paste,'porch-paste']
+        ['Family keys',()=>FarmFamilyKeys.open(),'keys-open','Play your assigned character'],
+        ['Invite someone',choose,'porch-start','Separate two-player game'],['Use an invitation',paste,'porch-paste']
       ],false);
     }
     if(state.stage==='waiting')return offer();
@@ -146180,6 +146699,7 @@ window.FarmTogether=(()=>{
     ],false);
   }
   function read(m){
+    if(state?.family)return menu();
     if(state){
       if(m[1]===state.id)return menu();
       return panelFor('conflict','One pair at a time',text('Put away your current keys before using another invitation.'),[row]);
@@ -146300,10 +146820,12 @@ window.FarmTogether=(()=>{
     });
   }
   function peerRole(){
+    if(familyActive())return familyRoles();
     if(!paired()||!fresh()||FarmYears.future()||FarmGame.presence()?.day!==live.day)return '';
     return state.other;
   }
   function companion(place,day){
+    if(familyActive())return null;
     const who=peerRole();
     if(!who||place!==live.place||day!==live.day){remote=null;return null;}
     if(!remote||remote.role!==who){
@@ -146363,20 +146885,21 @@ window.FarmTogether=(()=>{
     navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();letters();}});
   }
   window.addEventListener('load',boot,{once:true});
-  return {menu,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&key===state.other};
+  return {menu,transport,familyEnter,familyLeave,familyActive,guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&(state.family?key!==state.as&&(key==='jason'||state.people.includes(key)):key===state.other)};
 })();
 
 ;
 /* farm-kin.js */
-/* The two story players use separate journals. A new person in either book
+/* The story players use separate journals. A new person in either book
    belongs to that player, even if both players share a browser. */
 'use strict';
 window.FarmKin=(()=>{
   const {show,text,fine,portrait,get,set}=FarmPage;
-  const players=['jason','ramya'];
+  const players=['jason','ramya','mei','luna'];
+  const pine=t=>FarmDogs.day(t)>=19900101&&FarmDogs.day(t)<19970101;
   const key=()=>FarmLife.role;
   const titles={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',susie:'Susie',mark:'Mark',scott:'Scott',sheila:'Sheila',gage:'Gage',campbell:'Campbell',nash:'Nash',taylor:'Taylor',hayes:'Baby Hayes',solomon:'Solomon',grandma:'Grandma'};
-  const family={scott:'Dad',sheila:'Stepmom',susie:'Mom',mark:'Stepdad',luna:'Daughter',hayes:'Nash & Taylor’s baby',solomon:'Cat'};
+  const family={nash:'Stepbrother',scott:'Dad',sheila:'Stepmom',susie:'Mom',mark:'Stepdad',luna:'Daughter',hayes:'Nash & Taylor’s baby',solomon:'Cat'};
   const city={jason:'austin',ramya:'austin',mei:'austin',luna:'austin',solomon:'austin',grandma:'charlotte'};
   const title=id=>titles[id]||'Your farm';
   const clean=s=>typeof s==='string'?s.trim().slice(0,56):'';
@@ -146387,6 +146910,8 @@ window.FarmKin=(()=>{
     show('Who’s playing?','<div class="porch-pair">'+portrait('jason')+portrait('ramya')+'</div>',[
       ['Jason',()=>start('jason'),'inside','With Mei, Ramya and Luna'],
       ['Ramya',()=>start('ramya'),'inside-ramya','With Jason, Mei and Luna'],
+      ['Mei',()=>start('mei'),'inside-mei','With Jason, Ramya and Luna'],
+      ['Luna',()=>start('luna'),'inside-luna','With Jason, Mei and Ramya'],
       FarmLife.profile?.story&&['My own farm',()=>start(''),'inside-return']
     ],'porch');
   }
@@ -146421,7 +146946,7 @@ window.FarmKin=(()=>{
     stage.querySelector('.kin-first')?.remove();
     if(FarmLife.visiting||FarmLife.profile?.story||!Homestead.newPlayer()||FarmTogether.active()||localStorage.getItem('ancestral.chosen.v1'))return;
     const first=document.createElement('div');first.className='kin-first';
-    for(const id of players){
+    for(const id of players.slice(0,2)){
       const b=document.createElement('button');b.type='button';
       b.innerHTML=portrait(id);b.append(title(id));b.setAttribute('aria-label','Play as '+title(id));
       b.dataset.player=id;b.onclick=()=>start(id);first.append(b);
@@ -146441,7 +146966,21 @@ window.FarmKin=(()=>{
     const all=new Map(),add=c=>{const n=normalized(c.name);if(n&&n!==key()&&!all.has(n))all.set(n,c);};
     if(Homestead.owner()===key())for(const c of state.members)add({name:c.name,id:normalized(c.name),relation:clean(c.relation),local:c.id});
     for(const id of ids)add({id,name:title(id),relation:(key()==='jason'?family[id]:'')||'',city:city[id]||'wilmington'});
-    for(const c of extra())add(c);
+    if(key()==='jason'){
+      const inLaws={'history:satish':'Father-in-law','history:roopa':'Mother-in-law',
+        'history:father':'Father-in-law','history:mother':'Mother-in-law'};
+      for(const c of FarmFamilyHistory.connections()){
+        if(!inLaws[c.id])continue;
+        const n=normalized(c.name),old=all.get(n);
+        all.set(n,{...old,...c,relation:old?.relation||inLaws[c.id]});
+      }
+      const nash=all.get('nash');
+      if(nash&&!nash.relation)nash.relation=family.nash;
+    }
+    for(const c of extra()){
+      if(c.id==='history:father'&&c.name==='梅松林？')add({...c,name:'梅松林'});
+      else add(c);
+    }
     return [...all.values()];
   }
   function customHouses(houses){
@@ -146459,14 +146998,15 @@ window.FarmKin=(()=>{
     const t=FarmDay.time(),entry=c.created?undefined:FarmFamilyHistory.find(c.id,t);
     const spot=entry===null?'':entry?FarmTowns.cityFor(entry.door):Object.hasOwn(city,c.id)?city[c.id]:c.city;
     const inTown=FarmTowns.all.find(t=>t.id===spot);
-    const doors={scott:'neighbor-scott',sheila:'neighbor-scott',gage:'neighbor-gage',campbell:'neighbor-campbell',nash:'neighbor-nash',taylor:'neighbor-nash',hayes:'neighbor-nash',mark:'parents',susie:'parents',grandma:'grandma',solomon:'rabbit',jason:'rabbit',mei:'rabbit',ramya:'rabbit',luna:'rabbit'};
+    const doors={scott:'neighbor-scott',sheila:'neighbor-scott',gage:'neighbor-gage',campbell:'neighbor-gage',nash:'neighbor-nash',taylor:'neighbor-nash',hayes:'neighbor-nash',mark:'parents',susie:'parents',grandma:'grandma',solomon:'rabbit',jason:'rabbit',mei:'rabbit',ramya:'rabbit',luna:'rabbit'};
     const where=entry===null?'No address in this year':c.created?'Homestead Lane':inTown?.name;
     const holiday=['jason','mei','ramya','luna'].includes(c.id)&&FarmTowns.vacation(FarmDay.time());
     const person=entry?.person||(c.local&&state.members.find(p=>p.id===c.local));
     const face=entry===null||person?.pet?'':person?avatar(person,'life-portrait'):Object.hasOwn(FarmLife.names,c.id)?portrait(c.id):'';
     show(c.name,(face?'<div class="porch-pair">'+face+'</div>':'')+fine([c.relation,holiday?'Wilmington':where,entry?.note].filter(Boolean).join(' · '))+
       (c.greeting?text(c.greeting):''),[
-      FarmTogether.partner(c.id)&&['Leave a letter',FarmTogether.talk,'kin-talk'],
+      ['mei','ramya'].includes(c.id)&&key()==='jason'&&['Family key',()=>FarmFamilyKeys.open(c.id),'kin-key'],
+      FarmTogether.partner(c.id)&&['Leave a letter',()=>FarmTogether.familyActive()?FarmTogether.choosePeer(c.id):FarmTogether.talk(),'kin-talk'],
       (holiday||inTown||c.created)&&['Show the way',()=>FarmTowns.guide(holiday?'wilmington':c.created?'austin':spot,holiday?FarmDay.location(c.id,'rabbit',t):c.created?'outside':entry?.door||doors[c.id]||'',c.name),'kin-map'],
       ['Family book',book,'kin-home']
     ],'porch');
@@ -146500,7 +147040,7 @@ window.FarmKin=(()=>{
     const field=root.querySelector('input'),rows=root.querySelector('[data-kin-rows]');
     function draw(page=0){
       rows.replaceChildren();
-      const match=records.filter(c=>normalized(c.name).includes(normalized(field.value)));
+      const match=records.filter(c=>normalized(c.name+' '+(c.relation||'')).includes(normalized(field.value)));
       if(!match.length)rows.textContent='No names here yet.';
       function button(label,action){
         const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;rows.append(b);
@@ -146524,6 +147064,1217 @@ window.FarmKin=(()=>{
       ['Profile & family settings',()=>{closeModal();FarmGame.editFamily();},'kin-settings']
     ],'porch');
   }
-  return {welcome,dismiss:()=>dismissFirst(),choose,mirror,menu,roster,customHouses,book};
+  return {pine,welcome,dismiss:()=>dismissFirst(),choose,mirror,menu,roster,customHouses,book};
+})();
+
+;
+/* farm-camera.js */
+/* The device camera lives separately from the illustrated in-game album.
+   A browser preview lasts only while its sheet is on screen. */
+'use strict';
+window.FarmCamera=(()=>{
+  const done=['Done',()=>closeModal(),'camera-done'];
+  const sheet=(content,options)=>FarmPage.show('Camera',content,[...options,done],'device-camera');
+  function open(){
+    if(typeof window.AncestralNative?.openCamera==='function'){
+      try{window.AncestralNative.openCamera();}
+      catch{toast('Camera is unavailable on this device.');}
+      return;
+    }
+    // A phone's capture picker has its usual flash, lenses and retake controls.
+    if(navigator.maxTouchPoints||!navigator.mediaDevices?.getUserMedia)capture();
+    else live();
+  }
+  function capture(){
+    const root=sheet(FarmPage.text('Use the camera on this device. A preview stays here until you close it.'),
+      [['Open camera',capture,'camera-again'],navigator.mediaDevices?.getUserMedia&&['Live view',live,'camera-live']]);
+    const input=document.createElement('input');
+    input.type='file';input.accept='image/*';input.setAttribute('capture','environment');
+    input.hidden=true;root.append(input);
+    input.onchange=async()=>{
+      const file=input.files?.[0];
+      if(!file||!root.isConnected)return;
+      if(!/^image\/(jpeg|png|webp|heic|heif|avif)$/i.test(file.type)||file.size>48*1024*1024){
+        toast('Choose a photo smaller than 48 MB.');return;
+      }
+      try{
+        const image=new Image(),reader=new FileReader();
+        image.src=await new Promise((ok,fail)=>{
+          reader.onload=()=>ok(reader.result);reader.onerror=fail;reader.readAsDataURL(file);
+        });
+        await image.decode();
+        if(root.isConnected)preview(image,capture);
+      }catch{if(root.isConnected)toast('This photo could not be opened. Try again.');}
+    };
+    try{input.click();}catch{toast('Camera access is unavailable in this browser.');}
+  }
+  function frame(el){
+    el.style.width='100%';el.style.maxHeight='44vh';el.style.objectFit='contain';
+    el.style.imageRendering='auto';
+  }
+  function preview(image,retake){
+    const width=image.videoWidth||image.naturalWidth,height=image.videoHeight||image.naturalHeight;
+    if(!width||!height){toast('Wait for the camera to be ready.');return;}
+    const scale=Math.min(1,4096/Math.max(width,height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+    canvas.setAttribute('aria-label','Photo preview');frame(canvas);
+    function download(){
+      canvas.toBlob(blob=>{
+        if(!blob){toast('Could not save this picture.');return;}
+        const link=document.createElement('a');
+        link.href=URL.createObjectURL(blob);link.download='Ancestral-'+Date.now()+'.jpg';
+        document.body.append(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+      },'image/jpeg',.95);
+    }
+    const root=sheet(FarmPage.fine('This preview is private. Download a copy before closing to keep it.'),
+      [['Download photo',download,'camera-save'],['Retake',retake,'camera-retake']]);
+    root.prepend(canvas);
+  }
+  async function live(){
+    const root=sheet('<video muted autoplay playsinline aria-label="Camera preview"></video>',
+      [['Take photo',()=>preview(video,live),'camera-shutter']]);
+    const video=root.querySelector('video');
+    video.muted=true;frame(video);
+    let stream,closed=false;
+    function stop(){
+      closed=true;watch.disconnect();
+      window.removeEventListener('pagehide',stop);
+      document.removeEventListener('visibilitychange',hidden);
+      stream?.getTracks().forEach(track=>track.stop());
+      video.srcObject=null;
+    }
+    function hidden(){
+      if(!document.hidden)return;
+      stop();if(root.isConnected)closeModal();
+    }
+    // Closing, replacing or dismissing the sheet must release the camera,
+    // including when a permission request is still on screen.
+    const watch=new MutationObserver(()=>{if(!root.isConnected||!modal.open)stop();});
+    watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+    window.addEventListener('pagehide',stop);
+    document.addEventListener('visibilitychange',hidden);
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+      if(closed||!root.isConnected){stop();return;}
+      video.srcObject=stream;
+      await video.play();
+    }catch{
+      stop();
+      if(root.isConnected)sheet(FarmPage.text('Camera is unavailable. Check your browser permissions or use the photo picker.'),
+        [['Use photo picker',capture,'camera-pick'],['Try again',live,'camera-live']]);
+    }
+  }
+  return {open};
+})();
+
+;
+/* farm-updates.js */
+/* Only a whole release crosses the update boundary. The browser stages its
+   offline cache. The two native bridges keep using their packaged scripts. */
+'use strict';
+window.FarmUpdates=(()=>{
+  const android=window.AncestralUpdates;
+  const web=window.AncestralNative?.platform==='web';
+  const ios=window.AncestralNative?.platform==='ios'&&window.webkit?.messageHandlers?.homestead;
+  const sw=web&&navigator.serviceWorker;
+  const slot='ancestral.after-update';
+  const period=15*60*1000;
+  let step='idle',last=0,watchdog,registration,applying=false,noticed='';
+  let current=document.querySelector('meta[name="ancestral-version"]')?.content||'',next='';
+  const ready=()=>['ready','permission','ipa','web','refresh','metered'].includes(step);
+  const busy=()=>['checking','downloading','applying'].includes(step);
+  const visible=()=>modal.open&&modal.dataset.kind==='life-updates';
+  const status={
+    idle:'Look for a newer copy of Ancestral.',
+    checking:'Looking for an update…',
+    downloading:'Downloading and checking this release…',
+    applying:'Switching to the new version…',
+    current:'You’re up to date.',
+    ready:'Downloaded and verified. Android will ask you to confirm the update.',
+    permission:'Downloaded and verified. Allow installs from Ancestral in Android settings, then come back to install.',
+    metered:'An update is available. Download now or wait for an unmetered connection.',
+    ipa:'The iPhone build is unsigned. Save the checked file to Files, then sign and install it with your usual tool.',
+    web:'The new version is ready. Refresh here to use it, or keep playing until your next launch.',
+    refresh:'Another window has applied the update. Refresh this one when you’re ready.',
+    failed:'Couldn’t verify an update. You can keep playing this version.',
+    local:'Use a published copy to receive updates.'
+  };
+  function render(){
+    const {show,text,fine}=FarmPage;
+    const edition=web?'Home Screen & web':ios?'iPhone & iPad':android?'Android':'Local build';
+    const info=web?'New releases download in the background. Refreshing keeps your saved game.':
+      ios?'Ancestral checks the COO page automatically. iOS needs a signed app to replace this one.':
+      android?'Ancestral checks the CEO page automatically and downloads updates on unmetered networks. Android may restart the app.':'';
+    show('Updates',text(edition+(current?' · '+current:'')+(next?' → '+next:''))+
+      '<div role="status">'+text(status[step])+'</div>'+fine(info),[
+        (step==='web'||step==='refresh')&&['Refresh now',apply,'apply-update'],
+        step==='permission'&&['Allow installs',install,'allow-update'],
+        step==='ready'&&['Install update',install,'install-update'],
+        step==='ipa'&&['Save unsigned IPA',()=>check(true),'save-ipa'],
+        step==='metered'&&['Download now',()=>check(true),'download-update'],
+        !busy()&&step!=='local'&&step!=='refresh'&&['Check again',()=>check(),'check-update'],
+        ['Keep playing',closeModal,'later']
+      ],'updates');
+  }
+  function reply(value,before=current,after=''){
+    clearTimeout(watchdog);
+    if(!Object.hasOwn(status,value))value='failed';
+    step=value;current=before;next=after;
+    if(busy())watchdog=setTimeout(()=>{
+      applying=false;
+      reply('failed');
+    },value==='downloading'?180000:45000);
+    if(visible())render();
+    else if(ready()&&noticed!==(next||step)){
+      noticed=next||step;
+      toast('Ancestral update available. Open Updates to continue.');
+    }
+  }
+  function install(){
+    if(!['ready','permission'].includes(step))return;
+    reply('applying',current,next);
+    try{android.install();}catch{reply('failed');}
+  }
+  async function browserCheck(){
+    if(!sw)return reply('local');
+    const reg=await sw.getRegistration()||await sw.register('./sw.js');
+    if(!reg.active)await sw.ready;
+    registration=reg;
+    if(reg.waiting)return reply('web');
+    if(!reg.installing)await reg.update();
+    if(reg.waiting)return reply('web');
+    const worker=reg.installing;
+    if(!worker)return reply('current');
+    const watch=()=>{
+      if(worker.state==='installed')reply('web');
+      else if(worker.state==='redundant')reply('failed');
+    };
+    worker.addEventListener('statechange',watch);watch();
+  }
+  function check(download=false){
+    if(busy()||step==='refresh')return;
+    last=Date.now();
+    reply(download?'downloading':'checking',current,download?next:'');
+    try{
+      if(android)android.check(download);
+      else if(ios)ios.postMessage({op:'release',args:[download?'download':'check']});
+      else if(web)browserCheck().catch(()=>reply('failed'));
+      else reply('local');
+    }catch{reply('failed');}
+  }
+  function reload(){
+    // Saves are written on each action. Only the player's current spot needs
+    // to cross this refresh. Keep it in this tab and bind it to this player.
+    try{
+      if(FarmGame.isOpen()&&!FarmLife.visiting&&!FarmGame.inspect().asleep)
+        sessionStorage.setItem(slot,JSON.stringify({key:FarmLife.keyFor(FarmLife.profile),
+          point:FarmDay.position(),town:FarmTowns.key,at:Date.now()}));
+    }catch{}
+    location.reload();
+  }
+  function restore(){
+    try{
+      const raw=sessionStorage.getItem(slot);
+      if(!raw)return;
+      sessionStorage.removeItem(slot);
+      const {key,point,town,at}=JSON.parse(raw);
+      if(Date.now()-at>120000||!FarmGame.isOpen()||FarmLife.visiting||FarmGame.inspect().asleep||
+        key!==FarmLife.keyFor(FarmLife.profile)||!point||![point.x,point.y].every(Number.isFinite))return;
+      if(point.preview!==null||point.previewDate){FarmDay.restoreClock(point);FarmGame.recast();}
+      if(FarmTowns.has(point.map)&&FarmTowns.all.some(c=>c.id===town)){
+        // Exiting the opening house writes its own city. Step outside first.
+        FarmGame.lane();
+        FarmLife.set('townId',town);
+      }
+      FarmGame.standWhere(point);
+    }catch{}
+  }
+  function apply(){
+    if(step==='refresh')return reload();
+    if(!registration?.waiting)return check();
+    applying=true;reply('applying');
+    registration.waiting.postMessage('ancestral-apply');
+  }
+  function resume(){
+    if(!document.hidden&&(step==='permission'||Date.now()-last>=period))check();
+  }
+  function open(){
+    if(!busy()&&!ready())check();
+    render();
+  }
+  if(ios||android||web){
+    if(sw){
+      let controlled=!!sw.controller;
+      sw.addEventListener('controllerchange',()=>{
+        if(!controlled){controlled=true;return;}
+        if(applying&&visible())reload();
+        else{applying=false;reply('refresh');}
+      });
+    }
+    window.addEventListener('load',()=>{
+      if(web)restore();
+      setTimeout(resume,5000);
+      setInterval(resume,period);
+    },{once:true});
+    document.addEventListener('visibilitychange',resume);
+    window.addEventListener('online',()=>{if(step==='failed'||step==='metered')check();});
+  }
+  return {open,reply,resume,ready};
+})();
+
+;
+/* farm-recorder.js */
+/* A recording is held in this tab until replaced or discarded. Nothing
+   writes to the shared world, the family file, or a server. */
+'use strict';
+window.FarmRecorder=(()=>{
+  const limit=24*1024*1024,duration=120,done=['Done',()=>closeModal(),'recorder-done'];
+  let recording=null,latest=null,starting=false,saving=false;
+  function sheet(html,options){
+    return FarmPage.show('Screen recorder',html,[...options,done],'recorder');
+  }
+  function fallback(reason){
+    const tip=window.AncestralNative?.platform==='ios'?'Use Screen Recording in Control Center.':
+      'Use the screen recorder on your device instead.';
+    sheet(FarmPage.text(reason)+FarmPage.fine(tip),[
+      latest&&['Review previous clip',preview,'review-clip'],['Try again',open,'try-recorder']]);
+  }
+  function open(){
+    if(recording)return sheet(FarmPage.text('Recording in progress.'),[
+      ['Stop and review',recording.stop,'stop-clip']]);
+    if(starting)return;
+    const supported=!!window.MediaRecorder,game=supported&&!!document.getElementById('farm-canvas')?.captureStream;
+    const display=supported&&!!navigator.mediaDevices?.getDisplayMedia;
+    if(!game&&!display)return fallback('This browser can’t record video.');
+    const options=[latest&&['Review last clip',preview,'review-clip'],
+      game&&['Record the game',()=>start(false),'record-game','The moving game scene only'],
+      display&&['Record the screen',()=>start(true),'record-screen','Choose a tab or screen to include menus and controls']];
+    sheet(FarmPage.text('Tap Stop when you’re done. You can describe a change while reviewing the clip.')+
+      FarmPage.fine('Up to two minutes of silent video. Check for private details before sharing.'),options);
+  }
+  // Keep even video dimensions across device rotations. Upscale with hard
+  // pixel edges so the small canvas survives video compression.
+  function canvasCapture(){
+    const source=document.getElementById('farm-canvas'),copy=document.createElement('canvas');
+    const ratio=Math.min(3,1280/Math.max(source.width,source.height));
+    copy.width=2*Math.ceil(source.width*ratio/2);copy.height=2*Math.ceil(source.height*ratio/2);
+    const ctx=copy.getContext('2d');ctx.imageSmoothingEnabled=false;
+    function paint(){
+      const scale=Math.min(copy.width/source.width,copy.height/source.height);
+      const w=Math.round(source.width*scale),h=Math.round(source.height*scale);
+      ctx.fillStyle='#203239';ctx.fillRect(0,0,copy.width,copy.height);
+      ctx.drawImage(source,Math.round((copy.width-w)/2),Math.round((copy.height-h)/2),w,h);
+    }
+    const stream=copy.captureStream(24);paint();
+    const timer=setInterval(paint,42);
+    return {stream,cleanup:()=>clearInterval(timer)};
+  }
+  async function start(display){
+    if(recording||starting)return;
+    starting=true;
+    let stream,cleanup,recorder,timer,stopButton;
+    const chunks=[];
+    let size=0,failed=false;
+    function release(){
+      cleanup?.();
+      clearInterval(timer);
+      stream?.getTracks().forEach(track=>track.stop());
+      document.removeEventListener('visibilitychange',hidden);
+      window.removeEventListener('pagehide',stop);
+      stopButton?.remove();recording=null;
+    }
+    function stop(){
+      if(recorder&&recorder.state!=='inactive')recorder.stop();
+    }
+    function hidden(){if(document.hidden)stop();}
+    try{
+      if(display)stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+      else ({stream,cleanup}=canvasCapture());
+      if(document.hidden){release();return;}
+      const mimeType=['video/webm;codecs=vp8','video/mp4','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+      recorder=new MediaRecorder(stream,{...(mimeType?{mimeType}:{}),videoBitsPerSecond:1000000});
+      recorder.ondataavailable=({data})=>{
+        if(!data.size)return;
+        size+=data.size;
+        if(size>limit){failed=true;stop();return;}
+        chunks.push(data);
+        if(size>=limit-1024*1024)stop();
+      };
+      recorder.onerror=()=>{failed=true;stop();};
+      recorder.onstop=()=>{
+        release();
+        if(failed||!size)return fallback('Could not finish this clip. Try a shorter recording.');
+        const type=(recorder.mimeType||chunks[0].type).split(';')[0];
+        latest=new File(chunks,'Ancestral-'+Date.now()+(type==='video/mp4'?'.mp4':'.webm'),{type});
+        if(document.hidden||modal.open&&modal.dataset.kind!=='life-recorder')
+          toast('Recording ready. Open Screen recorder to review.');
+        else preview();
+      };
+      stream.getVideoTracks()[0].onended=stop;
+      recorder.start(1000);
+      closeModal();
+      recording={stop};
+      stopButton=document.createElement('button');stopButton.type='button';stopButton.id='stop-recording';
+      stopButton.setAttribute('aria-label','Stop recording');
+      Object.assign(stopButton.style,{position:'fixed',zIndex:'2147483647',top:'max(8px, env(safe-area-inset-top))',
+        left:'max(7px, env(safe-area-inset-left))',backgroundColor:'#a62232',color:'#fff6dd',border:'2px solid #ffc587',
+        boxShadow:'0 2px #4b2130',fontSize:'14px',fontWeight:'bold',padding:'8px',borderRadius:'8px'});
+      stopButton.onclick=stop;
+      const began=performance.now();
+      function update(){
+        const seconds=Math.floor((performance.now()-began)/1000);
+        if(seconds>=duration){stop();return;}
+        const holder=modal.open?modal:document.body;
+        if(stopButton.parentNode!==holder)holder.append(stopButton);
+        stopButton.textContent='■ Stop  '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+      }
+      update();timer=setInterval(update,250);
+      document.addEventListener('visibilitychange',hidden);
+      window.addEventListener('pagehide',stop);
+    }catch(error){
+      release();
+      if(error.name==='NotAllowedError'||error.name==='AbortError')toast('Screen recording cancelled.');
+      else fallback('Could not start recording in this browser.');
+    }finally{starting=false;}
+  }
+  function preview(){
+    const file=latest;
+    if(!file)return open();
+    const share=navigator.canShare?.({files:[file]});
+    const root=sheet('<video controls playsinline aria-label="Recorded clip"></video>'+
+      FarmPage.fine((file.size/1048576).toFixed(2)+' MB · Save to keep a copy after leaving the game.'),[
+      ['Save recording',()=>save(file),'save-clip'],
+      window.FarmGPT&&['Describe a change',()=>FarmGPT.open(file),'clip-change'],
+      share&&['Share video',async()=>{
+        try{await navigator.share({files:[file]});}
+        catch(e){if(e.name!=='AbortError')toast('Save a copy to share it from Files.');}
+      },'share-clip'],
+      ['Discard',()=>{latest=null;open();},'discard-clip']]);
+    const video=root.querySelector('video'),url=URL.createObjectURL(file);
+    Object.assign(video.style,{width:'100%',maxHeight:'40vh',backgroundColor:'#203239'});
+    video.src=url;
+    video.onerror=()=>{if(root.isConnected)toast('Preview unavailable. Save a copy to play on your device.');};
+    const watch=new MutationObserver(()=>{
+      if(root.isConnected&&modal.open)return;
+      watch.disconnect();video.pause();URL.revokeObjectURL(url);
+    });
+    watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+  }
+  async function save(file){
+    if(saving)return;
+    saving=true;
+    try{
+      if(window.AncestralNative?.clipPart){
+        if(!file.size||file.size>limit)throw Error();
+        const ext=file.type==='video/mp4'?'mp4':'webm';
+        const chunk=96*1024;
+        for(let offset=0;offset<file.size;offset+=chunk){
+          const raw=await new Promise((ok,fail)=>{
+            const reader=new FileReader();
+            reader.onload=()=>ok(reader.result.split(',')[1]);reader.onerror=fail;
+            reader.readAsDataURL(file.slice(offset,offset+chunk));
+          });
+          if(AncestralNative.clipPart(ext,offset,file.size,raw)===false)throw Error();
+        }
+      }else{
+        const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;
+        document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+      }
+    }catch{toast('Could not save this clip. Check your storage and try again.');}
+    finally{saving=false;}
+  }
+  return {open,latest:()=>latest,save};
+})();
+
+;
+/* farm-gpt.js */
+/* GPT is an operator tool, outside the household, multiplayer, and backup
+   stores. Only an explicit send puts words into the connected model. */
+'use strict';
+window.FarmGPT=(()=>{
+  const max=32000;
+  const chat='You are GPT on the pocket phone in Ancestral. Reply directly and naturally. You have this conversation only. You cannot read the game, change records, edit files, publish builds or contact services. For local family records and tools, the user can tap App edit for a Workshop preview. For game code or deployment, the user can tap Release to take the request to their own ChatGPT coding chat.';
+  const tidy='Clean up this dictated text. Return only the corrected transcript in the original language, preserving the speaker’s phrasing, intent, names, dates, numbers and any uncertainty. Fix punctuation and obvious recognition errors. Never answer or carry out the request.';
+  const release='Please implement this Ancestral change in https://github.com/new-human-shell/ancestral. Start from the latest main, preserve other changes and test the affected features. Commit and push a checkpoint through the existing release workflow. Verify the new web version at https://ld0.org/ancestral/ and the signed Android download at https://ld0.org/yhwh/android/ancestral.apk. Report anything you could not verify. Keep private conversations and captures out of the repository.';
+  const icon={
+    mic:['....###....','...#####...','...#####...','...#####...','.#.#####.#.','.#.#####.#.','.#..###..#.','..#.....#..','...#####...','.....#.....','...#####...'],
+    send:['.....#.....','....###....','...#####...','..##.#.##..','.##..#..##.','.....#.....','.....#.....','.....#.....','.....#.....','.....#.....','...........'],
+    stop:['...........','...........','..#######..','..#######..','..#######..','..#######..','..#######..','..#######..','..#######..','...........','...........']
+  };
+  function glyph(button,name){
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=11;
+    const d=canvas.getContext('2d');d.fillStyle='#fff4cf';
+    icon[name].forEach((row,y)=>[...row].forEach((b,x)=>{if(b==='#')d.fillRect(x,y,1,1);}));
+    button.replaceChildren(canvas);
+  }
+  function button(title,action,id){
+    const b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=action;
+    if(id)b.id='gpt-'+id;
+    return b;
+  }
+  function node(cls,text){
+    const el=document.createElement('div');el.className='gpt-'+cls;el.textContent=text;
+    return el;
+  }
+  function blank(){return {id:uid(),draft:'',messages:[]};}
+  const title=thread=>(thread.messages[0]?.text||thread.draft||'New chat').replace(/\s+/g,' ').slice(0,64);
+  // Include only whole turns from this chat. Distinguish local handoffs from
+  // messages that actually belong to the conversation.
+  function input(thread,value){
+    let result=value;
+    const list=thread.messages.filter(m=>m.role==='user'||m.role==='assistant');
+    for(let i=list.length-2;i>=0;i-=2){
+      if(list[i].role!=='user'||list[i+1].role!=='assistant')break;
+      const turn='You: '+list[i].text+'\nGPT: '+list[i+1].text+'\n\n';
+      if(turn.length+result.length>60000)break;
+      result=turn+(i===list.length-2?'You: ':'')+result;
+    }
+    return result;
+  }
+  function open(file){
+    showModal('GPT','farm-gpt',
+      '<div class="gpt-top"></div><div id="gpt-log" role="log" aria-label="Chat"></div>'+
+      '<div id="gpt-clip"></div><div id="gpt-status" role="status"></div>'+
+      '<div id="gpt-modes"></div><div class="gpt-compose">'+
+        '<button type="button" id="gpt-mic" aria-label="Dictate" title="Dictate"></button>'+
+        '<textarea rows="2" aria-label="Message GPT" id="gpt-ask" maxlength="'+max+'"></textarea>'+
+        '<button type="button" id="gpt-send"></button></div>'+
+      '<div id="gpt-foot"></div>',()=>{});
+    const field=$('#gpt-ask'),log=$('#gpt-log'),clip=$('#gpt-clip'),status=$('#gpt-status'),
+      send=$('#gpt-send'),mic=$('#gpt-mic'),foot=$('#gpt-foot'),top=modal.querySelector('.gpt-top');
+    const active=()=>modal.open&&field.isConnected;
+    const note=s=>{status.textContent=s;};
+    let mode=file?'Release':'Chat',thread=blank(),threads=[],key='',account=null,selected=-1,manual=false,
+      busy=false,recording=null,unclean='',storageError=false,screen='chat';
+    const recent=button('Chats',()=>screen==='list'?show():list(),'chats');
+    const fresh=button('+ New',()=>{file=null;choose(blank());},'new');
+    const settings=button('Connect',()=>account?.connected?workshop(true):connect(true),'account');
+    const halt=button('Stop',null,'cancel');
+    top.append(recent,fresh,settings,halt);
+    const modes=['Chat','App edit','Release'].map(name=>button(name,()=>{
+      mode=name;if(screen!=='chat')show();controls();
+    },name.toLowerCase().replace(' ','-')));
+    $('#gpt-modes').append(...modes);
+    const clean=button('Polish',()=>ask(true),'polish');
+    const undo=button('Undo polish',()=>{field.value=unclean;edit();},'undo');
+    const external=button('Open ChatGPT ↗',()=>copy('',true),'external');
+    foot.append(clean,undo,external);
+    function controls(){
+      const locked=busy||!!recording;
+      recent.disabled=fresh.disabled=settings.disabled=locked;
+      recent.textContent=screen==='chat'?'Chats':'‹ Chat';
+      settings.textContent=manual?'ChatGPT handoff':account?.connected?'Account · Model':'Connect';
+      field.setAttribute('aria-busy',locked);
+      for(const b of modes){b.disabled=locked;b.setAttribute('aria-pressed',b.textContent===mode);}
+      const name=mode==='Release'?'Review release request':mode==='App edit'?'Review edits':'Send message';
+      send.title=name;send.setAttribute('aria-label',name);send.disabled=locked||!field.value.trim();
+      field.placeholder=mode==='Release'?'Describe a game change…':mode==='App edit'?'Change a record or tool…':'Message GPT…';
+      mic.disabled=busy;mic.classList.toggle('recording',!!recording);
+      mic.title=recording?'Stop dictation':'Dictate';mic.setAttribute('aria-label',mic.title);
+      if(mic.dataset.icon!==mic.title){mic.dataset.icon=mic.title;glyph(mic,recording?'stop':'mic');}
+      clean.hidden=!account?.connected||manual||!field.value.trim()||locked||!!unclean;
+      undo.hidden=!unclean||locked;
+      external.disabled=locked;
+      if(!locked)note(storageError?'Couldn’t save on this device. Copy your words before closing.':
+        mode==='Release'?'Review, then paste in your coding chat.':
+        mode==='App edit'?'Opens the Workshop for a preview.':
+        !account?.connected?'Type a draft or connect to chat.':
+        manual?'Copy the prompt and paste a reply from ChatGPT.':'Send includes recent turns. Plan or API usage may apply.');
+    }
+    function save(){
+      if(!key)return;
+      threads=threads.filter(c=>c.id!==thread.id);
+      if(thread.draft||thread.messages.length)threads.unshift(thread);
+      try{localStorage.setItem(key,JSON.stringify(threads));storageError=false;}
+      catch{storageError=true;}
+    }
+    function edit(){
+      thread.draft=field.value;unclean='';save();controls();
+    }
+    function choose(item){
+      thread=item;field.value=item.draft;unclean='';show();
+    }
+    function accountKey(packet){
+      const a=packet.accounts?.[packet.selected];
+      return 'ancestral.gpt.v1.'+(a?.connected?'account.'+(a.email||packet.selected):'draft');
+    }
+    function restore(packet){
+      selected=packet.selected??-1;account=packet.accounts?.[selected]||null;
+      manual=!!window.Plan?.manual;
+      const next=accountKey(packet);
+      if(next===key){field.value=thread.draft;return;}
+      const draft=field.value;
+      key=next;threads=[];
+      try{
+        const data=JSON.parse(localStorage.getItem(key)||'[]');
+        if(Array.isArray(data))threads=data.filter(c=>c&&typeof c.id==='string'&&typeof c.draft==='string'&&
+          Array.isArray(c.messages)&&c.messages.every(m=>typeof m?.text==='string'));
+      }catch{storageError=true;}
+      choose(draft?{...blank(),draft}:file?blank():threads[0]||blank());
+    }
+    async function connect(login){
+      if(!window.Plan){restore({});note('Open ChatGPT to continue on this device.');return;}
+      busy=true;controls();note(login?'Complete the connection and return here.':'Checking the connected account…');
+      let error='';
+      try{
+        const result=await FarmVoice.command(login?'voiceLogin':'voiceAccount',{index:selected,consent:!!account?.signedIn},active);
+        if(active()){restore(result);error=result.message||'';}
+      }catch(e){if(active()){error=e.message;if(!key)restore({});}}
+      finally{busy=false;if(active()){controls();if(error)note(error);}}
+    }
+    function message(row){
+      const mine=row.role==='user',reply=row.role==='assistant';
+      const item=node(mine?'mine':reply?'reply':'handoff','');
+      item.append(node('by',mine?'You':reply?'GPT':'Copied for ChatGPT'),node('words',row.text));
+      const actions=node('links','');
+      actions.append(button('Copy',()=>copy(row.text)),button('Use in draft',()=>{
+        if(busy||recording)return;
+        const value=(field.value?field.value+'\n':'')+row.text;
+        if(value.length>max)return note('Too long to append. Copy the message instead.');
+        field.value=value;edit();field.focus();
+      }));
+      item.append(actions);log.append(item);
+    }
+    function show(){
+      screen='chat';log.replaceChildren();clip.replaceChildren();
+      if(!thread.messages.length){
+        const hero=node('hero',''),canvas=document.createElement('canvas');
+        canvas.width=74;canvas.height=48;
+        const {r,e,stamp}=FarmPlacesArt.kit(canvas);
+        e(37,39,31,4,'#112c2c');
+        stamp('tree',23,37);stamp('pine',52,38);
+        r(20,18,33,24,'#16272c');r(22,20,29,20,'#fff1c7');r(24,22,25,14,'#48ae93');
+        for(const u of [31,42]){r(u,25,2,4,'#15393c');r(u-2,30,3,1,'#ffb483');}
+        r(34,32,6,1,'#163238');r(33,31,1,1,'#163238');r(40,31,1,1,'#163238');
+        for(let i=0;i<5;i++)r(28+i,39+i,6-i,2,'#fff1c7');
+        for(const [x,y] of [[59,9],[13,15],[47,5]]){r(x-2,y,5,1,'#ffcc61');r(x,y-2,1,5,'#fff2c3');}
+        hero.append(canvas,node('hello','What’s on your mind?'),node('hint','Chats stay on this device. Open ChatGPT for your other conversations. Your speech provider may process dictation online.'));
+        log.append(hero);
+      }else thread.messages.forEach(message);
+      if(file){
+        const size=(file.size/1048576).toFixed(1);
+        clip.append(node('hint',file.name+' · '+size+' MB · Attach separately in ChatGPT.'),
+          button('Save clip',()=>window.FarmRecorder?.save(file),'save-clip'),
+          button('Remove',()=>{file=null;show();},'remove-clip'));
+      }
+      log.scrollTop=log.scrollHeight;controls();
+    }
+    function list(){
+      screen='list';controls();log.replaceChildren(node('hint','On this device · '+(account?.email||'Drafts')));
+      if(!threads.length)log.append(node('hint','No saved chats yet.'));
+      const search=document.createElement('input');
+      search.type='search';search.placeholder='Search chats';search.setAttribute('aria-label','Search chats');
+      const rows=node('history','');
+      function filter(){
+        const q=search.value.toLowerCase().trim();rows.replaceChildren();
+        for(const item of threads){
+          if(q&&!item.draft.toLowerCase().includes(q)&&!item.messages.some(m=>m.text.toLowerCase().includes(q)))continue;
+          const row=node('row',''),remove=button('Delete',()=>{
+            if(remove.textContent==='Delete'){remove.textContent='Confirm';return;}
+            threads=threads.filter(c=>c.id!==item.id);
+            if(item.id===thread.id){thread=blank();field.value='';unclean='';}
+            save();controls();list();
+          });
+          row.append(button(title(item),()=>choose(item)),remove);rows.append(row);
+        }
+      }
+      search.oninput=filter;
+      if(threads.length)log.append(search,rows);
+      filter();log.scrollTop=0;
+    }
+    async function ask(polish=false){
+      const value=field.value.trim();
+      if(!value||busy||recording)return;
+      if(!account?.connected)return connect(true);
+      if(screen!=='chat')show();
+      busy=true;controls();halt.hidden=false;
+      const pending=node('mine',polish?'Polishing draft…':value);
+      log.append(pending);log.scrollTop=log.scrollHeight;
+      note(manual?'Paste your ChatGPT reply to continue.':polish?'Cleaning up the transcript…':'Thinking…');
+      let error='';
+      try{
+        const packet=await FarmVoice.command('generateVoice',{account:selected,email:account.email||'',
+          model:Workshop.preferredModel()||'',instructions:polish?tidy:chat,
+          input:polish?value:input(thread,value)},active,halt);
+        if(!active())return;
+        if(packet.message)throw Error(packet.message);
+        if(packet.selected!==selected||accountKey(packet)!==key)throw Error('The account changed. Reopen GPT to continue.');
+        if(typeof packet.result!=='string'||!packet.result.trim())throw Error('Empty reply. Your draft is here to retry.');
+        if(polish){
+          if(packet.result.length>max)throw Error('That revision is too long. Kept your draft.');
+          unclean=field.value;field.value=packet.result.trim();
+        }else{
+          thread.messages.push({role:'user',text:value},{role:'assistant',text:packet.result});
+          field.value='';unclean='';
+        }
+        thread.draft=field.value;save();show();
+      }catch(e){error=String(e.message).replace('Stopped writing greetings.','Stopped. Your draft is here.');}
+      finally{
+        busy=false;halt.hidden=true;pending.remove();
+        if(active()){controls();if(error)note(error);}
+      }
+    }
+    function workshop(accountOnly){
+      if(busy||recording)return;
+      const text=field.value.trim();
+      Workshop.open();
+      if(accountOnly)$('#ws-account-box').open=true;
+      else{
+        const request=$('#ws-ask');
+        request.maxLength=Math.max(request.maxLength,max);
+        request.value=text;request.dispatchEvent(new Event('input'));
+        if($('#ws-send').hidden)$('#ws-account-box').open=true;
+        request.focus();
+      }
+      // Read account selection again when the account drawer returns.
+      $('#ws-ask').closest('dialog').addEventListener('close',()=>{
+        if(!active())return;
+        field.value='';connect(false);
+      },{once:true});
+    }
+    async function copy(text,launch=false){
+      if(recording||busy)return false;
+      try{
+        if(window.AncestralGPT?.copy)window.AncestralGPT.copy(text,launch);
+        else{
+          if(text){
+            let ok=false;
+            // Keep the window.open gesture in this same event on mobile.
+            const tmp=document.createElement('textarea');
+            tmp.value=text;tmp.readOnly=true;
+            modalContent.append(tmp);tmp.select();
+            try{ok=document.execCommand('copy');}catch{}
+            tmp.remove();
+            if(!ok)await navigator.clipboard.writeText(text);
+          }
+          if(launch)window.open('https://chatgpt.com/','_blank','noopener,noreferrer');
+        }
+        if(text)note(launch?'Copied. Paste into your ChatGPT conversation.':'Copied.');
+        return true;
+      }catch{note('Select the text, copy, then open ChatGPT.');return false;}
+    }
+    function handoff(){
+      screen='handoff';controls();
+      const request=document.createElement('textarea');request.id='gpt-release-text';
+      request.setAttribute('aria-label','Release request');request.maxLength=64000;
+      const prefix=release+(file?' I will attach a game recording separately.':'');
+      const value=field.value.trim();
+      request.value=prefix+'\n\n'+value;
+      const actions=node('links','');
+      const take=button('Copy & open ChatGPT',async()=>{
+        const text=request.value.trim();
+        if(!text||!await copy(text,true)||!active())return;
+        if(thread.messages.at(-1)?.text!==text)thread.messages.push({role:'release',text});
+        thread.draft=field.value='';unclean='';save();show();
+        note('Paste into ChatGPT to submit. No release has run here.');
+      },'publish');
+      actions.append(take,button('Copy only',()=>copy(request.value),'copy-request'));
+      if(file&&navigator.canShare?.({files:[file]}))actions.append(button('Share with clip',async()=>{
+        try{await navigator.share({files:[file],text:request.value});}
+        catch(e){if(e.name!=='AbortError')note('Save the clip and attach it in ChatGPT.');}
+      }));
+      log.replaceChildren(node('by','Review your request'),node('hint','Paste it into a ChatGPT conversation with repository access and send it there.'),request,actions);
+      log.scrollTop=0;
+    }
+    send.onclick=()=>mode==='Chat'?ask():mode==='App edit'?workshop(false):handoff();
+    // Keep the same editable element during recognition. Android keyboards
+    // can lose their input connection when a partial arrives in a read-only field.
+    field.onbeforeinput=e=>{if(busy||recording)e.preventDefault();};
+    field.oninput=()=>{if(screen!=='chat')show();edit();};
+    field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&(e.metaKey||e.ctrlKey)){e.preventDefault();send.click();}};
+    function dictate(){
+      if(recording)return recording.stop();
+      if(busy)return;
+      if(screen!=='chat')show();
+      field.blur();
+      const id=uid(),base=field.value,bridge=window.AncestralGPT;
+      let committed=base,interim='',stopping=false,recognizer,timer,ready=!bridge?.start;
+      const join=(a,b)=>[a.trimEnd(),b.trim()].filter(Boolean).join(' ');
+      function finish(error=''){
+        if(recording?.id!==id)return;
+        recording=null;clearTimeout(timer);clearInterval(ticker);
+        window.removeEventListener('gpt-speech',reply);
+        if(bridge?.start)bridge.stop(id,true);
+        else recognizer?.abort();
+        if(!active())return;
+        edit();note(error||(!field.value.trim()?'No speech heard. Tap the mic to try again.':'Review your words before sending.'));
+      }
+      function stop(){
+        if(stopping)return;
+        stopping=true;clearTimeout(timer);timer=setTimeout(()=>finish(),4500);note('Finishing…');
+        try{if(bridge?.start)bridge.stop(id,false);else recognizer.stop();}catch{finish();}
+      }
+      function update(){
+        if(recording?.id!==id||!active())return;
+        const value=join(committed,interim);
+        field.value=value.slice(0,max);field.scrollTop=field.scrollHeight;
+        unclean='';thread.draft=field.value;save();
+        if(value.length>=max)finish('Draft full. Check the last words.');
+      }
+      function reply({detail:q}){
+        if(q?.id!==id||recording?.id!==id)return;
+        if(q.event==='done'){finish(q.text);return;}
+        ready=true;
+        if(q.event==='segment'){committed=join(committed,q.text);interim='';update();}
+        if(q.event==='partial'){interim=q.text;update();}
+      }
+      recording={id,stop,finish};controls();
+      const start=Date.now(),tick=()=>{
+        const elapsed=Math.floor((Date.now()-start)/1000);
+        if(!stopping)note(!ready?'Starting microphone…':'Device dictation · '+Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0')+' · Tap to stop');
+      };
+      const ticker=setInterval(tick,1000);tick();timer=setTimeout(stop,300000);
+      try{
+        if(bridge?.start){window.addEventListener('gpt-speech',reply);bridge.start(id);return;}
+        const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+        if(!Speech||window.AncestralNative?.platform==='ios')throw Error();
+        recognizer=new Speech();recognizer.lang=navigator.language;recognizer.continuous=true;recognizer.interimResults=true;
+        recognizer.onresult=e=>{
+          committed=base;interim='';
+          for(const row of Array.from(e.results)){
+            if(row.isFinal)committed=join(committed,row[0].transcript);
+            else interim=join(interim,row[0].transcript);
+          }
+          update();
+        };
+        recognizer.onerror=e=>finish(e.error==='not-allowed'?'Microphone blocked. Allow access or try your keyboard.':'Dictation stopped. Check the last words or try your keyboard.');
+        recognizer.onend=()=>finish();recognizer.start();
+      }catch{finish('Tap the microphone on your keyboard to dictate.');field.focus();}
+    }
+    mic.onclick=dictate;
+    const background=()=>{if(document.hidden&&!window.AncestralGPT?.start)recording?.finish();};
+    document.addEventListener('visibilitychange',background);
+    const watch=new MutationObserver(()=>{
+      if(!active()){watch.disconnect();document.removeEventListener('visibilitychange',background);recording?.finish();file=null;}
+    });
+    watch.observe(modal,{childList:true,subtree:true,attributeFilter:['open']});
+    glyph(send,'send');halt.hidden=true;show();connect(false);
+  }
+  return {open};
+})();
+
+;
+/* farm-videos.js */
+/* Each reel is a deterministic pixel scene. The player owns only the time
+   cursor and transport controls. A library entry is an ID, never a URL. */
+'use strict';
+window.FarmVideos=(()=>{
+  const ink='#262039',foam='#fffbde',yellow='#ffdc68',peach='#ff9345',rust='#ab4731',
+    berry='#ef4364',teal='#14626c',blue='#4baed1',leaf='#528c49';
+  const shorts=[
+    {id:'supper',title:'Exact change',length:14,make:supper,tune:[0,4,7,12,11,7,4,2]},
+    {id:'mail',title:'Air mail by sea',length:16,make:mail,tune:[0,5,9,12,9,5,2,7]},
+    {id:'cloud',title:'A slight chance of dog',length:18,make:cloud,tune:[12,11,9,7,5,4,2,0]}
+  ];
+  function background(a,draw){
+    const canvas=document.createElement('canvas');canvas.width=a.w;canvas.height=a.h;
+    draw(FarmPlacesArt.kit(canvas));
+    return ()=>a.d.drawImage(canvas,0,0);
+  }
+  function supper(a){
+    const {r,e,f,line}=a;
+    const bg=background(a,({r,box,horizon,text,stamp})=>{
+      horizon(60,true);
+      r(0,60,160,30,'#685370');
+      for(let i=0;i<14;i++)r(i*13,60,1,32,'#493657');
+      for(let y=66;y<90;y+=7)r(0,y,160,1,'#493657');
+      for(let x=0;x<155;x+=35)stamp('pine',x,57);
+      box(103,12,41,56,'#ab2d48',ink,berry);box(106,15,35,44,berry);
+      box(109,17,29,9,teal,ink,blue);text(123,19,'FISH',foam);
+      box(109,27,29,22,'#c1fff0',ink,foam);
+      for(const y of [30,40]){
+        r(110,y+6,27,1,teal);
+        for(const x of [112,121,130]){
+          r(x,y,5,5,teal);r(x+1,y+1,3,3,peach);r(x,y,5,1,ink);
+        }
+      }
+      box(111,51,13,6,ink);r(130,52,4,2,yellow);
+      box(111,60,25,7,ink,rust);
+      stamp('bin',8,72);stamp('bin',24,70,1);
+    });
+    return s=>{
+      bg();
+      const x=Math.round(19+65*Math.min(1,s/4)),b=Math.min(1,Math.max(0,(s-10)/1.4));
+      const y=65+(s<4?Math.sin(s*12):0);
+      // Solomon's tail curls into a question mark when the fish escapes.
+      e(x,y+4,14,3,'#392c52');
+      line(x-6,y-3,x-15,y-7,peach,3);line(x-15,y-7,x-15,y-12-b*6,peach,3);
+      r(x-14,y-12-b*6,5,3,foam);
+      e(x,y-4,10,7,rust);e(x,y-5,9,6,peach);
+      for(const i of [-6,4]){r(x+i,y-2,4,7,rust);r(x+i,y+3,4,2,foam);}
+      const u=x+6,v=y-13-b*3;
+      e(u,v,9,7,peach);
+      for(const j of [-1,1]){
+        f([[u+j*8,v],[u+j*8,v-12],[u+j,v-5]],peach);
+        r(u+j*4,v-2,2,3,ink);
+      }
+      r(u-2,v+2,6,2,foam);r(u,v+1,2,1,rust);r(u-3,v-6,2,3,rust);
+      if(s>=4&&s<6){
+        const t=(s-4)*.5,px=94+24*t,py=64-11*t-12*Math.sin(t*Math.PI);
+        e(px,py,3,3,rust);e(px,py-1,2,2,yellow);r(px,py-2,1,2,foam);
+      }
+      if(s>=6&&s<7.5)r(105,15,36,12,Math.floor(s*5)%2?'#ffc57377':'#ee387150');
+      if(s>=7.5){
+        const k=s-7.5,px=124-23*k,py=62-33*Math.min(1,k*.7)-5*Math.sin(k*4);
+        e(px,py,7,4,blue);r(px-5,py-2,2,2,ink);r(px-1,py+1,6,1,foam);
+        f([[px+4,py],[px+11,py-5],[px+11,py+4]],blue);
+        for(let i=0;i<3;i++)e(px+12+i*6,py-1-i*3,1,1,foam);
+      }
+      if(b>0)a.text(x+7,24,'?',yellow,2);
+    };
+  }
+  function mail(a){
+    const {r,e,f,line}=a;
+    const bg=background(a,({horizon,r})=>{
+      horizon(65,false);
+      r(0,53,160,37,'#388cb2');r(0,53,160,3,'#60c5cc');
+      for(let i=0;i<86;i++)r(FarmArt.noise(i,8)%160,56+FarmArt.noise(i,4)%34,2+i%9,1,i%2?'#69c4ce':teal);
+    });
+    return s=>{
+      bg();
+      const k=Math.max(0,(s-5)*.1),x=11+75*Math.min(1,s*.2)+k*39;
+      const y=s<5?26+32*s/5-15*Math.sin(s*1.2):60+Math.sin(s*3);
+      const u=s<5?x:86+39*k,up=Math.max(0,Math.sin((s-5)/11*Math.PI));
+      if(s>5){
+        const v=90-27*up;
+        e(u-4,v+5,29,15,ink);e(u-4,v+3,28,15,teal);
+        e(u-27,v-4,9,4,teal);e(u-31,v-10,8,3,teal);r(u+12,v-2,3,3,ink);
+        r(u+15,v+3,7,1,foam);
+        for(let i=0;i<35;i++)r(u-40+i*2,v+6+Math.sin(i+s*5)*2,4,2,i%2?blue:foam);
+        const lift=Math.max(0,Math.sin((s-7)/6*Math.PI));
+        if(s>7&&s<13){
+          for(let i=0;i<3;i++)line(u-8+i*2,v-8,u-5+i*2,v-8-37*lift,i===1?foam:'#b6f6ff',2);
+          for(let i=-16;i<=16;i+=2)e(u-5+i*lift,v-8-37*lift+i*i*.04,2,2,foam);
+        }
+      }
+      const py=y-(s>7&&s<13?47*Math.sin((s-7)/6*Math.PI):0);
+      f([[x-11,py-6],[x+14,py-1],[x-5,py+5],[x,py]],ink);
+      f([[x-11,py-7],[x+14,py-2],[x-5,py+3],[x,py-1]],foam);
+      f([[x-5,py+3],[x+14,py-2],[x,py-2]],'#e8a96a');
+      r(x-3,py-4,3,2,berry);
+    };
+  }
+  function cloud(a){
+    const {r,e,f,line}=a;
+    const bg=background(a,({horizon,r,stamp,flowers})=>{
+      horizon(64,false);r(0,64,160,26,'#7ebe4e');
+      for(const x of [5,34,132,153])stamp('tree',x,72,1);
+      for(const x of [24,70,116,158])stamp('fence',x,81);
+      flowers(3,89,40);
+    });
+    return s=>{
+      bg();
+      const x=80+40*Math.sin(s*.5),y=27+6*Math.cos(s*1.3);
+      e(x,77,20,3,'#36755290');
+      const show=s>4&&s<15;
+      if(show){
+        f([[x-20,y],[x-15,y-20],[x-5,y-11],[x+16,y-20],[x+19,y]],peach);
+        const b=x+21+5*Math.sin(s*12);
+        line(x+14,y,b,y-9,peach,4);e(b,y-9,7,6,foam);
+      }
+      for(const [dx,dy,radius] of [[-19,2,8],[-10,-3,11],[0,-7,13],[10,-2,10],[18,2,7],[0,3,16]]){
+        e(x+dx,y+dy,radius,radius-3,'#f3c697');e(x+dx,y+dy-2,radius,radius-3,foam);
+      }
+      if(show){
+        for(const i of [-1,1]){e(x+i*6,y-3,2,2,ink);r(x+i*6,y-4,1,1,foam);r(x+10*i,y+1,3,1,peach);}
+        e(x,y+1,3,2,ink);r(x-1,y+3,3,4,berry);
+        for(let i=0;i<12;i++){
+          const px=x-16+i*3,py=y+18+Math.floor((s*27+i*17)%35);
+          if(py>74)continue;
+          if(i%4){r(px,py,1,3,blue);r(px-1,py+2,2,1,foam);}
+          else{r(px-2,py,5,2,foam);r(px-3,py-1,2,4,foam);r(px+2,py-1,2,4,foam);}
+        }
+      }
+    };
+  }
+  const stamp=s=>'0:'+String(Math.floor(s)).padStart(2,'0');
+  const library=()=>{
+    const saved=FarmLife.get('reels',[]);
+    return new Set(['supper',...(Array.isArray(saved)?saved:[])]);
+  };
+  function collect(id){
+    const have=library();have.add(id);
+    return FarmLife.set('reels',[...have]);
+  }
+  function reel(c){
+    return {id:c.id,title:c.name+' · '+c.code,length:12,make:a=>{
+      const clip=Object.assign(document.createElement('canvas'),{width:280,height:247});
+      const context=clip.getContext('2d'),brush=FarmArt.brush(context);
+      const day=FarmWalks.scene(c,{...FarmDay.time(),night:false,minutes:660});
+      const night=FarmWalks.scene(c,{...FarmDay.time(),night:true,minutes:1230});
+      return s=>{
+        const shot=s<6?day:night;
+        context.drawImage(shot.canvas,0,0);shot.animate?.(brush,s);
+        a.d.drawImage(clip,Math.round((1-Math.cos(s*Math.PI/6))*44),14,192,108,0,0,160,90);
+      };
+    }};
+  }
+  function offer(c){
+    if(library().has(c.id))return;
+    return ['Accept a video',()=>{if(collect(c.id))play(reel(c));},'walk-video','“I filmed this place twice. Watch the light change.”'];
+  }
+  const films=()=>[...shorts,...FarmTowns.all.map(reel)].filter(v=>library().has(v.id));
+  function open(){
+    const rows=films(),more=shorts.filter(v=>!library().has(v.id));
+    const row=(v,owned)=>'<button type="button" data-film="'+v.id+'"><canvas width="160" height="90" aria-hidden="true"></canvas><span>'+
+      esc(v.title)+'<small>'+stamp(v.length)+' · '+(owned?'On this phone':'In-game download')+'</small></span><strong>'+(owned?'▶':'↓')+'</strong></button>';
+    const box=FarmPage.show('Videos','<div class="reel"><div class="reel-head"><i></i>My videos · '+rows.length+'</div>'+
+      rows.map(v=>row(v,true)).join('')+(more.length?'<div class="reel-head">Download shorts</div>'+more.map(v=>row(v,false)).join(''):'')+
+      '<p>Stop at a sparkling spot on the walk from each airport to collect a local film.</p></div>',[],'videos');
+    for(const film of [...rows,...more]){
+      const button=box.querySelector('[data-film="'+film.id+'"]');
+      film.make(FarmPlacesArt.kit(button.querySelector('canvas')))(film===shorts[0]?9.4:8);
+      button.onclick=()=>{if(library().has(film.id)||collect(film.id))play(film);};
+    }
+  }
+  let audio;
+  function chime(note){
+    if(!audio)return;
+    const now=audio.currentTime,o=audio.createOscillator(),gain=audio.createGain();
+    o.frequency.value=330*Math.pow(2,note/12);o.type='triangle';o.connect(gain);gain.connect(audio.destination);
+    gain.gain.setValueAtTime(.04,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.18);
+    o.start();o.stop(now+.19);window.FarmScore?.duck?.(260);
+  }
+  function play(film){
+    const control=(id,label,glyph)=>'<button type="button" aria-label="'+label+'" title="'+label+'" data-v="'+id+'">'+glyph+'</button>';
+    const root=FarmPage.show('Videos','<div class="reel reel-playing">'+
+      '<div class="reel-head"><i></i><span>'+esc(film.title)+'</span>'+control('list','My videos','☷')+'</div>'+
+      '<button type="button" class="reel-image" aria-label="Play or pause video"><canvas width="160" height="90"></canvas></button>'+
+      '<div class="reel-bar"><output>0:00</output><input type="range" min="0" max="'+film.length+'" step="0.1" value="0" aria-label="Playback position"><span>'+stamp(film.length)+'</span></div>'+
+      '<div class="reel-buttons">'+control('prev','Previous video','❙◀')+control('rewind','Back five seconds','−5')+
+      control('toggle','Pause','Ⅱ')+control('forward','Forward five seconds','+5')+control('next','Next video','▶❙')+'</div>'+
+      '<div class="reel-buttons">'+control('loop','Repeat','↻')+control('speed','Playback speed','1×')+
+      control('audio','Play music','Sound off')+control('size','Cinema view','⛶')+'</div></div>',[],'videos');
+    const at=id=>root.querySelector('[data-v="'+id+'"]');
+    const draw=film.make(FarmPlacesArt.kit(root.querySelector('canvas')));
+    const slider=root.querySelector('input'),elapsed=root.querySelector('output');
+    const rates=[1,1.5,2,.5],rows=films(),index=rows.findIndex(v=>v.id===film.id);
+    let speed=0,repeat=false,sound=false,position=0,playing=true,last=performance.now(),beat=-1;
+    function paint(){
+      draw(position);elapsed.value=stamp(position);slider.value=position;
+      const step=Math.floor(position*3);
+      if(sound&&playing&&step!==beat)chime((film.tune||shorts[1].tune)[step%8]);
+      beat=step;
+      at('toggle').textContent=playing?'Ⅱ':'▶';
+      const label=playing?'Pause':'Play';
+      at('toggle').setAttribute('aria-label',label);at('toggle').title=label;
+    }
+    function tick(){
+      if(!root.isConnected||!modal.open)return;
+      const now=performance.now();
+      if(document.hidden&&playing){playing=false;paint();}
+      if(playing){
+        position+=Math.min(1,(now-last)/1000)*rates[speed];
+        if(position>=film.length){
+          if(repeat)position%=film.length;
+          else{position=film.length;playing=false;}
+        }
+        paint();
+      }
+      last=now;setTimeout(tick,50);
+    }
+    function seek(t){
+      position=Math.max(0,Math.min(film.length,t));last=performance.now();paint();
+    }
+    slider.oninput=()=>seek(Number(slider.value));
+    at('rewind').onclick=()=>seek(position-5);
+    at('forward').onclick=()=>seek(position+5);
+    root.querySelector('.reel-image').onclick=at('toggle').onclick=()=>{
+      playing=!playing;seek(position>=film.length?0:position);
+    };
+    at('speed').onclick=()=>{speed=(speed+1)%rates.length;at('speed').textContent=rates[speed]+'×';};
+    at('loop').onclick=()=>{repeat=!repeat;at('loop').setAttribute('aria-pressed',String(repeat));};
+    at('size').onclick=()=>{
+      const wide=root.querySelector('.reel').classList.toggle('reel-large');
+      at('size').setAttribute('aria-pressed',String(wide));
+    };
+    at('audio').onclick=()=>{
+      try{
+        audio??=new (window.AudioContext||window.webkitAudioContext)();
+        audio.resume().catch(()=>toast('Sound unavailable.'));
+        sound=!sound;at('audio').textContent=sound?'Sound on':'Sound off';
+        at('audio').setAttribute('aria-pressed',String(sound));
+        at('audio').setAttribute('aria-label',sound?'Mute music':'Play music');
+      }catch{toast('Sound unavailable.');}
+    };
+    at('prev').onclick=()=>play(rows[(index+rows.length-1)%rows.length]);
+    at('next').onclick=()=>play(rows[(index+1)%rows.length]);
+    at('list').onclick=open;
+    tick();
+  }
+  return {open,offer};
+})();
+
+;
+/* farm-family-keys.js */
+/* The household is rooted in one explicitly trusted device. No bearer key,
+   contact or code belongs in a story save, invitation URL or shared world. */
+'use strict';
+window.FarmFamilyKeys=(()=>{
+  const slot='ancestral.family-device.v1',base='https://ld0.org/yhwh/ios/ancestral/';
+  const names={jason:'Jason',mei:'Mei',ramya:'Ramya'},digits=/^[0-9a-f]{32}$/;
+  const {show,text,fine,portrait}=FarmPage;
+  let panel,busy=false;
+  const device=()=>{
+    let key=localStorage.getItem(slot);
+    if(!/^[a-f0-9]{64}$/.test(key||'')){
+      key=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
+      localStorage.setItem(slot,key);
+    }
+    return key;
+  };
+  function sheet(title,content,actions){
+    panel=show(title,content+'<small class="porch-hint" role="status"></small>',actions,'porch');
+    return panel;
+  }
+  function hint(message){
+    const line=panel?.isConnected&&panel.querySelector('.porch-hint');
+    if(line)line.textContent=message;
+  }
+  async function act(fn){
+    if(busy)return;
+    const before=panel;busy=true;hint('Checking…');
+    try{await fn();}
+    catch(e){hint(e.message||'Try again.');}
+    finally{busy=false;if(before===panel&&panel?.querySelector('.porch-hint')?.textContent==='Checking…')hint('');}
+  }
+  async function api(op,extra={}){
+    let response;
+    const key=device();
+    try{response=await FarmTogether.transport({id:'0'.repeat(32),key,op:'family-'+op,family:true,...extra});}
+    catch{throw Error('Couldn’t reach the family service. Check your connection.');}
+    if(response.code!==200){
+      const error=Error(response.body?.error||'The family service is unavailable.');
+      error.code=response.code;throw error;
+    }
+    return response.body;
+  }
+  const back=['Back to keys',()=>open(),'keys-back'];
+  const face=role=>'<div class="porch-pair">'+portrait(role)+'</div>';
+  const field=(label,attrs)=>'<label class="kin-form">'+label+'<input '+attrs+'></label>';
+  const join=['Use a text invitation',()=>paste(),'keys-invite'];
+  function paste(){
+    const root=sheet('Your invitation',text('Paste the link from the text. You’ll enter the eight digits separately.')+
+      field('Invitation link','type="url" autocomplete="off" maxlength="512" placeholder="https://ld0.org/…"'),[
+        ['Continue',()=>{
+          const id=/#family=([a-f0-9]{32})(?![a-f0-9])/.exec(root.querySelector('input').value)?.[1];
+          if(!id)return hint('Paste the link from the invitation.');
+          prove(id);
+        },'keys-read'],back]);
+  }
+  function prove(ticket){
+    if(!digits.test(ticket))return paste();
+    const page=sheet('Check your text',text('Enter the eight digits Jason texted to your number. The code works once, for ten minutes.')+
+      field('Code','type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="0000 0000"'),[
+        ['Verify this device',()=>act(async()=>{
+          const code=page.querySelector('input').value.replace(/\s/g,'');
+          if(!/^\d{8}$/.test(code))throw Error('Type all eight digits.');
+          const info=await api('prove',{ticket,code});
+          if(panel===page&&page.isConnected)connected(info);
+        }),'keys-prove'],back]);
+  }
+  function setup(){
+    const here=sheet('Organizer setup',text('Only Jason’s trusted device can assign characters. This is the public fingerprint of this installation.'),[back]);
+    act(async()=>{
+      const {fingerprint}=await api('ready');
+      if(here!==panel||!here.isConnected)return;
+      const root=sheet('Organizer setup',text('On Jason’s device, register this fingerprint with the family service, then check the key again.')+
+        '<textarea class="porch-box" rows="4" aria-label="Public device fingerprint" readonly></textarea>'+
+        fine('Keep this installation. Clearing its storage changes the fingerprint. Never register a fingerprint someone sent you.'),[
+        ['Select fingerprint',()=>root.querySelector('textarea').select(),'keys-copy'],
+        ['Check my key',()=>open(),'keys-retry'],back]);
+      root.querySelector('textarea').value=fingerprint;
+    });
+  }
+  function draft({ticket,code,phone,role}){
+    const link=base+'#family='+ticket;
+    const line='Ancestral · Play as '+names[role]+'. Open this link or paste it into Phone → Keys. '+link+
+      '\nCode '+code+' expires in 10 minutes. Don’t forward this text.';
+    const page=sheet('Text '+names[role],face(role)+text('To '+phone)+fine('Send only to the assigned number. The link alone will not work.')+
+      '<textarea aria-label="Invitation text" readonly class="porch-box" rows="5"></textarea>',[
+        ['Open Messages',()=>{
+          if(window.PorchNative?.draft)PorchNative.draft(phone,line);
+          else location.href='sms:'+phone+(/iPad|iPhone/.test(navigator.userAgent)?'&':'?')+'body='+encodeURIComponent(line);
+        },'keys-text'],
+        ['Select text',()=>page.querySelector('textarea').select(),'keys-select'],back]);
+    page.querySelector('textarea').value=line;
+  }
+  function assign(role,record){
+    const p=state.members.find(m=>m.phone&&!m.pet&&FarmDay.role(m)===role);
+    const existing=record.phone;
+    const title=names[role];
+    const root=sheet(title+'’s number',face(role)+field('Mobile with country code','type="tel" autocomplete="off" maxlength="26" placeholder="+1 555 123 4567"'+(existing?' readonly':''))+
+      fine('Check the destination. Only this number and the character assignment go to the family service. You’ll send the text yourself.'),[
+        [existing?'Link another device':'Prepare invitation',()=>act(async()=>{
+          let phone=root.querySelector('input').value.replace(/[ ().-]/g,'');
+          if(/^\d{10}$/.test(phone))phone='+1'+phone;
+          else if(/^1\d{10}$/.test(phone))phone='+'+phone;
+          if(!/^\+[1-9]\d{6,14}$/.test(phone))throw Error('Use a mobile number with country code.');
+          const result=await api('invite',{role,phone});
+          if(panel===root&&root.isConnected)draft(result);
+        }),'keys-prepare'],
+        record.waiting&&['Cancel pending text',()=>act(async()=>list(await api('cancel',{role}))),'keys-cancel'],
+        existing&&['Remove assignment',()=>sheet('Remove '+title+'?',text('This signs out all of '+title+'’s devices, cancels invitations and clears their family letters. Their offline game stays on each device.'),[
+          ['Remove and sign out',()=>act(async()=>list(await api('revoke',{role}))),'keys-revoke'],back]),'keys-remove'],back]);
+    root.querySelector('input').value=existing||record.waiting||p?.phone||'';
+  }
+  function list(data){
+    sheet('Family numbers',text('Choose who can play in your family world.'),[...data.seats.map(row=>[
+      names[row.role],()=>assign(row.role,row),'keys-'+row.role,
+      row.waiting?'Text pending · '+row.waiting:row.phone?row.phone+' · '+row.devices+' linked':'Assign a number'
+    ]),back]);
+  }
+  function play(info,take=false){
+    act(async()=>{
+      try{await FarmTogether.familyEnter({...info,key:device()},take);}
+      catch(e){
+        if(e.code!==409)throw e;
+        sheet('Already playing',text(names[info.as]+' is active elsewhere. Move control here and pause the other device?'),[
+          ['Play here',()=>play(info,true),'keys-take'],back]);
+      }
+    });
+  }
+  function connected(info,pick){
+    if(pick&&info.owner)return actListSoon(pick);
+    const name=names[info.as],active=FarmTogether.familyActive();
+    sheet('Family keys',face(info.as)+text('Linked to '+name)+fine('Your character, position and garden are shared while you play. Your personal files stay here.'),[
+      [active?'Return to family':'Play as '+name,()=>active?FarmTogether.menu():play(info),'keys-play'],
+      info.owner&&['Manage family numbers',()=>act(async()=>list(await api('list'))),'keys-manage'],
+      active&&['Pause family play',FarmTogether.familyLeave,'keys-pause'],
+      !info.owner&&['Sign out this device',()=>sheet('Remove key?',text('You’ll need a fresh text from Jason to link this device again.'),[
+        ['Sign out',()=>act(async()=>{await api('logout');FarmTogether.familyLeave();localStorage.removeItem(slot);open();}),'keys-leave'],back]),'keys-logout']
+    ]);
+  }
+  async function actListSoon(pick){
+    const data=await api('list');
+    assign(pick,data.seats.find(s=>s.role===pick));
+  }
+  function open(pick){
+    if(FarmLife.visiting)return;
+    const start=sheet('Family keys',fine('Link this device to your character.'),[join,['Organizer setup',setup,'keys-setup']]);
+    act(async()=>{
+      try{
+        const info=await api('me');
+        if(panel===start&&start.isConnected)await connected(info,pick);
+      }catch(e){
+        if(panel!==start||!start.isConnected)return;
+        if(e.code===403||e.code===503)hint(e.code===503?'Jason’s first device still needs to be linked.':'Ask Jason for a text invitation.');
+        else throw e;
+      }
+    });
+  }
+  function invitation(){
+    const hash=location.hash,code=/^#family=([0-9a-f]{32})$/.exec(hash);
+    if(!code&&hash!=='#family-keys')return;
+    history.replaceState(null,'',location.pathname+location.search);
+    if(code)prove(code[1]);else open();
+  }
+  window.addEventListener('load',invitation,{once:true});
+  window.addEventListener('hashchange',invitation);
+  return {open};
 })();
 
