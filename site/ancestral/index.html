@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#122e31">
+  <meta name="description" content="A little world where everyone you’ve ever loved is a few minutes’ walk away. Explore seven towns, travel through time, or invite someone to play beside you.">
+  <meta property="og:title" content="Ancestral">
+  <meta property="og:image" content="https://ld0.org/ancestral/homestead.png">
+  <title>Ancestral · The Root Enterprise</title>
+  <link rel="icon" type="image/png" href="/yhwh/icons/android-ancestral.png?v=0632c54ae34e">
+  <link rel="stylesheet" href="world.css">
+  <script src="postcards.js" defer></script>
+</head>
+<body>
+<header><div class="wrap"><a href="/" class="ld"><img src="/assets/favicon.svg" width="26" height="26" alt="">The Root Enterprise</a><a href="#start">How to play ↓</a></div></header>
+<main>
+  <section class="welcome wrap">
+    <div class="intro">
+      <h1>Ancestral</h1>
+      <p>What if everyone you ever loved lived a few minutes’ walk away?</p>
+      <div class="actions"><a class="play" href="/yhwh/ios/ancestral/">▶ Play in browser</a>
+      <a class="apk" download="ancestral.apk" href="/yhwh/android/ancestral.apk">Android ↓</a></div>
+    </div>
+    <figure id="atlas" aria-label="Scenes from the game">
+      <div class="picture"><img id="scene" src="homestead.png" alt="The house on a leafy lane, seen from the garden path" fetchpriority="high"></div>
+      <figcaption><button type="button" hidden data-step="-1" aria-label="Previous scene">◀︎</button><span id="caption" aria-live="polite">Austin, Texas</span><button type="button" hidden data-step="1" aria-label="Next scene">▶︎</button></figcaption>
+    </figure>
+  </section>
+  <section class="paper" id="start">
+    <div class="wrap">
+      <div class="opening">
+        <img src="/yhwh/icons/android-ancestral.png?v=0632c54ae34e" width="84" height="84" alt="">
+        <div><h2>It started as a notes app.</h2>
+        <p>I wanted a place to write down the little things I’d learned about my family. Then I wanted to be able to walk over to their houses. Then it seemed strange that they’d be standing there waiting for me.</p>
+        <p>So now they have things to do. If you get there too late, they might be asleep.</p></div>
+      </div>
+      <article>
+        <figure><img loading="lazy" src="wilmington.png" alt="Inside the Wilmington house"></figure>
+        <div><h2>Start at home.</h2>
+          <p>Choose Jason or Ramya. Tap a door to walk over, or use the arrows and press <kbd>A</kbd>. Look for a piano in the dining room, a little staircase off the kitchen, and a light on upstairs.</p>
+          <p>To walk together, open <strong>Settings → Play together</strong>. Share an invitation, then compare the six digits on your screens. A shared memory gets a star when you both agree.</p>
+        </div>
+      </article>
+      <article>
+        <figure><img loading="lazy" src="isla-vista.png" alt="A street in the tiny version of Isla Vista"></figure>
+        <div><h2>Walk to California.</h2>
+          <p>North is up. The map has real geography and delightfully short distances. Open the phone with <kbd>Y</kbd>, pick a destination on the map and follow the arrow. There are seven towns to explore.</p>
+          <p>If you’d rather fly, book a ticket in <strong>Flights</strong>. A horse can take you to the airport.</p>
+        </div>
+      </article>
+      <article>
+        <figure class="terminal"><img loading="lazy" src="workspace.png" alt="A place to sit down and plug in the laptop"><pre aria-label="In-game terminal commands"><span>~ $</span> su
+<b>~ #</b> time travel 2016-05-04 12:05</pre></figure>
+        <div><h2>Walk to another year.</h2>
+          <p>Sometimes you find the right place and the wrong year. At a table with an outlet, plug in your laptop and open <strong>Terminal</strong>. Try these two lines in the game. It’s Wednesday at the lab in Santa Barbara.</p>
+          <p>To come home, open the terminal again, type <code>su</code> and then <code>time travel home</code>.</p>
+        </div>
+      </article>
+      <details><summary>Can I take my game to another device?</summary><p>Yes. Open <strong>Saves</strong> on the game phone and choose <strong>Save to a file</strong>. Take that file with you. On the other device, choose <strong>Load from a file</strong>. The browser game runs on iPhone, iPad and Linux. In Safari, use Share → Add to Home Screen for a shortcut.</p></details>
+      <details><summary>Can I still take notes?</summary><p>Open <strong>Notes</strong> on your game phone. Type <code>[[</code> to find an existing note. Write a new name between the brackets and tap the link to make a new note.</p></details>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><a class="play" href="/yhwh/ios/ancestral/">▶ Play Ancestral</a><a href="https://github.com/new-human-shell/ancestral">Source on GitHub ↗</a></footer>
+</body>
+</html>

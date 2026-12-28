@@ -1,0 +1,9 @@
+@font-face{font-family:Ancestral;src:url(/yhwh/ios/ancestral/fonts/Jersey10-Regular.ttf) format('truetype');font-display:swap}
+.enterprise-home .ancestral-shelf{position:relative;z-index:2;padding-block:clamp(20px,4vw,54px);text-align:left}
+.enterprise-home .ancestral-shelf a{display:grid;grid-template-columns:minmax(0,1fr) 1.04fr;align-items:center;border:3px solid #263e3b;box-shadow:0 4px #10272733;background:#143535;color:#fff5d8;text-decoration:none;overflow:hidden}
+.enterprise-home .ancestral-shelf img{height:100%;width:100%;min-height:200px;object-fit:cover;object-position:center;image-rendering:pixelated}
+.enterprise-home .ancestral-shelf a>span{display:grid;gap:14px;padding:clamp(19px,3.5vw,42px);color:#fff4d3;font:normal 18px/1.45 Georgia,serif}
+.enterprise-home .ancestral-shelf strong{font:normal clamp(44px,5vw,64px)/.85 Ancestral,monospace;color:#ffdc8a;letter-spacing:normal}
+.enterprise-home .ancestral-shelf b{font:normal 25px/1 Ancestral,monospace;color:#a5e4c0}
+.enterprise-home .ancestral-shelf a:hover b,.enterprise-home .ancestral-shelf a:focus-visible b{color:#ffdb82;text-decoration:underline}
+@media(max-width:680px){.enterprise-home .ancestral-shelf a{grid-template-columns:1fr}.enterprise-home .ancestral-shelf img{height:auto;aspect-ratio:2.2;min-height:0}}
