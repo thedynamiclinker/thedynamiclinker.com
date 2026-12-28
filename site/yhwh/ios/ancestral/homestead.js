@@ -5378,9 +5378,13 @@ window.FarmDay=(()=>{
     const christmas=date.getMonth()===11||date.getMonth()===0&&date.getDate()<=3;
     const label=((Math.floor(minutes/60)+11)%12+1)+':'+String(minutes%60).padStart(2,'0')+(minutes<720?' AM':' PM');
     return {minutes,weekday,winterBreak,night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,day,month,year,dayOfWeek,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,label,preview:preview!==null||previewDate!==null,
-      key:[Math.floor(minutes/30),night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,cartoons?Math.floor((minutes-960)/25):-1,day,month,year,minutes>=645,minutes>=705,minutes>=715,minutes>=765].join('.')};
+      key:[Math.floor(minutes/30),night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,cartoons?Math.floor((minutes-960)/25):-1,day,month,year,minutes>=645,minutes>=705,minutes>=710,minutes>=715,minutes>=765,minutes>=1070].join('.')};
   }
   function location(key,base,t){
+    if(key==='ramya'&&(base==='rabbit'||base==='parents'&&FarmTowns.vacation(t))){
+      const outing=window.FarmWalkies?.schedule(t);
+      if(outing)return outing;
+    }
     if(FarmTowns.vacation(t)){
       if(['jason','mei','ramya','luna'].includes(key)){
         if(key==='jason'&&t.minutes>=13*60&&t.minutes<17*60)return 'parents-up';
@@ -5456,6 +5460,8 @@ window.FarmDay=(()=>{
     panera:[['Jo',12,'Female',27,'You’re welcome to stay and work. There’s an outlet right by the table.']],
     heb:[['Cashier',6,'Female',29,'Did you find everything? The barbecue is through the door on the left.'],['Pharmacist',9,'Male',36,'The computer says the computer is waiting for the other computer.']],
     bbq:[['Pitmaster',12,'Female',35,'Chicken tenders, brisket, cold drinks. The outlet by the table works, we think.']],
+    cowboys:[['Avery',6,'Female',32,'Welcome to Cowboys Fit! Tap the little screen here at the front desk to start a workout.'],
+      ['Jordan',9,'Male',28,'I race the clock on the rower. My favorite part is when the numbers stop moving.']],
     ihop:[['Chef',4,'Male',42,'Hey man! ✋ High five! You want the usual?']]
   };
   function locals(id,t){
@@ -5645,14 +5651,22 @@ window.FarmDay=(()=>{
       t.school?'Luna is at preschool until 3 PM.':t.outing?'Mei and Luna are in town.':
       t.bedtime&&!tvOn?'The TV is off. The house is quiet.':
       t.bedtime?'Luna is tucked in upstairs. The TV is on downstairs.':'The family is home.';
-    const times=[[390,'6:30 AM'],[405,'6:45 AM'],[540,'9 AM'],...(t.weekday?[[750,'12:30 PM'],[960,'4 PM']]:[[630,'10:30 AM']]),
+    const outing=data.role!=='ramya'&&(people.ramya||inStory||FarmLife.get('storyFamily'))&&
+      !window.FarmTogether?.peerRole()?.split(',').includes('ramya')&&window.FarmWalkies?.schedule(t);
+    const awayLine=outing==='cowboys'?'Ramya is working out at Cowboys Fit.':
+      outing==='neighbor-street'?'Ramya is out for walkies on the side street.':
+      outing==='outside'?'Ramya is out for walkies by the pond in Pflugerville.':'';
+    const status=awayLine?(stop==='The family is home.'?awayLine:stop+' '+awayLine):stop;
+    const times=[[390,'6:30 AM'],[405,'6:45 AM'],[540,'9 AM'],...(!t.weekday?[[630,'10:30 AM']]:[]),[690,'11:30 AM'],
+      ...(t.weekday?[[750,'12:30 PM'],[900,'3 PM'],[960,'4 PM']]:[]),[1050,'5:30 PM'],
       [1080,'6 PM'],[1170,'7:30 PM'],[1190,'7:50 PM'],[1210,'8:10 PM'],[1245,'8:45 PM'],[1320,'10 PM'],[1350,'10:30 PM'],[1410,'11:30 PM']];
     showModal('Farm clock','farm-clock',
       '<div class="clock-line"><strong>'+t.label+(' · '+(t.year+FarmYears.age()-3))+'</strong> '+new Date(t.year,t.month,t.day).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</div>'+
-      (home&&(inStory||data.visiting||people.luna&&people.mei||FarmLife.get('storyFamily')||FarmYears.age()!==3)?'<p>'+stop+'</p>':'')+
+      (home&&(inStory||data.visiting||people.luna&&people.mei||FarmLife.get('storyFamily')||FarmYears.age()!==3)?'<p>'+status+'</p>':'')+
       (data.area==='rabbit'&&t.dayOfWeek===4?'<p>Thursday pickup · The bins are at the curb.</p>':'')+
       (inbox?'<h3>Bedtime texts</h3>'+inbox:'')+
       '<div class="clock-ways">'+
+      (window.FarmWalkies?.button(data,t)||'')+
       (!data.visiting?'<button type="button" class="btn small" id="life-save">Save / load game</button>':'')+
       '<button type="button" class="btn small" id="life-phone">'+'My phone'+'</button><button type="button" class="btn small" id="life-map">Briarwood Road</button><button type="button" class="btn small" id="life-later">Spend time</button>'+
       (!data.visiting?'<button type="button" class="btn small" id="life-outlet">Panera · a table with an outlet<small>Laptop and Terminal</small></button>':'')+
@@ -5673,6 +5687,7 @@ window.FarmDay=(()=>{
       '<details class="farm-times"><summary>Wait until…</summary>'+
       '<p class="muted">An earlier hour means tomorrow. Reminders stay on local time.</p><div class="clock-preview">'+
       times.map(([n,label])=>'<button type="button" class="btn small'+(n===(preview??'')?' green':'')+'" data-hour="'+n+'">'+label+'</button>').join('')+'</div></details>',closeModal);
+    modal.querySelector('#life-walkies')?.addEventListener('click',FarmWalkies.start);
     modal.querySelector('#life-save')?.addEventListener('click',FarmSave.menu);
     modal.querySelector('#life-season').onclick=()=>FarmLife.open('seasons');
     modal.querySelector('#life-player')?.addEventListener('click',Homestead.storyPlayer);
@@ -5699,7 +5714,7 @@ window.FarmDay=(()=>{
     const id=k=>box.querySelector('#'+k);
     const by=types=>[...box.querySelectorAll('[data-route]')].filter(b=>types.includes(routes[+b.dataset.route].kind));
     const walk=group('Walk to…',[
-      id('life-outlet'),
+      id('life-walkies'),id('life-outlet'),
       group('Someone nearby',by(['person'])),
       group('Through a door',by(['door','portal'])),
       group('Look around',[
@@ -6992,10 +7007,11 @@ window.FarmLaptop=(()=>{
       const latch='<div class="cp-latch"><button type="button" data-laptop-desk="switchboard">ix · '+FarmCorrespondence.host(desk)+' ▴</button>'+
         '<button type="button" data-laptop-desk="old-mail">'+FarmCorrespondence.badge(desk)+'</button></div>';
       const plugged=FarmVoid.plugged();
+      const walkies=FarmDay.role(profile)==='ramya'?'<button type="button" class="dx-home-link" data-laptop-desk="walkies">Walkies</button>':'';
       const tty='<button type="button" class="tty-switch" data-laptop-tab="tty">Terminal</button>';
       const cable=plugged?'<button type="button" class="dx-cable" data-laptop-tab="cable">Cable</button>':'';
       const html='<div class="pixel-laptop"><div class="pixel-laptop-top"><span class="pixel-led"></span><span class="pixel-outlet">'+esc(place)+
-        (plugged?' · plugged in':'')+'</span><div class="laptop-tools">'+tty+cable+(hasMail?'<button type="button" class="dx-home-link" data-laptop-desk="little">Ancestral</button>':'')+'<button type="button" class="dx-home-link" data-laptop-desk="desktop">Desktop</button>'+home+'</div></div><div class="pixel-tabs">'+buttons+'</div>'+(active==='site'||active==='mail'&&session.message===null?latch:'')+content+'</div>';
+        (plugged?' · plugged in':'')+'</span><div class="laptop-tools">'+tty+cable+walkies+(hasMail?'<button type="button" class="dx-home-link" data-laptop-desk="little">Ancestral</button>':'')+'<button type="button" class="dx-home-link" data-laptop-desk="desktop">Desktop</button>'+home+'</div></div><div class="pixel-tabs">'+buttons+'</div>'+(active==='site'||active==='mail'&&session.message===null?latch:'')+content+'</div>';
       showModal('Laptop','farm-laptop',html,values=>{
         if(session.tab!=='notes')return;
         FarmDay.saveNotebook(values.get('notebook'));
@@ -7003,7 +7019,13 @@ window.FarmLaptop=(()=>{
       if(apps[active])apps[active](modal.querySelector('.laptop-app'));
       for(const c of modal.querySelectorAll('[data-binding]'))binding(c);
       for(const b of modal.querySelectorAll('[data-open-book]'))b.onclick=()=>FarmLife.open(b.dataset.openBook);
-      for(const b of modal.querySelectorAll('[data-laptop-desk]'))b.onclick=()=>FarmDesk.open(b.dataset.laptopDesk,render);
+      for(const b of modal.querySelectorAll('[data-laptop-desk]'))b.onclick=()=>{
+        const draft=modal.querySelector('[name=notebook]')?.value;
+        FarmDesk.open(b.dataset.laptopDesk,()=>{
+          render();
+          if(draft!==undefined)modal.querySelector('[name=notebook]').value=draft;
+        },null,FarmDay.role(profile));
+      };
       for(const b of modal.querySelectorAll('[data-laptop-tab]'))b.onclick=()=>{
         if(b.dataset.laptopTab==='cable'){
           if(FarmVoid.plugged())FarmCable.start();
@@ -7429,7 +7451,7 @@ window.FarmOutings=(()=>{
     if(zone==='ihop'&&['order','booth'].includes(id)){order('IHOP breakfast · open 24 hours',breakfast,'<p>Happy-face pancakes all day and all night.</p>');return true;}
     return false;
   }
-  return {look,tv,tvOff,drawTV,kidsTitle,kidsChannel,adultShow,clockChanged,bedtimeLine,wake,lunaBreakfast};
+  return {persist,look,tv,tvOff,drawTV,kidsTitle,kidsChannel,adultShow,clockChanged,bedtimeLine,wake,lunaBreakfast};
 })();
 
 ;
@@ -10290,23 +10312,24 @@ window.FarmTown=(()=>{
     });
   }
 
-  const lamps=[68,223,285,448,674,846];
+  const lamps=[68,223,285,448,674,846,1036];
   function town(){
     return {
-      name:'Pflugerville, Texas · Main Street',w:860,h:260,bounds:{x:4,y:93,w:846,h:139},spawn:point(38,151),
+      name:'Pflugerville, Texas · Main Street',w:1052,h:260,bounds:{x:4,y:93,w:1038,h:139},spawn:point(38,151),
       blocks:[block('bakery',77,89,135,26),block('preschool',296,89,142,26),
-        block('grocer',495,89,164,26),block('diner',693,89,142,26),block('square',237,93,32,26),block('bench',227,196,35,10),
+        block('grocer',495,89,164,26),block('diner',693,89,142,26),block('gym',859,89,158,26),block('bicycle',875,201,42,10),block('square',237,93,32,26),block('bench',227,196,35,10),
         block('terrace',96,186,50,22),block('bus',348,191,73,22),
         ...lamps.flatMap(x=>[block('lamp',x-3,125,6,5),block('tree',x-7,204,14,9)]),
         block('maple',25,105,18,10),block('maple',462,105,18,10),
         block('hedge',0,93,10,39),block('hedge',0,170,10,63)],
       targets:[portal('hospital','Community hospital','call-street','down',550,212,550,179,area(513,187,74,37)),
         portal('court','Jing’s upstairs apartment','jing-landing','down',750,212,750,179,area(714,187,74,37)),
-        portal('neighborhood','East · Briarwood Road','neighborhood','right',843,152,824,152,area(801,127,59,50)),
+        portal('neighborhood','East · Briarwood Road','neighborhood','right',1035,152,1016,152,area(993,127,59,50)),
         portal('panera','Panera Bread · Stone Hill','panera','up',144,120,144,132,area(72,25,145,95)),
         portal('school','Preschool','school','up',367,120,367,132,area(287,11,160,109)),
         portal('heb','H-E-B · Pflugerville Parkway','heb','up',577,120,577,132,area(489,27,176,93)),
         portal('ihop','IHOP · 24 hours','ihop','up',764,120,764,132,area(687,27,154,93)),
+        portal('cowboys','Cowboys Fit · Gym','cowboys','up',938,120,938,132,area(852,21,172,99)),
         portal('lane','Homestead lane','outside','left',11,151,38,151,area(0,105,50,29)),
         look('clock','Town clock',253,126,area(236,74,34,46),'The little brass hands tell the same time as your phone.'),
         look('bus','School bus',382,184,area(347,178,75,37),'A tiny yellow bus. There’s a paper dinosaur taped to the back window.')],
@@ -10425,34 +10448,75 @@ window.FarmTown=(()=>{
     if(label==='IHOP')text(p,x,67,'24 HOURS',ink);
     else {text(p,l+31,105,'BBQ',ink);text(p,l+w-31,105,'RX',ink);}
   }
+  function gymFront(p,night){
+    const {rect:r,ellipse:e,poly:f}=p,steel='#1e3452',rim='#9ebed1',ice='#effeff';
+    e(938,112,85,6,'#43233568');
+    brick(p,859,43,158,70);
+    for(const x of [857,911,958,1010]){
+      box(p,x,37,10,78,rim,steel,ice);r(x+2,40,2,71,'#d0e2d9');r(x-1,110,12,5,steel);
+    }
+    for(const x of [870,969]){
+      box(p,x,67,38,42,night?'#fbba6b':'#7dccd6',steel,ice);
+      for(let i=0;i<4;i++){
+        const u=x+5+i*9;
+        r(u,73,2,22,night?'#ffd687':'#a6e6dc');
+        r(u-2,100-i%2*4,6,5,steel);r(u,93-i%2*4,2,9,steel);
+      }
+      for(let i=0;i<15;i++)r(x+25-i,69+i,5,1,night?'#ffda8d':'#cef6e2');
+      r(x+18,68,2,40,steel);r(x,86,38,2,steel);r(x-1,109,40,2,ice);
+    }
+    box(p,854,35,168,30,steel,ink,rim);r(855,38,166,2,ice);r(855,61,166,2,rim);
+    text(p,938,46,'COWBOYS FIT',ice,2);
+    for(const x of [872,1004]){
+      r(x-10,50,21,2,rim);
+      for(const dx of [-7,-4,4,7]){r(x+dx-1,46,2,10,'#62cfdd');r(x+dx-1,46,2,2,ice);}
+    }
+    f([[899,36],[917,19],[959,19],[977,36]],steel);
+    for(let j=0;j<16;j++){r(902+j,35-j,3,2,rim);r(972-j,35-j,3,2,rim);}
+    r(917,19,42,2,ice);
+    for(let i=0;i<7;i++)r(925+i*4,34-[3,6,5,10,5,6,3][i],2,[3,6,5,10,5,6,3][i],'#62cfdd');
+    entrance(p,938,false);box(p,918,66,41,10,steel,ink,rim);text(p,938,69,'GYM',ice);
+    for(const x of [864,1012]){
+      e(x,115,11,3,'#6f4c3d');box(p,x-7,105,15,10,'#bf6934',ink,sun);
+      for(let i=-2;i<=2;i++)e(x+i*3,101+i*i,4,6,i%2?'#34764b':'#53973a');
+      flowers(p,x-7,104,4);
+    }
+    // A bike is locked to the rail across the path.
+    for(const x of [884,907]){
+      e(x,202,9,9,steel);e(x,202,7,7,'#d2dd9c');e(x,202,5,5,'#89c94f');
+    }
+    for(let i=0;i<13;i++){r(884+i,202-i,2,2,'#c74a32');r(896+i,190+i,2,2,steel);r(890+i,192+i,2,2,'#ac462d');}
+    r(884,201,19,2,'#c74a32');r(885,190,9,3,steel);r(895,186,2,6,steel);r(894,186,7,2,steel);
+  }
   function street(d,p,time){
     const {rect:r,ellipse:e}=p;
-    meadow(d,p,860,260);
-    r(0,0,860,24,time.night?'#313169':'#99dcf4');
-    for(let i=0;i<24;i++)e(i*38,26+noise(i,0)%10,34,14,time.night?'#534671':'#78bfc1');
-    for(let x=4;x<870;x+=19)stamp(d,x%3?'tree':'pine',x,56+noise(x,4)%14,1);
-    for(let x=7;x<866;x+=24)stamp(d,'tree',x,90+noise(x,20)%10,0);
+    meadow(d,p,1052,260);
+    r(0,0,1052,24,time.night?'#313169':'#99dcf4');
+    for(let i=0;i<29;i++)e(i*38,26+noise(i,0)%10,34,14,time.night?'#534671':'#78bfc1');
+    for(let x=4;x<1062;x+=19)stamp(d,x%3?'tree':'pine',x,56+noise(x,4)%14,1);
+    for(let x=7;x<1058;x+=24)stamp(d,'tree',x,90+noise(x,20)%10,0);
     path(p,0,151,92,151,19);
     // Sandstone pavers and a double course of narrow brick curbs.
-    r(54,108,796,73,'#b58167');
-    for(let y=110;y<180;y+=6)for(let x=54+(y%4?0:7);x<849;x+=14){
+    r(54,108,988,73,'#b58167');
+    for(let y=110;y<180;y+=6)for(let x=54+(y%4?0:7);x<1041;x+=14){
       const z=noise(x,y);r(x,y,13,5,['#dcac85','#e6bd8a','#deb184','#e0b789'][z%4]);
       r(x+1,y,11,1,'#f4ce99');r(x+1+z%7,y+3,3,1,'#cd997a');
     }
-    for(const y of [132,171])for(let x=53;x<850;x+=7){
+    for(const y of [132,171])for(let x=53;x<1042;x+=7){
       r(x,y,6,3,'#b46547');r(x,y,6,1,'#ffe290');
     }
     for(const x of [34,471])stamp(d,'tree',x,115);
-    for(let x=13;x<860;x+=44)stamp(d,'fence',x,244);
-    for(let x=7;x<865;x+=22)stamp(d,'tree',x,265,1);
+    for(let x=13;x<1052;x+=44)stamp(d,'fence',x,244);
+    for(let x=7;x<1057;x+=22)stamp(d,'tree',x,265,1);
     for(const x of [54,191,278,431])flowers(p,x,193,8);
-    for(let x=33;x<845;x+=30)flowers(p,x,231,4);
+    for(let x=33;x<1037;x+=30)flowers(p,x,231,4);
     for(const x of [84,303]){r(x,103,138,13,'#8e654d');r(x,116,133,2,'#b27f61');}
     bakery(p,time.night);preschool(p,time.night||time.winterBreak);
     if(time.winterBreak){
       box(p,344,88,45,12,'#a43731',ink,'#f9df95');
       text(p,366,91,'CLOSED',cream);
     }
+    gymFront(p,time.night);
     marketFront(p,577,164,'H-E-B','#c73838',time.night);marketFront(p,764,142,'IHOP','#3e77aa',true);
     for(const x of [10,50]){r(x,225,4,8,ink);r(x+1,227,1,6,cream);}
     box(p,3,207,58,21,'#205654',ink,'#aad08a');
@@ -10465,9 +10529,9 @@ window.FarmTown=(()=>{
     r(25,116,4,18,ink);box(p,6,107,44,16,wood,ink,sun);text(p,32,112,'FARM',cream);
     for(let j=0;j<5;j++)r(10+j,114-j,1,1+j*2,cream);
     r(14,113,5,3,cream);
-    r(827,139,4,15,ink);box(p,799,128,59,15,wood,ink,sun);text(p,824,133,'BRIARWOOD',cream);
-    for(let j=0;j<5;j++)r(853-j,135-j,1,1+j*2,cream);
-    r(846,134,5,3,cream);
+    r(1019,139,4,15,ink);box(p,991,128,59,15,wood,ink,sun);text(p,1016,133,'BRIARWOOD',cream);
+    for(let j=0;j<5;j++)r(1045-j,135-j,1,1+j*2,cream);
+    r(1038,134,5,3,cream);
     r(448,93,1,35,'#61713a');
     for(const x of lamps)stamp(d,'pot',x+10,123);
     for(let y=191;y<220;y+=7)for(let x=94;x<150;x+=8)r(x,y,7,6,'#d79f60');
@@ -10529,11 +10593,11 @@ window.FarmTown=(()=>{
     layer(119,()=>clocktower(p,time));layer(206,()=>bench(p,244,206));
     layer(214,()=>bus(p));layer(208,()=>terrace(p));
     if(time.night)layer(10000,()=>{
-      p.rect(0,0,860,260,'rgba(19,20,76,.46)');
+      p.rect(0,0,1052,260,'rgba(19,20,76,.46)');
       light(p,27,114,29,13);text(p,32,112,'FARM',cream);
       for(const x of lamps){light(p,x,99,21,21);light(p,x,129,23,9);p.rect(x-2,95,5,8,'#fff7ba');}
-      for(const x of [107,182,321,409,519,630,712,807])light(p,x,87,30,22);
-      for(const x of [144,367,577,764]){light(p,x,108,26,24);light(p,x,54,50,15);}
+      for(const x of [107,182,321,409,519,630,712,807,894,982])light(p,x,87,30,22);
+      for(const x of [144,367,577,764,938]){light(p,x,108,26,24);light(p,x,54,50,15);}
       fireflies(p,t,[[55,211],[237,188],[451,174],[78,121],[311,201]]);
     });
   }
@@ -10687,7 +10751,7 @@ window.FarmTown=(()=>{
   function sign(p,x,y,label,color){const w=label.length*4+12;box(p,x-w/2,y-4,w,13,color,ink,cream);text(p,x,y,label,cream);}
   const maps={town,yard:garden,panera:cafe,school,heb,bbq:barbecue,ihop:restaurant};
   function make(id,time={}){
-    const room=maps[id]();
+    const room=id==='cowboys'?FarmCowboys.make(time):maps[id]();
     if(id==='ihop'&&time.ihopWork&&window.FarmBooth?.eligible())room.targets.find(t=>t.id==='booth').label='The corner by the outlet';
     if(id==='ihop'&&time.lateLaptop){room.spots.ramya={x:212,y:134,face:'up',fixed:true};room.spots.jason={x:111,y:130,face:'right',fixed:true};}
     let floor,night;
@@ -12418,6 +12482,8 @@ window.FarmScore=(()=>{
     if(['elsewhen','apartment','grandma'].includes(area))return 'else';
     if(['briarwood','oakhurst','yard'].includes(area))return 'orchard';
     if(['santabarbara','california','escondido'].includes(area))return 'west';
+    if(area==='cowboys')return 'town';
+    if(area?.startsWith('food-'))return 'town';
     if(['town','panera','heb','bbq','ihop'].includes(area))return 'town';
     if(time.night)return 'night';
     if(time.minutes<480)return 'west';
@@ -14638,12 +14704,15 @@ window.FarmDesk=(()=>{
         r(5,4,2,12,white);r(6,9,8,2,white);r(13,4,2,7,white);
         for(const [x,y,c] of [[6,4,red],[6,16,gold],[14,4,green]]){e(x,y,3,3,ink);e(x,y,2,2,c);}
         if(key==='gates'){box(2,7,16,7,blue);r(6,9,8,3,ink);}break;
+      case 'walkies':
+        box(1,2,18,17,'#af4669');r(5,9,10,7,white);r(5,4,2,6,white);r(13,4,2,6,white);
+        r(7,11,1,2,ink);r(12,11,1,2,ink);r(9,13,2,1,red);break;
       case 'recursive':
         box(3,7,14,11,gold);f([[0,9],[10,0],[20,9]],ink);f([[2,8],[10,2],[18,8]],red);box(8,11,5,7,'#8d4d41');r(5,10,2,3,blue);break;
       default:box(7,3,6,6,gold);box(1,6,18,11,'#c57c4f');r(2,10,16,1,ink);box(8,9,4,4,gold);
     }
   }
-  function open(id='desktop',resume,startArg){
+  function open(id='desktop',resume,startArg,owner=FarmLife.role){
     const s=data(),session={},stack=[];
     FarmDeskWork.summary(s);
     let route={id,arg:startArg},actions=[];
@@ -14662,19 +14731,22 @@ window.FarmDesk=(()=>{
     }
     const btn=(label,fn,style)=>link(esc(label),fn,style);
     const travel=(id,label)=>btn(label,()=>FarmLife.open(id));
-    const D={s,session,go,swap,home,back,btn,link,travel,save,event,render,scene};
+    const D={s,session,owner,go,swap,home,back,btn,link,travel,save,event,render,scene};
     function desktop(){
+      const icons=owner==='ramya'?[['walkies','Walkies'],apps.find(([id])=>id==='recursive'),
+        ...apps.filter(([id])=>id!=='recursive')]:apps;
       const unread=FarmDeskMail.unread(s);
       const home=oldHome()?btn('Old home · /home',()=>go('old-home'),'album'):'';
       return {title:'ix',body:home+'<div class="dx-sky"><canvas width="164" height="135" aria-hidden="true"></canvas><div class="dx-grid">'+
-        apps.map(([name,label])=>link('<canvas width="20" height="20" aria-hidden="true"></canvas><span>'+label+(name==='mail'&&unread?' · '+unread:'')+'</span>',()=>go(name==='recursive'?'little':name),'icon')).join('')+
+        icons.map(([name,label])=>link('<canvas width="20" height="20" aria-hidden="true"></canvas><span>'+label+(name==='mail'&&unread?' · '+unread:'')+'</span>',()=>go(name==='recursive'?'little':name),'icon')).join('')+
         '</div></div><div class="dx-status">'+btn('ix · '+FarmCorrespondence.host(s)+' ▴',()=>go('switchboard'),'identity')+
         btn(FarmCorrespondence.badge(s),()=>go('old-mail'),'identity')+'<span>'+esc(FarmDay.time().label)+'</span></div>',
-        ready:root=>{scene(root.querySelector('canvas'),'landscape');root.querySelectorAll('.dx-icon canvas').forEach((c,i)=>drawIcon(c,apps[i][0]));}};
+        ready:root=>{scene(root.querySelector('canvas'),'landscape');root.querySelectorAll('.dx-icon canvas').forEach((c,i)=>drawIcon(c,icons[i][0]));}};
     }
     function render(){
       actions=[];
       const {id,arg}=route;
+      if(id==='walkies'&&owner==='ramya')return FarmRamyaApp.open(back);
       const screen=id==='desktop'?desktop():oldPage(D,id,arg)||FarmCorrespondence.page(D,id,arg)||FarmDeskMail.page(D,id,arg)||FarmDeskWork.page(D,id,arg)||machine(D,id,arg)||desktop();
       if(id==='forge')screen.body=FarmCorrespondence.tracker(D)+screen.body;
       if(id==='project'&&arg==='ancestral')screen.body=FarmCorrespondence.tracker(D)+screen.body;
@@ -14946,7 +15018,8 @@ window.FarmDesk=(()=>{
   // which window you lit. The computer on the table leads into the old diner.
   function little(D){
     const {s,session,btn,go,render,save,event}=D;
-    const game=session.garden??={x:54,y:60,letter:false,line:'Jason is making a game about this house.'};
+    const pair=D.owner==='ramya';
+    const game=session.garden??={x:54,y:60,letter:false,line:pair?'Ramya and Jason are building this house twice. One copy fits in your pocket.':'Jason is making a game about this house.'};
     const lit=!!s.tinyLight;
     function visit(place){
       if(place==='desk'&&game.place==='desk')return go('recursive',1);
@@ -25348,7 +25421,7 @@ window.FarmElsewhere=(()=>{
   };
   // Each new region supplies its own map, cast and interactions. A missing
   // region cannot accidentally handle an unrelated household or town target.
-  const regions={asia:'FarmAsia',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
+  const regions={supperRow:'FarmFood',asia:'FarmAsia',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
   function region(id){
     if(typeof id!=='string')return null;
     for(const name of Object.values(regions)){
@@ -27804,6 +27877,7 @@ window.FarmHearth=(()=>{
         group('A minute together',[talk,hug,group('Join in',[lead!==listen&&listen,lead!==join&&join,windowTalk])]),
         group('Ask her about…',[
           group('Her day',[
+            key==='ramya'&&['Ramya’s laptop',()=>FarmRamyaApp.desk(closeModal),'ramya-laptop','Walkies and Ancestral'],
             ['How’s '+FarmKeepsakes.current(key,t).row[0]+' going?',()=>open('undertaking',key),'project'],
             window.FarmHours?.entry?.(key)
           ]),
@@ -29511,7 +29585,7 @@ window.FarmNotes=(()=>{
 window.FarmDevices=(()=>{
   const {group,arrange,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
-    camera:['Camera','#335773'],gpt:['GPT','#177864'],record:['Record','#a43f4b'],
+    walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#177864'],record:['Record','#a43f4b'],
     updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],keys:['Keys','#77568c'],
     globe:['Globe','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
     contacts:['Contacts','#197961'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
@@ -29526,9 +29600,10 @@ window.FarmDevices=(()=>{
   const screens={
     jason:['family','photos','calendar','map','notes','journal','memory','shelf','desk','pocket','phone','lab','people','score'],
     mei:['family','album','loom','music','research','words','kitchen','photos','notes'],
-    ramya:['family','proofs','desk','thoughts','news','work','photos','music','notes']
+    ramya:['family','walkies','pocket','proofs','desk','thoughts','news','work','photos','music','notes']
   };
   const icons={
+    walkies:['..**....**..','..**....**..','..**....**..','..**....**..','..********..','.**********.','.**.****.**.','..***..***..','...******...'],
     gpt:['..********..','.**********.','**........**','**.*.**.*.**','**........**','.**********.','..****......','..**........','..*.........'],
     updates:['.....**.....','.....**.....','..*..**..*..','..********..','...******...','....****....','*....**....*','*..........*','************'],
     keys:['..***.......','.**.**......','**...**.....','**...*******','.**.**..*.*.','..***...*.*.','...........*'],
@@ -29579,7 +29654,7 @@ window.FarmDevices=(()=>{
     const actions={camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       keys:()=>FarmFamilyKeys.open(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmPocket.messages,dates:FarmPocket.dates,contacts:FarmCards.book,voicemail:FarmCards.voicemail,roads:()=>FarmGlobe.usa(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
-      pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
+      walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
     for(const id of ids){
       const b=document.createElement('button'),icon=document.createElement('canvas');
@@ -29615,7 +29690,7 @@ window.FarmDevices=(()=>{
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
     quick(root,['calls','messages','contacts','roads','camera','gpt','record','updates','score','videos','keys','notes',
-      'dates',get('phoneRooted')===true?'shell':'field','saves','globe','flights','cars',...(id==='jason'?['pocket']:[])]);
+      'dates',get('phoneRooted')===true?'shell':'field','saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
     const guide=localGuide();if(guide)return guide();
@@ -29648,7 +29723,7 @@ window.FarmDevices=(()=>{
     if(wall)bunnies(root,wall);
     if(id==='jason'&&window.FarmCircles?.unread?.())root.querySelector('button[data-app=people]').append(' •');
     const shortcuts={people:()=>open('people'),score:()=>open('score'),lab:()=>open('lab'),family:()=>family(id),notes:()=>notes(id),album:()=>cat(),music:()=>music(id),research:()=>research(),
-      news:reading,proofs:margins,thoughts:wallpaper,calendar:calendar,photos:photos,pocket:()=>FarmDesk.open('little',()=>drawer('jason')),
+      news:reading,proofs:margins,thoughts:wallpaper,calendar:calendar,photos:photos,walkies:()=>FarmRamyaApp.open(()=>drawer(id)),pocket:()=>FarmDesk.open('little',()=>drawer(id),null,id),
       desk:()=>open('company'),shelf:()=>open('library'),memory:()=>open('elsewhen'),work:()=>open('workshop'),
       kitchen:()=>open('fridge'),loom:()=>open('wraps'),map:map,phone:()=>FarmLife.visiting?FarmDay.showClock():Homestead.phone(),
       journal:journal,words:()=>open('words'),time:()=>open('years')};
@@ -29671,8 +29746,8 @@ window.FarmDevices=(()=>{
         group('At my desk',[...pick('shelf score'),group('Computers',pick('desk pocket'))])])
     ]:[
       group('Home',pick('family album kitchen thoughts')),
-      group('Out & about',[...extra.children]),
-      group('My things',[group('At my desk',pick('research words loom proofs news work desk')),...pick('photos notes music')])
+      group('Out & about',[...pick('walkies'),...extra.children]),
+      group('My things',[group('At my desk',pick('research words loom proofs news work desk pocket')),...pick('photos notes music')])
     ];
     arrange(grid,folders);
 
@@ -31689,6 +31764,7 @@ window.FarmNeighborsArt=(()=>{
     return (d,p,clock)=>{
       d.drawImage(floor,0,0);
       const b=FarmPlacesArt.kit(d.canvas),n=moving?clock:0;
+      if(street)FarmFood.sign(b,n);
       if(street||place==='gage'||place==='campbell')window.FarmSideRideArt?.near(b,place,n,w);
       if(night&&outdoor&&!street)garland(b,15);
       if(screen){
@@ -31877,6 +31953,8 @@ window.FarmNeighbors=(()=>{
       targets.push({kind:'portal',id:'service',to:'lift-yard',label:'On three · The piano truck',
         x:303,y:153,dir:'right',arrival:{x:273,y:153},hitbox:{x:282,y:119,w:38,h:60}});
     }
+    if(street)targets.push({kind:'portal',id:'food',to:'food-row',label:'Food · Sweet tea and burgers',
+      x:18,y:154,dir:'left',arrival:{x:49,y:154},hitbox:{x:0,y:118,w:51,h:56}});
     if(street&&window.FarmSideRide){
       targets.push({kind:'portal',id:'cutting',to:'neighbor-cutting',label:'Through the cutting',x:w-17,y:154,
         dir:'right',arrival:{x:w-48,y:154},hitbox:{x:w-44,y:119,w:43,h:56}});
@@ -121811,6 +121889,628 @@ window.FarmRollCall=(()=>{
 })();
 
 ;
+/* farm-food.js */
+/* Three independent counters on the same Wilmington sidewalk. */
+'use strict';
+window.FarmFood=(()=>{
+  const ink='#412532',cream='#fff2d1',gold='#ffca38',red='#d6323f',oak='#995037',blue='#256184';
+  const shops={
+    'food-star':{x:260,tint:'#c92638',edge:'#782330',trim:'#ffe4b0',tag:'Yellow star',clerk:'Dotty',main:'Six Dollar Burger',side:'Seasoned curls',slogan:'SIX DOLLAR BURGER',line:'It’s still four dollars. I’ve been guarding that decimal point for years.'},
+    'food-fries':{x:94,tint:'#f04a33',edge:'#af292e',trim:'#ffce37',tag:'Golden fries',clerk:'Lou',main:'Double pickle melt',side:'Shoestring fries',slogan:'HOT FRIES',line:'The little fries in the bottom of the bag belong to whoever carried it.'},
+    'food-crown':{x:426,tint:'#e9792f',edge:'#274877',trim:'#ffe58e',tag:'The crown',clerk:'Bev',main:'Backyard flame burger',side:'Onion rings',slogan:'OFF THE GRILL',line:'The rings are cut by hand. The crowns are cut by my nephew.'}
+  };
+  const has=id=>id==='food-row'||Object.hasOwn(shops,id);
+  const logo=(a,id,x,y)=>{
+    const {r,f,e,line}=a;
+    if(id==='food-star'){
+      const star=[[0,-10],[3,-3],[11,-3],[5,2],[7,10],[0,6],[-7,10],[-5,2],[-11,-3],[-3,-3]];
+      for(const [off,c] of [[2,'#942734'],[0,gold]])f(star.map(([u,v])=>[x+u,y+v+off]),c);
+      line(x-1,y-6,x-4,y,cream);r(x-6,y-2,4,1,cream);
+    }else if(id==='food-fries'){
+      for(let i=0;i<5;i++){
+        const u=x-6+i*3,v=y-8-(i%3)*2;
+        line(u,v,u+Math.sign(x-u)*2,y+4,gold,3);r(u,v,2,2,cream);
+      }
+      f([[x-9,y-1],[x,y+2],[x+10,y-1],[x+7,y+10],[x-6,y+10]],'#9c2333');
+      line(x-6,y+3,x,y+5,cream);line(x,y+5,x+6,y+3,cream);
+    }else{
+      f([[x-11,y-6],[x-5,y],[x,y-8],[x+5,y],[x+11,y-6],[x+7,y+6],[x-7,y+6]],gold);
+      for(const j of [-1,0,1])e(x+j*10,y+(j?-6:-8),2,2,cream);
+      r(x-7,y+7,15,2,cream);e(x,y+2,2,2,red);
+    }
+  };
+  function word(a,x,y){
+    // Hand-lettered script with a connected pair of o's and a long underline.
+    const strokes=[[[0,12],[3,12],[8,1],[16,0],[18,1]],[[3,6],[12,5]],[[1,3],[6,1]],
+      [[10,10],[13,6],[17,6],[18,9],[15,12],[11,12],[10,10]],[[17,7],[22,7],[19,10],[20,12],[24,12],[27,9],[26,6],[22,6]],
+      [[27,7],[32,7],[28,10],[29,12],[33,12],[41,0],[39,0],[34,11],[36,12],[42,9]],[[7,16],[29,14],[39,14]]];
+    for(const [dy,c] of [[1,'#862638'],[0,'#fffef4']])for(const path of strokes)
+      for(let i=1;i<path.length;i++){const [u,v]=path[i-1],[b,d]=path[i];a.line(x+u,y+v+dy,x+b,y+d+dy,c,2);}
+  }
+  function brand(a,id,x,y){
+    const s=shops[id];
+    a.box(x-42,y-14,85,29,id==='food-crown'?s.edge:s.tint,ink,s.trim);
+    logo(a,id,x-26,y-1);
+    if(id==='food-star')word(a,x-11,y-9);
+    else a.text(x+11,y-6,'FOOD',id==='food-fries'?gold:cream,2);
+  }
+  function sign(a,n){
+    a.box(14,128,5,27,oak);a.box(1,119,48,19,red,ink,cream);
+    a.text(32,126,'FOOD');a.f([[4,128],[13,122],[13,134]],gold);a.r(11,126,7,4,gold);
+    const x=14+Math.round(Math.sin(n*3)*2);a.f([[x-6,149],[x+1,144],[x+1,154]],cream);a.r(x,148,11,3,cream);
+  }
+  function cup(a,x,y){
+    a.f([[x-6,y-13],[x+7,y-13],[x+5,y],[x-4,y]],ink);
+    a.f([[x-5,y-12],[x+6,y-12],[x+4,y-1],[x-3,y-1]],'#ba531d');
+    a.r(x-2,y-10,2,7,'#ed9832');a.r(x+1,y-10,3,2,'#ffe6a1');
+    a.r(x-6,y-14,13,2,cream);a.line(x+1,y-14,x+3,y-20,red,2);a.e(x-4,y-13,3,3,gold);a.e(x-4,y-13,2,2,cream);
+  }
+  function burger(a,x,y){
+    a.e(x,y-7,13,8,ink);a.e(x,y-8,12,7,'#e89a35');
+    for(let i=0;i<6;i++)a.r(x-8+i*3,y-12+i%2,2,1,cream);
+    a.r(x-12,y-8,25,3,'#6aaa38');a.r(x-11,y-6,24,2,'#c32c2d');a.r(x-12,y-4,25,4,ink);
+    a.f([[x-9,y-5],[x+11,y-5],[x+5,y-1]],gold);a.r(x-10,y,21,3,'#f3b149');
+  }
+  function front(a,id,night){
+    const {x,tint,edge,trim}=shops[id],{r,e,f,box}=a;
+    e(x,121,75,9,'#332e3f55');
+    box(x-64,51,128,67,trim,ink,cream);
+    for(let i=0;i<12;i++)r(x-62,56+i*5,124,1,'#88422b45');
+    if(id==='food-crown'){
+      box(x-66,38,132,24,edge);for(let i=0;i<7;i++)box(x-65+20*i,31,11,12,edge,ink,trim);
+    }else if(id==='food-fries'){
+      box(x-69,43,138,17,tint);for(let j=-2;j<=2;j++)box(x+j*10-5,23+3*Math.abs(j),8,25,gold,oak,cream);
+    }else{
+      f([[x-73,57],[x-48,32],[x+48,32],[x+73,57]],ink);
+      f([[x-70,55],[x-47,34],[x+47,34],[x+70,55]],tint);
+      for(let i=-4;i<=4;i++)a.line(x+i*11,34,x+i*15,55,edge);
+    }
+    for(const j of [-1,1]){
+      const u=x+j*40;
+      box(u-19,66,39,35,edge,ink,trim);box(u-16,69,33,28,night?'#ffc56b':'#80cfd5');
+      for(let i=0;i<3;i++)a.line(u-13+i,83,u-5+i,72,'#fff7d3aa');
+      r(u-14,90,29,4,tint);r(u-2,70,3,26,edge);a.flowers(u-14,109,8);
+    }
+    box(x-13,70,27,49,edge,ink,cream);box(x-9,74,19,39,night?gold:'#539699');r(x+5,94,2,6,cream);
+    for(let i=0;i<2;i++)box(x-15-i*3,116+i*4,31+i*6,5,'#d49769',ink,cream);
+    for(let i=0;i<13;i++){
+      const col=i%2?trim:tint;box(x-65+i*10,54,11,15,col,edge,cream);e(x-60+i*10,68,5,3,col);
+    }
+    brand(a,id,x,41);
+    for(const j of [-1,1]){r(x+j*63-2,64,4,47,edge);box(x+j*63-4,69,9,10,gold,ink,cream);}
+  }
+  function row(a,t){
+    const {r,e,box,stamp,flowers}=a;
+    a.meadow(58,t.night);a.lane(260,147,260,270,16);
+    for(let x=0;x<540;x+=20)stamp('tree',x,62+x%17,1);
+    for(const s of Object.values(shops))a.lane(s.x,113,s.x,154,13);
+    a.lane(0,152,520,152,23);
+    for(let x=10;x<514;x+=32)flowers(x,181,6);
+    for(let x=12;x<=508;x+=29)if(Math.abs(x-260)>30)stamp('fence',x,236);
+    for(const x of [13,176,342,507])stamp('tree',x,120);
+    for(const id of Object.keys(shops))front(a,id,t.night);
+    for(const x of [91,429]){
+      a.table(x,222,57);cup(a,x-10,206);burger(a,x+7,202);
+      box(x-2,182,4,22,oak);e(x,183,32,7,ink);e(x,181,32,7,'#dc5441');e(x,178,21,6,cream);e(x,174,8,4,red);
+    }
+    for(const x of [22,159,369,500])stamp('tree',x,247,1);
+    a.sign(260,231,'SIDE STREET',blue);
+    if(t.night)r(0,0,a.w,a.h,'#17204655');
+  }
+  function inside(a,id,t){
+    const {tint,edge,trim,slogan}=shops[id],{r,e,box}=a;
+    a.room(trim,'#fbaf70',0,78);
+    for(let y=79;y<232;y+=10)for(let x=10;x<302;x+=10)r(x,y,10,10,(x+y)%20===9?'#fae1ad':'#dfb794');
+    for(const x of [20,242])a.window(x,21,50,47,t.night);
+    brand(a,id,156,28);box(91,46,130,19,edge,ink,cream);a.text(156,53,slogan);
+    for(const x of [83,228]){r(x,7,1,24,ink);e(x,33,7,5,edge);e(x,36,6,2,gold);}
+    for(const x of [39,272]){
+      box(x-23,108,47,35,tint,ink,cream);for(let j=0;j<5;j++)r(x-20+9*j,111,2,23,edge);
+      a.table(x,161,49);cup(a,x-9,142);burger(a,x+9,140);
+      box(x-23,153,47,20,tint,ink,trim);r(x-20,168,41,2,edge);
+    }
+    box(85,78,142,33,tint,ink,trim);box(81,75,150,13,cream,ink,trim);r(90,104,132,3,edge);
+    box(139,66,34,18,ink,oak);a.text(156,72,'ORDER',gold);burger(a,110,79);cup(a,200,82);
+    a.rug(124,201,64,25,[edge,tint,trim]);box(143,207,27,13,edge,ink,trim);a.text(156,211,'OUT',cream);
+    for(const x of [43,270])stampPot(a,x,218);
+    function stampPot(a,x,y){a.box(x-10,y-10,21,11,oak);for(let j=-2;j<=2;j++)e(x+4*j,y-15+Math.abs(j*2),6,8,j%2?'#26714b':'#6aa53d');}
+  }
+  function make(id,t){
+    const outdoor=id==='food-row',w=outdoor?520:312,h=outdoor?256:240;
+    const blocks=[],targets=[],seats=[],floor=document.createElement('canvas');
+    floor.width=w;floor.height=h;
+    const a=FarmPlacesArt.kit(floor);
+    const spawn={x:w/2,y:h-52};
+    targets.push({kind:'portal',id:'exit',to:outdoor?'neighbor-street':'food-row',label:outdoor?'Side street':'Back outside',
+      x:w/2,y:h-18,dir:'down',arrival:spawn,hitbox:{x:w/2-39,y:h-36,w:78,h:34}});
+    if(outdoor){
+      row(a,t);
+      for(const [key,s] of Object.entries(shops)){
+        targets.push({kind:'portal',id:key,to:key,label:'Food · '+s.tag,x:s.x,y:132,dir:'up',arrival:{x:s.x,y:152},hitbox:{x:s.x-68,y:20,w:136,h:111}});
+        blocks.push({key,x:s.x-66,y:88,w:132,h:33});
+      }
+      for(const x of [91,429]){
+        blocks.push({key:'umbrella',x:x-31,y:194,w:62,h:29});
+        targets.push({id:'patio-'+x,supperRow:true,kind:'look',label:'Sit outside',x,y:187,hitbox:{x:x-29,y:177,w:58,h:47}});
+      }
+      seats.push({x:168,y:169,path:[{x:168,y:169},{x:327,y:169},{x:347,y:142},{x:155,y:142}]});
+    }else{
+      inside(a,id,t);
+      blocks.push({key:'counter',x:81,y:73,w:150,h:38});
+      targets.push({kind:'look',id:'counter',label:'Order · Food',supperRow:true,shop:id,x:156,y:119,hitbox:{x:81,y:41,w:151,h:72}});
+      for(const x of [39,272]){
+        blocks.push({key:'booth',x:x-23,y:114,w:47,h:60},{key:'pot',x:x-10,y:203,w:20,h:16});
+        targets.push({id:'booth-'+x,kind:'look',label:'Sit in a booth',supperRow:true,x:x<156?73:239,y:146,hitbox:{x:x-23,y:104,w:47,h:70}});
+      }
+      seats.push({x:104,y:119,face:'down',fixed:true});
+    }
+    const moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return {name:outdoor?'Wilmington · Food':'Food · '+shops[id].tag,w,h,blocks,targets,seats,spawn,spots:{},
+      bounds:{x:13,y:outdoor?122:83,w:w-26,h:h-(outdoor?132:93)},
+      paint(d,p,n){
+        d.drawImage(floor,0,0);
+        const k=FarmPlacesArt.kit(d.canvas);n=moving?n:0;
+        if(outdoor){
+          for(const [key,s] of Object.entries(shops)){
+            if(t.night){k.e(s.x,44,61,32,'#ffc06223');brand(k,key,s.x,41);}
+            for(let j=-3;j<=3;j++)k.e(s.x+j*20,68,1,1,Math.floor(n*2+j)%3===0?'#fffced':gold);
+          }
+        }else{
+          for(let i=0;i<3;i++)k.e(110+Math.sin(n*2+i)*4,70-(i*5+n*4)%15,1,2,'#fff9daab');
+        }
+      }};
+  }
+  function locals(id,t,local){
+    const s=shops[id];
+    return [s?{...local(id,s.clerk,34,'Female',id==='food-star'?10:id==='food-fries'?4:9,{hat:2,hatColor:s.tint,shirtColor:s.edge}),supperRow:id}:
+      {...local('tea-carrier','Wes',29,'Male',6,{shirtColor:blue}),supperRow:id}];
+  }
+  const tea='Sweet tea',done=['Done',()=>closeModal(),'done'];
+  const bag=()=>state.farm?.pantry||[],cash=()=>state.farm?.coins??1000;
+  const dishes=new Set([tea,...Object.values(shops).flatMap(s=>[s.main,s.side])]);
+  function card(id,html,options){
+    const {show,canvas}=FarmPage,s=shops[id];
+    const root=show('Food · '+s.tag,canvas(156,38,'Food, sweet tea and a burger')+html,options,'takeaway');
+    const a=FarmPlacesArt.kit(root.querySelector('canvas'));
+    a.plank(0,0,156,38);brand(a,id,49,19);a.e(122,29,26,5,ink);a.e(122,27,26,5,cream);
+    burger(a,113,23);cup(a,137,28);
+  }
+  function menu(id){
+    const s=shops[id],{fine,text}=FarmPage,star=id==='food-star';
+    const offer=(item,cost,key,caption)=>[item+' · $'+cost+(star&&key==='burger'?'*':''),()=>order(id,item,cost),key,caption];
+    card(id,fine('Wilmington, NC · $'+cash()+' in game money')+
+      (star?text('* We apologize. The Six Dollar Burger is actually worth six dollars now. We still only charge four.'):''),
+      [offer(tea,1,'tea','House drink · lots of ice, lemon on the rim'),offer(s.main,4,'burger'),offer(s.side,2,'side'),done]);
+  }
+  function order(id,item,cost){
+    if(cash()<cost)return toast('Not enough game coins.');
+    if(bag().length>=100)return toast('The family bag is full. Try a booth first.');
+    if(!FarmOutings.persist(farm=>{farm.coins=(farm.coins??1000)-cost;farm.pantry=[...(farm.pantry||[]),item];}))return;
+    const copy=item===tea?'The ice cracks as the tea hits it. There’s a fresh lemon wheel on the rim.':item===shops[id].main?shops[id].line:'They slipped a handful of extra ones into the bag.';
+    card(id,FarmPage.text(copy)+FarmPage.fine(item+' · $'+cost+' paid · In the family bag · $'+cash()+' left'),
+      [['Order something else',()=>menu(id),'again'],['Take it to go',closeModal,'done']]);
+  }
+  function table(patio){
+    const {scene}=FarmPage,items=[...new Set(bag().filter(x=>dishes.has(x)))].reverse();
+    const bite=item=>{
+      if(!bag().includes(item))return table(patio);
+      if(!FarmOutings.persist(farm=>{farm.pantry.splice(farm.pantry.lastIndexOf(item),1);}))return;
+      scene(item,item===tea?'A little too sweet at first. Then the ice melts just enough.':
+        item==='Six Dollar Burger'?'You take a four-dollar bite. There’s still two dollars’ worth left.':
+        item==='Onion rings'?'You found a ring big enough to wear as a bracelet. Almost.':'The red paper basket is down to its last few crumbs.',
+        [['Stay a little longer',()=>table(patio),'stay'],done]);
+    };
+    scene(patio?'Under the umbrella':'The window booth',items.length?'You spread a napkin out on the table.':
+      patio?'A breeze lifts a paper napkin and carries it from Food to Food.':'The salt shaker is holding down a note. “Meet me at Food.” They drew a tiny map underneath.',
+      [...items.map((item,i)=>[(item===tea?'Drink ':'Eat ')+item,()=>bite(item),'taste-'+i]),done]);
+  }
+  function meet(p){
+    if(p.supperRow==='food-row')return FarmPage.scene(p.name,'“We’re meeting at Food.” So I asked which one. “The one with the sweet tea.” I’ve been up and down this block three times.',[done]);
+    menu(p.supperRow);
+  }
+  function use(t){return t.shop?menu(t.shop):table(t.id.startsWith('patio'));}
+  return {has,make,locals,meet,use,sign};
+})();
+
+;
+/* farm-cowboys.js */
+/* Cowboys Fit, Pflugerville. The desk tablet and the little phone app use
+   one workout log. Every press counts, timing earns a bonus on the screen. */
+'use strict';
+window.FarmCowboys=(()=>{
+  const navy='#19263e',ink='#121928',steel='#536982',silver='#9fb7be',snow='#f4f8e4',
+    aqua='#76ede2',blue='#336894',grass='#268575',dark='#1b625e',orange='#f28d50',
+    red='#d24e48',gold='#ffdc73',wood='#b56943',sand='#f3b97d',violet='#8b79af';
+  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const modes={
+    run:['Treadmill','Run a lap','laps',5,'The little road on the screen runs all the way to the lake.'],
+    squats:['Squat rack','Squat','reps',8,'A rubber duck on top of the rack squeaks at the end of a set.'],
+    row:['Rowing machine','Pull','strokes',10,'Someone set the rowing machine to a river full of ducks.']
+  };
+  const w=374,h=252;
+  function make(){
+    const targets=[{kind:'portal',id:'exit',to:'town',label:'Main Street',dir:'down',x:187,y:238,
+      arrival:{x:187,y:224},hitbox:{x:161,y:225,w:52,h:27}}],blocks=[];
+    function stop(id,label,x,y,width,height){
+      targets.push({kind:'look',id,label,x,y:y+9,hitbox:{x:x-width/2,y:y-height,w:width,h:height}});
+      blocks.push({key:id,x:x-width/2,y:y-19,w:width,h:19});
+    }
+    stop('run',modes.run[0],54,95,78,62);
+    stop('squats',modes.squats[0],151,95,80,66);
+    stop('row',modes.row[0],253,95,90,57);
+    stop('water','Water cooler',339,93,34,55);
+    stop('checkin','Check-in tablet',59,207,84,45);
+    stop('bench','Towel bench',311,207,82,43);
+    const patrol=(x,y,face,...points)=>({x,y,face,path:[{x,y},...points.map(([x,y])=>({x,y}))]});
+    return {name:'Cowboys Fit · Pflugerville',w,h,targets,blocks,bounds:{x:10,y:70,w:w-20,h:h-80},
+      spawn:{x:187,y:224},seats:[{x:78,y:169,face:'down',fixed:true},
+        patrol(294,140,'left',[256,140],[256,166],[294,166])],
+      spots:{ramya:patrol(176,145,'right',[210,145],[210,181],[176,181])},
+      base:(d,p,time)=>interior(FarmPlacesArt.kit(d.canvas),time),
+      animate:(d,p,t,time)=>lights(FarmPlacesArt.kit(d.canvas),reduced()?0:t)};
+  }
+  function glazing(a,x,y,width,night){
+    const {box,e,r,line}=a;
+    box(x,y,width,46,night?'#3f507a':'#86cfe4',ink,silver);
+    if(x!==11)e(x+width-21,y+13,7,7,night?snow:gold);
+    else if(!night){e(x+15,y+13,10,2,snow);e(x+17,y+11,5,3,snow);}
+    for(let j=0;j<width-14;j+=10){
+      const ht=(j*7+3)%13+8;
+      r(x+j+2,y+44-ht,10,ht,night?navy:'#548a9a');
+      for(let k=5;k<ht;k+=5)r(x+j+5,y+44-k,4,2,night?gold:silver);
+    }
+    for(let j=6;j<width-5;j+=9)e(x+j,y+41,5,4+j%5,night?navy:dark);
+    for(let j=23;j<width-7;j+=27){
+      line(x+j-20,y+30,x+j-4,y+5,'#fffce73c',3);
+      r(x+j,y,3,46,navy);r(x+j,y,1,46,silver);
+    }
+    r(x+1,y+18,width-2,2,steel);
+  }
+  function treadmill(a,x,y){
+    const {box,e,r,line}=a;
+    e(x,y-1,18,3,navy);
+    for(const i of [-16,13]){
+      box(x+i,y-38,4,35,silver,ink,snow);r(x+i-1,y-22,6,9,navy);
+    }
+    box(x-16,y-22,32,22,steel,ink,silver);box(x-11,y-21,22,20,navy);
+    for(let j=0;j<6;j++)r(x-9,y-19+j*3,18,1,steel);
+    for(const i of [-14,12])r(x+i,y-5,3,3,orange);
+    box(x-17,y-43,34,17,steel,ink,silver);box(x-14,y-40,28,9,navy);
+    for(const i of [-5,0,5])e(x+i,y-29,1,1,i===0?red:snow);
+    line(x-10,y-37,x-5,y-35,aqua);line(x-5,y-35,x-1,y-39,aqua);r(x+4,y-37,7,2,gold);
+  }
+  function plate(a,x,y,radius,c){
+    a.e(x,y,radius,radius,ink);a.e(x,y,radius-1,radius-1,c);a.e(x,y,radius-3,radius-3,navy);
+    a.e(x,y,2,2,silver);a.r(x-1,y-radius+1,3,1,snow);
+  }
+  function rack(a,x,y){
+    const {box,r,line}=a;
+    box(x-38,y-13,76,14,navy,ink,silver);r(x-20,y-11,40,11,wood);
+    for(let u=-18;u<20;u+=5)r(x+u,y-10,4,10,sand);
+    for(const u of [-24,20]){
+      box(x+u,y-54,5,53,steel,ink,silver);
+      for(let j=0;j<11;j++)r(x+u+2,y-46+4*j,2,2,ink);
+    }
+    box(x-26,y-55,53,6,blue,ink,silver);r(x-15,y-53,30,2,snow);
+    box(x-37,y-33,74,5,silver,ink,snow);
+    for(const i of [-1,1]){
+      box(x+i*30-3,y-42,7,23,red,ink,orange);box(x+i*35-2,y-39,4,17,steel);
+      plate(a,x+i*30,y-8,8,blue);plate(a,x+i*18,y-6,6,gold);
+    }
+    line(x-9,y-8,x+8,y-8,navy,2);r(x-8,y-5,17,1,wood);
+  }
+  function rower(a,x,y){
+    const {box,line,r}=a;
+    for(const i of [-34,26])box(x+i,y-11,6,11,silver);
+    box(x-41,y-12,82,7,silver,navy,snow);
+    box(x+6,y-17,23,7,navy,ink,steel);
+    plate(a,x-24,y-21,16,steel);
+    line(x-23,y-23,x-16,y-41,silver,3);
+    box(x-20,y-45,15,10,steel,ink,silver);r(x-18,y-42,11,4,aqua);
+    line(x-23,y-20,x+4,y-24,ink,2);line(x+2,y-30,x+5,y-17,orange,3);
+    line(x-9,y-23,x-4,y-11,navy,4);
+  }
+  function interior(a,time){
+    const {r,box,e,line,text}=a;
+    r(0,0,w,h,ink);r(6,4,w-12,h-10,navy);
+    for(let j=65;j<237;j+=16)for(let i=8;i<362;i+=16){
+      r(i,j,15,15,(i+j)%32===9?'#455574':'#485c79');
+      r(i+2,j+2,2,1,'#75869655');r(i+9,j+10,1,1,'#19263e66');
+    }
+    glazing(a,11,20,90,time.night);glazing(a,201,20,103,time.night);
+    for(let i=0;i<4;i++){
+      const x=307+i*14;box(x,21,14,46,blue,navy,silver);
+      for(let y=25;y<32;y+=3)r(x+3,y,8,1,navy);
+      r(x+3,42,3,5,silver);
+    }
+    for(let j=27;j<62;j+=5)r(102,j,98,1,blue);
+    r(7,64,360,5,ink);r(8,65,358,2,orange);
+    for(let x=15;x<355;x+=32){line(x,6,x+13,17,steel,2);line(x+13,17,x+26,6,steel,2);}
+    for(let x=18;x<330;x+=74){
+      box(x,10,42,6,silver,ink);r(x+2,13,38,2,snow);a.f([[x,17],[x+42,17],[x+55,64],[x-8,64]],'#d4fcff10');
+    }
+    box(104,7,94,24,blue,ink,silver);text(151,13,'COWBOYS FIT',snow,2);
+    for(const [x,label] of [[54,'RUN'],[253,'ROW'],[339,'WATER']])a.sign(x,18,label,navy);
+    box(13,72,292,25,navy,ink,steel);
+    for(const x of [54,151,253]){
+      r(x-17,97,34,5,aqua);r(x-9,99,18,3,dark);
+    }
+    treadmill(a,34,95);treadmill(a,75,95);rack(a,151,95);duck(a,151,37);rower(a,253,94);
+    box(326,62,25,31,silver,navy,snow);box(330,67,17,15,steel);
+    box(331,46,15,18,'#67b8cf',blue,snow);r(333,49,2,12,aqua);r(330,55,17,2,blue);
+    for(const x of [333,341]){r(x,70,4,4,x===333?blue:red);r(x+1,74,2,3,snow);}
+    // Three marked lanes of indoor turf.
+    box(113,116,148,91,dark,ink,snow);
+    for(let j=0;j<5;j++)r(116,119+j*17,142,16,j%2?dark:grass);
+    for(const x of [119,164,209,254]){
+      r(x,119,2,84,snow);
+      for(let j=0;j<8;j++)r(x-3,122+10*j,8,1,snow);
+    }
+    for(const [i,x] of [142,187,232].entries()){
+      text(x,122,String(i+1),snow);
+      for(const y of [139,153,167,181]){line(x-5,y,x,y-4,'#96e6bd99',2);line(x,y-4,x+5,y,'#96e6bd99',2);}
+    }
+    for(const x of [108,262])for(const y of [120,196]){
+      a.f([[x,y-8],[x-4,y+3],[x+4,y+3]],orange);r(x-2,y-2,5,2,snow);r(x-5,y+3,11,2,ink);
+    }
+    box(16,179,86,29,wood,ink,sand);
+    for(let i=19;i<99;i+=6)r(i,184,2,22,sand);
+    box(15,176,88,10,steel,ink,snow);
+    box(28,160,23,19,navy,ink,silver);r(31,163,17,13,aqua);
+    for(let j=0;j<4;j++)r(33+j*4,173-j*2,2,2+j*2,blue);
+    for(let j=0;j<3;j++)box(80,175-j*4,17,5,snow,steel);
+    a.sign(59,189,'CHECK IN',navy);
+    for(const x of [278,340])box(x,189,6,19,silver);
+    box(270,185,82,15,wood,navy,sand);r(272,192,78,2,sand);
+    for(const [x,y] of [[287,185],[298,185],[292,176]]){
+      box(x-4,y-7,20,11,snow,steel);e(x-4,y-2,6,6,navy);e(x-4,y-2,5,5,snow);e(x-4,y-2,2,2,silver);
+    }
+    box(320,171,23,18,violet,navy,snow);r(324,179,15,1,navy);r(327,167,10,5,navy);
+    r(121,218,132,1,silver);r(165,217,44,3,orange);
+    box(163,225,48,18,blue,ink,silver);text(187,231,'EXIT',snow);
+  }
+  function lights(a,t){
+    for(const x of [34,75]){
+      const u=Math.floor((t+x)*7)%16;
+      a.r(x-8,75+u,15,1,silver);
+    }
+    for(let i=0;i<6;i++){
+      const angle=t*1.4+i*Math.PI/3;
+      a.line(229,73,229+Math.cos(angle)*11,73+Math.sin(angle)*11,steel,2);
+    }
+    a.e(229,73,3,3,silver);
+    for(let i=0;i<3;i++)a.e(334+i*4,60-((3*i+t*5)%9),1,1,snow);
+    a.e(45,164,1,1,Math.floor(t*2)%2?snow:orange);
+  }
+  function duck(a,x,y,face=1){
+    a.e(x,y,5,3,gold);a.e(x+face*4,y-4,3,3,gold);a.r(x+face*5-1,y-5,1,1,ink);
+    a.r(x+face*7-1,y-3,3,1,orange);a.r(x-3,y-1,5,2,snow);
+  }
+  function screen(a,id,n,score,t,beat){
+    const {e,r,line,box,text}=a;
+    const person=FarmLife.profile?.appearance||{};
+    const skin=person.skin||sand,hair=person.hairColor||ink,shirt=person.shirtColor||red;
+    const head=(x,y)=>{
+      e(x,y,7,7,ink);e(x,y,6,6,skin);e(x-1,y-4,6,3,hair);
+      r(x-6,y-3,3,5,hair);r(x+3,y-1,2,2,ink);r(x+6,y+1,2,2,skin);
+      r(x-7,y-6,14,2,orange);r(x+3,y-5,8,2,orange);
+    };
+    const limb=(x,y,u,v,c)=>{line(x-2,y-2,u-2,v-2,ink,5);line(x-1,y-1,u-1,v-1,c,3);};
+    if(id!=='squats'){
+      a.horizon(31);r(0,31,174,43,grass);
+      for(let i=0;i<10;i++)e(18*i,32,12,6,i%2?dark:grass);
+    }
+    const m=Math.sin(beat*Math.PI);
+    if(id==='run'){
+      r(0,46,174,19,wood);r(0,48,174,15,sand);
+      for(let i=0;i<6;i++)r((i*34+204-t*30%204)%204,59,15,2,snow);
+      const x=35+n*15,y=38-2*Math.abs(Math.sin(t*7));
+      for(const j of [-1,1]){
+        const stride=Math.sin(t*7)*j;
+        limb(x,y+6,x+7*stride,y+12,navy);limb(x+7*stride,y+12,x+11*stride-2,y+16,blue);
+        r(x+11*stride-4,y+16,7,3,snow);
+        limb(x,y-5,x-6*stride,y+1,skin);limb(x-6*stride,y+1,x-7*stride+3,y+1+3*stride,skin);
+      }
+      box(x-5,y-7,11,16,shirt,ink,snow);head(x+2,y-13);
+      duck(a,x+21,54-2*Math.sin(t*9));
+    }else if(id==='row'){
+      r(0,36,174,32,blue);
+      for(let i=0;i<22;i++)r((i*41+216-t*18%216)%216,39+i%9*3,7,1,i%2?silver:aqua);
+      const x=46+7*n,y=49+Math.sin(t*4),lean=7-13*m;
+      for(let j=0;j<3;j++)duck(a,(x+40+j*16)%174,44+j*6);
+      limb(x,y,x+lean,y-15,shirt);
+      line(x-2,y-1,x+lean-2,y-17,shirt,6);head(x+lean,y-21);
+      limb(x,y-1,x+10,y-9,navy);limb(x+10,y-9,x+20,y,navy);
+      limb(x+lean,y-13,x+17-15*m,y-10,skin);
+      a.f([[x-25,y],[x+30,y],[x+22,y+8],[x-18,y+8]],orange);r(x-25,y,55,2,snow);
+      line(x+17-15*m,y-10,x+27-40*m,y+10,ink,2);e(x+27-40*m,y+10,4,2,gold);
+    }else{
+      r(0,0,174,66,navy);glazing(a,5,5,164,false);r(0,48,174,18,steel);
+      for(const x of [55,118])box(x,14,5,45,navy,ink,silver);
+      box(53,10,72,6,blue);duck(a,86,9);
+      const x=87-m*7,y=39+10*m;
+      for(const j of [-1,1]){
+        limb(x,y,87+7*j+3*m,48+3*m,navy);limb(87+7*j+3*m,48+3*m,87+10*j,58,navy);
+        r(85+10*j,57,8,3,snow);limb(x,y-12,x+16*j,y-10,skin);
+      }
+      box(x-5,y-14,12,16,shirt,ink,snow);head(x+1,y-20);
+      box(x-34,y-14,69,4,silver,ink,snow);
+      for(const j of [-1,1])plate(a,x+29*j,y-12,9,red);
+    }
+    box(0,0,38,13,navy);text(19,4,n+' OF '+modes[id][3],snow);
+    box(135,0,39,13,navy);text(154,4,'HITS '+score,gold);
+    box(0,65,174,17,ink);r(10,72,154,3,steel);
+    r(66,68,42,11,grass);r(68,72,38,2,aqua);
+    const x=87+Math.round(Math.sin(t*3)*75);
+    box(x-2,66,5,15,Math.abs(x-87)<=21?gold:snow,ink);
+  }
+  const done=()=>['Back to the gym',closeModal,'done'];
+  const app=back=>['Open Walkies',()=>FarmRamyaApp.open(back),'walkies','Ramya’s fitness log'];
+  function exercise(id){
+    const [name,action,unit,goal,caption]=modes[id],still=reduced();
+    let n=0,hits=0,beat=-1,time=0;
+    const {show,text,fine,canvas,animate}=FarmPage;
+    const root=show(name,canvas(174,82,'A workout game with a duck and a moving beat marker')+
+      fine(still?'Tap at your own pace.':'Tap when the marker crosses the green zone. Every tap counts.')+
+      '<div role="status">'+text(caption)+'</div>',[
+        [action,move,'rep'],['Finish set',finish,'finish'],done()
+      ],'cowboys');
+    const save=root.querySelector('[data-choice=finish]'),button=root.querySelector('[data-choice=rep]');
+    save.disabled=true;
+    const art=FarmPlacesArt.kit(root.querySelector('canvas'));
+    function paint(){screen(art,id,n,hits,time,Math.min(1,(time-beat)*2));}
+    animate(root,(_,i)=>{time=i*.05;paint();},still?0:50);
+    function move(){
+      if(n>=goal)return;
+      n++;beat=time;
+      const hit=still||Math.abs(Math.round(Math.sin(time*3)*75))<=21;
+      if(hit)hits++;
+      FarmDevices.sound(hit?[4,7]:[0]);
+      root.querySelector('[role=status]').textContent=(hit?'On the beat! ':'')+n+' of '+goal+' · '+unit;
+      button.disabled=n===goal;save.disabled=false;
+      save.textContent='Save '+n+' '+(n===1?unit.slice(0,-1):unit)+' in Walkies';
+      paint();
+      if(n===goal)save.focus({preventScroll:true});
+    }
+    function finish(){
+      if(!n||save.disabled)return;
+      if(!FarmRamyaApp.log(id,n))return;
+      save.disabled=true;
+      if(n===goal){
+        FarmDevices.sound([4,7,11,16]);
+        FarmLife.event('cowboys-'+id,'At Cowboys Fit I finished a set on the '+name.toLowerCase()+'.');
+      }
+      FarmPage.scene(name,[n+' '+(n===1?unit.slice(0,-1):unit)+' saved in Walkies. '+hits+' on the beat.',
+        n<goal?'You leave the machine ready for the next person.':id==='run'?'The duck wins by a beak.':
+          id==='row'?'Three yellow ducks paddle into your wake.':'The duck squeaks. Someone at the water cooler squeaks back.'],
+        [app(desk),['Another set',()=>exercise(id),'again'],done()]);
+    }
+  }
+  function desk(){
+    FarmPage.scene('Cowboys Fit','Avery turns the tablet around. “Pick a station. Ramya hooked up the machines to Walkies.”',[
+      ...Object.entries(modes).map(([id,[name]])=>[name,()=>{closeModal();FarmGame.walkTo({kind:'look',id});},id]),
+      app(desk)]);
+  }
+  function look(target){
+    const id=target.id;
+    if(Object.hasOwn(modes,id))return exercise(id);
+    if(id==='checkin')return desk();
+    if(id==='water')return FarmPage.scene('Water cooler','One last bubble takes its time getting to the top.',[
+      ['Drink a cup and log it',()=>{
+        if(FarmRamyaApp.log('water',1))FarmPage.scene('Water cooler','One cup saved in Walkies.',[app(desk),done()]);
+      },'drink'],done()]);
+    return FarmPage.scene('Towel bench','Avery folds the top towel into a swan. You try it. Yours looks like a duck.',[
+      ['Try another station',desk,'station'],app(desk),done()]);
+  }
+  return {make,look};
+})();
+
+;
+/* farm-walkies.js */
+/* Ramya's short walks stay on the street outside the house she is visiting.
+   Keep the cap on the walking sprite, never on her saved contact card. */
+'use strict';
+window.FarmWalkies=(()=>{
+  const local=t=>FarmTowns.vacation(t)?'neighbor-street':'outside';
+  const loops={
+    outside:[[26,136],[87,136],[124,146],[91,151],[52,170],[31,190],[13,176],[13,146]],
+    'neighbor-street':[[393,148],[342,146],[256,147],[240,165],[326,172],[424,169],[478,152],[425,147]]
+  };
+  const lines={
+    outside:[
+      'Walkies! Come on. If we get to the pond quietly we can see the turtles before they slide in.',
+      'I told myself I’d only go as far as the well. Now I want to see what’s on the other side of the pond.',
+      'The sun gets right in my eyes coming back up the lane. Good thing I remembered my cap.'
+    ],
+    'neighbor-street':[
+      'Walkies! Past Gage and Campbell’s, then back by Nash and Taylor’s. You coming?',
+      'I can hear somebody practicing piano all the way down the block. Let’s do another lap.',
+      'The porch lights are coming on. That one’s Mark and Susie’s. I can see the Christmas tree from here.'
+    ],
+    cowboys:[
+      'I’m getting a few sets in before dinner. Want to work out with me?',
+      'I put a song on and tried to row to the beat. I should’ve picked a slower song.'
+    ]
+  };
+  const eligible=t=>FarmLife.household&&!FarmLife.visiting&&!t.recording&&!t.lightsOut&&
+    !FarmYears.future()&&(!t.preview||FarmFamilyHistory.residence('ramya',t)==='');
+  function schedule(t){
+    const m=t.minutes;
+    if(!eligible(t))return '';
+    if(m>=690&&m<710||m>=1050&&m<1070)return local(t);
+    if(m>=900&&m<960&&[1,3,5].includes(t.dayOfWeek)&&!FarmTowns.vacation(t))return 'cowboys';
+    return '';
+  }
+  function cap(person){
+    const hatColor=FarmRamyaApp.capColor();
+    return {...person,id:person.id+':walkies:'+hatColor,appearance:{
+      ...(person.appearance||AvatarMaker.namedPreset('ramya','Female')),hat:2,hatColor
+    }};
+  }
+  function place({area,model,time,actors,makeActor,passable}){
+    if(!Object.hasOwn(loops,area)||schedule(time)!==area||FarmLife.role==='ramya'||actors.some(a=>a.role==='ramya'))return;
+    const home=model.houses.filter(h=>FarmDay.homeKind(h,model.profile)==='rabbit');
+    const ramya=FarmDay.cast(home.flatMap(h=>h.residents)).ramya;
+    if(!ramya)return;
+    const path=loops[area].map(([x,y])=>({x,y}));
+    const actor=makeActor(ramya,{...path[0],path},actors.length,'ramya');
+    const start=path.findIndex(p=>passable(p.x,p.y,actor));
+    if(start<0)return;
+    Object.assign(actor,path[start],{nextStop:(start+1)%path.length,person:cap(FarmYears.visual(ramya,'ramya')),
+      walkies:area,rest:0,speed:22});
+    actors.push(actor);
+  }
+  function talk(actor,t){
+    if(actor.online||actor.role!=='ramya')return false;
+    const stop=actor.walkies||(schedule(t)==='cowboys'&&FarmGame.inspect().area==='cowboys'?'cowboys':'');
+    if(!stop)return false;
+    const choices=lines[stop],i=actor.walkLine??(t.minutes>=1050?choices.length-1:0);
+    actor.walkLine=(i+1)%choices.length;
+    if(actor.walkies)actor.rest=1.3;
+    FarmDay.showText(actor.person.name,choices[i]);
+    return true;
+  }
+  // As Ramya, take a walk whenever you like, using the actual front door.
+  let manual=null;
+  const stamp=t=>Date.UTC(t.year,t.month,t.day)/60000+t.minutes;
+  function wearing(t){
+    if(manual?.profile===FarmLife.profile&&stamp(t)>=manual.from&&stamp(t)<manual.from+20)return manual.on;
+    return schedule(t)===local(t);
+  }
+  function outfit(person,area,t){
+    return FarmLife.role==='ramya'&&Object.hasOwn(loops,area)&&eligible(t)&&area===local(t)&&wearing(t)?cap(person):person;
+  }
+  function button(data,t){
+    if(data.role!=='ramya'||!eligible(t)||data.time.lightsOut)return '';
+    const street=local(t),area=data.area||data.scene;
+    if(area!==street&&area!==(street==='outside'?'rabbit':'parents'))return '';
+    return '<button type="button" class="btn small" id="life-walkies">'+
+      (area===street&&wearing(t)?'End walkies · Take off my cap':'Walkies · Put on my baseball cap')+'</button>';
+  }
+  function start(){
+    const t=FarmDay.time(),data=FarmGame.inspect();
+    if(!button(data,t))return;
+    const street=local(t),outside=(data.area||data.scene)===street;
+    const on=!outside||!wearing(t),now=stamp(t);
+    const began=manual?.on&&manual.profile===FarmLife.profile&&manual.from<=now&&manual.from+20>now?
+      manual.from:now-t.minutes+(t.minutes>=1050?1050:690);
+    manual={profile:FarmLife.profile,from:now,on};
+    closeModal();
+    if(!outside)return FarmGame.walkTo({kind:'portal',id:street==='outside'?'exit':'side-street'});
+    if(on)return FarmGame.note('Walkies! A little lap around the block.',4);
+    const minutes=Math.max(1,now-began);
+    FarmPage.scene('Back from walkies','Cap off. Time for a drink of water. Count this walk in today’s log?',[
+      ['Add '+minutes+(minutes===1?' minute':' minutes'),()=>{
+        if(FarmRamyaApp.log('walk',minutes,true)){closeModal();FarmGame.note('Saved in Walkies.',4);}
+      },'walkies-log'],
+      ['Edit the time',()=>FarmRamyaApp.open(),'walkies-edit'],
+      ['Skip',()=>closeModal(),'walkies-skip']
+    ]);
+  }
+  return {schedule,place,talk,outfit,button,start};
+})();
+
+;
 /* farm-game.js */
 /* Walkable family homestead. Distances are measured in art pixels at the character's feet. */
 'use strict';
@@ -122157,7 +122857,7 @@ window.FarmGame=(()=>{
     clearInput();
     if(typeof cfg?.[name]==='function')cfg[name](arg);
   }
-  function back(){if(!playing||paused||document.querySelector('dialog[open]'))return false;const rider=actors.find(a=>a.carried);if(rider){carry(rider.id);return true;}if(sitting){standUp();updateHud();paint();return true;}if(scene==='inside'){const out=elsewhere(area)?map?.targets.find(t=>t.id==='exit'):map?.targets.find(t=>t.to===({upstairs:'rabbit','parents-up':'parents','parents-loft':'parents','parents-yard':'parents',yard:'rabbit',school:'town',panera:'town',heb:'town',bbq:'heb',ihop:'town'})[area]&&t.kind==='portal');if(out)changeArea(out);else leave();return true;}return false;}
+  function back(){if(!playing||paused||document.querySelector('dialog[open]'))return false;const rider=actors.find(a=>a.carried);if(rider){carry(rider.id);return true;}if(sitting){standUp();updateHud();paint();return true;}if(scene==='inside'){const out=elsewhere(area)?map?.targets.find(t=>t.id==='exit'):map?.targets.find(t=>t.to===({upstairs:'rabbit','parents-up':'parents','parents-loft':'parents','parents-yard':'parents',yard:'rabbit',school:'town',panera:'town',heb:'town',bbq:'heb',ihop:'town',cowboys:'town'})[area]&&t.kind==='portal');if(out)changeArea(out);else leave();return true;}return false;}
   function carry(id){
     const a=actors.find(x=>x.id===id&&x.role==='luna');
     if(!a||a.asleep||a.bed)return;
@@ -122234,7 +122934,7 @@ window.FarmGame=(()=>{
   // Town is reached along the extension of the lane. All other map changes
   // use two matching doorways, including the landing at the top of the stairs.
   const townGate={kind:'portal',id:'town',label:'Town',to:'town',dir:'right',x:246,y:148,arrival:{x:227,y:148}};
-  const townMaps=['town','panera','school','heb','bbq','ihop'];
+  const townMaps=['town','panera','school','heb','bbq','ihop','cowboys'];
   const elsewhere=id=>!!id&&!!window.FarmElsewhere?.isArea?.(id);
   function streetAt(id){
     if(!playing)return;
@@ -122625,6 +123325,7 @@ window.FarmGame=(()=>{
         (residentsByWing[wing] ||= []).push(a);
       });
     }
+    FarmWalkies.place({area:area||'outside',map,model,time,actors,makeActor,passable});
     placePlayer();
     route=[];destination=null;player.walking=false;player.stride=0;moving=false;
     selected=null;updateNear();centerCamera();updateHud();
@@ -122718,6 +123419,8 @@ window.FarmGame=(()=>{
     else if(place==='parents-up'&&role==='jason')activity='Working on Ancestral';
     else if(place==='parents')activity=t.breakfast?'Having breakfast':'Visiting Susie and Mark';
     else if(place==='ihop')activity=t.lateLaptop?'Working over coffee':'Having pancakes';
+    else if(place==='cowboys')activity='At Cowboys Fit';
+    else if(place==='outside'||place==='neighbor-street')activity='Out for walkies';
     else if(place==='town')activity='Out for a walk';
     else if(place==='upstairs')activity=t.nap?'Resting':'Watching cartoons';
     else if(t.breakfast)activity='Having breakfast';
@@ -122935,6 +123638,7 @@ window.FarmGame=(()=>{
       if(t.fromWires&&window.FarmWires?.use?.(t,area))return;
       if(t.fromSky&&window.FarmSkyTown?.use?.(t))return;
       if(t.nocturneHome&&window.FarmNocturne?.useHome?.(t))return;
+      if(area==='cowboys')return FarmCowboys.look(t,time);
       if(elsewhere(area)&&FarmElsewhere.use(t,time))return;
       if(window.FarmChildWorld?.look?.(t,area,time))return;
       if(t.id==='pager'&&window.FarmCall)return FarmLife.open('on-call');
@@ -122952,6 +123656,7 @@ window.FarmGame=(()=>{
     else if(t.kind==='exit')leave();
     else if(t.kind==='phone')invoke('phone');
     else if(t.kind==='person'){
+      if(FarmWalkies.talk(t,time))return;
       if(t.person.counterRole)return FarmCoffee.chat(t.person);
       if(area==='town'&&t.person.jing)return FarmJing.meet(t.person);
       if(elsewhere(area)&&FarmElsewhere.talk(t,time))return;
@@ -123627,6 +124332,7 @@ window.FarmGame=(()=>{
     const pose=actor.walking?1+Math.floor(actor.stride/pixelsPerFrame)%4:0;
     const pretending=actor.bed?.nap&&actor.caughtUntil>clock;
     if(area==='rabbit'&&!self&&!actor.online)person=FarmHearth.outfit?.(person,actor,time)||person;
+    if(self)person=FarmWalkies.outfit(person,area||'outside',time);
     const src=personSprite(person,actor.face||'down',pose,!!(actor.asleep||pretending));
     if(!src)return;
     const x=Math.round(actor.x),y=Math.round(actor.y);
@@ -124366,7 +125072,7 @@ window.FarmOverworld=(()=>{
   const {open:go,show,get,set}=FarmPage;
   const sheets={town:'Town',roads:'Roads',drawn:'Paper',years:'Album'};
   const extra=new Map();
-  const town=['town','school','ihop','heb','bbq','panera'];
+  const town=['town','school','ihop','heb','bbq','panera','cowboys'];
   const make=(id,label,icon,title=label,terms='',visit,note='')=>({id,label,icon,title,terms,visit,note});
   const call=id=>()=>go(id);
   const openFrom=(area,key,kind='look')=>()=>{go(area);FarmGame.walkTo({kind,id:key});};
@@ -124436,6 +125142,7 @@ window.FarmOverworld=(()=>{
       street('heb','H-E-B','shop','H-E-B · Pflugerville Parkway','grocery groceries shopping store heb'),
       street('town','Town clock','tower','Main Street · Pflugerville','town clock high street'),
       street('bbq','BBQ','grill','True Texas BBQ · H-E-B','barbecue counter trivia barbecue night ribs'),
+      street('cowboys','Cowboys Fit','shop','Cowboys Fit · Pflugerville','gym fitness workout weights walkies ramya'),
       street('ihop','IHOP','diner','IHOP · Stone Hill · 24 hours','pancakes diner breakfast work laptop limestone commercial drive'),
       outlet,make('bus','Bus stop','bus','The school bus','bus stop',()=>FarmGame.streetAt('bus')),
       make('call-street','Hospital','hospital','Community hospital','hospital visitors hall surgery'),
@@ -124447,6 +125154,10 @@ window.FarmOverworld=(()=>{
       home&&make('parents-loft','Loft','attic',parentsName+' · loft','guest bedroom',wing(true,'loft')),
       home&&make('parents-yard','Patio','garden',parentsName+' · backyard','kayaks garage',wing(true,'patio')),
       make('neighborhood','East road','path','Briarwood Road','neighborhood neighbourhood dog gate'),
+      make('food-row','Food','diner','Food · Three signs, one name','wilmington sweet tea burgers restaurants'),
+      make('food-star','Food ★','diner','Food · Yellow star','sweet tea six dollar burger star restaurant wilmington'),
+      make('food-fries','Food · Fries','diner','Food · Golden fries','sweet tea fries red yellow restaurant wilmington'),
+      make('food-crown','Food · Crown','diner','Food · The crown','sweet tea burger onion rings crown restaurant wilmington'),
       make('neighbor-street','Side street','street','The side street','Dipper'),
       make('neighbor-gage','Gage','house','Gage and Campbell’s house'),
       make('neighbor-music','Mark','music','Mark’s music room','guitars piano records'),
@@ -145458,8 +146169,8 @@ window.FarmTowns=(()=>{
   }
   const route=(from,to)=>journeys.get(from)?.get(to)||[];
   const known={
-    austin:/^(outside|rabbit|upstairs|yard|town|panera|school|heb|bbq|ihop|jing-.*|call-.*|laptop-outlet|bus)$/,
-    wilmington:/^(parents.*|neighbor.*)$/,
+    austin:/^(outside|rabbit|upstairs|yard|town|panera|school|heb|bbq|ihop|cowboys|jing-.*|call-.*|laptop-outlet|bus)$/,
+    wilmington:/^(parents.*|neighbor.*|food-.*)$/,
     charlotte:/^(briar.*|oakhurst|grandma|carolina)$/,
     santabarbara:/^(iv-.*|cep-.*|santabarbara|isla-vista|garden|campus-(courtyard|office|class|meeting|dig|tide))$/,
     edmonton:/^(ualberta.*|edmonton|campus-(snow|rink|shelves|glass|window))$/,
@@ -145495,13 +146206,15 @@ window.FarmTowns=(()=>{
   }
   paths('outside','rabbit:home');
   paths('rabbit','yard upstairs');
-  paths('town','call-street jing-landing school panera ihop heb bus:bus');
+  paths('town','call-street jing-landing school panera ihop cowboys heb bus:bus');
   paths('jing-landing','jing-flat:bell jing-club');
   paths('call-street','call-hall');
   paths('panera','laptop-outlet:work');
   paths('heb','bbq');
   paths('parents','parents-up parents-yard parents-loft');
   paths('neighbor-street','neighborhood neighbor-gage neighbor-music neighbor-yard neighbor-nash neighbor-scott neighbor-cutting');
+  paths('neighbor-street','food-row');
+  paths('food-row','food-star food-fries food-crown');
   paths('neighbor-gage','neighbor-campbell');
   paths('neighbor-yard','neighbor-screening:sheet');
   paths('neighbor-cutting','neighbor-shed neighbor-oven neighbor-glass neighbor-stairs');
@@ -146593,7 +147306,7 @@ window.FarmTogether=(()=>{
     ]);
     status();
   }
-  function place(p){return ({outside:'Homestead lane',parents:'Wilmington · Downstairs','parents-up':'Wilmington · Upstairs','parents-loft':'Wilmington · Loft','parents-yard':'Wilmington · Backyard',rabbit:'Rabbit’s Howse',bbq:'True Texas BBQ',iv:'Isla Vista',santabarbara:'Isla Vista',heb:'H-E-B'})[p]||p.replace(/[-_:]/g,' ').replace(/^./,s=>s.toUpperCase());}
+  function place(p){return ({outside:'Homestead lane',parents:'Wilmington · Downstairs','parents-up':'Wilmington · Upstairs','parents-loft':'Wilmington · Loft','parents-yard':'Wilmington · Backyard',rabbit:'Rabbit’s Howse',bbq:'True Texas BBQ',cowboys:'Cowboys Fit','food-row':'Food · Wilmington','food-star':'Food · Star','food-fries':'Food · Fries','food-crown':'Food · Crown',iv:'Isla Vista',santabarbara:'Isla Vista',heb:'H-E-B'})[p]||p.replace(/[-_:]/g,' ').replace(/^./,s=>s.toUpperCase());}
   const date=n=>String(n).replace(/^(....)(..)(..)$/,'$1-$2-$3');
   // Resolve only named game stops. A saved place, arbitrary text or an
   // unknown scene from a newer version is never a navigation instruction.
@@ -147487,6 +148200,121 @@ window.FarmRecorder=(()=>{
     finally{saving=false;}
   }
   return {open,latest:()=>latest,save};
+})();
+
+;
+/* farm-ramya-app.js */
+/* Ramya's work-in-progress. The game clock and the player's little-world
+   save are shared by both screens. No sensors, contacts or real health data. */
+'use strict';
+window.FarmRamyaApp=(()=>{
+  const activities={
+    walk:['Walkies','min',10],squats:['Squats','reps',8],row:['Row','strokes',10],
+    run:['Run','laps',1],water:['Water','cups',1]
+  };
+  const date=()=>{
+    const t=FarmDay.time();
+    return Math.floor(Date.UTC(t.year+FarmYears.age()-3,t.month,t.day)/86400000);
+  };
+  const valid=(kind,n)=>Object.hasOwn(activities,kind)&&Number.isInteger(n)&&n>=1&&n<=999;
+  function saved(){
+    const entries=FarmLife.get('walkies',[]);
+    return Array.isArray(entries)?entries.filter(r=>r&&valid(r.kind,r.n)&&Number.isInteger(r.day)&&typeof r.time==='string'):[];
+  }
+  const colors=['#31848e','#ec5161','#2777b6','#7144ac'];
+  const capColor=()=>colors[FarmLife.get('walkiesCap',0)]||colors[0];
+  const unitOf=(unit,n)=>n===1&&unit.endsWith('s')?unit.slice(0,-1):unit;
+  const total=(kind,day=date())=>saved().reduce((s,r)=>s+(r.day===day&&r.kind===kind?r.n:0),0);
+  function log(kind,n,manual=false){
+    if(!valid(kind,n))return false;
+    const t=FarmDay.time(),entry={kind,n,day:date(),time:t.label,manual};
+    return FarmLife.merge({walkies:[entry,...saved()].slice(0,600)});
+  }
+  function park(root){
+    const t=FarmDay.time();
+    const runner=FarmSprites.create({...AvatarMaker.namedPreset('ramya','Female'),hat:2,
+      hatColor:capColor(),shirtColor:'#f38a95',pantsColor:'#332943'});
+    const bg=Object.assign(document.createElement('canvas'),{width:166,height:65});
+    const a=FarmPlacesArt.kit(bg),{r,e,box}=a;
+    a.horizon(37,t.night);
+    r(0,36,166,29,t.night?'#397158':'#87c45e');
+    for(const x of [4,158])a.stamp('tree',x,44);
+    for(let i=0;i<4;i++){
+      const x=i*46;
+      r(x,38,46,2,'#af5644');box(x,35,4,10,'#f8ab64');
+      a.flowers(x+6,44,8);
+    }
+    r(0,46,166,13,'#bd7743');r(0,47,166,11,'#f1c582');
+    for(let i=0;i<40;i++)r(FarmArt.noise(i,8)%166,47+i%10,3,1,i%2?'#f8dc9d':'#db9765');
+    a.flowers(0,64,44);
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    FarmPage.animate(root,({rect:r,ellipse:e},tick,d)=>{
+      d.imageSmoothingEnabled=false;d.drawImage(bg,0,0);
+      const step=(tick+50)%214,right=step<107,x=30+(right?step:213-step),side=right?1:-1;
+      e(x,55,9,2,'#5a454666');
+      d.drawImage(runner.frame(right?'right':'left',still?0:1+Math.floor(tick/2)%4),x-12,24);
+      const u=x-side*19,v=53-Math.round(4*Math.abs(Math.sin(tick*.36)));
+      e(u,55,6,1,'#75444477');e(u-side*6,v-1,2,2,'#ffe9ce');e(u,v-2,5,3,'#fff7ee');
+      e(u+side*3,v-4,3,3,'#fff7ee');
+      for(const j of [-1,2]){e(u+j,v-8,1,3,'#fff7ee');r(u+j,v-10,1,3,'#ef948a');}
+      r(u+side*4,v-5,1,1,'#431b2c');r(u+side*6,v-4,1,1,'#d25969');
+    },still?0:110);
+  }
+  function desk(back){FarmDesk.open('desktop',back,null,'ramya');}
+  function open(back=closeModal){
+    let kind='walk',n=activities[kind][2],message='',history=false;
+    function render(){
+      const [name,unit]=activities[kind],walk=total('walk'),cups=total('water');
+      const day=date(),fmt=d=>new Date(d*86400000).toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'});
+      const list=saved().filter(r=>r.day===day);
+      const btn=(id,label,cls='')=>'<button type="button" data-walkies="'+id+'" class="'+cls+'">'+label+'</button>';
+      const picker=Object.entries(activities).map(([k,[label]])=>btn(k,label,k===kind?'selected':'')).join('');
+      const count=Object.keys(activities).filter(k=>k!=='walk'&&k!=='water').reduce((sum,k)=>sum+list.filter(r=>r.kind===k).length,0);
+      const details=history?'<div class="wk-history">'+Array.from({length:7},(_,j)=>{
+        const d=day-j,entries=saved().filter(r=>r.day===d);
+        return '<div><b>'+fmt(d)+'</b>'+(!entries.length?' · —':entries.map(row=>{
+          const [label,unit]=activities[row.kind];
+          return '<div>'+esc(row.time)+' · '+label+' · '+row.n+' '+unitOf(unit,row.n)+(row.manual||row.kind==='walk'?'':' · Cowboys Fit')+'</div>';
+        }).join(''))+'</div>';
+      }).join('')+'</div>':
+      '<div class="wk-modes">'+picker+'</div>'+
+      '<div class="wk-row">'+btn('less','−')+'<label>'+name+' <input type="number" aria-label="'+name+' '+unit+'" min="1" max="999" inputmode="numeric" id="wk-value" value="'+n+'"> <span id="wk-unit">'+unitOf(unit,n)+'</span></label>'+btn('more','+')+'</div>'+
+      btn('add','Log '+name.toLowerCase(),'wk-add')+
+      '<div class="wk-note" role="status">'+esc(message||'“I was going to count steps. Then I remembered I leave my phone on the kitchen counter.”')+'</div>';
+      showModal('Walkies','walkies','<div id="wk"><div class="wk-row"><span>Ramya’s prototype</span><span>'+fmt(day)+'</span></div>'+
+        FarmPage.canvas(166,65,'Ramya in her baseball cap and a small rabbit out for a walk')+
+        '<div class="wk-totals"><span>'+walk+' min walking</span><span>'+count+' gym '+(count===1?'set':'sets')+'</span><span>'+cups+' '+unitOf('cups',cups)+'</span></div>'+
+        details+'<div class="wk-row">'+btn('back','‹ Back')+btn('week',history?'Today':'7 days')+(list.length?btn('undo','Undo last'):'')+btn('cap','Cap')+'</div></div>',()=>{});
+      const root=modal.querySelector('#wk');
+      park(root);
+      const input=root.querySelector('#wk-value');
+      if(input)input.oninput=()=>{
+        n=input.valueAsNumber;
+        root.querySelector('#wk-unit').textContent=unitOf(unit,n);
+        root.querySelector('[data-walkies=add]').disabled=!Number.isInteger(n)||n<1||n>999;
+      };
+      root.onclick=ev=>{
+        const k=ev.target.closest('[data-walkies]')?.dataset.walkies;
+        if(!k)return;
+        if(k==='back')return back();
+        if(k==='week')history=!history;
+        if(k==='cap')FarmLife.set('walkiesCap',(FarmLife.get('walkiesCap',0)+1)%colors.length);
+        if(k==='undo'){
+          const index=saved().findIndex(r=>r.day===date());
+          if(index>=0&&FarmLife.merge({walkies:saved().filter((_,i)=>i!==index)}))message='Last entry undone.';
+        }
+        if(k==='add'&&log(kind,n,true)){
+          message=kind==='walk'?'“Okay, that counts. Even if we did end up at the bakery.”':kind==='water'?'“That was my glass. The other one is for the plant.”':name+' · '+total(kind)+' '+unitOf(unit,total(kind))+' today.';
+        }
+        if(Object.hasOwn(activities,k)){kind=k;n=activities[k][2];message='';}
+        if(k==='less'||k==='more')n=Math.min(999,Math.max(1,(Number.isInteger(n)?n:0)+(k==='less'?-1:1)));
+        if(!Number.isInteger(n)||n<1||n>999)n=activities[kind][2];
+        render();
+      };
+    }
+    render();
+  }
+  return {open,desk,log,total,capColor};
 })();
 
 ;
