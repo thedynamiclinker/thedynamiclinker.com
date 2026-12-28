@@ -1,14 +1,14 @@
 {
-  "source": "1353e55f02b1be23d2b66afde6b88f43adfad70c",
-  "webSource": "1353e55f02b1be23d2b66afde6b88f43adfad70c",
-  "nativeSource": "1353e55f02b1be23d2b66afde6b88f43adfad70c",
-  "version": "0.20.0",
+  "source": "169c9a9079c896dd5b01eeb087c582e4d065afca",
+  "webSource": "169c9a9079c896dd5b01eeb087c582e4d065afca",
+  "nativeSource": "169c9a9079c896dd5b01eeb087c582e4d065afca",
+  "version": "0.20.1",
   "sha256": {
-    "Ancestral-unsigned.ipa": "0430935d3d26d571da54c88273e5c4804a96e7af86d250fad72c5c41dcc4c6b2",
-    "Ancestral-Xcode.zip": "e83aa7e3e8bd6433d060cccf34a02a9d62ca42dfe3c5ce17110cb9509b03ed4f"
+    "Ancestral-unsigned.ipa": "1c6e40513d71fb691ddeb237a0c444252021e102ced860ca4f7ee0c120f60324",
+    "Ancestral-Xcode.zip": "1521873f3b68e290b182e73512fe19bd17b411f90add5cf3d799ac2cc5c68f9f"
   },
   "webAssets": {
-    "app.js": "99068c94a504fd3b1254e685f64ba8c6dbc4609cb07c3789442410af72c89627",
+    "app.js": "782548831e71d9107d470b1a4de14601b0da9d78b6bb5bb7ca374a5e847648a3",
     "apple-touch-icon.png": "e356083ccbc2d0a440fde4a1628ada4b80f161518eea710a76a79123bcf8ea94",
     "art/agent.png": "ba58bdacf495727946dacdc6e6f147efe49cc00032cfc0e5235de167056dd6ce",
     "art/avatar0.png": "155a7cdb9ded8636e6af9f13daebb17b2ff3d568fa45b3a6a4f996667c7f57f9",
@@ -65,12 +65,12 @@
     "family-changes.js": "df9807ecd7e585a15107dedcddbc5a4d7e8c5228a730d9dcc74b4e8c3113544a",
     "family-controls.js": "0994e52d1b55d5d78de74315e451bc7986da867265315e01f3634617ad9da6c4",
     "farm-art.js": "fa2f709e1f2e73d721d7cbb2607468b0f12edd93c5b3bf702075d1d8919dee4f",
-    "farm-day.js": "28a0834fffbf3fe40efb1b3d25fa25efebc2cb8eac1c143a01bbc0da74efcb7f",
+    "farm-day.js": "22762e6d1e2570bea304dec3269ace6e7a896148af876e5217eaa303fc98dd8a",
     "farm-game.css": "97c18e42ce0d5eeb571eca08f257f36cb8167d3ee0b9332bbabc3fed5b3a92af",
-    "farm-game.js": "2566d98f410c5b0e20c5bcab00314c1e3c9aae37076e714a5da9777fde4549ef",
+    "farm-game.js": "c2ddec041a103e71b2987c8ab8117374445069a24a4ea38a33972c1b8a065e22",
     "farm-home.css": "6e75c367b3ecb8d51c12fd1faec5ac601033773d0ee69e536e73c8a73f6778b9",
     "farm-home.js": "0892856d3719141971a24ce88a73e5752f04dcbd9212af3a1f22c9b8a75d9725",
-    "farm-houses.js": "539c646b17204af8a48d228f032ab4b38c3c41892d2a4dcf20476165e9c9e1a3",
+    "farm-houses.js": "60e5a5775960db8727e439ecb9d6ae61fb7573b0364fd188d208be8291fd7968",
     "farm-lines.js": "1e6678c38e70af856907f806c3fd7e762a7bb896b4fd4757df090846685e0d24",
     "farm-sprites.js": "5b0d958900d735aa99a371768b6306b46e073da1e6130c9116d80a38db27d4a7",
     "farm-town.js": "655872fb83fa52570cf179a5cd094ffb7f9db38f7a1b18e5cf7a0274a0cf29ae",
@@ -87,7 +87,7 @@
     "pet-profile.js": "56b1231baecbec5d07e96bf41ac02d00fe1ddf517c9fc877bea9e146a351c5b7",
     "pets.js": "8e8bd532b178e5139cbb5a1738926b85951bf4361b5184c3a0143b8e4d899624",
     "style.css": "cbafd97072fb9900fb9c891c5324f1f009ccb170f855c0c40876b1692c0ed320",
-    "sw.js": "e77a8518cbe81ce731cf6381af32401a530437f3156f87baaca3688aa11f7ed0",
+    "sw.js": "cd818188ec60ed5c6a839e6a5ac5b337f3ad64056b3c43462571fd77b2a65e12",
     "workshop.css": "18dff0814b07c605206d601f9960baca3da1531f8229ecdbd6bf86f62e3e7b83",
     "workshop.js": "fe2b7526650291dbe34a1406c7de74326fc05e2f101a4fa0d252d3e53b2b255a"
   },
