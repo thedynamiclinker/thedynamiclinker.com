@@ -6563,8 +6563,8 @@ window.FarmTTY=(()=>{
     '  man time-travel'
   ].join('\n');
   const usage=[
-    'time travel YYYY[-MM[-DD]] [HH:MM]',
-    'time travel YYYY MON [DD] [HH:MM]',
+    'time travel YYYY[-MM[-DD]] [HH:MM] [CITY]',
+    'time travel YYYY MON [DD] [HH:MM] [CITY]',
     'time travel --check DATE  preview',
     'time travel luna 3|5|8|15|28',
     'time travel back [AGE]   resume',
@@ -6589,7 +6589,10 @@ window.FarmTTY=(()=>{
     '  2010     Edmonton',
     '  2011–20  Santa Barbara',
     '  2021–24  Cherokee Lane',
-    '  Other dates land at the farm.',
+    '  Album dates stop at family doors.',
+    '  End a date with a city or airport',
+    '  code to choose your own stop.',
+    '  Other dates land at home.',
     '',
     'SANTA BARBARA',
     '  The lab through April 20, 2015.',
@@ -6599,6 +6602,10 @@ window.FarmTTY=(()=>{
     '  lab meeting before the doors shut.',
     '',
     'EXAMPLES',
+    '  time travel 1995-04-11 Beijing',
+    '  time travel 2001-05-22 New York',
+    '  time travel 2012-05-22 HYD',
+    '  time travel 2023-10-31 18:00 London',
     '  time travel 2009',
     '  time travel 2009 OCT',
     '  time travel 2009-10-01',
@@ -11082,7 +11089,7 @@ window.FarmLife=(()=>{
     const seen=FarmDay.cast(houses.flatMap(h=>h.residents)),result=houses.map(h=>({...h,residents:[...h.residents]}));
     const reserved=result.find(h=>h.id==='home');
     if(!reserved)return houses;
-    if(profile.story)reserved.name='Rabbit’s Howse';
+    if(profile.story)reserved.name='Yayayay House';
     // A story role can already have a local card. Don't seat them twice.
     if(profile.story&&seen[role])for(const h of result)h.residents=h.residents.filter(p=>FarmDay.role(p)!==role);
     for(const k of ['jason','mei','ramya','luna'])if(k!==role&&!seen[k])reserved.residents.push(storyActor(k));
@@ -24970,8 +24977,8 @@ window.FarmFamilyHistory=(()=>{
   ];
   const birth={mei:19950411,ramya:20010522};
   const age=(key,n)=>Math.floor((n-birth[key])/10000);
-  function residence(key,t){
-    const n=FarmDogs.day(t),m=t.minutes;
+  function residence(key,t,n=FarmDogs.day(t)){
+    const m=t.minutes;
     if(!Object.hasOwn(birth,key))return '';
     if(n<birth[key])return null;
     if(key==='mei'){
@@ -25006,7 +25013,10 @@ window.FarmFamilyHistory=(()=>{
       hat:0,facial:key==='uncle'?2:0,eyes:'#312125',glassesColor:'#312435',
       hairColor:age>=65?'#ad9e91':age>=55?'#685c59':'#241e28',
       visualAge:age,shirt:sex==='Female'?6:11,pantsColor:'#36334a',detail:key==='roopa'?5:0};
-    if(key==='satish')appearance.stature='tall';
+    if(key==='satish')Object.assign(appearance,{stature:'tall',shirt:15,pants:6,eyeShape:4,faceShape:5});
+    if(key==='roopa')Object.assign(appearance,{pear:true,shirt:12,pants:0,eyeShape:9,pantsColor:'#214962'});
+    if(key==='father')Object.assign(appearance,{shirt:14,hairColor:age>=58?'#918887':'#231f2c'});
+    if(key==='mother')Object.assign(appearance,{shirt:8,hair:age>=50?7:9,hairColor:age>=55?'#7d6968':'#2d202b'});
     return {id:'history:'+key,historyId:key,name,age,sex,appearance,historyLine:words};
   }
   function daughter(key,t,n){
@@ -25086,6 +25096,36 @@ window.FarmFamilyHistory=(()=>{
     }
     return cast;
   }
+  // Keep the default family books as the players left them. These figures
+  // are available under "Add someone I know". The book saves only a name
+  // and role. Re-read the address each time the player opens a page.
+  function connections(){
+    const relatives=['mother','father','roopa','satish'].map(k=>({id:'history:'+k,name:portraits[k][0]}));
+    const dogs=Object.values(FarmDogs.records).map(d=>({id:'dog:'+d.key,name:d.name}));
+    return [...relatives,...dogs];
+  }
+  function find(id,t){
+    const day=FarmDogs.day(t);
+    if(id.startsWith('dog:')){
+      const key=id.slice(4),place=FarmDogs.location(key,t);
+      if(!place)return null;
+      const door=({hyderabad:'hyderabad-home',beijing:'beijing-home',neighborhood:'neighborhood'})[place]||place;
+      return {door,person:FarmDogs.actor(key,t),note:door===FarmDogs.pasture?'At Grandma’s farm':''};
+    }
+    const key=id.replace(/^history:/,'');
+    let door=residence(key,t,day);
+    if(door===null)return null;
+    if(key==='mother'||key==='father')door='beijing-home';
+    if(key==='satish'||key==='roopa')door=day<20040522?'newyork-home':'hyderabad-home';
+    if(!door)return;
+    if(door==='santabarbara'){
+      const where=FarmIV.where('mei',t);
+      const lab=FarmCep.roster('cep-room',t).includes('mei');
+      return {door:where==='iv-room'?'iv-abrego':where||(lab?'cep-court':'santabarbara'),person:FarmIV.actor(key,t)};
+    }
+    const person=people(door,t).find(p=>p.historyId===key);
+    return person?{door,person}:null;
+  }
   const babies=new Map();
   function newborn(p){
     if(babies.has(p.historyId))return babies.get(p.historyId);
@@ -25101,7 +25141,7 @@ window.FarmFamilyHistory=(()=>{
     r(8,26,4,1,'#fff0ce');r(9,28,6,1,'#ffdd98');
     babies.set(p.historyId,c);return c;
   }
-  return {counter,toggle,people,residence,newborn,age};
+  return {counter,toggle,people,residence,newborn,age,connections,find};
 })();
 
 ;
@@ -40240,7 +40280,7 @@ window.FarmDogs=(()=>{
     ['buddy',    19980408,20120120,'briarwood','Operation Retriever with both brothers'],
     ['jack',     19981103,20140520,'briarwood','The fifth sitting, 1998'],
     ['peter',    19950411,20130411,'beijing','The first eighteen years in Beijing'],
-    ['simba',    20120101,20310513,'hyderabad','Born about January, joined the family in March 2012'],
+    ['simba',    20120201,20310513,'hyderabad','Born about February, joined the family in March 2012'],
     ['dipper',   20190318,20320809,'neighborhood','The morning walk'],
     ['archie',   20210215,20360602,'briarwood','The sixth sitting, 2023']
   ];
@@ -121913,6 +121953,10 @@ window.FarmGame=(()=>{
         family=[...family,...guests.filter(p=>!family.includes(p))];
       }else family=family.filter(p=>!party(p));
     }
+    // A child met in another year must not also be waiting as an adult
+    // in Austin. Keep personal contacts and live partners in their own saves.
+    if(time.preview&&!model.world&&!model.visiting)
+      family=family.filter(p=>!p.story||FarmFamilyHistory.residence(FarmDay.role(p),time)==='');
     const roles=FarmDay.cast(family);
     const seats=map.seats;
     let slot=0;
@@ -124135,12 +124179,12 @@ window.FarmOverworld=(()=>{
       make('beijing-palace','Palace','terrace','Forbidden City','故宫'),
       make('beijing-park','Temple','dome','Temple of Heaven','天坛 park'),
       make('beijing-lobby','Lift','flat','Beijing · Stairwell','lift elevator'),
-      make('beijing-home','Apartment','house','Beijing · Fifth floor','Mei family')
+      make('beijing-home','Apartment','house','Beijing · Fifth floor','Mei family 梅玫 Zhong Limen 钟立民 Mei Songlin 梅松林')
     ]);
     area('roads','hyderabad','Hyderabad','dome','Hyderabad · హైదరాబాద్','town',[
       make('hyderabad-street','Charminar','dome','Charminar · Laad Bazaar','HYD chai Nimrah'),
       make('hyderabad-fish','Fish','port','The fish building','National Fisheries Development Board NFDB Rajendranagar'),
-      make('hyderabad-home','Apartment','flat','Hyderabad · Family apartment','Rupa Roopa Satish')
+      make('hyderabad-home','Apartment','flat','Hyderabad · Family apartment','Rupa Roopa Satish రమ్య సింబా')
     ]);
     area('roads','schools','West Coast','palm','Los Angeles & Seattle','coast',[
       make('losangeles-street','Griffith','dome','Los Angeles · Griffith Observatory','LAX telescope'),
@@ -124308,7 +124352,7 @@ window.FarmOverworld=(()=>{
     if(family()){
       for(const key of ['mei','ramya','luna','jason','susie','mark']){
         const name=FarmLife.names[key],parents=key==='mark'||key==='susie';
-        if(key===w.game.viewpoint||!name||FarmFamilyHistory.residence(key,w.time))continue;
+        if(key===w.game.viewpoint||!name||FarmFamilyHistory.residence(key,w.time)!=='')continue;
         const where=FarmDay.location(key,parents?'parents':'rabbit',w.time),p=w.byId.get(where);
         if(!p||result.some(q=>q.title===name&&q.place.id===where))continue;
         add(name,p,p.title+' · '+w.time.label,()=>enter(p),'family',0);
@@ -135007,9 +135051,28 @@ window.FarmVoid=(()=>{
     if(date.getUTCMonth()!==mo)return;
     return date;
   }
-  function landing(date){
+  // A few dates from the albums open at the right door. An explicit city
+  // overrides the day itinerary without touching anyone's schedule.
+  const album={
+    19950411:'beijing',20030411:'beijing',20010522:'newyork',20040522:'hyderabad',
+    20120301:'hyderabad',20120522:'hyderabad',20130411:'losangeles',20140910:'losangeles',
+    20150411:'santabarbara',20190522:'waterloo',20201104:'waterloo',20220522:'seattle',
+    20230817:'seattle',20230921:'london',20231031:'london',20240225:'paris'
+  };
+  function landing(date,requested){
     const year=date.getUTCFullYear(),day=year*10000+100*(date.getUTCMonth()+1)+date.getUTCDate();
-    const hour=date.getUTCHours();
+    const hour=date.getUTCHours(),dow=date.getUTCDay();
+    const t={minutes:hour*60+date.getUTCMinutes(),weekday:dow>0&&dow<6};
+    const city=requested||album[day];
+    if(city){
+      const ramya=FarmFamilyHistory.residence('ramya',t,day);
+      if(ramya?.startsWith(city+'-'))return ramya;
+      if(city==='santabarbara'&&day===20150411)return hour<11?'iv-plaza':hour<17?'iv-street':'iv-coast';
+      const door={wilmington:'parents',austin:'rabbit',charlotte:'briar-pasture',
+        beijing:'beijing-home',hyderabad:'hyderabad-home',newyork:'newyork-home',losangeles:'losangeles-home'};
+      return door[city]||FarmTowns.all.find(row=>row.id===city).left;
+    }
+    if(FarmLife.household&&FarmTowns.holiday(t,day))return 'parents';
     // On days with a dated notice, arrive within walking distance of it.
     if([20170424,20170505,20170615,20170719,20170829,20170830].includes(day))return 'cep-court';
     if([20160318,20161012,20170330].includes(day)&&hour>=11&&hour<17&&date.getUTCDay()!==3)return 'iv-houses';
@@ -135082,12 +135145,22 @@ window.FarmVoid=(()=>{
     'iv-houses':'Isla Vista · rental office','iv-street':'Isla Vista · Pardall','iv-abrego':'Isla Vista · Abrego',
     'iv-plaza':'Isla Vista · Trigo','iv-beehive':'Isla Vista · Beehive','cherokee-lane':'Escondido · Cherokee Lane'};
   function plan(raw){
-    const date=civil(raw.trim());
+    const input=raw.trim().toLowerCase();
+    let destination=input,city;
+    for(const c of FarmTowns.all){
+      const aliases=[c.id,c.name.toLowerCase()];
+      // Boone shares Charlotte's airport. CLT means Charlotte.
+      if(c.id!=='boone')aliases.push(c.code.toLowerCase());
+      const match=aliases.find(k=>input.endsWith(' '+k));
+      if(match){city=c;destination=input.slice(0,-match.length-1);break;}
+    }
+    const date=civil(destination);
     if(!date)return;
-    const town=landing(date),stamp=date.toISOString().slice(0,16).replace('T',' ');
+    const town=landing(date,city?.id),stamp=date.toISOString().slice(0,16).replace('T',' ');
     const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][date.getUTCDay()];
     const post=postmarks(stamp.slice(0,10))[0];
-    return {date,town,summary:day+' '+stamp+'\n'+(towns[town]||'Home')+(post?'\nCalendar · '+post.names:'')};
+    const place=towns[town]||(town&&FarmTowns.all.find(c=>c.id===FarmTowns.cityFor(town))?.name)||'Home';
+    return {date,town,summary:day+' '+stamp+'\n'+place+(post?'\nCalendar · '+post.names:'')};
   }
   function travel(raw){
     if(FarmLife.visiting||!window.FarmTTY?.root())return 'Run su first.';
@@ -135110,7 +135183,9 @@ window.FarmVoid=(()=>{
         if(FarmYears.age()!==3){FarmDay.rememberVisit();FarmLife.set('age',3);FarmGame.recast();}
         FarmDay.previewMoment(date.getTime()/60000);
         const {town}=trip;pending=null;
-        if(town)FarmGame.visitPlace(town);else FarmGame.goHome();
+        if(town==='parents')FarmGame.visitParents();
+        else if(!town||town==='rabbit')FarmGame.goHome();
+        else FarmGame.visitPlace(town);
         FarmGame.note(date.toISOString().slice(0,10)+'  ·  '+FarmGame.inspect().place,4);
       }else{
         const n=family?+family[1]:3;
@@ -141496,48 +141571,133 @@ window.FarmAsiaArt=(()=>{
     a.rug(92,156,56,24);arrow(a,120,184,'SQUARE');arrow(a,30,146,'ROADS','left');
     box(201,135,15,13,wine,ink,coral);a.stamp('planter',209,140);
   }
-  function apartment(a,t,china,baby){
-    const {r,e,box,line}=a;
-    if(china)a.room('#edc99f','#ffdfb1',0,58);
-    else a.room('#e1b284','#f6c993',0,58);
-    a.window(111,12,70,40,t.night);
+  function fifthFloor(a,t){
+    const {r,e,box,f}=a;
+    a.room('#edc99f','#ffdfb1',0,58);
+    box(37,16,47,31,ink,cocoa,gold);r(40,19,41,25,blue);
+    e(49,25,4,4,yellow);f([[40,40],[57,24],[68,40],[75,34],[81,38],[81,44],[40,44]],jade);
+    elevator(a,271,false);amberLamp(a,25,21);amberLamp(a,205,21);
+    // A high view over the roofs. The dark red lattice sits behind the curtains.
+    box(111,10,70,44,t.night?navy:sky,cocoa,ochre);
+    e(135,22,5,5,t.night?white:yellow);
+    f([[113,40],[129,27],[139,35],[150,24],[178,37],[178,49],[113,49]],t.night?'#405477':'#67a3bb');
+    for(const [x,y] of [[117,31],[129,37],[140,33],[152,28],[164,36]]){
+      r(x,y,12,18,t.night?'#516082':'#b0c9c5');r(x-1,y,14,2,teal);
+      for(let i=x+2;i<x+11;i+=4)for(let j=y+4;j<48;j+=5)r(i,j,2,3,t.night&&noise(i,j)%2?gold:navy);
+    }
+    for(const x of [118,126,161,169])r(x,12,2,38,wine);
+    for(const y of [17,23,39,45])for(const x of [118,161])r(x,y,10,2,wine);
+    box(110,49,72,6,cocoa,wine,sand);
     for(const u of [106,173])for(let x=0;x<12;x+=4){
-      r(u+x,11,4,43,china?'#ad494d':jade);r(u+x,11,2,42,china?'#f17d69':aqua);
+      r(u+x,11,4,43,'#ad494d');r(u+x,11,2,42,'#f17d69');
     }
     r(104,8,85,3,cocoa);
-    if(china){
-      elevator(a,271,false);amberLamp(a,25,21);amberLamp(a,205,21);
-    }else{
-      for(let x=100;x<192;x+=6)e(x,17+Math.sin((x-100)*Math.PI/90)*9,3,3,(x%12)?gold:coral);
-      box(216,12,61,39,cocoa,ink,sand);
-      a.books(219,28,13);a.books(219,47,13);r(216,29,61,2,gold);
-      r(289,28,2,44,pine);a.flowers(282,69,3);
+    // Paired borders and a square-knot medallion on the living-room carpet.
+    for(let x=99;x<210;x+=4)r(x,89,1,78,sand);
+    box(99,91,111,74,sand,wine);box(101,93,107,70,wine,red);
+    box(108,100,93,56,ruby,sand);
+    for(const x of [119,189])for(const y of [111,145]){
+      for(const [n,c] of [[7,sand],[5,red],[2,white]])f([[x-n,y],[x,y-n],[x+n,y],[x,y+n]],c);
     }
-    box(37,16,47,31,ink,cocoa,gold);r(40,19,41,25,blue);
-    e(49,25,4,4,yellow);a.f([[40,40],[57,24],[68,40],[75,34],[81,38],[81,44],[40,44]],jade);
-    a.rug(99,91,111,74,china?[wine,red,sand]:[navy,jade,gold]);
+    for(const [n,c] of [[24,gold],[22,red],[18,wine],[14,sand],[12,red]])f([[154-n,128],[154,128-n],[154+n,128],[154,128+n]],c);
+    for(const x of [144,152])for(const y of [118,126])box(x,y,13,13,red,sand);
+    for(let j=0;j<12;j++)for(const y of [96,159])r(108+j*8,y,4,1,sand);
+  }
+  function oldCityFlat(a,t){
+    const {r,e,box,line,f}=a;
+    a.room('#ffe5b7','#ffe5b7',0,58);
+    r(10,43,286,15,teal);r(10,45,286,9,jade);
+    for(let x=15;x<295;x+=10)f([[x-3,49],[x,46],[x+3,49],[x,52]],aqua);
+    // Stone tiles with dark insets, in place of the timber floor upstairs in Beijing.
+    r(10,58,286,160,'#b69e84');
+    for(let x=10;x<296;x+=22)for(let y=58;y<218;y+=20){
+      r(x+1,y+1,21,19,['#ebd6b1','#f2debc','#efe0c2'][noise(x,y)%3]);
+      r(x+1,y+1,21,1,'#fff3da');r(x+2,y+3,4,1,'#fff0d1');
+      if(x>10&&y>58)f([[x-2,y],[x,y-2],[x+2,y],[x,y+2]],jade);
+    }
+    for(const x of [11,291])r(x,58,4,160,teal);
+    r(11,213,284,4,teal);
+    // Paired arches frame the rooftops and the wire that caught a kite.
+    for(const x of [126,166]){
+      gate(a,x,55,43,49,teal);gate(a,x,55,39,46,aqua);
+      gate(a,x,55,35,44,t.night?navy:sky);
+      for(let i=0;i<3;i++){
+        const u=x-17+i*11,y=33+(noise(x,i)%7);
+        r(u,y,12,13,t.night?'#816578':[coral,sand,ochre][i]);r(u,y,12,1,white);
+        r(u+3,y+3,3,5,t.night?gold:navy);
+      }
+    }
+    line(110,22,143,28,ink);line(150,28,183,22,ink);
+    f([[153,23],[159,18],[165,23],[160,31]],red);f([[153,23],[159,18],[160,31]],yellow);
+    for(let x=108;x<186;x+=6)r(x,41,2,14,teal);
+    r(106,39,80,3,teal);box(105,52,83,6,ochre,cocoa,white);
+    for(const x of [92,186]){
+      box(x,13,14,42,jade,teal,aqua);
+      for(let y=18;y<53;y+=4)r(x+2,y,10,2,aqua);
+    }
+    for(let x=92;x<=200;x+=4)e(x,8+Math.abs(Math.sin((x-92)*Math.PI/54))*7,2,2,(x%8)?gold:coral);
+    box(216,12,61,39,cocoa,ink,sand);
+    a.books(219,28,13);a.books(219,47,13);r(216,29,61,2,gold);
+    r(288,38,2,29,pine);
+    for(const y of [40,49,58]){
+      e(284,y,5,3,pine);e(292,y-4,4,3,moss);r(283,y-1,4,1,light);
+    }
+    box(282,64,14,9,coral,cocoa,gold);
+    // An ivory mat around a small, sepia family photograph.
+    box(37,16,47,31,white,cocoa,gold);r(40,19,41,25,'#b68056');
+    if(FarmFamilyHistory.people('hyderabad-home',t).some(p=>!p.pet))for(const x of [47,73,60]){
+      const y=x===60?30:26;
+      e(x,y+10,7,4,x===47?teal:x===60?gold:ruby);
+      e(x,y,5,5,ink);e(x,y+2,4,4,sand);r(x-4,y-2,9,2,cocoa);
+      r(x-2,y+1,1,1,ink);r(x+2,y+1,1,1,ink);
+    }
+    // Concentric flower petals and little rice-flour dots around the centre.
+    for(let i=0;i<16;i++){
+      const point=(angle,n)=>[154+Math.sin(angle)*n,128+Math.cos(angle)*n*.79];
+      const u=i*Math.PI/8;
+      for(const [size,c] of [[46,white],[42,i%2?jade:'#b84153'],[32,i%2?aqua:coral]]){
+        f([[154,128],point(u-.25,size*.68),point(u,size),point(u+.25,size*.68)],c);
+      }
+      e(...point(u+.196,48),2,2,white);
+    }
+    for(const [n,c] of [[19,white],[17,red],[14,gold],[8,ruby],[5,yellow]])e(154,128,n,n*.79,c);
+  }
+  function apartment(a,t,china,baby){
+    const {r,e,box}=a;
+    if(china)fifthFloor(a,t);
+    else oldCityFlat(a,t);
     const accent=china?red:jade;
-    for(const x of [116,173])for(const y of [108,147]){
-      for(const [n,c] of [[7,sand],[5,accent],[2,white]])a.f([[x-n,y],[x,y-n],[x+n,y],[x,y+n]],c);
-    }
-    for(let j=0;j<8;j++)for(const y of [98,157])r(111+j*12,y,4,1,sand);
     for(const x of [184,196]){
       box(x,181,8,12,accent,cocoa,sand);r(x,183,8,3,white);
     }
-    for(let x=65;x<105;x+=16)box(x,74,12,13,sand,cocoa,white);
+    for(const x of [36,57,78])box(x,74,12,13,sand,cocoa,white);
     a.table(63,114,63);
     if(china){
       e(59,93,17,6,teal);e(59,92,16,5,white);
       for(let i=0;i<4;i++){e(47+i*7,92,3,3,sand);r(46+i*7,90,4,2,white);}
       r(79,88,1,11,wine);r(82,88,1,11,wine);
     }else{
+      box(33,85,61,16,jade,teal,aqua);
+      for(let i=36;i<=90;i+=6)r(i,86,2,14,teal);
       for(let i=0;i<3;i++)box(53,94-i*5,18,6,'#8d979a',ink,white);
       box(56,79,12,5,'#9faca9',ink,white);r(51,84,2,13,ink);r(70,84,2,13,ink);
+      e(81,94,7,4,white);e(81,94,6,3,gold);e(81,93,4,2,coral);
     }
-    box(27,139,66,43,china?'#426c88':'#ad4a3f',ink,white);
-    for(const x of [31,60]){
-      box(x,149,29,23,china?'#6c99aa':'#ed8c54',ink,white);
-      box(x+6,144,16,13,china?'#f7dc9b':'#376977',cocoa,gold);
+    if(china){
+      box(27,139,66,43,'#426c88',ink,white);
+      for(const x of [31,60]){
+        box(x,149,29,23,'#6c99aa',ink,white);box(x+6,144,16,13,'#f7dc9b',cocoa,gold);
+      }
+    }else{
+      box(27,144,66,35,cocoa,ink,sand);
+      for(let x=31;x<92;x+=5)r(x,146,2,17,ochre);
+      box(28,157,64,17,ruby,ink,gold);
+      for(let x=31;x<92;x+=6)r(x,160,1,11,coral);
+      for(const x of [31,78]){
+        box(x,148,11,22,jade,ink,aqua);
+        for(const y of [151,154,165])r(x+1,y,9,1,yellow);
+        box(x,175,6,7,cocoa,ink,sand);
+      }
     }
     a.table(246,164,62);
     if(china){
@@ -143131,8 +143291,7 @@ window.FarmTowns=(()=>{
   }
   // Only the return flight on its own date can shorten the holiday.
   // An old boarding pass must never move the family out of a December visit.
-  const holiday=t=>{
-    const n=FarmDogs.day(t);
+  const holiday=(t,n=FarmDogs.day(t))=>{
     return n>=20261220&&(n<20270102||n===20270102&&t.minutes<720&&FarmLife.get('familyFlightLeg',0)!==2);
   };
   const vacation=t=>!FarmLife.visiting&&FarmLife.household&&holiday(t);
@@ -144374,17 +144533,18 @@ window.FarmKin=(()=>{
     return result;
   }
   function member(c){
-    const spot=Object.hasOwn(city,c.id)?city[c.id]:c.city;
+    const t=FarmDay.time(),entry=c.created?undefined:FarmFamilyHistory.find(c.id,t);
+    const spot=entry===null?'':entry?FarmTowns.cityFor(entry.door):Object.hasOwn(city,c.id)?city[c.id]:c.city;
     const inTown=FarmTowns.all.find(t=>t.id===spot);
     const doors={scott:'neighbor-scott',sheila:'neighbor-scott',gage:'neighbor-gage',campbell:'neighbor-campbell',nash:'neighbor-nash',taylor:'neighbor-nash',hayes:'neighbor-nash',mark:'parents',susie:'parents',grandma:'grandma',solomon:'rabbit',jason:'rabbit',mei:'rabbit',ramya:'rabbit',luna:'rabbit'};
-    const where=c.created?'Homestead Lane':inTown?.name;
+    const where=entry===null?'No address in this year':c.created?'Homestead Lane':inTown?.name;
     const holiday=['jason','mei','ramya','luna'].includes(c.id)&&FarmTowns.vacation(FarmDay.time());
-    const person=c.local&&state.members.find(p=>p.id===c.local);
-    const face=person?avatar(person,'life-portrait'):Object.hasOwn(FarmLife.names,c.id)?portrait(c.id):'';
-    show(c.name,(face?'<div class="porch-pair">'+face+'</div>':'')+fine([c.relation,holiday?'Wilmington':where].filter(Boolean).join(' · '))+
+    const person=entry?.person||(c.local&&state.members.find(p=>p.id===c.local));
+    const face=entry===null||person?.pet?'':person?avatar(person,'life-portrait'):Object.hasOwn(FarmLife.names,c.id)?portrait(c.id):'';
+    show(c.name,(face?'<div class="porch-pair">'+face+'</div>':'')+fine([c.relation,holiday?'Wilmington':where,entry?.note].filter(Boolean).join(' · '))+
       (c.greeting?text(c.greeting):''),[
       FarmTogether.partner(c.id)&&['Leave a letter',FarmTogether.talk,'kin-talk'],
-      (holiday||inTown||c.created)&&['Show the way',()=>FarmTowns.guide(holiday?'wilmington':c.created?'austin':spot,holiday?'parents':c.created?'outside':doors[c.id]||'',c.name),'kin-map'],
+      (holiday||inTown||c.created)&&['Show the way',()=>FarmTowns.guide(holiday?'wilmington':c.created?'austin':spot,holiday?FarmDay.location(c.id,'rabbit',t):c.created?'outside':entry?.door||doors[c.id]||'',c.name),'kin-map'],
       ['Family book',book,'kin-home']
     ],'porch');
   }
@@ -144411,7 +144571,7 @@ window.FarmKin=(()=>{
   function list(add=false){
     const known=new Set([key(),...roster().map(c=>normalized(c.name))]);
     const records=add?Object.keys(titles).map(id=>({name:title(id),id,city:city[id]||'wilmington'}))
-      .concat(FarmCards.people().map(c=>({id:c.key,name:c.name})),AvatarMaker.namedPresets.map(p=>({id:p.id,name:p.label})))
+      .concat(FarmFamilyHistory.connections(),FarmCards.people().map(c=>({id:c.key,name:c.name})),AvatarMaker.namedPresets.map(p=>({id:p.id,name:p.label})))
       .filter(c=>{const n=normalized(c.name);if(known.has(n))return false;known.add(n);return true;}):roster();
     const root=show(add?'Someone I know':title(key())+'’s family','<div class="kin-form"><input type="search" aria-label="Find someone" placeholder="Find someone…"><div data-kin-rows></div></div>',[['Back',book,'kin-back']],'porch');
     const field=root.querySelector('input'),rows=root.querySelector('[data-kin-rows]');
