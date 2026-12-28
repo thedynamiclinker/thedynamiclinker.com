@@ -1,6 +1,7 @@
 import {Air,airRoute} from './air.mjs';
 import {accessStatus,canFollow,signGrant} from './access.mjs';
 import {arrive} from './follow.mjs';
+import {mailRoute,Mail} from './mail.mjs';
 // One private door per pair. Nothing here reads or writes phone-number inboxes.
 import {Family} from './family.mjs';
 import {Steps} from './steps.mjs';
@@ -40,6 +41,7 @@ export async function porch(request, env) {
   if(typeof data?.id!=='string'||!/^[0-9a-f]{32}$/.test(data.id)||typeof data.key!=='string'||!secret.test(data.key))return fail('Invalid door key.',403);
   if(typeof data.op!=='string')return fail('Choose an action.');
   if(data.air===true)return airRoute(env,data,digest);
+  if(data.op.startsWith('mail-'))return mailRoute(env,data,digest);
   if(data.op==='space-access')return accessStatus(env,data,digest);
   // Never trust a client assertion of access, even on renewals. The room
   // receives only a server-checked deadline, not the wallet or device keys.
@@ -77,6 +79,11 @@ function pushAddress(s){
   }catch{return false;}
 }
 // A wake-up signal only. No message text, role, location or door key goes to a push provider.
+async function pushKey(){
+  const kp=await crypto.subtle.generateKey(algorithm,true,['sign','verify']);
+  const sign=await crypto.subtle.exportKey('jwk',kp.privateKey),pub=b64(await crypto.subtle.exportKey('raw',kp.publicKey));
+  return {sign,public:pub};
+}
 async function ring(endpoint,pair){
   const exp=Math.floor(Date.now()/1000)+3600;
   const jwt=json64({typ:'JWT',alg:'ES256'})+'.'+json64({aud:new URL(endpoint).origin,exp,sub:'https://ld0.org/yhwh/ios/ancestral/'});
@@ -89,6 +96,7 @@ async function ring(endpoint,pair){
 export class AncestralPorch {
   constructor(ctx,env={}){
     this.airKey=env.ANCESTRAL_STRIPE_KEY;
+    this.mail=new Mail(ctx,{pushKey,pushAddress,ring});
     this.steps=new Steps(position);
     this.family=new Family(ctx.storage,env,position,digest,this.steps);
     this.ctx=ctx;
@@ -102,6 +110,7 @@ export class AncestralPorch {
   }
   async alarm(){
     if(!this.room){
+      if(await this.mail.broadcast())return;
       await this.ctx.blockConcurrencyWhile(()=>new Air(this.ctx,this.airKey).reconcile());
       return;
     }
@@ -134,6 +143,8 @@ export class AncestralPorch {
   async fetch(request){
     if(request.method==='GET'&&request.headers.get('Upgrade')?.toLowerCase()==='websocket')return this.steps.upgrade();
     const data=await request.json();
+    if(new URL(request.url).pathname==='/mail-authority')return this.ctx.blockConcurrencyWhile(()=>this.family.mail(data.member,data.to));
+    if(new URL(request.url).pathname==='/mail')return this.ctx.blockConcurrencyWhile(()=>this.mail.handle(data));
     if(new URL(request.url).pathname==='/space-grant')return this.ctx.blockConcurrencyWhile(()=>signGrant(this.db,data));
     if(new URL(request.url).pathname==='/air')return this.ctx.blockConcurrencyWhile(()=>new Air(this.ctx,this.airKey).handle(data));
     const member=await digest(data.key);
@@ -183,10 +194,9 @@ export class AncestralPorch {
     let changed=false;
     if(op==='bell-key'){
       if(!room.push){
-        const kp=await crypto.subtle.generateKey(algorithm,true,['sign','verify']);
-        const sign=await crypto.subtle.exportKey('jwk',kp.privateKey),pub=b64(await crypto.subtle.exportKey('raw',kp.publicKey));
+        const pair=await pushKey();
         if(this.room!==room)return fail('The door closed.',410);
-        if(!room.push){room.push={sign,public:pub};this.db.put('room',room);}
+        if(!room.push){room.push=pair;this.db.put('room',room);}
       }
       return reply({public:room.push.public});
     }

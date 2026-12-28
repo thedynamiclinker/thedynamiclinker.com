@@ -1,3 +1,4 @@
+import {link} from './trust-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -22,6 +23,7 @@ async function room(t,family=true,duration=3600000){
     }}
   };
   const ctx={blockConcurrencyWhile:f=>lock=lock.then(f),storage:{
+    list:({prefix})=>new Map([...data].filter(([k])=>k.startsWith(prefix))),delete:k=>data.delete(k),
     get:k=>structuredClone(data.get(k)),put:(k,v)=>data.set(k,structuredClone(v)),
     deleteAll:()=>data.clear(),setAlarm(){},deleteAlarm(){}
   }};
@@ -37,8 +39,7 @@ async function room(t,family=true,duration=3600000){
   }
   const invite=async(key,role)=>{
     const phone=role==='mei'?'+12025550184':'+12025550185';
-    const offer=await post(j,{op:'family-invite',role,phone});
-    await post(key,{op:'family-prove',...offer});
+    await link((k,op,extra)=>post(k,{op,...extra}),j,key,role,phone);
   };
   await start();
   if(family){

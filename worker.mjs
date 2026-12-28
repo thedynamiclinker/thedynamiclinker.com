@@ -5,9 +5,18 @@ import {AncestralPorch as Porch} from "./ancestral/porch.mjs";
 // Optional public fingerprint from the organizer's own phone. Never put a
 // bearer key, phone number or invitation code into this file.
 const organizerFingerprint = "e482db7d49322bc204972267f05b24326d93e4f97009d6cbbff41f83381618c5";
+// Keep the room and the public request handler on the same server settings.
+// Only the handler needs the binding for looking up other rooms.
+function porchConfig(env) {
+  return {
+    ANCESTRAL_STRIPE_KEY: env.ANCESTRAL_STRIPE_KEY,
+    ANCESTRAL_OWNER_SHA256: env.ANCESTRAL_OWNER_SHA256 || organizerFingerprint,
+    ANCESTRAL_TOP_SUBSCRIPTIONS: env.ANCESTRAL_TOP_SUBSCRIPTIONS,
+  };
+}
 export class AncestralPorch extends Porch {
   constructor(ctx, env) {
-    super(ctx, {ANCESTRAL_STRIPE_KEY: env.ANCESTRAL_STRIPE_KEY, ANCESTRAL_OWNER_SHA256: env.ANCESTRAL_OWNER_SHA256 || organizerFingerprint});
+    super(ctx, porchConfig(env));
   }
 }
 import {bookRequest} from "./books.mjs";
@@ -82,7 +91,7 @@ export default {
       // Forward the original Upgrade request as well as ordinary POSTs.
       // Wrapping a 101 response below would detach the player's socket.
       if (url.pathname === "/yhwh/ios/ancestral/api/together") {
-        return porch(request, env);
+        return porch(request, {...porchConfig(env), ANCESTRAL_PORCH: env.ANCESTRAL_PORCH});
       }
       if (url.pathname.startsWith("/yhwh/ios/family/")) {
         return familyRelease(request, env.FAMILY_IOS);

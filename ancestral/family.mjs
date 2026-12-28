@@ -3,12 +3,9 @@
 // its random preimage grants authority. Neither a profile nor an inbox does.
 import {syncYard} from './yard.mjs';
 import {arrive,leave} from './follow.mjs';
+import {mailCode} from './mail.mjs';
+import {Trust} from './trust.mjs';
 const roles=['jason','mei','ramya'],guests=roles.slice(1);
-const nowCode=()=> {
-  const n=new Uint32Array(1);
-  do{crypto.getRandomValues(n);}while(n[0]>=4200000000);
-  return String(n[0]%100000000).padStart(8,'0');
-};
 const rand=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
 const ok=(value,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const err=(error,status=400)=>ok({error},status);
@@ -20,6 +17,32 @@ export class Family {
     this.steps=steps;
     this.db=db;this.owner=env.ANCESTRAL_OWNER_SHA256;
     this.position=position;this.digest=digest;this.online={};
+  }
+  // Internal lookup only. Never return phone numbers, invitations, device
+  // fingerprints or the family world key to the mail service.
+  async mail(member,to){
+    if(!this.owner||!pin.test(this.owner))return ok({});
+    const book=await this.db.get('family'),seats=book?.seats||{};
+    const owner=this.owner===member;
+    const as=owner?'jason':guests.find(k=>seats[k]?.devices.includes(member));
+    if(!as)return ok({});
+    const people=['jason',...guests.filter(k=>seats[k]?.devices.length)].filter(k=>k!==as);
+    const group=k=>this.digest('letters:'+k+':'+(k==='jason'?this.owner:seats[k].mailId||book.id));
+    const auth={as,owner,people,group:await group(as)};
+    if(people.includes(to)){
+      auth.destination=await group(to);
+      const devices=to==='jason'?[this.owner]:seats[to].devices;
+      auth.targets=await Promise.all(devices.map(k=>mailCode(k,this.digest)));
+    }
+    return ok(auth);
+  }
+  disconnect(role){
+    this.steps.drop(role);leave(this.online,role);
+  }
+  clearSeat(book,role){
+    this.disconnect(role);delete book.pending[role];delete book.seats[role];
+    book.letters=book.letters.filter(m=>m.who!==role&&m.to!==role);
+    book.seq++;
   }
   async handle(data,member){
     const now=Date.now(),{op,role,session}=data;
@@ -35,25 +58,8 @@ export class Family {
       const s=book.seats[role],p=book.pending[role];
       return {role,phone:s?.phone,devices:s?.devices.length||0,waiting:p?.until>now?p.phone:''};
     })});
-    if(op==='family-prove'){
-      if(as)return err('This device already has a character. Sign out first.',409);
-      const target=guests.find(k=>book.pending[k]?.ticket===data.ticket),p=book.pending[target];
-      if(!p||p.until<=now)return err('This invitation is no longer open. Ask for a fresh text.',410);
-      if(typeof data.code!=='string'||!/^\d{8}$/.test(data.code))return err('Enter all eight digits.');
-      if(await this.digest(p.ticket+':'+data.code)!==p.proof){
-        if(--p.tries<=0)delete book.pending[target];
-        return save(err(p.tries?'That code didn’t match.':'Too many tries. Ask for another invitation.',p.tries?403:429));
-      }
-      const existing=book.seats[target];
-      if(existing&&existing.phone!==p.phone)return err('This assignment changed.',409);
-      const seat=book.seats[target]??={phone:p.phone,devices:[]};
-      seat.devices.push(member);
-      if(seat.devices.length>8&&seat.devices.shift()===this.online[target]?.device){
-        leave(this.online,target);this.steps.drop(target);
-      }
-      delete book.pending[target];
-      return save(ok({as:target,id:book.id,other:'jason',owner:false}));
-    }
+    if(op.startsWith('trust-'))return new Trust(this,book).handle(data,member);
+    if(op==='family-prove'||op==='family-invite')return err('Update Ancestral to use invitations by text or email.',410);
     if(!as)return err('This device has no family key.',403);
     if(op==='family-me')return save(play());
     if(op==='family-logout'){
@@ -68,22 +74,11 @@ export class Family {
       if(!guests.includes(role))return err('Choose a character.');
       if(op==='family-cancel'){delete book.pending[role];return save(admin());}
       if(op==='family-revoke'){
-        this.steps.drop(role);leave(this.online,role);delete book.pending[role];delete book.seats[role];
-        book.letters=book.letters.filter(m=>m.who!==role&&m.to!==role);
-        book.seq++;return save(admin());
+        const seat=book.seats[role];
+        if(seat)await new Trust(this,book).revoke(seat.account||'legacy-'+role,role);
+        return admin();
       }
-      if(op!=='family-invite')return err('Unknown action.');
-      const phone=data.phone;
-      if(typeof phone!=='string'||!/^\+[1-9][0-9]{6,14}$/.test(phone))return err('Use a number with country code.');
-      if(guests.some(k=>k!==role&&(book.seats[k]?.phone===phone||book.pending[k]?.until>now&&book.pending[k].phone===phone)))
-        return err('That number is already assigned to another character.',409);
-      if(book.seats[role]&&book.seats[role].phone!==phone)return err('Remove the previous assignment first.',409);
-      if(book.pending[role]?.until>now+570000)return err('Wait 30 seconds before sending another code.',429);
-      const ticket=rand(),code=nowCode(),until=now+600000;
-      book.pending[role]={ticket,phone,proof:await this.digest(ticket+':'+code),tries:5,until};
-      // Only the trusted organizer receives the draft. They deliver it using
-      // the phone's own SMS app, addressed to the number they selected.
-      return save(ok({ticket,code,phone,role,until}));
+      return err('Unknown action.');
     }
     if(book.id!==data.id||!tab.test(session)||typeof session!=='string')return err('Check your character key.',403);
     const current=this.online[as];

@@ -40,7 +40,15 @@ test('Only linked keys qualify as developers. Offline grants are signed, scoped 
   const verify=await crypto.subtle.importKey('jwk',receipt.public,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
   assert.ok(await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},verify,Buffer.from(receipt.signature,'base64'),Buffer.from(receipt.grant)));
   const book=store('family:v1').get('family');
-  book.seats.ramya={devices:[digest(device)]};
+  // Friend invitations and ordinary family members may have any display
+  // name. A name, or a seat outside the trusted three, grants no privilege.
+  book.seats.friend={devices:[digest(device)],name:'Mei'};
+  assert.equal(await check({device}),0);
+  delete book.seats.friend;
+  book.seats.mei={devices:[digest(device)]};
+  assert.equal(JSON.parse((await call({device})).grant).kind,'developer');
+  delete store('family:v1').get('family').seats.mei;
+  store('family:v1').get('family').seats.ramya={devices:[digest(device)]};
   const now=Date.now(),until=await check({device});assert.ok(until>now&&until<=Date.now()+300000);
   assert.deepEqual((await call({device})).public,receipt.public);
   delete store('family:v1').get('family').seats.ramya;

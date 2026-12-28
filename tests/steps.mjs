@@ -1,3 +1,4 @@
+import {link} from './trust-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -32,6 +33,7 @@ function fixture(t,family=false){
     }}
   };
   const ctx={blockConcurrencyWhile:f=>init=f(),storage:{
+    list:({prefix})=>new Map([...data].filter(([k])=>k.startsWith(prefix))),delete:k=>data.delete(k),
     get:k=>structuredClone(data.get(k)),put:(k,v)=>{writes++;data.set(k,structuredClone(v));},
     deleteAll:()=>data.clear(),setAlarm(){},deleteAlarm(){}
   }};
@@ -58,8 +60,7 @@ function fixture(t,family=false){
   }
   const invite=async(key,role='mei')=>{
     const phone=role==='mei'?'+12025550101':'+12025550102';
-    const msg=await post(a,'family-invite',{phone,role});
-    await post(key,'family-prove',msg);
+    await link(post,a,key,role,phone);
   };
   const begin=async()=>{
     if(family){await post(a,'family-me');await invite(b);return;}
