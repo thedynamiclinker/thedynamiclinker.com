@@ -79,3 +79,7 @@ pre{font-size:clamp(12px,3.5vw,17px);padding:10px}
 }
 @media(max-width:360px){header{font-size:18px}.actions{gap:14px}.play{padding:10px}.intro p{font-size:20px}h1{font-size:72px}}
 @media(prefers-reduced-motion:reduce){.play:hover{transform:none}}
+
+.intro p.iphone{font-size:clamp(16px,1.24vw,19px);line-height:1.42;max-width:43ch;margin-block:18px 0;text-wrap:pretty}
+.intro p.iphone+.iphone{margin-top:8px}
+.intro .iphone a{text-decoration:underline;text-underline-offset:3px}

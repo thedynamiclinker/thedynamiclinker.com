@@ -93,6 +93,11 @@ export default {
         game.headers.set("X-Robots-Tag", "noindex, nofollow");
         return game;
       }
+      if (url.pathname === "/ancestral/about/" && asset.ok) {
+        const info = new Response(asset.body, asset);
+        info.headers.set("Cache-Control", "no-cache");
+        return info;
+      }
       if (rangedVideos.has(url.pathname) && asset.status === 200) {
         return videoResponse(request, asset);
       }
