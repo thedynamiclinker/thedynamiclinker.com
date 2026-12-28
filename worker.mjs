@@ -1,4 +1,4 @@
-import {weather} from './ancestral/weather.mjs';
+import {weather as cityWeather} from './ancestral/weather.mjs';
 import {airReturn} from './ancestral/air.mjs';
 import {porch} from "./ancestral/porch.mjs";
 import {AncestralPorch as Porch} from "./ancestral/porch.mjs";
@@ -78,7 +78,7 @@ export default {
         } });
       }
       if (url.pathname === "/yhwh/ios/ancestral/api/air-return" && request.method === "GET") return airReturn();
-      if (/^\/yhwh\/ios\/ancestral\/api\/weather\/[a-z]+$/.test(url.pathname)) return weather(request);
+      if (/^\/yhwh\/ios\/ancestral\/api\/weather\/[a-z]+$/.test(url.pathname)) return cityWeather(request);
       // Forward the original Upgrade request as well as ordinary POSTs.
       // Wrapping a 101 response below would detach the player's socket.
       if (url.pathname === "/yhwh/ios/ancestral/api/together") {
