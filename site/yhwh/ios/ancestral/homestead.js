@@ -25471,7 +25471,7 @@ window.FarmElsewhere=(()=>{
   };
   // Each new region supplies its own map, cast and interactions. A missing
   // region cannot accidentally handle an unrelated household or town target.
-  const regions={mall:'FarmMall',chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
+  const regions={downtown:'FarmDowntown',mall:'FarmMall',chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
   function region(id){
     if(typeof id!=='string')return null;
     for(const name of Object.values(regions)){
@@ -122124,6 +122124,7 @@ window.FarmFood=(()=>{
     for(const x of [22,159,369,500])stamp('tree',x,247,1);
     a.sign(260,231,'SIDE STREET',blue);
     a.sign(496,148,'MALL',blue);
+    a.sign(26,148,'DOWNTOWN',blue);a.f([[16,152],[8,156],[16,160]],cream);r(16,155,12,3,cream);
     a.f([[504,152],[512,156],[504,160]],cream);r(492,155,13,3,cream);
     if(t.night)r(0,0,a.w,a.h,'#17204655');
   }
@@ -122155,6 +122156,8 @@ window.FarmFood=(()=>{
       x:w/2,y:h-18,dir:'down',arrival:spawn,hitbox:{x:w/2-39,y:h-36,w:78,h:34}});
     if(outdoor){
       row(a,t);
+      targets.push({kind:'portal',id:'food-downtown',to:'food-downtown',label:'Downtown · Riverwalk',x:19,y:155,dir:'left',
+        arrival:{x:40,y:155},hitbox:{x:0,y:123,w:49,h:47}});
       targets.push({kind:'portal',id:'food-mall',to:'food-mall',label:'Independence Mall',x:501,y:155,dir:'right',
         arrival:{x:479,y:155},hitbox:{x:473,y:123,w:47,h:47}});
       for(const [key,s] of Object.entries(shops)){
@@ -122242,6 +122245,444 @@ window.FarmFood=(()=>{
   }
   function use(t){return t.shop?menu(t.shop):table(t.id.startsWith('patio'));}
   return {has,make,locals,meet,use,sign};
+})();
+
+;
+/* farm-downtown.js */
+/* Historic Wilmington, on foot from Market Street to the Cape Fear.
+   The view across the river is a drawing of the museum ship, BB-55. */
+'use strict';
+window.FarmDowntown=(()=>{
+  const {show,text,canvas,animate}=FarmPage;
+  const {noise}=FarmArt;
+  const ink='#302337',bark='#713536',brown='#985038',clay='#cf704b',red='#ca4241',
+    blue='#355b83',teal='#286469',foam='#92dbce',sun='#ffc65a',cream='#fff0be',
+    green='#276648',lime='#92be47',stone='#b39377';
+  const downtown='food-downtown',walk='food-riverwalk';
+  const has=id=>id===walk||id===downtown;
+  const leave=['Keep walking',()=>closeModal(),'leave'];
+  const street=[
+    ['cotton','The Cotton Exchange',101,158,145,126],
+    ['market','Market Street',241,158,103,112],
+    ['thalian','Thalian Hall',382,158,158,149],
+    ['books','Old Town Books',542,158,116,129]
+  ];
+  const river=[
+    ['cafe','Riverwalk Café',70,187,123,111],
+    ['ship','Battleship North Carolina',317,186,327,184],
+    ['cruise','Cape Fear River cruise',562,186,112,80],
+    ['scope','Riverfront binoculars',203,233,39,47,15]
+  ];
+  function make(id,t){
+    const w=640,h=286,targets=[],blocks=[],seats=[],riverfront=id===walk;
+    function portal(key,label,to,x,y,dir){
+      const side=dir!=='down',dx=side?(dir==='left'?1:-1):0;
+      targets.push({kind:'portal',id:key,to,label,x,y,dir,arrival:{x:x+26*dx,y:y-(side?0:23)},
+        hitbox:{x:x-27,y:y-37,w:54,h:55}});
+    }
+    function stroll(x,y,u,v){seats.push({x,y,path:[{x,y},{x:u,y:v}]});}
+    if(riverfront){
+      portal('exit','Historic downtown',downtown,320,267,'down');
+      seats.push({x:132,y:205,face:'left',fixed:true});stroll(277,199,380,192);
+      seats.push({x:484,y:196,face:'right',fixed:true});
+      stroll(409,247,541,226);
+    }else{
+      portal('exit','Food Row','food-row',615,211,'right');
+      portal('riverwalk','Riverwalk · Battleship North Carolina',walk,25,211,'left');
+      stroll(86,183,131,183);stroll(272,198,204,199);
+      seats.push({x:436,y:180,face:'left',fixed:true});stroll(497,215,568,216);
+    }
+    for(const [key,label,x,y,width,height,depth] of riverfront?river:street){
+      targets.push({kind:'look',downtown:true,id:key,label,x,y,hitbox:{x:x-width/2,y:y-height,w:width,h:height}});
+      if(depth)blocks.push({key,x:x-width/2,y:y-depth-6,w:width,h:depth});
+    }
+    const surface=Object.assign(document.createElement('canvas'),{width:w,height:h});
+    const a=FarmPlacesArt.kit(surface);
+    const move=riverfront?boardwalk(a,t):oldTown(a,t);
+    return {name:riverfront?'Cape Fear Riverwalk':'Historic downtown · Wilmington',w,h,targets,blocks,seats,spots:{},
+      spawn:targets[0].arrival,bounds:{x:8,y:riverfront?183:155,w:624,h:riverfront?93:120},
+      paint(d,p,n){d.drawImage(surface,0,0);move(p,n);}};
+  }
+  const residents=[
+    ['Pearl','Female',54,'cotton','There’s a shop in the old warehouses that sells tiny tin birds. You can hear them halfway up the stairs.'],
+    ['Wes','Male',29,'market','Look for the blue corner on the quilt. That piece used to be my good shirt.'],
+    ['Rae','Female',66,'thalian','City Hall and a theater under one roof. Sometimes I wonder which side gets more applause.'],
+    ['Theo','Male',34,'books','Somebody’s been leaving pressed flowers between the pages of every book about the river.'],
+    ['Kit','Female',24,'cafe','There’s room on the deck. I’ll bring you a glass of tea.'],
+    ['Leon','Male',63,'ship','See the four little flags on the ship? They spell out her call sign.'],
+    ['Parker','Female',32,'cruise','Come down to the dock. My favorite part of the trip is when all the buildings turn gold.'],
+    ['Eli','Male',17,'scope','I got the binoculars to focus on a pelican. He’s got a better view than we do.']
+  ];
+  function locals(id,t,local){
+    const first=id===walk?4:0;
+    return residents.slice(first,first+4).map(([name,sex,age,visit,line],i)=>({
+      ...local('cape-fear-'+visit,name,age,sex,first+i,{hair:sex==='Female'?[9,8,20,9][i]:[7,3,7,2][i],
+        shirtColor:[red,teal,blue,brown][i],hat:i===3?2:0,hatColor:blue,glasses:age>55?1:0,
+        skin:['#8c5039','#e9ad75','#ca875d','#f4bd86'][i]}),downtown:true,visit,line
+    }));
+  }
+  function meet(p,t){
+    const item=[...street,...river].find(s=>s[0]===p.visit);
+    return show(p.name,'<div class="life-speaker">'+avatar(p,'life-portrait')+'<div><b>'+esc(p.name)+'</b>'+text(p.line)+'</div></div>',
+      [[item[1],()=>use({id:item[0],label:item[1]},t),'look'],leave],'talk');
+  }
+  function sky(a,t,h=112){
+    const {r,e,fade,w}=a;
+    const dusk=t.minutes>=1020&&t.minutes<1200;
+    fade(0,h,t.night?['#172342','#233460','#364d79','#5b638a','#b5748b']:
+      dusk?['#735d98','#bd7296','#f68b74','#fcb375','#ffdb82']:['#50a7da','#62b9df','#79cde1','#a2e0db','#ffe1ac']);
+    if(t.night){
+      for(let k=0;k<w/3;k++)r(noise(k,6)%w,noise(k,4)%h,1,1,cream);
+      e(w-129,29,10,10,cream);e(w-125,27,9,9,'#243562');
+    }else{
+      const y=dusk?78:30;
+      e(w-129,y,26,26,'#fffbd740');e(w-129,y,19,19,'#fff8cc4a');e(w-129,y,15,15,cream);
+      for(let x=0;x<w;x+=87){
+        const v=12+noise(x,7)%39;
+        e(x,v,35,2,'#ffe8ce');e(x+5,v-4,20,5,'#fff9df');e(x-10,v-2,12,5,'#fff9df');
+      }
+    }
+  }
+  function oak(a,x,y){
+    const {r,e,line}=a;
+    a.box(x-4,y-50,9,49,brown,ink,'#ca8051');
+    for(let i=0;i<6;i++){
+      const u=x+(i%2?1:-1)*(8+Math.floor(i/2)*8),v=y-54+Math.round(Math.sin(i)*9);
+      line(x-1,y-29,u,v,bark,4);
+      e(u,v,16,14,'#154a42');e(u-1,v-4,16,13,green);e(u-3,v-9,13,9,'#629743');
+      for(let j=0;j<10;j++)r(u-13+noise(i,j)%22,v-17+noise(j,u)%12,3,2,lime);
+      for(let j=0;j<3;j++)r(u-10+j*6,v+7,1,8+noise(i,j)%13,'#a4c498');
+    }
+    a.flowers(x-13,y,7);
+  }
+  function brick(a,x,y,w,h){
+    const {r,box}=a;
+    box(x,y,w,h,bark,ink,clay);
+    for(let v=y+2;v<y+h-4;v+=4)for(let u=x+2+(v%8?4:0);u<x+w-6;u+=8){
+      r(u,v,7,3,[brown,'#ac5540','#c46448'][noise(u,v)%3]);
+      if(noise(u,v)%7===0)r(u,v,6,1,'#f5935b');
+    }
+  }
+  function pane(a,x,y,w,h,t){
+    const {r,e,box}=a;
+    const color=t.night?sun:'#5a94a1';
+    e(x,y,Math.floor(w/2),6,ink);e(x,y,Math.floor(w/2)-2,4,color);
+    box(x-w/2,y,w,h,color,ink);r(x-1,y-4,2,h+4,cream);r(x-w/2+1,y+7,w-2,2,cream);
+    r(x-w/2+3,y+2,2,h-4,'#ffe7b161');box(x-w/2-2,y+h,w+4,4,cream,bark,sun);
+  }
+  function shop(a,x,w,y,name,t,trim){
+    const {r,box,line}=a;
+    brick(a,x-w/2,y,w,149-y);
+    box(x-w/2-3,y-5,w+6,9,trim,ink,cream);
+    for(let u=x-w/2;u<x+w/2-5;u+=8)r(u,y+4,5,5,stone);
+    for(let j=0;j<4;j++)pane(a,x-.375*w+j*w/4,y+19,16,22,t);
+    box(x-w/2+3,92,w-6,57,trim,ink,cream);
+    for(let s of [-1,1]){
+      box(x+s*31-17,102,34,34,t.night?sun:'#447886',ink,cream);
+      for(let j=0;j<3;j++){
+        const u=x+s*31+j*10-10;
+        r(u-3,119-j*4,7,20,'#89513f');r(u-1,115-j*4,3,5,cream);
+      }
+      line(x+s*31-11,107,x+s*31,130,'#bce4ca',2);
+      box(x+s*31-18,132,37,5,cream,ink);
+      a.flowers(x+s*31-14,145,8);
+    }
+    box(x-12,101,24,48,bark,ink,cream);box(x-9,108,18,24,t.night?sun:blue,ink,foam);
+    box(x-8,135,16,10,brown);r(x+7,132,2,3,sun);
+    for(let j=0;j<12;j++){
+      const u=x-54+9*j;
+      r(u,92,9,13,j%2?cream:trim);a.e(u+4,103,4,3,j%2?cream:trim);
+    }
+    box(x-w/2,78,w,17,trim,ink,sun);a.text(x,84,name);
+    box(x-16,147,32,5,stone,ink,cream);
+  }
+  function hall(a,x,t){
+    const {box,r,f,line}=a;
+    box(x-77,57,154,89,'#f1bf81',bark,cream);
+    for(let j=0;j<8;j++)pane(a,x-63+j*18,80,14,45,t);
+    box(x-17,101,34,45,brown,bark,cream);
+    for(let j=-1;j<=1;j++)box(x-4+j*10,110,9,23,t.night?sun:blue,bark);
+    for(const u of [-65,-43,-22,22,43,65]){
+      box(x+u-5,62,10,79,cream,bark,'#fff5d1');
+      r(x+u-2,65,2,73,'#fffbea');r(x+u+2,65,2,73,'#d9a36b');
+      for(const y of [64,132])box(x+u-7,y,14,6,cream,bark);
+    }
+    f([[x-87,54],[x,15],[x+87,54]],bark);
+    f([[x-83,54],[x,18],[x+83,54]],cream);
+    f([[x-68,52],[x,24],[x+68,52]],'#d69260');
+    a.e(x,41,10,9,bark);a.e(x,41,8,7,cream);a.e(x,41,6,5,teal);
+    line(x-3,41,x+3,41,cream);line(x,37,x,45,cream);
+    box(x-83,52,166,13,cream,bark,'#fffbe2');
+    a.text(x,56,'THALIAN HALL',bark);
+    for(let j=0;j<3;j++)box(x-71-j*4,139+4*j,142+8*j,5,stone,bark,cream);
+  }
+  function oldTown(a,t){
+    sky(a,t,155);
+    const {r,box,w,h}=a;
+    r(0,145,w,h-145,'#bf8a72');
+    for(let y=151;y<h;y+=6)for(let x=-(y%12);x<w;x+=15){
+      const shade=['#d39b79','#dca586','#dfa785','#efb786'][noise(x,y)%4];
+      r(x,y,14,5,shade);r(x+1,y,10,1,'#f4c995');
+    }
+    for(const y of [189,232])box(0,y,w,6,'#d7c399',brown,cream);
+    shop(a,101,144,33,'THE COTTON EXCHANGE',t,teal);
+    shop(a,241,112,43,'MARKET STREET',t,red);
+    hall(a,382,t);
+    shop(a,542,128,29,'OLD TOWN BOOKS',t,green);
+    for(const x of [15,177,296,468,617])oak(a,x,157);
+    for(const [x,label,col] of [[101,'THE COTTON EXCHANGE',teal],[241,'MARKET STREET',red],[542,'OLD TOWN BOOKS',green]])a.sign(x,79,label,col);
+    for(const x of [70,212,322,443,526]){
+      a.stamp('planter',x,270);
+      const u=x+31;
+      box(u-2,215,5,54,teal,ink,cream);box(u-6,257,13,12,green);
+      box(u-8,205,17,21,t.night?sun:cream);r(u-1,206,2,18,brown);box(u-10,201,21,6,teal);r(u-2,198,4,4,ink);
+    }
+    a.sign(29,176,'RIVERWALK',teal);a.sign(610,176,'FOOD ROW',teal);
+    for(let j=0;j<3;j++)for(const s of [-1,1]){
+      const u=320+s*(287+j*8);
+      a.line(u,207,u+5*s,212,brown,2);a.line(u+5*s,212,u,217,brown,2);
+    }
+    if(t.night)r(0,0,w,h,'#1e225444');
+    return (p,n)=>{
+      for(let j=0;j<5;j++){
+        const x=91+j*127,y=243+Math.sin(n*2+j)*4;
+        p.ellipse(x+Math.sin(n+j)*4,y,2,1,j%2?cream:sun);
+      }
+    };
+  }
+  function battleship(a,t){
+    const {box,r,e,f,line}=a;
+    const hull='#576781',steel='#889cad',mist='#c2d3d2',salt='#f2f0d8',deep='#263752',navy='#375475';
+    // Rigging is the farthest plane. Leave the sky visible through the spars.
+    for(const [x,y,u,v] of [[165,98,277,26],[211,99,281,27],[277,26,343,44],[278,35,372,71],[344,44,467,100],[344,54,480,91],[278,40,276,96]])
+      line(x,y,u,v,'#263c5985');
+    for(const x of [311,365]){
+      box(x-9,52,19,40,hull,deep,mist);r(x-7,55,6,32,steel);r(x-6,54,2,32,mist);
+      box(x-11,49,23,7,deep,ink,steel);
+      for(let j=0;j<5;j++)r(x-9+j*4,51,2,4,ink);
+      box(x-12,71,24,6,steel,ink,salt);
+    }
+    for(const x of [278,343]){
+      const y=x===278?8:32;
+      line(x-11,80,x,y+19,deep,2);line(x+12,80,x,y+19,deep,2);
+      r(x-1,y,3,72-y,deep);r(x,y+2,1,72-y,steel);
+      for(let j=-1;j<=1;j++){r(x+3*j,y+7,1,4,deep);r(x+3*j,y+12,1,4,deep);}
+      box(x-7,y+8,15,5,steel,deep,mist);
+      for(let j=0;j<2;j++){
+        const u=11+5*j,v=y+16+9*j;
+        box(x-u,v,2*u,3,hull,deep);
+        line(x-u,v,x,v+6,deep);line(x+u,v,x,v+6,deep);
+      }
+    }
+    // Signal hoist, N I B K.
+    for(let i=0;i<4;i++){
+      const x=295,y=30+i*8;
+      r(x,y,8,6,[blue,sun,red,blue][i]);
+      if(i===0)for(let j=0;j<12;j++)if((j+Math.floor(j/4))%2)r(x+j%4*2,y+Math.floor(j/4)*2,2,2,salt);
+      if(i===1)e(x+4,y+3,2,2,ink);
+      if(i===3)r(x,y,4,6,sun);
+    }
+    for(const [x,y,w,h] of [[249,88,150,16],[257,78,129,11],[262,69,35,12],[265,59,29,13],[268,49,21,11],[271,43,15,8],[334,69,20,11]]){
+      box(x,y,w,h,steel,deep,mist);r(x+1,y+1,Math.floor(w*.28),h-2,mist);
+      r(x+w-5,y+1,4,h-2,hull);box(x-2,y-2,w+4,4,navy,deep,salt);
+      for(let j=3;j<w-6;j+=5)r(x+j,y+3,3,3,t.night&&j%2?sun:deep);
+    }
+    for(const x of [270,296,322,350,373]){
+      const y=x===296||x===350?74:86;
+      box(x-8,y,17,13,hull,deep,mist);r(x-6,y+1,6,10,mist);
+      const dx=x<322?-1:1;
+      line(x+dx*3,y+3,x+dx*14,y-6,deep,2);line(x+dx*5,y+4,x+dx*16,y-5,hull,2);
+      r(x-10,y+12,21,3,deep);
+    }
+    function turret(x,y,s){
+      box(x-14,y-4,28,8,steel,deep,mist);
+      for(let j=0;j<3;j++){
+        const u=x+s*(35+4*j),v=y-15-3*j;
+        line(x,y-7,u,v,deep,3);line(x,y-8,u,v,steel);r(u,v,3,3,deep);
+      }
+      f([[x-16,y-3],[x-12,y-14],[x+11,y-14],[x+16,y-4]],deep);
+      f([[x-14,y-4],[x-11,y-13],[x+10,y-13],[x+14,y-4]],steel);
+      f([[x-14,y-4],[x-11,y-13],[x-5,y-13],[x-6,y-4]],mist);
+      r(x-10,y-13,20,1,salt);r(x+5,y-10,4,4,hull);r(x-16,y-4,32,2,deep);
+    }
+    box(230,93,39,13,hull,deep,mist);
+    turret(216,100,-1);turret(245,91,-1);turret(403,101,1);
+    // Floatplane, crane and stern ensign.
+    line(466,102,472,81,deep,2);line(472,81,450,98,hull);line(469,90,450,98,deep);
+    r(437,99,26,2,hull);r(448,91,2,9,deep);r(436,90,24,3,navy);
+    r(441,88,12,3,mist);r(451,86,4,4,steel);r(455,85,3,6,deep);r(442,94,13,3,mist);
+    r(476,77,1,28,deep);for(let j=0;j<9;j++)r(477,78+j,16,1,j%2?salt:red);
+    r(477,78,7,5,blue);r(479,79,1,1,cream);r(481,81,1,1,cream);
+    r(162,82,1,20,deep);r(163,83,10,6,navy);
+    for(let x=164;x<478;x+=6)r(x,98,1,7,deep);
+    line(161,97,478,99,deep);
+    // North Carolina's broadside with interlocking light and dark shapes.
+    f([[151,96],[201,101],[337,101],[349,104],[481,104],[475,116],[446,123],[173,123]],deep);
+    f([[154,98],[199,102],[335,102],[348,105],[478,105],[473,114],[446,120],[174,120]],steel);
+    f([[174,101],[240,102],[254,118],[208,112],[184,119]],navy);
+    f([[250,102],[282,102],[307,120],[277,120]],mist);
+    f([[314,102],[335,102],[354,105],[340,115],[383,120],[302,120]],navy);
+    f([[387,105],[422,105],[391,120],[367,120]],mist);
+    f([[423,105],[464,105],[447,119],[399,120]],deep);
+    line(165,102,204,105,mist);line(174,119,446,119,deep);r(176,121,270,1,'#ab5542');
+    a.text(186,105,'55',salt,2);
+    for(let x=225;x<440;x+=10)r(x,106,2,1,deep);
+    for(const x of [167,251,331,430,473])r(x,103,3,2,mist);
+  }
+  function waves(a,t){
+    const {r,w,e}=a;
+    for(let x=0;x<w;x+=6){
+      const y=77+noise(x,2)%24;
+      r(x,y,7,113-y,green);e(x,y,8,6,'#3d7457');e(x-1,y-3,5,4,'#659859');
+    }
+    a.fade(111,193,t.night?['#414475','#26375e','#283257']:['#457e92','#43919e','#499d9a','#66b4a4']);
+    for(let j=0;j<370;j++){
+      const x=noise(j,1)%w,y=112+noise(87,j)%61;
+      r(x,y,3+noise(3,j)%12,1,['#20305540','#ffedb878','#bdddc076'][j%3]);
+    }
+    for(let i=0;i<16;i++){
+      const u=174+i*4+noise(3,i)%24;
+      r(u,123+i,450-u-i*5,1,'#1d305b5a');
+    }
+    battleship(a,t);
+  }
+  function motion(p,n){
+    const {rect:r,ellipse:e,poly:f}=p;
+    for(let j=0;j<42;j++){
+      const v=(Math.floor(n*5)+j)%12;
+      r(144+noise(j,6)%380+Math.sin(n+j)*6,125+noise(j,1)%35,1+Math.abs(6-v),1,j%3?'#d6eee587':'#192c5c7d');
+    }
+    const x=130+(n*13)%390,y=157+Math.round(Math.sin(n*3));
+    r(x-34,y+2,58,1,foam);
+    f([[x-18,y-4],[x+20,y-4],[x+14,y+1],[x-15,y+1]],ink);
+    r(x-15,y-3,30,2,cream);r(x-11,y-12,22,8,cream);r(x-13,y-13,26,2,red);
+    for(let j=0;j<4;j++)r(x-9+j*5,y-10,4,4,teal);
+    for(let j=0;j<5;j++){
+      const u=69+Math.sin(n*.36+j)*39+j*48,v=23+Math.sin(n*.6+j)*13;
+      const f=Math.round(Math.sin(n*4+j));
+      r(u,v,2,1,ink);r(u+2,v+f,3,1,ink);r(u-3,v+f,3,1,ink);
+    }
+  }
+  function boardwalk(a,t){
+    const {box,r,e,w,h}=a;
+    sky(a,t);waves(a,t);a.plank(0,178,w,h-178,['#965c4a','#ca825c','#e6a973']);
+    r(0,164,w,3,bark);r(0,175,w,2,bark);
+    for(let x=0;x<w;x+=28){
+      box(x-3,160,8,24,stone,bark,cream);box(x-4,158,10,5,brown,bark,cream);
+    }
+    // Café, ticket shelter and binoculars stand on the near bank.
+    box(7,105,124,73,teal,ink,cream);
+    for(let j=0;j<7;j++)pane(a,21+16*j,126,14,32,t);
+    box(9,153,119,14,brown,ink,cream);
+    for(let j=0;j<6;j++){r(16+18*j,149,8,5,cream);e(24+18*j,151,2,2,sun);}
+    for(let j=0;j<12;j++){r(4+11*j,101,11,17,j%2?cream:red);e(9+j*11,117,5,4,j%2?cream:red);}
+    box(16,84,105,20,teal,ink,sun);a.text(68,89,'CAFE',cream,2);
+    box(526,127,91,52,blue,ink,cream);box(533,136,76,27,teal,ink,sun);
+    a.f([[514,134],[534,114],[605,114],[625,134]],bark);box(515,130,109,5,red,ink,cream);
+    a.sign(570,117,'RIVER CRUISES',teal);
+    for(let j=0;j<3;j++){box(540+23*j,141,18,18,cream);r(543+23*j,144,12,3,red);}
+    for(const x of [528,606]){e(x,166,10,10,red);e(x,166,6,6,blue);r(x-2,156,5,4,cream);r(x-2,172,5,4,cream);}
+    e(203,225,12,4,'#7c4530');box(195,219,16,7,teal);box(200,200,6,22,blue);
+    box(193,192,21,13,'#527a86',ink,cream);
+    for(let j of [-5,5]){e(203+j,197,5,5,ink);e(203+j,197,3,3,foam);}
+    for(const x of [24,126,426,563]){
+      a.stamp('planter',x,269);a.flowers(x-12,257,6);
+    }
+    a.sign(320,250,'DOWNTOWN',teal);a.f([[314,265],[327,265],[320,272]],cream);
+    if(t.night)r(0,0,w,h,'#1213404f');
+    return motion;
+  }
+  const visits={
+    cotton:['The old warehouses open into a courtyard full of little shops. A brass bird hangs from a string in one window.','Pull the string','Two tin wings go up. The bird whistles and a real one answers from the gutter.'],
+    market:['Market Street is full of color this morning. A patchwork quilt hangs on the line.','Find the blue corner','There it is. Someone left the pocket on.'],
+    thalian:['Since 1858, this building has been both City Hall and a theater. A tiny red curtain hangs in the lobby.','Raise the curtain','A ship sails across a painted river. Two little cardboard clouds drift by on strings.'],
+    books:['A secondhand book about the Cape Fear falls open at a dog-eared page.','Look inside','A pressed flower slips into your lap. You tuck it back a few pages farther on.'],
+    cafe:['Ice clinks in a tall glass. Kit points out a shady table by the rail.','Sit for a sweet tea','A fishing boat passes. By the time the wake reaches you there’s nothing left in your glass but lemon and ice.'],
+    scope:['The coin slot is taped over. A note says “Enjoy the view.”','Focus on a pelican','He folds his wings, turns sideways and stares back.'],
+    cruise:['The next little boat is ready to leave the Riverwalk.','Take the sunset cruise','The rooftops turn gold. Around the bend a porch light is already on.']
+  };
+  function closeup(key,t,done,root){
+    const scenic=key==='cruise'||key==='scope';
+    const a=FarmPlacesArt.kit(Object.assign(document.createElement('canvas'),{width:640,height:185}));
+    if(scenic){
+      const when=done&&key==='cruise'?{...t,minutes:1095,night:false}:t;
+      sky(a,when);waves(a,when);
+    }
+    animate(root,(_,n,d)=>{
+      const a2=FarmPlacesArt.kit(d.canvas),{r,e,f,box,line}=a2;
+      const p=FarmArt.brush(d);
+      if(scenic){
+        const x=key==='cruise'?(done?200+Math.sin(n*.05)*165:180):360;
+        d.drawImage(a.d.canvas,x,25,245,143,0,0,168,92);
+        d.save();d.scale(.686,.643);d.translate(-x,-25);motion(p,n*.11);d.restore();
+        if(key==='scope'&&done){
+          r(0,82,168,10,brown);box(57,70,46,21,stone,ink,cream);
+          e(82,59,21,14,ink);e(81,57,20,14,cream);e(75,58,16,10,'#91acc0');
+          e(91,40,9,19,cream);e(94,25,12,12,cream);e(98,24,3,3,ink);
+          f([[98,27],[139,29],[104,43]],'#f48a48');r(98,29,39,2,bark);
+        }
+      }else if(key==='thalian'){
+        a2.fade(0,92,['#192141','#426483','#689999']);r(0,70,168,22,teal);
+        const x=done?Math.floor(n*2)%223-28:80;
+        f([[x-24,65],[x+25,65],[x+14,73],[x-18,73]],brown);r(x,27,2,41,ink);
+        f([[x-1,27],[x-22,61],[x-1,61]],cream);
+        for(let j of [41,118]){r(j,0,1,18,bark);e(j,17+Math.sin(n*.3),17,4,cream);}
+        for(let j=0;j<2;j++)for(let u=0;u<(done?16:84);u+=6)r(j?162-u:u,0,6,92,u%12?red:bark);
+        r(0,1,168,7,sun);r(0,83,168,9,brown);
+      }else{
+        a2.plank(0,0,168,92);
+        if(key==='books'){
+          box(17,10,134,72,bark);for(let u of [22,85]){
+            box(u,12,60,63,cream,brown);
+            for(let j=0;j<10;j++)r(u+5,18+j*5,40+noise(u,j)%12,1,stone);
+          }
+          if(done){line(94,65,111,33,green,2);e(107,35,6,5,red);e(115,36,6,5,red);e(111,31,5,6,red);e(111,35,3,3,sun);}
+        }
+        if(key==='market'){
+          for(let j=0;j<5;j++)for(let k=0;k<8;k++)box(11+k*18,8+j*15,19,16,[stone,red,sun,green][(j+k)%4],cream);
+          box(11,8,19,16,blue,cream);if(done){box(14,13,13,8,teal,cream);r(18,9,5,10,foam);}
+        }
+        if(key==='cotton'){
+          const y=47+Math.sin(n*.4)*(done?3:0);
+          r(84,0,2,42,ink);e(84,y,21,12,bark);e(84,y-1,20,11,sun);e(103,y-9,10,10,sun);
+          e(106,y-12,2,2,ink);f([[111,y-12],[124,y-9],[111,y-7]],red);
+          f([[74,y],[49,y-(done?23:3)],[84,y-6]],red);f([[93,y],[67,y-(done?32:8)],[78,y+7]],teal);
+          r(84,y+10,1,25,bark);e(84,y+33,3,4,sun);
+        }
+        if(key==='cafe'){
+          box(64,14,42,66,foam,ink,cream);r(68,done?66:27,34,done?10:49,'#bc5c2c');
+          for(let j=0;j<4;j++)box(70+14*(j%2),done?55+j*3:25+j*3,11,12,cream,foam);
+          line(84,55,109,6,red,3);e(66,19,12,12,sun);e(66,19,9,9,cream);
+        }
+      }
+    },matchMedia('(prefers-reduced-motion: reduce)').matches||!scenic&&!['thalian','cotton'].includes(key)?0:115);
+  }
+  function tour(t,i=0){
+    const frames=[
+      [145,0,342,161,'Battleship North Carolina','From the Riverwalk you can see the museum ship across the Cape Fear River.'],
+      [149,69,126,58,'The bow','Look for the big white 55 near the bow. That’s the ship’s hull number.'],
+      [238,11,116,58,'The signal flags','Four flags overhead spell N I B K, the ship’s call sign.'],
+      [391,68,104,53,'The stern','A little floatplane waits on the aft deck. Behind it, a flag catches the breeze.']
+    ];
+    const [x,y,w,h,title,copy]=frames[i];
+    const root=show(title,canvas(186,94,title)+text(copy),[
+      [i===3?'Back to the whole ship':'Look closer · '+frames[i+1][4],()=>tour(t,(i+1)%4),'next'],
+      i>0&&['Previous view',()=>tour(t,i-1),'prev'],leave]);
+    const a=FarmPlacesArt.kit(Object.assign(document.createElement('canvas'),{width:640,height:184}));
+    sky(a,t);waves(a,t);
+    animate(root,(_,n,d)=>{
+      d.imageSmoothingEnabled=false;d.drawImage(a.d.canvas,x,y,w,h,0,0,186,94);
+      if(!i){d.save();d.scale(186/w,94/h);d.translate(-x,-y);motion(FarmArt.brush(d),n*.12);d.restore();}
+    },i||matchMedia('(prefers-reduced-motion: reduce)').matches?0:110);
+  }
+  function use(o,t,done=false){
+    if(o.id==='ship')return tour(t);
+    const [intro,action,end]=visits[o.id];
+    const root=show(o.label,canvas(168,92,o.label)+text(done?end:intro),[
+      !done&&[action,()=>use(o,t,true),'try'],leave]);
+    closeup(o.id,t,done,root);
+  }
+  return {has,make,locals,meet,use};
 })();
 
 ;
@@ -126885,6 +127326,8 @@ window.FarmOverworld=(()=>{
       home&&make('parents-loft','Loft','attic',parentsName+' · loft','guest bedroom',wing(true,'loft')),
       home&&make('parents-yard','Patio','garden',parentsName+' · backyard','kayaks garage',wing(true,'patio')),
       make('neighborhood','East road','path','Briarwood Road','neighborhood neighbourhood dog gate'),
+      make('food-downtown','Downtown','street','Downtown Wilmington · Market Street','North Carolina Cotton Exchange Thalian Hall theatre books'),
+      make('food-riverwalk','Riverwalk','port','Riverwalk · Battleship North Carolina','Wilmington Downtown Cape Fear river walk cruise BB-55 ship museum binoculars'),
       make('food-row','Food','diner','Food · Three signs, one name','wilmington sweet tea burgers restaurants'),
       make('food-star','Food ★','diner','Food · Yellow star','sweet tea six dollar burger star restaurant wilmington'),
       make('food-fries','Food · Fries','diner','Food · Golden fries','sweet tea fries red yellow restaurant wilmington'),
@@ -149624,7 +150067,8 @@ window.FarmTowns=(()=>{
   paths('parents','parents-up parents-yard parents-loft');
   paths('neighbor-street','neighborhood neighbor-gage neighbor-music neighbor-yard neighbor-nash neighbor-scott neighbor-cutting');
   paths('neighbor-street','food-row');
-  paths('food-row','food-star food-fries food-crown food-mall');
+  paths('food-row','food-star food-fries food-crown food-mall food-downtown');
+  paths('food-downtown','food-riverwalk');
   for(let i=1;i<FarmMall.route.length;i++)paths(FarmMall.route[i-1],FarmMall.route[i]);
   for(const [key,s] of Object.entries(FarmMall.stores))paths(s.wing,'food-'+key);
   paths('neighbor-gage','neighbor-campbell');
@@ -150178,6 +150622,279 @@ window.FarmGlobe=(()=>{
 })();
 
 ;
+/* farm-flight-times.js */
+/* Offline journey estimates, not a live timetable. For future routes it is
+   fine to estimate distances, block times and ordinary connections. Keep the
+   one real minute per simulated hour scale and round only after combining
+   the legs. No date changes for time zones or the International Date Line.
+
+   Representative schedules consulted December 2026:
+   https://www.directflights.com/ILM-CLT and /CLT-AUS, /SEA-LHR, /LAX-PEK,
+   /SBA-LAX, /LHR-HYD, /PEK-CGQ and other pairs in the table.
+   https://www.flightsfrom.com/CGQ-KMG and /XMN-KMG
+   https://www.flightconnections.com/flights-from-ilm-to-aus and
+   /flights-from-hyd-to-sea (their combined flight times exclude layovers).
+   https://www.aircanada.com/pe/en/aco/home/book/routes-and-partners/landline.html
+   The Kitchener–Toronto airport connection is a through-ticket motorcoach. */
+'use strict';
+window.FarmFlightTimes=(()=>{
+  const ports={
+    wilmington:'ILM',charlotte:'CLT',boone:'CLT',austin:'AUS',edmonton:'YEG',waterloo:'YKF',
+    santabarbara:'SBA',losangeles:'LAX',escondido:'SAN',seattle:'SEA',newyork:'JFK',
+    london:'LHR',paris:'CDG',hyderabad:'HYD',beijing:'PEK',changchun:'CGQ',
+    shanghai:'PVG',fujian:'XMN',yunnan:'KMG'
+  };
+  // Airport or metro, approximate position and country. New York includes
+  // LaGuardia for the regional service, and Escondido uses San Diego.
+  const places={
+    ILM:['Wilmington',34.3,-77.9,'US'],CLT:['Charlotte',35.2,-80.9,'US'],
+    AUS:['Austin',30.2,-97.7,'US'],JFK:['New York',40.6,-73.8,'US'],
+    SBA:['Santa Barbara',34.4,-119.8,'US'],LAX:['Los Angeles',33.9,-118.4,'US'],
+    SAN:['San Diego',32.7,-117.2,'US'],SEA:['Seattle',47.4,-122.3,'US'],
+    YEG:['Edmonton',53.3,-113.6,'CA'],YKF:['Waterloo',43.5,-80.4,'CA'],
+    LHR:['London',51.5,-.45,'GB'],CDG:['Paris',49,2.55,'FR'],HYD:['Hyderabad',17.2,78.4,'IN'],
+    PEK:['Beijing',40.1,116.6,'CN'],CGQ:['Changchun',44,125.7,'CN'],
+    PVG:['Shanghai',31.1,121.8,'CN'],XMN:['Xiamen',24.5,118.1,'CN'],KMG:['Kunming',25,102.9,'CN'],
+    // Additional hubs are only for calculating connections, never destinations.
+    YYZ:['Toronto',43.7,-79.6,'CA'],YVR:['Vancouver',49.2,-123.2,'CA'],
+    DEN:['Denver',39.9,-104.7,'US'],PHX:['Phoenix',33.4,-112,'US'],
+    DFW:['Dallas',32.9,-97,'US'],ORD:['Chicago',42,-87.9,'US'],
+    SFO:['San Francisco',37.6,-122.4,'US'],HKG:['Hong Kong',22.3,113.9,'HK'],
+    FRA:['Frankfurt',50,8.6,'DE'],DOH:['Doha',25.3,51.6,'QA']
+  };
+  // Minutes in each direction, including taxi time. A short domestic leg
+  // plus a longer one should cost less than two separately rounded tickets.
+  const schedules=[
+    ['ILM','CLT',75,70],['CLT','AUS',180,163],['ILM','JFK',115,118],
+    ['ILM','DFW',208,167],['DFW','AUS',70,81],['ILM','ORD',171,143],['ILM','DEN',270,224],
+    ['CLT','JFK',116,126],['CLT','LAX',323,281],['CLT','SEA',355,300],
+    ['AUS','SEA',278,241],['AUS','JFK',221,254],['AUS','LAX',203,175],
+    ['AUS','SAN',190,165],['AUS','PHX',157,134],['PHX','SBA',103,98],
+    ['JFK','LAX',375,318],['JFK','SEA',376,324],['JFK','SAN',373,314],
+    ['SEA','SBA',157,165],['SEA','LAX',166,178],['SEA','SAN',174,184],
+    ['SBA','LAX',61,58],['SAN','LAX',62,59],['YEG','SEA',116,112],
+    ['YKF','YEG',250,224],['YKF','YYZ',75,75],['YYZ','SEA',321,283],
+    ['YYZ','JFK',103,114],['YEG','YVR',105,98],['YYZ','PEK',794,767],
+    ['SFO','PEK',844,762],['ORD','PEK',825,807],
+    ['JFK','LHR',431,488],['JFK','CDG',440,502],['AUS','LHR',562,643],
+    ['LAX','LHR',628,682],['LAX','CDG',644,699],['CLT','LHR',478,540],
+    ['CLT','CDG',500,548],['SEA','LHR',575,605],['SEA','CDG',600,622],
+    ['LHR','CDG',80,83],['LHR','HYD',568,645],['FRA','HYD',529,598],
+    ['DOH','HYD',235,273],['LAX','DOH',937,970],['SEA','DOH',885,927],
+    ['JFK','DOH',761,875],['YYZ','DOH',770,870],
+    ['LAX','PEK',846,740],['LAX','PVG',820,719],['LAX','XMN',905,740],
+    ['SEA','PEK',766,684],['SEA','PVG',766,665],['JFK','PEK',1027,942],
+    ['JFK','PVG',895,883],['YVR','PEK',760,668],['YVR','PVG',769,640],
+    ['LHR','PEK',600,669],['LHR','PVG',684,785],['CDG','PEK',638,691],
+    ['CDG','PVG',716,787],['HKG','HYD',358,316],['HKG','SEA',690,850],
+    ['PEK','CGQ',110,124],['PEK','KMG',226,213],['PEK','XMN',181,183],
+    ['PEK','PVG',140,148],['PVG','CGQ',165,175],['PVG','XMN',121,114],
+    ['PVG','KMG',217,190],['XMN','KMG',194,170],['XMN','CGQ',227,235],
+    ['CGQ','KMG',320,285]
+  ];
+  const network=new Map(Object.keys(places).map(code=>[code,new Map()]));
+  function connect(a,b,ab,ba){
+    network.get(a).set(b,ab);
+    network.get(b).set(a,ba);
+  }
+  for(const leg of schedules)connect(...leg);
+
+  function estimate(a,b){
+    const [,lat,lon]=places[a],[,other,east]=places[b],rad=Math.PI/180;
+    const s=Math.sin((lat-other)*rad/2)**2+
+      Math.cos(lat*rad)*Math.cos(other*rad)*Math.sin((lon-east)*rad/2)**2;
+    const km=12742*Math.asin(Math.min(1,Math.sqrt(s)));
+    // Short hops spend more of the journey climbing and descending.
+    return Math.round(35+60*km/(km<1000?630:km<3500?770:827));
+  }
+  // Model representative one-stop and two-stop journeys, including from
+  // smaller airports. Don't assume every pair has a nonstop flight.
+  const connections={
+    YYZ:'AUS CLT LAX SAN YEG LHR CDG PEK PVG FRA',
+    YVR:'AUS LAX SAN SEA LHR CDG',DEN:'AUS CLT ILM SBA SEA YEG',
+    PHX:'CLT SEA SAN YEG',DFW:'AUS CLT ILM SBA SEA YEG LHR CDG PVG DOH',
+    ORD:'AUS CLT ILM SBA SEA YEG JFK LHR CDG PEK',
+    SFO:'AUS CLT SBA SAN SEA YEG JFK LHR CDG PEK PVG',
+    FRA:'AUS CLT JFK SEA LAX CDG LHR',HKG:'PEK PVG KMG XMN CGQ',
+    SAN:'CLT LHR',YEG:'LAX'
+  };
+  for(const [a,row] of Object.entries(connections)){
+    for(const b of row.split(' ')){
+      if(network.get(a).has(b))continue;
+      const minutes=estimate(a,b);
+      connect(a,b,minutes,minutes);
+    }
+  }
+  function itinerary(start,end){
+    const pending=[{at:start,minutes:0,via:[]}],seen=new Set();
+    while(pending.length){
+      pending.sort((a,b)=>b.minutes-a.minutes);
+      const {at,minutes,via}=pending.pop();
+      if(at===end)return {minutes,via};
+      if(seen.has(at))continue;
+      seen.add(at);
+      for(const [next,duration] of network.get(at)){
+        if(seen.has(next))continue;
+        // A change between New York's LaGuardia and JFK takes longer
+        // than staying within one airport. Prefer a same-airport path.
+        const changeAirport=at==='JFK'&&(start==='ILM'||next==='ILM');
+        const domestic=places[start][3]===places[at][3]&&places[at][3]===places[next][3];
+        const wait=at===start?0:changeAirport?255:domestic?80:120;
+        pending.push({at:next,minutes:minutes+wait+duration,via:at===start?via:[...via,places[at][0]]});
+      }
+    }
+    // A newly added airport may not yet have any listed services.
+    return {minutes:estimate(start,end),via:[]};
+  }
+  function plan(ticket){
+    const a=ports[ticket?.from],b=ports[ticket?.to];
+    if(a==='CLT'&&b==='CLT'&&ticket.from!==ticket.to)return {hours:0,ms:2600,via:''};
+    if(!network.has(a)||!network.has(b)||a===b)return {hours:0,ms:0,via:''};
+    const flight=itinerary(a,b);
+    const hours=Math.max(1,Math.round(flight.minutes/60));
+    return {hours,ms:hours*60000,via:flight.via.join(' · ')};
+  }
+  return {plan};
+})();
+
+;
+/* farm-air-pass.js */
+/* Flight shop. A recovery key controls purchased upgrades, independently
+   of game saves, local coins and the organizer's phone. Never put it in a URL. */
+'use strict';
+window.FarmAirPass=(()=>{
+  const {show,text,fine,canvas}=FarmPage;
+  const slot='ancestral.air-wallet.v1',waiting=slot+'.pending',valid=k=>/^[a-f0-9]{64}$/.test(k||'');
+  const names={nap:'Cabin Nap',pass:'Forever Flyer'},prices={nap:'$0.50',pass:'$5.00'};
+  let lifetime=false,returnCheck=null;
+  function wallet(){
+    let key=localStorage.getItem(slot);
+    if(!valid(key)){
+      key=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
+      localStorage.setItem(slot,key);
+      if(localStorage.getItem(slot)!==key)throw Error('Storage disabled');
+    }
+    return key;
+  }
+  const pending=()=>{try{return localStorage.getItem(waiting)==='yes';}catch{return false;}};
+  function open(ticket,back,skip){
+    const flightId=ticket?.flightId;
+    const flying=()=>!!flightId&&FarmLife.get('activeFlight')?.flightId===flightId&&ticket.endsAt>Date.now();
+    let panel=null,checking=false;
+    const current=()=>!!panel?.isConnected&&modal.open;
+    const done=[ticket?'Back to my seat':'Back to Flights',()=>{returnCheck=null;back();},'air-back'];
+    function page(title,body,list,tag=''){
+      returnCheck=null;
+      panel=show(title,canvas(178,39,'Airline upgrade ticket')+body,[...list,done],'air');
+      const a=FarmPlacesArt.kit(panel.querySelector('canvas')),{r,e,box,text:label}=a;
+      box(0,0,178,39,'#214568','#152843','#589fbc');
+      for(let x=1;x<177;x+=8){r(x,1,4,2,'#ffcc69');r(x,36,4,2,'#f0a657');}
+      const c='#fff2c5';
+      for(let x=9;x<56;x+=7)r(x,19,3,1,c);
+      // A little crescent with a folded paper wing.
+      e(31,17,11,11,'#f8bc54');e(35,14,10,10,'#214568');
+      a.f([[12,17],[49,11],[32,27],[29,21]],c);a.line(29,21,46,13,'#bf8855');
+      label(91,12,'ANCESTRAL AIR',c);label(91,23,tag||'UPGRADES','#ffc560');
+      for(let y=5;y<34;y+=5)r(126,y,1,2,c);
+      for(let x=133;x<171;x+=3)r(x,10,1+FarmArt.noise(x,3)%2,17,c);
+    }
+    function checkout(url){
+      if(!/^https:\/\/checkout\.stripe\.com\/c\/pay\/[a-zA-Z0-9_-]+(?:[?#].*)?$/.test(url))return failure();
+      try{
+        if(window.PorchNative?.checkout)window.PorchNative.checkout(url);
+        else window.open(url,'_blank','noopener,noreferrer');
+      }catch{return failure();}
+    }
+    const check=['Check payment',()=>query(),'air-check'];
+    function failure(){
+      page('Payment unconfirmed',text('No upgrade has been applied. If you already paid, check the receipt again. Your free flight timer is still running.'),[check]);
+    }
+    async function query(op='air-status',product=null,recover=null){
+      if(checking)return;
+      checking=true;
+      page('Flight wallet',fine('Checking with the ticket desk…'),[]);
+      try{
+        const key=recover||wallet();
+        const result=await FarmTogether.transport({air:true,id:key.slice(0,32),key,op,flightId,product});
+        const info=result?.body;
+        if(!current())return;
+        if(result?.code!==200||!info){
+          if(op==='air-restore'&&result?.code===404)return page('No wallet found',text('Check your private recovery code.'),[restore]);
+          return failure();
+        }
+        if(!info.enabled){
+          lifetime=false;
+          return page('Flight upgrades',text('The shop is closed. You can finish every flight for free.')+
+            fine('Cabin Nap · 50¢ for one skip. Forever Flyer · $5 once for unlimited skips. Real USD. No subscription.'),[['Check again',()=>query(),'air-refresh']]);
+        }
+        if(recover)localStorage.setItem(slot,key);
+        if(info.pending)localStorage.setItem(waiting,'yes');else localStorage.removeItem(waiting);
+        lifetime=info.pass===true&&!info.test;
+        if(op==='air-use'&&info.used&&flying())return skip(true);
+        if(op==='air-use'&&info.pass&&flying())return skip(false);
+        if(info.pending){
+          const label=names[info.pending],amount=prices[info.pending];
+          page(label,text(info.test?'Stripe test mode. No real payment.':amount+' USD once. Stripe will open in your browser. Return here after checkout.')+
+            fine('Your flight keeps moving. If it lands first, a paid nap is saved for another flight.'),[
+              info.checkout&&['Open Stripe · '+amount,()=>checkout(info.checkout),'air-pay'],
+              check,['Cancel checkout',()=>query('air-cancel'),'air-cancel'],backup
+            ],info.test?'TEST':'CHECKOUT');
+          returnCheck=()=>{if(current())query();};
+          return;
+        }
+        options(info);
+      }catch{if(current())failure();}
+      finally{checking=false;}
+    }
+    function confirm(product,test){
+      if(!flying())return back();
+      const nap=product==='nap';
+      page(names[product],text(nap?'One make-believe sleeping pill. The screen fades to black and you wake up at your destination. No physical product.':
+        'Skip any flight, now or later. Keep your recovery code to use this pass on another device.')+
+        fine(test?'Test checkout. No real charge.':prices[product]+' USD · one payment · no renewal. Keep the recovery code before clearing this device.'),[
+          ['Continue · '+prices[product],()=>flying()?query('air-create',product):back(),'air-create'],
+          backup
+        ],test?'TEST':nap?'ONE NAP':'LIFETIME');
+    }
+    const backup=['My recovery code',()=>{
+      page('Keep this code private',text('Anyone with this code can use the upgrades. Save it somewhere private before moving to another device or clearing app data.')+
+        '<textarea class="porch-box" aria-label="Private flight recovery code" rows="4" readonly></textarea>',[
+          ['Select code',()=>panel.querySelector('textarea').select(),'air-select'],['Wallet',()=>query(),'air-wallet']
+        ],'WALLET');
+      panel.querySelector('textarea').value=wallet();
+    },'air-code'];
+    const restore=['Restore purchases',()=>{
+      page('Restore flight wallet',text('Paste your private flight code. A valid code replaces the active wallet. Save your current code first.')+
+        '<textarea class="porch-box" aria-label="Restore flight code" autocomplete="off" spellcheck="false" rows="4" maxlength="96"></textarea>',[
+          ['Restore',()=>{
+            const key=panel.querySelector('textarea').value.replace(/\s/g,'').toLowerCase();
+            if(!valid(key))return toast('Check the 64 characters in your recovery code.');
+            query('air-restore',null,key);
+          },'air-restore'],backup
+        ],'RESTORE');
+    },'air-recover'];
+    function options(info){
+      const can=flying(),pass=info.pass===true,nap=info.nap||info.used;
+      page(ticket?'Flight upgrades':'Flight wallet',
+        text(pass?'Forever Flyer is active. Skip a flight whenever you like.':nap?'Your Cabin Nap is ready.':can?
+          'Landing is free. Want to sleep through the flight?':'Buy an upgrade during a flight. Purchased naps wait here until you use them.')+
+        fine(info.test?'Stripe test mode. No real charge.':'All upgrades are optional. Prices in real USD, charged once. No subscription.'),[
+          pass&&can&&['Skip this flight',()=>skip(false),'air-skip'],
+          nap&&!pass&&can&&['Take a nap',()=>flying()?query('air-use'):back(),'air-use','Use one skip and wake up at the gate'],
+          !pass&&!nap&&can&&['Cabin Nap · $0.50',()=>confirm('nap',info.test),'air-nap','Skip one flight'],
+          !pass&&!nap&&can&&['Forever Flyer · $5',()=>confirm('pass',info.test),'air-pass','Unlimited skips'],
+          backup,restore
+        ],info.test?'TEST':pass?'LIFETIME':nap?'ONE NAP':'WALLET');
+    }
+    query();
+  }
+  const checkReturn=()=>{if(!document.hidden)returnCheck?.();};
+  window.addEventListener('focus',checkReturn);
+  document.addEventListener('visibilitychange',checkReturn);
+  return {open,pending,premium:()=>lifetime};
+})();
+
+;
 /* farm-flights.js */
 /* The app and the counter issue the same little paper ticket. The only
    departure point is the gate in the airport of the city on the ticket. */
@@ -150202,12 +150919,13 @@ window.FarmFlights=(()=>{
     beijing:'Tiananmen Square · the hutongs',santabarbara:'Isla Vista & UCSB',escondido:'San Diego, then on to Cherokee Lane'
   };
   function family(){
-    if(!FarmLife.household||FarmLife.visiting||
-       day()<'2026-12-20'||day()>familyDay)return null;
-    const n=day()===familyDay?FarmLife.get('familyFlightLeg',0):0;
-    if(day()===familyDay&&!FarmTowns.holiday(FarmDay.time())&&n!==1)return null;
-    return n===0?{from:'wilmington',to:'charlotte',date:familyDay,family:true}:
-      n===1?{from:'charlotte',to:'austin',date:familyDay,family:true}:null;
+    const date=day(),leg=FarmLife.get('familyFlightLeg',0);
+    if(!FarmLife.household||FarmLife.visiting||date<'2026-12-20')return null;
+    // A boarding pass for a connection survives landing on a later date.
+    // Returning to a December day still shows the original January itinerary.
+    if(leg===1&&date>=familyDay)return {from:'charlotte',to:'austin',date,family:true};
+    if(date>familyDay||date===familyDay&&(leg!==0||!FarmTowns.holiday(FarmDay.time())))return null;
+    return {from:'wilmington',to:'charlotte',date:familyDay,family:true};
   }
   function current(){
     const ticket=FarmLife.get('boardingPass',null);
@@ -150222,14 +150940,16 @@ window.FarmFlights=(()=>{
   }
   const returned=(source)=>[source==='phone'?'Back to Flights':'Back to departures',()=>open(source),'departures'];
   function open(source='phone'){
+    if(resume())return;
     const at=origin(),pass=current(),home=family(),{show,fine}=FarmPage;
     const saved=FarmLife.get('usedPasses',[]).filter(t=>city(t?.to)&&city(t?.from)&&t.date<=day());
     const last=saved[0],note=source==='phone'?'Board in person at '+at.code+' · Gate 1':'Gate 1 · beside the big window';
     show(source==='phone'?'Flights':source==='board'?'Gate 1':'Tickets',fine(at.name+' · '+day())+fine(note),[
       pass&&[route(pass),()=>view(pass,source),'my-pass',city(pass.to).name],
-      home&&['Family trip · Jan 2',()=>view(home,source),'family-pass',route(home)],
+      home&&[home.to==='austin'?'Austin connection':'Family trip · Jan 2',()=>view(home,source),'family-pass',route(home)],
       [pass?'Change my flight':'Book a flight',()=>choose(source),'book-flight',pass?'Replaces today’s ticket':'One way · $0'],
-      !pass&&last&&['Ticket stubs',()=>stubs(saved,source),'stubs',route(last)]
+      !pass&&last&&['Ticket stubs',()=>stubs(saved,source),'stubs',route(last)],
+      source==='phone'&&window.FarmAirPass?.open&&['Flight wallet',()=>FarmAirPass.open(null,()=>open(source)),'air-wallet','Recover an upgrade or check a receipt']
     ],'flights');
   }
   function stubs(rows,source,i=0){
@@ -150259,7 +150979,7 @@ window.FarmFlights=(()=>{
   const picture=t=>FarmPage.canvas(166,54,route(t)+' · '+t.date+' · Gate 1');
   function view(t,source,buy=false){
     const to=city(t.to);
-    const info=t.family?'Jason, Ramya, Mei & Luna · Jan 2, 2027':
+    const info=t.family?'Jason, Ramya, Mei & Luna · '+(t.to==='austin'?'Austin connection':'Jan 2, 2027'):
       ground(t)?'Mountain coach · same gate':hints[t.to];
     let action;
     if(buy){
@@ -150268,13 +150988,13 @@ window.FarmFlights=(()=>{
         if(FarmLife.merge({boardingPass:t}))view(t,source);
       },'buy-ticket'];
     }else if(!ready(t)){
-      action=['Keep in my phone',closeModal,'not-yet','Board Jan 2 in '+city(t.from).name+' · '+city(t.from).code];
+      action=['Keep in my phone',closeModal,'not-yet',(t.date>day()?'Board Jan 2 in ':'Board in ')+city(t.from).name+' · '+city(t.from).code];
     }else if(source==='board'){
       action=['Board for '+to.name,()=>depart(t),'board-flight'];
     }else{
       action=['Keep in my phone',closeModal,'pocket-ticket','Walk to '+city(t.from).code+' · Gate 1'];
     }
-    const root=FarmPage.show(buy?to.name:route(t),picture(t)+FarmPage.fine(info),[
+    const root=FarmPage.show(buy?to.name:route(t),picture(t)+FarmPage.fine(info)+itinerary(t),[
       action,buy?['Choose another city',()=>choose(source),'choose']:returned(source),
       !buy&&!t.family&&['Cancel ticket',()=>{if(FarmLife.merge({boardingPass:null}))open(source);},'cancel-pass']
     ],'flights');
@@ -150293,41 +151013,154 @@ window.FarmFlights=(()=>{
     if(used){box(124,20,37,12,red,oak,sun);text(142,24,'USED',ivory);}
     text(141,39,t.date,ink);
   }
-  function depart(t){
-    // A closed window stops the animation and leaves the ticket in place.
-    function valid(){
-      const held=t.family?family():current();
-      return held?.from===t.from&&held.to===t.to&&ready(t)&&FarmGame.inspect().area==='airport';
+  // All clocks here measure elapsed wall time, never the user's story date.
+  // Keep one independent record for a boarded leg so a day rollover, a new
+  // save location or a closed window cannot invalidate an occupied seat.
+  function active(){
+    const t=FarmLife.get('activeFlight',null);
+    return t&&city(t.from)&&city(t.to)&&/^[0-9a-f]{32}$/.test(t.flightId)&&
+      Number.isFinite(t.startedAt)&&Number.isFinite(t.endsAt)&&Number.isFinite(t.hours)&&t.hours>0?t:null;
+  }
+  function itinerary(t){
+    if(ground(t))return '';
+    const plan=FarmFlightTimes.plan(t);
+    if(t.family&&t.to==='charlotte'){
+      const next=FarmFlightTimes.plan({from:'charlotte',to:'austin'});
+      return FarmPage.fine(plan.hours+' min to Charlotte · Change at Gate 1 · '+next.hours+' min to Austin'+
+        ' · '+(plan.hours+next.hours)+' real minutes total · Free to wait');
     }
-    if(!valid())return open();
-    const byRoad=ground(t);
-    function land(){
-      if(!root.isConnected||!modal.open||!valid())return;
-      const usedPasses=[t,...FarmLife.get('usedPasses',[])].slice(0,32);
-      if(!FarmLife.merge(t.family?{usedPasses,familyFlightLeg:t.to==='charlotte'?1:2}:{usedPasses,boardingPass:null}))return;
-      closeModal();
-      if(t.family&&t.to==='austin')FarmGame.goHome();
-      else if(t.to==='boone')FarmTowns.coach();
-      else FarmTowns.arrive(t.to);
-      FarmGame.note(t.family&&t.to==='charlotte'?'Austin connection · Gate 1':t.to==='boone'?'The Boone coach pulls up at App State.':city(t.to).name+' · '+hints[t.to],5);
-    }
-    const root=FarmPage.show(route(t),FarmPage.canvas(164,74,'On the way to '+city(t.to).name)+
-      FarmPage.fine(t.family&&t.to==='charlotte'?'Change in Charlotte for Austin':t.to==='boone'?'Charlotte · Coach to Boone':city(t.to).place),[
-        [byRoad?'Get off the coach':'Land now',land,'land']
-      ],'flights');
-    const canvas=root.querySelector('canvas'),a=FarmPlacesArt.kit(canvas),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const night=FarmDay.time().minutes<360||FarmDay.time().minutes>=1170;
-    FarmElsewhere.ui.motion(canvas,s=>{
-      const p=Math.min(1,s/(reduced ? .55 : 2.6));
-      const connection=!byRoad&&t.to==='boone';
-      const coach=connection&&p>=.66;
-      const phase=connection?(coach?(p-.66)/.34:p/.66):p;
-      journey(a,byRoad||coach,night,reduced ? .5 : phase);
-      if(p>=1){land();return false;}
+    return FarmPage.fine(plan.hours+' flight hour'+(plan.hours===1?'':'s')+' · '+plan.hours+' real minute'+(plan.hours===1?'':'s')+
+      (plan.via?' · Via '+plan.via:' · Direct')+' · Free to wait');
+  }
+  function valid(t){
+    const held=t.family?family():current();
+    return held?.from===t.from&&held.to===t.to&&ready(t)&&FarmGame.inspect().area==='airport';
+  }
+  const matches=t=>active()?.flightId===t.flightId;
+  function land(t){
+    if(t.flightId?!matches(t):!valid(t))return false;
+    const usedPasses=[t,...FarmLife.get('usedPasses',[])].slice(0,32);
+    const finished=t.family?{familyFlightLeg:t.to==='charlotte'?1:2}:{boardingPass:null};
+    if(!FarmLife.merge({...finished,activeFlight:null,usedPasses}))return false;
+    closeModal();
+    if(t.family&&t.to==='austin')FarmGame.goHome();
+    else if(t.to==='boone')FarmTowns.coach();
+    else FarmTowns.arrive(t.to);
+    FarmGame.note(t.family&&t.to==='charlotte'?'Austin connection · Gate 1':t.to==='boone'?'The Boone coach pulls up at App State.':city(t.to).name+' · '+hints[t.to],5);
+    return true;
+  }
+  function coach(t){
+    const root=FarmPage.show(route(t),FarmPage.canvas(164,74,'Coach to Boone')+FarmPage.fine('Charlotte · Coach to Boone'),[
+      ['Get off the coach',()=>land(t),'land']
+    ],'flights');
+    const pad=root.querySelector('canvas'),a=FarmPlacesArt.kit(pad),quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const night=FarmDay.time().night;
+    FarmElsewhere.ui.motion(pad,s=>{
+      const p=Math.min(1,s/(quiet ? .55 : 2.6));
+      journey(a,true,night,quiet ? .5 : p);
+      if(p>=1){land(t);return false;}
     },24);
+  }
+  function depart(t){
+    if(resume())return;
+    if(!valid(t))return open();
+    if(ground(t))return coach(t);
+    const plan=FarmFlightTimes.plan(t),startedAt=Date.now();
+    const flightId=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+    const leg={...t,flightId,startedAt,endsAt:startedAt+plan.ms,hours:plan.hours,via:plan.via||''};
+    if(FarmLife.merge({activeFlight:leg}))cabin(leg);
+  }
+  function resume(){
+    const flight=active();
+    if(!flight||!FarmGame.isOpen())return false;
+    cabin(flight);return true;
+  }
+  // Android can recreate a WebView after checkout or after a long absence.
+  // Let the checkout or another in-progress dialog handle its own return.
+  function foreground(){
+    if(document.hidden||document.readyState!=='complete')return;
+    setTimeout(()=>{
+      if(!document.hidden&&window.FarmGame?.isOpen()&&!modal.open)resume();
+    },0);
+  }
+  window.addEventListener('pageshow',foreground);
+  window.addEventListener('focus',foreground);
+  document.addEventListener('visibilitychange',foreground);
+  function skip(t,pill){
+    if(!matches(t))return;
+    // Persist arrival first so closing during the animation does not cost a
+    // second token. The effect belongs only to the paid-for leg.
+    const done={...t,endsAt:Date.now()};
+    if(!FarmLife.merge({activeFlight:done}))return;
+    if(!pill||matchMedia('(prefers-reduced-motion: reduce)').matches)return land(done);
+    const root=FarmPage.show('Cabin Nap',FarmPage.canvas(164,74,'The cabin fades to black')+
+      FarmPage.fine('Next stop · '+city(t.to).name),[],'cabin');
+    const pad=root.querySelector('canvas'),a=FarmPlacesArt.kit(pad);
+    root.classList.add('air-nap');
+    FarmElsewhere.ui.motion(pad,s=>{
+      journey(a,false,true,.8+.12*Math.min(1,s));
+      a.r(0,0,a.w,a.h,'rgba(0,0,0,'+Math.min(1,s*1.6)+')');
+      if(s>=1.05){
+        if(matches(done)&&land(done)&&document.body.animate)
+          document.body.animate([{filter:'brightness(0)'},{filter:'brightness(1)'}],{duration:420});
+        return false;
+      }
+    },24);
+  }
+  function cabin(t){
+    if(!matches(t))return;
+    if(Date.now()>=t.endsAt){
+      if(!land(t))FarmPage.show('Arrived',FarmPage.text('Make room in your save to finish this flight.'),[
+        ['Finish landing',()=>land(t),'land']
+      ],'flights');
+      return;
+    }
+    const premium=window.FarmAirPass?.premium?.()===true,dest=city(t.to);
+    const pending=window.FarmAirPass?.pending?.();
+    function upgrades(){
+      if(!matches(t))return;
+      if(Date.now()>=t.endsAt)return land(t);
+      window.FarmAirPass.open(t,()=>{if(matches(t))resume();},pill=>skip(t,pill));
+    }
+    const path=t.via?'Via '+t.via:t.to==='boone'?'Coach from Charlotte':t.family&&t.to==='charlotte'?'Change for Austin':'Direct';
+    const root=FarmPage.show(route(t),
+      '<section class="air-window">'+FarmPage.canvas(164,74,'Flying to '+dest.name)+
+      '<div class="air-stats"><div><strong>'+esc(dest.name)+'</strong><small>'+esc(path)+'</small></div><div><strong role="timer"></strong><small>until arrival</small></div></div>'+
+      '<progress aria-label="Flight progress" max="1" value="0"></progress></section>'+
+      '<div class="air-options">'+FarmPage.fine('Landing is free. The timer runs even with the app closed. Reopen Flights to return.')+'</div>',[
+        premium?['Skip flight',()=>{if(window.FarmAirPass?.premium?.())skip(t,false);else resume();},'skip-flight','Flight pass active']:
+          window.FarmAirPass?.open&&[pending?'Finish checkout':'Flight upgrades',upgrades,'upgrades',
+            pending?'Check the status of your purchase':'Optional · 50¢ Cabin Nap or $5 lifetime pass · real USD'],
+        ['Close for now',closeModal,'keep-flying']
+      ],'cabin');
+    const pad=root.querySelector('canvas'),a=FarmPlacesArt.kit(pad),quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const counter=root.querySelector('[role=timer]'),bar=root.querySelector('progress');
+    let prior=-1;
+    function tick(elapsed){
+      if(!matches(t))return false;
+      const left=Math.max(0,t.endsAt-Date.now()),seconds=Math.ceil(left/1000);
+      const progress=Math.max(0,Math.min(1,1-left/(t.hours*60000)));
+      if(seconds!==prior){
+        prior=seconds;
+        counter.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+        bar.value=progress;
+      }
+      if(!left){
+        if(!land(t)&&root.isConnected){
+          counter.textContent='Arrived';
+          root.querySelector('.life-actions').replaceChildren();
+          FarmPage.actions([['Finish landing',()=>land(t),'land']],root.querySelector('.life-actions'));
+        }
+        return false;
+      }
+      journey(a,false,FarmDay.time().night,progress,quiet?0:elapsed);
+    }
+    if(tick(0)===false)return;
+    FarmElsewhere.ui.motion(pad,tick,quiet?2:12);
   }
   function use(t){
     if(!t.flights)return false;
+    if(resume())return true;
     if(t.id==='board'){
       const ticket=current()||family();
       if(ticket&&ready(ticket))return view(ticket,'board');
@@ -150348,11 +151181,11 @@ window.FarmFlights=(()=>{
     line(x+13,y+14,x+27,y+5,sky);
     e(x+29,y+10,5,2,ink);r(x+25,y+9,8,2,teal);r(x+32,y+9,2,2,jade);
   }
-  function journey(a,road,night,p){
+  function journey(a,road,night,p,elapsed=0){
     const {e,r,line,box}=a;
     a.horizon(65,night);
     for(let i=0;i<8;i++){
-      const x=185-(Math.floor(p*(i%2?150:310))+i*79)%210,y=9+i*7;
+      const x=185-(Math.floor(p*(i%2?150:310)+elapsed*(i%2?5:10))+i*79)%210,y=9+i*7;
       const c=night?'#636999':i%2?'#fae8d9':'#e4f4f0';
       e(x,y,19,3,c);e(x+5,y-3,9,4,c);e(x-4,y-2,6,4,c);
     }
@@ -150364,7 +151197,7 @@ window.FarmFlights=(()=>{
       box(x,40,42,22,red,ink,sun);r(x+1,43,40,10,sky);r(x+1,54,40,2,sun);
       for(let i=0;i<6;i++)r(x+6+i*6,43,1,10,ink);
       for(const u of [x+8,x+34]){e(u,62,4,4,ink);e(u,62,2,2,ivory);}
-    }else aircraft(a,Math.round(4+100*p),Math.round(45-16*Math.sin(Math.PI*p)));
+    }else aircraft(a,Math.round(4+100*p),Math.round(45-16*Math.sin(Math.PI*p)+2*Math.sin(elapsed*1.3)));
     line(0,73,Math.round(164*p),73,sun);
   }
   function map(t){
@@ -150463,7 +151296,7 @@ window.FarmFlights=(()=>{
         for(let i=0;i<3;i++)p.rect(109+10*i,72,2,1,i===Math.floor(clock*3)%3?cream:orange);
       }};
   }
-  return {map,open,use,has};
+  return {map,open,use,has,resume};
 })();
 
 ;
@@ -154045,6 +154878,13 @@ window.FarmSpaceTime=(()=>{
     ['Asia','India','hyderabad','भारत']
   ];
   const localNames={beijing:'北京',hyderabad:'హైదరాబాద్',fujian:'福建 厦门 Xiamen',shanghai:'上海',changchun:'长春 吉林 Jilin',yunnan:'云南 昆明 Kunming'};
+  function arrive(id){
+    if(id!=='london')return FarmTowns.walk(id);
+    // Resolve after any date change, using the same schedule as the cast.
+    const stop=FarmFamilyHistory.residence('ramya',FarmDay.time());
+    if(stop==='london-street'||stop==='london-river')return FarmGame.visitPlace(stop);
+    FarmLondon.travel('westminster');
+  }
   function directory(){
     const entries=new Map();
     function add(parent,id,name,visit,terms='',type='stop'){
@@ -154061,7 +154901,7 @@ window.FarmSpaceTime=(()=>{
       for(const id of ids.split(' ')){
         const c=FarmTowns.all.find(city=>city.id===id);
         if(!c)continue;
-        const city=add(country,id,c.name,()=>id==='london'?FarmLondon.travel('westminster'):FarmTowns.walk(id),c.place+' '+c.code+' '+(localNames[id]||''),'city');
+        const city=add(country,id,c.name,()=>arrive(id),c.place+' '+c.code+' '+(localNames[id]||''),'city');
         add(city,'air-'+id,c.code+' · '+(id==='boone'?'Charlotte airport':'Airport'),()=>FarmTowns.arrive(id==='boone'?'charlotte':id),'flights plane','air');
         add(city,'walk-'+id,'Airport footpath',()=>{FarmTowns.walk(id);FarmGame.visitPlace('town-walk');},'walk trail');
         add(city,'road-'+id,'Crossroads',()=>FarmTowns.walk(id),'junction roads');
@@ -154075,7 +154915,7 @@ window.FarmSpaceTime=(()=>{
     }
     const w=FarmOverworld.world();
     for(const p of w.byId.values()){
-      if(p.personal||p.id==='london-city'||p.id==='london-street')continue;
+      if(p.personal||p.id==='london-city')continue;
       const cityId=FarmTowns.cityFor(p.id)||(p.id.startsWith('exchange-')?'newyork':'');
       if(!cityId&&p.visit&&!FarmElsewhere.isArea(p.id))continue;
       let parent=entries.get(cityId);
@@ -154084,13 +154924,15 @@ window.FarmSpaceTime=(()=>{
         const key='district-'+p.district.id;
         parent=entries.get(key)||add(extras,key,p.district.label,null,p.district.terms,'region');
       }
-      const name=p.title.startsWith(parent.name+' · ')?p.title.slice(parent.name.length+3):p.title;
+      const name=p.id==='london-street'?'Westminster · Under the clock':
+        p.title.startsWith(parent.name+' · ')?p.title.slice(parent.name.length+3):p.title;
+      const trip=p.id==='london-street'||p.id==='london-river'?' Ramya 2023':'';
       add(parent,'place-'+p.id,name,()=>{
         const live=FarmOverworld.world().byId.get(p.id);
         if(!live)return toast('That door is closed at this time.');
         if(live.visit)return live.visit();
         FarmPage.open(live.id);
-      },p.label+' '+p.terms+' '+p.title);
+      },p.label+' '+p.terms+' '+p.title+trip);
     }
     for(const row of entries.values())row.children.sort((a,b)=>Number(!a.children.length)-Number(!b.children.length)||a.name.localeCompare(b.name));
     return {earth,entries};
