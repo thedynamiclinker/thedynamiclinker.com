@@ -25471,7 +25471,7 @@ window.FarmElsewhere=(()=>{
   };
   // Each new region supplies its own map, cast and interactions. A missing
   // region cannot accidentally handle an unrelated household or town target.
-  const regions={chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
+  const regions={mall:'FarmMall',chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
   function region(id){
     if(typeof id!=='string')return null;
     for(const name of Object.values(regions)){
@@ -122123,6 +122123,8 @@ window.FarmFood=(()=>{
     }
     for(const x of [22,159,369,500])stamp('tree',x,247,1);
     a.sign(260,231,'SIDE STREET',blue);
+    a.sign(496,148,'MALL',blue);
+    a.f([[504,152],[512,156],[504,160]],cream);r(492,155,13,3,cream);
     if(t.night)r(0,0,a.w,a.h,'#17204655');
   }
   function inside(a,id,t){
@@ -122153,6 +122155,8 @@ window.FarmFood=(()=>{
       x:w/2,y:h-18,dir:'down',arrival:spawn,hitbox:{x:w/2-39,y:h-36,w:78,h:34}});
     if(outdoor){
       row(a,t);
+      targets.push({kind:'portal',id:'food-mall',to:'food-mall',label:'Independence Mall',x:501,y:155,dir:'right',
+        arrival:{x:479,y:155},hitbox:{x:473,y:123,w:47,h:47}});
       for(const [key,s] of Object.entries(shops)){
         targets.push({kind:'portal',id:key,to:key,label:'Food · '+s.tag,x:s.x,y:132,dir:'up',arrival:{x:s.x,y:152},hitbox:{x:s.x-68,y:20,w:136,h:111}});
         blocks.push({key,x:s.x-66,y:88,w:132,h:33});
@@ -122238,6 +122242,1571 @@ window.FarmFood=(()=>{
   }
   function use(t){return t.shop?menu(t.shop):table(t.id.startsWith('patio'));}
   return {has,make,locals,meet,use,sign};
+})();
+
+;
+/* farm-mall.js */
+/* Independence Mall. Route targets, the pocket map and the storefronts all use
+   one directory. These are fictional stores and all mall prices use game coins. */
+'use strict';
+window.FarmMall=(()=>{
+  const stores={},wings={
+    'food-arcade':'Palm Arcade','food-atrium':'Clock Atrium',
+    'food-gallery':'Neon Gallery','food-plaza':'Garden Plaza'
+  };
+  function wing(id,rows){
+    for(const [key,sign,name] of rows)stores[key]={wing:id,sign,name};
+  }
+  wing('food-arcade',[
+    ['pants','MORE PANTS','Pants, Pants, Pants and More Pants'],
+    ['denim','STILL PANTS','I Can’t Believe It’s Still Pants'],
+    ['pretzel','PRETZELS','Auntie Knots']
+  ]);
+  wing('food-atrium',[
+    ['spencer','SPENCERS','Spencer’s'],
+    ['hats','JUST HATS','That Shop That Only Sells Hats'],
+    ['noble','ARISTOPANTS','Pants for the Modern Aristocrat']
+  ]);
+  wing('food-gallery',[
+    ['twist','TWIST','Hip and Groovy Pants with a Twist'],
+    ['pink','PINK','That Teen Underwear Store Owned by Epstein’s Friend'],
+    ['music','RECORDS','One More Record']
+  ]);
+  wing('food-plaza',[
+    ['cookie','COOKIE CAKE','The Really Big Cookie Cake Company'],
+    ['games','ARCADE','Last Quarter Arcade'],
+    ['books','BOOKS','Paperback Island']
+  ]);
+  const route=['food-mall',...Object.keys(wings),'food-court'];
+  const shop=id=>id?.startsWith('food-')&&Object.hasOwn(stores,id.slice(5));
+  const has=id=>route.includes(id)||shop(id);
+  function make(id,t){
+    if(id==='food-mall')return FarmMallFront.make(t);
+    if(id==='food-court')return FarmCourt.make(t);
+    return (shop(id)?FarmMallShops:FarmMallWings).make(id,t);
+  }
+  function locals(id,t,local){
+    if(id==='food-mall')return FarmMallFront.locals(t,local);
+    if(id==='food-court')return FarmCourt.locals(t,local);
+    return (shop(id)?FarmMallShops:FarmMallWings).locals(id,t,local);
+  }
+  const handler=o=>o.wing?FarmMallWings:o.store?FarmMallShops:o.court?FarmCourt:FarmMallFront;
+  const meet=(p,t)=>handler(p).meet(p,t),use=(o,t)=>handler(o).use(o,t);
+  function places(make){
+    return [make('food-mall','Entrance','citygate','Independence Mall','mall Wilmington fountain'),
+      ...Object.entries(wings).flatMap(([id,name])=>[
+        make(id,name,'street',name,'mall shopping Wilmington'),
+        ...Object.entries(stores).filter(([,s])=>s.wing===id).map(([k,s])=>
+          make('food-'+k,s.sign,'flat',s.name,'Independence Mall Wilmington '+name+' '+k+(k==='pink'?' lingerie ribbons pajamas':'')))
+      ]),
+      make('food-court','Food court','diner','Independence Mall · Food court','Wilmington Italian Eat pizza boba teriyaki café sweet tea')];
+  }
+  return {stores,route,has,make,locals,meet,use,places};
+})();
+
+;
+/* farm-mall-front.js */
+/* Wilmington, outside the food court. The broad tiled walkway runs all
+   the way from the crossing to the glass doors, even on a busy afternoon. */
+'use strict';
+window.FarmMallFront=(()=>{
+  const {show,text,canvas,animate,get,set}=FarmPage;
+  const w=400,h=268,mid=200;
+  const ink='#302236',plum='#5c3240',brick='#b6553f',clay='#e48859',sun='#ffca64',
+    cream='#fff2cd',stone='#edc498',sand='#cc8f68',cocoa='#8f4941',teal='#297276',
+    pine='#154d50',sea='#4ebec6',foam='#bbf3e2',sky='#93d8f5',blue='#345777',rose='#df4462';
+  const noise=(x,y)=>FarmArt.noise(x,y);
+  const aKit=(width,height)=>FarmPlacesArt.kit(Object.assign(document.createElement('canvas'),{width,height}));
+  const leave=['Step away',()=>closeModal(),'leave'];
+
+  function brickwork(a,x,y,width,height){
+    const {r,box}=a;
+    box(x,y,width,height,brick,plum,clay);
+    for(let i=1;i<height-2;i+=4){
+      r(x+1,y+i,width-2,1,cocoa);
+      for(let j=1+(i%8<4?5:0);j<width-10;j+=11){
+        const q=noise(x+j,y+i);
+        r(x+j,y+i,1,4,cocoa);
+        if(q%5<3)r(x+j+1,y+i+1,10,1,[clay,'#db6b4c','#ce5c45'][q%3]);
+        if(q%11===1)r(x+j+1,y+i+2,10,2,'#93403c');
+      }
+    }
+  }
+  function arch(a,t){
+    const {r,e,line,box}=a;
+    // A red brick arch, pale stone voussoirs and a fan of reflected sky.
+    for(const [radius,c] of [[59,ink],[58,stone],[56,cream],[55,brick],[50,plum],[48,stone],[46,ink],[45,t.night?'#204069':'#4c91ac']])
+      e(mid,76,radius,radius,c);
+    for(let j=0;j<23;j++){
+      const q=(j+1)*Math.PI/24,s=Math.sin(q),c=Math.cos(q);
+      line(mid+50*c,76-50*s,mid+55*c,76-55*s,cocoa);
+      if(j%2===1)line(mid,76,mid+46*c,76-46*s,ink,2);
+    }
+    for(let i=-40;i<=40;i++){
+      const y=76-Math.sqrt(45**2-i*i);
+      r(mid+i,y,1,2,i>0?'#487f9b':'#79bdc8');
+    }
+    for(let y=37;y<=57;y+=9){
+      const half=Math.floor(Math.sqrt(45**2-(76-y)**2));
+      r(mid-half,y,2*half,2,ink);r(mid-half,y,2*half,1,'#9fb8b4');
+    }
+    r(199,31,3,32,cream);box(195,18,11,10,stone,plum,cream);
+    r(197,24,7,3,cream);r(199,18,3,8,sand);
+  }
+  function entrance(a,t){
+    const {r,box,e,f,line,text}=a;
+    brickwork(a,111,50,178,96);
+    arch(a,t);
+    // A glazed wall behind the pillars and an inset, lit porch.
+    box(135,77,131,67,plum,ink,cream);
+    for(let j=0;j<10;j++){
+      const x=136+13*j;
+      box(x,84,13,58,t.night?'#bf7148':'#3f748e',ink);
+      r(x+1,85,11,8,t.night?sun:sky);r(x+1,93,11,1,pine);
+      r(x+4,100+j%3*4,4,31,t.night?stone:teal);
+      r(x+1,134,11,7,'#243755');r(x+1,85,1,50,'#fffbe274');
+      if(j%3===0)f([[x+2,94],[x+11,94],[x+6,111],[x+2,111]],'#fffbe238');
+    }
+    for(const x of [130,270]){
+      box(x-12,64,25,83,stone,plum,cream);
+      r(x-10,78,3,60,cream);r(x+5,79,6,61,sand);
+      for(let i=84;i<142;i+=9)r(x-11,i,23,1,sand);
+      box(x-14,134,29,13,sand,plum,cream);r(x-12,137,24,7,stone);
+      r(x-2,92,5,25,plum);
+      box(x-5,94,11,17,cream,ink,sun);
+      r(x-3,96,7,13,t.night?sun:stone);r(x,96,1,13,cream);
+      if(t.night)e(x,103,15,20,'#fff09042');
+    }
+    // A deep teal steel canopy, little recessed bulbs and an enamel band.
+    f([[119,78],[281,78],[291,91],[109,91]],pine);
+    for(let j=0;j<=17;j++)line(120+9.3*j,79,111+10.5*j,90,teal,2);
+    box(106,89,189,6,teal,ink,'#77d1cd');
+    for(let i=115;i<292;i+=10)r(i,94,3,2,t.night?cream:sun);
+    box(108,52,185,30,sand,plum,cream);
+    box(111,54,179,25,pine,ink,'#42978e');
+    box(114,57,173,19,pine,stone);
+    for(const [y,c] of [[64,ink],[62,t.night?'#fff6b7':cream]])text(mid,y,'INDEPENDENCE MALL',c,2);
+    box(164,95,73,10,ink,pine,sun);text(mid,98,'ARCADE',cream);
+    r(167,105,66,38,ink);r(168,108,64,32,t.night?sun:sand);
+    for(const x of [169,224]){
+      box(x,108,8,22,plum,cocoa,rose);r(x,115,8,3,stone);
+    }
+    box(158,141,85,4,stone,plum,cream);
+    for(let i=0;i<3;i++)box(151-4*i,145+3*i,99+8*i,4,stone,cocoa,cream);
+  }
+  function glass(p,n,night){
+    const {rect:r,poly:f}=p;
+    const open=Math.round(12*Math.max(0,Math.sin(n*1.42)-.12));
+    for(const side of [-1,1]){
+      for(let leaf=0;leaf<=1;leaf++){
+        const x=mid+side*(leaf?22:7+open)-7;
+        r(x,106,15,35,ink);r(x+1,107,13,31,night?'#56717c':'#458ca2');
+        r(x+1,107,2,31,night?stone:foam);r(x+3,108,10,11,night?'#82a5a4':'#8ec9d9');
+        f([[x+6,108],[x+11,108],[x+4,119],[x+3,119]],'#eefecb7d');
+        r(x,126,14,2,ink);r(x+3,126,9,1,sun);r(x+3,136,10,2,teal);
+      }
+    }
+  }
+  function dress(a,x,y,col,trim){
+    const {r,e,f}=a;
+    r(x-3,y-19,2,16,stone);r(x+2,y-19,2,16,stone);
+    r(x-5,y-3,5,2,ink);r(x+1,y-3,5,2,ink);r(x-7,y-1,15,2,cocoa);
+    e(x,y-33,4,5,cream);r(x-2,y-30,5,5,stone);
+    f([[x-3,y-29],[x-8,y-26],[x-9,y-20],[x-5,y-20],[x-3,y-22],[x-6,y-12],
+       [x+7,y-12],[x+4,y-22],[x+6,y-20],[x+9,y-20],[x+8,y-26],[x+3,y-29]],col);
+    r(x-5,y-14,11,2,trim);r(x-3,y-27,6,2,trim);r(x+2,y-23,1,8,'#fffac488');
+    r(x-7,y-35,14,2,col);r(x-4,y-38,8,4,col);r(x-4,y-36,8,1,trim);
+  }
+  function shoe(a,x,y,col){
+    const {r,f}=a;
+    f([[x-9,y-10],[x-3,y-10],[x+1,y-5],[x+10,y-4],[x+11,y],[x-9,y]],col);
+    r(x-9,y-1,20,2,cream);r(x-9,y+1,20,1,plum);
+    r(x-8,y-8,3,3,cream);r(x-4,y-7,4,1,sun);r(x-3,y-5,5,1,cream);
+  }
+  function showcase(a,x,right,t){
+    const {r,box,f,e}=a;
+    box(x-46,78,93,61,ink,plum,stone);r(x-44,83,89,51,t.night?'#804149':'#315e75');
+    for(const u of [-28,0,28]){
+      f([[x+u-3,83],[x+u+3,83],[x+u+17,132],[x+u-17,132]],t.night?'#ffd46766':'#81d4ca63');
+      r(x+u-3,84,6,2,cream);
+    }
+    if(right){
+      for(const j of [-1,0,1]){
+        for(let i=0;i<2;i++){
+          const v=108+i*19;
+          r(x+j*27-11,v,23,3,plum);r(x+j*27-11,v,23,1,stone);
+          shoe(a,x+j*27,v-2,[[rose,blue,teal],[teal,clay,rose]][i][j+1]);
+        }
+      }
+    }else{
+      dress(a,x-27,131,rose,sun);dress(a,x,131,pine,foam);dress(a,x+27,131,sun,brick);
+    }
+    for(const u of [-41,-34,8,28])f([[x+u,84],[x+u+7,84],[x+u-4,130],[x+u-6,130]],'#fff9c92b');
+    for(const u of [-42,-14,14,42]){r(x+u-1,82,3,53,ink);r(x+u-1,82,1,52,stone);}
+    box(x-46,135,93,7,sand,plum,cream);
+    box(x-44,66,89,17,right?blue:plum,ink,sun);
+    a.text(x,72,right?'SHOES':'COASTAL',cream);
+    for(let i=0;i<13;i++){
+      const color=i%2?cream:right?teal:rose;
+      r(x-45+7*i,79,7,9,color);e(x-42+7*i,88,3,2,color);
+    }
+  }
+  function front(a,t){
+    const {box,r,e,line}=a;
+    a.horizon(76,t.night);
+    for(let x=-12;x<=419;x+=18)a.stamp('tree',x,81+noise(x,2)%9,1);
+    if(t.night)r(0,36,w,36,'#20214775');
+    for(const x of [-4,272]){
+      brickwork(a,x,62,132,82);
+      box(x,56,132,7,stone,plum,cream);r(x+1,64,130,2,cocoa);
+      for(let i=0;i<4;i++)r(x+7+i*32,58,1,5,sand);
+    }
+    r(0,140,w,95,t.night?'#846863':'#c99476');
+    for(let y=142;y<=235;y+=9)for(let i=-12;i<w;i+=20){
+      const x=i+(y%2)*10;
+      r(x+1,y,19,8,(t.night?['#99796a','#866378','#977065']:['#ebb785','#f0c594','#f1c091'])[noise(i,y)%3]);
+      if(noise(i,2*y)%6===1)r(x+3,y+4,4,1,'#7841392a');
+    }
+    for(const x of [154,245]){
+      r(x,144,2,96,cocoa);r(x+3,144,2,96,cream);
+      for(let y=146;y<240;y+=8)r(x-3,y,3,4,brick);
+    }
+    r(0,142,w,9,'#4c233947');
+    entrance(a,t);
+    showcase(a,59,false,t);showcase(a,341,true,t);
+    for(const x of [107,292]){
+      box(x-3,73,7,72,stone,plum,cream);
+      r(x,31,2,42,ink);e(x,31,2,2,sun);
+    }
+    for(const x of [12,387]){
+      a.stamp('tree',x,148,1);
+      box(x-13,140,27,9,brick,plum,stone);
+    }
+    for(const x of [35,365]){
+      e(x,222,34,8,'#53273973');
+      box(x-31,204,63,16,cocoa,plum,stone);
+      for(let i=0;i<6;i++){
+        e(x-25+i*10,204,9,6,pine);e(x-25+i*10,201,8,4,i%2?'#65a043':'#8fbd57');
+        for(let j=0;j<4;j++)r(x-28+i*10+j*2,197+noise(i,j)%8,2,2,[rose,sun,cream][(i+j)%3]);
+      }
+      r(x-2,145,5,63,ink);r(x-1,145,1,62,stone);
+      box(x-6,147,13,15,t.night?sun:cream,ink,stone);
+      for(const u of [-3,0,3])r(x+u,148,1,13,cocoa);
+      r(x-7,147,15,2,plum);e(x,144,4,3,ink);r(x,137,1,6,ink);
+      if(t.night)e(x,153,20,20,'#ffe98538');
+    }
+    box(0,234,w,6,stone,plum,cream);r(0,240,w,28,'#55526a');
+    for(let i=0;i<5;i++)r(174+11*i,242,8,25,'#fff7c6');
+    for(const x of [50,311]){
+      r(x-13,248,65,3,sun);r(x-13,260,65,3,sun);
+    }
+    box(177,237,47,16,pine,ink,cream);a.text(mid,242,'FOOD ROW',cream);
+    for(let i=0;i<4;i++)r(mid-6+i*2,256+i*2,13-i*4,2,sun);
+    if(t.night){
+      r(0,55,w,213,'#20194731');
+      text(mid,62,'INDEPENDENCE MALL','#fff5a8',2);
+      for(const x of [59,341]){
+        for(let u=-28;u<=28;u+=28)e(x+u,104,13,18,'#ffca5f27');
+        for(let u=-28;u<=28;u+=28)r(x+u-2,92,5,2,cream);
+      }
+      for(const x of [35,365])e(x,208,30,14,'#ffc58424');
+      for(const x of [141,181,221,261])e(x,147,24,10,'#ffdb8423');
+    }
+  }
+  function directory(a){
+    const {r,e,box}=a;
+    e(93,217,24,5,'#4d213956');
+    for(const x of [85,101])box(x-2,193,5,25,teal,ink,foam);
+    box(73,179,41,29,pine,ink,foam);box(76,188,35,17,cream,sand);
+    a.text(93,182,'MAP');
+    for(const [u,v,c] of [[81,190,rose],[98,190,blue],[85,198,teal],[98,198,clay]])r(u,v,8,5,c);
+    e(93,196,2,2,brick);r(93,195,1,1,sun);
+  }
+  function basin(a,t){
+    const {r,e,box}=a;
+    e(305,212,35,12,'#552c4555');e(305,207,33,12,ink);e(305,205,32,12,cocoa);
+    for(let i=-3;i<4;i++)r(305+i*8,209,1,7-Math.floor(i*i*.45),plum);
+    e(305,202,33,12,sand);e(305,200,33,12,cream);
+    e(305,200,30,10,pine);e(305,201,29,8,t.night?'#457a9c':sea);
+    for(let i=0;i<7;i++)r(281+i*7,201+noise(i,19)%6,2,1,sun);
+    e(305,201,9,4,teal);box(302,187,7,14,stone,cocoa,cream);
+    e(305,189,10,4,sand);e(305,187,11,3,cream);e(305,187,9,2,sea);
+  }
+  function water(p,n){
+    const {rect:r,ellipse:e}=p;
+    for(const side of [-1,1]){
+      for(let j=0;j<35;j++){
+        const f=j/35,x=305+side*(6+16*f),y=187-13*f+28*f*f;
+        r(x,y,2,2,(j+Math.floor(n*34))%21<7?cream:foam);
+      }
+      e(305+side*22,202,4,1,foam);
+      for(let i=0;i<5;i++){
+        const q=(n*2+i*.26)%1;
+        r(305+side*(22+i-2),201-4*Math.sin(q*Math.PI),1,2,cream);
+      }
+      const v=175+Math.sin(n*3);
+      r(305+side,v,2,187-v,foam);e(305+side*2,v,2,2,cream);
+    }
+  }
+  function flag(p,x,n,night){
+    const {rect:r}=p;
+    for(let j=0;j<22;j++){
+      const y=Math.round(34+Math.sin(j*.3-n*3)*j*.14);
+      r(x+j,y,1,12,night?brick:rose);
+      for(let i=0;i<6;i++)r(x+j,y+2*i,1,1,cream);
+      if(j<10){
+        r(x+j,y,1,7,blue);
+        if(j%3===1)for(let v=1;v<7;v+=3)r(x+j,y+v,1,1,cream);
+      }
+    }
+  }
+  function make(t){
+    const a=aKit(w,h),decor=aKit(w,h);front(a,t);
+    directory(decor);basin(decor,t);
+    const spawn={x:200,y:219};
+    const targets=[
+      {kind:'portal',id:'exit',to:'food-row',dir:'down',label:'Back to Food Row',x:200,y:253,
+       hitbox:{x:167,y:232,w:67,h:35},arrival:spawn},
+      {kind:'portal',id:'court',to:'food-arcade',dir:'up',label:'Enter Independence Mall',x:200,y:157,
+       hitbox:{x:114,y:17,w:173,h:142},arrival:{x:200,y:181}}
+    ];
+    const look=(id,label,x,y,u,v,w,h)=>targets.push({kind:'look',id,mall:true,label,x,y,hitbox:{x:u,y:v,w,h}});
+    look('display','The shop window',59,153,13,66,93,79);
+    look('trainers','Window of sneakers',341,153,295,66,93,79);
+    look('directory','Mall directory',93,226,71,177,45,42);
+    look('fountain','Wishing fountain',305,228,272,168,65,53);
+    const blocks=[
+      {key:'directory',x:73,y:203,w:41,h:15},
+      {key:'fountain',x:273,y:191,w:64,h:27},
+      ...[4,334].map(x=>({key:'flowers',x,y:201,w:62,h:19}))
+    ];
+    const seats=[{x:129,y:194,face:'left',fixed:true},
+      {x:242,y:183,path:[{x:241,y:182},{x:326,y:171},{x:289,y:168}]}];
+    const moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return {name:'Independence Mall · Wilmington',w,h,spawn,targets,blocks,spots:{},seats,
+      bounds:{x:11,y:149,w:w-22,h:110},
+      paint(d,p,n,now,sprites,player){
+        d.drawImage(a.d.canvas,0,0);
+        if(!moving)n=0;
+        const foreground=()=>{d.drawImage(decor.d.canvas,0,0);water(p,n);};
+        if(sprites)sprites.push({y:219,draw:foreground});else foreground();
+        const atDoor=player&&Math.abs(player.x-mid)<25&&player.y<181;
+        glass(p,atDoor?1:n,t.night);
+        for(const x of [108,293])flag(p,x,n,t.night);
+        for(let i=0;i<6;i++){
+          const x=135+26*i;
+          p.rect(x,94,3,2,cream);
+          if(t.night)p.ellipse(x+1,96,6,5,'#ffef9d37');
+        }
+        if(t.night){
+          for(const x of [37,364])p.ellipse(x,153,11,11,'#fff5a63d');
+        }else if(moving){
+          const x=Math.floor((n*14)%510)-35,y=20+Math.sin(n*.9)*4;
+          for(let i=0;i<2;i++){
+            const u=x-i*12,v=y+i*5,dy=Math.round(Math.sin(n*6+i)*2);
+            p.rect(u,v,3,1,ink);p.rect(u-2,v+dy,2,1,ink);p.rect(u+3,v+dy,2,1,ink);
+          }
+        }
+      }};
+  }
+  function locals(t,local){
+    return [
+      {...local('mall-greeter','Jo',57,'Female',8,{hair:8,glasses:1,shirtColor:teal}),mall:true,
+        line:'I told my granddaughter to meet me by the fountain. She said, “Which side?” She’s been here before.',stop:'directory'},
+      {...local('mall-runner','Theo',20,'Male',4,{hair:3,shirtColor:brick}),mall:true,
+        line:t.night?'I can see the shoes better after dark. In the daytime I mostly see my own face.':'I’m waiting for the red pair to go on sale. I check on them every Tuesday.',stop:'trainers'}
+    ];
+  }
+  function meet(p,t){
+    return show(p.name,'<div class="life-speaker">'+avatar(p,'life-portrait')+'<div><b>'+esc(p.name)+'</b>'+text(p.line)+'</div></div>',
+      [[p.stop==='directory'?'Check the map':'Show me the shoes',()=>use({id:p.stop},t),p.stop],leave],'talk');
+  }
+  function use(target,t){
+    const id=target.id,night=t.night;
+    if(id==='directory')return FarmPage.scene('You are here',[
+      'The little red dot sits between a blue fountain and a rack of summer dresses.',
+      'The glass doors lead into the shopping arcade. Keep walking inside for the food court. The striped crossing leads back to Food Row.'
+    ],[leave]);
+    if(id==='fountain'){
+      const chosen=get('mallWish','');
+      const wish=(s)=>{set('mallWish',s);use(target,t);};
+      const root=show('The wishing fountain',canvas(150,55,'Water falling into the tiled basin')+
+        text(chosen?'Your wish for '+chosen+' is still here. The water breaks the reflection into little gold squares.':
+          'A sign on the rim says, “No coins, please.” You can still close your eyes and make a wish.'),
+        chosen?[['Make another wish',()=>wish(''),'clear'],leave]:
+        [['A long summer',()=>wish('a long summer'),'summer'],['A full table',()=>wish('a full table'),'table'],leave]);
+      animate(root,(p,n,d)=>{
+        d.save();d.translate(-230,-169);
+        const a=FarmPlacesArt.kit(d.canvas);a.r(230,169,150,55,night?blue:sand);
+        basin(a,t);water(p,n*.1);d.restore();
+      },matchMedia('(prefers-reduced-motion: reduce)').matches?0:110);
+      return;
+    }
+    const shoes=id==='trainers',collection=shoes?'mallShoes':'mallCoat';
+    const i=get(collection,0)%3,palette=shoes?[rose,blue,teal]:[rose,teal,sun];
+    const root=show(shoes?'The pair in the window':'By the glass',canvas(140,52,shoes?'Sneakers on display':'A dress and matching hat')+
+      text(shoes?'The shop has three colors in your size. Try a pair against your reflection.':
+        'Stand very still. In the reflection you can wear the dress and the matching hat.'),
+      [['Try the next color',()=>{set(collection,(i+1)%3);use(target,t);},'switch'],leave]);
+    const a=FarmPlacesArt.kit(root.querySelector('canvas'));
+    a.r(0,0,140,52,night?plum:blue);
+    for(let j=0;j<3;j++){
+      const x=28+j*42;
+      a.box(x-19,3,39,46,j===i?pine:ink,j===i?sun:teal);
+      if(shoes){shoe(a,x-3,25,palette[j]);shoe(a,x+3,35,palette[j]);}
+      else dress(a,x,44,palette[j],cream);
+    }
+  }
+  return {make,locals,meet,use};
+})();
+
+;
+/* farm-mall-wings.js */
+/* Long, continuous interior promenades. Doors are really at the ends of
+   each wing, so switching rooms never skips the shop windows in between. */
+'use strict';
+window.FarmMallWings=(()=>{
+  const {show,text,canvas,animate,get,set}=FarmPage;
+  const {noise}=FarmArt;
+  const ink='#31233b',wood='#8f4736',red='#cb3942',orange='#ef7946',gold='#ffbc51',
+    cream='#fff1bd',white='#fff7dc',navy='#244662',lagoon='#248887',mint='#6cdbbe',
+    green='#33724a',lime='#9dc451',violet='#694276',pink='#f66191',cherry='#9c3458';
+  const wings={
+    'food-arcade':{name:'Palm Arcade',stop:'Wishing fountain',keys:['pants','denim','pretzel'],
+      trim:lagoon,bands:mint,stone:'#e6ccac',light:'#ffebbb',tile:'#eda286',dark:'#a45748',host:'Cleo',line:'My brother aims for the big shell. I aim for the little one. You get two wishes that way.'},
+    'food-atrium':{name:'Clock Atrium',stop:'The clockwork band',keys:['spencer','hats','noble'],
+      trim:'#943946',bands:'#ffad65',stone:'#e9b183',light:'#ffe4a4',tile:'#bb6b57',dark:'#894039',host:'Hugh',line:'The little brass band is supposed to come out on the hour. There’s a button round the back for impatient people.'},
+    'food-gallery':{name:'Neon Gallery',stop:'The photo booth',keys:['twist','pink','music'],
+      trim:violet,bands:'#ef84b2',stone:'#b4b2d1',light:'#f1dddb',tile:'#9083b8',dark:'#53487b',host:'June',line:'Four pictures. In the first one I’m always blinking. In the last one I’m trying not to blink.'},
+    'food-plaza':{name:'Garden Plaza',stop:'Indoor koi pond',keys:['cookie','games','books'],
+      trim:'#296350',bands:'#acd55e',stone:'#d4cb90',light:'#fff0b3',tile:'#a7b66c',dark:'#556752',host:'Al',line:'The big orange one likes to hide under the lily pad. Watch what happens when you take out the food.'}
+  };
+  const route=['food-mall',...Object.keys(wings),'food-court'];
+  const name=id=>wings[id]?.name||(id==='food-mall'?'Mall entrance':'Food court');
+  const has=id=>Object.hasOwn(wings,id);
+  const leave=['Walk on',()=>closeModal(),'leave'];
+  const walk=(x,y,u,v)=>({x,y,path:[{x,y},{x:u,y:v}]});
+  const W=824,H=262;
+  function make(id,t){
+    const i=route.indexOf(id),wing=wings[id],targets=[],blocks=[],seats=[],spots={};
+    const surface=Object.assign(document.createElement('canvas'),{width:W,height:H});
+    const a=FarmPlacesArt.kit(surface);
+    const back=route[i-1],next=route[i+1],main=i%2?280:544,side=W-main;
+    hall(a,wing,t,i);
+    for(const [index,key] of wing.keys.entries()){
+      const x=[150,412,674][index],item=FarmMall.stores[key],to='food-'+key;
+      shop(a,x,key,item.sign);
+      targets.push({kind:'portal',mall:true,id:to,to,label:item.name,dir:'up',x,y:147,
+        hitbox:{x:x-85,y:40,w:170,h:108},arrival:{x,y:170}});
+      seats.push(walk(x-46,171,x+47,171));
+      for(const dx of [-95,95])planter(a,x+dx,139,wing);
+    }
+    for(const left of [true,false]){
+      const x=left?17:W-17,to=left?back:next;
+      end(a,left,name(to),wing);
+      targets.push({kind:'portal',mall:true,id:left?'exit':'next',to,label:name(to),dir:left?'left':'right',x,y:195,
+        hitbox:{x:left?0:W-58,y:151,w:58,h:86},arrival:{x:left?48:W-48,y:195}});
+    }
+    centerpiece(a,main,i,t,wing);
+    bank(a,side,wing,i);
+    targets.push({kind:'look',id:'mall-stop',mall:true,wing:id,label:wing.stop,x:main,y:157,
+      hitbox:{x:main-32,y:39,w:64,h:121}});
+    targets.push({kind:'look',id:'mall-directory',mall:true,wing:id,label:'Mall directory',x:side,y:155,
+      hitbox:{x:side-31,y:76,w:62,h:81}});
+    seats.push({x:main+35,y:183,face:'left',fixed:true});
+    seats.push(walk(104,215,351,215),walk(718,209,495,209));
+    for(const x of [154,412,670]){
+      lounge(a,x,wing,i);
+      blocks.push({key:'seat-'+x,x:x-56,y:237,w:112,h:20});
+    }
+    return {name:wing.name,w:W,h:H,targets,blocks,seats,spots,bounds:{x:8,y:144,w:W-16,h:106},
+      spawn:targets.find(q=>q.id==='exit').arrival,
+      paint(d,p,n){
+        d.drawImage(surface,0,0);moving(p,main,i,n,false);
+        for(const x of [150,412,674]){
+          for(let j=0;j<3;j++){
+            const k=(n*19+j*51)%160;
+            if(k<5)shine(p,x-72+j*66,76+((x+j*15)%29),k);
+          }
+        }
+        for(const left of [true,false]){
+          const x=left?21:W-21;
+          arrows(p,x,196,left? -1:1,n,wing);
+        }
+      }};
+  }
+  const passers=[
+    ['Ira','Male',26,'I came in for a pair of pants. Now I’ve seen so many I can’t remember what size I am.'],
+    ['Robin','Female',54,'When I say meet by the pretzels, ask me which pretzels. I learned this the hard way.'],
+    ['Evan','Male',15,'My sister’s in the record store. She can spend an hour on one letter.'],
+    ['Val','Female',68,'We do two lengths of the mall before lunch. Plenty of shade and lots to look at.'],
+    ['Ren','Female',31,'If you stand on the green diamonds you can see your shoes in the skylight.'],
+    ['Ray','Male',42,'I told the kids they each get one cookie. I should’ve looked at the size of them first.'],
+    ['Fran','Female',24,'There’s a receipt in my pocket for something I bought here in seventh grade.'],
+    ['Otis','Male',37,'I’ve been carrying the same shopping bag all day. It’s just my lunch.']
+  ];
+  function locals(id,t,local){
+    const wing=wings[id],index=route.indexOf(id)-1;
+    return Array.from({length:6},(_,j)=>{
+      const guide=j===3;
+      const [name,sex,age,line]=guide?[wing.host,index%2?'Male':'Female',26+index*9,wing.line]:passers[(index*2+j)%passers.length];
+      const look=index*6+j;
+      return {...local('mall-'+index+'-'+j,name,age,sex,look%10,{
+        shirtColor:guide?wing.trim:[cherry,navy,lagoon,orange,violet,green][j],hat:j===4?2:0,hatColor:red,
+        glasses:j===5?1:0,hair:sex==='Female'?[9,20,8][look%3]:[3,2,7][look%3],facial:0,
+        skin:['#bf7755','#f1b183','#955239','#f3b675','#ba714c'][look%5]}),
+        mall:true,wing:id,guide,line};
+    });
+  }
+  function meet(p,t){
+    return show(p.name,'<div class="life-speaker">'+avatar(p,'life-portrait')+'<div><b>'+esc(p.name)+'</b>'+text(p.line)+'</div></div>',
+      [p.guide&&[wings[p.wing].stop,()=>showStop(p.wing),'landmark'],['Where are the shops?',()=>directory(p.wing),'directory'],leave],'talk');
+  }
+  function hall(a,wing,t,i){
+    const {r,e,f,box,line,w,h}=a;
+    const {trim,bands,stone,light,tile,dark}=wing;
+    // A continuous pitched skylight, with daylight high on the glass.
+    a.fade(0,44,t.night?['#1d2c50','#2f4671','#60719a']:['#4aaed8','#83d8e1','#bcebdc']);
+    for(let x=-18;x<w;x+=69){
+      if(t.night){for(let j=0;j<11;j++)r(x+noise(x,j)%60,noise(x+1,j)%34,1,1,white);}
+      else{e(x+23,15,20,2,cream);e(x+16,13,8,4,white);}
+      const u=x+35;
+      f([[x,0],[x+19,0],[u-1,35],[u-21,35]],'#ffffe142');
+      line(x,0,u,35,navy,3);line(x+1,1,u+1,34,cream);
+      line(x+69,0,u,35,navy,3);line(x+68,0,u-1,35,cream);
+    }
+    box(0,2,w,5,trim,ink,bands);r(0,26,w,115,stone);box(0,26,w,8,trim,ink,bands);
+    for(let x=0;x<w;x+=13){r(x,33,2,103,dark);r(x+2,33,3,103,light);}
+    box(0,129,w,12,dark,ink,bands);
+    r(0,140,w,h-140,dark);
+    for(let y=140;y<h;y+=12){
+      for(let x=0;x<w;x+=26){
+        const shine=((y-140)/12+x/26)%2;
+        r(x,y,25,11,shine?stone:light);
+        r(x,y,25,1,cream);
+        if(y===176||y===212){
+          r(x,y,25,11,tile);
+          f([[x+6,y+5],[x+12,y+1],[x+18,y+5],[x+12,y+10]],trim);
+          r(x+10,y+4,4,2,light);
+        }
+      }
+    }
+    for(let x=0;x<w;x+=97)f([[x,141],[x+27,141],[x-6,256],[x-33,256]],'#ffffdd2e');
+    for(let x=18;x<w;x+=132){
+      r(x-1,12,3,20,ink);box(x-15,31,31,8,trim,ink,gold);box(x-11,37,23,8,white,dark,gold);
+      r(x-8,41,17,2,cream);
+    }
+    for(const x of [13,w-14]){
+      box(x-11,32,23,108,trim,ink,bands);
+      for(let j=0;j<4;j++)r(x-7+j*4,35,2,100,bands);
+      box(x-13,37,27,10,dark,ink,light);box(x-13,123,27,15,dark,ink,light);
+    }
+  }
+  function planter(a,x,y,wing,big=false){
+    const {r,e,f,line}=a;
+    const size=big?13:9;
+    e(x,y,size+3,3,'#2a1c375c');
+    f([[x-size,y-15],[x+size,y-15],[x+size-3,y],[x-size+3,y]],ink);
+    f([[x-size+1,y-14],[x+size-1,y-14],[x+size-4,y-2],[x-size+4,y-2]],wing.trim);
+    a.box(x-size-1,y-16,2*size+2,6,wing.bands,ink,cream);
+    for(let j=-2;j<=2;j++){
+      const v=y-15,k=big?15:9,u=x+j*(big?7:4);
+      f([[x,v],[u-3,v-k],[u,v-k-7+2*Math.abs(j)],[u+5,v-k+1]],green);
+      line(x,v,u,v-k-2,lime);
+      r(u-1,v-k-3,3,2,j%2?gold:cream);
+    }
+  }
+  function lounge(a,x,wing,i){
+    const {box,r,e}=a;
+    e(x,247,53,6,'#65284644');
+    for(let dx of [-26,21])box(x+dx,231,6,17,wood);
+    for(let j=0;j<3;j++)box(x-29,223+j*5,58,6,wing.dark,ink,wing.light);
+    box(x-32,237,64,5,wing.trim,ink,wing.bands);
+    for(const dx of [-44,44])planter(a,x+dx,248,wing,true);
+    if(i===3){
+      r(x-5,233,9,5,cream);r(x-1,233,1,5,wood);
+    }
+  }
+  function end(a,left,title,wing){
+    const {box,r}=a,x=left?36:W-36;
+    const words=title.toUpperCase();
+    box(x-34,151,69,18,wing.trim,ink,wing.bands);a.text(x,158,words);
+    box(x-2,141,5,11,wing.dark,ink,wing.light);
+    for(let i=0;i<5;i++)r(left?0:W-5,179+i*7,5,5,wing.trim);
+  }
+  function arrows(p,x,y,s,n,wing){
+    for(let j=0;j<3;j++){
+      const u=x+(j-1)*s*11,c=(Math.floor(n*3)%3===j)?gold:cream;
+      const points=[[u-4*s,y-9],[u+5*s,y],[u-4*s,y+9],[u-9*s,y+9],[u,y],[u-9*s,y-9]];
+      p.poly(points.map(([a,b])=>[a,b+2]),wing.dark);p.poly(points,c);
+    }
+  }
+  function bank(a,x,wing,index){
+    const {box,r,e}=a;
+    // The directory shows the relative position of this wing, even at
+    // phone scale. Touching it opens the full list of storefronts.
+    e(x,143,27,5,'#3c294240');box(x-18,89,36,55,wing.dark,ink,cream);
+    box(x-28,80,56,52,wing.trim,ink,wing.bands);a.text(x,86,'MALL MAP');
+    box(x-24,95,48,32,cream);
+    for(let j=0;j<4;j++){
+      const u=x-19+j*10;
+      r(u,100,8,8,wing.trim);r(u,113,8,8,wing.trim);
+      if(index-1===j){r(u-1,99,10,10,red);r(u+2,102,4,4,gold);e(u+4,110,2,2,red);}
+    }
+    for(const j of [-1,1]){r(x+j*16,135,2,6,gold);}
+  }
+  const themes={
+    pants:['#a83c34','#ffc967','#d8ae78'],denim:['#173860','#75bdb7','#8e6849'],
+    pretzel:['#824125','#ffc74e','#d08d4b'],spencer:['#33233f','#ff8838','#764790'],
+    hats:['#266668','#faae58','#aa7145'],noble:['#55334c','#fdc465','#cd854b'],
+    twist:['#254975','#fff297','#79bac1'],pink:['#201726','#fa76ae','#ee89b7'],
+    music:['#4f2265','#81e0dc','#a95579'],cookie:['#9d3d38','#ffd78c','#d25951'],
+    games:['#201f48','#6de9cb','#88459c'],books:['#31523d','#f8c170','#a66f45']
+  };
+  function trousers(a,x,y,col,trim){
+    const {r,box,f}=a;
+    f([[x-10,y-25],[x+9,y-25],[x+11,y],[x+2,y],[x,y-15],[x-2,y],[x-11,y]],ink);
+    f([[x-9,y-23],[x+8,y-23],[x+10,y-1],[x+3,y-1],[x,y-17],[x-3,y-1],[x-10,y-1]],col);
+    box(x-10,y-25,20,5,trim,ink);r(x-1,y-24,3,3,gold);
+    for(const dx of [-8,3]){r(x+dx,y-19,5,4,trim);r(x+dx,y-19,5,1,cream);}
+    r(x-9,y-4,6,1,cream);r(x+4,y-4,6,1,cream);
+  }
+  function pretzel(a,x,y,size=1){
+    const {line,e}=a;
+    for(const [radius,col] of [[6,ink],[5,'#b45526'],[3,gold]]){
+      const shape=[[-10,7],[4,-8],[9,-9],[13,-5],[13,1],[9,7],[3,9],[-3,9],[-9,7],[-13,1],[-13,-5],[-9,-9],[-4,-8],[10,7]];
+      for(let i=0;i<shape.length-1;i++){
+        const [u,v]=shape[i],[s,t]=shape[i+1],d=Math.floor(radius/2);
+        line(x+u*size-d,y+v*size-d,x+s*size-d,y+t*size-d,col,radius);
+      }
+    }
+    for(let i=-2;i<3;i++)e(x+i*4,y+8-Math.abs(i),1,1,white);
+  }
+  function disc(a,x,y,col){
+    a.e(x,y,12,12,ink);a.e(x,y,9,9,'#4d345d');a.e(x,y,8,8,ink);
+    a.e(x,y,5,5,col);a.e(x,y,2,2,cream);a.r(x+5,y-7,3,1,mint);a.r(x-9,y+4,3,1,mint);
+  }
+  function cookie(a,x,y){
+    a.e(x,y,13,13,ink);a.e(x,y,12,12,'#b9602e');a.e(x,y-1,11,10,gold);
+    for(let j=0;j<14;j++)a.r(x+Math.cos(j*2.4)*(3+j*.5)-1,y+Math.sin(j*2.4)*(3+j*.5)-1,2,3,j%3?wood:ink);
+    a.e(x,y,4,4,cream);a.e(x,y,2,2,red);
+  }
+  function hat(a,x,y,col,kind){
+    if(kind===0){
+      a.e(x,y-7,10,7,col);a.box(x-11,y-5,25,5,col,ink,white);a.r(x-2,y-12,5,5,gold);
+    }else{
+      a.box(x-9,y-(kind===1?19:12),18,kind===1?16:9,col,ink,gold);
+      a.e(x,y-3,14,4,ink);a.e(x,y-4,13,2,col);a.r(x-8,y-9,16,3,gold);
+    }
+  }
+  function windowArt(a,x,key,s,wall,light){
+    const {box,e,r,f,line}=a;
+    box(x-30,66,60,64,wall,ink,light);
+    for(let j=0;j<11;j++)r(x-27+j*5,68,2,51,'#170e382c');
+    box(x-28,116,56,10,'#78432e',ink,cream);
+    for(const dx of [-13,13]){
+      const u=x+dx;
+      r(u-2,70,4,3,white);
+      f([[u-2,73],[u+3,73],[u+11,112],[u-11,112]],'#fff5bf33');
+    }
+    switch(key){
+      case 'pants':case 'denim':case 'noble':case 'twist':
+        r(x-24,80,48,2,ink);
+        for(let j=-1;j<=1;j+=2){
+          const u=x+12*j,v=114+(j>0?1:-4);
+          line(u,80,u-7,v-25,cream);line(u,80,u+7,v-25,cream);
+          const color=key==='noble'?(s*j>0?violet:cherry):key==='denim'?(s*j>0?'#3a7396':navy):s*j>0?'#cf7943':lagoon;
+          trousers(a,u,v,color,key==='denim'?'#6cb4d4':key==='noble'?gold:wood);
+        }
+        if(key==='noble')crown(a,x,87);
+        break;
+      case 'pretzel':
+        if(s<0)pretzel(a,x,95);
+        else{
+          for(let j=0;j<3;j++){
+            box(x-24,88+j*12,48,4,'#b15430',ink,gold);
+            for(let k=-1;k<=1;k++){
+              const u=x+k*15,v=84+j*12;
+              e(u,v,6,4,wood);e(u,v-1,5,3,gold);
+              r(u-3,v,2,2,wood);r(u+1,v,2,2,wood);
+            }
+          }
+        }
+        break;
+      case 'music':
+        if(s<0){a.box(x-21,77,42,36,violet,ink,pink);disc(a,x,94,mint);}
+        else{
+          for(let i=0;i<3;i++){
+            box(x-25+15*i,85-i*2,21,25,[pink,red,navy][i]);disc(a,x-15+i*15,97-i*2,[gold,mint,red][i]);
+          }
+        }
+        break;
+      case 'cookie':
+        cookie(a,x,94);
+        r(x-12,108,24,2,cream);box(x-6,110,12,5,white);break;
+      case 'hats':
+        for(let dx of [-13,12]){
+          const y=dx<0?111:102;
+          box(x+dx-2,y-3,5,118-y,wood);
+          hat(a,x+dx,y,dx*s>0?red:navy,s<0?(dx<0?0:1):2);
+        }
+        break;
+      case 'books':
+        for(let j=0;j<3;j++){
+          const y=86+j*13;
+          a.books(x-21,y,11);box(x-23,y,46,4,wood,ink,gold);
+        }
+        break;
+      case 'games':
+        for(let j of [-1,1]){
+          const u=x+j*13,col=s*j>0?mint:pink;
+          box(u-11,76,22,40,navy,ink,col);
+          box(u-9,79,18,6,col);box(u-9,86,18,12,ink);
+          e(u,91,3,3,col);r(u-5,95,11,1,gold);
+          box(u-11,99,22,5,violet);r(u-6,96,2,5,ink);e(u-5,96,2,2,red);r(u+4,100,3,1,gold);
+          r(u-4,107,8,4,ink);r(u-3,108,3,1,col);
+        }
+        break;
+      case 'pink':
+        for(let j=0;j<3;j++){
+          const u=x-18+j*17,v=114-j%2*9;
+          box(u-8,v-16,18,18,j%2?ink:'#fbb4ce');
+          r(u-1,v-16,3,16,pink);r(u-8,v-11,18,2,pink);
+          e(u-3,v-16,3,2,red);e(u+3,v-16,3,2,red);r(u,v-17,1,2,white);
+        }
+        heart(a,x,86,ink);break;
+      case 'spencer':
+        for(let j=-1;j<=1;j++){
+          const u=x+j*15;
+          box(u-4,109,9,6,ink);
+          f([[u-5,109],[u-7,99],[u-3,81],[u+3,81],[u+7,99],[u+5,109]],ink);
+          f([[u-4,108],[u-5,99],[u-2,83],[u+2,83],[u+5,99],[u+4,108]],s>0?violet:navy);
+          e(u,97+j*5,3,5,j===0?mint:pink);e(u-1,89,1,2,gold);
+        }
+        break;
+    }
+    // Thin reflections connect the glass across both display windows.
+    f([[x-29,67],[x-18,67],[x+9,126],[x-2,126]],'#fcf8d928');
+    line(x+8,67,x+28,112,'#d5f8ef66',2);
+    line(x-14,67,x+12,126,'#ffffff63');
+    r(x-28,69,2,55,'#edfcea8c');
+  }
+  function heart(a,x,y,c){
+    a.e(x-5,y-3,6,6,c);a.e(x+5,y-3,6,6,c);
+    a.f([[x-11,y],[x+12,y],[x,y+11]],c);a.r(x-7,y-6,3,2,pink);
+  }
+  function crown(a,x,y){
+    a.f([[x-13,y-9],[x-6,y-3],[x,y-12],[x+6,y-3],[x+13,y-9],[x+9,y+2],[x-9,y+2]],gold);
+    a.r(x-9,y+3,18,2,cream);a.e(x,y-3,2,2,red);
+  }
+  function shop(a,x,key,title){
+    const {r,box,e,line,f}=a;
+    const [base,trim,wall]=themes[key];
+    box(x-87,45,174,96,base,ink,trim);
+    for(const s of [-1,1]){
+      const u=x+s*51;
+      windowArt(a,u,key,s,wall,trim);
+      box(u-31,124,62,8,base,ink,trim);
+      for(const j of [-30,29])box(u+j-2,62,5,70,base,ink,trim);
+      for(let j=0;j<4;j++)r(u-25+j*14,135,8,2,trim);
+    }
+    box(x-21,63,42,79,trim,ink,cream);
+    box(x-17,69,34,70,navy,ink,cream);
+    // Reflected skylight in sliding glass doors.
+    for(const s of [-1,1]){
+      const u=x+8*s;
+      box(u-8,74,17,62,'#447891',ink,'#85c3c2');
+      r(u-6,79,12,43,'#6fa0aa');r(u-6,112,12,11,'#e59b74');
+      f([[u-6,80],[u-1,80],[u+6,105],[u+1,105]],'#c1edf1');
+      box(x+s*4-1,103,3,14,cream);
+    }
+    box(x-24,136,48,7,'#c99b70',ink,cream);box(x-19,144,38,6,base,wood,trim);
+    if(['cookie','pretzel','twist','hats'].includes(key)){
+      for(let i=0;i<16;i++){
+        const u=x-88+i*11;
+        r(u,58,11,12,i%2?base:cream);e(u+5,69,5,3,i%2?base:cream);
+      }
+    }
+    box(x-89,40,178,26,base,ink,trim);
+    box(x-83,43,166,20,base,trim,base);
+    const word=title.toUpperCase();a.text(x,49,word,ink,2);a.text(x,48,word,trim,2);
+    for(const u of [x-68,x+68]){
+      if(key==='noble')crown(a,u,55);
+      else if(key==='music')disc(a,u,53,pink);
+      else if(key==='pink')heart(a,u,53,pink);
+      else{
+        for(let j=0;j<3;j++)r(u-7,48+j*4,14,2,j===1?cream:trim);
+      }
+    }
+    if(['spencer','games','music'].includes(key)){
+      for(let i=0;i<22;i++){r(x-85+i*8,41,3,2,i%2?trim:pink);r(x-85+i*8,63,3,2,i%2?pink:trim);}
+    }
+  }
+  function centerpiece(a,x,i,t,wing){
+    const {box,e,r,line,f}=a;
+    e(x,144,34,7,'#2b172d42');
+    if(i===1){
+      box(x-8,95,16,42,wood,ink,gold);
+      for(let j=-3;j<=3;j++){
+        e(x+j*5,69+Math.abs(j)*3,5,17,wood);
+        e(x+j*5,68+Math.abs(j)*3,4,16,gold);
+        line(x+j*5,59+Math.abs(j)*3,x+j*2,93,cream);
+      }
+      e(x,92,10,6,orange);e(x,90,6,5,cream);e(x,87,4,4,white);
+      e(x,139,32,10,wood);e(x,135,31,10,gold);e(x,133,28,8,lagoon);
+      e(x,112,20,5,wood);e(x,110,20,4,gold);e(x,108,16,3,mint);
+      a.sign(x,35,'WISH',wing.trim);
+    }else if(i===2){
+      box(x-25,63,50,78,wood,ink,gold);box(x-28,135,56,10,'#a95434',ink,gold);
+      box(x-21,93,42,41,ink,wood);box(x-17,96,34,35,'#642740',ink,gold);
+      for(let j of [-1,1])box(x+j*21-2,72,5,60,wing.trim,ink,gold);
+      e(x,67,26,26,ink);e(x,67,24,24,wood);e(x,67,22,22,gold);
+      e(x,67,20,20,ink);e(x,67,18,18,cream);
+      for(let j=0;j<12;j++)r(x+15*Math.cos(Math.PI*j/6)-1,66+15*Math.sin(Math.PI*j/6),2,2,wood);
+      for(const [ang,l] of [[t.minutes*Math.PI/360,10],[t.minutes*Math.PI/30,14]])line(x,67,x+l*Math.sin(ang),67-l*Math.cos(ang),ink,2);
+      e(x,67,2,2,red);
+    }else if(i===3){
+      box(x-28,63,56,81,'#413052',ink,pink);
+      box(x-31,55,62,19,pink,ink,cream);a.text(x,62,'PHOTOS',ink);
+      box(x-22,76,32,65,violet);box(x+10,78,14,53,'#ac70b7');
+      for(let j=0;j<4;j++){box(x+12,80+j*12,10,13,cream);e(x+17,85+j*12,3,3,navy);}
+      for(let j=0;j<5;j++){box(x-21+6*j,76,7,60,j%2?red:cherry,ink,pink);r(x-20+j*6,78,2,50,'#e35b7c');}
+      box(x-15,45,30,13,navy,ink,mint);e(x,51,6,6,ink);e(x,51,4,4,mint);e(x,51,2,2,navy);
+    }else{
+      for(let s of [-1,1]){
+        const u=x+s*19;
+        line(u,54,u,127,green,4);
+        for(let j=0;j<4;j++){
+          const v=59+j*15;
+          r(u-1,v,6,3,lime);
+          f([[u,v],[u+16*s,v-7],[u+7*s,v-6]],green);
+          f([[u,v+1],[u-12*s,v-13],[u-6*s,v-11]],lime);
+        }
+      }
+      e(x,136,33,13,ink);e(x,135,32,11,green);e(x,129,32,12,gold);e(x,128,29,11,lagoon);
+      for(const j of [-17,8,23]){
+        const y=j===8?122:131;
+        e(x+j,y,6,3,lime);e(x+j-2,y-2,3,2,pink);
+      }
+      a.sign(x,73,'KOI',green);
+    }
+  }
+  function shine(p,x,y,k){
+    const d=Math.round(3-Math.abs(2.5-k));
+    p.rect(x-d,y,d*2+1,1,cream);p.rect(x,y-d,1,d*2+1,white);
+  }
+  function moving(p,x,i,n,active){
+    const {rect:r,ellipse:e}=p;
+    if(i===1){
+      for(let k of [-1,1])for(let j=0;j<3;j++){
+        const u=x+13*k+2*Math.sin(n*2+j);
+        const y=113+(j*7+Math.floor(n*24))%22;
+        r(u,y,2,4,j%2?mint:white);
+        e(u,134,4,1,cream);
+      }
+      for(let j=0;j<3;j++)e(x+1+Math.sin(n*3+j)*3,97+(j*4+Math.floor(n*16))%10,2,2,j%2?white:mint);
+      if(active){
+        const v=(n*1.2)%1;
+        e(x-29+v*33,121-38*Math.sin(v*Math.PI)+10*v,3,3,gold);
+        if(v>.8)e(x,135,6,1,white);
+      }
+    }else if(i===2){
+      for(let j=-1;j<=1;j++){
+        const u=x+j*10,y=110+Math.sin(n*(active?8:4)+j*2)*(active?4:1);
+        r(u-2,y+6,2,9,navy);r(u+1,y+6,2,9,ink);r(u-3,y,7,10,j===0?red:lagoon);
+        r(u-3,y+1,7,2,gold);e(u,y-3,3,3,cream);r(u-3,y-10,7,6,j===0?navy:red);
+        r(u-4,y-6,9,2,gold);r(u+1,y-3,1,1,ink);
+        if(j!==0)r(u-2,y+5,6,4,gold);
+        if(active&&Math.cos(n*8+j)>0)r(u+3,y-1,5,2,gold);
+      }
+    }else if(i===3){
+      if(n%4<.16)r(x-4,48,8,6,white);
+      if(n%4<.3)shine(p,x+1,50,n%4*12);
+      r(x+15,136,4,3,n%2<1?mint:pink);
+    }else{
+      for(let j=0;j<3;j++){
+        const angle=n*(active?1.8:.8)+j*Math.PI*.66,u=x+(active?11:22)*Math.sin(angle),y=127+Math.cos(angle)*5;
+        e(u,y,4,2,j===1?cream:orange);e(u+Math.sign(Math.cos(angle))*2,y,2,1,red);
+        r(u-5*Math.sign(Math.cos(angle)),y-2,2,4,gold);
+        if(active)r(x+Math.cos(n+j)*8,127+Math.sin(j*n)*4,2,1,cream);
+      }
+    }
+  }
+  function directory(id){
+    const current=route.indexOf(id);
+    const sections=route.slice(1,-1).map((key,j)=>{
+      const line=wings[key].keys.map(k=>FarmMall.stores[k].name).join(' · ');
+      return '<p><b>'+esc((current===j+1?'You are here · ':'')+wings[key].name)+'</b><br>'+esc(line)+'</p>';
+    });
+    return show('Mall directory',text('← Mall entrance')+sections.join('')+text('Food court →'),[leave]);
+  }
+  function pictures(a,n,poses,on){
+    a.r(0,0,146,85,'#4a2c59');
+    for(let j=0;j<4;j++){
+      const u=4+j*35;
+      a.box(u,15,34,51,white,ink);a.box(u+2,17,30,40,[lagoon,violet,red,navy][j],ink);
+      if(poses[j]&&on&&n>j*5)a.d.drawImage(poses[j],u+5,22+Math.round(Math.sin(j)*3));
+      if(on&&n===j*5)a.r(u+2,17,30,40,cream);
+      a.text(u+17,59,String(j+1),ink);
+    }
+    a.text(73,73,'NEON GALLERY',cream);
+  }
+  function showStop(id,active=false){
+    const wing=wings[id],i=route.indexOf(id);
+    const [action,start,result]=[
+      ['Toss the penny','Someone left a penny on the edge. It’s just the right size for the shell.','It bounces twice and lands on its edge. A little girl insists that counts as two wishes.'],
+      ['Wind the key','The brass key looks just like a tiny pair of spectacles.','Three drummers march in place. The one in the middle keeps losing a beat.'],
+      ['Take four pictures','Pull the curtain and line up your face with the little white dot.','Four pictures, all yours. The strip stays here for your next visit.'],
+      ['Feed the koi','A paper cup holds exactly three flakes of food.','The orange one comes out from under the leaves. A little white one follows.']
+    ][i-1];
+    const p=FarmLife.profile;
+    const take=()=>p.pet?{pet:p.pet}:{appearance:p.appearance,age:currentAge(p)??24};
+    const strip=i===3&&get('mallStrip',null);
+    const root=show(wing.stop,canvas(146,85,wing.stop)+text(active?result:start),
+      [[active?'Again':action,()=>{if(i===3)set('mallStrip',take());showStop(id,true);},'play'],leave]);
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(i===3){
+      const shot=strip?.appearance||strip?.pet?strip:take();
+      const sprite=!shot.pet&&FarmSprites.create(shot.appearance,0,shot.age);
+      const poses=['down','right','left','down'].map((dir,j)=>shot.pet?PetArt.frame(shot,dir,j):sprite.frame(dir,j));
+      animate(root,(_,n,d)=>pictures(FarmPlacesArt.kit(d.canvas),still||!active?26:n,poses,active||strip),still||!active?0:100);
+    }else{
+      const time=FarmDay.time();
+      animate(root,(p,n,d)=>{
+        const a=FarmPlacesArt.kit(d.canvas);
+        a.r(0,0,146,85,wing.stone);
+        for(let j=0;j<146;j+=8)a.r(j,0,3,85,wing.light);
+        a.r(0,69,146,16,wing.tile);
+        d.save();d.translate(73,0);d.scale(.75,.75);d.translate(0,-38);
+        centerpiece(a,0,i,time,wing);moving(p,0,i,n*.12,active);d.restore();
+      },still?0:100);
+    }
+  }
+  function use(o,t){
+    if(o.id==='mall-directory')return directory(o.wing);
+    return showStop(o.wing);
+  }
+  return {has,make,locals,meet,use};
+})();
+
+;
+/* farm-mall-shops.js */
+/* Wilmington mall interiors. Storefronts live in FarmMall. Inventory uses
+   the same family bag and game money as the food court. */
+'use strict';
+window.FarmMallShops=(()=>{
+  const {show,text,fine,canvas,get,set}=FarmPage;
+  const ink='#281d38',dark='#39324e',plum='#5f2c56',pea='#6da851',foam='#88e5d4',
+    sand='#e7ac66',gold='#ffcf57',cream='#fff0be',white='#fffbeb',red='#df4653',pink='#ff8faa',sky='#6caad6',brown='#874637';
+  // Wall, trim, highlight, shopkeeper and greeting.
+  const palettes={
+    pants:['#e2b96d','#307265','#99d57a','Pat','Welcome to the only pants shop you’ll ever need. Please ignore the other three.'],
+    denim:['#91b7be','#223c67','#eead50','Dee','If it isn’t blue, it’s in the wrong store.'],
+    noble:['#a68b7d','#651f49',gold,'Duke','Every pair comes with a small piece of land. Check the cuffs.'],
+    twist:['#98cdb2','#4e3783','#f79259','Toni','We sorted them by dance move. Start with a little shuffle.'],
+    hats:['#bd785b','#732934',gold,'Bo','What size? Never mind. Hold still.'],
+    pretzel:['#eeb779','#244c82','#ffc24e','Penny','How much salt? Nod once for a little, twice for snow.'],
+    cookie:['#efb29c','#7d3551','#9ee0cd','Chip','Yes, this counts as one cookie. Happy to put that in writing.'],
+    games:['#3a335e','#131733','#82e6e1','Kit','The high score table is all initials. Mine are the three question marks.'],
+    spencer:['#654879','#21172e','#ff8546','Lee','The lava lamps have a two-minute head start on us.'],
+    pink:['#db7e9f','#271b30','#ffacca','Rose','I tie every bow twice. Once for the box, once for me.'],
+    music:['#678599','#302747','#ff8355','Mel','Side A for the drive down. Side B for getting lost on the way home.'],
+    books:['#97b27b','#5e3834','#ffd787','Jo','There’s a chair in the corner. Stay until the chapter ends.']
+  };
+  // Wearables carry their real avatar-maker style index and fabric dye.
+  const goods={
+    pants:[['Garden cargos',17,4,'#659461'],['Sunshine chinos',14,1,'#f09b30'],['Beach shorts',9,2,'#ed5259']],
+    denim:[['Boardwalk blue jeans',16,0,'#416fa8'],['Midnight denim',19,5,'#1f345b'],['Stonewashed shorts',12,2,'#6faac7']],
+    noble:[['Duke of Burgundy',24,6,'#852445'],['Royal plum',23,5,'#583e8b'],['Sunday best',18,6,'#343046']],
+    twist:[['Tangerine twist',20,5,'#ef7427'],['Mint two-step',17,4,'#40b893'],['Disco violet',22,5,'#b454d3']],
+    hats:[['Carolina cap',9,2,'#3586bb'],['Sunflower straw hat',12,1,'#eca93d'],['Red wool cap',11,15,'#cb3457'],['Fancy top hat',20,11,'#644694']],
+    pretzel:[['Sea salt pretzel',3],['Cinnamon twist',4],['Pretzel with cheese',5]],
+    cookie:[['Giant cookie cake',18]],
+    pink:[['Rose ribbon gift box',7],['Peach blossom perfume',13],['Boxed star pajamas',15]],
+    music:[['Saltwater Side A',9],['Traffic Lights',8],['Slow Ferry Home',9]],
+    spencer:[['Pocket lava lamp',8],['Glow-in-the-dark stars',4],['Rubber duck in shades',6]],
+    books:[['The Last Bus to Wrightsville',7],['A Field Guide to Lost Socks',6],['The Lighthouse Keeper’s Cat',8]]
+  };
+  const label=k=>FarmMall.stores[k];
+  const slot=k=>k==='hats'?'hat':goods[k]?.[0].length===4?'pants':'';
+  const bag=()=>state.farm?.pantry||[],cash=()=>state.farm?.coins??1000;
+  const balance=()=>'$'+cash()+' in game money';
+  const kit=(w,h)=>FarmPlacesArt.kit(Object.assign(document.createElement('canvas'),{width:w,height:h}));
+  const finish=['Done',()=>closeModal(),'done'];
+  function outfit(person){
+    const worn=get('mallClothes',null);
+    if(!person||!worn)return person;
+    let result=person;
+    for(const part of ['pants','hat']){
+      const pair=worn[part];
+      if(!Array.isArray(pair)||!Object.hasOwn(goods,pair[0])||slot(pair[0])!==part)continue;
+      const item=goods[pair[0]][pair[1]];
+      if(item&&bag().includes(item[0]))result=dress(result,part,item);
+    }
+    return result;
+  }
+  function dress(p,part,[name,price,style,color]){
+    return {...p,id:p.id+':mall-'+name,appearance:{...p.appearance,[part]:style,[part+'Color']:color}};
+  }
+  function trousers(a,x,y,item){
+    const {r,box}=a,c=item[3],h=item[2]===2?10:17,w=item[2]===5?8:6;
+    for(const i of [-1,1]){
+      const u=x+(i===1?1:-1-w);
+      box(u,y-h,w,h,c);r(u+1,y-h+4,1,h-6,'#ffffff55');r(u+1,y-3,w-2,1,'#1005254d');
+      if(item[2]===4)box(u-1,y-9,w,4,c);
+    }
+    box(x-w-1,y-h-3,2*w+2,8,c);r(x-w,y-h+3,2*w,2,c);
+    r(x-w,y-h-1,2*w,2,brown);r(x-1,y-h-1,3,2,gold);
+  }
+  function hat(a,x,y,i){
+    const {box,e,r}=a,c=goods.hats[i][3];
+    if(i===3){box(x-6,y-16,13,14,c);r(x-5,y-6,11,3,gold);}
+    else{
+      e(x,y-6,8,6,ink);e(x,y-6,7,5,c);r(x-4,y-10,4,1,'#fff2aabb');
+      if(i===2){e(x,y-13,3,3,cream);box(x-9,y-6,19,5,c);return;}
+      r(x-7,y-6,15,3,i?'#9a432d':gold);
+    }
+    box(x-10+(i?0:4),y-4,i?21:19,4,c);r(x-6,y-3,8,1,cream);
+  }
+  function pretzel(a,x,y){
+    for(const [c,size] of [[brown,4],['#ee922e',3],[gold,1]]){
+      for(let i=0;i<90;i++){
+        const t=i*Math.PI/45;
+        a.r(x+Math.sin(t)*9-size/2,y+Math.sin(2*t)*5+Math.cos(t)*2-size/2,size,size,c);
+      }
+    }
+    for(let j=0;j<6;j++)a.r(x-7+j*3,y+(j%3-1)*4,2,1,white);
+  }
+  function cake(a,x,y,m,icing,words=''){
+    const {r,e}=a,h=Math.floor(m*.58);
+    e(x,y+5,m+4,h+1,ink);e(x,y+4,m+3,h+1,white);
+    e(x,y+3,m,h,brown);e(x,y,m,h,'#b96a35');e(x,y-1,m-1,h-1,'#f0ab57');
+    for(let i=0;i<m;i++){
+      const j=FarmArt.noise(i,32)%m,k=i*2.39;
+      e(x+Math.sin(k)*j*.87,y+Math.cos(k)*j*.45,m>20?2:1,1,brown);
+    }
+    for(let i=0;i<2*m;i++){
+      const k=i*Math.PI/m;
+      e(x+Math.sin(k)*(m-2),y+Math.cos(k)*(h-1),m>20?3:1,m>20?2:1,i%3?icing:white);
+    }
+    if(words){
+      const scale=words.length<10?2:1;
+      const half=Math.ceil(words.length*2.5*scale)+3;
+      a.box(x-half,y-3*scale-3,2*half,6*scale+6,brown,'#663948',icing);
+      a.text(x,y-2*scale,words,white,scale);
+    }
+  }
+  function goodsArt(a,k,x,y,i){
+    const {r,e,box,f}=a,c=[red,foam,gold,sky][i%4];
+    if(slot(k)==='pants')return trousers(a,x,y,goods[k][i%3]);
+    if(k==='hats')return hat(a,x,y,i%4);
+    if(k==='pretzel')return pretzel(a,x,y-9);
+    if(k==='cookie')return cake(a,x,y-9,11,c);
+    if(k==='books'){
+      for(let j=0;j<5;j++){
+        const h=13+FarmArt.noise(i,j)%8;
+        box(x-10+4*j,y-h,5,h,[gold,red,sky,pea,pink][(j+i)%5]);r(x-9+4*j,y-h+4,3,1,cream);
+      }
+    }else if(k==='games'){
+      box(x-12,y-24,24,24,dark,ink,c);box(x-9,y-21,18,12,ink,plum);
+      for(let u=0;u<3;u++)r(x-6+u*5,y-18,3,2,c);
+      r(x-2,y-13,5,1,gold);r(x-7,y-6,2,3,cream);r(x+4,y-5,3,2,red);
+    }else if(k==='music'){
+      box(x-11,y-22,23,22,c);e(x+1,y-11,9,9,ink);e(x+1,y-11,4,4,cream);
+      e(x+1,y-11,2,2,red);r(x-4,y-18,6,1,'#ffffff66');
+    }else if(k==='spencer'){
+      box(x-6,y-3,12,3,dark);f([[x-6,y-3],[x-3,y-21],[x+3,y-21],[x+6,y-3]],c);
+      e(x+1,y-8,3,3,pink);e(x-1,y-15,2,3,red);r(x-3,y-21,6,3,ink);
+    }else if(i%3===1){
+      box(x-6,y-13,13,13,pink);r(x-4,y-11,2,6,white);r(x-3,y-16,7,4,gold);box(x-4,y-20,9,5,dark);
+    }else{
+      box(x-10,y-13,20,13,i%2?ink:pink);box(x-11,y-15,22,4,cream);
+      r(x-2,y-13,4,12,red);
+      for(const j of [-1,1])f([[x,y-14],[x+j*7,y-20],[x+j*8,y-14]],red);
+    }
+  }
+  function inside(a,k){
+    const {w,h,r,box,e,line,f}=a,[wall,trim,accent]=palettes[k];
+    const night=['music','games','spencer'].includes(k),bakery=['cookie','pretzel'].includes(k);
+    r(0,0,w,h,ink);r(4,4,w-8,h-8,wall);
+    for(let x=5;x<w-6;x+=12)r(x,5,k==='pink'?6:3,77,k==='pink'?'#fff0e072':'#ffffff22');
+    if(['books','denim','hats'].includes(k)){
+      a.plank(4,80,w-8,h-84,k==='books'?['#743d35','#ae6649','#e4a871']:['#895649','#ca9067','#e4b781']);
+    }else{
+      const tile=k==='pink'?['#ebacb9','#ffd3c6']:k==='noble'?['#ad7375','#b7807b']:night?[dark,'#493754']:['#edc490','#dfb17f'];
+      for(let y=80;y<h-4;y+=14)for(let x=4;x<w-5;x+=14){
+        r(x,y,14,14,tile[(x+y)%28===0?0:1]);r(x+1,y+1,12,1,'#fff7de1e');
+        if(k==='twist'||k==='games'||k==='music')r(x,y,2,2,accent);
+      }
+    }
+    r(4,76,w-8,6,trim);r(4,80,w-8,1,accent);
+    for(const x of [8,197]){
+      box(x,12,75,82,trim,ink,accent);
+      for(let j=0;j<2;j++){
+        box(x+4,18+j*36,67,33,night?'#242040':wall,ink);
+        r(x+5,48+j*36,65,3,accent);
+        for(let i=0;i<3;i++)goodsArt(a,k,x+16+21*i,46+j*36,i+j+(x>100?1:0));
+      }
+    }
+    box(85,12,110,40,trim,ink,accent);
+    box(88,15,104,34,trim,accent);
+    const sign=label(k).sign,scale=sign.length<12?2:1;
+    a.text(140,33-3*scale,sign,ink,scale);a.text(140,31-3*scale,sign,white,scale);
+    for(const x of [96,185]){line(x,49,x,52,ink);e(x,57,5,6,cream);r(x-6,52,13,4,trim);e(x,58,10,10,'#ffda762b');}
+    if(k==='noble')for(const x of [113,124,135,146,157])f([[x,9],[x+4,2],[x+9,9]],gold);
+    if(bakery)for(let i=0;i<12;i++){r(86+9*i,48,9,10,i%2?accent:white);e(90+9*i,58,4,4,i%2?accent:white);}
+    if(k==='music')for(const x of [68,212]){box(x-14,66,28,47,ink);for(const y of [78,99]){e(x,y,10,10,dark);e(x,y,6,6,ink);e(x,y,3,3,sand);}}
+    if(k==='games')for(const x of [32,248]){
+      box(x-23,60,46,63,trim,ink,accent);box(x-19,72,38,27,ink,dark);box(x-23,101,46,9,dark);
+      a.text(x,64,'PLAY',accent);r(x-13,98,2,7,cream);e(x-12,97,3,3,red);r(x+7,103,6,3,foam);
+    }
+    r(78,116,124,6,'#281c3349');
+    box(82,82,116,35,trim,ink,accent);box(78,77,124,14,sand,ink,cream);
+    for(let x=87;x<196;x+=16)r(x,94,12,17,wall);
+    box(91,68,28,19,trim);box(94,70,22,10,ink);a.text(105,72,'OPEN',foam);
+    if(k==='cookie')cake(a,156,75,20,pink);
+    else if(k==='pretzel'){e(159,83,23,4,white);pretzel(a,149,78);pretzel(a,168,78);}
+    else for(let i=0;i<2;i++)goodsArt(a,k,149+25*i,85,i);
+    // Shelf ends at either side of a wide path to the checkout.
+    for(const x of [31,249]){
+      box(x-22,149,44,35,trim,ink,accent);
+      box(x-24,144,48,18,wall,ink,cream);
+      if(k==='cookie')cake(a,x,147,16,foam);else goodsArt(a,k,x,157,x<140?2:3);
+      for(const u of [-16,16])r(x+u,165,2,15,accent);
+    }
+    for(const x of [36,244]){
+      e(x,220,16,4,'#32143552');
+      if(k==='music'){
+        box(x-13,199,26,20,brown,ink,sand);
+        for(let j=0;j<3;j++)box(x-11+j,190+j*4,21,12,[sky,pink,gold][j]);
+        box(x-13,203,26,16,brown,ink,sand);a.text(x,209,'LP',cream);
+      }else if(k==='games'||k==='spencer'){
+        e(x,204,12,12,trim);e(x,204,9,9,accent);e(x,204,7,7,ink);
+        r(x-3,202,7,4,accent);r(x+6,197,2,2,cream);
+      }else if(k==='books'||k==='noble'){
+        box(x-15,193,30,25,trim,ink,sand);box(x-10,193,20,16,wall,ink);
+        box(x-12,207,24,10,wall);for(const j of [-16,10])box(x+j,201,7,17,trim);
+      }else{
+        box(x-9,205,18,15,trim,ink,accent);r(x-11,205,22,4,accent);r(x-6,211,2,6,wall);
+        for(let j=-3;j<=3;j++){
+          const y=190+Math.abs(j)*4;
+          line(x,206,x+5*j,y,pea,2);e(x+j*5,y,5,4,j%2?'#3b7154':pea);
+          if(k==='pink'||k==='cookie')e(x+j*5,y-2,2,2,j%2?cream:pink);
+        }
+      }
+    }
+    box(88,170,104,36,trim,ink,accent);box(92,174,96,28,trim,accent);
+    for(const x of [97,182])for(let i=0;i<5;i++)r(x,178+5*i,2,2,cream);
+    a.text(140,185,'WILMINGTON',white);
+    a.sign(140,209,'MALL',trim);f([[135,223],[145,223],[140,228]],accent);
+    r(0,0,4,h,ink);r(w-4,0,4,h,ink);r(0,h-4,104,4,ink);r(w-104,h-4,104,4,ink);
+  }
+  function make(id,t){
+    const k=id.slice(5),shop=label(k),w=280,h=232,a=kit(w,h);
+    inside(a,k);
+    const spawn={x:140,y:185},targets=[{kind:'portal',id:'exit',to:shop.wing,label:'Return to the mall',
+      x:140,y:217,dir:'down',arrival:spawn,hitbox:{x:104,y:205,w:72,h:27}}];
+    const blocks=[{key:'counter',x:78,y:77,w:124,h:38}];
+    function look(id,label,x,y,bx,by,bw,bh){
+      targets.push({kind:'look',id,mall:true,store:k,label,x,y,hitbox:{x:bx,y:by,w:bw,h:bh}});
+    }
+    look('counter',k==='games'?'Play at the arcade':shop.name,140,125,76,10,128,109);
+    const theme=k==='games'?'Play':k==='cookie'?'Decorate a cake':'Browse';
+    for(const x of [31,249]){
+      const left=x<140;
+      blocks.push({key:'shelf'+x,x:x-23,y:147,w:46,h:36},
+        {key:'corner'+x,x:x-14,y:205,w:28,h:17});
+      look(left?'window':'shelf',theme,left?64:216,157,x-27,123,54,63);
+      look(left?'left':'right',theme,x,125,x-28,10,56,112);
+      if(k==='games')blocks.push({key:'cabinet'+x,x:x-23,y:85,w:46,h:36});
+    }
+    const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return {name:shop.name,w,h,blocks,targets,spawn,spots:{},seats:[{x:208,y:126,face:'left',fixed:true}],
+      bounds:{x:11,y:98,w:258,h:123},
+      paint(d,p,c){
+        d.drawImage(a.d.canvas,0,0);
+        if(!motion)c=0;
+        for(let j=0;j<10;j++)p.rect(95+j*10,19,2,2,(Math.floor(c*4)+j)%4?palettes[k][2]:white);
+        if(k==='games')for(const x of [32,248]){
+          p.rect(x+Math.sin(c)*11,94,8,2,foam);
+          p.rect(x+Math.sin(c*3)*14,84+7*Math.cos(c*4),3,3,gold);
+          for(let j=-1;j<=1;j++)p.rect(x+j*9+Math.sin(c*5),77,6,3,pink);
+        }
+        if(k==='pretzel')for(let i=0;i<3;i++)p.ellipse(150+i*9+1.5*Math.sin(c*4+i),69-(c*9+i*5)%15,1,2,'#fffbddc8');
+        if(k==='spencer')for(const x of [24,45,66,213,234,255])p.ellipse(x,36+Math.sin(x+c*2)*5,2,2,pink);
+      }};
+  }
+  function locals(id,t,local){
+    const k=id.slice(5),[wall,trim,accent,name]=palettes[k];
+    return [{...local(id+'-shop',name,32,['noble','hats','spencer','cookie'].includes(k)?'Male':'Female',3+k.length%6,
+      {shirtColor:trim,hat:slot(k)?2:0,hatColor:accent}),mall:true,store:k}];
+  }
+  function meet(p){menu(p.store);}
+  function use(o,t){
+    if(o.id==='counter'||o.store==='games'||o.store==='cookie')return menu(o.store);
+    view(o.store,['shelf','right'].includes(o.id)?goods[o.store].length-1:0);
+  }
+  function menu(k){
+    if(k==='games')return arcade();
+    if(k==='cookie')return bakery(0,'');
+    const items=goods[k].map(([name,price],i)=>{
+      const worn=get('mallClothes',{})[slot(k)];
+      const own=slot(k)&&bag().includes(name);
+      return [name+' · '+(own?worn?.[0]===k&&worn[1]===i?'Wearing':'In bag':'$'+price),()=>view(k,i),'item-'+i];
+    });
+    if(k==='pretzel'){
+      const snack=bag().find(s=>goods[k].some(g=>g[0]===s));
+      if(snack)items.push(['Eat '+snack,()=>taste(snack),'taste']);
+    }
+    const root=show(label(k).name,canvas(164,35,label(k).name)+text(palettes[k][4])+fine(balance()),[...items,finish]);
+    const a=FarmPlacesArt.kit(root.querySelector('canvas'));
+    a.r(0,0,164,35,palettes[k][1]);a.r(0,28,164,7,sand);
+    for(let i=0;i<goods[k].length;i++)goodsArt(a,k,82+(i-(goods[k].length-1)/2)*39,29,i);
+  }
+  function order(name,cost){
+    if(cash()<cost){toast('You need $'+(cost-cash())+' more in game money.');return false;}
+    if(bag().length>=100){toast('Your family bag is full.');return false;}
+    return FarmOutings.persist(farm=>{
+      farm.coins=(farm.coins??1000)-cost;
+      farm.pantry=[...(farm.pantry||[]),name];
+    });
+  }
+  function taste(name){
+    if(!bag().includes(name))return closeModal();
+    if(!FarmOutings.persist(farm=>{farm.pantry.splice(farm.pantry.lastIndexOf(name),1);}))return;
+    show(name,text(name.includes('cookie cake')?'Eight wedges, eight paper napkins. You keep the slice with the thickest icing.':
+      'You eat the crisp ends first and save the soft knot in the middle for last.'),[finish]);
+  }
+  function receipt(k,name,cost){
+    if(!order(name,cost))return;
+    const food=k==='pretzel'||k==='cookie';
+    show(label(k).name,text(name+' is in the family bag.')+fine('$'+cost+' paid · '+balance()),[
+      food&&[k==='cookie'?'Share the cake':'Eat the pretzel',()=>taste(name),'taste'],
+      ['Keep shopping',()=>menu(k),'again'],finish]);
+  }
+  function view(k,i,notice=''){
+    const item=goods[k][i],[name,cost]=item,part=slot(k),wearing=get('mallClothes',{}),worn=wearing[part];
+    const owned=part&&bag().includes(name),on=owned&&worn?.[0]===k&&worn[1]===i;
+    function buy(){
+      if(!part)return receipt(k,name,cost);
+      if(!owned&&!order(name,cost))return;
+      set('mallClothes',{...wearing,[part]:on?null:[k,i]});
+      FarmGame.recast();view(k,i,on?'Back in the family bag.':owned?'Wearing it again.':'Bought and wearing it.');
+    }
+    const extra={
+      books:['Read a page',()=>read(i),'read'],
+      music:['Play a sample',()=>play(i),'play']
+    }[k];
+    const root=show(label(k).name,canvas(162,62,name)+text(name)+fine((notice|| (part?'Fitting room · ':''))+' '+balance()),[
+      [on?'Take off':owned?'Wear again':(part?'Buy and wear':'Buy')+' · $'+cost,buy,'buy'],extra,
+      ['Browse all',()=>menu(k),'browse'],finish]);
+    const a=FarmPlacesArt.kit(root.querySelector('canvas')),[wall,trim]=palettes[k];
+    a.r(0,0,162,62,trim);a.box(5,4,152,54,wall,ink,cream);
+    if(part){
+      const p=dress(outfit(FarmLife.profile),part,item);
+      const s=FarmSprites.create(p.appearance,0,p.age);
+      for(const [x,face] of [[33,'down'],[81,'right'],[129,'up']]){
+        a.box(x-21,7,42,48,'#c7e4db',trim,white);a.e(x,52,13,2,'#45526966');
+        a.d.drawImage(s.frame(face,0),x-18,7,36,48);
+      }
+    }else{
+      a.d.save();a.d.scale(2,2);goodsArt(a,k,40,26,i);a.d.restore();
+    }
+  }
+  function bakery(color,message){
+    const icing=[pink,foam,'#8a4d32'][color],name=goods.cookie[0][0],price=goods.cookie[0][1];
+    const packed=bag().find(s=>s.startsWith(name+' · '));
+    const root=show(label('cookie').name,canvas(168,85,'Your giant chocolate chip cookie cake')+
+      '<label>Write in icing<input aria-label="Write in icing" placeholder="HAPPY BIRTHDAY" maxlength="14" autocomplete="off" style="width:100%;font-size:18px;text-transform:uppercase"></label>'+
+      fine('Giant cookie cake · '+balance()),[
+        ['Icing · '+['Strawberry','Mint','Chocolate'][color],()=>bakery((color+1)%3,message),'icing'],
+        ['Buy cake · $'+price,()=>receipt('cookie',name+' · '+['Strawberry','Mint','Chocolate'][color]+(message?' · '+message:''),price),'buy'],packed&&['Share a cake from the bag',()=>taste(packed),'taste'],finish]);
+    const field=root.querySelector('input'),a=FarmPlacesArt.kit(root.querySelector('canvas'));
+    function draw(){
+      message=field.value.toUpperCase().replace(/[^A-Z0-9 ?-]/g,'').trim().slice(0,14);
+      a.r(0,0,168,85,plum);a.plank(0,0,168,85);cake(a,84,38,60,icing,message);
+    }
+    field.value=message;field.oninput=draw;draw();
+  }
+  function read(i){
+    const excerpts=[
+      'A bus pulled up just as I folded the timetable. Through the window I could see the ocean. Odd, I thought. We were still twelve blocks from the beach.',
+      'The striped ankle sock prefers warm, dry places. In a quiet house its call is easy to mistake for a washing machine finishing a cycle.',
+      'Every evening the keeper counted the ships. Every evening the cat counted the gulls. On Tuesday a ship came home with all the gulls on board.'
+    ];
+    show(goods.books[i][0],text(excerpts[i]),[['Slip in a bookmark',()=>view('books',i),'back'],finish]);
+  }
+  let audio,voice;
+  function play(i){
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio)return toast('No audio on this device.');
+    try{
+      audio??=new Audio();audio.resume().catch(()=>toast('Audio is unavailable.'));
+      voice?.disconnect();voice=audio.createGain();voice.connect(audio.destination);
+      const tune=[[60,67,72,71,67,64,62,67],[64,64,69,67,72,74,76,72],[55,59,62,67,66,64,59,55]][i];
+      const beat=[.18,.13,.27][i];
+      window.FarmScore?.duck?.(beat*tune.length*1000);
+      tune.forEach((note,j)=>{
+        const start=audio.currentTime+beat*j,osc=audio.createOscillator(),amp=audio.createGain();
+        osc.type=i===1?'square':'triangle';osc.frequency.value=440*2**((note-69)/12);
+        amp.gain.setValueAtTime(0,start);amp.gain.linearRampToValueAtTime(i===1?.025:.075,start+.02);
+        amp.gain.linearRampToValueAtTime(0,start+beat);osc.connect(amp);amp.connect(voice);osc.start(start);osc.stop(start+beat);
+      });
+    }catch{toast('The turntable is off.');}
+  }
+  function arcade(seq=[],index=-1){
+    const best=get('mallMemory',0),level=seq.length;
+    const again=['Play again',()=>arcade(),'again'];
+    if(index===level&&level){
+      if(level>best)set('mallMemory',level);
+      if(level===7)return show('Lights out!',text('Seven rounds. Kit slides a tiny gold star across the counter.'),[again,finish]);
+      return show('Round '+level,text('Perfect. The next sequence adds one more light.'),[
+        ['Next round',()=>arcade(seq),'next'],finish]);
+    }
+    const demo=index<0,colors=[red,gold,foam];
+    if(demo)seq=[...seq,Math.floor(Math.random()*3)];
+    const choose=k=>{
+      if(k===seq[index])return arcade(seq,index+1);
+      show('One light off',text('You cleared '+(seq.length-1)+' rounds. Best · '+best),[again,finish]);
+    };
+    const rows=demo?[['Ready',()=>arcade(seq,0),'ready']]:['1 · Red','2 · Gold','3 · Mint'].map((name,k)=>[name,()=>choose(k),'pad-'+k]);
+    const root=show(label('games').name,canvas(166,45,'Arcade light sequence')+
+      text(demo?'Remember the numbers from left to right.':'Repeat the lights · '+(index+1)+' / '+seq.length)+fine('Free play · Best '+best),[...rows,finish]);
+    const a=FarmPlacesArt.kit(root.querySelector('canvas'));
+    if(demo)a.d.canvas.setAttribute('aria-label','Light sequence '+seq.map(k=>k+1).join(' '));
+    a.r(0,0,166,45,ink);
+    seq.forEach((k,j)=>{
+      const x=83+(j-(seq.length-1)/2)*22,visible=demo||j<index;
+      a.box(x-10,10,20,24,visible?colors[k]:dark,plum,visible?cream:dark);
+      a.text(x,17,visible?String(k+1):'?',visible?ink:cream,2);
+    });
+  }
+  return {make,locals,meet,use,outfit};
+})();
+
+;
+/* farm-court.js */
+/* Independence Mall food court, Wilmington. A continuous arcade of counters
+   around a blue skylight. The slots on each tray match the family bag. */
+'use strict';
+window.FarmCourt=(()=>{
+  const W=896,H=294,ink='#352638',wood='#804337',cream='#fff1ca',steel='#4d576b',glass='#87d9ed',gold='#ffd159',red='#e13941',white='#fffcec';
+  const {text,show,canvas,fine}=FarmPage;
+  const stalls=[
+    ['boba','Smoothie & Boba','BOBA',90,'#db9b28',[['Mango smoothie',4],['Pearl milk tea',4],['Sweet tea',1]]],
+    ['grill','Teriyaki','TERIYAKI',264,'#da2352',[['Teriyaki bowl',6],['Vegetable noodles',5],['Peach tea',2]]],
+    ['italian','Italian Eat','ITALIAN EAT',448,'#388067',[['Slice of pepperoni',3],['Penne with basil',5],['Garlic knot',1]]],
+    ['cafe','Sundial Café','SUNDIAL',632,'#2688ca',[['Hot panini',4],['Soup in a bread bowl',5],['Sweet tea',1]]],
+    ['wok','The Red Wok','RED WOK',806,'#c12d3b',[['Orange chicken',6],['Dumplings',4],['Fortune cookie',1]]]
+  ];
+  const tables=[107,266,424,601,777],salt=(x,y)=>FarmArt.noise(x,y);
+  function make(t){
+    const floor=Object.assign(document.createElement('canvas'),{width:W,height:H});
+    const a=FarmPlacesArt.kit(floor);
+    hall(a,t);
+    const spots={},blocks=[],targets=[{kind:'portal',id:'exit',label:'Garden Plaza',to:'food-plaza',dir:'left',x:18,y:172,
+      hitbox:{x:0,y:144,w:51,h:44},arrival:{x:59,y:172}}];
+    for(const [id,name,sign,x] of stalls)targets.push({kind:'look',id,label:name,mall:true,court:true,x,y:141,hitbox:{x:x-78,y:37,w:156,h:103}});
+    for(const x of [30,204,362,536,703,854])blocks.push({key:'divider',x:x-21,y:267,w:43,h:24});
+    for(const [i,x] of tables.entries()){
+      const id='table-'+i,y=234;
+      blocks.push({key:id,x:x-35,y:y-15,w:70,h:32});
+      spots[id]={x:x-27,y:y+1,face:'right'};
+      targets.push({kind:'meal',id,label:'Sit at a table',spot:id,x:x-43,y:y+6,hitbox:{x:x-44,y:y-31,w:87,h:53}});
+    }
+    const seats=[{x:340,y:165,path:[{x:340,y:165},{x:174,y:181},{x:131,y:145}]},
+      {x:516,y:149,face:'up',fixed:true},{x:716,y:191,path:[{x:716,y:191},{x:556,y:187},{x:722,y:147}]}];
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return {name:'Independence Mall · Food court',w:W,h:H,blocks,targets,seats,spots,spawn:targets[0].arrival,bounds:{x:8,y:135,w:W-19,h:151},
+      paint(d,p,n){
+        d.drawImage(floor,0,0);
+        if(still)return;
+        for(const x of [234,259,600,780])for(let j=0;j<5;j++){
+          const v=(n*7+j*2)%13;
+          p.rect(x+Math.sin((v+n)*.7)*1.6,109-v,2,2,'#fffbd984');
+        }
+        for(let i=0;i<3;i++)p.rect(65+(i+Math.floor(n*2))%3*7,96,4,1,'#ffffd8');
+      }};
+  }
+  function locals(t,local){
+    return [
+      ['rio','Rio',22,'Female',4,'#94ad82','“We always meet at the column next to the Italian place. There are two of them. We’ve never been on time.”'],
+      ['anita','Anita',55,'Female',7,'#b24151','“The garlic knots come out at eleven. The people in line at ten fifty-nine? Those are my friends.”'],
+      ['keith','Keith',38,'Male',9,'#39465a','“I used to spend my last quarter in the arcade. Now I spend it on the fountain. Much longer game.”']
+    ].map(([id,name,age,sex,look,shirtColor,line])=>({...local('court-'+id,name,age,sex,look,{shirtColor}),mall:true,court:true,line}));
+  }
+  function hall(a,t){
+    const {r,box,f,e,line,text:letter}=a;
+    const sky=t.night?'#27375d':'#64bbf2',tile=['#dfbb96','#f0cfab','#dfb493','#f3d1a8','#bd9b83','#d2b194'];
+    r(0,0,W,H,'#9d786b');
+    for(let y=129;y<H;y+=11)for(let x=-(y%3)*8;x<W;x+=25){
+      const i=salt(x,y);
+      r(x,y,24,10,tile[i%6]);r(x,y,23,1,'#ffe6c39e');r(x+1,y+9,23,1,'#825b543c');
+      if(i%3)r(x+5+i%11,y+4,i%6+2,1,'#95615325');
+    }
+    // Curved cream aisle and a strip of sun from the glass roof.
+    for(let x=0;x<W;x++){
+      const y=191+Math.round(15*Math.cos(x*.009));
+      r(x,y,1,8,'#fff0cdbe');r(x,y+8,1,1,'#996b55');
+      r(x,131,1,12+salt(x,1)%8,'#6b42494a');
+    }
+    if(!t.night)for(let j=0;j<4;j++){
+      const x=236+j*67;
+      f([[x,134],[x+59,134],[x+148,294],[x+89,294]],'#fff6c344');
+    }
+    for(const [i,row] of stalls.entries())counter(a,i,row);
+    // Continuous clerestory over the counter fronts. Each point along
+    // the curved soffit is a separate whole pixel step.
+    r(0,0,W,40,'#837473');
+    r(0,0,W,36,sky);
+    for(let x=-32;x<W;x+=47){
+      f([[x,0],[x+43,0],[x+22,30],[x-20,30]],t.night?'#384875':'#99e1ff');
+      line(x,0,x-21,31,'#486985',3);line(x,0,x-21,31,cream);
+      line(x+5,26,x+35,1,'#ffffff55',2);
+    }
+    r(0,14,W,3,'#4481a7');r(0,16,W,1,cream);
+    for(let x=0;x<W;x++){
+      const h=Math.round(19+10*Math.cos(x*.012+.35));
+      r(x,35,1,8,'#71483b');r(x,h,1,44-h,'#c99872');r(x,h,1,7,'#88746f');
+      r(x,h+2,1,5,'#dfcdb7');r(x,h+7,1,2,white);r(x,h+9,1,5,'#bda38c');
+      r(x,h+14,1,1,'#816256');
+    }
+    for(let x=11;x<W;x+=27){
+      const y=Math.round(31+10*Math.cos(x*.012+.35));
+      e(x,y,9,4,'#ffeaad4f');e(x,y,4,2,'#ffd782');e(x,y-1,3,1,white);
+    }
+    for(const x of [6,177,356,540,721,891]){
+      e(x,139,17,4,'#47334a57');
+      box(x-9,18,19,118,'#bdacac','#644e55','#f5e7d4');
+      r(x-7,21,11,105,'#f1ddc7');r(x-5,22,4,102,white);
+      box(x-12,15,25,7,'#dac8bb',wood,cream);box(x-11,103,23,35,'#b76444',wood,'#efb776');
+      for(let y=109;y<=133;y+=5){r(x-10,y,21,1,'#edb58d');r(x+(y%2?4:-4),y-4,1,4,'#edb58d');}
+      box(x-13,101,27,5,steel,ink,'#9cafa9');r(x-12,135,25,4,steel);
+      if(x===356||x===721)plant(a,x,101);
+    }
+    // The suspended light box over the grill.
+    r(186,30,2,42,steel);r(212,33,2,42,steel);
+    box(181,63,40,29,'#c2ebff',ink,white);r(207,65,12,25,'#8fc6e5');
+    for(let y=70;y<91;y+=7)r(182,y,38,1,steel);r(206,63,2,28,steel);
+    for(const x of tables){
+      e(x,244,48,10,'#62393e55');
+      for(const u of [-28,28])chair(a,x+u,238);
+      box(x-20,231,4,15,steel,ink);box(x+16,231,4,15,steel,ink);
+      box(x-25,215,51,20,'#786563',ink,'#fdedcd');r(x-24,216,49,15,'#ece1c8');
+      box(x+5,214,10,7,steel,ink,white);r(x+7,211,6,5,white);
+      if(x%2===0){box(x-18,218,18,10,'#d64537',wood);e(x-9,222,6,3,cream);r(x-12,221,7,2,'#d87b39');}
+      else drink(a,x-8,225,red);
+    }
+    // Lattice dividers and the single long counter under the brick rail.
+    for(const x of [30,204,362,536,703,854]){
+      r(x-23,285,47,3,wood);
+      box(x-21,265,43,24,'#8e5b48',ink,cream);
+      box(x-23,259,47,9,'#302837',ink);
+      for(let j=-20;j<18;j+=6)line(x+j,260,x+j+4,266,'#86757c');
+      r(x-24,267,49,3,cream);
+    }
+    box(1,146,48,14,'#21576a',ink,cream);letter(28,151,'PLAZA',white);
+    f([[4,153],[12,148],[12,158]],gold);r(10,151,5,4,gold);
+    if(t.night)r(0,135,W,159,'#30224925');
+  }
+  function chair(a,x,y){
+    a.box(x-6,y-20,13,21,'#5d5661',ink,'#a19a90');
+    for(const u of [-6,4])a.r(x+u,y-1,3,7,ink);
+    a.r(x-5,y-6,10,4,'#89695f');
+  }
+  function drink(a,x,y,c){
+    a.box(x-4,y-9,8,10,c,ink,white);a.r(x-5,y-10,10,2,white);a.line(x,y-10,x+2,y-14,red);
+  }
+  function plant(a,x,y){
+    a.box(x-6,y-8,13,8,red,wood,'#fa934b');
+    for(let i=-2;i<=2;i++){a.line(x,y-8,x+4*i,y-26+Math.abs(i)*4,'#365b3c',2);a.e(x+i*4,y-24+Math.abs(i)*4,3,6,i%2?'#457741':'#899946');}
+  }
+  function counter(a,i,[id,name,sign,x,color]){
+    const {r,e,box,text:letter,f,line}=a,L=x-91;
+    r(L,39,184,99,['#b86e53','#ebc790','#e0a96d','#c9bbb2','#b92333'][i]);
+    r(L,92,184,18,'#624749');
+    for(const side of [-1,1]){
+      const u=x+side*51;
+      r(u,35,2,21,steel);e(u,49,4,3,ink);e(u,51,3,1,cream);
+    }
+    // Five different shop signs, including the lit slice and the café shield.
+    if(i===1){
+      for(const [d,col] of [[2,ink],[0,'#eb1049']])letter(x+4,52+d,sign,col,3);
+    }else if(i===3){
+      const crest=[[-49,55],[-26,44],[26,44],[49,55],[0,86]].map(([u,v])=>[x+u,v]);
+      f(crest,ink);for(let j=1;j<crest.length;j++)line(...crest[j-1],...crest[j],'#42dafa',2);
+      letter(x,51,sign,gold,2);letter(x,65,'CAFE','#ff7289');
+    }else{
+      box(x-59,45,119,25,cream,ink,white);
+      letter(x,49,sign,i===4?red:color,2);
+      letter(x,61,['SMOOTHIE','','PIZZA AND PASTA','','RICE AND NOODLES'][i],red);
+    }
+    for(let k=-1;k<=1;k++){
+      const u=x+k*42;
+      box(u-20,73,40,19,'#cce2e9',ink,white);
+      r(u-18,75,36,2,k===0?color:steel);
+      for(const side of [-1,1]){
+        const c=[gold,'#cf7723','#dc5353','#68b052','#b85d3a','#d1987e'][(i+k+1+(side+1))%6];
+        e(u+side*10,83,7,4,white);e(u+side*10,83,6,3,c);
+        for(let j=-2;j<3;j++)r(u+side*10+j*2,81+salt(side*j,x)%4,2,2,j%2?red:'#579346');
+        r(u+side*10-5,88,11,1,ink);
+      }
+    }
+    box(L+3,112,179,25,[wood,'#d6d2cb','#9f6443','#faeee2','#a92e3d'][i],ink);
+    for(let u=L+5;u<L+176;u+=11)for(let v=115;v<135;v+=4){
+      r(u,v,i===2?1:9,i===2?4:2,i===1?(salt(u,v)%4?steel:ink):'#63323442');
+    }
+    box(L,108,182,7,steel,ink,'#a2afba');
+    // A worker, glass sneeze guard, register and trays of tiny dishes.
+    box(x+13,95,13,14,color,ink);e(x+19,96,6,6,ink);e(x+19,97,5,5,i%2?'#bb7654':'#f5bc83');
+    r(x+13,91,13,4,color);r(x+10,94,14,1,ink);r(x+16,97,1,2,ink);r(x+20,97,1,2,ink);
+    box(x+27,97,17,12,steel,ink,cream);r(x+29,100,13,6,'#74d6d5');drink(a,x+55,107,color);
+    box(x-55,94,59,16,'#8acddd65',steel,white);
+    for(let j=0;j<3;j++){
+      const u=x-45+j*19;
+      if(!i){drink(a,u,106,['#ca5b89',gold,'#89bc37'][j]);continue;}
+      e(u,105,8,3,cream);e(u,104,7,2,j?gold:red);
+      for(let k=-2;k<2;k++)r(u+k*3,102+salt(u,k)%3,2,2,k%2?red:'#448144');
+      line(u-6,96,u-10,103,'#d7f6fa9a',2);
+    }
+    r(x-56,94,60,2,white);
+  }
+  const done=['Done',()=>closeModal(),'done'],bag=()=>state.farm?.pantry||[],cash=()=>state.farm?.coins??1000;
+  function order(stall){
+    const [id,name,,,color,items]=stall;
+    function pay(item,cost){
+      if(cash()<cost)return toast('Not enough game coins.');
+      if(bag().length>=100)return toast('Your family bag is full.');
+      if(!FarmOutings.persist(s=>{s.coins=(s.coins??1000)-cost;(s.pantry??=[]).push(item);} ))return;
+      FarmPage.scene(name,'The tray slides across the counter. '+item+' is in your bag. Find a table under the skylight.',[
+        ['Order something else',()=>order(stall),'again'],['Take the tray',closeModal,'done']]);
+    }
+    const root=show(name,canvas(160,38,name+' menu')+fine('Wilmington · $'+cash()+' in game money'),
+      [...items.map(([item,cost],i)=>[item+' · $'+cost,()=>pay(item,cost),'dish-'+i]),done]);
+    const a=FarmPlacesArt.kit(root.querySelector('canvas'));
+    a.box(0,0,160,38,color,ink,cream);a.text(80,5,stall[2],white);
+    for(let j=0;j<3;j++){
+      const x=35+j*45;
+      a.e(x,26,16,6,ink);a.e(x,24,15,5,cream);
+      if(id==='boba'||j===2&&id!=='italian'&&id!=='wok')drink(a,x,26,gold);
+      else{a.e(x,22,11,5,'#dfa336');for(let k=-3;k<=3;k++)a.r(x+k*3,20+salt(x,k)%4,2,3,k%2?red:'#35834e');}
+    }
+  }
+  const food=new Set([...stalls.flatMap(row=>row[5].map(r=>r[0])),'Cinnamon twist','Sea salt pretzel','Pretzel with cheese','Six Dollar Burger','Seasoned curls','Double pickle melt','Shoestring fries','Backyard flame burger','Onion rings']);
+  function tray(){
+    const items=[...new Set(bag().filter(x=>food.has(x)||x.startsWith('Giant cookie cake')))];
+    const eat=x=>{
+      if(!bag().includes(x))return tray();
+      if(FarmOutings.persist(s=>s.pantry.splice(s.pantry.lastIndexOf(x),1))){
+        FarmPage.scene('Under the skylight',x.startsWith('Giant cookie cake')?'You cut a wedge for everyone. The last piece is almost entirely frosting.':
+          x==='Fortune cookie'?'The little slip reads, “You will soon be near a pair of pants.”':'You finish the '+x.toLowerCase()+'. Above you, a cloud slides across the blue glass.',[
+            ['Look at the tray',tray,'again'],['Keep sitting',closeModal,'done']]);
+      }
+    };
+    show('Under the skylight',text(items.length?'You set the tray down between the napkins.':'You found a seat. Someone has left a map with all four pants shops circled.'),
+      [...items.map((x,i)=>[x,()=>eat(x),'eat-'+i]),['Keep sitting',closeModal,'done']]);
+  }
+  return {make,locals,tray,meet:p=>FarmPage.scene(p.name,p.line,[done]),use:o=>order(stalls.find(s=>s[0]===o.id))};
 })();
 
 ;
@@ -123117,7 +124686,8 @@ window.FarmGame=(()=>{
     Object.assign(player,{x:at.x,y:at.y,face:at.face||'down'});
     map.working=t.kind==='work';map.workSpot=t.id;
     map.swinging=t.kind==='swing';
-    if(map.swinging)note('B to hop off.');
+    if(t.kind==='meal')note('A for the tray. B to stand.');
+    else if(map.swinging)note('B to hop off.');
     else if(map.working)note('Laptop plugged in. A opens the laptop.');
     else{
       if(!time.preview&&!model.visiting&&!model.profile.story&&FarmDay.role(model.profile)==='jason')window.BedtimeAlerts?.goodnight();
@@ -123717,7 +125287,8 @@ window.FarmGame=(()=>{
   function act(){
     if(!available())return;updateNear();
     if(sitting){
-      if(sitting.kind==='work')FarmLaptop.open(map.name,model.profile);
+      if(sitting.kind==='meal')FarmCourt.tray();
+      else if(sitting.kind==='work')FarmLaptop.open(map.name,model.profile);
       else if(sitting.kind==='bed'&&area?.startsWith('parents'))back();
       else if(sitting.kind==='bed'&&!sitting.asleep)FarmOutings.tv();
       else if(sitting.kind==='bed'&&sitting.asleep&&FarmHearth.sleepIn?.(sitting,player,localActors(),time))return;
@@ -123764,6 +125335,7 @@ window.FarmGame=(()=>{
     if(window.FarmFootsteps?.interact?.(t,area))return;
     if(window.FarmBackroad?.interact?.(t,area,time))return;
     if(t.kind==='portal')changeArea(t);
+    else if(t.kind==='meal'){workOrRest(t);FarmCourt.tray();}
     else if(t.kind==='bed'||t.kind==='work'||t.kind==='swing')workOrRest(t);
     else if(t.kind==='look'){
       if((area==='town'&&t.id==='bus'||area==='call-hall'&&t.id==='book')&&window.FarmJing?.lend(t.id))return;
@@ -123839,10 +125411,10 @@ window.FarmGame=(()=>{
     ui.labels.hidden=!!sitting?.asleep;
     let name='Look',hint='';
     if(sitting?.asleep){name='Stir';hint='B to stand';}
-    else if(sitting){name=sitting.kind==='work'?'Laptop':sitting.kind==='swing'?'Hop off':area?.startsWith('parents')?'Stand':'Watch TV';hint='B to stand';}
+    else if(sitting){name=sitting.kind==='meal'?'Tray':sitting.kind==='work'?'Laptop':sitting.kind==='swing'?'Hop off':area?.startsWith('parents')?'Stand':'Watch TV';hint='B to stand';}
     else if(selected){name='Walk to';hint=destinationName(selected);}
     else if(near){
-      name={sign:'Read',door:'Enter',exit:'Leave',person:near.asleep?'Check on':near.species?'Greet':'Talk',phone:'Use phone',portal:'Go',work:'Plug in',swing:'Ride',look:near.id==='aquarium'?'Feed':near.id==='car'?'Lights':near.id==='scale'?'Step on':['fan','shower','jacuzzi'].includes(near.id)?'Switch':'Look',bed:'Get in'}[near.kind];
+      name={sign:'Read',door:'Enter',exit:'Leave',person:near.asleep?'Check on':near.species?'Greet':'Talk',phone:'Use phone',portal:'Go',meal:'Sit',work:'Plug in',swing:'Ride',look:near.id==='aquarium'?'Feed':near.id==='car'?'Lights':near.id==='scale'?'Step on':['fan','shower','jacuzzi'].includes(near.id)?'Switch':'Look',bed:'Get in'}[near.kind];
       hint=destinationName(near);
     }
     const label=hint?name+' · '+hint:name;
@@ -124485,7 +126057,7 @@ window.FarmGame=(()=>{
     const pose=actor.walking?1+Math.floor(actor.stride/pixelsPerFrame)%4:0;
     const pretending=actor.bed?.nap&&actor.caughtUntil>clock;
     if(area==='rabbit'&&!self&&!actor.online)person=FarmHearth.outfit?.(person,actor,time)||person;
-    if(self)person=FarmLondonMap.outfit(FarmWalkies.outfit(person,area||'outside',time));
+    if(self)person=FarmMallShops.outfit(FarmLondonMap.outfit(FarmWalkies.outfit(person,area||'outside',time)));
     const src=personSprite(person,actor.face||'down',pose,!!(actor.asleep||pretending));
     if(!src)return;
     const x=Math.round(actor.x),y=Math.round(actor.y);
@@ -125328,6 +126900,7 @@ window.FarmOverworld=(()=>{
       dir('loose-prints','Two prints','photo','Grandma’s garden prints','photos negatives'),
       dir('street-paper','The paper','press','The neighborhood paper','newspaper')
     ],'neighbors neighbourhood');
+    area('town','mall','Independence Mall','citygate','Independence Mall · Wilmington','town',FarmMall.places(make),'shopping pants food court hats');
     if(window.FarmSideRide)area('town','spokes','The cutting','bike','The light in the spokes','dawn',[
       make('neighbor-cutting','Cutting','street','Through the cutting','evening ride bicycle'),
       make('neighbor-shed','Cycle shed','bike','The old cycle shed','Gage bicycle repair wheel'),
@@ -148051,7 +149624,9 @@ window.FarmTowns=(()=>{
   paths('parents','parents-up parents-yard parents-loft');
   paths('neighbor-street','neighborhood neighbor-gage neighbor-music neighbor-yard neighbor-nash neighbor-scott neighbor-cutting');
   paths('neighbor-street','food-row');
-  paths('food-row','food-star food-fries food-crown');
+  paths('food-row','food-star food-fries food-crown food-mall');
+  for(let i=1;i<FarmMall.route.length;i++)paths(FarmMall.route[i-1],FarmMall.route[i]);
+  for(const [key,s] of Object.entries(FarmMall.stores))paths(s.wing,'food-'+key);
   paths('neighbor-gage','neighbor-campbell');
   paths('neighbor-yard','neighbor-screening:sheet');
   paths('neighbor-cutting','neighbor-shed neighbor-oven neighbor-glass neighbor-stairs');
