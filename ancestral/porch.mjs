@@ -1,5 +1,6 @@
 // One private door per pair. Nothing here reads or writes phone-number inboxes.
-const day = 86400000;
+import {syncYard} from './yard.mjs';
+const day = 86400000, lease = 8000;
 const secret = /^[0-9a-f]{64}$/;
 const names = ['jason', 'ramya', 'mei'];
 const reply = (body, status = 200) => Response.json(body, {status, headers: {'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'}});
@@ -59,9 +60,36 @@ export class AncestralPorch {
     this.ctx=ctx;
     this.db=ctx.storage;
     this.here={};
-    ctx.blockConcurrencyWhile(async()=>{this.room=await this.db.get('room');});
+    this.sessions=[new Map(),new Map()];
+    ctx.blockConcurrencyWhile(async()=>{
+      this.room=await this.db.get('room');
+      this.stars=await this.db.get('stars') || this.room?.entries.filter(e=>e.agreed) || [];
+    });
   }
-  async alarm(){this.here={};this.room=null;await this.db.deleteAll();}
+  async alarm(){
+    if(!this.room || this.room.permanent)return;
+    if(this.room.expires>Date.now())return this.db.setAlarm(this.room.expires);
+    this.here={};this.room=null;this.stars=[];await this.db.deleteAll();
+  }
+  // A pagehide can overtake the last walk, or arrive after a new tab took over.
+  // No heartbeat, step or tab identifier is written to durable storage.
+  seen(me,data,now){
+    const p=data.away?null:position(data.position);
+    const tab=data.session;
+    if(typeof tab==='string'&&/^[a-f0-9]{24}$/.test(tab)&&Number.isSafeInteger(data.tick)){
+      const sessions=this.sessions[me];
+      const prior=sessions.get(tab);
+      if(prior && (prior.tick>=data.tick || prior.retired))return;
+      if(!prior && sessions.size>=32)sessions.delete(sessions.keys().next().value);
+      sessions.set(tab,{tick:data.tick});
+      const current=this.here[me]?.tab;
+      if(current && current!==tab){
+        if(!p)return;
+        if(sessions.has(current))sessions.get(current).retired=true;
+      }
+    }
+    this.here[me]=p?{p,at:now,tab}:null;
+  }
   async fetch(request){
     const data=await request.json();
     const member=await digest(data.key);
@@ -77,7 +105,7 @@ export class AncestralPorch {
       this.db.setAlarm(this.room.expires);
       return reply({state:'waiting'});
     }
-    if(now>=room.expires)return fail('This invitation has expired.',410);
+    if(!room.permanent && now>=room.expires)return fail('This invitation has expired.',410);
     let me=room.keys.indexOf(member);
     if(op==='invite'&&me===0&&ticket&&ticket===room.ticket)return reply({state:'waiting'});
     if(op==='knock'&&ticket&&ticket===room.ticket){
@@ -93,14 +121,14 @@ export class AncestralPorch {
     if(me<0)return fail('That key no longer opens this door.',403);
     const other=1-me;
     if(op==='close'){
-      this.room=null;this.here={};this.db.deleteAlarm();this.db.deleteAll();
+      this.room=null;this.here={};this.stars=[];this.sessions=[new Map(),new Map()];this.db.deleteAlarm();this.db.deleteAll();
       return reply({state:'closed'});
     }
     if(room.ticket){
       if(op==='accept'&&me===0&&room.check&&data.check===room.check){
         delete room.ticket;delete room.check;
-        room.expires=now+30*day;
-        this.db.put('room',room);this.db.setAlarm(room.expires);
+        room.permanent=true;delete room.expires;
+        this.db.put('room',room);this.db.deleteAlarm();
       }else{
         if(!['sync','knock','invite'].includes(op))return fail('Compare the six digits first.',409);
         return reply({state:room.check?'knocking':'waiting',check:room.check,as:room.names[me],other:room.names[other]});
@@ -142,19 +170,28 @@ export class AncestralPorch {
     }else if(op==='answer'){
       const target=room.entries.find(e=>e.id===data.entry&&e.kind==='memory'&&e.who===peer&&!e.agreed);
       if(!target)return fail('No memory waiting here.',409);
-      if(data.yes===true)target.agreed=true;
+      if(data.yes===true){
+        if(this.stars.length>=60 || bytes(JSON.stringify(this.stars)).length>90000)return fail('Your book of shared memories is full.',409);
+        target.agreed=true;
+        this.stars.push(target);
+        this.db.put('stars',this.stars);
+      }
       else room.entries.splice(room.entries.indexOf(target),1);
       room.seq++;changed=true;
     }else if(!['sync','accept','knock'].includes(op))return fail('Unknown action.');
-    if(room.expires-now<29*day){
-      room.expires=now+30*day;this.db.setAlarm(room.expires);changed=true;
+    if(!room.permanent){
+      room.permanent=true;delete room.expires;
+      this.db.deleteAlarm();this.db.put('stars',this.stars);changed=true;
     }
-    if(changed)this.db.put('room',room);
-    const p=position(data.position);
-    this.here[me]=p&&{p,at:now};
+    const yard=op==='sync'&&data.world===1&&data.yard?syncYard(room,me,data,now):null;
+    if(changed||yard?.changed)this.db.put('room',room);
+    this.seen(me,data,now);
     const seen=this.here[other];
-    const presence=seen&&now-seen.at<12000?seen.p:null;
-    return reply({state:'together',as:room.names[me],other:peer,presence,seq:room.seq,
-      entries:data.since===room.seq?undefined:room.entries,bell:!!room.bell[me]});
+    const presenceMs=seen?Math.max(0,seen.at+lease-now):0;
+    const entries=data.since===room.seq?undefined:
+      this.stars.filter(e=>!room.entries.some(r=>r.id===e.id)).concat(room.entries);
+    return reply({state:'together',world:1,now,as:room.names[me],other:peer,
+      presence:presenceMs?seen.p:null,presenceMs,seq:room.seq,yard:yard?.reply,
+      entries,bell:!!room.bell[me]});
   }
 }

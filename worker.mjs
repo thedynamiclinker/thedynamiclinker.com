@@ -61,7 +61,7 @@ export default {
     if (url.hostname === home) {
       // Keep the installed game, invitation fragments and saved browser world on one origin.
       if ((request.method === "GET" || request.method === "HEAD") &&
-          (url.pathname === "/ancestral" || url.pathname === "/ancestral/")) {
+          ["/ancestral", "/ancestral/"].includes(url.pathname.toLowerCase())) {
         url.pathname = "/yhwh/ios/ancestral/";
         return new Response(null, { status: 302, headers: {
           Location: url.href, "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"
