@@ -1,9 +1,10 @@
+import {weather} from './ancestral/weather.mjs';
 import {airReturn} from './ancestral/air.mjs';
 import {porch} from "./ancestral/porch.mjs";
 import {AncestralPorch as Porch} from "./ancestral/porch.mjs";
 // Optional public fingerprint from the organizer's own phone. Never put a
 // bearer key, phone number or invitation code into this file.
-const organizerFingerprint = "";
+const organizerFingerprint = "e482db7d49322bc204972267f05b24326d93e4f97009d6cbbff41f83381618c5";
 export class AncestralPorch extends Porch {
   constructor(ctx, env) {
     super(ctx, {ANCESTRAL_STRIPE_KEY: env.ANCESTRAL_STRIPE_KEY, ANCESTRAL_OWNER_SHA256: env.ANCESTRAL_OWNER_SHA256 || organizerFingerprint});
@@ -77,6 +78,7 @@ export default {
         } });
       }
       if (url.pathname === "/yhwh/ios/ancestral/api/air-return" && request.method === "GET") return airReturn();
+      if (/^\/yhwh\/ios\/ancestral\/api\/weather\/[a-z]+$/.test(url.pathname)) return weather(request);
       // Forward the original Upgrade request as well as ordinary POSTs.
       // Wrapping a 101 response below would detach the player's socket.
       if (url.pathname === "/yhwh/ios/ancestral/api/together") {

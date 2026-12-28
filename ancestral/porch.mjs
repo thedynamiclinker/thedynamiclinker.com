@@ -1,4 +1,6 @@
 import {Air,airRoute} from './air.mjs';
+import {accessStatus,canFollow,signGrant} from './access.mjs';
+import {arrive} from './follow.mjs';
 // One private door per pair. Nothing here reads or writes phone-number inboxes.
 import {Family} from './family.mjs';
 import {Steps} from './steps.mjs';
@@ -38,14 +40,32 @@ export async function porch(request, env) {
   if(typeof data?.id!=='string'||!/^[0-9a-f]{32}$/.test(data.id)||typeof data.key!=='string'||!secret.test(data.key))return fail('Invalid door key.',403);
   if(typeof data.op!=='string')return fail('Choose an action.');
   if(data.air===true)return airRoute(env,data,digest);
+  if(data.op==='space-access')return accessStatus(env,data,digest);
+  // Never trust a client assertion of access, even on renewals. The room
+  // receives only a server-checked deadline, not the wallet or device keys.
+  delete data.followUntil;
+  if(data.family!==true&&data.op==='sync'&&typeof data.follow==='string'&&names.includes(data.follow)){
+    try{
+      const until=await canFollow(env,data,digest);
+      if(Number.isSafeInteger(until))data.followUntil=until;
+    }catch{} // The live porch remains usable if the ticket desk is offline.
+  }
+  delete data.access;
   // Legacy keys are always routed by a 32-hex id, never the reserved object.
-  return env.ANCESTRAL_PORCH.getByName(data.family===true?'family:v1':data.id).fetch('https://porch.local/',{method:'POST',body:raw});
+  return env.ANCESTRAL_PORCH.getByName(data.family===true?'family:v1':data.id).fetch('https://porch.local/',{method:'POST',body:JSON.stringify(data)});
 }
 function position(p){
   if(!p || typeof p.place!=='string'|| !/^[a-zA-Z0-9_:-]{1,75}$/.test(p.place) ||
       !Number.isSafeInteger(p.day)||p.day<10000101||p.day>99991231||
       !['left','right','up','down'].includes(p.face)||![p.x,p.y].every(n=>Number.isInteger(n)&&Math.abs(n)<50000))return null;
-  return {place:p.place,day:p.day,x:p.x,y:p.y,face:p.face,walking:p.walking===true};
+  const pose={place:p.place,day:p.day,x:p.x,y:p.y,face:p.face,walking:p.walking===true};
+  if(Number.isInteger(p.minutes)&&p.minutes>=0&&p.minutes<1440)pose.minutes=p.minutes;
+  if(typeof p.ticking==='boolean')pose.ticking=p.ticking;
+  if(typeof p.preview==='boolean')pose.preview=p.preview;
+  if([3,5,8,15].includes(p.age))pose.age=p.age;
+  if(typeof p.townId==='string'&&/^[a-z]{1,32}$/.test(p.townId))pose.townId=p.townId;
+  if(typeof p.district==='string'&&/^[a-z0-9_-]{1,48}$/.test(p.district))pose.district=p.district;
+  return pose;
 }
 function pushAddress(s){
   if(typeof s!=='string'||s.length>2048)return false;
@@ -93,25 +113,28 @@ export class AncestralPorch {
   // No heartbeat, step or tab identifier is written to durable storage.
   seen(me,data,now){
     const p=data.away?null:position(data.position);
-    const tab=data.session;
-    if(typeof tab==='string'&&/^[a-f0-9]{24}$/.test(tab)&&Number.isSafeInteger(data.tick)){
+    const tab=data.session,role=this.room.names[me];
+    const ordered=typeof tab==='string'&&/^[a-f0-9]{24}$/.test(tab)&&Number.isSafeInteger(data.tick);
+    if(ordered){
       const sessions=this.sessions[me];
       const prior=sessions.get(tab);
-      if(prior && (prior.tick>=data.tick || prior.retired))return;
+      if(prior && (prior.tick>=data.tick || prior.retired))return {following:''};
       if(!prior && sessions.size>=32)sessions.delete(sessions.keys().next().value);
       sessions.set(tab,{tick:data.tick});
-      const current=this.here[me]?.tab;
+      const current=this.here[role]?.tab;
       if(current && current!==tab){
-        if(!p)return;
+        if(!p)return {following:''};
         if(sessions.has(current))sessions.get(current).retired=true;
       }
     }
-    this.here[me]=p?{p,at:now,tab}:null;
-    return this.steps.observe(this.room.names[me],this.room.keys[me],data,p,now+lease);
+    const seat=p?{position:p,until:now+lease,tab}:null;
+    const trail=arrive(this.here,role,seat,data,now,ordered?data.followUntil:0);
+    return {...trail,motion:this.steps.observe(role,this.room.keys[me],data,p,now+lease)};
   }
   async fetch(request){
     if(request.method==='GET'&&request.headers.get('Upgrade')?.toLowerCase()==='websocket')return this.steps.upgrade();
     const data=await request.json();
+    if(new URL(request.url).pathname==='/space-grant')return this.ctx.blockConcurrencyWhile(()=>signGrant(this.db,data));
     if(new URL(request.url).pathname==='/air')return this.ctx.blockConcurrencyWhile(()=>new Air(this.ctx,this.airKey).handle(data));
     const member=await digest(data.key);
     if(data.family===true)return this.ctx.blockConcurrencyWhile(()=>this.family.handle(data,member));
@@ -207,13 +230,13 @@ export class AncestralPorch {
     }
     const yard=op==='sync'&&data.world===1&&data.yard?syncYard(room,me,data,now):null;
     if(changed||yard?.changed)this.db.put('room',room);
-    const motion=this.seen(me,data,now);
-    const seen=this.here[other];
-    const presenceMs=seen?Math.max(0,seen.at+lease-now):0;
+    const session=this.seen(me,data,now);
+    const seen=this.here[peer];
+    const presenceMs=seen?Math.max(0,seen.until-now):0;
     const entries=data.since===room.seq?undefined:
       this.stars.filter(e=>!room.entries.some(r=>r.id===e.id)).concat(room.entries);
     return reply({state:'together',world:1,now,as:room.names[me],other:peer,
-      motion,presence:presenceMs?seen.p:null,presenceMs,seq:room.seq,yard:yard?.reply,
+      ...session,presence:presenceMs?seen.position:null,presenceMs,seq:room.seq,yard:yard?.reply,
       entries,bell:!!room.bell[me]});
   }
 }

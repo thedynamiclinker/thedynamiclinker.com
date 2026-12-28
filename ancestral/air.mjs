@@ -83,6 +83,11 @@ export class Air {
     else await this.db.deleteAlarm();
   }
   async run(data){
+    // Private status query. No checkout creation, payment reconciliation or nap use.
+    if(data.op==='air-entitlements'){
+      const record=await this.db.get('air');
+      return json({allPermanent:record?.stage==='live'&&record.pass===true});
+    }
     if(!mode(this.key))return bad('The shop is closed.',503);
     const stage=mode(this.key),stored=await this.db.get('air');
     this.state=stored||{stage};

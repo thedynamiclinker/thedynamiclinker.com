@@ -2,6 +2,7 @@
 // The owner pins the SHA-256 fingerprint shown on their own install. Only
 // its random preimage grants authority. Neither a profile nor an inbox does.
 import {syncYard} from './yard.mjs';
+import {arrive,leave} from './follow.mjs';
 const roles=['jason','mei','ramya'],guests=roles.slice(1);
 const nowCode=()=> {
   const n=new Uint32Array(1);
@@ -48,7 +49,7 @@ export class Family {
       const seat=book.seats[target]??={phone:p.phone,devices:[]};
       seat.devices.push(member);
       if(seat.devices.length>8&&seat.devices.shift()===this.online[target]?.device){
-        delete this.online[target];this.steps.drop(target);
+        leave(this.online,target);this.steps.drop(target);
       }
       delete book.pending[target];
       return save(ok({as:target,id:book.id,other:'jason',owner:false}));
@@ -58,7 +59,7 @@ export class Family {
     if(op==='family-logout'){
       if(owner)return err('Remove or change the trusted device fingerprint first.',409);
       const s=book.seats[as];s.devices=s.devices.filter(d=>d!==member);
-      if(this.online[as]?.device===member){delete this.online[as];this.steps.drop(as);}
+      if(this.online[as]?.device===member){leave(this.online,as);this.steps.drop(as);}
       return save(ok({left:true}));
     }
     if(op.startsWith('family-')){
@@ -67,7 +68,7 @@ export class Family {
       if(!guests.includes(role))return err('Choose a character.');
       if(op==='family-cancel'){delete book.pending[role];return save(admin());}
       if(op==='family-revoke'){
-        this.steps.drop(role);delete this.online[role];delete book.pending[role];delete book.seats[role];
+        this.steps.drop(role);leave(this.online,role);delete book.pending[role];delete book.seats[role];
         book.letters=book.letters.filter(m=>m.who!==role&&m.to!==role);
         book.seq++;return save(admin());
       }
@@ -94,9 +95,13 @@ export class Family {
     const position=this.position(data.position);
     const same=current?.tab===session&&current.device===member;
     if(!Number.isSafeInteger(data.tick))return err('Missing step.');
-    if(same&&current.tick>=data.tick)return err('An earlier step arrived late.',409);
+    // An out-of-order heartbeat is not a transfer to another device (409).
+    if(same&&current.tick>=data.tick)return err('An earlier step arrived late.');
     if(data.away){
-      if(same){delete this.online[as];this.steps.drop(as);}
+      // Retain only the sequence watermark until a newer session arrives.
+      // A slow movement request must not turn the porch light back on.
+      leave(this.online,as);this.steps.drop(as);
+      this.online[as]={device:member,tab:session,tick:data.tick,until:0,position:null};
       return ok({away:true});
     }
     let changed=false;
@@ -119,7 +124,8 @@ export class Family {
       if(data.yes===true)entry.agreed=true;else book.letters.splice(book.letters.indexOf(entry),1);
       book.seq++;changed=true;
     }
-    this.online[as]={device:member,tab:session,tick:data.tick,until:now+lease,position};
+    const seat={device:member,tab:session,tick:data.tick,until:now+lease,position};
+    const trail=arrive(this.online,as,seat,data,now,Infinity);
     const motion=this.steps.observe(as,member,data,position,now+lease);
     const yard=syncYard(book,roles.indexOf(as),data,now);
     const visitors={};
@@ -128,7 +134,7 @@ export class Family {
       if(role!==as&&v?.position&&v.until>now)visitors[role]={...v.position,ms:v.until-now};
     }
     const entries=data.since===book.seq?undefined:book.letters.filter(e=>e.who===as&&e.to===other||e.who===other&&e.to===as);
-    const result=ok({state:'together',motion,as,other,now,visitors,seq:book.seq,entries,world:1,yard:yard.reply,
+    const result=ok({state:'together',...trail,motion,as,other,now,visitors,seq:book.seq,entries,world:1,yard:yard.reply,
       people:guests.filter(k=>book.seats[k]),presence:visitors[other]||null,presenceMs:visitors[other]?.ms||0});
     return changed||yard.changed?save(result):result;
   }
