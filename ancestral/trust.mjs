@@ -39,12 +39,15 @@ function address(value){
   if(host==='gmail.com')user=user.replaceAll('.','');
   if(user)return {contact,canonical:user+'@'+host,channel:'email'};
 }
+function visibleState(row,now){
+  return row.status==='claimed'&&!row.device?'offline':state(row,now);
+}
 function card(row,now){
-  return {ticket:row.ticket,name:row.name,role:row.role,contact:row.contact,status:state(row,now),until:row.until};
+  return {ticket:row.ticket,name:row.name,role:row.role,contact:row.contact,status:visibleState(row,now),until:row.until};
 }
 function graph(book,rows,now,history){
   const edges=rows.map(row=>({from:row.from,to:row.name,name:row.name,role:row.role,
-    fromId:row.issuer,toId:row.person,status:state(row,now),at:row.at}));
+    fromId:row.issuer,toId:row.person,status:visibleState(row,now),at:row.at}));
   for(const role of roles){
     const assigned=!!book.seats[role]?.devices.length;
     if(assigned&&!edges.some(e=>e.role===role&&e.status==='claimed'))
@@ -66,6 +69,49 @@ export class Trust {
     const profile=await this.db.get('trust:profile:'+id)||null;
     return {id,profile,owner:role==='jason',as:role||id,name:labels[role]||profile?.name};
   }
+  // The game header needs a single pixel portrait. Never send the address,
+  // name, account key, invitation or a list of accounts to the slideshow.
+  async dailyPortrait(actor,day){
+    if(!Number.isSafeInteger(day)||Math.abs(day)>1000000)return fail('Check the local date.');
+    if(!actor)return reply({linked:false,count:0,portrait:null});
+    const rows=await this.rows(),people=new Map([['jason',0]]),direct=new Set();
+    function connect(a,b){
+      if(a===actor.id)direct.add(b);
+      if(b===actor.id)direct.add(a);
+    }
+    // Migrated seats have no invitation row. Their confirmed assignment
+    // connects them to the organizer, not to every other family member.
+    for(const [i,role] of roles.entries()){
+      const seat=this.book.seats[role];
+      if(!seat?.devices?.length)continue;
+      const id=seat.account||'legacy-'+role;
+      people.set(id,i+1);
+      connect('jason',id);
+    }
+    for(const row of rows){
+      if(row.status!=='claimed')continue;
+      if(!row.role&&row.device)people.set(row.person,null);
+      connect(row.issuer,row.person);
+    }
+    const ids=[...direct].filter(id=>id!==actor.id&&people.has(id)).sort();
+    if(!ids.length)return reply({linked:true,count:0,portrait:null});
+    const id=ids[(day%ids.length+ids.length)%ids.length];
+    const profile=portrait(await this.db.get('trust:profile:'+id));
+    const face=profile?{appearance:profile.appearance}:people.get(id)!==null?{preset:people.get(id)}:null;
+    return reply({linked:true,count:ids.length,portrait:face});
+  }
+  // Preserve provenance and the reserved address. Reconnecting still needs
+  // a new invitation and a checked reply from the original address.
+  async signOut(id,device,role){
+    const writes=[];
+    for(const row of await this.rows()){
+      if(row.person!==id||row.device!==device||row.status!=='claimed')continue;
+      delete row.device;
+      writes.push(this.db.put(prefix+row.ticket,row));
+    }
+    if(!role)writes.push(this.db.delete('trust:device:'+device));
+    await Promise.all(writes);
+  }
   async revoke(id,role){
     const writes=[];
     for(const row of await this.rows()){
@@ -85,6 +131,7 @@ export class Trust {
   async handle(data,member){
     const {op,ticket}=data,now=Date.now(),actor=await this.actor(member);
     const db=this.db,book=this.book;
+    if(op==='trust-me'&&data.portraits===true)return this.dailyPortrait(actor,data.day);
     // The first invitation predates this ledger. Persist the organizer's
     // account separately so a later claim or revocation cannot rewrite it.
     // No inferred date, guest identifier, contact, ticket or active seat.
@@ -99,8 +146,14 @@ export class Trust {
     if(op==='trust-me'){
       if(!actor)return reply({linked:false,owner:false,as:'',profile:null,invites:[]});
       const rows=await this.rows();
+      const invites=rows.filter(r=>r.issuer===actor.id).map(r=>card(r,now));
+      if(actor.owner)for(const role of roles){
+        const seat=book.seats[role];
+        if(seat&&!seat.account&&!invites.some(i=>i.role===role&&['claimed','offline'].includes(i.status)))
+          invites.push({legacy:true,name:labels[role],role,contact:seat.phone||seat.email,status:seat.devices.length?'claimed':'offline'});
+      }
       return reply({linked:true,owner:actor.owner,as:actor.as,profile:actor.profile,
-        invites:rows.filter(r=>r.issuer===actor.id).map(r=>card(r,now)),
+        invites,
         graph:actor.owner?graph(book,rows,now,history):undefined});
     }
     if(op==='trust-claim'){
@@ -115,10 +168,18 @@ export class Trust {
       return reply({ticket,proof:row.proof,name:row.name,channel:row.channel,from:row.from,until:row.until});
     }
     if(!actor)return fail('A linked character is required.',403);
+    if(op==='trust-revoke'&&data.person){
+      if(!actor.owner||data.checked!==true)return fail('Only the organizer can remove this account.',403);
+      const link=(await this.rows()).find(r=>r.status==='claimed'&&!r.role&&r.person===data.person);
+      if(!link)return fail('This account has changed. Check the web of trust.',409);
+      await this.revoke(link.person,'');
+      return reply({revoked:true});
+    }
     if(op==='trust-update'||op==='trust-invite'){
       const profile=portrait(data.profile);
       if(!profile)return fail('Create a name and face for the character first.');
       if(op==='trust-update'){
+        if(!Object.hasOwn(data.profile,'history')&&actor.profile?.history)profile.history=actor.profile.history;
         await db.put('trust:profile:'+actor.id,profile);
         return reply({linked:true,as:actor.as,profile});
       }
@@ -138,7 +199,12 @@ export class Trust {
       let person=role&&book.seats[role]?(book.seats[role].account||'legacy-'+role):random();
       for(const row of rows){
         if(!active(row,now)||(row.canonical!==canonical&&(!role||row.role!==role)))continue;
-        if(row.status!=='claimed'||row.issuer!==actor.id||row.role!==role||row.canonical!==canonical||
+        // If a sponsor has left, the organizer can reissue to the original
+        // contact and name. No address is disclosed by the trust graph.
+        const sponsorExists=row.issuer==='jason'||roles.some(k=>book.seats[k]&&
+          (book.seats[k].account||'legacy-'+k)===row.issuer)||rows.some(r=>r.person===row.issuer&&r.status==='claimed');
+        const restore=actor.owner&&!row.role&&!sponsorExists;
+        if(row.status!=='claimed'||row.issuer!==actor.id&&!restore||row.role!==role||row.canonical!==canonical||
           row.contact.toLowerCase()!==destination.contact.toLowerCase()||
           (!role&&row.name!==profile.name))return fail('That character or address is already assigned.',409);
         person=row.person;
@@ -169,6 +235,7 @@ export class Trust {
       seat.devices.push(row.device);
       if(seat.devices.length>8){
         const retired=seat.devices.shift();
+        await this.signOut(row.person,retired,row.role);
         if(this.family.online[row.role]?.device===retired)this.family.disconnect(row.role);
       }
       writes.push(db.put('family',book));

@@ -47,7 +47,11 @@ test('Only the pinned device may assign. Replays, wrong roles, expired invites, 
   await send(m,'family-list',{},403);
   await send(root,'trust-invite',{...offer,contact:ramya.phone},409);
   await link(send,root,tablet,'mei',mei.phone);
-  await send(m,'sync',{as:'jason'});
+  await send(m,'sync',{as:'jason'},403);
+  await send(m,'sync',{accountId:'stale-assignment'},403);
+  const details=await send(m,'family-me');
+  assert.equal(details.fingerprint,digest(m));
+  await send(m,'sync',{accountId:details.accountId,as:'mei'});
   await send(tablet,'sync',{},409);
   await send(tablet,'take');
   await send(m,'sync',{},409);
@@ -66,6 +70,9 @@ test('Only the pinned device may assign. Replays, wrong roles, expired invites, 
   for(const key of [m,tablet])await send(key,'sync',{},403);
   await send(r,'family-logout');
   await send(r,'sync',{},403);
+  assert.deepEqual((await send(root,'family-me')).people,[]);
+  assert.deepEqual((await send(root,'sync')).people,[]);
+  await send(root,'send',{other:'ramya',kind:'note',nonce:'b'.repeat(24),line:'Off duty'},409);
   const cancelled=await send(root,'trust-invite',offer);
   await send(root,'trust-cancel',cancelled);
   await send(m,'trust-claim',cancelled,410);

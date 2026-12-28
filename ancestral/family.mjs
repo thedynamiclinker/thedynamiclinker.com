@@ -25,14 +25,18 @@ export class Family {
     const book=await this.db.get('family'),seats=book?.seats||{};
     const owner=this.owner===member;
     const as=owner?'jason':guests.find(k=>seats[k]?.devices.includes(member));
-    if(!as)return ok({});
+    if(!as){
+      const identity=await this.db.get('trust:device:'+member);
+      return ok(identity?{identity}:{});
+    }
     const people=['jason',...guests.filter(k=>seats[k]?.devices.length)].filter(k=>k!==as);
     const group=k=>this.digest('letters:'+k+':'+(k==='jason'?this.owner:seats[k].mailId||book.id));
     const auth={as,owner,people,group:await group(as)};
+    auth.recipients=Object.fromEntries(await Promise.all(people.map(async k=>[k,await group(k)])));
     if(people.includes(to)){
-      auth.destination=await group(to);
+      auth.destination=auth.recipients[to];
       const devices=to==='jason'?[this.owner]:seats[to].devices;
-      auth.targets=await Promise.all(devices.map(k=>mailCode(k,this.digest)));
+      auth.targets=await Promise.all(devices.map(k=>mailCode(k,this.digest,auth.destination)));
     }
     return ok(auth);
   }
@@ -52,22 +56,30 @@ export class Family {
     const save=async result=>{await this.db.put('family',book);return result;};
     const owner=this.owner===member;
     const as=owner?'jason':guests.find(k=>book.seats[k]?.devices.includes(member));
-    const play=()=>ok({as,id:book.id,other:as==='jason'?(book.seats.ramya?'ramya':'mei'):'jason',
-      people:guests.filter(k=>book.seats[k]),owner});
+    const linked=k=>!!book.seats[k]?.devices.length;
+    const accountId=owner?'jason':as?book.seats[as].account||'legacy-'+as:null;
+    const play=()=>ok({as,id:book.id,other:as==='jason'?(linked('ramya')?'ramya':'mei'):'jason',
+      accountId,fingerprint:member,
+      people:guests.filter(linked),owner});
     const admin=()=>ok({owner:true,seats:guests.map(role=>{
       const s=book.seats[role],p=book.pending[role];
       return {role,phone:s?.phone,devices:s?.devices.length||0,waiting:p?.until>now?p.phone:''};
     })});
     if(op.startsWith('trust-'))return new Trust(this,book).handle(data,member);
     if(op==='family-prove'||op==='family-invite')return err('Update Ancestral to use invitations by text or email.',410);
-    if(!as)return err('This device has no family key.',403);
-    if(op==='family-me')return save(play());
     if(op==='family-logout'){
       if(owner)return err('Remove or change the trusted device fingerprint first.',409);
+      const trust=new Trust(this,book);
+      const person=accountId||await this.db.get('trust:device:'+member);
+      if(!person)return err('This installation is already signed out.',403);
+      await trust.signOut(person,member,as);
+      if(!as)return ok({left:true});
       const s=book.seats[as];s.devices=s.devices.filter(d=>d!==member);
       if(this.online[as]?.device===member){leave(this.online,as);this.steps.drop(as);}
       return save(ok({left:true}));
     }
+    if(!as)return err('This device has no family key.',403);
+    if(op==='family-me')return save(play());
     if(op.startsWith('family-')){
       if(!owner)return err('Only the family organizer can assign characters.',403);
       if(op==='family-list')return admin();
@@ -75,12 +87,15 @@ export class Family {
       if(op==='family-cancel'){delete book.pending[role];return save(admin());}
       if(op==='family-revoke'){
         const seat=book.seats[role];
+        if(data.legacy===true&&seat?.account)return err('That assignment changed. Reopen your invitations.',409);
         if(seat)await new Trust(this,book).revoke(seat.account||'legacy-'+role,role);
         return admin();
       }
       return err('Unknown action.');
     }
     if(book.id!==data.id||!tab.test(session)||typeof session!=='string')return err('Check your character key.',403);
+    if((data.accountId!==undefined&&data.accountId!==accountId)||(data.as!==undefined&&data.as!==as))
+      return err('Your linked character changed. Reopen your keys.',403);
     const current=this.online[as];
     if(current&&current.until>now&&(current.tab!==session||current.device!==member)&&op!=='take')
       return err('This character is playing on another device.',409);
@@ -101,7 +116,7 @@ export class Family {
     }
     let changed=false;
     if(op==='send'){
-      if(other!=='jason'&&!book.seats[other])return err('That player hasn’t joined yet.',409);
+      if(other!=='jason'&&!linked(other))return err('That player hasn’t joined yet.',409);
       if(!['note','memory','wave','ring'].includes(data.kind)||typeof data.line!=='string'||!data.line.trim()||
          data.line.length>320||typeof data.nonce!=='string'||!tab.test(data.nonce))return err('Check your letter.');
       if(!book.letters.some(e=>e.who===as&&e.nonce===data.nonce)){
@@ -130,7 +145,7 @@ export class Family {
     }
     const entries=data.since===book.seq?undefined:book.letters.filter(e=>e.who===as&&e.to===other||e.who===other&&e.to===as);
     const result=ok({state:'together',...trail,motion,as,other,now,visitors,seq:book.seq,entries,world:1,yard:yard.reply,
-      people:guests.filter(k=>book.seats[k]),presence:visitors[other]||null,presenceMs:visitors[other]?.ms||0});
+      people:guests.filter(linked),presence:visitors[other]||null,presenceMs:visitors[other]?.ms||0});
     return changed||yard.changed?save(result):result;
   }
 }

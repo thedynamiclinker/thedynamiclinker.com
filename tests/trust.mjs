@@ -130,3 +130,69 @@ test('Old seats survive migration. Proof-free pending links do not survive and r
   assert.deepEqual(graph[0],history);
   assert.deepEqual(graph.map(x=>x.status),['reported','revoked']);
 });
+
+test('Daily portraits only include distinct, accepted direct connections, in either direction.',async t=>{
+  const {me,post,store}=fixture(t);
+  const daily=(key,day=0)=>post(key,'trust-me',{portraits:true,day});
+  assert.deepEqual(await daily(c),{linked:false,count:0,portrait:null});
+  assert.deepEqual(await daily(j),{linked:true,count:0,portrait:null});
+  await post(j,'trust-me',{portraits:true,day:0.5},400);
+  const {ticket}=await post(j,'trust-invite',{role:'ramya',contact:'+12025550182',profile:profile('Ramya')});
+  await post(r,'trust-claim',{ticket});
+  assert.equal((await daily(j)).count,0);
+  await link(post,j,m,'mei','mei@example.org');
+  await link(post,j,b,'mei','mei@example.org'); // a second device is not another person
+  await link(post,m,a,'','guest@example.org','Jason');
+  const jan=profile('Jason');
+  jan.appearance.hair=4;
+  jan.appearance.photo='https://private.invalid/portrait';
+  jan.history='Private note';
+  await post(a,'trust-update',{profile:jan});
+  const mei={appearance:{...profile('Mei').appearance,sex:'Female'}};
+  assert.deepEqual(await daily(j),{linked:true,count:1,portrait:mei});
+  assert.deepEqual(await daily(a),{linked:true,count:1,portrait:mei});
+  const first=await daily(m),next=await daily(m,1);
+  assert.equal(first.count,2);
+  assert.deepEqual(new Set([first.portrait,next.portrait]),new Set([
+    {preset:0},{appearance:{...mei.appearance,hair:4}}
+  ]));
+  assert.deepEqual(await daily(m,2),first);
+  assert.deepEqual(await daily(b,1),next);
+  await post(m,'trust-revoke',{ticket:(await me(m)).invites[0].ticket});
+  assert.deepEqual(await daily(m),{linked:true,count:1,portrait:{preset:0}});
+  assert.equal((await daily(a)).linked,false);
+  await post(j,'trust-revoke',{ticket:(await me(j)).invites.find(row=>row.role==='mei').ticket});
+  assert.equal((await daily(j)).count,0);
+  const book=store.get('family');
+  book.seats.mei={devices:[digest(m)],phone:'+12025550191'};
+  assert.deepEqual(await daily(j),{linked:true,count:1,portrait:{preset:1}});
+  assert.deepEqual(await daily(m),{linked:true,count:1,portrait:{preset:0}});
+});
+
+test('Profiles, earlier family assignments, sign out and recovery after losing a sponsor',async t=>{
+  const {post,store,me}=fixture(t);
+  await post(j,'family-me');
+  store.get('family').seats.ramya={devices:[digest(r)],phone:'+12025550190'};
+  assert.equal((await me(j)).invites[0].legacy,true);
+  await post(j,'family-revoke',{role:'ramya',legacy:true});
+  assert.equal((await me(r)).linked,false);
+  await link(post,j,m,'mei','mei@example.org');
+  await post(j,'family-revoke',{role:'mei',legacy:true},409);
+  await post(m,'trust-update',{profile:{...profile('Mei'),history:'Riverside'}});
+  assert.equal((await post(m,'trust-update',{profile:profile('May')})).profile.history,'Riverside');
+  await link(post,m,a,'','avery@example.org','Avery');
+  const original=(await me(a)).as;
+  await post(a,'family-logout');
+  assert.equal((await me(a)).linked,false);
+  assert.equal((await me(m)).invites[0].status,'offline');
+  await post(j,'trust-invite',{contact:'avery@example.org',profile:profile('Avery')},409);
+  await post(j,'trust-revoke',{ticket:(await me(j)).invites.find(i=>i.role==='mei').ticket});
+  await link(post,j,b,'','avery@example.org','Avery');
+  assert.equal((await me(b)).as,original);
+  const removed={person:original,checked:true};
+  await post(b,'trust-revoke',removed,403);
+  await post(j,'trust-revoke',{person:original},403);
+  await post(j,'trust-revoke',removed);
+  assert.equal((await me(b)).linked,false);
+  assert.equal((await me(j)).graph.filter(x=>x.to==='Avery'&&x.status==='revoked').length,2);
+});

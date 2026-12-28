@@ -2,7 +2,7 @@ import {weather as cityWeather} from './ancestral/weather.mjs';
 import {airReturn} from './ancestral/air.mjs';
 import {porch} from "./ancestral/porch.mjs";
 import {AncestralPorch as Porch} from "./ancestral/porch.mjs";
-// Optional public fingerprint from the organizer's own phone. Never put a
+// The family organizer registered this public fingerprint. Never put a
 // bearer key, phone number or invitation code into this file.
 const organizerFingerprint = "e482db7d49322bc204972267f05b24326d93e4f97009d6cbbff41f83381618c5";
 // Keep the room and the public request handler on the same server settings.
