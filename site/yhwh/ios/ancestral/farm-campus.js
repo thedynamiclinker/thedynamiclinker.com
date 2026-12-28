@@ -19,9 +19,9 @@ window.FarmCampus=(()=>{
   const list={
     north:['Jason · winter term',22,'Male','jason',{hair:3,facial:0,shirtColor:'#38678b'}],
     south:['Jason · graduate student',28,'Male','jason',{facial:8,shirtColor:'#4d505e'}],
-    lee:['Lee',22,'Female',7],library:['Night librarian',52,'Male',12],
-    pip:['Nora',19,'Female',2],wind:['Office mate',28,'Male',13],
-    boots:['Mika',24,'Female',9],bench:['A visiting student',21,'Male',5]
+    lee:['Lee',22,'Female',7],library:['Dave',52,'Male',12],
+    pip:['Nora',19,'Female',2],wind:['Sangin',30,'Male',8],
+    boots:['Mika',24,'Female',9],bench:['Charles',21,'Male',5]
   };
   // [printed name, exit, person, fixtures in reading order, upper doors]
   const rooms={
@@ -66,7 +66,9 @@ window.FarmCampus=(()=>{
   function locals(id,t,local){
     const place=id.slice(7);
     return roster(place,t).map(code=>{
-      const p=local('campus-'+code,...list[code]);p.campus=place;p.campusKey=code;return p;
+      const p=local('campus-'+code,...list[code]);
+      if(code==='wind')p.appearance=FarmCEPPeople.actor('sangin',2016).appearance;
+      p.campus=place;p.campusKey=code;return p;
     });
   }
   function make(id,t){
@@ -138,7 +140,7 @@ window.FarmCampus=(()=>{
     if(s.layers)sheets.push(['Under the classroom',s.layers+' versions of one set of instructions, lying on top of one another.']);
     if(s.lesson)sheets.push(['For the next class',s.lesson]);
     if(s.samples)sheets.push(['At the ledges',pools.filter((_,i)=>s.samples[i]).map(r=>r[0]+' · '+r[1]+' of '+r[2]).join('\n')]);
-    if(s.discussion)sheets.push(['After the meeting','Together, more of the sunny shells were occupied. On either ledge the shaded shells came out ahead.']);
+    if(s.discussion)sheets.push(['After the meeting','Together, more of the sunny shells were occupied. On either ledge the shaded shells came out ahead. Daniel has penciled in a question. “How do we know which shells were available?”']);
     const paper=sheets.map(([title,line])=>'<article class="life-paper">'+fine(title)+text(line)+'</article>').join('');
     show('The same small notebook',paper||text('I keep writing my name in the book, forgetting and writing it in again.'),
       [warm(s)&&['Between the library windows',()=>pane('shelves'),'winter'],

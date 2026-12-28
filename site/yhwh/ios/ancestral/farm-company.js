@@ -32,7 +32,7 @@ window.FarmCompany=(()=>{
       streets:'A.#.B/#...#/..#../#...#/b.#.a',due:[8,8],hint:'Both have to leave now. Let Jason take the lower street around the square. Ramya can cross above it.',
       intro:'Mark’s sheet music is on its way to the drummer. Susie finds a drawing on the back. Pip has been waiting all day for his train. Somebody runs to the copier.',
       reply:'Mark holds both sheets up to the light. The train has wheels for notes. He starts counting them and gets exactly the rhythm of a train.',link:['mark','Play a record']},
-    {title:'The ferry bridge',from:'The ferry',to:'A reader',gift:'one account',second:['The library','The ferry','another account'],
+    {title:'The ferry bridge',from:'The ferry',to:'Jorge',gift:'one account',second:['The library','The ferry','another account'],
       streets:'#A##B/#.##./#..../#.##./#b##a',due:[11,7],hint:'Headlights meeting between two blocks still count. Wait four ticks at Jason’s end until the second van leaves the bridge.',
       intro:'Two readers sent in corrections to the same page. Ramya wants to see both copies. The bridge is just wide enough for one van.',
       reply:'One copy says it rained for forty days. The other has a hundred and fifty days marked in blue. Ramya sharpens two pencils.',link:['we','Compare the accounts']},
@@ -188,7 +188,7 @@ window.FarmCompany=(()=>{
             n.help=s.week;s.used++;save();D.render();
           },'action'):'<small>There are no spare mornings this week.</small>');
         if(age28)body+='<p>A seventh map in the bottom drawer. The paper has gone soft at the folds.</p>'+row(runs[extra],extra);
-        else body+='<p>There’s a map with “Luna, 28” in the bottom drawer.</p>'+travel('years','Visit another year');
+        else body+='<p>There’s a map with “Luna, 28” in the bottom drawer.</p>'+travel('years','Follow the map to the diner');
       }
     }
     const history=runs.slice(0,current<0?extra:current).map(row).join('');
