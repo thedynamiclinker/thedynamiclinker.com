@@ -196,3 +196,175 @@ test('Profiles, earlier family assignments, sign out and recovery after losing a
   assert.equal((await me(b)).linked,false);
   assert.equal((await me(j)).graph.filter(x=>x.to==='Avery'&&x.status==='revoked').length,2);
 });
+
+test('Santa is a valid portrait choice across invitations, updates and the daily portrait',async t=>{
+  const {post,me}=fixture(t);
+  const face=profile('Mei');
+  face.appearance.hat=18;
+  const {ticket}=await post(j,'trust-invite',{role:'mei',contact:'mei@example.org',profile:face});
+  const claim=await post(m,'trust-claim',{ticket});
+  await post(j,'trust-confirm',{...claim,checked:true});
+  assert.equal((await me(m)).profile.appearance.hat,18);
+  const daily=async()=> (await post(j,'trust-me',{portraits:true,day:1})).portrait.appearance;
+  for(const hat of [18,0,17,19]){
+    face.appearance.hat=hat;
+    await post(m,'trust-update',{profile:face});
+    assert.equal((await daily()).hat,hat===19?undefined:hat);
+  }
+});
+
+function players(t){
+  const f=fixture(t);
+  const view=(key,args={},status=200)=>f.post(key,'trust-vows',args,status);
+  const enable=async(key,title='Partner')=>(await view(key,{action:'enable',adult:true,title})).me.id;
+  const peer=(page,id)=>page.peers.find(person=>person.id===id);
+  const offer=async(from,to,kind,carrier='none')=>{
+    const {rev}=peer(await view(from),to);
+    return peer(await view(from,{action:'offer',kind,carrier,peer:to,rev}),to);
+  };
+  const answer=(row,action='accept')=>({action,peer:row.pending.from,request:row.pending.id,
+    rev:row.rev,carrier:row.pending.carrier});
+  return {...f,view,enable,peer,offer,answer};
+}
+
+test('Only confirmed, individually opted-in contacts can see one another or send offers',async t=>{
+  const {post,me,view,enable,peer}=players(t);
+  const invitation={role:'mei',contact:'mei@example.org',profile:profile('Mei')};
+  const {ticket}=await post(j,'trust-invite',invitation);
+  const claim=await post(m,'trust-claim',{ticket});
+  const yes={action:'enable',adult:true,title:'Girlfriend'};
+  await view(m,yes,403);
+  await view(j,{...yes,adult:false},400);
+  await view(j,{...yes,title:'Unrecognized'},400);
+  const owner=await enable(j,'Boyfriend');
+  assert.deepEqual((await view(j)).peers,[]);
+  await post(j,'trust-confirm',{...claim,checked:true});
+  assert.equal((await view(m)).me.enabled,false);
+  assert.deepEqual((await view(m)).peers,[]);
+  await view(m,{action:'offer',peer:owner,kind:'flowers',rev:0},403);
+  const mei=await enable(m,'Girlfriend');
+  await link(post,m,a,'','guest@example.org','Guest');
+  const guest=await enable(a);
+  assert.deepEqual((await view(a)).peers.map(p=>p.id),[mei]);
+  assert.deepEqual((await view(j)).peers.map(p=>p.id),[mei]);
+  assert.equal(peer(await view(m),guest).name,'Guest');
+  await view(a,{action:'offer',peer:owner,kind:'flowers',rev:0},403);
+  await view(m,{action:'offer',peer:mei,kind:'flowers',rev:0},403);
+  await view(j,{action:'offer',peer:mei,kind:'ring',rev:0},409);
+  await view(j,{action:'offer',peer:mei,kind:'night',carrier:mei,rev:0},409);
+  const pair=JSON.stringify(await view(m));
+  assert.doesNotMatch(pair,/@example|ticket|appearance|proof/);
+  assert.doesNotMatch(JSON.stringify(await me(j)),/Girlfriend|Boyfriend|flowers|dating/);
+  assert.deepEqual((await view(m,{action:'disable'})).peers,[]);
+  assert.deepEqual((await view(a)).peers,[]);
+  assert.deepEqual((await view(j)).peers,[]);
+});
+
+test('Two simultaneous marriages with distinct confirmed players survive restart and end independently',async t=>{
+  const {post,view,enable,peer,offer,answer,me,restart}=players(t);
+  await link(post,j,m,'mei','mei@example.org');
+  await link(post,j,r,'ramya','ramya@example.org');
+  await link(post,m,a,'','guest@example.org','Avery');
+  const mei=await enable(m,'Girlfriend'),ramya=await enable(r,'Girlfriend'),avery=await enable(a,'Girlfriend');
+  for(const [kind,stage] of [['flowers','dating'],['ring','engaged'],['wedding','married']]){
+    // All three fixtures have the same profile sex and title.
+    const [right,left]=await Promise.all([offer(m,ramya,kind),offer(m,avery,kind)]);
+    assert.notEqual(right.pending.id,left.pending.id);
+    await view(a,answer(right),409);
+    await Promise.all([view(r,answer(right)),view(a,answer(left))]);
+    const page=await view(m);
+    assert.deepEqual(page.peers.map(p=>p.stage),[stage,stage]);
+    assert.equal(peer(await view(r),mei).stage,stage);
+    assert.equal(peer(await view(a),mei).stage,stage);
+  }
+  restart();
+  const page=await view(m);
+  assert.equal(peer(page,avery).marriedAt,Date.now());
+  assert.equal(peer(page,ramya).marriedAt,Date.now());
+  assert.doesNotMatch(JSON.stringify([await me(j),await post(j,'family-me')]),/married|Girlfriend|wedding/);
+  await view(r,{action:'end',peer:mei,rev:peer(page,ramya).rev});
+  const after=await view(m);
+  assert.equal(peer(after,ramya).stage,'friends');
+  assert.equal(peer(after,ramya).marriedAt,undefined);
+  assert.equal(peer(after,avery).stage,'married');
+  await post(m,'trust-revoke',{ticket:(await me(m)).invites[0].ticket});
+  await view(a,{},403);
+  assert.equal(peer(await view(m),avery),undefined);
+  assert.equal(peer(await view(m),ramya).stage,'friends');
+});
+
+test('Only the intended recipient can accept, and cancellation, refusal, expiry and revocation invalidate offers',async t=>{
+  const {post,view,enable,peer,offer,answer,me,store}=players(t);
+  await link(post,j,m,'mei','mei@example.org');
+  const owner=await enable(j),mei=await enable(m);
+  const row=await offer(j,mei,'flowers');
+  assert.equal(row.pending.until,Date.now()+7*86400000);
+  await view(j,{...answer(row),peer:mei},403);
+  await view(m,answer(row,'cancel'),403);
+  await view(m,{action:'offer',kind:'flowers',rev:row.rev,peer:owner},409);
+  await view(j,{...answer(row,'cancel'),peer:mei});
+  await view(m,answer(row),409);
+  const second=await offer(j,mei,'flowers');
+  await view(m,{...answer(row),rev:second.rev},409);
+  await view(m,answer(second,'decline'));
+  await view(m,answer(second),409);
+  const third=await offer(j,mei,'flowers');
+  t.mock.timers.tick(7*86400000);
+  await view(m,answer(third),409);
+  assert.equal(peer(await view(m),owner).pending,undefined);
+  const last=await offer(j,mei,'flowers');
+  await view(m,answer(last));
+  await view(m,answer(last),409);
+  const night=await offer(m,owner,'night',owner);
+  assert.equal(night.pending.until,Date.now()+15*60000);
+  t.mock.timers.tick(15*60000);
+  await view(j,answer(night),409);
+  const ring=await offer(m,owner,'ring');
+  await post(j,'trust-revoke',{ticket:(await me(j)).invites[0].ticket});
+  await view(j,answer(ring),403);
+  await view(m,{},403);
+  assert.ok(!store.has('flowers:'+mei));
+  assert.ok(![...store.keys()].some(k=>k.startsWith('pair:')));
+});
+
+test('One game draw per agreed night. Only the selected player receives an arrival',async t=>{
+  const {post,view,enable,peer,offer,answer,me,restart}=players(t);
+  await link(post,j,m,'mei','mei@example.org');
+  await link(post,j,r,'ramya','ramya@example.org');
+  const owner=await enable(j),mei=await enable(m),ramya=await enable(r);
+  await view(m,answer(await offer(j,mei,'flowers')));
+  await view(j,{action:'offer',kind:'night',peer:mei,carrier:ramya,rev:peer(await view(j),mei).rev},409);
+  // Exercise both sides of the 64 / 256 boundary without changing identity generation.
+  const draw=crypto.getRandomValues.bind(crypto),values=[64,63,0];
+  t.mock.method(crypto,'getRandomValues',bytes=>{
+    if(bytes.length!==1)return draw(bytes);
+    assert.ok(values.length,'unexpected extra game draw');
+    bytes[0]=values.shift();
+    return bytes;
+  });
+  const none=await offer(j,mei,'night','none');
+  assert.deepEqual((await view(m,answer(none))).arrivals,[]);
+  const first=await offer(j,mei,'night',mei);
+  await view(m,{...answer(first),carrier:owner},409);
+  assert.equal(values.length,3);
+  assert.deepEqual((await view(m,answer(first))).arrivals,[]);
+  assert.equal(values.length,2);
+  const yes=await offer(j,mei,'night',mei);
+  const result=await view(m,answer(yes));
+  assert.deepEqual(result.arrivals,[{id:yes.pending.id,at:Date.now(),partner:'Jason'}]);
+  await view(m,answer(yes),409);
+  assert.equal(values.length,1);
+  restart();
+  assert.deepEqual((await view(m)).arrivals,result.arrivals);
+  for(const who of [j,r]){
+    const page=await view(who);
+    assert.deepEqual(page.arrivals,[]);
+    assert.ok(!JSON.stringify([page,await me(who),await post(who,'family-me')]).includes(yes.pending.id));
+  }
+  // Also test selecting the sender, not only the recipient, as the carrier.
+  const next=await offer(j,mei,'night',owner);
+  assert.deepEqual((await view(m,answer(next))).arrivals,result.arrivals);
+  assert.deepEqual((await view(j)).arrivals,[{id:next.pending.id,at:Date.now(),partner:'Mei'}]);
+  assert.deepEqual((await view(r)).arrivals,[]);
+  assert.deepEqual(values,[]);
+});

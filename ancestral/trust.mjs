@@ -1,3 +1,4 @@
+import {vows,forgetVows} from './vows.mjs';
 // Runs inside the family object's concurrency lock. A link starts a claim,
 // never grants a seat. The inviter checks the reply's actual sender before
 // approving the proof, which belongs to exactly one requesting installation.
@@ -12,7 +13,7 @@ const active=(row,now)=>state(row,now)==='claimed'||pending(row)&&row.until>now;
 const prefix='trust:invitation:';
 const control=/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069<>]/;
 const styles={stage:4,ageLook:5,faceShape:5,eyeShape:10,noseShape:5,brows:7,hair:27,glasses:11,
-  facial:14,detail:5,hat:17,shirt:15,pants:8,shoes:6,expression:3,visualAge:130};
+  facial:14,detail:5,hat:18,shirt:15,pants:8,shoes:6,expression:3,visualAge:130};
 function portrait(profile){
   const name=typeof profile?.name==='string'?profile.name.trim():'',a=profile?.appearance;
   if(!name||name.length>60||control.test(name)||name.includes('@')||/^\+?[\d(). -]{7,}$/.test(name)||
@@ -113,6 +114,7 @@ export class Trust {
     await Promise.all(writes);
   }
   async revoke(id,role){
+    await forgetVows(this.db,id);
     const writes=[];
     for(const row of await this.rows()){
       if(row.person!==id&&!(row.issuer===id&&pending(row)))continue;
@@ -131,6 +133,7 @@ export class Trust {
   async handle(data,member){
     const {op,ticket}=data,now=Date.now(),actor=await this.actor(member);
     const db=this.db,book=this.book;
+    if(op==='trust-vows')return vows(this,actor,data);
     if(op==='trust-me'&&data.portraits===true)return this.dailyPortrait(actor,data.day);
     // The first invitation predates this ledger. Persist the organizer's
     // account separately so a later claim or revocation cannot rewrite it.
