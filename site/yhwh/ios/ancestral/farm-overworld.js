@@ -24,9 +24,9 @@ window.FarmOverworld=(()=>{
   // receives {time,game,age}. Return {sheet,label,title,icon,style,places}
   // or null when unavailable. A place needs {id,label,icon}, optionally
   // {title,terms,visit,note}. By default the id is a walkable area.
-  function register(id,provider){
+  function register(id,provider,order=0){
     if(typeof id!=='string'||!id||typeof provider!=='function')return;
-    extra.set(id,provider);
+    extra.set(id,{provider,order});
     return ()=>extra.delete(id);
   }
   function world(){
@@ -251,7 +251,8 @@ window.FarmOverworld=(()=>{
         personal:true
       }))
     ]);
-    for(const [id,provider] of extra){
+    // Late additions can keep the first pocket sheet stable as the town grows.
+    for(const [id,{provider}] of [...extra].sort((a,b)=>a[1].order-b[1].order)){
       const a=provider({time,game,age});
       if(a&&Object.hasOwn(sheets,a.sheet)&&a.places?.length)area(a.sheet,id,a.label,a.icon,a.title||a.label,a.style,a.places,a.terms);
     }
@@ -277,12 +278,16 @@ window.FarmOverworld=(()=>{
       for(const k of module.keys){
         const local=(module.location||module.place)(k,w.time);
         const door=module.room(local||module.base(k)),place=w.byId.get(door);
+        const home=!local&&w.byId.get('flat-'+k);
+        if(home){add(module.name(k),home,home.note,home.visit,id+' home',0);continue;}
         add(module.name(k),place,local?place?.title:'Out · next visit',()=>{if(key==='noon')module.find(k);else module.route(k);},id,0);
       }
     }
     const cast=window.FarmBindery&&window.FarmBinderyCast;
     if(cast)for(const k of cast.identifiers){
       const who=cast.people[k],at=cast.place(k,w.time),place=w.byId.get(FarmBindery.room(at||who.home));
+      const home=!at&&w.byId.get('flat-'+k);
+      if(home){add(who.name,home,home.note,home.visit,'bindery quay bookbindery home',0);continue;}
       add(who.name,place,at?place?.title:'Out · next visit',()=>cast.route(k),'bindery quay bookbindery',0);
     }
     // The list changes across generations. Index only those living now,
