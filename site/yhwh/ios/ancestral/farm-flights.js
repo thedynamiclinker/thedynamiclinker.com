@@ -16,6 +16,8 @@ window.FarmFlights=(()=>{
     boone:'Charlotte, then a coach up to App State',edmonton:'The University of Alberta',
     losangeles:'Griffith Observatory',seattle:'Pike Place · Puget Sound',waterloo:'University of Waterloo',newyork:'Manhattan',
     london:'Thames · Westminster',paris:'Seine · the Louvre',hyderabad:'Charminar · the Fish Building',
+    changchun:'Jilin · Tram 54 & Jingyuetan',shanghai:'The Bund & Yu Garden',
+    fujian:'Xiamen · the coast & the village',yunnan:'Kunming · Shilin & rice terraces',
     beijing:'Tiananmen Square · the hutongs',santabarbara:'Isla Vista & UCSB',escondido:'San Diego, then on to Cherokee Lane'
   };
   function family(){
@@ -69,7 +71,7 @@ window.FarmFlights=(()=>{
         FarmPage.group('Pacific',[region('Southern California',['santabarbara','losangeles','escondido']),region('Northwest',['seattle'])].filter(Boolean)),
         FarmPage.group('Central & Northeast',[region('Inland',['austin','edmonton']),region('Great Lakes & Atlantic',['waterloo','newyork'])])
       ],'US & Canada'),
-      region('Europe',['london','paris']),region('Asia',['hyderabad','beijing'])
+      region('Europe',['london','paris']),FarmPage.group('Asia',[region('India',['hyderabad']),region('Northern China',['beijing','changchun']),region('East China',['shanghai','fujian']),region('Southwest China',['yunnan'])].filter(Boolean))
     ];
     FarmPage.show('Where to?',FarmPage.fine('From '+city(from).name+' · '+day()),choices,'flights');
   }

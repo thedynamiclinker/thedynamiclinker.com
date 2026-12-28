@@ -25471,7 +25471,7 @@ window.FarmElsewhere=(()=>{
   };
   // Each new region supplies its own map, cast and interactions. A missing
   // region cannot accidentally handle an unrelated household or town target.
-  const regions={londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
+  const regions={chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
   function region(id){
     if(typeof id!=='string')return null;
     for(const name of Object.values(regions)){
@@ -25566,7 +25566,12 @@ window.FarmElsewhere=(()=>{
     return day(t)*86400000>=Date.UTC(year,month,end)?'Nell':'Dipper’s person';
   }
   function locals(id,t){
-    const other=region(id);if(other)return other.locals(id,t,local,dog);
+    const other=region(id);
+    if(other){
+      const list=other.locals(id,t,local,dog);
+      if(id===FarmJing.early(t))return [...list,{...FarmJing.person(t),chinaVisit:id}];
+      return list;
+    }
     if(FarmAnnex.has(id))return FarmAnnex.locals(id,t,local);
     switch(id){
       case 'neighborhood':return [
@@ -43254,8 +43259,21 @@ window.FarmJing=(()=>{
   const art=FarmJingArt;
   const saved=()=>get('quietForest',{});
   const keep=data=>set('quietForest',{...saved(),...data});
-  const age=()=>FarmYears.age()+19;
-  const married=()=>age()>=24;
+  // Only the year is known. Keep the three date boundaries together so
+  // a real birthday can replace the year-only estimate without editing a save.
+  const birthYear=2000,arrivalYear=2026;
+  const year=t=>t.year+FarmYears.age()-3;
+  const age=(t=FarmDay.time())=>Math.max(0,year(t)-birthYear);
+  function early(t){
+    const y=year(t);
+    if(y<birthYear)return 'absent';
+    if(y<birthYear+18)return 'fujian-home';
+    if(y===2022&&t.month===10)return 'yunnan-hills';
+    if(y<arrivalYear)return 'shanghai-bund';
+    return '';
+  }
+  // Moving the birth year doesn't change the later family chapters.
+  const married=()=>FarmYears.age()>=5;
   const today=()=>FarmCallClock.day(FarmDay.time());
   const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   const flat='jing-flat',court='jing-landing',club='jing-club';
@@ -43263,8 +43281,9 @@ window.FarmJing=(()=>{
   const leave=['See you later',()=>closeModal(),'leave'];
   const exit=['Put it back',()=>closeModal(),'leave'];
   const home=()=>open(court);
-  const lunch=t=>t.weekday&&t.minutes>=720&&t.minutes<780;
+  const lunch=t=>!early(t)&&t.weekday&&t.minutes>=720&&t.minutes<780;
   function where(t=FarmDay.time()){
+    if(early(t))return early(t);
     if(lunch(t))return 'town';
     if(t.minutes>=990&&t.minutes<1110)return club;
     if(t.minutes>=1260&&t.minutes<1380&&[1,3,5,6].includes(t.dayOfWeek))return 'bench';
@@ -43277,22 +43296,23 @@ window.FarmJing=(()=>{
     if(years!==null)return years>=18;
     return !/^(child|daughter|son|kid)$/i.test(p.relation||'')&&['jason','mei','ramya','mark','susie'].includes(FarmLife.role);
   }
-  function person(){
-    const sex='Female',years=age();
+  function person(t=FarmDay.time()){
+    const sex='Female',years=age(t);
     return {id:'past:jing',name:'Jing Lin',sex,age:years,jing:true,ornament:true,
-      appearance:{...AvatarMaker.preset(5,sex,3),hair:years>=34?20:8,hairColor:years>=47?'#51404d':'#251d31',
+      appearance:{...AvatarMaker.preset(5,sex,ageStage({age:years})),hair:years<2?0:years<8?6:years>=34?20:8,hairColor:years>=47?'#51404d':'#251d31',
         shirt:2,shirtColor:'#8f71a7',pantsColor:'#34415e',skin:'#efb38a',eyes:'#47323f',eyeShape:3,
         brows:3,hat:0,facial:0,detail:0,glasses:0,visualAge:years}};
   }
   function doctor(){
-    return {id:'past:doctor',name:'Doctor',sex:'Male',age:4+age()-22,jing:true,
+    return {id:'past:doctor',name:'Doctor',sex:'Male',age:4+FarmYears.age()-3,jing:true,
       pet:{species:'cat',breed:'orange-tabby'}};
   }
   function locals(id,t,local){
+    if(early(t))return [];
     const pos=where(t),roster=[];
     const add=(id,name,years,sex,look)=>roster.push({...local(id,name,years,sex,look),jing:true});
     if(id===flat){
-      if(age()<=34)roster.push(doctor());
+      if(FarmYears.age()<=15)roster.push(doctor());
       if(pos===flat)roster.push(person());
       if(married()&&t.minutes>=1080)add('eli','Eli',age()+2,'Male',11);
     }
@@ -43334,8 +43354,8 @@ window.FarmJing=(()=>{
       thing('tv','The blue television',172,116,112,98,27);
       thing('print','On the wall',290,129,77,110,45);
       thing('shelf','Philosophy shelf',47,216,67,64,41);
-      thing('chair',age()<=34?'Doctor’s chair':'The orange chair',291,220,69,52,35);
-      if(age()<=34)seats.push(patrol([207,185],[220,168],[240,155],[263,165],[215,182]));
+      thing('chair',FarmYears.age()<=15?'Doctor’s chair':'The orange chair',291,220,69,52,35);
+      if(FarmYears.age()<=15)seats.push(patrol([207,185],[220,168],[240,155],[263,165],[215,182]));
       if(pos===flat)seats.push(patrol([157,146],[102,141],[93,167],[139,179],[164,157],[175,137]));
       if(married()&&t.minutes>=1080)seats.push({x:295,y:155,face:'left',fixed:true});
     }else{
@@ -43375,10 +43395,18 @@ window.FarmJing=(()=>{
     return root;
   }
   function later(min,zone,notice){
-    {if(!FarmDay.waitUntil(today()*1440+min))return;}open(zone);
+    const next=today()*1440+min+(min<FarmDay.time().minutes?1440:0);
+    if(!FarmDay.waitUntil(next))return;
+    open(zone);
     if(notice)FarmGame.note(notice,5);
   }
+  function noTenant(){return card('Pear Tree Court','The name card for 2F is still blank.',[leave]);}
+  function monday(min){
+    const t=FarmDay.time(),days=(8-t.dayOfWeek)%7;
+    if(FarmDay.waitUntil((today()+(days===0&&min<t.minutes?7:days))*1440+min))home();
+  }
   function door(){
+    if(early(FarmDay.time()))return noTenant();
     const at=where();
     if(at===flat){
       return card('Upstairs · 2F',
@@ -43388,7 +43416,7 @@ window.FarmJing=(()=>{
         ['Go upstairs',flat,'enter'],['Go around to the reading room',club,'room'],leave]);
     }
     const stop=at===club?'The reading room. The bell goes at half past four.':at==='bench'?'A light under the pear tree. Someone is sitting at the far end of the bench.':'A scrap of paper under the bell reads “Main Street. Back at one.”';
-    card('A blue window',[stop,age()<=34?'An orange cat looks down at you from the windowsill.':'Somebody left the television on.'],[
+    card('A blue window',[stop,FarmYears.age()<=15?'An orange cat looks down at you from the windowsill.':'Somebody left the television on.'],[
       at===club&&['Visit the reading room',club,'room'],
       at==='bench'&&['Walk over to the bench',()=>{closeModal();FarmGame.walkTo({kind:'look',id:'bench'});},'bench'],
       ['Wait until Jing gets home',()=>later(at===club?1120:at==='town'?782:1381,court,'There’s the sound of a little bell upstairs.'),'wait'],
@@ -43405,6 +43433,7 @@ window.FarmJing=(()=>{
   }
   function fujian(){
     say(['“Fujian. Shanghai just before here.”',
+      saved().trees?.fields?'There is a folded drawing of the terraces in Yunnan tucked behind the receipt.':'',
       '“When I first got to Shanghai I kept going to the same noodle place. They’d call out my number in the way people do at home.”',
       '“I used to wait until they’d said it twice.”'],[
       ['Did you go there with your family?',father,'family'],['What did you order?',()=>say('“Oh, all sorts. You got a number even for tea.”',[[ 'Jing’s name',who,'name'],leave]),'order'],leave]);
@@ -43469,7 +43498,7 @@ window.FarmJing=(()=>{
     ],age()+' · '+(age()===22?'Philosophy · Pear Tree Court':'Pear Tree Court'));
   }
   function cat(){
-    if(age()>34)return oldChair();
+    if(FarmYears.age()>15)return oldChair();
     keep({cat:true});
     const inside=FarmGame.inspect().area===flat;
     const first=inside?turn('doctor',['Doctor, a big orange tabby, walks up your leg as far as the knee. He considers the rest of the trip.',
@@ -43606,7 +43635,7 @@ window.FarmJing=(()=>{
     if(where()!=='bench')return card('The bench',
       saved().sat?['Somebody has swept the fallen pears out from under the seat.','There’s still a little crescent of clean wood at either end.']:
       ['There’s a mark in the varnish where something warm has sat often enough to leave a ring.','In small writing on the underside, “The last bus comes by here even after it stops taking passengers.”'],[
-        ['Visit on Monday evening',()=>{const t=FarmDay.time();{if(!FarmDay.waitUntil((today()+(8-t.dayOfWeek)%7)*1440+1270))return;}home();},'evening'],
+        ['Visit on Monday evening',()=>monday(1270),'evening'],
         ['Look at the notices',notices,'notice'],exit]);
     const d=today();
     const sad=!married()&&FarmArt.noise(d,19)%4!==0;
@@ -43722,7 +43751,7 @@ window.FarmJing=(()=>{
   function wedding(){
     if(!married())return folder();
     const guest=saved().guest;
-    still('wedding',age()===24?'Two years later':'The wedding photograph',[
+    still('wedding',FarmYears.age()===5?'Two years later':'The wedding photograph',[
       'Jing has asked everyone to come to the reading room after the courthouse. Somebody has covered the blackboard in little trees.',
       '“It means I can stay here,” she says. “I love him. I want to be an old lady with him.”',
       'Eli is trying to cut a round cake into eleven equal pieces. She takes her shoes off and goes over to help.'
@@ -43756,14 +43785,50 @@ window.FarmJing=(()=>{
       '2F · 静林 · Jing Lin'+(married()?' & Eli':' · Doctor'),
       'Main Street at noon on weekdays. Reading room every day from 4:30 to 6:30. Sometimes out under the pear tree after nine.',
       'If you need to borrow a screwdriver, knock twice.'
-    ],[['Visit the reading room',club,'room'],['Meet Jing there this afternoon',()=>later(1000,club),'meet'],
-      ['Visit the courtyard on Monday night',()=>{
-        const t=FarmDay.time();{if(!FarmDay.waitUntil((today()+(8-t.dayOfWeek)%7)*1440+1280))return;}home();
-      },'night','9:20 PM · ↶ Present returns home'],
+    ],[['Visit the reading room',club,'room'],['Next afternoon meeting',()=>later(1000,club),'meet'],
+      ['Visit the courtyard on Monday night',()=>monday(1280),'night','9:20 PM · ↶ Present returns home'],
       ['Visit upstairs after supper',()=>later(1170,flat),'home','7:30 PM · ↶ Present returns home'],
       ['The blue folder',folder,'folder'],leave]);
   }
+  function alongTheWay(p){
+    const old=saved(),y=p.age,tag=p.chinaVisit;
+    const place=tag==='fujian-home'?'Fujian':tag==='shanghai-bund'?'Shanghai':'Yunnan';
+    const aside=place+' · '+(y===0?'A baby':y===1?'One year old':y+' years old');
+    function page(words,choices=[]){
+      const root=show('Jing Lin · 静林','<div class="life-speaker">'+avatar(p,'life-portrait')+
+        '<div>'+text(words)+'</div></div>'+fine(aside),[...choices,leave],'jing');
+      FarmScore.murmur?.();
+      return root;
+    }
+    const ring=['Ring the little bell',()=>{FarmScore.chime();page(y<3?
+      'Two fingers close around the string. For a moment, on the tin roof, you can hear every single drop of rain.':
+      '“再来一次！” She waits until the last note is gone. “Once more.”');},'ring'];
+    const tree=(name,part,after)=>[name,()=>{
+      keep({trees:{...saved().trees,[part]:true}});
+      event('jing-slip-'+part,after);
+      page(after);
+    },'tree'];
+    if(y<3)return page(y<1?'Jing stretches a small, determined hand toward the bell hanging above her blanket.':
+      '“铃铃。” Jing puts a spoon in your hand and points at the bell.',[ring]);
+    if(tag==='fujian-home'){
+      const greeting=y<7?'“木！” She draws a tree with a wet finger on the table. “Now you draw one. Quick, before mine dries.”':
+        y<13?'“两个木字。” Jing has put two trees side by side on a scrap of paper. “That’s 林. Now fold it here and see how many are left.”':
+        '“Shanghai is on the other side of this fold.” Jing has made a whole railway timetable fit in her pocket. “Do you think I’ll still hear the rain on the roof?”';
+      return page(greeting,[tree('Draw a tree beside hers','home','Jing folds the scrap down the middle. On one side is your tree. On the other is hers.'),ring]);
+    }
+    if(tag==='shanghai-bund'){
+      return page((y===18?'“First week in Shanghai.” ':y===22?'“I’m twenty-two. Philosophy major.” ':'')+
+        '“Listen. The woman at the noodle stall calls out the numbers the way we say them in Fujian.” A voice from the queue calls, “三十七号！”',[
+        ['Wait for number 37 again',()=>page('“三十七号！” Jing only gets up the second time. “Two chances to be home for the price of a bowl.”',[
+          tree('Keep the number slip','bund',old.trees?.home?'She folds the slip in half. Two very familiar trees, one on each side.':'On the back of the ticket she has drawn a tiny forest. Two trees.')]),'wait'],
+        ['Ask about the river',()=>page('“If I forget which side I’m on, I look for the clock. If I forget the time, I look at the water.”'),'river']]);
+    }
+    return page('“十一月。November.” Jing tips her notebook sideways. The terraces are full of water. “How many moons do you see?”',[
+      ['Just the one',()=>page('“Good. You can take it with you, then. I’ve got another hundred down here.”'),'one'],
+      tree('Sketch the terraces','fields',old.trees?.bund?'The ticket from the Shanghai noodle stall makes an excellent bookmark. A moon peeks out above the number 37.':'A white line of moonlight runs along each step of the folded paper.')]);
+  }
   function meet(p){
+    if(p.chinaVisit)return alongTheWay(p);
     if(p.id==='past:doctor')return cat();
     if(p.id==='past:eli')return eli();
     if(p.id==='past:reading-mira')return card('Mira','“I call her Jinglin’. I waited three weeks to tell her that. Oh, she told you?”',[
@@ -43772,6 +43837,7 @@ window.FarmJing=(()=>{
     return talk();
   }
   function use(target){
+    if(early(FarmDay.time()))return noTenant();
     switch(target.id){
       case 'bell':return door();
       case 'pear':case 'notice':return notices();
@@ -43786,7 +43852,7 @@ window.FarmJing=(()=>{
     }
   }
   FarmLife.register({'quiet-forest':notices,'blue-hour':tv,'reading-room':seminar});
-  return {make,has,locals,meet,use,step,person,lunch,lend,where};
+  return {make,has,locals,meet,use,step,person,lunch,lend,where,early};
 })();
 
 ;
@@ -48189,7 +48255,7 @@ window.FarmRowShow=(()=>{
     }
     a.r(23,45,4,39,ink);a.box(8,16,35,34,cream,ink,gold);
     // Give the printed sign its own square, independent of UI scaling.
-    const d=a.d;d.font='bold 23px sans-serif';d.fillStyle=ink;d.fillText(i<3?signs[i][0]:'帰',14,41);
+    const d=a.d;d.font='23px "Ancestral Pixel",sans-serif';d.fillStyle=ink;d.fillText(i<3?signs[i][0]:'帰',14,41);
   }
   function supper(i=0,note=''){
     if(i===3)return meal();
@@ -123134,7 +123200,7 @@ window.FarmGame=(()=>{
       actors.push(a);
     }
     for(const p of locals){
-      const seat=seats[p.bbqRegular?4+p.bbqRegular:slot++];
+      const seat=p.chinaVisit?map.spots.jing:seats[p.bbqRegular?4+p.bbqRegular:slot++];
       // Keep earlier chapters readable as snapshots instead of making a
       // second playable Jason or Ramya. Boone's classmate is a namesake.
       if(model.world&&!p.historyId&&!p.pet&&p.termKey!=='friend'&&model.pair.some(k=>p.name===FarmLife.names[k])){
@@ -125410,6 +125476,24 @@ window.FarmOverworld=(()=>{
       make('beijing-park','Temple','dome','Temple of Heaven','天坛 park'),
       make('beijing-lobby','Lift','flat','Beijing · Stairwell','lift elevator'),
       make('beijing-home','Apartment','house','Beijing · Fifth floor','Mei family 梅玫 Zhong Limen 钟立民 Mei Songlin 梅松林')
+    ]);
+    area('roads','fujian','Fujian','port','Fujian · 福建','town',[
+      make('fujian-coast','Xiamen','port','Xiamen · Gulangyu','厦门 鼓浪屿 XMN ferry coast'),
+      make('fujian-village','Village','terrace','Village · Fujian tulou','土楼 Wuyi mountains tea'),
+      make('fujian-home','Home','house','Jing’s childhood home','Jing Lin 静林 farmhouse shack')
+    ]);
+    area('roads','shanghai','Shanghai','citygate','Shanghai · 上海','town',[
+      make('shanghai-bund','The Bund','port','The Bund','外滩 Huangpu PVG Pudong Nanjing Road Jing Lin'),
+      make('shanghai-garden','Yu Garden','terrace','Yu Garden · Market','豫园 Yuyuan')
+    ]);
+    area('roads','changchun','Changchun','citygate','Changchun · 长春','town',[
+      make('changchun-city','Tram 54','flat','Film studio · Tram 54','长春 吉林 Jilin museum CGQ cinema'),
+      make('changchun-park','Jingyue','terrace','Jingyuetan National Forest Park','净月潭 lake forest')
+    ]);
+    area('roads','yunnan','Yunnan','terrace','Yunnan · 云南','town',[
+      make('yunnan-city','Kunming','citygate','Kunming · Green Lake','昆明 KMG Dali Lijiang railway'),
+      make('yunnan-stone','Shilin','terrace','Shilin · Stone Forest','石林 rock'),
+      make('yunnan-hills','Yuanyang','terrace','Yuanyang · Rice terraces','元阳 梯田 Jing Lin 静林 Hani village')
     ]);
     area('roads','hyderabad','Hyderabad','dome','Hyderabad · హైదరాబాద్','town',[
       make('hyderabad-street','Charminar','dome','Charminar · Laad Bazaar','HYD chai Nimrah'),
@@ -136304,6 +136388,7 @@ window.FarmVoid=(()=>{
       if(ramya?.startsWith(city+'-'))return ramya;
       if(city==='santabarbara'&&day===20150411)return hour<11?'iv-plaza':hour<17?'iv-street':'iv-coast';
       const door={wilmington:'parents',austin:'rabbit',charlotte:'briar-pasture',
+        fujian:'fujian-home',shanghai:'shanghai-bund',changchun:'changchun-city',yunnan:day>=20221101&&day<20221201?'yunnan-hills':'yunnan-city',
         beijing:'beijing-home',hyderabad:'hyderabad-home',newyork:'newyork-home',losangeles:'losangeles-home'};
       return door[city]||FarmTowns.all.find(row=>row.id===city).left;
     }
@@ -142625,10 +142710,22 @@ window.FarmAsiaArt=(()=>{
     jade='#247467',aqua='#5bbdb4',teal='#184f58',blue='#3964ab',sky='#85cfe8',navy='#23365f',
     moss='#549446',light='#aecf5d',pine='#1d5547',deep='#33233a43';
   const noise=(...n)=>FarmArt.noise(...n);
+  // Cached streets should also get the custom signs if the user arrives
+  // before both local fonts have become available on first launch.
+  let loading=typeof document!=='undefined'&&document.fonts?.load('12px "Ancestral Pixel"','电梯 చాయ్')
+    .catch(()=>{}).finally(()=>{loading=null;});
   function native(a,x,y,s,max,size=12,col=white){
-    const d=a.d;d.save();
-    d.font=size+'px "'+(/[\u0c00-\u0c7f]/.test(s)?'Noto Sans Telugu':'Noto Sans CJK SC')+'",sans-serif';
-    d.textAlign='center';d.textBaseline='middle';d.fillStyle=col;d.fillText(s,x,y,max);d.restore();
+    const d=a.d,te=/[\u0c00-\u0c7f]/.test(s);
+    const face='px "Ancestral Pixel","'+(te?'Noto Sans Telugu':'Noto Sans CJK SC')+'",sans-serif';
+    d.save();d.textAlign='center';d.textBaseline='alphabetic';d.fillStyle=col;
+    // Fit the ink, including the marks beneath Telugu consonant clusters.
+    d.font='23'+face;
+    const ref=d.measureText(s),height=ref.actualBoundingBoxAscent+ref.actualBoundingBoxDescent;
+    d.font=Math.max(size,Math.floor(23*Math.min((size+.5)/(height||23),max/ref.width)))+face;
+    const box=d.measureText(s);
+    const baseline=y+Math.round((box.actualBoundingBoxAscent-box.actualBoundingBoxDescent)/2);
+    d.fillText(s,x,baseline,max);
+    d.globalAlpha=.68;d.fillText(s,x,baseline,max);d.restore();
   }
   function paving(a,y,redStreet=false){
     const {r,w,h}=a;
@@ -142845,7 +142942,7 @@ window.FarmAsiaArt=(()=>{
     for(const x of [199,261]){e(x,85,5,5,cocoa);e(x,85,4,4,sand);e(x,85,2,2,white);}
     e(230,71,9,9,ink);e(230,71,8,8,white);
     for(let i=0;i<12;i++)r(230+6*Math.sin(i*Math.PI/6),71+6*Math.cos(i*Math.PI/6),1,1,cocoa);
-    box(193,139,75,17,jade,ink,gold);native(a,230,148,'చార్మినార్',71,12);
+    box(185,137,91,21,jade,ink,gold);native(a,230,148,'చార్మినార్',85,16);
   }
   function stall(a,x,y,w,c){
     const {box,r,e}=a;
@@ -143133,15 +143230,19 @@ window.FarmAsiaArt=(()=>{
   }
   function draw(id,t,w,h,baby,built,pocket){
     const a=FarmPlacesArt.kit(Object.assign(document.createElement('canvas'),{width:w,height:h}));
-    switch(id){
-      case 'beijing-square':square(a,t);break;
-      case 'beijing-lobby':landing(a,t);break;
-      case 'beijing-palace':case 'beijing-park':courtyard(a,t,id==='beijing-palace');break;
-      case 'hyderabad-street':bazaar(a,t);break;
-      case 'hyderabad-fish':fish(a,t,built);break;
-      default:apartment(a,t,id==='beijing-home',baby);
+    function bake(){
+      switch(id){
+        case 'beijing-square':square(a,t);break;
+        case 'beijing-lobby':landing(a,t);break;
+        case 'beijing-palace':case 'beijing-park':courtyard(a,t,id==='beijing-palace');break;
+        case 'hyderabad-street':bazaar(a,t);break;
+        case 'hyderabad-fish':fish(a,t,built);break;
+        default:apartment(a,t,id==='beijing-home',baby);
+      }
+      if(t.night)a.r(0,0,w,h,id.endsWith('home')?'#5123491c':'#24245e55');
     }
-    if(t.night)a.r(0,0,w,h,id.endsWith('home')?'#5123491c':'#24245e55');
+    bake();
+    if(loading)loading.then(bake);
     return (d,p,clock,now,sprites)=>{
       d.drawImage(a.d.canvas,0,0);
       if(id==='beijing-square'){
@@ -143180,7 +143281,7 @@ window.FarmAsiaArt=(()=>{
       }
     };
   }
-  return {draw,lift,shuttle,dog};
+  return {draw,lift,shuttle,dog,sign:native};
 })();
 
 ;
@@ -143450,6 +143551,1240 @@ window.FarmAsia=(()=>{
       case 'steps':return view('太和殿 · A line of little figures, right out on the tip of each gold roof. From here they look ready to take flight.');
       case 'pot':return page('The bronze vat is full of water. The whole palace fits inside it, upside down.');
       case 'temple':return view('祈年殿 · Three blue roofs, one above the next. Beyond the trees someone is keeping time with a pair of wooden clappers.');
+    }
+  }
+  return {has,make,locals,meet,use};
+})();
+
+;
+/* farm-china-coast.js */
+/* Five little places on the east coast. Static scenery is drawn once per
+   visit. Time changes the skyline, the light and the people on the path. */
+'use strict';
+window.FarmChinaCoast=(()=>{
+  const {show,text,animate,canvas,get,set}=FarmPage;
+  const places={
+    'fujian-coast':'Xiamen · 厦门',
+    'fujian-village':'Fujian · 山村',
+    'fujian-home':'The little house · 林家',
+    'shanghai-bund':'The Bund · 外滩',
+    'shanghai-garden':'Yu Garden · 豫园'
+  };
+  const has=id=>Object.hasOwn(places,id);
+  const ink='#38273b',wood='#87422e',bark='#552d30',red='#bd393c',orange='#ef7942',
+    gold='#ffca63',ivory='#fff0bf',sky='#80d2e0',jade='#347970',leaf='#599540',lime='#a2ca50';
+  const {noise}=FarmArt;
+  const pin=(x,y,face='down')=>({x,y,face,fixed:true});
+  function make(id,t){
+    const home=id==='fujian-home',w=home?280:420,h=home?218:266,top=home?72:149;
+    const targets=[],blocks=[],seats=[],spots={};
+    function portal(key,label,to,x,y,dir='up',width=48,height=30){
+      const dx=dir==='left'?1:dir==='right'?-1:0,dy=dir==='up'?1:dir==='down'?-1:0;
+      targets.push({kind:'portal',id:key,label,to,x,y,dir,arrival:{x:x+23*dx,y:y+23*dy},
+        hitbox:{x:x-width/2,y:y-(dir==='up'?height:height/2),w:width,h:height}});
+    }
+    function look(key,label,x,y,width,height,depth=0){
+      targets.push({kind:'look',id:key,label,x,y,chinaCoast:id,hitbox:{x:x-width/2,y:y-height,w:width,h:height}});
+      if(depth)blocks.push({key,x:x-width/2,y:y-7-depth,w:width,h:depth});
+    }
+    function walk(x,y,u,v){seats.push({x,y,path:[{x,y},{x:u,y:v}]});}
+    portal('exit',home?'Village path':'Town & airport',home?'fujian-village':'crossroads',w/2,h-18,'down',57,27);
+    switch(id){
+      case 'fujian-coast':
+        look('temple','South Putuo Temple · 南普陀寺',58,154,103,138);
+        look('island','Ferry to Gulangyu · 鼓浪屿',207,154,179,137);
+        look('noodles','Satay noodles · 沙茶面',355,170,79,86,19);
+        portal('village','Inland · the village','fujian-village',401,212,'right',36,41);
+        seats.push(pin(302,181,'left'));walk(79,202,161,194);walk(274,222,334,223);
+        break;
+      case 'fujian-village':
+        look('tulou','Earthen house · 土楼',75,155,138,106);
+        portal('fujian-home','The little house · 林家','fujian-home',210,154,'up',106,105);
+        look('wuyi','Mount Wuyi · 武夷山',350,154,122,141);
+        look('harvest','Bamboo drying trays',325,226,72,47,20);
+        portal('coast','Xiamen waterfront','fujian-coast',19,212,'left',36,41);
+        seats.push(pin(282,220,'right'));walk(83,178,154,189);
+        break;
+      case 'fujian-home':
+        look('quilt','The patchwork quilt',51,120,68,61,42);
+        look('fold','Squared paper · 折纸',63,180,66,43,20);
+        look('sill','Window over the hills',141,79,83,74);
+        look('stove','The kettle · 水壶',226,105,66,74,25);
+        blocks.push({key:'chest',x:213,y:145,w:49,h:24});
+        spots.jing=pin(115,141,'down');
+        break;
+      case 'shanghai-bund':
+        look('clock','Customs House · 海关大楼',62,153,112,147);
+        look('pudong','Pudong skyline · 浦东',211,153,174,151);
+        look('boat','Huangpu River · 黄浦江',360,153,116,134);
+        look('nanjing','Nanjing Road · 南京路',68,222,80,52,22);
+        portal('garden','Yu Garden','shanghai-garden',401,212,'right',36,41);
+        spots.jing=pin(232,178,'down');
+        walk(124,188,193,192);seats.push(pin(310,169,'up'));walk(258,230,332,230);
+        break;
+      case 'shanghai-garden':
+        look('gate','The moon gate · 月洞门',60,154,103,118);
+        look('tea','Huxinting Teahouse · 湖心亭',207,154,144,139);
+        look('bridge','Nine-Turn Bridge · 九曲桥',348,154,136,128);
+        look('buns','Soup dumplings · 小笼包',333,225,83,69,17);
+        portal('bund','The Bund','shanghai-bund',19,212,'left',36,41);
+        walk(124,182,175,170);seats.push(pin(278,220,'left'));walk(85,230,167,232);
+        break;
+    }
+    if(!home&&id!=='fujian-village')for(const x of [104,w-108]){
+      blocks.push({key:'bench-'+x,x:x-40,y:h-30,w:80,h:19});
+    }
+    const surface=Object.assign(document.createElement('canvas'),{width:w,height:h});
+    const a=FarmPlacesArt.kit(surface);
+    const motion=paint(a,id,t);
+    return {name:places[id],w,h,bounds:{x:9,y:top,w:w-18,h:h-top-8},targets,blocks,seats,spots,
+      spawn:targets[0].arrival,paint(d,p,n){d.drawImage(surface,0,0);motion?.(p,n);}};
+  }
+  const neighbors={
+    'fujian-coast':[
+      ['lao','老吴 · Mr Wu','Male',57,'#29577b','面好了！ Come get your noodles while the broth is hot.','noodles'],
+      ['jie','阿洁 · Jie','Female',27,'#c84743','The little ferry’s just setting out. Want to go across?','island'],
+      ['student','小林 · Lin','Male',19,'#40766b','The lotus leaves at the temple are as wide as my hat.','temple']],
+    'fujian-village':[
+      ['aunt','陈姨 · Auntie Chen','Female',62,'#ae4640','帮个忙？ Could you turn the persimmons over? The ones in the middle get the most sun.','harvest'],
+      ['raft','阿峰 · Feng','Male',35,'#22655a','I take people out on bamboo rafts up in Wuyi. Keep your shoes in your lap.','wuyi']],
+    'shanghai-bund':[
+      ['lens','小罗 · Luo','Male',27,'#294d79','See the reflection? If you crouch down a little you can get both towers in the picture.','pudong'],
+      ['li','李奶奶 · Grandma Li','Female',72,'#8e4874','那边！ The lights look like ribbons when a boat passes.','boat'],
+      ['ming','明明 · Mingming','Female',22,'#c94036','I go down Nanjing Road when it rains. All those little signs under my shoes!','nanjing']],
+    'shanghai-garden':[
+      ['pond','阿平 · Ping','Male',51,'#39574f','慢慢走。 Take the bridge slowly. There’s a different view around every corner.','bridge'],
+      ['chef','师傅 · The cook','Female',48,'#98414a','先咬个小口。 A little bite first. Let the steam out.','buns'],
+      ['sketch','安安 · An’an','Female',25,'#397aa0','My sketchbook has almost nothing in it but round windows. I’m trying to get the shadows right.','gate']]
+  };
+  function locals(id,t,local){
+    return (neighbors[id]||[]).map(([key,name,sex,age,shirtColor,line,activity],i)=>({
+      ...local('east-coast-'+key,name,age,sex,3+i,{hairColor:age>60?'#675765':'#291e30',
+        hair:sex==='Female'?[8,9,20][i]:[2,3,7][i],hat:0,facial:0,glasses:i===1?1:0,shirtColor,skin:['#e9aa76','#f0b886','#d99b70'][i]}),
+      chinaCoast:id,line,activity
+    }));
+  }
+  const leave=['Step away',()=>closeModal(),'leave'];
+  function meet(person,t){
+    const title=person.name;
+    const choice=makeTarget(person.activity);
+    return show(title,'<div class="life-speaker">'+avatar(person,'life-portrait')+'<div><b>'+esc(title)+'</b>'+text(person.line)+'</div></div>',
+      [[choice.label,()=>use(choice,t),choice.id],leave],'talk');
+  }
+  function makeTarget(key){return {id:key,label:attractions[key][0]};}
+  function skybox(a,t,h){
+    const {fade,r,e,w}=a;
+    fade(0,h,t.night?['#1b2143','#2a3260','#3d4677','#715787','#cd8191']:['#4da0d7','#64b9de','#8dd7e6','#ace3df','#ffdcac']);
+    if(t.night){
+      for(let j=0;j<w/3;j++)r(noise(j,10)%w,noise(j,11)%h,1,1,j%2?'#bfc8e2':ivory);
+      e(w-83,22,10,10,ivory);e(w-78,19,9,9,'#2a3260');
+    }else{
+      e(w-80,24,17,17,'#fff2ba7a');e(w-80,24,12,12,'#fff1bd');
+      for(let j=0;j<w;j+=74){
+        const y=9+noise(8,j)%28;
+        e(j,y,29,2,'#ffefd9');e(j+10,y-2,12,5,'#fff6d9');e(j-4,y-1,10,3,'#ffefd9');
+      }
+    }
+  }
+  function bough(a,x,y,s=1,palette=['#224f46','#397841','#71ad41','#c7d957']){
+    const {e,r}=a;
+    for(const [dx,dy,radius] of [[-7,1,7],[5,1,9],[0,-5,9]]){
+      const u=x+dx*s,v=y+dy*s;
+      e(u,v,radius*s,(radius-1)*s,palette[0]);e(u-1,v-2,radius*s-1,(radius-2)*s,palette[1]);
+      e(u-2,v-4,radius*s-2,(radius-4)*s,palette[2]);
+      for(let j=0;j<10*s;j++)r(u-radius*s+2+noise(j,u)%((radius*2-4)*s),v-radius*s+noise(u,j)%(radius*s),2,1,j%3?palette[3]:palette[1]);
+    }
+  }
+  function lantern(a,x,y,small=false){
+    const {r,e}=a,s=small?3:5;
+    r(x,y-5,1,5,bark);r(x,y+s+2,1,6,red);r(x-1,y+s+3,3,2,gold);
+    e(x,y,s+1,s+2,bark);e(x,y,s,s+1,red);e(x-1,y,s-1,s,orange);
+    r(x-1,y-s+1,2,s*2-1,gold);r(x-2,y-s-2,5,2,gold);r(x-2,y+s,5,2,gold);
+  }
+  function roof(a,x,y,r,h){
+    const {f,line:l,box}=a;
+
+    for(const s of [-1,1]){
+      const shape=[[x,y-h],[x+s*Math.round(r*.5),y-h],[x+s*(r-16),y-8],[x+s*(r-5),y-6],[x+s*r,y-11],[x+s*(r-4),y-3],[x+s*(r-14),y],[x,y]];
+      f(shape,ink);
+      for(let j=0;j<r-12;j+=4){
+        const dx=Math.round(j*.58);
+        l(x+dx*s,y-h+2,x+j*s,y-3,'#375868',3);
+        l(x+dx*s,y-h+1,x+j*s,y-4,'#62978e');
+      }
+      l(x+s*(r-15),y-2,x+s*(r-4),y-5,gold);l(x+s*(r-4),y-5,x+s*r,y-12,gold);
+    }
+    box(x-Math.floor(r/2)-2,y-h-3,r+5,4,gold,bark,ivory);
+    box(x-r+11,y-3,2*r-21,5,red,bark,gold);
+  }
+  function pavilion(a,x,y,r,floors,night){
+    for(let i=0;i<floors;i++,y-=30,r-=7){
+      a.box(x-r,y-26,2*r,27,red,bark,orange);
+      for(let u=x-r+4;u<=x+r-11;u+=11){
+        a.box(u,y-22,9,16,night?gold:'#73b3b9',bark);
+        a.r(u+4,y-21,1,14,wood);a.r(u+1,y-16,7,1,wood);
+        a.r(u-3,y-24,1,23,orange);
+      }
+      a.box(x-r-4,y-5,2*r+8,5,wood,bark,gold);
+      roof(a,x,y-24,r+13,17);
+      for(const s of [-1,1])lantern(a,x+s*(r-2),y-18,true);
+    }
+  }
+  function paving(a,y,forest=false){
+    const {w,h,r,box}=a;
+    const col=forest?['#bda468','#d9b978','#efd08d','#ffe0a0']:['#ac8c7d','#c9b29a','#e1cbb2','#f5ddbc'];
+    r(0,y,w,h-y,col[0]);
+    for(let b=y;b<h;b+=9)for(let x=(b%2?-11:0);x<w;x+=22){
+      r(x,b,21,8,col[1]);r(x,b,20,7,col[2]);r(x,b,20,1,col[3]);
+      if(noise(x,b)%4===0)r(x+4,b+4,3,1,col[1]);
+    }
+    for(let i=0;i<2;i++)for(let x=0;x<w;x+=24){
+      if(Math.abs(x+12-w/2)<30)continue;
+      const b=h-17+8*i;
+      box(x,b,25,10,forest?'#827c52':'#a67763','#775444',forest?'#d0c680':'#deb693');
+      if(!i&&(x<60||x>w-80)){a.flowers(x,b-3,5);}
+    }
+    a.box(w/2-24,h-24,49,22,'#874633',ink,'#f0be67');
+    for(const x of [104,w-108]){
+      for(let j=0;j<2;j++)box(x-18+31*j,h-27,4,15,wood);
+      for(let j=0;j<3;j++)box(x-21,h-38+j*6,42,7,'#a65137',ink,'#e49e56');
+      for(const u of [x-30,x+30]){
+        box(u-8,h-22,16,12,'#c76239',wood,gold);box(u-10,h-27,20,7,'#df854e',wood,gold);
+        flowersAt(a,u,h-28);
+      }
+    }
+    for(const x of [19,w-19]){
+      if(forest?x===19:x>19)continue;
+      box(x-2,h-47,5,35,wood);box(x-6,h-21,13,10,'#914433');
+      box(x-10,h-58,20,17,'#ffcd79');r(x-5,h-57,3,13,ivory);r(x+1,h-57,3,13,ivory);
+      box(x-11,h-61,22,5,wood);r(x-3,h-64,7,3,wood);
+    }
+    a.text(w/2,h-19,'BACK');a.f([[w/2-5,h-11],[w/2+6,h-11],[w/2,h-5]],gold);
+  }
+  function flowersAt(a,x,y){
+    a.e(x,y,11,5,'#3c7439');
+    for(let j=0;j<2;j++)a.flowers(x-9+j,y-j*3,5);
+  }
+  function way(a,left,str){
+    const x=left?27:a.w-27,s=left?-1:1;
+    a.box(x-2,186,5,23,wood,ink,gold);a.sign(x,180,str,'#276568');
+    for(let j=0;j<2;j++){
+      const u=x+s*8+j*s*6;
+      a.line(u-4*s,210,u,214,wood,2);a.line(u,214,u-4*s,218,wood,2);
+    }
+  }
+  function lake(a,y,h,night,green=false){
+    a.fade(y,y+h,night?['#465380','#354c72','#224666','#1d3452']:green?['#469772','#5daf82','#7eb47e','#86cba2']:['#348ba9','#38aabd','#43bfc1','#68cccd']);
+    for(let i=0;i<a.w*h/55;i++){
+      const u=noise(i,1)%a.w,v=y+noise(i,2)%h;
+      a.r(u,v,1+i%10,1,['#f6ffcf90','#12205637','#d3ece852'][i%3]);
+    }
+  }
+  function rail(a,y){
+    const {r,box,w}=a;
+    r(0,y-5,w,5,'#584448');r(0,y-4,w,2,'#c09d7d');
+    for(let x=0;x<w;x+=8)r(x,y-15,2,11,'#314259');
+    r(0,y-18,w,4,'#3b3443');r(0,y-17,w,1,'#eaa858');
+    for(let x=0;x<w;x+=32){box(x-3,y-20,8,20,'#caab87',ink,'#fae1b0');box(x-4,y-21,10,5,'#a67e66',ink,ivory);}
+  }
+  function ferry(p,x,y,night){
+    const {rect:r,poly:f}=p;
+    r(x-36,y+1,71,2,'#c0efd6');r(x-44,y+3,54,1,'#c0efd6');
+    f([[x-26,y-6],[x+29,y-6],[x+22,y+1],[x-23,y+1]],ink);
+    r(x-24,y-5,49,3,red);r(x-21,y-13,42,8,ivory);r(x-14,y-19,28,6,'#eae4bd');
+    for(let i=0;i<8;i++)r(x-19+i*5,y-12,4,4,night?gold:jade);
+    for(let i=0;i<5;i++)r(x-12+i*5,y-18,4,3,night?gold:jade);
+    r(x-23,y-14,46,2,ink);r(x-16,y-20,32,2,wood);
+    r(x-7,y-27,1,7,ink);r(x-11,y-27,5,3,red);
+  }
+  function stand(a,x,y,name){
+    const {box,r,e}=a;
+    e(x,y,41,4,'#59283a5e');
+    box(x-31,y-54,62,47,wood);box(x-25,y-47,50,31,'#553032');
+    for(let j=-2;j<=2;j++){
+      box(x+j*11-5,y-34,10,10,['#79af9b',red,'#eb914a'][Math.abs(j)]);
+      r(x+j*11-5,y-33,9,1,ivory);
+    }
+    box(x-36,y-23,72,22,wood,bark,gold);
+    for(let i=-3;i<=3;i++)r(x+i*10,y-20,2,18,'#ae5f38');
+    for(let j=-1;j<=1;j++){
+      const u=x+j*23;
+      e(u,y-25,10,4,ink);e(u,y-26,9,3,'#cf783c');e(u,y-28,8,3,gold);
+      for(let k=-1;k<=1;k++)e(u+k*5,y-28+(k?1:-1),2,2,ivory);
+    }
+    box(x-39,y-54,78,13,bark);
+    for(let j=0;j<9;j++)r(x-36+j*8,y-53,8,11,j%2?'#ffe3a0':red);
+    a.sign(x,y-62,name,red);
+    for(let s of [-1,1])lantern(a,x+s*34,y-35,true);
+  }
+  function fujian(a,t){
+    skybox(a,t,102);
+    const {w,r,e,f,line,box}=a;
+    // Sunlight Rock, villas below the lookout and the red dome above the trees.
+    for(let x=6;x<w;x+=8){
+      const y=83-Math.round(38*Math.exp(-(((x-214)/74)**2)))-noise(x,12)%10;
+      e(x,y+22,14,24,'#326e56');e(x-2,y+7,12,11,'#62a249');
+    }
+    for(let j=0;j<8;j++){
+      const u=176+j*6,y=48-Math.round(10*Math.sin(j*.47));
+      e(u,y,6,13,'#826c56');e(u-2,y-3,5,11,'#d8af7b');r(u-4,y-8,3,5,'#fbde9a');
+    }
+    r(184,28,27,3,wood);r(184,25,27,1,bark);
+    for(let j=184;j<=211;j+=4)r(j,25,1,5,bark);
+    for(let i=0;i<22;i++){
+      const x=97+(i*61)%225,y=63+Math.floor(i/8)*14+noise(i,19)%9;
+      box(x-11,y-14,22,14,i%2?'#e4bd8e':'#ffdb9e',wood);
+      for(let j=0;j<3;j++)box(x-8+j*6,y-10,5,8,t.night?gold:jade,bark);
+      f([[x-15,y-13],[x-4,y-21],[x+6,y-21],[x+14,y-13]],red);r(x-11,y-15,22,1,orange);
+      e(x+10,y,6,6,'#28684a');e(x+10,y-3,5,5,'#52923d');
+    }
+    const x=256;
+    box(x-19,51,38,36,'#ffcb88',wood);e(x,51,18,17,bark);e(x,51,16,15,red);
+    r(x-1,29,3,8,bark);r(x-3,32,6,3,gold);
+    for(let i=-2;i<=2;i++)line(x+i*3,37+Math.abs(i),x+i*7,50,orange,2);
+    box(x-21,51,42,5,'#fff1c5');
+    for(let i=-2;i<=2;i++)box(x+i*7-2,58,5,17,t.night?gold:jade,wood);
+    for(let j=0;j<w;j+=13)e(j,91,9,6,'#286348');
+    lake(a,93,50,t.night);paving(a,144);rail(a,145);
+    plaque(a,207,136,66,'鼓浪屿');
+    // Temple steps and lotus pots.
+    for(let j=0;j<3;j++)box(6+j*5,140-j*6,105-j*10,7,'#baa391',wood,ivory);
+    pavilion(a,57,129,44,3,t.night);
+    for(const i of [17,96]){box(i-8,129,16,13,wood,bark,gold);a.flowers(i-8,128,5);}
+    stand(a,355,164,'');plaque(a,355,107,60,'沙茶面');way(a,false,'VILLAGE');
+    return (p,n)=>{
+      const x=80+(n*14)%275;
+      if(x>125&&x<302)ferry(p,x,122+Math.sin(3*n),t.night);
+      gulls(p,119,18,n);steam(p,358,131,n);
+    };
+  }
+  function gulls(p,x,y,n){
+    for(let j=0;j<4;j++){
+      const u=x+j*13+Math.sin(n*.6+j)*8,v=y+Math.cos(n*.8+j)*5;
+      const dy=Math.round(Math.sin(n*4+j));
+      p.rect(u,v,2,1,ink);p.rect(u-2,v+dy,2,1,ink);p.rect(u+2,v+dy,2,1,ink);
+    }
+  }
+  function steam(p,x,y,n){
+    for(let i=0;i<3;i++){
+      const q=(Math.floor(n*9)+i*4)%14;
+      p.rect(x-5+i*4+Math.sin(n*4+i)*2,y-q,2,2,'#ffffd89a');
+    }
+  }
+  function hills(a,base){
+    const {w,f,e,r}=a;
+    for(let i=0;i<3;i++){
+      const shape=[[0,base]];
+      for(let x=0;x<w+10;x+=8)shape.push([x,base-68+i*22+Math.sin(x/24+i)*11+noise(x,i)%10]);
+      shape.push([w,base]);f(shape,['#548794','#357471','#336847'][i]);
+      for(let j=0;j<7;j++){
+        const y=base-40+i*14+j%3;
+        e(j*75+i*30,y,37,2,'#b9ece148');
+      }
+    }
+    r(0,base-8,w,60,'#8daf43');
+    for(let i=0;i<6;i++)for(let x=0;x<w;x++){
+      const y=base-12+i*8+6*Math.sin(x/35+i*.32);
+      r(x,y,1,8,'#418446');r(x,y,1,5,i%2?'#80ad40':'#a7c044');r(x,y,1,1,'#e0d956');
+    }
+  }
+  function tulou(a,x,y){
+    const {e,r,box}=a;
+    r(x-63,y-41,127,37,'#cd8357');e(x,y-4,63,12,'#865339');e(x,y-9,63,13,'#cd8357');
+    for(let i=-61;i<62;i++){
+      const d=Math.round(13*Math.sqrt(1-(i/62)**2));
+      r(x+i,y-38+d,1,29,i<-47?'#b06642':i>45?'#af583a':'#e7a35d');
+      if(i%3)r(x+i,y-22+d,1,8,'#cc785548');
+      if(!(i%9)){r(x+i,y-32+d,4,7,bark);r(x+i,y-32+d,3,1,ivory);}
+    }
+    e(x,y-41,69,20,ink);e(x,y-44,68,18,'#415161');
+    for(let i=-60;i<=60;i+=4){
+      const dy=Math.round(16*Math.sqrt(1-(i/62)**2));
+      a.line(x+i,y-43+dy,x+i*.8,y-47+dy*.8,'#839493');
+    }
+    e(x,y-45,55,12,bark);e(x,y-44,50,10,'#bb653a');e(x,y-42,46,7,'#6a4237');
+    for(let j=-44;j<=44;j+=5)r(x+j,y-48+Math.abs(j/16),2,5,'#eaac65');
+    box(x-10,y-16,20,21,wood,bark,ivory);e(x,y-13,7,6,bark);r(x-7,y-13,15,17,bark);
+    r(x,y-15,1,18,wood);
+    for(const u of [-13,13])lantern(a,x+u,y-13,true);
+  }
+  function shack(a,x,y,t){
+    const {box,r,f,line}=a;
+    box(x-43,y-58,86,58,'#92583d',ink,gold);
+    for(let i=-40;i<39;i+=7){
+      r(x+i,y-54,6,53,['#c88850','#bc7748','#a7643f'][Math.floor((i+40)/7)%3]);
+      for(let j=0;j<4;j++)r(x+i+3,y-40+j*11,1,3,'#976443');
+    }
+    box(x-12,y-39,24,39,wood,bark,gold);
+    r(x-9,y-36,18,35,ink);r(x-7,y-34,13,33,'#624638');r(x+4,y-17,2,2,gold);
+    for(let i of [-29,29]){
+      box(x+i-9,y-37,18,21,t.night?gold:'#82b8ad',bark);
+      r(x+i,y-36,2,20,wood);r(x+i-9,y-28,18,2,wood);
+      box(x+i-10,y-17,20,4,wood,bark,gold);
+      box(x+i-12,y-10,24,9,wood);a.flowers(x+i-10,y-12,6);
+    }
+    f([[x-53,y-45],[x-36,y-68],[x+33,y-67],[x+53,y-45]],ink);
+    for(let j=0;j<4;j++){
+      const v=y-66+5*j;
+      for(let i=-36-4*j;i<35+4*j;i+=8){
+        const shade=noise(i,j)%4;
+        box(x+i,v,9,6,['#685354','#765552','#55515a','#765552'][shade],ink,'#b38562');
+      }
+    }
+    box(x-51,y-48,103,6,wood,bark,'#d7904e');box(x-36,y-70,72,5,wood,bark,gold);
+    line(x-37,y-62,x-23,y-49,'#aa7045',3);line(x+20,y-59,x+39,y-59,'#b38658',4);
+    for(let i of [-15,15]){r(x+i-1,y-35,3,31,red);for(let j=0;j<5;j++)r(x+i,y-31+j*5,1,3,gold);}
+    lantern(a,x+20,y-37);
+    box(x-17,y-2,34,6,'#bf9d7c',bark,'#e9d6a9');
+  }
+  function village(a,t){
+    skybox(a,t,96);hills(a,90);
+    const {r,e,w,h,box,flowers}=a;
+    for(let x=0;x<w;x+=20)bough(a,x,106+noise(x,0)%9);
+    r(0,130,w,h-130,'#89b645');
+    for(let i=0;i<560;i++){
+      const x=noise(i,4)%w,y=130+noise(i,3)%143;
+      r(x,y,i%4+1,1,i%2?'#abc74d':'#628b3a');
+    }
+    for(let i=0;i<8;i++){
+      const u=342+i*9;
+      e(u,59+noise(i,3)%12,14,33,'#975237');
+      e(341+i*9,54+noise(i,3)%12,11,26,'#cd7852');
+      for(let j=0;j<4;j++)r(u-4+j*3,41+noise(i,j)%15,2,10+noise(j,i)%14,j%2?'#bd6844':'#e09061');
+      bough(a,340+i*9,29+noise(i,3)%12);
+    }
+    for(let i=0;i<3;i++)bough(a,351+i*26,103,2);
+    a.lane(74,146,207,198,12);a.lane(210,142,210,198,12);
+    a.lane(357,146,213,198,12);
+    a.lane(-9,211,209,198,16);a.lane(211,191,210,270,20);
+    for(let i=0;i<6;i++)flowers(19+71*i,153,9);
+    tulou(a,76,137);shack(a,210,143,t);box(326,128,6,20,wood);plaque(a,329,120,61,'武夷山');
+    for(let x of [152,278]){
+      box(x-4,102,9,45,wood);bough(a,x,95,2);
+      for(let j=0;j<12;j++)e(x-24+noise(j,x)%48,85+noise(j,3)%19,2,2,orange);
+    }
+    for(let i=0;i<3;i++){
+      const u=303+22*i;
+      box(u-9,192,5,25,wood);box(u+5,192,5,25,wood);
+      e(u,193,12,8,bark);e(u,192,11,7,gold);
+      for(let j=0;j<6;j++){
+        const x=u-7+(j%3)*7,y=188+Math.floor(j/3)*6;
+        e(x,y,3,3,red);e(x-1,y-1,2,2,orange);r(x,y-3,2,1,jade);
+      }
+    }
+    for(const x of [20,60,275,322,373,407]){
+      bough(a,x,256,2);flowers(x-14,262,7);
+    }
+    way(a,true,'XIAMEN');
+    a.sign(210,236,'TOWN');a.f([[206,251],[215,251],[210,256]],wood);
+    return (p,n)=>{gulls(p,184,17,n);steam(p,228,69,n*.5);};
+  }
+  function house(a,t){
+    const {box,r,e,line}=a;
+    a.room('#bb7140','#d8924e',0,67);
+    for(const x of [11,86,187,262])box(x,5,7,64,wood,bark,'#ffbc5f');
+    for(let j=0;j<4;j++)box(6,9+j*16,266,4,'#aa5a31',wood,'#d08842');
+    for(let j=0;j<5;j++){
+      const x=26+j*12;
+      r(x,12,1,22,ink);for(let k=0;k<4;k++)e(x,19+k*6,4,3,k%2?red:orange);
+      r(x,39,1,4,leaf);
+    }
+    box(97,13,86,50,wood,bark,gold);
+    a.d.save();a.d.beginPath();a.d.rect(100,16,80,42);a.d.clip();
+    skybox(a,t,81);hills(a,89);bough(a,109,61);a.d.restore();
+    for(let j=0;j<4;j++)r(100+j*26,16,2,42,bark);
+    r(100,38,80,2,bark);box(94,57,93,6,'#b66436',bark,gold);
+    box(152,48,16,11,red);a.flowers(152,48,4);
+    a.rug(104,107,76,60,['#854240','#b45645','#d89854']);
+    box(17,60,68,54,wood,bark,gold);box(20,61,62,44,'#ffca77',bark,ivory);
+    box(30,63,41,11,'#fff3bf','#c68852',ivory);
+    for(let j=0;j<4;j++)for(let i=0;i<6;i++){
+      const x=21+i*10,y=75+j*8;
+      r(x,y,10,8,[red,jade,'#e68b50',ivory][(i+j)%4]);r(x+3,y+3,4,2,gold);
+    }
+    box(207,18,48,7,wood);a.books(211,18,7);
+    box(198,68,62,29,'#9b5e3b',bark,'#e4b782');box(195,62,68,14,'#715050',bark,'#dab789');
+    box(213,77,27,17,bark,ink);e(226,88,10,4,red);
+    e(230,56,12,11,ink);e(230,57,10,10,'#a4603c');e(230,62,14,9,ink);e(228,60,11,7,jade);
+    line(218,60,211,55,ink,3);box(222,52,15,4,wood);r(228,50,3,2,ink);
+    a.table(63,172,64);a.books(39,146,4);box(62,144,24,13,ivory,'#b0764b');
+    for(let j=0;j<3;j++)r(65,147+j*3,18,1,'#b89878');
+    r(76,150,17,2,red);
+    box(212,142,49,27,wood,bark,gold);box(212,136,49,14,'#c47a43',bark,gold);
+    box(231,146,11,8,gold);
+    lantern(a,87,28);lantern(a,191,28);
+    a.rug(115,187,50,18);box(124,190,32,12,wood);a.text(140,194,'EXIT');
+    return (p,n)=>{
+      steam(p,212,54,n);
+      for(let j=0;j<4;j++)p.rect(219+j*4,89,2,-2-Math.floor(4*Math.sin(n*6+j)**2),gold);
+    };
+  }
+  function plaque(a,x,y,w,str){
+    a.box(x-w/2,y-10,w,21,'#862934',bark,gold);
+    FarmAsiaArt.sign(a,x,y,str,w-6,13,ivory);
+  }
+  function skyline(a,t){
+    const {r,e,f,line,box}=a;
+    const light=t.night?'#f4bb6f':'#b5e5e4',shade=t.night?'#272949':'#40678c',glass=t.night?'#415189':'#6a9db7';
+    for(let x=90;x<a.w;x+=14){
+      const y=55+noise(38,x)%36;
+      box(x,y,17,100-y,glass,shade);
+      r(x+4,y-5,8,6,shade);
+      for(let j=y+6;j<99;j+=6)for(let k=3;k<16;k+=4)r(x+k,j,2,3,noise(x+k,j)%3?shade:light);
+    }
+    if(t.year>=1994){
+      const x=157;
+      for(let k=-1;k<=1;k++){
+        line(x+k*4,37,x+k*6,101,ink,3);line(x+k*5,69,x+k*23,99,shade,4);
+      }
+      r(x-1,7,3,33,shade);r(x,8,1,29,light);
+      for(const [y,z] of [[27,5],[45,10],[79,15]]){
+        e(x,y,z+1,z,ink);e(x,y,z,z-1,'#a22e55');e(x-1,y-2,z-2,z-3,'#e84f78');
+        e(x-z*.33,y-z*.42,Math.max(1,z>>2),2,'#ffcfac');r(x-z,y,2*z,1,gold);
+        for(let k=1;k<z;k+=2)r(x-z+k*2,y+2,1,2,'#ee9db3');
+      }
+    }
+    if(t.year>=1999){
+      r(198,18,2,21,ink);
+      for(let i=0;i<10;i++){
+        const y=27+i*7;
+        box(195-i,y,8+2*i,10,glass,shade,light);
+        for(let k=0;k<3;k++)r(196-i,y+2+k*2,6+i*2,1,shade);
+        r(197,y,3,8,light);
+      }
+    }
+    if(t.year>=2008){
+      f([[222,15],[243,15],[249,99],[214,99]],shade);f([[225,19],[241,19],[244,33],[223,33]],t.night?'#2e3761':'#68bddc');
+      f([[222,35],[243,35],[248,98],[215,98]],glass);
+      for(let i=0;i<15;i++)r(222-i*.4,36+i*4,21+i,1,light);
+      line(222,15,215,98,light,2);line(243,15,248,98,shade,2);
+    }
+    if(t.year>=2015){
+      for(let j=0;j<90;j++){
+        const y=8+j,x=273+Math.sin(j/20)*4,v=10+Math.round(j*.08);
+        r(x-v,y,2*v,1,shade);r(x-v+1,y,v,1,glass);r(x+Math.sin(j/26)*9,y,2,1,light);
+        if(j%4===0)r(x-v+2,y,2*v-5,1,'#87d2d4');
+      }
+      e(273,8,10,3,light);e(273,8,8,2,shade);
+    }
+    for(let x=90;x<a.w;x+=7){
+      const y=91+noise(41,x)%7;
+      r(x,y,8,100-y,shade);r(x,y+1,5,1,light);
+    }
+  }
+  function bund(a,t){
+    const {r,e,line,box}=a;
+    skybox(a,t,100);skyline(a,t);lake(a,100,45,t.night);paving(a,144);rail(a,145);
+    for(let i=0;i<130;i++){
+      const x=[153,201,232,270,320,372][i%6]-12+noise(i,13)%22;
+      r(x,100+noise(34,i)%24,2+i%7,1,i%3?'#fff7c88a':'#f86e8990');
+    }
+    // Bund clock tower framed by two identical colonnades.
+    box(0,64,114,80,'#deb58b',ink,ivory);box(-2,60,119,8,'#bd835a',wood,ivory);
+    for(let x=1;x<114;x+=13){
+      box(x,71,11,60,t.night?gold:'#557983',wood,ivory);
+      for(let i=0;i<4;i++)r(x,79+i*13,11,3,'#efd5a4');
+    }
+    box(26,35,61,94,'#c18359',wood,ivory);box(31,22,51,83,'#d8a67b',bark,ivory);
+    for(let x=35;x<83;x+=9)box(x,27,7,60,t.night?gold:'#557983',wood);
+    box(26,56,61,6,'#d8a57a',bark,ivory);box(28,18,57,6,'#c08356',bark,ivory);box(35,13,42,6,'#d8a57a',bark,ivory);
+    r(55,1,2,13,bark);r(57,1,12,7,red);r(59,2,2,2,gold);
+    e(56,40,15,15,bark);e(56,40,13,13,ivory);
+    for(let j=0;j<12;j++)r(56+11*Math.cos(j*Math.PI/6),40+11*Math.sin(j*Math.PI/6),1,1,bark);
+    for(const [angle,radius] of [[t.minutes*Math.PI/360,7],[t.minutes*Math.PI/30,10]])line(56,40,56+radius*Math.sin(angle),40-radius*Math.cos(angle),ink);
+    box(18,84,77,54,bark);box(15,78,83,12,'#edc797',wood,ivory);
+    for(let j=0;j<5;j++){
+      const x=21+j*16;
+      box(x,90,8,45,'#edc195',wood,ivory);r(x+2,91,2,41,ivory);box(x-2,90,12,4,'#ecbe93',wood);
+    }
+    for(let i=0;i<3;i++)box(12-3*i,132+i*4,87+6*i,5,'#ca9676',wood,ivory);
+    plaque(a,56,79,68,'海关大楼');
+    a.box(29,174,78,41,'#27586b',ink,'#6ca9b1');a.box(26,165,84,9,bark,ink,gold);
+    for(let j=0;j<3;j++)a.box(34+j*24,177,21,22,'#7497a0',ink,ivory);
+    plaque(a,68,188,70,'南京路');a.text(68,205,'NANJING RD');
+    way(a,false,'GARDEN');
+    return (p,n)=>{
+      const x=139+(n*14)%315;
+      if(x<440)ferry(p,x,122+Math.sin(n*2),t.night);
+      for(let i=0;i<24;i++){
+        p.rect(121+noise(i,1)%290+Math.sin(i+n)*2,103+noise(i,26)%19,2+(i+Math.floor(n*4))%6,1,'#feeabc8e');
+      }
+      if(t.year>=1994)p.rect(156,6,3,2,n%2<1?'#ff4c33':ivory);
+    };
+  }
+  function koi(p,x,y,k,scale=1){
+    const {ellipse:e,poly:f,rect:r}=p;
+    const d=k<0?-scale:scale;
+    f([[x-d*2,y],[x-d*10,y-3*d],[x-d*10,y+3*d]],orange);
+    e(x,y,6*scale,3*scale,ivory);e(x-d,y,3*scale,2*scale,red);
+    r(x+d*4,y-1,1,1,ink);r(x-3*d,y+2,2,1,orange);
+  }
+  function garden(a,t){
+    const {r,e,box,line}=a;
+    skybox(a,t,113);lake(a,89,58,t.night,true);paving(a,147,true);
+    for(let x=0;x<a.w;x+=29)bough(a,x,70+noise(x,3)%14,2);
+    for(let i=0;i<3;i++)bough(a,316+i*22,47+noise(3,i)%14,2);
+    for(let j=0;j<12;j++){
+      const x=303+j*7,y=44+noise(j,7)%13;
+      for(let i=y;i<84+noise(j,9)%15;i+=4)r(x+Math.sin(i*.5)*2,i,2,5,i%3?leaf:lime);
+    }
+    // A white wall around a round opening with a glimpse of a second garden.
+    const cut=58;
+    box(-10,67,136,76,'#f0d39a',wood,ivory);roof(a,58,69,80,12);
+    e(cut,108,34,34,ink);e(cut,108,30,30,ivory);e(cut,108,27,27,'#79c59e');
+    a.d.save();a.d.beginPath();a.d.arc(cut,108,26,0,7);a.d.clip();
+    r(26,107,67,39,'#77af4b');a.lane(69,104,46,141,6);
+    bough(a,37,102);bough(a,81,96);
+    a.d.restore();
+    box(22,138,72,6,'#c69874',wood,ivory);
+    e(207,107,64,5,'#2d6656');
+    pavilion(a,207,105,48,3,t.night);plaque(a,207,82,49,'湖心亭');
+    // Nine-turn zigzag crossing to the water pavilion.
+    const path=[[238,104],[271,104],[283,114],[302,114],[315,104],[337,104],[349,114],[375,114],[364,126],[392,126],[405,140]];
+    for(let j=1;j<path.length;j++){
+      const [x,y]=path[j-1],[u,v]=path[j];
+      line(x,y,u,v,bark,8);line(x,y,u,v,'#eaad74',5);
+      line(x,y-8,u,v-8,bark,3);line(x,y-8,u,v-8,'#ef9454');
+      box(x,y-12,4,16,red,wood,gold);
+    }
+    for(let i=0;i<17;i++){
+      const x=131+noise(i,8)%259,y=126+noise(i,9)%16;
+      e(x,y,5,2,jade);e(x,y-1,4,1,lime);
+      if(i%3===0){e(x,y-3,3,2,'#f2a5a6');r(x,y-4,1,2,gold);}
+    }
+    for(let x of [13,113,262,400])lantern(a,x,82);
+    stand(a,333,217,'');plaque(a,333,160,62,'小笼包');way(a,true,'BUND');
+    return (p,n)=>{
+      for(let i=0;i<3;i++){
+        const v=n*.55+i*2.2;
+        koi(p,186+Math.sin(v)*55,116+i*5+3*Math.cos(v*3),Math.cos(v));
+      }
+      steam(p,333,188,n);
+    };
+  }
+  function paint(a,id,t){
+    const render={'fujian-coast':fujian,'fujian-village':village,'fujian-home':house,
+      'shanghai-bund':bund,'shanghai-garden':garden}[id];
+    const motion=render(a,t);
+    if(t.night){
+      a.r(0,0,a.w,a.h,id==='fujian-home'?'#36234035':'#15245452');
+      for(let i=0;i<64;i++)a.r(noise(2,i)%a.w,noise(1,i)%a.h,1,1,'#fff6a15a');
+    }
+    return motion;
+  }
+
+  // A day trip stays in its own little frame so the player always returns
+  // to the same corner of the promenade. The paper boat travels between towns.
+  const attractions={
+    temple:['South Putuo Temple · 南普陀寺','A lotus leaf tips in the breeze. A bead of rain rolls all the way to the edge.','Wait for it to fall','Plip. Every fish in the pond turns at once.'],
+    island:['Gulangyu · 鼓浪屿','There’s a piano behind an open window on the island. Someone keeps missing the last three notes.','Take the ferry','Up on Sunlight Rock you can hear them get it right.'],
+    noodles:['Satay noodles · 沙茶面','The broth smells of roasted peanuts. The cook puts the chili oil within easy reach.','Add a spoonful','The noodles are gone. There’s still a ring of orange oil around the bowl.'],
+    tulou:['Inside the tulou · 土楼','One door brings you into a courtyard ringed with wooden galleries. A little red ball comes rolling out.','Roll it back','Little feet patter along the gallery. The ball appears one floor higher.'],
+    wuyi:['Mount Wuyi · 武夷山','Bamboo poles knock gently against the landing. Beyond the bend, a red cliff rises straight from the river.','Raft the Nine Bend River','The pole touches bottom. A kingfisher cuts across the bow.'],
+    harvest:['The drying trays','All the persimmons are dark on top. The ones underneath are still golden.','Turn them over','One little orange sun after another.'],
+    quilt:['The patchwork quilt','A square of blue cotton has a buttonhole in it.','Look on the other side','It’s a pocket! Inside is a dry, perfectly flat persimmon leaf.'],
+    fold:['Squared paper · 折纸','Somebody drew a dotted line from corner to corner.','Fold a paper boat','You slip the little boat into your pocket. Try taking it to the Huangpu River in Shanghai.'],
+    sill:['The hillside','From here the earth house looks like a soup bowl.','Open the shutters','Warm air and the scent of fruit come in together.'],
+    stove:['The kettle · 水壶','A teapot, a sieve and three tiny cups wait in a row.','Pour oolong','The leaves unfold slowly. The last cup gets the very last drop.'],
+    clock:['Customs House · 海关大楼','The long hand on the clock tower moves a little.','Look up','The face reads '],
+    pudong:['Across to Pudong · 浦东','The river puts a second skyline at your feet.','Watch the lights','The first windows shine. A moment later, there are hundreds.'],
+    boat:['Huangpu River · 黄浦江','A little wind blows upriver.','Take a river cruise','You look back at the clock tower until the numbers disappear.'],
+    nanjing:['Nanjing Road · 南京路','Shop signs hang over the pavement like the pages of a book.','Walk after rain','A tram bell rings. Red and gold letters ripple in the puddles.'],
+    gate:['The moon gate · 月洞门','One round doorway turns a whole garden into a painting.','Step through','On the other side, the same circle frames the teahouse.'],
+    tea:['Huxinting Teahouse · 湖心亭','From the window you can see every turn of the bridge.','Pour a cup','The tea leaves stand on end in the bottom of your glass.'],
+    bridge:['Nine-Turn Bridge · 九曲桥','A fish with one red spot follows you round the first turn.','Follow the fish','At the last corner you look down and find a whole school.'],
+    buns:['Soup dumplings · 小笼包','A bamboo basket comes out in a cloud of steam.','Try one','One careful bite. The broth fills the spoon.']
+  };
+  function paper(a,x,y,s=1){
+    a.f([[x-12*s,y],[x+12*s,y],[x+6*s,y+5*s],[x-6*s,y+5*s]],ivory);
+    a.f([[x-6*s,y],[x,y-8*s],[x+6*s,y]],'#ffe1a2');
+    a.f([[x,y],[x,y-8*s],[x+6*s,y]],'#d78657');
+    a.line(x-5*s,y+1,x+5*s,y+1,wood);
+  }
+  function view(a,key,n,done,t){
+    const {box,r,e,line,f}=a;
+    skybox(a,t,82);
+    if(key==='pudong'){
+      a.d.save();a.d.translate(-76,0);a.d.scale(.68,.68);
+      const dusk={...t,night:done||t.night};
+      skybox(a,dusk,103);skyline(a,dusk);a.d.restore();lake(a,68,16,dusk.night);
+      for(let i=0;i<20;i++)r(8*i,69+(i+n)%11,3,1,done?gold:ivory);
+    }else if(key==='nanjing'){
+      r(0,46,160,36,'#544861');
+      for(let i=0;i<12;i++){
+        const x=i*15,y=3+noise(i,2)%19,c=[red,'#287e7e','#954595','#a14c37'][i%4];
+        box(x,y,15,56-y,c,ink,gold);
+        for(let j=y+5;j<38;j+=7)r(x+4,j,7,4,ivory);
+        if(done)r(x+noise(i,n>>2)%6,59,7,11+noise(i,n>>1)%10,c);
+      }
+      for(let i=0;i<5;i++)lantern(a,18+i*31,31+i%2*5,true);
+      plaque(a,80,27,61,'南京路');
+      if(done)for(let j=0;j<24;j++)r(noise(n>>1,j)%152,57+noise(j,8)%23,8,1,'#faef9e65');
+    }else if(key==='tulou'||key==='sill'){
+      hills(a,73);tulou(a,80,70);
+      if(key==='tulou'&&done)e(81+48*Math.sin(n*.1),26+5*Math.cos(n*.1),4,4,red);
+      if(key==='sill'&&!done)for(const x of [5,78,151])box(x,0,6,83,wood);
+    }else if(key==='wuyi'){
+      for(let i=0;i<5;i++){
+        const x=16+i*35,y=21+noise(i,3)%13;
+        e(x,y+21,22,34,'#924535');e(x-3,y+18,19,31,'#c8754a');
+        for(let j=0;j<4;j++)r(x-11+j*7,y,3,12+noise(j,i)%17,'#d99457');
+        bough(a,x,y-6);
+      }
+      lake(a,52,32,t.night,true);
+      const x=done?((n*2+34)%218)-22:46;
+      for(let i=0;i<4;i++)box(x-22,61+i*3,44,4,'#cc994d',wood,gold);
+      line(x+5,47,x+17,72,bark,2);
+      if(done)gulls(FarmArt.brush(a.d),87,16,n*.14);
+    }else if(key==='boat'||key==='island'||key==='fold'||key==='clock'){
+      for(let i=0;i<12;i++){
+        const x=i*14,y=16+noise(i,0)%26;
+        box(x,y,13,55-y,i%2?wood:jade);f([[x-2,y],[x+6,y-7],[x+16,y]],red);
+        r(x+3,y+4,6,9,gold);
+      }
+      lake(a,50,32,t.night);
+      if(key==='fold'){
+        a.plank(0,0,160,84);
+        if(done)paper(a,80,45,4);
+        else{
+          box(44,10,72,62,ivory);
+          for(let i=0;i<9;i++){r(48+i*8,15,1,52,'#e7c993');r(48,14+i*6,64,1,'#e7c993');}
+          for(let i=0;i<12;i++)r(47+i*6,14+i*5,3,1,wood);
+        }
+      }else if(key==='clock'){
+        e(80,42,36,36,bark);e(80,42,33,33,ivory);
+        for(let j=0;j<12;j++)r(79+29*Math.cos(j*Math.PI/6),41+29*Math.sin(j*Math.PI/6),2,2,bark);
+        for(const [ang,z] of [[t.minutes*Math.PI/360,16],[t.minutes*Math.PI/30,25]])line(80,42,80+z*Math.sin(ang),42-z*Math.cos(ang),ink,2);
+      }else{
+        const x=done?(n+60)%214-27:75;
+        if(done==='paper')paper(a,x,60+Math.sin(n*.2),2);
+        else ferry(FarmArt.brush(a.d),x,65+Math.sin(n*.2),t.night);
+      }
+    }else if(['gate','temple','bridge'].includes(key)){
+      for(let x=0;x<160;x+=17)bough(a,x,35);
+      lake(a,38,44,t.night,true);pavilion(a,80,44,29,1,t.night);
+      if(key==='gate'&&!done){
+        for(let y=0;y<82;y++){
+          const dx=Math.round(Math.sqrt(Math.max(0,38**2-(y-41)**2)));
+          r(0,y,80-dx,1,'#efce91');r(80+dx,y,80-dx,1,'#efce91');
+        }
+      }else{
+        for(let i=0;i<(done?7:1);i++){
+          const s=n*.1+i;
+          koi(FarmArt.brush(a.d),80+Math.sin(s)*59,49+i*4+Math.cos(s*2)*2,Math.cos(s));
+        }
+        e(86,60,18,5,jade);e(86,59,16,4,lime);
+        if(!done)e(86+Math.sin(n*.1)*8,58,2,2,ivory);
+      }
+    }else{
+      a.plank(0,0,160,84);
+      if(key==='quilt'){
+        a.rug(10,8,140,66);box(67,22,26,34,jade);r(69,28,22,2,gold);
+        if(done){e(84,24,6,11,'#c37132');line(83,16,83,31,wood);}
+      }else{
+        e(80,48,52,27,bark);e(80,43,52,26,gold);e(80,43,49,23,wood);
+        const tea=key==='stove'||key==='tea';
+        if(tea){
+          for(let i=0;i<3;i++){
+            const x=55+i*25;
+            e(x,43,10,12,ivory);e(x,37,11,7,sky);e(x,37,8,5,done?'#cb6021':ivory);
+          }
+        }else if(key==='noodles'){
+          e(80,42,31,19,ivory);e(80,38,28,15,done?red:orange);
+          for(let j=0;j<7;j++)line(63,30+j*3,92,29+j*3,gold);
+          line(77,38,115,10,bark,2);line(81,43,123,13,bark,2);
+        }else for(let i=0;i<9;i++){
+          const x=56+i%3*23,y=29+Math.floor(i/3)*12;
+          if(done&&key==='buns'&&i===4)continue;
+          e(x,y,9,7,key==='harvest'?done?orange:red:ivory);
+          e(x,y-4,3,2,key==='harvest'?jade:gold);
+        }
+        if(key!=='harvest')steam(FarmArt.brush(a.d),75,25,n*.1);
+      }
+    }
+  }
+  function use(o,t,done=false){
+    const [title,intro,label,result]=attractions[o.id],canLaunch=o.id==='boat'&&get('paperBoat',false);
+    const line=done==='paper'?'The paper boat from Fujian glides across the reflection of the city.':done?
+      result+(o.id==='clock'?t.label+'.':o.id==='harvest'?' Thank you!':''):intro;
+    const root=show(title,canvas(160,82,title)+text(line),[
+      !done&&canLaunch&&['Launch your paper boat',()=>{set('paperBoat',false);use(o,t,'paper');},'launch'],
+      !done&&[label,()=>{if(o.id==='fold')set('paperBoat',true);use(o,t,true);},'try'],
+      done&&['Look again',()=>use(o,t),'again'],leave]);
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    animate(root,(_,n,d)=>view(FarmPlacesArt.kit(d.canvas),o.id,still?12:n,done,t),still?0:115);
+  }
+  return {has,make,locals,meet,use};
+})();
+
+;
+/* farm-china-south.js */
+/* Two journeys, from the tram tracks in Jilin to the terraces of southern Yunnan.
+   The walks have their own weather. The postcards live in this profile's pocket. */
+'use strict';
+window.FarmChinaSouth=(()=>{
+  const {show,text,get,set,canvas,animate}=FarmPage;
+  const places={
+    'changchun-city':'Changchun · Hongqi Street',
+    'changchun-park':'Jingyuetan National Forest Park',
+    'yunnan-city':'Kunming · Green Lake',
+    'yunnan-hills':'Yuanyang · Hani rice terraces',
+    'yunnan-stone':'Shilin · Stone Forest'
+  };
+  const has=id=>Object.hasOwn(places,id);
+  const ink='#292940',dark='#253d4c',pine='#1f5952',mint='#69bb93',lime='#bccd5c',sand='#dfae74',
+    cream='#ffedba',gold='#ffc34e',brick='#a53630',vermilion='#e95835',brown='#693836',snow='#effaff';
+  const n=(i,j)=>FarmArt.noise(i,j);
+  const surface=(w,h)=>FarmPlacesArt.kit(Object.assign(document.createElement('canvas'),{width:w,height:h}));
+  const cold=t=>t.month>9||t.month<3;
+  const frozen=t=>t.month>10||t.month<2;
+  function han(a,x,y,s,size=12,color=cream){
+    FarmAsiaArt.sign(a,x,y,s,s.length*size+3,size,color);
+  }
+  function peaks(a,t,y){
+    const {w,f,r}=a;
+    a.fade(0,y,t.night?['#1e2445','#364572','#765f87','#ca8698']:['#5f9fd0','#85cbdf','#ffd199','#ffb37d']);
+    a.e(w*.67,y*.42,14,14,t.night?snow:'#ffefac');
+    for(let i=0;i<42;i++)r(n(i,1)%w,n(i,7)%y,t.night?1:7+i%13,1,t.night?cream:'#ffecd697');
+    for(let j=0;j<3;j++){
+      const ridge=[[0,y+6]];
+      for(let x=-5;x<w+16;x+=8)
+        ridge.push([x,y-31+j*12+Math.sin(x*.043+j)*8+Math.sin(x*.105)*3+n(j,x)%6]);
+      ridge.push([w,y+6]);
+      f(ridge,(t.night?['#63537a','#444c6a','#29374f']:['#a6929e','#727e95','#416877'])[j]);
+    }
+  }
+  function lake(a,t,y,ice=false){
+    a.fade(y,a.h,ice?['#88b5cd','#b7d9e7','#c6ebf1']:t.night?['#365373','#2b4a67','#273551']:['#488991','#72c5bf','#66b2ba','#3c929b']);
+    for(let i=0;i<440;i++){
+      const x=n(i,52)%a.w,b=y+n(i,7)%(a.h-y);
+      a.r(x,b,2+i%13,1,i%3?'#fffacc48':'#172b6138');
+      if(ice&&i%19===0)a.line(x,b,x+15,b-5,'#fffdee96');
+    }
+  }
+  function pineTree(a,x,y,h,ice=false){
+    a.r(x-1,y-h,3,h,brown);
+    for(let i=3;i>=0;i--){
+      const u=y-h+i*h*.15,b=u+h*.36,m=h*(.095+.045*i);
+      a.f([[x,u],[x+m,b-2],[x+3,b],[x-m,b-1]],i%2?pine:dark);
+      a.f([[x,u],[x+1,b-4],[x-m,b-1]],ice?snow:mint);
+      if(ice)a.f([[x,u],[x+m-2,b-6],[x+2,b-9]],'#b8ddde');
+    }
+  }
+  function leaves(a,x,y,m=20,autumn=false){
+    for(let j=0;j<30;j++){
+      const u=x+n(j,m)%m*2-m,b=y+n(x,j)%m-m*.5;
+      a.e(u,b,4+n(j,x)%8,4,autumn?['#934537','#d96739','#ed9c36',gold][j%4]:[pine,'#418858','#79ae4b',lime][j%4]);
+    }
+  }
+  function roof(a,x,y,m){
+    a.f([[x-m,y-5],[x-m+10,y-3],[x,y-16],[x+m-10,y-3],[x+m,y-5],[x+m-5,y+4],[x-m+5,y+4]],ink);
+    a.f([[x-m,y-6],[x-m+12,y-5],[x,y-17],[x+m-12,y-5],[x+m,y-6],[x+m-7,y+1],[x-m+7,y+1]],'#477075');
+    for(let i=6;i<m*2-6;i+=4)a.line(x-m+i,y,x+(i-m)*.3,y-11,dark);
+    a.r(x-m+4,y,2*m-8,1,gold);a.r(x-1,y-21,3,5,ink);
+  }
+  function pagoda(a,x,y,levels,h=10){
+    for(let i=0;i<levels;i++){
+      const m=levels+6-i,b=y-i*h;
+      a.box(x-m,b-h,m*2,h+1,cream,brown);a.r(x,b-h,Math.round(m*.75),h,'#b09166');
+      a.r(x-3,b-h+3,3,h-5,dark);a.r(x-m-3,b-h,2*m+6,2,brown);
+    }
+    const top=y-levels*h;
+    a.f([[x-8,top],[x,top-9],[x+8,top]],ink);a.r(x-1,top-12,2,5,gold);
+  }
+  function paving(a,t,y,ice){
+    const {w,h,r}=a;
+    r(0,y,w,h-y,ice?'#94b9d4':'#a7816c');
+    for(let b=y;b<h;b+=10)for(let x=-10*(b%20<10);x<w;x+=21){
+      r(x,b,20,9,(ice?[snow,'#dff0f4','#d9e4eb']:['#ecc88e','#d6ae85','#e7bf8e'])[n(x,b)%3]);
+      r(x+2,b,16,1,'#fff5d970');r(x+n(x,b)%14,b+5,3,1,'#5c384427');
+    }
+  }
+  function marker(a,x,y,label,dir=1){
+    a.box(x-2,y-14,5,16,brown);a.sign(x,y-20,label,pine);
+    const tx=x+dir*(label.length*2+9);
+    a.f([[tx,y-19],[tx+dir*7,y-14],[tx,y-9]],gold);
+  }
+  function exit(a,x,label){
+    const y=a.h-24;
+    a.sign(x,y,label,dark);a.f([[x-6,y+13],[x+7,y+13],[x,y+21]],gold);
+  }
+  function film(a,t){
+    const {r,w,e,f,line,box}=a,ice=cold(t);
+    a.horizon(114,t.night);
+    for(let x=0;x<w;x+=20){
+      const b=22+n(x,65)%51;
+      r(x,b,21,90,t.night?'#45517b':'#a5a8b2');r(x+4,b-4,9,5,'#888ca2');
+      for(let k=x+2;k<x+20;k+=6)for(let y=b+3;y<87;y+=7)r(k,y,4,4,t.night?gold:'#69819b');
+    }
+    paving(a,t,122,ice);
+    box(101,56,269,63,'#97604e');f([[91,61],[119,41],[346,41],[377,61]],brick);
+    r(95,60,277,4,ice?snow:vermilion);
+    for(let j=0;j<2;j++)for(let x=108;x<360;x+=17){
+      const y=68+25*j;
+      box(x,y,11,20,cream);box(x+1,y+1,9,17,t.night?gold:'#5c8391');
+      r(x+5,y,1,18,brown);r(x,y+7,10,1,brown);r(x-1,y+18,13,2,cream);
+    }
+    const x=238;
+    box(x-52,43,104,82,'#925948');box(x-45,35,90,83,'#b27b59',brown,cream);
+    for(let i=0;i<5;i++){
+      const u=x-34+15*i;box(u,58,9,48,'#385369',brown);r(u+11,53,3,57,sand);
+      for(let j=65;j<104;j+=8)r(u,j,9,1,sand);
+    }
+    box(x-37,38,74,18,brick);han(a,x,47,'长春电影制片厂',10);
+    box(x-39,99,78,23,ink);for(let i=0;i<4;i++)box(x-36+i*18,100,16,21,t.night?cream:'#49717c');
+    box(x-50,85,100,16,brown,ink,gold);a.text(x,91,'FILM MUSEUM');
+    for(let i=0;i<3;i++)r(x-42-i*3,120+i*3,84+i*6,2,cream);
+    for(const u of [30,138,324,369]){
+      r(u-3,58,7,72,brown);
+      if(ice){for(const k of [-1,1]){line(u,92,u+k*17,58,brown,2);line(u+k*11,72,u+k*25,65,brown);}}
+      else for(let i=0;i<3;i++)leaves(a,u,53+i*14,22,t.month>=8);
+    }
+    for(const y of [120,132]){r(0,y,179,3,ink);r(0,y+1,178,1,snow);}
+    line(0,56,382,23,dark);r(175,38,4,99,dark);
+    line(79,75,94,58,dark,2);line(94,58,82,49,dark,2);line(77,49,88,48,ink,2);
+    for(const u of [36,53,113,130]){e(u,124,7,7,ink);e(u,124,3,3,'#62586a');}
+    box(5,76,153,49,'#176655');box(9,71,145,6,ice?snow:'#587875');r(6,79,151,28,cream);
+    for(let i=0;i<9;i++){
+      const u=10+i*16;box(u,82,14,i===7?41:19,t.night?'#ffc574':'#659cad');
+      r(u,87,14,1,brown);r(u+1,83,2,15,'#bef3e690');
+      if(i===7)r(u+6,82,2,41,brown);
+      if(i===3||i===5){e(u+7,94,4,5,ink);r(u+3,97,9,3,vermilion);}
+    }
+    box(67,69,23,12,brick);a.text(78,72,'54');r(10,110,107,2,gold);a.text(60,115,'CHANGCHUN');
+    e(153,112,3,3,cream);e(13,112,3,3,vermilion);
+    marker(a,339,146,'JINGYUE');
+    return (p,c)=>{
+      if(ice)for(let i=0;i<65;i++)p.rect((n(i,2)+3*c+5*Math.sin(c+i))%w,(n(i,4)+c*(8+i%6))%a.h,2,2,'#ffffffcd');
+      for(let i=0;i<12;i++)p.rect(195+i*8,86,2,2,(Math.floor(c*5)+i)%3===0?cream:gold);
+    };
+  }
+  function park(a,t){
+    const {r,e,w}=a,ice=cold(t);
+    peaks(a,t,82);lake(a,t,84,ice);
+    for(let x=0;x<w;x+=6)pineTree(a,x,86,12+n(5,x)%30,ice);
+    pagoda(a,259,78,5,9);
+    for(let x=210;x<330;x+=7)pineTree(a,x,88,11+n(3,x)%18,ice);
+    for(const x of [21,45,74,327,356,382]){
+      e(x,130,35,9,pine);pineTree(a,x,130,69+n(11,x)%43,ice);
+    }
+    if(ice)for(let i=0;i<7;i++){
+      const u=96+13*i;e(u,110,5,8+i%4,snow);r(u-2,103,5,3,'#8ddef3');
+    }
+    a.plank(0,137,w,92,['#86564c','#cf8c61','#f6c985']);
+    r(0,119,w,4,brown);r(0,118,w,2,ice?snow:sand);
+    for(let x=2;x<w;x+=24){a.box(x,115,6,24,brown,ink,sand);r(x-1,114,8,3,ice?snow:gold);}
+    marker(a,35,148,'CITY',-1);a.sign(258,115,'TAIPING',brick);
+    for(let x=0;x<w;x+=17)if(Math.abs(x-w/2)>28)pineTree(a,x,269,52+n(x,7)%22,ice);
+    return (p,c)=>{
+      if(!ice){
+        const x=188+Math.sin(c*.29)*81;
+        p.poly([[x-15,105],[x+14,105],[x+9,110],[x-10,110]],brown);
+        p.poly([[x,89],[x,104],[x-10,104]],cream);p.rect(x,88,1,18,dark);
+      }
+      for(let i=0;i<21;i++)p.rect(94+n(i,9)%205,92+n(i,1)%26,3+2*Math.sin(c*3+i),1,snow);
+    };
+  }
+  function bridge(a,x,y,m){
+    const {r,e}=a;
+    for(let u=-m;u<=m;u++){
+      const v=y-Math.round(Math.sqrt(1-(u/m)**2)*18);
+      r(x+u,v,1,Math.abs(u)>m*.76?y-v+4:9,'#d9bda0');
+      r(x+u,v+8,1,2,brown);r(x+u,v,1,2,cream);
+      r(x+u,v-6,1,1,cream);if(u%7===0)r(x+u,v-8,2,9,cream);
+    }
+    e(x-m,y,5,3,dark);e(x+m,y,5,3,dark);
+  }
+  function green(a,t){
+    const {w,r,e,box,line}=a;
+    peaks(a,t,68);lake(a,t,71);
+    for(let x=4;x<w;x+=20)leaves(a,x,72,16);
+    for(const x of [124,178,281]){
+      box(x-23,52,46,32,brick);box(x-17,57,34,26,t.night?gold:brown);
+      for(let i=-18;i<19;i+=6)r(x+i,54,2,29,vermilion);
+      roof(a,x,51,34);r(x-25,80,50,4,cream);
+    }
+    bridge(a,230,95,51);
+    for(let i=0;i<84;i++){
+      const x=n(i,3)%w,y=91+n(i,7)%39;
+      if(x>135&&x<285)continue;
+      e(x,y,5,2,i%2?pine:'#88be54');
+      if(!cold(t)&&i%5===1){e(x,y-3,3,3,'#ef78a1');r(x-1,y-6,2,4,cream);}
+    }
+    for(const x of [23,349]){
+      r(x-4,44,9,88,brown);line(x,104,x+31,48,brown,4);line(x,76,x-27,38,brown,4);
+      for(let i=0;i<54;i++){
+        const u=x+i*2-49,y=33+n(i,x)%25;
+        for(let j=0;j<11+n(x,i)%24;j+=2)r(u+Math.sin(j/10)*3,y+j,2,3,j%4?mint:pine);
+      }
+      for(let i=0;i<6;i++)leaves(a,x+i*17-42,41,18);
+    }
+    paving(a,t,132,false);
+    for(let x=1;x<w;x+=14){r(x,118,3,16,brown);r(x,119,14,2,brick);}
+    for(const x of [70,320]){
+      for(const u of [x-23,x+21])r(u,83,3,54,brown);
+      box(x-29,108,58,30,brick);box(x-32,82,64,18,'#e15c39');roof(a,x,78,39);
+      han(a,x,91,x===70?'过桥米线':'车票');a.text(x,120,x===70?'NOODLES':'TICKETS');
+      for(const u of [x-22,x+22])e(u,137,5,5,ink);
+    }
+    box(52,101,22,10,'#6c9198');r(50,100,26,3,cream);
+    marker(a,341,180,'SHILIN');marker(a,42,181,'YUANYANG',-1);
+    return (p,c)=>{
+      for(let i=0;i<4;i++){
+        const k=(c*6+i*4)%16;
+        p.rect(59+i*3+2*Math.sin(k),99-k,2,3,'#fffdedc9');
+      }
+      for(let i=0;i<22;i++)p.rect(99+n(2,i)%188,96+n(3,i)%32,4+3*Math.sin(c*2+i),1,cream);
+      if(cold(t))for(let i=0;i<6;i++){
+        const x=182+Math.sin(c*.26+i)*91,y=41+i*13,dy=Math.sin(c*5+i)*5;
+        for(const k of [-1,1])p.poly([[x,y],[x+k*6,y+dy],[x+k*11,y+dy-2],[x+k*6,y+dy+2],[x,y+3]],snow);
+        p.rect(x+1,y,3,1,vermilion);
+      }
+    };
+  }
+  function terraces(a,t){
+    const {w,r,e,f}=a;
+    peaks(a,t,69);
+    const water=cold(t),ripening=t.month===8;
+    for(let i=0;i<18;i++){
+      for(let x=0;x<w;x++){
+        const bend=Math.sin(x*.036+i*.13)*5+Math.sin(x*.067+i*.23)*3;
+        const y=54+5*i+bend+Math.sin(x*.012+.2)*13;
+        const c=water?(t.night?['#786692','#415480','#577099']:['#ebb17f','#ce9190','#71a1b1','#70b7bf','#86c9c9']):ripening?[sand,gold,cream]:['#9ab649',lime,'#69a95e','#74bc89'];
+        r(x,y,1,10,c[i%c.length]);
+        if(water&&Math.abs(x-w*.67)<i*.8+n(i,x)%10)r(x,y,1,6,'#fff3b7ae');
+        r(x,y,1,2,pine);r(x,y+2,1,1,i%2?lime:sand);
+        if(x===29+i*19||x===127+i*13)r(x,y,2,6,pine);
+      }
+    }
+    for(let i=0;i<20;i++){
+      const x=i*6,y=56+i*2+n(i,7)%9;
+      if(i%3===0){leaves(a,x,y,9);continue;}
+      a.box(x,y,17,12,sand);r(x+4,y+6,4,6,brown);
+      f([[x-4,y+1],[x+1,y-7],[x+13,y-7],[x+19,y+1]],brown);
+      r(x-2,y,19,2,'#d28745');
+    }
+    for(const x of [14,345,375])leaves(a,x,122,28);
+    a.plank(0,138,w,110,['#936251','#d89761','#f4bd77']);
+    for(let x=0;x<w;x+=16)a.box(x,120,5,21,brown,ink,sand);
+    a.box(-1,122,w,6,brown,ink,sand);
+    a.sign(73,116,'RICE FIELDS',pine);
+    marker(a,336,162,'KUNMING');
+    for(const x of [100,266]){
+      a.box(x-16,125,32,21,brown);a.flowers(x-13,128,7);
+    }
+    a.box(172,92,42,35,sand);a.box(175,95,36,29,cream);han(a,193,105,'元阳梯田',9,brick);
+    a.text(193,115,'HANI',brown);
+    return (p,c)=>{
+      for(let i=0;i<7;i++)p.ellipse((c*4+91*i)%(w+90)-45,51+i*9,44,3,'#fff8eb44');
+      if(water)for(let i=0;i<15;i++)p.rect(238+n(i,7)%28,57+n(i,8)%51,3+2*Math.sin(i+c),1,cream);
+    };
+  }
+  function stone(a,t){
+    const {w,f,r,e}=a;
+    peaks(a,t,94);r(0,94,w,156,'#8cbd5d');
+    const rock=(x,y,m,h,i)=>{
+      const b=y-h;
+      f([[x-m,y],[x-m+2,b+25],[x-m+7,b+18],[x-m/2,b+4],[x,b],[x+4,b+9],[x+m/2,b+11],[x+m,b+36],[x+m+3,y]],i?dark:'#536272');
+      f([[x-m+3,y-6],[x-m+5,b+26],[x-m/2,b+5],[x,b+1],[x+2,b+9],[x+m/3,b+13],[x+2,y-10]],i?'#878f91':'#b2afb0');
+      for(let j=0;j<12;j++)r(x-m*.6+n(i,j)%Math.max(4,m-4),b+19+n(j,x)%Math.max(1,h-38),1,7+n(x,j)%15,j%2?'#efe9ce6b':'#28394686');
+    };
+    for(let x=4;x<w;x+=13)rock(x,109,8+n(x,3)%12,42+n(2,x)%65,0);
+    for(let x=0;x<w;x+=25){
+      rock(x,139,18,65+n(1,x)%65,1);leaves(a,x,136,13);
+    }
+    rock(182,138,37,109,0);han(a,173,72,'石',16,brick);han(a,173,90,'林',16,brick);
+    for(let i=0;i<330;i++){const x=n(1,i)%w,y=143+n(3,i)%105;e(x,y,3+i%4,2,i%2?lime:'#74b264');}
+    a.lane(22,180,373,167,21);a.lane(190,163,192,242,20);
+    for(const x of [24,70,103,240,280,303,344])a.flowers(x,147,6);
+    for(const x of [12,43,317,367]){rock(x,233,21,48+n(7,x)%15,1);leaves(a,x,231,17);}
+
+    return (p,c)=>{
+      for(let i=0;i<6;i++){
+        const x=50+i*57+Math.sin(c+i)*21,y=140+Math.cos(c*2+i)*7;
+        p.ellipse(x,y,1+Math.abs(Math.sin(c*8+i))*2,2,i%2?gold:'#fb7592');p.rect(x,y-1,1,3,ink);
+      }
+    };
+  }
+  const artists={'changchun-city':film,'changchun-park':park,'yunnan-city':green,'yunnan-hills':terraces,'yunnan-stone':stone};
+  function make(id,t){
+    const w=384,h=248,a=surface(w,h),targets=[],spots={},seats=[],live=artists[id](a,t);
+    function door(key,label,to,x,y,dir){
+      const dx=dir==='left'?24:dir==='right'?-24:0;
+      targets.push({kind:'portal',id:key,label,to,x,y,dir,arrival:{x:x+dx,y:y-(dx?0:26)},hitbox:{x:x-29,y:y-29,w:58,h:36}});
+    }
+    function look(key,label,x,width,height){
+      targets.push({kind:'look',chinaSouth:id,id:key,label,x,y:150,hitbox:{x:x-width/2,y:150-height,w:width,h:height}});
+    }
+    const seat=(x,y,u)=>seats.push(u?{x,y,path:[{x,y},{x:u,y}]}:{x,y,face:'down',fixed:true});
+    const stonePath=id==='yunnan-stone';
+    door('exit',stonePath?'Back to Kunming':'Airport & footpaths',stonePath?'yunnan-city':'crossroads',192,232,'down');
+    exit(a,192,stonePath?'KUNMING':'ROADS');
+    switch(id){
+      case 'changchun-city':
+        look('tram','Tram 54',80,149,83);look('film','Changchun Film Studio Museum',237,124,118);
+        door('park','Jingyuetan','changchun-park',347,152,'right');
+        seat(127,169);seat(287,173);seat(249,206,96);break;
+      case 'changchun-park':
+        look('lake','Jingyue Lake · 净月潭',133,124,53);look('tower','Taiping Tower',258,85,126);
+        door('city','Hongqi Street','changchun-city',35,152,'left');
+        seat(96,173);seat(315,192,180);break;
+      case 'yunnan-city':
+        look('noodles','Crossing-the-bridge noodles',71,70,89);look('birds','Green Lake',195,148,125);
+        look('tickets','A trip to Dali & Lijiang',321,68,85);
+        door('stone','Stone Forest','yunnan-stone',346,183,'right');
+        door('hills','Yuanyang terraces','yunnan-hills',40,183,'left');
+        seat(117,158);seat(274,172);seat(139,210,267);break;
+      case 'yunnan-hills':
+        look('water','Rice fields',73,115,97);look('terraces','Hani rice terraces',193,116,124);
+        door('city','Kunming','yunnan-city',336,167,'right');
+        spots.jing={x:250,y:157,face:'left',fixed:true};
+        seat(133,168);seat(104,206,168);break;
+      case 'yunnan-stone':
+        look('shilin','Stone Forest · 石林',183,124,128);look('echo','A narrow cleft',88,57,106);
+
+        seat(134,184);seat(269,169);break;
+    }
+    // Plant the near edge of each promenade, leaving an opening at the exit.
+    const blocks=[];
+    if(!stonePath&&id!=='changchun-park'){
+      for(const start of [0,230]){
+        const win=id==='changchun-city'&&cold(t);
+        a.box(start,233,155,18,win?'#a5bfd7':brown,ink,sand);
+        for(let x=start;x<start+155;x+=11){
+          const y=232+n(7,x)%6;
+          a.e(x,y,12,6,win?snow:pine);
+          if(!win)a.flowers(x-4,y,3);
+          if(win)a.e(x+3,y+3,5,2,'#c4e0e9');
+        }
+      }
+      if(id==='changchun-city'){
+        for(const x of [49,332]){
+          a.box(x-2,186,5,39,dark);a.box(x-4,216,9,10,ink);
+          a.box(x-6,174,13,16,cream,ink,gold);
+          a.f([[x-9,176],[x,168],[x+9,176]],dark);a.r(x,166,2,6,gold);
+          a.r(x,178,1,10,sand);
+          if(t.night)a.e(x,182,17,17,'#ffde6738');
+          blocks.push({key:'lamp'+x,x:x-5,y:217,w:11,h:8});
+        }
+        for(let i=0;i<9;i++){
+          const x=174-i*8,y=212-i*7;
+          a.e(x,y+(i%2?3:-3),2,1,'#49254126');
+        }
+      }
+    }
+    if(stonePath)for(const x of [0,294])blocks.push({key:'rock'+x,x,y:200,w:90,h:48});
+    if(t.night)a.r(0,0,w,h,'#19205250');
+    const paint=(d,p,c)=>{d.drawImage(a.d.canvas,0,0);live(p,c);};
+    return {w,h,name:places[id],targets,seats,blocks,bounds:{x:10,y:145,w:w-20,h:91},spawn:targets[0].arrival,spots,paint};
+  }
+  function locals(id,t,local){
+    const lines={
+      'changchun-city':[
+        ['Liu','请上车！ Hop on. The bell takes two pulls on cold mornings.','tram'],
+        ['Lin','I work in sound. On film, the crunch of snow underfoot is often just a bag of starch.','film'],
+        ['Grandpa Sun','My first date was on this tram. We rode to the end of the line. Then we rode all the way back.']
+      ],
+      'changchun-park':[
+        ['Wen','慢慢走。 A bit slower. Listen past the sound of your own footsteps.','lake'],
+        ['Gao','The tower is easiest to see between those two tall pines.','tower']
+      ],
+      'yunnan-city':[
+        ['Auntie Luo','过桥米线。 Pull up a stool. There’s a bowl with your name on it.','noodles'],
+        ['Zhao','选一张。 Pick a ticket. Dali first, then Lijiang.','tickets'],
+        ['Fang',cold(t)?'看！红嘴鸥。 See the red beaks? The gulls have come back for winter.':'The lotus leaves make little green umbrellas. There’s a frog under that one.','birds']
+      ],
+      'yunnan-hills':[
+        ['Li','Start at the top. The water finds its way down from one rice field to the next.','water'],
+        ['Auntie Ma','At first light each field is a little mirror. All three windows of our house catch the sun twice.','terraces']
+      ],
+      'yunnan-stone':[
+        ['Chen','树？石头！ Trees? Stone! I’ve walked past that spire a thousand times. I still see a face in it.','shilin'],
+        ['Xiao He','Try a little whistle. You’ll hear someone very much like you.','echo']
+      ]
+    };
+    return lines[id].map(([name,words,activity],i)=>{
+      const sex=i===0?(id==='yunnan-city'?'Female':'Male'):i===1?'Female':'Male';
+      const age=name.startsWith('Auntie')?56:name.startsWith('Grandpa')?73:[31,43,20][i];
+      const look={skin:['#e2aa7e','#edb886','#df9a70'][i],hairColor:age>65?'#97888a':'#292235',hair:sex==='Female'?9:3,hat:0,
+        facial:0,glasses:0,shirtColor:['#337c80','#c74938','#504b90'][i]};
+      return {...local(id+i,name,age,sex,4+i,look),chinaSouth:id,words,activity};
+    });
+  }
+  const leave=['Step away',()=>closeModal(),'leave'];
+  const visit=id=>{closeModal();FarmGame.visitPlace(id);};
+  function meet(p,t){
+    show(p.name,'<div class="life-speaker">'+avatar(p,'life-portrait')+text(p.words)+'</div>',
+      [p.activity&&['Show me',()=>use({id:p.activity},t),'show'],leave],'talk');
+  }
+  function train(t,dali){
+    const title=dali?'Dali · 大理':'Lijiang · 丽江';
+    const album=get('yunnanCards',[]);
+    if(!album.includes(title))set('yunnanCards',[...album,title]);
+    const root=show(title,canvas(192,102,title)+text(dali?'The three pagodas stand between Cangshan Mountain and Erhai Lake. In the train window they travel backwards.':
+      'A red lantern doubles in the canal. On the stone bridge above it, a little girl leans over to count the fish.'),[
+      [dali?'Continue to Lijiang':'Return via Dali',()=>train(t,!dali),'next'],['Back to Kunming',()=>closeModal(),'back']]);
+    animate(root,(_,i,d)=>{
+      const a=FarmPlacesArt.kit(d.canvas);
+      peaks(a,t,53);lake(a,t,53);
+      if(dali){
+        a.r(0,57,192,19,pine);
+        for(let x=0;x<192;x+=9)pineTree(a,x,75,12+n(4,x)%10);
+        for(const x of [45,96,147])pagoda(a,x,74,x===96?9:6,6);
+      }else{
+        for(const side of [-1,1])for(let j=0;j<4;j++){
+          const x=96+side*(36+j*20),y=53+j*10;
+          a.box(x-17,y-31,35,36,brown);a.box(x-15,y-26,30,15,sand);
+          for(let k=-11;k<15;k+=6)a.r(x+k,y-26,4,13,dark);
+          roof(a,x,y-31,24);a.e(x-14*side,y-13,3,5,vermilion);a.r(x-14*side,y-9,1,3,gold);
+        }
+        bridge(a,96,85,36);
+      }
+      a.box(0,89,192,13,cream);a.text(96,93,dali?'DALI':'LIJIANG',brown);
+    },0);
+  }
+  function water(step){
+    const done=step===3;
+    if(done)FarmLife.event('yuanyang','Guided the water through three terraces in Yuanyang.');
+    const root=show('元阳梯田',canvas(152,66,'Water moving through three rice terraces')+
+      text(done?'Three blue mirrors. A little frog jumps from the top one and lands two storeys down.':'Which end of the bank has the wooden sluice?'),done?[leave]:[
+      ['Left',()=>channel(0),'left'],['Right',()=>channel(1),'right'],leave]);
+    function channel(side){
+      if(side===1-step%2)return water(step+1);
+      show('Rice fields',text('That bank is solid. Look for the little red gate.'),[['Look again',()=>water(step),'again'],leave]);
+    }
+    animate(root,(p,i)=>{
+      p.rect(0,0,152,66,pine);
+      for(let j=0;j<3;j++){
+        const y=5+19*j,x=j%2?14:126;
+        p.rect(9,y,134,17,lime);p.rect(11,y+1,130,13,j<step?'#70cece':sand);
+        if(j===step)p.rect(x,y+9,12,9,brick);
+        if(j<step)for(let k=0;k<6;k++)p.rect(16+k*20+Math.sin(i*.3+k)*4,y+5+k%4,7,1,cream);
+      }
+    },95);
+  }
+  function use(o,t){
+    const page=(title,line,action)=>show(title,text(line),[action,leave]);
+    switch(o.id){
+      case 'tickets':return show('Kunming · 车票',text('Two stops on the postcard train. '+get('yunnanCards',[]).length+' of 2 postcards collected.'),[
+        ['Dali · Three Pagodas',()=>train(t,true),'dali'],['Lijiang · Old Town',()=>train(t,false),'lijiang'],leave]);
+      case 'water':return water(0);
+      case 'tram':return page('Tram 54','The conductor tears a ticket with one hand and offers you the bell cord with the other.',
+        ['Ring twice',()=>page('Ding, ding!','The tram sets off past the old film studio. Through the rear window, the street folds into a bright ribbon.'),'ring']);
+      case 'film':return page('Changchun Film Studio Museum','On the sound stage, a screen shows someone walking through deep snow. Your job is to record the footsteps.',
+        ['Squeeze the bag of starch',()=>page('Take one','Crunch. Crunch. You stop just as the actor stops to look back. The sound engineer gives you a thumbs up.'),'sound']);
+      case 'lake':return page('Jingyue Lake · 净月潭',cold(t)?'A row of little snowmen has appeared along the shore. Someone gave each one a pinecone for a hat.':'A boat cuts the reflection of the pines in two. One by one the trees grow back.');
+      case 'tower':return page('Taiping Tower','Between the trees a tower rises above the lake. A single bell rings out across the water.',
+        ['Walk back to Hongqi Street',()=>visit('changchun-city'),'return']);
+      case 'noodles':return page('过桥米线','Clouds of steam roll over the counter. Auntie Luo has set out greens, sliced chicken and a nest of rice noodles.',
+        ['Slide in the noodles',()=>page('谢谢。','You wind the first mouthful around your chopsticks. The last noodle slips out and flicks a drop of broth onto your nose.'),'eat']);
+      case 'birds':return page('Green Lake',cold(t)?'A gull dips low and vanishes behind the bridge. A moment later it flies out through the arch.':'Water beads on the lotus leaves. A tiny frog jumps into the lake.');
+      case 'terraces':return page('Hani rice terraces · Yuanyang','From here you can follow the line of the terraces right up to the village. Look for the narrow channels that carry water down the slope.',
+        ['Follow the water',()=>water(0),'water']);
+      case 'echo':return page('Between the spires','There’s room for just one voice between these stones.',
+        ['Call out',()=>page('你好！','你好！ … 你好！ … 好！'),'call']);
+      case 'shilin':return page('Shilin · 石林','Water has worn paths through the limestone. Look up and the sky is a narrow blue river between the peaks.',
+        ['Take the road to Yuanyang',()=>visit('yunnan-hills'),'terraces']);
     }
   }
   return {has,make,locals,meet,use};
@@ -145638,9 +146973,7 @@ window.FarmWalksFar=(()=>{
     shop(67,61,70,'#a82e56',true);
     shop(194,60,90,'#e8532d',false);
     shop(-7,46,80,'#078778',true);
-    const d=a.d;
-    d.save();d.font='11px "Noto Sans Telugu",sans-serif';d.textAlign='center';d.fillStyle=paper;
-    r(5,32,53,14,wine);d.fillStyle=lit;d.fillText('పట్టు',31,43,48);d.restore();
+    r(5,32,53,14,wine);FarmAsiaArt.sign(a,31,39,'పట్టు',48,11,lit);
 
     // Flower strings hang in loops from the canopies.
     for(let i=0;i<4;i++)for(let j=0;j<70;j+=3){
@@ -146059,7 +147392,160 @@ window.FarmWalksFar=(()=>{
         }
       }};
   }
-  return {beijing,hyderabad,paris,london,waterloo};
+  // Four walks into China. Each footpath shares a camera and a clear strip
+  // of paving, but the view from the bridge belongs to the province.
+  function promenade(a,t,place){
+    const {r,e,f,line,box}=a;
+    const coast=place==='fujian',bund=place==='shanghai',tram=place==='changchun';
+    const winter=tram&&(t.month<3||t.month>=10);
+    const bloom=winter?snow:tram&&t.month>=8?amber:coast?pink:green;
+    const water=t.night?['#293562','#384168','#504f73']:bund?['#347d9a','#519da9','#72b2b8']:['#368d9e','#5abebe','#76cbd1'];
+    const info={
+      fujian:['The ferry steps','A piano across the water','Somebody on Gulangyu is practicing the same four bars. The ferry whistle fills the gap.','One last crossing. The wake draws a line through every light on the island.'],
+      shanghai:['Along the Huangpu','A window in the river','A red ferry squeezes between two towers in the reflection. From up here it looks as small as a stamp.','The tower lights come on in the river, one floor at a time.'],
+      changchun:['The poplar line','A bell on the rails','The conductor rings twice. A boy next to you is collecting the paper tickets for a film he wants to make.','The carriage windows make a little moving cinema as the last tram goes past.'],
+      yunnan:['The high road','A basket of flowers','The woman who left these here says I can have the ones the bees have finished with. I’ve been waiting quite a while.','The terraces have picked up a second sky. A moon hangs in each little pool.']
+    }[place];
+    sky(a,t,bund?57:193,winter?['#8eaed0','#a1cede','#f4e7cb']:['#549ed6','#7bcbda','#bee4de','#ffe9b3']);
+    if(!bund){
+      for(let j=0;j<3;j++)for(let i=-25;i<320;i+=18){
+        const x=i+seed(i,j)%14,h=(tram?12:35)+seed(i,j)%(coast?20:30)-j*9,y=tram?68:88-j*3;
+        const fill=(winter?['#a7bfdb','#839dbe','#506f94']:['#7797ae','#427f90','#356a74'])[j];
+        f([[x-32,y],[x-6,y-h+6],[x,y-h],[x+7,y-h+5],[x+36,y]],fill);
+        line(x,y-h,x+15,y-h+16,'#b2e1d22e',2);
+      }
+    }
+    if(bund){
+      for(let j=0;j<2;j++)for(let x=-2;x<280;x+=11){
+        const y=53+seed(x,j)%21+j*9;
+        r(x,y,14,90-y,j?slate:'#6c9bad');r(x,y,3,90-y,j?navy:'#8dc7cc');
+        for(let v=y+3;v<85;v+=4)r(x+6,v,4,1,t.night?lit:'#b8e6dc');
+      }
+      for(const x of [52,156,222]){
+        const height=seed(x,32)%14+25;
+        box(x-9,84-height,19,height,'#577e99',navy,paper);
+        for(let v=87-height;v<83;v+=3)r(x-6,v,13,1,t.night?gold:'#93c5c8');
+      }
+      // The two high observation globes and three legs of the Pearl Tower.
+      for(const dx of [-1,0,1]){
+        line(95+dx*4,38,95+dx*6,81,navy,3);
+        line(96+dx*4,38,96+dx*6,81,paper);
+        line(95,63,95+dx*15,81,'#abc4c8',2);
+      }
+      r(95,6,2,72,navy);r(95,9,1,31,lit);
+      for(const [y,z] of [[17,3],[32,7],[59,11]]){
+        e(96,y,z+1,z+1,navy);e(96,y,z,z,wine);e(95,y-1,z-1,z-1,rose);
+        r(96-z,y,2*z,2,navy);r(96-z,y,2*z-2,1,paper);r(93,y-z+2,2,2,lit);
+      }
+      f([[166,84],[175,20],[188,17],[196,84]],navy);
+      f([[169,84],[177,21],[187,19],[193,84]],'#51a5b7');
+      for(let v=22;v<82;v+=3)line(176-(v-22)/9,v+4,188+(v-22)/11,v,t.night?lit:'#9bdce0');
+      line(179,21,188,78,paper);
+    }else if(coast){
+      for(let i=0;i<14;i++){
+        const x=i*22-4,y=54+seed(x,3)%20;
+        e(x,y+4,14,11,pine);r(x-10,y,20,86-y,lit);r(x,y,10,86-y,'#d79d75');
+        f([[x-13,y],[x-3,y-8],[x+10,y-4],[x+12,y+1],[x-13,y+1]],brick);
+        for(let j=-6;j<10;j+=6)for(let k=y+3;k<82;k+=7)r(x+j,k,3,5,t.night?gold:teal);
+      }
+      for(const [x,y] of [[78,45],[220,33]]){
+        box(x-6,y,13,32,paper,oak);
+        f([[x-9,y+2],[x,y-14],[x+9,y+2]],pine);r(x-1,y-17,2,6,gold);e(x,y+8,4,4,oak);e(x,y+8,2,2,lit);
+      }
+      for(let x=0;x<280;x+=12)bush(a,x,84,8,green);
+    }else if(tram){
+      r(0,52,280,35,winter?'#e4f4ff':'#769353');
+      for(let x=0;x<285;x+=14){
+        const y=38+seed(x,51)%13;
+        box(x,y,15,27,winter?'#c4a092':brick,navy,lit);r(x-1,y-2,18,4,winter?paper:slate);
+        for(let v=y+5;v<66;v+=7)for(let u=x+3;u<x+14;u+=6)r(u,v,3,4,t.night?gold:navy);
+      }
+      for(let x=0;x<282;x+=27){
+        r(x,33,2,47,oak);e(x,41,7,22,bloom[0]);e(x-2,38,5,20,bloom[1]);e(x-3,31,3,13,bloom[2]);
+        if(winter)r(x-4,24,7,2,paper);
+      }
+      for(const x of [37,182,257]){r(x,29,3,69,navy);r(x,29,1,67,slate);r(x-4,33,12,2,ink);}
+      for(const y of [36,41])r(0,y,280,1,navy);
+      stones(a,85,114,[slate,'#b99587','#856b69','#dac5b0'],8,5);
+      for(const y of [90,97]){r(0,y,280,3,ink);r(0,y,280,1,paper);}
+    }else{
+      r(0,70,280,46,pine);
+      for(let j=0;j<5;j++)for(let x=0;x<280;x++){
+        const y=Math.round(73+j*8+Math.sin(x/29+j/2)*3+Math.cos(x/11)*1.5);
+        r(x,y,1,7,'#8caa59');r(x,y,1,5,j%2?'#81c7cf':'#e6cd92');r(x,y+5,1,1,lit);
+      }
+      for(let j=0;j<9;j++){
+        const x=8+seed(j,1)%260,y=58+seed(j,2)%17;
+        r(x-7,y,14,10,paper);r(x-2,y+2,4,8,oak);r(x+4,y+2,2,3,teal);
+        f([[x-10,y],[x-4,y-6],[x+6,y-6],[x+11,y+1]],navy);r(x-8,y,19,1,slate);
+      }
+    }
+    if(coast||bund){
+      lake(a,87,28,water);
+      for(let i=0;i<110;i++){
+        const x=seed(i,1)%280,y=87+seed(i,18)%25;
+        r(x,y,2+seed(i,23)%6,1,t.night?'#ffbf7161':bund?'#54477252':'#ffdf8b96');
+      }
+    }
+    const grass=winter?'#d1e1eb':'#76aa4a';
+    r(0,113,280,134,grass);
+    for(let x=0;x<280;x+=13){
+      r(x,105,3,14,ink);r(x,105,1,13,oak);
+      r(x-1,103,5,3,gold);r(x,104,2,1,paper);
+    }
+    r(0,108,280,3,oak);r(0,108,280,1,lit);
+    for(let j=0;j<2;j++)for(const x of [4,60,206,274]){
+      const y=j?228:119;
+      if(j||x<10||x>264)tree(a,x,y,16+seed(x,j)%5,bloom);
+      if(!winter)beds(a,x-14,y-6,9,[rose,paper,red,gold]);
+    }
+    stones(a,127,177,tram?['#645469','#ada5a0','#9e8d89','#e0d4c5']:['#995f52','#d99972','#c68366','#ffd29b'],19,8);
+    for(const y of [127,174]){r(0,y,280,3,oak);r(0,y,280,1,lit);}
+    for(let x=-10;x<290;x+=21){
+      bush(a,x,217+seed(x,1)%20,18,bloom);
+      if(!winter)beds(a,x,209+seed(x,5)%14,5,[paper,rose,red]);
+    }
+    if(coast||bund){
+      for(const x of [77,198]){
+        r(x,80,3,45,ink);line(x,80,x+7,76,ink,2);box(x+4,77,8,11,red,oak,gold);r(x+7,88,2,4,red);
+      }
+    }
+    // A stop sign, little brass telescope or a basket just off the paving.
+    const x=140;
+    if(tram){
+      r(x-1,96,3,30,navy);box(x-10,99,21,14,brick,ink,lit);a.text(x,104,'54',lit);
+    }else if(coast||bund){
+      line(x-5,125,x,109,ink,2);line(x+6,125,x,109,ink,2);r(x-1,108,3,17,oak);
+      line(x-7,110,x+6,104,ink,6);line(x-7,111,x+6,105,gold,3);r(x+7,103,3,7,navy);
+    }else{
+      box(x-10,114,21,11,oak,ink,gold);beds(a,x-9,108,7,[rose,paper,gold]);r(x-8,119,17,1,lit);
+    }
+    shade(a,t,64);
+    if(t.night)for(const x of [77,198])glow(a,x,85,14);
+    return {name:info[0],look:{x,y:131,label:info[1],line:info[2],night:info[3]},
+      animate(p,c){
+        const b=p.rect;
+        if(tram){
+          const u=330-Math.round((c*20+110)%410);
+          b(u,59,72,30,ink);b(u+2,60,68,17,lit);b(u+1,77,70,10,'#276452');b(u-1,56,74,4,slate);
+          for(let k=0;k<4;k++)b(u+9+k*16,88,6,4,ink);
+          for(let k=0;k<8;k++)b(u+4+k*8,63,6,10,t.night?gold:navy);
+          for(let k=0;k<9;k++){b(u+36-k,41+k,2,2,ink);b(u+28+k,49+k,2,2,ink);}
+          b(u,80,3,3,paper);
+          if(winter)for(let k=0;k<68;k++)b((seed(k,1)+c*6)%280,(seed(k,2)+c*15)%247,1,1,paper);
+        }else if(coast||bund){
+          shimmer(p,t,c,0,87,280,23);
+          const u=Math.round((c*9+103)%340)-42,y=97+Math.round(Math.sin(c*2));
+          b(u,y,37,5,ink);b(u+3,y+4,30,3,red);b(u+6,y-6,25,7,paper);
+          for(let k=0;k<5;k++)b(u+8+k*4,y-4,3,3,t.night?gold:navy);
+          b(u+4,y-8,29,2,brick);b(u+16,y-11,6,3,ink);b(u-8,y+6,11,1,paper);
+        }else{
+          for(let k=0;k<8;k++)b(140+Math.sin(c+k*3.3)*16,109+Math.cos(c*3+k)*8,2,1,gold);
+        }
+      }};
+  }
+  const vistas=Object.fromEntries(['fujian','shanghai','changchun','yunnan'].map(id=>[id,(a,t)=>promenade(a,t,id)]));
+  return {beijing,hyderabad,paris,london,waterloo,...vistas};
 })();
 
 ;
@@ -146145,6 +147631,10 @@ window.FarmJunction=(()=>{
     newyork:['deco','brownstone','#406573','oak','stone'],
     london:['clock','brownstone','#ad3640','oak','stone'],
     paris:['mansard','cafe','#346d75','oak','stone'],
+    changchun:['deco','lodge','#346978','fir','stone'],
+    shanghai:['deco','gate','#b94736','willow','pool'],
+    fujian:['market','court','#ab5436','palm','pool'],
+    yunnan:['court','gate','#397956','willow','field'],
     beijing:['gate','court','#b43129','willow','stone'],
     hyderabad:['minaret','market','#257770','palm','dust']
   };
@@ -146153,7 +147643,7 @@ window.FarmJunction=(()=>{
   function square(a,c,t,legs,spawn){
     const {d,r,e,f,box,line,text,flowers,stamp,w,h}=a;
     const [left,right,trim,garden,street]=streets[c.id],{night,month}=t;
-    const ice=['waterloo','edmonton','boone'].includes(c.id)&&(month>=10||month<3);
+    const ice=['waterloo','edmonton','boone','changchun'].includes(c.id)&&(month>=10||month<3);
     const stone=street==='stone',pool=street==='pool';
     const horizon=FarmWalks.scene(c,t).canvas;
     const [cx,cy]=[spawn.x,spawn.y],blocks=[],pools=[];
@@ -146256,7 +147746,7 @@ window.FarmJunction=(()=>{
       tree(x,89+noise(x,2)%7);
     }
     // The archway frames a glimpse of the skyline, not a third shop.
-    const arch=c.id==='beijing',pier=c.id==='hyderabad';
+    const arch=['beijing','yunnan','fujian'].includes(c.id),pier=c.id==='hyderabad';
     d.save();d.translate(doors[1].x-150,doors[1].y-107);
     e(150,102,32,5,'#3e324448');
     for(const x of [125,175]){
@@ -146459,6 +147949,10 @@ window.FarmTowns=(()=>{
     ['london','London','LHR',51.507,-.128,'London, England','london-street','LONDON','london-river','THAMES'],
     ['paris','Paris','CDG',48.857,2.352,'Paris, France','paris-street','PARIS','paris-river','SEINE'],
     ['hyderabad','Hyderabad','HYD',17.385,78.487,'Hyderabad, India','hyderabad-street','CHARMINAR','hyderabad-home','APARTMENT'],
+    ['changchun','Changchun','CGQ',43.817,125.324,'Changchun, Jilin','changchun-city','TRAM 54','changchun-park','JINGYUE'],
+    ['shanghai','Shanghai','PVG',31.230,121.474,'Shanghai, China','shanghai-bund','THE BUND','shanghai-garden','YU GARDEN'],
+    ['fujian','Fujian','XMN',24.479,118.089,'Xiamen, Fujian','fujian-coast','XIAMEN','fujian-village','VILLAGE'],
+    ['yunnan','Yunnan','KMG',25.038,102.718,'Kunming, Yunnan','yunnan-city','KUNMING','yunnan-hills','YUANYANG'],
     ['beijing','Beijing','PEK',39.904,116.407,'Beijing, China','beijing-square','TIANANMEN','beijing-lobby','APARTMENT']
   ].map(([id,name,code,lat,lon,place,left,l,right,r])=>({id,name,code,lat,lon,place,left,l,right,r}));
   const city=k=>all.find(c=>c.id===k);
@@ -146474,7 +147968,8 @@ window.FarmTowns=(()=>{
     ['escondido','austin'],['austin','edmonton'],
     ['austin','boone'],['boone','charlotte'],['charlotte','wilmington'],
     ['edmonton','seattle'],['wilmington','newyork'],['newyork','waterloo'],
-    ['newyork','london'],['london','paris'],['paris','hyderabad'],['hyderabad','beijing']
+    ['newyork','london'],['london','paris'],['paris','hyderabad'],['hyderabad','beijing'],
+    ['hyderabad','yunnan'],['yunnan','fujian'],['fujian','shanghai'],['shanghai','beijing'],['beijing','changchun']
   ];
   const compassPoints=[
     ['north','N',0,-1],['northeast','NE',1,-1],['east','E',1,0],['southeast','SE',1,1],
@@ -146515,6 +148010,7 @@ window.FarmTowns=(()=>{
     santabarbara:/^(iv-.*|cep-.*|santabarbara|isla-vista|garden|campus-(courtyard|office|class|meeting|dig|tide))$/,
     edmonton:/^(ualberta.*|edmonton|campus-(snow|rink|shelves|glass|window))$/,
     losangeles:/^losangeles-/,seattle:/^seattle-/,waterloo:/^waterloo-/,newyork:/^(newyork-|trading$|exchange-(street|floor)$)/,
+    fujian:/^fujian-/,shanghai:/^shanghai-/,changchun:/^changchun-/,yunnan:/^yunnan-/,
     london:/^london-/,paris:/^paris-/,hyderabad:/^hyderabad-/,beijing:/^beijing-/,
     boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*)$/
   };
@@ -146561,6 +148057,8 @@ window.FarmTowns=(()=>{
   paths('neighbor-cutting','neighbor-shed neighbor-oven neighbor-glass neighbor-stairs');
   paths('grandma','oakhurst:album briar-pasture');
   paths('newyork-street','trading:exchange');
+  paths('fujian-village','fujian-home');
+  paths('yunnan-city','yunnan-stone');
   paths('beijing-square','beijing-park beijing-palace');
   paths('beijing-lobby','beijing-home');
   paths('hyderabad-street','hyderabad-fish');
@@ -147124,6 +148622,8 @@ window.FarmFlights=(()=>{
     boone:'Charlotte, then a coach up to App State',edmonton:'The University of Alberta',
     losangeles:'Griffith Observatory',seattle:'Pike Place · Puget Sound',waterloo:'University of Waterloo',newyork:'Manhattan',
     london:'Thames · Westminster',paris:'Seine · the Louvre',hyderabad:'Charminar · the Fish Building',
+    changchun:'Jilin · Tram 54 & Jingyuetan',shanghai:'The Bund & Yu Garden',
+    fujian:'Xiamen · the coast & the village',yunnan:'Kunming · Shilin & rice terraces',
     beijing:'Tiananmen Square · the hutongs',santabarbara:'Isla Vista & UCSB',escondido:'San Diego, then on to Cherokee Lane'
   };
   function family(){
@@ -147177,7 +148677,7 @@ window.FarmFlights=(()=>{
         FarmPage.group('Pacific',[region('Southern California',['santabarbara','losangeles','escondido']),region('Northwest',['seattle'])].filter(Boolean)),
         FarmPage.group('Central & Northeast',[region('Inland',['austin','edmonton']),region('Great Lakes & Atlantic',['waterloo','newyork'])])
       ],'US & Canada'),
-      region('Europe',['london','paris']),region('Asia',['hyderabad','beijing'])
+      region('Europe',['london','paris']),FarmPage.group('Asia',[region('India',['hyderabad']),region('Northern China',['beijing','changchun']),region('East China',['shanghai','fujian']),region('Southwest China',['yunnan'])].filter(Boolean))
     ];
     FarmPage.show('Where to?',FarmPage.fine('From '+city(from).name+' · '+day()),choices,'flights');
   }
@@ -150966,9 +152466,10 @@ window.FarmSpaceTime=(()=>{
     ['North America','Canada','edmonton waterloo'],
     ['Europe','United Kingdom','london','UK England Britain'],
     ['Europe','France','paris'],
-    ['Asia','China','beijing','中国'],
+    ['Asia','China','beijing fujian shanghai changchun yunnan','中国'],
     ['Asia','India','hyderabad','भारत']
   ];
+  const localNames={beijing:'北京',hyderabad:'హైదరాబాద్',fujian:'福建 厦门 Xiamen',shanghai:'上海',changchun:'长春 吉林 Jilin',yunnan:'云南 昆明 Kunming'};
   function directory(){
     const entries=new Map();
     function add(parent,id,name,visit,terms='',type='stop'){
@@ -150985,7 +152486,7 @@ window.FarmSpaceTime=(()=>{
       for(const id of ids.split(' ')){
         const c=FarmTowns.all.find(city=>city.id===id);
         if(!c)continue;
-        const city=add(country,id,c.name,()=>id==='london'?FarmLondon.travel('westminster'):FarmTowns.walk(id),c.place+' '+c.code+' '+(id==='beijing'?'北京':id==='hyderabad'?'హైదరాబాద్':''),'city');
+        const city=add(country,id,c.name,()=>id==='london'?FarmLondon.travel('westminster'):FarmTowns.walk(id),c.place+' '+c.code+' '+(localNames[id]||''),'city');
         add(city,'air-'+id,c.code+' · '+(id==='boone'?'Charlotte airport':'Airport'),()=>FarmTowns.arrive(id==='boone'?'charlotte':id),'flights plane','air');
         add(city,'walk-'+id,'Airport footpath',()=>{FarmTowns.walk(id);FarmGame.visitPlace('town-walk');},'walk trail');
         add(city,'road-'+id,'Crossroads',()=>FarmTowns.walk(id),'junction roads');
