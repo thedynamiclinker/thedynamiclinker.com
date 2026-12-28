@@ -59,6 +59,14 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.hostname === home) {
+      // Keep the installed game, invitation fragments and saved browser world on one origin.
+      if ((request.method === "GET" || request.method === "HEAD") &&
+          (url.pathname === "/ancestral" || url.pathname === "/ancestral/")) {
+        url.pathname = "/yhwh/ios/ancestral/";
+        return new Response(null, { status: 302, headers: {
+          Location: url.href, "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"
+        } });
+      }
       if (url.pathname === "/yhwh/ios/ancestral/api/together") return porch(request, env);
       if (url.pathname.startsWith("/yhwh/ios/family/")) {
         return familyRelease(request, env.FAMILY_IOS);
@@ -72,6 +80,11 @@ export default {
       }
       if (url.pathname.startsWith("/api/books/")) return bookRequest(request);
       const asset = await env.ASSETS.fetch(request);
+      if (/^\/yhwh\/ios\/ancestral\/(?:index\.html)?$/.test(url.pathname) && asset.ok) {
+        const game = new Response(asset.body, asset);
+        game.headers.set("X-Robots-Tag", "noindex, nofollow");
+        return game;
+      }
       if (rangedVideos.has(url.pathname) && asset.status === 200) {
         return videoResponse(request, asset);
       }
