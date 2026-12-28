@@ -1,3 +1,5 @@
+import {porch} from "./ancestral/porch.mjs";
+export {AncestralPorch} from "./ancestral/porch.mjs";
 import {bookRequest} from "./books.mjs";
 import {familyRelease} from "./ios-family.mjs";
 
@@ -57,6 +59,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.hostname === home) {
+      if (url.pathname === "/yhwh/ios/ancestral/api/together") return porch(request, env);
       if (url.pathname.startsWith("/yhwh/ios/family/")) {
         return familyRelease(request, env.FAMILY_IOS);
       }

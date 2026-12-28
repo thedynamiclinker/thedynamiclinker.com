@@ -21,9 +21,9 @@
   ],
   "r2_buckets": [{ "binding": "FAMILY_IOS" }],
   "durable_objects": {
-    "bindings": [{ "name": "TOUCHRIS_ROOMS", "class_name": "TouchRisRooms" }]
+    "bindings": [{ "name": "TOUCHRIS_ROOMS", "class_name": "TouchRisRooms" }, { "name": "ANCESTRAL_PORCH", "class_name": "AncestralPorch" }]
   },
-  "migrations": [{ "tag": "touchris-rooms-v1", "new_sqlite_classes": ["TouchRisRooms"] }],
+  "migrations": [{ "tag": "touchris-rooms-v1", "new_sqlite_classes": ["TouchRisRooms"] }, { "tag": "ancestral-porch-v1", "new_sqlite_classes": ["AncestralPorch"] }],
   "assets": {
     "directory": "./site",
     "binding": "ASSETS",

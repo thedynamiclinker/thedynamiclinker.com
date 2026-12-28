@@ -1,0 +1,160 @@
+// One private door per pair. Nothing here reads or writes phone-number inboxes.
+const day = 86400000;
+const secret = /^[0-9a-f]{64}$/;
+const names = ['jason', 'ramya', 'mei'];
+const reply = (body, status = 200) => Response.json(body, {status, headers: {'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'}});
+const fail = (error, code = 400) => reply({error}, code);
+const bytes = s => new TextEncoder().encode(s);
+const digest = async s => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes(s))), b => b.toString(16).padStart(2,'0')).join('');
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+const json64 = s => b64(bytes(JSON.stringify(s)));
+const algorithm = {name:'ECDSA',namedCurve:'P-256'};
+
+export async function porch(request, env) {
+  if(request.method !== 'POST')return fail('Use the game to open this door.',405);
+  if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))return fail('Expected JSON.',415);
+  if(!request.body || Number(request.headers.get('content-length'))>6144)return fail('Bad size.',413);
+  let raw='', data;
+  try {
+    const reader=request.body.getReader(), decoder=new TextDecoder('utf-8',{fatal:true});
+    let size=0;
+    while(true){
+      const {value,done}=await reader.read();
+      if(done)break;
+      if((size+=value.byteLength)>6144){await reader.cancel();return fail('Too long.',413);}
+      raw+=decoder.decode(value,{stream:true});
+    }
+    data=JSON.parse(raw+decoder.decode());
+  } catch {return fail('Incomplete letter.');}
+  if(typeof data?.id!=='string'||!/^[0-9a-f]{32}$/.test(data.id)||typeof data.key!=='string'||!secret.test(data.key))return fail('Invalid door key.',403);
+  return env.ANCESTRAL_PORCH.getByName(data.id).fetch('https://porch.local/',{method:'POST',body:raw});
+}
+function position(p){
+  if(!p || typeof p.place!=='string'|| !/^[a-zA-Z0-9_:-]{1,75}$/.test(p.place) ||
+      !Number.isSafeInteger(p.day)||p.day<10000101||p.day>99991231||
+      !['left','right','up','down'].includes(p.face)||![p.x,p.y].every(n=>Number.isInteger(n)&&Math.abs(n)<50000))return null;
+  return {place:p.place,day:p.day,x:p.x,y:p.y,face:p.face,walking:p.walking===true};
+}
+function pushAddress(s){
+  if(typeof s!=='string'||s.length>2048)return false;
+  try {
+    const url=new URL(s);
+    return url.protocol==='https:'&&!url.port&&!url.username&&!url.password&&!url.hash&&url.pathname.length>8&&
+      (/^(?:[a-z0-9-]+\.)*push\.apple\.com$/.test(url.hostname)||
+       ['fcm.googleapis.com','updates.push.services.mozilla.com'].includes(url.hostname));
+  }catch{return false;}
+}
+// A wake-up signal only. No message text, role, location or door key goes to a push provider.
+async function ring(endpoint,pair){
+  const exp=Math.floor(Date.now()/1000)+3600;
+  const jwt=json64({typ:'JWT',alg:'ES256'})+'.'+json64({aud:new URL(endpoint).origin,exp,sub:'https://ld0.org/yhwh/ios/ancestral/'});
+  const key=await crypto.subtle.importKey('jwk',pair.sign,algorithm,false,['sign']);
+  const sig=b64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,bytes(jwt)));
+  const response=await fetch(endpoint,{method:'POST',redirect:'error',headers:{Authorization:'vapid t='+jwt+'.'+sig+', k='+pair.public,TTL:'3600',Urgency:'high'},body:new Uint8Array(0)});
+  return response.status;
+}
+
+export class AncestralPorch {
+  constructor(ctx){
+    this.ctx=ctx;
+    this.db=ctx.storage;
+    this.here={};
+    ctx.blockConcurrencyWhile(async()=>{this.room=await this.db.get('room');});
+  }
+  async alarm(){this.here={};this.room=null;await this.db.deleteAll();}
+  async fetch(request){
+    const data=await request.json();
+    const member=await digest(data.key);
+    const {op}=data, now=Date.now();
+    const validTicket=typeof data.ticket==='string'&&secret.test(data.ticket)&&data.ticket!==data.key;
+    const ticket=validTicket?await digest(data.ticket):null;
+    const room=this.room;
+    if(!room){
+      if(op!=='invite')return fail('This invitation has expired or been put away.',410);
+      if(!ticket || !names.includes(data.as) || !names.includes(data.other) || data.as===data.other)return fail('Choose two different people.');
+      this.room={names:[data.as,data.other],keys:[member],ticket,expires:now+day,seq:0,entries:[],bell:[null,null],last:[0,0]};
+      this.db.put('room',this.room);
+      this.db.setAlarm(this.room.expires);
+      return reply({state:'waiting'});
+    }
+    if(now>=room.expires)return fail('This invitation has expired.',410);
+    let me=room.keys.indexOf(member);
+    if(op==='invite'&&me===0&&ticket&&ticket===room.ticket)return reply({state:'waiting'});
+    if(op==='knock'&&ticket&&ticket===room.ticket){
+      if(me===0)return fail('This is your own invitation.',409);
+      if(room.keys.length===1){
+        room.keys.push(member);
+        room.check=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');
+        this.db.put('room',room);
+        me=1;
+      }
+      if(me!==1)return fail('Someone already knocked. Ask for a new invitation.',409);
+    }
+    if(me<0)return fail('That key no longer opens this door.',403);
+    const other=1-me;
+    if(op==='close'){
+      this.room=null;this.here={};this.db.deleteAlarm();this.db.deleteAll();
+      return reply({state:'closed'});
+    }
+    if(room.ticket){
+      if(op==='accept'&&me===0&&room.check&&data.check===room.check){
+        delete room.ticket;delete room.check;
+        room.expires=now+30*day;
+        this.db.put('room',room);this.db.setAlarm(room.expires);
+      }else{
+        if(!['sync','knock','invite'].includes(op))return fail('Compare the six digits first.',409);
+        return reply({state:room.check?'knocking':'waiting',check:room.check,as:room.names[me],other:room.names[other]});
+      }
+    }
+    const peer=room.names[other];
+    let changed=false;
+    if(op==='bell-key'){
+      if(!room.push){
+        const kp=await crypto.subtle.generateKey(algorithm,true,['sign','verify']);
+        const sign=await crypto.subtle.exportKey('jwk',kp.privateKey),pub=b64(await crypto.subtle.exportKey('raw',kp.publicKey));
+        if(this.room!==room)return fail('The door closed.',410);
+        if(!room.push){room.push={sign,public:pub};this.db.put('room',room);}
+      }
+      return reply({public:room.push.public});
+    }
+    if(op==='bell'){
+      if(data.endpoint!==null&&(!room.push||!pushAddress(data.endpoint)))return fail('This browser cannot ring yet.');
+      room.bell[me]=data.endpoint;changed=true;
+    }else if(op==='send'){
+      const line=typeof data.line==='string'?data.line.trim():'';
+      if(!['note','ring','memory','wave'].includes(data.kind)||line.length>320||!line||typeof data.nonce!=='string'||!/^[a-f0-9]{24}$/.test(data.nonce))return fail('Write up to 320 characters.');
+      if(!room.entries.some(e=>e.nonce===data.nonce&&e.who===room.names[me])){
+        if(now-room.last[me]<900)return fail('One moment between letters.',429);
+        const p=position(data.position);
+        if(data.kind==='memory'&&!p)return fail('Pick a place on the map.');
+        const entry={id:++room.seq,who:room.names[me],kind:data.kind,line,nonce:data.nonce,at:now};
+        if(data.kind==='memory')Object.assign(entry,{place:p.place,day:p.day});
+        room.entries.push(entry);room.entries=room.entries.slice(-40);
+        room.last[me]=now;changed=true;
+        const endpoint=room.bell[other];
+        if(endpoint&&data.kind!=='wave'&&now-(room.rang||0)>30000){
+          room.rang=now;
+          this.ctx.waitUntil(ring(endpoint,room.push).then(status=>{
+            if((status===404||status===410)&&this.room===room&&room.bell[other]===endpoint){room.bell[other]=null;this.db.put('room',room);}
+          }).catch(()=>{}));
+        }
+      }
+    }else if(op==='answer'){
+      const target=room.entries.find(e=>e.id===data.entry&&e.kind==='memory'&&e.who===peer&&!e.agreed);
+      if(!target)return fail('No memory waiting here.',409);
+      if(data.yes===true)target.agreed=true;
+      else room.entries.splice(room.entries.indexOf(target),1);
+      room.seq++;changed=true;
+    }else if(!['sync','accept','knock'].includes(op))return fail('Unknown action.');
+    if(room.expires-now<29*day){
+      room.expires=now+30*day;this.db.setAlarm(room.expires);changed=true;
+    }
+    if(changed)this.db.put('room',room);
+    const p=position(data.position);
+    this.here[me]=p&&{p,at:now};
+    const seen=this.here[other];
+    const presence=seen&&now-seen.at<12000?seen.p:null;
+    return reply({state:'together',as:room.names[me],other:peer,presence,seq:room.seq,
+      entries:data.since===room.seq?undefined:room.entries,bell:!!room.bell[me]});
+  }
+}
