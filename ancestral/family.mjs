@@ -206,7 +206,7 @@ export class Family {
     }
     const seat={device:member,tab:session,tick:data.tick,until:now+lease,position};
     // Space Time follows the assigned character, even on a play-only link.
-    const canFollow=!restricted||as==='mei'||as==='luna';
+    const canFollow=players.includes(as);
     const trail=arrive(this.online,as,seat,data,now,canFollow?Infinity:0);
     const motion=this.steps.observe(as,member,data,position,now+lease);
     const yard=syncYard(book,playersByRole[as]?.slot??players.indexOf(as),data,now);

@@ -272,7 +272,7 @@ test('Only replaced or canceled characters lose their code. Links work for a day
   assert.equal((await call(guest,'family-me',home)).as,'mei');
 });
 
-test('Linked Mei and Luna can follow after a restart without granting account access or trusting display names',async t=>{
+test('Linked Mei, Ramya and Luna can follow after a restart without granting account access or trusting display names',async t=>{
   const {call,restart}=fixture(t,host);
   const {id}=await pair(call,host,roles.mei,'mei');
   await pair(call,host,roles.luna,'luna');
@@ -282,17 +282,18 @@ test('Linked Mei and Luna can follow after a restart without granting account ac
   const shared={...home,...atHome,id};
   await call(host,'sync',{...shared,other:'mei'});
   const request={...shared,other:'jason',follow:'jason'};
-  for(const key of [roles.mei,roles.luna]){
+  for(const key of Object.values(roles)){
     assert.equal((await call(key,'sync',request)).following,'jason');
     await call(key,'trust-me',home,403);
     await call(key,'family-list',home,403);
   }
-  for(const key of [roles.ramya,adult]){
-    assert.equal((await call(key,'sync',request)).followError,'denied');
-    await call(key,'sync',{...request,tick:2,as:'mei'},403);
+  assert.equal((await call(adult,'sync',request)).followError,'denied');
+  await call(adult,'sync',{...request,tick:2,as:'mei'},403);
+  await call(roles.ramya,'sync',{...request,tick:2,as:'mei'},403);
+  for(const role of ['luna','ramya']){
+    await call(host,'play-remove',{role});
+    await call(roles[role],'sync',{...request,tick:2},403);
   }
-  await call(host,'play-remove',{role:'luna'});
-  await call(roles.luna,'sync',{...request,tick:2},403);
 });
 
 test('Authorized adults share one garden, custom profiles, presence and persistent roles without granting trust',async t=>{
