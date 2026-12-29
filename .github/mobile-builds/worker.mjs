@@ -5,6 +5,8 @@ const keys = createRemoteJWKSet(new URL(issuer + "/.well-known/jwks"));
 const prefix = "/api/mobile-builds/";
 // Only redistributable build outputs. No source archives, signing keys or family profiles.
 const routes = new Map([
+  ["helth.apk", ["new-human-shell/yhwh-helth", "1516209664", 35, "main", "360067922"]],
+  ["helth.ipa", ["new-human-shell/yhwh-helth", "1516209664", 80, "main", "360067922"]],
   ["nostalgia.zip", ["notarealdeveloper/nostalgia", "1489565628", 10]],
   ["nostalgia.ipa", ["notarealdeveloper/nostalgia", "1489565628", 80]],
   ["loom.apk", ["notarealdeveloper/loom", "1510636875", 80]],
@@ -21,7 +23,7 @@ function headers({customMetadata: m, size}) {
 }
 
 export async function upload(request, bucket, key, verify = jwtVerify) {
-  const [repo, id, limit] = routes.get(key);
+  const [repo, id, limit, branch = "master", ownerID = "28633680"] = routes.get(key);
   const h = request.headers;
   const size = Number(h.get("Content-Length"));
   if (!request.body || !(size > 0 && size <= limit * 1024 ** 2)) return new Response(null, {status:413});
@@ -29,14 +31,14 @@ export async function upload(request, bucket, key, verify = jwtVerify) {
   const run = h.get("X-Source-Run"), digest = h.get("X-Content-Sha256");
   if (!/^[a-f0-9]{40}$/.test(sha) || !/^[a-f0-9]{64}$/.test(digest) ||
       ![run, number].every(value => /^[1-9][0-9]{0,14}$/.test(value))) return new Response(null, {status:400});
-  const ref = "refs/heads/master";
+  const ref = "refs/heads/" + branch;
   try {
     const token = /^Bearer (\S+)$/.exec(h.get("Authorization"))[1];
     const audience = [new URL(request.url).origin + prefix + key, sha, number, run, digest].join(":");
     const {payload} = await verify(token, keys, {
       issuer, audience, algorithms: ["RS256"], maxTokenAge: "5m", requiredClaims: ["exp", "iat"]
     });
-    const subject = "repo:notarealdeveloper@28633680/" + repo.split("/")[1] + "@" + id + ":ref:" + ref;
+    const subject = "repo:" + repo.split("/")[0] + "@" + ownerID + "/" + repo.split("/")[1] + "@" + id + ":ref:" + ref;
     if (payload.repository !== repo || payload.repository_id !== id || payload.ref !== ref ||
         !["workflow_run","push","workflow_dispatch"].includes(payload.event_name) ||
         payload.workflow_ref !== repo + "/.github/workflows/ld-downloads.yml@" + ref ||

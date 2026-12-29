@@ -28,3 +28,16 @@ test("Only the release workflow can stage its own current file", async () => {
   item.customMetadata.digest = "b".repeat(64);
   assert.equal((await put({})).status,409);
 });
+
+test("Helth uploads are bound to the new organization, repo, and main branch", async () => {
+  const repo = "new-human-shell/yhwh-helth", ref = "refs/heads/main";
+  const key = "helth.apk", url = "https://thedynamiclinker.com/api/mobile-builds/" + key;
+  const payload = {repository:repo, repository_id:"1516209664", ref, event_name:"workflow_run",
+    workflow_ref:repo + "/.github/workflows/ld-downloads.yml@" + ref, sub:"repo:new-human-shell@360067922/yhwh-helth@1516209664:ref:" + ref};
+  const request = new Request(url,{method:"PUT",body:"test",headers:{"Content-Length":"4",
+    Authorization:"Bearer test","X-Content-Sha256":"a".repeat(64),"X-Source-Sha":"1".repeat(40),"X-Source-Run":"1","X-Source-Number":"1"}});
+  const put = changes => upload(request,{head:async()=>null,put:async()=>true},key,async()=>({payload:{...payload,...changes}}));
+  assert.equal((await put({})).status,201);
+  assert.equal((await put({ref:"refs/heads/master"})).status,403);
+  assert.equal((await put({sub:"repo:new-human-shell/yhwh-helth:ref:"+ref})).status,403);
+});
