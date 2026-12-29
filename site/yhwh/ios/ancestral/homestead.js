@@ -6147,7 +6147,21 @@ window.FarmDay=(()=>{
     bedtimeRequested=false;
     const notes=fromPhone?bedtime(time(new Date()),true):home&&bedtime(t,true);
     const messages=notes?.messages||[];
-    const routes=data.targets.filter(x=>['person','door','portal','work','bed','look','swing','sign'].includes(x.kind));
+    // Walk to the nearest copy of a door, not three identical choices
+    // for the three openings at St Paul's. Keep distinct rooms separate.
+    const routes=[],doors=new Map(),distance=q=>Math.hypot(q.x-data.player.x,q.y-data.player.y);
+    for(const q of data.targets){
+      if(!['person','door','portal','exit','work','bed','look','swing','sign','phone','meal'].includes(q.kind))continue;
+      if(q.kind==='portal'&&q.to){
+        const key=q.to+'|'+q.label,index=doors.get(key);
+        if(index!=null){
+          if(distance(q)<distance(routes[index]))routes[index]=q;
+          continue;
+        }
+        doors.set(key,routes.length);
+      }
+      routes.push(q);
+    }
     const houses=Homestead.layout(),people=cast(houses[0].residents);
     const inStory=!data.visiting&&FarmLife.profile?.story,starter=!data.visiting&&(Homestead.newPlayer()||inStory);
     const canVisit=!inStory&&!data.visiting&&(!houses.some(h=>homeKind(h,state.profile)==='rabbit')||!!FarmKeys.held());
@@ -6228,14 +6242,61 @@ window.FarmDay=(()=>{
     const {group,arrange}=FarmPage,box=modal.querySelector('.clock-ways');
     const id=k=>box.querySelector('#'+k);
     const by=types=>[...box.querySelectorAll('[data-route]')].filter(b=>types.includes(routes[+b.dataset.route].kind));
+    const sights=by(['look']),nearby=[];
+    if(data.area==='london-city'){
+      const groups={'Tube stations':[],'Bank machines':[],'Notices':[],'Landmarks':[]};
+      for(const b of sights){
+        const target=routes[+b.dataset.route],key=target.id;
+        if(key.startsWith('tube-')){
+          b.textContent=target.label.replace('Tube · ','');
+          groups['Tube stations'].push(b);
+        }else if(key.startsWith('atm-')){
+          b.textContent=FarmLondon.nodes.find(site=>site.id===key.slice(4))?.name||target.label;
+          groups['Bank machines'].push(b);
+        }else if(target.label.endsWith(' · Notice'))groups.Notices.push(b);
+        else groups.Landmarks.push(b);
+      }
+      for(const [name,items] of Object.entries(groups))
+        nearby.push(group(name,items.sort((a,b)=>a.textContent.localeCompare(b.textContent))));
+    }else{
+      const spots=by(['work','bed','swing','meal','sign','phone','look']);
+      const alpha=(a,b)=>a.textContent.localeCompare(b.textContent);
+      const rooms=new Map();
+      for(const b of spots){
+        const q=routes[+b.dataset.route],room=FarmGame.roomAt(q.x,q.y)||data.place;
+        if(!rooms.has(room))rooms.set(room,[]);
+        rooms.get(room).push(b);
+      }
+      if(rooms.size>1&&spots.length>8){
+        const names=[...rooms.keys()].sort((a,b)=>a.localeCompare(b));
+        const section=(title,pattern)=>{
+          const parts=names.filter(name=>rooms.has(name)&&pattern.test(name)).map(name=>{
+            const items=rooms.get(name);
+            rooms.delete(name);
+            return group(name,items.sort(alpha));
+          });
+          nearby.push(group(title,parts));
+        };
+        if(data.area==='rabbit'){
+          section('Kitchen and dining',/Kitchen|Dining/);
+          section('Library and playroom',/Library|Playroom/);
+          section('Bedroom and bath',/Master|Toilet|closet/);
+          section('By the front door',/.*/);
+        }else if(data.area==='upstairs'){
+          section('Luna’s room and bathroom',/Luna|Mermaid/);
+          section('Other bedrooms',/Guest|Princess|suite/);
+          section('Office and playroom',/.*/);
+        }else section('By room',/.*/);
+      }else nearby.push(
+        group('Take a seat',by(['work','bed','swing','meal'])),
+        group('Read a sign',by(['sign'])),...by(['phone']),...sights.sort(alpha));
+    }
     const walk=group('Walk to…',[
-      id('life-walkies'),id('life-find-walkies'),id('life-outlet'),
       group('Someone nearby',by(['person'])),
-      group('Through a door',by(['door','portal'])),
-      group('Look around',[
-        group('Take a seat',by(['work','bed','swing'])),
-        group('Read a sign',by(['sign'])),...by(['look'])])
-    ],'People, doors and a laptop outlet');
+      group('Doors and paths',by(['door','portal','exit'])),
+      group('Look around',nearby),
+      group('Other places',[id('life-walkies'),id('life-find-walkies'),id('life-outlet')])
+    ],'People and places nearby');
     arrange(box,[
       starter&&!inStory&&id('life-player'),walk,
       group('Farm, phone & saves',[
@@ -11466,10 +11527,11 @@ window.FarmWays=(()=>{
       const size=Math.ceil((rows.length-at)/(n-parts.length));
       const block=rows.slice(at,at+size),names=block.map(title);
       const first=names[0],last=names.at(-1);
-      const range='Choices '+(at+1)+'–'+(at+size);
-      // Long titles still need all their words. Give them the second line.
+      // Keep the actual choices on the button, even for longer phrases.
+      // A numbered range alone gives no clue what is behind it.
       const label=first&&last&&first!==last?first+(size===2?' & ':' … ')+last:'';
-      parts.push(group(label&&label.length<=42?label:range,divide(block),label.length>42?label:''));
+      const short=label&&label.length<=42;
+      parts.push(group(short?label:first||'More choices',divide(block),short?'':names.slice(1).join(' · ')));
       at+=size;
     }
     return parts;
@@ -11509,7 +11571,7 @@ window.FarmWays=(()=>{
       kind==='life-midnight'&&/^lane[0-2]$/.test(key(b));
     const controls=entries.filter(isTool);
     const options=entries.filter(b=>!isTool(b));
-    const exit=options.find(b=>!b.ways&&title(b)==='Step away');
+    const exit=options.find(b=>!b.ways&&(title(b)==='Step away'||b.matches?.('.away-actions > [data-dismiss]')));
     let rows=compact(layout(options.filter(b=>b!==exit),kind,exit));
     if(exit)rows.push(exit);
     if(rows.length>4)rows=[rows[0],rows[1],group('More choices',rows.slice(2,-1),rows.slice(2,-1).map(title).join(' · ')),rows.at(-1)];
@@ -11854,7 +11916,7 @@ window.FarmPage=(()=>{
     const [label,click,key,caption]=row;
     const b=document.createElement('button');b.type='button';b.textContent=label;b.className='life-option';
     if(key)b.dataset.choice=key;
-    if(click===closeModal||/^(step away|walk away|walk on|go on walking|leave|close|done)$/i.test(label))b.dataset.dismiss='';
+    if(click===closeModal||/^(step away|walk away|walk on|go on walking|leave|close|done|see you later|see you at lunch|see you around|leave it there|put it down|put it back)$/i.test(label))b.dataset.dismiss='';
     if(row[4]==='instrument')b.dataset.instrument='true';
     if(caption){const s=document.createElement('small');s.textContent=caption;b.appendChild(s);}
     b.onclick=()=>typeof click==='function'?click():open(click);
@@ -16721,10 +16783,13 @@ window.FarmBookWorlds=(()=>{
     c.s.bits??=0;
     const cells=Array.from({length:n},(_,i)=>{
       const mask=1<<(n-i-1),on=!!(c.s.bits&mask);
-      return '<button '+c.bind('bit-'+mask,()=>{c.s.bits^=mask;})+' aria-label="Switch '+mask+'" aria-pressed="'+on+'">'+(n===4?mask+'<br><small>'+(on?'On':'Off')+'</small>':Number(on))+'</button>';
+      return '<button '+c.bind('bit-'+mask,()=>{c.s.bits^=mask;})+' aria-label="Switch '+mask+'" aria-pressed="'+on+'">'+
+        mask+'<br><small>'+(n===8?Number(on)+' · ':'')+(on?'On':'Off')+'</small></button>';
     });
     c.add('<div class="bk-grid '+(n===8?'bk-eight':'')+'">'+cells.join('')+'</div>');
-    c.note((n===4?(c.s.bits===5?'✓ Ready · ':'Power · '):'')+Array.from({length:n},(_,i)=>1<<(n-i-1)).filter(x=>c.s.bits&x).join(' + ')+(c.s.bits?' = ':'')+c.s.bits);
+    const terms=Array.from({length:n},(_,i)=>1<<(n-i-1)).filter(x=>c.s.bits&x);
+    c.note((c.s.bits===(n===4?5:66)?'✓ Ready · ':n===4?'Power · ':'Total · ')+
+      (terms.length>1?terms.join(' + ')+' = ':'')+c.s.bits);
   }
   function math(c){
     const {s,scene,action:a,next,say}=c;
@@ -17110,9 +17175,10 @@ window.FarmBookWorlds=(()=>{
     switch(s.page){
       case 0:
         scene('I · Count a flock','Mei  “Three sheep went up the hill. I won’t be here when they come back. Leave me one stone for each.”','flock',{n:s.tokens||0});
-        a('stone','Put down a stone',()=>s.tokens=Math.min(6,(s.tokens||0)+1));
-        a('take','Pick one up',()=>s.tokens=Math.max(0,(s.tokens||0)-1));
-        a('home','Go home',()=>s.tokens===3?next():say('A sheep and a stone should each have a partner.'),true);
+        c.note((s.tokens||0)+(s.tokens===1?' stone':' stones')+' · 3 sheep');
+        a('stone','Add a stone',()=>s.tokens>=6?say('More stones than sheep! Pick some up.'):(s.tokens=(s.tokens||0)+1),!s.tokens);
+        a('take','Pick one up',()=>s.tokens?s.tokens--:say('No stones yet. Leave one for each sheep.'));
+        a('home','Go home',()=>s.tokens===3?next():say('A sheep and a stone should each have a partner.'),s.tokens===3);
         break;
       case 1:
         scene('II · What did we count?','The stones stayed. Nobody remembers whether they meant sheep or jars. Leave a picture that will help.','flock',{n:3,mark:s.mark});
@@ -17155,13 +17221,13 @@ window.FarmBookWorlds=(()=>{
         a('shine','Hold it to the light',()=>s.signs==='日月'?next():say('Put the sun at left, the moon at right.'),true);
         break;
       case 6:
-        scene('VII · Across the wire','Send a capital B, the house sound, through eight switches. In ASCII its number is 66.','bits',{bits:s.bits||0});
+        scene('VII · Across the wire','A capital B is 66 in ASCII. Turn on switches that add up to 66 to send the letter.','bits',{bits:s.bits||0});
         bits(c,8);
         a('send','Send the byte',()=>{
           if(s.bits!==66)return say('The receiver got '+(s.bits||0)+'. We want 66.');
           next();c.finish('From sheep to a byte. A mark reached someone who wasn’t there.');
-        },true);
-        c.hint('64 and 2. Each position doubles the value of the switch to its right.');
+        },s.bits===66);
+        c.hint('Try 64 and 2. Each switch is worth twice the next one.');
         break;
       default:
         scene('VIII · After you leave','Mei comes back. Three sheep. Water. A house. On the little display, a B.\n\nShe writes something underneath for the next person.','letter',{fire:true});
@@ -17222,7 +17288,9 @@ window.FarmBookSchool=(()=>{
     s.rooms??=[];s.taught??=[];
     const classroom={rooms:s.rooms,classes:s.taught,future:s.page>=2};
     if(s.page===0){
-      scene('Before the first bell',s.rooms.length?'Ari holds the door with one foot. “Which end do you want me to carry?”':'An empty room. Somebody’s left a key in the lock on the outside. You can hear children talking in the street.','school',classroom);
+      scene('Before the first bell',s.rooms.length===4?'Ari holds the door open. “Ready to let them in?”':
+        s.rooms.length?'Ari holds the door with one foot. “What should we bring in next?”':
+        'The children are outside. Bring all four things into the empty classroom.','school',classroom);
       for(const [i,label] of rooms.entries())if(!s.rooms.includes(i))a('place-'+i,label,()=>{
         s.rooms.push(i);
         say(['It wobbles. A folded page under one leg fixes it.','Ari writes the word WHY and puts a box around it.','There’s just enough space for a book nobody’s written yet.','Somebody sits down immediately.'][i]);
@@ -17440,7 +17508,7 @@ window.FarmBooks=(()=>{
         ...take(/^to-fold$/),
         group('Numbers & machines',take(/^to-(math|sudo|terrible)$/),'Burn Math Class · Sudocode · Terrible Trivia'),
         group('Stories & signs',take(/^to-(abraham|we|radical|writing)$/),'We · Radicalize · A history of writing'),
-        group('Through the doors',take(/^to-(school|workshop)$/),'New Human School · The weaving room'),
+        group('School & workshop',take(/^to-(school|workshop)$/),'New Human School · The weaving room'),
         ...buttons
       ]);
       return;
@@ -17544,10 +17612,13 @@ window.FarmBooks=(()=>{
         (text?'<p class="bk-story">'+esc(text)+'</p>':'')+body.join('')+
         (notice?'<p role="status" class="bk-status">'+esc(notice)+'</p>':'')+
         (buttons.length?'<div class="bk-choices">'+buttons.join('')+'</div>':'')+
-        (hint?'<details class="bk-help"><summary>A note in the margin</summary><p>'+esc(hint)+'</p></details>':'')+'</section>';
+        (hint?'<details class="bk-help"><summary>Notes &amp; hints</summary><p>'+esc(hint)+'</p></details>':'')+'</section>';
       showModal(esc(titles[id]),'farm-books',html,()=>{});
       const root=modal.querySelector('.bk');
       browse(root,id);
+      root.querySelector('.bk-help')?.addEventListener('toggle',e=>{
+        if(e.target.open)e.target.scrollIntoView({block:'nearest'});
+      });
       modal.scrollTop=previous===view?top:0;
       previous=view;
       function perform(key){
@@ -23626,6 +23697,7 @@ window.FarmAlbum=(()=>{
   function photo(n,t,back=false){
     const {action,panel,canvas,page,get,put,milestone,day}=ui(),p=prints[n],notes=testimony(n,t);
     const historical=window.FarmBriar?.printAt(n);
+    const place={oakhurst:'Oakhurst',briarwood:'Briarwood Farm',edmonton:'Edmonton',santabarbara:'Santa Barbara',california:'California',escondido:'Escondido'}[p.to];
     const entry=get('prints',{})[n];
     if(entry&&notes.length-1>(entry.read||0)){
       put('prints',{...get('prints',{}),[n]:{...entry,read:notes.length-1}});
@@ -23634,12 +23706,12 @@ window.FarmAlbum=(()=>{
     const caption=corrected?'<s>Jack</s> Oscar in the woods':esc(p.title);
     const front=canvas(corrected?'Oscar in the woods':p.title,128,70)+'“'+caption+'”';
     const writing='<div class="away-back">'+esc(p.date)+'</div>';
-    const body='<div class="away-line">'+action('prev','‹ Back')+action('flip',back?'Picture':'Turn over')+action('next','Next ›')+'</div>'+
+    const body='<div class="away-line">'+action('prev','‹ Prev')+action('flip',back?'Picture':'Turn over')+action('next','Next ›')+'</div>'+
       '<div class="away-photo">'+(back?writing:front)+'</div>'+
       notes.map(note=>'<div class="away-pencil">'+esc(note)+'</div>').join('')+
       '<div class="away-actions">'+(!notes.length?action('guess','Tell Grandma who I think it is'):action('notes','Family notes'))+
       (historical?action('print','Walk into this print · '+historical,'green'):'')+
-      action('there','Go there',historical?'':'green')+'</div>';
+      action('there','Visit '+place,historical?'':'green')+'</div>';
     const root=panel('Grandma’s album · '+(n+1)+' / '+prints.length,body,{
       prev:()=>photo((n+prints.length-1)%prints.length,t),next:()=>photo((n+1)%prints.length,t),flip:()=>photo(n,t,!back),
       there:()=>FarmGame.visitPlace(p.to),print:()=>FarmBriar.enterPrint(n),notes:()=>mail(t),
@@ -23685,7 +23757,11 @@ window.FarmAlbum=(()=>{
   function fieldBook(t){
     ui().page('The Russell Dynasty','Briarwood Farm, near Waxhaw, North Carolina. Field copies in order of appearance, give or take a war.',
       [['Walk through the back fields',()=>FarmLife.open('briar-map')],
-       ...Object.entries(dossiers).map(([key,[name]])=>[name,()=>dog(key,t)])]);
+       ...Object.entries(dossiers).map(([key,[name]])=>[name,()=>dog(key,t)])],'',rows=>[
+        rows[0],FarmPage.group('The early years',rows.slice(1,4),'Petie, Charles and Michael'),
+        FarmPage.group('The war years',rows.slice(4,7),'Yogi, Whiskers and Buddy'),
+        FarmPage.group('Back home',rows.slice(7),'Jack, Archie, Roxy and Oscar')
+      ]);
   }
   function dog(key,t,leaf=0){
     const {page,canvas,get}=ui(),[name,first,next]=dossiers[key];
@@ -26693,12 +26769,15 @@ window.FarmSpool=(()=>{
 'use strict';
 window.FarmFamilyHistory=(()=>{
   function toggle(){FarmLife.set('oldCalendar',!FarmLife.get('oldCalendar',false));}
-  function counter(el,t){
+  function yearLabels(t){
     const year=t.year+FarmYears.age()-3;
     const n=year-2017-(t.month<7||t.month===7&&t.day<21?1:0);
-    const old=FarmLife.get('oldCalendar',false);
     const hex=Math.abs(n).toString(16).toUpperCase().padStart(2,'0');
-    const label=old?String(year):'0x'+hex+' '+(n<0?'B.A.':'P.A.');
+    return {old:String(year),'P.A.':'0x'+hex+' '+(n<0?'B.A.':'P.A.')};
+  }
+  function counter(el,t){
+    const labels=yearLabels(t),old=FarmLife.get('oldCalendar',false);
+    const label=labels[old?'old':'P.A.'];
     if(el.dataset.year!==label){
       el.dataset.year=label;
       el.textContent=label;
@@ -26706,7 +26785,8 @@ window.FarmFamilyHistory=(()=>{
         const detail=document.createElement('small');
         detail.textContent='(old calendar)';el.appendChild(detail);
       }
-      el.setAttribute('aria-label',label+(old?', old calendar. Switch to P.A.':'. Switch to old calendar'));
+      el.title='Show the year as '+labels[old?'P.A.':'old'];
+      el.setAttribute('aria-label',label+'. '+el.title);
       el.setAttribute('aria-pressed',String(old));
     }
     el.toggleAttribute('data-away',t.preview||FarmYears.age()!==3);
@@ -26926,7 +27006,7 @@ window.FarmFamilyHistory=(()=>{
     r(8,26,4,1,'#fff0ce');r(9,28,6,1,'#ffdd98');
     babies.set(p.historyId,c);return c;
   }
-  return {counter,toggle,refreshLook,people,residence,newborn,age,connections,find};
+  return {counter,yearLabels,toggle,refreshLook,people,residence,newborn,age,connections,find};
 })();
 
 ;
@@ -26993,14 +27073,19 @@ window.FarmElsewhere=(()=>{
     modal.scrollTop=0;modalContent.scrollTop=0;
     return root;
   }
-  function page(title,copy,choices=[],top=''){
+  function page(title,copy,choices=[],top='',folders){
     const commands={},buttons=choices.map(([name,fn],i)=>{
       commands[i]=fn;return action(i,name);
     }).join('');
     const root=panel(title,top+'<p>'+esc(copy)+'</p><div class="away-actions">'+buttons+btn('Done','close-modal')+'</div>',commands);
     const box=root.querySelector('.away-actions');
     // Group story choices, never the directional pads or copier switches.
-    if(box.childElementCount>4)FarmPage.arrange(box,[...box.children]);
+    if(box.childElementCount>4){
+      const done=box.lastElementChild;
+      done.dataset.dismiss='';
+      const rows=[...box.children].slice(0,-1);
+      FarmPage.arrange(box,[...(folders?folders(rows):rows),done]);
+    }
     return root;
   }
   function motion(node,draw,fps=15){
@@ -31342,7 +31427,19 @@ window.FarmDevices=(()=>{
     return (hue*60+390)%360;
   }
   // Only a screen opened from this player's handset gets a route back.
-  // Replacing the dialog discards its route, including on a change of player.
+  // Carry the same button only within phone screens. A walk, a change
+  // of player or a new story scene must never reopen the old handset.
+  const phoneScreens=new Set([
+    'system','life-updates','life-transfer','farm-kit','farm-controls',
+    'life-cards','life-contact-add','life-calls','life-messages','life-porch',
+    'life-globe','life-overworld','life-flights','spacetime',
+    'life-score','life-videos','farm-desk','farm-gpt','life-notes','yahweh'
+  ]);
+  function phoneLink(next){
+    if(!modal.open||!phoneScreens.has(next)||!phoneScreens.has(modal.dataset.kind))return;
+    const link=modal.querySelector('.dialog-head .pocket-return');
+    if(link?.samePlayer()&&FarmGame.isOpen())return link;
+  }
   function launch(id,click,grid){
     const top=grid.scrollTop;
     click();
@@ -31350,11 +31447,13 @@ window.FarmDevices=(()=>{
     const head=modal.querySelector('.dialog-head');
     if(!head||head.querySelector('.close')?.hidden||!head.querySelector('h2'))return;
     const back=document.createElement('button');
+    const player=FarmLife.role;
+    back.samePlayer=()=>FarmLife.role===player&&(window.FarmNameless?.active||FarmFamilyKeys.authorized());
     back.type='button';back.className='pocket-return';
     back.title='Back to my phone';back.setAttribute('aria-label',back.title);
     back.innerHTML='<svg aria-hidden="true" width="25" height="20" viewBox="0 0 25 20" fill="currentColor"><path d="M6 4h3v3H6v2H4v2h2v2h3v3H6v-2H4v-2H1V8h3V6h2z"/><path fill-rule="evenodd" d="M12 0h12v20H12zM14 3v12h8V3zM17 16v2h2v-2z"/></svg>';
     back.onclick=()=>{
-      if(!back.isConnected||!modal.open)return;
+      if(!back.isConnected||!modal.open||!back.samePlayer())return;
       home();
       const apps=modal.querySelector('.pocket-main');
       if(!apps)return;
@@ -32001,7 +32100,7 @@ window.FarmDevices=(()=>{
     });
   }
   FarmLife.register({phone:home,song:()=>music('mei'),borrow,family,journal,map,photos,cat,solomon,wallpaper,margins,research,calendar});
-  return {home,phoneBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
+  return {home,phoneLink,phoneBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
     get sortByColor(){return sortByColor();},
     set sortByColor(enabled){set('phoneSortByColor',enabled===true);}
   };
@@ -34873,9 +34972,8 @@ window.FarmSideRide=(()=>{
   const panel=(title,html,rows,piece='wheel')=>show(title,'<div class="sr" data-score="'+piece+'">'+html+'</div>',rows,'ride');
   const art=(label,h=82)=>canvas(184,h,label);
   const group=(key,n=2)=>'<div class="sr-keys sr-'+n+'" data-sr="'+key+'"></div>';
-  function buttons(root,key,rows,sel=-1){
+  function buttons(root,key,rows){
     const group=root.querySelector('[data-sr="'+key+'"]');group.replaceChildren();actions(rows,group);
-    if(sel>=0)[...group.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(sel===i)));
     return group;
   }
   const note='<div class="sr-tip" role="status"></div>';
@@ -35201,21 +35299,28 @@ window.FarmSideRide=(()=>{
     const s=read(),q=seen(),worked=s.trueDay!=null,tension=(s.wheel||[0,-1,1,0,0,1,-1,0]).slice();
     const root=panel('A wheel in the stand',art('Eight numbered spokes. Each end should just touch the white ring.',105)+
       group('spokes',4)+group('adjust')+note+
-      fine('Get each spoke to 0. Tighten a + or loosen a −, then spin the wheel.'),[
-      ['Spin the wheel',spin,'spin'],['The other key',keyStory,'key'],rideLink(),finish]);
+      fine('Set each spoke to 0, then spin.'),[
+      ['Spin the wheel',spin,'spin'],FarmPage.group('Explore nearby',[['The other key',keyStory,'key'],rideLink(),finish])]);
     const a=brush(root);
     let sel=Math.max(0,tension.findIndex(v=>v!==0)),moving=0;
+    const spokes=buttons(root,'spokes',tension.map((v,i)=>['',()=>{sel=i;render();},'spoke-'+i]));
+    buttons(root,'adjust',[['Tighten −1',()=>change(-1),'tight'],['Loosen +1',()=>change(1),'loose']]);
     function render(msg=''){
       cancelAnimationFrame(moving);
-      const per=buttons(root,'spokes',tension.map((v,i)=>[(i+1)+' · '+(v>0?'+':'')+v,()=>{sel=i;render();},'spoke-'+i]),sel);
-      for(const [i,b] of [...per.children].entries())b.setAttribute('aria-label','Spoke '+(i+1)+' · '+tension[i]);
-      buttons(root,'adjust',[['Tighten',()=>change(-1),'tight'],['Loosen',()=>change(1),'loose']]);
+      for(const [i,b] of [...spokes.children].entries()){
+        b.textContent=(i+1)+' · '+(tension[i]>0?'+':'')+tension[i];
+        b.setAttribute('aria-label','Spoke '+b.textContent);
+        b.setAttribute('aria-pressed',String(sel===i));
+      }
       const remain=tension.filter(v=>v).length;
-      label(root).textContent=msg||(remain?remain+(remain===1?' spoke left':' spokes left'):'The ends line up. Give it a spin.');
+      label(root).textContent=msg||(remain?'Spoke '+(sel+1)+' · '+remain+' left':'All lined up! Give it a spin.');
+      root.querySelector('[data-choice=spin]').classList.toggle('sr-ready',!remain);
       A().wheel(a,tension,sel,0);
     }
     function change(d){
-      tension[sel]=Math.max(-2,Math.min(2,tension[sel]+d));write({wheel:tension.slice()});render();
+      tension[sel]=Math.max(-2,Math.min(2,tension[sel]+d));write({wheel:tension.slice()});
+      if(tension[sel]===0&&tension.some(Boolean))sel=tension.findIndex(Boolean);
+      render();
     }
     function spin(){
       cancelAnimationFrame(moving);
@@ -35243,14 +35348,15 @@ window.FarmSideRide=(()=>{
     const s=read(),d=s.panes||{x:-2,y:1,i:plan().color};
     const root=panel('Two pieces of blue',art('The same silhouette on two pieces of glass. Slide one until the registration marks coincide.',95)+
       group('slide',4)+group('picture')+note+
-      fine('Use the arrows to line up Campbell’s crosses. The two shadows will become one.'),[
-      ['Trace it onto the wheel',print,'print'],['The dark window',shade,'shade'],rideLink(),finish]);
+      fine('Use the arrows to line up the crosses.'),[
+      ['Trace the picture',print,'print'],FarmPage.group('Explore nearby',[['The dark window',shade,'shade'],rideLink(),finish])]);
     const a=brush(root);
     function change(x,y){
       d.x=Math.max(-4,Math.min(4,d.x+x));d.y=Math.max(-3,Math.min(3,d.y+y));write({panes:{...d}});paint();
     }
     function paint(){
       A().mask(a,d);
+      root.querySelector('[data-choice=print]').classList.toggle('sr-ready',!d.x&&!d.y);
       label(root).textContent=prints[d.i]+' · '+(!d.x&&!d.y?'Ready to trace!':'Move '+[
         d.x?Math.abs(d.x)+(d.x>0?' left':' right'):'',d.y?Math.abs(d.y)+(d.y>0?' up':' down'):''].filter(Boolean).join(' and ')+'.');
     }
@@ -35326,6 +35432,7 @@ window.FarmSideRide=(()=>{
     let motion;
     function render(from=r.step){
       const diff=goal-r.step;
+      root.querySelector('[data-choice=fire]').classList.toggle('sr-ready',!diff);
       label(root).textContent=(diff?Math.abs(diff)+' step'+(Math.abs(diff)===1?'':'s')+(diff>0?' ahead':' behind'):last?'Lamp or shadow?':'Turn on the lamp!')+
         ' · '+r.person+(r.ring&&r.step===goal?(r.felt?' taps twice.':' waves the little flag.'):'');
       cancelAnimationFrame(motion);
@@ -36854,7 +36961,7 @@ window.FarmLulu=(()=>{
     const row=(key,title)=>[badges[key][0],key,key,d.includes(key)?'★ '+badges[key][1]:title];
     const root=show('At the workbench','<span data-score="gear"></span>'+canvas(144,52,'A red train, a plant and a pool of afternoon light')+
       say('luna',age()===3?'No, Daddy. Let ME do it.':grownLine())+
-      fine('Tap the train, the bean or the patch of sunlight.'),[
+      fine('Tap the train, jar or sunlight.'),[
       FarmABCTablets.entry(),
       group('Try an experiment',[
         group('On the windowsill',[row('light','Can you get the sun inside the box?'),row('seed','Watch it grow.')]),
@@ -36864,26 +36971,29 @@ window.FarmLulu=(()=>{
       group('Sit at Lulu’s desk',[
         ['Chinese with Lulu','words','words'],row('numbers','Count with Mei.'),
         group('The crayon box',[['Two crayons','draw','draw'],['Lulu’s drawings','little-drawings','little-art']])
-      ],'Words, numbers and pictures'),
+      ],'Count, draw or learn words'),
       group('Play on the rug',[
         ['Yay Yay Yay House','toy','toy'],
         group('Officer Luna',[row('police','Somebody call the police!'),['The police department','police-station','station']]),
         group('At the door',[['Play coming home','play-home','greet'],['At preschool','little-preschool','class'],['The pencil marks on the door','years','years']])
-      ],'The little phone, Officer Luna and coming home')
-    ]);
+      ],'Toy phone and pretend play')
+    ],'workbench');
+    FarmABCTablets.markEntry(root);
+    let trainX;
     const c=animate(root,({rect:r,ellipse:e,poly:f},n)=>{
       r(0,0,144,52,'#ad6e54');r(0,0,144,31,'#e4a56a');r(23,0,43,25,'#884c40');r(26,0,37,22,'#89caca');
       for(let x=26;x<60;x+=6)e(x+3,17+Math.sin(x)*2,4,4,'#557958');
       r(43,0,3,22,'#fff2bd');r(26,10,37,2,'#ffedb7');
       f([[26,22],[63,22],[97,50],[58,50]],'#ffdb8d');r(0,48,144,4,'#754336');
       for(let i=0;i<16;i++)r(i*7+3,42,4,5,'#805040');
-      train(r,e,15+Math.round(Math.abs(n%96-48)*1.3),42,true);sprout(r,e,118,42,get('bean',0));
+      trainX=17+Math.round(Math.abs(n%96-48)*1.3);
+      train(r,e,trainX,42,true);sprout(r,e,118,42,get('bean',0));
     });
     c.style.cursor='pointer';
     c.onclick=ev=>{
       const box=c.getBoundingClientRect();
       const x=(ev.clientX-box.left)*144/box.width,y=(ev.clientY-box.top)*52/box.height;
-      open(x>99?'seed':y>=29?'magnet':'light');
+      open(x>99?'seed':y>=24&&Math.abs(x-trainX)<21?'magnet':'light');
     };
   }
   function numbers(count=0,target=turn('eggs',[3,5,2,6,4])){
@@ -36891,11 +37001,12 @@ window.FarmLulu=(()=>{
     if(win)finish('numbers','两个手');
     const root=show('The egg carton',canvas(138,60,'A carton with six eggs and a blue bowl')+
       say('luna',win?'我用两个手。 I did it with TWO hands!':count>target?'Too many. Put one back.':'哇，好多鸡蛋呀！爸爸，我可以拿一个吗？')+
-      text('Mei needs '+target+'. In the bowl · '+(count?['','一','二','三','四','五','六'][count]+'  ':'')+count),[
-      !win&&count<6&&['Carry one with both hands',()=>numbers(count+1,target),'add'],
-      count>0&&['Put one back',()=>numbers(count-1,target),'sub'],
-      win&&['What about tomorrow?',()=>numbers(),'again'],back]);
-    animate(root,({rect:r,ellipse:e},n)=>{
+      text(win?'Just right! '+count+' eggs in the bowl.':'Tap the eggs to give Mei '+target+'.')+
+      fine('In the bowl · '+(count?['','一','二','三','四','五','六'][count]+'  ':'')+count),[
+      !win&&count<6&&['Add an egg',()=>numbers(count+1,target),'add'],
+      win&&['Count again',()=>numbers(),'again'],
+      !win&&count>0&&['Put one back',()=>numbers(count-1,target),'sub'],back]);
+    const carton=animate(root,({rect:r,ellipse:e},n)=>{
       r(0,0,138,60,'#be805e');for(let y=8;y<60;y+=12)r(0,y,138,1,'#a56649');
       r(6,8,63,45,'#73523f');r(7,7,60,42,'#d8af7c');
       e(104,41,28,12,'#4b526e');e(104,33,28,14,'#7cadb8');e(104,32,25,11,'#365772');
@@ -36907,6 +37018,14 @@ window.FarmLulu=(()=>{
       e(104,43,25,7,'#6896a8');r(80,40,49,2,'#d9f0dc');
       if(count<target&&n%8<4)r(16+count%3*19,5+Math.floor(count/3)*20,5,2,'#c8324e');
     });
+    if(!win){
+      carton.style.cursor='pointer';
+      carton.onclick=ev=>{
+        const box=carton.getBoundingClientRect(),x=(ev.clientX-box.left)*138/box.width;
+        if(x<72)numbers(count+1,target);
+        else if(count>0)numbers(count-1,target);
+      };
+    }
   }
   // Mirrors are on a 7 by 5 optical bench. Trace the actual beam in both
   // axes so an experiment with an unintended but valid path works too.
@@ -37111,7 +37230,7 @@ window.FarmLulu=(()=>{
     const future=age()===28;
     const phrase=future?get('ringFromThree',firstCall):firstCall;
     const match=own.length===4&&own.every((x,i)=>x===phrase[i]);
-    if(match){
+    if(match&&!hint){
       set(future?'rangLater':'phoneKnows',true);
       event(future?'answer-song':'hum-song',future?'I was humming before I knew what I’d picked up.':'The phone rang back in a different room.');
     }
@@ -37122,10 +37241,10 @@ window.FarmLulu=(()=>{
         'After the fourth note, a click. A voice on the other end finishes the little song. “I’m here.”')+
         (future?'':say('luna','She knows the number!')):
         text(own.length===4?'A tiny wrong number. Somebody two rooms away tries it your way.':
-          future?'The marks are enough. I know which keys make the phone sing.':'Lulu has a tune that makes the phone ring back. Play it the way she does.'))+
-      fine((future?'From the hallway':'From the monitor')+'  ·  '+phrase.map(i=>bellNames[i]).join('  '))+
+          future?'The marks are enough. I know which keys make the phone sing.':'Tap the pictures to play Lulu’s tune.'))+
+      fine((future?'Hallway':'Lulu')+'  ·  '+phrase.map(i=>bellNames[i]).join('  '))+
       fine('You  ·  '+(own.map(i=>bellNames[i]).join('  ')||'…')),[
-      ['Listen',()=>nurserySong([],true),'hear'],
+      ['Listen',()=>nurserySong(own,true),'hear'],
       own.length&&['Clear the bells',()=>nurserySong(),'clear'],
       group('On the line',[
         own.length===4&&!future&&['Leave my tune on the line',()=>{
@@ -37135,16 +37254,17 @@ window.FarmLulu=(()=>{
         },'leave-tune'],
         match&&future&&['Walk to the diner',()=>FarmVoid.ticket(3),'three'],
         window.FarmCord?.entry?.(),['Back to the phone','toy','return']
-      ])]);
+      ])],'bells');
     const press=i=>{
       if(!root.isConnected)return;
       music([bells[i]]);nurserySong([...(own.length===4?[]:own),i]);
     };
     const line=root.querySelector('.life-line');
     actions(bellNames.map((name,i)=>[name,()=>press(i),'bell'+i]),line);
-    if(hint)music(notes(phrase));
+    if(hint)music(notes(phrase).flatMap(n=>[n,null]));
     const el=animate(root,({rect:r,ellipse:e,poly:f},n)=>{
-      const lit=hint&&n<16?phrase[Math.floor(n/4)]:!hint&&n<6?own.at(-1):-1;
+      const lit=hint&&n<32&&n%8<7?phrase[Math.floor(n/8)]:!hint&&n<6?own.at(-1):-1;
+      for(let i=0;i<4;i++)line.children[i].classList.toggle('chosen',lit===i);
       r(0,0,144,68,'#4e394e');for(let y=4;y<68;y+=9)r(0,y,144,2,'#5c4152');
       r(6,13,132,48,'#9d443e');r(4,8,136,49,'#ffb545');r(6,6,132,47,'#ffd566');
       r(25,7,94,8,'#874039');r(23,4,98,7,'#bf3e3a');r(25,4,94,2,'#f4674a');
@@ -37159,6 +37279,7 @@ window.FarmLulu=(()=>{
         r(x-3,56,6,3,i<own.length?'#fff7bc':'#ae5241');
       }
     },45);
+    el.style.cursor='pointer';
     el.onclick=ev=>{
       const box=el.getBoundingClientRect(),x=(ev.clientX-box.left)*144/box.width,y=(ev.clientY-box.top)*68/box.height;
       if(y>16&&y<54&&x>9&&x<135)press(Math.min(3,Math.floor((x-9)/31)));
@@ -37219,11 +37340,13 @@ window.FarmLulu=(()=>{
     for(let j=0;j<1536;j++)r(j%48,j/48|0,1,1,colors[+cells[j]]||colors[0]);
   }
   function draw(){
-    const cells=Array(1536).fill(0);let color=4,prev=null;
+    let cells=Array(1536).fill(0),color=4,prev=null,finger=null;
+    const history=[];
     const root=show('Two crayons',canvas(48,32,'Draw here with your finger')+'<div class="life-line"></div>'+
-      fine('Touch the paper to draw. Lulu can take a turn too. The newest 24 drawings stay in the album.')+
-      '<input type="text" aria-label="Caption" maxlength="60" placeholder="Write a caption">',[
+      '<input type="text" aria-label="Caption" maxlength="60" placeholder="Name your picture (optional)">',[
       ['Your turn, Lulu',()=>{
+        if(finger!==null)return;
+        remember();
         const style=turn('sketch',[0,1,2,3]);
         const line=(c,a)=>a.slice(1).forEach(([x,y],i)=>stroke(x,y,c,a[i]));
         if(style===0){line(2,[[8,20],[9,7],[14,15],[18,5],[20,20],[16,24],[9,22],[8,19]]);line(1,[[10,17],[11,17]]);line(1,[[17,17],[17,18]]);line(2,[[12,20],[14,21],[16,19]]);}
@@ -37232,20 +37355,38 @@ window.FarmLulu=(()=>{
         if(style===3){for(let i=0;i<5;i++)line([2,3,7,6,5][i],[[4+i,26],[10+i,10+i],[20,4+i],[33,6+i],[42-i,24]]);}
         paint();
       },'lulu'],
+      ['Undo',undo,'undo'],
       ['Pin to the fridge',()=>{
         if(!cells.some(Boolean))return toast('Make a mark first.');
         const row={cells:cells.join(''),age:age(),date:today(),caption:root.querySelector('input').value.trim()||'Untitled'};
         set('drawings',[row,...get('drawings',[])].slice(0,24));set('art',true);
         event('picture','A new picture under the red magnet.');gallery();
-      },'pin'],group('The sketchbook',[['Fresh page','draw'],['Look through the drawings','gallery']])]);
+      },'pin'],group('Sketchbook',[['Fresh page','draw'],['Look through the drawings','gallery',null,'Your last 24 drawings']])],'crayons');
     const el=root.querySelector('canvas');el.style.touchAction='none';
     const {rect}=FarmArt.brush(el.getContext('2d')),paint=()=>picture(rect,cells);paint();
+    const undoButton=root.querySelector('[data-choice=undo]');
+    undoButton.disabled=true;
+    function remember(){
+      if(history.length===24)history.shift();
+      history.push(cells.slice());
+      undoButton.disabled=false;
+    }
+    function undo(){
+      if(finger!==null||!history.length)return;
+      cells=history.pop();paint();
+      undoButton.disabled=!history.length;
+    }
     const line=root.querySelector('.life-line');
     for(const i of [1,2,3,7,6,5,4,0]){
-      const swatch=document.createElement('button');swatch.type='button';swatch.style.cssText='flex:1 1 20px;min-width:20px;background:'+colors[i]+';border:1px solid #805343;color:#fff;padding:0';
+      const swatch=document.createElement('button');swatch.type='button';swatch.style.background=colors[i];
       swatch.setAttribute('aria-label',['Eraser','Black','Red','Orange','Purple','Blue','Green','Yellow'][i]);
-      swatch.onclick=()=>{color=i;for(const b of line.children)b.textContent='';swatch.textContent=i?'✓':'×';swatch.style.color=i?'white':'black';};
-      line.appendChild(swatch);if(i===color)swatch.click();
+      swatch.setAttribute('aria-pressed',String(i===color));
+      if(!i)swatch.textContent='Erase';
+      swatch.onclick=()=>{
+        color=i;
+        for(const b of line.children)b.setAttribute('aria-pressed',String(b===swatch));
+      };
+      line.appendChild(swatch);
     }
     function stroke(x,y,c,[a,b]){
       const count=Math.max(Math.abs(a-x),Math.abs(b-y),1);
@@ -37258,9 +37399,16 @@ window.FarmLulu=(()=>{
       const box=el.getBoundingClientRect(),x=Math.floor((ev.clientX-box.left)*48/box.width),y=Math.floor((ev.clientY-box.top)*32/box.height);
       stroke(x,y,color,prev||[x,y]);prev=[x,y];paint();
     }
-    el.onpointerdown=ev=>{el.setPointerCapture(ev.pointerId);prev=null;mark(ev);};
-    el.onpointermove=ev=>{if(prev)mark(ev);};
-    el.onlostpointercapture=el.onpointercancel=el.onpointerup=()=>{prev=null;};
+    el.onpointerdown=ev=>{
+      if(finger!==null||ev.button!==0)return;
+      finger=ev.pointerId;el.setPointerCapture(finger);prev=null;remember();mark(ev);
+    };
+    el.onpointermove=ev=>{if(ev.pointerId===finger)mark(ev);};
+    el.onlostpointercapture=el.onpointercancel=el.onpointerup=ev=>{
+      if(ev.pointerId!==finger)return;
+      finger=null;prev=null;
+      if(ev.type!=='pointerup')undo();
+    };
   }
   function gallery(i=0){
     const pages=get('drawings',[]),page=pages[i];
@@ -38453,12 +38601,13 @@ window.FarmChildWorld=(()=>{
     const lived=friends.filter(k=>stateOf(k).friend);
     const older=age()>=8;
     const root=show(older?'One small class':'Three little cubbies',canvas(144,70,'Three coat hooks, tiny coats, drawings and a train')+
-      text(older?'We kept in touch in the oddest ways.':'Ms. Rose unrolls the paper all the way down the hall. “They want to build a railway. I’m trying to find out where it goes.”'),[
+      text(older?'We kept in touch in the oddest ways.':'Ms. Rose unrolls a paper railway. “Where does it go?”'),[
       FarmABCTablets.entry(),
       FarmPage.group('Classmates',friends.map(k=>[k,()=>meet(k),k.toLowerCase(),stateOf(k).tea?'A friend of the family':stateOf(k).friend?'A note from '+roster[k].parent:roster[k].cue]),friends.join(' · ')),
       FarmPage.group('The railway',[lived.length&&['Run the paper railway',showTrain,'rail'],window.FarmPaperTrain?.entry?.()]),
       ['The workbench','lab','lab']
-    ]);
+    ],'cubbies');
+    FarmABCTablets.markEntry(root);
     animate(root,({rect:r,ellipse:e},n,d)=>{
       r(0,0,144,70,'#ad6650');r(3,2,138,65,'#edb56e');
       for(let i=0;i<3;i++){
@@ -45353,15 +45502,20 @@ window.FarmJing=(()=>{
     if(saved().again&&room!==court&&!saved().goodDay)keep({goodDay:true});
     say(line,[
       [saved().name?'Quiet Forest':'Your name?',who,'name'],
-      ['What are you studying?',major,'major'],
-      room==='town'&&['Where do you live?',home,'flat','Pear Tree Court · 2F'],
-      room===flat&&['What’s on the television?',tv,'tv'],
-      room===flat&&['Is that a ThinkPad?',()=>terminal(),'arch'],
-      !married()&&grown()&&['What’s your job?',job,'job'],
-      married()&&['Tell me about Eli',wedding,'eli'],
-      ['The glass bell',bell,'bell'],['What’s happening in the reading room?',seminar,'seminar'],
-      ['Who’s Doctor?',cat,'doctor'],['Your family',fujian,'family'],
-      ['The pear tree',notices,'court'],leave
+      FarmPage.group('Get to know Jing',[
+        ['What are you studying?',major,'major'],
+        !married()&&grown()&&['What’s your job?',job,'job'],
+        married()&&['Tell me about Eli',wedding,'eli'],
+        ['Who’s Doctor?',cat,'doctor'],['Your family',fujian,'family']
+      ]),
+      FarmPage.group('Around Pear Tree Court',[
+        room==='town'&&['Where do you live?',home,'flat','Pear Tree Court · 2F'],
+        room===flat&&FarmPage.group('In the apartment',[
+          ['What’s on the television?',tv,'tv'],['Is that a ThinkPad?',()=>terminal(),'arch']
+        ]),
+        ['The glass bell',bell,'bell'],['What’s happening in the reading room?',seminar,'seminar'],
+        ['The pear tree',notices,'court']
+      ]),leave
     ],age()+' · '+(age()===22?'Philosophy · Pear Tree Court':'Pear Tree Court'));
   }
   function cat(){
@@ -49808,13 +49962,13 @@ window.FarmRowPrint=(()=>{
       write({pages:[...fold,j]});instructions();
     };
     view('READ THIS FIRST · '+(i+1), 'A turtle waits for the picture of a bus to be finished.',[
-      'Debbie has left six pages on the counter. Seven if you count the one she tried to throw away.',
+      'Tap the next page to finish the bus. One page doesn’t belong.',
       '“'+ask+'”',hint
     ],[
       ...['An extra note','Passenger','Door','Ticket','READ THIS FIRST','Stop','Wheels']
-        .map((label,j)=>!fold.includes(j)&&[sheets[j][0]+' · '+label,()=>pick(j),'sheet'+j]),
+        .map((label,j)=>!fold.includes(j)&&[sheets[j][0]+' · '+label,()=>pick(j),'sheet'+j,'','instrument']),
       i>0&&['Take off the top sheet',()=>{write({pages:fold.slice(0,-1)});instructions();},'undo'],
-      ['Look through the paper',()=>instructions('On the underside you can just make out '+items[i]+'.'),'hint'],back
+      ['Show a hint',()=>instructions('On the underside you can just make out '+items[i]+'.'),'hint'],back
     ],a=>print(a,i,0,tones[station().paint??4]));
   }
   function bind(){
@@ -49876,8 +50030,8 @@ window.FarmRowPrint=(()=>{
     view('On the sill','Five little cans of paint, a wet brush and a strip of color drying on a card.',[
       'Breezy has written “Will this set in direct sunlight?” on five little cans of paint.',
       'Under that, “How do you say syrup?”',
-      'The color drying on the card is '+paint[current].toLowerCase()+'.'
-    ],[...paint.map((s,i)=>[s+(i===current?' ✓':''),()=>{record({paint:i});paintbox();},'color'+i]),
+      'Tap a color to paint the card. It’s '+paint[current].toLowerCase()+' now.'
+    ],[...paint.map((s,i)=>[s+(i===current?' ✓':''),()=>{record({paint:i});paintbox();},'color'+i,'','instrument']),
       ['Take the card to the booth',booth,'radio'],['Print the little book',instructions,'book'],back],(a,n)=>{
       a.r(0,0,176,86,sky);a.e(104,17,12,12,gold);a.r(0,34,176,52,wood);
       a.box(14,5,63,42,paper,ink);a.r(18,10,54,30,tone(current));a.r(25,14,3,30,tone(current));
@@ -56767,7 +56921,7 @@ window.FarmSignal=(()=>{
       ['madeleine',wrong?'That’s the other end of town. Just try again. It’s a bell.':'The line to the market has the low bell. Strand gets the middle one. High for the water.'],
       ...set.map((v,j)=>(j<i?'✓ ':j===i?'→ ':'')+v[1])
     ],[
-      ...bellsAt.map((s,j)=>[s,()=>press(j),'bell'+j]),
+      ...bellsAt.map((s,j)=>[s,()=>press(j),'bell'+j,'','instrument']),
       !FarmScore.inspect().enabled&&['Turn music on',()=>{FarmScore.listenHere();dispatch(round,notes,wrong);},'listen'],
       ['What did I get right?',()=>dispatch(round,notes),'check'],back
     ],(a,n)=>desk(a,n,set.length,notes,wrong),97);
@@ -56783,7 +56937,7 @@ window.FarmSignal=(()=>{
       'Tap a bell to change its note. The driver will hear this one all the way down the line.'
     ],[
       ['Listen to all four',play,'play'],
-      ...q.map((p,j)=>['Bell '+(j+1)+' · '+['do','mi','sol','la','do ↑'][p],()=>ring(j),'pitch'+j]),
+      ...q.map((p,j)=>['Bell '+(j+1)+' · '+['do','mi','sol','la','do ↑'][p],()=>ring(j),'pitch'+j,'','instrument']),
       ['Call her down',()=>{save('madeleine',{ring:q});FarmScore.phrase(q,false);story('Last person out',[
         'There’s a loud series of clatters from the stairs.',
         ['madeleine','Was I supposed to get my chair? Everybody else brought their chair.']
@@ -57060,17 +57214,21 @@ window.FarmFootlights=(()=>{
       pair?'She runs and she waits. The music goes on being music over the bit where she waits.':
         'Exactly the same four movements. Try a different record.'
     ]:[['kara','Give me four things to do. “Wait” counts. I’m very serious about that one.']];
+    const play=!FarmScore.inspect().enabled&&['Listen · turn music on',()=>{FarmScore.listenHere();write(seq,r,held);},'play'];
+    const edit=[seq.length&&['Change the last step',()=>write(seq.slice(0,-1),r),'undo'],
+      seq.length&&['Start fresh',()=>write(),'redo']];
     const opts=full?[
-      ...records.map(([song],j)=>j!==r&&[song,()=>write(seq,j),'record'+j]),
       ['Put it in the play',()=>show(seq,r),'keep'],
-      ['Study a single count',()=>write(seq,r,(held+1)%4),'frame'],
-      held>=0&&['Start the record again',()=>write(seq,r),'run']
-    ]:moves.map((s,j)=>[s,()=>write([...seq,j],r),'step'+j]);
-    panel(title,'Elsa performs the steps under a spotlight. '+seq.map(j=>moves[j]).join(', '),lines,[
-      ...opts,!FarmScore.inspect().enabled&&['Listen · turn music on',()=>{FarmScore.listenHere();write(seq,r,held);},'play'],
-      seq.length&&['Change the last step',()=>write(seq.slice(0,-1),r),'undo'],
-      seq.length&&['Start fresh',()=>write(),'redo'],back
-    ],(a,n)=>stage(a,n,seq,r,held),100,records[r][1]);
+      FarmPage.group('Change the music',[
+        ...records.map(([song],j)=>j!==r&&[song,()=>write(seq,j),'record'+j]),play
+      ]),
+      FarmPage.group('Watch or change the steps',[
+        ['Study a single count',()=>write(seq,r,(held+1)%4),'frame'],
+        held>=0&&['Start the record again',()=>write(seq,r),'run'],...edit
+      ]),back
+    ]:[...moves.map((s,j)=>[s,()=>write([...seq,j],r),'step'+j,'','instrument']),play,...edit,back];
+    panel(title,'Elsa performs the steps under a spotlight. '+seq.map(j=>moves[j]).join(', '),lines,opts,
+      (a,n)=>stage(a,n,seq,r,held),100,records[r][1]);
   }
   function show(seq,r){
     const old=book('kara').dance||[];
@@ -57123,8 +57281,11 @@ window.FarmFootlights=(()=>{
     panel('The contact sheet','Nine portraits in three rows.',[
       ['rachel','Everybody said one thing. Pick one of the faces to take out. You get to keep the sentence.']
     ],[
-      ...Array.from({length:9},(_,j)=>[(j+1)+' · '+name(faces[id(j)]),()=>takeOut(rotation,id(j)),'take'+j,said[id(j)]]),
-      ['Try a new arrangement',()=>contact((rotation+5)%9),'spin'],back
+      ...['Top row','Middle row','Bottom row'].map((row,i)=>FarmPage.group(row,[0,1,2].map(col=>{
+        const j=3*i+col;
+        return [(j+1)+' · '+name(faces[id(j)]),()=>takeOut(rotation,id(j)),'take'+j,said[id(j)]];
+      }),[0,1,2].map(col=>name(faces[id(3*i+col)])).join(' · '))),
+      FarmPage.group('More options',[['Try a new arrangement',()=>contact((rotation+5)%9),'spin'],back])
     ],(a,n,d)=>sheet(a,d,rotation));
   }
   function takeOut(rotation,id){
@@ -57348,7 +57509,7 @@ window.FarmStairs=(()=>{
       stop?line:'You’re on '+n+'. '+(guess?'You picked '+guess+'.':'You can try it one step at a time.'),
       stop&&a===4&&b===6?'“I thought it had to be twenty-four. Twelve works. I can do it again and then I get twenty-four.”':''
     ].filter(Boolean),[
-      ...(!n&&!guess?[meet,Math.min(24,meet+a),Math.max(a,b)].sort((j,k)=>j-k).map(m=>['Step '+m,()=>stairs(v,n,m),'guess'+m]):[]),
+      ...(!n&&!guess?[meet,Math.min(24,meet+a),Math.max(a,b)].sort((j,k)=>j-k).map(m=>['Step '+m,()=>stairs(v,n,m),'guess'+m,'','instrument']):[]),
       !stop&&['Walk one step',()=>advance(true),'one'],
       !stop&&['Next sound',()=>advance(false),'next'],
       stop&&['Change the spacing',()=>stairs((v+1)%offsets.length),'change'],
@@ -61790,7 +61951,7 @@ window.FarmNoonArt=(()=>{
    replayed even when everyone has gone home for the night. */
 'use strict';
 window.FarmNoon=(()=>{
-  const {get,set,show,open,text,fine,canvas,animate,event}=FarmPage;
+  const {get,set,show,open,text,fine,canvas,animate,event,group}=FarmPage;
   const C=FarmCallClock;
   const read=()=>get('westArcade',{});
   const change=part=>set('westArcade',{...read(),...part});
@@ -61886,10 +62047,14 @@ window.FarmNoon=(()=>{
     const stamp=v=>C.date(v.n)+' · '+C.display(v.n)+' · Visit in time';
     panel(name(k),[id?label(id)+' · '+t.label:'Off campus for now.',book(k).done||cast[k][9]],[
       id?['Say hi',()=>visit(k),'visit']:['Catch up next time',()=>visit(k,s),'visit',stamp(s)],
-      window.FarmFlats?.offer?.(k),window.FarmAlong?.offer?.(k),window.FarmWires?.offer?.(k),
-      ['Meet at '+label(base(k)),()=>visit(k,work),'work',stamp(work)],
-      ['Look around '+label(base(k)),go(base(k)),'walk'],['Office hours',directory,'directory'],
-      t.preview&&['Return to the present',FarmDay.present,'present'],bye]);
+      group('Make plans',[
+        ['Meet at '+label(base(k)),()=>visit(k,work),'work',stamp(work)],
+        window.FarmFlats?.offer?.(k),window.FarmAlong?.offer?.(k),window.FarmWires?.offer?.(k)
+      ]),
+      group('Around campus',[
+        ['Look around '+label(base(k)),go(base(k)),'walk'],['Office hours',directory,'directory'],
+        t.preview&&['Return to the present',FarmDay.present,'present']
+      ]),bye]);
   }
   function directory(){
     const t=FarmDay.time();
@@ -61954,10 +62119,16 @@ window.FarmNoon=(()=>{
     const pair=section(base(k)).pair?.(k,here(id));
     const line=following?next:lines[n%lines.length];
     panel(name(k),[[k,typeof line==='function'?line():line]],[
-      pair&&[pair[0],pair[1],'pair'],[title,question,'talk'],[other,ask,'more'],
-      ['The lunch walk',()=>FarmNoonBell.start(),'bell'],
-      window.FarmFlats?.offer?.(k),window.FarmAlong?.offer?.(k),window.FarmWires?.offer?.(k),window.FarmDayOff?.invite?.(k),window.FarmSkyTown?.offer?.(k),
-      ['What time are you here?',()=>find(k),'find'],bye
+      [title,question,'talk'],
+      group('Stay and talk',[
+        [other,ask,'more'],pair&&[pair[0],pair[1],'pair'],
+        ['What time are you here?',()=>find(k),'find'],window.FarmWires?.offer?.(k)
+      ]),
+      group('Make plans',[
+        ['The lunch walk',()=>FarmNoonBell.start(),'bell'],
+        window.FarmFlats?.offer?.(k),window.FarmAlong?.offer?.(k),
+        group('A day out',[window.FarmDayOff?.invite?.(k),window.FarmSkyTown?.offer?.(k)])
+      ]),bye
     ]);
   }
   function use(t){
@@ -95000,9 +95171,9 @@ window.FarmFlatDoor=(()=>{
     const v=L.situation(k),n=group(k),ok=v==='home',sleep=v==='quiet';
     page(name(k)+' · '+rooms[k][0],[
       ok?'There’s light under the door.':sleep?'Lights out. The doorbell has a little knitted hat on.':'A note is tucked into the window.',
-      !ok?'There’s an invitation for another hour. Play that visit here and the rest of town stays on its own clock.':''
+      !ok?'You can visit when '+name(k)+' is home. The clock stays the same everywhere else.':''
     ],[
-      [ok?'Knock':'Visit in the invited hour',()=>L.visit(k),'enter',ok?name(k)+' is in':'Leaves the farm clock alone'],
+      [ok?'Knock':'Visit when they’re home',()=>L.visit(k),'enter',ok?name(k)+' is in':''],
       FarmFlatParcel.deliver(k),['Find '+name(k)+' in town',()=>L.find(k),'find'],porch(n),
       [courts[n][0]+' · All doors',()=>directory(n),'directory'],book,now,leave
     ],outside(n));
@@ -125897,7 +126068,7 @@ window.FarmMallShops=(()=>{
       return show('Round '+level+' of 7',text('You got it! Next time there’s one more light.'),[
         ['Next round',()=>arcade(seq),'next'],finish]);
     }
-    const demo=index<0,colors=[red,gold,foam];
+    const demo=index<0,colors=['#ff7880',gold,foam];
     if(demo&&!retry)seq=[...seq,Math.floor(Math.random()*3)];
     const choose=k=>{
       if(k===seq[index])return arcade(seq,index+1);
@@ -125906,11 +126077,15 @@ window.FarmMallShops=(()=>{
     };
     const rows=demo?[['Hide and play',()=>arcade(seq,0),'ready']]:['1 · Red','2 · Gold','3 · Mint'].map((name,k)=>[name,()=>choose(k),'pad-'+k]);
     const root=show(label('games').name,canvas(166,45,'Arcade light sequence')+
-      text(demo?(seq.length===1?'Remember this number. Tap it once it’s hidden.':'Remember these numbers from left to right.'):
-        seq.length===1?'Tap the number you saw.':'Tap the numbers in order · '+(index+1)+' of '+seq.length)+
-      fine('Round '+seq.length+' of 7 · Best '+best+' · Free play'),[...rows,finish]);
+      text(demo?(seq.length===1?'Remember this number.':'Remember these numbers from left to right.'):
+        seq.length===1?'Tap the number you saw.':'Tap in order · '+(index+1)+' of '+seq.length)+
+      fine('Round '+seq.length+' of 7'+(best?' · Best '+best:'')),[...rows,finish],'arcade');
+    if(!demo)root.querySelectorAll('[data-choice^=pad-]').forEach((pad,i)=>{
+      pad.style.setProperty('--light',colors[i]);
+    });
     const a=FarmPlacesArt.kit(root.querySelector('canvas'));
-    if(demo)a.d.canvas.setAttribute('aria-label','Light sequence '+seq.map(k=>k+1).join(' '));
+    a.d.canvas.setAttribute('aria-label',demo?'Light sequence '+seq.map(k=>k+1).join(' '):
+      index?'So far '+seq.slice(0,index).map(k=>k+1).join(' '):'Numbers hidden');
     a.r(0,0,166,45,ink);
     seq.forEach((k,j)=>{
       const x=83+(j-(seq.length-1)/2)*22,visible=demo||j<index;
@@ -130468,9 +130643,14 @@ window.FarmABCTablets=(()=>{
     };
   }
   function entry(){
-    return ['ABC House',()=>{closeModal();window.ABCHouse.open();},'abc-house','Trace, count carrots, find pictures and match twins.'];
+    return ['ABC House',()=>{closeModal();window.ABCHouse.open();},'abc-house','Trace, count and match'];
   }
-  return {place,makeStamp,entry};
+  function markEntry(root){
+    const icon=makeStamp();
+    icon.setAttribute('aria-hidden','true');
+    root.querySelector('[data-choice=abc-house]').prepend(icon);
+  }
+  return {place,makeStamp,entry,markEntry};
 })();
 
 ;
@@ -131010,11 +131190,11 @@ window.FarmGame=(()=>{
     Object.assign(player,{x:target.x,y:target.y-21,face:'down'});
     placePlayer();centerCamera();updateNear();updateHud();paint();
   }
-  function visitPlace(id){
+  function visitPlace(id,arriveAt){
     if(!playing||(!elsewhere(id)&&!townMaps.includes(id)))return;
     if(modal.open)closeModal();
     if(townMaps.includes(id))houseId=null;
-    changeArea({to:id});
+    changeArea({to:id,arriveAt});
   }
   function sourceMap(){
     return currentHouse?FarmDay.homeKind(currentHouse,model.profile):'';
@@ -131035,7 +131215,7 @@ window.FarmGame=(()=>{
     const previous=time;
     time=FarmNight.timeFor(model);FarmOutings.clockChanged(previous,time);
     scene='inside';area=target.to;gateUntil=clock+.45;statusMessage='';
-    rebuild({from,doorId:target.id});FarmCards.check(area,time);paint();
+    rebuild({from,doorId:target.id,arriveAt:target.arriveAt});FarmCards.check(area,time);paint();
   }
   function workOrRest(t){
     if(FarmYears.future()&&t.kind==='bed')return FarmPage.scene('The middle of the bed','The spot in the middle is still a little lower than the other two.',[['Find my room','growing'],['Put the quilt back',closeModal]]);
@@ -131295,7 +131475,7 @@ window.FarmGame=(()=>{
     }
     updateHud();paint();
   }
-  function rebuild({from,previous,doorId}={}){
+  function rebuild({from,previous,doorId,arriveAt}={}){
     if(sitting)standUp(false);
     sharedHousehold();
     currentHouse=model.houses.find(h=>h.id===houseId)||null;
@@ -131357,7 +131537,8 @@ window.FarmGame=(()=>{
       bounds=map.bounds;
       for(const b of map.blocks)addBlock(b.key,b.x,b.y,b.w,b.h);
       if(from){
-        const arrival=map.targets.find(t=>from==='parents'&&t.to==='family-nc'||t.to===from&&t.id===doorId)?.arrival||map.targets.find(t=>t.to===from)?.arrival||map.spawn;
+        const landmark=arriveAt&&map.targets.find(t=>t.id===arriveAt);
+        const arrival=landmark||map.targets.find(t=>from==='parents'&&t.to==='family-nc'||t.to===from&&t.id===doorId)?.arrival||map.targets.find(t=>t.to===from)?.arrival||map.spawn;
         Object.assign(player,{x:arrival.x,y:arrival.y,face:from==='outside'&&area==='town'?'right':from==='outside'?'up':'down'});
       }
       phone=map.targets.find(t=>t.kind==='phone')||null;
@@ -131688,11 +131869,19 @@ window.FarmGame=(()=>{
     return 0;
   }
   function porchStart(host,friend){
-    const beside=()=>{
-      if(sharedPlace()!==friend.place||dist(player,friend)>17)return;
-      for(const [dx,dy] of [[22,0],[-22,0],[18,-10],[-18,-10],[0,-27]]){
+    const beside=(reserveEntry=false)=>{
+      const place=sharedPlace();
+      const nearby=visibleActors().filter(a=>a.online);
+      if(friend?.place===place)nearby.push(friend);
+      if(!reserveEntry&&!nearby.some(a=>dist(player,a)<=17))return;
+      // Guests can arrive before the organizer or at the same time. Give
+      // each family member a different first choice and check everyone here.
+      const spots=[[22,0],[-22,0],[0,-27],[22,-27],[-22,-27],[44,0],[-44,0]];
+      const first=FarmLife.role==='ramya'?1:FarmLife.role==='luna'?2:0;
+      for(let i=0;i<spots.length;i++){
+        const [dx,dy]=spots[(first+i)%spots.length];
         const x=player.x+dx,y=player.y+dy;
-        if(!passable(x,y)||dist({x,y},friend)<18)continue;
+        if(!passable(x,y)||nearby.some(a=>dist({x,y},a)<18))continue;
         Object.assign(player,{x,y,face:dx>0?'left':dx<0?'right':'down'});
         centerCamera();updateNear();paint();break;
       }
@@ -131701,8 +131890,7 @@ window.FarmGame=(()=>{
     // Leave room beside the door even before the first position arrives.
     if(scene!=='outside'){
       if(!host&&area==='parents'&&!FarmDay.time().preview){
-        friend??={place:sharedPlace(),x:player.x,y:player.y};
-        beside();
+        beside(true);
       }
       return;
     }
@@ -131723,6 +131911,7 @@ window.FarmGame=(()=>{
     }
     const x=host?-14:14;
     if(passable(x,129))Object.assign(player,{x,face:host?'right':'left'});
+    beside();
   }
   // A local routine keeps its place offstage while the other player is
   // online. Reactions, conversations and collision checks only see the
@@ -131870,6 +132059,7 @@ window.FarmGame=(()=>{
       character(d,p,person,actor,false,tick/4);
     },memory);
   }
+  const contactCard=t=>t.kind==='person'&&!t.species&&!t.online&&!t.snapshot&&!model.visiting&&FarmYard.selected==='card';
   function interact(t,local=false){
     if(t.kind==='seeds')return pickSeeds(t);
     if(t.abcTablet){
@@ -131891,7 +132081,7 @@ window.FarmGame=(()=>{
       if(FarmHands.physical(k)&&FarmYard.needs(t)===k)return swing(t);
       return FarmYard.use(t);
     }
-    if(t.kind==='person'&&!t.species&&!model.visiting&&FarmYard.selected==='card')
+    if(contactCard(t))
       return FarmCards.exchange(t.person,area,time);
     if(!local&&t.kind==='person'&&t.role&&FarmTogether.partner(t.role)){
       return FarmPage.show(t.person.name,FarmPage.portrait(t.role),[
@@ -131985,11 +132175,13 @@ window.FarmGame=(()=>{
     ui.labels.hidden=!!sitting?.asleep;
     let name='Look',hint='';
     if(sitting?.asleep){name='Stir';hint='B to stand';}
-    else if(sitting){name=sitting.kind==='meal'?'Tray':sitting.kind==='work'?'Laptop':sitting.kind==='swing'?'Hop off':area?.startsWith('parents')?'Stand':'Watch TV';hint='B to stand';}
+    else if(sitting){name=sitting.kind==='meal'?'My tray':sitting.kind==='work'?'Open laptop':sitting.kind==='swing'?'Hop off':area?.startsWith('parents')?'Stand':'Watch TV';hint='B to stand';}
     else if(selected){name='Walk to';hint=destinationName(selected);}
     else if(near){
       name=near.verb||(near.enter?'Enter':{seeds:'Collect',sign:'Read',door:'Enter',exit:'Leave',person:near.asleep?'Check on':near.species?'Greet':'Talk',phone:'Use phone',portal:'Go',meal:'Sit',work:'Plug in',swing:'Ride',look:near.abcTablet?'Play':near.id==='aquarium'?'Feed':near.id==='car'?'Lights':near.id==='scale'?'Step on':['fan','shower','jacuzzi'].includes(near.id)?'Switch':'Look',bed:'Get in'}[near.kind]);
       if(near.kind==='yard')name=FarmYard.action(near);
+      if(contactCard(near))name='Contact card';
+      if(near.deskBook)name='Read';
       hint=destinationName(near);
     }
     const label=hint?(hint.endsWith(name)?hint:name+' · '+hint):name;
@@ -132000,7 +132192,11 @@ window.FarmGame=(()=>{
     const prompt=selected?'A  Walk':sitting?'A  '+name:near&&action?'A  '+action:'';
     if(ui.prompt.textContent!==prompt)ui.prompt.textContent=prompt;
     const caption=statusMessage&&clock<statusUntil?statusMessage:selected?label:'';
-    if(caption!==lastHint){ui.context.textContent=caption;ui.context.hidden=!caption;lastHint=caption;}
+    if(caption!==lastHint){
+      // Keep a new message off the player's head at bottom-edge doorways.
+      ui.context.classList.toggle('above',!!caption&&player.y-camera.y>height*.60);
+      ui.context.textContent=caption;ui.context.hidden=!caption;lastHint=caption;
+    }
     window.FarmYard?.hud(scene,near);
   }
   function groundClear(x,y,rx,ry,ignoreYardId){
@@ -132933,7 +133129,7 @@ window.FarmGame=(()=>{
     sprites.sort((a,b)=>a.y-b.y).forEach(s=>s.draw());
     return true;
   }
-  return {joinTrail,localTrail,landBeside,roomPlan,porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
+  return {joinTrail,localTrail,landBeside,roomPlan,roomAt:(x,y)=>map?.roomAt?.(x,y),porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();
 
 ;
@@ -133541,7 +133737,8 @@ window.FarmCartography=(()=>{
     const gates=[city.left,'airport',city.right];
     const entries=doors.map((door,i)=>{
       const id=gates[i]==='family-nc'?'neighbor-street':gates[i],place=w.byId.get(id);
-      const name=i===1?(city.id==='boone'?'CLT coach':city.code+' Airport'):
+      const name=i===1?(city.id==='boone'?'Airport bus':city.code+' Airport'):
+        city.id==='boone'&&i===2?'Duck Pond':
         gates[i]==='family-nc'?'Family St':place?.label||[city.l,'',city.r][i];
       return {...door,kind:'gate',id,name,title:place?.title||name};
     });
@@ -138391,17 +138588,25 @@ window.FarmLift=(()=>{
   }
   function visit(f){
     const s=read(),d=D().floors[f],same=s.begun&&stage()===f;
+    const samePerson=name(2*f)===name(2*f+1);
+    const who=i=>name(i)+(samePerson?' at '+info(i)[2]:'');
     page(d.name,card('pair',{f},128),[
       same?hook(s):'Both doors are open on this landing. You can go back and forth between the two minutes.'
     ],[
       same&&['Pick up the move',resume,'move'],
-      ...[0,1].map(v=>{const i=2*f+v,q=info(i);return [q[0],()=>go(room(i)),'side'+v,q[1]+' · '+q[4]];}),
-      ...[0,1].map(v=>{const i=2*f+v;return ['A minute with '+name(i),()=>talk(i),'meet'+v,info(i)[4]];}),
-      ['A gap between the doors',()=>go(iso(f)),'between',d.room],
-      f===7&&['The crank at the gym door',()=>FarmLiftChairs.hall(),'chairs','Two rails at once'],
-      ['Look in the drawer',()=>pads(f),'pads',d.item],
-      ['Practice the turns',()=>rack(f),'rail'],['Try the lift',()=>W().start(f,true),'winch'],
-      ['All the doors',directory,'pass'],close
+      FarmPage.group('Explore this landing',[
+        ...[0,1].map(v=>{const i=2*f+v,q=info(i);return [q[0],()=>go(room(i)),'side'+v,q[1]+' · '+q[4]];}),
+        ['A gap between the doors',()=>go(iso(f)),'between',d.room],
+        ['All the doors',directory,'pass']
+      ],info(2*f)[0]+' · '+info(2*f+1)[0]),
+      FarmPage.group('Stop for a chat',[0,1].map(v=>{
+        const i=2*f+v;return ['A minute with '+who(i),()=>talk(i),'meet'+v,info(i)[4]];
+      }),who(2*f)+' · '+who(2*f+1)),
+      FarmPage.group('Practice the move',[
+        ['Practice the turns',()=>rack(f),'rail'],['Try the lift',()=>W().start(f,true),'winch'],
+        f===7&&['The crank at the gym door',()=>FarmLiftChairs.hall(),'chairs','Two rails at once'],
+        ['Look in the drawer',()=>pads(f),'pads',d.item]
+      ]),close
     ],'Landing '+(f+1)+' · On three','upright',162);
   }
   function rack(f=0){
@@ -151516,10 +151721,12 @@ window.FarmKit=(()=>{
   }
   function system(panel,t){
     switcher(panel,'pad','Action button side','pad',choices.pad);
-    switcher(panel,'calendar','Calendar','calendar',['P.A.','old'],
+    switcher(panel,'calendar','Show the year as','calendar',['P.A.','old'],
       ()=>FarmLife.get('oldCalendar',false)?'old':'P.A.',()=>{
         FarmFamilyHistory.toggle();FarmFamilyHistory.counter(document.getElementById('farm-era'),t);
       });
+    const years=FarmFamilyHistory.yearLabels(t);
+    for(const b of panel.querySelectorAll('[data-option=calendar]'))b.textContent=years[b.dataset.value];
     if(window.FarmNameless?.active){panel.append(action('System',()=>FarmSystem.open(),'system','system'));return;}
     panel.append(action('System & permissions',()=>FarmSystem.open(),'system','system'));
     actions(panel,action('Updates',()=>FarmUpdates.open(),'updates','star'),
@@ -157072,7 +157279,7 @@ window.FarmWalks=(()=>{
     const page=FarmPage.show(view.name,FarmPage.canvas(210,92,look.label)+
       FarmPage.text(t.night&&look.night||look.line),[
         window.FarmVideos?.offer(c),['Stay here',closeModal,'linger'],row('Walk into '+c.name,'town','walk-town'),
-        row(c.id==='boone'?'To the Charlotte coach':'Back to '+c.code,'exit','walk-out')]);
+        row(c.id==='boone'?'Bus to Charlotte airport':'Walk to the airport','exit','walk-out')]);
     const d=page.querySelector('canvas').getContext('2d');
     d.imageSmoothingEnabled=false;
     view.animate?.(FarmArt.brush(view.a.d),1);
@@ -157083,13 +157290,14 @@ window.FarmWalks=(()=>{
     const {r,e,text,box}=a,ink='#3d2634',cream='#fff4c3',gold='#ffcb65';
     const spawn={x:57,y:151},targets=[];
     for(const [x,dx,id,to,title,label] of [
-      [25,-1,'exit','airport',c.id==='boone'?'COACH':c.code,c.id==='boone'?'Coach to CLT':'Back to '+c.code+' airport'],
+      [25,-1,'exit','airport',c.id==='boone'?'BUS':'AIRPORT',c.id==='boone'?'Bus to Charlotte airport':c.code+' airport'],
       [255,1,'town','crossroads','TOWN',c.name+' · walk into town']]){
       const col=dx<0?'#285472':'#275c52';
       e(x,151,9,2,'#3b273752');r(x-2,133,5,18,ink);r(x-1,136,2,14,'#ca874d');
-      box(x-18,126,37,15,col,ink,gold);text(x-dx*4,131,title,cream);
-      for(let j=0;j<5;j++)r(x+dx*(15-j),133-j,1,1+2*j,gold);
+      box(x-21,126,43,15,col,ink,gold);text(x-dx*4,131,title,cream);
+      for(let j=0;j<5;j++)r(x+dx*(18-j),133-j,1,1+2*j,gold);
       targets.push({kind:'portal',townLink:true,id,to,label,x,y:151,dir:dx<0?'left':'right',
+        verb:dx>0?'Walk into town':c.id==='boone'?'Take the bus':'Go to airport',
         arrival:dx<0?spawn:{x:223,y:151},hitbox:{x:x-23,y:119,w:46,h:46}});
     }
     targets.push({kind:'look',townRoads:true,id:'view',x:look.x,y:look.y,label:look.label,
@@ -157712,7 +157920,7 @@ window.FarmTowns=(()=>{
     else if(t.to==='airport')airport();
     else if(t.to==='outside')FarmGame.lane();
     else if(t.to==='crossroads')walk();
-    else if(t.to)FarmGame.visitPlace(t.to);
+    else if(t.to)FarmGame.visitPlace(t.to,t.arriveAt);
   }
   function make(k,t){
     if(k==='airport')return FarmFlights.map(t);
@@ -157723,13 +157931,15 @@ window.FarmTowns=(()=>{
     const {move,blocks,doors}=FarmJunction.square(brush,c,t,adjacent,spawn);
     const shade='#46233a',cream='#fff3be',navy='#27455a';
     const targets=[];
-    const labels=[[c.left,c.l],['airport',c.id==='boone'?'Charlotte airport bus':'Airport · '+c.code,'town-walk'],[c.right,c.r]];
+    const labels=[[c.left,c.l],['airport',c.id==='boone'?'Charlotte airport bus':'Airport · '+c.code,'town-walk'],
+      c.id==='boone'?['duck-pond','Duck Pond','boone']:[c.right,c.r]];
     for(const [i,{x,y}] of doors.entries()){
       const [id,label,to=id]=labels[i],wide=i===1?31:41;
       blocks.push({key:id,x:x-wide,y:y-47,w:wide*2,h:41});
       targets.push({kind:'portal',townLink:true,to,id,label,x,y,dir:'up',arrival:{x,y:y+16},
         hitbox:{x:x-wide,y:y-72,w:wide*2,h:75}});
-      if(i===1)targets.at(-1).verb=c.id==='boone'?'Take the bus':'Walk to airport';
+      if(i===1)targets.at(-1).verb=c.id==='boone'?'Walk to bus':'Walk to airport';
+      if(id==='duck-pond')targets.at(-1).arriveAt='pond';
     }
     // The portal stays on the trail, so a straight walk always works.
     // Its board has its own hit area on the grass beside the trail.
@@ -158840,10 +159050,10 @@ window.FarmFlights=(()=>{
     const blocks=[],block=(key,x,y,w,h)=>blocks.push({key,x,y,w,h});
     const spawn={x:120,y:163};
     const targets=[
-      {kind:'portal',id:'exit',label:at.name+' · walk into town',dir:'down',to:'town-walk',
+      {kind:'portal',id:'exit',verb:'Walk into town',label:at.name+' · walk into town',dir:'down',to:'town-walk',
         x:120,y:200,arrival:spawn,hitbox:{x:92,y:181,w:56,h:30}},
-      {kind:'look',flights:true,id:'tickets',label:'Tickets',x:51,y:113,hitbox:{x:13,y:49,w:79,h:60}},
-      {kind:'look',flights:true,id:'board',label:'Gate 1 · board here',x:185,y:113,hitbox:{x:152,y:47,w:67,h:62}}
+      {kind:'look',flights:true,id:'tickets',verb:'Tickets',label:'Tickets',x:51,y:113,hitbox:{x:13,y:49,w:79,h:60}},
+      {kind:'look',flights:true,id:'board',verb:'Gate 1',label:'Gate 1 · board here',x:185,y:113,hitbox:{x:152,y:47,w:67,h:62}}
     ];
     a.horizon(61,night);
     const snow=at.id==='edmonton'&&(t.month>=10||t.month<4);
@@ -159362,7 +159572,7 @@ window.FarmTogether=(()=>{
     }else enter();
     update(msg);FarmWorld.resume(localId(state),state.as);
     if(!fromPair&&!info.restoring)FarmGame.porchStart(info.owner,live);
-    FarmGame.note('Family world · '+title(state.as),4);
+    if(!info.restoring)FarmGame.note('You’re '+title(state.as),2.5);
     flush();
   }
   function familyLeave(send=true){
@@ -159603,13 +159813,18 @@ window.FarmTogether=(()=>{
     showCode(root);
   }
   async function copy(s){
+    const owner=panel;
+    owner?.querySelector('[data-manual-copy]')?.remove();
     try{
       if(post?.copy)post.copy(s);
       else await navigator.clipboard.writeText(s);
-      hint('Copied.');
+      if(owner===panel)hint('Copied.');
     }catch{
+      if(!owner?.isConnected||owner!==panel)return;
       const field=document.createElement('textarea');field.readOnly=true;field.value=s;field.className='porch-box';
-      panel.prepend(field);field.select();
+      field.dataset.manualCopy='';field.setAttribute('aria-label','Text to copy');
+      owner.querySelector('.porch-hint').before(field);field.focus();field.select();
+      hint('Couldn’t copy. Select the text above and choose Copy.');
     }
   }
   async function share(message,url=base){
@@ -161467,16 +161682,34 @@ window.FarmTrust=(()=>{
     }else if(window.PorchNative?.draft)PorchNative.draft(contact,line);
     else location.href='sms:'+contact+(/iPad|iPhone/.test(navigator.userAgent)?'&':'?')+'body='+encodeURIComponent(line);
   }
-  function copy(field){
+  async function copy(field,success='Copied.'){
+    field.parentElement.querySelector('[data-copy-success]')?.remove();
     field.select();
-    if(window.PorchNative?.copy)PorchNative.copy(field.value);
-    else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(field.value).catch(()=>field.select());
-    else document.execCommand('copy');
+    try{
+      if(window.PorchNative?.copy)PorchNative.copy(field.value);
+      else if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(field.value);
+      else if(!document.execCommand('copy'))throw Error();
+    }catch{
+      if(!field.isConnected)return false;
+      const help=field.parentElement.querySelector('[data-copy-help]')||document.createElement('small');
+      help.dataset.copyHelp='';help.className='life-note';help.setAttribute('role','status');
+      help.textContent='Couldn’t copy. Select the text above and choose Copy.';
+      field.after(help);field.focus();field.select();help.scrollIntoView({block:'nearest'});
+      return false;
+    }
+    if(!field.isConnected)return false;
+    field.parentElement.querySelector('[data-copy-help]')?.remove();
+    // The global toast sits behind the open dialog.
+    const note=document.createElement('small');
+    note.dataset.copySuccess='';note.className='life-note';note.setAttribute('role','status');
+    field.after(note);note.textContent=success;
+    setTimeout(()=>note.remove(),2500);
+    return true;
   }
   function draft(row){
     const email=row.contact.includes('@');
-    const message='Ancestral · Invitation for '+row.name+'. Open this link or paste this message into Phone → Invite → Enter code. '+
-      base+'#join='+row.ticket+'\nReply in this conversation to verify your address. Please don’t forward this invitation.';
+    const message='Ancestral · Invitation for '+row.name+'. Open this link or paste it on the Enter code screen in Ancestral.\n'+
+      base+'#join='+row.ticket+'\nTap Request access, then send the reply link back here. Please don’t forward this invitation.';
     const page=sheet('Invite '+row.name,text('To '+row.contact)+fine('Review and send this invitation yourself. It expires '+new Date(row.until).toLocaleString()+'.')+
       '<textarea aria-label="Invitation text" readonly class="porch-box" rows="5"></textarea>',[
         [email?'Open email':'Open Messages',()=>compose(row.contact,message),'keys-text'],
@@ -161616,7 +161849,7 @@ window.FarmTrust=(()=>{
   }
   function paste(initial=''){
     const first=!FarmFamilyKeys.authorized();
-    const root=sheet('Enter code',(first?text('Ask a player for a code from Phone → Invite.'):'')+
+    const root=sheet('Enter code',(first?text('Ask a friend to open Invite in Ancestral.'):'')+
       '<textarea class="porch-box invite-entry" rows="1" inputmode="numeric" autocomplete="off" autocapitalize="off" enterkeyhint="go" spellcheck="false" placeholder="6-digit code" aria-label="Invitation or reply" aria-describedby="invite-help"></textarea>'+
       '<small id="invite-help" class="life-note">'+(first?'Or paste your invite link.':'Or paste an invite link or reply.')+'</small>',[
         ['Continue',submit,'keys-read'],
@@ -161667,8 +161900,8 @@ window.FarmTrust=(()=>{
     return root;
   }
   function request(ticket){
-    const root=sheet('Join Ancestral',text('Ask the person who invited you to link this installation.')+
-      fine('Reply in the same conversation. Your local stories will stay on this device.'),[
+    const root=sheet('Join Ancestral',text('Ask the person who invited you to approve this device.')+
+      fine('You’ll get a link to send back in the same conversation.'),[
       ['Request access',()=>act(root,async()=>{
         const result=await api('trust-claim',{ticket});
         if(!root.isConnected)return;
@@ -161921,26 +162154,21 @@ window.FarmJoin=(()=>{
     try{await request('play-cancel',c);}catch{toast('Could not cancel online. The code expires automatically.');}
   }
   const url=c=>FarmTrust.base+'#play='+c.claim+'.'+c.code;
-  function copy(c){
+  async function copy(c,box){
+    if(!box?.isConnected||!modal.open)return;
     const field=document.createElement('textarea');
     field.value=url(c);
     field.readOnly=true;
     field.className='porch-box';
     field.setAttribute('aria-label','Invitation link');
-    const box=document.querySelector('.join-offer');
     box.querySelector('textarea')?.remove();box.append(field);
-    field.select();
-    if(window.PorchNative?.copy){PorchNative.copy(field.value);field.remove();toast('Link copied.');return;}
-    if(navigator.clipboard?.writeText)navigator.clipboard.writeText(field.value).then(()=>{
-      field.remove();toast('Link copied.');
-    }).catch(()=>field.select());
-    else if(document.execCommand('copy')){field.remove();toast('Link copied.');}
+    if(await FarmTrust.copy(field,'Link copied.'))field.remove();
   }
-  function share(c){
+  function share(c,box){
     const line='Play as '+c.name+' in Ancestral. Open your invitation to start.\n'+url(c);
     if(window.PorchNative?.share)return PorchNative.share(line);
-    if(navigator.share)return navigator.share({text:line}).catch(e=>{if(e.name!=='AbortError')copy(c);});
-    copy(c);
+    if(navigator.share)return navigator.share({text:line}).catch(e=>{if(e.name!=='AbortError')copy(c,box);});
+    copy(c,box);
   }
   function display(root,c){
     const box=root.querySelector('.join-offer');
@@ -161949,7 +162177,7 @@ window.FarmJoin=(()=>{
       '<small class="life-note" data-minutes></small></div></div>'+
       '<p>On their device, scan with the camera or enter these digits in Ancestral.</p><div class="join-actions"></div>';
     FarmInviteQR.draw(box.querySelector('canvas'),c.code);
-    actions([['Share invite',()=>share(c),'join-share'],['Copy link',()=>copy(c),'join-copy']],box.querySelector('.join-actions'));
+    actions([['Share invite',()=>share(c,box),'join-share'],['Copy link',()=>copy(c,box),'join-copy']],box.querySelector('.join-actions'));
     const more=root.querySelector('.invite-modes')||box;
     more.insertAdjacentHTML('beforeend',fine('Get Ancestral at ld0.org/ancestral/download'));
     actions([['Cancel invitation',()=>cancel(c),'join-cancel']],more);
@@ -165582,7 +165810,7 @@ window.FarmLondon=(()=>{
       memory={night:t.night,floor,blocks};
     }
     const {floor,blocks}=memory,targets=[];
-    const stop=(id,label,x,y,l,u,width,height)=>targets.push({id,label,kind:'look',londonWalk:true,x,y,hitbox:{x:l,y:u,w:width,h:height}});
+    const stop=(id,label,x,y,l,u,width,height,verb)=>targets.push({id,label,verb,kind:'look',londonWalk:true,x,y,hitbox:{x:l,y:u,w:width,h:height}});
     for(const s of nodes){
       const {x,y,id,name}=s;
       const entry=entrance(s);
@@ -165594,11 +165822,10 @@ window.FarmLondon=(()=>{
           targets.push({kind:'portal',id:'door-'+id+side,label:name,enter:true,to,
             x:u+dx,y:y+17,dir:'up',arrival:{x:u,y:y+29},hitbox:{x:u+dx-half,y:y-34,w:2*half,h:44}});
         }
-        stop(id,name+' · Notice',paper,y+17,paper-12,y-28,25,34);
-        targets.at(-1).verb='Read notice';
+        stop(id,name+' · Notice',paper,y+17,paper-12,y-28,25,34,'Read notice');
       }else stop(id,name,x,y+11,x-76,y-109,152,118);
-      if(s.station)stop('tube-'+id,'Tube · '+s.station,x-68,y+32,x-87,y-4,38,42);
-      if(bankIds.includes(id))stop('atm-'+id,'Bank Machine™',x+68,y+32,x+45,y-18,46,55);
+      if(s.station)stop('tube-'+id,'Tube · '+s.station,x-68,y+32,x-87,y-4,38,42,'Take the Tube');
+      if(bankIds.includes(id))stop('atm-'+id,'Bank Machine™',x+68,y+32,x+45,y-18,46,55,'Use ATM');
     }
     const portal=(id,to,label,x,y,ax,ay)=>targets.push({kind:'portal',id,to,label,x,y,arrival:{x:ax,y:ay},hitbox:{x:x-32,y:y-12,w:64,h:26}});
     portal('exit','london-street','Westminster · Return to junction',883,1104,957,1088);
@@ -166576,7 +166803,7 @@ window.FarmSpaceSearch=(()=>{
           r.key.startsWith(q)?1:city&&alias.includes(q)?2:
           r.key.split(' ').some(s=>s.startsWith(q))?3:
           q.length>1&&r.key.includes(q)?4:
-          words.every(s=>r.key.includes(s))?5:
+          words.length>1&&words.every(s=>r.key.includes(s))?5:
           q.length>1&&words.every(s=>r.terms.includes(s))?6:
           !person&&words.length>1&&words.every(s=>(r.key+' '+r.terms+' '+r.context).includes(s))?7:8;
         if(score===8)continue;
@@ -166585,7 +166812,7 @@ window.FarmSpaceSearch=(()=>{
         const remote=!person&&top.type==='city'&&top.id!==FarmTowns.key&&top!==r;
         if(remote&&(top.key.startsWith(q)||top.terms.split(' ').includes(q)))continue;
         const hit=person?{...r,visit:()=>jump(r,fold)}:r;
-        ranked.push({hit,score,remote:remote?top.id:'',priority:city?0:person?1:remote?3:2});
+        ranked.push({hit,score,remote:remote?top.id:'',priority:city?0:r.role?1:person?2:remote?4:3});
       }
       ranked.sort((a,b)=>a.score-b.score||a.priority-b.priority||a.hit.name.localeCompare(b.hit.name));
       const shown=new Set();
@@ -166746,8 +166973,7 @@ window.FarmSpaceTime=(()=>{
     showModal('Space Time','spacetime',`<div id="st">
       <div class="st-tools">
         <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Person, place or time" placeholder="Person, place or time" enterkeyhint="go" spellcheck="false"><button type="button" data-st="follow">Follow</button></div>
-        <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" title="Go to @">Go to @</button>
-          <div aria-live="polite"><span></span><time></time></div>
+        <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" aria-describedby="st-mark" title="Go to @">Go to @<span id="st-mark"><span></span><time></time></span></button>
           <button type="button" data-st="set-at" title="Save your current place and time">Save @</button>
           <button type="button" data-st="reset-at" title="Reset @ to home" hidden>Reset @</button></div>
         <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(t)}">
@@ -166785,7 +167011,7 @@ window.FarmSpaceTime=(()=>{
       const p=at();
       jump.disabled=!p;
       reset.hidden=!FarmLife.household||p?.home===true;
-      get('.st-at span').textContent=p?p.label:'No saved spot';
+      get('#st-mark span').textContent=p?p.label:'No saved spot';
       get('.st-at time').textContent=p?.home?'Home · Now':p?p.previewDate+' · '+hm(p.preview):'Save here to return';
       jump.title=p?'Go to @ · '+p.label:'Save a spot first';
     }
@@ -166893,13 +167119,23 @@ window.FarmSpaceTime=(()=>{
       if(e.key!=='Enter'||e.isComposing||!fold(find.value))return;
       const choices=command(fold(find.value));
       e.preventDefault();e.stopPropagation();
-      if(!choices)list.querySelector('[data-destination]')?.click();
-      else if(choices.length===1)list.querySelector('[data-follow]')?.click();
-      else msg.textContent='Choose a name below.';
+      if(choices){
+        if(choices.length===1)list.querySelector('[data-follow]')?.click();
+        else if(choices.length)msg.textContent='Choose a name below.';
+        return;
+      }
+      const rows=[...list.querySelectorAll('[data-destination]')];
+      const exact=rows.filter(b=>fold(matches.get(b.dataset.destination)?.name||'')===fold(find.value));
+      if(rows.length===1||exact.length===1)(exact[0]||rows[0]).click();
+      else if(rows.length){
+        msg.textContent='Choose a match below.';
+        rows[0].focus();
+      }
     };
     function display(scroll=0){
       matches.clear();
       const q=fold(find.value),choices=command(q);
+      root.classList.toggle('st-searching',!!q);
       const grid=overview&&!q&&orbit.hidden;
       citiesButton.ariaPressed=String(grid);
       foldersButton.ariaPressed=String(!overview&&!q&&orbit.hidden);
@@ -166919,7 +167155,7 @@ window.FarmSpaceTime=(()=>{
       if(q)for(const result of results)matches.set(result.id,result);
       const temporal=!q&&!row.visit&&stamp;
       get('small').textContent=q?'Tap to go':row.path.slice(-2).join(' › ')||'Space Time';
-      get('strong').textContent=q?results.length+' results':row.visit?'Go to '+row.name+'?':temporal?'Stay right here':row.name;
+      get('strong').textContent=q?(results.length===1?'1 result':results.length+' results'):row.visit?'Go to '+row.name+'?':temporal?'Stay right here':row.name;
       go.textContent=temporal?'Set time':'Teleport';
       go.hidden=!!q||(!row.visit&&!stamp);
       msg.textContent=stamp==='home'?'Return to the live clock':stamp?stamp+(run.ariaPressed==='true'?' · Running':' · Paused'):'';
