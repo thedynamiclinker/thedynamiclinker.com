@@ -131,12 +131,14 @@ export async function identity(family,book,data,member){
     return save({confirmed:true});
   }
   if(op==='identity-logout'){
+    await family.foos.unregister(member);
     for(const row of entries())row.requests=row.requests.filter(q=>q.device!==member);
     const p=players[as];
     if(onDevice(p,member)){
       if(p.device===member)delete p.device;
       if(p.devices)delete p.devices[member];
       if(family.online[as]?.device===member)family.disconnect(as);
+      if(!family.gameDevices(book,as).length)family.foos.retire(as);
     }
     if(book.tablet?.device===member)await family.detachTablet(book);
     return save({removed:true});
@@ -216,11 +218,13 @@ export async function identity(family,book,data,member){
     card.requests=card.requests.filter(q=>q.field!==field);
     const devices=players[role]?.devices||{};
     for(const [id,method] of Object.entries(devices))if(method===field){
+      await family.foos.unregister(id);
       if(family.online[role]?.device===id)family.disconnect(role);
       delete devices[id];
     }
     card[field]=value;
   }
   records[role]=card;
+  if(!family.gameDevices(book,role).length)family.foos.retire(role);
   return save({role,name:card.name,group:'home',host:as});
 }

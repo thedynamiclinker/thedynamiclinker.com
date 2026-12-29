@@ -18,6 +18,7 @@ export class Family {
   constructor(db,env,position,digest,steps,ctx){
     this.env=env;this.ctx=ctx;
     this.steps=steps;
+    this.foos=steps.foos;
     this.db=db;this.owner=env.ANCESTRAL_OWNER_SHA256;
     this.position=position;this.digest=digest;this.online={};
   }
@@ -44,13 +45,28 @@ export class Family {
     return ok(auth);
   }
   disconnect(role){
-    this.steps.drop(role);leave(this.online,role);
+    this.foos.observe(role,null);this.steps.drop(role);leave(this.online,role);
   }
   player(book,device){
     if(device===this.owner)return 'jason';
     if(book.tablet?.owner===this.owner&&book.tablet.device===device)return 'luna';
     return guests.find(k=>book.seats[k]?.devices.includes(device))||
       Object.keys(book.players||{}).find(k=>onDevice(book.players[k],device));
+  }
+  // Include every admitted device for a character, including legacy seats,
+  // tablets and custom profiles. Contacts never enter the game or its links.
+  gameCard(book,device,role=this.player(book,device)){
+    if(!role)return;
+    const player=book.players?.[role];
+    const account=onDevice(player,device)?player.account:role==='jason'?'jason':
+      role==='luna'?book.tablet.account:book.seats[role].account||'legacy-'+role;
+    return {role,device,account};
+  }
+  gameDevices(book,role){
+    const p=book.players?.[role],seat=book.seats[role];
+    const devices=[role==='jason'?this.owner:null,role==='luna'?book.tablet?.device:null,
+      ...(seat?.devices||[]),p?.device,...Object.keys(p?.devices||{})];
+    return [...new Set(devices)].filter(d=>d&&this.player(book,d)===role).map(d=>this.gameCard(book,d,role));
   }
   playDevice(book,device,except){
     return (except!=='luna'&&book.tablet?.device===device)||
@@ -72,6 +88,7 @@ export class Family {
       return;
     }
     this.disconnect(role);
+    this.foos.retire(role);
     if(book.yard&&slot>=0){book.yard.joined[slot]=false;book.yard.receipts[slot]=[];}
     delete book.last[role];
     book.letters=book.letters.filter(m=>m.who!==role&&m.to!==role);
@@ -99,14 +116,16 @@ export class Family {
     if(op.startsWith('identity-'))return identity(this,book,data,member);
     const guest=onDevice(playersByRole[as],member)?playersByRole[as]:null;
     const restricted=!!(guest||child);
-    if(restricted&&!['family-me','sync','take','send','answer'].includes(op))return err('This invitation is for play only.',403);
+    if(restricted&&!op.startsWith('foosball-')&&!['family-me','sync','take','send','answer'].includes(op))return err('This invitation is for play only.',403);
     const seats=['jason',...guests.filter(k=>book.seats[k]?.devices.length),...(tablet?['luna']:[])];
     const roster=[...new Set([...seats,...Object.keys(playersByRole)])];
     const manageable=owner?{removable:[...Object.keys(playersByRole),...(tablet?['luna']:[])]}:{};
     const profiles=Object.fromEntries(Object.entries(playersByRole).filter(([,p])=>p.profile).map(([role,p])=>[role,p.profile]));
     const people=roster.filter(k=>k!=='jason');
     const linked=k=>roster.includes(k);
-    const accountId=guest?guest.account:owner?'jason':child?tablet.account:as?book.seats[as].account||'legacy-'+as:null;
+    const accountId=as?this.gameCard(book,member,as).account:null;
+    if(['foosball-alert','foosball-bell','foosball-bell-key'].includes(op))
+      return this.foos.alerts(data,member,d=>this.gameCard(book,d));
     const play=()=>ok({as,id:book.id,other:as==='jason'?(linked('luna')?'luna':linked('ramya')?'ramya':'mei'):roster.find(k=>k!==as)||'jason',
       accountId,fingerprint:member,people,roster,profiles,owner,...manageable,...(restricted?{playOnly:true}:{}),...(child?{tablet:true}:{})});
     if(op==='family-unpair'){
@@ -131,9 +150,11 @@ export class Family {
       const person=accountId||await this.db.get('trust:device:'+member);
       if(!person)return err('This installation is already signed out.',403);
       await trust.signOut(person,member,as);
+      await this.foos.unregister(member);
       if(!as)return ok({left:true});
       const s=book.seats[as];s.devices=s.devices.filter(d=>d!==member);
-      if(this.online[as]?.device===member){leave(this.online,as);this.steps.drop(as);}
+      if(this.online[as]?.device===member)this.disconnect(as);
+      if(!this.gameDevices(book,as).length)this.foos.retire(as);
       return save(ok({left:true}));
     }
     if(!as)return err('This device has no family key.',403);
@@ -159,6 +180,10 @@ export class Family {
        !(op==='sync'&&data.resume===true&&current.device===member))
       return err('This character is playing on another device.',409);
     const other=data.other;
+    if(op.startsWith('foosball-')){
+      const me={role:as,device:member,account:accountId,name:profiles[as]?.name};
+      return this.foos.action(data,me,current,op==='foosball-invite'&&linked(other)?this.gameDevices(book,other):[]);
+    }
     if((!players.includes(other)&&!linked(other))||other===as)return err('Choose another player.');
     if(!['sync','take','send','answer'].includes(op))return err('This action is unavailable in the family world.');
     const position=this.position(data.position);
@@ -169,7 +194,7 @@ export class Family {
     if(data.away){
       // Retain only the sequence watermark until a newer session arrives.
       // A slow movement request must not turn the porch light back on.
-      leave(this.online,as);this.steps.drop(as);
+      this.disconnect(as);
       this.online[as]={device:member,tab:session,tick:data.tick,until:0,position:null};
       return ok({away:true});
     }
@@ -197,6 +222,7 @@ export class Family {
     // Space Time follows the assigned character, even on a play-only link.
     const canFollow=players.includes(as);
     const trail=arrive(this.online,as,seat,data,now,canFollow?Infinity:0);
+    this.foos.observe(as,seat);
     const motion=this.steps.observe(as,member,data,position,now+lease);
     const yard=syncYard(book,playersByRole[as]?.slot??players.indexOf(as),data,now);
     const visitors={};
@@ -213,7 +239,8 @@ export class Family {
       else letters.entries=mine.filter(e=>e.who===other||e.to===other);
     }
     const result=ok({state:'together',...trail,motion,as,other,now,visitors,seq:book.seq,...letters,world:1,yard:yard.reply,
-      people,roster,profiles,...manageable,presence:visitors[other]||null,presenceMs:visitors[other]?.ms||0});
+      people,roster,profiles,...manageable,foos:this.foos.view(as,accountId),
+      presence:visitors[other]||null,presenceMs:visitors[other]?.ms||0});
     return changed||yard.changed?save(result):result;
   }
 }

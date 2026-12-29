@@ -5,6 +5,7 @@ import {mailRoute,Mail} from './mail.mjs';
 // One private door per pair. Nothing here reads or writes phone-number inboxes.
 import {Family} from './family.mjs';
 import {Steps} from './steps.mjs';
+import {Foosball} from './foosball.mjs';
 import {syncYard} from './yard.mjs';
 const day = 86400000, lease = 8000;
 const secret = /^[0-9a-f]{64}$/;
@@ -109,6 +110,19 @@ export class AncestralPorch {
     this.airKey=env.ANCESTRAL_STRIPE_KEY;
     this.mail=new Mail(ctx,{pushKey,pushAddress,ring});
     this.steps=new Steps(position);
+    const mail=(path,body)=>env.ANCESTRAL_PORCH.getByName('mail:v1').fetch('https://porch.local/'+path,{
+      method:'POST',body:JSON.stringify(body)
+    });
+    this.foos=this.steps.foos=new Foosball(ctx,this.steps,{
+      pushAddress,digest,key:()=>mail('mail',{op:'mail-key'}),
+      targets:async role=>{
+        if(this.room)return this.gameCards().filter(c=>c.role===role);
+        const book=await ctx.storage.get('family');
+        return book?this.family.gameDevices(book,role):[];
+      },
+      wake:async(endpoint,legacy)=>legacy&&this.room?.push?ring(endpoint,this.room.push):
+        (await mail('foos-wake',{endpoint})).status
+    });
     this.family=new Family(ctx.storage,env,position,digest,this.steps,ctx);
     this.ctx=ctx;
     this.db=ctx.storage;
@@ -117,7 +131,11 @@ export class AncestralPorch {
     ctx.blockConcurrencyWhile(async()=>{
       this.room=await this.db.get('room');
       this.stars=await this.db.get('stars') || this.room?.entries.filter(e=>e.agreed) || [];
+      await this.foos.restore();
     });
+  }
+  gameCards(){
+    return this.room.keys.map((device,i)=>({device,role:this.room.names[i],account:this.room.names[i]}));
   }
   async alarm(){
     if(!this.room){
@@ -147,8 +165,9 @@ export class AncestralPorch {
         if(sessions.has(current))sessions.get(current).retired=true;
       }
     }
-    const seat=p?{position:p,until:now+lease,tab}:null;
+    const seat=p?{position:p,until:now+lease,tab,device:this.room.keys[me]}:null;
     const trail=arrive(this.here,role,seat,data,now,ordered?data.followUntil:0);
+    this.foos.observe(role,seat);
     return {...trail,motion:this.steps.observe(role,this.room.keys[me],data,p,now+lease)};
   }
   async fetch(request){
@@ -157,6 +176,13 @@ export class AncestralPorch {
     const path=new URL(request.url).pathname;
     if(path==='/mail-authority')return this.ctx.blockConcurrencyWhile(()=>this.family.mail(data.member,data.to));
     if(path==='/mail')return this.ctx.blockConcurrencyWhile(()=>this.mail.handle(data));
+    // Internal call from an authenticated room. Reuse the mailbox VAPID
+    // key without exporting it or changing the user's mail subscription.
+    if(path==='/foos-wake'){
+      const pair=await this.db.get('mail:vapid');
+      if(!pair||!pushAddress(data.endpoint))return fail('Missing notification subscription.');
+      return new Response(null,{status:await ring(data.endpoint,pair)});
+    }
     if(path==='/space-grant')return this.ctx.blockConcurrencyWhile(()=>signGrant(this.db,data));
     if(path==='/air')return this.ctx.blockConcurrencyWhile(()=>new Air(this.ctx,this.airKey).handle(data));
     const member=await digest(data.key);
@@ -174,6 +200,14 @@ export class AncestralPorch {
       return reply({state:'waiting'});
     }
     if(!room.permanent && now>=room.expires)return fail('This invitation has expired.',410);
+    if(op.startsWith('foosball-')&&room.permanent)return this.ctx.blockConcurrencyWhile(async()=>{
+      if(this.room!==room)return fail('The door closed.',410);
+      const cards=this.gameCards(),lookup=device=>cards.find(c=>c.device===device);
+      if(['foosball-alert','foosball-bell','foosball-bell-key'].includes(op))return this.foos.alerts(data,member,lookup,room.push);
+      const card=lookup(member);
+      if(!card)return fail('That key no longer opens this door.',403);
+      return this.foos.action(data,card,this.here[card.role],cards.filter(c=>c.role===data.other));
+    });
     let me=room.keys.indexOf(member);
     if(op==='invite'&&me===0&&ticket&&ticket===room.ticket)return reply({state:'waiting'});
     if(op==='knock'&&ticket&&ticket===room.ticket){
@@ -190,7 +224,7 @@ export class AncestralPorch {
     if(me<0)return fail('That key no longer opens this door.',403);
     const other=1-me;
     if(op==='close'){
-      this.steps.clear();this.room=null;this.here={};this.stars=[];this.sessions=[new Map(),new Map()];this.db.deleteAlarm();this.db.deleteAll();
+      this.foos.clear();this.steps.clear();this.room=null;this.here={};this.stars=[];this.sessions=[new Map(),new Map()];this.db.deleteAlarm();this.db.deleteAll();
       return reply({state:'closed'});
     }
     if(room.ticket){
@@ -260,6 +294,6 @@ export class AncestralPorch {
       this.stars.filter(e=>!room.entries.some(r=>r.id===e.id)).concat(room.entries);
     return reply({state:'together',world:1,now,as:room.names[me],other:peer,...(room.tablet?{tablet:true}:{}),
       ...session,presence:presenceMs?seen.position:null,presenceMs,seq:room.seq,yard:yard?.reply,
-      entries,bell:!!room.bell[me]});
+      entries,bell:!!room.bell[me],foos:this.foos.view(room.names[me],room.names[me])});
   }
 }

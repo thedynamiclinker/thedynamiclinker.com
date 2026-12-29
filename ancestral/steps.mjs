@@ -99,8 +99,11 @@ export class Steps {
     const now=Date.now();
     line.credit=Math.min(burst,line.credit+(now-line.last)*.03);
     line.last=now;
-    if(line.credit<1||typeof raw!=='string'||raw.length>512||new TextEncoder().encode(raw).length>512)
+    const limit=line.seat?1536:512;
+    if(line.credit<1||typeof raw!=='string'||raw.length>limit)
       return this.end(line);
+    const size=new TextEncoder().encode(raw).length;
+    if(size>limit)return this.end(line);
     line.credit--;
     let msg;
     try{msg=JSON.parse(raw);}catch{return this.end(line);}
@@ -118,11 +121,17 @@ export class Steps {
       return;
     }
     if(!this.live(line,now))return this.end(line);
+    if(msg.foos){
+      this.foos.frame(line.seat.role,line.seat,msg.foos);
+      return;
+    }
+    if(size>512)return this.end(line);
     if(Number.isFinite(msg.ping))return this.send(line,{pong:msg.ping});
     const p=this.position(msg.position),{role,place,day}=line.seat;
     if(!p)return this.end(line);
     // An in-flight step can cross a doorway before or after the HTTP sync.
     if(p.place!==place||p.day!==day)return;
+    this.foos.observe(role,{...line.seat,position:p},true);
     for(const seat of this.seats.values()){
       const peer=seat.line;
       if(!peer||peer===line||seat.place!==place||seat.day!==day||!this.live(peer,now))continue;
