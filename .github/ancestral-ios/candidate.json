@@ -1,6 +1,6 @@
 {
-  "commit": "298b7b264ee57aa5b6362d9e399cbe946132e12d",
-  "native": "298b7b264ee57aa5b6362d9e399cbe946132e12d",
-  "run": 52442034113,
-  "check": "invite-only-first-run-and-offline-luna"
+  "commit": "a9c45dec5d9f9681415fa17d6cfcc4fa38d8e290",
+  "native": "a9c45dec5d9f9681415fa17d6cfcc4fa38d8e290",
+  "run": 52453161159,
+  "check": "local-rides-zoom-yhwh-and-portraits"
 }
