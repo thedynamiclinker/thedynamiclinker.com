@@ -1566,6 +1566,66 @@ body.farm-active #modal[data-kind=farm-desk] .dx :is(.dx-bar,.dx-status,.dx-titl
 .bk input.bp-time{display:block;width:100%;padding:5px 0;margin:6px 0;accent-color:#524579;cursor:pointer}
 @media(max-width:350px){.bk .bp-sheet i{font-size:13px}.bk .bp-helm button{padding-inline:2px;gap:2px}.bk .bp-tools button{font-size:13px}}
 
+.bk .bk-foldout.bt-invite{background:#622c42;border-color:#4b2035}
+.bk-axiomT{--binding:#7b3042;--deep:#4b2035}
+.bt-bar,.bt-paper{display:block;width:100%;height:auto;image-rendering:pixelated;margin:4px 0 10px;box-shadow:0 0 0 2px #60323a,0 3px #bd8b5f}
+.bk-axiomT[data-page="0"] .bt-bar{cursor:pointer}
+.bk p.bt-line{font:17px/1.2 Georgia,serif;margin:7px 0}
+.bt-line b{color:#7b3042;font:22px/1 var(--farm-pixel);padding-right:5px}
+.bk p.bt-slip{text-align:center;margin:10px auto;background:#fff8da;padding:9px 14px;width:fit-content;box-shadow:0 3px #bd8b5f;font:16px/1.35 monospace}
+.bk-axiomT .bk-choices button{min-height:46px}
+
+/* farm-pine-books.css */
+/* A cloth jacket with a raised spine, gilt frame and a paper edge. */
+#modal:is([data-kind=life-pine-cover],[data-kind=life-pine-preview],[data-kind=life-pine-slip]){max-height:97dvh;width:min(96vw,480px)}
+#modal[data-kind^=life-pine-] .dialog-inner{padding:12px}
+#modal[data-kind^=life-pine-] .dialog-head{margin:0 0 9px}
+#modal[data-kind^=life-pine-] .dialog-head h2{font-size:24px;line-height:1.02;text-wrap:balance}
+#modal[data-kind=life-pine-cover] .dialog-head h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#modal[data-kind=life-pine-cover] .dialog-head::before{content:'Pine Valley Library';font:24px/1 var(--farm-pixel);color:#734028}
+#modal .pine-binding{
+  display:block;width:min(76%,36dvh,296px);position:relative;padding:9px 9px 9px 18px;margin:4px auto 13px;
+  color:#fff3c9;background:linear-gradient(90deg,#25162c77,#fff3cf35 6px,#150e2985 12px,#12072355 14px,transparent 16px),var(--cloth);
+  border:2px solid #39243b;border-radius:6px 3px 3px 6px;box-shadow:inset 0 2px #ffefc550,0 2px #fff6cf,0 4px #b4815d,0 6px #392839,4px 9px 0 #6c382b3d;
+}
+#modal .pine-binding:active{transform:translateY(2px)}
+.pine-cloth{container-type:inline-size;display:block;border:1px solid #f7c472;padding:5% 4%;box-shadow:0 0 0 2px var(--cloth),0 0 0 3px #f5c663ad}
+.pine-lettering,.pine-credit{display:block;text-wrap:balance;text-shadow:0 2px #1809216e}
+.pine-lettering{font:700 clamp(15px,9.7cqw,23px)/1.05 Georgia,serif}
+.pine-credit{font:clamp(10px,6.4cqw,14px)/1.18 Georgia,serif;letter-spacing:.05em;color:#ffe09a}
+.pine-cloth .life-pixel{width:100%;max-width:none;margin:8% auto;box-shadow:0 0 0 2px #412a3a,0 0 0 3px #efbe74}
+.pine-observation{font:19px/1.08 var(--farm-pixel);text-align:center;color:#624032;text-wrap:balance}
+#modal[data-kind^=life-pine-] .life-actions{grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+#modal[data-kind^=life-pine-] .life-option{text-align:center;padding:6px 3px;min-height:44px}
+#modal[data-kind^=life-pine-] .life-option:last-child:nth-child(odd){grid-column:1/-1}
+#modal[data-kind^=life-pine-] [data-choice=preview],#modal[data-kind=life-pine-preview] .life-option:enabled:not([data-choice=cover]){
+  color:#fff8d9;background:#276458;box-shadow:inset 0 2px #abd28e66;border-color:#303444
+}
+#modal[data-kind=life-pine-preview] .life-option:disabled{opacity:.53;cursor:default}
+.pine-leaf{
+  padding:10px 13px 14px 22px;box-shadow:inset 0 0 0 1px #c19050,0 3px #704237;border:5px solid var(--cloth);border-radius:5px;
+  background:linear-gradient(to right,#edc788,#ba7f49 9px,#f9dea6 12px,#fff5d7 22px,#fff8df 94%,#f6dda3);
+  text-align:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:pointer;
+}
+.pine-leaf[data-page="1"]{transform-origin:left center}
+.pine-leaf[data-page="2"]{transform-origin:right center}
+.pine-leaf .life-pixel{max-width:none;margin:9px auto 12px}
+.pine-folio{font:19px/1.06 var(--farm-pixel);color:var(--cloth)}
+.pine-words{font:clamp(15px,4.4vw,19px)/1.32 Georgia,serif;text-wrap:pretty;text-align:left}
+@media (orientation:landscape) and (max-height:565px){
+  #modal[data-kind^=life-pine-]{width:min(97vw,790px)}
+  #modal[data-kind^=life-pine-] .dialog-head{margin-bottom:4px}
+  #modal[data-kind^=life-pine-] .little-life{display:grid;grid-template-columns:46% 1fr;column-gap:12px;align-items:center}
+  #modal .pine-binding{grid-row:1/3;width:min(92%,65dvh);margin:0 auto 7px}
+  .pine-observation{align-self:end}
+  #modal[data-kind^=life-pine-] .life-actions{align-self:start}
+  #modal[data-kind^=life-pine-] :is(.pine-leaf,figure)+.life-actions{grid-template-columns:1fr;align-self:center}
+  #modal[data-kind=life-pine-preview] .little-life{grid-template-columns:minmax(0,1fr) clamp(120px,24vw,160px)}
+  .pine-leaf{padding:5px 9px 7px 18px}
+  .pine-leaf .life-pixel{max-width:clamp(158px,calc((100dvh - 216px)*1.8),350px);margin:5px auto 7px}
+  .pine-words{font-size:15px;line-height:1.2}
+}
+
 /* farm-abraham.css */
 #modal[data-kind=farm-books]:has(.ab-road){width:min(96vw,540px);background:#fbe6b6}
 .ab-road{display:grid;gap:10px;color:#462e38}
@@ -4441,7 +4501,7 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
 
 /* farm-images.css */
 #modal[data-kind=life-images]{
- width:min(calc(100% - 12px),900px);height:min(calc(100% - 18px),930px);max-height:calc(100% - 18px);
+ width:min(calc(100% - 12px),900px);max-width:none;height:min(calc(100% - 18px),930px);max-height:calc(100% - 18px);
  border:3px solid #2c202a;background:#ffe4a4;box-shadow:inset 0 0 0 3px #ce8a51,0 4px #261d27;overflow:hidden
 }
 #modal[data-kind=life-images] .dialog-inner{padding:10px;height:100%;display:flex;flex-direction:column}
@@ -4451,8 +4511,8 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
 }
 #modal[data-kind=life-images] [hidden]{display:none!important}
 .album{font:21px/1.07 var(--farm-pixel);color:#512e25}
-.album,.album-shelf,.album-view,.album-tabs,.album-tools,.album-pick,.album-path{gap:6px}
-.album-tabs,.album-tools,.album-pick,.album-path,.album-caption{display:flex;align-items:center}
+.album,.album-shelf,.album-view,.album-tools,.album-pick,.album-path{gap:6px}
+.album-tools,.album-pick,.album-path,.album-caption{display:flex;align-items:center}
 .album button{
  min-width:0;min-height:44px;flex:1;padding:4px;border:2px solid #774531;background:#f5bf71;
  color:#4b2923;box-shadow:inset 0 2px #ffe197,inset 0 -3px #d58d4b;font-size:22px
@@ -4461,7 +4521,6 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
 .album button:is([aria-pressed=true],:active),.album-pick button{
  color:#fff3c6;background:#346152;border-color:#26382f;box-shadow:inset 0 2px #709174,inset 0 -3px #264138
 }
-.album button[data-view=fiction][aria-pressed=true]{background:#704464;border-color:#432e49;box-shadow:inset 0 2px #b87784,inset 0 -3px #513450}
 .album-path button{flex:none;min-width:65px}
 .album-path bdi,.album-caption bdi,.album-files bdi{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .album-files,.album-stage{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;border:2px solid #65432f}
@@ -4481,17 +4540,43 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
 .album-files [data-entry=folder]::before{height:18px;margin-top:4px;border:0;background:#f2ae48;box-shadow:inset 0 3px #ffe183,0 0 0 2px #65432f,-7px -6px 0 -4px #ffd269,-7px -6px 0 -2px #65432f}
 .album-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;height:100%;text-align:center}
 .album-empty i{width:78px;height:60px;border-width:5px;box-shadow:0 0 0 3px #65432f,4px 5px #c58750}
-.album-stage{display:flex;background:#201d2b;color:#ffe9bb;touch-action:pan-x pan-y;position:relative}
+.album-stage{display:flex;background:#201d2b;color:#ffe9bb;touch-action:pan-y;position:relative}
+.album-stage.album-zoom{touch-action:pan-x pan-y}
+.album-stage.album-zoom .album-paper{cursor:zoom-out}
 .album-stage span{margin:auto;text-align:center}
 .album-stage span:empty{display:none}
 .album-paper{flex:none;margin:auto;position:relative;cursor:zoom-in}
-.album-paper :is(img,canvas){display:block;width:100%;height:100%;max-width:none;max-height:none;user-select:none;-webkit-user-drag:none}
-.album-paper img{image-rendering:auto}
-.album-paper canvas{image-rendering:pixelated}
+.album-paper img{display:block;width:100%;height:100%;max-width:none;max-height:none;user-select:none;-webkit-user-drag:none;image-rendering:auto}
 .album-caption{justify-content:space-between;gap:10px;padding-inline:3px}
 .album-caption span{flex:none}
 .album-tools button:is([data-photo=prev],[data-photo=next]){font-size:29px}
+/* Keep the originals uncropped. Only the small previews fill a fixed frame. */
+.album-reel{
+ display:flex;align-items:center;gap:5px;min-width:0;background:#27202d;
+ border:2px solid #65432f;box-shadow:inset 0 2px #161421;padding:2px 3px
+}
+.album-strip{
+ position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:4px;overflow-x:auto;
+ overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin;scrollbar-color:#d9a566 #30223a;
+ padding:2px 0
+}
+.album-strip button{
+ flex:none;width:clamp(54px,15vmin,94px);height:clamp(48px,13vmin,80px);min-height:0;
+ display:grid;place-items:center;overflow:hidden;border:2px solid #625363;border-radius:5px;
+ background:#463a49;color:#f9d992;padding:1px;box-shadow:none
+}
+.album-strip [aria-current=true]{border-color:#ffdd72;background:#ffdd72;box-shadow:none}
+.album-strip button:focus-visible{outline:3px solid white;outline-offset:-3px}
+.album-strip button img{
+ width:100%;height:100%;min-height:0;min-width:0;object-fit:cover;
+ pointer-events:none;image-rendering:auto;-webkit-user-drag:none
+}
+.album-strip .album-unreadable:after{content:'!';font-size:26px}
+.album-strip .album-unreadable[aria-current]{color:#351b27}
+.album-reel button[data-photo=folder]{flex:none;width:64%;max-width:180px;font-size:20px}
 @media(max-height:480px){
+ .album-reel{padding-block:0}
+ .album-reel .album-strip button{height:40px;min-height:40px;width:52px}
  #modal[data-kind=life-images] .dialog-inner{padding:5px 7px}
  #modal[data-kind=life-images] .dialog-head{margin-bottom:3px}
  .album,.album-shelf,.album-view{gap:3px}
