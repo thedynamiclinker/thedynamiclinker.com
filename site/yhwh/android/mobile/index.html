@@ -30,7 +30,7 @@
       text-decoration: none;
     }
     .apk:last-child { border-block-end: 1px solid var(--root-rule); }
-    .apk :is(img, svg) { width: clamp(2.75rem, 10vw, 4rem); height: auto; border-radius: 22%; }
+    .apk :is(img, svg) { flex-shrink: 0; width: clamp(2.75rem, 10vw, 4rem); height: auto; border-radius: 22%; }
     .apk strong { min-width: 0; font-weight: inherit; }
     .apk small { display: block; text-wrap: balance; margin-top: .25rem; color: var(--root-muted); font: 400 .875rem/1.4 var(--root-sans, sans-serif); }
     .apk span { white-space: nowrap; margin-inline-start: auto; font: 600 .95rem var(--root-mono); color: var(--root-accent); }
@@ -86,10 +86,17 @@
         <span>↓ APK</span>
       </a>
       <a class="apk" href="/yhwh/android/alarm.apk" download="alarm.apk">
-        <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="#101322"/>
-          <circle cx="32" cy="32" r="21" fill="none" stroke="#ffb477" stroke-width="3.5"/>
-          <path d="M32 20V44M20 33L44 31" stroke="#ffb477" stroke-width="4" stroke-linecap="round"/>
+        <!-- YHWH Alarm's adaptive launcher, cropped to its central 72dp. -->
+        <svg width="64" height="64" viewBox="18 18 72 72" aria-hidden="true">
+          <rect x="18" y="18" width="72" height="72" fill="#101322"/>
+          <path fill="#594476" d="M54,23a31,31 0,1 0,0.01,0Z"/>
+          <path fill="#AE637C" d="M54,28a26,26 0,1 0,0.01,0Z"/>
+          <path fill="#FFB477" d="M54,32a22,22 0,1 0,0.01,0Z"/>
+          <path fill="#FFF2C7" d="M54,37a17,17 0,1 0,0.01,0Z"/>
+          <path fill="none" stroke="#392D50" stroke-width="3.6" stroke-linecap="round" d="M54,42V54L64,49"/>
+          <path fill="#603F69" d="M19,66L34,52L52,69L62,60L69,65L82,54L96,71L63,86L30,77Z"/>
+          <path fill="#30233F" d="M19,73L42,59L61,72L77,60L89,68L65,88L33,81Z"/>
+          <path fill="#101322" d="M16,61L38,74L50,70L60,75L75,68L96,76V91H16Z"/>
         </svg>
         <strong>YHWH Alarm<small>Ten Is Time · One-tap Stop and Snooze</small><small>Installs alongside the original. Set your alarms in this version before switching over.</small><!-- release --><small>Uploaded <time>…</time></small></strong>
         <span>↓ APK</span>
