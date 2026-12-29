@@ -1,11 +1,11 @@
 // Scope every cache entry to this copy of the installed homestead.
 const scope = self.registration.scope;
 const prefix = 'ancestral-home:' + new URL(scope).pathname + ':';
-const cacheName = prefix + 'd2fde40c7a2b372f24b0';
+const cacheName = prefix + '7b7923c67f72cb1ddec1';
 // The static host redirects index.html to its directory. Precache the final
 // navigation URL so the offline browser receives a non-redirected response.
 const files = new Set(["abc-english.js", "abc-mandarin.js", "app.js", "apple-touch-icon.png", "art/agent.png", "art/avatar0.png", "art/avatar1.png", "art/avatar10.png", "art/avatar11.png", "art/avatar12.png", "art/avatar13.png", "art/avatar14.png", "art/avatar15.png", "art/avatar2.png", "art/avatar3.png", "art/avatar4.png", "art/avatar5.png", "art/avatar6.png", "art/avatar7.png", "art/avatar8.png", "art/avatar9.png", "art/book.png", "art/coin.png", "art/gear.png", "art/github.png", "art/githublabel.png", "art/green-grain.png", "art/heart-empty.png", "art/heart-full.png", "art/heart-harvest.png", "art/heart-shared.png", "art/home.png", "art/homestead.png", "art/howse.png", "art/icon0.png", "art/icon1.png", "art/icon10.png", "art/icon11.png", "art/icon2.png", "art/icon3.png", "art/icon4.png", "art/icon5.png", "art/icon6.png", "art/icon7.png", "art/icon8.png", "art/icon9.png", "art/kin.png", "art/lock.png", "art/london-visitors.png", "art/megastore.png", "art/message.png", "art/paper-grain.png", "art/pet-angora.png", "art/pet-black.png", "art/pet-dutch.png", "art/pet-golden-retriever.png", "art/pet-holland-lop.png", "art/pet-jack-russell.png", "art/pet-orange-tabby.png", "art/pet-pomeranian.png", "art/pet-walk.png", "art/pet-white.png", "art/seed.png", "art/task.png", "art/we-abc.png", "art/we-babel.png", "art/we-bricks.png", "art/we-creation.png", "art/we-flood.png", "art/we-genesis.png", "art/we-math.png", "art/we-one.png", "art/we-samuel.png", "art/we-sea.png", "art/we-shell.png", "art/we-sources.png", "art/we-sudocode.png", "art/we-terror.png", "art/we-two.png", "art/we-zero-and-one.png", "art/wood-grain.png", "browser-bridge.js", "fonts/Ancestral-Han.woff", "fonts/Ancestral-Practice.woff", "fonts/Ancestral-Telugu.woff", "fonts/Jersey10-Regular.ttf", "fonts/OFL-Ancestral-Scripts.txt", "fonts/OFL.txt", "handoff.css", "homestead.css", "homestead.js", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest"].map(path => path === 'index.html' ? scope : new URL(path, scope).href));
-const integrity = {"abc-english.js": "sha256-cm8DMawHEGkcRxWvxI4ny/VLGB8aSWWyEuJZvEhBmxo=", "abc-mandarin.js": "sha256-TQ62zSJFRrbUfNEgqD1Pz/oI0noX8KJ/K1f+6QgeFIo=", "app.js": "sha256-KzIIH9nIw3DraBO6TvhhMnzmCEOeXWb1D27LBxc30BI=", "browser-bridge.js": "sha256-fbc6+zuVzOf38tRgGte7wtw3YM7iaSC3UZdf5Kt9BR4=", "handoff.css": "sha256-1V6i8zl5Z1Deb/tyVG10PdYupkqMxzNRQe/W8IaYwPw=", "homestead.css": "sha256-5nZx+v67ct4M8f7ecoihY69Ofl/vDoQ38R6wED/mYng=", "homestead.js": "sha256-knbGfr0+w+FTzq8BC6KI3gtc9q/NAbkldM3ZAdQjgwI="};
+const integrity = {"abc-english.js": "sha256-cm8DMawHEGkcRxWvxI4ny/VLGB8aSWWyEuJZvEhBmxo=", "abc-mandarin.js": "sha256-TQ62zSJFRrbUfNEgqD1Pz/oI0noX8KJ/K1f+6QgeFIo=", "app.js": "sha256-9n707ZkrSXrxWgctdgpz4NxrzHkioi4ur0B1SEHivis=", "browser-bridge.js": "sha256-fbc6+zuVzOf38tRgGte7wtw3YM7iaSC3UZdf5Kt9BR4=", "handoff.css": "sha256-1V6i8zl5Z1Deb/tyVG10PdYupkqMxzNRQe/W8IaYwPw=", "homestead.css": "sha256-Ye4AZoJGZiXQ0jSRI2x1FIdaq/1T1fvkY0aDQ1o4inc=", "homestead.js": "sha256-bu5Q/Au5s1EseAImqZjRCDu7C+3mUpSCuHYCIG7szy4="};
 const indexPath = new URL('index.html', scope).pathname;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -14,7 +14,7 @@ self.addEventListener('install', event => {
     await cache.addAll([...files].map(url => new Request(url, {cache:'reload', credentials:'omit',
       integrity:integrity[url.slice(scope.length)] || ''})));
     const page = await cache.match(scope);
-    if (!page || !(await page.text()).includes('<meta name="ancestral-build" content="d2fde40c7a2b372f24b0">')) {
+    if (!page || !(await page.text()).includes('<meta name="ancestral-build" content="7b7923c67f72cb1ddec1">')) {
       await caches.delete(cacheName);
       throw Error('The page and scripts belong to different releases.');
     }

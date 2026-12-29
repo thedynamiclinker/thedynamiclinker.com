@@ -174,8 +174,8 @@ const namedPresets=[
   pants:2,pantsColor:'#802f44',shoes:1,shoeColor:'#f3ebdf',background:'#ecbe78'
  }},
  {id:'nash',label:'Nash',look:{
-  stature:'tall',skin:'#d69773',faceShape:3,eyes:'#573d2d',eyeShape:10,noseShape:4,brows:3,expression:1,
-  hair:27,hairColor:'#352821',facial:4,shirt:14,shirtColor:'#888980',
+  stature:'tall',skin:'#ecb38e',faceShape:2,eyes:'#655037',eyeShape:8,noseShape:2,brows:2,expression:1,
+  hair:26,hairColor:'#57382a',facial:9,shirt:14,shirtColor:'#888980',
   pants:8,pantsColor:'#a3322c',shoes:6,shoeColor:'#fff5dd',background:'#ded399'
  }},
  {id:'taylor',label:'Taylor',look:{
@@ -25697,12 +25697,29 @@ window.FarmFamilyHistory=(()=>{
   const portraits={
     father:['梅松林','Male',1964,2,'#e7ac81',2,'#347186',3],
     mother:['钟立民','Female',1967,6,'#edb583',9,'#b74254',0],
-    satish:['Satish','Male',1969,8,'#af6946',3,'#538fb5',2],
-    roopa:['Roopa','Female',1973,11,'#bd7956',10,'#be3e67',0],
+    satish:['Satish','Male',1969,8,'#c17f59',3,'#538fb5',2],
+    roopa:['Roopa','Female',1973,11,'#cf906b',10,'#be3e67',0],
     uncle:['Uncle','Male',1968,5,'#a76142',1,'#718854',4],
     aunt:['Auntie','Female',1970,9,'#b96d52',8,'#83529b',0],
     cousin:['Cousin','Male',1998,4,'#995d42',5,'#cc7243',0]
   };
+  // Invitations and saved game cards capture the old face. Match its original
+  // features as well as its name so a player's own edits take precedence.
+  const oldNash={skin:'#d69773',faceShape:3,eyes:'#573d2d',eyeShape:10,noseShape:4,
+    brows:3,hair:27,hairColor:'#352821',facial:4};
+  function refreshLook(name,a){
+    if(!a)return a;
+    if(name==='Nash'&&a.sex==='Male'&&Object.keys(oldNash).every(k=>a[k]===oldNash[k])){
+      const preset=AvatarMaker.namedPreset('nash','Male'),next={...a};
+      for(const k of Object.keys(oldNash))next[k]=preset[k];
+      return next;
+    }
+    if(name==='Roopa'&&a.sex==='Female'&&a.skin==='#bd7956'&&a.eyeShape===9&&a.hair===10&&a.detail===5)
+      return {...a,skin:portraits.roopa[4]};
+    if(name==='Satish'&&a.sex==='Male'&&a.skin==='#af6946'&&a.eyeShape===4&&a.hair===3&&a.faceShape===5)
+      return {...a,skin:portraits.satish[4]};
+    return a;
+  }
   function relative(key,year,words){
     const [name,sex,born,i,skin,hair,shirtColor,glasses]=portraits[key];
     const age=year-born;
@@ -25866,7 +25883,7 @@ window.FarmFamilyHistory=(()=>{
     r(8,26,4,1,'#fff0ce');r(9,28,6,1,'#ffdd98');
     babies.set(p.historyId,c);return c;
   }
-  return {counter,toggle,people,residence,newborn,age,connections,find};
+  return {counter,toggle,refreshLook,people,residence,newborn,age,connections,find};
 })();
 
 ;
@@ -127371,7 +127388,7 @@ window.FarmWeNotices=(()=>{
     const n=(FarmTowns.all.findIndex(c=>c.id===id)+(here?3:0)+offset)%leaves.length;
     const door=FarmWeDoors.door(id);
     const root=show('A loose page',city(id),'<h3>FUNDAMENTAL TRUTHS</h3>'+
-      '<p class="we-fragment">'+esc(leaves[n])+'</p><footer>Radicalize · IV</footer>'+
+      '<p class="we-fragment">'+esc(leaves[n])+'</p><footer>Radicalize</footer>'+
       '<button type="button" class="btn">Turn over</button>');
     const flip=root.querySelector('button');
     const line=root.querySelector('.we-fragment');
@@ -127519,7 +127536,7 @@ window.FarmClimate=(()=>{
 
 ;
 /* farm-weather.js */
-/* Passing weather. Everything here runs on the outdoor play clock. No
+/* Passing weather. Everything here runs on the play clock. No
    timers, dialog boxes, collision targets, saved flags or network traffic. */
 'use strict';
 window.FarmWeather=(()=>{
@@ -127579,6 +127596,13 @@ window.FarmWeather=(()=>{
     }
     return frames[index]=c;
   }
+  function icon(canvas){
+    const d=canvas.getContext('2d');
+    d.clearRect(0,0,canvas.width,canvas.height);d.imageSmoothingEnabled=false;
+    // Keep the same rising wisps and silver edge as the full-sized cloud.
+    const h=Math.round(canvas.width*40/112);
+    d.drawImage(smoke(4),0,Math.floor((canvas.height-h)/2),canvas.width,h);
+  }
   // Two voices. The cloud is all words. The other bubble has no letters.
   const letters={
     A:[14,17,17,31,17,17,17],b:[8,8,14,9,9,9,14],r:[0,0,11,12,8,8,8],
@@ -127620,15 +127644,19 @@ window.FarmWeather=(()=>{
   }
   function create(random=Math.random){
     let previous=0,delay=.19+random()*.17,pass=null,riverDay=null;
-    let quiet=Math.floor(random()*3);
+    let quiet=Math.floor(random()*3),requested=false;
+    const speed=12.5; // Map pixels per second. Walking speed is 65.
+    function summon(){requested=true;}
     function paint({d,p,area,map,camera,width,height,clock,time,day,role,player,actors}){
       activeArea='';
       const dt=clamp(clock-previous,0,.5);previous=clock;
-      if(!outdoor(area)||time.recording||(day===20170821&&['cep-court','santabarbara'].includes(area))){
+      if(pass&&(pass.day!==day||pass.area!==area))pass=null;
+      if(!requested&&!pass?.called&&(!outdoor(area)||time.recording||
+        (day===20170821&&['cep-court','santabarbara'].includes(area)))){
         pass=null;return;
       }
       const left=map?Math.max(camera.x,0):camera.x,right=map?Math.min(camera.x+width,map.w):camera.x+width;
-      const top=map?Math.max(camera.y,0):camera.y,span=right-left;
+      const top=map||area==='inside'?Math.max(camera.y,0):camera.y,span=right-left;
       let ramya=role==='ramya'?player:null,jason=role==='jason'?player:null;
       for(const a of actors){
         if(a.asleep||a.carried||a.species||a.x<left+4||a.x>right-4||a.y<top+32||a.y>camera.y+height-2)continue;
@@ -127638,9 +127666,19 @@ window.FarmWeather=(()=>{
       }
       // Count time spent seeing a person, never a visit to a different
       // part of their city. A circuit of short streets counts as one walk.
-      if(pass&&pass.day!==day)pass=null;
       const river=area==='food-riverwalk'&&ramya&&time.minutes>=960&&time.minutes<965&&riverDay!==day;
-      if(river){
+      if(requested){
+        requested=false;
+        // Begin in earshot. Choose a direction with room for both calls,
+        // even when the player is standing next to a wall.
+        const middle=(left+right)/2,margin=Math.min(span/2,40);
+        const x=clamp(player.x,left+margin,right-margin);
+        const leftward=x>middle+1||x>=middle-1&&player.face==='left';
+        pass={area,day,called:true,who:role||'player',speak:true,twice:true,age:0,phase:0,
+          x,y:top+22,leftward,callAt:2.5,end:((leftward?x-left:right-x)+66)/speed};
+        delay=.75+random()*.5;
+        if(river)riverDay=day;
+      }else if(river&&!pass?.called){
         riverDay=day;
         pass=null;delay=0;
       }
@@ -127650,34 +127688,35 @@ window.FarmWeather=(()=>{
         const who=ramya&&(river||!jason||random()<.82)?'ramya':jason?'jason':'';
         const speak=who&&(river||quiet--<=0);
         if(speak)quiet=2+Math.floor(random()*3);
-        pass={day,who,age:0,leftward:random()<.5,phase:random()*6.28,shift:0,
-          half:clamp((span+128)/25,11,18),speak,twice:speak&&(river||random()<.32)};
+        const leftward=random()<.5,half=(span+132)/(2*speed);
+        pass={area,day,who,age:0,leftward,phase:random()*6.28,speak,twice:speak&&(river||random()<.32),
+          x:leftward?right+66:left-66,y:top+22,callAt:half,end:2*half};
         delay=.75+random()*.5;
       }
-      const q=pass,person=q.who==='ramya'?ramya:q.who==='jason'?jason:null;
+      const q=pass,person=q.called?player:q.who==='ramya'?ramya:q.who==='jason'?jason:null;
       q.age+=dt;
-      const t=q.age,u=t/(q.half*2),still=reduced.matches;
-      if(u>=1){pass=null;return;}
-      // Approach gradually and trail a moving person. A turn on the ground
-      // should take a little while to register up in the sky.
-      const middle=(left+right)/2,aim=person?clamp(person.x-middle,-span*.32,span*.32):0;
-      q.shift+=clamp(aim-q.shift,-dt*12,dt*12);
-      const drift=(q.leftward?-1:1)*(span+132)*(u-.5);
-      const x=Math.round(middle+(still?0:drift+q.shift*Math.sin(Math.PI*u)));
-      const y=top+22+(still?0:Math.round(2*Math.sin(t*.62+q.phase)));
+      const t=q.age,still=reduced.matches;
+      if(t>=q.end){pass=null;return;}
+      // Start and velocity are fixed in the map. The camera can overtake
+      // the cloud, or turn around and find it again on the same course.
+      const travel=still?(q.called?0:q.callAt):t;
+      const x=Math.round(q.x+(q.leftward?-1:1)*speed*travel);
+      const y=q.y+(still?0:Math.round(2*Math.sin(t*.62+q.phase)));
       d.save();
       if(map){d.beginPath();d.rect(0,0,map.w,map.h);d.clip();}
-      d.globalAlpha=(time.night?.86:.95)*(still?Math.min(1,t/3,(q.half*2-t)/3):1);
-      if(x>left-40&&x<right+42)activeArea=area;
+      d.globalAlpha=(time.night?.86:.95)*(still?Math.min(1,q.called?1:t/3,(q.end-t)/3):1);
+      const visible=x>left-40&&x<right+42&&y>top-20&&y<camera.y+height+20;
+      if(visible)activeArea=area;
       d.translate(x,y);if(q.leftward)d.scale(-1,1);
       d.drawImage(smoke(still?0:Math.floor(t*7)%48),-64,-20);
       d.restore();
-      const beat=t-q.half;
-      if(!person||!q.speak||beat< -2.5||beat>4.5||FarmPassing.caption(area,clock))return;
+      const beat=t-q.callAt;
+      if(!person||!q.speak||beat< -2.5||beat>4.5||(!q.called&&FarmPassing.caption(area,clock)))return;
       // Genesis 17. Lose the thread, then try the same name more firmly.
       const listener=person===player?player:(person.id||person);
       const first=beat<-.25,again=q.twice&&beat>.42&&beat<2.25;
       if(first||again){
+        if(!visible)return;
         const half=again?26:23,bx=clamp(x,left+half+1,right-half-1);
         // On short screens the waterline is already at head height.
         const by=y+(height<220?1:19);
@@ -127694,9 +127733,9 @@ window.FarmWeather=(()=>{
       const ry=Math.round(person.y)-56-hop;
       return {reaction:q.who,rx,ry};
     }
-    return {paint,reply};
+    return {paint,reply,summon};
   }
-  return {create,outdoor,cloud:()=>activeArea};
+  return {create,outdoor,icon,cloud:()=>activeArea};
 })();
 
 ;
@@ -128878,6 +128917,7 @@ window.FarmGame=(()=>{
   let padPointer=null,held=new Map(),actors=[],doors=[],signs=[],phone=null,exitPoint=null,near=null;
   let moveX=0,moveY=0;
   let width=190,height=218,pixelScale=2,toolInset=0,resizeWatch,actorSprites=new Map(),terrain=new Map();
+  let zoom=1,fit=1,zoomTimer;
   let currentHouse=null,bounds,blocks=[],solidColumns=new Map(),residentsByWing=[],returnSpot=null,selected=null;
 
   let map=null,area=null,time=null,nextTime=0,sitting=null,yardMap=null;
@@ -128916,7 +128956,16 @@ window.FarmGame=(()=>{
     }
     const era=button('farm-era','Switch calendar','farm-era');
     era.addEventListener('click',()=>{FarmFamilyHistory.toggle();updateHud();});
-    stage.append(canvas,labels,era,context,choices);
+    const lens=button('farm-zoom','Zoom out to see the whole area','farm-zoom');
+    const level=element('span','','100%'),marker=element('div','farm-player-pin');
+    marker.hidden=true;labels.append(marker);
+    lens.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ffe9ad" d="M4 1h5v1h2v2h1v5h-1v1h1v1h1v1h1v1h1v2h-2v-1h-1v-1h-1v-1h-1v-1H9v1H4v-1H2V9H1V4h1V2h2z"/><path fill="#3a6366" d="M4 3h5v1h1v5H9v1H4V9H3V4h1z"/><path fill="white" d="M4 6h5v1H4z"/><path class="zoom-in" fill="white" d="M6 4h1v5H6z"/></svg>';
+    lens.append(level);
+    lens.onclick=()=>{
+      if(!available())return;
+      setZoom(zoom===1?fit:1);canvas.focus({preventScroll:true});
+    };
+    stage.append(canvas,labels,era,context,choices,lens);
     window.FarmMail?.mount(stage);
     const deck=element('div','farm-deck'),pad=element('div','farm-dpad');pad.setAttribute('role','group');pad.setAttribute('aria-label','Movement');
     for(const dir of Object.keys(directions)){
@@ -128949,12 +128998,12 @@ window.FarmGame=(()=>{
     deck.dir='ltr';deck.setAttribute('role','group');deck.setAttribute('aria-label','Farm controller');
     deck.append(previous,prompt,next,pad,system,faces);root.append(head,stage,deck);document.body.append(root);
     root.addEventListener('contextmenu',e=>e.preventDefault());
-    canvas.addEventListener('pointerdown',tapWorld);
+    playfieldTouches(stage,canvas);
     canvas.addEventListener('wheel',e=>{
       if(!available()||!e.deltaY||e.ctrlKey)return;
       e.preventDefault();cycleTool(Math.sign(e.deltaY));
     },{passive:false});
-    ui={root,head,stage,era,watch,present,choices,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,prompt,labels,nameTags:new Map()};
+    ui={root,head,stage,era,watch,present,choices,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,prompt,labels,lens,level,marker,nameTags:new Map()};
     resizeWatch=new ResizeObserver(()=>{if(playing){resize();paint();}});resizeWatch.observe(stage);
   }
   function controllerButton(id,cap,label,cls,onPress){
@@ -129017,6 +129066,9 @@ window.FarmGame=(()=>{
     if(!available()||e.ctrlKey||e.metaKey||e.altKey)return;
     const dir=keys[e.key];
     if(dir){e.preventDefault();if(!e.repeat)begin(e.code||e.key,directions[dir]);return;}
+    if(['-','+','=','0'].includes(e.key)){
+      e.preventDefault();setZoom(e.key==='0'?1:zoom*(e.key==='-'?.8:1.25));return;
+    }
     if(['y','c'].includes(e.key.toLowerCase())){e.preventDefault();if(!e.repeat)useTool();return;}
     if(e.key==='['||e.key===']'){e.preventDefault();cycleTool(e.key==='['?-1:1);return;}
     if(e.key==='Tab'){e.preventDefault();cycleTarget(e.shiftKey?-1:1);return;}
@@ -129029,17 +129081,84 @@ window.FarmGame=(()=>{
   function keyup(e){if(keys[e.key])end(e.code||e.key);}
   function onVis(){clearInput();if(document.hidden){cancelAnimationFrame(frameRequest);frameRequest=0;}else{checkTime();schedule();}}
   function onBlur(){clearInput();}
+  // A second finger must never set off a walk, knock on a door or tap a
+  // character. Only touches on the ground count, so a thumb can steer too.
+  function playfieldTouches(stage,canvas){
+    const touches=new Map();
+    let tap,base;
+    const field=t=>t===canvas||t===stage||t.matches('.farm-name-tag');
+    // A WebView can still synthesize a click at the release point after
+    // pointerup opens a dialog. Don't let it click through onto a new button.
+    stage.addEventListener('touchstart',e=>{if(field(e.target))e.preventDefault();},{passive:false});
+    function span(){
+      const [a,b]=touches.values();
+      return Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));
+    }
+    stage.addEventListener('pointerdown',e=>{
+      if(!available()||e.button!==0)return;
+      if(e.pointerType!=='touch'){if(e.target===canvas)tapWorld(e);return;}
+      if(!field(e.target))return;
+      e.preventDefault();stage.setPointerCapture(e.pointerId);
+      touches.set(e.pointerId,e);
+      tap=touches.size===1?e:null;
+      if(touches.size===2)base=zoom/span();
+    });
+    stage.addEventListener('pointermove',e=>{
+      if(!touches.has(e.pointerId))return;
+      touches.set(e.pointerId,e);
+      if(available()&&touches.size===2)setZoom(base*span());
+    });
+    function finish(e){
+      if(e.target!==stage||!touches.delete(e.pointerId))return;
+      if(touches.size===2)base=zoom/span();
+      if(e.type!=='pointerup'||!tap||!available())return;
+      if(tap.target===canvas)tapWorld(tap);
+      else if(tap.target.isConnected&&tap.target!==stage)tap.target.click();
+      tap=null;
+    }
+    for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,finish);
+  }
+  function setZoom(value){
+    const next=clamp(value>=.995?1:value,fit,1);
+    if(next!==zoom){zoom=next;resize();paint();}
+    clearTimeout(zoomTimer);
+    ui.lens.classList.toggle('confirm',zoom===1);
+    if(zoom===1)zoomTimer=setTimeout(()=>ui.lens.classList.remove('confirm'),1450);
+  }
   function resize(){
     const box=ui.stage.getBoundingClientRect();if(box.width<1||box.height<1)return;
     // A 30px adult occupies about a tenth of a landscape screen. In portrait
     // measure the playable area between the header and the controller.
     const dpr=window.devicePixelRatio||1,wide=box.width>box.height;
     const available=wide?ui.root.getBoundingClientRect().height:box.height;
-    const zoom=clamp(available/280,wide?1:Math.min(2,box.width/160),4);
-    pixelScale=Math.max(1,Math.round(zoom*dpr))/dpr;
-    width=Math.ceil(box.width/pixelScale);height=Math.ceil(box.height/pixelScale);
+    const native=clamp(available/280,wide?1:Math.min(2,box.width/160),4);
+    const base=Math.max(1,Math.round(native*dpr))/dpr;
+    const townW=Math.min(4096,map?.w??(scene==='outside'?bounds.w+61:(rooms()-1)*roomW+178));
+    const townH=map?.h??(scene==='outside'?306:roomH);
+    const whole=zoom===fit;
+    const overlay=wide&&available<=540;
+    // In short landscapes sit between the two thumb pads, above the tool belt.
+    const across=overlay?box.width-2*(ui.pad.offsetWidth+20):box.width-8;
+    const space=Math.max(box.height*.5,box.height-(overlay?132:156));
+    fit=Math.min(.85,Math.max(box.width*.45,across)/townW/base,space/townH/base);
+    zoom=whole&&zoom<1?fit:clamp(zoom,fit,1);
+    const out=zoom<1;
+    pixelScale=base*zoom;
+    // Trim the empty margins instead of allocating a huge canvas when
+    // fitting a very wide street (London) into a portrait phone.
+    width=Math.min(Math.max(townW,Math.ceil(box.width/base)),Math.ceil(box.width/pixelScale));
+    height=Math.min(Math.max(townH,Math.ceil(box.height/base)),Math.ceil(box.height/pixelScale));
+    const dx=Math.max(0,(box.width-width*pixelScale)/2);
+    const spare=box.height-height*pixelScale;
+    const dy=Math.max(0,overlay?Math.min(spare/2,spare-110):spare/2+Math.min(10,spare/8));
+    ui.labels.style.left=ui.canvas.style.marginLeft=dx+'px';
+    ui.labels.style.top=ui.canvas.style.marginTop=dy+'px';
+    ui.stage.classList.toggle('zoomed',out);
+    ui.level.textContent=Math.max(1,Math.round(zoom*100))+'%';
+    ui.lens.title=out?'Return to 100%':'Zoom out to see the whole area';
+    ui.lens.setAttribute('aria-label',out?ui.level.textContent+' · Return to 100%':ui.lens.title);
     // In landscape the controller and the tool belt sit over the playing field.
-    toolInset=wide&&available<=540?Math.ceil(112/pixelScale):0;
+    toolInset=overlay&&!out?Math.ceil(112/pixelScale):0;
     // Clip the spare edge of the last pixel instead of stretching every row.
     ui.canvas.style.width=width*pixelScale+'px';ui.canvas.style.height=height*pixelScale+'px';
     if(ui.canvas.width!==width)ui.canvas.width=width;
@@ -129091,7 +129210,7 @@ window.FarmGame=(()=>{
     const wilmington=first&&(FarmTowns.vacation(time)||chooser&&FarmTowns.holiday(time));
     const restore=!wilmington&&FarmNight.read(time,model)?.inBed===true&&!FarmYears.future();
     const world=String(model.profile.id||'self');
-    if(previousWorld!==world){sitting=null;scene='outside';houseId=null;player={x:0,y:129,face:'down',walking:false,stride:0};returnSpot=null;}
+    if(previousWorld!==world){zoom=1;sitting=null;scene='outside';houseId=null;player={x:0,y:129,face:'down',walking:false,stride:0};returnSpot=null;}
     previousWorld=world;
     if(!playing){
       playing=true;document.body.classList.add('farm-active');ui.root.hidden=false;
@@ -129684,7 +129803,7 @@ window.FarmGame=(()=>{
     FarmWalkies.place({area:area||'outside',model,time,actors,makeActor,passable,previous});
     placePlayer();
     route=[];destination=null;player.walking=false;player.stride=0;moving=false;
-    selected=null;updateNear();centerCamera();updateHud();
+    selected=null;updateNear();resize();updateHud();
   }
   function guestClosing(){
     return model.visiting&&!model.houseKey&&houseId==='home'&&!FarmKeys.canEnter(false);
@@ -130084,9 +130203,8 @@ window.FarmGame=(()=>{
   }
   function cancelWalk(){
     if(FarmFollow.stop())return;
-    if(selected||destination||held.size){clearInput();note('Stopped.');}
+    if(selected||destination||held.size){clearInput();updateHud();}
     else if(scene==='inside')back();
-    else note('You’re on the farm.');
   }
   function act(){
     if(!available())return;updateNear();
@@ -130099,8 +130217,7 @@ window.FarmGame=(()=>{
       else back();
       return;
     }
-    if(!near){note(scene==='outside'?'Walk to a doorstep to enter.':'Walk up to someone, the phone, or the door.');return;}
-    interact(near);
+    if(near)interact(near);
   }
   function watchNursery(memory=false){
     let luna=FarmDay.cast(currentHouse.residents).luna;
@@ -130498,7 +130615,7 @@ window.FarmGame=(()=>{
     if(!route.length){
       if(clock<replanAt)return 0;
       if(!nextLeg()){
-        if(!hit||++failedPlans>=3){destination=null;if(hit)note('Walk a little closer to '+destinationName(hit)+'.');}
+        if(!hit||++failedPlans>=3)destination=null;
         replanAt=clock+.4;return 0;
       }
     }
@@ -130979,6 +131096,11 @@ window.FarmGame=(()=>{
   // Names only appear when a person speaks or the player reads the sign.
   function nameTags(){
     const visible=new Set();
+    ui.marker.hidden=zoom===1||pixelScale>=1;
+    if(!ui.marker.hidden){
+      ui.marker.style.left=(player.x-camera.x)*pixelScale+'px';
+      ui.marker.style.top=(player.y-camera.y-32)*pixelScale+'px';
+    }
     const list=scene==='outside'?[...signs,...visibleActors()]:visibleActors();
     for(const a of list){
       if(a.x<camera.x-12||a.x>camera.x+width+12||a.y<camera.y||a.y>camera.y+height+34)continue;
@@ -130995,8 +131117,8 @@ window.FarmGame=(()=>{
       }
       const title=sign?'Read porch sign':'Walk to '+(a.person.name||'family member');
       if(label.getAttribute('aria-label')!==title)label.setAttribute('aria-label',title);
-      label.style.width=Math.max(26,(sign?22:18)*pixelScale)+'px';
-      label.style.height=Math.max(30,(sign?22:a.species?17:30-headOffset(a))*pixelScale)+'px';
+      label.style.width=Math.max(zoom<1?10:26,(sign?22:18)*pixelScale)+'px';
+      label.style.height=Math.max(zoom<1?12:30,(sign?22:a.species?17:30-headOffset(a))*pixelScale)+'px';
       label.style.left=(a.x-camera.x)*pixelScale+'px';
       label.style.top=(a.y-camera.y+1)*pixelScale+'px';
       label.style.zIndex=String(Math.round(a.y));
@@ -131137,7 +131259,7 @@ window.FarmGame=(()=>{
     sprites.sort((a,b)=>a.y-b.y).forEach(s=>s.draw());
     return true;
   }
-  return {joinTrail,localTrail,roomPlan,porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
+  return {joinTrail,localTrail,roomPlan,porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();
 
 ;
@@ -132356,6 +132478,34 @@ window.FarmOverworld=(()=>{
     }
     return result;
   }
+  // Cars use the same physical doors, story locks and changing household
+  // destinations as the pocket map. In a story district, stay on its sheet.
+  function localRides(){
+    const w=world(),town=FarmTowns.here(),stops=[];
+    const district=w.current&&!FarmTowns.cityFor(w.here)&&!FarmTowns.has(w.here)
+      ?w.current.district:null;
+    for(const p of w.byId.values()){
+      if(!destination(p)||p.id==='london-city')continue;
+      const city=FarmTowns.cityFor(p.id);
+      if(district?(city||p.district!==district):city!==town.id)continue;
+      const title=p.title||p.label;
+      const name=title.startsWith(town.name+' · ')?title.slice(town.name.length+3):title;
+      stops.push({id:p.id,name,go:()=>visit(p)});
+    }
+    if(!district){
+      stops.push({id:'crossroads',name:'Crossroads',go:()=>FarmTowns.walk()},
+        {id:'town-walk',name:town.id==='boone'?'Coach stop':'Airport footpath',go:()=>FarmGame.visitPlace('town-walk')});
+      if(town.id==='london'){
+        for(const n of FarmLondon.nodes)stops.push({id:'ldn-'+n.id,name:n.name,go:()=>FarmLondon.travel(n.id)});
+      }
+      const door=window.FarmWeDoors?.door(town.id);
+      if(door)stops.push({id:'we-'+town.id,name:door.label,go:()=>FarmGame.standWhere({
+        scene:'inside',map:door.area,x:door.x,y:door.y,face:'up'})});
+    }
+    stops.sort((a,b)=>a.name.localeCompare(b.name));
+    if(!district||!stops.length)stops.unshift({id:'airport',name:town.code+(town.id==='boone'?' · Charlotte airport':' · Airport'),go:FarmTowns.airport});
+    return {name:district?.label||town.name,stops};
+  }
   function enter(p){
     const city=FarmTowns.cityFor(p.id);
     if(!city||!FarmTowns.routable(p.id))return visit(p);
@@ -132624,7 +132774,7 @@ window.FarmOverworld=(()=>{
     draw();
   }
   FarmLife.register({overworld:open});
-  return {open,register,world};
+  return {open,register,world,localRides};
 })();
 
 ;
@@ -146755,7 +146905,8 @@ window.FarmCards=(()=>{
   }
   function face(c,rec={}){
     if(window.FarmLondonVisitors?.owns(c))return FarmLondonVisitors.face();
-    const src=rec.photo||c.face;
+    const current=FarmFamilyHistory.refreshLook(c.name,c.appearance);
+    const src=rec.photo||(current!==c.appearance?AvatarMaker.image(current,'portrait'):c.face);
     if(allowedPhoto(src))return '<img class="calling-face" alt="" src="'+src+'">';
     return '<b class="calling-face">'+esc(c.name.slice(0,1))+'</b>';
   }
@@ -146764,7 +146915,7 @@ window.FarmCards=(()=>{
   function identities(){
     return list().filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>{
       const person={id:c.key,name:c.name,sex:c.sex};
-      if(c.appearance)person.appearance=AvatarMaker.normalize(c.appearance);
+      if(c.appearance)person.appearance=AvatarMaker.normalize(FarmFamilyHistory.refreshLook(c.name,c.appearance));
       else if(allowedPhoto(c.face))person.cardPicture=c.face;
       return person;
     });
@@ -148758,6 +148909,7 @@ window.FarmKit=(()=>{
     paper='#fff8da',blue='#467aab',aqua='#79cdd1',navy='#294164',plum='#82446e',red='#b33940',rose='#ef5b4c',
     light='#b6d84d',leaf='#649235',pine='#23624c',teal='#31897c';
   function icon(k,tone){
+    if(k==='mail')return FarmMail.envelope();
     if(k==='bag'||k==='can'){
       const c=FarmYardArt.icon(k==='bag'?'pack':'can');c.setAttribute('aria-hidden','true');return c;
     }
@@ -148926,6 +149078,7 @@ window.FarmKit=(()=>{
   }
   function settings(panel,t){
     if(!FarmLife.visiting)postcard(panel,t);
+    panel.append(action('Message history',()=>FarmMail.open(),'mail','mail'));
     switcher(panel,'text','Dialogue speed','speech',['slow','quick','instant']);
     switcher(panel,'belt','Tool belt','belt',choices.belt);
     const light=action('Play together',()=>FarmTogether.menu(),'together','key');
@@ -154963,7 +155116,7 @@ window.FarmTowns=(()=>{
     charlotte:/^(briar.*|oakhurst|grandma|carolina)$/,
     santabarbara:/^(iv-.*|cep-.*|santabarbara|isla-vista|garden|campus-(courtyard|office|class|meeting|dig|tide))$/,
     edmonton:/^(ualberta.*|edmonton|campus-(snow|rink|shelves|glass|window))$/,
-    losangeles:/^losangeles-/,seattle:/^seattle-/,waterloo:/^waterloo-/,newyork:/^(newyork-|trading$|exchange-(street|floor)$)/,
+    losangeles:/^losangeles-/,seattle:/^seattle-/,waterloo:/^waterloo-/,newyork:/^(newyork-|trading$|exchange-(street|floor|balcony|darkroom|ferry)$)/,
     fujian:/^fujian-/,shanghai:/^shanghai-/,changchun:/^changchun-/,yunnan:/^yunnan-/,
     london:/^london-/,paris:/^paris-/,hyderabad:/^hyderabad-/,beijing:/^beijing-/,
     boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*)$/
@@ -155530,32 +155683,51 @@ window.FarmGlobe=(()=>{
   const rides=['Car','Horse','Sled dogs','Helicopter'];
   function cars(index=0){
     const town=FarmTowns.here(),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const root=show('Cars','<div class="geo">'+FarmPage.canvas(192,88,rides[index]+' to '+town.code)+
-      '<div class="geo-line" role="status">'+town.name+' · Free airport ride</div>'+
+    const {name,stops}=FarmOverworld.localRides();
+    const root=show('Cars','<div class="geo">'+FarmPage.canvas(192,88,'Local ride')+
+      '<div class="geo-line" role="status">'+esc(name)+' · Free local rides</div>'+
+      '<label class="geo-stop">To<select aria-label="Destination"></select></label>'+
       '<div class="geo-picker"><button type="button" aria-label="Previous ride" data-geo="prev">‹</button>'+
       '<select aria-label="Choose a ride">'+rides.map(name=>'<option>'+name+'</option>').join('')+'</select>'+
       '<button type="button" aria-label="Next ride" data-geo="next">›</button></div></div>',
-      [['Take me to '+town.code,depart,'ride'],['US map',()=>openMap(false),'usa']],'globe');
-    const chooser=root.querySelector('select'),go=root.querySelector('[data-choice=ride]');
-    chooser.selectedIndex=index;
-    chooser.onchange=()=>cars(chooser.selectedIndex);
-    root.querySelector('[data-geo=prev]').onclick=()=>cars((index+3)%4);
-    root.querySelector('[data-geo=next]').onclick=()=>cars((index+1)%4);
+      [['Take me there',depart,'ride'],['Other cities · Flights',()=>FarmFlights.open(),'flights']],'globe');
+    const chooser=root.querySelector('.geo-picker select'),go=root.querySelector('[data-choice=ride]');
+    const places=root.querySelector('.geo-stop select'),canvas=root.querySelector('canvas');
+    for(const stop of stops)places.add(new Option(stop.name,stop.id));
+    const stop=()=>stops[places.selectedIndex];
+    function choose(i){
+      index=chooser.selectedIndex=(i+rides.length)%rides.length;
+      const dest=stop();
+      canvas.setAttribute('aria-label',rides[index]+' to '+dest.name);
+      if(still)FarmPage.animate(root,drawRide,0);
+      go.textContent=dest.id==='airport'?'Take me to '+town.code:'Take me to '+dest.name;
+    }
+    chooser.onchange=()=>choose(chooser.selectedIndex);
+    places.onchange=()=>choose(index);
+    root.querySelector('[data-geo=prev]').onclick=()=>choose(index-1);
+    root.querySelector('[data-geo=next]').onclick=()=>choose(index+1);
     let moving=false,tick=0,arrived=false;
     function arrive(){
       if(!root.isConnected||!modal.open||arrived)return;
-      arrived=true;closeModal();FarmTowns.airport(town.id);
+      arrived=true;
+      const dest=FarmTowns.key===town.id&&FarmOverworld.localRides().stops.find(s=>s.id===stop().id);
+      closeModal();
+      if(!dest)return toast('This stop is no longer available.');
+      if(FarmTowns.guiding)FarmTowns.guide('');
+      dest.go();
     }
     function depart(){
       if(moving||still)return arrive();
       moving=true;
       root.querySelectorAll('button,select').forEach(b=>b.disabled=b!==go);
       go.textContent='Skip ride';
-      root.querySelector('[role=status]').textContent='Next stop · '+town.code;
+      root.querySelector('[role=status]').textContent='Next stop · '+stop().name;
     }
     const person=FarmYears.player(FarmLife.profile,FarmGame.inspect().area);
     const sprite=FarmSprites.create(person.appearance,Number(person.avatar)||0,person.age,false,person.whorl);
-    FarmPage.animate(root,({rect:r,ellipse:e,poly:f},frame,d)=>{
+    choose(index);
+    if(!still)FarmPage.animate(root,drawRide,56);
+    function drawRide({rect:r,ellipse:e,poly:f},frame,d){
       if(moving&&++tick>26)return arrive();
       const snow=index===2,chopper=index===3,going=tick>8,travel=Math.max(0,tick-8);
       const drift=travel*7,bob=going&&frame%4<2?1:0;
@@ -155629,7 +155801,7 @@ window.FarmGlobe=(()=>{
           }
         }
       }
-    },still?0:56);
+    }
   }
   return {picker,open:id=>openMap(true,id),usa:(id,place)=>openMap(pick(id).lon>-63,id,place),cars};
 })();
@@ -159176,7 +159348,7 @@ window.FarmJoin=(()=>{
   function actor(role){
     const p=cards[role]||(role===current()?.role?current()?.card:null);
     if(!p||!/^p[a-f0-9]{12}$/.test(role))return;
-    return {name:p.name,appearance:AvatarMaker.normalize(p.appearance),sex:p.sex,id:'player:'+role,story:true,playerRole:role};
+    return {name:p.name,appearance:AvatarMaker.normalize(FarmFamilyHistory.refreshLook(p.name,p.appearance)),sex:p.sex,id:'player:'+role,story:true,playerRole:role};
   }
   async function request(op,c,extra={}){
     let response;
@@ -162431,10 +162603,9 @@ window.FarmLondon=(()=>{
   function atm(a,x,y){
     a.box(x-18,y-29,37,30,'#115342',ink,'#92dcbb');
     a.box(x-22,y-41,45,20,'#127652',ink,'#44ac75');
-    a.text(x-2,y-38,'BANK','#fff');a.text(x-2,y-31,'MACHINE','#fff');
-    a.r(x+11,y-38,4,1,'#fff');a.r(x+12,y-37,1,3,'#fff');
-    for(const dx of [15,17,19])a.r(x+dx,y-38,1,4,'#fff');
-    a.r(x+16,y-37,3,1,'#fff');a.box(x-14,y-19,19,11,'#9ff3ad');
+    a.text(x-2,y-36,'BANK','#fff');a.text(x+13,y-39,'TM','#fff');
+    a.text(x,y-29,'MACHINE','#fff');
+    a.box(x-14,y-19,19,11,'#9ff3ad');
     a.r(x-11,y-16,11,1,ink);a.r(x-11,y-13,6,1,ink);a.r(x+7,y-15,8,2,cream);
     for(let i=0;i<6;i++)a.r(x+7+i%3*3,y-10+3*(i>>2),2,2,cream);
     a.r(x-11,y-6,12,2,ink);
@@ -163043,7 +163214,8 @@ window.FarmSpaceTime=(()=>{
         <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(t)}">
         <input type="time" aria-label="Travel time" value="${hm(t.minutes)}">
         <button type="button" data-st="now">Now</button></div>
-        <button type="button" data-st="run" aria-pressed="${!t.preview||t.ticking}">Keep clock running</button>
+        <div class="st-clock"><button type="button" data-st="run" aria-pressed="${!t.preview||t.ticking}">Keep clock running</button>
+          <button type="button" data-st="yahweh" aria-label="Summon YHWH here" title="Summon YHWH here"><img alt="">YHWH</button></div>
         <div class="st-trip"><div><small></small><strong></strong></div><button type="button" data-st="go">Teleport</button></div>
         <div class="st-msg" role="status"></div>
       </div><div class="st-list"></div>
@@ -163055,6 +163227,14 @@ window.FarmSpaceTime=(()=>{
     const root=modal.querySelector('#st'),get=s=>root.querySelector(s);
     const find=get('[type=search]'),date=get('[type=date]'),time=get('[type=time]'),list=get('.st-list');
     const back=get('[data-st=back]'),go=get('[data-st=go]'),msg=get('.st-msg'),run=get('[data-st=run]');
+    const summon=get('[data-st=yahweh]'),cloud=document.createElement('canvas');
+    cloud.width=48;cloud.height=18;FarmWeather.icon(cloud);
+    summon.querySelector('img').src=cloud.toDataURL();
+    summon.onclick=()=>{
+      if(!allowed()||!FarmGame.isOpen())return;
+      closeModal();
+      FarmGame.summonYahweh();
+    };
     const jump=get('[data-st=at]');
     function showAt(){
       const p=at();
@@ -164834,10 +165014,10 @@ window.FarmAdmin=(()=>{
 'use strict';
 window.FarmMail=(()=>{
   const names={jason:'Jason',ramya:'Ramya',mei:'Mei',all:'Everyone'};
-  const bridge=window.AncestralMail,readKey='ancestral.mailbox.seen.',welcome='ancestral.mailbox.found';
+  const bridge=window.AncestralMail,readKey='ancestral.mailbox.seen.';
   const webPush=()=>location.protocol==='https:'&&'Notification' in window&&'PushManager' in window&&navigator.serviceWorker;
   const deviceSlot='ancestral.family-device.v1';
-  let box,session,pending,failed=false,hint,leaving=false;
+  let box,session,pending,failed=false,leaving=false;
   const read=k=>{try{return localStorage.getItem(k);}catch{return '';}};
   const write=(k,v)=>{try{localStorage.setItem(k,String(v));}catch{}};
   const last=()=>Number(read(readKey+box?.code))||0;
@@ -164846,31 +165026,28 @@ window.FarmMail=(()=>{
   function badge(){
     const el=document.getElementById('farm-mail');
     if(!el)return;
-    const n=unread(),update=FarmUpdates.ready();
-    el.querySelector('b').textContent=n?String(n):'';
-    el.classList.toggle('update',update);
-    el.setAttribute('aria-label','Mailbox'+(n?' · '+n+' unread':'')+(update?' · Update available':''));
-    const button=document.querySelector('[data-post="update"]');
-    if(button){button.textContent=FarmUpdates.action();button.classList.toggle('green',update);}
+    const count=unread();
+    el.hidden=!count;
+    el.setAttribute('aria-label',count===1?'Read new message':'Read '+count+' new messages');
+  }
+  function envelope(){
+    const c=document.createElement('canvas');
+    c.width=c.height=18;c.setAttribute('aria-hidden','true');
+    const {box,line,r}=FarmPlacesArt.kit(c);
+    box(1,3,16,12,'#ffe4a7','#31233a','#fff8da');
+    r(2,13,14,1,'#e4a059');
+    for(const x of [2,15]){
+      line(x,13,8,8,'#c3834b');
+      line(x,5,8,10,'#895135');
+      line(x,4,8,9,'#fff8da');
+    }
+    return c;
   }
   function mount(stage){
     const button=document.createElement('button');
-    button.id='farm-mail';button.type='button';button.onclick=open;
-    button.innerHTML='<canvas width="18" height="18" aria-hidden="true"></canvas><b></b><i></i>';
-    const d=button.querySelector('canvas').getContext('2d');
-    const colors=['','#301f30','#835239','#dd9259','#385881','#78b4cd','#b4e5e3','#fff3ce','#d23d42','#ff9b56'];
-    const sprite=[
-      '           11111  ','           18881  ','   1111111118991  ','  16666666611111  ',
-      ' 1555555555511    ',' 15444444455151   ',' 14411111455151   ',' 14177777145151   ',
-      ' 14117771145151   ',' 14171117145151   ',' 14411111455151   ',' 11111111111111   ',
-      '  133333333331    ','  111121311111    ','      1231        ','      1231        ',
-      '      1231        ','      1111        '];
-    sprite.forEach((row,y)=>[...row].forEach((v,x)=>{if(+v){d.fillStyle=colors[v];d.fillRect(x,y,1,1);}}));
-    stage.append(button);
-    if(!read(welcome)){
-      hint=document.createElement('small');hint.textContent='Mail & updates';button.append(hint);
-      setTimeout(()=>{if(button.offsetWidth)write(welcome,1);hint?.remove();},8500);
-    }
+    button.id='farm-mail';button.type='button';button.hidden=true;
+    button.onclick=()=>open(true);
+    button.append(envelope());stage.append(button);
     queueMicrotask(badge);
   }
   async function api(op,fields={},key=FarmTrust.device()){
@@ -164907,9 +165084,9 @@ window.FarmMail=(()=>{
     const filtered=box&&JSON.stringify(box.blocked)!==JSON.stringify(result.blocked);
     if(changed)bridge?.configure('',0,false);
     box=result;session=read(deviceSlot);failed=false;
-    if(openNow()&&(changed||roster||filtered&&modal.querySelector('[data-post=update]'))){
+    if(openNow()&&(changed||roster||filtered&&modal.querySelector('.post-letters'))){
       // An open review or private letter must not outlive its authority.
-      render(false);
+      render(false,!!modal.querySelector('.post-new'));
       if(changed||roster)toast('Mailbox access changed. Check the address before writing again.');
     }
   }
@@ -164933,43 +165110,40 @@ window.FarmMail=(()=>{
     const page=FarmPage.show(title,'<div class="postbox">'+html+'</div>',[],'postbox');
     return page.querySelector('.postbox');
   }
-  function render(mark=true){
-    const n=unread();
-    const root=panel('Mailbox','<div class="post-actions"></div><div class="post-letters"></div><div class="post-tools"></div>');
-    const head=root.firstElementChild,mail=head.nextElementSibling,tools=root.lastElementChild;
-    action(head,FarmUpdates.action(),'update',FarmUpdates.quick,FarmUpdates.ready());
-    if(!failed&&(box?.owner||box?.people?.length))action(head,'Write a letter','write',()=>compose());
-    if(!failed&&senders().length)action(head,box.blocked.length?'Blocked senders · '+box.blocked.length:'Manage senders','senders',()=>manage());
+  function render(mark=true,fresh=false){
+    const seen=last(),list=failed?[]:(box?.entries||[]).filter(e=>!fresh||e.id>seen);
+    const root=panel(fresh?'New messages':'Message history','<div class="post-letters"></div>');
+    const mail=root.firstElementChild;
+    mail.classList.toggle('post-new',fresh);
     if(failed){
-      const warning=document.createElement('p');warning.textContent='Can’t check for mail right now.';mail.append(warning);
-      action(mail,'Try again','retry',open);
-    }
-    const list=failed?[]:box?.entries||[];
-    if(!list.length&&!failed)mail.textContent=box?.blocked?.length?'No letters to show. You can unblock senders above.':
-      box?'No letters yet. New mail and app updates will show up here.':'Checking the post…';
+      const warning=document.createElement('p');warning.textContent='Can’t check messages right now.';mail.append(warning);
+      action(mail,'Try again','retry',()=>open(fresh));
+    }else if(!list.length)mail.textContent=fresh?'No new messages.':'No messages yet.';
     for(const letter of [...list].reverse()){
       const card=document.createElement('article'),title=document.createElement('strong'),stamp=document.createElement('small'),body=document.createElement('p');
       title.textContent=(names[letter.from]||'Ancestral')+(letter.to==='all'?' · to everyone':'');
       stamp.textContent=new Date(letter.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
       body.textContent=letter.line;
-      card.classList.toggle('fresh',letter.id>last());card.append(title,stamp,body);mail.append(card);
+      card.classList.toggle('fresh',letter.id>seen);card.append(title,stamp,body);mail.append(card);
     }
-    if(mark&&!failed&&box&&n&&!document.hidden){
+    if(mark&&list.some(e=>e.id>seen)&&!document.hidden){
       write(readKey+box.code,box.seq);
       if(bridge?.enabled())bridge.configure(session,box.seq,true);
     }
-    if(!failed&&box&&(bridge||webPush())){
-      const enabled=bridge?bridge.enabled():box.bell&&Notification.permission==='granted';
-      action(tools,enabled?'Turn off alerts':'Notify my phone','bell',()=>notifications(enabled));
-    }
-    if(!FarmLife.visiting)action(tools,'Invite','keys',()=>FarmInvites.picker());
-    if(FarmTogether.active())action(tools,'Porch letters','porch',FarmTogether.letters);
-    action(tools,'Messages & SMS','sms',()=>FarmAdmin.open('messages'));
-    if(!failed&&box){
-      const addr=document.createElement('small');
-      addr.textContent='Mailbox code · '+box.code;addr.className='post-code';tools.append(addr);
-    }
     badge();
+    if(fresh||failed||!box)return;
+    const options=document.createElement('details');
+    options.innerHTML='<summary>Message options</summary><div class="post-tools"></div>';
+    root.append(options);
+    const tools=options.lastElementChild;
+    if(box.owner||box.people?.length)action(tools,'Write a letter','write',()=>compose());
+    if(senders().length)action(tools,box.blocked.length?'Blocked senders · '+box.blocked.length:'Manage senders','senders',()=>manage());
+    if(bridge||webPush()){
+      action(tools,'','bell',()=>notifications(alertsEnabled()));
+      updateBell();
+    }
+    const addr=document.createElement('small');
+    addr.textContent='Mailbox code · '+box.code;addr.className='post-code';tools.append(addr);
   }
   function senders(){
     if(!Array.isArray(box?.blocked))return [];
@@ -164979,7 +165153,7 @@ window.FarmMail=(()=>{
   function manage(message=''){
     const key=session;
     const root=panel('Mailbox senders',
-      '<small>Blocking hides past letters on this device. New letters and announcements from that sender are skipped until you unblock them. App updates still appear.</small>'+
+      '<small>Blocking hides past letters on this device. New letters and announcements from that sender are skipped until you unblock them.</small>'+
       '<div class="post-actions"></div><small role="status"></small><div class="post-tools"></div>');
     const buttons=root.querySelector('.post-actions'),status=root.querySelector('[role=status]');
     status.textContent=message;
@@ -164995,22 +165169,21 @@ window.FarmMail=(()=>{
           if(session!==key)return;
           receive(result);pending=null;badge();
           if(root.isConnected)manage(names[sender]+(blocked?' unblocked.':' blocked.'));
-          else if(openNow()&&modal.querySelector('[data-post=update]'))render(false);
+          else if(openNow()&&modal.querySelector('.post-letters'))render(false);
         }catch(e){
           controls.forEach(b=>b.disabled=false);
           status.textContent=e.message;
         }
       });
     }
-    action(root.lastElementChild,'Back to mailbox','letters',open,true);
+    action(root.lastElementChild,'Message history','letters',()=>open(),true);
   }
-  async function open(){
+  async function open(fresh=false){
     if(!FarmFamilyKeys.authorized())return;
-    hint?.remove();write(welcome,1);
     if(session&&session!==read(deviceSlot))clear();
-    const page=panel('Mailbox','<small>Checking the post…</small>');
+    const page=panel(fresh?'New messages':'Message history','<small>Checking messages…</small>');
     await sync();
-    if(page?.isConnected&&openNow())render();
+    if(page?.isConnected&&openNow())render(true,fresh);
   }
   function compose(to='',line=''){
     if(!box||!session||session!==read(deviceSlot))return clear();
@@ -165051,7 +165224,7 @@ window.FarmMail=(()=>{
       },true);
       const edit=action(rev.lastElementChild,'Edit','edit',()=>compose(dest,msg));
     },true);
-    action(root.lastElementChild,'Cancel','cancel',open);
+    action(root.lastElementChild,'Cancel','cancel',()=>open());
   }
   const marker=reg=>new URL('./mail-bell',reg.scope).href;
   const pushKey=key=>Uint8Array.from(atob(key.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0));
@@ -165068,6 +165241,11 @@ window.FarmMail=(()=>{
     if(device!==read(deviceSlot))return;
     if(matches(sub,pushKey(key)))await sub.unsubscribe();
     await cache.delete(marker(reg));
+  }
+  const alertsEnabled=()=>bridge?bridge.enabled():box?.bell&&Notification.permission==='granted';
+  function updateBell(){
+    const bell=modal.querySelector('[data-post=bell]');
+    if(bell)bell.textContent=alertsEnabled()?'Turn off alerts':'Notify my phone';
   }
   async function notifications(enabled){
     const device=session,mailbox=box?.code;
@@ -165098,10 +165276,10 @@ window.FarmMail=(()=>{
         await api('mail-bell',{endpoint:sub.endpoint,mailbox},device);
         if(current())await cache.put(marker(reg),new Response(key));
       }
-      if(current()&&openNow())open();
+      if(current()){box.bell=!enabled;updateBell();}
     }catch(e){toast(e.message);}
   }
-  window.addEventListener('ancestral-mail-change',()=>{if(openNow()&&modal.querySelector('[data-post="bell"]'))render();});
+  window.addEventListener('ancestral-mail-change',updateBell);
   function poll(){
     if(!FarmFamilyKeys.authorized())return;
     if(document.hidden||navigator.onLine===false||!(window.PorchNative||location.protocol==='https:'||location.hostname==='localhost'))return;
@@ -165114,6 +165292,6 @@ window.FarmMail=(()=>{
     setTimeout(poll,2500);setInterval(poll,60000);
     document.addEventListener('visibilitychange',poll);window.addEventListener('online',poll);
   },{once:true});
-  return {mount,open,sync,badge,clear,signOut};
+  return {mount,envelope,open,sync,badge,clear,signOut};
 })();
 
