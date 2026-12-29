@@ -15,7 +15,7 @@ window.FarmJarrod=(()=>{
   function arrival(id,from,t,note){
     // One heads-up at the door. Changing floors is still the same visit.
     if((id===house||id===up)&&from!==house&&from!==up&&asJason()&&christmas2026(t)&&!FarmSixQuest.reunited())
-      note('Cindy · “Jason, Jarrod and I both have COVID. You could catch it.”',8);
+      note('Mrs. Drobot · “Jason, Jarrod and I both have COVID. You could catch it.”',8);
   }
 
   function wreath({e,r},x,y,radius){
@@ -300,7 +300,7 @@ window.FarmJarrod=(()=>{
     const person=id===up?local('neighbor-jarrod','Jarrod',age,'Male',2,{
       hair:1,hairColor:'#b54c24',glasses:frames?2:0,glassesColor:'#17171c',skin:'#f3bd9e',hat:0,
       facial:0,eyes:'#49726c',shirt:0,shirtColor:'#303443',pantsColor:'#405776'
-    }):local('neighbor-cindy','Cindy',64,'Female',1,{
+    }):local('neighbor-cindy','Mrs. Drobot',64,'Female',1,{
       hair:17,hairColor:'#694433',glasses:0,hat:0,skin:'#efb890',shirt:11,shirtColor:'#598780',
       pantsColor:'#574658',eyes:'#534233'
     });
@@ -330,30 +330,9 @@ window.FarmJarrod=(()=>{
       p.rect(tx+dir*5,ty+1,2,1,white);p.rect(tx+dir*6,ty-2,1,1,white);
     }
   }
-  function catchUp(p,t){
-    const date=FarmDogs.day(t);
-    const [hello,reply,back]=FarmPage.turn('jarrod-at-home',[
-      ['Baby cakes! Where’s the rest of you?', 'Still at my jorb. I sent my head on ahead.', 'Tell your body I miss it.'],
-      ['Bermp. Ba-dermp. Ba—', 'PSSHHT. There. Your binder solo.', 'You remembered the silent part.'],
-      ['We gotta figure out when to boop.', 'Boop.', 'Look at us. Ahead of schedule.'],
-      ['Bwooop. Who let you past the save point?', 'I’m the other controller. I’ve been here the whole time.', 'Oh man. Gimme that face. I missed it.'],
-      ...(date>=20080201?[['Conjugal Burns is underrated.', 'Hang on. I’m gonna go outside and come back in.', 'CONJUGAL BURNS IS UNDERRATED.']]:[]),
-      ['What’s sloshing around in that brain of yours?', 'Chicken soup. You want some?', 'Scoot over. I brought a straw.'],
-      ['You still got that tape?', 'G’Wednesday? I’ve got three inches of it in my car.', 'THAT’S where the snare went.'],
-      ['Wilkes. The rituals is over.', 'Drobot. Where is your body?', 'I left it at Grise. Got this one out of the lost and found.'],
-      ...(date>=20261220?[['Did you get Mark’s amp to write music?', 'It wrote down my chair squeaking.', 'Leave that in. That’s the hook.']]:[]),
-      ...(date>=20230623?[['How’s Luna?', 'She just promoted me to assistant baby cakes.', 'Oh, good. We’ll be working together.']]:[])
-    ]);
-    const jarrod=line=>'<div class="life-speaker">'+avatar(p,'life-portrait')+
-      '<div><b>Jarrod</b>'+FarmPage.text(line)+'</div></div>';
-    if(christmas2026(t)&&FarmSixQuest.reunited())
-      return FarmPage.show(p.name,jarrod('I found Luna’s other boot in the amp.')+FarmPage.say('jason','What does it sound like?')+
-        jarrod('G’Wednesday. In B flat.'),[FarmSixQuest.offer(),end]);
-    return FarmPage.show(p.name,jarrod(hello)+FarmPage.say('jason',reply)+jarrod(back),christmas2026(t)?[FarmSixQuest.offer(),end]:[end]);
-  }
   function meet(p,t=FarmDay.time()){
     const isJarrod=p.id==='past:neighbor-jarrod';
-    if(isJarrod&&asJason())return catchUp(p,t);
+    if(isJarrod&&FarmLife.role==='jason'){FarmSixQuest.open();return true;}
     const holiday=christmas2026(t),gig=!holiday&&FarmWilmingtonMusic.showtime(t);
     if(gig?.live&&!isJarrod)return FarmPage.scene(p.name,'“He’s playing guitar on '+gig.name+' until ten. You can still catch them.”',[end]);
     const line=holiday&&!isJarrod?'He’s upstairs. I took him a cup of tea an hour ago. Bet it’s still there.':FarmPage.turn(p.id,isJarrod?[
@@ -370,7 +349,7 @@ window.FarmJarrod=(()=>{
   }
   function use(target,t){
     if(target.id==='knock')return FarmPage.scene('Jarrod’s house',
-      christmas2026(t)?'The television goes quiet. You hear Cindy in the kitchen.':'Somebody turns the television down. Cindy calls from the kitchen, “Come on in!”',[
+      christmas2026(t)?'The television goes quiet. You hear Mrs. Drobot in the kitchen.':'Somebody turns the television down. Mrs. Drobot calls from the kitchen, “Come on in!”',[
         ['Go inside',()=>FarmGame.visitPlace(house),'enter'],['Stay outside',closeModal,'wait']]);
     if(target.id==='carport')return FarmPage.scene('The carport',
       'Two white cars parked nose in. Between them there’s just room to get to the brown door.',[
