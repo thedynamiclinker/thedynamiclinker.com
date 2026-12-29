@@ -1,14 +1,14 @@
 // Fixed game locations only. The provider never gets a device position,
 // player ID, credentials or a request for an arbitrary URL.
 const cities={
-  edmonton:[53.546,-113.494],santabarbara:[34.42,-119.698],escondido:[33.119,-117.087],
+  edmonton:[53.546,-113.494],santabarbara:[34.42,-119.698],escondido:[33.119,-117.087],sandiego:[32.716,-117.161],
   austin:[30.267,-97.743],boone:[36.217,-81.675],charlotte:[35.227,-80.843],
   wilmington:[34.225,-77.945],losangeles:[34.052,-118.244],seattle:[47.606,-122.332],
   waterloo:[43.465,-80.521],newyork:[40.713,-74.006],london:[51.507,-.128],
   paris:[48.857,2.352],hyderabad:[17.385,78.487],changchun:[43.817,125.324],
   shanghai:[31.23,121.474],fujian:[24.479,118.089],yunnan:[25.038,102.718],beijing:[39.904,116.407]
 };
-const stations={edmonton:'CYEG',santabarbara:'KSBA',escondido:'KCRQ',austin:'KAUS',boone:'KTNB',
+const stations={edmonton:'CYEG',santabarbara:'KSBA',escondido:'KCRQ',sandiego:'KSAN',austin:'KAUS',boone:'KTNB',
   charlotte:'KCLT',wilmington:'KILM',losangeles:'KLAX',seattle:'KSEA',waterloo:'CYKF',
   newyork:'KLGA',london:'EGLL',paris:'LFPO',hyderabad:'VOHS',changchun:'ZYCC',shanghai:'ZSSS',
   fujian:'ZSAM',yunnan:'ZPPP',beijing:'ZBAA'};
