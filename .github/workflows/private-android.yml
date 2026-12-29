@@ -7,6 +7,7 @@ on:
     paths:
       - .github/workflows/private-android.yml
       - .github/scripts/private-builds.py
+      - .github/nostalgia-source.txt
   schedule:
     - cron: '1-59/5 * * * *'
 
