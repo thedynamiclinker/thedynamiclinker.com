@@ -21,6 +21,11 @@ const same=(a,b)=>a&&b&&a.device===b.device&&a.tab===b.tab;
 const away='Sorry, they walked away. Maybe next time.';
 const storageKey='foos:offers';
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+// Presence already includes the household's year offset. Use the same
+// cabinet, era and shop hours for invitations and subsequent movement.
+const atTilt=p=>p?.place==='food-games'&&Math.hypot(p.x-170,p.y-151)<=36&&
+  int(p.day,19980824,20050814)&&int(p.minutes,600,1259)&&[3,5,8,15].includes(p.age);
+const atGame=(game,p)=>game==='tilt'?atTilt(p):atTable(p);
 const vector=(v,n,min,max)=>Array.isArray(v)&&v.length===n&&v.every(x=>int(x,min,max));
 function valid(f,host){
   if(!f||!int(f.n,1,1e9)||!vector(f.r,host?8:4,-100,100))return false;
@@ -123,13 +128,13 @@ export class Foosball {
   check(m){
     if(!m)return;
     const now=Date.now();
-    if(m.h.until<=now){this.end(m,true);return;}
+    if(m.h.until<=now||(!m.g&&m.inviteUntil<=now)){this.end(m,true);return;}
     if(m.g?.until<=now){this.end(m);return;}
     return m;
   }
   timer(m){
     clearTimeout(m.timer);
-    const due=Math.min(m.h.until,m.g?.until??Infinity);
+    const due=Math.min(m.h.until,m.g?.until??m.inviteUntil??Infinity);
     m.timer=setTimeout(()=>{if(this.check(m))this.timer(m);},Math.max(1,due-Date.now()));
   }
   observe(role,seat,step=false){
@@ -139,13 +144,13 @@ export class Foosball {
     if(!side)return; // An invited guest can be anywhere until they accept.
     if(!same(side,seat)||seat.until<=Date.now())return this.end(m,host);
     const p=seat.position;
-    if(!m.offer.game&&(!atTable(p)||p.day!==m.position.day)){
+    if(m.offer.game!=='abc'&&(!atGame(m.offer.game,p)||p.day!==m.position.day)){
       if(host||side.arrived)this.end(m,host);
       return;
     }
     if(!step){
       side.until=seat.until;side.arrived=true;
-      if(host&&!m.offer.game)m.position=p;
+      if(host&&m.offer.game!=='abc')m.position=p;
     }
   }
   view(role,account){
@@ -155,7 +160,7 @@ export class Foosball {
     const {id,host,guest,name}=o;
     if(role===guest&&!o.accounts.includes(account))return null;
     if(role===host&&m?.h.account!==account)return null;
-    const extra=o.game?{game:o.game,quiz:m?.quiz}:{};
+    const extra=o.game?{game:o.game,...(m?.quiz?{quiz:m.quiz}:{})}:{};
     return {id,host,guest,name,...extra,stage:m?m.g?'playing':'pending':'cancelled',position:m?.position};
   }
   action(data,me,seat,targets){
@@ -168,9 +173,10 @@ export class Foosball {
     if(!same(seat,{tab:session,device})||seat.until<=now||typeof session!=='string'||!/^[0-9a-f]{24}$/.test(session))
       return fail('Reconnect to shared play first.');
     if(op==='foosball-invite'){
-      const guest=data.other,abc=data.game==='abc';
-      if(data.game!=null&&!abc)return fail('Unknown game.',400);
-      if(!abc&&!atTable(seat.position))return fail('Stand beside the foosball table first.');
+      const guest=data.other,abc=data.game==='abc',tilt=data.game==='tilt';
+      if(data.game!=null&&!abc&&!tilt)return fail('Unknown game.',400);
+      if(!abc&&!atGame(data.game,seat.position))
+        return fail(tilt?'Stand beside the dance machine at Tilt first.':'Stand beside the foosball table first.');
       if(!targets?.length||guest===role)return fail('Choose another linked player.',400);
       if(m?.host===role&&m.guest===guest&&!m.g&&m.offer.game===data.game)return ok();
       if(m||this.check(this.matches.get(guest)))return fail('A game is already waiting.');
@@ -179,8 +185,11 @@ export class Foosball {
       const id=random(16),name=me.name||role[0].toUpperCase()+role.slice(1);
       const accounts=[...new Set(targets.map(c=>c.account))];
       const offer={id,host:role,guest,name,accounts,pending:true};
-      if(abc)offer.game='abc';
+      if(abc||tilt)offer.game=data.game;
       const game={host:role,guest,offer,position:abc?undefined:seat.position,h:{tab:session,device,account,until:seat.until}};
+      // A player can keep walking nearby indefinitely. The Tilt invitation
+      // still expires three minutes after it was issued.
+      if(tilt)game.inviteUntil=now+180000;
       this.matches.set(role,game);this.matches.set(guest,game);this.timer(game);
       delete this.offers[role];this.offers[guest]=offer;this.save();this.wake(offer);
       return ok();
@@ -188,10 +197,12 @@ export class Foosball {
     if(!m||m.offer.id!==match||!this.view(role,account))return fail(away,410);
     const host=m.host===role;
     if(op==='foosball-accept'&&!host){
-      if(data.game!==m.offer.game)return fail('Update Ancestral to join this game.');
+      // Older clients echo an unfamiliar game name but still assume a table.
+      if(data.game!==m.offer.game||data.game==='tilt'&&data.cabinet!=='dance')
+        return fail('Update Ancestral to join this game.');
       if(!m.g){
         m.g={tab:session,device,account,until:now+10000};
-        if(m.offer.game){m.g.arrived=true;deal(m);}
+        if(m.offer.game==='abc'){m.g.arrived=true;deal(m);}
         delete this.offers[role];this.save();this.timer(m);
       }
       return ok();
