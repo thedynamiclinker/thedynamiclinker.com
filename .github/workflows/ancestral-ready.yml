@@ -1,0 +1,55 @@
+name: Publish finished Ancestral builds
+on:
+  push:
+    branches: [master]
+    paths: [.github/ancestral-source.txt]
+permissions:
+  contents: read
+  actions: write
+# The pin is a wake-up signal, never a release input. Do not check out or
+# run any application code. The existing publishers select and verify builds.
+jobs:
+  notify:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - build: android.yml
+            publisher: public-android.yml
+          - build: ios.yml
+            publisher: ancestral-ios-sync.yml
+    concurrency:
+      group: ancestral-notify-${{ matrix.build }}
+      cancel-in-progress: true
+    steps:
+      - name: Wake the existing publisher as soon as the matching build succeeds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ matrix.build }}
+          PUBLISHER: ${{ matrix.publisher }}
+        run: |
+          set -euo pipefail
+          pin() {
+            gh api -H 'Accept: application/vnd.github.raw+json' \
+              "repos/$GITHUB_REPOSITORY/contents/.github/ancestral-source.txt?ref=$1"
+          }
+          sha=$(pin "$GITHUB_SHA")
+          [[ $sha =~ ^[a-f0-9]{40}$ ]]
+          runs="repos/new-human-shell/ancestral/actions/workflows/$BUILD/runs"
+          for i in {1..36}; do
+            result=$(gh api "$runs?event=push&branch=main&head_sha=$sha&per_page=1" \
+              --jq '.workflow_runs[0] | .conclusion // .status // "pending"')
+            case "$result" in
+              success)
+                latest=$(pin master)
+                if [[ $latest != "$sha" ]]; then echo "Superseded"; exit 0; fi
+                gh workflow run "$PUBLISHER" --repo "$GITHUB_REPOSITORY" --ref master
+                exit 0 ;;
+              pending|queued|in_progress|waiting|requested) sleep 8 ;;
+              *) echo "No release for $BUILD ($result)"; exit 0 ;;
+            esac
+          done
+          echo "Still building. The scheduled publisher will check again."
