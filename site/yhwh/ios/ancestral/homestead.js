@@ -31504,6 +31504,7 @@ window.FarmNotes=(()=>{
 window.FarmDevices=(()=>{
   const {group,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
+    abcHouse:['ABC House','#ffd054'],
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['Yahweh','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],record:['Record','#a43f4b'],
@@ -31632,6 +31633,9 @@ window.FarmDevices=(()=>{
         if(v==='#'){r(5+x,4+y,1,1,'#111116');r(30-x,29-y,1,1,'#111116');}
       }));
       d.restore();
+    }else if(id==='abcHouse'){
+      // The same roof and block letters as the tablets in the playrooms.
+      d.drawImage(FarmABCTablets.makeStamp(),6,3,28,22,2,3,14,11);
     }else if(id==='spacetime'){
       metric(d);
     }else if(id==='yahweh'){
@@ -31778,7 +31782,7 @@ window.FarmDevices=(()=>{
       if(note)b.title=note;
       b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Delete':'F');
       b.onclick=slot==='phone'?()=>launch(id,click,grid):click;
-      icon.width=icon.height=id==='gpt'?36:18;icon.setAttribute('aria-hidden','true');
+      icon.width=icon.height=id==='gpt'||id==='abcHouse'?36:18;icon.setAttribute('aria-hidden','true');
       b.append(icon,apps[id][0]+(alert?' •':''));
       function draw(){
         const star=stars.has(id);
@@ -31963,7 +31967,7 @@ window.FarmDevices=(()=>{
   function quick(root,ids){
     const actions={spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
-      field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
+      abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
     launcher(root,ids.map(id=>({id,click:actions[id],alert:
@@ -31995,9 +31999,9 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
-    if(window.FarmNameless?.active)return quick(root,['system','spacetime','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
+    if(window.FarmNameless?.active)return quick(root,['abcHouse','system','spacetime','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
     quick(root,['invite','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','familyBook','camera','record','images','videos','score','updates','notes','ideas','projects',
-      'dates','field',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
+      'abcHouse','dates','field',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
     const guide=localGuide();if(guide)return guide();
@@ -131220,12 +131224,257 @@ window.ABCCards=[
 ];
 
 ;
+/* abc-build.js */
+/* Wooden block puzzles. The same pieces stamp the pattern card, tray and play mat. */
+'use strict';
+window.ABCBuild=(()=>{
+  const W=112,H=96,ink='#392a47',cream='#fffadb';
+  const colors={
+    red:['#ff5a54','#ab3544','#ff9f82','#ffdbd0'],
+    blue:['#359ee8','#2559a4','#86e1ff','#cbe8f8'],
+    gold:['#ffca39','#da7823','#fff394','#ffebad'],
+    green:['#56ce86','#157e6a','#b0f48a','#ccf1d5'],
+    plum:['#a584e5','#634595','#e6b6ff','#e9ddff']
+  };
+  const block=(name,color,shape,x,y,w,h,detail)=>({name,color,shape,x,y,w,h,detail});
+  // The first piece in each pattern gets a double-width bin when space is tight.
+  const models=[
+    ['Boat',[
+      block('Blue hull','blue','hull',2,62,108,31,'hull'),
+      block('Gold sail','gold','right',57,12,46,50),
+      block('Red sail','red','left',9,2,46,60,'star')
+    ]],
+    ['House',[
+      block('Red roof','red','peak',1,3,110,45,'round'),
+      block('Green window','green','box',5,48,34,45,'pane'),
+      block('Blue door','blue','box',39,48,34,45,'door'),
+      block('Gold window','gold','box',73,48,34,45,'pane')
+    ]],
+    ['Truck',[
+      block('Red bumper','red','box',2,34,108,28,'bumper'),
+      block('Purple wheel','plum','disc',68,62,32,32,'wheel'),
+      block('Blue cab','blue','cab',63,2,41,32,'cab'),
+      block('Green cargo','green','box',5,4,58,30,'cargo'),
+      block('Purple wheel','plum','disc',12,62,32,32,'wheel')
+    ]],
+    ['Rocket',[
+      block('Red nose','red','peak',32,1,48,30),
+      block('Blue fin','blue','right',76,35,34,42),
+      block('Gold flame','gold','flame',37,68,38,27,'fire'),
+      block('Purple body','plum','box',36,31,40,37,'round'),
+      block('Green fin','green','left',2,35,34,42)
+    ]]
+  ];
+  function canvas(w,h){
+    const c=document.createElement('canvas');
+    c.width=w;c.height=h;c.setAttribute('aria-hidden','true');
+    return c;
+  }
+  function paint(piece,guide=false){
+    const {shape,w,h,color,detail}=piece;
+    const c=canvas(w,h),d=c.getContext('2d'),{rect:r,ellipse:e,poly:p}=FarmArt.brush(d);
+    const [face,side,shine,tint]=colors[color],cx=w>>1,cy=h>>1;
+    // Inset the bevel pixel by pixel so the dark rim stays the same thickness
+    // on a sloped sail, a wheel and a flat face, even in the small picture card.
+    const rim=guide?'#537080':ink;
+    if(shape==='disc')e(cx,cy,cx-1,cy-1,rim);
+    else if(shape==='peak')p([[0,h-5],[cx-3,0],[cx+3,0],[w,h-5],[w-2,h],[2,h]],rim);
+    else if(shape==='left')p([[0,h-5],[w-5,0],[w,2],[w,h-2],[w-2,h],[1,h]],rim);
+    else if(shape==='right')p([[0,2],[5,0],[w,h-5],[w-1,h],[2,h],[0,h-2]],rim);
+    else if(shape==='hull')p([[2,0],[w-2,0],[w,4],[w-16,h],[16,h],[0,4]],rim);
+    else if(shape==='cab')p([[0,2],[2,0],[w-12,0],[w,15],[w,h],[0,h]],rim);
+    else if(shape==='flame')p([[2,0],[w-2,0],[w,4],[cx+2,h],[cx-2,h],[0,4]],rim);
+    else p([[0,3],[3,0],[w-3,0],[w,3],[w,h-3],[w-3,h],[3,h],[0,h-3]],rim);
+    const mask=d.getImageData(0,0,w,h).data;
+    const inside=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&mask[4*(x+y*w)+3];
+    for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
+      if(!inside(x-2,y)||!inside(x+2,y)||!inside(x,y-2)||!inside(x,y+2))continue;
+      const high=!inside(x,y-4)||!inside(x-3,y),low=!inside(x,y+5)||!inside(x+4,y);
+      const tone=guide?(high?'#96afb5':tint):low?side:high?shine:face;
+      r(x,y,1,1,tone);
+    }
+    if(guide)return c;
+    if(detail==='star'){
+      const x=w-16,y=h-19;
+      p([[x,y-10],[x+3,y-4],[x+10,y-3],[x+5,y+2],[x+6,y+9],[x,y+5],[x-6,y+9],[x-5,y+2],[x-10,y-3],[x-3,y-4]],cream);
+    }
+    function glass(x,y,rad){
+      e(x,y,rad,rad,ink);e(x,y,rad-2,rad-2,cream);
+      e(x,y,rad-4,rad-4,'#23719d');e(x,y-1,rad-5,rad-5,'#60d4ee');
+      r(x-2,y-3,3,2,cream);
+    }
+    if(detail==='round')glass(cx,cy+(shape==='peak'?6:0),shape==='peak'?10:13);
+    if(detail==='hull'){
+      r(6,5,w-12,3,cream);
+      for(const x of [cx-20,cx,cx+20])glass(x,17,7);
+    }
+    if(detail==='pane'){
+      r(6,8,22,24,side);r(7,8,20,22,cream);r(9,10,16,18,'#28719e');
+      r(9,10,16,6,'#7cd7ee');r(10,11,3,3,cream);
+      r(16,10,2,18,cream);r(9,18,16,2,cream);r(5,30,24,3,cream);
+    }
+    if(detail==='door'){
+      e(cx,17,11,11,side);r(cx-11,17,23,24,side);
+      e(cx,17,9,9,'#23638b');r(cx-9,17,19,24,'#23638b');
+      e(cx,16,6,6,'#8ef4ea');r(cx-5,16,11,6,'#8ef4ea');
+      r(cx-1,9,2,14,cream);r(cx-6,15,13,2,cream);
+      e(cx+5,29,3,3,'#ffcd42');r(cx+4,27,2,2,cream);
+    }
+    if(detail==='bumper'){
+      r(6,6,w-12,4,cream);r(6,16,9,6,'#ffdb75');r(w-15,16,9,6,'#ffdb75');
+      for(let x=31;x<80;x+=10)r(x,15,5,6,side);
+    }
+    if(detail==='cargo'){
+      for(let x=10;x<53;x+=10){r(x,7,4,15,side);r(x+1,7,3,14,shine);}
+    }
+    if(detail==='cab'){
+      p([[7,6],[26,6],[34,17],[34,20],[7,20]],cream);
+      p([[10,8],[25,8],[31,17],[10,17]],'#65d7e7');r(12,8,3,6,'white');
+      r(7,23,8,2,side);
+    }
+    if(detail==='wheel'){
+      e(cx,cy,10,10,ink);e(cx,cy,8,8,cream);e(cx,cy,5,5,'#f9ab33');r(cx-2,cy-3,3,2,'white');
+    }
+    if(detail==='fire')p([[10,5],[28,5],[19,18]],'#f35b36');
+    return c;
+  }
+  function icon(){
+    const c=canvas(48,48),d=c.getContext('2d');
+    d.imageSmoothingEnabled=false;
+    for(const piece of [
+      block('','red','peak',1,2,46,21),
+      block('','blue','box',4,23,20,22),
+      block('','gold','box',24,23,20,22)
+    ])d.drawImage(paint(piece),piece.x,piece.y);
+    return c;
+  }
+  function play(board,n,say,win,hint,book,save){
+    const [name,pieces]=models[n%models.length];
+    board.innerHTML=`
+      <div class="abc-build">
+        <div class="abc-kit">
+          <div class="abc-bin" role="group" aria-label="Blocks"></div>
+          <div class="abc-pattern"><div class="abc-postcard" role="img"><span></span><div class="abc-dots"></div></div></div>
+          <div class="abc-blueprint"><div class="abc-mat" role="group"></div></div>
+        </div>
+      </div>`;
+    const kit=board.firstElementChild;
+    const card=kit.querySelector('.abc-postcard'),dots=card.lastElementChild;
+    const mat=kit.querySelector('.abc-mat'),bin=kit.querySelector('.abc-bin');
+    const picture=canvas(W,H),image=picture.getContext('2d');
+    card.firstElementChild.textContent=name;
+    card.setAttribute('aria-label','Build a '+name.toLowerCase());
+    dots.before(picture);
+    mat.setAttribute('aria-label',name+' outlines');
+    bin.dataset.pieces=String(pieces.length);
+    // Tabbing visits the blocks first. Keyboard selection moves to the matching outline.
+    let selected=null,drag=null,count=0;
+    const slots=[],buttons=[],startHint='Drag or tap a block';
+    const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function button(parent,label,i){
+      const el=document.createElement('button');
+      el.type='button';el.setAttribute('aria-label',label);el.dataset.piece=String(i);
+      parent.append(el);return el;
+    }
+    function select(i){
+      selected=i;
+      buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+      for(const slot of slots)slot.classList.toggle('abc-fit',!slot.disabled&&matches(slot));
+    }
+    function matches(slot){
+      return selected!==null&&pieces[selected].name===pieces[slot.dataset.piece].name;
+    }
+    function attempt(slot,keyboard=false){
+      if(selected===null){hint('Pick a block first');return;}
+      if(!slot||slot.disabled||!matches(slot)){
+        if(slot&&motion())slot.animate([{translate:'-3px'},{translate:'3px'},{translate:'0px'}],{duration:150});
+        hint('Try the bright shape');
+        return;
+      }
+      const b=buttons[selected],sprite=b.firstChild;
+      slot.replaceChildren(sprite);
+      slot.disabled=b.disabled=true;
+      slot.setAttribute('aria-label',pieces[selected].name+' in place');
+      select(null);
+      dots.children[count++].classList.add('abc-filled');
+      if(motion())sprite.animate([{transform:'scale(1.10)'},{transform:'scale(.94)'},{transform:'scale(1)'}],{duration:210});
+      if(count===pieces.length){
+        win();
+        if(keyboard)board.nextElementSibling?.querySelector('button')?.focus();
+      }else{
+        hint(count===pieces.length-1?'One more block!':startHint);
+        if(keyboard)buttons.find(el=>!el.disabled).focus();
+      }
+    }
+    function near(e){
+      return slots.find(slot=>{
+        if(slot.disabled||!matches(slot))return false;
+        const r=slot.getBoundingClientRect(),pad=Math.min(24,Math.max(12,r.height*.18));
+        return e.clientX>=r.left-pad&&e.clientX<=r.right+pad&&e.clientY>=r.top-pad&&e.clientY<=r.bottom+pad;
+      });
+    }
+    function move(e){
+      if(e.pointerId!==drag?.id)return;
+      if(!drag.ghost){
+        if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+        select(drag.index);
+        const b=buttons[selected],r=slots[selected].getBoundingClientRect();
+        const ghost=drag.ghost=paint(pieces[selected]);
+        ghost.className='abc-floating';
+        ghost.style.width=r.width+'px';ghost.style.height=r.height+'px';
+        kit.append(ghost);b.classList.add('abc-lift');
+      }
+      const r=near(e)?.getBoundingClientRect(),style=drag.ghost.style;
+      style.left=(r?r.left+r.width/2:e.clientX)+'px';
+      style.top=(r?r.top+r.height/2:e.clientY-12)+'px';
+      drag.ghost.classList.toggle('abc-snap',!!r);
+    }
+    function end(e){
+      if(e.pointerId!==drag?.id)return;
+      const {index,ghost}=drag;
+      drag=null;
+      if(!ghost)return;
+      ghost.remove();buttons[index].classList.remove('abc-lift');
+      if(e.type==='pointerup'&&board.getClientRects().length)attempt(near(e));
+      else{select(null);hint(startHint);}
+    }
+    pieces.forEach((piece,i)=>{
+      const sprite=paint(piece);
+      image.drawImage(sprite,piece.x,piece.y);
+      dots.append(document.createElement('i'));
+      const slot=button(mat,'Place '+piece.name.toLowerCase(),i);
+      slot.style.left=piece.x*100/W+'%';slot.style.top=piece.y*100/H+'%';
+      slot.style.width=piece.w*100/W+'%';slot.style.height=piece.h*100/H+'%';
+      slot.append(paint(piece,true));slots.push(slot);
+      slot.onclick=e=>{if(!drag)attempt(slot,e.detail===0);};
+      const b=button(bin,piece.name,i);b.append(sprite);buttons.push(b);
+      let moved=false;
+      b.onpointerdown=e=>{
+        if(drag||e.button!==0||!e.isPrimary)return;
+        moved=false;b.setPointerCapture(e.pointerId);
+        drag={id:e.pointerId,index:i,x:e.clientX,y:e.clientY};
+      };
+      b.onpointermove=e=>{move(e);if(drag?.ghost)moved=true;};
+      b.onpointerup=b.onpointercancel=b.onlostpointercapture=end;
+      b.onclick=e=>{
+        if(drag||(e.detail&&moved))return;
+        select(i);hint('Tap its shape!');
+        if(e.detail===0)slots.find(s=>!s.disabled&&matches(s)).focus();
+      };
+    });
+    select(null);
+    return {prompt:()=>{},hint:startHint};
+  }
+  return {play,icon};
+})();
+
+;
 /* abc-play.js */
 /* The picture buttons, faces, numbers and prompts all work without a network.
    Every word uses the very same reading and recording as its tracing card. */
 'use strict';
 window.ABCPlay=(()=>{
-  const lessons=[['trace','Trace','pencil'],['count','Count','兔'],['find','Listen','鸟'],['twins','Twins','pair']];
+  const lessons=[['trace','Learn the Alphabet','pencil'],['count','Count','兔'],['find','Listen','鸟'],['twins','Twins','pair'],['build','Build','blocks']];
   const animals='猫兔鸟狗鱼牛',pictures=Array.from('木月兔日鱼狗花猫山鸟牛雨');
   const card=ch=>ABCCards.find(row=>row[0]===ch);
   const words=(ch,language='both')=>{
@@ -131430,8 +131679,8 @@ window.ABCPlay=(()=>{
     return {prompt,hint:'Tap the picture!'};
   }
   function twins(board,n,say,win,hint){
-    const pairs=n%3===0?2:3;
-    const friends=Array.from({length:pairs},(_,i)=>animals[(i+n*2)%animals.length]);
+    const pairs=Math.min(animals.length,2+Math.floor(n/3));
+    const friends=shuffle(pairs<4?Array.from(animals):pictures.slice()).slice(0,pairs);
     const deck=shuffle([...friends,...friends]);
     let open=[],matched=0;
     board.innerHTML='<div class="abc-doors"></div>';
@@ -131452,7 +131701,7 @@ window.ABCPlay=(()=>{
         for(const friend of open){friend.className='abc-match';friend.replaceChildren(art(ch,true));}
         open=[];matched++;
         if(matched===pairs)return win(ch);
-        hint(pairs-matched===1?'One pair left!':'Two pairs left!');
+        hint(pairs-matched===1?'One pair left!':(pairs-matched)+' pairs left!');
       }else hint(open.length===1?'Find its twin!':'Try two more!');
       say(...words(ch));
     }
@@ -131462,7 +131711,7 @@ window.ABCPlay=(()=>{
     return {prompt:()=>{},hint:'Open two doors!'};
   }
   function attach(nav,stage,{say,switchTo,award,save}){
-    const activities={count:picnic,find:listen,twins};
+    const activities={count:picnic,find:listen,twins,build:(...args)=>ABCBuild.play(...args)};
     let active='trace',book;
     function round(id){
       const panel=document.createElement('section');
@@ -131478,12 +131727,12 @@ window.ABCPlay=(()=>{
         panel.classList.add('abc-happy');
         message.textContent='Hooray! +3 tickets';
         book.rounds[id]=n+1;
-        award(...words(ch,language));
+        if(ch)award(...words(ch,language));else award();
       }
       const game=activities[id](board,n,say,win,line=>{message.textContent=line;},book,save);
       message.textContent=game.hint;
       next.onclick=()=>{
-        if(!won){book.rounds[id]=n+1;save();}
+        if(!won&&id!=='twins'){book.rounds[id]=n+1;save();}
         panel.replaceWith(round(id));
       };
       panel.replay=game.prompt;game.prompt();
@@ -131503,14 +131752,295 @@ window.ABCPlay=(()=>{
     }
     for(const [id,label,image] of lessons){
       const b=button(nav,label,()=>select(id));
-      b.dataset.room=id;b.append(art(image),document.createTextNode(label));
+      b.dataset.room=id;b.append(id==='build'&&window.ABCBuild?ABCBuild.icon():art(image),document.createTextNode(label));
     }
     return saved=>{
       book=saved;active='trace';stage.replaceChildren();stage.hidden=true;
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room==='trace'));
     };
   }
-  return {attach};
+  return {attach,art,words,pictures};
+})();
+
+;
+/* abc-traditional.js */
+/* Use the meaning of the card. For instance, 几 is a low table, 干 is a
+   shield and 里 is a village. Those Kangxi forms don't change scripts. */
+'use strict';
+window.ABCTraditional=Object.freeze({
+  万:'萬',贝:'貝',见:'見',妈:'媽',马:'馬',鸟:'鳥',鱼:'魚',龙:'龍',龟:'龜',黄:'黃',
+  车:'車',风:'風',门:'門',问:'問',间:'間',闪:'閃',户:'戶',尘:'塵',从:'從',众:'眾',
+  云:'雲',叶:'葉',开:'開',气:'氣',网:'網',虫:'蟲',讠:'言',纟:'糹',饣:'飠',钅:'釒',
+  猫:'貓',东:'東',长:'長',麦:'麥',齿:'齒',飞:'飛',页:'頁',丝:'絲',专:'專',电:'電',
+  齐:'齊',书:'書',灯:'燈',占:'佔',双:'雙',话:'話',语:'語',钱:'錢',树:'樹',无:'無'
+});
+// The Kangxi deck already contains traditional headwords such as 馬.
+window.ABCSimplified=Object.freeze(Object.fromEntries(
+  Array.from('戶見貝車長門頁風飛馬魚鳥麥黃齊齒龍龜韋鹵黽靑',(ch,i)=>[ch,'户见贝车长门页风飞马鱼鸟麦黄齐齿龙龟韦卤黾青'[i]])));
+
+;
+/* abc-alphabet.js */
+/* Sound cards. Letter names are read with an installed voice when one
+   is available. Paleo-Hebrew uses the corresponding Hebrew letter names. */
+'use strict';
+window.ABCAlphabet=(()=>{
+  const latin='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const names='ay bee see dee ee eff gee aitch eye jay kay ell em en oh pee cue ar ess tee you vee double-u ex why zee'.split(' ');
+  const latinCards=lower=>Array.from(latin,(letter,i)=>[lower?letter.toLowerCase():letter,letter,names[i].replace('-',' ')]);
+  const greek='ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ';
+  const english='Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu Nu Xi Omicron Pi Rho Sigma Tau Upsilon Phi Chi Psi Omega'.split(' ');
+  const modern='άλφα βήτα γάμμα δέλτα έψιλον ζήτα ήτα θήτα γιώτα κάππα λάμδα μι νι ξι όμικρον πι ρο σίγμα ταυ ύψιλον φι χι ψι ωμέγα'.split(' ');
+  const greekCards=lower=>Array.from(greek,(ch,i)=>[lower?ch.toLowerCase():ch,english[i],modern[i]]);
+  const hebrew='אבגדהוזחטיכלמנסעפצקרשת';
+  const letters='Alef Bet Gimel Dalet He Vav Zayin Het Tet Yod Kaf Lamed Mem Nun Samekh Ayin Pe Tsadi Qof Resh Shin Tav'.split(' ');
+  const readings='אָלֶף בֵּית גִּימֶל דָּלֶת הֵא וָו זַיִן חֵית טֵית יוֹד כַּף לָמֶד מֵם נוּן סָמֶךְ עַיִן פֵּא צָדִי קוֹף רֵישׁ שִׁין תָּו'.split(' ');
+  const hebrewCards=paleo=>Array.from(hebrew,(ch,i)=>[paleo?String.fromCodePoint(0x10900+i):ch,letters[i],readings[i]]);
+  const finals=Array.from('ךםןףץ',(ch,i)=>{
+    const index=hebrew.indexOf('כמנפצ'[i]);
+    return [ch,'Final '+letters[index],readings[index]+' סופית'];
+  });
+  const decks=[
+    ['Latin ABC',latinCards(false),'en-US','Ancestral Alphabet'],
+    ['Latin abc',latinCards(true),'en-US','Ancestral Alphabet'],
+    ['Greek capitals',greekCards(false),'el-GR','Ancestral Alphabet'],
+    ['Greek small',[...greekCards(true),['ς','Final sigma','σίγμα τελικό']],'el-GR','Ancestral Alphabet'],
+    ['Hebrew',[...hebrewCards(false),...finals],'he-IL','Ancestral Hebrew'],
+    ['Paleo-Hebrew',hebrewCards(true),'he-IL','Ancestral Phoenician']
+  ];
+  let current;
+  function stop(){
+    if(!current)return;
+    current=null;
+    window.speechSynthesis?.cancel();
+  }
+  function speak(deck,card,unavailable){
+    const synth=window.speechSynthesis;
+    if(!synth||!window.SpeechSynthesisUtterance)return unavailable();
+    try{
+      const voices=synth.getVoices().filter(v=>v.localService);
+      const language=decks[deck][2];
+      const find=lang=>voices.find(v=>v.lang===lang)||voices.find(v=>v.lang.split(/[-_]/)[0]===lang.slice(0,2));
+      const native=find(language),voice=native||find('en-US');
+      if(!voice)return unavailable();
+      const utterance=current=new SpeechSynthesisUtterance(native?card[2]:card[1]);
+      utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=.8;
+      utterance.onend=()=>{if(current===utterance)current=null;};
+      utterance.onerror=()=>{if(current===utterance){current=null;unavailable();}};
+      synth.speak(utterance);
+    }catch{current=null;unavailable();}
+  }
+  return {decks,speak,stop};
+})();
+
+;
+/* abc-duel.js */
+/* A shared picture race. The same prompts and art are used in solo and
+   linked play. Live points only come from the family service. */
+'use strict';
+window.ABCDuel=(()=>{
+  const {pictures,words,art}=ABCPlay;
+  let pane,match,timer,waitingFor='',leaving=false;
+  const find=id=>pane.querySelector('[data-race="'+id+'"]');
+  const name=k=>FarmLife.names[k]||'Player';
+  const prompt=i=>words(pictures[i]);
+  const listen=i=>ABCHouse.say(...prompt(i));
+  function portrait(who){
+    const c=document.createElement('canvas');c.width=c.height=52;
+    c.setAttribute('aria-label',who==='Mina'?'Mina, a little elephant girl':'Everly, a little girl');
+    c.setAttribute('role','img');
+    const {rect:r,ellipse:e}=FarmArt.brush(c.getContext('2d'));
+    const ink='#392941',gold='#ffb641',hair='#733538',skin='#ffcb9b',mint='#67d3be';
+    const oval=(x,y,w,h,col)=>{e(x,y,w,h,ink);e(x,y,w-1,h-1,col);};
+    if(who==='Mina'){
+      for(const x of [11,40]){
+        oval(x,26,11,16,'#84bdcc');e(x,27,8,12,'#ec9f9e');
+      }
+      oval(25,42,13,9,'#df6449');r(19,44,13,3,gold);
+      oval(25,24,16,18,'#9fd6d9');
+      for(const x of [17,33]){e(x,31,4,2,'#f3a6a7');r(x-2,21,4,1,ink);}
+      oval(25,35,5,10,'#9fd6d9');e(25,31,5,5,'#9fd6d9');
+      r(25,40,11,6,ink);r(25,39,10,5,'#9fd6d9');
+      oval(36,40,4,4,'#a9dddb');r(34,39,4,2,'#426073');
+      for(const y of [33,37])r(23,y,5,1,'#6298ac');
+      for(const [x,y] of [[12,8],[16,5],[20,8],[18,12],[13,12]])e(x,y,3,3,'#f77661');
+      e(16,9,2,2,'#ffea73');
+    }else{
+      for(const x of [10,40]){oval(x,16,9,9,hair);e(x-2,13,4,2,'#b15e48');r(x-3,22,7,3,gold);}
+      oval(25,23,19,20,hair);oval(25,44,14,7,mint);
+      oval(25,27,15,15,skin);
+      e(17,16,8,6,hair);e(29,14,10,6,hair);e(35,17,6,5,hair);
+      r(23,9,8,2,'#b15e48');r(11,19,6,2,gold);
+      for(const x of [15,35])e(x,32,3,2,'#ed967e');
+      r(22,34,7,2,ink);r(23,36,5,1,ink);r(24,35,3,1,'#e99076');
+      r(20,45,11,2,'#fcf1af');
+    }
+    for(const x of [18,32]){e(x,27,2,3,ink);r(x,25,1,2,'#fff');}
+    return c;
+  }
+  function shell(title){
+    if(!pane){
+      pane=document.createElement('dialog');pane.id='abc-duel';pane.setAttribute('aria-label','ABC House · Picture race');
+      pane.oncancel=e=>{e.preventDefault();back();};
+      document.body.append(pane);
+    }
+    if(!pane.open)pane.showModal();
+    pane.innerHTML='<header><button data-race="back" aria-label="Back">‹</button><b>'+esc(title)+'</b></header><section></section>';
+    find('back').onclick=back;
+    return pane.querySelector('section');
+  }
+  function button(parent,id,text,fn){
+    const b=document.createElement('button');b.type='button';b.dataset.race=id;
+    b.textContent=text;b.onclick=fn;parent.append(b);return b;
+  }
+  function message(root,line){
+    const p=document.createElement('p');p.setAttribute('role','status');p.textContent=line;root.append(p);return p;
+  }
+  function back(){
+    if(!pane?.open)return false;
+    const id=match?.id;
+    waitingFor='';match=null;clearTimeout(timer);ABCHouse.stop();pane.close();
+    if(id&&!leaving)FarmFoosball.raceExit(id);
+    return true;
+  }
+  function end(id){
+    if(id!==match?.id)return;
+    leaving=true;back();leaving=false;
+  }
+  function invite(){
+    const offer=FarmFoosball.raceOffer();
+    if(offer?.game==='abc'&&offer.stage==='pending')return pending(offer);
+    const root=shell('Picture race');
+    message(root,'Listen and tap the matching picture. First to five wins!');
+    const list=document.createElement('div');list.className='race-friends';root.append(list);
+    for(const who of ['Everly','Mina']){
+      const b=button(list,who,who,()=>solo(who));b.prepend(portrait(who));
+    }
+    const linked=FarmTogether.active()&&FarmTogether.members().length;
+    if(!offer&&linked)button(root,'players','Invite a player',players);
+    else message(root,offer?'Finish your other game first.':'Connect to family play to invite someone.');
+    if(linked)button(root,'alerts','Phone notifications',()=>{
+      back();while(ABCHouse.back()){}FarmFoosball.settings();
+    });
+  }
+  function players(){
+    const root=shell('Invite a player');
+    message(root,'You can play from different places.');
+    for(const k of FarmTogether.members())button(root,'invite-'+k,name(k),()=>{
+      waitingFor=k;
+      const body=shell('Picture race');
+      message(body,'Inviting '+name(k)+'…');
+      FarmFoosball.raceInvite(k);
+    });
+  }
+  function error(line){
+    if(!waitingFor||!pane?.open)return;
+    waitingFor='';const root=shell('Picture race');
+    message(root,line);button(root,'retry','Back to players',players);
+  }
+  function pending(m){
+    waitingFor='';match={id:m.id};
+    const root=shell('Picture race');
+    if(m.host===FarmLife.role){
+      message(root,'Waiting for '+name(m.guest)+'…');
+      button(root,'cancel','Cancel invitation',back);
+    }else{
+      message(root,(m.name||name(m.host))+' invited you to play.');
+      button(root,'join','Play together',()=>FarmFoosball.openInvite(m.id));
+      button(root,'decline','Decline',back);
+    }
+  }
+  function solo(who){
+    const root=shell('Picture race');
+    const face=portrait(who);face.className='race-face';root.append(face);
+    message(root,(FarmLife.role==='luna'?'Hi Luna! ':'Hi! ')+'I’m '+who+'. Let’s play!');
+    button(root,'ready','Ready!',()=>{
+      match={who,side:0,round:0};deal([0,0],-1);
+    });
+  }
+  function deal(score,side){
+    const targetList=pictures.map((_,i)=>i);
+    const take=()=>targetList.splice(Math.floor(Math.random()*targetList.length),1)[0];
+    const choices=[take(),take(),take()];
+    const target=choices.find(i=>i!==match.target);
+    choices.sort((a,b)=>a-b);
+    show({score,side,target,choices,r:match.round+1,done:score.includes(5)});
+  }
+  function point(side){
+    if(match.locked)return;
+    match.locked=true;clearTimeout(timer);
+    const score=match.score.slice();score[side]++;
+    const line=pane.querySelector('[role=status]');
+    line.textContent=(side?match.who:'You')+' +1';
+    find('pick-'+match.target).classList.add('race-right');
+    timer=setTimeout(()=>deal(score,side),800);
+  }
+  async function answer(q,i,b){
+    const game=match;
+    if(game.locked||game.round!==q.r||b.disabled)return;
+    if(i!==q.target){
+      b.disabled=true;
+      pane.querySelector('[role=status]').textContent='Try another picture!';
+      return;
+    }
+    if(!game.id)return point(0);
+    game.locked=true;
+    try{
+      const {foos}=await FarmTogether.foosball('answer',{match:game.id,round:q.r,choice:i});
+      if(match!==game||game.round!==q.r)return;
+      if(foos?.quiz?.r>q.r)return receive(game.id,foos.quiz);
+      pane.querySelector('[role=status]').textContent='Ready? Tap again!';
+    }catch{
+      if(match!==game||game.round!==q.r)return;
+      pane.querySelector('[role=status]').textContent='Reconnecting…';FarmTogether.flush();
+    }
+    game.locked=false;
+  }
+  function show(q){
+    clearTimeout(timer);
+    const {side,who,id}=match;
+    Object.assign(match,{score:q.score,round:q.r,target:q.target,locked:q.done});
+    const root=shell('Picture race');
+    const score=document.createElement('div');score.className='race-score';root.append(score);
+    const you=q.score[side],them=q.score[1-side];
+    score.innerHTML='<span>You <b>'+you+'</b></span><span>'+esc(who)+' <b>'+them+'</b></span>';
+    if(!id)score.lastChild.prepend(portrait(who));
+    if(q.done){
+      ABCHouse.stop();
+      message(root,you===5?'You win!':who+' wins! Great game!');
+      if(!id)button(root,'again','Play again',()=>solo(who));
+      button(root,'done','Done',back);return;
+    }
+    const [[,word],[,pinyin]]=prompt(q.target),ch=pictures[q.target];
+    const han=FarmLife.get('abcHouse',{}).traditional?ABCTraditional[ch]||ch:ch;
+    const ask=button(root,'listen','▶ '+word+'  ',()=>listen(q.target));
+    const glyph=document.createElement('span');glyph.lang='zh';glyph.textContent=han;
+    ask.append(glyph,' '+pinyin);
+    const row=document.createElement('div');row.className='race-pictures';root.append(row);
+    for(const i of q.choices){
+      const b=button(row,'pick-'+i,'',()=>answer(q,i,b));
+      b.setAttribute('aria-label',prompt(i)[0][1]);b.append(art(pictures[i]));
+    }
+    message(root,q.side<0?'Tap the picture!':q.side===side?'You got a star!':who+' got a star!');
+    listen(q.target);
+    if(!id)timer=setTimeout(()=>point(1),who==='Everly'?7200:5100);
+    else{
+      match.locked=true;
+      row.inert=true;
+      timer=setTimeout(()=>{row.inert=false;match.locked=false;},q.r===1?1800:1000);
+    }
+  }
+  function receive(id,quiz){
+    if(id!==match?.id||!quiz||quiz.r<=match.round)return;
+    show(quiz);
+  }
+  function live(m,side,who){
+    if(match?.id!==m.id||match.round==null||!pane?.open){
+      ABCHouse.open();ABCHouse.stop();
+      match={id:m.id,side,who,round:0};
+    }
+    receive(m.id,m.quiz);
+  }
+  return {invite,pending,live,receive,back,end,error,waiting:k=>waitingFor===k&&pane?.open};
 })();
 
 ;
@@ -131519,21 +132049,29 @@ window.ABCPlay=(()=>{
    Sound clips and outlines live in the app. No microphone, network or login. */
 'use strict';
 window.ABCHouse=(()=>{
-  const decks=[
+  const meaning=[
     ['First words',ABCCards.slice(0,36)],
     ['Kangxi',ABCCards.filter(c=>c[3]!=='H')],
     ['Heisig-style',ABCCards.filter(c=>c[3]!=='K')]
   ];
-  const side=112,minAccuracy=.74,prize='Hooray! You got three tickets!';
-  const paperFont='112px "Ancestral Practice"',key='abcHouse';
+  const side=112,minAccuracy=.74,prize='Hooray! You earned some tickets!';
+  const key='abcHouse';
+  let decks=meaning;
   let dialog,book,deck,card,mask,near,pen,won,down,travel,last,savedFocus,owner,beforeStroke,onTrack;
   const $=id=>dialog.querySelector('#abc-'+id);
   const current=()=>decks[deck][1][card];
+  const sound=()=>decks!==meaning;
+  const glyph=ch=>sound()?ch:(book.traditional?window.ABCTraditional:window.ABCSimplified)?.[ch]||ch;
+  const font=index=>sound()?'"'+decks[index][3]+'"':book.traditional?
+    '"Ancestral Traditional","Ancestral Practice"':'"Ancestral Practice","Ancestral Traditional"';
+  const lang=index=>sound()?decks[index][2]:(book.traditional?'zh-Hant':'zh-Hans');
+  const stamps=new Set([...ABCCards,...ABCAlphabet.decks.flatMap(d=>d[1])].map(row=>row[0]));
   const player=()=>FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
   const voices={};
-  let audio,turn=0,voice,hint,resetGames;
+  let audio,turn=0,voice,resetGames;
   function stop(){
-    clearTimeout(hint);turn++;
+    turn++;
+    ABCAlphabet.stop();
     if(voice){voice.stop();voice=null;}
   }
   function load(language){
@@ -131555,7 +132093,15 @@ window.ABCHouse=(()=>{
     try{
       audio??=new AudioContext();
       await audio.resume();
+      let previous;
       for(const [language,word] of list){
+        // Leave a whole second after the last clip ends. A fresh tap or
+        // leaving the room cancels the rest of the old phrase.
+        if(previous&&previous!==language){
+          await new Promise(resolve=>setTimeout(resolve,1000));
+          if(id!==turn)return;
+        }
+        previous=language;
         const clips=await load(language);
         if(id!==turn)return;
         const bytes=Uint8Array.from(atob(clips[word]),c=>c.charCodeAt(0));
@@ -131571,6 +132117,13 @@ window.ABCHouse=(()=>{
     }catch{if(id===turn)$('message').textContent='Tap a word to hear it again.';}
   }
   const english=()=>['english',current()[1]],chinese=()=>['mandarin',current()[2]];
+  function listen(which='both',prompt=false){
+    if(sound()){
+      stop();
+      ABCAlphabet.speak(deck,current(),()=>{if(!prompt)$('message').textContent='No voice installed';});
+    }else if(which==='both')say(english(),chinese(),...(prompt&&!book.tickets?[['english','Trace the shape.']]:[]));
+    else say(which==='english'?english():chinese());
+  }
   // Integer raster coordinates keep finger tolerance independent of screen size.
   function pixels(ctx){
     const rgba=ctx.getImageData(0,0,side,side).data;
@@ -131599,14 +132152,14 @@ window.ABCHouse=(()=>{
   function guide(){
     const ctx=$('guide').getContext('2d',{willReadFrequently:true});
     ctx.clearRect(0,0,side,side);
-    ctx.font=paperFont;
-    const ch=current()[0],m=ctx.measureText(ch);
+    ctx.font='112px '+font(deck);
+    const ch=glyph(current()[0]),m=ctx.measureText(ch);
     const w=m.actualBoundingBoxRight+m.actualBoundingBoxLeft,h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
     const scale=Math.min(.94,86/Math.max(w,h));
     ctx.save();ctx.translate(side/2,side/2);ctx.scale(scale,scale);
     ctx.fillStyle='#b4c8c1';ctx.fillText(ch,m.actualBoundingBoxLeft-w/2,m.actualBoundingBoxAscent-h/2);ctx.restore();
     mask=pixels(ctx);near=spread(mask,6);
-    $('ink').setAttribute('aria-label','Trace '+ch+' · '+current()[1]+' · '+current()[2]);
+    $('ink').setAttribute('aria-label','Trace '+ch+' · '+current()[1]+(sound()?'':' · '+current()[2]));
   }
   function result(){
     const ink=pixels(pen),filled=spread(ink,5);
@@ -131618,7 +132171,11 @@ window.ABCHouse=(()=>{
     const coverage=hits/Math.max(1,count),accuracy=good/Math.max(1,stamped);
     // A filled square or repeated zigzags can cover an entire dense character.
     const scribble=stamped>Math.max(700,count*2.6)||travel>Math.max(120,count*.74);
-    return {coverage,accuracy,pass:coverage>=.80&&accuracy>=minAccuracy&&!scribble,reset:scribble||accuracy<.55};
+    // Keep the generous check for a child who asks us to look. Automatic
+    // credit waits for every part of the outline, in any order, within the
+    // same finger-width margin. Three strokes of 木 can already reach 80%.
+    const pass=coverage>=.80&&accuracy>=minAccuracy&&!scribble;
+    return {coverage,accuracy,pass,complete:pass&&hits===count,reset:scribble||accuracy<.55};
   }
   function point(e){
     const r=$('ink').getBoundingClientRect();
@@ -131639,7 +132196,6 @@ window.ABCHouse=(()=>{
   }
   function begin(e){
     if(won||down!==null||e.button!==0||!mask)return;
-    clearTimeout(hint);
     beforeStroke={ink:pen.getImageData(0,0,side,side),travel};
     down=e.pointerId;e.currentTarget.setPointerCapture(down);last=null;
     draw(e);
@@ -131648,40 +132204,48 @@ window.ABCHouse=(()=>{
     pen.putImageData(beforeStroke.ink,0,0);
     travel=beforeStroke.travel;
   }
+  function reward(){
+    if(won)return;
+    won=true;
+    book.tickets+=3;
+    if(!book.stamps.includes(current()[0]))book.stamps.push(current()[0]);
+    save();
+    dialog.classList.add('won');
+    $('message').textContent='Hooray! +3 tickets';
+    $('again').textContent='Again';
+    $('submit').disabled=true;
+    $('progress').value=1;
+    celebrate();
+  }
+  function submit(){
+    if(won||down!==null||!mask)return;
+    const score=result();
+    if(score.pass)return reward();
+    const retry=score.reset&&score.coverage>0;
+    $('message').textContent=retry?'Tap Erase to try again':'Keep tracing the gray lines';
+    $('erase').classList.toggle('suggest',retry);
+    say(['english',retry?'Try again!':'Keep going!']);
+  }
   function finish(e){
     if(e.pointerId!==down)return;
     if(e.type==='pointerup')draw(e);
     down=null;last=null;
     if(e.type!=='pointerup')return undoStroke();
     const score=result();
-    if(score.pass){
-      won=true;
-      book.tickets+=3;
-      if(!book.stamps.includes(current()[0]))book.stamps.push(current()[0]);
-      save();
-      dialog.classList.add('won');
-      $('message').textContent='Hooray! +3 tickets';
-      $('again').textContent='Again';
-      $('progress').value=1;
-      celebrate();
-    }else if(onTrack&&(score.reset||score.accuracy<minAccuracy)){
+    if(score.complete)return reward();
+    if(onTrack&&(score.reset||score.accuracy<minAccuracy)){
       // A stray swipe should not spoil the work already on the page.
       // Keep the good strokes and their progress, including after a turn.
       undoStroke();
-      $('message').textContent='Keep tracing the gray lines';
-      hint=setTimeout(()=>say(['english','Keep going!']),2600);
     }else{
       onTrack=score.coverage>0&&score.accuracy>=minAccuracy&&!score.reset;
       $('progress').value=Math.min(.94,score.coverage*score.accuracy);
-      $('message').textContent=score.reset?'Tap Erase to start over':'Trace the gray lines';
-      $('erase').classList.toggle('suggest',score.reset);
-      // Let a child finish a series of short strokes without talking over them.
-      if(score.reset||score.coverage<.3)
-        hint=setTimeout(()=>say(['english',score.reset?'Try again!':'Keep going!']),2600);
     }
+    $('message').textContent='Trace the gray lines';
+    $('erase').classList.remove('suggest');
   }
   function celebrate(...words){
-    say(...words,['english',prize]);
+    say(...words,['celebrate',prize]);
     if(audio?.state==='running'){
       for(const [i,hz] of [523,659,784].entries()){
         const note=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+i*.09;
@@ -131698,38 +132262,81 @@ window.ABCHouse=(()=>{
     pen.lineWidth=7.8;pen.strokeStyle='#177b86';
     dialog.classList.remove('won');
     $('progress').value=0;$('again').textContent='Erase';
+    $('submit').disabled=false;
     $('message').textContent='Trace with your finger';
     $('erase').classList.remove('suggest');
   }
   function save(){
     $('total').textContent=book.tickets;
-    if(owner===player())FarmLife.set(key,{...book,deck,card});
+    // Keep the original deck and card fields for existing Meaning saves.
+    if(sound()){book.soundDeck=deck;book.soundCard=card;}
+    else{book.deck=deck;book.card=card;}
+    if(owner===player())FarmLife.set(key,{...book});
+  }
+  function selectSection(id){
+    decks=id==='sound'?ABCAlphabet.decks:meaning;
+    book.section=sound()?'sound':'meaning';
+    const index=sound()?book.soundDeck:book.deck;
+    deck=Number.isInteger(index)&&decks[index]?index:0;
+    const page=sound()?book.soundCard:book.card;
+    card=Number.isInteger(page)&&decks[deck][1][page]?page:0;
+    for(const b of $('sections').children)b.setAttribute('aria-pressed',String(b.dataset.section===book.section));
+  }
+  function changeSection(id){
+    if(!$('library').hidden){
+      if(id!==book.section){selectSection(id);show(card,false);}
+      library();return;
+    }
+    if(id===book.section)return library();
+    selectSection(id);show(card);
   }
   function show(index,speak=true){
     const len=decks[deck][1].length;
     card=(index+len)%len;
     $('library').hidden=true;$('practice').hidden=!$('play').hidden;
+    $('actions').prepend($('sections'));
     $('library').replaceChildren();
     $('exit').setAttribute('aria-label','Return to Ancestral');
     $('cards').setAttribute('aria-pressed','false');
     const [ch,en,zh]=current();
     $('word').textContent=en;
-    $('sound').textContent=zh;
-    $('character').textContent=ch;
+    $('sound').textContent=sound()?'':zh;
+    $('character').textContent=glyph(ch);
+    $('character').style.fontFamily=font(deck);
+    $('character').lang=lang(deck);
+    $('listen-label').textContent=sound()?'Hear name':'Hear both';
     $('number').textContent=(card+1)+' / '+len;
     $('lesson').textContent=decks[deck][0];
     clear();guide();save();
-    if(speak)say(english(),chinese());
+    if(speak)listen('both',true);
   }
   function library(which=deck){
     stop();down=null;
     $('practice').hidden=true;
     const shelf=$('library');
     shelf.hidden=false;
-    $('exit').setAttribute('aria-label','Back to tracing');
+    $('exit').setAttribute('aria-label','Back to the alphabet');
     $('cards').setAttribute('aria-pressed','true');
+    const sections=$('sections');
     shelf.innerHTML='<div class="abc-tabs"></div><div class="abc-picks"></div>';
     const [tabs,tiles]=shelf.children;
+    shelf.prepend(sections);
+    shelf.classList.toggle('abc-letters',sound());
+    if(!sound()){
+      const forms=document.createElement('div');
+      forms.className='abc-forms';
+      for(const [label,traditional] of [['Simplified',false],['Traditional',true]]){
+        const b=document.createElement('button');b.type='button';
+        b.id='abc-'+label.toLowerCase();b.textContent=label;
+        b.setAttribute('aria-pressed',String(book.traditional===traditional));
+        b.onclick=()=>{
+          if(book.traditional===traditional)return;
+          book.traditional=traditional;show(card,false);library(which);
+        };
+        forms.append(b);
+      }
+      tabs.before(forms);
+    }
     decks.forEach(([name,words],i)=>{
       const b=document.createElement('button');b.type='button';
       b.textContent=name+' · '+words.length;
@@ -131739,8 +132346,9 @@ window.ABCHouse=(()=>{
     });
     decks[which][1].forEach(([ch,en,zh],i)=>{
       const b=document.createElement('button');b.type='button';
-      b.innerHTML='<span lang="zh-CN"></span><small></small><em></em>';
-      b.children[0].textContent=ch;b.children[1].textContent=en;b.children[2].textContent=zh;
+      b.innerHTML='<span></span><small></small><em></em>';
+      b.children[0].lang=lang(which);b.children[0].style.fontFamily=font(which);
+      b.children[0].textContent=glyph(ch);b.children[1].textContent=en;b.children[2].textContent=sound()?'':zh;
       if(book.stamps.includes(ch))b.classList.add('done');
       b.onclick=()=>{deck=which;show(i);};
       tiles.append(b);
@@ -131748,8 +132356,10 @@ window.ABCHouse=(()=>{
     if(which===deck)tiles.children[card].scrollIntoView({block:'nearest'});
   }
   function back(){
+    if(window.ABCDuel?.back())return true;
     if(!dialog?.open)return false;
     if(!$('library').hidden){
+      $('actions').prepend($('sections'));
       $('library').hidden=true;$('practice').hidden=false;$('library').replaceChildren();
       $('exit').setAttribute('aria-label','Return to Ancestral');
       $('cards').setAttribute('aria-pressed','false');
@@ -131825,6 +132435,7 @@ window.ABCHouse=(()=>{
       <div class="abc-top">
         <button id="abc-exit" aria-label="Return to Ancestral"><i class="abc-left"></i></button>
         <div class="abc-title"><b>A</b><b>B</b><b>C</b> House</div>
+        <button id="abc-together">Play together</button>
         <div class="abc-bank" title="Tickets"><i></i><span id="abc-total"></span><small> tickets</small></div>
       </div>
       <div id="abc-rooms" role="navigation" aria-label="ABC House games"></div>
@@ -131837,14 +132448,18 @@ window.ABCHouse=(()=>{
             <div class="abc-stars" aria-hidden="true">★　★　★</div>
           </div>
         </div>
-        <div class="abc-actions">
+        <div class="abc-actions" id="abc-actions">
+          <div id="abc-sections" aria-label="Learn the Alphabet" role="group">
+            <button id="abc-sound-tab" data-section="sound">Sound</button>
+            <button id="abc-meaning-tab" data-section="meaning">Meaning</button>
+          </div>
           <button id="abc-cards" aria-label="Choose a card" aria-pressed="false"><i></i>
             <span id="abc-lesson"></span><span id="abc-number"></span></button>
           <div class="abc-words">
             <button id="abc-english">${speaker}<span id="abc-word"></span></button>
             <button id="abc-mandarin">${speaker}<span id="abc-character" lang="zh-CN"></span><span id="abc-sound"></span></button>
           </div>
-          <button id="abc-listen">${speaker}Hear both</button>
+          <button id="abc-listen">${speaker}<span id="abc-listen-label">Hear both</span></button>
         </div>
         <div class="abc-feedback">
           <span id="abc-message" role="status"></span>
@@ -131853,6 +132468,7 @@ window.ABCHouse=(()=>{
         <div class="abc-controls">
           <button id="abc-prev" aria-label="Previous card"><i class="abc-left"></i></button>
           <button id="abc-erase"><i></i><span id="abc-again">Erase</span></button>
+          <button id="abc-submit"><i aria-hidden="true"></i>Submit</button>
           <button id="abc-next">Next<i class="abc-right"></i></button>
         </div>
       </div>
@@ -131864,7 +132480,7 @@ window.ABCHouse=(()=>{
         if(!$('library').hidden)back();
         stop();down=null;last=null;
         $('practice').hidden=id!=='trace';
-        if(id==='trace')say(english(),chinese());
+        if(id==='trace')listen('both',true);
       },
       award(...words){
         book.tickets+=3;save();celebrate(...words);
@@ -131890,13 +132506,16 @@ window.ABCHouse=(()=>{
     dialog.oncontextmenu=e=>e.preventDefault();
     dialog.oncancel=e=>{e.preventDefault();back();};
     $('exit').onclick=back;
+    $('together').onclick=()=>{stop();ABCDuel.invite();};
     $('cards').onclick=()=>library();
-    $('english').onclick=()=>say(english());
-    $('mandarin').onclick=()=>say(chinese());
-    $('listen').onclick=()=>say(english(),chinese());
+    for(const b of $('sections').children)b.onclick=()=>changeSection(b.dataset.section);
+    $('english').onclick=()=>listen('english');
+    $('mandarin').onclick=()=>listen('mandarin');
+    $('listen').onclick=()=>listen();
     $('prev').onclick=()=>show(card-1);
     $('next').onclick=()=>show(card+1);
     $('erase').onclick=()=>{stop();clear();};
+    $('submit').onclick=submit;
     new ResizeObserver(meadow).observe(dialog);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
   }
@@ -131906,27 +132525,27 @@ window.ABCHouse=(()=>{
     savedFocus=document.activeElement;
     owner=player();
     const saved=FarmLife.get(key,{});
-    const stamps=Array.isArray(saved?.stamps)?saved.stamps.filter(c=>ABCCards.some(([v])=>v===c)):[];
-    book={tickets:Number.isSafeInteger(saved?.tickets)&&saved.tickets>0?saved.tickets:0,stamps};
+    book={tickets:Number.isSafeInteger(saved?.tickets)&&saved.tickets>0?saved.tickets:0,
+      stamps:Array.isArray(saved?.stamps)?saved.stamps.filter(c=>stamps.has(c)):[],
+      deck:saved?.deck,card:saved?.card,soundDeck:saved?.soundDeck,soundCard:saved?.soundCard,
+      traditional:saved?.traditional===true};
     book.rounds={};
-    for(const id of ['count','find','twins']){
+    for(const id of ['count','find','twins','build']){
       const value=saved?.rounds?.[id];
       if(Number.isSafeInteger(value)&&value>=0)book.rounds[id]=value;
     }
     book.language=['english','mandarin'].includes(saved?.language)?saved.language:'both';
     resetGames(book);$('practice').hidden=false;
-    deck=Number.isInteger(saved?.deck)&&decks[saved.deck]?saved.deck:0;
-    const index=Number.isInteger(saved?.card)&&decks[deck][1][saved.card]?saved.card:0;
+    selectSection(saved?.section);
     FarmGame.pause(true);
     dialog.showModal();meadow();
     mask=null;
-    const ready=document.fonts.load(paperFont).catch(()=>null);
+    const fonts=new Set(['Ancestral Practice','Ancestral Traditional',...ABCAlphabet.decks.map(d=>d[3])]);
+    const ready=Promise.allSettled([...fonts].map(f=>document.fonts.load('112px "'+f+'"')));
     // Unlock audio during the original touch, including on Android WebView.
-    card=index;
-    if(book.tickets)say(english(),chinese());
-    else say(english(),chinese(),['english','Trace the shape.']);
+    listen('both',true);
     await ready;
-    if(dialog.open)show(index,false);
+    if(dialog.open)show(card,false);
   }
   function shortcut(head){
     const brand=head.querySelector('.farm-brand');
@@ -131943,7 +132562,7 @@ window.ABCHouse=(()=>{
     if(button)button.hidden=!luna;
     brand.classList.toggle('abc-player',luna);
   }
-  return {open,back,shortcut};
+  return {open,back,shortcut,say,stop};
 })();
 
 ;
@@ -163983,6 +164602,7 @@ window.FarmFoosball=(()=>{
     ended.add(id);
     if(ended.size>24)ended.delete(ended.values().next().value);
   }
+  const abc=m=>m?.game==='abc';
   const mine=()=>current?.host===FarmLife.role;
   const peer=()=>mine()?current.guest:current.host;
   const button=()=>document.getElementById('foosball-invite');
@@ -164005,9 +164625,9 @@ window.FarmFoosball=(()=>{
     if(!stage)return;
     const b=document.createElement('button');
     b.type='button';b.id='foosball-invite';b.dataset.match=id;
-    b.textContent=(m.name||title(m.host))+' invited you to play foosball';
+    b.textContent=(m.name||title(m.host))+(abc(m)?' invited you to ABC House':' invited you to play foosball');
     const detail=document.createElement('small');
-    detail.textContent='Play now · Pine Valley Library';
+    detail.textContent=abc(m)?'Join the picture race':'Play now · Pine Valley Library';
     b.append(detail);b.onclick=()=>openInvite(id);stage.append(b);
   }
   function status(message){
@@ -164040,6 +164660,7 @@ window.FarmFoosball=(()=>{
         ['Back',table,'foos-table']]);
   }
   function inbox(){
+    if(abc(current))return ABCDuel.invite();
     if(current?.stage==='pending'){
       const {id}=current;
       if(mine())return page('Waiting for '+title(peer()),rail+
@@ -164054,35 +164675,41 @@ window.FarmFoosball=(()=>{
         FarmFollow.end();FarmGame.visitPlace(place,'foosball');table();
       },'foos-go'],alerts,quit]);
   }
-  async function invite(other){
+  async function invite(other,kind){
     if(busy)return;
-    if(!nearby(FarmGame.presence()))return status('Stand beside the foosball table to invite someone.');
-    const ticket=serial;busy=true;status('Inviting '+title(other)+'…');
+    const race=kind==='abc';
+    if(!race&&!nearby(FarmGame.presence()))return status('Stand beside the foosball table to invite someone.');
+    const ticket=serial;busy=true;if(!race)status('Inviting '+title(other)+'…');
     try{
-      const {foos}=await request('invite',{other});
+      const {foos}=await request('invite',{other,game:kind});
       if(ticket!==serial)return;
       if(!foos?.id)throw Error('Couldn’t start this invitation.');
       busy=false;sync(foos);
+      if(race){
+        if(!abc(foos)||!ABCDuel.waiting(other))return leave(foos.id);
+        return ABCDuel.pending(foos);
+      }
       if(!nearby(FarmGame.presence()))return leave(foos.id);
       if(modal.open&&modal.dataset.kind==='life-foosball-lobby')inbox();
-    }catch(e){if(serial===ticket)status(e.message);}
+    }catch(e){if(serial===ticket){if(race)ABCDuel.error(e.message);else status(e.message);}}
     finally{if(serial===ticket)busy=false;}
   }
   function stop(){
     clearInterval(timer);timer=null;
+    if(abc(current))ABCDuel.end(current.id);
     if(activeId){activeId='';game().close();}
     button()?.remove();
   }
   function leave(id,walked=false){
     if(!id||current?.id!==id)return;
     const decline=!mine()&&current.stage==='pending';
-    remember(id);current=null;stop();notify(id,'clear');
+    remember(id);stop();current=null;notify(id,'clear');
     if(modal.open&&modal.dataset.kind==='life-foosball-lobby')closeModal();
     request(decline?'decline':'leave',{match:id}).catch(()=>{}).finally(()=>FarmTogether.flush());
     if(walked)status('You left the table. Invitation cancelled.');
   }
   function move(p){
-    if(current&&mine()&&!nearby(p)&&!busy)leave(current.id,true);
+    if(current&&!abc(current)&&mine()&&!nearby(p)&&!busy)leave(current.id,true);
   }
   function away(){
     if(activeId||mine())stop();
@@ -164118,10 +164745,10 @@ window.FarmFoosball=(()=>{
     const ticket=serial;
     pendingTap='';joining=id;busy=true;
     try{
-      const {foos}=await request('accept',{match:id});
+      const {foos}=await request('accept',{match:id,game:current?.game});
       if(ticket!==serial)return;
       if(foos?.id!==id||foos.guest!==FarmLife.role||foos.stage!=='playing')throw Error(cancelled);
-      travel(foos.position);
+      if(!abc(foos))travel(foos.position);
       notify(id,'clear');busy=false;sync(foos);FarmTogether.flush();
     }catch(e){
       if(ticket!==serial)return;
@@ -164145,24 +164772,31 @@ window.FarmFoosball=(()=>{
     if(!m)return;
     if(m.stage==='cancelled'){
       pendingTap='';current=null;stop();remember(m.id);
-      if(m.guest===me){notify(m.id,'cancel');status(cancelled);}
+      if(m.guest===me){notify(m.id,abc(m)?'abc-cancel':'cancel');status(abc(m)?'That ABC House invitation ended.':cancelled);}
       return;
     }
     if(m.stage==='pending'){
       if(!mine()){
         if(pendingTap===m.id)return accept(m.id);
-        if(lastNotice!==m.id){lastNotice=m.id;notify(m.id,'invite');}
+        if(lastNotice!==m.id){lastNotice=m.id;notify(m.id,abc(m)?'abc-invite':'invite');}
         banner(m);
       }
       return;
     }
-    if(m.stage!=='playing'||activeId===m.id)return;
+    if(m.stage!=='playing')return;
+    if(abc(m)){
+      pendingTap='';button()?.remove();
+      activeId=m.id;
+      return ABCDuel.live(m,mine()?0:1,title(peer()));
+    }
+    if(activeId===m.id)return;
     if(!nearby(FarmGame.presence()))return leave(m.id);
     pendingTap='';button()?.remove();start(m);
   }
   // Use the existing authenticated motion socket. Fall back to one in-flight
   // HTTP frame at a time, dropping intermediate frames on slow connections.
-  function receive({id,frame},socket=true){
+  function receive({id,frame,quiz},socket=true){
+    if(quiz&&id===activeId&&abc(current))return ABCDuel.receive(id,quiz);
     if(!activeId||id!==activeId||frame?.t!==(mine()?'i':'s')||
        !Number.isSafeInteger(frame.n)||frame.n<=lastFrame)return;
     lastFrame=frame.n;lastPacket=performance.now();if(socket)wsAt=lastPacket;
@@ -164213,13 +164847,13 @@ window.FarmFoosball=(()=>{
   }
   async function settings(){
     if(!FarmTogether.active())return status('Connect to family play first.');
-    const root=page('Foosball notifications',text('Get an alert when someone invites you and another if they walk away.'),[quit]);
+    const root=page('Game notifications',text('Get ABC House and foosball invitations, including cancellations.'),[quit]);
     const enabled=native()?native().enabled():await hasBell()&&Notification.permission==='granted';
     if(!root.isConnected)return;
     const hint=native()?'Your phone schedules background checks. For immediate alerts when the app is closed, enable notifications in the installed web app too.':
       !web()?'Open the browser edition. On iPhone, add it to your Home Screen and open it there.':
-        'Tap an invitation to join at the table. You can turn these alerts off here.';
-    page('Foosball notifications',text(enabled?'Phone alerts are on.':'Phone alerts are off.')+fine(hint),[
+        'Tap an invitation to join ABC House or go to the foosball table.';
+    page('Game notifications',text(enabled?'Phone alerts are on.':'Phone alerts are off.')+fine(hint),[
       (native()||web())&&[enabled?'Turn off alerts':'Notify my phone',()=>toggle(!enabled),'foos-bell'],
       ['Back',inbox,'foos-back']]);
   }
@@ -164271,7 +164905,8 @@ window.FarmFoosball=(()=>{
   window.addEventListener('hashchange',deepLink);
   // Clear the fragment before the sign-in and family auto-resume load handlers.
   deepLink();
-  return {table,inbox,openInvite,sync,move,receive,reset,away,hasBell};
+  return {table,inbox,openInvite,sync,move,receive,reset,away,hasBell,
+    raceOffer:()=>current,raceInvite:k=>invite(k,'abc'),raceExit:leave,settings};
 })();
 
 ;
