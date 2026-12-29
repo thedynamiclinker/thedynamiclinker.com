@@ -12,6 +12,7 @@ on:
   workflow_run:
     types: [completed]
     workflows:
+      - Publish YHWH Alarm
       - Publish YHWH Mobile for Android
       - Publish Android previews
       - Publish public Android releases

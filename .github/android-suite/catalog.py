@@ -46,7 +46,11 @@ def previous_rows(data):
             continue  # First refresh of the original eight-app index.
         entries = data[group]
         known = {CONFIG[key]['package']: CONFIG[key] for key in keys}
-        if len(entries) != len(known) or {r['packageName'] for r in entries} != set(known):
+        # Accept exactly the pre-Alarm extension while migrating the live index.
+        expected = set(known)
+        if group == 'additionalApps' and len(entries) == 4:
+            expected.discard(CONFIG['alarm']['package'])
+        if len(entries) != len(expected) or {r['packageName'] for r in entries} != expected:
             raise ValueError('Incomplete or unexpected packages in ' + group)
         for row in entries:
             pkg = row['packageName']

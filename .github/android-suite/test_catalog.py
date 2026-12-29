@@ -21,14 +21,16 @@ class CatalogTest(unittest.TestCase):
     def test_upgrade_preserves_installed_clients(self):
         legacy = {'schema': 1, 'apps': self.data['apps']}
         self.assertEqual(len(catalog.previous_rows(legacy)), 8)
-        self.assertEqual(len(catalog.previous_rows(self.data)), 12)
+        prior = dict(legacy, additionalApps=self.data['additionalApps'][:4])
+        self.assertEqual(len(catalog.previous_rows(prior)), 12)
+        self.assertEqual(len(catalog.previous_rows(self.data)), 13)
         self.assertEqual({r['url'].split('/')[-1] for r in self.data['additionalApps']},
-                         {'yhwh-journal.apk', 'tabulate.apk', 'touchris-2.apk', 'loom.apk'})
+                         {'yhwh-journal.apk', 'tabulate.apk', 'touchris-2.apk', 'loom.apk', 'alarm.apk'})
 
     def test_missing_duplicate_and_swapped_packages(self):
         for group in ('apps', 'additionalApps'):
             rows = self.data[group]
-            for bad in (rows[:-1], rows[1:] + [rows[1]],
+            for bad in (rows[1:], rows[1:] + [rows[1]],
                         [dict(rows[0], url=rows[1]['url'])] + rows[1:]):
                 with self.assertRaises(ValueError):
                     catalog.previous_rows({**self.data, group: bad})
@@ -37,7 +39,7 @@ class CatalogTest(unittest.TestCase):
         self.rows[0]['versionName'] = 'v1 <test>'
         page = catalog.render_page(self.rows)
         self.assertIn('v1 &lt;test&gt;', page)
-        self.assertEqual(page.count('data-sha256='), 12)
+        self.assertEqual(page.count('data-sha256='), 13)
         for row in self.rows:
             link = page.split('href="' + row['url'].removeprefix(catalog.HOSTS[0]) + '"')[-1]
             self.assertIn('data-sha256="' + row['sha256'] + '"', link.split('</a>')[0])
