@@ -1,3 +1,4 @@
+import {invitation, appLinks} from './ancestral/invitations.mjs';
 import {weather as cityWeather} from './ancestral/weather.mjs';
 import {airReturn} from './ancestral/air.mjs';
 import {porch, AncestralPorch as Porch} from "./ancestral/porch.mjs";
@@ -77,6 +78,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.hostname === home) {
+      const invite = invitation(request, url);
+      if (invite) return invite;
       // Keep the installed game, invitation fragments and saved browser world on one origin.
       if ((request.method === "GET" || request.method === "HEAD") &&
           ["/ancestral", "/ancestral/"].includes(url.pathname.toLowerCase())) {
@@ -97,8 +100,7 @@ export default {
         return familyRelease(request, env.FAMILY_IOS);
       }
       if (url.pathname === "/.well-known/assetlinks.json") {
-        const asset = new URL("/yhwh/android/touchris-assetlinks.json", url);
-        return env.ASSETS.fetch(new Request(asset, request));
+        return appLinks(request, env);
       }
       if (url.pathname === "/yhwh/ios/touchris-2/api/room") {
         return env.TOUCHRIS_ROOMS.getByName("rooms").fetch(request);
