@@ -5521,7 +5521,7 @@ window.FarmSprites = (() => {
     draw(x+swing,end,far?['qflq','qfsq','.qq.']:['qhlq','qlsq','.qq.'],flip);
   }
 
-  function body(draw,a,side,rear,pose,size,bob) {
+  function body(draw,a,side,rear,pose,size,bob,toolHand) {
     const {top,small}=size, waist=size.waist+bob, start=top+11+bob;
     const swing=[0,-3,-1,3,1][pose], shift=Math.sign(swing);
     const end=waist-(small?1:2);
@@ -5537,7 +5537,7 @@ window.FarmSprites = (() => {
     }
     // Walking with both hands in a jacket. The cuffs follow the waist while
     // the ordinary foot cycle keeps the stride, shadow and ground contact.
-    if(a.pockets&&!small){
+    if(a.pockets&&!small&&!toolHand){
       legs(draw,a,side,rear,pose,waist,false);
       shirt(draw,a,side,rear,start,waist);
       if(side)draw(4,waist-8,['.OOO...','OHLMO..','OLMSO..','OLMSO..','OMSDSO.','.OMSDDO','..ODDDO','...OOSO']);
@@ -5548,7 +5548,7 @@ window.FarmSprites = (() => {
     }
     if(side) {
       const dx=small?shift:swing;
-      arm(draw,a,a.shirt===15?7:8,start+1,end-(dx<0?1:0),-dx,false,true,true);
+      if(!toolHand)arm(draw,a,a.shirt===15?7:8,start+1,end-(dx<0?1:0),-dx,false,true,true);
       legs(draw,a,true,false,pose,waist,small);
       shirt(draw,a,true,false,start,waist);
       arm(draw,a,5,start+1,end-(dx>0?1:0),dx,false,false,true);
@@ -5556,6 +5556,8 @@ window.FarmSprites = (() => {
       legs(draw,a,false,rear,pose,waist,small);
       shirt(draw,a,false,rear,start,waist);
       for(const flip of [false,true]){
+        // FarmHands draws the moving arm from shoulder to grip.
+        if(toolHand===(flip?1:-1))continue;
         const lead=(flip?-shift:shift)*(rear?-1:1);
         arm(draw,a,small||a.shirt===15?2:1,start+1,end-(small?0:lead),small?0:lead>0?2:0,flip,flip,false);
       }
@@ -5574,16 +5576,16 @@ window.FarmSprites = (() => {
     if(asleep)a.asleep=true;
     const colors=palette(a),frames=new Map();
     if(a.hat===AvatarMaker.santa.id)Object.assign(colors,AvatarMaker.santa.colors);
-    function frame(direction='down',pose=0) {
+    function frame(direction='down',pose=0,toolHand=0) {
       if(a.seated){direction='down';pose=0;}
-      const key=direction+pose;
+      const key=direction+pose+':'+toolHand;
       if(frames.has(key))return frames.get(key);
       const canvas=document.createElement('canvas');
       canvas.width=24;canvas.height=32;
       const ctx=canvas.getContext('2d');
       ctx.imageSmoothingEnabled=false;
       if(direction==='left'){
-        ctx.translate(24,0);ctx.scale(-1,1);ctx.drawImage(frame('right',pose),0,0);
+        ctx.translate(24,0);ctx.scale(-1,1);ctx.drawImage(frame('right',pose,-toolHand),0,0);
       }else{
         const side=direction==='right',rear=direction==='up',bob=pose===2||pose===4?-1:0;
         const draw=pen(ctx,colors);
@@ -5591,7 +5593,7 @@ window.FarmSprites = (() => {
         ctx.save();ctx.translate(0,size.top+bob);
         if(!rear)longHair(draw,a,side,false,size.small,pose);
         ctx.restore();
-        body(draw,a,side,rear,pose,size,bob);
+        body(draw,a,side,rear,pose,size,bob,toolHand);
         ctx.translate(0,size.top+bob);
         if(rear&&![10,14,20,22,25].includes(a.hair))longHair(draw,a,false,true,size.small,pose);
         head(draw,a,side,rear,size.small,pose);
@@ -31431,6 +31433,7 @@ window.FarmDevices=(()=>{
   const phoneScreens=new Set([
     'system','life-updates','life-transfer','farm-kit','farm-controls',
     'life-cards','life-contact-add','life-calls','life-messages','life-porch',
+    'life-postbox','life-family','life-yard','life-calendar','life-recorder','life-device-camera',
     'life-globe','life-overworld','life-flights','spacetime',
     'life-score','life-videos','farm-desk','farm-gpt','life-notes','yahweh'
   ]);
@@ -31439,28 +31442,34 @@ window.FarmDevices=(()=>{
     const link=modal.querySelector('.dialog-head .pocket-return');
     if(link?.samePlayer()&&FarmGame.isOpen())return link;
   }
+  function restorePhone({id,top,player}){
+    if(!FarmGame.isOpen()||FarmLife.role!==player||!(window.FarmNameless?.active||FarmFamilyKeys.authorized()))return;
+    home();
+    const apps=modal.querySelector('.pocket-main');
+    if(!apps)return;
+    apps.querySelector('.pocket-dock').scrollTop=top;
+    const icon=[...apps.querySelectorAll('[data-app]')].find(b=>b.dataset.app===id);
+    icon?.focus({preventScroll:true});
+    icon?.scrollIntoView({block:'nearest'});
+  }
   function launch(id,click,grid){
-    const top=grid.scrollTop;
+    const top=grid.scrollTop,player=FarmLife.role;
     click();
+    if(!FarmGame.isOpen()&&['familyBook','ideas','projects'].includes(id)){
+      FarmAdmin.fromPhone({id,top,player});
+      return;
+    }
     if(!modal.open||grid.isConnected||!FarmGame.isOpen())return;
     const head=modal.querySelector('.dialog-head');
     if(!head||head.querySelector('.close')?.hidden||!head.querySelector('h2'))return;
     const back=document.createElement('button');
-    const player=FarmLife.role;
     back.samePlayer=()=>FarmLife.role===player&&(window.FarmNameless?.active||FarmFamilyKeys.authorized());
     back.type='button';back.className='pocket-return';
     back.title='Back to my phone';back.setAttribute('aria-label',back.title);
     back.innerHTML='<svg aria-hidden="true" width="25" height="20" viewBox="0 0 25 20" fill="currentColor"><path d="M6 4h3v3H6v2H4v2h2v2h3v3H6v-2H4v-2H1V8h3V6h2z"/><path fill-rule="evenodd" d="M12 0h12v20H12zM14 3v12h8V3zM17 16v2h2v-2z"/></svg>';
     back.onclick=()=>{
       if(!back.isConnected||!modal.open||!back.samePlayer())return;
-      home();
-      const apps=modal.querySelector('.pocket-main');
-      if(!apps)return;
-      const list=apps.querySelector('.pocket-dock');
-      list.scrollTop=top;
-      const icon=[...apps.querySelectorAll('[data-app]')].find(b=>b.dataset.app===id);
-      icon?.focus({preventScroll:true});
-      icon?.scrollIntoView({block:'nearest'});
+      restorePhone({id,top,player});
     };
     head.prepend(back);
   }
@@ -32099,7 +32108,7 @@ window.FarmDevices=(()=>{
     });
   }
   FarmLife.register({phone:home,song:()=>music('mei'),borrow,family,journal,map,photos,cat,solomon,wallpaper,margins,research,calendar});
-  return {home,phoneLink,phoneBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
+  return {home,restorePhone,phoneLink,phoneBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
     get sortByColor(){return sortByColor();},
     set sortByColor(enabled){set('phoneSortByColor',enabled===true);}
   };
@@ -110683,7 +110692,10 @@ window.FarmLotBooths=(()=>{
       for(let [i,[u,v]] of p.entries()){
         const d=Math.hypot(u-x,v-y);if(d<near){near=d;k=i;}
       }
-      if(near<32&&g.moves.some(m=>m.u===k))move(k);
+      // The arrows and number plates sit above and below the walkers.
+      // A tap on either should select the same traveler as a tap on the coat.
+      const hit=g.n===0?y>=12&&y<=92:near<32;
+      if(hit&&g.moves.some(m=>m.u===k))move(k);
     };
   }
   return {paint,bind,points};
@@ -110725,7 +110737,8 @@ window.FarmLotFair=(()=>{
         D.park,['Play '+G.titles[i],()=>booth(i),'booth'],U.bell,U.office,B.back
     ],{...q,bank:(q.bank||0)|(1<<i)});
   }
-  const mark=(n,l,q)=>G.kept(n,l,q)?G.kept(n,l,q)+' moves':q.fair?.[n*3+l]?.length?'In progress':'+'+5*(l+1)+' coins';
+  const moves=n=>n+(n===1?' move':' moves');
+  const mark=(n,l,q)=>G.kept(n,l,q)?moves(G.kept(n,l,q)):q.fair?.[n*3+l]?.length?'In progress':'+'+5*(l+1)+' coins';
   function start(){
     if(!B.started())return U.start();
     const q=B.state();
@@ -110763,14 +110776,14 @@ window.FarmLotFair=(()=>{
     };
     const move=u=>{if(steps<200&&!g.end&&g.moves.some(v=>v.u===u))change(g.path.concat(u));};
     const help=hint?G.route(n,l,g.a):null;
-    const suggestion=hint?(help?'Try “'+g.moves.find(m=>m.u===help[0])?.title+'”. There’s a route home in '+help.length+' moves.':
+    const suggestion=hint?(help?'Try “'+g.moves.find(m=>m.u===help[0])?.title+'”. There’s a route home in '+moves(help.length)+'.':
       'This position has no way through. Try taking a step back.'):!g.moves.length?'There’s no move left. Undo a step.':'';
-    const bar='<div class="lot-strip"><b>'+hours[l]+'</b><span>'+steps+' moves</span></div>';
+    const bar='<div class="lot-strip"><b>'+hours[l]+'</b><span>'+moves(steps)+'</span></div>';
     const picture=canvas(208,108,G.titles[n]);
     const choose='<div class="lot-turns">'+g.moves.map(m=>U.tool('m'+m.u,m.title)).join('')+'</div>';
     const undo=['Undo',()=>change(g.path.slice(0,-1)),'undo'];
     const root=U.panel(G.titles[n],bar+picture+(g.end?
-      text((prize?'Ribbon · +'+prize+' coins':'Best · '+G.kept(n,l)+' moves')+'\n'+(l===2?last[n]:'The bell goes twice.'))+fine(G.total()+' of 18 ribbons'):
+      text((prize?'Ribbon · +'+prize+' coins':'Best · '+moves(G.kept(n,l)))+'\n'+(l===2?last[n]:'The bell goes twice.'))+fine(G.total()+' of 18 ribbons'):
       (steps>=200?text('The ticket is full. Undo a step or begin again.'):choose)+
       (suggestion?text(suggestion):'')+(n===1?text(G.animals[l].join(' → ')+' · room for '+(l?2:1)):'')+fine(G.rules[n])),[
         !g.end&&steps>0&&undo,
@@ -110782,6 +110795,7 @@ window.FarmLotFair=(()=>{
       ],'bankholiday');
     const c=root.querySelector('canvas');H.paint(FarmPlacesArt.kit(c),g);
     H.bind(c,g,move);
+    if(help?.length)root.querySelector('[data-lot="m'+help[0]+'"]').classList.add('lot-hint');
     if(!g.end&&steps<200)U.bind(root,Object.fromEntries(g.moves.map(m=>['m'+m.u,()=>move(m.u)])));
   }
   return {start,booth,play,park,view,night,landing};
@@ -130743,7 +130757,7 @@ window.FarmGame=(()=>{
     const faces=element('div','farm-faces'),system=element('div','farm-system');
     faces.setAttribute('role','group');faces.setAttribute('aria-label','Actions');
     const action=controllerButton('action','A','Interact','farm-face face-a',useA);
-    const cancel=controllerButton('cancel','B','B · Back or stop walking','farm-face face-b',cancelWalk);
+    const cancel=controllerButton('cancel','B','B · Back or stop walking','farm-face face-b',back);
     const homes=controllerButton('homes','X','X · Homes on the farm','farm-face face-x',()=>invoke('homes'));
     const telephone=controllerButton('telephone','Y','Y · Use tool','farm-face face-y',useTool);
     faces.append(homes,telephone,action,cancel);
@@ -131099,7 +131113,21 @@ window.FarmGame=(()=>{
     clearInput();
     if(typeof cfg?.[name]==='function')cfg[name](arg);
   }
-  function back(){if(!playing||paused||document.querySelector('dialog[open]'))return false;if(FarmFollow.stop())return true;const rider=actors.find(a=>a.carried);if(rider){carry(rider.id);return true;}if(sitting){standUp();updateHud();paint();return true;}if(scene==='inside'){const out=elsewhere(area)?map?.targets.find(t=>t.id==='exit'):map?.targets.find(t=>t.to===({upstairs:'rabbit','parents-up':'parents','parents-loft':'parents','parents-yard':'parents',yard:'rabbit',school:'town',panera:'town',heb:'town',bbq:'heb',ihop:'town',cowboys:'town'})[area]&&t.kind==='portal');if(out)changeArea(out);else leave();return true;}return false;}
+  function back(){
+    if(!playing||paused||document.querySelector('dialog[open]'))return false;
+    if(FarmFollow.stop())return true;
+    // B, Escape and phone Back all stop a walk before leaving the room.
+    if(selected||destination||held.size){clearInput();updateHud();paint();return true;}
+    const rider=actors.find(a=>a.carried);
+    if(rider){carry(rider.id);return true;}
+    if(sitting){standUp();updateHud();paint();return true;}
+    if(scene!=='inside')return false;
+    const parent={upstairs:'rabbit','parents-up':'parents','parents-loft':'parents','parents-yard':'parents',
+      yard:'rabbit',school:'town',panera:'town',heb:'town',bbq:'heb',ihop:'town',cowboys:'town'}[area];
+    const out=elsewhere(area)?exitPoint:map?.targets.find(t=>t.to===parent&&t.kind==='portal');
+    if(out)changeArea(out);else leave();
+    return true;
+  }
   function carry(id){
     const a=actors.find(x=>x.id===id&&x.role==='luna');
     if(!a||a.asleep||a.bed)return;
@@ -132030,11 +132058,6 @@ window.FarmGame=(()=>{
     }
     act();
   }
-  function cancelWalk(){
-    if(FarmFollow.stop())return;
-    if(selected||destination||held.size){clearInput();updateHud();}
-    else if(scene==='inside')back();
-  }
   function act(){
     if(!available())return;updateNear();
     if(sitting){
@@ -132067,7 +132090,17 @@ window.FarmGame=(()=>{
     }
     if(FarmHands.busy)return;
     if(t.snapshot)return FarmElsewhere.talk({id:t.id,person:t.snapshot},time);
-    if(t.kind==='person'&&!visibleActors().includes(t))return;
+    if(t.kind==='person'){
+      if(!visibleActors().includes(t))return;
+      // Story conversations return early. Turn to the speaker first, without
+      // rotating a sleeping, seated, scripted or remote character.
+      if(!sitting&&!t.bed&&!t.carried&&dist(player,t)>.01){
+        player.face=facing(t.x-player.x,t.y-player.y);
+        if(!t.online&&!t.task&&!t.trip&&!t.anchor?.fixed&&!t.anchor?.cooking)
+          t.face=facing(player.x-t.x,player.y-t.y);
+        paint();
+      }
+    }
     if(youngerSelf(t))return paradox(t);
     if(t.id==='kin-mirror'&&t.kind==='look')return FarmKin.mirror();
     if(area==='parents-up'&&t.id==='tiny-laptop')return FarmDesk.open('little',closeModal);
@@ -132146,10 +132179,6 @@ window.FarmGame=(()=>{
       if(t.person.story&&t.id==='story:solomon')return FarmLife.open('solomon');
       if(t.person.story)return FarmDay.showText(t.person.name,t.person.line||'You’re here. Come sit with us.');
       if(t.person.line)return FarmDay.showText(t.person.name,t.person.line);
-      if(!t.bed&&dist(player,t)>.01){
-        player.face=facing(t.x-player.x,t.y-player.y);
-        if(!t.anchor.cooking)t.face=facing(player.x-t.x,player.y-t.y);
-      }
       invoke('talk',t.person);
     }
   }
@@ -132185,9 +132214,9 @@ window.FarmGame=(()=>{
     }
     const label=hint?(hint.endsWith(name)?hint:name+' · '+hint):name;
     if(ui.action.getAttribute('aria-label')!==label){ui.action.setAttribute('aria-label',label);ui.action.title=label;}
-    // Name the person in reach when two people are standing together.
-    // Keep the rest of the controller quiet until there is an action.
-    const action=near?.kind==='person'&&hint&&label.length<=22?label:name;
+    // A short destination distinguishes adjacent doors just like nearby people.
+    const named=near?.kind==='person'||near?.kind==='portal'||near?.kind==='door'||near?.enter;
+    const action=named&&hint&&label.length<=22?label:name;
     const prompt=selected?'A  Walk':sitting?'A  '+name:near&&action?'A  '+action:'';
     if(ui.prompt.textContent!==prompt)ui.prompt.textContent=prompt;
     const caption=statusMessage&&clock<statusUntil?statusMessage:selected?label:'';
@@ -132356,7 +132385,7 @@ window.FarmGame=(()=>{
     // The standard mapping reports positions. On Switch pads the
     // printed A is east and Y is west, like the touch controls.
     const switchPad=/Nintendo|057e|Joy-Con|Switch Pro/i.test(pad?.id||'');
-    const a=switchPad?1:0,b=switchPad?0:1,y=switchPad?2:3;
+    const a=switchPad?1:0,b=switchPad?0:1,x=switchPad?3:2,y=switchPad?2:3;
     if(modal.open){
       if(modal.dataset.kind==='farm-kit'&&FarmKit.pad?.(hit,a,b))return;
       if(hit(b))handleBack();
@@ -132367,9 +132396,9 @@ window.FarmGame=(()=>{
     }
     if(!available())return;
     ['up','down','left','right'].forEach((dir,i)=>{if(hit(i+12))begin('gamepad'+(i+12),directions[dir]);});
-    if(hit(a))useA();else if(hit(b))cancelWalk();else if(hit(y))useTool();
+    if(hit(a))useA();else if(hit(b))back();else if(hit(x))invoke('homes');else if(hit(y))useTool();
     else if(hit(6)||hit(4))cycleTool(-1);else if(hit(7)||hit(5))cycleTool(1);
-    else if(hit(9))FarmKit.open();
+    else if(hit(8))invoke('controls');else if(hit(9))FarmKit.open();
   }
   function schedule(){if(playing&&!document.hidden&&!frameRequest){last=0;frameRequest=requestAnimationFrame(tick);}}
   function tick(now){
@@ -132509,7 +132538,9 @@ window.FarmGame=(()=>{
       if(t.resource==='pond'){if(yardMap.wet(p))hit=t;continue;}
       const box=t.hitbox;
       if(box&&p.x>=box.x&&p.x<box.x+box.w&&p.y>=box.y&&p.y<box.y+box.h){hit=t;break;}
-      if(box&&(t.kind==='look'||t.kind==='yard'||t.kind==='sign'))continue;
+      // Visiting doors have a painted hitbox above a separate doorstep.
+      // Tapping the step should ring the same bell, including after hours.
+      if(box&&((t.kind==='look'&&!t.to)||t.kind==='yard'||t.kind==='sign'))continue;
       const door=t.kind==='door',w=door?49:t.kind==='exit'?16:12,h=door?(t.home?111:82):30;
       if(door&&t.home==='rabbit'&&p.x>t.x+43&&p.x<t.x+92&&p.y>=63&&p.y<=105){hit=t;break;}
       if(Math.abs(t.x-p.x)<=w&&p.y<=t.y+3&&p.y>=t.y-h){hit=t;break;}
@@ -132820,7 +132851,7 @@ window.FarmGame=(()=>{
     }
   }
   const spriteKey=(person,asleep)=>String(person.id||'self')+(person.historyId||person.birthday?'#'+person.age:'')+(person.cepYear?'#'+person.cepYear:person.stationRow?'#'+person.age:'')+(person.appearance?.pockets?'#pockets':'')+(asleep?'#sleep':'');
-  function personSprite(person,face,pose,asleep=false){
+  function personSprite(person,face,pose,asleep=false,toolHand=0){
     if(person.nameless&&window.FarmNameless?.active)return FarmNameless.frame(face,pose);
     if(person.historyId&&person.age===0&&!person.pet)return FarmFamilyHistory.newborn(person,pose);
     if(person.placeDog&&window.FarmElsewhere?.petFrame)return FarmElsewhere.petFrame(person,face,pose);
@@ -132835,7 +132866,7 @@ window.FarmGame=(()=>{
       const age=typeof currentAge==='function'?currentAge(person):null;
       actorSprites.set(id,FarmSprites.create(appearance,Number(person.avatar)||0,age,asleep,person.whorl));
     }
-    return actorSprites.get(id).frame(face,pose);
+    return actorSprites.get(id).frame(face,pose,toolHand);
   }
   function character(d,p,person,actor,self=false,animTime=clock){
     if(self&&map?.drawSelf?.(d,p,actor,animTime))return;
@@ -132846,7 +132877,7 @@ window.FarmGame=(()=>{
     const pretending=actor.bed?.nap&&actor.caughtUntil>clock;
     if(area==='rabbit'&&!self&&!actor.online)person=FarmHearth.outfit?.(person,actor,time)||person;
     if(self)person=FarmMallShops.outfit(FarmLondonMap.outfit(FarmWalkies.outfit(person,area||'outside',time)));
-    let src=personSprite(person,actor.face||'down',pose,!!(actor.asleep||pretending));
+    let src=personSprite(person,actor.face||'down',pose,!!(actor.asleep||pretending),self?FarmHands.side:0);
     if(!src)return;
     // visibleActors already swaps the local double for a live FarmTogether
     // guest. Recheck the actor on each draw, never recolor a cached outfit.
@@ -133049,8 +133080,11 @@ window.FarmGame=(()=>{
     if(!squareMile)FarmClimate.paint(p,area||scene,time,clock,player,camera,width,height);
     const self=sitting?.asleep?{...player,id:model.profile.id,seat:1,asleep:true,role:'jason'}:player;
     sprites.push({y:player.y,draw:()=>{
-      character(d,p,FarmYears.player(model.profile,area),self,true);
-      FarmHands.draw(d,p,self,clock);
+      // The far hand carries the tool. Keep raised blades behind the face.
+      const person=FarmYears.player(model.profile,area),front=self.face==='down';
+      if(!front)FarmHands.draw(d,p,self,clock,person.appearance);
+      character(d,p,person,self,true);
+      if(front)FarmHands.draw(d,p,self,clock,person.appearance);
     }});
     window.FarmAlongRoad?.draw({area,map,sprites,d,p,character});
     sprites.sort((a,b)=>a.y-b.y);for(const s of sprites)s.draw();
@@ -149326,7 +149360,8 @@ window.FarmHands=(()=>{
   function start(k,who,clock,hit,run){
     if(motion||!physical(k))return;
     const duration=k==='sickle'?.32:k==='can'?.66:.45;
-    motion={k,start:clock,duration,face:who.face,hit,run,impact:k==='sickle'?.46:.57};
+    const face=who.face,side=face==='left'||(face==='up'||face==='down')&&hit?.x<who.x?-1:1;
+    motion={k,start:clock,duration,face,side,hit,run,impact:k==='sickle'?.46:.57};
   }
   function advance(clock){
     const m=motion;if(!m)return;
@@ -149336,7 +149371,8 @@ window.FarmHands=(()=>{
     }
     if(f>=1)motion=null;
   }
-  const heads={};
+  const tools={};
+  const icon=k=>tools[k]??=FarmYardArt.icon(k);
   function pose(m,f){
     const swing=Math.min(1,f/m.impact),pull=Math.max(0,(f-m.impact)/(1-m.impact));
     const lift=Math.min(1,swing/.42),fall=Math.max(0,(swing-.42)/.58)**1.65;
@@ -149353,28 +149389,46 @@ window.FarmHands=(()=>{
     d.save();d.translate(x,y);d.transform(1,0,-dx/31,1-dy/31,0,0);d.translate(-x,-y);
     return true;
   }
-  // Swing the actual tool from the belt. The two blades have different
+  // Join the raised hand to the sleeve. Keep the outfit and skin of the
+  // current player, even when changing characters or looking into the past.
+  function grip(p,x,y,hx,hy,look){
+    const sx=x+Math.sign(hx-x)*3,sy=y-14;
+    const steps=Math.max(1,Math.abs(hx-sx),Math.abs(hy-sy));
+    for(const [size,color] of [[5,'#392636'],[3,look?.shirtColor||'#69432c']]){
+      for(let i=0;i<=steps;i++){
+        const u=sx+Math.round((hx-sx)*i/steps),v=sy+Math.round((hy-sy)*i/steps);
+        p.rect(u-(size>>1),v-(size>>1),size,size,color);
+      }
+    }
+    p.rect(hx-2,hy-2,5,5,'#392636');p.rect(hx-1,hy-1,3,3,look?.skin||'#e9a465');
+    p.rect(hx-1,hy-1,2,1,'#ffffff55');
+  }
+  // Swing the actual tool from the belt. The blades have different
   // contact points measured from the grip at pixel (5,18) in the stamp.
-  function strike(d,p,m,x,y,f){
-    const axe=m.k==='axe',up=m.face==='up',down=m.face==='down';
-    const sign=m.face==='left'||(up||down)&&m.hit?.x<x?-1:1;
+  function strike(d,p,m,x,y,f,look){
+    const axe=m.k==='axe',sickle=m.k==='sickle',up=m.face==='up',down=m.face==='down';
+    const sign=m.side;
     const X=m.hit?.x??x+(up||down?0:sign*16),Y=(m.hit?.y??y+(up?-14:down?14:0))-6;
     const {pull,lift,fall,weight,raise}=pose(m,f);
     const hx=x+sign*(6+Math.round(2*raise-(down?2:0)*weight)),hy=y-12-Math.round(6*raise)+Math.round((down?4:2)*weight);
     const dx=sign*(X-hx),dy=Y-hy;
     const reach=up?Math.atan2(Math.min(-4,dy),dx):Math.atan2(dy,down?dx:Math.max(4,dx));
-    const wind=up?.12-.52*lift:-.22-.90*lift;
-    const angle=wind+(reach-wind)*fall+(up?1:-1)*pull*.92;
+    const wind=sickle?-.28:up?.12-.52*lift:-.22-.90*lift;
+    const angle=wind+(reach-wind)*fall+(up?1:-1)*pull*(sickle?-.58:.92);
     const radius=axe?14:17;
-    const scale=.95+weight*(Math.max(.65,Math.min(1.15,Math.hypot(dx,dy)/radius))-.95);
-    heads[m.k]??=FarmYardArt.icon(m.k);
+    const scale=.88+weight*(Math.max(.55,Math.min(1.15,Math.hypot(dx,dy)/radius))-.88);
     d.save();d.translate(hx,hy);d.scale(sign,1);d.rotate(angle);
-    d.scale(scale,up?-scale:scale);d.rotate(axe?.18:-.16);
-    d.drawImage(heads[m.k],-5,-18);d.restore();
-    p.rect(hx-2,hy-2,5,5,'#392636');p.rect(hx-1,hy-1,3,3,'#e9a465');p.rect(hx-1,hy-1,2,1,'#ffda90');
+    d.scale(scale,up?-scale:scale);d.rotate(axe?.18:sickle?.70:-.16);
+    d.drawImage(icon(m.k),-5,-18);d.restore();
+    grip(p,x,y,hx,hy,look);
     if(!m.landed||still.matches)return;
     // A short glint and chips at the cut, only after the harvest succeeds.
     const cx=Math.round(X),cy=Math.round(Y);
+    if(sickle){
+      for(let i=0;i<7;i++)p.rect(cx+Math.round(Math.sin(i*5)*pull*14),cy+3-Math.round(12*Math.sin(pull*Math.PI))+i%3,
+        pull<.64?2:1,1,['#ffd77a','#fff8cf','#9ad453'][i%3]);
+      return;
+    }
     if(pull<.35){
       const r=Math.round(5-9*pull);
       p.rect(cx-r,cy,2*r+1,1,'#fffce0');p.rect(cx,cy-r,1,2*r+1,'#fffce0');
@@ -149387,16 +149441,17 @@ window.FarmHands=(()=>{
       p.rect(u,v,size,1,axe?'#ffcc75':'#e1f5fc');
     }
   }
-  function draw(d,p,who,clock){
+  function draw(d,p,who,clock,look){
     const m=motion;if(!m)return;
-    const {rect:r}=p,ink='#3c2733',wood='#cc7034',brass='#ffd77a',steel='#acc8dc';
-    const f=Math.min(1,(clock-m.start)/m.duration),sign=m.face==='left'?-1:1;
+    const {rect:r}=p,ink='#3c2733',wood='#cc7034',brass='#ffd77a';
+    const f=still.matches?m.impact:Math.min(1,(clock-m.start)/m.duration);
     const dy=m.face==='up'?-1:m.face==='down'?1:0;
     const x=Math.round(who.x),y=Math.round(who.y);
-    if(m.k==='axe'||m.k==='pick')return strike(d,p,m,x,y,f);
+    const sign=m.side;
+    if(m.k==='axe'||m.k==='pick'||m.k==='sickle')return strike(d,p,m,x,y,f,look);
     const u=Math.min(1,f/m.impact),wind=Math.sin(Math.PI*u);
     const ease=u*u*(3-2*u),pull=Math.max(0,(f-m.impact)/(1-m.impact));
-    const handX=x+sign*(dy?4:6),handY=y-12-Math.round(5*wind)-Math.round(3*pull);
+    const handX=x+sign*(dy?4:6),handY=y-12-Math.round(5*wind)-Math.round(3*pull)-(m.k==='can'?Math.round(3*ease):0);
     function dot(a,b,c,n=1){r(Math.round(a)-Math.floor(n/2),Math.round(b)-Math.floor(n/2),n,n,c);}
     function line(a,b,c,d,col,n=1){
       const len=Math.ceil(Math.max(Math.abs(c-a),Math.abs(d-b)))||1;
@@ -149405,54 +149460,41 @@ window.FarmHands=(()=>{
     const k=m.k;
     const X=m.hit?.x??x+(dy?0:sign*17),Y=m.hit?.y??y+dy*14;
     if(k==='can'||k==='seeds'){
-      const cx=handX+sign*3,cy=handY+Math.round(3*ease);
-      r(cx-5,cy-4,11,9,ink);r(cx-4,cy-3,9,7,k==='can'?'#3785a0':wood);
-      r(cx-3,cy-3,7,2,k==='can'?'#86dfeb':brass);
-      if(k==='can'){
-        line(cx,cy,cx+sign*9,cy+ease*4-3,ink,4);
-        line(cx,cy,cx+sign*9,cy+ease*4-3,steel,2);
-      }
-      if(f>.23)for(let j=0;j<6;j++){
-        const t=(f*2+j*.15)%1,b=cx+sign*(k==='can'?9:2);
-        dot(b+(X-b)*t+(j%3-1)*3,cy+(Y-cy)*t-3*Math.sin(Math.PI*t),k==='can'?'#a2edff':brass,2);
+      const angle=k==='can'?-.48+.75*ease-.55*pull:0;
+      d.save();d.translate(handX,handY);d.scale(sign,1);d.rotate(angle);d.scale(-.70,.70);
+      d.drawImage(icon(k),k==='can'?-19:-15,k==='can'?-10:-7);d.restore();
+      // Pour from the spout only when the bed actually takes water.
+      if(k==='can'&&m.landed&&m.hit?.resource==='soil'&&!still.matches)for(let j=0;j<6;j++){
+        const t=(pull-j*.09)*2;
+        if(t<0||t>1)continue;
+        const sx=handX+sign*12*Math.cos(angle),sy=handY+12*Math.sin(angle);
+        dot(sx+(X-sx+(j%3-1)*4)*t,sy+(Y-6-sy)*t*t,'#a2edff',2);
       }
     }else{
-      const sweep=k==='sickle',length=k==='line'?25:sweep?10:15;
-      const angle=sweep?(-1.4+3.9*ease):(-2.15+2.84*ease-.9*pull);
+      const length=25,angle=-2.15+2.84*ease-.9*pull;
       const dx=sign*Math.cos(angle),dz=Math.sin(angle);
       const tx=handX+(dy?(dx*length*(1-ease)-sign*4*ease):dx*length);
-      const ty=handY+dz*length+(dy?dy*(sweep?7:10)*ease:0);
+      const ty=handY+dz*length+dy*10*ease;
       line(handX,handY,tx,ty,ink,4);line(handX,handY,tx,ty,wood,2);
       line(handX,handY-1,tx,ty-1,brass);
-      if(k==='line')line(tx,ty,X,Y,'#fcffe0');
-      else{
-        const edge=(a,b,c,n)=>dot(tx+dx*a-dz*sign*b,ty+dz*a+dx*sign*b,c,n);
-        for(let i=-7;i<=7;i++)edge(2-i*i/12,i,ink,4);
-        for(let i=-7;i<=7;i++)edge(2-i*i/12,i,i===7?'#fffde4':steel,2);
-      }
+      line(tx,ty,X,Y,'#fcffe0');
     }
-    dot(handX,handY,ink,5);dot(handX,handY,'#efad70',3);
-    if(m.landed&&pull>0&&k==='sickle'&&!still.matches){
-      for(let i=0;i<7;i++)dot(X+Math.sin(i*5)*pull*14,Y-3-12*Math.sin(pull*Math.PI)+i%3,
-        [brass,'#fff8cf','#9ad453'][i%3],pull<.64?2:1);
-    }
+    grip(p,x,y,handX,handY,look);
   }
   const still=matchMedia('(prefers-reduced-motion: reduce)');
-  let packet;
   function seedBag(d,p,bag,clock){
-    packet??=FarmYardArt.icon('seeds');
     const t=still.matches?1:Math.min(1,1+(clock-bag.lands)/.85);
     const x=Math.round(bag.sx+(bag.x-bag.sx)*t);
     const y=Math.round(bag.sy+(bag.y-bag.sy)*t*t-8*Math.sin(t*Math.PI));
     p.ellipse(bag.x,bag.y,8,2,'#34243591');
-    d.drawImage(packet,x-12,y-22);
+    d.drawImage(icon('seeds'),x-12,y-22);
     const glow=still.matches?1:Math.floor(clock*3)%2;
     for(const side of [-1,1]){
       const xx=x+side*10,yy=y-15+side*(glow?4:-4);
       p.rect(xx-2,yy,5,1,'#ffce5f');p.rect(xx,yy-2,1,5,'#ffffcd');
     }
   }
-  return {start,advance,draw,lean,physical,seedBag,get busy(){return !!motion;},cancel(){motion=null;}};
+  return {start,advance,draw,lean,physical,seedBag,get busy(){return !!motion;},get side(){return motion?.side||0;},cancel(){motion=null;}};
 })();
 
 ;
@@ -162059,6 +162101,10 @@ window.FarmJoin=(()=>{
   const {sheet,act}=FarmTrust,{text,fine,actions}=FarmPage;
   const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
   const read=k=>{try{return JSON.parse(localStorage.getItem(k));}catch{return null;}};
+  const linkEnd=c=>c.linkUntil||c.until;
+  function forget(c){
+    if(read(pending)?.claim===c.claim)localStorage.removeItem(pending);
+  }
   const current=()=>read(slot);
   const back=['Back to Invite',()=>FarmInvites.picker(),'join-back'];
   const isShowing=root=>root.isConnected&&modal.open;
@@ -162129,7 +162175,7 @@ window.FarmJoin=(()=>{
         const status=await request('play-status',c);
         if(!isShowing(root))return;
         if(status.done){
-          localStorage.removeItem(pending);
+          forget(c);
           if(!FarmTogether.familyActive())await connectSender(c);
           FarmTogether.flush();
           if(isShowing(root))closeModal();
@@ -162139,7 +162185,7 @@ window.FarmJoin=(()=>{
       }catch(e){
         if(!isShowing(root))return;
         if([403,410].includes(e.code)){
-          localStorage.removeItem(pending);
+          forget(c);
           sheet('Invitation ended',text(e.message),[back]);return;
         }
       }
@@ -162147,10 +162193,18 @@ window.FarmJoin=(()=>{
     }
     setTimeout(check,1400);
   }
-  async function cancel(c){
-    localStorage.removeItem(pending);
-    FarmInvites.picker();
-    try{await request('play-cancel',c);}catch{toast('Could not cancel online. The code expires automatically.');}
+  function cancel(root,c){
+    act(root,async()=>{
+      try{await request('play-cancel',c);}
+      catch(e){
+        if(e.code!==410)throw Error('Couldn’t cancel. The invitation may still work. Check your connection and try again.');
+        forget(c);
+        if(isShowing(root))sheet('Invitation ended',text('This invitation was already used or expired.'),[back]);
+        return;
+      }
+      forget(c);
+      if(isShowing(root))FarmInvites.picker();
+    });
   }
   const url=c=>FarmTrust.base+'#play='+c.claim+'.'+c.code;
   async function copy(c,box){
@@ -162179,13 +162233,24 @@ window.FarmJoin=(()=>{
     actions([['Share invite',()=>share(c,box),'join-share'],['Copy link',()=>copy(c,box),'join-copy']],box.querySelector('.join-actions'));
     const more=root.querySelector('.invite-modes')||box;
     more.insertAdjacentHTML('beforeend',fine('Get Ancestral at ld0.org/ancestral/download'));
-    actions([['Cancel invitation',()=>cancel(c),'join-cancel']],more);
+    actions([['Cancel invitation',()=>cancel(root,c),'join-cancel']],more);
+    // The QR contains the short code. The private share link can outlive
+    // it, and must remain available to copy or revoke during that time.
+    const grid=box.querySelector('.join-grid'),instructions=box.querySelector('p');
+    const minutes=box.querySelector('[data-minutes]');
+    function remaining(ms){
+      return ms>3600000?Math.ceil(ms/3600000)+' hr':Math.ceil(ms/60000)+' min';
+    }
     function clock(){
       if(!isShowing(root))return;
-      const ms=c.until-Date.now();
-      if(ms<=0){localStorage.removeItem(pending);return sheet('Code expired',text('Get a new code for '+c.name+'.'),[back]);}
-      box.querySelector('[data-minutes]').textContent='Code lasts '+Math.ceil(ms/60000)+' min'+(c.longLink?'\nLink lasts 1 day':'');
-      setTimeout(clock,Math.min(ms,15000));
+      const now=Date.now(),code=c.until-now,link=linkEnd(c)-now;
+      if(link<=0){forget(c);return sheet('Invitation expired',text('Get a new code for '+c.name+'.'),[back]);}
+      if(code<=0&&grid.isConnected){
+        grid.replaceWith(minutes);
+        instructions.textContent='The code expired. Share the link, or choose '+c.name+' again for a new code. A new code replaces this link.';
+      }
+      minutes.textContent=[code>0&&'Code expires in '+remaining(code),link>code&&'Link expires in '+remaining(link)].filter(Boolean).join('\n');
+      setTimeout(clock,Math.min(code>0?code:link,15000));
     }
     clock();wait(root,c);
     connectSender(c).catch(()=>{});
@@ -162228,7 +162293,7 @@ window.FarmJoin=(()=>{
         const status=await request('play-status',old);
         if(!isShowing(root))return;
         if(!status.done)return display(root,old);
-        localStorage.removeItem(pending);
+        forget(old);
       }catch{if(!isShowing(root))return;}
     }
     box.textContent='Getting a code…';
@@ -162237,7 +162302,9 @@ window.FarmJoin=(()=>{
       const r=await request('play-offer',{key},{host,role,profile});
       if(!isShowing(root))return;
       if(!/^\d{6}$/.test(r.code))throw Error('Try again in a moment.');
-      const c={key,founder:true,role:r.host||host,name:label,claim:r.claim,group:r.group,code:r.code,until:Date.now()+r.remainingMs,longLink:r.linkRemainingMs>3600000};
+      const now=Date.now();
+      const c={key,founder:true,role:r.host||host,name:label,claim:r.claim,group:r.group,code:r.code,
+        until:now+r.remainingMs,linkUntil:now+(r.linkRemainingMs||r.remainingMs)};
       FarmInvites.rememberStory(person?.storyKey||person?.id,r.role);
       remember(r);localStorage.setItem(pending,JSON.stringify(c));display(root,c);
     }catch(e){
@@ -162296,8 +162363,9 @@ window.FarmJoin=(()=>{
   }
   function pendingAction(){
     const c=read(pending);
-    if(!c||c.until<Date.now())return null;
-    return ['Show code for '+c.name,()=>{
+    if(!c||linkEnd(c)<=Date.now()||c.key!==senderKey())return null;
+    return [(c.until>Date.now()?'Show code for ':'Show link for ')+c.name,()=>{
+      if(c.key!==senderKey())return FarmInvites.picker();
       display(sheet('Invite '+c.name,'<div class="join-offer"></div>',[back]),c);
     },'join-resume'];
   }
@@ -162356,7 +162424,7 @@ window.FarmInvites=(()=>{
     for(const c of FarmCards.identities())add(c,'card-'+c.id);
     return [...records].sort((a,b)=>a[1].name.localeCompare(b[1].name));
   }
-  function picker(info,ready=context(info)){
+  function picker(info,ready=context(info),search=''){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(FarmLife.visiting)return;
     const root=sheet('Invite someone',
@@ -162374,7 +162442,7 @@ window.FarmInvites=(()=>{
       b.dataset.choice='invite-'+key;b.setAttribute('aria-label','Invite '+name);
       b.innerHTML=face;b.append(document.createTextNode(name));b.onclick=fn;return b;
     }
-    const favorites=roles.map(k=>button(k,FarmLife.names[k],playerFace(k),()=>select(k,null,ready)));
+    const favorites=roles.map(k=>button(k,FarmLife.names[k],playerFace(k),()=>select(k,null,ready,input.value)));
     function filter(){
       const q=normalize(input.value);
       // Put every match below the search field, including the family shortcuts.
@@ -162389,7 +162457,7 @@ window.FarmInvites=(()=>{
       function more(){
         for(const [key,c] of matches.slice(offset,offset+24)){
           const p=FarmKin.identity(c);
-          list.append(button(key,c.name,FarmKin.face(p),()=>select('',p,ready)));
+          list.append(button(key,c.name,FarmKin.face(p),()=>select('',p,ready,input.value)));
         }
         offset+=24;
         if(offset<matches.length){
@@ -162411,6 +162479,7 @@ window.FarmInvites=(()=>{
         else input.blur();
       }
     };
+    input.value=search;
     filter();
   }
   function account(root,ready,p,role=''){
@@ -162422,7 +162491,7 @@ window.FarmInvites=(()=>{
       FarmTrust.invite(info,role,p);
     });
   }
-  function select(role,person,ready){
+  function select(role,person,ready,search=''){
     if(FarmLife.visiting||person?.pet)return;
     if(!role&&!person)return picker(null,ready);
     const name=role?FarmLife.names[role]:person.name;
@@ -162432,7 +162501,7 @@ window.FarmInvites=(()=>{
     const root=sheet('Invite '+name,'<div class="join-offer"></div>'+
       '<details class="more-invite"><summary>More options</summary>'+face+(luna?FarmLunaTablet.field:'')+
       '<div class="invite-modes"></div></details>',[
-        ['Choose another character',()=>picker(null,ready),'invite-back']]);
+        ['Choose another character',()=>picker(null,ready,search),'invite-back']]);
     FarmJoin.offer(root,host(),role,person);
     const modes=root.querySelector('.invite-modes');
     if(luna){
@@ -168754,6 +168823,22 @@ window.FarmAdmin=(()=>{
   back.title='Return to the game';
   document.getElementById('farm-return').lastElementChild.hidden=true;
   nav.setAttribute('aria-label','Family apps');
+  const phone=document.createElement('button');
+  phone.id='admin-phone';phone.type='button';phone.textContent='Phone';
+  phone.setAttribute('aria-label','Back to my phone');
+  phone.hidden=true;phone.onclick=phoneBack;
+  back.after(phone);
+  function fromPhone(route){
+    view.fromPhone=route;
+    phone.hidden=false;
+  }
+  function phoneBack(){
+    const route=view.fromPhone;
+    if(!route||FarmGame.isOpen()||!FarmFamilyKeys.authorized())return false;
+    Homestead.open();
+    FarmDevices.restorePhone(route);
+    return true;
+  }
 
   function open(section='home'){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
@@ -168825,6 +168910,7 @@ window.FarmAdmin=(()=>{
     };
   }
   function decorate(){
+    phone.hidden=!view.fromPhone;
     main.dataset.app=tab;
     gear.setAttribute('aria-pressed',String(tab==='settings'));
     if(tab==='family'&&!detail)search();
@@ -168832,7 +168918,7 @@ window.FarmAdmin=(()=>{
     const heading=main.querySelector('h1');
     main.setAttribute('aria-label',heading?.textContent||'Family apps');
   }
-  return {open,settings,projects,decorate};
+  return {open,settings,projects,decorate,fromPhone,phoneBack};
 })();
 
 ;
