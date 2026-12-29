@@ -10,7 +10,7 @@ const request = (path, options) => new Request(new URL(path, "https://example.co
 
 const apps = [
   "tabulate",
-  "touchris-2", "ancestral", "dos-loom", "yhwh-mobile", "yhwh-journal", "yhwh-health",
+  "touchris-2", "ancestral", "dos-loom", "yhwh-mobile", "yhwh-helth", "yhwh-journal", "yhwh-health",
   "yhwh-weather", "yhwh-cloud", "we-board", "nostalgia", "optimal",
 ];
 
@@ -117,13 +117,16 @@ test("journal downloads and original Health installs have independent routes", (
   const android = read("yhwh/android/mobile/index.html");
   for (const page of [ios, android]) {
     assert.ok(page.includes('content="noindex, nofollow"'));
+    assert.equal(page.split('id="yhwh-helth"').length, 2);
+    assert.ok(page.includes('src="/yhwh/icons/yhwh-helth.png"'));
     assert.equal(page.split('id="yhwh-journal"').length, 2);
   }
   assert.ok(ios.includes('href="https://yhwh-health.rskottap.workers.dev/"'));
+  assert.ok(ios.includes('href="/yhwh/ios/yhwh-helth-unsigned.ipa"'));
   assert.ok(ios.includes('href="/yhwh/ios/yhwh-journal-unsigned.ipa"'));
   assert.ok(ios.includes('href="/yhwh/ios/yhwh-health-unsigned.ipa"'));
   assert.ok(read("_redirects").includes("yhwhs-sacred-landfill/yhwh-health/releases/download/ios-build/"));
-  for (const name of ["yhwh-journal", "yhwh-health"]) {
+  for (const name of ["yhwh-helth", "yhwh-journal", "yhwh-health"]) {
     assert.ok(android.includes('href="/yhwh/android/' + name + '.apk"'));
   }
 });

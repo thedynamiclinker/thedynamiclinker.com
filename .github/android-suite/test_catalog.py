@@ -21,11 +21,22 @@ class CatalogTest(unittest.TestCase):
     def test_upgrade_preserves_installed_clients(self):
         legacy = {'schema': 1, 'apps': self.data['apps']}
         self.assertEqual(len(catalog.previous_rows(legacy)), 8)
-        prior = dict(legacy, additionalApps=self.data['additionalApps'][:4])
-        self.assertEqual(len(catalog.previous_rows(prior)), 12)
-        self.assertEqual(len(catalog.previous_rows(self.data)), 13)
+        for count in (4, 5):
+            prior = dict(legacy, additionalApps=self.data['additionalApps'][:count])
+            self.assertEqual(len(catalog.previous_rows(prior)), 8 + count)
+        self.assertEqual(len(catalog.previous_rows(self.data)), 14)
         self.assertEqual({r['url'].split('/')[-1] for r in self.data['additionalApps']},
-                         {'yhwh-journal.apk', 'tabulate.apk', 'touchris-2.apk', 'loom.apk', 'alarm.apk'})
+                         {'yhwh-journal.apk', 'tabulate.apk', 'touchris-2.apk', 'loom.apk',
+                          'alarm.apk', 'yhwh-helth.apk'})
+
+    def test_helth_cannot_replace_an_existing_package(self):
+        extras = self.data['additionalApps']
+        self.assertEqual(extras[-1]['packageName'], 'org.ld0.yhwh.helth')
+        for count in (4, 5):
+            for missing in range(count):
+                bad = extras[:missing] + extras[missing+1:count] + [extras[-1]]
+                with self.assertRaises(ValueError):
+                    catalog.previous_rows({**self.data, 'additionalApps': bad})
 
     def test_missing_duplicate_and_swapped_packages(self):
         for group in ('apps', 'additionalApps'):
@@ -39,7 +50,7 @@ class CatalogTest(unittest.TestCase):
         self.rows[0]['versionName'] = 'v1 <test>'
         page = catalog.render_page(self.rows)
         self.assertIn('v1 &lt;test&gt;', page)
-        self.assertEqual(page.count('data-sha256='), 13)
+        self.assertEqual(page.count('data-sha256='), len(self.rows))
         for row in self.rows:
             link = page.split('href="' + row['url'].removeprefix(catalog.HOSTS[0]) + '"')[-1]
             self.assertIn('data-sha256="' + row['sha256'] + '"', link.split('</a>')[0])

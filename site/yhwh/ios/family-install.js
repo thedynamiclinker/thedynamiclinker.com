@@ -72,7 +72,10 @@
         else if (Number.isFinite(expiry)) message = 'Signing expired. Open COO Todo to renew.';
         else message = 'Awaiting a signed build. See COO Todo.';
       }
-      if (slug === "yhwh-journal") link.textContent = link.href === fallback ? "Set up native app" : "Install YHWH Health";
+      if (slug === "yhwh-journal" || slug === "yhwh-helth") {
+        const name = slug === "yhwh-helth" ? "YHWH Helth" : "YHWH Health";
+        link.textContent = link.href === fallback ? "Set up native app" : "Install " + name;
+      }
       if (status) status.textContent = message;
     }
     announce(unavailable

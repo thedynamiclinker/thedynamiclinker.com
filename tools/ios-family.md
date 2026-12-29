@@ -10,6 +10,7 @@ Use an active LD Apple Developer team and the registered family iPhones.
 | ancestral | `new-human-shell/ancestral`, ios/Ancestral.xcodeproj, scheme Ancestral | org.rootenterprise.ancestral |
 | yhwh-mobile | `new-human-shell/yhwh-mobile` | org.rootenterprise.yhwhmobile |
 | yhwh-health | `yhwhs-sacred-landfill/yhwh-health` | org.ld0.yhwh-health |
+| yhwh-helth | `new-human-shell/yhwh-helth` | org.ld0.yhwh.helth |
 | yhwh-journal | `new-human-shell/yhwh-health` | dev.rskottap.yhwhhealth |
 | yhwh-weather | `new-human-shell/yhwh-weather` | org.ld0.yhwh-weather |
 | yhwh-cloud | `new-human-shell/yhwh-cloud` | com.thedynamiclinker.yhwh.cloud |
@@ -22,6 +23,10 @@ The journal has its own signing workflow in the private app repository.
 Register `dev.rskottap.yhwhhealth.share` for RecipeShare and
 `group.dev.rskottap.yhwhhealth` for both targets. Enable HealthKit on the
 main app. Only the unsigned journal build belongs on the public COO page.
+
+Helth uses its own profiles. Register `org.ld0.yhwh.helth.share` for
+RecipeShare and `group.org.ld0.yhwh.helth` for both targets. Enable
+HealthKit on the main app. Keep signed packages private.
 
 The original Health app uses the HealthKit capability. Its widget target is
 `org.ld0.yhwh-health.widget`. Add the group `group.org.ld0.yhwh-health` to

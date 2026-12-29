@@ -46,10 +46,13 @@ def previous_rows(data):
             continue  # First refresh of the original eight-app index.
         entries = data[group]
         known = {CONFIG[key]['package']: CONFIG[key] for key in keys}
-        # Accept exactly the pre-Alarm extension while migrating the live index.
+        # Previous feeds added Alarm fifth and Helth sixth. Only accept those
+        # exact rosters when migrating a feed with fewer additional apps.
         expected = set(known)
-        if group == 'additionalApps' and len(entries) == 4:
-            expected.discard(CONFIG['alarm']['package'])
+        if group == 'additionalApps' and len(entries) in (4, 5):
+            expected.remove(CONFIG['helth']['package'])
+            if len(entries) == 4:
+                expected.remove(CONFIG['alarm']['package'])
         if len(entries) != len(expected) or {r['packageName'] for r in entries} != expected:
             raise ValueError('Incomplete or unexpected packages in ' + group)
         for row in entries:

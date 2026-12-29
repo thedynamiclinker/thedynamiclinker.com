@@ -18,6 +18,7 @@ on:
       - Publish public Android releases
       - Publish private Android releases
       - Publish YHWH Health journal
+      - Publish YHWH Helth
       - Publish loom APK
       - Publish Touchris 2 APK
       - Tabulate mobile builds

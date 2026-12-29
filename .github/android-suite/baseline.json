@@ -101,5 +101,13 @@
     "code": 6,
     "signer": "be5a3d89241c7eebb047f31c97dd6a7ecd7416e291cd1d04a762841372cfcdfc",
     "sha256": "0983d4579458ce264b5a916112dd2d769255a51c4afaa3b18a3457e2a840ae18"
+  },
+  "helth": {
+    "file": "yhwh-helth.apk",
+    "package": "org.ld0.yhwh.helth",
+    "version": "1.0.0",
+    "code": 1,
+    "signer": "7e9084ce773159d6257d47a731e6402691fe45e48c091dd5a3e8ae9285561bda",
+    "sha256": "54edcaa3812013b9cacd7bf94353481fcea66ecc39eb96142fb1bbe80b67cd74"
   }
 }

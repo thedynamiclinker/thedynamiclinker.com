@@ -10,3 +10,9 @@
   Content-Disposition: attachment; filename="yhwh-journal-unsigned.ipa"
   Cache-Control: no-cache
   X-Robots-Tag: noindex, nofollow
+
+/yhwh/ios/yhwh-helth-unsigned.ipa
+  Content-Type: application/octet-stream
+  Content-Disposition: attachment; filename="yhwh-helth-unsigned.ipa"
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
