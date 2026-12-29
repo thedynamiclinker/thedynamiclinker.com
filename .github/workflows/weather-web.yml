@@ -1,0 +1,56 @@
+name: Mirror the iPhone forecast on the COO page
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/weather-web.yml', '.github/scripts/weather-web.py']
+  schedule:
+    - cron: '4-59/5 * * * *'
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: coo-weather
+  cancel-in-progress: false
+jobs:
+  mirror:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SRC: new-human-shell/yhwh-weather
+      IPA: yhwh-weather-unsigned.ipa
+    steps:
+      - name: Check the public device release before checking out the hub
+        id: plan
+        run: |
+          set -euo pipefail
+          previous=$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/.github/weather-web.json?ref=master" | jq -er .digest)
+          digest=$(gh api "repos/$SRC/releases/tags/ios-build" | jq -er --arg ipa "$IPA" '.assets[] | select(.name == $ipa and .state == "uploaded") | .digest')
+          [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+          if [[ $previous != "$digest" ]]; then echo "digest=$digest" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v6
+        if: steps.plan.outputs.digest
+        with:
+          ref: master
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/weather-web.py
+            /.github/weather-web.json
+            /site/yhwh/ios/weather/
+      - name: Publish the same Forecast files as the released iPhone app
+        if: steps.plan.outputs.digest
+        env:
+          DIGEST: ${{ steps.plan.outputs.digest }}
+        run: |
+          set -euo pipefail
+          gh release download ios-build -R "$SRC" -p "$IPA" -D "$RUNNER_TEMP"
+          python3 -I .github/scripts/weather-web.py "$RUNNER_TEMP/$IPA" "$DIGEST"
+          git add -- .github/weather-web.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Sync Safari Weather with the released iPhone forecast"
+          git push origin HEAD:master
+          if ! git diff --quiet HEAD^ HEAD -- site/yhwh/ios/weather; then
+            gh workflow run publish-hub.yml --ref master
+          fi

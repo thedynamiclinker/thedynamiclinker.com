@@ -30,10 +30,9 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: .github/workflows/publish-hub.yml
-      - name: Verify the hub and export committed assets
+      - name: Export committed assets
         run: |
           set -euo pipefail
-          node --test tests/books.mjs
           revision=$(git rev-parse HEAD)
           output="$RUNNER_TEMP/hub-site"
           mkdir "$output"

@@ -4,7 +4,6 @@ on:
     branches: [master, touchris-preview-1-0-5]
     paths:
       - site/yhwh/ios/TouchRis2-Xcode.zip
-      - .github/workflows/touchris-ios-native.yml
   workflow_dispatch:
     inputs:
       diagnostics:
@@ -64,3 +63,16 @@ jobs:
           name: TouchRis2-simulator-screens
           path: ${{ runner.temp }}/touchris-screens
           if-no-files-found: ignore
+
+  publish-iphone:
+    needs: device
+    if: >-
+      github.repository == 'thedynamiclinker/thedynamiclinker.com' &&
+      github.ref == 'refs/heads/master' && !inputs.diagnostics &&
+      !contains(github.event.head_commit.message, '[build-only]')
+    permissions:
+      contents: write
+      actions: write
+    uses: ./.github/workflows/ios-device-downloads.yml
+    with:
+      app: TouchRis2

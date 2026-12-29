@@ -15,7 +15,9 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Verify family installs and the TouchRis game
-        run: node --test tests/ios-family.mjs tests/touchris-game.mjs
+      - name: Verify books, family installs and the TouchRis game
+        run: node --test tests/books.mjs tests/ios-family.mjs tests/touchris-game.mjs
       - name: Play a room across both live domains
         run: node tests/touchris-room-live.mjs https://ld0.org https://thedynamiclinker.com
+      - name: Check Android catalog compatibility
+        run: python3 -B -m unittest discover -s .github/android-suite

@@ -175,3 +175,16 @@ jobs:
         run: |
           export ROOT_WRANGLER="$RUNNER_TEMP/cli/node_modules/.bin/wrangler"
           python3 -I .github/scripts/tabulate-release.py
+
+  publish-iphone:
+    needs: ios
+    if: >-
+      github.repository == 'thedynamiclinker/thedynamiclinker.com' &&
+      github.ref == 'refs/heads/master' && !inputs.diagnostics &&
+      !contains(github.event.head_commit.message, '[build-only]')
+    permissions:
+      contents: write
+      actions: write
+    uses: ./.github/workflows/ios-device-downloads.yml
+    with:
+      app: Tabulate

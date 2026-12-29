@@ -1,0 +1,43 @@
+name: Publish iPhone downloads on the COO page
+on:
+  workflow_call:
+    inputs:
+      app:
+        required: true
+        type: string
+  workflow_dispatch:
+  # On rollout or a manual retry, reuse the most recent successful device builds.
+  push:
+    branches: [master]
+    paths: ['.github/workflows/ios-device-downloads.yml', '.github/scripts/ios-device.py']
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  publish:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(inputs.app && format('["{0}"]', inputs.app) || '["Tabulate","TouchRis2"]') }}
+    concurrency:
+      group: coo-download-${{ matrix.app }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/ios-device.py
+            /site/yhwh/ios/${{ matrix.app }}-unsigned.ipa
+      - name: Verify and promote only the matching native archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP: ${{ matrix.app }}
+          DEVICE_RUN: ${{ inputs.app && github.run_id || '' }}
+        run: python3 -I .github/scripts/ios-device.py

@@ -1,18 +1,23 @@
 name: Catch up Ancestral on the COO page
 on:
   workflow_dispatch:
+    inputs:
+      diagnostics:
+        description: Test the latest native and Safari archives offline without publishing
+        type: boolean
+        default: false
   push:
     branches: [master]
     paths: ['.github/workflows/ancestral-ios-sync.yml']
   schedule:
-    - cron: '7,17,27,37,47,57 * * * *'
+    - cron: '2-59/5 * * * *'
 
 permissions:
   contents: read
   actions: read
 # Never replace a queued release on deploy/ancestral-ios.
 concurrency:
-  group: ancestral-ios-sync
+  group: ancestral-ios-${{ inputs.diagnostics && 'diagnostics' || 'sync' }}
   cancel-in-progress: false
 env:
   PUBLISHER: d5b4f0a7b21495062d5e0c3db9a679c8d0b8ad1c
@@ -40,13 +45,13 @@ jobs:
               .event == "push" and .head_branch == "main" and .conclusion == "success")')
           source=$(jq -er .head_sha <<< "$build")
           [[ $base =~ ^[0-9a-f]{40}$ && $source =~ ^[0-9a-f]{40}$ ]]
-          if [[ $base == "$source" ]]; then exit 0; fi
-          # Give the normal release priority. Ignore expired native archives.
+          if [[ '${{ inputs.diagnostics }}' != true && $base == "$source" ]]; then exit 0; fi
+          # Ignore expired native archives.
           age=$(jq -r 'now - (.updated_at | fromdateiso8601) | floor' <<< "$build")
-          if (( age < 120 || age >= 30*86400 )); then exit 0; fi
+          if (( age >= 30*86400 )); then exit 0; fi
           compare=repos/new-human-shell/ancestral/compare
           status=$(gh api "$compare/$base...$source" --jq .status)
-          if [[ $status != ahead ]]; then exit 0; fi
+          if [[ $status != ahead && '${{ inputs.diagnostics }}' != true ]]; then exit 0; fi
           test "$(gh api "$compare/$source...main" --jq .merge_base_commit.sha)" = "$source"
           echo "source=$source" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
@@ -76,13 +81,16 @@ jobs:
           run-id: ${{ needs.select.outputs.run }}
           name: ancestral-ios
           path: bundle/downloads
-      - name: Build Safari, check the matching iOS archives and test offline play
+      - name: Build Safari and check the matching iOS archives
         env:
           SOURCE: ${{ needs.select.outputs.source }}
         run: |
           set -euo pipefail
           python3 app-source/ios-web/build.py "$PWD/bundle/ancestral"
           python3 .github/ancestral-ios/publish.py verify bundle "$SOURCE" "$SOURCE"
+      - name: Test offline play
+        if: inputs.diagnostics
+        run: |
           python3 -m venv "$RUNNER_TEMP/coo-test"
           "$RUNNER_TEMP/coo-test/bin/pip" install -q playwright
           CHROMIUM=$(command -v google-chrome) "$RUNNER_TEMP/coo-test/bin/python" .github/ancestral-ios/offline.py bundle
@@ -95,6 +103,7 @@ jobs:
 
   publish:
     needs: [select, prepare]
+    if: ${{ !inputs.diagnostics }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
