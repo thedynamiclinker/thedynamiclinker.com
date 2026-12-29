@@ -1,6 +1,6 @@
 {
-  "commit": "a9c45dec5d9f9681415fa17d6cfcc4fa38d8e290",
-  "native": "a9c45dec5d9f9681415fa17d6cfcc4fa38d8e290",
-  "run": 52453161159,
-  "check": "local-rides-zoom-yhwh-and-portraits"
+  "commit": "1c609e3f9e9b41bca5d0335b51adeb3cba940ee0",
+  "native": "1c609e3f9e9b41bca5d0335b51adeb3cba940ee0",
+  "run": 52455753199,
+  "check": "reader-contacts-and-world"
 }
