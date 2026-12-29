@@ -113,12 +113,13 @@ export class Family {
     if(restricted&&!['family-me','sync','take','send','answer'].includes(op))return err('This invitation is for play only.',403);
     const seats=['jason',...guests.filter(k=>book.seats[k]?.devices.length),...(tablet?['luna']:[])];
     const roster=[...new Set([...seats,...Object.keys(playersByRole)])];
+    const manageable=owner?{removable:[...Object.keys(playersByRole),...(tablet?['luna']:[])]}:{};
     const profiles=Object.fromEntries(Object.entries(playersByRole).filter(([,p])=>p.profile).map(([role,p])=>[role,p.profile]));
     const people=roster.filter(k=>k!=='jason');
     const linked=k=>roster.includes(k);
     const accountId=guest?guest.account:owner?'jason':child?tablet.account:as?book.seats[as].account||'legacy-'+as:null;
     const play=()=>ok({as,id:book.id,other:as==='jason'?(linked('luna')?'luna':linked('ramya')?'ramya':'mei'):roster.find(k=>k!==as)||'jason',
-      accountId,fingerprint:member,people,roster,profiles,owner,...(restricted?{playOnly:true}:{}),...(child?{tablet:true}:{})});
+      accountId,fingerprint:member,people,roster,profiles,owner,...manageable,...(restricted?{playOnly:true}:{}),...(child?{tablet:true}:{})});
     if(op==='family-unpair'){
       if(!owner)return err('Use the organizer phone.',403);
       if(!tablet||tablet.account!==data.tablet)return err('The tablet changed. Reopen Keys.',409);
@@ -165,7 +166,8 @@ export class Family {
     if((data.accountId!==undefined&&data.accountId!==accountId)||(data.as!==undefined&&data.as!==as))
       return err('Your linked character changed. Reopen your keys.',403);
     const current=this.online[as];
-    if(current&&current.until>now&&(current.tab!==session||current.device!==member)&&op!=='take')
+    if(current&&current.until>now&&(current.tab!==session||current.device!==member)&&op!=='take'&&
+       !(op==='sync'&&data.resume===true&&current.device===member))
       return err('This character is playing on another device.',409);
     const other=data.other;
     if((!players.includes(other)&&!linked(other))||other===as)return err('Choose another player.');
@@ -213,7 +215,7 @@ export class Family {
     }
     const entries=data.since===book.seq?undefined:book.letters.filter(e=>e.id>(guest?.since||0)&&(e.who===as&&e.to===other||e.who===other&&e.to===as));
     const result=ok({state:'together',...trail,motion,as,other,now,visitors,seq:book.seq,entries,world:1,yard:yard.reply,
-      people,roster,profiles,presence:visitors[other]||null,presenceMs:visitors[other]?.ms||0});
+      people,roster,profiles,...manageable,presence:visitors[other]||null,presenceMs:visitors[other]?.ms||0});
     return changed||yard.changed?save(result):result;
   }
 }

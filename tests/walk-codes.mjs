@@ -337,6 +337,8 @@ test('Trusted Mei may invite a second play-only Mei without handing over her acc
   assert.equal(game.playOnly,true);
   assert.equal(game.as,'mei');
   assert.deepEqual(game.roster,['jason','mei']);
+  assert.equal(game.removable,undefined);
+  assert.deepEqual((await call(host,'family-me',home)).removable,['mei']);
   await call(stranger,'trust-me',home,403);
   assert.deepEqual((await call(stranger,'sync',{...shared,other:'jason'})).entries,[]);
   const luna=await offer(call,host,'luna');
