@@ -17768,8 +17768,7 @@ window.FarmAbraham=(()=>{
       switch(phase){
         case 'walk':
           say('YHWH','Abraham! I found Egypt. It’s fifty feet to your left.');
-          controls.innerHTML=btn('left','← Walk to Egypt')+btn('right','→');
-          controls.lastChild.setAttribute('aria-label','Walk right');
+          controls.innerHTML=btn('left','← Walk to Egypt');
           break;
         case 'gate':
           say('King of Egypt','Welcome! And who’s this with you?');
@@ -17802,7 +17801,12 @@ window.FarmAbraham=(()=>{
     }
     function walk(dir){
       if(state.phase!=='walk')return;
-      goal=dir<0?58:205;state.walking=true;
+      if(dir>0&&state.x>=200)return;
+      goal=dir<0?58:200;state.walking=true;
+      // There is no road east of the starting point. Offer the return
+      // trip only when the travelers have actually set off.
+      controls.innerHTML=dir<0?btn('left','← Walking…')+btn('right','Turn back →'):btn('left','← Walk to Egypt');
+      controls.firstChild.disabled=dir<0;
       if(dir<0&&!beat){beat=1;say('YHWH','ABRAHAM! Look at the skies and count the stars.','Abrahaaam!');}
     }
     root.onclick=ev=>{
@@ -17839,6 +17843,7 @@ window.FarmAbraham=(()=>{
           if(state.x===goal){
             state.walking=false;
             if(state.phase==='leaving')scene('end');else if(state.x===58)scene('gate');
+            else{beat=0;scene('walk');}
           }
         }
         const target=state.phase==='storm'?32:state.x+4;
@@ -31246,7 +31251,7 @@ window.FarmDevices=(()=>{
     const color=apps[id][1];
     r(2,1,14,16,'#172336');r(1,3,16,12,'#172336');r(2,1,14,15,color);r(1,3,16,11,color);
     r(3,1,12,1,'#ffffff66');r(3,15,12,1,'#00000030');
-    const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',ideas:'time',projects:'shelf',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
+    const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
     if(id==='gpt'){
       // A finer pixel grid leaves six open loops even on the smallest phone.
       // Turn the top half through 180° to complete the knot.
@@ -31281,6 +31286,16 @@ window.FarmDevices=(()=>{
       glyph(10,9,h,'#fdc466');
     }else if(id==='system'){
       gear(d);
+    }else if(id==='ideas'){
+      // A lit bulb, distinct from the hourglass on the Years tile.
+      r(6,4,6,5,'#ffefad');r(5,5,8,3,'#ffefad');r(7,9,4,2,'#ffcf5b');
+      r(7,5,2,1,'#fff');r(6,6,1,2,'#fff');r(8,11,2,3,'#50302e');
+      r(7,11,4,1,'#e7f4ea');r(7,13,4,1,'#b1cfbf');
+      for(const x of [3,14]){r(x,4,1,1,'#ffd961');r(x,8,1,1,'#ffd961');}
+    }else if(id==='projects'){
+      r(3,5,5,8,'#f4ae50');r(4,4,4,1,'#ffecb5');r(8,6,7,7,'#ffcf77');
+      r(5,6,5,4,'#fff5d3');r(10,7,3,3,'#fff5d3');
+      r(3,8,12,1,'#ffd884');r(3,9,12,4,'#efa344');r(5,10,4,1,'#ffe9a9');
     }else if(id==='messages'){
       r(3,5,12,8,'#ffefd1');r(4,6,10,5,'#fffbeb');
       for(let i=0;i<6;i++){
@@ -31326,6 +31341,38 @@ window.FarmDevices=(()=>{
     const hue=high===r?(g-b)/chroma:high===g?2+(b-r)/chroma:4+(r-g)/chroma;
     return (hue*60+390)%360;
   }
+  // Only a screen opened from this player's handset gets a route back.
+  // Replacing the dialog discards its route, including on a change of player.
+  function launch(id,click,grid){
+    const top=grid.scrollTop;
+    click();
+    if(!modal.open||grid.isConnected||!FarmGame.isOpen())return;
+    const head=modal.querySelector('.dialog-head');
+    if(!head||head.querySelector('.close')?.hidden||!head.querySelector('h2'))return;
+    const back=document.createElement('button');
+    back.type='button';back.className='pocket-return';
+    back.title='Back to my phone';back.setAttribute('aria-label',back.title);
+    back.innerHTML='<svg aria-hidden="true" width="25" height="20" viewBox="0 0 25 20" fill="currentColor"><path d="M6 4h3v3H6v2H4v2h2v2h3v3H6v-2H4v-2H1V8h3V6h2z"/><path fill-rule="evenodd" d="M12 0h12v20H12zM14 3v12h8V3zM17 16v2h2v-2z"/></svg>';
+    back.onclick=()=>{
+      if(!back.isConnected||!modal.open)return;
+      home();
+      const apps=modal.querySelector('.pocket-main');
+      if(!apps)return;
+      const list=apps.querySelector('.pocket-dock');
+      list.scrollTop=top;
+      const icon=[...apps.querySelectorAll('[data-app]')].find(b=>b.dataset.app===id);
+      icon?.focus({preventScroll:true});
+      icon?.scrollIntoView({block:'nearest'});
+    };
+    head.prepend(back);
+  }
+  function phoneBack(){
+    const b=modal.querySelector('.dialog-head .pocket-return');
+    const slot=modal.querySelector('.pin-empty[aria-pressed=true]');
+    if(modal.open&&slot){slot.click();return true;}
+    if(!b||!modal.open)return false;
+    b.click();return true;
+  }
   function launcher(root,entries,slot){
     const grid=document.createElement('div'),hint=document.createElement('div');
     grid.className='pocket-apps pocket-dock';
@@ -31342,7 +31389,7 @@ window.FarmDevices=(()=>{
       if(choice)b.dataset.choice=choice;
       if(note)b.title=note;
       b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Delete':'F');
-      b.onclick=click;
+      b.onclick=slot==='phone'?()=>launch(id,click,grid):click;
       icon.width=icon.height=id==='gpt'?36:18;icon.setAttribute('aria-hidden','true');
       b.append(icon,apps[id][0]+(alert?' •':''));
       function draw(){
@@ -31393,16 +31440,27 @@ window.FarmDevices=(()=>{
     }
     if(slots.includes('inbox'))slots[slots.indexOf('inbox')]=slots.includes('messages')?null:'messages';
     const pins=slots.map((id,i)=>buttons.has(id)&&slots.indexOf(id)===i?id:null);
+    let filling=-1;
+    function chooseSlot(index){
+      filling=index;
+      for(const b of dock.querySelectorAll('.pin-empty'))b.setAttribute('aria-pressed',String(dock.children[index]===b));
+      phone.classList.toggle('choosing-pin',index!==-1);
+      hint.textContent=index<0?tip:'Tap an app to pin it · Tap + again to cancel';
+    }
     function render(){
-      dock.replaceChildren(...pins.map(id=>{
+      dock.replaceChildren(...pins.map((id,i)=>{
         if(id)return buttons.get(id);
-        const vacancy=document.createElement('span');
-        vacancy.className='pin-empty';vacancy.textContent='+';vacancy.setAttribute('aria-label','Empty slot');
+        const vacancy=document.createElement('button');vacancy.type='button';
+        vacancy.className='pin-empty';vacancy.textContent='+';
+        vacancy.setAttribute('aria-label','Pin an app here · slot '+(i+1));
+        vacancy.setAttribute('aria-pressed','false');
+        vacancy.onclick=()=>chooseSlot(filling===i?-1:i);
         return vacancy;
       }));
     }
     render();
     function pin(b,index){
+      if(filling>=0)chooseSlot(-1);
       const id=b.dataset.app,old=pins.indexOf(id);
       if(index===old)return;
       if(index<0)pins[old]=null;
@@ -31429,8 +31487,8 @@ window.FarmDevices=(()=>{
     let drag=null,block=false;
     function start(e,point){
       const b=e.target.closest('[data-app]');
-      if(!b||drag)return;
       block=false;
+      if(!b||drag||filling>=0)return;
       const d=drag={b,x:point.clientX,y:point.clientY,top:grid.scrollTop,pointer:point.pointerId};
       d.timer=setTimeout(()=>{
         if(!phone.isConnected||!modal.open||Math.abs(d.top-grid.scrollTop)>3)return cancel();
@@ -31505,7 +31563,12 @@ window.FarmDevices=(()=>{
     phone.onlostpointercapture=phone.onpointercancel=e=>{if(drag?.pointer===e.pointerId)cancel();};
     phone.oncontextmenu=e=>e.preventDefault();
     phone.addEventListener('click',e=>{
-      if(block&&e.detail){e.preventDefault();e.stopPropagation();}
+      if(block&&e.detail){block=false;e.preventDefault();e.stopPropagation();return;}
+      const b=e.target.closest('[data-app]');
+      if(filling!==-1&&b){
+        e.preventDefault();e.stopPropagation();
+        pin(b,filling);b.focus({preventScroll:true});
+      }
     },true);
   }
   function quick(root,ids){
@@ -31938,7 +32001,7 @@ window.FarmDevices=(()=>{
     });
   }
   FarmLife.register({phone:home,song:()=>music('mei'),borrow,family,journal,map,photos,cat,solomon,wallpaper,margins,research,calendar});
-  return {home,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
+  return {home,phoneBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
     get sortByColor(){return sortByColor();},
     set sortByColor(enabled){set('phoneSortByColor',enabled===true);}
   };
@@ -31972,20 +32035,18 @@ window.FarmPocket=(()=>{
   function directory(action){
     return people().map(c=>({key:c.key,name:c.name,choice:'to-'+c.id,action:()=>action(c),
       face:c.face||(Object.hasOwn(FarmLife.names,c.key)?FarmPage.portrait(c.key):''),
-      detail:c.place?c.place+' · '+c.year:'In game'}));
+      detail:c.place?c.place+' · '+c.year:'Story character'}));
   }
-  const together=['Play together',()=>FarmTogether.menu(),'together'];
   function calls(prefer){
     const log=get('localCalls',[]).filter(x=>x.when<=stamp()).slice(-3).reverse();
     FarmDirectory.open('calls',directory(call),[
-      ['Voicemail',FarmCards.voicemail,'voicemail',missed()?'Breezy · Isla Vista':'No messages yet'],
-      together,back
+      ['Voicemail',FarmCards.voicemail,'voicemail',missed()?'Breezy · Isla Vista':''],back
     ],[],log,prefer==='game'?'game':'');
   }
   function messages(prefer){
     const storm=FarmIV.phone(FarmDay.time());
-    FarmDirectory.open('messages',directory(thread),[['Message history',()=>FarmMail.open(),'message-history','Letters from Ancestral players'],together,back],[
-      storm,familyNow()&&['Howse · family chat',()=>FarmDevices.family(),'family']
+    FarmDirectory.open('messages',directory(thread),[['Player mail',()=>FarmMail.open(),'message-history'],back],[
+      storm,familyNow()&&['Howse · Story chat',()=>FarmDevices.family(),'family']
     ],[],prefer==='game'?'game':'');
   }
   function contactActions(c){
@@ -32042,14 +32103,14 @@ window.FarmPocket=(()=>{
     if(words)FarmReconnections.story(c.key,'call');
     set('localCalls',[...get('localCalls',[]),{name:c.name,label:date()+' · '+t.label,when:stamp()}].slice(-32));
     const end=['Hang up',()=>calls('game'),'end'];
-    const line=(words,buttons)=>show(c.name,fine('Game call')+'<div class="calling">'+text(words)+'</div>',buttons,'calls');
+    const line=(words,buttons)=>show(c.name,fine('Story call · '+date())+'<div class="calling">'+text(words)+'</div>',buttons,'calls');
     line(words||'No answer.',[
       words&&['Keep talking',()=>line(reply(c,true)||'The line goes quiet.',[end]),'ask'],
       ['Write a message',()=>thread(c),'message'],end]);
   }
   function thread(c){
     const now=stamp(),log=get('directMessages',[]),rows=log.filter(x=>x.id===c.id&&x.when<=now).sort((a,b)=>a.when.localeCompare(b.when));
-    const root=show(c.name,fine('Messages stay in the game.')+'<div class="life-chat">'+(rows.length?rows.slice(-24).map(x=>
+    const root=show(c.name+' · Story chat',fine('Messages stay in the game.')+'<div class="life-chat">'+(rows.length?rows.slice(-24).map(x=>
       '<div class="'+(x.me?'out':'in')+'"><b>'+esc(x.label)+'</b>'+esc(x.body)+'</div>').join(''):
       '<p>Say hello to '+esc(c.name)+'.</p>')+'</div>'+
       '<div class="life-line"><input type="text" maxlength="280" aria-label="Write a message" placeholder="Message"><button type="button" class="life-option" data-send>Send</button></div>',[
@@ -32083,9 +32144,23 @@ window.FarmPocket=(()=>{
     const memo='agenda.'+date();
     const paper=post?fine(post.names+' · '+post.title)+text(post.detail):'';
     const letter=post?.names==='Kara'&&date()>='2016-12-13'&&['Read On Time','on-time','letters'];
-    const root=show('Calendar',fine(['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][t.dayOfWeek]+' · '+date())+
-      entries.map(text).join('')+paper+'<textarea maxlength="320" aria-label="Day note" placeholder="Remember this day…">'+esc(get(memo,''))+'</textarea>',[
-        ['Save note',()=>{set(memo,root.querySelector('textarea').value.trim());open('phone');},'save'],trip&&['Boarding passes',()=>FarmFlights.open(),'passes'],letter,back],'calendar');
+    const root=show('Calendar','<div class="calendar-day">'+fine(['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][t.dayOfWeek]+' · '+date())+
+      entries.map(text).join('')+paper+'</div><textarea maxlength="320" aria-label="Day note" placeholder="Remember this day…"></textarea>'+
+      '<small class="life-note" role="status" data-note-status>Notes save automatically.</small>',[
+        ['Done',()=>{if(save()&&!FarmDevices.phoneBack())open('phone');},'save'],
+        trip&&['Boarding passes',()=>FarmFlights.open(),'passes'],letter],'calendar');
+    const field=root.querySelector('textarea'),status=root.querySelector('[data-note-status]');
+    field.value=get(memo,'');
+    // A phone shortcut replaces this whole dialog, sometimes without firing
+    // change or blur. Save to the character and day we opened as we type.
+    let saved=true;
+    function save(){
+      if(saved&&field.value===get(memo,''))return true;
+      saved=set(memo,field.value);
+      status.textContent=saved?'Saved':'Storage full. Keep this note open.';
+      return saved;
+    }
+    field.oninput=save;
   }
   return {calls,messages,contactActions,missed,date,dates};
 })();
@@ -126659,7 +126734,7 @@ window.FarmDirectory=(()=>{
       }else if(tab==='joined'){
         const live=online();
         root.querySelectorAll('[data-player]').forEach(row=>{
-          const value=live.has(row.dataset.player)?'Here now':'Joined · away';
+          const value=live.has(row.dataset.player)?'Here now':'Away';
           if(row.textContent!==value)row.textContent=value;
         });
       }
@@ -126668,7 +126743,7 @@ window.FarmDirectory=(()=>{
       const joined=tab==='joined',potential=tab==='potential',live=online();
       const rows=joined?roster.map(k=>({
         name:FarmLife.names[k],key:k,choice:'player-'+k,face:FarmPage.portrait(k),
-        detail:live.has(k)?'Here now':'Joined · away',
+        detail:live.has(k)?'Here now':'Away',
         action:()=>people().includes(k)?FarmTogether.contact(k):sync()
       })):contacts?groups[tab]:cards;
       root.innerHTML='<div class="directory-tabs" role="group" aria-label="Directory"></div>'+
@@ -126680,7 +126755,7 @@ window.FarmDirectory=(()=>{
       const tabs=root.querySelector('.directory-tabs'),hint=root.querySelector('.directory-hint'),
         list=root.querySelector('.directory-list'),award=root.querySelector('.directory-award');
       const shelves=contacts?[['joined','Humans'],['potential','Potential Humans'],['game','NPCs']]:
-        [['joined','Joined · '+roster.length],['game','Game · '+cards.length]];
+        [['joined','Players'],['game','Characters']];
       for(const [k,label] of shelves){
         const b=button(tabs,label,()=>{if(k!==tab){tab=k;query='';render();}});
         b.dataset.shelf=k;b.setAttribute('aria-pressed',String(k===tab));
@@ -126702,7 +126777,7 @@ window.FarmDirectory=(()=>{
         search=root.querySelector('input');
         search.value=query;
         search.oninput=()=>{query=search.value;arrange();};
-        button(search.parentNode,'Import',()=>FarmContactImport.open(()=>FarmCards.book('potential')),'import');
+        button(search.parentNode,'+ Add',()=>FarmContactImport.open(()=>FarmCards.book('potential')),'import');
         batch=document.createElement('div');
         batch.className='directory-batch';
         const notice=document.createElement('small');
@@ -126791,13 +126866,26 @@ window.FarmDirectory=(()=>{
       function arrange(){
         records.sort((a,b)=>Number(favourites.has(b.id))-Number(favourites.has(a.id))||collator.compare(a.name,b.name));
         const q=query.trim().toLowerCase();
-        const matches=q?records.filter(r=>[r.name,r.contact?.phone,r.contact?.email].some(v=>v?.toLowerCase().includes(q))):records;
+        const matchesQuery=r=>[r.name,r.contact?.phone,r.contact?.email].some(v=>v?.toLowerCase().includes(q));
+        const matches=q?records.filter(matchesQuery):records;
         list.replaceChildren(...matches.map(r=>r.li));
         list.scrollTop=0;
-        hint.textContent=matches.length?(potential?(matches.some(r=>r.contact)?'Select names to invite together':'Choose Invite to share a link'):'Hold a name to star it'):
-          q?'No matches in this tab.':joined?'People who join your world appear here.':
-          potential?'Import contacts to invite people by phone or email.':
-          contacts?'Choose the contact card, then tap a character.':'No game contacts in this year.';
+        if(!matches.length&&q){
+          // A friend can move from Potential Humans to Humans while the book
+          // is open. Keep their name in the field when switching to a match.
+          const other=shelves.find(([k])=>k!==tab&&(k==='joined'?
+            roster.some(key=>matchesQuery({name:FarmLife.names[key]})):groups[k].some(matchesQuery)));
+          hint.textContent='No matches in this tab.';
+          if(other)button(hint,'Show matches in '+other[1],()=>{tab=other[0];render();},'matches');
+          return;
+        }
+        if(!matches.length){
+          hint.textContent=joined?'Invite a friend to play here.':potential?'Tap + Add to type a name or import contacts.':
+            'To add someone, choose the Contact card and tap a character.';
+        }else if(potential)hint.textContent=matches.some(r=>r.contact)?'Select names to send invites.':'Tap Invite to share a link.';
+        else if(contacts)hint.textContent='Hold a name to star it';
+        else if(joined)hint.textContent=calls?'Tap a name to wave or leave a note.':'Choose a player to send a letter.';
+        else hint.textContent=calls?'These calls don’t dial real numbers.':'These chats stay in your story.';
       }
       arrange();
       if(!potential)press(list,toggle,arrange,'.directory-entry');
@@ -126811,7 +126899,7 @@ window.FarmDirectory=(()=>{
         }
         hint.after(log);
       }
-      links(tools,toolsRow);
+      links([!FarmLife.visiting&&['Invite',()=>FarmInvites.picker(),'invite'],...tools],toolsRow);
       toolbar();
     }
     active={root,update:sync};render();
@@ -128931,7 +129019,7 @@ window.FarmClimate=(()=>{
     const {x,y}=camera;
     // The Square Mile stays overcast. Leave enough light on the pavement
     // for the doorways, the player and dropped seeds even after dark.
-    r(x,y,w,h,city?(t.night?'#1d284c8b':'#2a365b73'):({fog:'#d9e5f261',snow:'#b7ddff20',rain:'#1a22464a',cloud:'#23285623'})[kind]);
+    r(x,y,w,h,city?(t.night?'#1d284c78':'#2a365b69'):({fog:'#d9e5f261',snow:'#b7ddff20',rain:'#1a22464a',cloud:'#23285623'})[kind]);
     if(kind==='cloud')return;
     const c=reduced.matches?0:clock,snow=kind==='snow',fog=kind==='fog';
     const count=fog?12:Math.min(310,Math.round(w*h/(city?510:snow?1600:990)));
@@ -129887,9 +129975,9 @@ window.ABCHouse=(()=>{
     ['Kangxi',ABCCards.filter(c=>c[3]!=='H')],
     ['Heisig-style',ABCCards.filter(c=>c[3]!=='K')]
   ];
-  const side=112,prize='Hooray! You got three tickets!';
+  const side=112,minAccuracy=.74,prize='Hooray! You got three tickets!';
   const paperFont='112px "Ancestral Practice"',key='abcHouse';
-  let dialog,book,deck,card,mask,near,pen,won,down,travel,last,savedFocus,owner;
+  let dialog,book,deck,card,mask,near,pen,won,down,travel,last,savedFocus,owner,beforeStroke,onTrack;
   const $=id=>dialog.querySelector('#abc-'+id);
   const current=()=>decks[deck][1][card];
   const player=()=>FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
@@ -129981,7 +130069,7 @@ window.ABCHouse=(()=>{
     const coverage=hits/Math.max(1,count),accuracy=good/Math.max(1,stamped);
     // A filled square or repeated zigzags can cover an entire dense character.
     const scribble=stamped>Math.max(700,count*2.6)||travel>Math.max(120,count*.74);
-    return {coverage,accuracy,pass:coverage>=.80&&accuracy>=.74&&!scribble,reset:scribble||accuracy<.55};
+    return {coverage,accuracy,pass:coverage>=.80&&accuracy>=minAccuracy&&!scribble,reset:scribble||accuracy<.55};
   }
   function point(e){
     const r=$('ink').getBoundingClientRect();
@@ -130003,14 +130091,19 @@ window.ABCHouse=(()=>{
   function begin(e){
     if(won||down!==null||e.button!==0||!mask)return;
     clearTimeout(hint);
+    beforeStroke={ink:pen.getImageData(0,0,side,side),travel};
     down=e.pointerId;e.currentTarget.setPointerCapture(down);last=null;
     draw(e);
+  }
+  function undoStroke(){
+    pen.putImageData(beforeStroke.ink,0,0);
+    travel=beforeStroke.travel;
   }
   function finish(e){
     if(e.pointerId!==down)return;
     if(e.type==='pointerup')draw(e);
     down=null;last=null;
-    if(e.type!=='pointerup')return;
+    if(e.type!=='pointerup')return undoStroke();
     const score=result();
     if(score.pass){
       won=true;
@@ -130022,9 +130115,16 @@ window.ABCHouse=(()=>{
       $('again').textContent='Again';
       $('progress').value=1;
       celebrate();
+    }else if(onTrack&&(score.reset||score.accuracy<minAccuracy)){
+      // A stray swipe should not spoil the work already on the page.
+      // Keep the good strokes and their progress, including after a turn.
+      undoStroke();
+      $('message').textContent='Keep tracing the gray lines';
+      hint=setTimeout(()=>say(['english','Keep going!']),2600);
     }else{
+      onTrack=score.coverage>0&&score.accuracy>=minAccuracy&&!score.reset;
       $('progress').value=Math.min(.94,score.coverage*score.accuracy);
-      $('message').textContent=score.reset?'Tap Erase to start over':'Trace the pale parts';
+      $('message').textContent=score.reset?'Tap Erase to start over':'Trace the gray lines';
       $('erase').classList.toggle('suggest',score.reset);
       // Let a child finish a series of short strokes without talking over them.
       if(score.reset||score.coverage<.3)
@@ -130044,7 +130144,7 @@ window.ABCHouse=(()=>{
     }
   }
   function clear(){
-    down=null;travel=0;last=null;won=false;
+    down=null;travel=0;last=null;won=false;onTrack=false;
     pen.clearRect(0,0,side,side);pen.lineCap='round';pen.lineJoin='round';
     pen.lineWidth=7.8;pen.strokeStyle='#177b86';
     dialog.classList.remove('won');
@@ -134300,7 +134400,7 @@ window.FarmOverworld=(()=>{
       }
       if(level!=='archive'){
         chart();
-        tool(tail,'archive','Archive',()=>switchTo(null,sheet));
+        tool(tail,'archive','Story maps',()=>switchTo(null,sheet));
         tool(tail,'usa','US map',()=>FarmGlobe.usa(origin.lon>-63?'austin':origin.id));
         tool(tail,'globe','Earth',()=>FarmGlobe.open(city.id)).dataset.geo='switch';
         return;
@@ -148547,7 +148647,7 @@ window.FarmCards=(()=>{
     if(p.sex||p.appearance?.sex)row.sex=p.sex||p.appearance.sex;
     if(p.appearance)row.appearance=AvatarMaker.normalize(p.appearance);
     if(['friend','student','baby'].includes(key)||p.age<4)return show(name,text('A wave will do.'),[leave],'cards');
-    show(name,'<div class="calling">'+face(row)+text('Add '+name+' to call or message them in the game.')+'</div>',[
+    show(name,'<div class="calling">'+face(row)+text('Save '+name+' for calls and messages in the game?')+'</div>',[
       ['Add to Contacts',()=>{
         if(FarmLife.merge({exchanges:[row,...list()]}))card(row);
       },'exchange'],['Not now',closeModal,'leave']
@@ -148561,7 +148661,7 @@ window.FarmCards=(()=>{
     if(window.FarmLondonVisitors?.owns(c))return FarmLondonVisitors.card();
     const actions=FarmPocket.contactActions(c);
     const name=cardNames[c.key]||c.name;
-    const info=text(name===c.name?'Saved to Contacts':name)+fine([c.place,c.year].filter(Boolean).join(' · '));
+    const info=text(name===c.name?'Saved in Contacts':name)+fine([c.place,c.year].filter(Boolean).join(' · '));
     const note=actions.length?'Calls and messages stay in the game.':'You can’t call or message '+c.name+' at this point in the story.';
     const root=show(c.name,'<div class="calling">'+face(c)+'<div>'+info+'</div></div>'+fine(note),[
       ...actions,['Contacts',()=>book('game',c.key),'contacts'],
@@ -148610,15 +148710,14 @@ window.FarmCards=(()=>{
     if(prefer!=='game'&&prefer!=='potential')prefer='';
     if(!prefer&&window.FarmLondonVisitors?.nearby())return FarmLondonVisitors.card(true);
     FarmDirectory.open('cards',roster=>classify(roster,focus),[
-        ['Numbers',settings,'links'],
-        ['Play together',()=>FarmTogether.menu(),'together'],
+        ['Saved numbers',settings,'links'],
         ['Phone','phone','phone']
       ],[],[],prefer);
   }
   function settings(){
     const count=links().size;
-    show('Private numbers',text(count?count+' saved on this device.':'Open a character in Contacts to add a real number. It stays on this device.'),[
-      ['Import a contact file',()=>native?native.importBackup():$('#backup-file').click(),'load'],
+    show('Saved numbers',text(count?count+' saved on this device.':'Open a character in Contacts and choose Add real number. Only this device keeps it.'),[
+      ['Import a contact file',()=>native?.importBackup?native.importBackup():$('#backup-file').click(),'load'],
       count&&['Remove all numbers',()=>show('Remove private numbers?',text('This removes the names, numbers and photos you added here. Your game contacts stay.'),[
         ['Remove all',()=>{if(write(new Map()))book();},'clear'],['Cancel',settings,'keep']],'cards'),'reset'],
       ['Back to Contacts',book,'contacts']
@@ -148632,7 +148731,7 @@ window.FarmCards=(()=>{
   }
   function link(c,entry=details(c)){
     const root=show(c.name+' · Real number','<div class="calling">'+(allowedPhoto(entry.photo)?face(c,entry):'')+
-      fine('Saved on this device. You can invite them from Contacts. Game calls and messages stay in the game.')+'</div>'+
+      fine('Only this device keeps the number. Invite them from Potential Humans. Game calls and messages stay in the game.')+'</div>'+
       '<div class="number-fields"><label class="field">Name<input maxlength="90" name="fullname" autocomplete="off"></label>'+
       '<label class="field">Phone number<input name="number" type="tel" maxlength="60" autocomplete="off"></label></div>',[
       ['Save on this device',async()=>{
@@ -148651,7 +148750,7 @@ window.FarmCards=(()=>{
     root.querySelector('[name=number]').value=FarmPhoneNumbers.normalize(entry.phone);
   }
   function receive(doc){
-    if(FarmLife.visiting||!modal.open||modal.dataset.kind!=='life-cards')return toast('Open Contacts → Numbers first.');
+    if(FarmLife.visiting||!modal.open||modal.dataset.kind!=='life-cards')return toast('Open Contacts → Saved numbers first.');
     const items=doc?.cards;
     if(doc?.ancestralContacts!==1||!Array.isArray(items)||!items.length||items.length>500||
       items.some(c=>!c||typeof c.key!=='string'||!/^[a-z][a-z0-9-]{0,55}$/.test(c.key)||typeof c.name!=='string'||c.name.length>90||
@@ -150177,7 +150276,7 @@ window.FarmSave=(()=>{
     if(!canUse())return toast('Return to your farm to save or load a game.');
     show('Save / load game',text(FarmGame.inspect().place+' · '+FarmPocket.date()),[
       ['Save to a file',write,'export-game','Includes your journal and pictures. Keep the file private.'],
-      ['Load from a file',()=>native?native.importBackup():$('#backup-file').click(),'import-game','Choose a file to preview first.'],
+      ['Load from a file',()=>native?.importBackup?native.importBackup():$('#backup-file').click(),'import-game','Choose a file to preview first.'],
       undo&&['Undo last load',()=>confirmUndo(),'undo-load','Available until you close the game.'],
       ['Save on this device','save-world','shelves','Keep up to three copies of your story.']],'transfer');
   }
@@ -150227,7 +150326,7 @@ window.FarmSave=(()=>{
         book,friends:get('friends'),career:get('career'),mail:get('mail'),bed:FarmNight.bedState(),farm:supplies(state.farm)};
       const json=JSON.stringify({ancestralGame:1,data,check:check(data)});
       if(!fits(json))return toast('This game exceeds the 2 MB file limit. Use a local shelf for now.');
-      if(native)return native.exportBackup(json);
+      if(native?.exportBackup)return native.exportBackup(json);
       const a=document.createElement('a');
       a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
       a.download='ancestral-game.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -157165,10 +157264,27 @@ window.FarmJunction=(()=>{
     for(let i=0;i<3;i++)for(const dx of [-1,1])line(149,46+i*3,149+dx*32,58+i*2,i===1?trim:sun,2);
     for(const x of [137,163])line(x,63,x+(x<150?-9:9),77,oak,3);
     for(let y=96;y<108;y+=4){r(131, y,38,4,oak);r(131,y,38,2,milk);}
-    box(124,56,53,14,navy,ink,sun);text(150,61,c.id==='boone'?'CLT COACH':c.code+' PATH',milk);
     for(const x of [119,181]){r(x,65,1,9,ink);box(x-3,73,7,10,arch?'#e94e30':sun,ink,milk);r(x-1,75,2,6,milk);}
     d.restore();
-    const lamps=[];
+    const lamps=[],signs=[];
+    // Keep the airport legible in the dark and recognizable without knowing
+    // its three-letter code. Boone's entrance leads to the airport bus.
+    function airportSign({x,y}){
+      const v=y-51;
+      box(x-26,v,53,14,navy,ink,sun);
+      if(c.id==='boone')return text(x,v+5,'AIRPORT BUS',milk);
+      text(x+7,v+5,'AIRPORT',milk);
+      r(x-22,v+6,11,2,milk);r(x-11,v+7,1,1,milk);
+      r(x-22,v+4,2,3,sun);r(x-22,v+8,2,2,sun);
+      for(let i=0;i<4;i++)r(x-18+i,v+3+i,2,8-2*i,milk);
+    }
+    function clockFace({x,y},minutes,{rect:r,ellipse:e}){
+      y-=80;
+      e(x,y,8,8,ink);e(x,y,7,7,milk);
+      for(const [angle,length] of [[minutes*Math.PI/360,4],[minutes*Math.PI/30,6]])
+        for(let j=0;j<=length;j++)r(x+Math.sin(angle)*j,y-Math.cos(angle)*j,1,1,ink);
+      r(x,y,1,1,oak);
+    }
     function building(x,kind,name,variant){
       const shift=doors[variant?2:0].y-107;d.save();d.translate(0,shift);
       const tiled=['mission','mercado','gate','court'].includes(kind);
@@ -157206,7 +157322,6 @@ window.FarmJunction=(()=>{
             if(kind==='clock'){
               box(x-10,15,21,23,oak,ink,sun);
               f([[x-12,16],[x,2],[x+12,16]],navy);
-              e(x,27,8,8,ink);e(x,27,7,7,milk);r(x,21,1,7,ink);r(x,27,5,1,ink);
             }
           }
         }else if(['minaret','dome'].includes(kind)){
@@ -157241,7 +157356,9 @@ window.FarmJunction=(()=>{
       for(const dx of [-19,19])lamps.push([x+dx,83+shift]);
       box(x-12,101,25,5,oak,ink,milk);
       const n=Math.max(22,3+Math.ceil(name.length*2+(name.match(/[MNW]/g)||[]).length));
-      box(x-n,56,n*2+1,13,variant?trim:'#873930',ink,sun);text(x,60,name,milk);
+      box(x-n,56,n*2+1,13,variant?trim:'#873930',ink,sun);
+      if(variant)r(x-n+1,58,n*2-1,10,'#27152145');
+      signs.push({x,y:60+shift,name});
       for(const dx of [-34,34])flowers(x+dx-6,101,4);
       d.restore();
     }
@@ -157321,7 +157438,11 @@ window.FarmJunction=(()=>{
       r(0,73,w,h-73,'#24234d72');r(0,27,w,46,'#23234030');
       for(const [x,y] of lamps){e(x,y,13,12,'#ffc45031');e(x,y,7,7,'#ffd77045');r(x-1,y-2,3,5,milk);}
     }
-    function move(p,clock){
+    airportSign(doors[1]);
+    for(const s of signs)text(s.x,s.y,s.name,milk);
+    if(left==='clock')clockFace(doors[0],t.minutes,{rect:r,ellipse:e});
+    function move(p,clock,now=t){
+      if(left==='clock')clockFace(doors[0],now.minutes,p);
       for(const x of pools)for(let i=0;i<5;i++)
         p.rect(x+Math.round(9*Math.sin(i+clock)),180+i*7,i+2,1,night?'#9dbded':'#fff1bb');
       for(let i=0;i<9;i++){
@@ -157602,12 +157723,13 @@ window.FarmTowns=(()=>{
     const {move,blocks,doors}=FarmJunction.square(brush,c,t,adjacent,spawn);
     const shade='#46233a',cream='#fff3be',navy='#27455a';
     const targets=[];
-    const labels=[[c.left,c.l],['airport',c.id==='boone'?'Charlotte coach':'Path to '+c.code,'town-walk'],[c.right,c.r]];
+    const labels=[[c.left,c.l],['airport',c.id==='boone'?'Charlotte airport bus':'Airport · '+c.code,'town-walk'],[c.right,c.r]];
     for(const [i,{x,y}] of doors.entries()){
       const [id,label,to=id]=labels[i],wide=i===1?31:41;
       blocks.push({key:id,x:x-wide,y:y-47,w:wide*2,h:41});
       targets.push({kind:'portal',townLink:true,to,id,label,x,y,dir:'up',arrival:{x,y:y+16},
         hitbox:{x:x-wide,y:y-72,w:wide*2,h:75}});
+      if(i===1)targets.at(-1).verb=c.id==='boone'?'Take the bus':'Walk to airport';
     }
     // The portal stays on the trail, so a straight walk always works.
     // Its board has its own hit area on the grass beside the trail.
@@ -157635,7 +157757,7 @@ window.FarmTowns=(()=>{
         hitbox:{x:sx-half,y:top-9,w:half*2+1,h:height+15},arrival:spawn});
     }
     return {name:c.place,w,h,targets,blocks,spots:{},seats:[],spawn,bounds:{x:6,y:87,w:w-12,h:h-94},
-      paint(d,p,clock){d.drawImage(canvas,0,0);const next=route(c.id,guiding)[0];
+      paint(d,p,clock,now){d.drawImage(canvas,0,0);const next=route(c.id,guiding)[0];
         const post=next&&signposts.find(s=>s.id===next.id);
         if(post){
           const {x,y,half}=post;
@@ -157645,7 +157767,7 @@ window.FarmTowns=(()=>{
             p.rect(x+i*(half+3+j+h),y-j+1,1,Math.max(1,j*2-1),'#ffe575');
           }
         }
-        move(p,clock);}};
+        move(p,clock,now);}};
   }
   // At 4:11 pm Eastern on January 2 the return trip begins. Only a
   // completed trip on its own day may shorten a visit. Replaying a day in
@@ -157861,7 +157983,7 @@ window.FarmGlobe=(()=>{
       const guide=root.querySelector('[data-choice=guide]');
       const cancel=here&&!selected()&&!!FarmTowns.guiding;
       guide.disabled=here&&!selected()&&!cancel;
-      guide.textContent=cancel?'Stop directions':leg?'Walk '+leg.abbr+(leg.to===s.target?' to ':' via ')+leg.to.name:'Walk with directions';
+      guide.textContent=guide.disabled?'Already here':cancel?'Stop directions':leg?'Walk '+leg.abbr+(leg.to===s.target?' to ':' via ')+leg.to.name:'Walk with directions';
       guide.onclick=cancel?()=>FarmTowns.guide(''):navigate;
       paint(d,s);
     }
@@ -157989,9 +158111,11 @@ window.FarmGlobe=(()=>{
   }
 
   const rides=['Car','Horse','Sled dogs','Helicopter'];
-  function cars(index=0){
+  function cars(index=0,toGate=false){
     const town=FarmTowns.here(),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const {name,stops}=FarmOverworld.localRides();
+    const airportIndex=stops.findIndex(s=>s.id==='airport');
+    if(toGate&&airportIndex<0)return toast('Return to town for an airport ride.');
     const root=show('Cars','<div class="geo">'+FarmPage.canvas(192,88,'Local ride')+
       '<div class="geo-line" role="status">'+esc(name)+' · Free local rides</div>'+
       '<label class="geo-stop">To<select aria-label="Destination"></select></label>'+
@@ -158002,6 +158126,7 @@ window.FarmGlobe=(()=>{
     const chooser=root.querySelector('.geo-picker select'),go=root.querySelector('[data-choice=ride]');
     const places=root.querySelector('.geo-stop select'),canvas=root.querySelector('canvas');
     for(const stop of stops)places.add(new Option(stop.name,stop.id));
+    if(toGate)places.selectedIndex=airportIndex;
     const stop=()=>stops[places.selectedIndex];
     function choose(i){
       index=chooser.selectedIndex=(i+rides.length)%rides.length;
@@ -158023,6 +158148,8 @@ window.FarmGlobe=(()=>{
       if(!dest)return toast('This stop is no longer available.');
       if(FarmTowns.guiding)FarmTowns.guide('');
       dest.go();
+      // A ticket can get you to the gate. Boarding still needs your tap there.
+      if(toGate&&FarmGame.inspect().area==='airport')FarmGame.walkTo({kind:'look',id:'board'});
     }
     function depart(){
       if(moving||still)return arrive();
@@ -158035,6 +158162,7 @@ window.FarmGlobe=(()=>{
     const sprite=FarmSprites.create(person.appearance,Number(person.avatar)||0,person.age,false,person.whorl);
     choose(index);
     if(!still)FarmPage.animate(root,drawRide,56);
+    if(toGate)depart();
     function drawRide({rect:r,ellipse:e,poly:f},frame,d){
       if(moving&&++tick>26)return arrive();
       const snow=index===2,chopper=index===3,going=tick>8,travel=Math.max(0,tick-8);
@@ -158111,7 +158239,7 @@ window.FarmGlobe=(()=>{
       }
     }
   }
-  return {picker,open:id=>openMap(true,id),usa:(id,place)=>openMap(pick(id).lon>-63,id,place),cars};
+  return {picker,toGate:()=>cars(0,true),open:id=>openMap(true,id),usa:(id,place)=>openMap(pick(id).lon>-63,id,place),cars};
 })();
 
 ;
@@ -158442,11 +158570,11 @@ window.FarmFlights=(()=>{
     if(resume())return;
     const at=origin(),pass=current(),home=family(),{show,fine}=FarmPage;
     const saved=FarmLife.get('usedPasses',[]).filter(t=>city(t?.to)&&city(t?.from)&&t.date<=day());
-    const last=saved[0],note=source==='phone'?'Board in person at '+at.code+' · Gate 1':'Gate 1 · beside the big window';
+    const last=saved[0],note=source==='phone'?'Board at '+at.code+' airport · Gate 1':'Gate 1 · beside the big window';
     show(source==='phone'?'Flights':source==='board'?'Gate 1':'Tickets',fine(at.name+' · '+day())+fine(note),[
       pass&&[route(pass),()=>view(pass,source),'my-pass',city(pass.to).name],
       home&&[home.to==='austin'?'Austin connection':'Family trip · Jan 2',()=>view(home,source),'family-pass',route(home)],
-      [pass?'Change my flight':'Book a flight',()=>choose(source),'book-flight',pass?'Replaces today’s ticket':'One way · $0'],
+      [pass?'Change my flight':'Book a flight',()=>choose(source),'book-flight',pass?'Replaces today’s ticket':'Free one-way ticket'],
       !pass&&last&&['Ticket stubs',()=>stubs(saved,source),'stubs',route(last)],
       !window.FarmNameless?.active&&source==='phone'&&window.FarmAirPass?.open&&['Flight wallet',()=>FarmAirPass.open(null,()=>open(source)),'air-wallet','Recover an upgrade or check a receipt']
     ],'flights');
@@ -158482,19 +158610,25 @@ window.FarmFlights=(()=>{
       ground(t)?'Mountain coach · same gate':hints[t.to];
     let action;
     if(buy){
-      action=['Buy ticket · $0',()=>{
+      action=['Get free ticket',()=>{
         if(!ready(t))return open(source);
         if(FarmLife.merge({boardingPass:t}))view(t,source);
-      },'buy-ticket'];
+      },'buy-ticket',current()?'Replaces the ticket in your phone':''];
     }else if(!ready(t)){
-      action=['Keep in my phone',closeModal,'not-yet',(t.date>day()?'Board Jan 2 in ':'Board in ')+city(t.from).name+' · '+city(t.from).code];
+      action=['Keep ticket',closeModal,'not-yet',(t.date>day()?'Board Jan 2 in ':'Board in ')+city(t.from).name+' · '+city(t.from).code];
     }else if(source==='board'){
       action=['Board for '+to.name,()=>depart(t),'board-flight'];
     }else{
-      action=['Keep in my phone',closeModal,'pocket-ticket','Walk to '+city(t.from).code+' · Gate 1'];
+      action=['Keep ticket',closeModal,'pocket-ticket','Board later at '+city(t.from).code+' · Gate 1'];
     }
+    const inAirport=FarmGame.inspect().area==='airport';
+    const heading=!buy&&ready(t)&&source!=='board';
+    const gate=heading&&(inAirport?
+      ['Walk to Gate 1',()=>{closeModal();FarmGame.walkTo({kind:'look',id:'board'});},'walk-gate']:
+      FarmOverworld.localRides().stops.some(stop=>stop.id==='airport')&&
+      ['Ride to Gate 1',()=>FarmGlobe.toGate(),'ride-gate','Free ride to '+city(t.from).code+' airport']);
     const root=FarmPage.show(buy?to.name:route(t),picture(t)+FarmPage.fine(info)+itinerary(t),[
-      action,buy?['Choose another city',()=>choose(source),'choose']:returned(source),
+      gate,action,buy?['Choose another city',()=>choose(source),'choose']:returned(source),
       !buy&&!t.family&&['Cancel ticket',()=>{if(FarmLife.merge({boardingPass:null}))open(source);},'cancel-pass']
     ],'flights');
     print(root,t,false);
@@ -158527,10 +158661,10 @@ window.FarmFlights=(()=>{
     if(t.family&&t.to==='charlotte'){
       const next=FarmFlightTimes.plan({from:'charlotte',to:'austin'});
       return times+FarmPage.fine(plan.hours+' min to Charlotte · Change at Gate 1 · '+next.hours+' min to Austin'+
-        ' · '+(plan.hours+next.hours)+' real minutes total · Free to wait');
+        ' · '+(plan.hours+next.hours)+' real minutes total');
     }
     return times+FarmPage.fine(plan.hours+' flight hour'+(plan.hours===1?'':'s')+' · '+plan.hours+' real minute'+(plan.hours===1?'':'s')+
-      (plan.via?' · Via '+plan.via:' · Direct')+' · Free to wait');
+      (plan.via?' · Via '+plan.via:' · Direct'));
   }
   function valid(t){
     const held=t.family?family():current();
@@ -159302,22 +159436,24 @@ window.FarmTogether=(()=>{
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(state?.family){
       if(!familyActive())return familyLeave();
-      const peers=members().filter(k=>k!==state.other);
-      const ready=members().includes(state.other);
+      const roster=members(),peers=roster.filter(k=>k!==state.other);
+      const ready=roster.includes(state.other);
       panelFor('menu','Family · '+title(state.as),'<div class="life-strip"><p class="porch-status" role="status"></p></div>',[
-        ready&&['Talk to '+title(state.other),talk,'porch-talk'],
+        ready&&['Message '+title(state.other),talk,'porch-talk'],
         ready&&['Letters & memories',letters,'porch-letters'],
         ...peers.map(k=>['Find '+title(k),()=>choosePeer(k),'peer-'+k]),
+        !ready&&!peers.length&&['Invite someone',()=>FarmInvites.picker(),'porch-start'],
         !state.playOnly&&['Manage players',()=>FarmFamilyKeys.open(),'keys-open'],!state.playOnly&&['Pause family play',familyLeave,'keys-pause']
-      ]);
+      ],ready);
+      panel.dataset.players=roster.join(',');
       status();return;
     }
     if(state?.expired)return panelFor('expired','The door is closed',text('This invitation was put away or expired.'),[
       ['Put away my key',()=>{restore();reset();menu();},'porch-forget']]);
     if(!state){
       return panelFor('start','Play together',text('Invite someone to your world, or enter a code from a friend.'),[
-        ['Manage players',()=>FarmFamilyKeys.open(),'keys-open','Play your assigned character'],
-        ['Invite someone',()=>FarmInvites.picker(),'porch-start','Choose a character'],['Enter code',()=>FarmTrust.paste(),'porch-paste']
+        ['Invite someone',()=>FarmInvites.picker(),'porch-start','Choose a character'],['Enter code',()=>FarmTrust.paste(),'porch-paste'],
+        ['Manage players',()=>FarmFamilyKeys.open(),'keys-open']
       ],false);
     }
     if(state.stage==='waiting')return offer();
@@ -159329,7 +159465,7 @@ window.FarmTogether=(()=>{
         ['End shared world',closeDoor,'porch-end']]);
     }
     panelFor('menu',title(state.other),'<div class="life-strip"><p class="porch-status" role="status"></p></div>',[
-      ['Talk to '+title(state.other),talk,'porch-talk'],['Letters & memories',letters,'porch-letters'],['My key',controls,'porch-key']
+      ['Message '+title(state.other),talk,'porch-talk'],['Letters & memories',letters,'porch-letters'],['My key',controls,'porch-key']
     ]);
     status();
   }
@@ -159360,6 +159496,14 @@ window.FarmTogether=(()=>{
     clearTimeout(statusExpiry);
     if(!visible()||screen!=='menu'||!paired())return;
     const p=panel.querySelector('.porch-status'),who=title(state.other),mine=FarmGame.presence();
+    if(state.family){
+      const roster=members();
+      if(panel.dataset.players!==roster.join(','))return menu();
+      if(!roster.includes(state.other)){
+        p.textContent=roster.length?'Choose a player to find them or send a letter.':'No one else has joined your world yet.';
+        return;
+      }
+    }
     const remaining=lease-(performance.now()-last);
     const online=fresh()&&Number.isSafeInteger(live.day);
     const routine=!online&&FarmGame.routineFor(state.other);
@@ -159529,12 +159673,12 @@ window.FarmTogether=(()=>{
     ]);
   }
   function welcome(){
-    panelFor('welcome','Both lights are on',text('You’re '+title(state.as)+'. Meet in the same place on the same date. Open Phone → Calls → Play together to see where '+title(state.other)+' is.'),[
+    panelFor('welcome','You’re connected',text('You’re '+title(state.as)+'. To find '+title(state.other)+', open Phone → Calls → Players and tap their name.'),[
       ['Start walking',closeModal,'porch-go'],['My key',controls,'porch-key']]);
   }
   function talk(){
     if(!paired())return menu();
-    panelFor('talk',title(state.other),text(fresh()?'Their porch light is on.':'They’ll find your letter when they return.'),[
+    panelFor('talk',title(state.other),text(fresh()?'They’re playing now. Your letter goes to them in Ancestral.':'They’ll find your letter when they return.'),[
       ['Write a letter',()=>write('note'),'porch-note'],
       [fresh()?'Wave hello':'Ring the bell',()=>send(fresh()?'wave':'ring',fresh()?'Waves hello.':'Want to go for a walk?'),'porch-ring'],
       ['Remember this place',()=>write('memory'),'porch-memory']
@@ -159572,7 +159716,7 @@ window.FarmTogether=(()=>{
     }).reverse().join('');
     const decide=yes=>act(async()=>{update(await api('answer',{entry:ask.id,yes}));letters();});
     const header=ask?text(title(ask.who)+' remembers…')+fine(place(ask.place)+' · '+date(ask.day))+text(ask.line):'';
-    const root=panelFor('letters','Letters & memories',header+(list?'':ask?'':text('Two empty pages.')),
+    const root=panelFor('letters','Letters & memories',header+(list?'':ask?'':text('Write your first letter to '+title(state.other)+'.')),
       ask?[[ 'I remember too',()=>decide(true),'porch-yes'],['Let this one go',()=>decide(false),'porch-no'],row]:
         [['Write a letter',()=>write('note'),'porch-note'],row],false);
     if(list){
@@ -162548,7 +162692,7 @@ window.FarmLunaTablet=(()=>{
   function setup(value=''){
     if(!FarmFamilyKeys.authorized())return paste();
     if(FarmLife.visiting||FarmTogether.active())return toast('Finish the current visit before changing players.');
-    const root=sheet('Luna’s tablet',face()+fine('Play offline or enter a code to walk together.')+field,[
+    const root=sheet('Luna’s tablet',face()+fine('Play offline or enter a code to join your family.')+field,[
       ['Play as Luna',()=>act(root,()=>{
         store(number(root));FarmKin.start('luna');
       }),'luna-play','ABC House · No sign-in needed'],
@@ -162974,6 +163118,11 @@ window.FarmLondonWest=(()=>{
     }
     const silver='#95aabb',navy='#203964',steel='#576a7d',orange='#ed854a';
     if(n!==null){
+      // The masonry is cached for the whole day. Keep the three clocks
+      // in step with the watch, including when the player changes the time.
+      if(id==='westminster')clock(80,46,12);
+      if(id==='victoria')clock(80,33,8);
+      if(id==='paddington')clock(80,47,9);
       if(id==='hyde'){
         duck(78+25*Math.sin(n*.3),58+3*Math.cos(n*.4));duck(60+26*Math.sin(n*.3),65+2*Math.sin(n*.6));
       }
@@ -165263,7 +165412,7 @@ window.FarmLondon=(()=>{
     a.text(x,y-29,'MACHINE','#fff');
     a.box(x-14,y-19,19,11,'#9ff3ad');
     a.r(x-11,y-16,11,1,ink);a.r(x-11,y-13,6,1,ink);a.r(x+7,y-15,8,2,cream);
-    for(let i=0;i<6;i++)a.r(x+7+i%3*3,y-10+3*(i>>2),2,2,cream);
+    for(let i=0;i<6;i++)a.r(x+7+i%3*3,y-10+3*Math.floor(i/3),2,2,cream);
     a.r(x-11,y-6,12,2,ink);
   }
   // Keep the approaches level with the pavement. St Paul's has three
@@ -165274,8 +165423,13 @@ window.FarmLondon=(()=>{
     if(id==='bridge')x+=32;
     return {to,x,paper:x+(id==='city'?-43:31)};
   }
-  function notice({r,box,e},x,y){
+  function notice({r,box,e},x,y,night){
+    if(night)e(x,y-21,15,13,'#ffc15c34');
     r(x-11,y-26,23,3,ink);r(x-10,y-25,21,1,gold);
+    if(night){
+      box(x-6,y-28,13,5,'#f3a747',ink,gold);
+      r(x-4,y-24,9,2,'#fff3bb');
+    }
     for(const dx of [-6,6])r(x+dx,y-23,1,4,ink);
     box(x-10,y-20,21,23,'#854932',ink,gold);
     box(x-8,y-18,17,19,cream,'#d39655','#fffbe2');
@@ -165365,7 +165519,6 @@ window.FarmLondon=(()=>{
           r(u+4,y-9,3,2,gold);r(u-15,y,31,3,ink);r(u-14,y,29,1,cream);
           a.sign(x,y-54,'TOWER BRIDGE',blue);
         }else if(['city','tower','moorgate'].includes(id))a.sign(x,y-45,short[id],'#422d42');
-        notice(a,entry.paper,y);
       }else a.sign(x,y-9,short[id]||s.name.toUpperCase(),east(s)?'#422d42':'#205650');
     }
     for(const x of [122,405,576,868,1120,1379,1689,1940,2188]){
@@ -165373,6 +165526,26 @@ window.FarmLondon=(()=>{
     }
     a.sign(883,1093,'JUNCTION',blue);a.sign(1254,1261,'THAMES',blue);
     if(t.night)r(0,0,w,h,'#16143544');
+    // The notices have their own lamps. A broken reflection marks the
+    // wet threshold, keeping the walkable door distinct from the paper.
+    for(const s of nodes){
+      const entry=entrance(s);
+      if(!entry)continue;
+      const {x,paper}=entry,y=s.y;
+      notice(a,paper,y,t.night);
+      if(!underfoot(s))continue;
+      const tint=t.night?'#ffca7573':'#e2edff3b';
+      e(x,y+8,19,5,t.night?'#ffc06026':'#d1efff16');
+      r(x-10,y+1,21,1,tint);
+      for(let j=0;j<6;j++){
+        const width=12-j*2;
+        r(x-(width>>1)+noise(x,j)%7-3,y+4+j*2,width,1,tint);
+      }
+      if(t.night){
+        e(paper,y+10,12,4,'#ffb6462d');
+        for(let j=0;j<4;j++)r(paper-4+noise(y,j)%5,y+6+3*j,7-j,1,'#ffdf955c');
+      }
+    }
   }
   const pedestrians=[
     ['Theatre usher',791,800,'Oi! Curtain’s in five. You’re going the wrong way.'],
@@ -166573,9 +166746,9 @@ window.FarmSpaceTime=(()=>{
     showModal('Space Time','spacetime',`<div id="st">
       <div class="st-tools">
         <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Person, place or time" placeholder="Person, place or time" enterkeyhint="go" spellcheck="false"><button type="button" data-st="follow">Follow</button></div>
-        <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" title="Go to @">@</button>
+        <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" title="Go to @">Go to @</button>
           <div aria-live="polite"><span></span><time></time></div>
-          <button type="button" data-st="set-at" title="Save your current place and time">Set @</button>
+          <button type="button" data-st="set-at" title="Save your current place and time">Save @</button>
           <button type="button" data-st="reset-at" title="Reset @ to home" hidden>Reset @</button></div>
         <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(t)}">
         <input type="time" aria-label="Travel time" value="${hm(t.minutes)}">
@@ -166612,9 +166785,9 @@ window.FarmSpaceTime=(()=>{
       const p=at();
       jump.disabled=!p;
       reset.hidden=!FarmLife.household||p?.home===true;
-      get('.st-at span').textContent=p?p.label:'No @ yet';
-      get('.st-at time').textContent=p?.home?'Home · Now':p?p.previewDate+' · '+hm(p.preview):'Save this spot in time';
-      jump.title=p?'Go to @ · '+p.label:'Set @ first';
+      get('.st-at span').textContent=p?p.label:'No saved spot';
+      get('.st-at time').textContent=p?.home?'Home · Now':p?p.previewDate+' · '+hm(p.preview):'Save here to return';
+      jump.title=p?'Go to @ · '+p.label:'Save a spot first';
     }
     // Older devices saved the first departure and Set @ identically. Let
     // the owner choose to restore home without touching other bookmarks.
@@ -166736,7 +166909,7 @@ window.FarmSpaceTime=(()=>{
       follow.title=FarmFollow.target?'Stop following':'Follow someone';
       get('.st-trip').hidden=!q&&row===earth&&!stamp;
       if(choices){
-        get('small').textContent='Walk together';
+        get('small').textContent='Move with someone';
         get('strong').textContent='Who do you want to follow?';
         go.hidden=true;msg.textContent=choices.length?'':'No match. Try a first name.';
         list.replaceChildren(...choices.map(action));list.scrollTop=0;
