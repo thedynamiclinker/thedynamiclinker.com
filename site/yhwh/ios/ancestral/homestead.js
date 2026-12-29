@@ -133737,6 +133737,13 @@ window.FarmOverworld=(()=>{
     area('roads','iv','Isla Vista','palm','Isla Vista · by bicycle','coast',[
       make('iv-street','Pardall','path','Isla Vista · Pardall Road','Freebirds Silvergreens IV Drip bicycles playground'),
       make('iv-houses','Rentals','house','Isla Vista · rental office','Erin keys eclipse old duplex'),
+      // In the public story, doors to a past chapter have an inside even
+      // outside the chapter dates. The occupants still follow the calendar.
+      window.FarmNameless?.active&&make('iv-erin','The duplex','house','Erin’s duplex','Isla Vista'),
+      window.FarmNameless?.active&&make('iv-lease','The rental','flat','Abrego Road · September rental','lease'),
+      window.FarmNameless?.active&&make('iv-bungalow','Bungalow','house','The blue bungalow','Isla Vista'),
+      window.FarmNameless?.active&&make('iv-hive','Inside','attic','The Beehive · Inside','apartment'),
+      window.FarmNameless?.active&&make('iv-room','Mei’s room','flat','Mei’s room · Abrego','Solomon'),
       make('iv-plaza','Bagel Cafe','cup','Bagel Cafe and Owner Guy’s','ONAGIAI laundry burritos'),
       make('iv-beehive','The Beehive','house','The Beehive · upstairs balcony','Helen Debbie Breezy Lauren Avery'),
       make('iv-abrego','Abrego Road','house','Abrego Road','Mei Solomon'),
@@ -133759,6 +133766,7 @@ window.FarmOverworld=(()=>{
       make('cherokee-bar','Frankie’s','radio','Frankie’s bar','beer wrestling')
     ],'California');
     area('roads','sea','Santa Barbara','school','Santa Barbara','coast',[
+      window.FarmNameless?.active&&make('cep-room','Lab','books','Inside the CEP lab','UCSB meeting room'),
       make('cep-court','CEP','books','Center for Evolutionary Psychology','UCSB lab Daniel John Leda Wednesday meetings Debbie Mei Rachel Joel Danielle Sangin Max Bagel'),
       make('santabarbara','Campus','school','Santa Barbara · by the sea','university'),
       make('campus-courtyard','Courtyard','arcade','The courtyard','graduate school'),
@@ -145647,8 +145655,10 @@ window.FarmCep=(()=>{
   const has=id=>id==='cep-court'||id==='cep-room';
   const date=t=>t.year*10000+(t.month+1)*100+t.day;
   const year=()=>FarmDay.time().year;
-  const locked=(t=FarmDay.time())=>t.year<2011||date(t)>=20170821;
-  const meeting=(t=FarmDay.time())=>!locked(t)&&t.dayOfWeek===3&&t.minutes>=720&&t.minutes<900;
+  // Opening the room in the explorer does not restart the old lab.
+  const closed=t=>t.year<2011||date(t)>=20170821;
+  const locked=(t=FarmDay.time())=>closed(t)&&!window.FarmNameless?.active;
+  const meeting=(t=FarmDay.time())=>!closed(t)&&t.dayOfWeek===3&&t.minutes>=720&&t.minutes<900;
   const memorial=(t=FarmDay.time())=>date(t)>=20231110;
   const flowers=()=>FarmElsewhere.ui.get('gardenVisits',[]).length;
   const make=id=>FarmCepMap.make(id);
@@ -145662,7 +145672,7 @@ window.FarmCep=(()=>{
     if(y<2011||t.minutes<480||t.minutes>=1200)return [];
     const names=[];
     if(id==='cep-room'){
-      if(locked(t))return [];
+      if(closed(t))return [];
       if(wed&&t.minutes>=690&&t.minutes<930)names.push('john','leda');
       names.push(manager);
       if(names.length===1)names.push('sangin','daniel');
@@ -145673,7 +145683,7 @@ window.FarmCep=(()=>{
       if(today>=firstDay.mei&&(wed||t.dayOfWeek===1))names.push('mei');
       if(debbie&&y===2016&&wed&&t.minutes>=690&&t.minutes<930)names.push('debbie');
     }else if(!inSession){
-      if(!locked(t)){
+      if(!closed(t)){
         if(!wed&&t.dayOfWeek!==2)names.push('rachel');
         if(!wed&&debbie)names.push('debbie');
         if(wed&&debbie&&t.minutes>=930)names.push('debbie');
@@ -146594,7 +146604,7 @@ window.FarmIV=(()=>{
         ['Ask for a free bagel',()=>one('Bagel Cafe','“You’re the second person to ask me that.”'),'free'],leave]);
       case 'play':return scene('Children’s Park','Two swings. The lower one is going all by itself.',[
         ['Take the other swing',()=>one('Over the fence','At the very top of the arc you can see a little stripe of Pacific.'),'swing'],leave]);
-      case 'door':return FarmIVHistory.chapter(t)?FarmIVHistory.abrego(t):room(t)?open('iv-room'):scene('Abrego Road','A different name on the bell. Mei lives here from August 2016 through the end of 2017.',[tickets,leave]);
+      case 'door':return FarmIVHistory.chapter(t)?FarmIVHistory.abrego(t):!FarmIVHistory.blocked('iv-room',t)?open('iv-room'):scene('Abrego Road','A different name on the bell. Mei lives here from August 2016 through the end of 2017.',[tickets,leave]);
       case 'bell':case 'bell-note':
         if(id==='bell'&&!FarmIVHistory.blocked('iv-hive',t))return open('iv-hive');
         return scene('The Beehive','“Who lives here?” you ask. Nobody seems entirely sure. A cord runs from the bell up to the second-floor balcony.',[
@@ -146670,7 +146680,10 @@ window.FarmIVHistory=(()=>{
     return [['iv-erin','The duplex · Erin'],['iv-lease','Abrego Road'],['iv-hive','The Beehive']]
       .filter(([id])=>access(id,t)).map(([,name])=>name);
   }
+  // A visitor can see each version of these rooms without acquiring any
+  // story keys or changing the apartment hunt.
   function blocked(area,t){
+    if(interior(area)&&window.FarmNameless?.active)return null;
     if(area==='iv-room'&&!FarmIV.room(t))return 'iv-abrego';
     return Object.hasOwn(rooms,area)&&!access(area,t)?rooms[area]:null;
   }
@@ -146776,7 +146789,7 @@ window.FarmIVHistory=(()=>{
     return false;
   }
   function abrego(t){
-    if(access('iv-lease',t))return open('iv-lease');
+    if(!blocked('iv-lease',t))return open('iv-lease');
     if(chapter(t)){
       const s=hunt(t);
       return scene('Abrego Road',s.invited?'A new lock. Your things are outside under the eaves.':'Rain has darkened the mat at the door.',[
@@ -146785,7 +146798,7 @@ window.FarmIVHistory=(()=>{
   }
   function where(key,t){
     const d=day(t),h=t.minutes/60;
-    if(key==='erin')return d<20110101?null:access('iv-erin',t)?'iv-erin':'iv-houses';
+    if(key==='erin')return d<20110101?null:shared(t)&&!blocked('iv-erin',t)?'iv-erin':'iv-houses';
     if(key==='breezy'&&d>=20150501&&d<20150613)return 'iv-street';
     if(key==='breezy'&&(d<20150910||d>20170821))return null;
     if(key==='michelle'&&(d<20150909||d>=20160101))return null;
@@ -146879,9 +146892,9 @@ window.FarmIVHistory=(()=>{
   }
   function use(id,t){
     switch(id){
-      case 'duplex':return access('iv-erin',t)?open('iv-erin'):scene('The duplex','The door is locked.',[leave]);
+      case 'duplex':return !blocked('iv-erin',t)?open('iv-erin'):scene('The duplex','The door is locked.',[leave]);
       case 'office':return rental(t);
-      case 'vacancy':return access('iv-bungalow',t)?open('iv-bungalow'):rental(t);
+      case 'vacancy':return !blocked('iv-bungalow',t)?open('iv-bungalow'):rental(t);
       case 'iv-date':return special(t);
       case 'east':case 'west':return egg(id);
       case 'drawer':return search();
