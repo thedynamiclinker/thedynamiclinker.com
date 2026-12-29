@@ -34,6 +34,9 @@ jobs:
         run: python3 -I .github/scripts/public-android.py check
 
   publish:
+    permissions:
+      contents: read
+      actions: write
     needs: check
     if: needs.check.outputs.pending == 'true'
     concurrency:
@@ -70,3 +73,10 @@ jobs:
           WRANGLER_SEND_METRICS: 'false'
           WRANGLER_HIDE_BANNER: 'true'
         run: python3 -I .github/scripts/public-android.py publish
+      # Push and manual releases already trigger android-suite-index via workflow_run.
+      # Dispatch only when this scheduled check actually published a change.
+      - name: Refresh Update All from the current hub
+        if: github.event_name == 'schedule' && steps.stage.outputs.pending == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run android-suite-index.yml --ref master

@@ -28,6 +28,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/android-previews.py wait
   publish:
+    permissions:
+      contents: read
+      actions: write
     needs: ready
     if: >-
       !cancelled() && (needs.ready.result == 'success' || github.event_name != 'push') &&
@@ -85,4 +88,10 @@ jobs:
           WRANGLER_HIDE_BANNER: 'true'
         run: |
           python3 .github/scripts/android-previews.py publish
-          python3 .github/android-suite/catalog.py deploy
+      # Push and manual releases already trigger android-suite-index via workflow_run.
+      # Dispatch only when this scheduled check actually published a change.
+      - name: Refresh Update All from the current hub
+        if: github.event_name == 'schedule' && steps.builds.outputs.pending == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run android-suite-index.yml --ref master

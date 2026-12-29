@@ -16,6 +16,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
+    permissions:
+      contents: read
+      actions: write
     if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -43,3 +46,10 @@ jobs:
           WRANGLER_SEND_METRICS: 'false'
           WRANGLER_HIDE_BANNER: 'true'
         run: python3 .github/scripts/journal-release.py publish
+      # Push and manual releases already trigger android-suite-index via workflow_run.
+      # Dispatch only when this scheduled check actually published a change.
+      - name: Refresh Update All from the current hub
+        if: github.event_name == 'schedule' && steps.check.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run android-suite-index.yml --ref master
