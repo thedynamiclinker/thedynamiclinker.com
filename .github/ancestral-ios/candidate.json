@@ -1,6 +1,6 @@
 {
-  "commit": "4f42e0cf7a6d6e3332bd82d4b146e03a1fa64569",
-  "native": "4f42e0cf7a6d6e3332bd82d4b146e03a1fa64569",
-  "run": 52433685309,
-  "check": "consistent-device-invitations"
+  "commit": "e284f488b130f389ddef1d53a5380357475bfb6d",
+  "native": "e284f488b130f389ddef1d53a5380357475bfb6d",
+  "run": 52436170630,
+  "check": "short-invite-codes"
 }
