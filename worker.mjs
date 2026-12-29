@@ -1,3 +1,4 @@
+import {explore} from './ancestral/explorer.mjs';
 import {invitation, appLinks} from './ancestral/invitations.mjs';
 import {weather as cityWeather} from './ancestral/weather.mjs';
 import {airReturn} from './ancestral/air.mjs';
@@ -77,6 +78,7 @@ async function videoResponse(request, asset) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.hostname === "ancestral.run") return explore(request,env.ASSETS);
     if (url.hostname === home) {
       // The Android catalog owns /yhwh/android/mobile/* on a separate Worker.
       const invite = invitation(request, url);

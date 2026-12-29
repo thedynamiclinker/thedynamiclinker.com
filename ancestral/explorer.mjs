@@ -1,0 +1,27 @@
+// The public walk can only read the compiled game and its art. This handler
+// has no access to household storage, invitations, payments or live players.
+const file=/^\/(?:(?:app|homestead|browser-bridge)\.js|(?:handoff|homestead)\.css|manifest\.webmanifest|(?:apple-touch-icon|icon-192|icon-512)\.png|art\/[\w.-]+\.png|fonts\/[\w.-]+\.(?:woff2?|ttf|txt))$/;
+const security={
+  'Cache-Control':'no-cache, must-revalidate',
+  'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; media-src blob: https://raw.githubusercontent.com/new-human-shell/yhwh-el/; connect-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; worker-src blob:",
+  'Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=(), display-capture=(), bluetooth=()',
+  'Referrer-Policy':'no-referrer',
+  'X-Content-Type-Options':'nosniff',
+  'X-Robots-Tag':'noindex, nofollow'
+};
+export async function explore(request,assets) {
+  const url=new URL(request.url);
+  if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
+  if(url.protocol!=='https:')return Response.redirect('https://ancestral.run/',308);
+  let path=url.pathname;
+  if(path==='/index.html')path='/';
+  if(path!=='/'&&!file.test(path))return new Response(null,{status:404});
+  // Always start with an empty request. Never carry a cookie, a token or
+  // query string from a visitor into the asset selector.
+  const src=new URL('/yhwh/ios/ancestral'+path,'https://thedynamiclinker.com');
+  const asset=await assets.fetch(new Request(src,{method:request.method}));
+  if(asset.status!==200)return new Response(null,{status:404});
+  const headers=new Headers(security);
+  headers.set('Content-Type',asset.headers.get('Content-Type')||'application/octet-stream');
+  return new Response(request.method==='HEAD'?null:asset.body,{headers});
+}
