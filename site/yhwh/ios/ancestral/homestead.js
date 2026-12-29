@@ -32430,7 +32430,8 @@ window.FarmPocket=(()=>{
     const storm=FarmIV.phone(FarmDay.time());
     FarmDirectory.open('messages',directory(thread),[
       ['Message history',()=>FarmMail.open(),'message-history'],
-      !FarmLife.visiting&&['Phone texts',FarmMessages.phoneTexts,'phone-texts'],back
+      !FarmLife.visiting&&['Phone texts',FarmMessages.phoneTexts,'phone-texts'],
+      FarmTogether.active()&&['Foosball',FarmFoosball.inbox,'foosball'],back
     ],[
       storm,familyNow()&&['Howse · Story chat',()=>FarmDevices.family(),'family']
     ],[],prefer==='game'?'game':'',conversations);
@@ -124486,24 +124487,33 @@ window.FarmFood=(()=>{
       r(x-7,y+7,15,2,cream);e(x,y+2,2,2,red);
     }
   };
-  function word(a,x,y){
-    // Hand-lettered script with a connected pair of o's and a long underline.
-    const strokes=[[[0,12],[3,12],[8,1],[16,0],[18,1]],[[3,6],[12,5]],[[1,3],[6,1]],
-      [[10,10],[13,6],[17,6],[18,9],[15,12],[11,12],[10,10]],[[17,7],[22,7],[19,10],[20,12],[24,12],[27,9],[26,6],[22,6]],
-      [[27,7],[32,7],[28,10],[29,12],[33,12],[41,0],[39,0],[34,11],[36,12],[42,9]],[[7,16],[29,14],[39,14]]];
-    for(const [dy,c] of [[1,'#862638'],[0,'#fffef4']])for(const path of strokes)
-      for(let i=1;i<path.length;i++){const [u,v]=path[i-1],[b,d]=path[i];a.line(x+u,y+v+dy,x+b,y+d+dy,c,2);}
+  // Open counters and three pixels of air between the full-size letters.
+  // The star shop keeps a slight slant without joining its two O’s.
+  const letters={
+    F:[31,16,16,30,16,16,16],
+    O:[14,17,17,17,17,17,14],
+    D:[30,17,17,17,17,17,30]
+  };
+  function word(a,x,y,color,scale=2,slant=false){
+    for(const ch of 'FOOD'){
+      letters[ch].forEach((row,j)=>{
+        const lean=slant?Math.floor((6-j)/3):0;
+        for(let i=0;i<5;i++)if(row&(16>>i))a.r(x+i*scale+lean,y+j*scale,scale,scale,color);
+      });
+      x+=6*scale+1;
+    }
   }
   function brand(a,id,x,y){
     const s=shops[id];
     a.box(x-42,y-14,85,29,id==='food-crown'?s.edge:s.tint,ink,s.trim);
     logo(a,id,x-26,y-1);
-    if(id==='food-star')word(a,x-11,y-9);
-    else a.text(x+11,y-6,'FOOD',id==='food-fries'?gold:cream,2);
+    const star=id==='food-star';
+    word(a,x-11,y-7,id==='food-fries'?'#fff3a1':'#fffef4',2,star);
+    if(star)a.r(x-9,y+9,45,1,gold);
   }
   function sign(a,n){
     a.box(14,128,5,27,oak);a.box(1,119,48,19,red,ink,cream);
-    a.text(32,126,'FOOD');a.f([[4,128],[13,122],[13,134]],gold);a.r(11,126,7,4,gold);
+    word(a,20,125,cream,1);a.f([[4,128],[13,122],[13,134]],gold);a.r(11,126,7,4,gold);
     const x=14+Math.round(Math.sin(n*3)*2);a.f([[x-6,149],[x+1,144],[x+1,154]],cream);a.r(x,148,11,3,cream);
   }
   function cup(a,x,y){
@@ -125465,6 +125475,28 @@ window.FarmPineValley=(()=>{
       box(x-7,87,15,10,'#32313b',ink,'#5c5b66');r(x-5,95,11,1,'#6a6972');
     }
   }
+  function foosball(a){
+    const {r,e,line,box}=a;
+    e(35,208,23,6,shadow);
+    for(const x of [18,43]){
+      line(x,191,x-3,210,ink,4);line(x+4,190,x+8,211,ink,4);
+      line(x+5,191,x+8,209,'#735045',2);
+    }
+    box(17,193,36,13,'#754d49',ink,honey);r(19,201,32,2,'#432e3a');
+    box(14,173,42,26,'#b8b3be',ink,ivory);box(16,175,38,20,'#468660',ink);
+    r(18,177,34,1,ice);r(18,192,34,1,ice);r(34,176,1,18,ivory);
+    e(35,185,4,4,ivory);e(35,185,3,3,'#468660');
+    for(const [x,left,n] of [[19,true,1],[23,true,2],[27,false,3],[32,true,5],[37,false,5],[42,true,3],[46,false,2],[50,false,1]]){
+      r(x,170,1,28,'#cccfd3');r(x,170,1,3,ink);
+      r(x-1,left?167:195,3,6,wood);r(x,left?168:196,2,4,sun);
+      for(let i=0;i<n;i++){
+        const y=176+Math.round(16*(i+.5)/n);
+        r(x-1,y-1,3,3,ink);r(x-1,y-1,2,2,left?'#ff5448':'#6457bc');
+      }
+    }
+    r(31,194,8,3,ink);r(39,181,2,2,ivory);
+    e(15,213,6,3,ink);e(15,211,6,3,red);r(12,205,6,6,red);e(15,205,6,2,ink);
+  }
   function room(a,t){
     const {w,h,r,e,f,box,sign,line}=a;
     windows(a,t);ceiling(a);
@@ -125499,6 +125531,7 @@ window.FarmPineValley=(()=>{
       box(x,130,21,22,pine,ink,ice);box(x+3,140,15,9,jade,ink,ice);
     }
     a.table(45,156,15);
+    foosball(a);
     // The white leaflet spinner and the two-sided rolling shelves.
     box(100,135,17,27,ivory,ink,paper);r(107,161,3,5,ink);r(102,166,13,2,ink);
     for(const x of [102,109])for(let y=138;y<162;y+=8){
@@ -125586,7 +125619,7 @@ window.FarmPineValley=(()=>{
       loop([267,147],[284,116],[257,115],[219,145],[253,166]),
       loop([206,191],[140,190],[144,229],[204,230]),
       loop([292,188],[292,129],[244,129],[226,173],[252,188]),
-      loop([24,200],[51,203],[49,239],[24,232],[23,168])];
+      loop([73,171],[54,164],[23,164],[53,164],[96,176])];
     const spots={
       luna:{x:176,y:178,face:'up',fixed:true},
       susie:loop([23,104],[54,104],[75,108],[56,114],[27,114]),
@@ -125614,6 +125647,7 @@ window.FarmPineValley=(()=>{
       ['adult','Adult · Reading room',317,110,305,26,70,40],
       ['computers','Computers',348,110,305,66,70,37],
       ['spinner','Book selections',107,177,99,132,20,36],
+      ['foosball','Play foosball',36,220,11,166,47,48],
       ['sandbox','Play in the sandbox',197,184,145,134,68,41],
       ['nest','The Nest · Family storytime',248,166,216,126,65,47],
       ['quiet','Sandpiper · Quiet reading',334,175,304,118,61,48],
@@ -125622,7 +125656,7 @@ window.FarmPineValley=(()=>{
       ['shelf-south','Pick up a book',331,232,299,181,62,40]
     ])targets.push({id:key,label,kind:'look',pineValley:true,x,y,hitbox:{x:u,y:v,w:width,h:height}});
     const blocks=[[9,90,208,10],[305,90,67,9],[14,132,62,24],[99,137,18,30],
-      [146,140,66,34],[305,135,58,30],[63,191,68,29],[218,207,60,21],[300,191,60,29]]
+      [146,140,66,34],[305,135,58,30],[15,177,40,34],[63,191,68,29],[218,207,60,21],[300,191,60,29]]
       .map(([x,y,w,h])=>({x,y,w,h}));
     return {name:'Pine Valley Library',w,h,blocks,seats,targets,spawn,spots,
       bounds:{x:9,y:90,w:w-18,h:h-99},
@@ -125692,6 +125726,7 @@ window.FarmPineValley=(()=>{
     if(target.id==='desk')return meet();
     if(target.id==='nest')return story();
     if(target.id==='sandbox')return sandbox();
+    if(target.id==='foosball')return FarmFoosball.table();
     if(target.id==='puzzles')return puzzles();
     if(target.id==='shelf'||target.id==='adult')return read();
     if(target.id==='quiet')return show('Sandpiper',text('A table by the window. All you can hear is somebody turning a very thin page.'),
@@ -162505,7 +162540,7 @@ window.FarmFlights=(()=>{
 ;
 /* farm-motion.js */
 /* The porch still owns access, room changes, clocks, letters and the yard.
-   This channel carries disposable poses only. No request queue, predictions
+   This channel carries disposable poses and live foosball frames. No request queue, predictions
    across walls, or storage writes. Losing it simply resumes ordinary polls. */
 'use strict';
 window.FarmMotion=(()=>{
@@ -162552,8 +162587,12 @@ window.FarmMotion=(()=>{
         },2500);
       }
       if(Number.isFinite(packet.pong)){seenAt=now;attempt=0;return;}
+      if(packet.foos){
+        window.FarmFoosball?.receive(packet.foos);
+        return;
+      }
       if(Array.isArray(packet.peers)){
-        peers=packet.peers.filter(k=>['jason','ramya','mei','luna'].includes(k));
+        peers=packet.peers.filter(k=>allowed(k));
         for(const k of poses.keys())if(!peers.includes(k))poses.delete(k);
         previous=null;flush();return;
       }
@@ -162605,7 +162644,12 @@ window.FarmMotion=(()=>{
     if(walking||performance.now()-lastMove<1100)return 105;
     return 465;
   }
-  return {connect,reset,wants,paint,tick,delay,sample};
+  function foosball(id,peer,frame){
+    if(!ready||!peers.includes(peer)||socket.readyState!==1||socket.bufferedAmount>2048)return false;
+    socket.send(JSON.stringify({foos:{id,frame}}));
+    return true;
+  }
+  return {connect,reset,wants,paint,tick,delay,sample,foosball};
 })();
 
 ;
@@ -162705,6 +162749,7 @@ window.FarmTogether=(()=>{
     }finally{clearTimeout(t);}
   }
   function reset(){
+    window.FarmFoosball?.reset();
     FarmFollow.end('',false);
     FarmMotion.reset();familySprites.clear();
     if(state)FarmWorld.forget(localId(state));
@@ -162822,6 +162867,7 @@ window.FarmTogether=(()=>{
     }
     if(seq!==revision||before!==msg.state)window.FarmMessages?.refresh();
     if(paired()&&msg.yard)FarmSharedYard.receive(state,msg.yard);
+    if(paired()&&Object.hasOwn(msg,'foos'))window.FarmFoosball?.sync(msg.foos);
     window.FarmDirectory?.refresh();
   }
   async function api(op,extra={},session=state){
@@ -162846,6 +162892,24 @@ window.FarmTogether=(()=>{
     if(!hidden()&&state&&!state.paused&&!state.expired)timer=setTimeout(sync,ms);
   }
   function flush(){dirty=true;if(!running)wake(30);}
+  // Foosball is bound to this installation's live seat. Choosing an opponent
+  // must not change the selected correspondence or the player being followed.
+  async function foosball(op,fields={}){
+    const session=state;
+    if(!paired())throw Error('Reconnect to family play first.');
+    if(op==='invite'||op==='accept'){
+      const msg=await api('sync');
+      if(session!==state||!paired()||msg.state!=='together')throw Error('Reconnect to family play first.');
+      update(msg);
+    }
+    const result=await api('foosball-'+op,fields);
+    if(session!==state||!paired())throw Error('Your player changed.');
+    return result;
+  }
+  function foosballAlerts(enable){
+    if(enable&&!paired())throw Error('Reconnect to family play first.');
+    window.AncestralFoosball.configure(enable?state.key:'',enable,enable&&!state.family?state.id:'family');
+  }
   function pose(role){
     if(!members().includes(role)||hidden())return null;
     const p=state.family?visitors[role]:fresh()?live:null;
@@ -162855,7 +162919,10 @@ window.FarmTogether=(()=>{
     return fast===p?p:{...p,x:fast.x,y:fast.y,face:fast.face,walking:fast.walking};
   }
   function motion(){
-    if(paired()&&!hidden()&&!failure)FarmMotion.tick(pos(),flush);
+    if(paired()&&!hidden()&&!failure){
+      const p=pos();FarmMotion.tick(p,flush);
+      window.FarmFoosball?.move(p);
+    }
   }
   async function sync(){
     if(!state||hidden()||state.paused||state.expired)return;
@@ -162954,6 +163021,7 @@ window.FarmTogether=(()=>{
     session.cacheId=bindView(info);
     session.previous=localStorage.getItem(Homestead.storyKey);
     if(state){
+      window.FarmFoosball?.reset();
       depart();state.paused=!fromPair;save();parked=state;
     }
     if(fromPair||info.joined)localStorage.removeItem(resumeSlot);
@@ -162973,6 +163041,7 @@ window.FarmTogether=(()=>{
   function familyLeave(send=true){
     FarmFollow.end('',false);
     if(!state?.family)return;
+    window.FarmFoosball?.reset();
     localStorage.removeItem(resumeSlot);
     if(state.joined&&state.key===FarmJoin.current()?.key)FarmJoin.pause();
     if(state.fromPair&&parked)parked.paused=true;
@@ -163246,7 +163315,7 @@ window.FarmTogether=(()=>{
         const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();
         // The room can remember an endpoint already replaced in Mail or a
         // different room. Never silence that service when stopping this bell.
-        if(session===state&&matchesBell(sub,ringKey))await sub.unsubscribe();
+        if(session===state&&matchesBell(sub,ringKey)&&!await FarmFoosball.hasBell())await sub.unsubscribe();
         if(session===state){controls();hint('The bell is quiet.');}
         return;
       }
@@ -163263,6 +163332,7 @@ window.FarmTogether=(()=>{
       const cache=await caches.open('ancestral-mail-push'),marker=mailMarker(reg);
       if(session!==state)return;
       if(old&&!matchesBell(old,key)){
+        if(await FarmFoosball.hasBell())throw Error('Turn off foosball alerts in Messages before changing the browser notification channel.');
         if(await cache.match(marker))throw Error('Turn off alerts in your mailbox first. This browser allows one notification channel per app.');
         if(!confirm('Replace the other Ancestral alerts on this browser with your porch bell?'))return hint('Other alerts are still on.');
         if(session!==state)return;
@@ -163295,6 +163365,7 @@ window.FarmTogether=(()=>{
     return entries.find(e=>e.agreed&&e.day===day&&e.place===place);
   }
   function depart(){
+    window.FarmFoosball?.away();
     FarmFollow.end('',false);
     visitors={};
     FarmMotion.reset();familySprites.clear();
@@ -163368,7 +163439,784 @@ window.FarmTogether=(()=>{
     navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();FarmMessages.open();}});
   }
   window.addEventListener('load',boot,{once:true});
-  return {menu,inbox,unread,thread,members,removable,pose,contact,motion,transport,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,tabletActive,playOnly:()=>!!state?.playOnly&&familyActive(),guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>members().includes(key)};
+  return {menu,inbox,unread,thread,members,removable,pose,contact,motion,transport,foosball,foosballAlerts,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,tabletActive,playOnly:()=>!!state?.playOnly&&familyActive(),guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>members().includes(key)};
+})();
+
+;
+/* farm-foosball-game.js */
+/* Four handles per side. The host alone moves the ball, awards goals and
+   serves. Guests send absolute rod positions plus edge counts for kicks. */
+'use strict';
+window.FarmFoosballGame=(()=>{
+  const W=272,H=144,X=26,Y=48,R=4,goal=26,step=1/180,stroke=.31;
+  const teams=[[0,1,3,5],[7,6,4,2]],roles=['Goal','Back','Mid','Front'];
+  const lines=[[72],[38,106],[18,45,72,99,126],[25,72,119]];
+  const travel=[49,29,11,18];
+  const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+  const random=range=>(Math.random()*2-1)*range;
+  const round=Math.round;
+  let current;
+  function match(){
+    const rods=[];
+    teams.forEach((team,side)=>team.forEach((i,j)=>{
+      rods[i]={side,x:17+34*i,dir:side?-1:1,men:lines[j],limit:travel[j],
+        aim:0,offset:0,speed:0,kick:0,count:0,hit:false};
+    }));
+    return {rods,score:[0,0],delay:1.8,winner:0,scorer:0,serve:Math.random()<.5?1:-1,
+      ball:{x:W/2,y:H/2,vx:0,vy:0},think:0,slow:0,zone:-1,stuck:0};
+  }
+  function restart(s,side=0){
+    Object.assign(s.ball,{x:W/2,y:H/2,vx:0,vy:0});
+    s.scorer=side;s.delay=side?1.95:1.15;s.serve*=-1;
+    s.slow=s.stuck=0;
+  }
+  function strike(r){
+    if(r.kick>0)return;
+    r.kick=stroke;r.hit=false;r.count++;
+  }
+  function swing(r){
+    if(!r.kick)return 0;
+    const age=stroke-r.kick;
+    return 10*r.dir*Math.sin(Math.PI*Math.min(1,age/.205));
+  }
+  function slide(r,dt,pace){
+    const old=r.offset;
+    r.offset+=clamp(r.limit*r.aim/100-old,-pace*dt,pace*dt);
+    r.speed=(r.offset-old)/dt;
+    r.kick=Math.max(0,r.kick-dt);
+  }
+  function nearest(r,y){
+    let closest=r.men[0];
+    for(const v of r.men)if(Math.abs(v+r.offset-y)<Math.abs(closest+r.offset-y))closest=v;
+    return closest;
+  }
+  function aim(r,y){
+    return clamp(100*(y-nearest(r,y))/r.limit,-100,100);
+  }
+  // Choose one reachable shot and cover the goal with a delayed read of
+  // the trajectory. The opponent has the same travel stops and kick delay.
+  function computer(s,dt){
+    const b=s.ball;
+    s.think-=dt;
+    if(s.think>0)return;
+    s.think=.11+Math.random()*.09;
+    const close=teams[1].map(i=>s.rods[i]).sort((a,c)=>Math.abs(a.x-b.x)-Math.abs(c.x-b.x))[0];
+    for(const i of teams[1]){
+      const r=s.rods[i];
+      if(r!==close&&i!==7)continue;
+      const ahead=b.vx>10?clamp((r.x-b.x)/b.vx,0,.18):0;
+      const target=i===7?clamp(b.y+b.vy*ahead,44,100):b.y+b.vy*ahead;
+      r.aim=aim(r,target+random(i===7?11:7));
+      if(Math.abs(r.x-b.x)<22&&b.x<r.x+9&&Math.random()<.77)strike(r);
+    }
+  }
+  function touch(b,r,y){
+    const dx=b.x-r.x-swing(r),dy=b.y-y;
+    // A rotating toe sweeps out toward the opposition. Which edge catches
+    // the ball and how fast the handle is moving both change the shot.
+    if(!r.hit&&r.kick>stroke-.155&&Math.abs(dy)<11&&
+       (b.x-r.x)*r.dir>=-5&&dx*r.dir<10){
+      const angle=clamp(dy*.083+r.speed*.0023,-1.03,1.03);
+      b.vx=r.dir*230*Math.cos(angle);b.vy=230*Math.sin(angle);
+      b.x=r.x+swing(r)+r.dir*10.2;
+      r.hit=true;return;
+    }
+    const d=Math.hypot(dx,dy);
+    if(d>=9.5)return;
+    const nx=d?dx/d:r.dir,ny=d?dy/d:0;
+    b.x+=nx*(9.5-d);b.y+=ny*(9.5-d);
+    const approaching=b.vx*nx+(b.vy-r.speed)*ny;
+    if(approaching>=0)return;
+    b.vx-=1.78*approaching*nx;b.vy-=1.78*approaching*ny;
+    const scale=Math.min(1,255/Math.hypot(b.vx,b.vy));
+    b.vx*=scale;b.vy*=scale;
+  }
+  function simulate(s,npc){
+    if(s.winner)return;
+    const b=s.ball;
+    for(const r of s.rods)slide(r,step,npc&&r.side?92:260);
+    if(s.delay>0){
+      s.delay=Math.max(0,s.delay-step);
+      if(!s.delay){
+        b.vx=s.serve*83;
+        b.vy=(38+Math.random()*50)*(Math.random()<.5?-1:1);
+      }
+      return;
+    }
+    if(npc)computer(s,step);
+    // Fixed substeps keep even the strongest shot below half a ball radius.
+    b.x+=b.vx*step;b.y+=b.vy*step;
+    b.vx*=1-.165*step;b.vy*=1-.165*step;
+    for(const r of s.rods){
+      if(Math.abs(r.x-b.x)>21)continue;
+      for(const y of r.men)touch(b,r,y+r.offset);
+    }
+    if(b.y<R||b.y>H-R){
+      b.y=clamp(b.y,R,H-R);b.vy=(b.y===R?1:-1)*Math.abs(b.vy)*.89;
+    }
+    if(Math.abs(b.y-H/2)>goal-R){
+      if(b.x<R||b.x>W-R){
+        b.x=clamp(b.x,R,W-R);b.vx=(b.x===R?1:-1)*Math.abs(b.vx)*.88;
+      }
+    }else if(b.x<0||b.x>W){
+      const point=b.x<0?1:0;
+      if(++s.score[point]===5){
+        s.winner=point+1;b.x=clamp(b.x,0,W);b.vx=b.vy=0;
+      }else restart(s,point+1);
+      return;
+    }
+    // Two stationary rows can trap a ball. Serve it again without a point.
+    const zone=Math.floor((b.x+17)/34);
+    if(s.zone!==zone){s.zone=zone;s.stuck=0;}
+    s.stuck+=step;s.slow=Math.hypot(b.vx,b.vy)<13?s.slow+step:0;
+    if(s.slow>.95||s.stuck>5)restart(s);
+  }
+
+  // Frames contain no names or executable commands. Repeated or reordered
+  // input cannot replay a kick, and a lost frame cannot lose a rod position.
+  const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+  const list=(a,n,min,max)=>Array.isArray(a)&&a.length===n&&a.every(v=>integer(v,min,max));
+  function send(m){
+    const {state:s}=m,n=++m.sent,b=s.ball;
+    if(m.mode==='host'){
+      m.send({t:'s',n,p:[b.x*10,b.y*10,b.vx,b.vy].map(round),
+        r:s.rods.map(r=>round(100*r.offset/r.limit)),k:s.rods.map(r=>round(1000*r.kick)),
+        a:s.score.slice(),d:round(s.delay*1000),w:s.winner});
+    }else{
+      const team=teams[1].map(i=>s.rods[i]);
+      m.send({t:'i',n,r:team.map(r=>round(r.aim)),k:team.map(r=>r.count)});
+    }
+  }
+  function receive(f){
+    const m=current;
+    if(!m||!f||!integer(f.n,m.seen+1,1e9))return;
+    const s=m.state;
+    if(m.mode==='host'){
+      if(f.t!=='i'||!list(f.r,4,-100,100)||!list(f.k,4,0,1e9))return;
+      teams[1].forEach((i,j)=>{
+        const r=s.rods[i];
+        r.aim=f.r[j];
+        if(f.k[j]>m.kicks[j]){strike(r);m.kicks[j]=f.k[j];}
+      });
+    }else if(m.mode==='guest'){
+      if(f.t!=='s'||!list(f.p,4,-4000,4000)||!list(f.r,8,-100,100)||
+         !list(f.k,8,0,400)||!list(f.a,2,0,5)||!integer(f.d,0,3000)||!integer(f.w,0,2))return;
+      const [x,y,vx,vy]=f.p;
+      if(x<0||x>W*10||y<0||y>H*10)return;
+      Object.assign(s.ball,{x:x/10,y:y/10,vx,vy});
+      if(f.a[0]>s.score[0])s.scorer=1;
+      if(f.a[1]>s.score[1])s.scorer=2;
+      if(!f.d)s.scorer=0;
+      s.score=f.a.slice();s.delay=f.d/1000;s.winner=f.w;
+      for(const [i,r] of s.rods.entries()){
+        if(r.side)continue; // local handles remain responsive between frames
+        r.aim=f.r[i];r.kick=f.k[i]/1000;
+      }
+      m.extrapolate=.11;
+    }else return;
+    m.seen=f.n;
+  }
+  function predict(m,dt){
+    const s=m.state,b=s.ball;
+    for(const r of s.rods)slide(r,dt,260);
+    // The guest only extrapolates the picture. Goal decisions always wait
+    // for the host, even if a late packet leaves the ball on the line.
+    const delta=Math.min(m.extrapolate,dt);
+    m.extrapolate-=delta;
+    b.x=clamp(b.x+b.vx*delta,0,W);b.y=clamp(b.y+b.vy*delta,R,H-R);
+  }
+  // Table art is drawn at its native pixel resolution. Only the rods,
+  // figures, ball, score beads and selection marker move each frame.
+  const ink='#202032',pearl='#fff9d8',brass='#f9c155';
+  const jerseys=[['#831e32','#d33136','#ff6f52'],['#091731','#182e63','#4571ae']];
+  const note='Joey and Chan over here · Oct 23 2003';
+  function pencil(a){
+    // One pencil stroke at a time, including the long tail on the y.
+    const pen={
+      J:'2070 5056381807',o:'543314061728465443',e:'056453231407284766',
+      y:'0415284653 6457291a0a',a:'532305173844 536758',n:'0307 15435368',
+      d:'70672807142354',C:'70602004172857',h:'2007 15335348',
+      v:'03172863',r:'1307 15143353',O:'501004173857706040',c:'5313072857',
+      t:'31460828 0353','2':'012050610757','3':'00603254672807',
+      '0':'3010041738577040','·':'1424'
+    };
+    let x=44;
+    const paths=Array.from(note,ch=>pen[ch]?.split(' '));
+    paths.forEach((strokes,i)=>{
+      const y=32+round(Math.sin(i*.59));
+      if(strokes)for(const points of strokes){
+        let prev;
+        for(let p=0;p<points.length;p+=2){
+          const v=parseInt(points[p+1],16),u=Number(points[p]);
+          const next=[x+u*.79-v*.09,y+v];
+          if(prev)a.line(...prev,...next,'#4b4951bc');
+          prev=next;
+        }
+      }
+      x+=strokes?7:4;
+    });
+    a.line(46,43,94,42,'#48434e67');a.line(94,42,106,43,'#48434e67');
+  }
+  function table(){
+    const c=Object.assign(document.createElement('canvas'),{width:324,height:228});
+    const a=FarmPlacesArt.kit(c),{box,r,line,e}=a;
+    // Ash frame and pale laminate, mitered corners and screw slots.
+    a.plank(0,0,324,228,['#3f2731','#5d3932','#774432']);
+    box(4,26,316,181,'#766b64',ink,'#cabbb1');
+    box(4,22,316,181,'#aaa8a0',ink,pearl);
+    box(7,24,310,176,'#d5d4c7','#7a7478','#fefdea');
+    r(9,25,306,2,'#eeeede');r(8,44,308,1,'#aba8a1');
+    for(const x of [13,311])for(const y of [30,195]){
+      e(x,y,3,3,'#fcf2d7');e(x,y-1,3,3,'#74737c');r(x-2,y-1,5,1,ink);
+    }
+    pencil(a);
+    box(X-3,Y-3,W+6,H+6,'#193733','#59505a','#f4eed7');
+    const chalk='#d9e9c6';
+    for(let x=0;x<8;x++)r(X+34*x,Y,34,H,x%2?'#3a885b':'#398359');
+    for(let i=0;i<1150;i++)r(X+FarmArt.noise(i,54)%W,Y+FarmArt.noise(81,i)%H,1,1,i%2?'#d5f38917':'#09223514');
+    const mid=X+W/2,cy=Y+H/2;
+    for(let i=0;i<180;i++){
+      const rad=i*Math.PI/90;
+      r(mid+Math.cos(rad)*25,cy+Math.sin(rad)*25,1,1,chalk);
+    }
+    r(mid,Y+3,1,H-6,chalk);e(mid,cy,2,2,chalk);
+    for(const y of [Y+3,Y+H-4])r(X+3,y,W-6,1,chalk);
+    for(const [x,sign] of [[X,1],[X+W,-1]]){
+      const left=(n)=>sign===1?x:x-n;
+      r(x+3*sign,Y+3,1,H-6,chalk);
+      for(const [w,h] of [[40,46],[13,32]]){
+        r(x+sign*w,cy-h,1,h*2,chalk);
+        for(const y of [cy-h,cy+h])r(left(w)+sign*3,y,w-3,1,chalk);
+      }
+      e(x+29*sign,cy,2,2,chalk);
+      for(const [y,dy] of [[Y,1],[Y+H,-1]])for(let i=0;i<16;i++){
+        const t=i*Math.PI/30;
+        r(x+sign*(3+Math.cos(t)*9),y+dy*(3+Math.sin(t)*9),1,1,chalk);
+      }
+      const net=x+(sign===1?-14:0);
+      box(net,cy-goal-2,14,2*goal+4,'#182734',ink);
+      for(let y=cy-goal+3;y<cy+goal;y+=5)r(net+1,y,12,1,'#475a61');
+      for(let u=net+3;u<net+14;u+=5)r(u,cy-goal,1,2*goal,'#475a61');
+      for(const y of [cy-goal,cy+goal])box(net-1,y-2,17,4,pearl,ink);
+    }
+    r(X,Y,W,5,'#16232c2e');r(X,Y,4,H,'#16232c2e');
+    for(let i=0;i<8;i++)for(const y of [Y-4,Y+H-1]){
+      const x=X+17+34*i;
+      box(x-5,y,11,6,'#706d71',ink,'#c6cbd0');
+    }
+    return c;
+  }
+  function paint(m){
+    const {art:a,ctx:d,state:s}=m,{r,e,box,line}=a;
+    d.drawImage(m.board,0,0);
+    for(const rod of s.rods){
+      const {side,dir}=rod,x=X+rod.x,palette=jerseys[side],grip=side?3:201;
+      const selected=rod===m.selected;
+      // Slide the grip a little with each move. The actual travel is shown
+      // by the row of players, including the washers at the rail.
+      const at=grip+round(rod.offset/rod.limit*3);
+      r(x-2,Y,5,H,'#0f36294d');r(x+2,Y+1,3,H-3,'#1024304d');
+      r(x-1,Y-2,3,H+4,'#454352');r(x-1,Y-2,2,H+4,'#9eaaac');
+      r(x,Y-2,1,H+4,'#faf8e8');
+      if(side)r(x-1,at+19,3,6,'#8b8585');else r(x-1,Y+4+H,3,at-196,'#8b8585');
+      box(x-5,at,11,23,'#99512d',selected?brass:ink,'#ed9a4d');
+      r(x-3,at+3,2,18,'#e79544');r(x+2,at+2,2,19,'#703a26');
+      for(const y of [at+3,at+17])r(x-4,y,9,2,'#4d2c24');
+      r(x-4,at+10,9,4,palette[1]);r(x-4,at+10,9,1,palette[2]);
+      if(selected){
+        const y=side?Y+5:Y+H-6;
+        a.f([[x-5,y],[x+5,y],[x,y-dir*5]],brass);
+        r(x-5,at+5,1,12,pearl);
+      }
+      for(const men of rod.men){
+        const y=round(men+rod.offset+Y),u=round(swing(rod)),toe=x+u,head=x-round(u*.5);
+        e(x+2,y+4,7,5,'#14352f80');
+        if(selected)e(x,y,9,9,'#ffe77757');
+        box(x-4,y-6,9,13,palette[0],ink,palette[2]);
+        if(u)line(x-2,y-2,toe-2,y-2,palette[1],5);
+        box(toe-2,y-3,5,7,palette[0],ink,palette[1]);
+        box(x-5,y-4,11,9,palette[1],ink,palette[2]);
+        r(x-4,y+3,9,1,palette[0]);r(x+dir*3,y-3,1,7,palette[2]);
+        e(head,y,4,4,ink);e(head,y-1,3,3,palette[1]);
+        r(head-2,y-3,3,1,palette[2]);r(head-2,y-2,1,2,pearl);
+      }
+    }
+    const {x,y}=s.ball;
+    e(X+x+1,Y+y+2,5,5,'#161d3280');e(X+x,Y+y,5,5,ink);e(X+x,Y+y,4,4,'#efc781');
+    e(X+x,Y+y-1,4,3,'#fff9da');r(X+x-2,Y+y-3,3,2,'#fff');
+    r(X+x+1,Y+y+1,2,2,'#eb9d45');
+  }
+
+  function select(m,r){
+    m.selected=r;
+    for(const b of m.root.querySelectorAll('[data-rod]'))
+      b.setAttribute('aria-pressed',String(Number(b.dataset.rod)===m.state.rods.indexOf(r)));
+  }
+  function clear(m){
+    m.drags.clear();m.press.clear();
+  }
+  function controls(m){
+    const {root,canvas,state:s}=m,own=teams[m.side].map(i=>s.rods[i]).sort((a,b)=>a.x-b.x);
+    const point=e=>{
+      const rect=canvas.getBoundingClientRect();
+      return {x:(e.clientX-rect.left)/rect.width*canvas.width-X,y:(e.clientY-rect.top)/rect.height*canvas.height-Y};
+    };
+    canvas.onpointerdown=e=>{
+      if(s.winner||e.button!==0)return;
+      const {x,y}=point(e);
+      const rod=own.reduce((near,r)=>Math.abs(x-r.x)<Math.abs(x-near.x)?r:near);
+      if(Array.from(m.drags.values()).some(t=>t.rod===rod))return;
+      e.preventDefault();canvas.setPointerCapture(e.pointerId);
+      select(m,rod);
+      if(y>0&&y<H)rod.aim=aim(rod,y);
+      m.drags.set(e.pointerId,{rod,y,start:rod.aim});
+      canvas.focus({preventScroll:true});
+    };
+    canvas.onpointermove=e=>{
+      const drag=m.drags.get(e.pointerId);
+      if(!drag)return;
+      const {rod,y,start}=drag;
+      rod.aim=clamp(start+100*(point(e).y-y)/rod.limit,-100,100);
+    };
+    canvas.onpointerup=e=>{
+      const drag=m.drags.get(e.pointerId);
+      if(drag)strike(drag.rod);
+      m.drags.delete(e.pointerId);
+    };
+    canvas.onlostpointercapture=canvas.onpointercancel=e=>m.drags.delete(e.pointerId);
+    for(const b of root.querySelectorAll('[data-rod]')){
+      b.onclick=()=>select(m,s.rods[Number(b.dataset.rod)]);
+    }
+    // A quick tap moves one notch. Keep holding for continuous motion.
+    function nudge(key,sign){
+      m.selected.aim=clamp(m.selected.aim+sign*20,-100,100);
+      m.press.set(key,sign);
+    }
+    for(const b of root.querySelectorAll('[data-slide]')){
+      const dir=Number(b.dataset.slide);
+      b.onpointerdown=e=>{
+        if(e.button!==0)return;
+        b.setPointerCapture(e.pointerId);nudge(e.pointerId,dir);
+      };
+      b.onpointerup=b.onlostpointercapture=b.onpointercancel=e=>m.press.delete(e.pointerId);
+      b.onclick=e=>{if(!e.detail)m.selected.aim=clamp(m.selected.aim+dir*20,-100,100);};
+    }
+    const kick=root.querySelector('[data-foos=kick]');
+    kick.onpointerdown=e=>{if(!e.button)strike(m.selected);};
+    kick.onclick=e=>{if(!e.detail)strike(m.selected);};
+    function key(e){
+      if(!root.isConnected||e.altKey||e.ctrlKey||e.metaKey||s.winner)return;
+      const k=e.key.toLowerCase(),index=own.indexOf(m.selected);
+      if(k===' '&&e.target.closest?.('button')&&e.target.matches('.close,[data-foos=exit]'))return;
+      if(!['1','2','3','4','arrowleft','arrowright','arrowup','arrowdown','w','s',' '].includes(k))return;
+      e.preventDefault();e.stopPropagation();
+      if(e.type==='keyup'){m.press.delete(k);return;}
+      if(e.repeat)return;
+      if(k===' ')strike(m.selected);
+      else if(k==='arrowleft'||k==='arrowright')select(m,own[(index+(k==='arrowleft'?3:1))%4]);
+      else if(Number(k))select(m,own[Number(k)-1]);
+      else nudge(k,k==='arrowup'||k==='w'?-1:1);
+    }
+    const signal=m.abort.signal;
+    for(const type of ['keydown','keyup'])window.addEventListener(type,key,{capture:true,signal});
+    window.addEventListener('blur',()=>clear(m),{signal});
+    document.addEventListener('visibilitychange',()=>{clear(m);m.last=performance.now();},{signal});
+    modal.addEventListener('close',()=>{if(!modal.open)leave(m);},{signal});
+    root.querySelector('[data-foos=exit]').onclick=()=>leave(m);
+    root.querySelector('[data-foos=again]').onclick=()=>open(m.options);
+    select(m,s.rods[teams[m.side][2]]);
+  }
+  function status(m){
+    const {state:s,root}=m;
+    const mark=s.score.join('/')+'-'+(s.delay>0)+'-'+s.winner+'-'+(m.seen===0);
+    if(m.mark===mark)return;
+    m.mark=mark;
+    for(let i=0;i<2;i++){
+      root.querySelector('[data-goals="'+i+'"]').textContent=s.score[i];
+      root.querySelector('[data-beads="'+i+'"]').style.setProperty('--points',s.score[i]);
+    }
+    const line=root.querySelector('[role=status]');
+    if(s.winner){
+      line.textContent=m.side+1===s.winner?'You win!':(s.winner===1?'Red':'Blue')+' wins!';
+      root.querySelector('.foos-play').hidden=true;
+      root.querySelector('.foos-end').hidden=false;
+      root.querySelector('[data-foos=again]').hidden=m.mode!=='npc';
+    }else if(m.mode==='guest'&&!m.seen)line.textContent='Waiting for the serve…';
+    else if(s.delay>0&&s.scorer)line.textContent=(s.scorer===1?'Red':'Blue')+' scores!';
+    else line.textContent='First to 5';
+  }
+  function frame(m,now){
+    if(current!==m)return;
+    if(!m.root.isConnected||!modal.open)return leave(m);
+    const dt=clamp((now-m.last)/1000,0,.08),s=m.state;
+    m.last=now;
+    if(!s.winner){
+      for(const dir of m.press.values())m.selected.aim=clamp(m.selected.aim+dir*dt*230,-100,100);
+      if(m.mode==='guest')predict(m,dt);
+      else{
+        m.accum+=dt;
+        while(m.accum>=step){simulate(s,m.mode==='npc');m.accum-=step;}
+      }
+    }
+    if(m.mode!=='npc'&&now-m.lastSend>=(s.winner&&m.sentResult?500:84)){
+      m.lastSend=now;send(m);m.sentResult=!!s.winner;
+    }
+    if(!m.finalDrawn){
+      status(m);paint(m);
+      m.finalDrawn=!!s.winner;
+    }
+    m.frame=requestAnimationFrame(t=>frame(m,t));
+  }
+  function close(){
+    const m=current;
+    if(!m)return;
+    current=null;
+    m.abort.abort();cancelAnimationFrame(m.frame);
+    if(m.root.isConnected&&modal.open)closeModal();
+  }
+  function leave(m){
+    if(current!==m)return;
+    close();m.onExit();
+  }
+  function open(options={}){
+    const {mode='npc',opponent='Computer',send=()=>{},onExit=()=>{}}=options;
+    close();
+    const side=mode==='guest'?1:0;
+    const board=table();
+    const labels=side?[opponent,'You']:['You',opponent];
+    const score=i=>'<div class="foos-team"><span>'+esc(labels[i])+'</span><i data-beads="'+i+'"></i><b data-goals="'+i+'">0</b></div>';
+    const rows=teams[side].map((i,j)=>'<button type="button" data-rod="'+i+'" aria-label="'+roles[j]+' rod">'+roles[j]+'</button>');
+    if(side)rows.reverse();
+    showModal('Foosball','foosball',
+      '<section class="foos" data-side="'+side+'"><div class="foos-score">'+score(0)+'<strong role="status"></strong>'+score(1)+'</div>'+
+      '<canvas width="'+board.width+'" height="'+board.height+'" tabindex="0" aria-label="Foosball table. Pencil on the rail reads '+note+'. Choose a rod with 1 to 4. Move with Up and Down. Space kicks."></canvas>'+
+      '<div class="foos-play"><div class="foos-rods">'+rows.join('')+'</div>'+
+      '<div class="foos-controls"><button type="button" data-slide="-1" aria-label="Move rod up">▲</button>'+
+      '<button type="button" data-foos="kick">Kick '+(side?'←':'→')+'</button>'+
+      '<button type="button" data-slide="1" aria-label="Move rod down">▼</button></div>'+
+      '<p>Drag a '+(side?'blue':'red')+' rod. Lift to kick.</p></div>'+
+      '<div class="foos-end" hidden><button type="button" data-foos="again">Play again</button>'+
+      '<button type="button" data-foos="exit">Leave table</button></div></section>',()=>{});
+    modal.scrollTop=0;
+    const root=modal.querySelector('.foos'),canvas=root.querySelector('canvas');
+    const m=current={root,canvas,board,ctx:canvas.getContext('2d'),art:FarmPlacesArt.kit(canvas),
+      state:match(),mode,side,send,onExit,options,abort:new AbortController(),
+      drags:new Map(),press:new Map(),sent:0,seen:0,kicks:[0,0,0,0],lastSend:-Infinity,
+      accum:0,extrapolate:0,last:performance.now()};
+    controls(m);canvas.focus({preventScroll:true});
+    frame(m,m.last);
+  }
+  return {open,receive,close,active:()=>!!current};
+})();
+
+;
+/* farm-foosball.js */
+/* The physical table in Pine Valley. The invitation ID only locates a match.
+   The current installation has to own the invited seat before it can travel. */
+'use strict';
+window.FarmFoosball=(()=>{
+  const {show,text,fine}=FarmPage,place='food-pine-valley';
+  const game=()=>window.FarmFoosballGame;
+  const title=k=>FarmLife.names[k]||'A player';
+  const valid=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
+  const nearby=p=>p?.place===place&&Math.hypot(p.x-36,p.y-220)<=32;
+  const request=(op,fields)=>FarmTogether.foosball(op,fields);
+  const quit=['Leave',()=>closeModal,'leave'];
+  const rail='<div class="foosball-rail"><span>Joey and Chan over here · Oct 23 2003</span></div>';
+  const cancelled='Sorry, they walked away. Maybe next time.';
+  let current=null,joining='',pendingTap='',busy=false,serial=0,activeId='',lastNotice='',timer;
+  let lastFrame=0,lastPacket=0,wsAt=0,sending=false;
+  const ended=new Set();
+  function remember(id){
+    ended.add(id);
+    if(ended.size>24)ended.delete(ended.values().next().value);
+  }
+  const mine=()=>current?.host===FarmLife.role;
+  const peer=()=>mine()?current.guest:current.host;
+  const button=()=>document.getElementById('foosball-invite');
+  function notify(id,kind){
+    try{
+      const native=window.AncestralFoosball;
+      if(native?.enabled())native.notify(id,kind);
+      if(kind==='clear'&&navigator.serviceWorker)
+        navigator.serviceWorker.getRegistration().then(async reg=>{
+          if(reg?.getNotifications)for(const n of await reg.getNotifications({tag:'foosball'}))
+            if(n.data?.id===id)n.close();
+        }).catch(()=>{});
+    }catch{}
+  }
+  function banner(m){
+    const {id}=m;
+    if(button()?.dataset.match===id)return;
+    button()?.remove();
+    const stage=document.querySelector('#farm-game .farm-stage');
+    if(!stage)return;
+    const b=document.createElement('button');
+    b.type='button';b.id='foosball-invite';b.dataset.match=id;
+    b.textContent=(m.name||title(m.host))+' invited you to play foosball';
+    const detail=document.createElement('small');
+    detail.textContent='Play now · Pine Valley Library';
+    b.append(detail);b.onclick=()=>openInvite(id);stage.append(b);
+  }
+  function status(message){
+    const hint=modal.open&&modal.querySelector('.foosball-info');
+    if(hint)hint.textContent=message;
+    else if(FarmGame.isOpen())FarmGame.note(message,5);
+  }
+  function page(label,body,actions){
+    return show(label,body+'<small role="status" class="foosball-info"></small>',actions,'foosball-lobby');
+  }
+  const alerts=['Phone notifications',()=>settings(),'foos-alerts'];
+  function table(){
+    if(current?.stage==='pending')return inbox();
+    page('Foosball',rail+text('Pick a side of the table. First to five goals wins.'),[
+      ['Play a stranger',()=>{
+        const names=['Sam','Ari','Kit','Leslie','Jules'];
+        game().open({mode:'npc',opponent:names[Math.floor(Math.random()*names.length)],send:()=>{},onExit:()=>{}});
+      },'foos-npc'],['Invite a player',players,'foos-invite'],FarmTogether.active()&&alerts]);
+  }
+  function players(){
+    const roles=FarmTogether.members(),here=k=>nearby(FarmTogether.pose(k));
+    if(!roles.length)return page('Invite a player',text('Connect with someone in family play to invite them here.'),[
+      ['Invite to Ancestral',()=>FarmInvites.picker(),'foos-family'],['Back',table,'foos-table']]);
+    roles.sort((a,b)=>Number(here(b))-Number(here(a))||title(a).localeCompare(title(b)));
+    page('Play with someone',fine('They can join you here from anywhere. Phone alerts need to be on for that player.'),
+      [...roles.map(k=>[title(k),()=>invite(k),'foos-player-'+k,here(k)?'At the table':FarmTogether.pose(k)?'Playing now':'Away']),
+        ['Back',table,'foos-table']]);
+  }
+  function inbox(){
+    if(current?.stage==='pending'){
+      const {id}=current;
+      if(mine())return page('Waiting for '+title(peer()),rail+
+        text('You can close this and stay beside the table. Walking away cancels the invitation.'),[
+          ['Wait here',closeModal,'foos-wait'],['Cancel invitation',()=>leave(id),'foos-cancel']]);
+      return page('Foosball at Pine Valley',text((current.name||title(peer()))+' invited you to play.'),[
+        ['Join at the table',()=>openInvite(id),'foos-join'],['Decline',()=>leave(id),'foos-decline'],alerts]);
+    }
+    const here=nearby(FarmGame.presence());
+    page('Foosball',text('At Pine Valley Library in Wilmington, go left past the blue shelf. Look below the green chairs.'),[
+      here?['Play foosball',table,'foos-table']:FarmSpaceTime.allowed()&&['Go to the table',()=>{
+        FarmFollow.end();FarmGame.visitPlace(place,'foosball');table();
+      },'foos-go'],alerts,quit]);
+  }
+  async function invite(other){
+    if(busy)return;
+    if(!nearby(FarmGame.presence()))return status('Stand beside the foosball table to invite someone.');
+    const ticket=serial;busy=true;status('Inviting '+title(other)+'…');
+    try{
+      const {foos}=await request('invite',{other});
+      if(ticket!==serial)return;
+      if(!foos?.id)throw Error('Couldn’t start this invitation.');
+      busy=false;sync(foos);
+      if(!nearby(FarmGame.presence()))return leave(foos.id);
+      if(modal.open&&modal.dataset.kind==='life-foosball-lobby')inbox();
+    }catch(e){if(serial===ticket)status(e.message);}
+    finally{if(serial===ticket)busy=false;}
+  }
+  function stop(){
+    clearInterval(timer);timer=null;
+    if(activeId){activeId='';game().close();}
+    button()?.remove();
+  }
+  function leave(id,walked=false){
+    if(!id||current?.id!==id)return;
+    const decline=!mine()&&current.stage==='pending';
+    remember(id);current=null;stop();notify(id,'clear');
+    if(modal.open&&modal.dataset.kind==='life-foosball-lobby')closeModal();
+    request(decline?'decline':'leave',{match:id}).catch(()=>{}).finally(()=>FarmTogether.flush());
+    if(walked)status('You left the table. Invitation cancelled.');
+  }
+  function move(p){
+    if(current&&mine()&&!nearby(p)&&!busy)leave(current.id,true);
+  }
+  function away(){
+    if(activeId||mine())stop();
+  }
+  function reset(){
+    serial++;stop();busy=false;current=null;pendingTap=joining=lastNotice='';
+    ended.clear();clearAlerts();
+  }
+  // The app may still be starting or resuming its authenticated session.
+  // Wait for an actual sync, then revalidate on the server before travelling.
+  function openInvite(id){
+    if(!valid(id)||activeId===id||joining===id)return;
+    pendingTap=id;
+    if(!FarmTogether.active())return;
+    if(current?.id===id&&current.guest===FarmLife.role&&current.stage==='pending')return accept(id);
+    FarmTogether.flush();
+  }
+  function travel(p){
+    if(!nearby(p))throw Error('The table is empty now.');
+    FarmFollow.end('',false);
+    if(FarmTowns.guiding)FarmTowns.guide('');
+    const age=[3,5,8,15].includes(p.age)?p.age:3;
+    const year=Math.floor(p.day/10000)-age+3,month=Math.floor(p.day/100)%100;
+    const date=new Date(Date.UTC(year,month-1,p.day%100));
+    if(FarmYears.age()!==age){FarmDay.rememberVisit();FarmLife.set('age',age);}
+    FarmDay.restoreClock(p.preview?{previewDate:date.toISOString().slice(0,10),preview:p.minutes,ticking:!!p.ticking}:
+      {previewDate:null,preview:null});
+    FarmGame.visitPlace(place,'foosball');
+    if(!nearby(FarmGame.presence()))throw Error('Couldn’t reach the table.');
+  }
+  async function accept(id){
+    if(joining||busy)return;
+    const ticket=serial;
+    pendingTap='';joining=id;busy=true;
+    try{
+      const {foos}=await request('accept',{match:id});
+      if(ticket!==serial)return;
+      if(foos?.id!==id||foos.guest!==FarmLife.role||foos.stage!=='playing')throw Error(cancelled);
+      travel(foos.position);
+      notify(id,'clear');busy=false;sync(foos);FarmTogether.flush();
+    }catch(e){
+      if(ticket!==serial)return;
+      if(e.code===409||e.code===410){button()?.remove();notify(id,'clear');}
+      status(e.message||cancelled);FarmTogether.flush();
+    }finally{if(serial===ticket){joining='';busy=false;}}
+  }
+  function sync(m){
+    if(busy||document.hidden||!FarmTogether.active())return;
+    const me=FarmLife.role;
+    if(m&&(!valid(m.id)||m.guest!==me&&m.host!==me||ended.has(m.id)))m=null;
+    const previous=current;
+    if(previous&&previous.id!==m?.id){
+      stop();notify(previous.id,'clear');
+      if(modal.open&&modal.dataset.kind==='life-foosball-lobby')closeModal();
+      if(previous.stage==='playing')status('The match ended.');
+      else if(previous.host===me)status('The invitation ended.');
+    }
+    current=m;
+    if(pendingTap&&pendingTap!==m?.id){notify(pendingTap,'clear');pendingTap='';status('That invitation has ended.');}
+    if(!m)return;
+    if(m.stage==='cancelled'){
+      pendingTap='';current=null;stop();remember(m.id);
+      if(m.guest===me){notify(m.id,'cancel');status(cancelled);}
+      return;
+    }
+    if(m.stage==='pending'){
+      if(!mine()){
+        if(pendingTap===m.id)return accept(m.id);
+        if(lastNotice!==m.id){lastNotice=m.id;notify(m.id,'invite');}
+        banner(m);
+      }
+      return;
+    }
+    if(m.stage!=='playing'||activeId===m.id)return;
+    if(!nearby(FarmGame.presence()))return leave(m.id);
+    pendingTap='';button()?.remove();start(m);
+  }
+  // Use the existing authenticated motion socket. Fall back to one in-flight
+  // HTTP frame at a time, dropping intermediate frames on slow connections.
+  function receive({id,frame},socket=true){
+    if(!activeId||id!==activeId||frame?.t!==(mine()?'i':'s')||
+       !Number.isSafeInteger(frame.n)||frame.n<=lastFrame)return;
+    lastFrame=frame.n;lastPacket=performance.now();if(socket)wsAt=lastPacket;
+    game().receive(frame);
+  }
+  async function send(id,frame){
+    if(!activeId||activeId!==id)return;
+    if(FarmMotion.foosball(id,peer(),frame)&&performance.now()-wsAt<1400)return;
+    if(sending)return;
+    sending=true;
+    try{
+      const response=await request('frame',{match:id,frame});
+      if(response.frame)receive({id,frame:response.frame},false);
+    }catch(e){if([403,409,410].includes(e.code)&&activeId===id)FarmTogether.flush();}
+    finally{sending=false;}
+  }
+  function start(m){
+    const id=activeId=m.id;
+    lastFrame=0;lastPacket=wsAt=performance.now();sending=false;
+    game().open({mode:mine()?'host':'guest',opponent:title(peer()),send:frame=>send(id,frame),onExit:()=>leave(id)});
+    timer=setInterval(()=>{
+      if(id!==activeId)return;
+      if(performance.now()-lastPacket>14000){leave(id);status('Lost the other player. The table is free again.');}
+    },1000);
+  }
+  const cacheName='ancestral-foosball-push';
+  const marker=reg=>new URL('./foosball-bell',reg.scope).href;
+  const native=()=>window.AncestralFoosball;
+  const web=()=>!!(navigator.serviceWorker&&window.PushManager&&window.Notification&&window.caches);
+  async function hasBell(){
+    if(!web())return false;
+    try{
+      const reg=await navigator.serviceWorker.getRegistration();
+      return !!(reg&&await (await caches.open(cacheName)).match(marker(reg)));
+    }catch{return false;}
+  }
+  async function clearAlerts(){
+    try{
+      if(native()){FarmTogether.foosballAlerts(false);return;}
+      if(!web())return;
+      const reg=await navigator.serviceWorker.getRegistration();
+      if(!reg)return;
+      const cache=await caches.open(cacheName);
+      await cache.delete(marker(reg));
+      await cache.delete(new URL('./foosball-last',reg.scope).href);
+      if(reg.getNotifications)for(const n of await reg.getNotifications({tag:'foosball'}))n.close();
+    }catch{}
+  }
+  async function settings(){
+    if(!FarmTogether.active())return status('Connect to family play first.');
+    const root=page('Foosball notifications',text('Get an alert when someone invites you and another if they walk away.'),[quit]);
+    const enabled=native()?native().enabled():await hasBell()&&Notification.permission==='granted';
+    if(!root.isConnected)return;
+    const hint=native()?'Your phone schedules background checks. For immediate alerts when the app is closed, enable notifications in the installed web app too.':
+      !web()?'Open the browser edition. On iPhone, add it to your Home Screen and open it there.':
+        'Tap an invitation to join at the table. You can turn these alerts off here.';
+    page('Foosball notifications',text(enabled?'Phone alerts are on.':'Phone alerts are off.')+fine(hint),[
+      (native()||web())&&[enabled?'Turn off alerts':'Notify my phone',()=>toggle(!enabled),'foos-bell'],
+      ['Back',inbox,'foos-back']]);
+  }
+  async function toggle(enable){
+    const ticket=serial;
+    try{
+      if(native()){
+        FarmTogether.foosballAlerts(enable);
+        if(!enable)settings();
+        return;
+      }
+      if(!enable){
+        await request('bell',{endpoint:null});
+        await clearAlerts();settings();return;
+      }
+      if(await Notification.requestPermission()!=='granted')throw Error('Allow notifications in your browser settings.');
+      const reg=await navigator.serviceWorker.ready;
+      let sub=await reg.pushManager.getSubscription();
+      if(!sub){
+        const {public:key}=await request('bell-key');
+        const bytes=Uint8Array.from(atob(key.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0));
+        sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
+      }
+      if(ticket!==serial)return;
+      const publicKey=btoa(String.fromCharCode(...new Uint8Array(sub.options.applicationServerKey)))
+        .replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+      const {alertKey}=await request('bell',{endpoint:sub.endpoint,public:publicKey});
+      if(ticket!==serial||!/^[a-f0-9]{64}$/.test(alertKey))throw Error('Couldn’t register alerts.');
+      // This service worker can check an invitation but cannot play as anyone.
+      const family=FarmTogether.familyActive(),id=family?'0'.repeat(32):FarmTogether.worldId();
+      const cache=await caches.open(cacheName);
+      await cache.put(marker(reg),new Response(JSON.stringify({id,family,key:alertKey})));
+      if(ticket!==serial){await clearAlerts();return;}
+      settings();
+    }catch(e){status(e.message||'Check notification settings.');}
+  }
+  window.addEventListener('ancestral-foosball-change',()=>{
+    if(modal.open&&modal.querySelector('[data-choice=foos-bell]'))settings();
+  });
+  navigator.serviceWorker?.addEventListener('message',e=>{
+    if(e.data?.type==='foosball-open')openInvite(e.data.id);
+  });
+  function deepLink(){
+    const match=location.hash.match(/^#foosball=([a-f0-9]{32})$/);
+    if(!match)return;
+    history.replaceState(null,'',location.pathname+location.search);
+    openInvite(match[1]);
+  }
+  window.addEventListener('hashchange',deepLink);
+  // Clear the fragment before the sign-in and family auto-resume load handlers.
+  deepLink();
+  return {table,inbox,openInvite,sync,move,receive,reset,away,hasBell};
 })();
 
 ;
@@ -170479,6 +171327,10 @@ window.FarmSpaceTime=(()=>{
         add(city,'road-'+id,'Crossroads',()=>FarmTowns.walk(id),'junction roads');
       }
     }
+    add(entries.get('wilmington'),'pine-foosball','Foosball',()=>{
+      FarmGame.visitPlace('food-pine-valley','foosball');
+      FarmFoosball.table();
+    },'Pine Valley table soccer table football');
     const london=entries.get('london');
     const city=add(london,'square-mile','City of London',()=>FarmLondon.travel('city'),'financial district square mile','city');
     for(const s of FarmLondon.nodes){
@@ -172632,7 +173484,7 @@ window.FarmMail=(()=>{
     // the porch subscription if the old marker survived a channel switch.
     const key=stored==='on'?(await api('mail-key',{},device)).public:stored;
     if(device!==read(deviceSlot))return;
-    if(matches(sub,pushKey(key)))await sub.unsubscribe();
+    if(matches(sub,pushKey(key))&&!await FarmFoosball.hasBell())await sub.unsubscribe();
     await cache.delete(marker(reg));
   }
   const alertsEnabled=()=>bridge?bridge.enabled():box?.bell&&Notification.permission==='granted';
@@ -172657,10 +173509,11 @@ window.FarmMail=(()=>{
       if(!current())return;
       if(enabled){
         await api('mail-bell',{endpoint:null,mailbox},device);
-        if(ours&&current())await old.unsubscribe();
+        if(ours&&current()&&!await FarmFoosball.hasBell())await old.unsubscribe();
         if(current())await cache.delete(marker(reg));
       }else{
         if(old&&!ours){
+          if(await FarmFoosball.hasBell())throw Error('Turn off foosball alerts in Messages before changing the browser notification channel.');
           if(!confirm('Replace the porch bell on this browser with mailbox notifications?'))return;
           await old.unsubscribe();
         }

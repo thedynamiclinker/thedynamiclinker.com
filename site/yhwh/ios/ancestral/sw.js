@@ -1,11 +1,11 @@
 // Scope every cache entry to this copy of the installed homestead.
 const scope = self.registration.scope;
 const prefix = 'ancestral-home:' + new URL(scope).pathname + ':';
-const cacheName = prefix + '65e276a6fc818ef1aef4';
+const cacheName = prefix + 'edf9cad44bf8966b8e1c';
 // The static host redirects index.html to its directory. Precache the final
 // navigation URL so the offline browser receives a non-redirected response.
 const files = new Set(["abc-english.js", "abc-mandarin.js", "app.js", "apple-touch-icon.png", "art/agent.png", "art/avatar0.png", "art/avatar1.png", "art/avatar10.png", "art/avatar11.png", "art/avatar12.png", "art/avatar13.png", "art/avatar14.png", "art/avatar15.png", "art/avatar2.png", "art/avatar3.png", "art/avatar4.png", "art/avatar5.png", "art/avatar6.png", "art/avatar7.png", "art/avatar8.png", "art/avatar9.png", "art/book.png", "art/coin.png", "art/gear.png", "art/github.png", "art/githublabel.png", "art/green-grain.png", "art/heart-empty.png", "art/heart-full.png", "art/heart-harvest.png", "art/heart-shared.png", "art/home.png", "art/homestead.png", "art/howse.png", "art/icon0.png", "art/icon1.png", "art/icon10.png", "art/icon11.png", "art/icon2.png", "art/icon3.png", "art/icon4.png", "art/icon5.png", "art/icon6.png", "art/icon7.png", "art/icon8.png", "art/icon9.png", "art/kin.png", "art/lock.png", "art/london-visitors.png", "art/megastore.png", "art/message.png", "art/paper-grain.png", "art/pet-angora.png", "art/pet-black.png", "art/pet-dutch.png", "art/pet-golden-retriever.png", "art/pet-holland-lop.png", "art/pet-jack-russell.png", "art/pet-orange-tabby.png", "art/pet-pomeranian.png", "art/pet-walk.png", "art/pet-white.png", "art/seed.png", "art/task.png", "art/we-abc.png", "art/we-babel.png", "art/we-bricks.png", "art/we-creation.png", "art/we-flood.png", "art/we-genesis.png", "art/we-math.png", "art/we-one.png", "art/we-samuel.png", "art/we-sea.png", "art/we-shell.png", "art/we-sources.png", "art/we-sudocode.png", "art/we-terror.png", "art/we-two.png", "art/we-zero-and-one.png", "art/wood-grain.png", "browser-bridge.js", "fonts/Ancestral-Han.woff", "fonts/Ancestral-Practice.woff", "fonts/Ancestral-Telugu.woff", "fonts/Jersey10-Regular.ttf", "fonts/OFL-Ancestral-Scripts.txt", "fonts/OFL.txt", "handoff.css", "homestead.css", "homestead.js", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest"].map(path => path === 'index.html' ? scope : new URL(path, scope).href));
-const integrity = {"abc-english.js": "sha256-cm8DMawHEGkcRxWvxI4ny/VLGB8aSWWyEuJZvEhBmxo=", "abc-mandarin.js": "sha256-TQ62zSJFRrbUfNEgqD1Pz/oI0noX8KJ/K1f+6QgeFIo=", "app.js": "sha256-SLYx4gvgFMctH0cecDLfV3Wasc4KZ0GZtYspM63e4k0=", "browser-bridge.js": "sha256-WvinEbrZymfMjn7VSAlP4EjJHj6cl6cEIYS+Vd1gxDo=", "handoff.css": "sha256-1V6i8zl5Z1Deb/tyVG10PdYupkqMxzNRQe/W8IaYwPw=", "homestead.css": "sha256-CiO8Q7G0KyB5eS+3Un6KQBQW7eJ/4DB4FvwURXL8P3c=", "homestead.js": "sha256-KP91pE+9YzexckWMWTgjtIbgdifXxvUzTEG4/s55TXM="};
+const integrity = {"abc-english.js": "sha256-cm8DMawHEGkcRxWvxI4ny/VLGB8aSWWyEuJZvEhBmxo=", "abc-mandarin.js": "sha256-TQ62zSJFRrbUfNEgqD1Pz/oI0noX8KJ/K1f+6QgeFIo=", "app.js": "sha256-SLYx4gvgFMctH0cecDLfV3Wasc4KZ0GZtYspM63e4k0=", "browser-bridge.js": "sha256-WvinEbrZymfMjn7VSAlP4EjJHj6cl6cEIYS+Vd1gxDo=", "handoff.css": "sha256-1V6i8zl5Z1Deb/tyVG10PdYupkqMxzNRQe/W8IaYwPw=", "homestead.css": "sha256-8qvi2Wx7hkkzsVPzhisavOUXaQRdIXUNHtYdKp+JhpU=", "homestead.js": "sha256-zkHYzfb1kDZtRql10TITExUA6fnCGKSN+mnmfOfU9tc="};
 const indexPath = new URL('index.html', scope).pathname;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -14,7 +14,7 @@ self.addEventListener('install', event => {
     await cache.addAll([...files].map(url => new Request(url, {cache:'reload', credentials:'omit',
       integrity:integrity[url.slice(scope.length)] || ''})));
     const page = await cache.match(scope);
-    if (!page || !(await page.text()).includes('<meta name="ancestral-build" content="65e276a6fc818ef1aef4">')) {
+    if (!page || !(await page.text()).includes('<meta name="ancestral-build" content="edf9cad44bf8966b8e1c">')) {
       await caches.delete(cacheName);
       throw Error('The page and scripts belong to different releases.');
     }
@@ -47,18 +47,67 @@ self.addEventListener('fetch', event => {
   event.respondWith(caches.open(cacheName).then(async cache => (await cache.match(url.href)) || fetch(event.request)));
 });
 
-// No text from the household is sent to a notification provider or lock screen.
-self.addEventListener('push',event=>event.waitUntil((async()=>{
+// A push is only a wake-up. Ask the same origin for this subscription's
+// invitation using its scoped, revocable read key. Never show a sender's
+// name or a household message on the lock screen.
+const gameMarker=new URL('./foosball-bell',scope).href;
+const gameReceipt=new URL('./foosball-last',scope).href;
+const inviteId=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
+const gameCache=()=>caches.open('ancestral-foosball-push');
+const icon=new URL('icon-192.png',scope).href;
+async function foosballAlert(){
+  const cache=await gameCache(),marker=await cache.match(gameMarker);
+  if(!marker)return false;
+  const {id,family,key}=await marker.json();
+  if(!inviteId(id)||typeof family!=='boolean'||typeof key!=='string'||!/^[a-f0-9]{64}$/.test(key))return false;
+  const response=await fetch(new URL('./api/together',scope).href,{
+    method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({id,family,key,op:'foosball-alert'})
+  });
+  if(!response.ok)return false;
+  const {alert}=await response.json();
+  if(!inviteId(alert?.id)||!['invite','cancel'].includes(alert.kind))return false;
+  const kind=alert.kind,value=kind+':'+alert.id;
+  const latest=await cache.match(gameMarker);
+  if(!latest||(await latest.json()).key!==key)return false;
+  // Other bells can share this endpoint. Don't announce an old game again.
+  if(await (await cache.match(gameReceipt))?.text()===value)return false;
+  await self.registration.showNotification('Ancestral',{
+    body:kind==='invite'?'You’ve been invited to play foosball.':'Sorry, they walked away. Maybe next time.',
+    tag:'foosball',renotify:true,icon,data:{id:alert.id,kind}
+  });
+  await cache.put(gameReceipt,new Response(value));
+  return true;
+}
+async function wake(){
+  try{if(await foosballAlert())return;}catch{}
   const mail=!!await (await caches.open('ancestral-mail-push')).match(new URL('./mail-bell',scope).href);
   await self.registration.showNotification('Ancestral',{
-    body:mail?'You have new mail.':'Someone rang the bell at home.',tag:mail?'mail':'porch',icon:new URL('icon-192.png',scope).href
+    body:mail?'You have new mail.':'Someone rang the bell at home.',tag:mail?'mail':'porch',icon
   });
-})()));
+}
+// Serialize checks so a delayed invitation response cannot overwrite a cancellation.
+let pending=Promise.resolve();
+self.addEventListener('push',event=>{
+  pending=pending.then(wake,wake);
+  event.waitUntil(pending);
+});
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
   event.waitUntil((async()=>{
     const list=await self.clients.matchAll({type:'window'});
     const home=list.find(c=>c.url.startsWith(scope));
+    if(event.notification.tag==='foosball'){
+      const {id,kind}=event.notification.data||{};
+      const cache=await gameCache();
+      const open=kind==='invite'&&inviteId(id)&&await cache.match(gameMarker)&&
+        await (await cache.match(gameReceipt))?.text()==='invite:'+id;
+      if(!home)return self.clients.openWindow(scope+(open?'#foosball='+id:''));
+      await home.focus();
+      if(open)home.postMessage({type:'foosball-open',id});
+      return;
+    }
     const mail=event.notification.tag==='mail';
     if(!home)return self.clients.openWindow(scope+(mail?'#mail':'#letters'));
     await home.focus();home.postMessage(mail?'mail-open':'porch-open');
