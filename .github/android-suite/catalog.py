@@ -1,6 +1,7 @@
 """Index only production APKs with the expected package, signature, and increasing version."""
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+from html import escape
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,39 @@ BASE = '/yhwh/android/'
 PAGE = BASE + 'mobile/'
 HOSTS = ('https://ld0.org', 'https://thedynamiclinker.com')
 CONFIG = json.loads((HERE / 'baseline.json').read_text())
+# Installed clients require exactly these packages in schema 1's apps array.
+# Keep it available for their own upgrades. New clients also read additionalApps.
+LEGACY = ('mobile', 'weather', 'board', 'cloud', 'health', 'ancestral', 'optimal', 'nostalgia')
+GROUPS = {'apps': LEGACY, 'additionalApps': tuple(k for k in CONFIG if k not in LEGACY)}
+
+
+def feed(rows):
+    indexed = {row['packageName']: row for row in rows}
+    if len(indexed) != len(CONFIG) or len(rows) != len(indexed):
+        raise ValueError('Incomplete or duplicate releases')
+    return {'schema': 1, **{
+        group: [indexed[CONFIG[key]['package']] for key in keys]
+        for group, keys in GROUPS.items()
+    }}
+
+
+def previous_rows(data):
+    if data['schema'] != 1:
+        raise ValueError('Unknown release index schema')
+    rows = {}
+    for group, keys in GROUPS.items():
+        if group == 'additionalApps' and group not in data:
+            continue  # First refresh of the original eight-app index.
+        entries = data[group]
+        known = {CONFIG[key]['package']: CONFIG[key] for key in keys}
+        if len(entries) != len(known) or {r['packageName'] for r in entries} != set(known):
+            raise ValueError('Incomplete or unexpected packages in ' + group)
+        for row in entries:
+            pkg = row['packageName']
+            if row['url'] != HOSTS[0] + BASE + known[pkg]['file']:
+                raise ValueError('Incorrect download URL for ' + pkg)
+            rows[pkg] = row
+    return rows
 
 
 def get(url, method='GET'):
@@ -37,12 +71,7 @@ def existing():
         if err.code != 404:
             raise
         return {}
-    if data['schema'] != 1 or len(data['apps']) != len(CONFIG):
-        raise ValueError('Incomplete previous release index')
-    rows = {row['packageName']: row for row in data['apps']}
-    if set(rows) != {p['package'] for p in CONFIG.values()}:
-        raise ValueError('Unexpected package in previous release index')
-    return rows
+    return previous_rows(data)
 
 
 def hashes(app):
@@ -96,6 +125,34 @@ def verify(app, digest, previous, tmp):
     return dict(packageName=package[1], versionCode=code, versionName=package[3], url=HOSTS[0]+BASE+app['file'], sha256=digest)
 
 
+def render_page(rows):
+    page = (ROOT/'site/yhwh/android/mobile/index.html').read_text()
+    builds = {r['url'].removeprefix(HOSTS[0]): r for r in rows}
+
+    def label(match):
+        path, filename = match.groups()
+        if path != BASE + filename or path not in builds:
+            raise ValueError('Unknown or duplicated CEO download: ' + path)
+        row = builds.pop(path)
+        release = (f'<small data-sha256="{row["sha256"]}">'
+                   f'Version {escape(row["versionName"])} · Build {row["versionCode"]}</small>')
+        if match[0].count('<!-- release -->') != 1:
+            raise ValueError('Missing version label for ' + path)
+        return match[0].replace('<!-- release -->', release)
+
+    page = re.sub(r'<a class="apk"[^>]* href="([^"]+)" download="([^"]+)">.*?</a>',
+                  label, page, flags=re.S)
+    if builds:
+        raise ValueError('Missing CEO download links: ' + ', '.join(builds))
+    return page
+
+
+def log_versions(rows):
+    for row in rows:
+        print(f'{row["packageName"]} {row["versionName"]} ({row["versionCode"]}) '
+              f'SHA-256 {row["sha256"]} {row["url"]}')
+
+
 def main():
     prior = existing()
     with tempfile.TemporaryDirectory() as work:
@@ -108,9 +165,10 @@ def main():
             api = runpy.run_path(str(HERE.parent/'scripts/android-previews.py'))
             namespace = api['storage']()
             batch = api['get'](namespace, 'suite-update-batch')
-        with ThreadPoolExecutor(max_workers=4) as pool:
+        with ThreadPoolExecutor(max_workers=6) as pool:
             digests = list(pool.map(hashes, apps))
-            if batch and batch['state'] == 'publishing' and dict(zip(CONFIG, digests)) != batch['digests']:
+            suite = {k: digest for k, digest in zip(CONFIG, digests) if k in LEGACY}
+            if batch and batch['state'] == 'publishing' and suite != batch['digests']:
                 if '--redeploy' in sys.argv:
                     raise ValueError('Waiting for all eight members of the pending release')
                 print('Keeping the previous complete feed while a release is pending.')
@@ -118,15 +176,16 @@ def main():
             rows = list(pool.map(lambda pair: verify(pair[0], pair[1], prior.get(pair[0]['package']), stage), zip(apps, digests)))
             if list(pool.map(hashes, apps)) != digests:
                 raise ValueError('Production changed while building the feed. Retry.')
-        desired = {'schema': 1, 'apps': rows}
+        desired = feed(rows)
+        page = render_page(rows)
         if sys.argv[1] == 'check':
             print(json.dumps(desired, indent=2))
             return
         if prior == {r['packageName']: r for r in rows} and '--redeploy' not in sys.argv:
-            print('Index already describes all eight live packages.')
+            print(f'Index already describes all {len(rows)} live packages.')
+            log_versions(rows)
             return
         (stage/'updates.json').write_text(json.dumps(desired, separators=(',', ':'))+'\n')
-        page = (ROOT/'site/yhwh/android/mobile/index.html').read_text()
         # The setup link requires the first Cloud build with its own installer.
         cloud = next(row for row in rows if row['packageName'] == CONFIG['cloud']['package'])
         if cloud['versionCode'] < 113:
@@ -153,9 +212,12 @@ def main():
                         content = response.read().decode()
                         if 'YHWH for Android' not in content or ('scheme=yhwh-cloud-updates;' in content) != ('scheme=yhwh-cloud-updates;' in page):
                             raise ValueError('Catalog mismatch on '+host)
-                    print('Verified catalog and all eight release rows on',host)
+                        if not all(f'data-sha256="{r["sha256"]}"' in content for r in rows):
+                            raise ValueError('Incorrect download versions on '+host)
+                    print(f'Verified catalog and all {len(rows)} release rows on',host)
                 if batch and batch['state'] == 'publishing':
                     api['put'](namespace, 'suite-update-batch', dict(batch, state='complete'))
+                log_versions(rows)
                 return
             except (OSError, ValueError, KeyError):
                 if attempt == 19:

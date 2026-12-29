@@ -6,21 +6,42 @@ on:
     paths:
       - .github/android-suite/baseline.json
       - .github/android-suite/catalog.mjs
+      - .github/android-suite/catalog.py
+      - .github/workflows/android-suite-index.yml
       - site/yhwh/android/mobile/index.html
+  workflow_run:
+    types: [completed]
+    workflows:
+      - Publish YHWH Mobile for Android
+      - Publish Android previews
+      - Publish public Android releases
+      - Publish private Android releases
+      - Publish YHWH Health journal
+      - Publish loom APK
+      - Publish Touchris 2 APK
+      - Tabulate mobile builds
+      - Publish Ancestral
+      - Publish Nostalgia maker
+      - Publish Optimal
+      - Publish YHWH Weather
+      - Publish YHWH Health
   schedule:
-    - cron: '7,17,27,37,47,57 * * * *'
+    - cron: '2-59/5 * * * *'
 permissions:
   contents: read
 concurrency:
-  group: android-suite-production
+  group: android-catalog-refresh
   cancel-in-progress: false
 jobs:
   refresh:
+    # Always use the trusted hub branch and live APKs, never triggering workflow code.
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'schedule'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: master
           persist-credentials: false
           sparse-checkout: |
             .github/android-suite
@@ -33,8 +54,12 @@ jobs:
           EVENT: ${{ github.event_name }}
           WRANGLER_SEND_METRICS: 'false'
         run: |
-          if [ "$EVENT" = schedule ]; then
-            python3 .github/android-suite/catalog.py deploy
-          else
-            python3 .github/android-suite/catalog.py deploy --redeploy
-          fi
+          for pause in 0 6 15; do
+            sleep "$pause"
+            if [[ "$EVENT" == push || "$EVENT" == workflow_dispatch ]]; then
+              python3 .github/android-suite/catalog.py deploy --redeploy && exit 0
+            else
+              python3 .github/android-suite/catalog.py deploy && exit 0
+            fi
+          done
+          exit 1

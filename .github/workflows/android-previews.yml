@@ -6,7 +6,7 @@ on:
     paths:
       - .github/android-previews.json
   schedule:
-    - cron: '3,13,23,33,43,53 * * * *'
+    - cron: '3-59/5 * * * *'
 
 # Builds happen in each app repo. Never check out app code in the publisher.
 permissions:

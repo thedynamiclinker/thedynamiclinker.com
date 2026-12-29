@@ -62,5 +62,36 @@
     "code": 17,
     "signer": "f6f8e84900f3f8277e8333a43759d835109f13284176e47737d324d82b3f09c8",
     "sha256": "2277c23072bb440437b053a11d3d4d1afa262396bb38585bda22de048233bbb1"
+  },
+  "journal": {
+    "file": "yhwh-journal.apk",
+    "package": "dev.rskottap.yhwhhealth.journal",
+    "code": 1701,
+    "signer": "e1ccc516e740be28a6cac10feaae2d0d570071ccf4e9b399a34e876578d53465",
+    "sha256": "fe4112effe67e9d7c0e7f91b372a105dd7130bc25579a9827d90b0756da60dfe"
+  },
+  "tabulate": {
+    "file": "tabulate.apk",
+    "package": "org.ld0.tabulate",
+    "version": "1.8.3",
+    "code": 15,
+    "signer": "814dbec83d84d89356b12ea4b38912c76761bd6af6ec3c5772fe630b1fa7ab1f",
+    "sha256": "6cba67e08be2e0bc554315b880a4d067186624fba95b51dfedb303dc102cb772"
+  },
+  "touchris": {
+    "file": "touchris-2.apk",
+    "package": "org.ld0.lanternduel",
+    "version": "1.0.6",
+    "code": 8,
+    "signer": "397bd22286a2ea260a92654ef0144b17f7e7439c68e8480036aa082be643ce71",
+    "sha256": "dc0482205a512d0117bf67cf23e839d4b8bb271c33ac91448583fff56f097bee"
+  },
+  "dos": {
+    "file": "loom.apk",
+    "package": "org.ld0.dos",
+    "version": "1.0.16",
+    "code": 16,
+    "signer": "37bc6e9ae78c2d3555eacd352b3adde9822fbb865df52631e07551790a23864e",
+    "sha256": "81daf727fc55cae569d587d433f1a3a1780010805599650b8447fe00a49197c1"
   }
 }
