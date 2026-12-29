@@ -1,8 +1,9 @@
+import {porch} from './trust-fixture.mjs';
 import {link} from './trust-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {AncestralPorch,porch} from '../ancestral/porch.mjs';
+import {AncestralPorch} from '../ancestral/porch.mjs';
 
 // Exercise the actual request pipeline, including the upgrade. Only the two
 // Worker-specific objects need doubles in Node.

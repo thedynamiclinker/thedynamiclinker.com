@@ -1,16 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {runInNewContext} from 'node:vm';
 import worker from '../worker.mjs';
 import alias from '../alias.mjs';
 
 const home='https://thedynamiclinker.com',ld='https://ld0.org';
+const verify='/ancestral/verify/',proof='abc01234'.repeat(8);
 const invite='/ancestral/invite/',dest='?ancestral-invite=1';
 const get=(path,agent,env={})=>worker.fetch(new Request(home+path,{headers:{'User-Agent':agent}}),env);
 const download='/ancestral/download',browser='/yhwh/ios/ancestral/',android='/yhwh/android/ancestral/';
 test('routes invitations, downloads and old Apple setup URLs without adding the invitation to Location',async t=>{
   t.mock.method(globalThis,'fetch',r=>worker.fetch(r,{}));
   const cases=[
-    [invite,'Android 14',android+dest],['/ancestral/invite','Silk/3.0',android+dest],
     ['/yhwh/ios/'+dest,'iPhone',browser],
     ...['iPhone','iPad','Macintosh','Linux',''].flatMap(ua=>[invite,download,download+'/'].map(url=>[url,ua,browser]))
   ];
@@ -18,26 +19,26 @@ test('routes invitations, downloads and old Apple setup URLs without adding the 
     const req=new Request(origin+entry+'#code=034561',{headers:{'User-Agent':ua}});
     const r=origin===ld?await alias.fetch(req,{HUB_ORIGIN:home}):await worker.fetch(req,{});
     assert.equal(r.status,302);
-    assert.equal(new URL(r.headers.get('location'),origin).href,origin+path);
+    assert.equal(new URL(r.headers.get('location'),origin).href,origin+path+'#sign-in');
     assert.match(r.headers.get('Cache-Control'),/no-store/);
   }
-  for(const path of [invite,download]){
+  for(const path of [invite,download,verify]){
     assert.equal((await worker.fetch(new Request(home+path,{method:'POST'}),{})).status,405);
   }
 });
 test('Android and Fire tablets get a single direct APK download and browser fallback',async()=>{
   const env={ASSETS:{fetch:async()=>new Response('normal catalog')}};
   for(const path of [android,'/yhwh/ios/'])assert.equal(await (await get(path,'',env)).text(),'normal catalog');
-  for(const path of [download,download+'/',android+dest]){
+  for(const path of [download,download+'/',invite,'/ancestral/invite',android+dest]){
     for(const headers of [{'User-Agent':'Android 15'},{'User-Agent':'Silk/3.0'},{'Sec-CH-UA-Platform':'"Android"'}]){
       const r=await worker.fetch(new Request(home+path+'#code=034561',{headers}),{});
       assert.equal(r.status,200);
       assert.equal(r.headers.get('referrer-policy'),'no-referrer');
       const body=await r.text();
       assert.equal(body.match(/href="\/yhwh\/android\/ancestral\.apk"/g)?.length,1);
-      for(const text of ['Download Ancestral APK','Downloads → ancestral.apk','Allow from this source','Open in browser','Open installed app'])
+      for(const text of ['Download Ancestral APK','Downloads → ancestral.apk','Allow from this source','Open in browser','email address or phone number'])
         assert.ok(body.includes(text),text);
-      assert.doesNotMatch(body,/family-install|itms-services|localStorage|034561/);
+      assert.doesNotMatch(body,/family-install|itms-services|localStorage|034561|intent:|Open installed app|clipboard|Invitation code|textarea|#code|#play/);
       assert.match(r.headers.get('content-security-policy'),/nonce-/);
     }
   }
@@ -45,25 +46,103 @@ test('Android and Fire tablets get a single direct APK download and browser fall
   assert.equal(r.status,200);
   assert.equal(await r.text(),'');
 });
-test('Android displays the code and retains valid fragments only in user-selected handoffs',async()=>{
-  const body=await (await get(download,'Android')).text();
-  const source=body.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1];
-  const {runInNewContext}=await import('node:vm');
-  for(const hash of ['#code=034561','#play='+'e'.repeat(32)+'.034561','#story=luna','#join='+'d'.repeat(32),'#approve='+'f'.repeat(32)+'.'+'0'.repeat(32),
-          '#porch='+'2'.repeat(32)+'.'+'a'.repeat(64)+'.jason.mei','#code=123','#code=222222;action=invalid','']){
-    const fields={web:new URL(browser,home)};
-    const document={getElementById:id=>fields[id]??={hidden:true}};
-    runInNewContext(source,{document,location:{hash}});
-    const valid=hash.length>0&&!hash.startsWith('#code=')||hash==='#code=034561';
-    assert.equal(fields.web.hash,valid?hash:'');
-    assert.equal(fields.open.href,'intent://ld0.org/ancestral/invite/'+(valid?hash:'')+
-      '#Intent;scheme=https;package=org.rootenterprise.ancestral;S.browser_fallback_url='+encodeURIComponent(fields.web.href)+';end');
-    if(hash==='#code=034561'||hash.startsWith('#play=')){
-      assert.equal(fields.code.textContent,'034 561');
-      assert.equal(fields.code.hidden,false);
-      assert.ok(fields.copy?.hidden!==false);
-    }else if(valid)assert.equal(fields.copy.hidden,false);
+function runPage(html,pathname,hash,replies=[]) {
+  const fields={heading:{},message:{},confirm:{hidden:true}};
+  const location={pathname,hash};
+  const history={replaceState(state,title,path){
+    assert.equal(state,null);
+    assert.equal(path,pathname);
+    location.hash='';
+  }};
+  const document={
+    getElementById:id=>fields[id],
+    addEventListener(event,handler){
+      assert.equal(event,'DOMContentLoaded');
+      assert.equal(location.hash,'','strip the fragment before rendering');
+      handler();
+    }
+  };
+  const calls=[];
+  const fetch=async (path,options)=>{
+    calls.push({path,...options});
+    const reply=replies.shift();
+    if(!reply)throw Error('offline');
+    return reply;
+  };
+  const source=html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1];
+  runInNewContext(source,{document,history,location,fetch});
+  assert.equal(location.hash,'');
+  assert.equal(calls.length,0,'no automatic confirmation on page load');
+  return {...fields,calls};
+}
+test('Android clears old invitation fragments before rendering',async()=>{
+  const html=await (await get(download,'Android')).text();
+  for(const hash of ['#code=034561','#play='+'e'.repeat(32)+'.034561','#story=luna','#'+proof,'']){
+    runPage(html,download,hash);
   }
+});
+test('sign-in links have a private, uncached page and reject malformed proofs',async()=>{
+  for(const path of [verify,'/ancestral/verify']){
+    const head=await worker.fetch(new Request(home+path,{method:'HEAD'}),{});
+    assert.equal(head.status,200);
+    assert.equal(await head.text(),'');
+    const response=await get(path+'#'+proof,'Android');
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get('referrer-policy'),'no-referrer');
+    assert.match(response.headers.get('cache-control'),/no-store/);
+    const html=await response.text();
+    assert.ok(!html.includes(proof));
+    assert.doesNotMatch(html,/localStorage|sessionStorage|clipboard|intent:|#play|#code/);
+    const csp=response.headers.get('content-security-policy');
+    const nonce=html.match(/<script nonce="([^"]+)">/)[1];
+    for(const rule of ["'nonce-"+nonce+"'", "frame-ancestors 'none'", "connect-src 'self'","form-action 'none'"]){
+      assert.ok(csp.includes(rule),rule);
+    }
+    assert.match(html,/hidden>Confirm sign-in<\/button>/);
+    for(const hash of ['', '#code=123456', '#'+proof.slice(1), '#'+proof+'a', '#'+proof.toUpperCase(), '#'+proof+'?user=abc']){
+      const {confirm,heading}=runPage(html,path,hash);
+      assert.equal(confirm.hidden,true);
+      assert.equal(confirm.onclick,undefined);
+      assert.match(heading.textContent,/Incomplete/);
+    }
+  }
+});
+test('only a tap can confirm, once, with a private same-origin POST',async()=>{
+  const html=await (await get(verify,'iPhone')).text();
+  const {calls,confirm,heading,message}=runPage(html,verify,'#'+proof,[Response.json({confirmed:true})]);
+  assert.equal(confirm.hidden,false);
+  await Promise.all([confirm.onclick(),confirm.onclick()]);
+  assert.equal(calls.length,1);
+  const req=calls[0];
+  assert.equal(req.path,browser+'api/together');
+  assert.equal(req.method,'POST');
+  assert.equal(req.headers['Content-Type'],'application/json');
+  assert.equal(req.credentials,'omit');
+  assert.equal(req.redirect,'error');
+  assert.equal(req.cache,'no-store');
+  assert.deepEqual(JSON.parse(req.body),{id:'0'.repeat(32),family:true,op:'identity-confirm',key:proof});
+  assert.match(heading.textContent,/Sign-in confirmed/);
+  assert.match(message.textContent,/device where you started/);
+  assert.equal(confirm.hidden,true);
+  await confirm.onclick();
+  assert.equal(calls.length,1);
+});
+test('failed confirmations allow manual retry until the link expires',async()=>{
+  const html=await (await get(verify,'Android')).text();
+  const replies=[null,new Response('unavailable',{status:503}),Response.json({confirmed:false}),new Response(null,{status:410})];
+  const {confirm,heading,message,calls}=runPage(html,verify,'#'+proof,replies);
+  for(let i=1;i<=3;i++){
+    await confirm.onclick();
+    assert.equal(confirm.disabled,false);
+    assert.equal(confirm.hidden,false);
+    assert.match(message.textContent,/try again/);
+    assert.equal(calls.length,i);
+  }
+  await confirm.onclick();
+  assert.equal(confirm.hidden,true);
+  assert.match(heading.textContent,/expired/);
+  await confirm.onclick();
+  assert.equal(calls.length,4);
 });
 test('preserve existing App Links and publish the current Ancestral signer',async()=>{
   const existing={target:{package_name:'org.ld0.lanternduel'}};

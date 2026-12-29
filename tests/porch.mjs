@@ -1,6 +1,7 @@
+import {porch} from './trust-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {AncestralPorch,porch} from '../ancestral/porch.mjs';
+import {AncestralPorch} from '../ancestral/porch.mjs';
 const id='e'.repeat(32), a='a'.repeat(64), b='b'.repeat(64), c='c'.repeat(64), ticket='d'.repeat(64);
 const pos={x:10,y:117,face:'up',day:20261228,place:'rabbit',walking:false};
 function fixture(){

@@ -1,8 +1,9 @@
+import {porch} from './trust-fixture.mjs';
 import {link} from './trust-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {porch,AncestralPorch} from '../ancestral/porch.mjs';
+import {AncestralPorch} from '../ancestral/porch.mjs';
 
 const j='1'.repeat(64),m='2'.repeat(64),r='3'.repeat(64),visitor='4'.repeat(64),other='5'.repeat(64);
 const digest=s=>createHash('sha256').update(s).digest('hex');

@@ -28,7 +28,7 @@ export function portrait(profile){
   if(typeof profile.history==='string')result.history=profile.history.trim().slice(0,400);
   return result;
 }
-function address(value){
+export function address(value){
   if(typeof value!=='string')return;
   const contact=value.trim();
   if(/^\+[1-9]\d{6,14}$/.test(contact))return {contact,canonical:contact,channel:'sms'};
@@ -53,6 +53,12 @@ function graph(book,rows,now,history){
     const assigned=!!book.seats[role]?.devices.length;
     if(assigned&&!edges.some(e=>e.role===role&&e.status==='claimed'))
       edges.unshift({from:'Jason',to:labels[role],name:labels[role],role,status:'claimed',at:0});
+  }
+  for(const {issuer,from,name,role,account,at} of Object.values(book.identities||{})){
+    if(book.seats[role]&&edges.some(e=>e.role===role&&e.status!=='revoked'))continue;
+    const p=book.players?.[role];
+    const online=p?.device||Object.keys(p?.devices||{}).length||role==='luna'&&book.tablet;
+    edges.push({from,to:name,name,role,fromId:issuer,toId:account,at,status:online?'claimed':p?'offline':'pending'});
   }
   return [history,...edges];
 }

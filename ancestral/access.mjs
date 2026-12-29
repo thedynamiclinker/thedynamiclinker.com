@@ -33,8 +33,10 @@ async function verify(env,data,digest){
     try{
       if(type==='device'){
         const result=await internal(env,'family:v1','',{op:'family-me',family:true,key});
-        if(result.ok&&['jason','ramya','mei'].includes((await result.json()).as))return grant('developer');
-        if(![403,503].includes(result.status))unavailable=true;
+        if(result.ok){
+          const info=await result.json();
+          if(info.as&&!info.playOnly)return grant('developer');
+        }else if(![403,503].includes(result.status))unavailable=true;
       }else{
         const token=await digest('air:live:'+key);
         const result=await internal(env,'air:'+token,'air',{op:'air-entitlements'});

@@ -1,4 +1,3 @@
-import {managePlay,playRoute} from './play.mjs';
 import {Air,airRoute} from './air.mjs';
 import {accessStatus,canFollow,signGrant} from './access.mjs';
 import {arrive} from './follow.mjs';
@@ -7,7 +6,6 @@ import {mailRoute,Mail} from './mail.mjs';
 import {Family} from './family.mjs';
 import {Steps} from './steps.mjs';
 import {syncYard} from './yard.mjs';
-import {walkRoute,walkIndex,preview,reserve} from './walk-codes.mjs';
 const day = 86400000, lease = 8000;
 const secret = /^[0-9a-f]{64}$/;
 const names = ['jason', 'ramya', 'mei', 'luna'];
@@ -42,35 +40,19 @@ export async function porch(request, env) {
   } catch {return fail('Incomplete letter.');}
   if(typeof data?.key!=='string'||!secret.test(data.key))return fail('Invalid door key.',403);
   if(typeof data.op!=='string')return fail('Choose an action.');
-  if(data.op.startsWith('play-')){
-    const source=await digest('walk:'+(request.headers.get('CF-Connecting-IP')||'unknown'));
-    return playRoute(env,data,digest,source);
-  }
-  if(typeof data.id!=='string'||!/^[0-9a-f]{32}$/.test(data.id))return fail('Invalid door key.',403);
-  if(data.op==='tablet-pair'){
-    // The organizer and the host of the completed walk must be the same
-    // caller. The child fingerprint comes from the room, never the request.
-    if(typeof data.organizer!=='string'||!secret.test(data.organizer)||
-       await digest(data.organizer)!==env.ANCESTRAL_OWNER_SHA256)return fail('Use the organizer phone for family play.',403);
-    const internal=(name,path,fields)=>env.ANCESTRAL_PORCH.getByName(name).fetch('https://porch.local/'+path,
-      {method:'POST',body:JSON.stringify(fields)});
-    const host=await digest(data.key);
-    const paired=await internal(data.id,'tablet-peer',{host});
-    if(!paired.ok)return paired;
-    const {device}=await paired.json();
-    const linked=await internal('family:v1','attach-tablet',{device,id:data.id,owner:env.ANCESTRAL_OWNER_SHA256});
-    if(!linked.ok)return linked;
-    return internal(data.id,'tablet-linked',{host,device});
-  }
+  if(!data.op.startsWith('play-')&&(typeof data.id!=='string'||!/^[0-9a-f]{32}$/.test(data.id)))return fail('Invalid door key.',403);
   if(data.air===true)return airRoute(env,data,digest);
+  // A code, ticket or two-player pairing cannot grant a new family login.
+  // Retain sync for already admitted installations and revocation for owners.
+  if(data.op.startsWith('play-')||['tablet-pair','trust-invite','trust-claim','trust-confirm',
+      'walk-preview','walk-code','invite','knock','accept'].includes(data.op))
+    return fail('Sign in with the phone or email assigned to your character.',410);
+  if(data.op.startsWith('identity-')){
+    if(data.family!==true)return fail('Use the shared world.',403);
+    data.source=await digest('login:'+(request.headers.get('CF-Connecting-IP')||'unknown'));
+  }
   if(data.op.startsWith('mail-'))return mailRoute(env,data,digest);
   if(data.op==='space-access')return accessStatus(env,data,digest);
-  delete data.reservation;
-  if(data.op==='walk-preview'||data.op==='walk-code'||(data.op==='invite'&&data.quick===true)||(data.op==='knock'&&data.code!==undefined)){
-    if(data.family===true)return fail('A walk code is for two players only.');
-    const source=await digest('walk:'+ (request.headers.get('CF-Connecting-IP')||'unknown'));
-    return walkRoute(env,data,source);
-  }
   // Never trust a client assertion of access, even on renewals. The room
   // receives only a server-checked deadline, not the wallet or device keys.
   delete data.followUntil;
@@ -127,7 +109,7 @@ export class AncestralPorch {
     this.airKey=env.ANCESTRAL_STRIPE_KEY;
     this.mail=new Mail(ctx,{pushKey,pushAddress,ring});
     this.steps=new Steps(position);
-    this.family=new Family(ctx.storage,env,position,digest,this.steps);
+    this.family=new Family(ctx.storage,env,position,digest,this.steps,ctx);
     this.ctx=ctx;
     this.db=ctx.storage;
     this.here={};
@@ -139,7 +121,6 @@ export class AncestralPorch {
   }
   async alarm(){
     if(!this.room){
-      if(await this.ctx.blockConcurrencyWhile(()=>walkIndex(this.db)))return;
       if(await this.mail.broadcast())return;
       await this.ctx.blockConcurrencyWhile(()=>new Air(this.ctx,this.airKey).reconcile());
       return;
@@ -174,22 +155,10 @@ export class AncestralPorch {
     if(request.method==='GET'&&request.headers.get('Upgrade')?.toLowerCase()==='websocket')return this.steps.upgrade();
     const data=await request.json();
     const path=new URL(request.url).pathname;
-    if(path==='/play')return this.ctx.blockConcurrencyWhile(()=>managePlay(this.family,data));
-    if(path==='/attach-tablet')return this.ctx.blockConcurrencyWhile(()=>this.family.attachTablet(data));
-    if(path==='/tablet-peer'||path==='/tablet-linked'){
-      const pair=this.room;
-      if(!pair?.permanent||pair.ticket||pair.names[0]!=='jason'||pair.names[1]!=='luna'||
-          pair.keys[0]!==data.host||!pair.keys[1])return fail('Finish the walk invitation first.',403);
-      if(path==='/tablet-peer')return reply({device:pair.keys[1]});
-      if(pair.keys[1]!==data.device)return fail('The invitation changed.',409);
-      if(!pair.tablet){pair.tablet=true;await this.db.put('room',pair);}
-      return reply({linked:true});
-    }
-    if(new URL(request.url).pathname==='/walk-index')return this.ctx.blockConcurrencyWhile(()=>walkIndex(this.db,data));
-    if(new URL(request.url).pathname==='/mail-authority')return this.ctx.blockConcurrencyWhile(()=>this.family.mail(data.member,data.to));
-    if(new URL(request.url).pathname==='/mail')return this.ctx.blockConcurrencyWhile(()=>this.mail.handle(data));
-    if(new URL(request.url).pathname==='/space-grant')return this.ctx.blockConcurrencyWhile(()=>signGrant(this.db,data));
-    if(new URL(request.url).pathname==='/air')return this.ctx.blockConcurrencyWhile(()=>new Air(this.ctx,this.airKey).handle(data));
+    if(path==='/mail-authority')return this.ctx.blockConcurrencyWhile(()=>this.family.mail(data.member,data.to));
+    if(path==='/mail')return this.ctx.blockConcurrencyWhile(()=>this.mail.handle(data));
+    if(path==='/space-grant')return this.ctx.blockConcurrencyWhile(()=>signGrant(this.db,data));
+    if(path==='/air')return this.ctx.blockConcurrencyWhile(()=>new Air(this.ctx,this.airKey).handle(data));
     const member=await digest(data.key);
     if(data.family===true)return this.ctx.blockConcurrencyWhile(()=>this.family.handle(data,member));
     const {op}=data, now=Date.now();
@@ -202,21 +171,12 @@ export class AncestralPorch {
       this.room={names:[data.as,data.other],keys:[member],ticket,expires:now+day,seq:0,entries:[],bell:[null,null],last:[0,0]};
       this.db.put('room',this.room);
       this.db.setAlarm(this.room.expires);
-      return data.quick===true?reserve(this.room,this.db,now):reply({state:'waiting'});
+      return reply({state:'waiting'});
     }
     if(!room.permanent && now>=room.expires)return fail('This invitation has expired.',410);
     let me=room.keys.indexOf(member);
-    if(op==='walk-code'||(op==='invite'&&data.quick===true)){
-      if(me!==0||(op==='invite'&&ticket!==room.ticket))return fail('Only the inviter can create a code.',403);
-      if(!room.ticket||room.keys.length!==1)return fail('This invitation was already used.',409);
-      return reserve(room,this.db,now);
-    }
     if(op==='invite'&&me===0&&ticket&&ticket===room.ticket)return reply({state:'waiting'});
-    if(op==='walk-preview'||data.reservation){
-      const result=preview(room,data,member,this.db,now);
-      if(result)return result;
-    }
-    if(op==='knock'&&(data.reservation||ticket&&ticket===room.ticket)){
+    if(op==='knock'&&ticket&&ticket===room.ticket){
       if(me===0)return fail('This is your own invitation.',409);
       if(room.keys.length===1){
         delete room.walk;

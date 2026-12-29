@@ -11,6 +11,11 @@ const organizerFingerprint = "e482db7d49322bc204972267f05b24326d93e4f97009d6cbbf
 function porchConfig(env) {
   return {
     ANCESTRAL_STRIPE_KEY: env.ANCESTRAL_STRIPE_KEY,
+    RESEND_API_KEY: env.RESEND_API_KEY,
+    ANCESTRAL_EMAIL_FROM: env.ANCESTRAL_EMAIL_FROM,
+    TWILIO_ACCOUNT_SID: env.TWILIO_ACCOUNT_SID,
+    TWILIO_AUTH_TOKEN: env.TWILIO_AUTH_TOKEN,
+    ANCESTRAL_SMS_FROM: env.ANCESTRAL_SMS_FROM,
     ANCESTRAL_OWNER_SHA256: env.ANCESTRAL_OWNER_SHA256 || organizerFingerprint,
     ANCESTRAL_TOP_SUBSCRIPTIONS: env.ANCESTRAL_TOP_SUBSCRIPTIONS,
   };
@@ -93,9 +98,8 @@ export default {
       }
       if (url.pathname === "/yhwh/ios/ancestral/api/air-return" && request.method === "GET") return airReturn();
       if (/^\/yhwh\/ios\/ancestral\/api\/weather\/[a-z]+$/.test(url.pathname)) return cityWeather(request);
-      // Each selected contact gets a separate play-only invitation to the shared world.
-      // Contact numbers and email addresses stay on the inviter's device.
-      // Only the organizer sees which invited devices can be removed.
+      // The family service owns the private contact assignments. Only the
+      // requesting installation can enter after an out-of-band confirmation.
       // Forward the original Upgrade request as well as ordinary POSTs.
       // Wrapping a 101 response below would detach the player's socket.
       if (url.pathname === "/yhwh/ios/ancestral/api/together") {

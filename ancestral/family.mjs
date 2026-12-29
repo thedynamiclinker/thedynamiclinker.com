@@ -5,6 +5,7 @@ import {syncYard} from './yard.mjs';
 import {arrive,leave} from './follow.mjs';
 import {mailCode} from './mail.mjs';
 import {Trust} from './trust.mjs';
+import {identity,onDevice} from './identity.mjs';
 const roles=['jason','mei','ramya'],guests=roles.slice(1);
 const players=[...roles,'luna'];
 const rand=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -14,7 +15,8 @@ const pin=/^[0-9a-f]{64}$/;
 const tab=/^[0-9a-f]{24}$/;
 const lease=10000;
 export class Family {
-  constructor(db,env,position,digest,steps){
+  constructor(db,env,position,digest,steps,ctx){
+    this.env=env;this.ctx=ctx;
     this.steps=steps;
     this.db=db;this.owner=env.ANCESTRAL_OWNER_SHA256;
     this.position=position;this.digest=digest;this.online={};
@@ -48,17 +50,17 @@ export class Family {
     if(device===this.owner)return 'jason';
     if(book.tablet?.owner===this.owner&&book.tablet.device===device)return 'luna';
     return guests.find(k=>book.seats[k]?.devices.includes(device))||
-      Object.keys(book.players||{}).find(k=>book.players[k].device===device);
+      Object.keys(book.players||{}).find(k=>onDevice(book.players[k],device));
   }
   playDevice(book,device,except){
     return (except!=='luna'&&book.tablet?.device===device)||
-      Object.entries(book.players||{}).some(([role,p])=>role!==except&&p.device===device);
+      Object.entries(book.players||{}).some(([role,p])=>role!==except&&onDevice(p,device));
   }
   // The garden stays put. An incoming player gets a fresh import, receipts,
   // letters and session, even if they reuse a previous player's slot.
   clearPlayer(book,role,keepClaim){
     const slot=book.players?.[role]?.slot??players.indexOf(role);
-    const device=book.players?.[role]?.device;
+    const player=book.players?.[role],device=player?.device;
     delete book.players?.[role];
     for(const [claim,row] of Object.entries(book.offers||{})){
       if(claim!==keepClaim&&(row.role===role||device&&row.issuer===device&&!row.guest))delete book.offers[claim];
@@ -66,7 +68,7 @@ export class Family {
     // A second, play-only device can share Mei or Ramya's character. Only
     // retire its session; the trusted seat keeps its letters and garden.
     if(book.seats[role]){
-      if(this.online[role]?.device===device)this.disconnect(role);
+      if(onDevice(player,this.online[role]?.device))this.disconnect(role);
       return;
     }
     this.disconnect(role);
@@ -76,21 +78,7 @@ export class Family {
     book.seq++;
   }
   clearSeat(book,role){
-    delete book.pending[role];delete book.seats[role];this.clearPlayer(book,role);
-  }
-  // Only the internal call from an approved Jason → Luna pair can
-  // supply this device. It is never a trust, mail or organizer identity.
-  async attachTablet({owner,device,id}){
-    if(!this.owner||this.owner!==owner||!pin.test(device)||device===owner)return err('Check the organizer phone.',403);
-    const book=await this.db.get('family')||{id:rand(),seats:{},pending:{},letters:[],seq:0,last:{}};
-    if(book.tablet?.id===id&&book.tablet.device===device&&book.tablet.owner===owner)return ok({linked:true});
-    if(await this.db.get('retired-tablet:'+id))return err('This tablet was disconnected.',410);
-    if(this.playDevice(book,device,'luna')||guests.some(k=>book.seats[k]?.devices.includes(device))||await this.db.get('trust:device:'+device))
-      return err('Use a separate installation for Luna.',409);
-    if(book.tablet)await this.detachTablet(book);
-    book.tablet={id,owner,device,account:rand()};
-    await this.db.put('family',book);
-    return ok({linked:true});
+    delete book.pending[role];delete book.seats[role];delete book.identities?.[role];this.clearPlayer(book,role);
   }
   async detachTablet(book,keepClaim){
     if(!book.tablet)return;
@@ -108,7 +96,8 @@ export class Family {
     const tablet=book.tablet?.owner===this.owner?book.tablet:null;
     const playersByRole=book.players||{};
     const as=this.player(book,member),child=as==='luna';
-    const guest=playersByRole[as]?.device===member?playersByRole[as]:null;
+    if(op.startsWith('identity-'))return identity(this,book,data,member);
+    const guest=onDevice(playersByRole[as],member)?playersByRole[as]:null;
     const restricted=!!(guest||child);
     if(restricted&&!['family-me','sync','take','send','answer'].includes(op))return err('This invitation is for play only.',403);
     const seats=['jason',...guests.filter(k=>book.seats[k]?.devices.length),...(tablet?['luna']:[])];
