@@ -32,3 +32,19 @@ jobs:
           test "$(curl -sS -o /dev/null -w '%{http_code}' https://ancestral.run/yhwh/ios/ancestral/api/together)" = 404
           test "$(curl -sS -o /dev/null -w '%{redirect_url}' https://ld0.org/ancestral/)" = https://ld0.org/yhwh/ios/ancestral/
           echo "Public scripts are live. Private routes are separate."
+      - name: Start the game in a fresh Chrome profile on each domain
+        run: |
+          set -eu
+          chrome() {
+            timeout 75 google-chrome --headless --disable-dev-shm-usage --no-first-run \
+              --user-data-dir="$RUNNER_TEMP/$1" --window-size=390,844 \
+              --virtual-time-budget=3000 --dump-dom "$2" > "$1.html" 2> "$1.log"
+          }
+          chrome traveler https://ancestral.run/
+          grep -q 'data-nameless="Female"' traveler.html
+          grep -q 'class="[^"]*farm-active' traveler.html
+          if grep -q 'class="invite-entry' traveler.html; then exit 1; fi
+          chrome family https://ld0.org/ancestral/
+          grep -q 'class="[^"]*invite-entry' family.html
+          if grep -q 'data-nameless="Female"' family.html; then exit 1; fi
+          echo "Chrome entered the public world directly and stopped for an invitation on ld0.org."
