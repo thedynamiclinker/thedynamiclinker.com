@@ -72,7 +72,7 @@
       </a>
       <a class="apk" id="yhwh-journal" href="/yhwh/android/yhwh-journal.apk" download="yhwh-journal.apk">
         <img src="/yhwh/icons/yhwh-journal.png" width="64" height="64" alt="">
-        <strong>YHWH Health<small>Journal for meals, training, steps and sleep. Turn on the Yahweh theme in Settings.</small><small>Android 8+ · Test build 12 · Separate install</small><small>Uploaded <time>…</time></small></strong>
+        <strong>YHWH Health<small>Journal for meals, training, steps and sleep. Turn on the Yahweh theme in Settings.</small><small>Android 8+ · <span data-journal-version>Journal</span> · Installs beside test build 12</small><small>Uploaded <time>…</time></small></strong>
         <span>↓ APK</span>
       </a>
       <a class="apk" href="/yhwh/android/yhwh-health.apk" download="yhwh-health.apk">
@@ -145,6 +145,9 @@
       try {
         const response = await fetch(link.href, { method: 'HEAD', cache: 'no-store' });
         if (!response.ok) throw new Error('Unavailable');
+        const build = response.headers.get('X-Journal-Build');
+        const version = link.querySelector('[data-journal-version]');
+        if (version && /^\d+$/.test(build)) version.textContent = 'Build ' + build;
         const uploaded = response.headers.get('Last-Modified') ||
           legacyUploads.get(response.headers.get('ETag'));
         const date = new Date(uploaded);

@@ -9,7 +9,8 @@ Use an active LD Apple Developer team and the registered family iPhones.
 | touchris-2 | Hub: `site/yhwh/ios/TouchRis2-Xcode.zip`, scheme TouchRis2 | org.ld0.lanternduel |
 | ancestral | `new-human-shell/ancestral`, ios/Ancestral.xcodeproj, scheme Ancestral | org.rootenterprise.ancestral |
 | yhwh-mobile | `new-human-shell/yhwh-mobile` | org.rootenterprise.yhwhmobile |
-| yhwh-health | `new-human-shell/yhwh-health` | org.ld0.yhwh-health |
+| yhwh-health | `yhwhs-sacred-landfill/yhwh-health` | org.ld0.yhwh-health |
+| yhwh-journal | `new-human-shell/yhwh-health` | dev.rskottap.yhwhhealth |
 | yhwh-weather | `new-human-shell/yhwh-weather` | org.ld0.yhwh-weather |
 | yhwh-cloud | `new-human-shell/yhwh-cloud` | com.thedynamiclinker.yhwh.cloud |
 | we-board | `new-human-shell/the-we-board` | org.weboard.ime |
@@ -17,7 +18,12 @@ Use an active LD Apple Developer team and the registered family iPhones.
 | optimal | `new-human-shell/optimal` | com.thedynamiclinker.optimal |
 | dos-loom | `notarealdeveloper/loom`, ios/DOS.xcodeproj, scheme DOS | org.ld0.dos |
 
-Health uses the HealthKit capability. Its widget target is
+The journal has its own signing workflow in the private app repository.
+Register `dev.rskottap.yhwhhealth.share` for RecipeShare and
+`group.dev.rskottap.yhwhhealth` for both targets. Enable HealthKit on the
+main app. Only the unsigned journal build belongs on the public COO page.
+
+The original Health app uses the HealthKit capability. Its widget target is
 `org.ld0.yhwh-health.widget`. Add the group `group.org.ld0.yhwh-health` to
 both Health targets and include the registered phones in both profiles.
 We Board needs App IDs and profiles for both the container and its keyboard extension (`org.weboard.ime.keyboard`).
