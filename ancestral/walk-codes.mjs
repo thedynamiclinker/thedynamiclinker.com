@@ -79,8 +79,12 @@ export async function walkIndex(db,data){
   if(!data){await save();return true;}
   const {op,source,target,reservation,until}=data;
   const issue=op==='issue';
-  if(tries.length>=120||tries.filter(t=>t.source===source&&t.issue===issue).length>=(issue?8:16))return busy();
-  tries.push({source,issue,until:now+minute});
+  // The family worker verifies a linked sender before issuing contact
+  // invitations. Preserve both ordinary code and lookup limits.
+  const batch=issue&&target==='family:v1'&&data.batch===true;
+  const limit=batch?24:issue?8:16;
+  if(tries.length>=120||tries.filter(t=>t.source===source&&t.issue===issue&&!!t.batch===batch).length>=limit)return busy();
+  tries.push({source,issue,batch,until:now+minute});
   if(!issue){
     const row=rows.find(row=>row.code===data.code);
     await save();

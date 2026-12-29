@@ -14,18 +14,23 @@ export async function playRoute(env,data,digest,source){
   if(data.group&&data.group!==group)return fail();
   const index=fields=>send(env,'walk-codes:v1','walk-index',{...fields,source});
   const play=fields=>send(env,target,'play',{op,member,...fields});
-  if(op==='play-offer'){
-    const fields={role:data.role,profile:data.profile};
+  if(op==='play-offer'||op==='play-contact'){
+    const batch=op==='play-contact';
+    const fields={role:data.role,profile:data.profile,...(batch?{contact:data.contact,linked:data.linked}:{})};
     const result=await play(fields);
     if(!result.ok)return result;
-    const {reservation,until}=await result.json();
-    const assigned=await index({op:'issue',target,reservation,until});
+    const first=await result.json();
+    if(first.joined)return reply(first);
+    const {reservation,until}=first;
+    const assigned=await index({op:'issue',target,reservation,until,batch});
     if(!assigned.ok)return assigned;
     // Avoid canceling a working invitation or reserving a player slot
     // when the code directory is busy. Recheck eligibility on commit.
     const issued=await play({...fields,reservation,until});
     if(!issued.ok)return issued;
-    const {claim,role,host}=await issued.json();
+    const ticket=await issued.json();
+    if(ticket.joined)return reply(ticket);
+    const {claim,role,host}=ticket;
     const {code,remainingMs}=await assigned.json();
     return reply({code,remainingMs,linkRemainingMs:remainingMs+linkLifetime-codeLifetime,group,role,claim,host});
   }
@@ -49,27 +54,43 @@ export async function managePlay(family,data){
   const invited=book.players??={};
   const offers=book.offers??={};
   for(const [k,v] of Object.entries(offers))if(v.until<=now)delete offers[k];
-  if(op==='play-offer'){
+  if(op==='play-offer'||op==='play-contact'){
+    const batch=op==='play-contact';
     const from=family.player(book,member);
     if(!from||from==='luna')return fail('Ask a linked adult to invite a player.',403);
+    // Contact references are random, issuer-local identifiers. Phone numbers,
+    // emails and contact photos never enter the shared household.
+    if(batch&&(typeof data.contact!=='string'||!/^[0-9a-f]{32}$/.test(data.contact)||typeof data.linked!=='boolean'))
+      return fail('Choose the contact again.',400);
     let role=data.role,card;
+    const ref=batch?member+'.'+data.contact:'';
     if(role==='jason')return fail('Jason uses the organizer phone.',409);
     if(typeof role!=='string'||!Object.hasOwn(names,role)){
       card=portrait(data.profile);
       if(!card)return fail('Choose a character with a name and a portrait.',400);
       delete card.history;
       const pending=Object.values(offers).filter(row=>!row.guest&&row.profile&&!invited[row.role]);
-      role=Object.keys(invited).find(k=>invited[k].profile?.name===card.name)||
-        pending.find(row=>row.profile.name===card.name)?.role||'p'+random().slice(0,12);
+      // A phone-book name is not an identity. Two unrelated Alexes, even
+      // on one phone, must never receive links to the same player.
+      const matches=row=>row.profile&&((ref&&row.ref===ref)||
+        (!batch||data.linked&&!row.ref)&&!row.privateContact&&row.profile.name===card.name);
+      role=Object.keys(invited).find(k=>matches(invited[k]))||
+        pending.find(matches)?.role||'p'+random().slice(0,12);
       if(!invited[role]&&!pending.some(row=>row.role===role)&&Object.values(invited).filter(p=>p.profile).length+pending.length>=24)
         return fail('Remove a player before adding another.',409);
+    }
+    if(batch){
+      if(role===from)return fail('You already play this character.',409);
+      if(invited[role]||book.seats[role]?.devices?.length||role==='luna'&&book.tablet)
+        return reply({joined:true,role});
     }
     if(!data.reservation)return reply({reservation:random(),until:now+codeLifetime});
     // Keep invitations to different characters independent. Never expose
     // the long-lived link ticket when someone previews the numeric code.
     for(const [key,row] of Object.entries(offers))if(!row.guest&&row.role===role)delete offers[key];
     const claim=random();
-    offers[claim]={role,from,issuer:member,reservation:data.reservation,until:data.until+linkLifetime-codeLifetime,...(card?{profile:card}:{})};
+    offers[claim]={role,from,issuer:member,reservation:data.reservation,until:data.until+linkLifetime-codeLifetime,...(card?{profile:card}:{}),
+      ...(batch?{ref,privateContact:!data.linked}:{})};
     return save({claim,role,host:from});
   }
   if(op==='play-remove'){
@@ -118,7 +139,8 @@ export async function managePlay(family,data){
       Array.from({length:24},(_,i)=>i+4).find(i=>!Object.values(invited).some(p=>p.slot===i)));
     if(slot===undefined)return fail('Remove a player before adding another.',409);
     if(previous)family.clearPlayer(book,role,claim);
-    invited[role]={device:member,account:random(),slot,since:book.seq,...(profile?{profile}:{})};
+    invited[role]={device:member,account:random(),slot,since:book.seq,...(profile?{profile}:{}),
+      ...(profile&&row.ref?{ref:row.ref,privateContact:row.privateContact}:{})};
   }
   for(const [key,prior] of Object.entries(offers))if(key!==claim&&prior.role===role)delete offers[key];
   row.guest=member;

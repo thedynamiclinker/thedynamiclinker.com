@@ -392,3 +392,40 @@ test('Code issuance and 24 custom characters are bounded independently of named 
   assert.equal(next.roster.length,26);
   assert.ok(!next.roster.includes(first.as));
 });
+
+test('Twenty invitations to separate contacts survive restart, disambiguate names and never replace joined players',async t=>{
+  const {call,restart,stores}=fixture(t,host);
+  const contact=i=>({contact:i.toString(16).padStart(32,'0'),linked:false,role:'custom',profile:{...profile,name:'Alex'}});
+  await call(guest,'play-contact',contact(1),403);
+  await call(host,'play-contact',{...contact(1),role:'jason'},409);
+  await call(host,'play-contact',{...contact(1),contact:'a@example.invalid'},400);
+  const batch=[];
+  for(let i=1;i<=20;i++)batch.push(await call(host,'play-contact',contact(i)));
+  for(const k of ['claim','code','role'])assert.equal(new Set(batch.map(row=>row[k])).size,20);
+  const sameNameA=await call(host,'play-contact',{...contact(23),linked:true});
+  const sameNameB=await call(host,'play-contact',{...contact(24),linked:true});
+  assert.notEqual(sameNameA.role,sameNameB.role);
+  const mei=await call(host,'play-contact',{...contact(21),linked:true,role:'mei'});
+  const luna=await call(host,'play-contact',{...contact(22),linked:true,role:'luna'});
+  assert.notEqual(mei.claim,luna.claim);
+  assert.equal((await call(host,'play-offer',{role:'ramya'})).role,'ramya');
+  restart();
+  const world=await call(host,'family-me',home);
+  for(let i=0;i<20;i++){
+    const key=(i+1).toString(16).padStart(64,'0'),row=batch[i];
+    const joined=await call(key,'play-link',{claim:row.claim});
+    assert.equal(joined.role,row.role);
+    const state=await call(key,'family-me',home);
+    assert.equal(state.id,world.id);
+    assert.equal(state.roster.length,i+2);
+    assert.ok(!JSON.stringify(state.profiles).includes(contact(1).contact));
+  }
+  assert.deepEqual(await call(host,'play-contact',contact(1)),{joined:true,role:batch[0].role});
+  assert.equal((await call(guest,'play-link',{claim:mei.claim})).role,'mei');
+  assert.equal((await call(stranger,'play-link',{claim:luna.claim})).role,'luna');
+  assert.deepEqual(await call(host,'play-contact',{...contact(21),linked:true,role:'mei'}),{joined:true,role:'mei'});
+  await call(guest,'play-contact',{...contact(21),linked:true,role:'mei'},409);
+  await call(stranger,'play-contact',contact(23),403);
+  assert.equal((await call(host,'family-me',home)).roster.length,23);
+  assert.ok(!JSON.stringify([...stores.get(index)]).includes('Alex'));
+});

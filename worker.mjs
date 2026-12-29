@@ -91,7 +91,8 @@ export default {
       }
       if (url.pathname === "/yhwh/ios/ancestral/api/air-return" && request.method === "GET") return airReturn();
       if (/^\/yhwh\/ios\/ancestral\/api\/weather\/[a-z]+$/.test(url.pathname)) return cityWeather(request);
-      // Ancestral invitations give access to play in one shared world.
+      // Each selected contact gets a separate play-only invitation to the shared world.
+      // Contact numbers and email addresses stay on the inviter's device.
       // Only the organizer sees which invited devices can be removed.
       // Forward the original Upgrade request as well as ordinary POSTs.
       // Wrapping a 101 response below would detach the player's socket.
