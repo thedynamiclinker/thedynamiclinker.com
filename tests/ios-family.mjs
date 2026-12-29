@@ -122,7 +122,10 @@ test("journal downloads and original Health installs have independent routes", (
     assert.equal(page.split('id="yhwh-journal"').length, 2);
   }
   assert.ok(ios.includes('href="https://yhwh-health.rskottap.workers.dev/"'));
-  assert.ok(ios.includes('href="/yhwh/ios/yhwh-helth-unsigned.ipa"'));
+  const helth = ios.split('<article id="yhwh-helth"')[1].split('</article>')[0];
+  assert.ok(helth.includes('href="https://ld-yhwh-helth.beforeweknowhow.workers.dev/"'));
+  assert.ok(helth.includes('href="/yhwh/ios/yhwh-helth-unsigned.ipa"'));
+  assert.match(helth, /Apple signing required/);
   assert.ok(ios.includes('href="/yhwh/ios/yhwh-journal-unsigned.ipa"'));
   assert.ok(ios.includes('href="/yhwh/ios/yhwh-health-unsigned.ipa"'));
   assert.ok(read("_redirects").includes("yhwhs-sacred-landfill/yhwh-health/releases/download/ios-build/"));
