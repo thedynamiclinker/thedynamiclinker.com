@@ -205,7 +205,9 @@ export class Family {
       book.seq++;changed=true;
     }
     const seat={device:member,tab:session,tick:data.tick,until:now+lease,position};
-    const trail=arrive(this.online,as,seat,data,now,restricted?0:Infinity);
+    // Space Time follows the assigned character, even on a play-only link.
+    const canFollow=!restricted||as==='mei'||as==='luna';
+    const trail=arrive(this.online,as,seat,data,now,canFollow?Infinity:0);
     const motion=this.steps.observe(as,member,data,position,now+lease);
     const yard=syncYard(book,playersByRole[as]?.slot??players.indexOf(as),data,now);
     const visitors={};
