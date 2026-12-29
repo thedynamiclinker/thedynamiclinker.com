@@ -1,6 +1,6 @@
 {
-  "commit": "0987d5bfac5ba5e1f348fca874f32a9ccb6aa503",
-  "native": "0987d5bfac5ba5e1f348fca874f32a9ccb6aa503",
-  "run": 52476731284,
+  "commit": "f29ce89ff42ade2c3076f9d46b3b174dbe2ecf7d",
+  "native": "f29ce89ff42ade2c3076f9d46b3b174dbe2ecf7d",
+  "run": 52478037969,
   "check": "reader-contacts-and-world"
 }
