@@ -1,6 +1,6 @@
 {
-  "commit": "a0548329de648ac5e803251c2fd58560c9f70b73",
-  "native": "a0548329de648ac5e803251c2fd58560c9f70b73",
-  "run": 52543932890,
-  "check": "san-diego-refresh"
+  "commit": "039fc913a4c7d2aa4135611d01e14a0e64369598",
+  "native": "039fc913a4c7d2aa4135611d01e14a0e64369598",
+  "run": 52544746538,
+  "check": "san-diego-touch"
 }
