@@ -30,7 +30,7 @@ export function invitation(request,url) {
   else if(/Macintosh/i.test(ua))return page(request,`<!doctype html><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><title>Opening Ancestral</title>
     <script>location.replace((navigator.maxTouchPoints>1?'${apple+focus}':'${browser}')+location.hash)</script>
-    <noscript>Open Ancestral and paste the original message into Use an invitation.</noscript>`);
+    <noscript>Open Ancestral and paste the original message into Enter code or link.</noscript>`);
   // A Location with no fragment inherits the original fragment in the browser.
   return new Response(null,{status:302,headers:{...headers,Location:target}});
 }
@@ -60,7 +60,7 @@ textarea{width:100%;font:14px monospace;padding:8px;margin-top:8px} [hidden]{dis
 <main><header><img width="64" height="64" alt="" src="/yhwh/icons/${ios?'ios':'android'}-ancestral.png">
 <div><h1>Ancestral</h1><small>${device}</small></div></header>
 <h2 id="title">You’re invited</h2>
-<p id="help">Open the original message after installing, or copy the invitation and tap <b>Use an invitation</b> in Ancestral.</p>
+<p id="help">Open the original message after installing, or copy the invitation and tap <b>Enter code or link</b> in Ancestral.</p>
 ${ios?`<a class="btn primary family-install" data-app="ancestral" id="install" href="/yhwh/ios/todo/">Set up iPhone or iPad</a>
 <small id="ancestral-status" data-install-status="ancestral">Native installation needs family setup. You can also play in Safari.</small>`:
 `<a class="btn primary" id="install" href="/yhwh/android/ancestral.apk" download="ancestral.apk">Download Ancestral for Android</a>`}
@@ -91,7 +91,7 @@ if(valid.test(hash)){
   async function copy(open){
     try {
       await navigator.clipboard.writeText(link);
-      el('status').textContent='Copied. Paste it into Use an invitation in Ancestral.';
+      el('status').textContent='Copied. Paste it into Enter code or link in Ancestral.';
       if(open)location.href='ancestral-invite://paste';
     }catch{
       const box=el('manual');box.value=link;box.hidden=false;box.focus();box.select();

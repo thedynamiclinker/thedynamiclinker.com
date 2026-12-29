@@ -6,6 +6,7 @@ import {mailRoute,Mail} from './mail.mjs';
 import {Family} from './family.mjs';
 import {Steps} from './steps.mjs';
 import {syncYard} from './yard.mjs';
+import {walkRoute,walkIndex,preview,reserve} from './walk-codes.mjs';
 const day = 86400000, lease = 8000;
 const secret = /^[0-9a-f]{64}$/;
 const names = ['jason', 'ramya', 'mei', 'luna'];
@@ -43,6 +44,12 @@ export async function porch(request, env) {
   if(data.air===true)return airRoute(env,data,digest);
   if(data.op.startsWith('mail-'))return mailRoute(env,data,digest);
   if(data.op==='space-access')return accessStatus(env,data,digest);
+  delete data.reservation;
+  if(data.op==='walk-preview'||data.op==='walk-code'||(data.op==='invite'&&data.quick===true)||(data.op==='knock'&&data.code!==undefined)){
+    if(data.family===true)return fail('A walk code is for two players only.');
+    const source=await digest('walk:'+ (request.headers.get('CF-Connecting-IP')||'unknown'));
+    return walkRoute(env,data,source);
+  }
   // Never trust a client assertion of access, even on renewals. The room
   // receives only a server-checked deadline, not the wallet or device keys.
   delete data.followUntil;
@@ -110,6 +117,7 @@ export class AncestralPorch {
   }
   async alarm(){
     if(!this.room){
+      if(await this.ctx.blockConcurrencyWhile(()=>walkIndex(this.db)))return;
       if(await this.mail.broadcast())return;
       await this.ctx.blockConcurrencyWhile(()=>new Air(this.ctx,this.airKey).reconcile());
       return;
@@ -143,6 +151,7 @@ export class AncestralPorch {
   async fetch(request){
     if(request.method==='GET'&&request.headers.get('Upgrade')?.toLowerCase()==='websocket')return this.steps.upgrade();
     const data=await request.json();
+    if(new URL(request.url).pathname==='/walk-index')return this.ctx.blockConcurrencyWhile(()=>walkIndex(this.db,data));
     if(new URL(request.url).pathname==='/mail-authority')return this.ctx.blockConcurrencyWhile(()=>this.family.mail(data.member,data.to));
     if(new URL(request.url).pathname==='/mail')return this.ctx.blockConcurrencyWhile(()=>this.mail.handle(data));
     if(new URL(request.url).pathname==='/space-grant')return this.ctx.blockConcurrencyWhile(()=>signGrant(this.db,data));
@@ -159,14 +168,24 @@ export class AncestralPorch {
       this.room={names:[data.as,data.other],keys:[member],ticket,expires:now+day,seq:0,entries:[],bell:[null,null],last:[0,0]};
       this.db.put('room',this.room);
       this.db.setAlarm(this.room.expires);
-      return reply({state:'waiting'});
+      return data.quick===true?reserve(this.room,this.db,now):reply({state:'waiting'});
     }
     if(!room.permanent && now>=room.expires)return fail('This invitation has expired.',410);
     let me=room.keys.indexOf(member);
+    if(op==='walk-code'||(op==='invite'&&data.quick===true)){
+      if(me!==0||(op==='invite'&&ticket!==room.ticket))return fail('Only the inviter can create a code.',403);
+      if(!room.ticket||room.keys.length!==1)return fail('This invitation was already used.',409);
+      return reserve(room,this.db,now);
+    }
     if(op==='invite'&&me===0&&ticket&&ticket===room.ticket)return reply({state:'waiting'});
-    if(op==='knock'&&ticket&&ticket===room.ticket){
+    if(op==='walk-preview'||data.reservation){
+      const result=preview(room,data,member,this.db,now);
+      if(result)return result;
+    }
+    if(op==='knock'&&(data.reservation||ticket&&ticket===room.ticket)){
       if(me===0)return fail('This is your own invitation.',409);
       if(room.keys.length===1){
+        delete room.walk;
         room.keys.push(member);
         room.check=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');
         this.db.put('room',room);
