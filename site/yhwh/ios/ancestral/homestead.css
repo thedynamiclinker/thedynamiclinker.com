@@ -157,6 +157,12 @@ progress{display:block;width:100%;height:12px;margin-top:10px;border:1px solid #
 .mail-options { margin: 8px 0 14px }
 .mail-options summary { cursor: pointer; font-weight: bold; color: #476040 }
 .mail-options .field, .mail-options p { margin-top: 8px }
+.sms-preview { white-space: pre-wrap; overflow-wrap: anywhere; max-height: min(38dvh,240px); overflow: auto; background: #fff6d5; border: 2px solid #b58b58; padding: 10px; margin-block: 12px }
+.chat-log:empty { min-height: 0 }
+@media (max-height: 680px) {
+  /* On a short screen, a sticky draft would cover the text options. */
+  .sms-compose { position: static }
+}
 .mail-error { color: #862e26; overflow-wrap: anywhere }
 .mail-footer { display: flex; gap: 8px; align-items: center; margin: 8px 0 14px }
 .mail-footer input { width: auto }
@@ -780,6 +786,11 @@ body.farm-active dialog[data-kind="farm-talk"] .dialog-head h2 { font-size: 21px
 .fb-earlier{display:block;margin:auto;background:none;border:0;font-weight:400;text-decoration:underline;text-underline-offset:3px}
 .fb-file{display:block;width:100%;text-align:left;margin:7px 0;border-left:4px solid #5278a6;padding:10px}
 .fb-file small{display:block;margin-top:4px}
+.friendbook .fb-play{
+  display:block;width:100%;min-height:44px;margin:7px 0 0;padding:7px;
+  background:#355989;color:#fff;border:2px solid #263f68;box-shadow:inset 0 2px #6585b0;
+  font:17px/1.08 var(--farm-pixel)
+}
 .fb-pages{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;background:#fff5df;padding:12px;color:#443448}
 .fb-pages p{font:16px/1.35 Georgia,serif;margin:9px 0}
 .fb-pages p.fb-detail{font-size:14px;color:#754951;font-style:italic}
@@ -793,7 +804,17 @@ body.farm-active dialog[data-kind="farm-talk"] .dialog-head h2 { font-size: 21px
 .fb-study b{display:block;font:66px/1.2 serif;color:#2e3854}
 .fb-study i{font:italic 19px Georgia,serif}
 .fb-pages:has(.fb-study) p{font:14px/1.4 Arial,sans-serif}
-@media(max-height:500px){.fb-pages canvas.fb-bus{max-width:210px}}
+/* Keep the first move and the clue together on short laptop screens. */
+@media(max-height:740px){
+  .friendbook:has(.fb-pages) header{padding:4px 8px}
+  .friendbook:has(.fb-pages) footer{padding:3px}
+  .friendbook .fb-pages{padding:8px}
+  .friendbook .fb-pages p,.fb-pages .fb-stop,.fb-picks{margin:5px 0;line-height:1.1}
+  .fb-pages canvas.fb-bus{max-width:clamp(136px,28dvh,208px)}
+  .fb-pages:has([role=status]) canvas.fb-bus{max-width:clamp(96px,18dvh,164px)}
+  .fb-study{padding:5px}
+  .fb-study b{display:inline-block;font-size:46px;vertical-align:middle;margin-right:10px}
+}
 
 /* Folded letters in the same blue folder as the old conversations. */
 .friendbook :is(header b,.fb-list strong,.fb-log p,.fb-snippet,.fb-file,.fb-earlier,.fb-picks button,.fb-pages p,.fb-pages .fb-stop){
@@ -801,6 +822,7 @@ body.farm-active dialog[data-kind="farm-talk"] .dialog-head h2 { font-size: 21px
 }
 .friendbook .fb-log p,.friendbook .fb-pages p,.friendbook .fb-list strong{font-size:16px}
 .friendbook .fb-snippet{font-size:14px}
+.friendbook .fb-picks button{font-size:15px;font-weight:400}
 .friendbook .fb-stamp{
   margin-left:auto;min-height:38px;padding:5px 9px;color:#402a23;background:#ffdc92;
   border:2px solid #633e34;box-shadow:inset 0 2px #fff0bc,inset 0 -3px #d49a57;
@@ -2241,12 +2263,12 @@ body { background:var(--light) url("art/paper-grain.png") repeat; }
 .sr .sr-keys {display:grid;gap:5px;margin:8px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
 .sr .sr-3 {grid-template-columns:repeat(3,minmax(0,1fr))}
 .sr .sr-4 {grid-template-columns:repeat(4,minmax(0,1fr))}
-.sr .sr-keys button {font:600 14px/1.2 system-ui,sans-serif;text-align:center;padding:6px 2px;min-height:45px}
+.sr .sr-keys button {font:17px/1.05 var(--farm-pixel);text-align:center;padding:6px 2px;min-height:45px}
+.sr [data-sr=seats] button small {font-size:15px;line-height:1.05}
 .sr .sr-keys button[aria-pressed=true] {color:#fff7ca;background:#305052;box-shadow:inset 0 2px #629a82;border-color:#233143}
 .sr .sr-keys button:focus-visible {outline:3px solid #ac3f23;outline-offset:1px}
 .sr .sr-tip {font:600 14px/1.36 system-ui,sans-serif;text-align:center;color:#255151;margin:9px 0}
 .sr [data-sr=slide] button {font-size:21px}
-@media (max-width:360px) {.sr .sr-keys button {font-size:12px}}
 @media (max-height:460px) {.sr canvas {max-width:55vh}}
 
 /* farm-papertrain.css */
@@ -3409,8 +3431,37 @@ dialog[data-kind=life-paw]{
 }
 .calling{display:flex;gap:14px;align-items:center;overflow-wrap:anywhere}
 .calling p{margin:5px 0;line-height:1.05}
-.calling-face{width:min(38vw,152px);aspect-ratio:1;object-fit:contain;image-rendering:pixelated;flex:none;background:#e6ab65;border:4px solid #783e27;box-shadow:0 0 0 2px #edb757,inset 0 0 0 2px #ffd990}
+.calling-face{width:min(25vw,19dvh,100px);aspect-ratio:1;object-fit:contain;image-rendering:pixelated;flex:none;background:#e6ab65;border:4px solid #783e27;box-shadow:0 0 0 2px #edb757,inset 0 0 0 2px #ffd990}
 b.calling-face{display:grid;place-items:center;font:64px 'Ancestral Pixel',serif}
+#modal .calling p{font-size:21px}
+#modal :is(.game-contact,.game-thread) .life-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#modal :is(.game-contact,.game-thread) .life-actions button{min-height:44px;text-align:center}
+#modal .game-contact button:is([data-choice=call],[data-choice=message]){
+  display:flex;justify-content:center;align-items:center;gap:6px;min-height:58px;
+  background:#bfe9c6;box-shadow:inset 0 2px #ecffe7,inset 0 -3px #90ba92
+}
+#modal .game-contact button img{width:28px;image-rendering:pixelated}
+#modal [data-speech].game-contact button:is([data-choice=link],[data-choice=contacts]):not([data-speech-selected]){
+  background:transparent;box-shadow:none;border:0;text-decoration:underline;text-underline-offset:3px;
+  color:#70442f;padding:4px
+}
+#modal .game-contact button:not([data-speech-selected])::before{display:none}
+#modal [data-speech].game-contact .life-actions button:not([data-speech-selected]){padding-inline:4px}
+#modal .game-contact .life-actions button:is([data-choice=link],[data-choice=contacts]){font-size:18px}
+#modal .game-thread .life-chat p{text-align:center;color:#fff0c7;font-size:20px;margin:4px 0}
+#modal .game-thread .life-chat{height:clamp(60px,100dvh - 288px,38dvh)}
+#modal .number-fields .field{font:19px/1.05 var(--farm-pixel)}
+#modal .number-fields input{width:100%;min-width:0;font:16px system-ui,sans-serif}
+#modal .little-life:has(.number-fields) .calling-face{width:52px}
+@media(max-width:365px){
+ #modal .game-contact button:is([data-choice=call],[data-choice=message]){flex-direction:column;gap:2px}
+}
+@media(min-width:500px) and (max-height:490px){
+ #modal .number-fields,#modal .number-fields+.life-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #modal .number-fields .field{margin:0}
+ #modal .number-fields+.life-actions{margin-top:8px}
+ #modal .number-fields+.life-actions button{min-height:44px;padding:6px}
+}
 /* Auto gives the whole strip to the yard and just everyday things to town.
    A manual tuck hides every tool except the one in hand. */
 .yard-belt{width:max-content;max-width:calc(100% - 10px);box-sizing:border-box}
@@ -4012,8 +4063,9 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
 #modal .note-book [hidden]{display:none}
 #modal .note-book button{
   background:#fff0c6;border:2px solid #8d4e2a;box-shadow:inset 0 2px #fff9e8,inset 0 -3px #ebbb75;
-  padding:7px 9px;min-height:41px;font:400 20px/1.05 var(--farm-pixel);overflow-wrap:anywhere;color:#54301e
+  padding:7px 9px;min-height:44px;font:400 20px/1.05 var(--farm-pixel);overflow-wrap:anywhere;color:#54301e
 }
+#modal .note-help{display:block;font:18px/1.1 var(--farm-pixel);margin:6px 0}
 #modal .note-book button:is(:active,:focus-visible,[aria-selected=true],[data-note-new]){
   background:#346054;border-color:#233f39;color:#fff8cd;box-shadow:inset 0 2px #6d9d73,inset 0 -3px #193c38
 }
@@ -4166,8 +4218,9 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
 .reel .reel-bar{display:flex;align-items:center;gap:10px;margin:6px 0;font:12px monospace}
 .reel .reel-bar input{padding:0;flex:1;min-width:0;width:0;height:28px;accent-color:#fa8c38}
 .reel .reel-buttons{display:flex;justify-content:center;gap:5px;margin-top:7px}
-.reel .reel-buttons button{font-weight:bold;font-size:14px;min-width:0;flex:1}
-.reel .reel-buttons button[data-v=audio]{flex:1.6;font-size:12px}
+.reel .reel-buttons button{font-size:18px;min-height:44px;min-width:0;flex:1}
+.reel .reel-buttons button[data-v=audio]{flex:1.8}
+.reel .reel-buttons button[data-v=size]{flex:1.5}
 .reel .reel-buttons button[data-v=toggle]{font-size:18px}
 .reel button[data-v=list]{margin-left:auto;min-width:42px;font-size:20px}
 .reel-large{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;padding:8px max(8px,env(safe-area-inset-left));overflow:auto}
@@ -4677,6 +4730,8 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps button{font-size:
 .postbox .post-code{user-select:all;width:100%;font:16px/1.15 var(--farm-pixel);overflow-wrap:anywhere}
 .postbox label,.postbox textarea,.postbox select,.postbox input{width:100%;min-width:0;font:20px/1.15 var(--farm-pixel)}
 .postbox [hidden]{display:none!important}
+#modal .postbox small[role=status]{font:18px/1.16 var(--farm-pixel)}
+#modal .postbox .post-actions button{min-height:44px;font:18px/1 var(--farm-pixel)}
 .postbox small:empty{display:none}
 
 /* farm-system.css */
@@ -4689,7 +4744,9 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps button{font-size:
 #modal .sys .sys-version {color:#a7e5cc;background:#0f182b;border:2px solid #304761}
 #modal .sys button {font:inherit;text-align:left;min-height:46px;min-width:0;background:#2a3c5c;box-shadow:inset 0 2px #526f96,inset 0 -3px #1f304f;border:2px solid #0c172b;border-radius:2px;color:#fff4da;cursor:pointer}
 #modal .sys button:active,#modal .sys button[aria-expanded=true] {background:#43375a;box-shadow:inset 0 2px #86608c}
-#modal .sys button:focus-visible {outline:2px solid #ffe099;outline-offset:-4px}
+#modal .sys summary {color:#ffdb8a;background:#0f182b;padding:12px;min-height:46px;cursor:pointer}
+#modal .sys details[open] summary {margin-bottom:5px}
+#modal .sys :is(button,summary):focus-visible {outline:2px solid #ffe099;outline-offset:-4px}
 #modal .sys button.sys-primary {background:#ffcd77;box-shadow:inset 0 2px #ffefb7,inset 0 -3px #d58e53;color:#372536;justify-content:center;text-align:center}
 #modal .sys .sys-grid,#modal .sys .sys-toolbar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 #modal .sys .sys-grid button {justify-content:flex-start;gap:8px;line-height:1;min-height:64px}
@@ -4708,6 +4765,7 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps button{font-size:
 #modal .sys .sys-detail {background:#0f182b;line-height:1.12;padding:9px 12px}
 #modal .sys .sys-detail button {margin-top:8px}
 @media(max-width:365px){#modal .sys{font-size:18px}#modal .sys .sys-grid button{gap:4px;padding-inline:6px}#modal .sys .sys-grid :is(img,canvas){width:24px;height:24px}#modal .sys .sys-sort .sys-state{min-width:1.25em;text-align:right}}
+@media(max-height:600px){#modal .sys .sys-grid button{min-height:58px}}
 @media(orientation:landscape) and (max-height:500px){
   #modal[data-kind=system] {width:min(96vw,740px)}
   #modal .sys .sys-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -4780,9 +4838,9 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps button{font-size:
 .yh-stork .yh-envelope{color:#352334;background:#ffda8b;box-shadow:inset 0 3px #fff3b9,inset 0 -3px #ba7652}
 
 /* farm-vows.css */
-/* The little button is tucked into Keys, never on a shared family card. */
+/* A private entry on Manage players, never on a shared family card. */
 #modal button[data-choice=keys-vows]{
-  display:flex;align-items:center;justify-content:center;margin-left:auto;width:44px;height:44px;font-size:0;
+  display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;font:20px/1.1 var(--farm-pixel);
   color:#803950;border:none;background:none;box-shadow:none;text-align:center
 }
 #modal button[data-choice=keys-vows]::before{
@@ -5031,7 +5089,7 @@ body:not(.farm-active) :is(#connections,#ws-dialog) h2{font:400 24px/1 var(--lab
 }
 
 /* farm-directory.css */
-/* Flat little pocket directory. Two address spaces, never mixed by name. */
+/* Flat little pocket directory. Never merge people by name. */
 #modal:has(.directory) .dialog-inner{padding:12px}
 #modal:has(.directory) .dialog-head{margin-bottom:9px}
 #modal .directory{
@@ -5082,6 +5140,48 @@ body:not(.farm-active) :is(#connections,#ws-dialog) h2{font:400 24px/1 var(--lab
 @keyframes new-porch-light{0%{opacity:.1}50%{transform:translateY(-3px);filter:brightness(1.4)}100%{opacity:1}}
 @media(prefers-reduced-motion:no-preference){.directory-award i{animation:new-porch-light .6s steps(4) 2}}
 @media(max-width:355px){#modal .directory{font-size:19px;padding:6px}.directory-entry{gap:5px}}
+
+/* Only the rows scroll. The invite actions never move with the list. */
+#modal:has(.directory-contacts){height:min(720px,100dvh - 36px)}
+#modal:has(.directory-contacts) .dialog-inner{height:100%;display:flex;flex-direction:column}
+#modal:has(.directory-contacts) #editor{display:flex;flex:1;min-height:0}
+#modal .directory-contacts{display:flex;flex-direction:column;gap:6px;width:100%;min-width:0;min-height:0}
+.directory-contacts [hidden],.directory-contacts .directory-extra:empty,
+.directory-contacts .directory-list:empty{display:none}
+.directory-contacts .directory-list{min-height:0;flex:1;max-height:none;margin:0}
+.directory-contacts .directory-hint{padding:2px 0}
+.directory-contacts .directory-list:empty+.directory-hint{margin:auto;padding:10px;font-size:21px}
+.directory-contacts .directory-tabs{display:grid;grid-template-columns:1fr 1.5fr .8fr}
+.directory-contacts .directory-tabs button{padding:4px 2px}
+.directory-search{display:flex;gap:5px}
+#modal .directory-search input{flex:1;min-width:0;padding:4px 8px;font:20px/1 var(--farm-pixel)}
+.directory-search button{flex:none;white-space:nowrap}
+.directory-contacts .directory-tools{display:grid;grid-template-columns:1fr 1.3fr .85fr}
+.directory-contacts .directory-tools button{padding:5px 2px;font-size:18px}
+.directory-contacts .directory-row[data-selected]{background:#c7ebc5}
+.directory-contacts .directory-entry[aria-pressed]::before{
+  content:"";width:19px;height:19px;flex:none;border:2px solid #79543a;background:#fff9db
+}
+.directory-contacts .directory-entry[aria-pressed=true]::before{
+  content:"✓";font:bold 16px/16px sans-serif;text-align:center;color:#fff;
+  background:#276b55;border-color:#173d37
+}
+.directory-contacts .directory-entry>span:last-child{min-width:0}
+.directory-contacts .directory-entry small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.directory-contacts .directory-view{border-left:2px solid #d1a86e;min-width:44px;font-size:18px}
+.directory-batch{display:grid;grid-template-columns:2fr 1fr;gap:6px}
+.directory-batch small{grid-column:1/-1;text-align:center;color:#ffefc4}
+.directory-batch [data-choice=send-invites]{background:#a6e3ad;box-shadow:inset 0 2px #edffcd,inset 0 -3px #69b982;color:#163934}
+@media(max-height:450px){
+ #modal:has(.directory-contacts){height:calc(100dvh - 26px);width:min(96vw,730px)}
+ #modal:has(.directory-contacts) .dialog-inner{padding:6px}
+ #modal:has(.directory-contacts) .dialog-head{margin:0 0 4px}
+ #modal .directory-contacts{gap:3px;padding:4px}
+ .directory-contacts .directory-list:not(:empty)+.directory-hint{display:none}
+ .directory-contacts .directory-award{min-height:28px;margin:0;padding:3px 8px}
+ .directory-contacts .directory-batch{grid-template-columns:1.5fr 1fr .55fr;align-items:center}
+ .directory-batch small{grid-column:auto}
+}
 
 /* farm-we-books.css */
 /* A warm oak reading desk and the cut edges of a hand-bound book. */
@@ -5219,6 +5319,28 @@ body:not(.farm-active) :is(#connections,#ws-dialog) h2{font:400 24px/1 var(--lab
  #modal .wr article .wr-title span{margin:.4em auto .2em}
  #modal .wr article .wr-intro{font-size:.86em;line-height:1.3}
 }
+/* Reflow the publisher's XHTML independently of the game's pixel type. */
+#modal .wr article .verse-translation{font-size:1.12em}
+#modal .wr article .verse-source{margin:.52em 0 1em}
+#modal .wr article .verse-source [lang=he]{font:inherit}
+#modal .wr article .verse-commentary{padding-left:.86em;border-left:2px solid #eadcc3;font-size:.94em}
+#modal .wr article .wr-verse h4{font-size:.8em;letter-spacing:.045em;text-align:left}
+#modal .wr article .wr-verse:first-of-type{border-top:0}
+#modal .wr article .wr-verse:first-of-type h4{margin-top:.25em}
+#modal .wr article blockquote{margin:.6em .35em .6em .9em}
+#modal .wr article .legend-label{font-weight:bold;margin-top:1em}
+#modal .wr article :is(.legend-key,.authors-subtitle){text-align:center}
+#modal .wr article .quote-attribution{text-align:right}
+#modal .wr article .smallcaps{font-variant:small-caps}
+#modal .wr article :is(.source-j,.green){color:#23683d}
+#modal .wr article :is(.source-e,.yellow){color:#805e03}
+#modal .wr article :is(.source-p,.blue,.annotation-c){color:#254a89}
+#modal .wr article :is(.source-r,.highlight-yellow){background:#ffe38d}
+#modal .wr article :is(.annotation-b,.red){color:#862f28}
+#modal .wr article .annotation-a{color:#24201d}
+#modal .wr article .wr-front figure img{height:auto}
+#modal .wr-foot button{font-size:13px;min-width:0;flex:1;min-height:42px;padding-inline:2px}
+#modal .wr-foot [data-read=editions]{border-inline:1px solid #e2cfab;border-radius:0}
 
 /* farm-we-notices.css */
 #modal[data-kind=we-paper]{width:min(96vw,510px);background:#bf8553;overscroll-behavior:contain}
