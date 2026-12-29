@@ -56,8 +56,10 @@ function apply(yard,op,now){
 export function syncYard(room,me,data,now){
   const request=data?.yard;
   if(data?.op!=='sync'||!request||typeof request!=='object'||Array.isArray(request)||
-      (me!==0&&me!==1&&me!==2))return {changed:false,reply:undefined};
+      (!Number.isInteger(me)||me<0||me>27))return {changed:false,reply:undefined};
   const yard=room.yard??={rev:0,plots:{},joined:[false,false,false],receipts:[[],[],[]]};
+  // Existing family gardens start with three players. Expand in place.
+  if(me>=3){yard.joined[me]??=false;yard.receipts[me]??=[];}
   let changed=false;
   if(!yard.joined[me]&&request.seed&&typeof request.seed==='object'&&!Array.isArray(request.seed)){
     plant(yard,request.seed,now);

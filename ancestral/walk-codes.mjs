@@ -15,6 +15,12 @@ export async function walkRoute(env,data,source){
     const match=await post(directory,'walk-index',{op,code,source});
     if(!match.ok)return match;
     const {target,reservation}=await match.json();
+    if(target==='family:v1'){
+      if(op!=='walk-preview')return unavailable();
+      const member=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))),n=>n.toString(16).padStart(2,'0')).join('');
+      return post(env.ANCESTRAL_PORCH.getByName(target),'play',{op:'play-preview',claim:reservation,member});
+    }
+    if(!/^[a-f0-9]{32}$/.test(target))return unavailable();
     if(op==='knock'&&target!==id)return unavailable();
     return room(target,{op,id:target,key,reservation});
   }

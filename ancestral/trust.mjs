@@ -14,7 +14,7 @@ const prefix='trust:invitation:';
 const control=/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069<>]/;
 const styles={stage:4,ageLook:5,faceShape:5,eyeShape:10,noseShape:5,brows:7,hair:27,glasses:11,
   facial:14,detail:5,hat:18,shirt:15,pants:8,shoes:6,expression:3,visualAge:130};
-function portrait(profile){
+export function portrait(profile){
   const name=typeof profile?.name==='string'?profile.name.trim():'',a=profile?.appearance;
   if(!name||name.length>60||control.test(name)||name.includes('@')||/^\+?[\d(). -]{7,}$/.test(name)||
     !['Male','Female'].includes(profile.sex)||!a||typeof a!=='object')return;
@@ -229,7 +229,7 @@ export class Trust {
     }
     if(op!=='trust-confirm')return fail('Unknown invitation action.');
     if(data.checked!==true||!row.proof||row.proof!==data.proof)return fail('Check the sender and the link in their reply.',403);
-    if(await this.actor(row.device))return fail('The requesting device already has a character.',409);
+    if(this.family.playDevice(book,row.device)||await this.actor(row.device))return fail('The requesting device already has a character.',409);
     const account='trust:profile:'+row.person,existing=await db.get(account),writes=[];
     if(row.role){
       if(!actor.owner||!roles.includes(row.role))return fail('Only Jason can assign Mei or Ramya.',403);

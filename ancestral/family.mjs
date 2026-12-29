@@ -6,6 +6,7 @@ import {arrive,leave} from './follow.mjs';
 import {mailCode} from './mail.mjs';
 import {Trust} from './trust.mjs';
 const roles=['jason','mei','ramya'],guests=roles.slice(1);
+const players=[...roles,'luna'];
 const rand=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
 const ok=(value,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const err=(error,status=400)=>ok({error},status);
@@ -43,10 +44,59 @@ export class Family {
   disconnect(role){
     this.steps.drop(role);leave(this.online,role);
   }
-  clearSeat(book,role){
-    this.disconnect(role);delete book.pending[role];delete book.seats[role];
+  player(book,device){
+    if(device===this.owner)return 'jason';
+    if(book.tablet?.owner===this.owner&&book.tablet.device===device)return 'luna';
+    return guests.find(k=>book.seats[k]?.devices.includes(device))||
+      Object.keys(book.players||{}).find(k=>book.players[k].device===device);
+  }
+  playDevice(book,device,except){
+    return (except!=='luna'&&book.tablet?.device===device)||
+      Object.entries(book.players||{}).some(([role,p])=>role!==except&&p.device===device);
+  }
+  // The garden stays put. An incoming player gets a fresh import, receipts,
+  // letters and session, even if they reuse a previous player's slot.
+  clearPlayer(book,role,keepClaim){
+    const slot=book.players?.[role]?.slot??players.indexOf(role);
+    const device=book.players?.[role]?.device;
+    delete book.players?.[role];
+    for(const [claim,row] of Object.entries(book.offers||{})){
+      if(claim!==keepClaim&&(row.role===role||device&&row.issuer===device&&!row.guest))delete book.offers[claim];
+    }
+    // A second, play-only device can share Mei or Ramya's character. Only
+    // retire its session; the trusted seat keeps its letters and garden.
+    if(book.seats[role]){
+      if(this.online[role]?.device===device)this.disconnect(role);
+      return;
+    }
+    this.disconnect(role);
+    if(book.yard&&slot>=0){book.yard.joined[slot]=false;book.yard.receipts[slot]=[];}
+    delete book.last[role];
     book.letters=book.letters.filter(m=>m.who!==role&&m.to!==role);
     book.seq++;
+  }
+  clearSeat(book,role){
+    delete book.pending[role];delete book.seats[role];this.clearPlayer(book,role);
+  }
+  // Only the internal call from an approved Jason → Luna pair can
+  // supply this device. It is never a trust, mail or organizer identity.
+  async attachTablet({owner,device,id}){
+    if(!this.owner||this.owner!==owner||!pin.test(device)||device===owner)return err('Check the organizer phone.',403);
+    const book=await this.db.get('family')||{id:rand(),seats:{},pending:{},letters:[],seq:0,last:{}};
+    if(book.tablet?.id===id&&book.tablet.device===device&&book.tablet.owner===owner)return ok({linked:true});
+    if(await this.db.get('retired-tablet:'+id))return err('This tablet was disconnected.',410);
+    if(this.playDevice(book,device,'luna')||guests.some(k=>book.seats[k]?.devices.includes(device))||await this.db.get('trust:device:'+device))
+      return err('Use a separate installation for Luna.',409);
+    if(book.tablet)await this.detachTablet(book);
+    book.tablet={id,owner,device,account:rand()};
+    await this.db.put('family',book);
+    return ok({linked:true});
+  }
+  async detachTablet(book,keepClaim){
+    if(!book.tablet)return;
+    await this.db.put('retired-tablet:'+book.tablet.id,true);
+    delete book.tablet;
+    this.clearPlayer(book,'luna',keepClaim);
   }
   async handle(data,member){
     const now=Date.now(),{op,role,session}=data;
@@ -55,12 +105,30 @@ export class Family {
     const book=await this.db.get('family')||{id:rand(),seats:{},pending:{},letters:[],seq:0,last:{}};
     const save=async result=>{await this.db.put('family',book);return result;};
     const owner=this.owner===member;
-    const as=owner?'jason':guests.find(k=>book.seats[k]?.devices.includes(member));
-    const linked=k=>!!book.seats[k]?.devices.length;
-    const accountId=owner?'jason':as?book.seats[as].account||'legacy-'+as:null;
-    const play=()=>ok({as,id:book.id,other:as==='jason'?(linked('ramya')?'ramya':'mei'):'jason',
-      accountId,fingerprint:member,
-      people:guests.filter(linked),owner});
+    const tablet=book.tablet?.owner===this.owner?book.tablet:null;
+    const playersByRole=book.players||{};
+    const as=this.player(book,member),child=as==='luna';
+    const guest=playersByRole[as]?.device===member?playersByRole[as]:null;
+    const restricted=!!(guest||child);
+    if(restricted&&!['family-me','sync','take','send','answer'].includes(op))return err('This invitation is for play only.',403);
+    const seats=['jason',...guests.filter(k=>book.seats[k]?.devices.length),...(tablet?['luna']:[])];
+    const roster=[...new Set([...seats,...Object.keys(playersByRole)])];
+    const profiles=Object.fromEntries(Object.entries(playersByRole).filter(([,p])=>p.profile).map(([role,p])=>[role,p.profile]));
+    const people=roster.filter(k=>k!=='jason');
+    const linked=k=>roster.includes(k);
+    const accountId=guest?guest.account:owner?'jason':child?tablet.account:as?book.seats[as].account||'legacy-'+as:null;
+    const play=()=>ok({as,id:book.id,other:as==='jason'?(linked('luna')?'luna':linked('ramya')?'ramya':'mei'):roster.find(k=>k!==as)||'jason',
+      accountId,fingerprint:member,people,roster,profiles,owner,...(restricted?{playOnly:true}:{}),...(child?{tablet:true}:{})});
+    if(op==='family-unpair'){
+      if(!owner)return err('Use the organizer phone.',403);
+      if(!tablet||tablet.account!==data.tablet)return err('The tablet changed. Reopen Keys.',409);
+      await this.detachTablet(book);
+      return save(ok({removed:true}));
+    }
+    if(op==='family-tablet'){
+      if(!owner)return err('Use the organizer phone.',403);
+      return ok({tablet:tablet?.account||null});
+    }
     const admin=()=>ok({owner:true,seats:guests.map(role=>{
       const s=book.seats[role],p=book.pending[role];
       return {role,phone:s?.phone,devices:s?.devices.length||0,waiting:p?.until>now?p.phone:''};
@@ -100,7 +168,7 @@ export class Family {
     if(current&&current.until>now&&(current.tab!==session||current.device!==member)&&op!=='take')
       return err('This character is playing on another device.',409);
     const other=data.other;
-    if(!roles.includes(other)||other===as)return err('Choose another player.');
+    if((!players.includes(other)&&!linked(other))||other===as)return err('Choose another player.');
     if(!['sync','take','send','answer'].includes(op))return err('This action is unavailable in the family world.');
     const position=this.position(data.position);
     const same=current?.tab===session&&current.device===member;
@@ -116,7 +184,7 @@ export class Family {
     }
     let changed=false;
     if(op==='send'){
-      if(other!=='jason'&&!linked(other))return err('That player hasn’t joined yet.',409);
+      if(!linked(other))return err('That player hasn’t joined yet.',409);
       if(!['note','memory','wave','ring'].includes(data.kind)||typeof data.line!=='string'||!data.line.trim()||
          data.line.length>320||typeof data.nonce!=='string'||!tab.test(data.nonce))return err('Check your letter.');
       if(!book.letters.some(e=>e.who===as&&e.nonce===data.nonce)){
@@ -129,23 +197,23 @@ export class Family {
       }
     }
     if(op==='answer'){
-      const entry=book.letters.find(e=>e.kind==='memory'&&e.id===data.entry&&!e.agreed&&e.to===as&&e.who===other);
+      const entry=book.letters.find(e=>e.kind==='memory'&&e.id>(guest?.since||0)&&e.id===data.entry&&!e.agreed&&e.to===as&&e.who===other);
       if(!entry)return err('This memory has changed.',409);
       if(data.yes===true)entry.agreed=true;else book.letters.splice(book.letters.indexOf(entry),1);
       book.seq++;changed=true;
     }
     const seat={device:member,tab:session,tick:data.tick,until:now+lease,position};
-    const trail=arrive(this.online,as,seat,data,now,Infinity);
+    const trail=arrive(this.online,as,seat,data,now,restricted?0:Infinity);
     const motion=this.steps.observe(as,member,data,position,now+lease);
-    const yard=syncYard(book,roles.indexOf(as),data,now);
+    const yard=syncYard(book,playersByRole[as]?.slot??players.indexOf(as),data,now);
     const visitors={};
-    for(const role of roles){
+    for(const role of roster){
       const v=this.online[role];
       if(role!==as&&v?.position&&v.until>now)visitors[role]={...v.position,ms:v.until-now};
     }
-    const entries=data.since===book.seq?undefined:book.letters.filter(e=>e.who===as&&e.to===other||e.who===other&&e.to===as);
+    const entries=data.since===book.seq?undefined:book.letters.filter(e=>e.id>(guest?.since||0)&&(e.who===as&&e.to===other||e.who===other&&e.to===as));
     const result=ok({state:'together',...trail,motion,as,other,now,visitors,seq:book.seq,entries,world:1,yard:yard.reply,
-      people:guests.filter(linked),presence:visitors[other]||null,presenceMs:visitors[other]?.ms||0});
+      people,roster,profiles,presence:visitors[other]||null,presenceMs:visitors[other]?.ms||0});
     return changed||yard.changed?save(result):result;
   }
 }

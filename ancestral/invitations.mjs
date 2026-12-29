@@ -17,101 +17,114 @@ function page(request, html) {
 }
 export function invitation(request,url) {
   const path=url.pathname;
-  const entry=path==='/ancestral/invite/'||path==='/ancestral/invite';
-  if(!entry && !([android,apple].includes(path)&&url.search===focus))return null;
+  const invite=path==='/ancestral/invite/'||path==='/ancestral/invite';
+  const download=path==='/ancestral/download/'||path==='/ancestral/download';
+  const focused=[android,apple].includes(path)&&url.search===focus;
+  if(!invite&&!download&&!focused)return null;
   if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});
-  if(!entry)return page(request,store(path===apple));
   const ua=request.headers.get('user-agent')||'';
   const platform=(request.headers.get('sec-ch-ua-platform')||'').replaceAll('"','');
-  let target=browser;
-  if(/android|silk\/|kindle fire/i.test(ua)||/^android$/i.test(platform))target=android+focus;
-  else if(/iPhone|iPod|iPad/i.test(ua)||/^iOS$/i.test(platform))target=apple+focus;
-  // iPadOS can use the identical UA as a Mac. The touch signal is local.
-  else if(/Macintosh/i.test(ua))return page(request,`<!doctype html><meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1"><title>Opening Ancestral</title>
-    <script>location.replace((navigator.maxTouchPoints>1?'${apple+focus}':'${browser}')+location.hash)</script>
-    <noscript>Open Ancestral and paste the original message into Enter code or link.</noscript>`);
-  // A Location with no fragment inherits the original fragment in the browser.
+  const isAndroid=/android|silk\/|kindle fire/i.test(ua)||/^android$/i.test(platform);
+  // The old focused links still work. The Apple catalog itself is unchanged.
+  if((focused&&path===android)||(download&&isAndroid))return page(request,install());
+  // A Location without a fragment preserves the original invitation locally.
+  // This also handles iPadOS in desktop mode without a fingerprinting script.
+  const target=invite&&isAndroid?android+focus:browser;
   return new Response(null,{status:302,headers:{...headers,Location:target}});
 }
 
-// Focus the normal CEO or COO download URL on the invited game. Use the same
-// signed APK and the same device-specific family installer as the full catalog.
-function store(ios) {
-  const device=ios?'iPhone &amp; iPad':'Android';
+function install() {
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#183632">
-<title>Ancestral · ${device}</title>
+<title>Get Ancestral for Android</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:22px 14px;background:#183632;color:#482a26;font:16px/1.45 system-ui,sans-serif}
-main{width:min(100%,420px);padding:clamp(18px,5vw,32px);background:#ffebbc;border:4px solid #412630;box-shadow:inset 0 0 0 3px #dfa757,0 6px 0 #102623;text-align:center}
-header{display:flex;align-items:center;justify-content:center;text-align:left;gap:15px;margin-bottom:22px}img{image-rendering:pixelated;border-radius:9px}
-h1,h2,p{margin:0}h1{font:bold clamp(26px,7vw,34px)/1.1 Georgia,serif}h2{font:bold 22px/1.25 Georgia,serif}
-header small{font-weight:700;color:#794028}p{margin:9px auto 15px;max-width:32ch}
-a,button{color:#16463f;font:inherit;font-weight:650;cursor:pointer}a:focus-visible,button:focus-visible{outline:3px solid #bc491b;outline-offset:2px}
-.btn{display:block;width:100%;text-decoration:none;margin-top:10px;border:2px solid #593629;box-shadow:0 2px #593629;padding:12px 6px;background:#fff6d7;border-radius:5px;min-height:48px}
-.primary{background:#24554a;color:#fff8e0}small{display:block;font-size:14px;line-height:1.4}
-#status,#ancestral-status{margin:10px 0}footer{margin-top:20px;font-size:14px}
-textarea{width:100%;font:14px monospace;padding:8px;margin-top:8px} [hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:18px 12px;background:#183632;color:#482a26;font:16px/1.4 system-ui,sans-serif}
+main{width:min(100%,440px);padding:clamp(16px,5vw,28px);background:#ffebbc;border:4px solid #412630;box-shadow:inset 0 0 0 3px #dfa757,0 6px 0 #102623}
+header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+img{image-rendering:pixelated;border-radius:10px}
+h1,p{margin:0}h1{font:bold clamp(26px,7vw,34px)/1.1 Georgia,serif}
+header p{font-size:14px;font-weight:650;color:#794028;margin-top:3px}
+a,button{color:#16463f;font:inherit;font-weight:650;cursor:pointer;touch-action:manipulation}
+a:focus-visible,button:focus-visible{outline:3px solid #bc491b;outline-offset:2px}
+#install{display:block;padding:14px 6px;text-align:center;text-decoration:none;border:2px solid #412630;box-shadow:0 3px #412630;border-radius:6px;background:#24554a;color:#fff8e0;font-size:clamp(16px,4.5vw,19px)}
+ol{list-style:none;margin:22px 0 15px;padding:0;counter-reset:step}
+li{display:grid;grid-template-columns:25px 1fr;gap:10px;counter-increment:step}
+li+li{margin-top:12px}
+li::before{content:counter(step);background:#f8c968;border:1px solid #a85e26;border-radius:5px;height:24px;text-align:center;font-weight:700}
+#invitation #open{display:block;padding:10px 2px;margin-top:8px;border:2px solid #19433b;border-radius:5px;background:#b3e5ce;text-decoration:none}
+#code{display:block;font:bold clamp(30px,8vw,40px)/1.25 monospace;color:#1c5148;letter-spacing:.06em;margin-bottom:5px}
+#invitation{background:#fff5d8;border:2px solid #d9a44b;padding:10px;margin-bottom:14px;text-align:center}
+#copy{border:none;background:none;text-decoration:underline;min-height:44px}
+#status{display:block;font-size:14px}
+textarea{width:100%;font:14px monospace;padding:8px;margin-top:8px}
+footer{border-top:1px solid #d6a462;display:flex;flex-wrap:wrap;justify-content:space-evenly;gap:0 14px;padding-top:7px}
+footer a{display:flex;align-items:center;justify-content:center;min-height:44px;font-size:15px}
+[hidden]{display:none!important}
 </style></head><body>
-<main><header><img width="64" height="64" alt="" src="/yhwh/icons/${ios?'ios':'android'}-ancestral.png">
-<div><h1>Ancestral</h1><small>${device}</small></div></header>
-<h2 id="title">You’re invited</h2>
-<p id="help">Open the original message after installing, or copy the invitation and tap <b>Enter code or link</b> in Ancestral.</p>
-${ios?`<a class="btn primary family-install" data-app="ancestral" id="install" href="/yhwh/ios/todo/">Set up iPhone or iPad</a>
-<small id="ancestral-status" data-install-status="ancestral">Native installation needs family setup. You can also play in Safari.</small>`:
-`<a class="btn primary" id="install" href="/yhwh/android/ancestral.apk" download="ancestral.apk">Download Ancestral for Android</a>`}
-<div id="choices" hidden>
-${ios?'<button class="btn" id="open">Copy and open installed app</button>':''}
-<button class="btn" id="copy">Copy invitation</button>
-<textarea readonly id="manual" rows="4" hidden aria-label="Invitation link"></textarea>
+<main><header><img width="60" height="60" alt="" src="/yhwh/icons/android-ancestral.png">
+<div><h1>Ancestral</h1><p>Android phones and tablets</p></div></header>
+<section id="invitation" hidden>
+<strong id="code" hidden aria-label="Invitation code"></strong>
+<p id="help"></p>
+<button type="button" id="copy" hidden>Copy invitation</button>
+<textarea readonly id="manual" rows="3" hidden aria-label="Invitation link"></textarea>
 <small id="status" role="status"></small>
-<a class="btn" id="web" href="${browser}">Continue in browser</a>
-</div>
-<footer><a href="${ios?apple:'/yhwh/android/mobile/'}">All ${device} apps</a></footer></main>
+</section>
+<a id="install" href="/yhwh/android/ancestral.apk" download="ancestral.apk">Download Ancestral APK</a>
+<ol>
+<li><span>Tap <b>Open</b> in the download notification. In Chrome, you can also tap <b>⋮ → Downloads → ancestral.apk</b>.</span></li>
+<li><span>If Android asks, tap <b>Settings</b>, turn on <b>Allow from this source</b> for your browser, then go back.</span></li>
+<li><span>Tap <b>Install</b> or <b>Update</b>, then <b>Open</b>.</span></li>
+</ol>
+<footer>
+<a id="open" hidden>Open installed app</a>
+<a id="web" href="${browser}">Open in browser</a>
+</footer></main>
 <script>
 'use strict';
-const el=id=>document.getElementById(id),hash=location.hash;
+const el=id=>document.getElementById(id);
 const role='(?:jason|mei|ramya|luna)', token='[0-9a-f]{32}';
-const valid = new RegExp('^#(?:story='+role+'|join='+token+'|approve='+token+'[.]'+token+'|porch='+token+'[.][0-9a-f]{64}[.]'+role+'[.]'+role+')$');
-if(valid.test(hash)){
+const valid=new RegExp('^#(?:play='+token+'[.][0-9]{6}|code=[0-9]{6}|story='+role+'|join='+token+'|approve='+token+'[.]'+token+'|porch='+token+'[.][0-9a-f]{64}[.]'+role+'[.]'+role+')$');
+const hash=valid.test(location.hash)?location.hash:'';
+const link='https://ld0.org/ancestral/invite/'+hash;
+el('web').hash=hash;
+// A tap can open the installed app. Keep the link and the fallback fragment
+// in the browser until then. Never attach the code to an APK download.
+el('open').href='intent://ld0.org/ancestral/invite/'+hash+
+  '#Intent;scheme=https;package=org.rootenterprise.ancestral;S.browser_fallback_url='+encodeURIComponent(el('web').href)+';end';
+el('open').hidden=false;
+if(hash.startsWith('#play=')||hash.startsWith('#code=')){
+  el('invitation').append?.(el('open'));
+}
+if(location.hash)el('invitation').hidden=false;
+if(hash.startsWith('#code=')||hash.startsWith('#play=')){
+  const digits=hash.slice(-6);
+  el('code').textContent=digits.slice(0,3)+' '+digits.slice(3);
+  el('code').hidden=false;
+  el('help').textContent=hash.startsWith('#play=')?'After installing, come back and tap Open installed app. You can also type this code in the first 10 minutes.':'After installing, open Ancestral and enter these six digits.';
+}else if(hash){
   const approval=hash.startsWith('#approve=');
-  if(approval){
-    el('title').textContent='Check an invitation reply';
-    el('help').textContent='Use the device and account that sent the invitation. Check the sender in your original conversation.';
-    el('copy').textContent='Copy reply link';
-  }
-  // Keep the browser fallback on this origin so the existing device key is used.
-  el('web').hash=hash;
-  el('choices').hidden=false;
-  const link='https://ld0.org/ancestral/invite/'+hash;
-  async function copy(open){
-    try {
+  el('help').textContent=approval?'Check the reply on the device that sent the invitation. Verify the sender in the original conversation.':
+    'After installation, reopen your invitation or paste it into Enter code in Ancestral.';
+  el('copy').hidden=false;
+  if(approval)el('copy').textContent='Copy reply link';
+  el('copy').onclick=async()=>{
+    try{
       await navigator.clipboard.writeText(link);
-      el('status').textContent='Copied. Paste it into Enter code or link in Ancestral.';
-      if(open)location.href='ancestral-invite://paste';
+      el('status').textContent='Copied. Paste the link into Enter code in Ancestral.';
     }catch{
       const box=el('manual');box.value=link;box.hidden=false;box.focus();box.select();
       el('status').textContent='Copy the selected link, then paste it into Ancestral.';
     }
-  }
-  el('copy').onclick=()=>copy(false);
-  if(el('open'))el('open').onclick=()=>copy(true);
-}else{
-  el('title').textContent='Check your invitation';
-  el('help').textContent='Open the full link from the original message, or paste that message into Ancestral.';
+  };
+}else if(location.hash){
+  el('help').textContent='This invitation looks incomplete. Open the full link from the original message.';
 }
-</script>
-${ios?`<script src="/yhwh/ios/family-install.js"></script>
-<script>
-const install=el('install');
-function label(){install.textContent=install.protocol==='itms-services:'?'Install Ancestral':'Set up iPhone or iPad';}
-new MutationObserver(label).observe(install,{attributes:true,attributeFilter:['href']});label();
-</script>`:''}
-</body></html>`;
+</script></body></html>`;
 }
 
 export async function appLinks(request,env) {

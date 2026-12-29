@@ -1,3 +1,4 @@
+import {managePlay,playRoute} from './play.mjs';
 import {Air,airRoute} from './air.mjs';
 import {accessStatus,canFollow,signGrant} from './access.mjs';
 import {arrive} from './follow.mjs';
@@ -39,8 +40,28 @@ export async function porch(request, env) {
     }
     data=JSON.parse(raw+decoder.decode());
   } catch {return fail('Incomplete letter.');}
-  if(typeof data?.id!=='string'||!/^[0-9a-f]{32}$/.test(data.id)||typeof data.key!=='string'||!secret.test(data.key))return fail('Invalid door key.',403);
+  if(typeof data?.key!=='string'||!secret.test(data.key))return fail('Invalid door key.',403);
   if(typeof data.op!=='string')return fail('Choose an action.');
+  if(data.op.startsWith('play-')){
+    const source=await digest('walk:'+(request.headers.get('CF-Connecting-IP')||'unknown'));
+    return playRoute(env,data,digest,source);
+  }
+  if(typeof data.id!=='string'||!/^[0-9a-f]{32}$/.test(data.id))return fail('Invalid door key.',403);
+  if(data.op==='tablet-pair'){
+    // The organizer and the host of the completed walk must be the same
+    // caller. The child fingerprint comes from the room, never the request.
+    if(typeof data.organizer!=='string'||!secret.test(data.organizer)||
+       await digest(data.organizer)!==env.ANCESTRAL_OWNER_SHA256)return fail('Use the organizer phone for family play.',403);
+    const internal=(name,path,fields)=>env.ANCESTRAL_PORCH.getByName(name).fetch('https://porch.local/'+path,
+      {method:'POST',body:JSON.stringify(fields)});
+    const host=await digest(data.key);
+    const paired=await internal(data.id,'tablet-peer',{host});
+    if(!paired.ok)return paired;
+    const {device}=await paired.json();
+    const linked=await internal('family:v1','attach-tablet',{device,id:data.id,owner:env.ANCESTRAL_OWNER_SHA256});
+    if(!linked.ok)return linked;
+    return internal(data.id,'tablet-linked',{host,device});
+  }
   if(data.air===true)return airRoute(env,data,digest);
   if(data.op.startsWith('mail-'))return mailRoute(env,data,digest);
   if(data.op==='space-access')return accessStatus(env,data,digest);
@@ -60,6 +81,7 @@ export async function porch(request, env) {
     }catch{} // The live porch remains usable if the ticket desk is offline.
   }
   delete data.access;
+  if(data.family===true&&data.group&&data.group!=='home')return fail('Check the shared world.',403);
   // Legacy keys are always routed by a 32-hex id, never the reserved object.
   return env.ANCESTRAL_PORCH.getByName(data.family===true?'family:v1':data.id).fetch('https://porch.local/',{method:'POST',body:JSON.stringify(data)});
 }
@@ -151,6 +173,18 @@ export class AncestralPorch {
   async fetch(request){
     if(request.method==='GET'&&request.headers.get('Upgrade')?.toLowerCase()==='websocket')return this.steps.upgrade();
     const data=await request.json();
+    const path=new URL(request.url).pathname;
+    if(path==='/play')return this.ctx.blockConcurrencyWhile(()=>managePlay(this.family,data));
+    if(path==='/attach-tablet')return this.ctx.blockConcurrencyWhile(()=>this.family.attachTablet(data));
+    if(path==='/tablet-peer'||path==='/tablet-linked'){
+      const pair=this.room;
+      if(!pair?.permanent||pair.ticket||pair.names[0]!=='jason'||pair.names[1]!=='luna'||
+          pair.keys[0]!==data.host||!pair.keys[1])return fail('Finish the walk invitation first.',403);
+      if(path==='/tablet-peer')return reply({device:pair.keys[1]});
+      if(pair.keys[1]!==data.device)return fail('The invitation changed.',409);
+      if(!pair.tablet){pair.tablet=true;await this.db.put('room',pair);}
+      return reply({linked:true});
+    }
     if(new URL(request.url).pathname==='/walk-index')return this.ctx.blockConcurrencyWhile(()=>walkIndex(this.db,data));
     if(new URL(request.url).pathname==='/mail-authority')return this.ctx.blockConcurrencyWhile(()=>this.family.mail(data.member,data.to));
     if(new URL(request.url).pathname==='/mail')return this.ctx.blockConcurrencyWhile(()=>this.mail.handle(data));
@@ -264,7 +298,7 @@ export class AncestralPorch {
     const presenceMs=seen?Math.max(0,seen.until-now):0;
     const entries=data.since===room.seq?undefined:
       this.stars.filter(e=>!room.entries.some(r=>r.id===e.id)).concat(room.entries);
-    return reply({state:'together',world:1,now,as:room.names[me],other:peer,
+    return reply({state:'together',world:1,now,as:room.names[me],other:peer,...(room.tablet?{tablet:true}:{}),
       ...session,presence:presenceMs?seen.position:null,presenceMs,seq:room.seq,yard:yard?.reply,
       entries,bell:!!room.bell[me]});
   }
