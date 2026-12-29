@@ -5369,9 +5369,8 @@ window.FarmSprites = (() => {
     if(years<3)return {top:12,waist:28,small:true};
     if(years<6)return {top:11,waist:27,small:true};
     if(years<13)return {top:8,waist:26,small:true};
-    if(years<18)return {top:4,waist:24,small:false};
-    if(stature==='short')return {top:4,waist:24,small:false};
     if(stature==='tall')return {top:1,waist:22,small:false};
+    if(years<18||stature==='short')return {top:4,waist:24,small:false};
     return {top:2,waist:23,small:false};
   }
 
@@ -37255,8 +37254,31 @@ window.FarmSixArt=(()=>{
    Capture the current household once per visit, never patch its appearances. */
 'use strict';
 window.FarmSixRoomCast=(()=>{
-  const ages={jason:39,jarrod:39,cindy:64,ramya:36,mei:36,luna:3};
+  const ages={jason:39,jarrod:39,cindy:64,ramya:36,mei:36,luna:3,overton:44,deputy:36};
+  const officers={
+    overton:{sex:'Male',hair:0,skin:'#e6a57f',faceShape:1,eyeShape:10,brows:4,expression:0},
+    deputy:{sex:'Female',hair:20,hairColor:'#493128',skin:'#eab48c',
+      faceShape:4,eyeShape:8,brows:2,detail:2,expression:2}
+  };
+  // The classmates live in the school year, even when the speaker portrait
+  // is requested without a year. Their clothes and faces use the usual editor.
+  const classmates={
+    brian:{sex:'Male',hair:1,hairColor:'#dfb559',skin:'#efb790',eyes:'#4e7880',
+      eyeShape:8,expression:1,shirt:8,shirtColor:'#297678',pantsColor:'#354a6a'},
+    sarah:{sex:'Female',hair:19,hairColor:'#e9c57d',skin:'#f2c3a5',eyes:'#598090',
+      faceShape:4,expression:2,shirt:0,shirtColor:'#bb5066',pantsColor:'#53688b'},
+    stokes:{sex:'Male',hair:3,hairColor:'#68422e',skin:'#ecb68f',eyes:'#624334',
+      faceShape:1,pear:true,pockets:true,shirt:7,shirtColor:'#bd6334',pants:5,pantsColor:'#374563'},
+    molly:{sex:'Female',hair:20,hairColor:'#774731',skin:'#f7c9a9',eyes:'#677750',
+      faceShape:5,detail:1,stature:'tall',shirt:15,shirtColor:'#7960a0',pantsColor:'#3b4c6e'}
+  };
+  const human=id=>Object.hasOwn(ages,id)||Object.hasOwn(classmates,id);
   function person(id){
+    if(Object.hasOwn(officers,id)){
+      const style=officers[id];
+      return {sex:style.sex,age:ages[id],appearance:{...AvatarMaker.preset(0,style.sex),
+        hat:0,shirt:1,shirtColor:'#38567e',pants:1,pantsColor:'#23314b',shoeColor:'#28293a',...style}};
+    }
     if(id==='jarrod'||id==='cindy'){
       const room=id==='jarrod'?'neighbor-jarrod-up':'neighbor-jarrod';
       const local=window.FarmElsewhere?.locals?.(room,window.FarmDay?.time?.())
@@ -37270,6 +37292,11 @@ window.FarmSixRoomCast=(()=>{
     const sex=id==='jason'?'Male':'Female';
     return (id==='jason'&&window.FarmLife?.profile)||window.FarmLife?.storyActor?.(id)||
       window.Homestead?.actor?.(id)||{sex,age:ages[id],appearance:AvatarMaker.namedPreset(id,sex)};
+  }
+  function badge(d,x,y,side=false){
+    d.fillStyle='#d28930';d.fillRect(x,y,side?1:3,2);d.fillRect(side?x:x+1,y+2,1,1);
+    d.fillStyle='#ffe073';d.fillRect(x,y,side?1:2,2);
+    d.fillStyle='#fffbce';d.fillRect(x,y,1,1);
   }
   function sandwich(d,x,y,face){
     // Toasted bun, two sesame seeds, lettuce and crisp chicken in a paper sleeve.
@@ -37330,6 +37357,12 @@ window.FarmSixRoomCast=(()=>{
   function create(){
     const people=new Map();
     function schoolmate(id,high){
+      const age=high?17:13;
+      if(Object.hasOwn(classmates,id)){
+        const style=classmates[id];
+        return {age,appearance:{...AvatarMaker.preset(0,style.sex,2),hat:0,shoes:1,
+          shoeColor:'#f6edd5',...style}};
+      }
       // Read a real school day without changing the live household clock.
       if(window.FarmElsewhere&&window.FarmYears){
         const time={...FarmDay.time(),year:(high?2004:2000)-FarmYears.age()+3,
@@ -37338,26 +37371,30 @@ window.FarmSixRoomCast=(()=>{
         if(pupil)return pupil;
       }
       // The standalone cartridge has no city calendar.
-      const age=high?17:13;
       const base=id==='jarrod'?{...AvatarMaker.preset(2,'Male'),...FarmStudents.friends.jarrod}:
         {...AvatarMaker.namedPreset('jason','Male'),hair:3,facial:0,glasses:0,shirtColor:'#38678b'};
       return {age,appearance:{...base,hat:0,shoes:1,visualAge:age}};
     }
     function member(id,lookName){
-      const student=lookName==='teen'||lookName==='high';
-      const key=student?lookName+id:id;
+      const student=Object.hasOwn(classmates,id)||
+        (id==='jason'||id==='jarrod')&&(lookName==='teen'||lookName==='high');
+      const key=student?(lookName==='high'?'high':'teen')+id:id;
       if(!people.has(key)){
         const actor=student?schoolmate(id,lookName==='high'):person(id),legacy=Number(actor.avatar)||0;
         const age=(!student&&typeof currentAge==='function'?currentAge(actor):actor.age)??ages[id];
         const look=!student&&typeof appearanceFor==='function'?appearanceFor(actor):actor.appearance;
-        const body=FarmSprites.create(look,legacy,age,false,actor.whorl);
+        // Borrow only the stock short limb lengths on the walking sheet.
+        // Both officers keep adult records, faces and conversation portraits.
+        const body=FarmSprites.create(id==='deputy'?{...look,visualAge:3}:look,legacy,age,false,actor.whorl);
         const card=AvatarMaker.worldSprite(look,legacy,age);
-        people.set(key,{body,card,top:look.pendant==='chai'?2:0});
+        const officer=Object.hasOwn(officers,id);
+        if(officer)badge(card.getContext('2d'),30,37);
+        people.set(key,{body,card,top:officer||look.pendant==='chai'?2:0});
       }
       return people.get(key);
     }
     function draw(d,id,x,y,t=0,opt={}){
-      if(!Object.hasOwn(ages,id))return FarmSixArt.draw(d,id,x,y,t,opt);
+      if(!human(id))return FarmSixArt.draw(d,id,x,y,t,opt);
       const {body}=member(id,opt.look),face=opt.face||'down',pose=opt.pose;
       const walk=pose==='walk'||pose==='attack'?1+Math.floor(t*10)%4:0;
       const cough=pose==='cough'&&Math.sin(t*20)>0;
@@ -37370,8 +37407,12 @@ window.FarmSixRoomCast=(()=>{
       const dx=(face==='left'?-1:1)*(hit?-3:pose==='attack'?3:0);
       if(pose==='down'){
         d.translate(x+13,y-7);d.rotate(-Math.PI/2);
-        d.drawImage(body.frame(face),-12,-31,24,32);
-      }else d.drawImage(body.frame(face,walk),x-12+dx,y-31+bob+lift,24,32);
+        d.drawImage(body.frame(face),-12,-31);
+      }else d.drawImage(body.frame(face,walk),x-12+dx,y-31+bob+lift);
+      if(Object.hasOwn(officers,id)&&face!=='up'&&pose!=='down'){
+        const by=y-16+body.headOffset+bob+lift-(walk&&walk%2===0?1:0);
+        badge(d,x+dx+(face==='left'?-4:face==='right'?3:1),by,face!=='down');
+      }
       if(opt.sandwich)sandwich(d,x,y-10+bob-(walk&&walk%2===0?1:0),face);
       if(id==='luna'&&(opt.look==='quest'||opt.look==='frog'))
         frog(d,x,y-29+body.headOffset+bob-(walk&&walk%2===0?1:0),face==='up');
@@ -37382,7 +37423,7 @@ window.FarmSixRoomCast=(()=>{
       d.restore();
     }
     function portrait(d,id,x,y,t=0,opt={}){
-      if(!Object.hasOwn(ages,id))return FarmSixArt.portrait(d,id,x,y,t,opt);
+      if(!human(id))return FarmSixArt.portrait(d,id,x,y,t,opt);
       const {card,top}=member(id,opt.look);
       d.save();d.imageSmoothingEnabled=false;
       d.drawImage(card,4,top,40,40,x,y,48,48);
@@ -37407,16 +37448,16 @@ window.FarmSixPlaces=(()=>{
   const plans=[
     [416,272,[192,236],[[205,163],[83,106],[338,109]]],
     [704,464,[352,424],[[111,266],[183,149],[609,259],[356,306],
-      [74,383],[642,146],[248,260],[456,324],[352,169],[642,445]]],
+      [74,383],[642,146],[248,260],[456,324],[352,169],[352,431]]],
     [752,480,[239,441],[[61,298],[135,98],[358,254],[604,277],
       [74,436],[680,164],[138,274],[536,382],[244,222],[246,100]]],
     [768,512,[392,454],[[129,244],[251,157],[654,359],[387,348],
       [116,462],[667,182],[270,320],[516,252],[404,185],[404,139]]],
     [512,640,[256,592],[[118,523],[390,449],[256,382],[114,373],[256,308],[256,164],[256,240]]],
-    [464,288,[239,251],[[233,146],[133,212],[318,98]]]
+    [464,288,[210,194],[[233,146],[133,212],[318,98]]]
   ];
   const knightsPlan=[704,464,[352,341],[[240,254],[237,151],[110,247],[354,306],
-    [111,333],[589,292],[286,167],[438,231],[352,141],[504,419]]];
+    [111,333],[589,292],[286,167],[438,231],[352,141],[352,410]]];
   const ink='#19162d',shadow='#190f315e',navy='#293054',violet='#58406a',steel='#687099',
     silver='#b7c4d5',ice='#ddfbf5',cream='#fff2c9',gold='#ffd378',honey='#e49957',
     rust='#b4533f',oak='#ae6643',wood='#703f39',umber='#44263a',wine='#772743',
@@ -37442,7 +37483,18 @@ window.FarmSixPlaces=(()=>{
     if(arena)stage(a,index);
     else if(campus)rolandGrise(a);
     else [bedroom,middle,high,river,bureau,reunion][index](a);
-    return {w,h,spawn,points,
+    // The first four pupils stand beside their own memory. The two officers
+    // have repeatable conversations and never count towards a cleared chapter.
+    const classmates=index===1&&!arena?[
+      {id:'molly',i:0,x:points[0][0]+23,y:points[0][1],face:'left'},
+      {id:'sarah',i:1,x:points[1][0]+23,y:points[1][1]+4,face:'left'},
+      {id:'stokes',i:2,x:points[2][0]-23,y:points[2][1],face:'right'},
+      {id:'brian',i:3,x:380,y:317,face:'left'},
+      {id:'overton',i:10,x:campus?323:266,y:campus?310:370,face:'right'},
+      {id:'deputy',i:11,x:campus?468:420,y:campus?316:378,face:'left'}
+    ]:[];
+    const stops=classmates.length?[...points,...classmates.slice(4).map(q=>[q.x+(q.face==='left'?-18:18),q.y+5])]:points;
+    return {w,h,spawn,points:stops,classmates,
       walk(x,y){
         const u=round(x),v=round(y);
         return u>=0&&v>=0&&u<w&&v<h&&!mask[v*w+u];
@@ -37830,7 +37882,7 @@ window.FarmSixPlaces=(()=>{
         r(x,y,3,1,i%2?gold:peach);r(x+1,y+1,1,1,rust);
       }
     });
-    // The street portal becomes a crossing to the late bus.
+    // The next save opens across the crosswalk.
     tiles(a,0,320,w,28,'#b58b65','#e5c693',cream,28);
     r(0,348,w,h-348,'#696479');r(0,348,w,2,ink);
     for(let x=6;x<w;x+=44)r(x,413,24,3,gold);
@@ -37843,7 +37895,7 @@ window.FarmSixPlaces=(()=>{
     r(314,355,4,50,cream);text(276,374,'STOP',cream,2);
     r(386,419,4,27,cream);
     r(0,449,w,3,cream);r(0,452,w,12,steel);
-    bus(a,419,398,'LATE BUS');
+
   }
   function middle(a){
     const {w,h,r,f,e,line,box,text,block,move}=a;
@@ -37879,7 +37931,7 @@ window.FarmSixPlaces=(()=>{
     e(351,251,51,22,wood);e(351,246,51,22,honey);e(351,246,46,19,leaf);
     for(let i=0;i<29;i++)e(350+round(Math.cos(i)*40),246+round(Math.sin(i)*14),3,2,i%2?mint:gold);
     oakTree(a,351,248);block(304,219,94,51);
-    oakTree(a,194,399);oakTree(a,521,414);bus(a,557,432,'LATE BUS');
+    oakTree(a,194,399);oakTree(a,521,414);
     bikeRack(a,23,430);
     for(let i=0;i<2;i++){r(0,451+i*4,310,4,navy);r(399,451+i*4,304,4,navy);}
     move((r,e,t)=>{
@@ -38831,7 +38883,7 @@ window.FarmSixMusic=(()=>{
     luna:['Luna · Frog’s Theme','frog','q7229hdxcSM'],
     trial:['The hearing · The Trial','trial','8dXAEZ_9l-k'],
     gpt:['GPT · Peaceful Days','peaceful','aLis3WHJzMk'],
-    portal:['The bus · Presentiment','presentiment','portal','hall'],
+    portal:['The window · Presentiment','presentiment','portal','hall'],
     table:['Table for two · Peaceful Days','peaceful','table','home'],
     tape:['The tape · Memories of Green','green','tape','school'],
     battle:['Encounters · Battle Theme','battle','SQGmnWctlvQ'],
@@ -39048,6 +39100,7 @@ window.FarmSixMall=(()=>{
     oak='#a05742',honey='#df9059',gold='#ffcb73',ivory='#fff0c8',white='#fffbed',
     blue='#344365',lake='#207079',mint='#8fdfc8',silver='#a7b3bc',
     skin='#e8a078',tan='#b96952',lit='#ffd3a1',brown='#69363a';
+  const chestnut={shade:'#3e2222',base:'#683721',glint:'#9b5630',light:'#ca864c'};
   const plates=new Map();
   function paint(d,key,draw){
     if(!plates.has(key)){
@@ -39143,9 +39196,10 @@ window.FarmSixMall=(()=>{
     p('#7a4880',-14,1,10,1,19,14,13,20,17,38,-16,38,-14,23,-22,18);
     l('#be7292',2,-10,4,-3,15,-7,36);r(-15,24,29,3,plum);box(-5,23,6,5,honey,ink,gold);
     l(ink,2,13,25,16,17,21,17,24,25);box(9,24,19,16,lake,ink,mint);r(17,27,3,4,gold);
-    e(-2,-13,22,23,ink);e(-2,-13,20,22,oak);e(-5,-11,14,15,skin);
-    p(gold,-23,-5,-20,-26,-13,-34,2,-36,13,-29,19,-16,17,4,9,-5,8,-20,1,-25,-11,-19,-18,-19);
-    l(ivory,2,-16,-27,-7,-32,4,-32);l(honey,2,3,-28,11,-21,13,-8);
+    e(-2,-13,22,23,ink);e(-2,-13,20,22,chestnut.shade);e(-5,-11,14,15,skin);
+    p(chestnut.base,-23,-5,-20,-26,-13,-34,2,-36,13,-29,19,-16,17,4,9,-5,8,-20,1,-25,-11,-19,-18,-19);
+    l(chestnut.glint,3,-18,-25,-8,-32,3,-32);l(chestnut.light,1,-16,-27,-8,-32,-4,-32);
+    l(chestnut.glint,2,3,-28,11,-21,13,-8);
     r(-20,-15,32,3,ink);
     for(const x of [-19,-5]){box(x,-16,12,9,blue,ink);r(x+1,-11,10,4,ink);l(silver,1,x+2,-12,x+5,-15);}
     r(-11,-4,6,2,rose);l(ink,7,-18,-2,-6,3,8,-2);l(mint,4,-17,-1,-5,4,9,-1);
@@ -39202,7 +39256,7 @@ window.FarmSixMall=(()=>{
   function portrait({p,r,l,e},woman){
     // The faces share the same side light. In the first plate the black
     // cowl has fallen behind the ears. In the second the wig is gone.
-    const hair=woman?'#24162a':'#878597',glint=woman?'#543047':'#d7d4c8';
+    const hair=woman?chestnut.base:'#878597',glint=woman?chestnut.glint:'#d7d4c8';
     p(night,4,214,10,183,49,161,66,143,135,144,145,161,185,180,199,214);
     if(!woman){
       p(night,52,176,22,148,17,111,32,83,49,64,122,65,165,78,181,120,173,160,144,177);
@@ -39244,8 +39298,8 @@ window.FarmSixMall=(()=>{
       p(hair,42,102,35,69,37,47,54,27,82,16,104,20,119,18,145,34,161,57,155,75,146,96,140,85,120,66,106,42,99,59,80,72,62,74,77,61,56,75,51,94);
       p(glint,39,64,48,40,72,26,91,24,72,33,58,47,75,38,94,33,76,51,54,63,61,52);
       p(glint,116,25,136,32,153,54,130,39,141,57,125,46);
-      l(night,3,40,82,67,64,100,38,81,61,63,73);
-      l('#835056',1,44,54,66,36,79,33);l(glint,2,117,46,126,61,148,78);
+      l(chestnut.shade,3,40,82,67,64,100,38,81,61,63,73);
+      l(chestnut.light,1,44,54,66,36,79,33);l(glint,2,117,46,126,61,148,78);
     }else{
       p(hair,52,101,42,79,46,73,39,56,45,56,46,39,54,40,58,27,68,29,82,18,91,22,115,15,113,21,134,19,130,27,149,30,145,37,155,51,151,57,156,68,146,96,137,78,134,58,121,45,98,49,79,43,64,52,57,75);
       p(glint,44,64,50,41,53,48,64,31,66,36,87,22,85,29,113,20,109,25,127,24,122,30,143,32,126,37,106,43,82,38,64,45,55,62,53,80);
@@ -39324,113 +39378,6 @@ window.FarmSixMall=(()=>{
 })();
 
 ;
-/* farm-six-bus.js */
-/* The same bench, one decision apart. Times are relative to the cut. */
-'use strict';
-window.FarmSixBus=(()=>{
-  const ink='#191930',deep='#29344c',teal='#24616b',green='#428889',
-    mint='#86c6ba',gold='#ffd075',honey='#d89045',cream='#fff4ce',rust='#914031',round=Math.round;
-  function brush(d){
-    const {rect:r,ellipse:e,poly}=FarmArt.brush(d);
-    function box(x,y,w,h,c,lit){
-      r(x,y,w,h,ink);r(x+2,y+2,w-4,h-4,c);
-      if(lit)r(x+2,y+2,w-4,2,lit);
-    }
-    function p(c,...xy){
-      const points=[];
-      for(let i=0;i<xy.length;i+=2)points.push([xy[i],xy[i+1]]);
-      poly(points,c);
-    }
-    function l(c,w,x,y,u,v){
-      const n=Math.max(1,Math.abs(u-x),Math.abs(v-y));
-      for(let i=0;i<=n;i++)r(x+(u-x)*i/n,y+(v-y)*i/n,w,w,c);
-    }
-    return {d,r,e,p,l,box};
-  }
-  function bench({r,box},x,y,w,h){
-    box(x+7,y+9,8,h+35,deep);box(x+w-14,y+9,8,h+35,deep);
-    box(x,y+5,w,h-5,teal,mint);box(x+5,y,w-10,11,green,mint);
-    r(x+2,y+10,w-4,h-20,green);r(x+4,y+11,w-8,2,teal);
-    r(x+4,y+14,w-8,1,mint);r(x+7,y+15,2,h-25,teal);
-    for(let i=16;i<w-10;i+=20)r(x+i,y+14,2,2,teal);
-    box(x-2,y+h-9,w+4,20,teal,mint);r(x+1,y+h-6,w-2,8,green);
-    r(x,y+h+3,w,2,deep);
-  }
-  function cabin(a){
-    const {r,p,e,l,box}=a;
-    r(0,0,352,216,honey);
-    box(25,7,175,105,'#b47a51',gold);box(61,11,104,97,honey,gold);
-    for(const [x,w] of [[-12,68],[65,96],[170,81],[256,112]]){
-      box(x,14,w,57,'#a1d5da',cream);
-      r(x+3,38,w-6,30,'#f8d88f');
-      const leaves=['#658b6c','#db8143','#bd5844','#d49c43'];
-      for(let j=x+12;j<x+w-8;j+=13){
-        r(j,44,3,23,rust);e(j,43+j%9,10,12,leaves[Math.abs(j)%4]);
-        e(j-3,40+j%9,6,6,'#ffcb6969');
-      }
-      p('#fff5cf52',x+5,17,x+19,17,x+5,39);
-      r(x+2,30,w-4,3,deep);r(x+2,30,w-4,1,cream);
-    }
-    r(0,0,352,8,deep);r(0,6,352,3,gold);
-    for(const x of [54,162,247]){box(x,8,9,68,honey,gold);r(x+3,26,2,3,rust);}
-    box(-3,69,358,13,honey,gold);r(0,79,352,2,rust);
-    r(0,105,352,111,deep);p('#45435a',88,104,137,104,163,216,54,216);
-    for(const x of [86,137])l(honey,2,x,106,x<100?52:165,216);
-    for(let y=111;y<216;y+=9)r(60,y,100,2,'#13162c50');
-    for(let i=0;i<3;i++){
-      const y=58+6*i;
-      bench(a,-6,y,94-13*i,36+18*i);bench(a,140+8*i,y,209-14*i,36+18*i);
-      if(i===1)r(0,0,352,216,'#23143428');
-    }
-    p('#ffdd8d28',312,15,352,15,352,98,176,181,131,181);
-  }
-  function passenger(d,id,x,y,t,face,walking=false,scale=5){
-    d.save();d.translate(round(x),round(y));d.scale(scale,scale);
-    cast.draw(d,id,0,0,t,{look:'teen',pose:walking?'walk':'idle',face});
-    d.restore();
-  }
-  function bag({d,e,r,box,l},x,y){
-    d.save();d.translate(round(x),round(y));
-    e(0,27,27,4,'#17132888');box(-9,-32,18,13,honey,gold);
-    for(const k of [-1,1]){l(ink,5,k*19,-9,k*29,23);l(honey,2,k*19+1,-8,k*29+1,23);}
-    box(-21,-20,42,47,'#ae512f',gold);box(-16,-25,32,11,honey,gold);
-    r(-18,-17,36,34,'#f39a37');r(-16,-18,32,4,gold);
-    box(-17,1,34,21,honey,gold);r(-15,5,30,2,rust);r(9,6,4,6,cream);
-    for(const u of [-13,8]){r(u,-13,5,16,rust);box(u-1,-1,7,7,cream);}
-    e(0,-7,6,6,ink);e(0,-7,4,4,cream);r(-2,-9,4,4,'#c63643');
-    d.restore();
-  }
-  let room,cast,lastStage,lastTime;
-  function draw(d,t,stage){
-    if(!room){
-      room=Object.assign(document.createElement('canvas'),{width:352,height:216});
-      cabin(brush(room.getContext('2d')));
-    }
-    if(!cast||lastStage!==stage||t<lastTime)cast=FarmSixRoomCast.create();
-    lastStage=stage;lastTime=t;
-    const a=brush(d),ease=(start,duration)=>{
-      const u=Math.min(1,Math.max(0,(t-start)/duration));return u*u*(3-2*u);
-    };
-    const walk=stage===1?ease(.08,1.65):0,move=stage===2?ease(.34,.7):0,
-      sit=stage===2?ease(.92,.86):0,lift=Math.sin(move*Math.PI);
-    d.save();d.imageSmoothingEnabled=false;d.drawImage(room,0,0);
-    // With the window-seat passenger turned towards the aisle, the
-    // near strap meets his hand before the bag crosses to his lap.
-    const reach=stage===2?ease(.04,.30)*(1-move):0;
-    passenger(d,'jarrod',278-39*reach,182+3*reach,t,move<.58?'left':'down');
-    bag(a,203+75*move,123-12*lift*(1-move)+17*move);
-    const face=walk>0?'up':sit>.74?'down':'right';
-    const walking=(walk>0&&walk<1)||(sit>0&&sit<.74);
-    passenger(d,'jason',107+91*sit+3*walk,190-77*walk-8*sit-12*Math.sin(sit*Math.PI),
-      t,face,walking,5-2.65*walk);
-    // The seat in front conceals the legs of the seated passengers.
-    bench(a,-103,187,176,68);bench(a,149,162,190,68);
-    d.restore();
-  }
-  return {draw};
-})();
-
-;
 /* farm-six-jam.js */
 /* On the white sofa. Jason plays an E minor pentatonic riff. Jarrod
    answers on tuned toms, keeping the player's timing between notes. */
@@ -39506,54 +39453,64 @@ window.FarmSixJam=(()=>{
         }
       }
       const beat=hit<0?0:Math.max(0,1-(t-phrase[hit].at)*5);
-      const strum=reply>0?0:Math.round(beat*6),tap=Math.round(beat*11);
+      const strum=reply>0?0:Math.round(beat*5),tap=Math.round(beat*9);
       const {r,e,box,line,text}=FarmPlacesArt.kit(d.canvas);
       FarmSixPlaces.arena(d,5,t);
       // The same ivory upholstery and red throw pillow as the reunion map.
-      e(176,157,145,12,'#22153170');
-      box(51,78,250,74,'#b97362',ink,gold);
-      for(const x of [55,136,217]){
-        box(x,81,80,44,'#f5ccab','#ad6961',paper);
-        box(x,123,80,20,paper,'#b47765','#fffbea');
-        r(x+2,140,76,2,'#e5b493');
+      e(176,147,111,10,'#22153170');
+      box(75,88,202,56,'#b97362',ink,gold);
+      for(const x of [78,144,210]){
+        box(x,91,65,31,'#f5ccab','#ad6961',paper);
+        box(x,121,65,16,paper,'#b47765','#fffbea');
+        r(x+2,134,61,2,'#e5b493');
       }
-      for(const x of [39,287]){
-        box(x,106,26,44,'#db9e82',ink,paper);box(x+1,107,24,12,paper,'#b47765','#fffbea');
-        r(x+7,150,13,6,ink);
+      for(const x of [66,266]){
+        box(x,109,20,34,'#db9e82',ink,paper);box(x+1,110,18,10,paper,'#b47765','#fffbea');
+        r(x+5,143,10,4,ink);
       }
-      box(70,92,30,31,red,'#793542','#f37d61');r(73,105,25,3,gold);
-      for(const [id,x,bob] of [['jason',118,strum],['jarrod',223,tap]]){
-        d.save();d.translate(x,150+Math.round(bob/3));d.scale(3,3);
+      box(88,101,21,21,red,'#793542','#f37d61');r(90,110,17,2,gold);
+      // The lead runs back under the guitar to a little practice amp.
+      for(const [x,y,u,v] of [[51,126,58,154],[58,154,75,162],[75,162,92,157],[92,157,103,128]])
+        line(x,y,u,v,ink,2);
+      box(34,116,32,33,ink,'#191028','#ab7661');
+      box(43,113,14,4,'#8d574c',ink);
+      r(37,120,26,5,'#d79755');
+      for(const x of [39,43,47,51])r(x,121,2,2,ink);
+      r(59,121,2,2,mint);
+      box(37,127,26,19,'#584053',ink);
+      for(let y=129;y<145;y+=2)for(let x=39+y%4;x<62;x+=4)r(x,y,2,1,'#a17b74');
+
+      // Same 2× camera and field frames as the rest of the party.
+      for(const [id,x,bob] of [['jason',128,strum],['jarrod',212,tap]]){
+        d.save();d.translate(x,144+Math.round(bob/4));d.scale(2,2);
         cast.draw(d,id,0,0,t,{face:'down'});d.restore();
-        for(const u of [x-16,x+3]){
-          box(u,123,14,25,'#334768',ink,'#59758d');box(u-1,145,16,9,ink,ink,'#805042');
-          r(u,152,14,2,paper);
-        }
       }
       // A sunburst guitar. The fretting hand slides up the neck.
-      for(const [size,color] of [[0,ink],[2,red],[5,'#eb7844']]){
-        e(101,122,20-size,17-size,color);e(121,116,14-size,13-size,color);
+      for(const [size,color] of [[0,ink],[2,red],[4,'#eb7844']]){
+        e(114,127,14-size,12-size,color);e(128,123,10-size,9-size,color);
       }
-      e(115,118,8,7,ink);e(115,118,6,5,'#502537');
-      line(120,113,182,95,ink,8);line(120,115,182,97,'#77423e',4);
-      box(182,92,13,10,'#ae6239',ink,gold);
-      for(const x of [135,144,152,159,165,170,175])line(x,118-(x-120)*.29,x-1,114-(x-120)*.29,gold);
-      line(100,122,187,97,paper);line(100,124,187,99,gold);
-      const fret=hit<0?166:176-phrase[hit].key*8;
-      box(fret,115-(fret-120)*.29,9,9,'#edac73',ink,paper);
-      box(101,111+strum,10,10,'#edac73',ink,paper);
+      e(125,124,6,5,ink);e(125,124,4,3,'#502537');
+      line(129,121,174,108,ink,6);line(129,123,174,110,'#77423e',3);
+      box(173,106,11,8,'#ae6239',ink,gold);
+      for(const x of [139,145,151,156,161,165,169])line(x,125-(x-129)*.29,x-1,122-(x-129)*.29,gold);
+      line(114,127,177,110,paper);line(114,129,177,112,gold);
+      const fret=hit<0?144:150-phrase[hit].key*3;
+      const grip=121-Math.round((fret-129)*.29);
+      line(138,122,fret,grip+2,ink,5);line(139,123,fret+1,grip+3,'#edac73',3);
+      box(fret,grip,7,7,'#edac73',ink,paper);
+      box(114,119+strum,7,7,'#edac73',ink,paper);
       // A tabletop kit with a small hi-hat.
-      for(const x of [203,244]){
-        e(x,151,19,5,ink);box(x-18,127,37,23,'#28768a',ink,mint);
-        for(const j of [-14,-6,11])r(x+j,133,2,15,'#a5ced3');
-        e(x,128,19,6,ink);e(x,128,17,4,paper);
-        const high=(hit%2===0)===(x===203);
-        line(x,116,x+(high?3:-4),high?115+tap:104,ink,3);
-        line(x,116,x+(high?3:-4),high?115+tap:104,gold);
-        box(x-4,112,9,8,'#edac73',ink,paper);
+      for(const x of [198,226]){
+        e(x,145,13,4,ink);box(x-12,129,25,17,'#28768a',ink,mint);
+        for(const j of [-9,-4,7])r(x+j,133,2,11,'#a5ced3');
+        e(x,129,13,5,ink);e(x,129,11,3,paper);
+        const high=(hit%2===0)===(x===198);
+        const tip=x+(x===198?-5:5),y=high?118+tap:108;
+        line(x,121,tip,y,ink,3);line(x+1,122,tip+1,y+1,gold);
+        box(x-3,118,7,6,'#edac73',ink,paper);
       }
-      r(273,104,2,48,ink);line(273,145,265,155,ink,2);line(273,145,281,155,ink,2);
-      e(274,106,17,4,ink);e(274,105,16,3,gold);r(272,100,4,4,paper);
+      r(248,113,2,32,ink);line(248,140,242,147,ink,2);line(248,140,254,147,ink,2);
+      e(249,114,12,3,ink);e(249,113,11,2,gold);r(248,110,3,3,paper);
       box(28,173,296,36,ink,'#a16a51',gold);
       text(77,186,free?'DUET':reply>0?'JARROD':'JASON',reply>0?mint:gold,2);
       for(let i=0;i<4;i++){
@@ -39576,7 +39533,7 @@ window.FarmSixJam=(()=>{
 window.FarmSixStory=(()=>{
   const places=[
     ['Jarrod’s room','Wilmington · Dec 2026',['Jarrod','Super Nintendo','Window']],
-    ['Roland-Grise','October 2000',['Computer lab','Lockers','Basketball court','The big oak','Bike rack','Gym steps','Loose Leaf','Bell Bat','The Hall Pass','Late bus']],
+    ['Roland-Grise','October 2000',['Computer lab','Lockers','Basketball court','The big oak','Bike rack','Gym steps','Loose Leaf','Bell Bat','The Hall Pass','Crosswalk']],
     ['Hoggard High','March 2004',['Sound booth','Prop cases','Piano','Marquee','Front row','Bus stop','Detention Slip','Red Tape','The Vice Principal','Backstage']],
     ['Automatic Wilmington','May 2426',['Café','Drawbridge','Post office','Dry fountain','Dock','Server rack','Mop Bot','Sweep Drone','Dustbin Prime','Dispatch gate']],
     ['The long way home','Between years',['Six feet','Six months','Six years','The archive','Last Call','Social Distance','The black cloud']],
@@ -39587,12 +39544,11 @@ window.FarmSixStory=(()=>{
     // matters just as much as the downbeat when Jason makes up his mind.
     '0':['@jarrod jarrod I can’t hang out, dude. I’ve got COVID.',
       'jason Aw, man.',
-      '~750 jarrod I’m sorry. I just found out.',
-      'jason I finally remembered the other controller.',
+      '~750 jason I finally remembered the other controller.',
       'jarrod Leave it here. We’ll play next time you’re home.',
-      '~650 jason You know what we were doing last time I was home?',
+      '~650 jason You know what we did last time I was home?',
       'jarrod What?',
-      'jason Standing right here saying “next time.”',
+      'jason Stood right here and said “next time.”',
       '@silence ~1050 jarrod Yeah.',
       '~700 jason I wish I could go back a few days.',
       'jarrod Me too.',
@@ -39601,50 +39557,40 @@ window.FarmSixStory=(()=>{
       'jason Go back. Get to you before you get sick.',
       'jarrod You don’t even know where I got it.',
       'jason Do you?',
-      'jarrod Probably Independence Mall. My new girlfriend took me there Friday.',
+      'jarrod Probably the mall. My new girlfriend took me there Friday.',
       'jason You’ve got a girlfriend?',
-      'jarrod Yeah. I was gonna tell you about her today.',
-      'jason What store did you guys go to?',
-      'jarrod Why do you care?',
-      'jason I’m trying to figure out where you got COVID.',
+      'jarrod I was gonna tell you about her today.',
+      'jason Where’d she take you?',
       'jarrod The mall, dude.',
       'jason Which store?',
+      'jarrod Why do you care?',
+      'jason So I can get there first.',
       '~450 jarrod I don’t know. It’s personal.',
       'jason How the hell is the mall personal?',
-      'jarrod Can’t you just stop me from going?',
-      'jason What time did you leave?',
-      'jarrod Six. I waited till six for you to call.',
+      'jarrod Dude, just call me before six. I waited till six for you to call.',
       '~550 jason Shit. I said I would, didn’t I?',
       'jarrod Yeah.',
-      'jason So I go back to Friday. Five fifty-nine. I call you.',
+      'jason So Friday at five fifty-nine, I call you.',
       'jarrod I’d have stayed home.',
-      'jason And we’d be sitting on that couch right now.',
       '~450 jason Let me call Ramya.'],
     ramya:['@ramya ramya Bunny, what happened?',
       'jason What?',
       'ramya You never call anybody. Are you okay?',
-      'jason I’m fine. Jarrod’s got COVID.',
-      'ramya Oh, no. You finally get to see him and he’s sick?',
-      'jason Can you get me back to Friday? We think that’s when he caught it.',
-      'ramya Do you have anything from Friday? A photo, a receipt?',
-      'jarrod Uh… let me look.',
-      'ramya I’ll bring my laptop. Can Mei pick me up?'],
+      'jason Jarrod’s got COVID. Can you get us back to Friday?',
+      'ramya Is that when he caught it?',
+      'jason We think so.',
+      'ramya See if he’s got a receipt. I’ll grab my laptop. Can Mei pick me up?'],
     mei:['mei Bunny? What’s wrong?',
       'jason Does everybody think something’s wrong when I call?',
       'mei Yes.',
-      'jason Jarrod’s sick. We’re gonna go back to Friday. Can you grab Ramya and bring Luna over?',
-      '@silence ~500 mei In fifteen minutes. Luna’s still taking her nap.'],
-    again:['jason Can’t we wake her up just this once?',
-      'mei Bunny. You can go back to Friday.',
-      'jason Yeah.',
-      '~550 mei Then you can wait fifteen minutes.'],
+      'jason Jarrod’s sick. Can you pick up Ramya and bring Luna over?',
+      '@silence ~500 mei In fifteen minutes. Luna’s taking a nap.'],
+    again:['jason Can’t we wake her up? We’ve gotta get back to Friday.',
+      'mei Bunny. If you can go back to Friday, you can wait fifteen minutes.'],
     gift:['jarrod Hey, open that green box.',
-      'jason These are for Luna?',
-      'jarrod Think they’ll fit?',
-      'jason She’s gonna sleep in these.',
+      'jason Oh, man. Luna’s gonna sleep in these.',
       'jason Why’d you cross out “Uncle”?',
-      '~500 jarrod She’s three, dude. I haven’t even met her.',
-      'jason She knows you. Ask her who’s next to Daddy in that picture on the bus.'],
+      '~500 jarrod She’s three, dude. I haven’t even met her.'],
     two:['@mei mei We’re outside. Let Luna ring the bell.'],
     visit:['jason Mei, there’s a giant frog at the door.',
       '@luna luna Daddy, I am inside a frog.',
@@ -39652,89 +39598,51 @@ window.FarmSixStory=(()=>{
       'luna If I open his mouth.',
       'jarrod Hi, Luna.',
       'luna Daddy. That’s Uncle Jarrod.',
-      '~450 luna He’s big now.',
-      'jarrod Hey. She does know me.',
-      'luna What’s this?',
-      'jarrod Just a receipt. I’ll take it.',
-      'ramya Wait. Friday. Six twenty-four. Les Bien.',
+      '~550 jarrod You’ve heard of me?',
+      'luna Yeah. Daddy shows me pictures.',
+      'ramya Did you find that receipt?',
+      'jarrod It’s in the box.',
+      'ramya Les Bien. Friday, six twenty-four. Signed J.E.',
       'jason The lingerie store?',
       '~500 jarrod I said it was personal.',
-      'ramya I can get us there at six twenty-four.',
-      'jason He’s already there by then.',
-      'ramya Then I need an earlier date. Have you got any old saved games?',
+      'ramya I can show you what happened at six twenty-four.',
+      'jason We need to get there before six.',
+      'ramya Have you got an earlier save?',
       'jarrod Turn on the Nintendo.'],
     '1':['@jason jarrod Second slot.',
       'jason JASON. Thirteen hours and eight minutes.',
       'jarrod You spent most of that in the cathedral.',
       'jason You knew where the door was the whole time.',
       'jarrod You told me not to tell you.',
-      'ramya Got it. Pick any time since that save.',
-      'jason Friday. Five fifty-nine.',
-      'jarrod Hang on. What if I got sick somewhere else? I was in that store ten minutes.',
-      'ramya Let’s check the receipt first.'],
+      'ramya Before we load it, let’s see if we’ve got the right place.'],
     mall:['@shop clock FRIDAY  ·  6:24 PM  /  INDEPENDENCE MALL',
       'jason That’s her?',
-      'jarrod Yeah. She’s buying something for her sister.',
-      'jason Where are you?',
-      'jarrod I was getting the boots wrapped. Right by the guy with the broom.',
-      'mei His mustache is coming off.'],
+      'jarrod Yeah. I’m over by the guy wrapping Luna’s boots.',
+      'mei The one with the broom? His mustache is coming off.'],
     badge:['jason Hey, what’s the J.E. stand for?',
       'je It’s “je.” It’s the French word for “I.”',
       'jason Oh. Sorry.',
       'je That’s all right, Jason.',
       '~600 jarrod How does he know your name?'],
-    counter:['girlfriend He’ll be here in a minute. Can you keep him busy?',
-      'je How long?',
-      'girlfriend Until the mall closes.',
-      'jarrod That’s weird. She told me she didn’t know anybody in Wilmington.'],
-    back:['ramya The register’s still running.',
-      'clock GIFT WRAP  ·  6:24 PM – 8:59 PM',
-      'jarrod Two and a half hours? I was right there. It was ten minutes.',
-      'mei Jarrod, look at the clock behind you.',
-      'jarrod The minute hand’s going backwards.',
-      'jason I’m getting you out of here.',
-      'ramya Go back to five fifty-nine. Text him before he leaves.'],
-
-    early:['~550 jarrod Hey. I can smell the tree downstairs.',
-      '@silence clock FRIDAY  ·  6:00 PM',
-      'clock Visit completed on your behalf.',
-      '~800 jarrod Sorry, are you here to see my sister?',
-      'jason Drobot?',
-      'jarrod Do I know you?'],
-    undo:['jason Ramya, undo it.',
-      'ramya I am.',
-      '~900 jarrod Dude. Ow.',
-      'jason What?',
-      'jarrod My hand.'],
-    release:['jason Sorry.',
-      '~450 jason What’s my name?',
-      'jarrod Jason. What the hell just happened?',
-      '~650 jason You didn’t know who I was.'],
-    gate:['@portal luna Daddy, your picture’s in the window.',
-      'jason What picture, baby?',
-      'luna You and Uncle Jarrod on the bus.',
-      '~500 jason Wait. In the picture I’m sitting down.'],
-    bus:['jarrod Oh, man. I had that backpack till college.',
-      'jason What am I waiting for?',
-      'jarrod Me. I’m about to move my bag.',
-      'jason You remember that?',
-      'jarrod Yeah. Watch.',
-      '~750 distance There’s an empty seat in the back.'],
-    passed:['~850 jarrod Hey.',
-      '~700 jarrod Hey, asshole. Move your bag.',
-      'jason Are you yelling at yourself?',
-      'jarrod You just walked right past me.',
-      '~550 jason That was the day we met.',
-      '~600 jarrod Well, it was supposed to be.'],
-    boarding:['jason Ramya, can you get us on that bus?',
-      'ramya I can get you to the school. A few minutes before it leaves.',
-      '@jason jarrod Okay. Hand me my shoes.',
-      'jason Dude, you can barely stand up.',
-      'jarrod So help me. I’m the one with the bag.',
-      'mei Here. Put your arm around me.'],
-    sandwiches:['~650 cindy Do you boys want a sandwich? I’m making sandwiches.',
+    counter:['girlfriend Can you keep him busy till we close?',
+      'je That’s two and a half hours.',
+      'girlfriend He won’t notice.',
+      '~500 jarrod She told me she didn’t know anybody in Wilmington.'],
+    back:['clock GIFT WRAP  ·  6:24 PM – 8:59 PM',
+      'jarrod Bullshit. I was there ten minutes.',
+      'mei Look at the clock behind you.',
+      '~550 jarrod The minute hand’s going backwards.',
+      'jason Okay. I’m calling you at five fifty-nine.'],
+    gate:['@portal luna Daddy, there’s a school in the window.',
+      'jarrod That’s Roland-Grise.',
+      'jason Ramya, I said Friday.',
+      'ramya I know. When’s the last time you two saved your game?',
+      '~550 jarrod Eighth grade.',
+      'jason Do we have to play the whole twenty-six years?',
+      'ramya We can skip ahead. We just have to start here.'],
+    sandwiches:['~650 cindy You boys want a sandwich?',
       'jason No, thank you, Mrs. Drobot. We’re about to—',
-      'cindy Chicken.',
+      'cindy It’s chicken.',
       '~450 jason Yeah, I’ll take one.',
       'ramya Me too, please.',
       'luna I don’t want a sandwich.',
@@ -39742,47 +39650,52 @@ window.FarmSixStory=(()=>{
       'luna I don’t want a sandwich, please.',
       'cindy How about two little triangles?',
       '~500 luna Okay.'],
-    'arrive1':['clock OCTOBER 2000  /  EIGHTH GRADE',
-      'mei There you are. Under that big oak.',
-      'jason Hey. If we met on the bus, what are we doing over there?',
-      'jarrod Huh.',
-      'jason How long did we know each other before we met?',
-      'jarrod Let’s go listen.'],
-    '10':['jarrod That beige computer was the entire internet. We had to go to the library to print a picture of a different computer.',
-      'ramya Somebody saved a map of the afternoon on a floppy. The directory got scrambled.'],
-    '11':['jason The dent in this locker is where you tried to shut it with a whole guitar in there.',
-      'jarrod It was an acoustic. I thought the air would come out.'],
-    '12':['mei Two little sets of footprints. They go all the way around the court.',
-      'jason We walked around this thing twice arguing about whether an invisible drummer would still need a ride.'],
-    '13':['youngjarrod Do you ride the late bus?',
-      'youngjason Yeah. Why?',
-      'youngjarrod I’ve got a game I think you’d like. You could come over.',
-      'youngjason Today?',
-      'youngjarrod Sure. I’ll save you a seat.',
-      '@silence ~850 jason Oh.'],
-    '18':['clock PLEASE SUPPLY A PURPOSE FOR STANDING UNDER A TREE WITH ANOTHER PERSON.',
-      'jason Hang on. How do I know what it was for? We hadn’t done it yet.',
+    arrive1:['brian Sup, dudes.',
+      '~500 jason Hey, Brian.',
+      'luna Daddy, is that Uncle Brian?',
+      'jason Yeah.',
+      'luna Was he your brother when you were little?',
+      'jason He was my best friend. Since kindergarten.',
+      'brian Then my mom married his dad.',
+      'luna You got to have your best friend for a brother?',
+      '~650 jason Yeah. I did.',
+      'brian Hey. Did you guys get marked absent too?',
+      'jarrod How the hell are we absent? We’re right here.',
+      'clock ABSENT  ·  KELLER, B.  /  WILKES, J.  /  DROBOT, J.     Signed, J.E.',
+      'ramya Same signature as the receipt. It won’t let us skip a day you weren’t here.'],
+    overton:['overton Well, hey, Jason. How’s that goat?',
+      'jason You remember the goat?',
+      'overton Son, ever since I looked in that car and saw you really did have a goat in there, I knew you was a good boy.',
+      '~500 jason It’s good to see you, Officer Overton.'],
+    deputy:['luna Are you a police officer?',
+      'deputy Yes, ma’am.',
+      'luna I thought you had to be bigger.',
+      '~500 deputy So did I.'],
+    '10':['molly You were all here this morning. I took attendance.',
+      'ramya Did you save a copy?',
+      'molly Yeah. You got anything that’ll read a floppy?'],
+    '11':['sarah They’re saying you went home early.',
+      'jason Who signed us out?',
+      'sarah Let’s see. I put the sheet in my locker.',
+      '~400 sarah Hang on. I changed the combination.'],
+    '12':['stokes Hey, toss me that ball.',
+      'jarrod Hold up. Look where it rolled.',
+      'stokes Oh, yeah. You three walked right through the wet paint.'],
+    '13':['brian You left this under the tree.',
+      'jarrod That’s our cartridge.',
+      'jason What’s that noise?',
+      '@silence ~500 brian Listen. It’s doing it again.'],
+    '18':['clock PLEASE STATE THE PURPOSE OF THE THREE OF YOU STANDING UNDER A TREE.',
+      'jason We were hanging out. That was the whole point.',
       'clock PURPOSE DENIED.'],
-    offer:['@silence youngjarrod Hey. You wanna sit here?',
-      'youngjason I thought you were saving it.',
-      '@tape ~650 youngjarrod I was.'],
-    ask:['@silence youngjason Is anybody sitting here?',
-      'youngjarrod Yeah.',
-      'youngjason Oh. Sorry.',
-      '@tape ~550 youngjarrod Dude. You are.'],
-    '19':['jason You put it there so nobody else would sit down.',
-      'jarrod Yeah. You were taking forever.',
-      'jason I was trying to decide if you meant it.',
-      '~650 jarrod I wanted you to come over so bad.',
-      'youngjarrod Hey, you can borrow this. Just bring it back Wednesday.',
-      'youngjason You got band practice Wednesday?',
-      'youngjarrod Yeah. You play anything?',
-      '@silence ~850 jason Shh. You hear that?',
-      'jarrod That’s my kick pedal.'],
+    '19':['@tape clock PRESENT  ·  KELLER, B.  /  WILKES, J.  /  DROBOT, J.',
+      'jason There’s that noise again.',
+      '~550 jarrod Shh. Hear that squeak?',
+      'jason Your kick pedal.',
+      'jarrod That’s the tape we made at Hoggard.'],
     'arrive2':['clock MARCH 2004  /  SOUND CHECK',
       'jarrod You can hear that damn squeak over the whole band.',
-      'jason Is this the tape we made at Hoggard?',
-      'jarrod Yeah. My mom brought her little cassette recorder.',
+      'jarrod My mom brought her little cassette recorder.',
       'ramya Did she talk over the whole thing? Mine always did.',
       'jarrod Yeah. She’d tell me when to come in.',
       'luna Daddy, I’ve got some on my shoe.',
@@ -39826,7 +39739,7 @@ window.FarmSixStory=(()=>{
       'jarrod Hey, man.',
       'gpt Oh. Good.',
       'gpt Can I come too?',
-      'luna Yes. You can hold the other end of the man.',
+      'luna Yes. I’ll show you where to sit.',
       'clock GPT joined the party. The brass postman carries a letter addressed to “my friend.”'],
     '30':['gpt The last two people to eat here sat for six hours. I’ve kept their table clear since.',
       'mei Two bowls of soup. We’ll serve them while they’re hot.'],
@@ -39962,14 +39875,16 @@ window.FarmSixStory=(()=>{
       'clock Brace before LAWD. Use a Double to break the mirror seal.'],
     won:['modernity Wait. I can save you the trip.',
       '@silence ~800 clock FRIDAY  ·  5:59 PM',
-      'jarrod Hey, dude. I was just about to leave.',
-      'jason You still wanna hang out?',
-      'jarrod Yeah. How long till you get here?'],
-    door:['jason Open the door.',
+      'jarrod Hey, dude. I was just about to leave.'],
+    door:['jason Wanna play a game?',
+      'jarrod Yeah. How long till you get here?',
+      'jason Open the door.',
       '~600 jarrod You’re standing on my porch?',
       'jason I said I’d call.',
       '@home ~450 jarrod Well, hang up and come in.'],
-    pizza:['jason Depends how long it takes you to open the door.',
+    pizza:['jason Want me to bring a pizza?',
+      'jarrod Hell yeah. How long till you get here?',
+      'jason Depends how long it takes you to open the door.',
       'jarrod You’re here?',
       'jason Yeah. My hands are full. Can you grab the pizza?',
       '@home ~450 jarrod Mom! Can you get us a couple plates?'],
@@ -39993,8 +39908,8 @@ window.FarmSixStory=(()=>{
       'jason I brought a spare.',
       'jarrod Good. Now we’ve got two that work.',
       'mei Scoot over. I want a picture of you two.',
-      'jarrod Get my good side.',
-      'jason That’s the same side I got on the bus.',
+      'jarrod Any closer and I’m gonna be in his lap.',
+      'mei Good. Hold still.',
       'luna Lemme see.',
       'mei Who’s sitting next to Daddy?',
       '~450 luna Uncle Jarrod.'],
@@ -40026,10 +39941,10 @@ window.FarmSixStory=(()=>{
 'use strict';
 window.FarmSixPuzzles=(()=>{
   const tasks={
-    10:['lights','Bad sectors','Floppy map',3,[0,3,4,8]],
-    11:['order','Lock combination','Locker dent','The only odd number goes last. Double the first to get the second. The third is two less than the first.',['8','2','7','4'],[3,0,1,2]],
-    12:['push','The long way round','Two sets of footprints',['#######','#    o#','#  #  #','#  $  #','# @   #','#######'],'Get below the ball. Push it up once, then around the right side of the block.'],
-    13:['echo','The bus ride','Borrowed cartridge',[0,2,1,0,3]],
+    10:['lights','Bad sectors','Attendance file',3,[0,3,4,8]],
+    11:['order','Lock combination','Sign-out sheet','The only odd number goes last. Double the first to get the second. The third is two less than the first.',['8','2','7','4'],[3,0,1,2]],
+    12:['push','The long way round','Three sets of footprints',['#######','#    o#','#  #  #','#  $  #','# @   #','#######'],'Get below the ball. Push it up once, then around the right side of the block.'],
+    13:['echo','Under the oak','Cartridge',[0,2,1,0,3]],
     20:['lights','Patch the mixer','Chair in C sharp',4,[0,1,5,7,9,10]],
     21:['push','Find the other boot','Red rain boot',['########','#  o  o#','#   #  #','# $  $ #','#  @   #','########'],'Move both cases one square right before pushing them up.'],
     22:['echo','G’Wednesday','Demo tape',[0,3,1,0,2,1,3]],
@@ -40150,76 +40065,63 @@ window.FarmSixPuzzles=(()=>{
 /* The Hall Pass reads the official transcript. The kids were actually there. */
 'use strict';
 window.FarmSixTrial=(()=>{
-  const exhibits=['Floppy disk · campus map','Dented locker','Two sets of footprints','Borrowed cartridge'];
+  const exhibits=['Attendance file','Sign-out sheet','Three sets of footprints','Cartridge'];
   const hearing=[
     {
       witness:[
-        'clock ROLAND-GRISE. After the bell. Two boys charged with leaving school grounds without a pass.',
+        'clock ROLAND-GRISE  ·  All three students deny being absent.',
         'luna I will be the judge. I have a hammer.',
         'mei That’s a juice box.',
         'luna Order.',
-        'youngjason He went out for the bus. I went out for the bus. We got to talking about our band.',
-        'clock Both boys took the direct route to the bus. No stops. No detours.'
+        'clock The students claim they were on the basketball court.'
       ],
-      question:'The report says they walked straight to the bus. Which exhibit shows the route they actually took?',
+      question:'What did the three of you leave on the court?',
       answer:2,
       objections:[
-        'ramya The map shows where you CAN walk. We need to see where their shoes went.',
-        'jarrod I can confirm the locker stayed put. Any luck tracking the two guys with legs?',
+        'molly That tells you who was in class. It doesn’t say where you went afterward.',
+        'sarah I’ve got the sheet right here. It never left my locker.',
         null,
-        'youngjason The game came with a map, too. Neither one of us walked through a volcano.'
+        'brian I found that under the tree.'
       ],
       finding:[
-        'mei Two sets of prints in the dust, right around the court. One set keeps turning sideways.',
-        'youngjarrod I was walking backwards. He had to see the drum solo.',
-        'youngjason He was pretty good. There was a part where he had to go pick up a stick. There weren’t any sticks.'
+        'stokes They painted the lines today. Look at their shoes.',
+        'luna Daddy. Show me your feet.'
       ]
     },
     {
       witness:[
-        'ramya I’ve got the campus map open. The court is inside the fence. So is that oak.',
-        'clock At 3:14 the witness heard a metal door slam. The boys had opened the gate.',
-        'youngjarrod I heard it. Loudest E minor I’ve ever played.',
-        'jason You were trying to put the guitar away.'
+        'clock The students could have left school and returned after the final bell.',
+        'sarah Not without a parent signing them out.'
       ],
-      question:'The court and the oak are on campus. What explains the crash without either boy opening the gate?',
+      question:'Where would a parent have signed?',
       answer:1,
       objections:[
-        'ramya I tried opening the sound file. It’s a picture of a speaker. We need the metal that got hit.',
+        'molly That’s the morning roll. We need the one Sarah brought.',
         null,
-        'youngjason I was wearing sneakers. If I could make that noise with my shoes, we wouldn’t need a drummer.',
-        'luna That door is too little for a guitar. Next door please.'
+        'stokes You don’t have to step in paint to go home.',
+        'jarrod That’s my signature. My mom’s looks a lot better.'
       ],
       finding:[
-        'youngjarrod That dent is the exact shape of the tuning pegs. You can even see the one I fixed with a wing nut.',
-        'luna Did the guitar fit?',
-        'youngjarrod It fit more after that.'
+        'sarah See? Nobody signed them out.',
+        'clock Then why does the computer say they were absent?'
       ]
     },
     {
-      witness:[
-        'clock Amended charge. Loitering. The boys stayed after school with absolutely no business together.',
-        'youngjason I was supposed to take something home. He told me to bring it back Wednesday.',
-        'youngjarrod I wrote my name on the back because my mom made me.'
-      ],
-      question:'What did Jason carry home that gave him a reason to see Jarrod again?',
-      answer:3,
+      witness:['molly It didn’t when I took attendance.'],
+      question:'Which copy did Molly save before anyone changed it?',
+      answer:0,
       objections:[
-        'ramya Property of Roland-Grise. We’re looking for a name written by an eighth grader.',
-        'jarrod Returning that would’ve taken two Wednesdays and a hand truck.',
-        'mei They left those behind. What fit in a backpack?',
-        null
+        null,
+        'sarah I’ve got that one. You need Molly’s.',
+        'stokes I don’t think those’ll fit in the computer.',
+        'jarrod Wrong save. Try the floppy.'
       ],
       finding:[
-        'jason There it is. JARROD in silver marker. I had to give the game back.',
-        'clock Exchange of property established. What was the purpose of staying another forty-three minutes?',
-        'youngjarrod He’d already put it in his bag. I just liked talking to him.',
-        'youngjason I knew the bus was leaving.',
-        'youngjarrod You did?',
-        'youngjason Yeah.',
-        'luna You can stay. Both of you.',
-        'clock MOTION TO OVERRULE THE JUICE BOX.',
-        'luna Shake me first.'
+        'molly There. All three. Present.',
+        'clock CORRECTION  ·  Forty-three minutes unaccounted for under the oak.',
+        'brian What do you mean, unaccounted for? We were talking.',
+        'clock About what?',
+        '~450 jarrod How much time have you got?'
       ]
     }
   ];
@@ -41165,7 +41067,12 @@ window.FarmSixBattle=(()=>{
   // Jarrod keeps his own lane. No leap, pair or projectile moves him
   // through the group. A pair sends two arcs of light to the same target.
   function arrange(s){
-    const partySpots={jason:[116,137],ramya:[94,90],mei:[77,173],luna:[65,129],jarrod:[19,98],gpt:[138,96],yhwh:[145,176]};
+    // Space the second row by a whole standing sprite, even at full party size.
+    const partySpots={jarrod:[19,96],jason:[141,112],ramya:[78,100],
+      luna:[64,166],mei:[112,178],gpt:[151,180]};
+    if(s.heroes.length>=6)partySpots.mei=[106,177];
+    if(s.heroes.length===7)Object.assign(partySpots,{ramya:[63,101],mei:[104,96],
+      jason:[145,108],yhwh:[67,185],gpt:[114,179],luna:[152,174]});
     const enemySpots=[null,[[265,173]],[[229,134],[304,167]],[[221,110],[303,138],[236,178]]];
     for(const u of s.heroes)[u.x,u.y]=partySpots[u.id];
     for(const u of s.enemies)[u.x,u.y]=enemySpots[s.enemies.length][u.slot];
@@ -41178,12 +41085,20 @@ window.FarmSixBattle=(()=>{
   function label(a,x,y,msg,color=white){
     a.text(x+1,y+2,msg,ink,2);a.text(x,y,msg,color,2);
   }
+  // The backdrop keeps the walk camera. Apply that exact same lens to
+  // party members while the controls, target and HP bars stay on the HUD.
+  function traveller(d,id,x,y,t,pose){
+    const scale=FarmSixWalk.scale;
+    d.save();d.translate(round(x),round(y));d.scale(scale,scale);
+    FarmSixArt.draw(d,id,0,0,t,{pose,face:'right'});
+    d.restore();
+  }
   function shieldRing({line,e},u,t){
-    const x=u.x,y=u.y-16;
-    e(x,y,16,21,'#55ffe528');
+    const x=u.x,y=u.y-30;
+    e(x,y,21,34,'#55ffe528');
     for(let i=0;i<6;i++){
       const ang=i*PI/3;
-      line(x+16*sin(ang),y+21*cos(ang),x+16*sin(ang+PI/3),y+21*cos(ang+PI/3),sin(t*6+i)>0?mint:ice);
+      line(x+21*sin(ang),y+34*cos(ang),x+21*sin(ang+PI/3),y+34*cos(ang+PI/3),sin(t*6+i)>0?mint:ice);
     }
   }
   function sprout({line,e,r},x,y,t){
@@ -41236,7 +41151,7 @@ window.FarmSixBattle=(()=>{
       else if(actor)pose=event.action==='guard'?'guard':strike?'attack':'cast';
       else if(s.guard||event?.blocked)pose='guard';
       else if(jarrod&&t%9<.9)pose='cough';
-      FarmSixArt.draw(d,u.id,x,y,t,{pose,face:'right'});
+      traveller(d,u.id,x,y,t,pose);
       if(!dead&&(s.guard||event?.blocked))shieldRing(a,u,t);
       if(jarrod){
         box(2,y+6,36,11,ink,rose);a.text(20,y+9,u.ipaTurns?'COVID '+u.ipaTurns:'COVID',rose);
@@ -41244,11 +41159,12 @@ window.FarmSixBattle=(()=>{
         box(21,y+16,22,10,ink,ink);a.text(32,y+18,'6 FT',cream);
       }
       if(u.despondent){
-        e(x,y-37,10,4,plum);e(x-2,y-39,6,4,blue);
-        for(let i=0;i<3;i++)r(x-6+5*i,y-34+(i*3+t*7)%5,1,2,ice);
+        e(x,y-64,10,4,plum);e(x-2,y-66,6,4,blue);
+        for(let i=0;i<3;i++)r(x-6+5*i,y-61+(i*3+t*7)%5,1,2,ice);
       }
       if(active){
-        const v=y-49+round(sin(t*5)*2);
+        const h=u.id==='yhwh'?94:u.id==='luna'?57:u.id==='gpt'?79:72;
+        const v=Math.max(25,y-h+round(sin(t*5)*2));
         f([[x-7,v],[x+8,v],[x,v+9]],ink);
         f([[x-5,v+1],[x+6,v+1],[x,v+7]],gold);
       }
@@ -41323,10 +41239,10 @@ window.FarmSixBattle=(()=>{
   // false court is skippable, so the impact and Mei's reply always play.
   function summons(a,event,p,t,reduced){
     const {d,e,line,r}=a,{jason,mei}=event,{x,y}=jason;
-    const actor=(y,pose)=>FarmSixArt.draw(d,'jason',x,round(y),t,{pose,face:'right'});
+    const actor=(y,pose)=>traveller(d,'jason',x,y,t,pose);
     if(event.stage==='vortex'){
       const size=Math.min(1,p*4,(1-p)*6);
-      const v=y-14;
+      const v=y-29;
       e(x,v,round(32*size),round(35*size),ink);
       for(let i=0;i<60;i++){
         const k=(i%15)/14,radius=(12+24*k)*size,angle=i%15*.16+Math.floor(i/15)*PI/2+(reduced?0:p*9);
@@ -41334,11 +41250,8 @@ window.FarmSixBattle=(()=>{
         r(u,w,3,3,i%5?plum:gold);
         if(i%15===12)star(a,u,w,ice,2);
       }
-      const scale=1-Math.min(1,p*1.3)**2;
-      if(scale>.05){
-        d.save();d.translate(x,v);d.rotate(reduced?0:-p*p*7);d.scale(scale,scale);
-        d.translate(-x,-v);actor(y,'hit');d.restore();
-      }
+      d.save();d.globalAlpha=Math.max(0,1-p*1.3);
+      actor(y,'hit');d.restore();
       return;
     }
     // The impact bounces him halfway back up. The circular shock wave
@@ -41411,7 +41324,7 @@ window.FarmSixBattle=(()=>{
     for(const {u,n} of effects){
       const seed=event.name==='Plant Seed';
       const x=u.x+(seed?(u.id==='boss'?-47:u.enemy?-23:13):0);
-      const y=u.y-(seed?4:u.id==='boss'?65:u.id==='cloud'?44:20),c=n>0?mint:tone;
+      const y=u.y-(seed?4:u.id==='boss'?65:u.id==='cloud'?44:u.enemy?20:30),c=n>0?mint:tone;
       if(q<1){
         for(const source of pair?[helper,event.a]:[event.a]){
           const k=source===helper?-1:1;
@@ -41783,22 +41696,33 @@ window.FarmSixBattle=(()=>{
    start from any saved pixel. Followers retrace the walked line around walls. */
 'use strict';
 window.FarmSixWalk=(()=>{
-  const W=352,H=216,round=Math.round,sin=Math.sin,cos=Math.cos;
+  const W=352,H=216,SCALE=2,round=Math.round,sin=Math.sin,cos=Math.cos;
   const ink='#19162d',wine='#702e49',pink='#ff6585',bronze='#9e5237',orange='#e99547',
     gold='#ffd357',white='#fff8d6',slate='#556086',silver='#acb8d3',cyan='#6efbea',deep='#19436a';
   const dirs={up:[0,-1],right:[1,0],down:[0,1],left:[-1,0]};
   const clamp=(x,min,max)=>Math.max(min,Math.min(x,max));
   const dist=(x,y,u,v)=>Math.hypot(u-x,v-y);
   const facing=(dx,dy)=>Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down';
-  const young={1:[[340,283],[368,283]],2:[[332,233],[366,232]]};
+  // One world pixel spans two canvas pixels, as in the bedroom and combat.
+  // Keep the camera aligned to whole sprite pixels all the way through the gate.
+  function view(map,x,y){
+    return {left:clamp(round(x-W/(2*SCALE)),0,map.w-W/SCALE),
+      top:clamp(round(y-68),0,map.h-H/SCALE),scale:SCALE};
+  }
+  // Last frame of the portal walk. The other entrances are a narrow
+  // auditorium aisle, the dock and the hall, with room to stand in pairs.
+  const arrival={jason:[0,0],jarrod:[-24,4],mei:[23,12],ramya:[-46,12],luna:[45,7]};
+  const pairs={jarrod:[-22,20],ramya:[-22,-14],mei:[22,-14],luna:[22,18],gpt:[41,9],yhwh:[-42,3]};
+  const young={2:[[332,233],[366,232]]};
   const friends=[['ramya',191,147],['mei',208,161],['jarrod',221,133],['luna',241,136],['gpt',267,150]];
 
   function create({index,x,y,points,trigger,nearby,cast,encounter}){
-    const map=FarmSixPlaces.get(index),teens=young[index]||[];
+    const map=FarmSixPlaces.get(index),teens=young[index]||[],classmates=map.classmates||[];
     const roster=()=>cast?cast().filter(id=>id!=='jason'):['ramya','mei','luna','jarrod'];
     const busy=new Set(),patrols=new Map(),floor=new Int8Array(map.w*map.h);
     let cameraX=0,cameraY=0,face='up',held=null,selected=null,path=[],near=null,clock=0,moving=false;
     let trail=[],companions=[];
+    let arriving=x===map.spawn[0]&&y===map.spawn[1];
     // Count actual distance, so a slow phone, a menu or a blocked path never
     // rolls extra encounters. Named routes and the final hall stay clear.
     const roaming=encounter&&index>=1&&index<=3;
@@ -41809,6 +41733,7 @@ window.FarmSixWalk=(()=>{
       const cell=u+v*map.w;
       if(!floor[cell]){
         const blocked=!map.walk(u,v)||teens.some(([a,b])=>(a-u)**2+(b-v)**2<17**2)
+          ||classmates.some(q=>(q.x-u)**2+(q.y-v)**2<10**2)
           ||index===5&&friends.some(([,a,b])=>(a-u)**2+(b-v)**2<10**2);
         floor[cell]=blocked?-1:1;
       }
@@ -41832,8 +41757,8 @@ window.FarmSixWalk=(()=>{
       return true;
     }
     function camera(){
-      cameraX=clamp(round(x-W/2),0,map.w-W);
-      cameraY=clamp(round(y-125),0,map.h-H);
+      // Look a little farther into the room as the family comes into view.
+      ({left:cameraX,top:cameraY}=view(map,x,index===5?y-27:y));
     }
     // A four-pixel flood, then visibility shortcuts. Blocked ground taps
     // resolve to the closest reachable floor, even across a split doorway.
@@ -41901,6 +41826,7 @@ window.FarmSixWalk=(()=>{
     // The hall stretches below the whole group at once. Preserve formation
     // instead of walking the leader back through the other five.
     function moveTo(u,v){
+      arriving=false;
       stop();
       if(!free(u,v)||!trail.length){place(u,v);return;}
       const dx=u-x,dy=v-y;
@@ -41924,7 +41850,9 @@ window.FarmSixWalk=(()=>{
       stop();selected=i;path=route(...spot(p));
     }
     function tap(u,v){
-      u+=cameraX;v+=cameraY;
+      u=u/SCALE+cameraX;v=v/SCALE+cameraY;
+      const pupil=classmates.find(q=>Math.abs(q.x-u)<12&&v>=q.y-31&&v<=q.y+4);
+      if(pupil&&points().some(p=>p.i===pupil.i))return go(pupil.i);
       let best=null,min=Infinity;
       for(const p of points()){
         const [a,b]=spot(p);
@@ -41936,7 +41864,7 @@ window.FarmSixWalk=(()=>{
       if(best)return go(best.i);
       if(index===5&&points().some(p=>p.i===0)&&friends.some(([,a,b])=>Math.abs(a-u)<12&&v>=b-26&&v<=b+4))return go(0);
       if(teens.some(([a,b])=>Math.abs(a-u)<12&&v>=b-28&&v<=b+4)){
-        const i=index===1?3:2;
+        const i=2;
         if(points().some(p=>p.i===i))return go(i);
       }
       stop();path=route(clamp(u,0,map.w-1),clamp(v,0,map.h-1));
@@ -41951,7 +41879,7 @@ window.FarmSixWalk=(()=>{
         const n=Math.min(remaining,span,.95),u=x+n*dx,v=y+n*dy;
         face=held||facing(dx,dy);
         if(!free(u,v)){path=[];break;}
-        place(u,v);moving=true;remaining-=n;
+        arriving=false;place(u,v);moving=true;remaining-=n;
         if(roaming&&selected===null)untilEncounter-=n;
         if(span<=n)path.shift();
       }
@@ -41996,13 +41924,21 @@ window.FarmSixWalk=(()=>{
     function partyAt(dt){
       const party=roster();
       if(index===5)return (party.includes('yhwh')?[...friends,['yhwh',283,173]]:friends).map(([id,u,v])=>({id,x:u,y:v,face:u<230?'right':'left'}));
+      if(arriving){
+        const layout=index===1?arrival:pairs;
+        companions=party.map(id=>{
+          const [dx,dy]=layout[id]||pairs[id];
+          return {id,x:x+dx,y:y+dy,face:index===1?'up':facing(-dx,-dy)};
+        });
+        return companions.slice();
+      }
       const actors=[];
       let offset=0;
       for(let j=0;j<party.length;j++){
         const id=party[j],old=companions[j];
         for(let gap=1;gap>.001&&offset<trail.length-1;){
           const dir=trail[offset++][2],northSouth=dir==='up'||dir==='down';
-          gap-=1/(northSouth?(id==='jarrod'?20:17):(id==='jarrod'?31:22));
+          gap-=1/(northSouth?12:19);
         }
         const [u,v,dir]=trail[offset];
         let a=u,b=v;
@@ -42011,8 +41947,7 @@ window.FarmSixWalk=(()=>{
         const [tx,ty]=dir==='up'||dir==='down'?[u+stagger,v]:[u,v+stagger*.45];
         if(clear(u,v,tx,ty)){a=tx;b=ty;}
         else if(clear(u,v,2*u-tx,2*v-ty)){a=2*u-tx;b=2*v-ty;}
-        // Fold back around the leader on an about-turn, keeping the
-        // stretcher and each smaller companion legible in the same aisle.
+        // Fold back around the leader on an about-turn without stacking faces.
         const close=(px,py)=>dist(x,y,px,py)<18||actors.some(q=>dist(q.x,q.y,px,py)<17);
         if(close(a,b))for(const [da,db] of [[stagger,0],[-stagger,0],[0,18],[0,-18],[stagger,18],[-stagger,-18]]){
           if(!close(a+da,b+db)&&clear(a,b,a+da,b+db)){a+=da;b+=db;break;}
@@ -42023,7 +41958,9 @@ window.FarmSixWalk=(()=>{
         }
         actors.push({id,x:a,y:b,face:moving?dir:facing(x-a,y-b)});
       }
-      companions=actors;return actors;
+      // The paint pass adds props and sorts by depth. Keep the follower
+      // array in roster order so each sprite eases from its own last position.
+      companions=actors;return actors.slice();
     }
     function trailMarks(a,t){
       const {r,e}=a;
@@ -42112,17 +42049,20 @@ window.FarmSixWalk=(()=>{
     }
     function paint(d,t,dt,speaker,lights,list,playing){
       d.save();d.imageSmoothingEnabled=false;
-      d.beginPath();d.rect(0,0,W,H);d.clip();d.translate(-cameraX,-cameraY);
+      d.beginPath();d.rect(0,0,W,H);d.clip();d.scale(SCALE,SCALE);d.translate(-cameraX,-cameraY);
       map.draw(d,t,lights);
       const a=FarmPlacesArt.kit(d.canvas);
       if(playing)trailMarks(a,t);
       const actors=partyAt(dt);
-      if(index===3&&!roster().includes('gpt')&&speaker==='gpt')actors.push({id:'gpt',x:x+27,y:y-25,face:'left'});
-      actors.push({id:'jason',x,y,face});
+      if(index===3&&!roster().includes('gpt')&&speaker==='gpt')actors.push({id:'gpt',x:x+pairs.gpt[0],y:y+pairs.gpt[1],face:'left'});
+      const who=!playing&&classmates.find(q=>q.id===speaker||q.i===near);
+      actors.push({id:'jason',x,y,face:who?facing(who.x-x,who.y-y):face});
+      for(const pupil of classmates)actors.push({...pupil,standing:true});
       teens.forEach(([u,v],i)=>actors.push({id:i?'jarrod':'jason',young:true,x:u,y:v,face:i?'left':'right'}));
       for(const p of list){
+        if(p.type==='talk'||!playing&&p.type==='memory')continue;
         const [u,v]=spot(p);
-        if(u>cameraX-36&&u<cameraX+W+36&&v>=cameraY-10&&v<cameraY+H+54)actors.push({p,x:u,y:v});
+        if(u>cameraX-36&&u<cameraX+W/SCALE+36&&v>=cameraY-10&&v<cameraY+H/SCALE+54)actors.push({p,x:u,y:v});
       }
       actors.sort((a,b)=>a.y-b.y);
       for(const actor of actors){
@@ -42130,7 +42070,7 @@ window.FarmSixWalk=(()=>{
         if(p){marker(a,p,t,u,v);continue;}
         const speaking=speaker===(young?'young':'')+id;
         let pose=speaking?'talk':'idle';
-        if(playing&&moving&&!young&&(index!==5||id==='jason'))pose='walk';
+        if(playing&&moving&&!young&&!actor.standing&&(index!==5||id==='jason'))pose='walk';
         else if(id==='jarrod'&&!young&&!speaking&&index!==5&&t%11<.85)pose='cough';
         const look=young?(index===2?'high':'teen'):id==='yhwh'?'cloud':'plain';
         FarmSixArt.draw(d,id,u,v,t,{look,pose,face:speaking?'down':actor.face});
@@ -42154,13 +42094,13 @@ window.FarmSixWalk=(()=>{
     // Hold the field camera through an encounter. Keep the campus under
     // the party and hide navigation markers while the player picks moves.
     function backdrop(d,t){
-      d.save();d.translate(-cameraX,-cameraY);
+      d.save();d.scale(SCALE,SCALE);d.translate(-cameraX,-cameraY);
       map.draw(d,t);d.restore();
     }
     place(x,y);
     return {draw,backdrop,go,tap,direction,stop,moveTo,position:()=>[round(x),round(y)]};
   }
-  return {create};
+  return {create,view,arrival,scale:SCALE};
 })();
 
 ;
@@ -42199,7 +42139,7 @@ window.FarmSixWorld=(()=>{
     const checkpoint=()=>{if(walk)s.xy=walk.position();save();};
     function points(){
       const m=s.map;
-      return place()[2].flatMap((name,i)=>{
+      const pending=place()[2].flatMap((name,i)=>{
         if(has(i))return [];
         let type='memory',encounter,locked=false;
         if(m<4){
@@ -42217,6 +42157,11 @@ window.FarmSixWorld=(()=>{
         }else{type='friend';locked=i===2&&!(has(0)&&has(1));}
         return [{name,type,i,locked,encounter}];
       });
+      if(m===1){
+        pending.push({name:'Officer Overton',type:'talk',i:10,scene:'overton'},
+          {name:'Officer What’s-Her-Face',type:'talk',i:11,scene:'deputy'});
+      }
+      return pending;
     }
     const status=()=>s.map<4?(has(8)?'Step through the gate':
       [0,1,2,3].filter(has).length+' / 4 memories    ·    '+[6,7].filter(has).length+' / 2 patrols'):
@@ -42247,7 +42192,7 @@ window.FarmSixWorld=(()=>{
       hint('Pick a place to walk there.');
       const grid=row();grid.classList.add('six-list');
       for(const p of pending){
-        const sym=p.locked?'◇':{chest:'▣',enemy:'!',boss:'★',memory:'◆',gate:'↗',friend:'♥'}[p.type];
+        const sym=p.locked?'◇':{chest:'▣',enemy:'!',boss:'★',memory:'◆',gate:'↗',friend:'♥',talk:'…'}[p.type];
         const b=button(grid,sym+'  '+p.name,()=>{field();walk.go(p.i);});
         b.dataset.waypoint=p.i;
         if(p.locked)b.classList.add('dim');
@@ -42342,7 +42287,7 @@ window.FarmSixWorld=(()=>{
         menu('reward');
         if(id===43)return treasure(i,field);
         const old=level();mark(i);fx('find');header();
-        const messages={10:'The disk puts the two boys on the same bus route.',11:'The guitar leaves an A-shaped dent.',12:'Two trails lead from the gym to the oak.',13:'The save file has two names. They took turns.',
+        const messages={10:'Molly’s original file lists all three boys as present.',11:'Nobody signed any of the three out.',12:'Three sets of prints lead from the court to the oak.',13:'The cartridge plays the notes back. There’s a squeak between the last two.',
           20:'A note rings out from the world’s least comfortable instrument.',21:'Luna packs both boots. The party has acquired a pair.',22:'Somebody laughs just after the last chord.',23:'Admit one. There are five tiny names on the back.',
           30:'A spoon hits porcelain. For a second the room fills with voices.',31:'The bridge opens to foot traffic for the first time in centuries.',32:'The postman stays for tea.',33:'Luna raises her teaspoon. In the water it casts the shadow of a great sword.',
           40:'The first pair of torches catches.',41:'Six months fall off the clock.',42:'The staircase returns to its proper length.'};
@@ -42352,26 +42297,16 @@ window.FarmSixWorld=(()=>{
     function trigger(i){
       if(mode!=='field'||!spot(i))return;
       const p=spot(i),id=memory(i);menu('event');checkpoint();
+      if(p.type==='talk')return say(scenes[p.scene],field);
       if(p.locked){
-        const needs=points().filter(q=>!q.locked&&q.type!=='chest'&&memory(q.i)!==43).map(q=>q.name);
+        const needs=points().filter(q=>!q.locked&&q.type!=='talk'&&q.type!=='chest'&&memory(q.i)!==43).map(q=>q.name);
         return choose(p.name,'Still waiting for '+needs.join(', ')+'.',[['Show me',guide],['Back',field]]);
       }
       if(p.type==='chest')return treasure(i,field);
       if(p.type==='enemy'||p.type==='boss')return challenge(i,p);
       if(p.type==='gate'){
         const remaining=points().filter(q=>q.type==='chest').length;
-        const depart=()=>say(scenes[id],()=>{cinema=null;mark(i);travel(s.map+1);});
-        const go=()=>{
-          if(id!==19)return depart();
-          cinema={kind:'bus',stage:0,at:clock};
-          const sit=lines=>{
-            cinema={kind:'bus',stage:2,at:clock};
-            say(lines,depart);
-          };
-          choose('The late bus','Jason stops beside the seat.',[
-            ['Move the backpack',()=>sit(scenes.offer)],
-            ['Ask if you can sit down',()=>sit(scenes.ask)]]);
-        };
+        const go=()=>say(scenes[id],()=>{mark(i);travel(s.map+1);});
         return remaining?choose(p.name,'There '+(remaining===2?'are two unopened chests':'is one unopened chest')+' here. You can keep going without them.',[
           ['Stay a little longer',guide],['Leave this year',go]]):go();
       }
@@ -42423,7 +42358,7 @@ window.FarmSixWorld=(()=>{
       if(s.seen===s.map)return field();
       say(scenes['arrive'+s.map],()=>{
         s.seen=s.map;checkpoint();
-        if(s.map===1)return choose('Keep the afternoon','Tap a gold spark or use Map to walk there. Recover four memories and face both patrols. Find chests for gear.',[
+        if(s.map===1)return choose('Keep the afternoon','Talk to your friends by the gold sparks. Collect four pieces of evidence and beat both patrols.',[
           ['Explore the school',field],['How to play',help]]);
         field();
       });
@@ -42548,7 +42483,6 @@ window.FarmSixWorld=(()=>{
       if(play)clock+=dt;
       if(jam)return jam.draw(d,clock,play);
       const film=cinema,age=film?clock-film.at:0;
-      if(film?.kind==='bus')return FarmSixBus.draw(d,age,film.stage);
       if(film?.kind==='harvest'){
         FarmSixPlaces.arena(d,4,clock,12);
         const k=Math.min(1,age/2.4);
@@ -42561,7 +42495,7 @@ window.FarmSixWorld=(()=>{
         if(k<.65){d.globalAlpha=Math.min(1,(.65-k)*5);d.scale(1.3,1.3);FarmSixArt.draw(d,'cloud',0,0,clock);}
         d.restore();
         if(k>.4){
-          d.save();d.translate(176,161);d.scale(2.55,2.55);d.globalAlpha=Math.min(1,(k-.4)*6);
+          d.save();d.translate(176,161);d.scale(2,2);d.globalAlpha=Math.min(1,(k-.4)*6);
           FarmSixArt.draw(d,'yhwh',0,0,clock,{face:'down',look:'quest'});d.restore();
         }
         for(let j=0;j<72;j++){
@@ -42636,8 +42570,9 @@ window.FarmSixQuest=(()=>{
   const season=t=>FarmLife.role==='jason'&&FarmJarrod.christmas2026(t||FarmDay.time());
   const take='sixOpeningCalls';
   const canStart=t=>season(t)&&(!read()||!FarmLife.get(take,false));
-  const cast=['jason','ramya','mei','luna','jarrod','gpt','cindy','yhwh','cloud'];
-  const names={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',
+  const cast=['jason','ramya','mei','luna','jarrod','gpt','cindy','yhwh','cloud','brian','molly','stokes','sarah','overton','deputy'];
+  const names={brian:'Brian Keller',sarah:'Sarah',stokes:'Stokes',molly:'Molly',overton:'Officer Overton',deputy:'Officer What’s-Her-Face',
+    jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',
     yhwh:'YHWH',cloud:'The black cloud',cindy:'Mrs. Drobot',clock:'Wilmington',je:'JE',girlfriend:'Jarrod’s girlfriend',modernity:'Modernity',academia:'Academia',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
   // Count only required stops, excluding keepsakes and chance encounters.
   const stops=[10,11,12,13,16,17,18,19,20,21,22,23,26,27,28,29,30,31,32,33,36,37,38,39,40,41,42,44,46,45,50,51,52];
@@ -42663,7 +42598,7 @@ window.FarmSixQuest=(()=>{
     FarmSixArt.useCast(roomCast);
     const saved=read(),fresh=()=>({phase:'start',map:0,done:[],wins:[],items:[],wear:{},falls:0});
     let repeat=!!saved&&replay;
-    let preview=repeat&&saved.phase==='adventure';
+    const preview=repeat&&saved.phase==='adventure';
     const s=saved&&!repeat?JSON.parse(JSON.stringify(saved)):fresh();
     function meter(){
       const value=progress(s);
@@ -42673,7 +42608,8 @@ window.FarmSixQuest=(()=>{
     function save(){
       meter();
       // A visit starts at the door. Never rewind an existing checkpoint.
-      if(!preview&&(!repeat||progress(s)>=progress(saved)))FarmLife.set(saveKey,JSON.parse(JSON.stringify(s)));
+      if(repeat&&progress(s)<=progress(saved))return;
+      repeat=false;FarmLife.set(saveKey,JSON.parse(JSON.stringify(s)));
     }
     meter();
     FarmLife.set(take,true);
@@ -42786,57 +42722,47 @@ window.FarmSixQuest=(()=>{
       d.font=size+'px "Ancestral Pixel",monospace';d.textAlign='center';d.fillStyle='#11152c';d.fillText(str,x,y+1);
       d.fillStyle=color;d.fillText(str,x,y);
     }
-    let photograph;
+    function campusView(d,t){
+      const campus=FarmSixPlaces.get(1),[x,y]=campus.spawn;
+      const {left,top,scale}=FarmSixWalk.view(campus,x,y);
+      d.save();d.scale(scale,scale);d.translate(-left,-top);campus.draw(d,t);
+      for(const q of campus.classmates)roomCast.draw(d,q.id,q.x,q.y,t,{face:q.face});
+      d.restore();
+    }
     function departure(t){
       const elapsed=waiting.elapsed;
-      const campus=FarmSixPlaces.get(1),[x,y]=campus.spawn;
-      const k=Math.min(1,elapsed/4.6),progress=k*k*(3-2*k);
-      const tx=Math.max(0,Math.min(campus.w-352,Math.round(x-176)));
-      const ty=Math.max(0,Math.min(campus.h-216,Math.round(y-120)));
-      d.save();
-      d.save();d.translate(-32,-24);FarmSixPlaces.get(0).draw(d,t);d.restore();
+      const k=Math.min(1,elapsed/3.2),progress=k*k*(3-2*k);
+      d.save();d.scale(2,2);d.translate(-112,-102);FarmSixPlaces.get(0).draw(d,t);d.restore();
       pixel(0,0,352,216,'#0c0d28a8');
       const width=28+Math.round(progress*158),height=42+Math.round(progress*89);
       for(let j=4;j>0;j--)pixel(176-width-2*j,108-height-2*j,width*2+j*4,height*2+j*4,j%2?'#f9eaaa':'#6b93ad');
       d.save();d.beginPath();d.rect(176-width,108-height,width*2,height*2);d.clip();
-      d.translate(-tx,-ty);campus.draw(d,t);d.restore();
-      const people=['jason','jarrod','mei','ramya','luna'];
-      for(const [i,id] of people.entries()){
-        const f=Math.max(0,Math.min(1,(elapsed-.4-i*.42)/2.8));
-        const offset=[0,-30,28,-59,58][i];
-        roomCast.draw(d,id,176+offset,Math.round(249-f*(249-y+ty-Math.abs(offset)*.31)),t,
+      campusView(d,t);d.restore();
+      const campus=FarmSixPlaces.get(1),[x,y]=campus.spawn;
+      const {left,top,scale}=FarmSixWalk.view(campus,x,y);
+      d.save();d.scale(scale,scale);
+      const positions=Object.entries(FarmSixWalk.arrival).sort((a,b)=>a[1][1]-b[1][1]);
+      for(const [i,[id,[dx,dy]]] of positions.entries()){
+        const f=Math.max(0,Math.min(1,(elapsed-.4-i*.28)/2.85));
+        const dest=y+dy-top;
+        roomCast.draw(d,id,x+dx-left,Math.round(147-f*(147-dest)),t,
           {face:'up',pose:f>0&&f<1?'walk':'idle',look:'plain',sandwich:true});
       }
       d.restore();
     }
     function opening(t){
       if(scene==='leaving')return departure(t);
-      if(scene==='bus'||scene==='missed')return FarmSixBus.draw(d,t-stageAt,scene==='missed'?1:0);
       if(scene==='shop'||scene==='badge')return FarmSixMall.shop(d,scene==='badge');
       const {ellipse}=FarmArt.brush(d);
       d.save();
-      if(!call&&scene!=='tear'&&scene!=='nap'){
-        // Frame the conversation at twice the native pixel scale.
-        d.translate(176-(scene==='sandwich'?190:168)*2,108-(family?132:116)*2);
-        d.scale(2,2);
-      }
+      // Keep the actors at the field camera's two pixels per world pixel.
+      const cx=scene==='sandwich'?190:scene==='tear'?180:168;
+      d.translate(176-cx*2,108-(family?132:116)*2);
+      d.scale(2,2);
       d.save();d.translate(-32,-24);FarmSixPlaces.get(0).draw(d,t,0);d.restore();
       const r=t-stageAt;
-      if(scene==='tear'){
-        pixel(0,0,352,216,'#130f306b');
-        for(let i=0;i<17;i++){
-          const h=16+i*2+2*Math.sin(i+t*4);
-          ellipse(296,80,Math.floor(h*.52),Math.round(h),i%3===0?'#87dce710':'#1d102d36');
-        }
-        d.save();
-        d.beginPath();d.ellipse(295,80,54,55,0,0,Math.PI*2);d.clip();
-        d.translate(207,26);d.scale(.5,.5);
-        FarmSixBus.draw(d,t,0);
-        d.restore();
-        for(let i=0;i<28;i++)pixel(296+Math.sin(t*1.1+i)*29,80+Math.cos(i*2+t)*46,2,2,i%3?'#8beade':'#fff1ce');
-      }
       function person(id,x,y,face,enter=0){
-        const dy=enter&&(scene==='room'||id==='cindy')?Math.max(0,1-(r-enter)*1.1)*95:0;
+        const dy=enter&&(scene==='room'||id==='cindy')?Math.max(0,1-(r-enter)*(id==='cindy'?2.1:1.1))*95:0;
         const talk=speaker===id;
         const impatient=waiting&&scene==='nap'&&Math.floor(waiting.elapsed*2+(id==='jason'?0:1))%4===0;
         roomCast.draw(d,id,x,Math.round(y+dy),impatient?t*6:t,{face:impatient?'up':face,
@@ -42852,14 +42778,7 @@ window.FarmSixQuest=(()=>{
         pixel(164,140,3,9,'#f7c768');pixel(166,141,7,4,'#ffefbf');
       }
       person('jarrod',196,131,'left');
-      // When Jarrod no longer knows him, Jason crosses the room.
-      const reach=scene==='reach'?Math.min(1,r/.72):scene==='release'?Math.max(0,1-r/.55):0;
-      if(reach>0&&reach<1)roomCast.draw(d,'jason',139+41*reach,138-7*reach,t,{face:'right',pose:'walk'});
-      else person('jason',139+41*reach,138-7*reach,'right');
-      if(reach===1){
-        pixel(183,119,10,4,'#372136');pixel(184,119,8,3,'#c88062');
-        pixel(186,118,4,3,'#f6ba8a');pixel(187,119,2,1,'#ffe1b2');
-      }
+      person('jason',139,138,'right');
       if(family){person('ramya',114,161,'right',.05);person('mei',218,163,'left',.28);person('luna',167,174,'up',.43);}
       if(scene==='sandwich')person('cindy',258,162,'left',.01);
       if(scene==='costume'&&r<1.2){
@@ -42867,16 +42786,18 @@ window.FarmSixQuest=(()=>{
       }
       d.restore();
       if(scene==='gift')roomCast.gift(d,r);
-      if(scene==='photo'){
-        if(!photograph){
-          photograph=Object.assign(document.createElement('canvas'),{width:352,height:216});
-          FarmSixBus.draw(photograph.getContext('2d'),2.1,2);
+      if(scene==='tear'){
+        // The window looks directly onto the same yard we walk into.
+        const u=292,v=65;
+        for(let j=6;j>0;j--)ellipse(u,v,46+j,51+j,j%2?'#72cbc3':'#191c45');
+        d.save();d.beginPath();d.ellipse(u,v,46,51,0,0,Math.PI*2);d.clip();
+        const campus=FarmSixPlaces.get(1);
+        d.translate(u-335,v-62);campus.draw(d,t);
+        d.restore();
+        for(let i=0;i<22;i++){
+          const a=t*.8+i*2.4;
+          pixel(u+Math.sin(a)*50,v+Math.cos(a)*55,2,2,i%3?'#8beade':'#fff1ce');
         }
-        pixel(0,0,352,216,'#0d1024bf');
-        pixel(39,13,274,191,'#342438');pixel(42,16,268,185,'#fff2ce');
-        d.drawImage(photograph,48,22,256,157);
-        d.font='15px "Ancestral Pixel",monospace';d.textAlign='center';
-        d.fillStyle='#63412a';d.fillText('October 2000',176,196);
       }
       if(call){
         pixel(0,0,352,216,'#0f102590');pixel(102,10,148,196,'#0c0f1e');pixel(105,13,142,190,'#43647b');
@@ -42914,48 +42835,26 @@ window.FarmSixQuest=(()=>{
       frame=requestAnimationFrame(tick);
     }
     function launch(){
-      if(preview){Object.assign(s,JSON.parse(JSON.stringify(saved)));preview=false;}
-      repeat=false;s.phase='adventure';if(!s.map)s.map=1;save();
-      call=false;costume=true;caption='';
+      s.phase='adventure';if(!s.map)s.map=1;save();
+      call=false;costume=false;caption='';
       field=FarmSixWorld.create({s,save,root,controls,canvas,d,button,blank,choose,say,score,voice,fx,leave,heading,
         setCaption(title=''){caption=title;},opening:intro});
       field.enter();
     }
     function portal(){
-      scene='tear';stageAt=now;fx('warp');
-      say(story.gate,()=>{
-        scene='bus';stageAt=now;
-        say(story.bus,()=>{
-          scene='missed';stageAt=now;
-          say(story.passed,()=>{
-            scene='tear';stageAt=now;
-            say(story.boarding,sandwiches);
-          });
-        });
-      });
+      scene='tear';stageAt=now;costume=false;fx('warp');
+      say(story.gate,sandwiches);
     }
     function sandwiches(){
       scene='sandwich';stageAt=now;score.cue('silence');
       say(story.sandwiches,()=>{
-        score.cue('jason');
-        choose('October 2000','Through Jarrod’s bedroom window you can see the steps of your old school.',[
-          [preview?'Return to saved journey':'Step through together',()=>timed('leaving',5.8,'Wilmington, North Carolina','Skip',launch)],
-          ['Save and leave',leave]]);
-      });
-    }
-    function friday(fast){
-      fx('warp');s.message=fast?'door':'pizza';
-      say([fast?'jason “Coming over at six. Leave the door open.”':'jason “Six o’clock. I’m bringing pizza.”',
-        ...story.early],()=>{
-        scene='reach';stageAt=now;
-        say(story.undo,()=>{
-          scene='release';stageAt=now;
-          say(story.release,portal);
-        });
+        choose('Roland-Grise  ·  October 2000','The window’s open. Mrs. Drobot hands you the sandwiches.',[
+          ['Step through together',()=>{score.cue('school');timed('leaving',4.8,'Wilmington, North Carolina','Skip',launch);}],
+          preview?['Return to saved journey',()=>open(false)]:['Save and leave',leave]]);
       });
     }
     function mall(){
-      s.phase='mall';save();family=costume=true;scene='shop';fx('warp');
+      s.phase='mall';save();family=true;costume=false;scene='shop';fx('warp');
       heading('Les Bien','Independence Mall  ·  Friday');
       caption='Les Bien';
       const clues=new Set();
@@ -42964,10 +42863,10 @@ window.FarmSixQuest=(()=>{
         if(clues.size===2)return say(story.back,()=>{
           fx('warp');scene='room';stageAt=now-2;caption='';
           heading('Six Feet Apart','Jarrod’s room  ·  Dec 2026');
-          score.cue('jason');
-          choose('Friday   ·   5:59 PM','Text Jarrod before he leaves for Independence Mall.',[
-            ['Coming over at six. Leave the door open.',()=>friday(true)],
-            ['Six o’clock. I’m bringing pizza.',()=>friday(false)]]);
+          score.cue('silence');
+          choose('Friday   ·   5:59 PM','What will you ask him?',[
+            ['Wanna play a game?',()=>{s.message='door';portal();}],
+            ['Want me to bring a pizza?',()=>{s.message='pizza';portal();}]]);
         });
         const options=[['badge','Ask about the name tag'],['counter','Listen at the counter']];
         choose('Les Bien','Friday   ·   6:24 PM',options.filter(([key])=>!clues.has(key))
@@ -42979,7 +42878,7 @@ window.FarmSixQuest=(()=>{
       say(story.mall,inspect);
     }
     function insert(){
-      scene='costume';costume=true;stageAt=now;fx('find');
+      scene='costume';costume=false;stageAt=now;fx('find');
       say(story[1],()=>choose('Friday   ·   6:24 PM','The receipt from Les Bien.',[
         ['Go to Independence Mall',mall],['Save and leave',leave]]));
     }
@@ -43004,10 +42903,8 @@ window.FarmSixQuest=(()=>{
     function nap(){
       score.cue('silence');
       scene='gift';stageAt=now;
-      say(story.gift.slice(0,-1),()=>{
-        scene='photo';say(story.gift.slice(-1),()=>timed('nap',10,'1:45 PM','Skip to 2:00',()=>choose('2:00 PM','Mei   ·   Mobile',[
+      say(story.gift,()=>timed('nap',10,'1:45 PM','Skip to 2:00',()=>choose('2:00 PM','Mei   ·   Mobile',[
         ['Call Mei',()=>dial('mei',story.two,arrive)]])));
-      });
     }
     function callback(){
       choose('Call ended','Mei   ·   Mobile',[
