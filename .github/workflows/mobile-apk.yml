@@ -10,13 +10,13 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: android-suite-production
+  group: yhwh-mobile-publish
   cancel-in-progress: false
 jobs:
   publish:
     if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v6
         with:
@@ -33,9 +33,20 @@ jobs:
           repo=new-human-shell/yhwh-mobile
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             rev=$(cat .github/mobile-source.txt)
+            [[ "$rev" =~ ^[0-9a-f]{40}$ ]]
+            # A pin can arrive while the device build is still running.
+            for i in {1..90}; do
+              status=$(gh api "repos/$repo/actions/workflows/build-android.yml/runs?branch=master&event=push&head_sha=$rev&per_page=1" --jq '.workflow_runs[0] | .conclusion // .status // "pending"')
+              case "$status" in
+                success) break ;;
+                failure|cancelled|timed_out|skipped) echo "No release for $status build"; exit 1 ;;
+              esac
+              sleep 20
+            done
+            test "$status" = success
           else
             # Use the last Android source push, even when a later docs-only commit skipped the build.
-            rev=$(gh api "repos/$repo/actions/workflows/build-android.yml/runs?branch=master&event=push&per_page=12" --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_repository.full_name == "new-human-shell/yhwh-mobile")] | .[0].head_sha // empty')
+            rev=$(gh api "repos/$repo/actions/workflows/build-android.yml/runs?branch=master&event=push&per_page=1" --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_repository.full_name == "new-human-shell/yhwh-mobile")] | .[0].head_sha // empty')
             [[ -n "$rev" ]] || exit 0
           fi
           [[ "$rev" =~ ^[0-9a-f]{40}$ ]]

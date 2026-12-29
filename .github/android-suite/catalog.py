@@ -153,7 +153,7 @@ def log_versions(rows):
               f'SHA-256 {row["sha256"]} {row["url"]}')
 
 
-def main():
+def main(attempt=0):
     prior = existing()
     with tempfile.TemporaryDirectory() as work:
         stage = Path(work)
@@ -175,7 +175,11 @@ def main():
                 return
             rows = list(pool.map(lambda pair: verify(pair[0], pair[1], prior.get(pair[0]['package']), stage), zip(apps, digests)))
             if list(pool.map(hashes, apps)) != digests:
-                raise ValueError('Production changed while building the feed. Retry.')
+                if attempt >= 3:
+                    raise ValueError('Production changed repeatedly while updating the catalog')
+                print('Another app just shipped. Refreshing the complete catalog.')
+                time.sleep(2)
+                return main(attempt + 1)
         desired = feed(rows)
         page = render_page(rows)
         if sys.argv[1] == 'check':
