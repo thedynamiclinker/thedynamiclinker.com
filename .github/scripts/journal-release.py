@@ -18,10 +18,13 @@ import zipfile
 
 HERE = Path(__file__).parent
 ROOT = Path(os.environ['RUNNER_TEMP'])
-SOURCE = 'https://yhwh-health.rskottap.workers.dev/native/'
+ORIGIN = 'https://yhwh-health.rskottap.workers.dev/'
+SOURCE = ORIGIN+'native/'
 HOSTS = ('https://thedynamiclinker.com', 'https://ld0.org')
 APK = '/yhwh/android/yhwh-journal.apk'
 IPA = '/yhwh/ios/yhwh-journal-unsigned.ipa'
+CEO = '/yhwh/android/mobile/'
+COO = '/yhwh/ios/'
 PACKAGE = 'dev.rskottap.yhwhhealth.journal'
 SIGNER = 'e1ccc516e740be28a6cac10feaae2d0d570071ccf4e9b399a34e876578d53465'
 LEGACY = '18eb98888b53a0c0e92019c7210a67240b7d758f10ab1953f1c9df87bc3517d5'
@@ -53,16 +56,81 @@ def release():
     return item
 
 
+def live_digest(item):
+    # The manifest hashes the unsigned APK. Update All needs the signed download.
+    digests = set()
+    for host in HOSTS:
+        apk = fetch(host+APK, head=True)
+        tag = re.fullmatch(r'"sha256-([0-9a-f]{64})"', apk.get('etag', ''))
+        if not tag or apk.get('x-journal-build') != str(item['android_code']):
+            return None
+        digests.add(tag[1])
+        ipa = fetch(host+IPA, head=True)
+        if (ipa.get('x-journal-build') != str(item['ios_build']) or
+                ipa.get('etag') != f'"sha256-{item["ios_sha256"]}"'):
+            return None
+    return digests.pop() if len(digests) == 1 else None
+
+
+def catalog_current(host, code, digest):
+    feed = json.loads(fetch(host+CEO+'updates.json'))
+    rows = [row for group in ('apps', 'additionalApps') for row in feed.get(group, [])
+            if row.get('packageName') == PACKAGE]
+    if (feed.get('schema') != 1 or len(rows) != 1 or rows[0].get('versionCode') != code
+            or rows[0].get('sha256') != digest or rows[0].get('url') != 'https://ld0.org'+APK):
+        return False
+    page = fetch(host+CEO).decode()
+    entry = page.partition('id="yhwh-journal"')[2].partition('</a>')[0]
+    return (f'href="{APK}"' in entry and f'data-sha256="{digest}"' in entry
+            and f'Build {code}<' in entry)
+
+
+def output(action):
+    print('Requested journal action:', action)
+    with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+        print(action+'=true', file=out)
+
+
+def check_coo():
+    for host in HOSTS:
+        page = fetch(host+COO).decode()
+        entry = page.partition('id="yhwh-journal"')[2].partition('</article>')[0]
+        require(f'href="{ORIGIN}"' in entry and f'href="{IPA}"' in entry,
+                'Check the COO journal links on '+host)
+    print('Verified COO web and unsigned download links on both domains')
+
+
+def audit(item, digest, wait=False):
+    print('Verified unsigned iOS build', item['ios_build'], 'on both domains')
+    for attempt in range(24 if wait else 1):
+        if attempt:
+            time.sleep(8)
+        if all(catalog_current(host, item['android_code'], digest) for host in HOSTS):
+            break
+    else:
+        if wait:
+            raise ValueError('CEO is still stale. The next scheduled check will retry the catalog.')
+        output('refresh')
+        return
+    print('Verified CEO listing and Update All on both domains:', item['android_code'], digest)
+    print('Journal revision:', item['revision'])
+
+
 def check():
     item = release()
-    for path, key in [(APK,'android_code'),(IPA,'ios_build')]:
-        for host in HOSTS:
-            header = fetch(host+path,head=True)
-            if header.get('x-journal-build') != str(item[key]) or os.environ['GITHUB_EVENT_NAME'] != 'schedule':
-                with open(os.environ['GITHUB_OUTPUT'],'a') as f:
-                    print('publish=true',file=f)
-                return
-    print('CEO and COO already serve the current native builds.')
+    # Explicit releases also publish changes to the download Worker itself.
+    digest = live_digest(item) if os.environ['GITHUB_EVENT_NAME'] == 'schedule' else None
+    if digest:
+        audit(item, digest)
+    else:
+        output('publish')
+
+
+def verify():
+    item = release()
+    digest = live_digest(item)
+    require(digest, 'Journal packages changed during catalog refresh')
+    audit(item, digest, wait=True)
 
 
 def verified(data, digest):
@@ -173,6 +241,7 @@ def publish():
                     for path, data, platform in [(APK,android,'android'),(IPA,ios,'ios')]:
                         header = fetch(host+path,head=True)
                         require(header.get('x-journal-build') == str(info[platform]['version'])
+                                and header.get('etag') == f'"sha256-{info[platform]["sha256"]}"'
                                 and header.get('last-modified') and fetch(host+path) == data,
                                 'Waiting for '+host+path)
                 break
@@ -184,8 +253,9 @@ def publish():
         API['put'](ns,'yhwh-journal-published',info)
         for platform, row in info.items():
             print('Verified both domains:',platform,row['version'],row['sha256'])
+        audit(item, info['android']['sha256'])
 
 
 if __name__ == '__main__':
     os.umask(0o077)
-    {'check':check, 'publish':publish}[sys.argv[1]]()
+    {'check':check, 'publish':publish, 'verify':verify, 'coo':check_coo}[sys.argv[1]]()

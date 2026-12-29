@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/journal-release.yml
       - .github/scripts/journal-release.py
+      - .github/scripts/test_journal_release.py
       - .github/scripts/journal-download.mjs
   workflow_dispatch:
   schedule:
@@ -27,7 +28,10 @@ jobs:
         with:
           sparse-checkout: .github/scripts
           persist-credentials: false
-      - name: Check the journal deployment for new packages
+      - name: Test journal release decisions
+        if: github.event_name != 'schedule'
+        run: python3 -B .github/scripts/test_journal_release.py
+      - name: Check public downloads and the CEO update catalog
         id: check
         run: python3 .github/scripts/journal-release.py check
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -39,6 +43,7 @@ jobs:
         if: steps.check.outputs.publish == 'true'
         run: npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.177.0
       - name: Sign the dedicated Android package and verify CEO and COO on both domains
+        id: publish
         if: steps.check.outputs.publish == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -47,9 +52,16 @@ jobs:
           WRANGLER_HIDE_BANNER: 'true'
         run: python3 .github/scripts/journal-release.py publish
       # Push and manual releases already trigger android-suite-index via workflow_run.
-      # Dispatch only when this scheduled check actually published a change.
+      # A failed catalog update must be retried even if the APK is already live.
       - name: Refresh Update All from the current hub
-        if: github.event_name == 'schedule' && steps.check.outputs.publish == 'true'
+        id: refresh
+        if: github.event_name == 'schedule' && (steps.check.outputs.refresh == 'true' || steps.publish.outputs.refresh == 'true')
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run android-suite-index.yml --ref master
+      - name: Verify the refreshed CEO listing and Update All on both domains
+        if: steps.refresh.outcome == 'success'
+        run: python3 .github/scripts/journal-release.py verify
+      - name: Check COO journal links on both domains
+        if: ${{ !cancelled() && steps.check.outcome == 'success' }}
+        run: python3 .github/scripts/journal-release.py coo
