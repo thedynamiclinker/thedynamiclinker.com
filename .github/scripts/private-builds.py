@@ -16,7 +16,8 @@ HERE = Path(__file__).resolve().parent
 TEMP = Path(os.environ['RUNNER_TEMP'])
 BASE = 'https://thedynamiclinker.com/api/mobile-builds/'
 ANDROID = {'nostalgia.zip': 'nostalgia', 'loom.apk': 'dos'}
-IOS = {'nostalgia.ipa': ('nostalgia-unsigned.ipa', 'org.rootenterprise.nostalgia'),
+IOS = {'helth.ipa': ('yhwh-helth-unsigned.ipa', 'org.ld0.yhwh.helth'),
+       'nostalgia.ipa': ('nostalgia-unsigned.ipa', 'org.rootenterprise.nostalgia'),
        'loom.ipa': ('DOS-unsigned.ipa', 'org.ld0.dos')}
 RECEIPT = Path('.github/private-ios.json')
 SIGNER_REV = 'dc497257c5f63a73a0391b8e9075d94d6ae68d5d'

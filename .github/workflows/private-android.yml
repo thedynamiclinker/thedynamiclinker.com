@@ -97,6 +97,7 @@ jobs:
             /.github/scripts/ios-device.py
             /site/yhwh/ios/nostalgia-unsigned.ipa
             /site/yhwh/ios/DOS-unsigned.ipa
+            /site/yhwh/ios/yhwh-helth-unsigned.ipa
       - name: Verify unsigned device archives and activate the COO downloads
         env:
           GH_TOKEN: ${{ github.token }}
