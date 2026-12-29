@@ -26641,6 +26641,9 @@ window.FarmElsewhere=(()=>{
   }
   const jason=(age,part)=>local(part,'Jason',age,'Male','jason',{hair:age<30?3:16,facial:age<26?0:8,shirtColor:age<26?'#38678b':'#4d505e'});
   const mei=()=>local('early-mei','Mei',27,'Female','mei',{hair:8,shirtColor:'#b84b57'});
+  // A separate visitor from Daniel at the arcade and his flat.
+  const sneezer=()=>({id:'past:daniel-sneezer',cardKey:'daniel-sneezer',name:'Daniel Sneezer',sex:'Male',
+    appearance:{...AvatarMaker.preset(6,'Male'),shirtColor:'#277671',hat:2,hatColor:'#db803a'}});
   function neighborName(t){
     if(get('knowNell')||FarmLife.get('discoveries',[]).includes('away-nell'))return 'Nell';
     if(!FarmDogs.alive('dipper',t))return 'A neighbor';
@@ -26660,7 +26663,7 @@ window.FarmElsewhere=(()=>{
     switch(id){
       case 'neighborhood':return [
         ...(FarmDogs.alive('dipper',t)?[FarmDogs.actor('dipper',t)]:[]),local('neighbor',neighborName(t),46,'Female',10,{hat:2,hatColor:'#9d4936'}),
-        t.night?local('custodian','Sol',40,'Male',3):local('student','Kit',17,'Female',4)];
+        t.night?local('custodian','Sol',40,'Male',3):local('student','Kit',17,'Female',4),sneezer()];
       case 'grandma':return [local('grandma','Grandma',83,'Female',5,{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'})];
       case 'briarwood':case 'oakhurst':return FarmDogs.locals(id,t);
       case 'elsewhen':{
@@ -26713,8 +26716,8 @@ window.FarmElsewhere=(()=>{
         block('notice',179,198,8,9);
         block('chestnut',297,197,12,9);block('bench',373,196,35,10);
         stop('bench','Warm seat',390,188,[370,183,40,24]);
-        pace(62,178,143,178);pace(56,196,136,196);
-        pace(339,140,408,140);break;
+        if(FarmDogs.alive('dipper',t))pace(62,178,143,178);
+        pace(56,196,136,196);pace(339,140,408,140);pace(429,166,532,166);break;
       case 'grandma':
         exit('The neighborhood','neighborhood',132);
         base('album','Loose photographs',72,99,70,44,27);
@@ -26859,6 +26862,22 @@ window.FarmElsewhere=(()=>{
       page('Nell','“Nell. It just occurred to me that when we’re both at the store without him you have no idea what to call me.”',walkOptions(t));
     }else page('Dipper’s person',['“He waits here for you even on days you don’t come by.”','“I know every dog on this street. I’m pretty sure the people have names too.”','“I brought him over to meet your dog. Now he goes looking for you.”'][(day(t)%3+3)%3],walkOptions(t));
   }
+  function trainWhistle(person,t){
+    const finish=early=>{
+      milestone('daniel-sneezer','Daniel Sneezer and the train at Elsewhen finished a sneeze together.');
+      FarmPage.scene(person.name,[
+        early?'“A little early,” he whispers. “Listen.”':'Daniel points to the station.',
+        '“Ah… ah…” The train whistles. CHOO CHOO!',
+        early?'“I’ll pass the blessing along to the train.”':'“We finally got the timing right.”'
+      ],[
+        !FarmLife.visiting&&['Exchange cards',()=>FarmCards.exchange(person,'neighborhood',t),'cards'],
+        ['Visit Elsewhen station',()=>FarmGame.visitPlace('elsewhen'),'station']
+      ]);
+    };
+    FarmPage.scene(person.name,'“Ah… ah…” Daniel holds up one finger.',[
+      ['Wait for it',()=>finish(false),'wait'],['Say “Bless you”',()=>finish(true),'bless']
+    ]);
+  }
   function talk(actor,t){
     for(const [key,name] of Object.entries(regions))if(actor.person[key]&&window[name]){window[name].meet(actor.person,t);return true;}
     if(actor.person.annex){FarmAnnex.meet(actor.person);return true;}
@@ -26866,6 +26885,7 @@ window.FarmElsewhere=(()=>{
     if(!id.startsWith('past:'))return false;
     const key=id.slice(5);
     if(key==='neighbor')neighbor(t);
+    else if(key==='daniel-sneezer')trainWhistle(actor.person,t);
     else if(key==='dipper'){
       if(!FarmDogs.alive('dipper',t))return false;
       if(get('dipperDay')===null)put('dipperDay',day(t));
@@ -26911,7 +26931,7 @@ window.FarmElsewhere=(()=>{
     }
     return true;
   }
-  return {isArea,make,locals,talk,use,petFrame,ui};
+  return {isArea,make,locals,talk,use,petFrame,ui,sneezer};
 })();
 
 ;
@@ -31488,7 +31508,7 @@ window.FarmPocket=(()=>{
     };
     if(familyNow())for(const key of ['mei','ramya','jason','luna'])add({name:FarmLife.names[key],key});
     if(missed()&&FarmLife.role==='jason')add({name:'Breezy',key:'breezy'});
-    for(const c of FarmCards.people())if(c.date?c.date<=date():c.year<=t.year)add(c);
+    for(const c of FarmCards.people(true))if(c.date?c.date<=date():c.year<=t.year)add(c);
     return [...out.values()].sort((a,b)=>a.name.localeCompare(b.name));
   }
   function directory(action){
@@ -31561,6 +31581,7 @@ window.FarmPocket=(()=>{
   }
   function call(c){
     const words=reply(c),t=FarmDay.time();
+    if(words)FarmReconnections.story(c.key,'call');
     set('localCalls',[...get('localCalls',[]),{name:c.name,label:date()+' · '+t.label,when:stamp()}].slice(-32));
     const end=['Hang up',()=>calls('game'),'end'];
     const line=(words,buttons)=>show(c.name,fine('Game call')+'<div class="calling">'+text(words)+'</div>',buttons,'calls');
@@ -31585,7 +31606,8 @@ window.FarmPocket=(()=>{
       log.push({...row,me:true,body});
       const response=reply(c,/where|location/i.test(body));
       if(response&&rows.at(-1)?.when!==row.when)log.push({...row,me:false,body:response});
-      set('directMessages',log.slice(-160));thread(c);
+      if(set('directMessages',log.slice(-160)))FarmReconnections.story(c.key,'write');
+      thread(c);
     }
     field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();send();}};
     root.querySelector('[data-send]').onclick=send;
@@ -33522,7 +33544,7 @@ window.FarmNeighbors=(()=>{
   }
   function credits(){
     const s=read(),name=guestFor();
-    const guest=({Mara:'The overnight waitress has fallen asleep. Susie goes all the way around the garden to get a blanket without waking her.',
+    const guest=({Mara:'Hayley has fallen asleep. Susie goes all the way around the garden to get a blanket without waking her.',
       Chef:'The chef high-fives the hand on the screen.',Tess:'Tess had the front two rows put the pictures back in order.',
       Sid:'Sid wants to know if we could do one with a bus.',Bea:'Bea asks who to credit for the wind.',
       Jo:'Jo is sitting down. Nobody has seen her sit down in weeks.',Cal:'Cal timed the whole picture. We beat the coffee.',
@@ -33600,13 +33622,13 @@ window.FarmNeighbors=(()=>{
     if(first===undefined)write({readers:{...seen,[name]:d}});
     const old=first!==undefined&&d-first>=90;
     if(name==='Window seat'){
-      const root=show(old?'Roy · Window seat':'Window seat',canvas(160,54,'The paper is folded down the middle')+
-        text(old?'“Roy. I keep meaning to ask what happens outside this window while I’m reading the paper.”':
-          first===undefined?'A retired man folds an actual newspaper in half. He offers you the outside half.':
-          'A hand appears around the edge of the newspaper with your half. The rest of him is still a mystery.'),[
+      const root=show('Randy · Window seat',canvas(160,54,'The paper is folded down the middle')+
+        text(old?'“You know, I can tell the time by where the sun hits your half of the paper. That’s how long we’ve been doing this.”':
+          first===undefined?'Randy offers you half his paper. “Ever notice a minute gets longer when you watch the clock?”':
+          'Randy slides your half across the table. “I looked down for one headline and the rain stopped. Did you see it happen?”'),[
         ['Read my half',()=>paper(0),'paper'],
         ['Trade halves',()=>paper(2),'trade'],
-        old&&['Ask Roy to the picture show',()=>{write({plusOne:'Roy'});susie();},'invite'],exit],'neighbors');
+        old&&['Invite Randy to the picture show',()=>{write({plusOne:'Roy'});susie();},'invite'],exit],'neighbors');
       drawing(root,a=>A.paper(a,0,s));return;
     }
     if(name==='Headset'){
@@ -33620,8 +33642,9 @@ window.FarmNeighbors=(()=>{
         '“I’m asking for a show of hands. Including anyone in line for bread who’s been here the whole time.”',
         '“I’m going to need the table next to the outlet to abstain on this one.”'];
       const n=Math.min(lines.length-1,Math.max(0,shifts.length-Number(shifts.includes(slot))));
-      return scene(old?'Fran · Headset':'Headset',[
-        old?'“It’s Fran. I thought I’d better tell you since you now work here.”':'The woman at the window is still in a meeting.',lines[n]],[
+      return scene('Rachel · Headset',[
+        old?'Rachel lifts one earphone. “We’ve saved you a spot in the meeting. It’s the one by the muffins.”':
+          'Rachel waves you over. She’s still in a meeting.',lines[n]],[
         n>2&&['Raise a hand',()=>{write({proxy:true});scene('A unanimous vote','“That carries. We’ll leave the plant where it is.”',[exit]);},'vote'],exit]);
     }
   }
@@ -33629,13 +33652,12 @@ window.FarmNeighbors=(()=>{
     const s=read(),nights=s.nights||[],shift=day(t)-Number(t.minutes<360),repeat=nights.includes(shift);
     const count=nights.length+Number(!repeat);
     if(!repeat)write({nights:[...nights,shift].slice(-30)});
-    const named=count>1;
     const first=FarmLife.role==='ramya'?'Ramya':'Jason',second=first==='Jason'?'Ramya':'Jason';
     const copy=s.cord?'“I’ve kept your cord behind the till. If Susie needs it she can take it, too.”':
       count>=3?'She sets down two glasses of water and a coil of orange cable. “There’s another outlet behind the sign.”':
       count===2?'“'+(FarmLife.household?first+', right? And that’s '+second+'’s seat. ':'')+'I remember the two laptops. Hang on, I can get you something for the laptop tomorrow night.”':
       repeat?'She fills both glasses from the same side of the table.':'“Two computers? I’d put them over here. If you run that cable across the aisle I’ll have to learn to jump.”';
-    const root=show(named?'IHOP · overnight waitress':'Overnight waitress',canvas(160,58,'A booth with two laptops under a neon sign')+
+    const root=show('Hayley · Overnight at IHOP',canvas(160,58,'A booth with two laptops under a neon sign')+
       text(copy),[
       count>=3&&!s.cord&&['Run the cord under the booth',()=>cord(0),'cord'],
       !s.cord&&count<3&&['Sit a little longer',()=>{
@@ -33643,7 +33665,7 @@ window.FarmNeighbors=(()=>{
         scene('The night shift',count===1?'She draws two tiny laptop computers on the check. “So I’ll know it’s you next time.”':
           'When the other customers go she does the crossword at the next table. The check is still upside down.',[exit]);
       },'sit'],
-      s.cord&&['Ask her to the show',()=>{write({plusOne:'Mara'});susie();},'ticket'],
+      s.cord&&['Invite Hayley to the show',()=>{write({plusOne:'Mara'});susie();},'ticket'],
       FarmLife.household&&['Open the laptop','laptop','work'],exit],'neighbors');
     drawing(root,(a,n)=>A.booth(a,s.cord,n),180);
   }
@@ -39463,14 +39485,14 @@ window.FarmLater=(()=>{
 'use strict';
 window.FarmRegulars=(()=>{
   const people={
-    Bea:['Bea',14,'Female',71,'I keep the paper folded like this until the first cup’s gone. Otherwise the whole table knows how I did on the crossword.'],
-    Cal:['Cal',10,'Male',32,'I’m writing a little timer for the coffee pots. I think Jo’s about to catch me watching her make the coffee.'],
-    Tess:['Tess',2,'Female',21,'I have to teach a lesson for my education class. The first line of my notes says “Make eye contact.”'],
-    Sid:['Sid',8,'Male',49,'This is my second novel. Did you ever notice how many tables you can sit at without writing a sentence?'],
+    Bea:['Bea',14,'Female',71,'Here, share my paper. Give me another sip of coffee before you look at what I put for six down.'],
+    Cal:['Cal',10,'Male',32,'Did it work this time? I’m debugging the coffee timer. Yesterday it told me the pot was three years old.'],
+    Tess:['Tess',2,'Female',21,'Will you be my class for a minute? I’m trying to teach this with a pen and one napkin.'],
+    Sid:['Sid',8,'Male',49,'I saved you a seat. Maybe you can get me past the first line of this novel.'],
     Mara:['Mara',13,'Female',41,'The door sticks. Here, let me get it for you.'],
     Window:['Window seat',14,'Male',73,'You can have the outside.'],
     Meeting:['Headset',3,'Female',40,'Is everybody here?'],
-    Tuesday:['Tuesday regular',5,'Female',54,'Is anyone sitting here? I’ll need both chairs for a little while.']
+    Tuesday:['Tuesday regular',5,'Female',54,'Hi! Could you help me save this chair for a few minutes?']
   };
   function locals(area,t){
     if(area!=='panera'&&area!=='ihop')return [];
@@ -39521,12 +39543,12 @@ window.FarmRegulars=(()=>{
           Cal:'Cal has turned his screen sideways to fit more code.',
           Tess:'Tess is studying. She’s underlined almost the whole page.',
           Sid:'Sid is holding a page of his novel up to the light.',
-          Mara:'A waitress rolls up her sleeves.',
-          'Window seat':'Only the shoes are visible below the newspaper.',
-          Headset:'A woman mutes the meeting long enough to take a bite of her lunch.',
-          'Tuesday regular':'A woman with a blue folder watches the door.'
+          Mara:'Hayley rolls up her sleeves.',
+          'Window seat':'Randy peeks over the newspaper.',
+          Headset:'Rachel mutes the meeting long enough to take a bite of her lunch.',
+          'Tuesday regular':'Isha has a blue folder open beside her cup.'
         })[q.counterName||q.name]);
-        const meetOne=q=>['Sit with '+(q.name==='Tuesday regular'?'the woman in blue':q.name),
+        const meetOne=q=>['Sit with '+q.name,
           ()=>meet({id:q.id,person:q},area,t),'sit-'+q.avatar];
         scene('Corner table',lines.map(local),[...guests.map(meetOne),
           guests.length===2&&['Listen for a minute',()=>listen(s,t,guests),'listen'],finish],'neighbor');
@@ -39541,12 +39563,12 @@ window.FarmRegulars=(()=>{
         const line=brewing?(s.coffee==='chalk'?'Cal left me a piece of chalk and a little slate. See? I just write the time I made the last pot.':
           'See the little number by the register? That’s how many minutes the coffee’s been sitting there. I can read it from all the way back by the ovens.'):
           s.coffee==='asked'?'Tell Cal I want to know how old the coffee is. One more thing that beeps and I’m walking out.':
-          t.dayOfWeek===2&&t.minutes>=540&&t.minutes<720?'The woman with the blue folder? Same two chairs every Tuesday.':
+          t.dayOfWeek===2&&t.minutes>=540&&t.minutes<720?'Isha’s here with her blue folder. Same two chairs every Tuesday.':
           n?turn(['You can leave your things. I’ll watch them.','You’re early. I haven’t had my own coffee yet.','I saved you the end piece. It’s mostly crust.']):'';
         talk(get('sideStreet',{}).seedGift?'“If you’re looking for your flowers I’ve put them in the window. Turn right at the pot of coffee.”':line,[s.coffee==='idea'&&choice('pots','What would help with the pots?',()=>{
           s.coffee='asked';reply('“I want to see how long it’s been since I made the coffee. I’m usually halfway across the room with my hands full.”');
         }),table(),['The paper by the sugar','street-paper','news'],
-        !s.tuesday&&n>0&&['Is that chair taken?',()=>reply('“On Tuesdays from nine till lunch, yes. A woman in blue. I think she’s waiting for somebody.”'),'chair']]);
+        !s.tuesday&&n>0&&['Is that chair taken?',()=>reply('“I save it for Isha on Tuesdays from nine till lunch.”'),'chair']]);
         break;
       }
       case 'Chef':
@@ -39558,7 +39580,7 @@ window.FarmRegulars=(()=>{
             reply(s.five===1?'He dries his hand on his apron first. Smack.':s.five%2?
               'He catches your hand on the way past. He’s carrying four plates on the other arm.':'He switches hands at the last second. You both miss.');
           }),!FarmLife.visiting&&['The usual',()=>FarmOutings.look('ihop',{id:'order'},t),'order'],
-          (t.ihopWork||t.minutes<360)&&['The overnight waitress',()=>FarmNeighbors.waitress(t),'mara'],table(),window.FarmExchange?.receiptOption()]);
+          (t.ihopWork||t.minutes<360)&&['Say hi to Hayley',()=>FarmNeighbors.waitress(t),'mara'],table(),window.FarmExchange?.receiptOption()]);
         break;
       case 'Bea':
         talk(s.hung?'“The children sent me a picture of my old newspaper '+(s.fold==='boat'?'sailing across a blue rug.':'on a little boy’s head.')+' My first front page on the fridge.”':
@@ -39584,7 +39606,7 @@ window.FarmRegulars=(()=>{
             s.coffee==='asked'&&pick('clock','Show the minutes in big numbers'),
             s.coffee==='asked'&&pick('chalk','Write the time on a slate'),
             done&&['What else are you building?',()=>reply('“A program that remembers where I left off. I’m trying to remember where I left off.”',[familiar&&['Where can I plug in?',()=>reply('“The booths at Panera and both work tables at True Texas BBQ. Look for the yellow sockets.”'),'outlets']]),'next']
-          ],area==='ihop'?'Breakfast for dinner · the computer is still open.':'A programmer with a very long extension cord.');
+          ],area==='ihop'?'Breakfast for dinner · the computer is still open.':'Hudson slides the laptop over so you can see the code.');
         break;
       }
       case 'Tess':{
@@ -39635,12 +39657,15 @@ window.FarmRegulars=(()=>{
           s.tuesday?'She leans forward when the door opens. Then she goes back to the page.':
           'There are two cups in front of her. She keeps taking a sip from the same one.',[
             !s.tuesday&&choice('save','Move your things off the spare chair',()=>{
-              s.tuesday=day;reply('“Thank you. We used to have the other table. Tuesdays are a little harder for him now.”');
+              s.tuesday=day;reply('“Thank you. I’ve already had to defend it from three backpacks.”');
             }),
             after&&choice('wait','Sit nearby for a while',()=>{
               s.twoCups=true;note('chair','Someone had finally drunk from the second cup.');
               reply('A hand reaches past her for the sugar. She holds the packet steady while he tears it open. They pick up their conversation in the middle.');
-            })
+            }),
+            ['What’s in the blue folder?',()=>reply('“An algorithm for sharing the last pastry. My coin lands on heads a little too often. How do we give each other a fair chance?”',[
+              ['Try two flips',()=>reply('“Heads then tails, you win. Tails then heads, I win. If they match, try again. We each need one of each, so the order is the only thing that matters.”'),'flips']
+            ]),'folder']
           ],'Tuesday morning · a blue folder, closed.');
         break;
       }
@@ -39661,8 +39686,8 @@ window.FarmRegulars=(()=>{
           picture?'“Could I hang a copy of ‘'+caption+'’ down here? At their eye level.”':details,[
             s.fold&&!s.hung&&choice('paper','Give her the paper '+s.fold,()=>{
               s.hung=true;note('paper','Yesterday’s news made its way into a preschool classroom.');
-              reply(s.fold==='boat'?'“Daisy’s putting the boat on the blue rug. I’ll send the lady a picture.”':
-                '“Pip has been asking for a hat since Monday. I’ll send the lady a picture.”');
+              reply(s.fold==='boat'?'“Daisy’s putting the boat on the blue rug. I’ll send Helen a picture.”':
+                '“Pip has been asking for a hat since Monday. I’ll send Helen a picture.”');
             }),
             picture&&!same&&choice('hang','Make a copy for the wall',()=>{
               s.wall=picture.cells||caption;s.wallCaption=caption;s.pinned=(s.pinned||0)+1;
@@ -39707,7 +39732,7 @@ window.FarmRegulars=(()=>{
       }
       if(name==='June'){
         talk(s.hung?'“Bea showed me that picture on her fridge. Imagine saving a whole newspaper for that little '+s.fold+'.”':
-          s.twoCups?'“I think the woman with the blue folder is going to need a bigger table next Tuesday.”':
+          s.twoCups?'“I think Isha’s going to need a bigger table next Tuesday.”':
           s.corner?'“Jo’s started moving the chairs out a little. More room at the table.”':
           n?turn(['“Tuesdays at nine, watch the door at Panera.”','“The first person at the bakery is usually Bea. I think she flags down the paper truck.”']):'',
           [['Where do people work around here?',()=>reply('“Panera, if it’s light out. When it’s late they carry everything over to IHOP. I don’t know when Sid sleeps.”'),'work']]);
@@ -39715,7 +39740,7 @@ window.FarmRegulars=(()=>{
         talk(s.lesson&&shift>s.lessonAt?s.lesson==='dots'?'“Tess showed me a trick. You can add all the odd numbers up to nineteen on a napkin without doing any arithmetic.”':
           '“Tess sat at my desk. I got to teach the last part of her lesson.”':
           n?'“My friend Tess studies at Panera. After three she goes to the pancake place.”':'',[
-            s.lesson&&['Teach me what Tess taught you.',()=>reply('He draws ten rows of ten dots on a scrap of paper, then draws a single stair around the outside. “What comes next?”',[['Try growing the square','math']]),'teach']
+            s.lesson&&['Teach me what Angela taught you.',()=>reply('He draws ten rows of ten dots on a scrap of paper, then draws a single stair around the outside. “What comes next?”',[['Try growing the square','math']]),'teach']
           ]);
       }else if(name==='Olive'){
         talk(s.published?s.novel==='cake'?'“I know that bus driver. He used to wait for me if he saw me running. How did Sid know about the cake?”':
@@ -39739,9 +39764,9 @@ window.FarmRegulars=(()=>{
   function listen(s,t,guests){
     const {show,text,fine,canvas,animate,event,set}=FarmPage;
     const names=guests.map(q=>q.name).join(' and ');
-    const thought=guests.some(q=>(q.counterName||q.name)==='Tuesday regular')?'Jo takes the question to the other end of the table. The woman in blue has a finger in her book.':
+    const thought=guests.some(q=>(q.counterName||q.name)==='Tuesday regular')?'Jo takes the question to the other end of the table. Isha has a finger in her book.':
       guests.some(q=>(q.counterName||q.name)==='Tess')?'Tess asks whether you can write on a paper napkin in pencil. Someone gets out a pen.':
-      'Sid asks what time they lock up. Cal asks if he means tonight or in the book.';
+      guests.map(q=>q.name).join(' and ')+' are trying to remember whose turn it is to get the coffee. Both get up.';
     function sit(five){
       if(five){s.corner=true;set('regulars',s);event('neighbor-table','Someone pulled up a chair at Panera. We nearly missed half the story.');}
       const root=show('At the corner table',canvas(126,54,'Cups around a table')+
@@ -54972,8 +54997,10 @@ window.FarmHours=(()=>{
         if(k==='town')art.markers(d,p,clock,sprites);
       };
       m.targets=m.targets.map(q=>{
-        if(q.kind==='portal'&&q.id!=='bbq'){
-          const to=keys[q.id]||q.to;
+        // Borrow the storefronts, but only link rooms in this story. New
+        // buildings on Main Street can still show the current directions.
+        const to=keys[q.id]||q.to;
+        if(q.kind==='portal'&&has(room(to))){
           return {...q,id:q.id==='lane'?'exit':to==='town'?'exit':to,to:room(to),label:names[to]};
         }
         return {...q,kind:'look',label:story.label(q.id)||q.label,hoursPort:true};
@@ -118463,13 +118490,13 @@ window.FarmPassingPlay=(()=>{
     ['signal','chalkboard','Jo shows Cal the new timer.','“I know. I know.”','chalk']);
   duo('jo','tess',['copy','napkin','Jo tries the example.','“Have we got more napkins?”','pen']);
   duo('jo','sid',['pass','paper','Jo has found another first page.','Sid asks her to keep it.']);
-  duo('jo','tuesday',['same','mug','Jo pours a very small cup.','The woman in blue takes both.','cup']);
+  duo('jo','tuesday',['same','mug','Jo pours a very small cup.','Isha takes both.','cup']);
   duo('jo','window',['same','cup','Jo adds a little more coffee.','A chair moves out of the way.','chair']);
   duo('jo','headset',['signal','mug','Jo signals a refill.','The meeting goes on mute.','headsets']);
   duo('cal','tess',['measure','watch','Cal times the lesson.','Tess crosses off the first line.','pen']);
   duo('cal','sid',['trade','watch','Cal times a sentence.','Sid shortens it by a minute.','paper']);
   duo('bea','tess',['pass','newspaper','Bea lends Tess the front page.','“Start with the weather.”']);
-  duo('bea','tuesday',['signal','newspaper','Bea waves a folded paper.','A woman in blue waves back.','card']);
+  duo('bea','tuesday',['signal','newspaper','Bea waves a folded paper.','Isha waves back.','card']);
   duo('bea','window',['pass','newspaper','Bea passes the morning paper.','“Mind the wet corner.”']);
   duo('bea','headset',['signal','newspaper','Bea holds up a headline.','A meeting pauses for the news.','headsets']);
   duo('tess','sid',['exchange','notebook','Tess has a new opening line.','Sid asks to borrow it.','pages']);
@@ -120229,7 +120256,8 @@ window.FarmPassing=(()=>{
       FarmLife.visiting||people.get(owner())!==r.history||FarmYears.age()!==r.age)return '';
     const v=r.scene,elapsed=clock-v.start;
     if(elapsed<0||elapsed>=v.duration)return '';
-    return v.moment[elapsed>=3.85&&v.moment[3]?3:2]||'';
+    const line=v.moment[elapsed>=3.85&&v.moment[3]?3:2]||'';
+    return ['town','panera','ihop'].includes(area)?FarmCoffee.local(line):line;
   }
   return {paint,touch,caption,paintedSky};
 })();
@@ -126161,7 +126189,7 @@ window.FarmDirectory=(()=>{
         else if(!next.length&&tab==='joined')tab='game';
         if(contacts){
           groups=cards(next);
-          const eligible=new Map(groups.potential.map(p=>[p.key,p.contact]));
+          const eligible=new Map(groups.potential.filter(p=>!p.direct).map(p=>[p.key,p.contact]));
           for(const key of selected.keys()){
             const c=eligible.get(key),old=selected.get(key);
             if(!c||c.name!==old.name||c.phone!==old.phone||c.email!==old.email||c.character!==old.character)selected.delete(key);
@@ -126242,7 +126270,7 @@ window.FarmDirectory=(()=>{
       const records=rows.map(row=>{
         const id=tab+':'+row.key;
         const li=document.createElement('div');li.className='directory-row';
-        const entry=button(li,'',potential?()=>{
+        const entry=button(li,'',row.direct?row.action:potential?()=>{
           if(!selected.has(row.key)&&selected.size>=24)return toast('Invite up to 24 at a time.');
           if(selected.has(row.key))selected.delete(row.key);else selected.set(row.key,row.contact);
           update();toolbar();
@@ -126255,6 +126283,11 @@ window.FarmDirectory=(()=>{
         body.textContent=row.name;sub.textContent=row.detail||'Game character';
         if(joined)sub.dataset.player=row.key;
         body.append(sub);entry.append(picture,body);
+        if(row.direct){
+          const invite=button(li,'Invite',row.invite,'invite-known-'+row.key);
+          invite.className='directory-view';invite.setAttribute('aria-label','Invite '+row.name);
+          return {entry,li,id,name:row.name,update(){}};
+        }
         if(potential){
           if(row.contact.id.startsWith('import:')){
             const edit=button(li,'Edit',()=>FarmContactImport.edit(row.contact,()=>FarmCards.book('potential')),'edit-'+row.key);
@@ -126301,7 +126334,7 @@ window.FarmDirectory=(()=>{
         const matches=q?records.filter(r=>[r.name,r.contact?.phone,r.contact?.email].some(v=>v?.toLowerCase().includes(q))):records;
         list.replaceChildren(...matches.map(r=>r.li));
         list.scrollTop=0;
-        hint.textContent=matches.length?(potential?'Tap names to invite people':'Hold a name to star it'):
+        hint.textContent=matches.length?(potential?(matches.some(r=>r.contact)?'Select names to invite together':'Choose Invite to share a link'):'Hold a name to star it'):
           q?'No matches in this tab.':joined?'People who join your world appear here.':
           potential?'Import contacts to invite people by phone or email.':
           contacts?'Choose the contact card, then tap a character.':'No game contacts in this year.';
@@ -126426,28 +126459,257 @@ window.FarmWeHall=(()=>{
     attic:['#904433','#bf7343','#eba961','#4c3766','#b26181','Trapdoor'],
     shed:['#6b5142','#aa8054','#d2a456','#325437','#92b554','Garden door']
   };
-  // A new set of neighbors through every door. The first pair make the
-  // gliders. Then come the reader, tea maker, tilers and computer club.
+  // These are classroom names, borrowed from the books, writers and
+  // mathematicians. Every seat is a local student or teacher with their
+  // own work, never the person on the badge or an address-book entry.
   const chapters={
-    austin:['June Leo Bea Sid Dani Max Pearl Gus Tessa Kay Ari','“We promised the tax lady a church. She stayed for two hours and made a bird that could turn left.”'],
-    wilmington:['Piper Lee Opal Dean Alma Jack Polly Ben Milly Gwen Asa','“We tried folding the map of the river. The first plane went straight into the Cape Fear.”'],
-    edmonton:['Ivy Mats Mae Fred Liv Cal Dawn Paul Kira Lyn Bo','“Leave your boots by the hot pipe. It’s the only thing down here with a steady job.”'],
-    santabarbara:['Paz Nico Alba Jaime Pilar Cruz Sol Hugo Frida Anya Tito','“We can tell when the train goes past. All the hanging planets wobble at once.”'],
-    escondido:['Rosa Juan Eva Omar Flor Luis Luz Andrés Paloma Kim Diego','“We gave up hiding the key under a lemon. Someone kept taking the lemon.”'],
-    boone:['Tess Kit Fern Al Bonnie Ben Hazel Glen Beth Delia Mo','“That low beam has thirty years of pencil marks. See the one that says Dad?”'],
-    charlotte:['Josie Will Ruth Buck Anna Clay Elsie Ed June Ella Tom','“We were supposed to give the shed back in April. The owner brought a fiddle instead.”'],
-    losangeles:['Nell Sam Joy Rob Ava Moe Lily Yves Dot Marla Luis','“My pigeon has a stunt double. Yours might want one too.”'],
-    seattle:['Ada Finn Jo Walt Ruby Dan Lee Gus Eva Thuy Keo','“That pattering is the rain on the grate. We recorded it so the kids could make drum loops.”'],
-    waterloo:['Mira Jay Shreya Ali Rae Saul Beth Don Nyla Lin Joe','“A goose has appointed itself head of admissions. I think you’ll find the side door easier.”'],
-    newyork:['Inez Ty Lyla Theo Nia Lou Hattie Rudy Ida Leigh Kai','“The train goes right over our heads. We used to pause the lesson. Now we count cars.”'],
-    london:['Elsie George Flo Ed Poppy Reggie Mo Bill Kat Lily Ash','“We submitted a plan for an upstairs. Apparently we are already underneath somebody else’s upstairs.”'],
-    paris:['Lou Rémi Inès Jean Rose Hugo Agnès Luc Jeanne Anne Eli','“The pigeons outside have started copying our designs. Fair play. We did start it.”'],
-    hyderabad:['Geetha Ravi Anu Manu Kavya Tej Vani Ram Nitya Indu Dev','“రా, come sit. The kettle whistles every time someone finishes a row of code. Or when the tea boils.”'],
-    changchun:['Yan Bo Wen Hai Xin An Fang Jun Yun Ling Rui','“One night a tram bell rang through the wall. Now the little ones use it to start the races.”'],
-    shanghai:['Hui Hao Fei Lin Yi Yu Lan Zhe Yue Qin Nan','“We weighed a page before and after folding it. One of the children insisted we weigh the air too.”'],
-    fujian:['Min Jian Ying Bao Xiu Ming Xue Bin Shi Fen Kang','“We tried flying the birds outside. The breeze from the water took three of them. We got one back in a fishing net.”'],
-    yunnan:['Hua Shan Li Dong Ning Sen Jin Wei Ping Xiao Tao','“From the road this looks like the tiniest room in town. Even the roof seems surprised.”'],
-    beijing:['Meiwen Peng Xia Yang Jingyi Feng Hong Cheng Hui Qiu Qi','“The littlest one found this place by following the sound of scissors.”']
+    austin:[
+      ['Sarah','I’m in twelfth grade. Noah’s five. He taught me that two wings of different sizes are a perfectly good way to turn left.'],
+      ['Noah','I get to be Noah today. Who’s going to tell the dove when to come back?'],
+      ['Hannah','In Samuel, Hannah moves her lips without making a sound. I can do that with a stamp.'],
+      ['Samuel','We promised the tax lady a church. She stayed for two hours and made a bird that could turn left.'],
+      ['Emmy','We’ve got a square rug and one more kid on each side. Help me make it fit.'],
+      ['Isaac','My bit goes round the bend. Everybody else brought straight bits.'],
+      ['Sophie','The sun used to be a cupboard knob. It takes me a quarter turn to get the biscuits out.'],
+      ['Zero','I let One teach the class. We’re halfway through and I still have five birds on my desk.'],
+      ['One','He counted the same finch twice. I’m moving the names so he can see.'],
+      ['Ada','My machine starts with nothing, just like the first page of Sudocode. Want to give it a job?'],
+      ['David','My bird’s going all the way to the moon. Could you give it a push?']
+    ],
+    wilmington:[
+      ['Rachel','The Cape Fear’s right down the middle of this map. There’s your first crease.'],
+      ['Joseph','Can mine carry a letter? Just one. A really little one.'],
+      ['Abigail','I put a seal on two pages of Samuel. Same giant. Different names. See for yourself.'],
+      ['Eli','We tried folding the map of the river. The first plane went straight into the Cape Fear.'],
+      ['Katherine','The river took a corner of our picnic blanket. Let’s put a new edge on in tiles.'],
+      ['Ben','Nine planks left on the pier. I bet we can make a whole new row and a column.'],
+      ['Mary','Face the river. Turn towards the sea. How much of a circle did you walk?'],
+      ['John','I wrote the birds down in the order they came off the pier. It’s a terrible order for counting.'],
+      ['Grace','Sorting the list is easy. Getting the birds to stand still is the hard part.'],
+      ['One','Zero put my first program in a bottle. The tide brought it back without the instructions.'],
+      ['Dan','My paper boat sank. So I put the bottom on top and made wings.']
+    ],
+    edmonton:[
+      ['Leah','I fold here by the pipe. You can feel the warm air pick up the paper.'],
+      ['Seth','I made two birds for the ark. They keep going in opposite directions.'],
+      ['Michal','I’ve got a stamp of a little window. Michal watched David dance from one.'],
+      ['Nathan','Leave your boots by the hot pipe. It’s the only thing down here with a steady job.'],
+      ['Ada','Cover this floor with squares. I’m tired of stepping on the cold bits in my socks.'],
+      ['Levi','My snow fort needs two more walls. They can share this corner.'],
+      ['Emmy','When the sun’s low, my shadow runs halfway across the yard. Let’s wind it round.'],
+      ['Blaise','I put my mittens on and typed every bird twice. Can you spot the pairs?'],
+      ['Eve','Snow prints all look alike. Good thing I saw who made them.'],
+      ['Grace','You can tell a computer to start at zero. It doesn’t need to warm up.'],
+      ['Asher','If my rocket goes above the snow, can we see what colour the roof is?']
+    ],
+    santabarbara:[
+      ['Sara','A bird dipped a wing over the waves. Let’s see if we can make ours do that.'],
+      ['Noé','The train scared my dove. Now I’m waiting for her to come home.'],
+      ['Débora','My initials face out to sea on the stamp. Press down and they look inland.'],
+      ['Elí','We can tell when the train goes past. All the hanging planets wobble at once.'],
+      ['Sofía','We’re making a patio. I’ll lay the first square if you do the steps.'],
+      ['Simón','A crab took this corner. All the other tiles fit!'],
+      ['Julia','My planets are hanging from fishing line. Turn the little brass one towards the sea.'],
+      ['Alan','The train went by in the middle of my bird count. I’ve got finches on both sides of it.'],
+      ['Ada','I’m counting from the windowsill. Could you get the matching birds together?'],
+      ['Grace','Zero and One are starting a computer club. They’ve got a switch. That’s it so far.'],
+      ['José','I like how a gull can fly without flapping. Paper’s good at that.']
+    ],
+    escondido:[
+      ['Rebeca','I opened a grocery bag for the wings. The little handles make excellent tails.'],
+      ['Isaac','I drew lemons on both sides. Now it can fly upside down.'],
+      ['Ana','Hannah’s little robe for Samuel had to get bigger every year. My thumbprint does too.'],
+      ['David','We gave up hiding the key under a lemon. Someone kept taking the lemon.'],
+      ['Emilia','The orchard’s square. Every year we add trees along two sides. See the pattern?'],
+      ['Benjamín','My cousin counts the lemon trees twice at the corner. I sit there so he remembers.'],
+      ['María','The sun’s a lemon today. Put Earth on the other side and see where you end up.'],
+      ['Pablo','I can sort a crate of oranges. I have a much harder time sorting words.'],
+      ['Luz','The first thing in the book was light. My first thing was a list of birds.'],
+      ['Ada','Our computer knows every letter in lemon. It still needs telling what to do with them.'],
+      ['Rubén','I’ve got the launch pad. It’s the lid of the lemonade jar.']
+    ],
+    boone:[
+      ['Tamar','We throw from the pencil mark that says Dad. Nobody gets a head start.'],
+      ['Abel','I folded mine over my knee. That’s why it has a hill.'],
+      ['Hannah','The seal is backwards. Stand behind the paper and hold it up to the window.'],
+      ['Jesse','That low beam has thirty years of pencil marks. See the one that says Dad?'],
+      ['Florence','Our patchwork has to stay square. A strip down one side makes it a scarf.'],
+      ['Ezra','I saved the corner piece. If I eat it, we can’t finish. It’s a biscuit.'],
+      ['Jane','Put the sun behind the mountain. Another half turn and it’s breakfast.'],
+      ['Claude','The ridge echoes. How do I tell a second wren from a second line of writing?'],
+      ['One','I asked Zero to fetch the birds. He brought the list. He’s learning.'],
+      ['Grace','I told the computer to go up. It’s still sitting there. Turns out it went up a folder.'],
+      ['Gad','I want a bird that can get over the beam without ducking.']
+    ],
+    charlotte:[
+      ['Dinah','Someone left a fiddle tune on the back of this sheet. Give it wings before they ask for it.'],
+      ['Joey','When I throw it, will you hum the flying bit?'],
+      ['Abigail','David used a lyre. We’ve got a fiddle and a stamp pad. Pick an instrument.'],
+      ['Saul','We were supposed to give the shed back in April. The owner brought a fiddle instead.'],
+      ['Sophie','The shed’s getting bigger. The fiddler says his chair stays exactly where it is.'],
+      ['Dan','We need a new strip across the top. And a little bit down here for the cat.'],
+      ['Grace','I wind the planets while they tune up. A whole turn brings us back to the first note.'],
+      ['George','I’ve got the birds in order of pitch. She wants them in order of spelling.'],
+      ['Ada','Listen. Two finches. I need the machine to say two as well.'],
+      ['Eve','We found a root under the shed. The computer has one too. Shall we start there?'],
+      ['Levi','Can we throw when the fiddle goes really high?']
+    ],
+    losangeles:[
+      ['Eve','Take one. Our glider lands on the table. Take two. We turn the table into an airport.'],
+      ['Adam','I can do my own stunts. I can’t do my own creases yet.'],
+      ['Michal','Two different endings to the same fight. I’m saving both with a stamp.'],
+      ['Nathan','My pigeon has a stunt double. Yours might want one too.'],
+      ['Katherine','We’re building a dance floor. Give every dancer a square and keep one for the camera.'],
+      ['Ben','The new row came round the corner. I got a seat in both rows!'],
+      ['Mary','I turn the sky between takes. It’s cheaper than waiting for night.'],
+      ['Dennis','The birds flew past the camera five times. I have to put the names in the credits.'],
+      ['Grace','A bird can be in two scenes. Put its name in the list once and say how many.'],
+      ['One','Our whole movie starts with one little switch. Want to turn it on?'],
+      ['David','They need a rocket for the last scene. I’ve got this napkin.']
+    ],
+    seattle:[
+      ['Sarah','I found a dry page. Quick, make the crease before the roof starts up again.'],
+      ['Noah','I brought the dove inside. We’re going to see if she can find a leaf.'],
+      ['Hannah','I printed the rain with the end of my pencil. Every drop came out round.'],
+      ['Eli','That pattering is the rain on the grate. We recorded it so the kids could make drum loops.'],
+      ['Ada','Put a square under every drip. Leave the old ones where they are or we’ll get wet.'],
+      ['Asher','The puddle got bigger. Is five tiles enough for the new edge?'],
+      ['Emmy','Nobody’s seen the sun today. I brought a brass one you can turn by hand.'],
+      ['Ken','The rain keeps the beat. I need one drum sound for each kind of bird.'],
+      ['One','A wren’s only four letters. It still gets a whole line.'],
+      ['Grace','There’s a leak over the keyboard. The two dry keys are zero and one.'],
+      ['Seth','My rocket has a roof. We live here.']
+    ],
+    waterloo:[
+      ['Leah','The goose at the front door likes planes. Fold the corners in or she’ll eat them.'],
+      ['Noah','I sent out a dove. If a goose comes back, do I let it on?'],
+      ['Abigail','The goose signed my homework. I’m trying to make a stamp of her foot.'],
+      ['Samuel','A goose has appointed itself head of admissions. I think you’ll find the side door easier.'],
+      ['Sophie','If we add a row of desks and a column of desks, who gets the one in the corner?'],
+      ['Isaac','The goose. The goose gets the one in the corner.'],
+      ['Mary','Give Earth a quarter turn for every honk. I’ll tell you when the year’s up.'],
+      ['Zero','I asked for a list of birds. The head of admissions wants her name on every line.'],
+      ['Ada','I’m nine. Today I get to teach the grown-ups how to sort.'],
+      ['One','My first program says hello. I’m still deciding what it ought to say to a goose.'],
+      ['Dan','A flock makes a V. Can you make one side? I’ll make the other.']
+    ],
+    newyork:[
+      ['Tamar','We tried a paper subway. It’s faster if you unfold the track and fly it.'],
+      ['Joseph','I’m making a bird for the express train. No stops till the window.'],
+      ['Hannah','I made a little seal for my ticket. Press it twice and I get a return trip.'],
+      ['Saul','The train goes right over our heads. We used to pause the lesson. Now we count cars.'],
+      ['Julia','The station floor is a puzzle. How many colours can you walk across in five steps?'],
+      ['Levi','I can grow a square while the train’s still in the station. Time me.'],
+      ['Evelyn','My little Earth goes round and round. People on the train pay a fare for that.'],
+      ['Claude','I wrote down the birds between trains. Now I’d like to hear them in alphabetical order.'],
+      ['Grace','The finch took the local. I’ve got its name twice and a wren in between.'],
+      ['Ada','We put Zero and One in charge of the lights. They’ve already worked out a signal.'],
+      ['Ben','Can we make my bird go all the way from here to the last car?']
+    ],
+    london:[
+      ['Rachel','I’ve drawn the Thames where the wings meet. See if you can find the bend.'],
+      ['Noah','The dove can borrow my umbrella when I’m finished with it.'],
+      ['Michal','My stamp says M. It’s the one letter I can print in a mirror and still get right.'],
+      ['Jonathan','We submitted a plan for an upstairs. Apparently we are already underneath somebody else’s upstairs.'],
+      ['Ada','A square room costs a fortune here. Let’s grow ours one little strip at a time.'],
+      ['Isaac','Nine new tiles. Don’t tell the landlord we’ve made the room bigger.'],
+      ['Mary','I use the clock face as an orbit. How far round is half past?'],
+      ['Alan','I can hear the birds through the pavement. I’m relying on her for the spelling.'],
+      ['Eve','I’ve put the finches next to each other. Now the terminal can count them.'],
+      ['Grace','We wrote a program to tell us when it’s raining. At the moment it just says yes.'],
+      ['David','We’re underground. I think my rocket’s going to need a very good start.']
+    ],
+    paris:[
+      ['Léa','Plie ici. A crease is a little bridge between the two wings.'],
+      ['Noé','I sent my dove to find a leaf. She found a café.'],
+      ['Anne','I carved an A like the first letter in Anne. The clay gets every little wobble.'],
+      ['Samuel','The pigeons outside have started copying our designs. Fair play. We did start it.'],
+      ['Sophie','I want the green border all the way round. Could we start with two sides?'],
+      ['Blaise','Un, trois, cinq. Give me seven and I can make a square of sixteen.'],
+      ['Émilie','My little Earth has a handle. You can turn the seasons while the tea cools.'],
+      ['René','I’ve been filing the birds by the streets they live on. The children have a shorter way.'],
+      ['Ada','A finch is a pinson at my house. Let’s agree on one name before we count.'],
+      ['One','The machine says it’s here. Zero says he’s here. Are they in the same place?'],
+      ['Joseph','I need a bird that can glide under the bridge without losing its hat.']
+    ],
+    hyderabad:[
+      ['Sara','I folded a kite for the roof. The tail came off, so now we’re making a glider.'],
+      ['Noah','If the dove finds a leaf, can I keep it in my book?'],
+      ['Hanna','My stamp pad’s the same colour as the tea. I’ve put them at different ends of the table.'],
+      ['Samuel','రా, come sit. The kettle whistles every time someone finishes a row of code. Or when the tea boils.'],
+      ['Shakuntala','Start with a dot. Give it a corner of three more dots. Can you see the square?'],
+      ['Srinivas','I can fit five chalk dots round these four. Tomorrow I’m going to try seven.'],
+      ['Leela','Turn the little Earth while I pour. Stop when the spout points at you.'],
+      ['Zero','I waited for the kettle before I started counting. The birds had other plans.'],
+      ['One','ఒకటి, రెండు. One, two. I know the answer. Can the computer get it too?'],
+      ['Ada','The whistle is the program telling us the tea is ready. Let’s teach it another sound.'],
+      ['Isaac','My rocket’s got two wings and a teaspoon for a launch pad.']
+    ],
+    changchun:[
+      ['夏娃','The bell’s our starting signal. One fold before it rings, one fold after.'],
+      ['挪亚','My dove can find her way back along the tram wires.'],
+      ['哈拿','I’ve made a stamp for the end of the line. You can ride all the way back on it.'],
+      ['撒母耳','One night a tram bell rang through the wall. Now the little ones use it to start the races.'],
+      ['小圆','One tile for the first stop. Three more for the next. Where do we put the fifth?'],
+      ['小方','I drew a square with tram tracks. The noisy bit is the corner.'],
+      ['苏菲','When the bell rings, turn the Earth one stop. Four stops get you home.'],
+      ['阿零','I’ve listed the birds on the wires. My young teacher is trying to unsort my handwriting.'],
+      ['小一','先排队！ Line up first! Otherwise the computer keeps losing count.'],
+      ['阿达','Our tram has two commands. Stop and go. Want to try a machine with two keys?'],
+      ['大卫','I’m racing the tram. You’ll have to do a really sharp fold.']
+    ],
+    shanghai:[
+      ['拉结','The scales say the paper weighs the same. My little brother says the folded one feels faster.'],
+      ['约瑟','I weighed the air. It got off before I could read the number.'],
+      ['米甲','I weighed my stamp before and after. There’s a crumb of clay missing.'],
+      ['大卫','We weighed a page before and after folding it. One of the children insisted we weigh the air too.'],
+      ['苏菲','Cut the floor into squares. If we shuffle them, does the room get any smaller?'],
+      ['小方','I put my nine tiles in a tower. Help me get the floor back.'],
+      ['小圆','Our sun’s heavier than the table. Luckily the Earth turns with one finger.'],
+      ['阿零','I have five bird slips. I’ll weigh them again when she’s sorted them.'],
+      ['小一','You can’t weigh a song. You can count how many birds sang it.'],
+      ['格蕾丝','Zero thinks the machine is empty. One’s going to ask it what it’s got.'],
+      ['挪亚','If you hold the bird on the scales and let go really fast, does it weigh nothing?']
+    ],
+    fujian:[
+      ['利亚','The wind got three of our birds. Give this one matching wings and a fighting chance.'],
+      ['挪亚','My dove came back in a fishing net. I’m sending her out again.'],
+      ['亚比该','We use the seal on our paper boats. That way we know whose comes back.'],
+      ['以利','We tried flying the birds outside. The breeze from the water took three of them. We got one back in a fishing net.'],
+      ['小圆','We’re mending the net. One more line of knots each way should do it.'],
+      ['小方','There’s a hole in the very corner. I saved one knot for it.'],
+      ['艾米','The fishing float makes a fine planet. A quarter turn takes it halfway to the other side.'],
+      ['阿零','I’ve got a whole net full of names. My helper’s picking out the ones that match.'],
+      ['小一','One bird on the boat. Two on the net. Don’t count the shadows!'],
+      ['阿达','Our machine starts on a blank shore. What would you build first?'],
+      ['约瑟','I made a paper fish. Pinch its fins and it can fly.']
+    ],
+    yunnan:[
+      ['撒拉','This roof’s so low you can launch from it without letting go of the bird.'],
+      ['以撒','I want to fly above the clouds and see if the sun went home.'],
+      ['哈拿','My stamp is a mountain. The first print came out with the sun underneath it.'],
+      ['拿单','From the road this looks like the tiniest room in town. Even the roof seems surprised.'],
+      ['小方','Make a little square field. Now give it a new edge without covering the old field.'],
+      ['亚设','I’ve got three tiles and a pebble. Does that count as four?'],
+      ['小圆','The sun hides behind that peak. On this little model you can bring it right back.'],
+      ['阿零','She counted the birds from the hilltop. I counted from the valley. We’ve got some of the same names.'],
+      ['小一','I call out the names. He puts them in order. Then we swap jobs.'],
+      ['艾米','The path up here has a fork. I’m teaching Zero to tell One which way he went.'],
+      ['大卫','I threw mine downhill yesterday. I think it’s still going.']
+    ],
+    beijing:[
+      ['利百加','The little one heard the scissors and came running. We’ll show him a fold that needs none.'],
+      ['挪亚','Can we put a leaf in the dove’s beak before we let her go?'],
+      ['米甲','山 and 三. A mountain and a three. I put them side by side and made our seal.'],
+      ['撒母耳','The littlest one found this place by following the sound of scissors.'],
+      ['小圆','What if we cut the border in one piece? I’ll show you where to turn the scissors.'],
+      ['小方','I’ve got the corner! Now all the straight bits can come and sit by me.'],
+      ['苏菲','I made the Earth from the button off my coat. Give it a turn while I sew on another one.'],
+      ['阿零','I cut the list into strips. She says I’ve just invented sorting by hand.'],
+      ['小一','一样的放一起。 Put the matching ones together. Now count.'],
+      ['阿达','Zero’s lost a file. I’m drawing a map of the folders so it can find its way back.'],
+      ['大卫','I followed the snip snip snip. Is this where we make rockets?']
+    ]
   };
   function work(){
     const saved=FarmLife.get('weWorkshop',{})||{};
@@ -126506,9 +126768,9 @@ window.FarmWeHall=(()=>{
       }};
   }
   function locals(city,t,local){
-    const names=(chapters[city]||chapters.austin)[0].split(' ');
+    const room=chapters[city]||chapters.austin,offset=Object.keys(chapters).indexOf(city)*7;
     const ages=[17,5,11,68,16,7,74,62,9,15,6];
-    return names.map((name,i)=>{
+    return room.map(([name],i)=>{
       const sex=[1,3,5,7,10].includes(i)?'Male':'Female';
       const asian=['changchun','shanghai','beijing','yunnan','fujian'].includes(city);
       const extra={shirtColor:[teal,'#f09639','#c34c51','#599a93','#85518a','#458b49','#ab4270','#3b6585','#ffb445','#cf5147','#3878a7'][i],
@@ -126517,7 +126779,7 @@ window.FarmWeHall=(()=>{
         extra.skin=(city==='hyderabad'?['#ac6446','#c9865a','#965637']:['#df9f76','#efb989','#f2bc96'])[i%3];
         extra.hairColor=ages[i]>60?'#b8aaa7':'#30202a';
       }
-      return {...local('we-'+city+'-'+i,name,ages[i],sex,(i*5+name.length)%16,extra),weHall:true,seat:i,city};
+      return {...local('we-'+city+'-'+i,name,ages[i],sex,(i*5+name.length+offset)%16,extra),weHall:true,seat:i,city};
     });
   }
   function hands(p,actor,n){
@@ -126929,25 +127191,95 @@ window.FarmWeHall=(()=>{
       a.box(114,13,31,39,teal,ink,gold);a.box(117,17,25,31,dark,ink,sky);
     }
   }
-  function meet(person,t){
-    const {city,seat}=person,[names,greeting]=chapters[city]||chapters.austin;
-    const kids=names.split(' '),s=work();
-    const lines=[
-      '“I’m in twelfth grade. My job is to teach '+kids[1]+' how to fold this. Last week I taught it upside down. Guess whose flew farther?”',
-      s.wing?'“There goes yours! You can tell because the left wing sticks up a bit.”':'“I can do the wings by myself. You can do the throwing.”',
-      '“The first time I printed my name I spelled it right, so the paper got it wrong.”',
-      greeting,
-      '“Here’s the one trick I wish I’d learned in kindergarten. Give every odd number a corner.”',
-      s.square===5?'“Twenty-five! I only had to count the last nine.”':'“She said I can keep all the tiles I can turn into a square.”',
-      '“I made that model when I was fifteen. The sun is a doorknob. I still have to open that cupboard with a spoon.”',
-      '“I’m learning the command line from somebody who still has to kneel on a chair to reach it.”',
-      s.song?'“The wrens are hopelessly outnumbered. It helps to be loud.”':'“I told him how to count the birds. I didn’t tell him he has to sort them first.”',
-      '“We tested the printer for three days. It’s fine. The page you want is in the output tray under a sandwich.”',
-      '“I invented a rocket. It landed in the tea. We’re going to do it again.”'
+  // Genesis 8:8–12. Each trip changes the waterline and the evidence
+  // available to a child at the window. Waiting here costs no farm time.
+  function dove(stage=0){
+    const clues=[
+      'You’re looking out of the ark. Can the dove find a place to land?',
+      'She comes straight back. There’s nowhere for her feet to rest.',
+      'She comes back at sunset with a fresh olive leaf. What’s poking out of the water?',
+      'This time the window stays empty. Can you see where she’s landed?'
     ];
-    const project=[glider,glider,()=>press(city),()=>FarmWeBooks.open('genesis'),tiles,tiles,null,song,song,()=>FarmWeBooks.open('sudocode'),glider][seat];
-    scene(person.name,lines[seat],[
-      project&&[['Try a fold','Fold one together','Try the stamp','Look at the lectern','Join the tile cutters','Make a square','','Try the terminal','Count birds together','Read Sudocode','Make a rocket'][seat],()=>project(),'join'],done]);
+    const root=show('Noah’s window',canvas(160,72,['Water all around the ark','The dove returns empty-beaked',
+      'An olive leaf in her beak','The dove on an olive branch above dry land'][stage])+text(clues[stage]),[
+      stage<3?[stage?'Wait 7 days and fly again':'Send out the dove',()=>dove(stage+1),'send-dove']:
+        ['Fly again',()=>dove(),'again'],
+      ['Fold your own bird',()=>glider(),'fold-bird'],done]);
+    const a=FarmPlacesArt.kit(root.querySelector('canvas')),{r,e,f,box}=a;
+    const water=[31,34,46,57][stage],sunset=stage===2;
+    a.fade(0,water,sunset?['#884e75','#d36962','#f69058','#ffcc81']:['#4285b4','#5eb0dc','#7fcdea','#a8e2ea']);
+    e(93,sunset?42:14,10,10,sunset?gold:paper);
+    for(const x of [8,135]){
+      e(x,12,16,2,paper);e(x+5,9,8,4,milk);e(x-3,10,8,3,milk);
+    }
+    if(stage>=2){
+      f([[86,61],[113,46],[141,46],[160,51],[160,67]],'#538952');
+      r(125,39,4,16,bark);e(127,38,11,7,teal);e(123,36,7,5,'#72aa51');
+    }
+    r(0,water,160,72-water,'#287699');r(0,water,160,2,sky);
+    for(let i=0;i<21;i++)r((i*37)%157,water+3+(i*7)%(68-water),6,1,i%3?sky:milk);
+    const deck=water-5;
+    f([[4,deck-3],[61,deck-3],[54,deck+7],[10,deck+7]],bark);
+    r(7,deck,51,3,oak);box(14,deck-16,32,13,honey,ink,paper);
+    f([[10,deck-15],[18,deck-21],[42,deck-21],[50,deck-15]],clay);
+    box(29,deck-13,11,10,lapis,bark);
+    const x=[51,71,68,127][stage],y=[deck-12,17,24,27][stage],dir=stage===0?1:-1;
+    e(x,y,7,4,milk);e(x+dir*5,y-3,3,3,milk);r(x+dir*6,y-4,1,1,ink);
+    r(x+dir*8-1,y-2,3,2,gold);
+    if(stage===3)r(x-1,y+3,1,3,gold);
+    else f([[x-4,y],[x-dir*7,y-10],[x+4,y]],milk);
+    if(sunset){a.line(x-8,y,x-14,y+4,bark);e(x-14,y+2,3,2,'#377647');}
+  }
+  function orbit(pos=0,step=0){
+    const goal=[1,3,0][step],where=['12','3','6','9'];
+    function turn(ticks){
+      const next=(pos+ticks)%4;
+      orbit(next,step+Number(next===goal));
+    }
+    const cue=goal==null?'Back at noon. Two quarters and a half make one full turn.':
+      'Turn the brass Earth clockwise to the gold ring at '+where[goal]+' o’clock.';
+    const root=show('The doorknob sun',canvas(160,76,'Earth at '+where[pos]+' o’clock')+text(cue),[
+      goal==null?['Another orbit',()=>orbit(),'again']:['Quarter turn',()=>turn(1),'quarter'],
+      goal!=null&&['Half turn',()=>turn(2),'half'],done]);
+    const {r,e,text:label}=FarmPlacesArt.kit(root.querySelector('canvas'));
+    r(0,0,160,76,lapis);
+    for(let i=0;i<38;i++)r(1+(i*43)%158,(i*53)%74,1,1,i%3?sky:paper);
+    for(let i=0;i<64;i++)r(80+27*Math.cos(i*Math.PI/32),38+27*Math.sin(i*Math.PI/32),1,1,mint);
+    e(80,38,12,12,bark);e(80,38,10,10,honey);e(79,37,8,8,gold);e(76,34,2,2,paper);
+    const points=[[80,11],[107,38],[80,65],[53,38]];
+    points.forEach(([x,y],i)=>{
+      if(i===goal){e(x,y,9,9,gold);e(x,y,7,7,lapis);}
+      if(i===pos){
+        e(x,y,7,7,ink);e(x,y,6,6,sky);r(x-3,y-4,5,4,'#408143');r(x+1,y,3,5,'#6f9848');r(x-3,y-4,3,1,milk);
+      }else label(x,y-2,where[i],paper);
+    });
+  }
+  function meet(person,t){
+    const {city,seat}=person,room=chapters[city]||chapters.austin,s=work();
+    const [badge,line]=room[seat];
+    // Both people at a table can start the project. Keep the book and
+    // the longer lesson beside it so a conversation is never a dead end.
+    const first=[
+      ['Wing tutor · Genesis','Try a fold',glider],
+      ['Paper birds · Genesis',s.wing?'Fold another bird':'Fold one together',glider],
+      ['Print club · Samuel',s.stamp?'See your seal':'Try the stamp',()=>press(city)],
+      ['Reading teacher · Genesis','Look at the lectern',()=>FarmWeBooks.open('genesis')],
+      ['Tile tutor · Burn Math Class','Join the tile cutters',tiles],
+      ['Mosaic table · Burn Math Class',s.square===5?'See your square':'Make a square',tiles],
+      ['Geometry teacher · Burn Math Class','Turn the planets',orbit],
+      ['Computer teacher · Sudocode','Try the terminal',song],
+      ['Bird counter · Sudocode',s.song?'Count another flock':'Count birds together',song],
+      ['Computer club · Sudocode','Read Sudocode',()=>FarmWeBooks.open('sudocode')],
+      ['Flying club · Genesis','Make a rocket',glider]
+    ];
+    const [role,label,project]=first[seat];
+    const extra=seat===2?['Two names for one giant',()=>FarmBooks.open('samuel'),'two-names']:
+      seat===6?['Read Burn Math Class',()=>FarmWeBooks.open('math'),'open-math']:
+      [4,5].includes(seat)?['Build a bridge',()=>FarmBooks.open('math'),'bridge']:
+      [7,8,9].includes(seat)?['Build a computer',()=>FarmBooks.open('sudo'),'computer']:
+      ['Follow Noah’s dove',()=>dove(),'dove'];
+    show(badge,FarmPage.fine(role)+text('“'+line+'”'),[
+      [label,()=>project(),'join'],extra,done]);
   }
   function use(o,t){
     if(Object.hasOwn(titles,o.id))return FarmWeBooks.open(o.id);
@@ -126958,7 +127290,7 @@ window.FarmWeHall=(()=>{
     if(o.id==='square')return tiles();
     if(o.id==='song')return song();
     if(o.id==='orbit')return scene('Under the planets','The little brass earth spins around a doorknob. A strip of masking tape reads “Distances wildly dishonest. Please do not navigate.”',[
-      ['Look at Burn Math Class',()=>FarmWeBooks.open('math'),'open-math'],done]);
+      ['Turn the planets',()=>orbit(),'orbit'],['Look at Burn Math Class',()=>FarmWeBooks.open('math'),'open-math'],done]);
     if(o.id==='kettle')return scene('Tea urn','A pencilled notice reads “Tea is free. Biscuits are tax exempt until someone tells us otherwise.”',[
       ['Pour a cup',()=>scene('A chipped mug','Someone slides two biscuits your way. You can hear the children laughing all the way across the hall.',[done]),'tea'],done]);
   }
@@ -130767,7 +131099,6 @@ window.FarmGame=(()=>{
     return 0;
   }
   function porchStart(host,friend){
-    if(scene!=='outside'||Math.hypot(player.x,player.y-129)>3)return;
     const beside=()=>{
       if(sharedPlace()!==friend.place||dist(player,friend)>17)return;
       for(const [dx,dy] of [[22,0],[-22,0],[18,-10],[-18,-10],[0,-27]]){
@@ -130777,6 +131108,16 @@ window.FarmGame=(()=>{
         centerCamera();updateNear();paint();break;
       }
     };
+    // A holiday arrival can already be in the same front hall as the host.
+    // Leave room beside the door even before the first position arrives.
+    if(scene!=='outside'){
+      if(!host&&area==='parents'&&!FarmDay.time().preview){
+        friend??={place:sharedPlace(),x:player.x,y:player.y};
+        beside();
+      }
+      return;
+    }
+    if(Math.hypot(player.x,player.y-129)>3)return;
     // If the invitation came from home, ring that doorbell. Otherwise
     // meet on the lane and use directions for the rest of the walk.
     if(!host&&friend?.day===sharedDay()&&!FarmDay.time().preview){
@@ -130953,6 +131294,7 @@ window.FarmGame=(()=>{
     if(t.id==='kin-mirror'&&t.kind==='look')return FarmKin.mirror();
     if(area==='parents-up'&&t.id==='tiny-laptop')return FarmDesk.open('little',closeModal);
     if(t.flights)return FarmFlights.use(t,time);
+    if(t.online)FarmReconnections.live(t.role);
     if(t.online)return FarmTogether.familyActive()?FarmTogether.choosePeer(t.role):FarmTogether.talk();
     if(t.kind==='sign')return readSign(t.door);
     if(t.kind==='yard'&&yardMap){
@@ -130969,6 +131311,7 @@ window.FarmGame=(()=>{
       ]);
     }
     window.FarmPassing?.touch?.(t,area,clock);
+    if(t.kind==='person')FarmReconnections.meet(t);
     if(window.FarmFootsteps?.interact?.(t,area))return;
     if(window.FarmBackroad?.interact?.(t,area,time))return;
     if(t.deskBook)return FarmWeBooks.open(t.deskBook);
@@ -133131,9 +133474,9 @@ window.FarmOverworld=(()=>{
   }
   function people(w){
     const result=[];
-    const add=(name,place,note,visit,terms='',priority=1)=>{
+    const add=(name,place,note,visit,terms='',priority=1,alias='')=>{
       if(!place||!name)return;
-      result.push({title:name,place,note,visit,terms:terms+' '+place.title,priority});
+      result.push({title:name,place,note,visit,terms:terms+' '+place.title,priority,alias});
     };
     // Timetables are the same ones as the people themselves use. An empty
     // slot opens the character's own schedule, it never advances the clock.
@@ -133143,8 +133486,9 @@ window.FarmOverworld=(()=>{
         const local=(module.location||module.place)(k,w.time);
         const door=module.room(local||module.base(k)),place=w.byId.get(door);
         const home=!local&&w.byId.get('flat-'+k);
-        if(home){add(module.name(k),home,home.note,home.visit,id+' home',0);continue;}
-        add(module.name(k),place,local?place?.title:'Out · next visit',()=>{if(key==='noon')module.find(k);else module.route(k);},id,0);
+        const alias=key==='tram'&&k==='emily'?'ep':'';
+        if(home){add(module.name(k),home,home.note,home.visit,id+' home',0,alias);continue;}
+        add(module.name(k),place,local?place?.title:'Out · next visit',()=>{if(key==='noon')module.find(k);else module.route(k);},id,0,alias);
       }
     }
     const cast=window.FarmBindery&&window.FarmBinderyCast;
@@ -133184,7 +133528,8 @@ window.FarmOverworld=(()=>{
         add(person.name,p,label,visit,person.name==='Jing Lin'?'quiet forest 静林':person.counterName||'',person.historyId?0:p.district.sheet==='town'?1:2);
       }
     }
-    const hints={Bea:'panera',Cal:'panera',Tess:'panera',Sid:'panera',Mara:'ihop','Ms. Rose':'school',Daisy:'school',
+    const hints={Bea:'panera',Cal:'panera',Tess:'panera',Sid:'panera',Mara:'ihop',
+      'Window seat':'panera',Headset:'panera','Tuesday regular':'panera','Ms. Rose':'school',Daisy:'school',
       Gage:'neighbor-gage',Campbell:'neighbor-gage',Susie:FarmKin.pine(w.time)?'neighbor-scott':'neighbor-yard',Mark:'neighbor-music',June:'town'};
     for(const [name,id] of Object.entries(hints)){
       const p=w.byId.get(id);
@@ -133416,7 +133761,7 @@ window.FarmOverworld=(()=>{
         if(weight!==9)results.push({p,weight});
       }
       for(const person of persons){
-        const weight=score(person.title,person.terms);
+        const weight=person.alias===q?0:score(person.title,person.terms);
         if(weight!==9)results.push({p:person.place,person,weight:weight+.1*(person.priority||0)});
       }
       results.sort((a,b)=>a.weight-b.weight);
@@ -147586,13 +147931,14 @@ window.FarmCards=(()=>{
     ['local:past:first-mei','mei'],['local:past:before-mei','mei']
   ]);
   const canonical=k=>aliases.get(k)||k;
-  function list(){
+  function list(includeFamiliar=false){
     const entries=get('exchanges'),rows=new Map();
     if(Array.isArray(entries))for(const row of entries){
       if(!row||typeof row.key!=='string'||typeof row.name!=='string')continue;
       const key=canonical(row.key);
-      if(!rows.has(key))rows.set(key,{...row,key});
+      if(!rows.has(key))rows.set(key,{...row,key,name:FarmCoffee.contactName(key)||row.name});
     }
+    if(includeFamiliar)for(const row of FarmReconnections.met())if(!rows.has(row.key))rows.set(row.key,row);
     return [...rows.values()];
   }
   function links(){
@@ -147623,6 +147969,7 @@ window.FarmCards=(()=>{
     if(raw)return raw==='sakura'?'bagel':String(raw);
     const id=String(p.id||'');
     if(/^story:/.test(id))return id.slice(6);
+    if(/^flat:[a-z]+$/.test(id)&&p.flatPort===id.slice(5))return p.flatPort==='sakura'?'bagel':p.flatPort;
     const first=p.name?.toLowerCase().split(' ')[0];
     if(first&&/^(past:|noon:|loop:|tram:|bindery:|row:|[a-z]+-)/.test(id)&&
       (id.split(/[:_-]/).includes(first)||first==='bagel'&&id.includes('sakura')))return first;
@@ -147655,14 +148002,14 @@ window.FarmCards=(()=>{
   function face(c,rec={}){
     if(window.FarmLondonVisitors?.owns(c))return FarmLondonVisitors.face();
     const current=FarmFamilyHistory.refreshLook(c.name,c.appearance);
-    const src=rec.photo||(current!==c.appearance?AvatarMaker.image(current,'portrait'):c.face);
+    const src=rec.photo||(current!==c.appearance?AvatarMaker.image(current,'portrait'):c.face||(c.appearance?AvatarMaker.image(c.appearance,'portrait'):''));
     if(allowedPhoto(src))return '<img class="calling-face" alt="" src="'+src+'">';
     return '<b class="calling-face">'+esc(c.name.slice(0,1))+'</b>';
   }
   // Older exchanges kept just the portrait. Never use a private contact's
   // linked photo or phone number to fill in a game invitation.
   function identities(){
-    return list().filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>{
+    return list(true).filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>{
       const person={id:c.key,name:c.name,sex:c.sex};
       if(c.appearance)person.appearance=AvatarMaker.normalize(FarmFamilyHistory.refreshLook(c.name,c.appearance));
       else if(allowedPhoto(c.face))person.cardPicture=c.face;
@@ -147674,8 +148021,9 @@ window.FarmCards=(()=>{
     if(p.cabRank)return FarmLondonVisitors.exchange(p.cabRank);
     const key=keyOf(p),known=list().find(x=>x.key===key);
     if(known)return card(known);
-    const name=p.counterName||p.counterRole?p.name:p.name.split(' ')[0];
-    const picture=key==='kite'?FarmPortraits.image('kite'):p.cardKey?window.FarmCampusNorthArt?.portrait?.(p.cardKey)?.toDataURL?.():
+    const name=p.counterName||p.counterRole||key==='daniel-sneezer'?p.name:p.name.split(' ')[0];
+    const campus=p.cardKey&&window.FarmCampusNorthArt?.portrait?.(p.cardKey);
+    const picture=key==='kite'?FarmPortraits.image('kite'):campus?campus.toDataURL():
       p.appearance?AvatarMaker.image(p.appearance,'portrait'):'';
     const row={key,name,face:allowedPhoto(picture)?picture:'',place:key==='kite'?'Friendbook':FarmGame.inspect().place,year:t.year,date:FarmPocket.date()};
     if(p.sex||p.appearance?.sex)row.sex=p.sex||p.appearance.sex;
@@ -147713,7 +148061,7 @@ window.FarmCards=(()=>{
   function classify(roster,focus){
     const joined=new Set(roster),contacts=FarmContactImport.list(),byCharacter=new Set();
     const joinedContact=FarmInvites.joinedLookup();
-    const cards=list().map(c=>({name:c.name,key:c.key,character:character(c.key),choice:'card-'+c.key,
+    const cards=list(true).map(c=>({name:c.name,key:c.key,character:character(c.key),choice:'card-'+c.key,
       action:()=>card(c),face:face(c),detail:[c.place,c.year].filter(Boolean).join(' · ')}));
     const cast=new Map(cards.map(c=>[c.character,c]));
     const potential=[];
@@ -147726,6 +148074,13 @@ window.FarmCards=(()=>{
       const portrait=key&&Object.hasOwn(FarmLife.names,key)?FarmPage.portrait(key):known?.face;
       potential.push({key:id,name,contact,choice:'potential-'+id,face:portrait,detail:phone||email,
         action:known?.action});
+    }
+    for(const c of cards){
+      if(byCharacter.has(c.character)||!FarmReconnections.familiar(c.key))continue;
+      byCharacter.add(c.character);
+      if(joinedContact(c))continue;
+      potential.push({...c,direct:true,choice:'known-'+c.key,detail:'In your story · Invite by link',
+        invite:()=>FarmInvites.forStory(c.key)});
     }
     const game=cards.filter(c=>c.character!==FarmLife.role&&!joined.has(c.character)&&!byCharacter.has(c.character));
     const selected=cast.get(character(focus||''));
@@ -147817,8 +148172,125 @@ window.FarmCards=(()=>{
   }
   FarmLife.register({contacts:book,voicemail});
   return {clubNumber:()=>links().get('sip-club')?.phone||'',
-    people:()=>list().filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>({key:c.key,name:c.name,year:c.year,date:c.date,place:c.place,face:c.face?face(c):''})),
-    book,privateContacts,exchange,kite,receive,receiveContact,check,voicemail,identities,allowedPhoto};
+    people:(known=false)=>list(known).filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>({key:c.key,name:c.name,year:c.year,date:c.date,place:c.place,face:c.face?face(c):''})),
+    characterKey:p=>character(keyOf(p)),book,privateContacts,exchange,kite,receive,receiveContact,check,voicemail,identities,allowedPhoto};
+})();
+
+;
+/* farm-reconnections.js */
+/* A private page in the journal. The cast IDs, never faces, phone numbers
+   or matching first names, tell us which contact someone represents.
+   The record stays on this device and out of visits and game exports. */
+'use strict';
+window.FarmReconnections=(()=>{
+  const core=new Set(['jason','mei','luna','ramya','mark','susie']);
+  // People Jason explicitly recognizes, across their different scenes.
+  const known={avery:'Avery',debbie:'Debbie',bagel:'Bagel',erin:'Erin',breezy:'Breezy',
+    emily:'Emily',isha:'Isha',leda:'Leda',john:'John',kite:'Kite','daniel-sneezer':'Daniel Sneezer'};
+  function familiar(key){
+    if(FarmLife.role!=='jason')return '';
+    return Object.hasOwn(known,key)?known[key]:FarmCoffee.contactName(key);
+  }
+  const here=()=>FarmLife.profile&&!FarmLife.visiting;
+  const slot=()=>FarmLife.keyFor(FarmLife.profile)+'.private-connections.v1';
+  const read=()=>{
+    if(!here())return [];
+    try{
+      const list=JSON.parse(localStorage.getItem(slot()));
+      return Array.isArray(list)?list.filter(x=>x&&typeof x.key==='string'&&Number.isFinite(x.at)):[];
+    }catch{return [];}
+  };
+  function contacts(){
+    const joined=new Set(FarmTogether.members()),evidence=new Map();
+    // Only device links with explicit character IDs can connect a local
+    // scene to an imported contact. Unlinked namesakes stay separate.
+    for(const row of FarmContactImport.list())if(row.character)evidence.set(row.character,row.name);
+    if(FarmLife.household)for(const k of core)evidence.set(k,FarmLife.names[k]);
+    return key=>joined.has(key)?FarmLife.names[key]:evidence.get(key)||familiar(key);
+  }
+  function day(d){return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();}
+  function save(row){
+    const list=read();
+    // A visit is one memory, even when someone has many lines of dialogue.
+    const same=q=>q.key===row.key&&q.kind===row.kind&&q.date===row.date&&day(new Date(q.at))===day(new Date(row.at));
+    const prev=list.find(same);
+    if(prev&&(prev.at>row.at&&row.action!=='exchange'||prev.action===row.action&&prev.place===row.place))return;
+    if(prev?.action==='exchange'&&row.kind==='player')return;
+    if(prev?.appearance&&!row.appearance)Object.assign(row,{appearance:prev.appearance,sex:prev.sex,place:prev.place});
+    const newer=[row,...list.filter(q=>!same(q))].sort((a,b)=>b.at-a.at).slice(0,500);
+    try{localStorage.setItem(slot(),JSON.stringify(newer));}
+    catch{toast('The journal is full. Free some space to save new memories.');}
+  }
+  function story(key,action='talk',person){
+    if(!here()||!key||key===FarmLife.role||!contacts()(key))return;
+    const t=FarmDay.time(),now=FarmWorld.now()||new Date();
+    const date=(t.year+FarmYears.age()-3)*10000+(t.month+1)*100+t.day;
+    const kind=date<day(now)?'past':date>day(now)?'future':'avatar';
+    const look=familiar(key)&&person?.appearance?{appearance:AvatarMaker.normalize(person.appearance),sex:person.sex}:null;
+    save({key,kind,at:Date.now(),date,action,place:action==='talk'?FarmGame.inspect().place:'',...look});
+  }
+  function meet(actor){
+    if(!here()||!actor?.person||actor.species||actor.person.pet||actor.asleep||actor.carried||actor.online)return;
+    story(actor.role||FarmCards.characterKey(actor.person),'talk',actor.person);
+  }
+  function live(key){
+    if(!here()||!key||key===FarmLife.role||!FarmTogether.members().includes(key)||
+      !FarmTogether.peerRole().split(',').includes(key))return;
+    save({key,kind:'player',action:'meet',at:Date.now(),place:FarmGame.inspect().place});
+  }
+  // Read confirmed receipts only. Opening a conversation, typing, being
+  // online, an unaccepted invitation and a failed send create no entry.
+  function letters(me,key,rows){
+    if(!here()||me!==FarmLife.role||me===key||!FarmTogether.members().includes(key)||!Array.isArray(rows))return;
+    const byDate=new Map();
+    for(const e of rows){
+      if(!Number.isSafeInteger(e?.at)||e.at<=0||!['note','wave','memory'].includes(e.kind))continue;
+      const out=e.who===me&&(!e.to||e.to===key),received=e.who===key&&(!e.to||e.to===me);
+      if(!out&&!received)continue;
+      const d=day(new Date(e.at)),item=byDate.get(d)||{at:0};
+      if(item.at<e.at){item.at=e.at;item.action=(out?'sent-':'got-')+e.kind;}
+      item.out||=out;item.received||=received;
+      if(e.agreed||item.out&&item.received)item.both=true;
+      byDate.set(d,item);
+    }
+    for(const item of byDate.values())save({key,kind:'player',at:item.at,action:item.both?'exchange':item.action});
+  }
+  function entries(){
+    if(!here())return [];
+    const person=contacts(),me=FarmLife.names[FarmLife.role]||FarmLife.profile.name;
+    const date=n=>new Date(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100,12);
+    const format=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    return read().flatMap(row=>{
+      const {kind,action,key}=row,who=person(key);
+      if(!who||key===FarmLife.role)return [];
+      const tag={player:'Real player',past:'Memory',avatar:'Avatar',future:'Future avatar'}[kind];
+      if(!tag)return [];
+      const on=format(row.date?date(row.date):new Date(row.at));
+      let caption;
+      if(kind==='player'){
+        caption=({meet:me+' met '+who+' in Ancestral.',exchange:me+' reconnected with '+who+'.',
+          'sent-note':me+' wrote to '+who+'.','got-note':who+' wrote to '+me+'.',
+          'sent-wave':me+' waved to '+who+'.','got-wave':who+' waved to '+me+'.',
+          'sent-memory':me+' shared a memory with '+who+'.','got-memory':who+' shared a memory with '+me+'.'})[action];
+      }else{
+        const subject=kind==='past'?'a memory of '+who:who+'’s '+(kind==='future'?'future ':'')+'avatar';
+        caption=me+({talk:' talked to ',write:' wrote to ',call:' called '}[action]||' met ')+subject+'.';
+      }
+      return caption?[{kind,tag,caption,day:on,place:row.place||''}]:[];
+    });
+  }
+  // Leave the original exchange accessible without copying a phone number
+  // or a private photograph into a shared game.
+  function met(){
+    const seen=new Set();
+    return read().flatMap(({key,date,place,appearance,sex})=>{
+      const name=familiar(key);
+      if(!name||seen.has(key))return [];
+      if(!appearance)return [];
+      seen.add(key);return [{key,name,year:Math.floor(date/10000),place,appearance,sex}];
+    });
+  }
+  return {meet,live,story,letters,entries,met,familiar};
 })();
 
 ;
@@ -149527,24 +149999,30 @@ window.FarmCable=(()=>{
 
 ;
 /* farm-coffee.js */
-/* Keep the old scene identifiers for letters, recipes and existing saves.
-   A remembered face and a remembered name are different things. */
+/* Names on the counter, map and cards can change. The scene identifiers
+   in letters, recipes and saved games stay the same. */
 'use strict';
 window.FarmCoffee=(()=>{
   const {show,scene,text,fine,get,event}=FarmPage;
-  const labels={Mara:'Overnight waitress',Jo:'Jasmine',Bea:'That lady',Cal:'That guy',Tess:'That girl',Sid:'That guy',
-    Headset:'That lady','Window seat':'That guy','Tuesday regular':'That lady'};
-  const label=name=>Object.hasOwn(labels,name)?labels[name]:name;
+  const labels={Mara:'Hayley',Jo:'Jasmine',Bea:'Helen',Cal:'Hudson',Tess:'Angela',Sid:'Vince',
+    Headset:'Rachel','Window seat':'Randy','Tuesday regular':'Isha',
+    'Window regular':'Omar','Booth regular':'Karima','cafe-bread':'Elisa','cafe-pastry':'Dimitri'};
+  // Roy is the original picture-show ticket for the window seat.
+  const label=name=>name==='Roy'?labels['Window seat']:Object.hasOwn(labels,name)?labels[name]:name;
+  function contactName(key){
+    const id=/^(?:local:)?walk:(.+)$/.exec(key)?.[1];
+    return Object.hasOwn(labels,id)?labels[id]:'';
+  }
   function diner(p){
     return Object.hasOwn(labels,p.name)?{...p,counterName:p.name,name:label(p.name)}:p;
   }
-  const local=s=>typeof s==='string'?s.replace(/\b(Jo|Bea|Cal|Tess|Sid)\b/g,(k,i)=>k==='Jo'||i<2?labels[k]:labels[k].toLowerCase()):s;
+  const local=s=>typeof s==='string'?s.replace(/\b(Jo|Bea|Cal|Tess|Sid|Mara|Roy)\b/g,label):s;
   function shift(id,group,make){
     const people=group.map(row=>make(...row));
     if(id==='bbq'){
-      const left=make('Window regular',10,'Male',55,'I come in for the tea. I stay because he keeps taking the long way around a story.');
-      const right=make('Booth regular',7,'Female',46,'Last Wednesday we got every answer right. Unfortunately it was Thursday.');
-      people.push({...left,name:'That guy',counterRole:'brisket',bbqRegular:1},{...right,name:'That lady',counterRole:'tea',bbqRegular:2});
+      const left=make('Window regular',10,'Male',55,'Pull up a chair. Karima and I need a third opinion. Is a brisket sandwich still a sandwich if you eat the bread first?');
+      const right=make('Booth regular',7,'Female',46,'Omar and I got every trivia question right last Wednesday. Unfortunately it was Thursday.');
+      people.push({...left,name:label(left.name),counterRole:'brisket',bbqRegular:1},{...right,name:label(right.name),counterRole:'tea',bbqRegular:2});
       return people;
     }
     for(const p of people){
@@ -149554,11 +150032,11 @@ window.FarmCoffee=(()=>{
         if(named())p.line='Hi, Mei. I left you a sleeve by the dark roast.';
       }
     }
-    for(const [id,name,sex,avatar,line] of [
-      ['bread','That girl','Female',6,'I put two little bags inside one big one. Otherwise you get cream cheese on the cookie.'],
-      ['pastry','That guy','Male',2,'A baguette is a pretty good doorstop. I learned that on a very windy morning.']]){
+    for(const [id,sex,avatar,line] of [
+      ['bread','Female',6,'I tucked the cookie into its own little bag this time. No more cream cheese on your chocolate chips.'],
+      ['pastry','Male',2,'See the corner on this one? That’s where all the cinnamon went. I saved it for you.']]){
       const p=make('cafe-'+id,avatar,sex,23,line);
-      p.appearance.shirtColor='#38664c';people.push({...p,name,counterRole:id});
+      p.appearance.shirtColor='#38664c';people.push({...p,name:label(p.name),counterRole:id});
     }
     return people;
   }
@@ -149607,7 +150085,7 @@ window.FarmCoffee=(()=>{
           ['Find a plug',()=>{closeModal();FarmGame.walkTo({kind:'work',id:'work'});},'seat'],leave]);
     }
   }
-  return {shift,chat,local,checkIn,named,diner,label};
+  return {shift,chat,local,checkIn,named,diner,label,contactName};
 })();
 
 ;
@@ -149693,7 +150171,7 @@ window.FarmIcons=(()=>{
       const data=await FarmTrust.api('trust-me',{portraits:true,day});
       if(id!==request)return;
       if(device!==localStorage.getItem(deviceKey))return forgetPortrait();
-      if(!data.linked)return forgetPortrait('Link this installation in Phone → Keys first.');
+      if(!data.linked)return forgetPortrait('Open your account invitation or paste its link in Phone → Invite → Enter code.');
       if(!Number.isSafeInteger(data.count))throw Error();
       const face=data.portrait,role=['jason','mei','ramya'][face?.preset];
       const look=role?AvatarMaker.namedPreset(role,role==='jason'?'Male':'Female'):face?.appearance;
@@ -149871,7 +150349,7 @@ window.FarmIcons=(()=>{
    campus stamps, the yard and the journal from one device to the next. */
 'use strict';
 window.FarmKit=(()=>{
-  const tabs={settings:'Settings',family:'Family',bag:'Bag',journal:'Journal',degrees:'Degrees',audio:'Sound',system:'System'};
+  const tabs={settings:'Settings',family:'Family',bag:'Bag',journal:'Discoveries',degrees:'Degrees',audio:'Sound',system:'System'};
   const choices={text:['quick','slow','instant'],belt:['auto','small','full'],pad:['right','left']};
   const dates=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const schools=[
@@ -150272,23 +150750,32 @@ window.FarmKit=(()=>{
   }
   function journal(panel){
     const book=FarmLife.get('journal',[]);
-    const entries=(Array.isArray(book)?book:[]).filter(q=>q&&typeof q.caption==='string');
-    let page=0;
+    const earlier=(Array.isArray(book)?book:[]).filter(q=>q&&typeof q.caption==='string');
+    const people=FarmReconnections.entries();
+    let page=0,archive=false;
     function render(){
-      panel.replaceChildren();
+      panel.replaceChildren();panel.scrollTop=0;
+      const entries=archive?earlier:people;
       const count=entries.length,pages=Math.max(1,Math.ceil(count/3));
-      panel.append(el('h3','kit-count',count===1?'One discovery':count+' discoveries'));
+      const nav=el('div','kit-memories');
+      nav.append(el('h3','kit-count',archive?'Places & stories':'People'));
+      if(earlier.length)nav.append(action(archive?'People':'Places & stories',()=>{archive=!archive;page=0;render();},'switch-journal'));
+      panel.append(nav);
       if(!count){
         const empty=el('div','kit-blank');
-        empty.append(icon('star'),el('p','','The first page is still blank.'),
-          el('p','kit-note','Try following the stones to the center of the labyrinth above Del Playa.'));
+        empty.append(icon('family'),el('p','','Who will you run into?'),
+          el('p','kit-note','Talk to someone in Contacts. You’ll see who was playing and who you met in a memory.'));
         panel.append(empty);return;
       }
       const list=el('ol','kit-entries');
       for(const entry of entries.slice(page*3,page*3+3)){
         const row=el('li','kit-entry'),copy=el('div');
-        copy.append(el('small','',entry.day||''),el('p','',entry.caption));
-        row.append(icon('star'),copy);list.append(row);
+        if(!archive){
+          row.dataset.encounter=entry.kind;
+          copy.append(el('span','kit-kind',entry.tag));
+        }
+        copy.append(el('p','',entry.caption),el('small','',[entry.day,archive?'':entry.place].filter(Boolean).join(' · ')));
+        row.append(icon(archive?'star':entry.kind==='player'?'family':entry.kind==='past'?'journal':'calendar'),copy);list.append(row);
       }
       panel.append(list);
       if(pages<=1)return;
@@ -158277,6 +158764,7 @@ window.FarmTogether=(()=>{
     act(async()=>{
       const r=await api('send',{kind,line,nonce,position:point||pos()});
       update(r);
+      if(r.entries&&paired())FarmReconnections.letters(state.as,state.other,r.entries);
       if(kind==='wave'){closeModal();FarmGame.note('You waved.',3);}
       else if(kind==='ring'){
         panelFor('ring','At the bell',text('Your call is waiting. You can also send a reminder from your phone.'),[
@@ -158285,6 +158773,7 @@ window.FarmTogether=(()=>{
     });
   }
   function letters(){
+    if(paired())FarmReconnections.letters(state.as,state.other,entries);
     const ask=entries.find(e=>e.kind==='memory'&&!e.agreed&&e.who===state.other);
     const list=entries.filter(e=>e!==ask).map(e=>{
       const note=e.kind==='memory'?place(e.place)+' · '+date(e.day)+(e.agreed?'  ★':'  ·  waiting'):new Date(e.at).toLocaleString();
@@ -160565,6 +161054,7 @@ window.FarmJoin=(()=>{
       if(!isShowing(root))return;
       if(!/^\d{6}$/.test(r.code))throw Error('Try again in a moment.');
       const c={key,founder:true,role:r.host||host,name:label,claim:r.claim,group:r.group,code:r.code,until:Date.now()+r.remainingMs,longLink:r.linkRemainingMs>3600000};
+      FarmInvites.rememberStory(person?.storyKey||person?.id,r.role);
       remember(r);localStorage.setItem(pending,JSON.stringify(c));display(root,c);
     }catch(e){
       if(!isShowing(root))return;
@@ -160930,7 +161420,17 @@ window.FarmInvites=(()=>{
     }
     draw();
   }
-  return {picker,contact,select,contacts,joined,joinedLookup};
+  function forStory(key){
+    const person=FarmCards.identities().find(c=>c.id===key);
+    if(person)select('',{...person,storyKey:key},context());
+  }
+  function rememberStory(key,role){
+    if(!key||!/^p[a-f0-9]{12}$/.test(role)||!FarmReconnections.familiar(key))return;
+    const links=associations(),id=contactKey({character:key});
+    links.set(id,{...links.get(id),role});
+    try{localStorage.setItem(mapKey(),JSON.stringify([...links]));}catch{}
+  }
+  return {picker,contact,select,contacts,joined,joinedLookup,forStory,rememberStory};
 })();
 
 ;
