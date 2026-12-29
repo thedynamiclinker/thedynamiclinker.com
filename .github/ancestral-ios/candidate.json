@@ -1,6 +1,6 @@
 {
-  "commit": "2175b9f51bdabf24609d5bbf333a2e080dc08643",
-  "native": "2175b9f51bdabf24609d5bbf333a2e080dc08643",
-  "run": 52481220924,
-  "check": "reader-contacts-and-world"
+  "commit": "36e08efe4f76be2b92932fc6611d677719d7604b",
+  "native": "36e08efe4f76be2b92932fc6611d677719d7604b",
+  "run": 52542507658,
+  "check": "san-diego-zoo"
 }
