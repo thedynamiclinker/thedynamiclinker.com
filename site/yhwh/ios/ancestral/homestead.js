@@ -5601,7 +5601,71 @@ window.FarmSprites = (() => {
       frames.set(key,canvas);
       return canvas;
     }
-    return {frame,headOffset:size.top-2};
+    // Turn in profile so the palms and the nod read at walking scale.
+    // Keep the shoes on the original heel line. Rotate the shirt at the
+    // hips and the head at the neck, sampling each layer on the pixel grid.
+    function prayer(direction,phase){
+      const step=Math.round(phase*20),key='prayer:'+direction+step;
+      if(frames.has(key))return frames.get(key);
+      if(a.seated||a.asleep)return frame();
+      const canvas=document.createElement('canvas');
+      canvas.width=40;canvas.height=36;
+      const d=canvas.getContext('2d');
+      d.imageSmoothingEnabled=false;
+      if(direction==='left'){
+        d.translate(40,0);d.scale(-1,1);d.drawImage(prayer('right',phase),0,0);
+      }else{
+        const ease=(from,to)=>{
+          const t=Math.max(0,Math.min(1,(step-from)/(to-from)));
+          return t*t*(3-2*t);
+        };
+        const raise=ease(1,6)-ease(17,20),bow=ease(7,12)-ease(14,18);
+        const chin=ease(0,3)-ease(6,10);
+        const {top,waist,small}=size,neck=top+11;
+        const part=document.createElement('canvas');
+        part.width=40;part.height=36;
+        const ink=part.getContext('2d'),draw=pen(ink,colors);
+        ink.translate(12,4);
+        d.translate(12,4);
+        legs(pen(d,colors),a,true,false,0,waist,small);
+        function tilt(y,degrees){
+          d.translate(8,y);d.rotate(degrees*Math.PI/180);d.translate(-8,-y);
+        }
+        function stamp(){
+          d.drawImage(part,-12,-4);
+          ink.clearRect(-12,-4,40,36);
+        }
+        tilt(waist,22*bow);
+        ink.save();ink.translate(0,top);
+        longHair(draw,a,true,false,small,0);ink.restore();
+        shirt(draw,a,true,false,neck,waist);
+        stamp();
+        d.save();tilt(neck,5*bow-22*chin);
+        ink.save();ink.translate(0,top);
+        head(draw,bow>.35?{...a,asleep:true}:a,true,false,small,0);
+        ink.restore();stamp();d.restore();
+        // Fold both elbows inward. The near sleeve crosses the far cuff.
+        const elbow=waist-(small?1:3),wrist=Math.round(waist-1-raise*(waist-neck-3));
+        for(const far of [true,false]){
+          const x=far?9:6,hand=Math.round(x+raise*(14-x));
+          const joint=Math.round(x+raise*2);
+          for(let y=neck+1;y<=elbow;y++){
+            const at=Math.round(x+(joint-x)*(y-neck)/(elbow-neck));
+            draw(at-1,y,far?'OSDO':a.shirt===12?'qlfq':y===neck+1?'.OO.':'OLMO');
+          }
+          for(let i=0;i<=hand-joint;i++){
+            const y=Math.round(elbow+(wrist-elbow)*i/Math.max(1,hand-joint));
+            draw(joint+i,y-1,far?['D','S','O']:['O','L','M','O']);
+          }
+          if(raise<.5)draw(hand-1,wrist,['qflq','qfsq','.qq.']);
+        }
+        if(raise>=.5)draw(12,wrist-4,['.qq.','qlfq','qhfq','qlsq','qfsdq','.qqq.']);
+        stamp();
+      }
+      frames.set(key,canvas);
+      return canvas;
+    }
+    return {frame,prayer,headOffset:size.top-2};
   }
   return {create};
 })();
@@ -129311,7 +129375,7 @@ window.FarmWeather=(()=>{
     const h=Math.round(canvas.width*40/112);
     d.drawImage(smoke(4),0,Math.floor((canvas.height-h)/2),canvas.width,h);
   }
-  // Two voices. The cloud is all words. The other bubble has no letters.
+  // The cloud calls in the same two sizes of pixel lettering.
   const letters={
     A:[14,17,17,31,17,17,17],b:[8,8,14,9,9,9,14],r:[0,0,11,12,8,8,8],
     a:[0,0,14,1,15,9,15],h:[8,8,14,9,9,9,9],m:[0,0,26,21,21,21,21],
@@ -129328,36 +129392,54 @@ window.FarmWeather=(()=>{
       left+=w+1;
     }
   }
-  function bubble(r,x,y,half,dark){
-    const edge=dark?'#c9bed1':'#3d2a40',fill=dark?'#211d34':'#fff1cd';
+  function bubble(r,x,y,half){
+    const edge='#c9bed1',fill='#211d34';
     r(x-half+2,y,half*2-3,15,edge);r(x-half,y+2,half*2+1,11,edge);
     r(x-half+2,y+1,half*2-3,13,fill);r(x-half+1,y+2,half*2-1,11,fill);
     for(let i=0;i<4;i++){
-      const py=dark?y-i:y+14+i;
-      r(x-2+i,py,6-i,1,edge);r(x-1+i,py,4-i,1,fill);
+      r(x-2+i,y-i,6-i,1,edge);r(x-1+i,y-i,4-i,1,fill);
     }
-  }
-  function reply(p,s){
-    if(!s?.reaction)return;
-    const r=p.rect,ink='#5b3540',x=s.rx,y=s.ry;
-    bubble(r,x,y,10,false);
-    for(const sign of [-1,1]){
-      const eye=x-(sign>0?1:0);
-      for(let j=0;j<3;j++)r(eye+sign*(5-j),y+3+j,2,1,ink);
-      r(eye+4*sign,y+6,2,1,ink);r(eye+5*sign,y+7,2,1,ink);
-      r(eye+6*sign,y+9,2,1,'#e78276');
-      r(x+13*sign,y+3,1,2,'#674453');r(x+12*sign,y+5,1,2,'#ffe49e');
-    }
-    r(x-3,y+8,7,2,ink);r(x-2,y+10,5,2,ink);r(x-1,y+10,3,1,'#ea7166');
   }
   const promises=[
-    'Spread that seed, baby.',
-    'Your seed will be like the stars in the sky.',
-    'As many seeds as grains of sand.',
-    'Go forth and multiply. Start with beans.',
-    'Let there be turnips.',
-    'I brought the seeds. You bring the rain.'
+    'Here’s the seed, Abe. Spread it.',
+    'See those stars, Abe? So shall thy seed be.',
+    'Just planting seeds, Abe.',
+    'Count the sand, Abraham. That’s how much seed.',
+    'Abe. I said multiply. Here’s more seed.',
+    'Abe, don’t spill that seed on the ground.'
   ];
+  const garden=['Abe, plant these seeds.','Count the stars, Abe.','Just planting seeds, Abe.'];
+  const together=[
+    'Get cracking, you two. We’ve got a team to build.',
+    'Abe. I brought the seed. You two take it from here.'
+  ];
+  const introductions={
+    Male:['Hey Abe, tell that girl God sent you. Works every time.',together[0],
+      'Abe. She asked for a sign. I’m right here.',together[1]],
+    Female:['Abe, babe. Good men everywhere. See? There’s one.',together[0],
+      'Abe, tell him God sent you. I’ll back you up.',together[1]]
+  };
+  // Use the people actually on this map, including live visitors and
+  // younger versions of the cast. A shared name is not an age or a role.
+  const relatives=new Set(['luna','hayes','mark','susie','scott','sheila','gage','campbell',
+    'nash','taylor','grams','grandma','father','mother','satish','roopa']);
+  function adult(person,role){
+    if(!person||person.pet||person.placeDog||relatives.has(role)||relatives.has(person.historyId)||
+       relatives.has(person.neighborKey)||/parent|mother|father|mom|dad|sibling|sister|brother|child|daughter|son|cousin|aunt|uncle|nephew|niece|grand|in.law/i.test(person.relation||''))return false;
+    const years=currentAge(person),look=person.appearance||{};
+    if(years!==null&&years<18||AvatarMaker.visualAge(look,years)<18)return false;
+    return years!==null||look.visualAge>=18||look.ageLook>=4||['jason','mei','ramya'].includes(role);
+  }
+  function company(profile,role,player,actors,map){
+    const sex=profile?.sex,other=sex==='Male'?'Female':sex==='Female'?'Male':'';
+    if(!other||!adult(profile,role))return;
+    const room=map?.roomAt?.(player.x,player.y);
+    for(const a of actors){
+      if(a.asleep||a.carried||a.child||a.species||a.person?.sex!==other||
+         Math.hypot(a.x-player.x,a.y-player.y)>42||map?.roomAt?.(a.x,a.y)!==room)continue;
+      if(adult(a.person,a.role))return introductions[sex];
+    }
+  }
   function promise(d,p,x,y,left,right,line){
     d.save();
     d.font='14px "Ancestral Pixel", monospace';
@@ -129381,9 +129463,15 @@ window.FarmWeather=(()=>{
   function create(random=Math.random){
     let previous=0,delay=.19+random()*.17,pass=null,riverDay=null;
     let quiet=Math.floor(random()*3),requested=false,verse=0;
+    const nextLine=new Map();
     const speed=12.5; // Map pixels per second. Walking speed is 65.
     function summon(){requested=true;}
-    function paint({d,p,area,map,camera,width,height,clock,time,day,role,player,actors,dropSeeds}){
+    function line(profile,role){
+      const pool=adult(profile,role)?promises:garden;
+      return pool[verse++%pool.length];
+    }
+    // Compute the listener before drawing the cast, then paint the sky above roofs and rain.
+    function prepare({d,p,area,map,camera,width,height,clock,time,day,role,player,profile,actors,dropSeeds}){
       activeArea='';
       const dt=clamp(clock-previous,0,.5);previous=clock;
       if(pass&&(pass.day!==day||pass.area!==area))pass=null;
@@ -129414,7 +129502,7 @@ window.FarmWeather=(()=>{
         const leftward=x>middle+1||x>=middle-1&&player.face==='left';
         pass={area,day,called:true,who:role||'player',speak:true,twice:true,age:0,phase:0,
           x,y:top+22,leftward,callAt:2.5,end:((leftward?x-left:right-x)+66)/speed};
-        pass.promise=promises[verse++%promises.length];
+        pass.promise=line(profile,role);
         delay=.75+random()*.5;
         if(river)riverDay=day;
       }else if(river&&!pass?.called){
@@ -129439,10 +129527,10 @@ window.FarmWeather=(()=>{
         if(speak)quiet=2+Math.floor(random()*3);
         const leftward=random()<.5,center=visitor||city||span>360?clamp(player.x,left+32,right-32):(left+right)/2;
         const closer=visitor?Math.round(clamp((player.y-top-80)*.25,0,32)):0;
-        pass={area,day,city,who,age:0,leftward,phase:random()*6.28,speak,twice:speak&&!city&&(river||random()<.32),
+        pass={area,day,city,river,who,age:0,leftward,phase:random()*6.28,speak,twice:speak&&!city&&(river||random()<.32),
           x:center+(leftward?1:-1)*end*speed/2,y:top+22+closer,fade:end<crossing||span>360,
           callAt:city?Math.min(2.5,end-1.95):Math.min(crossing/2,end-4.7),end};
-        if(!speak&&random()<.6)pass.promise=promises[verse++%promises.length];
+        if(!speak&&random()<.6)pass.promise=line(profile,role);
         delay=.75+random()*.5;
       }
       const q=pass,person=q.called?player:q.who==='ramya'?ramya:q.who==='jason'?jason:null;
@@ -129454,48 +129542,62 @@ window.FarmWeather=(()=>{
       const travel=still?(q.called?0:q.callAt):t;
       const x=Math.round(q.x+(q.leftward?-1:1)*speed*travel);
       const y=q.y+(still?0:Math.round(2*Math.sin(t*.62+q.phase)));
-      d.save();
-      if(map){d.beginPath();d.rect(0,0,map.w,map.h);d.clip();}
-      d.globalAlpha=(time.night?.86:.95)*(q.fade?Math.min(1,t/.6,(q.end-t)/.6):still?Math.min(1,q.called?1:t/3,(q.end-t)/3):1);
       const visible=x>left-40&&x<right+42&&y>top-20&&y<camera.y+height+20;
       if(visible)activeArea=area;
-      d.translate(x,y);if(q.leftward)d.scale(-1,1);
-      d.drawImage(smoke(still?0:Math.floor(t*7)%48),-64,-20);
-      d.restore();
       const beat=t-q.callAt;
       if(!q.dropped&&dropSeeds&&visible&&(q.called||q.city?t>=.85:Math.abs(x-player.x)<38||beat>=0)){
         q.dropped=dropSeeds(x,y+7,city?12:3);
+        // Decide once, at the handoff. Walking past another person must
+        // never change a line halfway through or alter the next flight.
+        const lines=q.dropped&&!q.spoken&&company(profile,role,player,actors,map);
+        if(lines){
+          const next=nextLine.get(lines)||0;
+          q.promise=lines[next];
+          nextLine.set(lines,(next+1)%lines.length);
+          if(!q.called&&!q.river){q.speak=false;q.sayAt=t;}
+        }
       }
-      // Leave both calls and the answering laugh intact.
-      const verseTime=q.called?beat-4.45:beat+2;
-      // Leave room for the zoom lens on the right of the playfield.
+      // A summons or the scripted Riverwalk call waits for the listener.
+      const verseTime=q.sayAt!==undefined?t-q.sayAt:q.called||q.river?beat-4.45:beat+2;
       const textRight=Math.min(right,camera.x+width-23);
-      if(q.promise&&visible&&verseTime>=0&&verseTime<3.6&&!FarmPassing.caption(area,clock)){
-        promise(d,p,x,y+18,left,textRight,q.promise);
-      }
-      if(!person||!q.speak||beat< -2.5||beat>4.5||(!q.called&&FarmPassing.caption(area,clock)))return;
-      // Genesis 17. Lose the thread, then try the same name more firmly.
-      const listener=person===player?player:(person.id||person);
+      const caption=FarmPassing.caption(area,clock);
+      const verse=q.promise&&visible&&verseTime>=0&&verseTime<3.6&&!caption;
+      if(verse)q.spoken=true;
+      const sky={draw};
       const first=beat<-.25,again=q.twice&&beat>.42&&beat<2.25;
-      if(first||again){
-        if(!visible)return;
+      function draw(){
+        d.save();
+        if(map){d.beginPath();d.rect(0,0,map.w,map.h);d.clip();}
+        d.globalAlpha=(time.night?.86:.95)*(q.fade?Math.min(1,t/.6,(q.end-t)/.6):still?Math.min(1,q.called?1:t/3,(q.end-t)/3):1);
+        d.translate(x,y);if(q.leftward)d.scale(-1,1);
+        d.drawImage(smoke(still?0:Math.floor(t*7)%48),-64,-20);
+        d.restore();
+        if(verse)promise(d,p,x,y+18,left,textRight,q.promise);
+        if(!sky.call)return;
         const half=again?26:23,bx=clamp(x,left+half+1,textRight-half-1);
-        // On short screens the waterline is already at head height.
         const by=y+(height<220?1:19);
-        bubble(p.rect,bx,by,half,true);
+        bubble(p.rect,bx,by,half);
         words(p.rect,bx-(again?21:19),by+4,again?'ABRAHAM.':'Abraham.');
-        q.listener=listener;q.place=area;
-        return {call:q.who};
       }
-      if(q.place!==area||q.listener!==listener)return;
-      const laugh=beat-(q.twice?2.5:.06);
-      if(laugh<0||laugh>1.86||person.y<top+57)return;
-      const hop=still?0:Math.round(2*Math.abs(Math.sin(laugh*7)));
-      const rx=clamp(Math.round(person.x-1),left+14,right-15);
-      const ry=Math.round(person.y)-56-hop;
-      return {reaction:q.who,rx,ry};
+      if(!person||!q.speak||beat< -2.5||beat>4.5||(!q.called&&caption))return sky;
+      const listener=person===player?player:(person.id||person);
+      if(first||again){
+        if(visible){q.listener=listener;q.place=area;sky.call=q.who;}
+        return sky;
+      }
+      if(q.place!==area||q.listener!==listener)return sky;
+      const elapsed=beat-(q.twice?2.5:.06);
+      if(elapsed<0||elapsed>1.86||person.y<top+57)return sky;
+      q.facing??=x<person.x?'left':'right';
+      sky.prayer={target:person,face:q.facing,phase:still?.38:elapsed/1.86,until:clock+1.86-elapsed};
+      return sky;
     }
-    return {paint,reply,summon};
+    function paint(options){
+      const sky=prepare(options);
+      sky?.draw();
+      return sky;
+    }
+    return {paint,prepare,summon};
   }
   return {create,outdoor,icon,cloud:()=>activeArea};
 })();
@@ -130695,6 +130797,7 @@ window.FarmGame=(()=>{
   const hash=s=>Array.from(String(s)).reduce((n,c)=>(Math.imul(n,31)+c.codePointAt(0))>>>0,1);
   const art=()=>window.FarmArt;
   const weather=FarmWeather.create();
+  let prayer=null;
   let seedBags=[];
   let ui,cfg,model,camera={x:0,y:0},player={x:0,y:129,face:'down',walking:false,stride:0},scene='outside',houseId=null;
   let playing=false,paused=false,last=0,frameRequest=0,clock=0,moving=false,lastPaint=0;
@@ -131654,6 +131757,7 @@ window.FarmGame=(()=>{
     const playingKids=window.FarmChildWorld?.step?.({actors:localActors(),area,time,clock,player,dt,pathTo,travel,animate,sitting,dist,note});
     for(const a of actors){
       if(playingKids?.has(a))continue;
+      if(prayer?.target===a&&clock<prayer.until&&!a.online){animate(a,0);continue;}
       if(map?.stepActor?.(a,{player,dt,clock,pathTo,travel,animate,dist,note}))continue;
       if(a.carried){a.x=player.x;a.y=player.y;a.face=player.face;continue;}
       if(a.awakeUntil&&clock>a.awakeUntil){a.awakeUntil=0;if(a.bed)a.asleep=true;}
@@ -132447,8 +132551,10 @@ window.FarmGame=(()=>{
       if(area==='rabbit')FarmHearth.beat(localActors(),clock,player,time);
       const lead=FarmFollow.step();
       pendingStep=null;
-      const distance=held.size?walk(moveX,moveY,dt*speed):lead?trailStep(lead,dt):followRoute(dt*speed);
-      if(held.has('edge')&&dt>0&&distance<.001)end('edge');
+      // Keep the route and held controls so the same walk resumes after the bow.
+      const bowing=prayer?.target===player&&clock<prayer.until;
+      const distance=bowing?0:held.size?walk(moveX,moveY,dt*speed):lead?trailStep(lead,dt):followRoute(dt*speed);
+      if(!bowing&&held.has('edge')&&dt>0&&distance<.001)end('edge');
       animate(player,distance);moving=player.walking;
       logWalk(distance);
       window.FarmAlongRoad?.step({area,scene,map,player,actors:localActors(),dt,ui,time,clock,groundClear,sitting,bounds});
@@ -132949,6 +133055,10 @@ window.FarmGame=(()=>{
       d.drawImage(src,0,0,24,28,x-12,y-22,24,28);
       FarmJingArt.ornament(p,actor,x,y+6);return;
     }
+    if(prayer?.target===actor&&!(FarmYard.glasses&&!self&&!actor.online)){
+      const pose=actorSprites.get(spriteKey(person,false))?.prayer?.(prayer.face,prayer.phase);
+      if(pose){d.drawImage(pose,x-pose.width/2,y+1-pose.height);return;}
+    }
     const leaning=self&&FarmHands.busy&&FarmHands.lean(d,x,y,animTime);
     d.drawImage(src,x-12,y-31-jump,24,32);
     if(leaning)d.restore();
@@ -133082,11 +133192,13 @@ window.FarmGame=(()=>{
       if(a.carried)continue;
       if(a.x<camera.x-20||a.x>camera.x+width+20)continue;
       sprites.push({y:a.y,draw:()=>{
-        character(d,p,a.person,a.lean?{...a,x:a.x+a.lean}:a);
+        const bowing=prayer?.target===a;
+        character(d,p,a.person,a.lean&&!bowing?{...a,x:a.x+a.lean}:a);
         if(a.online){
           const x=Math.round(a.x),y=Math.round(a.y)-33+Math.floor(Math.sin(clock*3));
           p.rect(x-3,y-1,7,3,'#204235');p.rect(x-2,y-2,5,5,'#204235');p.rect(x-1,y-1,3,3,'#73f7a7');
-        }else map?.accessories?.(d,a,clock);
+        }else if(bowing)return;
+        else map?.accessories?.(d,a,clock);
         if(a.task)FarmHearth.item(p,a,clock);
         if(!a.online&&!map&&!window.PetArt?.isPet(a.person))activity(p,a);
       }});
@@ -133095,12 +133207,17 @@ window.FarmGame=(()=>{
     const squareMile=FarmClimate.cityRain(area,player);
     if(!squareMile)FarmClimate.paint(p,area||scene,time,clock,player,camera,width,height);
     const self=sitting?.asleep?{...player,id:model.profile.id,seat:1,asleep:true,role:'jason'}:player;
+    const traveler=FarmYears.player(model.profile,area);
+    const sky=weather.prepare({d,p,area:area||scene,map,camera,width,height,clock,time,day:sharedDay(),dropSeeds,
+      role:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),player,profile:traveler,actors:visible});
+    prayer=sky?.prayer;
+    if(prayer?.target===player&&(sitting||FarmHands.busy))prayer=null;
     sprites.push({y:player.y,draw:()=>{
       // The far hand carries the tool. Keep raised blades behind the face.
-      const person=FarmYears.player(model.profile,area),front=self.face==='down';
-      if(!front)FarmHands.draw(d,p,self,clock,person.appearance);
-      character(d,p,person,self,true);
-      if(front)FarmHands.draw(d,p,self,clock,person.appearance);
+      const front=self.face==='down';
+      if(!front)FarmHands.draw(d,p,self,clock,traveler.appearance);
+      character(d,p,traveler,self,true);
+      if(front)FarmHands.draw(d,p,self,clock,traveler.appearance);
     }});
     window.FarmAlongRoad?.draw({area,map,sprites,d,p,character});
     sprites.sort((a,b)=>a.y-b.y);for(const s of sprites)s.draw();
@@ -133125,10 +133242,8 @@ window.FarmGame=(()=>{
     }
     if(squareMile)FarmClimate.paint(p,area,time,clock,player,camera,width,height);
     // Roofs and rain must not hide the cloud's words.
-    const sky=weather.paint({d,p,area:area||scene,map,camera,width,height,clock,time,day:sharedDay(),dropSeeds,
-      role:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),player,actors:visible});
+    sky?.draw();
     for(const bag of seedBags)FarmHands.seedBag(d,p,bag,clock);
-    weather.reply(p,sky);
     const clue=map&&FarmDay.clue();
     if(clue){
       const target=map.targets.find(t=>t.id===clue.id);
@@ -161450,7 +161565,14 @@ window.FarmUpdates=(()=>{
   // Only the tab that is opening can switch automatically. As soon as the
   // player interacts, leave the verified update for Updates or the next load.
   let opening=!!sw?.controller&&!location.hash&&!location.search&&!document.hidden;
-  const canSwitch=()=>opening&&!document.hidden&&!modal.open&&performance.now()<30000;
+  function canSwitch(){
+    if(!opening||document.hidden||performance.now()>=30000)return false;
+    if(!modal.open)return true;
+    // First launch shows the invitation form before the worker can finish.
+    // Leave pasted links, in-flight requests and restored input alone.
+    const entry=modal.querySelector('.invite-entry');
+    return !!entry&&!entry.value&&!modal.querySelector('[aria-busy]')&&!location.hash&&!location.search;
+  }
   let current=document.querySelector('meta[name="ancestral-version"]')?.content||'',next='';
   const ready=()=>['ready','permission','ipa','web','refresh','metered'].includes(step);
   const busy=()=>['checking','downloading','applying'].includes(step);
@@ -166975,14 +167097,19 @@ window.FarmAccess=(()=>{
   const privateKey=k=>{const s=read(slots[k]);return /^[a-f0-9]{64}$/.test(s||'')?s:undefined;};
   let lease=null,generation=0,state='locked',last=0;
   function status(){
-    if(window.FarmTogether?.familyActive()&&!FarmTogether.playOnly()&&!FarmTogether.tabletActive())return 'developer';
+    // familyActive verifies the current character against the joined seat.
+    // An ordinary invitation can unlock Space Time without a developer key.
+    if(window.FarmTogether?.familyActive()){
+      if(FarmLife.role==='luna'||FarmLife.role==='mei'&&FarmTogether.playOnly())return 'family';
+      if(!FarmTogether.playOnly()&&!FarmTogether.tabletActive())return 'developer';
+    }
     if(lease&&lease.until>Date.now()&&lease.key===privateKey(lease.type))return lease.kind;
     return state;
   }
   function allowed(){
     const kind=status();
     if(kind==='developer')return ['jason','mei','ramya'].includes(FarmLife.role);
-    return kind==='subscription'||kind==='purchases';
+    return kind==='family'||kind==='subscription'||kind==='purchases';
   }
   function credentials(){
     if(!allowed()||!lease)return {};
