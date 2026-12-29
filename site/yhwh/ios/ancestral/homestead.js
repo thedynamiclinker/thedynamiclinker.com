@@ -10894,7 +10894,7 @@ window.FarmTown=(()=>{
         portal('lane','Homestead lane','outside','left',11,151,38,151,area(0,105,50,29)),
         look('clock','Town clock',253,126,area(236,74,34,46),'The little brass hands tell the same time as your phone.'),
         look('bus','School bus',382,184,area(347,178,75,37),'A tiny yellow bus. There’s a paper dinosaur taped to the back window.')],
-      seats:[patrol(point(91,150),point(72,167),point(209,167),point(190,150)),
+      seats:[patrol(point(115,150),point(72,167),point(209,167),point(190,150)),
         patrol(point(257,160),point(342,160),point(342,143),point(257,143)),
         patrol(point(429,181),point(468,186),point(468,148),point(429,148)),
         patrol(point(316,201),point(279,183),point(311,175))],
@@ -23446,9 +23446,9 @@ window.FarmPlacesArt=(()=>{
     };
   }
   function escondido(a){
-    const {r,e,h,room,window,box,rug,books,crate,text}=a;
+    const {r,e,room,box,rug,books,crate,text}=a;
     room('#d5b975','#efd389',0,66);
-    window(208,14,40,39);window(93,14,39,39);
+    a.window(230,14,23,39);a.window(93,14,39,39);
     crate(28,70,'TX');crate(58,66,'BOOKS');crate(42,46,'LUNA');books(81,70,6);
     box(163,22,17,68,'#f8e7c5',walnut);
     for(let i=0;i<15;i++)r(164,25+i*4,i%4?4:8,1,ink);
@@ -27109,7 +27109,7 @@ window.FarmElsewhere=(()=>{
         block('notice',179,198,8,9);
         block('chestnut',297,197,12,9);block('bench',373,196,35,10);
         stop('bench','Warm seat',390,188,[370,183,40,24]);
-        if(FarmDogs.alive('dipper',t))pace(62,178,143,178);
+        if(FarmDogs.alive('dipper',t))pace(82,178,158,178);
         pace(56,196,136,196);pace(339,140,408,140);pace(429,166,532,166);break;
       case 'grandma':
         exit('The neighborhood','neighborhood',132);
@@ -27200,7 +27200,7 @@ window.FarmElsewhere=(()=>{
         bounds=rect(10,65,w-20,158);exit('Elsewhen','elsewhen',166);
         door('inner-door','Through the house','escondido-house','up',205,79,205,105,[187,10,37,67]);
         base('moving','Things going to Texas',68,96,83,60,22);
-        base('height','Pencil marks',171,90,44,71,19);
+        base('height','Pencil marks',171,90,30,71,19);
         base('key','An empty hook',286,96,62,60,19);
         base('blocks','Luna’s blocks',80,194,65,38,19);
         base('fruit','An orange in the garden',279,195,79,89,23);
@@ -27221,7 +27221,9 @@ window.FarmElsewhere=(()=>{
       elsewhen:['boone','Boone · Appalachian State','BOONE',47,207],
       edmonton:['ualberta','University of Alberta','CAB',350,153],
       santabarbara:['iv-street','Isla Vista','IV',377,207],
-      escondido:['cherokee-lane','Cherokee Lane','CHEROKEE',310,148]
+      // The painted sign needs its own patch of ground beside the tree.
+      // Overlapping the canopy makes tapping the lettering pick an orange.
+      escondido:['cherokee-lane','Cherokee Lane','CHEROKEE',207,183]
     };
     if(signs[id]){
       const [to,title,short,x,y]=signs[id],p=FarmPlacesArt.kit(floor);
@@ -27230,6 +27232,7 @@ window.FarmElsewhere=(()=>{
       p.box(x-r,y-22,2*r,14,'#236057','#362338','#ffcf71');
       p.text(x,y-18,short,'#fff0bc');
       door(to,title,to,'up',x,y,x-12,y+4,[x-r,y-23,r*2,26]);
+      targets.at(-1).post={x,y};
     }
     function paint(d,p,clock,now,sprites){
       d.drawImage(floor,0,0);
@@ -45131,6 +45134,7 @@ window.FarmJing=(()=>{
       blocks.push({key:'bell',x:157,y:109,w:90,h:16});
       Object.assign(targets.at(-1),{enter:pos===flat,to:flat,arrival:{x:202,y:148}});
       thing('bell-note','Jing Lin · Note by the door',247,125,32,58,0);
+      targets.at(-1).verb='Read note';
       thing('pear','The pear tree',69,127,78,95);
       thing('bench','The bench',85,208,94,36,17);
       thing('notice','Neighborhood notices',348,222,54,60);
@@ -94751,7 +94755,7 @@ window.FarmFlatWalk=(()=>{
         const {x,y}=S.xy(q);
         look('door-'+q,L.name(q)+' · '+L.light(q,t),x-11,y+8,44,69,
           {enter:true,to:L.floor(q),arrival:{x:x-11,y:y+24}});
-        look('note-'+q,L.name(q)+' · Visiting note',x+26,y+8,30,47);
+        look('note-'+q,L.name(q)+' · Visiting note',x+26,y+8,30,47,{verb:'Read note'});
       }
     }else{
       const {obj,win,shelf,sofa,plant}=B.layout(k);
@@ -130387,7 +130391,7 @@ window.FarmGame=(()=>{
   let playing=false,paused=false,last=0,frameRequest=0,clock=0,moving=false,lastPaint=0;
   let route=[],destination=null,replanAt=0,failedPlans=0,lastHint='',statusMessage='',statusUntil=0,gateUntil=0,previousWorld='';
   let padPointer=null,held=new Map(),actors=[],doors=[],signs=[],phone=null,exitPoint=null,near=null;
-  let moveX=0,moveY=0;
+  let moveX=0,moveY=0,pendingStep=null;
   let width=190,height=218,pixelScale=2,toolInset=0,resizeWatch,actorSprites=new Map(),terrain=new Map();
   let zoom=1,fit=1,zoomTimer;
   let currentHouse=null,bounds,blocks=[],solidColumns=new Map(),residentsByWing=[],returnSpot=null,selected=null;
@@ -130453,7 +130457,7 @@ window.FarmGame=(()=>{
     });
     pad.addEventListener('pointermove',steer);
     for(const event of ['pointerup','pointercancel']){
-      pad.addEventListener(event,e=>{if(e.pointerId===padPointer)releasePad();});
+      pad.addEventListener(event,e=>{if(e.pointerId===padPointer)releasePad(event==='pointerup');});
     }
     // Losing the touched child's implicit capture does not end capture on its parent.
     pad.addEventListener('lostpointercapture',e=>{if(e.target===pad&&e.pointerId===padPointer)releasePad();});
@@ -130504,9 +130508,9 @@ window.FarmGame=(()=>{
     return b;
   }
   function available(){return playing&&!paused&&!document.hidden&&!document.querySelector('dialog[open]');}
-  function releasePad(){
+  function releasePad(tapped=false){
     if(padPointer===null)return;
-    const pointer=padPointer;padPointer=null;end('p'+pointer);
+    const pointer=padPointer;padPointer=null;end('p'+pointer,tapped);
     if(ui.pad.hasPointerCapture(pointer))ui.pad.releasePointerCapture(pointer);
   }
   function steer(e){
@@ -130523,9 +130527,23 @@ window.FarmGame=(()=>{
     const old=held.get(key);
     if(!old||old[0]!==vx||old[1]!==vy)begin(key,[vx,vy]);
   }
-  function clearInput(){releasePad();held.clear();selected=null;route=[];destination=null;moving=false;player.walking=false;player.stride=0;updatePad();}
-  function begin(key,vector){FarmFollow.stop();if(key!=='edge')held.delete('edge');standUp();selected=null;held.delete(key);held.set(key,vector);route=[];destination=null;updatePad();}
-  function end(key){held.delete(key);updatePad();}
+  function clearInput(){pendingStep=null;releasePad();held.clear();selected=null;route=[];destination=null;moving=false;player.walking=false;player.stride=0;updatePad();}
+  function begin(key,vector){
+    FarmFollow.stop();if(key!=='edge')held.delete('edge');standUp();selected=null;
+    pendingStep=held.size?null:key;
+    held.delete(key);held.set(key,vector);route=[];destination=null;updatePad();
+  }
+  function end(key,tapped=false){
+    const vector=held.get(key);
+    held.delete(key);updatePad();
+    // A quick tap may start and finish between two frames, particularly
+    // on a slow tablet. Give it one small step. Never step on cancellation.
+    if(pendingStep!==key)return;
+    pendingStep=null;
+    if(tapped&&vector&&available()&&!FarmHands.busy){
+      logWalk(walk(...vector,2));updateNear();centerCamera();updateHud();paint();
+    }
+  }
   function updatePad(){
     // A newer opposing key wins on its axis until released.
     moveX=moveY=0;
@@ -130552,7 +130570,7 @@ window.FarmGame=(()=>{
       e.preventDefault();useA();
     }else if(e.key==='Escape'&&!e.repeat){e.preventDefault();back();}
   }
-  function keyup(e){if(keys[e.key])end(e.code||e.key);}
+  function keyup(e){if(keys[e.key])end(e.code||e.key,true);}
   function onVis(){clearInput();if(document.hidden){cancelAnimationFrame(frameRequest);frameRequest=0;}else{checkTime();schedule();}}
   function onBlur(){clearInput();}
   // A second finger must never set off a walk, knock on a door or tap a
@@ -130855,10 +130873,12 @@ window.FarmGame=(()=>{
       if(!solidColumns.has(n))solidColumns.set(n,[]);
       solidColumns.get(n).push(block);
     }
+    return block;
   }
   function addProp(key,x,y){
     const [dx,dy,w,h]=foundations[key];
-    addBlock(key,x+dx,y+dy,w,h);
+    const block=addBlock(key,x+dx,y+dy,w,h);
+    if(scene==='outside')block.yardId=(key==='pine'?'tree':key)+':'+x+':'+y;
   }
   function addWater(){
     // Scan the same outline used by the painter, leaving the curving banks walkable.
@@ -131697,7 +131717,7 @@ window.FarmGame=(()=>{
     if(hit)player.face=facing(hit.x-player.x,hit.y-player.y);
     const source=yardMap;
     FarmHands.start(k,player,clock,hit,()=>{
-      if(hit&&yardMap===source&&FarmYard.selected===k&&reachable(player,hit))FarmYard.use(hit);
+      if(hit&&yardMap===source&&FarmYard.selected===k&&reachable(player,hit))return FarmYard.use(hit);
     });
   }
   function useTool(){
@@ -131868,21 +131888,26 @@ window.FarmGame=(()=>{
     else if(sitting){name=sitting.kind==='meal'?'Tray':sitting.kind==='work'?'Laptop':sitting.kind==='swing'?'Hop off':area?.startsWith('parents')?'Stand':'Watch TV';hint='B to stand';}
     else if(selected){name='Walk to';hint=destinationName(selected);}
     else if(near){
-      name={seeds:'Collect',sign:'Read',door:'Enter',exit:'Leave',person:near.asleep?'Check on':near.species?'Greet':'Talk',phone:'Use phone',portal:'Go',meal:'Sit',work:'Plug in',swing:'Ride',look:near.enter?'Enter':near.abcTablet?'Play':near.id==='aquarium'?'Feed':near.id==='car'?'Lights':near.id==='scale'?'Step on':['fan','shower','jacuzzi'].includes(near.id)?'Switch':'Look',bed:'Get in'}[near.kind];
+      name=near.verb||(near.enter?'Enter':{seeds:'Collect',sign:'Read',door:'Enter',exit:'Leave',person:near.asleep?'Check on':near.species?'Greet':'Talk',phone:'Use phone',portal:'Go',meal:'Sit',work:'Plug in',swing:'Ride',look:near.abcTablet?'Play':near.id==='aquarium'?'Feed':near.id==='car'?'Lights':near.id==='scale'?'Step on':['fan','shower','jacuzzi'].includes(near.id)?'Switch':'Look',bed:'Get in'}[near.kind]);
+      if(near.kind==='yard')name=FarmYard.action(near);
       hint=destinationName(near);
     }
-    const label=hint?name+' · '+hint:name;
+    const label=hint?(hint.endsWith(name)?hint:name+' · '+hint):name;
     if(ui.action.getAttribute('aria-label')!==label){ui.action.setAttribute('aria-label',label);ui.action.title=label;}
-    const prompt=selected?'A  Walk':sitting?'A  '+name:near&&name?'A  '+name:'';
+    // Name the person in reach when two people are standing together.
+    // Keep the rest of the controller quiet until there is an action.
+    const action=near?.kind==='person'&&hint&&label.length<=22?label:name;
+    const prompt=selected?'A  Walk':sitting?'A  '+name:near&&action?'A  '+action:'';
     if(ui.prompt.textContent!==prompt)ui.prompt.textContent=prompt;
     const caption=statusMessage&&clock<statusUntil?statusMessage:selected?label:'';
     if(caption!==lastHint){ui.context.textContent=caption;ui.context.hidden=!caption;lastHint=caption;}
     window.FarmYard?.hud(scene,near);
   }
-  function groundClear(x,y,rx,ry){
+  function groundClear(x,y,rx,ry,ignoreYardId){
     if(x-rx<bounds.x||x+rx>bounds.x+bounds.w||y-ry<bounds.y||y+ry>bounds.y+bounds.h)return false;
     for(let n=Math.floor((x-rx)/64);n<=Math.floor((x+rx)/64);n++){
       for(const b of solidColumns.get(n)||[]){
+        if(ignoreYardId&&b.yardId===ignoreYardId)continue;
         if(x+rx>b.x&&x-rx<b.x+b.w&&y+ry>b.y&&y-ry<b.y+b.h)return false;
       }
     }
@@ -131947,9 +131972,11 @@ window.FarmGame=(()=>{
     const d=dist(from,to),radius=youngerSelf(to)?34:to.kind==='door'?23:to.kind==='exit'?13:to.id==='scale'?7:to.kind==='yard'?14:18;
     if(d>radius)return false;
     // A nearby character or doorway across a wall is still out of reach.
-    const n=Math.ceil(d/2);
+    // A tree's own trunk can be struck from either side. Keep every
+    // other obstruction in the sight line, and all of them when walking.
+    const ignore=to.kind==='yard'?to.id:null,n=Math.ceil(d/2);
     for(let i=1;i<n;i++){
-      if(!groundClear(from.x+(to.x-from.x)*i/n,from.y+(to.y-from.y)*i/n,0,0))return false;
+      if(!groundClear(from.x+(to.x-from.x)*i/n,from.y+(to.y-from.y)*i/n,0,0,ignore))return false;
     }
     return true;
   }
@@ -132079,6 +132106,7 @@ window.FarmGame=(()=>{
       window.FarmNocturne?.step?.(area,player,clock,time);
       if(area==='rabbit')FarmHearth.beat(localActors(),clock,player,time);
       const lead=FarmFollow.step();
+      pendingStep=null;
       const distance=held.size?walk(moveX,moveY,dt*speed):lead?trailStep(lead,dt):followRoute(dt*speed);
       if(held.has('edge')&&dt>0&&distance<.001)end('edge');
       animate(player,distance);moving=player.walking;
@@ -132579,7 +132607,9 @@ window.FarmGame=(()=>{
       d.drawImage(src,0,0,24,28,x-12,y-22,24,28);
       FarmJingArt.ornament(p,actor,x,y+6);return;
     }
+    const leaning=self&&FarmHands.busy&&FarmHands.lean(d,x,y,animTime);
     d.drawImage(src,x-12,y-31-jump,24,32);
+    if(leaning)d.restore();
     if(person.cane||person.appearance?.cane)FarmNeighborsArt.cane(p,actor,x,y,pose);
     if(person.counterName==='Jo'&&actor.face!=='up'){
       const dx=actor.face==='left'?-3:actor.face==='right'?3:0;
@@ -132725,7 +132755,7 @@ window.FarmGame=(()=>{
     const self=sitting?.asleep?{...player,id:model.profile.id,seat:1,asleep:true,role:'jason'}:player;
     sprites.push({y:player.y,draw:()=>{
       character(d,p,FarmYears.player(model.profile,area),self,true);
-      FarmHands.draw(p,self,clock);
+      FarmHands.draw(d,p,self,clock);
     }});
     window.FarmAlongRoad?.draw({area,map,sprites,d,p,character});
     sprites.sort((a,b)=>a.y-b.y);for(const s of sprites)s.draw();
@@ -132777,7 +132807,8 @@ window.FarmGame=(()=>{
     }
     const marker=selected||near;
     if(!sitting&&marker&&marker.kind!=='exit'){
-      const x=Math.round(marker.x),top=marker.abcTablet?marker.hitbox.y-7:Math.round(marker.y)-(marker.kind==='person'?(marker.species?22:35-headOffset(marker)):marker.kind==='door'?(marker.home?38:59):marker.kind==='phone'?30:19);
+      // A road sign can be several steps to the side of its walking point.
+      const x=Math.round(marker.post?.x??marker.x),top=marker.abcTablet||marker.post?marker.hitbox.y-7:Math.round(marker.y)-(marker.kind==='person'?(marker.species?22:35-headOffset(marker)):marker.kind==='door'?(marker.home?38:59):marker.kind==='phone'?30:19);
       // Keep the prompt above the player's head when a sign is just behind them.
       const feet=Math.round(player.y);
       const y=Math.abs(x-player.x)<16&&top<=feet&&top+5>=feet-31?feet-38:top;
@@ -146467,7 +146498,7 @@ window.FarmIV=(()=>{
     function look(id,label,x,y,w,h,depth=12){
       const left=x-w/2;
       if(depth)blocks.push({key:id,x:left,y:y-depth,w,h:depth});
-      const door=id==='bell'?{enter:!FarmIVHistory.blocked('iv-hive',t),to:'iv-hive',arrival:{x,y:y+20}}:{};
+      const door=id==='bell'?{enter:!FarmIVHistory.blocked('iv-hive',t),to:'iv-hive',arrival:{x,y:y+20}}:id==='bell-note'?{verb:'Read note'}:{};
       targets.push({kind:'look',iv:true,id,label,x,y:y+6,hitbox:{x:left,y:y-h,w,h:h+2},...door});
     }
     function gate(id,label,to,x,y,dir='down',distance=30){
@@ -148998,16 +149029,68 @@ window.FarmHands=(()=>{
     const m=motion;if(!m)return;
     const f=(clock-m.start)/m.duration;
     if(f>=m.impact&&m.run){
-      const run=m.run;m.run=null;run();
+      const run=m.run;m.run=null;m.landed=run()===true;
     }
     if(f>=1)motion=null;
   }
-  function draw(p,who,clock){
+  const heads={};
+  function pose(m,f){
+    const swing=Math.min(1,f/m.impact),pull=Math.max(0,(f-m.impact)/(1-m.impact));
+    const lift=Math.min(1,swing/.42),fall=Math.max(0,(swing-.42)/.58)**1.65;
+    return {pull,lift,fall,weight:fall*(1-pull),raise:lift*(1-fall)};
+  }
+  // Give the blow some weight, pivoting about the feet without moving
+  // the walking or collision point. Respect a request for less motion.
+  function lean(d,x,y,clock){
+    const m=motion;
+    if(still.matches||!m||m.k!=='axe'&&m.k!=='pick')return false;
+    const {weight,raise}=pose(m,(clock-m.start)/m.duration);
+    const side=m.face==='left'?-1:m.face==='right'?1:0;
+    const dx=side*Math.round(2*weight-raise),dy=Math.round(2*weight-raise);
+    d.save();d.translate(x,y);d.transform(1,0,-dx/31,1-dy/31,0,0);d.translate(-x,-y);
+    return true;
+  }
+  // Swing the actual tool from the belt. The two blades have different
+  // contact points measured from the grip at pixel (5,18) in the stamp.
+  function strike(d,p,m,x,y,f){
+    const axe=m.k==='axe',up=m.face==='up',down=m.face==='down';
+    const sign=m.face==='left'||(up||down)&&m.hit?.x<x?-1:1;
+    const X=m.hit?.x??x+(up||down?0:sign*16),Y=(m.hit?.y??y+(up?-14:down?14:0))-6;
+    const {pull,lift,fall,weight,raise}=pose(m,f);
+    const hx=x+sign*(6+Math.round(2*raise-(down?2:0)*weight)),hy=y-12-Math.round(6*raise)+Math.round((down?4:2)*weight);
+    const dx=sign*(X-hx),dy=Y-hy;
+    const reach=up?Math.atan2(Math.min(-4,dy),dx):Math.atan2(dy,down?dx:Math.max(4,dx));
+    const wind=up?.12-.52*lift:-.22-.90*lift;
+    const angle=wind+(reach-wind)*fall+(up?1:-1)*pull*.92;
+    const radius=axe?14:17;
+    const scale=.95+weight*(Math.max(.65,Math.min(1.15,Math.hypot(dx,dy)/radius))-.95);
+    heads[m.k]??=FarmYardArt.icon(m.k);
+    d.save();d.translate(hx,hy);d.scale(sign,1);d.rotate(angle);
+    d.scale(scale,up?-scale:scale);d.rotate(axe?.18:-.16);
+    d.drawImage(heads[m.k],-5,-18);d.restore();
+    p.rect(hx-2,hy-2,5,5,'#392636');p.rect(hx-1,hy-1,3,3,'#e9a465');p.rect(hx-1,hy-1,2,1,'#ffda90');
+    if(!m.landed||still.matches)return;
+    // A short glint and chips at the cut, only after the harvest succeeds.
+    const cx=Math.round(X),cy=Math.round(Y);
+    if(pull<.35){
+      const r=Math.round(5-9*pull);
+      p.rect(cx-r,cy,2*r+1,1,'#fffce0');p.rect(cx,cy-r,1,2*r+1,'#fffce0');
+    }
+    for(let i=0;i<6;i++){
+      const u=cx+Math.round((i%2?1:-1)*(4+i*2)*pull);
+      const v=cy+Math.round((5+i%3)*pull-(8+i*1.6)*4*pull*(1-pull));
+      const size=pull<.7?2:1;
+      p.rect(u,v,size+(axe?1:0),size,axe?'#834228':'#515375');
+      p.rect(u,v,size,1,axe?'#ffcc75':'#e1f5fc');
+    }
+  }
+  function draw(d,p,who,clock){
     const m=motion;if(!m)return;
     const {rect:r}=p,ink='#3c2733',wood='#cc7034',brass='#ffd77a',steel='#acc8dc';
     const f=Math.min(1,(clock-m.start)/m.duration),sign=m.face==='left'?-1:1;
     const dy=m.face==='up'?-1:m.face==='down'?1:0;
     const x=Math.round(who.x),y=Math.round(who.y);
+    if(m.k==='axe'||m.k==='pick')return strike(d,p,m,x,y,f);
     const u=Math.min(1,f/m.impact),wind=Math.sin(Math.PI*u);
     const ease=u*u*(3-2*u),pull=Math.max(0,(f-m.impact)/(1-m.impact));
     const handX=x+sign*(dy?4:6),handY=y-12-Math.round(5*wind)-Math.round(3*pull);
@@ -149041,21 +149124,14 @@ window.FarmHands=(()=>{
       if(k==='line')line(tx,ty,X,Y,'#fcffe0');
       else{
         const edge=(a,b,c,n)=>dot(tx+dx*a-dz*sign*b,ty+dz*a+dx*sign*b,c,n);
-        for(let i=-1;i<=1;i+=2)for(let j=0;j<8;j++){
-          const b=k==='axe'?Math.max(-2,i*j):i*j;
-          const a=k==='pick'?-b*b/13:sweep?2-b*b/12:0;
-          edge(a,b,ink,k==='axe'?6:4);
-        }
-        for(let i=-7;i<=7;i++){
-          if(k==='axe'&&i< -2)continue;
-          edge(k==='pick'?-i*i/13:sweep?2-i*i/12:0,i,i===7?'#fffde4':steel,k==='axe'?4:2);
-        }
+        for(let i=-7;i<=7;i++)edge(2-i*i/12,i,ink,4);
+        for(let i=-7;i<=7;i++)edge(2-i*i/12,i,i===7?'#fffde4':steel,2);
       }
     }
     dot(handX,handY,ink,5);dot(handX,handY,'#efad70',3);
-    if(m.hit&&pull>0&&['axe','pick','sickle'].includes(k)){
+    if(m.landed&&pull>0&&k==='sickle'&&!still.matches){
       for(let i=0;i<7;i++)dot(X+Math.sin(i*5)*pull*14,Y-3-12*Math.sin(pull*Math.PI)+i%3,
-        [brass,'#fff8cf',k==='pick'?steel:'#9ad453'][i%3],pull<.64?2:1);
+        [brass,'#fff8cf','#9ad453'][i%3],pull<.64?2:1);
     }
   }
   const still=matchMedia('(prefers-reduced-motion: reduce)');
@@ -149073,7 +149149,7 @@ window.FarmHands=(()=>{
       p.rect(xx-2,yy,5,1,'#ffce5f');p.rect(xx,yy-2,1,5,'#ffffcd');
     }
   }
-  return {start,advance,draw,physical,seedBag,get busy(){return !!motion;},cancel(){motion=null;}};
+  return {start,advance,draw,lean,physical,seedBag,get busy(){return !!motion;},cancel(){motion=null;}};
 })();
 
 ;
@@ -149809,7 +149885,9 @@ window.FarmYard=(()=>{
     }
     if(!cycle&&tool==='pack')return pack();
     if(!cycle&&tool==='card'&&selected===tool)return FarmCards.book();
-    if(!cycle&&tool==='phone'&&selected===tool)return FarmLife.open('phone');
+    // The phone tile is a shortcut, like the backpack. Cycling to it
+    // still puts it in hand for Y without interrupting the game.
+    if(!cycle&&tool==='phone')return FarmLife.open('phone');
     selected=tool;reveal();
     update();say(tools[selected][0]+' · '+tools[selected][1]);
   }
@@ -149846,7 +149924,7 @@ window.FarmYard=(()=>{
       }
       if(!visible||!FarmGame.isOpen()||modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
       const tool=e.key.toLowerCase()==='g'?'glasses':['axe','pick','can','sickle','line','seeds','pack','card','phone'][Number(e.key)-1];
-      if(tool){e.preventDefault();choose(tool);}
+      if(tool){e.preventDefault();choose(tool,tool==='phone'&&selected!=='phone');}
     });
     setInterval(()=>{
       if(!visible||!FarmGame.isOpen()||document.hidden||modal.open)return;
@@ -149957,7 +150035,7 @@ window.FarmYard=(()=>{
     root.querySelector('.yard-counts').before(FarmKit.purchases(pack));
   }
   function help(){
-    scene('Outside the house','ZL and ZR change tools. Face a spot and press Y or C. Or tap a tool, then tap your target. Choose the phone to open it with Y again.',[
+    scene('Outside the house','Tap a tool, then tap where you want to use it. Or switch tools with ZL and ZR, face your target and press Y or C. Tap the phone anytime to open it.',[
       ['Plant something',()=>scene('A handful of seeds','Walk over a bag dropped by the black cloud. Pick Seeds at an empty bed, then water once. Sprouts take 15 seconds. Harvest with the sickle after a minute. Refill at the well or pond.',[['Back',help],away]),'plant'],
       ['Gather or fish',()=>scene('What you can keep','Use the axe on a tree, the pickaxe on stone, or the sickle on long grass. Cast at the pond and pull when the float dips. You can always stop for a rest.',[['Back',help],away]),'gather'],
       ['Back to the bag',pack,'pack']],'yard');
@@ -149988,10 +150066,17 @@ window.FarmYard=(()=>{
     }
     return {tree:'axe',grass:'sickle',rock:'pick',well:'can',pond:selected==='line'?'line':'can'}[t?.resource];
   }
+  function action(t){
+    if(t.resource==='bench')return visual(t).built?'Sit':'Build';
+    const tool=needs(t);
+    if(!tool||tool!==selected)return 'Check';
+    return {axe:'Chop',pick:'Break',seeds:'Plant',line:'Fish',
+      sickle:t.resource==='grass'?'Cut':'Harvest',can:t.resource==='soil'?'Water':'Refill'}[tool];
+  }
   function use(t){
     if(!visible||FarmLife.visiting||!t||visual(t).removed)return;
     const tool=needs(t);
-    if(tool&&tool!==selected)return say(tools[tool][0]+' · '+tools[tool][1]);
+    if(tool&&tool!==selected)return say('Choose '+tools[tool][0]+', then tap again.');
     const q=read(),v=visual(t),id=t.id,start=window.FarmSharedYard?.begin(id);
     switch(t.resource){
       case 'tree':case 'rock':case 'grass':{
@@ -150073,7 +150158,7 @@ window.FarmYard=(()=>{
       }
     }
   }
-  return {mount,pour,use,hud,preference,refresh,visual,pack,snack,cycle,needs,choose,addSeeds,
+  return {mount,pour,use,hud,preference,refresh,visual,pack,snack,cycle,needs,action,choose,addSeeds,
     get selected(){return selected;},get glasses(){return glasses&&!FarmLife.visiting;}};
 })();
 
@@ -150410,18 +150495,30 @@ const Homestead = (() => {
     + (caption ? '<small>' + esc(caption) + '</small>' : '') + '</span><b aria-hidden="true">›</b></button>';
 
   function controls() {
-    const rows = [
-      ['D-pad','Hold between two arrows to walk diagonally. Slide to turn, or tap a spot on the farm.'],
-      ['A','Talk, enter or use what’s nearby.'],
-      ['B','Stop walking, get up or go back.'],
-      ['Clock','Tap the time to wait, walk to a door or read the game’s bedtime notes. Follow the lane east to town.'],
-      ['X','See the homes on your farm.'],
-      ['Y / C','Use the selected tool. Start with the phone. Select the card and approach someone to trade contacts.'],
-      ['ZL / ZR','Change tools. Use [ and ] or the mouse wheel on a computer. Tab cycles destinations.'],
-      ['Start','Open settings.']
-    ];
-    showModal('Farm controls','farm-controls','<dl class="farm-controls-guide">'+rows.map(
-      ([key,description])=>'<dt>'+key+'</dt><dd>'+description+'</dd>').join('')+'</dl>',closeModal);
+    const guest=FarmLife.visiting, clock=guest||FarmLife.profile?.story||FarmLife.profile?.invited;
+    const row = (key,word,description) =>
+      '<div><dt><b>'+key+'</b></dt><dd><strong>'+word+'</strong>'+description+'</dd></div>';
+    const card = [
+      row('✚','Walk','Tap the ground or hold an arrow. Slide to turn.'),
+      row('A','Talk or enter','Tap a person or a door. Or stand close and press A.'),
+      row('B','Go back','Stop walking or leave a room.'),
+      guest ? row('Y','Clock','See who’s around.') :
+        row('Y','Use a tool','Tap a tool on your belt. Face what you want to use it on and press Y.')
+    ].join('');
+    const more = [
+      !guest && row('ZL ZR','Switch tools','Move along the belt. Tap the phone to open your apps.'),
+      row('X',clock?'Clock':'Homes',clock?'See the time and nearby places.':'See who lives where.'),
+      row('Start','Settings','Change the sound, text speed or controls.'),
+      row('Select','Help','Open this guide again.'),
+      row('−','Zoom out','Tap the magnifying glass to see more. Tap again for 100%.')
+    ].filter(Boolean).join('');
+    showModal('Farm controls','farm-controls',
+      '<dl class="farm-controls-guide">'+card+'</dl>'+
+      '<details><summary>More buttons</summary><dl class="farm-controls-guide">'+more+'</dl></details>'+
+      '<details><summary>Keyboard</summary><p>Walk with the arrows or W A S D. Press Enter to talk or go inside. Press Esc to go back.</p>'+
+      (guest?'':'<p>Use [ and ] to pick a tool and Y to use it. Press Tab to pick a nearby target.</p>')+
+      '<p>Zoom with − and +. Press 0 to return to 100%.</p></details>'+
+      '<button type="button" class="btn green" data-act="close-modal">Back to the game</button>',closeModal);
   }
 
   function directory() {
@@ -151250,7 +151347,8 @@ window.FarmKit=(()=>{
   }
   function settings(panel,t){
     if(!FarmLife.visiting)postcard(panel,t);
-    if(!window.FarmNameless?.active)panel.append(action('Message history',()=>FarmMail.open(),'mail','mail'));
+    actions(panel,action('Controls',()=>Homestead.controls(),'guide','pad'),
+      !window.FarmNameless?.active&&action('Message history',()=>FarmMail.open(),'mail','mail'));
     switcher(panel,'text','Dialogue speed','speech',['slow','quick','instant']);
     switcher(panel,'belt','Tool belt size','belt',choices.belt);
     switcher(panel,'glasses','They Live glasses','glasses',choices.glasses);
@@ -151285,8 +151383,9 @@ window.FarmKit=(()=>{
     postcard(panel,t,true);
     actions(panel,action('My profile',()=>FarmAdmin.open('profile'),'profile','stamp'),
       action('Change player',()=>FarmKin.menu(),'switch','family'));
-    panel.append(action('My family book',()=>FarmKin.book(),'people','journal'),
-      action('Manage players',()=>FarmFamilyKeys.open(),'family-keys','key'),
+    panel.append(action('Invite someone',()=>FarmInvites.picker(),'invite','mail'),
+      action('My family book',()=>FarmKin.book(),'people','journal'));
+    actions(panel,action('Manage players',()=>FarmFamilyKeys.open(),'family-keys','key'),
       action('Play together',()=>FarmTogether.menu(),'porch','star'));
   }
   function audio(panel){
@@ -157531,7 +157630,7 @@ window.FarmTowns=(()=>{
       const tab=abbr.length===1?6:8;
       box(sx-tab,top-9,2*tab+1,10,navy,shade,'#73bcaa');text(sx,top-6,abbr,'#ffdf81');
       signposts.push({x:sx,y:top+5,id,half});
-      targets.push({kind:'portal',townLink:true,next:to.id,id,label:abbr+' · Walk to '+to.name,
+      targets.push({kind:'portal',townLink:true,next:to.id,id,label:abbr+' · Walk to '+to.name,verb:'Walk to '+to.name,
         dir:dx?(dx>0?'right':'left'):dy>0?'down':'up',x,y,post:{x:sx,y:foot},
         hitbox:{x:sx-half,y:top-9,w:half*2+1,h:height+15},arrival:spawn});
     }
@@ -159807,10 +159906,10 @@ window.FarmKin=(()=>{
       ['Family book',book,'kin-home']
     ],'porch');
   }
-  function create(invite=false){
+  function create(invite=false,initialName=''){
     const root=show('Someone new','<div class="kin-form"><label>First name<input maxlength="45" autocomplete="off" data-kin-name></label>'+
-      '<label>Relation<input maxlength="44" placeholder="Friend, cousin…" data-kin-relation></label>'+
-      '<label>Greeting<input maxlength="56" data-kin-greeting></label>'+
+      '<label>Relation (optional)<input maxlength="44" placeholder="Friend, cousin…" data-kin-relation></label>'+
+      '<label>Greeting (optional)<input maxlength="56" placeholder="What do they say?" data-kin-greeting></label>'+
       '<label>Portrait<select data-kin-sex><option>Female</option><option>Male</option></select></label><small role="status"></small></div>',[
         [invite?'Create and invite':'Add to family',()=>{
           const field=k=>clean(root.querySelector('[data-kin-'+k+']').value),name=field('name');
@@ -159820,6 +159919,8 @@ window.FarmKin=(()=>{
           append({id:'kin-'+Date.now().toString(36),name,created:true,relation:field('relation'),greeting:field('greeting'),sex:field('sex')},invite);
         },'kin-save'],['Back',invite?()=>FarmInvites.picker():book,'kin-back']
       ],'porch');
+    const field=root.querySelector('[data-kin-name]');
+    field.value=initialName.slice(0,field.maxLength);
   }
   function append(c,invite=false){
     if(extra().length>=150)return toast('The family book is full.');
@@ -161371,11 +161472,12 @@ window.FarmTrust=(()=>{
   }
   function paste(initial=''){
     const first=!FarmFamilyKeys.authorized();
-    const root=sheet('Enter code',(first?text('Ancestral is invite only.'):'')+
-      '<textarea class="porch-box invite-entry" rows="1" inputmode="numeric" autocomplete="off" autocapitalize="off" enterkeyhint="go" spellcheck="false" placeholder="6-digit code" aria-label="Invitation or reply"></textarea>'+
-      fine('You can also paste an invitation link or reply.'),[
+    const root=sheet('Enter code',(first?text('Ask a player for a code from Phone → Invite.'):'')+
+      '<textarea class="porch-box invite-entry" rows="1" inputmode="numeric" autocomplete="off" autocapitalize="off" enterkeyhint="go" spellcheck="false" placeholder="6-digit code" aria-label="Invitation or reply" aria-describedby="invite-help"></textarea>'+
+      '<small id="invite-help" class="life-note">'+(first?'Or paste your invite link.':'Or paste an invite link or reply.')+'</small>',[
         ['Continue',submit,'keys-read'],
-        first?(localStorage.getItem(slot)&&['Check my key',()=>FarmFamilyKeys.open(),'keys-retry']):back]);
+        first?(localStorage.getItem(slot)&&['Check my key',()=>FarmFamilyKeys.open(),'keys-retry']):
+          ['Back to Invite',()=>FarmInvites.picker(),'keys-back']]);
     const field=root.querySelector('textarea'),hint=root.querySelector('.porch-hint');
     if(first)modal.querySelector('.close').hidden=true;
     function digits(){
@@ -161395,6 +161497,10 @@ window.FarmTrust=(()=>{
           hint.textContent='';
           const corrected=digits();
           if(corrected&&corrected!==code)submit();
+        }else if(document.activeElement===field&&hint.textContent){
+          // Let the next digit replace the rejected code, without stealing
+          // focus from a player who already dismissed the keyboard.
+          field.select();
         }
         return;
       }
@@ -161695,17 +161801,19 @@ window.FarmJoin=(()=>{
   function display(root,c){
     const box=root.querySelector('.join-offer');
     box.innerHTML='<div class="join-grid"><canvas aria-label="Scan to join"></canvas><div><strong data-walk-code>'+
-      c.code.slice(0,3)+' '+c.code.slice(3)+'</strong>'+fine('Scan or enter this code')+
+      c.code.slice(0,3)+' '+c.code.slice(3)+'</strong>'+
       '<small class="life-note" data-minutes></small></div></div>'+
-      '<p>Send the link, or get the app at <b>ld0.org/ancestral/download</b> and enter the code.</p><div class="join-actions"></div>';
+      '<p>On their device, scan with the camera or enter these digits in Ancestral.</p><div class="join-actions"></div>';
     FarmInviteQR.draw(box.querySelector('canvas'),c.code);
     actions([['Share invite',()=>share(c),'join-share'],['Copy link',()=>copy(c),'join-copy']],box.querySelector('.join-actions'));
-    actions([['Cancel invitation',()=>cancel(c),'join-cancel']],root.querySelector('.invite-modes')||box);
+    const more=root.querySelector('.invite-modes')||box;
+    more.insertAdjacentHTML('beforeend',fine('Get Ancestral at ld0.org/ancestral/download'));
+    actions([['Cancel invitation',()=>cancel(c),'join-cancel']],more);
     function clock(){
       if(!isShowing(root))return;
       const ms=c.until-Date.now();
       if(ms<=0){localStorage.removeItem(pending);return sheet('Code expired',text('Get a new code for '+c.name+'.'),[back]);}
-      box.querySelector('[data-minutes]').textContent=Math.ceil(ms/60000)+' min left'+(c.longLink?' · Link lasts 1 day':'');
+      box.querySelector('[data-minutes]').textContent='Code lasts '+Math.ceil(ms/60000)+' min'+(c.longLink?'\nLink lasts 1 day':'');
       setTimeout(clock,Math.min(ms,15000));
     }
     clock();wait(root,c);
@@ -161802,9 +161910,17 @@ window.FarmJoin=(()=>{
       if(modal.open)closeModal();
       resume();return true;
     }
-    const page=sheet('Joining…',text('Opening your world…'),[
-      ['Try again',()=>redeem(claim),'join-retry'],['Enter code',()=>FarmTrust.paste(),'join-enter']]);
-    act(page,()=>join(claim));
+    const page=sheet('Joining…','',[]);
+    act(page,async()=>{
+      try{await join(claim);}
+      catch(e){
+        if(!isShowing(page))return;
+        const failed=sheet('Can’t join yet','',[
+          ![409,410].includes(e.code)&&['Try again',()=>redeem(claim),'join-retry'],
+          ['Enter code',()=>FarmTrust.paste(),'join-enter']]);
+        failed.querySelector('.porch-hint').textContent=e.message||'Please try again.';
+      }
+    });
     return true;
   }
   function pendingAction(){
@@ -161874,9 +161990,9 @@ window.FarmInvites=(()=>{
     if(FarmLife.visiting)return;
     const root=sheet('Invite someone',
       '<div class="invite-picker"><div class="invite-cast"></div><div class="invite-receive"></div>'+
-      '<input type="search" autocomplete="off" aria-label="Find a character" placeholder="Find a character">'+
+      '<input type="search" autocomplete="off" enterkeyhint="search" aria-label="Find a character" placeholder="Find a character">'+
       '<div class="invite-list"></div></div>',[
-        ['Create character',()=>FarmKin.create(true),'invite-new'],
+        ['Create character',()=>FarmKin.create(true,list.childElementCount?'':input.value.trim()),'invite-new'],
         ['Manage players',()=>FarmJoin.manage(),'invite-manage']]);
     actions([FarmJoin.pendingAction(),['Enter code',()=>FarmTrust.paste(),'invite-receive']],root.querySelector('.invite-receive'));
     const cast=root.querySelector('.invite-cast'),list=root.querySelector('.invite-list');
@@ -161887,13 +162003,17 @@ window.FarmInvites=(()=>{
       b.dataset.choice='invite-'+key;b.setAttribute('aria-label','Invite '+name);
       b.innerHTML=face;b.append(document.createTextNode(name));b.onclick=fn;return b;
     }
-    for(const k of roles)cast.append(button(k,FarmLife.names[k],playerFace(k),()=>select(k,null,ready)));
+    const favorites=roles.map(k=>button(k,FarmLife.names[k],playerFace(k),()=>select(k,null,ready)));
     function filter(){
       const q=normalize(input.value);
-      for(const b of cast.children)b.hidden=!normalize(b.textContent).startsWith(q);
-      cast.hidden=![...cast.children].some(b=>!b.hidden);
+      // Put every match below the search field, including the family shortcuts.
+      // On a phone the keyboard can otherwise hide half the choices.
+      cast.hidden=!!q;
+      root.querySelector('.invite-receive').hidden=!!q;
+      cast.replaceChildren();list.replaceChildren();list.scrollTop=0;
+      if(q)list.append(...favorites.filter(b=>normalize(b.textContent).startsWith(q)));
+      else cast.append(...favorites);
       const matches=others.filter(([,p])=>normalize(p.name).startsWith(q));
-      list.replaceChildren();list.scrollTop=0;
       let offset=0;
       function more(){
         for(const [key,c] of matches.slice(offset,offset+24)){
@@ -161907,13 +162027,17 @@ window.FarmInvites=(()=>{
         }
       }
       more();
-      if(!matches.length&&cast.hidden)list.textContent='Create a character to invite someone new.';
+      if(!list.childElementCount)list.textContent='No match. Create a character to invite someone new.';
     }
     input.oninput=filter;
     input.onkeydown=e=>{
-      if(e.key==='Enter'&&normalize(input.value)){
+      const q=normalize(input.value);
+      if(e.key==='Enter'&&!e.isComposing&&q){
         e.preventDefault();
-        (cast.querySelector('button:not([hidden])')||list.querySelector('button'))?.click();
+        const people=[...list.querySelectorAll('button[data-choice]')];
+        const match=people.length===1?people[0]:people.find(b=>normalize(b.textContent)===q);
+        if(match)match.click();
+        else input.blur();
       }
     };
     filter();
@@ -165294,10 +165418,11 @@ window.FarmLondon=(()=>{
         for(const dx of id==='city'?[0,-23,23]:[0]){
           const half=id==='city'?12:18;
           const side=dx<0?'-left':dx>0?'-right':'';
-          targets.push({kind:'portal',id:'door-'+id+side,label:'Enter '+name,to,
+          targets.push({kind:'portal',id:'door-'+id+side,label:name,enter:true,to,
             x:u+dx,y:y+17,dir:'up',arrival:{x:u,y:y+29},hitbox:{x:u+dx-half,y:y-34,w:2*half,h:44}});
         }
         stop(id,name+' · Notice',paper,y+17,paper-12,y-28,25,34);
+        targets.at(-1).verb='Read notice';
       }else stop(id,name,x,y+11,x-76,y-109,152,118);
       if(s.station)stop('tube-'+id,'Tube · '+s.station,x-68,y+32,x-87,y-4,38,42);
       if(bankIds.includes(id))stop('atm-'+id,'Bank Machine™',x+68,y+32,x+45,y-18,46,55);
