@@ -1,6 +1,6 @@
 // An invitation travels only in the fragment. Never forward a ticket in a
 // query string, report it to analytics or consume it on an SMS preview fetch.
-const android = '/yhwh/android/mobile/';
+const android = '/yhwh/android/ancestral/';
 const apple = '/yhwh/ios/';
 const browser = '/yhwh/ios/ancestral/';
 const focus = '?ancestral-invite=1';
@@ -71,7 +71,7 @@ ${ios?'<button class="btn" id="open">Copy and open installed app</button>':''}
 <small id="status" role="status"></small>
 <a class="btn" id="web" href="${browser}">Continue in browser</a>
 </div>
-<footer><a href="${ios?apple:android}">All ${device} apps</a></footer></main>
+<footer><a href="${ios?apple:'/yhwh/android/mobile/'}">All ${device} apps</a></footer></main>
 <script>
 'use strict';
 const el=id=>document.getElementById(id),hash=location.hash;

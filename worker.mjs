@@ -78,6 +78,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.hostname === home) {
+      // The Android catalog owns /yhwh/android/mobile/* on a separate Worker.
       const invite = invitation(request, url);
       if (invite) return invite;
       // Keep the installed game, invitation fragments and saved browser world on one origin.

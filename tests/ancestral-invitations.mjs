@@ -8,7 +8,7 @@ const invite='/ancestral/invite/',dest='?ancestral-invite=1';
 const get=(path,agent,env={})=>worker.fetch(new Request(home+path,{headers:{'User-Agent':agent}}),env);
 test('route by device on both hosts without adding ticket data to Location',async t=>{
   t.mock.method(globalThis,'fetch',r=>worker.fetch(r,{}));
-  for(const [ua,path] of [['Android 14','/yhwh/android/mobile/'+dest],['Silk/3.0','/yhwh/android/mobile/'+dest],
+  for(const [ua,path] of [['Android 14','/yhwh/android/ancestral/'+dest],['Silk/3.0','/yhwh/android/ancestral/'+dest],
       ['iPhone','/yhwh/ios/'+dest],['iPad','/yhwh/ios/'+dest],['Linux','/yhwh/ios/ancestral/'],['','/yhwh/ios/ancestral/']]){
     for(const origin of [home,ld]){
       const req=new Request(origin+invite+'?ignore=yes#story=mei',{headers:{'User-Agent':ua}});
@@ -22,7 +22,7 @@ test('route by device on both hosts without adding ticket data to Location',asyn
   assert.equal((await worker.fetch(new Request(home+invite,{method:'POST'}),{})).status,405);
 });
 test('only invitation visits get a focused listing and browser handoff',async()=>{
-  for(const [path,file] of [['/yhwh/android/mobile/','/yhwh/android/ancestral.apk'],['/yhwh/ios/','/yhwh/ios/family-install.js']]){
+  for(const [path,file] of [['/yhwh/android/ancestral/','/yhwh/android/ancestral.apk'],['/yhwh/ios/','/yhwh/ios/family-install.js']]){
     const env={ASSETS:{fetch:async()=>new Response('normal catalog')}};
     assert.equal(await (await get(path,'',env)).text(),'normal catalog');
     const r=await get(path+dest,'',env);
