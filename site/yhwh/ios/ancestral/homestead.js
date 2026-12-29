@@ -30060,7 +30060,7 @@ window.FarmDevices=(()=>{
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['Yahweh','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],inbox:['Inbox','#3b5786'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],record:['Record','#a43f4b'],
-    updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],keys:['Keys','#77568c'],
+    updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],keys:['Keys','#77568c'],invite:['Invite','#257763'],
     globe:['Globe','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
     contacts:['Contacts','#197961'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
     field:['Bag','#a66d38'],saves:['Saves','#58558c'],watch:['Clock','#834361'],
@@ -30079,6 +30079,7 @@ window.FarmDevices=(()=>{
   const icons={
     walkies:['..**....**..','..**....**..','..**....**..','..**....**..','..********..','.**********.','.**.****.**.','..***..***..','...******...'],
     updates:['.....**.....','.....**.....','..*..**..*..','..********..','...******...','....****....','*....**....*','*..........*','************'],
+    invite:['************','**........**','*.*......*.*','*..*....*..*','*...****...*','*..*....*..*','*.*......*.*','************'],
     keys:['..***.......','.**.**......','**...**.....','**...*******','.**.**..*.*.','..***...*.*.','...........*'],
     contacts:['************','*..........*','*.***.****.*','*.***......*','*.....***..*','*****......*','*****.****.*','*..........*','************'],
     voicemail:['.***....***.','*...*..*...*','*...*..*...*','*...*..*...*','.**********.','............','............','..********..'],
@@ -30222,7 +30223,7 @@ window.FarmDevices=(()=>{
   }
   function quick(root,ids){
     const actions={spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),inbox:()=>FarmMail.open(),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
-      yahweh:()=>FarmYahweh.open(),keys:()=>FarmFamilyKeys.open(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmPocket.messages,dates:FarmPocket.dates,contacts:FarmCards.book,voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
+      yahweh:()=>FarmYahweh.open(),keys:()=>FarmFamilyKeys.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmPocket.messages,dates:FarmPocket.dates,contacts:FarmCards.book,voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
@@ -30255,7 +30256,7 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
-    quick(root,['keys','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','familyBook','camera','record','videos','score','updates','notes','ideas','projects','inbox',
+    quick(root,['invite','keys','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','familyBook','camera','record','videos','score','updates','notes','ideas','projects','inbox',
       'dates','field',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
@@ -155906,7 +155907,7 @@ window.FarmTogether=(()=>{
   const post=window.PorchNative, handlers=new Map();
   let state=null, live=null, remote=null,entries=[],revision=-1, timer, running=false, last=0, next=0, failure=0, busy=false;
   let statusExpiry,lease=8000,dirty=false,sleeping=false,epoch=0,tick=0,tab=token(12);
-  let alertOn=false, screen='', panel=null, newInvite=null, ringKey=null, markedAt=-Infinity;
+  let alertOn=false, screen='', panel=null, ringKey=null, markedAt=-Infinity;
   const supportsPush=()=>location.protocol==='https:'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!post;
   const link=()=>FarmTrust.base+'#porch='+state.id+'.'+state.ticket+'.'+state.as+'.'+state.other;
   const prose=()=>title(state.other)+', come walk with me in Ancestral. Join my two-player story on your phone or computer. — '+title(state.as);
@@ -156028,6 +156029,7 @@ window.FarmTogether=(()=>{
     const before=state.stage, seq=revision, was=!!live;
     if(msg.as&&msg.other){state.as=msg.as;state.other=msg.other;}
     state.stage=msg.state;
+    if(msg.state!=='waiting'){delete state.code;delete state.codeUntil;}
     if(msg.check)state.check=msg.check;
     if(msg.state==='together'){
       FarmWorld.clock(msg.now);
@@ -156220,6 +156222,11 @@ window.FarmTogether=(()=>{
     last=heard;lease=live?.ms||0;
     menu();flush();
   }
+  function pendingInvite(){
+    if(!state||state.family||state.stage==='together')return null;
+    const label=state.expired?'Clear expired invitation':state.stage==='knocking'?'Compare both screens':'Show code for '+title(state.other);
+    return [label,menu,'invite-resume'];
+  }
   function menu(){
     if(state?.family){
       if(!familyActive())return familyLeave();
@@ -156238,7 +156245,7 @@ window.FarmTogether=(()=>{
     if(!state){
       return panelFor('start','Play together',text('Use Family keys for your own character. A two-player story shares a garden and leaves your accounts unchanged.'),[
         ['Family keys',()=>FarmFamilyKeys.open(),'keys-open','Play your assigned character'],
-        ['Invite someone',()=>FarmInvites.picker(),'porch-start','Choose a character'],['Use an invitation',()=>FarmTrust.paste(),'porch-paste']
+        ['Invite someone',()=>FarmInvites.picker(),'porch-start','Choose a character'],['Enter code or link',()=>FarmTrust.paste(),'porch-paste']
       ],false);
     }
     if(state.stage==='waiting')return offer();
@@ -156335,20 +156342,49 @@ window.FarmTogether=(()=>{
   function invite(as,other){
     const candidate={id:token(16),key:token(32),ticket:token(32),as,other,host:true,stage:'waiting'};
     act(async()=>{
-      const r=await api('invite',{as,other,ticket:candidate.ticket},candidate);
+      const r=await api('invite',{as,other,ticket:candidate.ticket,quick:true},candidate);
       if(r.state!=='waiting')throw Error('Choose a fresh key.');
-      state=candidate;save();offer();
+      state=candidate;saveCode(r);save();offer();
     });
+  }
+  function saveCode(msg){
+    if(typeof msg.code!=='string'||!/^\d{6}$/.test(msg.code)||!(msg.remainingMs>0))return false;
+    state.code=msg.code;
+    state.codeUntil=Date.now()+Math.min(600000,msg.remainingMs);
+    return true;
+  }
+  function showCode(root){
+    if(!visible()||root!==panel||screen!=='offer'||state?.stage!=='waiting')return;
+    const box=root.querySelector('.walk-invite'),ms=state.codeUntil-Date.now();
+    if(!state.code||!(ms>0)){
+      box.innerHTML=fine(state.code?'The code expired. The link still works.':'You can also invite with six digits.');
+      FarmPage.actions([['Get a new code',()=>act(async()=>{
+        const session=state;
+        const r=await api('walk-code',{position:null});
+        if(state!==session||session.stage!=='waiting')return;
+        if(!saveCode(r))throw Error('Couldn’t get a code. Try again or share the link.');
+        save();showCode(root);
+      }),'porch-renew']],box);
+      return;
+    }
+    const code=state.code,mins=Math.ceil(ms/60000);
+    box.innerHTML='<button type="button" data-walk-code aria-label="Copy code '+code+'">'+
+      code.slice(0,3)+' '+code.slice(3)+'</button>'+fine('Tap to copy · '+mins+' min left');
+    box.querySelector('button').onclick=()=>copy(code);
+    statusExpiry=setTimeout(()=>showCode(root),ms-(mins-1)*60000+10);
   }
   function offer(){
     const tablet=state.other==='luna';
     const message=()=>prose()+'\n'+FarmLunaTablet.instructions+(tablet?'\n'+FarmLunaTablet.code(panel):'');
-    panelFor('offer','Invite '+title(state.other),text('Send the invitation, then compare the six digits when they knock.')+fine('One use · open for 24 hours')+
+    const root=panelFor('offer','Invite '+title(state.other),'<div class="walk-invite"></div>'+
+      text('On the other device, tap Enter code or link. Type this code, then choose Play as '+title(state.other)+'.')+
+      fine('Or send a link. It lasts 24 hours.')+
       (tablet?FarmLunaTablet.sharing():''),[
       ['Send invitation',()=>share(message(),link()),'porch-share'],
       ['Copy invitation',()=>copy(message()+'\n'+link()),'porch-copy'],
       ['Cancel invitation',closeDoor,'porch-end']
     ]);
+    showCode(root);
   }
   async function copy(s){
     try{
@@ -156372,35 +156408,48 @@ window.FarmTogether=(()=>{
   function openInvitation(raw){
     const match=parse(FarmTrust.fragment(raw));
     if(!match||match[3]===match[4])return false;
-    read(match,FarmLunaTablet.record(raw)?.[1]);return true;
+    const [,id,ticket,other,as]=match;
+    read({id,ticket,other,as},FarmLunaTablet.record(raw)?.[1]);return true;
   }
-  function read(m,guardian){
+  async function previewCode(code,root){
+    if(FarmLife.visiting)throw Error('Finish your visit before pairing.');
+    if(state?.stage==='together')throw Error('You’re already paired. Open Play together to manage your current walk.');
+    if(state)return menu();
+    // A preview only needs a new device key. Never send a family key,
+    // guardian phone number or the player's position with a short code.
+    const key=token(32);
+    const {id,as,other}=await api('walk-preview',{code,position:null},{id:'0'.repeat(32),key});
+    if(!root.isConnected||!modal.open||root.querySelector('textarea').value.trim().normalize('NFKC').replace(/[\s-]/g,'')!==code)return;
+    if(!/^[a-f0-9]{32}$/.test(id)||!Object.hasOwn(names,as)||!Object.hasOwn(names,other)||as===other)
+      throw Error('Check the code and try again.');
+    read({id,code,key,other,as});
+  }
+  function read({id,ticket,other,as,code,key},guardian){
     if(FarmLife.visiting)return toast('Finish your visit before pairing.');
     if(state?.family)return menu();
     if(state){
-      if(m[1]===state.id)return menu();
+      if(id===state.id)return menu();
       return panelFor('conflict','One pair at a time',text('Put away your current keys before using another invitation.'),[row]);
     }
-    const [,id,ticket,other,as]=m;
     const tablet=as==='luna';
     const root=panelFor('read',title(other)+' invites you',text('Walk as '+title(as)+'. Tend one garden, leave letters and find each other on the map.')+
       (tablet?FarmLunaTablet.field:'')+fine('Your own farm will be here when you return.'),[
       ['Play as '+title(as),()=>act(async()=>{
         const number=tablet&&FarmLunaTablet.number(root);
-        const candidate={id,ticket,key:token(32),other,as,host:false,stage:'waiting'};
-        const msg=await api('knock',{ticket},candidate);
+        const candidate={id,key:key||token(32),other,as,host:false,stage:'waiting'};
+        const msg=await api('knock',code?{code,position:null}:{ticket},candidate);
         if(msg.as!==as||msg.other!==other)throw Error('The names on this invitation do not match.');
-        state=candidate;delete state.ticket;update(msg);
+        state=candidate;update(msg);
         if(tablet)FarmLunaTablet.store(number);
-      }),'porch-knock'],['Maybe later',closeModal,'porch-decline']
+      }),'porch-knock'],code&&['Enter another code',()=>FarmTrust.paste(),'porch-reenter'],['Maybe later',closeModal,'porch-decline']
     ],false);
     if(tablet)FarmLunaTablet.prefill(root,guardian);
   }
   function compare(){
     const host=state.host;
-    panelFor('compare','A knock at the door','<div class="porch-code">'+esc(state.check)+'</div>'+text(host?
-      'Check these digits with '+title(state.other)+' in person or over a call. Only open the door if they match.':
-      'Show these digits to '+title(state.other)+'. When they open the door, you’ll step inside.'),[
+    panelFor('compare','Compare both screens','<div class="porch-code">'+esc(state.check)+'</div>'+text(host?
+      'Check these new digits on '+title(state.other)+'’s screen. Only approve if they match.':
+      'Show these new digits to '+title(state.other)+'. You’ll join when they approve.'),[
       host&&['The digits match',()=>act(async()=>update(await api('accept',{check:state.check}))),'porch-accept'],
       ['Cancel invitation',closeDoor,'porch-end']
     ]);
@@ -156569,10 +156618,10 @@ window.FarmTogether=(()=>{
         if(paired()&&!hidden())FarmWorld.resume(state.id,state.as);
       }
     }
-    newInvite=parse(location.hash);
+    const newInvite=parse(location.hash);
     if(newInvite){
       try{history.replaceState(null,'',location.pathname+location.search);}catch{}
-      read(newInvite);
+      openInvitation(newInvite[0]);
     }
     if(location.hash==='#letters'&&paired()){history.replaceState(null,'',location.pathname);letters();}
     if(state&&!state.expired&&!state.paused)wake();
@@ -156588,7 +156637,7 @@ window.FarmTogether=(()=>{
     navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();letters();}});
   }
   window.addEventListener('load',boot,{once:true});
-  return {menu,openInvitation,inviteStory,members,pose,contact,motion,transport,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&(state.family?key!==state.as&&(key==='jason'||state.people.includes(key)):key===state.other)};
+  return {menu,pendingInvite,openInvitation,previewCode,inviteStory,members,pose,contact,motion,transport,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&(state.family?key!==state.as&&(key==='jason'||state.people.includes(key)):key===state.other)};
 })();
 
 ;
@@ -156658,7 +156707,7 @@ window.FarmKin=(()=>{
     tablet.setAttribute('aria-label','Play as Luna or use an invitation');
     tablet.onclick=()=>FarmLunaTablet.setup();first.append(tablet);
     const join=document.createElement('button');join.type='button';
-    join.dataset.choice='welcome-invite';join.textContent='Use an invitation';
+    join.dataset.choice='welcome-invite';join.textContent='Enter code or link';
     join.onclick=()=>FarmTrust.paste();first.append(join);
     stage.append(first);
     const dismiss=()=>{first.remove();stage.removeEventListener('pointerdown',outside,true);};
@@ -158122,7 +158171,7 @@ window.FarmTrust=(()=>{
   }
   function draft(row){
     const email=row.contact.includes('@');
-    const message='Ancestral · Invitation for '+row.name+'. Open this link or paste this message into Phone → Keys → Use an invitation. '+
+    const message='Ancestral · Invitation for '+row.name+'. Open this link or paste this message into Phone → Keys → Enter code or link. '+
       base+'#join='+row.ticket+'\nReply in this conversation to verify your address. Please don’t forward this invitation.';
     const page=sheet('Invite '+row.name,text('To '+row.contact)+fine('Review and send this invitation yourself. It expires '+new Date(row.until).toLocaleString()+'.')+
       '<textarea aria-label="Invitation text" readonly class="porch-box" rows="5"></textarea>',[
@@ -158257,9 +158306,27 @@ window.FarmTrust=(()=>{
       (pending||claimed)&&[claimed?'Revoke access':'Cancel invitation',change,'trust-change'],back]);
   }
   function paste(){
-    const root=sheet('Use an invitation',text('Paste the whole message, invitation link or reply here.')+
-      '<textarea class="porch-box" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Invitation or reply"></textarea>',[
-        ['Continue',()=>link(root.querySelector('textarea').value),'keys-read'],back]);
+    const root=sheet('Enter code or link',text('Type the six digits to walk together, or a name like LUNA to play solo.')+
+      '<textarea class="porch-box invite-entry" rows="1" autocomplete="off" autocapitalize="off" enterkeyhint="go" spellcheck="false" placeholder="Code or link" aria-label="Invitation or reply"></textarea>'+
+      fine('You can also paste a whole invitation or reply.'),[
+        ['Continue',submit,'keys-read'],back]);
+    const field=root.querySelector('textarea');
+    const hint=root.querySelector('.porch-hint');
+    function submit(){
+      if(root.hasAttribute('aria-busy'))return;
+      const raw=field.value.trim();
+      const code=raw.normalize('NFKC').replace(/[\s-]/g,'');
+      if(/^\d{6}$/.test(code))return act(root,()=>FarmTogether.previewCode(code,root));
+      if(/^(jason|mei|ramya|luna)$/i.test(raw))return link('#story='+raw.toLowerCase());
+      if(fragment(raw)||/^Ancestral (?:Luna|Story) v1\b/m.test(raw))return link(raw);
+      hint.textContent='Check the six digits, type LUNA, MEI, RAMYA or JASON, or paste the full link.';
+      field.focus();field.select();
+    }
+    field.onkeydown=e=>{
+      if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit();}
+    };
+    field.oninput=()=>{if(!root.hasAttribute('aria-busy'))hint.textContent='';};
+    field.focus();
   }
   function request(ticket){
     const root=sheet('Join Ancestral',text('Ask the person who invited you to link this installation.')+
@@ -158361,10 +158428,11 @@ window.FarmInvites=(()=>{
   function picker(info,ready=context(info)){
     if(FarmLife.visiting)return;
     const root=sheet('Invite someone',
-      '<div class="invite-picker"><div class="invite-cast"></div>'+
+      '<div class="invite-picker"><div class="invite-cast"></div><div class="invite-receive"></div>'+
       '<input type="search" autocomplete="off" aria-label="Find a character" placeholder="Find a character">'+
       '<div class="invite-list"></div></div>',[
         ['New person',()=>account(root,ready),'invite-new','Invite by email or phone'],back]);
+    actions([FarmTogether.pendingInvite(),['Enter code or link',FarmTrust.paste,'invite-receive']],root.querySelector('.invite-receive'));
     const cast=root.querySelector('.invite-cast'),list=root.querySelector('.invite-list');
     const input=root.querySelector('input'),others=roster();
     const roles=players.filter(k=>k!==host());
@@ -158425,8 +158493,8 @@ window.FarmInvites=(()=>{
       });
     }
     if(role)actions([
-      role!==host()&&['Walk together',()=>story(true),'invite-walk','Two players · Compare six digits'],
-      ['Offline invitation',()=>story(false),'invite-offline','Play as '+name+' on their own device']
+      role!==host()&&['Get invite code',()=>story(true),'invite-walk','Walk together · Code or link'],
+      ['Offline invitation',()=>story(false),'invite-offline','Solo code · '+role.toUpperCase()]
     ],modes);
     if(luna)FarmLunaTablet.prefill(root);
     if(!role)actions([['Invite to Ancestral',()=>account(root,ready,profile(person)),'invite-profile','Send a verified profile by email or phone']],modes);
@@ -158514,7 +158582,7 @@ window.FarmFamilyKeys=(()=>{
     box.className='tablet-keys';
     FarmPage.actions([
       ['Invite someone',()=>FarmInvites.picker(null,ready),'keys-invite-person'],
-      ['Use an invitation',paste,'keys-invite']
+      ['Enter code or link',paste,'keys-invite']
     ],box);
     root.querySelector('.life-actions').before(box);
   }
@@ -158540,7 +158608,7 @@ window.FarmFamilyKeys=(()=>{
     if(FarmLife.visiting)return;
     const ready=check().catch(()=>null);
     if(['mei','ramya','luna','jason'].includes(pick))return FarmInvites.select(pick,null,ready);
-    const start=sheet('My keys',fine('Invite someone to play or use a message from a friend.'),[
+    const start=sheet('My keys',fine('Play together with a code or link.'),[
       FarmLife.profile?.invited&&previous,
       ['Check my key',()=>open(),'keys-retry'],['Organizer setup',setup,'keys-setup']]);
     shortcuts(start,ready);
@@ -158613,11 +158681,11 @@ window.FarmLunaTablet=(()=>{
   const face=()=>'<div class="porch-pair">'+portrait('luna')+'</div>';
   function setup(value=''){
     if(FarmLife.visiting||FarmTogether.active())return toast('Finish the current visit before changing players.');
-    const root=sheet('Luna’s tablet',face()+field+fine('Play offline with a separate story on this tablet, or paste an invitation to walk together.'),[
+    const root=sheet('Luna’s tablet',face()+fine('Play offline or enter a code to walk together.')+field,[
       ['Play as Luna',()=>act(root,()=>{
         store(number(root));FarmKin.start('luna');
       }),'luna-play','ABC House · No sign-in needed'],
-      ['Use an invitation',paste,'luna-paste','Paste the whole message'],
+      ['Enter code or link',paste,'luna-paste','Join a walk or play offline'],
       ['Save contact only',()=>act(root,()=>{
         const guardian=number(root);
         if(!guardian)throw Error('Enter a guardian’s phone number first.');
@@ -158645,10 +158713,10 @@ window.FarmLunaTablet=(()=>{
   const sharing=()=>contact()?'<label class="trust-check"><input type="checkbox" data-share-guardian>'+
     'Include the guardian’s number ending in '+contact().slice(-4)+' in this private message. Only send to a trusted tablet.</label>':'';
   const code=root=>line+(root.querySelector('[data-share-guardian]')?.checked&&contact()?' '+contact():'');
-  const instructions='In Ancestral, tap Use an invitation on the first screen or under Phone → Keys. Paste this whole message.';
+  const instructions='In Ancestral, tap Enter code or link on the first screen or under Phone → Keys. Paste this whole message.';
   function offline(role){
     const name=FarmLife.names[role],luna=role==='luna';
-    const root=sheet('Invite '+name,text('Play offline as '+name+'. No sign-in needed.')+(luna?sharing():'')+
+    const root=sheet('Invite '+name,'<div class="story-code">'+role.toUpperCase()+'</div>'+text('On the other device, tap Enter code or link and type '+role.toUpperCase()+' to play solo.')+fine('You can also share the invitation below.')+(luna?sharing():'')+
       '<textarea class="porch-box" readonly aria-label="Story invitation" rows="4"></textarea>',[
       (window.PorchNative?.share||navigator.share)&&['Share invitation',()=>{
         if(window.PorchNative?.share)PorchNative.share(field.value);
