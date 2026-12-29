@@ -33661,8 +33661,11 @@ window.FarmDevices=(()=>{
     if(!apps)return;
     apps.querySelector('.pocket-dock').scrollTop=top;
     const icon=[...apps.querySelectorAll('[data-app]')].find(b=>b.dataset.app===id);
-    icon?.focus({preventScroll:true});
-    icon?.scrollIntoView({block:'nearest'});
+    if(!icon)return;
+    icon.focus({preventScroll:true});
+    // A nearest-edge scroll can snap right back to a half-visible row.
+    const slot=icon.getBoundingClientRect(),dock=icon.parentElement.getBoundingClientRect();
+    if(slot.top<dock.top||slot.bottom>dock.bottom)icon.scrollIntoView({block:'start'});
   }
   function launch(id,click,grid){
     const top=grid.scrollTop,player=FarmLife.role;
@@ -36411,9 +36414,262 @@ window.FarmParisPortrait=(()=>{
 })();
 
 ;
+/* farm-jarrod-audio.js */
+/* Private recordings live outside the story save. Only an existence flag
+   goes in localStorage so the song menu can be built synchronously. */
+'use strict';
+window.FarmJarrodAudio=(()=>{
+  const cache=new Map();
+  const key=id=>'ancestral.jarrod-audio.'+JSON.stringify([FarmLife.keyFor(FarmLife.profile,FarmLife.visiting),id]);
+  let active,picking;
+  function saved(k){
+    try{return localStorage.getItem(k)==='1';}catch{return false;}
+  }
+  function has(id){
+    const k=key(id);
+    return cache.has(k)?!!cache.get(k):saved(k);
+  }
+  // Read, replace or delete a single Blob. A successful put is only durable
+  // after its transaction completes (quota errors can arrive on commit).
+  function stored(k,blob){
+    return new Promise((resolve,reject)=>{
+      const open=indexedDB.open('ancestral.jarrod-audio',1);
+      open.onupgradeneeded=()=>open.result.createObjectStore('tracks');
+      open.onerror=reject;
+      open.onsuccess=()=>{
+        const db=open.result;
+        try{
+          const tx=db.transaction('tracks',blob===undefined?'readonly':'readwrite');
+          const store=tx.objectStore('tracks');
+          const req=blob===undefined?store.get(k):blob===null?store.delete(k):store.put(blob,k);
+          tx.oncomplete=()=>resolve(req.result);
+          tx.onabort=reject;
+        }catch(err){reject(err);}
+        finally{db.close();}
+      };
+    });
+  }
+  function release(audio){
+    audio.onerror=audio.onloadedmetadata=audio.onended=audio.onpause=null;
+    const url=audio.getAttribute('src');
+    audio.pause();audio.remove();
+    if(url){audio.removeAttribute('src');audio.load();URL.revokeObjectURL(url);}
+  }
+  function choose(root,id,onReady){
+    picking?.cancel();
+    const k=key(id),input=document.createElement('input'),probe=document.createElement('audio');
+    input.type='file';input.accept='audio/*';input.hidden=true;
+    let timer;
+    function cancel(){
+      clearTimeout(timer);input.remove();release(probe);
+      if(picking?.cancel===cancel)picking=null;
+    }
+    const current=()=>picking?.cancel===cancel&&root.isConnected&&modal.open&&key(id)===k;
+    function invalid(){
+      if(current())toast('Choose an audio file this device can play.');
+      cancel();
+    }
+    picking={k,cancel};
+    input.oncancel=cancel;
+    input.onchange=()=>{
+      const file=input.files?.[0];
+      input.remove();
+      if(!file||!current())return cancel();
+      if(!file.size||file.type&&!file.type.startsWith('audio/'))return invalid();
+      // Validate before replacing an existing take. Slicing drops the file name.
+      const blob=file.slice(0,file.size,file.type);
+      probe.onerror=invalid;
+      probe.onloadedmetadata=async()=>{
+        clearTimeout(timer);release(probe);
+        if(!current())return cancel();
+        if(active?.k===k)active.stop();
+        cache.set(k,blob);
+        try{
+          await stored(k,blob);
+          if(cache.get(k)===blob&&!saved(k)){
+            try{localStorage.setItem(k,'1');}
+            catch(err){await stored(k,null);throw err;}
+          }
+        }catch{
+          if(current())toast('Storage unavailable. This recording will work for this session only.');
+        }
+        const ready=current();cancel();
+        if(ready)onReady();
+      };
+      timer=setTimeout(invalid,20000);
+      probe.preload='metadata';probe.src=URL.createObjectURL(blob);
+    };
+    root.append(input);input.click();
+  }
+  function play(root,id,onStop){
+    active?.stop();
+    const k=key(id),audio=document.createElement('audio');
+    const visible=()=>audio.isConnected&&modal.open&&key(id)===k;
+    const watch=new MutationObserver(()=>{if(!visible())stop();});
+    const hidden=()=>{if(document.hidden)stop();};
+    let done=false;
+    function stop(){
+      if(done)return;
+      done=true;active=null;watch.disconnect();
+      document.removeEventListener('visibilitychange',hidden);
+      window.removeEventListener('pagehide',stop);
+      release(audio);onStop?.();
+    }
+    function fail(error){
+      if(done)return;
+      if(visible())toast(error?.name==='NotAllowedError'?'Tap Play again to hear this recording.':
+        'This recording couldn’t play. Try choosing the file again.');
+      stop();
+    }
+    active={k,stop};
+    audio.hidden=true;audio.dataset.score='mute';root.prepend(audio);
+    audio.onended=audio.onpause=stop;audio.onerror=fail;
+    watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+    document.addEventListener('visibilitychange',hidden);
+    window.addEventListener('pagehide',stop);
+    async function start(){
+      const blob=cache.has(k)?cache.get(k):await stored(k);
+      if(done||!visible()||document.hidden)return stop();
+      // Retain the Blob for a synchronous retry on gesture-only WebViews.
+      cache.set(k,blob);
+      if(!blob){
+        try{localStorage.removeItem(k);}catch{}
+        return fail();
+      }
+      audio.src=URL.createObjectURL(blob);
+      await audio.play();
+    }
+    start().catch(fail);
+    return stop;
+  }
+  function remove(id){
+    const k=key(id),persisted=saved(k);
+    if(picking?.k===k)picking.cancel();
+    cache.set(k,null);
+    if(active?.k===k)active.stop();
+    try{localStorage.removeItem(k);}catch{}
+    return stored(k,null).catch(()=>{
+      if(persisted)toast('Couldn’t clear the saved recording on this device.');
+    });
+  }
+  return {has,choose,play,remove};
+})();
+
+;
+/* farm-jarrod-soundtrack.js */
+/* The TV borrows the record player's isolated YouTube surface. No remote
+   requests while browsing the shelf. Only the original Ancestral cues ship. */
+'use strict';
+window.FarmJarrodSoundtrack=(()=>{
+  const tracks={
+    chrono:[['wR91d9itVZ4','Crono’s Theme'],['_4RVVLK12MA','Lucca’s Theme'],['q7229hdxcSM','Frog’s Theme']],
+    mana:[['xgM9f0CSFe8','Fear of the Heavens']],
+    earth:[['aooHvXEx0EI','Fourside']],
+    iv:[['TQxKzwNbNP8','Lunar Whale']],
+    v:[['jH-Pddk-_4w','Battle at the Big Bridge']],
+    vi:[['GNhaltYk2qQ','Phantom Train']],
+    vii:[['IYMTzLxGv3M','One-Winged Angel']],
+    viii:[['D78wdfgAfOw','Balamb GARDEN']],
+    ix:[['_xNYDJUndMA','Roses of May']],
+    x:[['qdJFnBwIAWs','Hymn of the Fayth']]
+  };
+  const local=FarmJarrodAudio;
+  function selected(g){
+    const saved=FarmLife.get('jarrodMusic.'+g.id,'');
+    return choices(g).find(([key])=>key===saved)||tracks[g.id][0];
+  }
+  function choices(g){
+    return [...tracks[g.id],...tracks[g.id].filter(([id])=>local.has(id)).map(([id,title])=>['file-'+id,title+' · My audio']),
+      ['score',g.tune+' · Ancestral']];
+  }
+  function credit(g){
+    const [key,title]=selected(g);
+    return title+(key==='score'||key.startsWith('file-')?'':' · YouTube');
+  }
+  function player(){
+    return '<div class="jtv-deck"><select data-tracks aria-label="Soundtrack"></select>'+
+      '<button class="life-option" type="button" data-choice="music">Play</button></div>'+
+      '<section class="mix-record" hidden><div class="mix-stage"></div>'+
+      '<div class="jtv-credit"><h3></h3><p></p><a target="_blank" rel="noopener noreferrer">YouTube ↗</a>'+
+      '<button type="button">Stop</button></div></section>'+
+      '<div class="jtv-library"><button type="button" data-file></button><button type="button" data-remove hidden>Remove</button></div>';
+  }
+  function start(root,g,score){
+    const select=root.querySelector('[data-tracks]'),toggle=root.querySelector('[data-choice=music]'),
+      file=root.querySelector('[data-file]'),remove=root.querySelector('[data-remove]');
+    let stop=null,confirmRemove=false;
+    const trackId=()=>select.value.replace(/^file-/,'');
+    function label(){
+      toggle.textContent=stop?'Stop':'Play';
+      toggle.setAttribute('aria-label',stop?'Stop music':'Play music');
+      confirmRemove=false;
+      remove.textContent='Remove';
+      const has=local.has(trackId());
+      file.hidden=select.value==='score';
+      file.textContent=has?'Replace my audio':'Use my own audio';
+      remove.hidden=!has;
+    }
+    function list(key){
+      const online=document.createElement('optgroup'),offline=document.createElement('optgroup');
+      online.label='YouTube';
+      offline.label='On this device';
+      for(const [id,title] of choices(g)){
+        const group=id==='score'||id.startsWith('file-')?offline:online;
+        group.append(new Option(title,id));
+      }
+      select.replaceChildren(online,offline);
+      select.value=key;
+      label();
+    }
+    function ended(){stop=null;label();}
+    function listen(){
+      const key=select.value;
+      stop?.();
+      if(key==='score'){
+        if(FarmHomeMusic.play(root,score(),{external:true,onStop:ended}))stop=()=>FarmHomeMusic.stop();
+      }else if(key.startsWith('file-')){
+        stop=local.play(root,trackId(),ended);
+      }else{
+        const [source,title]=tracks[g.id].find(([id])=>id===key);
+        stop=FarmRecords.play(root,{source,title,where:g.title,start:0},ended);
+      }
+      label();
+    }
+    function choose(key){
+      FarmLife.set('jarrodMusic.'+g.id,key);
+      list(key);
+    }
+    select.onchange=()=>{choose(select.value);listen();};
+    toggle.onclick=()=>stop?stop():listen();
+    file.onclick=()=>{
+      if(confirmRemove)return label();
+      const id=trackId();
+      stop?.();
+      local.choose(root,id,()=>{
+        if(trackId()===id)choose('file-'+id);
+        else list(select.value);
+      });
+    };
+    remove.onclick=()=>{
+      const id=trackId();
+      if(!confirmRemove){
+        stop?.();
+        confirmRemove=true;
+        file.textContent='Cancel';
+        remove.textContent='Remove my audio?';
+        return;
+      }
+      local.remove(id);choose(id);
+    };
+    list(selected(g)[0]);listen();
+  }
+  return {credit,player,start};
+})();
+
+;
 /* farm-jarrod-games.js */
 /* Jarrod's shelf. The titles and console names are labels on his collection.
-   All sleeve illustrations, TV vignettes and music are original to Ancestral. */
+   The sleeve illustrations, TV vignettes and offline score are original to Ancestral. */
 'use strict';
 window.FarmJarrodGames=(()=>{
   const clay='#a45a42',ink='#211932',night='#392958',red='#c84855',rose='#ed7265',peach='#ffa368',
@@ -36430,6 +36686,7 @@ window.FarmJarrodGames=(()=>{
     ['vi','snes',199410,'Final Fantasy III (VI)','Ember Express',peach,express],
     ['vii','ps1',199709,'Final Fantasy VII','The Green Line','#6df4ab',city],
     ['viii','ps1',199909,'Final Fantasy VIII','Observatory Hill','#ffb3af',stars],
+    ['v','ps1',199910,'Final Fantasy V','The Gale Crossing','#a1f7fc',bridge],
     ['ix','ps1',200011,'Final Fantasy IX','Lantern Court',gold,court],
     ['x','ps2',200112,'Final Fantasy X','Sea of Ribbons',sky,sail]
   ].map(([id,system,month,title,tune,color,draw])=>({id,system,month,title,tune,color,draw}));
@@ -36656,6 +36913,43 @@ window.FarmJarrodGames=(()=>{
     e(43,31,6,5,ink);e(42,30,4,3,mint);
     for(let i=0;i<32;i++)r(noise(i,1)%128,90+i%6,2,1,Math.cos(i+t)>0?cream:rose);
   }
+  // Wind-up signal lamps trade sparks across a storm-swept suspension bridge.
+  function bridge(a,t){
+    const {r,e,line,box,f}=a;
+    skybox(a,t,['#202857','#33548d','#2da0b2','#aafad7','#efc591']);
+    e(64,28,20,20,'#a0eeee56');e(64,28,16,16,'#ecfadb');
+    mountains(a,'#396981');
+    r(0,75,128,21,'#145078');
+    for(let i=0;i<56;i++)r((noise(i,5)+t*29)%144-10,76+i%20,4+i%11,1,i%2?sky:'#2388a0');
+    for(let x=17;x<=111;x+=2){
+      const y=44-23*((x-64)/47)**2;
+      r(x-1,y,3,3,ink);r(x-1,y,3,1,peach);
+      if(x%8===1)r(x,y+2,1,64-y,ink);
+    }
+    for(const x of [17,111]){
+      box(x-5,22,11,67,'#af4543',ink,peach);r(x+1,24,3,62,'#702d46');
+      for(const y of [21,29,73,83])box(x-8,y,17,5,red,ink,gold);
+      r(x,9,1,12,ink);f([[x,10],[x-13,8+2*Math.sin(7*t+x)],[x,16]],gold);
+      for(let i=0;i<5;i++)e(x-9+i*5,89+Math.sin(t*7+i)*2,5,2,i%2?sky:cream);
+    }
+    box(-1,63,130,8,'#ac4741',ink,gold);
+    for(let x=0;x<130;x+=10){
+      line(x,66,x+5,70,ink);line(x+5,70,x+10,66,ink);
+    }
+    const phase=t%1;
+    for(const side of [-1,1]){
+      const x=64+side*(27+5*Math.cos(t*4)),y=55-Math.abs(Math.sin(t*7))*4,c=side<0?peach:mint;
+      line(x,y,x,62,ink,3);r(x-4,61,9,2,ink);
+      box(x-6,y-6,13,12,night,ink,c);e(x-side,y,4,4,c);e(x-side,y,2,2,cream);
+      r(x-1,y-10,3,4,ink);e(x,y-10,2,2,c);
+      const u=64+side*21*Math.max(0,1-phase/.7),v=54-6*Math.sin(phase*Math.PI/.7);
+      if(phase<.7){e(u,v,4,4,c);sparkle(a,u,v);}
+    }
+    if(phase>=.7)for(let i=0;i<8;i++){
+      const radius=3+(phase-.7)*39;
+      sparkle(a,64+radius*Math.cos(i*Math.PI/4),54+radius*Math.sin(i*Math.PI/4),i%2?cream:gold);
+    }
+  }
   function court(a,t){
     const {r,e,line,f,box}=a;
     skybox(a,t,['#20284c','#784979','#ee7f6c','#eaa957']);
@@ -36755,6 +37049,7 @@ window.FarmJarrodGames=(()=>{
     mana:['bell',.235,[0,5,9,16,14,9,5,7,12,14,9,7,4,7,2,0]],
     earth:['radio',.16,[4,4,9,7,4,null,10,12,5,9,null,7,3,4,0,null]],
     iv:['reed',.31,[0,2,3,10,null,7,8,5,3,null,2,7,-1,2,0,null]],
+    v:['guitar',.155,[7,3,0,5,10,null,12,7,5,9,7,2,3,0,-2,null]],
     vi:['ivory',.175,[0,7,10,7,3,8,5,3,2,5,7,10,9,5,2,-1]],
     vii:['felt',.2,[-5,0,null,3,7,2,3,8,7,null,0,7,3,2,-2,0]],
     viii:['bow',.29,[11,9,null,4,7,14,12,7,5,4,7,9,4,2,0,null]],
@@ -36787,10 +37082,11 @@ window.FarmJarrodGames=(()=>{
     const snes=g.system==='snes',label=snes?'SNES':g.system.toUpperCase();
     box(0,0,136,124,ink,ink,g.color);
     const frame=kit(128,96);
-    g.draw(frame,({chrono:1,earth:.4,vii:0,viii:1,ix:3,x:4})[g.id]??2);
+    g.draw(frame,({chrono:1,earth:.4,v:.82,vii:0,viii:1,ix:3,x:4})[g.id]??2);
     d.drawImage(frame.d.canvas,4,4);
     r(4,4,2,96,'#fffde281');r(6,4,2,96,'#190e2966');
     box(4,4,31,12,ink,ink,g.color);text(20,8,label,g.color);
+    if(g.id==='v'){box(39,86,58,12,ink,ink,g.color);text(68,90,'ANTHOLOGY',g.color);}
     const numbered=g.title.startsWith('Final Fantasy');
     if(numbered){
       const numeral=g.title.split(' ')[2];
@@ -36824,12 +37120,13 @@ window.FarmJarrodGames=(()=>{
             ['#aaa3c0','#d0cbda',cream,sky,mint,'#9d96ae'][Math.floor(i/6)%6],2);
         }
         e(152,57,27,27,night);e(152,57,25,25,g.color);
-        text(152,41,'DISC 1',ink);text(152,69,'FF '+g.id.toUpperCase(),ink);
+        text(152,41,g.id==='v'?'ANTHOLOGY':'DISC 1',ink);text(152,69,'FF '+g.id.toUpperCase(),ink);
       }else text(152,40,'IN '+g.system.toUpperCase(),cream);
       e(152,57,7,7,ink);e(152,57,5,5,'#928fa4');e(152,57,3,3,night);
     }
   }
 
+  const ost=FarmJarrodSoundtrack;
   const back=['Game shelf',()=>show(),'shelf'];
   const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   function detail(g,ejected=false){
@@ -36840,9 +37137,9 @@ window.FarmJarrodGames=(()=>{
       ejected?'The '+item+' is back in its case.':
       now?'Swapping puts '+now.title+' back in its case.':'The '+system+' is empty.';
     const actions=inside?[
-      ['Watch on TV',()=>watch(g),'watch'],
+      ['Watch on TV',()=>watch(g),'watch',ost.credit(g)],
       ['Eject and put back in case',()=>{change(g,false);detail(g,true);},'eject']
-    ]:[['Insert '+item+' into '+system,()=>watch(g),'insert']];
+    ]:[['Insert '+item+' into '+system,()=>watch(g),'insert',ost.credit(g)]];
     const root=show(g.title,canvas(208,111,g.title+' · Open case')+text(copy)+
       fine(system+(g.id==='iv'?' · Also known as Final Fantasy IV':g.id==='vi'?' · Also known as Final Fantasy VI':'')),
       [...actions,back],'jarrod-case');
@@ -36851,12 +37148,9 @@ window.FarmJarrodGames=(()=>{
   function watch(g){
     if(g.month>month())return show();
     change(g,true);
-    const m=FarmHomeMusic,q=score(g);
-    const root=FarmPage.show(g.title,FarmPage.canvas(160,114,g.tune+' · Original pixel scene')+
-      FarmPage.fine(consoles[g.system]+' · Original music · '+g.tune),[
-        ['Stop music',()=>m.playing(root)?m.stop():listen(),'music'],
-        ['Eject and put back in case',()=>{change(g,false);detail(g,true);},'eject'],
-        ['Turn off TV',()=>{FarmLife.set(storage,{...FarmLife.get(storage,{}),input:null});show();},'off'],back
+    const root=FarmPage.show(g.title,FarmPage.canvas(160,114,g.title+' · Pixel scene')+ost.player(),[
+        ['Eject',()=>{change(g,false);detail(g,true);},'eject'],
+        ['TV off',()=>{FarmLife.set(storage,{...FarmLife.get(storage,{}),input:null});show();},'off'],back
       ],'jarrod-tv');
     const a=FarmPlacesArt.kit(root.querySelector('canvas')),{d,r,e,box}=a;
     box(0,0,160,114,'#57505f',ink,'#aaa2a2');
@@ -36868,13 +37162,7 @@ window.FarmJarrodGames=(()=>{
     r(146,99,6,3,mint);
     const start=performance.now();
     FarmPage.animate(root,()=>picture(d,8,8,128,96,g,(performance.now()-start)/1000),reduced()?0:70);
-    const button=root.querySelector('[data-choice=music]');
-    function listen(){
-      const done=()=>button.textContent='Play music again';
-      button.textContent='Stop music';
-      if(!m.play(root,q,{external:true,onStop:done}))done();
-    }
-    listen();
+    ost.start(root,g,()=>score(g));
   }
   function show(){
     const m=month(),available=games.filter(g=>g.month<=m),active=current();
@@ -36894,7 +37182,9 @@ window.FarmJarrodGames=(()=>{
       tv.innerHTML=FarmPage.canvas(128,96,active.tune);
       const preview=tv.querySelector('canvas');
       preview.style.cssText='flex:none;width:72px;height:54px;margin:2px;box-shadow:0 0 0 2px #16162c';
-      tv.append('Watch '+active.title+' on TV');
+      const title=document.createElement('span'),music=document.createElement('small');
+      music.textContent=ost.credit(active);music.style.color='#ffdc94';
+      title.append('Watch '+active.title+' on TV',music);tv.append(title);
       FarmPage.animate(tv,(_,n,d)=>picture(d,0,0,128,96,active,n*.1),reduced()?0:100);
     }
     for(const g of available){
@@ -37289,7 +37579,7 @@ window.FarmJarrodHouse=(()=>{
     a.d.restore();
     a.block('kitchen',325,7,183,75);a.block('table',376,151,78,48);
     a.block('flowers',424,237,25,8);
-    a.look('hens','Cindy’s kitchen',405,94,325,7,183,77);
+    a.look('hens','The chicken collection',405,94,325,7,183,77);
     a.look('table','Chicken salt and pepper shakers',415,209,375,143,81,57);
     a.seat(347,135,'right');
     // A row of hens leading into the kitchen from the hall.
@@ -37487,7 +37777,8 @@ window.FarmJarrodHouse=(()=>{
       offset(a,0,extra,k=>foyer(k,time));
     }
     offset(a,0,extra,k=>stair(k,up));
-    return {name:up?'Jarrod’s house · Upstairs':'Jarrod’s house',viewWidth:268,w,h,targets,blocks,seats,spots:{},
+    // Let the camera follow the front door and tape boxes above the tool belt.
+    return {name:up?'Jarrod’s house · Upstairs':'Jarrod’s house',viewWidth:268,w,h:up?h:h+42,targets,blocks,seats,spots:{},
       spawn:targets[0].arrival,bounds:{x:10,y:55,w:w-20,h:h-65},
       paint(d,p,clock){
         d.drawImage(a.d.canvas,0,0);
@@ -184018,7 +184309,7 @@ window.FarmAdmin=(()=>{
     const order=document.getElementById('family-reorder');
     const entries=[...main.querySelectorAll('.family-card')].map(card=>{
       const p=getPerson(card.querySelector('.family-profile').dataset.id);
-      return [card,[p.name,p.relation,p.likes,p.knows,p.skills].join(' ').toLowerCase()];
+      return [card,[p.name,p.relation,p.id==='self'?'Self':'',p.likes,p.knows,p.skills].join(' ').toLowerCase()];
     });
     field.oninput=()=>{
       const term=field.value.trim().toLowerCase();
