@@ -4159,7 +4159,7 @@ const Inbox = (() => {
     if (!myPhone) return statusLoaded ? textBtn('Open My keys & invitations','mail-invites')+' or restore an existing phone inbox.' : 'Opening your inbox…';
     if (!thread.peer) return 'Enter a mobile number with its country code in this person’s profile.';
     if (thread.error) return esc(thread.error) + ' ' + textBtn('Retry','mail-refresh');
-    if (thread.registered === false) return 'This number has no phone inbox. '+ textBtn('Send an invitation','mail-invites')+' or '
+    if (thread.registered === false) return 'This number has no phone inbox. '+ textBtn('Send an invitation','mail-invite-person')+' or '
       + textBtn('text now with carrier SMS','mail-channel','sms') + '.';
     if (thread.registered === true) return 'This number has an Ancestral inbox.';
     return 'Checking this number’s inbox…';
@@ -4350,7 +4350,7 @@ const Inbox = (() => {
       if (!statusLoaded) return toast(statusError || 'Opening your inbox…');
       return setup();
     }
-    if (view.channel !== 'sms' && activeThread?.registered===false) return FarmFamilyKeys.open();
+    if (view.channel !== 'sms' && activeThread?.registered===false) return invitePerson(p.id);
     const body = ($('#sms-body')?.value || '').trim();
     if (!body) return toast('Write a message first');
     if (view.channel === 'sms') return sendSms(p,body);
@@ -4407,6 +4407,7 @@ const Inbox = (() => {
       case 'sms-new': composeCarrier(); break;
       case 'sms-thread': openCarrier(id); break;
       case 'sms-add': personEditor('',id,{channel:'sms',smsDraft:view.smsDraft || ''}); break;
+      case 'mail-invite-person': invitePerson(detail); break;
       case 'mail-invites': FarmFamilyKeys.open(); break;
       case 'mail-home': window.FarmMail.open(); break;
       case 'mail-setup': setup(); break;
@@ -125384,7 +125385,7 @@ window.FarmDirectory=(()=>{
       }
       arrange();
       press(list,toggle,arrange,'.directory-entry');
-      hint.textContent=rows.length?'Hold a name to star it':joined?'Invite someone through Play together. They’ll appear here after they join.':
+      hint.textContent=rows.length?'Hold a name to star it':joined?'Use Phone → Keys → Invite someone. They’ll appear here after they join.':
         contacts?'Exchange a game card with someone to add them here.':'No game contacts in this year.';
       if(!joined&&calls&&recent.length){
         const log=document.createElement('div');
@@ -155907,7 +155908,7 @@ window.FarmTogether=(()=>{
   let statusExpiry,lease=8000,dirty=false,sleeping=false,epoch=0,tick=0,tab=token(12);
   let alertOn=false, screen='', panel=null, newInvite=null, ringKey=null, markedAt=-Infinity;
   const supportsPush=()=>location.protocol==='https:'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!post;
-  const link=()=>base+'#porch='+state.id+'.'+state.ticket+'.'+state.as+'.'+state.other;
+  const link=()=>FarmTrust.base+'#porch='+state.id+'.'+state.ticket+'.'+state.as+'.'+state.other;
   const prose=()=>title(state.other)+', come walk with me in Ancestral. Join my two-player story on your phone or computer. — '+title(state.as);
   const isHere=()=>!!state&&FarmGame.isOpen()&&!FarmLife.visiting&&FarmLife.role===state.as;
   const paired=()=>state?.stage==='together'&&!state.paused&&!state.expired&&isHere();
@@ -156237,7 +156238,7 @@ window.FarmTogether=(()=>{
     if(!state){
       return panelFor('start','Play together',text('Use Family keys for your own character. A two-player story shares a garden and leaves your accounts unchanged.'),[
         ['Family keys',()=>FarmFamilyKeys.open(),'keys-open','Play your assigned character'],
-        ['Invite someone',choose,'porch-start','Separate two-player game'],['Use an invitation',paste,'porch-paste']
+        ['Invite someone',()=>FarmInvites.picker(),'porch-start','Choose a character'],['Use an invitation',()=>FarmTrust.paste(),'porch-paste']
       ],false);
     }
     if(state.stage==='waiting')return offer();
@@ -156314,26 +156315,22 @@ window.FarmTogether=(()=>{
       FarmTowns.guide(dest.city,dest.stop,who);
     };
   }
-  function choose(){
-    const as=Object.hasOwn(names,FarmLife.role)?FarmLife.role:'jason';
-    const others=Object.keys(names).filter(k=>k!==as);
-    panelFor('choose','Walk as '+title(as),text('Who’s on the other side of the door?'),
-      others.map(k=>['Invite '+title(k),()=>k==='luna'?FarmLunaTablet.invite():invite(as,k),'porch-'+k]),false);
-  }
-  function inviteLuna(){
+  function inviteStory(other,as=Object.hasOwn(names,FarmLife.role)?FarmLife.role:'jason'){
+    if(FarmLife.visiting||!Object.hasOwn(names,other)||!Object.hasOwn(names,as)||other===as)return;
+    const again=()=>FarmInvites.contact(Homestead.actor(other),other);
     if(state){
-      if(state.host&&state.other==='luna'&&!state.family)return menu();
+      if(state.host&&state.other===other&&state.as===as&&!state.family)return menu();
       return panelFor('conflict','One walk at a time',text(state.family?
-        'Pause family play before inviting Luna to a separate two-player walk.':
-        'Your other walk is still here. Finish it before inviting Luna, or send an offline invitation.'),[
-        ['Current walk',menu,'porch-back'],['Back to Luna',()=>FarmLunaTablet.invite(),'porch-luna']
+        'Pause family play to start a separate walk with '+title(other)+'. Your family key stays here.':
+        'Your other walk is still here. Finish it first, or send an offline invitation.'),[
+        state.family&&!parked&&['Pause and invite '+title(other),()=>{familyLeave();inviteStory(other,as);},'invite-pause'],
+        ['Current walk',menu,'porch-back'],['Back',again,'invite-back']
       ],false);
     }
-    const as=Object.hasOwn(adults,FarmLife.role)?FarmLife.role:'jason';
-    panelFor('invite','Invite Luna',text('Preparing a walk with '+title(as)+'.'),[
-      ['Try again',()=>inviteLuna(),'porch-retry'],['Back',()=>FarmLunaTablet.invite(),'porch-luna']
+    panelFor('invite','Invite '+title(other),text('Preparing a walk with '+title(as)+'.'),[
+      ['Try again',()=>inviteStory(other,as),'porch-retry'],['Back',again,'invite-back']
     ],false);
-    invite(as,'luna');
+    invite(as,other);
   }
   function invite(as,other){
     const candidate={id:token(16),key:token(32),ticket:token(32),as,other,host:true,stage:'waiting'};
@@ -156345,11 +156342,11 @@ window.FarmTogether=(()=>{
   }
   function offer(){
     const tablet=state.other==='luna';
-    const message=()=>tablet?prose()+'\n'+FarmLunaTablet.instructions+'\n'+FarmLunaTablet.code(panel):prose();
+    const message=()=>prose()+'\n'+FarmLunaTablet.instructions+(tablet?'\n'+FarmLunaTablet.code(panel):'');
     panelFor('offer','Invite '+title(state.other),text('Send the invitation, then compare the six digits when they knock.')+fine('One use · open for 24 hours')+
       (tablet?FarmLunaTablet.sharing():''),[
       ['Send invitation',()=>share(message(),link()),'porch-share'],
-      [tablet?'Copy invitation':'Copy the link',()=>copy(tablet?message()+'\n'+link():link()),'porch-copy'],
+      ['Copy invitation',()=>copy(message()+'\n'+link()),'porch-copy'],
       ['Cancel invitation',closeDoor,'porch-end']
     ]);
   }
@@ -156372,14 +156369,8 @@ window.FarmTogether=(()=>{
     if(FarmLunaTablet.record(message)?.[1])return copy(message+'\n'+url);
     location.href='mailto:?subject=Ancestral&body='+encodeURIComponent(message+'\n'+url);
   }
-  function paste(){
-    const root=panelFor('paste','Use an invitation','<textarea class="porch-box" aria-label="Invitation" placeholder="Paste the link here" maxlength="750"></textarea>',[
-      ['Read invitation',()=>{const raw=root.querySelector('textarea').value;
-        if(!openInvitation(raw)&&!FarmLunaTablet.receive(raw))hint('Paste the whole invitation link.');},'porch-read'],row
-    ],false);
-  }
   function openInvitation(raw){
-    const match=parse(String(raw).trim());
+    const match=parse(FarmTrust.fragment(raw));
     if(!match||match[3]===match[4])return false;
     read(match,FarmLunaTablet.record(raw)?.[1]);return true;
   }
@@ -156394,7 +156385,7 @@ window.FarmTogether=(()=>{
     const tablet=as==='luna';
     const root=panelFor('read',title(other)+' invites you',text('Walk as '+title(as)+'. Tend one garden, leave letters and find each other on the map.')+
       (tablet?FarmLunaTablet.field:'')+fine('Your own farm will be here when you return.'),[
-      [tablet?'Play as Luna':'Knock as '+title(as),()=>act(async()=>{
+      ['Play as '+title(as),()=>act(async()=>{
         const number=tablet&&FarmLunaTablet.number(root);
         const candidate={id,ticket,key:token(32),other,as,host:false,stage:'waiting'};
         const msg=await api('knock',{ticket},candidate);
@@ -156597,7 +156588,7 @@ window.FarmTogether=(()=>{
     navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();letters();}});
   }
   window.addEventListener('load',boot,{once:true});
-  return {menu,openInvitation,inviteLuna,members,pose,contact,motion,transport,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&(state.family?key!==state.as&&(key==='jason'||state.people.includes(key)):key===state.other)};
+  return {menu,openInvitation,inviteStory,members,pose,contact,motion,transport,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&(state.family?key!==state.as&&(key==='jason'||state.people.includes(key)):key===state.other)};
 })();
 
 ;
@@ -156666,6 +156657,9 @@ window.FarmKin=(()=>{
     tablet.innerHTML=portrait('luna');tablet.append('Luna');tablet.dataset.tablet='luna';
     tablet.setAttribute('aria-label','Play as Luna or use an invitation');
     tablet.onclick=()=>FarmLunaTablet.setup();first.append(tablet);
+    const join=document.createElement('button');join.type='button';
+    join.dataset.choice='welcome-invite';join.textContent='Use an invitation';
+    join.onclick=()=>FarmTrust.paste();first.append(join);
     stage.append(first);
     const dismiss=()=>{first.remove();stage.removeEventListener('pointerdown',outside,true);};
     function outside(e){if(!first.contains(e.target))dismiss();}
@@ -156717,12 +156711,13 @@ window.FarmKin=(()=>{
     const where=entry===null?'No address in this year':c.created?'Homestead Lane':inTown?.name;
     const holiday=['jason','mei','ramya','luna'].includes(c.id)&&FarmTowns.vacation(FarmDay.time());
     const outing=c.id==='ramya'&&!FarmTogether.peerRole()?.split(',').includes(c.id)&&FarmWalkies.schedule(t);
-    const person=entry?.person||(c.local&&state.members.find(p=>p.id===c.local));
+    const local=c.local&&state.members.find(p=>p.id===c.local);
+    const person=entry?.person||local;
+    const canInvite=!FarmLife.visiting&&c.id!==key()&&c.id!=='solomon'&&!c.id.startsWith('dog:')&&!person?.pet&&!local?.pet;
     const face=entry===null||person?.pet?'':person?avatar(person,'life-portrait'):Object.hasOwn(FarmLife.names,c.id)?portrait(c.id):'';
     show(c.name,(face?'<div class="porch-pair">'+face+'</div>':'')+fine([c.relation,holiday?'Wilmington':where,outing&&FarmWalkies.whereabouts[outing],entry?.note].filter(Boolean).join(' · '))+
       (c.greeting?text(c.greeting):''),[
-      c.id==='luna'&&adults.includes(key())&&['Invite Luna',()=>FarmLunaTablet.invite(),'kin-luna'],
-      ['mei','ramya'].includes(c.id)&&key()==='jason'&&['Family key',()=>FarmFamilyKeys.open(c.id),'kin-key'],
+      canInvite&&['Invite '+c.name,()=>FarmFamilyKeys.invitePerson(local||person||c,c.id),'kin-invite'],
       FarmTogether.partner(c.id)&&['Leave a letter',()=>FarmTogether.familyActive()?FarmTogether.choosePeer(c.id):FarmTogether.talk(),'kin-talk'],
       (holiday||inTown||c.created)&&['Show the way',()=>FarmTowns.guide(holiday?'wilmington':c.created?'austin':spot,outing||(holiday?FarmDay.location(c.id,'rabbit',t):c.created?'outside':entry?.door||doors[c.id]||''),c.name),'kin-map'],
       ['Family book',book,'kin-home']
@@ -158066,7 +158061,7 @@ window.FarmVideos=(()=>{
    Only the device key is stored on this installation. */
 'use strict';
 window.FarmTrust=(()=>{
-  const slot='ancestral.family-device.v1',base='https://ld0.org/yhwh/ios/ancestral/';
+  const slot='ancestral.family-device.v1',base='https://ld0.org/ancestral/invite/';
   const roles={jason:'Jason',mei:'Mei',ramya:'Ramya'};
   const {show,text,fine}=FarmPage;
   const back=['Back to keys',()=>FarmFamilyKeys.open(),'keys-back'];
@@ -158127,7 +158122,7 @@ window.FarmTrust=(()=>{
   }
   function draft(row){
     const email=row.contact.includes('@');
-    const message='Ancestral · Invitation for '+row.name+'. Open this link or paste it into Phone → Keys. '+
+    const message='Ancestral · Invitation for '+row.name+'. Open this link or paste this message into Phone → Keys → Use an invitation. '+
       base+'#join='+row.ticket+'\nReply in this conversation to verify your address. Please don’t forward this invitation.';
     const page=sheet('Invite '+row.name,text('To '+row.contact)+fine('Review and send this invitation yourself. It expires '+new Date(row.until).toLocaleString()+'.')+
       '<textarea aria-label="Invitation text" readonly class="porch-box" rows="5"></textarea>',[
@@ -158197,7 +158192,7 @@ window.FarmTrust=(()=>{
     if(!info.linked)return FarmFamilyKeys.open();
     sheet('Profile & invitations',(info.profile?profileFace(info.profile)+text(info.profile.name):'')+
       fine('Only invite people you know. Confirm each reply in the original conversation.'),[
-        ['Invite someone',()=>invite(info),'trust-invite'],
+        ['Invite someone',()=>FarmInvites.picker(info),'trust-invite'],
         ['My profile',()=>editor(info,'',true),'trust-profile'],
         ['Invitations & replies',()=>historyPage(),'trust-history'],
         info.owner?['Web of trust',()=>historyPage(true),'trust-graph']:back
@@ -158262,8 +158257,8 @@ window.FarmTrust=(()=>{
       (pending||claimed)&&[claimed?'Revoke access':'Cancel invitation',change,'trust-change'],back]);
   }
   function paste(){
-    const root=sheet('Use a link',text('Paste the whole invitation, Luna setup code or reply here.')+
-      '<textarea class="porch-box" rows="4" autocomplete="off" aria-label="Invitation or reply"></textarea>',[
+    const root=sheet('Use an invitation',text('Paste the whole message, invitation link or reply here.')+
+      '<textarea class="porch-box" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Invitation or reply"></textarea>',[
         ['Continue',()=>link(root.querySelector('textarea').value),'keys-read'],back]);
   }
   function request(ticket){
@@ -158296,13 +158291,166 @@ window.FarmTrust=(()=>{
           }),'trust-confirm'],back]);
     });
   }
+  // Keep the invitation in the URL fragment. The download pages never
+  // need a claim ticket, phone number or proof. Keep older links readable.
+  function fragment(raw){
+    const match=/(?:^|\s)(?:https:\/\/(?:ld0\.org|thedynamiclinker\.com)\/(?:ancestral\/invite|yhwh\/ios\/ancestral)\/)?(#(?:story|join|approve|porch)=[a-z0-9.]+)(?=\s|$)/.exec(raw);
+    return match?.[1]||'';
+  }
   function link(raw){
+    const hash=fragment(raw);
     if(FarmTogether.openInvitation(raw)||FarmLunaTablet.receive(raw))return;
-    const match=/(?:^|\s)(?:https:\/\/ld0\.org\/yhwh\/ios\/ancestral\/)?#(?:join=([0-9a-f]{32})|approve=([0-9a-f]{32})\.([0-9a-f]{32}))(?=\s|$)/.exec(raw);
+    const match=/^#(?:join=([0-9a-f]{32})|approve=([0-9a-f]{32})\.([0-9a-f]{32}))$/.exec(hash);
     if(!match)return sheet('Check the link',text('Use a current Ancestral invitation or reply link. If this link came with a code, ask for a new invitation.'),[['Paste another link',paste,'keys-invite'],back]);
     if(match[1])request(match[1]);else approve(match[2],match[3]);
   }
-  return {api,check,device,sheet,act,paste,copy,link,invite,menu,profileFace,back};
+  // Android shares open the same preview as pasted text. Never interrupt a
+  // pending confirmation or navigate the WebView to a URL from the sender.
+  function preview(raw){
+    // After sending a message an Android sender may still have the
+    // read-only invitation on screen when the matching reply arrives.
+    const draft=modal.querySelector('textarea[aria-label="Invitation text"][readonly]');
+    const reply=fragment(raw).match(/^#approve=([0-9a-f]{32})[.][0-9a-f]{32}$/);
+    if(modal.open&&!(draft&&reply&&fragment(draft.value)==='#join='+reply[1]))
+      return toast('Close this page and open the invitation again.');
+    link(raw);
+  }
+  return {api,check,device,sheet,act,paste,copy,link,base,fragment,preview,invite,menu,profileFace,back};
+})();
+
+;
+/* farm-invites.js */
+/* One character picker for Keys, Play together and the family book.
+   A story invitation never assigns a verified account or grants a family key. */
+'use strict';
+window.FarmInvites=(()=>{
+  const {fine,portrait,actions}=FarmPage;
+  const {sheet,act,back}=FarmTrust;
+  const players=['mei','ramya','luna','jason'];
+  const host=()=>players.includes(FarmLife.role)?FarmLife.role:'jason';
+  const normalize=s=>String(s||'').trim().toLowerCase();
+  const exactRole=name=>players.find(k=>k===normalize(name))||'';
+  const localBook=()=>!FarmLife.profile?.invited&&Homestead.owner()===FarmLife.role;
+  function context(info){
+    // A local walk or offline invitation is usable even if the key server is slow.
+    if(info)return Promise.resolve(info);
+    if(!localStorage.getItem('ancestral.family-device.v1'))return Promise.resolve({linked:false});
+    return FarmTrust.check().catch(()=>null);
+  }
+  function profile(c){
+    if(c.appearance)return c;
+    const preset=AvatarMaker.namedPresets.find(p=>p.id===c.id||p.label===c.name);
+    const sex=c.sex||(['mark','scott','gage','nash','hayes','jason'].includes(c.id)?'Male':'Female');
+    return {...c,sex,appearance:preset?AvatarMaker.namedPreset(preset.id,sex):AvatarMaker.preset(3,sex)};
+  }
+  function roster(){
+    const records=new Map(),seen=new Set(players);
+    function add(c,key){
+      const name=normalize(c.name);
+      if(!name||seen.has(name)||/^luna[ (]/.test(name)||c.pet||c.id==='solomon'||c.id?.startsWith('dog:'))return;
+      seen.add(name);records.set(key,c);
+    }
+    if(localBook())for(const p of state.members)add(p,'contact-'+p.id);
+    for(const c of FarmKin.roster()){
+      if(c.local)continue;
+      add(c,'kin-'+c.id);
+    }
+    for(const c of FarmCards.people())add({name:c.name,id:c.key},'card-'+c.key);
+    return [...records].sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  }
+  function picker(info,ready=context(info)){
+    if(FarmLife.visiting)return;
+    const root=sheet('Invite someone',
+      '<div class="invite-picker"><div class="invite-cast"></div>'+
+      '<input type="search" autocomplete="off" aria-label="Find a character" placeholder="Find a character">'+
+      '<div class="invite-list"></div></div>',[
+        ['New person',()=>account(root,ready),'invite-new','Invite by email or phone'],back]);
+    const cast=root.querySelector('.invite-cast'),list=root.querySelector('.invite-list');
+    const input=root.querySelector('input'),others=roster();
+    const roles=players.filter(k=>k!==host());
+    function button(key,name,face,fn){
+      const b=document.createElement('button');b.type='button';b.className='life-option';
+      b.dataset.choice='invite-'+key;b.setAttribute('aria-label','Invite '+name);
+      b.innerHTML=face;b.append(document.createTextNode(name));b.onclick=fn;return b;
+    }
+    for(const k of roles)cast.append(button(k,FarmLife.names[k],portrait(k),()=>select(k,null,ready)));
+    function filter(){
+      const q=normalize(input.value);
+      for(const b of cast.children)b.hidden=!normalize(b.textContent).includes(q);
+      cast.hidden=![...cast.children].some(b=>!b.hidden);
+      const matches=others.filter(([,p])=>normalize(p.name).includes(q));
+      list.replaceChildren();list.scrollTop=0;
+      let offset=0;
+      function more(){
+        for(const [key,c] of matches.slice(offset,offset+24)){
+          const p=profile(c);
+          list.append(button(key,p.name,avatar(p,'life-portrait'),()=>select('',p,ready)));
+        }
+        offset+=24;
+        if(offset<matches.length){
+          const next=document.createElement('button');next.type='button';next.className='life-option';
+          next.textContent='More people';next.onclick=()=>{next.remove();more();};list.append(next);
+        }
+      }
+      more();
+      if(!matches.length&&cast.hidden)list.textContent='No match. Choose New person to invite someone else.';
+    }
+    input.oninput=filter;filter();
+  }
+  function account(root,ready,p,role=''){
+    act(root,async()=>{
+      const info=await ready;
+      if(!root.isConnected)return;
+      if(!info)throw Error('Couldn’t check your key. Reopen Keys when you’re online.');
+      if(!info.linked)throw Error('Link this device in Keys before inviting someone to create a profile.');
+      FarmTrust.invite(info,role,p);
+    });
+  }
+  function select(role,person,ready){
+    if(FarmLife.visiting||person?.pet)return;
+    if(!role&&!person)return picker(null,ready);
+    const name=role?FarmLife.names[role]:person.name;
+    const luna=role==='luna',seat=['mei','ramya'].includes(role);
+    const saved=person||(localBook()&&state.members.find(p=>!p.pet&&exactRole(p.name)===role))||undefined;
+    const face=role?'<div class="porch-pair">'+portrait(role)+'</div>':FarmTrust.profileFace(profile(person));
+    const root=sheet('Invite '+name,face+(luna?FarmLunaTablet.field:'')+
+      '<div class="invite-modes"></div>',[
+        ['Choose another character',()=>picker(null,ready),'invite-back']]);
+    const modes=root.querySelector('.invite-modes');
+    function story(walk){
+      act(root,()=>{
+        if(luna)FarmLunaTablet.store(FarmLunaTablet.number(root));
+        if(walk)FarmTogether.inviteStory(role);
+        else FarmLunaTablet.offline(role);
+      });
+    }
+    if(role)actions([
+      role!==host()&&['Walk together',()=>story(true),'invite-walk','Two players · Compare six digits'],
+      ['Offline invitation',()=>story(false),'invite-offline','Play as '+name+' on their own device']
+    ],modes);
+    if(luna)FarmLunaTablet.prefill(root);
+    if(!role)actions([['Invite to Ancestral',()=>account(root,ready,profile(person)),'invite-profile','Send a verified profile by email or phone']],modes);
+    ready.then(info=>{
+      if(!root.isConnected)return;
+      if(luna){
+        const field=root.querySelector('[name=guardian]');
+        if(!field.value&&!field.dataset.edited&&info?.linked)FarmLunaTablet.prefill(root,'',info);
+        return;
+      }
+      if(!info?.linked)return;
+      actions([
+        seat&&info.owner&&['Family key',()=>account(root,ready,saved,role),'invite-family','Assign '+name+' · Family world and developer access'],
+        role&&['Invite to Ancestral',()=>account(root,ready,saved||Homestead.actor(role)),'invite-profile','Separate profile · Email or phone'],
+        saved&&FarmKeys.eligible(saved)&&['Send a house key',()=>houseInvite(saved),'contact-house','Existing phone inboxes · Local visits']
+      ],modes);
+    });
+  }
+  function contact(person,id){
+    if(!person||person.pet)return picker();
+    const role=players.includes(id)?id:exactRole(person.name)||(/^luna[ (]/.test(normalize(person.name))?'luna':'');
+    select(role,person,context());
+  }
+  return {picker,contact,select};
 })();
 
 ;
@@ -158311,7 +158459,7 @@ window.FarmTrust=(()=>{
 'use strict';
 window.FarmFamilyKeys=(()=>{
   const {text,fine,portrait}=FarmPage;
-  const {api,check,device,sheet,act,paste,invite,menu,profileFace,back}=FarmTrust;
+  const {api,check,device,sheet,act,paste,menu,profileFace,back}=FarmTrust;
   const names={jason:'Jason',mei:'Mei',ramya:'Ramya'};
   function setup(){
     const here=sheet('Organizer setup',text('Only the organizer can register this installation as the first device.'),[back]);
@@ -158361,8 +158509,16 @@ window.FarmFamilyKeys=(()=>{
     });
   }
   const previous=['Return to previous story',()=>Homestead.resumeStory(),'keys-story'];
-  function connected(info,pick){
-    if(info.owner&&['mei','ramya'].includes(pick))return invite(info,pick);
+  function shortcuts(root,ready){
+    const box=document.createElement('div');
+    box.className='tablet-keys';
+    FarmPage.actions([
+      ['Invite someone',()=>FarmInvites.picker(null,ready),'keys-invite-person'],
+      ['Use an invitation',paste,'keys-invite']
+    ],box);
+    root.querySelector('.life-actions').before(box);
+  }
+  function connected(info){
     const role=Object.hasOwn(names,info.as)?names[info.as]:'';
     const face=info.profile?profileFace(info.profile):role?'<div class="porch-pair">'+portrait(info.as)+'</div>':'';
     const active=FarmTogether.familyActive();
@@ -158370,8 +158526,6 @@ window.FarmFamilyKeys=(()=>{
       fine(role?'Family role · '+role+'. Your position and garden are shared during family play.':'Your profile is independent of your story character.'),[
       role?[active?'Return to family':'Play as '+role,()=>active?FarmTogether.menu():play(root),'keys-play']:
         FarmLife.profile?.invited?previous:['Play as '+info.profile.name,()=>playAccount(root),'keys-profile-play','Separate journal on this device'],
-      ...(info.owner?['mei','ramya'].map(id=>['Invite '+names[id],()=>invite(info,id),'keys-invite-'+id]):
-        [['Invite someone',()=>invite(info),'keys-invite-person']]),
       ['Profile & invitations',()=>menu(info),'keys-manage',info.owner?'Invite others · Web of trust':'Edit your profile · Check replies'],
       !info.owner&&['Sign out this device',logout,'keys-logout']
     ]);
@@ -158380,37 +158534,32 @@ window.FarmFamilyKeys=(()=>{
     flower.type='button';flower.dataset.choice='keys-vows';flower.textContent='✿';
     flower.setAttribute('aria-label','Pressed flowers');flower.onclick=()=>FarmVows.open();
     root.append(flower);
-    const setup=document.createElement('div');
-    setup.className='tablet-keys';
-    for(const [label,action,key] of [['Invite Luna',()=>FarmLunaTablet.invite(info),'keys-invite-luna'],['Use a link',paste,'keys-invite']]){
-      const button=document.createElement('button');
-      button.type='button';button.className='life-option';button.dataset.choice=key;
-      button.textContent=label;button.onclick=action;setup.append(button);
-    }
-    root.querySelector('.life-actions').before(setup);
+    shortcuts(root,Promise.resolve(info));
   }
   function open(pick){
     if(FarmLife.visiting)return;
-    const start=sheet('My keys',fine('Accounts are invitation only. Choosing a story character works offline and leaves your account unchanged.'),[
+    const ready=check().catch(()=>null);
+    if(['mei','ramya','luna','jason'].includes(pick))return FarmInvites.select(pick,null,ready);
+    const start=sheet('My keys',fine('Invite someone to play or use a message from a friend.'),[
       FarmLife.profile?.invited&&previous,
-      ['Use a link',paste,'keys-invite','Invitation or reply'],
-      ['Invite Luna',()=>FarmLunaTablet.invite(),'keys-invite-luna'],
       ['Check my key',()=>open(),'keys-retry'],['Organizer setup',setup,'keys-setup']]);
+    shortcuts(start,ready);
     act(start,async()=>{
-      const info=await check();
+      const info=await ready;
+      if(!info)throw Error('Couldn’t check your key. Offline invitations still work.');
       FarmAccess.refresh();
-      if(info.linked&&start.isConnected)connected(info,pick);
+      if(info.linked&&start.isConnected)connected(info);
     });
   }
   function invitation(){
     const hash=location.hash;
-    if(!/^#(join=|approve=|family=|family-keys$)/.test(hash))return;
+    if(!/^#(story=|porch=|join=|approve=|family=|family-keys$)/.test(hash))return;
     history.replaceState(null,'',location.pathname+location.search);
     if(hash==='#family-keys')open();else FarmTrust.link(hash);
   }
   window.addEventListener('load',invitation,{once:true});
   window.addEventListener('hashchange',invitation);
-  return {open};
+  return {open,invitePerson:FarmInvites.contact};
 })();
 
 ;
@@ -158434,14 +158583,14 @@ window.FarmLunaTablet=(()=>{
     const previous=contact();
     input.value=number||phone(card('mei')?.phone)||phone(info?.invites?.find(row=>
       row.role==='mei'&&['claimed','offline'].includes(row.status))?.contact)||previous;
-    const note=document.createElement('small');
-    input.parentNode.after(note);
+    const note=root.querySelector('.guardian-hint')||document.createElement('small');
+    note.className='guardian-hint';input.parentNode.after(note);
     function update(){
       const next=record(input.value)?.[1]||phone(input.value);
       note.textContent=previous&&next&&previous!==next?'This replaces Luna’s saved number ending in '+previous.slice(-4)+'.':
         'Saved on Luna’s family card here. Mei’s card and inbox stay separate.';
     }
-    input.oninput=update;update();
+    input.oninput=()=>{input.dataset.edited='true';update();};update();
   }
   function number(root){
     const raw=root.querySelector('[name=guardian]').value.trim();
@@ -158478,17 +158627,29 @@ window.FarmLunaTablet=(()=>{
     prefill(root,value);
   }
   function receive(raw){
+    if(/#(?:porch|join|approve)=/.test(raw))return false;
+    const link=/^#story=(jason|mei|ramya|luna)$/.exec(FarmTrust.fragment(raw));
     const match=record(raw);
-    if(!match||String(raw).includes('#porch='))return false;
-    setup(match[1]);return true;
+    if((match&&!link)||link?.[1]==='luna'){setup(match?.[1]);return true;}
+    const story=String(raw).trim().match(/^Ancestral Story v1 (jason|mei|ramya)$/m);
+    if(!story&&!link)return false;
+    const role=(link||story)[1],name=FarmLife.names[role];
+    if(FarmLife.visiting||FarmTogether.active()){
+      toast('Finish the current visit before changing players.');return true;
+    }
+    sheet('Play as '+name,'<div class="porch-pair">'+portrait(role)+'</div>'+
+      fine('Start or resume this story on this device. Your account and other stories stay separate.'),[
+        ['Play as '+name,()=>FarmKin.start(role),'story-play'],['Maybe later',closeModal,'story-decline']]);
+    return true;
   }
   const sharing=()=>contact()?'<label class="trust-check"><input type="checkbox" data-share-guardian>'+
     'Include the guardian’s number ending in '+contact().slice(-4)+' in this private message. Only send to a trusted tablet.</label>':'';
   const code=root=>line+(root.querySelector('[data-share-guardian]')?.checked&&contact()?' '+contact():'');
-  const instructions='On the tablet, open Ancestral → Luna → Use an invitation. Paste this whole message.';
-  function offline(){
-    const root=sheet('Luna’s invitation',text('Play offline on a tablet. No sign-in, SIM or network needed.')+sharing()+
-      '<textarea class="porch-box" readonly aria-label="Tablet invitation" rows="4"></textarea>',[
+  const instructions='In Ancestral, tap Use an invitation on the first screen or under Phone → Keys. Paste this whole message.';
+  function offline(role){
+    const name=FarmLife.names[role],luna=role==='luna';
+    const root=sheet('Invite '+name,text('Play offline as '+name+'. No sign-in needed.')+(luna?sharing():'')+
+      '<textarea class="porch-box" readonly aria-label="Story invitation" rows="4"></textarea>',[
       (window.PorchNative?.share||navigator.share)&&['Share invitation',()=>{
         if(window.PorchNative?.share)PorchNative.share(field.value);
         else navigator.share({text:field.value}).catch(()=>field.select());
@@ -158496,22 +158657,9 @@ window.FarmLunaTablet=(()=>{
       ['Copy invitation',()=>copy(field),'luna-copy'],['Done',closeModal,'luna-done']
     ]);
     const field=root.querySelector('textarea');
-    root.onchange=()=>{field.value=instructions+'\n'+code(root);};root.onchange();
+    root.onchange=()=>{field.value='Play as '+name+' in Ancestral. '+instructions+'\n'+(luna?code(root):'Ancestral Story v1 '+role)+'\n'+FarmTrust.base+'#story='+role;};root.onchange();
   }
-  function invite(info){
-    if(FarmLife.visiting)return;
-    const root=sheet('Invite Luna',face()+field+fine('Send a private invitation to her tablet. Her number stays here unless you include it in the message.'),[
-      ['Walk together',()=>act(root,()=>{store(number(root));FarmTogether.inviteLuna();}),'luna-pair','Share a two-player garden and letters'],
-      ['Offline invitation',()=>act(root,()=>{store(number(root));offline();}),'luna-offline','Play as Luna on the tablet'],
-      ['Cancel',closeModal,'luna-cancel']
-    ]);
-    prefill(root,'',info);
-  }
-  function preview(raw){
-    if(modal.open)return toast('Close this page and share the invitation again.');
-    if(!FarmTogether.openInvitation(raw)&&!receive(raw))toast('Share the whole Ancestral invitation.');
-  }
-  return {setup,invite,receive,preview,contact,field,prefill,number,store,sharing,code,instructions,record};
+  return {setup,offline,receive,contact,field,prefill,number,store,sharing,code,instructions,record};
 })();
 
 ;
