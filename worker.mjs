@@ -87,6 +87,7 @@ export default {
       }
       if (url.pathname === "/yhwh/ios/ancestral/api/air-return" && request.method === "GET") return airReturn();
       if (/^\/yhwh\/ios\/ancestral\/api\/weather\/[a-z]+$/.test(url.pathname)) return cityWeather(request);
+      // Pair invitations include Luna. Only the separate family service can issue adult account grants.
       // Forward the original Upgrade request as well as ordinary POSTs.
       // Wrapping a 101 response below would detach the player's socket.
       if (url.pathname === "/yhwh/ios/ancestral/api/together") {

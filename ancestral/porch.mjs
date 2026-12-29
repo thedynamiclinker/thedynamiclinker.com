@@ -8,7 +8,7 @@ import {Steps} from './steps.mjs';
 import {syncYard} from './yard.mjs';
 const day = 86400000, lease = 8000;
 const secret = /^[0-9a-f]{64}$/;
-const names = ['jason', 'ramya', 'mei'];
+const names = ['jason', 'ramya', 'mei', 'luna'];
 const reply = (body, status = 200) => Response.json(body, {status, headers: {'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'}});
 const fail = (error, code = 400) => reply({error}, code);
 const bytes = s => new TextEncoder().encode(s);

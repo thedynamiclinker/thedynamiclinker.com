@@ -115,3 +115,17 @@ test('One garden, no uninvited edits, exactly one harvest even after restart',as
   await call(b,'close');
   assert.equal(read(),undefined);
 });
+test('Luna can accept a two-player invitation after the parent confirms the match', async()=>{
+  const {start,call,read}=fixture();await start();
+  await call(a,'invite',{as:'luna',other:'luna',ticket},400);
+  await call(a,'invite',{as:'jason',other:'luna',ticket});
+  const guest=await call(b,'knock',{ticket});
+  assert.equal(guest.as,'luna');
+  assert.equal(guest.other,'jason');
+  await call(b,'accept',{check:guest.check},409);
+  await call(a,'accept',{check:guest.check});
+  await call(b,'sync',{position:pos});
+  assert.deepEqual((await call(a,'sync')).presence,pos);
+  assert.deepEqual(read().names,['jason','luna']);
+  await call(c,'knock',{ticket},403);
+});
