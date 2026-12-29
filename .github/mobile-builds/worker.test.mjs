@@ -6,7 +6,7 @@ test("Only the release workflow can stage its own current file", async () => {
   const repo = "notarealdeveloper/nostalgia", ref = "refs/heads/master";
   const key = "nostalgia.zip", url = "https://thedynamiclinker.com/api/mobile-builds/" + key;
   const payload = {repository:repo, repository_id:"1489565628", ref, event_name:"workflow_run",
-    workflow_ref:repo + "/.github/workflows/ld-downloads.yml@" + ref, sub:"repo:" + repo + ":ref:" + ref};
+    workflow_ref:repo + "/.github/workflows/ld-downloads.yml@" + ref, sub:"repo:notarealdeveloper@28633680/nostalgia@1489565628:ref:" + ref};
   const body = "data", digest = "a".repeat(64), sha = "1".repeat(40);
   const request = new Request(url, {method:"PUT", body, headers:{"Content-Length":"4",
     Authorization:"Bearer test", "X-Content-Sha256":digest, "X-Source-Sha":sha, "X-Source-Run":"123", "X-Source-Number":"2"}});

@@ -36,10 +36,11 @@ export async function upload(request, bucket, key, verify = jwtVerify) {
     const {payload} = await verify(token, keys, {
       issuer, audience, algorithms: ["RS256"], maxTokenAge: "5m", requiredClaims: ["exp", "iat"]
     });
+    const subject = "repo:notarealdeveloper@28633680/" + repo.split("/")[1] + "@" + id + ":ref:" + ref;
     if (payload.repository !== repo || payload.repository_id !== id || payload.ref !== ref ||
         !["workflow_run","push","workflow_dispatch"].includes(payload.event_name) ||
         payload.workflow_ref !== repo + "/.github/workflows/ld-downloads.yml@" + ref ||
-        payload.sub !== "repo:" + repo + ":ref:" + ref) return new Response(null, {status:403});
+        payload.sub !== subject) return new Response(null, {status:403});
   } catch {
     return new Response(null, {status:401});
   }
