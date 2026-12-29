@@ -168724,7 +168724,7 @@ window.FarmAccess=(()=>{
     // familyActive verifies the current character against the joined seat.
     // An ordinary invitation can unlock Space Time without a developer key.
     if(window.FarmTogether?.familyActive()){
-      if(FarmLife.role==='luna'||FarmLife.role==='mei'&&FarmTogether.playOnly())return 'family';
+      if(FarmLife.role==='luna'||(FarmLife.household&&FarmTogether.playOnly()))return 'family';
       if(!FarmTogether.playOnly()&&!FarmTogether.tabletActive())return 'developer';
     }
     if(lease&&lease.until>Date.now()&&lease.key===privateKey(lease.type))return lease.kind;
@@ -169619,7 +169619,14 @@ window.FarmSpaceSearch=(()=>{
    personal rooms follow the same rules as the pocket atlas. */
 'use strict';
 window.FarmSpaceTime=(()=>{
-  const allowed=()=>!FarmLife.visiting&&(window.FarmNameless?.active||!FarmYears.future()&&FarmAccess.allowed());
+  function allowed(){
+    if(FarmLife.visiting)return false;
+    if(window.FarmNameless?.active)return true;
+    if(FarmYears.future())return false;
+    // The four household characters carry Space Time on their own phones,
+    // even offline. Live following still checks the joined player's seat.
+    return (FarmLife.household&&FarmFamilyKeys.authorized())||FarmAccess.allowed();
+  }
   const fold=v=>String(v).normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g,'').replace(/[^a-z0-9\u0c00-\u0c7f\u3400-\u9fff]+/g,' ').trim();
   const pad=n=>String(n).padStart(2,'0');
   const dateOf=t=>t.year+'-'+pad(t.month+1)+'-'+pad(t.day);
