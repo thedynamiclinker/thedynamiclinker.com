@@ -3,6 +3,7 @@ on:
   push:
     branches: [master]
     paths:
+      - .github/workflows/journal-release.yml
       - .github/scripts/journal-release.py
       - .github/scripts/journal-download.mjs
   workflow_dispatch:
