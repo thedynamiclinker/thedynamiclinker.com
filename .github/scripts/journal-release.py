@@ -106,6 +106,20 @@ def sign(stage, ns, item):
     return destination.read_bytes()
 
 
+def reuse_android(prior, item, old_code, old_digest):
+    # A retry or an iOS-only release must keep the exact Android download.
+    if not prior or prior['android']['version'] != item['android_code']:
+        return False
+    android = prior['android']
+    require(old_code == android['version'] and old_digest == android['sha256'],
+            'Current APK differs from the last verified release')
+    if 'source_sha256' not in android:
+        return False
+    require(android['source_sha256'] == item['android_sha256'],
+            'Refusing a new Android source for an existing version')
+    return True
+
+
 def publish():
     item = release()
     ns = API['storage']()
@@ -114,6 +128,7 @@ def publish():
         stage = Path(tmp)
         old = fetch(HOSTS[0]+APK)
         old_digest = sha256(old).hexdigest()
+        old_code = None
         if old_digest != LEGACY:
             prev = stage/'old.apk'
             prev.write_bytes(old)
@@ -127,8 +142,12 @@ def publish():
         ios = verified(fetch(SOURCE+IPA.split('/')[-1]),item['ios_sha256'])
         (stage/'unsigned.ipa').write_bytes(ios)
         verify_ios(stage/'unsigned.ipa', item['ios_build'])
-        android = sign(stage, ns, item)
-        if old_digest != LEGACY and old_code == item['android_code']:
+        if reuse_android(prior, item, old_code, old_digest):
+            android = old
+            (stage/'journal.apk').write_bytes(android)
+        else:
+            android = sign(stage, ns, item)
+        if old_code == item['android_code']:
             require(old == android, 'Refusing a different APK for an already-installed version')
         info = {}
         now = formatdate(usegmt=True)
@@ -136,7 +155,7 @@ def publish():
             row = dict(version=version,time=now,sha256=sha256(data).hexdigest())
             if prior and prior[platform]['version'] == version:
                 require(row['sha256'] == prior[platform]['sha256'],'Refusing a reused version number')
-                row = prior[platform]
+                row['time'] = prior[platform]['time']
             info[platform] = row
         (stage/'public.json').write_text(json.dumps(info))
         shutil.copyfile(HERE/'journal-download.mjs',stage/'download.mjs')
@@ -161,6 +180,7 @@ def publish():
                 if attempt == 14:
                     raise
                 time.sleep(4)
+        info['android']['source_sha256'] = item['android_sha256']
         API['put'](ns,'yhwh-journal-published',info)
         for platform, row in info.items():
             print('Verified both domains:',platform,row['version'],row['sha256'])
