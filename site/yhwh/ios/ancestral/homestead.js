@@ -39153,84 +39153,93 @@ window.FarmSixStory=(()=>{
   const scenes={
     // A cue stays with the scene across speakers. The phone going quiet
     // matters just as much as the downbeat when Jason makes up his mind.
-    '0':['@jarrod jarrod Bro, I can’t hang out. I got COVID.',
-      'jason I know. Your mom told me.',
-      'jarrod You came all the way upstairs to tell me you knew?',
-      'jason I got about halfway up before I decided what I was doing.',
-      'jarrod I wanted to meet Ramya. And your little girl.',
+    '0':['@jarrod jarrod Hey, man. Don’t come any closer. I’ve got COVID.',
+      'jason Your mom told me.',
+      'jarrod And she let you up here?',
+      'jason She was pretty clear about it, actually.',
+      'jarrod Is everybody out in the car?',
+      'jason No. Luna’s asleep at the house.',
+      'jarrod Good.',
+      '~750 jarrod I wanted to meet her so bad.',
       'jason I showed her that picture of us on the bus.',
-      'jason I said, “That’s my best friend Jarrod.”',
-      'jarrod What’d she say?',
-      'jason “Where is he?”',
-      'jarrod ...',
-      'jason Two years, man. We’ve been saying “next time” for two years.',
-      'jarrod Well. Next time you’re in town—',
-      '@silence jason No.',
-      '@jason jason Drobot, where is your body supposed to have acquired COVID?',
-      'jarrod Probably Friday. I sat in with a band.',
-      'jarrod There were eleven of us. There was one kazoo.',
-      'jason Friday. That’s the night I was gonna come over.',
-      'jarrod Yeah. When I didn’t hear from you by six I took the gig.',
-      'jason Hand me my phone.',
-      'jarrod What for?',
+      'jarrod Oh, God. The one with the hair?',
+      'jason She made me point to you about fifteen times.',
+      'jarrod Which one did she think was you?',
+      'jason Neither.',
+      '~550 jarrod Hey, will you take that box down with you? It’s for her.',
+      'jason You got her something?',
+      'jarrod My girlfriend spotted these little red rain boots at Independence Mall on Friday.',
+      'jarrod Guy in line behind me coughed the whole time. I’m pretty sure that’s where I got it.',
+      'jason What’s scratched out here?',
+      'jarrod The guy at gift wrap asked me what to put after “From.”',
+      'jarrod I put “Uncle Jarrod.” Then I thought, hell, she’s never even met me.',
+      '~650 jason That’s what I call you when I show her the picture.',
+      'jarrod Well, next time you’re in town…',
+      '@silence ~850 jason No.',
+      'jason I was here two years ago. I was standing right here when we said that.',
+      '@jason jason What time did you leave for the mall?',
+      'jarrod Six. Why?',
       'jason I’m calling the girls.'],
-    ramya:['@ramya ramya Oh my God. Bunny? What’s wrong?',
-      'jason Nothing. I’m at Jarrod’s.',
-      'ramya You would rather die than make a phone call.',
-      'jason Not today.',
-      'ramya Is it the app?',
-      'jason It’s about time. I want to send a text to Friday.',
-      'ramya You can send a text to Friday.',
-      'jason I know. I want him to have gotten it.',
-      'ramya Oh.',
-      'ramya Don’t touch anything. I’m coming.'],
-    mei:['@mei mei Hi, Bunny. Did he like the picture?',
-      'jason Can you bring Luna over to Jarrod’s? Ramya’s on her way.',
-      'mei Right now?',
-      'jason Yeah.',
-      '@silence mei Luna’s nap doesn’t end for fifteen minutes.'],
-    again:['jason Mei, could you just come fifteen minutes early? This once?',
-      'mei No.',
-      'jason Okay.',
-      'mei Her nap doesn’t end for fifteen minutes.'],
+    ramya:['@ramya ramya Bunny? What’s wrong?',
+      'jason Nothing. I’m upstairs at Jarrod’s.',
+      'ramya You would rather die than make a phone call. What happened?',
+      'jason It’s about time. Have you got SpaceTime open?',
+      'ramya Hang on, I’ve got it on my phone.',
+      'jason If I text Jarrod last Friday and tell him I’m coming over, will he stay home?',
+      'ramya Ask him. You’re upstairs at Jarrod’s.',
+      'jarrod Yeah, I’d have stayed home.',
+      'ramya Hi, Jarrod.',
+      'jarrod Hey, Ramya.',
+      'ramya Bunny, don’t send anything yet. I’m coming over.'],
+    mei:['mei Hey. How’s he feeling?',
+      'jason Pretty bad. I think we can get him to miss the trip where he caught it.',
+      'mei You’re going back to Friday?',
+      'jason Yeah. Can you get Luna and come over now?',
+      '@silence ~750 mei Luna’s nap doesn’t end for fifteen minutes.'],
+    again:['jason Mei, could you come fifteen minutes early? Just this once?',
+      'mei Bunny.',
+      'jason Yeah?',
+      '~500 mei You’re the one who can go back in time.'],
     two:['@mei mei She’s up.',
-      'jason Can you—',
-      'mei Open the door.'],
-    visit:['ramya Jarrod? I’m Ramya.',
-      'jarrod I know. I’ve heard your voice coming out of his pocket for two years.',
-      'mei She wanted to put this on by herself.',
+      'jason How soon can you get here?',
+      'mei Can you come downstairs? I’ve got her and she wants to ring the bell.'],
+    visit:['mei She put the whole thing on herself.',
+      'jason Where’d my little girl go?',
       '@luna luna Daddy, I am inside a frog.',
       'jason Can you see?',
       'luna If I open his mouth.',
-      'jarrod Hey, Luna.',
+      'jarrod Hi, Luna.',
       'luna Daddy. He’s big now.',
-      '@ramya ramya I need something that was in this room on Friday. Something with a battery.',
-      'jarrod Do you care how old the battery is?',
-      'ramya How old?',
-      'jarrod Wilkes. Show her what’s in the Nintendo.'],
-    '1':['@jason jason I used to take the cartridge home in my book bag. I’d bring it back every morning.',
-      'jarrod I know. I’d give it right back to you.',
-      'jason I thought that was stupid. Why didn’t you just let me keep it?',
-      'jarrod Then what were we gonna talk about on the bus?',
-      'ramya I have Friday. You’ve got a minute before the phone rings.',
-      'jason That’s plenty.'],
-    'early':['jason “Coming over at six. Leave the door open.” Sent.',
-      'jarrod Oh, hey. I can smell the tree downstairs.',
-      '@silence clock Friday, 6:00 PM  ·  Visit completed on your behalf.',
-      'jarrod Sorry. Did Mom let you up here?',
+      'jason Yeah. That’s him.',
+      'ramya Jarrod, do you have anything in here that saves a file when you turn it off?',
+      'jarrod Wilkes. You wanna show her whose name’s still on there?'],
+    '1':['@jason jarrod Look at slot two.',
+      'jason JASON. Thirteen hours and eight minutes.',
+      'jarrod Thirteen hours getting through that cathedral.',
+      'jason You knew where the door was the whole time.',
+      'jarrod You told me not to tell you.',
+      'ramya I can use the clock in the save file. It’ll put the message on his phone at 5:59.',
+      'jason And I actually have to go over there, right?',
+      'ramya I’d hope so.'],
+    early:['jason Sent.',
+      'jarrod Hey. I can smell the tree downstairs.',
+      '@silence clock FRIDAY  ·  6:00 PM',
+      'clock Visit completed on your behalf.',
+      '~750 jarrod Sorry, man. Were you looking for my sister?',
       'jason Drobot?',
       'jarrod Do I know you?',
-      'ramya I’m taking it back.',
-      '@jarrod jarrod ...Where is your body, baby cakes?',
-      'jason Right here, man.',
-      'mei Jason. Look out the window.'],
-    'gate':['@hall distance You two can always do this next year.',
-      'jason That’s our bus.',
-      'ramya It went back to the first time you came over.',
-      'jarrod I’m coming with you.',
+      'ramya I’m undoing it.',
+      '~900 jarrod Wilkes, why are you holding my hand?',
+      'jason You didn’t know who I was.',
+      'jarrod I know who you are.',
+      'mei Bunny. Look out the window.'],
+    gate:['@hall distance You can always go over next year.',
+      'jarrod That’s our bus.',
+      'ramya It’s going back to the first time you went to his house.',
+      'jarrod Wait. I’m coming.',
       'mei Can you make it down the stairs?',
-      'jarrod No.',
-      'mei Mrs. Drobot? Can I borrow your ironing board?'],
+      'jarrod I had to sit down halfway through putting on this shirt.',
+      'mei Mrs. Drobot? Can we borrow your ironing board?'],
     'arrive1':['clock OCTOBER 2000  /  EIGHTH GRADE',
       'jarrod I have to be six feet away in battle, but you can carry me between fights?',
       'ramya Yes. The ironing board is technically a vehicle.',
@@ -39265,12 +39274,12 @@ window.FarmSixStory=(()=>{
       'jason There’s tape strung all the way across campus. Let’s get the band back together.'],
     '20':['jarrod Input one, guitar. Two, me. Three, a chair that made a noise in C sharp.',
       'mei I can hear a space in the tape precisely the size of a chair.'],
-    '21':['luna Stop. There’s a sad shoe.',
-      'mei A red rain boot. Where’s the other one?',
-      'luna At home I put them by the door. One for me. One for my friend.',
+    '21':['@luna luna Stop. There’s a sad shoe.',
+      'jarrod That’s one of the boots I bought you. What’s it doing here?',
+      'luna I put two by the door. One for me. One for my friend.',
       'jason Which friend, kiddo?',
       'luna The one you said was coming.',
-      'jarrod ...I can stand on one foot a pretty long time.',
+      '~650 jarrod I can stand on one foot a pretty long time.',
       'luna You can have BOTH. I’m a frog today.'],
     '22':['youngjason Tell me when it’s recording.',
       'youngjarrod It’s recording.',
@@ -39386,33 +39395,39 @@ window.FarmSixStory=(()=>{
       'jarrod Wilkes.',
       'jason Drobot.',
       'jarrod You go the other way. Let me come to you for once.'],
-    'won':['modernity If you leave now… what will I do with all the time I saved you?',
-      'jarrod Give us Wednesday.',
-      'clock The watch stops. For the first time all night there’s enough silence to hear the phone ring.',
-      'clock FRIDAY  /  5:59 PM  /  ONE MINUTE BEFORE THE GIG',
-      'jarrod They’re asking if I can fill in. One communal kazoo. You reckon I should go?',
-      'jason Open the door, baby cakes.'],
-    'arrive5':['clock WILMINGTON  /  CHRISTMAS BREAK 2026',
-      'jarrod Mom! Wilkes is here! And the rest of his body!',
-      'ramya Hi, Jarrod. Let’s try this again.',
-      'jarrod Ramya. Finally. Mei, you look exactly the same. Who’s this?',
+    won:['modernity You’re sure? I could save you the trip.',
+      '@silence ~800 clock FRIDAY  ·  5:59 PM  /  JARROD’S FRONT PORCH',
+      'clock A doorbell rings downstairs.',
+      'jarrod Hey, man. We were just about to head out.',
+      'jason I know. I’m a minute early.',
+      'jarrod We’ve got to pick up something for Luna.',
+      'jason Can it wait?',
+      '@home ~450 jarrod Yeah. Come on in.'],
+    arrive5:['clock WILMINGTON  /  CHRISTMAS BREAK 2026',
+      'jarrod Mom! Wilkes is here!',
+      'ramya Hi, Jarrod. I’m Ramya.',
+      'jarrod You sound exactly like you do on the phone.',
+      'mei Go ahead, baby. You can give it to him.',
       'luna I brought your shoe.'],
     '50':['jarrod Can I pick you up?',
       'luna No.',
       'jarrod Okay. I’ll be down here.',
-      'luna ...Now you can.',
-      'clock Luna puts one boot on Jarrod’s hand. She holds the other end of his sleeve.'],
-    '51':['mei Did you get the picture?',
-      'ramya In a second. I kind of like sitting here.',
-      'jarrod Bwoorp. Skree-ba jorb.',
-      'jason You are correctly.',
-      'gpt Four hundred years of language modeling. I genuinely have no idea.'],
-    '52':['ramya Wait. If Jarrod never played the gig, he never got sick. We never came upstairs to fix it.',
-      'jason So who put the cartridge in?',
-      'gpt Somebody just slid it under the door.',
-      'clock Written in green crayon, on the back of the label…',
+      '~850 luna Now you can.',
+      'clock Luna pulls a red boot over Jarrod’s hand. She holds on to his sleeve.'],
+    '51':['mei Scoot over a little. I want to get a picture of you two.',
+      'jarrod You got the hair in there?',
+      'mei All of it.',
+      'jason That would’ve been a lot harder on the bus.',
+      'luna Lemme see.',
+      'mei Who’s that?',
+      '~450 luna Uncle Jarrod.'],
+    '52':['ramya Hang on. We kept Jarrod out of the mall. He never got sick.',
+      'jason So we never turned the Nintendo on.',
+      'ramya Then how did we get the boots?',
+      'jarrod What’s that on the back of the cartridge?',
+      'clock In green crayon, right over the place where Jarrod wrote his name…',
       'clock “FOR MY DAD AND HIS FRIEND. PLEASE RETURN BY WEDNESDAY.”',
-      'clock LUNA WILKES   /   OCTOBER 2000',
+      '~700 clock LUNA WILKES   /   OCTOBER 2000',
       'jarrod Does she know how to spell Wednesday?',
       'jason She doesn’t know how to spell Luna.',
       'luna I heard that.']
@@ -41545,23 +41560,31 @@ window.FarmSixWorld=(()=>{
   const themes=['','school','hoggard','future','hall','home'];
   const arms=['Kitchen steel','Live wire','Silverware'];
   const finalLines=[
-    'clock The last flame catches on a mirror. There’s a little more gray in your beard.',
-    'jason Social Distance. We came to get our Wednesday back.',
-    'distance Social Distance? That was six feet of tape I put on the floor. How did you like the other four hundred years?',
-    'modernity I’m Modernity. I heard you wanted more time.',
-    'academia He invented the time-saving device. I study where the time went.',
-    'yhwh I remember you. You kept the books.',
-    'academia I kept the minutes.',
-    'modernity I can give you every Christmas. No coughs. No missed flights. Nobody ever has to say goodbye.',
-    'mei You gave me a photo of my husband at a table. I was sitting at the table.',
-    'modernity I saved you a seat.',
-    'luna I saved HIM a seat. You can’t have it.',
-    'jarrod Man. How many times did I pick up the phone and think, Wilkes is busy?',
-    'jason I was busy. Call me anyway.',
-    'luna I have a sword. His name is Masamoon.',
-    'clock A Double breaks a mirror seal. Brace before LAWD. Ramya has a trick for when Jarrod goes down.'
+    'jason Social Distance?',
+    'distance You can peel those strips of tape off the floor any time you like.',
+    'jarrod I know that voice.',
+    'modernity Did the boots fit?',
+    '~700 jarrod You wrapped them. In that little room where Tilt used to be.',
+    'modernity You went through three tags. I offered to do it for you.',
+    'jarrod The guy coughing in line…',
+    'academia Left at 6:18. You came through the door at 6:21.',
+    'jarrod I stood right next to him.',
+    'academia In the version we sent back to you, yes.',
+    'ramya Show me the original.',
+    'clock INDEPENDENCE MALL  ·  GIFT WRAP  /  6:24–6:51 PM',
+    'clock Two people in a room. One of them is already sick.',
+    '~700 jarrod You gave me COVID.',
+    'modernity I did.',
+    'jason Who are you?',
+    'modernity Modernity. My colleague here is Academia.',
+    'modernity You told me you wanted to be there when she opened it. I offered you a video.',
+    'jarrod You said it’d be just as good.',
+    'modernity And if I’d been right, would either of you have made the trip?',
+    '~550 jason Jarrod, what were you going to write on that third tag?',
+    'jarrod Same thing I wrote on the first one.',
+    'clock Brace before LAWD. A Double breaks a mirror seal.'
   ];
-  function create({s,save,root,controls,canvas,d,button,blank,choose,say,score,voice,fx,leave,heading,setTheme,opening}){
+  function create({s,save,root,controls,canvas,d,button,blank,choose,say,score,voice,fx,leave,heading,setCaption,opening}){
     const {places,scenes}=FarmSixStory,{tasks}=FarmSixPuzzles;
     let walk,battle,near=null,nearButton,mode,clock=0,cinema=null,held='',closed=false;
     let lights=0;
@@ -41640,7 +41663,7 @@ window.FarmSixWorld=(()=>{
     function field(){
       if(closed)return;
       if(s.ended)return credits();
-      menu('field');header();setTheme('');score.cue(themes[s.map]);
+      menu('field');header();setCaption();score.cue(themes[s.map]);
       const a=document.createElement('div');a.className='six-nav';controls.append(a);
       const pad=document.createElement('div');pad.className='six-dpad';a.append(pad);
       for(const [dir,v] of [['up','▲'],['left','◀'],['down','▼'],['right','▶']]){
@@ -41734,7 +41757,7 @@ window.FarmSixWorld=(()=>{
       }
       if(p.type==='friend'){
         const lines=[...scenes[id]];
-        if(id===51&&s.message==='pizza')lines.unshift('jarrod That’s my pizza. It’s been traveling since Friday.');
+        if(id===51&&s.message==='pizza')lines.unshift('mei You have sauce in your beard. Here, let me get it.');
         say(lines,()=>{
           mark(i);
           if(i===2){s.ended=true;save();credits();}
@@ -41749,9 +41772,9 @@ window.FarmSixWorld=(()=>{
       if(n===10)return approach(begin);
       if(n===11)return say(scenes.cloud,begin);
       if(n===2&&!s.tried){
-        setTheme('trial','The Hall Pass');score.cue('trial');
+        setCaption('The Hall Pass');score.cue('trial');
         return FarmSixTrial.start({say,choose,done(){
-          s.tried=true;save();setTheme('');say(scenes[18],begin);
+          s.tried=true;save();setCaption();say(scenes[18],begin);
         }});
       }
       if(n===2||n===5||n===8||n===9)return say(scenes[memory(i)],begin);
@@ -41784,33 +41807,33 @@ window.FarmSixWorld=(()=>{
 
     function approach(begin){
       function reveal(){
-        menu('reveal');setTheme('final','The mirror');score.cue('final');
+        menu('reveal');setCaption('The mirror');score.cue('final');
         cinema={kind:'reveal',at:clock};
         hint('The torches go out. A voice carries across the room.');
         const start=()=>{
           if(mode!=='reveal')return;
           cinema.frozen=true;mode='boss';
-          say(finalLines,()=>{cinema=null;setTheme('');s.revealed=true;save();begin();});
+          say(finalLines,()=>{cinema=null;setCaption();s.revealed=true;save();begin();});
         };
         cinema.end=start;
         button(controls,'Skip entrance',start);
       }
       if(s.revealed)return begin();
       if(s.stretched)return reveal();
-      setTheme('distance');score.cue('distance');fx('warp');
+      score.cue('distance');fx('warp');
       menu('stretch');
       hint('December 2026    /    Six feet to go');
       cinema={kind:'stretch',at:clock,from:walk.position()[1],end:()=>{
         cinema=null;mode='boss';
         say(scenes.stretch,()=>{
-          s.stretched=true;checkpoint();setTheme('');
+          s.stretched=true;checkpoint();setCaption();
           choose('December 2027','The hall grew another year. This time someone at the far end is walking toward you.',[
             ['Meet him halfway',reveal],['Check the party',()=>bag(reveal)]]);
         });
       }};
     }
     function fight(i,n){
-      checkpoint();menu('battle');cinema=null;setTheme('');
+      checkpoint();menu('battle');cinema=null;setCaption();
       const title=n===10?'Modernity':n===11?'YHWH':place()[2][i];
       const number=n===11?11:n===10?12:n+1;
       heading(title,'Wait mode   ·   Lv '+level()+'   ·   '+number+' / 12');
@@ -41833,8 +41856,10 @@ window.FarmSixWorld=(()=>{
         if(n===10)s.reunion=true;
         mark(i);
         if(n===10){
-          score.cue('home');setTheme('home','Friday at six');
-          return say(scenes.won,()=>{setTheme('');travel(5);});
+          setCaption('Friday at six');
+          const ending=scenes.won.slice();
+          if(s.message==='pizza')ending[3]='jarrod You brought pizza? Hang on, let me get the door.';
+          return say(ending,()=>{setCaption();travel(5);});
         }
         if(n===11){
           score.cue('hall');
@@ -41994,7 +42019,7 @@ window.FarmSixQuest=(()=>{
     meter();
     FarmLife.set(take,true);
     let frame=0,closed=false,scene='room',speaker='',lineAt=0,stageAt=0,now=0,last=0,next=null,
-      waiting=null,call='',family=false,costume=false,field=null,override='',caption='';
+      waiting=null,beat=null,call='',family=false,costume=false,field=null,caption='';
     const watcher=new MutationObserver(()=>{if(!modal.open||!root.isConnected)close();});
     watcher.observe(modal,{attributes:true,attributeFilter:['open'],childList:true,subtree:true});
     const connected=()=>!closed&&root.isConnected&&modal.open;
@@ -42053,7 +42078,7 @@ window.FarmSixQuest=(()=>{
     }
     function blank(mode){
       if(speaker==='luna')voice.quiet();
-      speaker='';next=null;root.dataset.six=mode;
+      speaker='';beat=next=null;root.dataset.six=mode;
       controls.replaceChildren();controls.scrollTop=0;
     }
     function choose(title,text,choices){
@@ -42067,30 +42092,34 @@ window.FarmSixQuest=(()=>{
         blank('say');
         if(idx>=lines.length){end();return;}
         let entry=lines[idx++];
-        const marked=entry.startsWith('@');
-        if(marked){
-          const beat=entry.indexOf(' ');
-          score.cue(entry.slice(1,beat));entry=entry.slice(beat+1);
+        // Start the music on the tap itself, even when the actor hesitates.
+        if(entry.startsWith('@')){
+          const space=entry.indexOf(' ');
+          score.cue(entry.slice(1,space));entry=entry.slice(space+1);
         }
-        const cut=entry.indexOf(' ');speaker=entry.slice(0,cut);lineAt=now;
-        const id=speaker.replace('young',''),isActor=cast.includes(id);
-        if(field&&!marked){
-          // Keep a whole exchange on the same recording. Never restart
-          // YouTube on every reply, especially during the boss entrances.
-          if(override)score.cue(override);
-          else if(['luna','gpt','distance'].includes(id))score.cue(id);
-        }
+        const pause=entry.match(/^~(\d+) /);
+        if(pause)entry=entry.slice(pause[0].length);
+        const cut=entry.indexOf(' '),actor=entry.slice(0,cut);
+        const id=actor.replace('young',''),isActor=cast.includes(id);
         const pane=document.createElement('div');pane.className='six-speech';
         if(isActor){
           const face=document.createElement('canvas');face.width=face.height=48;
-          (field?FarmSixArt:roomCast).portrait(face.getContext('2d'),id,0,0,now,{look:id!==speaker?'teen':costume?'quest':'plain',pose:'talk'});
+          (field?FarmSixArt:roomCast).portrait(face.getContext('2d'),id,0,0,now,{look:id!==actor?'teen':costume?'quest':'plain',pose:'talk'});
           pane.append(face);
         }
         const copy=document.createElement('div'),name=document.createElement('h3'),words=document.createElement('p');
-        name.textContent=speaker==='clock'?(caption||'The clock'):names[speaker];words.textContent=entry.slice(cut+1);
-        if(id==='luna')voice.speak(id,words.textContent);
+        name.textContent=actor==='clock'?(caption||'The clock'):names[actor];words.textContent=entry.slice(cut+1);
         copy.append(name,words);pane.append(copy);controls.append(pane);
-        next=()=>{if(field)fx('click');line();};
+        function speak(){
+          beat=null;speaker=actor;lineAt=now;pane.style.visibility='';
+          if(id==='luna')voice.speak(id,words.textContent);
+        }
+        if(pause){
+          pane.style.visibility='hidden';
+          beat={remaining:Number(pause[1])/1000,speak};
+        }else speak();
+        // A tap during a pause reveals the line. It never skips the line.
+        next=()=>{if(beat)return speak();if(field)fx('click');line();};
         button(controls,idx===lines.length?'Go on   ›':'Next   ›',next,'six-primary six-next');
       }
       line();
@@ -42182,6 +42211,7 @@ window.FarmSixQuest=(()=>{
     function tick(ms){
       if(!connected())return close();
       const dt=Math.max(0,Math.min(.05,(ms-last)/1000));last=ms;now+=dt;
+      if(beat&&playlist.hidden&&(beat.remaining-=dt)<=0)beat.speak();
       if(waiting&&playlist.hidden){
         waiting.elapsed+=Math.max(0,(ms-waiting.last)/1000);
         if(waiting.elapsed>=waiting.duration)waiting.end();
@@ -42194,27 +42224,27 @@ window.FarmSixQuest=(()=>{
     function launch(){
       if(preview){Object.assign(s,JSON.parse(JSON.stringify(saved)));preview=false;}
       s.phase='adventure';if(!s.map)s.map=1;save();
-      call=false;costume=true;override='';caption='';
+      call=false;costume=true;caption='';
       field=FarmSixWorld.create({s,save,root,controls,canvas,d,button,blank,choose,say,score,voice,fx,leave,heading,
-        setTheme(key,title=''){override=key;caption=title;},opening:intro});
+        setCaption(title=''){caption=title;},opening:intro});
       field.enter();
     }
     function portal(){
       scene='tear';stageAt=now;fx('warp');
       say(story.gate,()=>{
         score.cue('jason');
-        say(['ramya The bus only stops once. Everybody ready?',
-          'jason You remember what you said to me that morning?',
-          'jarrod Yeah.',
-          'jarrod You can just come over.'],sandwiches);
+        say(['ramya That’s it. I’ve got the doors open.',
+          'jarrod Hey, Wilkes. If we get there and I don’t know you again…',
+          'jason I’ll just sit down next to you.',
+          '~550 jason It worked the first time.'],sandwiches);
       });
     }
     function sandwiches(){
       scene='sandwich';stageAt=now;score.cue('silence');fx('scratch');
-      say(['cindy Do you guys want some sandwiches? I’m making sandwiches.',
+      say(['~650 cindy Do you guys want some sandwiches? I’m making sandwiches.',
         'jason No, thank you, Mrs. Drobot.',
         'cindy Chicken.',
-        'jason Yeah, a sandwich would be nice. Thank you.',
+        '~450 jason Actually, yeah. Thank you.',
         'luna I don’t want sandwiches.',
         'mei Let’s be polite, baby girl.',
         'luna No sandwiches, please.',
@@ -42228,13 +42258,11 @@ window.FarmSixQuest=(()=>{
     }
     function friday(fast){
       fx('warp');s.message=fast?'door':'pizza';
-      const lines=story.early.slice();
-      if(!fast)lines[0]='jason “I’ll be there at six. I’m bringing pizza.” Sent.';
-      say(lines,portal);
+      say(story.early,portal);
     }
     function insert(){
       scene='costume';costume=true;stageAt=now;fx('find');
-      say(story[1],()=>choose('Friday   ·   5:59 PM','One message can get there before the call from the promoter.',[
+      say(story[1],()=>choose('Friday   ·   5:59 PM','Text Jarrod before he leaves for Independence Mall.',[
         ['Coming over at six. Leave the door open.',()=>friday(true)],['Six o’clock. I’m bringing pizza.',()=>friday(false)]]));
     }
     function arrive(){
@@ -42273,7 +42301,7 @@ window.FarmSixQuest=(()=>{
     }
     function intro(){
       if(field){field.close();field=null;}
-      scene='room';family=costume=false;call=caption=override='';
+      scene='room';family=costume=false;call=caption='';
       heading('Six Feet Apart','Jarrod’s room  ·  Dec 2026');
       say(story[0],phone);
     }
@@ -45189,7 +45217,7 @@ window.FarmWilmingtonMusic=(()=>{
     const greeting=pal?FarmPage.turn('jarrod-gig',[
       ['Jason · “Jarrod. Your guitar is doin’ the thing.”','Jarrod · “Bree yow?”','Jason · “Bree YORB. You’ve gotten so much better.”'],
       ['Jarrod · “Buh-dum. Buh-dum. The rest is yours.”','Jason · “Psshht.”','Jarrod · “All those years of binder practice.”'],
-      ['Jason · “Great jorb, baby cakes.”','Jarrod · “That was the sound check.”','Jason · “Play the sound check again.”']
+      ['Jason · “Great jorb.”','Jarrod · “That was the sound check.”','Jason · “Play the sound check again.”']
     ]).map(FarmPage.text).join(''):FarmPage.text(p.name+' · '+p.musicBand+'  “'+
       (p.musicBand==='guitar'?line:p.musicBand==='bass'?'Listen to the low part. That’s me.':'He used to play that bit on his binder.')+'”');
     const root=FarmPage.show(name,FarmPage.canvas(224,96,'Jarrod on guitar, Lena on bass and Cal on drums in black Music Band shirts')+
