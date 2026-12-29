@@ -230,3 +230,37 @@ test('Legacy Web Push subscriptions keep their own signing key',async t=>{
   assert.equal(requests.length,2);
   assert.equal((await alert(alertKey)).kind,'cancel');
 });
+
+test('ABC House works across towns and dates, locks each point, and never accepts table frames',async t=>{
+  const {post,alert}=await fixture(t);
+  const remote={...elsewhere,day:20140910};
+  await post(host,'sync',{position:remote});
+  const offer=(await post(host,'foosball-invite',{game:'abc',position:remote})).foos;
+  const match=offer.id;
+  assert.equal(offer.game,'abc');
+  assert.equal((await alert()).game,'abc');
+  await post(guest,'sync');
+  await post(guest,'foosball-accept',{match},409);
+  let q=(await post(guest,'foosball-accept',{match,game:'abc'})).foos.quiz;
+  assert.equal((await post(host,'sync',{position:remote})).foos.position,undefined);
+  await post(guest,'foosball-frame',{match,frame:input},400);
+  for(let r=1;r<=5;r++){
+    assert.equal(q.r,r);
+    assert.equal(new Set(q.choices).size,3);
+    assert.ok(q.choices.includes(q.target));
+    const answer={match,choice:q.target,round:r};
+    assert.equal((await post(host,'foosball-answer',answer)).foos.quiz.r,r);
+    t.mock.timers.tick(2000);
+    await post(host,'sync',{position:remote});await post(guest,'sync');
+    q=(await post(guest,'foosball-answer',answer)).foos.quiz;
+    assert.deepEqual(q.score,[0,r]);
+    assert.deepEqual((await post(host,'foosball-answer',answer)).foos.quiz,q);
+  }
+  assert.ok(q.done);
+  await post(guest,'foosball-leave',{match});
+  const again=(await post(host,'foosball-invite',{game:'abc'})).foos;
+  await post(host,'foosball-leave',{match:again.id});
+  assert.equal((await alert()).kind,'cancel');
+  assert.equal((await alert()).game,'abc');
+  await post(guest,'foosball-accept',{match:again.id,game:'abc'},410);
+});

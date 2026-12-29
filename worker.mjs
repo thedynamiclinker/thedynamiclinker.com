@@ -100,7 +100,7 @@ export default {
       if (/^\/yhwh\/ios\/ancestral\/api\/weather\/[a-z]+$/.test(url.pathname)) return cityWeather(request);
       // The family service owns the private contact assignments. Only the
       // requesting installation can enter after an out-of-band confirmation.
-      // Messages, table invitations and the HTTP fallback for foosball use
+      // Messages, ABC House, table invitations and foosball fallback use
       // authenticated POSTs here. Route the original Upgrade request as well
       // so live positions and table frames stay on the same player's socket.
       // Wrapping a 101 response below would detach that socket.

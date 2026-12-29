@@ -3,6 +3,19 @@
 const reply=(value,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store'}});
 const fail=(error,status=409)=>reply({error},status);
 const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>v.toString(16).padStart(2,'0')).join('');
+// Picture Race shares invitation ownership and leases with the table.
+// The server draws the cards and serializes answers across both transports.
+function deal(m,side=-1){
+  const last=m.quiz,score=last?.score||[0,0];
+  if(side>=0)score[side]++;
+  const cards=Array.from({length:12},(_,i)=>i);
+  const draw=list=>list.splice(Math.floor(Math.random()*list.length),1)[0];
+  const choices=[draw(cards),draw(cards),draw(cards)];
+  const target=draw(choices.filter(i=>i!==last?.target));
+  const done=score.includes(5);
+  m.quiz={r:(last?.r||0)+1,score,side,choices,target,done};
+  m.ready=Date.now()+(last?1000:1800);
+}
 const atTable=p=>p?.place==='food-pine-valley'&&Math.hypot(p.x-36,p.y-220)<=32;
 const same=(a,b)=>a&&b&&a.device===b.device&&a.tab===b.tab;
 const away='Sorry, they walked away. Maybe next time.';
@@ -68,7 +81,7 @@ export class Foosball {
       const offer=this.view(me.role,me.account);
       if(!offer||offer.guest!==me.role||offer.stage==='playing')return reply({alert:null});
       const {id,host,guest,name,stage}=offer;
-      return reply({alert:{id,host,guest,name,kind:stage==='pending'?'invite':'cancel'}});
+      return reply({alert:{id,host,guest,name,...(offer.game?{game:offer.game}:{}),kind:stage==='pending'?'invite':'cancel'}});
     }
     if(!me)return fail('Sign in to receive invitations.',403);
     if(op==='foosball-bell-key')return this.push.key();
@@ -126,13 +139,13 @@ export class Foosball {
     if(!side)return; // An invited guest can be anywhere until they accept.
     if(!same(side,seat)||seat.until<=Date.now())return this.end(m,host);
     const p=seat.position;
-    if(!atTable(p)||p.day!==m.position.day){
+    if(!m.offer.game&&(!atTable(p)||p.day!==m.position.day)){
       if(host||side.arrived)this.end(m,host);
       return;
     }
     if(!step){
       side.until=seat.until;side.arrived=true;
-      if(host)m.position=p;
+      if(host&&!m.offer.game)m.position=p;
     }
   }
   view(role,account){
@@ -142,7 +155,8 @@ export class Foosball {
     const {id,host,guest,name}=o;
     if(role===guest&&!o.accounts.includes(account))return null;
     if(role===host&&m?.h.account!==account)return null;
-    return {id,host,guest,name,stage:m?m.g?'playing':'pending':'cancelled',position:m?.position};
+    const extra=o.game?{game:o.game,quiz:m?.quiz}:{};
+    return {id,host,guest,name,...extra,stage:m?m.g?'playing':'pending':'cancelled',position:m?.position};
   }
   action(data,me,seat,targets){
     const {op,match,session}=data,{role,account,device}=me,now=Date.now();
@@ -154,17 +168,19 @@ export class Foosball {
     if(!same(seat,{tab:session,device})||seat.until<=now||typeof session!=='string'||!/^[0-9a-f]{24}$/.test(session))
       return fail('Reconnect to shared play first.');
     if(op==='foosball-invite'){
-      const guest=data.other;
-      if(!atTable(seat.position))return fail('Stand beside the foosball table first.');
+      const guest=data.other,abc=data.game==='abc';
+      if(data.game!=null&&!abc)return fail('Unknown game.',400);
+      if(!abc&&!atTable(seat.position))return fail('Stand beside the foosball table first.');
       if(!targets?.length||guest===role)return fail('Choose another linked player.',400);
-      if(m?.host===role&&m.guest===guest&&!m.g)return ok();
+      if(m?.host===role&&m.guest===guest&&!m.g&&m.offer.game===data.game)return ok();
       if(m||this.check(this.matches.get(guest)))return fail('A game is already waiting.');
       if(now-this.last.get(role)<3000)return fail('Wait a moment before inviting again.',429);
       this.last.set(role,now);
       const id=random(16),name=me.name||role[0].toUpperCase()+role.slice(1);
       const accounts=[...new Set(targets.map(c=>c.account))];
       const offer={id,host:role,guest,name,accounts,pending:true};
-      const game={host:role,guest,offer,position:seat.position,h:{tab:session,device,account,until:seat.until}};
+      if(abc)offer.game='abc';
+      const game={host:role,guest,offer,position:abc?undefined:seat.position,h:{tab:session,device,account,until:seat.until}};
       this.matches.set(role,game);this.matches.set(guest,game);this.timer(game);
       delete this.offers[role];this.offers[guest]=offer;this.save();this.wake(offer);
       return ok();
@@ -172,14 +188,33 @@ export class Foosball {
     if(!m||m.offer.id!==match||!this.view(role,account))return fail(away,410);
     const host=m.host===role;
     if(op==='foosball-accept'&&!host){
+      if(data.game!==m.offer.game)return fail('Update Ancestral to join this game.');
       if(!m.g){
         m.g={tab:session,device,account,until:now+10000};
+        if(m.offer.game){m.g.arrived=true;deal(m);}
         delete this.offers[role];this.save();this.timer(m);
       }
       return ok();
     }
     if(op==='foosball-leave'||op==='foosball-decline'&&!host&&!m.g){
       this.end(m,host&&!m.g);return ok();
+    }
+    if(op==='foosball-answer'&&m.quiz){
+      const side=host?m.h:m.g, q=m.quiz;
+      if(!same(side,seat)||!int(data.choice,0,11)||!int(data.round,1,10))return fail('Check the picture.',400);
+      // Late taps return the current result. A point is awarded once,
+      // only for a correct choice from the current, visible round.
+      if(!q.done&&q.r===data.round&&now>=m.ready&&(side.retry||0)<=now){
+        if(q.target===data.choice){
+          deal(m,host?0:1);
+          for(const [role,s] of [[m.host,m.h],[m.guest,m.g]]){
+            const peer=this.steps.seats.get(role);
+            if(same(peer,s)&&peer.line&&this.steps.live(peer.line,now))
+              this.steps.send(peer.line,{foos:{id:match,quiz:m.quiz}});
+          }
+        }else side.retry=now+450;
+      }
+      return ok();
     }
     if(op==='foosball-frame'){
       const result=this.frame(role,seat,{id:match,frame:data.frame});
@@ -191,7 +226,7 @@ export class Foosball {
   // share the sequence watermark so transport changes cannot rewind play.
   frame(role,seat,packet){
     const m=this.check(this.matches.get(role));
-    if(!m?.g||packet?.id!==m.offer.id)return;
+    if(!m?.g||m.offer.game||packet?.id!==m.offer.id)return;
     const host=role===m.host,side=host?m.h:m.g,other=host?m.g:m.h;
     const {id,frame}=packet;
     if(!same(side,seat)||!valid(frame,host))return;
