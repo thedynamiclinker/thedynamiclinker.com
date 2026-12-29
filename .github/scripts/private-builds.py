@@ -24,7 +24,7 @@ SIGNER_SHA = '50506610b67480c2fd8d56b69a7d2127789be5fdfa673ce57497dce64a8735a9'
 
 
 def source(name):
-    req = urllib.request.Request(BASE + name, method='HEAD', headers={'Cache-Control': 'no-cache'})
+    req = urllib.request.Request(BASE + name, method='HEAD', headers={'Cache-Control': 'no-cache', 'User-Agent': 'LD mobile release publisher'})
     try:
         with urllib.request.urlopen(req, timeout=20) as response:
             h = response.headers
