@@ -1,11 +1,11 @@
 // Scope every cache entry to this copy of the installed homestead.
 const scope = self.registration.scope;
 const prefix = 'ancestral-home:' + new URL(scope).pathname + ':';
-const cacheName = prefix + 'f20e2fc535fc36f84276';
+const cacheName = prefix + '560debc5646d90eca147';
 // The static host redirects index.html to its directory. Precache the final
 // navigation URL so the offline browser receives a non-redirected response.
 const files = new Set(["abc-celebrate.js", "abc-english.js", "abc-mandarin.js", "app.js", "apple-touch-icon.png", "art/agent.png", "art/avatar0.png", "art/avatar1.png", "art/avatar10.png", "art/avatar11.png", "art/avatar12.png", "art/avatar13.png", "art/avatar14.png", "art/avatar15.png", "art/avatar2.png", "art/avatar3.png", "art/avatar4.png", "art/avatar5.png", "art/avatar6.png", "art/avatar7.png", "art/avatar8.png", "art/avatar9.png", "art/book.png", "art/coin.png", "art/gear.png", "art/github.png", "art/githublabel.png", "art/green-grain.png", "art/heart-empty.png", "art/heart-full.png", "art/heart-harvest.png", "art/heart-shared.png", "art/home.png", "art/homestead.png", "art/howse.png", "art/icon0.png", "art/icon1.png", "art/icon10.png", "art/icon11.png", "art/icon2.png", "art/icon3.png", "art/icon4.png", "art/icon5.png", "art/icon6.png", "art/icon7.png", "art/icon8.png", "art/icon9.png", "art/kin.png", "art/lock.png", "art/london-visitors.png", "art/megastore.png", "art/message.png", "art/paper-grain.png", "art/pet-angora.png", "art/pet-black.png", "art/pet-dutch.png", "art/pet-golden-retriever.png", "art/pet-holland-lop.png", "art/pet-jack-russell.png", "art/pet-orange-tabby.png", "art/pet-pomeranian.png", "art/pet-walk.png", "art/pet-white.png", "art/seed.png", "art/task.png", "art/we-abc.png", "art/we-babel.png", "art/we-bricks.png", "art/we-creation.png", "art/we-flood.png", "art/we-genesis.png", "art/we-math.png", "art/we-one.png", "art/we-samuel.png", "art/we-sea.png", "art/we-shell.png", "art/we-sources.png", "art/we-sudocode.png", "art/we-terror.png", "art/we-two.png", "art/we-zero-and-one.png", "art/wood-grain.png", "browser-bridge.js", "fonts/Ancestral-Alphabet.woff", "fonts/Ancestral-Han.woff", "fonts/Ancestral-Hebrew.woff", "fonts/Ancestral-Phoenician.woff", "fonts/Ancestral-Practice.woff", "fonts/Ancestral-Telugu.woff", "fonts/Ancestral-Traditional.woff", "fonts/Jersey10-Regular.ttf", "fonts/OFL-Ancestral-Scripts.txt", "fonts/OFL.txt", "handoff.css", "homestead.css", "homestead.js", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest"].map(path => path === 'index.html' ? scope : new URL(path, scope).href));
-const integrity = {"abc-celebrate.js": "sha256-vJqmJEarvi6ldGRbv0WPsxGWNtXgY3DkiSXvIEtDMqw=", "abc-english.js": "sha256-cm8DMawHEGkcRxWvxI4ny/VLGB8aSWWyEuJZvEhBmxo=", "abc-mandarin.js": "sha256-TQ62zSJFRrbUfNEgqD1Pz/oI0noX8KJ/K1f+6QgeFIo=", "app.js": "sha256-SLYx4gvgFMctH0cecDLfV3Wasc4KZ0GZtYspM63e4k0=", "browser-bridge.js": "sha256-WvinEbrZymfMjn7VSAlP4EjJHj6cl6cEIYS+Vd1gxDo=", "handoff.css": "sha256-1V6i8zl5Z1Deb/tyVG10PdYupkqMxzNRQe/W8IaYwPw=", "homestead.css": "sha256-vgJceMIZf0Cg4OXzvVmI+AF/xiSB26ivx5eeg0oflo4=", "homestead.js": "sha256-qh/XDuxhDozCQ6agwWwfsm8JwykNHNkSxWqxE6w3Czs="};
+const integrity = {"abc-celebrate.js": "sha256-vJqmJEarvi6ldGRbv0WPsxGWNtXgY3DkiSXvIEtDMqw=", "abc-english.js": "sha256-cm8DMawHEGkcRxWvxI4ny/VLGB8aSWWyEuJZvEhBmxo=", "abc-mandarin.js": "sha256-TQ62zSJFRrbUfNEgqD1Pz/oI0noX8KJ/K1f+6QgeFIo=", "app.js": "sha256-SLYx4gvgFMctH0cecDLfV3Wasc4KZ0GZtYspM63e4k0=", "browser-bridge.js": "sha256-WvinEbrZymfMjn7VSAlP4EjJHj6cl6cEIYS+Vd1gxDo=", "handoff.css": "sha256-1V6i8zl5Z1Deb/tyVG10PdYupkqMxzNRQe/W8IaYwPw=", "homestead.css": "sha256-GZ9ZBUlVJ+C5JH+HYIHWJ9KGGLDwOZofLILdxKsGkpo=", "homestead.js": "sha256-QtKKGdT+KxSLrANHwQEkgHzRr203bpgmVaX5t1XC+KA="};
 const indexPath = new URL('index.html', scope).pathname;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -14,7 +14,7 @@ self.addEventListener('install', event => {
     await cache.addAll([...files].map(url => new Request(url, {cache:'reload', credentials:'omit',
       integrity:integrity[url.slice(scope.length)] || ''})));
     const page = await cache.match(scope);
-    if (!page || !(await page.text()).includes('<meta name="ancestral-build" content="f20e2fc535fc36f84276">')) {
+    if (!page || !(await page.text()).includes('<meta name="ancestral-build" content="560debc5646d90eca147">')) {
       await caches.delete(cacheName);
       throw Error('The page and scripts belong to different releases.');
     }

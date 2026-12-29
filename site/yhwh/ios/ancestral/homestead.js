@@ -12312,6 +12312,7 @@ window.FarmWays=(()=>{
     });
   }
   function arrange(box,list,kind=''){
+    menus.get(box)?.status.disconnect();
     const entries=compact(list);
     // A piano or a real-time puzzle needs its whole control surface.
     const isTool=b=>b.dataset?.instrument==='true'||
@@ -12319,7 +12320,8 @@ window.FarmWays=(()=>{
       kind==='life-midnight'&&/^lane[0-2]$/.test(key(b));
     const controls=entries.filter(isTool);
     const options=entries.filter(b=>!isTool(b));
-    const exit=options.find(b=>!b.ways&&(title(b)==='Step away'||b.matches?.('.away-actions > [data-dismiss]')));
+    const exit=options.find(b=>!b.ways&&(title(b)==='Step away'||b.matches?.('.away-actions > [data-dismiss]')||
+      kind==='life-neighbor'&&key(b)==='bye'&&b.hasAttribute('data-dismiss')));
     let rows=compact(layout(options.filter(b=>b!==exit),kind,exit));
     if(exit)rows.push(exit);
     if(rows.length>4)rows=[rows[0],rows[1],group('More choices',rows.slice(2,-1),rows.slice(2,-1).map(title).join(' · ')),rows.at(-1)];
@@ -12351,6 +12353,14 @@ window.FarmWays=(()=>{
         if(item.ways)add(item.ways,b.dataset.way);
       }
     }
+    // A hidden or disabled final reply can strand a player in an empty
+    // folder. Keep its path and callbacks intact for when it returns.
+    add(rows);
+    const children=new Map();
+    for(const [node,p] of parents){
+      if(!children.has(p))children.set(p,[]);
+      children.get(p).push(node);
+    }
     let current='';
     function step(id,focus=true,target=null){
       current=id;
@@ -12372,9 +12382,25 @@ window.FarmWays=(()=>{
       step(parents.get(b),true,b);return true;
     }
     back.onclick=up;
-    add(rows);box.replaceChildren(...nodes);
-    menus.set(box,{up,list,trail});
-    step('',false);
+    box.replaceChildren(...nodes);
+    function available(){
+      for(const [id,folder] of [...groups].reverse()){
+        const items=children.get(id);
+        const hidden=items.every(b=>b.hidden),disabled=items.every(b=>b.hidden||b.disabled);
+        if(folder.hidden!==hidden)folder.hidden=hidden;
+        if(folder.disabled!==disabled)folder.disabled=disabled;
+      }
+      let id=current;
+      while(id&&groups.get(id).disabled)id=parents.get(groups.get(id));
+      if(id!==current)step(id);
+    }
+    // Replacing a menu must not leave an observer on its old controls.
+    const status=new MutationObserver(()=>{
+      if(box.contains(trail))available();
+    });
+    menus.set(box,{up,list,trail,status});
+    available();step('',false);
+    status.observe(box,{subtree:true,attributes:true,attributeFilter:['hidden','disabled']});
   }
   function previous(box){
     const menu=menus.get(box);
@@ -12407,6 +12433,19 @@ window.FarmPaths=(kind,buttons)=>{
   function plan(){
     // Put the experiment or invitation first. A second tap can change its
     // settings, revisit a keepsake or take a different route.
+    if(kind==='life-neighbor'){
+      // Regulars can bring an errand to the counter. Let them finish it
+      // without looking through the newspaper or the lunch menu first.
+      if(has('sip-club'))return [
+        ...take('pots'),at('At the counter','sip-club blue-plate','Coffee and lunch'),
+        at('Around the tables','table news chair')];
+      if(has('five'))return [
+        ...take('five'),at('At the counter','order blue-plate exchange'),at('In the booths','mara table')];
+      if(has('class'))return [
+        ...take('paper'),at('Pictures for the wall','hang draw'),at('Around the classroom','word class')];
+      if(has('boat')||has('backroad'))return [
+        ...take('boat hat read'),at('In the paper','paper backroad')];
+    }
     if(kind==='life-page'){
       if(has('spool')&&has('step'))return [...take('run step'),at('Games & disks','play spool'),at('Keys, case & desks','word case child')];
       if(has('shape-a'))return [...take('go'),at('Change shapes','shape-a shape-b'),at('Weight & slope','mass incline'),...take('question')];
@@ -18275,6 +18314,693 @@ window.FarmBookSchool=(()=>{
 })();
 
 ;
+/* farm-day-worth-text.js */
+/* Complete in-game edition of What a Day Is Worth. */
+window.DayWorthText={
+  "title": "What a Day Is Worth",
+  "sub": "The Evolutionary Psychology of Stardew Valley",
+  "about": "An original book in the tradition of John Tooby and Leda Cosmides",
+  "note": "An inquiry into the design of the mind that plays. The examples include the endings of Stardew Valley. The principles proposed here are hypotheses, and the experiments are invitations to test them.",
+  "parts": [
+    {
+      "title": "The computational problem",
+      "chapters": [
+        {
+          "title": "I   The sentimental value of a rock",
+          "paras": [
+            "Suppose that you had available to you two physically indistinguishable pieces of the lithosphere, and proposed to make a staircase. Ordinarily, the question of which of the two to incorporate into the staircase would be of absorbing interest only to a psychologist who, having received a grant to study decision making, had neglected until the last minute to decide what to have his subjects decide about.",
+            "One of the stones, however, was brought to you by your dog.",
+            "It is worth considering how much neurocomputational machinery would have to be added to an organism, already competently designed to manufacture staircases, before this additional piece of information could conceivably have an effect on the manufacture of staircases.",
+            "We can, in fact, eliminate a number of the more obvious solutions to this problem. The dog will never find out. The stone can be used without in any way impairing the probability that the dog will bring you further stones. Its chemical composition is no more likely to have been altered by passage through the dog’s mouth than is its exchange value. Indeed we can arrange for the two stones to be literally indistinguishable to every process in the universe in which the staircase is to be constructed.",
+            "This last, somewhat extravagant, experimental stipulation is easy to meet because the universe in question is a computer program. In Eric Barone’s *Stardew Valley*, a dog, once sufficiently fond of you, may, on being petted, give you a Stone. Stones sell for two gold pieces apiece. Ninety-nine of them, given the appropriate recipe, will make a Staircase. A Stone obtained by breaking a rock with a pickaxe and one obtained by being loved by a dog can go into the same stack. Thereafter, the program has an integer where you have a biography.",
+            "We would particularly like to locate the biography.",
+            "A player could, of course, put the dog’s Stone into a chest by itself, and some of us, on being introduced to this possibility, will discover that we have an opinion about whether to do so. If you consider such behavior idiotic, consider instead how you would feel on discovering that the repairman who had replaced a worn part in your watch had, as a courtesy, also replaced the back, on which your father had scratched your name, with a molecularly much less disorderly piece of metal. We have succeeded in reducing the idiocy of the behavior by changing the species of the donor and introducing a few scratches. How?",
+            "A considerable fraction of the scientific interest of games derives from the fact that they are extravagantly expensive experiments, performed largely at the expense of their subjects, on what the human mind will add to very impoverished arrays of stimuli. There is no dog. No transaction has taken place in which one organism, capable of conferring a benefit on any of a number of alternative recipients, has singled you out. No real animal has investigated the contents of its environment, come across a particularly attractive rock and, entertaining a hypothesis about your tastes which may strike you as only partially accurate, carried it some distance in order to give it to you. Yet you were able, in reading the preceding sentence, to represent this entire sequence of events, including the rather engaging possibility of a discrepancy between your tastes and the dog’s.",
+            "Where did the details come from?",
+            "One answer, frequently given with the air of having said something materialistic, is that the brain rewards us for social interaction. Assume that there is a neuron whose firing rate infallibly indexes the intensity of the pleasure you get out of this incident. Imagine that we can increase the firing rate of this neuron and have you spend the afternoon in ecstasy. We have by hypothesis solved a problem of some pharmacological interest. We still have to design the system that, under ordinary circumstances, tells the neuron when to fire. On this latter problem the neuron has, so far, been conspicuously unhelpful.",
+            "Among the inputs to this system will have to be information about events that did not happen. Who else might have been given the rock? What else might the animal have been doing? Did it pick up this particular object because, on previous occasions, I had expressed an interest in objects of this kind? A machine that made use of this last variable could derive pleasure from its own successful reconstruction of a representation, in the mind of a second individual, of the contents of the mind of the first individual. This is an extraordinary amount of machinery to have to postulate to explain why something is cute.",
+            "We propose to use one of the more agreeable products of the computer revolution to investigate a second product of a much earlier revolution in information processing, the evolution of the human mind. The inquiry will take us through most of a life that can be led in the valley, including some of the exotic things that happen to people who have been unusually successful in it. The lives available to us there differ markedly. A peculiarity of all of them is that in order for the events in them to be worth bringing about, someone in this world has to be willing to expend an appreciable fraction of his or her one and only life doing so."
+          ]
+        },
+        {
+          "title": "II   The two programmers",
+          "paras": [
+            "The problem of accounting for the functional organization of a computer game has a pleasingly uncontroversial solution. We know the name of its designer. In the case of the player, there is still a remarkably widespread willingness to entertain theories according to which the functional organization was put in by the game.",
+            "Consider, for example, what is involved in learning where to find a fish. Before any learning about this particular species has taken place, which events, in the welter of events that preceded the appearance of the fish, are to be entered as candidate predictors? The species of tree on the near bank? The time of day? The fact that the last person one talked to was wearing spectacles? The angular subtense of the moon? The number of times the letter e has occurred in the dialogue since breakfast? One can generate indefinitely many predictors, all of which, at the end of a single successful fishing expedition, enjoy the considerable advantage of having been right 100 percent of the time.",
+            "The situation gets worse. In a world designed by a member of our species, the fact that one has just spoken to a particular individual with spectacles may indeed make it possible to catch a fish.",
+            "An evolved learning system has to solve two problems simultaneously. It has to impose enough structure on the space of possible relationships so that learning can take place within the lifetime of an animal. And it has to allocate enough of its computational resources to detecting departures from its initial expectations so that the animal can take advantage of the locally existing contingencies which made learning advantageous in the first place. Evolutionary psychologists have a professional interest in what the learner already knows, in whatever form this knowledge is embodied, because this information is among the most important and least conspicuous causes of what the learner subsequently comes to know.",
+            "The process responsible for the accumulation of this prior information is a rather peculiar one. Over immense numbers of reproductive events, developmental programs that built one set of decision rules produced, on average, different numbers of descendants than alternative programs that built slightly different rules. To the extent that differences in the outcomes of decisions recurred, and their statistical structure was accessible through cues, selection could incorporate information about this structure into the designs of the mechanisms that made the decisions. None of the individuals whose reproductive histories effected this transfer of information needed to know what relationship, if any, their behavior bore to reproduction. It is in general difficult to see what useful contribution such knowledge would have made.",
+            "It would have been extraordinarily useful, on the other hand, to know which of several individuals who were being very nice to you would continue to be nice to you if you had a compound fracture of the femur.",
+            "It is sometimes supposed that if a taste is a product of evolution, we ought to be able to explain how gratifying the taste increases the number of one’s children. This has led to some ingenious reproductive interpretations of activities which have among their more predictable effects the postponement of intercourse. Selection can build an appetite for classes of informational inputs that were recurrently associated with beneficial outcomes. A human being can then, by arranging for the production of these inputs, manufacture novel experiences at will. The inputs, the associated outcomes, and the procedure by which their association was established now have three quite different distributions.",
+            "The relevance of the Pleistocene to a game involving industrial mayonnaise production is accordingly quite specific. What relationships, present over enough of the evolutionary history of our ancestors to have shaped their information-processing machinery, are also present, or appear to be present, when we play? Which properties of these relationships have been deleted, exaggerated, inverted, or put into combinations that would very rarely have occurred together? And to which of these changes are the various parts of the mind sensitive?",
+            "A point about the logic of adaptationism is important here. The discovery that some human beings enjoy gathering mushrooms would be spectacularly poor evidence for the existence of an adaptation for enjoying gathering mushrooms. A single activity simultaneously supplies inputs to systems for object recognition, the acquisition of ecological knowledge, locomotor control, valuation, memory for locations, and so on. Conversely, a single design feature, such as the use of depletion to regulate departure from a resource patch, could participate in a bewildering diversity of culturally individuated activities. Our ordinary names for activities give us almost no leverage on the problem of how many psychological mechanisms are involved.",
+            "The apt analogy is with a white light, the apparent simplicity of which tells one very little about the internal organization of the visual system. By varying the spectral composition of the light and finding physically different mixtures that look identical, one can discover properties of the machinery one cannot see. Can we construct two incomes that pay identically and look different to the systems that evaluate a day’s work? Can we manufacture two radically different days that are, to one such system, identical?",
+            "We will call this research program the *evolutionary psychophysics of play*. Psychophysics has the immense methodological advantage that the investigator gets to specify the stimulus independently of the subject’s response to it. With a little programming, we can do this for such interesting independent variables as how much it cost an apparent friend to come to your assistance, whether the friend could have known that you would find out, and the number of other people in a position to render the same assistance. We can even give the subject the same friend twice."
+          ]
+        },
+        {
+          "title": "III   In which universe is it raining?",
+          "paras": [
+            "Rain is forecast for tomorrow in Pelican Town. I should therefore take the watering can to the blacksmith. Rain is forecast for tomorrow in Santa Barbara. I should therefore take the watering can to the blacksmith.",
+            "How did you know which of these inferences was potentially reasonable? More interestingly, if you have been playing two farms alternately, how is it possible that, in one, you are married to the local physician, that in the other you have hardly spoken to him, and that you are in no doubt whatsoever about the marital status, with respect to yourself, of your actual physician?",
+            "One of the reasons why humans are zoologically so peculiar is that they can allow the inferential machinery that evolved for finding out what is true of the world to operate on arbitrarily large bodies of information which they know to be false. This creates a formidable problem of information management. Merely tagging the proposition that a physician named Harvey lives in Pelican Town as fictional will do you very little good if the products of inferences made using this proposition are allowed to propagate promiscuously throughout your knowledge stores. You will eventually find yourself in possession of a large number of quite untagged beliefs about the availability of medical care in rural areas.",
+            "What Cosmides and Tooby have called *scope* specifications allow a body of information to be used under restricted conditions. For example, the information that, according to A, B deserted his companions can be used to infer what A will say about B, even while you withhold it from use in deciding whether to go on an expedition with B. Scope has to be preserved, combined and sometimes discharged in the course of inference. Thus, if my only reason for believing that B is cowardly is A’s testimony, the discovery that A was on the other side of the continent at the time should do something to my estimate of B’s courage. It is a little late at that point to start trying to remember how I acquired it.",
+            "The relevance of this apparatus to fiction has been obscured by the extraordinarily successful expression *suspension of disbelief*. Imagine what an evening’s entertainment would be like for an individual actually suffering from this condition. Among other things, he would be confronted with evidence that a large number of people, having been decapitated the previous evening, were now employed as detectives. What needs explaining is the precision with which disbelief can be maintained in the presence of quite intense emotional responses to the events disbelieved.",
+            "Even the suggestion that we believe the events emotionally and disbelieve them intellectually is much too gross. A flying serpent approaches one’s head at high velocity in Skull Cavern. A player may interrupt an incipient plan, look for an escape route, reestimate the cost of a delay, experience a quite disagreeable anticipatory contraction, and make a rapid movement of one finger. The rather straightforward expedient of moving one’s head is, with occasional entertaining exceptions, omitted. It would take an exceedingly peculiar theory of the intellect to assign it exclusive jurisdiction over the neck.",
+            "What is being segregated, then, is use by particular operations. Call this the *principle of selective access*. One and the same representation can be available to the systems that allocate visual attention, rank local goals and organize a manual response, unavailable for updating one’s estimate of the fauna of California, and available under still other conditions for updating one’s estimate of one’s own tendency to panic. A specification of the channels along which information does and does not travel is a more informative description of immersion than is its intensity.",
+            "There are cases in which the correct assignment of scope varies within a single sentence. I told my sister I would be there when she got married on Thursday. The groom, who runs a clinic, is fictional. Thursday is a designation in a calendar whose winter has twenty-eight days. The promise was made on Tuesday, Pacific Standard Time. My sister is real. Whether my failure to show up constitutes evidence concerning how much importance I attach to her happiness is a question on which, if I am imprudent enough to advance the theory that it was only a game, I can expect to be extensively instructed."
+          ]
+        },
+        {
+          "title": "IV   How to construct an appetite",
+          "paras": [
+            "A newly constructed eye would be of rather limited use if light were available only on those relatively infrequent occasions on which something of life or death importance occurred in front of it. An analogous problem arises for the developmental systems that organize the brain. The instances of a class of events from which it would be most useful to extract information may be rare, widely separated in time, lethal, or mutually exclusive. One of the disadvantages of experimenting with alternative methods of acquiring a stepfather is that some of the relevant independent variables are under the control of one’s mother.",
+            "An animal equipped to extract organizing information from models of events, including models provided by other individuals, could in principle acquire some of this information at very low cost. This opens up an entire new set of selection pressures. How should such an animal allocate its time among indefinitely many possible internally generated or socially transmitted experiences? What would count as evidence that an experience was likely to contain information of value to the mechanism undergoing organization? What should terminate interest in it?",
+            "In their theory of the evolution of the arts, Tooby and Cosmides distinguish the operation of an adaptation in performing its function from its operation in the course of its own construction, calibration or maintenance. These activities can have quite different motivational properties. An animal fighting for its life has a considerable interest in getting the fight over with. A young animal soliciting play fighting will, on having dispatched its opponent, do a number of otherwise rather inexplicable things to get him back on his feet.",
+            "If there are adaptations that make the operation of other mechanisms in this second, organizational mode pleasurable, we should expect a curious class of reversals. When what is valuable is the product, an organism should often prefer a procedure that delivers the same product with fewer operations. When what is valuable is exposure to the operations, a highly efficient procedure for delivering the product can destroy the value of the activity altogether. It is possible to ruin a perfectly good detective story, at virtually no cost, by behaving toward the reader as a conscientious police officer would behave toward his superior.",
+            "The *principle of mode dependence* predicts that a player will pay to have a familiar sequence of operations eliminated in one part of a game and go to considerable trouble to reinstate much the same informational problem elsewhere. To test it one would want independent evidence about what the player was still learning. Otherwise the theory can be made to account for every occasion of interest by postulating that the person was in an organizational mode, and every occasion of boredom by announcing that he had come out of it.",
+            "Consider what the game designer must be able to do to elicit such preferences. He need not know anything about psychophysics, biology or programming the human brain. He has the enormous advantage of possessing an example of the device he is designing for. He can consult it. The fact that he can get a tolerably good answer to the question, Would it be more interesting if it started to snow?, and a tolerably bad answer to the question, What computations did you just carry out in order to answer the last question?, is an everyday example of the impoverished access consciousness has to the machinery that supplies it with its contents.",
+            "Two qualifications are in order. The first is that finding an experience attractive is quite different from finding its object desirable. I am very interested in what happens to a person who is trapped in a mine. I have a rather precisely specifiable preference about whether the person should get out. The two preferences can be independently manipulated. The second is that the cues that ancestrally identified an opportunity to acquire useful information can now be produced in the absence of the opportunity. Whether an actual improvement in a player’s ability to anticipate the behavior of a friend results from six hundred hours spent investigating the social life of Pelican Town is an empirical question. The pleasure taken in the investigation cannot be entered a second time, as evidence of its success.",
+            "There is, however, one source of information in the valley about which even the best informed player is likely to be surprisingly ignorant. Supply him in advance with a complete printout of the consequences of every decision he can make. There is still a fact missing from the printout. How is he going to feel when he is the individual who made the decision?",
+            "We will provide him with a dead relative, a job, a letter and a choice of habitats, and begin finding out."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The local ecology",
+      "chapters": [
+        {
+          "title": "V   An experiment on the value of labor",
+          "paras": [
+            "The intellectual history of explanations of the appeal of rural life would have been considerably different if the individuals advancing them had been obliged to spend the previous day digging up a field. Barone, in an experiment which millions of individuals have performed on themselves, has arranged for the digging to take place after the appeal of rural life is established, and for the subjects to have the opportunity to revise their opinions at very short intervals thereafter.",
+            "The opening sequence is a pair of social environments presented in rapid succession. In one, an enormous array of more or less interchangeable individuals sit in cubicles working for Joja. One of the employees appears to have been dead for some time, a circumstance which has apparently occasioned no major dislocation in the organization. In the other, two people who already know who you are have taken the trouble to arrange for your arrival. You are put into possession of the means of production by a close genetic relative whose death has, in contrast, been noticed.",
+            "What independent variables have been manipulated? Practically all of them. In particular, the structure of the relationship between one’s efforts and the changes these bring about in one’s access to resources, one’s ability to direct one’s activities, and one’s value to other individuals has been radically altered. If our species had an adaptation for preferring the country to the city it would be almost impossible to detect its operation in this sequence.",
+            "Consider four individuals each of whom is producing, on the average, an additional thousand calories of food a day. In the first case, had the individual stayed in bed, his household would have had a thousand calories less. In the second, the reduction in the household’s allotment would have been imperceptible. In a third case, had he stayed in bed, the household would have had just as much to eat, but four other individuals would have had to spend an additional hour working. Each of the four knows this. In a fourth, none of them does.",
+            "Which individual wishes to go to work in the morning? An answer requires information about, among other things, how much the individuals in question value the welfare of particular others, how access to future benefits is regulated, and who can take the food away from whom. We have held constant the variable, productivity, which has perhaps received the most attention in the analysis of work. We have varied its consequences for the worker. Remarkably, there are versions of the problem on which it is the least indispensable worker who will be most anxious to arrive on time.",
+            "It is useful to distinguish *the return to acting* from the amount received after acting. The appropriate comparison for the former is between the expected state of affairs conditional on intervening in a particular way and the expected state of affairs conditional on making the best available alternative use of the same resources. This includes the muscles, time and attention of the actor. An individual who knows that a tree will eventually fall down on its own has acquired information that may make him less interested in chopping it down. Tell him whose house it will fall on. The change in interest, in either direction, can be very large.",
+            "The valley supplies an exceptionally high density of opportunities to estimate these differences. The cost of a swing of the axe comes out of a visible energy reserve. A tree can be left partially cut. On felling it the individual acquires the right to dispose of the wood, and having felled several trees can turn fifty pieces of wood into an object which radically changes the cost of retaining the products of all his subsequent activities. The early chest is valuable in large part because the alternative is a twelve-slot backpack. A player shortly discovers that the time spent walking back and forth with things one wants to keep is time that could have been spent finding things one wants to keep. A human being who had never heard of capital would have an incentive to accumulate it.",
+            "The word *ownership* conceals a number of separable expectations. Who can exclude me from using the chest? Who will be able to find its contents? Who gets to decide what those contents will be used for? Who gets the proceeds? The single-player farm gives unusually congenial answers to all these questions. To appreciate how much of the pleasure of chopping down a tree these answers account for, let us make one very small modification. The first twenty trees you cut down each morning will be used in the construction of an exceptionally attractive house, in the valley, for somebody. We will tell you who it is after you have cut them down.",
+            "Now let the person be one of your children. And tell you beforehand."
+          ]
+        },
+        {
+          "title": "VI   The rate of return on a Thursday",
+          "paras": [
+            "For someone with no special advantages, a parsnip seed costs twenty gold pieces at Pierre’s, a parsnip of ordinary quality sells for thirty-five, and the transformation can be effected in four nights. Only somebody who has been supplied with a farm, tools, free water, a guaranteed buyer and a sum of money by the designer of the universe could describe this as a 75 percent return on investment. We will for the moment take advantage of our excellent relations with the designer.",
+            "Why should four nights be an attractive interval over which to bring about this transformation? An influential family of models assigns to a future payoff a present value which declines as the delay to its delivery increases. Such models address an important problem. They are sometimes inadvertently applied to a different one. A sequence of actions which changes what an organism knows and what it can do during the intervening period has been replaced, in the model, by a line joining two dates.",
+            "Consider an individual whose store has just gone down by 300 units. He goes out the next morning and discovers that the soil has broken over fifteen of the places where he put his seeds. In one ecology this observation is virtually conclusive evidence that the seeds were viable. In a second, all seeds do this, including the ones that subsequently die. In a third an edible insect has been digging. An organism equipped to respond to signs of germination can, in the first ecology, acquire information allowing it to divert effort away from insurance activities. In the third, it can have breakfast.",
+            "Thus there are at least two times of interest, the time at which a consequence can be consumed, and the time at which evidence of its future availability can profitably be used. One can change the second while leaving the first invariant. Call this the *principle of advance information*. Its psychological importance will depend on the number and value of the decisions that can be improved by the information that arrives early.",
+            "We can actually calculate a price for a piece of news. In an imaginary variant of the valley half the fields have a disease. A treatment costs six and prevents a loss of ten, but must be applied on the second morning. In the absence of further information an individual maximizing expected money will decline to treat, since six exceeds five. A perfect diagnostic available that morning enables him to prevent a loss of ten at a cost of six in half the cases. Its expected value is two. Delay the identical diagnostic until the third morning and its value for this decision is zero. We can now ask an interesting psychological question. Is the third-morning diagnostic of no interest whatever? Anyone willing to pay for it has given us something to explain. Perhaps it helps govern another decision. Perhaps the machinery that makes the resolution of consequential uncertainty attractive fails to turn off quite as rapidly as we have contrived to turn off the consequences.",
+            "On the ordinary farm, if all fifteen of the seeds in the initial, free packet produce ordinary parsnips, the proceeds are 525. One can ship them and receive the money overnight. Or one can sell them directly to Pierre when he is available. Shorten the interval by doing the latter. On many days the only consequence of this manipulation is that one knows sooner what irritatingly small fraction of the cost of a backpack is now in one’s possession. On a critical date, however, the day gained permits an additional crop before the season changes. A delay-discounting experiment carried out on the wrong day would uncover in an otherwise patient individual an apparently astronomical rate of time preference.",
+            "There is a subtler point about the regularity of these returns. A farmer who has learned the rule can use it to evaluate courses of action he has never carried out. On the twenty-fourth of spring he can put a seed he already owns into an unoccupied square and, with adequate watering, harvest it on the twenty-eighth. On the twenty-fifth, under the same assumptions, his seed is a donation to the soil. A single experience of the boundary can reorganize buying decisions for a large number of other species with different maturation times. The learner has acquired a little piece of the causal structure of an entire class of events. What would have been the fate of the same number of bits of information had the maturation date of each seed been independently and secretly drawn from a hat?",
+            "A superficially paradoxical consequence is that high predictability in one component of an activity can increase the amount of novelty an individual voluntarily exposes himself to in another. The first parsnips planted and watered on the first day can be harvested on the fifth. On that same morning an obstruction in the mountains is removed. An individual who has just acquired the means of making a very safe investment in agriculture may promptly take the money, buy some seeds, put them in the ground and go underground to be attacked by monsters."
+          ]
+        },
+        {
+          "title": "VII   The weather indoors",
+          "paras": [
+            "One of the most efficient ways of reorganizing the motivational state of a human being playing *Stardew Valley* is to change the sound coming out of the loudspeaker before the human being has seen what has happened outside the house.",
+            "It is raining.",
+            "Consider the number of things that, depending on the history of a particular player, may have just happened. The value of the next increment of cleared land may have gone up. The expected return to fishing in the river has changed. An individual who is ordinarily easy to locate will be somewhere else. There has been an expansion in the radius within which a successful mining expedition can be conducted. And a piece of metal in the possession of a blacksmith may have been exquisitely timed.",
+            "With a sufficiently reliable forecast of rain for tomorrow, one can water the crops today and give Clint the can to improve. Tomorrow the rain waters the crops. On the following day, provided the shop is accessible, one retrieves the improved instrument and waters again. By discovering a systematic covariation between the local distribution of free water and the marginal value of retaining possession of an implement, a primate has induced a meteorological event to assume part of the cost of a technological innovation.",
+            "The rain has none of these values intrinsically. It activates a body of highly local knowledge. Among the enduringly interesting problems in the study of the emotions is how large numbers of independently variable mechanisms can be made to behave, for the time being, as if each knew what the others were doing. The discovery that one is being followed at night should change thresholds for classifying ambiguous sounds, the accessibility of memories of possible refuges, the relative costs of false positive and false negative errors, and the value of being seen by other individuals. Tooby and Cosmides have argued that one function of emotion programs is precisely this kind of coordination. The adjustments most useful in one situation may be mutually facilitative and jointly disastrous in another.",
+            "There need be no evolved program for a rainy morning on a farm. The interesting question concerns the point at which a learned, locally predictive cue gains access to systems that regulate a number of other operations. Suppose we give a subject a succession of mornings on which a sound predicts that a block of time of uncertain size has just been released from an obligation. Can we detect, before the size is known, preferential retrieval of projects previously abandoned for lack of time? Do inaccessible tools enter into the first projects retrieved? Do errors consist disproportionately in forgetting that a project has been completed since the last such morning? These are questions about the addressing system of memory. The pleasantness of the sound may give us a very convenient way of finding out when we have begun to ask the right ones.",
+            "The changing musical environments of the seasons pose a related problem. There is no acoustic property of a particular passage of spring music which specifies that it has been eighty-four days since something last happened. The first time through, the passage cannot remind you of your first spring. On the second occasion some quite specific events can become available, including what it was like to be ignorant of matters which it is by now rather difficult to imagine being ignorant of. The composer has, in effect, left an unrecorded part in the score, to be supplied on a subsequent performance by the nervous system of the listener.",
+            "One can readily make an alternative interpretation. Repeated exposure to familiar music may itself produce liking. Give two groups equal exposure, yoking the music to a season in one case and distributing it at random across seasons in the other. Ask what is going to be found along a particular stretch of riverbank, how quickly subjects locate it, and which past event came to mind. If the music has become an address, changing it should sometimes produce a confident, seasonally appropriate error. It is possible to be quite wrong about a river on account of a flute."
+          ]
+        },
+        {
+          "title": "VIII   The natural history of a rectangle",
+          "paras": [
+            "There are two vertebrates trying to learn to fish. One is in the chair. The other lives inside the computer. Improvements in the fishing ability of the second animal, although financed by the labors of the first, can be transferred to a third animal by the simple expedient of exchanging chairs.",
+            "Willy gives the farmer a pole, with which he can enter a remarkably abstract world. A fish moves up and down. Depressing a control causes a green rectangle to accelerate upwards. Releasing it allows the rectangle to fall. Keeping the fish inside the rectangle long enough secures it. One soon discovers why it is a bad idea to wait until one has arrived at a desired location before initiating the action that will bring one to a stop. The individual who makes this discovery already embodies, in the organization of the systems that control his reaching movements, an exceedingly sophisticated solution to a related problem. There is a very real sense in which he is being given the opportunity to find out what he knows.",
+            "The skill acquired by the farmer has a delightfully simple expression. Other things equal, going from level zero to level ten increases the length of the green bar from 96 to 176 pixels in a space 568 pixels high. During this period the person in the chair has been changing too. We can exchange the saves of veterans and beginners, replay identical fish trajectories and measure, separately, the amount of apparent learning contributed by each change. A third source of improvement becomes evident if we leave the bar alone, exchange the species and watch the expert drop the fish.",
+            "Why have species at all? A control engineer can arrange for a process of arbitrary complexity to generate the movements of a little icon. We could sample from precisely the observed distribution of accelerations, speeds, pauses and displacements, destroying only the associations between successive events characteristic of a particular species. We could go further and leave all the individual fights intact, randomly reassigning their locations, seasons and times of onset. We would then have two perfectly serviceable fishing games. One has been deprived of much of its ethology, the other of much of its ecology.",
+            "If an individual learns to recognize, early in the sequence, a class of prey, he can bring information derived from earlier encounters to bear on a problem which temporarily occupies nearly all his attention. The name can arrive after the fish. On a subsequent rainy day the identification of a catfish may occur considerably in advance of its capture, and on some occasions in advance of its escape. A Sonar Bobber supplies information about identity at the other end of the episode. A Training Rod changes the range of fish one will have to contend with. Targeted Bait changes the frequency with which one will enjoy a particular argument. Each of these devices changes what it is possible to learn from an hour at the river.",
+            "Occasionally an object appears in the water column eminently worth acquiring, at a location different from the one occupied by the fish. To acquire the treasure one must spend time attending to it, and to keep it one must land the fish. A solution which would otherwise terminate the episode successfully and immediately may now be a mistake. It is amusing to reflect on how much of the history of research on animal motivation could have been compressed had the animals been allowed to design apparatus for one another.",
+            "There is a general principle here, that of *contingent variation*. A variable event can be much more interesting if its variation is conditional on a second event which the observer can identify and use. The total amount of variation can remain exactly the same. Indeed, under some conditions the detection of a regularity should produce a transient increase in exploratory behavior. A person who, after several null results, suspects that a fish is there only when it is raining has just acquired an excellent reason for going fishing when it isn’t raining. We can detect the transition to a search for discriminating evidence by watching where, and at what apparent sacrifice in income, the player goes next.",
+            "For the finale let us follow a sturgeon out of the lake. Put it in a Fish Pond. At a population of one, a request can be made for a diamond. Throw the diamond in. The fish will jump and thank you. The permitted population increases. In due course one can acquire roe and use a Preserves Jar to manufacture caviar.",
+            "The animal, which a short time ago was a set of imperfectly predictable accelerations to be brought under control, is now an agent whose requirements you are invited to satisfy, a reproductive population to be managed, and an income-producing asset. You will have had no difficulty following these changes of status. The diamond, on the other hand, may have given you pause. There is a gratifying specificity to the violations of expectation we are prepared to detect in a universe in which fish speak."
+          ]
+        },
+        {
+          "title": "IX   What is under the next rock?",
+          "paras": [
+            "A mistake made with considerable frequency in analyzing the attractions of gambling is to begin with an apparatus specifically designed to eliminate the informational consequences of successive acts of search, and to proceed from there to the analysis of search.",
+            "Suppose that there are a hundred stones on a beach, under one of which a crab has taken refuge. Having turned over ninety-nine of them without finding the crab, you are about to turn over the hundredth. An economist, whose interest in your activities has been aroused by the apparent insensitivity of your behavior to ninety-nine consecutive failures, tries to dissuade you by pointing out that the first stone turned over on a second, otherwise identical beach will cost considerably less to turn over than the large one remaining on this one.",
+            "The history of your previous expenditures, as such, is irrelevant. The history of your previous *observations* is another matter. A forager who abandoned the beach because he had detected in himself an incipient susceptibility to the sunk cost fallacy would be a particularly desirable individual to follow around from beach to beach.",
+            "The Mines north of town provide a rather ingenious mixture of several search problems. On entering an ordinary floor a ladder may already be visible. If so, a visual search of the accessible portions of the scene may have a high immediate payoff. A monster killed on an appropriate tile can disclose a ladder. Under appropriate conditions so can a rock. On an eligible floor on which the rock procedure is still in operation, with neutral daily luck, no relevant bonuses, and an enemy still present, the probability on breaking a rock is .02 plus the reciprocal of the number of rocks left, subject of course to the ceiling on probabilities. Breaking a rock that leaves a hundred gives .03. Breaking one that leaves five gives .22. Eliminating the enemies can add another .04. There are floors on which it is the elimination of the monsters that matters.",
+            "These rules, some of which the typical player may never learn explicitly, create histories in which failure becomes good news. They also create histories in which it is very poor news indeed. If a ladder has already been randomly placed in an obscure part of the floor when it loaded, continuing to break rocks in the expectation of generating one by this procedure can be a prodigious waste of time. A good way of eliciting the hypothesis that one has overlooked something is to make a normally reliable procedure increasingly unsuccessful under conditions under which its success is increasingly probable.",
+            "Now ask what there is to see. A passage partly hidden by a rock imposes a cost on acquiring information about the rock’s far side. A mineral node supplies information about one payoff quite independently of what is going on in the ladder-generating process. An approaching slime places a time limit on one’s uninterrupted inspection of the scene. A geode is a portable uncertainty. For a small fee the blacksmith can convert that uncertainty into an object which may, by a piece of exquisite bad luck, be the one thing that is already in the museum.",
+            "Here we encounter a second and almost opposite property of search. Each successful acquisition of a distinct specimen lowers the probability that a new draw from an unchanged distribution will supply a missing one. Suppose there were ten equally common minerals. With one already on display the expected wait for a new type would be a little over one draw. With nine on display it would be ten. The last vacancy, although physically identical to each of its predecessors, can organize behavior over a much greater period of time. Since the probability of getting a previously unrepresented type falls as the collection grows, one must account separately for any rise in the willingness to try.",
+            "The collection, incidentally, is an excellent means of discovering whether one likes to collect or likes to arrange things. Gunther will let us rearrange the display. Give a player all the objects at the outset, in an order determined by the alphabetization of their names in a language he does not speak. Measure what he does to them. It seems rash to postulate a taste for completeness to explain an activity which can set in with particular vigor the moment completeness has been attained.",
+            "The one hundred and twenty floors of the Mines have a large-scale organization within which these short events are embedded. The distribution of ores changes with depth. The succession of environments gives a player evidence, available almost at a glance, about the class of hazards he has entered. The elevator records progress at intervals of five floors. The difference between getting to floor thirty-nine and getting to forty is consequently a difference in the distribution of the starting points of all future expeditions. One can go home from forty with a backpack worth less than the one with which one left thirty-nine, having had an extremely profitable minute.",
+            "What is the currency of this profit? The person has purchased a reduction in the cost of access to a distribution of opportunities. Let him go down tomorrow to thirty-five, forty, or farther, as the case may be. Nothing obliges him to use the newly available starting point. Were you to discover that he had an unusually strong preference for retaining it, even given a fairly low probability that he would ever exercise it, you might suspect that the device that prices access had been designed in environments in which a substantial fraction of tomorrow’s needs were unanticipated today.",
+            "This brings us to an entertaining second experiment. Take an individual who has spent weeks acquiring access to deeper and deeper strata. Give him a key, repair a bus, and offer him the opportunity to enter a second mine, in which the accumulated results of this entire class of improvements in access will be abolished every time he goes home. See if you can get him to pay you to take him there."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The social value of things",
+      "chapters": [
+        {
+          "title": "X   The eleventh staircase",
+          "paras": [
+            "The bus fare is five hundred. There is no elevator.",
+            "To an animal whose ancestors made a living by extracting resources from a spatially and temporally heterogeneous environment, the distribution of returns per unit time in Skull Cavern should present an interesting anomaly. A patch is first encountered, and is usually depleted by exploitation. The longer one stays, the more attractive it becomes to leave. In the cavern, the really good stuff is farther down. One has to leave a large number of perfectly good patches almost immediately upon entering them, in order to acquire access to the patches on which one intends to stay.",
+            "A student of optimal foraging theory would want to know what terminates a bout of foraging, how long it takes to get to the next patch and what is known about the rate at which the gains from staying change with time. Here we have a terminal constraint of uncommon reliability. At two in the morning the forager loses consciousness. His estimate of how long it will take to get to the good patches is, by comparison, highly uncertain. There are shafts down which he can throw himself. The decision to do so involves the exchange of an uncertain amount of health (three points per floor, down to a minimum of one point remaining), for an uncertain amount of time, on an expedition with a rapidly diminishing amount of time. There is little danger that an organism equipped with an invariant preference either for or against holes would play this game well.",
+            "Consider two stylized choices, with the ordinary complications of the cavern removed. I can get four units of ore for certain, or two or six with equal probability. It is the last opportunity of the day. If the only thing I care about is completing a job requiring four additional units, I prefer the certain prospect. If it requires five, I prefer the variable one. What looks to the observer like a sudden increase in my appetite for risk has been produced by an increase of one unit in my requirement for ore. The phenomenon can be made still more puzzling by allowing me to acquire one unit of ore. I then become conservative again.",
+            "We will call this *state dependence*. To test the principle one changes the animal’s state independently of the payoffs offered to it. One can change, for example, what else the animal is carrying. One of the difficulties with asking a human being how much he likes risk is that he may, in the process of formulating an answer, mentally furnish himself with an entire set of circumstances the experimenter has been at some pains to omit.",
+            "The cavern enthusiast can reduce the variance of his rate of descent by taking along a stack of manufactured Staircases. The economic geography of the valley is transformed as a result. A machine on the farm that duplicates a piece of jade can now contribute to the rate of descent, since the Desert Trader on Sunday will exchange a Staircase for a jade. The player’s preparations may ramify backward from a few critical hours of a particular day through the design of the farm over several seasons. The elevator has been abolished. The ability to manufacture the effects of an elevator has been distributed over much of the map.",
+            "On an expedition undertaken after reading Secret Note number ten, one can arrive at the hundredth floor and meet Mr. Qi. There is a difference between having used ten Staircases and having used eleven. In the first case the experimenter expresses approval of one’s honorable conduct. In the second he acknowledges one’s cleverness and calls one’s honor into question. The physiological effect of the Iridium Snake Milk he gives one is in either case an increase of twenty-five in maximum health.",
+            "We have, consequently, a device for converting a small difference in the history of an achievement into a large, categorical difference in the evaluation of the achiever by an observer. What makes the manipulation particularly interesting is that an individual who has used eleven Staircases may agree with the observer about the facts and disagree indignantly with him about the proper dimension of evaluation. A month spent organizing a jade industry is to be dismissed by a man who has apparently spent the entire period sitting in a hole.",
+            "Pride is an interesting candidate for a system designed to anticipate and exploit the effects of information about oneself on the valuations others place on one. In a series of studies by Sznycer and his colleagues, there was substantial agreement, across the events considered within each of a set of small-scale societies, between the amount of pride individuals expected to feel in doing something and the degree to which others valued someone who did it. To apply this account here we need to know who the relevant audience is. It may be the individual dispensing the milk. It may be the set of other players who will appreciate the ingenuity of the jade industry. These two audiences make opposed predictions about which of two screenshots the player will save.",
+            "A pleasing feature of this experiment is that the farmer who, declining to use the eleventh Staircase, passes out on the ninety-ninth floor will have to provide his own audience."
+          ]
+        },
+        {
+          "title": "XI   The marginal utility of a chicken",
+          "paras": [
+            "We have been talking about resources as if it were a property of certain chunks of the universe that they were resources. An egg is a particularly unfortunate object on which to try to maintain this view.",
+            "A hungry individual can eat it. A solvent individual can put it through a machine and sell the mayonnaise. An individual with an incubator and a vacancy in a coop can turn it into an indefinite sequence of eggs. An individual who has just seen a hen outside the shut coop at dusk can discover that he has extremely well developed preferences about the continued existence of one particular egg-producing machine.",
+            "Consider what is required of a psychological system designed to direct investments toward dependent organisms. The relevant variables include how much the condition of the recipient can be improved by an act, how much its condition is likely to deteriorate in the absence of the act, who else is likely to intervene, the cost to the donor, and the relationship of the recipient to the donor. For a number of species, the very activities which make the need unambiguous to the donor are costly to the recipient and may have evolved in part because of their effects on the donor. The extraordinary capacity of a very young mammal to concentrate the attention of a very large mammal at three in the morning should discourage anyone from assuming that the two sets of interests involved are identical.",
+            "A domestic animal, a child, a sexually attractive adult and a little cluster of pixels with two eyes can elicit overlapping subsets of responses. It does not follow that we have discovered a single parental instinct which, being deficient in zoology, cannot tell them apart. Among the things we would like to know are which cues activate approach, which activate monitoring, which make signs of distress aversive, and which make a particular individual difficult to replace. The answers need not covary. One can be very solicitous about the welfare of a nestful of baby birds which one is quite unable to individuate.",
+            "The Meadowlands Farm supplies a beginner with two chickens and a coop. An individual given these initial conditions and an individual given an equivalent capital value in seeds have been supplied with different sets of cues as to what would happen in their absence. Both need to provide inputs to living systems. Only one is likely to wonder whether someone will be unhappy if he fails to do so.",
+            "The fact that the game itself keeps track of the mood of an animal separately from its friendship with the farmer is a considerable convenience. Eating fresh grass outside can bring mood to its maximum. Eating ordinary grass increases friendship by eight, and eating blue grass by sixteen. There is even an instrument, obtainable by a number of procedures of quite unequal difficulty, which will pet one’s animals. The Auto-Petter allows us to perform the following investigation.",
+            "Select a cow at maximum friendship, already in the best possible mood, in a barn equipped with this device. Explain the two ceilings to the player. In the experimental version, credit her with the five points of farming experience for petting the animal whether she visits or not. Will she nevertheless go over and pet the cow? Place the cow farther and farther from the route she is taking to get to a valuable appointment. At some point she will stop. We have just acquired a first estimate of the price of petting a cow under conditions in which petting it has no marginal effect on the two variables ordinarily invoked to explain why people pet cows in this game.",
+            "This price need not be the price of affection. An individual may be checking, rehearsing a familiar motor sequence, enjoying the sound, or acting on a perfectly sensible suspicion about the completeness of the investigator’s knowledge of the software. Make the cow accessible by one of two unfamiliar routes, let the farmer check its state remotely and supply the same sound on checking. Allow the individual to believe, on some trials, that the cow can distinguish the personal visit from the mechanical one. It is this last manipulation which interests us. If its effect survives, we may have identified a preference concerning the contents of another mind which persists after the elimination of the effects of one’s behavior on the other’s welfare.",
+            "It will be objected that the cow has no mind. We can arrange to do the experiment on the other side of the barn door, using a child who has asked her father to come and see the cow she has acquired. We can even make the entire contents of the barn visible to the father on a second screen, so that the child has no information whatever to convey to him. The prediction that he can satisfy her by authorizing the installation of a device which reports to her that her father has seen the cow now seems, I think, rather less compelling."
+          ]
+        },
+        {
+          "title": "XII   How many people live here?",
+          "paras": [
+            "If twenty-eight people walk past your window on Monday, and twenty-eight people walk past it on Tuesday, how large a social world do you live in?",
+            "The numbers conspicuously missing from this problem include the number of individuals in the first set who are also in the second, the number of pairs in each set who know one another, and the probability that a piece of information supplied to one of them on Monday will have reached any of the others by Tuesday. One could live in a city of ten million people and spend nearly all one’s time in an extraordinarily small world. Conversely, an individual stationed at a crossroads in an almost unpopulated area can have the exhilarating or depressing experience of meeting, day after day, individuals whom he will never see again.",
+            "The assignment with which we are supplied on arriving in Pelican Town is to introduce ourselves to twenty-eight people. Why should performing an activity so distressingly like the preliminary stages of attending a professional meeting be such a dependable source of interest?",
+            "Suppose that on the average an interaction with an unknown individual is worth one unit more if you already know a certain fact about him. The fact may be as prosaic as the time at which he leaves work. An investment of five units to acquire the information may be almost inconceivable in an airport and an uninteresting bargain in a village. The number of subsequent occasions on which the information can be used acts as a multiplier on the return to acquiring it. In addition, identifying the individual as someone’s daughter, employer or former lover allows us to extract from other people’s behavior information about this individual at times when she is absent. There is a multiplier on the number of sources as well.",
+            "This suggests a *principle of social recurrence*. An increase in the anticipated reuse of information about an individual should selectively increase the value placed on acquiring information indexed to that individual. Hold constant the total number of encounters, the number of novel faces, the length of the conversations, the material advantages of remembering facts, even the probability of hearing a good joke. Tell half the participants that the same customers will be assigned to them next month and the others that the assignments will change. Who, on an incidental test today, remembers whose brother it was who was leaving town?",
+            "A social world becomes smaller each time the same individual turns up in an additional capacity. The woman whose hours you have had to learn in order to buy hay turns out to have a private life involving the man who asked you to locate a missing article of clothing. The number of names required to describe the world has remained constant. The number of inferences that can be made using each name has increased. It is a singular achievement of the author to have made an article of purple underwear an instrument for the measurement of social structure.",
+            "An institution which would have been of enormous value to students of human memory is the village festival. It assembles individuals ordinarily encountered in widely scattered locations and permits the learner to inspect many of the relationships among them at once. One can know where an individual lives, what he likes to eat and where he is at noon and be surprised by whom he stands next to when the population has for once been released from its normal set of spatial constraints. The heavily attended festival has another advantage. It supplies occasions on which other people’s knowledge of an event may itself be widely known. Telling each person privately who won the competition and publicly awarding the prize differ on just this dimension.",
+            "With increased recurrence come less attractive possibilities. A mistake in identifying the owner of the underwear could give one’s neighbors pleasure on a very large number of future occasions. A small world which retained every slight, circulated information about it efficiently, and offered no opportunity to start over might be a remarkably good place to leave. The designer has made a number of the advantages of village life available while severely interfering with the operation of one of the chief human uses of language.",
+            "One should therefore be suspicious of explanations of the appeal of Pelican Town in terms of the size of a putative ancestral band. An exact census would be no help in determining whether I am going to be able to live down what I put in the soup."
+          ]
+        },
+        {
+          "title": "XIII   The economics of being missed",
+          "paras": [
+            "What, precisely, is the advantage of having a friend?",
+            "One might suppose that a particularly attractive feature of a friend is the fact that one can exchange benefits with him. There is a difficulty with this proposal, first made conspicuous by asking under what circumstances having a friend would have been most useful. Among the candidates are those in which, having acquired a serious injury, a debilitating infection, or a set of unusually well organized enemies, one has suffered a precipitous decline in one’s ability to return benefits. These are circumstances under which an individual choosing among alternative investments in reciprocation might be particularly well advised to put his resources elsewhere.",
+            "This is the banker’s paradox. A loan carries its greatest value to its recipient under precisely the conditions under which a banker may be forgiven an unusually intense interest in the affairs of his other clients.",
+            "One way out is for the prospective benefactor to have a stake in your continued existence independently of any new obligation you might incur by accepting help. Imagine that you and I are members of two very similar groups, and that, through a series of accidents, you are the only individual in mine who knows how to make a certain antidote. I have an interest in saving you even if you are unconscious, even if you never learn who saved you, even if there is no possibility of extracting from you any additional consideration for doing so. You may be a singularly disagreeable person. I would prefer that you continued to be one.",
+            "Add a second maker of the antidote and my interest in rescuing the first, to the extent that it derived from this consideration, changes. Neither the quality nor the quantity of the first individual’s production need have changed. The variable of interest is the difference between my prospects with him and my prospects in his absence, taking into account what I can get others to do. Call this the *principle of irreplaceability*. It has the odd implication that you can sometimes increase the extent to which other individuals have an interest in your survival by moving to a group in which your absolute productivity will be lower.",
+            "A remarkable feature of friendship is the extent to which friends eventually become noninterchangeable by virtue of the history of the friendship itself. I can hire a far better musician than my friend to perform a particular piece of music. I cannot hire anyone else to have been in the car with me when we first heard it. To induce a third individual to appreciate why, at a particular point in the piece, one of us starts laughing requires a reconstruction of a series of events some of which are accessible only through their effects on the other individual. The development of highly individualized systems of joint amusement may be of considerably greater theoretical interest than is indicated by the proportion of the anthropological literature devoted to them.",
+            "Consider three ways of disposing of one common parsnip in spring. The shipping system will pay thirty-five. A posted request for that item can pay one hundred and five and credit one hundred and fifty friendship points with a specific individual. Delivered as a gift to Pam, who loves parsnips, it can under ordinary conditions produce eighty friendship points without supplying you with any money at all. On her birthday the ordinary base change for that loved gift is multiplied by eight. The game assigns two hundred and fifty points to a heart. One can become the equivalent of more than two and a half hearts better acquainted with someone by knowing what day it is.",
+            "The individual who wanted to know whether his efforts would issue within a short and approximately predictable interval in both an increase in his income and an increase in the value placed on him by other people has, in the posted request, found a remarkably literal realization of his wishes. It is worth seeing exactly how peculiar this arrangement is. It abolishes much of the search for a buyer. It identifies a person who has a use for one’s output. It arranges for that person to know the identity of the producer, or at least the supplier. It puts a lower bound, known in advance, on the price. And it supplies the producer with privileged access to the subsequent attitude of the recipient.",
+            "These events, which can be made to coincide by a few lines of code, are dissociable in the world in which we work. An organization can, by substituting an equally productive individual, lose very little of the product of an employee whose labor it values enormously. An individual who has made an immense difference to you can remain forever ignorant of your existence. Someone can value your services, be perfectly aware of your identity, and have excellent reasons for concealing from you how costly it would be to replace you.",
+            "It follows that part of the appeal of the small delivery may lie in the removal of several quite specific sources of uncertainty about one’s social position. A decisive experiment would give one farmer a customer who, on the farmer’s failing to appear, could get the article on the same terms next door. The other farmer’s customer would have to do without. Give both farmers the same money, the same number of hearts, and the identical expression of gratitude. We are particularly interested in which farmer is surprised to be replaced."
+          ]
+        },
+        {
+          "title": "XIV   Who sent the leeks?",
+          "paras": [
+            "There is a man in town who has arrived at a low estimate of the value other members of the community place on his welfare. Evelyn, who has a high estimate of the value she places on his welfare, undertakes to change his estimate of the value *other* people place on it. She enlists your assistance in procuring twelve leeks.",
+            "One of the nice things about an evolved psychology is that one can take three lines of English of this degree of computational complexity, present them to an eight-year-old, and have some prospect of being told how Evelyn should go about it.",
+            "George loves leeks. In the spring special order one is to collect a dozen while the order is in effect and put them on Evelyn’s stove. The farmer gets two thousand gold and a Coffee Maker. The subsequent scene presents George with an array of wrapped presents and the player with a choice concerning the information George is to be supplied about their origin.",
+            "Let us unpack one of the presents. In one version, each of twelve neighbors has independently remembered that George loves leeks, encountered one, and foregone an alternative use for it. In a second, a single neighbor has done this twelve times. In a third, one neighbor has made eleven telephone calls. In a fourth, eleven of the neighbors have privately expressed the view that George has had quite enough leeks, and one very determined individual has got them to comply. The caloric content available to George is invariant over these conditions. Which George is most likely to expect someone to look in on him if Evelyn is away?",
+            "A simple regulatory variable will help us see what information the leeks might contain. Suppose that in making a particular class of decisions I weight a change of one unit in your welfare by w relative to a change of one unit in mine. In the simplest linear model, where I correctly perceive the effects on us both, and where there are no other consequences, I will accept a cost c to confer on you a benefit b when w times b exceeds c. The interesting use of this device is to run it backwards. If you see me knowingly choose to incur the cost, then under these very restrictive assumptions you have acquired evidence that the weight I put on you is at least c divided by b.",
+            "Now let George find out about the two thousand gold. From the point of view of someone trying to raise his estimate of the farmer’s welfare tradeoff ratio toward him, the Coffee Maker is a catastrophe.",
+            "There is a further complication. A person can know how expensive a gift was, how valuable it is to him, and whether the donor expects to be paid, and still be missing a crucial piece of information. How valuable did the donor think the gift was going to be to him? The laborious acquisition of a food which the recipient cannot digest may be excellent evidence of a high willingness to sacrifice for the recipient and appalling evidence of how little attention the donor has paid to the recipient’s repeated attempts to stay alive. There are birthdays on which the two pieces of news arrive in the same package.",
+            "There are therefore at least four quantities to keep track of even in the simplest case. How much I weight your welfare. How much I estimate you weight mine. How much I estimate you think I weight yours. And, for the benefit of the psychologist, the integer in the save file. Many theories of social motivation could be painlessly retired by prohibiting the use of the word *relationship* for all four quantities in the same paragraph.",
+            "The most arresting feature of Evelyn’s behavior is her willingness to spend money and effort to bring about a change in George’s beliefs for which, if she succeeds, the credit will largely accrue to other individuals. The very evidence that might persuade him that one person loves him has to be withdrawn from his inspection if he is to be persuaded that many do.",
+            "There are other opportunities to acquire evidence about George. Early in our acquaintance television is a very good reason why a conversation with us should be brief. At a later stage watching television can be a joint activity. Eventually it occurs to him to turn the set off in order to talk to us. The physical stimulus which has to be removed from George’s environment in order to reward the player is at one stage precisely the stimulus whose presence permits him to do so. This is contingent variation again. We have come quite a long way from the catfish."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Other minds",
+      "chapters": [
+        {
+          "title": "XV   The anthropology of four hearts",
+          "paras": [
+            "One of the more interesting ways of finding out how much you like somebody is to discover that he doesn’t want to dance with you.",
+            "At the Flower Dance, a candidate with whom you have accumulated the requisite four hearts can be induced to dance. On a first visit a number of individuals whose dispositions toward you you had taken to be quite favorable can be approached in rapid succession with disconcertingly uniform results. It is a remarkable property of this apparatus that the discovery of the rule, which allows one to predict these first refusals with perfect accuracy, need not entirely eliminate one’s reluctance to ask.",
+            "Consider two pieces of information. A would like to dance with me. Of all the individuals available to A, A would most like to dance with me. A great deal of the psychological complexity of courtship arises from the importance of the second piece of information and the relative ease with which evidence of the first can be obtained. Suppose A would dance with anybody. By being accepted I have obtained a dance, an opportunity to be seen dancing with A, and almost no information about my relative desirability to A. What, other than the price of admission, is the difference between a dance and a dancing lesson?",
+            "The player’s ability to confer the benefit of being selected is similarly dependent on the existence of alternatives. One of the things a bouquet can do, at a sufficiently advanced stage of a friendship with a marriage candidate, is to change the interpretation to be put on a protracted series of apparently innocent acts of vegetable distribution. There are even circumstances under which a collection of individuals who have been led to believe that they stood in a special relationship to the farmer can compare notes. The computationally interesting variable in such cases is the intersection of their information sets. The inventory item with which the author has chosen to complicate the analysis is a rabbit’s foot.",
+            "A mermaid’s pendant, purchasable under the appropriate circumstances from an individual who appears on rainy days on the far side of a broken bridge, is a device by which a private estimate of the suitability of a partner can eventually be converted into a public alteration in the coalition structure of the village. A room is added to the house. It contains things the other person likes. This strikes us as one of the more successful parts of the simulation.",
+            "Why? Consider a designer deciding what it is that someone who wants to live with a particular individual wants. He can supply compliments, kisses, help with the chores, a new set of kin terms, the possibility of acquiring children. Or he can permanently reduce the individual’s control over the way a small part of his house looks. The last intervention has the advantage of supplying, at times when the systems responsible for interpreting speech have no input whatever, evidence for the proposition that another individual has plans which extend indefinitely into the future and which, in the process of being executed, will bring that individual back here.",
+            "A test of this interpretation would be to supply the player who has just acquired a spouse with the power to redecorate the room exactly as desired. Let the spouse subsequently move one object. Vary whether it is the object the spouse characteristically uses, whether the displacement is helpful, and whether it could have been brought about by a nonsocial process. A small, mildly inconvenient displacement may, under the right circumstances, be worth a large number of statements about how glad someone is to be home.",
+            "The possibility of living with Krobus as a roommate supplies an unexpectedly useful comparison case. Which of the pleasures ordinarily attributed to mating survive the removal of courtship and the substitution of a member of a subterranean species? Which are present in the cabin of a human friend who has logged off? A theory which begins by identifying all preferences concerning the repeated proximity of another individual with the adaptive problems of mating will have a good deal of trouble with these data. So will a theory which identifies them all with a need to belong.",
+            "The children in the valley develop to a certain point and then, with the tacit cooperation of everyone in the village, discontinue the process. One can have a crib removed. One can also, by paying a visit to a particular shrine, turn children into doves. Those who find the second of these operations disturbing might consider why it would be so much easier to delete the file containing the entire family. Among the things that have changed is the level at which an intention has to be represented. In one case I am an individual who is no longer going to play a particular game. In the other I have gone to considerable trouble, inside a world in which these individuals are my children, to bring about their disappearance.",
+            "For those who suspect that the function of the attachment system is to induce the organism to maximize the number in a register headed *offspring*, it is worth considering the following improvement in the service offered by the shrine. For every child relinquished, the customer will be supplied with two new ones."
+          ]
+        },
+        {
+          "title": "XVI   The price of a public good",
+          "paras": [
+            "A person who needs a bus repaired can make a great deal of money in the valley by engaging in some extremely specialized activity. In one institutional environment he can take the proceeds and have the bus repaired. In the other he can take the proceeds and have the bus repaired.",
+            "This is a rather unfortunate fact for a theory of the difference between the Joja route and the Community Center route based on the contrasting roles of money and gifts. The Vault bundles involve money. Indeed, in the ordinary arrangement, a rather substantial sum of it, 42,500 in all. A member of Joja can arrange the repair through the development form for 40,000, having previously paid a membership fee of 5,000. What sort of person would travel all over the valley getting a melon, a duck feather and a red cabbage into a building in order to express his objection to the use of money to coordinate economic activity?",
+            "We should perhaps begin by finding out what he is doing in the building.",
+            "The Community Center is a device for inducing a person to sample a remarkably large fraction of the occupational and ecological diversity available in the valley. The apple one ate before looking at the list of requirements may acquire, as a result of looking at the list, a most disagreeable retrospective value. The Traveling Cart becomes an instrument for penetrating the future. An individual who knows very little about animal husbandry may be induced to acquire a duck. An individual with an exceptionally profitable vineyard can stand in the rain at the right time of day hoping to catch a particular fish. Precisely because the market values of the things required are so different, a single missing item can cause a massive reallocation of effort to an activity the individual would otherwise have had no occasion to investigate.",
+            "Joja, in contrast, permits the discovery of comparative advantage to have consequences that are familiar to anyone who has been gainfully employed. Once I have discovered the activity at which I produce the most gold per hour, an increasing number of superficially unrelated questions have the same answer. How shall I acquire a greenhouse? What shall I do about the bridge? How shall I improve the transportation system? Grow more of whatever it is I have been growing.",
+            "Call this *the principle of substitutability*. The rate at which one activity displaces others depends on the range of goals for which the outputs of the activities can be substituted. Suppose that we wish to know whether the pleasure taken in completing the bundles derives from the prosocial significance of the acts or from the change in the economics of exploration. Give the warehouse manager an eccentric preference for being paid in precisely specified assortments of fish, vegetables and geological specimens. Let the Junimos accept credit cards. Cross the two changes. We can now find out how many perfectly sincere defenders of the Community Center would have been equally enthusiastic employees of a sufficiently peculiar corporation.",
+            "There is an independent effect of the identity of the beneficiary. Making the minecarts operational reduces one’s own travel time. Repairing the bus gives Pam a job. An observer can be interested in the latter who has no intention of going to the desert. More subtly, one can value having been the person who did something for Pam without wanting Pam to know it.",
+            "At a later stage one can, by delivering 950 pieces of wood and half a million gold to Robin, get a house built for Pam and Penny. The player can request anonymity. Varying who knows what has been done while leaving the house in place is a much better way of investigating the psychology of reputation than is comparing the behavior of somebody who can afford a house with somebody who cannot. Even here one has to be careful. A person can want the fact that he built the house to be known, simply because he wants the recipient to have evidence that there is somebody she can come to if she is in trouble again. He may want this information to reach exactly one person.",
+            "Consider the difference between putting the donor’s name in the newspaper, telling Pam privately, and telling everybody in the village except Pam. The expected size of the audience is greatest in cases one and three. A prediction based on the value of enabling Pam to identify a willing ally groups cases one and two together. A person anxious to prevent Pam’s having to experience an obligation toward him may prefer case three. We can go some distance toward dissecting what is usually called the desire for recognition by varying the routing of a single bit of information.",
+            "The house is particularly effective because it is a very good solution to one of Pam’s problems. There is a later occasion on which we learn something of the extent to which acquiring a house has solved her drinking problem. A social simulation in which money failed to buy a house would be tiresome. One in which buying a house reliably cured alcoholism would be, in an altogether different way, impoverished."
+          ]
+        },
+        {
+          "title": "XVII   The domestication of the future",
+          "paras": [
+            "By the end of the first year a person who was initially delighted to discover that he could direct water to any of fifteen squares at will may be engaged in a costly program to make it unnecessary for him ever to do this again. It is tempting to conclude that he has gotten tired of watering. Give him a new patch of ground of a slightly irregular shape, a small number of sprinklers, and the capacity to rotate his view of the problem mentally, and see how much time he is willing to spend thinking about where the water goes.",
+            "Technological change can be described in part as a change in the distribution of the occasions on which information has to be supplied by an organism. In making a tool one can arrange for a judgment about a recurrent event, made once, to be incorporated into the physical structure of an object in such a way that its consequences are delivered whenever the event recurs. A device sensitive to a range of environmental states can embody an entire set of conditional judgments. The distinction between doing things with one’s brain and doing things with one’s hands loses some of its charm when one considers how much intelligence can be stored in a fence.",
+            "The sprinkler distributes the effects of a single spatial decision over a large number of mornings. To discover what this buys the user, suppose that the energy consumed in watering is restored to him, and that the time taken is set to zero, but insist that he specify each day exactly which squares are to be watered. There are people who would still be willing to pay a surprising amount to get rid of this obligation. Impose instead a daily charge equal to their willingness to pay, and arrange that on any morning they can intervene if they want to. We have varied the frequency with which a goal must successfully compete for control of a person’s behavior while holding its importance to him constant.",
+            "A major effect of the expansion in human technology has been the creation of opportunities for *off-line* thought to have large and recurrent effects on the world. An individual who on Tuesday detects a way of making a tool which will cut twenty seconds off a job that has to be performed a thousand times has a very good use for an otherwise unpromising Tuesday. But how, before he has detected the improvement, is he to know which of the thousands of regularities in his visual field it will pay him to think about? Irritation with a repeated impediment might be a very economical way of recruiting computational resources to one subset of these problems. The pleasure of having figured out a better way of doing something may begin before the person has done it the better way even once.",
+            "Consider a tree, a hive, a flower and a keg. A tapper allows a standing tree to become a recurrent source of materials. Oak Resin enters into the construction of a Keg. Proximity to an appropriate flowering plant changes the kind and value of honey produced by a Bee House. To a player who has discovered these relationships, a walk through an orchard is quite a different perceptual event than the walk was prior to the discovery. The same number of edges is falling on the retina. A considerably larger number of events which are absent from the orchard are available for inspection.",
+            "A similar expansion can occur in cooking. A recipe acquired from a friend or from the television can make a fish caught in one season relevant to a hazardous expedition in another. The unpromising economic return on cooking many dishes for resale is an excellent reason for examining the noncommercial uses of meals. Among these are changes in one’s own subsequent efficiency and the conversion of a set of things one happens to have into exactly what somebody else likes. To know how to get something to eat, how to make something, how to make a living and how to please a particular individual are four different informational accomplishments. A good deal of the pleasure of mastering the valley may come from discovering opportunities to use one accomplishment in the service of a second.",
+            "Winter brings what ought to be a disaster for a motivational system whose single objective is a high rate of crop production. The very conspicuous cessation of most outdoor agriculture releases a block of time in which the field can be reorganized. Winter Seeds and, more recently, Powdermelon complicate the picture. Restoring the Greenhouse allows the farmer to abolish an important part of the seasonal contingency altogether. In late winter the farmer who has done this can find himself looking forward to the return of spring with undiminished enthusiasm.",
+            "The appraisal of the season as a condition to be escaped and the appraisal of its onset as an event to be enjoyed need be in no contradiction. It is one of the consequences of mode dependence that a human being can spend much of a winter inventing an ingenious solution to the problem of winter, and have more reason, as a consequence of having solved it, to want another one."
+          ]
+        },
+        {
+          "title": "XVIII   What a farmhand is for",
+          "paras": [
+            "In the multiplayer game, if A plants a crop, B waters it and C harvests it, the farming experience associated with harvesting it goes to C. It is possible to have an interesting conversation about distributive justice with a six-year-old in a situation in which she has just acquired a large number of experience points by running very fast through her father’s blueberries.",
+            "Did she take anything that belonged to him? To answer this question it is essential to know what she thought she was doing. If her father was going to be away from the farm and she got up early to finish the work before he came back, the information that he had lost the opportunity to acquire the experience might come as a great disappointment to her. If she waited until he had planted and watered the entire field before announcing that it was only fair that she should do her share of the work, her precocity has taken a rather different form.",
+            "The category of a free rider presents a very interesting problem in computational design. A member of a group may have contributed little because he is incompetent, because an unusually effective competitor got there first, because he elected to spend the day producing another benefit for the group, because he never understood the arrangement, or because he saw a way of taking a benefit contingent on making a contribution without making the contribution. These alternatives can be made indistinguishable by an accountant. They make very different predictions about how the individual will behave in the presence of a new opportunity to take advantage of his associates.",
+            "In experiments on the psychology of cooperation, Delton and his colleagues have found evidence that people can spontaneously classify individuals in ways that track their intentions to exploit, even when other dimensions such as the amount of their contribution compete for attention. In the valley one can go a step further. Record every action taken on a joint expedition and play back exactly this sequence to two partners. Alter only the information the partners believe was available to the person whose behavior they are observing. Was he shown the request for help? Could he see that they were already on their way? A player may wish to reassign him to a less demanding job in one case and to exclude him from future play in another. A single rating of displeasure collapses these two very informative responses.",
+            "Now take the experiment out of the laboratory. A person who has generated a conspicuous fraction of the household’s productive assets spends the better part of the evening following the least competent member of the household around the farm. He keeps a little distance behind her. He refrains from doing things which it is perfectly obvious to him need doing. On several occasions he gets into position to do one and waits. If she does it first he experiences an intense surge of pleasure, particularly if, having done it, she turns around to see if he saw.",
+            "What is the man maximizing?",
+            "If he had wanted the farm improved he would have done it himself. If he had wanted her to receive a material benefit he could have put the proceeds into her account. If he had wanted her to believe herself competent he could have told her she was. His behavior has organized the local environment so as to increase the probability that she will encounter a problem within a narrow range of difficulty, that she will solve it herself, that he will be present when she does so, and that she will know this. A theory of parental investment which leaves out the computational problems involved in the construction of other people’s minds has left out one of the most interesting things mammals do with resources.",
+            "One way of experimentally identifying the last component is to allow the father to see the child’s screen without allowing the child to know whether he is looking. A second arrangement allows both parties to know he is looking but leaves him in no position to help. Ask the child which arrangement she prefers when she has just acquired a new skill, and when she has done something with her father’s iridium that she has just discovered to have been a very expensive mistake.",
+            "A real person present in an imaginary world introduces a startling asymmetry into the economics of that world. Any of the material benefits one can confer on a second player could have been supplied to him by the program at negligible cost. Among the benefits the program is quite unable to supply is the information that, of the alternative things you could have been doing in the real world during this interval, you chose to spend it with him."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Inventing an ending",
+      "chapters": [
+        {
+          "title": "XIX   An island equipped with a volcano",
+          "paras": [
+            "An animal which has spent its life on a continent in which the members of the local flora and fauna have obligingly labelled themselves, a considerable proportion of the population can be located with the aid of a calendar, and the proprietor of a store is prepared to pay specified sums for almost anything the animal can carry in, arrives on an island where much of what the animal wants can be obtained only in exchange for Golden Walnuts.",
+            "The monetary theory of the island is of considerable interest. The issuing authority has distributed the money in advance, in limited quantity, among a large number of locations and activities. Its principal expenditures are on public works. Its bankers eat the currency.",
+            "The voyage becomes possible when, following completion of either of the major programs for local development, Willy can be assisted in getting his boat into operation. The player who departs for Ginger Island is likely to be in possession of a fairly comprehensive body of information about how the designer of the world thinks. An experienced player entering a small clearing with a peculiar distribution of objects around its margin can acquire a compelling interest in an otherwise undistinguished square of dirt in the middle of it. Imagine the same distribution of stones on an actual beach. The probability that a valuable object lies buried at the center has gone down precipitously. Unless, of course, one finds a footprint.",
+            "What distinguishes these two situations? In both there are statistical regularities in the physical distribution of stimuli. In one we have a hypothesis about a mind that selected the regularities because of their effects on other minds. Why, of all the possible ways of arranging these objects, did he arrange them in a way in which I would be likely to notice that he had arranged them? A person who has reasoned, quite unconsciously, to the conclusion that he has been addressed now faces the additional problem of decoding the message.",
+            "A diagnostic experiment would present a series of configurations matched for symmetry, frequency of reward, and prior familiarity. Tell one group that an agent has seen the problem from their point of view and was trying to make it soluble. Tell a second that the agent was trying to hide something from an entirely different species with poor spatial vision and an excellent sense of smell. Both agents put their objects somewhere. How much does apparent ostension change the first location at which the observer digs? To what extent can the effect be eliminated by having the designer credibly desire that the object remain undiscovered?",
+            "One hundred and thirty walnuts are available. There are rewards for doing things one already knows how to do, for observing curious features of the terrain, for solving puzzles and for finding out things about individuals. A population of parrots distributes information very unevenly, and one can develop a fairly intense relationship with an individual bird capable of giving hints. Having found a walnut by fishing, the farmer faces an old problem now complicated by his theory of somebody else’s aesthetics. How many walnuts would a reasonable person put into the ocean?",
+            "The volcano supplies an especially nice example of transfer. Among the things the expedition might have left at home, a watering can ranks high. It enables the individual to manufacture a walkable surface on lava. A tool formerly used on the basis of its relation to the physiology of plants is now used on the basis of the thermal properties of its contents. The transfer seems obvious once it has been demonstrated. That is precisely why one should want to know what fraction of players, left to themselves with the contents of the inventory, thought of it, and what they had been looking at immediately beforehand.",
+            "A bridge can subsequently be purchased. Partway through the volcano one can also purchase a way out which cannot be used as a way back in. The distinction between acquiring an escape route and acquiring a better starting point, obscured by the operation of the elevator in the Mines, is now explicit. At the Forge, physical objects with which one has a long history can be combined and modified. An expedition can change the distribution of costs the next expedition will face. This is the same problem the sprinklers solved in a different medium.",
+            "The social geography of the island is more interesting still. A child, Leo, lives in a world in which parrots occupy positions in the structure of social relationships ordinarily occupied by human beings. The opportunity to get him to move to the mainland presents a rather difficult problem for a simple minded theory according to which the reward for relieving loneliness is proportional to the number of people one has succeeded in getting into the vicinity of the lonely individual. We would like to know who, in the new location, will understand what he is talking about. The presence of Linus on the mainland becomes, unexpectedly, a property of the island."
+          ]
+        },
+        {
+          "title": "XX   The measurement of perfection",
+          "paras": [
+            "Imagine that one wished to discover what an agriculturalist valued. One might study the way he allocated his time when successive hours of the day could be put to a variety of uses. Another possibility, popular with administrators, is to tell him in advance what the correct allocation is, reward him for approximating it, and discover at the end of the year that he has essentially the same values as the administrator.",
+            "It is a considerable advantage that in the valley we get several administrators, whose opinions differ.",
+            "The first is dead. At the beginning of the third year one’s grandfather conducts an evaluation which can result in one through four candles being lit at his shrine. Twelve of a possible twenty-one points suffice for four. A diamond makes a further evaluation possible. The reassurance furnished by this last provision is especially interesting. Consider two otherwise identical farmers who both achieve the maximum number of candles on the first occasion. One knew that he could have had a second evaluation and the other didn’t. The latter may have led a substantially different life for the preceding two years.",
+            "In the allocation of skill levels the five principal activities initially constitute five different economies. The person who has mined all summer can enter the season of the difficult fish with a very small green rectangle. After reaching level ten in all five skills, however, further experience contributes to a common fund of mastery, with a special conversion rate for farming. Mining can now help one acquire Fishing Mastery. There has been an abrupt increase in substitutability. The history required to qualify is quite different from the history required to make the final acquisition.",
+            "The Perfection Tracker in Mr. Qi’s Walnut Room supplies what appears to be a single dimension along which to compare entire lives. Among the entries in this remarkable document, the achievement of a particular state of friendship with a large number of people accounts for eleven percent. The installation of a very expensive clock accounts for ten. One of the difficulties with obtaining a psychophysical scale of the comparative values to a human being of a clock and all his friends has been the absence of a sufficiently cooperative experimental population. One can now arrange for the two acquisitions to occur in either order and observe which is indulged in first by individuals who have already paid for the apparatus.",
+            "The comparison becomes still more interesting when one meets Fizz. A Perfection Waiver costs five hundred thousand and adds a percentage point toward the criterion. The clock costs ten million. A person short just the ten points represented by the clock can acquire them by parting with five million. What, then, is he buying with the additional five million if he goes ahead and gets the clock?",
+            "For one thing, a clock. It keeps debris from appearing on the farm and fences from deteriorating. There are aesthetic consequences to putting it on the property. There is also the difference between knowing oneself to have satisfied each of a set of criteria, and knowing oneself to have satisfied the criterion for being certified as having satisfied them. The distinction can survive even when the instrument registers the extra points. Fizz offers us assurances concerning Mr. Qi’s signature. We should like to hear from Mr. Qi.",
+            "The island offers a second of these bargains. The Golden Joja Parrot will arrange the acquisition of the remaining walnuts at ten thousand apiece. In an experiment on mode dependence, we should like to know which missing walnut was responsible for the decision to pay. Two people, each short one walnut, one of whom believes he has just figured out where it is and the other of whom believes it will require a large number of repetitions of a familiar act, have in a commercially important sense been quoted two different prices.",
+            "At the Summit, the observer is allowed to contemplate the place in which he has produced these extraordinary changes. His companion can be his spouse. An unmarried farmer may find the office of companion occupied by Lewis or Morris, depending on the history of the town. Even the credits can distinguish the farmer who restored the Community Center and dispensed with both the golden parrot and waivers. This is an impressively long memory for an audience to have about methods.",
+            "If access to this scene had been what was wanted throughout, one could have watched a recording of it before beginning. Try the following experiment. Obtain a recording of somebody else’s child taking her first step. Offer, on the occasion on which your own child is about to take hers, to substitute the recording, on the grounds that the performances of the two children are for all practical purposes of the same quality. The problem with the offer has very little to do with the resolution of the recording.",
+            "One can see an ending without having had the history of which it is the ending."
+          ]
+        },
+        {
+          "title": "XXI   The commercial exploitation of Tuesday",
+          "paras": [
+            "Whatever else may be true of the human mind, it contains a device capable of arriving at the conclusion, at one o’clock in the morning, that a sensible stopping place would be two o’clock in the morning in a different universe.",
+            "The fact that the ordinary single-player PC game saves a day’s progress when the farmer goes to sleep sets up an interesting sequence of decisions. Toward the end of the day the cost of quitting without saving includes having to repeat a very large fraction of a day. At the beginning of the next day this particular cost has fallen almost to zero. We might therefore expect a large number of departures at this point. The player, however, has just acquired a number of unusually good reasons for wanting to know what has happened overnight.",
+            "The berry plants may have produced. The letter one is waiting for may be in the box. An implement may be ready. The weather may have changed the entire day’s plans. In a few seconds one can usually find out. The player who only wants to look has made a decision which costs almost nothing. But the value of going a little farther, conditional on what he has seen, is quite different from the value of going farther estimated the evening before. Moreover, in the course of finding out several things he may have performed one or two operations he will now have to repeat if he stops.",
+            "An individual can in this way get a long way into Wednesday by making a succession of excellent local decisions about Tuesday.",
+            "There are at least three quite different commercial discoveries to be made here. One can discover an experience a person would like to have repeatedly. One can discover an efficient way of reminding him, at the point of choice, of experiences he would otherwise fail to anticipate. One can discover how to arrange the sequence of choices so that he has difficulty implementing a decision he continues to prefer. A counter recording the number of minutes of use will obligingly add all three effects together.",
+            "A small modification of the game would make it possible to estimate a part of the third effect. Allow the player at any instant to suspend the simulation and resume it at precisely the state at which he left it. The mobile game already permits a useful approximation to this experiment with its backup saves. On some evenings let him store a short message to himself about what he was doing and have it appear in the appropriate context on resumption. On others arrange, by prior agreement, for the next morning’s discoveries to be made only on his return. Tell him in advance what each arrangement does and let him bid, when he is not playing, for the opportunity to use each. The next morning find out which arrangements he would like to have available that evening.",
+            "The intriguing case is the individual who pays in advance to have an experience terminated earlier and, during the experience, pays to have it continued. To call one of these individuals the real consumer is to have taken a position on an interesting issue in ethics by a particularly unobtrusive procedure.",
+            "There is a parallel problem in the design of a schedule of human work. Let a group of people who repair things find out directly, from the individuals who use the repaired things, which repairs worked. Have a second group receive the identical information with the identities of the users removed. Have a third receive the same number of expressions of appreciation without the information about what happened. Let each worker choose a fraction of the next day’s jobs. We can now ask whether the changes in the value placed on the work are specific to opportunities to use what was learned, to further opportunities to deal with a particular person, or to occasions on which work is publicly acknowledged.",
+            "Notice that an employer anxious to reproduce the psychology of the valley would have to make a number of decisions about the distribution of property rights and information which could be very expensive. As a first approximation he would have to tell a person with a good idea how much it had saved the organization, arrange for that person to have some control over the disposition of the savings, and run the risk that the good idea involved doing away with a large part of the organization.",
+            "The cost of installing a system that awards little gold stars is, in comparison, negligible.",
+            "The *principle of divergent returns* is that the return to the producer of an experience, the return to a mechanism regulating the next act of exposure, and the return to the person over a longer interval can be independently altered. If we are interested in the last quantity we should make sure the person whose interests concern us is periodically given the opportunity, in possession of information about all three, to redesign the arrangement.",
+            "Among the superior features of a game purchased outright is that the designer’s fortune can be made by a person who buys a copy for a friend because he still likes the game five years later. There is room in a science of the design of enjoyable experiences for an investigation of the conditions under which it is profitable to let people go to bed."
+          ]
+        },
+        {
+          "title": "XXII   The provenance of one Stone",
+          "paras": [
+            "Let us return to the chest.",
+            "We left the player in possession of two Stones, of which one was a gift. We have made the following rather dangerous assumption about the state of the second Stone. Although the inventory system has no provision for distinguishing it, the player does. The obvious experiment is to put the two in the same stack.",
+            "Remove one. Which one have we removed?",
+            "There is no fact about the machine which answers this question. A system which stores a quantity and a system which stores a set of individuals each having a history have, up to this point, generated identical predictions about what will happen when we add one or subtract one. We have contrived to put the two systems into an interesting disagreement. One of them has generated a question to which the other is radically incapable of supplying an answer.",
+            "A physicist might consider himself peculiarly well equipped to deal with this problem. He has had some experience in having to give up the idea that it is always possible to make sense of the question of which particle went where. The physicist, however, if he has retained any of the objects made for him by his children, can be made to experience the problem in a form in which his professional training is likely to give him very little assistance.",
+            "One way of preserving the biography is to keep the Stone separate from the beginning. A second is to maintain a convention that, as long as at least one Stone is left in the stack, the one given by the dog is still there. A third is to use all ninety-nine Stones in the construction of the Staircase, and to have gone down it.",
+            "The third solution is of particular theoretical interest. It suggests that it may have been a mistake to look for the value in the object even in the form of a preference for retaining the object. What can be transmitted from one event to a second event is a causal history. If we can preserve the relevant part of the history, the preferred disposition of a gift may be its destruction. Consider the merits of keeping a birthday cake.",
+            "Now let us make one last improvement in our experimental apparatus. There are two people on the farm. The first is the father of the second. The second is sufficiently young so that her father, who is in a hurry to leave for the desert, has had to be prevailed upon to wait while she goes to get something. She has discovered that a Staircase requires ninety-nine Stones, and he has only ninety-eight.",
+            "We know a good deal about what has been eliminated from this transaction. The father could supply himself with the missing Stone in a few seconds. The danger to which he is about to expose himself is imaginary. The calculations by which the desirability of going on this expedition is arrived at refer to an ore which, if obtained in unlimited quantities, will contribute nothing whatever to the reproductive success of either individual. In view of the trouble that has been taken by evolutionists to explain why parents provision their offspring, there is in addition something rather perverse about the direction in which the resource is moving.",
+            "Consider, however, what the father has just found out.",
+            "There was a time during which his daughter was out of his sight, in which the contents of his inventory were represented in her mind. They were represented in relation to a goal he had, which she did not at that point share. She had retrieved information about a means of attaining it. She had carried out a computation the result of which was that her father was missing something. This state of affairs, which existed at the time only as a set of relationships among representations inside her head, had caused her to interrupt what she was doing, search for an object, and come back.",
+            "What would he have been willing to pay to find out at precisely what point in the construction of this new human mind it had become possible for him to be in it, wanting something, when he wasn’t there?",
+            "It is of some interest that the designer of the universe, having gone to the trouble of providing a system for attaching a publicly ascertainable value to almost every object in it, has in this instance been able to miss by so many orders of magnitude.",
+            "Two gold pieces."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Experiments and evidence",
+      "chapters": [
+        {
+          "title": "Nine ways of being wrong",
+          "paras": [
+            "There is an agreeable asymmetry between the costs of inventing principles of psychology and the costs of finding out whether any of them is true. By taking advantage of it I have been able, at very little expense to myself, to create what would amount to a considerable nuisance for a large number of graduate students. I would like, in partial compensation, to suggest a few economies in the design of the experiments.",
+            "One can use the same village.",
+            "Give each subject a small farm, two neighbors, a shop, and a succession of days. Record what each subject could see, including the history of what he had previously been allowed to see. Preserve a copy of his village at the end of every day. It is now possible to supply a second subject with exactly the stream of benefits the first subject arranged for himself. It is also possible to supply the same person, on two branches of his own history, with two versions of the same Tuesday.",
+            "The first arrangement dissociates what happens to you from the extent to which its happening to you depends on what you do. The second dissociates what happens to you from what, before it happened, you had been led to expect. Both, of course, introduce problems of their own. One can discover a remarkable number of adaptations to the behavior of an experimenter.",
+            "### I   Selective access",
+            "On the first branch of Tuesday, the grocer tells you that the well is dry. On the second, he reads you a story, composed yesterday, in which the well is dry. Arrange that in both cases you subsequently remember equally well what the grocer said. Ask where the protagonist goes for water. Offer a cheap opportunity to insure your own crop. The interesting result would be an interaction between the source of the proposition and the use to which it is to be put. An indiscriminate reduction in the accessibility of everything embedded in the story could be produced by a sleepy grocer.",
+            "### II   Mode dependence",
+            "Let subjects buy a machine to do their weeding. Now let them disassemble it. On some farms the appearance of a weed contains information about belowground events whose consequences the subjects have yet to learn. On others it has ceased to do so. Measure the state of each subject’s knowledge by having him predict what an excavated square will contain. If the pleasure of hand weeding declines equally rapidly on the two farms, despite a persisting difference in the rate at which the subjects are discovering how to make accurate predictions, a perfectly good alternative explanation for their purchase is the fatigue of the finger.",
+            "### III   Advance information",
+            "On both farms the same amount of money arrives at the end of the week. On one, a packing slip arrives the morning after the sale. Allow subjects to pay for earlier delivery of the slip. On alternate weeks suspend all opportunities to spend or to borrow against the money before it arrives. How much of the demand for information disappears? A residue is of particular interest. Supply an equally early and equally accurate forecast of receipts on the farm next door. Does the residue survive this substitution?",
+            "### IV   Contingent variation",
+            "Transfer an entire year’s catch, fish by fish, from one river to another. Move the rain. In the first river a conspicuous change in the weather predicts a change in the catch. In the second, the weather is equally conspicuous and equally variable. Allow the subject to buy a trip on a day on which he knows he will be obliged to throw back everything he catches. If the trips are exploratory, the development and subsequent extinction of a demand for them should be predictable from the particular observations the subject has made. One could be bored by a river one had fished only twice.",
+            "### V   State dependence",
+            "A bridge costs ten boards. Everyone has nine. Give half the subjects a choice between one board and a toss of a coin for two. Give the other half the same choice after announcing that the carpenter has just reduced his price to nine. On another trial, raise the price to eleven. Measure the value of access to the other bank separately. It is possible to arrange for the very individual whom a theorist would classify as averse to risk on the first trial to pay for the privilege of taking it on the third. The second trial helps establish how he feels about having boards.",
+            "### VI   Social recurrence",
+            "Next Tuesday there will be two people in the shop. Both will see you do a favor. You will see one of them again on subsequent Tuesdays. Independently vary which of them will remember having seen you do it. Offer the subject a photograph of one witness, a piece of information about what one witness likes, or the opportunity to have one witness learn who it was who paid for the favor. These three prices need have very little to do with one another. A theory which predicts an enhanced interest in familiar faces will have trouble with the very first Tuesday.",
+            "### VII   Irreplaceability",
+            "Give both neighbors the technology for putting out fires. Arrange for one of them to have made an accurate inventory of the contents of your house. Now transfer a copy of the inventory to the other. What happens to the amount you will spend to prevent the departure of the first neighbor? In a parallel experiment what the first neighbor has acquired is an interest in you. Offer to transfer the inventory again. If the two transfers have the same effect, one has learned something quite unexpected about the price of friendship, or something rather discouraging about one’s success in inducing it.",
+            "### VIII   Substitutability",
+            "Allow the proceeds from any crop to be exchanged for a ticket across the river. Then require the ferryman to be given a melon. On a third farm accept cash again, adjusting the fare to impose the same average cost as the melon. An increase in the diversity of crops on the second farm is hardly a discovery. What one wants to find out is whether the farmer who has been induced to plant his first melon learns something which causes him, after the removal of the restriction, to plant a second. For this purpose give a fourth farmer the same information in the mail.",
+            "### IX   Divergent returns",
+            "Sell tomorrow. Record the highest price at which the player will buy it tonight. In the morning give him, without charge, the opportunity to decide what prices he would like to face tonight. Repeat the procedure, on randomly selected days, after he has seen a record of what he did with the extra hour on previous evenings. Record also what else he had planned to do with it, and whether he did it. A persistent willingness to have tomorrow made more expensive would be an inconvenient finding for anyone proposing to measure the benefit conferred on the customer by counting the number of tomorrows sold.",
+            "### A last economy",
+            "In each case, before carrying out the experiment, it would be desirable to pay a competent person to predict the outcome using as little as possible of the theory proposed here. Let him have the motor costs, the subjects’ previous experience, their rates of forgetting, their opportunities for making money and the best available account of how they learn to make it. Pay him for being right on subjects whose decisions he has never seen. Give him the computer program.",
+            "What he cannot be given, without prejudicing the outcome of the inquiry, is an inventory, made up after the experiment, of all the things his subjects turned out to want. It is the origin of the entries in this inventory that we set out to explain."
+          ]
+        },
+        {
+          "title": "Intellectual debts",
+          "paras": [
+            "### I–IV   What sort of thing is a pleasure?",
+            "The proposal to study aesthetic experience in terms of the information-processing operations it organizes is due to John Tooby and Leda Cosmides. In [Does Beauty Build Adapted Minds?](https://www.cep.ucsb.edu/wp-content/uploads/2023/05/beauty01.pdf) (2001, especially pp. 13–24) they ask why one should be motivated to pay attention to events known never to have occurred. One can manufacture an indefinitely large supply of such events. A theory of the value of fiction has to account for the extraordinary selectivity with which we consume them.",
+            "Leda Cosmides and John Tooby, [Consider the Source](https://www.cep.ucsb.edu/wp-content/uploads/2023/05/metarep.pdf) (2000, especially pp. 53–62 and 78), develop the idea that information can be represented together with restrictions on the inferences for which it is available. A useful exercise is to list the inferences you have made, in the last five minutes, on the assumption that a town called Pelican Town exists. How many of these were mistakes?",
+            "For the broader research program see Cosmides and Tooby, [Evolutionary Psychology](https://www.cep.ucsb.edu/wp-content/uploads/2023/05/2013AnnualReviewEP.pdf) (2013), and Tooby and Cosmides on [emotions and internal regulatory variables](https://www.cep.ucsb.edu/wp-content/uploads/2023/05/emotionIRVLewisCh8.pdf) (2008). An important distinction in the latter is between the operation of an emotion program and the quantities on the basis of which a program operates. A quantity which changes the relative attractiveness of two actions need never be experienced as a quantity.",
+            "The name proposed here for a comparative study of games, the nine formulations in the preceding section, the applications to Pelican Town and the errors in them belong to this book. John Tooby did not write it.",
+            "### V–XI   Time, information and the value of a patch",
+            "The prototype for the departure problem is Eric Charnov’s [marginal value theorem](https://pubmed.ncbi.nlm.nih.gov/1273796/) (1976). Its great virtue for our purposes is the extraordinary specificity with which a hypothesis about the form of a problem permits one to identify a variable outside the patch that should alter behavior inside it. The assumption that the successive returns from a patch diminish regularly is decidedly unsafe in a mine containing ladders.",
+            "For an experiment on information that cannot be used to improve the material outcome of a choice, see Ethan Bromberg-Martin and Okihide Hikosaka on [advance information about upcoming rewards](https://doi.org/10.1016/j.neuron.2009.06.009) (2009). The animals in this experiment were macaques. The inference from a preference for information to the function served by that preference in a particular human activity is a long one.",
+            "[Catrin Rode and colleagues](https://pubmed.ncbi.nlm.nih.gov/10519925/) (1999) investigate what happens to choices involving ambiguous probabilities when requirements change. The example in Chapter X gives the player known probabilities in order to isolate a different part of the problem. Rules of thumb that are indistinguishable in one environment can be made to issue contrary recommendations in another.",
+            "### XII–XVIII   The uses to which others put us",
+            "John Tooby and Leda Cosmides, [Friendship and the Banker’s Paradox](https://www.cep.ucsb.edu/wp-content/uploads/2023/05/friendship.pdf) (1996, pp. 119–143, especially 132–134), ask why one might be especially willing to help a person at precisely the point at which his ability to repay assistance has been most catastrophically reduced. It was in trying to explain why a particular individual might become valuable to another that they developed the analysis of irreplaceability used here.",
+            "For attempts to identify the computations that regulate the weight given to someone else’s welfare, see [Andrew Delton and colleagues](https://www.cep.ucsb.edu/wp-content/uploads/2023/05/2023-EHB-Delton-et-al-WTRs-across-societies.pdf) (2023). Compare [Daniel Forster and colleagues on gratitude](https://doi.org/10.1177/09567976211031215) (2022). The farmer’s willingness to give something to a neighbor and his estimate of the neighbor’s willingness to give something to him are two quantities that the game’s single visible row of hearts can make surprisingly easy to confuse.",
+            "[Daniel Sznycer and colleagues](https://doi.org/10.1073/pnas.1808418115) (2018) compared the pride people anticipated feeling in specified circumstances with the valuations of audiences in ten small-scale societies. There is an important methodological advantage in getting estimates of these two variables from different people. The fact that a player expects to be admired tells us very little about whether we have succeeded in measuring the criteria that an audience actually uses.",
+            "For the distinction between taking a benefit illicitly and merely violating a regularity, see [Cosmides, Barrett and Tooby](https://doi.org/10.1073/pnas.0914623107) (2010). For the problem of identifying free riders, see [Delton and colleagues](https://doi.org/10.1037/a0027026) (2012). A useful precaution in applying either analysis to a cooperative game is to spend an evening trying to get a new player to find the door.",
+            "### XIX–XXII   Who benefited?",
+            "[Matti Vuorre and colleagues](https://doi.org/10.1098/rsos.220411) (2022) compared records of time spent playing several games with longitudinal measures of well-being. Their results give little encouragement to proposals to infer large average changes in well-being from the amount of play alone. They leave open the possibility that two equally long episodes of play have effects of opposite sign on the same person.",
+            "The experiments described in this book involving modified farms, altered villagers and alternative Tuesdays are proposals. Stories about individual players, including the family in the last chapter, are thought experiments. Whether the proposed effects occur, how large they are, how they vary among individuals and whether their explanation requires any new assumptions about the architecture of the human mind are separate empirical questions."
+          ]
+        },
+        {
+          "title": "A concordance to Pelican Town",
+          "paras": [
+            "The experimental apparatus can be obtained from [ConcernedApe](https://www.stardewvalley.net/). I have used the ordinary rules of the 1.6 series, the standard bundles and, unless stated otherwise, base prices. A profession, a different starting farm, a second player or an earlier decision can substantially alter the situation confronting a particular farmer.",
+            "A reader interested in separating the intentions of the designer from the consequences of his design can consult Eric Barone’s account of the music in [Dev Update 16](https://www.stardewvalley.net/dev-update-16/), his discussion of incentives in [Betting the Farm](https://apps.apple.com/ie/iphone/story/id1440669118), and [a conversation with Katie Doughty](https://www.buzzsprout.com/1978230/episodes/15758205-61-unlocking-the-power-of-video-games-with-eric-barone-concernedape). The [official 1.6 change log](https://www.stardewvalley.net/stardew-valley-1-6-update-full-changelog/) makes it possible to date a number of changes which have made the experiment with the dog considerably easier to conduct.",
+            "The entries below lead to the community-maintained Stardew Valley Wiki. Each group supplies the rules needed to reconstruct the corresponding problems. One can get a good deal of the pleasure of experimental psychology by changing one rule, leaving all the others where they are, and trying to discover which parts of the town one would cease to visit.",
+            "### I–IV   What the dog brought home",
+            "[Animals](https://stardewvalleywiki.com/Animals) · [Stone](https://stardewvalleywiki.com/Stone) · [Staircase](https://stardewvalleywiki.com/Staircase) · [Crafting](https://stardewvalleywiki.com/Crafting) · [Chests](https://stardewvalleywiki.com/Chests) · [Getting Started](https://stardewvalleywiki.com/Getting_Started) · [Farm Maps](https://stardewvalleywiki.com/Farm_Maps) · [Weather](https://stardewvalleywiki.com/Weather) · [Day Cycle](https://stardewvalleywiki.com/Day_Cycle)",
+            "### V–VII   Work, waiting and the seasons",
+            "[Crops](https://stardewvalleywiki.com/Crops) · [Parsnip](https://stardewvalleywiki.com/Parsnip) · [Parsnip Seeds](https://stardewvalleywiki.com/Parsnip_Seeds) · [Shipping](https://stardewvalleywiki.com/Shipping) · [Pierre’s General Store](https://stardewvalleywiki.com/Pierre%27s_General_Store) · [Quests](https://stardewvalleywiki.com/Quests) · [Pam](https://stardewvalleywiki.com/Pam) · [Watering Can](https://stardewvalleywiki.com/Watering_Can) · [Clint](https://stardewvalleywiki.com/Clint) · [Corn](https://stardewvalleywiki.com/Corn) · [Blueberry](https://stardewvalleywiki.com/Blueberry) · [Winter](https://stardewvalleywiki.com/Winter) · [Trees](https://stardewvalleywiki.com/Trees) · [Tapper](https://stardewvalleywiki.com/Tapper) · [Foraging](https://stardewvalleywiki.com/Foraging) · [Secret Woods](https://stardewvalleywiki.com/Secret_Woods) · [Bookseller](https://stardewvalleywiki.com/Bookseller) · [Stardrop](https://stardewvalleywiki.com/Stardrop)",
+            "### VIII   An animal on the end of a string",
+            "[Fishing](https://stardewvalleywiki.com/Fishing) · [Training Rod](https://stardewvalleywiki.com/Training_Rod) · [Catfish](https://stardewvalleywiki.com/Catfish) · [Legend](https://stardewvalleywiki.com/Legend) · [Fish Pond](https://stardewvalleywiki.com/Fish_Pond) · [Crab Pot](https://stardewvalleywiki.com/Crab_Pot) · [Fish Shop](https://stardewvalleywiki.com/Fish_Shop)",
+            "### IX–X   Two kinds of underground",
+            "[The Mines](https://stardewvalleywiki.com/The_Mines) · [Adventurer’s Guild](https://stardewvalleywiki.com/Adventurer%27s_Guild) · [Museum](https://stardewvalleywiki.com/Museum) · [Dwarvish Translation Guide](https://stardewvalleywiki.com/Dwarvish_Translation_Guide) · [The Sewers](https://stardewvalleywiki.com/The_Sewers) · [Skull Cavern](https://stardewvalleywiki.com/Skull_Cavern) · [Secret Notes](https://stardewvalleywiki.com/Secret_Notes) · [Random Events](https://stardewvalleywiki.com/Random_Events) · [Desert Trader](https://stardewvalleywiki.com/Desert_Trader) · [Spicy Eel](https://stardewvalleywiki.com/Spicy_Eel)",
+            "### XI   Keeping something alive",
+            "[Chicken](https://stardewvalleywiki.com/Chicken) · [Marnie](https://stardewvalleywiki.com/Marnie) · [Animal Catalogue](https://stardewvalleywiki.com/Animal_Catalogue) · [Shane](https://stardewvalleywiki.com/Shane) · [Auto-Petter](https://stardewvalleywiki.com/Auto-Petter) · [Slime Hutch](https://stardewvalleywiki.com/Slime_Hutch) · [The Cave](https://stardewvalleywiki.com/The_Cave) · [Giant Stump](https://stardewvalleywiki.com/Giant_Stump)",
+            "### XII–XV   Repeated encounters",
+            "[Friendship](https://stardewvalleywiki.com/Friendship) · [George](https://stardewvalleywiki.com/George) · [Evelyn](https://stardewvalleywiki.com/Evelyn) · [Leek](https://stardewvalleywiki.com/Leek) · [Coffee Maker](https://stardewvalleywiki.com/Coffee_Maker) · [Penny](https://stardewvalleywiki.com/Penny) · [Trailer](https://stardewvalleywiki.com/Trailer) · [Linus](https://stardewvalleywiki.com/Linus) · [Leah](https://stardewvalleywiki.com/Leah) · [Sebastian](https://stardewvalleywiki.com/Sebastian) · [Kent](https://stardewvalleywiki.com/Kent) · [Festivals](https://stardewvalleywiki.com/Festivals) · [Flower Dance](https://stardewvalleywiki.com/Flower_Dance) · [Luau](https://stardewvalleywiki.com/Luau) · [Stardew Valley Fair](https://stardewvalleywiki.com/Stardew_Valley_Fair) · [Dance of the Moonlight Jellies](https://stardewvalleywiki.com/Dance_of_the_Moonlight_Jellies) · [Night Market](https://stardewvalleywiki.com/Night_Market) · [Feast of the Winter Star](https://stardewvalleywiki.com/Feast_of_the_Winter_Star) · [Marriage](https://stardewvalleywiki.com/Marriage) · [Children](https://stardewvalleywiki.com/Children) · [Krobus](https://stardewvalleywiki.com/Krobus)",
+            "### XVI–XVIII   Getting things done together",
+            "[Community Center](https://stardewvalleywiki.com/Community_Center) · [Bundles](https://stardewvalleywiki.com/Bundles) · [Joja Community Development Form](https://stardewvalleywiki.com/Joja_Community_Development_Form) · [Movie Theater](https://stardewvalleywiki.com/Movie_Theater) · [Skills](https://stardewvalleywiki.com/Skills) · [Sprinkler](https://stardewvalleywiki.com/Sprinkler) · [Bee House](https://stardewvalleywiki.com/Bee_House) · [Keg](https://stardewvalleywiki.com/Keg) · [Preserves Jar](https://stardewvalleywiki.com/Preserves_Jar) · [Cask](https://stardewvalleywiki.com/Cask) · [Junimo Hut](https://stardewvalleywiki.com/Junimo_Hut) · [Greenhouse](https://stardewvalleywiki.com/Greenhouse) · [Multiplayer](https://stardewvalleywiki.com/Multiplayer)",
+            "### XIX   A second ecology",
+            "[Ginger Island](https://stardewvalleywiki.com/Ginger_Island) · [Golden Walnut](https://stardewvalleywiki.com/Golden_Walnut) · [Volcano Dungeon](https://stardewvalleywiki.com/Volcano_Dungeon) · [Forge](https://stardewvalleywiki.com/Forge) · [Birdie](https://stardewvalleywiki.com/Birdie) · [Leo](https://stardewvalleywiki.com/Leo) · [Quests](https://stardewvalleywiki.com/Quests)",
+            "### XX–XXII   What remains",
+            "[Grandpa](https://stardewvalleywiki.com/Grandpa) · [Mastery Cave](https://stardewvalleywiki.com/Mastery_Cave) · [Qi’s Walnut Room](https://stardewvalleywiki.com/Qi%27s_Walnut_Room) · [Perfection](https://stardewvalleywiki.com/Perfection) · [The Summit](https://stardewvalleywiki.com/The_Summit) · [Statue Of Perfection](https://stardewvalleywiki.com/Statue_Of_Perfection) · [Statue Of True Perfection](https://stardewvalleywiki.com/Statue_Of_True_Perfection) · [Statue Of Endless Fortune](https://stardewvalleywiki.com/Statue_Of_Endless_Fortune) · [Stone](https://stardewvalleywiki.com/Stone)"
+          ]
+        }
+      ]
+    }
+  ]
+};
+
+;
+/* farm-day-worth.js */
+/* One offline volume, whether opened on the low shelves or at the reading desk.
+   The game stores a location in the text so a phone can reflow it on rotation. */
+'use strict';
+window.FarmDayWorth=(()=>{
+  // The 44 × 55 plate is also stamped on the cloth binding at Pine Valley.
+  function cover({r,e,text},x=0,y=0){
+    const ink='#14263d',stone='#24465a',light='#fbd387',mint='#a9e579';
+    const block=(u,v,w,h,c)=>r(x+u,y+v,w,h,c);
+    block(0,0,44,55,ink);
+    text(x+22,y+2,'WHAT A DAY','#fff0bb');
+    text(x+22,y+10,'IS WORTH',light);
+    for(const u of [2,39])block(u,12,3,1,'#c99054');
+    for(const [u,v] of [[3,24],[10,18],[34,18],[40,28],[4,46],[37,49]]){
+      block(u,v,1,3,light);block(u-1,v+1,3,1,light);
+    }
+    for(const [v,c] of [[19,stone],[22,'#437078'],[24,'#7dc2b8']]){
+      e(x+22,y+36,34-v+4,36-v,c);block(v-16,36,76-2*v,7,c);
+    }
+    block(9,32,26,8,'#efaa7b');block(9,35,26,4,light);
+    e(x+22,y+32,5,5,'#fff3b4');
+    for(let i=0;i<2;i++)for(let u=8;u<36;u++){
+      const v=31+i*6+Math.floor(3*Math.cos(u/3+i*5))+u%2;
+      block(u,v,1,43-v,i?'#21565c':'#467682');
+    }
+    for(let i=0;i<8;i++)block(20+Math.round(2*Math.sin(i))-Math.floor(i/2),39+i,4+i,1,i%2?'#75c1ae':'#ffd886');
+    block(9,45,27,2,stone);block(13,47,18,1,ink);
+    // Two cotyledons, dark underneath and sunlit at the tips.
+    block(21,42,2,10,'#88bd64');
+    for(let j=0;j<5;j++){
+      block(14+j,41+j,4,2,j<3?mint:'#5a9a5a');
+      block(26-j,39+j,4,3,j<3?mint:'#5a9a5a');
+    }
+    block(14,41,4,1,'#f9f29c');block(26,39,4,1,'#f9f29c');
+    block(16,51,12,1,'#c79050');block(12,52,20,1,light);
+  }
+
+  // The local edition contains text, inline emphasis and HTTPS source links.
+  // Escape every span before adding our limited markup.
+  function inline(source){
+    const style=s=>esc(s).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*]+)\*/g,'<em>$1</em>');
+    let out='',start=0;
+    for(const m of source.matchAll(/\[([^\]]+)\]\((https:\/\/(?:[^\s()]|\([^\s()]*\))+)\)/g)){
+      out+=style(source.slice(start,m.index))+'<a href="'+esc(m[2])+'" target="_blank" rel="noopener noreferrer">'+style(m[1])+'</a>';
+      start=m.index+m[0].length;
+    }
+    return out+style(source.slice(start));
+  }
+  function paragraph(s){
+    const h=s.match(/^#{2,5}\s+(.*)$/);
+    return h?'<h4>'+inline(h[1])+'</h4>':'<p>'+inline(s)+'</p>';
+  }
+  const button=(key,label,attrs='')=>'<button type="button" data-worth="'+key+'" '+attrs+'>'+label+'</button>';
+  function open(back=()=>FarmBooks.open('library')){
+    const book=window.DayWorthText;
+    if(!book?.parts?.some(p=>p.chapters.length)){
+      return FarmPage.show('What a Day Is Worth',FarmPage.text('This copy is unavailable. Try opening the book again.'),[['Back to the shelf',back,'shelf']]);
+    }
+    const heading=s=>s.replace(/^([IVXLCDM]+|\d+)\s{2,}/,'$1 · ');
+    const chapters=book.parts.flatMap(part=>part.chapters.map(c=>({...c,title:heading(c.title),part:part.title})));
+    const saved=FarmLife.get('books',{}).worth,player=FarmLife.profile;
+    const sizes=[16,18,20,23,26];
+    let size=sizes.includes(saved?.size)?saved.size:18;
+    let index=Number.isInteger(saved?.index)&&chapters[saved.index]?saved.index:0;
+    let at=saved||null,done=!!saved?.done,page=0,count=1,stride=0;
+    showModal(esc(book.title),'day-worth','<section class="dw" data-book="worth">'+
+      '<div class="dw-bar">'+button('shelf','‹ Shelf')+button('menu','Contents')+
+      button('smaller','A−','aria-label="Smaller text"')+button('larger','A+','aria-label="Larger text"')+'</div>'+
+      '<div class="dw-paper"><div class="dw-list" tabindex="0"></div>'+
+      '<article hidden tabindex="0" aria-label="Book text"></article></div>'+
+      '<div class="dw-bar dw-foot">'+button('prev','‹ Prev')+'<span aria-live="polite" role="status"></span>'+
+      button('next','Next ›')+'</div></section>',()=>{});
+    modal.scrollTop=0;
+    const root=modal.querySelector('.dw'),list=root.querySelector('.dw-list'),body=root.querySelector('article');
+    const title=modal.querySelector('#modal-title'),status=root.querySelector('[role=status]');
+    const key=k=>root.querySelector('[data-worth="'+k+'"]');
+    function alive(){return root.isConnected&&modal.open&&player===FarmLife.profile;}
+    function save(){
+      if(!at||!alive())return;
+      const books=FarmLife.get('books',{});
+      books.worth={...at,index,size,done};
+      FarmLife.set('books',books);
+    }
+    function type(){
+      root.style.setProperty('--dw-size',size+'px');
+      key('smaller').disabled=size===sizes[0];
+      key('larger').disabled=size===sizes.at(-1);
+    }
+    function front(contents){
+      root.dataset.mode=contents?'contents':'cover';
+      title.textContent=book.title;
+      body.hidden=true;
+      list.hidden=false;
+      key('prev').textContent=contents?'‹ Cover':'Contents';
+      key('next').textContent=at?'Resume ›':'Read ›';
+      status.textContent='';
+      if(contents){
+        let n=0;
+        list.innerHTML='<h3>Contents</h3>'+book.parts.map(p=>'<h4>'+inline(p.title)+'</h4>'+
+          p.chapters.map(c=>{
+            const i=n++;
+            return button(i,inline(heading(c.title)),i===index&&at?'aria-current="location"':'');
+          }).join('')).join('');
+      }else{
+        list.innerHTML='<div class="dw-jacket">'+button('read','<canvas width="44" height="55" aria-label="'+esc(book.title)+'"></canvas>','aria-label="Open the book"')+
+          '<h3>'+inline(book.sub)+'</h3>'+[book.about,book.note].filter(Boolean).map(paragraph).join('')+'</div>';
+        cover(FarmPlacesArt.kit(list.querySelector('canvas')));
+      }
+      list.scrollTop=0;
+      list.focus({preventScroll:true});
+      if(contents)list.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
+    }
+
+    // A column is one page. Save the first visible character, even when a
+    // paragraph spans several pages or contains italic words and source links.
+    function column(node,offset=0){
+      const range=document.createRange();
+      range.setStart(node,offset);
+      range.setEnd(node,Math.min(offset+1,node.length));
+      const x=range.getBoundingClientRect().left-body.getBoundingClientRect().left+body.scrollLeft;
+      return Math.floor((x+1)/stride);
+    }
+    function locate(mark){
+      const row=body.children[mark?.row];
+      if(!row)return 0;
+      const walker=document.createTreeWalker(row,NodeFilter.SHOW_TEXT);
+      let offset=mark.offset||0;
+      while(walker.nextNode()){
+        const node=walker.currentNode;
+        if(node.length>offset)return column(node,offset);
+        offset-=node.length;
+      }
+      return 0;
+    }
+    function position(){
+      if(!page)return {row:0,offset:0};
+      const edge=body.getBoundingClientRect().left;
+      for(const [row,el] of Array.from(body.children).entries()){
+        if(!Array.from(el.getClientRects()).some(r=>r.left>=edge-2&&r.left<edge+stride-2))continue;
+        const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+        let offset=0;
+        while(walker.nextNode()){
+          const node=walker.currentNode;
+          if(node.length&&column(node,node.length-1)>=page){
+            let lo=0,hi=node.length-1;
+            while(lo<hi){
+              const m=(lo+hi)>>1;
+              if(column(node,m)<page)lo=m+1;else hi=m;
+            }
+            return {row,offset:offset+lo};
+          }
+          offset+=node.length;
+        }
+      }
+      return {row:0,offset:0};
+    }
+    function turn(to,keep=false){
+      page=Math.max(0,Math.min(to,count-1));
+      body.scrollLeft=page*stride;
+      key('prev').textContent=page||index?'‹ Prev':'‹ Cover';
+      key('next').textContent=page===count-1&&index===chapters.length-1?'Finish':'Next ›';
+      status.textContent=(page+1)+' / '+count;
+      status.setAttribute('aria-label',chapters[index].title+', page '+(page+1)+' of '+count);
+      if(!keep||!at){at=position();save();}
+    }
+    function layout(target=at){
+      if(body.hidden||!alive()||!body.clientWidth)return;
+      stride=body.getBoundingClientRect().width+parseFloat(getComputedStyle(body).columnGap);
+      count=Math.max(1,1+Math.round((body.scrollWidth-body.clientWidth)/stride));
+      turn(target==='last'?count-1:locate(target),!!target&&target!=='last');
+    }
+    function chapter(i,where=null){
+      index=i;
+      const c=chapters[index];
+      root.dataset.mode='read';
+      title.textContent=c.title;
+      key('menu').textContent='Contents';
+      list.hidden=true;
+      body.hidden=false;
+      body.innerHTML='<div class="dw-part">'+inline(c.part)+'</div><h3>'+inline(c.title)+'</h3>'+c.paras.map(paragraph).join('');
+      body.scrollLeft=0;
+      layout(where);
+      body.focus({preventScroll:true});
+    }
+    function step(n){
+      if(body.hidden){
+        if(n>0)return chapter(index,at);
+        return front(root.dataset.mode==='cover');
+      }
+      if(n<0&&page===0)return index?chapter(index-1,'last'):front(false);
+      if(n>0&&page===count-1){
+        if(index+1<chapters.length)return chapter(index+1);
+        done=true;save();return front(true);
+      }
+      turn(page+n);
+    }
+    root.onclick=e=>{
+      const b=e.target.closest('[data-worth]');
+      if(!b||!alive())return;
+      const id=b.dataset.worth;
+      if(id==='shelf')return back();
+      if(id==='menu')return front(true);
+      if(id==='prev'||id==='next'||id==='read')return step(id==='prev'?-1:1);
+      if(id==='smaller'||id==='larger'){
+        size=sizes[sizes.indexOf(size)+(id==='smaller'?-1:1)];
+        type();layout();save();return;
+      }
+      if(/^\d+$/.test(id))chapter(Number(id));
+    };
+    root.onkeydown=e=>{
+      if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+      if(['ArrowLeft','ArrowRight'].includes(e.key)||(!body.hidden&&['PageUp','PageDown'].includes(e.key))){
+        e.preventDefault();step(['ArrowLeft','PageUp'].includes(e.key)?-1:1);
+      }
+    };
+    let touch=null;
+    body.ontouchstart=e=>{touch=e.touches.length===1?e.touches[0]:null;};
+    body.ontouchcancel=()=>{touch=null;};
+    body.ontouchend=e=>{
+      if(!touch||e.touches.length)return;
+      const end=e.changedTouches[0],dx=end.clientX-touch.clientX,dy=end.clientY-touch.clientY;
+      touch=null;
+      if(Math.abs(dx)>Math.max(44,1.6*Math.abs(dy))&&window.getSelection()?.isCollapsed)step(dx<0?1:-1);
+    };
+    // Moving keyboard focus to a link on a different leaf also turns the page.
+    body.onfocusin=e=>{
+      if(e.target.matches('a')){
+        const node=document.createTreeWalker(e.target,NodeFilter.SHOW_TEXT).nextNode();
+        if(node)turn(column(node));
+      }
+    };
+    type();
+    if(at)chapter(index,at);else front(false);
+    const resize=new ResizeObserver(()=>{if(!alive())resize.disconnect();else layout();});
+    resize.observe(root);
+  }
+  FarmLife.register({worth:()=>open()});
+  return {cover,open};
+})();
+
+;
 /* farm-books.js */
 /* The reading room. All page turns, guesses and marks belong to the current player.
    A book has a page number and local puzzle pieces. Turning a page never changes
@@ -18282,12 +19008,13 @@ window.FarmBookSchool=(()=>{
 'use strict';
 window.FarmBooks=(()=>{
   const titles={library:'The reading room',fold:'Axiom S',axiomT:'Axiom T',math:'Burn Math Class',sudo:'Sudocode',we:'We · Two accounts',samuel:'Samuel · Who killed Goliath?',
-    radical:'Radicalize',writing:'A history of writing',school:'New Human School',workshop:'The weaving room'};
+    radical:'Radicalize',writing:'A history of writing',school:'New Human School',workshop:'The weaving room',worth:'What a Day Is Worth'};
   const shelf=[
     ['math','Carry Mathematics across a gap.'],['sudo','Wake a world with two keys.'],
     ['abraham','Walk to Egypt with Sarah and a very loud cloud.'],['we','Compare two accounts of the flood.'],['radical','Make tea before the last star goes out.'],
     ['writing','Get a message past the end of a voice.'],
-    ['school','Help the neighbors build a school.'],['workshop','Draw a pattern and work the loom.']
+    ['school','Help the neighbors build a school.'],['workshop','Draw a pattern and work the loom.'],
+    ['worth','The Evolutionary Psychology of Stardew Valley']
   ];
   // Group destinations, leaving the actual compass, keys and drawing tools
   // within reach on every turn. These are the book's own bound buttons.
@@ -18302,7 +19029,7 @@ window.FarmBooks=(()=>{
       arrange(shelf,[
         ...take(/^to-axiomT$/),...take(/^to-fold$/),
         group('Numbers & machines',[...take(/^to-(math|sudo|terrible)$/),group('School & workshop',take(/^to-(school|workshop)$/))],'Burn Math Class · Sudocode · School & workshop'),
-        group('Stories & signs',take(/^to-(abraham|we|radical|writing)$/),'We · Radicalize · A history of writing'),
+        group('Stories & signs',[...take(/^to-worth$/),...take(/^to-(abraham|we)$/),group('Writing & Radicalize',take(/^to-(radical|writing)$/))],'We · Radicalize · Writing · What a Day Is Worth'),
         ...buttons
       ]);
       return;
@@ -18333,12 +19060,14 @@ window.FarmBooks=(()=>{
     arrange(box,[...rows,...buttons,group(id==='school'?'Around the school':'Other paths',paths)]);
   }
   function open(start='library'){
+    if(start==='worth')return FarmDayWorth.open();
     if(start==='abraham')return FarmAbraham.open();
     let id=Object.hasOwn(titles,start)?start:'library',notice='',previous='',leaving=false;
     const books=FarmLife.get('books',{}),name=FarmLife.profile?.name||'Reader';
     function save(){FarmLife.set('books',books);}
     function go(to){
       notice='';save();
+      if(to==='worth'){leaving=true;return FarmDayWorth.open();}
       if(to==='abraham'){leaving=true;return FarmAbraham.open(()=>open('library'));}
       if(Object.hasOwn(titles,to))id=to;
       else {leaving=true;FarmLife.open(to);}
@@ -25009,6 +25738,7 @@ window.FarmAlbum=(()=>{
     petie:['Petie Mahan Clegg','Founder of the Russell Dynasty. Born in New York City. At Briarwood they still point out the barn where he was born.','He recovered six boots from three boat thieves. The thieves retained their feet. Presented with a bear already tied to a tree, he declined to participate.'],
     charles:['Charles Hancock Mahan','Western Front. No photograph survives. The family has reconstructed his portrait from the angle at which he balanced his spectacles.','His expression is described as grave. He was waiting for the photographer to finish eating a sandwich.'],
     mickey:['Michael “Micky” Clegg Wilkes','Eastern Front. A folded note from Piper in Wilmington rode out the war in his breast pocket. Our copy reads Mickey.','The portrait is dated 1923. A second hand dates it to the collapse of pets.com. No record places him in the same room as Charles.'],
+    piper:['Piper','Piper lived near Mickey in Wilmington. She wrote him letters on green-bordered paper.','You can tell which letters Mickey kept close. Each has the same three creases from his pocket.'],
     yogi:['Yogi Clegg Wilkes','Cinnamon coat. Helmsman, Royal Navy. When asked who had brought the boat in through the rocks, he pointed out that the rocks had been there first.','In retirement he and his brother went for Sunday drives in a Volkswagen. Yogi sat on the left. The family declines to identify the driver.'],
     whiskers:['Whiskers Hancock Mahan','White wire coat. American pilot. Recovered off the Scottish coast in 1944 with a St. Christopher medal of doubtful provenance.','Two short barks and one long, indignant bark. He had used the same signal for years at the screen door.'],
     buddy:['Buddy Tillotson','Scottish signals sergeant. On the day the pilot went down he wrote the coordinates on his shirt cuff. There was no time to look for paper.','He led the rescue and kept drying the pilot long after he was dry. The designation “Golden Retriever” was made retroactive to birth.'],
@@ -25019,24 +25749,25 @@ window.FarmAlbum=(()=>{
   };
   function fieldBook(t){
     ui().page('The Russell Dynasty','Briarwood Farm, near Waxhaw, North Carolina. Field copies in order of appearance, give or take a war.',
-      [['Walk through the back fields',()=>FarmLife.open('briar-map')],
+      [['Open the back fields map',()=>FarmLife.open('briar-map')],
        ...Object.entries(dossiers).map(([key,[name]])=>[name,()=>dog(key,t)])],'',rows=>[
-        rows[0],FarmPage.group('The early years',rows.slice(1,4),'Petie, Charles and Michael'),
-        FarmPage.group('The war years',rows.slice(4,7),'Yogi, Whiskers and Buddy'),
-        FarmPage.group('Back home',rows.slice(7),'Jack, Archie, Roxy and Oscar')
+        rows[0],FarmPage.group('The early years',rows.slice(1,5),'Petie, Charles, Mickey and Piper'),
+        FarmPage.group('The war years',rows.slice(5,8),'Yogi, Whiskers and Buddy'),
+        FarmPage.group('Back home',rows.slice(8),'Jack, Archie, Roxy and Oscar')
       ]);
   }
   function dog(key,t,leaf=0){
     const {page,canvas,get}=ui(),[name,first,next]=dossiers[key];
     const work={
       petie:['Big Stick diplomacy',stick],charles:['Compare the files',papers],mickey:['Compare the files',papers],
+      piper:['Sort the diary pages',()=>FarmBriarStories.use('letters','wire')],
       yogi:['Take the helm',helm],whiskers:['Send a signal',rescue],buddy:['Listen to the radio',rescue],
       archie:['Follow Archie’s map',directions],jack:['Get Jack home',directions],
       roxy:['Test the fence',escape],oscar:['The print in the woods',()=>photo(0,t)]
     };
     const root=page(name,(leaf?next:first)+(key==='buddy'&&get('rescued')?' He still carries the tin opener.':''),
       [[leaf?'Turn back':'Read the other side',()=>dog(key,t,1-leaf)],work[key],
-       ['Step into '+name.split(' ')[0]+'’s picture',()=>FarmBriar.visitDog(key)],['Browse the field book',()=>fieldBook(t)]],
+       ['See the photograph',()=>FarmBriar.photograph(key,()=>dog(key,t,leaf))],['Browse the field book',()=>fieldBook(t)]],
       canvas(name,130,51));
     const a=art().kit(root.querySelector('canvas'));
     a.meadow(6);a.flowers(2,37,8);a.flowers(95,40,8);a.dog(key,65,50,'down',0,2);
@@ -25219,8 +25950,8 @@ window.FarmAlbum=(()=>{
       case 'album':photo(0,t);break;
       case 'notes':mail(t);break;
       case 'kettle':page('Tea','She pours a little water into the pot, swirls it round, tips it into the sink. I find I’ve been doing that for years.',[['Sit with Grandma',()=>grandma(t)]]);break;
-      case 'boxed':page('A carton marked 2017','The tape has gone yellow at the ends. There is a folded sheet of lined paper between the flaps.',[
-        ['Open it',()=>FarmGame.visitPlace('santabarbara')],['Smooth out the paper',()=>FarmFolds.sheet()]]);break;
+      case 'boxed':page('A carton marked 2017','Under the yellow tape you can still read the shipping label. Santa Barbara, California. A folded sheet of lined paper sticks out between the flaps.',[
+        ['Visit Santa Barbara',()=>FarmGame.visitPlace('santabarbara')],['Smooth out the paper',()=>FarmFolds.sheet()]]);break;
       case 'big-stick':stick();break;
       case 'papers':papers();break;
       case 'retriever':rescue();break;
@@ -28297,7 +29028,7 @@ window.FarmElsewhere=(()=>{
   };
   // Each new region supplies its own map, cast and interactions. A missing
   // region cannot accidentally handle an unrelated household or town target.
-  const regions={jarrodHouse:'FarmJarrod',endOfTime:'FarmEndOfTime',weHall:'FarmWeRegion',downtown:'FarmDowntown',pineValley:'FarmPineValley',monterey:'FarmMonterey',mall:'FarmMall',chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',sanDiego:'FarmSanDiego',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
+  const regions={teeter:'FarmTeeter',jarrodHouse:'FarmJarrod',endOfTime:'FarmEndOfTime',weHall:'FarmWeRegion',downtown:'FarmDowntown',pineValley:'FarmPineValley',monterey:'FarmMonterey',mall:'FarmMall',chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',sanDiego:'FarmSanDiego',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
   function region(id){
     if(typeof id!=='string')return null;
     for(const name of Object.values(regions)){
@@ -30491,9 +31222,9 @@ window.FarmHearth=(()=>{
       ['kettle','music','Just a little song','I made up the end because I couldn’t remember it. Then Lulu sang it back. Now whose song is it?','Song from the kitchen','song'],
       ['couch','phone','A remarkably long video','Three minutes. Watch the ears at the end. The entire first two minutes and fifty-nine seconds are important.','Watch with her','cat'],
       ['library','paper','A study of one','If I always put her favorite bowl on her favorite side, what have I learned?','Run the experiment','research'],
-      ['table','wrap','The same wrap again','This one has a completely different back, Bunny. Turn it over.','Examine the weave','wraps'],
+      ['table','wrap','The other side of the wrap','This one has a completely different back, Bunny. Turn it over.','Examine the weave','wraps'],
       ['rug','book','In two languages','Lulu translated “I don’t want it” as “Daddy wants it.” The result is the same.','Ask about her words','words'],
-      ['sink','tea','Half a cup','There’s a word I only remember when I’m washing this particular cup.','Have breakfast again','california'],
+      ['sink','tea','Half a cup','There’s a word I only remember when I’m washing this particular cup.','Remember breakfast in California','california'],
       ['books','book','Closed for editing','“The 80s was the Japan of time.” I still think this explains it.','Sit together','couch'],
       ['fridge','paper','An important acquisition','I have bought a magnet to hold up the other magnets.','See the gallery','gallery'],
       ['lamp','tea','Morning light','I woke up with a song stuck in my head. Can you tell which part I invented?','Listen','song'],
@@ -30520,10 +31251,10 @@ window.FarmHearth=(()=>{
       ['rug','book','Lulu is reading','It says Daddy. And this one says Daddy. This one says DON’T TOUCH, DADDY.','Read together','words'],
       ['door','phone','A business call','Hello? Yay Yay Yay House? Daddy is here now!','Take the call','toy'],
       ['train','paint','The law','Daddy, stop! You’re going to jail. Can you open the jail for me?','Report for duty','police'],
-      ['blocks','book','A little problem','If I put it here then it falls down. I want it to fall UP.','Try something','lab'],
-      ['rug','paint','A portrait','You stand there. Don’t move. Now move so I can draw that.','Look at the paper','draw'],
+      ['blocks','book','A little problem','If I put it here then it falls down. I want it to fall UP.','Try it at the workbench','lab'],
+      ['rug','paint','A portrait','You stand there. Don’t move. Now move so I can draw that.','Draw with her','draw'],
       ['table','tea','A new color','¡Azul! 蓝色! Can I have that one too?','Learn another word','words'],
-      ['door','book','Outside','DADDDYYYY! Come see. Come see. You have to bring your feet.','Investigate','lab']
+      ['door','book','Outside','DADDDYYYY! Come see. Come see. You have to bring your feet.','Follow Lulu to the workbench','lab']
     ]
   };
   const couples=[
@@ -30901,7 +31632,7 @@ window.FarmHearth=(()=>{
     // Reply to the person in front of you first. All the other topics belong
     // to this greeting, so looking through them mustn't greet her a second time.
     const join=[older?'What are you working on?':task.label,older?'growing':task.action,'join'];
-    const messages=original&&['More · usual greeting and messages',original,'original'];
+    const messages=original&&['Read greetings and messages',original,'original'];
     const home=zone==='rabbit'&&!pillow;
     const windowTalk=group('By the window',[
       home&&!task.shimmer&&window.FarmNocturne?.hello?.(key),
@@ -30921,13 +31652,13 @@ window.FarmHearth=(()=>{
         ]),
         group('Stay with her',[
           ['Hug',()=>affection(key,'hug'),'hug'],
-          !older&&zone==='rabbit'&&['Up you go',()=>FarmGame.carry(a.id),'carry'],
+          !older&&zone==='rabbit'&&['Pick her up',()=>FarmGame.carry(a.id),'carry'],
           group('Listen to her',[['Tell me something','words','words'],messages])
         ])
       ];
     }else{
       const talk=[pillow?'Pillow talk':'Ask what’s on her mind',()=>conversation(key,t,!!pillow),'talk'];
-      const hug=['Come closer',()=>affection(key,pillow?'bed':'hug'),'hug'];
+      const hug=[pillow?'Share the blanket':'Give her a hug',()=>affection(key,pillow?'bed':'hug'),'hug'];
       const phone=['Ask to see her phone',()=>open('borrow',key),'borrow'];
       const lead=invite?[invite[1],invite[2],'join-in']:listen||join;
       rows=pillow?[talk,hug,group('Still awake?',[listen,phone,messages])]:[
@@ -30947,17 +31678,29 @@ window.FarmHearth=(()=>{
     show(FarmLife.names[key],fine(pillow?'In the dark':older?'A possible afternoon':task.title)+say(key,line),rows,'talk');
     return true;
   }
+  // A reply can change rooms, start a game or open a book. Show what
+  // will happen before a player commits to following the conversation.
+  function follow(route){
+    return ({
+      words:'Open Lulu’s dictionary',california:'Go back to California',capsule:'Read or write a letter for later',
+      family:'Check the family chat',gallery:'Look through her drawings',years:'Choose a year to visit',
+      couch:'Sit together on the couch',math:'Open the math book',desktop:'Try the program on the laptop',
+      company:'Look at the company books',school:'Visit the school',library:'Find a book in the library',
+      recording:'Listen to Lulu’s tape',matinee:'Watch Little Pumpkin',research:'Try the bowl experiment',
+      lantern:'Carve a face in the pumpkin',we:'Read the opening of We','third-window':'Build the window together'
+    })[route]||'Follow the thought';
+  }
   function conversation(key,t,bed){
     const left=get('unfinished.'+key);
     if(left&&left.day!==today(t)&&!bed){
       set('unfinished.'+key,null);event('morning-answer-'+key,FarmLife.names[key]+' finished last night’s sentence in the kitchen.');
       return show('The rest of the sentence',say(key,'I was halfway through telling you something last night.')+
-        text(left.prompt)+say(key,left.answer),[['Stay with that thought',left.route,'more'],['How did you sleep?',()=>affection(key,'hug')]]);
+        text(left.prompt)+say(key,left.answer),[[follow(left.route),left.route,'more'],['How did you sleep?',()=>affection(key,'hug')]]);
     }
     if(bed)return pillowTalk(key,t);
     const q=turn(key+'.day',key==='mei'?[
       ['I think I know when she’s about to invent a word. She looks at my mouth and then at the thing and then back at my mouth.','What did she call it?','She hasn’t said it yet. That’s the bit I’m trying to remember.','words'],
-      ['Do you remember driving all that way and then we’d just sit and eat?','Where did the time go?','A lot of it went on the road, Bunny. I liked the eating part.','california'],
+      ['Do you remember driving all that way and then we’d just sit and eat?','Which meal do you remember?','The one when we took the wrong exit. You tried to draw the right one on a napkin. I kept that napkin for years, Bunny.','california'],
       ['When nobody else knows a joke the two of us know, where is the joke?','Tell it to someone.','That’s exactly the problem. Then it’s a different joke.','capsule'],
       ['Suppose “home” is a verb.','Can you conjugate it?','I home. You home. We homed. He was going to home an hour ago but he is still at IHOP.','family'],
       ['She calls the drawings “pictures of us” even when she’s only drawn one person.','Which person?','It depends which way you turn it.','gallery'],
@@ -30970,11 +31713,11 @@ window.FarmHearth=(()=>{
       ['The first thing I want when our books pay for both of us is a Tuesday.','What’s on Tuesday?','Absolutely nothing. That’s why I want it.','company'],
       ['Somebody has to be the first person to walk into that school.','What will we teach?','I think we should ask what they brought.','school'],
       ['You know what would make this book easier to understand?','What?','If people could open it and walk around inside it.','library'],
-      ['I’ve been thinking about the end of that story where the two of them finally…','Finally what?','…','couch']
+      ['I’ve got the ending now. The two of them finally…','Finally what?','Move over. I have to show you. You’re sitting on the page.','couch']
     ]);
     show('A minute together',say(key,q[0]),[[q[1],()=>{
-      event('line-'+key+'-'+q[3],q[2]==='…'?'The sentence Ramya finished in her sleep.':FarmLife.names[key]+' — '+q[2]);
-      show('A minute later',say(key,q[2]),[['Keep that thought',q[3]],['Stay quiet',closeModal]]);
+      event('line-'+key+'-'+q[3],FarmLife.names[key]+' — '+q[2]);
+      show('A minute later',say(key,q[2]),[[follow(q[3]),q[3]],['Stay quiet',closeModal]]);
     }],['Sit with her',()=>affection(key,'hug')]]);
   }
   function pillowTalk(key,t){
@@ -31003,10 +31746,10 @@ window.FarmHearth=(()=>{
           event('nod-off-'+key,'The rest of the sentence would have to wait for morning.');
         }else event('pillow-'+key+'-'+page%topics.length,FarmLife.names[key]+' — '+answer);
         const after=show('A minute later',canvas(132,61,'Three heads on the same pillow')+say(key,answer)+
-          (sleepy?text('You wait for the next word. Her hand goes heavy in yours.'):''),[
-          sleepy?['Let her sleep',closeModal,'sleep']:['Keep that thought',q[3],'more'],
+          (sleepy?text('Her hand goes heavy in yours. Ask her in the morning and she might remember the rest.'):''),[
+          sleepy?['Let her sleep',closeModal,'sleep']:[follow(q[3]),q[3],'more'],
           group('Follow the thought',[window.FarmNocturne?.pillow?.(key,page,sleepy),
-            !sleepy&&['Still awake?',()=>pillowTalk(key,t),'again']]),['Stay quiet',closeModal]]);
+            !sleepy&&['Still awake?',()=>pillowTalk(key,t),'again']]),!sleepy&&['Stay quiet',closeModal]]);
         hugScene(after,key,'bed',null,sleepy?[key]:[]);
       },'answer'],['Sit with her',()=>affection(key,'bed'),'stay']]);
     hugScene(root,key,'bed');
@@ -31307,7 +32050,7 @@ window.FarmHearth=(()=>{
     }
     const spot=s=>[s,()=>house(s),null,items.filter(k=>positions[k]===s).map(k=>stuff[k][0]).join(' · ')];
     const hidden=[...new Set(Object.values(positions))].filter(k=>k!=='your pocket'&&!Object.hasOwn(shelves,k));
-    show('Around the house',text(pocket?'You’re carrying '+stuff[pocket][0]+'.':'The things we put down without thinking.'),[
+    show('Around the house',text(pocket?'You’re carrying '+stuff[pocket][0]+'.':'Pick a room to see what someone left there. You can carry one thing at a time.'),[
       group('Kitchen and hallway',[
         group('In the kitchen',['the kitchen counter','the dining table'].map(spot)),
         group('By the steps',['the front mat','the pile by the steps','the basket'].map(spot))
@@ -36277,6 +37020,432 @@ window.FarmJarrod=(()=>{
     return FarmJarrodHouse.interact(target);
   }
   return {has,cottage,parents:FarmNeighborsArt.parents,make,locals,meet,use};
+})();
+
+;
+/* farm-long-leaf.js */
+/* Long Leaf Mall street elevation. Draw the lettering on the pixel grid so the
+   name remains the same on the phone, the atlas and the browser. */
+'use strict';
+window.FarmLongLeaf=(()=>{
+  const glyph={
+    H:[99,34,34,62,34,34,99],a:[0,0,14,1,15,17,15],r:[0,0,23,25,16,16,24],
+    i:[2,0,6,2,2,2,7],s:[0,0,15,16,14,1,30],T:[63,45,12,12,12,12,30],
+    e:[0,0,14,17,31,16,15],t:[0,4,15,4,4,5,2]
+  };
+  function front(a,x,y,t){
+    const {r,e,box,f,line,text}=a,ink='#382d36',milk='#fff7da',pine='#0c5545',shadow='#68373a';
+    const brick=(u,v,w,h)=>{
+      box(u,v,w,h,'#a7533b',ink);
+      for(let j=2;j<h-2;j+=3){
+        r(u+1,v+j,w-2,1,'#bd6b48');
+        for(let i=j%2?1:4;i<w-4;i+=7)r(u+i,v+j+1,1,2,'#8c4439');
+      }
+    };
+    e(x,y-3,57,7,'#24263c52');brick(x-55,y-48,110,43);
+    for(const i of [-54,31]){
+      box(x+i,y-29,23,21,pine,ink);
+      for(let j=0;j<3;j++){
+        r(x+i+2+7*j,y-27,5,16,t.night?'#ffcf79':'#7fb0b2');
+        r(x+i+2+7*j,y-21,5,2,'#d0daab');
+      }
+      r(x+i-1,y-48,25,3,milk);r(x+i-1,y-45,25,2,ink);
+      f([[x+i,y-35],[x+i+23,y-35],[x+i+25,y-27],[x+i-2,y-27]],pine);
+      r(x+i-2,y-27,27,2,'#578455');
+    }
+    brick(x-34,y-69,68,64);
+    for(let j=-27;j<28;j+=8)box(x+j,y-64,8,13,t.night?'#e6a862':'#527b85',ink);
+    f([[x-40,y-66],[x-25,y-78],[x+25,y-78],[x+40,y-66]],ink);
+    for(let j=0;j<9;j++)r(x-25-j,y-77+j,51+j*2,1,['#23645c','#184941','#205049'][j%3]);
+    r(x-38,y-68,76,3,milk);
+    for(const i of [-34,29]){
+      r(x+i,y-65,5,59,'#d3996e');r(x+i,y-65,2,59,'#ffdea1');
+      r(x+i-1,y-12,7,7,shadow);r(x+i-1,y-13,7,2,milk);
+    }
+    brick(x-45,y-53,90,21);
+    let u=x-32;
+    for(const ch of 'HarrisTeeter'){
+      const rows=glyph[ch],w=Math.max(...rows).toString(2).length;
+      for(let j=0;j<7;j++)for(let i=0;i<w;i++)if(rows[j]&(1<<i)){
+        r(u+w-1-i,y-49+j,1,2,shadow);r(u+w-1-i,y-50+j,1,1,milk);
+      }
+      u+=w+1;
+    }
+    box(x-32,y-42,65,9,pine,ink);text(x,y-40,'LONG LEAF MALL',milk);
+    // Green produce basket, red fruit, yellow loaf and leafy greens.
+    for(let j=0;j<8;j++)r(x-42+Math.floor(j/3),y-45+j,9-Math.floor(j/3)*2,1,pine);
+    line(x-42,y-46,x-34,y-46,milk);line(x-40,y-46,x-37,y-51,'#ffc751',2);
+    e(x-36,y-48,2,2,'#98bf46');e(x-40,y-47,2,2,'#e7443d');
+    box(x-26,y-32,52,27,ink);
+    for(const i of [-24,-11,1,13]){
+      box(x+i,y-30,11,24,t.night?'#ffda83':'#5f999e',pine);
+      line(x+i+1,y-20,x+i+8,y-28,'#c9e2cf');
+      r(x+i+1,y-15,9,2,'#ffeac3');
+    }
+    r(x-1,y-30,2,24,ink);r(x-13,y-6,26,3,'#aba794');r(x-11,y-4,22,2,pine);
+    for(const i of [-30,28]){r(x+i,y-12,3,11,ink);r(x+i,y-12,2,9,'#ffcc59');}
+    for(const i of [-49,39]){
+      box(x+i,y-11,11,6,'#9c6750',ink);for(let j=0;j<3;j++)e(x+i+2+3*j,y-11,2,2,['#e8ac40','#e45637','#8ebb39'][j]);
+    }
+  }
+  return {front};
+})();
+
+;
+/* farm-teeter.js */
+/* Long Leaf Mall, Wilmington. The shopping basket is local to the shopper.
+   Only the register puts anything in the family bag or spends money. */
+'use strict';
+window.FarmTeeter=(()=>{
+  const aisles={
+    bakery:['Bakery','The loaves are still warm enough to fog the bags.',[
+      ['Sourdough loaf',5,4,'bread'],['Blueberry muffin',2,2,'cookie'],['Glazed doughnut',1,2,'cookie']]],
+    deli:['Deli','A sandwich cut down the middle or a whole chicken for the table?',[
+      ['Turkey club sandwich',7,5,'sandwich'],['Rotisserie chicken',8,7],['Potato salad',4,3,'bowl']]],
+    asian:['Asian hot bar','Lift the lid. Steam curls up from the pans.',[
+      ['Sesame chicken bowl',8,5,'bowl'],['Vegetable lo mein',6,5,'bowl'],['Spring rolls',4,3]]],
+    sushi:['Sushi','Fresh rolls with a little pile of ginger tucked in the corner.',[
+      ['California roll',7,4],['Spicy tuna roll',9,5],['Cucumber roll',5,3]]],
+    pizza:['Pizza','The next pie is coming out of the oven.',[
+      ['Cheese pizza slice',3,3],['Pepperoni slice',4,4],['Whole vegetable pizza',12,8]]],
+    seafood:['Seafood','The counter smells like salt and crushed ice.',[
+      ['Steamed shrimp',9,5],['Smoked salmon',8,4],['Lump crab cakes',12,6]]],
+    meat:['Meat','Cold cuts for the cooler. Jerky for the ride home.',[
+      ['Beef jerky',5,3],['Sirloin steaks',14],['Breakfast sausage',5]]],
+    produce:['Produce','Peaches in the front crates. Melons stacked two deep.',[
+      ['Carolina peaches',3,3,'apple'],['Watermelon wedges',4,3,'basket'],['Red grapes',4,3,'basket']]],
+    garden:['Salad & olive bar','Build a lunch or take a few olives for later.',[
+      ['Garden salad',6,4,'bowl'],['Garlic olives',4,2,'jar'],['Greek salad',7,4,'bowl']]],
+    cheese:['Cheese','There’s a little wheel of Brie in a wooden box.',[
+      ['Brie wheel',7,4],['Extra sharp cheddar',5,3],['Pimento cheese',5,3,'jar']]],
+    dairy:['Dairy','The cold air spills out as you open the glass door.',[
+      ['Whole milk',4,3,'glass',true],['Peach yogurt',2,2,'bowl'],['Dozen eggs',4]]],
+    frozen:['Frozen foods','A little frost clings to the handles.',[
+      ['Vanilla ice cream',5,4,'bowl'],['Strawberry ice pop',2,2],['Frozen peas',3]]],
+    flowers:['Flowers','Pick out a bunch for the kitchen table.',[
+      ['Sunflower bouquet',9],['Pink tulips',8],['Potted orchid',15]]],
+    staples:['Pantry staples','A few things for the cupboard.',[
+      ['Long grain rice',4],['Dry spaghetti',2],['Peanut butter',4,3,'jar']]],
+    snacks:['Snacks','Something for a day at the beach.',[
+      ['Sea salt chips',3,2,'crisps'],['Roasted peanuts',4,3],['Chocolate chip cookies',4,3,'cookie']]],
+    drinks:['Drinks','Sweet tea by the gallon, lemonade by the glass.',[
+      ['Southern sweet tea',4,3,'glass',true],['Pink lemonade',3,2,'glass',true],['Sparkling water',2,1,'glass',true]]],
+    coffee:['Starbucks','The grinder starts up behind the counter.',[
+      ['Iced coffee',4,3,'mug',true],['Oat milk latte',5,4,'mug',true],['Butter croissant',3,3,'bread']]]
+  };
+  const snacks={};
+  for(const [key,[,,goods]] of Object.entries(aisles)){
+    goods.forEach(([item,price,energy,art,drink],i)=>{
+      if(energy)snacks[key+i]={item,price,energy,art,drink};
+    });
+  }
+  const baskets=new WeakMap(),cash=()=>state.farm?.coins??1000;
+  const total=items=>items.reduce((sum,o)=>sum+o[1],0);
+  const summary=items=>'Basket · '+items.length+' '+(items.length===1?'item':'items')+' · $'+total(items);
+  const done=['Keep shopping',()=>closeModal(),'close'];
+  function use(target){
+    const owner=FarmLife.profile;
+    if(!owner||FarmLife.visiting)return FarmPage.scene('Harris Teeter','You can browse during a visit. Come back on your own to shop.',[done]);
+    if(!baskets.has(owner))baskets.set(owner,[]);
+    const basket=baskets.get(owner),{show,text,fine,group}=FarmPage;
+    const key=target.id,checkout=key.startsWith('register-');
+    const current=()=>owner===FarmLife.profile&&!FarmLife.visiting;
+    function browse(added){
+      const [title,detail,goods]=aisles[key];
+      const choices=goods.map((o,i)=>[o[0]+' · $'+o[1],()=>{
+        if(!current())return;
+        if(basket.length>=100)return toast('That basket is full.');
+        basket.push(o);browse(o);
+      },'add-'+key+i]);
+      show(title,text(added?'Added '+added[0]+'.':detail)+fine(summary(basket)+' · $'+cash()+' available'),[
+        group('Add to basket',choices,goods.map(o=>o[0]).join(' · ')),
+        ['Review basket',review,'basket'],done
+      ]);
+    }
+    function review(){
+      const sum=total(basket),count=basket.length,stacks=[...new Set(basket)];
+      const lines=stacks.map(o=>{
+        const n=basket.filter(a=>a===o).length;
+        return n+' × '+o[0]+' · $'+n*o[1];
+      });
+      const title=checkout?'Checkout':'Shopping basket';
+      const receipt=lines.length?lines.map(fine).join('')+text('Total · $'+sum):text('Your basket is empty.');
+      const remove=stacks.map((o,i)=>['Put back '+o[0],()=>{
+        if(!current())return;
+        const j=basket.indexOf(o);if(j>=0)basket.splice(j,1);review();
+      },'remove-'+i]);
+      const pay=()=>{
+        if(!current()||!count||count!==basket.length||sum!==total(basket))return;
+        if(!FarmKeepsakes.buy(basket.map(o=>o[0]),sum))return;
+        basket.length=0;
+        closeModal();FarmGame.note('Harris Teeter · $'+sum+' · '+count+(count===1?' item':' items')+' in the family bag',4);
+      };
+      const walk=()=>{
+        closeModal();
+        FarmGame.walkTo({kind:'look',id:'register-west'});
+      };
+      show(title,receipt+fine('$'+cash()+' available · '+(100-(state.farm?.pantry?.length||0))+' free slots in the family bag'),[
+        count>0&&(checkout?['Pay $'+sum,pay,'pay']:['Walk to checkout',walk,'checkout']),
+        count>0&&group('Put something back',remove),
+        aisles[key]&&['Back to '+aisles[key][0],()=>browse(),'back'],done
+      ]);
+    }
+    return aisles[key]?browse():review();
+  }
+
+  const ink='#392936',pine='#175448',leaf='#39825a',mint='#9fd787',ivory='#fff4d3',
+    red='#ad2f3b',ruby='#ea4d43',brass='#db9344',gold='#ffcf59',wood='#955137',
+    steel='#526477',glass='#8cc4ca',light='#eafff2',white='#ffffea',shade='#42223933';
+  const food=['#f45b42','#ffd464','#91c64a','#d46d9b','#a7dedd','#b77240'];
+  function market(a,targets,blocks){
+    const {r,e,f,line,box,sign,text,w,h}=a;
+    const target=(id,title,x,y,width,height,verb='Browse')=>{
+      targets.push({kind:'look',id,label:title,teeter:true,verb,x,y:y+8,
+        hitbox:{x:x-width/2,y:y-height,w:width,h:height+5}});
+      blocks.push({key:id,x:x-width/2,y:y-19,w:width,h:20});
+    };
+    function tag(x,y,col=ivory){
+      r(x,y,6,3,col);r(x+1,y+1,2,1,wood);r(x+4,y+1,1,1,wood);
+    }
+    function wall(){
+      r(0,0,w,h,'#a47655');
+      for(let j=0;j<17;j++)for(let i=0;i<23;i++){
+        const x=i*20+1,y=j*16+70;
+        r(x,y,20,16,'#c8aa81');
+        r(x,y,19,15,(i+j)%2?'#ead4aa':'#f2debb');
+        r(x,y,19,1,'#fff1ce');r(x,y,1,15,'#fff1ce');
+        if((i*7+j*3)%11===0)r(x+3,y+3,5,1,'#fff4de');
+      }
+      for(const x of [0,w-6]){
+        r(x,0,6,h,ink);r(x+1,0,4,h,wood);
+        for(let y=12;y<h;y+=20)r(x+2,y,2,17,brass);
+      }
+      r(0,0,w,77,ink);r(2,2,w-4,70,'#dd9b5e');
+      for(let i=1;i<w;i+=5)r(i,3,2,65,'#f1b771');
+      r(0,2,w,19,pine);r(0,19,w,2,gold);r(0,21,w,1,wood);
+      for(let i=7;i<w;i+=14)r(i,3,12,1,leaf);
+      for(const x of [26,86,142,320,376,436]){
+        r(x-1,0,2,9,ink);f([[x-8,14],[x-3,8],[x+3,8],[x+8,14]],red);
+        r(x-7,14,15,2,gold);r(x-4,15,9,2,white);
+      }
+      box(167,1,128,20,red,ink,ruby);text(231,6,'HARRIS TEETER',white,2);
+      for(const x of [173,287]){
+        e(x,12,4,4,gold);e(x-1,11,2,2,ivory);r(x,6,1,3,ink);r(x+1,6,3,2,mint);
+      }
+      e(231,212,35,23,'#d5af81');e(231,211,34,22,ivory);e(231,211,32,20,pine);
+      e(231,211,30,18,leaf);text(231,200,'HARRIS',ivory,2);text(231,213,'TEETER',white,2);
+      r(218,211,26,1,gold);
+      for(const y of [96,170,242])for(const x of [95,186,277,368]){
+        r(x-9,y,17,1,'#fff9d858');r(x-5,y+1,11,2,'#fff9d850');
+      }
+      r(6,h-12,w-12,12,ink);r(7,h-11,w-14,9,'#557587');
+      for(let x=8;x<w;x+=20){r(x,h-10,17,7,glass);r(x+2,h-8,10,1,light);}
+      box(189,h-29,84,31,pine,ink,leaf);
+      for(let i=193;i<271;i+=3)r(i,h-26,1,24,'#256a55');
+      text(231,h-23,'WILMINGTON',ivory);
+      f([[225,h-13],[237,h-13],[231,h-7]],gold);
+    }
+    function loaf(x,y){
+      e(x,y,6,3,wood);e(x,y-1,5,2,brass);
+      for(let i=-3;i<=3;i+=3)line(x+i,y-2,x+i-1,y,ivory);
+    }
+    function fish(x,y){
+      f([[x-4,y],[x-8,y-3],[x-8,y+3]],steel);
+      e(x,y,6,3,steel);e(x,y+1,5,1,light);r(x+3,y-1,1,1,ink);r(x-3,y-2,5,1,glass);
+    }
+    function pie(x,y,toppings){
+      e(x,y,11,6,wood);e(x,y-1,10,5,brass);e(x,y-1,9,4,gold);
+      for(let i=0;i<6;i++)e(x+Math.round(5*Math.cos(i)),y-1+Math.round(2.5*Math.sin(i)),1,1,toppings);
+      line(x-7,y-3,x+6,y+1,'#db9048');line(x+6,y-4,x-5,y+2,'#db9048');
+    }
+    function bowl(x,y,col){
+      e(x,y,6,4,steel);e(x,y-1,6,3,ivory);e(x,y-1,5,2,col);r(x-2,y-2,3,1,gold);
+    }
+    function counter(id,j){
+      const x=33+j*66,l=x-31,c=j===5?'#296477':j===2||j===6?red:pine;
+      target(id,aisles[id][0],x,76,64,53);
+      box(l,26,62,40,wood,ink,brass);r(l+3,34,56,25,'#553c37');
+      for(let i=0;i<6;i++){
+        const u=l+5+i*9;
+        if(id==='bakery')loaf(u+3,45+i%2*3);
+        else if(id==='pizza'){
+          box(u,39,8,12,'#b45227',ink);e(u+3,48,3,3,ruby);r(u+2,44+i%3,2,5-i%3,gold);
+        }else{
+          r(u,40,6,10,food[(j+i)%6]);r(u,41,6,2,ivory);r(u+1,45,3,3,white);
+          r(u,49,6,1,shade);
+        }
+      }
+      r(l+2,51,58,2,brass);r(l+3,51,55,1,gold);
+      box(l+2,25,58,12,c,ink,'#ffffff52');text(x,29,id==='asian'?'ASIAN HOT BAR':id.toUpperCase(),white);
+      const cold=['meat','seafood','sushi','deli'].includes(id);
+      r(l+1,73,64,7,shade);box(l,54,63,23,steel,ink,light);
+      r(l+2,56,59,13,cold?glass:'#dca45c');
+      r(l+3,57,57,11,cold?light:'#ffe398');
+      for(let i=0;i<3;i++){
+        const u=x-19+i*19;
+        if(id==='seafood')fish(u,62+i%2);
+        if(id==='bakery'){loaf(u-2,60);loaf(u+3,65);}
+        if(id==='pizza')pie(u,63,i===1?leaf:red);
+        if(id==='asian')bowl(u,63,[leaf,ruby,brass][i]);
+        if(id==='meat'||id==='deli'){
+          e(u,62,8,5,ivory);e(u,62,7,4,id==='meat'?red:brass);e(u-1,61,6,3,id==='meat'?'#fa8175':'#ffbd87');
+          r(u-4,60,5,1,ivory);r(u+1,61,3,1,ivory);
+        }
+        if(id==='sushi')for(let k=0;k<3;k++){
+          e(u-6+k*6,62,3,4,ink);e(u-6+k*6,61,2,2,white);e(u-6+k*6,61,1,1,k===1?leaf:ruby);
+        }
+        tag(u-3,71,i===1?gold:ivory);
+      }
+      for(const u of [l+6,l+43])line(u,67,u+10,56,'#ffffff7a',2);
+      r(l+1,69,61,1,light);r(l,75,63,2,ink);
+    }
+    function produce(x,y){
+      for(let j=0;j<2;j++)for(let i=0;i<3;i++){
+        const u=x-30+i*20,v=y-33+j*12,col=[ruby,gold,leaf,'#ff8e49','#a8c452','#9870b4'][j*3+i];
+        box(u,v,20,13,wood,ink,brass);
+        for(let k=0;k<6;k++){
+          const xx=u+4+k%3*6,yy=v+3+Math.floor(k/3)*5;
+          e(xx,yy,3,3,wood);e(xx,yy-1,3,3,col);
+          r(xx-1,yy-2,1,1,white);r(xx+1,yy-4,2,1,pine);
+        }
+      }
+    }
+    function bouquet(x,y,col){
+      for(let i=0;i<7;i++){
+        const u=x+(i%3-1)*6+i%2*2,v=y-23+Math.floor(i/3)*5;
+        line(x,y-4,u,v,pine,2);e(u+2,v+3,4,2,leaf);
+        e(u,v,4,4,pine);e(u,v,3,3,col);e(u,v,1,1,i%2?ivory:wood);r(u-2,v-2,2,1,white);
+      }
+      f([[x-8,y-12],[x+8,y-12],[x+6,y],[x-6,y]],steel);
+      r(x-8,y-12,16,2,glass);r(x-4,y-10,2,8,light);
+    }
+    function stock(id,x,y){
+      const tea=id==='drinks',chips=id==='snacks',cold=id==='dairy'||id==='frozen';
+      box(x-30,y-35,60,27,cold?steel:wood,ink,cold?light:brass);
+      for(let j=0;j<2;j++){
+        for(let i=0;i<9;i++){
+          const u=x-27+i*6,v=y-24+j*12,c=food[(Math.floor(i/2)+j*2+(chips?3:0))%food.length];
+          if(tea||id==='dairy'){
+            r(u+1,v-8,3,3,c);r(u,v-6,5,6,id==='dairy'?light:'#a55a37');
+            r(u,v-5,5,3,c);r(u+1,v-5,1,2,ivory);
+          }else{
+            r(u,v-8,5,8,c);r(u,v-8,5,1,ivory);r(u+1,v-6,3,3,chips?gold:light);
+            r(u+1,v-2,3,1,'#58343778');
+          }
+        }
+        r(x-28,y-24+j*12,56,2,cold?glass:brass);
+        for(let k=0;k<3;k++)tag(x-22+k*18,y-24+j*12);
+      }
+      if(cold)for(let i=0;i<3;i++){
+        const u=x-28+i*19;
+        line(u+2,y-17,u+13,y-33,'#efffff80',2);
+        r(u+16,y-34,2,25,steel);r(u+13,y-26,2,9,light);
+      }
+    }
+    function island(id,x,y,label){
+      const color=id==='dairy'||id==='frozen'?steel:id==='cheese'||id==='snacks'?red:pine;
+      target(id,aisles[id][0],x,y,64,50);
+      r(x-29,y-12,66,17,shade);box(x-32,y-12,64,13,wood,ink,brass);
+      for(let i=-30;i<30;i+=5)r(x+i,y-10,2,9,'#ad6941');
+      if(id==='produce')produce(x,y);
+      else if(id==='flowers'){
+        for(let i=0;i<3;i++)bouquet(x-19+i*19,y-8,[gold,'#fa90b4',ivory][i]);
+      }else if(id==='garden'||id==='cheese'){
+        box(x-31,y-32,62,23,id==='cheese'?brass:steel,ink,light);
+        for(let i=0;i<6;i++){
+          const u=x-19+i%3*19,v=y-26+Math.floor(i/3)*10;
+          if(id==='garden'){
+            bowl(u,v,[leaf,ruby,mint,ink,'#97ab52',wood][i]);r(u+4,v-2,5,1,light);
+          }else{
+            e(u,v,8,4,wood);e(u,v-2,8,4,i%2?ivory:gold);r(u-6,v-3,8,1,white);
+            f([[u,v-2],[u+8,v-4],[u+8,v+1]],brass);r(u-4,v-2,1,1,brass);
+          }
+        }
+      }else stock(id,x,y);
+      // The lower trim is a price rail. Keep only one overhead sign per aisle.
+      box(x-31,y-9,62,8,color,ink,'#ffffff55');
+      for(const dx of [-24,-14,8,18])tag(x+dx,y-6);
+      box(x-5,y-9,10,10,gold,wood,ivory);e(x,y-4,2,2,red);r(x,y-7,2,1,pine);
+      for(const dx of [-25,23])r(x+dx,y-40,2,8,ink);
+      box(x-31,y-45,62,10,color,ink,'#ffffff55');text(x,y-42,label,ivory);
+    }
+    function coffee(x,y){
+      target('coffee','Starbucks',x,y,74,53,'Order');
+      r(x-34,y-14,76,18,shade);box(x-36,y-50,72,51,wood,ink,brass);
+      box(x-34,y-48,68,14,pine,ink,leaf);text(x,y-44,'STARBUCKS',white);
+      for(let i=0;i<3;i++){box(x-33+22*i,y-34,21,11,ink);for(let j=0;j<3;j++)r(x-30+22*i,y-32+3*j,10+i+j,1,ivory);}
+      box(x-33,y-22,66,9,'#63372b',ink,brass);
+      box(x-6,y-25,21,13,steel,ink,light);r(x-4,y-20,17,6,ink);
+      for(const u of [-29,-20,-2,6,19,27]){
+        r(x+u,y-19,5,7,ivory);r(x+u-1,y-20,7,2,white);r(x+u+1,y-17,3,3,pine);
+      }
+      box(x-36,y-12,72,13,pine,ink,ivory);
+      for(const u of [-22,-4,14])loaf(x+u,y-6);
+    }
+    function register(id,x,y,num){
+      target(id,'Checkout '+num,x,y,68,48,'Pay');
+      r(x-31,y-12,69,16,shade);
+      if(num==='1'){
+        blocks.push({key:'cashier',x:x-20,y:y-32,w:20,h:14});
+        const u=x-10,v=y-35;
+        e(u,v-4,8,8,ink);e(u+6,v-10,4,4,ink);
+        box(u-9,v+3,19,15,ivory,ink);r(u-6,v+5,12,10,leaf);
+        r(u-6,v+4,3,10,pine);r(u+3,v+4,3,10,pine);r(u+2,v+7,5,2,ivory);
+        e(u,v-2,6,6,'#bf754b');e(u,v-3,6,5,'#e7a371');
+        r(u-3,v-4,1,2,ink);r(u+3,v-4,1,2,ink);r(u-1,v,3,1,wood);
+        r(u-8,v-8,16,2,red);r(u-5,v-6,14,1,ruby);r(u-1,v-8,3,1,white);
+      }
+      box(x-33,y-24,67,24,steel,ink,light);
+      box(x-30,y-21,36,12,'#3b3c45',ink,glass);
+      for(let i=0;i<6;i++)r(x-28+i*6,y-18,1,7,'#5f6470');
+      r(x+25,y-41,3,20,ink);box(x+19,y-47,14,14,pine,ink,mint);text(x+26,y-44,num,white);
+      box(x+7,y-29,15,11,ink,steel,glass);r(x+10,y-26,9,2,mint);
+      r(x+11,y-18,6,3,ink);r(x+8,y-15,12,3,light);
+      for(const u of [22,27]){r(x+u,y-15,6,6,'#d0a46e');r(x+u+1,y-19,1,6,brass);r(x+u+4,y-19,1,6,brass);r(x+u+1,y-19,4,1,brass);}
+      box(x-31,y-10,63,10,red,ink,ruby);text(x,y-7,'CHECKOUT',white);
+    }
+    function carts(x,y){
+      target('basket','Shopping baskets',x,y,72,42,'Review');
+      r(x-31,y-11,69,14,shade);
+      for(let j=0;j<4;j++){
+        const u=x-29+j*12,v=y-6;
+        e(u+6,v+3,3,3,ink);e(u+21,v+3,3,3,ink);
+        r(u+5,v,17,2,steel);line(u+3,v-22,u+6,v,steel,2);
+        f([[u+3,v-17],[u+26,v-17],[u+23,v-5],[u+6,v-5]],ink);
+        r(u+6,v-15,18,8,glass);
+        for(let i=0;i<4;i++)r(u+8+i*4,v-15,2,8,steel);
+        r(u+6,v-12,18,1,ivory);r(u,v-23,7,3,red);
+      }
+      sign(x,y-43,'BASKETS',pine);
+    }
+    wall();
+    ['bakery','deli','asian','sushi','pizza','seafood','meat'].forEach(counter);
+    for(const [id,x,label] of [['produce',49,'PRODUCE'],['garden',140,'SALAD - OLIVE'],['cheese',231,'CHEESE'],['dairy',322,'DAIRY'],['frozen',413,'FROZEN']])island(id,x,148,label);
+    for(const [id,x,label] of [['flowers',49,'FLOWERS'],['staples',140,'PANTRY'],['snacks',322,'SNACKS'],['drinks',413,'DRINKS']])island(id,x,220,label);
+    coffee(49,289);register('register-west',150,289,'1');register('register-east',312,289,'2');carts(413,289);
+  }
+  function make(id,t){
+    const w=462,h=350,floor=document.createElement('canvas'),targets=[],blocks=[];
+    floor.width=w;floor.height=h;
+    market(FarmPlacesArt.kit(floor),targets,blocks);
+    const spawn={x:231,y:305};
+    targets.push({kind:'portal',id:'exit',to:'crossroads',townLink:true,backToStreet:true,label:'Wilmington streets',
+      x:231,y:338,dir:'down',arrival:spawn,hitbox:{x:188,y:321,w:86,h:29}});
+    return {name:'Harris Teeter · Long Leaf Mall',w,h,bounds:{x:8,y:77,w:w-16,h:h-85},targets,blocks,
+      seats:[],spots:{},spawn,paint(d,p,clock){
+        d.drawImage(floor,0,0);
+        if(!p||!Number.isFinite(clock))return;
+        // Wisps from the hot bar and the espresso machine.
+        for(const x of [146,165,184,48,56]){
+          const u=x<100?270:60;
+          for(let i=0;i<3;i++){
+            const j=(Math.floor(clock*6)+i*3+x)%13;
+            p.rect(x+Math.sin((j+x)*.7),u-j,2,2,j<8?'#fff8ecb5':'#fff8ec59');
+          }
+        }
+      }};
+  }
+  return {has:id=>id==='teeter',make,locals:()=>[],use,snacks};
 })();
 
 ;
@@ -42748,11 +43917,11 @@ window.FarmRegulars=(()=>{
     function talk(line,choices=[],aside=''){
       const speech='<div class="life-speaker">'+avatar(p,'life-portrait')+
         '<div>'+(greeting?text(local(greeting)):'')+(line?text(local(line)):'')+'</div></div>';
-      show(p.name,(aside?fine(local(aside)):'')+speech,[name==='Jo'&&['Enter my number',FarmCoffee.checkIn,'sip-club','Coffee'],window.FarmSupper?.neighbor?.(name),...choices,area==='school'&&window.FarmChildWorld?.schoolInvite?.(name,t),area==='panera'&&window.FarmBackroad?.offer?.(name),finish],'neighbor');
+      show(p.name,(aside?fine(local(aside)):'')+speech,[name==='Jo'&&['Check in for coffee',FarmCoffee.checkIn,'sip-club','Coffee'],window.FarmSupper?.neighbor?.(name),...choices,area==='school'&&window.FarmChildWorld?.schoolInvite?.(name,t),area==='panera'&&window.FarmBackroad?.offer?.(name),finish],'neighbor');
     }
     function table(){
       const guests=FarmDay.locals(area,t).slice(1).filter(q=>!q.counterRole);
-      return guests.length&&['At the corner table',()=>{
+      return guests.length&&['See who’s at the corner table',()=>{
         const lines=guests.map(q=>({
           Bea:'Bea is folding the newspaper back to the comics.',
           Cal:'Cal has turned his screen sideways to fit more code.',
@@ -42781,8 +43950,8 @@ window.FarmRegulars=(()=>{
           t.dayOfWeek===2&&t.minutes>=540&&t.minutes<720?'Isha’s here with her blue folder. Same two chairs every Tuesday.':
           n?turn(['You can leave your things. I’ll watch them.','You’re early. I haven’t had my own coffee yet.','I saved you the end piece. It’s mostly crust.']):'';
         talk(get('sideStreet',{}).seedGift?'“If you’re looking for your flowers I’ve put them in the window. Turn right at the pot of coffee.”':line,[s.coffee==='idea'&&choice('pots','What would help with the pots?',()=>{
-          s.coffee='asked';reply('“I want to see how long it’s been since I made the coffee. I’m usually halfway across the room with my hands full.”');
-        }),table(),['The paper by the sugar','street-paper','news'],
+          s.coffee='asked';reply('“Tell Cal I need to see how old the coffee is from the ovens. Here, try reading that little clock with a hot tray in each hand.”');
+        }),table(),['Read the paper by the sugar','street-paper','news'],
         !s.tuesday&&n>0&&['Is that chair taken?',()=>reply('“I save it for Isha on Tuesdays from nine till lunch.”'),'chair']]);
         break;
       }
@@ -42794,7 +43963,7 @@ window.FarmRegulars=(()=>{
             s.five=(s.five||0)+1;
             reply(s.five===1?'He dries his hand on his apron first. Smack.':s.five%2?
               'He catches your hand on the way past. He’s carrying four plates on the other arm.':'He switches hands at the last second. You both miss.');
-          }),!FarmLife.visiting&&['The usual',()=>FarmOutings.look('ihop',{id:'order'},t),'order'],
+          }),!FarmLife.visiting&&['Order the usual',()=>FarmOutings.look('ihop',{id:'order'},t),'order'],
           (t.ihopWork||t.minutes<360)&&['Say hi to Hayley',()=>FarmNeighbors.waitress(t),'mara'],table(),window.FarmExchange?.receiptOption()]);
         break;
       case 'Bea':
@@ -42802,7 +43971,7 @@ window.FarmRegulars=(()=>{
           s.fold?'“Did the class like the '+s.fold+'? There’s a whole Sunday section left if they want it.”':
           n?turn(['“I skip straight to the corrections. Force of habit.”','“The photograph is upside down. There’s the swimming pool in the sky.”']):'“Do you suppose they’d have a use for yesterday’s paper at the preschool?”',
           [['Read this morning’s paper','street-paper','paper'],...(!s.fold?['boat','hat'].map(k=>choice(k,'Fold a paper '+k,()=>{
-            s.fold=k;reply('Bea creases the corners with a thumbnail. “That’ll do. Would you drop it off with Ms. Rose?”');
+            s.fold=k;reply('Bea flattens the last crease with her thumbnail. “Will you take it to Ms. Rose at the preschool? I want to know what the children do with it.”');
           })):[['Read together',()=>reply('For about ten minutes there’s just the sound of the paper. She slides half of it across to you.'),'read']])],
           area==='ihop'?'Lunch break · the crossword is almost finished.':'Sunday section · same seat by the wall.');
         break;
@@ -42817,7 +43986,7 @@ window.FarmRegulars=(()=>{
           '“Jo uses the timer every day. I took the sound out.”':s.coffee==='asked'?'“Right. One glance from across the room. What would you do?”':
           s.coffee==='idea'?'“Jo’s at Panera. She always remembers who likes what. I never thought to ask her.”':
           n?'“I’ve got five different sounds for when the coffee gets cold. Want to hear them?”':'',[
-            !s.coffee&&choice('ask','Has Jasmine said what she needs?',()=>{s.coffee='idea';reply('He looks at the five different alarm sounds on the screen. “I should probably find out.”');}),
+            !s.coffee&&choice('ask','Has Jasmine said what she needs?',()=>{s.coffee='idea';reply('He closes the laptop. “I’ve spent all morning picking a noise. Would you ask Jo at the Panera counter what she actually needs?”');}),
             s.coffee==='asked'&&pick('clock','Show the minutes in big numbers'),
             s.coffee==='asked'&&pick('chalk','Write the time on a slate'),
             done&&['What else are you building?',()=>reply('“A program that remembers where I left off. I’m trying to remember where I left off.”',[familiar&&['Where can I plug in?',()=>reply('“The booths at Panera and both work tables at True Texas BBQ. Look for the yellow sockets.”'),'outlets']]),'next']
@@ -42844,7 +44013,7 @@ window.FarmRegulars=(()=>{
       case 'Sid':{
         const pages=(key,title)=>choice(key,title,()=>{
           s.novel=key;
-          reply('He writes until the coffee gets cold. “I’ll finish this tonight at IHOP. Come by if you’re up.”');
+          reply('He writes until the coffee gets cold. “I’ll be at IHOP between ten and eleven tonight. Come read the first page and see if I got it right.”');
         });
         const draft=s.novel==='cake'?'The driver tilted the mirror to watch the candles. The lady with the cake had been on his route for eleven years. It was the first time he knew when her birthday was.':
           'She got off one stop early. By the time the bus arrived at her house she was already there, pulling the gate closed behind her.';
@@ -42861,7 +44030,7 @@ window.FarmRegulars=(()=>{
             }),
             s.novel&&(area==='ihop'||s.published)&&choice('page','Read the first page',()=>{
               s.published=true;note('page','I read the first paragraph of a novel at the pancake counter.');
-              reply([draft,'“I’m going to leave a few copies by the bus stop.”']);
+              reply([draft,'“Olive’s always got her nose in a book. I’ll leave her a copy at the bus stop. Ask her what she thinks.”']);
             })
           ],area==='ihop'?'A plate full of crumbs. The top sheet is covered in writing.':'A novelist sharpening a pencil with a pocketknife.');
         break;
@@ -42872,7 +44041,7 @@ window.FarmRegulars=(()=>{
           s.tuesday?'She leans forward when the door opens. Then she goes back to the page.':
           'There are two cups in front of her. She keeps taking a sip from the same one.',[
             !s.tuesday&&choice('save','Move your things off the spare chair',()=>{
-              s.tuesday=day;reply('“Thank you. I’ve already had to defend it from three backpacks.”');
+              s.tuesday=day;reply('“Thank you. I’ve already had to defend it from three backpacks. Come back next Tuesday morning. I’d like you to meet somebody.”');
             }),
             after&&choice('wait','Sit nearby for a while',()=>{
               s.twoCups=true;note('chair','Someone had finally drunk from the second cup.');
@@ -42955,7 +44124,12 @@ window.FarmRegulars=(()=>{
         talk(s.lesson&&shift>s.lessonAt?s.lesson==='dots'?'“Tess showed me a trick. You can add all the odd numbers up to nineteen on a napkin without doing any arithmetic.”':
           '“Tess sat at my desk. I got to teach the last part of her lesson.”':
           n?'“My friend Tess studies at Panera. After three she goes to the pancake place.”':'',[
-            s.lesson&&['Teach me what Angela taught you.',()=>reply('He draws ten rows of ten dots on a scrap of paper, then draws a single stair around the outside. “What comes next?”',[['Try growing the square','math']]),'teach']
+            s.lesson&&['Teach me what Angela taught you.',()=>reply('He draws ten rows of ten dots on a scrap of paper, then draws a single stair around the outside. “What comes next?”',[
+              ['Twenty more dots?',()=>reply('“That’s ten down this side and ten along the bottom.” Kit folds the napkin over. “See that little hole at the corner?”'),'twenty'],
+              ['Twenty-one, counting the corner.',()=>reply('He fills in the corner. “Now it’s eleven by eleven. You didn’t even have to count the first hundred.”'),'corner'],
+              ['Open the math book','math']
+            ]),'teach'],
+            !s.lesson&&['Who drew on the napkin?',()=>reply('“Tess. She’s trying to show me why a square grows by an odd number. If you see her at Panera before lunch, ask her to draw it for you.”'),'napkin']
           ]);
       }else if(name==='Olive'){
         talk(s.published?s.novel==='cake'?'“I know that bus driver. He used to wait for me if he saw me running. How did Sid know about the cake?”':
@@ -42972,7 +44146,10 @@ window.FarmRegulars=(()=>{
           s.coffee==='clock'?'“The counter says five. I can tell how fresh the coffee is from out here.”':
           s.five?'“The guy at IHOP’s got everybody doing that now. Even the delivery people.”':
           n?'“I’ve seen Cal testing an alarm. I think the whole street has heard it.”':'',
-          [s.reader&&['Did you see that sheet of paper?',()=>reply('“The story? I got to the second paragraph before the bus came. I’ll get the rest tomorrow.”'),'bus']]);
+          [!s.reader&&['Where’s the fresh coffee?',()=>reply(s.coffee==='chalk'||s.coffee==='clock'?
+            '“At Panera. I check the time by the register before I decide whether to cross the street.”':
+            '“Look for Cal’s laptop at IHOP before noon, or Panera just after. He’s trying to solve that very problem.”'),'coffee'],
+            s.reader&&['Did you find the story by the bus stop?',()=>reply('“The story? I got to the second paragraph before the bus came. I’ll get the rest tomorrow.”'),'bus']]);
       }
     }
   }
@@ -42989,7 +44166,7 @@ window.FarmRegulars=(()=>{
         text(five?'You’re still talking about it. When you turn around, the people on the other side are already talking about something else.':FarmCoffee.local(thought)),
         [!five&&['Pull up a chair for the next table',()=>sit(true),'seat'],
          five&&['Turn around',()=>FarmPage.scene('The other conversation','“I said I could get you a piano. I didn’t say I could get it upstairs.”',
-           [['Where did it end up?','neighbor-music','music'],['I’ve seen this before','five-chairs','paper']]),'hear'],
+           [['Where did it end up?','neighbor-music','music'],['Read about the five chairs','five-chairs','paper']]),'hear'],
          ['Go back to work',closeModal,'bye']],'neighbor');
       animate(root,({rect:r,ellipse:e},n)=>{
         r(0,0,126,54,'#995338');for(let j=1;j<54;j+=7)r(0,j,126,1,'#c07740');
@@ -45293,6 +46470,81 @@ window.FarmBriarArt=(()=>{
       }
       box(91,26-v.n,48,11,fog);r(95,29-v.n,39,3,paper);return;
     }
+    if(key==='snapshot'){
+      const name=v.dog;
+      if(v.room==='wire'){
+        // Only Mickey's portrait survives. Charlie is a drawing on a
+        // loose page. The postmark, creases and paw belong to Piper's note.
+        a.room('#567567',bark,0,52);
+        a.window(11,6,53,37,true);a.books(116,35,6);
+        for(let i=0;i<3;i++)box(92,36+4*i,70,5,[teal,plum,oak][i],ink,paper);
+        a.table(83,79,156);
+        if(name==='charles'){
+          box(55,9,55,59,paper,oak,cream);
+          for(let j=0;j<8;j++)r(58,17+j*6,49,1,'#c3bda3');
+          text(82,14,'CHARLIE',bark);dog(name,82,62,'down',0,2);
+          for(const dx of [-10,9]){
+            e(130+dx,66,8,6,ink);e(130+dx,66,6,4,glass);
+            line(127+dx,65,131+dx,62,paper);
+          }
+          r(127,65,7,2,ink);line(112,65,103,55,ink,2);
+        }else{
+          dog(name,70,72,'down',0,3);
+          box(87,49,58,26,leaf,ink);box(89,51,54,22,paper,sage);
+          line(90,52,113,63,oak);line(141,52,113,63,oak);
+          r(111,52,1,20,'#d9c49f');r(123,52,1,20,'#d9c49f');
+          r(90,62,52,1,'#d9c49f');
+          for(const [u,b] of [[107,60],[111,58],[115,58],[119,60]])e(u,b,1,2,teal);
+          e(113,65,4,3,teal);r(111,62,5,3,teal);
+          box(132,53,9,8,red,bark,cream);e(136,57,2,2,gold);
+          if(name==='mickey'){
+            e(91,63,8,5,bark);e(91,62,7,5,cream);
+            for(let i=0;i<2;i++)r(89+i*4,63,1,3,oak);
+          }else{paperSlip(19,62);paperSlip(21,57);paperSlip(24,52);}
+        }
+      }else if(v.room==='signals'){
+        a.horizon(30,true);a.fade(30,h,[blue,teal,navy]);tower(140,68);
+        for(let j=0;j<10;j++)box(-1+j*18,62,19,29,wood,bark,tan);
+        box(12,33,46,32,bark,ink,oak);r(15,36,40,5,gold);
+        for(let j=0;j<7;j++)r(16+j*4,45,2,15,ink);
+        e(48,53,5,5,ink);e(48,53,3,3,cream);r(18,14,2,20,ink);
+        dog(name,88,77,'down',0,3);paperSlip(119,68);
+      }else if(v.room==='woods'){
+        a.meadow(24);for(let j=0;j<6;j++)stamp('pine',j*30,46+j%2*6);
+        a.lane(117,54,30,88,13);cottage(125,63);
+        dog(name,66,76,'down',0,3);
+        if(name==='archie')dog('jack',128,44);
+        if(name!=='oscar'){
+          box(82,56,35,20,paper,bark);
+          for(let j=0;j<3;j++)box(84+j*11,58,10,16,cream,bark);
+          line(86,68,113,62,teal,2);line(106,73,129,57,bark,3);line(106,73,129,57,gold);
+        }
+        flowers(4,78,8);
+      }else{
+        a.meadow(25);flowers(4,77,10);flowers(126,79,10);
+        if(v.room==='garden'){
+          camper(95,60);dog('yogi',60,74,'down',0,2);dog('whiskers',88,74,'down',0,2);
+          f([[96,88],[104,78],[107,71],[118,71],[120,79],[130,88]],'#2b24365c');
+          e(113,70,7,4,'#2b24365c');
+        }else if(v.room==='barn'){
+          barn(114,78);dog(name,56,73,'down',0,3);
+          line(0,66,167,52,ink,5);line(0,67,167,53,oak,3);line(139,56,149,47,bark,3);
+        }else{
+          FarmPlacesArt.swing(a,43,67);gate(109,71,26);
+          e(107,74,17,4,'#33342d66');dog(name,106,41,'right',1,2);
+          for(let j=0;j<3;j++)r(73-j*4,22+j*5,12,1,cream);
+        }
+      }
+      // Warm stock, a few pinholes and the four paper corners.
+      r(0,0,w,h,'#efaf6333');
+      for(let i=0;i<75;i++)r(noise(i,2)%w,noise(i,3)%h,1,1,'#fff9e358');
+      for(const x of [0,w-1])for(const y of [0,h-1]){
+        const dx=x?-1:1,dy=y?-1:1;
+        f([[x,y],[x+dx*11,y],[x,y+dy*11]],bark);
+        f([[x,y],[x+dx*9,y],[x,y+dy*9]],tan);
+      }
+      return;
+    }
     if(key==='portrait'){
       a.meadow(24);flowers(7,54,11);flowers(111,56,12);
       e(83,69,27,5,dark);dog(v.dog,84,70,'down',0,3);
@@ -45536,9 +46788,9 @@ window.FarmDogs=(()=>{
   // Nobody gets a gravestone here. The book is a list of arrivals.
   const lines={
     petie:'One end of a very long stick comes through the gate. Petie follows.',
-    charles:'He gives your sleeve a thorough inspection through his round glasses.',
-    mickey:'A letter slips out of his collar. There’s one small paw print at the bottom.',
-    piper:'She sniffs your pocket for a reply.',
+    charles:'Charlie inspects your sleeve through his round glasses. Grandma has a picture of those glasses resting on his diary.',
+    mickey:'Mickey drops a folded letter at your feet. There’s a green paw print on it. In Grandma’s photograph he’s guarding the very same envelope.',
+    piper:'Piper noses your pocket. She’s waiting for a letter from Mickey. Grandma kept a picture of the day Piper sent hers.',
     yogi:'He checks for his brother and takes the sunny side of the path.',
     whiskers:'Two short barks. Yogi turns around before the third.',
     buddy:'One paw on your shoe. The other is holding a very wet tennis ball.',
@@ -45554,8 +46806,6 @@ window.FarmDogs=(()=>{
   };
   function meet(person,t){
     const {page,canvas,motion}=FarmElsewhere.ui,key=person.placeDog,row=records[key];
-    const roll=FarmBriar.rolls.find(q=>({petie:'barn',mickey:'wire',charles:'wire',piper:'wire',buddy:'signals',
-      yogi:'garden',whiskers:'garden',jack:'woods',archie:'woods',oscar:'woods',roxy:'yard'})[key]===q.key);
     const hello=()=>meet(person,t);
     const show=(line,actions,play=false)=>{
       const root=page(row.name,line,actions,canvas(row.name+' in the grass',145,61));
@@ -45578,11 +46828,11 @@ window.FarmDogs=(()=>{
     };
     const fetch=()=>{
       FarmLife.event('pasture-'+key,row.name+' brought the ball back.');
-      show('One more throw?',[['One more',fetch],['Sit a while',hello]],true);
+      show(row.name+' drops the ball at your feet and waits for another throw.',[['Throw it again',fetch],['Put the ball away',hello]],true);
     };
     const waiting=key==='whiskers'&&location('yogi',t)!==location(key,t);
     show(waiting?'Two short barks. He listens at the gate for an answer.':lines[key],
-      [['Throw a ball',fetch],...(roll?[['Open the old photograph',()=>FarmBriar.visit(roll.key)]]:[])]);
+      [['Throw a ball',fetch],...(FarmBriar.hasPhoto(key)?[['Open the old photograph',()=>FarmBriar.photograph(key,hello)]]:[])]);
   }
   function use(target,t){
     const {page}=FarmElsewhere.ui,here=arrivals(t);
@@ -45649,6 +46899,77 @@ window.FarmBriar=(()=>{
   }
   const faces={buddy:'Buddy',yogi:'Yogi',whiskers:'Whiskers',petie:'Petie',roxy:'Roxy',mickey:'Mickey',
     piper:'Piper',charles:'Charles',jack:'Jack',archie:'Archie',oscar:'Oscar'};
+  // The dogs' snapshots stay in your hands. The story behind each one
+  // can be played here too. Only a labelled trip ever changes the map.
+  const snapshots={
+    mickey:['wire','Piper’s letter',
+      'Mickey has his paw on the envelope. The crease runs straight across the little green paw print.',
+      '“Mick would let me take the letter out to read it to him. He’d put his foot down if I tried to turn the page.”',
+      'Grandma tucked the letter between two diaries. Six pages have come loose. The Wilmington postmark will help you find Mickey’s.'],
+    piper:['wire','The last stamp',
+      'Piper has lined up the envelopes by the window. One carries a green paw print where the stamp should go.',
+      '“She was writing to Mickey. The post office was farther from the house than Mickey was.”',
+      'Look for the Wilmington postmark and the creases from Mickey’s pocket when you sort the diary pages.'],
+    charles:['wire','The missing portrait',
+      'Grandma kept a picture of Charlie’s spectacles on his diary. Archie drew the rest of Charlie in pencil.',
+      '“I remember how low he wore them. If he wanted to see you properly, he’d look over the top.”',
+      'There are loose pages from two diaries in this sleeve. Charlie wore the glasses and kept the diary from the west.'],
+    petie:['barn','A tight fit',
+      'The stick runs all the way out of the picture. Grandma took two steps back for the next shot. That one cuts it off too.',
+      '“He got through the cattle gate with it once. He stood there waiting for me to open it so he could show me again.”',
+      'Try carrying the stick through the gates on Grandma’s little board. You’ll need room to turn it.'],
+    buddy:['signals','A note on his cuff',
+      'Buddy sits beside the radio. His wet shirt is hanging up to dry. There are pencil marks on one cuff.',
+      '“He heard Whiskers go down off the coast. The pencil was tied to the telephone and the logbook was just out of reach.”',
+      'In the family rescue story, the stations that heard the call can help you find the boat.'],
+    yogi:['garden','The left seat',
+      'Yogi got to the blue camper first. Whiskers is already leaning over to share his seat.',
+      '“You can tell which Sunday it was. Buddy brought that camera with a timer. He got a dozen lovely pictures of his tail.”',
+      'Try the timer and see if you can get Buddy into the picture with the brothers.'],
+    whiskers:['garden','A Sunday drive',
+      'Whiskers has his chin on Yogi’s shoulder. If you look just below their feet, you can see the photographer’s shadow.',
+      '“It took a long time to get those two to stay. Every time Buddy walked back to the camera they went along to help.”',
+      'Work the shutter timer so Buddy can join the two brothers before the camera goes off.'],
+    oscar:['woods','The name on the sleeve',
+      'Somebody wrote “Jack” on the sleeve. Oscar keeps nosing the corner where the black patch over his ear shows through.',
+      '“We spent that whole afternoon calling for Jack. When I got the pictures back I put his name on everything.”',
+      'Archie tried drawing a map to get Jack home. His comic panels have slipped out of order.'],
+    jack:['woods','Across the road',
+      'Jack is standing in front of his own house. The page in his mouth is a map of the way home.',
+      '“He stopped every few yards to turn the paper round. He knew the trees. He couldn’t get them in the right order.”',
+      'Help Archie put the panels of Jack’s walk in order. Look for the window across the road.'],
+    archie:['woods','The artist at work',
+      'There’s a drawing of a window on the paper. Through the real window you can just make out Jack.',
+      '“Archie meant to draw him directions. By the time he finished the first panel Jack had come home for supper.”',
+      'Archie’s comic strip got jumbled in the envelope. Put it back together to trace Jack’s walk.'],
+    roxy:['yard','The new fence',
+      'Grandma was trying to get the red swing and the new gate in one frame. That blur above the gate is Roxy.',
+      '“She always came back. What I wanted to know was how she got out while I was standing there with the latch in my hand.”',
+      'Try the fence puzzle. Watch where Roxy goes when the ball lands on the other side.']
+  };
+  const activities={barn:'Try the gate puzzle',wire:'Sort the diary pages',signals:'Plot the rescue',
+    garden:'Try the camera timer',woods:'Reassemble the comic',yard:'Try the fence puzzle'};
+  function photograph(dog,back,reverse=false,returnLabel='Back to '+faces[dog]){
+    const {panel,canvas,action}=FarmElsewhere.ui;
+    const [key,title,caption,inscription,clue]=snapshots[dog],q=room(key),found=plates().includes(key);
+    const photo=canvas(title+' · '+caption,168,88);
+    const print='<div class="away-photo">'+(reverse?
+      '<div class="away-back">'+esc(inscription)+'<small>Grandma’s handwriting</small></div>':
+      photo+esc(title))+'</div>';
+    const earned=found?'<div class="away-pencil">Glass negative found · '+esc(q.title)+'</div>':'';
+    const root=panel(faces[dog]+' · Family album',print+'<p>'+esc(reverse?clue:caption)+'</p>'+
+      (reverse?earned:'')+'<div class="away-actions">'+action('flip',reverse?'See the photograph':'Turn it over','green')+
+      (reverse?action('activity',(found?'Play again · ':'')+activities[key]):'')+
+      action('return',returnLabel)+'</div>',{
+        flip:()=>photograph(dog,back,!reverse,returnLabel),
+        activity:()=>FarmBriarStories.use(q.action,key),
+        return:back
+      },'album');
+    if(!reverse){
+      FarmBriarArt.print(root.querySelector('canvas'),'snapshot',{dog,room:key});
+      window.FarmKeepsakes?.keep?.('dog-photo:'+dog,faces[dog]+'’s photograph',caption);
+    }
+  }
   function locals(id,t,local,dog){
     if(id===FarmDogs.pasture)return FarmDogs.locals(id,t);
     const key=id.slice(6);
@@ -45766,12 +47087,12 @@ window.FarmBriar=(()=>{
     let body=canvas('Six prints, the kitchen and a red line through the pastures',178,78);
     const commands={walk:()=>visit('fields'),kitchen:()=>visit('kitchen'),expose:()=>FarmBriarStories.expose()};
     body+='<p>'+(done.length===6?'All six plates are here. Bring them to the kitchen enlarger.':
-      'Archie wants everybody in one picture. Grandma says we’ll need an exposure of about a hundred years.')+'</p>'+
-      '<div class="br-actions">'+action('walk','Walk the fields','green')+action('kitchen','The kitchen')+'</div>'+
+      'Each stop opens a story you can walk through. Help the dogs in each one to collect six glass negatives for Grandma’s family portrait.')+'</p>'+
+      '<div class="br-actions">'+action('walk','Walk the fields','green')+action('kitchen','Visit the kitchen')+'</div>'+
       '<h3 class="br-count">Glass negatives · '+done.length+' / 6</h3><div class="br-rolls">';
     for(const q of rolls){
       commands[q.key]=()=>visit(q.key);
-      body+='<button type="button" class="btn" data-away="'+q.key+'"><span><small>'+(done.includes(q.key)?'✓ ':'')+esc(q.date)+'</small>'+esc(q.place)+'</span></button>';
+      body+='<button type="button" class="btn" data-away="'+q.key+'"><span><small>'+(done.includes(q.key)?'✓ ':'')+esc(q.date)+'</small>'+esc('Visit '+q.place.replace(/^The /,'the '))+'</span></button>';
     }
     body+='</div>'+(done.length===6?'<div class="br-actions">'+action('expose','Develop the sitting','green')+'</div>':'');
     const root=panel('The Russell family sitting',body,commands,'briar');
@@ -45789,7 +47110,7 @@ window.FarmBriar=(()=>{
   }
   FarmLife.register({'briar-map':map,'briar-fence':()=>use({id:'fence',briar:'yard'}),
     'briar-court':()=>use({id:'court',briar:'barn'})});
-  return {has,locals,make,use,meet,map,enterPrint,printAt,visitDog,visit,room,rolls,state,save,event,plates,faces};
+  return {has,locals,make,use,meet,map,photograph,hasPhoto:dog=>Object.hasOwn(snapshots,dog),enterPrint,printAt,visitDog,visit,room,rolls,state,save,event,plates,faces};
 })();
 
 ;
@@ -45838,10 +47159,11 @@ window.FarmBriarStories=(()=>{
     if(!plates().includes(key)){
       save({plates:[...plates(),key]});
       event(key,'A glass negative for the family sitting. '+q.mark+'.');
+      window.FarmKeepsakes?.keep?.('briar-plate:'+key,q.title+' · Glass negative',frames[q.i]);
     }
     const count=plates().length,next=rolls.find(r=>!plates().includes(r.key));
     card(q.title,frames[q.i],[
-      next?['next','Next · '+next.place,()=>visit(next.key),true]:['kitchen','Take them to the kitchen',()=>visit('kitchen'),true],
+      next?['next','Visit '+next.place.replace(/^The /,'the '),()=>visit(next.key),true]:['kitchen','Take them to the kitchen',()=>visit('kitchen'),true],
       ['edit','Add a caption',()=>editor(key)],back,close
     ],imprint(key),count+' / 6   ·   '+q.mark);
   }
@@ -46247,10 +47569,10 @@ window.FarmBriarStories=(()=>{
   };
   const voices={
     petie:['Petie offers you the end of a stick. The other end is still in the barn.','He raises his monocle. There’s a new stick on the counter and a little space for your initials.'],
-    charles:['Charlie breathes on his glasses and polishes them on his sleeve. He has been doing this since he got to the last page.','He folds the leaf until the picture inside it touches the words. He puts it back.'],
-    mickey:['There’s a faint sound every time he moves. A folded letter against his heart.','Mickey leaves one line of the diary open for somebody else’s answer.'],
-    piper:['Piper has come to the post office for a stamp. The man behind the counter asks if she wants the usual.','She has written “Dear Mick” on the back of an old railway timetable. A whole new letter.'],
-    buddy:['He tests the air with one finger. Then with both ears. Then he holds the receiver out for you to listen.','Buddy has lined the medals up in order of importance. The tin opener comes first.'],
+    charles:['Charlie peers at a loose page through his round spectacles. It mentions a broken lens. Does it belong in his diary or Mickey’s?','He folds the leaf until the picture inside it touches the words. He puts it back.'],
+    mickey:['Mickey nudges two diaries toward you. The loose sheets slipped out when he went looking for Piper’s letter. One diary belongs to Charlie. Can you sort out whose pages are whose?','Mickey closes his diary. You can still see a corner of Piper’s letter where he marked the page.'],
+    piper:['Piper recognizes the postmark on a letter in the pile. She sent it to Mickey from Wilmington. That page goes with his diary.','She has written “Dear Mick” on the back of an old railway timetable. A whole new letter.'],
+    buddy:['Buddy paws at the radio. Two stations have heard Whiskers calling for help. Their bearings should tell you where to send the boat.','Buddy has lined the medals up in order of importance. The tin opener comes first.'],
     whiskers:['Two short barks. He watches you closely to see whether you need the third one.','Whiskers turns onto the side that has had fewer towels.'],
     yogi:['He draws a line across the chart with his nose. The navigator measures from the end of the wet patch.','Yogi reaches over and switches off the engine. You can hear his brother breathing in the next bunk.'],
     oscar:['He trots down the path and doubles back to check you’re still there. You realize you’ve been calling him by the wrong name.','Oscar puts one paw on the corner of the right picture.'],
@@ -46267,13 +47589,16 @@ window.FarmBriarStories=(()=>{
       buddy:'Buddy tries to explain the concept of a self-timer. The brothers are so pleased to see him they keep getting up.',
       yogi:'Yogi is wearing his driving glasses. He’d like to see if you can find the driver in either of Buddy’s pictures.',
       whiskers:'Whiskers rests his head on his brother’s shoulder. A little way off you hear the shutter being wound.'};
-    const copy=(key==='garden'&&gardenLines[dog])||voices[dog][Number(plates().includes(own.key))];
+    const done=plates().includes(own.key);
+    const copy=key==='yard'&&dog==='oscar'?'Oscar sits outside the gate. He looks up just in time to see Roxy sail over it.':
+      key==='garden'&&done?'Buddy finally made it into the picture. All three are sitting together by the blue camper.':
+      key==='garden'?gardenLines[dog]:voices[dog][Number(done)];
     const known=state().met||[];
     if(!known.includes(dog))save({met:[...known,dog]});
     card(faces[dog],copy,[
-      ['task',own.task,()=>use(own.action,own.key),true],
-      dog!=='piper'&&['record','Field book',()=>FarmAlbum.dog(dog,FarmDay.time())],
-      key==='fields'&&['visit','Walk into the picture',()=>visit(own.key)],
+      ['task',done?'Play again · '+own.place:own.task,()=>use(own.action,own.key),true],
+      ['record','Read about '+faces[dog],()=>FarmAlbum.dog(dog,FarmDay.time())],
+      key==='fields'&&['visit','Visit '+own.place.replace(/^The /,'the '),()=>visit(own.key)],
       close
     ],{key:'portrait',dog,alt:faces[dog]+' in the back fields.'});
   }
@@ -46311,7 +47636,7 @@ window.FarmBriarStories=(()=>{
     if(found.length<6){
       const missing=rolls.filter(q=>!found.includes(q.key));
       return card('A hundred years of light','The enlarger has six slots. Each one wants a glass negative. Archie has marked the empty ones on your field map.',
-        [...missing.map(q=>['visit-'+q.key,q.place,()=>visit(q.key)]),back,close],
+        [...missing.map(q=>['visit-'+q.key,'Visit '+q.place.replace(/^The /,'the '),()=>visit(q.key)]),back,close],
         {key:'map',done:found,alt:'Your six stops across the fields.'},missing[0].place+'   ·   '+missing[0].task);
     }
     const strip=s.strip||[],n=strip.length;
@@ -46370,11 +47695,11 @@ window.FarmBriarStories=(()=>{
       medal:'whiskers',negative:'oscar',street:'jack',cap:'roxy'})[id];
     const img=dossier?{key:'portrait',dog:dossier,alt:faces[dossier]+' in the family papers.'}:q?imprint(key):null;
     card(title,line,[
-      q&&['task',q.task,()=>use(q.action,key),true],
+      q&&['task',plates().includes(key)?'Play again · '+q.place:q.task,()=>use(q.action,key),true],
       id==='kettle'&&['album','Grandma’s album',()=>FarmAlbum.grandma(FarmDay.time())],
       id==='kettle'&&['home','Visit Grandma’s house',()=>FarmGame.visitPlace('grandma')],
       id==='medal'&&['service','The award case',()=>card('Medal of service','One for a bearing, one for a recovery, and one for being so exceptionally easy to find by the second tin.',[close],{key:'medals'})],
-      q&&['slip','Read both captions',()=>editor(key)],close
+      q&&['slip','Compare the captions',()=>editor(key)],close
     ],img);
   }
   return {use,meet,expose};
@@ -68921,7 +70246,7 @@ window.FarmCordSides=H=>{
     info(roxy?'Roxy':'Petie',roxy?
       'She has made a small hole in the fence, through which she is watching you stand outside it. A tube sock comes through the hole.':
       'There are seven bite marks down the length of the stick. He has used the same one twice to make the eighth.',[
-        run,['An old photograph',()=>FarmBriar.visit(roxy?'yard':'barn'),'negative']
+        run,['See the photograph',()=>FarmBriar.photograph(id,()=>pet(id)),'negative']
       ],portrait(id));
   }
   function field(id){
@@ -127840,6 +129165,9 @@ window.FarmPineBooks=(()=>{
     ['Embryo & Fetus',[
       ['parenting','Parenting Tricks for Kids','','A tiny sock is tucked between the pages. It makes a surprisingly good bookmark.','#306174','moon']
     ]],
+    ['Games & psychology',[
+      ['worth','What a Day Is Worth','','The Evolutionary Psychology of Stardew Valley','#14494f','sprout']
+    ]],
     ['More from the low shelves',[
       ['snow','The Snowy Day','Ezra Jack Keats','A bit of white paper from a hole punch drops into your palm.','#244c71','star'],
       ['chair','A Chair for My Mother','Vera B. Williams','A library sticker has come loose at one corner. You press it down.','#954230','heart'],
@@ -127852,6 +129180,7 @@ window.FarmPineBooks=(()=>{
   const carrying=()=>held()?.[1]||'';
   const reader=['The reading room',()=>FarmBooks.open('library'),'books'];
   const marks={
+    sprout:[7,143,206,244,116,24,16,56,254],
     heart:[0,198,495,511,511,254,124,56,16],
     star:[16,16,56,56,511,254,124,56,16],
     moon:[60,112,224,192,192,224,241,126,60],
@@ -127878,7 +129207,7 @@ window.FarmPineBooks=(()=>{
       shelf.replaceChildren();
       for(const [section,rows] of shelves){
         const matches=rows.filter(([id,title,author])=>
-          [title,author,section,id==='love'?'I Love You Forever':''].some(s=>s.toLowerCase().includes(q)));
+          [title,author,section,id==='love'?'I Love You Forever':id==='worth'?'The Evolutionary Psychology of Stardew Valley · John Tooby · Leda Cosmides':''].some(s=>s.toLowerCase().includes(q)));
         if(!matches.length)continue;
         const label=document.createElement('div');
         label.style.cssText='font:20px/1.1 var(--farm-pixel);color:#462637;text-align:center;background:#edb670;padding:4px;border-block:2px solid #925132;box-shadow:inset 0 2px #ffda95,inset 0 -2px #c88248';
@@ -127989,18 +129318,19 @@ window.FarmPineBooks=(()=>{
   function inspect(book,search='',top=0){
     const [id,title,author,observation,cloth]=book,carried=held(),inHand=carried===book;
     const back=()=>browse(search,top),cover=()=>inspect(book,search,top);
-    const read=()=>preview(book,cover),flip=()=>inside(cover,read);
+    const read=()=>id==='worth'?FarmDayWorth.open(back):preview(book,cover),flip=()=>inside(cover,read);
     function take(){
       FarmLife.set('pineBook',inHand?'':id);
       if(inHand)return back();
       closeModal();FarmGame.note('Carrying '+title,3);
     }
     const root=show(title,
-      '<button type="button" class="pine-binding" aria-label="'+(id==='love'?'Look inside ':'Preview ')+escAttr(title)+'">'+
+      '<button type="button" class="pine-binding" aria-label="'+(id==='love'?'Look inside ':id==='worth'?'Read ':'Preview ')+escAttr(title)+'">'+
       '<span class="pine-cloth"><span class="pine-lettering">'+esc(title)+'</span>'+
       canvas(144,80,'Book jacket')+'<span class="pine-credit">'+esc(author||'Pine Valley Library')+'</span></span></button>'+
       '<div class="pine-observation">'+esc(observation)+'</div>',[
-        ['Read preview',read,'preview','','instrument'],
+        id==='worth'?[FarmLife.get('books',{}).worth?'Resume reading':'Read the book',read,'read-worth','','instrument']:
+          ['Read preview',read,'preview','','instrument'],
         id==='love'&&['Open the front cover',flip,'open-cover'],
         [inHand?'Return to shelf':carried?'Swap books':'Pick up',take,inHand?'return':'pickup',carried&&!inHand?'Put back '+carried[1]:''],
         ['Browse the shelf',back,'shelf'],reader
@@ -128008,7 +129338,14 @@ window.FarmPineBooks=(()=>{
     root.style.setProperty('--cloth',cloth);
     const binding=root.querySelector('.pine-binding');
     binding.onclick=id==='love'?flip:read;
-    FarmPineIllustrations.draw(binding.querySelector('canvas'),id,0);
+    const picture=binding.querySelector('canvas');
+    if(id==='worth'){
+      picture.width=80;picture.height=55;
+      picture.setAttribute('aria-label','A sprout at the mouth of a cave');
+      const a=FarmPlacesArt.kit(picture);
+      a.r(0,0,80,55,'#14263d');
+      FarmDayWorth.cover(a,18,0);
+    }else FarmPineIllustrations.draw(picture,id,0);
   }
   function open(){
     const book=held();
@@ -133306,9 +134643,9 @@ window.FarmWeather=(()=>{
     const h=Math.round(canvas.width*40/112);
     d.drawImage(smoke(4),0,Math.floor((canvas.height-h)/2),canvas.width,h);
   }
-  // The cloud calls in the same two sizes of pixel lettering.
+  // Short calls use the original pixel lettering.
   const letters={
-    A:[14,17,17,31,17,17,17],b:[8,8,14,9,9,9,14],r:[0,0,11,12,8,8,8],
+    A:[14,17,17,31,17,17,17],b:[8,8,14,9,9,9,14],e:[0,0,6,9,15,8,7],r:[0,0,11,12,8,8,8],
     a:[0,0,14,1,15,9,15],h:[8,8,14,9,9,9,9],m:[0,0,26,21,21,21,21],
     B:[30,17,17,30,17,17,30],R:[30,17,17,30,20,18,17],
     H:[17,17,17,31,17,17,17],M:[17,27,21,21,17,17,17],'.':[0,0,0,0,0,1,1]
@@ -133332,14 +134669,16 @@ window.FarmWeather=(()=>{
     }
   }
   const promises=[
-    'Here’s the seed, Abe. Spread it.',
-    'See those stars, Abe? So shall thy seed be.',
-    'Just planting seeds, Abe.',
-    'Count the sand, Abraham. That’s how much seed.',
-    'Abe. I said multiply. Here’s more seed.',
-    'Abe, don’t spill that seed on the ground.'
+    'Count the stars, Abe. I’ll wait.',
+    'You’re going to need more dirt.',
+    'I kept my end of the covenant.',
+    'That one was going to be a forest.',
+    'Abe, I lost count again.',
+    'You do the planting. I’ll hover.',
+    'Go on. Bury the evidence.',
+    'Abraham. Leave room for a nation.'
   ];
-  const garden=['Abe, plant these seeds.','Count the stars, Abe.','Just planting seeds, Abe.'];
+  const garden=['Abe, plant these seeds.','Count the stars, Abe.','You do the planting. I’ll hover.','I put a whole garden in there.'];
   const together=[
     'Get cracking, you two. We’ve got a team to build.',
     'Abe. I brought the seed. You two take it from here.'
@@ -133396,7 +134735,10 @@ window.FarmWeather=(()=>{
   }
   function create(random=Math.random){
     let previous=0,delay=.19+random()*.17,pass=null,riverDay=null;
-    let quiet=Math.floor(random()*3),requested=false,verse=0,gifts=0;
+    let quiet=Math.floor(random()*3),requested=false,verse=0;
+    // A quick trip indoors is still the same encounter. Use play seconds,
+    // not map changes, calendar jumps or the time spent in a paused menu.
+    let lastSeen=-Infinity,greeting=true,talkAfter=0;
     const nextLine=new Map();
     const speed=12.5; // Map pixels per second. Walking speed is 65.
     function summon(){requested=true;}
@@ -133429,14 +134771,14 @@ window.FarmWeather=(()=>{
       const river=area==='food-riverwalk'&&ramya&&time.minutes>=960&&time.minutes<965&&riverDay!==day;
       if(requested){
         requested=false;
-        // Begin in earshot. Choose a direction with room for both calls,
+        // Begin in earshot. Choose a direction with room for a reply,
         // even when the player is standing next to a wall.
         const middle=(left+right)/2,margin=Math.min(span/2,40);
         const x=clamp(player.x,left+margin,right-margin);
         const leftward=x>middle+1||x>=middle-1&&player.face==='left';
-        pass={area,day,called:true,who:role||'player',speak:true,twice:true,age:0,phase:0,
+        pass={area,day,called:true,who:role||'player',speak:true,age:0,phase:0,
           x,y:top+22,leftward,callAt:2.5,end:((leftward?x-left:right-x)+66)/speed};
-        pass.promise=line(profile,role);
+        pass.verse=true;
         delay=.75+random()*.5;
         if(river)riverDay=day;
       }else if(river&&!pass?.called){
@@ -133458,13 +134800,13 @@ window.FarmWeather=(()=>{
         if(delay>0)return;
         const who=ramya&&(river||!jason||random()<.82)?'ramya':jason?'jason':'';
         const speak=who&&(river||quiet--<=0);
-        if(speak)quiet=2+Math.floor(random()*3);
+        if(speak)quiet=2+Math.floor(random()*2);
         const leftward=random()<.5,center=visitor||city||span>360?clamp(player.x,left+32,right-32):(left+right)/2;
         const closer=visitor?Math.round(clamp((player.y-top-80)*.25,0,32)):0;
-        pass={area,day,city,river,who,age:0,leftward,phase:random()*6.28,speak,twice:speak&&!city&&(river||random()<.32),
+        pass={area,day,city,river,who,age:0,leftward,phase:random()*6.28,speak,twice:!!river,
           x:center+(leftward?1:-1)*end*speed/2,y:top+22+closer,fade:end<crossing||span>360,
           callAt:city?Math.min(2.5,end-1.95):Math.min(crossing/2,end-4.7),end};
-        if(!speak&&random()<.6)pass.promise=line(profile,role);
+        pass.verse=!speak&&random()<.66;
         delay=.75+random()*.5;
       }
       const q=pass,person=q.called?player:q.who==='ramya'?ramya:q.who==='jason'?jason:null;
@@ -133477,53 +134819,66 @@ window.FarmWeather=(()=>{
       const x=Math.round(q.x+(q.leftward?-1:1)*speed*travel);
       const y=q.y+(still?0:Math.round(2*Math.sin(t*.62+q.phase)));
       const visible=x>left-40&&x<right+42&&y>top-20&&y<camera.y+height+20;
-      if(visible)activeArea=area;
-      const beat=t-q.callAt;
-      if(!q.dropped&&dropSeeds&&visible&&(q.called||q.city?t>=.85:Math.abs(x-player.x)<38||beat>=0)){
-        q.dropped=dropSeeds(x,y+7,city?12:3);
-        // Decide once, at the handoff. Walking past another person must
-        // never change a line halfway through or alter the next flight.
-        const lines=q.dropped&&!q.spoken&&company(profile,role,player,actors,map);
-        if(lines){
-          const next=nextLine.get(lines)||0;
-          q.promise=lines[next];
-          nextLine.set(lines,(next+1)%lines.length);
-          if(!q.called&&!q.river){q.speak=false;q.sayAt=t;}
-        }else if(q.dropped&&!q.spoken&&q.promise&&adult(profile,role)&&++gifts%5===3){
-          q.promise='Abe, b--- babe.\nSee... Seedat?';
-          if(!q.called&&!q.river)q.sayAt=t+.86;
+      if(visible){
+        activeArea=area;
+        if(clock-lastSeen>=150)greeting=true;
+        lastSeen=clock;
+      }
+      // The world can decline a drop. Wait for the first accepted one,
+      // then choose the words once, even if the listener walks away.
+      if(!q.dropped&&visible&&(q.called||q.city?t>=.85:Math.abs(x-player.x)<38||t>=q.callAt)){
+        q.dropped=!dropSeeds||dropSeeds(x,y+7,city?12:3);
+        if(q.dropped){
+          q.at=t;
+          q.welcome=greeting;
+          greeting=false;
+          if(q.welcome||q.called||q.river||clock>=talkAfter){
+            const roll=q.welcome?random():1;
+            const lines=company(profile,role,player,actors,map);
+            if(q.welcome){
+              if(roll<.8)q.name=roll<.4?'Abe.':'Abraham.';
+              else q.verse=true;
+            }else if(q.speak&&person)q.name='Abraham.';
+            // A normal pass gets just one line. A deliberate summons or
+            // the Riverwalk scene leaves time for a reply after the call.
+            const follow=q.called||q.river;
+            if(lines&&(!q.welcome||follow)){
+              const next=nextLine.get(lines)||0;
+              q.promise=lines[next];
+              nextLine.set(lines,(next+1)%lines.length);
+              if(!follow){q.speak=false;q.name=null;}
+            }else if(q.verse&&(!q.name||follow))q.promise=line(profile,role);
+            if(q.name||q.promise)talkAfter=clock+16;
+            if(q.speak&&person)q.listener=person===player?player:(person.id||person);
+          }
         }
       }
-      // A summons or the scripted Riverwalk call waits for the listener.
-      const verseTime=q.sayAt!==undefined?t-q.sayAt:q.called||q.river?beat-4.45:beat+2;
+      const beat=q.dropped?t-q.at:-1;
       const textRight=Math.min(right,camera.x+width-23);
       const caption=FarmPassing.caption(area,clock);
-      const verse=q.promise&&visible&&verseTime>=0&&verseTime<3.6&&!caption;
-      if(verse)q.spoken=true;
+      const canTalk=visible&&(!caption||q.called||q.welcome);
+      const verseTime=beat-(q.name?(q.twice?6.95:5):0);
+      const verse=q.promise&&canTalk&&verseTime>=0&&verseTime<3.6;
       const sky={draw};
-      const first=beat<-.25,again=q.twice&&beat>.42&&beat<2.25;
-      function draw(){
+      const again=q.twice&&beat>2.92&&beat<4.75;
+      if(q.name&&canTalk&&(beat<2.25||again))sky.call=q.who||'player';
+      function draw(drawSeeds){
         d.save();
         if(map){d.beginPath();d.rect(0,0,map.w,map.h);d.clip();}
         d.globalAlpha=(time.night?.86:.95)*(q.fade?Math.min(1,t/.6,(q.end-t)/.6):still?Math.min(1,q.called?1:t/3,(q.end-t)/3):1);
         d.translate(x,y);if(q.leftward)d.scale(-1,1);
         d.drawImage(smoke(still?0:Math.floor(t*7)%48),-64,-20);
         d.restore();
+        drawSeeds?.();
         if(verse)promise(d,p,x,y+18,left,textRight,q.promise);
         if(!sky.call)return;
-        const half=again?26:23,bx=clamp(x,left+half+1,textRight-half-1);
-        const by=y+(height<220?1:19);
+        const short=q.name==='Abe.'&&!again,half=short?14:again?26:23;
+        const bx=clamp(x,left+half+1,textRight-half-1),by=y-11;
         bubble(p.rect,bx,by,half);
-        words(p.rect,bx-(again?21:19),by+4,again?'ABRAHAM.':'Abraham.');
+        words(p.rect,bx-(short?8:again?21:19),by+4,again?'ABRAHAM.':q.name);
       }
-      if(!person||!q.speak||beat< -2.5||beat>4.5||(!q.called&&caption))return sky;
-      const listener=person===player?player:(person.id||person);
-      if(first||again){
-        if(visible){q.listener=listener;q.place=area;sky.call=q.who;}
-        return sky;
-      }
-      if(q.place!==area||q.listener!==listener)return sky;
-      const elapsed=beat-(q.twice?2.5:.06);
+      if(!q.listener||!person||q.listener!==(person===player?player:(person.id||person)))return sky;
+      const elapsed=beat-(q.twice?5:q.name?2.56:3.6);
       if(elapsed<0||elapsed>1.86||person.y<top+57)return sky;
       q.facing??=x<person.x?'left':'right';
       sky.prayer={target:person,face:q.facing,phase:still?.38:elapsed/1.86,until:clock+1.86-elapsed};
@@ -135350,7 +136705,7 @@ window.FarmGame=(()=>{
   const art=()=>window.FarmArt;
   const weather=FarmWeather.create();
   let prayer=null;
-  let seedBags=[];
+  let seedBags=[],nextSeed;
   let ui,cfg,model,camera={x:0,y:0},player={x:0,y:129,face:'down',walking:false,stride:0},scene='outside',houseId=null;
   let playing=false,paused=false,last=0,frameRequest=0,clock=0,moving=false,lastPaint=0;
   let route=[],destination=null,replanAt=0,failedPlans=0,lastHint='',statusMessage='',statusUntil=0,gateUntil=0,previousWorld='';
@@ -136677,16 +138032,17 @@ window.FarmGame=(()=>{
       if(clear){x=spot.x;y=spot.y;break;}
     }
     if(seedBags.length>=3)seedBags.shift();
-    seedBags.push({kind:'seeds',id:'cloud-seeds:'+clock,label:count+' seeds',sx,sy,x,y,count,
+    const packet=FarmYard.seedPacket(count,seedBags.length?nextSeed:undefined);
+    nextSeed=packet.next;
+    seedBags.push({kind:'seeds',id:'cloud-seeds:'+clock,label:count+' seeds · '+packet.label,packet,sx,sy,x,y,count,
       place:sharedPlace(),house:houseId,day:sharedDay(),lands:clock+.85,hitbox:{x:x-12,y:y-23,w:24,h:26}});
     return true;
   }
   function pickSeeds(bag){
     if(!seedBags.includes(bag)||clock<bag.lands||bag.retry>clock||!reachable(player,bag))return;
-    const varieties=FarmYard.seedLabel(bag.count);
-    if(!FarmYard.addSeeds(bag.count)){bag.retry=clock+3;return;}
+    if(!FarmYard.addSeeds(bag.count,bag.packet.offset)){bag.retry=clock+3;return;}
     seedBags.splice(seedBags.indexOf(bag),1);
-    note('+'+bag.count+' seeds · '+varieties,4);
+    note('+'+bag.count+' seeds · '+bag.packet.label,4);
   }
   function targets(){
     const people=visibleActors();
@@ -137054,7 +138410,10 @@ window.FarmGame=(()=>{
     if(!model)return;
     if(map){
       camera.x=width>=map.w?(map.w-width)/2:clamp(player.x-width*.5,0,map.w-width);
-      camera.y=height>=map.h?(map.h-height)/2:clamp(player.y-height*.56,0,map.h-height);
+      // In short landscape view the shoulder buttons cover both verges.
+      // Keep the player and the east/west road signs above the controls.
+      const anchor=height*.56-(area==='crossroads'?toolInset*.5:0);
+      camera.y=height>=map.h?(map.h-height)/2:clamp(player.y-anchor,0,map.h-height);
     }else if(scene==='outside'){
       const left=bounds.x-30,right=bounds.x+bounds.w+31;
       camera.x=width>=right-left?(left+right-width)/2:clamp(player.x-width*.50,left,right-width);
@@ -137825,9 +139184,12 @@ window.FarmGame=(()=>{
       }
     }
     if(squareMile)FarmClimate.paint(p,area,time,clock,player,camera,width,height);
-    // Roofs and rain must not hide the cloud's words.
-    sky?.draw();
-    for(const bag of seedBags)FarmHands.seedBag(d,p,bag,clock);
+    // Seeds fall in front of the cloud but behind its lettering.
+    function drawSeeds(){
+      for(const bag of seedBags)FarmHands.seedBag(d,p,bag,clock);
+    }
+    if(sky)sky.draw(drawSeeds);
+    else drawSeeds();
     const clue=map&&FarmDay.clue();
     if(clue){
       const target=map.targets.find(t=>t.id===clue.id);
@@ -138737,6 +140099,7 @@ window.FarmOverworld=(()=>{
       make('food-downtown','Downtown','street','Downtown Wilmington · Market Street','North Carolina Cotton Exchange Thalian Hall theatre books'),
       make('food-riverwalk','Riverwalk','port','Riverwalk · Battleship North Carolina','Wilmington Downtown Cape Fear river walk cruise BB-55 ship museum binoculars'),
       make('food-pine-valley','Pine Valley','library','Pine Valley Library','Wilmington New Hanover County public library South College Road books storytime the Nest'),
+      make('teeter','Harris Teeter','market','Harris Teeter · Long Leaf Mall','Wilmington produce supermarket grocery store food bakery South College Road Starbucks groceries'),
       make('food-row','Food','diner','Food · Three signs, one name','wilmington sweet tea burgers restaurants'),
       make('food-star','Food ★','diner','Food · Yellow star','sweet tea six dollar burger star restaurant wilmington'),
       make('food-fries','Food · Fries','diner','Food · Golden fries','sweet tea fries red yellow restaurant wilmington'),
@@ -154715,16 +156078,57 @@ window.FarmHands=(()=>{
     grip(p,x,y,handX,handY,look);
   }
   const still=matchMedia('(prefers-reduced-motion: reduce)');
+  // Distinct silhouettes remain legible without the colour cues. Build each
+  // sprite once at map resolution, including the dark edge and a glint.
+  const seedArt={
+    carrot:['#b64422','#ff9232','#ffdc70',
+      '     ##  ','   ##33# ','  #2322# ',' #3221#  ','  #212#  ',' #321#   ',' #21#    ','#11#     ',' ##      '],
+    wild:['#673a90','#c17dee','#ffe597',
+      '   ##    ','  #22#   ','##232### ','#222322# ',' #2332#  ',' #2122#  ','#21##21# ',' ##  ##  '],
+    sunflower:['#34334b','#736483','#fff2b4',
+      '   ##    ','  #33#   ',' #3213#  ',' #3123#  ','#321123# ','#321123# ','#231132# ',' #2122#  ','  ####   '],
+    bean:['#387049','#9fd94d','#f7ffab',
+      '    #### ','  ##3332#',' #332222#','#322111# ','#3223##  ','#2222#   ',' #221#   ','  ###    '],
+    pumpkin:['#b56a33','#ffcf65','#fffcce',
+      '    #    ','   #3#   ','  #332#  ',' #32332# ','#3233323#','#3233323#','#3222223#',' #31113# ','  #####  '],
+    turnip:['#692953','#da69a3','#ffd5ef',
+      '  ####  ',' #3322# ','#332222#','#322222#','#222221#','#221111#',' #1111# ','  ####  '],
+    tomato:['#a72634','#fa5140','#ffdfa3',
+      '     ### ','  ###32# ',' #33222# ','#32232#  ','#22221#  ','#2111#   ',' ####    ']
+  };
+  const seedSprites={};
+  function seedSprite(kind){
+    if(seedSprites[kind])return seedSprites[kind];
+    const [shade,body,light,...rows]=seedArt[kind],colors={'#':'#27192f',1:shade,2:body,3:light};
+    const c=document.createElement('canvas');c.width=c.height=9;
+    const d=c.getContext('2d');
+    rows.forEach((row,y)=>[...row].forEach((v,x)=>{
+      if(colors[v]){d.fillStyle=colors[v];d.fillRect(x,y,1,1);}
+    }));
+    return seedSprites[kind]=c;
+  }
+  const handful=[[0,-15],[-5,-6],[5,-6]];
+  const heap=[[-4,-19],[5,-19],[-8,-12],[0,-12],[8,-12],[-4,-5],[5,-5]];
   function seedBag(d,p,bag,clock){
-    const t=still.matches?1:Math.min(1,1+(clock-bag.lands)/.85);
-    const x=Math.round(bag.sx+(bag.x-bag.sx)*t);
-    const y=Math.round(bag.sy+(bag.y-bag.sy)*t*t-8*Math.sin(t*Math.PI));
-    p.ellipse(bag.x,bag.y,8,2,'#34243591');
-    d.drawImage(icon('seeds'),x-12,y-22);
-    const glow=still.matches?1:Math.floor(clock*3)%2;
+    const t=still.matches?1:Math.max(0,Math.min(1,1+(clock-bag.lands)/.85));
+    const {kinds}=bag.packet,spots=kinds.length===3?handful:heap;
+    p.ellipse(bag.x,bag.y,10,2,'#34243591');
+    // All twelve city seeds fall. Like kinds settle together into one
+    // tappable pile. Stagger the launch, keeping the original landing time.
+    for(let i=0;i<(t===1?kinds.length:bag.count);i++){
+      const k=i%kinds.length,[dx,dy]=spots[k],lag=(i%3)*.065;
+      const u=Math.max(0,(t-lag)/(1-lag)),arc=Math.sin(u*Math.PI);
+      if(!u&&lag)continue;
+      const fan=bag.count===3?[0,-12,12][i]:(i%6-2.5)*10;
+      const x=bag.sx+(bag.x+dx-bag.sx)*u+fan*arc;
+      const y=bag.sy+(bag.y+dy-bag.sy)*u*u+(i>=6?12:i%3*2)*arc;
+      d.drawImage(seedSprite(kinds[k]),Math.round(x)-4,Math.round(y)-4);
+    }
+    if(t<1)return;
+    const glint=still.matches||Math.floor(clock*3)%2;
     for(const side of [-1,1]){
-      const xx=x+side*10,yy=y-15+side*(glow?4:-4);
-      p.rect(xx-2,yy,5,1,'#ffce5f');p.rect(xx,yy-2,1,5,'#ffffcd');
+      const x=bag.x+side*10,y=bag.y-17+side*(glint?3:-3);
+      p.rect(x-2,y,5,1,'#ffce5f');p.rect(x,y-2,1,5,'#ffffcd');
     }
   }
   return {start,advance,draw,lean,physical,seedBag,get busy(){return !!motion;},get side(){return motion?.side||0;},cancel(){motion=null;}};
@@ -155465,7 +156869,7 @@ window.FarmYard=(()=>{
     glasses:['They Live glasses','G · Show automated characters · Tap again to take off'],pack:['Backpack','Supplies and rest']
   };
   const crops={turnip:'Turnip',sunflower:'Sunflower',bean:'Bean',carrot:'Carrot',wild:'Wildflowers',pumpkin:'Pumpkin',tomato:'Tomato'};
-  // Advance on pickup, independent of the weather's flight and dialogue rolls.
+  // Keep the crop rotation independent of weather and dialogue rolls.
   const mix=['carrot','wild','sunflower','bean','pumpkin','turnip','tomato'];
   const original=['turnip','sunflower','bean'];
   const seedName=k=>k==='wild'?'Wild seeds':crops[k]+' seeds';
@@ -155625,11 +157029,11 @@ window.FarmYard=(()=>{
   }
   function eat(key){
     const q=read();if(!(q.stuff[key]>0))return pack();
-    q.stuff[key]--;q.energy=Math.min(full,q.energy+(key==='coffee'?3:5));
+    q.stuff[key]--;q.energy=Math.min(full,q.energy+(key==='coffee'?3:key==='smoked'?6:key==='soup'?9:5));
     if(FarmLife.merge({yard:q})){update();pack();}
   }
   function snack(food){
-    if(FarmLife.visiting||!Object.values(FarmLondon.snacks).includes(food))return;
+    if(FarmLife.visiting||![...Object.values(FarmLondon.snacks),...Object.values(window.FarmTeeter?.snacks||{}),...(window.FarmKeepsakes?.meals||[])].includes(food))return;
     const before=state.farm,bag=before?.pantry;
     if(!bag)return;
     // Finish an open packet before starting another. Splitting in place
@@ -155660,15 +157064,19 @@ window.FarmYard=(()=>{
       '<div class="yard-counts">'+cells+'</div>'+(packets.length?fine(packets.join(' · ')):'')+
       fine(FarmIV.keys(FarmDay.time()).map(k=>'Key · '+k).join('   '))+
       fine(visual({id:'bench:94:130',resource:'bench'}).built?'There’s room for two on the bench.':'A bench for two takes 4 wood and 2 stone. Look for the boards by the house.'),[
+      !FarmLife.visiting&&['Make, cook or sell',FarmKeepsakes.workshop,'workbench','$'+(state.farm?.coins??1000)+' in game money'],
+      !FarmLife.visiting&&['Things worth keeping',FarmKeepsakes.cabinet,'collection',FarmKeepsakes.collection().size+' collected'],
       FarmPage.group('Take a break',[
+        q.stuff.smoked>0&&['Eat smoked fish',()=>eat('smoked'),'smoked','+6 energy'],
+        q.stuff.soup>0&&['Eat garden soup',()=>eat('soup'),'soup','+9 energy'],
         q.stuff.coffee>0&&['Drink coffee',()=>eat('coffee'),'drink','+3 energy'],
         q.stuff.pastry>0&&['Eat a pastry',()=>eat('pastry'),'pastry','+5 energy'],
-        q.energy<full&&['Take a breather',rest,'rest']]),['How to tend the yard',help,'help'],['Save / load game',()=>FarmSave.menu(),'save']],'yard');
+        q.energy<full&&['Take a breather',rest,'rest']]),FarmPage.group('Help and saves',[['How to tend the yard',help,'help'],['Save / load game',()=>FarmSave.menu(),'save']])],'yard');
     root.querySelector('.yard-counts').before(FarmKit.purchases(pack));
   }
   function help(){
     scene('Outside the house','Tap a tool, then tap where you want to use it. Or switch tools with ZL and ZR, face your target and press Y or C. Tap the phone anytime to open it.',[
-      ['Plant something',()=>scene('A handful of seeds','Walk over a packet dropped by YHWH. Each packet mixes several kinds of seeds. Pick a seed at an empty bed, then water once. Sprouts take 15 seconds. Harvest with the sickle after a minute. Refill at the well or pond.',[['Back',help],away]),'plant'],
+      ['Plant something',()=>scene('A handful of seeds','Walk over a packet dropped by YHWH. The shape tells you what’s inside. Pick a seed at an empty bed, then water once. Sprouts take 15 seconds. Harvest with the sickle after a minute. Refill at the well or pond.',[['Back',help],away]),'plant'],
       ['Gather or fish',()=>scene('What you can keep','Use the axe on a tree, the pickaxe on stone, or the sickle on long grass. Cast at the pond and pull when the float dips. You can always stop for a rest.',[['Back',help],away]),'gather'],
       ['Back to the bag',pack,'pack']],'yard');
   }
@@ -155684,16 +157092,23 @@ window.FarmYard=(()=>{
     return true;
   }
   function supply(q,k,n){q.stuff[k]=(q.stuff[k]||0)+n;}
-  function addSeeds(count){
+  // A falling packet is a preview, not a save. Carry its starting variety
+  // through to collection, even if the player picks up a later packet first.
+  function seedPacket(count,offset=read().seedOffset||0){
+    const kinds=Array.from({length:Math.min(count,mix.length)},(_,i)=>mix[(offset+i)%mix.length]);
+    return {kinds,offset,next:(offset+count)%mix.length,label:kinds.map(k=>crops[k]).join(' · ')};
+  }
+  function addSeeds(count,offset){
     if(FarmLife.visiting||!Number.isSafeInteger(count)||count<=0)return false;
     const q=read();
     if(!Number.isSafeInteger(q.stuff.seeds+count))return false;
-    const offset=(q.seedOffset||0)%mix.length;
-    for(let i=0;i<mix.length;i++){
-      const key=mix[(offset+i)%mix.length],n=Math.floor(count/mix.length)+(i<count%mix.length?1:0);
-      if(n)q.seedKinds[key]=(q.seedKinds[key]||0)+n;
-    }
-    q.seedOffset=(offset+count)%mix.length;
+    const start=q.seedOffset||0;
+    const {kinds}=seedPacket(count,offset??start);
+    kinds.forEach((key,i)=>{
+      const n=Math.floor(count/mix.length)+(i<count%mix.length?1:0);
+      q.seedKinds[key]=(q.seedKinds[key]||0)+n;
+    });
+    q.seedOffset=(start+count)%mix.length;
     supply(q,'seeds',count);
     if(!FarmLife.merge({yard:q}))return false;
     update();return true;
@@ -155731,7 +157146,7 @@ window.FarmYard=(()=>{
         if(selected==='line')return cast();
         return refill();
       case 'soil':
-        if(v.stage==='bare'&&!q.stuff.seeds)return scene('Out of seeds','Call the black cloud. Walk over the bag it drops, or tap the bag.',[
+        if(v.stage==='bare'&&!q.stuff.seeds)return scene('Out of seeds','Call the black cloud. Walk over a falling seed or tap it to collect it.',[
           ['Call YHWH',()=>{closeModal();FarmGame.summonYahweh();},'summon'],
           away],'yard');
         if(v.stage==='bare')return scene('A little patch of earth',q.stuff.seeds+(q.stuff.seeds===1?' seed':' seeds')+' · What would grow here?',
@@ -155802,13 +157217,250 @@ window.FarmYard=(()=>{
       }
     }
   }
-  return {mount,pour,use,hud,preference,refresh,visual,pack,snack,cycle,needs,action,choose,addSeeds,
-    seedLabel(count){
-      const offset=read().seedOffset||0;
-      return Array.from({length:Math.min(count,mix.length)},(_,i)=>crops[mix[(offset+i)%mix.length]]).join(' · ');
-    },
+  return {read,mount,pour,use,hud,preference,refresh,visual,pack,snack,cycle,needs,action,choose,addSeeds,
+    seedPacket,seedLabel:count=>seedPacket(count).label,
     get selected(){return selected;},get glasses(){return glasses&&!FarmLife.visiting;}};
 })();
+
+;
+/* farm-cabinet.js */
+/* The object is tied to the event, including in older stories. A score can
+   improve without producing a second copy of somebody's letter. */
+'use strict';
+Object.assign(FarmKeepsakes,(()=>{
+  const {get,show,scene,text,fine,group,today,canvas}=FarmPage;
+  const exhibits={
+    'foosball-five':['The fifth bead','bead'],'riverwalk-float':['Striped fishing float','float'],
+    'mill-paddle':['Waterworn paddle sliver','stick'],'wharf-sketch':['Folded harbor sketch','print'],
+    'briar-bank':['Receipt for a steak','ticket'],'briar-ribbon':['Petie’s blue ribbon','ribbon'],
+    'briar-sitting':['The family sitting','print'],'briar-grown':['Luna’s thumbprint','print'],
+    'coast-tape':['Glove box cassette','tape'],'coast-later':['Two addresses on a napkin','print'],
+    'coast-mail':['Last envelope on the coast','letter'],'coast-all':['Eight postmarks','ticket'],
+    'ferry-night':['Night crossing ticket','ticket'],'ferry-luna':['A page with two signatures','letter'],
+    'san-diego-stamps':['Luna’s zoo stamp book','book'],'asia-jianzi':['Feathered shuttlecock','float'],
+    yuanyang:['Terrace stone','stone'],'school-first':['First day’s roll','letter'],
+    'lot-open':['Ticket office key','key'],'lot-every':['Punched conductor’s card','ticket'],
+    'lot-year':['A year of Saturdays','book'],'hill-chisel':['Engraved chip','stone'],
+    'hill-unasked':['Returned parcel','letter'],'river-shards':['Fragment of the old wall','stone'],
+    'river-twelve':['The two calendars','book'],'river-trade':['Market basket','basket'],
+    'measure-roof':['Bathhouse bell','bell'],'measure-loan':['Returned experiment','letter'],
+    'paw-first':['Jing’s first reel','tape'],'paw-lid':['Orange thread','ribbon'],
+    'paw-splice':['Two orders of the same film','tape'],'paw-camera':['Empty room print','print'],
+    'fold-answer':['A reply from under the chair','letter'],'fold-both-skies':['Double exposure','print'],
+    'all-thursday':['Dining car ticket','ticket'],'nhs-coins':['Nellie’s penny','bead']
+  };
+  function keep(id,title,caption){
+    if(FarmLife.visiting||!id||!title)return false;
+    const box=get('finds',{});
+    if(Object.hasOwn(box,id))return false;
+    const saved=FarmLife.merge({finds:{...box,[id]:{title,caption,day:today()}}});
+    if(saved)toast('Kept · '+title);
+    return saved;
+  }
+  function collection(){
+    const entries=new Map();
+    for(const [id,m] of Object.entries(get('finds',{}))){
+      if(m&&typeof m.title==='string'&&typeof m.caption==='string')
+        entries.set(id,{...m,id,kind:id.startsWith('briar-plate:')?'plate':'print'});
+    }
+    for(const x of get('journal',[])){
+      if(!x||!Object.hasOwn(exhibits,x.id)||typeof x.caption!=='string')continue;
+      const [title,kind]=exhibits[x.id];
+      entries.set(x.id,{...x,title,kind});
+    }
+    for(const key of FarmBriar.plates()){
+      const id='briar-plate:'+key,q=FarmBriar.room(key);
+      if(!q||entries.has(id))continue;
+      entries.set(id,{id,title:q.title+' · Glass negative',caption:q.mark+'.',kind:'plate'});
+    }
+    return entries;
+  }
+  const rack=()=>get('display',[]), built=()=>Array.isArray(get('display',null));
+  const back=['Back to the backpack',()=>FarmYard.pack(),'pack'];
+  function sketch(c,objects,stands){
+    const {r,e,line,box,f}=FarmPlacesArt.kit(c),ink='#382737',red='#d65d43',paper='#fff4cb',gold='#ffbf50',sky='#64bfc3';
+    if(c.height>44){
+      const color=get('bouquet','').includes('tulip')?'#ff94aa':get('bouquet','').includes('orchid')?'#cb94f0':gold;
+      for(const u of [-7,0,7]){line(80,15,80+u,u?8:5,'#609d46',2);e(80+u,u?8:5,4,4,color);e(80+u,u?8:5,1,1,ink);}
+      box(75,11,11,8,sky,ink,paper);r(74,11,13,2,sky);c.getContext('2d').translate(0,18);
+    }
+    box(0,1,160,42,'#99522f',ink,'#f4bd77');
+    for(let i=0;i<5;i++){
+      const x=18+i*31,m=objects[i];
+      box(x-14,6,29,31,m?'#452d36':'#674137','#703324');
+      r(x-13,34,27,2,'#bc7140');r(x-13,36,27,1,'#ffcb7e');
+      if(!m){if(!stands)r(x-4,20,8,1,'#a1754f');continue;}
+      e(x,32,10,2,ink);
+      switch(m.kind){
+        case 'ticket':case 'letter':
+          box(x-11,13,22,17,paper,ink,gold);
+          if(m.kind==='ticket'){
+            for(let u=-8;u<10;u+=4)r(x+u,16,2,2,'#994842');
+            for(let v of [-11,8])e(x+v,21,2,2,'#452d36');
+            r(x-6,22,12,2,'#bb6a43');r(x-5,26,9,1,ink);
+          }else{
+            line(x-10,14,x,23,'#b4744e');line(x+9,14,x,23,'#b4744e');e(x,23,3,3,red);
+          }break;
+        case 'float':r(x-1,10,2,22,paper);e(x,20,5,8,red);r(x-5,18,11,4,paper);break;
+        case 'tape':box(x-12,14,24,16,'#1e2936',gold);r(x-10,16,20,8,sky);
+          for(let u of [-6,6]){e(x+u,20,3,3,ink);r(x+u,19,1,2,paper);}r(x-6,27,12,1,paper);break;
+        case 'stick':line(x-8,28,x+7,11,'#b16a3a',4);line(x-7,28,x+7,12,gold);break;
+        case 'bell':e(x,14,5,4,gold);box(x-7,15,15,12,gold);r(x-9,26,19,2,paper);e(x,30,2,2,gold);break;
+        case 'basket':e(x,19,9,8,gold);e(x,19,7,6,'#452d36');box(x-10,19,21,11,'#c88148');r(x-9,20,19,3,gold);break;
+        case 'key':e(x-6,15,5,5,gold);e(x-6,15,2,2,ink);line(x-3,18,x+8,29,gold,3);line(x+5,27,x+2,30,gold,2);break;
+        case 'ribbon':for(const u of [-1,1])line(x,21,x+6*u,30,'#4e88db',3);
+          e(x,17,8,8,'#5688df');e(x,17,5,5,gold);r(x-2,15,4,2,paper);break;
+        case 'bead':case 'stone':
+          e(x,23,9,8,m.kind==='stone'?'#98a7aa':m.caption.includes('blue')?'#5274b5':red);
+          e(x-3,20,3,2,paper);if(m.kind==='bead')e(x,24,3,3,ink);break;
+        case 'book':box(x-8,10,17,22,red);r(x-5,10,1,21,gold);r(x-2,14,9,3,paper);r(x-5,28,13,2,paper);break;
+        default:{
+          const neg=m.kind==='plate';
+          box(x-10,10,21,22,neg?sky:paper);r(x-8,12,17,15,neg?ink:sky);
+          e(x+4,16,2,2,neg?'#df8375':gold);f([[x-8,26],[x,17],[x+8,26]],neg?paper:'#58834d');
+          if(m.id.startsWith('dog-photo:')){e(x,21,5,5,paper);e(x-4,20,2,4,ink);e(x+4,20,2,4,ink);r(x-1,22,2,2,ink);}
+        }
+      }
+    }
+  }
+  function cabinet(){
+    const objects=collection(),visible=rack().map(id=>objects.get(id)).filter(Boolean);
+    const rows=[...objects.values()].map(m=>[m.title,()=>inspect(m),'object-'+m.id,m.day]);
+    const head=built()?'Your cabinet · '+visible.length+' of 5 on display':'Your first five finds';
+    const root=show('Things worth keeping',canvas(160,get('bouquet','')?62:44,head)+(get('bouquet','')?fine('In the vase · '+get('bouquet','')):'')+fine(head+' · '+objects.size+' collected')+
+      text(!objects.size?'Turn over a dog’s photograph in Grandma’s pasture, or untangle the line on Wilmington’s Riverwalk.':
+        built()?'Choose an object to read its story or change the display.':'The bag keeps every find. Build a cabinet to choose what goes on the shelf.'),[
+      rows.length>0&&group('Look through the collection',rows),
+      visible.length>0&&group('On display',visible.map(m=>[m.title,()=>inspect(m),'shelf-'+m.id])),
+      !built()&&['Build a cabinet',()=>FarmKeepsakes.plan('cabinet'),'build-case','3 wood · 1 grass'],back],'yard');
+    sketch(root.querySelector('canvas'),built()?visible:[...objects.values()].slice(0,5),built());
+  }
+  function inspect(m){
+    const pinned=rack().includes(m.id),dog=m.id.startsWith('dog-photo:')&&m.id.slice(10);
+    const move=()=>{
+      const old=rack(),out=old.includes(m.id)?old.filter(i=>i!==m.id):[...old,m.id];
+      if(out.length>5)return toast('Take one thing down first.');
+      if(FarmLife.merge({display:out}))cabinet();
+    };
+    show(m.title,text(m.caption)+fine(m.day||'An earlier find'),[
+      dog&&FarmBriar.hasPhoto(dog)&&['Open the photograph',()=>FarmBriar.photograph(dog,()=>inspect(m),false,'Back to my collection'),'photo'],
+      built()&&(pinned||rack().length<5)&&[pinned?'Take off the shelf':'Put on the shelf',move,'display'],
+      ['Back to the collection',cabinet,'collection']],'yard');
+  }
+  return {keep,collection,cabinet};
+})());
+
+;
+/* farm-workbench.js */
+/* A shared purse for the existing shops and the roadside stand. The family
+   owns the shopping bag. The active character owns the tools and harvest. */
+'use strict';
+Object.assign(FarmKeepsakes,(()=>{
+  const {get,show,scene,fine,text,group}=FarmPage;
+  const cash=()=>state.farm?.coins??1000;
+  const pantry=()=>state.farm?.pantry||[];
+  const names={wood:'Wood',stone:'Stone',grass:'Grass',fish:'Fish',turnip:'Turnip',sunflower:'Sunflower',
+    bean:'Bean',carrot:'Carrot',wild:'Wildflowers',pumpkin:'Pumpkin',tomato:'Tomato',
+    firewood:'Firewood',smoked:'Smoked fish',soup:'Garden soup',bunch:'Field bouquet'};
+  const prices={wood:2,grass:1,fish:5,turnip:4,sunflower:5,bean:3,carrot:4,wild:2,pumpkin:8,tomato:4,
+    firewood:7,smoked:15,soup:20,bunch:12};
+  const back=['Back to the backpack',()=>FarmYard.pack(),'pack'];
+  function buy(items,price){
+    if(FarmLife.visiting||!Array.isArray(items)||!items.length||!Number.isSafeInteger(price)||price<1)return false;
+    if(pantry().length+items.length>100){toast('The family bag holds 100 items. Put something back first.');return false;}
+    if(cash()<price){toast('You need $'+(price-cash())+' more.');return false;}
+    return FarmOutings.persist(f=>{f.coins=(f.coins??1000)-price;f.pantry=[...(f.pantry||[]),...items];});
+  }
+  // Use the same two-store rollback as eating an item out of the family bag.
+  function change(q,patch={},family=null){
+    const before=state.farm;
+    if(FarmLife.visiting||family&&!FarmOutings.persist(family))return false;
+    if(!FarmLife.merge({yard:q,...patch})){
+      if(family){state.farm=before;save();}
+      return false;
+    }
+    FarmYard.refresh();return true;
+  }
+  function count(q,k){
+    return Object.hasOwn(names,k)?q.stuff[k]||0:pantry().filter(i=>i===k).length;
+  }
+  const label=id=>names[id]||id;
+  const recipes={
+    cabinet:['Build a cabinet',{wood:3,grass:1},'Twist the grass into cord. Lash three planks together for a shelf that holds five finds.'],
+    firewood:['Bundle firewood',{wood:2,grass:1},'Tie the split logs together. Use a bundle to cook or sell it for $7.'],
+    smoked:['Smoke a fish',{fish:1,firewood:1},'Wrap it for the trail. Eat it for 6 energy or sell it for $15.'],
+    soup:['Make garden soup',{turnip:1,carrot:1,bean:1,firewood:1},'One pot of soup restores 9 energy or sells for $20.'],
+    bunch:['Tie a field bouquet',{wild:1,sunflower:1,grass:1},'Put the flowers on the shelf or sell them for $12.'],
+    rice:['Fry rice and eggs',{'Long grain rice':1,'Dozen eggs':1,'Frozen peas':1},'Pack three portions of egg fried rice for the family.'],
+    steak:['Cook steak and eggs',{'Sirloin steaks':1,'Dozen eggs':1},'Make two plates of steak and eggs.'],
+    pasta:['Make sausage spaghetti',{'Dry spaghetti':1,'Breakfast sausage':1},'Set aside two portions for later.']
+  };
+  const meals={rice:{item:'Egg fried rice',energy:6,count:3},steak:{item:'Steak and eggs',energy:9,count:2},
+    pasta:{item:'Sausage spaghetti',energy:6,count:2}};
+  const flowers=['Sunflower bouquet','Pink tulips','Potted orchid'];
+  function plan(id){
+    const [name,need,info]=recipes[id],q=FarmYard.read(),entries=Object.entries(need);
+    const enough=entries.every(([k,n])=>count(q,k)>=n),made=id==='cabinet'&&get('display',null)!==null;
+    const list=entries.map(([k,n])=>label(k)+' · '+count(q,k)+' / '+n).join('   ');
+    function craft(){
+      const yard=FarmYard.read(),bag=pantry().slice(),meal=meals[id];
+      if(FarmLife.visiting||id==='cabinet'&&get('display',null)!==null)return;
+      for(const [k,n] of entries){
+        if(count(yard,k)<n)return plan(id);
+        if(Object.hasOwn(names,k))yard.stuff[k]-=n;
+        else for(let i=0;i<n;i++)bag.splice(bag.indexOf(k),1);
+      }
+      if(meal){
+        bag.push(...Array(meal.count).fill(meal.item));
+        if(bag.length>100)return toast('Make some room in the family bag first.');
+      }else if(id!=='cabinet')yard.stuff[id]=(yard.stuff[id]||0)+1;
+      if(!change(yard,id==='cabinet'?{display:[]}: {},meal?f=>{f.pantry=bag;}:null))return;
+      if(id==='cabinet')return FarmKeepsakes.cabinet();
+      workshop((meal?meal.count+' × '+meal.item:label(id))+' went into the bag.');
+    }
+    show(name,text(info)+fine(list)+(enough||made?'':fine(meals[id]?'Shop for the missing ingredients at Harris Teeter in Wilmington.':'Gather the missing supplies in the yard.')),[
+      made?['Arrange the shelf',FarmKeepsakes.cabinet,'collection']:enough&&[name,craft,'make'],
+      ['Back to the workbench',()=>workshop(),'bench']],'yard');
+  }
+  function sell(k){
+    const n=count(FarmYard.read(),k),each=prices[k];
+    const offer=amount=>['Sell '+amount+' · $'+amount*each,()=>{
+      const q=FarmYard.read();
+      if(!amount||amount>count(q,k)||cash()+amount*each>1000000)return toast('Check the bag and balance first.');
+      q.stuff[k]-=amount;
+      if(change(q,{},f=>{f.coins=(f.coins??1000)+each*amount;}))market('Sold '+amount+' × '+label(k)+' for $'+each*amount+'.');
+    },'sell-'+amount];
+    scene('Roadside stand',label(k)+' × '+n+' · $'+each+' each. You have $'+cash()+'.',[
+      n>0&&offer(1),n>1&&offer(n),['Keep it',()=>market(),'back']],'yard');
+  }
+  function market(note){
+    const q=FarmYard.read(),stock=Object.keys(prices).filter(k=>count(q,k)>0);
+    show('Roadside stand',text(note||'Put a little of the harvest out by the road.')+fine('$'+cash()+' in game money')+
+      (stock.length?'':fine('Bring wood, cut grass, a fish or a crop from the yard.')),[stock.length>0&&
+        group('Offer something',stock.map(k=>[label(k)+' × '+count(q,k),()=>sell(k),'offer-'+k,'$'+prices[k]+' each'])),
+      ['Back to the workbench',()=>workshop(),'bench'],back],'yard');
+  }
+  function setFlowers(k){
+    const q=FarmYard.read();
+    if(!count(q,k))return workshop();
+    if(k==='bunch')q.stuff.bunch--;
+    const bouquet=label(k);
+    if(change(q,{bouquet},k==='bunch'?null:f=>f.pantry.splice(f.pantry.indexOf(k),1)))FarmKeepsakes.cabinet();
+  }
+  function workshop(note){
+    if(FarmLife.visiting)return;
+    const q=FarmYard.read(),row=k=>[recipes[k][0],()=>plan(k),'recipe-'+k,
+      Object.entries(recipes[k][1]).map(([key,n])=>n+' '+label(key)).join(' · ')];
+    const stems=['bunch',...flowers].filter(k=>count(q,k)>0&&label(k)!==get('bouquet',''));
+    const qty=['firewood','smoked','soup','bunch'].filter(k=>count(q,k)).map(k=>label(k)+' × '+count(q,k));
+    show('Work with the harvest',text(note||'The roadside stand pays in the same money you spend in town.')+
+      fine('$'+cash()+'   ·   '+['wood','grass','fish'].map(k=>label(k)+' × '+count(q,k)).concat(qty).join('   ·   ')),[
+      group('Make something',[!get('display',null)&&row('cabinet'),row('firewood'),row('bunch'),...stems.map(k=>['Display '+label(k),()=>setFlowers(k),'flowers-'+k,'Use one to refresh the vase.'])]),
+      group('Cook a meal',['smoked','soup','rice','steak','pasta'].map(row)),
+      ['Sell at the roadside stand',()=>market(),'stand'],back],'yard');
+  }
+  return {workshop,market,buy,plan,meals:Object.values(meals).map(({item,energy})=>({item,energy,art:'bowl'}))};
+})());
 
 ;
 /* farm-save.js */
@@ -157151,7 +158803,7 @@ window.FarmKit=(()=>{
   function purchases(refresh){
     const bag=state.farm?.pantry;
     if(!bag?.length||FarmLife.visiting)return document.createDocumentFragment();
-    const snacks=Object.values(FarmLondon.snacks),stacks=new Map();
+    const snacks=[...Object.values(FarmLondon.snacks),...Object.values(window.FarmTeeter?.snacks||{}),...(window.FarmKeepsakes?.meals||[])],stacks=new Map();
     for(const item of bag.slice().reverse()){
       const food=snacks.find(s=>s.item===item||s.single===item);
       const name=food?.single||item;
@@ -157215,7 +158867,7 @@ window.FarmKit=(()=>{
     }
     if(!FarmLife.visiting){
       const actions=el('div','kit-actions');
-      actions.append(action('Backpack',()=>FarmYard.pack(),'pack','bag'),action('Save / load',()=>FarmSave.menu(),'save','journal'));panel.append(actions);
+      actions.append(action('Backpack',()=>FarmYard.pack(),'pack','bag'),action('Collection',()=>FarmKeepsakes.cabinet(),'collection','journal'),action('Save / load',()=>FarmSave.menu(),'save','journal'));panel.append(actions);
     }
   }
   function journal(panel){
@@ -157369,14 +159021,30 @@ window.FarmKit=(()=>{
 window.FarmSpeech=(()=>{
   const dialog=document.getElementById('modal'),content=document.getElementById('modal-content');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const choices='.life-actions > button,.actions > button,.dialogue-exit,.way-back';
+  const choices='.life-actions > button,.actions > button,.away-actions > button,.dialogue-exit,.way-back';
   const controls='input,textarea,select,canvas,summary,a,video,audio,[contenteditable],[data-instrument],[role="application"]';
   const unread='farm-unread';
-  let root,current,frame;
+  // Keep a short reading history for this session only. Reopening a menu
+  // or a conversation should leave familiar lines visible immediately.
+  const seen=new Set();
+  const segments=Intl.Segmenter&&new Intl.Segmenter(undefined,{granularity:'grapheme'});
+  let root,current,frame,skip;
+  function showSkip(){
+    if(!skip?.isConnected){
+      skip=document.createElement('button');
+      skip.type='button';skip.className='speech-skip';
+      skip.textContent='Show all';
+      skip.setAttribute('aria-label','Show all dialogue now');
+      skip.onclick=()=>finish();
+      content.querySelector('.dialog-head .close')?.before(skip);
+    }
+    skip.disabled=false;
+  }
   function finish(){
     if(!frame)return false;
     cancelAnimationFrame(frame);frame=0;
     CSS.highlights.delete(unread);
+    if(skip)skip.disabled=true;
     return true;
   }
   // A highlight hides only the ink still to come. Layout, accessible names,
@@ -157386,10 +159054,21 @@ window.FarmSpeech=(()=>{
     const speed=window.FarmKit?.option?.('text');
     if(motion.matches||speed==='instant'||!CSS.highlights||!window.Highlight)return;
     const ranges=[],steps=[],pace=speed==='slow'?34:14;
-    const segments=Intl.Segmenter&&new Intl.Segmenter(undefined,{granularity:'grapheme'});
+    // Deliver mail immediately, without caching or animating its contents.
+    const greeting=root.querySelector('#farm-speech-kind');
+    if(greeting&&greeting.textContent!=='Farm greeting')return;
+    const lines=[...root.querySelectorAll(':scope > p:not([role]),.life-speaker p,.farm-speaker p,.calling > p')];
+    // Leave long reading pages and short status notices alone.
+    const size=lines.reduce((n,p)=>n+p.textContent.length,0);
+    if(size>720||size<8)return;
     let at=0;
-    for(const p of root.querySelectorAll(':scope > p:not([role]),.life-speaker p,.farm-speaker p,.calling > p')){
+    for(const p of lines){
       if(!p.getClientRects().length)continue;
+      const key=[speed,dialog.dataset.kind,content.querySelector('#modal-title')?.textContent,p.textContent].join('\n');
+      if(seen.has(key))continue;
+      seen.add(key);
+      if(seen.size>96)seen.delete(seen.values().next().value);
+      if(at)at+=pace*6;
       const walk=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
       for(let node=walk.nextNode();node;node=walk.nextNode()){
         if(!node.data.trim())continue;
@@ -157401,17 +159080,19 @@ window.FarmSpeech=(()=>{
           const ch=part.segment??part;
           end+=ch.length;
           steps.push({at,node,end,range});
-          at+=pace*(/[.!?…]/.test(ch)?5:/[,;:\n]/.test(ch)?3:1);
+          at+=pace*(/[.!?…。！？]/.test(ch)?6:/[,;:，、；：\n]/.test(ch)?3:1);
         }
       }
     }
     if(!steps.length)return;
+    showSkip();
     CSS.highlights.set(unread,new Highlight(...ranges));
+    const rate=Math.max(1,at/(speed==='slow'?8800:3600));
     const start=performance.now();
     let i=0;
     function reveal(){
       if(!root?.isConnected||!dialog.open)return finish();
-      const elapsed=performance.now()-start;
+      const elapsed=(performance.now()-start)*rate;
       while(i<steps.length&&steps[i].at<=elapsed){
         const {range,node,end}=steps[i++];
         range.setStart(node,end);
@@ -157442,7 +159123,12 @@ window.FarmSpeech=(()=>{
     changes.disconnect();finish();select(null);root=null;
     if(!dialog.open)return;
     const panel=content.querySelector('#editor > .little-life')||
-      (dialog.dataset.kind==='farm-talk'&&content.querySelector('#editor'));
+      (dialog.dataset.kind==='farm-talk'&&content.querySelector('#editor'))||
+      (dialog.dataset.kind==='away-visit'&&content.querySelector('#editor > .away-panel'));
+    // Only plain visits use the dialogue controls. Maps, puzzles, custom
+    // layouts and train timetables keep their own keyboard and focus.
+    if(panel?.matches?.('.away-panel')&&(!panel.querySelector(':scope > .away-actions [data-act="close-modal"]')||
+      panel.querySelector(':scope > :not(p,.away-actions)')))return;
     if(!panel||panel.querySelector(controls))return;
     if(panel.matches('.little-life')&&panel.querySelector(':scope > :not(p,.life-note,.life-speaker,.life-actions,.dialogue-exit,.calling)'))return;
     root=panel;
@@ -157478,7 +159164,7 @@ window.FarmSpeech=(()=>{
   document.addEventListener('keydown',e=>{
     if(e.target!==document.body&&!dialog.contains(e.target))return;
     if(!root||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing||e.target.closest(controls))return;
-    if(e.target.matches('.close')&&!current&&e.key==='Enter')return;
+    if(e.target.matches('.speech-skip')||e.target.matches('.close')&&!current&&e.key==='Enter')return;
     const key={ArrowUp:'up',ArrowDown:'down',Enter:'a',a:'a',A:'a'}[e.key];
     if(!key)return;
     if((key==='a'&&e.repeat)||press(key)){e.preventDefault();e.stopPropagation();}
@@ -163965,12 +165651,67 @@ window.FarmWalks=(()=>{
     const a=FarmPlacesArt.kit(canvas);
     return {...artist(c.id)(a,t),canvas,a};
   }
+  // An optional stop along the walk. The player can leave or retry without
+  // losing their route. Only the completed action writes a journal entry.
+  function stop(c,t){
+    const back=['Back to the view',()=>pause(t),'view'];
+    const ask=(title,line,answers)=>FarmPage.scene(title,line,[...answers,back]);
+    const finish=(id,title,line)=>{
+      FarmLife.event(id,line);
+      ask(title,line,[]);
+    };
+    if(c.id==='wilmington'){
+      const line=loose=>ask('Cape Fear Riverwalk',loose?
+        'The loop slips off the piling. The red float is still pinned under the plank. A little wave is coming.':
+        'The fishing line has looped around a piling. Every time the boat rocks, the loop pulls tighter.',
+        loose?[
+          ['Lift as the water rises',()=>finish('riverwalk-float','Free of the dock',
+            'I lifted the line with the tide. The little red float came bobbing out, its white stripe bright as a new tooth.'),'lift'],
+          ['Pull from the bank',()=>line(false),'pull']
+        ]:[
+          ['Reel it in',()=>ask('A tight knot','The line sings like a plucked string. The float barely moves.',
+            [['Let the line go slack',()=>line(true),'slack']]),'reel'],
+          ['Let the line go slack',()=>line(true),'slack']
+        ]);
+      return ['Free the fishing line',()=>line(false),'float'];
+    }
+    if(c.id==='boone'){
+      const listen=again=>ask('Blue Ridge Mill',[
+        again?'The clicks come from the gears. Listen for the paddle that reaches the water first.':
+          'One paddle is longer. You close your eyes. Which sound comes around just once every turn?',
+        'Click, splash. Click, splash. Click, THUMP. Click, splash. Click, splash. Click, THUMP.'
+      ],[
+        ['The deep thump',()=>finish('mill-paddle','One long paddle',
+          'I picked out the long paddle by its thump. A sliver of wood in the millrace had worn as smooth as a spoon.'),'thump'],
+        ['The click',()=>listen(true),'click']
+      ]);
+      return ['Listen to the mill wheel',()=>listen(false),'paddle'];
+    }
+    if(c.id==='santabarbara'){
+      const draw=steady=>ask('A pencil and a folded map',steady?
+        'The pier holds still at last. On the back of the map, where will you put the first pencil mark?':
+        'Through the brass telescope the whole wharf jumps every time you lean on the railing.',steady?[
+          ['Start with the horizon',()=>finish('wharf-sketch','Cabrillo Boulevard',
+            'I drew the horizon straight across the fold in my map. Now when I open it, the Pacific goes on for another page.'),'horizon'],
+          [t.night?'Draw the lights first':'Start with the pelican',()=>finish('wharf-sketch','Cabrillo Boulevard',t.night?
+            'I drew the lights of Stearns Wharf twice. The ones in the water took up most of the page.':
+            'I sketched a pelican with its belly on the water. Its reflection did the rest of the work.'),'detail']
+        ]:[
+          ['Step back from the rail',()=>draw(true),'steady'],
+          ['Try drawing it anyway',()=>ask('A crooked pier','The wharf on the paper has three very sharp corners.',
+            [['Take your weight off the rail',()=>draw(true),'steady']]),'draw']
+        ]);
+      return ['Sketch the wharf',()=>draw(false),'sketch'];
+    }
+  }
   function pause(t){
     const c=FarmTowns.here(),view=scene(c,t),{look}=view;
     const row=(name,go,id)=>[name,()=>{closeModal();FarmGame.walkTo({kind:'portal',id:go});},id];
+    const activity=stop(c,t),video=window.FarmVideos?.offer(c),stay=['Stay here',closeModal,'linger'];
+    const nearby=activity&&video?[FarmPage.group('Stay a while',[activity,stay],activity[0])]:[activity,stay];
     const page=FarmPage.show(view.name,FarmPage.canvas(210,92,look.label)+
       FarmPage.text(t.night&&look.night||look.line),[
-        window.FarmVideos?.offer(c),['Stay here',closeModal,'linger'],row('Walk into '+c.name,'town','walk-town'),
+        video,...nearby,row('Walk into '+c.name,'town','walk-town'),
         row(c.id==='boone'?'Bus to Charlotte airport':'Walk to the airport','exit','walk-out')]);
     const d=page.querySelector('canvas').getContext('2d');
     d.imageSmoothingEnabled=false;
@@ -164539,6 +166280,7 @@ window.FarmJunction=(()=>{
       const {x,y,name}=site;
       const kind=site.kind==='left'?left:site.kind==='right'?right:site.kind;
       if(kind==='airport')continue;
+      if(kind==='teeter'){FarmLongLeaf.front(a,x,y,t);continue;}
       if(kind==='jarrod'||kind==='parents'){
         const draw=kind==='jarrod'?window.FarmJarrod?.cottage:window.FarmNeighborsArt?.parents;
         if(draw){draw(a,x,y,t);plaque(x,y+3,name,navy);continue;}
@@ -164751,7 +166493,7 @@ window.FarmTownCoordinates={
   boone:{airport:[35.214,-80.943],boone:[36.214,-81.682],'boone-walker':[36.213,-81.684],'boone-garwood':[36.212,-81.682]},
   charlotte:{airport:[35.214,-80.943],oakhurst:[35.191,-80.780],carolina:[34.925,-80.743]},
   wilmington:{airport:[34.271,-77.903],'food-downtown':[34.236,-77.948],'food-riverwalk':[34.236,-77.952],
-    'food-mall':[34.213,-77.906],'food-pine-valley':[34.176,-77.894],'food-row':[34.207,-77.887]},
+    teeter:[34.19669,-77.89051],'food-mall':[34.213,-77.906],'food-pine-valley':[34.176,-77.894],'food-row':[34.207,-77.887]},
   losangeles:{airport:[33.943,-118.407],'losangeles-street':[34.118,-118.300],'losangeles-monterey':[34.062,-118.134],'losangeles-elac':[34.041,-118.149]},
   seattle:{airport:[47.450,-122.311],'seattle-street':[47.609,-122.342]},
   waterloo:{airport:[43.461,-80.379],'waterloo-campus':[43.477,-80.555]},
@@ -164784,7 +166526,7 @@ window.FarmTownStreets=(()=>{
       ['parents','MARK AND SUSIE','parents'],['neighbor-jarrod-yard','JARROD','jarrod'],
       ['neighbor-gage','GAGE','porch'],['neighbor-nash','NASH','lodge'],['neighbor-scott','SCOTT','porch'],
       ['food-riverwalk','RIVERWALK','water'],['food-downtown','DOWNTOWN','walk'],
-      ['food-mall','INDEPENDENCE MALL','deco'],['food-pine-valley','PINE VALLEY LIBRARY','college'],
+      ['teeter','HARRIS TEETER','teeter'],['food-mall','INDEPENDENCE MALL','deco'],['food-pine-valley','PINE VALLEY LIBRARY','college'],
       ['food-star','YELLOW STAR','cafe'],['food-crown','THE CROWN','market'],['food-fries','GOLDEN FRIES','mercado']],
     edmonton:[
       ['ualberta-cab','CAB','college'],['ualberta-legislature','LEGISLATURE','dome'],
@@ -164921,7 +166663,7 @@ window.FarmTownStreets=(()=>{
     }
     const {canvas,move}=last,blocks=last.blocks.slice();
     const targets=sites.map(({x,y,id,name,kind,to})=>{
-      const airport=id==='airport',walk=['walk','water','park'].includes(kind),wide=kind==='jarrod'||kind==='parents'?60:airport?33:47;
+      const airport=id==='airport',walk=['walk','water','park'].includes(kind),wide=kind==='teeter'?56:kind==='jarrod'||kind==='parents'?60:airport?33:47;
       const label=airport?(c.id==='boone'?'Charlotte airport bus':'Airport · '+c.code):name;
       if(!walk)blocks.push({key:id,x:x-wide,y:y-(airport?44:68),w:wide*2,h:airport?37:61});
       const doorX=kind==='jarrod'?x-21:x;
@@ -164934,7 +166676,9 @@ window.FarmTownStreets=(()=>{
       const name='Walk to '+to.name;
       targets.push({kind:'portal',townLink:true,next:to.id,id,label:abbr+' · '+name,verb:name,x,y,
         dir:dy?(dy<0?'up':'down'):dx<0?'left':'right',arrival:{x:x-dx*21,y:y-dy*20},
-        hitbox:{x:Math.max(0,Math.min(w-76,x-38)),y:y-24,w:76,h:38}});
+        // Include the full name board above a southern arrow while
+        // leaving the lower edge clear for the landscape Select/Start pair.
+        hitbox:{x:Math.max(0,Math.min(w-76,x-38)),y:y-(dy>0?31:24),w:76,h:38}});
     }
     return {name:c.place,w,h,targets,blocks,spots:{},seats:[],spawn,bounds:{x:6,y:87,w:w-12,h:h-94},
       paint(d,p,clock,now){d.drawImage(canvas,0,0);move(p,clock,now);}};
@@ -165020,7 +166764,7 @@ window.FarmTowns=(()=>{
   const route=(from,to)=>journeys.get(from)?.get(to)||[];
   const known={
     austin:/^(outside|rabbit|upstairs|yard|town|panera|school|heb|bbq|ihop|cowboys|jing-.*|call-.*|laptop-outlet|bus)$/,
-    wilmington:/^(parents.*|neighbor.*|food-.*|family-nc)$/,
+    wilmington:/^(teeter|parents.*|neighbor.*|food-.*|family-nc)$/,
     charlotte:/^(briar.*|oakhurst|grandma|carolina)$/,
     santabarbara:/^(iv-.*|cep-.*|santabarbara|isla-vista|garden|campus-(courtyard|office|class|meeting|dig|tide))$/,
     edmonton:/^(ualberta.*|edmonton|campus-(snow|rink|shelves|glass|window))$/,
@@ -165105,7 +166849,7 @@ window.FarmTowns=(()=>{
   paths('san-diego-zoo','san-diego-friends');
   paths('escondido','escondido-house');
   paths('escondido-house','escondido-low');
-  const routable=k=>k==='neighbor-street'||parent.has(k)||all.some(c=>c.left===k||c.right===k)||k==='parents';
+  const routable=k=>k==='teeter'||k==='neighbor-street'||parent.has(k)||all.some(c=>c.left===k||c.right===k)||k==='parents';
   let guiding='',stop='',steps=[];
   function guide(id,place='',title=''){
     if(modal.open)closeModal();
@@ -167742,6 +169486,12 @@ window.FarmFoosballGame=(()=>{
     const line=root.querySelector('[role=status]');
     if(s.winner){
       line.textContent=m.side+1===s.winner?'You win!':(s.winner===1?'Red':'Blue')+' wins!';
+      // Only the player on the winning side earns a bead. A guest receives
+      // the final score together with the winner from the other table.
+      if(s.winner===m.side+1&&s.score[m.side]===5&&s.score[1-m.side]<5){
+        const bead=m.side?'blue':'red';
+        FarmLife.event('foosball-five','At Pine Valley I slid the last '+bead+' bead across. Five to '+s.score[1-m.side]+'.');
+      }
       root.querySelector('.foos-play').hidden=true;
       root.querySelector('.foos-end').hidden=false;
       root.querySelector('[data-foos=again]').hidden=m.mode!=='npc';
