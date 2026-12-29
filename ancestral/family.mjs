@@ -204,8 +204,15 @@ export class Family {
       const v=this.online[role];
       if(role!==as&&v?.position&&v.until>now)visitors[role]={...v.position,ms:v.until-now};
     }
-    const entries=data.since===book.seq?undefined:book.letters.filter(e=>e.id>(guest?.since||0)&&(e.who===as&&e.to===other||e.who===other&&e.to===as));
-    const result=ok({state:'together',...trail,motion,as,other,now,visitors,seq:book.seq,entries,world:1,yard:yard.reply,
+    // Reuse the existing letters. A sync by a different selected peer must
+    // not hide incoming mail or transfer a previous occupant's history.
+    const letters={};
+    if(data.since!==book.seq){
+      const mine=book.letters.filter(e=>e.id>(guest?.since||0)&&(e.who===as||e.to===as));
+      if(data.inbox===true)letters.inbox=mine;
+      else letters.entries=mine.filter(e=>e.who===other||e.to===other);
+    }
+    const result=ok({state:'together',...trail,motion,as,other,now,visitors,seq:book.seq,...letters,world:1,yard:yard.reply,
       people,roster,profiles,...manageable,presence:visitors[other]||null,presenceMs:visitors[other]?.ms||0});
     return changed||yard.changed?save(result):result;
   }

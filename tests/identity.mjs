@@ -225,3 +225,34 @@ test('Preexisting assigned phones can recover play without inheriting organizer,
   await call(other,'family-me',{},403);
   assert.equal((await call(third,'family-me')).as,'p111111111111');
 });
+
+test('Phone inbox reuses pre-upgrade letters, isolates peers, and honors the character access boundary',async t=>{
+  const {call,stores,restart,login}=fixture(t);
+  const {id}=await call(host,'family-me');
+  const session='a'.repeat(24);
+  await call(host,'identity-assign',{role:'ramya',email});
+  await call(host,'identity-assign',{role:'mei',phone});
+  await login(guest,email);
+  await login(other,phone);
+  const data={id,session,kind:'note',tick:1};
+  const first=await call(guest,'send',{...data,other:'jason',line:'See you at the library',nonce:'b'.repeat(24)});
+  await call(other,'send',{...data,other:'ramya',line:'Just between us',nonce:'c'.repeat(24)});
+  assert.deepEqual((await call(host,'sync',{...data,other:'mei'})).entries,[]);
+  restart();
+  const inbox={id,session,inbox:true,other:'mei'};
+  const view=await call(host,'sync',{...inbox,tick:2});
+  assert.deepEqual(view.inbox,first.entries);
+  assert.ok(!JSON.stringify(view).includes('Just between us'));
+  assert.equal(view.entries,undefined);
+  assert.equal((await call(host,'sync',{...inbox,since:view.seq,tick:3})).inbox,undefined);
+  const reply=await call(host,'send',{...data,...inbox,tick:4,other:'ramya',line:'On my way',nonce:'d'.repeat(24)});
+  assert.equal(reply.inbox.length,2);
+  assert.equal(stores.get('family:v1').get('family').letters.length,3);
+  assert.equal((await call(guest,'sync',{...inbox,tick:2})).inbox.length,3);
+  await call(third,'sync',{...inbox,tick:1,as:'jason'},403);
+  await call(host,'identity-revoke',{role:'ramya'});
+  await call(guest,'sync',{...inbox,tick:3},403);
+  await call(host,'identity-assign',{role:'ramya',email:'replacement@example.org'});
+  await login(third,'replacement@example.org');
+  assert.deepEqual((await call(third,'sync',{...inbox,tick:1})).inbox,[]);
+});

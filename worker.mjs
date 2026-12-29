@@ -100,6 +100,8 @@ export default {
       if (/^\/yhwh\/ios\/ancestral\/api\/weather\/[a-z]+$/.test(url.pathname)) return cityWeather(request);
       // The family service owns the private contact assignments. Only the
       // requesting installation can enter after an out-of-band confirmation.
+      // Shared-world Messages uses this same authenticated sync, including
+      // prior letters. The separate installation mailbox uses the mail route.
       // Forward the original Upgrade request as well as ordinary POSTs.
       // Wrapping a 101 response below would detach the player's socket.
       if (url.pathname === "/yhwh/ios/ancestral/api/together") {
