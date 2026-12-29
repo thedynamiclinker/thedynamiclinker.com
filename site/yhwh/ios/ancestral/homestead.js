@@ -31300,7 +31300,7 @@ window.FarmDevices=(()=>{
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['Yahweh','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],record:['Record','#a43f4b'],
-    updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],invite:['Invite','#257763'],
+    updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],images:['Images','#537bc3'],invite:['Invite','#257763'],
     globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
     contacts:['Contacts','#ed7625'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
     field:['Bag','#a66d38'],saves:['Saves','#58558c'],watch:['Clock','#834361'],
@@ -31460,6 +31460,13 @@ window.FarmDevices=(()=>{
       r(3,6,12,7,'#fff7d2');r(5,4,5,2,'#fff7d2');e(9,9,3,3,'#122438');e(9,9,2,2,'#6eabc4');r(8,8,2,1,'#fff');
       r(13,6,1,1,'#ee7d4a');
     }else if(id==='record'){e(9,8,5,5,'#ffefc2');e(9,8,4,4,color);e(9,8,2,2,'#fff6d7');}
+    else if(id==='images'){
+      r(3,4,12,10,'#24344b');r(3,3,12,10,'#fff6da');r(4,4,10,8,'#8dd6ed');
+      e(11,6,1.6,1.6,'#ffdc60');
+      for(let i=0;i<5;i++)r(7-i,7+i,1+2*i,1,i===0?'#fff6da':'#377175');
+      for(let i=0;i<4;i++)r(11-i,8+i,1+i+Math.min(i,2),1,'#87b84c');
+      r(3,7,1,5,'#fff6da');
+    }
     else if(id==='videos'){for(let i=0;i<8;i++)r(8-i/2,4+i,2+i,1,i%4<2?'#fffad7':'#fead49');r(3,12,12,2,'#fff8da');}
     else if(id==='globe'){e(9,9,6,6,'#b5ece9');e(9,9,5,5,'#3285bc');r(5,6,5,3,'#b2db69');r(8,9,3,4,'#8dcd51');r(12,7,2,4,'#b2db69');}
     else if(id==='flights'){r(3,8,12,2,'#fff8cb');for(let i=0;i<5;i++)r(7+i,4+i,2,10-i*2,'#fff8cb');r(3,6,2,6,'#ffca5f');}
@@ -31499,7 +31506,7 @@ window.FarmDevices=(()=>{
     'life-cards','life-contact-add','life-calls','life-messages','life-porch',
     'life-postbox','life-family','life-yard','life-calendar','life-recorder','life-device-camera',
     'life-globe','life-overworld','life-flights','spacetime',
-    'life-score','life-videos','farm-desk','farm-gpt','life-notes','yahweh'
+    'life-score','life-videos','life-images','farm-desk','farm-gpt','life-notes','yahweh'
   ]);
   function phoneLink(next){
     if(!modal.open||!phoneScreens.has(next)||!phoneScreens.has(modal.dataset.kind))return;
@@ -31538,6 +31545,10 @@ window.FarmDevices=(()=>{
     head.prepend(back);
   }
   function phoneBack(){
+    if(window.FarmImages?.back())return true;
+    if(modal.open&&modal.querySelector('.reel-theater')){
+      modal.querySelector('.reel-theater [data-movie=size]').click();return true;
+    }
     const b=modal.querySelector('.dialog-head .pocket-return');
     const slot=modal.querySelector('.pin-empty[aria-pressed=true]');
     if(modal.open&&slot){slot.click();return true;}
@@ -31744,7 +31755,7 @@ window.FarmDevices=(()=>{
   }
   function quick(root,ids){
     const actions={spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
-      yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmPocket.messages,dates:FarmPocket.dates,contacts:FarmCards.book,voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
+      yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmPocket.messages,dates:FarmPocket.dates,contacts:FarmCards.book,voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
@@ -31777,8 +31788,8 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
-    if(window.FarmNameless?.active)return quick(root,['system','spacetime','roads','field','dates','score','videos','globe','flights','cars','camera']);
-    quick(root,['invite','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','familyBook','camera','record','videos','score','updates','notes','ideas','projects',
+    if(window.FarmNameless?.active)return quick(root,['system','spacetime','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
+    quick(root,['invite','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','familyBook','camera','record','images','videos','score','updates','notes','ideas','projects',
       'dates','field',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
@@ -131013,7 +131024,10 @@ window.FarmGame=(()=>{
       if(available()&&touches.size===2)setZoom(base*span());
     });
     function finish(e){
-      if(e.target!==stage||!touches.delete(e.pointerId))return;
+      // WebKit can deliver a quick pointerup to the original canvas before
+      // capture moves to the stage. Only ignore a child's loss of capture.
+      if(e.type==='lostpointercapture'&&e.target!==stage)return;
+      if(!touches.delete(e.pointerId))return;
       if(touches.size===2)base=zoom/span();
       if(e.type!=='pointerup'||!tap||!available())return;
       if(tap.target===canvas)tapWorld(tap);
@@ -154298,7 +154312,9 @@ window.FarmSanDiego=(()=>{
     function play(){
       beat=beat%lines.length+1;start=frame;
       root.querySelector('.zoo-line').textContent=lines[beat-1];
-      root.querySelector('[data-choice=play]').textContent=action+' · '+beat+' / 3';
+      const counter=document.createElement('span');
+      counter.textContent=beat+' / 3';
+      root.querySelector('[data-choice=play]').replaceChildren(action+' ',counter);
     }
     // Warm up the list on browsers that enumerate installed voices asynchronously.
     if(!window.AncestralNative?.speakZoo)window.speechSynthesis?.getVoices();
@@ -162476,6 +162492,425 @@ window.FarmGPT=(()=>{
 })();
 
 ;
+/* farm-images.js */
+/* The picker is the only source of files. Keep the directory and its URLs
+   inside this visit to Images, outside the player's save and shared world. */
+'use strict';
+window.FarmImages=(()=>{
+  let stepBack;
+  function folder(name,parent){
+    return {name,parent,folders:new Map(),files:[],top:0};
+  }
+  function selection(files){
+    const root=folder('Photos');
+    for(const file of files){
+      if(!file.type.startsWith('image/')&&!/\.(png|webp|jpe?g|bmp|gif|avif|heif|heic)$/i.test(file.name))continue;
+      const parts=(file.webkitRelativePath||'').split('/').slice(0,-1);
+      let dir=root;
+      for(const part of parts){
+        if(!dir.folders.has(part))dir.folders.set(part,folder(part,dir));
+        dir=dir.folders.get(part);
+      }
+      dir.files.push(file);
+    }
+    if(!root.files.length&&root.folders.size===1){
+      const first=root.folders.values().next().value;
+      first.parent=null;return first;
+    }
+    return root;
+  }
+  function open(){
+    const root=FarmPage.show('Images',`
+      <div class="album">
+        <div class="album-tabs" role="group" aria-label="Image style">
+          <button type="button" data-view="reality" aria-pressed="true">Reality</button>
+          <button type="button" data-view="fiction" aria-pressed="false">Fiction</button>
+        </div>
+        <div class="album-shelf">
+          <div class="album-path" hidden><button type="button" data-photo="up">‹ Up</button><bdi></bdi></div>
+          <div class="album-files"></div>
+          <div class="album-pick">
+            <input type="file" accept="image/*" multiple hidden aria-label="Photos">
+            <button type="button" data-photo="choose">Choose photos</button>
+          </div>
+        </div>
+        <div class="album-view" hidden>
+          <div class="album-stage"><div class="album-paper" hidden></div><span role="status"></span></div>
+          <div class="album-caption"><bdi></bdi><span></span></div>
+          <div class="album-tools">
+            <button type="button" data-photo="files">Files</button>
+            <button type="button" data-photo="prev" aria-label="Previous image">‹</button>
+            <button type="button" data-photo="zoom">Zoom</button>
+            <button type="button" data-photo="next" aria-label="Next image">›</button>
+          </div>
+        </div>
+      </div>`,[],'images');
+    const find=s=>root.querySelector(s),control=k=>find('[data-photo='+k+']');
+    const shelf=find('.album-shelf'),list=find('.album-files'),path=find('.album-path');
+    const view=find('.album-view'),stage=find('.album-stage'),paper=find('.album-paper');
+    const status=find('[role=status]'),choose=find('input');
+    const tabs=[...root.querySelectorAll('[data-view]')];
+    let dir=folder('Photos'),original,canvas,url,index=0,zoom=1,fiction=false;
+    function release(){
+      if(!original)return;
+      original.onload=original.onerror=null;
+      original.removeAttribute('src');paper.replaceChildren();original=canvas=null;
+      URL.revokeObjectURL(url);url=null;
+      paper.hidden=true;
+    }
+    function style(){
+      for(const button of tabs)button.setAttribute('aria-pressed',String((button.dataset.view==='fiction')===fiction));
+      if(canvas)canvas.hidden=fiction;
+      if(original)original.hidden=!fiction;
+    }
+    for(const button of tabs)button.onclick=()=>{fiction=button.dataset.view==='fiction';style();};
+    function fit(){
+      if(!original||paper.hidden)return;
+      const w=original.naturalWidth,h=original.naturalHeight;
+      const scale=Math.min(stage.clientWidth/w,stage.clientHeight/h);
+      const ratio=zoom===0?1:scale*zoom;
+      paper.style.width=Math.max(1,Math.round(w*ratio))+'px';
+      paper.style.height=Math.max(1,Math.round(h*ratio))+'px';
+      stage.scrollLeft=(stage.scrollWidth-stage.clientWidth)/2;
+      stage.scrollTop=(stage.scrollHeight-stage.clientHeight)/2;
+      control('zoom').textContent=zoom===1?'Zoom':zoom===2&&scale*2<1?'1:1':'Fit';
+    }
+    control('zoom').onclick=paper.onclick=()=>{
+      zoom=zoom===1?2:zoom===2&&paper.clientWidth<original.naturalWidth?0:1;fit();
+    };
+    const size=new ResizeObserver(fit);
+    size.observe(stage);
+    function show(i){
+      release();
+      shelf.hidden=true;view.hidden=false;
+      const files=dir.files;
+      index=(i+files.length)%files.length;
+      const file=files[index];
+      find('.album-caption bdi').textContent=file.name;
+      find('.album-caption span').textContent=(index+1)+' / '+files.length;
+      control('prev').disabled=control('next').disabled=files.length===1;
+      control('zoom').disabled=true;control('zoom').textContent='Zoom';
+      zoom=1;status.textContent='Opening…';
+      const image=original=new Image();
+      image.alt=file.name;
+      paper.append(image);style();
+      image.onerror=()=>{
+        release();status.textContent='Can’t open this image. Try another file.';
+      };
+      image.onload=()=>{
+        if(!image.naturalWidth||!image.naturalHeight)return image.onerror();
+        // Use the game's existing palette and leave the original untouched.
+        try{canvas=FarmPixelArt.make(image,128);}catch{return image.onerror();}
+        canvas.setAttribute('role','img');canvas.setAttribute('aria-label',file.name+' · pixel art');
+        paper.append(canvas);style();
+        status.textContent='';paper.hidden=false;control('zoom').disabled=false;fit();
+      };
+      url=URL.createObjectURL(file);image.src=url;
+    }
+    function browse(next,message){
+      release();dir=next;
+      view.hidden=true;shelf.hidden=false;list.replaceChildren();
+      path.hidden=!dir.files.length&&!dir.folders.size;
+      path.querySelector('bdi').textContent=dir.name;
+      control('up').hidden=!dir.parent;
+      function row(kind,name,action){
+        const button=document.createElement('button'),label=document.createElement('bdi');
+        button.type='button';button.dataset.entry=kind;button.title=name;
+        label.textContent=name;button.append(label);
+        button.onclick=()=>{dir.top=list.scrollTop;action();};
+        list.append(button);
+      }
+      for(const child of dir.folders.values())row('folder',child.name,()=>browse(child));
+      dir.files.forEach((file,i)=>row('image',file.name,()=>show(i)));
+      if(!list.childElementCount){
+        list.innerHTML='<div class="album-empty"><i aria-hidden="true"></i><span role="status"></span></div>';
+        list.querySelector('span').textContent=message||'Open photos from this device';
+      }
+      list.scrollTop=dir.top;
+    }
+    function pick(input){
+      if(!root.isConnected||!input.files.length)return;
+      const selected=selection(input.files);
+      input.value='';
+      if(!selected.files.length&&!selected.folders.size){
+        if(dir.files.length||dir.folders.size)return toast('No images found.');
+        return browse(selected,'No images found. Try another selection.');
+      }
+      dir=selected;
+      if(input===choose&&dir.files.length&&!dir.folders.size){
+        show(0);
+      }else browse(dir);
+    }
+    choose.onchange=()=>pick(choose);
+    control('choose').onclick=()=>choose.click();
+    if('webkitdirectory' in choose&&matchMedia('(pointer:fine)').matches&&
+       !window.AncestralUpdates&&window.AncestralNative?.platform!=='ios'){
+      const folders=choose.cloneNode(),button=document.createElement('button');
+      folders.webkitdirectory=true;folders.setAttribute('aria-label','Photo folder');
+      folders.onchange=()=>pick(folders);
+      button.type='button';button.textContent='Choose folder';button.onclick=()=>folders.click();
+      choose.parentNode.append(folders,button);
+    }
+    control('prev').onclick=()=>show(index-1);
+    control('next').onclick=()=>show(index+1);
+    control('files').onclick=()=>browse(dir);
+    control('up').onclick=()=>browse(dir.parent);
+    root.onkeydown=e=>{
+      if(view.hidden||!['ArrowLeft','ArrowRight'].includes(e.key)||zoom!==1)return;
+      e.preventDefault();e.stopPropagation();show(index+(e.key==='ArrowLeft'?-1:1));
+    };
+    const back=()=>{
+      if(!root.isConnected||!modal.open)return false;
+      if(!view.hidden){
+        if(zoom!==1){zoom=1;fit();}
+        else browse(dir);
+      }else if(dir.parent)browse(dir.parent);
+      else return false;
+      return true;
+    };
+    stepBack=back;
+    const cleanup=new MutationObserver(()=>{
+      if(root.isConnected&&modal.open)return;
+      cleanup.disconnect();size.disconnect();release();
+      if(stepBack===back)stepBack=null;
+    });
+    cleanup.observe(modal,{attributes:true,attributeFilter:['open']});
+    cleanup.observe(modalContent,{childList:true});
+    browse(dir);
+  }
+  return {open,back:()=>stepBack?.()||false};
+})();
+
+;
+/* farm-home-movies.js */
+/* Only the visible movie has a blob URL. Files stay in the open viewer,
+   outside the story, the family room and the offline cache. */
+'use strict';
+window.FarmHomeMovies=(()=>{
+  const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+  const pad=n=>String(n).padStart(2,'0');
+  function stamp(t){
+    const s=Number.isFinite(t)?Math.floor(t):0;
+    return (s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60);
+  }
+  function television(canvas){
+    const {box,line,r,e,f,fade,stamp}=FarmPlacesArt.kit(canvas);
+    const rim='#271f31',glow='#ffc178';
+    fade(0,76,['#201e34','#332c49','#52405e','#946075','#e79369']);
+    for(let i=0;i<33;i++)r(FarmArt.noise(i,8)%160,FarmArt.noise(i,11)%42,1,1,'#ffe8bc');
+    for(const x of [6,17,29,130,151])stamp('pine',x,71);
+    r(0,68,160,12,rim);e(80,70,57,4,'#171722');
+    for(const side of [-1,1]){
+      line(80,14,80+side*16,3,'#c1c4c8');r(79+side*16,2,3,3,glow);
+      r(76+side*35,64,9,7,'#82483b');
+    }
+    box(29,13,102,54,'#c16542',rim,glow);box(32,16,96,48,'#603947',rim);
+    box(34,18,77,44,'#171a31',rim);
+    for(const [j,c] of ['#57558c','#c77585','#ffad66','#fad993'].entries())r(37,21+j*8,71,9,c);
+    e(70,39,9,9,'#fff3b8');
+    f([[37,54],[37,39],[56,31],[84,51],[108,36],[108,59],[37,59]],'#495079');
+    f([[37,52],[55,46],[72,53],[92,39],[108,46],[108,59],[37,59]],'#214153');
+    for(let y=23;y<59;y+=3)r(37,y,71,1,'#321e371c');
+    for(const y of [26,39]){e(119,y,5,5,rim);e(119,y,4,4,'#e0b275');line(119,y,121,y-3,rim);}
+    for(let y=49;y<59;y+=3)r(114,y,11,1,rim);
+    r(123,60,2,2,'#9de18c');
+  }
+  function attach(box){
+    const panel=box.querySelector('.reel-device'),shorts=box.querySelector('.reel-shorts');
+    const tabs=box.querySelectorAll('[data-reels]');
+    let movie;
+    for(const tab of tabs)tab.onclick=()=>{
+      const device=tab.dataset.reels==='device';
+      tabs.forEach(b=>b.setAttribute('aria-pressed',String(b===tab)));
+      panel.hidden=!device;shorts.hidden=device;
+      if(!device)movie?.pause();
+      else if(!movie)movie=setup(panel);
+    };
+  }
+  function setup(panel){
+    const button=(id,label,mark=label)=>'<button type="button" data-movie="'+id+'" aria-label="'+label+'">'+mark+'</button>';
+    panel.innerHTML='<input type="file" multiple accept="video/*" aria-label="Choose videos" hidden>'+
+      '<div class="movie-empty"><canvas width="160" height="80" aria-hidden="true"></canvas></div>'+
+      '<div class="movie-player" hidden>'+
+        '<div class="movie-title"><bdi></bdi><small></small></div>'+
+        '<div class="movie-stage"><video playsinline preload="metadata" aria-label="Home movie"></video>'+
+        '<canvas aria-hidden="true" hidden></canvas><output hidden></output></div>'+
+        '<div class="movie-tools">'+
+        '<div class="reel-bar"><output>0:00</output><input aria-label="Playback position" type="range" min="0" max="0" step="0.05" value="0"><span>0:00</span></div>'+
+        '<div class="reel-buttons">'+button('prev','Previous video','❙◀')+button('rewind','Back ten seconds','−10')+
+        button('toggle','Play','▶')+button('forward','Forward ten seconds','+10')+button('next','Next video','▶❙')+'</div>'+
+        '<div class="reel-buttons">'+button('pixels','Pixel view','Pixels')+button('speed','Playback speed','1×')+
+        button('mute','Mute')+button('size','Expand')+'</div></div></div>'+
+      '<p class="movie-status" role="status"></p>'+button('choose','Choose videos')+
+      '<p class="movie-private">Choose one or more videos. They stay on this device.</p>'+
+      '<div class="movie-queue"></div>';
+    const find=selector=>panel.querySelector(selector),at=id=>find('[data-movie='+id+']');
+    const picker=find('input'),player=find('.movie-player'),stage=find('.movie-stage'),video=find('video');
+    const canvas=find('.movie-stage canvas'),ctx=canvas.getContext('2d'),message=find('.movie-status');
+    const seek=find('.reel-bar input'),hint=find('.movie-stage output'),queue=find('.movie-queue');
+    const rates=[1,1.25,1.5,2,.5,.75];
+    let files=[],index=0,url='',speed=0,pixels=false,intro=false,frame,fade,tap,drag,level=1;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    television(find('.movie-empty canvas'));
+    const label=(button,name,text=name)=>{button.textContent=text;button.setAttribute('aria-label',name);};
+    function show(line){
+      clearTimeout(fade);hint.textContent=line;hint.hidden=false;
+      fade=setTimeout(()=>hint.hidden=true,950);
+    }
+    function transport(){
+      video.paused?label(at('toggle'),'Play','▶'):label(at('toggle'),'Pause','Ⅱ');
+      label(at('mute'),video.muted?'Unmute':'Mute');
+      seek.value=video.currentTime;
+      find('.reel-bar output').value=stamp(video.currentTime);
+    }
+    // Begin as a tiny moving sprite, then let the original video through.
+    // Once revealed, the device decoder paints directly with no frame copies.
+    function draw(){
+      cancelAnimationFrame(frame);
+      if(intro&&video.currentTime>=.9)intro=false;
+      canvas.hidden=!(pixels||intro)||video.readyState<2||!video.videoWidth;
+      if(canvas.hidden)return;
+      const scale=Math.min(1,128/Math.max(video.videoWidth,video.videoHeight));
+      const w=Math.max(1,Math.round(video.videoWidth*scale)),h=Math.max(1,Math.round(video.videoHeight*scale));
+      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+      ctx.drawImage(video,0,0,w,h);
+      if(!video.paused)frame=requestAnimationFrame(draw);
+    }
+    function play(){
+      const source=url;
+      video.play().catch(error=>{
+        if(source===url&&!video.error&&error.name!=='AbortError')message.textContent='Tap Play to start.';
+      });
+    }
+    function release(){
+      clearTimeout(tap);tap=null;clearTimeout(fade);hint.hidden=true;
+      if(!url)return;
+      video.pause();video.removeAttribute('src');video.load();
+      URL.revokeObjectURL(url);url='';cancelAnimationFrame(frame);canvas.hidden=true;
+    }
+    function select(n){
+      release();
+      index=(n+files.length)%files.length;
+      const file=files[index];
+      queue.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',String(i===index)));
+      find('.movie-title bdi').textContent=file.name;
+      find('.movie-title small').textContent='';
+      seek.max=0;seek.disabled=true;find('.reel-bar span').textContent='0:00';
+      message.textContent='';intro=!pixels&&!reduced.matches;
+      video.src=url=URL.createObjectURL(file);
+      video.playbackRate=rates[speed];transport();play();
+    }
+    video.onloadedmetadata=()=>{
+      if(!video.videoWidth){video.pause();message.textContent='No picture in this file. Try another video.';return;}
+      find('.movie-title small').textContent=video.videoWidth+' × '+video.videoHeight;
+      video.playbackRate=rates[speed];
+    };
+    video.ondurationchange=()=>{
+      const end=video.duration;
+      seek.disabled=!Number.isFinite(end)||end<=0;
+      seek.max=seek.disabled?0:end;find('.reel-bar span').textContent=stamp(end);
+    };
+    video.onplaying=()=>{message.textContent='';transport();draw();};
+    video.onplay=()=>{player.dataset.score='mute';};
+    video.ontimeupdate=video.onvolumechange=transport;
+    video.onseeked=video.onloadeddata=draw;
+    video.onpause=()=>{delete player.dataset.score;cancelAnimationFrame(frame);player.classList.remove('movie-clean');transport();};
+    video.onended=()=>{if(index+1<files.length)select(index+1);};
+    video.onerror=()=>{
+      if(!url)return;
+      message.textContent='This device can’t play that file. Try another video.';
+      intro=false;canvas.hidden=true;transport();
+      if(player.classList.contains('reel-theater'))at('size').click();
+    };
+    at('choose').onclick=()=>{video.pause();picker.click();};
+    picker.onchange=()=>{
+      const chosen=Array.from(picker.files).filter(file=>file.type.startsWith('video/')||!file.type);
+      picker.value='';
+      if(!chosen.length){message.textContent='Choose a video file.';return;}
+      files=chosen;
+      find('.movie-empty').hidden=find('.movie-private').hidden=true;player.hidden=false;
+      label(at('choose'),'Choose other videos');
+      queue.replaceChildren();
+      at('prev').hidden=at('next').hidden=files.length<2;
+      if(files.length>1)files.forEach((file,i)=>{
+        const row=document.createElement('button');row.type='button';
+        row.textContent=(i+1)+'  '+file.name;row.onclick=()=>select(i);queue.append(row);
+      });
+      select(0);
+    };
+    function jump(by){
+      if(seek.disabled)return;
+      video.currentTime=clamp(video.currentTime+by,0,video.duration);
+      show((by>0?'+':'')+by+' s');
+    }
+    seek.oninput=()=>{video.currentTime=Number(seek.value);transport();};
+    at('prev').onclick=()=>select(index-1);at('next').onclick=()=>select(index+1);
+    at('rewind').onclick=()=>jump(-10);at('forward').onclick=()=>jump(10);
+    at('toggle').onclick=()=>video.paused?play():video.pause();
+    at('mute').onclick=()=>{video.muted=!video.muted;};
+    at('speed').onclick=()=>{
+      speed=(speed+1)%rates.length;video.playbackRate=rates[speed];at('speed').textContent=rates[speed]+'×';
+    };
+    at('pixels').setAttribute('aria-pressed','false');
+    at('pixels').onclick=()=>{
+      intro=false;pixels=!pixels;at('pixels').setAttribute('aria-pressed',String(pixels));draw();
+    };
+    at('size').onclick=()=>{
+      const wide=player.classList.toggle('reel-theater');
+      label(at('size'),wide?'Shrink':'Expand');
+      player.classList.remove('movie-clean');
+    };
+    // The two sliders affect this movie only. System volume and brightness
+    // are left alone, even on devices with a hardware-only volume control.
+    stage.onpointerdown=e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      const bounds=stage.getBoundingClientRect(),left=e.clientX<bounds.left+bounds.width/2;
+      drag={id:e.pointerId,y:e.clientY,x:e.clientX,left,start:left?level:video.volume};
+      stage.setPointerCapture(e.pointerId);
+    };
+    stage.onpointermove=e=>{
+      if(drag?.id!==e.pointerId)return;
+      const delta=drag.y-e.clientY;
+      if(!drag.moved&&Math.abs(delta)<10)return;
+      drag.moved=true;
+      const value=drag.start+delta/(stage.clientHeight*.75);
+      if(drag.left){
+        level=clamp(value,.15,1.5);video.style.filter=canvas.style.filter='brightness('+level+')';
+        show('Brightness '+Math.round(level*100)+'%');
+      }else{
+        const v=clamp(value,0,1);
+        try{video.volume=v;}catch{show('Use volume buttons');return;}
+        video.muted=v===0;
+        show(Math.abs(video.volume-v)>.02?'Use volume buttons':'Volume '+Math.round(v*100)+'%');
+      }
+    };
+    stage.onpointercancel=()=>{drag=null;};
+    stage.onpointerup=e=>{
+      if(drag?.id!==e.pointerId)return;
+      const last=drag;drag=null;
+      if(last.moved||Math.abs(e.clientX-last.x)>12)return;
+      if(tap){clearTimeout(tap);tap=null;jump(last.left?-10:10);return;}
+      if(video.paused){play();return;}
+      tap=setTimeout(()=>{
+        tap=null;
+        if(player.classList.contains('reel-theater'))player.classList.toggle('movie-clean');
+        else video.pause();
+      },265);
+    };
+    const hidden=()=>{if(document.hidden)video.pause();};
+    document.addEventListener('visibilitychange',hidden);
+    const watch=new MutationObserver(()=>{
+      if(panel.isConnected&&modal.open)return;
+      watch.disconnect();document.removeEventListener('visibilitychange',hidden);
+      release();files=[];
+    });
+    watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+    return video;
+  }
+  return {attach};
+})();
+
+;
 /* farm-videos.js */
 /* Each reel is a deterministic pixel scene. The player owns only the time
    cursor and transport controls. A library entry is an ID, never a URL. */
@@ -162640,9 +163075,13 @@ window.FarmVideos=(()=>{
     const rows=films(),more=shorts.filter(v=>!library().has(v.id));
     const row=(v,owned)=>'<button type="button" data-film="'+v.id+'"><canvas width="160" height="90" aria-hidden="true"></canvas><span>'+
       esc(v.title)+'<small>'+stamp(v.length)+' · '+(owned?'Play':'Save and play')+'</small></span><strong aria-hidden="true">▶</strong></button>';
-    const box=FarmPage.show('Videos','<div class="reel"><div class="reel-head"><i></i>My videos · '+rows.length+'</div>'+
+    const box=FarmPage.show('Videos','<div class="reel">'+
+      '<div class="reel-tabs" role="group" aria-label="Video source"><button type="button" aria-pressed="true" data-reels="shorts">Pixel shorts</button>'+
+      '<button type="button" aria-pressed="false" data-reels="device">Home movies</button></div>'+
+      '<div class="reel-shorts"><div class="reel-head"><i></i>My videos · '+rows.length+'</div>'+
       rows.map(v=>row(v,true)).join('')+(more.length?'<div class="reel-head">More to watch</div>'+more.map(v=>row(v,false)).join(''):'')+
-      '<p>Find more videos at sparkling spots on airport paths.</p></div>',[],'videos');
+      '<p>Find more videos at sparkling spots on airport paths.</p></div><div class="reel-device" hidden></div></div>',[],'videos');
+    FarmHomeMovies.attach(box);
     for(const film of [...rows,...more]){
       const button=box.querySelector('[data-film="'+film.id+'"]');
       film.make(FarmPlacesArt.kit(button.querySelector('canvas')))(film===shorts[0]?9.4:8);
