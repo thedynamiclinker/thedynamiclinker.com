@@ -1,0 +1,117 @@
+"""Fetch only the native archives published by the COO app projects. Never run app code."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import plistlib
+import re
+import runpy
+import stat
+import sys
+import urllib.request
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[2]
+CATALOG = ROOT / "site/yhwh/ios"
+BUNDLES = runpy.run_path(str(ROOT / "tools/ios-family-manifest.py"))["BUNDLE_IDS"]
+LOCAL = {
+    "ancestral": "Ancestral", "dos-loom": "DOS", "tabulate": "Tabulate",
+    "touchris-2": "TouchRis2", "nostalgia": "nostalgia", "yhwh-helth": "yhwh-helth",
+}
+GITHUB = {
+    "yhwh-mobile": "new-human-shell/yhwh-mobile",
+    "yhwh-health": "yhwhs-sacred-landfill/yhwh-health",
+    "yhwh-cloud": "new-human-shell/yhwh-cloud",
+    "yhwh-weather": "new-human-shell/yhwh-weather",
+    "we-board": "new-human-shell/the-we-board",
+    "optimal": "new-human-shell/optimal",
+}
+APPS = sorted(set(LOCAL) | set(GITHUB))
+LIMIT = 100 * 1024**2
+
+
+def catalog():
+    entries = re.findall(r'class="family-install" data-app="([^"]+)"',
+                         (CATALOG / "index.html").read_text())
+    if sorted(entries) != sorted(APPS + ["yhwh-journal"]) or set(entries) != set(BUNDLES):
+        raise ValueError("COO and signing inputs have diverged")
+
+
+def fetch(slug, out):
+    if slug in LOCAL:
+        file = CATALOG / (LOCAL[slug] + "-unsigned.ipa")
+        if file.is_symlink() or not file.is_file() or file.stat().st_size > LIMIT:
+            raise ValueError("Missing or oversize local device build")
+        data = file.read_bytes()
+    else:
+        repo = GITHUB[slug]
+        api = f"https://api.github.com/repos/{repo}/releases/tags/ios-build"
+        req = urllib.request.Request(api, headers={"Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(req, timeout=35) as response:
+            release = json.load(response)
+        name = slug + "-unsigned.ipa"
+        url = f"https://github.com/{repo}/releases/download/ios-build/{name}"
+        asset, = [a for a in release["assets"] if a["name"] == name]
+        if (release["draft"] or release["tag_name"] != "ios-build"
+                or asset["browser_download_url"] != url or asset["state"] != "uploaded"
+                or asset["uploader"]["login"] != "github-actions[bot]"
+                or not 0 < asset["size"] <= LIMIT):
+            raise ValueError("Unexpected release metadata")
+        with urllib.request.urlopen(url, timeout=120) as response:
+            data = response.read(LIMIT + 1)
+        if (len(data) != asset["size"]
+                or "sha256:" + hashlib.sha256(data).hexdigest() != asset["digest"]):
+            raise ValueError("Release digest mismatch")
+    out.write_bytes(data)
+    return hashlib.sha256(data).hexdigest()
+
+
+def inspect(slug, path):
+    with zipfile.ZipFile(path) as z:
+        names = z.namelist()
+        if len(set(names)) != len(names) or sum(i.file_size for i in z.infolist()) > 500 * 1024**2:
+            raise ValueError("Unexpected archive size or duplicate files")
+        if any(i.filename.startswith("/") or ".." in i.filename.split("/")
+               or stat.S_ISLNK(i.external_attr >> 16) or i.filename.endswith(".mobileprovision")
+               for i in z.infolist()):
+            raise ValueError("Unsafe archive member or embedded personal profile")
+        main, = [n for n in names if re.fullmatch(r"Payload/[^/]+\.app/Info.plist", n)]
+        def identity(p):
+            info = plistlib.loads(z.read(p))
+            binary = p[:-len("Info.plist")] + info["CFBundleExecutable"]
+            if z.getinfo(binary).file_size == 0 or info.get("CFBundleSupportedPlatforms") != ["iPhoneOS"]:
+                raise ValueError("Expected a physical iOS target")
+            return info["CFBundleIdentifier"]
+        if identity(main) != BUNDLES[slug] or z.testzip():
+            raise ValueError("Wrong bundle or corrupt archive")
+        extensions = [identity(n) for n in names if n.endswith(".appex/Info.plist")]
+        expected = {"we-board": ".keyboard", "yhwh-helth": ".share", "yhwh-health": ".widget"}
+        if extensions != ([BUNDLES[slug] + expected[slug]] if slug in expected else []):
+            raise ValueError("Unexpected app extension set")
+        return len(extensions)
+
+
+def collect(folder):
+    catalog()
+    good = {}
+    for slug in APPS:
+        file = folder / (slug + ".ipa")
+        try:
+            digest = fetch(slug, file)
+            count = inspect(slug, file)
+            print(f"{slug}  device build verified  {count} extension(s)  sha256 {digest}", flush=True)
+            good[slug] = digest
+        except Exception as exc:
+            file.unlink(missing_ok=True)
+            print(f"::error::{slug} device build unavailable ({type(exc).__name__})", flush=True)
+    (folder / "sources.json").write_text(json.dumps(good, sort_keys=True))
+    print(f"{len(good)}/{len(APPS)} native inputs verified. These are unsigned.")
+    return good
+
+
+if __name__ == "__main__":
+    directory = Path(sys.argv[1])
+    directory.mkdir(mode=0o700, parents=True, exist_ok=False)
+    builds = collect(directory)
+    if len(builds) != len(APPS):
+        sys.exit(1)
