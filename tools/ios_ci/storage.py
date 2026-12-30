@@ -3,6 +3,8 @@ import json
 import os
 import re
 import sys
+import secrets
+from urllib.parse import quote
 import urllib.request
 from urllib.error import HTTPError
 
@@ -41,11 +43,48 @@ class R2:
             raise ValueError("Missing R2 access")
 
 
+    def read(self, key):
+        try:
+            return request(self.base + "/objects/" + quote(key, safe=""), headers=self.headers)
+        except HTTPError as exc:
+            if exc.code == 404:
+                return None
+            raise
+
+    def write(self, key, data):
+        result = request(self.base + "/objects/" + quote(key, safe=""), method="PUT", data=data,
+                         headers={**self.headers, "Content-Type": "application/octet-stream"})
+        if not json.loads(result)["success"]:
+            raise ValueError("R2 rejected the object")
+
+    def probe(self):
+        # A fresh, short-lived empty list, outside every real invite. Test both
+        # REST and ld0.org without ever adding a fake release to the catalog.
+        key = secrets.token_hex(16) + "/releases.json"
+        data = b'{"apps":{}}'
+        if self.read(key) is not None:
+            raise ValueError("Unexpected probe collision")
+        self.write(key, data)
+        try:
+            if self.read(key) != data or request(LIVE + key) != data:
+                raise ValueError("R2 and the live Worker disagree")
+        finally:
+            request(self.base + "/objects/" + quote(key, safe=""), method="DELETE", headers=self.headers)
+        if self.read(key) is not None:
+            raise ValueError("Failed to remove empty storage test")
+
+
+LIVE = "https://ld0.org/yhwh/ios/family/"
+
+
 if __name__ == "__main__":
     try:
-        R2()
+        bucket = R2()
         print("Found the private FAMILY_IOS binding and verified bucket metadata access.")
+        if "--probe" in sys.argv:
+            bucket.probe()
+            print("Private R2 write, readback on ld0.org and cleanup verified.")
     except HTTPError as error:
-        sys.exit(f"Cloudflare did not allow the storage check (HTTP {error.code}).")
+        sys.exit(f"Storage check failed (HTTP {error.code}).")
     except Exception as error:
-        sys.exit(f"Could not resolve FAMILY_IOS ({type(error).__name__}).")
+        sys.exit(f"Could not verify FAMILY_IOS ({type(error).__name__}).")

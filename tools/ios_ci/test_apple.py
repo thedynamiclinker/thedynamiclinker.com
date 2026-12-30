@@ -1,0 +1,216 @@
+"""Apple provisioning tests. All responses and signing keys are local fixtures."""
+from base64 import b64decode, b64encode, urlsafe_b64decode
+from datetime import datetime, timedelta, timezone
+import io
+import json
+import plistlib
+import sys
+import unittest
+from unittest.mock import patch
+from urllib.error import HTTPError
+
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization as ser
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
+from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+from cryptography.hazmat.primitives.serialization import pkcs7, pkcs12
+
+import family_apple as mod
+
+
+def pem(key):
+    return key.private_bytes(ser.Encoding.PEM, ser.PrivateFormat.PKCS8, ser.NoEncryption())
+
+
+def cert(key, days=100):
+    now = datetime.now(timezone.utc)
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "Fixture only")])
+    value = (x509.CertificateBuilder().issuer_name(name).subject_name(name)
+             .public_key(key.public_key()).serial_number(1234)
+             .not_valid_before(now - timedelta(days=2)).not_valid_after(now + timedelta(days=days))
+             .sign(key, hashes.SHA256()))
+    der = value.public_bytes(ser.Encoding.DER)
+    return {"id": "CERT", "attributes": {"certificateType": "DISTRIBUTION",
+                                         "certificateContent": b64encode(der).decode()}}
+
+
+def device(kind, index, enabled=True):
+    return {"id": str(index), "attributes": {"udid": f"fixture-{index}", "deviceClass": kind,
+            "platform": "IOS", "status": "ENABLED" if enabled else "DISABLED"}}
+
+
+class AppleTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.api_key = ec.generate_private_key(ec.SECP256R1())
+        cls.key = rsa.generate_private_key(65537, 2048)
+        cls.identity = cert(cls.key)
+
+    def setUp(self):
+        self.apple = mod.Apple("team-issuer", "key-id", pem(self.api_key), pem(self.key))
+        self.addCleanup(patch.stopall)
+        self.client = patch.object(self.apple._client, "open", side_effect=AssertionError("No network")).start()
+        self.rows = {"devices": [device("IPHONE", 1), device("IPAD", 2),
+                                 device("IPHONE", 3, False), device("APPLE_WATCH", 4)],
+                     "certificates": [self.identity]}
+        patch.object(self.apple, "_list", side_effect=lambda path, **kw: iter(self.rows.get(path, ()))).start()
+        patch.object(mod, "_decode_profile", side_effect=plistlib.loads).start()
+
+    def profile(self, bundle, group=None, health=False, devices=None):
+        ent = {"application-identifier": "TEST." + bundle}
+        if group:
+            ent[mod.GROUPS] = [group]
+        if health:
+            ent[mod.HEALTHKIT] = True
+        data = plistlib.dumps({
+            "Entitlements": ent, "ApplicationIdentifierPrefix": ["TEST"], "Platform": ["iOS"],
+            "ExpirationDate": datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=30),
+            "ProvisionedDevices": devices if devices is not None else sorted(self.apple.devices),
+            "DeveloperCertificates": [self.apple.certificate]})
+        return {"attributes": {"profileContent": b64encode(data).decode(), "profileType": mod.ADHOC,
+                               "profileState": "ACTIVE"}}
+
+    def test_request_signature_and_expiry(self):
+        def part(value):
+            return urlsafe_b64decode(value + "=" * (-len(value) % 4))
+        header, data, signature = self.apple._jwt().split(".")
+        self.assertEqual(json.loads(part(header)), {"alg": "ES256", "typ": "JWT", "kid": "key-id"})
+        claims = json.loads(part(data))
+        self.assertEqual(claims["aud"], "appstoreconnect-v1")
+        self.assertEqual(claims["iss"], "team-issuer")
+        self.assertLess(claims["exp"] - claims["iat"], 1200)
+        raw = part(signature)
+        der = encode_dss_signature(int.from_bytes(raw[:32], "big"), int.from_bytes(raw[32:], "big"))
+        self.api_key.public_key().verify(der, f"{header}.{data}".encode(), ec.ECDSA(hashes.SHA256()))
+
+    def test_existing_cert_and_matching_p12(self):
+        self.apple.prepare()
+        self.assertEqual(self.apple.devices, {"fixture-1", "fixture-2"})
+        key, certificate, _ = pkcs12.load_key_and_certificates(self.apple.p12("example"), b"example")
+        self.assertEqual(certificate.public_bytes(ser.Encoding.DER), self.apple.certificate)
+        self.assertEqual(key.public_key().public_numbers(), self.key.public_key().public_numbers())
+
+    def test_no_devices_no_writes(self):
+        with patch.object(self.apple, "_create") as create:
+            for selected in (set(), {"fixture-3"}, {"fixture-4"}, {"unknown"}):
+                with self.assertRaises(mod.ProvisionError):
+                    self.apple.prepare(selected)
+            create.assert_not_called()
+        self.apple.prepare({"FIXTURE-2"})
+        self.assertEqual(self.apple.devices, {"fixture-2"})
+
+    def test_create_matching_csr_only_if_needed(self):
+        other = cert(rsa.generate_private_key(65537, 2048))
+        self.rows["certificates"] = [other, cert(self.key, -1)]
+        with patch.object(self.apple, "_create", return_value=self.identity) as create:
+            self.apple.prepare()
+            kind, attrs = create.call_args.args
+            self.assertEqual(kind, "certificates")
+            self.assertEqual(attrs["certificateType"], "DISTRIBUTION")
+            request = x509.load_pem_x509_csr(attrs["csrContent"].encode())
+            self.assertTrue(request.is_signature_valid)
+            self.assertEqual(request.public_key().public_numbers(), self.key.public_key().public_numbers())
+        with patch.object(self.apple, "_create", return_value=other):
+            with self.assertRaises(mod.ProvisionError):
+                self.apple.prepare()
+
+    def test_group_and_health_capabilities_and_profiles(self):
+        self.apple.prepare()
+        for slug, bundle in [("we-board", "org.weboard.ime"), ("yhwh-health", "org.ld0.yhwh-health"),
+                             ("yhwh-helth", "org.ld0.yhwh.helth")]:
+            extension = bundle + "." + mod.EXTENSIONS[slug]
+            group = "group." + bundle
+            results = [{"id": "MAIN"}, {"id": "EXT"}, {}]
+            if slug in mod.HEALTH:
+                results.append({})
+            results.extend([{}, self.profile(bundle, group, slug in mod.HEALTH), self.profile(extension, group)])
+            with patch.object(self.apple, "_request", side_effect=[{"data": r} for r in results]) as calls:
+                self.assertEqual(set(self.apple.profiles(slug, bundle)), {bundle, extension})
+                posts = [call.args[1]["data"] for call in calls.call_args_list]
+                capabilities = [(d["relationships"]["bundleId"]["data"]["id"], d["attributes"]["capabilityType"])
+                                for d in posts if d["type"] == "bundleIdCapabilities"]
+                self.assertIn(("MAIN", "APP_GROUPS"), capabilities)
+                self.assertIn(("EXT", "APP_GROUPS"), capabilities)
+                self.assertNotIn(("EXT", "HEALTHKIT"), capabilities)
+                self.assertEqual(("MAIN", "HEALTHKIT") in capabilities, slug in mod.HEALTH)
+                for data in posts[-2:]:
+                    self.assertEqual(data["attributes"]["profileType"], "IOS_APP_ADHOC")
+                    self.assertEqual([v["id"] for v in data["relationships"]["devices"]["data"]], ["1", "2"])
+                    self.assertEqual(data["relationships"]["certificates"]["data"], [{"id": "CERT", "type": "certificates"}])
+
+    def test_profile_reuse_device_changes_and_group_assignment(self):
+        self.apple.prepare()
+        bundle = "org.ld0.tabulate"
+        self.rows["bundleIds"] = [{"id": "B", "attributes": {"identifier": bundle, "platform": "IOS"}}]
+        self.rows["bundleIds/B/profiles"] = [self.profile(bundle)]
+        with patch.object(self.apple, "_create", return_value=self.profile(bundle)) as create:
+            self.assertIn(bundle, self.apple.profiles("tabulate", bundle))
+            create.assert_not_called()
+            self.rows["bundleIds/B/profiles"] = [self.profile(bundle, devices=["fixture-1", "fixture-2", "EXTRA"])]
+            self.apple.profiles("tabulate", bundle)
+            self.assertEqual(create.call_args.args[0], "profiles")
+            self.rows["bundleIds/B/profiles"] = [self.profile(bundle)]
+            with self.assertRaisesRegex(mod.ProvisionError, "App Groups"):
+                self.apple._profile(bundle, "B", "group." + bundle, False)
+            with self.assertRaisesRegex(mod.ProvisionError, "HealthKit"):
+                self.apple._profile(bundle, "B", None, True)
+            create.assert_called_once()
+
+    def test_unassigned_group_stops_reissue_until_apple_invalidates_profile(self):
+        self.apple.prepare()
+        bundle = "org.weboard.ime"
+        group = "group." + bundle
+        incomplete = self.profile(bundle)
+        self.rows["bundleIds/B/profiles"] = [incomplete]
+        with patch.object(self.apple, "_create", return_value=self.profile(bundle, group)) as create:
+            for _ in range(2):
+                with self.assertRaisesRegex(mod.ProvisionError, "App Groups"):
+                    self.apple._profile(bundle, "B", group, False)
+            create.assert_not_called()
+            incomplete["attributes"]["profileState"] = "INVALID"
+            refreshed = self.apple._profile(bundle, "B", group, False)
+            self.assertEqual(plistlib.loads(refreshed)["Entitlements"][mod.GROUPS], [group])
+            self.rows["bundleIds/B/profiles"].append(create.return_value)
+            self.assertEqual(self.apple._profile(bundle, "B", group, False), refreshed)
+            create.assert_called_once()
+
+    def test_private_journal_is_excluded(self):
+        self.apple.prepare()
+        for slug in ("yhwh-journal", "tabulate", "unknown"):
+            with self.assertRaises(mod.ProvisionError):
+                self.apple.profiles(slug, "dev.rskottap.yhwhhealth")
+
+    def test_no_credential_forwarding_and_safe_errors(self):
+        with self.assertRaises(mod.ProvisionError):
+            self.apple._request("https://example.org/other")
+        self.client.assert_not_called()
+        self.client.side_effect = HTTPError(mod.API, 409, "sensitive message", {}, io.BytesIO(b"private data"))
+        with self.assertRaisesRegex(mod.ProvisionError, "certificate slots") as raised:
+            self.apple._create("certificates", {})
+        self.assertNotIn("sensitive", str(raised.exception))
+        self.assertNotIn("private data", str(raised.exception))
+        self.client.assert_called_once()
+
+
+@unittest.skipUnless(sys.platform == "linux", "OpenSSL 3 Linux integration")
+class CMSDecodeTest(unittest.TestCase):
+    def test_signed_plist_accepted_only_with_valid_signature_and_trust(self):
+        key = rsa.generate_private_key(65537, 2048)
+        leaf = x509.load_der_x509_certificate(b64decode(cert(key)["attributes"]["certificateContent"]))
+        plist = {"UUID": "local-fixture"}
+        content = (pkcs7.PKCS7SignatureBuilder().set_data(plistlib.dumps(plist))
+                   .add_signer(leaf, key, hashes.SHA256())
+                   .sign(ser.Encoding.DER, [pkcs7.PKCS7Options.Binary]))
+        with patch.object(mod, "_apple_roots", return_value=leaf.public_bytes(ser.Encoding.PEM)):
+            self.assertEqual(mod._decode_profile(content), plist)
+            with self.assertRaisesRegex(mod.ProvisionError, "CMS"):
+                mod._decode_profile(content.replace(b"local-fixture", b"other-fixture"))
+        other = cert(rsa.generate_private_key(65537, 2048))
+        wrong = x509.load_der_x509_certificate(b64decode(other["attributes"]["certificateContent"]))
+        with patch.object(mod, "_apple_roots", return_value=wrong.public_bytes(ser.Encoding.PEM)):
+            with self.assertRaisesRegex(mod.ProvisionError, "CMS"):
+                mod._decode_profile(content)
+
+
+if __name__ == "__main__":
+    unittest.main()
