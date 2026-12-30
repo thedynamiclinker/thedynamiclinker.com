@@ -64,12 +64,21 @@ def probe():
             request(endpoint, method="PUT", data=b"", headers=headers)
             break
         except HTTPError as err:
-            if err.code == 403:
+            if err.code in (403, 500):
                 print("Denied at", "publisher" if err.url == endpoint else "identity service",
                       "reason", err.headers.get("X-COO-Check", "outside the Worker"))
             if attempt >= 5 or err.code not in (404, 405, 502, 503):
                 raise
             time.sleep(4)
+    sample = sha256(headers["Authorization"][7:].encode()).hexdigest()[:32] + "/releases.json"
+    print("Checking test catalog through the live alias.")
+    try:
+        if request(LIVE + sample) != b'{"apps":{}}':
+            raise ValueError("Probe readback mismatch")
+    finally:
+        request(endpoint, method="PUT", data=b"", headers={**headers, "X-Probe": "finish"})
+    if R2().read(sample) is not None:
+        raise ValueError("Probe cleanup not reflected on ld0.org")
     try:
         request(endpoint, method="PUT", data=b"")
     except HTTPError as err:

@@ -45,15 +45,24 @@ export async function put(req, bucket, verify = jwtVerify) {
         (match[1] && match[1] !== p.run_id + '-r' + p.run_attempt))) return reply(403);
   } catch { return reply(401); }
   if (probe) {
-    // The unsigned test can only create a unique empty catalog and remove its own object.
-    const name = crypto.randomUUID().replaceAll('-', '') + '/releases.json';
+    // A test object is unique to this short-lived JWT. Only that same token
+    // can remove it. Exercise the public read path from outside Cloudflare.
+    const name = (await hash(token)).slice(0,32) + '/releases.json';
     const data = '{"apps":{}}';
-    const created = await bucket.put(name, data, {onlyIf:{etagDoesNotMatch:'*'}});
-    if (!created) return reply(409);
     try {
-      const live = await fetch('https://ld0.org/yhwh/ios/family/' + name, {redirect:'error'});
-      return reply(live.ok && await live.text() === data ? 204 : 502);
-    } finally { await bucket.delete(name); }
+      if (h.get('X-Probe') === 'finish') {
+        const stored = await bucket.head(name);
+        if (stored?.customMetadata?.purpose !== 'coo-delivery-test') return reply(409);
+        await bucket.delete(name);
+        return reply(204);
+      }
+      const created = await bucket.put(name, data, {
+        onlyIf:{etagDoesNotMatch:'*'}, customMetadata:{purpose:'coo-delivery-test'}, sha256:await hash(data)
+      });
+      return reply(created ? 201 : 409);
+    } catch {
+      return new Response(null, {status:500, headers:{'X-COO-Check':'storage'}});
+    }
   }
   const onlyIf = {etagDoesNotMatch:'*'};
   if (previous !== 'new') {
