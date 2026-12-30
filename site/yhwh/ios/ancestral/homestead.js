@@ -36992,7 +36992,7 @@ window.FarmSixArt=(()=>{
         // Each pupil sits against its own outer lid.
         e(eye,-1,4,3,soot);e(eye,-1,3,2,chalk);r(k,-1,1,2,chalk);
         const pupil=eye+k*2;
-        e(pupil,-1,1,2,red);r(pupil,-2,1,3,soot);r(pupil+k,-2,1,1,gold);
+        e(pupil,-2,1,2,red);r(pupil,-3,1,3,soot);r(pupil+k,-3,1,1,gold);
       }
       l(k*8,3,k*6,5,bone);
     }
@@ -39110,6 +39110,20 @@ window.FarmSixSynth=(()=>{
     const fx=(v,n,len,g,to=n,wait=0)=>tone(out,v,n,at+wait,len,g,to);
     const run=(v,notes,q,g)=>notes.forEach((n,j)=>fx(v,n,q*1.45,g,n,j*q));
     switch(key){
+      case 'rattle':
+        // Irregular pairs of dry ticks inside a low rolling gust.
+        for(const [i,delay] of [0,.034,.13,.18,.33,.57,.592,.72].entries()){
+          fx('triangle',i%2?69:84,.023,.21,48,delay);
+          dust(out,at+delay,.043,i%2?1540:3430,.52);
+        }
+        dust(out,at,.46,230,.61);fx('bass',41,.77,.2,29);break;
+      case 'project':
+        for(const [i,n] of [38,45,51,57].entries()){
+          fx('horn',n,1.63-i*.2,.23,n,i*.2);
+          fx('bell',n+24,.81,.17,n+24,i*.2);
+        }
+        for(const n of [34,41,46])fx('brass',n,.72,.22,n-1,1.37);
+        dust(out,at+1.38,.42,385,.77);break;
       case 'scratch':
         // Needle grit over a quick rewind, push and final drag to a halt.
         for(const [wait,len,from,to] of [[0,.105,82,55],[.115,.082,58,81],[.207,.17,78,34]]){
@@ -40141,7 +40155,11 @@ window.FarmSixMontage=(()=>{
       }
     }
     const y=71+round(22*stop),x=69+round(6*stop);
-    person(d,'yhwh',x-32+round(sin(t*2)*3),y-7,t,'right');
+    // A strip of tape trails the boys from one year to the next.
+    for(let n=0;n<46;n++){
+      const v=y-10+round((1+n*.07)*sin(n*.3+t*6));
+      r(x-n-7,v,2,2,ink);if(n%8===0)r(x-n-7,v,1,1,terra);
+    }
     for(const [id,offset,delay] of [['jarrod',0,.15],['jason',31,0]]){
       const arrived=final&&s>1.8+delay;
       person(d,id,x+offset,y+round(2*sin(t*2+offset)),t+delay,arrived?'up':'right',arrived?'idle':'walk');
@@ -40529,7 +40547,7 @@ window.FarmSixStory=(()=>{
     ['Jarrod’s room','Wilmington · Dec 2026',['Jarrod','Super Nintendo','Window']],
     ['Roland Grise','October 2000',['Molly','Sarah','Dante · Court','Brian · Oak','Bike rack','Gym steps','Library Teacher','Gym Teacher','Campus Officer','Crosswalk']],
     ['Roland Grise · Auditorium','March 2001',['Sound booth','Tape case','Stage','Box office','Front row','Bike rack','Music Teacher','Theater Teacher','The Vice Principal','Backstage']],
-    ['Hoggard High','May 2005',['Cafeteria','Footbridge','Mail room','Class photo','Bleachers','Lockers','Truant Officer','Admissions Clerk','Registrar','Last hall']],
+    ['Hoggard High','May 2005',['Cafeteria','Footbridge','Mail room','Class photo','Bleachers','Lockers','Truant Officer','Admissions Clerk','Registrar','The black cloud']],
     ['Hoggard · Last bell','May 2005',['The first step','Pay phone','Exit stairs','Lost messages','Last Call','Modernity','The black cloud']],
     ['Christmas break','December 2026',['Jarrod','White sofa','Family picture']]
   ];
@@ -40677,7 +40695,7 @@ window.FarmSixStory=(()=>{
       'sarah Wait. I need the cap back. I’ve been chewing on it.'],
     '12':['dante Jason. You playing?',
       'jason I’ve got like a minute.',
-      'dante Check it.'],
+      'dante All right. Your ball.'],
     stokes:['stokes You guys sticking around? We need three for football.'],
     mandi:['mandi You just walked past me.',
       'jason Where?',
@@ -40739,38 +40757,32 @@ window.FarmSixStory=(()=>{
     '28':['clock ONE COPY PER HOUSEHOLD',
       'brian Hey. He’s got the original in there.',
       'jarrod That’s my tape. Give it back.'],
-    '29':['@tape jarrod The original’s running backwards.',
-      'jason Hit stop.',
-      'jarrod I did.',
-      '@silence ~600 jarrod Jason. Get this off my arm.',
-      'luna Daddy, there’s a hand in that cloud.'],
+    '29':['@tape jarrod Got it.',
+      'jason Wait. That’s the copy.',
+      'jarrod Shit. Which way’d he go?',
+      'brian He cut through Miss Trainer’s room.'],
     cloud:['jason Let go of him.',
-      'cloud I can’t.',
-      'jarrod Dude, I can’t feel my fingers.',
-      'jason Let him go!',
+      'cloud Take his other hand.',
+      'jarrod Jason, I can’t feel my fingers.',
+      'jason I said let go!',
       '~600 cloud Then you’d better catch him, Abraham.'],
-    harvest:['@silence ~650 jason You okay?',
-      'jarrod Yeah. Look at my wrist.',
-      'jason Shit. Those marks are from the tape.',
-      'jarrod He was pulling me out.',
-      'yhwh I nearly had him, too.',
-      'jason Sorry. I thought you were the guy with the broom.',
-      'yhwh Did he have a cloud?',
-      'jason No.',
-      '~600 yhwh I see.',
-      'jarrod You wanna help us find him?',
-      'yhwh Is it far?',
-      'jarrod You can stay in the cloud.',
-      'yhwh All right.'],
-    beans:['ramya Hey, you’re dropping these.',
-      'yhwh Keep the sunflower seeds. Give the beans to Abraham.',
-      'ramya What’s he supposed to do with them?',
-      'yhwh Spread his seed. Get you pregnant.',
-      '~450 ramya I’ll give him the beans.'],
-    rewind:['jason Where’s the guy with the broom?',
-      'yhwh He took your tape to the high school.',
-      'jarrod How much high school do we have to do?',
-      '@portal ramya Just the last day.'],
+    harvest:['@silence ~650 jason Jarrod?',
+      '~750 jason Where’d he go?',
+      'yhwh Through.',
+      'jason You were holding on to him.',
+      'yhwh Yes.',
+      'jason Oh, shit.',
+      '~600 jason Can you get me in there?',
+      'yhwh Give me your hand.'],
+    legacy:['jason Can you help us get through?', 'yhwh Give me your hand, Abraham.'],
+    beans:['ramya What’s in your hand?',
+      'jason Sunflower seeds.',
+      'jason How’s that gonna get me through?',
+      'yhwh It won’t. I’m coming with you.'],
+    rewind:['jarrod Hey, there’s the case.',
+      'jason What’s it say?',
+      'jarrod “Hoggard. Class of ’05.”',
+      '@portal ~450 jason Turn it over.'],
     arrive3:['clock HOGGARD HIGH   /   LAST DAY OF SCHOOL   /   MAY 2005',
       'jarrod Hey. That robot’s got our tape.',
       '@gpt gpt Which one of you is Jarrod?',
@@ -40782,19 +40794,18 @@ window.FarmSixStory=(()=>{
       'gpt The guy with the broom. Said you’d already gone home.',
       'jarrod Where’s he now?',
       'gpt Cleaning up by the fountain. Where they do the class pictures.'],
-    '31':['brian There you are. We’re taking pictures by the fountain.',
-      'jason You got one of the three of us?',
-      'brian No. Who do you think’s been taking all the pictures?'],
-    '33':['jason Brian, get in here.',
+    '31':['mandi Hey, wait. See those three by the fountain?',
+      'jarrod That’s us.',
+      'ramya Stay here. Let ’em take the picture.'],
+    '33':['youngjason Brian, get in here.',
       'brian Who’s gonna take it?',
-      'jarrod Put it on the timer.'],
+      'youngjarrod It’s got a timer, dude.'],
     printed:['mei Where’d the guy with the broom go?',
       'gpt Into the mail room. He wanted me to come help.'],
     beansAgain:['jarrod Can we cut through the tennis courts?',
       'gpt They’re under water.',
-      'yhwh Abraham. Where are those beans I gave you?',
-      'ramya I’ve got them. Why?',
-      'yhwh Plant one.'],
+      'luna Daddy. Look at that bean.',
+      'jason It’s growing right across the water.'],
     '32':['gpt He left all these for me to deliver.',
       'jarrod “Sorry, dude. Can’t make it.”',
       'jason How many of those did I send you?',
@@ -40804,22 +40815,26 @@ window.FarmSixStory=(()=>{
     '38':['clock MODERNITY   /   FRIDAY, DECEMBER 18, 2026   /   5:59 PM',
       'ramya That’s the minute we need. Grab that envelope.',
       'gpt He’s feeding it into the shredder.'],
-    '39':['gpt Here. I got most of it.',
-      'mei Can you get us to the date on there?',
-      'ramya Yeah. Hold hands this time.'],
+    '39':['gpt I got most of it. Here.',
+      'jarrod Ow.',
+      'jason What?',
+      'jarrod The tape. It’s winding around my wrist.',
+      '@silence ~500 luna Daddy, there’s a hand in that cloud.'],
+    crossed:['gpt Got it. Here.', 'ramya Hold hands this time.'],
     arrive4:['clock HOGGARD HIGH   /   3:14 PM',
-      'jarrod We’re still at school.',
-      'ramya The clock’s moving. Take a step.'],
-    '40':['jarrod Hey, wait up.',
+      'jason I can hear him.',
+      'mei Where?',
+      'jason Other end of the hall.'],
+    '40':['@distance jarrod Hey, wait up.',
       'jason I’m standing still.',
       'jarrod Then why are you getting farther away?'],
-    '41':['@silence ~500 jason Is that my phone?',
-      'mei No. It’s the one on the wall.'],
+    '41':['jason Jarrod?',
+      '@silence ~650 mei The phone, Bunny. Pick it up.'],
     pickup:['jarrod Hey, dude. Are you still coming?',
-      'jason Jarrod?',
+      'jason Where are you?',
       'jarrod I’m about to leave for the mall.',
       'jason Wait. Don’t—',
-      '@silence ~600 gpt He can’t hear you.'],
+      '@silence ~600 gpt We lost him.'],
     '42':['ramya Look where the cord goes.',
       'jason Up the stairs?',
       'ramya Yeah. Somebody’s listening to you.'],
@@ -40829,6 +40844,11 @@ window.FarmSixStory=(()=>{
       '~550 jason I know. That one’s on me.'],
     '44':['distance I can take a message.',
       'jason Put him back on.'],
+    found:['@silence jarrod Dude, I’ve been yelling at you for like ten minutes.',
+      'jason Did you go to the mall?',
+      'jarrod No. I heard you.',
+      '~600 jason You heard me?',
+      'jarrod Yeah. You said “wait.”'],
     aside:['yhwh Ramya.',
       'ramya What?',
       'yhwh Do you want me to kill Jason?',
@@ -41203,7 +41223,7 @@ window.FarmSixPhoto=(()=>{
     const crowd=held?0:Math.max(0,1-abs(88-p.x)/56);
     const spread=18+round(8*crowd);
     const actor=(id,x,y,face,pose='idle')=>FarmSixArt.draw(d,id,x,y,t,{
-      face,pose,look:id==='jason'||id==='jarrod'?'plain':'high'});
+      face,pose,look:'high'});
     // Brian has to get from the timer to his spot between the other two.
     const progress=Math.min(1,run/.88);
     const x=round(139-51*progress);
@@ -42200,7 +42220,10 @@ window.FarmSixDistance=(()=>{
           const v=43+round(sin(clock*7)*2);
           a.f([[x-4,v],[x+4,v],[x,v+5]],ink);a.f([[x-3,v],[x+3,v],[x,v+4]],mint);
         }
+        ctx.save();
+        if(id==='jarrod')ctx.globalAlpha=met?.22:.55+.12*sin(clock*7);
         FarmSixArt.draw(ctx,id,x,81,clock,{look:'plain',pose:walking?'walk':'idle',face:sign<0?'right':'left'});
+        ctx.restore();
       }
       if(waiting){
         box(45,94,86,8,ink,bronze);
@@ -42235,8 +42258,8 @@ window.FarmSixDistance=(()=>{
 
 ;
 /* farm-six-faculty.js */
-/* The mascots take the field. Their heel line and walking frames share
-   the same 1× atlas in the corridors and on the battle floor. */
+/* The mascots take the field. Rooms and battles use the same walking
+   frames, drawn from the heels up on the same one-pixel grid. */
 'use strict';
 window.FarmSixFaculty=(()=>{
   const ids={knight:44,rider:45,barded:46,viking:47,horticulture:48,rawls:49,french:50,senior:51};
@@ -42284,8 +42307,8 @@ window.FarmSixFaculty=(()=>{
     sun='#fff29e',wine='#812045',red='#df3650',coral='#ff7367',mint='#88e3ba';
   // All figures face screen left. Sprite flipping also reverses the stride.
   function boot({r,line},x,step,plate){
-    const u=x+step,y=step?-4:-3;
-    line(x-1,-9,u-1,y,ink,4);line(x,-8,u,y,plate?steel:rust,2);
+    const u=x+step,y=step<0?-4:-3;
+    line(x-1,-9,u-1,y-1,ink,4);line(x,-8,u,y,plate?steel:rust,2);
     r(x-1,-7,3,2,plate?silver:orange);r(x-1,-7,2,1,plate?ice:gold);
     r(u-3,y,6,3,ink);r(u-2,y,4,2,plate?shade:brown);r(u-2,y,2,1,plate?ice:copper);
   }
@@ -42340,25 +42363,26 @@ window.FarmSixFaculty=(()=>{
     f([[-6,-16],[0,-18],[6,-16],[5,-8],[0,-4],[-5,-8]],ink);
     f([[-5,-15],[0,-17],[5,-15],[4,-9],[0,-5],[-4,-9]],gold);
     f([[-4,-14],[0,-16],[4,-14],[3,-9],[0,-7],[-3,-9]],field);
-    r(-2,-14,1,6,snow);line(-1,-11,2,-14,sun);line(-1,-12,2,-9,sun);
+    r(-2,-14,1,6,snow);line(-1,-12,1,-14,snow);line(-1,-11,1,-9,snow);
     r(-4,-15,4,1,sun);d.restore();
   }
   function horse(a,step,sway,casting,heavy){
     const {d,r,e,f,line}=a,coat=heavy?shade:rust,light=heavy?steel:copper,edge=heavy?ice:orange;
     const s=heavy?Math.sign(step):step;
     function leg(x,k,near){
-      const u=x+s*k,y=(k*s>0?-4:-3);
-      line(x-1,-14,u-1,y,ink,4);line(x,-13,u,y,near?light:coat,2);
+      const u=x+s*k+(near?-1:2),y=k*s>0?-5:-3,knee=x+(x>0?-1:1),tone=near?light:coat;
+      line(x-2,-15,knee-2,-10,ink,5);line(knee-1,-8,u-1,y-1,ink,4);
+      line(x-1,-14,knee-1,-9,tone,3);line(knee,-8,u,y,tone,2);
       r(u-2,y,5,3,ink);r(u-1,y,3,1,near?silver:shade);
-      if(heavy){r(x-1,-7,4,2,steel);r(x-1,-7,3,1,gold);}
+      if(heavy){r(knee-1,-7,4,2,steel);r(knee-1,-7,3,1,gold);}
     }
-    leg(-7,-1,false);leg(11,1,false);
+    leg(-6,-1,false);leg(11,1,false);
     f([[9,-19],[16,-18],[19,-14],[19+sway,-9],[22+sway,-6],[16,-7],[12,-13]],ink);
     line(13,-17,18+sway,-9,brown,2);line(14,-17,18+sway,-12,rust);
     d.save();d.translate(0,Math.abs(s)===2?-1:0);
     e(2,-15,14,7,ink);e(2,-15,13,6,coat);e(2,-17,12,4,light);
-    e(10,-15,5,5,light);r(9,-20,4,1,edge);
     leg(-10,1,true);leg(8,-1,true);
+    e(10,-15,5,5,light);r(9,-20,4,1,edge);line(6,-13,10,-11,coat);
     f([[-14,-12],[-18,-25],[-16,-31],[-12,-27],[-9,-28],[-4,-17],[-4,-12]],ink);
     f([[-13,-12],[-17,-24],[-15,-28],[-11,-26],[-6,-17],[-5,-12]],light);
     for(let i=0;i<4;i++)line(-11+i,-27+2*i,-8+i,-25+2*i,brown,2);
@@ -42397,15 +42421,12 @@ window.FarmSixFaculty=(()=>{
     line(5,-17,9+sway,-9,trim);box(-6,-17,12,11,cloth,ink,trim);
     r(-5,-9,10,2,brown);r(-1,-9,3,2,gold);
     e(-1,-22,7,7,ink);e(-1,-22,6,6,'#ce744d');r(-7,-23,10,5,'#ffbd79');
-    f([[-8,-20],[5,-21],[4,-14],[-2,-10],[-7,-15]],ink);
-    f([[-7,-19],[4,-20],[3,-14],[-2,-11],[-6,-15]],beard);
-    for(const j of [-5,-2,1])r(j,-18,1,j===-2?6:4,locks);
-    r(-7,-22,2,2,ink);r(-3,-22,2,2,ink);r(-8,-20,3,1,orange);
-    r(-5,-17,3,1,ink);r(-5,-18,4,1,locks);
-    if(odin){r(-4,-23,5,4,midnight);line(-3,-21,4,-24,ink);r(-7,-22,1,1,ice);}
-    e(-1,-25,7,5,ink);e(-1,-25,6,4,steel);e(-2,-26,4,3,silver);
+    r(-8,-20,3,1,orange);
+    e(-1,-26,7,4,ink);e(-1,-26,6,3,steel);e(-2,-27,4,2,silver);
     r(-8,-25,15,3,ink);r(-7,-24,13,1,gold);
-    r(-5,-29,2,7,ink);r(-5,-28,2,5,gold);r(-5,-28,1,3,sun);
+    r(-7,-22,10,3,'#ffa967');r(-7,-22,2,2,ink);r(-3,-22,2,2,ink);
+    r(-5,-29,2,8,ink);r(-5,-28,2,7,gold);r(-5,-28,1,3,sun);
+    if(odin){r(-3,-22,4,3,midnight);line(-3,-21,4,-24,ink);r(-7,-22,1,1,ice);}
     for(const k of [-1,1]){
       const x=k*6;
       line(x-1,-27,k*10-1,-31,ink,3);line(x,-26,k*10,-30,snow);
@@ -42413,6 +42434,15 @@ window.FarmSixFaculty=(()=>{
       if(god)line(x,-26,k*8,-31,trim,2);
     }
     const y=casting?-17:-12;
+    if(odin){
+      // A raven on the cloak, visible even when the spear is raised.
+      e(10,-23,3,2,ink);e(9,-26,2,2,ink);r(8,-26,1,1,gold);
+      r(6,-26,2,1,ink);line(11,-23,16,-19,ink,2);line(10,-23,13,-22,shade);
+    }
+    if(loki)for(const k of [-1,1]){
+      line(k*10,-30,k*6,-37,ink,2);line(k*10,-30,k*6,-37,gold);
+    }
+    line(-6,-15,-11,y-1,ink,3);line(-7,-14,-11,y,cloth,2);d.save();d.translate(-4,0);
     line(-10,y-11,-7,y+6,ink,3);line(-9,y-10,-6,y+6,orange);e(-8,y,2,2,ink);e(-8,y,1,1,copper);
     if(odin||loki){
       line(-10,y-17,-9,y-5,gold,2);
@@ -42426,6 +42456,12 @@ window.FarmSixFaculty=(()=>{
       f([[-9,y-10],[-14,y-12],[-15,y-8],[-14,y-5],[-9,y-8]],steel);
       r(-15,y-10,1,4,ice);r(-14,y-11,1,2,snow);
     }
+    d.restore();
+    // Loose forked beard in front of the tunic and behind the shield.
+    f([[-8,-20],[-3,-19],[2,-21],[3,-14],[-2,-9],[-4,-11],[-6,-10]],ink);
+    f([[-7,-19],[-3,-18],[2,-20],[2,-15],[-2,-10],[-4,-13],[-6,-11]],beard);
+    for(const j of [-6,-3,0])r(j,-18,1,j===-3?6:4,locks);
+    r(-5,-17,3,1,ink);r(-5,-18,4,1,locks);
     e(5,-12,7,7,ink);e(5,-12,6,6,gold);e(5,-12,5,5,cloth);
     for(let i=0;i<4;i++){
       d.save();d.translate(5,-12);d.rotate(i*Math.PI/2);
@@ -42439,19 +42475,26 @@ window.FarmSixFaculty=(()=>{
     if(!sheets.has(id))sheets.set(id,FarmSprites.create({...AvatarMaker.preset(0,look.sex),hat:0,
       shirt:1,pantsColor:'#363047',shoeColor:'#352233',glasses:0,...look},0,look.age));
     const body=sheets.get(id),sprite=body.frame('left',frame);
-    const width=({rawls:27,french:30,senior:21})[id]||24;
-    d.drawImage(sprite,-12,-31);
-    const bottom=-17+body.headOffset;
-    if(width!==24)d.drawImage(sprite,0,31+bottom,24,9,-Math.round(width/2),bottom,width,9);
+    // Keep the standard face and foot cycle. Give each coat its own cut.
+    const width=({rawls:32,french:40,senior:19})[id]||24;
+    const seam=14+body.headOffset;
+    d.drawImage(sprite,0,0,24,seam,-12,-31,24,seam);
+    d.drawImage(sprite,0,seam,24,9,-Math.round(width/2),seam-31,width,9);
+    d.drawImage(sprite,0,seam+9,24,23-seam,-12,seam-22,24,23-seam);
     if(id==='rawls'||id==='french'){
       const gray=id==='french',dark=gray?shade:ink,light=gray?silver:'#463348';
       const y=body.headOffset-28-(frame===2||frame===4?1:0);
       for(const [x,j] of [[-5,1],[-2,0],[1,-1],[4,0],[5,3],[5,6],[5,8],...(gray?[[5,10],[4,12]]:[])]){
         e(x,y+j,2,2,dark);r(x-1,y+j-1,2,1,light);r(x-1,y+j,1,1,light);
       }
+      // Fitted cardigan, turned back cuff and a small collar pin.
+      const back=gray?6:4;
+      r(back-1,y+14,2,7,ink);r(back-2,y+14,2,6,look.shirtColor);
+      r(back-3,y+20,3,1,gray?midnight:wine);r(-3,y+13,2,1,gold);
       if(gray){e(-4,y+6,3,3,ink);e(-4,y+6,2,2,ice);r(-5,y+5,1,2,ink);r(-2,y+5,4,1,ink);}
     }
     const h=casting?-17:-12;
+    line(-2,-14,-8,h+1,ink,3);line(-2,-14,-8,h+1,look.shirtColor,2);
     if(id==='horticulture'){
       line(-9,h,-9,h-6,'#286443');e(-11,h-6,2,1,'#529d39');e(-7,h-7,2,1,'#a1cf4a');
       r(-9,h-8,1,2,mint);box(-12,h-2,7,6,rust,ink,orange);r(-12,h-2,7,1,copper);
@@ -42461,26 +42504,40 @@ window.FarmSixFaculty=(()=>{
       if(id==='senior'){r(-9,h,4,1,ink);r(-9,h+2,2,1,red);}
       else{r(-8,h-1,2,5,snow);r(-6,h-1,2,5,red);}
     }
+    r(-7,h+1,4,3,brown);r(-7,h+1,3,2,look.skin);r(-7,h+1,2,1,'#ffc492');
+  }
+  // The big horses are a few hundred brush strokes each. Cache only the
+  // finite combinations of stride and plume, never one image per tick.
+  const frames=new Map();
+  function figure(id,frame,sway,casting){
+    const key=id+':'+frame+':'+sway+':'+Number(casting);
+    if(frames.has(key))return frames.get(key);
+    const image=document.createElement('canvas');
+    image.width=60;image.height=54;
+    const a=FarmPlacesArt.kit(image),{d}=a,step=[0,-2,0,2,0][frame];
+    d.translate(34,52);
+    if(id==='knight')knight(a,step,sway,casting,false,false);
+    else if(id==='rider'||id==='barded')horse(a,step,sway,casting,id==='barded');
+    else if(staff[id])teacher(a,id,frame,casting);
+    else if(id==='jacob'){
+      if(!sheets.has(id))sheets.set(id,FarmSprites.create({...AvatarMaker.preset(0,'Male'),hair:6,hairColor:'#3d1e1a',
+        hat:0,glasses:0,facial:4,shirt:1,shirtColor:'#db9944',pantsColor:'#784532',skin:'#b5683a'},0,43));
+      d.drawImage(sheets.get(id).frame('left',frame),-12,-31);
+      a.line(-11,-22,-9,0,ink,2);a.line(-11,-22,-9,0,gold);a.line(-11,-22,-8,-24,gold,2);
+    }else norse(a,id,step,sway,casting);
+    frames.set(key,image);return image;
   }
   function draw(d,id,x,y,t=0,{face='left',walking=false,casting=false}={}){
     if(!(id in ids)&&!['jacob','ramyaParents','jasonParents','thor','odin','loki'].includes(id))return false;
     const heavy=id==='barded',frame=walking?1+Math.floor(t*(heavy?1.5:8))%4:casting?1:0;
-    const step=[0,-2,0,2,0][frame],sway=Math.round(Math.sin(t*4));
+    const sway=staff[id]?0:Math.round(Math.sin(t*4));
     d.save();d.translate(Math.round(x),Math.round(y));if(face==='right')d.scale(-1,1);
-    const a=FarmPlacesArt.kit(d.canvas);
-    if(id==='knight')knight(a,step,sway,casting,false,false);
-    else if(id==='rider'||heavy)horse(a,step,sway,casting,heavy);
-    else if(staff[id])teacher(a,id,frame,casting);
-    else if(id==='jasonParents'||id==='ramyaParents'){
+    d.imageSmoothingEnabled=false;
+    if(id==='jasonParents'||id==='ramyaParents'){
       const j=id==='jasonParents';
       FarmSixArt.shade(d,j?'mark':'satish',6,-4,t);
       FarmSixArt.shade(d,j?'susie':'roopa',-6,0,t);
-    }else if(id==='jacob'){
-      if(!sheets.has(id))sheets.set(id,FarmSprites.create({...AvatarMaker.preset(0,'Male'),hair:6,hairColor:'#3d1e1a',
-        facialHair:3,shirtColor:'#db9944',pantsColor:'#784532',skin:'#b5683a'},0,43));
-      d.drawImage(sheets.get(id).frame('left',frame),-12,-31);
-      a.line(-11,-22,-9,0,ink,2);a.line(-11,-22,-9,0,gold);a.line(-11,-22,-8,-24,gold,2);
-    }else norse(a,id,step,sway,casting);
+    }else d.drawImage(figure(id,frame,sway,casting),-34,-52);
     d.restore();return true;
   }
   return {ids,install,draw};
@@ -42558,8 +42615,8 @@ window.FarmSixBattle=(()=>{
     [['supervisor',1080,29],['records',408,20]],
     // Wave 10 must stay the final encounter in existing saves.
     [['boss',2330,27],['operator',398,22]],
-    // Backstage, before GPT joins. Tune one full storm for five level-four friends.
-    [['cloud',1520,27]]
+    // The last school fight. Older cartridges can still meet him backstage.
+    [['cloud',1390,26]]
   ];
   // Patrols and faculty squads have fixed initiative. A second member
   // can share the first one's move set without sharing a name or sprite.
@@ -42665,9 +42722,16 @@ window.FarmSixBattle=(()=>{
   squad('District Appeal',['Final Ruling',1.35,'all'],['audit',599,28],['principal',461,25],['monitor',300,22]);
   // Extra patrols append to the stable encounter IDs used by saved games.
   window.FarmSixFaculty?.install({waves,foes,school,middle,high,staffLook});
-  const tempest=[['Black Wind',1.34,'all'],['Brush Fire',1.28,'two'],['April Showers',.77,'all',15],['Thunderhead',1.3,'all']];
+  const peace='Thou shalt not kill',image='Thou shalt not make an image',honor='Honor thy father and mother';
+  const vacuum='Get it out of the air.';
+  const tempest=[
+    [peace,0],[image,0],[honor,0],['Black Wind',1.34,'all'],['Brush Fire',1.28,'two'],
+    ['Jacob',0],['Pillar of Cloud',.8,'all',15],['Thunderhead',1.3,'all'],['Pillar of Fire',1.38,'two']
+  ];
+  const cloudSpells=['Black Wind','April Showers','Pillar of Cloud','Thunderhead'];
+  const gods={'Summon Thor':'thor','Summon Odin':'odin','Summon Loki':'loki'};
   const staff=map=>map===3?high:middle;
-  const flusters=name=>['Read Aloud','Debate','Flashbulb','On Hold','Red Eye','Pick Sides','Hay Fever','On Speaker'].includes(name);
+  const flusters=name=>['Summon Loki','Read Aloud','Debate','Flashbulb','On Hold','Red Eye','Pick Sides','Hay Fever','On Speaker'].includes(name);
   const drains=name=>['Office Referral','Sold Out','Conference Call','Lightning Rule'].includes(name)?2:['Confiscate','Call Home','Call Dropped','Missed Call'].includes(name)?1:0;
   const alive=u=>u.hp>0;
   const low=group=>group.reduce((a,b)=>a.hp/a.max<=b.hp/b.max?a:b);
@@ -42686,11 +42750,12 @@ window.FarmSixBattle=(()=>{
     return {id,name,slot:i,enemy:true,age:school[id]?.age,armor,power,interval,at:38+i*23,lastTurn:0,turns:0,phase:0,hp,max:hp};
   }
   function plan(u){
-    if(u.id==='cloud'&&u.phase)return tempest[u.turns%tempest.length];
-    const moves=u.phase?overtime[u.phase-1]:foes[u.id][2];
+    // Preserve the cast sequence across the mid-fight change of weather.
+    if(u.id==='cloud'&&u.casts>=4)return tempest[(u.casts-4)%tempest.length];
+    const moves=u.phase&&u.id==='boss'?overtime[u.phase-1]:foes[u.id][2];
     // Rain Check opens the fight. The other moves repeat.
     if(u.id==='boss'&&!u.phase&&u.turns)return moves[1+(u.turns-1)%(moves.length-1)];
-    return moves[u.turns%moves.length];
+    return moves[((u.offset||0)+u.turns)%moves.length];
   }
   function partnerFor(s,u){
     if(!s.squad||u.slot!==0||u.turns%2===1||!alive(u))return;
@@ -42699,6 +42764,7 @@ window.FarmSixBattle=(()=>{
   function forecast(s,u){
     const helper=partnerFor(s,u);
     const [name,factor,target,delay]=helper?s.squad.combo:plan(u),heroes=s.heroes.filter(alive);
+    if(u.id==='cloud'&&!factor)return {name,targets:[],amount:0};
     if(u.id==='cloud'&&(name==='Plant Seed'||name==='Harvest')){
       const targets=heroes.filter(h=>(h.id==='mei'||h.id==='ramya')&&(name==='Plant Seed'||h.sown));
       if(targets.length)return {name,targets,amount:boost(u,factor)};
@@ -42722,7 +42788,7 @@ window.FarmSixBattle=(()=>{
     return {threat,...forecast(s,threat)};
   }
   const name=index=>index===9?'Last Call':squads.get(index)?.title||foes[waves[index][0][0]][0];
-  function battle(party,index,skirmish){
+  function battle(party,index,skirmish,round){
     const heroes=party.map(partyMember);
     // A roaming fight never brings the rest of a patrol with it.
     const wave=waves[index],enemies=(skirmish?wave.slice(0,1):wave).map(opponent);
@@ -42738,16 +42804,40 @@ window.FarmSixBattle=(()=>{
       // in the spring, but they know a little more than they did in the fall.
       const extra=(party[0].level||1)-1;
       first.at=26;first.power+=extra*2;
+      // Different patrols lead with different lessons. Their next moves
+      // stay fixed while the player studies the preview and picks a move.
+      if(['viking','horticulture','rawls','french'].includes(first.id))first.offset=round;
       first.hp=first.max+=3+15*extra+11*(party[0].weapon||0);
     }else if(skirmish)first.hp=first.max=Math.round(first.max*.56);
+    if(index===11){
+      // An extra recruit and a higher level should not skip the commandments.
+      first.max+=Math.max(0,(party[0].level||1)-4)*110+Math.max(0,heroes.length-5)*210;
+      first.hp=first.max;
+    }
     const units=[...heroes,...enemies];
-    const s={index,squad,skirmish,heroes,enemies,units,now:0,bond:2,snacks:2,guard:false,turns:0,target:enemies[0]};
+    const s={index,squad,skirmish,heroes,enemies,units,now:0,bond:2,snacks:2,guard:false,turns:0,target:enemies[0],
+      peace:0,image:0,smoke:0};
     advance(s);
     return s;
   }
+  // Only summoned helpers occupy extra initiative slots. A second call
+  // revives the same slot instead of growing the board without bound.
+  function summon(s,role,id,hp,power){
+    let u=s.enemies.find(o=>o.role===role);
+    if(!u){
+      u=opponent([id,hp,power],s.enemies.length);
+      s.enemies.push(u);s.units.push(u);
+    }else Object.assign(u,opponent([id,hp,power],u.slot));
+    Object.assign(u,{role,lastTurn:s.now,at:s.now+u.interval});
+    arrange(s,s.pad);
+    return u;
+  }
+  const ready=u=>alive(u)&&!u.bowed;
   function advance(s){
-    const order=s.units.filter(alive).sort((a,b)=>a.at-b.at);
-    s.actor=order[0];s.now=s.actor.at;
+    // If the last standing hero was kneeling, let them get back up.
+    if(!s.heroes.some(ready))for(const u of s.heroes)u.bowed=0;
+    const order=s.units.filter(ready).sort((a,b)=>a.at-b.at);
+    s.actor=order[0];s.now=s.actor.at=Math.max(s.now,s.actor.at);
     if(!alive(s.target))s.target=s.enemies.find(alive);
   }
   const lookingDown=u=>u.id==='mei'&&u.turns%3===1&&alive(u);
@@ -42759,6 +42849,9 @@ window.FarmSixBattle=(()=>{
     const event={a,helper,action,effects:[],name:'Strike',sound:'hit',tone:a.color};
     const gain=n=>s.bond=Math.min(6,s.bond+n);
     function hit(u,n,lag=0){
+      if(u.enemy&&s.peace){
+        event.halted=true;event.effects.push({u,n:0});return;
+      }
       if(u.armor)n=Math.ceil(n*(1-u.armor));
       if(u.enemy&&u.exposed){
         event.tailwind=true;n=Math.ceil(n*1.45);u.exposed=false;
@@ -42771,7 +42864,12 @@ window.FarmSixBattle=(()=>{
         if(u.accessory==='ribbon')lag=0;
       }
       u.hp=Math.max(0,u.hp-n);
-      if(!alive(u)){u.ipaTurns=0;u.delayed=false;u.sown=false;u.flustered=false;}
+      if(!alive(u)){
+        u.ipaTurns=0;u.delayed=false;u.sown=false;u.flustered=false;u.bowed=0;
+        if(u.role==='parents')for(const child of team)if(child.bowed){
+          child.bowed=0;event.freed=child.name;
+        }
+      }
       if(lag&&alive(u)){
         // Prevent indefinite stun chains, including on the final boss.
         const cap=u.lastTurn+u.interval*1.65;
@@ -42815,12 +42913,37 @@ window.FarmSixBattle=(()=>{
       if(attack.helper)event.helper=attack.helper;
       a.casts=(a.casts||0)+1;
       event.name=attack.name;event.tone='#ff8464';event.sound=s.guard?'guard':'hurt';
-      if(attack.name==='Stolen Call'){
+      if(a.id==='cloud'){
+        event.beforeCloud=!!a.mist;
+        a.mist=cloudSpells.includes(attack.name);
+        if(a.mist)event.sound='rattle';
+      }
+      if(attack.name===peace){
+        s.peace=5;event.sound='cast';
+      }else if(attack.name===image){
+        s.image=4;event.sound='warp';
+      }else if(attack.name===honor){
+        const kids=team.filter(u=>alive(u)&&(u.id==='ramya'||u.id==='jason'));
+        const child=kids.length<2?kids[0]:s.lastChild?kids.find(u=>u.id!==s.lastChild):kids[s.turns%2];
+        if(child){
+          event.child=child;s.lastChild=child.id;child.bowed=4;
+          event.arrival=summon(s,'parents',child.id+'Parents',143,12);
+          s.target=event.arrival;
+        }
+        event.sound='cast';
+      }else if(attack.name==='Jacob'){
+        event.arrival=summon(s,'ally','jacob',184,16);
+        event.sound='warp';
+      }else if(attack.name==='Stolen Call'){
         // Picking up is a free action. Keep any shield for the next hit.
         event.stage='vortex';event.sound='cast';
         event.jason=team.find(u=>u.id==='jason');
       }else{
         event.blocked=s.guard;
+        if(gods[attack.name])event.god=gods[attack.name];
+        if(attack.name==='Senior Project')event.sound='project';
+        if(attack.name===vacuum)event.sound='warp';
+        if(attack.name==='Fumer'&&!s.guard)s.smoke=3;
         // Catching the lightning in a shield powers the next Double.
         if(attack.name==='Thunderhead'&&s.guard){
           const bond=s.bond;gain(2);event.charge=s.bond-bond;
@@ -42899,7 +43022,11 @@ window.FarmSixBattle=(()=>{
     }
     a.flustered=false;
     a.lastTurn=s.now;a.at=s.now+a.interval;a.turns++;
-    if(!a.enemy)s.turns++;
+    if(!a.enemy){
+      s.turns++;
+      for(const key of ['peace','image','smoke'])if(s[key])s[key]--;
+      for(const u of team)if(u.bowed)u.bowed--;
+    }
     // A comic second wind lasts for two of Jarrod's own decisions. Neither
     // joining a duet nor taking a hit counts as spending a turn.
     if(a.ipaTurns){
@@ -42910,6 +43037,11 @@ window.FarmSixBattle=(()=>{
     if(boss.id==='boss'&&alive(boss)&&boss.phase<2&&boss.hp<=boss.max*(2-boss.phase)/3){
       boss.phase++;boss.turns=0;boss.sealed=true;
       boss.interval=boss.phase===1?35:31;event.phase=boss.phase;
+    }
+    if(boss.id==='cloud'&&!alive(boss)){
+      for(const u of s.enemies)u.hp=0;
+      for(const u of team)u.bowed=0;
+      s.image=0;
     }
     if(boss.id==='cloud'&&!boss.phase&&alive(boss)&&boss.casts>=4&&boss.hp<=boss.max*.56){
       boss.turns=0;boss.phase=1;event.storm=true;
@@ -43118,7 +43250,13 @@ window.FarmSixBattle=(()=>{
           mei:[164,230],luna:[98,226],gpt:[208,230],yhwh:[44,252]})[u.id];
         u.x=round(u.x+(x-u.x)*reach);u.y=round(u.y+(y-u.y)*reach);
       }
-      Object.assign(s.enemies[0],{x:265-round(29*reach),y:173-round(86*reach)});
+      const lead=s.enemies[0];
+      if(s.enemies.length===1)Object.assign(lead,{x:265-round(29*reach),y:173-round(86*reach)});
+      else Object.assign(lead,{x:257-round(48*reach),y:117-round(52*reach)});
+      for(const u of s.enemies.slice(1)){
+        u.x=u.role==='parents'?220:307;
+        u.y=177-round(26*reach);
+      }
     }
     s.drawOrder=s.units.slice().sort((a,b)=>a.y-b.y);
   }
@@ -43170,7 +43308,14 @@ window.FarmSixBattle=(()=>{
       d.save();d.translate(x,y);
       if(hurt&&sin(42*p)>0)d.globalAlpha=.48;
       if(school[u.id])schoolSprite(a,u.id,t,actor);
-      else creature(a,u.id,t+u.slot,u.phase,u.sealed,false,1,actor);
+      else{
+        let reveal=u.mist?0:1;
+        if(actor&&event.beforeCloud!==undefined&&event.beforeCloud!==u.mist){
+          const q=Math.min(1,p*3);
+          reveal=u.mist?1-q:q;
+        }
+        creature(a,u.id,t+u.slot,u.phase,u.sealed,false,reveal,actor);
+      }
       d.restore();
       if(!done){
         const w=boss?100:48,left=x-w/2;
@@ -43192,7 +43337,24 @@ window.FarmSixBattle=(()=>{
       else if(actor)pose=event.action==='guard'?'guard':strike?'attack':'cast';
       else if(s.guard||event?.blocked)pose='guard';
       else if(jarrod&&t%9<.9)pose='cough';
-      traveller(d,u.id,x,y,t,pose);
+      const gasp=event?.name===vacuum&&p>.45&&!dead;
+      if(u.bowed&&!dead){
+        // Lower the hips and set both knees on the floor. Never use the KO pose.
+        d.save();d.beginPath();d.rect(x-25,y-52,53,46);d.clip();
+        traveller(d,u.id,x,y+9,t,'guard');d.restore();
+        for(const dx of [-8,6]){
+          e(x+dx,y-4,7,5,ink);e(x+dx,y-5,6,3,blue);
+          r(x+dx-4,y-7,7,1,gray);
+        }
+        box(x-12,y-64,24,14,ink,gold);label(a,x,y-62,String(u.bowed),gold);
+      }else if(gasp){
+        d.save();d.translate(x,y);d.rotate(-.13+.07*sin(t*11));
+        traveller(d,u.id,0,0,t,'cough');d.restore();
+        for(let j=0;j<3;j++){
+          const q=(p*3+j/3)%1;
+          e(x+11+12*q,y-(u.id==='luna'?21:37)-15*q,3-2*q,3-2*q,ice);
+        }
+      }else traveller(d,u.id,x,y,t,pose);
       if(!dead&&(s.guard||event?.blocked))shieldRing(a,u,t);
       if(jarrod){
         box(2,y+6,36,11,ink,rose);a.text(20,y+9,u.ipaTurns?'COVID '+u.ipaTurns:'COVID',rose);
@@ -43307,11 +43469,122 @@ window.FarmSixBattle=(()=>{
     f([[0,-2],[23,-2],[27,0],[23,2],[0,2]],ice);
     line(2,-1,23,-1,white);line(0,-6,0,6,gold,3);star(a,1,0,actor.color,3);d.restore();
   }
+  // Each spell has a short wind-up, a single impact and a clean recovery.
+  // Return true to suppress the normal thrown item for these attacks.
+  function schoolSpell(a,event,p,t){
+    const {d,r,line,e,box,f}=a,{a:caster,name,effects,god}=event;
+    if(!caster.enemy)return false;
+    const q=Math.min(1,p/.46),fade=sin(p*PI),x=caster.x-19,y=caster.y-33;
+    if(name==='Senior Project'){
+      const left=-(d.canvas.sixLeft||0),top=(216-d.canvas.height)/2;
+      // The classroom goes black, a binder eclipses the desk lamp, then
+      // all the loose pages rain down in a single long column of light.
+      d.save();d.globalAlpha*=fade;
+      r(left,top,d.canvas.width,d.canvas.height,'#080721c6');
+      const v=68-round(16*q),h=round(56*fade);
+      for(let i=0;i<30;i++){
+        const k=i*PI/15+p*.8;
+        line(176+cos(k)*h,v+sin(k)*h,176+cos(k)*(h+27),v+sin(k)*(h+27),i%3?plum:gold,2);
+      }
+      e(176,v,h,h,'#ffcc6333');e(176,v,h*.78,h*.78,ink);
+      box(156,v-18,40,39,'#563259',gold,cream);
+      for(let i=-1;i<=1;i+=2){
+        box(166+i*9,v-14,18,29,cream,ink,white);
+        for(let j=-8;j<=9;j+=5)r(169+i*9,v+j,11,1,red);
+      }
+      for(let i=0;i<29;i++){
+        const a=i*2.39+4*p,rad=50+116*(1-q);
+        const u=176+cos(a)*rad,vv=v+sin(a)*rad*.59+(p>.46?(p-.46)*(95+i*7):0);
+        box(u,vv,8,10,cream,plum);r(u+2,vv+3,4,1,red);r(u+2,vv+5,4,1,red);
+      }
+      if(p>.4)for(const {u} of effects){
+        const w=round(5+16*fade);
+        f([[176,v],[u.x-w,u.y],[u.x+w,u.y]],'#f983d17c');
+        line(176,v,u.x,u.y,gold,3);star(a,u.x,u.y-25,white,7);
+      }
+      d.restore();return true;
+    }
+    if(name===vacuum){
+      // Air streams out of the entire room, not just one victim.
+      for(let i=0;i<47;i++){
+        const v=(i*.071+p*1.6)%1,u=11+i*39%189,w=24+i*53%161;
+        const swirl=sin(v*PI+i*.2)*17;
+        line(x+(u-x)*(1-v),y+(w-y)*(1-v)+swirl,
+          x+(u-x)*(.93-v),y+(w-y)*(.93-v)+swirl,i%2?ice:mint);
+      }
+      e(x,y,19*fade,14*fade,ice);e(x,y,18*fade,13*fade,'#060716');
+      return true;
+    }
+    if(god){
+      const c=god==='thor'?ice:god==='odin'?gold:mint;
+      const gx=x-24,gy=y-28;
+      d.save();d.globalAlpha*=Math.min(1,fade*3);
+      e(gx,gy-34,39,43,'#18122ebf');
+      for(let j=0;j<18;j++)star(a,gx+38*cos(j*.35+p),gy-35+44*sin(j*.35+p),c);
+      d.translate(gx,gy);d.scale(2,2);
+      FarmSixFaculty.draw(d,god,0,0,t,{casting:true,arena:true});d.restore();
+      if(p>.22&&p<.76)for(const {u} of effects){
+        let px=gx,py=gy-18;
+        for(let j=1;j<=9;j++){
+          const k=j/9,arc=god==='thor'?sin(j*5+u.x)*11:god==='loki'?cos(k*8+p*6)*12:0;
+          const xx=gx+(u.x-gx)*k,yy=gy-18+(u.y-gy-12)*k+(j===9?0:arc);
+          line(px,py,xx,yy,c,3);line(px,py,xx,yy,white);px=xx;py=yy;
+        }
+        star(a,px,py,c,4);
+      }
+      return true;
+    }
+    if(event.arrival||name===peace||name===image){
+      const u=event.arrival||caster;
+      for(let i=0;i<27;i++){
+        const k=i*PI*2/27+p*2,h=18+44*fade;
+        star(a,u.x+h*cos(k),u.y-28+h*.55*sin(k),i%2?gold:mint,i%4?1:3);
+      }
+      return true;
+    }
+    for(const {u} of effects){
+      const tx=x+(u.x-x)*q,ty=y+(u.y-y-29)*q;
+      if(name==='PVC Pipe'||name.includes('Lance')||name==='Charge'||name==='Longsword'){
+        const pipe=name==='PVC Pipe',wide=pipe?8:4,reach=p<.46?q:Math.max(0,2-2*p);
+        const tip=x+(u.x-x)*reach,end=y+(u.y-y-29)*reach;
+        line(x,y,tip,end,ink,wide);line(x,y,tip,end,pipe?white:gold,wide-2);
+        line(x,y+1,tip,end+1,pipe?ice:rust);
+        if(pipe){e(tip+2,end+3,4,6,white);e(tip+2,end+3,2,4,gray);}
+        else f([[tip-10,end],[tip+6,end+6],[tip+4,end-6]],ice);
+      }else if(name==='Blessé'){
+        line(tx+4,ty-12,tx+12,ty-17,gold,4);
+        f([[tx-18,ty+3],[tx+5,ty-15],[tx+10,ty-8]],white);
+        line(tx+2,ty-17,tx+11,ty-6,gold,3);star(a,tx-14,ty+1,rose);
+      }else if(name==='Geler'){
+        for(let j=-2;j<=2;j++){
+          const left=u.x+8*j,h=q*(35-7*Math.abs(j));
+          f([[left-7,u.y],[left,u.y-h],[left+6,u.y]],'#78d9f6bb');
+          line(left-5,u.y,left,u.y-h,white);
+        }
+      }else if(name==='Dormir')label(a,u.x+15,u.y-53-12*q,'ZZZ',ice);
+      else if(name==='Fumer'){
+        for(let j=0;j<6;j++)e(tx+11*sin(t+j),ty-j*3,7+j,6+j,'#c2b8cb91');
+      }else if(name==='Egyptian Accent')label(a,tx,ty-26,'?',gold);
+      else if(caster.id==='horticulture'){
+        for(let j=0;j<6;j++){
+          const h=u.y-j*q*7;
+          line(u.x,u.y,u.x,h,'#507036',2);
+          e(u.x+(j%2?4:-4),h,6,3,j%2?mint:'#6dc041');
+          e(u.x-1,h,2,2,name==='Liriope'?'#e7b6ff':red);
+        }
+      }else if(caster.id==='senior')schoolItem(a,'book',tx,ty);
+      else if(['knight','barded','viking','jacob','jasonParents','ramyaParents'].includes(caster.id)){
+        e(tx,ty,8,8,ink);e(tx,ty,7,7,gray);star(a,tx,ty,gold,5);
+      }else return false;
+    }
+    return true;
+  }
   function effect(a,event,p,t,reduced){
     const {r,e,line,box,text}=a;
     const {action,helper,tone,effects}=event;
     if(action==='ipa')return pocket(a,event,p);
-    if(event.name==='Black Wind'){
+    const spell=schoolSpell(a,event,p,t);
+    if(event.name==='Black Wind'||event.name==='Pillar of Cloud'){
       const q=event.blocked?sin(p*PI):p;
       const x=event.a.x-round((event.blocked?180:320)*q);
       FarmSixStorm.wind(a.d,t,x,event.a.y-56+Math.max(0,158-event.a.y)*q,112,sin(p*PI),true);
@@ -43320,7 +43593,7 @@ window.FarmSixBattle=(()=>{
         r(x+dx-11,y,21,3,ink);r(x+dx-10,y,21,1,event.blocked?gold:plum);
       }
     }
-    if(event.name==='Brush Fire'){
+    if(event.name==='Brush Fire'||event.name==='Pillar of Fire'){
       for(const {u} of effects)for(let i=0;i<23;i++){
         const q=(p+i*.137)%1,y=u.y-53*q;
         const x=u.x+19*sin(i*1.5+t*4)*(1-q);
@@ -43390,7 +43663,7 @@ window.FarmSixBattle=(()=>{
       const x=u.x+(seed?(u.id==='boss'?-47:u.enemy?-23:13):0);
       const y=u.y-(seed?4:u.id==='boss'?65:u.id==='cloud'?44:u.enemy?20:30),c=n>0?mint:tone;
       if(q<1){
-        if(['Black Wind','Brush Fire','April Showers','Thunderhead'].includes(event.name))continue;
+        if(spell||cloudSpells.includes(event.name)||['Brush Fire','Pillar of Fire'].includes(event.name))continue;
         for(const source of pair?[helper,event.a]:[event.a]){
           if(slash){
             const x0=source.x+28,y0=source.y-(source.id==='luna'?15:23);
@@ -43416,7 +43689,7 @@ window.FarmSixBattle=(()=>{
           else if(burst<.85)r(x+dx,y+dy,2,2,c);
         }
         const v=Math.max(30,y-21-round(12*burst));
-        box(x-16,v-3,33,17,ink,c);label(a,x,v,n>0?String(n):'-'+Math.abs(n),n>0?mint:white);
+        box(x-16,v-3,33,17,ink,c);label(a,x,v,n>=0?String(n):'-'+Math.abs(n),n>0?mint:white);
       }
     }
     if(event.name==='Next Year'){
@@ -43425,6 +43698,25 @@ window.FarmSixBattle=(()=>{
       box(143,y,47,39,cream,ink,red);text(166,y+10,'YEAR',rust);text(166,y+20,'-1',wine,2);
       for(let x=148;x<189;x+=7)r(x,y+2,3,3,ink);
     }
+  }
+  function distort(a,s,t,done){
+    const {d,e}=a;
+    if(done)return;
+    if(s.smoke){
+      for(let i=0;i<28;i++){
+        const x=((i*73+t*11)%252)-36,y=(i*31)%150+21+sin(t+i)*10;
+        e(x,y,24,13,i%2?'#dad8db82':'#5b567576');
+      }
+    }
+    if(!s.image)return;
+    // Quantize the scene at quarter resolution. Keep controls and attack
+    // forecasts legible so the player can still plan through the curse.
+    const c=d.canvas,b=s.blur??=document.createElement('canvas');
+    const w=Math.ceil(c.width/4),h=Math.ceil(c.height/4);
+    if(b.width!==w||b.height!==h){b.width=w;b.height=h;}
+    b.getContext('2d').drawImage(c,0,0,w,h);
+    d.save();d.resetTransform();d.imageSmoothingEnabled=false;
+    d.drawImage(b,0,0,c.width,c.height);d.restore();
   }
   function paint(a,s,background,t,event,p,done,mode,reduced){
     const {d,r,e,box}=a;
@@ -43454,6 +43746,7 @@ window.FarmSixBattle=(()=>{
     if(storm)FarmSixStorm.wind(d,t,lead.x,lead.y-47,72,gale?1:.45,true);
     if(event?.stage)phone(a,event,p,t,reduced);
     else if(event)effect(a,event,p,t,reduced);
+    distort(a,s,t,done);
     // Canvas text uses the compact 3×5 alphabet at two pixels per dot.
     d.save();d.translate(0,-pad);
     r(0,0,352,23,navy);r(0,23,352,1,rust);
@@ -43473,7 +43766,7 @@ window.FarmSixBattle=(()=>{
       }
     }else{
       const phase=target.phase?' P'+(target.phase+1):'';
-      const title=target.name.toUpperCase()+phase+' '+target.hp+' HP';
+      const title=target.name.toUpperCase().replace('&','AND')+phase+' '+target.hp+' HP';
       label(a,228,6,title,gold);
       d.restore();
     }
@@ -43481,16 +43774,20 @@ window.FarmSixBattle=(()=>{
     if(!event&&!done){
       if(mode==='pair')note='CHOOSE A PARTNER';
       else if(mode==='snack')note='WHO NEEDS A SNACK?';
+      else if(s.peace)note='NO DAMAGE FOR '+s.peace+' TURNS    HEAL OR BRACE';
+      else if(s.heroes.some(u=>u.bowed))note='BEAT THE PARENTS TO FREE '+s.heroes.find(u=>u.bowed).name.toUpperCase();
+      else if(s.image)note='NO IMAGES    '+s.image+' TURNS';
+      else if(s.smoke)note='SMOKE    '+s.smoke+' TURNS';
       else if(canRevive(s))note='RAMYA     SWIPE AN IPA TO REVIVE JARROD';
-      else if(s.index===11&&plan(s.enemies[0])[0]==='Black Wind')
+      else if(s.index===11&&incoming(s).name==='Black Wind')
         note=s.guard?'SHIELD READY    TURN THE WIND':'BLACK WIND    BRACE TO SEND IT BACK';
       else if(s.enemies[0].exposed)note='TAILWIND    NEXT HIT DOES MORE DAMAGE';
-      else if(s.index===11&&plan(s.enemies[0])[0]==='Thunderhead')
+      else if(s.index===11&&incoming(s).name==='Thunderhead')
         note=s.guard?'SHIELD READY     CATCH THE LIGHTNING':'BRACE TO CATCH THE LIGHTNING';
       else if(s.target.sealed)note='BREAK THE SEAL WITH A DOUBLE';
       else if(s.heroes.some(u=>u.flustered))note='FLUSTERED    DOUBLE TO SHAKE IT OFF';
       else if(s.squad&&incoming(s).helper)note=s.guard?'SHIELD READY    TEAM ATTACK':'BEAT EITHER END OF THE GOLD CHAIN';
-      else if(s.target.id==='barded')note='FULL PLATE    BOTH OF THEM     -55% DMG';
+      else if(s.target.id==='barded')note='FULL PLATE    BOTH OF THEM';
       else if(school[s.target.id]&&s.guard)note='BRACE    SPELL BLOCKED';
       else if(school[s.target.id]&&!s.turns)note='BRACE TO BLOCK SPELL EFFECTS';
       else if(s.heroes.some(u=>u.sown))note='BRACE OR DOUBLE TO UPROOT THE VINES';
@@ -43505,7 +43802,11 @@ window.FarmSixBattle=(()=>{
       else if(event.stage==='phone')note='PICK UP?';
       else if(event.stage==='return')note=event.pickedUp?'JASON    YEAH. HANG ON.':'MISSED CALL';
       else if(event.relapse&&p>.56)note='COVID    JARROD NEEDS A NAP';
-      else if(event.storm)note='THE WIND CHANGES';
+      else if(event.halted)note='THOU SHALT NOT KILL';
+      else if(event.freed)note=event.freed.toUpperCase()+' IS BACK';
+      else if(event.name===honor&&event.child&&p>.7)note=event.child.name.toUpperCase()+'     NOOOOOOOOOOOO';
+      else if(event.name===vacuum&&p<.54)note=['GET','GET IT','GET IT OUT','GET IT OUT OF','GET IT OUT OF THE','GET IT OUT OF THE AIR.'][Math.floor(p*11)];
+      else if(event.storm&&!event.a.enemy)note='THE WIND CHANGES';
       else if(event.reflected)note='BLACK WIND    REFLECTED';
       else if(event.tailwind)note='TAILWIND    '+note;
       else if(event.name==='Next Year')note='YOU TWO CAN ALWAYS DO THIS NEXT YEAR.';
@@ -43520,12 +43821,14 @@ window.FarmSixBattle=(()=>{
     }
     d.translate(0,pad);
     r(0,192,352,24,navy);r(0,192,352,1,rust);
-    label(a,176,199,note,event?.tone||cream);
+    // This compact bitmap font has no accents. The control panel retains
+    // the full French spelling and punctuation.
+    label(a,176,199,note.replaceAll('É','E').replace('&','-').replace('%',''),event?.tone||cream);
     d.restore();
   }
 
   function options(s,mode){
-    const a=s.actor,mates=s.heroes.filter(u=>alive(u)&&u!==a);
+    const a=s.actor,mates=s.heroes.filter(u=>ready(u)&&u!==a);
     const row=(key,title,sub,locked=false,unit=null)=>({key,title,sub,locked,unit});
     if(mode==='pair')return mates.map(u=>row('pair',u.name,
       school[s.target.id]&&a.id==='jarrod'&&u.id==='jason'?'Bros + shield':partners[u.id][1],false,u));
@@ -43545,7 +43848,8 @@ window.FarmSixBattle=(()=>{
   function preview(s){
     const {threat,targets,name,amount,delay,helper}=incoming(s);
     if(name==='Stolen Call')return 'Incoming call  ·  Jarrod';
-    const due=s.heroes.filter(u=>alive(u)&&u!==s.actor&&u.at<=threat.at).length;
+    const due=s.heroes.filter(u=>ready(u)&&u!==s.actor&&u.at<=threat.at).length;
+    if(!targets.length)return (due?'In '+(due+1):'Next')+' · '+(name==='Jacob'?'Jacob joins YHWH':name);
     const who=targets.length===1?targets[0].name:name==='Plant Seed'||name==='Harvest'?'Ramya + Mei':
       targets.length===2?targets.map(u=>u.name).join(' + '):'All';
     const effect=name==='Black Wind'?' · −2 Bond':flusters(name)?' · ½ power':drains(name)?' · −'+drains(name)+' Bond':delay?' + lag':'';
@@ -43555,12 +43859,12 @@ window.FarmSixBattle=(()=>{
   function status(s,u,active){
     const fraction=Math.round(u.hp*100/u.max),progress=alive(u)?Math.max(0,100-round(100*(u.at-s.now)/u.interval)):0;
     const state=active?'sb-now':!alive(u)?'sb-down':fraction<30?'sb-low':'';
-    return '<div class="'+state+(u.sown?' sb-sown':'')+'" aria-label="'+u.name+', '+u.hp+' of '+u.max+' HP'+(u.delayed?', delayed':'')+(u.sown?', vines':'')+(u.flustered?', flustered':'')+'">'+
-      '<span>'+u.name+(u.delayed?' ↓':'')+'</span><b>'+u.hp+'</b>'+
+    return '<div class="'+state+(u.sown?' sb-sown':'')+(u.bowed?' sb-bowed':'')+'" aria-label="'+u.name+', '+u.hp+' of '+u.max+' HP'+(u.delayed?', delayed':'')+(u.sown?', vines':'')+(u.flustered?', flustered':'')+(u.bowed?', kneeling '+u.bowed+' turns':'')+'">'+
+      '<span>'+u.name+(u.bowed?' ↓'+u.bowed:u.delayed?' ↓':'')+'</span><b>'+u.hp+'</b>'+
       '<i><em data-pct="'+fraction+'"></em></i><i><em data-pct="'+progress+'"></em></i></div>';
   }
-  function start({canvas,controls,party,encounter,background,finish,finalPhase,victory,extraBond=false,extraSnack=false,skirmish=false,sunflower=false}){
-    const a=FarmPlacesArt.kit(canvas),s=battle(party,encounter,skirmish),panel=document.createElement('section');
+  function start({canvas,controls,party,encounter,background,finish,finalPhase,victory,extraBond=false,extraSnack=false,skirmish=false,sunflower=false,round:pass=0}){
+    const a=FarmPlacesArt.kit(canvas),s=battle(party,encounter,skirmish,pass),panel=document.createElement('section');
     if(extraBond)s.bond++;
     if(sunflower)s.snacks++;
     if(extraSnack)s.snacks++;
@@ -43596,7 +43900,18 @@ window.FarmSixBattle=(()=>{
       if(done)notice=s.outcome==='win'?'Everyone catches their breath.':'Brace before a big hit. Try a Double.';
       else if(event?.stage==='vortex')notice='Your phone’s ringing.';
       else if(event?.stage==='return')notice=event.pickedUp?'Jarrod · “You still coming?”':'Jarrod · “Guess I’ll see you next time.”';
-      else if(event?.storm)notice='Black Wind · Brace to turn it back.';
+      else if(event?.halted)notice=s.peace?'Attacks do no damage · '+s.peace+' turns left':'You can attack again.';
+      else if(event?.name===peace)notice='Attacks do no damage for five turns.';
+      else if(event?.name===image)notice='Everything blurs for four turns.';
+      else if(event?.name===honor)notice=!event.child?'No one answers.':
+        event.speech||(event.child.id==='jason'?'Mark · “This is not a game.”':'Satish · “Your relationship is invalid.”');
+      else if(event?.name==='Jacob')notice='Jacob joins YHWH.';
+      else if(event?.freed)notice=event.freed+' gets back up.';
+      else if(event?.name===vacuum)notice=event.speech||'Horticulture Teacher';
+      else if(event?.name==='Egyptian Accent')notice=event.effects[0].u.name+' · “Oh God, what am I learning?”';
+      else if(event?.name==='Fumer')notice=event.blocked?'The smoke clears.':'Smoke obscures your vision.';
+      else if(event?.name==='Senior Project')notice=event.speech||'The lights go out.';
+      else if(event?.storm&&!event.a.enemy)notice='Black Wind · Brace to turn it back.';
       else if(event?.reflected)notice='Tailwind · +45% on the next hit.';
       else if(event?.name==='Black Wind')notice='Blown apart · −2 Bond';
       else if(event?.helper?.enemy)notice=event.blocked?'Brace weakened the team attack.':event.a.name+' + '+event.helper.name;
@@ -43636,8 +43951,10 @@ window.FarmSixBattle=(()=>{
       event=resolve(s,action,helper);
       if(event.phase===2)finalPhase?.();
       startTime=performance.now();
-      const dialogue=action==='ipa'?3200:event.stage?820:event.name==='Next Year'||event.name==='Lost Time'||event.relapse?1800:0;
-      const animation=event.storm||event.name==='Black Wind'?1550:event.helper?.enemy?1130:skirmish?(action==='pair'?890:560):
+      const dialogue=event.name===honor?3410:event.name===vacuum?3450:event.name==='Senior Project'?2680:
+        event.name==='Egyptian Accent'?1760:event.name===image||event.name===peace||event.arrival?1710:event.god?1440:action==='ipa'?3200:event.stage?820:event.name==='Next Year'||event.name==='Lost Time'||event.relapse?1800:0;
+      const animation=event.a.id==='horticulture'||event.a.id==='rawls'||event.a.id==='french'?1100:
+        event.storm||event.name==='Black Wind'?1550:event.helper?.enemy?1130:skirmish?(action==='pair'?890:560):
         event.phase?1570:action==='pair'?1250:action==='hit'?790:970;
       endTime=startTime+(dialogue||(reduced?460:animation));
       sound(event.sound);refresh();
@@ -43719,6 +44036,14 @@ window.FarmSixBattle=(()=>{
       if(event?.stage==='vortex'&&ms>=endTime){
         event.stage='phone';cursor=0;refresh();
       }
+      if(event&&(event.name===honor||event.name===vacuum||event.name==='Senior Project')){
+        const dt=ms-startTime;
+        const speech=event.name===honor&&event.child?
+          dt>2240?event.child.name+' · “Nooooooooo!”':dt>1220?'YHWH · “Honor thy father and mother.”':''
+          :event.name===vacuum?dt>1970?'All the air gets sucked out of the room.':dt>1280?'“Get it out of the air.”':dt>680?'“Get it out”':'“Get”'
+          :event.name==='Senior Project'&&dt>1200?'Senior Project · Everyone takes damage.':'';
+        if(speech!==(event.speech||'')){event.speech=speech;refresh();}
+      }
       if(event?.action==='ipa'&&ms-startTime>1070&&!event.reply){event.reply=true;refresh();}
       if(event&&event.stage!=='phone'&&ms>=endTime){
         event=null;
@@ -43748,7 +44073,7 @@ window.FarmSixBattle=(()=>{
     paint(a,s,background,0,null,0,false,mode);
     frame=requestAnimationFrame(tick);
     return {stop,input,inspect:()=>({encounter,skirmish,mode,turns:s.turns,outcome:s.outcome||null,done,
-      bond:s.bond,guard:s.guard,snacks:s.snacks,actor:s.actor.id,target:s.target.slot,
+      bond:s.bond,guard:s.guard,snacks:s.snacks,peace:s.peace,image:s.image,smoke:s.smoke,actor:s.actor.id,target:s.target.slot,
       action:event?.action||null,move:event?.name||null,court:event?.stage||null,heroes:s.heroes.map(u=>({...u})),
       enemies:s.enemies.map(u=>({...u})),next:s.outcome?null:preview(s)})};
   }
@@ -43799,6 +44124,13 @@ window.FarmSixWalk=(()=>{
     })));
     return routesByMap.get(index);
   }
+  function doubles(index){
+    return index===3?[
+      {id:'jason',left:155,right:214,x:163,y:296,speed:15},
+      {id:'jarrod',left:333,right:371,x:337,y:225,speed:17},
+      {id:'brian',left:540,right:615,x:563,y:391,speed:14}
+    ]:[];
+  }
   function create({index,x,y,points,trigger,nearby,cast,roam,area}){
     const map=area||FarmSixPlaces.get(index),teens=young[index]||[],classmates=map.classmates||[];
     const roster=()=>cast?cast().filter(id=>id!=='jason'):['ramya','mei','luna','jarrod'];
@@ -43806,11 +44138,7 @@ window.FarmSixWalk=(()=>{
     let pad=0,side=0,width=W,cameraX=0,cameraY=0,face='up',held=null,path=[],near=null,clock=0,moving=false;
     let trail=[],companions=[];
     let arriving=x===map.spawn[0]&&y===map.spawn[1];
-    const past=index===3&&!area?[
-      {id:'jason',left:155,right:214,x:163,y:331,speed:15},
-      {id:'jarrod',left:335,right:414,x:394,y:201,speed:17},
-      {id:'brian',left:540,right:615,x:563,y:380,speed:14}
-    ]:[];
+    const past=area?[]:doubles(index);
     let warning='',warnUntil=0;
     function warn(who){
       const name={jason:'Jason',jarrod:'Jarrod',brian:'Brian'}[who.id];
@@ -44223,7 +44551,7 @@ window.FarmSixWalk=(()=>{
     place(x,y);
     return {draw,backdrop,overview,engage,replant,refresh,tap,direction,step,stop,moveTo,position:()=>[round(x),round(y)]};
   }
-  return {create,view,arrival,routes,scale:SCALE};
+  return {create,view,arrival,routes,doubles,scale:SCALE};
 })();
 
 ;
@@ -44495,7 +44823,76 @@ window.FarmSixStorm=(()=>{
     if(dark){d.globalAlpha=dark;r(0,-margin,352,d.canvas.height,midnight);}
     d.restore();
   }
-  return {entrance,arena,wind};
+  // Blue tape becomes a reel large enough to pull someone through.
+  // The same strip winds out of the doorway after it shuts.
+  function rift(d,t){
+    const {r,e,line}=FarmPlacesArt.kit(d.canvas);
+    const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const open=ease(t/1.05),pull=ease((t-1.1)/2.37),gone=ease((t-3.25)/.56);
+    const reach=ease(t/.8),fall=ease((t-2.1)/.9);
+    const size=open*(1-ease((t-3.7)/.65)),cx=262,cy=82;
+    const jarrod=[round(146+116*pull),round(150-44*pull-18*sin(PI*pull))];
+    const jason=[round(75+36*reach+53*pull-26*fall),round(158+7*fall)];
+    arena(d,t,size*.53);
+    d.save();d.imageSmoothingEnabled=false;
+    const margin=(d.canvas.height-216)/2;
+    d.globalAlpha=.4*size;r(0,-margin,352,d.canvas.height,midnight);d.globalAlpha=1;
+    if(size>.01){
+      d.drawImage(glows[2],cx-88*size,cy-88*size,176*size,176*size);
+      e(cx,cy,64*size,64*size,'#8cc6f7');
+      e(cx,cy,61*size,61*size,'#170f32');
+      for(let i=0;i<4;i++)for(let j=0;j<83;j++){
+        const u=j/83,angle=i*PI/2+u*6.9-(reduced?0:t*3.2),rad=(5+53*u)*size;
+        const x=cx+cos(angle)*rad,y=cy+sin(angle)*rad;
+        r(x,y,1+u*4,1+u*3,j%8===0?ivory:['#408ad6','#756fee','#b293f2','#83dcff'][i]);
+      }
+      for(let i=0;i<23;i++){
+        const q=(t*.64+.137*i)%1,z=q*q,a=i*2.4;
+        const x=cx+cos(a)*(111-90*z),y=cy+sin(a)*(111-90*z);
+        if(x<349&&y>0)r(x,y,3,2,i%2?amber:ivory);
+      }
+    }
+    const person=(id,[x,y],pose,face)=>{
+      d.save();d.translate(x,y);d.scale(2,2);
+      FarmSixArt.draw(d,id,0,0,t,{pose,face});d.restore();
+    };
+    person('yhwh',[60,120],'cast','right');
+    if(gone<1){
+      d.save();d.globalAlpha=1-gone;
+      person('jarrod',jarrod,pull>.18?'hit':'idle','left');
+      const [x,y]=jarrod;
+      // His cuff catches on a length of cassette tape.
+      for(let j=0;j<56;j++){
+        const u=j/56;
+        const a=x+10+(cx-10-x)*u,b=y-23+(cy+23-y)*u+(12-10*pull)*sin(5*PI*u+t*6);
+        r(a,b,4,3,midnight);r(a,b,3,1,j%7?steel:ivory);
+      }
+      d.restore();
+    }
+    d.save();
+    if(fall>0){
+      d.translate(...jason);d.transform(1,0,-fall*.18,1-fall*.25,0,0);
+      d.translate(-jason[0],-jason[1]);
+    }
+    person('jason',jason,t<.8?'walk':'idle','right');
+    d.restore();
+    if(pull<.5){
+      const [x,y]=jason,[u,v]=jarrod;
+      const arm=(a,b,c,h,skin)=>{
+        line(a,b,c,h,shadow,6);line(a,b-1,c,h-1,skin,4);
+      };
+      const grip=Math.min(x+23,round((x+u)/2)),height=y-26-round(14*pull);
+      arm(x+9,y-24,grip,height,'#edac83');
+      arm(u-9,v-22,Math.max(grip,u-21),Math.min(v-14,height),'#fac59d');
+    }
+    const length=round(62*ease((t-3.52)/.7));
+    for(let i=0;i<length;i++){
+      const x=241-i,y=166-11*sin(.05*i)+4*sin(i*.18);
+      r(x,y,2,3,midnight);r(x,y,2,1,steel);
+    }
+    d.restore();
+  }
+  return {entrance,arena,wind,rift};
 })();
 
 ;
@@ -48094,6 +48491,510 @@ window.FarmSixCut=(()=>{
 })();
 
 ;
+/* farm-six-trailer.js */
+/* At the back of Roland Grise. Only a step, a strike or a deliberate
+   wait advances Miss Trainer's turn. Looking at the board costs nothing. */
+'use strict';
+window.FarmSixTrailer=(()=>{
+  const {floor,round,sin,max,min,sign}=Math;
+  const ink='#17152c',navy='#283357',slate='#536187',silver='#96abd1',cream='#fff0c8',gold='#ffd371',
+    amber='#e79543',pink='#f78977',red='#e04450',wine='#7c324a',wood='#754039',oak='#a25b39',
+    mint='#81f5b7',pine='#163d42',teal='#28635f',sky='#88e6fa';
+  const seals=new Map([[16,2],[11,4],[20,7]]);
+  const tile=n=>[44+44*(n%7),104+44*floor(n/7)];
+  const attacks=Array.from({length:6},(_,pattern)=>Array.from({length:21},(_,i)=>i).filter(i=>{
+    const x=i%7,y=floor(i/7);
+    return [x===1||x===5,x+y===3||x+y===6,x===3,y===2,x-y===2||x-y===4,y===0][pattern];
+  }));
+  const target=turn=>attacks[turn%attacks.length];
+  const directions={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+  const clamp=(v,a,b)=>max(a,min(b,v));
+  const classList=['ramya','mei','luna','jarrod','jason','trainer'];
+  function flame(a,x,y,t,scale=1){
+    const {f,e,r}=a,u=round(3*sin(t*9+x)),v=round(2*sin(t*15+x));
+    e(x,y-6,17*scale,19*scale,'#ff932e20');e(x,y-5,11*scale,14*scale,'#ff94273d');
+    for(const [k,c] of [[1,'#fa6231'],[.74,gold],[.44,'#fffbc8']]){
+      const h=k*scale;
+      f([[-5,-3],[-7,-12],[-3,-9],[u,-21-v],[4,-10+v],[6,-13],[6,-3],[2,0],[-3,0]]
+        .map(([i,j])=>[x+round(i*h),y+round(j*h)]),c);
+    }
+    r(x+u*scale,y-23*scale+round(t*12+x)%5,2,2,gold);
+  }
+  function torch(a,x,y,t){
+    const {box,r}=a;
+    box(x-3,y,6,22,oak,ink,cream);r(x-2,y+10,1,10,amber);
+    box(x-8,y,16,6,slate,ink,silver);box(x-5,y+6,10,4,navy,ink,amber);
+    flame(a,x,y,t);
+  }
+
+  // A corrugated portable, cinder blocks, aluminum stairs and the rows
+  // of dark school windows beyond it. The building has its own layer so
+  // the entire class can stand in front of the spell as it disappears.
+  function portable(a){
+    const {r,e,line,box,text}=a;
+    e(176,142,139,9,'#101a2e75');
+    for(const x of [54,102,236,284]){
+      box(x,123,14,18,slate,ink,silver);r(x+1,132,12,1,navy);
+    }
+    box(44,43,264,84,'#a19cb2',ink,silver);
+    for(let x=46;x<306;x+=6){
+      r(x,46,2,78,'#cebdba');r(x+2,46,1,78,'#8986a5');
+    }
+    box(42,115,268,13,navy,ink,silver);r(44,117,264,4,teal);r(44,123,264,2,amber);
+    box(39,34,274,13,navy,ink,cream);r(41,38,270,4,slate);
+    r(45,47,263,6,'#372b555d');
+    for(const x of [57,104,216,263]){
+      box(x,62,34,40,navy,ink,silver);
+      for(const i of [x+3,x+18]){
+        r(i,65,13,34,amber);r(i,70,13,24,gold);r(i,79,13,9,cream);
+        r(i,82,13,2,navy);r(i,95,13,4,oak);
+      }
+      for(let y=66;y<76;y+=3)r(x+2,y,30,1,wood);
+      r(x-2,102,38,2,slate);
+    }
+    box(153,59,46,68,navy,ink,silver);box(157,63,38,61,teal,ink,mint);
+    box(164,68,24,27,gold,ink,cream);r(165,77,22,2,amber);r(187,101,4,4,gold);
+    box(150,44,52,13,navy,ink,gold);text(176,48,'ALGEBRA',cream);
+    for(let k=0;k<4;k++)box(148-k*2,124+k*6,56+k*4,7,slate,ink,silver);
+    for(const u of [-1,1]){
+      const x=176+u*29;
+      for(let k=0;k<2;k++)line(x+u*k*8,107+18*k,x+u*k*8,125+19*k,navy,3);
+      line(x,107,x+u*8,125,ink,4);line(x,107,x+u*8,125,silver,2);
+    }
+  }
+  function yard(a,pad){
+    const {r,e,f,box}=a;
+    a.fade(-pad,88,['#172143','#263661','#414574','#71568a','#ce7780','#ffac76']);
+    for(let i=0;i<55;i++)r(i*71%351,-pad+(i*41)%(pad+29),1,1,i%5?cream:'#fff');
+    const y=19-floor(pad/2);
+    e(274,y,13,13,cream);e(268,y-4,12,12,'#394774');
+    for(let i=0;i<19;i++){
+      const u=i*23-19,v=50+(i*43)%22;
+      f([[u-37,119],[u,v],[u+37,119]],navy);e(u,v+18,12,13,'#293a5c');
+    }
+    r(0,101,352,pad+115,'#215259');
+    for(let x=0;x<352;x+=13){
+      box(x,84,13,32,'#475168',navy,slate);r(x+3,86,1,29,'#3b405a');
+      if(x%2===0)e(x,114,13,9,'#25444c');
+    }
+    for(let i=0;i<235;i++){
+      const x=i*47%351,v=116+(i*23)%(98+pad);
+      r(x,v,3+i%4,2,i%3?'#2a615f':'#39716b');
+    }
+    for(let k=0;k<pad+84;k+=12){
+      const h=round(66+k*.23);
+      box(176-h/2,139+k,h,14,'#6d687e','#383f5d','#9e8d94');
+    }
+  }
+  function classroom(a,pad){
+    const {r,e,f,box,line}=a;
+    r(0,-pad,352,295+2*pad,navy);
+    for(let y=55;y>-pad-16;y-=12)for(let x=y%24-48;x<352;x+=33)
+      box(x,y,34,13,(x+y)%3?'#414067':'#494672','#252743','#605478');
+    for(let x=0;x<352;x+=22){
+      box(x,64,22,14,wood,ink,oak);r(x+4,66,1,9,'#512f3c');
+    }
+    for(const u of [7,330]){
+      box(u,-pad,14,81+pad,navy,ink,slate);
+      for(let y=52;y>-pad;y-=28)box(u-3,y,20,7,slate,ink,silver);
+    }
+    for(const x of [66,289]){
+      box(x-7,7,14,38,navy,ink,silver);
+      r(x-4,11,8,30,'#fca568');r(x-3,13,6,27,gold);r(x-6,23,12,2,navy);r(x,10,1,32,navy);
+    }
+    box(83,-5,185,65,oak,ink,amber);box(87,-1,177,57,pine,wood,teal);
+    for(let i=0;i<23;i++)r(89+i*13%139,3+i*7%51,9+i%21,2,'#a2edc40b');
+    box(82,58,187,6,wood,ink,amber);r(208,55,9,3,cream);r(226,52,23,6,navy);
+    box(37,33,15,31,navy,ink,silver);r(31,45,27,5,ink);r(31,45,27,1,silver);
+    for(let j=0;j<3+Math.ceil(pad/44);j++)for(let i=-1;i<8;i++){
+      const x=22+i*44,y=72+j*44;
+      box(x,y,44,44,(i+j)%2?'#645779':'#716181',navy,'#9281a0');
+      r(x+3,y+42,38,1,'#493954');r(x+1,y+3,1,35,'#8a7995');r(x+41,y+4,1,35,slate);
+      for(let k=0;k<4;k++)r(x+6+k*9,y+4+((i+2)*j*9+k*11)%32,4,1,'#dbc1b825');
+    }
+    // Only the extra scenery changes with screen height. Signs, walking
+    // distances, enemies and actor scale stay fixed on all controllers.
+    if(pad>=54){
+      for(const x of [40,260]){
+        const b=-floor(pad/2)-16;
+        box(x,b,53,34,navy,ink,slate);r(x+3,b+4,47,24,'#624675');
+        r(x+3,b+16,47,12,'#ab6281');r(x+3,b+21,47,7,'#e88e7b');
+        r(x+24,b+1,4,31,navy);r(x+2,b+12,50,2,navy);
+        r(x-4,b+31,61,5,wood);r(x-4,b+31,61,1,amber);
+      }
+      const h=-floor(pad/2);
+      e(176,h,17,17,ink);e(176,h,15,15,cream);
+      for(let i=0;i<12;i++)r(175+12*sin(i*Math.PI/6),h-1+12*sin(i*Math.PI/6+Math.PI/2),2,2,navy);
+      line(176,h,181,h-6,ink,2);line(176,h,186,h+6,wine,2);
+    }
+    for(const x of [113,223]){
+      const y=-pad+4,k=min(58,pad-7);
+      if(k<24)continue;
+      f([[x,y],[x+19,y],[x+19,y+k],[x+9,y+k-8],[x,y+k]],wine);
+      r(x+8,y+6,3,13,gold);r(x+4,y+9,11,3,gold);
+    }
+    for(let y=248;y<231+pad;y+=68)for(const x of [15,83,211,279]){
+      box(x+3,y-16,43,25,wine,ink,pink);
+      for(const i of [x+3,x+42])r(i,y+6,5,23,navy);
+      box(x,y,49,20,oak,ink,amber);r(x+1,y+3,47,10,'#c38761');
+      box(x+13,y-3,20,16,cream,wood);r(x+16,y,11,1,slate);r(x+16,y+4,13,1,slate);
+      r(x+6,y,3,13,gold);
+    }
+  }
+
+  function start({d,controls,button,fx,score,state:s,deck,heading,save,done,leave}){
+    const a=FarmPlacesArt.kit(d.canvas),{r,e,box,line,f,text}=a;
+    const sheet=FarmSprites.create({...AvatarMaker.preset(0,'Female'),visualAge:43,hair:10,hairColor:'#543639',
+      shirt:1,shirtColor:'#963753',glasses:1,hat:0,pantsColor:'#243750'},0,43);
+    const mobile=document.createElement('canvas');
+    mobile.width=352;mobile.height=161;portable(FarmPlacesArt.kit(mobile));
+    let mode='',t=0,last,started=0,held=null,again=0,face='up',route=null,pad,room,field,previous,
+      message='',until=0,stepAt=-1,hurtAt=-1,missAt=-1,spent=[],closed=false,won=false;
+    const keys=new Map();
+    function actor(id,x,y,face,pose='idle'){
+      d.save();d.translate(round(x),round(y));d.scale(FarmSixWalk.scale,FarmSixWalk.scale);
+      if(id==='trainer'){
+        e(0,0,7,2,'#1d15355a');
+        d.drawImage(sheet.frame(face,pose==='walk'?1+floor(t*10)%4:0),-12,-31);
+      }else FarmSixArt.draw(d,id,0,0,t,{face,pose,look:'plain'});
+      d.restore();
+    }
+    function scene(){
+      const h=(d.canvas.height-216)/2;
+      if(h===pad)return;
+      pad=h;
+      function paint(draw){
+        const canvas=document.createElement('canvas');canvas.width=352;canvas.height=216+2*h;
+        const brush=FarmPlacesArt.kit(canvas);brush.d.translate(0,h);draw(brush,h);
+        return canvas;
+      }
+      room=paint(classroom);field=paint(yard);
+    }
+    function label(str,x,y,c=cream,size=17,width=318){
+      d.save();d.textAlign='center';d.font=size+'px "Ancestral Pixel",monospace';
+      d.fillStyle=ink;d.fillText(str,x,y+1,width);d.fillStyle=c;d.fillText(str,x,y,width);d.restore();
+    }
+    function prompt(){
+      if(!s.torch&&s.pos===0)return 'A  Take torch';
+      if(s.torch&&seals.has(s.pos))return 'A  Light '+seals.get(s.pos);
+      return s.torch?'B  Wait    Y  Hint':'A  Strike    B  Wait';
+    }
+    function modeTo(next){
+      if(mode==='fight')deck.hide();
+      mode=next;started=t;route=held=null;keys.clear();
+      controls.replaceChildren();controls.dataset.trailerScene=mode;
+    }
+    function action(key,title,fn,primary=true){
+      const b=button(controls,title,()=>{if(!closed)fn();},primary?'six-primary':'');
+      b.dataset.trailer=key;
+    }
+    function speech(who,line){
+      const h=document.createElement('h3'),p=document.createElement('p');
+      h.textContent=who;p.textContent=line;controls.append(h,p);
+    }
+    function tell(str,seconds=2.1){
+      message=str;until=t+seconds;deck.update();
+    }
+    function stop(){
+      if(closed)return;
+      closed=true;
+      if(mode==='fight')deck.hide();
+      delete controls.dataset.trailerScene;
+    }
+    function depart(){stop();save();leave();}
+    function enter(){
+      if(!s.hp){
+        Object.assign(s,{pos:17,turn:0,hp:4,torch:false});
+        stepAt=hurtAt=missAt=-1;
+      }
+      modeTo('fight');
+      deck.show({dir,press,prompt});
+      heading('Miss Trainer','Eighth grade algebra');
+      score.cue('principal');
+      if(!s.turn)tell('Miss Trainer   “Find x.”',2.8);
+      else tell(s.torch?'Use the torch on the value of x.':'Look for a torch on the wall.');
+      save();
+    }
+    function options(){
+      modeTo('options');
+      speech('Eighth grade algebra','Each step gives Miss Trainer a turn. Avoid the red squares. B waits one turn. Y gives a hint.');
+      action('resume','Resume',enter);
+      action('leave','Back to the concert hall',depart,false);
+    }
+    function finish(){
+      if(mode==='clear')return;
+      modeTo('clear');score.cue('victory',true);
+      speech('Miss Trainer','Right answer. Where’s your work?');
+      action('continue','Continue',()=>{stop();s.completed=true;done();});
+    }
+    function evacuate(){
+      modeTo('out');score.cue('silence');fx('warp');
+      speech('Miss Trainer','Everybody out. Leave your bags.');
+      action('skip','Skip',finish,false);
+    }
+    // Telegraph the NEXT cast, then hit the announced tiles only. A tap
+    // to walk several spaces stops at the first hit, never auto-attacks.
+    function attack(error=false){
+      spent=target(s.turn++);
+      if(error||spent.includes(s.pos)){
+        hurtAt=t;s.hp--;route=held=null;keys.clear();fx('hurt');
+        if(!s.hp){
+          modeTo('lost');score.cue('lost');
+          speech('Miss Trainer','Try that one again.');
+          action('retry','Try again',enter);
+          action('leave','Back to the concert hall',depart,false);
+        }
+      }
+      save();
+      deck.update();
+    }
+    function use(){
+      route=held=null;
+      keys.clear();
+      if(s.pos===0&&!s.torch){
+        s.torch=true;fx('find');save();tell('Jarrod   “Which number?”');return;
+      }
+      if(!s.torch){
+        missAt=t;fx('guard');attack();
+        if(mode==='fight')tell('Jarrod   “Dude, try the torch.”');
+        return;
+      }
+      const x=seals.get(s.pos);
+      if(!x)return tell('Stand on the value of x.');
+      if(2*x+3!==11){
+        attack(true);
+        if(mode==='fight')tell('Miss Trainer   “That gives you '+(2*x+3)+'. I need eleven.”');
+        return;
+      }
+      s.solved=true;save();evacuate();
+    }
+    function move(dx,dy){
+      if(mode!=='fight'||t-stepAt<.15)return;
+      const x=clamp(s.pos%7+sign(dx),0,6),y=clamp(floor(s.pos/7)+sign(dy),0,2),next=x+y*7;
+      if(s.pos===next)return;
+      face=dx?dx>0?'right':'left':dy<0?'up':'down';
+      until=0;previous=s.pos;s.pos=next;stepAt=t;fx('step');
+      if(next===route)route=null;
+      attack();
+    }
+    function dir(dx,dy){
+      if(!dx&&!dy){held=null;return;}
+      route=null;held=[dx,dy];again=t+.33;move(dx,dy);
+    }
+    function press(key){
+      if(mode!=='fight'||closed)return;
+      if(key==='action')return use();
+      if(key==='telephone'||key==='zr'){
+        route=held=null;keys.clear();
+        return tell(!s.torch?'Take the torch from the left wall.':'11 − 3 = 8. Divide by 2. Light the 4.',4);
+      }
+      if(key==='cancel'){
+        if(route!==null||held){route=held=null;return;}
+        until=0;attack();return;
+      }
+      options();
+    }
+    // A landscape menu reserves the right edge. Walking instead uses the
+    // middle of the glass between the two halves of the real controller.
+    const offset=()=>mode==='fight'?(d.canvas.width-352)/2-(d.canvas.sixLeft||0):0;
+    function tap(x,y){
+      x-=offset();
+      if(closed||mode!=='fight'||x<0||x>352)return;
+      if(x<74&&y<72){
+        if(!s.torch)return s.pos===0?use():route=0;
+        return;
+      }
+      if(y<72){
+        if(x>255)use();
+        else press('telephone');
+        return;
+      }
+      if(y>216)return;
+      const n=clamp(round((x-44)/44),0,6)+7*clamp(round((y-98)/44),0,2);
+      if(n===s.pos)return use();
+      held=null;route=n;
+    }
+    function input(key,source=key){
+      if(closed)return false;
+      if(mode!=='fight'){
+        if(key==='back'){
+          if(mode==='options')enter();
+          else if(mode==='out')finish();
+          else depart();
+          return true;
+        }
+        return false;
+      }
+      if(key==='ok')use();
+      else if(key==='back')options();
+      else if(directions[key]){
+        keys.set(source,directions[key]);
+        const v=[...keys.values()];
+        dir(...[0,1].map(i=>sign(v.reduce((n,q)=>n+q[i],0))));
+      }
+      return true;
+    }
+    function up(source){
+      if(!keys.delete(source))return;
+      held=[...keys.values()].pop()||null;
+    }
+    function outside(age){
+      d.drawImage(field,0,-pad);
+      const live=mode!=='arrival',escape=live?age:-1;
+      // Every actor has reached the lawn before the enchantment spreads.
+      const burn=live?max(0,age-3.45):0;
+      if(burn>0&&!won){won=true;fx('cast');}
+      const drop=clamp((burn-1)/1.4,0,1);
+      const roof=round(34+drop*drop*113);
+      if(drop<1){
+        d.save();d.beginPath();d.rect(0,roof,352,150-roof);d.clip();
+        d.drawImage(mobile,0,roof-34);
+        if(live&&age<3.45)box(157,61,38,62,ink,navy,gold);
+        d.restore();
+      }
+      if(burn){
+        for(let i=0;i<25;i++){
+          const u=53+10*i,k=min(1,(burn-Math.abs(i-12)*.035)*3,3.45-burn);
+          if(k>0){
+            const v=round(139+sin(i*13)*6);
+            flame(a,u,v,t+i,k*(1.52+.54*sin(i*43+t*5)));
+            if(roof<126)flame(a,u,roof+11,t+i*.5,k*(1.1+.31*sin(t*4+i)));
+          }
+          if(drop>0)e(u,143+(i*133)%8,8,round(4*drop),i%2?'#4d3946':'#2b293d');
+        }
+        for(let i=0;i<52;i++){
+          const age=(t+i*.11)%1.8;
+          if(age>burn||burn-age>2.9)continue;
+          const u=(i*37)%235+54+round(7*sin(t+i)),v=133-round((70+6*(i%4))*age);
+          if(i%6)r(u,v,2,2,i%2?amber:cream);else text(u,v,'X',gold,2);
+        }
+      }
+      for(const [i,id] of classList.entries()){
+        if(!live&&id==='trainer')continue;
+        const progress=live?clamp((escape-i*.38)/1.35,0,1):1;
+        if(!progress)continue;
+        const u=live?51+i*50:76+i*50,v=191+min(pad,33)+(i%2)*11;
+        const lane=clamp((progress-.25)/.75,0,1);
+        actor(id,176+(u-176)*lane,121+(v-121)*progress,progress<1?'down':'up',progress<1?'walk':'idle');
+      }
+      if(live&&age>3.4){
+        box(104,1,144,21,ink,teal,mint);label('Everybody’s out.',176,16,mint);
+      }
+    }
+    function inside(){
+      const margin=(d.canvas.width-352)/2;
+      if(margin&&mode==='fight'){
+        r(-margin,-pad,d.canvas.width,d.canvas.height,navy);
+        for(let y=-pad;y<216+pad;y+=14){
+          const start=y%28?0:18;
+          for(let i=0;i<margin+18;i+=36){
+            for(const x of [-36-i+start,352+i-start])
+              box(x,y,37,15,'#39395b',navy,'#494568');
+          }
+        }
+      }
+      d.drawImage(room,0,-pad);
+      label('2x + 3 = 11',175,34,cream,30);
+      if(!s.torch)torch(a,44,30,t);
+      actor('trainer',291,67,'down',t-stepAt<.2?'talk':'idle');
+      // Her chalk ward flashes at the point of contact.
+      if(t-missAt<.27){
+        const [x,y]=tile(s.pos);
+        const q=(t-missAt)/.27;
+        const u=round(x+(291-x)*q),v=round(y-29+(65-y)*q);
+        line(u-8,v+2,u+8,v-5,sky,3);line(u-8,v+2,u+7,v-5,cream);
+      }
+      if(t-missAt<1.1){
+        for(let j=0;j<8;j++)e(291+24*sin(j*Math.PI/4),38+27*sin((j+2)*Math.PI/4),2,2,sky);
+        label('0',263,36-round((t-missAt)*18),gold,22);
+      }
+      if(pad>83)for(const [i,id] of ['ramya','mei','jarrod','luna'].entries())
+        actor(id,[40,108,236,304][i],283,'up');
+      const danger=target(s.turn);
+      for(const n of danger){
+        const [x,y]=tile(n);
+        box(x-21,y-31,42,42,'#9224409a',red,pink);
+        for(let i=0;i<4;i++)line(x-19,y-21+i*8,x-11+i*8,y-29,'#d4596d');
+        r(x-18,y+6,36,2,pink);
+      }
+      const k=t-stepAt;
+      if(k<.22)for(const n of spent){
+        const [x,y]=tile(n);
+        for(let i=0;i<5;i++){
+          const u=x-16+8*i,v=y+3-round(k*37);
+          f([[u-4,v],[u,v-16],[u+4,v]],pink);line(u,v-16,u-4,v,cream);
+        }
+      }
+      if(route!==null){
+        const [x,y]=tile(route);
+        for(const u of [-20,20]){
+          r(x+u,y-29,2,37,sky);r(x+u-(u>0?6:0),y-29,8,2,sky);
+        }
+      }
+      const [x,y]=tile(s.pos),[px,py]=tile(previous??s.pos),ratio=clamp(k/.15,0,1);
+      const u=round(px+(x-px)*ratio),v=round(py+(y-py)*ratio);
+      e(u,v,20,6,ink);e(u,v-1,18,5,sky);e(u,v-2,16,4,teal);
+      actor('jason',u,v,face,ratio<1?'walk':t-hurtAt<.6?'hit':t-missAt<.4?'attack':'idle');
+      if(s.torch){
+        const power=mode==='out'?clamp((t-started)*2.1,0,1):0;
+        torch(a,round(u+(face==='left'?-19:19)*(1-power)),round(v-44+41*power),t);
+        if(power>0)for(let i=0;i<17;i++){
+          const arc=i*2*Math.PI/17;
+          const x=round(u+power*46*sin(arc)),y=round(v+power*27*sin(arc+Math.PI/2));
+          r(x-1,y-2,2,5,cream);r(x-2,y-1,5,2,gold);
+        }
+      }
+      for(const [cell,n] of seals){
+        const [x,y]=tile(cell),lit=s.torch&&cell===s.pos;
+        box(x-15,y-8,30,18,lit?gold:ink,s.torch?gold:silver);
+        text(x,y-4,String(n),lit?ink:cream,2);
+      }
+      // Reserve the status line for a short response. At rest, show the
+      // command at the player's feet as well as above the handheld pad.
+      const y0=pad>=35?-30:47;
+      const info=mode==='out'?'2 × 4 + 3 = 11':t<until?message:t-hurtAt<.85?'−1    '+s.hp+' left':prompt();
+      const width=min(pad<35?188:344,max(122,round(info.length*7.1)+8));
+      box(176-width/2,y0,width,21,ink,t<until?gold:slate);
+      label(info,176,y0+15,t<until?gold:cream,17,width-8);
+      box(5,2,68,15,ink,slate);
+      for(let i=0;i<4;i++){
+        const x=11+i*16,y=6,c=i<s.hp?pink:'#594357';
+        r(x+1,y,3,2,c);r(x+6,y,3,2,c);
+        for(let j=0;j<5;j++)r(x+j,y+2+j,10-2*j,1,c);
+      }
+    }
+    function draw(ctx,now,play=true){
+      if(closed)return;
+      const dt=last==null?0:clamp(now-last,0,.2);last=now;
+      if(play&&!document.hidden){
+        t+=dt;
+        if(mode==='fight'&&t-stepAt>=.16){
+          if(held&&t>=again){move(...held);again=t+.22;}
+          else if(route!==null)move(route%7-s.pos%7,floor(route/7)-floor(s.pos/7));
+        }
+        if(mode==='out'&&t-started>7.1)finish();
+      }
+      scene();
+      if(mode==='arrival'||mode==='out'&&t-started>=.6||mode==='clear')
+        outside(mode==='clear'?7:t-started-.6);
+      else{
+        d.save();d.translate(offset(),0);inside();d.restore();
+      }
+    }
+    if(s.solved)finish();
+    else if(s.hp)enter();
+    else{
+      modeTo('arrival');heading('Trailer 8','Roland Grise');score.cue('steps');
+      speech('Miss Trainer','There you are. Get in here.');
+      action('enter','Go in',enter);
+      action('leave','Back to the concert hall',depart,false);
+    }
+    return {draw,tap,input,up,stop,idle(){held=route=null;keys.clear();}};
+  }
+  return {start};
+})();
+
+;
 /* farm-six-world.js */
 /* The party lives entirely inside the cartridge. A reload in a battle or a
    scene returns to the field with the last earned rewards intact. */
@@ -48136,6 +49037,7 @@ window.FarmSixWorld=(()=>{
     // Save identity comes from the encounter, not the order of the map icons.
     // Existing cartridges already identify the last battle as 10.
     const cast=()=>Object.keys(names).filter(id=>{
+      if(id==='jarrod')return !s.split;
       if(id==='gpt')return s.map>3||(s.map===3&&s.seen===3);
       if(id==='yhwh')return s.wins.includes(11);
       return true;
@@ -48305,7 +49207,7 @@ window.FarmSixWorld=(()=>{
       else hint(s.items.length?'Choose an accessory.':'Find a chest to equip accessories.');
       const list=row();
       for(const item of new Set(s.items)){
-        const users=cast().filter(id=>s.wear[id]===item);
+        const users=Object.keys(s.wear).filter(id=>s.wear[id]===item);
         const free=s.items.filter(v=>v===item).length-users.length;
         button(list,curr===item?'Remove '+gear[item][0]:gear[item][0]+(free?'':' · '+names[users[0]]),()=>{
           if(curr===item)delete s.wear[selected];
@@ -48317,7 +49219,7 @@ window.FarmSixWorld=(()=>{
         });
       }
       if(selected==='yhwh')button(controls,'Talk to YHWH',()=>{
-        const lines=FarmSixStory.cloudTalk,index=s.cloudLine||0;
+        const lines=FarmSixStory.cloudTalk.filter(lines=>!s.split||!lines.some(line=>line.includes('jarrod '))),index=(s.cloudLine||0)%lines.length;
         s.cloudLine=(index+1)%lines.length;save();
         say(lines[index],()=>bag(back,selected));
       }).dataset.cloudTalk='';
@@ -48504,9 +49406,12 @@ window.FarmSixWorld=(()=>{
       if(p.type==='gate'){
         if(id===29){
           if(s.wins.includes(11))return nextYear();
-          return expedition('backstage','Backstage',FarmSixBackstage,()=>say(scenes[29],()=>storm(i)));
+          const trailer=()=>expedition('trailer','Miss Trainer',FarmSixTrailer,nextYear);
+          if(s.backstage?.completed)return trailer();
+          return expedition('backstage','Backstage',FarmSixBackstage,()=>say(scenes[29],trailer));
         }
-        return say(scenes[id],()=>{mark(i);travel(s.map+1);});
+        if(id===39&&!s.wins.includes(11))return say(scenes[39],()=>storm(i));
+        return say(id===39?scenes.crossed:scenes[id],()=>{mark(i);travel(s.map+1);});
       }
       if(p.type==='friend'){
         const lines=[...scenes[id]];
@@ -48553,22 +49458,23 @@ window.FarmSixWorld=(()=>{
       walk=FarmSixWalk.create({index:s.map,x,y,points,trigger,nearby,cast,roam:()=>!s.express});
       lights=s.map===4?(s.stretched?12:0):0;
       header();score.cue(themes[s.map]);menu('arrive');
-      if(s.joining)return recruit();
+      if(s.joining)return s.split?separate():recruit();
       if(s.callPending)return friday();
+      if(s.map===2&&s.trailer&&!s.trailer.completed&&goal()===9){field();return trigger(9);}
       if(s.map===3&&s.garden?.inside&&!s.garden.completed&&goal()===2){
         field();return trigger(2);
       }
       if(s.seen===s.map)return field();
       say(scenes['arrive'+s.map],()=>{
         s.seen=s.map;checkpoint();
-        if(s.map===3&&s.wins.includes(11))return say(scenes.aside,field);
+        if(s.map===4&&s.split)return say(scenes.aside,field);
         field();
       });
     }
 
     function storm(i){
       menu('storm');setCaption('The black cloud');
-      heading('The black cloud','Between two saves');
+      heading('The black cloud',s.map===3?'Hoggard · Last bell':'The amphitheater');
       score.cue('silence');
       const film=cinema={kind:'storm',at:clock};
       const line=document.createElement('div');
@@ -48601,15 +49507,25 @@ window.FarmSixWorld=(()=>{
       setCaption();cinema=null;
       say(scenes.rewind,()=>montage('years',()=>{mark(9);travel(3);}));
     }
+    function separate(){
+      menu('rift');heading('Hoggard High','3:14 PM');setCaption();
+      score.cue('portal');fx('warp');
+      const film=cinema={kind:'rift',at:clock,end(){
+        if(cinema!==film||mode!=='rift')return;
+        cinema=null;recruit();
+      }};
+      button(controls,'Skip',film.end);
+    }
     function recruit(){
       menu('harvest');setCaption('The amphitheater');
       cinema={kind:'harvest',at:clock};
-      say(scenes.harvest,()=>{
+      say(s.split?scenes.harvest:scenes.legacy,()=>{
         score.cue('tape');
         say(scenes.beans,()=>{
           const onward=()=>{
             delete s.joining;cinema=null;checkpoint();setCaption();
             if(s.map===2)return nextYear();
+            if(s.map===3){mark(9);return travel(4);}
             field();
           };
           choose('YHWH joined the party','Sunflower seeds added to Snacks. Plant Seed marks a foe. Harvest heals the party.',[
@@ -48712,13 +49628,20 @@ window.FarmSixWorld=(()=>{
         if(!s.wins.includes(n))s.wins.push(n);
         if(n===10)s.callPending=true;
         if(n===11){
-          // 46 is the original cloud milestone. Keep 29 for the actual
-          // crossing, so that closing the game here never strands the party.
+          // Keep 46 as the storm milestone for older saves. On the new
+          // route, save the split before the film so a reload can resume it.
           if(!s.done.includes(46))s.done.push(46);
-          s.joining=true;checkpoint();return recruit();
+          s.joining=true;s.split=s.map===3;checkpoint();
+          return s.split?separate():recruit();
         }
+        const found=n===9&&s.split;
+        if(found)s.split=false;
         mark(i);
         if(n===10)return friday();
+        if(found){
+          lights=6;score.cue('tape');
+          return say(scenes.found,field);
+        }
         if(n===9)lights=6;
         score.cue(themes[s.map]);
         const line=before===level()?'The party catches its breath.':'Everyone reached level '+level()+'.';
@@ -48759,7 +49682,7 @@ window.FarmSixWorld=(()=>{
           choose('Rewind the cartridge?','Your reunion stays in the world. Start the adventure again from the first phone call?',[
             ['Keep this ending',credits],['Rewind',()=>{
               Object.assign(s,{phase:'start',map:0,xy:null,done:[],items:[],wins:[],wear:{},falls:0,ended:false,
-                hoop:false,yard:null,garden:null,exchange:null,backstage:null,post:null,fights:0,skirmishes:0,signatures:[],notes:{},patrols:[],cloudLine:0,tutorial:false,reply:null,riff:null,stretched:false,revealed:false,seen:0});
+                hoop:false,trailer:null,split:false,joining:false,yard:null,garden:null,exchange:null,backstage:null,post:null,fights:0,skirmishes:0,signatures:[],notes:{},patrols:[],cloudLine:0,tutorial:false,reply:null,riff:null,stretched:false,revealed:false,seen:0});
               save();opening();
             }]]);
         }]]);
@@ -48797,11 +49720,16 @@ window.FarmSixWorld=(()=>{
         if(!film.hold&&age>=9)film.end();
         return;
       }
+      if(film?.kind==='rift'){
+        FarmSixStorm.rift(d,age);
+        if(age>=5.2)film.end();
+        return;
+      }
       if(film?.kind==='harvest'){
         FarmSixStorm.arena(d,age);
-        // Everyone stands together after the fight. The field sprite
-        // replaces the enemy as soon as he accepts Jarrod's invitation.
+        // The gap at Jason’s shoulder is where Jarrod stood.
         for(const [id,x,y] of [['ramya',46,136],['jarrod',106,133],['jason',159,154],['mei',63,181],['luna',112,179],['yhwh',253,146]]){
+          if(id==='jarrod'&&s.split)continue;
           d.save();d.translate(x,y);d.scale(2,2);
           FarmSixArt.draw(d,id,0,0,clock,{face:id==='yhwh'?'left':'right',pose:id===speaker?'talk':'idle'});
           d.restore();
@@ -48897,8 +49825,8 @@ window.FarmSixQuest=(()=>{
     ['Roland Grise',[['school','Roland Grise'],['yard','Two-hand touch'],['concert','Spring concert'],['backstage','Backstage']]],
     ['Hoggard & home',[['high','Hoggard High'],['garden','The back way'],['post','The mail room'],['hall','The long hall'],['exchange','The exchange'],
       ['home','Christmas break'],['label','The paradox']]],
-    ['Bosses',[['officer','Campus Officer'],['principal','Vice Principal'],['storm','The black cloud'],
-      ['registrar','Registrar'],['lastcall','Last Call'],['final','Modernity']]]
+    ['Bosses',[['officer','Campus Officer'],['principal','Vice Principal'],['trainer','Miss Trainer'],
+      ['registrar','Registrar'],['storm','The black cloud'],['lastcall','Last Call'],['final','Modernity']]]
   ];
   let active;
   // A second tap on Jarrod or his console continues the last checkpoint.
@@ -48952,6 +49880,7 @@ window.FarmSixQuest=(()=>{
           telephone:'Y · Beans',start:'Start · Options',select:'Select · Controls',zl:'ZL · Recover bean',zr:'ZR · Map'};
         if(root.dataset.six==='post')return {action:'A · Swap years',cancel:'B · Cancel',homes:'X · Map',
           telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Controls',zl:'ZL · Undo',zr:'ZR · Redo'};
+        if(root.dataset.six==='trailer')return {action:a,cancel:'B · Wait one turn',homes:'X · Options',telephone:'Y · Hint',start:'Start · Options',select:'Select · Options'};
         if(root.hasAttribute('data-deck'))return {action:'A · '+a,cancel:'B · Undo or back',homes:'X · Options',
           telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Options'};
         return {action:a.startsWith('A  ')?a:'A · Interact',cancel:'B · Stop walking',homes:'X · Map',
@@ -49405,16 +50334,20 @@ window.FarmSixQuest=(()=>{
         Object.assign(s,{map:2,seen:2,done:[10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28],
           wins:[0,1,2,3,4,5],items:['bell','pin','pick','watch'],wear:{jason:'pick',jarrod:'pin',ramya:'watch',mei:'bell'},tutorial:true});
       }
-      if(replay==='storm')s.backstage={completed:true};
-      if(['high','garden','post','hall','exchange','final','home','label'].includes(chapter)){
-        s.wins.push(11);s.done.push(46,29);s.map=3;s.seen=0;
+      if(replay==='trainer')s.backstage={completed:true};
+      if(['high','garden','post','storm','hall','exchange','final','home','label'].includes(chapter)){
+        s.done.push(29);s.map=3;s.seen=0;s.trailer={completed:true};
+      }
+      if(replay==='storm'){
+        s.seen=3;s.done.push(30,31,32,33,34,35,36,37,38);s.wins.push(6,7,8);
+        s.xy=[404,151];
       }
       if(replay==='post')s.garden={completed:true};
       if(replay==='garden'||replay==='post'){
         s.seen=3;s.done.push(30,31,33);s.xy=[646,356];
       }
       if(['hall','exchange','final','home','label'].includes(chapter)){
-        s.map=4;s.seen=0;
+        s.map=4;s.seen=0;s.done.push(46);s.wins.push(11);s.split=true;
         s.wins.push(6,7,8);
         s.done.push(30,31,32,33,34,35,36,37,38,39);
         s.items.push('ribbon','pick');
@@ -49424,7 +50357,7 @@ window.FarmSixQuest=(()=>{
         s.seen=4;s.done.push(40,41);
       }
       if(['final','home','label'].includes(chapter)){
-        s.seen=4;s.wins.push(9);s.done.push(40,41,42,43,44);
+        s.split=false;s.seen=4;s.wins.push(9);s.done.push(40,41,42,43,44);
         s.items.push('ribbon');s.wear.luna='ribbon';
       }
       if(replay==='home'||replay==='label'){
@@ -49443,7 +50376,7 @@ window.FarmSixQuest=(()=>{
       }
       launch();
       if(replay==='label')field.playScene(2);
-      if(replay==='backstage'||replay==='storm')field.playScene(9);
+      if(replay==='backstage'||replay==='trainer'||replay==='storm')field.playScene(9);
       if(replay==='garden'||replay==='post'||replay==='yard'||replay==='exchange')field.playScene(2);
       if(replay==='final')field.playScene(5);
     }else if(s.phase==='adventure')launch();
