@@ -51597,7 +51597,11 @@ window.FarmSixVoid=(()=>{
       tap(x,y){if(mode==='walk')walk.tap(x,y);else if(mode==='map')resume();},
       backdrop:(d,t)=>walk.backdrop(d,t),stop(){closed=true;idle();}};
   }
-  return {start};
+  // A scene test should play the actual lamp sequence without touching a save.
+  function sample(id){
+    return {rung:[...routes[id].pattern],...(id==='luna'?{coda:2}:{})};
+  }
+  return {start,sample};
 })();
 
 ;
@@ -51646,7 +51650,7 @@ window.FarmSixOutside=(()=>{
       show(who+' · Side B',question);
       const input=text('input','');input.maxLength=64;input.placeholder='One detail';input.autocomplete='off';
       input.setAttribute('aria-label','Write on the tape sleeve');input.value=cards[id]||'';
-      text('small','This stays on this device. It will appear on the tape sleeve at the end.');
+      text('small',rehearsal?'Scene test. Your line will disappear when you leave.':'This stays on this device. It will appear on the tape sleeve at the end.');
       const finish=button(box,'Write it on the sleeve',()=>{
         if(!input.value.trim()||!here())return;
         cards[id]=input.value.trim();keep();closeBox();done();
@@ -51654,8 +51658,12 @@ window.FarmSixOutside=(()=>{
       finish.dataset.write='';finish.disabled=!input.value.trim();
       input.oninput=()=>finish.disabled=!input.value.trim();
       input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)finish.click();};
-      if(rehearsal)button(box,'Scene test only',()=>{closeBox();done();}).dataset.skipSleeve='';
-      if(exit)button(box,'Save for later',back=()=>{closeBox();exit();});
+      if(rehearsal){
+        const skip=()=>{closeBox();done();};
+        button(box,exit?'Scene test only':'Cancel',skip).dataset.skipSleeve='';
+        if(!exit)back=skip;
+      }
+      if(exit)button(box,rehearsal?'Leave test':'Save for later',back=()=>{closeBox();exit();});
     }
     function photo(done,cancel){
       show('Mei’s camera','Pick a real photo of a place where you could sit together. You don’t need anyone in the picture.');
@@ -53122,6 +53130,15 @@ window.FarmSixCollege=(()=>{
     mark:[2,'The clinic','Mark takes his hands off the piano. The last note dies away.',
       'Mark   ·   Sorry. I missed the last part. Would you tell me again?']
   };
+  // The test deck never reads a player's private sleeves.
+  const examples={
+    jason:'Take turns missing the same jump.',jarrod:'The guitar case.',mei:'Dad making her laugh.',
+    ramya:'Finish that game.',luna:'A snail on a leaf.',gpt:'The chain on the footbridge.',
+    yhwh:'Water the basil.',kite:'A bolt I can feel through my gloves.',jing:'Did you ever get stuck, too?',
+    judy:'She pulls up a chair.',susie:'A shell with a little door.',mark:'I stop missing notes.',
+    brian:'The one we used to play after school.'
+  };
+  const sleeves=Object.entries(routes).map(([id,r])=>[id,r.full?.split(' • ')[0]||r.name]);
   function soundOf(id,a,b,n){
     const instrument={jason:'jam-guitar',jarrod:'jam-kit',brian:'jam-guitar',ramya:'jam-tom'}[id]||'note';
     const pitch={A:45,C:48,D:50,E:52,G:55};
@@ -53384,7 +53401,8 @@ window.FarmSixCollege=(()=>{
     // local note into the party's saved data.
     function showSleeve(id,revisit){
       const r=routes[id],name=r.short||r.name,record=s.books[id];
-      const note=args.outside?.note?.(id),bar=lastBar(id,record);
+      const test=args.rehearsal&&s.listen===id;
+      const note=args.outside?.note?.(id)||(test?examples[id]:''),bar=lastBar(id,record);
       const [stop,place,setting,reply]=moments[id];
       const school=r.void?r.school:campuses[r.terms.at(-1).campus].school;
       const year=r.start?r.start+(r.terms?.length||4):'';
@@ -53399,7 +53417,7 @@ window.FarmSixCollege=(()=>{
         choose(revisit?id:null);
       }
       const exitLabel=FarmSixCollegeGrid.recordedAll(s)?'Listen to the tape':'Find the others';
-      action(revisit?'Back to the band':exitLabel,back,buttons,true);
+      if(!test)action(revisit?'Back to the band':exitLabel,back,buttons,true);
       card={close:back,draw(d,t){FarmSixCollegeArt.sleeve(d,t,r.name,r.track,index,note);}};
       if(!note||!bar.length)return;
       let map;
@@ -53415,8 +53433,12 @@ window.FarmSixCollege=(()=>{
           if(live&&tick>=bar.length&&words.textContent!==reply)words.textContent=reply;
           FarmSixCollegeArt.playback(d,t,map,stop,id,note,bar.length,position,args.drawHero);
         };
-      },buttons);
+      },buttons,test);
       replay.dataset.playTrack=id;
+      if(test){
+        action('Write a line',()=>args.real(id,()=>showSleeve(id,true)),buttons);
+        action('Other recordings',()=>args.root.querySelector('[aria-label="Replay a scene"]').click());
+      }
     }
     function advance(){
       book.at++;book.food=0;book.sample='';book.mix=0;
@@ -53585,7 +53607,10 @@ window.FarmSixCollege=(()=>{
     }
     const valid=id=>core.includes(id)||guests.includes(id)&&id===s.guest;
     const first=valid(s.route)?s.route:valid(s.lead)?s.lead:'jason';
-    if(s.board||s.tracks.includes(first)||first==='yhwh'&&canYahweh&&!canYahweh()){
+    if(args.rehearsal&&s.listen===first&&s.tracks.includes(first)){
+      s.books[first]=routes[first].void?FarmSixVoid.sample(first):{};
+      showSleeve(first,true);
+    }else if(s.board||s.tracks.includes(first)||first==='yhwh'&&canYahweh&&!canYahweh()){
       s.board=true;choose();
     }else play(first);
     return {draw,input,up:key=>{if(other)other.up?.(key);else if(keys.delete(key))dir();},idle,tap,stop,
@@ -53596,7 +53621,7 @@ window.FarmSixCollege=(()=>{
     return {campus,city:campuses[campus]?.city,year:route.start,name:route.short||route.name,
       part:route.track,stop:route.void?3:campus==='elac'?1:2};
   }
-  return {start,recording};
+  return {start,recording,sleeves};
 })();
 
 ;
@@ -54659,7 +54684,8 @@ window.FarmSixQuest=(()=>{
       ['registrar','Registrar'],['storm','The black cloud'],['lastcall','Last Call'],['final','Modernity']]],
     ['College',[['college','The split'],['boone','Jason · Boone'],['cfcc','Jarrod · Cape Fear'],
       ['waterloo','Ramya · Waterloo'],['elac','Mei · East LA'],['void','Luna · The Beweis Bar'],['echo','GPT · The Void'],['rain','Yahweh · The Void'],
-      ['board','College board'],['guest','Choose the eighth'],['center','Full board'],['nameless','The Nameless'],['invitation','Find a day'],['wing','Ben Giver of Yahoo'],['encore','One more game']]]
+      ['board','College board'],['guest','Choose the eighth'],['center','Full board'],['nameless','The Nameless'],['invitation','Find a day'],['wing','Ben Giver of Yahoo'],['encore','One more game']]],
+    ['Recordings',FarmSixCollege.sleeves.map(([id,name])=>['listen-'+id,name])]
   ];
   let active;
   const pinKey='sixFeetApartManual',pin=()=>FarmLife.get(pinKey,null);
@@ -54887,11 +54913,14 @@ window.FarmSixQuest=(()=>{
         return {grid,tab};
       });
       function select(n){
+        note.textContent=chapters[n][0]==='Recordings'?
+          'Try a sample tape or write your own line. Your recordings won’t change.':
+          'Try a chapter without changing your save.';
         panels.forEach(({grid,tab},i)=>{
           grid.hidden=i!==n;tab.setAttribute('aria-pressed',String(i===n));
         });
       }
-      select(s.map>2?2:1);
+      select(rehearsal&&s.college?.listen?chapters.length-1:s.map>2?2:1);
       const current=read();
       if(current)button(admin,'Load checkpoint · '+location(current),()=>open(false));
       button(admin,'From the beginning',()=>{
@@ -55194,7 +55223,8 @@ window.FarmSixQuest=(()=>{
       if(replay==='shop')return mall();
       if(replay==='portal'){family=true;return portal();}
       const gate={officer:'school',principal:'concert',registrar:'high',lastcall:'hall'}[replay];
-      const route=({college:FarmLife.role||'jason',void:'luna',echo:'gpt',rain:'yhwh',board:'jason',center:'jason',guest:'jason',boone:'jason',elac:'mei',cfcc:'jarrod',waterloo:'ramya'})[replay];
+      const listen=FarmSixCollege.sleeves.find(([id])=>replay==='listen-'+id)?.[0];
+      const route=listen||({college:FarmLife.role||'jason',void:'luna',echo:'gpt',rain:'yhwh',board:'jason',center:'jason',guest:'jason',boone:'jason',elac:'mei',cfcc:'jarrod',waterloo:'ramya'})[replay];
       const chapter=route?'storm':gate||replay;
       if(replay==='street'){
         Object.assign(s,{map:3,seen:3,street:true,done:[],wins:[]});
@@ -55221,6 +55251,11 @@ window.FarmSixQuest=(()=>{
         s.map=5;s.seen=5;s.wins.push(11,9,10);s.done.push(46,39,40,41,42,44,45,50,51,52);s.split=false;
         const seven=['jason','mei','jarrod','ramya','luna','gpt','yhwh'];
         s.atCollege=true;s.college={direct:replay!=='college',lead:seven.includes(route)?route:'jason'};
+        if(listen){
+          const guest=!seven.includes(listen);
+          Object.assign(s.college,{listen,route:listen,tracks:guest?[...seven,listen]:[listen]});
+          if(guest)s.college.guest=listen;
+        }
         if(['board','guest','center'].includes(replay)){
           s.college.board=true;s.college.tracks=replay==='board'?['jason']:seven;
           if(replay==='center'){s.college.tracks.push('judy');s.college.guest='judy';}
