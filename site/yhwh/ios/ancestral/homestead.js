@@ -8037,14 +8037,14 @@ window.FarmTTY=(()=>{
   const months='JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ');
   const common=['clear','date','exit','grep','help','ls','man','su','sudo','whoami','which'];
   const grepManual=[
-    'grep -R [TEXT] @world',
+    'grep -r [TEXT] @world',
     '  Search selected world text by line.',
     '  Leave out TEXT to see every line.',
     '  -i  Ignore case',
     '  -n  Show line numbers',
     '',
-    'grep -R Piper @world',
-    'grep -Rin @world "jack russell"',
+    'grep -r Piper @world',
+    'grep -rin @world "jack russell"',
     '',
     'grep -ri Piper @world/us/nc/ilm',
     'grep -r "/Susie and Mark"',
@@ -8077,7 +8077,7 @@ window.FarmTTY=(()=>{
     }else if(target.test(value(last))){
       path=value(last);query=words.slice(0,last.index).trim();
     }
-    if(!/[rR]/.test(flags)||!path)return print('Try grep -R Piper @world or man grep.','tty-error');
+    if(!/[rR]/.test(flags)||!path)return print('Try grep -r Piper @world or man grep.','tty-error');
     if(/^["']/.test(query)){
       if(query.length<2||query.at(-1)!==query[0])return print('Close the quote and try again.','tty-error');
       query=query.slice(1,-1);
@@ -8100,7 +8100,7 @@ window.FarmTTY=(()=>{
       if(cmd==='which')return ['grep','time'];
       if(admin&&timeCmd(cmd))return ['travel','when','where','--help'];
     }
-    if(cmd==='grep'&&!words.includes('@world'))return words.length===1?['-R']:['@world'];
+    if(cmd==='grep'&&!words.includes('@world'))return words.length===1?['-r']:['@world'];
     if(admin&&timeCmd(cmd)&&sub==='when'&&words.length===2)
       return [...new Set(FarmVoid.postmarks().flatMap(s=>s.names.toLowerCase().split(' + ')))].sort();
     if(admin&&timeCmd(cmd)&&sub==='travel'){
@@ -8239,7 +8239,7 @@ window.FarmTTY=(()=>{
       else if(s==='which grep')print('/bin/grep');
       else if(cmd==='grep'||cmd==='/bin/grep')grep(words.slice(1),print);
       else if(cmd==='help'){
-        print('su or sudo -s   become root\nls /sbin/       list programs\nman time        read the manual\ndate            where and when\ngrep -R Piper @world   search @world\nman grep        search help\nTab completes a word.\n↑ and ↓ recall commands.\nexit leaves the current shell.');
+        print('su or sudo -s   become root\nls /sbin/       list programs\nman time        read the manual\ndate            where and when\ngrep -r Piper @world   search @world\nman grep        search help\nTab completes a word.\n↑ and ↓ recall commands.\nexit leaves the current shell.');
       }else if(cmd==='su'||cmd==='sudo'){
         if(s!=='su'&&s!=='sudo -s')return print('Use su or sudo -s.','tty-error');
         if(mobile&&!paired())return print('Connect to a laptop first.','tty-error');
@@ -17496,7 +17496,7 @@ window.FarmDesk=(()=>{
     }
     const history=session.commands??=['ix on '+FarmCorrespondence.host(s)+' · Type help.'];
     const cwd=session.cwd||'/';
-    const help='ls [folder]    cd folder    pwd\ncat file    edit file    mkdir name\necho words > file    why    simplify\nopen mail    open company    gates\nmake ancestral    whoami    clear\nsu    sudo -s    man time-travel\ngrep -R Piper @world    man grep\nhostname    use turing|kleene|gates\nls /@    open drawer    open forge';
+    const help='ls [folder]    cd folder    pwd\ncat file    edit file    mkdir name\necho words > file    why    simplify\nopen mail    open company    gates\nmake ancestral    whoami    clear\nsu    sudo -s    man time-travel\ngrep -r Piper @world    man grep\nhostname    use turing|kleene|gates\nls /@    open drawer    open forge';
     function run(given){
       const value=(given??modal.querySelector('#dx-command').value).trim();
       if(!value)return;
