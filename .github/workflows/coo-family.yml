@@ -1,6 +1,8 @@
 name: COO family iOS
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '23 9 * * *'
   push:
     branches: [master]
     paths:
@@ -16,11 +18,13 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master'
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master' && (github.event_name != 'schedule' || vars.COO_FAMILY_ENABLED == 'true')
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       id-token: write
+    outputs:
+      inputs: ${{ steps.inputs.outcome }}
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -44,7 +48,6 @@ jobs:
         continue-on-error: true
         run: python3 -I tools/ios_ci/sources.py "$RUNNER_TEMP/devices"
       - name: Verify the signer can open each physical device archive
-        if: ${{ !cancelled() }}
         run: '"$RUNNER_TEMP/ios/bin/python" tools/ios_ci/check_targets.py "$RUNNER_TEMP/devices"'
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -71,3 +74,59 @@ jobs:
           node_modules/.bin/wrangler deploy --config wrangler.json
       - name: Check private upload, delivery and access control
         run: python3 -I tools/ios_ci/storage.py
+
+  sign:
+    needs: verify
+    if: vars.COO_FAMILY_ENABLED == 'true' && github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master'
+    runs-on: macos-26
+    environment: coo-ios
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/ios_ci/
+            /tools/ios-family-manifest.py
+            /site/yhwh/ios/index.html
+            /site/yhwh/ios/*-unsigned.ipa
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Prepare Xcode Release Testing
+        run: |
+          xcodebuild -version
+          python3 -m pip install --only-binary=:all: 'cryptography==48.0.1'
+      - name: Sign and publish verified family apps independently
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          COO_READY_APPS: ${{ vars.COO_READY_APPS }}
+          COO_FAMILY_P12: ${{ secrets.COO_FAMILY_P12 }}
+          COO_FAMILY_PASSWORD: ${{ secrets.COO_FAMILY_PASSWORD }}
+          COO_FAMILY_INVITE: ${{ secrets.COO_FAMILY_INVITE }}
+          COO_PROFILE_YHWH_MOBILE: ${{ secrets.COO_PROFILE_YHWH_MOBILE }}
+          COO_PROFILE_YHWH_HELTH: ${{ secrets.COO_PROFILE_YHWH_HELTH }}
+          COO_PROFILE_YHWH_HEALTH: ${{ secrets.COO_PROFILE_YHWH_HEALTH }}
+          COO_PROFILE_YHWH_WEATHER: ${{ secrets.COO_PROFILE_YHWH_WEATHER }}
+          COO_PROFILE_YHWH_CLOUD: ${{ secrets.COO_PROFILE_YHWH_CLOUD }}
+          COO_PROFILE_WE_BOARD: ${{ secrets.COO_PROFILE_WE_BOARD }}
+          COO_PROFILE_NOSTALGIA: ${{ secrets.COO_PROFILE_NOSTALGIA }}
+          COO_PROFILE_OPTIMAL: ${{ secrets.COO_PROFILE_OPTIMAL }}
+          COO_PROFILE_TABULATE: ${{ secrets.COO_PROFILE_TABULATE }}
+          COO_PROFILE_TOUCHRIS_2: ${{ secrets.COO_PROFILE_TOUCHRIS_2 }}
+          COO_PROFILE_ANCESTRAL: ${{ secrets.COO_PROFILE_ANCESTRAL }}
+          COO_PROFILE_DOS_LOOM: ${{ secrets.COO_PROFILE_DOS_LOOM }}
+        run: python3 tools/ios_ci/release.py
+
+  inputs:
+    needs: verify
+    if: needs.verify.outputs.inputs == 'failure'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo "::error::See the native input check. Other verified apps can still publish."
+          exit 1

@@ -1,4 +1,4 @@
-"""Resolve the R2 bucket already bound to the production hub. Never log API responses."""
+"""Use narrowly scoped GitHub OIDC grants for private COO package uploads."""
 import json
 import os
 import re
@@ -16,7 +16,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def request(url, method="GET", data=None, headers=None, limit=110 * 1024**2):
-    req = urllib.request.Request(url, method=method, data=data, headers=headers or {})
+    req = urllib.request.Request(url, method=method, data=data, headers={"User-Agent": "LD-COO-iOS/1.0", **(headers or {})})
     with urllib.request.build_opener(NoRedirect()).open(req, timeout=120) as reply:
         result = reply.read(limit + 1)
         if len(result) > limit:
@@ -60,9 +60,13 @@ def probe():
     for attempt in range(6):
         try:
             headers = authorize(endpoint)
+            print("Obtained the GitHub test identity.")
             request(endpoint, method="PUT", data=b"", headers=headers)
             break
         except HTTPError as err:
+            if err.code == 403:
+                print("Denied at", "publisher" if err.url == endpoint else "identity service",
+                      "reason", err.headers.get("X-COO-Check", "outside the Worker"))
             if attempt >= 5 or err.code not in (404, 405, 502, 503):
                 raise
             time.sleep(4)

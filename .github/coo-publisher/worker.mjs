@@ -35,10 +35,12 @@ export async function put(req, bucket, verify = jwtVerify) {
     const {payload:p} = await verify(token, jwks, {
       issuer, audience, algorithms:['RS256'], maxTokenAge:'5m', requiredClaims:['exp','iat','sub']
     });
-    if (p.repository !== repo || p.repository_id !== '1483459560' || p.repository_owner_id !== '177429317'
-        || p.ref !== ref || p.runner_environment !== 'github-hosted'
-        || p.workflow_ref !== repo + '/.github/workflows/coo-family.yml@' + ref
-        || !['push','schedule','workflow_dispatch'].includes(p.event_name)) return reply(403);
+    const checks = {repository: repo, repository_id: '1483459560', repository_owner_id: '177429317',
+      ref, runner_environment: 'github-hosted', workflow_ref: repo + '/.github/workflows/coo-family.yml@' + ref};
+    for (const [claim, expected] of Object.entries(checks)) {
+      if (p[claim] !== expected) return new Response(null,{status:403, headers:{'X-COO-Check':claim}});
+    }
+    if (!['push','schedule','workflow_dispatch'].includes(p.event_name)) return reply(403);
     if (!probe && (p.environment !== 'coo-ios' ||
         (match[1] && match[1] !== p.run_id + '-r' + p.run_attempt))) return reply(403);
   } catch { return reply(401); }
