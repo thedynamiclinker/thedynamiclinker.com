@@ -1,0 +1,44 @@
+name: Check COO installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/coo-installer.yml'
+      - 'site/yhwh/ios/index.html'
+      - 'site/yhwh/ios/family-install.js'
+      - 'site/yhwh/ios/todo/index.html'
+      - 'tests/ios-layout.py'
+      - 'tests/ios-family.mjs'
+      - 'ios-family.mjs'
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/ios-family-manifest.py
+            /tests/ios-layout.py
+            /tests/ios-family.mjs
+            /ios-family.mjs
+            /site/_redirects
+            /site/alternate-themes.css
+            /site/corp.css
+            /site/assets/root-theme/
+            /site/yhwh/icons/
+            /site/yhwh/android/mobile/index.html
+            /site/yhwh/ios/index.html
+            /site/yhwh/ios/todo/index.html
+            /site/yhwh/ios/family-install.js
+      - run: node --test tests/ios-family.mjs
+      - name: Test registered and unregistered views with local fixtures
+        run: |
+          python3 -m venv "$RUNNER_TEMP/test"
+          "$RUNNER_TEMP/test/bin/pip" install --quiet playwright
+          "$RUNNER_TEMP/test/bin/python" tests/ios-layout.py

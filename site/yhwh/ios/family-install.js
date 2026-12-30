@@ -10,7 +10,9 @@
     const slug = link.dataset.app;
     if (slug === journal || !/^[a-z0-9-]+$/.test(slug)) continue;
     const status = document.querySelector(`[data-install-status="${slug}"]`);
-    installs.push({ link, slug, status, fallback: link.href });
+    const label = slug === 'yhwh-helth' ? 'Install YHWH Helth' : link.textContent;
+    installs.push({ link, slug, status, label, fallback: link.href });
+    link.textContent = 'Install help';
   }
 
   function announce(message) {
@@ -18,20 +20,20 @@
   }
 
   function familyToken() {
+    const allowed = location.origin === 'https://ld0.org' && location.pathname === '/yhwh/ios/';
     if (location.hash.startsWith('#family=')) {
       const token = location.hash.slice('#family='.length);
-      if (!/^[a-f0-9]{32}$/.test(token)) {
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* page only */ }
+      if (!allowed || !/^[a-f0-9]{32}$/.test(token)) {
         announce('This family invite is invalid. Open the original invite link.');
         return null;
       }
       try {
-        localStorage.setItem(storageKey, token);
-        history.replaceState(history.state, '', location.pathname + location.search);
-      } catch {
-        // Keep the invite in the URL when the browser cannot remember it.
-      }
+        if (!localStorage.getItem(storageKey)) localStorage.setItem(storageKey, token);
+      } catch { /* page only */ }
       return token;
     }
+    if (!allowed) return null;
     try {
       const saved = localStorage.getItem(storageKey);
       return /^[a-f0-9]{32}$/.test(saved) ? saved : null;
@@ -119,6 +121,9 @@
     refresh();
   }
 
+  window.addEventListener('hashchange', () => {
+    if (location.hash.startsWith('#family=')) location.reload();
+  });
   const token = familyToken();
   setupJournal(!!token);
   if (!token || !installs.length) return;
@@ -127,37 +132,39 @@
 
   function render(unavailable = false) {
     let ready = 0;
-    for (const { link, slug, status, fallback } of installs) {
+    for (const { link, slug, status, label, fallback } of installs) {
       const release = releases[slug];
       const expiry = releaseExpiry(release);
       let message;
       if (expiry > Date.now()) {
         const manifest = `https://ld0.org${base}${slug}/${release.build}/manifest.plist`;
         link.href = 'itms-services://?action=download-manifest&url=' + encodeURIComponent(manifest);
-        message = 'Ready for registered family iPhones.';
+        link.textContent = label;
+        message = 'Ready for registered devices.';
         ready++;
       } else {
         link.href = fallback;
-        if (unavailable) message = 'Release status unavailable. See COO Todo.';
-        else if (Number.isFinite(expiry)) message = 'Signing expired. Open COO Todo to renew.';
-        else message = 'Awaiting a signed build. See COO Todo.';
+        link.textContent = 'Install help';
+        if (unavailable) message = 'Release status unavailable. See Install help.';
+        else if (Number.isFinite(expiry)) message = 'Signing expired. Open Install help to renew.';
+        else message = 'Awaiting a signed build. See Install help.';
       }
-      if (slug === 'yhwh-helth') link.textContent = link.href === fallback ? 'Set up native app' : 'Install YHWH Helth';
       if (status) status.textContent = message;
     }
     announce(unavailable
-      ? 'The family release list is unavailable. See COO Todo or try again later.'
-      : `${ready} of ${installs.length} apps ready for registered family iPhones.`);
+      ? 'The family release list is unavailable. See Install help or try again later.'
+      : `${ready} of ${installs.length} family apps ready for registered devices.`);
   }
 
   async function checkReleases() {
     try {
-      const response = await fetch(base + 'releases.json', { cache: 'no-store', redirect: 'error' });
+      const response = await fetch(base + 'releases.json', { cache: 'no-store', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer' });
       if (!response.ok) throw new Error();
       const catalog = await response.json();
       if (!catalog?.apps || typeof catalog.apps !== 'object' || Array.isArray(catalog.apps)) {
         throw new Error();
       }
+      try { localStorage.setItem(storageKey, token); } catch { /* page only */ }
       releases = catalog.apps;
       render();
     } catch {
@@ -167,8 +174,11 @@
   }
 
   for (const { link, slug } of installs) {
-    link.addEventListener('click', () => {
-      if (releaseExpiry(releases[slug]) <= Date.now()) render();
+    link.addEventListener('click', event => {
+      if (link.href.startsWith('itms-services:') && releaseExpiry(releases[slug]) <= Date.now()) {
+        event.preventDefault();
+        render();
+      }
     });
   }
   window.addEventListener('pageshow', event => {

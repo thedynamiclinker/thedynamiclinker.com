@@ -197,3 +197,27 @@ test("journal downloads and original Health installs have independent routes", (
     assert.ok(android.includes('href="/yhwh/android/' + name + '.apk"'));
   }
 });
+
+test("family invite is isolated to the COO origin, remembered and stripped from navigation", async () => {
+  const saved = new Map();
+  const opened = await openCOO("#family=" + invite, { saved });
+  assert.equal(opened.hash, "");
+  assert.equal(saved.get("ld0.coo.family"), invite);
+  assert.equal(opened.calls.length, 1);
+  assert.equal(opened.calls[0].options.credentials, "omit");
+  assert.equal(opened.calls[0].options.referrerPolicy, "no-referrer");
+  assert.equal(opened.links[0], "todo/");
+  assert.ok(opened.links[1].endsWith("/ancestral/19-r1/manifest.plist"));
+  assert.equal((await openCOO("", {saved})).links[1], opened.links[1]);
+  for (const origin of ["https://thedynamiclinker.com", "http://ld0.org"]) {
+    const other = await openCOO("#family=" + invite, {saved, origin});
+    assert.equal(other.hash, "");
+    assert.equal(other.calls.length, 0);
+  }
+});
+
+test("organizer help has a reviewed command and never accepts credentials", () => {
+  const html = readFileSync(new URL("../site/yhwh/ios/todo/index.html", import.meta.url), "utf8");
+  assert.match(html, /[a-f0-9]{40}\/tools\/ios_ci\/setup\.sh \| bash/);
+  assert.doesNotMatch(html, /<(?:input|form|textarea)\b/i);
+});

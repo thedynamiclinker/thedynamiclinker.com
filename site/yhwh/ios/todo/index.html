@@ -6,7 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#f8f5eb">
-  <title>COO Todo · The Root Enterprise</title>
+  <title>Install help · The Root Enterprise</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/root-theme/theme.css?v=1">
   <link rel="stylesheet" href="/corp.css?v=enterprise-theme">
@@ -14,13 +14,18 @@
   <script src="/assets/root-theme/theme.js?v=1"></script>
   <style>
     body { background: var(--root-bg) var(--root-page-image); color: var(--root-ink); }
-    main.wrap { max-width: 94ch; padding-block: clamp(2rem, 6vw, 4rem); }
+    main.wrap { max-width: 43rem; padding-block: clamp(2.5rem, 7vw, 5rem); line-height: 1.55; }
     a { color: var(--root-accent); text-underline-offset: .18em; }
-    .heading { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.5rem; margin: 1rem 0; }
-    h1 { font-size: clamp(2.25rem, 6vw, 4rem); margin: 0; }
-    #copy { min-height: 44px; border: 1px solid currentColor; border-radius: .4rem; padding: .4rem .85rem; font: inherit; color: var(--root-accent); background: transparent; cursor: pointer; }
-    pre { max-width: 80ch; white-space: pre-wrap; overflow-wrap: anywhere; font: .95rem/1.55 ui-monospace, Menlo, Consolas, monospace; margin: 0; padding-block: 1rem; }
-    #copy-status { color: var(--root-muted); }
+    h1 { font-size: clamp(2.4rem, 7vw, 3.6rem); margin-block: .5em; }
+    h2 { font-size: clamp(1.6rem, 5vw, 2.2rem); }
+    section { border-block-start: 1px solid var(--root-rule); margin-top: 2rem; padding-top: 1rem; }
+    li { margin-bottom: .8rem; }
+    ol { padding-left: 1.4rem; }
+    #copy { min-height: 44px; border: 1px solid currentColor; border-radius: .45rem; padding: .45rem 1rem; font: inherit; font-weight: 600; color: var(--root-accent); background: transparent; cursor: pointer; }
+    pre, code { font: .93rem/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    pre { border: 1px solid var(--root-rule); border-radius: .5rem; padding: 1rem; }
+    #copy-status { margin-left: .6rem; }
+    summary { cursor: pointer; padding-block: 1rem; color: var(--root-accent); }
   </style>
 </head>
 <body>
@@ -35,37 +40,30 @@
   </header>
   <main class="wrap">
     <a href="../">← iOS apps</a>
-    <div class="heading">
-      <h1>COO Todo</h1>
-      <button id="copy" type="button" hidden>Copy prompt</button>
-      <span id="copy-status" role="status"></span>
-    </div>
-    <pre id="prompt">Set up private ad hoc installs for every app on the COO page for my
-family&#x27;s iPhones. Use https://ld0.org/yhwh/ios/.
-
-My two steps
-[ ] Use one active Apple Developer Program membership ($99/year in the US).
-    If LD already has one, use it. Otherwise enroll and complete Apple&#x27;s
-    identity, two-factor, and payment steps.
-    <a href="https://developer.apple.com/programs/enroll/" rel="noreferrer">https://developer.apple.com/programs/enroll/</a>
-
-[ ] Register each iPhone once. Connect it to a Mac, tap Trust, and open
-    Finder. Select the phone, click the details below its name, and copy
-    its UDID. In Apple Developer, open Devices &gt; +, enter a name and the
-    UDID, and register it. On Windows, use Apple Devices to find the UDID.
-    <a href="https://developer.apple.com/account/resources/devices/list" rel="noreferrer">https://developer.apple.com/account/resources/devices/list</a>
-
-Do the rest for me
-Use thedynamiclinker/thedynamiclinker.com on GitHub. Follow
-tools/ios-family.md. Reuse LD&#x27;s signing access. Create or refresh one ad
-hoc profile per app and extension with all registered phones. Build for real
-iPhones on hosted macOS, sign, verify, and publish each ready app. Keep
-device IDs, signed files, signing keys, and the family invite private.
-
-Check each live Install button, its manifest, and its IPA. Give me one
-private link to open in Safari on each registered phone. Tell me which
-apps are ready and ask me to confirm they launch. If Apple needs me,
-give me the exact screen and action.</pre>
+    <h1>Install on iPhone or iPad</h1>
+    <p>Open your private family link in Safari on a registered device. Tap <strong>Install</strong> beside the app you want, then confirm on your device. Return to <a href="../">iOS apps</a> for updates.</p>
+    <p>Safari remembers your invite until you clear site data. YHWH Health uses a separate invite. Keep both links private.</p>
+    <details>
+      <summary>My install button is missing</summary>
+      <p>Reopen your original invite in Safari. If one app is still pending, the other available apps can install now. If iOS rejects a download, ask the organizer to confirm your device is in the latest profile.</p>
+    </details>
+    <section id="setup">
+      <h2>For the family organizer</h2>
+      <p>One Linux setup covers the other 12 apps. It leaves YHWH Health’s key and downloads alone.</p>
+      <ol>
+        <li>Confirm the intended iPhones and iPads are <a href="https://developer.apple.com/account/resources/devices/list" rel="noreferrer">registered with Apple</a>. The command includes all enabled iPhones and iPads on this team.</li>
+        <li>Open <a href="https://appstoreconnect.apple.com/access/integrations/api" rel="noreferrer">App Store Connect → Integrations</a>. If you see <strong>Request Access</strong>, review Apple’s terms and submit if you agree. Once approved, create an <strong>Admin</strong> team key named <strong>LD COO</strong>. Save the one-time download in Downloads. This key has account-wide privileges. Keep it on your computer.</li>
+        <li>On Linux, run the command below with the GitHub CLI signed into a hub administrator account. Enter the <strong>Issuer ID</strong> in the terminal. The command finds the key file, prepares the signing profiles, and starts the Mac build.</li>
+      </ol>
+      <pre id="prompt">curl -fsSL https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/2e67a881648080c82ec630f5d40c023662d3a147/tools/ios_ci/setup.sh | bash</pre>
+      <button id="copy" type="button" hidden>Copy Linux command</button><span id="copy-status" role="status"></span>
+      <p>Keep the family invite printed in your terminal. Open it after the <a href="https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml" rel="noreferrer">signing run</a> publishes your apps. Anyone with the link can download the packages, which contain registered device IDs.</p>
+      <details>
+        <summary>App Groups and renewals</summary>
+        <p>If Apple needs an App Group assignment, use <a href="https://developer.apple.com/account/resources/identifiers/list/applicationGroup" rel="noreferrer">App Groups</a> to register the group printed in the terminal. In <a href="https://developer.apple.com/account/resources/identifiers/list/bundleId" rel="noreferrer">App IDs</a>, assign it to the main app and its extension. This can affect We Board, YHWH Helth, and YHWH Health · Original.</p>
+        <p>Run the same command again after changing groups, registering a new device or renewing profiles. Keep the original key file and a secure backup of <code>~/.config/ld0-coo</code>. <a href="https://github.com/thedynamiclinker/thedynamiclinker.com/blob/master/tools/ios-family.md">Setup details</a></p>
+      </details>
+    </section>
   </main>
   <script>
     const copy = document.getElementById("copy");

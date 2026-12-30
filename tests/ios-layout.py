@@ -1,0 +1,45 @@
+"""Exercise the unlisted COO page on four viewports using only local test responses."""
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+from urllib.parse import urlsplit, unquote
+import re, shutil
+root=Path('site')
+slugs=[s for s in re.findall(r'data-app="([^"]+)"',(root/'yhwh/ios/index.html').read_text()) if s!='yhwh-journal']
+def intercept(route):
+    u=urlsplit(route.request.url)
+    if u.netloc!='ld0.org':return route.abort()
+    if u.path.endswith('releases.json'):
+        return route.fulfill(json={'apps':{s:{'build':'22-r1','expires':'2099-08-18T12:00:00Z'} for s in slugs}})
+    p=root/u.path.lstrip('/')
+    if p.is_dir():p=p/'index.html'
+    if p.is_file():return route.fulfill(path=str(p))
+    return route.abort()
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=shutil.which('google-chrome'))
+    for width in [320,393,720,1280]:
+        c=b.new_context(viewport={'width':width,'height':900})
+        c.route('**/*',intercept)
+        page=c.new_page()
+        errors=[]
+        page.on('pageerror', lambda e:errors.append(str(e)))
+        base='https://ld0.org/yhwh/ios/'
+        page.goto(base)
+        assert page.locator('a[href^="itms-services:"]').count()==0
+        assert page.locator('a.family-install[href="todo/"]').count()==13
+        page.goto(base+'todo/')
+        assert 'https://raw.githubusercontent.com/' in page.locator('#prompt').text_content()
+        assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth"),width
+        page.goto(base+'#family='+'abcdef12'*4)
+        page.locator('a[href^="itms-services:"]').first.wait_for()
+        assert page.url==base
+        for slug in slugs:
+            link=page.locator(f'a[data-app="{slug}"]')
+            assert unquote(link.get_attribute('href')).endswith('/'+slug+'/22-r1/manifest.plist')
+            assert link.inner_text().startswith('Install ')
+        assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth"),width
+        page.reload()
+        page.locator('a[href^="itms-services:"]').first.wait_for()
+        assert page.locator('a[href^="itms-services:"]').count()==12
+        assert not errors, errors
+        print(width,'px, setup and all 12 private install URLs verified with test releases')
+        c.close()

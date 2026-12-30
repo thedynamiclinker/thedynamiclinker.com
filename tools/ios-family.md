@@ -1,7 +1,36 @@
-# Family iPhone releases
+# Family iPhone and iPad releases
 
-The COO page at `https://ld0.org/yhwh/ios/` reads a private release list.
-Use an active LD Apple Developer team and the registered family iPhones.
+[COO installs](https://ld0.org/yhwh/ios/) · [Organizer setup](https://ld0.org/yhwh/ios/todo/#setup) · [Builds](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml)
+
+The personal YHWH Health journal keeps its own Apple identity, profiles, invite, Worker and release pipeline. The other 12 apps use one dedicated Apple Distribution identity on the approved family team. No App Store submission is involved.
+
+## Organizer setup
+
+Use the account holder's team. In [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api), request API access if needed. Create a dedicated Admin team key for distribution provisioning. Team keys can affect every app on that account. Save the single download securely and never commit or upload it. The helper looks for `AuthKey_*.p8` in the working directory and Downloads and prompts locally for the Issuer ID.
+
+On the organizer's Linux computer, use Python 3.11+, OpenSSL 3, curl, sha256sum, and gh logged into a repository administrator account. If the system Python lacks cryptography 45+, enable Python venv and pip. The command downloads a pinned revision and checks three files before running them.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/2e67a881648080c82ec630f5d40c023662d3a147/tools/ios_ci/setup.sh | bash
+```
+
+By default all enabled iPhones and iPads are included. To limit devices, replace the final `bash` with `bash -s -- --udid FIRST --udid SECOND`. A prior explicit selection is remembered. Add `--key /path/to/AuthKey_XXXXXXXXXX.p8` to select a file directly. The helper also runs from a reviewed checkout as `python3 tools/ios_ci/provision.py`.
+
+The helper calls Apple to prepare the separate certificate and app profiles. It never revokes a certificate. If Apple has no free distribution certificate slot, stop to review the certificates with the account holder. Keep a private backup of the original P8 and `~/.config/ld0-coo`. The latter contains the unencrypted distribution key, password and family invite, protected by local directory and file permissions. The P8 itself stays at its original location. This machine reuses the configuration on later runs.
+
+For the three extension apps, if prompted, register the corresponding App Group and assign it to both target identifiers in Apple Developer. Enable HealthKit on the main Health targets. Rerun the same command for any pending apps, device changes or profile renewal. The Admin API key is never available to CI, so Apple-side renewals require the local computer.
+
+## Publishing
+
+The helper configures the master-only `coo-ios` GitHub environment and stores the distribution P12, password, invite and compressed profiles as environment secrets. It starts the COO family iOS workflow on master. Keep write access to the repository restricted to trusted maintainers. The repository variable `COO_FAMILY_ENABLED` gates signing and scheduled checks. Set it to `false` to pause them. New profiles are selected by the environment variable `COO_READY_APPS`.
+
+Six signed outputs start from the hub's unsigned device archives and six from the apps' GitHub Actions release assets. Verify the build provenance in each upstream project. The workflow checks asset digests, bundle IDs, device platform and extensions. A hosted Mac signs embedded libraries and app extensions first, exports using Xcode Release Testing, then verifies each profile, the distribution identity, entitlements, device coverage and expiry. A forced run exports fresh builds. Pushes to the monitored paths and daily checks pick up changed inputs once enabled.
+
+The upload Worker uses the existing FAMILY_IOS R2 binding. Short-lived GitHub OIDC tokens bind each upload to its exact key, contents, prior state, release workflow, branch and environment. The Worker does not provide list or download access. A test identity can only write an empty test catalog, verify delivery through ld0.org and remove that test. Publishing compares the manifest and IPA bytes on ld0.org, including a byte-range request, then updates the catalog conditionally. A failed app leaves the previous entry in place. Do not put a signed IPA, device ID or invite in a public artifact, Git or logs.
+
+The organizer's terminal prints the private family link. Open it once in Safari on each registered device. Tap Install for each app or update. Anyone with the link can download the IPAs and see the device IDs inside. Only covered devices can install. Verify launch on an actual device.
+
+## Target inventory
 
 | App key | Xcode project or source | Bundle ID |
 | --- | --- | --- |
@@ -35,44 +64,3 @@ We Board needs App IDs and profiles for both the container and its keyboard exte
 Enable the app group `group.org.weboard.ime` on both IDs. Use the same family
 device list for the app and extension. Use the iOS build workflow in each app
 repository for its project generation and build commands.
-
-1. Use the current project for each app. Register its App ID if needed.
-   Use an Apple Distribution identity and an ad hoc provisioning profile
-   for that ID. Include all intended devices. Keep credentials in the CI
-   secret store. Archive on hosted macOS for generic iOS devices and export
-   with Xcode's Release Testing (ad hoc) method. For DOS, use the project's
-   runtime build steps and the family's authorized game files. If an app's
-   device build fails, publish the other ready apps independently.
-2. Use the private R2 bucket bound to the hub Worker as `FAMILY_IOS`.
-   Reuse the family's existing invite. For the first release generate one
-   with `secrets.token_hex(16)` in Python and store it as a CI secret.
-   The invite grants read access to all packages in its directory. Keep it
-   and the signed IPAs out of public Git, public artifacts and CI logs.
-3. For each signed IPA, choose a fresh build directory, for example
-   `42-r2`. Set `key=<invite>/<app key>/<build>`. The IPA's HTTPS address
-   is `https://ld0.org/yhwh/ios/family/<key>/app.ipa`. On the signing Mac
-   pipe that address into the validator with shell tracing off:
-
-       python3 tools/ios-family-manifest.py APP SIGNED.ipa - > manifest.plist
-
-   The command reads the address from standard input. On success upload
-   the signed file and generated manifest as `<key>/app.ipa` and
-   `<key>/manifest.plist`, respectively. For example, use the R2 S3 API or
-   `wrangler r2 object put BUCKET/KEY --file FILE --remote` with masked
-   paths. Use a new build directory each time phones or profiles change.
-4. Verify the two live objects on ld0.org first. Parse the manifest and
-   check its bundle ID, build, and package URL. Check the downloaded IPA
-   against the signed local file. Then read and update
-   `<invite>/releases.json` in the same bucket. Preserve the other apps.
-   Serialize publishes for that invite or use a conditional object write.
-   The `expires` value is the earliest expiration across all profiles and signing
-   certificates in the IPA, in UTC. Each catalog entry looks like:
-
-       {"apps":{"ancestral":{"build":"42-r2","expires":"2027-12-01T00:00:00Z"}}}
-
-5. Return the private `https://ld0.org/yhwh/ios/#family=<invite>` link to
-   the owner. Each tester opens it once in Safari. For each ready app,
-   check the Install button and confirm installation and launch on a
-   registered iPhone. If iOS requests Developer Mode, follow its prompt
-   under Settings > Privacy & Security, restart, and confirm. Refresh the
-   profiles and redistribute before expiration or after adding a phone.
