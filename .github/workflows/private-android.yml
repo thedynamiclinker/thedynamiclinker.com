@@ -1,4 +1,5 @@
 name: Publish private Android releases
+# Re-run on source uploads as well as the five-minute safety schedule.
 
 on:
   workflow_dispatch:
