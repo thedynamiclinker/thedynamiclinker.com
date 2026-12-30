@@ -38386,7 +38386,7 @@ window.FarmSixArt=(()=>{
     const bob=walk?-Number(Math.abs(stride)===3):win?-round(Math.abs(sin(phase))*3):
       cough?round(Math.max(0,sin(phase*2))*2):guard?2:hit?1:-Number(sin(t*2.6)>.66);
     const blink=hit||cough||down||(t+id.length*.51)%3.7<.13;
-    return {id,quest:true,suit:[pine,sea,teal,mint],pose,t,walk,win,cough,hit,guard,cast,atk,down,stride,punch,bob,blink,
+    return {id,face,quest:true,suit:[pine,sea,teal,mint],pose,t,walk,win,cough,hit,guard,cast,atk,down,stride,punch,bob,blink,
       side:face==='left'||face==='right',rear:face==='up',talk:pose==='talk'&&sin(t*18)>-.1,
       breeze:round(sin(phase+1)),reach:round(punch*6)};
   }
@@ -38573,110 +38573,158 @@ window.FarmSixArt=(()=>{
     f([[2,-9],[4,-14],[9,-15],[7,-11]],green);l(3,-11,7,-14,lemon);
     a.d.restore();
   }
-  // The same lightning streak runs through his hair in the encounter
-  // and the close-up. The turned-up collar frames both silhouettes.
-  const chalk='#fffdf8',bone='#d5d5e4',lilac='#9e92b8',damson='#531e42';
-  function sowerHead(a,u,x,y){
-    const {d,f,e,l,r,path}=a;
-    d.save();d.translate(x,y);
-    for(const k of [-1,1]){
-      d.save();d.scale(k,1);
-      f([[2,17],[17,10],[24,-8],[27,-12],[14,-7],[5,1]],soot);
-      f([[5,15],[16,8],[22,-6],[9,1]],damson);
-      path([11,-3,23,-9,16,7,9,13],wine,2);
-      l(10,-3,24,-10,gold);l(20,-4,15,7,red);
-      d.restore();
+  // Large field reveal. Draw the eyes and hanging jewel in screen space
+  // relative to the head so the earring stays on the right of the picture.
+  const raven='#080b17',charcoal='#161c34',plume='#263050',quill='#424f80',
+    shadowBlue='#586797',lavender='#8e9bd5',lightBlue='#b9c5f0',glaze='#d9ddf7',
+    yellow='#ffdb61',umber='#ba722d',lip='#431a32',tooth='#ffe493';
+  function sowerHead(a,u){
+    const {d,r,l,e,f,path}=a;
+    d.save();d.translate(0,-61+(u.hit?2:0));if(u.face==='left')d.scale(-1,1);
+    // The silhouette leans against the updraft. Groups of highlighted
+    // spines break the outer edge rather than outlining every hair.
+    f([[-13,1],[-22,-9],[-18,-8],[-25,-18],[-19,-15],[-24,-25],[-15,-21],
+      [-18,-26],[-10,-23],[-9,-26],[-3,-23],[-4,-27],[4,-24],[7,-26],[9,-22],
+      [15,-26],[15,-20],[21,-24],[18,-16],[23,-19],[18,-10],[22,-12],[14,1]],raven);
+    for(const [x,y,u,v] of [[-23,-17,-14,-3],[-22,-23,-12,-8],[-16,-25,-8,-13],
+      [-9,-26,-5,-12],[-3,-26,1,-7],[7,-25,3,-13],[14,-24,11,-13],[20,-21,14,-7]]){
+      f([[x,y],[u+3,v-2],[u,v],[u-2,v-4]],x<0?plume:charcoal);
+      l(x,y+1,u,v-2,x<1?quill:plume);
     }
-    f([[-12,6],[-17,-7],[-15,-17],[-9,-21],[0,-22],[5,-20],[12,-22],[10,-18],[17,-15],[13,-10],[15,-3],[10,9],[2,15]],soot);
-    f([[-13,-5],[-15,-15],[-9,-19],[-1,-21],[8,-19],[13,-15],[8,-12],[-4,-10]],slate);
-    f([[-13,-7],[-8,-16],[4,-18],[10,-16],[7,-11],[12,-7],[11,4],[0,12]],ash);
-    path([-14,-15,-10,-19,-4,-20],mist);path([7,-19,12,-17,10,-15],mist);
+    path([-20,-19,-15,-13,-13,-6],shadowBlue);
+    path([-14,-23,-10,-17,-9,-13],shadowBlue);
+    path([-4,-25,-1,-18,0,-10],shadowBlue);
+    r(-16,-17,1,2,lavender);r(-2,-22,1,3,lavender);
     for(const k of [-1,1]){
-      f([[k*9,6],[k*17,-4],[k*10,-2]],lilac);
-      l(k*11,0,k*15,-3,edge);r(k*12,3,1,3,gold);
+      f([[k*11,-2],[k*16,-3],[k*17,0],[k*15,4],[k*12,5]],raven);
+      f([[k*12,-1],[k*15,-2],[k*16,0],[k*14,3],[k*12,3]],k<0?lavender:shadowBlue);
+      l(k*15,-1,k*14,1,plume);
     }
-    f([[-11,-6],[-8,-12],[0,-8],[7,-13],[12,-8],[10,5],[4,13],[0,15],[-8,9],[-11,4]],lilac);
-    f([[-10,-7],[-7,-11],[0,-7],[7,-12],[11,-8],[9,5],[3,12],[0,14],[-7,8],[-10,3]],bone);
-    f([[-7,-9],[-2,-5],[6,-10],[9,-7],[8,5],[3,11],[0,13],[-5,7],[-7,2]],chalk);
-    path([-1,-21,-6,-15,-1,-15,-3,-11,2,-14,0,-7],mist,2);
-    path([0,-21,-4,-16,1,-16,-1,-12,3,-14,0,-7],edge);
+    // High forehead, narrow brow bridge and the small flat plane of the nose.
+    f([[-13,-4],[-12,-10],[-9,-14],[-6,-15],[-3,-12],[1,-6],[4,-11],[9,-14],[13,-9],
+      [14,-3],[12,6],[9,12],[5,20],[1,22],[-5,20],[-11,11],[-13,5]],raven);
+    f([[-12,-5],[-11,-10],[-8,-13],[-6,-14],[-2,-11],[1,-5],[6,-11],[9,-13],[12,-8],
+      [12,4],[9,10],[6,17],[3,20],[-3,20],[-8,13],[-11,7]],shadowBlue);
+    f([[-12,-3],[-10,-10],[-8,-12],[-6,-13],[-2,-10],[0,-4],[8,-11],[11,-7],[8,4],
+      [10,6],[6,15],[1,18],[-5,17],[-10,8]],lavender);
+    f([[-11,-5],[-7,-10],[-2,-8],[0,-3],[3,-5],[8,-6],[11,-4],[9,5],[6,9],[9,11],
+      [6,15],[3,17],[-5,16],[-9,11],[-11,5]],lightBlue);
+    f([[-11,1],[-4,3],[1,1],[0,6],[-3,8],[-7,7],[-10,6]],glaze);
+    f([[3,3],[11,0],[10,6],[7,9],[3,8]],lavender);
+    f([[-10,6],[-6,9],[-1,9],[4,10],[9,8],[6,15],[0,16],[-6,15]],shadowBlue);
     for(const k of [-1,1]){
-      const eye=k*5;
-      l(k*2,-4,k*8,-6,soot,2);
-      if(u.blink)l(k*2,0,k*8,-1,soot);
-      else{
-        // Each pupil sits against its own outer lid.
-        e(eye,-1,4,3,soot);e(eye,-1,3,2,chalk);r(k,-1,1,2,chalk);
-        const pupil=eye+k*2;
-        e(pupil,-2,1,2,red);r(pupil,-3,1,3,soot);r(pupil+k,-3,1,1,gold);
+      const x=k*7;
+      path([k*2,-3,k*6,-6,k*9,-6,k*11,-5],k<0?lavender:shadowBlue);
+      f([[k*12,-4],[k*4,-3],[k,0],[k*3,3],[k*7,5],[k*11,3]],plume);
+      e(x,0,4,4,raven);
+      if(u.blink){
+        l(x-3,0,x+3,0,umber);r(x-2,0,4,1,yellow);
+      }else{
+        e(x,0,3,3,yellow);
+        l(x-2,2,x+2,2,'#f1ab39');r(x,3,1,1,umber);
+        r(x-2,-2,2,1,white);r(x-1,-1,1,1,white);
+        r(x+(k<0?-2:1),-1,2,3,raven);
       }
-      l(k*8,3,k*6,5,bone);
+      l(0,1,k*3,0,raven,2);l(k*3,3,k*5,4,shadowBlue);
+      r(k*9,4,1,1,glaze);
     }
-    l(0,1,-1,3,lilac);r(0,3,2,1,slate);
-    const mouth=u.talk||u.atk||u.cast?11:10;
-    f([[-7,4],[0,6],[7,4],[5,9],[2,mouth+1],[-2,mouth+1],[-5,9]],soot);
-    r(-3,6,7,1,wine);r(-2,mouth,5,1,red);
-    for(const k of [-1,1]){
-      const x=k*3;
-      r(x-1,6,3,2,chalk);r(x,8,1,2,chalk);r(x+k,8,1,1,bone);
+    path([-3,6,-2,4,-1,4],plume);path([1,4,2,4,3,6],plume);
+    r(-3,6,2,1,shadowBlue);r(2,6,2,1,shadowBlue);r(-1,4,2,3,glaze);
+    // Two serrated rows. There is still space between them when he smiles.
+    const open=Number(u.talk||u.cast||u.atk),jaw=15+open;
+    f([[-12,5],[-7,9],[6,9],[12,5],[8,11],[6,jaw+1],[-5,jaw+1],[-8,11]],raven);
+    f([[-6,10],[6,10],[5,jaw],[-5,jaw]],lip);
+    r(-5,12,11,open+1,'#933642');
+    for(let j=-5;j<=5;j++){
+      const n=Number(j%2===0);
+      r(j,10,1,1+n,n?tooth:umber);
+      r(j,jaw-1,1,1,n?umber:tooth);
+      if(j===-3||j===1)r(j,jaw-2,1,1,umber);
     }
+    l(-8,9,-10,7,raven);l(8,9,10,7,raven);
+    l(-4,jaw+1,3,jaw+1,lavender);
+    path([-4,17,0,18,4,17],lightBlue);r(-1,17,3,1,raven);r(0,18,1,1,plume);
+    const x=14+round(sin(u.t*3));
+    l(14,3,x,10,navy,2);l(14,3,x,10,edge);
+    r(14,4,1,1,white);r(x,7,1,1,white);
+    f([[x,8],[x+3,11],[x,14],[x-2,11]],steel);
+    r(x-1,10,3,2,ice);r(x,10,1,1,white);
     d.restore();
   }
-  // The storm becomes the mantle. The crook has a silver grain sickle at its living end.
+
   function sower(a,u){
     const {d,e,r,l,f,path,star,disc}=a,{t,cast,atk,hit}=u;
-    const wave=round(3*sin(t*2.9)),wind=round(4*cos(t*2.2)),power=cast||atk;
-    e(0,0,28,3,'#0b0d1b88');
-    d.save();d.translate(hit?-2:0,wave-3);
+    const wave=round(2*sin(t*2.9)),power=cast||atk;
+    e(0,0,22,3,'#0b0d1b88');
+    d.save();d.translate(hit?-2:0,wave-1);
     for(let j=0;j<12;j++){
-      const k=t*.6+j*Math.PI/6,x=round(28*cos(k)),y=round(-57+28*sin(k));
+      const k=t*.6+j*Math.PI/6,x=round(33*cos(k)),y=round(-56+26*sin(k));
       r(x,y,1,2,iris);if(!(j%3))star(x,y,2,gold);
     }
     for(const k of [-1,1]){
       d.save();d.scale(k,1);
-      // Tattered cloth fans out behind the sleeves, with two bright selvedges.
-      f([[0,-49],[19,-49],[22,-32],[30,-18],[37,-14+wind],[29,-14],[34,-6],[21,-10],[20,-4],[9,-9],[0,-2]],soot);
-      f([[6,-41],[17,-42],[21,-29],[31,-10],[20,-14],[18,-8],[8,-12]],dusk);
-      f([[8,-37],[14,-37],[23,-15],[15,-19],[16,-12],[10,-16]],ash);
-      path([15,-34,21,-20,28,-14],indigo,2);l(23,-17,29,-13,iris);
-      f([[0,-45],[11,-38],[9,-21],[16,-9+wave],[6,-11],[0,-2]],indigo);
-      f([[0,-36],[5,-34],[5,-18],[10,-12],[3,-10],[0,-5]],ash);
-      path([6,-39,7,-21,13,-11+wave],lapis,2);
-      path([5,-22,8,-17,5,-13,2,-17,5,-22],gold);
-      r(4,-18,2,3,cream);l(9,-35,14,-28,iris);
-      f([[4,-51],[18,-52],[24,-41],[31,-37],[27,-24],[19,-28],[12,-36],[6,-33]],soot);
-      f([[9,-47],[17,-49],[22,-40],[28,-37],[26,-29],[19,-34],[15,-40]],indigo);
-      path([15,-45,20,-38,27,-36],lapis,2);
-      // A rim of storm clouds rolls over each shoulder.
-      for(const [x,y,n] of [[21,-48,7],[14,-51,9],[7,-47,7]]){
-        const v=y+round(sin(t*3+x+k));
-        e(x,v,n,n-2,soot);e(x,v-2,n-1,n-3,mist);
-        e(x,v-1,n-1,n-3,slate);e(x,v+1,n-1,n-3,ash);
-        l(x-2,v-n+1,x+2,v-n+1,edge);
+      // Boots and silver-buckled trousers, swaying under the weight of the chain.
+      f([[-2,-25],[10,-27],[9,-18],[12,-12],[10,-5],[15,-2],[14,0],[5,-1],[2,-13],[-1,-17]],raven);
+      f([[2,-21],[8,-23],[7,-17],[9,-12],[8,-5],[6,-7]],plume);
+      l(5,-11,10,-12,steel);l(6,-10,8,-10,ice);l(7,-3,11,-2,quill);
+      // Arm, then the large swept feathers on top.
+      f([[12,-48],[27,-45],[28,-35],[33,-25],[31,-19],[24,-27],[21,-32],[13,-34]],raven);
+      f([[16,-46],[24,-42],[24,-35],[30,-26],[27,-26],[21,-30]],plume);
+      l(19,-41,22,-34,quill,2);l(26,-27,30,-30,steel,2);
+      for(const [j,[x,y,bx,by]] of [[42,-65,12,-47],[36,-67,12,-46],[47,-56,14,-44],
+        [49,-46,13,-43],[44,-36,12,-42],[35,-31,13,-42],[29,-32,10,-44]].entries()){
+        const v=y+round(2*sin(t*2+j+k));
+        f([[bx,by-9],[x-7,v-3],[x,v],[x-3,v],[x+1,v+6],[x-8,v+3],[bx+2,by+5]],raven);
+        f([[bx,by-5],[x-6,v],[x-2,v+2],[x-8,v+1],[bx+9,by+3]],charcoal);
+        path([bx+2,by,bx+10,round((v+by)/2)-1,x-6,v],plume,2);
+        if((j+k)%2)l(bx+9,(by+v)/2,x-6,v,quill);
       }
-      path([4,-42,12,-41,22,-45],bronze,2);l(6,-42,12,-41,cream);r(21,-45,2,2,gold);
       d.restore();
     }
-    sowerHead(a,u,1,-60);
-    disc(0,-40,6,6,indigo,bronze);sprout(a,0,-39);
-    // One hand sows. The other sweeps the blade forward.
-    const palm=-38-(power?8:0)+wave;
-    l(-24,-34,-32,palm,soot,5);l(-24,-33,-31,palm+1,slate,3);
-    l(-29,palm+4,-24,palm-1,gold,2);
-    disc(-32,palm,5,4,indigo);r(-36,palm-1,7,1,iris);
-    for(let j=0;j<3;j++)r(-37+j*3,palm-4,2,3,ice);
-    const seed=palm-11+round(2*sin(t*4));
-    disc(-33,seed,4,6,honey,bronze);l(-34,seed+2,-32,seed-3,cream,2);
-    if(power||wave===3)star(-32,seed-3,power?4:2,white);
-    d.save();d.translate(28,-34);d.rotate((atk?u.punch*.55:0)+.035*sin(t*2.5));
-    l(-3,28,4,-33,soot,5);l(-2,28,5,-33,bronze,3);l(-1,28,6,-33,gold);
-    f([[2,-30],[2,-38],[10,-42],[17,-41],[22,-35],[22,-29],[19,-23],[19,-31],[16,-35],[11,-36],[7,-33]],soot);
-    f([[4,-31],[4,-37],[10,-41],[16,-40],[21,-35],[21,-29],[20,-32],[16,-36],[10,-37]],steel);
-    path([5,-37,11,-41,16,-40,21,-35,21,-30],white,2);
-    disc(6,-32,4,4,gold,bronze);star(6,-32,2,white);
-    for(let i=0;i<3;i++)l(4,-23+i*3,8,-25+i*3,cream);
-    disc(2,0,5,5,indigo);for(let i=-1;i<2;i++)r(-1,i*2,6,1,i?iris:ice);
-    d.restore();
+    f([[-14,-49],[13,-49],[17,-39],[11,-29],[10,-23],[-10,-23],[-12,-30],[-18,-40]],raven);
+    f([[-15,-41],[0,-43],[14,-43],[10,-31],[6,-26],[-9,-27],[-11,-33]],plume);
+    for(const k of [-1,1]){
+      d.save();d.scale(k,1);
+      f([[1,-38],[12,-42],[12,-34],[6,-32],[1,-33]],k<0?quill:charcoal);
+      path([1,-31,7,-31,10,-34],raven);
+      path([2,-36,8,-37,11,-39],k<0?shadowBlue:quill,2);
+      l(2,-29,6,-30,quill);
+      d.restore();
+    }
+    path([-11,-26,0,-23,10,-26],raven,5);
+    path([-12,-25,0,-22,10,-25],steel);
+    for(const x of [-8,-4,5,9])r(x,-25,2,2,ice);
+    disc(0,-23,4,4,steel,raven);sprout(a,0,-22);
+    path([0,-22,6,-16,13,-18],steel);
+    for(let j=0;j<4;j++)r(1+3*j,-21+Math.min(j*2,4),1,2,edge);
+    // The bare collar is scalloped with short pieces of silver.
+    f([[-13,-58],[-22,-50],[-15,-43],[0,-35],[16,-44],[21,-51],[11,-58]],raven);
+    f([[-12,-57],[-21,-50],[-15,-45],[0,-37],[16,-45],[19,-50],[12,-57]],shadowBlue);
+    f([[-12,-57],[-19,-50],[-14,-46],[0,-38],[7,-44],[1,-50]],lightBlue);
+    path([-13,-54,-15,-48,-9,-45],lavender,2);
+    path([11,-54,12,-49,6,-44],plume,2);
+    for(const k of [-1,1])for(const [x,y] of [[18,-48],[14,-44],[10,-42],[6,-40],[2,-38]]){
+      l(k*x,y,k*(x+1),y+3,raven,3);l(k*x+1,y,k*(x+1)+1,y+2,steel,2);r(k*x+1,y,1,2,white);
+    }
+    sowerHead(a,u);
+    // A hand opens under the golden seed. The other reaches for the player.
+    for(const k of [-1,1]){
+      d.save();d.scale(k,1);
+      const y=-21-(power?(k<0?15:7):0)+wave;
+      l(29,-25,35,y,raven,6);l(29,-25,35,y,quill,3);
+      path([32,y-1,37,y+1,40,y-3],raven,4);
+      for(let j=0;j<3;j++){
+        const v=y+2*j;
+        path([34,v,40+j,v-1,42+j,v-4],raven,2);
+        path([35,v,40+j,v-1,42+j,v-4],j===1?edge:steel);
+      }
+      if(k<0){
+        const v=y-9+round(2*sin(t*4));
+        disc(37,v,4,6,honey,bronze);l(36,v+2,38,v-3,cream,2);
+        if(power||wave===2)star(38,v-3,power?4:2,white);
+      }else if(power)star(42,y-5,4,ice);
+      d.restore();
+    }
     d.restore();
   }
   function thunderhead(a,u,reveal){
@@ -38707,82 +38755,64 @@ window.FarmSixArt=(()=>{
     l(x-1,y-1,x-3,y-3,honey,2);l(x+1,y-1,x+3,y-3,gold,2);
     r(x-3,y-3,2,1,cream);r(x+3,y-3,2,1,white);r(x,y,1,1,cream);
   }
-  function reaper(a,u){
-    const {r,l,f,path,star,disc}=a;
-    const swing=u.atk?u.punch*1.6:u.guard?-.57:u.win?-.3:0;
-    const angle=-1.32+swing+sin(u.t*3.5)*.055,x=7+u.reach,y=-13-(u.win?3:0);
-    const c=cos(angle),s=sin(angle);
-    function at(i,j){return [round(x+i*c-j*s),round(y+i*s+j*c)];}
-    function edgeLine(pairs,c,w){path(pairs.flatMap(([i,j])=>at(i,j)),c,w);}
-    l(...at(-10,0),...at(19,0),soot,3);l(...at(-10,1),...at(19,1),bronze,2);
-    l(...at(-7,1),...at(18,1),gold);r(...at(-10,0),3,2,ice);
-    const outer=[[18,0],[19,4],[18,9],[14,13],[8,15],[5,15]];
-    const inner=[[10,12],[13,9],[14,6],[14,1]];
-    f([...outer,...inner].map(([i,j])=>at(i,j)),steel);
-    edgeLine(outer,soot,2);edgeLine(inner,navy);edgeLine([[17,1],[17,7],[14,11],[8,14]],white);
-    edgeLine([[16,2],[16,7],[13,11],[9,13]],ice);
-    disc(...at(16,0),3,3,gold);r(...at(16,0),1,1,white);
-    disc(x,y,2,2,indigo);r(x,y-1,2,1,ice);
-    if(sin(u.t*5)>.3||u.cast)star(...at(17,7),2,white);
-  }
+  // Same features at party scale. Keep the two gold eyes readable even
+  // at one screen pixel per sprite pixel, and hide them from behind.
   function harvest(a,u){
-    const {e,r,l,f,path,disc,star}=a,{side,rear,breeze:b,t,down}=u;
-    if(!down)a.d.translate(0,-3+round(2*sin(2.7*t)));
-    // Wind lifts the two ends of the same deep blue stole.
-    for(const [j,y] of [-22,-16].entries()){
-      const tip=-18-j*4;
-      const streamer=[-4,y,-10,y+3+b,-15,y+b*2,tip,y+2+j*3];
-      path(streamer,soot,4);path(streamer.map(p=>p+1),j?indigo:lapis,2);
-      l(-13,y+2+b,-9,y+4+b,iris);r(tip+1,y+2+j*3,1,3,gold);
-    }
-    f([[-7,-23],[-11,-17],[-8,-12],[-11,-2+b],[-5,-4],[0,-1],[6,-3],[11,-1-b],[8,-12],[10,-17],[5,-24]],soot);
-    f([[-6,-21],[-9,-17],[-6,-13],[-9,-4],[-2,-9],[0,-2],[5,-5],[9,-3],[6,-17],[3,-22]],indigo);
-    f([[-4,-20],[-6,-8],[-2,-15],[0,-5],[3,-9],[6,-5],[4,-22]],ash);
-    l(-5,-16,-8,-6,lapis,2);l(4,-17,7,-6,lapis);r(-2,-12,4,1,gold);
+    const {d,e,r,l,f,path,star}=a,{t,down,rear}=u;
+    if(!down)d.translate(0,-2+round(1.6*sin(t*2.7)));
     for(const k of [-1,1]){
-      const hand=k>0?7+u.reach:-9,hy=k<0&&u.cast?-21:-13;
-      l(k*5-2,-20,hand-2,hy-2,soot,5);l(k*5-1,-19,hand-1,hy-1,indigo,3);
-      r(hand-2,hy-2,4,1,gold);disc(hand,hy,2,2,lapis);r(hand-1,hy-1,2,1,ice);
-      if(u.cast&&k<0)star(-10,-25,3,gold);
+      d.save();d.scale(k,1);
+      f([[0,-12],[5,-10],[4,-7],[6,-3],[8,0],[2,0],[1,-6]],raven);
+      l(3,-9,4,-4,quill);r(3,-5,2,1,edge);
+      const x=10+(k>0?u.reach:0),y=-9-(u.cast?5:0);
+      l(7,-17,x-1,y-1,raven,3);l(8,-17,x,y,quill);
+      l(x,y,x+2,y-2,lightBlue);r(x-1,y+1,3,1,steel);
+      f([[0,-24],[13,-29],[11,-25],[17,-27],[13,-22],[18,-21],[12,-19],[15,-16],
+         [10,-17],[10,-14],[3,-18]],raven);
+      path([6,-21,14,-23,10,-21,14,-20,9,-19,11,-17],plume);
+      l(8,-22,12,-24,quill);
+      d.restore();
     }
-    const cx=side?1:0;
-    for(const k of [-1,1]){
-      f([[k*3,-16],[k*10,-20],[k*13,-31],[k*4,-26]],soot);
-      f([[k*5,-19],[k*9,-21],[k*11,-28],[k*6,-25]],wine);
-      l(k*6,-26,k*12,-30,honey);
-    }
-    f([[-7,-21],[-9,-27],[-6,-33],[-2,-37],[4,-36],[8,-31],[8,-23],[3,-18],[-2,-18]],soot);
-    path([-7,-25,-6,-31,-2,-35,3,-35],slate,2);l(-5,-32,-2,-35,mist);
+    f([[-7,-20],[7,-20],[5,-10],[-5,-10]],raven);
+    r(-4,-17,9,5,plume);r(-4,-16,4,2,shadowBlue);r(1,-16,3,2,quill);
+    r(-5,-11,11,1,steel);r(-1,-12,3,3,edge);r(0,-11,1,1,navy);
+    path([-9,-21,0,-16,9,-21],quill,2);
+    for(const k of [-1,1])for(let i=1;i<=4;i++)r(k*2*i,-16-i,1,2,i%2?ice:steel);
+    d.save();if(u.face==='left')d.scale(-1,1);
+    d.translate(u.side?u.face==='left'?-1:1:0,-29);
+    f([[-7,1],[-13,-9],[-9,-7],[-12,-13],[-6,-10],[-6,-14],[-2,-11],[-1,-14],
+       [3,-10],[7,-14],[7,-8],[11,-11],[9,-6],[12,-8],[7,3],[0,8]],raven);
+    path([-10,-11,-6,-5,-8,-10,-3,-5,-5,-12,-1,-6,-1,-10,1,-5],plume);
+    l(-8,-10,-6,-7,shadowBlue);l(-4,-11,-3,-8,quill);
     if(!rear){
-      path([0,-36,-2,-33,1,-33,-1,-29],edge);
-      f([[cx-6,-29],[cx-4,-32],[cx,-28],[cx+4,-32],[cx+6,-28],[cx+4,-22],[cx,-19],[cx-5,-23]],bone);
-      f([[cx-4,-30],[cx,-27],[cx+4,-30],[cx+4,-24],[cx,-20],[cx-3,-24]],chalk);
+      f([[-7,-2],[-5,-7],[-2,-6],[0,-3],[5,-7],[7,-3],[7,3],[3,9],[0,11],[-4,9],[-7,4]],raven);
+      f([[-6,-2],[-4,-6],[-2,-5],[0,-2],[4,-6],[6,-3],[6,3],[3,8],[0,10],[-3,8],[-6,3]],lavender);
+      f([[-6,-1],[-4,-5],[0,-2],[5,-4],[5,3],[3,7],[-4,6]],glaze);
       for(const k of [-1,1]){
-        l(cx+k,-27,cx+k*4,-28,soot);
-        if(!u.blink){r(cx+k*4,-27,1,2,red);r(cx+k*3,-26,1,1,soot);}
+        const x=k*4;
+        e(x,0,3,3,raven);
+        if(!u.blink){
+          e(x,0,2,2,yellow);r(x+k,-1,1,2,raven);r(x-k,-1,1,1,white);
+          r(x,2,1,1,umber);
+        }else r(x-1,0,3,1,umber);
+        r(k*7,2,1,2,shadowBlue);
       }
-      r(cx-3,-24,7,u.talk||u.cast?4:3,soot);
-      for(const k of [-2,2])r(cx+k,-24,1,2,chalk);
-      sprout(a,cx,-17);
-    }else{path([-5,-30,0,-23,5,-30],lapis);r(-1,-26,2,2,gold);}
-    if(!down){
-      reaper(a,u);
-      for(let j=0;j<3;j++){
-        const q=(t*.85+j/3)%1;
-        r(-12+j*11+round(2*sin(q*6.28)),-5-round(q*20),1,2,j===1?cream:iris);
-      }
+      r(-1,0,3,1,raven);r(-1,2,1,1,shadowBlue);r(1,2,1,1,quill);
+      const jaw=u.talk||u.cast?7:6;
+      f([[-6,3],[6,3],[3,jaw+2],[-3,jaw+2]],raven);
+      r(-4,4,9,jaw-3,lip);r(-3,5,7,jaw-5,wine);
+      for(let x=-3;x<=3;x+=2){r(x,4,1,1,tooth);r(x+1,jaw,1,1,tooth);}
+      r(-1,8,3,1,quill);
+      r(8,2,1,4,steel);r(7,5,3,2,edge);r(8,6,1,1,white);
+    }else{
+      path([-6,-6,-3,3,-1,-4,2,5,6,-5],plume,2);
+      l(-4,-5,-2,0,quill);
     }
-  }
-  function harvestPortrait(a,u){
-    const {f,l,path,star}=a;
-    f([[0,48],[0,37],[10,31],[12,27],[33,27],[48,38],[48,48]],soot);
-    f([[0,48],[0,41],[13,34],[21,38],[36,34],[48,41],[48,48]],indigo);
-    sowerHead(a,u,23,23);
-    l(8,39,23,46,lapis,2);l(35,38,24,46,lapis,2);
-    a.d.save();a.d.translate(23,43);a.d.scale(2,2);sprout(a,0,0);a.d.restore();
-    path([39,49,42,22,44,15],bronze,3);l(41,43,43,20,gold);
-    f([[40,18],[41,12],[34,6],[47,9],[50,17],[47,24],[45,18]],ice);l(36,7,45,10,white);
-    if(sin(u.t*3)>.25)star(43,13,2,white);
+    d.restore();
+    if(!down&&(u.cast||u.atk||u.win)){
+      const x=12+u.reach,y=-18+round(2*sin(t*5));
+      e(x,y,2,3,honey);r(x-1,y-1,2,3,yellow);star(x,y-1,1,white);
+    }
   }
   let family;
   function useCast(cast){family=cast;}
@@ -38844,8 +38874,7 @@ window.FarmSixArt=(()=>{
     const u=state(id,t,options),a=brush(d);
     d.save();d.translate(round(x),round(y));
     d.beginPath();d.rect(0,0,48,48);d.clip();d.translate(0,u.cough?u.bob:u.win?round(u.bob/2):u.bob);
-    if(id==='cloud'){d.translate(24,46);d.scale(.52,.52);storm(a,u);}
-    else if(id==='yhwh')harvestPortrait(a,u);
+    if(id==='cloud'||id==='yhwh'){d.translate(24,46);d.scale(.52,.52);storm(a,u);}
     else if(id==='gpt')automaton(a,u);
     d.restore();
   }
@@ -207355,6 +207384,812 @@ window.FarmMail=(()=>{
 })();
 
 ;
+/* farm-old-portraits.js */
+/* Tiny pictures for the paper and the record sleeve. All of these use the
+   same integer brush as the world. No system fonts, textures or downloads. */
+'use strict';
+window.FarmOldPortraits=(()=>{
+  const navy='#12132d',ink='#090d20',paper='#fff5d9',white='#fffeef';
+  const {round,hypot,cos,sin}=Math;
+  function star({r},x,y,c=white,size=1){
+    r(x-size,y,2*size+1,1,c);r(x,y-size,1,2*size+1,c);r(x,y,1,1,white);
+  }
+  function stars(a,n){
+    for(let i=0;i<n;i++){
+      const x=FarmArt.noise(i,5)%a.w,y=FarmArt.noise(9,i)%a.h;
+      a.r(x,y,1,1,['#555690','#9d9bcf','#52618a',paper][i%4]);
+    }
+  }
+
+  function skeleton(a){
+    const {r,e,f,line,box}=a,blue='#687ba6',shade='#a3b9cc',bone='#f2efdd';
+    const brass='#dc7829',amber='#faaf24',gold='#ffdd56',shine='#fff9ac',copper='#873724';
+    a.fade(0,48,['#0f0c27','#130e30','#1c1740','#292050','#38295f']);
+    stars(a,76);
+    star(a,4,7,'#99e4ff');star(a,35,10,'#ffd891',2);star(a,43,41,'#cec2fe');
+    // Three neck joints and a formal collar, even after all these years.
+    f([[0,48],[0,44],[8,39],[21,36],[35,43],[38,48]],ink);
+    f([[0,48],[5,43],[12,39],[23,39],[27,43],[19,48]],blue);
+    for(let y=34;y<44;y+=4){
+      box(10,y,11,5,shade,ink);r(13,y+2,6,2,bone);
+    }
+    f([[5,40],[11,39],[16,44],[22,39],[28,42],[24,48],[10,48]],bone);
+    f([[10,42],[16,44],[22,42],[22,48],[16,46],[10,48]],'#bc3556');
+    box(14,43,5,5,'#ed654b',ink,'#ffac73');
+    // Squint, cheekbones, articulated jaw.
+    e(15,19,15,15,ink);e(15,18,14,14,blue);e(16,17,13,12,shade);
+    e(17,16,12,11,bone);e(14,11,7,4,white);
+    f([[5,20],[8,16],[10,22],[9,27],[6,25]],'#d7d4cd');
+    f([[9,26],[26,21],[30,25],[29,28],[27,29],[27,34],[24,38],[15,39],[10,35]],ink);
+    f([[11,26],[24,25],[25,33],[24,36],[17,37],[13,33]],shade);
+    f([[11,25],[17,29],[22,28],[22,35],[18,37],[16,35],[15,31]],bone);
+    f([[8,19],[11,15],[16,16],[20,19],[17,25],[11,25],[8,23]],ink);
+    f([[22,19],[27,14],[29,16],[29,21],[26,24],[23,23]],ink);
+    f([[8,17],[12,14],[20,18],[19,20],[12,17]],shade);
+    line(22,18,26,14,shade);
+    r(14,19,3,4,white);r(15,20,2,2,navy);r(26,18,2,3,white);r(27,18,1,2,navy);
+    line(18,19,18,23,bone);line(21,19,22,23,bone);
+    f([[19,24],[21,21],[24,26],[22,27],[21,25],[18,27]],ink);
+    f([[9,26],[15,24],[19,27],[25,26],[27,23],[29,26],[25,29],[16,29]],bone);
+    line(12,25,15,26,white);
+    f([[15,27],[19,29],[27,27],[26,34],[22,36],[17,34]],ink);
+    for(const [x,y] of [[16,28],[19,29],[22,29],[25,28]]){
+      r(x,y,2,3,white);r(x,y+4,2,2,bone);
+    }
+    line(11,32,15,36,blue);r(19,36,5,1,white);
+    // The bell faces away from the mouthpiece. The three pistons sit
+    // over a loop of brass, with little bony fingers on the buttons.
+    for(const [c,size,k] of [[ink,5,-2],[brass,3,-1],[gold,1,0]]){
+      line(30+k,30+k,32+k,35+k,c,size);
+      line(32+k,35+k,39+k,33+k,c,size);
+      line(39+k,33+k,38+k,28+k,c,size);
+    }
+    line(25,30,38,26,ink,5);line(26,31,39,27,amber,3);line(27,31,39,27,shine);
+    box(24,29,4,6,gold,copper,shine);
+    for(let i=0;i<3;i++){
+      const x=29+i*3,y=25-i;
+      r(x,y,2,8,copper);r(x,y,1,7,gold);r(x-1,y,3,1,shine);
+      r(x-2,y-4,4,4,ink);r(x-1,y-3,2,3,white);r(x,y-3,1,1,shade);
+    }
+    f([[35,27],[38,24],[39,19],[41,17],[47,32],[42,31],[37,30]],ink);
+    f([[36,27],[39,24],[40,20],[45,31],[42,30],[37,29]],brass);
+    f([[36,27],[40,22],[43,28],[37,28]],gold);
+    line(37,27,40,24,shine);
+    line(39,18,45,31,ink,3);line(39,18,45,30,gold,2);line(39,18,44,28,shine);
+    line(41,20,46,30,copper);r(42,20,1,3,amber);
+    f([[39,19],[42,16],[47,25],[47,31],[43,29]],amber);
+    f([[41,18],[43,19],[47,26],[46,29]],copper);
+    line(40,18,46,31,shine);line(39,18,41,16,gold);r(45,28,1,2,white);
+    star(a,39,18,white,2);star(a,36,34,shine);
+    // A single eighth note.
+    e(38,6,2,1,gold);r(39,2,1,5,gold);line(40,2,43,3,gold);
+  }
+
+  function acting(a){
+    const {r,e,f,line}=a;
+    const dark='#111228',iris='#222043',blue='#333360',aqua='#58bbc1',mist='#9de8dc',
+      ruby='#883950',rose='#be5261',blush='#f48072',peach='#ffad82',sand='#ffce9a',lit='#ffe1ac';
+    a.fade(0,120,['#17162e','#1e1a35','#2c2040','#3b2546','#4b294d','#5a2e50']);
+    // A red theatrical spotlight seen through the deep blue hair.
+    e(103,63,72,72,'#993f59');e(103,60,68,70,'#ea685e');e(104,53,63,62,'#ff9b65');
+    for(let i=0;i<430;i++)r(FarmArt.noise(i,4)%160,FarmArt.noise(i,8)%120,1,1,i%3?'#ffddd519':'#25143920');
+    f([[38,120],[45,98],[56,83],[52,55],[53,16],[71,0],[147,0],[160,14],[160,120]],dark);
+    f([[31,120],[53,108],[76,101],[92,90],[123,90],[132,105],[159,113],[160,120]],iris);
+    f([[49,119],[69,108],[78,104],[74,112],[59,120]],blue);
+    f([[77,120],[88,97],[89,84],[126,82],[126,99],[137,110],[128,120]],ruby);
+    f([[90,100],[101,108],[116,105],[132,116],[128,120],[88,120]],blush);
+    f([[86,98],[103,111],[116,106],[119,109],[102,116]],rose);
+    // Ear, face and planes of the cheek, lit from stage left.
+    e(64,62,7,13,rose);e(65,61,6,10,peach);e(65,60,3,6,ruby);
+    e(146,59,7,14,ruby);e(146,59,4,10,blush);
+    f([[61,34],[68,13],[135,8],[148,36],[144,65],[136,86],[113,105],[100,106],[88,100],[73,85],[65,66]],ruby);
+    f([[63,36],[72,14],[129,11],[144,39],[137,73],[131,86],[111,104],[100,103],[90,97],[73,82],[67,64]],blush);
+    f([[63,39],[74,13],[120,12],[127,30],[122,38],[115,45],[115,56],[109,63],[115,78],[126,82],[113,96],[107,101],[99,101],[75,81],[68,65]],peach);
+    f([[67,41],[74,22],[103,18],[113,33],[106,48],[101,63],[94,67],[96,76],[87,83],[77,77],[70,64]],sand);
+    f([[70,38],[75,29],[91,22],[80,35],[73,54]],lit);
+    f([[74,61],[88,60],[98,65],[94,69],[80,71]],blush);
+    f([[112,54],[123,44],[135,42],[140,46],[124,55],[118,63]],rose);
+    f([[102,51],[107,52],[111,65],[116,70],[112,74],[99,74],[96,70]],blush);
+    f([[105,50],[107,54],[108,64],[113,68],[108,70],[100,68]],sand);
+    f([[104,55],[105,66],[109,67],[104,69],[102,67]],lit);
+    line(98,71,101,72,ruby);line(110,72,113,70,ruby);r(104,73,5,1,rose);
+    // A parted, almost steady mouth.
+    f([[91,84],[100,79],[104,80],[108,79],[119,84],[113,90],[106,92],[99,91]],rose);
+    f([[91,84],[100,81],[104,82],[109,81],[119,84],[111,87],[100,87]],ruby);
+    f([[92,84],[102,83],[108,83],[119,84],[109,87],[100,87]],dark);
+    r(100,83,10,1,sand);r(98,84,14,1,peach);
+    r(99,88,10,2,blush);r(100,88,7,1,lit);r(100,94,10,1,blush);
+    line(92,83,90,86,ruby);line(117,83,120,85,ruby);
+    // The lashes follow the angle of the brow. Mirrored paint runs in
+    // different lengths down the two cheeks, like wet stage make-up.
+    const colors=['#fa3c51','#ff9136','#fae05b','#68e7a4','#4ecbf0','#7a80ff','#b764da'];
+    for(const s of [-1,1]){
+      const shape=(points,c)=>f(points.map(([x,y])=>[104+s*x,y]),c);
+      const x=104+s*21;
+      shape([[5,36],[10,38],[19,34],[26,34],[34,39],[28,32],[21,30],[14,32],[8,32]],rose);
+      shape([[5,33],[10,34],[17,31],[23,31],[33,36],[28,30],[19,28],[10,30],[7,28]],dark);
+      shape([[7,47],[14,40],[25,40],[34,45],[27,55],[16,57],[8,54]],rose);
+      shape([[8,52],[12,47],[20,43],[29,45],[33,44],[30,53],[22,58],[14,57]],iris);
+      shape([[9,52],[13,47],[20,44],[27,46],[29,50],[26,54],[20,56],[13,55]],paper);
+      e(x-1,50,6,7,dark);e(x-1,50,5,6,'#356379');e(x-1,49,4,5,dark);
+      r(x-4,53,2,2,aqua);r(x,54,2,1,mist);r(x-3,46,3,3,white);r(x+1,50,1,1,white);
+      shape([[9,51],[12,45],[19,41],[27,42],[36,47],[28,47],[25,45],[18,44],[13,47]],dark);
+      shape([[24,44],[36,42],[31,47],[28,49]],dark);
+      shape([[9,56],[18,57],[25,55],[32,52],[31,59],[25,64],[11,64]],iris);
+      for(let j=0;j<colors.length;j++){
+        const u=104+s*(12+3*j),y=59-Math.max(0,j-2),length=7+(s<0?[1,8,13,4,14,6,0]:[6,2,8,16,4,9,2])[j];
+        const k=s<0?-3:0;
+        r(u+k,y,3,length,colors[j]);
+        if(length>10){
+          r(u+k,y+8,1,length-6,colors[j]);
+          e(u+k,y+length+1,1,2,colors[j]);r(u+k,y+length,1,1,white);
+        }
+        r(u+k,y,3,1,'#fff7e675');
+      }
+      line(104+s*12,55,104+s*16,56,white);
+      r(104+s*29,53,1,2,white);
+    }
+    // Swept fringe, counterlight and a few deliberate flyaways.
+    f([[50,58],[49,33],[59,13],[69,0],[145,0],[156,17],[158,68],[148,99],[145,60],[141,37],[130,27],[119,14],[99,13],[84,20],[68,34],[62,53],[65,97],[56,85]],dark);
+    f([[102,0],[96,12],[90,16],[84,26],[77,28],[82,23],[68,30],[59,44],[62,31],[74,18],[58,31],[53,51],[47,61],[48,39],[55,18],[64,0]],iris);
+    f([[103,0],[93,13],[85,21],[87,17],[74,25],[91,7]],blue);
+    f([[72,0],[57,18],[54,26],[65,16],[53,35],[51,48],[44,64],[47,45],[47,32],[58,11],[59,0]],'#345c79');
+    f([[64,0],[51,22],[47,39],[42,49],[46,29],[55,10]],aqua);
+    f([[59,42],[59,69],[66,83],[67,102],[59,91],[54,74]],blue);
+    f([[64,32],[65,51],[69,64],[66,60],[65,76],[61,57]],iris);
+    f([[105,3],[119,17],[131,31],[130,24],[143,43],[148,71],[154,54],[151,25],[137,0]],iris);
+    f([[119,6],[136,23],[128,11],[149,31],[143,17],[131,4]],blue);
+    f([[143,0],[156,17],[160,28],[160,48],[154,29],[144,19],[150,20]],rose);
+    f([[149,58],[151,80],[144,98],[141,102],[148,100],[156,72]],blue);
+    line(53,49,46,74,aqua);line(46,74,49,92,aqua);line(138,24,149,40,ruby);
+    line(52,77,63,101,blue,2);line(74,22,84,15,mist);
+    line(78,28,75,42,dark);line(75,42,71,49,dark);
+    // Hand-set titles using the same pixel alphabet as the street signs.
+    for(const [x,y,title,size] of [[28,22,'THIS',3],[16,42,'IS',3],[30,63,'ACTING',2]]){
+      for(let u=-1;u<=2;u++)for(let v=-1;v<=2;v++)a.text(x+u,y+v,title,dark,size);
+      a.text(x,y,title,white,size);
+    }
+    for(let k=0;k<7;k++)r(5+7*k,80,7,2,colors[k]);
+  }
+
+  function friday(a){
+    const {r,f,line,e}=a;
+    a.fade(0,32,['#2c1b45','#532955','#803254','#bb4057','#f76851','#ffac63']);
+    e(16,18,9,9,'#ffb05c');e(16,18,7,7,'#ffda88');
+    for(const [x,y,w] of [[-1,8,9],[26,11,9],[0,17,9],[22,18,12],[5,13,6]])r(x,y,w,1,'#df5854');
+    f([[0,26],[9,23],[16,19],[24,23],[32,25],[32,32],[0,32]],navy);
+    f([[0,29],[9,26],[17,22],[32,30],[32,32],[0,32]],ink);
+    for(const x of [4,27]){
+      r(x,14,2,11,ink);r(x-2,17,6,2,ink);
+    }
+    r(14,3,4,21,ink);r(8,8,16,4,ink);r(15,4,1,16,'#873c45');r(9,9,14,1,'#873c45');
+    line(17,12,17,18,'#52253e');
+    star(a,25,4,paper);
+  }
+  function easter(a){
+    const {r,e,line,f}=a;
+    a.fade(0,32,['#237e92','#4fb7be','#8dd8bd','#d4eb96','#568953']);
+    e(26,4,7,7,'#ffe8a1');
+    for(let x=-2;x<36;x+=5)e(x,29,6,5,'#236255');
+    for(const [x,y,c,b] of [[22,16,'#833478','#e76a9e'],[10,20,'#465aa0','#67c5e5']]){
+      e(x,y,7,10,navy);e(x,y,6,9,c);e(x-1,y-1,5,8,b);
+      for(let i=-5;i<=5;i++){
+        r(x+i,y-2+Math.abs(i)%3,1,2,'#ffda66');
+        r(x+i,y+3-(i%2===0?1:0),1,1,white);
+      }
+      line(x-3,y-6,x-1,y-7,white);r(x-4,y-4,1,1,white);
+    }
+    for(const x of [0,5,10,19,23,28,32])f([[x,32],[x-3,24+x%5],[x+4,30],[x+6,24],[x+7,32]],'#7bba5f');
+    for(let k=0;k<5;k++){
+      const t=k*2*Math.PI/5;
+      e(8+round(4*cos(t)),7+round(4*sin(t)),2,2,paper);
+    }
+    e(8,7,2,2,'#ed942b');
+    star(a,24,4);
+  }
+  function resurrection(a){
+    const {r,e,line,f}=a;
+    a.fade(0,32,['#4f4281','#997294','#ffb47e','#ffe89f','#80a557']);
+    e(23,11,9,9,'#ffed9f');e(23,11,6,6,white);
+    f([[0,10],[6,8],[15,11],[24,22],[32,23],[32,32],[0,32]],'#755071');
+    f([[0,14],[7,10],[16,14],[23,22],[26,31],[0,32]],'#443658');
+    e(13,21,9,11,'#a66b7b');e(13,21,8,10,navy);
+    e(13,22,6,9,'#e59e65');e(14,23,6,9,'#ffde82');
+    e(15,24,5,8,white);line(6,15,8,13,'#f4a482');line(11,11,14,11,'#f4a482');
+    r(0,25,32,7,'#4c794c');
+    f([[9,25],[20,25],[32,29],[32,32],[4,32]],'#f5bc6d');
+    f([[12,25],[18,25],[27,30],[6,29]],'#fff3ae');
+    e(5,23,6,6,navy);e(5,22,5,5,'#887091');e(4,21,4,4,'#b294a2');
+    line(3,18,6,18,paper);r(8,20,1,4,'#e9b6a0');
+    f([[21,26],[24,25],[28,26],[26,27],[30,29],[23,28]],white);
+    r(23,27,3,1,'#a99d9c');
+    star(a,20,10,white,3);star(a,13,4,paper);
+  }
+  function eclipse(a,lunar){
+    const {r,e,line}=a;
+    a.fade(0,32,lunar?['#110d27','#1c1940','#32204e']:['#081223','#0e1c35','#17294b']);
+    stars(a,33);
+    if(lunar){
+      // The lunar disc is still visible through the copper umbra.
+      const palette=['#863447','#d35945','#f69057','#ffcd80','#ffebbb','#fffcea'];
+      for(let y=-12;y<=12;y++)for(let x=-12;x<=12;x++){
+        if(hypot(x,y)>12.25)continue;
+        const d=hypot(x+8,y-7),light=d<7?0:d<11?1:d<12?2:d<13?3:d<15?4:5;
+        const crater=[[-3,-6,3],[5,-5,2],[-4,4,3],[7,1,2],[3,7,1]]
+          .some(([u,v,b])=>hypot(x-u,y-v)<b);
+        r(16+x,16+y,1,1,palette[Math.max(0,light-Number(crater||FarmArt.noise(x,y)%6===0))]);
+      }
+      star(a,3,5,paper);star(a,27,27,'#acd7ff');
+    }else{
+      for(let i=0;i<60;i++){
+        const t=i*Math.PI/30,l=10+FarmArt.noise(i,3)%7;
+        line(16+round(8*cos(t)),16+round(8*sin(t)),16+round(l*cos(t)),16+round(l*sin(t)),
+          ['#52608a','#334467','#97bace','#667aa3'][i%4]);
+      }
+      e(16,16,11,11,'#7b9fc3');e(16,16,10,10,'#d0ebee');e(16,16,9,9,white);
+      e(16,16,8,8,'#07081a');r(18,25,2,1,'#f35464');r(7,17,1,2,'#f05d49');
+      e(22,9,3,3,'#ffcb6b');e(22,9,2,2,white);star(a,22,9,white,5);
+    }
+  }
+  const plates={skeleton,acting,friday,easter,resurrection,moon:a=>eclipse(a,true),sun:a=>eclipse(a,false)};
+  function draw(canvas,id){
+    if(!Object.hasOwn(plates,id))return false;
+    const a=FarmPlacesArt.kit(canvas);
+    a.d.save();a.d.resetTransform();
+    plates[id](a);
+    a.d.restore();
+    return true;
+  }
+  return {draw};
+})();
+
+;
+/* farm-palimpsest.js */
+/* Each pair is written twice on purpose. 十 can say "ten" or "shi",
+   and the same ending can be a child, an ear or the number two. */
+'use strict';
+window.FarmPalimpsest=Object.freeze([
+  ['愛 爾 enemy.', 'Love your enemy.'],
+  ['Try 不 to be α dick.', 'Try not to be a dick.'],
+  ['Try really hard 不 to assume some一 else 是 being α dick.', 'Try really hard not to assume someone else is being a dick.'],
+  ['Everybody is lonely, in 一 way or anoth二.', 'Everybody is lonely, in one way or another.'],
+  ['If 爾 knew how weird the oth二 guy was, 爾’d quit trying so hard to look normal.', 'If you knew how weird the other guy was, you’d quit trying so hard to look normal.'],
+  ['Please don’t forget the part about 不 making too many rules.', 'Please don’t forget the part about not making too many rules.'],
+  ['If I have to join before I can play, how the hell do I know wheθer I want to join?', 'If I have to join before I can play, how the hell do I know whether I want to join?'],
+  ['A good teach耳 knows when to lis十.', 'A good teacher knows when to listen.'],
+  ['A 兒 can tell when 爾’re pre十ding to lis十.', 'A child can tell when you’re pretending to listen.'],
+  ['I was the loudest 人 in the room when I asked a 兒 to be quiet.', 'I was the loudest person in the room when I asked a child to be quiet.'],
+
+  ['Science 是 different than academia. N一 of us came to academia voluntarily. We came to these buildings in search of science. What we got when we arrived here was academiα.', 'Science is different than academia. None of us came to academia voluntarily. We came to these buildings in search of science. What we got when we arrived here was academia.'],
+  ['I used to θink “peer review” meant I got to шow my friends what I’d figured out.', 'I used to think “peer review” meant I got to show my friends what I’d figured out.'],
+  ['My favorite part of applying for research money is where I have to tell 爾 what I’m going to find out.', 'My favorite part of applying for research money is where I have to tell you what I’m going to find out.'],
+  ['We spent 二 hours deciding who’d be 第一 author. Nobody’d writ十 anything yet.', 'We spent two hours deciding who’d be first author. Nobody’d written anything yet.'],
+  ['“一 might expect” takes long二 to type than “I guess.” I checked.', '“One might expect” takes longer to type than “I guess.” I checked.'],
+  ['For the 愛 of God, quit trying to sound smart. I’m trying to understand 爾.', 'For the love of God, quit trying to sound smart. I’m trying to understand you.'],
+  ['I asked the profess二 what he meant. He gave me the name of α book. It was his book.', 'I asked the professor what he meant. He gave me the name of a book. It was his book.'],
+  ['A θeory gets interesting the minute 爾 figure out how to prove it wrong.', 'A theory gets interesting the minute you figure out how to prove it wrong.'],
+  ['I like that half 秒 between finding out I was wrong and figuring out why.', 'I like that half second between finding out I was wrong and figuring out why.'],
+  ['Can I see the data? I promise I won’t tell it what 爾 θink.', 'Can I see the data? I promise I won’t tell it what you think.'],
+
+  ['I’d have liked math a lot soon二 if somebody’d told me I could make some.', 'I’d have liked math a lot sooner if somebody’d told me I could make some.'],
+  ['二 kids, 一 π. Let the 一 who didn’t cut it pick first.', 'Two kids, one pie. Let the one who didn’t cut it pick first.'],
+  ['The teach二 said we’d need fractions someday. Apparently that 日 was yesterday, when we шared α sandwich.', 'The teacher said we’d need fractions someday. Apparently that day was yesterday, when we shared a sandwich.'],
+  ['A 兒 counted the steps on the way up. Then she counted them on the way 下. Good scientist.', 'A child counted the steps on the way up. Then she counted them on the way down. Good scientist.'],
+  ['Nobody ev二 asks how big 一 is. 一 what?', 'Nobody ever asks how big one is. One what?'],
+  ['My teach二 told me Σ meant “add ’em up.” I wanted to know who “’em” was.', 'My teacher told me sum meant “add ’em up.” I wanted to know who “’em” was.'],
+  ['I asked for α proof. Шe got out a piece of paper and started folding it.', 'I asked for a proof. She got out a piece of paper and started folding it.'],
+  ['I got the right number. I still don’t know why. Do I get to stay aft二 class?', 'I got the right number. I still don’t know why. Do I get to stay after class?'],
+  ['The kid who keeps asking “why” 是 the 一 doing the math.', 'The kid who keeps asking “why” is the one doing the math.'],
+  ['The relation是p gets off to a weird start. The teach二 keeps asking the 兒 questions he already knows the answ二 to.', 'The relationship gets off to a weird start. The teacher keeps asking the child questions he already knows the answer to.'],
+
+  ['The word “שort” is long二 than the word “long.”', 'The word “short” is longer than the word “long.”'],
+  ['The 月 was out in the middle of the 日. Somebody 𐤔ould tell the people who make books for kids.', 'The moon was out in the middle of the day. Somebody should tell the people who make books for kids.'],
+  ['A 兒 learns 二 languages and the grownups take turns asking which 一’s her real 一.', 'A child learns two languages and the grownups take turns asking which one’s her real one.'],
+  ['I know how to say 水 in three languages. The dog brings me his bowl.', 'I know how to say water in three languages. The dog brings me his bowl.'],
+  ['If 爾 point at the 月 and the baby looks at 爾 手, give her α minute. She’s new.', 'If you point at the moon and the baby looks at your hand, give her a minute. She’s new.'],
+  ['A friend’s daught兒 thinks the 日 follows her home. I’m having α hard 時 explaining how I know it doesn’t.', 'A friend’s daughter thinks the sun follows her home. I’m having a hard time explaining how I know it doesn’t.'],
+  ['爾 can move α 山 with α שovel. The hard part is deciding where to put it.', 'You can move a mountain with a shovel. The hard part is deciding where to put it.'],
+  ['I like that I can put α θought in 爾 頭 by leaving ink on α piece of 木.', 'I like that I can put a thought in your head by leaving ink on a piece of wood.'],
+  ['Try reading a love lett二 out loud in the voice of somebody who hates 爾.', 'Try reading a love letter out loud in the voice of somebody who hates you.'],
+  ['“I don’t know” is α perfectly good answ二. “Nobody knows” takes a little more research.', '“I don’t know” is a perfectly good answer. “Nobody knows” takes a little more research.'],
+
+  ['Friend時p takes 時. So does almost everything I keep telling my friends I have to do first.', 'Friendship takes time. So does almost everything I keep telling my friends I have to do first.'],
+  ['“We шould hang out” is a really long way of saying “When?”', '“We should hang out” is a really long way of saying “When?”'],
+  ['Call the guy. He’s sitting there wondering why 爾 nev二 call him.', 'Call the guy. He’s sitting there wondering why you never call him.'],
+  ['If 爾 miss somebody, it’s okay to tell them before they 死.', 'If you miss somebody, it’s okay to tell them before they die.'],
+  ['I have 二 耳s. If 爾 need 一 for α while, I can spare it.', 'I have two ears. If you need one for a while, I can spare it.'],
+  ['I told him I forgave him. He asked what for. That was α much long二 conversation.', 'I told him I forgave him. He asked what for. That was a much longer conversation.'],
+  ['I don’t want to win an argument with 爾. I want to eat dinn二 with 爾. Can we do that part first?', 'I don’t want to win an argument with you. I want to eat dinner with you. Can we do that part first?'],
+  ['Sometimes “How can I help?” gives the oth二 person one more thing to figure out. Wa𐤔 α plate.', 'Sometimes “How can I help?” gives the other person one more thing to figure out. Wash a plate.'],
+  ['The oth二 guy’s also got α moth兒 who worries about him.', 'The other guy’s also got a mother who worries about him.'],
+  ['If 爾’re wondering who 爾 neighbor is, open the 門.', 'If you’re wondering who your neighbor is, open the door.']
+]);
+
+;
+/* farm-totality.js */
+/* The ink on a post becomes the light around the Moon. No remote images,
+   WebGL or readback of the page. Only the post's own glyphs are sampled. */
+'use strict';
+window.FarmTotality=(()=>{
+  const active=new WeakMap(),running=new Set(),tau=Math.PI*2;
+  let previousSky;
+  const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+  function canvas(w,h){
+    const c=document.createElement('canvas');
+    c.width=Math.ceil(w);c.height=Math.ceil(h);
+    return c;
+  }
+  function randomSource(){
+    let seed=20170821;
+    return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  }
+  // Range supplies actual line breaks and visual positions, including RTL
+  // islands, fallback font metrics and surrogate pairs. Never split a mark
+  // from its base when the browser has a grapheme segmenter.
+  function ink(el,box,rand){
+    const scale=Math.min(1.6,Math.sqrt(240000/(box.width*box.height)));
+    const mask=canvas(box.width*scale,box.height*scale);
+    const g=mask.getContext('2d',{willReadFrequently:true});
+    g.scale(scale,scale);g.textAlign='center';
+    const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),r=document.createRange();
+    const segmenter=Intl.Segmenter&&new Intl.Segmenter(undefined,{granularity:'grapheme'});
+    for(let node=walk.nextNode();node;node=walk.nextNode()){
+      const s=getComputedStyle(node.parentElement);
+      if(s.visibility==='hidden'||s.display==='none')continue;
+      g.font=s.fontStyle+' '+s.fontWeight+' '+s.fontSize+' '+s.fontFamily;
+      const spans=segmenter?segmenter.segment(node.data):node.data;
+      let index=0;
+      for(const part of spans){
+        const text=part.segment||part,start=index;
+        index+=text.length;
+        if(/^[\s\u200b-\u200f\u202a-\u202e\u2066-\u2069]+$/u.test(text))continue;
+        r.setStart(node,start);r.setEnd(node,index);
+        const rect=r.getBoundingClientRect();
+        if(!rect.width)continue;
+        const m=g.measureText(text),base=m.fontBoundingBoxAscent??rect.height*.78;
+        g.fillText(text,rect.left-box.left+rect.width/2,rect.top-box.top+base);
+      }
+    }
+    // A bounded reservoir lets very short posts keep individual strokes
+    // while a whole paragraph costs at most 4,800 motes per frame.
+    const pixels=g.getImageData(0,0,mask.width,mask.height).data,points=[];
+    let count=0;
+    for(let i=3;i<pixels.length;i+=4){
+      if(pixels[i]<50)continue;
+      count++;
+      const n=count<=4800?count-1:Math.floor(rand()*count);
+      if(n>=4800)continue;
+      const k=i>>2;
+      points[n]={x:(k%mask.width+.5)/scale,y:(Math.floor(k/mask.width)+.5)/scale};
+    }
+    return {points,mask,size:Math.min(1.9,Math.sqrt(Math.max(count/4800,1))/scale)};
+  }
+
+  // Synthesize a single exposure in polar coordinates. Fine strands curve
+  // within broader coronal streamers, falling off into the dark sky.
+  function exposure(c,cx,cy,R,rand){
+    const g=c.getContext('2d'),w=c.width,h=c.height;
+    const n=4096,wrap=n-1,noise=new Float32Array(n),tail=new Float32Array(n);
+    const bend=new Float32Array(n),rim=new Float32Array(n);
+    for(let step=1;step<=512;step*=2){
+      const amp=step<4?.17:.27;
+      let b=rand();
+      const end=b;
+      for(let i=0;i<n;i+=step){
+        const a=b;b=i+step===n?end:rand();
+        for(let j=0;j<step;j++)noise[i+j]+=amp*(a-.5+(b-a)*ease(j/step));
+      }
+    }
+    for(let i=0;i<n;i++){
+      const a=tau*i/n;
+      tail[i]=.38+.21*Math.cos(2*a+.24)+.093*Math.sin(5*a)+.072*Math.sin(7*a+.3);
+      bend[i]=45*Math.sin(2*a+.4)+23*Math.sin(5*a)+10*Math.cos(10*a);
+      rim[i]=1+.16*Math.sin(3*a)+.08*Math.cos(11*a)+.45*noise[i];
+    }
+    const frame=g.createImageData(w,h),d=frame.data;
+    for(let y=0,k=0;y<h;y++){
+      const v=(y+.5-cy)/R,fade=1-ease((y/h-.78)/.23);
+      for(let x=0;x<w;x++,k+=4){
+        const u=(x+.5-cx)/R,dist=Math.sqrt(u*u+v*v)-1;
+        d[k+3]=255;
+        if(dist<0){
+          const edge=ease(dist*R+1);
+          // Earthshine barely reveals the darker lunar maria.
+          const ix=x+y*3,iy=3*x-y;
+          const a=u+.19*noise[ix&wrap],b=v+.19*noise[iy&wrap];
+          const sea=Math.min(
+            ((a+.34)**2+(b+.41)**2)*11,((a+.67)**2*.62+(b+.08)**2)*6,
+            ((a-.25)**2+(b+.36)**2)*23,((a-.48)**2+(b+.10)**2)*15,
+            ((a-.79)**2+(b+.31)**2)*54,((a+.18)**2+(b-.28)**2)*28
+          );
+          const albedo=2+ease((sea-.64)*1.32)*7+2*noise[(x*13+y*19)&wrap]+3*rand();
+          d[k]=albedo+edge*217;d[k+1]=albedo+1+edge*232;d[k+2]=albedo+5+edge*244;
+          continue;
+        }
+        const a=(n+Math.atan2(v,u)*n/tau)&wrap;
+        const j=(a+bend[a]*dist/(.6+dist))&wrap;
+        const rays=.93+noise[j]*.89+noise[(j*3)&wrap]*.24;
+        const glow=1/(1+dist*6),halo=glow*glow;
+        const outer=Math.exp(-dist/(tail[j]+.21))*rays;
+        const B=fade*(.40*outer+rim[a]*(.8*halo+1.4*halo*halo))*(.974+rand()*.052);
+        d[k]=4+224*B;d[k+1]=8+244*B;d[k+2]=20+264*B+23*fade*glow;
+      }
+    }
+    g.putImageData(frame,0,0);
+    for(let i=0;i<48;i++){
+      const x=rand()*w,y=rand()*h*.87;
+      if((x-cx)**2+(y-cy)**2<4*R*R)continue;
+      g.globalAlpha=.16+rand()*.47;g.fillStyle='#ddeaff';
+      g.fillRect(x,y,.6+rand(),.6+rand());
+    }
+    g.globalAlpha=1;
+    // Small rose-coloured prominences on the chromosphere.
+    for(const a of [1.77,1.81,2.08,3.17,4.22,5.48]){
+      g.save();g.translate(cx,cy);g.rotate(a);
+      const h=R*(.013+.032*rand());
+      g.beginPath();g.moveTo(R,-.07*R);g.quadraticCurveTo(R+h*2,-h,R,.041*R);
+      g.shadowColor='#ff3d74';g.shadowBlur=2*h;g.lineWidth=R*.011;
+      g.strokeStyle='#ff7896';g.stroke();g.restore();
+    }
+    g.shadowBlur=0;
+  }
+  function diamond(g,x,y,r){
+    g.save();g.translate(x,y);g.globalCompositeOperation='lighter';
+    function glow(radius,stops){
+      const grad=g.createRadialGradient(0,0,0,0,0,radius);
+      for(const [t,color] of stops)grad.addColorStop(t,color);
+      g.fillStyle=grad;g.fillRect(-radius,-radius,2*radius,2*radius);
+    }
+    glow(r,[[0,'#ffffff'],[.045,'#ffffff'],[.11,'#b9d9ff'],[.25,'#729dff64'],[.52,'#5f95ff24'],[1,'#5281e300']]);
+    for(const angle of [-.10,Math.PI/2-.10,.68,-.89]){
+      g.save();g.rotate(angle);
+      const len=angle===-.10?1.14:.59;
+      g.scale(len,.019);
+      glow(r,[[0,'#ffffff'],[.24,'#c4e8ffb0'],[1,'#598aff00']]);
+      g.restore();
+    }
+    g.restore();
+  }
+  function start(el,{onFinish}={}){
+    active.get(el)?.();
+    const box=el.getBoundingClientRect(),w=box.width,h=box.height;
+    if(!el.isConnected||!w||!h)return ()=>{};
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const H=Math.round(Math.max(195,Math.min(360,w*.82+28)));
+    const scale=Math.min(2,Math.sqrt(420000/(w*Math.max(h,H))));
+    const cx=w/2,cy=(H-26)/2,R=Math.min(w,H-26)*.214;
+    const original=Array.from(el.childNodes);
+    const frame=document.createElement('span'),caption=document.createElement('span');
+    const c=canvas(w*scale,Math.max(H,h)*scale),g=c.getContext('2d');
+    const rand=randomSource();
+    // Posts in a feed have the same width. Keep one shared exposure
+    // instead of redoing the polar pass for every card or replay.
+    const sw=Math.ceil(w*scale),sh=Math.ceil(H*scale);
+    if(previousSky?.width!==sw||previousSky.height!==sh){
+      previousSky=canvas(sw,sh);
+      exposure(previousSky,cx*scale,cy*scale,R*scale,randomSource());
+    }
+    let sky=previousSky,dust=reduced?null:ink(el,box,rand);
+    if(dust)for(const p of dust.points){
+      // The original letters set the angles. A shared drift pulls their
+      // pixels into an orbit before they settle on the solar limb.
+      const u=p.x-cx,v=(p.y/h-.5)*(H-26);
+      p.a=Math.atan2(v,u);p.d=Math.sqrt(u*u+v*v);
+      p.delay=.10+.16*p.x/w+.06*p.y/h+.058*rand();
+      p.turn=1.6+rand()*.81;
+      p.rad=R*(1+Math.pow(rand(),5)*(.34+rand()));
+      p.lift=R*(.04+.29*rand());p.bright=rand();
+    }
+    frame.style.cssText='display:block;position:relative;width:100%;overflow:hidden;line-height:0';
+    c.style.cssText='display:block;position:absolute;inset:0;width:100%;height:100%;image-rendering:auto;pointer-events:none';
+    c.setAttribute('role','img');c.setAttribute('aria-label','A total solar eclipse');
+    caption.style.cssText='position:absolute;bottom:10px;left:0;right:0;text-align:center;color:#f3f8ff;line-height:1.25;font-size:16px;letter-spacing:.025em;text-shadow:0 1px 4px #000';
+    caption.textContent='self-explanatory.';
+    frame.append(c,caption);el.replaceChildren(frame);
+    let id=0,done=false,cancelled=false,last=0;
+    function cancel(){
+      if(cancelled)return;
+      cancelled=true;cancelAnimationFrame(id);running.delete(finish);active.delete(el);
+      if(frame.parentNode===el)el.replaceChildren(...original);
+      dust=sky=null;c.width=0;
+    }
+    function paint(t){
+      const opening=ease((t-.06)/.46),height=h+(H-h)*opening;
+      frame.style.height=height+'px';caption.style.opacity=ease((t-.84)/.13);
+      g.setTransform(c.width/w,0,0,c.height/height,0,0);
+      g.clearRect(0,0,w,height);
+      g.globalAlpha=ease(t/.12);g.fillStyle='#040814';g.fillRect(0,0,w,height);
+      if(t>.41){
+        g.globalAlpha=ease((t-.41)/.39);
+        g.drawImage(sky,0,0,w,H);
+      }
+      if(dust&&t<.88){
+        const tint=ease(t/.1),loosen=ease((t-.065)/.095),alpha=loosen*(1-ease((t-.69)/.19));
+        const {points,size,mask}=dust;
+        g.fillStyle='rgb('+(32+196*tint)+','+(52+189*tint)+','+(78+177*tint)+')';
+        if(loosen<1){
+          const m=mask.getContext('2d');
+          m.globalCompositeOperation='source-in';m.fillStyle=g.fillStyle;m.fillRect(0,0,w,h);
+          g.globalAlpha=1-loosen;
+          g.drawImage(mask,0,0,w,height);
+        }
+        if(!alpha)return;
+        for(const p of points){
+          const f=ease((t-p.delay)/.48),arc=f*(1-f)*4;
+          const a=p.a+p.turn*f,rad=p.d+(p.rad-p.d)*f*(2-f)+p.lift*arc;
+          const x=cx+Math.cos(a)*rad;
+          const y=(cy+Math.sin(a)*rad)*(height/(H-26))*(1-26*f/H);
+          const s=size*(1+.5*arc+.34*f);
+          g.globalAlpha=alpha*(1-arc*.52*(1-p.bright));
+          g.fillRect(x-s/2,y-s/2,s,s);
+        }
+      }
+      if(t>.65){
+        const flash=ease((t-.65)/.16);
+        g.globalAlpha=flash;
+        diamond(g,cx+Math.cos(-.57)*R,cy+Math.sin(-.57)*R,R*(.82+.44*(1-ease((t-.81)/.16))));
+      }
+      g.globalAlpha=1;
+    }
+    function detached(){return !el.isConnected||frame.parentNode!==el;}
+    function finish(){
+      if(done||cancelled)return;
+      if(detached())return cancel();
+      done=true;running.delete(finish);cancelAnimationFrame(id);
+      paint(1);dust=sky=null;
+      // Keep the Moon round when the phone rotates after the animation.
+      if(CSS.supports('aspect-ratio','1 / 1')){
+        frame.style.aspectRatio=w+' / '+H;frame.style.height='auto';
+      }
+      if(typeof onFinish==='function')onFinish();
+    }
+    const t0=performance.now();
+    function step(now){
+      if(detached())return cancel();
+      if(now-t0>=5000)return finish();
+      if(now-last>=25){paint((now-t0)/5000);last=now;}
+      id=requestAnimationFrame(step);
+    }
+    active.set(el,cancel);
+    if(reduced)queueMicrotask(finish);
+    else{
+      if(running.size>=2)running.values().next().value();
+      running.add(finish);
+      paint(0);id=requestAnimationFrame(step);
+    }
+    return cancel;
+  }
+  return {start};
+})();
+
+;
+/* farm-sunrise.js */
+/* Two pages, one character. Everything in this archive is part of the
+   cartridge. It has no account, contact, message or invitation state. */
+'use strict';
+window.FarmSunrise=(()=>{
+  const id='jason-2017',months=['January','February','March','April','May','June','July','August'];
+  // January 4 is the initial print. After totality the date returns to
+  // January 14. Each card carries its own position and translation.
+  const dates=[[1,4],[1,14],[2,22],[3,15],[3,22],[4,11],[5,22],[6,23],[7,4],[8,21]];
+  const label=k=>months[dates[k][0]-1]+' '+dates[k][1]+', 2017?';
+  const old='Monday, August 21, 2017',sunrise='Sunrise, 0x00 P.A.';
+  const articles={
+    friday:['Good Friday','Christian calendar',
+      'Good Friday is when Christians remember the crucifixion and death of Jesus. It falls on the Friday before Easter Sunday.',
+      'In the Gospel accounts, his friends bury him before sunset. Then they wait.',['easter','resurrection','moon']],
+    easter:['Easter Sunday','Christian calendar',
+      'On Easter Sunday, Christians celebrate the resurrection of Jesus. In the Gospels, women go to the tomb early in the morning and find it empty.',
+      'An egg looks a lot like a sealed tomb. In spring, sometimes the first clue to what’s inside is a little tap.',['friday','resurrection']],
+    resurrection:['Resurrection of Jesus','Christian belief',
+      'Christians believe that Jesus rose from the dead on the third day. Counting Friday as the first day gives you Sunday.',
+      'A tomb can be empty for a lot of reasons. The story goes on to tell of friends who met him again. In one account they recognize him as he breaks bread.',['friday','easter']],
+    // NASA GSFC, LE0033Apr03P. Astronomical dates do not date the
+    // Crucifixion or explain the daytime darkness in the Gospel accounts.
+    moon:['The eclipse of AD 33','Astronomy · April 3',
+      'NASA’s calculations show a partial lunar eclipse on April 3, AD 33. Part of the Moon passed through Earth’s shadow.',
+      'Some scholars propose that Friday as the date of the Crucifixion. The date is disputed. A lunar eclipse could darken the Moon, but it couldn’t darken the midday Sun.',
+      ['friday','sun']],
+    sun:['Great American Eclipse','Astronomy · August 21, 2017',
+      'For the first time since 1918, the Moon’s shadow crossed the United States from the Pacific coast to the Atlantic. The path of totality ran from Oregon to South Carolina.',
+      'At least a partial eclipse was visible from every state. Inside that narrow path, the Moon covered the Sun’s bright disk and its faint outer atmosphere came into view.',
+      ['moon']]
+  };
+  function node(root,tag,cls,words){
+    const el=document.createElement(tag);el.className=cls;
+    if(words!=null)el.textContent=words;
+    root.append(el);return el;
+  }
+  function button(root,cls,words,action){
+    const b=node(root,'button',cls,words);b.type='button';b.onclick=action;return b;
+  }
+  function art(root,key,w=32,h=w){
+    const c=node(root,'canvas','folio-art');c.width=w;c.height=h;
+    FarmOldPortraits.draw(c,key);return c;
+  }
+  let skull;
+  function image(){
+    if(!skull){
+      const c=document.createElement('canvas');c.width=c.height=48;
+      FarmOldPortraits.draw(c,'skeleton');skull=c.toDataURL();
+    }
+    return '<img alt="" src="'+skull+'">';
+  }
+  function banner(c){
+    const {r,e,line}=FarmPlacesArt.kit(c);
+    const bands=['#121225','#211f40','#31305b','#4c4676','#835782','#c47b83','#eba477','#ffda8f'];
+    bands.forEach((color,i)=>r(0,i*6,174,10,color));
+    for(let i=0;i<84;i++)r((i*29+i*i*17)%173,(i*43)%31,1,1,i%3?'#7c7197':'#fceac7');
+    for(const [size,color] of [[23,'#ffdeb016'],[19,'#ffebb01e'],[15,'#ffd590'],[14,'#fff9d3'],[12,'#16172e']])e(123,23,size,size,color);
+    for(const [x,y] of [[77,17],[159,13],[111,31],[40,10]]){
+      r(x-2,y,5,1,'#fff2d6');r(x,y-2,1,5,'#fff2d6');
+    }
+    for(let x=0;x<174;x+=2){
+      const y=44+Math.round(2*Math.sin(x*.11)+Math.sin(x*.04));r(x,y,2,54-y,'#14152c');
+    }
+    for(let x=7;x<=174;x+=18){
+      const y=31+x%10;
+      line(x,46,x,y,'#14152c',2);line(x,y+3,x+2,y-1,'#14152c');
+      for(let k=0;k<6;k++)line(x,y,x+Math.round(Math.cos(k)*7),y+Math.round(Math.sin(k)*4),'#14152c',2);
+    }
+  }
+  function calendar(root,caption=sunrise,real=old){
+    const b=button(root,'folio-calendar',caption,()=>{
+      const civil=b.getAttribute('aria-pressed')!=='true';
+      b.setAttribute('aria-pressed',String(civil));
+      b.textContent=civil?real+' (old calendar)':caption;
+    });
+    b.setAttribute('aria-pressed','false');b.dataset.calendar='';return b;
+  }
+  // This switch is local to the page. The story's clock never moves.
+  function current(root){
+    const s=node(root,'div','folio-current');
+    const a=button(s,'folio-prev','',()=>{});a.dataset.person=id;
+    a.innerHTML=image()+'<span>Previous profile · 2017</span><i aria-hidden="true">›</i>';
+    const h=node(s,'div','folio-start','Joined at ');
+    calendar(h);
+    root.querySelector('.faces-banner').after(s);
+  }
+  function encyclopedia(shell,article){
+    let box,origin,from,trail=[];
+    const nav=shell.querySelector('nav'),previous=nav.querySelector('[data-faces-back]');
+    const done=()=>{
+      if(!box)return;
+      box.remove();box=null;article.hidden=false;
+      previous.textContent='‹ Back';shell.scrollTop=from;
+      origin.focus({preventScroll:true});
+    };
+    function draw(key){
+      const [title,rubric,a,b,links]=articles[key];
+      box.replaceChildren();
+      const top=node(box,'div','folio-index');
+      node(top,'span','', 'W   /   Pocket encyclopedia');
+      button(top,'','Back to post',done);
+      const header=node(box,'div','folio-heading');
+      art(header,key);node(header,'h3','',title);
+      node(box,'small','',rubric);
+      node(box,'p','',a);node(box,'p','',b);
+      node(box,'h4','','See also');
+      for(const k of links){
+        const row=button(box,'folio-ref','',()=>{trail.push(k);draw(k);});
+        art(row,k);node(row,'span','',articles[k][0]);row.dataset.entry=k;
+      }
+      box.dataset.entry=key;shell.scrollTop=0;box.focus({preventScroll:true});
+    }
+    // Keep the original card in place while a reference is open.
+    previous.addEventListener('click',e=>{
+      if(!box)return;
+      e.stopImmediatePropagation();e.preventDefault();trail.pop();
+      if(trail.length)draw(trail.at(-1));else done();
+    },true);
+    return (parent,text,key)=>{
+      const b=button(parent,'folio-link',text,()=>{
+        from=shell.scrollTop;origin=b;trail=[key];article.hidden=true;
+        box=node(shell,'div','folio-wiki');box.tabIndex=-1;draw(key);
+      });
+      b.dataset.wiki=key;return b;
+    };
+  }
+  function card(list){
+    const item=node(list,'div','folio-post');
+    const bar=node(item,'div','folio-bar');
+    const pic=node(bar,'div','folio-avatar');pic.innerHTML=image();
+    const by=node(bar,'div','folio-by');node(by,'strong','','Jason Wilkes');
+    return {item,bar,by};
+  }
+  function post(list,pair,i,jump){
+    const {item,bar,by}=card(list);
+    let at=Math.floor(i*9/50),translated=false,stop;
+    item.dataset.post=i;
+    const stamp=button(by,'folio-date',label(at),()=>{
+      stop?.();stop=null;at=at===dates.length-1?1:at+1;
+      stamp.textContent=label(at);
+      show();
+    });
+    stamp.dataset.cycle='';
+    const ai=button(bar,'folio-translate','Translate with AI',()=>{
+      translated=!translated;
+      ai.textContent=translated?'Show original':'Translate with AI';
+      ai.setAttribute('aria-pressed',String(translated));
+      if(at===dates.length-1){stop?.();stop=null;at=1;stamp.textContent=label(at);}
+      show();
+    });
+    ai.setAttribute('aria-pressed','false');
+    const words=node(item,'div','faces-script',pair[0]);words.dir='ltr';
+    function show(){
+      words.textContent=pair[translated?1:0];words.classList.toggle('plain',translated);
+      if(at===dates.length-1){
+        stop=FarmTotality.start(words);
+        jump(item);
+      }
+    }
+  }
+  function lastWeek(list,link){
+    function entry(n,day){
+      const {item,by}=card(list);
+      item.dataset.august=n;
+      if(day)node(by,'small','',day+', August '+n+', 2017');
+      else calendar(by);
+      return item;
+    }
+    const th=entry(17,'Thursday');
+    node(th,'h4','folio-title','Taking over the cosmos');
+    const lines=[
+      ['Get in trouble on a Friday.','friday'],['Say it was a good one.','friday'],
+      ['Go away until Sunday.','easter'],['Say something about eggs.','easter'],
+      ['Easter eggs, that is.','easter'],['P.S. I’m alive.','resurrection'],
+      ['Next day, generational eclipse.','moon'],['Got it.','sun']
+    ];
+    const ol=node(th,'ol','folio-plan');
+    for(const [text,key] of lines)link(node(ol,'li',''),text,key);
+    const fri=entry(18,'Friday');
+    node(fri,'p','folio-text','As far as Fridays are concerned, today was a good one.');
+    for(const [friend,text] of [['Jarrod','Dude, I heard you got fired today. Are you okay?'],
+      ['Avery','I’m outside. You want to walk?'],['Debbie','I have your keys. And half your sandwich.']]){
+      const reply=node(fri,'div','folio-reply');
+      node(reply,'strong','',friend);node(reply,'span','',text);
+    }
+    const sun=entry(20,'Sunday');
+    node(sun,'p','folio-text','CIA’s a good egg.\nP.S. I’m alive.');
+    const cover=art(sun,'acting',160,120);cover.setAttribute('role','img');
+    cover.setAttribute('aria-label','This Is Acting. Rainbow tears run down a girl’s cheeks.');
+    const mon=entry(21);
+    const cut=node(mon,'div','folio-cutting');
+    node(cut,'div','folio-paper','The Daily Maybe   /   Science');
+    art(cut,'sun');
+    node(cut,'h4','','A shadow crosses America for the first time in 99 years');
+    node(cut,'p','','From Oregon to South Carolina, people watched day turn to night. All fifty states could see at least a partial eclipse. The last time the path of totality reached both coasts was 1918.');
+    link(cut,'The Great American Eclipse','sun');
+    node(mon,'p','folio-epilogue','The old calendar ends here.');
+    return th;
+  }
+  function mount(shell,article){
+    const canvas=article.querySelector('canvas');banner(canvas);
+    const head=article.querySelector('.faces-banner');
+    node(head,'p','folio-status','I’m fucking dead.');
+    const next=button(head,'folio-next','Continued on new profile ›',()=>{});next.dataset.person='jason';
+    const index=node(article,'div','folio-contents');
+    node(index,'h4','','Posts · 2017');
+    const menu=node(index,'div','folio-shortcuts');
+    const feed=node(article,'div','folio-feed');
+    const link=encyclopedia(shell,article);
+    const jump=el=>{
+      const target=el.getBoundingClientRect(),box=shell.getBoundingClientRect();
+      shell.scrollTop+=target.top-box.top-shell.querySelector('nav').offsetHeight-5;
+    };
+    FarmPalimpsest.forEach((pair,i)=>post(feed,pair,i,jump));
+    const aug=lastWeek(feed,link);
+    button(menu,'','First post',()=>jump(feed.firstElementChild));
+    button(menu,'','August 17–21',()=>jump(aug));
+    node(index,'small','','Tap a date with a question mark. Keep going.');
+    const end=node(article,'div','folio-shortcuts');
+    button(end,'','First post',()=>jump(feed.firstElementChild));
+    button(end,'','New profile ›',()=>{}).dataset.person='jason';
+  }
+  return {id,image,current,mount};
+})();
+
+;
 /* farm-faces.js */
 /* A read-only album of game characters. Facts and family links use cast IDs.
    A name, a look-alike or a shared device never links a phone number. */
@@ -207371,8 +208206,16 @@ window.FarmFaces=(()=>{
   const name=p=>[p.first,p.family].filter(Boolean).join(' ');
   const short=p=>[p.called||p.first,p.family].filter(Boolean).join(' ');
   const norm=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-  const valid=id=>ids.includes(id);
-  const label=id=>valid(id)?short(profile(id)):id;
+  const archive=FarmSunrise.id;
+  const valid=id=>id===archive||ids.includes(id);
+  function entry(id){
+    // A frozen old bio, never an additional person or a private card.
+    const j=profile('jason');
+    return id===archive?{first:j.first,family:j.family,born:j.born,from:j.from,
+      home:{place:'Isla Vista, CA'},work:['Tilt · school years','Author of Burn Math Class'],
+      education:j.education,study:j.study,interests:j.interests}:profile(id);
+  }
+  const label=id=>valid(id)?short(entry(id)):id;
   function birthday(p){
     if(p.born)return date(p.born);
     const day=p.birthday?months[p.birthday[0]-1]+' '+p.birthday[1]:'';
@@ -207404,6 +208247,7 @@ window.FarmFaces=(()=>{
       }
     }
     function picture(id){
+      if(id===archive)return null;
       if(id==='yhwh'||id==='gpt'){
         const c=document.createElement('canvas');c.width=c.height=48;
         FarmSixArt.portrait(c.getContext('2d'),id,0,0);
@@ -207426,6 +208270,7 @@ window.FarmFaces=(()=>{
       return AvatarMaker.image(p.appearance,'portrait',p.avatar,p.age);
     }
     return id=>{
+      if(id===archive)return FarmSunrise.image();
       if(!photos.has(id))photos.set(id,picture(id));
       return '<img alt="" src="'+photos.get(id)+'">';
     };
@@ -207447,7 +208292,7 @@ window.FarmFaces=(()=>{
     if(sky)for(let i=0;i<13;i++)e(3+13*i,3+FarmArt.noise(9,i)%27,1,1,'#fffbc6');
   }
   function facts(id){
-    const p=profile(id),groups=[];
+    const p=entry(id),groups=[];
     function group(title,lines){
       const visible=lines.filter(Boolean);
       if(visible.length)groups.push('<section><h4>'+esc(title)+'</h4>'+visible.join('')+'</section>');
@@ -207457,7 +208302,7 @@ window.FarmFaces=(()=>{
       line('Full name',p.full||p.called&&name(p)),line('Also known as',p.aliases?.join(', ')),
       line('Former name',p.formerly&&p.first+' '+p.formerly),line('Birthday',birthday(p)),
       line('Died',date(p.died)),line(p.died?'Lived in':'Lives in',p.home?.place),
-      line('From',p.from),line('Lived in',p.lived?.join(' · ')),line('Status',p.status),line('Phone',id==='luna'?'Mommy’s number':knownNumber(id)),
+      line('From',p.from),line('Lived in',p.lived?.join(' · ')),line('Status',p.status),line('Phone',id===archive?'':id==='luna'?'Mommy’s number':knownNumber(id)),
       id==='ramya'&&'<div class="faces-fact"><b>Marital status · story</b><button type="button" class="faces-ink" data-marital aria-expanded="false" aria-label="Reveal marital status in this story"></button></div>',
       line('Interests',[...p.interests||[],p.study?.interest].filter(Boolean).join(', ')),
       line('Personality',p.personality),line('Website',p.site),line('Instagram',p.instagram&&'@'+p.instagram)
@@ -207497,10 +208342,10 @@ window.FarmFaces=(()=>{
   function open(first){
     const image=portraits(),stack=[];
     const shell=FarmPage.show('Faces','<div class="faces-app"></div>',[],'faces').querySelector('.faces-app');
-    const all=ids.slice().sort((a,b)=>label(a).localeCompare(label(b)));
+    const all=[...ids,archive].sort((a,b)=>label(a).localeCompare(label(b)));
     const index=new Map(all.map(id=>{
-      const p=profile(id);
-      const keys=[name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,
+      const p=entry(id);
+      const keys=[id===archive?'2017 old dead skull trumpet skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,
         p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
@@ -207516,19 +208361,24 @@ window.FarmFaces=(()=>{
         const words=norm(query).split(/\s+/);
         const matched=all.filter(id=>words.every(w=>index.get(id).includes(w)));
         list.innerHTML=matched.map(id=>'<button type="button" data-person="'+escAttr(id)+'">'+image(id)+
-          '<span>'+esc(label(id))+'</span></button>').join('')||'<div role="status">No matches. Try a different name.</div>';
+          '<span>'+esc(label(id))+'</span>'+(id===archive?'<small>2017</small>':id==='jason'?'<small>Now</small>':'')+'</button>').join('')||'<div role="status">No matches. Try a different name.</div>';
       };
       field.oninput=filter;filter();
     };
     function detail(id){
       selected=id;
-      const p=profile(id);
+      const p=entry(id);
       shell.innerHTML='<nav><button type="button" data-faces-back>‹ Back</button>'+
         '<button type="button" data-faces-all>All faces</button></nav>'+
         '<article data-profile="'+escAttr(id)+'"><div class="faces-banner"><canvas width="174" height="54" aria-hidden="true"></canvas>'+
         image(id)+'<h3>'+esc(short(p))+'</h3>'+(p.native?'<div lang="zh">'+esc(p.native)+'</div>':'')+
         '</div>'+facts(id)+'</article>';
-      cover(shell.querySelector('canvas'),id);
+      const profilePage=shell.querySelector('article');
+      if(id===archive)FarmSunrise.mount(shell,profilePage);
+      else{
+        cover(shell.querySelector('canvas'),id);
+        if(id==='jason')FarmSunrise.current(profilePage);
+      }
       const ink=shell.querySelector('[data-marital]');
       if(ink)ink.onclick=()=>{
         const show=ink.getAttribute('aria-expanded')!=='true';
