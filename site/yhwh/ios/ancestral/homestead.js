@@ -7518,12 +7518,145 @@ window.FarmWorldText=(()=>{
 })();
 
 ;
+/* farm-upstairs-bookcase.js */
+/* One shelf at the top of the main stairs. Register the contents before
+   visiting Wilmington so even a distant laptop can find the papers. */
+'use strict';
+window.FarmUpstairsBookcase=(()=>{
+  const shelf=[],directory='US/NC/Wilmington/Susie and Mark/upstairs bookcase/';
+  function add(item){
+    shelf.push(item);
+    item.pages.forEach(({text,title},i)=>{
+      const num=item.folder?i+1:i;
+      const file=num?String(num).padStart(2,'0'):'00-cover';
+      // Preserve the physical line breaks in Aa. Index the handwritten
+      // paragraphs as sentences so phrases can run across a line wrap.
+      const body=item.folder?text.split('\n\n').map(p=>p.replace(/\n/g,' ')).join('\n'):text;
+      const heading=title&&!body.includes(title)?'['+title+']\n':'';
+      FarmWorldText.register(directory+item.title+'/'+file+'.txt',heading+body);
+    });
+  }
+
+  function open(){
+    const root=FarmPage.show('Upstairs bookcase','<div class="landing-shelf"></div>',[],'puppy-cover');
+    const row=root.querySelector('.landing-shelf');
+    for(const item of shelf){
+      const button=document.createElement('button');
+      button.type='button';
+      button.className=item.folder?'manila-binding':'puppy-binding';
+      button.setAttribute('aria-label','Open '+item.title+' · '+item.byline);
+      button.innerHTML='<span><canvas aria-hidden="true"></canvas></span><strong></strong><small></small>';
+      const canvas=button.querySelector('canvas');
+      canvas.width=item.folder?128:96;canvas.height=item.folder?96:120;
+      item.cover(canvas);
+      button.querySelector('strong').textContent=item.title;
+      button.querySelector('small').textContent=item.byline;
+      button.onclick=()=>read(item);
+      row.append(button);
+    }
+  }
+
+  function read({title,slug,pages,folder}){
+    const root=FarmPage.show(title,
+      '<div class="puppy-leaf"><div class="shelf-photo"><img draggable="false" alt=""></div>'+
+      '<div class="puppy-words" hidden></div></div>'+
+      '<div class="puppy-controls">'+
+      '<button type="button" aria-label="Previous page">‹</button>'+
+      '<output aria-live="polite"></output>'+
+      '<button type="button" aria-label="Enlarge photograph" aria-pressed="false">+</button>'+
+      '<button type="button" aria-label="Show transcription" aria-pressed="false">Aa</button>'+
+      '<button type="button" aria-label="Next page">›</button></div>',[],'puppy-reader');
+    const leaf=root.querySelector('.puppy-leaf'),img=leaf.querySelector('img'),words=leaf.lastElementChild;
+    const caption=document.createElement('div');
+    if(folder){
+      caption.className='shelf-caption';
+      leaf.before(caption);
+      root.classList.add('shelf-folder');
+    }
+    const [prev,zoom,transcript,next]=root.querySelectorAll('button'),page=root.querySelector('output');
+    const back=document.createElement('button');
+    back.type='button';back.className='shelf-back';back.textContent='‹';
+    back.setAttribute('aria-label','Back to bookcase');
+    back.onclick=()=>{open();modal.querySelector(folder?'.manila-binding':'.puppy-binding').focus({preventScroll:true});};
+    modal.querySelector('.dialog-head').prepend(back);
+
+    let current=0,start=null;
+    function enlarge(on){
+      leaf.classList.toggle('magnified',on);
+      zoom.setAttribute('aria-pressed',String(on));
+      zoom.setAttribute('aria-label',on?'Fit photograph':'Enlarge photograph');
+      zoom.textContent=on?'−':'+';
+      leaf.scrollLeft=(leaf.scrollWidth-leaf.clientWidth)/2;
+      leaf.scrollTop=(leaf.scrollHeight-leaf.clientHeight)/2;
+    }
+    function paint(){
+      const {file,alt,text,rotation}=pages[current];
+      if(folder)caption.textContent=pages[current].title;
+      img.alt=alt+' '+text;
+      img.src='art/'+slug+'-'+file;
+      img.classList.toggle('turn-right',rotation===90);
+      img.classList.toggle('turn-left',rotation===-90);
+      words.textContent=text;words.scrollTop=0;
+      enlarge(false);
+      page.textContent=folder?(current+1)+' / '+pages.length:current?'Page '+current+' / '+(pages.length-1):'Cover';
+      const active=document.activeElement;
+      prev.disabled=current===0;
+      next.disabled=current===pages.length-1;
+      if(active===prev&&prev.disabled)next.focus({preventScroll:true});
+      if(active===next&&next.disabled)prev.focus({preventScroll:true});
+    }
+    function turn(step){
+      if(!pages[current+step])return;
+      current+=step;
+      paint();
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const edge=step>0?'left center':'right center';
+        leaf.animate([
+          {transformOrigin:edge,transform:'perspective(900px) rotateY('+(step*38)+'deg)',filter:'brightness(.72)'},
+          {transformOrigin:edge,transform:'none',filter:'brightness(1)'}
+        ],{duration:230,easing:'ease-out'});
+      }
+    }
+    prev.onclick=()=>turn(-1);next.onclick=()=>turn(1);
+    zoom.onclick=()=>enlarge(!leaf.classList.contains('magnified'));
+    transcript.onclick=()=>{
+      enlarge(false);
+      words.hidden=!words.hidden;
+      img.parentElement.hidden=!words.hidden;
+      zoom.disabled=!words.hidden;
+      transcript.setAttribute('aria-pressed',String(!words.hidden));
+      transcript.setAttribute('aria-label',words.hidden?'Show transcription':'Show photograph');
+    };
+    leaf.onpointerdown=e=>{
+      if(!e.isPrimary||e.button!==0||leaf.classList.contains('magnified'))return;
+      start=e;leaf.setPointerCapture(e.pointerId);
+    };
+    leaf.onpointercancel=()=>{start=null;};
+    leaf.onpointerup=e=>{
+      if(start?.pointerId!==e.pointerId)return;
+      const dx=e.clientX-start.clientX,dy=e.clientY-start.clientY;
+      start=null;
+      if(Math.abs(dx)>Math.max(25,Math.abs(dy)))turn(dx<0?1:-1);
+      else if(Math.hypot(dx,dy)<8&&words.hidden){
+        const box=leaf.getBoundingClientRect();
+        turn(e.clientX<box.left+box.width/2?-1:1);
+      }
+    };
+    root.onkeydown=e=>{
+      if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.altKey||e.metaKey||e.ctrlKey)return;
+      e.stopPropagation();e.preventDefault();turn(e.key==='ArrowRight'?1:-1);
+    };
+    paint();next.focus({preventScroll:true});
+  }
+  return {add,open};
+})();
+
+;
 /* farm-puppy-love.js */
 /* The shelf copy is a sprite. Once it's open, each leaf uses the untouched
    photograph and the same transcription that Terminal searches. */
 'use strict';
-window.FarmPuppyLove=(()=>{
-  const directory='US/NC/Wilmington/Susie and Mark/upstairs bookcase/Puppy Love/';
+(()=>{
   const pages=[
     [304546,'Hand-drawn cover',`Puppy Love
 By Jason & Susie Wilkes`],
@@ -7554,7 +7687,6 @@ And usually this is true.
 But when it comes to Mickey,
 Only Piper will do.`]
   ];
-  pages.forEach(([, ,text],i)=>FarmWorldText.register(directory+(i?'0'+i:'00-cover')+'.txt',text));
 
   function cover(c){
     const {rect:r,ellipse:e,poly}=FarmArt.brush(c.getContext('2d'));
@@ -7594,79 +7726,116 @@ Only Piper will do.`]
     pencil([[70,99],[82,99],[81,95],[78,93],[73,94],[70,98],[70,102],[74,105],[81,105]],green);
   }
 
-  function takeOut(){
-    const root=FarmPage.show('Upstairs bookcase',
-      '<button type="button" class="puppy-binding" aria-label="Open Puppy Love by Jason and Susie Wilkes">'+
-      '<canvas width="96" height="120" aria-hidden="true"></canvas>'+
-      '<span>Jason &amp; Susie Wilkes</span></button>',
-      [['Open Puppy Love',read,'read'],['Put it back',closeModal,'leave']],'puppy-cover');
-    cover(root.querySelector('canvas'));
-    root.querySelector('.puppy-binding').onclick=read;
+  FarmUpstairsBookcase.add({
+    title:'Puppy Love',slug:'puppy-love',byline:'Jason & Susie Wilkes',cover,
+    pages:pages.map(([number,alt,text])=>({file:number+'.webp',alt,text}))
+  });
+})();
+
+;
+/* farm-manila-folder.js */
+/* Append new photographs in filing order. Each entry supplies both the
+   reader and @world. Rotation is for display only, in clockwise degrees. */
+'use strict';
+(()=>{
+  const pages=[
+    {
+      "file": "304554.webp",
+      "title": "Writing Workshop",
+      "alt": "A manila folder decorated with handwritten writing prompts, an orange bicycle quote, a little pencil and rows of colored waves.",
+      "text": "Be in the right\nplace, at the right\ntime, doing the right\nthing\n\nsome punctuation marks are\n( ) · [ ] . , ! ? ’ ; : ”\n\nWriting Workshop\ninteresting sentences begin with\n…ly [?]     to…\n…ing     Prepositions\nin, on, over, at\nthrough, with\n\nLife is like\na 10 speed bicycle,\nmost of us have\ngears we never\nuse",
+      "rotation": 0
+    },
+    {
+      "file": "304556.webp",
+      "title": "Microwaved Bunny",
+      "alt": "The open folder holds a homemade Microwaved Bunny ad, a drawing of a soda can, cartoons and a stack of dog photographs.",
+      "text": "AS SEEN ON TV\nMicrowaved Bunny®\n\nInsructions\n1. Take whole\nbunny out of box\n2. remove innards\n3. Put in microwave\non high for…\n\nFwpthmp. [?]\n…lways\n…oca…\nCLASS…\nEXTRA POSTAGE REQUIRED\nUMBRO SOCCER",
+      "rotation": 0
+    },
+    {
+      "file": "304557.webp",
+      "title": "Tug-of-war",
+      "alt": "Hands lift a print of a boy playing tug-of-war with a small brown-and-white dog. A picture of two people seated outdoors with dogs lies underneath.",
+      "text": "UMBRO SOCCER\nAS SEEN ON TV\nInsructions\n1. Take whole\nbunny out of box\n2. remove innards\n3. Put in microwave\n…for…",
+      "rotation": 90
+    },
+    {
+      "file": "304558.webp",
+      "title": "An armful of puppy",
+      "alt": "The next print shows a boy holding a puppy against his cheek in a sunny yard. A cartoon rabbit peeks out beside the stack.",
+      "text": "…SEEN ON TV\nMicrowave…\nFw…",
+      "rotation": 0
+    },
+    {
+      "file": "304559.webp",
+      "title": "In the grass",
+      "alt": "A photograph of a brown-and-white puppy with a dark collar lying in the grass beside a pine cone, held over the folder.",
+      "text": "…ome punctuation…\n( ) · [ ]\n…ting W…\n…with\n…is…\na 10 speed…\nmost of us h…\ngears we nev…\nuse",
+      "rotation": 0
+    },
+    {
+      "file": "304560.webp",
+      "title": "School portrait",
+      "alt": "A smiling boy in a dark shirt with a red collar poses against a blue backdrop. A photograph of two dogs lies beneath the portrait.",
+      "text": "TH\n[illegible]\nGEAR\n…ght\n…ght\n…begin with\n…is…\na 10 speed…\nmost of us…\ngears we n…\nuse",
+      "rotation": 0
+    },
+    {
+      "file": "304561.webp",
+      "title": "Nose to nose",
+      "alt": "Two dogs touch noses in the upper photograph. In the lower one a boy drinks from a red can.",
+      "text": "…ight\n…right\n…he right\nLife is l…\na 10…\nmos…",
+      "rotation": 0
+    },
+    {
+      "file": "304562.webp",
+      "title": "Wednesday, December 17",
+      "alt": "A calendar leaf shows a girl kissing a boy on the cheek on a tree-lined path. He holds flowers behind his back.",
+      "text": "Wednesday\nA real friend is one who helps us to think our best thoughts,\ndo our noblest deeds, and be our finest selves.\nDecember 17",
+      "rotation": -90
+    }
+  ];
+
+  function cover(canvas){
+    const {rect:r}=FarmArt.brush(canvas.getContext('2d'));
+    const {box,line,text}=FarmPlacesArt.kit(canvas);
+    const ink='#58332d',gold='#d6944f',paper='#f5d292',cream='#fff0bc';
+    // Worn tab, three loose sheets and the folded edge of the folder.
+    box(2,2,40,16,'#cb8543',ink);
+    box(2,10,123,80,'#cb8543',ink);
+    r(3,3,38,6,'#e6aa60');
+    text(22,4,'PAPERS',ink);
+    for(let i=0;i<3;i++)box(7-i*2,8+i*3,120,79-i*2,cream,'#a1643f');
+    box(0,15,127,79,paper,ink,cream);
+    r(1,89,125,1,'#e2b472');r(1,90,125,1,cream);r(1,92,125,1,gold);
+    for(let i=0;i<85;i++)r(2+FarmArt.noise(i,8)%122,18+FarmArt.noise(i,5)%69,1,1,i%2?'#ecc27c':'#ffe7ad');
+    // The three hand-lettered panels, orange note and little pencil.
+    text(65,21,'BE IN THE',ink);text(65,28,'RIGHT PLACE',ink);
+    box(104,21,12,14,paper,'#c88d54');
+    text(25,35,'?  -  .  ?',ink);
+    box(5,44,44,21,'#ffe0a7','#96634c');
+    text(27,48,'WRITING','#654362');text(27,56,'WORKSHOP','#654362');
+    for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+      const x=7+i*20,y=69+j*9;
+      box(x,y,16,7,paper,'#849994');r(x+3,y+3,7+i*3,1,'#81958f');
+    }
+    box(55,39,67,29,'#c17643','#bd7845');
+    r(57,40,63,25,cream);
+    text(88,43,'LIFE IS LIKE','#bb5122');text(88,50,'A 10 SPEED','#cc6026');
+    text(83,57,'BICYCLE','#b95024');
+    line(103,62,114,56,ink,2);line(104,61,114,55,'#eab037',2);r(114,54,3,3,'#bf4132');
+    for(let x=55;x<123;x++){
+      const dy=Math.round(2*Math.sin((x-53)*.32));
+      for(const y of [71,77,83])r(x,y+dy,1,2,'#497344');
+    }
+    for(let x=61;x<123;x+=12)for(let y=69;y<87;y++)r(x+Math.round(2*Math.cos(y*.42)),y,1,1,'#627d8d');
   }
 
-  function read(){
-    const root=FarmPage.show('Puppy Love',
-      '<div class="puppy-leaf"><img draggable="false" alt=""><div class="puppy-words" hidden></div></div>'+
-      '<div class="puppy-controls">'+
-      '<button type="button" aria-label="Previous page">‹</button>'+
-      '<output aria-live="polite"></output>'+
-      '<button type="button" aria-label="Show transcription" aria-pressed="false">Aa</button>'+
-      '<button type="button" aria-label="Next page">›</button></div>',[],'puppy-reader');
-    const leaf=root.querySelector('.puppy-leaf'),img=leaf.querySelector('img'),words=leaf.lastElementChild;
-    const [prev,transcript,next]=root.querySelectorAll('button'),page=root.querySelector('output');
-    let current=0,start=null;
-    function paint(){
-      const [source,description,text]=pages[current];
-      img.alt=description+' '+text;
-      img.src='art/puppy-love-'+source+'.webp';
-      words.textContent=text;
-      page.textContent=current?'Page '+current+' / '+(pages.length-1):'Cover';
-      const active=document.activeElement;
-      prev.disabled=current===0;
-      next.disabled=current===pages.length-1;
-      if(active===prev&&prev.disabled)next.focus({preventScroll:true});
-      if(active===next&&next.disabled)prev.focus({preventScroll:true});
-    }
-    function turn(step){
-      if(!pages[current+step])return;
-      current+=step;
-      paint();
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-        const edge=step>0?'left center':'right center';
-        leaf.animate([
-          {transformOrigin:edge,transform:'perspective(900px) rotateY('+(step*-38)+'deg)',filter:'brightness(.72)'},
-          {transformOrigin:edge,transform:'none',filter:'brightness(1)'}
-        ],{duration:230,easing:'ease-out'});
-      }
-    }
-    prev.onclick=()=>turn(-1);next.onclick=()=>turn(1);
-    transcript.onclick=()=>{
-      img.hidden=!img.hidden;words.hidden=!img.hidden;
-      transcript.setAttribute('aria-pressed',String(img.hidden));
-      transcript.setAttribute('aria-label',img.hidden?'Show photograph':'Show transcription');
-    };
-    leaf.onpointerdown=e=>{
-      if(!e.isPrimary||e.button!==0)return;
-      start=e;leaf.setPointerCapture(e.pointerId);
-    };
-    leaf.onpointercancel=()=>{start=null;};
-    leaf.onpointerup=e=>{
-      if(start?.pointerId!==e.pointerId)return;
-      const dx=e.clientX-start.clientX,dy=e.clientY-start.clientY;
-      start=null;
-      if(Math.abs(dx)>Math.max(25,Math.abs(dy)))turn(dx<0?1:-1);
-      else if(Math.hypot(dx,dy)<8&&!img.hidden){
-        const box=leaf.getBoundingClientRect();
-        turn(e.clientX<box.left+box.width/2?-1:1);
-      }
-    };
-    root.onkeydown=e=>{
-      if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.altKey||e.metaKey||e.ctrlKey)return;
-      e.stopPropagation();e.preventDefault();turn(e.key==='ArrowRight'?1:-1);
-    };
-    paint();next.focus({preventScroll:true});
-  }
-  return {takeOut};
+  FarmUpstairsBookcase.add({
+    title:'Manila Folder',slug:'manila-folder',folder:true,cover,pages,
+    byline:pages.length+' photos · ~10% scanned'
+  });
 })();
 
 ;
@@ -10514,7 +10683,10 @@ window.FarmWilmington=(()=>{
       f([[318,183],[323,180],[322,179],[325,180],[325,182],[328,181],[326,184],[327,187],[322,186],[322,184],[318,185]],wood);
       r(322,182,1,1,ink);r(318,183,1,1,ink);
       r(329,172,1,5,linen);r(327,174,5,1,linen);
-      look('wilm-puppy-love',323,215,'Upstairs bookcase','Puppy Love',box(305,163,36,44));
+      // A tabbed folder on the shelf below the spiral binding.
+      frame(313,193,16,8,'#f3cf85');r(313,192,6,2,ink);r(314,193,4,1,gold);
+      r(321,195,6,2,'#d4692c');r(321,198,6,1,teal[1]);r(315,196,4,1,wood);
+      look('wilm-puppy-love',323,215,'Upstairs bookcase','Puppy Love and a manila folder',box(305,163,36,44));
       area('Jason & Mei’s room',8,0,172,156);
       paper(8,172,'#f6ce93','#dea672');windowAt(28,['#1d2537',baltic,'#435b83',blue]);
       picture(79,8);rug(32,64,95,66,violet);
@@ -34288,7 +34460,7 @@ window.FarmHearth=(()=>{
     else if(id==='third-window')supplies();
     else if(id==='dawn-sill'&&zone==='rabbit'&&FarmLife.household)window.FarmDawn?.sill?.();
     else if(id==='papers'&&get('collectWindow')&&materials.some(k=>things()[k]==='your pocket'))house(rug);
-    else if(id==='wilm-puppy-love'&&zone==='parents-up')FarmPuppyLove.takeOut();
+    else if(id==='wilm-puppy-love'&&zone==='parents-up')FarmUpstairsBookcase.open();
     else if(id==='library')open('library');
     else if(id.startsWith('desk-'))open('laptop');
     else if(id==='car'&&FarmLife.household){open('police',t);}
