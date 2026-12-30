@@ -18,8 +18,8 @@ import zipfile
 
 HERE = Path(__file__).parent
 ROOT = Path(os.environ['RUNNER_TEMP'])
-ORIGIN = 'https://yhwh-health.rskottap.workers.dev/'
-SOURCE = ORIGIN+'native/'
+ORIGIN = 'https://hlth.fit/'
+SOURCE = 'https://yhwh-health.rskottap.workers.dev/native/'
 HOSTS = ('https://thedynamiclinker.com', 'https://ld0.org')
 APK = '/yhwh/android/yhwh-journal.apk'
 IPA = '/yhwh/ios/yhwh-journal-unsigned.ipa'
