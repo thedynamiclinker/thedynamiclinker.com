@@ -1,12 +1,76 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { familyRelease } from "../ios-family.mjs";
 
 const prefix = "/yhwh/ios/family/";
 const invite = "0123456789abcdef".repeat(2);
 const bundle = `${invite}/ancestral/v1.2-3/app.ipa`;
 const request = (path, options) => new Request(new URL(path, "https://example.com"), options);
+
+const personal = "abc12345".repeat(4);
+const privateBase = `https://yhwh-health-ios.rskottap.workers.dev/${personal}/`;
+const build = { build: "19-r1", expires: "2099-01-01T00:00:00Z" };
+const installer = readFileSync(new URL("../site/yhwh/ios/family-install.js", import.meta.url), "utf8");
+
+async function openCOO(hash, { saved = new Map(), origin = "https://ld0.org", release = build } = {}) {
+  const location = new URL(origin + "/yhwh/ios/" + hash);
+  const elements = ["yhwh-journal", "ancestral"].map(app => ({
+    dataset: { app }, href: "todo/", addEventListener() {}, setAttribute() {},
+    removeAttribute(name) { delete this[name]; },
+  }));
+  const calls = [];
+  runInNewContext(installer, {
+    location, window: { addEventListener() {} },
+    history: { replaceState(_, __, path) { location.href = new URL(path, location); } },
+    localStorage: { getItem: k => saved.get(k), setItem: (k, v) => saved.set(k, v) },
+    document: {
+      getElementById: () => ({ scrollIntoView() {} }),
+      querySelectorAll: () => elements,
+      querySelector: query => query.startsWith(".family-install") ? elements[0] : {},
+    },
+    async fetch(url, options) {
+      calls.push({ url, options });
+      const item = url.startsWith(privateBase) ? release : { ...build, build: "55-r5" };
+      const apps = { "yhwh-journal": item, ancestral: build };
+      return { ok: !!item, json: async () => ({ apps }) };
+    },
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  return { hash: location.hash, calls, links: elements.map(e => decodeURIComponent(e.href || "")) };
+}
+
+test("a journal invite is scrubbed, remembered and isolated from the family catalog", async () => {
+  const saved = new Map([["ld0.coo.family", invite]]);
+  for (const fragment of ["#journal=" + personal, "#yhwh-journal"]) {
+    const { hash, calls, links } = await openCOO(fragment, { saved });
+    assert.ok(!hash.includes(personal));
+    assert.deepEqual(calls.map(c => c.url).sort(), [prefix + invite + "/releases.json", privateBase + "releases.json"]);
+    const { credentials, redirect, referrerPolicy, cache } = calls.find(c => c.url.startsWith(privateBase)).options;
+    assert.deepEqual([credentials, redirect, referrerPolicy, cache], ["omit", "error", "no-referrer", "no-store"]);
+    assert.equal(links[0], "itms-services://?action=download-manifest&url=" + privateBase + "yhwh-journal/19-r1/manifest.plist");
+    assert.ok(links[1].endsWith(prefix + invite + "/ancestral/19-r1/manifest.plist"));
+    assert.equal(saved.get("ld0.coo.family"), invite);
+  }
+});
+
+test("no public or shared install if the journal invite or signed release is unusable", async () => {
+  for (const [fragment, origin] of [["#journal=" + personal.toUpperCase()], ["#journal=" + personal + "/extra"],
+    ["#journal=" + personal, "https://thedynamiclinker.com"]]) {
+    const page = await openCOO(fragment, { origin });
+    assert.equal(page.hash, "");
+    assert.equal(page.calls.length, 0);
+    assert.equal(page.links[0], "");
+  }
+  const saved = new Map([["ld0.coo.family", invite]]);
+  assert.equal((await openCOO("", { saved })).links[0], "todo/");
+  for (const release of [null, { ...build, build: "19" }, { ...build, expires: "2020-01-01T00:00:00Z" }]) {
+    const { links } = await openCOO("#journal=" + personal, { saved, release });
+    assert.equal(links[0], "");
+    assert.ok(links[1].startsWith("itms-services:"));
+  }
+});
 
 const apps = [
   "tabulate",
