@@ -128,7 +128,7 @@ window.FarmPeople=(()=>{
   // Album-only records are deliberately separate from the college roster and
   // access/identity tables. The Faces directory does not grant player seats.
   const album={
-    gage:{first:'Gage',family:'Tillotson',born:19950901,school:'UNC Chapel Hill',portraitSex:'Male'},
+    gage:{first:'Gage',family:'Tillotson',born:19950901,school:'UNC Chapel Hill',portraitSex:'Male',status:'Single'},
     campbell:{first:'Campbell',family:'Tillotson',portraitSex:'Male'},
     nash:{first:'Nash',family:'Tillotson',partners:['taylor'],portraitSex:'Male'},
     taylor:{first:'Taylor',partners:['nash']},
@@ -136,7 +136,24 @@ window.FarmPeople=(()=>{
     satish:{first:'Satish',portraitSex:'Male'},
     roopa:{first:'Roopa'},
     'mei-father':{first:'梅松林',portraitSex:'Male'},
-    'mei-mother':{first:'钟立民'}
+    'mei-mother':{first:'钟立民'},
+    'joel-thurston':{first:'Joel',family:'Thurston',birthday:[8,16],school:'UC Santa Barbara',work:['University of Placeholder'],portraitSex:'Male',portraitLook:{hair:2,hairColor:'#3b352e',facial:1,glasses:2,expression:1,skin:'#eac2a1'}},
+    'yoni-nazarathy':{first:'Yoni',family:'Nazarathy',born:19740222,spouse:'Miriam Redding',highSchool:'Gunn High School',work:['One on Epsilon'],portraitSex:'Male',portraitLook:{hair:2,hairColor:'#594035',faceShape:5,expression:2}},
+    'joseph-ledoux':{first:'Joseph',family:'LeDoux',birthday:[12,7],education:[['Eunice High School',1967]],work:['The Amygdaloids & So We Are'],site:'amygdaloids.com',portraitMissing:true},
+    'leslie-zebrasky':{first:'Leslie',family:'Zebrasky',born:19860531,school:'Appalachian State University',work:['UnitedHealthOne / UnitedHealth Group'],portraitLook:{hair:8,hairColor:'#503b30',eyes:'#557774',faceShape:2,expression:0,skin:'#efc6ab'}},
+    'mick-schubert':{first:'Mick',family:'Schubert',birthday:[1,30],work:['Science writing and editing'],portraitMissing:true},
+    'amy-silvers':{first:'Amy',family:'Steinkraus Silvers',born:19861220,status:'Married',portraitMissing:true},
+    'jenni-meyer':{first:'Jenni',family:'Meyer',birthday:[1,23],school:'Appalachian State University',languages:['Spanish','English'],portraitLook:{hair:20,hairColor:'#ac8250',faceShape:2,eyes:'#57748b',expression:2,shirtColor:'#3e5eae'}},
+    'lauren-kinsley':{first:'Lauren N.',family:'Kinsley',birthday:[11,23],school:'UC Santa Barbara',work:['Digital creator','Columbia Business School'],portraitLook:{hair:8,hairColor:'#292330',faceShape:5,shirtColor:'#eee7de',expression:2}},
+    'monique-sullivan':{first:'Monique',family:'Sullivan',site:'canadianpenpal.wordpress.com',portraitLook:{hair:8,hairColor:'#724b36',hat:3,hatColor:'#b94645',expression:0,shirtColor:'#45694b'}},
+    'chris-topher':{first:'Chris',family:'Topher',birthday:[5,1],portraitSex:'Male',portraitLook:{hair:2,hairColor:'#634a38',faceShape:2,facial:1,expression:0}},
+    'michael-snyder':{first:'Michael Richard',family:'Snyder',birthday:[6,14],spouse:'Naomi Littlewood',portraitSex:'Male',portraitLook:{hair:0,facial:13,hairColor:'#a2a09c',faceShape:3,expression:3,shirtColor:'#343846'}},
+    'yury-kiselev':{first:'Yury',family:'Kiselev',birthday:[10,28],school:'UC San Diego',work:['Digital creator','UC San Diego'],portraitSex:'Male',portraitLook:{hair:3,hairColor:'#866a50',eyes:'#687a91',faceShape:2,expression:0,shirtColor:'#476785'}},
+    'cleo-german':{first:'Cleo',family:'German',birthday:[12,7],spouse:'GoGo Divine',portraitLook:{hair:7,hairColor:'#2b2427',faceShape:5,eyeShape:2,expression:3,shirtColor:'#303033'}},
+    'jeff-canady':{first:'Jeff',family:'Canady',spouse:'Mary Wideburg Canady',relatives:['Sheila Canady Wilkes'],portraitSex:'Male',portraitLook:{hair:1,hairColor:'#97866f',faceShape:3,expression:0,visualAge:60}},
+    'breezy-meyer':{first:'Breezy',family:'Meyer',born:19951026,work:['Step By Step Montessori Schools'],languages:['English'],portraitLook:{hair:20,hairColor:'#cfbd87',faceShape:2,expression:0,skin:'#f5d3b6',eyes:'#83977d'}},
+    'jeffery-camalick':{first:'Jeffery',family:'Camalick',birthday:[10,24],status:'Engaged to Meghan Behring',school:'Regis University',work:['Inner Exodus Meditation and Coaching'],portraitSex:'Male',portraitLook:{hair:2,hairColor:'#68574b',hat:2,hatColor:'#575b4d',facial:1,expression:0}}
+
   };
   const profile=id=>profiles[id]||album[id];
   const facesIds=Object.freeze([...Object.keys(profiles),...Object.keys(album)]);
@@ -208614,7 +208631,24 @@ window.FarmAlbumPortraits=(()=>{
     ]}
   };
   const cache=new Map();
+  // Current portrait references: Helen's straight short silver hair, Beth's
+  // ash-blonde hair and round readers, Abbey's long side-parted waves and
+  // relaxed smiling expression. Jim's small reference leaves finer details
+  // intentionally provisional.
+  const looks={
+    helen:{sex:'Female',visualAge:90,hair:3,hairColor:'#ddd9d1',faceShape:3,eyeShape:7,brows:5,noseShape:5,expression:3,glasses:0,shirt:11,shirtColor:'#8870a2',skin:'#e1b095'},
+    beth:{sex:'Female',visualAge:70,hair:3,hairColor:'#b9ab8c',faceShape:2,eyeShape:10,brows:4,expression:0,glasses:1,glassesColor:'#6b5b49',shirt:11,shirtColor:'#739287',skin:'#eac1a6'},
+    abbey:{sex:'Female',visualAge:40,hair:9,hairColor:'#b99a72',faceShape:2,eyeShape:9,brows:4,noseShape:2,expression:0,glasses:0,shirt:12,shirtColor:'#354452',skin:'#edc0a2',background:'#a1ada3'},
+    jim:{sex:'Male',visualAge:81,hair:2,hairColor:'#d7d5cd',faceShape:5,eyeShape:7,noseShape:5,brows:4,expression:2,glasses:0,shirt:5,shirtColor:'#26343d',skin:'#d9b19a'}
+  };
   function image(id){
+    if(Object.hasOwn(looks,id)){
+      if(!cache.has(id)){
+        const look=looks[id];cache.set(id,AvatarMaker.image({...AvatarMaker.preset(5,look.sex),
+          hat:0,facial:0,detail:0,background:'#a9bbb7',...look},'portrait'));
+      }
+      return cache.get(id);
+    }
     if(!Object.hasOwn(prints,id))return null;
     if(!cache.has(id)){
       const {colors,rows}=prints[id];
@@ -208673,7 +208707,12 @@ window.FarmFaces=(()=>{
       parents(a).some(p=>parents(b).includes(p))||
       parents(a).some(p=>parents(p).includes(b))||parents(b).some(p=>parents(p).includes(a));
     const order=list=>list.sort((a,b)=>label(a).localeCompare(label(b)));
-    const second=order(ids.filter(id=>!first.includes(id)&&first.some(a=>direct(a,id))));
+    // Recurring story figures take the second page alongside close family.
+    // New album-only acquaintances stay tertiary unless an explicit relationship
+    // or a central role establishes otherwise.
+    const recurring=new Set(['jarrod','judy','mandi','sarah','jing','kite','gpt','yhwh',
+      'mullis','pearson','katharine','rob','samia','eileen','stephen','jeff-canady']);
+    const second=order(ids.filter(id=>!first.includes(id)&&(recurring.has(id)||first.some(a=>direct(a,id)))));
     const third=order([...ids.filter(id=>!first.includes(id)&&!second.includes(id)),archive]);
     return [first,second,third];
   }
@@ -208709,6 +208748,18 @@ window.FarmFaces=(()=>{
     }
     function picture(id){
       if(id===archive)return null;
+      const p0=profile(id);
+      if(p0.portraitMissing){
+        const c=document.createElement('canvas');c.width=c.height=48;
+        const d=c.getContext('2d');d.fillStyle='#dbe5ed';d.fillRect(0,0,48,48);
+        d.fillStyle='#91a4b2';d.beginPath();d.arc(24,16,8,0,Math.PI*2);d.fill();
+        d.beginPath();d.ellipse(24,38,15,11,0,0,Math.PI*2);d.fill();return c.toDataURL();
+      }
+      if(p0.portraitLook){
+        const sex=p0.portraitSex||'Female',look={...AvatarMaker.preset(5,sex),hat:0,glasses:0,
+          background:'#b0c1c6',...p0.portraitLook};
+        return AvatarMaker.image(look,'portrait');
+      }
       const album=FarmAlbumPortraits.image(id);
       if(album)return album;
       if(id==='gpt'){
@@ -208848,7 +208899,7 @@ window.FarmFaces=(()=>{
       shell.innerHTML='<nav><button type="button" data-faces-back>‹ Back</button>'+
         '<button type="button" data-faces-all>All faces</button></nav>'+
         '<article data-profile="'+escAttr(id)+'"><div class="faces-banner"><canvas width="174" height="54" aria-hidden="true"></canvas>'+
-        image(id)+'<h3>'+esc(short(p))+'</h3>'+(p.native?'<div lang="zh">'+esc(p.native)+'</div>':'')+
+        image(id)+'<h3>'+esc(label(id))+'</h3>'+(p.native?'<div lang="zh">'+esc(p.native)+'</div>':'')+
         '</div>'+facts(id)+'</article>';
       const profilePage=shell.querySelector('article');
       if(id===archive)FarmSunrise.mount(shell,profilePage);
