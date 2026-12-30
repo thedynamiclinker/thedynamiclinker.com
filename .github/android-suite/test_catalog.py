@@ -75,3 +75,27 @@ class CatalogTest(unittest.TestCase):
                             catalog.verify(app, digest, None, Path(tmp))
                     else:
                         self.assertEqual(catalog.verify(app, digest, None, Path(tmp))['versionCode'], code)
+
+
+class CEOCheckpoints(unittest.TestCase):
+    def test_only_historical_apks_have_versioned_links(self):
+        import checkpoints
+        records = [[191, '0.149.0', '1'*64, 'Escaped <script>'],
+                   [192, '0.150.0', '2'*64, 'Next song']]
+        page = checkpoints.render(records, catalog.escape)
+        self.assertLess(page.index('0.150.0'),page.index('0.149.0'))
+        self.assertIn('Escaped &lt;script&gt;',page)
+        self.assertEqual(page.count('download='),2)
+        self.assertNotIn('ancestral.apk',page)
+        self.assertIn('ancestral-0.149.0.apk',page)
+        with self.assertRaises(ValueError):
+            checkpoints.filename('../foo.apk')
+
+    def test_existing_release_is_immutable(self):
+        import checkpoints
+        row = dict(versionCode=191,versionName='0.149.0',sha256='a'*64)
+        prior=[[191, '0.149.0', 'a'*64, 'First']]
+        checkpoints.append(None,None,None,row,prior)
+        self.assertEqual(len(prior),1)
+        with self.assertRaises(ValueError):
+            checkpoints.append(None,None,None,dict(row,sha256='b'*64),prior)

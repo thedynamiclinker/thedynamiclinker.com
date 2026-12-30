@@ -35,6 +35,19 @@
     .apk small { display: block; text-wrap: balance; margin-top: .25rem; color: var(--root-muted); font: 400 .875rem/1.4 var(--root-sans, sans-serif); }
     .apk span { white-space: nowrap; margin-inline-start: auto; font: 600 .95rem var(--root-mono); color: var(--root-accent); }
     .apk:hover span, .apk:focus-visible span { text-decoration: underline; }
+    #ancestral { scroll-margin-top: 6rem; }
+    .checkpoints { padding: 0 0 1.5rem; }
+    .checkpoints h2 { margin: .25rem 0 .65rem; font: 650 1rem var(--root-sans,sans-serif); }
+    .checkpoints ol { list-style: none; margin: 0; padding: 0; }
+    .checkpoints li > :is(a, div) { display: grid; align-items: start; grid-template-columns: 2.25rem 1fr auto; gap: .75rem; color: inherit; text-decoration: none; border-top: 1px solid var(--root-rule); padding: .95rem 0; }
+    .checkpoints img { width: 2.25rem; height: 2.25rem; border-radius: 22%; }
+    .checkpoints b, .checkpoints span { font: 650 .95rem/1.4 var(--root-mono, monospace); }
+    .checkpoints p { margin: .2rem 0 0; font: 400 .95rem/1.4 var(--root-sans,sans-serif); text-align: left; }
+    .checkpoints span { white-space: nowrap; color: var(--root-accent); }
+    .checkpoints a:hover span, .checkpoints a:focus-visible span { text-decoration: underline; }
+    .checkpoints details { margin-top:.65rem; }
+    .checkpoints summary { cursor: pointer; font-size: .93rem; padding: .75rem 0; }
+    .checkpoints:has(ol:empty) { display: none; }
   </style>
 </head>
 <body>
@@ -126,11 +139,16 @@
         <strong>Optimal<!-- release --><small>Uploaded <time>…</time></small></strong>
         <span>↓ APK</span>
       </a>
-      <a class="apk" href="/yhwh/android/ancestral.apk" download="ancestral.apk">
+      <a class="apk" id="ancestral" href="/yhwh/android/ancestral.apk" download="ancestral.apk">
         <img src="/yhwh/icons/android-ancestral.png?v=0632c54ae34e" width="64" height="64" alt="">
         <strong>Ancestral<!-- release --><small>Uploaded <time>…</time></small></strong>
         <span>↓ APK</span>
       </a>
+      <section class="checkpoints" aria-labelledby="ancestral-history">
+        <h2 id="ancestral-history">Ancestral checkpoints</h2>
+        <ol><!-- ancestral-checkpoints --></ol>
+        <p>Android may block older builds. Keep your saved game by leaving the installed app in place.</p>
+      </section>
       <a class="apk" id="tabulate" href="/yhwh/android/tabulate.apk" download="tabulate.apk">
         <img src="/yhwh/icons/android-tabulate.png?v=d9a698bc04ea" width="64" height="64" alt="">
         <strong>Tabulate<small>Record and edit music, splice takes, layer tracks and follow the score. Try ten guided lessons.</small><!-- release --><small>Uploaded <time>…</time></small></strong>

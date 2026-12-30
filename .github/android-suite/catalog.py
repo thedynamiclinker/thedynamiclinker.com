@@ -192,7 +192,20 @@ def main(attempt=0):
         if sys.argv[1] == 'check':
             print(json.dumps(desired, indent=2))
             return
-        if prior == {r['packageName']: r for r in rows} and '--redeploy' not in sys.argv:
+        # Checkpoint APKs never participate in Update All. Only the single
+        # verified Ancestral package can be copied to an immutable CEO link.
+        log = runpy.run_path(str(HERE/'checkpoints.py'))
+        base = HOSTS[1]+PAGE
+        records = log['history'](get, base)
+        count = len(records)
+        current = next(r for r in rows if r['packageName']==CONFIG['ancestral']['package'])
+        try:
+            log['append'](get, stage, base, current, records)
+        except Exception as exc:
+            # A failed archive must not delay ordinary app updates. The
+            # next refresh will try again before taking the unchanged path.
+            print('::warning::Ancestral archive pending:', type(exc).__name__, str(exc)[:160])
+        if len(records)==count and prior == {r['packageName']: r for r in rows} and '--redeploy' not in sys.argv:
             print(f'Index already describes all {len(rows)} live packages.')
             log_versions(rows)
             return
@@ -201,6 +214,9 @@ def main(attempt=0):
         cloud = next(row for row in rows if row['packageName'] == CONFIG['cloud']['package'])
         if cloud['versionCode'] < 113:
             page = re.sub(r'<!-- suite-setup -->.*?<!-- /suite-setup -->', '', page, flags=re.S)
+        history = log['render'](records, escape)
+        page = page.replace('<!-- ancestral-checkpoints -->', history)
+        (stage/'checkpoints.json').write_text(json.dumps(records, ensure_ascii=False))
         (stage/'index.html').write_text(page)
         shutil.copyfile(HERE/'catalog.mjs', stage/'catalog.mjs')
         (stage/'wrangler.json').write_text(json.dumps({
@@ -219,6 +235,9 @@ def main(attempt=0):
                     with get(host+PAGE+'updates.json') as response:
                         if 'no-store' not in response.headers['Cache-Control'] or json.load(response) != desired:
                             raise ValueError('Index mismatch on '+host)
+                    with get(host+PAGE+'checkpoints.json') as response:
+                        if json.load(response)!=records:
+                            raise ValueError('CEO archive mismatch on '+host)
                     with get(host+PAGE) as response:
                         content = response.read().decode()
                         if 'YHWH for Android' not in content or ('scheme=yhwh-cloud-updates;' in content) != ('scheme=yhwh-cloud-updates;' in page):
