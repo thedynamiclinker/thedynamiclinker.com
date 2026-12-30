@@ -9324,10 +9324,10 @@ window.FarmWilmingtonGarden=a=>{
           line(u-1,v-k-1,u+d*4,v-k-5,k%3?lime:'#e0d963',2);
         }
       }
-      block('raised-bed',x,41,40,18);front(x,59,40,17);
+      block('raised-bed',x,41,40,18);front(x,59,40,x===510?7:17);
     }
     block('barrel',550,39,15,8);
-    look('wilm-garden',580,71,'Raised beds','One bed is down to bare soil. The other one has gone a little wild.',box(509,24,100,36));
+    look('wilm-garden',580,71,'Raised beds','Good thing we put the mint in its own box.',box(566,24,43,36));
   }
   function shed(){
     e(672,86,43,7,shade);
@@ -12408,6 +12408,10 @@ window.FarmWays=(()=>{
   }
   function back(root){
     if(root.dataset.kind==='six'&&window.FarmSixQuest?.back())return true;
+    if(root.dataset.kind==='life-paris-study'){
+      const frame=root.querySelector('[data-choice=frame]');
+      if(frame){frame.click();return true;}
+    }
     const trails=Array.from(root.querySelectorAll('.way-trail:not([hidden])'));
     const box=trails.find(t=>t.parentElement.contains(document.activeElement))||trails.at(-1);
     return !!box&&!!menus.get(box.parentElement)?.up();
@@ -36373,6 +36377,75 @@ window.FarmParisPortrait=(()=>{
     if(blue.naturalWidth)render();
     else blue.addEventListener('load',render,{once:true});
   }
+  function viewer(image){
+    return '<div class="eric-viewer"><div class="eric-study" tabindex="0" aria-label="Drag to explore">'+image+'</div>'+
+      '<div class="eric-zoom"><button type="button" aria-label="Zoom out">−</button>'+
+      '<button type="button" aria-label="Fit painting">Fit</button>'+
+      '<button type="button" aria-label="Zoom in">+</button></div></div>';
+  }
+  function controls(root,x=.5,y=.5,closeUp=false){
+    const view=root.querySelector('.eric-study'),img=view.querySelector('img');
+    const [out,fit,plus]=root.querySelectorAll('.eric-zoom button');
+    const pointers=new Map();
+    let scale=1;
+    function zoom(factor){
+      scale=Math.max(1,Math.min(6,factor));
+      img.style.setProperty('--zoom',scale);
+      out.disabled=scale===1;plus.disabled=scale===6;
+    }
+    // Keep the point under the fingers (or the centre of the view) fixed.
+    function move(factor,from,to=from){
+      const r=img.getBoundingClientRect();
+      const u=(from.x-r.left)/r.width,v=(from.y-r.top)/r.height;
+      if(factor!==scale)zoom(factor);
+      const q=img.getBoundingClientRect();
+      view.scrollLeft+=q.left+u*q.width-to.x;
+      view.scrollTop+=q.top+v*q.height-to.y;
+    }
+    function centre(factor){
+      const r=view.getBoundingClientRect();
+      move(factor,{x:r.left+r.width/2,y:r.top+r.height/2});
+    }
+    out.onclick=()=>centre(scale/1.5);
+    fit.onclick=()=>zoom(1);
+    plus.onclick=()=>centre(scale*1.5);
+    function gesture(){
+      const [a,b=a]=pointers.values();
+      return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,
+        span:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
+    }
+    view.onpointerdown=e=>{
+      if(e.button!==0)return;
+      view.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId,e);
+    };
+    view.onpointermove=e=>{
+      if(!pointers.has(e.pointerId))return;
+      const a=gesture();
+      pointers.set(e.pointerId,e);
+      const b=gesture();
+      move(a.span?scale*b.span/a.span:scale,a,b);
+    };
+    view.onlostpointercapture=e=>pointers.delete(e.pointerId);
+    zoom(closeUp?2*Math.max(view.clientWidth,view.clientHeight)/Math.min(view.clientWidth,view.clientHeight):1);
+    view.scrollLeft=x*view.scrollWidth-view.clientWidth/2;
+    view.scrollTop=y*view.scrollHeight-view.clientHeight/2;
+  }
+  // Keep the live quest mounted underneath. FarmPage.show would replace it.
+  function inspect(root,dismiss){
+    const panel=document.createElement('section'),[title,alt]=captions[0];
+    panel.className='eric-inspect';
+    panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',title);
+    panel.innerHTML='<div class="eric-bar"><h3>'+esc(title)+'</h3><button type="button">Back</button></div>'+
+      viewer('<img alt="'+escAttr(alt)+'" src="'+blue.getAttribute('src')+'">');
+    const siblings=[...root.children].filter(el=>!el.inert);
+    for(const el of siblings)el.inert=true;
+    root.append(panel);
+    controls(panel);
+    const back=panel.querySelector('.eric-bar button');
+    back.onclick=dismiss;back.focus({preventScroll:true});
+    return ()=>{panel.remove();for(const el of siblings)el.inert=false;};
+  }
   function show(index=0,detail=-1){
     const zoom=detail>=0;
     const [title,description]=zoom?panels[detail]:captions[index];
@@ -36396,21 +36469,11 @@ window.FarmParisPortrait=(()=>{
       const img=lens.querySelector('img'),r=img.getBoundingClientRect();
       const x=e.detail?(e.clientX-r.left)/r.width:.5,y=e.detail?(e.clientY-r.top)/r.height:.5;
       // Take the frame off and centre the close-up on the spot the player touched.
-      const close=FarmPage.show(title,'<div class="eric-study" tabindex="0" aria-label="Drag to explore">'+
-        img.outerHTML+'</div>',[['Back to the frame',()=>show(index,detail),'frame']],'paris-study');
-      const view=close.querySelector('.eric-study');
-      view.scrollLeft=x*view.scrollWidth-view.clientWidth/2;
-      view.scrollTop=y*view.scrollHeight-view.clientHeight/2;
-      view.onpointerdown=ev=>{
-        if(ev.pointerType!=='mouse'||ev.button!==0)return;
-        ev.preventDefault();view.setPointerCapture(ev.pointerId);
-        const u=view.scrollLeft+ev.clientX,v=view.scrollTop+ev.clientY;
-        view.onpointermove=move=>{view.scrollLeft=u-move.clientX;view.scrollTop=v-move.clientY;};
-      };
-      view.onlostpointercapture=()=>{view.onpointermove=null;};
+      const close=FarmPage.show(title,viewer(img.outerHTML),[['Back to the frame',()=>show(index,detail),'frame']],'paris-study');
+      controls(close,x,y,true);
     };
   }
-  return {paint,show};
+  return {paint,show,inspect};
 })();
 
 ;
@@ -37660,12 +37723,13 @@ window.FarmSixPlaces=(()=>{
     r(10,top+1,w-20,6,shadow);r(10,top+7,4,h-top-16,shadow);
     for(const x of down?[30,139,221]:[143,w-92])windowLight(a,x,17,42,35);
   }
+  const portrait={x:246,y:99,size:38};
   function bedroom(a){
     const {r,e,box,line,block,move}=a;
     home(a,false);tv(a,83,77);
     // White sock wedged into the top cartridge slot.
     r(72,58,6,8,cream);r(68,63,9,4,cream);r(73,59,4,1,red);
-    // Shelf of old games and the family's little still life in blue.
+    // Shelf of old games.
     box(202,13,83,62,wood,ink,gold);
     for(let j=0;j<3;j++){
       const y=16+j*19;
@@ -37676,10 +37740,6 @@ window.FarmSixPlaces=(()=>{
       }
     }
     block(202,55,83,20);
-    box(14,12,36,34,honey,ink,gold);box(17,15,30,28,blue,wood);
-    e(31,27,9,8,honey);e(31,25,9,7,gold);
-    for(const x of [27,34])r(x,22,2,3,ink);
-    r(27,29,9,1,umber);r(23,33,18,9,navy);
     // Cord to a controller on the floor.
     line(77,72,70,84,ink);line(70,84,99,84,ink);line(99,84,111,94,ink);
     box(105,91,18,7,silver,ink);r(109,93,3,1,ink);r(110,92,1,3,ink);r(118,93,2,2,red);
@@ -37687,6 +37747,14 @@ window.FarmSixPlaces=(()=>{
     for(let i=0;i<3;i++){
       const x=182+i*23;
       line(x-11,165,x,154,steel);line(x,154,x+11,165,steel);line(x-11,165,x,176,steel);line(x,176,x+11,165,steel);
+    }
+    // Prop the framed painting beside the rug, in view even on a short screen.
+    if(window.FarmParisPortrait){
+      const {x,y,size}=portrait;
+      r(x-2,y+size+7,size+5,3,shadow);
+      for(const u of [x+2,x+size-6])box(u,y+size,4,9,wood,ink);
+      box(x-1,y+size,size+3,4,oak,ink,honey);
+      FarmParisPortrait.paint(a.d,x,y,size,size);
     }
     // An amplifier, instrument and open case.
     speakers(a,28,143);speakers(a,45,143);flightCase(a,30,211,56);
@@ -38734,7 +38802,7 @@ window.FarmSixPlaces=(()=>{
     }
     d.restore();
   }
-  return {get,arena,wings};
+  return {get,arena,wings,portrait};
 })();
 
 ;
@@ -48501,7 +48569,30 @@ window.FarmSixQuest=(()=>{
       score=FarmSixMusic.attach(root),fx=FarmSixMusic.effect,roomCast=FarmSixRoomCast.create(),story=FarmSixStory.scenes;
     // One lens from the first line to the last fight. The original 352 × 216
     // action frame sits inside the view. Expose more world on tall screens.
-    let pad=0,side=0,admin=null;
+    let pad=0,side=0,admin=null,inspection=null;
+    const portrait=document.createElement('button');
+    portrait.className='eric-target';portrait.type='button';portrait.hidden=true;
+    portrait.setAttribute('aria-label','Look closer at Flat Eric in Blue');
+    canvas.after(portrait);
+    portrait.onclick=()=>{
+      if(inspection||admin||!playlist.hidden||portrait.hidden)return;
+      inspection=FarmParisPortrait.inspect(root,dismissPortrait);
+    };
+    function dismissPortrait(){
+      inspection();inspection=null;portrait.focus({preventScroll:true});
+    }
+    function showPortrait(){
+      return window.FarmParisPortrait&&!field&&!call&&['room','costume','sandwich','nap'].includes(scene);
+    }
+    function positionPortrait(){
+      const view=canvas.width+':'+canvas.height+':'+side+':'+scene+':'+family;
+      if(!portrait.hidden&&portrait.dataset.view===view)return;
+      portrait.dataset.view=view;portrait.hidden=false;
+      const {x,y,size}=FarmSixPlaces.portrait;
+      const {a,e,f}=d.getTransform();
+      const left=(e+x*a)*100/canvas.width+'%',top=(f+y*a)*100/canvas.height+'%';
+      Object.assign(portrait.style,{left,top,width:size*a*100/canvas.width+'%',height:size*a*100/canvas.height+'%'});
+    }
     const controlsAPI={
       ready:()=>!!field&&(root.dataset.six==='field'||root.hasAttribute('data-deck'))&&playlist.hidden&&!admin&&modal.open&&root.isConnected,
       press:id=>field.press(id),
@@ -48574,12 +48665,18 @@ window.FarmSixQuest=(()=>{
     function leave(){close();closeModal();}
     active={close,back(){
       if(!connected())return false;
-      if(admin)hideAdmin();
+      if(inspection)dismissPortrait();
+      else if(admin)hideAdmin();
       else if(!playlist.hidden)music();
       else if(!field?.input('back'))return false;
       return true;
     }};
     function key(e){
+      if(inspection){
+        if(e.key==='Escape'){e.stopPropagation();e.preventDefault();dismissPortrait();}
+        return;
+      }
+      if(e.target===portrait&&(e.key==='Enter'||e.key===' '))return;
       if(controlsAPI.ready()&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
         const action=({x:'homes',y:'telephone',b:'cancel'})[e.key.toLowerCase()];
         if(action){e.preventDefault();e.stopPropagation();if(!e.repeat)field.press(action);return;}
@@ -48626,7 +48723,7 @@ window.FarmSixQuest=(()=>{
     document.addEventListener('keydown',key,true);document.addEventListener('keyup',up,true);
     window.addEventListener('blur',blur);window.addEventListener('pagehide',close);
     root.addEventListener('pointerdown',()=>score.unlock(),true);
-    canvas.onclick=e=>{if(!playlist.hidden)return;if(admin)return;if(next)next();else field?.tap(e);};
+    canvas.onclick=e=>{if(!playlist.hidden||admin||inspection)return;if(next)next();else field?.tap(e);};
     function hideAdmin(){
       admin?.remove();admin=null;
       root.querySelector('[aria-label="Replay a scene"]').focus({preventScroll:true});
@@ -48771,7 +48868,9 @@ window.FarmSixQuest=(()=>{
       const cx=scene==='sandwich'?190:scene==='tear'?180:168;
       d.translate(176-cx*2,Math.min(108-(family?132:116)*2,48-pad));
       d.scale(2,2);
-      d.save();d.translate(-32,-24);FarmSixPlaces.get(0).draw(d,t,0);d.restore();
+      d.save();d.translate(-32,-24);FarmSixPlaces.get(0).draw(d,t,0);
+      if(showPortrait())positionPortrait();
+      d.restore();
       const r=t-stageAt;
       function person(id,x,y,face,enter=0){
         const dy=enter&&(scene==='room'||id==='cindy')?Math.max(0,1-(r-enter)*(id==='cindy'?2.1:1.1))*95:0;
@@ -48835,7 +48934,9 @@ window.FarmSixQuest=(()=>{
     }
     function tick(ms){
       if(!connected())return close();
-      const dt=Math.max(0,Math.min(.05,(ms-last)/1000));last=ms;now+=dt;
+      const dt=Math.max(0,Math.min(.05,(ms-last)/1000));last=ms;
+      if(inspection){if(waiting)waiting.last=ms;frame=requestAnimationFrame(tick);return;}
+      now+=dt;
       if(beat&&!admin&&playlist.hidden&&(beat.remaining-=dt)<=0)beat.speak();
       if(waiting&&playlist.hidden&&!admin){
         waiting.elapsed+=Math.max(0,(ms-waiting.last)/1000);
@@ -48843,6 +48944,7 @@ window.FarmSixQuest=(()=>{
       }
       if(waiting)waiting.last=ms;
       d.imageSmoothingEnabled=false;
+      if(!portrait.hidden&&!showPortrait())portrait.hidden=true;
       if(field)field.draw(now,dt,playlist.hidden&&!admin,speaker,now-lineAt);else opening(now);
       frame=requestAnimationFrame(tick);
     }
@@ -153888,7 +153990,7 @@ window.FarmGame=(()=>{
   let zoom=1,fit=1,zoomTimer;
   let currentHouse=null,bounds,blocks=[],solidColumns=new Map(),residentsByWing=[],returnSpot=null,selected=null;
 
-  let map=null,area=null,time=null,nextTime=0,sitting=null,yardMap=null;
+  let map=null,area=null,time=null,nextTime=0,sitting=null,yardMap=null,garden=null;
   function element(tag,cls,text){
     const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;
   }
@@ -154768,7 +154870,11 @@ window.FarmGame=(()=>{
     if(live)approach(live,live);
   }
   function refreshYard(){
-    if(!playing||scene!=='outside'||model.visiting)return;
+    if(!playing||model.visiting)return;
+    if(scene!=='outside'){
+      if(garden){garden.refresh();updateNear();updateHud();paint();}
+      return;
+    }
     // A sprout or returning grass shouldn't cancel a walk in progress.
     const path=destination,focus=selected;
     rebuild();
@@ -154888,6 +154994,7 @@ window.FarmGame=(()=>{
         (residentsByWing[wing] ||= []).push(a);
       });
     }
+    garden=!model.visiting&&window.FarmYardMap?.garden(area||scene,addBlock);
     FarmWalkies.place({area:area||'outside',model,time,actors,makeActor,passable,previous});
     placePlayer();
     route=[];destination=null;player.walking=false;player.stride=0;moving=false;
@@ -155287,6 +155394,7 @@ window.FarmGame=(()=>{
   function targets(){
     const people=visibleActors();
     const list=scene==='outside'?[...people,...doors,...signs,townGate,FarmTowns.gate,...(yardMap?.targets||[])]:map?[...people,...map.targets]:[...people,phone,exitPoint].filter(Boolean);
+    if(garden)list.push(...garden.targets);
     if(seedBags.length){
       seedBags=seedBags.filter(b=>b.place===sharedPlace()&&b.house===houseId&&b.day===sharedDay());
       for(const b of seedBags)if(clock>=b.lands)list.push(b);
@@ -155324,15 +155432,34 @@ window.FarmGame=(()=>{
     if(model.visiting)return cycleTarget(step);
     if(!FarmHands.busy){clearInput();FarmYard.cycle(step);}
   }
-  function swing(hit){
+  function swing(hit,quick=false){
     if(FarmHands.busy)return;
     clearInput();
     const k=FarmYard.selected;
     if(hit)player.face=facing(hit.x-player.x,hit.y-player.y);
-    const source=yardMap;
+    const source=yardMap||map;
     FarmHands.start(k,player,clock,hit,()=>{
-      if(hit&&yardMap===source&&FarmYard.selected===k&&reachable(player,hit))return FarmYard.use(hit);
+      if(hit&&(yardMap||map)===source&&FarmYard.selected===k&&reachable(player,hit))return FarmYard.use(hit,quick);
     });
+  }
+  function toolTarget(k){
+    const [vx,vy]=directions[player.face]||[0,1];
+    let hit,best=Infinity;
+    for(const t of targets()){
+      const dx=t.x-player.x,dy=t.y-player.y;
+      if(k==='card'){
+        if(!(t.kind==='person'&&!t.species)&&!t.cardPerson)continue;
+      }else{
+        if(t.kind!=='yard'||dx*dx+dy*dy>14*14||dx*vx+dy*vy< -2)continue;
+        if(FarmYard.needs(t)!==k)continue;
+      }
+      if(!reachable(player,t))continue;
+      // A nearby refill mustn't steal a pour aimed at a dry seedling.
+      const penalty=k==='can'&&(t.resource!=='soil'||FarmYard.visual(t).watered)?30:0;
+      const score=Math.hypot(dx-vx*11,dy-vy*11)+penalty;
+      if(score<best){hit=t;best=score;}
+    }
+    return hit;
   }
   function useTool(){
     if(!available()||FarmHands.busy)return;
@@ -155340,14 +155467,12 @@ window.FarmGame=(()=>{
     if(k==='phone')return FarmLife.visiting?invoke('phone'):FarmLife.open('phone');
     if(k==='pack')return FarmYard.pack();
     updateNear();
-    const [vx,vy]=directions[player.face]||[0,1];
-    const score=t=>Math.hypot(player.x+vx*11-t.x,player.y+vy*11-t.y);
-    const hit=targets().filter(t=>(
-      k==='card'?(t.kind==='person'&&!t.species)||t.cardPerson: t.kind==='yard'&&FarmYard.needs(t)===k
-    )&&reachable(player,t)&&(k==='card'||(t.x-player.x)*vx+(t.y-player.y)*vy>=-2))
-      .sort((a,b)=>score(a)-score(b))[0];
+    const hit=toolTarget(k);
     if(k==='card')return hit?FarmCards.exchange(hit.cardPerson||hit.person,area,time):FarmCards.book();
-    if(!sitting)swing(hit);
+    if(sitting)return;
+    if(!hit&&k==='seeds')return note('Use seeds on empty soil. A hoe turns open lawn into a bed.');
+    if(!hit&&k==='hoe')return note('Face open ground by the garden.');
+    swing(hit,true);
   }
   function useA(){
     if(!available())return;
@@ -155406,7 +155531,7 @@ window.FarmGame=(()=>{
     if(t.online)FarmReconnections.live(t.role);
     if(t.online)return FarmTogether.familyActive()?FarmTogether.choosePeer(t.role):FarmTogether.talk();
     if(t.kind==='sign')return readSign(t.door);
-    if(t.kind==='yard'&&yardMap){
+    if(t.kind==='yard'&&(yardMap||garden)){
       const k=FarmYard.selected;
       if(FarmHands.physical(k)&&FarmYard.needs(t)===k)return swing(t);
       return FarmYard.use(t);
@@ -155750,7 +155875,7 @@ window.FarmGame=(()=>{
         FarmHands.advance(clock);updateHud();paint();
         frameRequest=requestAnimationFrame(tick);return;
       }
-      if(now>=nextTime){nextTime=now+1000;checkTime();}
+      if(now>=nextTime){nextTime=now+1000;checkTime();if(!model.visiting)FarmYard.rain(time);}
       updateActors(dt);
       window.FarmNocturne?.step?.(area,player,clock,time);
       if(area==='rabbit')FarmHearth.beat(localActors(),clock,player,time);
@@ -155877,6 +156002,7 @@ window.FarmGame=(()=>{
       if(door&&t.home==='rabbit'&&p.x>t.x+43&&p.x<t.x+92&&p.y>=63&&p.y<=105){hit=t;break;}
       if(Math.abs(t.x-p.x)<=w&&p.y<=t.y+3&&p.y>=t.y-h){hit=t;break;}
     }
+    if(hit?.id==='jarrod-paris'){clearInput();return interact(hit);}
     // Measure the playfield in CSS pixels so device pixel density and the
     // controls below it do not change the touch strip. Targets keep priority.
     if(e.pointerType==='touch'||e.pointerType==='pen'){
@@ -156413,6 +156539,19 @@ window.FarmGame=(()=>{
       window.FarmPassing?.paint?.({d,p,area,map,time,clock,sprites,actors:localActors(),player,camera,width,height,sitting,near,selected,moving});
       window.FarmMidnight?.paint?.({area,map,time,d,clock,sprites});
     }else if(scene==='outside')landscape(d,p,sprites);else room(d,p,sprites);
+    if(garden){
+      garden.paint(p,clock,sprites);
+      if(!sitting&&!FarmHands.busy&&(FarmYard.selected==='hoe'||FarmYard.selected==='seeds')){
+        const tile=toolTarget(FarmYard.selected);
+        if(tile)sprites.push({y:tile.y,draw:()=>{
+          const x=tile.x,y=(tile.soilY??tile.y-1)-6;
+          for(const dx of [-1,1])for(const dy of [-1,1]){
+            p.rect(x+dx*9-(dx>0?3:0),y+dy*6,4,1,'#fff5a5');
+            p.rect(x+dx*9,y+dy*6-(dy>0?2:0),1,3,'#fff5a5');
+          }
+        }});
+      }
+    }
     const visible=visibleActors();
     for(const a of visible){
       if(a.carried||embracing?.has(a))continue;
@@ -173271,13 +173410,13 @@ window.FarmContactImport=(()=>{
 'use strict';
 window.FarmHands=(()=>{
   let motion;
-  const kinds=['axe','pick','sickle','can','seeds','line'];
+  const kinds=['axe','pick','hoe','sickle','can','seeds','line'];
   const physical=k=>kinds.includes(k);
   function start(k,who,clock,hit,run){
     if(motion||!physical(k))return;
-    const duration=k==='sickle'?.32:k==='can'?.66:.45;
+    const duration=k==='sickle'?.32:k==='can'?.66:k==='seeds'?.54:.45;
     const face=who.face,side=face==='left'||(face==='up'||face==='down')&&hit?.x<who.x?-1:1;
-    motion={k,start:clock,duration,face,side,hit,run,impact:k==='sickle'?.46:.57};
+    motion={k,start:clock,duration,face,side,hit,run,impact:k==='sickle'?.46:k==='seeds'?.4:.57};
   }
   function advance(clock){
     const m=motion;if(!m)return;
@@ -173298,10 +173437,11 @@ window.FarmHands=(()=>{
   // the walking or collision point. Respect a request for less motion.
   function lean(d,x,y,clock){
     const m=motion;
-    if(still.matches||!m||m.k!=='axe'&&m.k!=='pick')return false;
+    if(still.matches||!m||m.k!=='axe'&&m.k!=='pick'&&m.k!=='hoe')return false;
     const {weight,raise}=pose(m,(clock-m.start)/m.duration);
     const side=m.face==='left'?-1:m.face==='right'?1:0;
-    const dx=side*Math.round(2*weight-raise),dy=Math.round(2*weight-raise);
+    const bend=Math.round((m.k==='hoe'?4:2)*weight-raise);
+    const dx=side*bend,dy=bend;
     d.save();d.translate(x,y);d.transform(1,0,-dx/31,1-dy/31,0,0);d.translate(-x,-y);
     return true;
   }
@@ -173322,19 +173462,19 @@ window.FarmHands=(()=>{
   // Swing the actual tool from the belt. The blades have different
   // contact points measured from the grip at pixel (5,18) in the stamp.
   function strike(d,p,m,x,y,f,look){
-    const axe=m.k==='axe',sickle=m.k==='sickle',up=m.face==='up',down=m.face==='down';
+    const axe=m.k==='axe',hoe=m.k==='hoe',sickle=m.k==='sickle',up=m.face==='up',down=m.face==='down';
     const sign=m.side;
-    const X=m.hit?.x??x+(up||down?0:sign*16),Y=(m.hit?.y??y+(up?-14:down?14:0))-6;
+    const X=m.hit?.x??x+(up||down?0:sign*16),Y=(m.hit?.soilY??m.hit?.y??y+(up?-14:down?14:0))-6;
     const {pull,lift,fall,weight,raise}=pose(m,f);
     const hx=x+sign*(6+Math.round(2*raise-(down?2:0)*weight)),hy=y-12-Math.round(6*raise)+Math.round((down?4:2)*weight);
     const dx=sign*(X-hx),dy=Y-hy;
     const reach=up?Math.atan2(Math.min(-4,dy),dx):Math.atan2(dy,down?dx:Math.max(4,dx));
     const wind=sickle?-.28:up?.12-.52*lift:-.22-.90*lift;
     const angle=wind+(reach-wind)*fall+(up?1:-1)*pull*(sickle?-.58:.92);
-    const radius=axe?14:17;
+    const radius=axe?14:hoe?13:17;
     const scale=.88+weight*(Math.max(.55,Math.min(1.15,Math.hypot(dx,dy)/radius))-.88);
     d.save();d.translate(hx,hy);d.scale(sign,1);d.rotate(angle);
-    d.scale(scale,up?-scale:scale);d.rotate(axe?.18:sickle?.70:-.16);
+    d.scale(scale,up?-scale:scale);d.rotate(axe?.18:hoe?-.04:sickle?.70:-.16);
     d.drawImage(icon(m.k),-5,-18);d.restore();
     grip(p,x,y,hx,hy,look);
     if(!m.landed||still.matches)return;
@@ -173345,7 +173485,7 @@ window.FarmHands=(()=>{
         pull<.64?2:1,1,['#ffd77a','#fff8cf','#9ad453'][i%3]);
       return;
     }
-    if(pull<.35){
+    if(!hoe&&pull<.35){
       const r=Math.round(5-9*pull);
       p.rect(cx-r,cy,2*r+1,1,'#fffce0');p.rect(cx,cy-r,1,2*r+1,'#fffce0');
     }
@@ -173353,8 +173493,8 @@ window.FarmHands=(()=>{
       const u=cx+Math.round((i%2?1:-1)*(4+i*2)*pull);
       const v=cy+Math.round((5+i%3)*pull-(8+i*1.6)*4*pull*(1-pull));
       const size=pull<.7?2:1;
-      p.rect(u,v,size+(axe?1:0),size,axe?'#834228':'#515375');
-      p.rect(u,v,size,1,axe?'#ffcc75':'#e1f5fc');
+      p.rect(u,v,size+(axe||hoe?1:0),size,hoe?'#70362d':axe?'#834228':'#515375');
+      p.rect(u,v,size,1,hoe?'#c47743':axe?'#ffcc75':'#e1f5fc');
     }
   }
   function draw(d,p,who,clock,look){
@@ -173364,7 +173504,7 @@ window.FarmHands=(()=>{
     const dy=m.face==='up'?-1:m.face==='down'?1:0;
     const x=Math.round(who.x),y=Math.round(who.y);
     const sign=m.side;
-    if(m.k==='axe'||m.k==='pick'||m.k==='sickle')return strike(d,p,m,x,y,f,look);
+    if(m.k==='axe'||m.k==='pick'||m.k==='hoe'||m.k==='sickle')return strike(d,p,m,x,y,f,look);
     const u=Math.min(1,f/m.impact),wind=Math.sin(Math.PI*u);
     const ease=u*u*(3-2*u),pull=Math.max(0,(f-m.impact)/(1-m.impact));
     const handX=x+sign*(dy?4:6),handY=y-12-Math.round(5*wind)-Math.round(3*pull)-(m.k==='can'?Math.round(3*ease):0);
@@ -173374,13 +173514,29 @@ window.FarmHands=(()=>{
       for(let j=0;j<=len;j++)dot(a+(c-a)*j/len,b+(d-b)*j/len,col,n);
     }
     const k=m.k;
-    const X=m.hit?.x??x+(dy?0:sign*17),Y=m.hit?.y??y+dy*14;
-    if(k==='can'||k==='seeds'){
-      const angle=k==='can'?-.48+.75*ease-.55*pull:0;
+    const X=m.hit?.x??x+(dy?0:sign*17),Y=m.hit?.soilY??m.hit?.y??y+dy*14;
+    if(k==='seeds'){
+      // Reach with a pinch of seeds, then scatter them over the three
+      // marks in the soil. The packet stays in the player's inventory.
+      const reach=ease*(1-pull);
+      const hx=x+sign*(5+Math.round(4*reach)),hy=y-12+Math.round(dy*4*reach-3*wind);
+      grip(p,x,y,hx,hy,look);
+      if(!m.landed||still.matches)return;
+      for(let j=0;j<3;j++){
+        const t=(pull-j*.10)/.8;
+        if(t<0||t>1)continue;
+        const sx=x+sign*9,sy=y-12+dy*4;
+        const a=sx+(X+(j-1)*4-sx)*t,b=sy+(Y-7-sy)*t-(6+j)*4*t*(1-t);
+        dot(a,b,ink,3);dot(a,b,brass,2);dot(a-1,b-1,'#fff4c6');
+      }
+      return;
+    }
+    if(k==='can'){
+      const angle=-.48+.75*ease-.55*pull;
       d.save();d.translate(handX,handY);d.scale(sign,1);d.rotate(angle);d.scale(-.70,.70);
-      d.drawImage(icon(k),k==='can'?-19:-15,k==='can'?-10:-7);d.restore();
+      d.drawImage(icon(k),-19,-10);d.restore();
       // Pour from the spout only when the bed actually takes water.
-      if(k==='can'&&m.landed&&m.hit?.resource==='soil'&&!still.matches)for(let j=0;j<6;j++){
+      if(m.landed&&m.hit?.resource==='soil'&&!still.matches)for(let j=0;j<6;j++){
         const t=(pull-j*.09)*2;
         if(t<0||t>1)continue;
         const sx=handX+sign*12*Math.cos(angle),sy=handY+12*Math.sin(angle);
@@ -173496,6 +173652,17 @@ window.FarmYardArt=(()=>{
       line(4,3,10,3,sky);line(10,3,15,5,sky);line(17,7,20,12,sky);
       r(5,3,3,1,white);r(20,12,1,2,white);
       line(15,4,12,7,ink,4);line(15,5,13,7,slate,3);line(15,5,13,7,sky,2);r(14,7,2,2,metal);
+    }else if(kind==='hoe'){
+      // A bent neck and one broad, flat cutting edge.
+      line(2,19,16,3,bark,3);line(2,19,16,3,honey,2);line(2,19,16,3,gold);
+      line(2,19,4,17,oak,3);line(2,19,4,17,honey);
+      line(12,6,15,8,pine,2);line(12,6,15,8,teal);r(14,7,1,1,foam);
+      line(16,4,18,2,slate,3);line(18,2,20,4,slate,3);line(20,5,18,13,slate,2);
+      line(16,4,18,2,white);line(18,2,20,4,sky);line(20,5,18,13,metal);
+      f([[12,17],[20,12],[22,16],[14,22]],slate);
+      f([[13,17],[20,13],[21,16],[14,21]],metal);
+      line(13,17,20,13,sky);line(14,20,21,15,sky,2);line(14,21,21,16,white);
+      r(16,15,2,2,slate);r(16,15,1,1,white);
     }else if(kind==='can'){
       e(15,7,5,5,sea);e(15,7,4,4,foam);a.d.clearRect(12,4,6,5);
       r(19,9,3,1,teal);r(21,10,1,5,teal);r(20,15,1,1,sea);
@@ -173839,7 +174006,73 @@ window.FarmYardMap=(()=>{
     }
     return {targets,natural,removed,paint,bank,water,wet};
   }
-  return {make};
+  // These strips are open lawn, avoiding the pool, creek, picnic blanket,
+  // paths and house foundations. Store only squares the player has hoed.
+  const lawns={
+    outside:[[10,220,3,1],[199,169,3,1],[200,88,3,2],[-60,226,2,1]],
+    'parents-yard':[[407,89,11,4],[407,54,5,2],[620,110,5,4]],
+    yard:[[38,130,2,2],[37,202,2,1],[176,117,2,1],[183,230,5,1],[242,120,1,2]]
+  };
+  const bins={outside:[74,130],'parents-yard':[618,65],yard:[42,160]};
+  function chest(p,x,y){
+    const r=p.rect;
+    p.ellipse(x,y,13,3,'#42314852');
+    r(x-11,y-14,22,15,'#412739');r(x-10,y-13,20,13,'#8d492d');
+    for(const h of [10,6,3])r(x-9,y-h,18,2,'#c77839');
+    r(x-12,y-15,24,7,'#412739');r(x-11,y-14,22,5,'#db8836');
+    r(x-10,y-14,20,1,'#ffe292');r(x-11,y-10,22,1,'#a24c29');
+    for(const u of [-8,6]){
+      r(x+u,y-14,3,14,'#50434b');r(x+u,y-13,2,12,'#879492');
+      r(x+u,y-13,2,1,'#e7ecce');r(x+u,y-4,1,1,'#e7ecce');
+    }
+    r(x-3,y-10,6,6,'#5f3726');r(x-2,y-10,4,5,'#ffc843');
+    r(x-2,y-10,4,1,'#fff5af');r(x-1,y-8,2,2,'#56303b');
+  }
+  function garden(place,addBlock){
+    if(!lawns[place])return null;
+    const [bx,by]=bins[place];
+    const bin={kind:'yard',resource:'bin',id:'tools:'+place,label:'Tool bin',x:bx,y:by+1,
+      hitbox:{x:bx-12,y:by-15,w:24,h:17}};
+    addBlock('tool-bin',bx-10,by-9,20,9).yardId=bin.id;
+    const fixed=[bin],earth=[];
+    function square(x,y,raised){
+      const id='plot:'+place+':'+x+':'+y;
+      const t={kind:'yard',id,x,y,soilY:raised?52:y-1,resource:'soil',label:'Garden soil',
+        hitbox:{x:x-9,y:raised?35:y-16,w:19,h:raised?24:17}};
+      if(raised)fixed.push(t);else earth.push(t);
+    }
+    if(place==='parents-yard'){
+      // Reach the trough at the front edge and draw the crop above its rim.
+      square(521,60,true);square(539,60,true);
+      fixed.push({kind:'yard',id:'barrel',x:557,y:48,resource:'well',label:'Rain barrel',
+        hitbox:{x:550,y:28,w:16,h:20}});
+    }
+    for(const [left,top,cols,rows] of lawns[place])
+      for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)square(left+i*19,top+j*18);
+    let active,untilled,planted;
+    function refresh(){
+      const plots=FarmLife.get('yard',{}).plots||{};
+      active=[...fixed];untilled=[];planted=[];
+      for(const t of earth){
+        if(plots[t.id])active.push(t);
+        else untilled.push({...t,resource:'earth',label:'Open ground'});
+      }
+      for(const t of active)if(t.resource==='soil'){
+        const state=FarmYard.visual(t);
+        t.label=state.crop?state.crop[0].toUpperCase()+state.crop.slice(1):'Garden soil';
+        if(state.crop||t.soilY===t.y-1)planted.push({t,state});
+      }
+    }
+    refresh();
+    function paint(p,clock,sprites){
+      sprites.push({y:by,draw:()=>chest(p,bx,by)});
+      for(const {t,state} of planted){
+        sprites.push({y:t.soilY,draw:()=>FarmYardArt.object(p,'soil',t.x,t.soilY,state,clock)});
+      }
+    }
+    return {refresh,paint,get targets(){return FarmYard.selected==='hoe'?active.concat(untilled):active;}};
+  }
+  return {make,garden};
 })();
 
 ;
@@ -173957,6 +174190,9 @@ window.FarmSharedYard=(()=>{
       if(credited.has(op.tag))continue;
       const add=(key,n)=>{q.stuff[key]=(q.stuff[key]||0)+n;};
       if(!accepted){
+        // Rain queues a zero-cost water action. A duplicate shower cannot
+        // refund water that was never taken out of the can.
+        if(op.action==='water'&&op.energy===0)continue;
         q.energy=Math.min(12,q.energy+op.energy);
         if(op.action==='water')q.water=Math.min(5,q.water+1);
         if(op.seedSpent){
@@ -174183,9 +174419,10 @@ window.FarmYard=(()=>{
   const tools={
     phone:['Phone','Y · Open your phone'],
     axe:['Axe','Chop a tree for wood'],pick:['Pickaxe','Break a rock for stone'],
+    hoe:['Hoe','Y · Till open ground in the garden'],
     can:['Watering can','Water a bed or refill at the well or pond'],
     sickle:['Sickle','Cut grass or bring in a ripe crop'],line:['Fishing line','Cast at the pond'],
-    seeds:['Seeds','Choose a crop at an empty bed'],card:['Contact card','Y · Add someone nearby to Contacts'],
+    seeds:['Seeds','Y · Sow now. Tap the soil to choose a crop.'],card:['Contact card','Y · Add someone nearby to Contacts'],
     glasses:['They Live glasses','G · Show automated characters · Tap again to take off'],pack:['Backpack','Supplies and rest']
   };
   const crops={turnip:'Turnip',sunflower:'Sunflower',bean:'Bean',carrot:'Carrot',wild:'Wildflowers',pumpkin:'Pumpkin',tomato:'Tomato'};
@@ -174210,8 +174447,12 @@ window.FarmYard=(()=>{
     return {water:capacity,...saved,stuff:{seeds:saved.stuff?3:0,...saved.stuff},seedKinds:{...saved.seedKinds},plots:{...saved.plots},
       energy:Math.min(full,(saved.energy??full)+gained),rested:gained||!saved.rested?now:saved.rested};
   }
+  // The paired board knows only the original garden on Homestead Lane.
+  // Home plots have persistent map-qualified IDs, even while paired.
+  const personal=id=>id?.startsWith('plot:');
+  const carried=k=>k==='phone'||k==='pack'||!get('yard',{}).stowed?.includes(k);
   function visual(t){
-    const q=get('yard',{}),shared=window.FarmSharedYard?.garden();
+    const q=get('yard',{}),shared=!personal(t.id)&&window.FarmSharedYard?.garden();
     const v=shared?shared[t.id]:q.plots?.[t.id];
     if(t.resource==='bench')return {built:shared?!!v?.built:!!q.built};
     if(!v||t.resource==='soil'&&!v.crop)return t.resource==='soil'?{stage:'bare'}:{};
@@ -174232,6 +174473,7 @@ window.FarmYard=(()=>{
   const say=line=>FarmGame.note(line,3.5);
   function choose(tool,cycle=false){
     if(FarmHands.busy||!tools[tool])return;
+    if(!carried(tool))return say(tools[tool][0]+' is in the tool bin.');
     // Glasses are worn, leaving both hands and the current tool available.
     if(tool==='glasses'){
       glasses=!glasses;
@@ -174242,11 +174484,11 @@ window.FarmYard=(()=>{
     // The phone tile is a shortcut, like the backpack. Cycling to it
     // still puts it in hand for Y without interrupting the game.
     if(!cycle&&tool==='phone')return FarmLife.open('phone');
-    selected=tool;reveal();
+    selected=tool;
     update();say(tools[selected][0]+' · '+tools[selected][1]);
   }
   function cycle(step){
-    const ids=Object.keys(tools).filter(k=>k!=='glasses'),i=ids.indexOf(selected);
+    const ids=Object.keys(tools).filter(k=>k!=='glasses'&&carried(k)),i=ids.indexOf(selected);
     choose(ids[(i+step+ids.length)%ids.length],true);
   }
   function mount(){
@@ -174264,8 +174506,7 @@ window.FarmYard=(()=>{
       belt.append(b);buttons[key]=b;
     }
     toggle=document.createElement('button');toggle.type='button';toggle.className='belt-latch';
-    toggle.title='Show or tuck away the tool belt';toggle.setAttribute('aria-label',toggle.title);
-    toggle.onclick=()=>{expanded=!expanded;manual=true;preference(false);};
+    toggle.onclick=()=>FarmKit.toggleBelt();
     belt.append(toggle);
     water=document.createElement('small');buttons.can.append(water);stage.append(meter,belt);
     seeds=document.createElement('small');buttons.seeds.append(seeds);
@@ -174277,7 +174518,8 @@ window.FarmYard=(()=>{
         return;
       }
       if(!visible||!FarmGame.isOpen()||modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
-      const tool=e.key.toLowerCase()==='g'?'glasses':['axe','pick','can','sickle','line','seeds','pack','card','phone'][Number(e.key)-1];
+      const tool=e.key.toLowerCase()==='g'?'glasses':e.key==='0'?'hoe':
+        ['axe','pick','can','sickle','line','seeds','pack','card','phone'][Number(e.key)-1];
       if(tool){e.preventDefault();choose(tool,tool==='phone'&&selected!=='phone');}
     });
     setInterval(()=>{
@@ -174289,42 +174531,49 @@ window.FarmYard=(()=>{
   function update(){
     if(!visible||!belt)return;
     const q=read(),label='Energy '+q.energy+' / '+full+'   ·   Water '+q.water+' / '+capacity+'   ·   Seeds '+q.stuff.seeds;
-    if(last===label+selected+glasses)return;
-    last=label+selected+glasses;meter.title=label;meter.setAttribute('aria-label',label);
+    const held=Object.keys(buttons).filter(k=>carried(k));
+    const key=label+selected+glasses+held.join(',');
+    if(last===key)return;
+    last=key;meter.title=label;meter.setAttribute('aria-label',label);
     meter.textContent='⚡ '+q.energy+' / '+full;
     meter.classList.toggle('tired',q.energy<3);
     water.textContent=q.water;
     seeds.textContent=q.stuff.seeds;
     buttons.seeds.setAttribute('aria-label','Seeds · '+q.stuff.seeds+' left');
     buttons.can.setAttribute('aria-label','Watering can · '+q.water+' of '+capacity);
-    for(const [k,b] of Object.entries(buttons))b.setAttribute('aria-pressed',String(k==='glasses'?glasses:k===selected));
+    for(const [k,b] of Object.entries(buttons)){
+      b.hidden=!held.includes(k);
+      b.setAttribute('aria-pressed',String(k==='glasses'?glasses:k===selected));
+    }
+    preference();
     const button=document.getElementById('farm-telephone');
     button?.setAttribute('aria-label','Y · Use tool · '+tools[selected][0]);
   }
-  let toggle,manual=false,expanded=false,mode='',lastOutside;
-  function reveal(){
-    if(!belt||mode==='small')return;
-    manual=false;expanded=true;preference(false);
-  }
-  function preference(reset=true){
+  let toggle;
+  function preference(){
     if(!belt||!toggle)return;
-    if(reset)manual=false;
-    mode=window.FarmKit?.option('belt')||'auto';
-    if(!manual)expanded=mode==='full'||(mode==='auto'&&lastOutside);
+    const mode=FarmKit.option('belt'),folded=mode==='small';
+    const count=1+Object.entries(buttons).filter(([k,b])=>!b.hidden&&(!folded||k===selected)).length;
+    const rows=folded?1:Number(FarmKit.option('beltRows'));
+    const cols=Math.ceil(count/rows);
     belt.dataset.mode=mode;
-    belt.classList.toggle('folded',!expanded);
-    toggle.setAttribute('aria-expanded',String(expanded));
-    toggle.setAttribute('aria-label',expanded?'Tuck away tools':'Show all tools');
-    belt.parentNode.classList.toggle('belt-folded',!expanded);
+    belt.dataset.rows=String(rows);
+    belt.style.setProperty('--cols',cols);
+    belt.classList.toggle('folded',folded);
+    // Occupy the rest of the last row when some tools are in storage.
+    toggle.style.gridColumn='span '+(cols-(count-1)%cols);
+    toggle.setAttribute('aria-expanded',String(!folded));
+    toggle.title=folded?'Show all tools':'Tuck away tools';
+    toggle.setAttribute('aria-label',toggle.title);
+    belt.parentNode.classList.toggle('belt-folded',folded);
   }
   function hud(scene,near){
     if(!belt)return;
     const outdoors=scene==='outside'&&!FarmLife.visiting;
     const active=!FarmLife.visiting;
-    if(lastOutside!==outdoors||active!==visible){lastOutside=outdoors;preference();}
     meter.hidden=!outdoors;
     belt.classList.toggle('away',!outdoors);
-    if(visible!==active){
+    if(visible!==active||!last){
       visible=active;belt.hidden=!visible;
       belt.parentNode.classList.toggle('yard-open',visible);
       if(visible){last='';update();}
@@ -174392,11 +174641,53 @@ window.FarmYard=(()=>{
         q.stuff.coffee>0&&['Drink coffee',()=>eat('coffee'),'drink','+3 energy'],
         q.stuff.pastry>0&&['Eat a pastry',()=>eat('pastry'),'pastry','+5 energy'],
         q.energy<full&&['Take a breather',rest,'rest']]),FarmPage.group('Help and saves',[['How to tend the yard',help,'help'],['Save / load game',()=>FarmSave.menu(),'save']])],'yard');
-    root.querySelector('.yard-counts').before(FarmKit.purchases(pack));
+    const counts=root.querySelector('.yard-counts');
+    if(!FarmLife.visiting){
+      const bin=document.createElement('button');
+      bin.type='button';bin.className='life-option';bin.dataset.bin='open';
+      bin.textContent='Tool bin'+(q.stowed?.length?' · '+q.stowed.length+' stored':'');
+      bin.onclick=()=>storage(pack);
+      counts.before(FarmKit.beltRows(),bin);
+    }
+    counts.before(FarmKit.purchases(pack));
+  }
+  function storage(back=closeModal){
+    if(FarmLife.visiting)return;
+    const root=show('Tool bin',fine('Tap a tool to move it. All your bins hold the same tools.')+
+      '<div class="yard-storage"></div>',[[back===pack?'Backpack':'Done',back,'done']],'yard');
+    const panel=root.querySelector('.yard-storage');
+    function render(){
+      panel.replaceChildren();
+      for(const holding of [true,false]){
+        const title=document.createElement('h3'),row=document.createElement('div');
+        title.textContent=holding?'On your belt':'In the bin';
+        panel.append(title,row);
+        for(const [key,[name]] of Object.entries(tools)){
+          if(key==='phone'||key==='pack'||carried(key)!==holding)continue;
+          const b=document.createElement('button');
+          b.type='button';b.className='life-option';b.dataset.moveTool=key;b.title=(holding?'Store ':'Retrieve ')+name;
+          b.setAttribute('aria-label',b.title);
+          b.append(key==='glasses'?FarmGlasses.icon():FarmYardArt.icon(key),name);
+          b.onclick=()=>{
+            if(!b.isConnected||FarmLife.visiting)return;
+            const q=read(),stowed=new Set(q.stowed);
+            if(holding)stowed.add(key);else stowed.delete(key);
+            q.stowed=[...stowed];
+            if(!FarmLife.merge({yard:q}))return;
+            if(!carried(selected))selected='phone';
+            if(!carried('glasses'))glasses=false;
+            last='';update();render();
+          };
+          row.append(b);
+        }
+        if(!row.childElementCount)row.textContent=holding?'Phone and backpack only.':'Empty';
+      }
+    }
+    render();
   }
   function help(){
     scene('Outside the house','Tap a tool, then tap where you want to use it. Or switch tools with ZL and ZR, face your target and press Y or C. Tap the phone anytime to open it.',[
-      ['Plant something',()=>scene('A handful of seeds','Walk over a packet dropped by YHWH. The shape tells you what’s inside. Pick a seed at an empty bed, then water once. Sprouts take 15 seconds. Harvest with the sickle after a minute. Refill at the well or pond.',[['Back',help],away]),'plant'],
+      ['Plant something',()=>scene('A handful of seeds','Walk over a packet dropped by YHWH. The shape tells you what’s inside. Hoe the lawn or use a ready bed. Y plants one seed. Tap the soil to pick a crop for this and future plantings. Water once or wait for rain. Sprouts take 15 seconds. Harvest with the sickle after a minute. Refill at the well, pond or rain barrel.',[['Back',help],away]),'plant'],
       ['Gather or fish',()=>scene('What you can keep','Use the axe on a tree, the pickaxe on stone, or the sickle on long grass. Cast at the pond and pull when the float dips. You can always stop for a rest.',[['Back',help],away]),'gather'],
       ['Back to the bag',pack,'pack']],'yard');
   }
@@ -174438,21 +174729,65 @@ window.FarmYard=(()=>{
       const v=visual(t);
       return v.stage==='bare'?'seeds':v.stage==='ripe'?'sickle':'can';
     }
-    return {tree:'axe',grass:'sickle',rock:'pick',well:'can',pond:selected==='line'?'line':'can'}[t?.resource];
+    return {earth:'hoe',tree:'axe',grass:'sickle',rock:'pick',well:'can',pond:selected==='line'?'line':'can'}[t?.resource];
   }
   function action(t){
+    if(t.resource==='bin')return 'Open';
     if(t.resource==='bench')return visual(t).built?'Sit':'Build';
     const tool=needs(t);
     if(!tool||tool!==selected)return 'Check';
-    return {axe:'Chop',pick:'Break',seeds:'Plant',line:'Fish',
+    return {hoe:'Till',axe:'Chop',pick:'Break',seeds:'Plant',line:'Fish',
       sickle:t.resource==='grass'?'Cut':'Harvest',can:t.resource==='soil'?'Water':'Refill'}[tool];
   }
-  function use(t){
+  function raining(id,time){
+    const place=personal(id)?id.split(':')[1]:'outside';
+    return FarmClimate.local(FarmClimate.cityId(place),time).kind==='rain';
+  }
+  // Water once, including when a shower starts after sowing. Never use
+  // the player's can, or reset a plant's growth clock on later showers.
+  function rain(time){
+    if(FarmLife.visiting)return;
+    const board=window.FarmSharedYard?.garden(),plots=get('yard',{}).plots||{};
+    let local,changed=false;
+    const dry=v=>v?.crop&&!v.wet;
+    for(const [id,v] of Object.entries(plots)){
+      if(!dry(v)||(!personal(id)&&(board||!id.startsWith('soil:')))||!raining(id,time))continue;
+      local??=read();
+      local.plots[id]={...v,wet:Date.now(),day:clock()};
+    }
+    if(local)changed=FarmLife.merge({yard:local});
+    if(board)for(const [id,v] of Object.entries(board)){
+      if(!id.startsWith('soil:')||!dry(v)||!raining(id,time))continue;
+      const start=FarmSharedYard.begin(id);
+      if(start&&FarmSharedYard.commit(start,'water',read(),0))changed=true;
+    }
+    if(changed)refresh();
+  }
+  function plant(t,crop,start){
+    const bag=read();
+    if(!carried('seeds')||!bag.stuff.seeds||availableSeeds(bag,crop)<=0||visual(t).stage!=='bare')return false;
+    if(bag.seedKinds[crop]){
+      bag.seedKinds[crop]--;
+      if(start)start.seedKind=crop;
+    }
+    bag.stuff.seeds--;bag.sowing=crop;selected='seeds';
+    const wet=raining(t.id,FarmDay.time());
+    if(!start)bag.plots[t.id]=wet?{crop,wet:Date.now(),day:clock()}:{crop};
+    const ok=commit(bag,1,crops[crop]+(wet?' planted · Rain watered it.':' planted. A little water next.'),start,crop);
+    if(start&&ok&&wet)rain(FarmDay.time());
+    return ok;
+  }
+  function use(t,quick=false){
     if(!visible||FarmLife.visiting||!t||visual(t).removed)return;
     const tool=needs(t);
     if(tool&&tool!==selected)return say('Choose '+tools[tool][0]+', then tap again.');
-    const q=read(),v=visual(t),id=t.id,start=window.FarmSharedYard?.begin(id);
+    const q=read(),v=visual(t),id=t.id,start=!personal(id)&&window.FarmSharedYard?.begin(id);
     switch(t.resource){
+      case 'bin':return storage();
+      case 'earth':
+        if(!personal(id)||q.plots[id])return;
+        q.plots[id]={tilled:true};
+        return commit(q,1,'Soil ready · Equip seeds and press Y.');
       case 'tree':case 'rock':case 'grass':{
         const [drop,amount,cost]={
           tree:['wood',3,2],rock:['stone',2,2],grass:['grass',1,1]
@@ -174469,23 +174804,19 @@ window.FarmYard=(()=>{
         if(v.stage==='bare'&&!q.stuff.seeds)return scene('Out of seeds','Call the black cloud. Walk over a falling seed or tap it to collect it.',[
           ['Call YHWH',()=>{closeModal();FarmGame.summonYahweh();},'summon'],
           away],'yard');
-        if(v.stage==='bare')return scene('A little patch of earth',q.stuff.seeds+(q.stuff.seeds===1?' seed':' seeds')+' · What would grow here?',
-          Object.entries(crops).filter(([key])=>availableSeeds(q,key)>0).map(([crop,label])=>[
-            (crop==='wild'?'Wild seeds':label)+' × '+availableSeeds(q,crop),()=>{
-            const bag=read();
-            if(!bag.stuff.seeds||availableSeeds(bag,crop)<=0||visual(t).stage!=='bare')return closeModal();
-            if(bag.seedKinds[crop]){
-              bag.seedKinds[crop]--;
-              if(start)start.seedKind=crop;
-            }
-            bag.stuff.seeds--;
-            selected='seeds';
-            if(!start)bag.plots[id]={crop};
-            commit(bag,1,label+' planted. A little water next.',start,crop);
-          },crop]),'yard');
+        if(v.stage==='bare'){
+          if(quick){
+            const crop=q.sowing&&availableSeeds(q,q.sowing)>0?q.sowing:mix.find(k=>availableSeeds(q,k)>0);
+            return crop?plant(t,crop,start):false;
+          }
+          return scene('A little patch of earth',q.stuff.seeds+(q.stuff.seeds===1?' seed':' seeds')+' · What would grow here?',
+            Object.entries(crops).filter(([key])=>availableSeeds(q,key)>0).map(([crop,label])=>[
+              (crop==='wild'?'Wild seeds':label)+' × '+availableSeeds(q,crop),()=>plant(t,crop,start),crop]),'yard');
+        }
         if(v.stage==='ripe'){
           if(start)return commit(q,1,'Gathering '+v.crop+'…',start,'harvest:'+v.crop);
-          supply(q,v.crop,1);delete q.plots[id];
+          supply(q,v.crop,1);
+          if(personal(id))q.plots[id]={tilled:true};else delete q.plots[id];
           return commit(q,1,'+1 '+crops[v.crop]+'   ·   Ready to plant again');
         }
         if(v.watered)return say(v.stage==='seed'?'The ground is damp. Give it a moment.':'A little '+v.crop+' is coming up.');
@@ -174537,7 +174868,7 @@ window.FarmYard=(()=>{
       }
     }
   }
-  return {read,mount,pour,use,hud,preference,refresh,visual,pack,snack,cycle,needs,action,choose,addSeeds,
+  return {read,mount,pour,use,rain,hud,preference,refresh,visual,pack,snack,cycle,needs,action,choose,addSeeds,
     seedPacket,seedLabel:count=>seedPacket(count).label,
     get selected(){return selected;},get glasses(){return glasses&&!FarmLife.visiting;}};
 })();
@@ -175733,7 +176064,7 @@ window.FarmIcons=(()=>{
 'use strict';
 window.FarmKit=(()=>{
   const tabs={settings:'Settings',family:'Family',bag:'Bag',journal:'Discoveries',degrees:'Degrees',audio:'Sound',system:'System'};
-  const choices={text:['quick','slow','instant'],belt:['auto','small','full'],pad:['right','left'],glasses:FarmGlasses.modes};
+  const choices={text:['quick','slow','instant'],belt:['full','small'],beltRows:['1','2','3'],pad:['right','left'],glasses:FarmGlasses.modes};
   const dates=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const schools=[
     {id:'boone',award:'Bachelor’s degree',where:'Appalachian State University',place:'Boone',at:20090531,date:'May 2009',color:'#bb7430'},
@@ -175950,7 +176281,7 @@ window.FarmKit=(()=>{
     if(image)b.append(icon(image));
     b.append(el('span','',title));return b;
   }
-  function switcher(panel,k,title,image,buttons,current=()=>option(k),change=v=>write({[k]:v})){
+  function switcher(panel,k,title,image,buttons,current=()=>option(k),change=v=>write({[k]:v}),labels={}){
     const row=el('section','kit-row'),head=el('h3','',title),group=el('div','kit-switch');
     head.prepend(icon(image));head.id='kit-'+k;
     group.setAttribute('role','group');group.setAttribute('aria-labelledby',head.id);
@@ -175963,11 +176294,25 @@ window.FarmKit=(()=>{
         change(v);refresh();
         if(k==='belt')FarmYard.preference();
         if(k==='pad')applyPad();
-      },v[0].toUpperCase()+v.slice(1));
+      },labels[v]||v[0].toUpperCase()+v.slice(1));
       if(k==='glasses')btn.prepend(FarmGlasses.preview(v));
       btn.dataset.option=k;btn.dataset.value=v;group.append(btn);
     }
-    refresh();row.append(head,group);panel.append(row);
+    refresh();row.append(head,group);panel?.append(row);return row;
+  }
+  // The latch only changes visibility. Restore the same row count after
+  // stepping through a door, cycling tools or reloading a saved game.
+  function toggleBelt(){
+    write({belt:option('belt')==='small'?'full':'small'});
+    FarmYard.preference();
+  }
+  function beltRows(panel){
+    const current=()=>option('belt')==='small'?'small':option('beltRows')==='1'?'full':option('beltRows');
+    const change=v=>v==='small'?write({belt:v}):write({belt:'full',beltRows:v==='full'?'1':v});
+    const row=switcher(panel,'belt','Tool belt','belt',['small','full','2','3'],current,change,
+      {small:'Tuck',full:'1 row',2:'2 rows',3:'3 rows'});
+    row.classList.add('kit-belt');
+    return row;
   }
   function actions(panel,...buttons){
     const row=el('div','kit-actions');row.append(...buttons.filter(Boolean));panel.append(row);
@@ -176002,7 +176347,7 @@ window.FarmKit=(()=>{
     actions(panel,action('Controls',()=>Homestead.controls(),'guide','pad'),
       !window.FarmNameless?.active&&action('Message history',()=>FarmMail.open(),'mail','mail'));
     switcher(panel,'text','Dialogue speed','speech',['slow','quick','instant']);
-    switcher(panel,'belt','Tool belt size','belt',choices.belt);
+    beltRows(panel);
     switcher(panel,'glasses','They Live glasses','glasses',choices.glasses);
     const glasses=panel.lastElementChild;
     glasses.classList.add('kit-glasses');
@@ -176331,7 +176676,7 @@ window.FarmKit=(()=>{
     select(Object.hasOwn(tabs,first)?first:'settings',true);
   }
   const pad=(hit,a,b)=>modal.querySelector('.kit-case')?.pad?.(hit,a,b);
-  return {open,option,record,awards,pad,icon,purchases};
+  return {open,option,record,awards,pad,icon,purchases,beltRows,toggleBelt};
 })();
 
 ;
