@@ -10533,12 +10533,1597 @@ window.FarmWilmingtonExterior=a=>{
 };
 
 ;
+/* farm-wilmington-ground.js */
+/* The front of the house is south. Turn left for the piano, then go
+   through to the island. The second set of stairs backs onto the garage. */
+'use strict';
+window.FarmWilmingtonGround=(a,{door,pager})=>{
+  const {time,canvas,r,e,f,ink,wood,cedar,honey,gold,linen,shade,blue,aqua,mint,rose,teal,
+    block,front,area,look,frame,beam,wall,threshold,tile,windowAt,rug,planter,prop,motion,
+    box,noise,portal,mats,exit,phone,counter,steam,couch,tv,fishTank,christmasTree}=a;
+  const {text,line}=FarmPlacesArt.kit(canvas);
+  const chalk='#fff8dc',ivory='#eddab8',putty='#b7a395',dark='#272334',red='#af3641',
+        chrome='#b6c3c5',steel='#607489',pine='#204e42',olive='#45644a',green='#749144';
+
+  function detail(id,label,x,y,l,t,w,h){
+    look('scar-'+id,x,y,label,'',box(l,t,w,h));
+  }
+  function panel(x,y,w,h){
+    frame(x,y,w,h,ivory,'#776258');r(x+1,y+1,w-2,1,chalk);
+    frame(x+2,y+2,w-4,h-4,'#f7e8c9',putty);
+    r(x+3,y+3,w-6,1,'#e3cba7');r(x+w-2,y+1,1,h-2,chalk);
+  }
+  // Tiny pairs, trios and group pictures. The same prints recur on
+  // the fridge, the wall in the dining room and the kitchen buffet.
+  function photo(x,y,w,h,i){
+    const trim=[dark,'#846453','#f4cc72',blue,'#654538'][i%5];
+    frame(x,y,w,h,['#667487','#80ada8','#d18a65','#615274'][i%4],trim);
+    r(x+1,y+1,w-2,1,'#fffcea68');
+    for(let j=0;j<Math.floor((w-1)/3);j++){
+      const u=x+2+j*3,v=y+h-4-(i+j)%Math.max(1,h-5);
+      r(u-1,v-1,3,3,[dark,wood,'#ede2b6'][(j+i)%3]);
+      r(u,v,1,2,i%3?'#ffcf9f':'#e79468');
+      r(u-1,v+2,3,y+h-v-3,[red,blue,linen,aqua][(j+2*i)%4]);
+    }
+  }
+  function fern(x,y){
+    e(x,y,8,2,shade);
+    frame(x-5,y-8,11,8,'#649b89',pine);r(x-6,y-8,13,2,'#b8ddad');
+    for(let j=-3;j<=3;j++){
+      const a=x+j*3,b=y-23+Math.abs(j)*3;
+      line(x,y-7,a,b,pine);e(a,b,3,5,pine);
+      e(a-1,b-1,2,4,j%2?green:'#56a35c');r(a-2,b-4,1,3,'#c5df76');
+    }
+    block('plant',x-5,y-6,11,6);
+  }
+  function entrance(){
+    area('Front hall',344,208,98,115);
+    tile(349,208,95,116,['#bc936f','#e5c391','#e9cca4']);
+    r(349,208,95,40,'#bfc480');r(349,236,95,3,chalk);r(349,247,95,3,ivory);
+    wall(348,206,6,47);wall(438,206,6,47);
+    panel(355,211,18,40);
+    for(const x of [358,364])for(const y of [216,230,240])frame(x,y,5,y===216?12:8,ivory,putty);
+    e(370,233,2,2,wood);r(369,232,2,2,gold);
+    block('closet',355,211,17,40);
+
+    // Leave the middle of the flight for traversal. Tap the shoe pile
+    // and coats on the rail to inspect the stairs without going up.
+    block('stairs',374,218,44,37);front(372,257,53,49);
+    r(373,209,49,49,shade);r(375,208,43,48,dark);
+    for(let i=0;i<12;i++){
+      const y=208+4*i;
+      r(375,y,43,3,ivory);r(375,y,43,2,wood);r(375,y,43,1,cedar);
+      r(384,y,24,4,'#b9967c');r(384,y,24,2,'#ead4b8');r(385,y,22,1,'#fff0d5');
+      if(i<7)r(375,y,43,4,'rgba(31,26,50,'+((7-i)/10)+')');
+    }
+    for(let y=210;y<254;y+=6){
+      r(418,y,6,5,wood);r(418,y,6,2,honey);r(421,y,2,5,chalk);
+      if(time.christmas){
+        line(417,y,424,y+4,pine,3);line(418,y,424,y+3,green);
+        r(417,y+1,2,2,olive);r(422,y+3,2,2,gold);
+      }
+    }
+    // 'Tis the Season tin, turquoise gift bag, boots and the red-edged throw.
+    frame(409,234,8,6,blue);r(410,235,6,1,chalk);r(412,236,2,3,red);
+    r(374,246,9,4,aqua);r(374,246,8,1,mint);r(374,245,2,4,red);
+    for(const x of [375,380]){frame(x,250,4,6,putty);r(x+1,251,2,2,dark);}
+    f([[422,240],[430,239],[437,247],[434,260],[419,258]],dark);
+    f([[422,241],[426,239],[432,241],[435,253],[431,256],[426,254]],chalk);
+    line(427,253,431,255,red);line(431,255,434,253,red);r(430,248,2,3,red);
+    portal('stairs',396,260,'Upstairs','parents-up','up',396,271,box(384,208,29,49));
+    detail('step','On the steps',372,263,373,231,11,26);
+    detail('stairs','The banister',426,262,413,207,25,55);
+    // Six different woven medallions on the charcoal mat.
+    frame(369,273,54,35,'#34313a',dark);
+    const rings=[[red,'#b65d3a',gold,red],[olive,ivory,steel,dark],['#9c674a',ivory,'#d6874e',red],
+      [steel,putty,'#46434a',dark],[olive,'#b6ac65','#94845a',dark],[green,red,honey,blue]];
+    rings.forEach((colors,i)=>{
+      const x=379+17*(i%3),y=i<3?282:299;
+      colors.forEach((c,j)=>e(x,y,7-j*2,7-j*2,c));
+      if(i===3)for(let j=0;j<8;j++)line(x,y,x+7*Math.sin(j*.785),y+7*Math.cos(j*.785),dark,2);
+    });
+    // The open red door sits to the left of the front mat.
+    frame(349,268,20,40,'#812e28');r(350,269,17,2,'#bd5e3f');
+    for(const x of [352,360])frame(x,288,6,17,'#933d2f','#602332');
+    e(359,277,7,6,dark);e(359,277,6,5,time.night?blue:aqua);
+    for(let j=-1;j<=1;j++)line(359,281,359+j*5,272,ink);
+    e(367,286,1,1,gold);
+    if(time.christmas){
+      for(let j=0;j<22;j++){
+        const x=358+6*Math.sin(j*.286),y=281+7*Math.cos(j*.286);
+        e(x,y,2,2,j%2?ivory:chalk);
+      }
+      r(354,273,8,3,red);r(357,274,2,4,'#cd473d');
+    }
+    detail('foyer','Front door and rug',364,292,349,265,74,43);
+    exit(396,'Wilmington');
+    mats(351,319);frame(334,324,35,10,teal[0]);text(351,326,'FAMILY',linen);
+    f([[347,311],[355,311],[351,315]],linen);
+    portal('side-street',351,320,'Gage, Campbell & Nash','neighbor-street','down',351,298,box(333,309,36,26));
+  }
+  function musicRoom(){
+    area('Dining & music room',166,144,177,180);
+    // Cherry boards visible around the plain woven carpet.
+    for(let y=143;y<324;y+=7){
+      r(165,y,183,Math.min(7,324-y),['#924b3b','#ae6046','#a35645'][y%3]);
+      r(165,y,183,1,'#743533');
+      for(let x=170+(y%4)*8;x<348;x+=35){
+        r(x,y,1,Math.min(7,324-y),'#814031');
+        if(y<319&&x<332)r(x+3,y+3,8,1,'#c27b56');
+      }
+    }
+    frame(184,194,143,111,'#e8cfa9','#be9078');r(186,196,139,107,'#efdab8');
+    for(let j=0;j<670;j++){
+      const n=noise(j,8);
+      r(186+n%137,196+(n>>8&65535)%106,2,1,j%2?'#d7ae8e50':'#ffffd558');
+    }
+    r(165,143,149,44,'#f0b76d');r(165,172,149,3,ivory);r(165,172,149,1,chalk);
+    r(165,186,149,2,ivory);r(165,188,149,2,shade);
+    // Thirteen small framed pictures, then four black collage frames
+    // over the upright. The little photo on a string hangs a bit lower.
+    line(179,152,183,148,wood);line(183,148,187,152,wood);
+    [[168,147,10,7],[179,152,9,7],[191,146,9,7],[203,148,6,8],[213,147,8,8],
+     [171,156,6,8],[180,161,9,6],[192,154,7,9],[203,159,8,7],[215,157,6,6],
+     [169,166,10,6],[192,165,8,6],[213,165,9,6]].forEach(([x,y,w,h],i)=>photo(x,y,w,h,i));
+    for(let j=0;j<4;j++){
+      const x=226+16*j;
+      frame(x,147,14,18,dark);r(x+2,149,10,14,'#edc577');
+      for(const y of [150,154,158,160])for(const u of y===150||y===160?[x+3,x+6,x+9]:[x+3,x+9]){
+        r(u,y,2,2,(u+j)%2?wood:blue);r(u,y,1,1,linen);
+      }
+    }
+    // Upright, open sheet music, two dark bottles and a jade vase.
+    block('piano',222,181,69,21);front(221,202,71,38);
+    r(224,198,69,7,shade);frame(222,171,69,31,dark);
+    r(224,173,65,8,'#493341');r(224,192,65,8,'#1e1b2c');
+    frame(220,169,73,4,'#503337',dark);r(221,169,71,1,'#995e47');
+    frame(221,181,71,11,'#412739',dark);
+    for(let i=0;i<22;i++){
+      const x=224+i*3;
+      r(x,183,2,6,chalk);
+      if(i%7!==2&&i%7!==6)r(x+1,183,2,3,dark);
+    }
+    for(const x of [243,256]){
+      frame(x,167,14,14,chalk,wood);
+      for(let j=0;j<3;j++){
+        const y=170+3*j;
+        r(x+2,y,10,1,putty);r(x+3+j,y-1,1,2,ink);r(x+9-j,y,2,1,dark);
+      }
+    }
+    r(268,167,3,14,'#de7957');
+    for(const x of [226,233]){e(x,167,3,4,dark);r(x-1,160,3,6,dark);r(x-1,165,1,3,steel);}
+    e(283,166,6,5,pine);e(283,165,5,4,'#4b9180');r(280,160,7,3,olive);
+    r(280,163,2,2,'#b1ddad');r(281,160,4,1,mint);
+    for(const x of [223,286])r(x,191,4,11,dark);
+    for(const x of [252,258])r(x,199,3,3,gold);
+    // Keep the earlier key interaction on the bench.
+    frame(241,200,31,7,dark);r(243,201,27,2,'#684146');
+    for(const x of [242,268])r(x,206,3,4,dark);
+    block('bench',241,200,31,10);
+    detail('piano','Piano and photographs',232,211,166,144,125,55);
+    look('piano',255,215,'Upright piano','A page is folded at the corner. Just before the double bar, someone has penciled in a different ending.',box(239,199,34,13));
+
+    counter(171,199,40);
+    for(let i=0;i<4;i++){
+      const x=175+7*i,y=171+i%2*3,c=[teal[1],aqua,'#ad6234',red][i];
+      frame(x,y+5,6,11,c);r(x+1,y,4,6,ink);r(x+2,y+1,2,5,c);
+      r(x+1,y,4,2,gold);r(x+1,y+8,4,1,chrome);r(x+1,y+11,4,3,linen);
+    }
+    look('wilm-bottles',187,213,'Corner cabinet','Gin, a few other bottles and two heavy glasses turned upside down.',box(169,172,42,29));
+    frame(293,167,37,17,wood);frame(294,166,35,15,honey);
+    e(303,172,7,6,dark);e(303,172,2,2,gold);
+    for(let i=0;i<6;i++)r(313+i*2,168+i%3,2,10,[rose[2],teal[1],gold][i%3]);
+    block('hi-fi',293,176,37,8);
+    look('mark',311,192,'Mark’s record player','',box(292,162,39,25));
+    planter(179,308);
+    // One long bench, a pair of cane-backed chairs and a seat at the end.
+    block('dining',210,232,85,42);front(208,274,90,50);
+    e(251,269,48,9,shade);
+    for(const [x,y] of [[239,224],[279,226],[279,248]]){
+      frame(x,y,17,21,'#a46a49',dark);r(x+1,y+1,15,2,'#503337');
+      for(let u=0;u<12;u+=2)r(x+2+u,y+4,1,10,'#dca06e');
+      r(x+2,y+14,14,4,'#503337');
+    }
+    for(const x of [215,270]){
+      line(x,255,x+13,270,dark,2);line(x+12,255,x,270,dark,2);
+    }
+    r(210,236,12,37,dark);frame(208,231,13,39,'#c78158',wood);
+    r(209,232,2,36,'#e8a976');
+    frame(221,231,60,34,'#814837');r(222,232,58,29,'#c77955');
+    for(let j=0;j<6;j++)r(224,233+5*j,55,1,'#d98e67');
+    for(const x of [224,261])for(const y of [234,249]){
+      frame(x,y,16,10,'#be2353','#9e2141');r(x+1,y+1,14,1,'#ed6480');
+    }
+    if(time.breakfast){
+      for(const x of [232,269])for(const y of [239,254]){
+        e(x,y,6,3,chalk);e(x,y,4,2,honey);r(x-2,y-1,3,2,gold);
+        r(x+6,y-4,3,5,'#f89f3a');r(x+6,y-4,3,1,chalk);
+      }
+      for(let i=0;i<4;i++){e(250,250-2*i,7,3,cedar);e(250,249-2*i,7,3,'#f7b749');}
+      r(248,241,4,2,chalk);steam(250,240,12);
+      look('breakfast',263,283,'Luna’s breakfast','The pancakes are still steaming. Mei saved Luna the little strawberry shaped like a heart.',box(242,235,16,22));
+    }else{
+      // A tray, blue bottle, writing pad, glasses and soft grey bag.
+      e(245,240,9,4,putty);e(245,238,9,4,linen);
+      r(241,234,4,6,aqua);r(245,233,6,5,red);r(245,233,6,2,chalk);
+      e(247,245,3,3,blue);r(246,239,3,5,teal[1]);r(246,242,1,2,mint);
+      frame(259,238,19,12,dark);r(260,237,17,6,chalk);r(262,239,12,1,putty);
+      r(266,252,8,1,gold);
+      for(const x of [263,267])frame(x,255,4,3,honey,dark);
+      r(251,247,6,13,ivory);r(251,246,6,2,dark);
+      for(let i=0;i<3;i++)r(252+i%2*2,250+3*i,2,2,wood);
+      frame(227,249,14,15,'#685655',dark);r(228,250,12,3,dark);
+      for(const x of [229,237])r(x,245,2,8,'#695859');
+      r(229,245,10,2,'#695859');r(230,256,8,1,putty);
+    }
+    look('wilm-table',201,262,'Dining bench','You can see the kitchen from here. You can hear the piano from every room in the house.',box(208,231,13,40));
+    detail('dining','Dining table',247,282,221,222,76,50);
+  }
+  function refrigerator(x,y){
+    block('fridge',x,y+27,35,17);
+    frame(x,y,35,44,steel,dark);r(x+1,y+1,32,41,chrome);
+    for(let u=0;u<2;u++){
+      const dx=x+u*17;
+      r(dx+2,y+2,3,29,'#e6e4da');r(dx+14,y+2,2,30,'#8c969d');
+      r(dx+2,y+34,14,2,steel);
+    }
+    r(x+17,y+1,1,31,dark);r(x,y+32,35,2,dark);
+    for(let j=0;j<4;j++){
+      for(let i=0;i<4;i++){
+        if((i===1&&j<=1)||(i===2&&j>=2))continue;
+        photo(x+2+i*8,y+3+j*7,6,6,i+j);
+      }
+    }
+    // Two pieces of finger painting, one rainbow, the other nearly all red.
+    for(let i=0;i<2;i++){
+      const l=x+9+i*9,t=y+5+i*15;
+      r(l,t,8,11,chalk);
+      for(let j=0;j<10;j++)r(l+(j*3)%7,t+noise(i,j)%10,2,2,i&&j<8?red:[red,honey,green,blue][j%4]);
+    }
+    detail('fridge','Fridge photographs',239,64,x,y,35,44);
+  }
+  function breakfastBar(){
+    block('island',261,88,96,24);front(256,112,105,45);
+    e(307,111,57,6,shade);
+    frame(261,90,91,21,pine,dark);r(263,96,87,3,'#153e37');
+    for(const x of [269,298,327]){
+      f([[x,95],[x+6,95],[x+4,103],[x+2,105]],ivory);r(x+1,96,2,6,chalk);
+    }
+    frame(256,81,99,16,'#c39066',wood);r(257,82,97,12,ivory);r(257,94,97,2,chalk);
+    // Fruit hammock, mug, bottle and three apples.
+    for(const x of [259,274]){line(x,78,267,87,wood,2);r(x,78,2,7,cedar);}
+    line(259,79,266,81,chalk);line(266,81,274,79,chalk);
+    for(let i=0;i<4;i++)e(262+i*3,82+i%2,2,2,i%2?gold:green);
+    r(262,87,6,5,putty);r(263,87,4,4,chalk);r(263,87,4,1,honey);
+    r(282,74,3,10,olive);r(281,79,5,11,pine);r(281,83,5,4,'#883648');r(282,73,3,2,wood);
+    for(const [x,y] of [[278,88],[283,90],[289,87]]){
+      e(x,y,3,3,'#a52d45');r(x-2,y-2,3,3,'#dc414a');r(x-1,y-2,1,1,'#ffaba4');r(x,y-4,1,2,wood);
+    }
+    frame(295,77,9,11,chalk,putty);r(297,80,4,4,green);frame(298,85,9,8,'#d19255',wood);r(301,86,2,6,ivory);
+    e(314,82,7,4,'#e6e7e3');e(314,82,6,3,cedar);r(311,80,4,1,honey);
+    // Watermelon platter with a few squares of holiday candy.
+    e(323,89,11,5,pine);e(323,88,10,5,green);e(323,88,9,4,'#e92858');
+    for(let j=0;j<9;j++){
+      const u=323+Math.sin(.7*j)*7,v=88+Math.cos(.7*j)*3;
+      r(u-1,v-1,3,2,[ivory,honey,wood][j%3]);r(u,v,1,1,chalk);
+    }
+    r(337,78,6,12,chalk);r(341,78,2,12,putty);r(339,78,2,1,wood);
+    frame(346,78,6,11,dark);r(347,79,4,1,steel);
+    // Pendant cords hang in the open space above the counter.
+    for(const x of [271,305,339]){
+      r(x,58,1,11,dark);
+      e(x,72,11,9,'#ffd47340');e(x,72,7,7,'#fff7ab63');
+      frame(x-4,68,9,9,'#ffe38b','#9f6447');r(x-2,66,5,3,dark);
+      r(x-3,69,1,6,chalk);r(x-1,70,3,6,'#fffef4');r(x-3,76,7,1,linen);
+    }
+    for(const [x,y] of [[266,104],[295,104],[323,104],[348,96]]){
+      r(x,y,2,11,dark);r(x+11,y,2,11,dark);r(x,y+7,13,1,dark);
+      frame(x-1,y-3,15,6,dark);r(x,y-2,13,1,'#53474c');
+    }
+    r(265,100,13,3,aqua);r(268,99,11,3,red);r(295,98,13,6,ivory);r(296,99,11,1,chalk);
+    for(let x=297;x<306;x+=2)r(x,101,1,2,wood);
+    detail('island','Kitchen island',308,121,256,59,106,56);
+  }
+  function kitchen(){
+    area('Kitchen',165,5,483,133);
+    tile(165,36,483,102,['#bf9c7d','#e6c39a','#edcda2']);
+    r(165,8,483,28,olive);r(165,8,483,2,ivory);r(165,32,483,4,ivory);
+    door('loft',198,'Loft','parents-loft',false);
+    door('patio',441,'Yard','parents-yard');
+    for(let x of [427,442]){
+      frame(x,15,13,20,time.night?'#283353':'#93cad3',chalk);r(x+6,16,1,18,chalk);
+      for(const y of [15,22,29])r(x,y,13,1,chalk);
+    }
+    r(452,25,2,2,gold);
+    refrigerator(219,12);
+    // White inset cabinets over the narrow glass tile border.
+    block('counter',254,40,155,16);r(254,18,155,20,'#e5d0b3');
+    for(let x=254;x<409;x+=4)for(const y of [29,32])r(x,y,3,2,noise(x,y)%2?steel:wood);
+    for(let i=0;i<10;i++){
+      const x=256+i*15;
+      if(i<3||i>=6){panel(x,9,15,16);r(x+(i%2?3:10),20,2,2,steel);}
+      panel(x,42,15,14);r(x+5,45,6,1,steel);
+    }
+    frame(253,36,158,9,ivory,putty);r(254,42,156,2,chalk);
+    for(const x of [301,324]){
+      frame(x,9,22,23,time.night?'#2d3b55':'#8bd5e4',chalk);
+      r(x+1,10,2,21,'#b6cfa8');r(x+1,20,20,2,chalk);r(x,31,22,2,ivory);
+    }
+    // Toaster oven, coffee, sink and herb pot.
+    frame(255,29,20,12,steel);frame(256,31,14,9,dark);r(258,36,10,2,honey);
+    for(let y=32;y<40;y+=3)r(272,y,2,2,chrome);
+    frame(279,24,13,17,dark);r(280,28,11,6,chrome);r(284,30,4,2,'#007dfe');r(282,35,7,5,steel);
+    frame(302,36,25,6,steel,putty);r(304,37,21,3,chrome);
+    r(316,29,2,9,steel);r(311,28,6,2,steel);r(310,29,2,5,steel);r(311,29,5,1,chalk);
+    r(332,34,7,6,cedar);e(333,31,3,3,green);e(338,32,3,3,pine);
+    // A steel microwave, stand mixer, jars and the simmering kettle.
+    frame(351,13,30,13,steel);frame(353,15,19,9,dark);r(355,16,12,1,'#635464');r(376,16,4,2,aqua);
+    e(350,37,5,4,chrome);r(345,30,3,10,ivory);r(345,29,11,4,chalk);r(352,33,1,4,steel);
+    for(let x=390;x<407;x+=5){frame(x,32,5,8,cedar);r(x+1,34,3,3,linen);r(x,31,5,2,red);}
+    frame(361,36,25,7,steel,dark);e(375,36,6,4,'#af4736');r(371,33,8,2,honey);
+    r(373,30,4,3,dark);r(367,32,5,3,wood);steam(368,31,13);
+    if(time.breakfast){
+      e(365,39,5,3,dark);e(365,38,4,2,chalk);r(364,37,3,2,gold);
+    }
+    look('kitchen',374,65,'Kettle','',box(360,26,27,19));
+    detail('oven','Toaster oven',264,68,255,24,22,20);
+    detail('kitchen','Kitchen windows',312,65,277,8,81,49);
+    breakfastBar();
+    // Plants at the French doors and the low, carved sideboard.
+    fern(476,52);fern(470,72);fern(631,112);
+    counter(490,55,147);windowAt(531);windowAt(603,rose);
+    for(let i=0;i<6;i++){
+      const x=493+23*i;
+      frame(x,43,21,11,'#ba8155',wood);r(x+1,44,19,1,'#f4c58e');
+      for(let j=0;j<4;j++)r(x+3+4*j,46,2,6,'#895338');
+      r(x+9,46,4,2,ink);
+    }
+    for(let i=0;i<3;i++)photo(497+i*10,30+i%2,9,10,i);
+    for(let i=0;i<5;i++){
+      const a=i*1.257,b=a+.628;
+      f([[563,22],[563+14*Math.sin(a),22-14*Math.cos(a)],[563+6*Math.sin(b),22-6*Math.cos(b)]],gold);
+    }
+    e(563,22,12,12,'#ffd25a50');e(563,22,5,5,chalk);
+    rug(503,77,105,42,[pine,olive,'#789778',ivory]);
+    prop('table',548,101,33,13);prop('chair',580,103,19,10);
+  }
+  function shelving(x,y){
+    // Chrome wire racks, one for bottles, the other for fabric bins.
+    r(x+1,y+4,62,50,shade);
+    for(let j=0;j<2;j++){
+      const a=x+31*j;
+      frame(a,y,31,52,'#584448',dark);
+      for(const u of [a,a+29]){r(u,y-2,2,55,steel);r(u,y-1,1,52,chrome);}
+      for(let i=0;i<4;i++){
+        const t=y+i*12;
+        r(a+1,t,29,2,steel);r(a+1,t,29,1,chrome);
+        if(j&&i===1){
+          for(let u=a+2;u<a+29;u+=9){
+            frame(u,t+3,9,9,'#45505b',dark);r(u+2,t+5,5,1,ivory);
+          }
+        }else if(!j&&i===1){
+          for(let u=a+3;u<a+28;u+=7){
+            const c=u%2?ivory:chrome;
+            r(u,t+4,6,8,c);r(u+2,t+2,3,3,c);r(u+1,t+6,4,4,u%2?aqua:teal[1]);
+          }
+        }else{
+          for(let u=a+2;u<a+25;){
+            const n=noise(u,t),h=4+n%6,w=4+n%4;
+            r(u,t+12-h,w,h,[olive,ivory,blue,red,putty,cedar][n%6]);r(u+1,t+12-h,w-2,1,linen);
+            if(h>6)r(u+1,t+14-h,2,2,steel);
+            u+=w+1;
+          }
+        }
+      }
+      r(a+1,y+48,29,1,chrome);
+    }
+    for(const u of [x+3,x+11,x+46]){
+      e(u,y-3,4,3,steel);r(u-4,y-6,9,2,chrome);r(u-1,y-8,3,2,dark);
+    }
+    for(let i=0;i<18;i++){
+      const v=i*Math.PI/9;
+      line(x+29,14,x+29+10*Math.cos(v),14+9*Math.sin(v),'#794627');
+    }
+    e(x+29,14,5,5,ink);e(x+29,14,3,3,wood);
+    block('storage',x,y+32,62,20);
+    detail('garage-shelves','The wire racks',x+39,y+61,x,y-19,62,71);
+  }
+  function garage(){
+    area('Garage',8,8,154,316);
+    r(8,8,151,31,'#e2a35b');r(8,36,151,288,'#a9a19a');
+    for(let j=0;j<900;j++){
+      const n=noise(j,43);
+      r(8+n%148,36+((n>>>10)%288),1+n%3,1,n%2?'#726d742e':'#fff7d52c');
+    }
+    door('garage',94,'Pool','parents-yard');
+    wall(159,6,6,69);wall(159,116,6,208);
+    shelving(11,25);
+    // The old white refrigerator has magnets and an ice dispenser.
+    block('fridge',118,45,36,18);frame(118,16,36,47,ivory,steel);
+    r(119,17,34,2,chalk);r(134,17,1,45,putty);r(131,24,2,26,putty);r(136,24,2,26,putty);
+    r(130,24,1,26,chalk);r(135,24,1,26,chalk);frame(120,32,10,12,putty,steel);
+    r(121,35,8,6,wood);r(123,35,4,3,ivory);
+    for(let i=0;i<4;i++)photo(139+i%2*7,21+i*5,7,7,i);
+    look('wilm-fridge',129,70,'Garage refrigerator','You can hear the motor shut off. For a few seconds the whole garage goes quiet.',box(118,14,36,50));
+    // Two black anti-slip strips on each of four scuffed white steps.
+    for(let j=0;j<4;j++){
+      const x=143+j*9;
+      r(x,75,9,41,putty);r(x+1,75,8,41,ivory);r(x+2,76,1,40,chalk);
+      for(let k=0;k<2;k++)for(let y=79;y<112;y++)
+        r(x+3+k*3+(y%8<3?1:0),y,1,1,dark);
+    }
+    for(const y of [74,115])beam(142,y,37,4);
+    for(let i=0;i<5;i++)for(let j=0;j<2;j++){
+      const x=113+8*i+3*j;
+      e(x,122,2,5,dark);r(x-1,119,3,6,[wood,steel,teal[1],cedar,dark][i]);
+      r(x,122,1,2,putty);
+    }
+    r(121,79,16,30,'#687d95');r(122,80,14,28,'#7e93a5');
+    detail('garage-steps','Four steps',140,97,121,74,58,53);
+    // A thin orange-striped runner with fringed ends.
+    for(let y=96;y<118;y+=2)r(36,y,67,1,ivory);
+    r(39,95,61,24,ivory);
+    for(const y of [96,102,109,116]){
+      r(39,y,61,2,'#e09966');r(39,y+2,61,1,'#faf1d0');
+    }
+    for(const x of [17,55]){
+      frame(x,130,37,36,'#eee3cf',blue);r(x+1,132,35,5,'#a8bdc4');
+      for(let i=0;i<3;i++)e(x+5+i*6,134,2,2,blue);
+      e(x+18,151,12,12,blue);e(x+18,151,10,10,chrome);e(x+18,151,8,8,dark);
+    }
+    frame(21,119,8,11,'#da6847');r(23,116,4,4,teal[1]);r(23,122,4,5,linen);
+    block('laundry',17,145,75,21);
+    motion.push(({ellipse:e},n)=>{
+      for(let i=0;i<3;i++)e(35+Math.cos(2*n+i)*5,151+Math.sin(n*2+i)*5,3,2,[chrome,teal[2],linen][i]);
+    });
+    look('wilm-wash',47,174,'Washer & dryer','Two socks keep catching on the other side of the glass.',box(17,119,76,47));
+    // The glass-front cabinet and its little sock monkey.
+    frame(125,134,30,49,ivory,wood);frame(124,165,32,6,honey,wood);
+    for(const x of [127,140]){
+      frame(x,137,13,24,steel,putty);
+      for(const y of [140,148,155]){
+        r(x+1,y+4,11,1,ivory);r(x+3,y,6,4,y%3?chrome:blue);
+      }
+      r(x+2,139,2,19,'#ffffff4d');
+      panel(x,171,13,11);
+    }
+    frame(128,126,23,9,green,pine);r(129,127,21,2,gold);r(135,129,8,4,linen);
+    e(125,154,4,4,wood);e(125,155,3,2,ivory);r(123,155,5,1,red);r(123,158,5,7,wood);
+    for(const x of [121,128])r(x,160,2,7,putty);
+    block('cabinet',125,163,30,20);front(124,183,32,58);
+    detail('cabinet','Sock monkey',117,165,120,127,36,47);
+    // Freestanding painted doors divide the workshop from storage.
+    block('divider',64,213,88,19);front(61,232,94,63);
+    frame(67,176,39,50,'#625855',wood);
+    r(69,178,35,46,'#86937b');
+    for(let i=0;i<33;i++){
+      const x=71+noise(i,12)%30,y=181+noise(i,19)%35;
+      e(x,y,3,5,i%3?olive:pine);r(x-1,y-3,2,5,i%2?green:'#8cb869');
+    }
+    for(const y of [176,195,216])r(67,y,39,3,wood);
+    e(87,197,9,9,blue);e(87,197,7,7,teal[1]);e(89,196,4,5,aqua);
+    frame(106,176,34,50,ivory,wood);
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++)r(109+9*i,179+9*j,8,8,'#607489');
+    r(108,209,3,3,wood);r(109,209,1,1,gold);
+    if(time.christmas)for(let j=0;j<8;j++){
+      const x=68+j*10,y=176+Math.sin(j*.86)*4;
+      r(x,y,10,1,ink);r(x+5,y+1,2,3,j%2?red:honey);r(x+5,y+2,1,1,gold);
+    }
+    // White work table, open carton, paper towels, wheeled cleaner.
+    for(const x of [67,102])r(x,213,3,20,ivory);
+    frame(65,208,42,14,ivory,wood);r(66,209,40,6,chalk);
+    for(const x of [72,94])r(x,217,6,2,wood);
+    frame(83,202,16,10,cedar,wood);r(81,200,8,4,honey);r(94,200,7,4,honey);
+    r(78,202,5,11,ivory);r(78,202,4,1,chalk);r(69,207,7,5,blue);
+    for(const x of [113,127])e(x,228,4,5,dark);
+    e(120,221,11,8,steel);r(114,215,13,8,chrome);frame(114,202,13,12,ivory,dark);
+    r(115,204,11,4,blue);r(118,200,5,3,dark);r(119,209,4,3,steel);
+    detail('garage','Garage worktable',93,240,62,174,89,60);
+    for(let j=0;j<4;j++){
+      const x=12+j%2*16,y=207+Math.floor(j/2)*20;
+      frame(x,y,15,19,cedar);r(x+1,y+1,13,7,honey);r(x+6,y,3,19,'#ffd686');r(x+2,y+12,5,3,linen);
+    }
+    block('storage',12,207,32,40);
+    // Four panes across the closed overhead door. Light under the seal.
+    frame(19,296,128,30,steel,dark);
+    for(let y=297;y<321;y+=6)r(21,y,124,5,chrome);
+    for(let x=26;x<130;x+=30){
+      frame(x,298,22,9,time.night?dark:blue,chalk);r(x+2,300,9,1,aqua);r(x+13,303,5,1,linen);
+    }
+    r(21,322,124,2,gold);
+    f([[20,321],[146,321],[130,277],[46,277]],'#fff3a932');
+    look('wilm-drive',83,286,'Driveway','The bedroom over this garage was Jason’s in high school. The stairs up are just inside the kitchen.',box(18,294,130,29));
+  }
+
+  kitchen();garage();
+  // Leave two broad openings, so the dining room and living room meet
+  // behind the stairs without a loading screen or a detour through the hall.
+  wall(165,137,150,6);threshold(333,137,36);wall(352,137,27,6);
+  wall(413,137,32,6);threshold(462,137,34);wall(479,137,169,6);
+  tile(353,143,86,57,['#62939c','#cbe9da','#a4d0c0']);
+  wall(348,142,6,64);wall(438,142,6,64);wall(350,202,91,6);threshold(396,137,34);
+  area('Half bath',352,139,86,69);
+  counter(359,167,20);e(369,152,7,4,blue);e(369,151,6,3,chrome);r(368,145,2,5,ink);
+  frame(410,146,18,12,linen,blue);e(419,162,8,6,blue);e(419,161,7,6,linen);e(419,160,4,3,chrome);
+  block('toilet',410,151,18,18);rug(373,176,38,18,teal);
+  musicRoom();entrance();
+  area('Living room',444,144,204,181);
+  fishTank(483,194);tv(578,189,64);
+  look('wilm-tv',578,198,'Living room TV','In the dark glass, the fish tank makes a second little aquarium.',box(546,153,64,36));
+  rug(499,210,102,82,teal);couch(513,288,78);
+  prop('table',553,245,34,14);phone(626,178);
+  prop('chair',481,252,19,12);pager(480,241);
+  if(time.christmas)christmasTree(619,249);else planter(619,249);
+  planter(629,306);
+  return [[500,216],[280,204],[478,90],[188,222],[561,257],[593,304],[371,93],[250,294]];
+};
+
+;
+/* farm-wilmington-loft.js */
+/* Over the garage. The landing looks straight at the two low white
+   shelves. Follow the sloping ceiling clockwise past the dormer to the
+   television and the two tall game shelves either side of the window. */
+'use strict';
+window.FarmWilmingtonLoft=(a,berth)=>{
+  const {w,h,time,canvas,r,e,f,block,front,area,look,frame,box,noise,portal,spot,motion}=a;
+  const {line,text}=FarmPlacesArt.kit(canvas);
+  const ink='#392634',dark='#201e2d',cream='#fff5d8',ivory='#efdfbd',oak='#a65d32',
+    gold='#ffcc63',rust='#884331',navy='#223457',blue='#4571a1',sky='#7bc9e3',
+    red='#ba3841',green='#358869',shade='#502b4836',white='#fffbed';
+  const colors=[cream,navy,'#d65641',gold,blue,'#ec9856',green,'#8a4772',ivory,red];
+  function detail(id,x,y,label,l,t,width,height){
+    look('scar-'+id,x,y,label,'',box(l,t,width,height));
+  }
+  function round(x,y,width,height,col){
+    r(x+2,y,width-4,height,col);r(x,y+2,width,height-4,col);r(x+1,y+1,width-2,height-2,col);
+  }
+  function shadow(x,y,width){
+    r(x+2,y-5,width,7,shade);r(x+6,y-2,width-2,6,shade);r(x+2,y-2,width-4,3,'#46233e4c');
+  }
+  function shell(){
+    // Dotted paper under the eaves, a pale carpet with a short nap.
+    r(8,7,w-16,45,'#f6e3c7');
+    for(const side of [8,w-8]){
+      const d=side===8?1:-1;
+      f([[side,7],[side+d*98,7],[side+d*67,32],[side,32]],'#e2c6ae');
+      line(side+d*97,7,side+d*66,32,'#ba947c');
+      r(side+(d<0?-66:0),32,66,1,cream);
+    }
+    for(let y=10;y<48;y+=6)for(let x=10+y%4*2;x<w-9;x+=7)r(x,y,1,1,'#9f705e74');
+    r(8,46,w-16,5,'#be977d');r(8,47,w-16,2,cream);
+    r(8,51,w-16,h-63,'#e6cba9');
+    for(let i=0;i<2600;i++){
+      const x=9+noise(i,1)%(w-20),y=52+noise(i,3)%(h-65);
+      r(x,y,1+i%3,1,i%2?'#fbe7c661':'#ad765329');
+    }
+    for(const n of [1,3,6,9]){
+      r(8,51,n,h-63,'#5f364316');r(w-8-n,51,n,h-63,'#5f364316');
+      r(8,h-12-n,w-16,n,'#5f364316');
+    }
+    r(8,51,w-16,7,shade);block('eaves',8,36,w-16,25);
+    if(!time.night){
+      f([[123,48],[157,48],[213,212],[139,212]],'#ffefb62d');
+      for(let i=0;i<8;i++)r(130+i*2,63+i*7,30+i*2,3,'#fff7b64d');
+    }
+  }
+  function shelf(x,y,width,height){
+    shadow(x,y+height,width);
+    frame(x,y,width,height,'#d0b699','#795451');
+    frame(x+2,y+2,width-4,height-4,'#68464a','#a47d65');
+    r(x+1,y+1,width-2,2,white);r(x+1,y+2,1,height-3,cream);
+    r(x+2,y+height-3,width-4,2,ivory);
+  }
+  function spines(x,y,width,high,palette=colors){
+    for(let i=x;i<x+width-1;){
+      const n=noise(i,y),t=high-n%3,b=Math.min(2+n%4,width+x-i);
+      r(i,y-t,b-1,t,palette[n%palette.length]);r(i,y-t,b-1,1,'#fdf3e299');
+      r(i,y-3,b-1,1,n%2?'#4a304a69':'#fbebd8bd');i+=b;
+    }
+  }
+  function teddy(x,y,fleece,muzzle){
+    for(const d of [-4,4]){
+      e(x+d,y-11,2,2,ink);e(x+d,y-11,1,1,muzzle);
+      e(x+d,y-4,2,4,ink);e(x+d,y-4,1,3,fleece);
+    }
+    e(x,y-5,4,5,ink);e(x,y-5,3,4,fleece);e(x,y-3,2,2,muzzle);
+    e(x,y-9,5,4,ink);e(x,y-9,4,3,fleece);e(x,y-8,2,1,muzzle);
+    for(const d of [-3,3]){
+      e(x+d,y,2,1,ink);e(x+d,y-1,2,1,fleece);r(x+d*.67,y-10,1,1,ink);
+    }
+    r(x,y-9,1,1,ink);
+  }
+  function bookWall(){
+    // A sock monkey clock above the weathered sign and a small brass latch.
+    e(40,15,5,5,oak);e(40,11,5,4,rust);
+    for(const dx of [-5,5]){
+      e(40+dx,11,2,2,rust);r(40+dx,15,2,4,oak);r(40+dx,18,2,2,ivory);
+      r(40+dx*.4,10,1,1,ink);
+    }
+    e(40,12,3,1,cream);r(38,12,5,1,red);r(38,6,5,2,cream);r(39,5,2,2,red);
+    e(40,17,2,2,ivory);
+    motion.push(({rect},n)=>{
+      const t=(time.minutes||0)*Math.PI/30;
+      rect(40,17,1,1,ink);rect(40+Math.sin(t),17-Math.cos(t),1,1,ink);
+      rect(40+Math.sin(n/10)*2,17-Math.cos(n/10)*2,1,1,ink);
+    });
+    frame(12,21,57,11,ink,'#694638');r(14,23,53,7,ivory);
+    text(40,24,'HIT THE DECK',ink);
+    shelf(11,33,60,28);shelf(71,33,45,28);
+    for(const x of [11,71]){
+      r(x+1,46,x===11?58:43,2,cream);r(x+2,48,x===11?56:41,1,'#4d3438');
+    }
+    spines(14,46,54,10);spines(14,58,54,9);
+    frame(35,30,13,5,rust);r(36,31,11,1,oak);r(40,32,3,2,gold);
+    frame(57,30,4,4,'#86c3bb');r(61,31,4,3,red);
+    // Low toy shelves. A line of stuffed animals, tubes, storybooks and a bus.
+    f([[88,9],[106,9],[106,23],[97,29],[88,23]],navy);
+    r(89,10,17,11,red);e(97,17,5,5,white);r(95,14,2,5,red);r(98,15,2,5,red);
+    teddy(80,32,'#363442','#9a7757');teddy(91,32,'#cab99f',cream);
+    for(const x of [98,102]){e(x,21,1,5,'#ad7758');r(x,18,1,6,ivory);}
+    e(100,29,4,4,blue);e(100,24,4,3,ivory);r(98,23,1,1,ink);r(101,23,1,1,ink);
+    r(106,19,4,13,gold);e(108,19,3,3,oak);r(107,19,5,2,gold);
+    for(let i=0;i<3;i++)r(106+i%2,23+3*i,2,2,rust);
+    for(let j=0;j<3;j++){r(75,37+j*3,7,3,red);r(76,37+j*3,5,1,'#f89566');}
+    for(let i=0;i<7;i++)r(85+i*3,42-i%3*2,4,3,colors[(i+2)%10]);
+    r(75,50,7,8,blue);r(75,51,7,2,gold);r(76,55,2,3,red);
+    frame(86,51,13,6,gold);r(88,52,7,2,sky);e(89,57,1,1,dark);e(96,57,1,1,dark);
+    spines(102,58,11,9);
+    detail('books',36,68,'Hit the Deck',10,5,60,56);
+    detail('toys',98,66,'Toy shelves',71,8,45,53);
+  }
+  function dormer(){
+    area('Reading nook',116,4,54,75);
+    frame(117,6,52,56,'#a38172','#866659');
+    frame(121,9,44,42,cream);frame(125,11,36,38,time.night?navy:sky);
+    e(143,14,13,6,time.night?'#3c4673':'#a6dded');
+    for(const x of [134,143,152])line(143,18,x,10,ivory);
+    r(124,18,38,2,cream);
+    r(126,38,34,10,time.night?'#283546':'#85a866');
+    f([[142,32],[145,32],[154,47],[133,47]],time.night?'#69708b':'#bcb6a4');
+    for(let i=0;i<7;i++)r(124,21+i*4,39,1,'#987053');
+    for(const x of [119,157]){
+      r(x,9,10,42,dark);r(x+2,9,4,41,navy);r(x+6,10,2,40,'#374669');
+    }
+    frame(119,49,48,12,'#8dacc0');
+    for(let x=122;x<165;x+=8){r(x,52,5,2,green);r(x+2,55,3,2,ivory);r(x+1,55,2,1,rust);}
+    r(120,58,46,2,cream);
+    for(const x of [152,163]){r(x,34,2,28,dark);r(x+1,41,1,13,'#b4bbc2');r(x-2,61,6,2,dark);}
+    r(152,34,12,2,dark);r(152,43,12,1,dark);
+    detail('window',153,71,'Dormer window',117,7,52,42);
+    look('wilm-nook',128,70,'Reading nook','Through the glass you can see the driveway. From here you know who’s coming home before anyone downstairs does.',box(119,49,48,13));
+  }
+  function tvStand(){
+    // Honey pine media cabinet. VHS on the left, grey cartridges on the
+    // right, TV and console in the middle, black PS2 case one shelf down.
+    shadow(171,62,64);
+    frame(171,12,63,50,oak);r(172,13,61,2,'#efb663');
+    for(const x of [173,221]){
+      r(x,16,11,44,ink);
+      for(let row=0;row<5;row++){
+        const y=24+row*9;
+        if(x===221&&(row===2||row===3)){
+          for(let i=0;i<5;i++)r(x+1+i*2,y-7,1,7,'#bac3c7');
+        }else spines(x+1,y,10,7,[cream,red,navy,ivory,dark]);
+        r(x,y,11,1,'#f8b867');
+      }
+    }
+    r(186,15,33,45,'#663a33');
+    for(const y of [34,44,53,60])r(185,y,35,2,'#e69848');
+    frame(185,9,35,23,'#b3bfc3',ink);r(186,10,33,1,white);
+    frame(188,11,29,18,dark,'#5d5f70');
+    f([[189,12],[211,12],[197,28],[189,28]],'#2c3141');
+    line(190,19,197,12,'#363d51');r(201,30,4,1,cream);r(214,30,1,1,red);
+    r(199,32,8,2,'#b2a493');r(194,33,18,1,white);
+    e(177,9,5,4,'#b57050');e(176,9,4,3,'#e7bd8a');r(174,6,6,2,rust);
+    e(191,40,4,4,'#7eaaa9');r(189,39,4,4,red);r(188,42,7,1,cream);
+    round(197,37,19,7,dark);r(202,36,8,2,dark);r(199,38,15,1,'#505262');
+    for(let i=0;i<4;i++)e(201+i*4,41,1,1,'#a5abb8');
+    r(205,39,2,1,green);r(209,36,9,2,ivory);
+    frame(191,46,23,7,dark);for(let i=0;i<10;i++)r(193+i*2,47,1,4,i%3?cream:blue);
+    r(187,55,13,5,ivory);r(189,57,8,1,blue);spines(203,60,15,5);
+    detail('tv',204,71,'TV & games',170,5,65,58);
+  }
+  function stack(x,y,width,palette){
+    for(let i=0;i<palette.length;i++){
+      const a=x+i%2,b=width-i%3;
+      y-=4;r(a,y,b,4,ink);r(a,y,b-1,3,palette[i]);
+      r(a+1,y,b-3,1,'#fffffb46');r(a+2,y+1,b-7-i%3,1,'#fff4c29c');
+      r(a+b-4,y+1,2,1,i%2?cream:navy);
+    }
+  }
+  function gameWall(){
+    for(const [x,side] of [[236,'left'],[330,'right']]){
+      shelf(x,14,42,48);
+      for(const y of [28,42,56])r(x+1,y,40,2,cream);
+      detail(side+'-games',x+21,73,(side==='left'?'Left':'Right')+' game shelf',x,4,42,62);
+    }
+    // Differently shaped stacks, down to the wide Scrabble box underneath.
+    stack(239,28,16,[cream,red]);stack(255,28,20,[navy,oak,red]);
+    frame(240,31,9,11,'#52476c');e(244,37,3,3,ink);
+    stack(250,42,25,[blue,cream,oak]);stack(239,56,17,[gold,navy,white]);
+    stack(256,56,19,[red,blue,dark]);stack(243,64,31,[red,ivory]);
+    r(241,8,20,6,blue);r(243,10,15,1,cream);e(267,10,4,4,'#aba8a1');e(267,10,2,2,ink);
+    stack(333,28,15,[white,dark,green]);stack(348,28,21,[gold,ivory,navy]);
+    stack(333,42,16,[gold,red,'#e06195']);stack(349,42,20,[red,green,ink]);
+    stack(333,56,20,[cream,blue,dark]);stack(353,56,16,[navy,gold]);
+    round(334,6,18,8,ink);round(335,7,16,6,'#d5aa73');r(337,8,11,2,red);
+    e(358,10,6,4,dark);e(358,10,5,3,'#9c98a0');r(356,9,5,2,cream);
+    // The second window is curtained. Its cedar chest serves as a third shelf.
+    frame(279,8,50,41,dark);r(280,10,48,35,navy);
+    for(let x=281;x<328;x+=6){r(x,10,2,34,'#324166');r(x+3,10,2,34,'#191e38');}
+    r(303,10,1,32,time.night?'#57679c':'#fce5ac');
+    shadow(280,62,49);frame(279,43,50,19,rust);
+    frame(278,41,52,6,'#df8a42',rust);r(279,42,50,1,gold);
+    r(281,48,46,10,oak);for(const y of [49,55])r(282,y,44,1,'#c27539');
+    frame(301,46,6,5,gold);r(303,47,2,2,rust);
+    stack(292,43,22,['#734783',gold,navy,blue]);r(282,39,9,5,red);
+    frame(316,36,11,8,dark);r(318,37,7,2,green);
+    frame(296,59,16,8,red);text(304,60,'UNO',gold);
+    detail('chest',305,73,'Cedar chest',279,10,49,58);
+  }
+  function readingLamp(){
+    frame(374,30,23,27,blue);f([[385,31],[385,52],[376,52]],cream);
+    f([[386,32],[395,43],[391,51],[386,52]],navy);
+    f([[386,32],[392,43],[390,50],[386,52]],green);
+    r(378,52,16,2,ivory);
+    e(397,60,10,3,shade);e(396,58,7,2,ink);e(396,57,6,1,'#79727c');
+    r(395,28,3,30,'#6c6370');r(396,29,1,28,ivory);
+    for(const [x,y,c] of [[380,15,'#16889e'],[392,13,'#a43d46'],[405,20,cream],[384,23,'#99b944'],[399,25,'#573658']]){
+      line(396,31,x,y,ink,2);line(395,30,x,y,'#a69d94');
+      e(x,y,5,4,dark);e(x,y,4,3,c);e(x+(x<395?-1:1),y+1,2,2,'#74615b');
+      r(x-1,y,3,2,cream);r(x,y+2,1,1,gold);
+      if(!time.bedtime&&time.night)e(x,y,8,7,'#ffcf7044');
+    }
+    detail('lamp',391,70,'Five shades & sailboat',373,7,38,55);
+  }
+  function barn(){
+    shadow(62,94,30);frame(62,79,30,16,green);frame(63,78,28,15,red);
+    for(const x of [64,77]){
+      line(x,81,x+12,91,ivory);line(x+12,81,x,91,ivory);r(x,80,1,12,ivory);
+      r(x+2,80,1,11,'#fff2ad2b');
+    }
+    frame(61,68,32,13,ivory);frame(69,71,16,8,red,rust);r(77,72,1,6,ink);
+    frame(72,65,10,4,ivory,rust);r(74,66,6,2,'#e6cba9');r(73,68,8,1,ivory);
+    r(74,86,5,1,white);r(76,87,1,2,white);
+    frame(75,96,7,4,dark);r(76,97,1,1,white);r(79,98,2,1,white);
+    detail('barn',76,104,'Fisher-Price barn',60,64,34,35);
+  }
+  function toys(){
+    const brick=(x,y,c)=>{
+      r(x+1,y+2,9,4,shade);r(x,y,9,5,ink);r(x,y,8,4,c);r(x,y+3,8,1,'#33143452');
+      for(const dx of [1,5]){r(x+dx,y-1,2,2,c);r(x+dx,y-1,2,1,'#ffffff7a');}
+    };
+    // Little wheeled train beside the barn. No loose cartridge props.
+    for(const [x,y,c] of [[85,123,blue],[93,123,green],[102,123,red],[88,119,gold],[88,115,blue],[99,119,gold],
+      [111,131,red],[133,117,green],[141,143,gold],[121,138,blue],[86,153,gold],[131,158,red]])brick(x,y,c);
+    for(const x of [88,97,106]){e(x,128,3,3,ink);e(x,128,2,2,gold);r(x,128,1,1,oak);}
+    look('wilm-bricks',108,137,'LEGO bricks','The clear path through the bricks is exactly one little foot wide.',box(83,113,54,31));
+    for(const [x,y,c] of [[98,157,red],[109,159,blue],[106,147,oak]]){
+      frame(x,y,11,10,ivory,rust);r(x+3,y+3,5,4,c);r(x+2,y+2,2,2,c);r(x+7,y+2,2,2,c);
+      r(x+4,y+4,1,1,white);r(x+7,y+4,1,1,white);
+    }
+    look('wilm-blocks',111,176,'Farm animal blocks','A cow under a pig under a chicken. The chicken has a very good view.',box(97,146,26,25));
+    // Folded sleepwear on the black bench. Narrow stripes on the blanket.
+    shadow(152,136,54);frame(151,103,54,33,dark);
+    r(152,104,52,17,'#383344');r(153,121,50,1,'#544553');
+    for(let i=0;i<6;i++)r(154,123+i*2,16,1,i%2?'#c1bab2':'#8f8997');
+    for(const [x,y,c] of [[155,107,cream],[171,110,'#c67b6f'],[185,106,navy],[190,112,ivory],[163,115,sky]]){
+      round(x,y,11,6,c);r(x+3,y+1,6,1,'#fff3cf73');r(x+1,y+4,8,1,shade);
+    }
+    round(173,128,26,12,'#b59381');round(174,127,24,11,ivory);r(178,129,17,2,cream);
+    block('bench',151,115,54,24);front(151,140,54,37);
+    detail('bench',177,148,'Clothes by the window',150,102,56,39);
+    // Picture books lying askew at the end of the bench.
+    f([[131,162],[140,148],[160,157],[151,171]],blue);
+    f([[137,155],[154,149],[163,167],[145,173]],cream);
+    f([[139,156],[153,151],[160,166],[146,171]],'#e59986');
+    f([[141,157],[153,152],[158,165],[147,169]],'#9cb3d2');
+    line(144,158,150,156,red);line(145,160,149,159,red);
+    r(147,164,6,3,red);r(147,167,2,1,dark);r(152,166,2,1,dark);
+    r(154,161,2,4,rust);r(154,165,3,1,gold);
+    frame(161,140,13,18,'#675f9b');r(162,141,11,4,white);r(165,149,5,4,cream);
+    detail('moon',150,181,'The Moon Came Too',132,150,30,23);
+  }
+  function landing(){
+    // A short return wall above the open stairwell carries the surf print.
+    frame(9,83,50,40,'#efdcc0','#af866b');r(10,84,48,2,cream);
+    frame(11,85,46,21,sky,navy);r(12,86,44,7,'#aacdd8');r(12,99,44,6,blue);
+    f([[12,100],[21,98],[33,89],[42,87],[56,87],[56,102],[43,101],[35,102]],navy);
+    f([[14,100],[27,94],[40,91],[45,94],[41,99],[31,102]],blue);
+    f([[13,101],[31,96],[38,95],[42,97],[37,101]],sky);
+    for(let i=0;i<24;i++)r(19+i,98-Math.min(10,Math.round(i*.6))+i%2,2,1,cream);
+    line(29,102,39,100,white);r(33,97,2,4,rust);r(34,96,1,2,ink);r(32,98,5,1,oak);
+    detail('wave',66,109,'The wave',9,83,50,23);
+    frame(16,106,34,16,cream,dark);text(33,107,'GHETTO',dark);text(33,115,'CHILD',dark);
+    look('wilm-posters',67,126,'Ghetto Child','The skate poster hangs beneath the surfer. Jason could see it from his bed in high school.',box(15,106,35,16));
+    block('print wall',9,112,50,10);front(9,122,50,39);
+    // Looking down from the landing, the couch backs up to the white
+    // spindles. The run descends east, towards the Santa Cruz roundel.
+    frame(74,193,195,31,dark);
+    for(let i=0;i<14;i++){
+      const x=75+i*12;
+      r(x,195,12,27,'#382b37');r(x,201,12,15,'#ae9185');
+      r(x,201,9,15,ivory);r(x,201,2,15,cream);
+      r(x,195,12,27,'rgba(26,17,44,'+(i*.047)+')');
+    }
+    frame(243,184,26,40,'#b49c8a');r(244,185,24,2,ivory);
+    e(256,208,11,11,dark);e(256,208,10,10,ivory);e(256,208,9,9,dark);
+    for(let i=0;i<3;i++)line(249+i*3,210+i*2,256+i*3,202+i*2,ivory);
+    // White painted spindles and a continuous walnut rail at the open edge.
+    for(let x=88;x<265;x+=7){
+      r(x,180,3,16,'#927869');r(x,181,2,15,white);
+      r(x-1,184,4,2,ivory);r(x-1,192,4,2,ivory);
+    }
+    frame(82,177,188,5,rust);r(83,178,186,1,'#e3a067');
+    for(const x of [82,262]){
+      frame(x,177,7,20,rust);r(x+1,178,2,17,oak);
+      e(x+3,176,5,5,ink);e(x+3,175,4,4,rust);r(x+1,173,3,1,'#e3a067');
+    }
+    frame(82,202,14,13,navy);r(85,208,8,1,cream);
+    for(let i=0;i<4;i++)r(92-i,208-i,1,1+i*2,cream);
+    block('stairwell',74,194,195,30);front(74,224,195,54);
+    portal('loft',69,207,'Kitchen stairs','parents','right',50,207,box(74,198,195,26));
+    detail('down',172,184,'Looking downstairs',81,174,188,24);
+  }
+  function eaves(){
+    frame(333,86,77,44,'#ecd6b8','#a78068');
+    for(let y=88;y<128;y+=5)for(let x=335+y%3;x<409;x+=6)r(x,y,1,1,'#b49077');
+    frame(341,108,26,22,ivory,'#bb977a');r(342,109,24,1,cream);e(363,119,1,1,rust);
+    frame(373,109,18,17,white,dark);line(376,113,384,118,ink,3);r(383,115,4,1,ink);
+    f([[335,89],[362,92],[335,100]],red);f([[336,90],[358,92],[336,98]],navy);
+    e(340,94,4,4,ivory);r(339,91,2,5,red);r(341,94,2,2,red);
+    frame(363,87,17,20,dark);r(366,89,10,1,red);r(366,91,10,1,red);
+    e(370,96,2,2,cream);r(373,94,3,9,'#a9a6ad');
+    for(let i=0;i<3;i++)r(365,100+i*2,5+i%2,1,ivory);
+    frame(383,90,24,14,'#4c90bd',navy);text(395,92,'NC',white);
+    for(let i=0;i<4;i++)r(386+i*5,100,3,1,ivory);
+    block('attic wall',333,122,77,8);front(333,130,77,44);
+    detail('posters',325,127,'Under the eaves',333,86,77,42);
+  }
+  function sofa(){
+    const base='#544343',seam='#675147',lit='#ba956f',seat='#947656';
+    function cushion(x,y,width,height,col){
+      round(x+1,y+2,width,height,ink);round(x,y,width,height,seam);
+      round(x+1,y+1,width-2,height-3,col);r(x+3,y+1,width-7,1,lit);
+      r(x+1,y+3,1,height-7,'#d2b57a66');r(x+width-3,y+height-7,1,4,shade);
+      r(x+3,y+height-4,width-6,1,shade);
+      for(let i=0;i<14;i++)r(x+2+noise(x,i)%(width-5),y+2+noise(i,y)%(height-5),2,1,'#e4c99b32');
+    }
+    shadow(276,218,129);shadow(369,192,35);
+    round(368,129,39,87,ink);round(273,184,134,35,ink);
+    round(274,186,132,31,base);
+    for(let i=0;i<3;i++){
+      cushion(368,130+i*24,29,25,seat);cushion(393,128+i*25,13,28,'#745944');
+    }
+    for(let i=0;i<4;i++){
+      cushion(276+i*31,184,33,26,'#a17d58');cushion(276+i*31,201,34,15,'#85674e');
+    }
+    cushion(367,124,36,10,'#917251');cushion(270,184,12,31,'#917251');
+    cushion(359,165,19,14,'#bd9d76');cushion(370,132,16,14,base);
+    for(let i=0;i<4;i++)r(372+i*3,134,1,8,i%2?oak:gold);
+    block('sectional',368,130,40,89);block('chaise',270,189,99,30);
+    front(270,219,137,35);front(368,190,39,60);
+    detail('sofa',358,150,'Sectional',361,129,47,90);
+    detail('sofa-chaise',324,178,'Chaise',270,184,91,35);
+  }
+  function tent(){
+    // Slightly oblique, with a dark side panel and the door folded out.
+    // Leave the full run of the handrail visible in front of the open flap.
+    const lift=13,ctx=canvas.getContext('2d');
+    ctx.save();ctx.translate(0,-lift);
+    const border='#151320',black='#201e29',fold='#34313e';
+    e(268,178,56,10,shade);e(268,178,49,7,shade);
+    f([[218,179],[220,145],[228,117],[239,105],[252,100],[276,94],[292,98],[302,111],
+      [311,141],[314,173],[297,181],[264,183]],border);
+    f([[248,103],[277,96],[292,100],[301,115],[310,148],[311,172],[287,178],[282,134],[269,112]],fold);
+    f([[269,112],[301,116],[311,164],[310,172],[284,178]],black);
+    f([[280,138],[307,152],[311,171],[285,178]],'#25232f');
+    f([[219,178],[222,141],[230,117],[240,106],[252,102],[264,107],[276,125],[283,151],[285,181]],'#292535');
+    f([[225,175],[227,146],[231,132],[239,121],[249,117],[259,119],[268,128],[274,144],[277,175]],border);
+    f([[228,165],[230,147],[237,133],[249,128],[260,132],[269,143],[274,162]],'#101121');
+    // Pale blue sheet with little paw prints. The pillow is against the left side.
+    f([[226,162],[237,146],[269,146],[276,168],[267,176],[227,175]],'#70a9c9');
+    f([[228,163],[238,147],[268,147],[274,166],[261,173],[229,172]],'#abd9e8');
+    for(const [x,y] of [[233,165],[263,156],[249,166],[258,171],[267,165],[253,150]]){
+      e(x,y,2,1,blue);for(const dx of [-2,0,2])r(x+dx,y-2,1,1,blue);
+    }
+    round(233,147,20,12,'#a76585');round(234,147,18,10,'#f2a2bb');
+    r(236,148,14,1,'#ffd4cc');r(240,152,7,2,gold);
+    for(const x of [240,243,246])r(x,150,1,2,cream);
+    f([[218,179],[227,161],[233,171],[256,173],[272,170],[260,183],[240,188],[226,186]],black);
+    f([[224,180],[231,169],[247,174],[239,185]],fold);line(232,171,248,178,'#413f49');
+    r(300,168,3,3,'#de762e');r(302,167,2,2,gold);
+    block('tent',218,98-lift,96,82);
+    spot('luna',245,166-lift,190-lift);
+    berth('wilm-tent','Luna’s sleeping tent',['luna'],245,190-lift,43,31);
+    detail('tent',211,159-lift,'Sleeping tent',217,94-lift,98,88);
+    const bulbs=[];
+    for(const arc of [[[218,178],[221,144],[230,116],[238,106],[252,101],[265,106],[276,125],[283,151],[286,180]],
+      [[265,97],[279,95],[292,100],[302,114],[310,145],[313,173]]]){
+      for(let i=1;i<arc.length;i++){
+        const [x,y]=arc[i-1],[u,v]=arc[i],length=Math.ceil(Math.hypot(u-x,v-y));
+        line(x,y,u,v,'#233c38',3);line(x+2,y,u+2,v,'#bac1b4');
+        for(let k=0;k<length;k+=2){
+          const l=Math.round(x+(u-x)*k/length),t=Math.round(y+(v-y)*k/length);
+          r(l-1,t,4,2,k%4?'#215946':'#327255');r(l+k%4,t-1,1,2,'#6bad61');
+          if(k%10===4)bulbs.push([l,t-lift]);
+        }
+      }
+    }
+    ctx.restore();
+    // The foil catches the light even with the rest of the room dark.
+    const glow=['#ff5976','#72ddff','#ffce41','#ac85fb','#63df87'];
+    motion.push(({rect,ellipse},clock)=>{
+      for(let i=0;i<bulbs.length;i++){
+        const [x,y]=bulbs[i],c=glow[(i*3)%glow.length];
+        const pulse=(i+Math.floor(clock*1.7))%7===0;
+        ellipse(x,y,pulse?5:3,pulse?5:3,c+'38');
+        ellipse(x,y,1,2,c);rect(x-1,y-1,1,1,white);
+        if(pulse){rect(x-2,y,5,1,'#fff7cdac');rect(x,y-2,1,5,cream);}
+      }
+    });
+  }
+  area('Game shelves',224,4,w-224,80);
+  shell();bookWall();dormer();tvStand();gameWall();readingLamp();
+  area('Jason’s old room',8,4,216,182);
+  landing();barn();toys();eaves();sofa();tent();
+  if(time.bedtime||time.sleep){
+    r(8,8,w-16,h-20,'#24205865');
+    e(251,156,28,21,'#ffc97622');e(245,155,21,12,'#ffda932b');
+  }
+  return [[81,145],[187,83],[198,174],[342,164]];
+};
+
+;
+/* farm-wilmington-shelves.js */
+/* Loft shelf transcriptions, in physical order within each group.
+   Ellipses mark incomplete labels. Keep separate copies and discs separate.
+   Blank cases and unreadable spines have no search entry. */
+'use strict';
+window.FarmWilmingtonShelves={
+  // Left tower, from the top down.
+  'tv-top':[
+    'FUJI HQ T-120 · High Quality Tape · VHS',
+    'DIGITECH T-120 · Video Cassette · VHS',
+    'FUJI HQ T-120 · High Quality Tape · VHS',
+    'Tae Bo · Basic · The Ultimate Total Body Workout for Men & Women'
+  ],
+  'tv-dvd':[
+    'School of Rock',
+    'Element · Hatha & Flow Yoga for Beginners',
+    'Roy Clarke’s Last of the Summer Wine · Vintage 1990 · BBC',
+    'Up · Disney Pixar',
+    'The Endless Summer',
+    'Pearl Jam · Live at the Garden',
+    '911 In Plane Site · The Director’s Cut · Power Hour',
+    'Happy Feet',
+    'The Incredibles · Disney Pixar'
+  ],
+  'tv-tapes':[
+    'High Standard · HS T-120 VHS',
+    'TDK · VHS Superior Quality · 160 min videotape',
+    'Mark on Burn Unit · VHS',
+    'Children’s Movies 2 · Scotch EG T 120 VHS'
+  ],
+  'tv-discs':[
+    'TDK VHS',
+    'Survivor: Borneo · The Complete First Season — Disc One · CBS',
+    'Survivor: Borneo · The Complete First Season — Disc Two · CBS',
+    'Survivor: Borneo · The Complete First Season — Disc Three · CBS',
+    'Survivor: Borneo · The Complete First Season — Disc Four · CBS',
+    'Survivor · Season One · The Greatest and Most Outrageous Moments · CBS DVD',
+    'Tae Bo · Instructional · The Ultimate Total Body Workout for Men & Women',
+    'The Piano · LIVE Home Video · VHS hi-fi'
+  ],
+  'tv-vhs':[
+    'The Sandlot · Fox Video Family Feature',
+    'Aladdin · Walt Disney Classics · Home Video',
+    'The Lion King · Walt Disney',
+    'Homeward Bound · Walt Disney Home Video'
+  ],
+  // The handwritten BASF tape sits at the left edge of the game box.
+  'tv-ps2':[
+    'Clegg Reunion · August ’92 · BASF',
+    'Scooby-Doo! Night of… · PlayStation 2',
+    'Shrek Super… · PlayStation 2',
+    'Smuggler’s… · PlayStation 2',
+    'Tetris Worlds · PlayStation 2',
+    'FIFA Street 2 · PlayStation 2',
+    'NBA Street · PlayStation 2',
+    'NBA Street Vol. 2 · PlayStation 2',
+    'ESPN NFL 2K… · PlayStation 2',
+    'MVP Baseball… · EA Sports · PlayStation 2',
+    'ESPN College Hoops… · PlayStation 2',
+    'NFL Street… · PlayStation 2',
+    'Shrek 2 · PlayStation 2',
+    'MLB SlugFest… · PlayStation 2',
+    'NCAA March Madness… · EA Sports · PlayStation 2',
+    'MLB SlugFest… · Midway Sports · PlayStation 2',
+    'MTV Pimp My… · PlayStation 2',
+    'Katamari Damacy · PlayStation 2'
+  ],
+  'tv-snes':[
+    'Mega Man X',
+    'Separation Anxiety',
+    'ClayFighter',
+    'Mortal Kombat II',
+    'Donkey Kong Country 2 · Diddy’s Kong Quest',
+    'Super Mario World',
+    'Super Mario All-Stars'
+  ],
+  'tv-stack':[
+    'Donkey Kong Country 3 · Dixie Kong’s Double Trouble!'
+  ],
+  // White bookcase between the television and the curtained window.
+  'left-top':[
+    'Pictionary',
+    'Yahtzee',
+    'Speed',
+    'Scrabble',
+    'Twister · The game that ties you up in knots.',
+    'Risk · The Game of Global Domination',
+    'Trivial Pursuit DVD · Pop Culture'
+  ],
+  'left-2':[
+    'Deluxe Caged Bingo',
+    'Bigger is Better',
+    'Escape Room',
+    'Trivial Pursuit · 20th Anniversary Edition',
+    'Candy Land',
+    'Battle of the Sexes',
+    'Clue · Family Guy Collector’s Edition'
+  ],
+  'left-3':[
+    'Mastermind for Kids',
+    'Movies · White Mountain · 1000 pc puzzle',
+    'Sequence · Jax',
+    'Trivial Pursuit',
+    'Trivial Pursuit · Easy-Medium-Hard',
+    'Poker Chips',
+    'Poker Chips',
+    'iMAGiNiff… · The funniest game you can imagine!',
+    'Dicecapades!',
+    'MindTrap',
+    'Apples to Apples'
+  ],
+  'left-4':[
+    '… Family Fun …',
+    'Who Wants to Be a Millionaire? · ABC · Pressman · Based on the Smash Hit TV Game Show',
+    'The Worst-Case Scenario Game of Surviving Life',
+    'Stratego',
+    'Solid Wood Cribbage',
+    'Jigsaw Puzzle · 750 pieces'
+  ],
+  'left-base':[
+    'Ticket to Ride · Days of Wonder',
+    'Tripoley · The Game of Michigan Rummy, Hearts & Poker',
+    'Scrabble · Deluxe Turntable'
+  ],
+  'right-tins':[
+    'Monopoly · Collector’s Edition',
+    'Star Wars · PEZ'
+  ],
+  'right-top':[
+    'Last Word · An uproarious race to have the final say! · Buffalo · 2–8 players ages 8 & up',
+    'Million Dollar Password · Endless Games',
+    'Tri-Ominos · Anniversary Edition · The Classic Triangular Domino Game · Pressman',
+    'Rules of the Game! · For those of you who THINK you know… · Special Olympics',
+    'Crabs Adjust Humidity · Volume One',
+    'Telestrations · The Telephone Game Sketched Out!',
+    'Throw Throw Burrito · A Dodgeball Card Game',
+    'Electronic Pictionary Man · Draw on me—then guess what you see!',
+    'Bogus · True or False?'
+  ],
+  'right-2':[
+    'Say Anything · What do your friends REALLY think? · North Star Games',
+    'Buzzword · Patch',
+    'Consensus · … Majority Rules!',
+    '… Multi-Player Party Game',
+    'What Do You Meme?',
+    'Never Have I Ever · The Game of Poor Life Decisions',
+    'Exploding Kittens',
+    'Splickety Lit · You’ll Baff Your Lutt Off',
+    'Hedbanz · The Quick Question Game of “What Am I?”',
+    'Unicorn Headband Ring Toss Game',
+    'Guesstures'
+  ],
+  'right-3':[
+    'Who Wants to Be a Millionaire? · ABC · Pressman · Based on the Smash Hit TV Game Show',
+    'LEGO'
+  ],
+  // Low case under the sock monkey clock.
+  'books-top':[
+    'Brain Rules · John Medina',
+    'The Tanning of America',
+    'A Light in the Attic · Shel Silverstein',
+    '… Logic …',
+    'Freakonomics · Steven …',
+    'Burn Math Class · Wilkes',
+    'The Moral Animal · Robert Wright',
+    'The Jesus Family Tomb',
+    'The Jesus Papers · Baigent',
+    'The Better Angels of Our Nature · Steven Pinker'
+  ],
+  'books-base':[
+    'Stupid White Men…',
+    'SuperFreakonomics',
+    'Septimus Heap · Physik',
+    '…city of Hop…',
+    'Official Scrabble …',
+    '…ngses of Mo… · … American Fa…',
+    'Calvin and …',
+    '… Puzzle …',
+    'World Without End'
+  ],
+  'chest':[
+    'Crayola Colored Pencils · 12',
+    'UNO',
+    'Anomia',
+    'Clue',
+    'Malarky'
+  ]
+};
+
+// [x,y,fit multiplier] in the visible crop, aligned with FarmWilmingtonShelves slots.
+window.FarmShelfFocus={
+  'tv-top':[
+    [.270,.303,3],[.399,.478,3.2],[.568,.295,3],[.781,.707,2.25]
+  ],
+  'tv-dvd':[
+    [.171,.489,3.2],[.241,.510,2.25],[.338,.422,1.95],[.416,.484,2.8],
+    [.494,.520,3.5],[.572,.410,1.64],[.664,.410,2.17],[.746,.540,2.96],
+    [.852,.517,3]
+  ],
+  'tv-tapes':[
+    [.183,.309,2.16],[.325,.378,1.7],[.464,.472,3.42],[.602,.711,2.6]
+  ],
+  'tv-discs':[
+    [.229,.784,3.55],[.333,.673,3.45],[.377,.673,3.45],[.418,.673,3.45],
+    [.459,.673,3.45],[.532,.482,1.95],[.656,.699,2.62],[.818,.630,2.7]
+  ],
+  'tv-vhs':[
+    [.332,.522,2.73],[.572,.552,3],[.754,.607,2.9],[.904,.664,3.2]
+  ],
+  'tv-ps2':[
+    [.190,.603,2.65],[.250,.703,3.85],[.309,.771,4.75],[.342,.724,4.05],
+    [.372,.707,3.74],[.415,.732,4.1],[.460,.749,4.25],[.498,.740,4.25],
+    [.530,.741,3.68],[.585,.768,3.68],[.624,.759,3.75],[.681,.799,4.1],
+    [.718,.785,3.97],[.761,.776,3.7],[.812,.797,3.65],[.858,.799,3.9],
+    [.912,.816,3.92],[.951,.778,3.43]
+  ],
+  'tv-snes':[
+    [.114,.474,4.35],[.214,.264,4.2],[.325,.210,4.45],[.446,.185,4.1],
+    [.589,.257,2.1],[.680,.119,3.51],[.810,.108,3.55]
+  ],
+  'tv-stack':[[.511,.269,2.35]],
+  'left-top':[
+    [.435,.299,3],[.563,.525,3.7],[.538,.621,4.9],[.320,.675,4.25],
+    [.288,.764,3.9],[.568,.701,3.3],[.579,.774,2.27]
+  ],
+  'left-2':[
+    [.222,.261,3.7],[.203,.804,5.1],[.706,.137,2.57],[.548,.308,2.13],
+    [.645,.494,2.58],[.601,.593,2.62],[.491,.739,3.2]
+  ],
+  'left-3':[
+    [.211,.089,3.82],[.262,.246,2.55],[.256,.336,3.47],[.227,.503,3.76],
+    [.164,.670,4.1],[.407,.684,4.92],[.404,.777,4.92],[.617,.266,3.03],
+    [.642,.497,3.23],[.606,.654,3.2],[.620,.857,3.8]
+  ],
+  'left-4':[
+    [.249,.220,3.7],[.257,.345,3.85],[.259,.496,2.8],[.242,.593,3.12],
+    [.646,.303,3.1],[.545,.590,4.45]
+  ],
+  'left-base':[
+    [.462,.450,3.08],[.471,.711,3.37],[.455,.873,3.11]
+  ],
+  'right-tins':[
+    [.394,.261,2.38],[.829,.739,2.65]
+  ],
+  'right-top':[
+    [.217,.293,2.73],[.193,.520,3.24],[.349,.636,3.77],[.177,.816,3.5],
+    [.496,.689,5.1],[.774,.157,3.56],[.775,.353,4.26],[.803,.541,2.83],
+    [.819,.739,4.5]
+  ],
+  'right-2':[
+    [.296,.316,3.03],[.293,.526,2.16],[.341,.881,3.18],[.467,.968,4.52],
+    [.538,.321,4.58],[.531,.524,5.3],[.574,.850,4.82],[.809,.266,3.19],
+    [.852,.398,3.37],[.754,.569,3.88],[.761,.756,3.85]
+  ],
+  'right-3':[
+    [.466,.476,3.62],[.463,.771,4.86]
+  ],
+  'books-top':[
+    [.093,.719,2.68],[.176,.636,2.18],[.225,.659,2.48],[.280,.650,2.65],
+    [.356,.645,2.17],[.427,.617,2.13],[.471,.608,2.2],[.542,.599,2.2],
+    [.569,.576,2.19],[.751,.553,2.27]
+  ],
+  'books-base':[
+    [.225,.571,2.3],[.293,.540,2.09],[.478,.484,2.18],[.553,.408,2.14],
+    [.615,.382,2.62],[.738,.249,2.4],[.776,.209,2.45],[.793,.239,2.5],
+    [.815,.234,2.35]
+  ],
+  'chest':[
+    [.184,.322,4.5],[.393,.879,3.95],[.602,.241,3.79],[.568,.310,3.7],
+    [.583,.460,3.75]
+  ]
+};
+
+;
+/* farm-close-look.js */
+/* An object stays put as the player changes magnification. The first
+   view uses chunky texels. At arm's length resolve the ink on a spine. */
+'use strict';
+window.FarmCloseLook=(()=>{
+  const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+  const source=name=>'art/scarborough/'+name+'.webp';
+  function button(text,action,label){
+    const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=action;
+    if(label)b.setAttribute('aria-label',label);
+    return b;
+  }
+  // Use tiny, invented figures for the snapshots. The only photographic
+  // textures on these doors are the two sheets of finger painting.
+  function fridge(){
+    const c=document.createElement('canvas');c.width=146;c.height=154;
+    const g=c.getContext('2d');
+    const r=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
+    r(0,0,146,154,'#392e36');
+    for(const x of [1,74]){
+      const colors=['#cfc2ac','#f6e0c1','#998979','#76695e','#938470','#76675b','#473e3c'];
+      let left=x;
+      [3,2,4,9,30,18,5].forEach((w,i)=>{r(left,0,w,140,colors[i]);left+=w;});
+    }
+    r(1,143,144,11,'#8d7c70');r(7,139,133,3,'#352f31');r(9,144,129,1,'#bca995');
+    const shirts=['#bb3938','#592f47','#e79039','#386289','#285850','#fae7cd'];
+    [[10,9,29,20,6],[45,3,19,25,4],[11,36,27,20,4],[18,68,18,24,2],[44,74,25,16,4],
+      [48,89,15,19,2],[27,102,17,18,1],[28,119,17,18,2],[80,11,20,18,5],[113,24,12,22,1],
+      [81,36,20,15,4],[81,56,21,16,3],[86,78,14,20,2],[110,68,19,17,4],[115,84,18,18,2],
+      [118,103,17,18,2]].forEach(([x,y,w,h,k],i)=>{
+        r(x+1,y+2,w,h,'#44383a');r(x,y,w,h,'#ecd8cb');
+        r(x+1,y+1,w-2,h-2,['#a36958','#817b8f','#644059','#a59582'][i%4]);
+        for(let j=0;j<k;j++){
+          const u=x+Math.floor(w*(j+.45)/k),v=y+h-7-(j+i)%4;
+          r(u-2,v,4,y+h-v-1,shirts[(i+j)%6]);r(u-1,v-3,3,3,j%2?'#bd7859':'#e6a97b');
+          r(u-2,v-4,4,2,'#382c33');r(u-2,v-2,1,2,'#382c33');
+        }
+        r(x+1,y+1,2,2,'#cec3b7');r(x+1,y+1,1,1,'#fff8df');
+      });
+    return Promise.all(['paint','hands'].map(async(name,i)=>{
+      const img=new Image();img.src=source(name);await img.decode();
+      g.drawImage(img,...(i?[77,97,36,28]:[40,27,32,44]));
+    })).then(()=>c);
+  }
+
+  // A plain edge gives nothing away. Pull a single cartridge forward to
+  // read its label. No floor layout or box art is part of the cabinet.
+  function cartridge(i){
+    const c=document.createElement('canvas');c.width=132;c.height=87;
+    const g=c.getContext('2d'),r=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
+    const ink='#241d28',colors=['#448b43','#763d85','#37739b','#2d2837','#397354','#42408d','#252431'];
+    r(0,0,132,87,'#39232a');r(0,79,132,8,'#9d522b');r(0,79,132,2,'#f1b263');
+    for(let j=0;j<7;j++){
+      const x=11+j*16;
+      r(x,14,14,63,'#827a7a');r(x+1,11,12,65,'#b8b4a9');r(x+2,10,9,2,'#eee5c9');
+      r(x+9,13,3,63,'#948e8d');r(x+6,12,1,64,'#797375');r(x,24,14,1,'#757077');
+      if(j===5)r(x+1,28,6,7,'#7f705d');
+    }
+    if(i<0)return c;
+    r(0,0,132,87,'#18122091');
+    r(9,19,114,63,ink);r(10,17,112,62,'#716d73');r(11,16,110,60,'#b0afb3');
+    for(let j=0;j<9;j++)r(12+5*j,15-j,108-j*10,3,'#b0afb3');
+    r(45,7,42,1,'#dad8d1');r(13,17,2,57,'#e1dacf');
+    for(const x of [22,107]){
+      r(x,16,2,59,'#726d71');r(x+2,16,1,59,'#dad6c9');
+      r(x===22?11:109,28,12,3,'#88848a');r(x===22?11:109,31,12,1,'#dddbd2');
+    }
+    r(27,19,77,50,ink);r(28,20,75,47,colors[i]);r(28,61,75,6,'#1c1b27');
+    r(30,22,9,4,'#ded5c4');r(32,23,4,2,'#8a3830');r(31,54,7,6,'#fff2d6');
+    g.font='bold 10px monospace';g.fillStyle='#fff3c7';g.textAlign='center';
+    const lines=[['SUPER','MARIO 64'],['MARIO','PARTY'],['MARIO KART','64'],['GOLDENEYE','007'],['DISNEY’S','TARZAN'],['BOMBERMAN','64'],['NAMCO','MUSEUM 64']][i];
+    lines.forEach((s,j)=>g.fillText(s,66,38+j*12));
+    if(i===5){
+      r(43,42,42,7,'#b49771');r(47,40,39,3,'#c4a381');r(52,49,36,3,'#947757');
+      r(12,19,7,14,'#5e5350');r(112,65,8,8,'#605853');
+    }
+    return c;
+  }
+
+  const aims={...FarmShelfFocus,
+    posters:[[.11,.32,3.2],[.58,.38,2.1],[.82,.53,3.2]],
+    sheet:[[.25,.52,1.9],[.76,.55,2]],
+    wave:[[.46,.78,2.1]],down:[[.49,.35,2.9]],books:[[.52,.20,1.5]],
+    moon:[[.47,.36,2.2]],barn:[[.46,.20,3.1]]
+  };
+  function show(first,places,back,selected){
+    const root=FarmPage.show(first.name,
+      '<div class="detail-frame"><div class="detail-stage"><canvas></canvas></div>'+
+      '<div class="detail-controls"></div></div><div class="detail-rail"><div class="detail-location"></div>'+
+      '<div class="detail-links"></div><div class="detail-items"></div></div>',[],'house-detail');
+    const find=s=>root.querySelector(s),stage=find('.detail-stage'),canvas=find('canvas');
+    const links=find('.detail-links'),labels=find('.detail-items'),ctrl=find('.detail-controls');
+    const location=find('.detail-location'),title=modal.querySelector('#modal-title');
+    const trail=[],touches=new Map();
+    let place,picture,scale=1,x=0,y=0,chosen=-1,drag,version=0,rect;
+    const minus=button('−',()=>zoom(scale/1.6),'Zoom out'),plus=button('+',()=>zoom(scale*1.6),'Zoom in');
+    const fit=button('1×',()=>zoom(1),'Fit view');
+    const read=button('Aa',()=>{
+      const on=root.classList.toggle('reading');
+      read.setAttribute('aria-pressed',String(on));
+      if(on)labels.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
+      render();
+    },'Read labels');
+    ctrl.append(minus,fit,plus,read);
+    const up=button('‹',()=>{
+      if(!trail.length){if(back)back();else closeModal();return;}
+      const state=trail.pop();visit(state.place,state.chosen,state);
+    },'Back');
+    up.className='detail-back';
+    modal.querySelector('.dialog-head').prepend(up);
+    const resize=new ResizeObserver(()=>render());resize.observe(stage);
+    // A modal can be replaced by another page without firing close.
+    const cleanup=new MutationObserver(()=>{
+      if(root.isConnected)return;
+      resize.disconnect();cleanup.disconnect();touches.clear();
+    });
+    cleanup.observe(modal,{childList:true,subtree:true});
+    const g=canvas.getContext('2d');
+    function render(){
+      if(!picture||!root.isConnected)return;
+      const w=stage.clientWidth,h=stage.clientHeight;
+      if(!w||!h)return;
+      const iw=picture.width,ih=picture.height;
+      const [u,v,r,s]=place.id==='tv-n64'&&chosen>=0?[0,0,1,1]:place.crop||[0,0,1,1];
+      const ratio=Math.min(w/(iw*r),h/(ih*s))*scale;
+      const width=iw*r*ratio,height=ih*s*ratio;
+      x=clamp(x,-Math.max(0,(width-w)/2),Math.max(0,(width-w)/2));
+      y=clamp(y,-Math.max(0,(height-h)/2),Math.max(0,(height-h)/2));
+      rect={left:(w-width)/2+x,top:(h-height)/2+y,width,height,scale};
+      const res=scale<1.2 ? .53 : scale<2 ? .8 : Math.min(2,window.devicePixelRatio||1);
+      const cw=Math.round(w*res),ch=Math.round(h*res);
+      if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
+      g.setTransform(cw/w,0,0,ch/h,0,0);g.clearRect(0,0,w,h);
+      g.imageSmoothingEnabled=ratio*res<1;
+      g.drawImage(picture,iw*u,ih*v,iw*r,ih*s,rect.left,rect.top,width,height);
+      fit.textContent=Number(scale.toFixed(1))+'×';minus.disabled=scale<=1;plus.disabled=scale>=8;
+      stage.classList.toggle('panning',scale>1);
+    }
+    function zoom(n,u=0,v=0){
+      const next=clamp(n,1,8);
+      x=u+(x-u)*next/scale;y=v+(y-v)*next/scale;
+      scale=next;render();
+    }
+    function focus(i){
+      chosen=i;
+      for(const row of labels.children)row.setAttribute('aria-current',String(+row.dataset.slot===i));
+      const active=labels.querySelector('[aria-current=true]');
+      if(active)labels.scrollTop=active.offsetTop-10;
+      if(place.id==='tv-n64'){
+        picture=cartridge(i);zoom(1);
+      }else if(aims[place.id]?.[i]&&rect){
+        const [u,v,n]=aims[place.id][i];
+        scale=n;x=(.5-u)*rect.width*n/rect.scale;y=(.5-v)*rect.height*n/rect.scale;render();
+      }
+    }
+    function go(key){
+      trail.push({place,chosen,scale,x,y,scroll:labels.scrollTop,linkScroll:links.scrollTop});
+      visit(places.get(key));
+    }
+    async function visit(next,index=-1,state){
+      const token=++version;
+      place=next;picture=null;rect=null;x=y=0;scale=1;chosen=-1;touches.clear();
+      title.textContent=place.name;location.textContent=place.dir.split('/').join('  ›  ');
+      up.hidden=!trail.length&&!back;
+      up.setAttribute('aria-label',trail.length?'Back to '+trail.at(-1).place.name:'Back to results');
+      up.toggleAttribute('data-grep-back',!up.hidden);
+      root.classList.remove('reading');links.replaceChildren();labels.replaceChildren();
+      read.hidden=!place.items.some(Boolean);read.setAttribute('aria-pressed','false');
+      stage.setAttribute('aria-busy','true');canvas.setAttribute('aria-label',place.name);
+      g.clearRect(0,0,canvas.width,canvas.height);
+      for(const key of place.pages){
+        const target=places.get(key);
+        const b=button(target.name,()=>go(key));b.dataset.detail=key;
+        const icon=new Image();icon.alt='';icon.src=source(target.art);
+        b.prepend(icon);links.append(b);
+      }
+      place.items.forEach((item,i)=>{
+        if(!item)return;
+        const row=button(item,()=>focus(i));row.dataset.slot=i;
+        const tag=document.createElement('small');tag.textContent=String(i+1).padStart(2,'0');
+        row.prepend(tag);labels.append(row);
+      });
+      root.classList.toggle('has-labels',!read.hidden);
+      root.classList.toggle('has-links',links.childElementCount>0);
+      links.scrollTop=labels.scrollTop=0;
+      const image=new Image();
+      try{
+        if(next.art==='fridge'){const door=await fridge();if(token!==version)return;picture=door;}
+        else {image.src=source(next.art);await image.decode();if(token!==version)return;picture=image;}
+        if(token!==version)return;
+        render();
+        if(index>=0)focus(index);
+        if(state){({scale,x,y}=state);labels.scrollTop=state.scroll;links.scrollTop=state.linkScroll;render();}
+      }catch(err){
+        if(token===version)location.textContent='View unavailable · '+place.dir;
+      }finally{if(token===version)stage.removeAttribute('aria-busy');}
+    }
+    function press(u,v){
+      if(!rect)return;
+      const tx=(u-rect.left)/rect.width,ty=(v-rect.top)/rect.height;
+      if(scale===1&&tx>=0&&tx<=1&&ty>=0&&ty<=1){
+        const key=place.id;
+        if(key==='tv'){
+          if(tx<.27&&ty>.14&&ty<.85)return go(['tv-top','tv-dvd','tv-tapes','tv-discs','tv-vhs'][Math.floor((ty-.14)*5/.71)]);
+          if(tx>.77&&ty>.45)return go(ty<.61?'tv-snes':'tv-n64');
+          if(ty<.8)return go(ty>.56?'tv-ps2':'tv-centre');
+        }
+        if(key==='books'&&ty>.32)return go(ty<.67?'books-top':'books-base');
+        if(key==='left-games')return go(ty<.14?'left-top':ty<.39?'left-2':ty<.6?'left-3':ty<.79?'left-4':'left-base');
+        if(key==='right-games')return go(ty<.52?'right-top':'right-2');
+        if(key==='barn')return go(ty<.52?'hay':'stable');
+        if(key==='tent')return go('inside');
+        if(key==='inside')return go('sheet');
+        if(key==='play'&&ty>.57&&tx>.41)return go('moon');
+        if(key==='fridge')return go(tx<.5?'paint':'hands');
+        if(key==='tv-n64'){
+          if(chosen>=0){visit(place);return;}
+          if(ty<.44)return go('tv-stack');
+          return focus(clamp(Math.floor((tx-.16)*10.3),0,6));
+        }
+        if(aims[key]){
+          const dist=aims[key].map(([x,y])=>Math.hypot((tx-x)*rect.width,(ty-y)*rect.height));
+          const min=Math.min(...dist);
+          if(min<Math.max(24,Math.min(rect.width,rect.height)*.15))return focus(dist.indexOf(min));
+        }
+      }
+      zoom(scale===1?2.6:1,u-stage.clientWidth/2,v-stage.clientHeight/2);
+    }
+    function point(e){
+      const b=stage.getBoundingClientRect();return [e.clientX-b.x,e.clientY-b.y];
+    }
+    function fingers(){
+      const [[u,v],[a,b]=[u,v]]=[...touches.values()];
+      return [(u+a)/2,(v+b)/2,Math.hypot(u-a,v-b)];
+    }
+    stage.onpointerdown=e=>{
+      if(touches.size>=2||!picture)return;
+      stage.setPointerCapture(e.pointerId);touches.set(e.pointerId,point(e));
+      drag={last:fingers(),moved:touches.size>1,start:point(e)};
+    };
+    stage.onpointermove=e=>{
+      if(!touches.has(e.pointerId))return;
+      touches.set(e.pointerId,point(e));
+      const [u,v,d]=fingers(),[a,b,old]=drag.last;
+      if(!drag.moved&&Math.hypot(u-drag.start[0],v-drag.start[1])<5)return;
+      drag.moved=true;x+=u-a;y+=v-b;
+      if(d&&old)zoom(scale*d/old,u-stage.clientWidth/2,v-stage.clientHeight/2);else render();
+      drag.last=[u,v,d];
+    };
+    stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
+      if(!touches.delete(e.pointerId))return;
+      if(touches.size)drag.last=fingers();
+      else if(!drag.moved&&e.type==='pointerup')press(...point(e));
+    };
+    stage.onwheel=e=>{
+      e.preventDefault();const [u,v]=point(e);
+      zoom(scale*Math.exp(-.003*e.deltaY),u-stage.clientWidth/2,v-stage.clientHeight/2);
+    };
+    visit(first,selected);
+  }
+  return {show};
+})();
+
+;
+/* farm-scarborough.js */
+/* The physical places and the text that can be found there. Image coordinates
+   are fractions of a texture, independent of screen size and map zoom. */
+'use strict';
+window.FarmScarborough=(()=>{
+  const home='US/NC/Wilmington/Susie and Mark/';
+  const places=new Map(),shelves=window.FarmWilmingtonShelves||{};
+  function place(id,name,dir,art,links='',items=[],crop=null){
+    const pages=links?links.split(' '):[];
+    places.set(id,{id,name,dir,art,pages,items,crop});
+    items.forEach((label,i)=>{
+      if(!label)return; // A visible blank tape is not evidence of a recording.
+      const file=String(i+1).padStart(2,'0')+' - '+label.split(' · ')[0].replaceAll('/','⁄').slice(0,82);
+      FarmWorldText.register(home+dir+'/'+file+'.txt',label,{open:back=>open(id,back,i)});
+    });
+  }
+  // The two stairs on either side of the dining room lead to different floors.
+  place('foyer','Front door','Foyer','door','stairs hall');
+  place('stairs','Main staircase','Foyer/Stairs','runner','step foyer');
+  place('step','On the steps','Foyer/Stairs/Fourth tread','step','',['’Tis the Season']);
+  place('hall','Dining room doorway','Foyer/Left doorway','hall','dining piano');
+  place('dining','Dining table','Dining room','table','piano hall kitchen');
+  place('piano','Piano & family wall','Dining room/Piano','score','dining');
+  place('kitchen','Corner sink','Kitchen','sink','island fridge oven pantry');
+  place('island','On the island','Kitchen/Island','island','stools kitchen',['gimme · Grab & Go']);
+  place('stools','Under the counter','Kitchen/Island/Middle stool','stools','island',['The Beatles']);
+  place('oven','Toaster oven','Kitchen/Counter','oven','fridge pantry');
+  place('fridge','Fridge magnets','Kitchen/Fridge','fridge','paint hands oven');
+  place('paint','Left door','Kitchen/Fridge/Left door','paint','hands');
+  place('hands','Right door','Kitchen/Fridge/Right door','hands','paint');
+  place('pantry','Garage doorway','Kitchen/Back hall','pantry','garage-steps up');
+  place('garage-steps','Four steps down','Garage/Steps','steps','garage garage-shelves');
+  place('garage','Garage','Garage','garage','garage-steps garage-shelves cabinet vac');
+  place('garage-shelves','Wire shelving','Garage/Wire shelving','rack','cabinet vac');
+  place('cabinet','Sock monkey','Garage/Glass cabinet','cabinet','vac',['Bounty · 4 Triple Rolls = 12']);
+  place('vac','By the second fridge','Garage/Worktable','vac','garage-shelves');
+  const loft='Loft/',low=loft+'Low bookcase/',tv=loft+'TV cabinet/';
+  place('up','Kitchen stairs','Kitchen/Loft stairs','up','books down');
+  place('down','Looking downstairs',loft+'Stairwell','down','wave up',['Santa Cruz']);
+  place('wave','Above the stairs',loft+'Stairwell/Surf print','wave','down books',['Ghetto Child']);
+  place('books','Hit the Deck',loft+'Low bookcase','books','books-top books-base toys barn',['Hit the Deck']);
+  place('books-top','Top row',low+'Top row','books','books-base',shelves['books-top'],[0,.31,1,.40]);
+  place('books-base','Bottom row',low+'Bottom row','books','books-top barn',shelves['books-base'],[0,.64,1,.36]);
+  place('toys','Toy shelves',loft+'Toy shelves','landing','play barn books window',['Boston']);
+  place('play','On the carpet',loft+'Carpet','play','moon barn');
+  place('moon','The Moon Came Too',loft+'Carpet/By the blocks','moon','play',
+    ['The Moon Came Too · by Nancy White Carlstrom · illustrated by Stella Ormai']);
+  place('barn','Fisher-Price barn',loft+'Carpet/Barn','barn','hay stable play',['Fisher-Price']);
+  place('hay','Open the hayloft',loft+'Carpet/Barn/Upper doors','hay','stable barn');
+  place('stable','Unlatch the red doors',loft+'Carpet/Barn/Lower doors','stable','hay barn');
+  place('bench','Folded clothes',loft+'Dormer/Bench','dormer','window toys',[],[0,.67,1,.33]);
+  place('sofa-chaise','Chaise',loft+'Sectional/Chaise','sofa','corner lamp posters tent down',[],[.44,.34,.56,.66]);
+  place('window','Dormer window',loft+'Dormer','dormer','room toys tv');
+  place('room','Under the fan',loft+'Game wall','room','tv left-games chest right-games tent');
+  place('sofa','Sectional',loft+'Sectional','sofa','corner lamp posters tent down');
+  place('corner','Behind the couch',loft+'Sectional/Corner','corner','lamp posters');
+  place('lamp','Five shades',loft+'By the lamp','lamp','sail right-games corner');
+  place('sail','Blue sailboat',loft+'By the lamp/Sailboat','lamp','lamp',['211'],[0,.47,.43,.53]);
+  place('posters','Under the eaves',loft+'Above the couch','wall','wave sofa',[
+    'Boston Red Sox','Led Zeppelin · Stairway to Heaven',
+    'North Carolina · 1993 · 1982 · 1957 · 1924 · NCAA Basketball National Champions'
+  ]);
+  place('tent','Luna’s tent',loft+'Tent','tent','inside sofa');
+  place('inside','Look inside',loft+'Tent/Inside','inside','sheet tent');
+  place('sheet','Pillow & sheet',loft+'Tent/Bed','sheet','inside',['Princess Sleeps Here','Bluey']);
+  place('tv','TV cabinet',loft+'TV cabinet','tower','tv-centre tv-top tv-dvd tv-tapes tv-discs tv-vhs tv-ps2 tv-n64 tv-snes tv-stack');
+  place('tv-centre','Under the TV',tv+'Middle','tv','tv-n64 tv-ps2 tv-snes',['Nintendo 64']);
+  function row(id,name,dir,art,crop=null){
+    place(id,name,tv+dir,art,'tv',shelves[id],crop);
+  }
+  row('tv-top','Top tapes','Left tower/1 - Top','early');
+  row('tv-dvd','DVDs','Left tower/2 - DVDs','dvds');
+  row('tv-tapes','Handwritten VHS','Left tower/3 - Tapes','videos');
+  row('tv-discs','Survivor & VHS','Left tower/4 - Discs and tapes','series');
+  row('tv-vhs','Family movies','Left tower/5 - VHS','classics');
+  row('tv-ps2','PlayStation 2','Black tray/PlayStation 2','ps2');
+  place('tv-snes','Super Nintendo',tv+'Right tower/SNES','snes','tv-stack tv-n64 tv',shelves['tv-snes']);
+  place('tv-stack','Above the N64 games',tv+'Right tower/SNES','carts','tv-snes tv-n64 tv',shelves['tv-stack'],[0,.5,1,.5]);
+  place('tv-n64','Nintendo 64',tv+'Right tower/Nintendo 64','carts','tv-stack tv-snes tv',[
+    'Super Mario 64','Mario Party','Mario Kart 64','GoldenEye 007','Disney’s Tarzan','Bomberman 64','Namco Museum 64'
+  ],[.09,.5,.78,.50]);
+  for(const [id,side,art,links] of [['left-games','Left','left','left-top left-2 left-3 left-4 left-base'],
+      ['right-games','Right','right','right-tins right-top right-2 right-3']]){
+    const dir=loft+side+' game shelf';
+    place(id,side+' game shelf',dir,art,links);
+    for(const [key,name,pic,top,bottom] of side==='Left'?[
+      ['left-top','Top stack','leftcap',0,1],['left-2','Second shelf','left',.13,.41],
+      ['left-3','Third shelf','left',.37,.63],['left-4','Fourth shelf','left',.57,.84],
+      ['left-base','Floor stack','left',.76,1]
+    ]:[
+      ['right-tins','On top','tins',0,1],['right-top','First shelf','right',0,.55],
+      ['right-2','Second shelf','right',.48,1],['right-3','Beside the lamp','lower',0,1]
+    ])place(key,name,dir+'/'+name,pic,id,shelves[key],[0,top,1,bottom-top]);
+  }
+  place('chest','Cedar chest',loft+'Cedar chest','chest','left-games right-games room',shelves.chest);
+  function open(id,back,selected){
+    const spot=places.get(id);
+    if(!spot)return false;
+    FarmCloseLook.show(spot,places,back,selected);
+    return true;
+  }
+  return {open};
+})();
+
+;
 /* farm-wilmington.js */
 /* Susie and Mark’s house in Wilmington. North is the back of the house.
    The main stair and the little loft stair never connect on the upper floor. */
 'use strict';
 window.FarmWilmington=(()=>{
-  const sizes={parents:[656,336],'parents-up':[678,256],'parents-loft':[320,216],'parents-yard':[732,638]};
+  const sizes={parents:[656,336],'parents-up':[678,256],'parents-loft':[418,236],'parents-yard':[732,638]};
   const labels={parents:'Wilmington · Downstairs','parents-up':'Upstairs landing','parents-loft':'The loft','parents-yard':'House & yard'};
   function draw(a){
     if(a.id==='parents-yard')return FarmWilmingtonExterior(a);
@@ -10566,121 +12151,7 @@ window.FarmWilmington=(()=>{
       frame(x-8,y-2,16,9,blue);r(x-5,y,10,3,mint);r(x+3,y+4,2,1,honey);
       look('pager',x,y+16,'Mark’s pager','',box(x-11,y-8,23,19));
     }
-    function musicRoom(){
-      area('Dining & music room',166,144,177,180);
-      dining(253,260);
-      look('wilm-table',253,281,'Dining table','You can see the kitchen from here. You can hear the piano from every room in the house.',box(216,223,74,52));
-      // A polished upright with ivory keys, brass pedals and an open score.
-      frame(211,152,63,38,'#542435');r(213,153,59,2,honey);r(215,157,55,10,wood);
-      frame(212,167,61,12,'#291d30');frame(207,151,71,4,cedar);
-      for(let i=0;i<19;i++){
-        const x=215+i*3;
-        r(x,169,2,8,linen);if(![2,6].includes(i%7)&&i!==18)r(x+1,169,2,4,ink);
-      }
-      for(const x of [245,234]){
-        frame(x,156,11,11,linen,wood);
-        for(let i=0;i<3;i++)r(x+2,159+2*i,6,1,'#b99977');
-        r(x+3,160,1,2,ink);r(x+7,161,1,2,ink);
-      }
-      for(const x of [238,245])r(x,186,3,5,gold);
-      for(const x of [218,263])beam(x,178,4,13);
-      block('piano',211,170,63,21);front(211,191,63,40);
-      look('piano',241,199,'Upright piano','A page is folded at the corner. Just before the double bar, someone has penciled in a different ending.',box(207,151,71,41));
-      // Decanter, green gin bottles and a pair of little tumblers.
-      counter(171,181,34);
-      for(let i=0;i<4;i++){
-        const x=174+7*i,y=147+i%2*3,c=[teal[1],aqua,'#ad6234',red][i];
-        frame(x,y+5,6,12,c);r(x+1,y,4,6,ink);r(x+2,y+1,2,5,c);
-        r(x+1,y,4,2,gold);r(x+1,y+8,4,1,ice);r(x+1,y+11,4,4,linen);
-      }
-      look('wilm-bottles',186,188,'Corner cabinet','Gin, a few other bottles and two heavy glasses turned upside down.',box(169,145,38,37));
-      frame(292,167,39,17,wood);frame(293,166,37,15,honey);
-      e(303,172,7,6,'#262538');e(303,172,2,2,gold);
-      for(let i=0;i<6;i++)r(313+i*2,168+i%3,2,10,[rose[2],teal[1],gold][i%3]);
-      block('hi-fi',292,176,39,8);
-      look('mark',311,192,'Mark’s record player','',box(291,162,40,25));
-      planter(182,304);
-    }
-    function garage(){
-      area('Garage',8,8,154,316);
-      tile(8,36,152,288,['#75737b','#b0a7a1','#a79f97']);
-      windowAt(39);door('garage',94,'Pool','parents-yard');
-      wall(159,6,6,69);wall(159,116,6,208);
-      // Four walkable treads lead right into the kitchen.
-      for(let j=0;j<4;j++){
-        const x=147+j*8;
-        r(x,75,8,41,wood);r(x+2,75,6,41,honey);r(x+2,76,1,40,gold);
-      }
-      for(const y of [74,115])beam(144,y,37,4);
-      frame(17,41,33,50,blue);r(18,42,30,47,ice);r(19,42,4,47,linen);
-      r(17,61,32,2,blue);r(42,52,2,7,blue);r(42,67,2,9,blue);
-      frame(24,46,9,9,linen,teal[1]);r(27,45,3,3,red);
-      block('fridge',17,73,33,18);
-      look('wilm-fridge',35,99,'Garage refrigerator','You can hear the motor shut off. For a few seconds the whole garage goes quiet.',box(16,40,35,52));
-      counter(16,157,84);
-      for(const x of [18,56]){
-        frame(x,122,37,36,'#eee3cf',blue);r(x+1,124,35,5,'#a8bdc4');
-        for(let i=0;i<3;i++)e(x+5+i*6,126,2,2,blue);
-        e(x+18,143,12,12,blue);e(x+18,143,10,10,ice);e(x+18,143,8,8,baltic);
-      }
-      frame(21,111,8,11,'#da6847');r(23,108,4,4,teal[1]);r(23,114,4,5,linen);
-      motion.push(({ellipse:e},n)=>{
-        for(let i=0;i<3;i++)e(36+Math.cos(2*n+i)*5,143+Math.sin(n*2+i)*5,3,2,[ice,teal[2],linen][i]);
-      });
-      look('wilm-wash',47,166,'Washer & dryer','Two socks keep catching on the other side of the glass.',box(17,111,76,47));
-      // A little patch of light below the closed garage door.
-      r(19,296,128,30,blue);for(let y=297;y<321;y+=6)r(21,y,124,5,ice);
-      r(21,322,124,2,gold);
-      f([[20,321],[146,321],[130,277],[46,277]],'#fff3a932');
-      prop('basket',127,145,16,9);prop('basket',126,162,16,9);
-      for(let j=0;j<4;j++){
-        const x=22+j%2*25,y=215+Math.floor(j/2)*24;
-        frame(x,y,24,23,cedar);r(x+1,y+1,22,9,honey);r(x+10,y,4,23,'#ffd686');r(x+2,y+12,6,3,linen);
-      }
-      block('storage',22,215,49,48);
-      rug(90,216,52,40,teal);
-      look('wilm-drive',83,286,'Driveway','The bedroom over this garage was Jason’s in high school. The stairs up are just inside the kitchen.',box(18,294,130,29));
-    }
-    function ground(){
-      area('Kitchen',165,5,483,133);
-      tile(165,36,483,100,['#bd926a','#f3d79c','#edd093']);
-      garage();
-      kitchen(243,55);
-      door('loft',198,'Loft','parents-loft',false);
-      door('patio',441,'Yard','parents-yard');
-      counter(366,55,46);counter(484,55,153);windowAt(531);windowAt(603,rose);picture(392,9,true);
-      for(let i=0;i<3;i++){e(509+8*i,39,5,3,teal[1]);e(509+8*i,38,4,2,i===2?linen:honey);}
-      steam(517,34,12);
-      rug(503,77,105,42,teal);
-      prop('table',548,101,33,13);prop('chair',580,103,19,10);planter(631,112);
-      // Leave two broad openings, so the dining room and living room meet
-      // behind the stairs without a loading screen or a detour through the hall.
-      wall(165,137,150,6);threshold(333,137,36);wall(352,137,27,6);
-      wall(413,137,32,6);threshold(462,137,34);wall(479,137,169,6);
-      tile(353,143,86,57,['#62939c','#cbe9da','#a4d0c0']);
-      wall(348,142,6,64);wall(438,142,6,64);wall(350,202,91,6);threshold(396,137,34);
-      area('Half bath',352,139,86,69);
-      counter(359,167,20);e(369,152,7,4,blue);e(369,151,6,3,ice);r(368,145,2,5,ink);
-      frame(410,146,18,12,linen,blue);e(419,162,8,6,blue);e(419,161,7,6,linen);e(419,160,4,3,ice);
-      block('toilet',410,151,18,18);rug(373,176,38,18,teal);
-      wall(348,206,6,47);wall(438,206,6,47);
-      rug(374,266,44,40,rose);stairs(396,257,'parents-up',true);exit(396,'Wilmington');
-      // A second mat at the front opens straight onto the family street.
-      mats(351,319);frame(334,324,35,10,teal[0]);text(351,326,'FAMILY',linen);
-      f([[347,311],[355,311],[351,315]],linen);
-      portal('side-street',351,320,'Gage, Campbell & Nash','neighbor-street','down',351,298,box(333,309,36,26));
-      area('Front hall',344,208,98,115);
-      musicRoom();
-      area('Living room',444,144,204,181);
-      fishTank(483,194);tv(578,189,64);
-      look('wilm-tv',578,198,'Living room TV','In the dark glass, the fish tank makes a second little aquarium.',box(546,153,64,36));
-      rug(499,210,102,82,teal);couch(513,288,78);
-      prop('table',553,245,34,14);phone(626,178);
-      prop('chair',481,252,19,12);pager(480,241);
-      if(time.christmas)christmasTree(619,249);else planter(619,249);
-      planter(629,306);
-      return [[500,216],[280,204],[478,90],[188,222],[561,257],[593,304],[371,93],[250,294]];
-    }
+    function ground(){return FarmWilmingtonGround(a,{door,pager});}
     function suitcase(x,y,col){
       frame(x+9,y-19,10,5,ink);frame(x,y-16,30,16,col);
       frame(x+2,y-14,26,11,linen);r(x+6,y-14,1,10,col);r(x+19,y-14,1,10,col);
@@ -10837,61 +12308,7 @@ window.FarmWilmington=(()=>{
       if(time.late)r(8,8,662,146,'#19164d52');
       return [[113,128],[312,120],[530,127],[459,197],[166,215],[610,103]];
     }
-    function loft(){
-      // Above the driveway, through the kitchen stair alone.
-      area('Reading nook',221,4,90,89);
-      area('Jason’s old room',8,4,145,95);
-      paper(8,w-16,'#cf9965','#ba7f52');
-      for(const x of [14,151,304])beam(x,5,6,38);
-      windowAt(265);windowAt(108,rose);
-      // Old skate posters in block lettering, creased under the tape.
-      for(const [x,color] of [[38,red],[69,baltic]]){
-        frame(x-14,8,28,25,color);text(x,11,'GHETTO',linen);text(x,17,'CHILD',gold);
-        f([[x-11,28],[x-4,25],[x,28],[x+5,24],[x+10,27],[x,30]],linen);
-        r(x-14,8,5,2,honey);r(x+9,31,5,2,honey);
-      }
-      couch(26,69,69,violet);lamp(108,58,!time.night);
-      look('wilm-posters',59,78,'Ghetto Child','The skate posters are still taped above the couch. Jason could see them from his bed in high school.',box(22,7,76,64));
-      rug(170,73,89,70,rose);
-      // Foldaway sleeping tent, with an open flap and a little pillow.
-      e(200,113,38,7,shade);
-      f([[161,109],[175,60],[201,35],[228,60],[239,109]],blue);
-      f([[163,108],[177,60],[201,39],[226,60],[236,108]],teal[2]);
-      f([[171,108],[201,47],[230,108]],baltic);
-      for(const [x,d] of [[163,1],[236,-1]]){
-        line(x,108,x+d*15,61,linen,2);
-        line(x+d*15,61,201,37,linen,2);
-        line(x+d*5,107,201,46,gold);
-      }
-      frame(175,72,51,38,rose[1]);frame(185,74,31,10,linen,rose[0]);
-      r(177,85,47,5,rose[3]);for(let i=0;i<5;i++)e(181+i*10,98,2,2,gold);
-      block('tent',163,67,74,44);spot('luna',200,95,122);
-      berth('wilm-tent','Luna’s sleeping tent',['luna'],200,122,56,30);
-      books(122,57,1);rug(247,46,54,26,teal);couch(248,61,54,teal);
-      // The driveway carries past the window under the sill.
-      f([[262,19],[265,19],[274,28],[255,28]],time.night?'#68778e':'#baaf99');r(265,11,1,17,gold);
-      frame(257,48,13,9,wood);r(258,49,11,6,linen);r(263,49,1,7,honey);
-      look('wilm-nook',270,70,'Reading nook','Through the glass you can see the driveway. From here you know who’s coming home before anyone downstairs does.',box(246,8,56,54));
-      rug(91,111,57,39,teal);
-      for(const [x,y,c] of [[101,133,red],[115,135,blue],[110,122,wood]]){
-        frame(x,y,13,12,honey);r(x+1,y+1,11,9,linen);
-        r(x+3,y+3,7,5,c);r(x+2,y+2,2,2,c);r(x+8,y+2,2,2,c);
-        r(x+4,y+4,1,1,linen);r(x+8,y+4,1,1,linen);r(x+5,y+6,3,2,rose[3]);
-      }
-      look('wilm-blocks',123,153,'Farm animal blocks','A cow under a pig under a chicken. The chicken has a very good view.',box(97,117,40,30));
-      for(let i=0;i<29;i++){
-        const x=247+noise(i,4)%55,y=142+noise(9,i)%44;
-        const c=[teal[2],gold,rose[1],blue,linen][i%5];
-        r(x,y,7,4,ink);r(x,y-1,6,4,c);r(x+1,y-2,1,1,c);r(x+4,y-2,1,1,c);r(x,y,5,1,'#ffffff88');
-      }
-      look('wilm-bricks',265,150,'LEGO bricks','The clear path through the bricks is exactly one little foot wide.',box(242,137,65,53));
-      stairs(49,158,'parents',false,'loft','Kitchen stairs');
-      if(time.bedtime||time.sleep){
-        r(8,8,w-16,h-20,'#24205858');
-        e(200,85,34,24,'#ffc97622');e(199,85,23,14,'#ffda932b');
-      }
-      return [[93,100],[253,99],[149,169],[222,152]];
-    }
+    function loft(){return FarmWilmingtonLoft(a,berth);}
     return {parents:ground,'parents-up':upstairs,'parents-loft':loft}[id]();
   }
   return {sizes,labels,draw};
@@ -34573,6 +35990,7 @@ window.FarmHearth=(()=>{
     else if(id==='third-window')supplies();
     else if(id==='dawn-sill'&&zone==='rabbit'&&FarmLife.household)window.FarmDawn?.sill?.();
     else if(id==='papers'&&get('collectWindow')&&materials.some(k=>things()[k]==='your pocket'))house(rug);
+    else if(id.startsWith('scar-')&&['parents','parents-loft'].includes(zone))return FarmScarborough.open(id.slice(5));
     else if(id==='wilm-puppy-love'&&zone==='parents-up')FarmUpstairsBookcase.open();
     else if(id==='library')open('library');
     else if(id.startsWith('desk-'))open('laptop');
@@ -164146,7 +165564,8 @@ window.FarmGame=(()=>{
   let padPointer=null,held=new Map(),actors=[],doors=[],signs=[],phone=null,exitPoint=null,near=null;
   let moveX=0,moveY=0,pendingStep=null;
   let width=190,height=218,pixelScale=2,toolInset=0,resizeWatch,actorSprites=new Map(),terrain=new Map();
-  let zoom=1,fit=1,zoomTimer;
+  let zoom=1,fit=1,zoomTimer,detailFocus;
+  const roomZoom=()=>['parents','parents-up','parents-loft','parents-yard'].includes(area)?3.5:1;
   let currentHouse=null,bounds,blocks=[],solidColumns=new Map(),residentsByWing=[],returnSpot=null,selected=null;
 
   let map=null,area=null,time=null,nextTime=0,sitting=null,yardMap=null,garden=null;
@@ -164393,11 +165812,30 @@ window.FarmGame=(()=>{
   // character. Only touches on the ground count, so a thumb can steer too.
   function playfieldTouches(stage,canvas){
     const touches=new Map();
-    let tap,base;
+    let tap,base,pivot;
     const field=t=>t===canvas||t===stage||t.matches('.farm-name-tag');
     // A WebView can still synthesize a click at the release point after
     // pointerup opens a dialog. Don't let it click through onto a new button.
     stage.addEventListener('touchstart',e=>{if(field(e.target))e.preventDefault();},{passive:false});
+    // Retain an art pixel under the midpoint of a pinch, even if the
+    // gesture begins with the entire house fitted inside the playfield.
+    function midpoint(){
+      const [a,b]=touches.values();
+      return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2};
+    }
+    function at(point){
+      const box=canvas.getBoundingClientRect();
+      return {x:camera.x+(point.x-box.left)/pixelScale,y:camera.y+(point.y-box.top)/pixelScale};
+    }
+    function pinchStart(){
+      base=zoom/span();pivot=roomZoom()>1?at(midpoint()):null;
+    }
+    stage.addEventListener('wheel',e=>{
+      if(!available()||roomZoom()===1||!field(e.target)||e.metaKey||!e.deltaY)return;
+      e.preventDefault();
+      const point={x:e.clientX,y:e.clientY};
+      setZoom(zoom*Math.exp(-.003*e.deltaY),at(point),point);
+    },{passive:false});
     function span(){
       const [a,b]=touches.values();
       return Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));
@@ -164409,19 +165847,19 @@ window.FarmGame=(()=>{
       e.preventDefault();stage.setPointerCapture(e.pointerId);
       touches.set(e.pointerId,e);
       tap=touches.size===1?e:null;
-      if(touches.size===2)base=zoom/span();
+      if(touches.size===2)pinchStart();
     });
     stage.addEventListener('pointermove',e=>{
       if(!touches.has(e.pointerId))return;
       touches.set(e.pointerId,e);
-      if(available()&&touches.size===2)setZoom(base*span());
+      if(available()&&touches.size===2)setZoom(base*span(),pivot,midpoint());
     });
     function finish(e){
       // WebKit can deliver a quick pointerup to the original canvas before
       // capture moves to the stage. Only ignore a child's loss of capture.
       if(e.type==='lostpointercapture'&&e.target!==stage)return;
       if(!touches.delete(e.pointerId))return;
-      if(touches.size===2)base=zoom/span();
+      if(touches.size===2)pinchStart();
       if(e.type!=='pointerup'||!tap||!available())return;
       if(tap.target===canvas)tapWorld(tap);
       else if(tap.target.isConnected&&tap.target!==stage)tap.target.click();
@@ -164429,9 +165867,18 @@ window.FarmGame=(()=>{
     }
     for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,finish);
   }
-  function setZoom(value){
-    const next=clamp(value>=.995?1:value,fit,1);
-    if(next!==zoom){zoom=next;resize();paint();}
+  function setZoom(value,pivot,point){
+    const next=clamp(Math.abs(value-1)<.005?1:value,fit,roomZoom());
+    if(next!==zoom||pivot&&next>1){
+      zoom=next;detailFocus=null;resize();
+      if(pivot&&zoom>1){
+        const box=ui.canvas.getBoundingClientRect();
+        detailFocus={area,px:player.x,py:player.y,
+          x:pivot.x-(point.x-box.left)/pixelScale,y:pivot.y-(point.y-box.top)/pixelScale};
+        centerCamera();
+      }
+      paint();
+    }
     clearTimeout(zoomTimer);
     ui.lens.classList.toggle('confirm',zoom===1);
     if(zoom===1)zoomTimer=setTimeout(()=>ui.lens.classList.remove('confirm'),1450);
@@ -164453,7 +165900,7 @@ window.FarmGame=(()=>{
     const across=overlay?box.width-2*(ui.pad.offsetWidth+20):box.width-8;
     const space=Math.max(box.height*.5,box.height-(overlay?132:156));
     fit=Math.min(.85,Math.max(box.width*.45,across)/townW/base,space/townH/base);
-    zoom=whole&&zoom<1?fit:clamp(zoom,fit,1);
+    zoom=whole&&zoom<1?fit:clamp(zoom,fit,roomZoom());
     const out=zoom<1;
     pixelScale=base*zoom;
     // Trim the empty margins instead of allocating a huge canvas when
@@ -164466,9 +165913,10 @@ window.FarmGame=(()=>{
     ui.labels.style.left=ui.canvas.style.marginLeft=dx+'px';
     ui.labels.style.top=ui.canvas.style.marginTop=dy+'px';
     ui.stage.classList.toggle('zoomed',out);
+    ui.lens.classList.toggle('magnified',zoom>1);
     ui.level.textContent=Math.max(1,Math.round(zoom*100))+'%';
-    ui.lens.title=out?'Return to 100%':'Zoom out to see the whole area';
-    ui.lens.setAttribute('aria-label',out?ui.level.textContent+' · Return to 100%':ui.lens.title);
+    ui.lens.title=zoom!==1?'Return to 100%':'Zoom out to see the whole area';
+    ui.lens.setAttribute('aria-label',zoom!==1?ui.level.textContent+' · Return to 100%':ui.lens.title);
     // In landscape the controller and the tool belt sit over the playing field.
     toolInset=overlay&&!out?Math.ceil(112/pixelScale):0;
     // Clip the spare edge of the last pixel instead of stretching every row.
@@ -165951,12 +167399,14 @@ window.FarmGame=(()=>{
   }
   function centerCamera(){
     if(!model)return;
+    // Resume following the player on the first step or room change.
+    if(detailFocus&&(zoom<=1||area!==detailFocus.area||player.x!==detailFocus.px||player.y!==detailFocus.py))detailFocus=null;
     if(map){
-      camera.x=width>=map.w?(map.w-width)/2:clamp(player.x-width*.5,0,map.w-width);
+      camera.x=width>=map.w?(map.w-width)/2:clamp(detailFocus?.x??player.x-width*.5,0,map.w-width);
       // In short landscape view the shoulder buttons cover both verges.
       // Keep the player and the east/west road signs above the controls.
       const anchor=height*.56-(area==='crossroads'?toolInset*.5:0);
-      camera.y=height>=map.h?(map.h-height)/2:clamp(player.y-anchor,0,map.h-height);
+      camera.y=height>=map.h?(map.h-height)/2:clamp(detailFocus?.y??player.y-anchor,0,map.h-height);
     }else if(scene==='outside'){
       const left=bounds.x-30,right=bounds.x+bounds.w+31;
       camera.x=width>=right-left?(left+right-width)/2:clamp(player.x-width*.50,left,right-width);
@@ -166845,7 +168295,7 @@ window.FarmGame=(()=>{
     sprites.sort((a,b)=>a.y-b.y).forEach(s=>s.draw());
     return true;
   }
-  return {dock,releaseControls:clearInput,joinTrail,localTrail,landBeside,roomPlan,roomAt:(x,y)=>map?.roomAt?.(x,y),porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
+  return {dock,get zoom(){return zoom;},releaseControls:clearInput,joinTrail,localTrail,landBeside,roomPlan,roomAt:(x,y)=>map?.roomAt?.(x,y),porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();
 
 
@@ -184758,6 +186208,8 @@ window.FarmYard=(()=>{
         return;
       }
       if(!visible||!FarmGame.isOpen()||modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+      // Let the walking view consume a zoom reset without switching tools.
+      if(e.key==='0'&&FarmGame.zoom!==1)return;
       const tool=e.key.toLowerCase()==='g'?'glasses':e.key==='0'?'hoe':
         ['axe','pick','can','sickle','line','seeds','pack','card','phone'][Number(e.key)-1];
       if(tool){e.preventDefault();choose(tool,tool==='phone'&&selected!=='phone');}
