@@ -7501,6 +7501,175 @@ window.FarmFriends=(()=>{
 })();
 
 ;
+/* farm-world-text.js */
+/* Only transcriptions supplied with the game belong in @world. Register
+   on script load so searches also reach rooms the player hasn't visited. */
+'use strict';
+window.FarmWorldText=(()=>{
+  const entries=new Map();
+  function register(path,text){
+    if(entries.has(path))throw new Error('Duplicate world file '+path);
+    entries.set(path,text);
+  }
+  function files(){
+    return Array.from(entries,([path,text])=>({path,text}));
+  }
+  return {register,files};
+})();
+
+;
+/* farm-puppy-love.js */
+/* The shelf copy is a sprite. Once it's open, each leaf uses the untouched
+   photograph and the same transcription that Terminal searches. */
+'use strict';
+window.FarmPuppyLove=(()=>{
+  const directory='US/NC/Wilmington/Susie and Mark/upstairs bookcase/Puppy Love/';
+  const pages=[
+    [304546,'Hand-drawn cover',`Puppy Love
+By Jason & Susie Wilkes`],
+    [304547,'Mickey wears a party hat beside his doghouse.',`M
+Mickey is a little dog,
+His coat is white and brown.
+And every day when we come home,
+He acts just like a clown.`],
+    [304548,'Mickey chases a tennis ball.',`Woof
+He hops and runs and licks and barks,
+And in general acts real hyper.
+He begs to go and see his friend,
+A small puppy named Piper.`],
+    [304550,'Mickey runs down the road to Piper’s house.',`Piper is a little dog.
+She lives on down our street.
+One day last March, our luck was great,
+And Piper and Mickey did meet.`],
+    [304551,'Mickey sits between two halves of a broken barricade.',`These two pups are six months old.
+They’re both Jack Russell Terriers.
+And when it comes to having fun,
+They break down all the barriers.`],
+    [304552,'Mickey thinks of Piper under a tree surrounded by toys.',`Daily Growl
+I ♥ Piper
+As true friends do, they share their toys.
+Piper never goes for other boys.`],
+    [304553,'A heart-shaped photograph of the dogs beneath a rainbow.',`It is said that dogs are Man’s best friend
+And usually this is true.
+But when it comes to Mickey,
+Only Piper will do.`]
+  ];
+  pages.forEach(([, ,text],i)=>FarmWorldText.register(directory+(i?'0'+i:'00-cover')+'.txt',text));
+
+  function cover(c){
+    const {rect:r,ellipse:e,poly}=FarmArt.brush(c.getContext('2d'));
+    const {line}=FarmPlacesArt.kit(c),ink='#412735';
+    const pencil=(points,color,size=2)=>{
+      for(let i=1;i<points.length;i++)line(...points[i-1],...points[i],color,size);
+    };
+    // Comb binding and the uneven edges of the construction paper.
+    r(3,0,93,120,ink);r(4,1,91,118,'#d69a61');r(5,2,89,115,'#f5d298');
+    r(6,2,87,1,'#ffeab6');r(6,115,87,1,'#e4b476');r(6,118,87,1,'#fff1c3');
+    for(let y=6;y<116;y+=8){
+      r(4,y,6,4,'#875535');r(0,y-1,8,4,ink);
+      r(1,y,6,2,'#fff0ca');r(1,y+1,6,1,'#d5b490');
+    }
+    for(let i=0;i<175;i++)r(11+FarmArt.noise(i,1)%81,4+FarmArt.noise(i,2)%109,1,1,i%4?'#f1c58d':'#fbe3ae');
+    const green='#2f7955',blue='#316899',red='#ba4b41';
+    const p=(x,y,color,height)=>pencil([[x,y+height],[x+1,y],[x+6,y],[x+9,y+2],[x+10,y+5],[x+8,y+8],[x+5,y+9],[x+1,y+8]],color);
+    p(16,9,ink,17);
+    pencil([[33,15],[32,22],[34,25],[39,26],[42,24],[43,17]],green);
+    p(48,16,blue,15);p(63,17,'#d27a62',16);
+    pencil([[78,18],[81,27],[87,19]],'#784368');
+    pencil([[81,27],[76,34]],'#784368');
+    const dog=[[27,58],[40,50],[48,43],[44,39],[47,36],[51,36],[58,40],[57,47],
+      [61,52],[70,49],[74,49],[77,53],[78,59],[76,61],[70,60],[67,58],[65,61],
+      [70,74],[70,78],[67,80],[44,78],[42,76],[42,71],[32,73],[28,72],[27,69],
+      [29,66],[37,63],[27,65],[23,64],[21,61],[23,57],[27,58]];
+    poly(dog,'#c47b4b');
+    poly([[28,62],[40,59],[36,63],[26,65]],'#e9a16b');
+    poly([[42,72],[51,74],[63,74],[67,69],[70,78],[65,80],[43,78]],'#ad603e');
+    for(let i=0;i<53;i++)r(44+FarmArt.noise(i,3)%17,53+FarmArt.noise(i,4)%17,1,2+i%4,i%2?'#ce8756':'#be7346');
+    pencil(dog,ink);pencil([[47,38],[51,38],[56,41]],'#e69f6a',1);
+    e(24,60,3,3,ink);e(23,59,1,1,'#a88772');e(45,54,1,1,ink);
+    for(const [x,y,s] of [[72,53,2],[70,56,1],[75,55,1]])e(x,y,s,s,'#88392b');
+    pencil([[17,89],[16,105],[29,104]],red);
+    pencil([[39,94],[35,98],[35,103],[38,105],[43,104],[46,100],[45,96],[42,94],[39,94]],ink);
+    pencil([[53,94],[55,105],[63,93]],blue);
+    pencil([[70,99],[82,99],[81,95],[78,93],[73,94],[70,98],[70,102],[74,105],[81,105]],green);
+  }
+
+  function takeOut(){
+    const root=FarmPage.show('Upstairs bookcase',
+      '<button type="button" class="puppy-binding" aria-label="Open Puppy Love by Jason and Susie Wilkes">'+
+      '<canvas width="96" height="120" aria-hidden="true"></canvas>'+
+      '<span>Jason &amp; Susie Wilkes</span></button>',
+      [['Open Puppy Love',read,'read'],['Put it back',closeModal,'leave']],'puppy-cover');
+    cover(root.querySelector('canvas'));
+    root.querySelector('.puppy-binding').onclick=read;
+  }
+
+  function read(){
+    const root=FarmPage.show('Puppy Love',
+      '<div class="puppy-leaf"><img draggable="false" alt=""><div class="puppy-words" hidden></div></div>'+
+      '<div class="puppy-controls">'+
+      '<button type="button" aria-label="Previous page">‹</button>'+
+      '<output aria-live="polite"></output>'+
+      '<button type="button" aria-label="Show transcription" aria-pressed="false">Aa</button>'+
+      '<button type="button" aria-label="Next page">›</button></div>',[],'puppy-reader');
+    const leaf=root.querySelector('.puppy-leaf'),img=leaf.querySelector('img'),words=leaf.lastElementChild;
+    const [prev,transcript,next]=root.querySelectorAll('button'),page=root.querySelector('output');
+    let current=0,start=null;
+    function paint(){
+      const [source,description,text]=pages[current];
+      img.alt=description+' '+text;
+      img.src='art/puppy-love-'+source+'.webp';
+      words.textContent=text;
+      page.textContent=current?'Page '+current+' / '+(pages.length-1):'Cover';
+      const active=document.activeElement;
+      prev.disabled=current===0;
+      next.disabled=current===pages.length-1;
+      if(active===prev&&prev.disabled)next.focus({preventScroll:true});
+      if(active===next&&next.disabled)prev.focus({preventScroll:true});
+    }
+    function turn(step){
+      if(!pages[current+step])return;
+      current+=step;
+      paint();
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const edge=step>0?'left center':'right center';
+        leaf.animate([
+          {transformOrigin:edge,transform:'perspective(900px) rotateY('+(step*-38)+'deg)',filter:'brightness(.72)'},
+          {transformOrigin:edge,transform:'none',filter:'brightness(1)'}
+        ],{duration:230,easing:'ease-out'});
+      }
+    }
+    prev.onclick=()=>turn(-1);next.onclick=()=>turn(1);
+    transcript.onclick=()=>{
+      img.hidden=!img.hidden;words.hidden=!img.hidden;
+      transcript.setAttribute('aria-pressed',String(img.hidden));
+      transcript.setAttribute('aria-label',img.hidden?'Show photograph':'Show transcription');
+    };
+    leaf.onpointerdown=e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      start=e;leaf.setPointerCapture(e.pointerId);
+    };
+    leaf.onpointercancel=()=>{start=null;};
+    leaf.onpointerup=e=>{
+      if(start?.pointerId!==e.pointerId)return;
+      const dx=e.clientX-start.clientX,dy=e.clientY-start.clientY;
+      start=null;
+      if(Math.abs(dx)>Math.max(25,Math.abs(dy)))turn(dx<0?1:-1);
+      else if(Math.hypot(dx,dy)<8&&!img.hidden){
+        const box=leaf.getBoundingClientRect();
+        turn(e.clientX<box.left+box.width/2?-1:1);
+      }
+    };
+    root.onkeydown=e=>{
+      if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.altKey||e.metaKey||e.ctrlKey)return;
+      e.stopPropagation();e.preventDefault();turn(e.key==='ArrowRight'?1:-1);
+    };
+    paint();next.focus({preventScroll:true});
+  }
+  return {takeOut};
+})();
+
+;
 /* farm-tty.js */
 /* The in-game Terminal. Input only matches the small
    vocabulary below. Neither commands nor the session are sent or saved. */
@@ -7589,19 +7758,67 @@ window.FarmTTY=(()=>{
     '  time travel home'
   ].join('\n');
   const months='JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ');
-  const common=['clear','date','exit','help','ls','man','su','sudo','whoami','which'];
+  const common=['clear','date','exit','grep','help','ls','man','su','sudo','whoami','which'];
+  const grepManual=[
+    'grep -R [TEXT] @world',
+    '  Search transcribed pages by line.',
+    '  Leave out TEXT to see every line.',
+    '  -i  Ignore case',
+    '  -n  Show line numbers',
+    '',
+    'grep -R Piper @world',
+    'grep -Rin @world "jack russell"',
+    '',
+    'Shift then 2 types @.'
+  ].join('\n');
+  // @world is a read-only collection of game text. Never open a file or
+  // interpret player input as a regular expression or a host shell command.
+  function grep(args,print){
+    if(!args.length||options(args[0]))return print(grepManual);
+    let flags='';
+    while(args[0]?.startsWith('-')){
+      const option=args.shift();
+      if(option==='--')break;
+      if(!/^-[rRin]+$/.test(option))return print('Unknown option. Try man grep.','tty-error');
+      flags+=option;
+    }
+    const target=args.indexOf('@world');
+    if(!/[rR]/.test(flags)||target<0||target!==0&&target!==args.length-1)
+      return print('Try grep -R Piper @world or man grep.','tty-error');
+    args.splice(target,1);
+    // The touch keyboard has straight quotes. Scans and phone keyboards
+    // often have the curly versions. Keep the original text in results.
+    const straight=s=>s.replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
+    let query=straight(args.join(' '));
+    if(/^["']/.test(query)){
+      if(query.length<2||query.at(-1)!==query[0])return print('Close the quote and try again.','tty-error');
+      query=query.slice(1,-1);
+    }
+    const normalize=s=>flags.includes('i')?s.toLowerCase():s;
+    const needle=normalize(query),matches=[];
+    for(const {path,text} of FarmWorldText.files()){
+      text.split(/\r?\n/).forEach((line,i)=>{
+        if(line&&normalize(straight(line)).includes(needle))
+          matches.push(path+':'+(flags.includes('n')?i+1+':':'')+line);
+      });
+    }
+    // One output block keeps all the hits together in the 80-entry log.
+    if(matches.length)print(matches.join('\n'),'tty-program');
+    else print('No matches in @world.','tty-dim');
+  }
   const timeCmd=word=>word==='time'||word==='/sbin/time';
   const options=word=>word==='--help'||word==='-h';
   function candidates(words,admin){
     const [cmd,sub,value]=words;
     if(!words.length)return admin?[...common,'time','/sbin/time']:common;
     if(words.length===1){
-      if(cmd==='man')return ['time','time-travel'];
+      if(cmd==='man')return ['grep','time','time-travel'];
       if(cmd==='ls')return ['/sbin/'];
       if(cmd==='sudo')return ['-s'];
-      if(cmd==='which')return ['time'];
+      if(cmd==='which')return ['grep','time'];
       if(admin&&timeCmd(cmd))return ['travel','when','where','--help'];
     }
+    if(cmd==='grep'&&!words.includes('@world'))return words.length===1?['-R']:['@world'];
     if(admin&&timeCmd(cmd)&&sub==='when'&&words.length===2)
       return [...new Set(FarmVoid.postmarks().flatMap(s=>s.names.toLowerCase().split(' + ')))].sort();
     if(admin&&timeCmd(cmd)&&sub==='travel'){
@@ -7636,7 +7853,7 @@ window.FarmTTY=(()=>{
     ['Shift',...'zxcvbnm,.','ShiftRight']
   ];
   const nav=['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
-  const shifted=k=>({'1':'!','2':'@','3':'#','4':'$','5':'%','6':'^','7':'&','8':'*','9':'(','0':')','-':'_',':':'~','/':'?',',':'<','.':'>'}[k]||k.toUpperCase());
+  const shifted=k=>({'1':'!','2':'@','3':'#','4':'$','5':'%','6':'^','7':'&','8':'*','9':'(','0':')','-':'_',':':'~','/':'?',',':'<','.':'>',"'":'"'}[k]||k.toUpperCase());
   const labels={Escape:'Esc',Control:'Ctrl',CapsLock:'Caps',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Shift:'⇧',ShiftRight:'⇧',Backspace:'⌫',' ':'Space',Enter:'↵'};
   const names={Escape:'Escape',Control:'Control',CapsLock:'Caps Lock',ArrowUp:'Previous command',ArrowDown:'Next command',ArrowLeft:'Cursor left',ArrowRight:'Cursor right',Shift:'Shift',ShiftRight:'Right shift',Enter:'Enter',Backspace:'Backspace',' ':'Space'};
   function keyboard(panel){
@@ -7659,7 +7876,7 @@ window.FarmTTY=(()=>{
       keys.appendChild(row);
     }
     const foot=document.createElement('div');foot.className='tty-foot';
-    for(const k of ['Control',' ','='])button(foot,k);
+    for(const k of ['Control',' ',"'",'='])button(foot,k);
     foot.append(arrows);keys.append(foot);
   }
   function open(back,mobile=false,firstCommand=''){
@@ -7737,8 +7954,10 @@ window.FarmTTY=(()=>{
       else if(s==='date')print(here());
       else if(s==='echo $PATH')print(run.admin?'/bin:/sbin':'/bin');
       else if(s==='which time')print(run.admin?'/sbin/time':'time not found');
+      else if(s==='which grep')print('/bin/grep');
+      else if(cmd==='grep'||cmd==='/bin/grep')grep(words.slice(1),print);
       else if(cmd==='help'){
-        print('su or sudo -s   become root\nls /sbin/       list programs\nman time        read the manual\ndate            where and when\nTab completes a word.\n↑ and ↓ recall commands.\nexit leaves the current shell.');
+        print('su or sudo -s   become root\nls /sbin/       list programs\nman time        read the manual\ndate            where and when\ngrep -R Piper @world   search pages\nman grep        search help\nTab completes a word.\n↑ and ↓ recall commands.\nexit leaves the current shell.');
       }else if(cmd==='su'||cmd==='sudo'){
         if(s!=='su'&&s!=='sudo -s')return print('Use su or sudo -s.','tty-error');
         if(mobile&&!paired())return print('Connect to a laptop first.','tty-error');
@@ -7751,7 +7970,8 @@ window.FarmTTY=(()=>{
         if(s==='ls /sbin'||s==='ls /sbin/')return print('time','tty-program');
         print('ls: no such directory','tty-error');
       }else if(cmd==='man'){
-        if(s==='man time')print(manual);
+        if(s==='man grep')print(grepManual);
+        else if(s==='man time')print(manual);
         else if(s==='man time-travel'||s==='man time travel')print(travelManual);
         else print('Try man time or man time-travel.');
       }else if(timeCmd(cmd)){
@@ -10286,6 +10506,15 @@ window.FarmWilmington=(()=>{
       for(const x of [180,346,461])wall(x,8,6,154);
       rug(62,184,253,33,rose);rug(455,184,165,33,teal);
       stairs(377,211,'parents',false);planter(26,213);planter(647,214);
+      // Leave a clear walk across the foot of the stairs. One spiral-bound
+      // book faces out, with the same brown puppy as the cover in your hand.
+      books(308,204,1);
+      frame(316,175,14,16,'#f5d298');r(318,177,9,1,red);r(318,188,9,1,teal[1]);
+      for(let y=177;y<190;y+=3)r(315,y,3,1,linen);
+      f([[318,183],[323,180],[322,179],[325,180],[325,182],[328,181],[326,184],[327,187],[322,186],[322,184],[318,185]],wood);
+      r(322,182,1,1,ink);r(318,183,1,1,ink);
+      r(329,172,1,5,linen);r(327,174,5,1,linen);
+      look('wilm-puppy-love',323,215,'Upstairs bookcase','Puppy Love',box(305,163,36,44));
       area('Jason & Mei’s room',8,0,172,156);
       paper(8,172,'#f6ce93','#dea672');windowAt(28,['#1d2537',baltic,'#435b83',blue]);
       picture(79,8);rug(32,64,95,66,violet);
@@ -16982,7 +17211,7 @@ window.FarmDesk=(()=>{
     }
     const history=session.commands??=['ix on '+FarmCorrespondence.host(s)+' · Type help.'];
     const cwd=session.cwd||'/';
-    const help='ls [folder]    cd folder    pwd\ncat file    edit file    mkdir name\necho words > file    why    simplify\nopen mail    open company    gates\nmake ancestral    whoami    clear\nsu    sudo -s    man time-travel\nhostname    use turing|kleene|gates\nls /@    open drawer    open forge';
+    const help='ls [folder]    cd folder    pwd\ncat file    edit file    mkdir name\necho words > file    why    simplify\nopen mail    open company    gates\nmake ancestral    whoami    clear\nsu    sudo -s    man time-travel\ngrep -R Piper @world    man grep\nhostname    use turing|kleene|gates\nls /@    open drawer    open forge';
     function run(given){
       const value=(given??modal.querySelector('#dx-command').value).trim();
       if(!value)return;
@@ -16992,7 +17221,7 @@ window.FarmDesk=(()=>{
       const enter=(to,a)=>{save();go(to,a);};
       // Keep the original ix filesystem and its commands. The same local
       // shell handles root, the clock manual and /sbin on every computer.
-      if(['su','sudo','time','/sbin/time'].includes(op)||op==='ls'&&/^\/sbin\/?$/.test(arg)||op==='man'&&arg.startsWith('time')){
+      if(['su','sudo','time','/sbin/time','grep','/bin/grep'].includes(op)||op==='ls'&&/^\/sbin\/?$/.test(arg)||op==='man'&&(arg.startsWith('time')||arg==='grep')){
         save();return FarmTTY.open(()=>render(),false,value);
       }
       switch(op){
@@ -34059,6 +34288,7 @@ window.FarmHearth=(()=>{
     else if(id==='third-window')supplies();
     else if(id==='dawn-sill'&&zone==='rabbit'&&FarmLife.household)window.FarmDawn?.sill?.();
     else if(id==='papers'&&get('collectWindow')&&materials.some(k=>things()[k]==='your pocket'))house(rug);
+    else if(id==='wilm-puppy-love'&&zone==='parents-up')FarmPuppyLove.takeOut();
     else if(id==='library')open('library');
     else if(id.startsWith('desk-'))open('laptop');
     else if(id==='car'&&FarmLife.household){open('police',t);}
