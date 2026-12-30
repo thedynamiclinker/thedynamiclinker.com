@@ -19,6 +19,7 @@ on:
       - Publish private Android releases
       - Publish YHWH Health journal
       - Publish YHWH Helth
+      - Send approved packages to LD
       - Publish loom APK
       - Publish Touchris 2 APK
       - Tabulate mobile builds
