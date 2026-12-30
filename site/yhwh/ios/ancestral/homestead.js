@@ -7502,19 +7502,126 @@ window.FarmFriends=(()=>{
 
 ;
 /* farm-world-text.js */
-/* Only transcriptions supplied with the game belong in @world. Register
-   on script load so searches also reach rooms the player hasn't visited. */
+/* Only explicit transcriptions belong in @world. Register before visiting a
+   room so a phone and a distant laptop see the same read-only collection. */
 'use strict';
 window.FarmWorldText=(()=>{
   const entries=new Map();
-  function register(path,text){
-    if(entries.has(path))throw new Error('Duplicate world file '+path);
-    entries.set(path,text);
+  const straight=s=>s.replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
+  // Aliases refer to one directory. Never duplicate its hits or follow
+  // paths out to a device, a notebook, or the application bundle.
+  function resolve(path){
+    let p='/'+path.trim().replace(/^@world(?=\/|$)/i,'').split('/').filter(Boolean).join('/');
+    p=p.replace(/^\/us\/nc\/(ilm|wilmington)(?=\/|$)/i,'/US/NC/Wilmington');
+    return p.replace(/^(?:\/US\/NC\/Wilmington)?\/(?:3102[- ]Scarborough|Susie (?:and|&) Mark)(?=\/|$)/i,
+      '/US/NC/Wilmington/Susie and Mark');
+  }
+  function register(path,text,{open}={}){
+    const full=resolve(path),key=full.toLowerCase();
+    if(entries.has(key))throw new Error('Duplicate world file '+full);
+    entries.set(key,{path:full,text,open});
   }
   function files(){
-    return Array.from(entries,([path,text])=>({path,text}));
+    return Array.from(entries.values(),({path,text})=>({path:path.slice(1),text}));
   }
-  return {register,files};
+  function search(query='',{ignoreCase=false,path='/'}={}){
+    const norm=s=>ignoreCase?straight(s).toLowerCase():straight(s);
+    const needle=norm(query),scope=resolve(path).toLowerCase(),matches=[];
+    for(const [key,entry] of entries){
+      if(scope!=='/'&&key!==scope&&!key.startsWith(scope+'/'))continue;
+      entry.text.split(/\r?\n/).forEach((line,i)=>{
+        if(!line)return;
+        const offset=norm(line).indexOf(needle);
+        if(offset>=0)matches.push({path:entry.path,line,number:i+1,offset,open:entry.open});
+      });
+    }
+    return matches;
+  }
+  return {register,files,resolve,search,straight};
+})();
+
+;
+/* farm-grep.js */
+/* Live search on a personal phone. A result may open its source in place.
+   Neither the query nor the return route outlives the phone session. */
+'use strict';
+window.FarmGrep=(()=>{
+  function open(){
+    const mount=()=>FarmPage.show('grep','',[],'grep');
+    const root=mount(),app=document.createElement('div');
+    app.className='grep-app';
+    app.innerHTML=
+      '<div class="grep-tools"><input type="search" aria-label="Search @world" placeholder="Search @world" '+
+        'autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">'+
+        '<button type="button" aria-label="Match case" aria-pressed="false" title="Match case">Aa</button></div>'+
+      '<div class="grep-meta"><button type="button" aria-expanded="false" aria-label="Filter by path">@world</button>'+
+        '<output aria-live="polite"></output></div>'+
+      '<input class="grep-scope" type="search" aria-label="World path" placeholder="/us/nc/ilm" '+
+        'autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" hidden>'+
+      '<div class="grep-results" aria-label="Results" role="region" tabindex="0"></div>';
+    root.prepend(app);
+    const [field,scope]=app.querySelectorAll('input'),[match,filter]=app.querySelectorAll('button');
+    const count=app.querySelector('output'),list=app.lastElementChild;
+    let exact=false;
+    function inspect(hit,row){
+      const top=list.scrollTop,back=modal.querySelector('.pocket-return');
+      hit.open(()=>{
+        if(back&&!back.samePlayer())return;
+        mount().prepend(app);
+        if(back)modal.querySelector('.dialog-head').prepend(back);
+        list.scrollTop=top;row.focus({preventScroll:true});
+      },hit);
+    }
+    function render(){
+      const query=field.value.trim(),path=scope.hidden?'/':scope.value;
+      const hits=FarmWorldText.search(query,{ignoreCase:!exact,path});
+      const rows=document.createDocumentFragment();
+      let row,current,files=0;
+      for(const hit of hits){
+        if(current!==hit.path){
+          current=hit.path;files++;
+          const item=document.createElement(hit.open?'button':'div');
+          if(hit.open){
+            item.type='button';item.onclick=()=>inspect(hit,item);
+          }
+          item.className='grep-file';
+          const label=document.createElement('code');
+          label.textContent=hit.path;
+          item.append(label);rows.append(item);row=item;
+        }
+        const line=document.createElement('span'),number=document.createElement('i');
+        number.textContent=hit.number;
+        line.append(number);
+        if(query){
+          const mark=document.createElement('mark');
+          mark.textContent=hit.line.slice(hit.offset,hit.offset+query.length);
+          line.append(hit.line.slice(0,hit.offset),mark,hit.line.slice(hit.offset+query.length));
+        }else line.append(hit.line);
+        row.append(line);
+      }
+      count.textContent=hits.length+' line'+(hits.length===1?'':'s')+' · '+files+' file'+(files===1?'':'s');
+      if(!files){
+        const empty=document.createElement('div');
+        empty.className='grep-empty';
+        empty.textContent=path&&path!=='/'?'No matches here. Tap @world to search everywhere.':
+          exact?'No matches. Tap Aa to ignore case.':'No matches in @world.';
+        rows.append(empty);
+      }
+      list.replaceChildren(rows);list.scrollTop=0;
+    }
+    for(const input of [field,scope]){
+      input.oninput=render;
+      input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();input.blur();}};
+    }
+    match.onclick=()=>{exact=!exact;match.setAttribute('aria-pressed',String(exact));render();};
+    filter.onclick=()=>{
+      scope.hidden=!scope.hidden;filter.setAttribute('aria-expanded',String(!scope.hidden));
+      if(!scope.hidden)scope.focus();
+      render();
+    };
+    render();
+  }
+  return {open};
 })();
 
 ;
@@ -7533,7 +7640,7 @@ window.FarmUpstairsBookcase=(()=>{
       // paragraphs as sentences so phrases can run across a line wrap.
       const body=item.folder?text.split('\n\n').map(p=>p.replace(/\n/g,' ')).join('\n'):text;
       const heading=title&&!body.includes(title)?'['+title+']\n':'';
-      FarmWorldText.register(directory+item.title+'/'+file+'.txt',heading+body);
+      FarmWorldText.register(directory+item.title+'/'+file+'.txt',heading+body,{open:back=>read(item,i,back)});
     });
   }
 
@@ -7556,7 +7663,7 @@ window.FarmUpstairsBookcase=(()=>{
     }
   }
 
-  function read({title,slug,pages,folder}){
+  function read({title,slug,pages,folder},current=0,returnToResults){
     const root=FarmPage.show(title,
       '<div class="puppy-leaf"><div class="shelf-photo"><img draggable="false" alt=""></div>'+
       '<div class="puppy-words" hidden></div></div>'+
@@ -7576,11 +7683,12 @@ window.FarmUpstairsBookcase=(()=>{
     const [prev,zoom,transcript,next]=root.querySelectorAll('button'),page=root.querySelector('output');
     const back=document.createElement('button');
     back.type='button';back.className='shelf-back';back.textContent='‹';
-    back.setAttribute('aria-label','Back to bookcase');
-    back.onclick=()=>{open();modal.querySelector(folder?'.manila-binding':'.puppy-binding').focus({preventScroll:true});};
+    back.setAttribute('aria-label',returnToResults?'Back to grep':'Back to bookcase');
+    if(returnToResults)back.dataset.grepBack='';
+    back.onclick=returnToResults||(()=>{open();modal.querySelector(folder?'.manila-binding':'.puppy-binding').focus({preventScroll:true});});
     modal.querySelector('.dialog-head').prepend(back);
 
-    let current=0,start=null;
+    let start=null;
     function enlarge(on){
       leaf.classList.toggle('magnified',on);
       zoom.setAttribute('aria-pressed',String(on));
@@ -7646,7 +7754,7 @@ window.FarmUpstairsBookcase=(()=>{
       if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.altKey||e.metaKey||e.ctrlKey)return;
       e.stopPropagation();e.preventDefault();turn(e.key==='ArrowRight'?1:-1);
     };
-    paint();next.focus({preventScroll:true});
+    paint();(next.disabled?prev:next).focus({preventScroll:true});
   }
   return {add,open};
 })();
@@ -7930,13 +8038,18 @@ window.FarmTTY=(()=>{
   const common=['clear','date','exit','grep','help','ls','man','su','sudo','whoami','which'];
   const grepManual=[
     'grep -R [TEXT] @world',
-    '  Search transcribed pages by line.',
+    '  Search selected world text by line.',
     '  Leave out TEXT to see every line.',
     '  -i  Ignore case',
     '  -n  Show line numbers',
     '',
     'grep -R Piper @world',
     'grep -Rin @world "jack russell"',
+    '',
+    'grep -ri Piper @world/us/nc/ilm',
+    'grep -r "/Susie and Mark"',
+    '  Also /3102-Scarborough.',
+    '  Quote paths with spaces.',
     '',
     'Shift then 2 types @.'
   ].join('\n');
@@ -7951,26 +8064,26 @@ window.FarmTTY=(()=>{
       if(!/^-[rRin]+$/.test(option))return print('Unknown option. Try man grep.','tty-error');
       flags+=option;
     }
-    const target=args.indexOf('@world');
-    if(!/[rR]/.test(flags)||target<0||target!==0&&target!==args.length-1)
-      return print('Try grep -R Piper @world or man grep.','tty-error');
-    args.splice(target,1);
-    // The touch keyboard has straight quotes. Scans and phone keyboards
-    // often have the curly versions. Keep the original text in results.
-    const straight=s=>s.replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
-    let query=straight(args.join(' '));
+    // Only the first or last operand can be a location. Accept either
+    // order and quoted names on the small touch keyboard.
+    const words=FarmWorldText.straight(args.join(' '));
+    const target=/^(?:@world(?:\/|$)|\/(?:us|3102[- ]Scarborough|Susie (?:and|&) Mark)(?:\/|$))/i;
+    const first=words.match(/^(?:"([^"]*)"|'([^']*)'|(\S+))(?= |$)/);
+    const last=words.match(/(?:^| )(?:"([^"]*)"|'([^']*)'|(\S+))$/);
+    const value=m=>m?.[1]??m?.[2]??m?.[3];
+    let path,query;
+    if(target.test(value(first))){
+      path=value(first);query=words.slice(first[0].length).trim();
+    }else if(target.test(value(last))){
+      path=value(last);query=words.slice(0,last.index).trim();
+    }
+    if(!/[rR]/.test(flags)||!path)return print('Try grep -R Piper @world or man grep.','tty-error');
     if(/^["']/.test(query)){
       if(query.length<2||query.at(-1)!==query[0])return print('Close the quote and try again.','tty-error');
       query=query.slice(1,-1);
     }
-    const normalize=s=>flags.includes('i')?s.toLowerCase():s;
-    const needle=normalize(query),matches=[];
-    for(const {path,text} of FarmWorldText.files()){
-      text.split(/\r?\n/).forEach((line,i)=>{
-        if(line&&normalize(straight(line)).includes(needle))
-          matches.push(path+':'+(flags.includes('n')?i+1+':':'')+line);
-      });
-    }
+    const matches=FarmWorldText.search(query,{ignoreCase:flags.includes('i'),path})
+      .map(hit=>hit.path+':'+(flags.includes('n')?hit.number+':':'')+hit.line);
     // One output block keeps all the hits together in the 80-entry log.
     if(matches.length)print(matches.join('\n'),'tty-program');
     else print('No matches in @world.','tty-dim');
@@ -8059,7 +8172,7 @@ window.FarmTTY=(()=>{
       '<div class="tty-panel">'+
         '<div class="tty-screen">'+
           '<div class="tty-log" role="log" aria-live="polite" aria-label="Console output" tabindex="0"></div>'+
-          '<label class="tty-line"><input id="tty-input" aria-label="Command" placeholder=" " inputmode="none" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="96"></label>'+
+          '<label class="tty-line"><input id="tty-input" aria-label="Command" placeholder=" " inputmode="none" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="512"></label>'+
         '</div>'+
         '<div class="tty-board">'+
           '<div class="tty-tools"><button type="button" data-tty-back>‹ '+(mobile?'Phone':'Back')+'</button><span class="tty-role"></span><div class="tty-arrows"></div></div>'+
@@ -8126,7 +8239,7 @@ window.FarmTTY=(()=>{
       else if(s==='which grep')print('/bin/grep');
       else if(cmd==='grep'||cmd==='/bin/grep')grep(words.slice(1),print);
       else if(cmd==='help'){
-        print('su or sudo -s   become root\nls /sbin/       list programs\nman time        read the manual\ndate            where and when\ngrep -R Piper @world   search pages\nman grep        search help\nTab completes a word.\n↑ and ↓ recall commands.\nexit leaves the current shell.');
+        print('su or sudo -s   become root\nls /sbin/       list programs\nman time        read the manual\ndate            where and when\ngrep -R Piper @world   search @world\nman grep        search help\nTab completes a word.\n↑ and ↓ recall commands.\nexit leaves the current shell.');
       }else if(cmd==='su'||cmd==='sudo'){
         if(s!=='su'&&s!=='sudo -s')return print('Use su or sudo -s.','tty-error');
         if(mobile&&!paired())return print('Connect to a laptop first.','tty-error');
@@ -35538,7 +35651,7 @@ window.FarmDevices=(()=>{
     spacetime:['Space Time','#423768'],yahweh:['Yahweh','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],record:['Record','#a43f4b'],
     updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],images:['Images','#537bc3'],invite:['Invite','#257763'],
-    globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
+    globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],grep:['grep','#12635f'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
     contacts:['Contacts','#ed7625'],faces:['Faces','#67b8ef'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
     field:['Bag','#a66d38'],saves:['Saves','#58558c'],watch:['Clock','#834361'],
     family:['Howse','#2b8364'],journal:['Keepsakes','#ad593f'],map:['Walks','#219794'],photos:['Pictures','#ad5269'],
@@ -35721,6 +35834,11 @@ window.FarmDevices=(()=>{
     else if(id==='globe'){e(9,9,6,6,'#b5ece9');e(9,9,5,5,'#3285bc');r(5,6,5,3,'#b2db69');r(8,9,3,4,'#8dcd51');r(12,7,2,4,'#b2db69');}
     else if(id==='flights'){r(3,8,12,2,'#fff8cb');for(let i=0;i<5;i++)r(7+i,4+i,2,10-i*2,'#fff8cb');r(3,6,2,6,'#ffca5f');}
     else if(id==='cars'){r(3,8,12,4,'#ffda65');r(5,5,8,4,'#fff6ba');r(6,6,6,2,'#427a92');r(4,11,3,3,'#29263a');r(11,11,3,3,'#29263a');}
+    else if(id==='grep'){
+      e(8,7,5,5,'#113642');e(8,7,4,4,'#ffefc2');e(8,7,3,3,'#13434b');
+      r(6,6,4,1,'#8ee8c8');r(6,8,3,1,'#ffca61');
+      for(let i=0;i<4;i++)r(10+i,10+i,2,2,i?'#f7bc62':'#ffefc2');
+    }
     else if(id==='shell'){for(let i=0;i<4;i++){r(4+i,5+i,2,1,'#97f6a9');r(4+i,11-i,2,1,'#97f6a9');}r(9,11,5,1,'#fff6bf');}
     else if(pattern)pattern.forEach((row,j)=>[...row].forEach((c,i)=>{if(c==='*')r(i+3,j+4,1,1,'#fff3c6');}));
     else if(id==='desk'){r(3,4,12,9,'#1b223e');for(let i=0;i<3;i++){r(5+i,6+i,1,1,'#6de3b0');r(5+i,10-i,1,1,'#6de3b0');}r(9,10,4,1,'#fff');}
@@ -35753,7 +35871,7 @@ window.FarmDevices=(()=>{
   // of player or a new story scene must never reopen the old handset.
   const phoneScreens=new Set([
     'system','life-updates','life-transfer','farm-kit','farm-controls',
-    'life-cards','life-faces','life-news','life-contact-add','life-calls','life-messages','life-porch',
+    'life-cards','life-faces','life-grep','life-news','life-contact-add','life-calls','life-messages','life-porch',
     'life-postbox','life-family','life-yard','life-calendar','life-recorder','life-device-camera',
     'life-globe','life-overworld','life-flights','spacetime',
     'life-score','life-videos','life-images','farm-desk','farm-gpt','life-notes','yahweh'
@@ -35798,6 +35916,8 @@ window.FarmDevices=(()=>{
     head.prepend(back);
   }
   function phoneBack(){
+    const results=modal.querySelector('[data-grep-back]');
+    if(modal.open&&results){results.click();return true;}
     if(window.FarmNews?.back())return true;
     if(window.FarmFaces?.back())return true;
     if(window.FarmImages?.back())return true;
@@ -36012,7 +36132,7 @@ window.FarmDevices=(()=>{
   }
   function quick(root,ids){
     const actions={spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
-      yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
+      yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
@@ -36047,7 +36167,7 @@ window.FarmDevices=(()=>{
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
     if(window.FarmNameless?.active)return quick(root,['abcHouse','system','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
     quick(root,['invite','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','faces','news','familyBook','camera','record','images','videos','score','updates','notes','ideas','projects',
-      'abcHouse','dates','field',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
+      'abcHouse','dates','field','grep',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
     const guide=localGuide();if(guide)return guide();
