@@ -73,10 +73,11 @@ jobs:
           WRANGLER_SEND_METRICS: 'false'
           WRANGLER_HIDE_BANNER: 'true'
         run: python3 -I .github/scripts/public-android.py publish
-      # Push and manual releases already trigger android-suite-index via workflow_run.
-      # Dispatch only when this scheduled check actually published a change.
+      # Ancestral marker builds arrive via workflow_dispatch. The marker's
+      # own catalog check can finish before the signed APK reaches both hosts.
+      # Refresh after verified publication without waiting for the next cron.
       - name: Refresh Update All from the current hub
-        if: github.event_name == 'schedule' && steps.stage.outputs.pending == 'true'
+        if: github.event_name != 'push' && steps.stage.outputs.pending == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run android-suite-index.yml --ref master
