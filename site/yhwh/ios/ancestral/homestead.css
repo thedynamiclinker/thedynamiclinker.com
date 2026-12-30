@@ -2010,6 +2010,10 @@ body.farm-active #modal[data-kind=life-faces] .faces-app h4{font-size:22px}
 .faces-app article .faces-fact button.faces-ink[aria-expanded=true] {background:#d9edff;color:#163b59}
 .faces-app article .faces-fact button.faces-ink:focus-visible {outline:3px solid #377dca}
 
+#modal .faces-pages{display:flex;gap:6px;padding:3px 9px 9px;background:#e8f3fc}
+#modal .faces-pages button{flex:1;justify-content:center;white-space:nowrap}
+#modal .faces-pages button[aria-pressed=true]{color:white;background:#286597;border-color:#1e4e78}
+
 /* farm-mixed-font.css */
 /* Ancestral Mixed is a subset of Noto Sans CJK TC, © 2014–2021 Adobe.
    SIL Open Font License 1.1. See fonts/OFL-Ancestral-Scripts.txt. */

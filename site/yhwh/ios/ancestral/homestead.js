@@ -108,13 +108,13 @@ window.FarmPeople=(()=>{
     sarah:{first:'Sarah',family:'Kinlaw',from:'Wilmington, NC',relatives:['Hannah Kinlaw','Kathy Ann Kinlaw'],site:'kinlaw.co',instagram:'sarahkinlaw'},
     mandi:{first:'Mandi',family:'Gillespie',birthday:[6,15],estimatedYear:1988,home:{city:'wilmington',place:'Wilmington, NC'}},
     jing:{first:'Jing',family:'Lin',native:'林静',aliases:['Raven Lin'],study:{city:'shanghai',school:'Unidentified Shanghai college',start:2018,end:2022,major:'Philosophy',estimated:true}},
-    mei:{first:'Mei Mei',native:'梅玫',born:19950411,home:texas,from:'Beijing, China',parents:['梅松林','钟立民'],interests:['Evolutionary psychology','How children learn whom to trust'],partners:['jason','ramya'],education:[['East Los Angeles College'],['UC Santa Barbara']],study:{city:'losangeles',school:'East Los Angeles College',major:'Psychology',start:2013,end:2015}},
+    mei:{first:'Mei Mei',family:'Wilkes',native:'梅玫',born:19950411,home:texas,from:'Beijing, China',parents:['mei-father','mei-mother'],interests:['Evolutionary psychology','How children learn whom to trust'],partners:['jason','ramya'],education:[['East Los Angeles College'],['UC Santa Barbara']],study:{city:'losangeles',school:'East Los Angeles College',major:'Psychology',start:2013,end:2015}},
 
     kite:{first:'Yuzheng',family:'Sun',native:'孙语筝',called:'Kite',personality:'INTP-T',born:20030917,
       home:{city:'christchurch',place:'Christchurch, New Zealand'},
       study:{city:'christchurch',school:'University of Canterbury',major:'Civil engineering',
         start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},
-    ramya:{first:'Ramya',family:'Kottapalli',born:20010522,home:texas,from:'Hyderabad, India',lived:['New York, NY','Hyderabad, India','Waterloo, ON','Seattle, WA'],work:['Aicadium · Remote from Seattle'],parents:['Satish','Roopa'],partners:['jason','mei'],
+    ramya:{first:'Ramya',family:'Kottapalli',born:20010522,home:texas,from:'Hyderabad, India',lived:['New York, NY','Hyderabad, India','Waterloo, ON','Seattle, WA'],work:['Aicadium · Remote from Seattle'],parents:['satish','roopa'],partners:['jason','mei'],
       study:{city:'waterloo',school:'University of Waterloo',major:'Computer science',
         start:2019,end:2022,termMonth:5,termDay:22}},
     rob:{first:'Rob',family:'Wilkes',spouse:'samia'},
@@ -125,6 +125,21 @@ window.FarmPeople=(()=>{
       status:'Single',gender:'Neutrois',languages:['American English'],work:['Novant Health Coastal Region'],
       relatives:['Susan Poindexter McGee','Pat Skipper']}
   };
+  // Album-only records are deliberately separate from the college roster and
+  // access/identity tables. The Faces directory does not grant player seats.
+  const album={
+    gage:{first:'Gage',family:'Tillotson',born:19950901,school:'UNC Chapel Hill',portraitSex:'Male'},
+    campbell:{first:'Campbell',family:'Tillotson',portraitSex:'Male'},
+    nash:{first:'Nash',family:'Tillotson',partners:['taylor'],portraitSex:'Male'},
+    taylor:{first:'Taylor',partners:['nash']},
+    hayes:{first:'Hayes',parents:['nash','taylor'],portraitSex:'Male'},
+    satish:{first:'Satish',portraitSex:'Male'},
+    roopa:{first:'Roopa'},
+    'mei-father':{first:'梅松林',portraitSex:'Male'},
+    'mei-mother':{first:'钟立民'}
+  };
+  const profile=id=>profiles[id]||album[id];
+  const facesIds=Object.freeze([...Object.keys(profiles),...Object.keys(album)]);
   // These are story dates. Unknown schools, spouses, jobs and cities stay
   // empty. Changing an estimated school year never edits somebody's birthday.
   const day=t=>Number.isInteger(t)?t:FarmDogs.day(t);
@@ -158,7 +173,7 @@ window.FarmPeople=(()=>{
     const home=n>=20260101&&person.home?.place;
     return [home,study?.school,study?.major].filter(Boolean).join(' · ');
   }
-  return {ids:Object.freeze(Object.keys(profiles)),profile:id=>profiles[id],age,student,appearance,card};
+  return {ids:Object.freeze(Object.keys(profiles)),facesIds,profile,age,student,appearance,card};
 })();
 
 ;
@@ -208292,7 +208307,7 @@ window.FarmSunrise=(()=>{
       const target=el.getBoundingClientRect(),box=shell.getBoundingClientRect();
       shell.scrollTop+=target.top-box.top-shell.querySelector('nav').offsetHeight-5;
     };
-    FarmPalimpsest.forEach((pair,i)=>post(feed,pair,i,jump));
+    [...FarmPalimpsest].reverse().forEach((pair,i)=>post(feed,pair,i,jump));
     const aug=lastWeek(feed,link);
     button(menu,'','First post',()=>jump(feed.firstElementChild));
     button(menu,'','August 17–21',()=>jump(aug));
@@ -208303,6 +208318,7 @@ window.FarmSunrise=(()=>{
   }
   return {id,image,current,mount};
 })();
+
 
 ;
 /* farm-album-portraits.js */
@@ -208624,7 +208640,7 @@ window.FarmAlbumPortraits=(()=>{
    A name, a look-alike or a shared device never links a phone number. */
 'use strict';
 window.FarmFaces=(()=>{
-  const {profile,ids}=FarmPeople;
+  const {profile,facesIds:ids}=FarmPeople;
   const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
   function date(n){
     if(!n)return '';
@@ -208644,7 +208660,23 @@ window.FarmFaces=(()=>{
       home:{place:'Isla Vista, CA'},work:['Tilt · school years','Author of Burn Math Class'],
       education:j.education,study:j.study,interests:j.interests}:profile(id);
   }
-  const label=id=>valid(id)?short(entry(id)):id;
+  const label=id=>valid(id)?(id==='brian'?entry(id).full:id==='cynthia-clegg'?name(entry(id)):short(entry(id))):id;
+  const featured=Object.freeze(['jason','ramya','mei','luna','susie','mark','scott','sheila','helen',
+    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller']);
+  // Only confirmed family links. Never group people by a matching surname.
+  function pages(){
+    const first=featured.filter(id=>ids.includes(id));
+    const parents=id=>profile(id)?.parents||[];
+    const partners=id=>[profile(id)?.spouse,...profile(id)?.partners||[]].filter(Boolean);
+    const direct=(a,b)=>partners(a).includes(b)||partners(b).includes(a)||
+      parents(a).includes(b)||parents(b).includes(a)||
+      parents(a).some(p=>parents(b).includes(p))||
+      parents(a).some(p=>parents(p).includes(b))||parents(b).some(p=>parents(p).includes(a));
+    const order=list=>list.sort((a,b)=>label(a).localeCompare(label(b)));
+    const second=order(ids.filter(id=>!first.includes(id)&&first.some(a=>direct(a,id))));
+    const third=order([...ids.filter(id=>!first.includes(id)&&!second.includes(id)),archive]);
+    return [first,second,third];
+  }
   function birthday(p){
     if(p.born)return date(p.born);
     const day=p.birthday?months[p.birthday[0]-1]+' '+p.birthday[1]:'';
@@ -208679,7 +208711,14 @@ window.FarmFaces=(()=>{
       if(id===archive)return null;
       const album=FarmAlbumPortraits.image(id);
       if(album)return album;
-      if(id==='yhwh'||id==='gpt'){
+      if(id==='gpt'){
+        const c=document.createElement('canvas');c.width=c.height=96;
+        const ctx=c.getContext('2d');ctx.fillStyle='#090909';ctx.fillRect(0,0,96,96);
+        ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+        ctx.fillText('Not',48,43);ctx.fillText('pictured',48,59);
+        return c.toDataURL();
+      }
+      if(id==='yhwh'){
         const c=document.createElement('canvas');c.width=c.height=48;
         FarmSixArt.portrait(c.getContext('2d'),id,0,0);
         return c.toDataURL();
@@ -208693,9 +208732,9 @@ window.FarmFaces=(()=>{
       if(id==='kite')p={appearance:FarmPeople.appearance(id,t)};
       if(['jarrod','brian','judy'].includes(id))p={appearance:cast.look(id)};
       if(!p&&AvatarMaker.namedPresets.some(q=>q.id===id))
-        p={appearance:AvatarMaker.namedPreset(id,['jason','mark','scott'].includes(id)?'Male':'Female')};
+        p={appearance:AvatarMaker.namedPreset(id,profile(id).portraitSex||(['jason','mark','scott'].includes(id)?'Male':'Female'))};
       if(!p){
-        const sex=['jeff-keller','stephen','mullis'].includes(id)?'Male':'Female';
+        const sex=profile(id).portraitSex||(['jeff-keller','stephen','mullis'].includes(id)?'Male':'Female');
         p={appearance:AvatarMaker.preset(ids.indexOf(id)%8,sex)};
       }
       return AvatarMaker.image(p.appearance,'portrait',p.avatar,p.age);
@@ -208774,28 +208813,34 @@ window.FarmFaces=(()=>{
   function open(first){
     const image=portraits(),stack=[];
     const shell=FarmPage.show('Faces','<div class="faces-app"></div>',[],'faces').querySelector('.faces-app');
-    const all=[...ids,archive].sort((a,b)=>label(a).localeCompare(label(b)));
+    const groups=pages(),all=groups.flat();
     const index=new Map(all.map(id=>{
       const p=entry(id);
       const keys=[id===archive?'2017 old dead skull trumpet skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,
         id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
-    let query='',selected='';
+    let query='',selected='',page=0;
     const grid=()=>{
       selected='';
       shell.innerHTML='<div class="faces-search"><input type="search" aria-label="Find a face" autocomplete="off" placeholder="Name, place or school"></div>'+
-        '<div class="faces-list"></div>';
+        '<div class="faces-pages" role="group" aria-label="Faces pages">'+groups.map((g,i)=>
+          '<button type="button" data-face-page="'+i+'" aria-pressed="'+String(page===i)+'">Page '+(i+1)+'</button>').join('')+
+        '</div><div class="faces-list"></div>';
       const field=shell.querySelector('input'),list=shell.querySelector('.faces-list');
       field.value=query;
       const filter=()=>{
         query=field.value;
         const words=norm(query).split(/\s+/);
-        const matched=all.filter(id=>words.every(w=>index.get(id).includes(w)));
+        const matched=(norm(query)?all:groups[page]).filter(id=>words.every(w=>index.get(id).includes(w)));
+        shell.querySelectorAll('[data-face-page]').forEach((b,i)=>b.setAttribute('aria-pressed',String(!norm(query)&&page===i)));
         list.innerHTML=matched.map(id=>'<button type="button" data-person="'+escAttr(id)+'">'+image(id)+
           '<span>'+esc(label(id))+'</span>'+(id===archive?'<small>2017</small>':id==='jason'?'<small>Now</small>':'')+'</button>').join('')||'<div role="status">No matches. Try a different name.</div>';
       };
-      field.oninput=filter;filter();
+      field.oninput=filter;
+      shell.querySelectorAll('[data-face-page]').forEach((b,i)=>b.onclick=()=>{
+        page=i;query='';field.value='';filter();shell.scrollTop=0;
+      });filter();
     };
     function detail(id){
       selected=id;
@@ -208829,21 +208874,21 @@ window.FarmFaces=(()=>{
       }
       shell.querySelector('[data-faces-back]').onclick=()=>{
         const previous=stack.pop();
-        if(previous.id)detail(previous.id);else grid();
+        if(previous.id)detail(previous.id);else {page=previous.page??0;query=previous.query??'';grid();}
         shell.scrollTop=previous.top;
         shell.querySelector('[data-person="'+id+'"]')?.focus({preventScroll:true});
       };
-      shell.querySelector('[data-faces-all]').onclick=()=>{stack.length=0;query='';grid();shell.scrollTop=0;};
+      shell.querySelector('[data-faces-all]').onclick=()=>{stack.length=0;query='';page=0;grid();shell.scrollTop=0;};
     }
     shell.onclick=e=>{
       const id=e.target.closest('[data-person]')?.dataset.person;
       if(!valid(id))return;
-      stack.push({id:selected,top:shell.scrollTop});
+      stack.push({id:selected,top:shell.scrollTop,page,query});
       detail(id);shell.scrollTop=0;
       shell.querySelector('[data-faces-back]').focus({preventScroll:true});
     };
     grid();
-    if(valid(first)){stack.push({id:null,top:0});detail(first);}
+    if(valid(first)){stack.push({id:null,top:0,page,query});detail(first);}
   }
   function back(){
     const b=modal.open&&modal.querySelector('[data-faces-back]');
@@ -208851,7 +208896,7 @@ window.FarmFaces=(()=>{
     b.click();return true;
   }
   FarmLife.register({faces:open});
-  return {open,back,portraits};
+  return {open,back,portraits,pages};
 })();
 
 ;
