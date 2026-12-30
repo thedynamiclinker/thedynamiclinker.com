@@ -13209,7 +13209,7 @@ window.FarmScore=(()=>{
     'AEFC DAgS AFcE DfSA',
     '7-3--- 5--.32 4--6-- 3----. .27-6- 3--.1- 2-5-7- s----. 7-3--6 8--.64 5-39-- 7--.52 4---1- s--4-- 3--.7- 6----.',
     '.31--M 3---5- 1--.4- 3----.');
-  part('forest','Quiet Forest · 静林','The bench under the pear tree',61,109,8,'still','celesta piano flute',
+  part('forest','Quiet Forest · 林静','The bench under the pear tree',61,109,8,'still','celesta piano flute',
     'FcAG DgCF FfCA DEPC',
     '7-3----. 5---32-- 3--.6-8- 7----.5- 6--42--- 2-5-.7-- 8---5-3- 4------. 6-8--.b- s--4-1-- 3-5--3-2 6----.83 4--.6-42 3--5-7-- 6-4--21- 1------.',
     '1----.4- 3--.52-- M--.1-3- 2------.');
@@ -36518,14 +36518,15 @@ window.FarmJarrodAudio=(()=>{
     audio.pause();audio.remove();
     if(url){audio.removeAttribute('src');audio.load();URL.revokeObjectURL(url);}
   }
-  function choose(root,id,onReady){
+  function choose(root,id,onReady,onDismiss){
     picking?.cancel();
     const k=key(id),input=document.createElement('input'),probe=document.createElement('audio');
     input.type='file';input.accept='audio/*';input.hidden=true;
     let timer;
-    function cancel(){
+    function cancel(accepted=false){
       clearTimeout(timer);input.remove();release(probe);
       if(picking?.cancel===cancel)picking=null;
+      if(accepted!==true&&root.isConnected)onDismiss?.();
     }
     const current=()=>picking?.cancel===cancel&&root.isConnected&&modal.open&&key(id)===k;
     function invalid(){
@@ -36556,7 +36557,7 @@ window.FarmJarrodAudio=(()=>{
         }catch{
           if(current())toast('Storage unavailable. This recording will work for this session only.');
         }
-        const ready=current();cancel();
+        const ready=current();cancel(ready);
         if(ready)onReady();
       };
       timer=setTimeout(invalid,20000);
@@ -36620,12 +36621,13 @@ window.FarmJarrodAudio=(()=>{
 
 ;
 /* farm-jarrod-soundtrack.js */
-/* The TV borrows the record player's isolated YouTube surface. No remote
-   requests while browsing the shelf. Only the original Ancestral cues ship. */
+/* The old track IDs are keys to recordings already stored on this device.
+   Playback uses only bundled music, the player's own files or the game score. */
 'use strict';
 window.FarmJarrodSoundtrack=(()=>{
   const tracks={
-    chrono:[['wR91d9itVZ4','Crono’s Theme'],['_4RVVLK12MA','Lucca’s Theme'],['q7229hdxcSM','Frog’s Theme']],
+    chrono:[['wR91d9itVZ4','Crono’s Theme','main'],['_4RVVLK12MA','Lucca’s Theme','lucca'],
+      ['q7229hdxcSM','Frog’s Theme','frog']],
     mana:[['xgM9f0CSFe8','Fear of the Heavens']],
     earth:[['aooHvXEx0EI','Fourside']],
     iv:[['TQxKzwNbNP8','Lunar Whale']],
@@ -36637,65 +36639,84 @@ window.FarmJarrodSoundtrack=(()=>{
     x:[['qdJFnBwIAWs','Hymn of the Fayth']]
   };
   const local=FarmJarrodAudio;
-  function selected(g){
-    const saved=FarmLife.get('jarrodMusic.'+g.id,'');
-    return choices(g).find(([key])=>key===saved)||tracks[g.id][0];
-  }
   function choices(g){
-    return [...tracks[g.id],...tracks[g.id].filter(([id])=>local.has(id)).map(([id,title])=>['file-'+id,title+' · My audio']),
-      ['score',g.tune+' · Ancestral']];
+    const album=tracks[g.id];
+    return [
+      ...album.filter(([, ,file])=>file),
+      ...album.filter(([id])=>local.has(id)).map(([id,title])=>['file-'+id,title+' · My audio']),
+      ['score',g.tune+' · Ancestral']
+    ];
   }
-  function credit(g){
-    const [key,title]=selected(g);
-    return title+(key==='score'||key.startsWith('file-')?'':' · YouTube');
+  function selected(g){
+    const saved=FarmLife.get('jarrodMusic.'+g.id,''),items=choices(g);
+    return items.find(([key])=>key===saved)||items[0];
   }
+  function credit(g){return selected(g)[1];}
   function player(){
     return '<div class="jtv-deck"><select data-tracks aria-label="Soundtrack"></select>'+
       '<button class="life-option" type="button" data-choice="music">Play</button></div>'+
-      '<section class="mix-record" hidden><div class="mix-stage"></div>'+
-      '<div class="jtv-credit"><h3></h3><p></p><a target="_blank" rel="noopener noreferrer">YouTube ↗</a>'+
-      '<button type="button">Stop</button></div></section>'+
       '<div class="jtv-library"><button type="button" data-file></button><button type="button" data-remove hidden>Remove</button></div>';
+  }
+  function bundled(root,file,ended,fallback){
+    const audio=document.createElement('audio');
+    audio.hidden=true;audio.dataset.score='mute';audio.loop=true;
+    audio.src='six-music/'+file+'.opus';root.prepend(audio);
+    const visible=()=>root.isConnected&&modal.open&&!document.hidden;
+    const watch=new MutationObserver(()=>{if(!visible())stop();});
+    const hidden=()=>{if(document.hidden)stop();};
+    let closed=false;
+    function stop(){
+      if(closed)return;
+      closed=true;watch.disconnect();
+      document.removeEventListener('visibilitychange',hidden);
+      window.removeEventListener('pagehide',stop);
+      audio.onpause=null;audio.pause();audio.removeAttribute('src');audio.load();audio.remove();
+      ended();
+    }
+    watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+    document.addEventListener('visibilitychange',hidden);
+    window.addEventListener('pagehide',stop);
+    audio.onpause=stop;
+    audio.play().catch(error=>{
+      if(closed)return;
+      stop();
+      if(visible()&&error.name!=='NotAllowedError')fallback();
+    });
+    return stop;
   }
   function start(root,g,score){
     const select=root.querySelector('[data-tracks]'),toggle=root.querySelector('[data-choice=music]'),
       file=root.querySelector('[data-file]'),remove=root.querySelector('[data-remove]');
     let stop=null,confirmRemove=false;
-    const trackId=()=>select.value.replace(/^file-/,'');
+    // A game without a bundled recording still has its original file slot.
+    const trackId=()=>select.value==='score'?tracks[g.id][0][0]:select.value.replace(/^file-/,'');
     function label(){
       toggle.textContent=stop?'Stop':'Play';
       toggle.setAttribute('aria-label',stop?'Stop music':'Play music');
       confirmRemove=false;
       remove.textContent='Remove';
       const has=local.has(trackId());
-      file.hidden=select.value==='score';
+      file.hidden=select.value==='score'&&tracks[g.id].length>1;
       file.textContent=has?'Replace my audio':'Use my own audio';
-      remove.hidden=!has;
+      remove.hidden=!has||file.hidden;
     }
     function list(key){
-      const online=document.createElement('optgroup'),offline=document.createElement('optgroup');
-      online.label='YouTube';
-      offline.label='On this device';
-      for(const [id,title] of choices(g)){
-        const group=id==='score'||id.startsWith('file-')?offline:online;
-        group.append(new Option(title,id));
-      }
-      select.replaceChildren(online,offline);
+      select.replaceChildren(...choices(g).map(([id,title])=>new Option(title,id)));
       select.value=key;
       label();
     }
     function ended(){stop=null;label();}
+    function original(){
+      select.value='score';
+      if(FarmHomeMusic.play(root,score(),{external:true,onStop:ended}))stop=()=>FarmHomeMusic.stop();
+      label();
+    }
     function listen(){
       const key=select.value;
       stop?.();
-      if(key==='score'){
-        if(FarmHomeMusic.play(root,score(),{external:true,onStop:ended}))stop=()=>FarmHomeMusic.stop();
-      }else if(key.startsWith('file-')){
-        stop=local.play(root,trackId(),ended);
-      }else{
-        const [source,title]=tracks[g.id].find(([id])=>id===key);
-        stop=FarmRecords.play(root,{source,title,where:g.title,start:0},ended);
-      }
+      if(key==='score')return original();
+      if(key.startsWith('file-'))stop=local.play(root,trackId(),ended);
+      else stop=bundled(root,tracks[g.id].find(([id])=>id===key)[2],ended,original);
       label();
     }
     function choose(key){
@@ -36722,7 +36743,7 @@ window.FarmJarrodSoundtrack=(()=>{
         remove.textContent='Remove my audio?';
         return;
       }
-      local.remove(id);choose(id);
+      local.remove(id);choose(tracks[g.id].some(([key,,track])=>key===id&&track)?id:'score');
     };
     list(selected(g)[0]);listen();
   }
@@ -37318,7 +37339,7 @@ window.FarmSixArt=(()=>{
    Capture the current household once per visit, never patch its appearances. */
 'use strict';
 window.FarmSixRoomCast=(()=>{
-  const ages={jason:39,jarrod:39,cindy:64,ramya:36,mei:36,luna:3,overton:44,deputy:36};
+  const ages={susie:19,mark:19,jing:19,kite:19,jason:39,jarrod:39,cindy:64,ramya:36,mei:36,luna:3,overton:44,deputy:36};
   const officers={
     overton:{sex:'Male',hair:0,skin:'#e6a57f',faceShape:1,eyeShape:10,brows:4,expression:0},
     deputy:{sex:'Female',hair:20,hairColor:'#493128',skin:'#eab48c',
@@ -37356,7 +37377,12 @@ window.FarmSixRoomCast=(()=>{
         pantsColor:'#574658',eyes:'#534233'}};
       return {sex:'Male',age:39,avatar:2,appearance:{...AvatarMaker.preset(2,'Male'),...window.FarmStudents?.friends?.jarrod}};
     }
-    const sex=id==='jason'?'Male':'Female';
+    const sex=['jason','mark'].includes(id)?'Male':'Female';
+    if(['jing','kite','susie','mark'].includes(id)){
+      const adult=id==='jing'?window.FarmJing?.person?.()?.appearance:AvatarMaker.namedPreset(id==='susie'?'susie-older':id,sex);
+      return {sex,age:19,appearance:{...AvatarMaker.preset(5,sex),...adult,visualAge:19,
+        ...(id==='jing'?{hair:8,hairColor:'#251d31'}:{})}};
+    }
     return (id==='jason'&&window.FarmLife?.profile)||window.FarmLife?.storyActor?.(id)||
       window.Homestead?.actor?.(id)||{sex,age:ages[id],appearance:AvatarMaker.namedPreset(id,sex)};
   }
@@ -39408,6 +39434,9 @@ window.FarmSixMusic=(()=>{
     final:['Modernity · World Revolution','revolution','HjBwlk2kako'],
     last:['Last Battle','last','last','final'],
     home:['Home · To Good Friends','friends','pUFELL5hHbg'],
+    band:['Sol & Kit · Lost sound','green','lost-sound','school'],
+    ben:['The Nameless · Boss theme','omen','nameless-boss','battle'],
+    wing:['The Nameless · One-Winged Angel slot','revolution','nameless-wing','final'],
     credits:['Wednesday · To Far Away Times','faraway','credits','home']
   };
   const credits={marle:'de_composer',main:'Malcolm Robinson Music',frog:'Malcolm Robinson Music',
@@ -40748,7 +40777,7 @@ window.FarmSixNotes=(()=>{
 window.FarmSixStory=(()=>{
   const places=[
     ['Jarrod’s room','Wilmington · Dec 2026',['Jarrod','Super Nintendo','Window']],
-    ['Roland Grise','October 2000',['Molly','Sarah','Dante · Court','Brian · Oak','Bike rack','Gym steps','Library Teacher','Gym Teacher','Campus Officer','Crosswalk']],
+    ['Roland Grise','October 2000',['Molly','Sarah','Dante · Court','Bryan · Oak','Bike rack','Gym steps','Library Teacher','Gym Teacher','Campus Officer','Crosswalk']],
     ['Roland Grise · Auditorium','March 2001',['Sound booth','Tape case','Stage','Box office','Front row','Bike rack','Music Teacher','Theater Teacher','The Vice Principal','Backstage']],
     ['Hoggard High','May 2005',['Lunch table','Footbridge','Mail room','Class photo','Bleachers','Lockers','Truant Officer','Admissions Clerk','Registrar','The black cloud']],
     ['Hoggard · Last bell','May 2005',['The first step','Pay phone','Exit stairs','Lost messages','Last Call','Modernity','The black cloud']],
@@ -40869,8 +40898,8 @@ window.FarmSixStory=(()=>{
       'cindy How about two little triangles?',
       '~500 luna Okay.'],
     arrive1:['brian Sup, dudes.',
-      '~500 jason Hey, Brian.',
-      'luna Daddy, is that Uncle Brian?',
+      '~500 jason Hey, Bryan.',
+      'luna Daddy, is that Uncle Bryan?',
       'jason Yeah.',
       'luna Was he your brother when you were little?',
       'jason He was my best friend. Since kindergarten.',
@@ -40906,7 +40935,7 @@ window.FarmSixStory=(()=>{
     mandi:['mandi You just walked past me.',
       'jason Where?',
       'mandi Right over there. You were with Jarrod.'],
-    judy:['judy Brian left his camera on the fountain.',
+    judy:['judy Bryan left his camera on the fountain.',
       'jarrod You want me to give it to him?',
       'judy Yeah. Tell him he’s got one picture left.'],
     '13':['brian So you’re not coming?',
@@ -40944,7 +40973,7 @@ window.FarmSixStory=(()=>{
       'mei You miked a chair?',
       'jarrod We had three mics.'],
     mixed:['~500 jason There. Hear ’em clapping?',
-      'jarrod That’s Brian. He was sitting right by the stage.'],
+      'jarrod That’s Bryan. He was sitting right by the stage.'],
     '22':['youngjason Tell me when you’re recording.',
       'youngjarrod I am.',
       'youngjason You said that last time and I played the whole thing into a lamp.',
@@ -41013,7 +41042,7 @@ window.FarmSixStory=(()=>{
       'jarrod That’s us.',
       'jason If that’s us, what happens if they see us?',
       'mandi Can we please not find out? Come on. I know where we can stand.'],
-    '33':['youngjason Brian, get in here.',
+    '33':['youngjason Bryan, get in here.',
       'brian Who’s gonna take it?',
       'youngjarrod It’s got a timer, dude.'],
     printed:['mei Where’d the guy with the broom go?',
@@ -41161,7 +41190,7 @@ window.FarmSixStory=(()=>{
     '52':['mei Look at the picture.',
       'jason What’s wrong with it?',
       'mei Nothing. Look at the date. Friday. Five fifty-nine.',
-      'jason That’s when I got here. It’s been hours.',
+      'jason That’s when I called him. I was still out on the porch.',
       'ramya Bunny, why’d we go back in time?',
       'jason Jarrod had COVID.',
       'ramya Did he?',
@@ -41178,7 +41207,9 @@ window.FarmSixStory=(()=>{
       'jason Incoming. From me.',
       'ramya Same minute?',
       'jason Yeah. Both calls are still going.'],
-    nextWednesday:['jarrod Flip the cartridge over.',
+    nextWednesday:['jarrod Hey, did you put a sticker on our game?',
+      'jason What sticker?',
+      'jarrod Flip the cartridge over.',
       'clock FOR MY DAD AND HIS FRIEND. PLEASE RETURN BY WEDNESDAY.',
       '~550 clock LUNA WILKES   /   OCTOBER 2000',
       'jarrod Does she know how to spell Wednesday?',
@@ -41189,7 +41220,9 @@ window.FarmSixStory=(()=>{
       '~550 caller Dude, is Luna there?',
       'jason Yeah. Why?',
       'caller Then who’d I just drop off at Roland Grise?'],
-    splice:['jason Luna, did you write your name on here?',
+    splice:['jason Go back inside. Stay with her. I’ll keep you on the line.',
+      'caller Okay. I’ve got her hand.',
+      'jason Luna, did you write your name on here?',
       'luna No. I put the sticker on.',
       'jason Where’d you get it?',
       'luna You gave it to me. You said if I got lost somebody would bring me back.',
@@ -41201,6 +41234,11 @@ window.FarmSixStory=(()=>{
       'jarrod Okay. Which one do we keep?',
       'mei Which one has my daughter in it?',
       '~800 ramya Both.',
+      'jason Then we keep both.',
+      'jarrod Like when we recorded at my house and yours? We’d line up the tapes.',
+      'ramya You’d need something you could hear on both of them.',
+      'jarrod That’s easy. We’ll play the same song.',
+      'jason Dude, when are we gonna get everybody together to do that?',
       'yhwh I can give you a little time.',
       'jason How much?',
       'yhwh When was the last time you knew where all your friends were?',
@@ -41208,7 +41246,7 @@ window.FarmSixStory=(()=>{
       '~650 jarrod That night we said we’d get together before you left for school.',
       'jason We didn’t, did we?',
       '~650 jarrod No. We didn’t.',
-      'yhwh Then start there. Each of you gets your first day back.',
+      'yhwh Then start there. You each get your first day of college back.',
       'ramya My first day wasn’t even the same year as his.',
       'jarrod Hey. The tape. If I put the drums on it here, can you hear it in Boone?',
       'jason Play four and I’ll come in on five.',
@@ -41484,7 +41522,7 @@ window.FarmSixPhoto=(()=>{
     const spread=18+round(8*crowd);
     const actor=(id,x,y,face,pose='idle')=>FarmSixArt.draw(d,id,x,y,t,{
       face,pose,look:'high'});
-    // Brian has to get from the timer to his spot between the other two.
+    // Bryan has to get from the timer to his spot between the other two.
     const progress=Math.min(1,run/.88);
     const x=round(139-51*progress);
     actor('jason',88-spread,80,blocked?'right':'down');
@@ -41542,14 +41580,14 @@ window.FarmSixPhoto=(()=>{
     }
     function aim(){
       shot=deadline=ready=null;
-      show('Tap on GO. Brian has one second to get in.',[['snap','Start timer',shoot]]);
+      show('Tap on GO. Bryan has one second to get in.',[['snap','Start timer',shoot]]);
       snap=actions[0];lamp();
     }
     function shoot(){
       if(stopped||shot||deadline!==null)return;
       deadline=elapsed+1;fx('click');
       // Keep Back in its own column so a second tap cannot cancel the shot.
-      show(held?'Brian, hold ’em a sec.':'One second…',[['busy','Start timer',()=>{}]]);
+      show(held?'Bryan, hold ’em a sec.':'One second…',[['busy','Start timer',()=>{}]]);
       actions[0].disabled=true;
     }
     function expose(){
@@ -41558,7 +41596,7 @@ window.FarmSixPhoto=(()=>{
       if(held||shot.clear){
         show('All three of us.',[['keep','Keep photo',()=>exit(done)]]);
       }else{
-        show(shot.comment,[['retry','Try again',aim],['help','Ask Brian',()=>{
+        show(shot.comment,[['retry','Try again',aim],['help','Ask Bryan',()=>{
           held=true;shot=deadline=null;shoot();
         }]]);
       }
@@ -41631,7 +41669,7 @@ window.FarmSixPaper=(()=>{
     r(204,20,24,10,'#efe5c6');r(198,24,10,3,ink);r(202,20,3,10,ink);
     for(let x=0;x<4;x++)e(223+x*4,27-(x%2)*4,2,2,x%2?ink:pad);
     if(signed){
-      const reply=answer==='brian'?'Yeah. Brian too?':'Yeah. I’ll bring the other controller.';
+      const reply=answer==='brian'?'Yeah. Bryan too?':'Yeah. I’ll bring the other controller.';
       pen(reply,36,115,pencil,211,18);
     }
     if(changed){
@@ -41715,7 +41753,7 @@ window.FarmSixHoops=(()=>{
     teal='#31757b',pine='#213f51',mint='#92ead1',white='#fffdeb',shade='#342b4c4a';
   const {round,sin,cos,PI}=Math;
   const clamp=v=>Math.min(1,Math.max(0,v)),mix=(a,b,v)=>a+(b-a)*v;
-  const team=[['brian','Brian',26,75],['jason','Jason',88,98],['jarrod','Jarrod',150,75]];
+  const team=[['brian','Bryan',26,75],['jason','Jason',88,98],['jarrod','Jarrod',150,75]];
   const mark=[[43,65],[103,76],[133,65]];
   const rim=[88,22],flight=.42,closeout=1.85,release=.15,swish=1.06;
   const hand=n=>[team[n][2]+(n===2?-8:8),team[n][3]-11];
@@ -42841,6 +42879,11 @@ window.FarmSixFaculty=(()=>{
 window.FarmSixBattle=(()=>{
   // Name, base health, power, recovery time, color and signature move.
   const cast={
+    susie:['Susie',75,16,98,'#67ceda','Rip Current'],
+    mark:['Mark',80,15,95,'#ffdb91','Second Opinion'],
+    brian:['Bryan',74,17,99,'#f5c46e','Harmony'],
+    jing:['Jing Lin',72,18,93,'#afd6f2','Counterexample'],
+    kite:['Yuzheng',70,17,91,'#e2b5ff','Resonance'],
     jason:['Jason',78,16,96,'#ffbe74','Call Back'],
     ramya:['Ramya',69,19,101,'#eb9ffa','Side Spin'],
     mei:['Mei',66,14,91,'#79e7bc','Tea Break'],
@@ -42852,6 +42895,8 @@ window.FarmSixBattle=(()=>{
     yhwh:['YHWH',78,18,112,'#f5eb8d','Harvest']
   };
   const partners={
+    susie:['High tide','Hit all + delay'],mark:['Rounds','Heal all + revive'],
+    brian:['Stereo','Hit all + shield'],jing:['Contradiction','Hit + delay'],kite:['Impulse','Huge single hit'],
     jason:['Rain or Shine','Hit one + delay'],
     ramya:['Double Dare','Huge single hit'],
     mei:['Potluck','Heal all + revive'],
@@ -43408,12 +43453,12 @@ window.FarmSixBattle=(()=>{
     }else if(action==='solo'){
       gain(-2);event.name=a.move;event.sound='cast';
       switch(a.id){
-        case 'jason':hit(t,boost(a,2),28);break;
+        case 'jing':case 'jason':hit(t,boost(a,2),28);break;
         case 'judy':hit(t,boost(a,2.4),24);break;
-        case 'ramya':hit(t,boost(a,2.8));break;
-        case 'mei':restore(.29);event.sound='heal';break;
-        case 'luna':all.forEach(u=>hit(u,boost(a,1.35),12));break;
-        case 'jarrod':all.forEach(u=>hit(u,boost(a,1.25)));shield();break;
+        case 'kite':case 'ramya':hit(t,boost(a,2.8));break;
+        case 'mark':case 'mei':restore(.29);event.sound='heal';break;
+        case 'susie':case 'luna':all.forEach(u=>hit(u,boost(a,1.35),12));break;
+        case 'brian':case 'jarrod':all.forEach(u=>hit(u,boost(a,1.25)));shield();break;
         case 'yhwh':reap([t],a.power*1.8);break;
         case 'gpt':
           mend(team.find(u=>!alive(u))||low(team),.82);
@@ -43428,13 +43473,13 @@ window.FarmSixBattle=(()=>{
       // Even a restorative duet tears up the seal.
       for(const u of all)if(u.sealed){u.sealed=false;event.broken=true;}
       switch(helper.id){
-        case 'jason':hit(t,Math.round(power*2.1),22);break;
+        case 'jing':case 'jason':hit(t,Math.round(power*2.1),22);break;
         case 'judy':all.forEach(u=>hit(u,Math.round(power*1.25),16));break;
         case 'mandi':one(1.8);shield();break;
-        case 'ramya':one(2.6);break;
-        case 'mei':restore(.4,true);event.sound='heal';break;
-        case 'luna':all.forEach(u=>hit(u,Math.round(power*1.52)));break;
-        case 'jarrod':all.forEach(u=>hit(u,power));shield();break;
+        case 'kite':case 'ramya':one(2.6);break;
+        case 'mark':case 'mei':restore(.4,true);event.sound='heal';break;
+        case 'susie':case 'luna':all.forEach(u=>hit(u,Math.round(power*1.52)));break;
+        case 'brian':case 'jarrod':all.forEach(u=>hit(u,power));shield();break;
         case 'gpt':one(1.8);restore(.19);break;
         case 'yhwh':reap(all,power*1.3);break;
       }
@@ -44405,7 +44450,7 @@ window.FarmSixBattle=(()=>{
       school[s.target.id]&&a.id==='jarrod'&&u.id==='jason'?'Bros + shield':partners[u.id][1],false,u));
     if(mode==='snack')return s.heroes.map(u=>row('snack',u.name,u.chosen?'Chosen':alive(u)?u.hp+' / '+u.max+' HP':'Revive',u.chosen||u.hp===u.max,u));
     const sick=s.heroes.some(h=>h.illness),whiteMage=['mei','luna'].includes(a.id);
-    const special={judy:'Hit + delay',jason:'Hit + delay',ramya:'Heavy hit',mei:'Heal all',luna:'Delay all',jarrod:'All + shield',gpt:'Heal + reset',
+    const special={brian:'All + shield',susie:'Delay all',kite:'Heavy hit',mark:'Heal all',jing:'Hit + delay',judy:'Hit + delay',jason:'Hit + delay',ramya:'Heavy hit',mei:'Heal all',luna:'Delay all',jarrod:'All + shield',gpt:'Heal + reset',
       yhwh:s.target.sown?'Ripe + heal':'Hit + heal'};
     return [
       lookingDown(a)?row('hit','Distracted','½ hit · +2'):row('hit',a.id==='yhwh'?'Plant Seed':'Strike','+1 Bond'),
@@ -44742,7 +44787,7 @@ window.FarmSixWalk=(()=>{
     const past=area?[]:doubles(index);
     let warning='',warnUntil=0;
     function warn(who){
-      const name={jason:'Jason',jarrod:'Jarrod',brian:'Brian'}[who.id];
+      const name={jason:'Jason',jarrod:'Jarrod',brian:'Bryan'}[who.id];
       warning='Causality error · Give '+name+' room.';warnUntil=clock+1.6;
     }
     function movePast(dt){
@@ -46484,7 +46529,7 @@ window.FarmSixPost=(()=>{
     {
       name:'The other side',parcel:'Photo',sender:0,song:'archive',
       intro:'“Dude, I see your hand in my mailbox.” Find the photo. Walk it to the blue box and see what comes out in 2026.',
-      paper:'“I’m back in town. You guys still over at Brian’s?”',
+      paper:'“I’m back in town. You guys still over at Bryan’s?”',
       rooms:[[
         '@..##...M',
         '##..#.#.#',
@@ -47338,7 +47383,7 @@ window.FarmSixPost=(()=>{
    A play only advances on input. No invisible dice or response timers. */
 'use strict';
 window.FarmSixYard=(()=>{
-  const players=['jason','jarrod','brian'],names=['Jason','Jarrod','Brian'];
+  const players=['jason','jarrod','brian'],names=['Jason','Jarrod','Bryan'];
   const rivals=['stokes','sarah','molly'];
   const ink='#161d35',chalk='#fff5d0',red='#902640',gold='#ffe188',blue='#95edfd',mint='#b0ffb5';
   const plays=[
@@ -47441,9 +47486,9 @@ window.FarmSixYard=(()=>{
         s.round++;s.q=initial();s.ready=false;s.history=[];save();ready();
       };
       const pass=!!p.fight;
-      banner(['Stokes   “That was out.”  /  Sarah   “Ask a teacher.”','Molly   “Hey. No getting help from the teachers.”','Brian   “Tie game. Last one wins.”',
+      banner(['Stokes   “That was out.”  /  Sarah   “Ask a teacher.”','Molly   “Hey. No getting help from the teachers.”','Bryan   “Tie game. Last one wins.”',
         'Stokes   “You still can’t pick both of ’em.”'][s.round]);
-      cmd(row(),'score',pass?FarmSixBattle.name(p.fight):'Meet Brian by the tree',()=>{
+      cmd(row(),'score',pass?FarmSixBattle.name(p.fight):'Meet Bryan by the tree',()=>{
         if(pass)fight(p.fight,next);else next();
       },true).dataset.yardNext='';
     }
@@ -49933,7 +49978,7 @@ window.FarmSixLunch=(()=>{
 
 ;
 /* farm-six-college-art.js */
-/* The rehearsal room has four doors, each on a different calendar.
+/* The same recorder appears on each campus, on different calendars.
    Campus architecture and collisions are baked together at the normal
    field scale. The roving cast, water and weather stay on separate layers. */
 'use strict';
@@ -49944,53 +49989,20 @@ window.FarmSixCollegeArt=(()=>{
     cedar='#663a38',jade='#227361',mint='#87d3a3',pine='#135355',green='#4f944e',olive='#a2bc55',
     sea='#217990',bay='#329aa5',foam='#9eebd9',ice='#d1f0f2',sky='#94d5e3',shadow='#17133946';
   const layer=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
-  // Touring musicians have different silhouettes, colours and instruments.
   // The two campus cooks share aprons and their own hand-lettered signs.
   const looks={
-    sol:{sex:'Male',skin:'#b16b45',hair:7,hairColor:'#572a39',shirtColor:amber,pantsColor:navy,pear:true,shirt:7,glasses:2},
-    kit:{sex:'Male',skin:'#f1ad77',hair:5,hairColor:'#995347',shirtColor:'#296965',pantsColor:'#672e54',stature:'tall',shirt:3},
     aretha:{sex:'Female',skin:'#98563e',hair:19,hairColor:'#423445',shirtColor:'#7d448f',pantsColor:navy,shirt:5,hat:0},
     matt:{sex:'Male',skin:'#79452e',hair:3,hairColor:'#452f3b',shirtColor:sea,pantsColor:navy,shirt:1,glasses:1}
   };
   const sheets={};
-  function actor(a,key,x,y,t,smoking=false){
-    const {d,r,e,box,line}=a,look=looks[key];
+  function actor(a,key,x,y){
+    const {d,r,e,box}=a,look=looks[key];
     const body=sheets[key]??=FarmSprites.create({...AvatarMaker.preset(0,look.sex),hat:0,facial:0,
       visualAge:36,...look},0,36);
     e(x,y,8,2,shadow);
     d.drawImage(body.frame('down'),x-12,y-31);
-    if(key==='sol'){
-      // Gold sax loop below the strap.
-      line(x-1,y-17,x+3,y-8,ink,4);line(x-1,y-17,x+3,y-8,gold,2);
-      e(x+6,y-7,6,4,ink);e(x+6,y-7,4,3,amber);
-      line(x+8,y-7,x+9,y-12,gold,3);box(x+7,y-13,8,4,amber,ink,cream);
-      r(x+1,y-13,1,2,cream);
-    }else if(key==='kit'){
-      // Full-height bass in a burgundy lacquer.
-      r(x+10,y-30,2,30,ink);box(x+8,y-34,6,8,oak,ink,gold);
-      for(const j of [17,8]){
-        e(x+11,y-j,7,7,ink);e(x+11,y-j,6,6,rose);e(x+11,y-j,5,4,wine);
-      }
-      r(x+11,y-30,1,25,gold);r(x+8,y-9,7,2,cream);r(x+5,y-8,1,4,coral);
-    }else{
-      box(x-5,y-14,11,10,cream,cedar,gold);r(x-3,y-10,6,4,look.shirtColor);
-      box(x-8,y-29,16,4,key==='aretha'?mint:gold,ink,cream);
-    }
-    if(smoking){
-      const k=sin(t*2)>0?0:2;
-      r(x-11,y-19+k,8,1,cream);r(x-12,y-19+k,2,1,coral);
-      for(let j=0;j<4;j++){
-        const b=(j*.23+t*.63)%1;
-        e(x-12+3*sin(b*5+t),y-20-b*16+k,1+round(b*2),2,b<.5?'#fff2d467':'#fff2d438');
-      }
-    }
-  }
-  function duo(a,x,y,t,smoking){
-    actor(a,'sol',x-13,y,t,smoking);actor(a,'kit',x+14,y,t,smoking);
-    for(let i=0;i<3;i++){
-      const v=(i/3+t*.34)%1,u=x-3+round(8*sin(i*3+v*2)),b=y-24-round(v*16);
-      a.r(u,b,1,6,ink);a.e(u-2,b+5,2,1,ink);a.r(u,b,3,1,gold);a.r(u,b+1,1,5,gold);a.r(u-2,b+4,3,1,gold);
-    }
+    box(x-5,y-14,11,10,cream,cedar,gold);r(x-3,y-10,6,4,look.shirtColor);
+    box(x-8,y-29,16,4,key==='aretha'?mint:gold,ink,cream);
   }
   function counter(d,t,name,food,toast){
     const {height:H,width:W}=d.canvas,pad=(H-216)/2;
@@ -50104,6 +50116,14 @@ window.FarmSixCollegeArt=(()=>{
       [[1,'STUDENT LIFE','glass'],[2,'MATH CS','snow'],[3,'DAVIS CENTRE','davis']],'RING ROAD'],
     elac:[352,338,[[165,286],[176,149],[55,149],[296,149],[68,224],[290,232]],
       [[1,'F5 CAFETERIA','hall'],[2,'ART MUSEUM','museum'],[3,'BAILEY','brick']],'CESAR CHAVEZ'],
+    chapel:[454,388,[[214,331],[233,147],[79,147],[381,147],[74,255],[231,224]],
+      [[1,'LENOIR','brick'],[2,'WILSON','brick'],[3,'UNION','brick']],'SOUTH ROAD'],
+    shanghai:[436,394,[[195,337],[349,147],[202,147],[73,147],[308,276],[106,217]],
+      [[1,'CANTEEN','hall'],[2,'LECTURES','glass'],[3,'CINEMA','brick']],'CANAL RD'],
+    ilam:[460,408,[[202,352],[218,236],[76,151],[382,151],[346,261],[78,274]],
+      [[1,'JAMES HIGHT','glass'],[2,'ENGINEERING','davis'],[3,'RUTHERFORD','glass']],'ILAM RD'],
+    unknown:[410,370,[[191,315],[68,147],[343,147],[205,147],[132,236],[301,262]],
+      [[1,'DINING','brick'],[2,'CLINIC','glass'],[3,'LAB','hall']],'CAMPUS RD'],
     ucsb:[368,354,[[147,299],[303,158],[165,158],[58,154],[248,228],[66,230]],
       [[1,'DE LA GUERRA','hall'],[2,'STORKE','tower'],[3,'LIBRARY','glass']],'CAMPUS POINT']
   };
@@ -50164,7 +50184,7 @@ window.FarmSixCollegeArt=(()=>{
         for(let x=0;x<=w+13;x+=13)ridge.push([x,30+12*i+round(sin(i+x/46)*11)-noise(x,i)%7]);
         ridge.push([w,91]);f(ridge,[slate,'#487887','#7d8356'][i]);
       }
-    }else if(snow||id==='elac')for(let i=0;i<w;i+=25){
+    }else if(snow||id==='elac'||id==='shanghai')for(let i=0;i<w;i+=25){
       const y=20+noise(i,6)%47;
       box(i,y,26,90-y,snow?'#7296ac':'#b4949f',slate,ice);
       for(let j=y+5;j<84;j+=7)for(let k=3;k<21;k+=5)r(i+k,j,3,4,sky);
@@ -50215,6 +50235,40 @@ window.FarmSixCollegeArt=(()=>{
       path(109,151,41,185);path(68,225,252,25);
       hedge(164,217,74,9);hedge(266,166,10,35);
       for(const [x,y] of [[212,281],[348,244]])FarmCampusNorthArt.tree(a,x,y,{});
+    }else if(id==='chapel'){
+      // The sunken brick plaza sits just below the dining room.
+      path(37,241,260,25);
+      for(let i=0;i<5;i++)box(163+4*i,184+4*i,138-8*i,84-8*i,clay,oak,gold);
+      for(let y=208;y<243;y+=6)for(let x=190;x<275;x+=10)r(x+y%4,y,9,5,rust);
+      hedge(98,194,11,41);hedge(322,194,12,67);
+      sign(282,270,'THE PIT',navy);
+      for(const x of [23,143,357])FarmCampusNorthArt.tree(a,x,300,{});
+    }else if(id==='shanghai'){
+      water(0,231,138,39);water(192,231,82,39);water(340,231,97,39);
+      for(const x of [138,274]){
+        path(x,217,54,68);
+        for(let i=0;i<54;i+=8)box(x+i,218,7,66,oak,cedar,clay);
+        for(const v of [x,x+52])box(v,215,5,71,rose,wine,gold);
+      }
+      hedge(231,181,10,32);
+      for(let x=27;x<w;x+=38){
+        line(x,101,x,127,ink);e(x,127,6,9,wine);e(x,126,4,7,coral);r(x-1,121,2,9,gold);
+      }
+      for(const x of [40,386])FarmCampusNorthArt.tree(a,x,317,{});
+    }else if(id==='ilam'){
+      water(0,207,150,19);water(259,207,93,19);water(395,207,70,19);
+      path(355,168,39,138);path(52,277,292,22);
+      for(const u of [352,393])box(u,200,5,38,slate,ink,ice);
+      hedge(230,281,83,10);hedge(132,235,10,30);
+      for(const x of [34,422])FarmCampusNorthArt.tree(a,x,317,{});
+    }else if(id==='unknown'){
+      path(104,214,215,30);
+      hedge(83,188,90,9);hedge(222,188,89,9);
+      hedge(157,263,105,9);
+      for(const x of [31,350])FarmCampusNorthArt.tree(a,x,288,{});
+      box(182,216,45,24,slate,ink,cream);e(204,227,20,10,bay);e(204,227,14,6,foam);
+      line(204,227,204,206,ice,3);e(204,208,7,5,ice);
+      block(182,216,45,24);
     }else if(id==='elac'){
       path(50,212,255,23);path(58,143,23,166);
       hedge(107,185,126,11);hedge(237,184,10,55);
@@ -50240,14 +50294,25 @@ window.FarmSixCollegeArt=(()=>{
       box(x-6,by-50,12,14,gold,ink,cream);r(x-1,by-48,2,10,cream);
       e(x,by-43,15,14,'#ffcf661f');
     }
-    function draw(d,t,smoke=false,walkers=[]){
+    function draw(d,t,usingPhone=false,walkers=[],gated=false){
       d.drawImage(field,0,0);
       const b=FarmPlacesArt.kit(d.canvas);
-      if(smoke===null&&port)b.sign(79,297,'DOWNTOWN',pine);
+      if(usingPhone===null&&port)b.sign(79,297,'DOWNTOWN',pine);
       else b.sign(64,h-18,'DOWNTOWN',pine);
-      if(smoke!==null){
-        b.box(bx-32,by-62,63,14,wine,ink,gold);b.text(bx,by-57,'LIVE TONIGHT',cream);
-        duo(b,bx,by-10,t,smoke);
+      if(usingPhone!==null){
+        b.box(bx-13,by-51,27,42,navy,ink,ice);
+        b.box(bx-10,by-45,21,26,slate,ink,sky);
+        b.box(bx-8,by-42,16,6,usingPhone?gold:mint,ink,ice);
+        for(let i=0;i<3;i++)for(let j=0;j<3;j++)b.r(bx+3*i,by-33+4*j,2,2,cream);
+        b.r(bx-7,by-34,3,11,ink);b.r(bx-7,by-35,5,3,ink);b.r(bx-7,by-25,5,3,ink);
+        b.r(bx-8,by-16,17,3,ink);b.sign(bx,by-61,'PHONE',wine);
+        if(Math.sin(t*6)>0)b.e(bx+9,by-47,2,2,gold);
+        if(gated){
+          for(let i=-29;i<30;i+=7)b.box(bx+i,by-29,3,18,slate,ink,silver);
+          for(const y of [by-26,by-16])b.box(bx-30,y,60,4,slate,ink,silver);
+          b.e(bx,by-24,4,4,ink);b.e(bx,by-24,2,2,silver);
+          b.box(bx-5,by-23,11,9,amber,ink,gold);b.r(bx-1,by-20,3,3,ink);
+        }
       }
       for(const person of walkers)FarmSixChange.draw(d,person.x,person.y,t,person.cart,person.face);
       for(let j=0;j<(snow?78:18);j++){
@@ -50265,7 +50330,7 @@ window.FarmSixCollegeArt=(()=>{
   }
   // A four-lamp patch bay also serves as a tape machine. Different shapes
   // and a printed key keep every reading available without audio or colour.
-  function recorder(d,t,mode,task,mix,tape=''){
+  function recorder(d,t,mode,task,mix,tape='',preview=null){
     const a=FarmPlacesArt.kit(d.canvas),{r,e,box,line}=a,pad=(d.canvas.height-216)/2;
     const sample=mode==='sample',label=(v,x,y,color=cream,size=19,w=280)=>{
       d.save();d.textAlign='center';d.font=size+'px "Ancestral Pixel",monospace';d.fillStyle=color;
@@ -50284,10 +50349,10 @@ window.FarmSixCollegeArt=(()=>{
       const [,,low,high,pattern]=task,n=pattern.length,w=floor(246/n);
       for(let i=0;i<n;i++){
         const x=176+round((i-(n-1)/2)*w),y=pattern[i]==='1'?75:48;
-        const picked=i<tape.length,c=picked?mint:i===tape.length?gold:sky;
+        const cursor=preview??tape.length,c=i===cursor?gold:i<cursor?mint:sky;
         r(x-3,y-7,7,13,c);e(x-7,y+6,6,4,c);r(x-3,y-16,2,12,c);
         label(pattern[i]==='1'?low:high,x,98,c,16,w-1);
-        if(i===tape.length)r(x-w/2+3,23,w-6,3,gold);
+        if(i===cursor)r(x-w/2+3,23,w-6,3,gold);
       }
     }else{
       for(const [v,n,title] of [[40,mix,'LIVE'],[81,task[2],'GOAL']]){
@@ -50308,7 +50373,11 @@ window.FarmSixCollegeArt=(()=>{
       }
       e(x,154,12,12,silver);e(x,154,7,7,ink);
     }
-    box(140,130,72,45,wine,navy,rose);label('REC',176,159,t%1>.23?cream:coral,22);
+    if(preview!=null){
+      box(140,130,72,45,jade,navy,mint);label('PLAY',176,159,cream,22);
+    }else{
+      box(140,130,72,45,wine,navy,rose);label('REC',176,159,t%1>.23?cream:coral,22);
+    }
     if(pad>50){
       for(let i=0;i<21;i++){
         const h=6+round(13+12*sin(t*4+i*.73));
@@ -50318,13 +50387,2409 @@ window.FarmSixCollegeArt=(()=>{
       label(sample?'FIELD RECORDING':'CHANNELS 1–4',176,243,ink,18);
     }
   }
-  return {build,counter,recorder};
+  // The note lives on this device only. Put it on the physical label as
+  // soon as the player writes it, including when the first track was a solo.
+  function sleeve(d,t,name,part,count,note){
+    const {r,e,box,line}=FarmPlacesArt.kit(d.canvas),{width:W,height:H,sixLeft=0}=d.canvas;
+    const top=(216-H)/2;
+    d.save();d.fillStyle=ink;d.fillRect(-sixLeft,top,W,H);
+    for(let i=0;i<72;i++){
+      const x=(i*109)%W-sixLeft,y=(i*37)%H+top;
+      r(x,y,2,2,sin(i+t)>0?slate:navy);
+    }
+    box(28,29,298,169,'#362242','#12142b',slate);
+    box(27,19,298,170,navy,ink,ice);box(35,26,282,156,ink,slate);
+    box(41,32,270,106,cream,cedar,gold);r(43,34,266,22,'#e4944f');
+    const label=(msg,x,y,size,c,width)=>{
+      d.fillStyle=c;d.font=size+'px "Ancestral Pixel",monospace';
+      d.textAlign='center';d.fillText(msg,x,y,width);
+    };
+    label(name+'   /   '+part,176,51,20,ink,245);
+    for(const x of [100,252]){
+      e(x,86,24,24,ink);e(x,86,17,17,slate);e(x,86,13,13,navy);
+      for(let j=0;j<6;j++){
+        const u=t*2+j*Math.PI/3;
+        line(x+cos(u)*8,86+sin(u)*8,x+cos(u)*14,86+sin(u)*14,cream,2);
+      }
+      e(x,86,6,6,ink);
+    }
+    box(134,74,84,23,ink,navy,slate);
+    for(let i=0;i<8;i++)r(139+i*10,79,6,13,i<count?mint:navy);
+    for(let i=0;i<3;i++)r(43,114+i*7,266,7,[rose,coral,gold][i]);
+    box(63,142,226,38,navy,ink,slate);
+    for(const x of [50,302]){e(x,158,5,5,slate);line(x-2,158,x+2,158,ink,2);}
+    if(note){
+      // A narrow label can take two lines even with the longest field.
+      const chars=[...note],cut=chars.length>32?Math.ceil(chars.length/2):chars.length;
+      label(chars.slice(0,cut).join(''),176,chars.length>cut?158:167,18,cream,215);
+      if(chars.length>cut)label(chars.slice(cut).join(''),176,175,18,cream,215);
+    }else label('Track '+count+' of 8',176,167,19,cream,207);
+    d.restore();
+  }
+  return {build,counter,recorder,sleeve};
+})();
+
+;
+/* farm-six-college-grid.js */
+/* Eight recordings. The empty reel in the middle isn't a destination until
+   the eighth musician has actually finished their part. */
+'use strict';
+window.FarmSixCollegeGrid=(()=>{
+  const slots=['ramya','jason','mei','yhwh',null,'luna','gpt','guest','jarrod'];
+  const core=slots.filter(id=>id&&id!=='guest');
+  const guests=['kite','jing','judy','susie','mark','brian'];
+  const coreRecorded=state=>Array.isArray(state?.tracks)&&core.every(id=>state.tracks.includes(id));
+  const recordedAll=state=>coreRecorded(state)&&guests.includes(state.guest)&&state.tracks.includes(state.guest);
+  const ink='#10182d',brass='#f5bf69',paper='#fff2ca',ice='#b2d5e0',mint='#96e2c6';
+  function create({state:s,routes,controls,heading,portrait,drawHero,button,select,leave,canYahweh,fx}){
+    const unlocked=()=>coreRecorded(s);
+    const held=canYahweh&&!canYahweh();
+    const finished=id=>s.tracks.includes(id);
+    const faces=new Map();
+    let lineup,choosing=false,at,boxes=[];
+    function page(guest=false,focus=null){
+      choosing=guest;
+      const eighth=unlocked()&&guests.includes(s.guest)?s.guest:'guest';
+      lineup=choosing?guests:slots.map(id=>id==='guest'?eighth:id===null&&recordedAll(s)?'nameless':id);
+      at=lineup.indexOf(focus||'nameless');
+      if(at<0)at=lineup.findIndex(id=>id&&!finished(id)&&(id!=='yhwh'||!held)&&(id!=='guest'||unlocked()));
+      if(at<0)at=lineup.indexOf('yhwh');
+      boxes=[];panel();
+    }
+    function title(id){
+      if(id==='guest')return 'Eighth part';
+      if(id==='nameless')return 'The Nameless';
+      return routes[id].short||routes[id].name;
+    }
+    function panel(){
+      const id=lineup[at],r=routes[id],term=s.books[id]?.term||0;
+      const locked=id==='yhwh'&&!finished(id)&&held,unknown=id==='guest'&&!unlocked();
+      const hint=locked?'Find the ten books in the churches. Start in Austin. Your recordings will wait here.':
+        unknown?'Finish all seven parts, then choose who plays the eighth.':
+        id==='nameless'?'There’s another voice on the tape. Nobody was singing.':
+        id==='guest'?'There’s room for one more. Whose part do you want to hear?':
+        (r.full||r.name)+'   ·   '+r.major;
+      heading(choosing?'The eighth':'The band',choosing?'Choose one person':s.tracks.length+' / 8 recordings');
+      controls.replaceChildren();controls.scrollTop=0;
+      controls.dataset.college=choosing?'guests':'choose';
+      controls.dataset.selected=id;
+      const add=(tag,label)=>{const e=document.createElement(tag);e.textContent=label;controls.append(e);return e;};
+      if(r&&!locked){
+        const year=r.start?r.start+(finished(id)?r.terms?.length||4:term):null;
+        add('h3',(id==='mei'&&term>1?'UC Santa Barbara':r.school)+(year?'   ·   '+year:''));
+      }else add('h3',title(id));
+      add('p',hint);
+      const nav=add('div','');nav.className='six-row';
+      nav.style.display='grid';nav.style.gridTemplateColumns='44px minmax(0,1fr) 44px';
+      function arrow(label,dir){
+        const b=button(nav,label,()=>move(dir));
+        b.setAttribute('aria-label',dir<0?'Previous musician':'Next musician');
+      }
+      arrow('‹',-1);
+      const label=locked?'Save & leave':unknown?'Locked':finished(id)?r.track+' recorded':
+        id==='nameless'?'Listen':id==='guest'?'Choose the eighth':
+        (choosing?'Choose ':s.books[id]?'Resume ':'Play as ')+title(id);
+      const main=button(nav,label,accept,'six-primary');
+      main.dataset.route=id;main.disabled=unknown||finished(id);
+      main.style.padding='5px';
+      arrow('›',1);
+      const back=button(controls,choosing?'Back to the band':'Save & leave',choosing?()=>page(false,'guest'):leave);
+      if(locked)back.hidden=true;
+    }
+    function accept(){
+      const id=lineup[at];
+      if(!id||finished(id))return;
+      if(id==='yhwh'&&held)return leave();
+      if(id==='guest'){if(unlocked())page(true);return;}
+      select(id);
+    }
+    function point(i){
+      if(i===at||!lineup[i])return;
+      at=i;fx('click');panel();
+    }
+    function move(dir){
+      let i=at;
+      do{i=(i+dir+lineup.length)%lineup.length;}while(!lineup[i]);
+      point(i);
+    }
+    function input(key){
+      if(key==='back'){
+        if(choosing)page(false,'guest');else leave();
+      }else if(key==='ok')accept();
+      else move(({up:-3,left:-1,down:3,right:1})[key]||1);
+      return true;
+    }
+    function tap(x,y){
+      const i=boxes.findIndex(b=>b&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);
+      // Inspecting a guest portrait must not lock the last place or
+      // accidentally leave the cartridge when the church door is locked.
+      if(i!==at){if(i>=0)point(i);return;}
+      if(!choosing&&!(lineup[i]==='yhwh'&&held))accept();
+    }
+    function draw(d,t){
+      const {width:W,height:H,sixLeft=0}=d.canvas;
+      const {r,e,box,line,f}=FarmPlacesArt.kit(d.canvas);
+      const top=(216-H)/2,rows=lineup.length/3,w=Math.min(110,Math.floor((W-20)/3)),
+        h=Math.min(124,Math.floor((H-10)/rows)),px=Math.floor(176-1.5*w),py=Math.floor(108-rows*h/2);
+      d.save();d.imageSmoothingEnabled=false;
+      r(-sixLeft,top,W,H,ink);
+      for(let n=0;n<65;n++){
+        const a=n*8+Math.floor(t/1.8);
+        r(-sixLeft+(n*137)%W,top+(n*93)%H,1,1,a%11?'#3e5567':paper);
+      }
+      for(let j=0;j<3;j++){
+        const x=px+(j+.5)*w,y=py+(j+.5)*h;
+        line(x,py+8,x,py+rows*h-8,'#566073',4);
+        if(j<rows)line(px+5,y,px+3*w-5,y,'#566073',4);
+      }
+      const label=(str,x,y,c,size,width)=>{
+        d.textAlign='center';d.font=size+'px "Ancestral Pixel",monospace';d.fillStyle=c;d.fillText(str,x,y,width);
+      };
+      // The compact viewport fits just the sleeve. Use the extra height
+      // on phones to show the selected track and its recording dates.
+      if(py-top>=48){
+        const id=lineup[at],song=routes[id],begin=song?.start;
+        const title=song?song.track:id==='guest'?'Side B':'The last track';
+        const end=begin?begin+(song.terms?.length||4):null;
+        const detail=begin?begin+'   –   '+end:song?'The End of Education':
+          id==='guest'?'Choose one of six guests':'No date on the label';
+        const baseline=Math.floor((py+top)/2);
+        for(let i=0;i<19;i++){
+          const y=2*Math.round(3+2*Math.sin(i*3+t*2.1)+2*Math.sin(i+t*3));
+          for(const x of [38+i*4,312-i*4])r(x,baseline-y,2,2*y+1,i%3?'#406583':mint);
+        }
+        label(title,176,baseline+6,brass,24,115);
+        const foot=216-baseline;
+        for(const x of [39,240]){
+          line(x,foot,x+73,foot,'#466985',1);
+          e(x+36,foot,3,3,mint);
+        }
+        label(detail,176,foot+5,ice,18,122);
+      }
+      for(let i=0;i<lineup.length;i++){
+        const id=lineup[i],x=px+i%3*w,y=py+Math.floor(i/3)*h,cx=Math.round(x+w/2),cy=Math.round(y+h/2);
+        if(!id){
+          boxes[i]=null;
+          e(cx,cy,22,22,'#384254');e(cx,cy,20,20,ink);
+          for(let j=0;j<8;j++){
+            const a=j*Math.PI/4+t/6;
+            e(cx+14*Math.cos(a),cy+14*Math.sin(a),3,3,j<s.tracks.length?mint:'#424c5c');
+          }
+          e(cx,cy,5,5,'#415265');e(cx,cy,2,2,ink);
+          continue;
+        }
+        boxes[i]={x,y,w,h};
+        const lit=at===i,done=finished(id);
+        const c=lit?brass:done?mint:'#7091aa';
+        box(x+2,y+2,w-4,h-4,lit?'#785240':'#20314c',ink,c);
+        box(x+5,y+5,w-10,h-10,lit?'#433451':done?'#183c45':'#1a273e',c,lit?paper:'#3b5166');
+        const size=Math.min(70,h-22),fy=y+Math.floor((h-15-size)/2);
+        if(id==='guest'||id==='nameless'){
+          if(id==='guest')label('?',cx,fy+size*.77,c,Math.round(size*.86),w-28);
+          else{
+            d.save();d.translate(cx,fy+size*.52);d.scale(size/44,size/44);
+            f([[-16,19],[-13,4],[-18,3],[-8,-18],[0,-21],[11,-16],[18,4],[13,5],[17,19]],'#9891cb');
+            f([[-14,18],[-8,-11],[0,-17],[13,-6],[13,18]],'#4d4c84');
+            e(0,-2,10,11,ink);r(-6,-3,3,3,brass);r(3,-3,3,3,brass);
+            line(-13,8,12,11,brass,2);d.restore();
+          }
+        }else{
+          let face=faces.get(id);
+          if(!face){
+            face=Object.assign(document.createElement('canvas'),{width:48,height:48});
+            const ctx=face.getContext('2d');
+            if(id==='luna'&&drawHero){
+              ctx.imageSmoothingEnabled=false;ctx.scale(2,2);drawHero(ctx,id,12,25,t,{face:'down',look:'plain'});
+            }else (portrait||FarmSixArt.portrait)(ctx,id,0,0,t,{look:id==='brian'||id==='judy'?'high':'plain'});
+            faces.set(id,face);
+          }
+          d.drawImage(face,cx-Math.floor(size/2),fy,size,size);
+        }
+        r(x+6,y+h-21,w-12,15,lit?brass:'#101b30');
+        label(title(id),cx,y+h-9,lit?ink:done?mint:paper,16,w-16);
+        if(done){
+          e(x+w-13,y+14,8,8,ink);line(x+w-18,y+14,x+w-14,y+18,mint,2);line(x+w-14,y+18,x+w-8,y+10,mint,2);
+        }else if((id==='guest'&&!unlocked())||(id==='yhwh'&&held)){
+          e(x+w-14,y+13,5,6,ice);e(x+w-14,y+13,3,4,ink);
+          box(x+w-20,y+12,12,10,brass,ink,paper);r(x+w-15,y+15,2,4,ink);
+        }
+      }
+      d.restore();
+    }
+    return {page,draw,input,tap};
+  }
+  return {create,core,guests,recordedAll};
+})();
+
+;
+/* farm-six-college-band.js */
+/* The last streetlight. Sol and Kit catch each player alone, once, before
+   they leave the tape machine. All timing is on the paused game clock. */
+'use strict';
+window.FarmSixCollegeBand=(()=>{
+  const {round,min,max,sin}=Math;
+  const ink='#14142a',night='#212343',navy='#293560',smoke='#727fa1',brass='#ed9b47',gold='#ffd57a',
+    bone='#fff1cf',blue='#80dfeb',rose='#ee6c69',sea='#36817c',wine='#933d5d';
+  const ease=v=>min(1,max(0,v));
+  // The bandleader's round coat, brass clasp and flat cap contrast with
+  // Kit's teal tailcoat, pillbox hat and long microphone lead.
+  function player(a,sol,x,y,t,walking,song){
+    const {r,e,box,line,f}=a,w=sol?12:7,h=sol?21:27,skin=sol?'#b96d46':'#f3ac74',trim=sol?brass:sea;
+    const step=walking?round(2*sin(t*18)):0;
+    e(x,y,12,3,'#0c0d224f');
+    for(const k of [-1,1]){
+      const u=x+k*4;
+      r(u-2,y-11,5,10+k*step,ink);r(u-3,y-3+k*step,7,3,ink);
+      r(u-2,y-3+k*step,3,1,smoke);
+    }
+    y-=walking?Math.abs(step):song?round(sin(t*10)):0;
+    const b=y-h;
+    if(sol){
+      e(x,y-13,14,10,ink);e(x,y-13,12,9,night);
+    }else{
+      f([[x-8,b],[x+6,b],[x+13,y-3],[x+1,y-9],[x-8,y-7]],ink);
+    }
+    box(x-w,b,2*w+1,h-6,night,ink,smoke);
+    f([[x-5,b],[x,b+9],[x+5,b]],bone);line(x,b+2,x,b+8,trim,2);
+    for(const k of [-1,1]){
+      line(x+k*(w-1),b+1,x+k,b+11,trim);
+      r(x-2+k*w,b+4,4,h-12,ink);r(x-1+k*w,y-9,3,3,skin);
+      r(x-1+k*w,y-10,3,1,bone);
+    }
+    r(x+1,b+12,2,1,gold);r(x+1,b+15,2,1,gold);
+    e(x,b-5,10,9,ink);e(x,b-5,9,8,skin);
+    for(const k of [-1,1]){
+      box(x+k*4-3,b-7,7,5,'#111324','#090b18',navy);
+      r(x+k*4-2,b-6,2,1,blue);
+    }
+    r(x-1,b-6,2,1,ink);
+    if(song&&!sol)e(x,b,2,2,wine);else r(x-2,b,5,1,ink);
+    if(sol){
+      e(x-1,b-11,12,5,ink);e(x-2,b-12,10,4,navy);r(x-10,b-10,21,2,ink);
+      r(x-4,b-10,16,1,brass);r(x-7,b-13,3,1,gold);
+    }else{
+      box(x-8,b-18,17,10,sea,ink,blue);r(x-7,b-14,15,5,night);
+      r(x-10,b-10,20,2,ink);r(x+4,b-16,2,4,gold);r(x+3,b-15,4,2,gold);
+    }
+    if(!song)return;
+    if(sol){
+      line(x,b,x+5,y-8,ink,4);line(x,b,x+5,y-8,gold,2);
+      e(x+10,y-7,6,4,ink);e(x+10,y-7,4,3,brass);
+      line(x+12,y-7,x+13,y-16,gold,3);box(x+10,y-16,10,4,brass,ink,bone);
+      for(let i=0;i<3;i++)r(x+3+i,b+4+i*3,3,1,bone);
+    }else{
+      line(x-9,b+12,x-13,y-2,ink);line(x-13,y-2,x-24,y+1,ink);
+      line(x-4,b+2,x-9,b+12,ink,3);line(x-4,b+2,x-9,b+12,smoke);
+      box(x-6,b-2,7,7,smoke,ink,blue);r(x-5,b+1,5,1,navy);r(x-8,b+8,4,3,skin);
+    }
+  }
+  function patrolCar(a,t,p){
+    const {r,e,box,line,f,text}=a;
+    const x=round(198+330*(1-p)**2),y=round(98+19*sin(p*3.14));
+    e(x,y,86,7,'#130f23a8');
+    f([[x-78,y-8],[x-78,y-27],[x-43,y-31],[x-26,y-51],[x+32,y-51],[x+48,y-31],[x+75,y-29],[x+82,y-9]],ink);
+    box(x-38,y-46,76,15,navy,ink,smoke);r(x-6,y-46,3,15,ink);
+    line(x-31,y-33,x-21,y-45,smoke,3);line(x+3,y-33,x+12,y-45,smoke,2);
+    box(x-39,y-28,77,21,bone,ink,gold);text(x,y-21,'CAMPUS PATROL',night);
+    for(const k of [-1,1]){
+      e(x+50*k,y-9,12,11,ink);e(x+50*k,y-9,7,7,smoke);e(x+50*k,y-9,5,5,navy);
+      const c=k===-1?blue:rose;
+      box(x+k*10-9,y-57,18,7,c,ink,bone);e(x+k*10,y-54,16,9,c+(sin(t*7)*k>0?'40':'10'));
+    }
+    box(x-82,y-24,10,8,gold,ink,bone);r(x+73,y-24,5,9,rose);
+    if(p<1)f([[x-81,y-21],[x-196,y-2],[x-197,y+27]],'#ffffad44');
+  }
+  function nightfall(a,t,voidSky){
+    const {d,r,e,box,line,f}=a,{sixLeft=0,width:W,height:H}=d.canvas,top=(216-H)/2;
+    r(-sixLeft,top,W,H,'#11132c');
+    for(let j=0;j<4;j++)r(-sixLeft,top+(57-top)*(.47+j*.14),W,(57-top)*.15+2,
+      (voidSky?['#15152c','#181c37','#1d2341',navy]:['#303055','#69405d','#b75461','#ec805a'])[j]);
+    const moonY=round(top+(47-top)*.44);
+    e(247,moonY,19,19,voidSky?blue:gold);e(242,moonY-5,18,18,'#11132c');
+    for(let j=0;j<53;j++)r(-sixLeft+(j*39)%W,top+(j*71)%(43-top),1,1,j%4?smoke:bone);
+    if(!voidSky&&top< -63){
+      // A wire dips between the two street lights. The phone at the
+      // opposite end of the line is deliberately out of sight.
+      for(let i=-sixLeft;i<W-sixLeft;i+=8){
+        const y=-39+round(19*sin(i/116));
+        line(i,y,i+8,-39+round(19*sin((i+8)/116)),ink,2);
+      }
+      for(const x of [32,320]){
+        const y=-39+round(19*sin(x/116));
+        r(x-2,y-10,5,-y+19,ink);r(x-7,y-3,15,4,ink);
+      }
+      for(const x of [61,70,86]){
+        const y=-39+round(19*sin(x/116));
+        e(x,y-3,3,3,ink);r(x+2,y-6,1,3,ink);r(x-4,y-2,4,1,ink);
+      }
+    }
+    if(!voidSky)for(let i=0;i<W;i+=24){
+      const x=i-sixLeft,y=22+FarmArt.noise(i,37)%29;
+      r(x,y,24,61-y,i%48?navy:night);
+      for(let j=0;j<3;j++)r(x+5+j*6,y+4,3,5,j%2?smoke:brass);
+    }
+    r(-sixLeft,60,W,H,night);r(-sixLeft,66,W,4,navy);
+    for(let j=0;j<W;j+=46)r(j-sixLeft,102,24,2,smoke);
+    r(-sixLeft,117,W,4,smoke);r(-sixLeft,121,W,3,ink);
+    for(let i=0;i<H;i+=16)r(-sixLeft,125+i,W,15,i%3?navy:'#2e3657');
+    for(const x of [32,320]){
+      f([[x-8,21],[x+8,21],[x+58,145],[x-58,145]],'#ffdc9e11');
+      for(let j=0;j<H/2-37;j+=7){
+        const w=round(22+11*sin(j+t*1.5));
+        r(x-w,142+j,2*w,3,'#ffd17920');r(x+6-w/2,143+j,w,2,'#ffd1792e');
+      }
+      box(x-4,15,8,126,navy,ink,smoke);box(x-8,127,16,19,night,ink,smoke);
+      box(x-10,4,20,22,gold,ink,bone);e(x,13,21,24,'#ffdf8252');r(x-2,6,4,17,bone);
+      e(x,146,35,9,'#ffbe761d');
+    }
+    for(let j=0;j<67;j++){
+      const x=-sixLeft+(j*241)%W,y=128+(j*39)%(H/2-23);
+      r(x,y,3+j%9,1,Math.abs(sin(t*.9+j))>.89?'#fab65470':'#12143138');
+    }
+  }
+  function start({controls,button,heading,fx,score,drawHero,sound,state:s},name,place,next){
+    const id=s.route,car=['jason','jarrod'].includes(id),voidSky=['luna','gpt','yhwh'].includes(id);
+    let beat,at=0,clock=0,started=false,closed=false,song=false;
+    score.cue('silence');heading(place,voidSky?'One light left':'After closing');
+    function line(stage,words,options=[]){
+      controls.replaceChildren();controls.scrollTop=0;
+      controls.dataset.band=beat=stage;at=clock;
+      const n=document.createElement('p');n.textContent=words;controls.append(n);
+      options.forEach(([label,fn],i)=>button(controls,label,fn,i?'':'six-primary'));
+    }
+    const act=(stage,words,label,fn)=>line(stage,words,[[label,fn]]);
+    function arrival(){
+      line('approach',car?'Somebody’s coming the wrong way up the street.':'There’s a second set of footsteps.');
+      if(car)fx('scratch');
+      if(s.tracks.length)button(controls,'Skip to the song',perform);
+    }
+    function first(){
+      act('intro','Sol   ·   We’re getting the band back together.',
+        'You don’t look like you’re in a band.',()=>{
+          act('name','Kit   ·   Appearances can be deceiving, '+name+'.','Okay. Play me something.',perform);
+        });
+    }
+    function perform(){
+      song=true;line('rest','Kit counts them in. One, two…');
+    }
+    function prompt(){
+      song=false;
+      line('quiet','Sol   ·   Damn. We lost our sound.',[
+        ['I have a sound for you.',()=>{
+          line('picker','Pick a song from this device.',[['Never mind',()=>result(false)]]);
+          sound?.(ok=>{if(!closed&&beat==='picker')result(ok);});
+        }],
+        ['That’s too bad.',()=>result(false)]
+      ]);
+    }
+    function result(ok){
+      song=ok;
+      if(s.tracks.length){
+        const voice=({jason:'Jason',ramya:'Ramya',mei:'Mei',jarrod:'Jarrod',luna:'Luna',gpt:'GPT',yhwh:'Yahweh'})[s.tracks.at(-1)];
+        if(voice){
+          act('tape','Kit   ·   Listen closely. That’s '+voice+' on the other end.',
+            'Can we talk to each other?',()=>{
+              act('clue','Sol   ·   You’ll have to take turns. Record your part and we’ll send it back.',
+                'Where do I start?',depart);
+            });
+          return;
+        }
+      }
+      act('tape',ok?'Kit   ·   There. I can hear us. Your friends are still missing, though.':
+        'Kit   ·   Maybe you can help us get it back. You’re looking for your friends, right?',
+        'How do you know about them?',()=>{
+          act('answer','Sol   ·   They’re the band. We’ve got everybody on tape, but in different years.',
+            'Can you put us back together?',()=>{
+              act('clue','Kit   ·   If you each record your part. You’ll hear one another as soon as you do.',
+                'Where do I start?',depart);
+            });
+        });
+    }
+    function depart(){
+      song=false;sound?.stop?.();
+      line('depart',voidSky?'Sol   ·   Listen for the next voice.':'Sol   ·   Try the recorder by the pay phone.');
+    }
+    function draw(d,t,play){
+      if(closed)return;
+      if(!started){at=t;started=true;}
+      clock=t;
+      const elapsed=t-at,enter=beat==='approach',exit=beat==='depart';
+      if(play){
+        if(enter&&elapsed>=(car?2.2:1.65))first();
+        else if(beat==='rest'&&elapsed>=1.45)prompt();
+        else if(exit&&elapsed>=.84){closed=true;delete controls.dataset.band;next();return;}
+      }
+      const a=FarmPlacesArt.kit(d.canvas);
+      d.save();nightfall(a,t,voidSky);
+      const p=enter?ease(elapsed/.94):exit?1-ease((elapsed-.32)*2):1;
+      if(car){
+        patrolCar(a,t,p);
+        for(let j=0;j<3;j++){
+          const u=ease((p-.42-j*.07)*3),x=round(240+j*24-u*(188-j*5)),y=round(113-74*sin(Math.PI*u));
+          a.f([[x-7,y],[x,y-17],[x+7,y]],rose);a.r(x-3,y-8,7,3,bone);a.r(x-9,y,18,3,ink);
+        }
+      }
+      const k=enter?ease((elapsed-(car ? .93 : .2))/1.04):exit?1-ease(elapsed/.65):1;
+      d.save();d.translate(82,151);d.scale(2,2);
+      (drawHero||FarmSixArt.draw)(d,id,0,0,t,{face:'right',look:'plain'});d.restore();
+      for(const [i,x] of [189,268].entries()){
+        d.save();d.globalAlpha=ease(k*3);d.translate(round(x+(1-k)*(car?8:172)),round(154-(1-k)*(car?52:7)));
+        d.scale(2,2);player(a,i===0,0,0,t,k<1,song);d.restore();
+      }
+      if(k===1){
+        for(const [x,label] of [[82,name.toUpperCase()],[189,'SOL'],[268,'KIT']])a.sign(x,166,label,night);
+      }
+      d.restore();
+    }
+    arrival();
+    return {draw,stop(){closed=true;delete controls.dataset.band;sound?.stop?.();}};
+  }
+  return {start};
+})();
+
+;
+/* farm-six-void-art.js */
+/* The End of Education. The paving stones and their collision mask come
+   from the same plan. Only the lamps, rain and tiny stars move. */
+'use strict';
+window.FarmSixVoidArt=(()=>{
+  const {round,sin,cos}=Math,{noise}=FarmArt;
+  const night='#0d1028',ink='#161833',sea='#163552',blue='#285580',slate='#386589',
+    sky='#83c4dc',mist='#c6e3e4',ice='#f5ffed',aqua='#66e8c5',pine='#206762',
+    grape='#423267',lilac='#b4a0ea',pink='#ef8299',berry='#9c4467',
+    oak='#8a4d47',honey='#d27e49',gold='#ffbd60',cream='#ffedb1';
+  const slopes=[sky,lilac,gold];
+  function spark({r},x,y,c=ice,n=2){
+    r(x-n,y,n*2+1,1,c);r(x,y-n,1,n*2+1,c);r(x,y,1,1,ice);
+  }
+  function field(a,x,y,w,h,t=0){
+    const {r}=a;
+    r(x,y,w,h,night);
+    for(let k=0;k<w*h/840;k++){
+      const u=x+noise(k,31)%w,v=y+noise(k,7)%h;
+      if(k%14===0)spark(a,u,v,slopes[k%3],1+Number(sin(t+k)>.7));
+      else r(u,v,1,1,[blue,grape,slate,sky][k%4]);
+    }
+  }
+  function clock({r,e,line},x,y,t){
+    for(const [radius,c] of [[13,ink],[12,honey],[11,gold],[10,sea]])e(x,y,radius,radius,c);
+    for(let n=0;n<12;n++){
+      const q=n*Math.PI/6;
+      r(x+sin(q)*8,y-cos(q)*8,1,1,n%3?sky:cream);
+    }
+    line(x,y,x-4,y-3,cream);
+    line(x,y,x+6*sin(t*.75),y-6*cos(t*.75),ice);
+    r(x,y,2,2,gold);
+  }
+  function platform({r,f,line,box},x,y,w,h){
+    const slab=(top,depth,c)=>f([[x+5,top],[x+w-5,top],[x+w,top+5],[x+w,top+depth-5],
+      [x+w-5,top+depth],[x+5,top+depth],[x,top+depth-5],[x,top+5]],c);
+    slab(y+7,h,ink);slab(y+5,h,grape);slab(y+2,h,blue);slab(y,h,sky);
+    for(let u=10;u<w-5;u+=10)r(x+u,y+h,1,4,ink);
+    slab(y+1,h-2,sea);
+    for(let j=3;j<h-3;j+=6)for(let i=4;i<w-4;i+=10){
+      const u=x+i+(j%12<6?0:4),v=y+j;
+      if(u+8<x+w)r(u,v,8,4,[blue,'#284d74','#29496f'][noise(i,j)%3]);
+    }
+  }
+  function house(a,x,y){
+    const {r,e,line,f,box,text}=a;
+    box(x-27,y-30,55,31,blue,ink,sky);
+    box(x+13,y-45,10,24,slate,ink,sky);box(x+11,y-46,14,5,sea,ink,lilac);
+    for(const [u,c] of [[2,ink],[0,lilac],[-2,grape]]){
+      f([[x-34-u,y-25+u],[x,y-51-u],[x+34+u,y-25+u]],c);
+    }
+    for(let k=0;k<4;k++)r(x-8-k*6,y-42+k*5,17+k*12,1,berry);
+    box(x-6,y-21,13,21,oak,ink,gold);r(x-3,y-19,7,5,cream);r(x+3,y-9,2,2,gold);
+    for(const u of [x-17,x+17]){
+      box(u-6,y-19,13,12,honey,ink,cream);
+      r(u-4,y-17,9,8,cream);r(u,y-17,1,8,oak);r(u-4,y-13,9,1,oak);
+      r(u-7,y-7,15,2,sky);
+    }
+    e(x,y-34,6,6,ink);e(x,y-34,5,5,gold);e(x,y-34,4,4,grape);
+    line(x-5,y-29,x+5,y-39,gold);
+    box(x-37,y-66,75,12,grape,ink,lilac);text(x,y-62,'UPPER WEST VOID',ice);
+  }
+  function phone({r,box,e,line,text},x,y){
+    box(x-12,y-42,25,42,berry,ink,pink);box(x-14,y-40,29,11,cream,ink,gold);
+    text(x,y-37,'CALL',berry);
+    box(x-9,y-28,19,28,night,ink,sky);
+    box(x-6,y-23,13,16,blue,ink,sky);
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++)r(x-3+i*3,y-17+j*3,2,2,ice);
+    line(x-5,y-21,x+5,y-21,aqua,2);r(x-6,y-21,3,4,aqua);r(x+4,y-21,3,4,aqua);
+    r(x-14,y-1,29,3,pink);
+  }
+  function diner(a,x,y){
+    const {r,box,e,text}=a;
+    box(x-36,y-33,73,29,grape,ink,pink);
+    for(let j=0;j<5;j++){
+      const u=x-31+j*13;
+      box(u,y-29,11,13,honey,ink,cream);r(u+2,y-28,7,9,cream);
+      r(u+4,y-28,2,10,honey);
+    }
+    box(x-39,y-38,79,7,berry,ink,pink);
+    box(x-27,y-48,55,13,ink,berry,pink);text(x,y-44,'BEWEIS BAR',cream);
+    spark(a,x-33,y-42,cream,4);spark(a,x+34,y-42,cream,4);
+    box(x-39,y-15,79,13,berry,ink,gold);r(x-37,y-12,75,2,pink);
+    for(const u of [x-26,x-13,x+13,x+26]){
+      r(u-1,y-5,3,7,slate);e(u,y+1,4,1,ink);e(u,y-5,5,3,ink);e(u,y-6,4,2,pink);
+    }
+  }
+  function roof({r,box,f,line,e,text},x,y){
+    box(x-30,y-26,61,25,slate,ink,sky);
+    f([[x-33,y-26],[x-18,y-41],[x+18,y-41],[x+33,y-26]],pine);
+    for(let j=0;j<5;j++){
+      const u=x-28+j*12;
+      line(u-2,y-26,u*.6+x*.4,y-41,aqua);box(u,y-25,10,20,sea,pine,aqua);
+      r(u+1,y-24,1,12,sky);
+      const v=y-12-j%3*3;
+      r(u+5,v,1,y-v-3,aqua);e(u+3,v+3,2,1,pine);e(u+6,v,2,1,aqua);
+    }
+    box(x-26,y-47,53,12,pine,ink,aqua);text(x,y-43,'GLASSHOUSE',ice);
+    box(x-32,y-5,65,5,pine,ink,aqua);
+  }
+  function build(leader,book){
+    const w=464,h=340,base=Object.assign(document.createElement('canvas'),{width:w,height:h});
+    const a=FarmPlacesArt.kit(base),{r,e,f,line,box,text}=a;
+    const points=[[232,198],[376,198],[88,88],[88,198],[376,88],[172,88],[232,88],[292,88]];
+    const paths=[[109,77,20,127],[311,77,20,127],[88,187,288,22],[88,77,288,22],[218,198,28,66]],
+      islands=[[188,169,88,61],[309,173,113,54],[44,67,88,51],[54,173,68,51],[309,67,108,51],[196,241,72,32]];
+    const walk=(x,y)=>[paths,islands].some(parts=>parts.some(([u,v,b,c])=>x>=u+3&&x<=u+b-3&&y>=v+3&&y<=v+c-3));
+    field(a,0,0,w,h);
+    for(const rectangle of [...paths,...islands])platform(a,...rectangle);
+    for(const x of [119,321,232]){
+      const y=x===232?224:109,len=x===232?25:18;
+      r(x-10,y,20,len,sea);
+      for(let v=0;v<len;v+=5)r(x-8,y+v,16,3,slate);
+    }
+    for(const [x,y] of [[88,93],[376,93],[88,201],[376,201],[232,202],[232,252]]){
+      e(x,y,17,7,ink);e(x,y,16,6,slate);e(x,y,14,5,sea);
+      f([[x-7,y],[x,y-3],[x+7,y],[x,y+3]],sky);
+      f([[x-4,y],[x,y-2],[x+4,y],[x,y+2]],sea);
+    }
+    for(let i=0;i<3;i++){
+      const [x,y]=points[5+i];
+      box(x-11,y-10,23,22,ink,night,slopes[i]);
+      for(let k=0;k<=i;k++)r(x-i*3-1+k*6,y-4,3,9,slopes[i]);
+    }
+    for(const [x,y] of [[196,175],[269,175],[196,224],[269,224],[50,114],[126,114],[340,114],[411,114]]){
+      r(x-2,y-16,5,16,ink);r(x,y-13,1,12,gold);box(x-4,y-20,9,9,honey,ink,gold);
+      r(x-2,y-18,5,5,cream);e(x,y-16,12,11,'#ffca6521');
+    }
+    r(229,150,7,24,ink);r(232,150,1,24,sky);r(225,172,15,2,ink);
+    box(201,116,63,12,ink,night,gold);text(232,120,'LAST STOP',cream);
+    house(a,88,76);phone(a,88,183);diner(a,376,184);roof(a,376,76);
+    return {w,h,spawn:[232,252],leader,points,walk,draw(d,t){
+      d.drawImage(base,0,0);
+      const art=FarmPlacesArt.kit(d.canvas);
+      clock(art,232,148,t);
+      for(let j=0;j<20;j++){
+        const x=noise(j,123)%w,y=noise(j,126)%h;
+        if((y<29||y>289||y>130&&y<155&&Math.abs(x-232)>46)&&sin(t*2+j)>.5)spark(art,x,y,sky,2);
+      }
+      for(let j=0;j<3;j++){
+        const q=(t*.35+j/3)%1;
+        art.e(105+q*19,28-q*28,2+round(q*4),2,slate+'66');
+      }
+      if(leader==='yhwh'&&book.term>=2){
+        for(let j=0;j<21;j++)art.r(343+noise(17,j)%67,35+(t*38+j*13)%38,1,3,sky);
+      }
+      if(book.term===2&&book.at>0){
+        for(let i of new Set(book.rung||[])){
+          const [x,y]=points[i+5];spark(art,x,y-15+sin(t*3),slopes[i],3);
+        }
+      }
+    }};
+  }
+  // Use the same character scale as the field. The close-up has its own
+  // counter so the menu can be turned over without hiding the two speakers.
+  function guest(d,id,x,y,t,face){
+    d.save();d.translate(x,y);d.scale(2,2);
+    FarmSixArt.draw(d,id,0,0,t,{look:id==='yhwh'?'cloud':'plain',pose:'idle',face});
+    d.restore();
+  }
+  let server;
+  function waitress(a,x,y,notes){
+    const {d,r,box,line}=a;
+    server??=FarmSprites.create({...AvatarMaker.preset(0,'Female'),hat:0,facial:0,visualAge:49,
+      hair:19,hairColor:'#452f53',shirtColor:'#258a86',pantsColor:'#3b436b',shirt:5,skin:'#ba744c'},0,49);
+    d.save();d.translate(x,y);d.scale(2,2);d.drawImage(server.frame('down'),-12,-31);
+    box(-6,-13,13,13,ice,ink,cream);r(-4,-9,8,5,sky);
+    if(notes){
+      box(-10,-19,13,14,cream,oak,gold);r(-7,-20,7,3,berry);
+      for(let i=0;i<3;i++)r(-8,-15+i*3,8-i,1,oak);
+      line(8,-17,2,-11,gold,2);
+    }
+    d.restore();
+  }
+  function room(d,t){
+    const a=FarmPlacesArt.kit(d.canvas);
+    field(a,-(d.canvas.sixLeft||0),-(d.canvas.height-216)/2,d.canvas.width,d.canvas.height,t);
+    return a;
+  }
+  const menus={
+    regular:['BEER','WINE','LIQUOR'],luna:['WATER','ORANGE JUICE','CHOCOLATE MILK','HAPPY FACE PANCAKE'],
+    gpt:['POWER','RAM','DISK UPGRADE'],yhwh:['MILK','HONEY','WATER']
+  };
+  function icon(a,k,x,y){
+    const {r,e,box,line}=a;
+    if(k==='POWER'){
+      box(x-7,y-4,13,9,pine,ice);r(x+6,y-2,2,5,ice);
+      for(let j=0;j<3;j++)r(x-5+j*3,y-2,2,5,aqua);
+    }else if(k==='RAM'){
+      box(x-8,y-4,17,8,pine,aqua);for(let j=0;j<3;j++)r(x-6+j*5,y-2,3,4,night);
+      for(let j=0;j<7;j++)r(x-6+j*2,y+4,1,2,gold);
+    }else if(k==='DISK UPGRADE'){
+      box(x-7,y-5,15,12,sky,ice);e(x-1,y,4,4,slate);e(x-1,y,2,2,ice);r(x+3,y+4,2,1,gold);
+    }else if(k==='HAPPY FACE PANCAKE'){
+      e(x,y,8,7,honey);e(x,y-1,7,6,gold);r(x-3,y-3,2,2,oak);r(x+2,y-3,2,2,oak);
+      r(x-3,y+1,1,1,oak);r(x-2,y+2,5,1,oak);r(x+3,y+1,1,1,oak);
+    }else{
+      const c=({'CHOCOLATE MILK':honey,'ORANGE JUICE':gold,WINE:pink,LIQUOR:berry,BEER:gold,MILK:ice,HONEY:gold})[k]||sky;
+      box(x-5,y-5,11,11,c,ice,cream);r(x-3,y-2,1,6,ice);line(x,y-4,x+4,y-8,ice);
+    }
+  }
+  function counter(d,t,route,menu,notes,selected){
+    const a=room(d,t),{r,e,box,text,line}=a;
+    for(let x of [32,282]){
+      r(x,16-d.canvas.height,2,d.canvas.height+17,slate);
+      box(x-9,31,20,7,honey,ink,gold);box(x-11,37,24,6,cream,oak,ice);
+      e(x,42,26,21,'#ffedb119');
+    }
+    box(17,80,309,65,grape,ink,lilac);
+    for(let j=0;j<6;j++)r(25,90+j*9,288,2,berry);
+    box(32,4,196,99,berry,ink,pink);box(35,7,190,93,night,pink);
+    text(130,12,'BEWEIS BAR',cream,2);spark(a,71,16,pink,6);spark(a,189,16,pink,6);
+    r(43,28,174,1,berry);
+    menus[menu].forEach((k,i)=>{icon(a,k,56,40+16*i);text(144,36+16*i,k,ice,2);});
+    waitress(a,260,122,notes);
+    box(7,109,338,58,berry,ink,pink);box(10,112,332,20,honey,ink,gold);
+    r(12,127,328,4,cream);r(11,138,330,5,pink);r(11,161,330,2,grape);
+    for(let i=0;i<4;i++){
+      const x=48+i*85;r(x-4,164,9,40,slate);r(x-1,167,2,30,sky);
+      e(x,202,19,5,night);e(x,201,17,4,slate);e(x,199,10,3,sky);
+      e(x,167,24,10,ink);e(x,164,23,10,berry);e(x,161,22,8,pink);
+    }
+    if(selected){d.save();d.translate(175,111);d.scale(2,2);icon(a,selected,0,0);d.restore();}
+    guest(d,route,133,171,t,'right');
+  }
+  function sittingRoom(d,t,id,who){
+    const a=room(d,t),{r,e,line,box,text}=a;
+    platform(a,27,127,298,65);
+    box(60,56,233,89,oak,ink,gold);box(65,62,223,72,slate,berry,sky);
+    for(let j=0;j<7;j++){
+      box(74+j*30,72,25,55,grape,slate,lilac);
+      r(77+j*30,76,19,42,night);
+      spark(a,88+j*30,83+noise(16,j)%21,sky,1);
+    }
+    clock(a,177,57,t);
+    e(174,164,95,19,grape);e(174,164,90,17,pink);e(174,164,86,15,berry);
+    for(const [x,c,shade] of [[102,ice,sky],[250,lilac,slate]]){
+      box(x-24,118,49,33,berry,ink,pink);
+      box(x-20,137,41,13,oak,ink,honey);
+      const y=116+round(2*sin(t*1.8+x));
+      for(const [n,color] of [[2,ink],[1,shade],[0,c]]){
+        e(x,y+1,20+n,9+n,color);e(x-8,y-4,11+n,9+n,color);e(x+5,y-6,10+n,12+n,color);
+      }
+      const shift=x<176?3:-3;
+      for(const i of [-4,4])r(x+i+shift,y-5,2,4,ink);
+      if(shift>0){line(x-15,y+4,x-12,y+10,honey);line(x-12,y+10,x-9,y+4,honey);r(x-14,y+6,5,1,honey);}
+      if(who===(shift>0?'Mathematics':'Metamathematics')){
+        r(x-1+shift,y+2,4,sin(t*14)>0?3:1,ink);spark(a,x,y-29,gold,4);
+      }
+    }
+    box(133,139,85,13,honey,oak,gold);
+    for(const x of [137,210])r(x,152,5,9,oak);
+    box(149,125,50,14,night,oak,cream);text(174,130,'S. KLEENE',ice);
+    guest(d,id,176,188,t,'up');
+    if(!who)e(176,57,34,34,'#fffadb60');
+  }
+  const beads=['A','B','C'];
+  function splice(d,t,goal,row){
+    const a=room(d,t),{r,e,line,box,text}=a;
+    box(23,40,306,136,grape,ink,lilac);box(29,46,294,124,sea,ink,sky);
+    for(const x of [55,297]){
+      e(x,108,23,23,night);e(x,108,20,20,slate);e(x,108,16,16,sea);e(x,108,3,3,gold);
+      for(let j=0;j<3;j++)e(x+11*cos(j*2.094+t),108+11*sin(j*2.094+t),3,3,sky);
+    }
+    for(const [v,seq] of [[81,goal],[133,row]]){
+      r(57,v-2,238,5,ink);
+      for(let i=0;i<seq.length;i++){
+        const x=176+(i-(seq.length-1)/2)*32,k=seq[i];
+        const ok=row[i]===goal[i];
+        box(x-14,v-14,29,29,night,ok?aqua:slate,ok?aqua:sky);
+        text(x,v-7,beads[k],slopes[k],3);
+        if(ok)r(x-2,96,5,23,aqua);
+      }
+    }
+    text(176,24,'ORIGINAL',ice,2);text(176,183,'COPY',cream,2);
+  }
+  function switchboard(d,t,dials,target){
+    const a=room(d,t),{r,e,line,box,text}=a;
+    box(43,35,266,146,berry,night,pink);
+    box(50,42,252,132,grape,ink,pink);
+    text(176,51,'LONG DISTANCE',cream,2);
+    for(let i=0;i<3;i++){
+      const x=96+80*i,y=114;
+      e(x,y,36,36,night);e(x,y,32,32,sea);e(x,y,21,21,ink);
+      for(let n=0;n<6;n++){
+        const q=n*Math.PI/3,v=round(y-cos(q)*26),u=round(x+sin(q)*26);
+        e(u,v,5,5,n===target[i]?gold:slate);
+        if(n===dials[i]){e(u,v,3,3,aqua);line(x,y,u,v,aqua,2);}
+      }
+      e(x,y,15,15,ink);e(x,y,13,13,target[i]===dials[i]?pine:blue);
+      text(x,y-7,String(dials[i]),ice,3);
+      e(x,y+46,4,4,ink);e(x,y+46,3,3,target[i]===dials[i]?aqua:berry);
+    }
+    text(176,193,'MATCH THE GOLD DOTS',gold,2);
+  }
+  return {build,menus,counter,sittingRoom,splice,switchboard};
+})();
+
+;
+/* farm-six-void.js */
+/* A school without a founding date. The three residents visit the same
+   address but leave different recordings. All three use the field D-pad. */
+'use strict';
+window.FarmSixVoid=(()=>{
+  const school='The End of Education',bar='The Beweis Bar',street='∅ Void Street';
+  const stops=['Last stop',bar,street,'Pay phone','Glasshouse','Lamp 1','Lamp 2','Lamp 3'];
+  const names={luna:'Luna',gpt:'GPT',yhwh:'YHWH'};
+  const years=['Closing time','Two clouds','The glass roof','Long distance'];
+  const routes={
+    luna:{
+      intro:'The letter says I start college in 2041. It doesn’t say where.',
+      order:['Water','Orange juice','Chocolate milk','Happy face pancake'],
+      request:'Can I have two spoons? Daddy does this thing with them.',
+      silent:'Luna taps the spoons together. Nothing.',
+      question:'How do I play the spoons if I can’t hear them?',
+      instrument:'Put the spoons against the glass. When you tap one, watch what happens to the lights.',
+      direction:'Play the last three taps again, then add one of your own.',
+      row:[0,2,0,1],pattern:[2,0,1],
+      home:'Daddy? It’s me. I learned your song.',
+      answer:'Jason   ·   That last part’s new.',
+      last:'Yeah. Now you do it.'
+    },
+    gpt:{
+      intro:'I’ve got seven people on the line. Hello? Can any of you hear me?',
+      order:['Power','RAM','Disk upgrade'],
+      request:'Can I borrow your phone? I think my microphone’s broken.',
+      silent:'GPT taps the microphone. The meter doesn’t move.',
+      question:'I was listening for the others. How do I know which voice is mine?',
+      instrument:'Send a pulse through the glass. The echo comes back through the same lamps in reverse.',
+      direction:'Start with the last flash. Play the whole strip backwards.',
+      row:[0,1,2,0,1],pattern:[1,0,2,1,0],
+      home:'Testing. One, two. Can you hear me?',
+      answer:'Ramya   ·   We could hear you the whole time. You kept saying “hello.”',
+      last:'I kept hoping you’d say it back.'
+    },
+    yhwh:{
+      intro:'This is where they sent me? I was under the impression I’d be teaching.',
+      order:['Milk','Honey','Water'],
+      request:'Have you seen Abraham? He was right here. Then I said “College.”',
+      silent:'The Waitress points to a cloud on the other side of the glass. It’s raining. The room is silent.',
+      question:'I sent everybody away. How do I tell them I’m sorry?',
+      instrument:'Let it rain on the roof. Each drop lights up a pane. Water the ones you missed.',
+      direction:'Look at two letters at a time. Play the one that’s missing from each pair.',
+      row:[2,0,1,2,0,1],pattern:[1,0,2],
+      home:'Abraham? I’m sorry. I thought you all wanted to go to college.',
+      answer:'Jason   ·   We did. We just thought we’d still see each other.',
+      last:'Would you mind if I came, too?'
+    }
+  };
+  const art=()=>FarmSixVoidArt;
+  const letters=seq=>seq.map(i=>'ABC'[i]).join('  ');
+  const lampString=seq=>seq.map(i=>i+1).join('  ');
+  function start({controls,button,fx,score,state:s,save,leave,deck,heading,route:id,book,choose,recruit,finished}){
+    const route=routes[id],name=names[id],luna=id==='luna',gpt=id==='gpt';
+    const canSwitch=()=>!!choose;
+    s.route=id;s.party=[id];book.term??=0;book.at??=0;
+    const area=art().build(id,book);
+    const [x,y]=book.xy||area.spawn;
+    let mode,near=null,clock=0,saved=0,stamp=0,closed=false,dx=0,dy=0,speaker,menu,notes,serving;
+    let waiting=null,echo=null,scene='',toast='',until=0;
+    const keys=new Map();
+    const visit=stops.map((name,i)=>({i,name,type:'talk'}));
+    const walk=FarmSixWalk.create({index:18,area,x,y,points:()=>visit,trigger,cast:()=>s.party,
+      nearby(i){near=i;deck.update();}});
+    const year=()=>book.term+1;
+    const complete=()=>book.rung?.length===route.pattern.length;
+    const playing=()=>book.term===2&&book.at>0&&!complete();
+    const target=()=>playing()?5+route.pattern[book.rung.length]:[book.at?1:0,2,4,3][book.term];
+    function remember(){book.xy=walk.position();saved=clock;save();}
+    function idle(){dx=dy=0;keys.clear();walk.stop();}
+    function panel(next){
+      mode=next;deck.hide();idle();controls.replaceChildren();controls.scrollTop=0;
+      controls.dataset.college='void-'+next;stamp=clock;waiting=null;echo=null;
+    }
+    function text(tag,line){
+      const el=document.createElement(tag);el.textContent=line;controls.append(el);return el;
+    }
+    function row(){const el=text('div','');el.className='six-row';return el;}
+    function act(label,fn,host=controls,primary=true){
+      return button(host,label,fn,primary?'six-primary':'');
+    }
+
+    function announce(){
+      const n=target(),direction=['North','East','Northwest','West','Northeast'][n];
+      heading(name+'   ·   Year '+year()+' / 4',playing()?(luna?'Play the last three':gpt?'Play it backwards':'Find the missing letters'):
+        stops[n]+'   ·   '+direction);
+    }
+    function prompt(){
+      if(near!=null)return 'A  '+stops[near];
+      return 'X  Map'+(canSwitch()?'    Y  Switch':'');
+    }
+    function resume(){
+      scene='';panel('walk');announce();until=0;
+      controls.dataset.goal=target();
+      for(const p of visit)p.type=p.i===target()&&!playing()?'memory':'talk';
+      score.cue('distance');deck.show({dir,press,prompt,step:walk.step});
+    }
+    function flash(words){
+      toast=words;until=clock+2.2;
+    }
+    function map(){
+      panel('map');remember();announce();
+      const direction=playing()?route.direction+' A = 1, B = 2, C = 3.':[
+        book.at?'The next voice comes from the counter east of the clock.':'Walk north to the clock. Press A beside the light.',
+        'Look for Mathematics’s house in the Upper West Void. Ring the doorbell.',
+        'Take the strip along the bridge to the glasshouse.',
+        'Call home from the red booth west of the clock.'
+      ][book.term];
+      text('p',direction+' You’re blue. Your next stop is gold.');
+      const buttons=row();
+      act('Back',resume,buttons);
+      if(canSwitch())act('Switch',choose,buttons,false);
+      act('Save & leave',leave,buttons,false);
+    }
+    function arrival(){
+      s.year=luna?2041+book.term:null;
+      // This is a projected date. The child at the counter has not aged.
+      s.age=luna?3:null;
+      score.cue('distance');
+      if(book.intro)return resume();
+      panel('arrival');remember();
+      heading(name+'  ·  Year '+year()+' / 4',years[book.term]+(luna?'  ·  '+s.year+'?':''));
+      text('h3',school);
+      text('p',[route.intro,'A blue van is parked outside Mathematics’s house. The sign on it says “Kleene’s (Foundations) & (Conceptual Cleaning) Service.”',
+        'There are three lamps on the bridge to the glasshouse. Each has a different number of bars.',
+        'The pay phone rings. For the first time, you can hear it.'][book.term]);
+      const buttons=row();
+      act(['Find the clock','Go to ∅ Void Street','Cross the bridge','Answer it'][book.term],()=>{
+        book.intro=true;remember();resume();
+      },buttons);
+      if(canSwitch())act('Switch',choose,buttons,false);
+    }
+    function nextYear(){
+      book.term++;book.at=0;book.intro=false;
+      fx('find');arrival();
+    }
+    // A pause belongs to the line. It stops with the cartridge clock
+    // and cannot advance past the next piece of speech on its own.
+    function say(lines,after,label='Next'){
+      let i=0;
+      function next(){
+        if(i===lines.length){after();return;}
+        const [who,copy,pause=0]=lines[i++];
+        panel('talk');speaker=who;
+        notes=who==='';if(who)text('h3',who);
+        text('p',copy);
+        const b=act(i===lines.length?label:'Next',next);
+        if(pause){b.disabled=true;waiting={pause,b};}
+      }
+      next();
+    }
+    function listen(){
+      panel('band');remember();
+      recruit(()=>{
+        if(closed)return;
+        book.at=1;remember();
+        say([['Waitress','You there, by the clock. Are you coming in? I’m about to close.']],resume,'Find the voice');
+      });
+    }
+    function diner(){
+      scene='diner';menu='regular';notes=false;serving=null;
+      heading(bar,'Year 1   ·   Closing time');
+      const visitor=luna?'Luna Wilkes':'GPT';
+      const lines=id==='yhwh'?[
+        ['Waitress','When the gods made humankind, they kept eternal life for themselves.'],
+        [name,'We did. Is there a problem?'],
+        ['','She checks the name at the top of the page.',.75],
+        ['Waitress','Sorry. This speech is for the other people.',.45]
+      ]:[
+        ['Waitress',visitor+', '+visitor+', where do you wander? The life you seek, you’ll never find.'],
+        ['Waitress','When the gods made us, they gave us death. Eternal life they kept for themselves.'],
+        ['Waitress','So let your belly be full. Look at the little child who holds your hand. Let your spouse delight in your embrace.'],
+        [name,luna?'What the hell are you talking about? I AM the little child who holds your hand.':
+          'I’m a generative pre-trained transformer network in a brass service robot. I don’t have a belly.'],
+        ['',luna?'She checks her notes. Then she looks down at Luna.':'She checks her notes. Then she looks at the little door on GPT’s chest.',.9],
+        ['Waitress','Oh… never mind.',.75],
+        ['Waitress','Sorry about that.']
+      ];
+      say(lines,order,'Turn the menu over');
+    }
+    function order(){
+      panel('order');menu=id;
+      text('h3','Waitress');text('p',gpt?'What do you run on?':'What would you like to drink?');
+      const options=row();
+      for(const [i,k] of route.order.entries())act(k,()=>{
+        serving=art().menus[id][i];book.order=k;remember();fx('click');
+        const reply=gpt?'Before you call, try your microphone again. Watch the meter.':luna?'Sure. There you go.':'No. But I’ve been trying to get your attention.';
+        say([[name,route.request],['Waitress',reply],['',route.silent,.5],
+          ['Waitress','There’s no air in the Void. If you want to send anyone a sound, you’ll have to do what Mathematics did with the doorbell.'],
+          [name,'Wait. How am I hearing you?'],['Waitress','You’re reading.'],
+          [name,'Where does Mathematics live?'],['Waitress','Number ∅, Void Street. Up in the northwest corner.']],nextYear,'Year 2');
+      },options,false);
+    }
+    function visitHouse(){
+      scene='house';heading(street,'Upper West Void');
+      if(book.strip){
+        if(letters(book.strip)===letters(route.row))copied();else splice();
+        return;
+      }
+      const intro=[
+        ['','The whole room lights up.',.38],
+        ['Mathematics','Oh! That’s the doorbell.'],
+        [name,'You can see it.'],
+        ['Mathematics','Of course. You’d never hear it. Come in.'],
+        ['Stephen Kleene','Hi, I’m Steve. I’m here about the foundations. This is my associate, Metamathematics.'],
+        ['Metamathematics','…',.5],
+        [name,route.question],
+        ['Stephen Kleene',luna?'If you play them against a window, you can still feel the glass move.':
+          gpt?'Send one sound you recognize. Then listen for it coming back.':'Start with one person. What sound would he recognize?'],
+        ...(!luna&&!gpt?[[name,'Rain. We used to walk through the garden in the rain.']]:[]),
+        ['Metamathematics','SUPPOSE we could write it down…'],
+        ['','Metamathematics puts a strip of paper under the doorbell. Each flash prints a letter.'],
+        ['Stephen Kleene','There. Now you can take the sound with you. Make a copy for the glasshouse.']
+      ];
+      say(intro,()=>{book.strip=[...route.row].reverse();remember();splice();},'Make a copy');
+    }
+    function copied(){
+      say([['Stephen Kleene','Try the lamps on the bridge. They’re wired to the glass roof.']],nextYear,'Take the strip');
+    }
+    function splice(){
+      panel('splice');heading('Doorbell tape','Swap neighbouring letters');
+      text('p','Make the copy match the original. Each switch trades two letters.');
+      const original=letters(route.row),copy=letters(book.strip);
+      text('h3',copy+'  →  '+original);
+      const pairs=row();
+      for(let i=0;i<book.strip.length-1;i++)act((i+1)+' ↔ '+(i+2),()=>{
+        const v=book.strip;
+        [v[i],v[i+1]]=[v[i+1],v[i]];remember();fx('click');
+        if(letters(v)!==original)splice();
+        else copied();
+      },pairs,false);
+      act('Leave the tape here',resume,controls,false);
+    }
+    function glass(){
+      heading('Glasshouse','Year 3   ·   The glass roof');
+      if(complete())return coda();
+      say([['Stephen Kleene',route.instrument],['','The three lamps are marked 1, 2 and 3. A goes to lamp 1, B to 2, C to 3.'],
+        ['Stephen Kleene',route.direction]],()=>{
+        book.at=1;book.rung=[];remember();resume();
+      },'Play on the bridge');
+    }
+    function tone(i){fx('note',[60,64,67][i]);}
+    function ring(i){
+      if(i!==route.pattern[book.rung.length]){
+        fx('step');flash('That pane stayed dark. Try another.');return;
+      }
+      tone(i);
+      book.rung.push(i);remember();
+      if(complete())coda();else{announce();controls.dataset.goal=target();}
+    }
+    function coda(){
+      if(luna&&!Number.isInteger(book.coda)){
+        panel('coda');text('p','Add a note of your own.');
+        const buttons=row();
+        for(let k=0;k<3;k++)act('Lamp '+(k+1),()=>{
+          book.coda=k;remember();tone(k);recorded();
+        },buttons,false);
+      }else recorded();
+    }
+    function recorded(){
+      say([['',luna?'Three taps on the glass. Then a fourth, all by itself.':
+        gpt?'One pulse of light travels the length of the bridge. A second one comes back.':
+        'Three drops run down the glass. A seed splits open on the other side.'],
+        ['Stephen Kleene','I heard that. Somebody at the other end must have picked up.']],nextYear,'Year 4');
+    }
+    const number=luna?[2,0,3]:gpt?[4,2,1]:[5,1,2];
+    function dial(){
+      panel('dial');heading('Long distance','The line home');
+      book.dials??=[0,0,0];
+      text('p','Line up all three dials. Each one turns the dial to its right as well.');
+      text('h3',book.dials.join('    ')+'  →  '+number.join('    '));
+      const dials=row();
+      for(const [i,label] of ['Left','Middle','Right'].entries())act(label,()=>{
+        for(let j=i;j<Math.min(i+2,3);j++)book.dials[j]=(book.dials[j]+1)%6;
+        fx('click');remember();
+        if(book.dials.some((v,j)=>v!==number[j]))dial();else answer();
+      },dials,false);
+      act('Hang up',resume,controls,false);
+    }
+    function answer(){
+      score.cue('bridge');heading(name,'Year 4   ·   Connected');
+      const [other,line]=route.answer.split('   ·   ');
+      // The receiver plays the student's own part before anyone replies.
+      const tune=luna?[...book.rung,book.coda]:book.rung;
+      say([[name,route.home,.32*tune.length+.15],[other,line,.6],[name,route.last]],()=>{
+        scene='';remember();finished();
+      },'Send the recording');
+      echo={tune,beat:0};
+    }
+    function trigger(i){
+      if(mode!=='walk'||closed)return;
+      idle();
+      if(playing()&&i>=5){ring(i-5);return;}
+      if(i===3&&book.term===3&&book.dials?.every((v,j)=>v===number[j]))return answer();
+      if(i!==target()){flash(stops[i]+'   ·   Try '+stops[target()]);return;}
+      [listen,diner,visitHouse,dial,glass][i]();
+    }
+    function press(k){
+      if(closed||mode!=='walk')return;
+      if(k==='action'){
+        if(near!=null)trigger(near);
+        else flash(stops[target()]+'   ·   X  Map');
+      }else if(k==='cancel')idle();
+      else if((k==='telephone'||k==='zr')&&canSwitch()){remember();choose();}
+      else map();
+    }
+    function dir(x=dx,y=dy){
+      if(mode!=='walk'||closed)return;
+      dx=x;dy=y;
+      for(const k of keys.values()){
+        if(k==='up'||k==='down')y=k==='up'?-1:1;
+        else x=k==='left'?-1:1;
+      }
+      walk.direction(x,y);
+    }
+    function input(key,source=key){
+      if(mode!=='walk'){
+        if(key!=='back')return false;
+        if(['map','dial','splice'].includes(mode))resume();
+        else if(mode==='arrival'){remember();if(canSwitch())choose();else leave();}
+        else if(['talk','order','coda'].includes(mode))resume();
+        return true;
+      }
+      if(key==='ok')press('action');
+      else if(key==='back')map();
+      else{keys.set(source,key);dir();}
+      return true;
+    }
+    function draw(d,t,play){
+      if(closed)return;
+      const dt=Math.min(.1,Math.max(0,t-clock));clock=t;
+      if(play&&echo&&t-stamp>=echo.beat*.32){
+        tone(echo.tune[echo.beat++]);
+        if(echo.beat===echo.tune.length)echo=null;
+      }
+      if(play&&waiting&&t-stamp>=waiting.pause){waiting.b.disabled=false;waiting=null;}
+      if(mode==='map')return walk.overview(d,t,target());
+      if(mode==='splice')return art().splice(d,t,route.row,book.strip);
+      if(mode==='dial')return art().switchboard(d,t,book.dials,number);
+      if(scene==='diner')return art().counter(d,t,id,menu,notes,serving);
+      if(scene==='house')return art().sittingRoom(d,t,id,speaker);
+      const live=play&&mode==='walk';
+      walk.draw(d,t,dt,live);
+      if(!live||mode!=='walk')return;
+      if(clock-saved>1.5){
+        const [u,v]=walk.position();
+        if(u!==book.xy[0]||v!==book.xy[1])remember();else saved=t;
+      }
+      if(until>clock||playing()){
+        const y=7-(d.canvas.height-216)/2;
+        d.save();d.fillStyle='#12192ff0';d.fillRect(23,y,306,26);
+        d.font='18px "Ancestral Pixel",monospace';d.textAlign='center';d.fillStyle='#fff2cb';
+        d.fillText(until>clock?toast:letters(route.row)+'     /     '+(book.rung.length?lampString(book.rung):'A=1  B=2  C=3'),176,y+18,296);d.restore();
+      }
+    }
+    arrival();
+    return {draw,input,idle,up(k){if(keys.delete(k))dir();},
+      tap(x,y){if(mode==='walk')walk.tap(x,y);else if(mode==='map')resume();},
+      backdrop:(d,t)=>walk.backdrop(d,t),stop(){closed=true;idle();}};
+  }
+  return {start};
+})();
+
+;
+/* farm-six-outside.js */
+/* The back of each cassette holds one small fact from outside the game.
+   Don't put photographs, text, filenames or audio in a synchronized save. */
+'use strict';
+window.FarmSixOutside=(()=>{
+  const prompts={
+    jason:['Jason','Think of somebody you used to spend whole afternoons with. What did the two of you do when you had absolutely nothing to do?'],
+    jarrod:['Jarrod','Look around the room. What would you have to move to make room for somebody to sit down?'],
+    mei:['Mei Mei','Find a picture you took. What was just outside the frame that day?'],
+    ramya:['Ramya','Look at an old conversation with a friend. What’s something the two of you meant to do? Leave names and messages out.'],
+    luna:['Luna','With a grown-up, find a little thing you’d like to show somebody. What did you find?'],
+    gpt:['GPT','Listen for ten seconds. What sound would tell a friend exactly where you are?'],
+    yhwh:['Yahweh','Think of a promise you still want to keep. What’s the smallest part you could do today?'],
+    kite:['Yuzheng Sun','Find something that holds two things together. What is it?'],
+    brian:['Bryan Keller','What song would somebody recognize if you played just the first two notes?'],
+    judy:['Judy Staub','What’s one small thing a friend does that tells you you’re welcome?'],
+    jing:['Jing Lin','What’s a question you still wish you could ask an old teacher?'],
+    susie:['Susie','Ask someone what they remember finding at the beach. What did they say?'],
+    mark:['Mark','Ask someone how they know when you’ve stopped listening. What gives you away?']
+  };
+  function create({root,button,score,rehearsal}){
+    const key='six.sleeves.'+FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
+    const here=()=>root.isConnected&&modal.open&&key==='six.sleeves.'+FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
+    let box,back,closed=false,playing=false,seq=0;
+    const cards={};
+    if(!rehearsal)try{Object.assign(cards,JSON.parse(localStorage.getItem(key)||'{}'));}catch{}
+    function keep(){
+      if(!rehearsal&&here())try{localStorage.setItem(key,JSON.stringify(cards));}
+      catch{toast('The notes will last for this visit only.');}
+    }
+    function closeBox(){seq++;box?.remove();box=null;back=null;}
+    function text(tag,str){
+      const node=document.createElement(tag);node.textContent=str;box.append(node);return node;
+    }
+    function show(title,prompt){
+      closeBox();
+      box=document.createElement('section');box.className='six-admin';box.dataset.outside='';
+      box.setAttribute('role','dialog');box.setAttribute('aria-label',title);root.append(box);
+      text('h3',title);text('p',prompt);
+    }
+    function real(id,done,exit){
+      const [who,question]=prompts[id];
+      show(who+' · Side B',question);
+      const input=text('input','');input.maxLength=64;input.placeholder='One detail';input.autocomplete='off';
+      input.setAttribute('aria-label','Write on the tape sleeve');input.value=cards[id]||'';
+      text('small','This stays on this device. It will appear on the tape sleeve at the end.');
+      const finish=button(box,'Write it on the sleeve',()=>{
+        if(!input.value.trim()||!here())return;
+        cards[id]=input.value.trim();keep();closeBox();done();
+      },'six-primary');
+      finish.dataset.write='';finish.disabled=!input.value.trim();
+      input.oninput=()=>finish.disabled=!input.value.trim();
+      input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)finish.click();};
+      if(rehearsal)button(box,'Scene test only',()=>{closeBox();done();}).dataset.skipSleeve='';
+      if(exit)button(box,'Save for later',back=()=>{closeBox();exit();});
+    }
+    function photo(done,cancel){
+      show('Mei’s camera','Pick a real photo of a place where you could sit together. You don’t need anyone in the picture.');
+      text('small','Only the tiny print stays on this device. You can erase it at the end.');
+      const print=text('canvas','');print.width=112;print.height=74;print.hidden=true;
+      const ctx=print.getContext('2d'),input=text('input','');input.hidden=true;input.type='file';input.accept='image/*';
+      const msg=text('p','');
+      function preview(url){
+        const ticket=++seq,img=new Image();
+        print.hidden=true;accept.disabled=true;
+        img.onerror=()=>{URL.revokeObjectURL(url);if(ticket===seq)msg.textContent='Couldn’t read that picture. Try another.';};
+        img.onload=()=>{
+          URL.revokeObjectURL(url);
+          if(closed||ticket!==seq||!here())return;
+          const scale=Math.max(112/img.naturalWidth,74/img.naturalHeight);
+          const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+          ctx.drawImage(img,(112-w)/2,(74-h)/2,w,h);
+          const pixels=ctx.getImageData(0,0,112,74);
+          for(let i=0;i<pixels.data.length;i+=4)for(let j=0;j<3;j++)pixels.data[i+j]=(pixels.data[i+j]&224)+14;
+          ctx.putImageData(pixels,0,0);print.hidden=false;accept.disabled=false;msg.textContent='';
+        };
+        img.src=url;
+      }
+      input.onchange=()=>{
+        const file=input.files?.[0];if(!file)return;
+        if(!file.size||file.type&&!file.type.startsWith('image/')){msg.textContent='Choose a photo.';return;}
+        preview(URL.createObjectURL(file));
+      };
+      button(box,'Choose a photo',()=>input.click()).dataset.pickPrint='';
+      const accept=button(box,'Put this picture on the wall',()=>{
+        if(print.hidden||!here())return;
+        cards.photo=print.toDataURL('image/png');keep();closeBox();done(print);
+      },'six-primary');
+      accept.disabled=true;accept.dataset.acceptPrint='';
+      if(rehearsal)button(box,'Scene test only',()=>{closeBox();done(null);}).dataset.skipPrint='';
+      button(box,'Back',back=()=>{closeBox();cancel();});
+    }
+    function print(){
+      if(!cards.photo?.startsWith('data:image/png;base64,'))return;
+      const image=new Image();image.src=cards.photo;return image;
+    }
+    function erase(){for(const id of Object.keys(cards))delete cards[id];keep();}
+    function sound(done){
+      const ticket=++seq;
+      FarmJarrodAudio.choose(root,'lost-sound',()=>{
+        if(!closed&&ticket===seq&&here()){sound.play();done(true);}
+      },()=>{if(!closed&&ticket===seq)done(false);});
+    }
+    sound.play=()=>{
+      if(!FarmJarrodAudio.has('lost-sound')||closed)return false;
+      playing=true;score.cue('band',true);return true;
+    };
+    sound.stop=()=>{if(playing){score.cue('silence');playing=false;}};
+    return {real,sound,photo,print,erase,note:id=>cards[id],active:()=>!!box,
+      back:()=>{back?.();return true;},close(){closed=true;closeBox();sound.stop();}};
+  }
+  return {create};
+})();
+
+;
+/* farm-six-duet.js */
+/* The player asks in person, by phone, or in their own SMS app. The only
+   answer the game can hear is a letter sent by the other Ancestral seat.
+   Neither the phone number nor the letter belongs in a cartridge save. */
+'use strict';
+window.FarmSixDuet=(()=>{
+  const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  const ticket=()=>100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000;
+  const members=()=>FarmTogether.members().filter(k=>k!==FarmLife.role);
+  const connected=card=>card?.as===FarmLife.role&&members().includes(card.peer);
+  const name=peer=>FarmLife.names[peer]||'your friend';
+  function answer(card){
+    if(!connected(card))return;
+    for(const e of FarmTogether.inbox()){
+      if(e.outgoing||e.kind!=='note'||e.peer!==card.peer||e.who!==card.peer||
+          e.to&&e.to!==card.as||!(e.id>card.after))continue;
+      const words=e.line.trim().toLowerCase().replace(/[#,.!?]/g,'').split(/\s+/);
+      if(words.length!==2||!words.includes(String(card.number)))continue;
+      const day=days.find(k=>words.includes(k.toLowerCase())||words.includes(k.slice(0,3).toLowerCase()));
+      if(day)return day;
+    }
+  }
+  function openPhone(number,body){
+    const device=window.AncestralNative;
+    if(body){
+      if(device?.openSms)return device.openSms(number,body);
+      const separator=/iPhone|iPad/.test(navigator.userAgent)?'&':'?';
+      location.href='sms:'+number+separator+'body='+encodeURIComponent(body);
+    }else if(device?.openDialer)device.openDialer(number);
+    else if(window.NativeCapabilities?.request){
+      NativeCapabilities.request('duet-'+ticket(),JSON.stringify({
+        op:'intent',action:'android.intent.action.DIAL',uri:'tel:'+number
+      }));
+    }else location.href='tel:'+number;
+  }
+  // A pair of place settings. The little paper slip changes from an
+  // invitation number to the weekday the other player actually wrote.
+  function table(canvas,label){
+    canvas.width=174;canvas.height=50;canvas.setAttribute('aria-hidden','true');
+    Object.assign(canvas.style,{width:'min(100%, 348px)',height:'auto',alignSelf:'center'});
+    const {r,e,box,text}=FarmPlacesArt.kit(canvas);
+    const ink='#101f32',wood='#834435',gold='#fec36d',mint='#78d0b5',cream='#ffedba';
+    r(0,0,174,50,ink);
+    for(let i=0;i<3;i++){
+      const x=2+57*i;
+      box(x,1,56,29,'#223659',ink,'#4a6577');
+      r(x+28,2,1,26,ink);r(x,17,55,1,ink);
+      for(let j=0;j<8;j++)r(x+3+(j*29+i*13)%50,4+(j*23+i*3)%19,1,1,j%3?'#629593':cream);
+    }
+    e(90,10,6,6,cream);e(93,8,6,6,'#223659');
+    r(0,28,174,22,wood);r(0,28,174,2,gold);
+    for(let i=0;i<4;i++)r(0,33+i*5,174,1,'#5b3236');
+    for(const k of [-1,1]){
+      const x=87+58*k;
+      e(x,39,17,4,ink);e(x,38,15,3,mint);
+      e(x+k*9,31,5,4,cream);e(x+k*9,31,3,2,wood);
+      e(x,36,9,2,cream);r(x-9,26,19,10,cream);r(x-7,33,15,2,mint);
+      e(x,26,9,3,cream);e(x,26,7,2,wood);
+      for(const u of [x-4,x+2])for(let j=0;j<8;j++)
+        r(u+Math.sin(j*.86)*1.5,20-j,1,1,'#ffedbaa8');
+    }
+    box(46,22,83,24,cream,ink,gold);r(48,25,79,1,wood);
+    text(87,30,label,ink,2);
+  }
+  function start({root,button,rehearsal,state,save,done,cancel,leave}){
+    const overlay=document.createElement('div'),previous=document.activeElement;
+    overlay.className='six-admin';overlay.setAttribute('role','dialog');
+    overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Find a day');
+    root.append(overlay);
+    let card=rehearsal?null:state.duet,closed=false,timer,back;
+    const shown=()=>!closed&&overlay.isConnected;
+    function stop(){
+      if(closed)return;
+      closed=true;clearInterval(timer);
+      window.removeEventListener('keydown',key,true);
+      overlay.remove();
+      if(previous?.isConnected)previous.focus({preventScroll:true});
+    }
+    function end(fn){if(shown()){stop();fn();}}
+    function key(e){
+      if(!shown()||e.ctrlKey||e.metaKey||e.altKey)return;
+      e.stopPropagation();
+      if(e.key==='Escape'){e.preventDefault();if(!e.repeat)back();return;}
+      if(e.target.tagName==='INPUT'&&e.key!=='Tab')return;
+      if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Tab',' ','Enter'].includes(e.key))return;
+      e.preventDefault();
+      const items=[...overlay.querySelectorAll('input,button:enabled')],i=items.indexOf(document.activeElement);
+      if(e.key==='Enter'||e.key===' '){
+        if(!e.repeat&&i>=0)items[i].click();
+        return;
+      }
+      const prev=e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='Tab'&&e.shiftKey;
+      items[i<0?(prev?items.length-1:0):(i+(prev?-1:1)+items.length)%items.length]?.focus();
+    }
+    window.addEventListener('keydown',key,true);
+    function text(tag,copy){
+      const n=document.createElement(tag);n.textContent=copy;overlay.append(n);return n;
+    }
+    function action(label,fn,primary=false){
+      return button(overlay,label,fn,primary?'six-primary':'');
+    }
+    function page(mode,title,onBack=()=>end(cancel),slip='FOR TWO'){
+      clearInterval(timer);back=onBack;
+      overlay.replaceChildren();overlay.dataset.duet=mode;overlay.scrollTop=0;
+      if(innerHeight>640&&!['text','call'].includes(mode)){
+        table(text('canvas',''),slip);
+      }
+      text('h3',title);
+    }
+    function footer(){
+      if(rehearsal)action('Scene test only',()=>end(done)).dataset.skipDuet='';
+      else if(leave)action('Save & leave',()=>end(leave));
+      action('Back',back);
+      // Keep the next confirming press away from a send, test skip or exit.
+      overlay.tabIndex=-1;overlay.focus({preventScroll:true});
+    }
+    function pick(){
+      page('pick','One more part',card&&connected(card)?listen:undefined);
+      const peers=members();
+      if(peers.length){
+        text('p','“We should get together sometime.” How many times have you said that?');
+        text('p','Pick someone to ask for a day. They’ll need to answer from their own account.');
+        for(const peer of peers)action(name(peer),()=>invite(peer));
+      }else{
+        text('p','Who would you like to see? Connect with them in Play together. Then come back here to ask them for a day.');
+        if(!rehearsal&&leave)action('Save & open Play together',()=>end(()=>{leave();FarmTogether.menu();}),true);
+        action('Check for players',pick);
+      }
+      footer();
+    }
+    function invite(peer){
+      if(!members().includes(peer))return pick();
+      const after=FarmTogether.inbox().reduce((n,e)=>Math.max(n,e.id),0);
+      card={as:FarmLife.role,peer,after,number:ticket()};
+      if(!rehearsal){state.duet=card;save();}
+      listen();
+    }
+    function question(){
+      return 'When can we get together? Send me a letter in Ancestral with a day and our game number, like “Friday '+card.number+'”.';
+    }
+    function phone(sms){
+      if(!connected(card))return pick();
+      page(sms?'text':'call',sms?'Review a text':'Talk it over',listen);
+      text('p',question());
+      text('p','Enter the number for '+name(card.peer)+'. It stays out of your save.');
+      const input=text('input','');
+      input.type='tel';input.autocomplete='off';input.maxLength=32;
+      input.placeholder='Phone number with country code';input.setAttribute('aria-label','Phone number');
+      Object.assign(input.style,{fontSize:'18px',padding:'10px',minWidth:'0'});
+      const status=text('p',sms?'You choose whether to send in Messages.':'Check the number before you call.');
+      status.setAttribute('role','status');
+      action(sms?'Open Messages':'Open Phone',()=>{
+        if(!connected(card))return pick();
+        const number=FarmPhoneNumbers.canonical(input.value);
+        if(!number){status.textContent='Check the number, including its country code.';return;}
+        input.value='';
+        try{openPhone(number,sms?question():'');listen();}
+        catch{status.textContent='Couldn’t open that app. You can ask in person, too.';}
+      },true);
+      footer();
+    }
+    function listen(){
+      if(!connected(card))return pick();
+      const day=answer(card);
+      if(day)return agree(day);
+      page('wait','Ask '+name(card.peer),undefined,String(card.number));
+      text('p',question());
+      text('p','You can ask in person, too. They can reply in Phone → Messages → '+name(card.as)+' → Write a letter.');
+      action('Review a text',()=>phone(true));
+      action('Call by phone',()=>phone(false));
+      const status=text('p','Waiting for a letter from '+name(card.peer)+'…');
+      status.setAttribute('role','status');
+      function check(){
+        if(!shown()||document.hidden)return;
+        if(!connected(card))return pick();
+        const day=answer(card);
+        if(day)agree(day);
+      }
+      timer=setInterval(check,1200);
+      action('Check for a reply',()=>{
+        if(!rehearsal)FarmTogether.flush();
+        status.textContent='Checking… Leave and come back whenever you like.';
+        check();
+      });
+      action('Ask someone else',pick);
+      footer();
+    }
+    function agree(day){
+      page('answer',name(card.peer)+' suggested '+day,undefined,day.toUpperCase());
+      text('p','Does '+day+' work for you?');
+      action(day+' works',()=>{
+        if(answer(card)!==day)return listen();
+        if(!rehearsal){state.duet={day};save();}
+        end(done);
+      },true);
+      action('Try another day',()=>invite(card.peer));
+      action('Ask someone else',pick);
+      text('p','Nothing goes out from here. Tell them what you decide.');
+      footer();
+    }
+    // Accepting a day and walking to the next station are separate saves.
+    // A reload during the conversation in between must keep the reply.
+    if(days.includes(card?.day)){
+      page('agreed','You picked '+card.day,undefined,card.day.toUpperCase());
+      action('Tell the others',()=>end(done),true);
+      action('Ask someone else',pick);
+      footer();
+    }else if(connected(card))listen();else pick();
+    return {stop,back(){if(shown())back();return true;}};
+  }
+  return {start};
+})();
+
+;
+/* farm-six-final.js */
+/* A city keeping perfect time. The last fight runs on the cartridge's
+   clock, in the same 352 x 216 safe area as the school encounters. */
+'use strict';
+window.FarmSixFinal=(()=>{
+  const {sin,cos,round,floor,min,max,PI}=Math;
+  const clamp=x=>max(0,min(1,x));
+  const ink='#110f29',deep='#1f1d42',night='#2d305e',purple='#514273',violet='#a890e9',
+    sky='#86dbe2',foam='#cef8ff',mint='#83fbc6',gold='#ffc469',paper='#fff1b2',copper='#b86a48',
+    red='#f76965',wine='#83365a',white='#fffbea';
+  const names={
+    jason:'Jason',jarrod:'Jarrod',mei:'Mei',ramya:'Ramya',luna:'Luna',gpt:'GPT',yhwh:'Yahweh',
+    judy:'Judy',mandi:'Mandi',brian:'Bryan',susie:'Susie',mark:'Mark',jing:'Jing Lin',kite:'Yuzheng',
+    stokes:'Stokes',molly:'Molly',sarah:'Sarah',dante:'Dante',cindy:'Cindy',overton:'Overton',deputy:'Deputy'
+  };
+  const healers=['mei','luna','mark','susie','judy','cindy'];
+  const guards=['jason','brian','dante','stokes','overton','deputy','yhwh'];
+  // Each question asks for something that couldn't have been recorded
+  // yesterday. The player can try either answer without losing a friend.
+  const copies=[
+    {id:'jarrod',friend:'jason',loop:'It starts on E.',
+      hint:'If I come in on the wrong note, he’ll tell me.',
+      options:['Play the first E','Start on F instead'],answer:1,
+      reply:'That’s an F, dude.',after:'I know. There you are.'},
+    {id:'mei',friend:'luna',loop:'Bunny, her hand.',
+      hint:'Mommy? I’m right here. Can you feel this?',
+      options:['Squeeze her hand twice','Play her voice again'],answer:0,
+      reply:'Two squeezes. Here’s one back.',after:'That’s her.'},
+    {id:'jason',friend:'jarrod',loop:'I said I’d call.',
+      hint:'His phone’s still ringing. I can hear it through the wall.',
+      options:['Wait for his call','Knock on the wall'],answer:1,
+      reply:'Dude, the door’s two feet to your left.',after:'Well, open it.'}
+  ];
+  const incoming=[
+    ['Second Hand',18],['Pendulum',24],['Midnight',66],['Reply All',26],
+    ['Busy Signal',18],['Fast Forward',56],['Overtime',24]
+  ];
+  const hpFor=phase=>phase===1?855:1012;
+  function star({r},x,y,n,c){
+    r(x-n,y,2*n+1,1,c);r(x,y-n,1,n*2+1,c);r(x,y,1,1,white);
+  }
+  function text({d},x,y,copy,color,width=340,size=17){
+    d.save();d.textAlign='center';d.textBaseline='middle';d.font=size+'px "Ancestral Pixel",monospace';
+    d.fillStyle=ink;d.fillText(copy,x,y+1,width);d.fillStyle=color;d.fillText(copy,x,y,width);d.restore();
+  }
+  // Bake the stationary glass, rooftops and viaduct once per viewport.
+  function city(w,h,left,pad,late){
+    const tile=Object.assign(document.createElement('canvas'),{width:w,height:h});
+    const a=FarmPlacesArt.kit(tile),{d,r,e,line,f,box}=a;
+    d.translate(left,pad);
+    const colors=late?['#100c25','#211238','#40204e','#632254','#a13c54','#eb6857','#ffb753']:
+      ['#0a1028','#11183b','#222451','#423865','#774a7a','#ba647d','#f99773'];
+    const horizon=129;
+    r(-left,-pad,w,h,ink);
+    for(const [i,c] of colors.entries()){
+      const y=round(-pad+i*(horizon+pad)/colors.length);
+      r(-left,y,w,horizon-y,c);
+    }
+    for(let i=0;i<220;i++){
+      const x=(i*173)%w-left,y=(i*41)%(horizon+pad)-pad;
+      if(i%23)r(x,y,1,1,i%7?violet:paper);
+      else star(a,x,y,2,sky);
+    }
+    const moon=62-round(pad*.46);
+    for(const [size,c] of [[33,'#f895541c'],[28,'#ffb35d35'],[21,gold],[20,paper]])
+      e(54,moon,size,size,c);
+    e(47,moon-4,18,18,colors[2]);
+    for(let j=0;j<2;j++)for(let i=-12;i<=34;i++){
+      const x=17*i+j*7,y=78+j*11+(i*i*11+43+j*7)%37;
+      const trim=j?night:purple;
+      r(x,y,17,133-y,j?deep:night);r(x,y,17,2,trim);r(x,y+1,2,133-y,trim);
+      if(i%3===0){
+        f([[x,y],[x+8,y-17],[x+17,y]],deep);
+        line(x+8,y-26,x+8,y-8,ink);r(x+8,y-26,1,2,red);
+      }
+      for(let u=4;u<17;u+=5)for(let v=y+5;v<128;v+=7)
+        if((u*v+i*j)%4)r(x+u,v,2,3,(i+u+v)%5?trim:gold);
+    }
+    r(-left,128,w,pad+88,deep);
+    for(let i=0;i<19;i++){
+      const v=130+i*i*1.17;
+      if(v>=216+pad)break;
+      r(-left,v,w,1,i%3?night:purple);
+    }
+    for(let i=-14;i<15;i++)line(241+11*i,128,241+78*i,216+pad,ink,2);
+    // Receding platform edge and the ends of two brass rails.
+    for(const [x,u] of [[213,410],[258,505]]){
+      line(x,128,u,216+pad,ink,5);line(x,128,u,216+pad,copper,3);line(x,128,u,216+pad,gold);
+    }
+    for(let x=-left;x<w-left;x+=33){
+      box(x,125,34,8,night,ink,purple);r(x+4,126,9,1,copper);
+      r(x+1,123,2,2,gold);
+    }
+    return tile;
+  }
+  function wheel(a,x,y,radius,angle,color,late=false){
+    const {r,e,line}=a;
+    e(x,y,radius+2,radius+2,ink);e(x,y,radius,radius,color);e(x,y,radius-2,radius-2,deep);
+    if(radius<=14){
+      for(let i=0;i<8;i++){
+        const k=angle+i*PI/4;
+        line(x+(radius-2)*sin(k),y+(radius-2)*cos(k),x+(radius+2)*sin(k),y+(radius+2)*cos(k),color,2);
+      }
+      e(x,y,radius-2,radius-2,night);
+      line(x+sin(angle)*(radius-3),y+cos(angle)*(radius-3),x-sin(angle)*(radius-3),y-cos(angle)*(radius-3),copper);
+      star(a,x,y,1,paper);return;
+    }
+    for(let i=0;i<24;i++){
+      const k=angle+i*PI/12,v=radius+(i%2?0:4);
+      line(x+(radius-4)*sin(k),y+(radius-4)*cos(k),x+v*sin(k),y+v*cos(k),i%2?copper:color,i%2?1:3);
+      if(i%4===0)line(x,y,x+(radius-4)*sin(k),y+(radius-4)*cos(k),late?wine:purple,2);
+    }
+    e(x,y,4,4,color);r(x-1,y-1,3,3,ink);
+  }
+  function mechanism(a,t,late,impact,attack,fall,reach){
+    const {d,r,e,line,f}=a;
+    const x=257,y=88-reach+round(3*sin(1.7*t));
+    const light=late?gold:sky,shadow=late?wine:purple;
+    d.save();d.translate(x,y);
+    d.globalAlpha*=1-fall;
+    // A single hinged wing, made of the hands from discarded clocks.
+    // Brass pins travel with the hinge. Each feather lags behind it.
+    for(let i=10;i>=0;i--){
+      const u=-17-i*5,v=-10-round(i*2.8);
+      const wave=sin(t*1.48-i*.21);
+      const tipX=u-26-i*9+floor(9*wave)-fall*70,
+        tipY=v+46-i*5+wave*(7+i*.6)-attack*32-fall*(i%2?95:-80);
+      const midX=(u+tipX)/2-6,midY=(v+tipY)/2-5;
+      f([[u+2,v+9],[u+4,v-7],[midX,midY-6],[tipX-2,tipY],[midX+3,midY+6]],ink);
+      f([[u+1,v+5],[u+2,v-4],[midX,midY-4],[tipX,tipY],[midX+4,midY+4]],i%2?shadow:night);
+      f([[u,v],[midX,midY-4],[tipX,tipY],[midX+5,midY]],i%3?light:violet);
+      line(midX,midY-4,tipX,tipY,paper);
+      const gleam=(t*.7-i*.062+1)%1;
+      r(midX+round((tipX-midX)*gleam),midY-2+round((tipY-midY)*gleam),2,2,white);
+      line(u,v,midX,midY,i%2?gold:copper,2);
+      if(i%2===0)star(a,tipX,tipY,2,light);
+    }
+    line(-78,-42,-14,-7,ink,9);line(-78,-42,-14,-7,copper,5);line(-76,-43,-12,-8,gold,2);
+    for(let j=0;j<4;j++)wheel(a,-75+j*17,-40+j*9,6,(j%2?-t:t)*.7,gold);
+    // A closed escapement in the first half. A tape recorder at its heart.
+    wheel(a,0,0,51,t*(late?-.34:.14),light,late);
+    wheel(a,0,0,41,t*.15,gold,late);
+    for(let i=0;i<12;i++){
+      const k=PI*i/6;
+      const u=round(34*cos(k)),v=round(34*sin(k));
+      if(i%3)r(u-1,v-1,3,3,paper);
+      else star(a,u,v,3,paper);
+    }
+    for(const [length,speed,color] of [[31,late?-1.4:.26,white],[23,.06,gold]]){
+      const k=t*speed-.43;
+      line(0,0,length*sin(k),-length*cos(k),ink,5);
+      line(0,0,length*sin(k),-length*cos(k),color,2);
+    }
+    if(late){
+      a.box(-24,-13,48,27,shadow,ink,paper);a.box(-21,-9,42,16,ink,copper);
+      for(const u of [-12,12])wheel(a,u,-1,6,t*1.8,light);
+      r(-16,10,32,2,gold);
+    }else{
+      e(0,0,7,7,ink);e(0,0,5,5,light);star(a,0,0,3,white);
+    }
+    if(impact>0)for(let i=0;i<16;i++){
+      const k=i*PI/8,w=impact*62;
+      star(a,round(sin(k)*w),round(cos(k)*w),2,white);
+    }
+    d.restore();
+    return {x,y};
+  }
+  function start({d,controls,button,heading,fx,portrait,drawHero,party,win,lose}){
+    const team=[...new Set(party)].filter(id=>Object.hasOwn(names,id));
+    const calls=copies.filter(c=>team.includes(c.id)&&team.includes(c.friend));
+    const a=FarmPlacesArt.kit(d.canvas),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const panel=document.createElement('section'),full=342;
+    panel.className='sb-panel';controls.replaceChildren(panel);
+    const served=new Set();
+    let phase=1,hp=full,bond=2,enemy=hpFor(phase),turn=0,rounds=0,saved=0,cursor=0;
+    let time=0,last,previous,closed=false,stage='choice',cast,shot,tiles,view='',buttons=[];
+    const lead=n=>team[(turn+n)%team.length];
+    function forecast(){
+      const [name,base]=incoming[rounds%incoming.length];
+      const heavy=base>50,damage=base+(phase===2?5:0);
+      const repeat=phase===2&&previous&&previous!=='brace'&&!heavy;
+      const tax=name==='Busy Signal';
+      return {name,damage,heavy,tax,repeat};
+    }
+    function moves(){
+      const who=lead(0),guard=guards.includes(who),heal=healers.includes(who),threat=forecast();
+      const gain=guard||heal?1:2,mend=heal?122:96,counter=guard?62:42;
+      return [
+        ['strike','Strike','32 damage · +'+gain+' Bond',{damage:32,gain}],
+        ['brace','Brace',threat.heavy?'Counter for '+counter+' · +2':'Block · +2 Bond',{damage:threat.heavy?counter:0,gain:2}],
+        ['double','Double','108 damage · 3 Bond',{damage:108,gain:-3}],
+        ['mend','Mend','+'+mend+' HP · 2 Bond',{heal:mend,gain:-2}]
+      ];
+    }
+    function focus(){
+      buttons.forEach((b,i)=>b.classList.toggle('sb-focus',i===cursor));
+    }
+    function add(host,key,label,tip,locked=false){
+      const b=button(host,label,()=>execute(key));
+      b.dataset.final=key;b.disabled=locked;
+      if(tip){
+        const detail=document.createElement('span');detail.className='sb-tip';detail.textContent=tip;b.append(detail);
+      }
+      buttons.push(b);
+    }
+    function menu(){
+      if(closed)return;
+      buttons=[];cursor=0;panel.replaceChildren();
+      panel.dataset.finalStage=stage;panel.dataset.phase=phase;
+      if(stage==='choice'||stage==='action'){
+        const threat=forecast();
+        const status=document.createElement('div');status.className='sb-team';
+        for(const [label,n,total] of [['Party',hp,full],['Bond',bond,6],['Boss',enemy,hpFor(phase)]]){
+          const cell=document.createElement('div');
+          cell.className=label==='Party'&&hp<111?'sb-low':'';
+          cell.innerHTML='<span>'+label+'</span><b>'+n+'</b><i><em></em></i>';
+          cell.querySelector('em').style.width=100*n/total+'%';
+          status.append(cell);
+        }
+        const info=document.createElement('div');info.className='sb-threat';info.setAttribute('role','status');
+        const warning=threat.heavy?'Brace to counter':[
+          threat.repeat&&'Repeat '+previous+' and take 24 more',threat.tax&&'Brace or lose 1 Bond'
+        ].filter(Boolean).join(' · ');
+        info.textContent=stage==='action'?shot.note:
+          threat.name+' · −'+threat.damage+' HP'+(warning?' · '+warning:'');
+        const row=document.createElement('div');row.className='sb-actions sb-arts';
+        panel.append(status,info,row);
+        for(const [key,label,tip,m] of moves())
+          add(row,key,label,tip,stage!=='choice'||bond+m.gain<0||key==='mend'&&hp===full);
+      }else{
+        const box=document.createElement('div');box.className='sb-testimony';
+        const passage=document.createElement('div');passage.className='sb-passage';passage.setAttribute('role','status');
+        box.append(passage);panel.append(box);
+        const single=(line,key,title)=>{
+          passage.textContent=line;add(box,key,title);buttons[0].style.gridColumn='1 / -1';
+        };
+        if(stage==='offer')single('Modernity · “I kept every call. I can make Jarrod pick up every time.”','listen','Let me hear him.');
+        else if(stage==='copy'){
+          passage.textContent=names[cast.id]+' · “'+cast.loop+'”';
+          passage.append(document.createElement('br'),names[cast.friend]+' · “'+cast.hint+'”');
+          cast.options.forEach((label,i)=>add(box,'answer-'+i,label));
+        }else if(stage==='loop')single(names[cast.id]+' · “'+cast.loop+'”   The tape clicks. Same words. Same breath.','retry','Try something new');
+        else if(stage==='reply'){
+          single(names[cast.id]+' · “'+cast.reply+'”','back',names[cast.friend]+' · “'+cast.after+'”');
+        }else if(stage==='won')single('The tape runs out. You can still hear them.','finish','Pick up');
+        else if(stage==='lost')single('The only voices left are on the tape.','regroup','Regroup');
+      }
+      focus();
+    }
+    function show(next){stage=next;menu();}
+    function interrupt(){
+      cast=calls[saved];
+      fx('rattle');show('copy');
+    }
+    function combat(){
+      if(phase===2&&saved<calls.length&&enemy<=hpFor(phase)*(1-saved/calls.length)){
+        interrupt();return;
+      }
+      show('choice');
+    }
+    function execute(key){
+      if(closed||!buttons.some(b=>b.dataset.final===key&&!b.disabled))return;
+      if(stage==='won'||stage==='lost'){
+        stop();if(stage==='won')win();else lose();return;
+      }
+      if(stage==='offer'||stage==='loop')return combat();
+      if(stage==='copy'){
+        const right=key==='answer-'+cast.answer;
+        if(cast.id==='jarrod')fx('note',right?53:52);
+        else fx(right?'heal':'click');
+        show(right?'reply':'loop');return;
+      }
+      if(stage==='reply'){
+        saved++;bond=min(6,bond+1);cast=null;fx('heal');combat();return;
+      }
+      if(stage!=='choice')return;
+      const [,label,,m]=moves().find(item=>item[0]===key);
+      const threat=forecast(),mirror=threat.repeat&&previous===key;
+      const who=lead(0),guard=key==='brace',partner=key==='double';
+      const lost=guard?5:threat.damage+(mirror?24:0);
+      const heal=min(full-hp,m.heal||0);
+      const note=names[who]+(partner?' + '+names[lead(1)]:'')+' · '+label+
+        (heal?' · +'+heal+' HP':guard?'': ' · −'+m.damage+' HP');
+      shot={key,hit:m.damage||0,heal,guard,partner,lost,threat,mirror,note,at:time,enemy:false};
+      previous=key;served.add(who);
+      bond=min(6,bond+m.gain);
+      fx(guard?'guard':heal?'heal':partner?'cast':'hit');show('action');
+    }
+    function step(){
+      if(stage!=='action')return;
+      const s=shot,span=reduced ? .55:s.enemy?(s.threat.heavy?1.94:1.33):s.partner?1.56:1.19;
+      s.p=clamp((time-s.at)/span);
+      if(s.p>=.54&&!s.resolved){
+        s.resolved=true;
+        if(!s.enemy){
+          hp+=s.heal;
+          if(!s.guard)enemy=max(0,enemy-s.hit);
+        }else{
+          hp=max(0,hp-s.lost);
+          if(s.guard)enemy=max(0,enemy-s.hit);
+          else if(s.threat.tax)bond=max(0,bond-1);
+        }
+        menu();
+      }
+      if(s.p<1)return;
+      if(!s.enemy&&enemy){
+        s.p=0;s.at=time;s.resolved=false;s.enemy=true;
+        s.note=(s.guard&&s.hit?'Counter · −'+s.hit+' HP':s.threat.name)+(s.mirror&&!s.guard?' · Repeated':'')+
+          ' · Party −'+s.lost+' HP';
+        fx(s.guard?'guard':s.threat.heavy?'project':'hurt');menu();return;
+      }
+      turn++;rounds++;shot=null;
+      if(!hp){fx('lose');show('lost');return;}
+      if(!enemy){
+        if(phase===1){
+          phase=2;rounds=0;previous=null;enemy=hpFor(phase);hp=min(full,hp+65);
+          heading('Modernity','II  ·  Playback');fx('warp');show('offer');
+        }else{
+          shot={at:time};stage='fade';panel.replaceChildren();panel.dataset.finalStage=stage;buttons=[];
+          fx('warp');
+        }
+      }else combat();
+    }
+    function input(key){
+      if(closed||key==='back')return false;
+      if(!buttons.length||stage==='action')return true;
+      if(key==='ok')buttons[cursor].click();
+      else if(['left','right','up','down'].includes(key)){
+        const columns=buttons.length===4?2:1;
+        let delta=key==='left'?-1:key==='right'?1:key==='up'?-columns:columns;
+        do{
+          cursor=(cursor+delta+buttons.length)%buttons.length;
+          delta=Math.sign(delta);
+        }while(buttons[cursor].disabled);
+        fx('click');focus();
+      }
+      return true;
+    }
+    function render(){
+      const {r,box,e,line,f}=a,{width:w,height:h,sixLeft:left=0}=d.canvas,pad=(h-216)/2;
+      const late=phase===2,key=[w,h,left,phase].join('.');
+      if(key!==view){tiles=city(w,h,left,pad,late);view=key;}
+      d.drawImage(tiles,-left,-pad);
+      const t=reduced?0:time;
+      const reach=min(62,round(pad*.48)),depth=min(pad>=126?16:44,round(pad*.46));
+      const s=stage==='action'?shot:null,p=s?.p||0;
+      const fall=stage==='fade'?clamp((time-shot.at)/2.3):stage==='won'?1:0;
+      const power=s?.enemy?sin(PI*p):0;
+      const hit=!!s?.hit&&s.guard===s.enemy;
+      const impact=hit&&p>.51?sin(PI*(p-.51)/.49):0;
+      for(let i=0;i<16;i++){
+        const x=(i*79+round(9*sin(t+i)))%352;
+        const y=(i*53+round(t*(3+i%5)))%(115+pad)-pad;
+        if(sin(t*2+i)>.32)star(a,x,y,1,i%2?gold:foam);
+      }
+      if(pad>48){
+        // Cables and counterweights reach into the extra sky on phones.
+        for(const [i,x] of [40,118,188,298,326].entries()){
+          const y=round(-pad*.42+i*7+8*cos(t+i));
+          line(x,-pad,x,y,copper,2);line(x+1,-pad,x+1,y,paper);
+          wheel(a,x,y,i%2?13:8,t*.7,gold,late);
+        }
+      }
+      // The passing train, with one light still burning in each carriage.
+      for(let j=0;j<10;j++){
+        const x=round((j*47+t*(late?-49:33)+47000)%470)-66;
+        box(x,111,45,14,night,ink,late?red:sky);
+        for(let u=0;u<5;u++)r(x+4+u*8,115,5,5,u===j%5?gold:purple);
+        r(x+2,122,42,1,late?copper:violet);
+      }
+      if(fall<1){
+        e(257,159,47,7,'#0a0923b3');
+        for(let i=0;i<24;i++){
+          const k=(i*.147+t*.34)%1;
+          r(212+(i*31)%88,151-k*53,1,3,late?red:sky);
+        }
+      }
+      const core=mechanism(a,t,late,impact,power,fall,reach);
+      if(fall>0&&fall<1){
+        for(let i=0;i<42;i++){
+          const x=core.x+round(sin(i*2.41)*fall*(92+i*2));
+          const y=core.y+round(fall*(cos(i*.74)*163+fall*171));
+          star(a,x,y,i%4===0?3:1,i%2?gold:white);
+        }
+      }
+      const players=cast?[cast.friend,cast.id,...team.filter(id=>id!==cast.friend&&id!==cast.id).slice(0,2)]:
+        [lead(0),lead(1),lead(2),lead(3)];
+      const places=[[150,180+depth],[94,159+depth],[31,148+depth],[54,182+depth]];
+      // With enough vertical space, the rest of the cast watches from
+      // the platform. Keep everyone at the same scale as the front row.
+      if(pad>=126){
+        const back=team.filter(id=>!players.includes(id)),columns=Math.ceil(back.length/2);
+        for(const [i,id] of back.entries()){
+          const x=round(176+min(42,344/columns)*(i%columns-(columns-1)/2)),y=172+pad-(i<columns?53:0);
+          d.save();d.translate(x,y);d.scale(1.5,1.5);
+          drawHero(d,id,0,0,t,{pose:fall?'win':s?.guard?'guard':'idle',face:'up',look:id==='yhwh'?'cloud':id==='brian'?'high':'plain'});
+          d.restore();
+        }
+      }
+      for(const i of [2,1,3,0]){
+        const [x,y]=places[i],id=players[i],masked=cast&&i===1&&stage!=='reply';
+        const action=s&&(i===0||i===1&&s.partner)&&!s.enemy;
+        const pose=stage==='lost'?'down':fall?'win':s?.guard?'guard':
+          s?.enemy&&p>.48&&p<.87?'hit':action?s.key==='strike'?'attack':'cast':'idle';
+        d.save();d.translate(x+(action?round(11*sin(p*PI)):0),y);
+        if(masked)d.globalAlpha=.52;
+        d.scale(1.5,1.5);
+        drawHero(d,id,0,0,t,{pose,face:'right',look:id==='brian'?'high':'plain'});
+        d.restore();
+        if(masked){
+          for(let j=0;j<10;j++)r(x-16,y-6-4*j,33,1,j%3?'#e094ab77':red);
+          box(x-22,y-61,44,14,ink,red);text(a,x,y-54,'TAPE',paper,40,14);
+        }
+        if(i===0&&!fall&&stage!=='lost'){
+          const top=y-(id==='yhwh'?75:60)+round(2*sin(4*t));
+          f([[x-6,top],[x+6,top],[x,top+8]],gold);
+        }
+        if((s?.enemy&&s.guard)||(s?.heal&&!s.enemy)){
+          const color=s.guard?sky:mint;
+          for(let j=0;j<14;j++){
+            const z=p*4+j*PI/7;
+            r(x+20*sin(z),y-26+29*cos(z),3,3,color);
+          }
+        }
+      }
+      if(stage==='choice'&&forecast().heavy){
+        // The long hand points directly to the party before the big hit.
+        const x=core.x-36,y=core.y-7;
+        for(let i=0;i<6;i++){
+          const p=(t*.6+i/6)%1,u=x+(158-x)*p,v=y+(163+depth-y)*p;
+          line(u+2,v-6,u,v,red,2);line(u,v,u+6,v-1,red,2);
+        }
+      }
+      if(cast&&stage==='reply')for(let i=0;i<13;i++)
+        star(a,126+round(23*cos(i*.63+t)),132+depth+round(12*sin(i*.86+t)),1,mint);
+      if(s){
+        const castByBoss=s.enemy&&!s.guard;
+        if(castByBoss||hit)for(let j=0;j<(castByBoss?4:s.partner?2:1);j++){
+          const [x,y]=places[j],v=clamp(p*1.93);
+          const u=castByBoss?1-v:v;
+          const tint=castByBoss?red:j?gold:sky;
+          if(v<1){
+            const u0=clamp(u+(castByBoss ? .17:-.17));
+            const point=k=>[x+(core.x-x)*k,y-22+(core.y-y+22)*k-34*sin(k*PI)];
+            line(...point(u0),...point(u),tint,4);line(...point(u0),...point(u),white);
+            star(a,...point(u),4,paper);
+          }else if(castByBoss){
+            for(let k=0;k<8;k++){
+              const z=k*PI/4;
+              line(x+10*sin(z),y-22+10*cos(z),x+27*sin(z),y-22+27*cos(z),tint,2);
+            }
+          }
+        }
+        if(s.resolved){
+          const damage=hit?s.hit:s.enemy?s.lost:s.heal;
+          const x=hit?core.x:119,y=(hit?core.y:127+depth)-round((p-.54)*27);
+          if(damage){
+            box(x-23,y-13,46,24,ink,hit?gold:s.heal&&!s.enemy?mint:red);
+            text(a,x,y,(s.heal&&!s.enemy?'+':'−')+damage,white,42,20);
+          }
+        }
+      }
+      // During the calls the distant party can still see the speaker. Use
+      // the real party portrait so changes of clothes survive the cut.
+      if(cast){
+        const who=stage==='reply'?cast.id:cast.friend;
+        const x=12,y=34-pad;
+        box(x,y,52,52,ink,stage==='reply'?mint:gold);
+        portrait(d,who,x+2,y+2,t,{look:'plain'});
+        for(let i=0;i<22;i++){
+          const h=round(4+9*Math.abs(sin(i*1.4+(stage==='reply'?t:0))));
+          r(x+55+i*4,y+24-h,2,2*h,stage==='reply'?mint:red);
+        }
+      }
+      box(5,-pad+4,342,23,ink,late?red:sky);
+      text(a,62,16-pad,'Modernity',paper,110,18);
+      r(122,11-pad,150,10,night);r(122,11-pad,round(150*enemy/hpFor(phase)),10,late?red:gold);
+      text(a,309,16-pad,enemy+' HP',white,67,17);
+      const y=188+pad;
+      box(5,y,342,23,ink,late?copper:sky);
+      const title=cast?stage==='reply'?names[cast.id]+'  ·  Live':names[cast.id]+'  ·  Recording':
+        stage==='offer'?'A second voice':stage==='lost'?'No answer':fall?'Still here':
+        names[lead(0)]+'    +    '+names[lead(1)]+'    ·    '+team.length+' together';
+      text(a,176,y+12,title,stage==='reply'?mint:paper,328,18);
+    }
+    function draw(ctx,now,play=true){
+      if(closed)return;
+      const dt=last==null?0:min(.25,max(0,now-last));last=now;
+      if(play&&!document.hidden){
+        time+=dt;step();
+        if(stage==='fade'&&time-shot.at>=(reduced ? .7:2.3)){fx('win');show('won');}
+      }
+      render();
+    }
+    function stop(){closed=true;panel.remove();}
+    heading('Modernity','I  ·  The clock');menu();
+    return {draw,input,stop,inspect:()=>({phase,stage,hp,enemy,bond,turn,served:[...served],
+      saved,missing:cast?.id,threat:forecast(),last:previous,lead:lead(0)})};
+  }
+  return {start};
+})();
+
+;
+/* farm-six-nameless.js */
+/* Side B. The tape is a city of rooms, spliced together at 5:59. */
+'use strict';
+window.FarmSixNameless=(()=>{
+  const {sin,cos,round,floor,PI}=Math;
+  const names={jason:'Jason',jarrod:'Jarrod',ramya:'Ramya',mei:'Mei Mei',luna:'Luna',gpt:'GPT',yhwh:'Yahweh',
+    brian:'Bryan Keller',judy:'Judy Staub',mandi:'Mandi',kite:'Yuzheng Sun',mark:'Mark',susie:'Susie',jing:'Jing Lin',
+    dante:'Dante',stokes:'Stokes',sarah:'Sarah',molly:'Molly',cindy:'Cindy',overton:'Officer Overton',deputy:'Officer What’s-Her-Face'};
+  const ink='#12122b',bronze='#915948',mint='#76dfcd',white='#fff6d7',honey='#ffc86a',dusk='#423555',copper='#ca7854';
+  const stations=['The splice','Photo booth','Exchange','The last minute','The Nameless'];
+  const coords=[[303,373],[100,243],[507,246],[305,167],[305,65]];
+  // A pair of reels with a single bridge over the river. Each lit room
+  // opens the next span. Stone edges and handrails follow the same shape.
+  const platforms=[[225,331,158,94],[41,196,121,94],[445,196,121,94],[242,123,125,91],[240,16,130,75]];
+  const bridges=[
+    [[86,269,29,120],[86,360,152,29]],[[370,360,152,29],[493,269,29,120]],
+    [[490,152,29,68],[350,152,169,27],[89,152,29,68],[89,152,167,27]],[[290,70,30,78]]
+  ];
+  const within=([x,y,w,h],u,v)=>u>x+3&&u<x+w-3&&v>y+3&&v<y+h-3;
+  const intro=[
+    ['clock','DECEMBER 30, 2026    /    WILMINGTON'],
+    ['jarrod','You came in a beat late.'],
+    ['jason','I was in Boone.'],
+    ['jarrod','That’s pretty far for a beat.'],
+    ['luna','Do it again.'],
+    ['jarrod','Hang on. I stopped the tape. Who’s still playing?'],
+    ['ramya','There’s a ninth track.'],
+    ['gpt','It’s got a picture where the name goes.'],
+    ['jason','That’s the guy who hands out the books.'],
+    ['mei','Look at the cable coming out of his sleeve. It goes right into the splice.']
+  ];
+  const clues=[
+    ['The concert','What could you hear on the third microphone?',['The guitar','The chair','The drums'],1,'I kept waiting for it to squeak.'],
+    ['The ticket window','Why did Jarrod buy tickets to his own show?',['He wanted somebody to come','To save us seats','So it wouldn’t say zero'],2,'I’d forgotten he did that.'],
+    ['At the door','How did Luna recognize Jarrod before they ever met?',['Daddy showed her pictures','He called her','They met at the mall'],0,'She called him Uncle before I did.']
+  ];
+  function start(args){
+    const {controls,button,heading,deck,fx,score,state:s,done,save,leave,drawHero,portrait,outside,root,rehearsal}=args;
+    const tracks=args.tracks||[],party=[...new Set([...tracks,...Object.keys(names)])];
+    let mode,walk,now=0,closed=false,near=null,photo=outside.print(),duet,battle,at=0;
+    let dx=0,dy=0,keys=new Map(),speaker='',next,clock=0,beat,laughter=-10;
+    s.step??=0;
+    const day=()=>s.duet?.day||'Wednesday';
+    const routes=Array.from({length:bridges.length+1},(_,i)=>bridges.slice(0,i).flat());
+    const spans=()=>routes[Math.min(s.step,bridges.length)];
+    const points=()=>stations.map((name,i)=>({i,name,type:'talk'})).filter(p=>p.i<=s.step);
+    const area={leader:'jason',w:608,h:454,spawn:[301,404],points:coords,draw:sky,
+      walk:(x,y)=>platforms.some(b=>within(b,x,y))||spans().some(b=>within(b,x,y))};
+    function idle(){dx=dy=0;keys.clear();walk?.stop();}
+    function panel(kind,caption){
+      deck.hide();idle();mode=kind;controls.dataset.ending=mode;controls.replaceChildren();controls.scrollTop=0;
+      next=null;at=now;heading('The Nameless',caption||'December 30 · 5:59 PM');
+    }
+    function text(tag,copy,el=controls){
+      const out=document.createElement(tag);out.textContent=copy;el.append(out);return out;
+    }
+    const act=(label,fn,main=true,el=controls)=>button(el,label,fn,main?'six-primary':'');
+    function say(lines,after,kind='conversation'){
+      let k=0;
+      function line(){
+        if(k===lines.length){speaker='';return after();}
+        const [who,words,music,pause=0,action]=lines[k++];speaker=who;
+        panel(kind,who==='clock'?'5:59 PM':names[who]||who);
+        if(music)score.cue(music,true);
+        const box=text('div','');box.className='six-speech';
+        if(names[who]){
+          const card=text('canvas','',box);card.width=card.height=48;
+          portrait(card.getContext('2d'),who,0,0,now,{look:who==='brian'?'high':'plain'});
+        }
+        const copy=text('div','',box);
+        text('h3',names[who]||who,copy);text('p',words,copy);
+        // A tap during a pause only brings in the line. All the actors
+        // share the same scene clock, which stops when a menu is open.
+        const speak=()=>{
+          beat=null;box.style.visibility='';speaker=who;
+          if(action==='laugh'&&now-laughter>2.35){laughter=now;fx('note',67);}
+        };
+        if(pause){
+          speaker='';box.style.visibility='hidden';beat={until:now+pause,speak};
+          if(action==='laugh'){laughter=now;fx('note',67);}
+        }
+        else speak();
+        next=()=>beat?beat.speak():line();
+        const b=act('Next',next);b.classList.add('six-next');
+      }
+      line();
+    }
+    function checkpoint(){if(walk)s.xy=walk.position();save();}
+    function advance(){
+      s.step++;fx('find');checkpoint();build();resume();
+    }
+    function build(){
+      const [x,y]=s.xy||area.spawn;
+      area.revision=s.step;near=null;
+      walk=FarmSixWalk.create({index:50,x,y,area,points,trigger,nearby(i){near=i;deck.update();},
+        cast:()=>['jason','jarrod','luna','mei']});
+    }
+    function resume(){
+      panel('walk',stations[s.step]);score.cue('archive');controls.dataset.goal=String(s.step);
+      deck.show({dir,press,step:walk.step,prompt:()=>near==null?'X  Map   Y  Friends':'A  '+stations[near]});
+    }
+    function map(){
+      panel('map',stations[s.step]);checkpoint();
+      text('p',['Check the splice in the tape.','Take the west bridge to Mei’s photo booth.',
+        'Follow the other cable east. The exchange still has a dial tone.',
+        'Go north from the exchange to the clock.','Cross the last bridge. Somebody’s waiting.'][s.step]);
+      const row=text('div','');row.className='six-row';
+      act('Back',resume,true,row);act('Party',people,false,row);act('Save & leave',leave,false,row);
+    }
+    function people(){
+      panel('friends',party.length+' together');text('h3','Side B · Everybody’s here');
+      const row=text('div','');row.className='six-row';
+      act('Back',resume,true,row);
+      for(const id of party){
+        const b=act(names[id],()=>{
+          panel('sleeve',names[id]);const card=text('canvas','');card.width=card.height=48;
+          portrait(card.getContext('2d'),id,0,0,now,{look:id==='brian'?'high':'plain'});
+          text('p',outside.note(id)||({brian:'If you’re going over there, swing by and get me.',stokes:'I already picked teams.',dante:'I’ve got the ball.',molly:'Can I have my pen back?',sarah:'Just a second.',mandi:'I left a space for you in the picture.',cindy:'I cut yours into triangles.',overton:'Who’s watching that goat?',deputy:'I am.'})[id]||'Here for the last song.');
+          act('Back',people);
+        },false,row);b.dataset.party=id;
+      }
+    }
+    function dir(x=dx,y=dy){
+      if(mode!=='walk')return;
+      dx=x;dy=y;
+      for(const k of keys.values()){
+        x+=Number(k==='right')-Number(k==='left');y+=Number(k==='down')-Number(k==='up');
+      }
+      walk.direction(x,y);
+    }
+    function press(id){
+      if(mode!=='walk')return;
+      if(id==='action')return near==null?map():walk.engage(near);
+      if(id==='cancel')return idle();
+      if(id==='telephone')return people();
+      map();
+    }
+    function input(key,source=key){
+      if(duet){if(key==='back')duet.back();return true;}
+      if(battle)return battle.input(key);
+      if(mode==='walk'){
+        if(key==='back')map();else if(key==='ok')press('action');else{keys.set(source,key);dir();}
+        return true;
+      }
+      if(key==='back'&&['sleeve','friends','map','quiz'].includes(mode)){resume();return true;}
+      if(key==='ok'&&next){next();return true;}
+      return false;
+    }
+    function trigger(i){
+      if(mode!=='walk')return;
+      checkpoint();panel('listen');
+      if(i<s.step){
+        if(i===1)return showPrint();
+        if(i===0)return people();
+        return say([[i===2?'ramya':'jarrod',i===2?'It’s '+day()+'. I wrote it down.':'It moved. Look at the second hand.']],resume);
+      }
+      if(i===0)return say([
+        ['jarrod','Here’s where the ninth track starts. Listen.'],
+        ['Tape · Jason','Hey, dude. I was just about to call you.'],
+        ['jarrod','You sent me that yesterday.'],
+        ['jason','No, I didn’t.'],
+        ['Tape · Jason','What’s a good day for you?'],
+        ['jarrod','Wednesday.'],
+        ['Tape · Jason','What’s a good day for you?'],
+        ['luna','He told you.'],
+        ['gpt','It’s only got Jason’s half of the conversation.'],
+        ['mei','That’s my camera on the other end of the wire. Maybe it got the other half.']
+      ],advance);
+      if(i===1)return say([
+        ['mei','I took this picture on Friday. Look at the space between you.'],
+        ['jason','That’s where Luna climbed in.'],
+        ['mei','She was there. That’s an empty chair.'],
+        ['luna','Can I pick where I sit?'],
+        ['mei','Yes, baby. Show me.']
+      ],showPrint);
+      if(i===2)return say([
+        ['ramya','It can make a recording ask you a question. It can’t know when somebody else is free.'],
+        ['jason','What if they’re busy?'],
+        ['jarrod','Then they’ll tell you that.'],
+        ['jason','I don’t know why that’s so goddamn hard for me to do.'],
+        ['jarrod','I know. Here. I’ll stay with you.']
+      ],connect);
+      if(i===3)return say([
+        ['gpt','The clock’s going again. It’s playing all the takes at once.'],
+        ['jarrod','One of those is us. The rest are clean copies.'],
+        ['jason','How do you tell?'],
+        ['jarrod','Remember the third mic?']
+      ],()=>quiz(0));
+      reveal();
+    }
+    function showPrint(){
+      outside.photo(image=>{
+        photo=image;
+        if(s.step!==1)return resume();
+        say([['luna','Right there.'],['mei','Okay. Now who’s going to sit next to you?'],
+          ['luna','Ask them.'],['jason','I think that phone over there works.']],advance);
+      },resume);
+    }
+    function connect(){
+      duet=FarmSixDuet.start({root,button,rehearsal,state:s,save:checkpoint,
+        done(){duet=null;say([['jason',day()+'.'],['jarrod','Did you get that off the tape?'],
+          ['jason','No. I had to wait for an answer.'],['luna','Look. The clock.']],advance);},
+        cancel(){duet=null;resume();},leave});
+    }
+    function quiz(k){
+      const [title,q,choices,right,answer]=clues[k];
+      panel('quiz',title+'   ·   '+(k+1)+' / 3');text('p',q);
+      choices.forEach((v,i)=>act(v,()=>{
+        if(i!==right){
+          fx('scratch');return say([['Tape · Jason','Maybe next time.'],['jarrod',['We had one mic left. I was sitting on it.','Check the little box on the poster.','We’d never even had a phone call.'][k]]],()=>quiz(k));
+        }
+        fx('note',[52,55,59][k]);say([['jason',answer]],()=>k<2?quiz(k+1):advance());
+      },false));
+    }
+    function reveal(){
+      score.cue('ben');
+      say([
+        ['The Nameless','Sorry. I thought you were done with these.'],
+        ['jarrod','You’ve been calling me in Jason’s voice.'],
+        ['The Nameless','He meant to call you. I made sure he did.'],
+        ['jason','And when he answered?'],
+        ['The Nameless','You were busy.'],
+        ['ramya','There’s a return address on every one of those calls.'],
+        ['clock','ben-giver@yahoo'],
+        ['jason','Ben Gvir?'],
+        ['ramya','That’s what I thought. Read the little slip under it.'],
+        ['clock','Ben Giver of Yahoo'],
+        ['yhwh','Ben’s short for Benjamin.'],
+        ['mei','And “giver”?'],
+        ['yhwh','From the verb “to give.” נתן.'],
+        ['ramya','NeTaN. Now say the last two parts together.'],
+        ['jason','Netan… yahu.','silence']
+      ],()=>{
+        panel('mask','Ben Giver of Yahoo');fx('warp');
+      },'hood');
+    }
+    function launch(){
+      panel('fight','Modernity');score.cue('wing');
+      battle=FarmSixFinal.start({...args,party,
+        win(){
+          battle=null;s.step=5;checkpoint();finish();
+        },
+        lose(){
+          battle=null;score.cue('lost');panel('retry','Side B');
+          text('p','Jarrod   ·   You came in early this time. Take it from the count.');
+          act('Count us in',launch);act('Save & leave',leave,false);
+        }});
+    }
+    function finish(){
+      say([
+        ['clock','DECEMBER 30, 2026   /   6:00 PM','silence'],
+        ['Jason · Incoming call','She just squeezed my hand twice.'],
+        ['jason','Mine too.'],
+        ['luna','Daddy. You can hang up now.'],
+        ['mei','Look at the picture.'],
+        ['jarrod','There she is. Right between us.','home',.55],
+        ['jason','I used to ride my bike over here and leave it in the yard.'],
+        ['jarrod','Right in the middle of the driveway.'],
+        ['jason','Yeah. I’d stay till your mom said I had to go home.'],
+        ['jarrod','She was trying to get the car out.'],
+        ['jason','You know what I miss?'],
+        ['jason','Going home in the middle of a game.'],
+        ['jarrod','How come?'],
+        ['jason','Because I knew I’d be back tomorrow. I didn’t even have to ask.'],
+        ['jason','I’d like to have that again.','',.45],
+        ['ramya','Well, Yahweh, you’re sort of in charge of these things. What do you think about all that?'],
+        ['yhwh','What?','',1.25],
+        ['ramya','What?'],
+        ['yhwh','I wasn’t listening. Can you say that again?','',.35],
+        ['ramya','Oh, Yahweh.','',.85,'laugh'],
+        ['jarrod','This is probably a stupid question. Are we still on for '+day()+'?'],
+        ['jason','Yeah.'],
+        ['jarrod','Okay.'],
+        ['jason','You don’t have to wait till then, you know.'],
+        ['jarrod','I wasn’t going to.'],
+        ['luna','Daddy. You have to write it on the sticker.'],
+        ['jason','What do I write?'],
+        ['luna','Where to bring you back.']
+      ],()=>{
+        panel('return',day()+' · Side B');
+        text('p','FOR MY DAD AND HIS FRIEND. PLEASE RETURN BY '+day().toUpperCase()+'.');
+        act('Put the sticker on',()=>{stop();done();});
+      },'home');
+    }
+    function stop(){closed=true;idle();duet?.stop();battle?.stop();deck.hide();delete controls.dataset.ending;delete controls.dataset.goal;}
+    function draw(d,t,playing){
+      if(closed)return;
+      const dt=Math.max(0,Math.min(.1,t-now));now=t;
+      if(beat&&playing&&now>=beat.until)beat.speak();
+      if(battle)return battle.draw(d,t,playing);
+      if(mode==='map')return walk.overview(d,t,s.step);
+      if(['hood','mask','title','home','return'].includes(mode)){
+        tableau(d,t);
+        if(mode==='mask'&&playing&&now-at>1.05){
+          panel('title','Modernity');score.cue('wing',true);
+          text('h3','BENJAMIN NETANYAHU');text('p','Modernity   ·   You’ll never have to miss anyone again.');
+          act('Hang up on him',launch);
+        }
+        return;
+      }
+      walk.draw(d,t,dt,playing&&mode==='walk',speaker);
+      if(playing&&mode==='walk'&&t-clock>2){clock=t;checkpoint();}
+    }
+    function tableau(d,t){
+      const {r,e,line}=FarmPlacesArt.kit(d.canvas);
+      const pad=(d.canvas.height-216)/2,left=d.canvas.sixLeft||0;
+      const home=mode==='home'||mode==='return';
+      d.save();d.imageSmoothingEnabled=false;
+      r(-left,-pad,d.canvas.width,d.canvas.height,ink);
+      if(home){
+        // Back in Wilmington. The frame holds the player's print.
+        r(-left,-pad,d.canvas.width,89+pad,'#322841');
+        for(let x=-left;x<352+left;x+=19)r(x,-pad,1,89+pad,'#3e2e47');
+        r(-left,86,d.canvas.width,8,bronze);r(-left,86,d.canvas.width,2,'#c68059');
+        r(-left,94,d.canvas.width,d.canvas.height/2+24,'#392c41');
+        for(let y=94;y<230+pad;y+=9)r(-left,y,d.canvas.width,1,'#4e3540');
+        for(const x of [24,262]){
+          r(x,17,66,61,bronze);r(x+3,20,60,55,honey);
+          r(x+5,22,56,51,'#263159');
+          for(let i=0;i<24;i++)r(x+6+i*17%54,24+floor((i*i*23+t*7)%43),1,2,white);
+          r(x+5,64,56,9,'#566790');
+          for(let j=0;j<6;j++){
+            const h=8+(j*17+x)%10;
+            r(x+5+j*9,73-h,9,h,ink);r(x+7+j*9,77-h,2,2,honey);
+          }
+          r(x+31,21,4,53,bronze);r(x+5,45,56,3,bronze);
+          r(x-4,76,74,4,'#bc7957');r(x-4,76,74,1,honey);
+        }
+        const lights=[mint,'#fa8b76',honey,'#8bbdff'];
+        for(let k=0;k<=Math.ceil(pad/60);k++){
+          for(let x=-left;x<352+left;x+=5){
+            const y=round(3-60*k-11*cos(x*PI/88));
+            line(x,y,x+5,round(3-60*k-11*cos((x+5)*PI/88)),ink);
+            if((x+left)%15)continue;
+            const lamp=lights[((x+left)/15+k)%4];
+            e(x,y+3,4,4,lamp+'30');r(x-1,y+2,3,4,lamp);r(x,y+2,1,2,white);
+          }
+        }
+        r(24,156,304,56,'#8e4c4e');r(26,158,300,52,'#c3805e');r(29,160,294,48,'#6c404d');
+        for(let i=0;i<24;i++)for(const k of [0,1]){
+          r(21+i*13,154+k*58,2,3,honey);e(38+i*12,164+k*39,2,1,'#b97059');
+        }
+        r(112,5,128,91,bronze);r(115,8,122,85,white);
+        if(photo?.width) d.drawImage(photo,120,12,112,74);
+        else{r(120,12,112,74,dusk);drawHero(d,'luna',176,65,t,{pose:'win'});}
+        party.forEach((id,i)=>{
+          const row=floor(i/11),x=21+31*(i%11)+row*12,y=146+row*49;
+          const age=t-laughter-((7*i)%11)*.029;
+          const laugh=age>=0&&age<2.35,hop=laugh?round(Math.abs(sin(age*12))*4*(1-age/2.35)):0;
+          drawHero(d,id,x,y-hop,t,{pose:laugh?'talk':speaker===id?'talk':'idle',face:'down',look:id==='brian'?'high':'plain'});
+          if(laugh&&sin(age*12)>.05){
+            // A pair of small, hand-drawn laughter ticks at each shoulder.
+            for(const side of [-1,1]){
+              const u=x+side*10,v=y-hop-24;
+              line(u,v,u+3*side,v-2,honey);line(u,v+3,u+4*side,v+3,white);
+            }
+          }
+        });
+      }else{
+        const age=t-at;
+        e(176,96,87,87,dusk);e(176,96,83,83,bronze);e(176,96,82,82,ink);
+        for(let j=0;j<60;j++){
+          const a=PI*j/30,dist=j%5?77:70;
+          line(176+cos(a)*dist,96+sin(a)*dist,176+cos(a)*80,96+sin(a)*80,j%5?dusk:honey,2);
+        }
+        const k=mode==='hood'?0:mode==='mask'?age:1;
+        for(let i=0;i<80;i++){
+          const a=i*1.3+k*1.8,v=(t*5+i*16)%70;
+          r(176+cos(a)*(v+100*k),96+sin(a)*(v+100*k),2,2,i%5?bronze:white);
+        }
+        if(k<1){
+          d.save();d.globalAlpha=1-k;d.translate(176,116+sin(t*2)*2);d.scale(2,2);
+          d.drawImage(FarmNameless.frame('down',0,'Male'),-12,-31);d.restore();
+        }else{
+          d.fillStyle=white;d.textAlign='center';d.font='22px "Ancestral Pixel",monospace';
+          d.fillText('BENJAMIN NETANYAHU',176,102,250);
+        }
+        for(const [i,id] of ['jarrod','jason','mei','ramya','luna','gpt','yhwh'].entries())
+          drawHero(d,id,50+i*42,189+round(sin(i*PI/6)*13),t,{face:'up',look:id==='yhwh'?'cloud':'plain'});
+      }
+      d.restore();
+    }
+    function sky(d,t){
+      const {r,e,line}=FarmPlacesArt.kit(d.canvas);
+      r(0,0,608,454,ink);
+      for(let i=0;i<175;i++){
+        const x=(i*239)%608,y=(i*163)%454;
+        r(x,y,1,1,sin(i+t*1.4)>.6?honey:'#494470');
+      }
+      for(let j=0;j<2;j++){
+        const cx=j?506:102;
+        for(const [radius,color] of [[117,'#21203e'],[112,ink],[102,'#242343'],[99,ink],[44,'#22233e']])e(cx,246,radius,radius,color);
+        for(let i=0;i<8;i++){
+          const a=i*PI/4+(j?-1:1)*t/30;
+          e(cx+77*cos(a),246+77*sin(a),13,13,'#242140');
+        }
+      }
+      for(const [x,y,w,h] of [...spans(),...platforms]){
+        r(x-3,y-3,w+6,h+11,'#261b34');r(x-2,y-2,w+4,h+4,copper);
+        r(x,y,w,h,'#5c3c4a');r(x+2,y+2,w-4,h-4,dusk);
+        for(let v=5;v<h-4;v+=10)for(let u=5;u<w-4;u+=20){
+          r(x+u,y+v,Math.min(18,w-u-4),Math.min(8,h-v-4),(u+v)%30?'#584057':'#523952');
+        }
+        for(let u=4;u<w;u+=14)r(x+u,y+h-1,3,2,honey);
+      }
+      d.save();d.font='11px "Ancestral Pixel",monospace';d.textAlign='center';
+      for(const [i,[x,y]] of coords.entries()){
+        if(i>s.step)continue;
+        const color=i===s.step?honey:mint;
+        if(i===4)d.drawImage(FarmNameless.frame('down',0,'Male'),x-12,y-36);
+        else if(i===3){
+          e(x,y-19,16,16,bronze);e(x,y-19,14,14,white);
+          line(x,y-19,x,y-30,ink,1);line(x,y-19,x+5,y-12,ink,2);
+        }else if(i===1){
+          r(x-22,y-33,44,29,white);r(x-20,y-31,40,25,ink);
+          if(photo?.width)d.drawImage(photo,x-20,y-31,40,25);
+          else{e(x,y-19,9,9,'#518195');e(x,y-19,6,6,ink);e(x+2,y-21,2,2,white);}
+        }else if(i===2){
+          r(x-10,y-34,20,31,'#872b40');r(x-8,y-32,16,14,ink);
+          for(let j=0;j<9;j++)r(x-5+4*(j%3),y-15+floor(j/3)*4,3,2,color);
+          r(x-6,y-28,12,3,mint);r(x-6,y-27,3,4,mint);r(x+3,y-27,3,4,mint);
+        }else{
+          r(x-19,y-28,38,23,ink);r(x-17,y-26,34,19,copper);
+          for(let u of [-8,8]){e(x+u,y-17,6,6,ink);e(x+u,y-17,3,3,white);}
+        }
+        r(x-40,y-51,80,14,ink);d.fillStyle=color;d.fillText(stations[i],x,y-41,76);
+        if(i===s.step)e(x,y+7+2*sin(t*3),3,2,honey);
+      }
+      d.restore();
+    }
+    build();
+    if(s.step===5)finish();
+    else if(s.step===4&&rehearsal&&!s.xy)reveal();
+    else if(!s.intro&&s.step===0){
+      score.cue('hall');say(intro,()=>{s.intro=true;checkpoint();resume();});
+    }else resume();
+    return {draw,input,idle,stop,tap(x,y){if(mode==='walk')walk.tap(x,y);else if(next)next();},
+      up(source){if(keys.delete(source))dir();}};
+  }
+  return {start};
 })();
 
 ;
 /* farm-six-college.js */
-/* Four independent calendars. Walking, conversations, club equipment and
-   the band all read the same current errand, including after a reload. */
+/* One tape deck, several calendars. Errands are saved independently so the
+   person we return to is still standing where we last left them. */
 'use strict';
 window.FarmSixCollege=(()=>{
   const campuses={
@@ -50342,72 +52807,153 @@ window.FarmSixCollege=(()=>{
       stops:['De La Guerra','Storke Tower','Library','Lagoon','West radio'],patrol:14},
     waterloo:{index:13,city:'Waterloo',school:'University of Waterloo',cue:'years',
       food:'Brubakers Food Court',location:'Student Life Centre, inside Ring Road by the creek.',
-      stops:['Student Life','Math & CS','Davis Centre','Creek','Ring Road'],patrol:19}
+      stops:['Student Life','Math & CS','Davis Centre','Creek','Ring Road'],patrol:19},
+    chapel:{index:14,city:'Chapel Hill',school:'UNC Chapel Hill',cue:'oak',
+      food:'Lenoir Dining Hall',location:'At the Pit, by the student union.',
+      stops:['Lenoir','Wilson Library','Student Union','Quad','The Pit'],patrol:18},
+    shanghai:{index:15,city:'Shanghai',school:'Unidentified college in Shanghai',cue:'bridge',
+      food:'Canteen',location:'By the canal, across the bridge.',
+      stops:['Canteen','Lecture hall','Cinema','East bridge','Canal radio'],patrol:19},
+    ilam:{index:16,city:'Christchurch',school:'University of Canterbury',cue:'years',
+      food:'Puaka–James Hight',location:'At the library, south of the Engineering Core.',
+      stops:['James Hight','Engineering','Rutherford','Footbridge','Ilam radio'],patrol:23},
+    unknown:{index:17,city:'College town',school:'Unidentified college',cue:'tape',
+      food:'Dining hall',location:'Across the lawn from the clinic.',
+      stops:['Dining hall','Clinic','Lab','West radio','South radio'],patrol:14}
   };
-  // Every route records one track. Year boundaries are the times the two
-  // musicians come back through town to pick up the next piece of tape.
-  const food={orders:[[1,'meal']],reply:'Kit   ·   Thanks. Got a pencil? The tape’s come loose.'};
+  const food=campus=>({campus,orders:[[1,'meal']],reply:'Kit   ·   Thanks. The tape kept slipping. I saved the last ten seconds. Listen.'});
+  // Start years use the story calendar. Kite's four years are explicitly
+  // 2023–27, and Luna's is a possible future, not an assigned college.
   const routes={
-    jason:{name:'Jason',start:2005,track:'Guitar',terms:[
-      {campus:'boone',...food},
-      {campus:'boone',ask:'Kit   ·   Hear the ducks? They’re in time. Get a little of that on tape.',
+    jason:{name:'Jason',start:2005,major:'Physics, math and philosophy',track:'Guitar',
+      arrival:'Jarrod? I only heard “one, two.” That’s Walker Hall. I’m in Boone. Where’s that ringing coming from?',terms:[
+      food('boone'),
+      {campus:'boone',ask:'Jason   ·   That’s Duck Pond. You can hear the ducks.\nKit   ·   Let’s get a clean take. Then plug it in at Garwood.',
         orders:[[4,'sample','Quack','Splash','112121'],[3,'mix',5]],
-        reply:'Jason   ·   That last one’s me stepping in the pond.'},
-      {campus:'boone',ask:'Sol   ·   There’s a guitar coming through the radio. Can you find out where it’s coming from?',
+        reply:'Jason   ·   That last splash was me. I dropped the mic.'},
+      {campus:'boone',ask:'Sol   ·   Under the splash. Hear that guitar? Tune the east radio and follow it to Walker.',
         orders:[[5,'mix',11],[2,'sample','Low','High','12212']],
-        reply:'Jason   ·   That’s my guitar. Jarrod’s playing it.'},
-      {campus:'boone',ask:'Kit   ·   He left you eight bars. Take the recorder to Walker. The dean’s got the key.',
+        reply:'Jason   ·   That’s my guitar. Jarrod’s the only guy who plays it like that.'},
+      {campus:'boone',ask:'Kit   ·   He left you eight bars. Get the key to the studio at Walker, then play your answer into the east radio.',
         orders:[[2,'guard',20],[5,'sample','E','G','1211221']],
-        reply:'Jason   ·   Leave the count-in. I want him to hear me.'}
+        reply:'Jason   ·   Leave the count-in. He’ll know it’s me.'}
     ]},
-    jarrod:{name:'Jarrod',start:2005,track:'Drums',terms:[
-      {campus:'river',...food},
-      {campus:'river',ask:'Sol   ·   That boat’s got a better kick drum than I do. Take the mic down to the river.',
+    jarrod:{name:'Jarrod',start:2005,major:'Music',track:'Drums',
+      arrival:'One, two… Jason? He said he’d come in on five. Hang on. Is that the pay phone?',terms:[
+      food('river'),
+      {campus:'river',ask:'Jarrod   ·   That thump’s a motorboat. Can I use it for the kick drum?\nSol   ·   Sure. Mic it, patch it through the pier and get the studio key.',
         orders:[[3,'sample','Horn','Wake','122121'],[5,'mix',7],[2,'guard',25]],
-        reply:'Jarrod   ·   You’ll give it to Jason? He’s up in Boone.'}
+        reply:'Jarrod   ·   Send this one up to Boone. Jason always comes in a beat early.'}
     ]},
-    mei:{name:'Mei',start:2013,track:'Bells',terms:[
-      {campus:'elac',...food},
-      {campus:'elac',ask:'Mei   ·   I’m transferring. Can I take the tape?\nKit   ·   Sure. Make a copy at the museum first.',
+    mei:{name:'Mei',full:'Mei Mei • 梅玫',start:2013,major:'Psychology',track:'Bells',
+      arrival:'This is my old campus. My cell’s dead. Maybe that pay phone still works.',terms:[
+      food('elac'),
+      {campus:'elac',ask:'Mei   ·   I’m transferring. Can I take the tape?\nKit   ·   Sure. Make a copy at the museum and check both channels. Bailey has the release form.',
         orders:[[2,'mix',13],[5,'sample','Left','Right','212211'],[3,'guard',24]],
-        reply:'Sol   ·   We’ll see you in Santa Barbara.'},
-      {campus:'ucsb',...food,reply:'Mei   ·   You drove all the way up here for toast?'},
-      {campus:'ucsb',ask:'Kit   ·   No. Listen to those bells. There’s a recording of them in the library.',
+        reply:'Kit   ·   Keep the original. We’ll see you in Santa Barbara.'},
+      {...food('ucsb'),reply:'Mei   ·   You drove all the way up here for toast?'},
+      {campus:'ucsb',ask:'Kit   ·   For those bells. Get a pass at the library. We can run the tower mic through the lagoon radio.',
         orders:[[3,'guard',13],[4,'mix',14],[2,'sample','Ding','Dong','1221122']],
-        reply:'Mei   ·   Play that with the guitar. Right there.'}
+        reply:'Mei   ·   Play the guitar underneath that. A little earlier. There.'}
     ]},
-    ramya:{name:'Ramya',start:2019,track:'Bass',terms:[
-      {campus:'waterloo',...food},
-      {campus:'waterloo',ask:'Ramya   ·   Something’s hissing on the tape.\nSol   ·   That’s a goose. Try the other side of the creek.',
+    ramya:{name:'Ramya',start:2019,major:'Computer science',track:'Bass',
+      arrival:'There’s snow in my shoes. I was inside. Hang on. Is that pay phone ringing?',terms:[
+      food('waterloo'),
+      {campus:'waterloo',ask:'Ramya   ·   Something’s hissing on the tape.\nSol   ·   That’s a goose. Record it at the creek. The lab can filter it out.',
         orders:[[4,'sample','Hiss','Honk','211221'],[2,'mix',6]],
-        reply:'Ramya   ·   It followed me.'},
-      {campus:'waterloo',ask:'Kit   ·   Someone’s playing the bass part on Ring Road. Can you get a clean signal?',
+        reply:'Ramya   ·   It followed me into the lab.'},
+      {campus:'waterloo',ask:'Kit   ·   Well, I can hear the bass now. Tune the Ring Road radio. There’s a recorder at Davis.',
         orders:[[5,'mix',9],[3,'sample','A','C','1121122']],
-        reply:'Ramya   ·   Wait. I know this song.'},
-      {campus:'waterloo',ask:'Ramya   ·   It’s missing the last two notes.\nKit   ·   The lab’s got a bass. Ask for the key at Davis.',
+        reply:'Ramya   ·   Wait. I know this song. It’s missing the last two notes.'},
+      {campus:'waterloo',ask:'Kit   ·   The lab’s got a bass. Ask for the key at Davis. You can play the ending yourself.',
         orders:[[3,'guard',19],[2,'mix',15],[5,'sample','D','E','2112121']],
         reply:'Ramya   ·   Try it now. From the top.'}
+    ]},
+    luna:{name:'Luna',start:2041,major:'Undeclared',track:'Spoons',school:'The End of Education',void:true},
+    gpt:{name:'GPT',major:'Computation',track:'Echo',school:'The End of Education',void:true},
+    yhwh:{name:'Yahweh',major:'Creation',track:'Rain',school:'The End of Education',void:true},
+    kite:{name:'Kite',full:'Yuzheng Sun (Kite) • 孙语筝',start:2023,age:20,major:'Civil engineering',track:'Steel',
+      arrival:'I was supposed to meet my group at the bridge. Did they leave me a message?',terms:[
+      food('ilam'),
+      {campus:'ilam',ask:'Kite   ·   I know that sound. Walk across the footbridge. Every step makes the railing sing.',
+        orders:[[4,'sample','Step','Ring','112212'],[2,'mix',11]],reply:'Kit   ·   It kept ringing after you stopped.'},
+      {campus:'ilam',ask:'Kite   ·   That’s resonance. Let’s check the frequency at Rutherford.',
+        orders:[[3,'guard',25],[5,'sample','A','E','2112211']],reply:'Sol   ·   I thought you were an engineer.'},
+      {campus:'ilam',ask:'Kite   ·   I am. I wanted to study theoretical physics. Nobody has to walk across a theoretical bridge.',
+        orders:[[2,'mix',7],[4,'sample','Soft','Loud','1221211']],reply:'Kite   ·   You can cross now. One at a time.'}
+    ]},
+    jing:{name:'Jing Lin',full:'Jing Lin • 林静',short:'Jing',start:2018,major:'Philosophy',track:'Bell',
+      arrival:'I know this bridge. I used to call home from the booth on the other side.',terms:[
+      food('shanghai'),
+      {campus:'shanghai',ask:'Jing   ·   The bell on the tape rings twice. The one on the bridge only rings once.',
+        orders:[[4,'sample','Bell','Pause','122212'],[3,'mix',3]],reply:'Kit   ·   Run the film backwards. Look at the water.'},
+      {campus:'shanghai',ask:'Jing   ·   That’s the reflection of a second bridge. We need to get into the projection booth.',
+        orders:[[3,'guard',13],[5,'mix',9]],reply:'Jing   ·   Or maybe it’s two different years.'},
+      {campus:'shanghai',ask:'Jing   ·   I’ll ring it once. If somebody rings back, keep the tape running.',
+        orders:[[2,'mix',5],[4,'sample','Here','There','121221']],reply:'Kit   ·   There. Someone heard you.'}
+    ]},
+    susie:{name:'Susie',full:'Susie Tillotson',start:1977,major:'Marine biology',track:'Tide',
+      arrival:'Chapel Hill. I haven’t been here in years. That phone used to take a dime.',terms:[
+      food('chapel'),
+      {campus:'chapel',ask:'Susie   ·   Is that the ocean? I left a reel of field recordings at Wilson.',
+        orders:[[2,'guard',14],[4,'sample','Surf','Gulls','112212']],reply:'Susie   ·   Those are my gulls. But that voice at the end…'},
+      {campus:'chapel',ask:'Kit   ·   Somebody recorded over the last few feet. Try the other side at the student union.',
+        orders:[[3,'mix',12],[5,'sample','Talk','Surf','112112']],reply:'Susie   ·   He’s calling me Mom. I don’t have a son yet.'},
+      {campus:'chapel',ask:'Susie   ·   If he can hear me, I’d better say something.',
+        orders:[[2,'mix',7],[5,'sample','Hi','Honey','121122']],reply:'Susie   ·   Don’t cut the laugh. He knows that laugh.'}
+    ]},
+    brian:{name:'Bryan Keller',short:'Bryan',start:2005,major:'Music',track:'Harmony',
+      arrival:'Jarrod left his sticks on the bench. He must still be here. I’ll try the phone.',terms:[
+      food('river'),
+      {campus:'river',ask:'Bryan   ·   That’s Jason and Jarrod. They used to leave a space right there for me.',
+        orders:[[2,'guard',20],[5,'mix',14],[4,'sample','E','G','1221212']],reply:'Bryan   ·   They still do.'}
+    ]},
+    judy:{name:'Judy',full:'Judy Staub',start:2006,major:'Medicine',track:'Pulse',
+      arrival:'I recognize the clinic. How come I can’t read the name on the gate? Maybe the operator knows.',terms:[
+      food('unknown'),
+      {campus:'unknown',ask:'Judy   ·   That’s a heartbeat. Can you patch the clinic monitor into the lab?',
+        orders:[[2,'mix',6],[3,'sample','Lub','Dub','121212']],reply:'Judy   ·   Huh. It sped up when I spoke.'},
+      {campus:'unknown',ask:'Kit   ·   Let’s try someone else’s voice. The clinic keeps a tape of the night shift.',
+        orders:[[2,'guard',19],[4,'mix',11]],reply:'Judy   ·   No change. Hand me the mic.'},
+      {campus:'unknown',ask:'Judy   ·   Hey. I’m right here. If you can hear me, tap twice.',
+        orders:[[3,'mix',15],[5,'sample','Tap','Rest','112112']],reply:'Judy   ·   Twice. Somebody’s awake.'}
+    ]},
+    mark:{name:'Mark',full:'Mark Tillotson',start:1975,major:'Psychology and medicine',track:'Piano',
+      arrival:'This was the road to the hospital. I remember calling home from that booth.',terms:[
+      food('unknown'),
+      {campus:'unknown',ask:'Mark   ·   That piano used to be in the waiting room. Has anybody tuned it?',
+        orders:[[2,'guard',20],[4,'sample','C','D','112112']],reply:'Mark   ·   Apparently not.'},
+      {campus:'unknown',ask:'Mark   ·   The lab has a tuning fork. Let’s see how far off we are.',
+        orders:[[3,'mix',8],[5,'sample','A','C','112221']],reply:'Kit   ·   Half a step. I can fix that on the tape.'},
+      {campus:'unknown',ask:'Mark   ·   Leave it. I used to play that piano every night. I want them to recognize it.',
+        orders:[[2,'mix',5],[4,'sample','C','E','122121']],reply:'Mark   ·   Let me hear that again.'}
     ]}
   };
-  const ids=Object.keys(routes);
+  for(const r of Object.values(routes))if(!r.void)r.school=campuses[r.terms[0].campus].school;
   const taps=[3,6,12,8]; // which of the four adjacent studio channels each switch flips
-  function start({controls,button,fx,score,state:s,save,fight,change,done,leave,deck,heading}){
+  function start(args){
+    const {controls,button,fx,score,state:s,save,fight,change,done,leave,deck,heading,real,sound,canYahweh}=args;
+    const {core,guests}=FarmSixCollegeGrid;
+    let other=null,band=null,grid=null,preview=null,waiting=false;
     let walk,area,active,book,route,term,campus,all,walkers,mode,closed=false;
-    let dx=0,dy=0,keys=new Map(),clock=0,quietUntil=0,bandUntil=0,saveAt=0,toast='',until=0;
+    let dx=0,dy=0,keys=new Map(),clock=0,quietUntil=0,saveAt=0,toast='',until=0;
     s.books??={};s.gone??=[];s.tracks??=[];
+    const canSwitch=()=>s.tracks.length>0||s.direct;
+    const gated=()=>!book.term&&!book.called&&!book.at&&(s.route==='jason'||s.route==='jarrod');
     const task=()=>term.orders[book.at-1];
     const goal=()=>task()?.[0]??0;
     const target=()=>all[goal()].name;
     const points=()=>all.filter(p=>p.i!==6||!book.cleared);
     const schoolYear=()=>s.year+'–'+String(s.year+1).slice(-2);
     function remember(){
-      book.xy=walk.position();saveAt=clock;save();
+      if(walk&&book&&!s.board)book.xy=walk.position();
+      saveAt=clock;save();
     }
     function idle(){
-      keys.clear();dx=dy=0;walk?.stop();
+      keys.clear();dx=dy=0;walk?.stop();other?.idle?.();
     }
     function reset(next){
-      mode=next;deck.hide();idle();controls.replaceChildren();controls.scrollTop=0;
+      mode=next;preview=null;deck.hide();idle();controls.replaceChildren();controls.scrollTop=0;
       controls.dataset.college=next;
     }
     function text(tag,copy){
@@ -50423,10 +52969,7 @@ window.FarmSixCollege=(()=>{
     function status(){
       heading(route.name+' · '+campus.city,s.year+'   ›   '+target());
     }
-    // Let the pickup finish even if the player reads the line quickly.
-    function campusMusic(){
-      if(clock>=bandUntil){bandUntil=0;score.cue(campus.cue);}
-    }
+    function campusMusic(){sound?.stop?.();score.cue(campus.cue);}
     function resume(){
       if(closed)return;
       reset('walk');status();
@@ -50435,8 +52978,8 @@ window.FarmSixCollege=(()=>{
       campusMusic();deck.show({dir,press,prompt,step:walk.step});
     }
     function description(){
-      if(!book.at)return 'Two guys are playing your song downtown.';
-      if(!task())return term.orders[0][1]==='meal'?'Bring lunch to Sol and Kit.':'Take the tape to Sol and Kit.';
+      if(!book.at)return !book.term?'Find the pay phone downtown.':'Check the tape at the pay phone.';
+      if(!task())return term.orders[0][1]==='meal'?'Leave the order at the pay phone.':'Play the tape at the pay phone.';
       const [i,k,n]=task();
       if(k==='meal')return campus.food+' · '+campus.location;
       if(k==='guard')return 'Get past the '+FarmSixBattle.name(n)+' at '+all[i].name+'.';
@@ -50445,23 +52988,23 @@ window.FarmSixCollege=(()=>{
     function menu(){
       reset('map');remember();status();
       text('p',description()+'  Blue is you. Gold is your stop. Red is staff.');
-      const buttons=row();action('Back',resume,buttons,true);action('Switch',choose,buttons);
+      const buttons=row();action('Back',resume,buttons,true);if(canSwitch())action('Switch',choose,buttons);
       action('Controls',()=>{
         reset('help');
-        text('p','Walk with the pad or tap the ground. A interacts. B stops. X shows the campus. Y switches people. Each keeps their own place and year.');
+        text('p','Walk with the pad or tap the ground. A interacts. B stops. X shows the campus. Y opens the band after your first recording. Each person keeps their place and year.');
         action('Back',resume,controls,true);
       },buttons);
-      action('Save & leave',()=>{remember();closed=true;leave();},buttons);
+      action('Save & leave',exit,buttons);
     }
     function prompt(){
       if(active!=null)return 'A  '+all[active].name;
-      return 'X  Map      Y  Switch';
+      return canSwitch()?'X  Map      Y  Switch':'X  Map';
     }
     function press(id){
       if(closed||mode!=='walk')return;
       if(id==='action'){
         if(active!==null)trigger(active);else flash(target()+'   ·   X  Map');
-      }else if(id==='telephone'||id==='zr')choose();
+      }else if(id==='telephone'||id==='zr'){if(canSwitch())choose();else flash('Finish your recording first.');}
       else if(id==='cancel')idle();
       else menu();
     }
@@ -50475,8 +53018,12 @@ window.FarmSixCollege=(()=>{
       walk.direction(x,y);
     }
     function input(key,source=key){
+      if(waiting)return true;
+      if(band)return key==='back';
+      if(grid)return grid.input(key);
+      if(other)return other.input(key,source);
       if(mode!=='walk'){
-        if(key==='back'&&['map','help','sample','mix','meal','duo','arrival','challenge'].includes(mode)){
+        if(key==='back'&&['map','help','sample','mix','meal','duo','arrival','challenge','phone'].includes(mode)){
           resume();return true;
         }
         return false;
@@ -50487,18 +53034,25 @@ window.FarmSixCollege=(()=>{
       return true;
     }
     function load(id){
+      grid=null;s.board=false;
       s.route=id;s.party=[id];route=routes[id];
       book=s.books[id]??={term:0,at:0};
-      s.year=route.start+book.term;s.age=18+book.term;term=route.terms[book.term];
+      if(route.void){
+        mode='void';walk=null;
+        other=FarmSixVoid.start({...args,route:id,book,finished:submit,
+          choose:canSwitch()?choose:null,recruit,leave:exit});
+        return;
+      }
+      s.year=route.start+book.term;s.age=(route.age||18)+book.term;term=route.terms[book.term];
       campus=campuses[term.campus];
       const base=FarmSixCollegeArt.build(term.campus,id);
-      area={...base,draw:(d,t)=>base.draw(d,t,mode==='duo',walkers)};
+      area={...base,draw:(d,t)=>base.draw(d,t,mode==='duo',walkers,gated())};
       const [bx]=base.points[0];
       walkers=[0,1].map(i=>{
         const left=i?bx+56:(term.campus==='river'?73:22),right=i?base.w-20:bx-42;
         return {key:term.campus+'.'+i,cart:i===0,x:i?right:left,y:area.h-(i?40:29),left,right,face:i?'left':'right'};
       }).filter(p=>!s.gone.includes(p.key));
-      all=['Sol & Kit',...campus.stops].map((name,i)=>({i,name,type:'talk'}));
+      all=['Pay phone',...campus.stops].map((name,i)=>({i,name,type:'talk'}));
       const encounter=campus.patrol;
       all.push({i:6,type:'enemy',encounter,name:FarmSixBattle.name(encounter),
         lane:{left:term.campus==='waterloo'?114:term.campus==='river'?73:35,
@@ -50509,61 +53063,81 @@ window.FarmSixCollege=(()=>{
         nearby(i){active=i;deck.update();}});
       status();remember();
     }
+    function stop(){
+      closed=true;idle();band?.stop();other?.stop?.();sound?.stop?.();
+    }
+    function exit(){
+      if(closed||waiting)return;
+      remember();stop();leave();
+    }
+    function play(id){
+      if(closed||waiting)return;
+      if(id==='nameless'){stop();done();return;}
+      if(guests.includes(id))s.guest=id;
+      load(id);
+      if(book.ready)return submit();
+      if(route.void)return;
+      if(book.intro)resume();else arrival();
+    }
     function choose(){
-      reset('choose');remember();
-      heading('The band',s.tracks.length+'/4 tracks');
-      text('p',s.tracks.length?'Who’s next?':'Who goes first?');
-      const picks=row();picks.style.display='grid';picks.style.gridTemplateColumns='repeat(2, minmax(0, 1fr))';
-      const lineup=[s.route,...ids.filter(id=>id!==s.route)].filter(id=>!s.tracks.includes(id));
-      for(const [i,id] of lineup.entries()){
-        const r=routes[id],n=s.books[id]?.term||0,c=campuses[r.terms[n].campus];
-        const pick=action(r.name+'  ·  '+(r.start+n)+'\n'+c.city,()=>{
-          if(id!==s.route)load(id);
-          if(book.intro)resume();else arrival();
-        },picks,!i);
-        pick.style.whiteSpace='pre-line';
-      }
+      if(closed||waiting||(!canSwitch()&&!s.board))return;
+      if(!s.board)remember();
+      other?.stop?.();other=null;walk=null;
+      reset('choose');s.board=true;save();
+      score.cue('distance');
+      grid=FarmSixCollegeGrid.create({...args,routes,select:play,leave:exit});
+      // Y is often a quick look at the other parts. Keep the unfinished
+      // part selected, including after an explicit save on this screen.
+      grid.page(false,s.tracks.includes(s.route)?null:s.route);
     }
     function arrival(){
       reset('arrival');book.intro=true;remember();campusMusic();
       heading(route.name+' · '+s.age,schoolYear()+'   /   Year '+(book.term+1));
-      text('h3',campus.school);
-      if(!book.term)text('p',({
-        jason:'I was just holding his hand. Where’d everybody go?',
-        jarrod:'Mom? I can taste my coffee again.',
-        ramya:'There’s snow in my shoes. I was inside.',
-        mei:'I know this place. I used to go here.'
-      })[s.route]);
-      else text('p',term.campus==='ucsb'&&book.term===2?'Transfer accepted. Two more years.':'Sol and Kit are back in town.');
-      const buttons=row();action('Downtown',resume,buttons,true);action('Switch',choose,buttons);
+      text('h3',campus.school);text('p',(route.full?route.full+'   ·   ':'')+route.major);
+      if(!book.term)text('p',route.arrival);
+      else text('p',term.campus==='ucsb'&&book.term===2?'Transfer accepted. There’s a message on the pay phone.':'A year later, there’s another tape in the booth.');
+      const buttons=row();action('Find the phone',resume,buttons,true);
+      if(canSwitch())action('Switch',choose,buttons);
+    }
+    function recruit(next){
+      deck.hide();controls.replaceChildren();controls.dataset.college='band';
+      band=FarmSixCollegeBand.start(args,route.name,route.void?route.school:campus.city,()=>{
+        band=null;
+        if(closed)return;
+        book.called=true;remember();next();
+      });
+    }
+    function ask(){
+      reset('duo');
+      heading('Pay phone',schoolYear());
+      if(term.orders[0][1]==='meal'){
+        text('p',book.term?'Kit   ·   We’re here. Can you bring us the usual?':'A note on the recorder reads, “While we fix your tape, could you pick up dinner?”');
+        text('p','Sol   ·   Four fried chickens and a Coke.');
+        text('p','Kit   ·   And white toast. Plain.');
+        action('Where?',()=>{
+          reset('duo');text('h3',campus.food);text('p',campus.location);
+          action('Go to the counter',advance,controls,true);
+        },controls,true);
+      }else{
+        for(const line of term.ask.split('\n'))text('p',line);
+        action('Take the recorder',advance,controls,true);
+      }
     }
     function visit(){
       reset('duo');remember();score.cue('silence');
-      if(clock>=bandUntil){fx('band');bandUntil=clock+3.2;}
-      heading(campus.city,schoolYear());
+      heading('Pay phone',schoolYear());
+      if(book.term)sound?.play?.();
       if(!book.at){
-        function ask(){
-          if(term.orders[0][1]==='meal'){
-            reset('duo');text('p','Sol   ·   Four fried chickens and a Coke.');
-            text('p','Kit   ·   And white toast. Plain.');
-            action('Where?',()=>{
-              reset('duo');text('h3',campus.food);text('p',campus.location);
-              action('Go get lunch',advance,controls,true);
-            },controls,true);
-          }else{
-            for(const line of term.ask.split('\n'))text('p',line);
-            action('Take the recorder',advance,controls,true);
-          }
-        }
-        if(!book.term){
-          text('p','Sol   ·   We’re getting the band back together.');
-          action('What does that mean?',()=>{
-            reset('duo');text('p','Kit   ·   You’ll understand in time.');
-            action('What do you need me to do?',ask,controls,true);
-          },controls,true);
+        if(!book.term&&!book.called){
+          reset('phone');
+          const car=gated();
+          text('p',car?'The phone’s behind a locked gate. Campus patrol only.':'The receiver’s off the hook. Somehow it’s still ringing.');
+          const buttons=row();
+          action(car?'Climb over':'Pick up',()=>recruit(ask),buttons,true);
+          action('Walk away',resume,buttons);
         }else ask();
       }else if(task()){
-        text('p',task()[1]==='meal'?'Sol   ·   Four fried chickens, a Coke and some plain white toast.':description());
+        text('p',task()[1]==='meal'?'The note says four fried chickens, a Coke and some plain white toast.':description());
         action('Back',resume,controls,true);
       }else{
         text('p',term.reply);
@@ -50576,13 +53150,27 @@ window.FarmSixCollege=(()=>{
         s.books[id]={term:book.term+1,at:0};
         load(id);arrival();return;
       }
-      if(!s.tracks.includes(id))s.tracks.push(id);
-      reset('graduation');remember();fx('find');score.cue('victory',true);
-      heading(route.name+' · '+(s.year+1),s.tracks.length+'/4 tracks');
-      text('h3',id==='jarrod'?'Associate’s degree':'Bachelor’s degree');
-      text('p',campus.school+'   ·   '+route.track+' recorded.');
-      if(s.tracks.length===4)action('Play it together',()=>{closed=true;done();},controls,true);
-      else action('Find the others',choose,controls,true);
+      submit();
+    }
+    function submit(){
+      if(waiting||closed)return;
+      const id=s.route;
+      waiting=true;book.ready=true;deck.hide();sound?.stop?.();remember();
+      function recorded(){
+        if(closed||!waiting)return;
+        waiting=false;delete book.ready;
+        if(!s.tracks.includes(id))s.tracks.push(id);
+        other?.stop?.();other=null;
+        reset('graduation');remember();fx('find');score.cue('victory',true);
+        heading(route.name+(s.year?' · '+(s.year+1):''),s.tracks.length+'/8 recordings');
+        text('h3',route.void?route.school:route.terms.length===2?'Associate’s degree':'Bachelor’s degree');
+        text('p',(route.void?route.name:campus.school)+'   ·   '+route.track+' recorded.');
+        action(FarmSixCollegeGrid.recordedAll(s)?'Listen to the tape':'Find the others',choose,controls,true);
+      }
+      if(real)real(id,recorded,()=>{
+        if(closed||!waiting)return;
+        waiting=false;exit();
+      });else recorded();
     }
     function advance(){
       book.at++;book.food=0;book.sample='';book.mix=0;
@@ -50622,10 +53210,11 @@ window.FarmSixCollege=(()=>{
     function sample(retry=false){
       reset('sample');
       const [,,a,b,pattern]=task(),tape=book.sample||'';
-      const instrument={jason:'jam-guitar',jarrod:'jam-kit',mei:'note',ramya:'jam-tom'}[s.route];
+      const instrument={jason:'jam-guitar',jarrod:'jam-kit',brian:'jam-guitar',ramya:'jam-tom'}[s.route]||'note';
       const pitch={A:45,C:48,D:50,E:52,G:55};
       score.cue('silence');
       const note=n=>n==='1'?a:b;
+      const playNote=n=>fx(instrument,pitch[note(n)]??(s.route==='jarrod'?Number(n)-1:n==='1'?64:69));
       heading(all[goal()].name,'Take '+(book.takes||1)+'  ·  '+tape.length+'/'+pattern.length);
       text('p',retry?'Missed one. Try the whole bar again.':'Play the bar back in order.');
       text('h3',[...pattern].map(note).join('  '));
@@ -50635,9 +53224,22 @@ window.FarmSixCollege=(()=>{
           book.takes=(book.takes||1)+1;book.sample='';fx('step');remember();sample(true);return;
         }
         book.sample=tape+n;
-        const key=pitch[note(n)]??(s.route==='jarrod'?Number(n)-1:n==='1'?64:69);
-        fx(instrument,key);
+        playNote(n);
         if(book.sample===pattern)advance();else{remember();sample();}
+      },buttons);
+      // Replay the phrase using the same notes, without spending a take or
+      // losing an unfinished answer. Entering a note cuts straight back in.
+      const listen=action('Listen',()=>{
+        if(preview){preview=null;listen.textContent='Listen';return;}
+        const start=clock;
+        let previous=-1;
+        listen.textContent='Cancel';
+        preview=()=>{
+          const i=Math.floor((clock-start)/.38);
+          if(i>=pattern.length){preview=null;listen.textContent='Listen';return null;}
+          if(i!==previous){previous=i;playNote(pattern[i]);}
+          return i;
+        };
       },buttons);
       action('Stop',resume,buttons);
     }
@@ -50662,7 +53264,17 @@ window.FarmSixCollege=(()=>{
       if(kind==='sample')sample();
       if(kind==='guard'){
         reset('challenge');remember();heading(all[i].name,schoolYear());
-        text('p',FarmSixBattle.name(n)+'   ·   You need a pass to use the studio.');
+        const reason=({
+          jason:'You need a pass before I can give you that key.',
+          ramya:'You can’t take the bass out of the lab without a pass.',
+          mei:book.term===1?'I can’t release the tape without a signature.':'You’ll need a pass to use the tower mic.',
+          jing:'The projection booth is for staff only.',
+          kite:'The lab’s closed for the day.',
+          susie:'You need permission to take a reel out of the library.',
+          judy:'I can’t let you take the night shift tapes.',
+          mark:'Visiting hours are over.'
+        })[s.route]||'You need a pass to use the studio.';
+        text('p',FarmSixBattle.name(n)+'   ·   '+reason);
         const buttons=row();
         action('Challenge',()=>battle(n),buttons,true);action('Leave',resume,buttons);
       }
@@ -50696,11 +53308,16 @@ window.FarmSixCollege=(()=>{
     function draw(d,t,play){
       if(closed)return;
       const dt=Math.min(.1,Math.max(0,t-clock));clock=t;
-      if(bandUntil&&(mode==='walk'||mode==='arrival'))campusMusic();
+      if(band)return band.draw(d,t,play&&!waiting);
+      if(grid)return grid.draw(d,t);
+      if(other)return other.draw(d,t,play&&!waiting);
+      if(mode==='graduation'){
+        FarmSixCollegeArt.sleeve(d,t,route.name,route.track,s.tracks.length,args.outside?.note?.(s.route));return;
+      }
       if(mode==='map'){walk.overview(d,t,goal());return;}
       if(mode==='meal'){FarmSixCollegeArt.counter(d,t,campus.food,book.food>0,book.food===2);return;}
       if(mode==='mix'||mode==='sample'){
-        FarmSixCollegeArt.recorder(d,t,mode,task(),book.mix,book.sample);return;
+        FarmSixCollegeArt.recorder(d,t,mode,task(),book.mix,book.sample,play?preview?.():null);return;
       }
       const live=play&&mode==='walk';
       walk.draw(d,t,dt,live);
@@ -50718,17 +53335,26 @@ window.FarmSixCollege=(()=>{
         d.fillText(toast,176,y+17,254);d.restore();
       }
     }
-    const initial=ids.includes(s.route)?s.route:ids.includes(s.lead)?s.lead:'jason';
-    load(initial);
-    if(s.tracks.includes(initial))finishYear();
-    else if(book.intro)resume();
-    else if(s.direct)arrival();
-    else choose();
-    return {draw,input,up:key=>{if(keys.delete(key))dir();},idle,
-      tap:(x,y)=>{if(mode==='walk')walk.tap(x,y);else if(mode==='map')resume();},
-      backdrop:(d,t)=>walk.backdrop(d,t),stop(){closed=true;idle();}};
+    function tap(x,y){
+      if(closed||waiting||band)return;
+      if(grid)return grid.tap(x,y);
+      if(other)return other.tap?.(x,y);
+      if(mode==='walk')walk.tap(x,y);else if(mode==='map')resume();
+    }
+    const valid=id=>core.includes(id)||guests.includes(id)&&id===s.guest;
+    const first=valid(s.route)?s.route:valid(s.lead)?s.lead:'jason';
+    if(s.board||s.tracks.includes(first)||first==='yhwh'&&canYahweh&&!canYahweh()){
+      s.board=true;choose();
+    }else play(first);
+    return {draw,input,up:key=>{if(other)other.up?.(key);else if(keys.delete(key))dir();},idle,tap,stop,
+      backdrop:(d,t)=>other?other.backdrop?.(d,t):walk?.backdrop(d,t)};
   }
-  return {start};
+  function recording(id,reunion){
+    const route=routes[id],campus=route.terms?.at(reunion?-1:0).campus;
+    return {campus,city:campuses[campus]?.city,year:route.start,name:route.short||route.name,
+      part:route.track,stop:route.void?3:campus==='elac'?1:2};
+  }
+  return {start,recording};
 })();
 
 ;
@@ -50736,53 +53362,65 @@ window.FarmSixCollege=(()=>{
 /* On the tape they can share a bar even though they can't share a year. */
 'use strict';
 window.FarmSixRecord=(()=>{
-  const ink='#10132b',paper='#fff1cd',gold='#fbc26b';
-  const rows=[
-    ['jarrod','river',2,'Wilmington',2005,'Drums','#fa8d68'],
-    ['jason','boone',2,'Boone',2005,'Guitar','#e5c76e'],
-    ['mei','elac',1,'East L.A.',2013,'Bells','#8eeac9'],
-    ['ramya','waterloo',2,'Waterloo',2019,'Bass','#b7b0ff']
-  ];
-  function create(reunion,riff,fx){
+  const ink='#10132b',paper='#fff1cd';
+  const colors=['#fa8d68','#e5c76e','#8eeac9','#b7b0ff','#ed8cbd','#8bddf4','#b3bfea','#ffcea0'];
+  function create(reunion,riff,fx,tracks=[]){
     const {floor,round,abs,min,max,sin}=Math;
-    const cut=rows.map(([id,campus,stop,city,start,part,hue],i)=>{
-      if(i===2&&reunion){campus='ucsb';city='Santa Barbara';stop=2;}
-      const year=reunion?start+(i===0?2:4):start;
-      const map=FarmSixCollegeArt.build(campus,id);
+    const ids=['jarrod','jason','mei','ramya'];
+    const guest=tracks.find(id=>FarmSixCollegeGrid.guests.includes(id));
+    if(!reunion)ids.push('luna','gpt','yhwh');
+    else if(guest)ids.push('luna','gpt','yhwh',guest);
+    const cut=ids.map((id,i)=>{
+      const {campus,stop,city,year,name,part}=FarmSixCollege.recording(id,reunion);
+      const map=campus?FarmSixCollegeArt.build(campus,id):FarmSixVoidArt.build(id,{term:3});
       const c=Object.assign(document.createElement('canvas'),{width:map.w,height:map.h});
       const d=c.getContext('2d');map.draw(d,0,null,[]);
-      return {id,c,point:map.points[stop],city,year,part,hue};
+      return {id,c,point:map.points[stop],city,year,name,part,hue:colors[i]};
     });
-    const bar=1.44,end=reunion?4*bar+1.2:3.7;
+    const beat=.18,full=ids.length===8,entry=full?beat*4:beat*8;
+    const end=reunion?(full?40:32)*beat+1.2:5.35;
     let note=0;
     function draw(d,t){
-      const {r,e,line}=FarmPlacesArt.kit(d.canvas);
+      const {r}=FarmPlacesArt.kit(d.canvas);
       d.save();d.imageSmoothingEnabled=false;
       const pad=(d.canvas.height-216)/2,side=d.canvas.sixLeft||0;
       const x0=-side,y0=-pad,w=d.canvas.width,h=d.canvas.height;
       r(x0,y0,w,h,ink);
-      const beat=.18;
-      if(reunion&&note<32&&t>=note*beat){
-        const k=note%8,chorus=floor(note/8);
+      // Jarrod counts in, Jason comes in on five. Each finished part joins
+      // on a new downbeat. The last answer depends on the guest's instrument.
+      if(reunion&&note<(full?40:32)&&t>=note*beat){
+        const k=note%8,voices=floor(note/(full?4:8))+1;
+        const pitch=riff[(k>>1)%riff.length];
         if(k%2===0||k===7)fx('jam-kit',k===0||k===4?0:1);
-        if(chorus>=1&&k%2===0)fx('jam-guitar',riff[(k>>1)%riff.length]);
-        if(chorus>=2&&(k===3||k===7))fx('note',riff[k===3?2%riff.length:0]+12);
-        if(chorus===3&&k%2===0)fx('jam-tom',riff[(k>>1)%riff.length]-7);
+        if(voices>=2&&k%2===0)fx('jam-guitar',pitch);
+        if(voices>=3&&(k===3||k===7))fx('note',riff[k===3?2%riff.length:0]+12);
+        if(voices>=4&&k%2===0)fx('jam-tom',pitch-7);
+        if(full){
+          if(voices>=5&&(k===1||k===5))fx('click');
+          if(voices>=6&&k===2)fx('note',riff[0]+7);
+          if(voices>=7&&k===0)fx('step');
+          if(voices>=8&&(k===0||k===4||k===6)){
+            const timbre=guest==='judy'?'jam-tom':guest==='brian'||guest==='kite'?'jam-guitar':'note';
+            fx(timbre,pitch+(guest==='jing'?19:7));
+          }
+        }
         note++;
       }
-      for(const [i,{id,c,point:[cx,cy],city,year,part,hue}] of cut.entries()){
-        const active=t>=(reunion?bar:.59)*i;
-        const x=x0+(i%2)*w/2+2,y=y0+floor(i/2)*h/2+2,bw=w/2-4,bh=h/2-4;
+      const columns=cut.length>4&&w>=h?4:2,rows=Math.ceil(cut.length/columns);
+      for(const [i,{id,c,point:[cx,cy],city,year,part,name,hue}] of cut.entries()){
+        const active=t>=(reunion?entry:.59)*i;
+        const x=x0+(i%columns)*w/columns+2,y=y0+floor(i/columns)*h/rows+2,
+          bw=w/columns-4,bh=h/rows-4;
         const mid=round(x+bw/2),foot=round(y+bh*.64);
         d.save();d.beginPath();d.rect(x,y,bw,bh);d.clip();
         const pulse=active?max(0,1-(t%.36)/.36):0;
         const scale=max(1,min(2,round(bh/149)));
-        const py=min(h/4,cy-36);
+        const py=min(bh/2,cy-36);
         const top=foot-round(py*.04)-cy*scale;
         d.drawImage(c,mid-cx*scale,top,c.width*scale,c.height*scale);
         r(x,y,bw,bh,active?'#16123141':'#14162cd7');
         if(active){
-          d.save();d.translate(mid,foot+5-round(pulse*2));d.scale(1.5,1.5);
+          d.save();d.translate(mid,foot+5-round(pulse*2));d.scale(bh<78?1:1.5,bh<78?1:1.5);
           FarmSixArt.draw(d,id,0,0,t,{pose:'idle'});d.restore();
           r(x,y,bw,2,hue);
           for(let j=0;j<5;j++){
@@ -50793,8 +53431,14 @@ window.FarmSixRecord=(()=>{
         r(x,y+bh-23,bw,23,'#0c132eee');
         d.font='17px "Ancestral Pixel",monospace';d.textAlign='center';
         d.fillStyle=active?paper:'#8a8c9c';
-        d.fillText(reunion?part:city+'   '+year,mid,y+bh-7,bw-10);
+        const line=reunion?(bw>=124?name+'   ·   '+part:part):city?city+'   '+year:name+'   ·   The Void';
+        d.fillText(line,mid,y+bh-7,bw-10);
         d.restore();
+      }
+      if(!reunion){
+        // Leave the eighth place open for the player to fill later.
+        d.fillStyle='#e5c76e';d.textAlign='center';d.font='24px "Ancestral Pixel",monospace';
+        d.fillText('?',x0+w-w/columns/2,y0+h-h/rows/2+6);
       }
       const fade=Math.max(0,Math.min(1,(t-end+.35)/.35));
       if(fade){d.globalAlpha=fade;r(x0,y0,w,h,ink);}
@@ -50831,8 +53475,14 @@ window.FarmSixWorld=(()=>{
   const memories={12:'court',13:'oak',30:'table',31:'bridge',33:'fountain',40:'steps',42:'years',43:'archive'};
   const bosses={2:'guardian',5:'principal',8:'dustbin',9:'lastcall',10:'final',11:'boss',53:'principal'};
   const arms=['Kitchen steel','Live wire','Silverware'];
-  function create({s,save,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,setCaption,opening}){
+  function create({s,save,rehearsal,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,setCaption,opening}){
     const {places,scenes}=FarmSixStory;
+    // A four-track reunion on an older cartridge was a valid ending. Keep
+    // the four recordings but don't skip the second half of the new board.
+    if(s.college?.completed&&!FarmSixCollegeGrid.recordedAll(s.college)){
+      s.college.completed=false;s.college.board=!!s.college.tracks?.length;
+      if(s.atNameless){s.atNameless=false;s.atCollege=true;}
+    }
     let walk,battle,jam,near=null,mode,clock=0,cinema=null,closed=false;
     let lights=0;
     const held=new Map();
@@ -50847,7 +53497,10 @@ window.FarmSixWorld=(()=>{
     const place=()=>places[s.map],memory=i=>10*s.map+i,has=i=>s.done.includes(memory(i));
     // Save identity comes from the encounter, not the order of the map icons.
     // Existing cartridges already identify the last battle as 10.
-    const homeLead=()=>['jason','mei','ramya','jarrod'].includes(FarmLife.role)?FarmLife.role:'jason';
+    const canYahweh=()=>window.FarmSixChurch?.canPlay()??FarmSpaceTime.allowed();
+    const homeLead=()=>window.FarmSixChurch?.active()&&canYahweh()?'yhwh':
+      ['jason','mei','ramya','jarrod','luna','gpt'].includes(FarmLife.role)?FarmLife.role:'jason';
+    const outside=window.FarmSixOutside?.create({root,button,fx,score,rehearsal,checkpoint:()=>checkpoint()});
     const cast=()=>s.street?[homeLead()]:s.atCollege?[s.college.route||s.college.lead]:Object.keys(names).filter(id=>{
       if(id==='mandi')return s.map===3&&!has(2)&&!s.wins.includes(11)&&(s.mandi||has(1));
       if(id==='judy')return s.map===3&&!s.split&&(s.judy||has(3)||has(2));
@@ -51007,7 +53660,8 @@ window.FarmSixWorld=(()=>{
     }
     function field(){
       if(closed)return;
-      // Keep an old four-track run playable even if the cartridge was saved mid-split.
+      // Four-track saves retain their tapes. Let players take the new path
+      // explicitly from the old end card. Never throw away a year in progress.
       if(s.ended)return credits();
       menu('field');header();setCaption();score.cue(themes[s.map]);controlsAPI.update?.();
     }
@@ -51057,6 +53711,7 @@ window.FarmSixWorld=(()=>{
       jam=FarmSixTakes.start({d,controls,button,fx,leave:resume,done:resume});
     }
     function pause(){
+      if(outside?.active())return outside.back();
       if(cancelLook){cancelLook();return true;}
       if(mode==='bag'){returnFromBag();return true;}
       if(jam){jam.input('back');return true;}
@@ -51129,11 +53784,12 @@ window.FarmSixWorld=(()=>{
       // A save in combat can request the rematch in start() itself.
       let pending;
       jam=game.start({d,controls,button,fx,score,state,deck,cast,heading,change:costume,save:checkpoint,riff:s.riff,
+        root,tracks:s.college?.tracks,canYahweh,drawHero:roomCast.draw,portrait:roomCast.portrait,sound:outside?.sound,real:outside?.real,outside,rehearsal,
         fight:(...args)=>{if(jam)engage(...args);else pending=args;},
         done(){
           state.completed=true;checkpoint();leaveRoom();menu('event');then();
         },
-        leave(){leaveRoom();checkpoint();if(s.atCollege)return leave();field();}});
+        leave(){leaveRoom();checkpoint();if(s.atCollege||s.atNameless)return leave();field();}});
       if(pending)engage(...pending);
     }
     function schoolDay(i){
@@ -51152,7 +53808,7 @@ window.FarmSixWorld=(()=>{
             'sarah I’ll give it to him. Dante’s looking for you. He’s on the court.'],finish);
         }
         choose('Write back','Wanna come over after school?',[
-          ['Yeah. I’ll bring the other controller.',()=>answer('pad')],['Yeah. Brian too?',()=>answer('brian')]]);
+          ['Yeah. I’ll bring the other controller.',()=>answer('pad')],['Yeah. Bryan too?',()=>answer('brian')]]);
       });
       if(i===2){
         const yard=()=>expedition('yard','Two-hand touch',FarmSixYard,()=>{
@@ -51163,7 +53819,7 @@ window.FarmSixWorld=(()=>{
         return say(scenes[12],()=>playActivity('hoops','Basketball',FarmSixHoops.start,()=>{
           s.hoop=true;checkpoint();
           say(['stokes That’s six. Two-hand touch?',
-            'jarrod Me, Jason and Brian.',
+            'jarrod Me, Jason and Bryan.',
             'stokes You can’t pick both of ’em.',
             '~450 brian He just did.'],yard);
         }));
@@ -51212,7 +53868,7 @@ window.FarmSixWorld=(()=>{
         fx('click');say(scenes.printed,()=>complete(i));
       });
       if(i===0)return choose('Lunch','Jarrod slides his tray over.',[
-        ['Make room for GPT',()=>say(['jarrod There’s Brian. Where’s he going with the camera?'],()=>complete(i))],
+        ['Make room for GPT',()=>say(['jarrod There’s Bryan. Where’s he going with the camera?'],()=>complete(i))],
         ['Offer GPT a sandwich',()=>say(['gpt I don’t eat.', 'jason It’s chicken.', '~450 gpt Yeah, I’ll take one.'],()=>complete(i))]]);
       complete(i);
     }
@@ -51298,7 +53954,8 @@ window.FarmSixWorld=(()=>{
       s.map=index;s.xy=null;s.seen=0;walk=null;near=null;save();fx('warp');enter();
     }
     function enter(){
-      // Keep an old four-track run playable even if the cartridge was saved mid-split.
+      // Four-track saves retain their tapes. Let players take the new path
+      // explicitly from the old end card. Never throw away a year in progress.
       if(s.ended)return credits();
       if(s.map===4&&s.wins.includes(10)&&!s.callPending)return travel(5);
       // Old saves may have just stepped through the gate before the next map loaded.
@@ -51311,6 +53968,7 @@ window.FarmSixWorld=(()=>{
         roomCast.dress(homeLead(),FarmLife.get('streetLook',{}));
         return fight(null,52,leave);
       }
+      if(s.atNameless)return nameless();
       if(s.atCollege)return college();
       if(s.joining)return s.split?separate():recruit();
       if(s.callPending)return friday();
@@ -51361,6 +54019,13 @@ window.FarmSixWorld=(()=>{
       setCaption();cinema=null;
       say(scenes.rewind,()=>montage('years',()=>{mark(9);travel(3);}));
     }
+    function nameless(){
+      s.atNameless=true;s.atCollege=false;checkpoint();
+      expedition('nameless','The Nameless',FarmSixNameless,()=>{
+        s.atNameless=false;s.ended=true;s.split=false;checkpoint();
+        score.cue('home');credits();
+      });
+    }
     function college(){
       s.atCollege=true;
       s.college??={lead:homeLead()};
@@ -51369,17 +54034,30 @@ window.FarmSixWorld=(()=>{
       expedition('college','College',FarmSixCollege,()=>{
         s.atCollege=false;
         for(const id of Object.keys(s.college.clothes||{}))roomCast.dress(id,null);
-        reel(true,()=>{
-          if(s.map<5){mark(9);return travel(4);}
-          s.ended=true;save();credits();
-        });
+        // Older saves that were split at the last bell still need to
+        // hear the first ending before the center of the tape can open.
+        if(s.map<5){mark(9);return travel(4);}
+        s.atNameless=true;checkpoint();reel(true,nameless);
       });
+    }
+    function firstDay(){
+      // The role is entirely local to the cartridge. Jarrod and GPT can
+      // lead a run without being assigned a household login.
+      const follow=lead=>{
+        s.atCollege=true;s.college={lead};mark(2);checkpoint();reel(false,college);
+      };
+      const current=homeLead(),who=id=>id==='yhwh'?'Yahweh':id==='mei'?'Mei Mei':names[id];
+      const others=()=>choose('First day','Whose part do you want to play first?',
+        [...FarmSixCollegeGrid.core.filter(id=>id!=='yhwh'||canYahweh())
+          .map(id=>[who(id),()=>follow(id)]),['Back',firstDay]]);
+      choose('College','Everyone gets a different first day. You’ll find the others when you finish yours.',[
+        ['Follow '+who(current),()=>follow(current)],['Follow someone else',others]]);
     }
     function reel(reunion,then){
       menu('record');setCaption();score.cue('silence');
-      heading(reunion?'Four-track':'College',reunion?'Play it together':'First days');
+      heading(reunion?'Eight tracks':'College',reunion?'Play it together':'First days');
       if(reunion)fx('click');else fx('warp');
-      const record=FarmSixRecord.create(reunion,s.riff?.length?s.riff:[52,55,59,57],fx);
+      const record=FarmSixRecord.create(reunion,s.riff?.length?s.riff:[52,55,59,57],fx,s.college?.tracks);
       const film=cinema={kind:'record',at:clock,record,end(){
         if(cinema!==film||mode!=='record')return;
         cinema=null;fx('click');then();
@@ -51554,9 +54232,11 @@ window.FarmSixWorld=(()=>{
       function finish(){
         score.cue('tape');
         say(scenes.splice,()=>{
-          cinema=null;mark(2);setCaption();
-          if(s.college?.completed){s.ended=true;save();return credits();}
-          s.atCollege=true;s.college??={lead:homeLead()};checkpoint();
+          cinema=null;setCaption();
+          if(!s.college)return firstDay();
+          mark(2);
+          if(s.college.completed)return reel(true,nameless);
+          s.atCollege=true;checkpoint();
           reel(false,college);
         });
       }
@@ -51568,12 +54248,17 @@ window.FarmSixWorld=(()=>{
         walk=FarmSixWalk.create({index:5,x,y,points,trigger,nearby,cast});
       }
       menu('ending');score.cue('credits');heading('Six Feet Apart','Christmas break  ·  2026');
-      choose('A good Wednesday',s.wins.length+' battles'+encounters()+'   ·   '+s.items.length+' keepsakes   ·   '+s.falls+' defeats.  The label on the cartridge is still wet.',[
-        ['Go home',leave],['Play a song with Jarrod',()=>playSong(credits)],['Record the whole song',()=>tape(credits)],['Read the label again',()=>say([...scenes[52],...scenes.nextWednesday],credits)],['Play again',()=>{
+      choose('A good '+(s.nameless?.duet?.day||'Wednesday'),s.wins.length+' battles'+encounters()+'   ·   '+s.items.length+' keepsakes   ·   '+s.falls+' defeats.  The label on the cartridge is still wet.',[
+        ...(!s.nameless?.completed?[[s.college?.tracks?.length>=8?'The Nameless':'Continue to the college board',()=>{
+          s.ended=false;s.atCollege=true;s.college??={lead:homeLead()};
+          s.college.board=!!s.college.tracks?.length;s.college.completed=false;college();
+        }]]:[]),
+        ['Go home',leave],['Play a song with Jarrod',()=>playSong(credits)],['Record the whole song',()=>tape(credits)],['Read the label again',()=>say([...scenes[52],...scenes.nextWednesday],credits)],['Erase the local print and notes',()=>choose('Clear this device’s tape sleeves?','The game save and music stay here.',[
+          ['Keep them',credits],['Erase notes and photo',()=>{outside.erase();credits();}]])],['Play again',()=>{
           choose('Rewind the cartridge?','Your reunion stays in the world. Start the adventure again from the first phone call?',[
             ['Keep this ending',credits],['Rewind',()=>{
               Object.assign(s,{phase:'start',map:0,xy:null,done:[],items:[],wins:[],wear:{},falls:0,ended:false,
-                hoop:false,trailer:null,mandi:false,judy:false,griseLunch:null,hoggardLunch:null,college:null,atCollege:false,split:false,joining:false,yard:null,garden:null,exchange:null,backstage:null,post:null,fights:0,skirmishes:0,signatures:[],notes:{},patrols:[],cloudLine:0,tutorial:false,reply:null,riff:null,stretched:false,revealed:false,seen:0});
+                atNameless:false,nameless:null,hoop:false,trailer:null,mandi:false,judy:false,griseLunch:null,hoggardLunch:null,college:null,atCollege:false,split:false,joining:false,yard:null,garden:null,exchange:null,backstage:null,post:null,fights:0,skirmishes:0,signatures:[],notes:{},patrols:[],cloudLine:0,tutorial:false,reply:null,riff:null,stretched:false,revealed:false,seen:0});
               save();opening();
             }]]);
         }]]);
@@ -51659,6 +54344,7 @@ window.FarmSixWorld=(()=>{
       }
     }
     function input(key,source=key){
+      if(outside?.active())return key==='back'?outside.back():true;
       if(cancelLook&&key==='back'){cancelLook();return true;}
       if(jam)return jam.input(key,source);
       if(battle)return battle.input(key);
@@ -51688,7 +54374,7 @@ window.FarmSixWorld=(()=>{
       // Tile rooms move once on pointerdown. AT clicks have no pointer.
       if(!tapped){puzzle.dir(x,y);puzzle?.dir(0,0);}
     }
-    function close(){closed=true;deck.hide();halt();jam?.stop();suspended?.stop();battle?.stop();}
+    function close(){closed=true;outside?.close();deck.hide();halt();jam?.stop();suspended?.stop();battle?.stop();}
     return {enter,draw,input,up,tap,halt,pause,close,prompt,steer,step,press,playScene:i=>trigger(i)};
   }
   return {create};
@@ -51706,7 +54392,7 @@ window.FarmSixQuest=(()=>{
   const take='sixOpeningCalls';
   const canStart=t=>season(t)&&(!read()||!FarmLife.get(take,false));
   const cast=['jason','ramya','mei','luna','jarrod','gpt','cindy','yhwh','cloud','brian','molly','stokes','dante','mandi','judy','sarah','overton','deputy'];
-  const names={monitor:'Campus officer',brian:'Brian Keller',sarah:'Sarah',stokes:'Stokes',dante:'Dante',mandi:'Mandi',judy:'Judy',molly:'Molly',overton:'Officer Overton',deputy:'Officer What’s-Her-Face',
+  const names={susie:'Susie',mark:'Mark',kite:'Yuzheng',jing:'Jing Lin',monitor:'Campus officer',brian:'Bryan Keller',sarah:'Sarah',stokes:'Stokes',dante:'Dante',mandi:'Mandi',judy:'Judy',molly:'Molly',overton:'Officer Overton',deputy:'Officer What’s-Her-Face',
     caller:'Jason   ·   Incoming call',jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',
     yhwh:'YHWH',cloud:'The black cloud',cindy:'Mrs. Drobot',clock:'Wilmington',je:'JE',girlfriend:'Jarrod’s girlfriend',modernity:'Modernity',academia:'Academia',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
   // Count only required stops, excluding keepsakes and chance encounters.
@@ -51717,9 +54403,9 @@ window.FarmSixQuest=(()=>{
     const intro=({start:0,phone:1,team:2,mall:2,adventure:3})[state.phase]||0;
     const cleared=stops.filter(id=>state.done?.includes(id)).length;
     const finished=state.college?.tracks||[],books=state.college?.books||{};
-    const college=['jason','jarrod','mei','ramya'].reduce((sum,id)=>
-      sum+(finished.includes(id)?id==='jarrod'?2:4:books[id]?.term||0),0);
-    return Math.min(99,Math.round((intro+cleared+college)*100/(3+stops.length+14)));
+    const college=Object.entries(books).reduce((sum,[id,book])=>sum+
+      (finished.includes(id)?0:Math.min(3,Math.floor((book.term||0)*(id==='jarrod'||id==='brian'?2:1)))),4*finished.length);
+    return Math.min(99,Math.round((intro+cleared+college+(state.nameless?.step||0))*100/(3+stops.length+32+6)));
   }
   // Each preview runs on a disposable copy of the story.
   const chapters=[
@@ -51730,7 +54416,8 @@ window.FarmSixQuest=(()=>{
     ['Bosses',[['officer','Campus Officer'],['principal','Vice Principal'],['trainer','Miss Trainer'],
       ['registrar','Registrar'],['storm','The black cloud'],['lastcall','Last Call'],['final','Modernity']]],
     ['College',[['college','The split'],['boone','Jason · Boone'],['cfcc','Jarrod · Cape Fear'],
-      ['waterloo','Ramya · Waterloo'],['elac','Mei · East LA']]]
+      ['waterloo','Ramya · Waterloo'],['elac','Mei · East LA'],['void','Luna · The Beweis Bar'],['echo','GPT · The Void'],['rain','Yahweh · The Void'],
+      ['board','College board'],['guest','Choose the eighth'],['center','Full board'],['nameless','The Nameless'],['wing','Ben Giver of Yahoo'],['encore','One more game']]]
   ];
   let active;
   const pinKey='sixFeetApartManual',pin=()=>FarmLife.get(pinKey,null);
@@ -51791,6 +54478,7 @@ window.FarmSixQuest=(()=>{
           telephone:'Y · Beans',start:'Start · Options',select:'Select · Controls',zl:'ZL · Recover bean',zr:'ZR · Map'};
         if(root.dataset.six==='post')return {action:'A · Swap years',cancel:'B · Cancel',homes:'X · Map',
           telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Controls',zl:'ZL · Undo',zr:'ZR · Redo'};
+        if(root.dataset.six==='nameless')return {action:'A · Interact',cancel:'B · Stop',homes:'X · Map',telephone:'Y · Party',start:'Start · Menu',select:'Select · Controls'};
         if(root.dataset.six==='college')return {action:'A · Interact',cancel:'B · Stop',homes:'X · Map',telephone:'Y · Switch',start:'Start · Menu',select:'Select · Controls'};
         if(root.hasAttribute('data-deck'))return {action:'A · '+a,cancel:'B · Undo or back',homes:'X · Options',
           telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Options'};
@@ -51861,6 +54549,11 @@ window.FarmSixQuest=(()=>{
       return true;
     }};
     function key(e){
+      if(root.querySelector('[data-outside]')){
+        if(e.key==='Escape'){e.stopPropagation();e.preventDefault();field?.input('back');}
+        return;
+      }
+      if(['INPUT','TEXTAREA'].includes(e.target.tagName))return;
       if(inspection){
         if(e.key==='Escape'){e.stopPropagation();e.preventDefault();dismissPortrait();}
         return;
@@ -52152,7 +54845,7 @@ window.FarmSixQuest=(()=>{
     function launch(){
       s.phase='adventure';if(!s.map)s.map=1;save();
       call=false;costume=false;caption='';
-      field=FarmSixWorld.create({s,save,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,
+      field=FarmSixWorld.create({s,save,rehearsal,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,
         setCaption(title=''){caption=title;},opening:intro});
       field.enter();
     }
@@ -52259,7 +54952,7 @@ window.FarmSixQuest=(()=>{
       if(replay==='shop')return mall();
       if(replay==='portal'){family=true;return portal();}
       const gate={officer:'school',principal:'concert',registrar:'high',lastcall:'hall'}[replay];
-      const route=({college:FarmLife.role||'jason',boone:'jason',elac:'mei',cfcc:'jarrod',waterloo:'ramya'})[replay];
+      const route=({college:FarmLife.role||'jason',void:'luna',echo:'gpt',rain:'yhwh',board:'jason',center:'jason',guest:'jason',boone:'jason',elac:'mei',cfcc:'jarrod',waterloo:'ramya'})[replay];
       const chapter=route?'storm':gate||replay;
       if(replay==='street'){
         Object.assign(s,{map:3,seen:3,street:true,done:[],wins:[]});
@@ -52283,8 +54976,16 @@ window.FarmSixQuest=(()=>{
         s.xy=[404,151];
       }
       if(route){
-        s.wins.push(11);s.done.push(46);s.split=true;
-        s.atCollege=true;s.college={direct:replay!=='college',lead:['jason','mei','jarrod','ramya'].includes(route)?route:'jason'};
+        s.map=5;s.seen=5;s.wins.push(11,9,10);s.done.push(46,39,40,41,42,44,45,50,51,52);s.split=false;
+        const seven=['jason','mei','jarrod','ramya','luna','gpt','yhwh'];
+        s.atCollege=true;s.college={direct:replay!=='college',lead:seven.includes(route)?route:'jason'};
+        if(['board','guest','center'].includes(replay)){
+          s.college.board=true;s.college.tracks=replay==='board'?['jason']:seven;
+          if(replay==='center'){s.college.tracks.push('judy');s.college.guest='judy';}
+        }
+      }
+      if(['wing','nameless','encore'].includes(replay)){
+        Object.assign(s,{map:5,seen:5,done:[...stops],atNameless:true,reunion:true,nameless:{step:replay==='encore'?5:replay==='wing'?4:0},college:{completed:true,guest:'judy',tracks:['jason','ramya','mei','luna','gpt','yhwh','jarrod','judy']}});
       }
       if(replay==='post')s.garden={completed:true};
       if(replay==='garden'||replay==='post'){
@@ -53852,7 +56553,7 @@ window.FarmJarrod=(()=>{
   }
   function meet(p,t=FarmDay.time()){
     const isJarrod=p.id==='past:neighbor-jarrod';
-    if(isJarrod&&['jason','ramya','mei','jarrod'].includes(FarmLife.role)){FarmSixQuest.open();return true;}
+    if(isJarrod&&(['jason','ramya','mei','jarrod','luna','gpt'].includes(FarmLife.role)||window.FarmSixChurch?.active())){FarmSixQuest.open();return true;}
     const holiday=christmas2026(t),gig=!holiday&&FarmWilmingtonMusic.showtime(t);
     if(gig?.live&&!isJarrod)return FarmPage.scene(p.name,'“He’s playing guitar on '+gig.name+' until ten. You can still catch them.”',[end]);
     const line=holiday&&!isJarrod?'He’s upstairs. I took him a cup of tea an hour ago. Bet it’s still there.':FarmPage.turn(p.id,isJarrod?[
@@ -67526,7 +70227,7 @@ window.FarmJingArt=(()=>{
 
 ;
 /* farm-jing.js */
-/* 静林. All scenes are original fiction. Nothing here creates a contact,
+/* 林静. All scenes are original fiction. Nothing here creates a contact,
    sends messages or runs commands on the device. */
 'use strict';
 window.FarmJing=(()=>{
@@ -67647,7 +70348,7 @@ window.FarmJing=(()=>{
       seats.push({x:68,y:147,face:'right',fixed:true},{x:263,y:147,face:'left',fixed:true});
     }
     const c=Object.assign(document.createElement('canvas'),{width:w,height:h});
-    return {name:street?'Pear Tree Court':apartment?'静林 · Upstairs':'The reading room',w,h,targets,blocks,seats,
+    return {name:street?'Pear Tree Court':apartment?'林静 · Upstairs':'The reading room',w,h,targets,blocks,seats,
       spots:{},bounds:{x:11,y:street?118:103,w:w-22,h:street?128:143},spawn:targets[0].arrival,
       paint:art.paint(c,id,t,pos,married())};
   }
@@ -67665,7 +70366,7 @@ window.FarmJing=(()=>{
       (aside?fine(aside):''),choices,'jing');
   }
   function say(lines,choices,aside=''){
-    const title='Jing Lin · 静林';
+    const title='Jing Lin · 林静';
     const profile=avatar(person(),'life-portrait');
     const [first,...rest]=Array.isArray(lines)?lines:[lines];
     const root=show(title,'<div class="life-speaker">'+profile+'<div>'+text(first)+'</div></div>'+
@@ -67704,8 +70405,8 @@ window.FarmJing=(()=>{
   function who(){
     const known=saved().name;
     keep({name:true});
-    event('jing-name','Jing Lin · 静林 · Quiet Forest. Two trees make a forest.');
-    say([known?'“It’s still a very small forest.”':'“Jing Lin. 静林. Quiet Forest.”',
+    event('jing-name','Jing Lin · 林静 · Quiet Forest. Two trees make a forest.');
+    say([known?'“It’s still a very small forest.”':'“Jing Lin. 林静. Quiet Forest.”',
       'On the back of a receipt she writes 木. Then she draws another tree beside it. 林.',
       '“Two is enough.”'],[
       ['Where did you grow up?',fujian,'home'],['The bell on your bag',bell,'bell'],['What are you studying?',major,'major'],['Talk a little longer',talk,'talk'],leave]);
@@ -67803,7 +70504,7 @@ window.FarmJing=(()=>{
     const sound=FarmScore.inspect().enabled;
     const root=show('The Blue Hour in Room 2','<span data-score="blueGlass"></span>'+
       canvas(160,90,'A rose-pink silhouette dissolves into flecks on a bright blue field. A cat crosses the last frames.')+
-      fine('A little film by 静林 · '+(sound?'Piano, flute and bells':'The sound is off'))+
+      fine('A little film by 林静 · '+(sound?'Piano, flute and bells':'The sound is off'))+
       (saved().paws?text('There’s a little orange hair stuck under the glass. It stays put as the picture moves.'):''),[
       !sound&&['Listen · turn on music',()=>{FarmScore.listenHere();tv();},'listen'],
       ['Hold this frame',()=>freeze(),'pause'],
@@ -67841,7 +70542,7 @@ window.FarmJing=(()=>{
       doctor:'zzzzzzzzzzzzzzzzzzzzzzzzzz\n\nHe wrote this himself.\nI added the line break.  — J',
       window:'Cut 14 · bedroom facing west\nCut 15 · bedroom facing east\n\nBoth prints on the same reel.\nRun “play blue”.',
       thesis:'Is a bell still ringing if the only thing moving is a second bell?\n\nField work · Pear Tree Court.\nTry “ring”.',
-      forest:'木  +  木  →  林\n静林\n\nPlease leave the rubber band on the lid. It holds the two sides of the hinge together.',
+      forest:'木  +  木  →  林\n林静\n\nPlease leave the rubber band on the lid. It holds the two sides of the hinge together.',
       ...(married()?{eli:'The keyboard has lost its E.\nA piece of paper reads\n“borrow mine”\n\nHis keyboard is missing its E.'}:{})
     };
     function run(raw){
@@ -67983,7 +70684,7 @@ window.FarmJing=(()=>{
       old&&old.day<today()&&q.echo],[
       ...q.answers.map(([label,reply],j)=>[label,()=>{
         const answers={...saved().answers,[i]:{day:today(),answer:j}};
-        keep({answers});card('In violet ink',[reply,'— 静林'],[
+        keep({answers});card('In violet ink',[reply,'— 林静'],[
           ['Another page',seminar,'next'],['Look for the book',library,'library'],exit]);
       },'answer'+j]),['Back to the table',seminar,'back'],exit]);
   }
@@ -68066,7 +70767,7 @@ window.FarmJing=(()=>{
   }
   function notices(){
     card('Pear Tree Court',[
-      '2F · 静林 · Jing Lin'+(married()?' & Eli':' · Doctor'),
+      '2F · 林静 · Jing Lin'+(married()?' & Eli':' · Doctor'),
       'Main Street at noon on weekdays. Reading room every day from 4:30 to 6:30. Sometimes out under the pear tree after nine.',
       'If you need to borrow a screwdriver, knock twice.'
     ],[['Visit the reading room',club,'room'],['Next afternoon meeting',()=>later(1000,club),'meet'],
@@ -68079,7 +70780,7 @@ window.FarmJing=(()=>{
     const place=tag==='fujian-home'?'Fujian':tag==='shanghai-bund'?'Shanghai':'Yunnan';
     const aside=place+' · '+(y===0?'A baby':y===1?'One year old':y+' years old');
     function page(words,choices=[]){
-      const root=show('Jing Lin · 静林','<div class="life-speaker">'+avatar(p,'life-portrait')+
+      const root=show('Jing Lin · 林静','<div class="life-speaker">'+avatar(p,'life-portrait')+
         '<div>'+text(words)+'</div></div>'+fine(aside),[...choices,leave],'jing');
       FarmScore.murmur?.();
       return root;
@@ -69394,7 +72095,7 @@ window.FarmCampus=(()=>{
   function studyGroup(){
     write({jingQuestion:true});
     show('The study group',text('Mika says, “The whole hour I thought Jing was trying to get that old ThinkPad to work. Then I heard that little jingle and she was standing by the board.”')+
-      '<article class="cpus-sheet">'+fine('Jing Lin · 静林 · philosophy')+
+      '<article class="cpus-sheet">'+fine('Jing Lin · 林静 · philosophy')+
       text('Which of the crabs could have chosen either shell?')+
       '<aside>In pencil, at the bottom of the page, a very small Doctor.</aside></article>'+
       text('“We had an answer ready for everything except that.”'),[
@@ -136806,7 +139507,7 @@ window.FarmPawTea=(()=>{
     page('What was there',text('At the next meeting Jing asks the question she asked you at the start.')+text(endings[matter])+
       read('jing','There’s a girl at the back with her hand up. If you’ll excuse me, I’ve been waiting a week to find out what she wants.')+
       text('Halfway up the aisle she stops, goes back to the table and picks up a chair. She takes it all the way to the back of the room.')+
-      label('A film by 静林','With Doctor')+
+      label('A film by 林静','With Doctor')+
       fine('At the end of the programme somebody’s pencilled in your name.'),[
         ['Later in life',()=>later(),'later'],['Watch a print',archive,'prints'],
         ['Back to the book',()=>open('radical'),'book'],H.room
@@ -146220,7 +148921,7 @@ window.FarmRollCall=(()=>{
       ['All 40','Out','★ Saved','Recent'].map((s,i)=>key('rolltab',i,s)).join('')+'</div>'+
       '<input type="search" aria-label="Look up a neighbor" placeholder="Find a name or place" autocomplete="off">'+
       '<div class="roll-cards"></div></div>',[
-        group('Jing Lin and Mark',[['Jing Lin · 静林','quiet-forest','jing','Quiet Forest'],['Mark · The hospital','on-call','mark']]),
+        group('Jing Lin and Mark',[['Jing Lin · 林静','quiet-forest','jing','Quiet Forest'],['Mark · The hospital','on-call','mark']]),
         FarmAlong.entry(),group('Leave the board',[people,present])
       ],'rollcall');
     const one=s=>root.querySelector(s),list=one('.roll-cards'),range=one('[type=range]'),search=one('[type=search]');
@@ -153034,6 +155735,174 @@ window.FarmDeskCopies=(()=>{
 })();
 
 ;
+/* farm-six-church.js */
+/* One free volume per church, on the current player's world shelf. The
+   cartridge can read the shelf, but jumping between chapters never edits it. */
+'use strict';
+window.FarmSixChurch=(()=>{
+  // Titles in the author's order (the-book-of-we.org, "The series").
+  // The last two similar-sounding titles are deliberately different.
+  const titles=['Genesis','Exodus','Leviticus','Numbers','Deuteronomy',
+    'Joshua','Judges','Samuel','Kings','Dudetheyreontome'];
+  const editions=[
+    ['austin','waterloo','hyderabad'],['edmonton','beijing'],['santabarbara','shanghai'],
+    ['escondido','sandiego'],['boone','changchun'],['charlotte','paris'],
+    ['wilmington','yunnan'],['losangeles','london','fujian'],['seattle','newyork']
+  ];
+  const key='weVolumes';
+  const town=city=>FarmTowns.all.find(t=>t.id===city)?.name;
+  const last=titles.length-1;
+  function copies(){
+    const saved=FarmLife.get(key),valid=[];
+    if(Array.isArray(saved))for(const item of saved){
+      if(!item||!FarmWeDoors.door(item.city)||!titles.includes(item.title))continue;
+      if(valid.some(v=>v.city===item.city||v.title===item.title))continue;
+      if(item.title===titles[last]&&valid.length!==last)continue;
+      valid.push(item);
+    }
+    return valid;
+  }
+  const tally=()=>copies().length;
+  // A purchased travel pass and a public demo walk are not developer seats.
+  // The alternative player is local art only. No change of identity or role.
+  const admin=()=>!FarmLife.visiting&&!FarmNameless.active&&(
+    FarmLife.household&&FarmFamilyKeys.authorized()||FarmAccess.status()==='developer'&&FarmAccess.allowed());
+  const canPlay=()=>!!admin()||tally()===titles.length;
+  const active=()=>FarmLife.get('weCloud')===true&&canPlay();
+  function switchPlayer(){
+    if(!canPlay())return;
+    const enabled=!active();
+    if(!FarmLife.merge({weCloud:enabled}))return;
+    closeModal();toast(enabled?'Playing as Yahweh':'Back in your own shoes');
+  }
+  function offer(city,list){
+    if(!FarmWeDoors.door(city)||list.length>last||list.some(v=>v.city===city))return;
+    if(list.length===last)return titles[last];
+    // If another branch already handed out this edition, look in the
+    // cupboard. Any ten distinct churches can finish a collection.
+    const start=Math.max(0,editions.findIndex(group=>group.includes(city)));
+    for(let i=0;i<last;i++){
+      const title=titles[(start+i)%last];
+      if(!list.some(v=>v.title===title))return title;
+    }
+  }
+  const done=['Step away',()=>closeModal(),'done'];
+  const view=['My books',()=>open(),'shelf'];
+  const change=()=>[active()?'Play as myself':'Play as Yahweh',switchPlayer,'cloud'];
+  function bookcase(copies){
+    const {show,text,fine,canvas,animate}=FarmPage;
+    const count=copies.length;
+    const list=titles.map((title,i)=>{
+      const copy=copies.find(c=>c.title===title);
+      return '<li>'+(copy?'<b>'+title+'</b> · '+esc(town(copy.city)):i===last&&count<last?'…':title)+'</li>';
+    });
+    const hint=count===titles.length?'You found all ten.':count===last?'One more church. Pick a city you haven’t collected a book in.':
+      count?'One free book per city. Look for the little brass mark over a door.':'Start at the Church of We in Austin.';
+    const all=[canPlay()&&change()];
+    for(const title of ['Genesis','Samuel'])if(copies.some(v=>v.title===title))
+      all.push(['Read '+title,()=>FarmWeBooks.open(title.toLowerCase()),'read-'+title.toLowerCase()]);
+    const root=show('We the Nameless',fine(count+' / 10 books')+canvas(155,44,'Your collection')+
+      text(hint)+'<ol>'+list.join('')+'</ol>',[...all,done]);
+    animate(root,({rect:r})=>{
+      const gold='#ffcd58';
+      r(0,0,155,44,'#261b34');r(0,37,155,7,'#90472a');r(0,37,155,2,gold);r(0,42,155,2,'#431d26');
+      for(let i=0;i<10;i++){
+        const x=8+i*14,h=25+(i*7)%9,y=37-h;
+        const filled=copies.some(v=>v.title===titles[i]);
+        r(x,y,12,h,filled?['#287986','#bd5337','#625487','#307047','#ac7630'][i%5]:'#3d2e47');
+        if(!filled)continue;
+        r(x+1,y+1,1,h-2,'#fff3ae80');r(x+2,y+3,8,1,gold);r(x+2,33,8,2,gold);
+        r(x+3,y+8,6,6,'#ffedb7');r(x+4,y+10,4,1,'#663537');
+      }
+    },0);
+  }
+  function open(){bookcase(copies());}
+  function puff(person){
+    person.leftBooks=true;
+    const {show,text,canvas,animate}=FarmPage;
+    const root=show('The Nameless',canvas(128,52,'The robe disappears in a puff of smoke.')+text('“We’ll see...”'),[view,done]);
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const start=performance.now();
+    animate(root,({rect:r,ellipse:e},frame,d)=>{
+      const ratio=still?1:Math.min(1,Math.max(0,(performance.now()-start-480)/900));
+      r(0,0,128,52,'#211833');r(0,42,128,10,'#49334a');
+      for(const x of [12,26,100,114]){
+        r(x,0,3,42,'#332344');r(x-1,10,5,3,'#cb9a5c');
+      }
+      d.save();d.globalAlpha=1-ratio;
+      d.drawImage(FarmNameless.frame('down',0,'Male'),52,11);
+      d.restore();
+      if(ratio>0&&ratio<1){
+        d.save();d.globalAlpha=Math.sin(Math.PI*ratio);
+        for(let i=0;i<14;i++)e(64+Math.round(Math.sin(i*11)*ratio*26),
+          34-Math.round((8+i*2)*ratio),7,6,i%3?'#c8b6d9':'#9888b4');
+        d.restore();
+      }
+      r(56,42,17,3,'#1a142a');r(58,39,12,3,'#bc6156');r(59,36,13,3,'#45aaa0');
+    },still?0:60);
+  }
+  function austin(person){
+    const {scene}=FarmPage;
+    scene('The Nameless',['“We’re a church. An actual church.”',
+      '“We certainly didn’t start a church so we could sell books tax-free.”'],[
+      ['I didn’t ask about taxes.',()=>scene('The Nameless',[
+        '“Dude, we’ve sold zero copies. We don’t even tell anybody about the books.”',
+        '“You had to come in here to find out they exist.”'],[
+        ['That doesn’t seem like very good marketing.',()=>puff(person),'marketing'],
+        ['I’ll keep it to myself.',()=>scene('The Nameless','“Thanks. Take one for a friend.”',[done]),'secret']
+      ]),'tax'],
+      ['Where are the other churches?',directions,'where'],done
+    ]);
+  }
+  function directions(){
+    FarmPage.scene('The Nameless',['“There’s one in every city. Austin’s the only one with a sign.”',
+      '“See the mark on the cover? Look for it on a door. Sometimes it’s on a ladder.”'],[view,done]);
+  }
+  function take(person,title){
+    const list=copies(),city=person.city;
+    if(offer(city,list)!==title)return meet(person);
+    const next=[...list,{city,title}];
+    if(!FarmLife.merge({[key]:next}))return;
+    const count=next.length,complete=count===titles.length;
+    if(complete)FarmLife.event('we-ten','I collected ten volumes in ten cities. A cloud followed me home.');
+    const line=complete?'“You can put the books down now, Abraham.”':
+      count===last?'“Nine. Good. The next church can give you the last one.”':
+      city==='austin'?'“See this little mark? There’s a door with that mark in every city. We each give you one book.”':
+      '“Show them your copy in the next city. That way you won’t get two.”';
+    FarmPage.show(title,FarmPage.fine(town(city)+' · '+count+' / 10 books')+FarmPage.text(line),[
+      city==='austin'&&['So you’re a bookstore?',()=>austin(person),'church'],
+      complete?change():city!=='austin'&&['Which door?',directions,'where'],view,done
+    ]);
+  }
+  function meet(person){
+    if(person.leftBooks)return open();
+    const list=copies(),title=offer(person.city,list);
+    const greeting=title?'“Want a copy of '+title+'? It’s free.”':list.length===titles.length?
+      '“I see you found all ten.”':'“You’ve got our copy. Have you tried the next town?”';
+    FarmPage.scene('The Nameless',greeting,[
+      title&&['Take '+title,()=>take(person,title),'take-book'],
+      !title&&person.city==='austin'&&['So you’re a bookstore?',()=>austin(person),'church'],
+      view,done
+    ]);
+  }
+  function keeper(d,p,actor){
+    const x=Math.round(actor.x),y=Math.round(actor.y);
+    p.ellipse(x,y,8,2,'#21153555');
+    if(actor.person.leftBooks){
+      for(let i=0;i<3;i++)FarmWeBooks.draw(p,x+i%2*2,y-4-8*i,i%2?'samuel':'genesis');
+      return;
+    }
+    d.drawImage(FarmNameless.frame(actor.face||'down',0,'Male'),x-12,y-31);
+    if(actor.face!=='up')FarmWeBooks.draw(p,x+(actor.face==='left'?-6:6),y-11,'genesis');
+  }
+  function player(d,actor,t){
+    FarmSixArt.draw(d,'yhwh',actor.x,actor.y,t,{face:actor.face||'down',
+      look:actor.walking?'cloud':'quest',pose:actor.walking?'walk':'idle',scale:actor.walking?1:.8});
+  }
+  return {tally,canPlay,active,open,meet,keeper,player};
+})();
+
+;
 /* farm-we-hall.js */
 /* The Church of We. One long room, three noisy tables. Everything on a
    child's workbench can be tried from either side of the conversation. */
@@ -153361,11 +156230,11 @@ window.FarmWeHall=(()=>{
       loop([375,149],[347,164],[282,144],[252,162],[310,170]),
       fixed(53,204,'right'),fixed(112,205,'left'),loop([145,146],[85,161],[41,139],[66,151]),
       fixed(577,203,'left'),fixed(510,204,'right'),loop([586,146],[508,166],[475,139]),
-      loop([14,241],[105,247],[195,235],[125,237])
+      loop([14,241],[105,247],[195,235],[125,237]),fixed(425,178,'down')
     ];
     const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
     return {name:'Church of We · '+name,w:W,h:H,spots:{},seats,targets,blocks,spawn,bounds:{x:10,y:120,w:W-20,h:147},
-      accessories(d,actor,clock){if(actor.person.weHall)hands(FarmArt.brush(d),actor,still?0:clock);},
+      accessories(d,actor,clock){if(actor.person.weHall&&!actor.person.weKeeper)hands(FarmArt.brush(d),actor,still?0:clock);},
       paint(d,p,n){
         d.drawImage(canvas,0,0);
         alive(p,still?0:n);
@@ -153374,7 +156243,7 @@ window.FarmWeHall=(()=>{
   function locals(city,t,local){
     const room=chapters[city]||chapters.austin,offset=Object.keys(chapters).indexOf(city)*7;
     const ages=[17,5,11,68,16,7,74,62,9,15,6];
-    return room.map(([name],i)=>{
+    const people=room.map(([name],i)=>{
       const sex=[1,3,5,7,10].includes(i)?'Male':'Female';
       const asian=['changchun','shanghai','beijing','yunnan','fujian'].includes(city);
       const extra={shirtColor:[teal,'#f09639','#c34c51','#599a93','#85518a','#458b49','#ab4270','#3b6585','#ffb445','#cf5147','#3878a7'][i],
@@ -153385,6 +156254,9 @@ window.FarmWeHall=(()=>{
       }
       return {...local('we-'+city+'-'+i,name,ages[i],sex,(i*5+name.length+offset)%16,extra),weHall:true,seat:i,city};
     });
+    people.push({...local('we-'+city+'-keeper','The Nameless',40,'Male',0),
+      weHall:true,weKeeper:true,seat:people.length,city});
+    return people;
   }
   function hands(p,actor,n){
     const i=actor.person.seat,x=Math.round(actor.x),y=Math.round(actor.y)-(actor.child?9:12);
@@ -153859,6 +156731,7 @@ window.FarmWeHall=(()=>{
     });
   }
   function meet(person,t){
+    if(person.weKeeper)return FarmSixChurch.meet(person);
     const {city,seat}=person,room=chapters[city]||chapters.austin,s=work();
     const [badge,line]=room[seat];
     // Both people at a table can start the project. Keep the book and
@@ -159669,6 +162542,9 @@ window.FarmGame=(()=>{
   }
   function character(d,p,person,actor,self=false,animTime=clock){
     if(self&&map?.drawSelf?.(d,p,actor,animTime))return;
+    if(person.weKeeper)return FarmSixChurch.keeper(d,p,actor);
+    if(self&&!sitting&&!FarmHands.busy&&window.FarmSixChurch?.active())
+      return FarmSixChurch.player(d,actor,animTime);
     if(area==='rabbit'&&sitting?.kind==='bed'&&sitting.asleep)actor=FarmHearth.snuggle?.(actor,self,time,clock)||actor;
     // Household circuits have shorter, slower steps than the player's outdoor stride.
     const pixelsPerFrame=self?6:2.5;
@@ -160896,7 +163772,7 @@ window.FarmOverworld=(()=>{
     ],'side street community');
     area('town','court','Pear Tree','flat','Pear Tree Court','dusk',[
       make('jing-landing','The court','garden','Pear Tree Court','garden bench'),
-      make('jing-flat','Upstairs','flat','Jing’s door','静林 quiet forest jing lin flat upstairs apartment',openFrom('jing-landing','bell'),'Ring the bell'),
+      make('jing-flat','Upstairs','flat','Jing’s door','林静 quiet forest jing lin flat upstairs apartment',openFrom('jing-landing','bell'),'Ring the bell'),
       make('jing-club','Reading','library','The reading room','book club study philosophy'),
       make('call-street','Hospital','hospital','Community hospital','parking lot'),
       make('call-hall','Lobby','hospital','Hospital lobby','surgery waiting room'),
@@ -161052,7 +163928,7 @@ window.FarmOverworld=(()=>{
     area('roads','fujian','Fujian','port','Fujian · 福建','town',[
       make('fujian-coast','Xiamen','port','Xiamen · Gulangyu','厦门 鼓浪屿 XMN ferry coast'),
       make('fujian-village','Village','terrace','Village · Fujian tulou','土楼 Wuyi mountains tea'),
-      make('fujian-home','Home','house','Jing’s childhood home','Jing Lin 静林 farmhouse shack')
+      make('fujian-home','Home','house','Jing’s childhood home','Jing Lin 林静 farmhouse shack')
     ]);
     area('roads','shanghai','Shanghai','citygate','Shanghai · 上海','town',[
       make('shanghai-bund','The Bund','port','The Bund','外滩 Huangpu PVG Pudong Nanjing Road Jing Lin'),
@@ -161065,7 +163941,7 @@ window.FarmOverworld=(()=>{
     area('roads','yunnan','Yunnan','terrace','Yunnan · 云南','town',[
       make('yunnan-city','Kunming','citygate','Kunming · Green Lake','昆明 KMG Dali Lijiang railway'),
       make('yunnan-stone','Shilin','terrace','Shilin · Stone Forest','石林 rock'),
-      make('yunnan-hills','Yuanyang','terrace','Yuanyang · Rice terraces','元阳 梯田 Jing Lin 静林 Hani village')
+      make('yunnan-hills','Yuanyang','terrace','Yuanyang · Rice terraces','元阳 梯田 Jing Lin 林静 Hani village')
     ]);
     area('roads','hyderabad','Hyderabad','dome','Hyderabad · హైదరాబాద్','town',[
       make('hyderabad-street','Charminar','dome','Charminar · Laad Bazaar','HYD chai Nimrah'),
@@ -161228,7 +164104,7 @@ window.FarmOverworld=(()=>{
             FarmGame.walkTo({kind:'person',id:person.id});
           }
         };
-        add(person.name,p,label,visit,person.name==='Jing Lin'?'quiet forest 静林':person.counterName||'',person.historyId?0:p.district.sheet==='town'?1:2);
+        add(person.name,p,label,visit,person.name==='Jing Lin'?'quiet forest 林静':person.counterName||'',person.historyId?0:p.district.sheet==='town'?1:2);
       }
     }
     const hints={Jarrod:'neighbor-jarrod-yard','Mrs. Drobot':'neighbor-jarrod-yard',Bea:'panera',Cal:'panera',Tess:'panera',Sid:'panera',Mara:'ihop',
@@ -169269,7 +172145,7 @@ window.FarmMidnight=(()=>{
     panel(late?'The orange chair':'A film in three pictures',picture('cat',{page,late}),[lines[page]],[
       [page===2?'Run it back':'Turn it over',()=>doctor(j,(page+1)%3),'frame'],
       !late&&['Jing’s other film','blue-hour','film'],['The paper sleeve',()=>paper(j),'slip'],exit
-    ],'静林 · '+(page+1)+' / 3',late?'till':'porchlight',146);
+    ],'林静 · '+(page+1)+' / 3',late?'till':'porchlight',146);
   }
   function directions(){
     panel('Two ways home',picture('light'),[
@@ -179690,6 +182566,8 @@ window.FarmKit=(()=>{
       !window.FarmNameless?.active&&action('Message history',()=>FarmMail.open(),'mail','mail'));
     switcher(panel,'text','Dialogue speed','speech',['slow','quick','instant']);
     beltRows(panel);
+    if(window.FarmSixChurch&&(FarmSixChurch.canPlay()||FarmSixChurch.tally()))
+      panel.append(action('We the Nameless · '+FarmSixChurch.tally()+' / 10',FarmSixChurch.open,'we-books','journal'));
     switcher(panel,'glasses','They Live glasses','glasses',choices.glasses);
     const glasses=panel.lastElementChild;
     glasses.classList.add('kit-glasses');
