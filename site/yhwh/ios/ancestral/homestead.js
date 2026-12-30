@@ -37507,6 +37507,7 @@ window.FarmSixPlaces=(()=>{
   }
   function get(i){return cache[i]||(cache[i]=build(i,false));}
   function arena(d,i,t,lights=0){
+    wings(d,t,i);
     if(!battles[i])battles[i]=build(i,true);
     battles[i].draw(d,t,lights);
   }
@@ -38510,7 +38511,32 @@ window.FarmSixPlaces=(()=>{
       for(let k=0;k<6;k++)fire(a,k%2?338:14,98+43*Math.floor(k/2),6+k);
     }
   }
-  return {get,arena};
+  // Vignettes have a fixed composition. Extend their stage into the sky
+  // and foreground, keeping heads, touch targets and lettering at 1:1.
+  function wings(d,t,i){
+    const pad=(d.canvas.height-216)/2;
+    if(!pad)return;
+    const theater=i===2,night=i===4;
+    const top=night?'#14122c':theater?'#31172e':'#162646';
+    d.save();
+    function bar(x,y,w,h,c){d.fillStyle=c;d.fillRect(x,y,w,h);}
+    bar(0,-pad,352,pad,top);bar(0,216,352,pad,night?'#211934':theater?'#442034':'#162439');
+    for(let j=0;j<92;j++){
+      const a=(19*j+Math.round(3*Math.sin(t+j)))%352;
+      const b=(j*31+Math.floor(t*4))%161;
+      bar(a,-b-2,j%4?1:2,2,j%3?'#ffffff36':'#ffcc8975');
+    }
+    for(let y=220;y<216+pad;y+=16){
+      bar(0,y,352,1,'#060b20a0');bar(0,y+1,352,1,'#ffeeba17');
+      for(let x=y%32?0:23;x<352;x+=48)bar(x,y+1,1,15,'#080d247d');
+    }
+    for(const y of [-4,216]){
+      bar(0,y,352,4,'#0d1020');bar(0,y+1,352,1,'#cb985c');
+      for(let j=0;j<352;j+=32)bar(j+15,y,3,3,'#ffe9af');
+    }
+    d.restore();
+  }
+  return {get,arena,wings};
 })();
 
 ;
@@ -40750,7 +40776,7 @@ window.FarmSixMixer=(()=>{
     // by touch. The buttons below the deck are an equivalent keyboard path.
     function point(evt){
       const bounds=canvas.getBoundingClientRect();
-      return {x:(evt.clientX-bounds.left)*352/bounds.width,y:(evt.clientY-bounds.top)*216/bounds.height};
+      return {x:(evt.clientX-bounds.left)*352/bounds.width,y:(evt.clientY-bounds.top)*canvas.height/bounds.height-(canvas.height-216)/2};
     }
     function grab(evt){
       if(held||closed||paused||evt.button!==0)return;
@@ -42756,19 +42782,21 @@ window.FarmSixBattle=(()=>{
   }
   function paint(a,s,background,t,event,p,done,mode,reduced){
     const {d,r,e,box}=a;
+    const pad=(d.canvas.height-216)/2;
     d.save();background(d,t);
-    r(0,0,352,216,s.index===10?'#10102c68':'#15113235');
+    r(0,-pad,352,d.canvas.height,s.index===10?'#10102c68':'#15113235');
     for(const u of s.drawOrder)drawUnit(a,s,u,t,event,p,done);
     if(event?.stage)phone(a,event,p,t,reduced);
     else if(event)effect(a,event,p,t,reduced);
     // Canvas text uses the compact 3×5 alphabet at two pixels per dot.
+    d.save();d.translate(0,-pad);
     r(0,0,352,23,navy);r(0,23,352,1,rust);
     label(a,24,6,'BOND',cream);
     for(let i=0;i<6;i++)box(46+i*10,5,9,13,i<s.bond?mint:blue,ink,i<s.bond?white:gray);
     const target=s.target;
     if(done){
       const won=s.outcome==='win';
-      label(a,228,6,won?'TOGETHER':'SEPARATED',won?mint:rose);
+      label(a,228,6,won?'TOGETHER':'SEPARATED',won?mint:rose);d.restore();
       box(75,71,202,54,navy,won?gold:rose,blue);
       label(a,176,82,won?'YOU MADE IT':'PARTY DOWN',won?gold:rose);
       label(a,176,102,won?'ONE MORE VISIT':'TRY A NEW PLAN',white);
@@ -42779,7 +42807,7 @@ window.FarmSixBattle=(()=>{
     }else{
       const phase=target.phase?' P'+(target.phase+1):'';
       const title=target.name.toUpperCase()+phase+' '+target.hp+' HP';
-      label(a,228,6,title,gold);
+      label(a,228,6,title,gold);d.restore();
     }
     let note=done?s.turns+' TURNS':event?event.name.toUpperCase():s.actor.name.toUpperCase()+'     YOUR TURN';
     if(!event&&!done){
@@ -42814,6 +42842,7 @@ window.FarmSixBattle=(()=>{
       else if(event.action==='pair')note=event.a.name.toUpperCase()+' AND '+event.helper.name.toUpperCase()+'    '+note;
       else if(event.a.id==='jarrod'&&event.action==='hit')note='JARROD    GUITAR SOLO BY ZOOM';
     }
+    d.translate(0,pad);
     r(0,192,352,24,navy);r(0,192,352,1,rust);
     label(a,176,199,note,event?.tone||cream);
     d.restore();
@@ -42999,7 +43028,7 @@ window.FarmSixBattle=(()=>{
     function select(e){
       if(event||done||mode!=='main')return;
       const b=canvas.getBoundingClientRect();
-      const x=(e.clientX-b.left)*352/b.width,y=(e.clientY-b.top)*216/b.height;
+      const x=(e.clientX-b.left)*352/b.width,y=(e.clientY-b.top)*canvas.height/b.height-(canvas.height-216)/2;
       const target=s.enemies.find(u=>alive(u)&&Math.abs(x-u.x)<31&&y>=u.y-50&&y<=u.y+14);
       if(target){s.target=target;sound('click');}
     }
@@ -43060,9 +43089,9 @@ window.FarmSixWalk=(()=>{
   const facing=(dx,dy)=>Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down';
   // One world pixel spans two canvas pixels, as in the bedroom and combat.
   // Keep the camera aligned to whole sprite pixels all the way through the gate.
-  function view(map,x,y){
+  function view(map,x,y,pad=0){
     return {left:clamp(round(x-W/(2*SCALE)),0,map.w-W/SCALE),
-      top:clamp(round(y-68),0,map.h-H/SCALE),scale:SCALE};
+      top:clamp(round(y-68),pad/SCALE,map.h-(H+pad)/SCALE),scale:SCALE};
   }
   // Last frame of the portal walk. The other entrances are a narrow
   // auditorium aisle, the dock and the hall, with room to stand in pairs.
@@ -43075,7 +43104,7 @@ window.FarmSixWalk=(()=>{
     const map=FarmSixPlaces.get(index),teens=young[index]||[],classmates=map.classmates||[];
     const roster=()=>cast?cast().filter(id=>id!=='jason'):['ramya','mei','luna','jarrod'];
     const busy=new Set(),patrols=new Map(),floor=new Int8Array(map.w*map.h);
-    let cameraX=0,cameraY=0,face='up',held=null,selected=null,path=[],near=null,clock=0,moving=false;
+    let pad=0,cameraX=0,cameraY=0,face='up',held=null,selected=null,path=[],near=null,clock=0,moving=false;
     let trail=[],companions=[];
     let arriving=x===map.spawn[0]&&y===map.spawn[1];
     // Count actual distance, so a slow phone, a menu or a blocked path never
@@ -43113,7 +43142,7 @@ window.FarmSixWalk=(()=>{
     }
     function camera(){
       // Look a little farther into the room as the family comes into view.
-      ({left:cameraX,top:cameraY}=view(map,x,index===5?y-27:y));
+      ({left:cameraX,top:cameraY}=view(map,x,index===5?y-27:y,pad));
     }
     // A four-pixel flood, then visibility shortcuts. Blocked ground taps
     // resolve to the closest reachable floor, even across a split doorway.
@@ -43405,7 +43434,8 @@ window.FarmSixWalk=(()=>{
     }
     function paint(d,t,dt,speaker,lights,list,playing){
       d.save();d.imageSmoothingEnabled=false;
-      d.beginPath();d.rect(0,0,W,H);d.clip();d.scale(SCALE,SCALE);d.translate(-cameraX,-cameraY);
+      pad=(d.canvas.height-H)/2;camera();
+      d.beginPath();d.rect(0,-pad,W,H+pad*2);d.clip();d.scale(SCALE,SCALE);d.translate(-cameraX,-cameraY);
       map.draw(d,t,lights);
       const a=FarmPlacesArt.kit(d.canvas);
       if(playing)trailMarks(a,t);
@@ -43418,7 +43448,7 @@ window.FarmSixWalk=(()=>{
       for(const p of list){
         if(p.type==='talk'||!playing&&p.type==='memory')continue;
         const [u,v]=spot(p);
-        if(u>cameraX-36&&u<cameraX+W/SCALE+36&&v>=cameraY-10&&v<cameraY+H/SCALE+54)actors.push({p,x:u,y:v});
+        if(u>cameraX-36&&u<cameraX+W/SCALE+36&&v>=cameraY-pad/SCALE-10&&v<cameraY+(H+pad)/SCALE+54)actors.push({p,x:u,y:v});
       }
       actors.sort((a,b)=>a.y-b.y);
       for(const actor of actors){
@@ -43450,6 +43480,7 @@ window.FarmSixWalk=(()=>{
     // Hold the field camera through an encounter. Keep the campus under
     // the party and hide navigation markers while the player picks moves.
     function backdrop(d,t){
+      pad=(d.canvas.height-H)/2;camera();
       d.save();d.scale(SCALE,SCALE);d.translate(-cameraX,-cameraY);
       map.draw(d,t);d.restore();
     }
@@ -43589,7 +43620,7 @@ window.FarmSixStorm=(()=>{
     }
     // Reflect the lit masonry across the waterline, bending strips of
     // actual firelight with the two wave trains passing through the bowl.
-    reflection.getContext('2d').drawImage(d.canvas,0,0,352,111,0,0,352,111);
+    reflection.getContext('2d').drawImage(d.canvas,0,(d.canvas.height-216)/2,352,111,0,0,352,111);
     d.save();d.globalAlpha=.36;
     for(let j=0;j<104;j+=2){
       const drift=round((sin(j*.47+t*3)+cos(j*.28-t*2))*(1+j*.035));
@@ -44219,8 +44250,9 @@ window.FarmSixWorld=(()=>{
     function draw(t,dt,play,speaker){
       if(closed||battle||!walk)return;
       if(play)clock+=dt;
-      if(jam)return jam.draw(d,clock,play);
+      if(jam){FarmSixPlaces.wings(d,clock,s.map);return jam.draw(d,clock,play);}
       const film=cinema,age=film?clock-film.at:0;
+      if(film&&film.kind!=='paper'&&film.kind!=='tapes')FarmSixPlaces.wings(d,clock,s.map);
       if(film?.kind==='tapes'){
         walk.draw(d,clock,dt,false,speaker,lights);
         FarmSixPaper.tapes(d,age,film.playing);return;
@@ -44298,7 +44330,7 @@ window.FarmSixWorld=(()=>{
     function tap(e){
       if(mode!=='field')return;
       const r=canvas.getBoundingClientRect();
-      walk.tap((e.clientX-r.left)*352/r.width,(e.clientY-r.top)*216/r.height);
+      walk.tap((e.clientX-r.left)*352/r.width,(e.clientY-r.top)*canvas.height/r.height-(canvas.height-216)/2);
     }
     function close(){closed=true;halt();jam?.stop();battle?.stop();}
     return {enter,draw,input,up,tap,halt,pause,close,playScene:i=>trigger(i)};
@@ -44333,7 +44365,7 @@ window.FarmSixQuest=(()=>{
   let active;
   function open(replay=true){
     active?.close();
-    showModal('Six Feet Apart','six','<section class="six-game" data-score="mute">'+
+    showModal('Six Feet Apart','six','<section class="six-game" data-screen data-score="mute">'+
       '<header class="six-head"><span>✦</span><div><strong>Six Feet Apart</strong><small>Jarrod’s room  ·  Dec 2026</small></div>'+
       '<output class="six-pct" aria-label="Story progress"><b></b><progress max="100"></progress></output>'+
       '<button type="button" data-music aria-label="Music">♪</button><button type="button" data-exit aria-label="Save and leave">×</button></header>'+
@@ -44342,6 +44374,19 @@ window.FarmSixQuest=(()=>{
     const root=modal.querySelector('.six-game'),canvas=root.querySelector('.six-display canvas'),d=canvas.getContext('2d'),
       controls=root.querySelector('.six-controls'),playlist=root.querySelector('.six-playlist'),
       score=FarmSixMusic.attach(root),fx=FarmSixMusic.effect,roomCast=FarmSixRoomCast.create(),story=FarmSixStory.scenes;
+    // One lens from the first line to the last fight. The original 352 × 216
+    // action frame sits inside the view. Expose more world on tall screens.
+    let pad=0;
+    function fit(){
+      const rect=canvas.parentElement.getBoundingClientRect();
+      if(!rect.width)return;
+      const h=Math.max(216,Math.min(528,4*Math.floor(88*rect.height/rect.width+.5)));
+      if(canvas.height===h)return;
+      canvas.height=h;pad=(h-216)/2;
+      d.setTransform(1,0,0,1,0,pad);d.imageSmoothingEnabled=false;
+    }
+    const resize=new ResizeObserver(fit);
+    fit();resize.observe(canvas.parentElement);
     FarmSixArt.useCast(roomCast);
     const saved=read(),fresh=()=>({phase:'start',map:0,done:[],wins:[],items:[],wear:{},falls:0});
     const rehearsal=typeof replay==='string';
@@ -44368,7 +44413,7 @@ window.FarmSixQuest=(()=>{
     watcher.observe(modal,{attributes:true,attributeFilter:['open'],childList:true,subtree:true});
     const connected=()=>!closed&&root.isConnected&&modal.open;
     function close(){
-      if(closed)return;closed=true;active=null;watcher.disconnect();
+      if(closed)return;closed=true;active=null;watcher.disconnect();resize.disconnect();
       document.removeEventListener('keydown',key,true);
       document.removeEventListener('keyup',up,true);
       window.removeEventListener('blur',blur);
@@ -44473,7 +44518,7 @@ window.FarmSixQuest=(()=>{
     }
     function campusView(d,t){
       const campus=FarmSixPlaces.get(1),[x,y]=campus.spawn;
-      const {left,top,scale}=FarmSixWalk.view(campus,x,y);
+      const {left,top,scale}=FarmSixWalk.view(campus,x,y,pad);
       d.save();d.scale(scale,scale);d.translate(-left,-top);campus.draw(d,t);
       for(const q of campus.classmates)roomCast.draw(d,q.id,q.x,q.y,t,{face:q.face});
       d.restore();
@@ -44481,32 +44526,34 @@ window.FarmSixQuest=(()=>{
     function departure(t){
       const elapsed=waiting.elapsed;
       const k=Math.min(1,elapsed/3.2),progress=k*k*(3-2*k);
-      d.save();d.scale(2,2);d.translate(-112,-102);FarmSixPlaces.get(0).draw(d,t);d.restore();
-      pixel(0,0,352,216,'#0c0d28a8');
+      d.save();d.scale(2,2);d.translate(-112,-Math.max(102,pad/2));FarmSixPlaces.get(0).draw(d,t);d.restore();
+      pixel(0,-pad,352,canvas.height,'#0c0d28a8');
       const width=28+Math.round(progress*158),height=42+Math.round(progress*89);
       for(let j=4;j>0;j--)pixel(176-width-2*j,108-height-2*j,width*2+j*4,height*2+j*4,j%2?'#f9eaaa':'#6b93ad');
       d.save();d.beginPath();d.rect(176-width,108-height,width*2,height*2);d.clip();
       campusView(d,t);d.restore();
       const campus=FarmSixPlaces.get(1),[x,y]=campus.spawn;
-      const {left,top,scale}=FarmSixWalk.view(campus,x,y);
+      const {left,top,scale}=FarmSixWalk.view(campus,x,y,pad);
       d.save();d.scale(scale,scale);
       const positions=Object.entries(FarmSixWalk.arrival).sort((a,b)=>a[1][1]-b[1][1]);
       for(const [i,[id,[dx,dy]]] of positions.entries()){
         const f=Math.max(0,Math.min(1,(elapsed-.4-i*.28)/2.85));
         const dest=y+dy-top;
-        roomCast.draw(d,id,x+dx-left,Math.round(147-f*(147-dest)),t,
+        roomCast.draw(d,id,x+dx-left,Math.round((147+pad/2)-f*(147+pad/2-dest)),t,
           {face:'up',pose:f>0&&f<1?'walk':'idle',look:'plain',sandwich:true});
       }
       d.restore();
     }
     function opening(t){
       if(scene==='leaving')return departure(t);
-      if(scene==='shop'||scene==='badge')return FarmSixMall.shop(d,scene==='badge');
+      if(scene==='shop'||scene==='badge'){
+        FarmSixPlaces.wings(d,t,1);return FarmSixMall.shop(d,scene==='badge');
+      }
       const {ellipse}=FarmArt.brush(d);
       d.save();
       // Keep the actors at the field camera's two pixels per world pixel.
       const cx=scene==='sandwich'?190:scene==='tear'?180:168;
-      d.translate(176-cx*2,108-(family?132:116)*2);
+      d.translate(176-cx*2,Math.min(108-(family?132:116)*2,48-pad));
       d.scale(2,2);
       d.save();d.translate(-32,-24);FarmSixPlaces.get(0).draw(d,t,0);d.restore();
       const r=t-stageAt;
@@ -44549,7 +44596,7 @@ window.FarmSixQuest=(()=>{
         }
       }
       if(call){
-        pixel(0,0,352,216,'#0f102590');pixel(102,10,148,196,'#0c0f1e');pixel(105,13,142,190,'#43647b');
+        pixel(0,-pad,352,canvas.height,'#0f102590');pixel(102,10,148,196,'#0c0f1e');pixel(105,13,142,190,'#43647b');
         pixel(107,15,138,186,'#162139');pixel(159,18,34,3,'#0b1425');
         text(names[call],176,46,23);
         text(speaker?'CONNECTED':'PHONE',176,64,12,'#82edcd');
