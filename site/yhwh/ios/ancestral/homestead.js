@@ -78,7 +78,7 @@ window.FarmPeople=(()=>{
     eileen:{first:'Eileen',family:'Clegg',home:{city:'bodega',place:'Bodega Bay, CA'},from:'Monterey, CA',spouse:'jim',
       work:['Writer','Visual facilitator','Founder of Visual Insight','Institute for the Future'],site:'visualinsight.net',school:'Sonoma State University'},
     jim:{first:'James',called:'Jim',family:'Clegg',born:19330727,died:20240911,home:{city:'bodega',place:'Bodega Bay, CA'},
-      from:'Rankin, PA',work:['Cell biologist'],relatives:['Nathaniel Bug Wright','Debra Seeger'],marriages:[{order:1,id:'helen'},{order:3,id:'eileen',longest:true}]},
+      from:'Rankin, PA',affiliation:['Johns Hopkins University'],work:['Cell biologist'],relatives:['Nathaniel Bug Wright','Debra Seeger'],marriages:[{order:1,id:'helen'},{order:3,id:'eileen',longest:true}]},
     'cynthia-clegg':{first:'Cynthia',called:'Cindy',family:'Clegg',parents:['jim','helen'],from:'Waxhaw, NC',home:{city:'newyork',place:'New York, NY'},
       work:['Freelance editor'],school:'University of Miami',relatives:['Susie Tillotson','Debra Seeger']},
     beth:{first:'Beth',family:'Myles',formerly:'Clegg',parents:['jim','helen'],spouse:'jerry',home:{city:'charlotte',place:'Briarwood Farm, Waxhaw'}},
@@ -31919,12 +31919,11 @@ window.FarmBodega=(()=>{
   const visit=()=>FarmGame.visitPlace('bodega-bay');
   const date=t=>Number.isInteger(t)?t:FarmDogs.day(t);
   const memorial=(t=FarmDay.time())=>date(t)>=FarmPeople.profile('jim').died;
-  const jim=age=>({...AvatarMaker.preset(5,'Male',4),sex:'Male',visualAge:age,skin:'#f0c6a7',
-    hair:16,hairColor:age<60?'#9b948a':'#e4e3de',glasses:10,glassesColor:'#626470',facial:0,
-    detail:0,hat:0,shirt:5,shirtColor:'#243856',pants:1,pantsColor:'#e1d4b5',shoes:2,shoeColor:'#222335',expression:1});
-  const eileen=()=>({...AvatarMaker.preset(5,'Female',4),sex:'Female',visualAge:65,skin:'#f4cbaa',
-    hair:17,hairColor:'#d2c4a1',glasses:1,glassesColor:'#161821',facial:0,detail:0,hat:0,shirt:2,
-    shirtColor:'#698ea2',pants:1,pantsColor:'#3e495e',shoes:2,shoeColor:'#553c34',expression:1});
+  // Use the same reference-based looks in the album and walking sprites.
+  // The 2014 photo is too small to establish finer details with certainty.
+  const jim=age=>({...FarmAlbumPortraits.appearance('jim'),visualAge:age,
+    hairColor:age<60?'#9b948a':'#e4e3de'});
+  const eileen=()=>FarmAlbumPortraits.appearance('eileen');
   const oxfordDay=20140928;
   let frames;
   const gallery=()=>frames??=art.pictures(jim(FarmPeople.age('jim',oxfordDay)),eileen());
@@ -32279,7 +32278,10 @@ window.FarmAlumni=(()=>{
       local:['Jo','If you’re going by the newsroom, tell them the paper’s late.','How late?','It’s tomorrow.']},
     sonoma:{key:'eileen',name:'Sonoma State University',place:'Rohnert Park · California',
       stops:['Dining hall','Art studio','Workshop','Sketchbook','Student radio'],
-      local:['Luis','I’ve been trying to draw a bird for half an hour.','Keeps flying away?','No. It keeps looking at me.']}
+      local:['Luis','I’ve been trying to draw a bird for half an hour.','Keeps flying away?','No. It keeps looking at me.']},
+    hopkins:{key:'jim',name:'Johns Hopkins University',place:'Baltimore · Maryland',
+      stops:['Campus café','Library','Science hall','Courtyard','Campus radio'],
+      local:['Mara','I’m headed to the library.','Mind if I walk with you?','Sure. It’s right across the courtyard.']}
   };
   const destinations=Object.fromEntries(Object.entries(schools).map(([code,s])=>[s.key,'alumni-'+code]));
   const has=id=>Object.values(destinations).includes(id);
@@ -32355,7 +32357,7 @@ window.FarmAlumni=(()=>{
             r(x,200,3,56,ink);r(x-7,196,17,6,navy);r(x-5,185,13,12,gold);r(x-7,181,17,5,ink);
             f([[x-7,181],[x+1,172],[x+10,181]],navy);
           }
-          sign(205,246,'UNIVERSITY YARD',navy);
+          sign(205,246,code==='hopkins'?'CAMPUS WALK':'UNIVERSITY YARD',navy);
         }
         if(t.night)r(0,0,w,h,'#18144348');
       }};
@@ -32443,6 +32445,12 @@ window.FarmAlumni=(()=>{
       ['The printer offers you a warm copy.','Read the headline','THE LAKE IS CLOSED FOR SWIMMING.'],
       ['Somebody is keeping a tally of what they see by the lake.','Add one','One more white bird. Somebody’s used the margin for its footprints.']
     ],
+    hopkins:[
+      ['The café is quiet.','Look around','A few people are reading over their coffee.'],
+      ['The library doors are open.','Look at the directory','Reading rooms and collections are listed inside.'],
+      ['A notice board stands outside the science hall.','Read it','A campus seminar is listed. No date survives in this album.'],
+      ['There is a bench in the courtyard.','Sit for a moment','Leaves move over the brick in the wind.']
+    ],
     sonoma:[
       ['A napkin by your plate has a drawing of the table on it.','Unfold it','The table has a drawing of the napkin on it.'],
       ['A student is drawing without looking at the paper.','What are you drawing?','“Your hand. Hold it there a second.”'],
@@ -32462,6 +32470,7 @@ window.FarmAlumni=(()=>{
           'Kite studies civil engineering here. Look for her near Rutherford between seven in the morning and nine at night.':
           'Kite’s civil engineering years are February '+s.start+' through January '+s.end+'.';
       }
+      if(code==='hopkins')note='Johns Hopkins was listed in Jim’s profile. His role and dates are unknown. This is an undated, stylized campus visit, not a reconstruction of his student years.';
       if(code==='gw')note='Abbey’s class graduated in '+p.education[0][1]+'. The practice hall is between the studio and the dining hall.';
       return scene([school.name+' · '+school.place,note],[['Return to where I was',back,'return']]);
     }
@@ -32469,7 +32478,7 @@ window.FarmAlumni=(()=>{
       const fixed=code==='ilam'&&FarmPage.get('bridge-beat');
       const root=scene(fixed?'A note from Engineering. “We moved the second walker half a beat. Thanks for coming by.”':
         '“You’re listening to campus radio. We recorded this just outside.”');
-      play(root,{ilam:[2,2,9,5,2,9],miami:[7,4,0,4,5,7],sonoma:[0,7,9,12,4],gw:[9,7,4,7,5,4]}[code],'guitar');
+      play(root,{ilam:[2,2,9,5,2,9],miami:[7,4,0,4,5,7],sonoma:[0,7,9,12,4],hopkins:[0,7,9,12,4],gw:[9,7,4,7,5,4]}[code],'guitar');
       return root;
     }
     if(o.id==='bridge')return scene('The metal rail hums under your hand. On the far bank, the engineering lab has a little model of this crossing.',[
@@ -54217,6 +54226,8 @@ window.FarmSixCollegeArt=(()=>{
       [[1,'CANTEEN','hall'],[2,'LECTURES','glass'],[3,'CINEMA','brick']],'CANAL RD'],
     ilam:[460,408,[[202,352],[218,236],[76,151],[382,151],[346,261],[78,274]],
       [[1,'JAMES HIGHT','glass'],[2,'ENGINEERING','davis'],[3,'RUTHERFORD','glass']],'ILAM RD'],
+    hopkins:[440,390,[[209,335],[70,153],[221,153],[370,153],[119,260],[342,275]],
+      [[1,'CAFE','brick'],[2,'LIBRARY','brick'],[3,'SCIENCE','brick']],'CAMPUS WALK'],
     unknown:[410,370,[[191,315],[68,147],[343,147],[205,147],[132,236],[301,262]],
       [[1,'DINING','brick'],[2,'CLINIC','glass'],[3,'LAB','hall']],'CAMPUS RD'],
     ucsb:[368,354,[[147,299],[303,158],[165,158],[58,154],[248,228],[66,230]],
@@ -207120,7 +207131,8 @@ window.FarmSpaceAtlas=(()=>{
     ['alumni-ilam','University of Canterbury','Christchurch · Ilam','new zealand','kite'],
     ['alumni-gw','George Washington University','Washington, DC · Foggy Bottom','gwu','abbey'],
     ['alumni-miami','University of Miami','Coral Gables · Florida','','cynthia-clegg'],
-    ['alumni-sonoma','Sonoma State University','Rohnert Park · California','','eileen']
+    ['alumni-sonoma','Sonoma State University','Rohnert Park · California','','eileen'],
+    ['alumni-hopkins','Johns Hopkins University','Baltimore · Maryland · affiliation, date unknown','jhu hopkins','jim']
   ];
   const codes={roland:'roland-grise',waterloo:'waterloo-campus',elac:'losangeles-elac',ucsb:'santabarbara',chapel:'chapel-campus',ecu:'greenville-campus'};
   const campus={jason:'boone',pearson:'boone',mei:'losangeles-elac',ramya:'waterloo-campus',judy:'chapel-campus',susie:'chapel-campus',
@@ -207164,7 +207176,7 @@ window.FarmSpaceAtlas=(()=>{
     return ids.map(id=>{
       const p=profile(id),name=label(id);
       const terms=[p.first,p.called,p.full,p.aliases,p.native,p.formerly,p.from,p.study?.school,p.study?.major,
-        p.school,p.major,p.education,p.home?.place,p.work,p.jobs].flat(2).filter(Boolean).join(' ');
+        p.school,p.major,p.education,p.affiliation,p.home?.place,p.work,p.jobs].flat(2).filter(Boolean).join(' ');
       const hint=[p.native,p.home?.place||p.study?.school||p.school||p.from].filter(Boolean).join(' · ');
       return {id,name,hint,terms,icon:portrait(id)};
     }).sort((a,b)=>a.name.localeCompare(b.name));
@@ -211057,13 +211069,18 @@ window.FarmAlbumPortraits=(()=>{
     helen:{sex:'Female',visualAge:90,hair:3,hairColor:'#ddd9d1',faceShape:3,eyeShape:7,brows:5,noseShape:5,expression:3,glasses:0,shirt:11,shirtColor:'#8870a2',skin:'#e1b095'},
     beth:{sex:'Female',visualAge:70,hair:3,hairColor:'#b9ab8c',faceShape:2,eyeShape:10,brows:4,expression:0,glasses:1,glassesColor:'#6b5b49',shirt:11,shirtColor:'#739287',skin:'#eac1a6'},
     abbey:{sex:'Female',visualAge:40,hair:9,hairColor:'#b99a72',faceShape:2,eyeShape:9,brows:4,noseShape:2,expression:0,glasses:0,shirt:12,shirtColor:'#354452',skin:'#edc0a2',background:'#a1ada3'},
-    jim:{sex:'Male',visualAge:81,hair:2,hairColor:'#d7d5cd',faceShape:5,eyeShape:7,noseShape:5,brows:4,expression:2,glasses:0,shirt:5,shirtColor:'#26343d',skin:'#d9b19a'}
+    jim:{sex:'Male',visualAge:81,hair:16,hairColor:'#e4e3de',faceShape:5,eyeShape:10,noseShape:5,brows:4,expression:0,glasses:0,shirt:5,shirtColor:'#243856',skin:'#d9b19a',pants:1,pantsColor:'#e1d4b5',shoes:2,shoeColor:'#222335'},
+    eileen:{sex:'Female',visualAge:65,hair:17,hairColor:'#c6b78f',faceShape:2,eyeShape:7,brows:4,expression:2,glasses:5,glassesColor:'#25222b',shirt:2,shirtColor:'#4a4543',skin:'#edc4a9',pants:1,pantsColor:'#3e495e',shoes:2,shoeColor:'#553c34'}
   };
+  function appearance(id){
+    if(!Object.hasOwn(looks,id))return null;
+    const look=looks[id];
+    return {...AvatarMaker.preset(5,look.sex),hat:0,facial:0,detail:0,background:'#a9bbb7',...look};
+  }
   function image(id){
     if(Object.hasOwn(looks,id)){
       if(!cache.has(id)){
-        const look=looks[id];cache.set(id,AvatarMaker.image({...AvatarMaker.preset(5,look.sex),
-          hat:0,facial:0,detail:0,background:'#a9bbb7',...look},'portrait'));
+        cache.set(id,AvatarMaker.image(appearance(id),'portrait'));
       }
       return cache.get(id);
     }
@@ -211083,7 +211100,7 @@ window.FarmAlbumPortraits=(()=>{
     }
     return cache.get(id);
   }
-  return {image};
+  return {image,appearance};
 })();
 
 ;
@@ -211262,6 +211279,7 @@ window.FarmFaces=(()=>{
     }
     if(p.major&&p.major!==s?.major)classes.push(line('Major',p.major));
     group('Education',[...classes,line('Cohort',p.cohort)]);
+    group('Profile affiliation',(p.affiliation||[]).map(a=>timeline([a])));
     group('Work',[...(p.work||[]).map(w=>timeline([w])),...(p.jobs||[]).map(job=>timeline(job))]);
     const links=[];
     const link=(role,other)=>{
@@ -211285,7 +211303,7 @@ window.FarmFaces=(()=>{
     const groups=pages(),all=groups.flat();
     const index=new Map(all.map(id=>{
       const p=entry(id);
-      const keys=[id===archive?'2017 old dead skull trumpet skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,
+      const keys=[id===archive?'2017 old dead skull trumpet skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,p.affiliation,
         id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
