@@ -8,6 +8,7 @@ on:
       - .github/workflows/private-android.yml
       - .github/scripts/private-builds.py
       - .github/nostalgia-source.txt
+      - .github/private-ios.json
   schedule:
     - cron: '1-59/5 * * * *'
 
