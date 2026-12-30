@@ -19957,7 +19957,7 @@ window.FarmAbraham=(()=>{
         const v=(i*17+tick*5)%49,u=12+(i*23+tick)%39;
         line(u,22+v,u-1,25+v,'#c7e9f7');
       }
-      if(tick%5<2){
+      if(tick%37===1){
         const u=32+(tick%9)-4;
         f([[u,21],[u+6,21],[u,34],[u+4,34],[u-6,48],[u-1,36],[u-5,36]],light);
       }
@@ -19967,10 +19967,7 @@ window.FarmAbraham=(()=>{
       }
     }
     const cx=Math.round(cloud),cy=16+bob;
-    for(let i=0;i<12;i++)e(cx+Math.floor(Math.cos(i*1.7)*14),cy+(i*11+tick)%7-3,5+i%4,4,'#231d37');
-    e(cx,cy-2,12,9,'#100e21');e(cx+12,cy+1,7,6,'#0c0a18');e(cx-12,cy,6,6,'#0c0a18');
-    for(const k of [-1,1]){r(cx+k*4-1,cy-1,3,1,'#ffc653');r(cx+k*5,cy-2,2,1,'#ffc653');}
-    if(phase==='walk'||phase==='storm')r(cx-2,cy+3,5,bob+1,'#ae4251');
+    FarmWeather.drawCloud(c,cx,cy,38,tick/8);
     if(phase==='end'){
       for(let i=0;i<9;i++)r(x+((i*3)%17)-8,24+(tick+i*13)%38,2,2,'#fff6bc');
     }
@@ -20100,6 +20097,7 @@ window.FarmAbraham=(()=>{
   }
   return {open};
 })();
+
 
 ;
 /* farm-terrible.js */
@@ -38588,65 +38586,25 @@ window.FarmSixArt=(()=>{
     }
     if(u.cough){l(9,-19,11,-20-u.breeze,ice);r(9,-17,2,1,white);}
   }
-  // The silver-edged weather from the farm, gathered into a thunderhead.
-  // Each bank rises on a different beat, while one fissure stays unbroken.
+  // One cloud silhouette throughout the game. No permanent lightning,
+  // luminous piping, face or sprout grows out of the smoke itself.
   const soot='#0b0d1b',ash='#181829',dusk='#29273d',slate='#433f5f',
     mist='#737592',edge='#c8cee3',indigo='#1f3674',lapis='#3157b5',iris='#87abff';
   function storm(a,u){
-    const {e,r,f,l,star,path}=a,{t,hit,atk,cast,win,down}=u;
-    const wind=t*2.4,charge=cast||atk||win;
+    const {e,r,l}=a,{t,down}=u;
     e(0,0,29,3,'#0b0d1b88');
-    for(let i=0;i<6;i++){
-      const k=(t*(charge?.84:.5)+i*.167)%1;
-      const x=round((i%2?1:-1)*(11+3*i)+sin(k*5+i)*5),y=-31+round(29*k);
-      if(!down){
-        e(x,y,2,3,bronze);r(x-1,y-2,2,4,gold);r(x,y-2,1,2,cream);
-        if(i%3===0){l(x,y-3,x+3,y-5,moss,2);r(x+2,y-5,3,2,lime);}
-      }
+    if(!down)for(let i=0;i<5;i++){
+      const k=(t*.5+i*.2)%1,x=round((i%2?1:-1)*(8+3*i)+sin(k*5+i)*5);
+      const y=-35+round(33*k*k);
+      e(x,y,2,3,bronze);r(x-1,y-2,2,3,gold);r(x,y-2,1,1,cream);
     }
-    const banks=[[-34,-33,9,8],[-23,-42,13,14],[-12,-51,12,14],
-      [4,-53,17,17],[20,-45,12,12],[29,-40,12,13],[36,-32,7,7],
-      [-16,-32,14,12],[0,-36,18,16],[17,-33,12,10]];
-    a.d.save();a.d.translate(hit?2:0,round(sin(wind)*2)+(down?17:0));
-    for(const [i,[x,base,w,h]] of banks.entries()){
-      const y=base+round(sin(wind+i)*1.5),v=down?round(h*.7):h;
-      e(x,y,w,v,hit?rose:edge);
-      e(x,y+1,w-1,v,mist);e(x+1,y+2,w-1,v,slate);
-      e(x-1,y+4,w-1,v-1,dusk);e(x,y+6,w-1,v-1,ash);
-      e(x+1,y+7,w-3,v-2,soot);
-      if(i%2===0){l(x-w+4,y-v+4,x-2,y-v+1,edge);r(x+2,y-v+1,2,1,mist);}
-    }
-    for(let i=0;i<15;i++){
-      const q=(t*.71+i*.132)%1,x=round((i%2?-1:1)*(10+31*q)),y=-24-(i*3%17)+round(sin(i+wind)*2);
-      r(x-2,y,round(6-4*q),1,i%3?dusk:mist);
-    }
-    // A golden seed splits as the weather gathers.
-    const sway=round(sin(wind)*2);
-    l(4,-65,6+sway,-74,soot,3);l(5,-66,7+sway,-73,gold);
-    f([[6+sway,-70],[0,-70],[-6,-75],[-6,-78],[2,-77]],moss);
-    l(-5,-77,3,-72,lime);l(-4,-76,0,-76,lemon);
-    f([[6+sway,-71],[10,-78],[20,-79],[16,-73],[10,-70]],green);
-    l(8,-72,18,-78,lime);r(13,-77,4,1,lemon);
-    if(!down){
-      const j=charge?round(3*sin(t*13)):0;
-      const arc=[4,-63,-4+j,-48,4,-48,-8,-34,0,-34,-5+j,-26,0,-26,-8,charge?-2:-14];
-      path(arc,charge?lapis:indigo,4);
-      path(arc.map((p,i)=>p+(i%2?0:1)),ice,2);
-      path(arc.map((p,i)=>p+(i%2?0:1)),white);
-      star(-3+j,-47,charge?4:2,white);star(-6,-33,2,mint);
-      if(charge)star(-7,-3,4,white);
-      for(let i=0;i<5;i++){
-        const q=(t*.74+i/5)%1;
-        star(round(29*cos(q*6.28)),round(-44+18*sin(q*6.28)),i%2?1:2,charge?gold:iris);
-      }
-    }
-    a.d.restore();
+    FarmWeather.drawCloud(a.d,u.hit?2:0,-44+(down?17:round(sin(t*2.4)*2)),92,t);
   }
-  // The small thunderhead travels at shoulder height. A seed tumbles out
-  // every few seconds, bounces and puts out a pair of leaves at ground level.
+  // The party cloud is the farm weather at the same human scale. Only
+  // an occasional falling seed appears outside the moving smoke.
   function weather(a,u){
-    const {e,r,l,f,path,star}=a,{t}=u;
-    const bob=round(sin(t*2.7)*2),wind=round(2*cos(t*3.2));
+    const {e,r,l,star}=a,{t}=u;
+    const bob=round(sin(t*2.7)*2);
     e(0,0,8+bob,2,'#17122d55');
     const fall=t%4.8;
     if(fall<1.5){
@@ -38659,19 +38617,7 @@ window.FarmSixArt=(()=>{
         if(fall>1.3)star(x+2,y-4,1,cream);
       }
     }
-    a.d.save();a.d.translate(0,-20+bob);
-    for(const [x,y,w,h] of [[-10,1,5,4],[-5,-3,6,6],[3,-4,7,7],[10,0,5,5],[-2,1,9,6]]){
-      const v=y+round(sin(3*t+x));
-      e(x,v,w,h,soot);e(x,v-1,w-1,h-1,edge);e(x,v,w-1,h-1,slate);
-      e(x,v+1,w-1,h-2,ash);e(x,v+2,w-2,h-2,soot);
-    }
-    l(-16+wind,5,-7,5,slate);r(-12+wind,7,4,1,mist);
-    const arc=[2,-7,-1,-1,2,-1,-3,6];
-    path(arc,lapis,2);path(arc,ice);
-    if(u.talk||sin(5*t)>.92)star(0,-1,u.talk?2:1,white);
-    f([[2,-8],[1,-13],[-4,-14],[-2,-11]],moss);l(-3,-14,1,-11,lime);
-    f([[2,-9],[4,-14],[9,-15],[7,-11]],green);l(3,-11,7,-14,lemon);
-    a.d.restore();
+    FarmWeather.drawCloud(a.d,0,-20+bob,36,t);
   }
   // Large field reveal. Draw the eyes and hanging jewel in screen space
   // relative to the head so the earring stays on the right of the picture.
@@ -38830,8 +38776,8 @@ window.FarmSixArt=(()=>{
   function thunderhead(a,u,reveal){
     if(!(reveal>0))return storm(a,u);
     if(reveal>=1)return sower(a,u);
-    const {d,path,star}=a,k=reveal*reveal*(3-2*reveal),gap=round(57*k);
-    // Open the cloud along the shape of its lightning. Both halves
+    const {d}=a,k=reveal*reveal*(3-2*reveal),gap=round(57*k);
+    // Open the cloud at the center of the smoke. Both halves
     // roll down and out as the figure behind them comes into view.
     const seam=[4,-94,4,-63,-4,-48,4,-48,-8,-34,0,-34,-5,-26,0,-26,-8,-14,0,4];
     function clip(points){
@@ -38846,7 +38792,6 @@ window.FarmSixArt=(()=>{
       d.save();d.globalAlpha*=Math.min(1,2.4*(1-k));
       d.translate(gap*side,round(12*k));d.save();clip([...seam,side*54,4,side*54,-94]);
       storm(a,u);d.restore();
-      path(seam.slice(2,-2),iris,2);path(seam.slice(2,-2),white);star(-4,-48,3,gold);
       d.restore();
     }
   }
@@ -38859,11 +38804,12 @@ window.FarmSixArt=(()=>{
   // at one screen pixel per sprite pixel, and hide them from behind.
   function harvest(a,u){
     const {d,e,r,l,f,path,star}=a,{t,down,rear}=u;
-    if(!down)d.translate(0,-2+round(1.6*sin(t*2.7)));
+    if(!down)d.translate(0,u.walk?-Math.abs(round(sin(t*11.9))):-2+round(1.6*sin(t*2.7)));
     for(const k of [-1,1]){
       d.save();d.scale(k,1);
+      d.save();if(u.walk)d.translate(0,Math.round(k*sin(t*11.9)*2));
       f([[0,-12],[5,-10],[4,-7],[6,-3],[8,0],[2,0],[1,-6]],raven);
-      l(3,-9,4,-4,quill);r(3,-5,2,1,edge);
+      l(3,-9,4,-4,quill);r(3,-5,2,1,edge);d.restore();
       const x=10+(k>0?u.reach:0),y=-9-(u.cast?5:0);
       l(7,-17,x-1,y-1,raven,3);l(8,-17,x,y,quill);
       l(x,y,x+2,y-2,lightBlue);r(x-1,y+1,3,1,steel);
@@ -38875,6 +38821,9 @@ window.FarmSixArt=(()=>{
     }
     f([[-7,-20],[7,-20],[5,-10],[-5,-10]],raven);
     r(-4,-17,9,5,plume);r(-4,-16,4,2,shadowBlue);r(1,-16,3,2,quill);
+    // More readable layered armor and shoulder feather edges at field scale.
+    path([-10,-21,-7,-19,-4,-18,0,-17,4,-18,7,-19,10,-21],shadowBlue);
+    r(-6,-14,2,1,steel);r(4,-14,2,1,steel);r(-2,-13,4,1,quill);
     r(-5,-11,11,1,steel);r(-1,-12,3,3,edge);r(0,-11,1,1,navy);
     path([-9,-21,0,-16,9,-21],quill,2);
     for(const k of [-1,1])for(let i=1;i<=4;i++)r(k*2*i,-16-i,1,2,i%2?ice:steel);
@@ -38902,7 +38851,8 @@ window.FarmSixArt=(()=>{
       f([[-6,3],[6,3],[3,jaw+2],[-3,jaw+2]],raven);
       r(-4,4,9,jaw-3,lip);r(-3,5,7,jaw-5,wine);
       for(let x=-3;x<=3;x+=2){r(x,4,1,1,tooth);r(x+1,jaw,1,1,tooth);}
-      r(-1,8,3,1,quill);
+      r(-1,8,3,1,quill);r(-2,9,4,1,lightBlue);
+      r(-5,3,1,1,shadowBlue);r(5,3,1,1,shadowBlue);
       r(8,2,1,4,steel);r(7,5,3,2,edge);r(8,6,1,1,white);
     }else{
       path([-6,-6,-3,3,-1,-4,2,5,6,-5],plume,2);
@@ -38974,7 +38924,7 @@ window.FarmSixArt=(()=>{
     const u=state(id,t,options),a=brush(d);
     d.save();d.translate(round(x),round(y));
     d.beginPath();d.rect(0,0,48,48);d.clip();d.translate(0,u.cough?u.bob:u.win?round(u.bob/2):u.bob);
-    if(id==='cloud'||id==='yhwh'){d.translate(24,46);d.scale(.52,.52);storm(a,u);}
+    if(id==='cloud'||id==='yhwh'){FarmWeather.drawCloud(d,24,24,48,0,true);}
     else if(id==='gpt')automaton(a,u);
     d.restore();
   }
@@ -39056,6 +39006,7 @@ window.FarmSixArt=(()=>{
   }
   return {draw,portrait,shade,useCast};
 })();
+
 
 ;
 /* farm-six-guests.js */
@@ -158944,11 +158895,16 @@ window.FarmSixChurch=(()=>{
     if(actor.face!=='up')FarmWeBooks.draw(p,x+(actor.face==='left'?-6:6),y-11,'genesis');
   }
   function player(d,actor,t){
+    // Walking uses the embodied figure and the same gait as everyone else.
+    // At rest, briefly drift into the familiar seed-cloud; return to the
+    // embodied form as soon as the player moves. A quiet hover otherwise.
+    const cloud=!actor.walking&&t%18>=14;
     FarmSixArt.draw(d,'yhwh',actor.x,actor.y,t,{face:actor.face||'down',
-      look:actor.walking?'cloud':'quest',pose:actor.walking?'walk':'idle',scale:actor.walking?1:.8});
+      look:cloud?'cloud':'quest',pose:actor.walking?'walk':'idle',scale:cloud?1:.84});
   }
   return {tally,canPlay,active,open,meet,keeper,player};
 })();
+
 
 ;
 /* farm-we-hall.js */
@@ -161257,12 +161213,19 @@ window.FarmWeather=(()=>{
     }
     return frames[index]=c;
   }
+  // Everywhere Yahweh appears as a cloud, use the very same smoke as
+  // the seed-dropping weather. Portraits are a still of the loop, never a bolt.
+  function drawCloud(d,x,y,width,t=0,still=false){
+    const h=Math.max(1,Math.round(width*40/112));
+    d.save();d.imageSmoothingEnabled=false;
+    const frame=still||reduced.matches?4:((Math.floor(t*7)%48)+48)%48;
+    d.drawImage(smoke(frame),Math.round(x-width/2),Math.round(y-h/2),width,h);
+    d.restore();
+  }
   function icon(canvas){
     const d=canvas.getContext('2d');
-    d.clearRect(0,0,canvas.width,canvas.height);d.imageSmoothingEnabled=false;
-    // Keep the same rising wisps and silver edge as the full-sized cloud.
-    const h=Math.round(canvas.width*40/112);
-    d.drawImage(smoke(4),0,Math.floor((canvas.height-h)/2),canvas.width,h);
+    d.clearRect(0,0,canvas.width,canvas.height);
+    drawCloud(d,canvas.width/2,canvas.height/2,canvas.width,0,true);
   }
   // Short calls use the original pixel lettering.
   const letters={
@@ -161512,8 +161475,9 @@ window.FarmWeather=(()=>{
     }
     return {paint,prepare,summon};
   }
-  return {create,outdoor,icon,cloud:()=>activeArea};
+  return {create,outdoor,icon,drawCloud,cloud:()=>activeArea};
 })();
+
 
 ;
 /* abc-cards.js */
@@ -206674,7 +206638,9 @@ window.FarmYahweh=(()=>{
       const x=FarmArt.noise(i,0)%144,h=3+FarmArt.noise(i,1)%10;
       for(let j=0;j<h;j++)r(x-(j>>2),40-h+j,1+(j>>2)*2,1,i%3?'#172833':'#25403f');
     }
-    if(terror||rain){
+    if(kind==='cloud'||kind==='sleep'){
+      FarmWeather.drawCloud(c.getContext('2d'),72,13,104,0,true);
+    }else if(rain){
       for(let i=0;i<11;i++){
         const x=43+6*i,y=12+Math.round(4*Math.sin(i*1.7));
         e(x,y,9,5,'#65627a');e(x,y+2,10,5,'#39374f');e(x,y+4,11,5,'#212032');
@@ -207102,6 +207068,7 @@ window.FarmYahweh=(()=>{
   }
   return {open,allowed,step,sleep};
 })();
+
 
 ;
 /* farm-admin.js */
@@ -207549,67 +207516,73 @@ window.FarmOldPortraits=(()=>{
   }
 
   function skeleton(a){
-    const {r,e,f,line,box}=a,blue='#687ba6',shade='#a3b9cc',bone='#f2efdd';
-    const brass='#dc7829',amber='#faaf24',gold='#ffdd56',shine='#fff9ac',copper='#873724';
-    a.fade(0,48,['#0f0c27','#130e30','#1c1740','#292050','#38295f']);
-    stars(a,76);
-    star(a,4,7,'#99e4ff');star(a,35,10,'#ffd891',2);star(a,43,41,'#cec2fe');
-    // Three neck joints and a formal collar, even after all these years.
-    f([[0,48],[0,44],[8,39],[21,36],[35,43],[38,48]],ink);
-    f([[0,48],[5,43],[12,39],[23,39],[27,43],[19,48]],blue);
-    for(let y=34;y<44;y+=4){
-      box(10,y,11,5,shade,ink);r(13,y+2,6,2,bone);
+    const {r,e,f,line}=a,black='#050505',deep='#28291f',dark='#535344',
+      shadow='#777958',bone='#a8a67a',ivory='#d0c58d',lit='#e2d5a1',
+      tarnish='#4e3a16',brass='#8f6b22',gold='#c4a247',shine='#e5cf79';
+    // A little weather-beaten three-quarter skull. The empty eyes and
+    // looming brass bell are the joke, not a cartoon face or a costume.
+    r(0,0,48,48,black);
+    f([[3,9],[7,4],[14,2],[21,3],[25,7],[28,13],[29,19],[25,24],
+       [23,27],[23,30],[19,34],[13,32],[9,27],[5,23],[2,16]],deep);
+    f([[4,9],[9,5],[15,3],[21,4],[25,8],[28,15],[26,21],[22,24],
+       [9,25],[5,21],[3,15]],shadow);
+    f([[5,10],[9,6],[15,4],[21,5],[24,9],[26,15],[24,19],[19,20],
+       [16,25],[9,23],[5,18]],bone);
+    f([[7,10],[11,6],[16,5],[20,7],[22,11],[23,15],[20,17],[16,16],
+       [13,20],[8,18]],ivory);
+    f([[9,9],[13,7],[16,7],[19,10],[18,14],[15,16],[11,14]],lit);
+    // Dither only the bony planes. Deep black sockets remain empty.
+    for(let j=0;j<70;j++){
+      const x=6+FarmArt.noise(j,17)%19,y=5+FarmArt.noise(j,29)%15;
+      if(((x-15)/10)**2+((y-12)/8)**2<1&&((x+y)%3===0))
+        r(x,y,1,1,j%3===0?shadow:bone);
     }
-    f([[5,40],[11,39],[16,44],[22,39],[28,42],[24,48],[10,48]],bone);
-    f([[10,42],[16,44],[22,42],[22,48],[16,46],[10,48]],'#bc3556');
-    box(14,43,5,5,'#ed654b',ink,'#ffac73');
-    // Squint, cheekbones, articulated jaw.
-    e(15,19,15,15,ink);e(15,18,14,14,blue);e(16,17,13,12,shade);
-    e(17,16,12,11,bone);e(14,11,7,4,white);
-    f([[5,20],[8,16],[10,22],[9,27],[6,25]],'#d7d4cd');
-    f([[9,26],[26,21],[30,25],[29,28],[27,29],[27,34],[24,38],[15,39],[10,35]],ink);
-    f([[11,26],[24,25],[25,33],[24,36],[17,37],[13,33]],shade);
-    f([[11,25],[17,29],[22,28],[22,35],[18,37],[16,35],[15,31]],bone);
-    f([[8,19],[11,15],[16,16],[20,19],[17,25],[11,25],[8,23]],ink);
-    f([[22,19],[27,14],[29,16],[29,21],[26,24],[23,23]],ink);
-    f([[8,17],[12,14],[20,18],[19,20],[12,17]],shade);
-    line(22,18,26,14,shade);
-    r(14,19,3,4,white);r(15,20,2,2,navy);r(26,18,2,3,white);r(27,18,1,2,navy);
-    line(18,19,18,23,bone);line(21,19,22,23,bone);
-    f([[19,24],[21,21],[24,26],[22,27],[21,25],[18,27]],ink);
-    f([[9,26],[15,24],[19,27],[25,26],[27,23],[29,26],[25,29],[16,29]],bone);
-    line(12,25,15,26,white);
-    f([[15,27],[19,29],[27,27],[26,34],[22,36],[17,34]],ink);
-    for(const [x,y] of [[16,28],[19,29],[22,29],[25,28]]){
-      r(x,y,2,3,white);r(x,y+4,2,2,bone);
+    f([[5,21],[9,26],[12,27],[13,30],[19,32],[23,30],[25,27],[24,22]],dark);
+    f([[9,28],[12,28],[14,31],[19,33],[22,31],[23,27],[19,28]],bone);
+    f([[7,19],[11,16],[16,17],[19,21],[17,25],[12,27],[8,24]],dark);
+    f([[8,20],[12,17],[15,18],[17,21],[16,24],[13,25],[10,24]],black);
+    f([[21,15],[25,12],[29,15],[29,19],[26,22],[22,21]],dark);
+    f([[22,16],[25,14],[27,16],[27,19],[25,21],[22,20]],black);
+    line(8,24,12,27,ivory);line(23,22,27,20,bone);
+    f([[19,22],[21,20],[23,24],[22,27],[20,25],[18,26]],black);
+    f([[13,28],[17,27],[20,29],[23,27],[23,30],[20,32],[17,31]],deep);
+    for(const [x,y] of [[14,28],[16,28],[18,29],[20,29],[22,28]])r(x,y,1,2,bone);
+    line(14,31,20,33,shadow);
+    // A mouthpiece and bent brass tube; the very broad bell is seen
+    // front-on, like a dim gold disc with a dark concave mouth.
+    line(22,30,28,34,tarnish,4);line(22,30,28,34,gold,2);
+    f([[27,32],[34,34],[37,31],[43,32],[47,38],[46,44],[41,47],
+       [35,47],[30,42]],tarnish);
+    f([[27,33],[35,36],[38,33],[42,34],[45,39],[44,44],[41,46],
+       [35,45],[31,41]],brass);
+    line(26,32,35,39,shine,2);line(26,34,33,42,brass,2);
+    e(39,39,9,8,tarnish);e(39,39,8,7,gold);e(39,38,7,6,brass);
+    e(39,36,5,3,deep);
+    f([[32,39],[36,38],[41,39],[45,37],[45,41],[42,45],[37,45],[34,43]],gold);
+    e(40,43,3,2,shine);r(40,42,2,2,'#f3dda0');
+    for(let i=0;i<35;i++){
+      const x=32+FarmArt.noise(i,31)%15,y=34+FarmArt.noise(i,41)%12;
+      if(((x-39)/7)**2+((y-39)/6)**2<1)r(x,y,1,1,i%3===0?tarnish:i%2?gold:brass);
     }
-    line(11,32,15,36,blue);r(19,36,5,1,white);
-    // The bell faces away from the mouthpiece. The three pistons sit
-    // over a loop of brass, with little bony fingers on the buttons.
-    for(const [c,size,k] of [[ink,5,-2],[brass,3,-1],[gold,1,0]]){
-      line(30+k,30+k,32+k,35+k,c,size);
-      line(32+k,35+k,39+k,33+k,c,size);
-      line(39+k,33+k,38+k,28+k,c,size);
+    // The skeletal hand braces the mouthpiece. Thin finger segments
+    // have their own shadows rather than reading as a glove.
+    f([[20,34],[22,32],[27,34],[29,39],[26,44],[23,45],[20,41]],deep);
+    for(const [x,y,u,v,w,z] of [[21,34,20,29,21,26],[23,35,24,29,26,26],
+      [25,36,28,32,30,29],[27,38,30,35,32,33]]){
+      line(x,y,u,v,dark,3);line(u,v,w,z,shadow,2);
+      line(x,y,u,v,bone);line(u,v,w,z,ivory);r(u,v,1,1,deep);
     }
-    line(25,30,38,26,ink,5);line(26,31,39,27,amber,3);line(27,31,39,27,shine);
-    box(24,29,4,6,gold,copper,shine);
-    for(let i=0;i<3;i++){
-      const x=29+i*3,y=25-i;
-      r(x,y,2,8,copper);r(x,y,1,7,gold);r(x-1,y,3,1,shine);
-      r(x-2,y-4,4,4,ink);r(x-1,y-3,2,3,white);r(x,y-3,1,1,shade);
+    line(22,36,23,42,shadow,2);line(24,37,25,42,ivory);
+    line(25,41,23,45,bone,2);r(22,43,2,2,ivory);
+    // Pixel letters, two short calls, no decorative star field.
+    const glyph={d:[1,1,7,5,7],o:[0,0,7,5,7],t:[2,7,2,2,3]};
+    function doot(x,y){
+      for(const ch of 'doot'){
+        glyph[ch].forEach((row,j)=>{for(let k=0;k<3;k++)if(row&(1<<(2-k)))r(x+k,y+j,1,1,'#f4f3ec');});
+        x+=4;
+      }
     }
-    f([[35,27],[38,24],[39,19],[41,17],[47,32],[42,31],[37,30]],ink);
-    f([[36,27],[39,24],[40,20],[45,31],[42,30],[37,29]],brass);
-    f([[36,27],[40,22],[43,28],[37,28]],gold);
-    line(37,27,40,24,shine);
-    line(39,18,45,31,ink,3);line(39,18,45,30,gold,2);line(39,18,44,28,shine);
-    line(41,20,46,30,copper);r(42,20,1,3,amber);
-    f([[39,19],[42,16],[47,25],[47,31],[43,29]],amber);
-    f([[41,18],[43,19],[47,26],[46,29]],copper);
-    line(40,18,46,31,shine);line(39,18,41,16,gold);r(45,28,1,2,white);
-    star(a,39,18,white,2);star(a,36,34,shine);
-    // A single eighth note.
-    e(38,6,2,1,gold);r(39,2,1,5,gold);line(40,2,43,3,gold);
+    doot(31,13);doot(33,20);
   }
 
   function acting(a){
@@ -207789,6 +207762,7 @@ window.FarmOldPortraits=(()=>{
   }
   return {draw};
 })();
+
 
 ;
 /* farm-palimpsest.js */
