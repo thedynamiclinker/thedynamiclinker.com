@@ -60,6 +60,12 @@ window.FarmAge=Object.freeze({
 'use strict';
 window.FarmPeople=(()=>{
   const profiles={
+    jason:{first:'Jason',family:'Wilkes',born:19870114,parents:['scott','susie'],partners:['mei','ramya'],
+      education:[['Winter Park Elementary'],['Roland Grise Middle School'],['John T. Hoggard High School',2005]],
+      study:{city:'boone',school:'Appalachian State University',major:'Physics, mathematics and philosophy',start:2005,end:2009}},
+    luna:{first:'Luna',family:'Wilkes',born:20230623,school:'The End of Education · story'},
+    gpt:{first:'GPT',school:'The End of Education · story'},
+    yhwh:{first:'Yahweh',school:'The End of Education · story'},
     helen:{first:'Helen',family:'Mahan',born:19361008,home:{city:'charlotte',place:'Briarwood Farm, Waxhaw'},former:['jim']},
     scott:{first:'Scott',family:'Wilkes',born:19570315,home:{city:'wilmington',place:'Wilmington, NC'},from:'Alexandria, VA',spouse:'sheila',former:['susie']},
     sheila:{first:'Sheila',family:'Canady Wilkes',born:19620513,home:{city:'wilmington',place:'Wilmington, NC'},from:'Cary, NC',
@@ -95,19 +101,19 @@ window.FarmPeople=(()=>{
     susie:{first:'Susie',family:'Tillotson',home:{city:'wilmington',place:'Wilmington, NC'},parents:['jim','helen'],spouse:'mark',former:['scott'],
       education:[['Parkwood High',1980],['UNC Chapel Hill',1984],['Northwest School of Animal Massage',2014]],
       study:{city:'chapel',school:'UNC Chapel Hill',start:1980,end:1984,major:'Marine biology'}},
-    mark:{first:'Mark',family:'Tillotson',spouse:'susie'},
+    mark:{first:'Mark',family:'Tillotson',spouse:'susie',school:'Unidentified college',major:'Psychology and medicine'},
     mullis:{first:'Jason',family:'Mullis',born:19801129,relatives:['Jeremy','Debbie'],from:'Wilmington, NC',home:{city:'wilmington',place:'Castle Hayne, NC'},
       study:{city:'wilmington',school:'Cape Fear Community College',start:1999,end:2001,estimated:true}},
     sarah:{first:'Sarah',family:'Kinlaw',from:'Wilmington, NC',relatives:['Hannah','Kathy Ann'],site:'kinlaw.co',instagram:'sarahkinlaw'},
     mandi:{first:'Mandi',family:'Gillespie',birthday:[6,15],estimatedYear:1988,home:{city:'wilmington',place:'Wilmington, NC'}},
     jing:{first:'Jing',family:'Lin',native:'林静',aliases:['Raven Lin'],study:{city:'shanghai',school:'Unidentified Shanghai college',start:2018,end:2022,major:'Philosophy',estimated:true}},
-    mei:{first:'Mei Mei',native:'梅玫',born:19950411},
+    mei:{first:'Mei Mei',native:'梅玫',born:19950411,partners:['jason','ramya'],education:[['East Los Angeles College'],['UC Santa Barbara']],study:{city:'losangeles',school:'East Los Angeles College',major:'Psychology',start:2013,end:2015}},
 
     kite:{first:'Yuzheng',family:'Sun',native:'孙语筝',called:'Kite',personality:'INTP-T',born:20030917,
       home:{city:'christchurch',place:'Christchurch, New Zealand'},
       study:{city:'christchurch',school:'University of Canterbury',major:'Civil engineering',
         start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},
-    ramya:{first:'Ramya',family:'Kottapalli',born:20010522,
+    ramya:{first:'Ramya',family:'Kottapalli',born:20010522,partners:['jason','mei'],
       study:{city:'waterloo',school:'University of Waterloo',major:'Computer science',
         start:2019,end:2022,termMonth:5,termDay:22}}
   };
@@ -144,7 +150,7 @@ window.FarmPeople=(()=>{
     const home=n>=20260101&&person.home?.place;
     return [home,study?.school,study?.major].filter(Boolean).join(' · ');
   }
-  return {profile:id=>profiles[id],age,student,appearance,card};
+  return {ids:Object.freeze(Object.keys(profiles)),profile:id=>profiles[id],age,student,appearance,card};
 })();
 
 ;
@@ -29126,7 +29132,7 @@ window.FarmElsewhere=(()=>{
   const areas={
     neighborhood:['The neighborhood',568,248],
     grandma:['Grandma’s house',292,224],
-    briarwood:['Briarwood Farm · Waxhaw',492,264],
+    briarwood:['Briarwood Farm · Waxhaw',968,306],
     oakhurst:['Oakhurst · the backyard',336,238],
     elsewhen:['Elsewhen',526,236],
     edmonton:['Edmonton · winter term',372,240],
@@ -29140,7 +29146,7 @@ window.FarmElsewhere=(()=>{
   };
   // Each new region supplies its own map, cast and interactions. A missing
   // region cannot accidentally handle an unrelated household or town target.
-  const regions={wilmOuting:'FarmWilmingtonOutings',wilmSchools:'FarmWilmingtonSchools',teeter:'FarmTeeter',jarrodHouse:'FarmJarrod',endOfTime:'FarmEndOfTime',weHall:'FarmWeRegion',downtown:'FarmDowntown',pineValley:'FarmPineValley',monterey:'FarmMonterey',mall:'FarmMall',chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',sanDiego:'FarmSanDiego',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
+  const regions={carolinaCampus:'FarmCarolina',bodega:'FarmBodega',visits:'FarmVisits',wilmOuting:'FarmWilmingtonOutings',wilmSchools:'FarmWilmingtonSchools',teeter:'FarmTeeter',jarrodHouse:'FarmJarrod',endOfTime:'FarmEndOfTime',weHall:'FarmWeRegion',downtown:'FarmDowntown',pineValley:'FarmPineValley',monterey:'FarmMonterey',mall:'FarmMall',chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',sanDiego:'FarmSanDiego',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
   function region(id){
     if(typeof id!=='string')return null;
     for(const name of Object.values(regions)){
@@ -29311,25 +29317,14 @@ window.FarmElsewhere=(()=>{
         pace(56,196,136,196);pace(339,140,408,140);pace(429,166,532,166);break;
       case 'grandma':
         exit('The neighborhood','neighborhood',132);
+        door('farm','Briarwood Farm','briarwood','down',192,205,192,183,[170,192,44,30]);
         base('album','Loose photographs',72,99,70,44,27);
         base('notes','Notes from the family',226,83,49,55,24);
         base('kettle','Kettle',36,182,41,44,23);
         base('boxed','Things in boxes',241,173,62,49,21);
         block('chair',139,60,35,21);fixed(156,t.night?87:103);
         break;
-      case 'briarwood':
-        bounds=rect(9,91,w-18,157);exit('The neighborhood','neighborhood',233);
-        base('big-stick','Big Stick diplomacy',73,109,85,70,20);
-        base('papers','The Silent Generation',192,110,72,46,19);
-        base('retriever','Operation Retriever',306,108,79,55,18);
-        base('map-home','Archie’s street map',426,106,66,44,16);
-        base('field-book','The Russell Dynasty',104,228,59,42,19);
-        base('field-map','Gate to the back fields',300,223,48,37,14);targets.at(-1).briar=true;
-        block('pond',351,214,140,39);
-        fixed(50,151);pace(146,127,163,157);pace(238,143,221,170);
-        fixed(287,143);pace(292,192,356,192);pace(377,166,396,188);
-        fixed(439,150);pace(141,208,178,208);
-        break;
+      case 'briarwood':return FarmBriar.farm(t);
       case 'oakhurst':
         bounds=rect(10,78,w-20,148);exit('Grandma’s house','grandma',144);
         base('swing-print','The swing',73,112,65,90,23);
@@ -29530,6 +29525,506 @@ window.FarmElsewhere=(()=>{
 })();
 
 ;
+/* farm-bodega-art.js */
+/* A walk through a family album. The two little frames on the wall use
+   the same prints as the close-ups. Only the water and lamps move. */
+'use strict';
+window.FarmBodegaArt=(()=>{
+  const {kit,bloom}=FarmPlacesArt,{noise}=FarmArt;
+  const ink='#362e40',wine='#742e3b',red='#bc5746',wood='#854532',oak='#bc6b3d',honey='#e7a058',
+    gold='#ffcc72',paper='#ffefbe',white='#fffae8',pine='#22554c',sage='#498067',lime='#a5bb66',
+    sea='#206572',blue='#459aa2',aqua='#89c5bc',fog='#cbd9d9',lilac='#93638c';
+  function surface(w,h){
+    return kit(Object.assign(document.createElement('canvas'),{width:w,height:h}));
+  }
+  // A white sail is visible from the trail, the window and the stone.
+  function sail({r,f,line},x,y,s){
+    const point=(i,j)=>[x+i*s,y+j*s];
+    line(x-8*s,y+2*s,x+7*s,y+2*s,'#204c646b',2);
+    f([point(-8,0),point(9,0),point(5,3),point(-5,3)],wine);
+    r(x-7*s,y,s*15,1,paper);r(x,y-17*s,1,17*s,ink);
+    f([point(-1,-16),point(-1,-1),point(-8,-1)],white);
+    f([point(1,-13),point(7,-1),point(1,-1)],paper);
+    r(x+1,y-17*s,3*s,2,red);
+  }
+  function bay(a,night){
+    const {w,h,r,e,f,fade,line}=a,sun=Math.floor(w*.54),y=46;
+    fade(0,y,night?['#192240','#2c3656','#4d5479','#836f8a']:['#588fc0','#86bbd2','#b8d7d9','#ffdbac','#ffcb94']);
+    for(let i=0;i<w/3;i++){
+      const x=noise(i,35)%w,u=noise(i,14)%40;
+      r(x,u,night?1:noise(i,8)%26+5,1,night?'#fffad898':'#fff7c944');
+    }
+    if(!night)for(let k=0;k<w;k+=61){
+      const j=7+noise(k,6)%17;
+      e(k,j,23,2,'#fff3ceae');e(k+10,j-2,13,3,'#fff3cecc');r(k-7,j+4,31,1,'#fff3cecb');
+    }
+    e(sun,26,15,15,'#ffe7a438');e(sun,26,11,11,white);
+    if(night)e(sun-4,23,10,10,'#384168');
+    for(const side of [-1,1])for(let n=0;n<3;n++){
+      const coast=[];
+      for(let i=0;i<=14;i++){
+        const x=sun+side*(16+n*19+Math.round(i*w/24));
+        coast.push([x,y-Math.round((6+4*Math.sin(i*1.4+n)+noise(i,n)%6)*(1-n*.16)*Math.min(i/3,1))]);
+      }
+      f([...coast,[coast.at(-1)[0],y]],night?['#505374','#363e59','#2b374c'][n]:['#9694a3','#7d9297','#517d79'][n]);
+    }
+    fade(y,h,night?['#41516f','#344a6b','#23405c','#263857']:['#95babe','#629eac','#468ca2','#2d7e8c']);
+    r(0,y,w,1,'#ffe4b4a3');
+    for(let i=0;i<w*2;i++){
+      const u=noise(i,29)%(h-y-1),x=i%3?noise(i,44)%w:sun+noise(i,9)%(16+u)-8-(u>>1);
+      r(x,y+1+u,1+noise(i,7)%9,1,i%3?night?'#8fa4ba39':'#deffef52':night?'#d4d4dc6c':'#ffdfa598');
+    }
+    for(let i=0;i<3;i++){
+      const x=sun-30+i*8,v=i===1?11:14;
+      line(x-2,v-1,x,v,sea);line(x,v,x+2,v-1,sea);
+    }
+    sail(a,sun+32,69,1);
+    if(w>200){sail(a,sun-51,78,1);sail(a,sun+74,58,1);}
+  }
+  function cypress({line,e,r},x,y){
+    e(x-9,y-1,21,3,'#35223830');
+    for(const [u,v,l] of [[0,0,7],[-1,0,4],[0,3,2]]){
+      const c=[ink,wood,oak][u?1:v?2:0];
+      line(x-4+v,y-l,x+2+v,y-31,c,l);
+      for(let i=-1;i<=1;i++)line(x+2+v,y-26,x+i*19-5+v,y-46-i*5,c,l-1);
+    }
+    for(let j=0;j<12;j++){
+      const u=x-24+noise(j,5)%46,v=y-36-j*2;
+      e(u,v,11,6,ink);e(u-2,v-1,15,5,pine);e(u-1,v-3,14,3,sage);
+      for(let i=0;i<5;i++)r(u-11+i*4,v-5+noise(i,j)%4,3,1,lime);
+    }
+  }
+  function cottage({r,e,f,line,box,sign},night){
+    e(84,121,67,7,'#36454b50');
+    box(25,65,118,55,wood,ink,paper);
+    for(let i=0;i<8;i++){
+      const y=65+i*6;
+      r(26,y,116,5,i%2?oak:'#be7855');r(26,y,116,1,'#e7a470');
+    }
+    box(115,24,15,29,red,ink,honey);box(112,21,21,5,wood,ink,paper);
+    f([[17,64],[37,33],[129,33],[151,64],[147,71],[21,71]],ink);
+    for(let j=0;j<7;j++){
+      const x=38-j*3,y=35+j*4;
+      r(x,y,92+j*6,4,['#375164','#3a5c70','#3b6571'][j%3]);
+      for(let i=2;i<91+j*6;i+=7){r(x+i+j%2*2,y,1,3,'#23394a');r(x+i-1,y+2,5,1,'#558594');}
+    }
+    box(16,64,137,6,paper,wood,white);
+    f([[51,68],[84,35],[116,68]],ink);f([[55,67],[84,39],[112,67]],honey);
+    line(51,67,84,34,paper,3);line(84,34,116,67,paper,3);
+    e(85,54,7,7,wood);e(85,54,5,5,sea);r(80,54,11,1,paper);r(85,49,1,11,paper);
+    for(const x of [36,106]){
+      box(x-2,76,29,26,paper,wood,white);r(x,78,25,21,night?'#ffe293':'#82bdc3');
+      for(let i=0;i<3;i++)r(x+1+i*6,82-i*2,5,2,night?gold:fog);
+      r(x,87,25,2,paper);r(x+12,78,2,21,paper);
+      box(x-3,100,31,7,red,ink,honey);r(x-1,99,26,2,pine);
+      for(let i=0;i<6;i++)e(x+2+i*4,98-i%2,1,1,i%2?paper:gold);
+    }
+    box(69,73,28,43,paper,ink,white);box(73,76,20,39,sea,ink,blue);
+    box(76,79,14,16,aqua,ink,paper);r(82,79,1,16,sea);r(76,87,14,1,sea);r(87,98,3,3,gold);
+    for(let i=0;i<3;i++)box(64-i*2,113+i*4,39+i*4,5,oak,wood,paper);
+    sign(83,63,'EILEEN',pine);
+  }
+  function stone(a,x,y,kind){
+    const {r,e,box,text}=a;
+    e(x,y,26,5,'#29595760');
+    for(const [n,c] of [[1,ink],[0,'#b2ada1'],[-2,'#e3d8b6']]){
+      e(x,y-23,17+n,10+n,c);r(x-17-n,y-23,35+2*n,19,c);
+    }
+    box(x-20,y-6,41,7,'#b8af9b',ink,paper);
+    text(x,y-25,'JIM',ink);text(x,y-16,'CLEGG',ink);
+    if(kind)bloom(a,kind,x+14,y-1,1);
+  }
+  function bench({r,box,e},x,y){
+    e(x,y-1,26,4,'#45513d66');
+    for(const u of [x-19,x+16])box(u,y-23,4,22,wood);
+    for(let i=0;i<2;i++)box(x-23,y-23+i*6,47,6,oak,wood,honey);
+    box(x-24,y-10,49,7,oak,wood,gold);
+    r(x-23,y-6,47,1,wood);
+  }
+  function trail(a,night,memorial){
+    const {r,e,line,w,h,box,text}=a;
+    bay({...a,h:95},night);
+    for(let i=0;i<4;i++){
+      const points=[];
+      for(let x=-5;x<w+10;x+=8)
+        points.push([x,86+i*5+Math.round(Math.cos(x/32)*4)+noise(x,i)%6]);
+      a.f([...points,[w,h],[0,h]],[pine,sage,'#759454','#96af5d'][i]);
+    }
+    for(let i=0;i<1380;i++){
+      const x=noise(i,42)%w,y=107+noise(i,8)%(h-107);
+      r(x,y,1+i%5,1,['#587d52','#829e51','#bcd46a','#a8b35d'][i%4]);
+      if(i%6===0){r(x-1,y-3,1,3,lime);r(x,y-1,1,2,pine);r(x+1,y-2,1,2,sage);}
+    }
+    const paths=[[210,268],[210,191],[177,163],[131,159],[84,140],[84,117]];
+    for(const [u,v,rad,c] of [[0,0,14,'#9a864b'],[0,0,12,'#cfaa68'],[-1,-2,10,'#eacc8d']]){
+      function leg([x,y],[X,Y]){
+        const n=Math.ceil(Math.hypot(X-x,Y-y)/3);
+        for(let j=0;j<=n;j++)e(x+u+(X-x)*j/n,y+v+(Y-y)*j/n,rad,rad-1,c);
+      }
+      for(let i=1;i<paths.length;i++)leg(paths[i-1],paths[i]);
+      leg([210,191],[271,148]);leg([271,148],[331,140]);leg([210,191],[210,108]);
+      leg([210,191],[327,218]);leg([210,191],[87,219]);
+    }
+    for(let i=0;i<32;i++)r(200+noise(i,22)%19,196+i*2,2+i%3,1,i%2?'#c5a36d':paper);
+    for(let j=0;j<2;j++){
+      const left=j===0?4:242,len=j===0?180:176;
+      for(const y of [91,97])r(left,y,len,3,'#e8cb95');
+      for(let x=left;x<left+len;x+=17)box(x,86,5,21,'#ce9a6f',wood,paper);
+    }
+    for(let j=0;j<3;j++)for(let i=0;i<8;i++){
+      const x=[29,158,266][j]+i*5,y=[149,115,127][j]+noise(i,7)%6;
+      bloom(a,['poppy','lupine','daisy'][i%3],x,y,1);
+    }
+    cottage(a,night);
+    cypress(a,389,115);cypress(a,369,107);
+    for(const x of [8,13,398,411])for(let j=0;j<9;j++){
+      const y=124+15*j;
+      e(x,y,9,6,sage);e(x-2,y-3,8,4,'#79964e');bloom(a,j%3?'rosemary':'poppy',x,y,1);
+    }
+    for(const x of [194,222])box(x,93,4,17,oak,wood,honey);
+    box(180,88,60,13,pine,ink,sage);text(210,92,'BODEGA BAY',paper);
+    if(memorial){
+      for(let i=0;i<16;i++){
+        const x=293+5*i,y=126+noise(i,87)%4;
+        e(x,y,4,3,sage);bloom(a,i%3?'rosemary':'lupine',x,y,1);
+      }
+      stone(a,331,135);
+    }else bench(a,331,135);
+    bench(a,86,215);
+    box(296,198,64,19,wood,ink,oak);box(293,192,70,14,oak,wood,honey);
+    r(296,193,64,6,ink);
+    for(const [i,kind] of ['poppy','daisy','lupine','rosemary'].entries())bloom(a,kind,304+i*16,197,2);
+    for(let i=0;i<w;i+=5)if(i<184||i>238){
+      const y=255+noise(i,33)%8;
+      e(i,y,8,5,sage);bloom(a,i%3?'lupine':'poppy',i,y,1);
+    }
+    box(184,237,53,14,wine,ink,honey);text(210,242,'BRIARWOOD',paper);
+    for(let j=0;j<3;j++)r(207+j,253+j,7-j*2,1,paper);
+  }
+  function oxford({r,f,e,box,line,d},jim){
+    const black='#242433',plaster='#ede5ce';
+    r(0,0,168,104,plaster);r(0,0,168,13,black);r(0,10,168,2,'#4b464b');
+    for(const [x,u] of [[0,43],[120,165]]){
+      line(x,49,u,11,black,6);line(x,11,u,49,black,6);
+      box(x,46,48,34,black,black,'#625c61');
+      for(let i=0;i<4;i++)for(let j=0;j<3;j++){
+        const v=x+3+11*i,y=49+j*10;
+        r(v,y,9,8,'#65788c');r(v,y,9,1,'#b7c2c3');
+        line(v,y+5,v+5,y,'#91a4b1');
+      }
+      r(x,79,47,7,black);r(x,80,47,1,'#6b5754');r(x,86,47,10,'#959492');
+    }
+    box(44,4,79,94,black,black,'#4d413d');box(49,13,69,83,plaster,black,fog);
+    box(54,17,59,80,'#4a3031',black,wood);
+    r(58,21,51,74,'#221e25');
+    for(let j=0;j<5;j++)r(58,27+j*13,11+j,2,'#724933');
+    box(92,28,15,25,wood,ink,honey);r(94,30,11,21,'#e1af61');
+    for(let x=95;x<106;x+=5)r(x,32,2,18,'#71503b');
+    r(45,92,81,6,'#605255');r(43,92,83,1,'#ad9f93');
+    r(0,98,168,6,'#8b8279');r(44,98,81,1,'#c2beb0');
+    for(const x of [28,132]){
+      box(x-11,87,25,11,red,ink,oak);
+      for(let i=-2;i<=2;i++){
+        e(x+4*i,84+i%2,5,4,pine);e(x+4*i,81+i%2,2,2,i%2?red:gold);
+      }
+    }
+    d.drawImage(jim,60,31);
+    // The green checks are visible through the open jacket.
+    for(let y=69;y<79;y++){
+      const n=Math.min(3,Math.floor((y-67)/2));
+      for(let x=-n;x<=n;x++)r(84+x,y,1,1,x%3===0?y%3?pine:gold:y%3?sage:'#86aea0');
+    }
+  }
+  function together(a,jim,eileen){
+    const {r,e,line,d}=a;
+    bay(a,false);r(0,83,168,21,sage);
+    r(0,70,168,4,oak);r(0,70,168,1,paper);r(0,75,168,3,wood);
+    for(let x=7;x<168;x+=25){r(x,68,6,27,wood);r(x,68,3,26,honey);}
+    e(83,94,48,6,pine);
+    d.drawImage(jim,39,28);d.drawImage(eileen,83,31);
+    for(const x of [6,23,132,151])bloom(a,x%2?'lupine':'poppy',x,101,2);
+  }
+  function chart(a){
+    const {w,h,r,line,e,text,box}=a;
+    r(0,0,w,h,'#f8eac3');
+    for(let y=6;y<h;y+=6)r(0,y,w,1,'#eddcab');
+    for(let x=0;x<w;x+=6)r(x,0,1,h,'#f7e5b8');
+    text(84,5,'FAMILY',ink);
+    function link(x,y,u,v,c){line(x,y,u,v,c,2);}
+    link(23,30,80,30,sage);link(80,30,144,30,lilac);
+    link(51,30,51,50,sage);link(51,50,81,50,sage);
+    link(81,50,112,71,sea);link(112,71,143,91,sea);
+    for(const [x,y,name,c] of [[23,30,'HELEN',pine],[80,30,'JIM',wine],[144,30,'EILEEN',lilac],
+      [81,50,'SUSIE',pine],[112,71,'JASON',sea],[143,91,'LUNA',wine]]){
+      const width=name.length*2+6;
+      box(x-width,y-7,width*2+1,15,white,c,gold);text(x,y-2,name,c);
+    }
+    bloom(a,'poppy',25,91,2);bloom(a,'lupine',40,93,2);bloom(a,'daisy',56,95,2);
+    e(40,97,27,2,'#644a3933');
+  }
+  function shell(a,jim,ox,photo,night){
+    const {r,e,line,d,room,box,rug,table,books}=a;
+    room('#adb8a2','#cfd2a8',0,75);
+    rug(87,107,126,59,[sea,blue,'#dcad72']);
+    const light=surface(168,104);bay(light,night);
+    box(97,11,106,56,oak,ink,paper);d.drawImage(light.d.canvas,101,15,98,47);
+    r(131,13,3,51,wood);r(165,13,3,51,wood);
+    r(100,36,100,2,wood);r(100,36,100,1,paper);
+    box(94,62,112,7,oak,wood,paper);
+    for(const [x,print] of [[24,ox],[222,photo]]){
+      box(x,12,54,39,wood,ink,honey);r(x+3,15,48,33,paper);d.drawImage(print,x+5,17,44,29);
+      box(x-5,76,65,26,wood,ink,honey);box(x-7,67,69,12,oak,wood,paper);
+      for(const u of [x-1,x+28]){box(u,80,27,18,oak,wood,honey);r(u+12,86,4,2,gold);}
+      books(x-1,67,6);
+      const z=x+38;
+      box(z-8,48,20,19,gold,wood,paper);r(z-6,50,16,15,blue);
+      d.drawImage(jim,4,1,40,39,z-6,50,16,15);
+    }
+    for(const x of [81,218]){
+      e(x,85,10,3,'#392b3a44');box(x-6,72,13,13,red,wine,honey);box(x-8,70,17,5,oak,wood,paper);
+      for(let i=0;i<6;i++)e(x-5+i*2,70-noise(x,i)%13,3,6,i%2?sage:pine);
+    }
+    table(49,175,66);
+    for(const u of [33,59])line(45,105,u,149,wood,3);
+    const plan=surface(168,104);chart(plan);
+    box(24,108,49,34,oak,wood,gold);d.drawImage(plan.d.canvas,26,110,45,30);
+    for(let i=0;i<5;i++){
+      const x=24+i*5;
+      r(x,149+i%3,4,2,[pine,sea,red,lilac,ink][i]);r(x+2,149+i%3,2,1,paper);
+    }
+    box(51,145,17,9,paper,wood,white);
+    table(250,175,65);
+    box(226,142,36,15,wine,ink,red);r(243,142,1,14,gold);r(230,147,8,1,gold);r(248,149,9,1,gold);
+    e(268,146,5,2,paper);r(263,138,10,8,paper);e(268,138,5,2,white);e(268,138,4,1,wood);
+    box(116,187,68,17,wine,wood,honey);
+    a.text(150,192,'BODEGA BAY',paper);
+    for(let i=0;i<3;i++)r(147+i,198+i,7-i*2,1,paper);
+    if(night){
+      r(0,0,300,216,'#4c336549');e(150,75,43,12,'#ffdc9954');
+    }
+  }
+  function pictures(jim,eileen){
+    const j=AvatarMaker.worldSprite(jim),e=AvatarMaker.worldSprite(eileen);
+    const ox=surface(168,104),pair=surface(168,104),paper=surface(168,104);
+    oxford(ox,j);together(pair,j,e);chart(paper);
+    return {jim:j,oxford:ox.d.canvas,family:pair.d.canvas,chart:paper.d.canvas};
+  }
+  function interior(photos,night){
+    const a=surface(300,216);
+    shell(a,photos.jim,photos.oxford,photos.family,night);
+    return d=>d.drawImage(a.d.canvas,0,0);
+  }
+  function exterior(night,memorial,last){
+    const a=surface(420,264);
+    trail(a,night,memorial);
+    return (d,p,t)=>{
+      d.drawImage(a.d.canvas,0,0);
+      if(memorial){
+        const kind=last();
+        if(kind)bloom({r:p.rect},kind,345,133,1);
+      }
+      for(let i=0;i<21;i++){
+        const x=168+noise(i,50)%108,y=47+noise(i,49)%35;
+        p.rect(x+Math.sin(t+i)*2,y,2+Math.floor(2*Math.sin(t*2+i)),1,night?'#ece7f464':'#fff4caad');
+      }
+      if(night){
+        p.rect(0,82,420,182,'#3329585c');
+        for(const x of [48,118])p.ellipse(x,90,18,13,'#ffc34432');
+      }
+    };
+  }
+  function dedication(a,kind,night){
+    const {e,r,box,text}=a;
+    bay(a,night);
+    e(84,96,99,21,pine);
+    e(84,53,46,27,ink);r(38,53,93,38,ink);
+    e(84,53,44,25,'#d7cfb9');r(40,53,89,36,'#d7cfb9');
+    box(32,86,106,10,'#aaa390',ink,white);
+    text(84,44,'JIM CLEGG',ink,2);text(84,64,'1933 - 2024',ink);
+    for(let i=0;i<7;i++){
+      bloom(a,i%2?'lupine':'rosemary',4+i*5,96+noise(i,44)%6,2);
+      bloom(a,i%2?'poppy':'daisy',137+i*5,96+noise(i,43)%6,2);
+    }
+    if(kind)bloom(a,kind,113,96,3);
+  }
+  function garden(a,kind){
+    const {r,box,text}=a;
+    if(!kind){
+      r(0,0,168,54,pine);
+      for(const [i,k] of ['poppy','daisy','lupine','rosemary'].entries()){
+        bloom(a,k,22+i*41,47,3);r(16+i*41,48,12,1,sage);
+      }
+      return;
+    }
+    a.plank(0,0,168,71);box(17,3,134,63,wine,ink,honey);
+    for(const x of [22,85]){
+      box(x,6,62,57,paper,wood,white);
+      for(let j=0;j<6;j++)r(x+6,16+j*6,20+noise(x,j)%32,1,'#c8956b70');
+    }
+    bloom(a,kind,54,53,3);box(47,45,18,5,white,honey);
+    text(116,28,'FOR JIM',ink);
+  }
+  return {exterior,interior,pictures,dedication,garden,bay};
+})();
+
+;
+/* farm-bodega.js */
+/* A walk through a family album. The garden is a memorial in the game.
+   It makes no claim about a burial site or the dates of a tenancy. */
+'use strict';
+window.FarmBodega=(()=>{
+  const art=FarmBodegaArt, has=id=>id==='bodega-bay'||id==='bodega-house';
+  const visit=()=>FarmGame.visitPlace('bodega-bay');
+  const date=t=>Number.isInteger(t)?t:FarmDogs.day(t);
+  const memorial=(t=FarmDay.time())=>date(t)>=FarmPeople.profile('jim').died;
+  const jim=age=>({...AvatarMaker.preset(5,'Male',4),sex:'Male',visualAge:age,skin:'#f0c6a7',
+    hair:16,hairColor:age<60?'#9b948a':'#e4e3de',glasses:10,glassesColor:'#626470',facial:0,
+    detail:0,hat:0,shirt:5,shirtColor:'#243856',pants:1,pantsColor:'#e1d4b5',shoes:2,shoeColor:'#222335',expression:1});
+  const eileen=()=>({...AvatarMaker.preset(5,'Female',4),sex:'Female',visualAge:65,skin:'#f4cbaa',
+    hair:17,hairColor:'#d2c4a1',glasses:1,glassesColor:'#161821',facial:0,detail:0,hat:0,shirt:2,
+    shirtColor:'#698ea2',pants:1,pantsColor:'#3e495e',shoes:2,shoeColor:'#553c34',expression:1});
+  const oxfordDay=20140928;
+  let frames;
+  const gallery=()=>frames??=art.pictures(jim(FarmPeople.age('jim',oxfordDay)),eileen());
+  function locals(id,t,local){
+    if(id!=='bodega-house')return [];
+    const age=FarmPeople.age('jim',t);
+    if(age<45)return [];
+    const people=[{...local('eileen','Eileen',65,'Female',5,eileen()),bodega:id}];
+    if(!memorial(t))people.push({...local('jim','Jim',age,'Male',5,jim(age)),bodega:id});
+    return people;
+  }
+  const rect=(x,y,w,h)=>({x,y,w,h});
+  const block=(key,...r)=>({key,...rect(...r)});
+  const look=(id,label,x,y,...r)=>({kind:'look',bodega:true,id,label,x,y,hitbox:rect(...r)});
+  const door=(id,label,to,x,y,arrival,...r)=>({kind:'portal',id,label,to,x,y,dir:id==='exit'?'down':'up',arrival,hitbox:rect(...r)});
+  const stored=(key,fallback)=>FarmElsewhere.ui.get(key,fallback);
+  const allFlowers=()=>stored('jimFlowers',[]);
+  const pressings=t=>allFlowers().filter(v=>v.day<=date(t)).sort((a,b)=>a.day-b.day);
+  function make(id,t){
+    if(id==='bodega-house'){
+      const spawn={x:150,y:167};
+      return {name:'Eileen’s house · Bodega Bay',w:300,h:216,bounds:rect(13,78,274,126),spawn,
+        seats:[95,204].map(x=>({x,y:129,face:'down',fixed:true})),spots:{},
+        blocks:[block('left',18,72,67,30),block('right',216,72,67,30),block('desk',15,145,68,30),block('table',217,143,68,32)],
+        targets:[door('exit','Back to the bay','bodega-bay',150,197,spawn,115,186,70,20),
+          look('oxford-photo','The photograph on the left',51,109,18,10,67,92),
+          look('family-photo','Jim and Eileen',249,109,216,10,67,92),
+          look('visual-insight','Eileen’s drawing board',49,182,14,105,70,71),
+          look('bodega-window','Look out the window',150,84,99,9,102,66),
+          look('bodega-album','The family album',250,181,217,132,68,44)],
+        paint:art.interior(gallery(),t.night)};
+    }
+    const spawn={x:210,y:191},after=memorial(t);
+    return {name:'Bodega Bay · California',w:420,h:264,bounds:rect(9,108,403,146),spawn,seats:[],spots:{},
+      blocks:[block('house',23,83,122,41),block('cypress',365,94,36,22),block('east',309,121,44,14),block('bed',295,193,66,24),block('bench',62,197,48,18)],
+      targets:[door('exit','Family album · back to Briarwood','briarwood',210,242,spawn,180,235,60,23),
+        door('bodega-house','Eileen’s house','bodega-house',84,130,{x:84,y:148},16,22,138,103),
+        look('bodega-view','Look out over the bay',210,114,179,87,62,22),
+        look(after?'jim-grave':'jim-bench',after?'Jim’s grave':'The garden bench',331,141,306,101,50,36),
+        look('jim-flowers','The cutting bed',328,223,292,170,72,48),
+        look('west-bench','Sit down for a while',86,221,62,197,48,18)],
+      paint:art.exterior(t.night,after,()=>pressings(t).at(-1)?.kind)};
+  }
+  const leave=['Step away',()=>closeModal(),'leave'];
+  function plate(title,height,description,copy,choices,paint,note=''){
+    const {canvas,text,fine,show}=FarmPage;
+    const root=show(title,canvas(168,height,description)+(note?fine(note):'')+text(copy),[...choices,leave],'bodega');
+    paint(FarmPlacesArt.kit(root.querySelector('canvas')));
+  }
+  const oxfordCaption='For those interested, this is a wonderful old tavern in Oxford, UK (I was interested only in the historical aspects...of course...)';
+  function portrait(key,t){
+    const family=['Jim and Eileen',()=>portrait('family',t),'family'];
+    const chart=['Look at the family tree',()=>portrait('chart',t),'tree'];
+    const oxford=['See the Oxford photograph',()=>portrait('oxford',t),'oxford'];
+    const pages={
+      family:['By the water','Jim and Eileen at the coast','Jim was a cell biologist. He grew up in Rankin, Pennsylvania. Eileen grew up on the other side of the country, in Monterey.',[chart,oxford]],
+      chart:['Eileen’s drawing board','A family tree drawn in ink','Helen was Jim’s first wife. Their daughter Susie is Jason’s mother. Eileen was Jim’s third wife, and the one he was married to the longest.',[family,oxford]],
+      oxford:['Oxford, UK','Jim outside an old tavern in Oxford','“'+oxfordCaption+'”',[family,chart],'Jim · September 28, 2014']
+    };
+    const [title,alt,copy,choices,note]=pages[key];
+    plate(title,104,alt,copy,choices,a=>a.d.drawImage(gallery()[key],0,0),note);
+  }
+  function meet(person,t){
+    const talk=(line,...options)=>FarmPage.show(person.name,'<div class="life-speaker">'+avatar(person,'life-portrait')+'<div>'+FarmPage.text(line)+'</div></div>',[...options,leave],'talk');
+    if(person.id==='past:jim'){
+      talk('Jim grew up in Rankin, Pennsylvania. Here by the bay I get to sit with him and hear about his work in cell biology.',
+        ['Look at the family album together',()=>portrait('family',t),'family'],
+        date(t)>=oxfordDay&&['Ask about the tavern',()=>portrait('oxford',t),'oxford']);
+      return;
+    }
+    const work=()=>talk('Eileen is a writer and visual facilitator. While people talk, she draws what they mean so everyone in the room can see how the pieces fit.',
+      ['Where did you learn to do that?',()=>talk('Eileen studied at Sonoma State. She worked at the Institute for the Future and founded Visual Insight.',
+        ['Can I see what you’re working on?',()=>portrait('chart',t),'tree']),'school']);
+    talk('I ask Eileen if she grew up here. She points south along the coast. Monterey, a few hours down the road.',
+      ['What are you drawing?',work,'work'],['Can you show me the photos of Jim?',()=>portrait('family',t),'family']);
+  }
+  const stems={poppy:'California poppy',daisy:'White daisy',lupine:'Lupine',rosemary:'Rosemary'};
+  const names={...stems,sunflower:'Sunflower from home'};
+  function book(t,i=pressings(t).length-1){
+    const entries=pressings(t),v=entries[i];
+    const choices=[['The photograph from Oxford',()=>portrait('oxford',t),'oxford']];
+    if(i>0)choices.push(['Previous flower',()=>book(t,i-1),'previous']);
+    if(i<entries.length-1)choices.push(['Next flower',()=>book(t,i+1),'next']);
+    if(!v)return portrait('family',t);
+    const d=String(v.day),stamp=d.slice(0,4)+' · '+d.slice(4,6)+' · '+d.slice(6);
+    plate('For Jim',71,'A flower pressed into the family album',names[v.kind],choices,a=>art.garden(a,v.kind),stamp);
+  }
+  function pick(t,atStone){
+    const choices=memorial(t)?Object.entries(stems).map(([kind,name])=>[name,()=>{
+      if(atStone)return grave(t,kind);
+      FarmElsewhere.ui.put('jimCut',{day:date(t),age:FarmYears.age(),kind});
+      closeModal();FarmGame.walkTo({kind:'look',id:'jim-grave'});
+    },kind]):[];
+    plate('The cutting bed',54,'Poppy, daisy, lupine and rosemary',choices.length?'Choose a stem to leave for Jim.':'The rosemary smells strongest when I rub a sprig between my fingers.',choices,a=>art.garden(a));
+  }
+  function grave(t,kind){
+    if(!memorial(t))return view(t);
+    const day=date(t),age=FarmYears.age(),sameDay=v=>v?.day===day&&v.age===age;
+    const entries=pressings(t),last=entries.at(-1),cut=stored('jimCut');
+    if(!kind&&sameDay(cut))kind=cut.kind;
+    const seen=k=>entries.some(v=>sameDay(v)&&v.kind===k);
+    function place(){
+      const changes={elsewhere:{...FarmLife.get('elsewhere',{}),jimCut:null}};
+      if(!seen(kind)){
+        if(kind==='sunflower'){
+          const yard=FarmLife.get('yard',{});
+          if(!(yard.stuff?.sunflower>0))return grave(t);
+          changes.yard={...yard,stuff:{...yard.stuff,sunflower:yard.stuff.sunflower-1}};
+        }
+        changes.elsewhere.jimFlowers=[...allFlowers(),{day,age,kind}];
+      }
+      if(!FarmLife.merge(changes))return;
+      const index=pressings(t).findIndex(v=>sameDay(v)&&v.kind===kind);
+      plate('For Jim',104,'A flower at Jim’s stone','I lay the stem against the stone. I press another between the pages of the album.',
+        [['Open the album here',()=>book(t,index),'book']],a=>art.dedication(a,kind,t.night));
+    }
+    const choices=[[kind?'Another flower':'Choose a flower',()=>pick(t,true),'pick']];
+    if(kind)choices.unshift(['Leave it for Jim',place,'place']);
+    if(!kind&&last)choices.push(['See the pressed flowers',()=>book(t),'book']);
+    if(!kind&&!seen('sunflower')&&FarmLife.get('yard',{}).stuff?.sunflower>0)choices.push(['Bring a sunflower from home',()=>grave(t,'sunflower'),'sunflower']);
+    const copy=kind?names[kind]+'. I turn it to face the water.':last?'The last stem I left is still here.':'In the family album I picture a garden for Jim, just up the path from the house. From here I can see all the way across the bay.';
+    plate('Jim’s grave',104,'Jim’s memorial overlooking the bay',copy,choices,a=>art.dedication(a,kind||last?.kind,t.night),'July 27, 1933 – September 11, 2024');
+  }
+  function view(t){
+    plate('Bodega Bay',90,'The bay from the garden','A walk through the family album. Eileen’s house is just to the left.',
+      [['Look through the album',()=>book(t),'book']],a=>art.bay(a,t.night));
+  }
+  function use(target,t){
+    switch(target.id){
+      case 'oxford-photo':return portrait('oxford',t);
+      case 'family-photo':return portrait('family',t);
+      case 'visual-insight':return portrait('chart',t);
+      case 'bodega-album':return book(t);
+      case 'jim-grave':return grave(t);
+      case 'jim-flowers':return pick(t,false);
+      default:return view(t);
+    }
+  }
+  return {has,visit,memorial,make,locals,meet,use};
+})();
+
+;
 /* farm-hometown.js */
 /* The street and the campus share a cast key. Names are for conversation
    only. In particular, these aren't Jeff from Boone or Jason the traveler. */
@@ -29544,7 +30039,7 @@ window.FarmHometown=(()=>{
       const person=local(key,name,age,sex,preset,{hat:0,facial:0,glasses:0,...style});
       list.push({...person,hometown:id,historyId:key,cardKey:key,studentSeat:seat});
     }
-    const bryan=()=>({...FarmStudents.friends.brian,facial:1});
+    const bryan=()=>({...FarmStudents.friends.brian,...(date<20100101?{hair:21,facial:1,shirtColor:'#8ebce7'}:{hair:5,facial:7,shirtColor:'#23344c'})});
     if(id==='cfcc'){
       // The estimated enrollment windows live with the dates in FarmPeople.
       // The last student leaves before the first Riverwalk set.
@@ -37542,7 +38037,7 @@ window.FarmSixRoomCast=(()=>{
   const classmates={
     dante:{sex:'Male',hair:1,hairColor:'#251a21',skin:'#965436',eyes:'#49312d',
       faceShape:2,eyeShape:8,shirt:5,shirtColor:'#435aa5',pants:5,pantsColor:'#24355c'},
-    brian:{sex:'Male',hair:1,hairColor:'#dfb559',skin:'#efb790',eyes:'#4e7880',
+    brian:{sex:'Male',hair:5,hairColor:'#704b38',skin:'#efb790',eyes:'#4e7880',
       eyeShape:8,expression:1,shirt:8,shirtColor:'#297678',pantsColor:'#354a6a'},
     sarah:{sex:'Female',hair:19,hairColor:'#e9c57d',skin:'#f2c3a5',eyes:'#598090',
       faceShape:4,eyeShape:9,expression:1,shirt:0,shirtColor:'#bb5066',pantsColor:'#53688b'},
@@ -37650,7 +38145,7 @@ window.FarmSixRoomCast=(()=>{
       if(Object.hasOwn(classmates,id)||girls.includes(id)){
         const style=girls.includes(id)?{sex:'Female',...FarmStudents.friends[id]}:classmates[id];
         return {age,appearance:{...AvatarMaker.preset(0,style.sex,2),hat:0,shoes:1,
-          shoeColor:'#f6edd5',...style,facial:id==='brian'&&high?1:0}};
+          shoeColor:'#f6edd5',...style,...(id==='brian'&&high?{hair:21,shirtColor:'#8ebce7'}:{}),facial:id==='brian'&&high?1:0}};
       }
       // Read a real school day without changing the live household clock.
       if(window.FarmElsewhere&&window.FarmYears){
@@ -58099,7 +58594,7 @@ window.FarmCampuses=(()=>{
 window.FarmStudents=(()=>{
   const friends={
     brian:{
-      hair:1,hairColor:'#dfb559',skin:'#efb790',eyes:'#4e7880',eyeShape:8,expression:1,
+      hair:5,hairColor:'#704b38',skin:'#efb790',eyes:'#4e7880',eyeShape:8,expression:1,
       shirt:8,shirtColor:'#297678',pantsColor:'#354a6a',shoes:1,shoeColor:'#f6edd5'
     },
     jarrod:{
@@ -58176,7 +58671,7 @@ window.FarmStudents=(()=>{
       '“If you figure out a different way to do it and you get the same answer, why is it wrong?”');
     jason.historyId='jason';
     if(grade<6)return list;
-    const bryan=add('brian','Bryan',FarmPeople.age('brian',t),'Male',0,{...friends.brian,facial:high?1:0},
+    const bryan=add('brian','Bryan',FarmPeople.age('brian',t),'Male',0,{...friends.brian,hair:high?21:5,facial:high?1:0,shirtColor:high?'#8ebce7':'#297678'},
       fixed(244,170),high?'“Jarrod says we can practice at his house. You bringing your guitar?”':
         '“Sup, dudes. Listen to what happens when you play that part twice.”');
     bryan.cardKey='brian';
@@ -61372,7 +61867,7 @@ window.FarmSeasons=(()=>{
     briarwood:[]
   };
   const paths={outside:146,town:153,yard:165,neighborhood:160,briarwood:158,oakhurst:145};
-  const widths={town:860,yard:288,neighborhood:568,briarwood:492,oakhurst:336};
+  const widths={town:860,yard:288,neighborhood:568,briarwood:968,oakhurst:336};
   const mod=(n,span)=>((n%span)+span)%span;
   function foliage(p,x,y,month,clock,night){
     const {rect:r,ellipse:e}=p;
@@ -67932,6 +68427,7 @@ window.FarmBriarArt=(()=>{
     const a=FarmPlacesArt.kit(canvas),{d,r,e,f,w,h,box,line,text,sign,dog,stamp,flowers}=a;
     const {shine,gate,barn,camera,tower,camper,cottage,paperSlip,balloon,basket,medals,cameraFrame}=tools(a);
     const beat=Math.floor(t*7)%4;
+    if(['abbey','beam','bay','trail'].includes(key))return familyPrint(a,key);
     if(key==='map'){
       a.fade(0,h,['#f4d488','#f6db95','#f7e1a0','#f5d58a']);
       for(let i=0;i<98;i++)r(noise(i,44)%w,noise(i,8)%h,1+i%5,1,'#b7744444');
@@ -68246,7 +68742,318 @@ window.FarmBriarArt=(()=>{
     }
 
   }
-  return {floor,print};
+  // Horizontal notches show the ends of the crossing logs. Use the same
+  // timber and mortar palette inside the cabin and along the porch.
+  function logs(a,left,top,w,rows){
+    const {r,e,box}=a;
+    for(let i=0;i<rows;i++){
+      const y=top+i*7;
+      box(left-2,y,w+4,8,i%2?wood:'#995237',bark,oak);
+      r(left,y+2,w,1,i%2?'#dd8050':'#c57145');
+      for(let x=left+6;x<left+w-18;x+=22){
+        const v=noise(i,x);r(x,y+3+(v%3),4+v%10,1,v%2?oak:'#884832');
+      }
+      for(const x of [left,left+w-1]){
+        e(x,y+3,4,4,bark);e(x,y+3,3,3,oak);e(x,y+3,2,2,tan);r(x-1,y+3,2,1,wood);
+      }
+    }
+  }
+  function stone(a,x,y,w,h){
+    const {r}=a;
+    r(x,y,w,h,ink);
+    for(let v=y+1;v<y+h-3;v+=5){
+      for(let u=x+1;u<x+w-2;){
+        const n=noise(u,v),size=Math.min(x+w-u-1,6+n%9);
+        r(u,v,size-1,4,['#76636a','#8a7971','#a08877','#8e7872'][n%4]);
+        r(u+1,v,size-2,1,'#c3ab91');u+=size;
+      }
+    }
+  }
+  function farm(canvas,t){
+    const a=FarmPlacesArt.kit(canvas),{r,e,f,w,h,box,line,stamp,flowers,lane,sign,text,table}=a;
+    const {gate,barn,paperSlip}=tools(a);
+    a.meadow(54,t.night);
+    const winter=t.month===11||t.month<2;
+    // A distant fenceline vanishes behind the houses.
+    for(let x=0;x<w;x+=28){
+      box(x,91,28,4,oak,bark,tan);box(x,99,28,4,oak,bark,tan);
+      box(x,86,5,20,wood,bark,tan);
+    }
+    for(const x of [7,94,116,337,401,487,564,588,603,809,835,954]){
+      stamp('tree',x,108+noise(x,63)%12,1);
+      flowers(x-11,114,7);
+    }
+    for(const [x,y,u,v,b] of [[222,306,222,132,14],[38,179,354,179,11],[354,179,501,168,11],
+      [501,168,627,188,11],[627,188,892,174,11],[713,185,713,127,13],[895,174,895,135,8],
+      [326,177,326,249,7],[40,180,40,224,6],[108,182,108,247,6]]){
+      lane(x,y,u,v,b);
+    }
+    function pane(x,y,c,shade){
+      box(x-4,y,28,23,shade,ink);
+      for(let i=0;i<6;i++)r(x-3,y+2+i*3,26,1,'#ffffff33');
+      box(x,y,20,23,t.night?'#be642c':teal,ink,c);
+      r(x+2,y+2,16,18,t.night?'#ffb74f':'#679bab');
+      r(x+2,y+4,16,6,t.night?'#ffe18b':'#9bcbd4');
+      r(x+9,y+1,2,20,c);r(x+1,y+10,18,2,c);r(x-1,y+21,22,3,c);
+      r(x+3,y+3,4,1,cream);r(x+12,y+12,3,1,cream);
+    }
+    function pitch(x,y,half,rise,tile,lit,trim){
+      for(let i=0;i<rise;i++){
+        const span=Math.floor(i*half/rise);
+        r(x-span,y+i,2*span+1,1,i%5===0?tile:lit);
+      }
+      for(const side of [-1,1]){
+        line(x,y-2,x+side*half,y+rise-1,ink,4);
+        line(x,y-1,x+side*half,y+rise,trim,2);
+      }
+    }
+    function porch(x,y,half,c,shade){
+      e(x,y+2,half+6,5,'#322b3544');
+      box(x-half,y-7,2*half,10,shade,ink,c);
+      for(const side of [-1,1]){
+        for(let n=20;n<half;n+=5)r(x+side*n-1,y-17,2,11,c);
+        const left=x+(side===1?17:-half);
+        box(left,y-20,half-17,4,c,shade,cream);
+        for(const n of [18,half-3]){
+          const u=x+side*n;
+          box(u-3,y-39,6,33,c,shade,cream);box(u-4,y-12,8,7,c,shade);
+        }
+        flowers(x+(side===1?25:-half),y+3,Math.floor((half-25)/4));
+      }
+      for(let n=0;n<4;n++)box(x-14-n*2,y-7+n*4,28+n*4,5,oak,bark,tan);
+    }
+    function door(x,y,c){
+      box(x-13,y-38,26,33,c,ink);
+      box(x-10,y-35,20,30,wood,bark,oak);box(x-7,y-33,14,14,t.night?gold:glass,bark);
+      r(x,y-32,1,12,bark);r(x-7,y-27,14,1,bark);
+      for(const side of [-1,1])box(x+side*4-2,y-16,5,8,wood,bark,oak);
+      r(x+6,y-18,2,3,gold);
+    }
+    // Helen's weatherboard farmhouse, white porch rails and paired gables.
+    stone(a,272,21,16,55);box(270,20,20,4,plum);
+    box(127,48,190,83,dark);stone(a,127,119,190,13);
+    for(let y=50;y<118;y+=4){r(129,y,186,3,'#52986a');r(129,y,186,1,'#86bf77');}
+    for(const x of [129,312])r(x,49,3,75,cream);
+    for(const x of [143,178,212,246,281])pane(x,60,cream,dark);
+    for(const x of [156,267])pane(x,98,cream,dark);
+    // Slate shingles and offset seams.
+    for(let i=0;i<25;i++){
+      const u=140-i,v=304+i;
+      r(u,30+i,v-u,1,i%4===3?ink:i%4===0?'#7b7586':'#4e4d64');
+      if(i%4!==3)for(let n=u+3+Math.floor(i/4)%2*5;n<v;n+=10)r(n,30+i,1,1,night);
+    }
+    box(116,54,211,4,cream,ink);
+    for(const x of [153,291]){
+      pitch(x,16,35,39,dark,'#51925f',cream);
+      e(x,41,9,9,cream);e(x,41,7,7,dark);e(x,41,5,5,t.night?gold:glass);
+      r(x,35,1,12,cream);r(x-6,41,12,1,cream);
+    }
+    door(222,131,cream);porch(222,131,99,cream,dark);
+    f([[129,84],[314,84],[330,97],[114,97]],ink);
+    f([[130,85],[313,85],[326,95],[118,95]],'#397465');
+    for(let x=134;x<314;x+=7)line(x,85,x-4,94,'#77a578');
+    r(116,96,211,2,cream);pitch(222,75,31,20,dark,leaf,cream);
+    sign(222,84,'HELEN',dark);
+    for(const x of [181,261])box(x,98,5,28,cream,dark);
+    // Roof, cedar and stone all meet at the eaves of the hand-built cabin.
+    stone(a,633,33,23,93);box(630,29,29,6,slate,ink,tan);
+    stone(a,629,116,168,15);logs(a,630,68,165,8);
+    for(let i=0;i<35;i++){
+      const x=639-Math.floor(i*.6),y=39+i;
+      r(x,y,(713-x)*2,1,[ink,'#62535a','#554555','#4e404a','#4e404a'][i%5]);
+      if(i%5)for(let u=x+3;u<1422-x;u+=8)r(u,y,1,1,ink);
+    }
+    box(617,72,192,5,bark,ink,tan);
+    pitch(713,18,59,56,bark,wood,tan);
+    line(712,21,712,74,bark,4);
+    box(692,44,42,30,oak,bark,tan);
+    for(const x of [696,714]){box(x,48,16,21,t.night?gold:glass,ink);r(x+7,49,2,20,bark);r(x+1,58,14,2,bark);}
+    pane(654,95,tan,bark);pane(752,95,tan,bark);door(713,131,tan);
+    porch(713,131,87,tan,bark);
+    for(const u of [638,691,730,783])box(u,87,6,37,wood,bark,tan);
+    for(let i=0;i<13;i++)r(633-i,79+i,160+i*2,1,i%4?plum:bark);
+    box(618,90,190,5,wood,ink,tan);sign(713,82,'BETH   JERRY',bark);
+    r(709,88,5,1,cream);r(711,86,1,5,cream);
+    for(const x of [630,794])for(let n=0;n<4;n++){
+      const y=99+n*7;
+      e(x,y,4,4,bark);e(x,y,3,3,oak);e(x,y,2,2,tan);r(x-1,y,2,1,wood);
+    }
+    for(const u of [674,746]){box(u,95,4,7,ink);box(u-1,101,7,10,gold,ink,tan);r(u+1,103,2,6,cream);}
+    // The laying boxes face the path on the cabin's right.
+    for(const x of [859,923])box(x,94,7,38,wood,bark,tan);
+    box(854,85,80,36,red,ink,tomato);
+    for(let x=859;x<933;x+=6)r(x,86,1,34,plum);
+    pitch(894,61,49,25,plum,red,cream);
+    box(884,98,21,24,night,bark);box(875,90,39,7,tan,bark);
+    box(880,122,31,4,oak,bark,tan);
+    text(894,91,'EGGS',bark);
+    for(let y=120;y<=140;y+=4)box(883,y,22,5,oak,bark,tan);
+    for(const x of [864,913]){box(x,103,13,10,gold,bark);r(x+6,104,1,8,bark);}
+    stamp('hay',930,140);flowers(842,134,5);flowers(921,137,5);
+    barn(62,132);sign(62,99,'STICKS',plum);
+    table(107,247,61);paperSlip(89,212);paperSlip(103,215);sign(107,225,'LETTERS',teal);
+    table(365,132,59);box(350,95,31,17,red);r(352,97,27,13,cream);r(365,97,1,12,wood);text(365,101,'DOGS',ink);
+    table(442,132,68);box(420,89,44,27,navy);r(424,92,21,10,tan);e(456,103,5,5,slate);sign(442,108,'RADIO',bark);
+    table(523,132,63);box(501,94,44,21,cream);r(507,97,6,13,leaf);r(511,104,26,2,red);r(535,98,2,8,red);
+    gate(326,246,29);sign(326,206,'FIELDS',leaf);
+    for(const x of [282,605]){
+      box(x,141,5,28,wood,ink,tan);sign(x,139,'CABIN',teal);
+      f([[x+14,138],[x+23,145],[x+14,152]],teal);
+    }
+    box(781,145,5,24,wood,ink,tan);sign(782,145,'HENS',teal);
+    f([[795,144],[804,151],[795,158]],teal);
+    for(const [x,y] of [[470,251],[478,248],[475,244]])e(x,y,86,31,y===251?leaf:y===248?teal:'#4baabe');
+    for(let i=0;i<53;i++){
+      const x=409+noise(i,21)%125,y=225+noise(i,22)%39;
+      r(x,y,3+i%7,1,'#acd6c7');
+      if(i%8===0){e(x,y,5,2,leaf);e(x+2,y-2,2,2,cream);r(x+1,y-3,2,1,rose);}
+    }
+    for(const x of [9,151,373,565,586,651,784,804,953])stamp('tree',x,288,1);
+    for(let x=0;x<w;x+=44)if(Math.abs(x-222)>39)stamp('fence',x,h-3);
+    for(const x of [17,81,139,252,317,371,554,614,672,746,828,897])flowers(x,263+noise(x,11)%29,9);
+    sign(222,291,'BRIARWOOD',dark);
+    for(const x of [593,626,761,801,866,930]){
+      stamp('pot',x,224+noise(x,16)%18);
+      if(!winter)flowers(x-9,216+noise(x,16)%18,6);
+    }
+    return function animate(p,clock,now,sprites,fed){
+      for(let i=0;i<10;i++){
+        const x=408+i*13+Math.sin(clock+i)*4,y=233+(i*9)%32;
+        p.rect(x,y,6,1,'#e6fff3');
+      }
+      for(const x of [281,645]){
+        for(let i=0;i<5;i++){
+          const k=(clock*.32+i*.2)%1;
+          p.ellipse(x+Math.sin(k*5+clock)*4,26-k*29,2+k*5,2+k*3,'#fff6dc42');
+        }
+      }
+      if(fed)for(let i=0;i<21;i++)p.rect(872+noise(91,i)%44,161+noise(i,51)%15,2,1,gold);
+      for(let i=0;i<6;i++){
+        const wave=clock*(.62+i*.06)+i*5,dir=Math.cos(wave)>0?1:-1;
+        const x=(fed?874+i%3*20:834+i*19)+Math.sin(wave)*(fed?4:12);
+        const y=(fed?159+Math.floor(i/3)*14:150+i%3*15)+Math.cos(wave*.6)*3;
+        sprites.push({y,draw:()=>hen(p,x,y,dir,i,clock)});
+      }
+      p.rect(439,96,3,2,Math.floor(clock*2)%2?gold:red);
+      if(now.night)sprites.push({y:h+1,draw:()=>p.rect(0,0,w,h,'#24235a49')});
+    };
+  }
+  function hen(p,x,y,dir,i,t){
+    const {rect:r,ellipse:e}=p;
+    const color=i%2?cream:oak,shadow=i%2?'#c3a987':wood,peck=Math.sin(t*4+i)>0.65;
+    const u=x+(peck?7:5)*dir,v=y-(peck?4:11);
+    e(x,y+1,8,2,'#452d354c');
+    for(const s of [-1,1])r(x+s*2,y-3,1,3+(Math.sin(t*6+i)*s>0?1:0),bark);
+    r(x-dir*8,y-10,3,5,bark);r(x-dir*8,y-10,2,2,shadow);
+    e(x,y-6,6,5,ink);e(x,y-6,5,4,color);e(x-dir,y-6,3,2,shadow);
+    e(u,v,4,4,ink);e(u,v,3,3,color);r(u-2,v-5,4,3,red);r(u+dir,v-1,1,2,ink);r(u+dir*3,v+1,2,1,gold);
+  }
+  function cabin(canvas,t){
+    const a=FarmPlacesArt.kit(canvas),{r,e,f,w,h,box,line,stamp,table,sign,books}=a;
+    const {cameraFrame,basket}=tools(a);
+    a.room(wood,tan,0,84);
+    logs(a,12,7,w-24,11);
+    for(const x of [12,113,230,330])box(x,6,7,81,bark,ink,oak);
+    a.rug(106,113,139,62,[teal,'#428f86',cream]);
+    a.rug(143,217,62,19);
+    for(const x of [84,236])a.window(x,19,27,39,t.night);
+    for(const x of [86,238]){r(x,60,25,3,wood);stamp('pot',x+11,65);}
+    // Above the hearth, each course of stone projects a little farther.
+    stone(a,148,6,52,70);stone(a,138,43,72,57);
+    stone(a,134,95,80,13);
+    box(130,43,88,8,bark,ink,oak);box(133,50,82,5,wood,bark,tan);
+    box(150,60,48,36,bark,ink);box(154,63,40,33,night);
+    line(158,92,188,88,wood,5);line(158,88,188,92,bark,4);
+    for(let x=158;x<195;x+=7)r(x,88,3,3,red);
+    e(174,25,14,14,ink);e(174,25,12,12,oak);e(174,25,10,10,cream);
+    for(let i=0;i<12;i++)r(174+Math.sin(i*Math.PI/6)*8,25+Math.cos(i*Math.PI/6)*8,1,1,bark);
+    for(const [x,c] of [[38,red],[67,rose],[279,teal],[307,navy]]){
+      cameraFrame(x-12,33,24,27);
+      if(x<260){r(x-6,44,12,1,c);e(x,42,3,3,oak);r(x-2,45,5,6,c);}
+      else{r(x-9,45,18,6,blue);r(x-5,43,3,5,paper);e(x+4,40,2,2,gold);}
+    }
+    table(58,106,69);table(292,106,65);
+    books(28,83,4);books(303,83,4);cameraFrame(46,64,26,20);cameraFrame(273,64,26,20);
+    sign(58,85,'ABBEY',plum);sign(292,85,'EILEEN',teal);
+    // Offcuts and a woodworker’s marking gauge.
+    logs(a,23,169,41,4);line(28,179,52,163,tan,3);line(44,160,58,169,bark,4);
+    for(const x of [18,66,266,312])stamp('pot',x,220);
+    table(286,203,64);basket(282,180);
+    for(let i=0;i<3;i++)e(277+i*5,164+i%2,3,4,cream);
+    box(156,233,36,8,wood,bark,tan);
+    return (d,p,c,now,sprites,s)=>{
+      const pulse=Math.sin(2*c);
+      p.ellipse(174,102,37+pulse*4,15,'#ffbb3425');
+      for(let i=0;i<7;i++){
+        const x=159+i*5,y=79+5*Math.sin(c*3+i*3);
+        p.poly([[x-3,88],[x+1,y],[x+5,88]],tomato);
+        p.poly([[x-1,89],[x+2,y+4],[x+4,89]],gold);
+      }
+      if(s.eggs===FarmDogs.day(now)){
+        for(let i=0;i<3;i++)p.ellipse(297+i*5,177+i%2,3,4,paper);
+      }
+      const mins=now.minutes;
+      for(const [angle,l] of [[mins*Math.PI/360,5],[mins*Math.PI/30,8]]){
+        for(let j=0;j<l;j++)p.rect(174+Math.sin(angle)*j,25-Math.cos(angle)*j,1,1,ink);
+      }
+    };
+  }
+  function pack(p,actor,x,y){
+    const r=p.rect;
+    if(actor.face==='down'){
+      for(const side of [-1,1]){
+        r(x+side*5-1,y-14,3,7,dark);r(x+side*5,y-13,1,4,'#8ca66d');r(x+side*5-1,y-9,3,1,'#c49951');
+      }
+      return;
+    }
+    const side=actor.face==='right'?-1:actor.face==='left'?1:0;
+    const u=x+(side?side*7-3:-6),w=side?7:12;
+    r(u,y-16,w,12,ink);r(u+1,y-15,w-2,10,dark);
+    r(u+1,y-14,w-2,3,'#54734b');r(u+1,y-10,w-2,1,'#86a766');r(u+2,y-11,2,2,tan);
+  }
+  const abbey=()=>({...AvatarMaker.preset(3,'Female'),hair:9,hairColor:'#976541',
+        skin:'#efc29c',glasses:6,glassesColor:'#211c27',shirt:6,shirtColor:'#36785b',pants:7,pantsColor:'#36785b'});
+  function familyPrint(a,key){
+    const {d,r,e,f,w,h,box,line,text}=a;
+    a.horizon(37,false);r(0,37,w,h-37,sage);
+    if(key==='bay'){
+      r(0,36,w,h-36,teal);r(0,39,w,17,'#4e99bb');
+      f([[0,19],[23,27],[43,42],[82,56],[0,62]],dark);
+      f([[0,28],[19,33],[61,54],[0,59]],leaf);
+      for(let i=0;i<32;i++)r(noise(i,5)%w,42+noise(i,6)%32,4+i%12,1,'#9fd4cc');
+      for(const [x,y] of [[95,47],[117,52],[146,43]]){
+        f([[x-7,y],[x+7,y],[x+3,y+3],[x-4,y+3]],ink);
+        r(x,y-14,1,15,bark);f([[x-1,y-14],[x-1,y-2],[x-6,y-2]],cream);
+      }
+      box(20,23,16,10,cream);f([[18,24],[28,16],[38,24]],red);r(25,27,3,6,ink);
+      r(0,h-12,w,12,cream);text(w/2,h-8,'BODEGA BAY',bark);
+    }else if(key==='beam'){
+      a.fade(0,h,['#526173','#84919a','#aec9c2']);
+      for(const x of [4,40,76,112,148]){box(x,4,30,25,glass,navy);r(x+14,4,1,24,cream);}
+      box(10,61,w-20,15,blue,navy,glass);
+      for(const x of [31,w-33])box(x,46,5,23,plum);
+      box(15,46,w-30,6,tan,bark,cream);
+      // A still from the balance beam. One raised foot, wrists just above the shoulders.
+      const x=84;
+      line(x,44,x-1,30,oak,3);line(x,33,x+13,29,oak,3);line(x+13,29,x+18,37,oak,3);
+      line(x-1,23,x-13,18,oak,3);line(x-13,18,x-20,11,oak,3);
+      line(x+3,23,x+16,18,oak,3);line(x+16,18,x+22,10,oak,3);
+      box(x-2,20,8,13,teal,navy,glass);r(x-2,32,9,3,navy);
+      e(x+1,15,6,6,bark);e(x-4,10,3,3,bark);e(x+3,16,4,4,tan);r(x+4,15,1,1,ink);
+    }else{
+      for(let i=0;i<5;i++)a.stamp('tree',i*41,54,1);
+      a.flowers(3,63,39);
+      const look=key==='abbey'?abbey():
+        {...AvatarMaker.preset(1,'Male'),hair:27,hairColor:'#dbab62',skin:'#f8cfaa',glasses:2,glassesColor:ink,
+          shirt:0,shirtColor:'#a5a8ae',pantsColor:'#475442'};
+      const actor=FarmSprites.create(look,0).frame('down',0);
+      d.drawImage(actor,60,6,48,64);
+      if(key==='trail'){
+        d.save();d.scale(2,2);pack(FarmArt.brush(d),{face:'down'},42,34);d.restore();
+      }
+    }
+  }
+  return {floor,print,farm,cabin,pack,abbey};
 })();
 
 ;
@@ -68549,7 +69356,7 @@ window.FarmBriar=(()=>{
   // lives in one place, either at home or in Grandma's pasture.
   const residents={barn:['petie'],wire:['charles','mickey','piper'],signals:['buddy','yogi','whiskers'],
     garden:['yogi','whiskers','buddy'],woods:['oscar','jack','archie'],yard:['roxy','oscar'],
-    fields:[],kitchen:['grandma']};
+    fields:[],kitchen:['grandma'],cabin:[]};
   const area=k=>'briar-'+k;
   const has=id=>id===FarmDogs.pasture||typeof id==='string'&&id.startsWith('briar-')&&Object.hasOwn(residents,id.slice(6));
   const room=k=>rolls.find(rec=>rec.key===k);
@@ -68639,10 +69446,66 @@ window.FarmBriar=(()=>{
   function locals(id,t,local,dog){
     if(id===FarmDogs.pasture)return FarmDogs.locals(id,t);
     const key=id.slice(6);
+    if(key==='cabin'){
+      const cast=[];
+      const add=(name,sex,preset,look)=>{
+        const p=FarmPeople.profile(name),age=FarmPeople.age(name,t);
+        if(age===null)return;
+        const person=local('briar-'+name,p.called||p.first,age,sex,preset,look);
+        cast.push({...person,cardKey:name,historyId:name,briar:key});
+      };
+      add('beth','Female',5,{skin:'#f5c499',hair:9,hairColor:'#9b6850',hat:0,shirt:11,shirtColor:'#518d80',pantsColor:'#445071'});
+      add('jerry','Male',2,{skin:'#eab18a',hair:3,hairColor:'#a28b7b',hat:0,shirt:2,shirtColor:'#a04032',pantsColor:'#384c67'});
+      const grown=FarmPeople.age('chris',t)>=18;
+      add('chris','Male',1,{skin:'#f8cfaa',hair:27,hairColor:'#dbab62',glasses:grown?2:0,glassesColor:'#393440',
+        hat:0,facial:0,shirt:0,shirtColor:'#a5a8ae',pantsColor:'#475442',shoeColor:'#704632'});
+      return cast;
+    }
     return residents[key].map(name=>{
-      const actor=name==='grandma'?local('grandma','Grandma',83,'Female',5,{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'}):dog(name);
+      const actor=name==='grandma'?local('grandma','Grandma',FarmPeople.age('helen',t)??83,'Female',5,
+        {hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'}):dog(name);
       return {...actor,name:faces[name]||actor.name,briar:key};
     });
+  }
+
+  // The home place and the cabin share a continuous walk. The six old
+  // photographs still open from the same exhibits along the path.
+  function farm(t){
+    const floor=document.createElement('canvas'),w=floor.width=968,h=floor.height=306;
+    const targets=[],blocks=[],seats=[];
+    const spawn={x:222,y:222};
+    targets.push({kind:'portal',id:'exit',label:'The neighborhood',to:'neighborhood',dir:'down',
+      x:222,y:288,arrival:spawn,hitbox:{x:198,y:274,w:48,h:32}});
+    function house(id,to,label,x,width){
+      blocks.push({key:id,x:x-width/2,y:103,w:width,h:31});
+      targets.push({kind:'portal',id,label,to,dir:'up',x,y:140,arrival:{x,y:160},
+        hitbox:{x:x-width/2,y:21,w:width,h:118}});
+    }
+    function look(id,label,x,y,width,height,local=false){
+      blocks.push({key:id,x:x-width/2,y:y-14,w:width,h:14});
+      targets.push({kind:'look',id,label,x,y:y+6,...(local?{briar:'farm'}:{place:true}),
+        hitbox:{x:x-width/2,y:y-height,w:width,h:height}});
+    }
+    house('grandma','grandma','Helen’s farmhouse',222,204);
+    house('cabin','briar-cabin','Beth and Jerry’s log cabin',713,178);
+    look('big-stick','Big Stick diplomacy',62,132,82,71);
+    look('papers','The Silent Generation',107,247,68,46);
+    look('retriever','Operation Retriever',442,132,72,54);
+    look('map-home','Archie’s street map',523,132,66,46);
+    look('field-book','The Russell Dynasty',365,132,60,48);
+    look('field-map','Gate to the back fields',326,246,66,44,true);
+    look('hens','The chicken coop',895,133,86,62,true);
+    blocks.push({key:'pond',x:395,y:220,w:158,h:60});
+    for(const [x,y,u,v] of [[242,174,176,181],[116,159,72,178],[295,156,315,183],[453,166,426,182],
+      [359,203,392,186],[581,153,546,179],[332,161,345,181],[142,193,166,213]]){
+      seats.push({x,y,path:[{x,y},{x:u,y:v}]});
+    }
+    const animate=FarmBriarArt.farm(floor,t);
+    return {name:'Briarwood Farm · Waxhaw',w,h,bounds:{x:9,y:113,w:w-18,h:h-124},
+      blocks,targets,seats,spots:{},spawn,paint(d,p,clock,now,sprites){
+        d.drawImage(floor,0,0);
+        animate(p,clock,now,sprites,state().hens===FarmDogs.day(now));
+      }};
   }
 
   function make(id,t){
@@ -68726,6 +69589,15 @@ window.FarmBriar=(()=>{
         base('visitor','A second fence',289,206,73,48);
         pace(60,151,261,151);seat(230,190,'left');
         break;
+      case 'cabin':
+        exit.to='briarwood';exit.label='Back to the farm';
+        base('abbey','Abbey’s photographs',58,107,68,68);
+        base('hearth','The stone fireplace',174,110,74,83);
+        base('eileen','Postcard from Eileen',292,107,66,62);
+        base('notch','A hand-cut corner',44,199,46,44);
+        base('eggs','An egg basket',286,204,62,47);
+        seat(106,139);seat(203,139);seat(244,158,'left');
+        break;
       case 'kitchen':
         base('kettle','Grandma’s tea tray',56,104,66,48);
         base('negative-tray','A century on one sheet',174,109,80,54);
@@ -68735,9 +69607,9 @@ window.FarmBriar=(()=>{
         seat(93,141,'right');
         break;
     }
-    const name=field?'Back fields · Waxhaw':rec?rec.place+' · '+rec.date:'Kitchen darkroom';
+    const name=field?'Back fields · Waxhaw':key==='cabin'?'Beth and Jerry’s log cabin':rec?rec.place+' · '+rec.date:'Kitchen darkroom';
     const floor=document.createElement('canvas');floor.width=w;floor.height=h;
-    const animate=FarmBriarArt.floor(floor,key,targets);
+    const animate=key==='cabin'?FarmBriarArt.cabin(floor,t):FarmBriarArt.floor(floor,key,targets);
     function paint(d,p,clock,now,sprites){
       d.drawImage(floor,0,0);
       animate(d,p,clock,now,sprites,state());
@@ -68767,16 +69639,18 @@ window.FarmBriar=(()=>{
   function use(target,t){
     if(target.briar==='pasture')return FarmDogs.use(target,t);
     if(target.id==='field-map')return map();
+    if(target.briar==='farm'||target.briar==='cabin')return FarmBriarStories.family(target.id,t);
     FarmBriarStories.use(target.id,target.briar);
   }
   function meet(person,t){
     if(person.briar==='pasture'||person.briar==='yard-visit')return FarmDogs.meet(person,t);
+    if(person.briar==='cabin')return FarmBriarStories.family(person.cardKey,t,person);
     if(person.id==='past:grandma')return FarmBriarStories.use('kettle','kitchen');
     FarmBriarStories.meet(person.placeDog,person.briar);
   }
   FarmLife.register({'briar-map':map,'briar-fence':()=>use({id:'fence',briar:'yard'}),
     'briar-court':()=>use({id:'court',briar:'barn'})});
-  return {has,locals,make,use,meet,map,photograph,hasPhoto:dog=>Object.hasOwn(snapshots,dog),enterPrint,printAt,visitDog,visit,room,rolls,state,save,event,plates,faces};
+  return {has,locals,make,farm,use,meet,map,photograph,hasPhoto:dog=>Object.hasOwn(snapshots,dog),enterPrint,printAt,visitDog,visit,room,rolls,state,save,event,plates,faces};
 })();
 
 ;
@@ -69368,7 +70242,64 @@ window.FarmBriarStories=(()=>{
       q&&['slip','Compare the captions',()=>editor(key)],close
     ],img);
   }
-  return {use,meet,expose};
+  function family(key,t=FarmDay.time(),person){
+    const today=FarmDogs.day(t),s=state();
+    const link=(id,label)=>[id,label,()=>family(id,t)];
+    const abbey=link('abbey','Look at Abbey’s photos');
+    const bay=link('eileen','Read Eileen’s postcard');
+    switch(key){
+      case 'beth':
+        return card('Beth',s.eggs===today?'“Three eggs? I counted two. Where’d you find the other one?”':
+          '“See the green house through that window? That’s my mother’s. Go around the pond and you’ll come right out by her porch.”',
+          [link('house','Did you build this place?'),abbey,bay,close]);
+      case 'house':
+        return card('Beth','“Jerry and I did. There’s a picture of us standing in the doorway before we had a door. Or much of a wall.”',
+          [link('notch','How’d you fit the logs together?'),abbey,close]);
+      case 'jerry':
+        return card('Jerry','“Hold your hand right here where these two logs meet. Feel how tight that is? Beth and I cut every one of those by hand.”',
+          [link('notch','Look at the corner'),link('hearth','Sit by the fire'),close]);
+      case 'notch':
+        return card('The corner','There’s a little hollow cut into the underside of each log. The one below fits inside it. At the very back of the notch you can still feel the pencil line.',
+          [link('house','Ask Beth about the house'),close]);
+      case 'abbey':
+        return card('Abbey','Beth turns the page. “She did gymnastics. You’d sit there holding your breath the whole time she was on that beam.”',
+          [today>=20110806&&link('recent','Turn the page'),bay,close],
+          {key:'beam',alt:'Abbey balancing on the beam in the gym.'},'October 21 · Abbey’s birthday');
+      case 'recent':
+        return card('Abbey and Stephen',today>=20180206?
+          '“They live in Rocky River, Ohio. Abbey teaches yoga now. First thing she tells you to do is breathe.”':
+          'A photograph slips out of the wedding invitation. Beth turns it over so you can read the date.',
+          [link('abbey','Back to the beam'),close],{key:'abbey',alt:'Abbey in a green dress and black sunglasses.'},
+          'Abbey and Stephen · Married August 6, 2011');
+      case 'eileen':
+        return card('Eileen’s postcard','“See the little white house? Go down the hill from there. I’ll meet you by the water.”',
+          [['bay','Visit Eileen in Bodega Bay',()=>FarmBodega.visit(),true],close],
+          {key:'bay',alt:'Sailboats off a green headland in Bodega Bay.'},'Bodega Bay, California');
+      case 'chris':
+        if(person.age<3)return card('Chris','Chris reaches for the shiny button on your sleeve.',[close]);
+        if(person.age<18)return card('Chris','“Wanna see the chickens? Come on. I’ll show you where they hide the eggs.”',[close]);
+        return card('Chris','“My mom took this one. I’d just put the pack on. I hadn’t even made it off the porch.”',
+          [link('service','Is that your Air Force pack?'),abbey,close],{key:'trail',alt:'Chris with his dark green hiking pack.'});
+      case 'service':
+        return card('Chris','“No, that’s my hiking pack. When I was in the Air Force I got real good at packing light. Then I’d come home and Mom would fill it up with food.”',
+          [abbey,bay,close]);
+      case 'hearth':
+        return card('By the fire','The clock ticks. Through the window you can see the green house on the other side of the pond.',
+          [link('house','Ask about the cabin'),bay,close]);
+      case 'hens':
+        if(s.eggs===today)return card('The chicken coop','One hen checks the empty scoop. Then she checks your other hand.',[close]);
+        if(s.hens!==today)return card('The chicken coop','A red hen stands on the lid of a tin marked FEED. Five more hurry over when you lift it.',
+          [['feed','Scatter a scoop of feed',()=>{save({hens:today});family('hens',t);},true],close]);
+        return card('The chicken coop','While the hens are busy, you find two eggs together in the straw. A third is tucked behind the feed tin.',
+          [['collect','Take all three to the cabin',()=>{save({eggs:today});closeModal();visit('cabin');},true],close]);
+      case 'eggs':
+        return card('The kitchen table',s.eggs===today?
+          'Beth lifts the smallest egg. “Behind the feed tin? I’ve been looking for that nest for a week.”':
+          'Beth sets a basket on the table. “Would you check for eggs? The coop’s just to the right of the cabin.”',
+          [s.eggs===today&&abbey,close]);
+    }
+  }
+  return {use,meet,expose,family};
 })();
 
 ;
@@ -163184,6 +164115,7 @@ window.FarmGame=(()=>{
     else if(person.jarrodHoliday&&!FarmSixQuest.reunited())FarmJarrod.sprite(d,p,actor,src,x,y,clock);
     else d.drawImage(src,x-12,y-31-jump,24,32);
     if(leaning)d.restore();
+    if(person.briar==='cabin'&&person.cardKey==='chris'&&person.age>=18)FarmBriarArt.pack(p,actor,x,y);
     if(person.cane||person.appearance?.cane)FarmNeighborsArt.cane(p,actor,x,y,pose);
     if(person.student)FarmStudents.detail(p,actor,x,y,clock);
     if(person.tiltStaff)FarmTiltStaff.detail(p,actor,x,y,clock,d);
@@ -164447,6 +165379,9 @@ window.FarmOverworld=(()=>{
     area('roads','waxhaw','Briarwood','barn','Charlotte · Waxhaw','field',[
       make('grandma','Grandma','cottage','Grandma’s house','album photographs kitchen'),
       make('briarwood','The farm','barn','Briarwood Farm · Waxhaw','Russell dynasty dogs'),
+      make('briar-cabin','Cabin','cottage','Beth and Jerry’s cabin','Chris Abbey chickens'),
+      make('bodega-bay','Bodega Bay','port','Bodega Bay · California','Jim Eileen memorial'),
+      make('bodega-house','Eileen’s','cottage','Eileen’s house','Jim Oxford album'),
       make('briar-pasture','Pasture','barn','Grandma’s pasture','dogs afterlife forever Peter Simba'),
       make('briar-fields','Back fields','garden','The back fields'),
       make('briar-kitchen','Kitchen','house','The farm kitchen'),
