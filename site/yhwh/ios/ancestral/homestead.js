@@ -59,11 +59,12 @@ window.FarmAge=Object.freeze({
    consent and cannot change the household, relationships or player seats. */
 'use strict';
 window.FarmPeople=(()=>{
+  const texas={city:'austin',place:'Pflugerville, TX'};
   const profiles={
-    jason:{first:'Jason',family:'Wilkes',born:19870114,parents:['scott','susie'],partners:['mei','ramya'],
+    jason:{first:'Jason',family:'Wilkes',born:19870114,home:texas,from:'Wilmington, NC',interests:['Physics','Mathematics','Philosophy','Music'],work:['Tilt · school years','Author of Burn Math Class'],parents:['scott','susie'],partners:['mei','ramya'],
       education:[['Winter Park Elementary'],['Roland Grise Middle School'],['John T. Hoggard High School',2005]],
       study:{city:'boone',school:'Appalachian State University',major:'Physics, mathematics and philosophy',start:2005,end:2009}},
-    luna:{first:'Luna',family:'Wilkes',born:20230623,school:'The End of Education · story'},
+    luna:{first:'Luna',family:'Wilkes',born:20230623,home:texas,parents:['jason','mei','ramya'],education:[['Preschool · Pflugerville']],interests:['ABC House','Building with blocks'],school:'The End of Education · story'},
     gpt:{first:'GPT',school:'The End of Education · story'},
     yhwh:{first:'Yahweh',school:'The End of Education · story'},
     helen:{first:'Helen',family:'Mahan',born:19361008,home:{city:'charlotte',place:'Briarwood Farm, Waxhaw'},former:['jim']},
@@ -72,7 +73,7 @@ window.FarmPeople=(()=>{
       spouse:'scott',work:['New Hanover County Schools'],study:{city:'wilmington',school:'Cape Fear Community College',start:1980,end:1982,estimated:true}},
     'jeff-keller':{first:'Jeff',family:'Keller',born:19871226,home:{city:'wilmington',place:'Wilmington, NC'},from:'Wilmington, NC',
       work:['Digital creator'],study:{city:'greenville',school:'East Carolina University',start:2006,end:2010,estimated:true}},
-    'janelle-keller':{first:'Janelle',family:'Keller',born:19850218,home:{city:'pasadena',place:'Pasadena, CA'},from:'Wilmington, NC',status:'Single'},
+    'janelle-keller':{first:'Janelle',family:'Keller',born:19850218,home:{city:'pasadena',place:'Pasadena, CA'},from:'Wilmington, NC',status:'Single',interests:['Piano']},
     samia:{first:'Samia',family:'Wilkes',birthday:[7,8],relatives:['Rick','Scott'],home:{city:'woodstock',place:'Woodstock, VA'},from:'Woodstock, VA'},
     eileen:{first:'Eileen',family:'Clegg',home:{city:'bodega',place:'Bodega Bay, CA'},from:'Monterey, CA',spouse:'jim',
       work:['Writer','Visual facilitator','Founder of Visual Insight','Institute for the Future'],site:'visualinsight.net',school:'Sonoma State University'},
@@ -101,19 +102,19 @@ window.FarmPeople=(()=>{
     susie:{first:'Susie',family:'Tillotson',home:{city:'wilmington',place:'Wilmington, NC'},parents:['jim','helen'],spouse:'mark',former:['scott'],
       education:[['Parkwood High',1980],['UNC Chapel Hill',1984],['Northwest School of Animal Massage',2014]],
       study:{city:'chapel',school:'UNC Chapel Hill',start:1980,end:1984,major:'Marine biology'}},
-    mark:{first:'Mark',family:'Tillotson',spouse:'susie',school:'Unidentified college',major:'Psychology and medicine'},
+    mark:{first:'Mark',family:'Tillotson',home:{city:'wilmington',place:'Wilmington, NC'},interests:['Piano'],spouse:'susie',school:'Unidentified college',major:'Psychology and medicine'},
     mullis:{first:'Jason',family:'Mullis',born:19801129,relatives:['Jeremy','Debbie'],from:'Wilmington, NC',home:{city:'wilmington',place:'Castle Hayne, NC'},
       study:{city:'wilmington',school:'Cape Fear Community College',start:1999,end:2001,estimated:true}},
     sarah:{first:'Sarah',family:'Kinlaw',from:'Wilmington, NC',relatives:['Hannah','Kathy Ann'],site:'kinlaw.co',instagram:'sarahkinlaw'},
     mandi:{first:'Mandi',family:'Gillespie',birthday:[6,15],estimatedYear:1988,home:{city:'wilmington',place:'Wilmington, NC'}},
     jing:{first:'Jing',family:'Lin',native:'林静',aliases:['Raven Lin'],study:{city:'shanghai',school:'Unidentified Shanghai college',start:2018,end:2022,major:'Philosophy',estimated:true}},
-    mei:{first:'Mei Mei',native:'梅玫',born:19950411,partners:['jason','ramya'],education:[['East Los Angeles College'],['UC Santa Barbara']],study:{city:'losangeles',school:'East Los Angeles College',major:'Psychology',start:2013,end:2015}},
+    mei:{first:'Mei Mei',native:'梅玫',born:19950411,home:texas,from:'Beijing, China',parents:['梅松林','钟立民'],partners:['jason','ramya'],education:[['East Los Angeles College'],['UC Santa Barbara']],study:{city:'losangeles',school:'East Los Angeles College',major:'Psychology',start:2013,end:2015}},
 
     kite:{first:'Yuzheng',family:'Sun',native:'孙语筝',called:'Kite',personality:'INTP-T',born:20030917,
       home:{city:'christchurch',place:'Christchurch, New Zealand'},
       study:{city:'christchurch',school:'University of Canterbury',major:'Civil engineering',
         start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},
-    ramya:{first:'Ramya',family:'Kottapalli',born:20010522,partners:['jason','mei'],
+    ramya:{first:'Ramya',family:'Kottapalli',born:20010522,home:texas,from:'Hyderabad, India',parents:['Satish','Roopa'],partners:['jason','mei'],
       study:{city:'waterloo',school:'University of Waterloo',major:'Computer science',
         start:2019,end:2022,termMonth:5,termDay:22}}
   };
@@ -30227,13 +30228,13 @@ window.FarmVisits=(()=>{
 window.FarmAlumni=(()=>{
   const schools={
     ilam:{key:'kite',name:'University of Canterbury',place:'Ilam · Christchurch',
-      stops:['Puaka–James Hight','Engineering Core','Ernest Rutherford','Footbridge','Ilam radio'],
+      stops:['Puaka–James Hight','Engineering Core','Ernest Rutherford','Stream recording','Ilam radio'],
       local:['Anika','Listen when you walk over the bridge.','What am I listening for?','The railing. It keeps ringing after you stop.']},
     gw:{key:'abbey',name:'George Washington University',place:'Foggy Bottom · Washington, DC',
       stops:['Dining hall','Studio','Practice hall','University Yard','Campus radio'],
       local:['Dee','Do you know how to get a whole room to stop talking?','How?','Stand on one foot. They all want to see if you’ll fall over.']},
     miami:{key:'cynthia-clegg',name:'University of Miami',place:'Coral Gables · Florida',
-      stops:['Dining hall','Newsroom','Press','Lake Osceola','Student radio'],
+      stops:['Dining hall','Newsroom','Press','Notes from Lake Osceola','Student radio'],
       local:['Jo','If you’re going by the newsroom, tell them the paper’s late.','How late?','It’s tomorrow.']},
     sonoma:{key:'eileen',name:'Sonoma State University',place:'Rohnert Park · California',
       stops:['Dining hall','Art studio','Workshop','Sketchbook','Student radio'],
@@ -30241,7 +30242,7 @@ window.FarmAlumni=(()=>{
   };
   const destinations=Object.fromEntries(Object.entries(schools).map(([code,s])=>[s.key,'alumni-'+code]));
   const has=id=>Object.values(destinations).includes(id);
-  const canVisit=key=>Object.hasOwn(destinations,key)&&FarmGame.isOpen()&&!FarmLife.visiting;
+  const canVisit=key=>Object.hasOwn(destinations,key)&&FarmGame.isOpen()&&FarmSpaceTime.allowed();
   function visit(key){
     if(!canVisit(key))return false;
     const prev=FarmDay.position();
@@ -30302,7 +30303,11 @@ window.FarmAlumni=(()=>{
         }else if(code==='miami'){
           for(const x of [33,377]){
             line(x,256,x+6,212,clay,5);
-            for(let i=-2;i<=2;i++)f([[x+6,211],[x+12*i,197+i*i*7],[x+12*i+3,204+i*i*7],[x+7,218]],'#256253');
+            for(let i=-2;i<=2;i++){
+              const u=x+6+14*i,v=190+i*i*8;
+              f([[x+6,211],[u,v],[u+5,v+11],[u+4,v+18],[x+6,216]],'#286943');
+              line(x+6,211,u,v,'#7eae4d',2);
+            }
           }
         }else{
           for(const x of [33,376]){
@@ -30336,7 +30341,8 @@ window.FarmAlumni=(()=>{
       const term=Math.floor(n/10000)-p.study.start-Number(t.month+1<p.study.termMonth);
       line=kiteLines[term]||kiteLines[0];
     }else if(code==='gw'&&Math.floor(n/10000)===p.education[0][1]&&t.month<=4){
-      guest=local(school.key,p.first,21,'Female',1,{...FarmSixGuests.look('abbey').appearance,visualAge:21});
+      const age=p.education[0][1]-p.possibleYears[0]-1;
+      guest=local(school.key,p.first,age,'Female',1,{...FarmSixGuests.look('abbey').appearance,visualAge:age});
       line=['I think I can still make it across the whole room in a handstand.','Still?','I used to do it all the time. Could you move that chair?'];
     }
     if(guest)list.push({...guest,alumni:id,cardKey:school.key,historyId:school.key,line,
@@ -35025,14 +35031,14 @@ window.FarmDevices=(()=>{
     family:['Howse','#2b8364'],journal:['Keepsakes','#ad593f'],map:['Walks','#219794'],photos:['Pictures','#ad5269'],
     memory:['Then','#595187'],notes:['Notes','#b27539'],desk:['LD','#3f5090'],pocket:['Ancestral','#41755a'],
     phone:['Landline','#447557'],album:['Solomon','#bb6555'],music:['Music','#973f66'],research:['Research','#715094'],
-    loom:['Wraps','#307f77'],words:['Words','#8a546c'],kitchen:['Kitchen','#a94b49'],news:['Reading','#754975'],
+    loom:['Wraps','#307f77'],words:['Words','#8a546c'],kitchen:['Kitchen','#a94b49'],reading:['Reading','#754975'],news:['News','#ac313d'],
     proofs:['Margins','#336396'],work:['Workshop','#a76337'],thoughts:['Bunny','#805675'],art:['Gallery','#8e4857'],
     people:['People','#b06554'],score:['Music','#b36d23'],lab:['With Lulu','#2d7974'],time:['Years','#644260'],friends:['Company','#497a97'],calendar:['Today','#895837'],shelf:['Books','#576b50']
   };
   const screens={
     jason:['family','photos','calendar','map','notes','journal','memory','shelf','desk','pocket','phone','lab','people','score'],
     mei:['family','album','loom','music','research','words','kitchen','photos','notes'],
-    ramya:['family','walkies','pocket','proofs','desk','thoughts','news','work','photos','music','notes']
+    ramya:['family','walkies','pocket','proofs','desk','thoughts','reading','work','photos','music','notes']
   };
   const icons={
     walkies:['..**....**..','..**....**..','..**....**..','..**....**..','..********..','.**********.','.**.****.**.','..***..***..','...******...'],
@@ -35173,6 +35179,11 @@ window.FarmDevices=(()=>{
       r(5,4,9,8,color);r(4,3,8,8,'#fff8de');r(3,4,10,6,'#fff8de');
       r(4,10,3,2,'#fff8de');r(4,12,1,1,'#fff8de');
       for(const x of [5,8,11])r(x,6,1,2,color);
+    }else if(id==='news'){
+      // Folded broadsheet, red masthead, two columns of type.
+      r(3,5,11,10,'#182c3b');r(3,4,11,10,'#fee7bd');r(5,3,10,11,'#fff8de');
+      r(4,5,1,8,'#a49583');r(6,4,8,2,'#ac313d');r(6,7,4,4,'#264456');
+      for(const y of [7,9,11])r(11,y,3,1,'#264456');r(6,12,4,1,'#264456');
     }else if(id==='faces'){
       // A white portrait on sky blue, beside the orange Contacts icon.
       r(6,3,6,7,'#297abb');r(5,4,8,5,'#297abb');
@@ -35229,7 +35240,7 @@ window.FarmDevices=(()=>{
   // of player or a new story scene must never reopen the old handset.
   const phoneScreens=new Set([
     'system','life-updates','life-transfer','farm-kit','farm-controls',
-    'life-cards','life-faces','life-contact-add','life-calls','life-messages','life-porch',
+    'life-cards','life-faces','life-news','life-contact-add','life-calls','life-messages','life-porch',
     'life-postbox','life-family','life-yard','life-calendar','life-recorder','life-device-camera',
     'life-globe','life-overworld','life-flights','spacetime',
     'life-score','life-videos','life-images','farm-desk','farm-gpt','life-notes','yahweh'
@@ -35274,6 +35285,7 @@ window.FarmDevices=(()=>{
     head.prepend(back);
   }
   function phoneBack(){
+    if(window.FarmNews?.back())return true;
     if(window.FarmFaces?.back())return true;
     if(window.FarmImages?.back())return true;
     if(modal.open&&modal.querySelector('.reel-theater')){
@@ -35293,6 +35305,7 @@ window.FarmDevices=(()=>{
       matchMedia('(pointer: fine)').matches?'Hold or press F to star an app':'Hold an app to star it';
     root.querySelector('.pocket-status').after(grid,hint);
     const key='appStars.'+slot,stored=get(key,[]),stars=new Set(Array.isArray(stored)?stored:[]);
+    if(slot==='drawer.ramya'&&stars.delete('news'))stars.add('reading');
     const byColor=slot==='phone'&&sortByColor();
     const icons=entries.map(({id,click,choice,note,alert})=>{
       const b=document.createElement('button'),icon=document.createElement('canvas');
@@ -35486,7 +35499,7 @@ window.FarmDevices=(()=>{
   }
   function quick(root,ids){
     const actions={spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
-      yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
+      yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
@@ -35519,8 +35532,8 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
-    if(window.FarmNameless?.active)return quick(root,['abcHouse','system','spacetime','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
-    quick(root,['invite','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','faces','familyBook','camera','record','images','videos','score','updates','notes','ideas','projects',
+    if(window.FarmNameless?.active)return quick(root,['abcHouse','system','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
+    quick(root,['invite','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','faces','news','familyBook','camera','record','images','videos','score','updates','notes','ideas','projects',
       'abcHouse','dates','field',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
@@ -35551,7 +35564,7 @@ window.FarmDevices=(()=>{
       '<div class="pocket-bar"></div></div>',[],'phone');
     if(wall)bunnies(root,wall);
     const shortcuts={people:()=>open('people'),score:()=>open('score'),lab:()=>open('lab'),family:()=>family(id),notes:()=>notes(id),album:()=>cat(),music:()=>music(id),research:()=>research(),
-      news:reading,proofs:margins,thoughts:wallpaper,calendar:calendar,photos:photos,walkies:()=>FarmRamyaApp.open(()=>drawer(id)),pocket:()=>FarmDesk.open('little',()=>drawer(id),null,id),
+      reading,proofs:margins,thoughts:wallpaper,calendar:calendar,photos:photos,walkies:()=>FarmRamyaApp.open(()=>drawer(id)),pocket:()=>FarmDesk.open('little',()=>drawer(id),null,id),
       desk:()=>open('company'),shelf:()=>open('library'),memory:()=>open('elsewhen'),work:()=>open('workshop'),
       kitchen:()=>open('fridge'),loom:()=>open('wraps'),map:map,phone:()=>FarmLife.visiting?FarmDay.showClock():Homestead.phone(),
       journal:journal,words:()=>open('words'),time:()=>open('years')};
@@ -36642,14 +36655,14 @@ window.FarmYears=(()=>{
   const age=()=>get('age',3),future=()=>age()===28;
   const places={shelf:'In her picture book upstairs',book:'Between two pages downstairs',fridge:'Behind the red magnet',car:'Under the seat of the police car'};
   const close=['Stay a little longer',()=>closeModal(),'stay'];
-  function visual(p,key){
-    const a=age();if(a===3)return p;
+  function visual(p,key,a=age()){
+    if(a===3)return p;
     const luna=key==='luna',i=ages.indexOf(a);
     if(!luna&&!['jason','mei','ramya'].includes(key))return p;
     const years=luna?a:(key==='jason'?40:key==='mei'?FarmAge.mei:FarmAge.ramya)+a-3;
     const appearance={...p.appearance,visualAge:years};
     if(luna)Object.assign(appearance,{hair:[22,22,10,20,9][i],shirt:[13,5,2,1,3][i],shirtColor:['','#eda05c','#bd5869','#605d94','#306b69'][i],detail:i<3?3:2});
-    else if(future())Object.assign(appearance,{hairColor:key==='jason'?'#ac9b91':'#655a60'});
+    else if(a===28)Object.assign(appearance,{hairColor:key==='jason'?'#ac9b91':'#655a60'});
     return {...p,age:years,birthday:null,appearance};
   }
   function player(p,area){
@@ -42993,7 +43006,10 @@ window.FarmSixStory=(()=>{
       '~450 luna Uncle Jarrod.'],
     '52':['mei Look at the picture.',
       'jason What’s wrong with it?',
-      'mei Nothing. Look at the date. Friday. Five fifty-nine.',
+      'mei Is that somebody looking in the window?',
+      'jarrod The guy with the glasses? That’s a reflection.',
+      '~550 jason Then he’s in here.',
+      '~650 ramya Wait. Look at the date. Friday. Five fifty-nine.',
       'jason That’s when I called him. I was still out on the porch.',
       'ramya Bunny, why’d we go back in time?',
       'jason Jarrod had COVID.',
@@ -43034,6 +43050,9 @@ window.FarmSixStory=(()=>{
       'jason I’ve got it.',
       'mei So do I. Look at the picture.',
       'clock FRIDAY  ·  5:59 PM    /    FRIDAY  ·  5:59 PM',
+      'jarrod You took two pictures?',
+      'mei I took one.',
+      'jarrod Look at the guy in the blue tie. He’s in the back of both of them.',
       'ramya There are two Fridays. On one you stayed home. On the other you bought the boots.',
       'jarrod Okay. Which one do we keep?',
       'mei Which one has my daughter in it?',
@@ -48800,7 +48819,7 @@ window.FarmSixPost=(()=>{
       cmd(row,'leave','Leave',()=>exit(leave));
     }
     function instructions(){
-      panel('guide','Mail room','A swaps years. X opens both maps. Y shows a hint. Press Y again to take that step. B stops the hint or walk. ZL undoes a step. ZR redoes it.','Back',main);
+      panel('guide','Mail room','A swaps years. X opens both maps. Y shows a hint. Press Y again to take that step. B stops the hint or walk. L undoes a step. R redoes it.','Back',main);
     }
     function chart(){
       reset('map');
@@ -50797,15 +50816,15 @@ window.FarmSixCut=(()=>{
         if(p.tag==='X')return badges()===2?'A  Unlock':'Two keys needed';
         if(p.tag==='*')return 'A  Open chest';
         if(p.tag==='+')return 'A  Take bean';
-        if(patch(p.tag))return seeds()?'A  Plant':'ZL  Recover bean';
+        if(patch(p.tag))return seeds()?'A  Plant':'L  Recover bean';
         return 'A  '+FarmSixBattle.name(p.encounter);
       }
-      return seeds()?'X  Map   Y  Beans':'X  Map   ZL  Recover bean';
+      return seeds()?'X  Map   Y  Beans':'X  Map   L  Recover bean';
     }
     function menu(chart=false){
       reset(chart?'map':'options');remember();
       text('p',chart?'Blue is you. Red is staff. Plant at a gold patch. Both staff keys open the gate.':
-        'A plants a bean or picks one up. Collect both keys. ZL takes back the last bean. Find all three stars to start the final battles with extra Bond.');
+        'A plants a bean or picks one up. Collect both keys. L takes back the last bean. Find all three stars to start the final battles with extra Bond.');
       const row=document.createElement('div');row.className='six-row';controls.append(row);
       button(row,'Back',resume,'six-primary');
       button(row,chart?'Controls':'Map',()=>menu(!chart));
@@ -50857,7 +50876,7 @@ window.FarmSixCut=(()=>{
       const tag=p.tag;
       idle();
       if(patch(tag)){
-        if(!seeds()){flash('No beans. ZL takes one back.');return;}
+        if(!seeds()){flash('No beans. L takes one back.');return;}
         grown.add(tag.toLowerCase());area.revision++;walk.refresh();
         fx('find');flash('A new crossing.');
       }else if(tag==='X'){
@@ -52339,6 +52358,22 @@ window.FarmSixCollegeGrid=(()=>{
   const coreRecorded=state=>Array.isArray(state?.tracks)&&core.every(id=>state.tracks.includes(id));
   const recordedAll=state=>coreRecorded(state)&&guests.includes(state.guest)&&state.tracks.includes(state.guest);
   const ink='#10182d',brass='#f5bf69',paper='#fff2ca',ice='#b2d5e0',mint='#96e2c6';
+  function hood(d,cx,cy,size){
+    const {r,e,f,line}=FarmPlacesArt.kit(d.canvas);
+            d.save();d.translate(cx,cy);d.scale(size/44,size/44);
+            f([[-16,19],[-13,4],[-18,3],[-8,-18],[0,-21],[11,-16],[18,4],[13,5],[17,19]],'#9891cb');
+            f([[-14,18],[-8,-11],[0,-17],[13,-6],[13,18]],'#4d4c84');
+            e(0,-2,10,11,ink);r(-6,-3,3,3,brass);r(3,-3,3,3,brass);
+            line(-13,8,12,11,brass,2);d.restore();
+  }
+  function picture(id,t,portrait,drawHero){
+            const face=Object.assign(document.createElement('canvas'),{width:48,height:48});
+            const ctx=face.getContext('2d');
+            if(id==='luna'&&drawHero){
+              ctx.imageSmoothingEnabled=false;ctx.scale(2,2);drawHero(ctx,id,12,25,t,{face:'down',look:'plain'});
+            }else (portrait||FarmSixArt.portrait)(ctx,id,0,0,t,{look:id==='brian'||id==='judy'?'high':'plain'});
+    return face;
+  }
   function create({state:s,routes,controls,heading,portrait,drawHero,button,select,leave,canYahweh,fx,outside}){
     const unlocked=()=>coreRecorded(s);
     const held=canYahweh&&!canYahweh();
@@ -52496,20 +52531,12 @@ window.FarmSixCollegeGrid=(()=>{
         if(id==='guest'||id==='nameless'){
           if(id==='guest')label('?',cx,fy+size*.77,c,Math.round(size*.86),w-28);
           else{
-            d.save();d.translate(cx,fy+size*.52);d.scale(size/44,size/44);
-            f([[-16,19],[-13,4],[-18,3],[-8,-18],[0,-21],[11,-16],[18,4],[13,5],[17,19]],'#9891cb');
-            f([[-14,18],[-8,-11],[0,-17],[13,-6],[13,18]],'#4d4c84');
-            e(0,-2,10,11,ink);r(-6,-3,3,3,brass);r(3,-3,3,3,brass);
-            line(-13,8,12,11,brass,2);d.restore();
+            hood(d,cx,fy+size*.52,size);
           }
         }else{
           let face=faces.get(id);
           if(!face){
-            face=Object.assign(document.createElement('canvas'),{width:48,height:48});
-            const ctx=face.getContext('2d');
-            if(id==='luna'&&drawHero){
-              ctx.imageSmoothingEnabled=false;ctx.scale(2,2);drawHero(ctx,id,12,25,t,{face:'down',look:'plain'});
-            }else (portrait||FarmSixArt.portrait)(ctx,id,0,0,t,{look:id==='brian'||id==='judy'?'high':'plain'});
+            face=picture(id,t,portrait,drawHero);
             faces.set(id,face);
           }
           d.drawImage(face,cx-Math.floor(size/2),fy,size,size);
@@ -52527,7 +52554,7 @@ window.FarmSixCollegeGrid=(()=>{
     }
     return {page,draw,input,tap};
   }
-  return {create,core,guests,recordedAll};
+  return {create,core,guests,recordedAll,picture,hood};
 })();
 
 ;
@@ -54932,8 +54959,8 @@ window.FarmSixCollege=(()=>{
       'Jarrod   ·   I was gonna ask you the same thing.'],
     jarrod:[3,'Riverwalk','Jarrod looks at what he wrote, then moves his bag off the bench.',
       'Jarrod   ·   Hey. You sitting down? I’m about to count you in.'],
-    mei:[2,'Storke Tower','Mei turns the camera sideways. This time she gets the whole thing in.',
-      'Mei   ·   Wait. One more. I want you in it, too.'],
+    mei:[2,'Storke Tower','Mei turns the camera sideways to get the whole tower in. At the edge of the frame, a man straightens his blue tie.',
+      'Mei   ·   Bunny? I found the guy from the window.'],
     ramya:[3,'Davis Centre','Outside Davis, Ramya scrolls back to the last time they said “soon.”',
       'Ramya   ·   How about Thursday? I’m out at four.'],
     luna:[1,'The Beweis Bar','Luna covers the writing with both hands. “Daddy, guess what I found.”',
@@ -55445,7 +55472,7 @@ window.FarmSixCollege=(()=>{
   }
   function recording(id,reunion){
     const route=routes[id],campus=route.terms?.at(reunion?-1:0).campus;
-    return {campus,city:campuses[campus]?.city,year:route.start,name:route.short||route.name,
+    return {campus,school:route.school||campuses[campus]?.school,city:campuses[campus]?.city,year:route.start,name:route.short||route.name,
       part:route.track,stop:route.void?3:campus==='elac'?1:2};
   }
   return {start,recording,sleeves};
@@ -56576,15 +56603,15 @@ window.FarmSixQuest=(()=>{
       labels:()=>{
         const a=field.prompt();
         if(root.dataset.six==='garden')return {action:'A · Plant or interact',cancel:'B · Stop walking',homes:'X · Map',
-          telephone:'Y · Beans',start:'Start · Options',select:'Select · Controls',zl:'ZL · Recover bean',zr:'ZR · Map'};
+          telephone:'Y · Beans',start:'Start · Options',select:'Select · Controls',zl:'L · Recover bean',zr:'R · Map'};
         if(root.dataset.six==='post')return {action:'A · Swap years',cancel:'B · Cancel',homes:'X · Map',
-          telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Controls',zl:'ZL · Undo',zr:'ZR · Redo'};
+          telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Controls',zl:'L · Undo',zr:'R · Redo'};
         if(root.dataset.six==='nameless')return {action:'A · Interact',cancel:'B · Stop',homes:'X · Map',telephone:'Y · Party',start:'Start · Menu',select:'Select · Controls'};
         if(root.dataset.six==='college')return {action:'A · Interact',cancel:'B · Stop',homes:'X · Map',telephone:'Y · Switch',start:'Start · Menu',select:'Select · Controls'};
         if(root.hasAttribute('data-deck'))return {action:'A · '+a,cancel:'B · Undo or back',homes:'X · Options',
           telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Options'};
         return {action:a.startsWith('A  ')?a:'A · Interact',cancel:'B · Stop walking',homes:'X · Map',
-          telephone:'Y · Party',start:'Start · Camp',select:'Select · How to play',zl:'ZL · Map',zr:'ZR · Party'};
+          telephone:'Y · Party',start:'Start · Camp',select:'Select · How to play',zl:'L · Map',zr:'R · Party'};
       },
       prompt:()=>field.prompt()
     };
@@ -57102,7 +57129,8 @@ window.FarmSixQuest=(()=>{
       if(replay==='portal'){family=true;return portal();}
       const gate={officer:'school',principal:'concert',registrar:'high',lastcall:'hall'}[replay];
       const listen=FarmSixCollege.sleeves.find(([id])=>replay==='listen-'+id)?.[0];
-      const route=listen||({college:FarmLife.role||'jason',void:'luna',echo:'gpt',rain:'yhwh',board:'jason',center:'jason',guest:'jason',boone:'jason',elac:'mei',cfcc:'jarrod',waterloo:'ramya'})[replay];
+      const eighth=FarmSixCollegeGrid.guests.find(id=>replay==='guest-'+id);
+      const route=eighth||listen||({college:FarmLife.role||'jason',void:'luna',echo:'gpt',rain:'yhwh',board:'jason',center:'jason',guest:'jason',boone:'jason',elac:'mei',cfcc:'jarrod',waterloo:'ramya'})[replay];
       const chapter=route?'storm':gate||replay;
       if(replay==='street'){
         Object.assign(s,{map:3,seen:3,street:true,done:[],wins:[]});
@@ -57129,6 +57157,7 @@ window.FarmSixQuest=(()=>{
         s.map=5;s.seen=5;s.wins.push(11,9,10);s.done.push(46,39,40,41,42,44,45,50,51,52);s.split=false;
         const seven=['jason','mei','jarrod','ramya','luna','gpt','yhwh'];
         s.atCollege=true;s.college={direct:replay!=='college',lead:seven.includes(route)?route:'jason'};
+        if(eighth)Object.assign(s.college,{route:eighth,guest:eighth,tracks:[...seven]});
         if(listen){
           const guest=!seven.includes(listen);
           Object.assign(s.college,{listen,route:listen,tracks:guest?[...seven,listen]:[listen]});
@@ -57186,7 +57215,7 @@ window.FarmSixQuest=(()=>{
     else if(s.phase==='phone')phone();
     else {save();intro();}
   }
-  return {open,canStart,reunited,season,progress,back:()=>!!active?.back()};
+  return {open,chapters,canStart,reunited,season,progress,back:()=>!!active?.back()};
 })();
 
 ;
@@ -162984,11 +163013,14 @@ window.FarmGame=(()=>{
     const homes=controllerButton('homes','X','X · Homes on the farm','farm-face face-x',()=>invoke('homes'));
     const telephone=controllerButton('telephone','Y','Y · Use tool','farm-face face-y',useTool);
     faces.append(homes,telephone,action,cancel);
-    const guide=controllerButton('select','Select','Select · Controls','farm-meta',()=>invoke('controls'));
+    const guide=controllerButton('select','Select','Select · SpaceTime or phone','farm-meta',()=>{
+      if(FarmSpaceTime.allowed())return FarmSpaceTime.open();
+      return FarmLife.visiting?invoke('phone'):FarmLife.open('phone');
+    });
     const start=controllerButton('start','Start','Start · Settings','farm-meta',()=>FarmKit.open());
     system.append(guide,start);
-    const previous=controllerButton('zl','ZL','ZL · Previous tool','farm-shoulder shoulder-l',()=>cycleTool(-1));
-    const next=controllerButton('zr','ZR','ZR · Next tool','farm-shoulder shoulder-r',()=>cycleTool(1));
+    const previous=controllerButton('zl','L','L · Previous tool','farm-shoulder shoulder-l',()=>cycleTool(-1));
+    const next=controllerButton('zr','R','R · Next tool','farm-shoulder shoulder-r',()=>cycleTool(1));
     // A cartridge action can replace the deck with a menu on pointerup.
     // Prevent the compatibility click from hitting the newly exposed row.
     deck.addEventListener('touchstart',e=>{
@@ -166089,7 +166121,13 @@ window.FarmOverworldArt=(()=>{
     }
     frame(0);return l;
   }
-  return {paint};
+  // Space Time uses the actual map landmarks at their native pixel scale.
+  function stamp(canvas,icon,variant=0){
+    canvas.width=canvas.height=48;
+    const a=FarmPlacesArt.kit(canvas);
+    rotate(a.d,24,41,()=>building(a,icon,variant,false,false));
+  }
+  return {paint,stamp};
 })();
 
 
@@ -183645,7 +183683,7 @@ window.FarmYard=(()=>{
     render();
   }
   function help(){
-    scene('Outside the house','Tap a tool, then tap where you want to use it. Or switch tools with ZL and ZR, face your target and press Y or C. Tap the phone anytime to open it.',[
+    scene('Outside the house','Tap a tool, then tap where you want to use it. Or switch tools with L and R, face your target and press Y or C. Tap the phone anytime to open it.',[
       ['Plant something',()=>scene('A handful of seeds','Walk over a packet dropped by YHWH. The shape tells you what’s inside. Hoe the lawn or use a ready bed. Y plants one seed. Tap the soil to pick a crop for this and future plantings. Water once or wait for rain. Sprouts take 15 seconds. Harvest with the sickle after a minute. Refill at the well, pond or rain barrel.',[['Back',help],away]),'plant'],
       ['Gather or fish',()=>scene('What you can keep','Use the axe on a tree, the pickaxe on stone, or the sickle on long grass. Cast at the pond and pull when the float dips. You can always stop for a rest.',[['Back',help],away]),'gather'],
       ['Back to the bag',pack,'pack']],'yard');
@@ -184417,10 +184455,10 @@ const Homestead = (() => {
         row('Y','Use a tool','Tap a tool on your belt. Face what you want to use it on and press Y.')
     ].join('');
     const more = [
-      !guest && row('ZL ZR','Switch tools','Move along the belt. Tap the phone to open your apps.'),
+      !guest && row('L R','Switch tools','Move along the belt. Tap the phone to open your apps.'),
       row('X',clock?'Clock':'Homes',clock?'See the time and nearby places.':'See who lives where.'),
       row('Start','Settings','Change the sound, text speed or controls.'),
-      row('Select','Help','Open this guide again.'),
+      row('Select',FarmSpaceTime.allowed()?'SpaceTime':'Phone',FarmSpaceTime.allowed()?'Find places, people and stories.':'Open your phone.'),
       row('−','Zoom out','Tap the magnifying glass to see more. Tap again for 100%.')
     ].filter(Boolean).join('');
     showModal('Farm controls','farm-controls',
@@ -204192,6 +204230,272 @@ window.FarmSpaceSearch=(()=>{
 })();
 
 ;
+/* farm-space-icons.js */
+/* Shared pixel marks for Space Time. The map, portraits and weather already
+   know how to draw their own places, people and clouds. */
+'use strict';
+window.FarmSpaceIcons=(()=>{
+  const ink='#141733',paper='#fff3c5',gold='#ffc456',orange='#cb6635',mint='#89ebcc',
+    sky='#70c8ff',leaf='#58b86e',rose='#ef657d',plum='#864881',ocean='#3474bb';
+  function paint(c,key){
+    if(typeof key==='function')return key(c);
+    if(key.startsWith('city:'))return FarmCityIcons.draw(c,key.slice(5));
+    if(key.startsWith('map:')){
+      const [,icon,n]=key.split(':');
+      return FarmOverworldArt.stamp(c,icon,Number(n)||0);
+    }
+    const {r,e,f,box,line}=FarmPlacesArt.kit(c);
+    const sparkle=(x,y,w=2)=>{r(x-w,y,w*2+1,1,gold);r(x,y-w,1,w*2+1,gold);r(x,y,1,1,paper);};
+    const person=(x,y,hair,face,coat)=>{
+      box(x-5,y+5,11,7,coat,ink);r(x-3,y+4,7,3,coat);r(x-1,y+4,3,4,paper);
+      box(x-4,y-4,9,10,face,ink);r(x-5,y-3,2,5,hair);r(x-4,y-4,9,3,hair);r(x-3,y-5,6,1,hair);
+      r(x+3,y-2,1,2,hair);r(x-2,y+1,1,2,ink);r(x+2,y+1,1,2,ink);
+    };
+    switch(key){
+      case 'space':
+        e(15,16,13,13,ink);e(15,16,12,12,ocean);e(14,14,10,10,sky);
+        f([[5,10],[11,6],[16,6],[16,10],[13,10],[12,14],[9,14],[9,17],[6,16]],leaf);
+        f([[11,16],[17,18],[14,24],[12,22]],leaf);
+        f([[25,10],[21,12],[19,11],[17,17],[22,18],[22,22],[26,17]],leaf);
+        r(9,8,4,1,mint);r(15,5,4,1,paper);r(5,14,2,1,paper);
+        sparkle(25,5);sparkle(4,23,1);break;
+      case 'book':
+        box(1,7,30,20,orange,ink);r(13,25,6,3,orange);
+        for(const side of [0,1]){
+          const x=side?16:3;
+          r(x,6,13,18,'#cc915b');r(x,6,12,16,paper);
+          r(x+2,5,8,1,paper);r(x+2,22,8,1,gold);
+          r(x+2,9,7,2,side?plum:orange);
+          for(let j=0;j<3;j++)r(x+2,13+j*3,8-j%2*3,1,'#ba9669');
+        }
+        r(15,7,1,17,'#9e6848');r(23,4,3,8,rose);r(24,11,1,1,paper);break;
+      case 'people':
+        person(8,11,'#5a3451','#e89266',ocean);person(23,11,'#e9aa4a','#ffd4ae',leaf);
+        person(15,17,ink,'#ffe4b4',rose);break;
+      case 'skills':
+        f([[1,26],[20,7],[24,11],[5,30]],ink);
+        for(let j=0;j<4;j++)line(4+j,25,19+j,10,[plum,rose,paper,orange][j]);
+        f([[21,1],[24,7],[31,8],[26,13],[27,19],[21,16],[15,19],[16,12],[11,8],[18,7]],gold);
+        r(20,6,2,7,paper);r(18,9,6,2,paper);sparkle(6,8);sparkle(25,25);break;
+      case 'clock':case 'time':
+        box(12,1,9,5,gold,ink);r(14,1,5,1,paper);
+        e(16,17,13,13,ink);e(16,17,12,12,orange);e(16,16,11,11,gold);
+        e(16,16,9,9,ink);e(16,16,8,8,paper);
+        r(16,9,1,2,orange);r(16,22,1,2,orange);r(9,16,2,1,orange);r(22,16,2,1,orange);
+        r(15,11,2,7,ink);line(16,16,20,18,ink,2);r(15,15,2,2,rose);break;
+      case 'star':case 'night':
+        e(15,16,11,11,gold);e(19,12,10,10,'#2f3666');
+        sparkle(24,9,3);sparkle(14,11);sparkle(20,18);sparkle(27,25,1);break;
+      case 'bookmark':
+        box(6,5,21,23,plum,ink,gold);r(9,7,2,17,rose);r(8,24,16,3,paper);
+        r(17,3,6,13,mint);r(19,15,2,2,plum);sparkle(25,7,2);break;
+      case 'heart':
+        f([[2,14],[2,9],[6,5],[12,5],[16,9],[20,5],[26,5],[30,9],[30,14],[16,28]],'#ae4163');
+        f([[3,13],[3,10],[7,6],[11,6],[16,11],[21,6],[25,6],[28,10],[28,13],[16,24]],rose);
+        r(6,9,2,4,paper);r(8,8,3,2,paper);sparkle(25,18);break;
+      case 'calendar':
+        box(3,5,26,23,paper,ink);r(4,6,24,6,rose);
+        for(const x of [8,21])box(x,3,3,6,mint,ink);
+        for(let y=14;y<=22;y+=4)for(let x=7;x<=22;x+=5)r(x,y,3,2,x===17&&y===18?rose:ocean);break;
+      case 'folder':
+        box(2,6,13,8,orange,ink);box(2,9,28,17,orange,ink,gold);
+        box(3,13,26,14,gold,ink,paper);r(9,17,13,4,paper);break;
+      case 'flight':
+        e(16,16,14,14,ocean);f([[3,16],[4,14],[14,11],[15,5],[17,3],[19,11],[28,15],[29,17],[19,16],[18,22],[22,25],[22,27],[16,25],[10,27],[10,25],[14,22],[13,16]],paper);break;
+      case 'gear':
+        for(const a of [0,1,2,3,4,5,6,7])r(Math.round(13+10*Math.cos(a*Math.PI/4)),Math.round(13+10*Math.sin(a*Math.PI/4)),6,6,orange);
+        e(16,16,11,11,gold);e(16,16,7,7,paper);e(16,16,5,5,plum);break;
+      case 'cloud':FarmWeather.icon(c);break;
+      default: FarmOverworldArt.stamp(c,({home:'house',note:'music',tree:'garden'})[key]||key);
+    }
+  }
+  // Recycle stamp pixels within this visit only. Player portraits may be
+  // edited, so a new visit always asks Faces for fresh images.
+  function create(){
+    const cache=new Map();let portrait;
+    return function icon(key='book'){
+      if(cache.has(key))return cache.get(key).cloneNode(true);
+      const frame=document.createElement('span');
+      frame.className='st-icon';frame.setAttribute('aria-hidden','true');
+      if(typeof key==='string'&&key.startsWith('luna:')){
+        const age=Number(key.slice(5));
+        const girl=FarmYears.visual(FarmLife.storyActor('luna'),'luna',age);
+        const img=document.createElement('img');img.alt='';
+        img.src=AvatarMaker.image(girl.appearance,'portrait',girl.avatar,age);
+        frame.append(img);
+      }else if(typeof key==='string'&&key.startsWith('portrait:')&&FarmPeople.profile(key.slice(9))){
+        portrait??=FarmFaces.portraits();
+        frame.innerHTML=portrait(key.slice(9));
+      }else{
+        const c=document.createElement('canvas');c.width=c.height=32;
+        if(key==='cloud'){c.width=48;c.height=18;frame.classList.add('st-cloud');}
+        paint(c,key);
+        const img=document.createElement('img');img.alt='';img.src=c.toDataURL();
+        frame.append(img);
+      }
+      cache.set(key,frame);
+      return frame.cloneNode(true);
+    };
+  }
+  return {create};
+})();
+
+;
+/* farm-space-atlas.js */
+/* Each stop describes a door, a civil date, or both. Moving through tabs
+   and opening a person's history never changes the clock. */
+'use strict';
+window.FarmSpaceAtlas=(()=>{
+  const {profile,ids}=FarmPeople;
+  const label=id=>[profile(id).called||profile(id).first,profile(id).family].filter(Boolean).join(' ');
+  const portrait=id=>'portrait:'+id;
+  const years=(start,n)=>Array.from({length:n},(_,i)=>start+i);
+  const date=n=>String(n).replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3');
+  const landmark=(kind,i)=>'map:'+kind+':'+i;
+  const schools=[
+    ['winter-park','Winter Park Elementary School','Wilmington · K–5'],
+    ['roland-grise','Roland Grise Middle School','Wilmington · Knights','roland grice rolling rice'],
+    ['hoggard','John T. Hoggard High School','Wilmington · Vikings','jth'],
+    ['boone','Appalachian State University','Boone · Duck Pond','app state asu'],
+    ['cfcc','Cape Fear Community College','Downtown Wilmington','cfcc'],
+    ['chapel-campus','UNC Chapel Hill','Chapel Hill · The Pit','university of north carolina unc'],
+    ['greenville-campus','East Carolina University','Greenville · Wright Circle','ecu'],
+    ['losangeles-elac','East Los Angeles College','Monterey Park','elac community college'],
+    ['santabarbara','UC Santa Barbara','Santa Barbara · By the sea','ucsb university of california'],
+    ['ualberta','University of Alberta','Edmonton · CAB','ualberta'],
+    ['waterloo-campus','University of Waterloo','Waterloo · Davis Centre'],
+    ['alumni-ilam','University of Canterbury','Christchurch · Ilam','new zealand','kite'],
+    ['alumni-gw','George Washington University','Washington, DC · Foggy Bottom','gwu','abbey'],
+    ['alumni-miami','University of Miami','Coral Gables · Florida','','cynthia-clegg'],
+    ['alumni-sonoma','Sonoma State University','Rohnert Park · California','','eileen']
+  ];
+  const codes={roland:'roland-grise',waterloo:'waterloo-campus',elac:'losangeles-elac',ucsb:'santabarbara',chapel:'chapel-campus',ecu:'greenville-campus'};
+  const campus={jason:'boone',mei:'losangeles-elac',ramya:'waterloo-campus',judy:'chapel-campus',susie:'chapel-campus',
+    jarrod:'cfcc',brian:'cfcc',mullis:'cfcc',sheila:'cfcc','jeff-keller':'greenville-campus',
+    ...Object.fromEntries(schools.filter(s=>s[4]).map(s=>[s[4],s[0]]))};
+  const landmarks=[
+    ['neighbor-jarrod-yard','Jarrod’s house','Wilmington','house'],
+    ['neighbor-scott','Pine Street','Wilmington','cottage'],
+    ['food-pine-valley','Pine Valley Library','Wilmington','library'],
+    ['food-riverwalk','Riverwalk','Downtown Wilmington','boat'],
+    ['briarwood','Briarwood Farm','Waxhaw · Helen’s farmhouse','barn'],
+    ['briar-cabin','Beth and Jerry’s cabin','Briarwood Farm · Waxhaw','cottage'],
+    ['bodega-bay','Bodega Bay','California · The family album','port'],
+    ['bodega-house','Eileen’s house','Bodega Bay · California','house'],
+    ['cep-court','The CEP','UC Santa Barbara · Psychology','library'],
+    ['end-of-time','The End of Time','Upper West Void','star']
+  ];
+  function places(){
+    return [...schools.map(([id,name,hint,terms,who],i)=>({id,name,hint,terms,who,icon:landmark('school',i)})),
+      ...landmarks.map(([id,name,hint,icon],i)=>({id,name,hint,icon:icon==='star'?icon:landmark(icon,i)}))]
+      .filter(p=>p.who?window.FarmAlumni?.canVisit(p.who):FarmElsewhere.isArea(p.id));
+  }
+  function door(id){
+    if(!FarmSpaceTime.allowed()||!FarmGame.isOpen())return false;
+    const key=Object.hasOwn(codes,id)?codes[id]:id;
+    const dest=places().find(p=>p.id===key);
+    if(!dest)return false;
+    if(dest.who)return FarmAlumni.visit(dest.who);
+    FarmFollow.end();
+    if(FarmTowns.guiding)FarmTowns.guide('');
+    if(key==='end-of-time')FarmEndOfTime.enter();
+    else FarmGame.visitPlace(key);
+    return true;
+  }
+  function school(id){
+    if(!Object.hasOwn(campus,id)||!FarmGame.isOpen()||FarmLife.visiting)return false;
+    if(!FarmSpaceTime.allowed())return false;
+    return door(campus[id]);
+  }
+  function people(){
+    return ids.map(id=>{
+      const p=profile(id),name=label(id);
+      const terms=[p.first,p.called,p.full,p.aliases,p.native,p.formerly,p.from,p.study?.school,p.study?.major,
+        p.school,p.major,p.education,p.home?.place,p.work,p.jobs].flat(2).filter(Boolean).join(' ');
+      const hint=[p.native,p.home?.place||p.study?.school||p.school||p.from].filter(Boolean).join(' · ');
+      return {id,name,hint,terms,icon:portrait(id)};
+    }).sort((a,b)=>a.name.localeCompare(b.name));
+  }
+  const visits={
+    helen:'grandma',scott:'neighbor-scott',sheila:'neighbor-scott','jeff-keller':'food-riverwalk',
+    'janelle-keller':'pasadena-home',samia:'woodstock-home',eileen:'bodega-house',
+    'cynthia-clegg':'newyork-street',beth:'briar-cabin',jerry:'briar-cabin',chris:'briar-cabin',
+    abbey:'rockyriver-home',brian:'newyork-street',
+    jarrod:'neighbor-jarrod-up',judy:'saltlake-home',jing:'fujian-home'
+  };
+  // A midweek class date, never a claim about the precise first day.
+  function classDay(y){
+    const d=new Date(Date.UTC(y,8,15));
+    d.setUTCDate(15+(10-d.getUTCDay())%7);
+    return d.toISOString().slice(0,10)+' 10:30';
+  }
+  function memories(){
+    const rows=[];
+    function event(id,name,stamp,place,characters,icon,terms=''){
+      const names=characters.map(label).join(' · ');
+      const hint=[stamp,place?names:'Stay here'].filter(Boolean).join(' · ');
+      rows.push({id,name,stamp,place,characters,hint,terms:terms+' '+names,icon});
+    }
+    for(const id of ids){
+      const p=profile(id),name=label(id);
+      const room=id==='ramya'?'newyork-home':id==='mei'?'beijing-home':null;
+      if(p.born)event('born-'+id,name+' · Birthday',date(p.born)+' 12:00',room,[id],portrait(id),'birth born');
+      if(p.study&&campus[id]){
+        const s=p.study;
+        event('study-'+id,s.school,classDay(s.start),campus[id],[id],portrait(id),s.major||'');
+      }
+    }
+    for(let grade=0;grade<=12;grade++){
+      const school=grade<6?0:grade<9?1:2;
+      const names=['jason'];
+      if(grade>=6)names.push('brian','jarrod');
+      if(grade>=10)names.push('judy','mandi');
+      event('grade-'+grade,schools[school][1]+' · '+(grade?'Grade '+grade:'Kindergarten'),
+        classDay(1992+grade),schools[school][0],names,landmark('school',school));
+    }
+    for(const [stamp,place,name,characters,icon] of [
+      ['2003-04-11 11:00','beijing-home','Mei Mei turns eight',['mei'],'city:beijing'],
+      ['2004-05-22 14:00','hyderabad-home','Ramya turns three',['ramya'],'city:hyderabad'],
+      ['2010-09-15 12:30','ualberta','Jason at the University of Alberta',['jason'],'city:edmonton'],
+      ['2011-08-06 12:00',null,'Abbey and Stephen · Wedding day',['abbey','stephen'],'heart'],
+      ['2012-03-01 17:30','hyderabad-home','An evening in Hyderabad',['ramya'],'city:hyderabad'],
+      ['2012-05-22 17:00','hyderabad-home','Ramya turns eleven',['ramya'],'heart'],
+      ['2013-04-11 18:00','losangeles-monterey','Mei Mei turns eighteen',['mei'],'heart'],
+      ['2014-09-10 10:00','losangeles-elac','A class in Monterey Park',['mei'],'city:losangeles'],
+      ['2014-09-28 14:00','bodega-house','A photo in Bodega Bay',['eileen','jim'],'map:photo'],
+      ['2015-04-11 12:00','santabarbara','Mei Mei in Santa Barbara',['mei'],'city:santabarbara'],
+      ['2019-05-22 10:00','waterloo-campus','Ramya turns eighteen',['ramya'],'heart'],
+      ['2020-11-04 10:00','waterloo-campus','A morning at the Davis Centre',['ramya'],'city:waterloo'],
+      ['2022-05-22 17:00','seattle-home','Ramya turns twenty-one',['ramya'],'city:seattle'],
+      ['2023-08-17 17:00','seattle-home','An evening in Seattle',['ramya'],'city:seattle'],
+      ['2023-09-21 10:00','london-street','Meet under the clock',['ramya'],'city:london'],
+      ['2023-10-31 18:00','london-river','Halloween on the Thames',['ramya'],'map:bridge'],
+      ['2024-02-25 11:00','paris-street','A Sunday in Paris',['ramya'],'city:paris'],
+      ['2026-12-25 17:59','neighbor-jarrod-up','Christmas at Jarrod’s house',['jarrod','jason'],'map:music']
+    ])event('day-'+stamp.slice(0,10),name,stamp,place,characters,icon);
+    return rows.sort((a,b)=>a.stamp.localeCompare(b.stamp)||a.name.localeCompare(b.name));
+  }
+  // Calendar landmarks set the local clock, leaving both the player's
+  // position and the cast's ordinary historical routines intact.
+  const world=[
+    ['1903-12-17','The Wright brothers take flight','flight','wright brothers'],
+    ['1945-10-24','United Nations Day','space','un charter'],
+    ['1957-10-04','Sputnik 1','star','space satellite'],
+    ['1969-07-20','Apollo 11 · Moon landing','star','space armstrong'],
+    ['1989-11-09','The Berlin Wall opens','map:citygate','germany'],
+    ['2000-01-01','New Year’s Day 2000','calendar','y2k'],
+    ['2017-08-21','The solar eclipse','star','sun moon']
+  ].map(([d,name,icon,terms])=>({id:'world-'+d,name,stamp:d+' 12:00',icon,terms,hint:d+' · Stay here'}));
+  function decade(year){
+    return years(year,10).map(y=>({id:'year-'+y,name:String(y),stamp:y+'-01-01 12:00',hint:'January 1 · Stay here',icon:'calendar'}));
+  }
+  function decades(){
+    return years(190,30).map(n=>({id:'decade-'+n*10,name:n*10+'–'+(n*10+9),icon:'clock',year:n*10}));
+  }
+  return {places,door,school,campus,people,visits,memories,world,decade,decades};
+})();
+
+;
 /* farm-spacetime.js */
 /* Space Time. Keep destinations tied to the live map so story doors and
    personal rooms follow the same rules as the pocket atlas. */
@@ -204340,17 +204644,33 @@ window.FarmSpaceTime=(()=>{
         if(!live)return toast('That door is closed at this time.');
         if(live.visit)return live.visit();
         FarmPage.open(live.id);
-      },p.label+' '+p.terms+' '+p.title+trip);
+      },p.label+' '+p.terms+' '+p.title+trip).icon='map:'+p.icon+':'+p.id.length;
+    }
+    // A typed search from the opening tab reaches every Key location,
+    // including the college visits that have no airport of their own.
+    for(const place of FarmSpaceAtlas.places()){
+      const id='place-'+place.id,old=entries.get(id);
+      const extra=[place.name,place.hint,place.terms].filter(Boolean).join(' ');
+      if(old){old.terms+=' '+fold(extra);continue;}
+      const key=entries.get('key')||add(earth,'key','Key locations',null,'','region');
+      add(key,id,place.name,()=>FarmSpaceAtlas.door(place.id),extra).icon=place.icon;
     }
     for(const row of entries.values())row.children.sort((a,b)=>Number(!a.children.length)-Number(!b.children.length)||a.name.localeCompare(b.name));
     return {earth,entries,w};
   }
-  function open(){
+  // The Narrative uses the same shell, history button and search field.
+  function page(view){
+    if(!allowed())return false;
+    if(!modal.open||!modal.querySelector('#st')?.chapter)open();
+    return modal.querySelector('#st').chapter(view);
+  }
+  function open(start='space'){
     if(!allowed())return false;
     const {earth,entries,w}=directory(),t=FarmDay.time();
     const search=FarmSpaceSearch.create(entries,w,fold);
     let matches=new Map();
     showModal('Space Time','spacetime',`<div id="st">
+      <div class="st-tabs" role="group" aria-label="Space Time"></div>
       <div class="st-tools">
         <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Person, place or time" placeholder="Person, place or time" enterkeyhint="go" spellcheck="false"><button type="button" data-st="follow">Follow</button></div>
         <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" aria-describedby="st-mark" title="Go to @">Go to @<span id="st-mark"><span></span><time></time></span></button>
@@ -204359,13 +204679,13 @@ window.FarmSpaceTime=(()=>{
         <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(t)}">
         <input type="time" aria-label="Travel time" value="${hm(t.minutes)}">
         <button type="button" data-st="now">Now</button></div>
-        <div class="st-clock"><button type="button" data-st="run" aria-pressed="${!t.preview||t.ticking}">Keep clock running</button>
-          <button type="button" data-st="yahweh" aria-label="Summon YHWH here" title="Summon YHWH here"><img alt="">YHWH</button></div>
+        <div class="st-clock"><button type="button" data-st="run" aria-pressed="${!t.preview||t.ticking}">Keep clock running</button></div>
         <div class="st-trip"><div><small></small><strong></strong></div><button type="button" data-st="go">Teleport</button></div>
         <div class="st-msg" role="status"></div>
       </div><div class="st-pages">
       <div class="st-views" role="group" aria-label="Browse places">
         <button type="button" data-st="cities">Cities</button>
+        <button type="button" data-st="key">Key locations</button>
         <button type="button" data-st="folders">Folders</button>
         <button type="button" data-st="globe">Earth</button>
       </div>
@@ -204378,10 +204698,15 @@ window.FarmSpaceTime=(()=>{
     const root=modal.querySelector('#st'),get=s=>root.querySelector(s);
     const find=get('[type=search]'),date=get('[type=date]'),time=get('[type=time]'),list=get('.st-list');
     const back=get('[data-st=back]'),go=get('[data-st=go]'),msg=get('.st-msg'),run=get('[data-st=run]');
-    const summon=get('[data-st=yahweh]'),cloud=document.createElement('canvas');
-    cloud.width=48;cloud.height=18;FarmWeather.icon(cloud);
-    summon.querySelector('img').src=cloud.toDataURL();
-    summon.onclick=()=>{
+    const atlas=FarmSpaceAtlas,icon=FarmSpaceIcons.create(),views=get('.st-views');
+    const tabs=[['space','Space','space'],['time','Time','clock'],['people','People','people'],
+      ['narrative','The Narrative','book'],['skills','Skills','skills']];
+    for(const [id,name,art] of tabs){
+      const b=document.createElement('button');b.type='button';b.dataset.stTab=id;
+      const span=document.createElement('span');span.textContent=name;b.append(icon(art),span);
+      b.onclick=()=>select(id);get('.st-tabs').append(b);
+    }
+    const summon=()=>{
       if(!allowed()||!FarmGame.isOpen())return;
       closeModal();
       FarmGame.summonYahweh();
@@ -204438,12 +204763,14 @@ window.FarmSpaceTime=(()=>{
     }
     list.onscroll=()=>{if(sheet.isConnected)cityScroll=list.scrollTop;};
     function browse(cities){
+      activate('space');
       orbit.hidden=true;list.hidden=false;
       overview=cities;row=earth;find.value='';history=[];
       display();
     }
     citiesButton.onclick=()=>browse(true);
     foldersButton.onclick=()=>browse(false);
+    get('[data-st=key]').onclick=()=>select('key');
     function folders(restore){
       if(orbit.hidden)return;
       orbit.hidden=true;list.hidden=false;
@@ -204452,6 +204779,7 @@ window.FarmSpaceTime=(()=>{
       display(restore?beforeOrbit[2]:0);
     }
     globeButton.onclick=()=>{
+      if(view)browse(true);
       if(!orbit.hidden){folders(true);return;}
       beforeOrbit=[row,find.value,list.scrollTop,overview];find.value='';
       orbit.hidden=false;list.hidden=true;
@@ -204484,20 +204812,20 @@ window.FarmSpaceTime=(()=>{
         return;
       }
       waiting=true;msg.textContent='Checking for '+FarmFollow.name(role)+'…';
-      const value=find.value;
-      const reason=await FarmFollow.start(role,()=>root.isConnected&&modal.open&&find.value===value);
+      const value=find.value,panel=root.dataset.panel;
+      const reason=await FarmFollow.start(role,()=>root.isConnected&&modal.open&&find.value===value&&panel===root.dataset.panel);
       waiting=false;
       if(reason&&root.isConnected&&modal.open)msg.textContent=reason;
     }
     function action(role){
       const b=document.createElement('button');b.type='button';b.dataset.follow=role;
       b.textContent=role?'Follow '+FarmFollow.name(role)+(role===FarmLife.role?' · You':''):'Stop following';
-      b.onclick=()=>execute(role);
+      b.prepend(icon(role?'portrait:'+role:'people'));b.onclick=()=>execute(role);
       return b;
     }
     find.onkeydown=e=>{
       if(e.key!=='Enter'||e.isComposing||!fold(find.value))return;
-      const choices=command(fold(find.value));
+      const choices=!view&&command(fold(find.value));
       e.preventDefault();e.stopPropagation();
       if(choices){
         if(choices.length===1)list.querySelector('[data-follow]')?.click();
@@ -204516,6 +204844,7 @@ window.FarmSpaceTime=(()=>{
       matches.clear();
       const q=fold(find.value),choices=command(q);
       root.classList.toggle('st-searching',!!q);
+      if(view)return showPage(q,scroll);
       const grid=overview&&!q&&orbit.hidden;
       citiesButton.ariaPressed=String(grid);
       foldersButton.ariaPressed=String(!overview&&!q&&orbit.hidden);
@@ -204549,7 +204878,10 @@ window.FarmSpaceTime=(()=>{
         b.type='button';b.dataset.destination=r.id;b.className='st-'+(r.children.length?'folder':r.type);
         const label=document.createElement('span');
         label.textContent=r.name;
-        b.append(label);
+        const image=r.icon||(r.type==='person'?r.role?'portrait:'+r.role:'people':
+          r.type==='city'?'city:'+r.id:r.type==='air'?'flight':r.type==='moment'?'clock':
+          r.children.length?'folder':r.id.startsWith('walk-')?'map:path':'map:street');
+        b.append(icon(image),label);
         if(q&&r.path.length){
           const hint=document.createElement('small');
           hint.textContent=r.path.slice(-2).join(' › ');label.append(hint);
@@ -204567,7 +204899,10 @@ window.FarmSpaceTime=(()=>{
       const button=e.target.closest('button');
       if(!button)return;
       const {city,destination}=button.dataset;
-      if(entries.has(city))depart(entries.get(city));
+      if(view){
+        const hit=matches.get(destination);
+        if(hit&&allowed())hit.visit();
+      }else if(entries.has(city))depart(entries.get(city));
       else if(matches.has(destination)){
         const hit=matches.get(destination);
         if(hit.type==='moment'){
@@ -204584,11 +204919,13 @@ window.FarmSpaceTime=(()=>{
     find.oninput=()=>{if(!orbit.hidden)folders(false);else display();};
     follow.onclick=()=>{
       if(FarmFollow.target)return execute('');
+      if(view)browse(true);
       find.value='follow';find.oninput();
     };
     back.onclick=()=>{
       if(!orbit.hidden){folders(true);return;}
       if(find.value){find.value='';display();return;}
+      if(view)return view.back?.();
       if(!history.length)return browse(true);
       const [prev,q,scroll,wasOverview]=history.pop();
       overview=wasOverview;row=prev;find.value=q;display(scroll);
@@ -204605,7 +204942,7 @@ window.FarmSpaceTime=(()=>{
       run.ariaPressed='true';
       stamp='home';display(list.scrollTop);
     };
-    go.onclick=()=>{if(!go.hidden)depart(row);};
+    go.onclick=()=>{if(!go.hidden)depart(view?earth:row);};
     function depart(destination){
       if(!allowed())return;
       // Dated stops use the same clock and age transition as an explicit trip.
@@ -204630,10 +204967,242 @@ window.FarmSpaceTime=(()=>{
       if(FarmTowns.guiding)FarmTowns.guide('');
       destination.visit?.();
     }
-    display();
+    let view=null;
+    function activate(tab,next=null){
+      view=next;root.dataset.panel=tab;
+      const inSpace=tab==='space',clock=inSpace||tab==='time';
+      for(const button of get('.st-tabs').children)button.ariaPressed=String(button.dataset.stTab===tab);
+      views.hidden=!inSpace;get('.st-at').hidden=!inSpace;
+      get('.st-clock').hidden=get('.st-time').hidden=!clock;
+      follow.hidden=!inSpace&&tab!=='people';
+      follow.textContent=FarmFollow.target?'Stop':'Follow';
+      const key=get('[data-st=key]');
+      key.ariaPressed=String(!!view&&inSpace);
+      if(view)for(const b of [citiesButton,foldersButton,globeButton])b.ariaPressed='false';
+      find.value='';find.placeholder=view?.placeholder||'Person, place or time';
+      find.setAttribute('aria-label',find.placeholder);
+      orbit.hidden=true;list.hidden=false;msg.textContent='';
+    }
+    function menu(tab,options,query='',scroll=0){
+      activate(tab,options);find.value=query;display(scroll);return true;
+    }
+    root.chapter=options=>menu('narrative',options);
+    function previous(){
+      const tab=root.dataset.panel,old=view,q=find.value,scroll=list.scrollTop;
+      return ()=>menu(tab,old,q,scroll);
+    }
+    function showPage(q,scroll){
+      const words=q.split(' ');
+      const haystack=q&&view.search?view.search():view.rows;
+      const rows=haystack.filter(r=>{
+        const key=fold([r.name,r.terms,r.hint,r.id].filter(Boolean).join(' '));
+        return words.every(w=>key.includes(w));
+      });
+      if(q&&root.dataset.panel==='time'){
+        const dates=search(find.value,date.value,time.value).filter(r=>r.type==='moment');
+        for(const r of dates.reverse())rows.unshift({...r,icon:'clock',hint:'Stay here',visit:()=>when(r)});
+      }
+      back.hidden=!q&&!view.back;
+      const temporal=stamp&&['time','space'].includes(root.dataset.panel);
+      get('.st-trip').hidden=!temporal;
+      if(temporal){
+        get('.st-trip small').textContent=stamp==='home'?'Return to the live clock':stamp;
+        get('.st-trip strong').textContent='Stay right here';
+        go.hidden=false;go.textContent='Set time';
+      }
+      msg.textContent='';
+      const frag=document.createDocumentFragment();
+      if(view.title){
+        const h=document.createElement('h3');h.textContent=view.title;frag.append(h);
+      }
+      for(const r of rows){
+        matches.set(r.id,r);
+        const b=document.createElement('button'),label=document.createElement('span');
+        b.type='button';b.dataset.destination=r.id;
+        label.textContent=r.name;
+        if(r.hint){
+          const hint=document.createElement('small');hint.textContent=r.hint;label.append(hint);
+        }
+        if(r.id==='summon'){
+          b.dataset.st='yahweh';b.setAttribute('aria-label','Summon YHWH here');
+        }
+        b.append(icon(r.icon),label);frag.append(b);
+      }
+      if(!rows.length)frag.append('No matches. Try another search.');
+      list.replaceChildren(frag);list.scrollTop=scroll;
+    }
+    function when(r){
+      if(r.stamp==='home')get('[data-st=now]').click();
+      else {stamp=r.stamp;[date.value,time.value]=stamp.split(' ');}
+      depart(r.place?{visit:()=>visit(r.place)}:earth);
+    }
+    function visit(place){
+      if(place.startsWith('alumni-'))return atlas.door(place);
+      if(place==='end-of-time')return FarmEndOfTime.enter();
+      FarmGame.visitPlace(place);
+    }
+    const trip=r=>({...r,visit:()=>when(r)});
+    const keyRows=()=>atlas.places().map(r=>({...r,visit:()=>depart({visit:()=>atlas.door(r.id)})}));
+    const personRows=()=>atlas.people().map(p=>({...p,visit:()=>person(p)}));
+    function person(p){
+      const {id,name}=p,rows=[];
+      if(FarmFollow.roles.includes(id)&&id!==FarmLife.role){
+        const live=search(FarmFollow.name(id),date.value,time.value).find(r=>r.role===id);
+        if(live)rows.push({id:'meet',name:'Go to '+FarmFollow.name(id),hint:live.path[0],icon:p.icon,visit:()=>depart(live)});
+        rows.push({id:'trail',name:'Follow '+FarmFollow.name(id),icon:'people',visit:()=>execute(id)});
+      }
+      if(id==='yhwh')rows.push(callCloud);
+      const place=atlas.visits[id],home=FarmPeople.profile(id).home;
+      if(place&&FarmElsewhere.isArea(place)){
+        const hit=w.byId.get(place);
+        rows.push({id:'local',name:hit?.title||home?.place||'Visit',icon:hit?'map:'+hit.icon:'home',visit:()=>depart({visit:()=>visit(place)})});
+      }else if(home?.city&&entries.has(home.city)){
+        rows.push({id:'local',name:home.place,icon:'city:'+home.city,visit:()=>depart(entries.get(home.city))});
+      }
+      if(atlas.campus[id]){
+        const campus=keyRows().find(r=>r.id===atlas.campus[id]);
+        if(campus)rows.push({...campus,hint:'Visit campus · Selected date'});
+      }
+      rows.push({id:'face',name:'View in Faces',icon:p.icon,visit:()=>FarmFaces.open(id)});
+      rows.push(...atlas.memories().filter(r=>r.characters.includes(id)).map(trip));
+      menu('people',{title:name,placeholder:'Search visits',rows,back:previous()});
+    }
+    const callCloud={id:'summon',name:'Summon Yahweh',hint:'Bring the black cloud here.',terms:'YHWH',icon:'cloud',visit:summon};
+    function skills(){
+      return [callCloud,
+        {id:'follow',name:FarmFollow.target?'Stop following':'Follow someone',hint:'Travel together.',icon:'people',visit:()=>follow.click()},
+        {id:'mark',name:'Save @',hint:'Remember this place and time.',icon:'bookmark',visit:()=>get('[data-st=set-at]').click()},
+        {id:'return',name:'Go to @',hint:'Return to your saved spot.',icon:'home',visit:()=>{if(jump.disabled)msg.textContent='Save a spot first.';else jump.click();}},
+        {id:'live',name:'Return to the present',icon:'clock',visit:()=>when({stamp:'home'})},
+        {id:'cloud-form',name:'We the Nameless',hint:FarmSixChurch.canPlay()?'Change form · Yahweh':'See your books',icon:'book',visit:()=>FarmSixChurch.open()}];
+    }
+    function times(){
+      const memories=atlas.memories().map(trip);
+      const events=atlas.world.map(trip),decades=atlas.decades().map(d=>({...d,
+        visit:()=>menu('time',{title:d.name,rows:atlas.decade(d.year).map(trip),placeholder:'Search years',back:previous()})}));
+      const mail=FarmVoid.postmarks().map((m,i)=>trip({id:'letter-'+i,name:m.title,hint:m.names+' · '+m.date+' · Stay here',
+        stamp:m.date+' 12:00',icon:'bookmark'}));
+      const folder=(id,name,hint,icon,rows)=>({id,name,hint,icon,visit:()=>menu('time',{title:name,rows,placeholder:'Search dates',back:previous()})});
+      const rows=[
+        folder('history','World history','Calendar landmarks · Stay here','space',events),
+        folder('years','Decades','1900–2199 · Choose a year','calendar',decades),
+        folder('cast','People and places','Birthdays, schools and visits','people',memories)
+      ];
+      if(mail.length)rows.push(folder('letters','Postmarks','Dates from your letters','bookmark',mail));
+      for(const n of [5,8,15,28])if(FarmLife.household)rows.push({id:'luna-'+n,name:'Luna at '+n,
+        hint:'A possible future',icon:'luna:'+n,visit:()=>FarmVoid.warp('luna '+n)});
+      return {placeholder:'Name, year or date',rows,search:()=>[...rows,...memories,...mail,...events,...decades]};
+    }
+    function select(tab){
+      if(!allowed())return;
+      switch(tab){
+        case 'time':return menu(tab,times());
+        case 'people':return menu(tab,{placeholder:'Name, city or school',rows:personRows()});
+        case 'narrative':return FarmNarrative.open();
+        case 'skills':return menu(tab,{placeholder:'Search skills',rows:skills()});
+        case 'key':return menu('space',{placeholder:'Find a landmark',rows:keyRows()});
+        default:return browse(true);
+      }
+    }
+
+    select(start);
     return true;
   }
-  return {allowed,open,setAt,at,goAt};
+  return {allowed,open,setAt,at,goAt,page,school:FarmSpaceAtlas.school,key:FarmSpaceAtlas.door};
+})();
+
+;
+/* farm-narrative.js */
+/* Read directly from the cartridge. Preview links never invoke the load,
+   new-game, bookmark or save operations. */
+'use strict';
+window.FarmNarrative=(()=>{
+  const ink='#161935',mid='#57759c',silver='#b7d8df',white='#fff6cb',gold='#edb754',rust='#b35632';
+  function knight(c){
+    const {r,e,f,line}=FarmPlacesArt.kit(c);
+    // Horsehair plume, brow ridge, visor hinge, slats, gorget.
+    f([[16,10],[13,6],[9,6],[8,11],[3,13],[1,10],[4,8],[4,4],[9,1],[16,2],[20,7]],ink);
+    f([[15,8],[11,4],[8,5],[7,10],[3,11],[5,8],[6,4],[10,2],[16,3],[19,7]],'#e04e54');
+    line(8,3,14,3,'#ff9d70');r(14,6,5,4,gold);
+    e(16,16,10,9,ink);e(16,16,9,8,mid);e(18,14,7,6,silver);
+    r(17,9,4,2,white);r(8,16,2,6,silver);
+    f([[7,30],[10,20],[22,19],[26,30]],ink);
+    f([[9,28],[12,20],[21,20],[23,28]],mid);r(11,26,11,1,silver);
+    f([[13,13],[28,13],[25,17],[30,19],[24,26],[13,21]],ink);
+    f([[15,17],[28,19],[23,24],[14,20]],silver);
+    r(16,13,10,1,white);r(22,15,3,1,gold);
+    for(let x=19;x<=25;x+=3)r(x,19,1,3,mid);
+    e(13,17,3,3,ink);e(13,17,2,2,gold);r(13,16,1,1,white);
+  }
+  function viking(c){
+    const {r,e,f}=FarmPlacesArt.kit(c);
+    for(const k of [-1,1]){
+      const horn=(pts,color)=>f(pts.map(([x,y])=>[16+x*k,y]),color);
+      horn([[6,10],[12,7],[15,1],[15,10],[12,15],[7,16]],ink);
+      horn([[7,11],[13,8],[14,5],[14,10],[11,14],[7,14]],white);
+    }
+    e(16,18,10,12,ink);e(16,19,9,10,rust);e(16,16,7,6,'#f7b16f');
+    for(const i of [-1,1]){r(15+4*i,15,3,3,ink);r(15+6*i,21,3,4,gold);}
+    e(16,11,9,7,ink);e(16,12,8,7,mid);r(7,12,19,3,ink);
+    r(7,12,18,2,gold);r(15,5,3,15,gold);r(15,5,1,13,white);
+    r(9,14,6,1,ink);r(18,14,6,1,ink);r(14,22,5,2,ink);r(15,26,2,3,gold);
+  }
+  const archive={
+    opening:['Jarrod’s room','COVID, Christmas, Six Feet Apart','jarrod covid jarred jared lockdown','portrait:jarrod'],
+    school:['Roland Grise Middle School','The Knights','rolling rice middle school joust','knight'],
+    high:['John T. Hoggard High School','The Vikings','harvard hoggard high viking','viking'],
+    storm:['Yahweh at the barrier','The black cloud','magus fight yahweh boss','cloud'],
+    street:['A walk home','Wilmington','street after school','home'],
+    trainer:['Miss Trainer','Algebra in the trailer','torch fire shh','knight'],
+    final:['Modernity','The mall','epstein jeffrey mall ghislaine','clock'],
+    label:['The paradox','The two Fridays','christmas split 5:59','clock'],
+    guest:['Choose the eighth','Bottom center · seven recorded','guest mega man','star'],
+    nameless:['The Nameless','The ninth track','hooded center centre','hood'],
+    wing:['Ben Giver of Yahoo','The reveal','one wing angel final boss ben gvir ben gavir netanyahu','hood'],
+    encore:['One more game','Reunion and credits','ending party christmas','heart']
+  };
+  const mains={boone:'jason',cfcc:'jarrod',waterloo:'ramya',elac:'mei',void:'luna',rain:'yhwh',echo:'gpt'};
+  const icons={portal:'star',calls:'portrait:jarrod',home:'home',visit:'home',yard:'tree',garden:'tree',shop:'city:wilmington',
+    concert:'note',backstage:'note',principal:'school',registrar:'school',invitation:'heart',post:'book',exchange:'gear',
+    hall:'viking',officer:'knight',lastcall:'clock',center:'hood',board:'star',college:'clock'};
+  function open(){
+    if(!FarmSpaceTime.allowed())return false;
+    const {guests,picture,hood}=FarmSixCollegeGrid;
+    const cast=FarmSixRoomCast.create(),faces=new Map();
+    const special={knight,viking,hood:c=>hood(c.getContext('2d'),16,16,31)};
+    const face=id=>{
+      if(!faces.has(id))faces.set(id,c=>{
+        const d=c.getContext('2d');d.imageSmoothingEnabled=false;
+        d.drawImage(picture(id,0,cast.portrait,cast.draw),0,0,32,32);
+      });
+      return faces.get(id);
+    };
+    function chapter(key,title,group,student){
+      const meta=archive[key],kind=meta?.[3]||icons[key]||'book';
+      const info=student&&FarmSixCollege.recording(student,true);
+      const p=student&&FarmPeople.profile(student);
+      const school=p?.study?.school||p?.school||info?.school||'Unidentified college';
+      const hint=student?(key.startsWith('listen-')?'Play the tape · '+info.part:(guests.includes(student)?'8 · ':'')+school):meta?.[1]||group;
+      const terms=[group,meta?.[2],title,student,p?.first,p?.family,p?.native,p?.aliases,p?.study?.major,
+        info?.part,info?.city,info?.year,school&&student?school:''].filter(Boolean).join(' ');
+      return {id:'story-'+key,name:meta?.[0]||title,hint,terms,icon:student?face(student):special[kind]||kind,
+        visit:()=>{if(FarmSpaceTime.allowed()&&FarmGame.isOpen())FarmSixQuest.open(key);}};
+    }
+    const list=new Map();
+    for(const [section,items] of FarmSixQuest.chapters)for(const [key,title] of items){
+      const student=mains[key]||(key.startsWith('listen-')?key.slice(7):null);
+      list.set(key,chapter(key,title,section,student));
+    }
+    for(const key of ['opening','street'])list.set(key,chapter(key,'','Opening'));
+    for(const id of guests)list.set('guest-'+id,chapter('guest-'+id,FarmSixCollege.recording(id).name,'Eighth chapter · College',''+id));
+    const rows=[],take=keys=>{for(const k of keys)if(list.has(k)){rows.push(list.get(k));list.delete(k);}};
+    take(['opening','calls','visit','shop','portal','school','yard','officer','concert','principal','backstage','trainer',
+      'high','registrar','garden','post','storm','street','hall','lastcall','exchange','final','home','label','college','board',
+      ...Object.keys(mains),'guest',...guests.map(k=>'guest-'+k),'center','nameless','invitation','wing','encore']);
+    rows.push(...list.values());
+    return FarmSpaceTime.page({title:'Scene tests · Your save stays put',placeholder:'Find a chapter, person or school',rows});
+  }
+  return {open};
 })();
 
 ;
@@ -206651,7 +207220,8 @@ window.FarmFaces=(()=>{
       line('Full name',p.full||p.called&&name(p)),line('Also known as',p.aliases?.join(', ')),
       line('Former name',p.formerly&&p.first+' '+p.formerly),line('Birthday',birthday(p)),
       line('Died',date(p.died)),line(p.died?'Lived in':'Lives in',p.home?.place),
-      line('From',p.from),line('Status',p.status),line('Phone',knownNumber(id)),
+      line('From',p.from),line('Status',p.status),line('Phone',id==='luna'?'Mommy’s number':knownNumber(id)),
+      id==='ramya'&&'<div class="faces-fact"><b>Marital status · story</b><button type="button" class="faces-ink" data-marital aria-expanded="false" aria-label="Reveal marital status in this story"></button></div>',
       line('Interests',[...p.interests||[],p.study?.interest].filter(Boolean).join(', ')),
       line('Personality',p.personality),line('Website',p.site),line('Instagram',p.instagram&&'@'+p.instagram)
     ]);
@@ -206679,7 +207249,7 @@ window.FarmFaces=(()=>{
         esc(label(other))+'</span><i aria-hidden="true">›</i></button>');
     };
     link('Spouse',p.spouse);
-    for(const k of p.partners||[])link('Partner',k);
+    for(const k of p.partners||[])link(id==='ramya'||k==='ramya'?'Household':'Partner',k);
     for(const k of p.former||[])link('Former spouse',k);
     for(const m of p.marriages||[])link((m.order===1?'First':m.order===3?'Third':'')+' marriage'+(m.longest?' · longest':''),m.id);
     for(const k of p.parents||[])link('Parent',k);
@@ -206722,8 +207292,16 @@ window.FarmFaces=(()=>{
         image(id)+'<h3>'+esc(short(p))+'</h3>'+(p.native?'<div lang="zh">'+esc(p.native)+'</div>':'')+
         '</div>'+facts(id)+'</article>';
       cover(shell.querySelector('canvas'),id);
+      const ink=shell.querySelector('[data-marital]');
+      if(ink)ink.onclick=()=>{
+        const show=ink.getAttribute('aria-expanded')!=='true';
+        ink.setAttribute('aria-expanded',String(show));
+        ink.textContent=show?'Married to Jason Wilkes. But that’s apparently illegal in the old world. So it’s time to build something new. Let’s start here.':'';
+        if(show)ink.removeAttribute('aria-label');
+        else ink.setAttribute('aria-label','Reveal marital status in this story');
+      };
       const campus=window.FarmAlumni?.canVisit(id)?()=>FarmAlumni.visit(id):
-        !FarmLife.visiting&&window.FarmSpaceTime?.school&&['jason','jarrod','mei','ramya','judy','susie','brian','mullis','sheila','jeff-keller'].includes(id)?
+        FarmSpaceTime.allowed()&&window.FarmSpaceTime?.school&&['jason','jarrod','mei','ramya','judy','susie','brian','mullis','sheila','jeff-keller'].includes(id)?
         ()=>FarmSpaceTime.school(id):null;
       if(campus){
         const go=document.createElement('button');
@@ -206755,5 +207333,266 @@ window.FarmFaces=(()=>{
   }
   FarmLife.register({faces:open});
   return {open,back,portraits};
+})();
+
+;
+/* farm-news.js */
+/* A paper you can read offline. Its clock is the phone's local time, even
+   while the family album is open to a different century. */
+'use strict';
+window.FarmNews=(()=>{
+  const stories=[
+    ['shampoo','Consumer affairs','Is your shampoo lying to you?',
+      'According to the bottle, 97 percent of people saw a difference after one wash. So did we. There was less shampoo.',
+      'The company says its claims have been independently verified.',
+      'We asked for the name of the independent party. It was the conditioner.'],
+    ['bus','World','Epstein sighted in Tel Aviv. Is it AI?',
+      'In the seven seconds of footage reviewed by this newspaper, the man is behind a bus for six. For the seventh, so is the camera.',
+      'We sent the video to three of the world’s leading experts in artificial intelligence. All three asked to see it without the bus.',
+      'Our graphics department has now removed the bus. There’s a second bus.'],
+    ['x','Education','School district to find x once and tell everybody',
+      'The answer will be announced over the intercom at 8:15 Monday morning.',
+      '“I got six,” said a seventh grader who asked to remain anonymous in case it wasn’t six.',
+      'A teacher has raised the possibility that x could be different on Tuesday. The board will hear from her in closed session.'],
+    ['clock','Science','Researchers halt aging in fourteen clocks',
+      'All fourteen remain exactly as old as they were when the batteries came out.',
+      'A preliminary trial in humans was less encouraging. By the time the participants had figured out how to open the little door on the back, one had turned forty.'],
+    ['moth','Opinion','An open letter to whoever put the glass in this door',
+      'I can see the light. I can see a perfectly good way of getting to the light.',
+      'I have now tried that way several thousand times, at considerable personal expense.',
+      'Please open the door. I will be on the other side of it, trying to get out.'],
+    ['chair','City desk','Town approves second place to go',
+      'The council voted 6–1 to put a bench across the street from the bench.',
+      '“I’d like to be able to go somewhere else and still see if anybody comes,” said the man who has been sitting on the first bench since April.',
+      'He voted against it. That afternoon he’d seen somebody coming.'],
+    ['tooth','Markets','Tooth Fairy asks child to stop doing that',
+      'A fourth tooth in six days has forced the fairy to sell a small position in municipal bonds.',
+      'The child says the loose one on the left is probably good for another week.',
+      'During the interview he kept moving it back and forth with his tongue.'],
+    ['tape','Arts','Band reunites to listen to tape of last time band reunited',
+      'At the end of side A, somebody on the tape said, “We should do this more often.”',
+      'The drummer got up and turned it over.',
+      'Side B begins with the sound of four men laughing. None of them can remember why. They’ve been playing that part all afternoon.'],
+    ['rain','Weather','Heavy rain expected inside one sleeve',
+      'A cold front is moving down the right arm of a man washing a pan.',
+      'The man says he felt the first drops at his wrist. He is holding very still.',
+      'Residents of the elbow have been advised to move to higher ground.'],
+    ['plane','Travel','Connecting flight arrives just in time to see itself leave',
+      'Passengers at Gate B7 applauded as the aircraft they were still on pulled away from the gate.',
+      'The airline has issued each passenger a voucher for one night at the airport hotel.',
+      'The hotel says everybody’s already checked in.'],
+    ['book','Investigations','Tax shelter accused of giving away all the merchandise',
+      'Investigators examining a church basement found three hundred books, a tin of biscuits and no cash register.',
+      '“We watched a man walk out with a book,” the lead investigator said. “We followed him for six blocks waiting for somebody to collect the money.”',
+      'He got home and read it.'],
+    ['dog','Courts','Girl, 3, wins right to call every dog a puppy',
+      'The dog at the center of the case is sixteen. He has a gray muzzle, a prescription diet and one good ear.',
+      'When the plaintiff said “puppy,” he stood up.',
+      'The defense rested. So did the dog.'],
+    ['plate','Dining','Waiter tells man to enjoy his meal. Man says “You too.” They do.',
+      'Instead of spending the next forty years thinking about what he’d said, the man slid the other chair out with his foot.',
+      'The waiter had fifteen minutes left on his break. He went to the kitchen and came back with two forks.',
+      'They split the pie.'],
+    ['phone','Technology','Phone dies. Man remembers how to get home.',
+      'After a brief period of uncertainty, the man recognized a tree.',
+      '“There used to be a gas station there,” he said a little farther on. “That’s where we turned.”',
+      'He made it home eleven minutes early and sat in the car trying to remember who “we” was.'],
+    ['goat','Traffic','Goat in parked car declines to say who was driving',
+      'The goat was in the passenger seat when an officer approached. By the time he got around to that side of the vehicle, it was in the driver’s seat.',
+      'This continued for some time.',
+      'The officer has requested a second officer.'],
+    ['mail','Business','Entire office out of office. Work continues at usual pace.',
+      'At 9:01 an automatic reply thanked a second automatic reply for reaching out.',
+      'The second thanked the first for its patience and referred it to a third, who was on vacation until Thursday.',
+      'By lunch they’d picked a date for the picnic.'],
+    ['moon','Space','Moon follows family all the way to grandma’s house',
+      'The family took three left turns, stopped for gas and went through a tunnel.',
+      '“I thought we’d lost him,” said a witness in the back seat. “Then I looked out Mommy’s window.”',
+      'A curtain has been left open in the guest room so he’ll know where they are.'],
+    ['key','Housing','Man who moved out in 1998 still has key to this house',
+      'It’s the little brass one between the mailbox key and the plastic tag from a grocery store that closed in 2004.',
+      '“You can throw it away,” the present owner told him.',
+      '“I know,” he said.']
+  ];
+  // A fresh shuffled deck every twelve hours. Three disjoint editions per
+  // deck, stable across phone closes. The back pages hold the other twelve.
+  function edition(now){
+    const slot=Math.floor(now.getHours()/4),cycle=Math.floor(slot/3);
+    let seed=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000)*2+cycle;
+    const order=stories.slice();
+    for(let i=order.length-1;i>0;i--){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const j=Math.floor(seed/4294967296*(i+1));
+      [order[i],order[j]]=[order[j],order[i]];
+    }
+    const start=slot%3*6;
+    return {order:order.slice(start).concat(order.slice(0,start)),slot,
+      date:now.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+  }
+  function illustrate(canvas,id,index,large){
+    const {r,e,f,line,box,d,w,h}=FarmPlacesArt.kit(canvas);
+    const ink='#202a36',milk='#fff0cc',gold='#efb540',berry='#ab3041',teal='#175664',mint='#80bfb5',blue='#5685ad';
+    const [bg,tint]=[['#99cabc','#337575'],['#edb285','#b45843'],['#86a9c9','#365285']][index%3];
+    r(0,0,w,h,bg);
+    const x=w>>1,y=h>>1;
+    if(large){
+      // Two-colour newsprint with a small registration offset.
+      for(let k=0;k<22;k++){
+        const a=k*Math.PI/11;
+        f([[x,y],[x+100*Math.cos(a),y+100*Math.sin(a)],[x+100*Math.cos(a+.14),y+100*Math.sin(a+.14)]],tint+'35');
+      }
+      e(x,y,29,29,milk);e(x,y,27,27,bg);
+    }
+    for(let u=0;u<w;u+=3)for(let v=(u%2)*2;v<h;v+=4)if(Math.abs(u-x)>15)r(u,v,1,1,tint+'6a');
+    d.save();d.translate(x-16,y-16);
+    e(16,29,13,2,tint);
+    switch(id){
+      case 'shampoo':
+        box(12,1,9,6,berry);box(9,6,15,22,milk,ink,'#fff');r(11,5,11,3,milk);
+        r(10,12,13,10,teal);e(16,17,4,3,milk);e(16,17,2,2,ink);
+        for(const [u,v] of [[5,6],[2,12],[28,2],[27,22]]){e(u,v,2,2,milk);r(u,v,1,1,bg);}
+        break;
+      case 'bus':
+        e(22,8,7,7,gold);
+        for(let i=0;i<6;i++)box(i*5+1,7+(i*3)%6,5,11,milk,teal);
+        box(0,12,32,15,berry,ink,gold);
+        for(const k of [2,8,14,20,26])box(k,14,5,7,mint,ink,milk);
+        r(2,23,28,1,milk);for(const k of [6,26]){e(k,27,3,3,ink);e(k,27,1,1,milk);}
+        break;
+      case 'x':
+        box(0,5,32,22,teal,ink,gold);line(7,10,16,19,milk,2);line(7,19,16,10,milk,2);
+        r(20,13,7,2,milk);r(20,17,7,2,milk);r(13,23,15,3,gold);break;
+      case 'clock':case 'plate':
+        e(16,16,13,13,ink);e(16,16,12,12,milk);
+        if(id==='plate'){
+          e(16,16,10,10,berry);e(16,16,8,8,milk);
+          f([[11,10],[24,13],[16,23]],gold);line(10,9,24,12,berry,3);
+        }else{
+          r(15,6,2,11,ink);line(16,16,23,19,ink,2);e(16,16,2,2,berry);
+          for(const k of [7,23])box(k-3,1,8,5,berry);
+        }break;
+      case 'moth':
+        for(const s of [-1,1]){
+          e(16+s*7,14,6,9,ink);e(16+s*7,14,5,8,gold);e(16+s*6,21,4,5,berry);
+          e(16+s*8,13,3,3,ink);e(16+s*8,13,2,2,milk);line(16,12,16+s*4,2,ink);
+        }
+        e(16,18,2,8,ink);break;
+      case 'chair':
+        for(const k of [5,24])r(k,9,3,19,ink);
+        for(const v of [7,12,19])box(2,v,28,5,gold,ink,milk);break;
+      case 'tooth':
+        for(const k of [11,21]){e(k,12,8,9,ink);e(k,12,7,8,milk);e(k,19,4,9,ink);e(k,17,4,9,milk);}
+        r(11,8,10,10,milk);e(23,22,7,7,ink);e(23,22,6,6,gold);r(22,18,2,8,milk);break;
+      case 'tape':
+        box(0,6,32,21,ink,ink,milk);box(2,8,28,14,berry);
+        r(4,11,24,2,gold);for(const k of [9,23]){e(k,16,4,4,ink);e(k,16,3,3,milk);e(k,16,2,2,ink);}
+        r(9,24,14,2,mint);break;
+      case 'rain':
+        for(const k of [8,16,24])e(k,12,7,k===16?10:6,ink);r(4,13,24,5,ink);
+        for(const k of [5,13,21,29])line(k,20,k-4,26,milk,2);break;
+      case 'plane':
+        f([[1,12],[5,12],[10,16],[26,4],[31,4],[29,10],[11,23],[4,25]],ink);
+        f([[2,5],[7,4],[22,10],[14,16]],milk);f([[16,16],[24,12],[24,29],[21,29]],milk);
+        line(10,20,28,6,berry,2);break;
+      case 'book':
+        for(const k of [1,16]){box(k,7,15,19,milk);for(const v of [12,15,18,21])r(k+3,v,v%5+6,1,ink);}
+        r(21,7,3,9,berry);break;
+      case 'dog':case 'goat':
+        for(const k of [7,25]){
+          if(id==='goat')line(k,4,16,17,ink,3);
+          e(k,15,5,id==='goat'?3:8,ink);
+        }
+        e(16,17,10,11,id==='dog'?gold:milk);e(16,22,7,5,milk);
+        for(const k of [12,20])e(k,15,1,2,ink);
+        e(16,20,3,2,ink);r(15,23,3,3,berry);if(id==='goat')r(13,26,6,5,ink);
+        break;
+      case 'phone':
+        box(7,1,18,30,teal,ink,milk);box(9,4,14,21,ink);
+        box(12,10,8,10,milk,milk);r(14,8,4,2,milk);r(13,11,6,8,ink);r(14,16,4,2,berry);r(14,27,4,1,milk);break;
+      case 'mail':
+        box(1,7,30,19,milk);line(1,7,16,18,ink);line(16,18,30,7,ink);
+        e(16,18,4,4,berry);r(15,16,2,4,gold);break;
+      case 'moon':
+        e(16,16,14,14,ink);e(17,15,12,12,milk);e(22,11,10,10,ink);
+        for(const k of [7,21,24]){r(k,11+k%9,3,1,milk);r(k+1,10+k%9,1,3,milk);}break;
+      case 'key':
+        e(9,10,8,8,ink);e(9,10,7,7,gold);e(9,10,4,4,bg);
+        line(12,14,26,28,ink,4);line(13,14,27,28,gold,3);line(20,22,24,18,gold,3);line(24,26,29,21,gold,3);break;
+    }
+    d.restore();
+  }
+  let timer;
+  function open(){
+    const shell=FarmPage.show('News','<section class="daily-paper"></section>',[],'news').querySelector('.daily-paper');
+    let issue,reading=false,all=false;
+    function button(parent,label,key,click){
+      const el=document.createElement('button');el.type='button';el.dataset.news=key;
+      el.textContent=label;el.onclick=click;parent.append(el);return el;
+    }
+    function masthead(){
+      shell.innerHTML='<div class="daily-mast"><div>The Daily Maybe</div><small><strong>SATIRE</strong> '+esc(issue.date)+
+        '<span>'+['Midnight','Dawn','Morning','Noon','Evening','Late'][issue.slot]+' edition</span></small></div>';
+    }
+    function picture(parent,story,big){
+      const canvas=document.createElement('canvas');
+      canvas.width=big?144:38;canvas.height=big?52:38;
+      canvas.setAttribute('aria-hidden','true');
+      illustrate(canvas,story[0],stories.indexOf(story),big);parent.append(canvas);
+    }
+    function read(story){
+      const [id,section,headline,...paragraphs]=story,scroll=shell.scrollTop;
+      reading=true;masthead();
+      const nav=document.createElement('div');nav.className='daily-links';shell.append(nav);
+      const back=button(nav,'‹ Headlines','back',()=>{
+        const before=issue;
+        reading=false;refresh();
+        if(before===issue){
+          front();
+          shell.querySelector('[data-news="'+id+'"]')?.focus({preventScroll:true});
+          shell.scrollTop=scroll;
+        }
+      });
+      const article=document.createElement('article');article.dataset.story=id;shell.append(article);
+      article.innerHTML='<small>'+esc(section)+'</small><h3>'+esc(headline)+'</h3>';
+      picture(article,story,true);
+      for(const line of paragraphs){const p=document.createElement('p');p.textContent=line;article.append(p);}
+      if(id==='shampoo')article.insertAdjacentHTML('beforeend','<footer>Sponsored by shampoo<small>Don’t worry, it’s a different brand.</small></footer>');
+      shell.scrollTop=0;back.focus({preventScroll:true});
+    }
+    function front(){
+      masthead();
+      const feed=document.createElement('div');feed.className='daily-feed';shell.append(feed);
+      for(const [i,story] of issue.order.slice(0,all?stories.length:6).entries()){
+        const [id,section,headline]=story;
+        const link=button(feed,'',id,()=>read(story));
+        link.innerHTML='<span><small>'+esc(section)+'</small>'+esc(headline)+'</span>';
+        picture(link,story,i===0);
+      }
+      button(shell,all?'Top of the page':'More headlines',all?'top':'more',()=>{
+        if(all){shell.scrollTop=0;return;}
+        const top=shell.scrollTop;
+        all=true;front();shell.scrollTop=top;
+        shell.querySelectorAll('.daily-feed button')[6].focus();
+      });
+      shell.scrollTop=0;
+    }
+    function refresh(){
+      clearTimeout(timer);
+      if(!shell.isConnected||!modal.open||reading)return;
+      const now=new Date(),next=edition(now);
+      if(!issue||next.date!==issue.date||next.slot!==issue.slot){issue=next;all=false;front();}
+      const boundary=new Date(now);
+      boundary.setHours(4*(next.slot+1),0,0,20);
+      timer=setTimeout(refresh,Math.max(1000,boundary-now));
+    }
+    refresh();
+  }
+  function back(){
+    const b=modal.open&&modal.querySelector('.daily-paper [data-news=back]');
+    if(!b)return false;
+    b.click();return true;
+  }
+  FarmLife.register({news:open});
+  return {open,back};
 })();
 
