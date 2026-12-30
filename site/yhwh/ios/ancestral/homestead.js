@@ -52,6 +52,102 @@ window.FarmAge=Object.freeze({
 });
 
 ;
+/* farm-people.js */
+/* One entry per person, shared by the cartridge, world and in-game cards.
+   Reuse a stable character key across eras. Never match on a first name.
+   A school period is independent of residence. A profile is not contact
+   consent and cannot change the household, relationships or player seats. */
+'use strict';
+window.FarmPeople=(()=>{
+  const profiles={
+    helen:{first:'Helen',family:'Mahan',born:19361008,home:{city:'charlotte',place:'Briarwood Farm, Waxhaw'},former:['jim']},
+    scott:{first:'Scott',family:'Wilkes',born:19570315,home:{city:'wilmington',place:'Wilmington, NC'},from:'Alexandria, VA',spouse:'sheila',former:['susie']},
+    sheila:{first:'Sheila',family:'Canady Wilkes',born:19620513,home:{city:'wilmington',place:'Wilmington, NC'},from:'Cary, NC',
+      spouse:'scott',work:['New Hanover County Schools'],study:{city:'wilmington',school:'Cape Fear Community College',start:1980,end:1982,estimated:true}},
+    'jeff-keller':{first:'Jeff',family:'Keller',born:19871226,home:{city:'wilmington',place:'Wilmington, NC'},from:'Wilmington, NC',
+      work:['Digital creator'],study:{city:'greenville',school:'East Carolina University',start:2006,end:2010,estimated:true}},
+    'janelle-keller':{first:'Janelle',family:'Keller',born:19850218,home:{city:'pasadena',place:'Pasadena, CA'},from:'Wilmington, NC',status:'Single'},
+    samia:{first:'Samia',family:'Wilkes',birthday:[7,8],relatives:['Rick','Scott'],home:{city:'woodstock',place:'Woodstock, VA'},from:'Woodstock, VA'},
+    eileen:{first:'Eileen',family:'Clegg',home:{city:'bodega',place:'Bodega Bay, CA'},from:'Monterey, CA',spouse:'jim',
+      work:['Writer','Visual facilitator','Founder of Visual Insight','Institute for the Future'],site:'visualinsight.net',school:'Sonoma State University'},
+    jim:{first:'James',called:'Jim',family:'Clegg',born:19330727,died:20240911,home:{city:'bodega',place:'Bodega Bay, CA'},
+      from:'Rankin, PA',work:['Cell biologist'],marriages:[{order:1,id:'helen'},{order:3,id:'eileen',longest:true}]},
+    'cynthia-clegg':{first:'Cynthia',called:'Cindy',family:'Clegg',parents:['jim','helen'],from:'Waxhaw, NC',home:{city:'newyork',place:'New York, NY'},
+      work:['Freelance editor'],school:'University of Miami'},
+    beth:{first:'Beth',family:'Myles',formerly:'Clegg',parents:['jim','helen'],spouse:'jerry',home:{city:'charlotte',place:'Briarwood Farm, Waxhaw'}},
+    jerry:{first:'Jerry',family:'Myles',spouse:'beth',home:{city:'charlotte',place:'Briarwood Farm, Waxhaw'}},
+    abbey:{first:'Abbey',family:'Spiro',formerly:'Myles',birthday:[10,21],possibleYears:[1985,1986],parents:['beth','jerry'],
+      from:'Waxhaw, NC',home:{city:'rockyriver',place:'Rocky River, OH'},spouse:'stephen',married:20110806,
+      school:'Temple University',education:[['George Washington University',2007],['Temple University']],
+      jobs:[['Temple University',2007,2009],['Cleveland Clinic · Certified athletic trainer',201102,2014],['Inner Bliss Yoga Studio · Yoga teacher',20180206]],
+      interests:['Gymnastics','Yoga']},
+    stephen:{first:'Stephen',family:'Spiro',spouse:'abbey',married:20110806},
+    chris:{first:'Christopher',called:'Chris',family:'Myles',born:19881001,parents:['beth','jerry'],relatives:['Susie','Sandra'],work:['United States Air Force'],
+      home:{city:'charlotte',place:'Waxhaw, NC'},from:'Waxhaw, NC'},
+    brian:{first:'Bryan',family:'Keller',full:'Bryan Wade Keller Jr.',born:19861114,home:{city:'newyork',place:'New York, NY'},from:'Wilmington, NC',
+      work:['Digital creator','Il Buco'],site:'facebook.com/gigglyboys',study:{city:'wilmington',school:'Cape Fear Community College',major:'Music',start:2005,end:2007}},
+    jarrod:{first:'Jarrod',family:'Drobot',born:19870328,home:{city:'wilmington',place:'Wilmington, NC'},
+      study:{city:'wilmington',school:'Cape Fear Community College',major:'Music',start:2005,end:2007}},
+    judy:{first:'Judy',family:'Staub',born:19880504,relatives:['David'],home:{city:'saltlake',place:'Salt Lake City, UT'},from:'Wilmington, NC',
+      work:['University of Utah Health · Resident physician','Heavenly Mountain Resort','UNC Department of Cell and Molecular Physiology'],
+      education:[['John T. Hoggard High School',2006],['UNC Chapel Hill',2010],['Medical University of South Carolina',2016]],
+      study:{city:'chapel',school:'UNC Chapel Hill',start:2006,end:2010,major:'Pre-med'}},
+    susie:{first:'Susie',family:'Tillotson',home:{city:'wilmington',place:'Wilmington, NC'},parents:['jim','helen'],spouse:'mark',former:['scott'],
+      education:[['Parkwood High',1980],['UNC Chapel Hill',1984],['Northwest School of Animal Massage',2014]],
+      study:{city:'chapel',school:'UNC Chapel Hill',start:1980,end:1984,major:'Marine biology'}},
+    mark:{first:'Mark',family:'Tillotson',spouse:'susie'},
+    mullis:{first:'Jason',family:'Mullis',born:19801129,relatives:['Jeremy','Debbie'],from:'Wilmington, NC',home:{city:'wilmington',place:'Castle Hayne, NC'},
+      study:{city:'wilmington',school:'Cape Fear Community College',start:1999,end:2001,estimated:true}},
+    sarah:{first:'Sarah',family:'Kinlaw',from:'Wilmington, NC',relatives:['Hannah','Kathy Ann'],site:'kinlaw.co',instagram:'sarahkinlaw'},
+    mandi:{first:'Mandi',family:'Gillespie',birthday:[6,15],estimatedYear:1988,home:{city:'wilmington',place:'Wilmington, NC'}},
+    jing:{first:'Jing',family:'Lin',native:'林静',aliases:['Raven Lin'],study:{city:'shanghai',school:'Unidentified Shanghai college',start:2018,end:2022,major:'Philosophy',estimated:true}},
+    mei:{first:'Mei Mei',native:'梅玫',born:19950411},
+
+    kite:{first:'Yuzheng',family:'Sun',native:'孙语筝',called:'Kite',personality:'INTP-T',born:20030917,
+      home:{city:'christchurch',place:'Christchurch, New Zealand'},
+      study:{city:'christchurch',school:'University of Canterbury',major:'Civil engineering',
+        start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},
+    ramya:{first:'Ramya',family:'Kottapalli',born:20010522,
+      study:{city:'waterloo',school:'University of Waterloo',major:'Computer science',
+        start:2019,end:2022,termMonth:5,termDay:22}}
+  };
+  // These are story dates. Unknown schools, spouses, jobs and cities stay
+  // empty. Changing an estimated school year never edits somebody's birthday.
+  const day=t=>Number.isInteger(t)?t:FarmDogs.day(t);
+  function age(id,t){
+    const birth=profiles[id]?.born;
+    if(birth){
+      const n=day(t);
+      return n<birth?null:Math.floor((n-birth)/10000);
+    }
+    return FarmAge[id];
+  }
+  function student(id,t){
+    const study=profiles[id]?.study;
+    if(!study)return;
+    const n=day(t);
+    const firstDay=(study.termMonth||8)*100+(study.termDay||1);
+    if(n>=study.start*10000+firstDay&&n<study.end*10000+(study.termMonth?firstDay:701))return study;
+  }
+  function appearance(id,t){
+    const years=age(id,t);
+    if(years==null)return;
+    const look=AvatarMaker.namedPreset(id,'Female');
+    if(id==='kite'&&student(id,t)&&day(t)<20260101)
+      return {...look,visualAge:years,shirt:11,shirtColor:'#36b4b0'};
+    return {...look,visualAge:years};
+  }
+  function card(id,t){
+    const person=profiles[id];
+    if(!person)return '';
+    const n=day(t),study=student(id,n);
+    const home=n>=20260101&&person.home?.place;
+    return [home,study?.school,study?.major].filter(Boolean).join(' · ');
+  }
+  return {profile:id=>profiles[id],age,student,appearance,card};
+})();
+
+;
 /* avatar.js */
 /* Original, composable 48×64 pixel characters. No game assets or game sprites.
    Every silhouette is drawn on an integer pixel grid with a small shaded palette. */
@@ -188,10 +284,10 @@ const namedPresets=[
   hair:0,hairColor:'#85543b',detail:3,shirt:4,shirtColor:'#75a9b2',
   pants:2,pantsColor:'#75a9b2',shoes:5,shoeColor:'#e9d5a7',background:'#c0b3d2'
  }},
- // Keep the loose hair and teal sleeve from the picture in Kite’s letters.
+ // Kite’s earlier teal cardigan remains in the letters and campus years.
  {id:'kite',label:'Kite',look:{
   skin:'#ffcf9c',faceShape:1,eyes:'#30202c',eyeShape:9,noseShape:1,brows:2,expression:1,
-  hair:9,hairColor:'#43303b',shirt:11,shirtColor:'#36b4b0',
+  hair:8,hairColor:'#1a1721',shirt:6,shirtColor:'#fff8ec',
   pants:0,pantsColor:'#19445b',shoes:1,shoeColor:'#fff6de',background:'#9dcec7'
  }},
  {id:'scott',label:'Scott',look:{
@@ -7030,7 +7126,10 @@ window.FarmFriends=(()=>{
     return replies[id][turn%replies[id].length];
   }
   const portrait=c=>'<canvas data-portrait="'+c.portrait+'" width="24" height="24" aria-hidden="true"></canvas>';
-  const label=c=>'<strong>'+c.name+'</strong>'+(c.first?'<small>best friend'+(FarmAge[c.id]?' · '+FarmAge[c.id]:'')+'</small>':'');
+  function label(c){
+    const age=FarmPeople.age(c.id,FarmDay.time());
+    return '<strong>'+c.name+'</strong>'+(c.first?'<small>best friend'+(age?' · '+age:'')+'</small>':'');
+  }
   function open(profile){
     const key='ancestral.pixel.friends.'+JSON.stringify([profile.id,profile.name]);
     const drafts=new Map();
@@ -28857,10 +28956,13 @@ window.FarmFamilyHistory=(()=>{
     if(key==='mother')Object.assign(appearance,{shirt:8,hair:age>=50?7:9,hairColor:age>=55?'#7d6968':'#2d202b'});
     return {id:'history:'+key,historyId:key,name,age,sex,appearance,historyLine:words};
   }
-  function daughter(key,t,n){
+  function daughter(key,room,n){
     const years=age(key,n),mei=key==='mei';
     const appearance={...AvatarMaker.namedPreset(key),visualAge:years};
-    if(years<13)Object.assign(appearance,{hair:years<3?7:mei?14:10,glasses:0,shirt:4,
+    const waterloo=room==='waterloo-campus'||room==='waterloo-home';
+    // Keep Ramya's glasses and tied-back hair on both sides of the walk home.
+    if(waterloo)Object.assign(appearance,{shirt:6,shirtColor:'#fffdf6',pantsColor:'#20375c'});
+    else if(years<13)Object.assign(appearance,{hair:years<3?7:mei?14:10,glasses:0,shirt:4,
       shirtColor:mei?'#de6565':'#e8b445',detail:0});
     else if(years<20)Object.assign(appearance,{hair:mei?8:9,shirtColor:mei?'#467881':'#b3496f'});
     const baby=years===0;
@@ -28877,8 +28979,9 @@ window.FarmFamilyHistory=(()=>{
     else if(years<10)line=['రా! You do the counting. I’ll hide.','నాన్న, one more time! Watch what happens when I press this key.'];
     else if(years<18)line=n>=20120301?['సింబా! If you say “walk” in either language, he hears it.','చూడు! I made the whole screen draw itself with one loop.']:
       'అమ్మా, look. If I put the last instruction first, the whole thing runs backwards.';
-    else if(years<21){
-      greeting='I’m studying computer science at Waterloo.';
+    else if(waterloo){
+      greeting='I’m studying computer science at the University of Waterloo. '+
+        (room==='waterloo-campus'?'Want to try a problem from my lab?':'My uncle lets me stay here. I can walk to class.');
       line=['I walked halfway home before I figured out why the program never stopped. Now I have to walk all the way back.',
         'The geese know the shortest path to class. They stand right in the middle of it.'];
     }else if(n>=20240220&&n<=20240304){
@@ -28941,7 +29044,7 @@ window.FarmFamilyHistory=(()=>{
       add('aunt','వచ్చావా? Come in. I put a towel by the door for the rain.');
       add('cousin','కాఫీ? I’ll make some. The grinder is loud so I wait till the meeting ends.');
     }
-    for(const key of ['mei','ramya'])if(residence(key,t)===id&&id!=='santabarbara')cast.push(daughter(key,t,n));
+    for(const key of ['mei','ramya'])if(residence(key,t)===id&&id!=='santabarbara')cast.push(daughter(key,id,n));
     for(const key of ['peter','simba'])if(id===FarmDogs.records[key].home+'-home'&&FarmDogs.alive(key,n)){
       const pet=FarmDogs.actor(key,n);
       const line=key==='peter'?'Peter plants all four feet on the rug. His eyebrows follow your hand.':
@@ -28989,6 +29092,10 @@ window.FarmFamilyHistory=(()=>{
       return {door:where==='iv-room'?'iv-abrego':where||(lab?'cep-court':'santabarbara'),person:FarmIV.actor(key,t)};
     }
     const person=people(door,t).find(p=>p.historyId===key);
+    if(key==='ramya'&&person&&door.startsWith('waterloo-')){
+      const where=door==='waterloo-campus'?'Davis Centre':'Uncle’s apartment';
+      return {door,person,note:'Computer science student · '+where};
+    }
     return person?{door,person}:null;
   }
   const babies=new Map();
@@ -29139,6 +29246,7 @@ window.FarmElsewhere=(()=>{
     const other=region(id);
     if(other){
       const list=other.locals(id,t,local,dog);
+      if(window.FarmHometown)list.push(...FarmHometown.locals(id,t,local));
       if(id===FarmJing.early(t))return [...list,{...FarmJing.person(t),chinaVisit:id}];
       return list;
     }
@@ -29147,7 +29255,7 @@ window.FarmElsewhere=(()=>{
       case 'neighborhood':return [
         ...(FarmDogs.alive('dipper',t)?[FarmDogs.actor('dipper',t)]:[]),local('neighbor',neighborName(t),46,'Female',10,{hat:2,hatColor:'#9d4936'}),
         t.night?local('custodian','Sol',40,'Male',3):local('student','Kit',17,'Female',4),sneezer()];
-      case 'grandma':return [local('grandma','Grandma',83,'Female',5,{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'})];
+      case 'grandma':return [local('grandma','Grandma',FarmPeople.age('helen',t)??83,'Female',5,{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'})];
       case 'briarwood':case 'oakhurst':return FarmDogs.locals(id,t);
       case 'elsewhen':{
         const waiting=[local('conductor','Conductor',64,'Female',12,{hat:13,hatColor:'#24485e',shirtColor:'#23435b'})];
@@ -29365,6 +29473,7 @@ window.FarmElsewhere=(()=>{
     ]);
   }
   function talk(actor,t){
+    if(actor.person.hometown){FarmHometown.meet(actor.person,t);return true;}
     for(const [key,name] of Object.entries(regions))if(actor.person[key]&&window[name]){window[name].meet(actor.person,t);return true;}
     if(actor.person.annex){FarmAnnex.meet(actor.person);return true;}
     const id=actor.id;
@@ -29418,6 +29527,89 @@ window.FarmElsewhere=(()=>{
     return true;
   }
   return {isArea,make,locals,talk,use,petFrame,ui,sneezer};
+})();
+
+;
+/* farm-hometown.js */
+/* The street and the campus share a cast key. Names are for conversation
+   only. In particular, these aren't Jeff from Boone or Jason the traveler. */
+'use strict';
+window.FarmHometown=(()=>{
+  const path=(x,y,u)=>({x,y,path:[{x,y},{x:u,y}]});
+  function locals(id,t,local){
+    if(!['newyork-street','food-riverwalk','cfcc'].includes(id))return [];
+    const list=[],date=FarmDogs.day(t),minutes=t.minutes??720;
+    function add(key,sex,preset,style,seat){
+      const name=FarmPeople.profile(key).first,age=FarmPeople.age(key,date);
+      const person=local(key,name,age,sex,preset,{hat:0,facial:0,glasses:0,...style});
+      list.push({...person,hometown:id,historyId:key,cardKey:key,studentSeat:seat});
+    }
+    const bryan=()=>({...FarmStudents.friends.brian,facial:1});
+    if(id==='cfcc'){
+      // The estimated enrollment windows live with the dates in FarmPeople.
+      // The last student leaves before the first Riverwalk set.
+      if(minutes<480||minutes>=1020)return list;
+      if(FarmPeople.student('sheila',date))add('sheila','Female','sheila',{
+        hair:9,hairColor:'#e0b86a',skin:'#f2c2a0'
+      },path(123,239,196));
+      if(FarmPeople.student('mullis',date))add('mullis','Male',5,{
+        faceShape:5,stature:'tall',hair:0,hairColor:'#5c3c30',skin:'#efbf9e',
+        shirt:15,shirtColor:'#713556',pants:0,pantsColor:'#334577',shoes:1,shoeColor:'#ddd8c1'
+      },path(225,161,294));
+      if(FarmPeople.student('brian',date))add('brian','Male',0,bryan(),path(146,239,208));
+      if(FarmPeople.student('jarrod',date))add('jarrod','Male',2,FarmStudents.friends.jarrod,
+        {x:111,y:237,face:'right',fixed:true});
+      return list;
+    }
+    // Current residences do not place these adults in the streets on
+    // earlier trips, including years when they're still at school.
+    if(date<20260101||minutes<420||minutes>=1320)return list;
+    if(id==='newyork-street'){
+      add('brian','Male',0,bryan(),path(94,161,153));
+      add('cynthia-clegg','Female',0,{hair:9,hairColor:'#883d2d',skin:'#efbe9f',eyes:'#5a3d32',
+        shirt:11,shirtColor:'#386971',pants:6,pantsColor:'#35354a',shoes:2},path(262,204,328));
+    }else add('jeff-keller','Male',3,{hair:1,hairColor:'#251f27',facial:1,skin:'#e0ad8d',
+      shirt:2,shirtColor:'#ad4539',pants:0,pantsColor:'#30354d',shoes:1,shoeColor:'#ece5ce'},
+      path(250,235,320));
+    return list;
+  }
+  function meet(p,t){
+    const left=['See you around',closeModal,'leave'];
+    const say=(line,choices=[])=>FarmPage.show(p.name,'<div class="life-speaker">'+
+      avatar(p,'life-portrait')+FarmPage.text('“'+line+'”')+'</div>',[...choices,left],'talk');
+    const ask=(label,line)=>[label,()=>say(line),'ask'];
+    function play(){
+      const m=FarmHomeMusic,q=m.piece(12,.22,'Cape Fear');
+      // The phrase on Bryan's college tape, E G G E G E G.
+      [2,5,5,2,5,2,5].forEach((note,i)=>m.put(q,i+Math.floor(i/2),note,'guitar',2,.45));
+      const card=say('Right there. That pause after the second note. Jarrod always comes in there.',[
+        ['Play it again',play,'play']]);
+      m.play(card,q,{external:true});
+    }
+    switch(p.historyId){
+      case 'brian':
+        if(p.hometown==='cfcc')return say('You’ve got a minute before my next music class. Want to hear what Jarrod and I have so far?',[
+          ['Let’s hear it',play,'play']]);
+        return say('Hold on. I’m cutting a video and I need about two seconds of New York. Here comes the train.',[
+          ask('Are you still at Il Buco?','No, I used to work there. I make videos now.'),
+          ['Still playing guitar?',play,'play']]);
+      case 'cynthia-clegg':return say('Can I read you a sentence? I’m editing this piece and I can’t tell if I’ve made it worse.',[
+        ['Go ahead',()=>say('“After leaving Waxhaw, she went on to attend the University of Miami.” That’s me. What would you cut?',[
+          ask('“Went on to.”','“After leaving Waxhaw, she attended the University of Miami.” Better. Thanks.'),
+          ['Whose piece is this?',()=>say('Mine. I’m a freelance editor. Apparently I need one, too.'),'editor']]),'read']]);
+      case 'jeff-keller':return say('Did you see that? I finally landed it. Please tell me I hit record.',[
+        ['Let’s check',()=>say('My thumb. Then about eight seconds of the river. Okay. Will you film the next one?',[
+          ['Hand me the camera',()=>say('Did you get the board in it? Oh, man. That’s going in the video.'),'film']]),'check'],
+        ask('How long have you been skating?','I was skating back when I was at East Carolina. I still forget to check the camera.')]);
+      case 'jarrod':return say('We’re supposed to record eight bars for music class. We’ve got seven we like.',[
+        ask('Can I hear it?','Bryan’s got the tape. He’s right over there.')]);
+      case 'sheila':return say('I keep thinking I’ve got time to walk down to the water between classes.',[
+        ask('Do you?','If I walk fast enough. Come on.')]);
+      case 'mullis':return say('Hey, I’m Jason. Is this the line for the bookstore?',[
+        ask('It’s the café.','Oh, good. I was going to have to get in this one, too.')]);
+    }
+  }
+  return {locals,meet};
 })();
 
 ;
@@ -37378,7 +37570,11 @@ window.FarmSixRoomCast=(()=>{
       return {sex:'Male',age:39,avatar:2,appearance:{...AvatarMaker.preset(2,'Male'),...window.FarmStudents?.friends?.jarrod}};
     }
     const sex=['jason','mark'].includes(id)?'Male':'Female';
-    if(['jing','kite','susie','mark'].includes(id)){
+    if(id==='kite'){
+      const term=FarmPeople.profile(id).study.start*10000+201;
+      return {sex,age:FarmPeople.age(id,term),appearance:FarmPeople.appearance(id,term)};
+    }
+    if(['jing','susie','mark'].includes(id)){
       const adult=id==='jing'?window.FarmJing?.person?.()?.appearance:AvatarMaker.namedPreset(id==='susie'?'susie-older':id,sex);
       return {sex,age:19,appearance:{...AvatarMaker.preset(5,sex),...adult,visualAge:19,
         ...(id==='jing'?{hair:8,hairColor:'#251d31'}:{})}};
@@ -42882,7 +43078,7 @@ window.FarmSixBattle=(()=>{
     susie:['Susie',75,16,98,'#67ceda','Rip Current'],
     mark:['Mark',80,15,95,'#ffdb91','Second Opinion'],
     brian:['Bryan',74,17,99,'#f5c46e','Harmony'],
-    jing:['Jing Lin',72,18,93,'#afd6f2','Counterexample'],
+    jing:['Jing',72,18,93,'#afd6f2','Counterexample'],
     kite:['Yuzheng',70,17,91,'#e2b5ff','Resonance'],
     jason:['Jason',78,16,96,'#ffbe74','Call Back'],
     ramya:['Ramya',69,19,101,'#eb9ffa','Side Spin'],
@@ -51618,10 +51814,10 @@ window.FarmSixOutside=(()=>{
     luna:['Luna','With a grown-up, find a little thing you’d like to show somebody. What did you find?'],
     gpt:['GPT','Listen for ten seconds. What sound would tell a friend exactly where you are?'],
     yhwh:['Yahweh','Think of a promise you still want to keep. What’s the smallest part you could do today?'],
-    kite:['Yuzheng Sun','Find something that holds two things together. What is it?'],
-    brian:['Bryan Keller','What song would somebody recognize if you played just the first two notes?'],
-    judy:['Judy Staub','What’s one small thing a friend does that tells you you’re welcome?'],
-    jing:['Jing Lin','What’s a question you still wish you could ask an old teacher?'],
+    kite:['Kite','Find something that holds two things together. What is it?'],
+    brian:['Bryan','What song would somebody recognize if you played just the first two notes?'],
+    judy:['Judy','What’s one small thing a friend does that tells you you’re welcome?'],
+    jing:['Jing','What’s a question you still wish you could ask an old teacher?'],
     susie:['Susie','Ask someone what they remember finding at the beach. What did they say?'],
     mark:['Mark','Ask someone how they know when you’ve stopped listening. What gives you away?']
   };
@@ -52015,7 +52211,7 @@ window.FarmSixFinal=(()=>{
     red='#f76965',wine='#83365a',white='#fffbea';
   const names={
     jason:'Jason',jarrod:'Jarrod',mei:'Mei',ramya:'Ramya',luna:'Luna',gpt:'GPT',yhwh:'Yahweh',
-    judy:'Judy',mandi:'Mandi',brian:'Bryan',susie:'Susie',mark:'Mark',jing:'Jing Lin',kite:'Yuzheng',
+    judy:'Judy',mandi:'Mandi',brian:'Bryan',susie:'Susie',mark:'Mark',jing:'Jing',kite:'Yuzheng',
     stokes:'Stokes',molly:'Molly',sarah:'Sarah',dante:'Dante',cindy:'Cindy',overton:'Overton',deputy:'Deputy'
   };
   const healers=['mei','luna','mark','susie','judy','cindy'];
@@ -52998,6 +53194,7 @@ window.FarmSixCollege=(()=>{
   const food=campus=>({campus,orders:[[1,'meal']],reply:'Kit   ·   Thanks. The tape kept slipping. I saved the last ten seconds. Listen.'});
   // Start years use the story calendar. Kite's four years are explicitly
   // 2023–27, and Luna's is a possible future, not an assigned college.
+  const kite=FarmPeople.profile('kite').study;
   const routes={
     jason:{name:'Jason',start:2005,major:'Physics, math and philosophy',track:'Guitar',
       arrival:'Jarrod? I only heard “one, two.” That’s Walker Hall. I’m in Boone. Where’s that ringing coming from?',terms:[
@@ -53046,7 +53243,7 @@ window.FarmSixCollege=(()=>{
     luna:{name:'Luna',start:2041,major:'Undeclared',track:'Spoons',school:'The End of Education',void:true},
     gpt:{name:'GPT',major:'Computation',track:'Echo',school:'The End of Education',void:true},
     yhwh:{name:'Yahweh',major:'Creation',track:'Rain',school:'The End of Education',void:true},
-    kite:{name:'Kite',full:'Yuzheng Sun (Kite) • 孙语筝',start:2023,age:20,major:'Civil engineering',track:'Steel',
+    kite:{name:'Kite',full:'Yuzheng (Kite)',start:kite.start,age:FarmPeople.age('kite',kite.start*10000+201),major:kite.major,track:'Steel',
       arrival:'I was supposed to meet my group at the bridge. Did they leave me a message?',terms:[
       food('ilam'),
       {campus:'ilam',ask:'Kite   ·   I know that sound. Walk across the footbridge. Every step makes the railing sing.',
@@ -53056,7 +53253,7 @@ window.FarmSixCollege=(()=>{
       {campus:'ilam',ask:'Kite   ·   I am. I wanted to study theoretical physics. Nobody has to walk across a theoretical bridge.',
         orders:[[2,'mix',7],[4,'sample','Soft','Loud','1221211']],reply:'Kite   ·   You can cross now. One at a time.'}
     ]},
-    jing:{name:'Jing Lin',full:'Jing Lin • 林静',short:'Jing',start:2018,major:'Philosophy',track:'Bell',
+    jing:{name:'Jing',full:'Jing • 静',start:2018,major:'Philosophy',track:'Bell',
       arrival:'I know this bridge. I used to call home from the booth on the other side.',terms:[
       food('shanghai'),
       {campus:'shanghai',ask:'Jing   ·   The bell on the tape rings twice. The one on the bridge only rings once.',
@@ -53066,7 +53263,7 @@ window.FarmSixCollege=(()=>{
       {campus:'shanghai',ask:'Jing   ·   I’ll ring it once. If somebody rings back, keep the tape running.',
         orders:[[2,'mix',5],[4,'sample','Here','There','121221']],reply:'Kit   ·   There. Someone heard you.'}
     ]},
-    susie:{name:'Susie',full:'Susie Tillotson',start:1977,major:'Marine biology',track:'Tide',
+    susie:{name:'Susie',start:1980,major:'Marine biology',track:'Tide',
       arrival:'Chapel Hill. I haven’t been here in years. That phone used to take a dime.',terms:[
       food('chapel'),
       {campus:'chapel',ask:'Susie   ·   Is that the ocean? I left a reel of field recordings at Wilson.',
@@ -53076,23 +53273,23 @@ window.FarmSixCollege=(()=>{
       {campus:'chapel',ask:'Susie   ·   If he can hear me, I’d better say something.',
         orders:[[2,'mix',7],[5,'sample','Hi','Honey','121122']],reply:'Susie   ·   Don’t cut the laugh. He knows that laugh.'}
     ]},
-    brian:{name:'Bryan Keller',short:'Bryan',start:2005,major:'Music',track:'Harmony',
+    brian:{name:'Bryan',start:2005,major:'Music',track:'Harmony',
       arrival:'Jarrod left his sticks on the bench. He must still be here. I’ll try the phone.',terms:[
       food('river'),
       {campus:'river',ask:'Bryan   ·   That’s Jason and Jarrod. They used to leave a space right there for me.',
         orders:[[2,'guard',20],[5,'mix',14],[4,'sample','E','G','1221212']],reply:'Bryan   ·   They still do.'}
     ]},
-    judy:{name:'Judy',full:'Judy Staub',start:2006,major:'Medicine',track:'Pulse',
-      arrival:'I recognize the clinic. How come I can’t read the name on the gate? Maybe the operator knows.',terms:[
-      food('unknown'),
-      {campus:'unknown',ask:'Judy   ·   That’s a heartbeat. Can you patch the clinic monitor into the lab?',
+    judy:{name:'Judy',start:2006,major:'Pre-med',track:'Pulse',
+      arrival:'I’m at Lenoir. Somebody left a recorder on my tray. There’s a phone number on the back.',terms:[
+      food('chapel'),
+      {campus:'chapel',ask:'Judy   ·   That’s a heartbeat. Can you play the left channel at Wilson and the right at the union?',
         orders:[[2,'mix',6],[3,'sample','Lub','Dub','121212']],reply:'Judy   ·   Huh. It sped up when I spoke.'},
-      {campus:'unknown',ask:'Kit   ·   Let’s try someone else’s voice. The clinic keeps a tape of the night shift.',
+      {campus:'chapel',ask:'Kit   ·   Try the night shift recording at Wilson. We need to hear what’s underneath it.',
         orders:[[2,'guard',19],[4,'mix',11]],reply:'Judy   ·   No change. Hand me the mic.'},
-      {campus:'unknown',ask:'Judy   ·   Hey. I’m right here. If you can hear me, tap twice.',
-        orders:[[3,'mix',15],[5,'sample','Tap','Rest','112112']],reply:'Judy   ·   Twice. Somebody’s awake.'}
+      {campus:'chapel',ask:'Judy   ·   Hey. I’m right here. If you can hear me, tap twice.',
+        orders:[[3,'mix',15],[5,'sample','Tap','Rest','112112']],reply:'Judy   ·   Twice. Somebody on the other end heard me.'}
     ]},
-    mark:{name:'Mark',full:'Mark Tillotson',start:1975,major:'Psychology and medicine',track:'Piano',
+    mark:{name:'Mark',start:1975,major:'Psychology and medicine',track:'Piano',
       arrival:'This was the road to the hospital. I remember calling home from that booth.',terms:[
       food('unknown'),
       {campus:'unknown',ask:'Mark   ·   That piano used to be in the waiting room. Has anybody tuned it?',
@@ -53129,7 +53326,7 @@ window.FarmSixCollege=(()=>{
       'Susie   ·   Hear those gulls? We were right there.'],
     brian:[2,'Cape Fear','Bryan plays two notes, stops and looks over at you.',
       'Bryan   ·   See? You’re already singing it.'],
-    judy:[2,'The clinic','Outside the clinic, Judy pulls a second chair up beside hers.',
+    judy:[2,'Wilson Library','Outside Wilson, Judy pulls a second chair up beside hers.',
       'Judy   ·   You don’t have to wait out there. Come sit with me.'],
     mark:[2,'The clinic','Mark takes his hands off the piano. The last note dies away.',
       'Mark   ·   Sorry. I missed the last part. Would you tell me again?']
@@ -57901,6 +58098,10 @@ window.FarmCampuses=(()=>{
 'use strict';
 window.FarmStudents=(()=>{
   const friends={
+    brian:{
+      hair:1,hairColor:'#dfb559',skin:'#efb790',eyes:'#4e7880',eyeShape:8,expression:1,
+      shirt:8,shirtColor:'#297678',pantsColor:'#354a6a',shoes:1,shoeColor:'#f6edd5'
+    },
     jarrod:{
       hair:1,hairColor:'#b54c24',glasses:0,skin:'#f3bd9e',eyes:'#49726c',shirtColor:'#303443',pantsColor:'#405776'
     },
@@ -57918,7 +58119,7 @@ window.FarmStudents=(()=>{
   const fixed=(x,y)=>({x,y,fixed:true});
   const pace=(x,y,u,v)=>({x,y,path:[{x,y},{x:u,y:v}]});
   function locals(id,t,local){
-    const {open,grade}=FarmSchoolDays.at(id,t);
+    const {open,grade,year}=FarmSchoolDays.at(id,t);
     if(!open)return [];
     const list=[],high=id==='hoggard',little=id==='winter-park';
     function add(key,name,age,sex,preset,look,studentSeat,line){
@@ -57953,7 +58154,18 @@ window.FarmStudents=(()=>{
       add('ditch','Senior',17,'Male',7,{shirt:7,shirtColor:'#485765'},fixed(559,192),
         'He glances over his shoulder. “Did the bell ring already?”');
     }
-    if(grade===null)return list;
+    function addJudy(seat){
+      const judy=add('judy','Judy',FarmPeople.age('judy',t),'Female',0,friends.judy,seat,
+        '“I run with Nero after school. He wins every time, unless there’s a squirrel.”');
+      judy.cardKey='judy';
+      list.push({id:'past:school-nero',student:'nero',name:'Nero',wilmSchools:true,
+        pet:{species:'dog',breed:'scruffy-black'},studentSeat:fixed(seat.x+18,seat.y+7)});
+    }
+    // Judy's senior year is one year after Jason and Bryan graduate.
+    if(grade===null){
+      if(high&&year===2005)addJudy(pace(375,227,375,180));
+      return list;
+    }
     // January 14 falls in the second half of the academic year.
     const age=FarmSchoolDays.jasonAge(t);
     const jason=add('jason','Jason',age,'Male','jason',{
@@ -57964,7 +58176,11 @@ window.FarmStudents=(()=>{
       '“If you figure out a different way to do it and you get the same answer, why is it wrong?”');
     jason.historyId='jason';
     if(grade<6)return list;
-    add('jarrod','Jarrod',age,'Male',2,friends.jarrod,grade<10?fixed(280,170):fixed(238,199),grade<9?
+    const bryan=add('brian','Bryan',FarmPeople.age('brian',t),'Male',0,{...friends.brian,facial:high?1:0},
+      fixed(244,170),high?'“Jarrod says we can practice at his house. You bringing your guitar?”':
+        '“Sup, dudes. Listen to what happens when you play that part twice.”');
+    bryan.cardKey='brian';
+    add('jarrod','Jarrod',FarmPeople.age('jarrod',t),'Male',2,friends.jarrod,grade<10?fixed(280,170):fixed(238,199),grade<9?
       '“Jason, do that thing again where you drum on your binder. No, the other one.”':
       '“If you see Jason, tell him I figured out the guitar part. He’ll know which one.”');
     if(grade<10)return list;
@@ -57972,12 +58188,9 @@ window.FarmStudents=(()=>{
     // still here when one is walking with Jason.
     jason.companion=grade===10||grade===11&&t.month>=7?'judy':'mandi';
     const judyFirst=jason.companion==='judy';
-    const judy=add('judy','Judy',age-1,'Female',0,friends.judy,judyFirst?fixed(280,170):fixed(375,227),
-    '“I run with Nero after school. He wins every time, unless there’s a squirrel.”');
+    addJudy(judyFirst?fixed(280,170):fixed(375,227));
     add('mandi','Mandi',age-1,'Female',5,friends.mandi,judyFirst?fixed(375,227):fixed(280,170),
     '“Nirvana. Want the other earphone? Hang on, you have to hear the beginning.”');
-    list.push({id:'past:school-nero',student:'nero',name:'Nero',wilmSchools:true,
-      pet:{species:'dog',breed:'scruffy-black'},studentSeat:fixed(judy.studentSeat.x+18,judy.studentSeat.y+7)});
     return list;
   }
 
@@ -57991,12 +58204,12 @@ window.FarmStudents=(()=>{
     if(p.student==='jarrod'&&FarmLife.role==='jason'&&!FarmYears.future()){
       const tilt=p.tilt||p.tiltPartner;
       const [a,b,c]=FarmPage.turn(tilt?'jarrod-steps':'jarrod-hall',tilt?[
-        ['Great jorb with the feets there, Drobot.', 'We’re taking it on the road.', 'The road ain’t got no arrows.'],
+        ['Great jorb with the feets there, Jarrod.', 'We’re taking it on the road.', 'The road ain’t got no arrows.'],
         ['I think you missed one.', 'Shoe was on lunch.', 'Oh, sorbry. My regards to the shoe.'],
         ['Boop?', 'Bap. Boopboop. Bap.', 'Dude. You just played the whole song.']
       ]:[
         ['Joorrrb?', 'Shh. Indoor jorb.', '…jorb.'],
-        ['Drobot. Brrm ta-ka BAP.', 'Wrong binder. That’s the history one.', 'Ah. Brrm ta-ka BAP, in the past.'],
+        ['Jarrod. Brrm ta-ka BAP.', 'Wrong binder. That’s the history one.', 'Ah. Brrm ta-ka BAP, in the past.'],
         ['Is it Wednesday yet?', 'Only from the elbows down.', 'G’Wednesday to your pants, then.']
       ]);
       return FarmPage.show('Jarrod',FarmPage.say('jason',a)+
@@ -58014,12 +58227,15 @@ window.FarmStudents=(()=>{
     }
     if(p.student==='mandi')return dialog(p.line,[
       ['What’s a good movie?',()=>dialog('“Seven. Or Requiem for a Dream. Maybe don’t watch them both on the same night.”'),'movies'],bye]);
+    if(p.student==='brian')return dialog(p.line,[
+      [p.appearance.facial?'What time?':'Which part?',()=>dialog(p.appearance.facial?
+        '“Right after school. I’m going straight over.”':'“The one you were tapping on your binder. Here, I’ll do the bass.”'),'band'],bye]);
     if(p.student==='judy')return dialog(p.line,[
       ['What’s that necklace?',()=>dialog('“Chai. It’s Hebrew. It means life.”'),'chai'],bye]);
     return dialog(p.line);
   }
 
-  // The four friends share a few stretches of the walk, then split up.
+  // The friends share a few stretches of the walk, then split up.
   // Other students use the ordinary two-stop paths from their seats.
   const circuit=[[324,170],[344,209],[284,214],[242,203],[262,170]];
   function tick(actors,area,time,dt,clock,player,travel,animate,pathTo){
@@ -58045,11 +58261,18 @@ window.FarmStudents=(()=>{
       else if(elapsed<4||elapsed>=10)walk(senior,559,253);
       else walk(senior,509,253);
     }
-    const jason=find('jason');
-    if(!jason)return;
+    const jason=find('jason'),judy=find('judy');
+    if(!jason){
+      if(judy){
+        if(judy.person.walkOff==='laugh')judy.laughUntil=clock+1.7;
+        delete judy.person.walkOff;
+        walk(find('nero'),judy.x+18,judy.y+7,38);
+      }
+      return;
+    }
     jason.bell??=clock;
     const stage=Math.floor((clock-jason.bell)/4)%circuit.length;
-    const judy=find('judy'),mandi=find('mandi'),jarrod=find('jarrod');
+    const mandi=find('mandi'),jarrod=find('jarrod');
     const leaving=judy?.person.walkOff?judy:mandi?.person.walkOff?mandi:null;
     if(leaving){
       if(leaving.person.walkOff==='laugh')leaving.laughUntil=clock+1.7;
@@ -58062,6 +58285,8 @@ window.FarmStudents=(()=>{
     const pair=jason.departure?.girl||(stage<3&&jason.person.companion?find(jason.person.companion):null);
     if(jason.departure)walk(jason,trip.x,clock-trip.start<5?trip.y:370-trip.y,17);
     else walk(jason,...circuit[stage]);
+    if(!pair)walk(find('brian'),jason.x-18,jason.y,24);
+    else walk(find('brian'),stage%2?222:246,stage%2?220:176);
     if(jarrod){
       if(!pair)walk(jarrod,jason.x+18,jason.y,24);
       else walk(jarrod,stage%2?222:246,stage%2?202:158);
@@ -58318,15 +58543,16 @@ window.FarmWilmingtonAdults=(()=>{
   function drawing(t){return t.minutes>=540&&t.minutes<1200;}
   function locals(id,t,local){
     if(!modern(t))return [];
-    const age=year(t)-1988-Number(t.month===0&&t.day<14);
+
     function person(key,name,preset,style){
+      const age=key==='judy'?FarmPeople.age(key,t):year(t)-FarmPeople.profile(key).estimatedYear-Number(t.month<5||t.month===5&&t.day<15);
       return {...local('wilmington-'+key,name,age,'Female',preset,{
         ...FarmStudents.friends[key],hat:0,glasses:0,...style}),downtown:true,wilmingtonAdult:key};
     }
     if(id==='food-gi'&&onDuty(t))return [person('judy','Judy',0,
       {shirt:5,shirtColor:'#f2eee7',pants:6,pantsColor:'#293c5a',pendant:null,shoes:2,shoeColor:'#4f3d40'})];
     if(id==='food-riverwalk'&&drawing(t))return [person('mandi','Mandi',5,
-      {shirt:15,shirtColor:'#343339',pants:0,pantsColor:'#385572',shoes:1})];
+      {hair:8,hairColor:'#c29b6e',shirt:11,shirtColor:'#4287aa',detail:2,pants:0,pantsColor:'#385572',shoes:1})];
     return [];
   }
   function look(map,id,label,x,y,w,h){
@@ -58535,7 +58761,7 @@ window.FarmWilmingtonAdults=(()=>{
       ['Look in her sketchbook',()=>sketch(),'sketch'],
       ['What do you draw with?',()=>talk('“Sepia ink for the fine lines. Charcoal for the dark bits. The gray on my cuff is strictly accidental.”',[
         ['See the drawings',()=>sketch(),'sketch'],leave]),'ink'],leave]);
-    return talk('“I’m Judy. I’m the gastroenterologist here. Did you manage to find us all right?”',[
+    return talk('“I’m Judy. I’m the visiting gastroenterologist. I’m here from Salt Lake City. Did you manage to find us all right?”',[
       ['I nearly missed the door',()=>talk('“I tell everyone to turn at the bookshop. Sometimes they come in with a whole bag of books.”',[leave]),'books'],
       ['Who made your chart?',()=>talk('“I did. I drew it on the back of a folder, and someone found a frame that fit.”',[leave]),'chart'],leave]);
   }
@@ -59013,7 +59239,7 @@ window.FarmNeighbors=(()=>{
       }
       if(place==='scott'){
         const {year,pine}=household(t);
-        person.age=person.appearance.visualAge=k==='jason'?FarmSchoolDays.jasonAge(t):Math.max(18,age+year-2026);
+        person.age=person.appearance.visualAge=k==='jason'?FarmSchoolDays.jasonAge(t):(FarmPeople.age(k,t)??Math.max(18,age+year-2026));
         if(k==='scott'){
           person.appearance.cane=year>=2026;
           if(year<2017)person.appearance.hairColor=pine?'#664637':'#947258';
@@ -70607,7 +70833,7 @@ window.FarmJing=(()=>{
   }
   function person(t=FarmDay.time()){
     const sex='Female',years=age(t);
-    return {id:'past:jing',name:'Jing Lin',sex,age:years,jing:true,ornament:true,
+    return {id:'past:jing',name:'Jing',sex,age:years,jing:true,ornament:true,
       appearance:{...AvatarMaker.preset(5,sex,ageStage({age:years})),hair:years<2?0:years<8?6:years>=34?20:8,hairColor:years>=47?'#51404d':'#251d31',
         shirt:2,shirtColor:'#8f71a7',pantsColor:'#34415e',skin:'#efb38a',eyes:'#47323f',eyeShape:3,
         brows:3,hat:0,facial:0,detail:0,glasses:0,visualAge:years}};
@@ -70651,10 +70877,10 @@ window.FarmJing=(()=>{
     targets.push({kind:'portal',id:'exit',label:street?'Main Street':'Pear Tree Court',to:street?'town':court,
       dir:'down',x:middle,y:243,arrival:{x:middle,y:220},hitbox:{x:middle-25,y:226,w:50,h:28}});
     if(street){
-      thing('bell',pos===flat?'Jing Lin · Upstairs':'Jing Lin · Ring upstairs',202,125,58,78,0);
+      thing('bell',pos===flat?'Jing · Upstairs':'Jing · Ring upstairs',202,125,58,78,0);
       blocks.push({key:'bell',x:157,y:109,w:90,h:16});
       Object.assign(targets.at(-1),{enter:pos===flat,to:flat,arrival:{x:202,y:148}});
-      thing('bell-note','Jing Lin · Note by the door',247,125,32,58,0);
+      thing('bell-note','Jing · Note by the door',247,125,32,58,0);
       targets.at(-1).verb='Read note';
       thing('pear','The pear tree',69,127,78,95);
       thing('bench','The bench',85,208,94,36,17);
@@ -70699,7 +70925,7 @@ window.FarmJing=(()=>{
       (aside?fine(aside):''),choices,'jing');
   }
   function say(lines,choices,aside=''){
-    const title='Jing Lin · 林静';
+    const title='Jing · 静';
     const profile=avatar(person(),'life-portrait');
     const [first,...rest]=Array.isArray(lines)?lines:[lines];
     const root=show(title,'<div class="life-speaker">'+profile+'<div>'+text(first)+'</div></div>'+
@@ -70738,8 +70964,8 @@ window.FarmJing=(()=>{
   function who(){
     const known=saved().name;
     keep({name:true});
-    event('jing-name','Jing Lin · 林静 · Quiet Forest. Two trees make a forest.');
-    say([known?'“It’s still a very small forest.”':'“Jing Lin. 林静. Quiet Forest.”',
+    event('jing-name','Jing · 静 · Quiet Forest. Two trees make a forest.');
+    say([known?'“It’s still a very small forest.”':'“Jing. It means quiet. Want to see how I draw a Quiet Forest?”',
       'On the back of a receipt she writes 木. Then she draws another tree beside it. 林.',
       '“Two is enough.”'],[
       ['Where did you grow up?',fujian,'home'],['The bell on your bag',bell,'bell'],['What are you studying?',major,'major'],['Talk a little longer',talk,'talk'],leave]);
@@ -71100,7 +71326,7 @@ window.FarmJing=(()=>{
   }
   function notices(){
     card('Pear Tree Court',[
-      '2F · 林静 · Jing Lin'+(married()?' & Eli':' · Doctor'),
+      '2F · 静 · Jing'+(married()?' & Eli':' · Doctor'),
       'Main Street at noon on weekdays. Reading room every day from 4:30 to 6:30. Sometimes out under the pear tree after nine.',
       'If you need to borrow a screwdriver, knock twice.'
     ],[['Visit the reading room',club,'room'],['Next afternoon meeting',()=>later(1000,club),'meet'],
@@ -71113,7 +71339,7 @@ window.FarmJing=(()=>{
     const place=tag==='fujian-home'?'Fujian':tag==='shanghai-bund'?'Shanghai':'Yunnan';
     const aside=place+' · '+(y===0?'A baby':y===1?'One year old':y+' years old');
     function page(words,choices=[]){
-      const root=show('Jing Lin · 林静','<div class="life-speaker">'+avatar(p,'life-portrait')+
+      const root=show('Jing · 静','<div class="life-speaker">'+avatar(p,'life-portrait')+
         '<div>'+text(words)+'</div></div>'+fine(aside),[...choices,leave],'jing');
       FarmScore.murmur?.();
       return root;
@@ -72428,7 +72654,7 @@ window.FarmCampus=(()=>{
   function studyGroup(){
     write({jingQuestion:true});
     show('The study group',text('Mika says, “The whole hour I thought Jing was trying to get that old ThinkPad to work. Then I heard that little jingle and she was standing by the board.”')+
-      '<article class="cpus-sheet">'+fine('Jing Lin · 林静 · philosophy')+
+      '<article class="cpus-sheet">'+fine('Jing · 林静 · philosophy')+
       text('Which of the crabs could have chosen either shell?')+
       '<aside>In pencil, at the bottom of the page, a very small Doctor.</aside></article>'+
       text('“We had an answer ready for everything except that.”'),[
@@ -75114,7 +75340,7 @@ window.FarmRow=(()=>{
       group('Around the station',[
         ['Step off at the wash house',room('square'),'row','The radio booth is next door.'],
         window.FarmThursday?.button?.(),
-        ['Pear Tree Court','jing-landing','jing','Jing Lin · 2F']
+        ['Pear Tree Court','jing-landing','jing','Jing · 2F']
       ]),
       group('Departures',[
         ['The Green Line','green-line','tram','Cross the tracks at the far end of the platform.'],
@@ -149254,7 +149480,7 @@ window.FarmRollCall=(()=>{
       ['All 40','Out','★ Saved','Recent'].map((s,i)=>key('rolltab',i,s)).join('')+'</div>'+
       '<input type="search" aria-label="Look up a neighbor" placeholder="Find a name or place" autocomplete="off">'+
       '<div class="roll-cards"></div></div>',[
-        group('Jing Lin and Mark',[['Jing Lin · 林静','quiet-forest','jing','Quiet Forest'],['Mark · The hospital','on-call','mark']]),
+        group('Jing and Mark',[['Jing · 林静','quiet-forest','jing','Quiet Forest'],['Mark · The hospital','on-call','mark']]),
         FarmAlong.entry(),group('Leave the board',[people,present])
       ],'rollcall');
     const one=s=>root.querySelector(s),list=one('.roll-cards'),range=one('[type=range]'),search=one('[type=search]');
@@ -152089,7 +152315,7 @@ window.FarmTiltStaff=(()=>{
   function locals(s,t,local){
     if(!s.staff)return [];
     const worker={mall:true,tilt:true,tiltStaff:true};
-    const list=[{...local('tilt-mullis','Jason Mullis',24,'Male',5,{
+    const list=[{...local('tilt-mullis','Jason',FarmPeople.age('mullis',t),'Male',5,{
       faceShape:5,stature:'tall',hair:0,hairColor:'#5c3c30',skin:'#efbf9e',facial:0,hat:0,
       shirt:15,shirtColor:'#713556',pants:0,pantsColor:'#334577',shoes:1,shoeColor:'#ddd8c1'
     }),...worker,shiftRole:'mullis'}];
@@ -164437,7 +164663,7 @@ window.FarmOverworld=(()=>{
             FarmGame.walkTo({kind:'person',id:person.id});
           }
         };
-        add(person.name,p,label,visit,person.name==='Jing Lin'?'quiet forest 林静':person.counterName||'',person.historyId?0:p.district.sheet==='town'?1:2);
+        add(person.name,p,label,visit,person.id==='past:jing'?'quiet forest 林静 Jing Lin':person.counterName||'',person.historyId?0:p.district.sheet==='town'?1:2);
       }
     }
     const hints={Jarrod:'neighbor-jarrod-yard','Mrs. Drobot':'neighbor-jarrod-yard',Bea:'panera',Cal:'panera',Tess:'panera',Sid:'panera',Mara:'ihop',
@@ -165002,7 +165228,7 @@ window.FarmLiftLandings=(()=>{
       away:'On the workbench is a drawing in violet crayon. A little girl with her own set of keys.',
       close:'Through the squares of the gate you can see the light come on at the second desk.'},
     {name:'Rain on the glass',item:'A stick of chalk',room:'The clock in the lab',
-      a:['Chalk by the ocean','Jing Lin',3,'jing','Just after class'],
+      a:['Chalk by the ocean','Jing',3,'jing','Just after class'],
       b:['The frozen corridor','Mika',8,'mika','A winter morning'],
       intro:['The coast is exactly where you left it, except that water is running down the wrong side of the window.',
         'Luna says, “I’m looking right at you and for a minute I thought you’d gone.”'],
@@ -165064,7 +165290,7 @@ window.FarmLiftPassengers=(()=>{
   const looks={
     nita:['Nita',71,'Female',8,'#317678'],mark:['Mark',69,'Male','mark','#46887d'],
     mei:['Mei',FarmAge.mei+2,'Female','mei'],ramya:['Ramya',57,'Female','ramya'],
-    jing:['Jing Lin',22,'Female',5],mika:['Mika',24,'Female',9,'#a45548'],
+    jing:['Jing',22,'Female',5],mika:['Mika',24,'Female',9,'#a45548'],
     breezy:['Breezy',FarmAge.breezy+5,'Female',6],mavis:['Mavis',51,'Female',12,'#c78141'],
     nellie:['Nellie',9,'Female',8,'#b66b42'],older:['Nellie',21,'Female',8,'#417e6e'],
     moss:['Moss',9,'Male',5,'#637c84'],debbie:['Debbie',FarmAge.debbie+5,'Female',4],
@@ -165121,7 +165347,7 @@ window.FarmLiftPassengers=(()=>{
       'The lift stops for a moment between floors. Ramya closes her eyes. “This is the longest I’ve stood still with you in ages.”',
       'A little square of desk felt between the piano and the wall.'],
     ['Somebody leaving',
-      'Jing Lin sits on the steps outside a classroom. It’s raining hard enough to come in under the roof. Her little bell goes once as she moves her bag.',
+      'Jing sits on the steps outside a classroom. It’s raining hard enough to come in under the roof. Her little bell goes once as she moves her bag.',
       '“I’m going to see how long it takes to say goodbye to a room. I think you have to start when you begin to put your things away.”',
       ['Put your pencil away','She starts a watch. When you take the pencil back out again she goes on timing you.','A pencil out again'],
       ['Ask if it counts from outside','Jing moves over so you can sit down. “I was hoping you’d ask.”','An unclaimed minute'],
@@ -169092,7 +169318,7 @@ window.FarmMidnightNights=(()=>{
     nita:['Nita',46,'Female',8,'#317678'],rafi:['Rafi',25,'Male',7,'#a75542'],
     mavis:['Mavis',26,'Female',12,'#c78141'],pat:['Vic',45,'Female',6,'#515e83'],
     mark:['Mark',69,'Male','mark','#46887d'],susie:['Susie',67,'Female','susie-older','#b34c56'],
-    jing:['Jing Lin',22,'Female',5,'#8f71a7'],eli:['Eli',24,'Male',11,'#46689a'],
+    jing:['Jing',22,'Female',5,'#8f71a7'],eli:['Eli',24,'Male',11,'#46689a'],
     ruth:['Ruth',68,'Female',12,'#6a677d'],leon:['Leon',37,'Male',7,'#415991'],
     breezy:['Breezy',FarmAge.breezy,'Female'],avery:['Avery',32,'Female'],isha:['Isha',32,'Female'],
     juneau:['Mrs. Vale',55,'Female',4,'#994058'],gil:['Gil',29,'Male',2,'#55716c'],
@@ -169357,7 +169583,7 @@ window.FarmMidnightNights=(()=>{
         ['Leave the blinds open above the counter','She counts the panes from the pavement. “Five. I thought there were six.”','Five squares of light']
       ]},
     {k:'jing',want:[7,1],task:'fold',
-      in:'Jing Lin takes her glasses out of her pocket. “Luna.” She says it again at the same volume, as if trying out the acoustics.',
+      in:'Jing takes her glasses out of her pocket. “Luna.” She says it again at the same volume, as if trying out the acoustics.',
       ask:'“Could I buy a bit of the paper as well? I’ve got something to send home with you.”',
       work:'Fold a paper case for an old negative. Hold it by the edges and keep the picture clear.',
       out:'A photograph of an orange chair. Behind it, reflected in the television, Luna sees herself at fifteen holding a camera.',
@@ -171729,7 +171955,7 @@ window.FarmMidnightReel=(()=>{
   const G=()=>FarmMidnight,A=()=>FarmMidnightArt,D=()=>FarmMidnightNights,B=()=>FarmMidnightAlley;
   // These are invitations from the makers, not photographs of passersby.
   const studies=[
-    ['Jing Lin','Part','“Here, catch my hand. The curtain’s going to stick. If it opens all the way I’ve done it wrong.”',
+    ['Jing','Part','“Here, catch my hand. The curtain’s going to stick. If it opens all the way I’ve done it wrong.”',
       ['She puts a thumb in the fold.','The curtain catches.','There’s just room for a paper ear.'],
       ['“Oh, I know where I can use this piece.” Jing takes the smallest of the scraps.','“I’ll put it at the beginning. You can see him thinking about it.”'],
       '#efb38a','#8f71a7'],
@@ -172471,7 +172697,7 @@ window.FarmMidnight=(()=>{
       'Jing tilts the negative. There’s a reflection in the television. A girl with a camera is sitting cross-legged on the floor.',
       '“When she found out you could see her she wanted to do it again,” says Eli. “We were losing the light.”'
     ]:[
-      'A little sequence of still pictures by Jing Lin. In the first one there’s a paper grocery bag and a very large cat.',
+      'A little sequence of still pictures by Jing. In the first one there’s a paper grocery bag and a very large cat.',
       'In the second one the bag has a tail. The cat is nowhere to be seen.',
       'In the third there’s just a cat. It takes a minute to see that he’s sitting on the bag.'
     ];
@@ -179278,7 +179504,7 @@ window.FarmCherokee=(()=>{
 'use strict';
 window.FarmCards=(()=>{
   const {show,text,fine,get,set}=FarmPage;
-  const cardNames={kite:'Yuzheng Sun',jeff:'Jeff Hirst',rick:'Richard Klima',vicky:'Vicky Klima',eric:'Eric Marland',
+  const cardNames={jeff:'Jeff Hirst',rick:'Richard Klima',vicky:'Vicky Klima',eric:'Eric Marland',
     leda:'Leda Cosmides',john:'John Tooby'};
   const leave=['Step away',()=>closeModal(),'leave'];
   const privateKey=()=>FarmLife.keyFor(FarmLife.profile)+'.private-cards';
@@ -179359,7 +179585,8 @@ window.FarmCards=(()=>{
   }
   function face(c,rec={}){
     if(window.FarmLondonVisitors?.owns(c))return FarmLondonVisitors.face();
-    const current=FarmFamilyHistory.refreshLook(c.name,c.appearance);
+    const current=c.key==='kite'&&FarmDogs.day()>=20260101?FarmPeople.appearance('kite'):
+      FarmFamilyHistory.refreshLook(c.name,c.appearance);
     const src=rec.photo||(current!==c.appearance?AvatarMaker.image(current,'portrait'):c.face||(c.appearance?AvatarMaker.image(c.appearance,'portrait'):''));
     if(allowedPhoto(src))return '<img class="calling-face" alt="" src="'+src+'">';
     return '<b class="calling-face">'+esc(c.name.slice(0,1))+'</b>';
@@ -179395,13 +179622,15 @@ window.FarmCards=(()=>{
   }
   function kite(){
     if(FarmLife.role!=='jason'||FarmLife.visiting||FarmPocket.date()<'2022-03-16')return;
-    exchange({id:'story:kite',name:'Kite',age:FarmAge.kite},null,FarmDay.time());
+    exchange({id:'story:kite',name:'Kite',age:FarmPeople.age('kite',FarmDay.time())},null,FarmDay.time());
   }
   function card(c){
     if(window.FarmLondonVisitors?.owns(c))return FarmLondonVisitors.card();
     const actions=FarmPocket.contactActions(c);
     const name=cardNames[c.key]||c.name;
-    const info=text(name===c.name?'Saved in Contacts':name)+fine([c.place,c.year].filter(Boolean).join(' · '));
+    const about=FarmPeople.card(c.key,FarmDay.time());
+    const info=text(name===c.name?'Saved in Contacts':name)+fine([c.place,c.year].filter(Boolean).join(' · '))+
+      (about?fine(about):'');
     const note=actions.length?'Calls and messages stay in the game.':'You can’t call or message '+c.name+' at this point in the story.';
     const root=show(c.name,'<div class="calling">'+face(c)+'<div>'+info+'</div></div>'+fine(note),[
       ...actions,['Contacts',()=>book('game',c.key),'contacts'],
