@@ -38773,9 +38773,12 @@ window.FarmSixSynth=(()=>{
   function effect(key,midi){
     if(!ctx||ctx.state==='closed')return;
     const at=ctx.currentTime+.008;
-    if(key==='jam-guitar'||key==='jam-tom'||key==='jam-kit'){
+    if(key==='jam-guitar'||key==='jam-tom'||key==='jam-kit'||key==='jam-chair'){
       if(!jam){jam=ctx.createGain();jam.connect(out);}
-      if(key==='jam-guitar'){
+      if(key==='jam-chair'){
+        tone(jam,'pulse',70,at,.09,.19,82);tone(jam,'brass',82,at+.086,.17,.24,76);
+        tone(jam,'pulse',76,at+.25,.105,.14,61);dust(jam,at,.32,1500,.19);
+      }else if(key==='jam-guitar'){
         // The open string rings just behind the pick.
         tone(jam,'guitar',midi,at,.58,.43);
         tone(jam,'pluck',midi+12.04,at+.009,.28,.16);
@@ -39035,55 +39038,6 @@ window.FarmSixMusic=(()=>{
     '<button type="button" data-stop>Stop</button></div><div class="six-row"><button type="button" data-file>Add audio file</button><button type="button" data-delete hidden>Remove</button></div>'+
     '<button type="button" class="six-primary" data-return>Back to game</button></div>';
   return {attach,effect,html};
-})();
-
-;
-/* farm-six-voice.js */
-/* Optional rapid reading of the trial transcript. Story dialogue is text only. */
-'use strict';
-window.FarmSixVoice=(()=>{
-  function attach(root){
-    const bridge=window.AncestralNative,local=bridge?.speakQuest&&bridge.stopQuestVoice;
-    const web=window.speechSynthesis;
-    const panel=root.querySelector('.six-playlist'),mode=panel.querySelector('select');
-    let enabled=FarmLife.get('sixClerk',false),speaking=false;
-    const button=document.createElement('button');
-    button.type='button';
-    function update(){
-      button.textContent='Court clerk  ·  '+(enabled?'on':'off');
-      button.setAttribute('aria-pressed',String(enabled));
-      button.disabled=mode.value==='silent';
-    }
-    function quiet(){
-      if(!speaking)return;
-      speaking=false;
-      if(local)bridge.stopQuestVoice();
-      else web?.cancel();
-    }
-    function readTranscript(line){
-      quiet();
-      if(!enabled||!line||document.hidden||mode.value==='silent'||!panel.hidden)return;
-      if(local){
-        bridge.speakQuest('court',line);speaking=true;
-      }else if(web){
-        const available=web.getVoices().filter(v=>v.localService&&/^en[-_]/i.test(v.lang));
-        if(!available.length)return;
-        const u=new SpeechSynthesisUtterance(line);
-        u.voice=available.find(v=>v.lang==='en-US')||available[0];
-        u.pitch=.88;u.rate=3.1;
-        web.speak(u);speaking=true;
-      }
-    }
-    if(local||web){
-      panel.insertBefore(button,panel.querySelector('[data-return]'));update();
-      button.onclick=()=>{enabled=!enabled;FarmLife.set('sixClerk',enabled);quiet();update();};
-      mode.addEventListener('change',()=>{quiet();update();});
-    }
-    const hide=()=>{if(document.hidden)quiet();};
-    document.addEventListener('visibilitychange',hide);
-    return {readTranscript,quiet,close(){quiet();document.removeEventListener('visibilitychange',hide);}};
-  }
-  return {attach};
 })();
 
 ;
@@ -39381,10 +39335,10 @@ window.FarmSixMall=(()=>{
 window.FarmSixJam=(()=>{
   const keys=['E','G','A','B','D'],notes=[52,55,57,59,62];
   const ink='#201b32',gold='#ffcf72',paper='#fff1d0',mint='#75edd8',red='#bd3c42';
-  function start({controls,button,score,fx,done}){
+  function start({controls,button,score,fx,done,stage=false}){
     score.cue('silence');
     const cast=FarmSixRoomCast.create();
-    let free=false,closed=false,phrase=[],reply=-1,due=0,now=0,hit=-1,cursor=0;
+    let riff=null,free=false,closed=false,phrase=[],reply=-1,due=0,now=0,hit=-1,cursor=0;
     const hint=document.createElement('p');
     hint.setAttribute('role','status');controls.append(hint);
     function row(){
@@ -39399,7 +39353,7 @@ window.FarmSixJam=(()=>{
       FarmSixSynth.stopJam();update();
     });
     toggle.dataset.jamMode='';
-    const finish=button(actions,'Finish',()=>{if(!closed){stop();done();}});
+    const finish=button(actions,'Finish',()=>{if(!closed){stop();done(riff);}});
     finish.dataset.jamDone='';
     const menu=[...buttons,toggle,finish];
     function update(){
@@ -39421,6 +39375,7 @@ window.FarmSixJam=(()=>{
       const gap=phrase.length?Math.max(.16,Math.min(.66,now-phrase.at(-1).at)):0;
       phrase.push({key:i,gap});
       sound(phrase.length-1,false);
+      if(phrase.length===4)riff=phrase.map(note=>notes[note.key]);
       if(!free&&phrase.length===4){reply=0;due=now+.45;update();}
     }
     function input(key){
@@ -39451,20 +39406,22 @@ window.FarmSixJam=(()=>{
       const beat=hit<0?0:Math.max(0,1-(t-phrase[hit].at)*5);
       const strum=reply>0?0:Math.round(beat*5),tap=Math.round(beat*9);
       const {r,e,box,line,text}=FarmPlacesArt.kit(d.canvas);
-      FarmSixPlaces.arena(d,5,t);
-      // The same ivory upholstery and red throw pillow as the reunion map.
-      e(176,147,111,10,'#22153170');
-      box(75,88,202,56,'#b97362',ink,gold);
-      for(const x of [78,144,210]){
-        box(x,91,65,31,'#f5ccab','#ad6961',paper);
-        box(x,121,65,16,paper,'#b47765','#fffbea');
-        r(x+2,134,61,2,'#e5b493');
+      FarmSixPlaces.arena(d,stage?2:5,t);
+      if(!stage){
+        // The same ivory upholstery and red throw pillow as the reunion map.
+        e(176,147,111,10,'#22153170');
+        box(75,88,202,56,'#b97362',ink,gold);
+        for(const x of [78,144,210]){
+          box(x,91,65,31,'#f5ccab','#ad6961',paper);
+          box(x,121,65,16,paper,'#b47765','#fffbea');
+          r(x+2,134,61,2,'#e5b493');
+        }
+        for(const x of [66,266]){
+          box(x,109,20,34,'#db9e82',ink,paper);box(x+1,110,18,10,paper,'#b47765','#fffbea');
+          r(x+5,143,10,4,ink);
+        }
+        box(88,101,21,21,red,'#793542','#f37d61');r(90,110,17,2,gold);
       }
-      for(const x of [66,266]){
-        box(x,109,20,34,'#db9e82',ink,paper);box(x+1,110,18,10,paper,'#b47765','#fffbea');
-        r(x+5,143,10,4,ink);
-      }
-      box(88,101,21,21,red,'#793542','#f37d61');r(90,110,17,2,gold);
       // The lead runs back under the guitar to a little practice amp.
       for(const [x,y,u,v] of [[51,126,58,154],[58,154,75,162],[75,162,92,157],[92,157,103,128]])
         line(x,y,u,v,ink,2);
@@ -39479,7 +39436,7 @@ window.FarmSixJam=(()=>{
       // Same 2× camera and field frames as the rest of the party.
       for(const [id,x,bob] of [['jason',128,strum],['jarrod',212,tap]]){
         d.save();d.translate(x,144+Math.round(bob/4));d.scale(2,2);
-        cast.draw(d,id,0,0,t,{face:'down'});d.restore();
+        cast.draw(d,id,0,0,t,{face:'down',look:stage?'teen':'plain'});d.restore();
       }
       // A sunburst guitar. The fretting hand slides up the neck.
       for(const [size,color] of [[0,ink],[2,red],[4,'#eb7844']]){
@@ -40254,16 +40211,15 @@ window.FarmSixNotes=(()=>{
 
 ;
 /* farm-six-story.js */
-/* Each memory has a physical location, a short scene, and a playable task.
-   Lines are speaker / text. A | separates two halves of the same conversation. */
+/* A line may start a recording (@cue) or hold a beat (~milliseconds). */
 'use strict';
 window.FarmSixStory=(()=>{
   const places=[
     ['Jarrod’s room','Wilmington · Dec 2026',['Jarrod','Super Nintendo','Window']],
     ['Roland Grise','October 2000',['Molly','Sarah','Stokes · Court','Brian · Oak','Bike rack','Gym steps','Loose Leaf','Bell Bat','The Hall Pass','Crosswalk']],
-    ['Roland Grise · Auditorium','March 2001',['Sound booth','Prop cases','Piano','Marquee','Front row','Bike rack','Detention Slip','Red Tape','The Vice Principal','Backstage']],
-    ['Hoggard High','May 2005',['Cafeteria','Footbridge','Mail room','Dry fountain','Bleachers','Lockers','Mop Bot','Sweep Drone','Dustbin Prime','Last hall']],
-    ['Hoggard · Last bell','May 2005',['Six feet','Six months','Six years','The archive','Last Call','Modernity','The black cloud']],
+    ['Roland Grise · Auditorium','March 2001',['Sound booth','Tape case','Stage','Box office','Front row','Bike rack','Detention Slip','Red Tape','The Vice Principal','Backstage']],
+    ['Hoggard High','May 2005',['Cafeteria','Footbridge','Mail room','Class photo','Bleachers','Lockers','Mop Bot','Sweep Drone','Dustbin Prime','Last hall']],
+    ['Hoggard · Last bell','May 2005',['The first step','Pay phone','Exit stairs','Lost messages','Last Call','Modernity','The black cloud']],
     ['Christmas break','December 2026',['Jarrod','White sofa','Family picture']]
   ];
   const scenes={
@@ -40430,122 +40386,127 @@ window.FarmSixStory=(()=>{
       '@tape clock ROLAND GRISE   /   SPRING CONCERT   /   MARCH 14, 2001',
       'jarrod Oh, man. You remember what we played?',
       'jason Play me the first couple notes.'],
-    arrive2:['clock ROLAND GRISE  /  MARCH 2001',
-      'jarrod We taped the whole rehearsal.',
-      'luna It’s stuck.',
-      'mei Where, baby?',
-      'luna On my shoe.'],
-    '20':['jason Which one was your mic?',
+    arrive2:['clock ROLAND GRISE   /   SPRING CONCERT',
+      'luna Daddy, how much are tickets?',
+      'jason It was free, wasn’t it?',
+      'jarrod A dollar. I’ve still got both of mine.'],
+    '23':['jason You bought tickets to our own show?',
+      'jarrod I didn’t want it to say zero.',
+      'mei They’ve got a sign up. “Concert cancelled. Recordings available on request.”',
+      'jarrod Bullshit. I remember playing it.',
+      'jason We taped it. Check the sound booth.'],
+    '20':['jason Which mic was yours?',
       'jarrod Two. One’s your guitar. Three’s the chair.',
       'mei You miked a chair?',
       'jarrod We had three mics.'],
-    '21':['mei Hold still, baby. It’s wound around the buckle.',
-      'luna Is the song gonna have my foot in it?',
-      'jarrod Depends. Can you keep a beat?'],
+    mixed:['~500 jason There. Hear ’em clapping?',
+      'jarrod That’s Brian. He was sitting right by the stage.'],
     '22':['youngjason Tell me when you’re recording.',
       'youngjarrod I am.',
       'youngjason You said that last time and I played the whole thing into a lamp.',
-      'jarrod Here. See if you remember how it starts.'],
-    '23':['ramya The sign says “Tonight.” What day is it?',
-      'mei March fourteenth. It’s on the tickets.',
-      'jason You bought tickets to our own show?',
-      'jarrod I didn’t want it to say zero.'],
-    '28':['clock PERFORMANCE CANCELLED  /  TICKETHOLDERS WILL RECEIVE A RECORDING.',
-      'jarrod Well, that’s convenient.',
-      'jason What is?',
-      'jarrod We’re the only two people who already have it.'],
-    '29':['@tape jarrod Leave it on.',
-      'jason That was the last song.',
-      '~700 youngjason You wanna come over Wednesday?',
-      'youngjarrod Dude, you don’t have to ask. Just come over.',
+      '~450 jason God, is that what I sounded like?',
+      'jarrod Hang on. Go back a second.'],
+    '21':['ramya There are two copies in here.',
+      'jarrod Which one’s got my handwriting on it?',
+      'ramya Both.'],
+    copy:['youngjason You wanna come over Wednesday?',
+      'youngjarrod Maybe next time.',
+      'jarrod I never said that.'],
+    master:['youngjason You wanna come over Wednesday?',
+      '~450 youngjarrod Dude, you don’t have to ask. Just come over.',
       '~650 jason I forgot you said that.',
-      'jarrod I meant it.',
-      '@silence ~800 jarrod Hey, help me get this off my arm.',
-      'mei It’s pulling him in.',
+      'jarrod I meant it.'],
+    copies:['mei Look at the label on the copy.',
+      'jason J.E. Who’s handing these out?',
+      'mei The vice principal. He’s got a whole box.'],
+    '28':['clock ONE COPY PER HOUSEHOLD',
+      'brian Hey. He’s got the original in there.',
+      'jarrod That’s my tape. Give it back.'],
+    '29':['@tape jarrod The original’s running backwards.',
+      'jason Hit stop.',
+      'jarrod I did.',
+      '@silence ~600 jarrod Jason. Get this off my arm.',
       'luna Daddy, there’s a hand in that cloud.'],
     cloud:['jason Let go of him.',
       'cloud I can’t.',
-      'jarrod Jason, I can’t feel my fingers.',
-      'jason I said let go.',
-      '~600 cloud Then you’d better catch him, Abraham.',
-      'clock Brace catches lightning. A Double clears the vines.'],
+      'jarrod Dude, I can’t feel my fingers.',
+      'jason Let him go!',
+      '~600 cloud Then you’d better catch him, Abraham.'],
     harvest:['@silence ~650 jason You okay?',
       'jarrod Yeah. Look at my wrist.',
       'jason Shit. Those marks are from the tape.',
       'jarrod He was pulling me out.',
-      'yhwh Until you started hitting me.',
+      'yhwh I nearly had him, too.',
       'jason Sorry. I thought you were the guy with the broom.',
       'yhwh Did he have a cloud?',
       'jason No.',
       '~600 yhwh I see.',
       'jarrod You wanna help us find him?',
-      'yhwh Will there be much walking?',
+      'yhwh Is it far?',
       'jarrod You can stay in the cloud.',
       'yhwh All right.'],
-    beans:['ramya You’re dropping these.',
-      'yhwh Those are sunflower seeds. You can eat those.',
-      'ramya What about the beans?',
-      'yhwh Give them to Abraham. Tell him to spread his seed and get you pregnant.',
-      '~450 ramya I’ll give him the beans.',
-      'clock Sunflower seeds added to Snacks.'],
-    rewind:['jason Where’s the tape?',
-      'yhwh The man with the broom took it.',
-      'jarrod Where’d he go?',
-      'yhwh High school.',
-      '@portal ~550 jason Can we skip to the end?'],
-    arrive3:['clock HOGGARD HIGH  /  LAST DAY OF SCHOOL  /  MAY 2005',
-      'jason Hey. That robot’s got our tape.',
-      '@gpt gpt Is one of you Jarrod?',
-      'jarrod Yeah. Who’re you?',
-      'gpt I’m GPT. I’ve got a delivery for you.',
-      'clock ONE COPY OF THE REHEARSAL  ·  IN PLACE OF A VISIT FROM JASON WILKES.',
-      'jason I didn’t send that.',
-      'gpt Somebody did. Let’s check the mail room.'],
-    '30':['jarrod That’s our table.',
-      'mei Why’s your lunch way over here?',
-      'jarrod Good question. Grab the other tray.'],
-    '31':['ramya Listen. Every board plays a different note.',
-      'mei You can play that song you sing to Luna.',
-      'ramya Which one?',
-      'luna The one you’re singing.'],
-    '32':['gpt Here. “Sorry I couldn’t make it.”',
-      'jarrod In my handwriting?',
-      'gpt In everybody’s handwriting.',
-      'ramya Get me the original.'],
-    '33':['luna Uncle Jarrod, can I have two spoons?',
-      'jarrod What for?',
-      'luna I wanna play the drums.',
-      'jarrod Okay. You do what I do.'],
-    '38':['clock LAST BELL  /  DISCARD ALL UNCLAIMED MAIL.',
-      'gpt Wait! The original’s in there.'],
-    '39':['clock MODERNITY  /  FRIDAY, DEC 18, 2026  /  6 PM VISIT CANCELLED  ·  J.E.',
-      'jarrod That’s the guy from the mall.',
-      'jason He cancelled Friday twenty-one years ago?',
-      'gpt Look at the dates on the rest of them.',
-      '~550 jarrod Every Wednesday.',
-      'mei There he goes. Down the hall.'],
-    arrive4:['clock HOGGARD HIGH  /  3:14 PM',
-      'jason Jarrod, wait up.',
-      'jarrod I’m standing still.',
-      'ramya Look at the clock when you take a step.',
-      'clock 3:14 PM  /  SIX MONTHS LATER'],
-    '40':['mei Stand on that line, Bunny.',
-      'jason Can you reach me?',
-      'mei Almost. Move yours a little closer.'],
-    '41':['distance Travel will be easier when she’s older.',
-      'jarrod Hey, Luna. What do you call a frog with no legs?',
-      'luna You carry him.',
-      '~500 jarrod That’s a lot better than my answer.'],
-    '42':['distance You’ll have time when the work’s done.',
-      'ramya We wrote a program to do our work for us.',
-      'jason How long did that take?',
-      'ramya Six years.'],
-    '43':['clock DRAFTS  /  NEVER SENT',
-      'jarrod “Miss ya dude. Let’s plan to boop.”',
-      'jason I got that one.',
-      'jarrod Then why’s it in here?'],
-    '44':['clock FINAL BELL  /  YOU MAY TAKE ONE MEMORY WITH YOU.',
-      'jason I’ll take the guy who remembers the other half.'],
+    beans:['ramya Hey, you’re dropping these.',
+      'yhwh Keep the sunflower seeds. Give the beans to Abraham.',
+      'ramya What’s he supposed to do with them?',
+      'yhwh Spread his seed. Get you pregnant.',
+      '~450 ramya I’ll give him the beans.'],
+    rewind:['jason Where’s the guy with the broom?',
+      'yhwh He took your tape to the high school.',
+      'jarrod How much high school do we have to do?',
+      '@portal ramya Just the last day.'],
+    arrive3:['clock HOGGARD HIGH   /   LAST DAY OF SCHOOL   /   MAY 2005',
+      'jarrod Hey. That robot’s got our tape.',
+      '@gpt gpt Which one of you is Jarrod?',
+      'jarrod Me. Who’re you?',
+      'gpt I’m GPT. I’m supposed to give you this and tell you Jason couldn’t make it.',
+      'jason I’m right here.',
+      '~500 gpt Good. I was hoping I could eat lunch with you guys.'],
+    '30':['jason Who gave you that tape?',
+      'gpt The guy with the broom. Said you’d already gone home.',
+      'jarrod Where’s he now?',
+      'gpt Cleaning up by the fountain. Where they do the class pictures.'],
+    '31':['brian There you are. We’re taking pictures by the fountain.',
+      'jason You got one of the three of us?',
+      'brian No. Who do you think’s been taking all the pictures?'],
+    '33':['jason Brian, get in here.',
+      'brian Who’s gonna take it?',
+      'jarrod Put it on the timer.'],
+    printed:['mei Where’d the guy with the broom go?',
+      'gpt Into the mail room. He wanted me to come help.'],
+    '32':['gpt He left all these for me to deliver.',
+      'jarrod “Sorry, dude. Can’t make it.”',
+      'jason How many of those did I send you?',
+      'jarrod Enough that I quit asking.',
+      '~650 jason I didn’t send half of these.',
+      'jarrod I know. Look at the postmark.'],
+    '38':['clock MODERNITY   /   FRIDAY, DECEMBER 18, 2026   /   5:59 PM',
+      'ramya That’s the minute we need. Grab that envelope.',
+      'gpt He’s feeding it into the shredder.'],
+    '39':['gpt Here. I got most of it.',
+      'mei Can you get us to the date on there?',
+      'ramya Yeah. Hold hands this time.'],
+    arrive4:['clock HOGGARD HIGH   /   3:14 PM',
+      'jarrod We’re still at school.',
+      'ramya The clock’s moving. Take a step.'],
+    '40':['jarrod Hey, wait up.',
+      'jason I’m standing still.',
+      'jarrod Then why are you getting farther away?'],
+    '41':['@silence ~500 jason Is that my phone?',
+      'mei No. It’s the one on the wall.'],
+    pickup:['jarrod Hey, dude. Are you still coming?',
+      'jason Jarrod?',
+      'jarrod I’m about to leave for the mall.',
+      'jason Wait. Don’t—',
+      '@silence ~600 gpt He can’t hear you.'],
+    '42':['ramya Look where the cord goes.',
+      'jason Up the stairs?',
+      'ramya Yeah. Somebody’s listening to you.'],
+    '43':['clock DRAFTS   /   NEVER SENT',
+      'jason “Yeah, dude. Wednesday’s good.”',
+      'jarrod I never got that one.',
+      '~550 jason I know. That one’s on me.'],
+    '44':['distance I can take a message.',
+      'jason Put him back on.'],
     aside:['yhwh Ramya.',
       'ramya What?',
       'yhwh Do you want me to kill Jason?',
@@ -40553,10 +40514,10 @@ window.FarmSixStory=(()=>{
       'yhwh No. I really like the guy.',
       'ramya Why would that make you want to kill him?',
       '~700 yhwh Well, I’d get to see him a lot more.'],
-    stretch:['distance You can always do this next year.',
+    stretch:['distance You’ll be home again next year.',
       '~500 gpt There went another one.',
-      'jason We used to spend six hours in his room trying to get one song right.',
-      'jason I remember the broken amp. The sock in the Nintendo. The chair that squeaked in C sharp.',
+      'jason We used to sit in his room for six hours trying to get one song right.',
+      'jason I remember the busted amp. The sock in the Nintendo. That chair that squeaked in C sharp.',
       'jason I can’t remember the goddamn song.',
       '~550 yhwh Jarrod. What’s wrong with Moses?',
       'jarrod Moses?',
@@ -40564,39 +40525,38 @@ window.FarmSixStory=(()=>{
       'jarrod That’s Jason.',
       '~500 yhwh That’s Abraham.',
       'jarrod Hey, dude. I remember the song.'],
-    hood:['distance Shall I play it for you?',
+    hood:['distance Want me to play it for you?',
       'jarrod No. I want to play it with him.',
-      'distance He can hear it just as well from there.',
-      'jarrod I know that voice.',
+      'distance You can hear it just as well from there.',
+      '~550 jarrod I know that voice.',
       'jason Hey. What’s J.E. stand for?',
       'je I told you. It’s French.',
-      '~500 jarrod Take off the hood.'],
+      'jarrod Take the hood off.'],
     unmasked:['jason Jeffrey Epstein?',
       'jarrod You were sweeping the floor at Les Bien.',
       'modernity You kept stepping in the pile.',
       'ramya So you’re Modernity?',
-      'modernity Well, you were hardly going to blame Jeffrey Epstein.',
+      'modernity Well, when you lose touch with a friend, who do you blame?',
       'jarrod Does my girlfriend know about this?',
       'modernity Ask her.'],
     partner:['girlfriend You were supposed to keep him there till nine.',
       '~650 jarrod Ghislaine Maxwell?',
       'jason How the hell did you not recognize her?',
       '~450 jarrod She had bangs.',
-      '~500 mei Wait. Is “Les” short for Les Wexner?',
+      'mei Wait. Is “Les” short for Les Wexner?',
       'girlfriend Yes.',
       'mei And “bien” means “good.”',
       'jarrod You named the store “Les Wexner Is Good”?',
       '~550 girlfriend He liked it.'],
-    final:['jarrod Wait. You knew you had COVID?',
+    final:['jarrod You knew you had COVID?',
       'modernity Yes.',
       'jarrod And you kept me there for two and a half hours.',
-      'modernity I only needed you to miss one Friday.',
+      'modernity All I needed was one Friday.',
       'jason You figured we’d say “next time.”',
       'modernity You always do.',
       '~800 jarrod You got your guitar, dude?',
       'jason Yeah.',
-      'jarrod It starts on E.',
-      'clock Brace before LAWD. A Double breaks the mirror seal.'],
+      'jarrod It starts on E.'],
     won:['modernity Wait. I can save you the trip.',
       '@silence ~800 clock FRIDAY  ·  5:59 PM',
       'jarrod Hey, dude. I was just about to leave.'],
@@ -40613,7 +40573,6 @@ window.FarmSixStory=(()=>{
       'jason Yeah. My hands are full. Can you grab the pizza?',
       '@home ~450 jarrod Mom! Can you get us a couple plates?'],
     arrive5:['clock WILMINGTON  /  CHRISTMAS BREAK 2026',
-      'jarrod Mom! Wilkes is here!',
       'mei Go ahead, baby.',
       'luna Uncle Jarrod, look. I’m wearing my boots.'],
     '50':['jarrod Can I pick you up?',
@@ -40624,8 +40583,9 @@ window.FarmSixStory=(()=>{
       'jason Hang on. You said it starts on E?',
       'jarrod Yeah. You remember the rest?'],
     '51':['jarrod You brought the other controller.',
-      'jason Told you I would.',
-      'mei Scoot over. I want a picture.',
+      'jason Took me long enough.',
+      '~450 jarrod Scoot over.',
+      'mei A little closer. I want a picture.',
       'jarrod Any closer and I’ll be in his lap.',
       'mei Good. Hold still.',
       'luna Lemme see.',
@@ -40652,125 +40612,364 @@ window.FarmSixStory=(()=>{
 })();
 
 ;
-/* farm-six-puzzles.js */
-/* Memory repairs, with no time limits. Every light board is scrambled by
-   playing a solution backwards. Replaying a melody works without audio. */
+/* farm-six-mixer.js */
+/* Spring rehearsal. All three mics share a transport. Solo changes the
+   headphones, mute changes what goes on the tape. */
 'use strict';
-window.FarmSixPuzzles=(()=>{
-  const tasks={
-    20:['lights','Patch the mixer','Microphone',4,[0,1,5,7,9,10]],
-    21:['push','Rewind both reels','Cassette reels',['########','#  o  o#','#   #  #','# $  $ #','#  @   #','########'],'Move both cases one square right before pushing them up.'],
-    22:['echo','G’Wednesday','Demo tape',[0,3,1,0,2,1,3]],
-    23:['order','Last show of the tour','Ticket stub','First, the date in March. The band goes just before the encore. Doors open an hour before sound check.',['Encore','6 pm','The band','Mar 14','7 pm'],[3,1,4,2,0]],
-    30:['push','Table for two','Hot soup',['#########','#o    #o#','#  $  $ #','# #  #  #','#    @  #','#########'],'Push the right bowl to the east wall, then go around to push it north. Do the west bowl the same way.'],
-    31:['lights','Light the footbridge','Footbridge lights',4,[0,1,3,5,7,8,10,14]],
-    32:['order','Return to sender','Original slip','Frog delivers last. Seal follows pen immediately. Stamp goes after fold. Paper comes before pen.',['Fold','Frog','Paper','Stamp','Seal','Pen'],[2,5,4,0,3,1]],
-    33:['echo','First drum lesson','Two silver spoons',[1,2,3,0,2,1,3,2]],
-    40:['push','One square closer','Six feet',['########','# o  o #','#  ##  #','# $  $ #','#   @  #','########'],'Stand below each piece and push it twice.'],
-    41:['echo','The missing verse','Six months',[3,1,0,3,2,0,1,2,3]],
-    42:['lights','Reunite the years','Six years',4,[0,1,2,5,6,8,9,11,12,15]],
-    43:['order','The last draft','Red ribbon','Read from left to right. Each word belongs in Jarrod’s message.',['boop.','Let’s','to','dude.','plan','ya','Miss'],[6,5,3,1,4,2,0]]
-  };
-  const pitches=[60,64,67,72],labels=['Do','Mi','Sol','Do+'];
-  function start({id,root,done,leave}){
-    const [kind,title,,a,b,c]=tasks[id],sfx=FarmSixMusic.effect;
-    let moves=[],hint=false,note=-1,anim=false,held=[],error='',won=false;
-    const box=document.createElement('div');box.className='six-task';root.replaceChildren(box);
-    const active=()=>box.isConnected;
-    function button(host,text,go,cl='',off=false){
-      const el=document.createElement('button');
-      el.className=cl;el.type='button';el.textContent=text;el.disabled=off;
-      el.onclick=()=>{if(!off&&active()&&!won)go();};host.append(el);return el;
-    }
-    function el(name,cls,txt){
-      const node=document.createElement(name);node.className=cls;node.textContent=txt||'';box.append(node);return node;
-    }
-    function check(ok){
-      if(ok){won=true;done();}
-    }
-    function render(){
-      if(!active()||won)return;
-      box.replaceChildren();el('h3','',title);
-      const info=el('p','six-prompt'),board=el('div','six-board '+kind);
-      const row=el('div','six-row');
-      const sync=v=>{moves=v;error='';render();};
-      const hintLine=txt=>{info.textContent=txt;};
-      if(kind==='lights'){
-        const n=a,cells=Array(n*n).fill(1);
-        for(const k of [...b,...moves])for(let i=0;i<cells.length;i++)
-          if(Math.abs(k%n-i%n)+Math.abs(Math.floor(k/n)-Math.floor(i/n))<=1)cells[i]^=1;
-        const next=[...b,...moves].find(k=>[...b,...moves].filter(v=>v===k).length%2);
-        hintLine(hint?'Try switch '+(next+1)+'. Tap Hint again to hide this.':'Light every square. A switch flips itself and its four neighbors.');
-        board.style.gridTemplateColumns='repeat('+n+',1fr)';
-        cells.forEach((on,i)=>button(board,(i+1)+'',()=>{sfx('note',54+i);sync([...moves,i]);},
-          (on?'is-lit ':'')+(hint&&next===i?'is-hint':'')).setAttribute('aria-label','Switch '+(i+1)+(on?' on':' off')));
-        if(cells.every(Boolean))return check(true);
-      }else if(kind==='order'){
-        hintLine(hint?'Next in line — '+b[c[moves.length]]:error||a);
-        board.style.gridTemplateColumns='repeat('+Math.min(4,Math.ceil(b.length/2))+',1fr)';
-        b.forEach((v,i)=>button(board,moves.includes(i)?(moves.indexOf(i)+1)+' · '+v:v,()=>{
-          sfx('note',60+moves.length*2);
-          if(i===c[moves.length]){
-            if(moves.length+1===c.length)return check(true);
-            sync([...moves,i]);
-          }else{error='That doesn’t fit here. Keep the right pieces and try another.';render();}
-        },moves.includes(i)?'is-lit':'',moves.includes(i)));
-      }else if(kind==='echo'){
-        hintLine(hint?a.map(i=>labels[i]).join('  ·  '):anim?'Listen and watch the keys light up.':error||'Repeat the tune in order. Take your time.');
-        el('div','six-echo',a.map((v,i)=>i<moves.length?'●':'○').join(' '));
-        labels.forEach((v,i)=>button(board,v,()=>{
-          sfx('note',pitches[i]);note=i;
-          if(i===a[moves.length]){
-            if(moves.length+1===a.length)return check(true);
-            sync([...moves,i]);
-          }else{error='Almost. Try the same note again.';render();}
-          later(()=>{note=-1;render();},220);
-        },note===i?'is-lit':'',anim));
-        button(row,'Hear it',play,'',anim);
-      }else{
-        const w=a[0].length,tiles=a.join(''),targets=[...tiles].flatMap((v,i)=>v==='o'?[i]:[]);
-        let who=tiles.indexOf('@'),crates=[...tiles].flatMap((v,i)=>v==='$'?[i]:[]);
-        function advance(step){
-          const to=who+step,idx=crates.indexOf(to);
-          if(tiles[to]==='#')return false;
-          if(idx>=0){
-            if(tiles[to+step]==='#'||crates.includes(to+step))return false;
-            crates[idx]=to+step;
-          }
-          who=to;return true;
-        }
-        moves.forEach(advance);
-        if(crates.every(v=>targets.includes(v)))return check(true);
-        hintLine(hint?b:'Push each gold box onto a ring. You can undo any move.');
-        board.style.gridTemplateColumns='repeat('+w+',1fr)';
-        for(let i=0;i<tiles.length;i++){
-          const v=document.createElement('span'),crate=crates.includes(i);
-          v.className=tiles[i]==='#'?'wall':crate?(targets.includes(i)?'placed':'box'):who===i?'hero':'';
-          v.textContent=who===i?'▲':crate?'◆':targets.includes(i)?'○':'';
-          board.append(v);
-        }
-        const pad=el('div','six-row');
-        board.after(pad);
-        [-1,-w,w,1].forEach((k,i)=>button(pad,['←','↑','↓','→'][i],()=>{
-          if(advance(k)){sfx('step');sync([...moves,k]);}
-        }).dataset.dir=['left','up','down','right'][i]);
+window.FarmSixMixer=(()=>{
+  const ink='#121827',panel='#324158',edge='#708aa2',black='#0d1521',steel='#a9c1c9',
+    paper='#fff4cd',gold='#ffc669',red='#ff7666',mint='#8ef4be',ice='#87d7fa';
+  const tracks=['Guitar','Drums','Chair'],colors=[gold,ice,red];
+  const strings=[52,null,55,null,57,null,55,null,52,null,55,null,59,null,57,null,
+    55,null,57,null,59,57,55,null,57,null,55,null,52,null,null,null];
+  const beat=.245,round=Math.round;
+  const center=i=>68+108*i;
+
+  function emblem({box,r,line,e},i,x,y){
+    if(i===0){
+      e(x-7,y+3,8,7,ink);e(x-7,y+3,7,6,'#e47949');
+      e(x,y,6,5,ink);e(x,y,5,4,'#ec9866');
+      line(x-4,y+2,x+11,y-8,ink,3);line(x-4,y+2,x+11,y-8,gold);
+      box(x+10,y-10,6,5,'#e58159',ink,gold);e(x-5,y+3,3,3,ink);
+      r(x-11,y,2,2,paper);
+    }else if(i===1){
+      e(x,y+7,11,3,ink);box(x-10,y-1,21,10,'#287994',ink);
+      for(const u of [-7,-2,4,7])r(x+u,y+1,1,6,ice);
+      e(x,y-1,10,4,ink);e(x,y-1,9,3,paper);
+      for(const dir of [-1,1]){
+        line(x+dir*2,y,x-dir*13,y-10,ink,3);
+        line(x+dir*2+1,y+1,x-dir*13+1,y-9,gold);
       }
-      button(row,'Undo',()=>sync(moves.slice(0,-1)),'',!moves.length||anim);
-      button(row,'Reset',()=>sync([]),'',anim);
-      button(row,hint?'Clue':'Hint',()=>{hint=!hint;error='';render();},'',anim);
-      button(row,'Back',leave);
+    }else{
+      for(const u of [-8,7]){
+        line(x+u,y+2,x+u-1,y+9,ink,3);
+        line(x+u+1,y+2,x+u,y+9,steel);
+        line(x+u+4,y-8,x+u+3,y+6,steel);
+      }
+      box(x-6,y-11,20,8,'#e69159',ink,'#ffce80');
+      box(x-10,y-2,21,6,'#ce6847',ink,'#ffa06f');
+      line(x-9,y-3,x-6,y-5,paper);
     }
-    function later(fn,ms){held.push(setTimeout(()=>{if(active()&&!won)fn();},ms));}
-    function play(){
-      held.forEach(clearTimeout);held=[];anim=true;note=-1;error='';render();
-      a.forEach((v,i)=>{
-        later(()=>{note=v;sfx('note',pitches[v]);render();},240+i*530);
-        later(()=>{note=-1;if(i===a.length-1)anim=false;render();},620+i*530);
-      });
-    }
-    if(kind==='echo')play();else render();
   }
-  return {tasks,start};
+
+  function chassis(){
+    const canvas=Object.assign(document.createElement('canvas'),{width:352,height:216});
+    const art=FarmPlacesArt.kit(canvas),{r,box,line,e,text}=art;
+    r(0,0,352,216,ink);
+    for(const x of [1,341]){
+      box(x,1,10,214,'#884737','#341d2c',gold);
+      for(let i=0;i<14;i++)r(x+2+i*3%5,4+i*14,1,11,i%2?'#a75736':'#603636');
+      for(const y of [12,203]){e(x+5,y,3,3,ink);e(x+5,y,2,2,steel);line(x+4,y+1,x+6,y-1,panel);}
+    }
+    box(11,1,330,214,'#1b293d',steel,panel);
+    box(15,5,322,23,black,edge);
+    for(let i=0;i<3;i++){
+      const x=center(i);
+      box(x-52,31,105,180,panel,ink,edge);
+      for(let k=0;k<7;k++)r(x-47,36+k*2,7,1,ink);
+      text(x-29,38,'0'+(i+1),colors[i],2);
+      emblem(art,i,x+16,44);
+      // The faders sit in a calibrated metal rail next to a peak meter.
+      box(x-43,61,23,104,black,edge);
+      for(let k=0;k<16;k++)r(x-39,66+6*k,15,4,k<2?'#562c39':k<6?'#544336':'#244449');
+      box(x+8,65,9,96,black,edge);
+      for(let k=0;k<=10;k++){
+        const length=k%5===0?11:6;
+        r(x+2-length,73+k*8,length,1,steel);
+        r(x+23,73+k*8,length,1,steel);
+      }
+      text(x+40,70,'10',steel);text(x+39,110,'5',steel);text(x+39,150,'0',steel);
+      // A strip of masking tape with a torn edge.
+      r(x-45,188,90,17,'#ecd196');r(x-44,188,88,15,paper);
+      for(let k=0;k<8;k++)r(x-46+k%2,188+2*k,2,1,panel);
+      text(x,191,tracks[i].toUpperCase(),ink,2);
+    }
+    return canvas;
+  }
+
+  function start({d,controls,button,fx,done,leave}){
+    const canvas=d.canvas,art=FarmPlacesArt.kit(canvas),base=chassis();
+    const muted=[false,false,false],level=[0,0,0],amount=[.8,.8,1];
+    const handles=[...amount],actions=[];
+    let solo=-1,last=null,time=0,step=-1,cursor=0,closed=false,held=null,paused=false;
+    const live=i=>solo<0?!muted[i]:solo===i;
+    const ready=()=>solo<0&&!muted[0]&&!muted[1]&&muted[2];
+    function row(){
+      const div=document.createElement('div');div.className='six-row';controls.append(div);return div;
+    }
+    const channels=row(),audition=row(),footer=row();
+    function make(parent,label,fn){
+      const b=button(parent,label,fn);actions.push(b);return b;
+    }
+    const mute=tracks.map((_,i)=>{
+      const b=make(channels,'',()=>setMuted(i,!muted[i]));
+      b.style.flex='1 1 0';b.style.paddingInline='2px';b.dataset.mute=i+1;return b;
+    });
+    const solos=tracks.map((name,i)=>{
+      const b=make(audition,'Solo '+(i+1),()=>{
+        if(closed)return;
+        solo=solo===i?-1:i;listen();
+      });
+      b.setAttribute('aria-label','Solo '+name);b.dataset.solo=i+1;return b;
+    });
+    const back=make(footer,'Back',()=>exit(leave));
+    const finish=make(footer,'Keep this take',()=>{if(ready())exit(done);});
+    back.dataset.mixBack='';finish.dataset.mixDone='';
+    function refresh(){
+      tracks.forEach((name,i)=>{
+        const action=muted[i]?'Unmute':'Mute';
+        mute[i].textContent=action+' '+(i+1);
+        mute[i].setAttribute('aria-label',action+' '+name);
+        mute[i].setAttribute('aria-pressed',String(muted[i]));
+        mute[i].classList.toggle('six-primary',muted[i]);
+        solos[i].setAttribute('aria-pressed',String(solo===i));
+        solos[i].classList.toggle('six-primary',solo===i);
+      });
+      finish.disabled=!ready();finish.classList.toggle('six-primary',ready());
+    }
+    function listen(){
+      FarmSixSynth.stopJam();level.fill(0);refresh();
+    }
+    function setMuted(i,off){
+      if(closed)return;
+      muted[i]=off;solo=-1;listen();
+    }
+    function strike(i,effect,n,volume){
+      if(!live(i))return;
+      level[i]=volume;fx(effect,n);
+    }
+    function play(n){
+      const note=strings[n%strings.length],k=n%8;
+      if(note!==null)strike(0,'jam-guitar',note,.8);
+      if(k%2===0)strike(1,'jam-kit',k/2,k===0?.92:.74);
+      if(n%16===15)strike(1,'jam-tom',55,.89);
+      if(n%16===1||n%16===12)strike(2,'jam-chair',61,1);
+    }
+
+    // The faders are two-position switches. Their full travel is usable
+    // by touch. The buttons below the deck are an equivalent keyboard path.
+    function point(evt){
+      const bounds=canvas.getBoundingClientRect();
+      return {x:(evt.clientX-bounds.left)*352/bounds.width,y:(evt.clientY-bounds.top)*216/bounds.height};
+    }
+    function grab(evt){
+      if(held||closed||paused||evt.button!==0)return;
+      const {x,y}=point(evt),i=round((x-80)/108);
+      if(i<0||i>2||Math.abs(x-center(i)-12)>34||y<58||y>170)return;
+      held={i,id:evt.pointerId};
+      canvas.setPointerCapture(evt.pointerId);move(evt);
+    }
+    function move(evt){
+      if(held?.id===evt.pointerId)handles[held.i]=Math.min(1,Math.max(0,(153-point(evt).y)/80));
+    }
+    function drop(evt){
+      if(held?.id!==evt.pointerId)return;
+      const {i}=held;held=null;
+      if(evt.type==='pointerup')setMuted(i,point(evt).y>118);
+    }
+    const listeners={pointerdown:grab,pointermove:move,pointerup:drop,lostpointercapture:drop,pointercancel:drop};
+    for(const [type,fn] of Object.entries(listeners))canvas.addEventListener(type,fn);
+
+    function draw(ctx,t,playing=true){
+      if(closed)return;
+      const dt=last===null?0:Math.max(0,Math.min(.2,t-last));last=t;
+      if(!playing||document.hidden){
+        if(!paused){FarmSixSynth.stopJam();level.fill(0);held=null;}
+        paused=true;return;
+      }
+      paused=false;time+=dt;
+      const n=Math.floor(time/beat);
+      if(n!==step){step=n;play(n);}
+      ctx.drawImage(base,0,0);
+      const {r,box,text}=art;
+      const label=solo>=0?'SOLO   '+tracks[solo].toUpperCase():ready()?'READY TO TAPE':'KEEP THE GUITAR AND DRUMS';
+      text(157,12,label,ready()?mint:gold,2);
+      for(let i=0;i<8;i++)r(277+i*7,13,5,7,n%8===i?gold:panel);
+      for(let i=0;i<3;i++){
+        const x=center(i),color=colors[i];
+        const peak=round(level[i]*16);
+        for(let k=0;k<peak;k++)r(x-39,156-6*k,15,4,k>=14?red:k>=10?gold:mint);
+        level[i]=Math.max(0,level[i]-dt*(i===2?1.8:i===1?3:2));
+        if(i!==held?.i)handles[i]+=((muted[i]?0:amount[i])-handles[i])*Math.min(1,dt*19);
+        const y=153-round(80*handles[i]);
+        r(x-4,y-5,36,19,ink);box(x-6,y-9,37,19,'#7a92a5',black,steel);
+        r(x-5,y-7,35,5,'#d2e3dd');r(x-5,y-1,35,3,ink);r(x-4,y,33,1,color);
+        r(x-4,y+5,33,1,edge);
+        const status=solo===i?'SOLO':!live(i)?'MUTED':i===2&&peak>12?'CLIP':'LIVE';
+        const light=status==='SOLO'?gold:status==='MUTED'?steel:status==='CLIP'?red:mint;
+        box(x-43,168,87,17,black,ink);r(x-35,174,5,5,light);
+        text(x+4,172,status,light,2);
+      }
+    }
+    function input(key){
+      if(closed)return false;
+      if(key==='back')exit(leave);
+      else if(key==='ok')actions[cursor].click();
+      else if(['left','right','up','down'].includes(key)){
+        const next=key==='up'?-3:key==='down'?3:key==='left'?-1:1;
+        do{cursor=(cursor+next+actions.length)%actions.length;}while(actions[cursor].disabled);
+        actions[cursor].focus({preventScroll:true});
+      }else return false;
+      return true;
+    }
+    function stop(){
+      if(closed)return;
+      closed=true;FarmSixSynth.stopJam();
+      for(const [type,fn] of Object.entries(listeners))canvas.removeEventListener(type,fn);
+      if(held&&canvas.hasPointerCapture(held.id))canvas.releasePointerCapture(held.id);
+    }
+    function exit(fn){if(!closed){stop();fn();}}
+    refresh();
+    return {draw,input,stop};
+  }
+  return {start};
+})();
+
+;
+/* farm-six-photo.js */
+/* A one-second shutter at Hoggard. The camera's lamp predicts the same
+   crossing the shutter will see, even when a frame lands a little late. */
+'use strict';
+window.FarmSixPhoto=(()=>{
+  const ink='#1c1a35',paper='#fff5d6',gold='#ffd876',mint='#8cfcd0',red='#fb866e';
+  const {round,sin,abs}=Math;
+  const walkers=[
+    ['stokes','Nice one of Stokes.'],
+    ['sarah','Sarah didn’t even slow down.'],
+    ['molly','Molly’s going to want a copy.']
+  ];
+  // As one student clears the frame, the next enters from the other side.
+  function traffic(t){
+    const n=Math.floor((t+.6)/3.2),offset=round(64*(t-1-3.2*n));
+    const [id,comment]=walkers[n%walkers.length];
+    return {id,comment,x:88+(n%2?-offset:offset),face:n%2?'left':'right',clear:abs(offset)>31};
+  }
+  function scene(d,a,t,run,held){
+    const {r,line,e,box,text}=a;
+    d.save();d.translate(-316,-38);FarmSixPlaces.get(3).draw(d,t);d.restore();
+    // Two weighted bunches of blue and gold balloons flank the school steps.
+    for(const s of [-1,1]){
+      const u=88+65*s;
+      e(u+3,82,7,2,'#5224375e');
+      for(const k of [-1,1,0]){
+        const x=u+9*k+round(2*sin(t*2+k+s)),y=38-7*(1-abs(k))+round(2*sin(t+k));
+        const c=k===0?gold:'#345192';
+        line(x,y+7,u,81,'#594147');
+        r(x-1,y+7,3,2,c);
+        e(x,y,7,9,ink);e(x,y,6,8,c);
+        e(x-2,y-3,3,3,k===0?'#ffe699':'#729de5');r(x-3,y-5,2,2,paper);
+      }
+      box(u-4,78,9,5,'#465487',ink,gold);
+    }
+    const p=traffic(t),shutter=run>=1,blocked=!held&&!p.clear;
+    const crowd=held?0:Math.max(0,1-abs(88-p.x)/56);
+    const spread=18+round(8*crowd);
+    const actor=(id,x,y,face,pose='idle')=>FarmSixArt.draw(d,id,x,y,t,{
+      face,pose,look:id==='jason'||id==='jarrod'?'plain':'high'});
+    // Brian has to get from the timer to his spot between the other two.
+    const progress=Math.min(1,run/.88);
+    const x=round(139-51*progress);
+    actor('jason',88-spread,80,blocked?'right':'down');
+    actor('jarrod',88+spread,80,blocked?'left':'down');
+    actor('brian',x,79+round(11*sin(progress*Math.PI)),
+      progress===1?'down':'left',progress>0&&progress<1?'walk':'idle');
+    if(!held)actor(p.id,p.x,86,blocked&&shutter?'down':p.face,blocked&&shutter?'idle':'walk');
+    for(let i=0;i<15;i++){
+      const x=round((17*i+t*8+3*sin(t+i))%176),y=round((i*37+t*13)%103);
+      r(x,y,i%3?1:2,1,i%2?paper:'#ffad97');
+    }
+    if(shutter){
+      // Freeze the exposure, including the accidental portraits.
+      r(0,0,176,108,'#f5a86316');
+      r(0,0,176,5,paper);r(0,5,5,88,paper);r(171,5,5,88,paper);r(0,93,176,15,paper);
+      text(88,98,blocked?'OUTTAKE':'CLASS OF 2005',ink);
+      return;
+    }
+    for(const sx of [-1,1])for(const sy of [-1,1]){
+      const x=88+sx*81,y=54+sy*47;
+      line(x,y,x-sx*10,y,ink,2);line(x,y,x,y-sy*10,ink,2);
+      line(x,y,x-sx*10,y,paper);line(x,y,x,y-sy*10,paper);
+    }
+    box(64,90,49,13,ink,ink,'#50465a');
+    if(run>0){
+      for(let i=0;i<10;i++)r(69+i*4,94,3,5,i<run*10?gold:'#514e63');
+    }else{
+      const go=held||traffic(t+1).clear,light=go?mint:red;
+      e(73,96,2,2,light);text(92,94,go?'GO':'WAIT',light);
+    }
+  }
+  function start({d,controls,button,fx,leave,done}){
+    const art=FarmPlacesArt.kit(d.canvas);
+    let elapsed=0,previous=null,deadline=null,shot=null,stopped=false;
+    let held=false,ready,snap,actions=[],cursor=0;
+    function stop(){stopped=true;}
+    function exit(callback){if(!stopped){stop();callback();}}
+    function show(message,choices){
+      controls.replaceChildren();
+      const caption=document.createElement('p');caption.setAttribute('role','status');
+      caption.textContent=message;controls.append(caption);
+      const row=document.createElement('div');row.className='six-row';controls.append(row);
+      cursor=0;actions=[];
+      for(const [key,name,go] of [...choices,['back','Back',()=>exit(leave)]]){
+        const b=button(row,name,go,actions.length?'':'six-primary');
+        b.setAttribute('data-photo-'+key,'');actions.push(b);
+      }
+    }
+    function lamp(){
+      const clear=held||traffic(elapsed+1).clear;
+      if(clear===ready)return;
+      ready=clear;
+      snap.dataset.clear=clear?'yes':'no';
+      snap.setAttribute('aria-label',clear?'Go. Start timer':'Wait. Start timer');
+    }
+    function aim(){
+      shot=deadline=ready=null;
+      show('Tap on GO. Brian has one second to get in.',[['snap','Start timer',shoot]]);
+      snap=actions[0];lamp();
+    }
+    function shoot(){
+      if(stopped||shot||deadline!==null)return;
+      deadline=elapsed+1;fx('click');
+      // Keep Back in its own column so a second tap cannot cancel the shot.
+      show(held?'Brian, hold ’em a sec.':'One second…',[['busy','Start timer',()=>{}]]);
+      actions[0].disabled=true;
+    }
+    function expose(){
+      shot=traffic(deadline);
+      fx('click');
+      if(held||shot.clear){
+        show('All three of us.',[['keep','Keep photo',()=>exit(done)]]);
+      }else{
+        show(shot.comment,[['retry','Try again',aim],['help','Ask Brian',()=>{
+          held=true;shot=deadline=null;shoot();
+        }]]);
+      }
+    }
+    function draw(ctx,t,play=true){
+      if(stopped)return;
+      if(play&&previous!==null&&!shot)elapsed+=Math.max(0,t-previous);
+      previous=play?t:null;
+      if(deadline!==null&&!shot&&elapsed>=deadline-1e-6)expose();
+      if(deadline===null)lamp();
+      const when=shot?deadline:elapsed;
+      ctx.save();ctx.scale(2,2);
+      scene(ctx,art,when,shot?1:deadline===null?0:Math.max(0,1+when-deadline),held);
+      ctx.restore();
+    }
+    function input(key){
+      if(stopped)return false;
+      if(key==='back')exit(leave);
+      else if(key==='ok'){
+        if(deadline===null||shot)actions[cursor].click();
+      }else if(['up','down','left','right'].includes(key)){
+        cursor=(cursor+actions.length+(['up','left'].includes(key)?-1:1))%actions.length;
+        actions[cursor].focus({preventScroll:true});
+      }else return false;
+      return true;
+    }
+    aim();return {draw,input,stop};
+  }
+  return {start};
 })();
 
 ;
@@ -40826,7 +41025,44 @@ window.FarmSixPaper=(()=>{
     }
     d.restore();
   }
-  return {draw};
+  function tapes(d,t,playing){
+    const {r,box,line,e,text}=FarmPlacesArt.kit(d.canvas);
+    const ink='#121323',paper='#fff6cf';
+    d.save();
+    r(0,0,352,216,'#100f23ce');
+    for(const [id,x,color,light] of [['copy',14,'#ad3842','#ff8561'],['master',184,'#27588c','#6be2f4']]){
+      const active=id===playing;
+      if(playing&&!active)d.globalAlpha=.65;
+      d.save();d.translate(x,active?43:51);
+      box(3,5,152,104,'#090d1a',ink);box(0,0,152,104,color,ink,light);
+      box(5,6,142,74,'#252538',ink,light);
+      r(9,10,134,23,paper);r(9,27,134,1,'#bcb1a6');
+      text(75,15,'WEDNESDAY','#403552',2);
+      r(9,34,134,4,light);r(9,40,134,3,color);
+      box(21,46,110,28,ink,'#6f6f88');
+      for(const u of [40,112]){
+        e(u,60,12,12,'#ccbb9e');e(u,60,9,9,ink);
+        for(let k=0;k<6;k++){
+          const angle=k*Math.PI/3+(active?t*3:0);
+          r(u+7*Math.cos(angle)-1,59+7*Math.sin(angle),3,3,paper);
+        }
+      }
+      box(56,51,41,18,'#6b4c38','#353647');
+      for(let j=0;j<6;j++)r(61+j*6,53,1,j%2?8:4,'#f1d096');
+      box(34,82,84,19,'#2b2939',ink,light);
+      for(const u of [42,110])e(u,93,4,4,ink);
+      for(const u of [9,141])for(const y of [4,97]){r(u,y,4,3,'#d8d8d3');line(u+1,y+2,u+3,y,ink);}
+      if(active){
+        for(let k=0;k<28;k++){
+          const h=Math.round(2+16*Math.abs(Math.sin(7*t+k)*Math.cos(k/14+t)));
+          r(8+k*5,137-h,3,h,light);
+        }
+      }
+      d.restore();d.globalAlpha=1;
+    }
+    d.restore();
+  }
+  return {draw,tapes};
 })();
 
 ;
@@ -41431,103 +41667,210 @@ window.FarmSixReveal=(()=>{
 })();
 
 ;
-/* farm-six-court.js */
-/* The False Docket. The indictment is one continuous passage in the
-   existing Chapter 3 clipping. Wrap only at word boundaries, never edit it. */
+/* farm-six-distance.js */
+/* Fold the hall along its centerline. An unpaired step moves the floor
+   under both friends. Paired footsteps rewind the calendar instead. */
 'use strict';
-window.FarmSixCourt=(()=>{
-  let pages;
-  function page(t){
-    if(!pages){
-      const words=FarmWeNotices.indictment.split(' ');pages=[];
-      let part='';
-      for(const word of words){
-        if(part.length+word.length>144){pages.push(part);part='';}
-        part+=(part?' ':'')+word;
+window.FarmSixDistance=(()=>{
+  const {round,sin,cos,min,max,PI}=Math;
+  const ink='#17142c',slate='#34344f',rim='#77789a',steel='#b4bdd4',gold='#ffce70',
+    bronze='#b56d44',wine='#752645',pearl='#fff4d3',mint='#75ffde',rose='#ff978d';
+  const dates=['MAY','JUN','JUL','AUG','SEP','OCT','NOV'];
+  const ease=n=>{const x=min(1,max(0,n));return x*x*(3-2*x);};
+  const windowSeconds=1.8;
+  // Each half slides outward to reveal the next arch and its runner.
+  function corridor(){
+    const canvas=Object.assign(document.createElement('canvas'),{width:176,height:108});
+    const {r,box,line,e,f}=FarmPlacesArt.kit(canvas);
+    r(0,0,176,108,ink);
+    for(let y=0;y<5;y++)for(let x=-1;x<8;x++)
+      box(x*25+y%2*12,y*13,26,14,slate,ink,'#4b4a65');
+    for(let x=21;x<176;x+=43){
+      for(const [n,c] of [[0,ink],[1,bronze],[2,rim],[4,ink],[5,'#253a65']]){
+        e(x,28,19-n,21-n,c);r(x-19+n,28,38-2*n,34,c);
       }
-      if(part)pages.push(part);
+      for(let j=0;j<13;j++)r(x+j*7%25-12,20+j*17%29,1,1,j%3?'#8399c1':pearl);
+      for(let j=0;j<4;j++)r(x-14,39+5*j,28,5,['#434c7b','#6d6190','#966989','#d89081'][j]);
+      for(const sign of [-1,1]){
+        line(x,26,x+sign*11,18,steel);
+        r(x+sign*7-1,17,2,45,ink);r(x+sign*7,17,1,45,rim);
+        r(x+sign*19-2,28,5,34,slate);r(x+sign*19-2,28,1,34,rim);
+        box(x+sign*19-3,26,7,5,rim,ink,gold);
+      }
+      r(x-1,13,2,49,ink);r(x,13,1,49,rim);r(x-14,38,29,2,ink);
+      box(x-20,58,41,5,slate,ink,rim);
     }
-    return pages[Math.min(pages.length-1,Math.max(0,Math.floor(t*pages.length/30)))];
+    for(let i=0;i<3;i++)for(let x=-1;x<9;x++)
+      box(x*22+11*(i%2),63+i*15,23,16,'#393851',ink,'#555572');
+    box(-2,70,180,22,wine,ink,bronze);r(0,73,176,1,gold);r(0,88,176,1,gold);
+    for(let x=7;x<176;x+=15){
+      f([[x,76],[x+6,81],[x,85],[x-6,81]],'#a34452');
+      e(x,81,2,2,wine);r(x,81,1,1,bronze);
+      for(const y of [71,90])r(x-2,y,5,1,gold);
+    }
+    return canvas;
   }
-  let backdrop;
-  function build(){
-    backdrop=Object.assign(document.createElement('canvas'),{width:352,height:216});
-    const {r,box,line,e,f}=FarmPlacesArt.kit(backdrop);
-    r(0,0,352,216,'#221936');
-    // Impossible architecture. A courthouse built vertically out of paper.
-    for(let i=0;i<20;i++){
-      f([[176,63],[i*42-258,216],[i*42-217,216]],i%2?'#694138':'#7c5144');
-    }
-    for(const y of [122,134,150,171,196])r(0,y,352,2,'#39263a');
-    for(const x of [4,44,84,245,285,325]){
-      for(let y=0;y<101;y+=10)box(x,y,24,10,'#584565','#332643','#7c6481');
-      box(x-4,103,32,8,'#ac8054','#261c32','#ffdb86');
-      box(x-2,0,28,8,'#ac8054','#261c32','#ffdb86');
-      for(let j=3;j<23;j+=5)r(x+j,11,2,90,'#483750');
-    }
-    for(const x of [118,209]){
-      r(x,0,25,89,'#8e243c');r(x+3,0,2,93,'#eea959');r(x+20,0,2,93,'#eea959');
-      f([[x,89],[x+25,89],[x+12,102]],'#8e243c');
-      for(let i=0;i<12;i++)r(x+12-i,40+i,1+i*2,1,i%3?'#ffdc8d':'#ce9557');
-      r(x+8,34,9,5,'#f8d986');r(x+7,37,11,2,'#8f5447');
-    }
-    e(176,35,32,33,'#9d623e');e(176,35,29,30,'#f1c57c');e(176,35,27,28,'#372543');
+  function calendar(a,months,motion){
+    const {r,box,e,text,line}=a;
+    const date=round(months);
+    box(47,2,82,18,ink,bronze,gold);
+    text(88,6,dates[date]+' 2005',date?gold:mint,2);
+    for(const [rad,col] of [[16,ink],[15,bronze],[14,gold],[13,slate],[11,ink]])e(88,35,rad,rad,col);
     for(let i=0;i<12;i++){
-      const a=i*Math.PI/6;r(175+22*Math.cos(a),34+22*Math.sin(a),2,3,'#ffd576');
+      const z=i*PI/6;
+      r(88+round(11*sin(z)),35-round(11*cos(z)),1,1,i%3?steel:gold);
     }
-    for(const x of [0,267]){
-      for(let y=65;y<156;y+=41){
-        for(let i=0;i<5;i++){
-          const k=x+8+i*17;
-          e(k,y,8,11,'#151627');e(k,y-6,6,7,'#76597b');r(k-5,y-7,10,7,'#211629');
-          r(k-3,y-5,2,1,'#eea472');r(k+2,y-5,2,1,'#eea472');
-        }
-        box(x,y+5,87,24,'#643540','#23172f','#cc7946');
-        for(let i=1;i<82;i+=9)r(x+i,y+8,4,18,'#391e39');
+    const angle=(months+14/60)*2*PI;
+    line(88,35,88+round(7*cos(angle/12)),35+round(7*sin(angle/12)),gold,2);
+    line(88,35,88+round(10*sin(angle)),35-round(10*cos(angle)),pearl);
+    e(88,35,2,2,bronze);r(88,35,1,1,pearl);
+    if(motion>0&&motion<1){
+      for(let i=0;i<8;i++){
+        const q=(motion-i*.05)/.65;
+        if(q<0||q>1)continue;
+        const x=88+(i%2?1:-1)*round(q*69),y=35+round(17*q-18*sin(q*PI));
+        r(x-3,y,6,6,pearl);r(x-3,y,6,1,wine);r(x-1,y+2,2,2,bronze);
       }
     }
-    e(176,167,50,21,'#372039');e(176,166,46,18,'#d4884e');e(176,166,43,16,'#842d43');
-    for(let j=0;j<4;j++)box(94+j*4,107+j*5,164-8*j,6,'#744545','#351d32','#b07856');
-    box(100,82,152,30,'#562237','#291830','#dfa24f');
-    for(let j=0;j<7;j++)box(106+j*20,86,18,22,'#793936','#361b31','#a66146');
-    e(176,96,13,13,'#2d2037');e(176,96,11,11,'#bd8948');
-    r(175,89,2,15,'#482d34');r(169,92,14,2,'#482d34');
-    for(let i of [-1,1])r(176+i*5-2,96,5,3,'#482d34');
   }
-  function draw(d,t){
-    if(!backdrop)build();
-    const {rect:r,ellipse:e}=FarmArt.brush(d);
-    d.drawImage(backdrop,0,0);
-    for(let i=0;i<21;i++)r(176+Math.cos(t*1.8)*i,35+Math.sin(t*1.8)*i,2,2,'#ffe9ae');
-    for(let i=0;i<4;i++){
-      const x=[29,92,260,323][i];
-      e(x,80,11,14,'#efa94d31');e(x,79,4,6+Math.floor(2*Math.sin(i+t*12)),'#ef6346');
-      e(x,81,2,4,'#ffefa0');r(x-4,85,9,4,'#381f31');
+  function start({d,controls,button,fx,done,leave}){
+    const a=FarmPlacesArt.kit(d.canvas),wall=corridor();
+    const {r,e,box,text}=a;
+    const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let stopped=false,phase,lead,clock=0,previous=null,at=0,strides=0,assist=!!reduced;
+    let buttons=[],cursor=0,leadDistance=0;
+    function stop(){stopped=true;}
+    function exit(cb){if(!stopped){stop();cb();}}
+    function menu(state,message,choices){
+      phase=state;at=clock;buttons=[];cursor=0;
+      controls.replaceChildren();
+      const prompt=document.createElement('p');prompt.setAttribute('role','status');
+      prompt.textContent=message;controls.append(prompt);
+      const row=()=>{const el=document.createElement('div');el.className='six-row';controls.append(el);return el;};
+      const main=row(),other=choices.length>1?row():main;
+      for(const [name,title,go] of [...choices,['back','Back',()=>exit(leave)]]){
+        const active=go&&name!=='back'&&name!=='together';
+        const b=button(name==='back'||name==='together'?other:main,title,go||(()=>{}),
+          active?'six-primary':'');
+        b.disabled=!go;b.setAttribute('data-distance-'+name,'');
+        if(go)buttons.push(b);
+      }
     }
-    // The judge is an empty wig, and it never looks up from the stamp.
-    const y=59+Math.round(Math.cos(t*4)),g=Math.sin(t*7)>.55?8:0;
-    e(176,y+13,16,10,'#1c1228');e(176,y,10,11,'#101024');
-    for(let j=-2;j<=2;j++)e(176+j*5,y-7+Math.abs(j),4,4,'#ead8bc');
-    for(const v of [-1,1]){
-      for(let j=0;j<4;j++)e(176+v*10,y-1+j*4,4,3,j%2?'#dcc9b6':'#fff5d4');
-      r(175+v*4,y,3,1,'#f85151');
+    function first(){
+      fx('step');menu('split','Six months in one step.',[['moving','Take a step',null]]);
     }
-    r(192,77-g,15,2,'#bf8c50');r(202,72-g,7,10,'#eca94d');
-    FarmSixArt.draw(d,'jason',176,170,t,{pose:'guard',face:'up'});
-    for(let j=0;j<21;j++){
-      const x=(j*89+Math.round(8*Math.sin(j+t)))%352,y=(j*53+t*(24+j%6*8))%207;
-      if(Math.abs(x-176)<30)continue;
-      r(x,y,9,11,'#eed3a4');r(x+1,y+3,7,1,'#8d6363');r(x+1,y+6,5,1,'#8d6363');
+    function move(id){
+      if(phase==='waiting'&&lead!==id)return pair();
+      if(phase!=='ready')return;
+      lead=id;fx('step');
+      choose('waiting',id==='jason'?'Now Jarrod.':'Now Jason.');
     }
-    r(0,194,352,22,'#1b142f');r(0,194,352*Math.min(1,t/30),2,'#e29b5d');
-    d.font='15px "Ancestral Pixel",monospace';d.textAlign='center';d.fillStyle='#ffd08b';
-    d.fillText('Title IX     /     Modernity’s false court',176,211);
+    function pair(){
+      if(phase!=='ready'&&phase!=='waiting')return;
+      fx('step');fx('note',[55,59,62][strides]);
+      leadDistance=phase==='waiting'?7*ease((clock-at)/.34):0;
+      choose('pair','');
+    }
+    function choose(state,note){
+      const busy=state==='pair'||state==='slip';
+      const action=id=>busy||lead===id?null:()=>move(id);
+      const choices=[['jason','Jason →',action('jason')],['jarrod','← Jarrod',action('jarrod')]];
+      if(assist)choices.push(['together','Step together',busy?null:pair]);
+      menu(state,note,choices);
+    }
+    function ready(){
+      lead=null;
+      choose('ready',strides===0?'Tap both names, one right after the other.':
+        strides===1?'Two more steps.':'One more.');
+    }
+    function advance(){
+      const age=clock-at;
+      if(phase==='split'&&age>=1.65)ready();
+      else if(phase==='waiting'&&age>=windowSeconds){
+        assist=true;
+        choose('slip','The floor moved again.');
+      }else if(phase==='slip'&&age>=.85)ready();
+      else if(phase==='pair'&&age>=1.05){
+        lead=null;strides++;
+        if(strides<3)ready();
+        else{
+          fx('find');
+          menu('met','The clock’s stopped.',[['finish','Keep going',()=>exit(done)]]);
+        }
+      }
+    }
+    function draw(ctx,t,play=true){
+      if(stopped)return;
+      if(play&&previous!==null)clock+=max(0,t-previous);
+      previous=play?t:null;
+      if(play)advance();
+      const age=clock-at,start=phase==='start',split=phase==='split',
+        waiting=phase==='waiting',slip=phase==='slip',pairing=phase==='pair',met=phase==='met';
+      const stretch=start?0:split?ease((age-.28)/1.2):1;
+      const step=pairing?ease(age/.95):0;
+      const motion=split?stretch:step,groups=strides+step;
+      const slide=round(31*stretch-groups*10);
+      const months=6*stretch-2*groups;
+      const gap=35+31*stretch-19*groups;
+      const push=slip?sin(min(1,age/.85)*PI)*6:0;
+      ctx.save();ctx.scale(2,2);
+      for(const side of [-1,1]){
+        ctx.save();ctx.translate(88,0);ctx.scale(side,1);
+        ctx.beginPath();ctx.rect(0,0,88,108);ctx.clip();
+        ctx.drawImage(wall,slide+round(push)-45,0);ctx.restore();
+      }
+      // Three pairs of footholds light up as the hall gives back time.
+      for(let n=1;n<=3;n++)for(const sign of [-1,1]){
+        const x=88+sign*(66-19*n);
+        for(const k of [0,1]){
+          const color=groups>=n?mint:gold;
+          box(x-2+4*k,81-4*k,3,5,color,ink);
+        }
+      }
+      calendar(a,months,motion);
+      for(const [id,sign] of [['jason',-1],['jarrod',1]]){
+        const active=id===lead;
+        let advance=0;
+        if(split&&id==='jason')advance=8*ease(age/.31)*(1-stretch);
+        if(active)advance=waiting?7*ease(age/.34):slip?7*(1-ease(age/.5)):leadDistance*(1-step);
+        const x=round(88+sign*(gap+push-advance));
+        const walking=(split&&id==='jason'&&age<.35)||(waiting&&active&&age<.34)||pairing||slip;
+        const called=waiting&&!active;
+        if(called){
+          const v=43+round(sin(clock*7)*2);
+          a.f([[x-4,v],[x+4,v],[x,v+5]],ink);a.f([[x-3,v],[x+3,v],[x,v+4]],mint);
+        }
+        FarmSixArt.draw(ctx,id,x,81,clock,{look:'plain',pose:walking?'walk':'idle',face:sign<0?'right':'left'});
+      }
+      if(waiting){
+        box(45,94,86,8,ink,bronze);
+        r(47,96,round(82*(1-age/windowSeconds)),4,mint);
+      }else if(!met){
+        for(let n=0;n<3;n++){
+          e(73+15*n,98,4,4,ink);e(73+15*n,98,3,3,n<strides?mint:bronze);
+          e(73+15*n,98,2,2,n<strides?pearl:slate);
+        }
+      }else{
+        box(69,93,38,12,ink,bronze);text(88,97,'3 14 PM',mint);r(79,98,1,1,mint);r(79,100,1,1,mint);
+      }
+      ctx.restore();
+    }
+    function input(key){
+      if(stopped)return false;
+      if(key==='back')exit(leave);
+      else if(key==='ok'){
+        if(!['slip','pair','split'].includes(phase))buttons[cursor]?.click();
+      }else if(key==='left'||key==='right')move(key==='left'?'jason':'jarrod');
+      else if(key==='up'||key==='down'){
+        cursor=(cursor+buttons.length+(key==='up'?-1:1))%buttons.length;
+        buttons[cursor].focus({preventScroll:true});
+      }else return false;
+      return true;
+    }
+    menu('start','Walk over to Jarrod.',[['step','Take a step',first]]);
+    return {draw,input,stop};
   }
-  function remaining(t){
-    page(t);
-    return pages.slice(Math.floor(t*pages.length/30)).join(' ');
-  }
-  return {draw,page,remaining};
+  return {start};
 })();
 
 ;
@@ -41569,18 +41912,12 @@ window.FarmSixBattle=(()=>{
     bin:['Dustbin Prime',45,[['Spin Cycle',.9,'all'],['Rinse',1.4,'one',36],['Power Wash',1.15,'all']]],
     time:['Last Call',52,[['Alarm',.73,'all',12],['Set Back',1.58],['Midnight',1.21,'all']]],
     cloud:['YHWH',40,[['Plant Seed',.94],['April Showers',.68,'all',18],['Harvest',2.55],['Thunderhead',1.13,'all']]],
-    boss:['Modernity',39,[['Summon Parents',.55,'all'],['Next Year',.78,'all',23],['LAWD'],['Gaslight',1.4]]],
-    academia:['Academia',80,[['Gaslight',.68],['Suicidal Ideation',.65],['Cancel Culture',.6,'all']]]
+    boss:['Modernity',39,[['Rain Check',.55,'all'],['Next Year',.78,'all',23],['Lost Time'],['Missed Call',1.4]]],
+    busy:['Busy Signal',80,[['Missed Call',.68],['On Hold',.65],['Call Dropped',.6,'all']]]
   };
   const overtime=[
-    [['Opiates',.9,'one',42],['Cancel Culture',1.05,'all'],['Next Year',.9,'all',26],['LAWD']],
-    [['Suicidal Ideation',1.2],['LAWD'],['Next Year',1,'all',29],['Out of Time',1.52,'all']]
-  ];
-  const illusions=[
-    ['roopa','Roopa','Enti, amma? India ki ra! Two wives and one address?'],
-    ['satish','Satish','Where is the offer letter for this… quest?'],
-    ['mark','Mark','And you’re billing this as a job?'],
-    ['susie','Susie','What do you think this is, some kind of GAME?']
+    [['Snooze',.9,'one',42],['Call Dropped',1.05,'all'],['Next Year',.9,'all',26],['Lost Time']],
+    [['On Hold',1.2],['Lost Time'],['Next Year',1,'all',29],['Out of Time',1.52,'all']]
   ];
   // Wave order also determines which miniature is visible on the map.
   const waves=[
@@ -41595,7 +41932,7 @@ window.FarmSixBattle=(()=>{
     [['bin',930,26],['drone',257,21]],
     [['time',1030,28],['stamp',408,20]],
     // Wave 10 must stay the final encounter in existing saves.
-    [['boss',2210,26],['academia',384,22]],
+    [['boss',2210,26],['busy',384,22]],
     // Backstage, before GPT joins. Tune one full storm for five level-four friends.
     [['cloud',1450,27]]
   ];
@@ -41642,8 +41979,8 @@ window.FarmSixBattle=(()=>{
     const choices=classmates(map).filter(i=>i!==last);
     return choices[Math.floor(Math.random()*choices.length)];
   }
-  const flusters=name=>['Hormones','Just Friends','Bad Hair Day'].includes(name);
-  const drains=name=>name==='We Need to Talk'?2:['Confiscate','Long Distance'].includes(name)?1:0;
+  const flusters=name=>['Hormones','Just Friends','Bad Hair Day','On Hold'].includes(name);
+  const drains=name=>name==='We Need to Talk'?2:['Confiscate','Long Distance','Call Dropped','Missed Call'].includes(name)?1:0;
   const alive=u=>u.hp>0;
   const low=group=>group.reduce((a,b)=>a.hp/a.max<=b.hp/b.max?a:b);
   const boost=(u,k)=>Math.round(u.power*k);
@@ -41661,7 +41998,7 @@ window.FarmSixBattle=(()=>{
   }
   function plan(u){
     const moves=u.phase?overtime[u.phase-1]:foes[u.id][2];
-    // The forged family reunion happens once, on the opening cast.
+    // Rain Check opens the fight. The other moves repeat.
     if(u.id==='boss'&&!u.phase&&u.turns)return moves[1+(u.turns-1)%(moves.length-1)];
     return moves[u.turns%moves.length];
   }
@@ -41673,14 +42010,11 @@ window.FarmSixBattle=(()=>{
       // No garden left to reap. The cloud sulks, but still has weather.
       return {name:'Dry Spell',targets:[low(heroes)],amount:boost(u,1.1)};
     }
-    // The summons follows the fourth cast, even if a new phase reset the
-    // attack rotation. Wait for Jason's return if he is already down.
-    if(u.id==='boss'&&u.casts>=3&&!u.summoned){
-      const jason=heroes.find(h=>h.id==='jason');
-      if(jason)return {name:'Title IX',targets:[jason],amount:jason.hp-1};
-    }
+    // Count the boss's casts across all three phases, even if one of
+    // the two friends is down. The player can still pick up the phone.
+    if(u.id==='boss'&&u.casts===3)return {name:'Stolen Call',targets:[],amount:0};
     const victim=heroes[(u.slot+2*u.turns+s.index)%heroes.length];
-    const amount=name==='LAWD'?Math.floor(victim.hp*.94):boost(u,factor);
+    const amount=name==='Lost Time'?Math.floor(victim.hp*.94):boost(u,factor);
     if(target==='pals'||target==='two'){
       const targets=target==='pals'?heroes.filter(h=>h.id==='jason'||h.id==='jarrod'):
         [victim,...heroes.filter(h=>h!==victim).slice(0,1)];
@@ -41725,14 +42059,14 @@ window.FarmSixBattle=(()=>{
     const gain=n=>s.bond=Math.min(6,s.bond+n);
     function hit(u,n,lag=0){
       if(u.enemy&&u.sealed&&action!=='pair')n=Math.ceil(n*.38);
-      if(u.enemy&&(a.despondent||a.flustered)&&action!=='pair')n=Math.ceil(n*.5);
+      if(u.enemy&&a.flustered&&action!=='pair')n=Math.ceil(n*.5);
       if(!u.enemy){
         if(s.guard){n=Math.ceil(n*.36);lag=0;}
         if(u.accessory==='pin')n=Math.ceil(n*.75);
         if(u.accessory==='ribbon')lag=0;
       }
       u.hp=Math.max(0,u.hp-n);
-      if(!alive(u)){u.ipaTurns=0;u.delayed=false;u.despondent=false;u.sown=false;u.flustered=false;}
+      if(!alive(u)){u.ipaTurns=0;u.delayed=false;u.sown=false;u.flustered=false;}
       if(lag&&alive(u)){
         // Prevent indefinite stun chains, including on the final boss.
         const cap=u.lastTurn+u.interval*1.65;
@@ -41775,12 +42109,10 @@ window.FarmSixBattle=(()=>{
       const attack=forecast(s,a);
       a.casts=(a.casts||0)+1;
       event.name=attack.name;event.tone='#ff8464';event.sound=s.guard?'guard':'hurt';
-      if(attack.name==='Title IX'){
-        // Resolve HP changes on the two impact cues. This scripted attack
-        // ignores defense but preserves a Brace for the next regular hit.
-        a.summoned=true;
+      if(attack.name==='Stolen Call'){
+        // Picking up is a free action. Keep any shield for the next hit.
         event.stage='vortex';event.sound='cast';
-        event.jason=attack.targets[0];event.mei=team.find(u=>u.id==='mei');
+        event.jason=team.find(u=>u.id==='jason');
       }else{
         event.blocked=s.guard;
         // Catching the lightning in a shield powers the next Double.
@@ -41793,8 +42125,6 @@ window.FarmSixBattle=(()=>{
         if(!s.guard){
           if(flusters(attack.name))for(const u of attack.targets)if(alive(u))u.flustered=true;
           if(drains(attack.name))s.bond=Math.max(0,s.bond-drains(attack.name));
-          if(attack.name==='Suicidal Ideation'&&alive(attack.targets[0]))attack.targets[0].despondent=true;
-          if(attack.name==='Gaslight'||attack.name==='Cancel Culture')s.bond=Math.max(0,s.bond-1);
         }
         s.guard=false;
       }
@@ -41839,7 +42169,7 @@ window.FarmSixBattle=(()=>{
       gain(-3);event.name=partners[helper.id][0];event.sound='cast';
       const power=a.power+helper.power,one=k=>hit(t,Math.round(power*k));
       uproot();
-      for(const u of team){u.despondent=false;u.flustered=false;}
+      for(const u of team)u.flustered=false;
       // Even a restorative duet tears up the seal.
       for(const u of all)if(u.sealed){u.sealed=false;event.broken=true;}
       switch(helper.id){
@@ -41855,7 +42185,7 @@ window.FarmSixBattle=(()=>{
         event.name='Bros';shield();
       }
     }
-    a.despondent=false;a.flustered=false;
+    a.flustered=false;
     a.lastTurn=s.now;a.at=s.now+a.interval;a.turns++;
     if(!a.enemy)s.turns++;
     // A comic second wind lasts for two of Jarrod's own decisions. Neither
@@ -41997,10 +42327,20 @@ window.FarmSixBattle=(()=>{
         if(i%4===0)star(a,x,y,gold,3);else r(x,y,2,2,i%2?cream:mint);
       }
       FarmSixArt.draw(d,'cloud',0,0,t,{face:'left',reveal});
-    }else if(id==='academia'){
-      f([[-15,-24],[-19,0],[-10,-5],[0,0],[12,-6],[20,-1],[15,-24]],ink);
-      f([[-13,-22],[-16,-4],[4,-10],[15,-4],[12,-22]],plum);
-      FarmSixReveal.sprite(d,'academia',0,-12,t,43);
+    }else if(id==='busy'){
+      // A desk phone floats beside Modernity, chattering into its own cord.
+      for(let j=0;j<18;j++)r(-16+j*2,round(-6+4*sin(j*1.5+t*5)),3,2,ink);
+      f([[-21,-9],[-15,-29],[13,-29],[21,-9],[21,-5],[-21,-5]],ink);
+      f([[-18,-9],[-13,-26],[11,-26],[18,-9]],wine);
+      e(0,-17,10,9,ink);e(0,-17,8,7,gold);e(0,-17,4,3,wine);
+      for(let i=0;i<8;i++)r(-1+6*cos(i*PI/4),-18+5*sin(i*PI/4),2,2,ink);
+      const y=-35+round(2*sin(t*6));
+      box(-21,y,42,8,red,ink,rose);
+      for(const k of [-1,1]){
+        box(k*17-6,y+2,12,11,red,ink,rose);
+        line(k*16,y-3,k*20,y-8,gold,2);
+        line(k*21,y-3,k*25,y-5,cream,2);
+      }
     }else if(id==='leaf'||id==='slip'){
       const paper=id==='leaf',base=paper?white:'#ffab8f';
       for(let i=1;i>=0;i--){
@@ -42154,7 +42494,6 @@ window.FarmSixBattle=(()=>{
   }
   function drawUnit(a,s,u,t,event,p,done){
     const {d,e,r,box,f}=a,active=!event&&!done&&s.actor===u;
-    if(event?.stage&&u===event.jason)return;
     const actor=event&&(u===event.a||(u===event.helper&&event.action==='pair'));
     const effect=event?.effects.find(h=>h.u===u);
     const hurt=effect?.n<0&&p>.45&&p<.88;
@@ -42184,12 +42523,11 @@ window.FarmSixBattle=(()=>{
     }else{
       const jarrod=u.id==='jarrod',strike=event?.action==='hit';
       let pose='idle';
-      if(event?.stage==='return'&&u===event.mei&&p>=.43&&p<.8)pose='cast';
-      else if(dead&&(event?.relapse&&u===event.a&&p<.64))pose='cast';
+      if(dead&&(event?.relapse&&u===event.a&&p<.64))pose='cast';
       else if(dead)pose='down';
       else if(hurt)pose='hit';
       else if(s.outcome==='win'&&done)pose='win';
-      else if((actor&&event.phone)||(!event&&active&&lookingDown(u)))pose='phone';
+      else if((event?.stage&&u===event.jason)||(actor&&event.phone)||(!event&&active&&lookingDown(u)))pose='phone';
       else if(actor)pose=event.action==='guard'?'guard':strike?'attack':'cast';
       else if(s.guard||event?.blocked)pose='guard';
       else if(jarrod&&t%9<.9)pose='cough';
@@ -42199,10 +42537,6 @@ window.FarmSixBattle=(()=>{
         box(2,y+6,36,11,ink,rose);a.text(20,y+9,u.ipaTurns?'COVID '+u.ipaTurns:'COVID',rose);
         r(13,y+20,36,1,cream);r(13,y+18,1,5,cream);r(49,y+18,1,5,cream);
         box(21,y+16,22,10,ink,ink);a.text(32,y+18,'6 FT',cream);
-      }
-      if(u.despondent){
-        e(x,y-64,10,4,plum);e(x-2,y-66,6,4,blue);
-        for(let i=0;i<3;i++)r(x-6+5*i,y-61+(i*3+t*7)%5,1,2,ice);
       }
       if(u.flustered&&!dead){
         const v=y-59+round(2*sin(t*5));
@@ -42249,20 +42583,6 @@ window.FarmSixBattle=(()=>{
       }
     }else star(a,x,y,white,5);
   }
-  function forgeries(a,which,t){
-    const {d,r,e}=a;
-    r(0,24,352,168,'#0c072fc9');
-    for(let i=0;i<illusions.length;i++){
-      const active=i===which,x=62+i*76,y=149+round(sin(3*t+i)*3);
-      e(x,153,28,7,active?'#4affce87':'#77c8df40');
-      d.save();d.translate(x,y);d.scale(2,2);d.globalAlpha=active?1:.48;
-      FarmSixArt.shade(d,illusions[i][0],0,0,t);d.restore();
-      for(let j=0;j<6;j++)r(x-19,y-((t*20+j*11)%58),38,1,'#cffbee42');
-      if(active)star(a,x,y-76,gold,5);
-      label(a,x,163,illusions[i][1].toUpperCase(),active?gold:ice);
-    }
-    label(a,176,43,'FORGED MESSAGES',rose);
-  }
   function pocket(a,event,p){
     const {box,r,line}=a,ramya=event.a,jarrod=event.effects[0].u;
     // Two separate arcs so Ramya really swipes it from Jason's pocket.
@@ -42282,47 +42602,43 @@ window.FarmSixBattle=(()=>{
       label(a,jarrod.x+10,jarrod.y-64,'2 TURNS',mint);
     }
   }
-  // Title IX pulls Jason off the battlefield. Only the trip through the
-  // false court is skippable, so the impact and Mei's reply always play.
-  function summons(a,event,p,t,reduced){
-    const {d,e,line,r}=a,{jason,mei}=event,{x,y}=jason;
-    const actor=(y,pose)=>traveller(d,'jason',x,y,t,pose);
+  // The call can stay on screen indefinitely. Reuse Jarrod's story
+  // portrait and keep the battle, including the initiative clock, paused.
+  function phone(a,event,p,t,reduced){
+    const {d,e,r,box,line,text}=a;
     if(event.stage==='vortex'){
-      const size=Math.min(1,p*4,(1-p)*6);
-      const v=y-29;
-      e(x,v,round(32*size),round(35*size),ink);
-      for(let i=0;i<60;i++){
-        const k=(i%15)/14,radius=(12+24*k)*size,angle=i%15*.16+Math.floor(i/15)*PI/2+(reduced?0:p*9);
-        const u=x+radius*cos(angle),w=v+radius*sin(angle);
-        r(u,w,3,3,i%5?plum:gold);
-        if(i%15===12)star(a,u,w,ice,2);
+      const j=event.jason,q=reduced?1:Math.min(1,p*1.4);
+      const x=j.x+(226-j.x)*q,y=j.y-25-31*sin(PI*q);
+      const radius=reduced?35:Math.min(1,p*4)*39;
+      e(226,88,radius,radius,ink);
+      for(let i=0;i<54;i++){
+        const angle=(reduced?0:p*6)+i*.23+Math.floor(i/18)*PI*2/3;
+        const rad=radius*(.18+.05*(i%18));
+        r(226+rad*cos(angle),88+rad*sin(angle),3,3,i%5?plum:gold);
       }
-      d.save();d.globalAlpha=Math.max(0,1-p*1.3);
-      actor(y,'hit');d.restore();
+      box(x-8,y-13,16,26,navy,gold);r(x-6,y-9,12,15,mint);r(x-2,y+8,4,2,white);
       return;
     }
-    // The impact bounces him halfway back up. The circular shock wave
-    // collapses before Mei's pulse reaches the scene.
-    const elapsed=Math.min(1,Math.max(0,(p-.15)/.25));
-    const lift=p<.15?1-(p/.15)**2:2*elapsed*(1-elapsed);
-    const feet=y-round((y+24)*(reduced?0:lift));
-    e(x,y,12,4,'#130e306e');
-    if(p<.15)for(let j=-2;j<=2;j++)line(x+j*6,feet-28,x+j*6,feet-51+4*j,ice,1);
-    if(elapsed>0&&elapsed<1)for(let j=0;j<22;j++){
-      const angle=2*j*PI/22;
-      r(x+41*elapsed*sin(angle),y+12*elapsed*cos(angle),3,2,j%2?gold:rose);
-    }
-    actor(feet,p<.4?'hit':p<.68?'down':'idle');
-    if(p>.22&&p<.68)label(a,x,y-47,'1 HP',rose);
-    if(p>=.43&&p<.68){
-      const q=(p-.43)/.25;
-      star(a,mei.x+(x-mei.x)*q,mei.y-19+(y-mei.y)*q-42*sin(q*PI),mint,6);
-    }
-    if(event.heal){
-      label(a,x,y-53,'+'+event.heal+' HP',mint);
-      for(let i=0;i<5;i++){
-        const k=i*2*PI/5+(reduced?0:p*5);
-        star(a,x+20*sin(k),y-16+18*cos(k),mint,i%2+1);
+    const ringing=event.stage==='phone',accent=ringing?gold:event.pickedUp?mint:rose;
+    r(0,24,352,168,'#100d29bd');
+    box(119,27,114,161,navy,ink,ice);box(122,30,108,155,ink,gray);
+    r(167,33,18,2,gray);r(190,33,2,2,mint);
+    box(126,38,100,137,navy,blue);
+    for(let i=0;i<4;i++)r(132+i*3,49-i*2,2,2+i*2,mint);
+    text(176,45,'FRIDAY',cream);box(207,44,12,7,sea,ice);r(219,46,2,3,ice);
+    // This font has no colon. Draw the two dots between hours and minutes.
+    label(a,151,56,'5',white);r(158,58,2,2,white);r(158,63,2,2,white);
+    label(a,172,56,'59',white);label(a,195,56,'PM',white);
+    box(151,75,50,50,blue,accent);FarmSixArt.portrait(d,'jarrod',152,76,t,{look:'plain'});
+    label(a,176,132,'JARROD',cream);
+    label(a,176,154,ringing?'INCOMING':event.pickedUp?'CONNECTED':'VOICEMAIL',accent);
+    r(164,179,24,2,gray);
+    for(const k of [-1,1])for(let j=0;j<3;j++){
+      if(ringing){
+        const x=176+k*(65+9*j),h=9+j*7;
+        const color=j===Math.floor(3*t)%3?accent:blue;
+        line(x,103-h,x+k*4,99-h/2,color,2);line(x+k*4,99-h/2,x+k*4,107+h/2,color,2);
+        line(x+k*4,107+h/2,x,103+h,color,2);
       }
     }
   }
@@ -42339,7 +42655,6 @@ window.FarmSixBattle=(()=>{
   function effect(a,event,p,t,reduced){
     const {r,e,line,box,text}=a;
     const {action,helper,tone,effects}=event;
-    if(event.illusion!=null)return forgeries(a,event.illusion,t);
     if(action==='ipa')return pocket(a,event,p);
     if(event.name==='April Showers'||event.name==='Thunderhead'){
       for(let j=0;j<42;j++){
@@ -42368,13 +42683,17 @@ window.FarmSixBattle=(()=>{
         for(let k=0;k<4;k++)e(x+(k%2?4:0),y-4-k*3,2,2,k%2?cream:gold);
       }
     }
-    if(event.name==='LAWD'){
-      const victim=effects[0].u;
-      for(let j=0;j<32;j++){
-        const x=victim.x+round(16*sin(9*j+p*7)),y=26+round((j*.037+p*2)%1*(victim.y-29));
-        box(x-5,y-1,11,13,white,ink);r(x-3,y+2,7,1,rust);r(x-3,y+4,5,1,gray);
-        r(x-2,y+7,4,2,red);
+    if(event.name==='Lost Time'){
+      // The hands spin backwards and the hour marks pull away.
+      const u=effects[0].u,x=u.x,y=u.y-29;
+      e(x,y,20,20,'#111632cc');
+      for(let j=0;j<12;j++){
+        const angle=j*PI/6,radius=18+15*p*p;
+        r(x+radius*cos(angle)-1,y+radius*sin(angle)-1,3,3,j%3?ice:gold);
       }
+      for(const [length,rate] of [[10,4],[16,18]])
+        line(x,y,x+length*cos(p*rate),y-length*sin(p*rate),cream,2);
+      star(a,x,y,gold,2);
     }
     const pair=action==='pair',q=Math.min(1,p/.46),burst=Math.max(0,(p-.46)*1.86);
     const slash=(action==='hit'&&event.a.id==='jason')||
@@ -42440,12 +42759,7 @@ window.FarmSixBattle=(()=>{
     d.save();background(d,t);
     r(0,0,352,216,s.index===10?'#10102c68':'#15113235');
     for(const u of s.drawOrder)drawUnit(a,s,u,t,event,p,done);
-    if(s.index===10&&s.enemies.every(alive)){
-      // A whispered suggestion trails from Academia to the wizard's ear.
-      const v=t%3/3;
-      for(let i=0;i<3;i++)e(295-35*v+i*4,94-i*4-11*sin(v*PI),2,1,cream);
-    }
-    if(event?.stage)summons(a,event,p,t,reduced);
+    if(event?.stage)phone(a,event,p,t,reduced);
     else if(event)effect(a,event,p,t,reduced);
     // Canvas text uses the compact 3×5 alphabet at two pixels per dot.
     r(0,0,352,23,navy);r(0,23,352,1,rust);
@@ -42480,22 +42794,20 @@ window.FarmSixBattle=(()=>{
       else if(school[s.target.id]&&!s.turns)note='BRACE TO BLOCK SPELL EFFECTS';
       else if(s.heroes.some(u=>u.sown))note='BRACE OR DOUBLE TO UPROOT THE VINES';
       else if(s.actor.id==='yhwh')note=s.target.sown?'YHWH    HARVEST RESTORES THE PARTY':'YHWH    PLANT SEED THEN HARVEST';
-      else if(s.actor.despondent)note='DESPAIR    A DOUBLE LIFTS THE CLOUD';
       else if(lookingDown(s.actor))note='MEI    CHECKING HER PHONE';
       else if(s.actor.ipaTurns)note='JARROD    '+s.actor.ipaTurns+' TURNS BEFORE RELAPSE';
       else if(s.actor.id==='jarrod')note='JARROD     COVID     6 FT APART';
       else if(!s.turns)note=s.actor.name.toUpperCase()+'     STRIKE TO BUILD BOND';
     }
     if(event){
-      if(event.stage==='vortex')note='TITLE IX    A FALSE SUMMONS';
-      else if(event.stage==='return')note=p<.43?'JASON    BACK TO EARTH':'MEI    CONTRARIAN';
-      else if(event.illusion!=null)note='SUMMON PARENTS    FORGERY '+(event.illusion+1)+' OF 4';
+      if(event.stage==='vortex')note='MODERNITY INTERCEPTS A CALL';
+      else if(event.stage==='phone')note='PICK UP?';
+      else if(event.stage==='return')note=event.pickedUp?'JASON    YEAH. HANG ON.':'MISSED CALL';
       else if(event.relapse&&p>.56)note='COVID    JARROD NEEDS A NAP';
       else if(event.name==='Next Year')note='YOU TWO CAN ALWAYS DO THIS NEXT YEAR.';
-      else if(event.name==='LAWD')note='LAWD    AN ENDLESS PAPER TRAIL';
+      else if(event.name==='Lost Time')note='LOST TIME';
       else if(event.uprooted)note='VINES UPROOTED    '+note;
       else if(event.ripe)note='RIPE CROP    '+note;
-      else if(event.a.id==='academia')note='ACADEMIA WHISPERS    '+note;
       else if(event.phase)note='PHASE '+(event.phase+1)+'    A SEAL APPEARS';
       else if(event.broken)note='SEAL BROKEN    '+note;
       else if(event.blocked)note='BLOCKED    '+note;
@@ -42527,7 +42839,7 @@ window.FarmSixBattle=(()=>{
   }
   function preview(s){
     const {threat,targets,name,amount,delay}=incoming(s);
-    if(name==='Title IX')return 'Title IX → Jason · 1 HP after landing';
+    if(name==='Stolen Call')return 'Incoming call  ·  Jarrod';
     const due=s.heroes.filter(u=>alive(u)&&u!==s.actor&&u.at<=threat.at).length;
     const who=targets.length===1?targets[0].name:name==='Plant Seed'||name==='Harvest'?'Ramya + Mei':
       school[threat.id]&&targets.length===2?targets.map(u=>u.name).join(' + '):'All';
@@ -42542,7 +42854,7 @@ window.FarmSixBattle=(()=>{
       '<span>'+u.name+(u.delayed?' ↓':'')+'</span><b>'+u.hp+'</b>'+
       '<i><em data-pct="'+fraction+'"></em></i><i><em data-pct="'+progress+'"></em></i></div>';
   }
-  function start({canvas,controls,party,encounter,background,finish,court,clerk,finalPhase,victory,extraBond=false,skirmish=false,sunflower=false}){
+  function start({canvas,controls,party,encounter,background,finish,finalPhase,victory,extraBond=false,skirmish=false,sunflower=false}){
     const a=FarmPlacesArt.kit(canvas),s=battle(party,encounter,skirmish),panel=document.createElement('section');
     if(extraBond)s.bond++;
     if(sunflower)s.snacks++;
@@ -42553,75 +42865,32 @@ window.FarmSixBattle=(()=>{
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     let mode='main',cursor=0,buttons=[],event=null,done=false,closed=false,frame;
     let startTime=performance.now(),lastDraw=0,endTime=0;
-    function courtFrame(){
-      const t=event.elapsed/1000,page=FarmSixCourt.page(t);
-      if(page!==event.page){
-        const line=panel.querySelector('.sb-passage');
-        line.textContent=page;line.scrollTop=0;event.page=page;
+    function answerCall(pickUp){
+      event.stage='return';event.pickedUp=pickUp;
+      const before=s.bond;
+      s.bond=Math.max(0,Math.min(6,before+(pickUp?2:-1)));
+      if(pickUp){
+        const friend=low(s.heroes.filter(alive));
+        friend.hp=Math.min(friend.max,friend.hp+round(friend.max*.2));
       }
-      a.d.save();FarmSixCourt.draw(a.d,t);a.d.restore();
-    }
-    function pauseCourt(){
-      event.paused=!event.paused;
-      clerk?.(event.paused?'':FarmSixCourt.remaining(event.elapsed/1000));
-      panel.querySelector('[data-act-six=pause]').textContent=event.paused?'Resume':'Pause';
-      sound('click');
-    }
-    function returnToBattle(ms){
-      event.stage='return';startTime=ms;endTime=ms+4400;
-      clerk?.('');court?.(false);refresh();
-    }
-    // Keep the cinematic on the same RAF as combat. No separate timeout
-    // or audio callback can fire after leaving the quest.
-    function advanceCourt(ms){
-      if(event.stage==='vortex'&&ms>=endTime){
-        event.stage='hearing';event.elapsed=0;event.last=ms;
-        court?.(true);clerk?.(FarmSixCourt.remaining(0));
-        panel.innerHTML='<div class="sb-testimony"><div class="sb-passage" aria-live="polite"></div>'+
-          '<button type="button" data-act-six="pause">Pause</button>'+
-          '<button type="button" class="sb-focus" data-act-six="skip">Skip ›</button></div>';
-        courtFrame();
-      }
-      if(event.stage==='hearing'){
-        if(!event.paused)event.elapsed+=ms-event.last;
-        event.last=ms;
-        if(event.elapsed<30000){
-          if(!event.paused&&ms-lastDraw>=30){courtFrame();lastDraw=ms;}
-          return true;
-        }
-        returnToBattle(ms);
-      }
-      if(event.stage==='return'){
-        const p=(ms-startTime)/(endTime-startTime);
-        if(p>=.15&&!event.impact){
-          event.impact=true;event.jason.hp=1;sound('hurt');refresh();
-        }
-        if(p>=.43&&!event.answer){
-          event.answer=true;sound('cast');refresh();
-        }
-        if(p>=.68&&!event.heal){
-          event.heal=round(event.jason.max*.1);
-          event.jason.hp+=event.heal;sound('heal');refresh();
-        }
-      }
-      return false;
+      startTime=performance.now();endTime=startTime+1550;
+      sound(pickUp?'heal':'hurt');refresh();
     }
     function refresh(){
-      if(event?.illusion!=null){
-        const [,name,line]=illusions[event.illusion];
-        panel.innerHTML='<div class="sb-story" role="status"><b>Fake '+name+'</b><span>“'+line+
-          '”</span><button type="button" class="sb-focus" data-act-six="next">'+
-          (event.illusion<3?'Next ›':'See through it')+'</button></div>';
-        return;
+      if(event?.stage==='phone'){
+        panel.innerHTML='<div class="sb-threat" role="status">Friday · 5:59 PM · Jarrod is calling</div>'+
+          '<div class="sb-actions sb-finish">'+
+          '<button type="button" data-index="0" data-act-six="answer">Answer<span class="sb-tip">+2 Bond · heal a friend</span></button>'+
+          '<button type="button" data-index="1" data-act-six="voicemail">Voicemail<span class="sb-tip">−1 Bond</span></button></div>';
+        focus();return;
       }
       const acting=!event&&!done;
       const cards=s.heroes.map(u=>status(s,u,acting&&u===s.actor)).join('');
       let notice;
       if(done)notice=s.outcome==='win'?'Everyone catches their breath.':'Brace before a big hit. Try a Double.';
-      else if(event?.answer)notice='Mei · “He’s my husband. I object!” '+(event.heal?'+'+event.heal+' HP':'');
-      else if(event?.impact)notice='Jason lands with just 1 HP!';
-      else if(event?.stage==='vortex')notice='Modernity pulls Jason into a false court.';
-      else if(event?.name==='LAWD')notice='Ramya · “LAWDY, LAWDY!”';
+      else if(event?.stage==='vortex')notice='Your phone’s ringing.';
+      else if(event?.stage==='return')notice=event.pickedUp?'Jarrod · “You still coming?”':'Jarrod · “Guess I’ll see you next time.”';
+      else if(event?.name==='Lost Time')notice=event.blocked?'Brace slowed the clock.':'Lost Time · 94% of current HP';
       else if(event?.uprooted)notice='Mei · “I just weeded that.”';
       else if(event?.name==='Plant Seed'&&event.a.enemy)notice=event.blocked?'Seed bounced off the shield.':'YHWH · “Behold, zucchini.”';
       else if(event?.name==='Dry Spell')notice='YHWH · “Who forgot to water?”';
@@ -42636,8 +42905,8 @@ window.FarmSixBattle=(()=>{
       else if(event?.name==='Bros')notice='Jason and Jarrod cover the whole party.';
       else if(event?.ripe)notice='The harvest restores everyone on their feet.';
       else if(event?.action==='ipa')notice=event.reply?'Jarrod · “Damn, I’d stopped drinking. This is good.”':'Jason · “Hey!”';
-      else if(event?.name==='Gaslight'||event?.name==='Cancel Culture')notice=event.name+(event.blocked?' · Blocked':' · −1 Bond');
-      else if(event?.name==='Suicidal Ideation')notice=event.blocked?'Despair blocked.':'Despair · A Double brings hope.';
+      else if(event&&drains(event.name))notice=event.name+(event.blocked?' · Blocked':' · −1 Bond');
+      else if(event?.name==='On Hold')notice=event.blocked?'Line clear.':'On Hold · Half power for one turn.';
       else if(event)notice=event.name==='Next Year'?'“You two can always do this next year.”':event.name;
       else if(mode!=='main')notice='<button type="button" data-cancel>‹ Back</button>'+(mode==='pair'?'Double · 3 Bond':'Heal 75% or revive');
       else notice=preview(s);
@@ -42657,19 +42926,11 @@ window.FarmSixBattle=(()=>{
       event=resolve(s,action,helper);
       if(event.phase===2)finalPhase?.();
       startTime=performance.now();
-      if(event.name==='Summon Parents')event.illusion=0;
-      const dialogue=action==='ipa'?3200:event.stage?1500:event.name==='Next Year'||event.name==='LAWD'||event.relapse?1800:0;
+      const dialogue=action==='ipa'?3200:event.stage?820:event.name==='Next Year'||event.name==='Lost Time'||event.relapse?1800:0;
       const animation=skirmish?(action==='pair'?890:560):
         event.phase?1570:action==='pair'?1250:action==='hit'?790:970;
       endTime=startTime+(dialogue||(reduced?460:animation));
       sound(event.sound);refresh();
-    }
-    function turnPage(){
-      if(++event.illusion===illusions.length){
-        event.illusion=null;
-        startTime=performance.now();endTime=startTime+820;
-      }
-      sound('click');refresh();
     }
     function reset(next='main'){
       mode=next;cursor=0;refresh();
@@ -42701,12 +42962,11 @@ window.FarmSixBattle=(()=>{
     }
     function input(key){
       if(closed)return false;
-      if(event?.stage==='hearing'){
-        if(key==='ok')returnToBattle(performance.now());
-        if(key==='back')pauseCourt();
+      if(event?.stage==='phone'){
+        if(key==='ok')answerCall(cursor===0);
+        else if(['left','right','up','down'].includes(key)){cursor=1-cursor;focus();sound('click');}
         return true;
       }
-      if(event?.illusion!=null&&key==='ok'){turnPage();return true;}
       if(event)return true;
       if(key==='ok')activate(cursor);
       else if(key==='back'){
@@ -42731,12 +42991,7 @@ window.FarmSixBattle=(()=>{
     panel.onclick=e=>{
       const b=e.target.closest('button');
       if(!b||b.disabled)return;
-      if(event?.stage==='hearing'){
-        if(b.dataset.actSix==='pause')pauseCourt();
-        else returnToBattle(performance.now());
-        return;
-      }
-      if(event?.illusion!=null)return turnPage();
+      if(event?.stage==='phone')return answerCall(b.dataset.actSix==='answer');
       if(event)return;
       if(b.hasAttribute('data-cancel')){sound('click');reset();}
       else activate(+b.dataset.index);
@@ -42751,9 +43006,11 @@ window.FarmSixBattle=(()=>{
     function tick(ms){
       if(closed)return;
       if(!panel.isConnected||!canvas.isConnected){stop();return;}
-      if(event?.stage&&advanceCourt(ms)){frame=requestAnimationFrame(tick);return;}
+      if(event?.stage==='vortex'&&ms>=endTime){
+        event.stage='phone';cursor=0;refresh();
+      }
       if(event?.action==='ipa'&&ms-startTime>1070&&!event.reply){event.reply=true;refresh();}
-      if(event&&event.illusion==null&&ms>=endTime){
+      if(event&&event.stage!=='phone'&&ms>=endTime){
         event=null;
         if(s.outcome){
           done=true;cursor=0;mode='main';refresh();
@@ -42766,7 +43023,7 @@ window.FarmSixBattle=(()=>{
         }
       }
       if(ms-lastDraw>=30){
-        const p=event&&event.illusion==null?Math.max(0,(ms-startTime)/(endTime-startTime)):0;
+        const p=event&&event.stage!=='phone'?Math.max(0,(ms-startTime)/(endTime-startTime)):0;
         paint(a,s,background,reduced?1:ms/1000,event,reduced&&!event?.stage ? .64 : p,done,mode,reduced);
         lastDraw=ms;
       }
@@ -42775,7 +43032,6 @@ window.FarmSixBattle=(()=>{
     function stop(){
       if(closed)return;
       closed=true;cancelAnimationFrame(frame);canvas.removeEventListener('click',select);panel.remove();
-      if(event?.stage==='hearing'){clerk?.('');court?.(false);}
     }
     canvas.addEventListener('click',select);
     reset();
@@ -42783,7 +43039,7 @@ window.FarmSixBattle=(()=>{
     frame=requestAnimationFrame(tick);
     return {stop,input,inspect:()=>({encounter,skirmish,mode,turns:s.turns,outcome:s.outcome||null,done,
       bond:s.bond,guard:s.guard,snacks:s.snacks,actor:s.actor.id,target:s.target.slot,
-      action:event?.action||null,move:event?.name||null,court:event?.stage||null,forgery:event?.illusion??null,heroes:s.heroes.map(u=>({...u})),
+      action:event?.action||null,move:event?.name||null,court:event?.stage||null,heroes:s.heroes.map(u=>({...u})),
       enemies:s.enemies.map(u=>({...u})),next:s.outcome?null:preview(s)})};
   }
   return {start,foe,name,roaming,classmates};
@@ -43387,7 +43643,7 @@ window.FarmSixStorm=(()=>{
 ;
 /* farm-six-world.js */
 /* The party lives entirely inside the cartridge. A reload in a battle or a
-   puzzle returns to the field with the last earned rewards intact. */
+   scene returns to the field with the last earned rewards intact. */
 'use strict';
 window.FarmSixWorld=(()=>{
   const names={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',yhwh:'YHWH'};
@@ -43400,13 +43656,24 @@ window.FarmSixWorld=(()=>{
   const themes=['','school','hoggard','future','hall','home'];
   // A chapter follows its people. Patrols, spare gear and the yearbook
   // remain on the field for players who want to take the long way round.
-  const paths={1:[0,1,2,3,8,9]};
-  const goals={10:'Find Molly',11:'Borrow a pen',12:'Play one basket',13:'Meet Brian',18:'Get out together',19:'Cross the street'};
+  const paths={
+    1:[0,1,2,3,8,9],
+    2:[3,0,2,1,8,9],
+    3:[0,1,3,2,8,9],
+    // Older saves may still need the storm fight (46) before the last bell.
+    4:[0,1,2,4,6,5]
+  };
+  const goals={
+    10:'Find Molly',11:'Borrow a pen',12:'Play one basket',13:'Meet Brian',18:'Get out together',19:'Cross the street',
+    23:'Get tickets',20:'Check the mics',22:'Join Jarrod',21:'Play the tapes',28:'Get the copies',29:'Go backstage',
+    30:'Meet for lunch',31:'Find Brian',33:'Take the picture',32:'Follow the trail',38:'Save the letter',39:'Follow the date',
+    40:'Take a step',41:'Get the phone',42:'Trace the cord',44:'Get Jarrod back',46:'Find the cloud',45:'Face Modernity'
+  };
   const memories={12:'court',13:'oak',30:'table',31:'bridge',33:'fountain',40:'steps',42:'years',43:'archive'};
   const bosses={2:'guardian',5:'principal',8:'dustbin',9:'lastcall',10:'final',11:'boss'};
   const arms=['Kitchen steel','Live wire','Silverware'];
-  function create({s,save,root,controls,canvas,d,button,blank,choose,say,score,voice,fx,leave,heading,setCaption,opening}){
-    const {places,scenes}=FarmSixStory,{tasks}=FarmSixPuzzles;
+  function create({s,save,root,controls,canvas,d,button,blank,choose,say,score,fx,leave,heading,setCaption,opening}){
+    const {places,scenes}=FarmSixStory;
     let walk,battle,jam,near=null,nearButton,mode,clock=0,cinema=null,held='',closed=false;
     let lights=0,visits=0;
     // A guided trip can meet a classmate on arrival. Keep at least one
@@ -43429,10 +43696,16 @@ window.FarmSixWorld=(()=>{
       return true;
     });
     const goal=()=>paths[s.map]?.find(i=>!has(i));
-    const level=()=>Math.min(6,Math.max(s.map,1+Math.floor(s.wins.length*.46+s.done.filter(v=>v%10<4).length*.08)+Number(s.items.length>=6)));
-    const weapon=()=>s.wins.includes(9)?2:s.wins.includes(4)?1:0;
+    // Side fights are optional. A direct route still reaches each boss at
+    // the right strength, even if the player hasn't opened a single chest.
+    const level=()=>Math.min(6,Math.max([1,1,3,4,5,6][s.map],1+Math.floor(s.wins.length*.46+s.done.filter(v=>v%10<4).length*.08)+Number(s.items.length>=6)));
+    const weapon=()=>s.wins.includes(9)?2:s.wins.includes(4)||s.map>2?1:0;
     const party=()=>cast().map(id=>({id,level:level(),weapon:weapon(),accessory:s.wear[id]||null}));
     const spot=i=>points().find(p=>p.i===i);
+    function remember(lines){
+      const key=({52:'E',55:'G',57:'A',59:'B',62:'D'})[s.riff?.[0]]||'E';
+      return lines.map(line=>line.replace('starts on E','starts on '+key));
+    }
     const checkpoint=()=>{if(walk)s.xy=walk.position();save();};
     function points(){
       const m=s.map;
@@ -43444,20 +43717,15 @@ window.FarmSixWorld=(()=>{
         }
         if(has(i))return [];
         let type='memory',encounter,locked=false;
-        if(m<4){
+        if(m<=3){
           if(i===4||i===5)type='chest';
-          if(i>=6&&i<=8){
-            type=i===8?'boss':'enemy';encounter=(m-1)*3+i-6;
-            locked=i===8&&![0,1,2,3,6,7].every(has);
-          }
-          if(i===9){type='gate';locked=!has(8);}
-        }else if(m===4){
-          if(i>=4){
-            type='boss';encounter=i+5;
-            locked=i===4?![0,1,2].every(has):i===6?!has(4):!has(4)||!has(6);
-          }
-        }else{type='friend';locked=i===2&&!(has(0)&&has(1));}
-        if(onPath)locked=false;
+          if(i>=6&&i<=8){type=i===8?'boss':'enemy';encounter=(m-1)*3+i-6;}
+          if(i===9)type='gate';
+        }else if(m===4&&i>=4){
+          type='boss';encounter=i+5;
+        }else if(m===5){
+          type='friend';locked=i===2&&!(has(0)&&has(1));
+        }
         return [{name,type,i,locked,encounter}];
       });
       if(m===1){
@@ -43466,9 +43734,7 @@ window.FarmSixWorld=(()=>{
       }
       return pending;
     }
-    const status=()=>paths[s.map]?'Next   ·   '+(spot(goal())?.name||'Map'):s.map<4?(has(8)?'Step through the gate':
-      [0,1,2,3].filter(has).length+' / 4 memories    ·    '+[6,7].filter(has).length+' / 2 patrols'):
-      s.map===4?(has(4)?has(6)?'Enter the ring':'Face the black cloud':([0,1,2].filter(has).length+' / 3 seals   ·   Reach the stairs')):
+    const status=()=>paths[s.map]?'Next   ·   '+(spot(goal())?.name||'Map'):
       s.ended?'A good Wednesday':'Make a memory together';
     function header(){heading(place()[0],place()[1]+'  ·  Lv '+level());}
     function row(){
@@ -43609,11 +43875,10 @@ window.FarmSixWorld=(()=>{
       if(jam){jam.input('back');return true;}
       if(mode==='field'||mode==='guide'){
         checkpoint();menu('camp');
-        choose('Camp  ·  '+place()[0]+'   ·   '+FarmSixQuest.progress(s)+'%',s.wins.length+' / 12 battles'+encounters()+'    ·    '+s.items.length+' / 7 keepsakes    ·    '+s.falls+' defeats',[
+        choose('Camp  ·  '+place()[0]+'   ·   '+FarmSixQuest.progress(s)+'%',s.wins.length+' battles'+encounters()+'    ·    '+s.items.length+' / 7 keepsakes    ·    '+s.falls+' defeats',[
           ['Continue',field],['Party and gear',()=>bag(pauseMenu)],['How to play',help],['Save and leave',leave]]);
         return true;
       }
-      if(mode==='puzzle'){field();return true;}
       return false;
     }
     function pauseMenu(){mode='field';pause();}
@@ -43630,26 +43895,16 @@ window.FarmSixWorld=(()=>{
       choose(gear[item][0],gear[item][1]+'. '+(who?names[who]+' puts it on.':'Added to the bag.'),[
         ['Keep going',back],['Change gear',()=>bag(back,who||'jason')]]);
     }
-    function puzzle(i){
-      const id=memory(i);menu('puzzle');score.cue(memories[id]||themes[s.map]);
-      FarmSixPuzzles.start({id,root:controls,leave:field,done(){
-        menu('reward');
-        if(id===43)return treasure(i,field);
-        const old=level();mark(i);fx('find');header();
-        const messages={
-          20:'The mic picks up the squeak of a kick pedal.',21:'Both reels turn. The tape comes free of Luna’s shoe.',22:'Someone starts laughing just after the last chord.',23:'March 14. Two empty seats in the front row.',
-          30:'Two bowls of soup at the same table.',31:'Lights come on all the way across the bridge.',32:'A carbon copy. The original went out with the trash.',33:'Two spoons and a lunch tray. Jarrod counts her in.',
-          40:'The first pair of torches catches.',41:'Six months fall off the clock.',42:'The staircase returns to its proper length.'};
-        choose(tasks[id][2],messages[id]+(level()>old?'  Party level up!':''),[['Continue',field]]);
-      }});
-    }
     function playActivity(kind,title,start,done){
       menu(kind);heading(title,place()[0]);
       const resume=next=>{jam=null;menu('event');header();next();};
       jam=start({d,controls,button,fx,done:()=>resume(done),leave:()=>resume(field)});
     }
+    function complete(i){
+      cinema=null;setCaption();mark(i);field();
+    }
     function schoolDay(i){
-      const finish=()=>{cinema=null;mark(i);field();};
+      const finish=()=>complete(i);
       const note=kind=>{cinema={kind:'paper',state:kind,at:clock};};
       if(i===0)return say(scenes[10],()=>{
         note('blank');
@@ -43674,6 +43929,56 @@ window.FarmSixWorld=(()=>{
         say(scenes.changed.slice(0,3),()=>{cinema=null;score.cue('oak');say(scenes.changed.slice(3),finish);});
       });
     }
+    function concert(i){
+      const finish=()=>complete(i);
+      if(i===0){
+        score.cue('silence');
+        return playActivity('mixer','Sound booth',FarmSixMixer.start,()=>{
+          score.cue('tape');say(scenes.mixed,finish);
+        });
+      }
+      if(i===2){
+        menu('jam');heading('Spring concert','Jason & Jarrod');
+        jam=FarmSixJam.start({controls,button,score,fx,stage:true,done(riff){
+          jam=null;
+          if(riff)s.riff=riff;
+          finish();
+        }});
+        return;
+      }
+      if(i===1){
+        // Both reels bear the same handwriting. Listen in either order.
+        const heard=new Set();
+        function inspect(){
+          if(heard.size===2){cinema=null;return say(scenes.copies,finish);}
+          cinema={kind:'tapes',at:clock};
+          const tracks=[['copy','Play the red tape'],['master','Play the blue tape']];
+          choose('Wednesday','Rehearsal   ·   March 14, 2001',tracks.filter(([key])=>!heard.has(key)).map(([key,label])=>[label,()=>{
+            heard.add(key);fx('click');score.cue('silence');
+            cinema={kind:'tapes',at:clock,playing:key};
+            say(scenes[key],inspect);
+          }]));
+        }
+        return inspect();
+      }
+      finish();
+    }
+    function graduation(i){
+      if(i===3)return playActivity('photo','Last day of school',FarmSixPhoto.start,()=>{
+        fx('click');say(scenes.printed,()=>complete(i));
+      });
+      if(i===0)return choose('Lunch','Jarrod slides his tray over.',[
+        ['Make room for GPT',()=>say(['jarrod There’s Brian. Where’s he going with the camera?'],()=>complete(i))],
+        ['Offer GPT a sandwich',()=>say(['gpt I don’t eat.', 'jason It’s chicken.', '~450 gpt Yeah, I’ll take one.'],()=>complete(i))]]);
+      complete(i);
+    }
+    function hall(i){
+      if(i===0)return playActivity('distance','Social Distance',FarmSixDistance.start,()=>complete(i));
+      if(i===1)return choose('Incoming call','Jarrod   ·   Friday at 5:59 PM',[
+        ['Pick up',()=>say(scenes.pickup,()=>complete(i))]]);
+      if(i===3)return treasure(i,field);
+      complete(i);
+    }
     function trigger(i,guided=false){
       if(mode!=='field'||!spot(i))return;
       const p=spot(i),id=memory(i);menu('event');checkpoint();
@@ -43693,16 +43998,11 @@ window.FarmSixWorld=(()=>{
       if(p.type==='chest')return treasure(i,field);
       if(p.type==='enemy'||p.type==='boss')return challenge(i,p);
       if(p.type==='gate'){
-        const remaining=points().filter(q=>q.type==='chest').length;
-        const go=()=>{
-          if(id===29){
-            if(s.wins.includes(11))return nextYear();
-            return say(scenes[29],()=>storm(i));
-          }
-          say(scenes[id],()=>{mark(i);travel(s.map+1);});
-        };
-        return remaining?choose(p.name,'There '+(remaining===2?'are two unopened chests':'is one unopened chest')+' here. You can keep going without them.',[
-          ['Stay a little longer',guide],['Leave this year',go]]):go();
+        if(id===29){
+          if(s.wins.includes(11))return nextYear();
+          return say(scenes[29],()=>storm(i));
+        }
+        return say(scenes[id],()=>{mark(i);travel(s.map+1);});
       }
       if(p.type==='friend'){
         const lines=[...scenes[id]];
@@ -43712,13 +44012,14 @@ window.FarmSixWorld=(()=>{
           if(i===2){s.ended=true;save();credits();}
           else field();
         });
-        if(id===51)return say(scenes.sofa,()=>choose('The white sofa','Jarrod pulls up a stool.',[
+        if(id===51)return say(remember(scenes.sofa),()=>choose('The white sofa','Jarrod pulls up a stool.',[
           ['Play a few bars',()=>playSong(finish)],['Put the guitar down',finish],['Record the whole song',()=>tape(finish)]]));
         return finish();
       }
       if(memories[id])score.cue(memories[id]);
       if(s.map===1)return schoolDay(i);
-      say(scenes[id],()=>puzzle(i));
+      const proceed=s.map===2?concert:s.map===3?graduation:hall;
+      say(scenes[id],()=>proceed(i));
     }
     function challenge(i,p){
       const n=p.encounter,begin=()=>fight(i,n);
@@ -43792,7 +44093,7 @@ window.FarmSixWorld=(()=>{
             if(s.map===2)return nextYear();
             field();
           };
-          choose('YHWH joined the party','Plant Seed marks one foe. Harvest heals the party. A Double with YHWH harvests every mark.',[
+          choose('YHWH joined the party','Sunflower seeds added to Snacks. Plant Seed marks a foe. Harvest heals the party.',[
             ['Continue',onward],['Equip YHWH',()=>bag(onward,'yhwh')]]);
         });
       });
@@ -43813,7 +44114,7 @@ window.FarmSixWorld=(()=>{
             fx('warp');
             still('modernity',scenes.unmasked,()=>{
               still('girlfriend',scenes.partner,()=>{
-                still('modernity',scenes.final,()=>{
+                still('modernity',remember(scenes.final),()=>{
                   cinema=null;setCaption();s.revealed=true;save();begin();
                 });
               });
@@ -43832,8 +44133,12 @@ window.FarmSixWorld=(()=>{
         cinema=null;mode='boss';
         say(scenes.stretch,()=>{
           s.stretched=true;checkpoint();setCaption();
-          choose('December 2027','The hall grew another year. This time someone at the far end is walking toward you.',[
-            ['Meet him halfway',reveal],['Check the party',()=>bag(reveal)]]);
+          score.cue('silence');
+          const riff=s.riff||[52,55,59,57];
+          cinema={kind:'reply',at:clock,riff,note:0};
+          choose('Jarrod','“Here. You play the other part.”',[
+            ['Face the man in the hood',reveal],['Listen again',()=>{cinema.at=clock;cinema.note=0;}],
+            ['Check the party',()=>{cinema=null;bag(reveal);}]]);
         });
       }};
     }
@@ -43851,16 +44156,14 @@ window.FarmSixWorld=(()=>{
       const skirmish=i===null;
       const title=skirmish?FarmSixBattle.name(n):n===10?'Modernity':n===11?'YHWH':place()[2][i];
       const number=s.wins.length+1;
-      heading(title,skirmish?'Encounter  ·  Lv '+level():'Wait mode   ·   Lv '+level()+'   ·   '+number+' / 12');
-      let music=bosses[n]||'battle';
-      score.cue(music);
+      heading(title,skirmish?'Encounter  ·  Lv '+level():'Wait mode   ·   Lv '+level()+'   ·   Battle '+number);
+      score.cue(bosses[n]||'battle');
       const background=n===11?FarmSixStorm.arena:s.map<=3?walk.backdrop:(ctx,t)=>FarmSixPlaces.arena(ctx,s.map,t,12);
       battle=FarmSixBattle.start({canvas,controls,party:party(),encounter:n,background,skirmish,sunflower:s.wins.includes(11),
         extraBond:fullPage(),
         victory:n<10||skirmish?()=>score.cue('victory',true):null,
-        finalPhase(){music='last';score.cue(music);},
-        court:on=>score.cue(on?'trial':music),
-        clerk:text=>text?voice.readTranscript(text):voice.quiet(),finish:({win,fled})=>{
+        finalPhase(){score.cue('last');},
+        finish:({win,fled})=>{
         battle=null;menu('result');
         if(skirmish){
           if(win){
@@ -43908,7 +44211,7 @@ window.FarmSixWorld=(()=>{
           choose('Rewind the cartridge?','Your reunion stays in the world. Start the adventure again from the first phone call?',[
             ['Keep this ending',credits],['Rewind',()=>{
               Object.assign(s,{phase:'start',map:0,xy:null,done:[],items:[],wins:[],wear:{},falls:0,ended:false,
-                skirmishes:0,signatures:[],notes:{},lastFoe:null,cloudLine:0,tutorial:false,reply:null,stretched:false,revealed:false,seen:0});
+                skirmishes:0,signatures:[],notes:{},lastFoe:null,cloudLine:0,tutorial:false,reply:null,riff:null,stretched:false,revealed:false,seen:0});
               save();opening();
             }]]);
         }]]);
@@ -43918,6 +44221,13 @@ window.FarmSixWorld=(()=>{
       if(play)clock+=dt;
       if(jam)return jam.draw(d,clock,play);
       const film=cinema,age=film?clock-film.at:0;
+      if(film?.kind==='tapes'){
+        walk.draw(d,clock,dt,false,speaker,lights);
+        FarmSixPaper.tapes(d,age,film.playing);return;
+      }
+      if(film?.kind==='reply'&&play&&film.note<film.riff.length&&age>=film.note*.38){
+        fx('jam-tom',film.riff[film.note]);fx('jam-kit',film.note++);
+      }
       if(film?.kind==='paper'){
         walk.draw(d,clock,dt,false,speaker,lights);
         FarmSixPaper.draw(d,film.state,age,s.reply);
@@ -43977,11 +44287,8 @@ window.FarmSixWorld=(()=>{
         else hold(key);
         return true;
       }
-      if(mode==='puzzle'&&controls.querySelector('[data-dir="'+key+'"]')){
-        controls.querySelector('[data-dir="'+key+'"]').click();return true;
-      }
       if(key==='back'&&mode==='yearbook'){guide();return true;}
-      if(key==='back'&&['guide','camp','puzzle','bag'].includes(mode)){field();return true;}
+      if(key==='back'&&['guide','camp','bag'].includes(mode)){field();return true;}
       return false;
     }
     function up(key){
@@ -44015,7 +44322,7 @@ window.FarmSixQuest=(()=>{
     jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',
     yhwh:'YHWH',cloud:'The black cloud',cindy:'Mrs. Drobot',clock:'Wilmington',je:'JE',girlfriend:'Jarrod’s girlfriend',modernity:'Modernity',academia:'Academia',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
   // Count only required stops, excluding keepsakes and chance encounters.
-  const stops=[10,11,12,13,18,19,20,21,22,23,26,27,28,29,30,31,32,33,36,37,38,39,40,41,42,44,46,45,50,51,52];
+  const stops=[10,11,12,13,18,19,23,20,22,21,28,29,30,31,33,32,38,39,40,41,42,44,46,45,50,51,52];
   function progress(state){
     if(!state)return 0;
     if(state.ended)return 100;
@@ -44034,7 +44341,7 @@ window.FarmSixQuest=(()=>{
       '<div class="six-controls"></div>'+FarmSixMusic.html+'</section>',()=>{});
     const root=modal.querySelector('.six-game'),canvas=root.querySelector('.six-display canvas'),d=canvas.getContext('2d'),
       controls=root.querySelector('.six-controls'),playlist=root.querySelector('.six-playlist'),
-      score=FarmSixMusic.attach(root),voice=FarmSixVoice.attach(root),fx=FarmSixMusic.effect,roomCast=FarmSixRoomCast.create(),story=FarmSixStory.scenes;
+      score=FarmSixMusic.attach(root),fx=FarmSixMusic.effect,roomCast=FarmSixRoomCast.create(),story=FarmSixStory.scenes;
     FarmSixArt.useCast(roomCast);
     const saved=read(),fresh=()=>({phase:'start',map:0,done:[],wins:[],items:[],wear:{},falls:0});
     const rehearsal=typeof replay==='string';
@@ -44066,7 +44373,7 @@ window.FarmSixQuest=(()=>{
       document.removeEventListener('keyup',up,true);
       window.removeEventListener('blur',blur);
       window.removeEventListener('pagehide',close);
-      cancelAnimationFrame(frame);field?.close();voice.close();score.close();
+      cancelAnimationFrame(frame);field?.close();score.close();
     }
     function leave(){close();closeModal();}
     active={close};
@@ -44089,7 +44396,7 @@ window.FarmSixQuest=(()=>{
     }
     function up(e){field?.up(e.key);}
     function blur(){field?.halt();}
-    function music(){blur();voice.quiet();score.toggle();}
+    function music(){blur();score.toggle();}
     function exit(){if(!playlist.hidden)music();else if(!field?.pause())leave();}
     {
       const again=button(root.querySelector('.six-head'),'↺',()=>open('scenes'));
@@ -44279,7 +44586,7 @@ window.FarmSixQuest=(()=>{
     function launch(){
       s.phase='adventure';if(!s.map)s.map=1;save();
       call=false;costume=false;caption='';
-      field=FarmSixWorld.create({s,save,root,controls,canvas,d,button,blank,choose,say,score,voice,fx,leave,heading,
+      field=FarmSixWorld.create({s,save,root,controls,canvas,d,button,blank,choose,say,score,fx,leave,heading,
         setCaption(title=''){caption=title;},opening:intro});
       field.enter();
     }
@@ -44375,24 +44682,33 @@ window.FarmSixQuest=(()=>{
     }
     score.unlock();frame=requestAnimationFrame(tick);
     if(replay==='scenes'){
-      const choices=[['From the beginning',()=>open(true)],['Roland Grise',()=>open('school')],['The black cloud',()=>open('storm')],
-        ['Hoggard High',()=>open('high')],['Modernity',()=>open('final')],['Christmas break',()=>open('home')]];
+      const choices=[['From the beginning',()=>open(true)],['Roland Grise',()=>open('school')],['Spring concert',()=>open('concert')],
+        ['The black cloud',()=>open('storm')],
+        ['Hoggard High',()=>open('high')],['The long hall',()=>open('hall')],
+        ['Modernity',()=>open('final')],['Christmas break',()=>open('home')]];
       if(saved)choices.unshift(['Continue save',()=>open(false)]);
       choose('Replay a scene','Jump ahead to try a chapter without changing your save.',choices);
     }else if(rehearsal){
-      if(replay!=='school'){
+      if(replay==='concert'){
+        Object.assign(s,{map:2,seen:0,done:[10,11,12,13,14,15,16,17,18,19],wins:[0,1,2],
+          items:['bell','pin'],wear:{jarrod:'pin',mei:'bell'},tutorial:true});
+      }else if(replay!=='school'){
         Object.assign(s,{map:2,seen:2,done:[10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28],
           wins:[0,1,2,3,4,5],items:['bell','pin','pick','watch'],wear:{jason:'pick',jarrod:'pin',ramya:'watch',mei:'bell'},tutorial:true});
       }
-      if(['high','final','home'].includes(replay)){
+      if(['high','hall','final','home'].includes(replay)){
         s.wins.push(11);s.done.push(46,29);s.map=3;s.seen=0;
       }
+      if(['hall','final','home'].includes(replay)){
+        s.map=4;s.seen=0;
+        s.wins.push(6,7,8);
+        s.done.push(30,31,32,33,34,35,36,37,38,39);
+        s.items.push('ribbon','pick');
+        Object.assign(s.wear,{yhwh:'ribbon',gpt:'pick'});
+      }
       if(['final','home'].includes(replay)){
-        s.map=s.seen=4;
-        s.wins.push(6,7,8,9);
-        s.done.push(30,31,32,33,34,35,36,37,38,39,40,41,42,43,44);
-        s.items.push('ribbon','pick','ribbon');
-        Object.assign(s.wear,{yhwh:'ribbon',luna:'ribbon',gpt:'pick'});
+        s.seen=4;s.wins.push(9);s.done.push(40,41,42,43,44);
+        s.items.push('ribbon');s.wear.luna='ribbon';
       }
       if(replay==='home'){
         s.wins.push(10);s.done.push(45);s.reunion=true;s.map=5;s.seen=0;
