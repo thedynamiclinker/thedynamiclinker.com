@@ -74,7 +74,7 @@ window.FarmPeople=(()=>{
     'jeff-keller':{first:'Jeff',family:'Keller',born:19871226,home:{city:'wilmington',place:'Wilmington, NC'},from:'Wilmington, NC',
       work:['Digital creator'],study:{city:'greenville',school:'East Carolina University',start:2006,end:2010,estimated:true}},
     'janelle-keller':{first:'Janelle',family:'Keller',born:19850218,home:{city:'pasadena',place:'Pasadena, CA'},from:'Wilmington, NC',status:'Single',interests:['Piano']},
-    samia:{first:'Samia',family:'Wilkes',birthday:[7,8],relatives:['Rick','Scott'],home:{city:'woodstock',place:'Woodstock, VA'},from:'Woodstock, VA'},
+    samia:{first:'Samia',family:'Wilkes',spouse:'rob',birthday:[7,8],relatives:['Rick','Scott'],home:{city:'woodstock',place:'Woodstock, VA'},from:'Woodstock, VA'},
     eileen:{first:'Eileen',family:'Clegg',home:{city:'bodega',place:'Bodega Bay, CA'},from:'Monterey, CA',spouse:'jim',
       work:['Writer','Visual facilitator','Founder of Visual Insight','Institute for the Future'],site:'visualinsight.net',school:'Sonoma State University'},
     jim:{first:'James',called:'Jim',family:'Clegg',born:19330727,died:20240911,home:{city:'bodega',place:'Bodega Bay, CA'},
@@ -103,7 +103,7 @@ window.FarmPeople=(()=>{
       education:[['Parkwood High',1980],['UNC Chapel Hill',1984],['Northwest School of Animal Massage',2014]],
       study:{city:'chapel',school:'UNC Chapel Hill',start:1980,end:1984,major:'Marine biology'}},
     mark:{first:'Mark',family:'Tillotson',home:{city:'wilmington',place:'Wilmington, NC'},interests:['Piano','Guitar'],spouse:'susie',school:'Unidentified college',major:'Psychology and medicine'},
-    mullis:{first:'Jason',family:'Mullis',born:19801129,relatives:['Jeremy Mullis','Debbie Jackson Mullis'],from:'Wilmington, NC',home:{city:'wilmington',place:'Castle Hayne, NC'},
+    mullis:{first:'Jason',family:'Mullis',born:19801129,work:['Tilt · Manager'],pets:['Khan · Cat'],relatives:['Jeremy Mullis','Debbie Jackson Mullis'],from:'Wilmington, NC',home:{city:'wilmington',place:'Castle Hayne, NC'},
       study:{city:'wilmington',school:'Cape Fear Community College',start:1999,end:2001,estimated:true}},
     sarah:{first:'Sarah',family:'Kinlaw',from:'Wilmington, NC',relatives:['Hannah Kinlaw','Kathy Ann Kinlaw'],site:'kinlaw.co',instagram:'sarahkinlaw'},
     mandi:{first:'Mandi',family:'Gillespie',birthday:[6,15],estimatedYear:1988,home:{city:'wilmington',place:'Wilmington, NC'}},
@@ -116,7 +116,14 @@ window.FarmPeople=(()=>{
         start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},
     ramya:{first:'Ramya',family:'Kottapalli',born:20010522,home:texas,from:'Hyderabad, India',lived:['New York, NY','Hyderabad, India','Waterloo, ON','Seattle, WA'],work:['Aicadium · Remote from Seattle'],parents:['Satish','Roopa'],partners:['jason','mei'],
       study:{city:'waterloo',school:'University of Waterloo',major:'Computer science',
-        start:2019,end:2022,termMonth:5,termDay:22}}
+        start:2019,end:2022,termMonth:5,termDay:22}},
+    rob:{first:'Rob',family:'Wilkes',spouse:'samia'},
+    pearson:{first:'Jason',family:'Pearson',spouse:'Cello Zhang',relatives:['Joseph Vaughn Pearson'],
+      cohort:'Same school year as Jason Wilkes',education:[['Appalachian State University'],['UNC Chapel Hill']],
+      study:{city:'boone',school:'Appalachian State University',major:'Mathematics and physics',start:2005,end:2009,estimated:true}},
+    katharine:{first:'Katharine',family:'Cheshire',from:'Wilmington, NC',birthday:[1,10],possibleYears:[1989,1990],
+      status:'Single',gender:'Neutrois',languages:['American English'],work:['Novant Health Coastal Region'],
+      relatives:['Susan Poindexter McGee','Pat Skipper']}
   };
   // These are story dates. Unknown schools, spouses, jobs and cities stay
   // empty. Changing an estimated school year never edits somebody's birthday.
@@ -188,9 +195,9 @@ const styles={
  eyeShape:['Natural','Round','Almond','Narrow','Hooded','Upturned','Downturned','Deep-set','Bright','Wide almond','Smiling'],
  noseShape:['Natural','Small','Straight','Broad','Rounded','Defined'],
  brows:['Natural','Straight','Arched','Full','Soft','Angled','Tapered','Full arch'],
- hair:['Bald','Short sweep','Cropped','Side part','Spiky','Curly','Coils','Bob','Long straight','Long waves','Ponytail','Top bun','Braids','Locs','Pigtails','Undercut','Swept temples','Side tuck','Silver strands','Center part','Low ponytail','Loose sweep','Tied pigtails','Shaved','Loose part','Sleek ponytail','Swept back','Tousled temples'],
+ hair:['Bald','Short sweep','Cropped','Side part','Spiky','Curly','Coils','Bob','Long straight','Long waves','Ponytail','Top bun','Braids','Locs','Pigtails','Undercut','Swept temples','Side tuck','Silver strands','Center part','Low ponytail','Loose sweep','Tied pigtails','Shaved','Loose part','Sleek ponytail','Swept back','Tousled temples','Receding curls'],
  glasses:['None','Round','Rectangular','Square','Half-rim','Cat-eye','Sunglasses','Monocle','Two-tone','Readers','Fine wire','Round wire'],
- facial:['None','Stubble','Moustache','Goatee','Full beard','Sideburns','Heavy stubble','Short boxed','Neat trimmed','Medium beard','Chin beard','Van Dyke','Rounded beard','Salt and pepper','Tapered beard'],
+ facial:['None','Stubble','Moustache','Goatee','Full beard','Sideburns','Heavy stubble','Short boxed','Neat trimmed','Medium beard','Chin beard','Van Dyke','Rounded beard','Salt and pepper','Tapered beard','Sparse beard'],
  detail:['None','Freckles','Earrings','Rosy cheeks','Beauty mark','Silver hoops'],
  hat:['None','Straw hat','Baseball cap','Beanie','Beret','Wide brim','Bucket hat','Bandana','Flower crown','Ranch hat','Hood','Top hat','Sun visor','Flat cap','Ribbon bow','Wool cap','Garden bonnet','Embroidered cap','Santa hat'],
  shirt:['T-shirt','Collared shirt','Flannel','Sweater','Overalls','Jacket','Blouse','Hoodie','Striped shirt','Vest','Tunic','Cardigan','Floral tank','Strawberries','Zip fleece','Fitted sweater'],
@@ -402,7 +409,9 @@ const scalp=P(13,16,12,12,15,7,20,5,28,5,34,9,36,15,35,24,13,24);
 const tuckBack=P(12,13,14,9,20,5,29,6,36,12,38,18,37,26,39,33,41,37,40,41,37,39,35,42,27,39,19,39,13,43,9,41,7,37,10,30,10,20);
 const tuckFront=P(11,22,10,16,11,12,14,8,18,6,23,5,27,4,33,6,37,11,38,18,36,23,33,20,31,16,26,13,21,10,18,13,16,17,15,25,14,34,12,39,9,38,11,30);
 const pigtail=P(13,14,9,13,6,15,4,20,4,24,3,29,4,35,3,39,6,37,9,31,8,24,7,22,9,17,13,18);
+const napeCurls=P(15,12,12,15,11,19,10,23,11,26,9,29,10,32,9,34,12,37,14,36,17,38,20,33,18,26);
 const backHair={
+ 28:[napeCurls,napeCurls.map(([x,y])=>[48-x,y])],
  26:[P(12,15,17,9,33,9,37,18,37,25,39,28,37,28,36,31,30,32,18,31,13,28,10,26,12,25)],
  24:[P(13,12,18,8,31,7,37,15,39,22,36,28,37,32,31,35,23,36,12,33,10,28,9,20)],
  25:[P(13,22,21,25,15,36,10,40,6,44,7,39,5,40,8,32,11,29),P(14,16,34,16,37,21,35,28,32,31,25,29,14,32,11,27,11,19)],
@@ -794,6 +803,17 @@ function renderSprite(a,years,rear=false){
    }
    if(k===8){rect(20,33,7,1,trim.d)}if(k===12){rect(21,35,6,1,trim.l)}
   }
+  if(a.facial===15){
+   // Broken whiskers at the cheeks and above the lip, denser at the chin.
+   const shade=mix(s.m,h.m,.60);
+   flat(P(15,25,17,28,18,29,20,31,22,32,26,32,29,31,32,27,34,25,
+     33,29,32,32,28,35,25,36,21,35,17,32,15,29),shade);
+   flat(P(16,28,20,32,23,33,27,33,32,30,31,33,27,36,22,36,18,33),h.d);
+   rect(20,27,3,1,shade);rect(25,27,3,1,shade);rect(23,31,3,1,shade);
+   for(const [x,y] of [[15,27],[16,29],[18,29],[18,31],[17,32],[20,32],
+     [23,33],[25,32],[28,33],[30,30],[31,29],[32,30],[33,27],[22,27],[26,27]])pix(x,y,h.m);
+   for(const [x,y] of [[17,29],[20,31],[22,32],[24,34],[27,32],[30,32],[32,28],[19,28],[28,28]])pix(x,y,stubble);
+  }
   if(a.facial===14){
    // A close cut follows the jaw and leaves the mouth free for any expression.
    const edge=mix(s.m,h.m,.55),shade=mix(s.m,h.m,.78);
@@ -935,7 +955,30 @@ function renderSprite(a,years,rear=false){
   rect(14,15,20,2,s.m);rect(14,15,3,2,s.l);rect(32,15,2,2,shade);
   rect(18,9,4,1,s.h);rect(20,8,4,1,s.h);pix(19,10,s.h);rect(21,8,2,1,mix(s.h,'#fff6e3',.66));
  }
+ // A few fine hairs cross the crown. The darker curls turn behind the
+ // ears and continue down to the collar in both views.
+ function recedingCurls(){
+  shavedCrown();
+  const strand=mix(h.m,s.m,.22),gloss=mix(h.m,'#d7b397',.31);
+  for(const [x,y,w] of [[16,10,3],[18,9,3],[23,7,3],[25,8,3],[26,9,3],[30,11,2]])
+   rect(x,y,w,1,strand);
+  if(rear){
+   shape(P(12,17,15,12,21,16,27,16,34,12,37,20,36,25,38,29,35,34,32,33,
+     30,35,27,34,25,36,21,34,17,36,14,32,11,32,12,25),h,hairTone);
+   for(const x of [15,20,26,31]){
+    rect(x,20+x%3,1,5,gloss);rect(x-1,25+x%3,2,1,gloss);rect(x,30-x%3,1,3,h.d);
+   }
+  }
+  for(const flip of [false,true]){
+   const points=P(18,9,14,11,11,15,12,17,10,20,11,24,12,21,14,22,15,25,16,21,15,16);
+   shape(flip?points.map(([x,y])=>[48-x,y]):points,h,(_,y)=>y<18?h.m:h.d);
+   const x=flip?34:13;
+   rect(x,14,1,3,gloss);pix(x+1,18,gloss);
+   rect(x,28,1,3,gloss);rect(x-1,31,2,1,gloss);pix(x-1,33,gloss);
+  }
+ }
  if(a.hair===23)shavedCrown();
+ if(a.hair===28&&!rear)recedingCurls();
  // Eyewear is rendered after hair. Lens interiors are transparent except shades.
  const g=mix(a.glassesColor,'#393038',.25),gl=glass.l;
  function frames(style){
@@ -1001,6 +1044,7 @@ function renderSprite(a,years,rear=false){
   r.d.clearRect(0,0,W,H);
   shape(faces[faceKind],s,(x,y,p)=>x>30||y>29?p.d:x<20?p.l:p.m);
   if(a.hair===23)shavedCrown();
+  else if(a.hair===28)recedingCurls();
   else if(a.hair){
    const longHair=[8,9,13,17,18,19].includes(a.hair),tied=[10,11,12,14,20,22,25].includes(a.hair);
    const end=longHair?40:tied?28:a.hair===7?32:27;
@@ -5254,7 +5298,13 @@ window.FarmSprites = (() => {
       draw(x,y,rows.slice(0,split),flip);
       draw(x+(flip?-sway:sway),y+split,rows.slice(split),flip);
     }
-    if(pony||pair){
+    if(hair===28){
+      // Curl around each ear, with just the ends moving at the collar.
+      const nape=cut(['.020','0430','0320','0230','.021','0320','0430','.020','..0.']);
+      if(!side)draw(3,8,['0222222220','0322132210','0223211120','0322123210','0211202110','.000.0010.']);
+      drape(side?0:1,6,nape);
+      if(side)drape(3,6,nape);else drape(1,6,nape,true);
+    }else if(pony||pair){
       const high=hair===10||hair===14, y=high?4:hair===25?7:8;
       const band=hair===22?'yy':hair===25?'MS':hair===20?'z2':'22';
       const loose=hair===25?lowTail:tail;
@@ -5289,6 +5339,21 @@ window.FarmSprites = (() => {
     const h=a.hair;
     if(!h||h===23){
       if(h===23)draw(3,3,side?['d','s','d','d','s']:['d........d','s........s','d........d']);
+      return;
+    }
+    if(h===28){
+      // Bare skin at the center, just two dark wisps high on the forehead.
+      draw(6,1,['..3..','3..4.']);
+      if(rear){
+        draw(1,2,['..00......00..','.031......130.','.0421....1230.',
+          '03233221123220','04323232321210','03232222122110',
+          '.022322112320.','03221233222210','.012123211210.','.001120122100.']);
+      }else if(side){
+        draw(1,2,['..00...','.0342..','03232..','043210.','03211..',
+          '03211qsf','02311qfs','.03211d.','..0210..']);
+      }else{
+        for(const flip of [false,true])draw(1,2,['..00','.032','0431','032.','021.','.1.'],flip);
+      }
       return;
     }
     if(h===27){
@@ -5358,6 +5423,8 @@ window.FarmSprites = (() => {
         if([4,9,12].includes(beard))draw(side?8:5,12,['123321','.0110.']);
       }else if(beard===5)draw(side?5:3,8,side?['1','1']:['1........1','1........1']);
       else if(beard===1||beard===6)draw(side?9:5,11,beard===1?'dsdsd':'23232');
+      if(beard===15)draw(side?7:3,9,side?['3.....','2d..d2','d123d1','.0110.']:
+        ['3........3','d3.2dd2.3d','.2d3dd2d1.','..012210..']);
       if(beard===14)draw(side?11:6,10,side?'3w2':'3ww3');
       if([2,3,4,8,9,11,12,13].includes(beard))draw(side?12:6,10,side?'21':'2112');
       if(full&&a.expression===1)draw(side?11:5,10,side?['21w','1ww']:['211112','12ww21','.2332.']);
@@ -30924,6 +30991,10 @@ window.FarmCarolina=(()=>{
    only. In particular, these aren't Jeff from Boone or Jason the traveler. */
 'use strict';
 window.FarmHometown=(()=>{
+  // The student, the Tilt manager and the guest are the same Jason.
+  const mullis={faceShape:5,stature:'tall',hair:28,hairColor:'#392929',facial:15,
+    skin:'#efc2b1',eyes:'#59757c',brows:6,eyeShape:4,glasses:0,hat:0,shirt:15,shirtColor:'#713556',
+    pants:0,pantsColor:'#334577',shoes:1,shoeColor:'#ddd8c1'};
   const path=(x,y,u)=>({x,y,path:[{x,y},{x:u,y}]});
   function locals(id,t,local){
     if(!['newyork-street','food-riverwalk','cfcc'].includes(id))return [];
@@ -30941,10 +31012,7 @@ window.FarmHometown=(()=>{
       if(FarmPeople.student('sheila',date))add('sheila','Female','sheila',{
         hair:9,hairColor:'#e0b86a',skin:'#f2c2a0'
       },path(123,239,196));
-      if(FarmPeople.student('mullis',date))add('mullis','Male',5,{
-        faceShape:5,stature:'tall',hair:0,hairColor:'#5c3c30',skin:'#efbf9e',
-        shirt:15,shirtColor:'#713556',pants:0,pantsColor:'#334577',shoes:1,shoeColor:'#ddd8c1'
-      },path(225,161,294));
+      if(FarmPeople.student('mullis',date))add('mullis','Male',5,mullis,path(225,161,294));
       if(FarmPeople.student('brian',date))add('brian','Male',0,bryan(),path(146,239,208));
       if(FarmPeople.student('jarrod',date))add('jarrod','Male',2,FarmStudents.friends.jarrod,
         {x:111,y:237,face:'right',fixed:true});
@@ -30998,7 +31066,7 @@ window.FarmHometown=(()=>{
         ask('It’s the café.','Oh, good. I was going to have to get in this one, too.')]);
     }
   }
-  return {locals,meet};
+  return {locals,meet,mullis};
 })();
 
 ;
@@ -39102,7 +39170,31 @@ window.FarmSixGuests=(()=>{
       'Take the first four. I’ll come in when you leave off.',
       'Funny how easy it is once you know who’s listening.',
       'Who would know when to come in?','My favorite dance partner.',
-      'Stephen counts you in under his breath.','“Your turn.”']
+      'Stephen counts you in under his breath.','“Your turn.”'],
+    rob:['unknown','Outtake','Cue','Cut',
+      'Somebody taped over the whole show. We’ve got eight seconds of chairs scraping.',
+      'Let it run a second. There’s a voice behind the chairs.',
+      'It’s Samia. I’d know that laugh in a room full of people.',
+      'Leave the chairs in. Otherwise you’ll never hear what she’s laughing at.',
+      'There I go. Sat right down where mine used to be.',
+      'Whose laugh would you recognize anywhere?','The one that sets me off too.',
+      'Rob backs up the tape eight seconds.','“There. Hear it?”'],
+    pearson:['boone','Period','Tick','Tock',
+      'We’ve got two Jasons and one stopwatch. Wilkes, you swing the weight.',
+      'Meet me in Walker. My stopwatch only reads whole seconds. How do we time one swing?',
+      'Don’t time one. Time ten. Now we need a recording of the pendulum.',
+      'Play those clicks under the ducks. There’s one who comes in right on the beat.',
+      'I did the math twice. I think that duck knows more physics than I do.',
+      'What did you figure out with a friend?','How to measure a swing with a lousy clock.',
+      'Pearson turns the tape over. Somebody has drawn a duck on the label.','“He gets a writing credit.”'],
+    katharine:['unknown','Hold','Ring','Click',
+      'The phone in the hall is ringing. Every time I pick it up, the music stops.',
+      'It’s coming through the receiver. Put the microphone right up against it.',
+      'Hear that? Somebody on the other end is humming along to the hold music.',
+      'I’ll hum the high part. Leave the line open for them.',
+      'We got to the end of the song and neither of us wanted to hang up.',
+      'Who could you sit in silence with?','Someone who lets me finish a thought.',
+      'Katharine listens to the last few seconds.','“You can hear us both smiling.”']
   };
   const ids=Object.keys(voices),names={},prompts={},roles={},pairs={},moves={},special={};
   const styles={
@@ -39112,16 +39204,18 @@ window.FarmSixGuests=(()=>{
     eileen:[0,7,'#dbb477','#c6cbd2',9],'janelle-keller':[0,9,'#794935','#4774a2',2],
     samia:[0,5,'#903c29','#edd6b8',1],'cynthia-clegg':[0,9,'#853619','#473848'],
     abbey:[0,8,'#aa7145','#5e6349',0],chris:[1,5,'#e2b06a','#637361',1],
-    mullis:[1,20,'#5c3c30','#713556'],sarah:[0,19,'#dbad73','#282536'],
-    beth:[0,10,'#7e4b30','#c96c33'],jerry:[1,1,'#5f483b','#416358',0,3],stephen:[1,3,'#503931','#483657']
+    mullis:[1,28,'#392929','#713556',0,15],sarah:[0,19,'#dbad73','#282536'],
+    beth:[0,10,'#7e4b30','#c96c33'],jerry:[1,1,'#5f483b','#416358',0,3],stephen:[1,3,'#503931','#483657'],
+    rob:[1,3,'#a46b49','#2c3d61',1,3],pearson:[1,3,'#49302c','#292530',1],
+    katharine:[0,19,'#bd9368','#e7dfd0']
   };
   const labels=['Jump Cut','Arts','Detour','Recess','Home Call','Focus','Outline','Four Paws',
-    'Homeward','Revision','Stick It','Switchback','Free Play','Overtone','Gather','Dovetail','Count In'];
-  const effects=['jing','mandi','brian','mark','mark','kite','susie','brian','mark','jing','kite','brian','brian','susie','mark','kite','jing'];
+    'Homeward','Revision','Stick It','Switchback','Free Play','Overtone','Gather','Dovetail','Count In','Rewind','Pendulum','Hold Music'];
+  const effects=['jing','mandi','brian','mark','mark','kite','susie','brian','mark','jing','kite','brian','brian','susie','mark','kite','jing','mandi','kite','mark'];
   const tips={jing:'Hit + delay',mandi:'Hit + shield',brian:'All + shield',mark:'Heal all',kite:'Heavy hit',susie:'Delay all'};
   for(const [i,id] of ids.entries()){
     const p=FarmPeople.profile(id),v=voices[id];
-    names[id]=id==='cynthia-clegg'?p.first:p.called||p.first;prompts[id]=[names[id],v[9]];
+    names[id]=id==='pearson'?'Jason P.':id==='cynthia-clegg'?p.first:p.called||p.first;prompts[id]=[names[id],v[9]];
     moves[id]=effects[i];special[id]=tips[moves[id]];
     roles[id]=[names[id],70+i%5*2,16+i%3,88+i%6*3,['#eebd75','#9acbff','#8eeac9','#efb8ed'][i%4],labels[i]];
     pairs[id]=[v[1]+' duet',moves[id]==='mark'?'Heal all + revive':moves[id]==='susie'?'Hit everyone':special[id]];
@@ -39134,11 +39228,12 @@ window.FarmSixGuests=(()=>{
     const later=modern?({
       scott:{hairColor:'#c9cbcd',facial:7,hat:2,hatColor:'#243251'},
       sheila:{hat:2,hatColor:'#faf5ea'},jim:{hair:16,hairColor:'#e8e7dc'},
-      helen:{hairColor:'#dedad3'},abbey:{glasses:6},mullis:{hair:0},chris:{hair:5},
+      helen:{hairColor:'#dedad3'},abbey:{shirtColor:'#f6f6fc'},chris:{hair:5},
       mandi:{detail:2},'jeff-keller':{hat:2,hatColor:'#473651'}
     })[id]:null;
     return {sex,age,appearance:{...AvatarMaker.preset(male?2:5,sex),hat:0,skin:'#f2c3a5',eyes:'#59757c',
-      shirt:male?1:11,pantsColor:'#434961',hair,hairColor,shirtColor,glasses,facial,...later,visualAge:age}};
+      shirt:male?1:11,pantsColor:'#434961',hair,hairColor,shirtColor,glasses,facial,...later,
+      ...(id==='mullis'?FarmHometown.mullis:null),visualAge:age}};
   }
   function add(campuses,routes,food,moments,examples){
     const extra=[
@@ -39165,8 +39260,8 @@ window.FarmSixGuests=(()=>{
       terms.push({campus,ask:short?[ask,found,answer].map(words).join('\n'):words(answer),
         orders:[...(short?[[2,'guard',20]]:[]),[short?3:(i%2?3:2),'mix',(i+2)%14+1],[i%2?4:5,'sample',a,b,bars[(5*i+1)%8]]],
         reply:words(reply)});
-      routes[id]={name,start:study?.start||(id==='abbey'?2003:null),short:id==='mullis'?'Jason · Tilt':name,
-        major:'Take '+(i+1)+' · '+track,track,arrival,terms,story:true};
+      routes[id]={name,start:study?.start||(id==='abbey'?2003:null),short:id==='mullis'?'Jason · Tilt':id==='pearson'?'Jason Pearson':name,
+        major:study?.major||'Take '+(i+1)+' · '+track,track,arrival,terms,story:true};
       moments[id]=[2,school.stops[1],setting,after];examples[id]=example;
     }
   }
@@ -54463,7 +54558,7 @@ window.FarmSixFinal=(()=>{
       // With enough vertical space, the rest of the cast watches from
       // the platform. Keep everyone at the same scale as the front row.
       if(pad>=126){
-        const back=team.filter(id=>!players.includes(id)),rows=Math.ceil(back.length/11);
+        const back=team.filter(id=>!players.includes(id)),rows=Math.ceil(back.length/12);
         const columns=Math.ceil(back.length/rows),gap=min(53,Math.floor((pad-56)/max(1,rows-1)));
         for(const [i,id] of back.entries()){
           const row=floor(i/columns),count=min(columns,back.length-row*columns);
@@ -54954,9 +55049,9 @@ window.FarmSixNameless=(()=>{
         r(112,5,128,91,bronze);r(115,8,122,85,white);
         if(photo?.width) d.drawImage(photo,120,12,112,74);
         else{r(120,12,112,74,dusk);drawHero(d,'luna',176,65,t,{pose:'win'});}
-        // Keep all 36 faces in the frame, even in the 216px landscape
+        // Keep all the faces in the frame, even in the 216px landscape
         // view. Extra space on a phone lets the back row spread out.
-        const columns=pad>=64?10:12,rows=Math.ceil(party.length/columns);
+        const columns=pad>=64?10:Math.min(13,Math.max(12,Math.ceil(party.length/3))),rows=Math.ceil(party.length/columns);
         const spacing=Math.min(49,floor((75+pad)/Math.max(1,rows-1)));
         const step=Math.floor(336/columns);
         party.forEach((id,i)=>{
@@ -154672,10 +154767,7 @@ window.FarmTiltStaff=(()=>{
   function locals(s,t,local){
     if(!s.staff)return [];
     const worker={mall:true,tilt:true,tiltStaff:true};
-    const list=[{...local('tilt-mullis','Jason',FarmPeople.age('mullis',t),'Male',5,{
-      faceShape:5,stature:'tall',hair:0,hairColor:'#5c3c30',skin:'#efbf9e',facial:0,hat:0,
-      shirt:15,shirtColor:'#713556',pants:0,pantsColor:'#334577',shoes:1,shoeColor:'#ddd8c1'
-    }),...worker,shiftRole:'mullis'}];
+    const list=[{...local('tilt-mullis','Jason',FarmPeople.age('mullis',t),'Male',5,FarmHometown.mullis),...worker,shiftRole:'mullis'}];
     if(s.cleaning)list.push({...local('school-jason','Jason',s.age,'Male','jason',{
       hair:3,facial:0,glasses:0,shirtColor:'#38678b',shoes:1
     }),...worker,shiftRole:'wilkes',historyId:'jason'});
@@ -154806,21 +154898,29 @@ window.FarmTiltStaff=(()=>{
     }
     const side=a.face==='left'?-1:1;
     if(a.person.shiftRole==='mullis'){
-      FarmTiltArt.uniform({r,box},x,y-17,a.face==='up');
-      // Leave the crown clear. A few narrow strands at either temple
-      // swing behind his shoulders all the way down to the apron ties.
-      const swing=a.walking?Math.round(Math.sin(a.stride*.5)*2):0;
-      for(const sign of [-1,1]){
-        if((a.face==='left'||a.face==='right')&&sign===side)continue;
-        const u=x+sign*6;
-        line(u-sign*2,y-28,u,y-24,'#5f352a',2);
-        line(u,y-25,u+sign,y-16,'#392031',2);
-        for(let i=0;i<3;i++){
-          const v=u+sign*(i-1);
-          line(v,y-21,v+sign*2+swing,y-9-i%2*3,i===1?'#a1693c':'#4a2a2d');
+      // Keep the logo on his chest as he turns, below the curls of
+      // the walking sheet. Leave room by the coin pouch for his arms.
+      const navy='#21316b',blue='#3156b7',arm=a.person.appearance.skin;
+      const swing=a.walking?Math.round(Math.sin((a.stride||0)*.5)*2):0;
+      if(a.face==='left'||a.face==='right'){
+        r(x-3,y-18,7,2,navy);
+        box(x-4,y-17,9,10,navy,ink,blue);
+        const palm=x-side*swing;
+        box(x+side*3-2,y-11,5,5,'#3e2551',ink,'#de385d');
+        r(x+side*3,y-9,1,1,'#ffd85b');
+        line(x-1,y-16,palm-1,y-12,ink,4);
+        line(x,y-15,palm,y-12,blue,2);
+        box(palm-1,y-10,4,4,arm);
+      }else{
+        const back=a.face==='up';
+        if(!back)r(x-4,y-18,9,1,navy);
+        FarmTiltArt.uniform({r,box},x,y-17,back);
+        for(const sign of [-1,1]){
+          const u=x+sign*6-2,h=back?0:sign*swing;
+          box(u,y-12,4,4+h,navy,ink,blue);
+          box(u,y-10+h,4,4,arm);
         }
       }
-      if(a.face==='up')for(let i=-4;i<=4;i+=2)line(x+i,y-21,x+i+swing,y-11+i%3,'#52302a');
     }
     if(a.broom){
       const sweep=a.person.task==='sweep',dx=sweep?Math.round(6*Math.sin(clock*6)):0;
@@ -180468,7 +180568,8 @@ window.FarmCampusNorth=(()=>{
     if(!route)return [];
     const list=Object.entries(route).map(([key,[name,...stops]])=>{
       const [,room,x,y]=stops.filter(stop=>stop[0]<=t.minutes).at(-1);
-      return {name,key,room,x,y};
+      const pearson=key==='friend'&&!!FarmPeople.student('pearson',t);
+      return {name,key,room,x,y,pearson};
     });
     // Keep the physics lab partner and the visitor’s own college years
     // separate. The Wilkes route begins when the shift at Tilt ends.
@@ -180484,7 +180585,7 @@ window.FarmCampusNorth=(()=>{
     return list;
   }
   function current(id,t){return visitors(id,t).filter(v=>v.room===id);}
-  function classmate({key,name,room},t,local){
+  function classmate({key,name,room,pearson},t,local){
     let person;
     if(key==='kira'){
       const {id,age,sex,appearance}=FarmBinderyCast.actor('kira',{atAge:3});
@@ -180494,6 +180595,12 @@ window.FarmCampusNorth=(()=>{
         {hair:3,facial:0,hat:0,glasses:0,shirtColor:'#38678b'});
       person.historyId='jason';
       person.student='jason';
+    }else if(pearson){
+      // The original lab partner keeps his timetable, bench and journal entry.
+      const {appearance,sex}=FarmSixGuests.look('pearson');
+      const age=FarmPeople.age('pearson',t)??FarmSchoolDays.jasonAge(t);
+      person=local('boone-friend',name,age,sex,2,{...appearance,visualAge:age});
+      person.historyId=person.cardKey=person.student='pearson';
     }else if(key==='student'){
       person=local('student-jason',name,22,'Male','jason',{hair:3,facial:0,shirtColor:'#38678b'});
     }else{
@@ -180515,7 +180622,7 @@ window.FarmCampusNorth=(()=>{
       if(v.room!==id)FarmLife.open(v.room);else closeModal();
       FarmGame.walkTo({kind:'person',id:person.id});
     };
-    const rows=pairs.map(v=>[v.key==='friend'?'The other Jason':v.name,go(v),v.key,labels[v.room]]);
+    const rows=pairs.map(v=>[v.pearson?'Jason Pearson':v.key==='friend'?'The other Jason':v.name,go(v),v.key,labels[v.room]]);
     scene((app?'Rivers Street':'North Campus')+' · '+(app?booneYear(t):t.year),
       app?'Someone’s pencilled in where to find everybody beside each name.':
       'A map folded to the width of a bookmark. Kira’s marked her route in green. Jason’s left a coffee ring on the Quad.',[...rows,away]);
@@ -180550,6 +180657,7 @@ window.FarmCampusNorth=(()=>{
         'Frame the two ducks',()=>pond(t),'Walk round the pond',
         'Halfway round, you reach for her hand at exactly the same moment she reaches for yours. You bump elbows. Neither of you says anything.'],
       friend:[done?'“You’re in charge of the books. I’ll take the end that doesn’t weigh anything.”':
+        FarmLife.role!=='jason'?'“Have you seen Jason? I got his lab sheet again. Here, help me with this while I wait for him.”':
         '“Jason?” You both turn. He grins. “I got your lab sheet again. I think we need to start signing these with little pictures.”',
         'Share the physics bench',()=>lever(t),'Sign your name',
         'He draws a big square beside his name. You draw a little circle next to yours. The lab sheet now appears to be signed by two planets.'],
@@ -180564,7 +180672,14 @@ window.FarmCampusNorth=(()=>{
         '“The little maths library’s up on five. For Cameron just head east through the pedway. Leave your coat here if you like.”']
     }[key];
     const [line,action,play,ask,answer]=entry;
-    say(line,[[action,play,'play'],[ask,()=>say(answer,[[action,play,'play']]),'ask']]);
+    const start=[action,play,'play'];
+    if(p.historyId==='pearson'){
+      const math=()=>say('“In math we called it a weighted average. I got to physics and they handed me three textbooks and a ruler. Same problem.”',[
+        start,!FarmLife.visiting&&['Exchange cards',()=>FarmCards.exchange(p,p.room,t),'cards']]);
+      const question=['What’s on the lab sheet?',math,'math'];
+      return say(line,[start,FarmLife.role==='jason'?[ask,()=>say(answer,[start,question]),'ask']:question]);
+    }
+    say(line,[start,[ask,()=>say(answer,[start]),'ask']]);
   }
   function game(title,caption,words,rows){
     return show(title,'<p>'+canvas(164,66,caption)+'</p>'+text(words),[...rows,away]);
@@ -204636,7 +204751,7 @@ window.FarmSpaceAtlas=(()=>{
     ['alumni-sonoma','Sonoma State University','Rohnert Park · California','','eileen']
   ];
   const codes={roland:'roland-grise',waterloo:'waterloo-campus',elac:'losangeles-elac',ucsb:'santabarbara',chapel:'chapel-campus',ecu:'greenville-campus'};
-  const campus={jason:'boone',mei:'losangeles-elac',ramya:'waterloo-campus',judy:'chapel-campus',susie:'chapel-campus',
+  const campus={jason:'boone',pearson:'boone',mei:'losangeles-elac',ramya:'waterloo-campus',judy:'chapel-campus',susie:'chapel-campus',
     jarrod:'cfcc',brian:'cfcc',mullis:'cfcc',sheila:'cfcc','jeff-keller':'greenville-campus',
     ...Object.fromEntries(schools.filter(s=>s[4]).map(s=>[s[4],s[0]]))};
   const landmarks=[
@@ -208190,6 +208305,320 @@ window.FarmSunrise=(()=>{
 })();
 
 ;
+/* farm-album-portraits.js */
+/* Hand-painted 48 px album prints. The two dinner portraits share a lamp
+   at the adjoining edges of the original photograph. No photos are stored. */
+'use strict';
+window.FarmAlbumPortraits=(()=>{
+  const prints={
+    'abbey':{colors:{
+      k:'#2e1f2b',o:'#6d3841',j:'#aa4a52',b:'#e17c74',w:'#fffbef','.':'#31232a',
+      '-':'#201c26','=':'#402d2d',P:'#ad6554',S:'#dc9171',m:'#efac8a',s:'#fcc4a2',
+      a:'#ffd5b6',g:'#fff0d2',c:'#f39782',h:'#46272a',d:'#68362d',t:'#915038',
+      u:'#b8794b',v:'#da9a5f',z:'#ffd799',n:'#659591',i:'#334957',q:'#b4c6d8',
+      r:'#dee9ec',f:'#f8faf6'
+    },rows:[
+      '---------------------...............============',
+      '---------------------...............============',
+      '---------------------......kkkk.....============',
+      '---------------------..kkddtttdkk...============',
+      '--------------------kddtttuuuuhttdk.============',
+      '------------------kdttuuuuuuutthdtdk============',
+      '-----------------kdttuuuuuuttddhddtd============',
+      '----------------kdttzzuuutttddddhdtdk===========',
+      '--------------kddttuvuutttddtddddddudk==========',
+      '-------------kddtuvvuuuttdttddddmddudd==========',
+      '-------------ddtuvvuuuttttddddsssddduvk=========',
+      '------------kdtuvvuuuuttddddsssssmdduvd=========',
+      '------------dtuuvvuuutttdddsaaaaaaddduvk========',
+      '------------dtuvvuuutttddddaaaaaaamdduvk========',
+      '-----------dtuuvuuutttddddaaaaaaaasdddvk========',
+      '-----------dtuvuuuutttdddaaaaaaaaasmddud========',
+      '----------ddtuvuuutttdddaaaaaaaaaaamdddd========',
+      '----------dduvuuutttddaaaaaaaaaaaaamddtdk=======',
+      '----------dtuuhutttddaasaaaaaaaaaaamddtdk=======',
+      '----------duuhhttttdhhhaaaaaaaaaaaamddtdk=======',
+      '----------duhhhtttdhaashaaaaaahhhdsmddtdk=======',
+      '----------dhtdhttdssssssssaaadasshhmddtdk=======',
+      '---------dtttddhdkkkkksssssasasssssmmdddk=======',
+      '---------dtttddhkwnwkkwssssssskkkkksmdddk=======',
+      '--------khtuthudswnkkiwsssssskwnwkkwmdddk=======',
+      '--------htuuthudswniiwsssssssswikkwsmtdk========',
+      '-------httvuthduhsSSSsssgasSsswniwssttdk========',
+      '-------htvuuthdudcccccccgssmsssSSssstthk========',
+      '------htuvuthhdudhacaaaaSPSssccccccttuthk=======',
+      '------htvuuthdvddSoosaaaaasssssscsstttuhk=======',
+      '------huuuthhvudhhojojjjjjjjjoosssttttuhhk======',
+      '-----htuuuthdvddhsajwwwwwwwwjjsssstttttuhk======',
+      '-----htuutthvudhhsssjwwwwwwjssssstttvttuthk=====',
+      '------htuthduddhhmsssjjjjjjsssssmPttvhttttk=====',
+      '-----khtvthdtdhhhPmssaaabbbassmmPhttvhhttthk====',
+      '-----kkhvtthdthhhhPmmsssassssmmPkktvhhhhthk=====',
+      '-----kkhtvthdtdhhhsPPmsssssmmPmPfftvtkhhhhk=====',
+      '-----kkktvtthdthhksssPmmmmmmPmmPfttttffqkk======',
+      '-----kkkttvthdthhrsmssPPPPPPmPqffttttfffffqk====',
+      '-----kkkhtuthqdthrssmmmmmmmPqqffftutffffffffq===',
+      '-----kkkhtutqqudhfssssssmmqqffftuutffffffffffq==',
+      '------kkhtuhqrudffqqrrrrrffffftuttfffffffffffff=',
+      '------kkhzthqrdhffffffffffffttttffffffffffrfffff',
+      '------kqztthrrdffffffffffffttfffffffffffffrrfffr',
+      '------khzthqrrhrffffffffffffffffffffffffffrrrffr',
+      '-----khzhhqrrrrrffffffffffffffffffffffffffrrrfrr',
+      '-----hhhhqqrrrrrfffffffffffffffffffffffffrrrrrrr',
+      '----kkqqqqrrrrrrfffffffffffffffffffffffffrrrrrrr'
+    ]},
+    'samia':{colors:{
+      '1':'#7d4133','2':'#ab5b36','3':'#e58438','4':'#ffbd51','5':'#ffe786','6':'#fff8bf',
+      k:'#2e1f2b',o:'#6d3841',j:'#aa4a52',b:'#e17c74',w:'#fffbef',P:'#9c5547',
+      S:'#bd7855',m:'#dfa077',s:'#efba8e',a:'#ffd3a3',g:'#ffe6b5',c:'#eb8965',
+      h:'#391e26',d:'#52272a',t:'#72352f',u:'#94503a',v:'#bb7347',n:'#724138',
+      i:'#402635',q:'#bda898',r:'#ece0cc',f:'#fff9ea',l:'#8a5141',x:'#d39761',
+      z:'#f7d994','.':'#593337','-':'#3f2730','=':'#2a1d29'
+    },rows:[
+      '------------------------------------------------',
+      '---1--------------------------------------------',
+      '11111111-------kkkkk--kkkk----------------------',
+      '1111111111.....dddtdkddtddddkd..................',
+      '11111111111...ktttttttttttdddddddk..............',
+      '111211111111.kdttuuuuttddttdddddddkk............',
+      '2222222211kddkttuutttttduttdtddddddddk..........',
+      '222322222kdtttttttddddutttdtuutvvdtdddk.........',
+      '333333322dttttttttttuttttuuttdtttttttddk........',
+      '33333333kdttddttttuttdtttttttddtttuuttdk........',
+      '3333333ktttduuttddtudttttttttddtuuttttddd.......',
+      '333333ktttduutddttttdtdddtdddddtttttttdddd......',
+      '334443dtttttdddttttutttdddddddhdtttttdddddk.....',
+      '34555kdttdtuuuttvuttdddddddhsshhddttttddddk.....',
+      '35566kddttutttuutddduddddhasssssddttuutdddk.....',
+      '45666kttduttttttttuudhhhhaaaaaassstttttdddk.....',
+      '55666kttudddtttttuddhhhhaaaaddddasttttttddk.....',
+      '45555ktttttdddttdddhaaaaaaataaaadsdttttuudd.....',
+      '3334kddttttddtddddddaaaaaaSaaaaaadddtdtttddk....',
+      '3-24kdtddtddddhthhsddaaaaaaxxxxxxxzdddtttddk....',
+      '3-33kdtdddddddssassssdsssslaaaasssslhddtdddk....',
+      '33-4kdttttdddhxxxxxxxzsssxlshhhhhsslmhhdddkk----',
+      '33-2kkddtddddxaaaasssllssslwwnwkkwlxlhhdddkk----',
+      '22-2-kkdddddlsshhhhhsllszllwwnkkwwsxsmhPddk-----',
+      '22---kkkhdhllswwnwkkwllxlsxsmnisssaxsmPPPdk-----',
+      '111211kkkkkklswwnkkwwxxsgssxaaassslasmPmPkk-----',
+      '111111kkdkddxssmnisssxxsgsSsxxxxxlsaamPmPk======',
+      '1111111kkdddPxaaasasslsggsmsaaaaacaaamPmP=======',
+      '1111111kkkkdPsxxxxxxlsaSPSssaacccccccmPzP=======',
+      '===1====kkkkPmsaacaaaaaasssssaaaacaammPz========',
+      '...........kPmccsssccasassssooosasssmP..........',
+      '------------PmsssooosjjjjjwwjossssssmP----------',
+      '-------------PmsssjjwwwwwwwjossssssmmP----------',
+      '=============PmsssssjwwwwwjssssssssmP===========',
+      '==============mmssssojjjjjssssssssmmP===========',
+      '==============PmssssssbbbsassssssmmPk===========',
+      '===============PPmmsssssaaaaaasmmPPqqkkk========',
+      '================PPmmssssssasssmmPPfqqqqkkk======',
+      '=============kkqqrPPmmsssssmmmPPfffqqqrrqqkk====',
+      '===========kkqrrrrrPPPmmmmmPPPPffffqqrrrrrrqk===',
+      '=========kkrrrrffffPPmmPPPPPffffffqqqfffffffrkk=',
+      '=======kqrrrrffffffPPmmmmmqfffffffqqffffffffffqk',
+      '=====kqrrrffffqfffPPPmmmmqfffffffqqfffffffffffff',
+      '===kqqrrfffffqqfffPPPmmmmqffffffqqqfffffffffffff',
+      '==kqqqrfffffqqffffPPmmmmqfffffffqqffffffffffffff',
+      '==kqqrffffffqfffffPPmmmmqffffffqqfffffffffffffff',
+      '=kqqrrfffffqfffffPPPmxxxqffffffqqfffffffffffffff',
+      '=kqqrfffffqqfffffPPmmmzzfffffffqffffffffffffffff'
+    ]},
+    'rob':{colors:{
+      '1':'#7d4133','2':'#ab5b36','3':'#e58438','4':'#ffbd51','5':'#ffe786','6':'#fff8bf',
+      k:'#2e1f2b',o:'#6d3841',j:'#aa4a52',b:'#e17c74',w:'#fffbef',P:'#ad584c',
+      S:'#d47a62',m:'#ed9a7d',s:'#f4ab97',a:'#fac1ad',g:'#ffe2c6',c:'#ee8980',
+      h:'#633731',d:'#8b4e37',t:'#af6948',u:'#d58a56',v:'#eeb273',n:'#7f9ead',
+      i:'#355069',q:'#577597',r:'#87aed4',f:'#bad9ec',l:'#734445',z:'#ffd49e',
+      A:'#1a2037',B:'#29344e',C:'#465578',D:'#771c36',E:'#aa3550',F:'#da8a7f',
+      '.':'#593337','-':'#3f2730','=':'#2a1d29'
+    },rows:[
+      '------------------------------------------------',
+      '------------------------------------------1-----',
+      '--------------------------------------111111111-',
+      '.....................ddddddddd......111111111111',
+      '..................ddtzzzzuutttddd..1111111111111',
+      '.................dvvvvuvvuuuuuutddd1111111211111',
+      '...............dvvuuuuuuuvvvuuuuttdd112222222221',
+      '..............duuuuuuuuuuuutttuuuutdd22222322222',
+      '.............duuutddttuuuuuuuttttuutd22333333322',
+      '...........dtuutdssssdddttuuuttttttttd3333333332',
+      '..........dtttdmsssssassssduuudttttvtd3333333333',
+      '..........ttuddmsaaaagaaaasdtutddttvtd3333333333',
+      '.........dttudmsagggggggggastttsddtvttd334443333',
+      '.........dtuddmaaaaaagaaaaaadtdsssdtttd345554333',
+      '........ddtudmsaaaaaaaaaaaaaddssssmtttd355665333',
+      '........dtuddssaaaaaaaaaaaaaddssssstttd456665433',
+      '........dttdmsssaaaaaaaaaaasdssssssdttd556665543',
+      '........dtddttddddsaaaaaaattddddsssdtdd455555443',
+      '........dddddssssstdsassssdssssstdsdddd333433333',
+      '........ddddlllllllzzgssssggllllllsddd33-242-333',
+      '.......hdddlaaassssslsssslaaasssssldddhh-333-333',
+      '-------hlllsashhhhhssllllsashhhhhsmlllmh3-4-3332',
+      '------hmddlmswwnwkiwwlsslsswwnwkiwwlPhmmh-2-3322',
+      '------hmShlmsswnkiwsslaslssswnkiwsmlPhmmh-2-2222',
+      '------hmShlmsmsmSmmmslaslssmsmSmmmmlPhmmh---2221',
+      '------hmShPlsssscssslsasSlsssscmmmlmPhmmh1211111',
+      '======hmmhPmllllllllsmgsSsllllllllmmPhmmh1111111',
+      '=======hshPcmmmmmmccPSmSPsccmmmmmmcmPhmh11111111',
+      '=======hhmhmcccccctttsPtttscccccccmmPmhh1111111=',
+      '=========hhmssssttuvuttuvuttsscsssmPhh====1=====',
+      '..........hPssstuvuuuuuuuuuttsssssmPh...........',
+      '----------hPmssvuoojwwwwjoouussssmPPh-----------',
+      '-----------hPmssmsjwwwwwwjsmssssmmPh------------',
+      '==========kkhmmssssjoooojsssssmmmPhkk===========',
+      '========kkAAhPmmssssbbbbsssssmmmPPhAAkkkk=======',
+      '======kkAABBChPmmmssaaassssmmmmPPhCCCAAAkkkk====',
+      '====kkAABBCCCqhPPmmmmmsmmmmmmmPPhqCCCCCAAAAkkk==',
+      '==kkABBBCCCCqqfhhPPmmmmmmmmmPPPhfqCCCCCCCBBAAkk=',
+      'kkABBBCCCCCCqqfffhhPPPPPPPPPPhffqqCCCCCCBBBBBAkk',
+      'ABBBBCCCCCCCqffffffhhhhhhhhhfffqqCCCCCBBBBBBBBAk',
+      'ABBBBBBBCCCCqffffffffkkkkffffffqqCCCCCCBBBBBBBBA',
+      'ABBBBBBCCCCCqfffffffkEEDDkffffqrqCCCCCCCBBBBBBBB',
+      'ABBBBBBBCCCCqffffffkDEFDDDkffqrrqCCCCCCBBBBBBBBB',
+      'ABBBBBBBBCCCqffqqfqqkDDCDkfffqrqCCCCCCBBBBBBBBBB',
+      'ABBBBBBBBCCCqffrqqqqkrDDkrqfqrrqCCCCCBBBBBBBBBBB',
+      'ABBBBBBBBCCqffrrrrqkEEDkrrrqqrrqCCCCBBBBBBBBBBBB',
+      'ABBBBBBBCCCqffrrrrrkEFDkrrrqrrrqCCBBBBBBBBBBBBBB',
+      'ABBBBBBBCCCqfrrrrrkrDDDDkrrrrrqCCBBBBBBBBBBBBBBB'
+    ]},
+    'pearson':{colors:{
+      k:'#2e1f2b',o:'#6d3841',j:'#aa4a52',w:'#fffbef','.':'#162328','-':'#243639',
+      '=':'#345541','+':'#629059','*':'#a1bf6a',P:'#995347',S:'#c2775e',m:'#e28e71',
+      s:'#f1b18a',a:'#ffccac',g:'#ffe3be',h:'#251820',d:'#3b252a',t:'#583539',
+      u:'#7a4d42',v:'#9b674a',n:'#956450',i:'#4b2c27',q:'#8295b7',r:'#d2e0ef',
+      l:'#242030',x:'#5b4856',A:'#12152a',B:'#262739',C:'#414254',D:'#92213e',
+      E:'#ce2734',F:'#fb6450'
+    },rows:[
+      '----=========+=====-----------.........======-==',
+      '-----=======+======----------.........======-===',
+      '-====--=+==+======-----hhh-..........======-====',
+      '======-+==+======-----hhddhhhh.......======-*+==',
+      '===**+-========------huuuvvduuuh.....=====-=+===',
+      '====+=-======hhh----hdttttttdvvvhh..=====-=+====',
+      '===+==-======hddtuhhttduuuddddddddh.=====-+=====',
+      '==+===-==-=-hhttdduuddtdddddtuuddddh====-+======',
+      '**+===-=-hhhttddddtddddtdtttddduuddh.===-=======',
+      '=+===----hhdduuttddtddddttdddddddttdh=++-=======',
+      '+====---hdddddddttttttddddtdduuutttdh=*-+====...',
+      '-=---=--hddddddttdttddtddddtttttuuuudh=-====....',
+      '--==-==hhddddttdddddttdddtttttttuuutdh+=====....',
+      '-==-**+hhddttddddddddddttttuuuuuuuutdh=====.....',
+      '-==-=+==hddddddddddhhhuduuvvuuuvvuttdh.=........',
+      '-=-=+===hhddddhhhhssshhuuuuuuuuuuuttth..........',
+      '---+====hhhhhhhhssssssaahuuuuuuuuuuuth..........',
+      '-----=----hhhsssssssssaahtuuhhhhtuuuth..........',
+      '----------hSsssssssssaaaahthhdsShhuuth..........',
+      '----------hSsmsdddhhtaaaaahhdlSSShtudh..........',
+      '---------.hmmmmddhhtssaaaadhlSPPSSdtdh..........',
+      '-----=--.hhhmSmsssmsasaadllhsSPPSSdddh..........',
+      '--==**+lllllllxxxxlllldllaahsaaSSSddh...........',
+      '--===+=lssmsllsssasssllggggssaaSShdhh.........=.',
+      '--==+===lhhhlmsdhhhhsllggggaksaashhhh......=====',
+      '-----=..lwiklmsnwkkwsslggggaaasshhhhh.....===**+',
+      '---------lmmlmswiisssllgaaaaassmhhhh------====+=',
+      '---------lllslssmmmmllaaaaaaasshh--h------===+==',
+      '--------hhgmaSxxxxllaaaaaaaasshhwr------==*=+===',
+      '---------hhPPSmmsssssaaaaaaashhwww------===+===-',
+      '-----------hSmooooomssaaaaasshwwwwr-----==+=====',
+      '----------ChSohwwhosssssassshwwwwwwC-----=======',
+      '-------lCqqCCljjjssmssssssshwwwwwwCCCl--====**+=',
+      '-------CqCCCqCmmmsmmmSsssshwwwwwwwCBBBl-=====+==',
+      '------lCqCBqCClSssssmmSsmhwwwwwwwBBBBBBl====+===',
+      '------lBBBqBBBlSSmmmmmmShwwwwwwwBBBBBBBBll=+====',
+      '------PPPPPBBBlhSSSShhhhwwwwwwwBBBBBBCCCCAll====',
+      '-----PPaaaaPBBlhhhhhhhPwwwwwwwwBBBBBCCCCCCCAll--',
+      '-----PssmasaPllrrrrDDPwwwwwwwwBBBBCBBCCCCCCCCAl-',
+      '----PsmmssssaPlrrDDDDDDwwwwwwBBBBCBBCCCCCCCCCCA-',
+      '----PmsasmsssaPrrDEFEEDwwwwwrBBBCBBCCCCCCCCCCCA-',
+      '----PssmmssssssPrrDEEEDwwwwwBBBCBBCCCCCCCCBBBBAl',
+      '----PmmsssssssssrrDEEDrrwwwBBBCBBBCCCCCCCBABBBBA',
+      '----PsssPPPssssrwCDFErrrrwrBCCBBBBCCCCCCBAABBBBA',
+      '----PPPPPlPPssrwCBBFDrrrrrBCBBBBBBCCCBBBAAABBBBB',
+      '---llPPlllAPPswCBBBBDrrrrBCBBBBBBBBBBBAAAAAAAAAA',
+      '--lAllClllAAPrwCBBBBBBrrCCBBBBBBBBBBBAAAAAAAAAAA',
+      '-lAllllllAAArwCBBBBBBBBrCBBBBBBBBBBBAAAAAAAAAAAA'
+    ]},
+    'katharine':{colors:{
+      k:'#2e1f2b',o:'#6d3841',j:'#aa4a52',b:'#e17c74',w:'#fffbef','.':'#111935',
+      '-':'#243451','=':'#426084','+':'#4989aa','*':'#89bed1',P:'#a35b4d',S:'#ce7f6a',
+      m:'#efaa87',s:'#fac39e',a:'#ffd4b6',g:'#ffead0',c:'#f49882',h:'#513026',
+      d:'#905334',t:'#b97d45',u:'#dd9e5e',v:'#fac47b',z:'#ffe5a4',n:'#8d9d50',
+      i:'#414a2c',q:'#a88976',r:'#dcc1a1',f:'#fff2d3',l:'#e7d4b6',x:'#32546b',
+      y:'#67b1b1'
+    },rows:[
+      '................................................',
+      '................*...............................',
+      '....................kkkkkk......................',
+      '..................kkkkktttttkkk.......*.........',
+      '.......*........kkkkttttttuttvutd...............',
+      '..............kkkdttttuuuutttvuuudk.............',
+      '.............kkddttuuuvzutttzduuuuukk...........',
+      '....*.......kkddttuuvzzuttzzvmduuuuudkk.........',
+      '...........kkdtttuuzzvuttsavsssdduvvudkk...*....',
+      '..........kkdttuuzzvvttssaaaaaaaudvvvuuk........',
+      '---------kktttuuzvvvttssaaaaaaaaauuvvvuuk-------',
+      '--------kktttuuuvvvumssaaaaaaaaaaaauvvuuuk------',
+      '*-------kdttuuuvvvutssaaaaaaaaaaaaaavvzzuk------',
+      '-+-----kktttuuvvvutssaaaaaaaaaaaaaaauvvvuuk-----',
+      '-+-----kdttuuuvvvutaaaaaaaaaaaaaaaaasuvvuuk----*',
+      '++-----ktttuuvvvutdddaaaaaaaaaaaaaaaauvvzudk-+--',
+      '+-----kkttuuuzvvtaaatdaaaaaaaaaaaaaaauuvzuuk--+-',
+      '+-----kdttuuzvvutaaaautaaaaaaaaaaaaaasutvzuk+--+',
+      '+*---kkttuuzvvvtaaaaaaaaaaaaaaaaaaaassutvzuk+--+',
+      '--+--kdttuuvvvutkkkkkaaaaaaaaaadddddssmtvzuk+--+',
+      '+=+==kdtuuvvvvtwnwikwkaaaaaaaadaaaatdsmtvvuu===+',
+      '=+++kkttuvvvvutwnkkiwwaaaaaaataaaaasssPtvvuu====',
+      '=+==kktuuvvvvtsswninwmaaaaaaaaaaaaassmPtvuuu=*==',
+      '=+==kttuuzvvutusmmSSSmaaaaaaaakkkkkkhmtdvuuu==+=',
+      '=+==ktuuvzvvutuaaaaaaaaaaassskwnwikwkmtdvuuu+=+=',
+      '===kktuuzvvutuaaggaaaaaagsssswwnkkiwwutdvuuu=++=',
+      '===kktuvzvvutucccccccasgassssmswninwsutdvuuu=+==',
+      '===kktuzvvvttuaacaaaaamssmSsaasmmSSmuPtuvuuu=+==',
+      '===kdtvzvvdtsuaaaaaaaaaSSSsaaaaggaaauduuvuuu=+==',
+      '===ktuvvvvdtusoosaassssssssscccccccPuduuvuuk====',
+      '==kktuvvvudttssbojssssssssssssscsmPudduvvuuk====',
+      '==kktuvvvudPtssssjjbbjjsssssssssmPPtdduvuuuk====',
+      '==kdtuvvvudhtmssssbjjjjojjssssssmPdtdudvuuuk====',
+      '==kdtvvvuudhtmsssssbbbbssssssssmPkdtduduuuuk====',
+      '=kkdtvvzuudqtPmmsssssmssssssssmPqqtkkuduPPPk====',
+      '=kkdtvvzuudqtqPmmsaaaPPammssmmPqqttqlPPPsaaP====',
+      '=kkdtvvzutdqtqqPmmmPPsaaPPmmPqqffttffPaaasgsPP==',
+      '=kktuvvzutdftqqSPPmmagggaaasPPPffttfPPsssssggsP=',
+      '=kdtuvvzutdftfqqPSPPawwaaaaaaaasPttfPsssssssssP=',
+      '=kdkvvuzutdfufffPPPPssaaaaaaaaaaassPPsssssassssP',
+      '=kkkvvuvutdfufffffPPPPssssaaaaaaas=yxmssssmaassP',
+      '=kkrvvuuvtdffufffffqPPqqPsssssaas=gxxsmmsssmmass',
+      'kkllvvuuvttdfufffffffqqqffPssssss=-xsssmmmsssmms',
+      'kllluuuuuvtdfuflrlffffqfffffPsss=y-xssssSmmssssm',
+      'lllluuuuuvttduflrlwlqrqfffffffPsyxxssssssSSmssss',
+      'llluuuuuuuutdfufrlwllrlfffffffflxxsssssssssSmmss',
+      'llluuuuuuuuttdufrlwllrffffffffllllPsssssssssssms',
+      'llluuuuuuuuutdffrlwllrfffffflllllllrPsssssssssss'
+    ]}
+  };
+  const cache=new Map();
+  function image(id){
+    if(!Object.hasOwn(prints,id))return null;
+    if(!cache.has(id)){
+      const {colors,rows}=prints[id];
+      const c=document.createElement('canvas');
+      c.width=c.height=48;
+      const d=c.getContext('2d');
+      rows.forEach((row,y)=>{
+        for(let x=0;x<row.length;x++){
+          d.fillStyle=colors[row[x]];
+          d.fillRect(x,y,1,1);
+        }
+      });
+      cache.set(id,c.toDataURL('image/png'));
+    }
+    return cache.get(id);
+  }
+  return {image};
+})();
+
+;
 /* farm-faces.js */
 /* A read-only album of game characters. Facts and family links use cast IDs.
    A name, a look-alike or a shared device never links a phone number. */
@@ -208219,7 +208648,7 @@ window.FarmFaces=(()=>{
   function birthday(p){
     if(p.born)return date(p.born);
     const day=p.birthday?months[p.birthday[0]-1]+' '+p.birthday[1]:'';
-    const year=p.possibleYears?.join(' or ')||(p.estimatedYear?'about '+p.estimatedYear:'');
+    const year=(p.possibleYears?p.possibleYears.join(' or ')+'?':'')||(p.estimatedYear?'about '+p.estimatedYear:'');
     return [day,year].filter(Boolean).join(', ');
   }
   function knownNumber(id){
@@ -208248,6 +208677,8 @@ window.FarmFaces=(()=>{
     }
     function picture(id){
       if(id===archive)return null;
+      const album=FarmAlbumPortraits.image(id);
+      if(album)return album;
       if(id==='yhwh'||id==='gpt'){
         const c=document.createElement('canvas');c.width=c.height=48;
         FarmSixArt.portrait(c.getContext('2d'),id,0,0);
@@ -208305,6 +208736,7 @@ window.FarmFaces=(()=>{
       line('From',p.from),line('Lived in',p.lived?.join(' · ')),line('Status',p.status),line('Phone',id===archive?'':id==='luna'?'Mommy’s number':knownNumber(id)),
       id==='ramya'&&'<div class="faces-fact"><b>Marital status · story</b><button type="button" class="faces-ink" data-marital aria-expanded="false" aria-label="Reveal marital status in this story"></button></div>',
       line('Interests',[...p.interests||[],p.study?.interest].filter(Boolean).join(', ')),
+      line('Gender',p.gender),line('Speaks',p.languages?.join(', ')),
       line('Personality',p.personality),line('Website',p.site),line('Instagram',p.instagram&&'@'+p.instagram)
     ]);
     const timeline=([title,from,to],estimated=false)=>{
@@ -208321,7 +208753,7 @@ window.FarmFaces=(()=>{
       if(s?.school===school)classes.push(line('Major',s.major));
     }
     if(p.major&&p.major!==s?.major)classes.push(line('Major',p.major));
-    group('Education',classes);
+    group('Education',[...classes,line('Cohort',p.cohort)]);
     group('Work',[...(p.work||[]).map(w=>timeline([w])),...(p.jobs||[]).map(job=>timeline(job))]);
     const links=[];
     const link=(role,other)=>{
@@ -208336,7 +208768,7 @@ window.FarmFaces=(()=>{
     for(const m of p.marriages||[])link((m.order===1?'First':m.order===3?'Third':'')+' marriage'+(m.longest?' · longest':''),m.id);
     for(const k of p.parents||[])link('Parent',k);
     for(const k of ids)if(profile(k).parents?.includes(id))link('Child',k);
-    group('Family',[line('Married',date(p.married)),...links,line('Relatives',p.relatives?.join(', '))]);
+    group('Family',[line('Married',date(p.married)),...links,line('Relatives',p.relatives?.join(', ')),line('Pets',p.pets?.join(', '))]);
     return groups.join('');
   }
   function open(first){
@@ -208346,7 +208778,7 @@ window.FarmFaces=(()=>{
     const index=new Map(all.map(id=>{
       const p=entry(id);
       const keys=[id===archive?'2017 old dead skull trumpet skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,
-        p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs];
+        id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
     let query='',selected='';
@@ -208388,7 +208820,7 @@ window.FarmFaces=(()=>{
         else ink.setAttribute('aria-label','Reveal marital status in this story');
       };
       const campus=window.FarmAlumni?.canVisit(id)?()=>FarmAlumni.visit(id):
-        FarmSpaceTime.allowed()&&window.FarmSpaceTime?.school&&['jason','jarrod','mei','ramya','judy','susie','brian','mullis','sheila','jeff-keller'].includes(id)?
+        FarmSpaceTime.allowed()&&window.FarmSpaceTime?.school&&['jason','jarrod','mei','ramya','judy','susie','brian','mullis','sheila','jeff-keller','pearson'].includes(id)?
         ()=>FarmSpaceTime.school(id):null;
       if(campus){
         const go=document.createElement('button');
