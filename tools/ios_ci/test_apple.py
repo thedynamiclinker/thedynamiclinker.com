@@ -3,8 +3,12 @@ from base64 import b64decode, b64encode, urlsafe_b64decode
 from datetime import datetime, timedelta, timezone
 import io
 import json
+import os
+from pathlib import Path
 import plistlib
+import shutil
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -150,7 +154,7 @@ class AppleTest(unittest.TestCase):
             self.apple.profiles("tabulate", bundle)
             self.assertEqual(create.call_args.args[0], "profiles")
             self.rows["bundleIds/B/profiles"] = [self.profile(bundle)]
-            with self.assertRaisesRegex(mod.ProvisionError, "App Groups"):
+            with self.assertRaises(mod.MissingGroup):
                 self.apple._profile(bundle, "B", "group." + bundle, False)
             with self.assertRaisesRegex(mod.ProvisionError, "HealthKit"):
                 self.apple._profile(bundle, "B", None, True)
@@ -164,7 +168,7 @@ class AppleTest(unittest.TestCase):
         self.rows["bundleIds/B/profiles"] = [incomplete]
         with patch.object(self.apple, "_create", return_value=self.profile(bundle, group)) as create:
             for _ in range(2):
-                with self.assertRaisesRegex(mod.ProvisionError, "App Groups"):
+                with self.assertRaises(mod.MissingGroup):
                     self.apple._profile(bundle, "B", group, False)
             create.assert_not_called()
             incomplete["attributes"]["profileState"] = "INVALID"
@@ -173,6 +177,67 @@ class AppleTest(unittest.TestCase):
             self.rows["bundleIds/B/profiles"].append(create.return_value)
             self.assertEqual(self.apple._profile(bundle, "B", group, False), refreshed)
             create.assert_called_once()
+
+    def test_relationships_omit_limit_and_follow_only_apple_pagination(self):
+        path = "bundleIds/B/bundleIdCapabilities"
+        second = mod.API + path + "?cursor=next"
+        pages = [{"data": [1], "links": {"next": second}}, {"data": [2], "links": None},
+                 {"data": []}, {"data": []}]
+        with patch.object(self.apple, "_request", side_effect=pages) as get:
+            self.assertEqual(list(mod.Apple._list(self.apple, path)), [1, 2])
+            self.assertEqual(list(mod.Apple._list(self.apple, "bundleIds/B/profiles")), [])
+            self.assertEqual(list(mod.Apple._list(self.apple, "devices")), [])
+            self.assertEqual([call.args[0] for call in get.call_args_list],
+                             [mod.API + path, second, mod.API + "bundleIds/B/profiles",
+                              mod.API + "devices?limit=200"])
+        with patch.object(self.apple, "_request", return_value={"data": None}):
+            with self.assertRaisesRegex(mod.ProvisionError, "incomplete list"):
+                list(mod.Apple._list(self.apple, path))
+
+    def test_nested_error_names_the_lookup_without_apple_data(self):
+        self.client.side_effect = HTTPError(mod.API, 400, "sensitive", {}, io.BytesIO(b"private"))
+        with self.assertRaisesRegex(mod.ProvisionError, "read bundleIdCapabilities .*400") as raised:
+            self.apple._request(mod.API + "bundleIds/hidden-id/bundleIdCapabilities")
+        self.assertNotRegex(str(raised.exception), "sensitive|private|hidden-id|availability|App Groups")
+
+    def test_sparse_profile_metadata_and_wrapped_download_can_be_reused(self):
+        self.apple.prepare()
+        bundle = "org.ld0.tabulate"
+        detail = self.profile(bundle)
+        encoded = detail["attributes"]["profileContent"]
+        detail["attributes"]["profileContent"] = "\n" + encoded[:48] + "\r\n" + encoded[48:].rstrip("=")
+        for attrs in (None, {"profileType": mod.ADHOC}, {"profileState": "ACTIVE"}):
+            self.rows["bundleIds/B/profiles"] = [{"id": "P", "attributes": attrs}]
+            with patch.object(self.apple, "_request", return_value={"data": detail}) as get:
+                self.assertTrue(self.apple._profile(bundle, "B", None, False))
+                get.assert_called_once_with(mod.API + "profiles/P")
+        self.rows["bundleIds/B/profiles"] = []
+        with patch.object(self.apple, "_create", return_value={"id": "P"}) as create, \
+                patch.object(self.apple, "_request", return_value={"data": detail}) as get:
+            self.assertTrue(self.apple._profile(bundle, "B", None, False))
+            get.assert_called_once_with(mod.API + "profiles/P")
+            create.assert_called_once()
+
+    def test_bad_or_incomplete_profile_cannot_trigger_duplicate_or_leak_details(self):
+        self.apple.prepare()
+        bundle = "org.ld0.tabulate"
+        self.rows["bundleIds"] = [{"id": "B", "attributes": {"identifier": bundle, "platform": "IOS"}}]
+        self.rows["bundleIds/B/profiles"] = [self.profile(bundle)]
+        with patch.object(self.apple, "_create") as create:
+            for exc, message in [(KeyError("hidden"), "missing field"),
+                                 (FileNotFoundError("private"), "program or file missing")]:
+                with patch.object(mod, "_decode_profile", side_effect=exc):
+                    with self.assertRaisesRegex(mod.ProvisionError, message) as raised:
+                        self.apple.profiles("tabulate", bundle)
+                    self.assertNotRegex(str(raised.exception), "hidden|private")
+            with patch.object(mod, "_decode_profile", return_value={}):
+                with self.assertRaisesRegex(mod.ProvisionError, "missing field Entitlements"):
+                    self.apple.profiles("tabulate", bundle)
+            self.rows["bundleIds/B/profiles"][0]["attributes"]["profileContent"] = "sensitive!!"
+            with self.assertRaisesRegex(mod.ProvisionError, "Decoding") as raised:
+                self.apple.profiles("tabulate", bundle)
+            self.assertNotIn("sensitive", str(raised.exception))
+            create.assert_not_called()
 
     def test_private_journal_is_excluded(self):
         self.apple.prepare()
@@ -194,6 +259,23 @@ class AppleTest(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform == "linux", "OpenSSL 3 Linux integration")
 class CMSDecodeTest(unittest.TestCase):
+    def test_openssl_on_nonstandard_path_and_signed_xml_padding(self):
+        key = rsa.generate_private_key(65537, 2048)
+        leaf = x509.load_der_x509_certificate(b64decode(cert(key)["attributes"]["certificateContent"]))
+        plist = {"UUID": "local-fixture"}
+        data = b" \n" + plistlib.dumps(plist) + b"\0"
+        content = (pkcs7.PKCS7SignatureBuilder().set_data(data)
+                   .add_signer(leaf, key, hashes.SHA256())
+                   .sign(ser.Encoding.DER, [pkcs7.PKCS7Options.Binary]))
+        with TemporaryDirectory() as folder:
+            executable = Path(folder) / "openssl"
+            executable.symlink_to(shutil.which("openssl"))
+            with patch.dict(os.environ, PATH=folder), \
+                    patch.object(mod, "_apple_roots", return_value=leaf.public_bytes(ser.Encoding.PEM)), \
+                    patch.object(mod.subprocess, "run", wraps=mod.subprocess.run) as run:
+                self.assertEqual(mod._decode_profile(content), plist)
+                self.assertEqual(run.call_args.args[0][0], str(executable))
+
     def test_signed_plist_accepted_only_with_valid_signature_and_trust(self):
         key = rsa.generate_private_key(65537, 2048)
         leaf = x509.load_der_x509_certificate(b64decode(cert(key)["attributes"]["certificateContent"]))

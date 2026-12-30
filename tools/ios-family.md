@@ -11,14 +11,14 @@ Use the account holder's team. In [App Store Connect](https://appstoreconnect.ap
 On the organizer's Linux computer, use Python 3.11+, OpenSSL 3, curl, sha256sum, and gh logged into a repository administrator account. If the system Python lacks cryptography 45+, enable Python venv and pip. The command downloads a pinned revision and checks three files before running them.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/2e67a881648080c82ec630f5d40c023662d3a147/tools/ios_ci/setup.sh | bash
+curl -fsSL https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/f5fba1303055fbed80db23c2c96eb630fa0ab4c9/tools/ios_ci/setup.sh | bash
 ```
 
 By default all enabled iPhones and iPads are included. To limit devices, replace the final `bash` with `bash -s -- --udid FIRST --udid SECOND`. A prior explicit selection is remembered. Add `--key /path/to/AuthKey_XXXXXXXXXX.p8` to select a file directly. The helper also runs from a reviewed checkout as `python3 tools/ios_ci/provision.py`.
 
 The helper calls Apple to prepare the separate certificate and app profiles. It never revokes a certificate. If Apple has no free distribution certificate slot, stop to review the certificates with the account holder. Keep a private backup of the original P8 and `~/.config/ld0-coo`. The latter contains the unencrypted distribution key, password and family invite, protected by local directory and file permissions. The P8 itself stays at its original location. This machine reuses the configuration on later runs.
 
-For the three extension apps, if prompted, register the corresponding App Group and assign it to both target identifiers in Apple Developer. Enable HealthKit on the main Health targets. Rerun the same command for any pending apps, device changes or profile renewal. The Admin API key is never available to CI, so Apple-side renewals require the local computer.
+For retries, copy the current command above onto the original computer. Earlier commands pin earlier versions. If a verified profile lacks an App Group, find or register the group and assign it to both target identifiers in Apple Developer. Enable HealthKit on the main Health targets if prompted. Rerun the command for pending apps, device changes or profile renewal. The Admin API key is never available to CI, so Apple-side renewals require the local computer.
 
 ## Publishing
 

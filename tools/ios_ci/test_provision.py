@@ -130,7 +130,18 @@ class ProvisionTests(unittest.TestCase):
         self.failed = {'yhwh-health', 'we-board'}
         self.execute()
         self.assertEqual(set(self.variables[READY]['value'].split(',')), set(p.APPS) - self.failed)
-        self.assertIn('group.org.weboard.ime', self.output.getvalue())
+        self.assertNotIn('group.org.weboard.ime', self.output.getvalue())
+
+    def test_only_confirmed_group_failure_requests_an_apple_edit(self):
+        def profiles(slug, bundle):
+            if slug == 'we-board':
+                raise p.MissingGroup('Verified profile missing group.')
+            return self.mock_profiles(slug, bundle)
+        self.apple.profiles.side_effect = profiles
+        self.execute()
+        self.assertIn('Assign group.org.weboard.ime to both org.weboard.ime and org.weboard.ime.keyboard',
+                      self.output.getvalue())
+        self.assertEqual(len(self.variables[READY]['value'].split(',')), 11)
 
     def test_all_failed_does_not_enable_or_dispatch(self):
         self.failed = set(p.APPS)

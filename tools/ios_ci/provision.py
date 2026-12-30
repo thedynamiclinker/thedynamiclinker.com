@@ -18,7 +18,7 @@ import uuid
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from family_apple import Apple, BUNDLES, EXTENSIONS, ProvisionError
+from family_apple import Apple, BUNDLES, EXTENSIONS, MissingGroup, ProvisionError
 
 
 REPO = 'thedynamiclinker/thedynamiclinker.com'
@@ -239,8 +239,8 @@ def profiles(apple):
             print(f'{slug} profiles verified.')
         except ProvisionError as exc:
             print(f'{slug} pending. {exc}', file=sys.stderr)
-            if slug in EXTENSIONS:
-                print(f'Check group.{bundle} on {bundle} and {bundle}.{EXTENSIONS[slug]} at '
+            if isinstance(exc, MissingGroup) and slug in EXTENSIONS:
+                print(f'Assign group.{bundle} to both {bundle} and {bundle}.{EXTENSIONS[slug]} using '
                       'https://developer.apple.com/account/resources/identifiers/list/applicationGroup '
                       'and https://developer.apple.com/account/resources/identifiers/list/bundleId', file=sys.stderr)
     require(ready, 'No profiles were ready. Resolve the Apple errors and rerun this command.')

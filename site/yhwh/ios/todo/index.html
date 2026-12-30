@@ -50,17 +50,18 @@
     <section id="setup">
       <h2>For the family organizer</h2>
       <p>One Linux setup covers the other 12 apps. It leaves YHWH Health’s key and downloads alone.</p>
+      <p><strong>Already started?</strong> Run the command below on the same computer. It reuses your saved setup and checks existing profiles. Keep your original key.</p>
       <ol>
         <li>Confirm the intended iPhones and iPads are <a href="https://developer.apple.com/account/resources/devices/list" rel="noreferrer">registered with Apple</a>. The command includes all enabled iPhones and iPads on this team.</li>
         <li>Open <a href="https://appstoreconnect.apple.com/access/integrations/api" rel="noreferrer">App Store Connect → Integrations</a>. If you see <strong>Request Access</strong>, review Apple’s terms and submit if you agree. Once approved, create an <strong>Admin</strong> team key named <strong>LD COO</strong>. Save the one-time download in Downloads. This key has account-wide privileges. Keep it on your computer.</li>
         <li>On Linux, run the command below with the GitHub CLI signed into a hub administrator account. Enter the <strong>Issuer ID</strong> in the terminal. The command finds the key file, prepares the signing profiles, and starts the Mac build.</li>
       </ol>
-      <pre id="prompt">curl -fsSL https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/2e67a881648080c82ec630f5d40c023662d3a147/tools/ios_ci/setup.sh | bash</pre>
+      <pre id="prompt">curl -fsSL https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/f5fba1303055fbed80db23c2c96eb630fa0ab4c9/tools/ios_ci/setup.sh | bash</pre>
       <button id="copy" type="button" hidden>Copy Linux command</button><span id="copy-status" role="status"></span>
       <p>Keep the family invite printed in your terminal. Open it after the <a href="https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml" rel="noreferrer">signing run</a> publishes your apps. Anyone with the link can download the packages, which contain registered device IDs.</p>
       <details>
         <summary>App Groups and renewals</summary>
-        <p>If Apple needs an App Group assignment, use <a href="https://developer.apple.com/account/resources/identifiers/list/applicationGroup" rel="noreferrer">App Groups</a> to register the group printed in the terminal. In <a href="https://developer.apple.com/account/resources/identifiers/list/bundleId" rel="noreferrer">App IDs</a>, assign it to the main app and its extension. This can affect We Board, YHWH Helth, and YHWH Health · Original.</p>
+        <p>Only change groups if the command says a verified profile lacks one. Find or register the named group in <a href="https://developer.apple.com/account/resources/identifiers/list/applicationGroup" rel="noreferrer">App Groups</a>. In <a href="https://developer.apple.com/account/resources/identifiers/list/bundleId" rel="noreferrer">App IDs</a>, assign it to the main app and its extension. This can affect We Board, YHWH Helth, and YHWH Health · Original.</p>
         <p>Run the same command again after changing groups, registering a new device or renewing profiles. Keep the original key file and a secure backup of <code>~/.config/ld0-coo</code>. <a href="https://github.com/thedynamiclinker/thedynamiclinker.com/blob/master/tools/ios-family.md">Setup details</a></p>
       </details>
     </section>

@@ -4,6 +4,7 @@ No certificate or profile is ever revoked. Keep the distribution RSA key stable
 across runs. Never log Apple's response body, which can contain device IDs.
 """
 from base64 import b64decode, urlsafe_b64encode
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from functools import cache
 from hashlib import sha256
@@ -12,6 +13,8 @@ from pathlib import Path
 import plistlib
 import runpy
 import secrets
+import shutil
+import ssl
 import subprocess
 import sys
 from tempfile import NamedTemporaryFile
@@ -40,6 +43,32 @@ class ProvisionError(Exception):
     """Message safe for a public build log."""
 
 
+class MissingGroup(ProvisionError):
+    """Only a verified profile can establish missing group membership."""
+
+
+@contextmanager
+def _step(label):
+    """Name the operation without echoing exception text, paths or Apple data."""
+    try:
+        yield
+    except ProvisionError:
+        raise
+    except Exception as exc:
+        reason = {
+            KeyError: "missing field", TypeError: "unexpected field type",
+            AttributeError: "unexpected format", ValueError: "invalid value",
+            FileNotFoundError: "program or file missing", PermissionError: "access denied",
+            subprocess.TimeoutExpired: "timed out", plistlib.InvalidFileException: "invalid plist",
+        }.get(type(exc), "unexpected response")
+        if type(exc) is KeyError and exc.args and exc.args[0] in (
+                "data", "id", "attributes", "identifier", "platform", "capabilityType",
+                "profileType", "profileState", "profileContent", "Entitlements",
+                "ExpirationDate", "DeveloperCertificates", "Platform", "ApplicationIdentifierPrefix"):
+            reason += " " + exc.args[0]
+        raise ProvisionError(f"{label} failed ({reason}).") from None
+
+
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
@@ -64,7 +93,7 @@ def _apple_roots():
             with client.open("https://www.apple.com/" + path, timeout=20) as response:
                 der = response.read(16384)
             if sha256(der).hexdigest() == fingerprint:
-                roots.append(x509.load_der_x509_certificate(der).public_bytes(serialization.Encoding.PEM))
+                roots.append(ssl.DER_cert_to_PEM_cert(der).encode("ascii"))
         except OSError:
             continue
     if not roots:
@@ -82,27 +111,48 @@ def _decode_profile(content):
             profile.flush()
             result = subprocess.run(["/usr/bin/security", "cms", "-D", "-i", profile.name], **options)
     else:
+        # Match setup.sh on Linux installations that do not use /usr/bin.
+        openssl = shutil.which("openssl")
+        if not openssl:
+            raise ProvisionError("OpenSSL 3 is missing from PATH.")
         with NamedTemporaryFile(suffix=".pem") as roots:
-            roots.write(_apple_roots())
+            with _step("Loading pinned Apple certificate authorities"):
+                roots.write(_apple_roots())
             roots.flush()
-            result = subprocess.run(["/usr/bin/openssl", "cms", "-verify", "-inform", "DER",
+            result = subprocess.run([openssl, "cms", "-verify", "-inform", "DER",
                                      "-binary", "-purpose", "any", "-CAfile", roots.name,
                                      "-no-CApath", "-no-CAstore"], input=content, **options)
     if result.returncode:
-        raise ProvisionError("Could not verify Apple provisioning profile CMS. Check OpenSSL 3 or macOS security.")
-    return plistlib.loads(result.stdout)
+        # Only fixed categories. OpenSSL diagnostics may include subject names.
+        categories = {
+            b"unable to get local issuer certificate": "incomplete Apple certificate chain",
+            b"certificate has expired": "expired certificate",
+            b"certificate is not yet valid": "certificate not yet valid",
+            b"unknown option": "unsupported OpenSSL option",
+            b"content verify error": "signature mismatch",
+        }
+        reason = next((label for marker, label in categories.items() if marker in result.stderr.lower()),
+                      "check OpenSSL 3 or macOS security")
+        raise ProvisionError(f"Could not verify Apple provisioning profile CMS ({reason}).")
+    with _step("Reading the verified profile plist"):
+        payload = result.stdout
+        if payload.lstrip().startswith(b"<"):
+            payload = payload.lstrip().rstrip(b" \t\r\n\0")
+        return plistlib.loads(payload)
 
 
 def _ref(kind, identifier):
     return {"type": kind, "id": identifier}
 
 
-def _problem(code, kind):
+def _problem(code, kind, write):
     if code == 401:
         return "Check the App Store Connect team issuer, key ID and P8."
     if code == 403:
         return "Check team key provisioning permissions, membership and pending agreements."
     if code in (400, 409, 422):
+        if not write:
+            return "Apple rejected the lookup. Check the API request before changing App IDs."
         return {
             "bundleIds": "Check identifier availability on the selected Apple team.",
             "certificates": "Check distribution certificate slots and the persistent RSA key. No certificates were revoked.",
@@ -144,9 +194,13 @@ class Apple:
     def _request(self, url, body=None):
         if not url.startswith(API):
             raise ProvisionError("Refused a non-Apple pagination link.")
-        kind = url[len(API):].partition("?")[0].split("/")[0]
+        parts = url[len(API):].partition("?")[0].split("/")
+        kind = parts[0]
         if kind not in {"certificates", "devices", "bundleIds", "bundleIdCapabilities", "profiles"}:
             raise ProvisionError("Unexpected Apple resource.")
+        if kind == "bundleIds" and len(parts) == 3 and parts[2] in {"bundleIdCapabilities", "profiles"}:
+            kind = parts[2]
+        operation = ("create " if body else "read ") + kind
         for attempt in range(3):
             req = Request(url, data=json.dumps(body).encode() if body else None,
                           headers={"Authorization": "Bearer " + self._jwt(),
@@ -158,19 +212,24 @@ class Apple:
                 code = error.code
                 error.close()
                 if body or attempt == 2 or code not in (429, 500, 502, 503, 504):
-                    raise ProvisionError(f"Apple {kind} (HTTP {code}). {_problem(code, kind)}") from None
+                    raise ProvisionError(f"Apple {operation} (HTTP {code}). {_problem(code, kind, bool(body))}") from None
             except (ValueError, OSError):
                 if body or attempt == 2:
-                    raise ProvisionError(f"Apple {kind} request was interrupted. Retry the run.") from None
+                    raise ProvisionError(f"Apple {operation} request was interrupted. Retry the run.") from None
             # Only repeat reads. Reconcile an uncertain POST on a subsequent run.
             time.sleep(2 ** (attempt + 1))
 
     def _list(self, path, **params):
-        url = API + path + "?" + urlencode({"limit": 200, **params})
+        # The live capabilities relationship rejects limit (FB25354273).
+        # Follow Apple's next links for relationships using their default size.
+        query = urlencode(params if "/" in path else {"limit": 200, **params})
+        url = API + path + ("?" + query if query else "")
         while url:
             page = self._request(url)
+            if not isinstance(page.get("data"), list):
+                raise ProvisionError("Apple returned an incomplete list. No new resource requested for this lookup.")
             yield from page["data"]
-            url = page.get("links", {}).get("next")
+            url = (page.get("links") or {}).get("next")
 
     def _create(self, kind, attributes, relationships=None):
         data = {"type": kind, "attributes": attributes}
@@ -267,13 +326,29 @@ class Apple:
 
     def _profile(self, identifier, resource_id, group, health):
         def check(record):
-            attrs = record["attributes"]
-            if attrs["profileType"] != ADHOC or attrs["profileState"] != "ACTIVE":
-                return None
-            if not attrs.get("profileContent"):
-                attrs = self._request(API + "profiles/" + record["id"])["data"]["attributes"]
-            content = b64decode(attrs["profileContent"])
-            profile = _decode_profile(content)
+            with _step("Downloading the provisioning profile"):
+                attrs = record.get("attributes") or {}
+                if (attrs.get("profileType") and attrs["profileType"] != ADHOC) or attrs.get("profileState") == "INVALID":
+                    return None
+                # A relationship entry or POST can be a sparse resource. Read
+                # the same profile by ID before deciding whether it is usable.
+                if not all(attrs.get(k) for k in ("profileType", "profileState", "profileContent")):
+                    attrs = self._request(API + "profiles/" + record["id"])["data"]["attributes"]
+                if not attrs["profileType"] or not attrs["profileState"]:
+                    raise ProvisionError("Apple omitted the profile type or state. Retry the lookup.")
+                if attrs["profileType"] != ADHOC or attrs["profileState"] != "ACTIVE":
+                    return None
+            with _step("Decoding the Apple profile download"):
+                encoded = "".join(attrs["profileContent"].split())
+                if not encoded:
+                    raise ProvisionError("Apple returned an empty profile download.")
+                content = b64decode(encoded + "=" * (-len(encoded) % 4), validate=True)
+            with _step("Verifying the Apple profile signature"):
+                profile = _decode_profile(content)
+            with _step("Checking the verified profile fields"):
+                return validate(profile, content)
+
+        def validate(profile, content):
             ent = profile["Entitlements"]
             expiry = profile["ExpirationDate"].replace(tzinfo=timezone.utc)
             if (expiry <= datetime.now(timezone.utc) or self.certificate not in profile["DeveloperCertificates"]
@@ -283,17 +358,18 @@ class Apple:
                     or ent.get("application-identifier") not in {
                         f"{prefix}.{identifier}" for prefix in profile["ApplicationIdentifierPrefix"]}):
                 return None
-            if group and group not in ent.get(GROUPS, []):
-                raise ProvisionError(f"In Apple Developer > Identifiers > App Groups, assign {group} "
-                                     "to both App IDs. Rerun after saving.")
-            if health and not ent.get(HEALTHKIT):
+            if group and group not in (ent.get(GROUPS) or []):
+                raise MissingGroup(f"The verified profile for {identifier} lacks {group}.")
+            if health and ent.get(HEALTHKIT) is not True:
                 raise ProvisionError("Enable HealthKit for the main App ID in Apple Developer, then rerun.")
             return content
 
         # Discard profiles with a stale device list or identity. Apple invalidates
         # existing profiles when an App ID's capability assignments are changed.
         missing = None
-        for record in self._list(f"bundleIds/{resource_id}/profiles"):
+        with _step("Listing profiles for the App ID"):
+            records = list(self._list(f"bundleIds/{resource_id}/profiles"))
+        for record in records:
             try:
                 content = check(record)
             except ProvisionError as error:
@@ -303,11 +379,12 @@ class Apple:
                 return content
         if missing:
             raise missing
-        item = self._create("profiles", {
-            "profileType": ADHOC, "name": f"LD COO {identifier} {secrets.token_hex(5)}"}, {
-            "bundleId": _ref("bundleIds", resource_id),
-            "certificates": [_ref("certificates", self._cert_id)],
-            "devices": [_ref("devices", did) for did in self._device_ids]})
+        with _step("Creating the ad hoc profile"):
+            item = self._create("profiles", {
+                "profileType": ADHOC, "name": f"LD COO {identifier} {secrets.token_hex(5)}"}, {
+                "bundleId": _ref("bundleIds", resource_id),
+                "certificates": [_ref("certificates", self._cert_id)],
+                "devices": [_ref("devices", did) for did in self._device_ids]})
         content = check(item)
         if not content:
             raise ProvisionError("Apple did not return an active ad hoc profile covering the selected devices and identity.")
@@ -319,21 +396,19 @@ class Apple:
             raise ProvisionError("Prepare the Apple team first.")
         if slug == "yhwh-journal" or slug not in BUNDLES or BUNDLES[slug] != bundle_id:
             raise ProvisionError("Only approved LD family bundle IDs can be provisioned.")
-        try:
-            targets = [bundle_id]
-            group = None
-            if slug in EXTENSIONS:
-                group = "group." + bundle_id
-                targets.append(bundle_id + "." + EXTENSIONS[slug])
+        targets = [bundle_id]
+        group = None
+        if slug in EXTENSIONS:
+            group = "group." + bundle_id
+            targets.append(bundle_id + "." + EXTENSIONS[slug])
+        with _step("Looking up or registering App IDs"):
             ids = {name: self._bundle(name) for name in targets}
+        with _step("Checking App ID capabilities"):
             for name, resource_id in ids.items():
                 needed = {"APP_GROUPS"} if group else set()
                 if slug in HEALTH and name == bundle_id:
                     needed.add("HEALTHKIT")
                 self._enable(resource_id, needed)
+        with _step("Preparing profiles"):
             return {name: self._profile(name, rid, group, slug in HEALTH and name == bundle_id)
                     for name, rid in ids.items()}
-        except ProvisionError:
-            raise
-        except Exception:
-            raise ProvisionError("Could not validate App IDs or profiles. Check Certificates, Identifiers & Profiles.") from None
