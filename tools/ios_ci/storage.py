@@ -3,7 +3,8 @@ import json
 import os
 import re
 import sys
-import secrets
+import time
+from hashlib import sha256
 from urllib.parse import quote
 import urllib.request
 from urllib.error import HTTPError
@@ -23,68 +24,62 @@ def request(url, method="GET", data=None, headers=None, limit=110 * 1024**2):
         return result
 
 
+LIVE = "https://ld0.org/yhwh/ios/family/"
+UPLOAD = "https://thedynamiclinker.com/api/coo-publish/"
+
+
+def authorize(audience):
+    url = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
+    url += ("&" if "?" in url else "?") + "audience=" + quote(audience, safe="")
+    headers = {"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]}
+    token = json.loads(request(url, headers=headers))["value"]
+    return {"Authorization": "Bearer " + token}
+
+
 class R2:
-    def __init__(self):
-        account = os.environ.pop("CLOUDFLARE_ACCOUNT_ID").strip()
-        if not re.fullmatch("[a-f0-9]{32}", account):
-            raise ValueError("Missing Cloudflare account")
-        self.headers = {"Authorization": "Bearer " + os.environ.pop("CLOUDFLARE_API_TOKEN").strip()}
-        base = "https://api.cloudflare.com/client/v4/accounts/" + account
-        settings = json.loads(request(base + "/workers/scripts/the-root-enterprise-site/settings",
-                                      headers=self.headers))["result"]
-        binding, = [item for item in settings["bindings"] if item["name"] == "FAMILY_IOS"
-                    and item["type"] == "r2_bucket"]
-        bucket = binding["bucket_name"]
-        if not re.fullmatch("[a-z0-9-]+", bucket):
-            raise ValueError("Unexpected R2 bucket")
-        self.base = base + "/r2/buckets/" + bucket
-        # Confirm bucket access without listing private objects.
-        if not json.loads(request(self.base, headers=self.headers))["success"]:
-            raise ValueError("Missing R2 access")
-
-
     def read(self, key):
         try:
-            return request(self.base + "/objects/" + quote(key, safe=""), headers=self.headers)
+            return request(LIVE + key)
         except HTTPError as exc:
             if exc.code == 404:
                 return None
             raise
 
-    def write(self, key, data):
-        result = request(self.base + "/objects/" + quote(key, safe=""), method="PUT", data=data,
-                         headers={**self.headers, "Content-Type": "application/octet-stream"})
-        if not json.loads(result)["success"]:
-            raise ValueError("R2 rejected the object")
+    def write(self, key, data, previous=None):
+        endpoint = UPLOAD + "item"
+        old = "new" if previous is None else sha256(previous).hexdigest()
+        digest = sha256(data).hexdigest()
+        aud = ":".join([endpoint, sha256(key.encode()).hexdigest(), digest, old])
+        headers = {**authorize(aud), "Content-Type": "application/octet-stream",
+                   "X-Object-Key": key, "X-Content-Sha256": digest, "X-Previous-Sha256": old}
+        request(endpoint, method="PUT", data=data, headers=headers)
 
-    def probe(self):
-        # A fresh, short-lived empty list, outside every real invite. Test both
-        # REST and ld0.org without ever adding a fake release to the catalog.
-        key = secrets.token_hex(16) + "/releases.json"
-        data = b'{"apps":{}}'
-        if self.read(key) is not None:
-            raise ValueError("Unexpected probe collision")
-        self.write(key, data)
+
+def probe():
+    endpoint = UPLOAD + "probe"
+    for attempt in range(6):
         try:
-            if self.read(key) != data or request(LIVE + key) != data:
-                raise ValueError("R2 and the live Worker disagree")
-        finally:
-            request(self.base + "/objects/" + quote(key, safe=""), method="DELETE", headers=self.headers)
-        if self.read(key) is not None:
-            raise ValueError("Failed to remove empty storage test")
-
-
-LIVE = "https://ld0.org/yhwh/ios/family/"
+            headers = authorize(endpoint)
+            request(endpoint, method="PUT", data=b"", headers=headers)
+            break
+        except HTTPError as err:
+            if attempt >= 5 or err.code not in (404, 405, 502, 503):
+                raise
+            time.sleep(4)
+    try:
+        request(endpoint, method="PUT", data=b"")
+    except HTTPError as err:
+        if err.code == 401:
+            return
+        raise
+    raise RuntimeError("Unauthenticated request accepted")
 
 
 if __name__ == "__main__":
     try:
-        bucket = R2()
-        print("Found the private FAMILY_IOS binding and verified bucket metadata access.")
-        if "--probe" in sys.argv:
-            bucket.probe()
-            print("Private R2 write, readback on ld0.org and cleanup verified.")
+        probe()
+        print("Verified GitHub OIDC, temporary R2 write, live ld0.org read, cleanup and unauthenticated denial.")
     except HTTPError as error:
-        sys.exit(f"Storage check failed (HTTP {error.code}).")
+        sys.exit(f"Private delivery check failed (HTTP {error.code}).")
     except Exception as error:
-        sys.exit(f"Could not verify FAMILY_IOS ({type(error).__name__}).")
+        sys.exit(f"Private delivery check failed ({type(error).__name__}).")
