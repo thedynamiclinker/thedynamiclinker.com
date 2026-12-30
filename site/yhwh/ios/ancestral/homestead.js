@@ -12170,15 +12170,15 @@ window.FarmHouseScreens=(()=>{
     const now=performance.now()/1000;
     if(start===undefined)start=now;
     const t=reduced.matches?0:now-start;
-    const tv=kind==='tv',second=tv&&t%8>5.2;
-    const img=frame(tv?(second?'dance':'doorway'):'pigs');
+    const earlier=kind==='aristocats',second=earlier&&t%8>5.2;
+    const img=frame(earlier?(second?'dance':'doorway'):kind==='tv'?'babe':'pigs');
     if(!img.naturalWidth)return;
     d.save();
     d.imageSmoothingEnabled=w<img.naturalWidth;
     d.fillStyle='#9bdbff24';d.fillRect(x-2,y-1,w+4,h+3);
-    // Short push into the doorway followed by the dance, with a faint CRT raster.
-    const q=tv?(second?1-(t%8-5.2)/2.8:(t%8)/5.2):(1-Math.cos(t*2))/2;
-    const z=q*(tv?.084:.05),u=img.naturalWidth,v=img.naturalHeight;
+    // The title and tablet gently move. The earlier movie cycles through two shots.
+    const q=earlier?(second?1-(t%8-5.2)/2.8:(t%8)/5.2):(1-Math.cos(t*(kind==='tv'?.85:2)))/2;
+    const z=q*(earlier?.084:.05),u=img.naturalWidth,v=img.naturalHeight;
     d.drawImage(img,u*z*.55,v*z*.64,u*(1-z),v*(1-z),x,y,w,h);
     d.fillStyle='#28093c17';
     for(let j=1;j<h;j+=Math.max(2,Math.floor(h/120)))d.fillRect(x,y+j,w,1);
@@ -12676,7 +12676,7 @@ window.FarmCloseLook=(()=>{
     advent:[[.60,.39,3.2],[.50,.68,1.75],[.50,.77,1.75],[.50,.86,1.75],[.50,.93,1.75]],
     flower:[[.5,.76,1.8]],upper:[[.59,.46,4.2]],stocking:[[.59,.39,2.5]],
     mantel:[[.60,.28,3.9]],'side-table':[[.72,.77,2.6]],
-    notes:[[.44,.51,1.45],[.85,.42,1.9]],harry:[[.32,.57,1.75],[.78,.25,3.8]],
+    notes:[[.68,.54,1.8],[.53,.21,2.5]],harry:[[.55,.2,1.25]],'fly-guy':[[.33,.35,1.9]],
     mom:[[.58,.53,1.5],[.21,.91,4]],retron:[[.6,.33,1.65]],
     snacks:[[.54,.39,2.1]],peppa:[[.56,.54,1.4]],movie:[[.17,.46,2.5]],
     posters:[[.11,.32,3.2],[.58,.38,2.1],[.82,.53,3.2]],
@@ -12718,6 +12718,7 @@ window.FarmCloseLook=(()=>{
     });
     cleanup.observe(modal,{childList:true,subtree:true});
     const g=canvas.getContext('2d');
+    const channels={broadcast:'tv','peppa-show':'tablet',aristocats:'aristocats'};
     function render(){
       if(!picture||!root.isConnected)return;
       const w=stage.clientWidth,h=stage.clientHeight;
@@ -12735,8 +12736,8 @@ window.FarmCloseLook=(()=>{
       g.setTransform(cw/w,0,0,ch/h,0,0);g.clearRect(0,0,w,h);
       g.imageSmoothingEnabled=ratio*res<1;
       g.drawImage(picture,iw*u,ih*v,iw*r,ih*s,rect.left,rect.top,width,height);
-      if(place.id==='broadcast'||place.id==='peppa-show'){
-        FarmHouseScreens.paint(g,place.id==='broadcast'?'tv':'tablet',rect.left,rect.top,width,height);
+      if(channels[place.id]){
+        FarmHouseScreens.paint(g,channels[place.id],rect.left,rect.top,width,height);
       }
       fit.textContent=Number(scale.toFixed(1))+'×';minus.disabled=scale<=1;plus.disabled=scale>=8;
       stage.classList.toggle('panning',scale>1);
@@ -12804,7 +12805,7 @@ window.FarmCloseLook=(()=>{
         else {image.src=source(next.art);await image.decode();if(token!==version)return;picture=image;}
         if(token!==version)return;
         render();
-        if((place.id==='broadcast'||place.id==='peppa-show')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        if(channels[place.id]&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
           playback=setInterval(render,100);
         if(index>=0)focus(index);
         if(state){({scale,x,y}=state);labels.scrollTop=state.scroll;links.scrollTop=state.linkScroll;render();}
@@ -12815,19 +12816,22 @@ window.FarmCloseLook=(()=>{
     function press(u,v){
       if(!rect)return;
       const tx=(u-rect.left)/rect.width,ty=(v-rect.top)/rect.height;
+      if(place.spots){
+        let best=Infinity,id;
+        for(const s of place.spots){
+          const distance=Math.hypot((tx-s.x)*.75,ty-s.y)/s.r;
+          if(distance<=1&&distance<best){best=distance;id=s.id;}
+        }
+        if(id)return go(id);
+      }
       if(scale===1&&tx>=0&&tx<=1&&ty>=0&&ty<=1){
         const key=place.id;
         if(key==='mantel')return go(ty>.57?'stocking':'portrait-'+Math.min(7,Math.floor(tx*8)));
         if(key==='tree')return go(ty<.54?'upper':ty<.82?'ornaments':'branches');
         if(key==='dollhouse')return go('doll-'+(ty<.32?'attic':ty<.49?'bedroom':ty<.64?'wash':ty<.79?'kitchen':'lounge'));
         if(key==='sunroom')return go(ty>.78?'towers':tx<.4?'fort':tx>.64?'imac':ty<.34?'tree':'dollhouse');
-        if(key==='ornaments'||key==='branches'){
-          const spots=key==='ornaments'?[[.45,.28,'brain'],[.33,.62,'globe'],[.54,.646,'heart']]:
-            [[.215,.13,'brain'],[.154,.41,'globe'],[.26,.42,'heart']];
-          for(const [x,y,dest] of spots)if(Math.hypot((tx-x)*.75,ty-y)<.073)return go(dest);
-        }
         if(key==='peppa')return go('peppa-show');
-        if(key==='coffee')return go(ty<.32?'notes':'harry');
+        if(key==='coffee')return go(tx>.76&&ty<.48?'fly-guy':ty<.32?'notes':'harry');
         if(key==='aquarium')return go('volcano');
         if(key==='small-tv')return go(tx<.7?'broadcast':'retron');
         if(key==='tv'){
@@ -12912,14 +12916,15 @@ window.FarmScarborough=(()=>{
   place('foyer','Front door','Foyer','door','stairs hall living');
   const den='Living room/',table=den+'Coffee table/',tvWall=den+'TV wall/';
   place('living','Right of the stairs','Living room','living','coffee broadcast mantel aquarium chaise flower advent sunroom foyer');
-  place('coffee','Coffee table',den+'Coffee table','coffee','peppa snacks notes harry sofa-blue rug living');
-  place('notes','Writing Workshop',table+'Writing Workshop','coffee','harry coffee',[
+  place('coffee','Coffee table',den+'Coffee table','coffee','peppa snacks notes harry fly-guy sofa-blue rug living');
+  place('notes','Writing Workshop',table+'Writing Workshop','notes','harry coffee',[
     'Life is like a 10 speed bicycle. Most of us have gears we never use.',
     'Be in the right place, at the right time, doing the right thing.'
-  ],[.385,0,.4,.34]);
-  place('harry','Harry the Dirty Dog',table+'Picture books','coffee','notes coffee',[
-    'Harry the Dirty Dog · by Gene Zion · Pictures by Margaret Bloy Graham','Hi! Fly Guy · Tedd Arnold'
   ]);
+  place('harry','Harry the Dirty Dog',table+'Picture books','harry','fly-guy notes coffee',[
+    'Harry the Dirty Dog · by Gene Zion · Pictures by Margaret Bloy Graham'
+  ]);
+  place('fly-guy','Hi! Fly Guy',table+'Picture books/Fly Guy','fly-guy','harry coffee',['Hi! Fly Guy · Tedd Arnold']);
   place('snacks','Snack time',table+'Chips','snacks','peppa coffee',['Kettle Brand · Air Fried']);
   place('peppa','Luna’s red tablet',table+'Red tablet','peppa','peppa-show one coffee broadcast',['Peppa Pig']);
   place('peppa-show','Peppa Pig',table+'Red tablet','pigs','peppa coffee');
@@ -12930,12 +12935,13 @@ window.FarmScarborough=(()=>{
   place('aquarium','Aquarium',den+'Aquarium','aquarium','volcano carving living');
   place('volcano','Bubbler & skull',den+'Aquarium/Gravel','volcano','aquarium');
   place('carving','By the front door',den+'Entry','carving','foyer living');
-  place('broadcast','The Aristocats',tvWall+'Panasonic','doorway','butler waltz movie small-tv peppa living',[
+  place('broadcast','Babe',tvWall+'Panasonic','babe','aristocats small-tv peppa living',['Babe']);
+  place('aristocats','The Aristocats',tvWall+'Panasonic/Earlier','doorway','butler waltz movie broadcast',[
     'Disney · The Aristocats · 1970 · 1h 23m'
   ]);
-  place('butler','At the door',tvWall+'Doorway','butler','waltz broadcast');
-  place('waltz','The dance',tvWall+'Dance','waltz','butler broadcast whale');
-  place('movie','Movie night',tvWall+'Film selection','movie','broadcast small-tv',[
+  place('butler','At the door',tvWall+'Doorway','butler','waltz aristocats broadcast');
+  place('waltz','The dance',tvWall+'Dance','waltz','butler aristocats broadcast whale');
+  place('movie','Movie night',tvWall+'Film selection','movie','aristocats broadcast small-tv',[
     'A pedigreed cat and her kittens are catnapped by a greedy butler.'
   ]);
   place('small-tv','Two televisions',tvWall+'Small television','screens','broadcast retron whale mom');
@@ -12975,6 +12981,47 @@ window.FarmScarborough=(()=>{
   place('brain','Pink brain',tree+'Brain','brain','ornaments globe heart');
   place('globe','Globe',tree+'Globe','globe','ornaments brain heart');
   place('heart','Glitter heart',tree+'Heart','heart','ornaments brain globe');
+  // One coordinate system for the three 3:4 tree views. Touch targets and
+  // close-ups stay aligned when a branch texture is resampled or enlarged.
+  function ornaments(view,objects){
+    const parent=places.get(view);
+    parent.spots=[];
+    for(const [id,name,x,y,w] of objects){
+      const bounds=[x/1152,y/1536];
+      parent.spots.push({id,x:bounds[0],y:bounds[1],r:w*.45/1536});
+      if(!parent.pages.includes(id))parent.pages.push(id);
+      if(places.has(id))continue;
+      const left=Math.max(0,Math.min(x-w/2,1152-w));
+      const top=Math.max(0,Math.min(y-w/2,1536-w));
+      place(id,name,tree+name,view,view+' tree',[],[left/1152,top/1536,w/1152,w/1536]);
+    }
+  }
+  ornaments('upper',[
+    ['spam','SPAM tin',681,708,206],['waffle','Waffle',897,831,210],
+    ['elephant','Elephant',613,592,258],['flamingo','Flamingo',354,537,242],
+    ['surf','Surfing Santa',200,592,205],['mushroom','Toadstool',94,644,137],
+    ['windmill','Windmill',385,165,229],['pine','Glitter tree',639,151,193],
+    ['ruby','Red glass ball',218,283,135],['flake','Cut paper snowflake',726,921,172],
+    ['pineapple','Golden pineapple',553,1332,189],['crab','Crab',198,1019,176],
+    ['sack','Santa’s sack',519,770,165],['white-heart','White heart',177,742,169],
+    ['snow','Wooden snowflake',1037,732,135]
+  ]);
+  ornaments('ornaments',[
+    ['brain',null,511,435,222],['globe',null,384,954,205],['heart',null,623,991,161],
+    ['snowman','Snowman in sunglasses',687,485,226],['darts','Dartboard',761,605,206],
+    ['ball','Baseball',900,559,138],['sail','Sailboat',892,781,226],
+    ['turtle','Turtle',835,1093,201],['lace','Lace pinecone',486,287,179],
+    ['santa','Santa Claus',179,660,186],['case','Suitcase',750,1313,158],
+    ['bauble','Red bauble',519,625,142],['cup','Cup and saucer',709,768,202]
+  ]);
+  ornaments('branches',[
+    ['brain',null,256,213,176],['globe',null,180,633,157],['heart',null,302,651,123],
+    ['snowman',null,340,241,194],['darts',null,519,378,192],['ball',null,562,313,118],
+    ['sail',null,611,548,165],['turtle',null,539,795,160],['cup',null,430,492,169],
+    ['case',null,511,1000,148],['blue','Blue bauble',395,856,134],
+    ['bell','Golden bell',904,1012,119],['dog','Yellow dog',225,1071,190],
+    ['pink','Pink flamingo',831,1193,151],['snow',null,150,916,129]
+  ]);
   place('stairs','Main staircase','Foyer/Stairs','runner','step foyer');
   place('step','On the steps','Foyer/Stairs/Fourth tread','step','',['’Tis the Season']);
   place('hall','Dining room doorway','Foyer/Left doorway','hall','dining piano');
@@ -166996,6 +167043,7 @@ window.FarmWallsLiving=(room,side,k)=>{
   }
   const draw=room==='living'?[north,east,south,west]:[garden,desk,back,cushions];
   draw[side]();
+  if(room==='living')window.FarmWilmingtonVisit?.wall?.(side,k);
   return true;
 };
 
@@ -167910,7 +167958,7 @@ window.FarmWalls=(()=>{
       r(i,0,1,144,'#532834'+(32-i*3).toString(16).padStart(2,'0'));
       r(319-i,0,1,144,'#532834'+(32-i*3).toString(16).padStart(2,'0'));
     }
-    const k={r,e,line,frame,pic,door,win,hit,text,screen,roomName,night:time.night,christmas:time.christmas};
+    const k={r,e,line,frame,pic,door,win,hit,text,screen,sprite:(image,x,y,w,h)=>d.drawImage(image,x,y,w,h),roomName,night:time.night,christmas:time.christmas};
     if(['living','sunroom'].includes(room))FarmWallsLiving(room,side,k);
     else if(['loft','landing','bedroom','bathroom'].includes(room))FarmWallsUpstairs(room,side,k);
     else FarmWallsFoyer(room,side,k);
@@ -168218,11 +168266,12 @@ window.FarmWilmingtonVisit=(()=>{
     susie:{x:585,y:231,face:'left',draw:reach}
   };
   const present=new Map();
+  const active=t=>!t.preview&&!t.recording&&t.liveHoliday&&FarmTowns.vacation(t)&&FarmYears.age()===3&&
+    FarmWorld.instant()>=Date.UTC(2026,11,30,5)&&!t.bedtime;
   const staying=a=>a.rest===Infinity&&!a.walking&&!a.carried&&!a.trip&&!a.bed&&!a.task&&
     a.x===a.anchor.x&&a.y===a.anchor.y;
   function prepare(actors,t,passable){
-    if(t.preview||t.recording||!t.liveHoliday||!FarmTowns.vacation(t)||FarmYears.age()!==3||
-       FarmWorld.instant()<Date.UTC(2026,11,30,5)||t.bedtime)return;
+    if(!active(t))return;
     for(const [role,spot] of Object.entries(scene)){
       // A room rebuild may keep a seated guest, but never call one back.
       const a=actors.find(a=>a.role===role),old=present.get(role);
@@ -168266,7 +168315,49 @@ window.FarmWilmingtonVisit=(()=>{
     p.rect(x-15,y-8,10,3,'#9d5944');p.rect(x-16,y-8,10,2,'#efbb8e');
     p.rect(x-17,y-9,4,2,'#ffd2a0');
   }
-  return {prepare};
+  // Reuse the actual field clothes and faces. A paused clock or a connected
+  // player may have replaced a stand-in since this room was first drawn.
+  function wall(side,{sprite,e,r,line}){
+    if(!sprite||side===2||!present.size)return;
+    const now=FarmDay.time();
+    if(!active(now))return;
+    const live=FarmGame.inspect();
+    if(live.area!=='parents'||!active(live.time))return;
+    const remote=window.FarmTogether?.peerRole()?.split(',')||[];
+    function figure(role,x,y,face='down'){
+      const a=present.get(role),pose=a?.anchor.still?.(a);
+      if(!pose||a.asleep||a.online||remote.includes(role)||role===FarmLife.role||
+         !live.actors.some(p=>p.id===a.id&&p.x===a.x&&p.y===a.y&&!p.trip&&!p.bed&&!p.carried))return;
+      const person=pose.person;
+      const clothes={...appearanceFor(person),seated:face==='down'};
+      const src=FarmSprites.create(clothes,Number(person.avatar)||0,currentAge(person),false,person.whorl).frame(face,0);
+      e(x,y-1,15,2,'#27192d4f');
+      if(role==='susie'){
+        const canvas=document.createElement('canvas');
+        canvas.width=36;canvas.height=34;
+        const d=canvas.getContext('2d');
+        reach(d,FarmArt.brush(d),src,22,32);
+        sprite(canvas,x-44,y-64,72,68);
+      }else sprite(src,x-24,y-62,48,64);
+      return true;
+    }
+    if(side===0)figure('ramya',58,139);
+    if(side===1){
+      figure('luna',29,141,'right');
+      figure('susie',121,139,'left');
+    }
+    if(side===3){
+      // Seen from the coffee table, the front end of the couch is on the left.
+      figure('mei',211,139);
+      if(figure('mark',114,139)){
+        e(114,125,14,4,'#271b2d');e(114,123,14,4,'#aabb66');e(114,122,12,3,'#fff5ce');
+        e(109,120,5,3,'#a45e38');r(106,118,6,2,'#f6bd69');
+        e(117,121,4,2,'#78a04e');r(117,118,3,3,'#5c793e');
+        line(121,120,126,113,'#dee2e1');r(125,111,3,3,'#dca053');
+      }
+    }
+  }
+  return {prepare,wall};
 })();
 
 ;
@@ -203133,7 +203224,8 @@ window.FarmUpdates=(()=>{
   }
   function open(){
     opening=false;
-    if(!busy()&&!ready())check();
+    // An Android package can sit staged while multiple releases go live.
+    if(!busy()&&(!ready()||android&&Date.now()-last>60000))check();
     render();
   }
   if(ios||android||web){
