@@ -62,7 +62,7 @@ window.FarmPeople=(()=>{
   const texas={city:'austin',place:'Pflugerville, TX'};
   const profiles={
     jason:{first:'Jason',family:'Wilkes',born:19870114,home:texas,from:'Wilmington, NC',interests:['Physics','Mathematics','Philosophy','Music'],work:['Tilt · school years','Author of Burn Math Class'],parents:['scott','susie'],partners:['mei','ramya'],
-      education:[['Winter Park Elementary'],['Roland Grise Middle School'],['John T. Hoggard High School',2005]],
+      education:[['Winter Park Elementary'],['Roland Grise Middle School'],['John T. Hoggard High School',2005],['Appalachian State University'],['University of Alberta · Winter term',2010],['UC Santa Barbara · Graduate school',2015]],
       study:{city:'boone',school:'Appalachian State University',major:'Physics, mathematics and philosophy',start:2005,end:2009}},
     luna:{first:'Luna',family:'Wilkes',born:20230623,home:texas,parents:['jason','mei','ramya'],education:[['Preschool · Pflugerville']],interests:['ABC House','Building with blocks'],school:'The End of Education · story'},
     gpt:{first:'GPT',school:'The End of Education · story'},
@@ -78,43 +78,43 @@ window.FarmPeople=(()=>{
     eileen:{first:'Eileen',family:'Clegg',home:{city:'bodega',place:'Bodega Bay, CA'},from:'Monterey, CA',spouse:'jim',
       work:['Writer','Visual facilitator','Founder of Visual Insight','Institute for the Future'],site:'visualinsight.net',school:'Sonoma State University'},
     jim:{first:'James',called:'Jim',family:'Clegg',born:19330727,died:20240911,home:{city:'bodega',place:'Bodega Bay, CA'},
-      from:'Rankin, PA',work:['Cell biologist'],marriages:[{order:1,id:'helen'},{order:3,id:'eileen',longest:true}]},
+      from:'Rankin, PA',work:['Cell biologist'],relatives:['Nathaniel Bug Wright','Debra Seeger'],marriages:[{order:1,id:'helen'},{order:3,id:'eileen',longest:true}]},
     'cynthia-clegg':{first:'Cynthia',called:'Cindy',family:'Clegg',parents:['jim','helen'],from:'Waxhaw, NC',home:{city:'newyork',place:'New York, NY'},
-      work:['Freelance editor'],school:'University of Miami'},
+      work:['Freelance editor'],school:'University of Miami',relatives:['Susie Tillotson','Debra Seeger']},
     beth:{first:'Beth',family:'Myles',formerly:'Clegg',parents:['jim','helen'],spouse:'jerry',home:{city:'charlotte',place:'Briarwood Farm, Waxhaw'}},
     jerry:{first:'Jerry',family:'Myles',spouse:'beth',home:{city:'charlotte',place:'Briarwood Farm, Waxhaw'}},
     abbey:{first:'Abbey',family:'Spiro',formerly:'Myles',birthday:[10,21],possibleYears:[1985,1986],parents:['beth','jerry'],
       from:'Waxhaw, NC',home:{city:'rockyriver',place:'Rocky River, OH'},spouse:'stephen',married:20110806,
       school:'Temple University',education:[['George Washington University',2007],['Temple University']],
       jobs:[['Temple University',2007,2009],['Cleveland Clinic · Certified athletic trainer',201102,2014],['Inner Bliss Yoga Studio · Yoga teacher',20180206]],
-      interests:['Gymnastics','Yoga']},
+      interests:['Gymnastics','Yoga'],relatives:['Susie Tillotson','Nathaniel Bug Wright']},
     stephen:{first:'Stephen',family:'Spiro',spouse:'abbey',married:20110806},
-    chris:{first:'Christopher',called:'Chris',family:'Myles',born:19881001,parents:['beth','jerry'],relatives:['Susie','Sandra'],work:['United States Air Force'],
+    chris:{first:'Christopher',called:'Chris',family:'Myles',born:19881001,parents:['beth','jerry'],relatives:['Susie Tillotson','Sandra Smith'],work:['United States Air Force'],
       home:{city:'charlotte',place:'Waxhaw, NC'},from:'Waxhaw, NC'},
     brian:{first:'Bryan',family:'Keller',full:'Bryan Wade Keller Jr.',born:19861114,home:{city:'newyork',place:'New York, NY'},from:'Wilmington, NC',
       work:['Digital creator','Il Buco'],site:'facebook.com/gigglyboys',study:{city:'wilmington',school:'Cape Fear Community College',major:'Music',start:2005,end:2007}},
     jarrod:{first:'Jarrod',family:'Drobot',born:19870328,home:{city:'wilmington',place:'Wilmington, NC'},
       study:{city:'wilmington',school:'Cape Fear Community College',major:'Music',start:2005,end:2007}},
-    judy:{first:'Judy',family:'Staub',born:19880504,relatives:['David'],home:{city:'saltlake',place:'Salt Lake City, UT'},from:'Wilmington, NC',
+    judy:{first:'Judy',family:'Staub',born:19880504,relatives:['David Staub'],home:{city:'saltlake',place:'Salt Lake City, UT'},from:'Wilmington, NC',
       work:['University of Utah Health · Resident physician','Heavenly Mountain Resort','UNC Department of Cell and Molecular Physiology'],
       education:[['John T. Hoggard High School',2006],['UNC Chapel Hill',2010],['Medical University of South Carolina',2016]],
       study:{city:'chapel',school:'UNC Chapel Hill',start:2006,end:2010,major:'Pre-med'}},
-    susie:{first:'Susie',family:'Tillotson',home:{city:'wilmington',place:'Wilmington, NC'},parents:['jim','helen'],spouse:'mark',former:['scott'],
+    susie:{first:'Susie',family:'Tillotson',home:{city:'wilmington',place:'Wilmington, NC'},parents:['jim','helen'],spouse:'mark',former:['scott'],interests:['Gardening','Outdoor movies'],relatives:['Christine Roberts'],
       education:[['Parkwood High',1980],['UNC Chapel Hill',1984],['Northwest School of Animal Massage',2014]],
       study:{city:'chapel',school:'UNC Chapel Hill',start:1980,end:1984,major:'Marine biology'}},
-    mark:{first:'Mark',family:'Tillotson',home:{city:'wilmington',place:'Wilmington, NC'},interests:['Piano'],spouse:'susie',school:'Unidentified college',major:'Psychology and medicine'},
-    mullis:{first:'Jason',family:'Mullis',born:19801129,relatives:['Jeremy','Debbie'],from:'Wilmington, NC',home:{city:'wilmington',place:'Castle Hayne, NC'},
+    mark:{first:'Mark',family:'Tillotson',home:{city:'wilmington',place:'Wilmington, NC'},interests:['Piano','Guitar'],spouse:'susie',school:'Unidentified college',major:'Psychology and medicine'},
+    mullis:{first:'Jason',family:'Mullis',born:19801129,relatives:['Jeremy Mullis','Debbie Jackson Mullis'],from:'Wilmington, NC',home:{city:'wilmington',place:'Castle Hayne, NC'},
       study:{city:'wilmington',school:'Cape Fear Community College',start:1999,end:2001,estimated:true}},
-    sarah:{first:'Sarah',family:'Kinlaw',from:'Wilmington, NC',relatives:['Hannah','Kathy Ann'],site:'kinlaw.co',instagram:'sarahkinlaw'},
+    sarah:{first:'Sarah',family:'Kinlaw',from:'Wilmington, NC',relatives:['Hannah Kinlaw','Kathy Ann Kinlaw'],site:'kinlaw.co',instagram:'sarahkinlaw'},
     mandi:{first:'Mandi',family:'Gillespie',birthday:[6,15],estimatedYear:1988,home:{city:'wilmington',place:'Wilmington, NC'}},
     jing:{first:'Jing',family:'Lin',native:'林静',aliases:['Raven Lin'],study:{city:'shanghai',school:'Unidentified Shanghai college',start:2018,end:2022,major:'Philosophy',estimated:true}},
-    mei:{first:'Mei Mei',native:'梅玫',born:19950411,home:texas,from:'Beijing, China',parents:['梅松林','钟立民'],partners:['jason','ramya'],education:[['East Los Angeles College'],['UC Santa Barbara']],study:{city:'losangeles',school:'East Los Angeles College',major:'Psychology',start:2013,end:2015}},
+    mei:{first:'Mei Mei',native:'梅玫',born:19950411,home:texas,from:'Beijing, China',parents:['梅松林','钟立民'],interests:['Evolutionary psychology','How children learn whom to trust'],partners:['jason','ramya'],education:[['East Los Angeles College'],['UC Santa Barbara']],study:{city:'losangeles',school:'East Los Angeles College',major:'Psychology',start:2013,end:2015}},
 
     kite:{first:'Yuzheng',family:'Sun',native:'孙语筝',called:'Kite',personality:'INTP-T',born:20030917,
       home:{city:'christchurch',place:'Christchurch, New Zealand'},
       study:{city:'christchurch',school:'University of Canterbury',major:'Civil engineering',
         start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},
-    ramya:{first:'Ramya',family:'Kottapalli',born:20010522,home:texas,from:'Hyderabad, India',parents:['Satish','Roopa'],partners:['jason','mei'],
+    ramya:{first:'Ramya',family:'Kottapalli',born:20010522,home:texas,from:'Hyderabad, India',lived:['New York, NY','Hyderabad, India','Waterloo, ON','Seattle, WA'],work:['Aicadium · Remote from Seattle'],parents:['Satish','Roopa'],partners:['jason','mei'],
       study:{city:'waterloo',school:'University of Waterloo',major:'Computer science',
         start:2019,end:2022,termMonth:5,termDay:22}}
   };
@@ -39034,7 +39034,7 @@ window.FarmSixGuests=(()=>{
       'That’s my sister laughing. She got to the top first.',
       'What would you carry all the way up a hill?','A second sandwich.',
       'Chris unclips the pack and looks down the trail.','“We’ve got time. Let’s wait for the others.”'],
-    mullis:['river','Credit','Coin','Start',
+    mullis:['river','Tilt','Coin','Start',
       'A token fell out of the pay phone. I know exactly which machine takes these.',
       'That high note means the cabinet’s got power. Try the coin switch.',
       'Two credits. I only put in one.',
@@ -39092,7 +39092,7 @@ window.FarmSixGuests=(()=>{
   const tips={jing:'Hit + delay',mandi:'Hit + shield',brian:'All + shield',mark:'Heal all',kite:'Heavy hit',susie:'Delay all'};
   for(const [i,id] of ids.entries()){
     const p=FarmPeople.profile(id),v=voices[id];
-    names[id]=p.called||p.first;prompts[id]=[names[id],v[9]];
+    names[id]=id==='cynthia-clegg'?p.first:p.called||p.first;prompts[id]=[names[id],v[9]];
     moves[id]=effects[i];special[id]=tips[moves[id]];
     roles[id]=[names[id],70+i%5*2,16+i%3,88+i%6*3,['#eebd75','#9acbff','#8eeac9','#efb8ed'][i%4],labels[i]];
     pairs[id]=[v[1]+' duet',moves[id]==='mark'?'Heal all + revive':moves[id]==='susie'?'Hit everyone':special[id]];
@@ -39358,6 +39358,189 @@ window.FarmSixRoomCast=(()=>{
     return {draw,portrait,gift,dress,look:id=>member(id).look};
   }
   return {create};
+})();
+
+;
+/* farm-six-visitor.js */
+/* The seventh figure in a picture of six. No entry in the cast, no map
+   marker, and no way to summon the last form from an earlier chapter. */
+'use strict';
+window.FarmSixVisitor=(()=>{
+  const {sin,cos,round,PI}=Math;
+  const ink='#121027',suit='#1b2b4f',lapel='#395175',shade='#9c5647',skin='#df976c',lit='#ffcf97',
+    gold='#ffc769',hot='#fffad9',steel='#6884a9',pearl='#e3edf8',ice='#a7c9ec',black='#17172d';
+  const print=[];
+  function negative(light){
+    const c=Object.assign(document.createElement('canvas'),{width:26,height:41});
+    const {r,e,f,line,box}=FarmPlacesArt.kit(c);
+    const jacket=light?suit:'#18243d',face=light?skin:'#4f4861';
+    // A tailored coat, rectangular spectacles and the one bit of blue
+    // that survives even the faintest exposure.
+    box(6,29,7,12,jacket,ink);box(14,29,7,12,jacket,ink);
+    r(5,39,7,2,ink);r(14,39,8,2,ink);
+    f([[1,22],[7,18],[18,18],[24,22],[26,32],[22,34],[21,38],[4,38],[4,33],[0,32]],ink);
+    f([[2,22],[8,19],[18,19],[23,22],[24,31],[20,31],[20,36],[5,36],[5,31],[1,31]],jacket);
+    for(const n of [2,21]){r(n,31,3,2,pearl);r(n,33,3,2,face);}
+    f([[7,19],[13,34],[19,19]],light?pearl:steel);
+    f([[10,21],[15,21],[14,24],[15,28],[13,33],[11,28],[12,24]],'#348ff4');
+    r(12,24,1,6,'#92ebff');
+    for(const k of [-1,1]){
+      f([[13+5*k,19],[13+9*k,22],[13+6*k,23],[13+8*k,25],[13+k,33]],lapel);
+      line(13+8*k,22,13+7*k,22,steel);r(13+7*k,26,1,9,ink);
+    }
+    r(12,33,1,1,gold);
+    e(13,11,11,10,ink);e(13,10,10,10,light?steel:'#393751');
+    e(13,2,6,2,light?pearl:'#6f778e');r(9,1,8,1,light?hot:steel);
+    e(13,13,9,8,light?shade:face);e(13,12,9,7,face);
+    for(const x of [3,22])r(x,11,2,4,face);
+    if(light){
+      r(6,8,13,4,lit);r(7,13,11,3,lit);
+      r(12,13,2,2,skin);r(11,15,3,1,shade);
+      r(9,17,7,1,shade);r(14,16,3,1,shade);
+      r(7,5,3,1,ice);r(8,4,6,1,ice);
+    }
+    r(3,10,20,1,ink);
+    for(const x of [5,14]){
+      box(x,10,7,5,light?'#d9957b':'#262642',ink,light?ice:steel);
+      r(x+2,12,2,2,ink);r(x+1,11,2,1,hot);
+    }
+    return c;
+  }
+  function early(d,x,y,scale=1,light=true,t=0){
+    const i=Number(light);
+    d.save();d.imageSmoothingEnabled=false;d.translate(round(x),round(y));d.scale(scale,scale);
+    d.drawImage(print[i]??=negative(light),-13,-41);
+    if(sin(3*t)>.90){
+      d.fillStyle=hot;d.fillRect(-8,-30,6,1);d.fillRect(-6,-32,1,5);
+    }
+    d.restore();
+  }
+  function witness(d,t,base,n){
+    const [x,y]=base.points[2];
+    // A reflection starts as a glint. The figure stays for progressively
+    // longer at each recovered recording. He never blocks a walking tile.
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const k=reduced?0:Math.max(0,Math.sin(t*.83+.45));
+    d.save();d.globalAlpha*=(.28+Math.min(n,7)*.084)*(1-k*(.9-n*.085));
+    early(d,x+(x+37<base.w?25:-25),y-6,.82,n>=3,t);
+    d.restore();
+  }
+  // A braid of ten lights. The two intersecting halos run at different
+  // speeds, so the clock from the first movement is still legible.
+  const lamps=[[0,-74],[-42,-55],[42,-55],[-48,-19],[48,-19],[0,-2],[-44,21],[44,21],[0,40],[0,64]];
+  const paths=[[0,1,2,0],[1,3,6,8,7,4,2],[3,4,5,3],[6,7,5,6],[1,5,2],[8,9],[5,8],[7,9,6]];
+  const gems=['#fff9cc','#59ddc1','#58b9ff','#fb5883','#eeecff','#c485ff','#ffb14c','#ef588e','#ff815a','#59c9ff'];
+  function ascend(a,t,impact,attack,fall){
+    const {r,e,line,f,d}=a,flash=impact>.55?hot:pearl;
+    const stretch=round(attack*11),wind=sin(t*2.7);
+    // Long primaries and three ranks of overlapping dark feathers.
+    for(let band=0;band<3;band++)for(let j=11;j>=0;j--){
+      const k=j/11,x=-14-63*k,y=-10-37*k+band*4;
+      const bend=round(sin(t*1.42-k*2.7)*(4+8*k));
+      const u=x-(41+72*k)*(1-band*.274)-fall*75,
+        v=y+(57-76*k)*(1-band*.3)+bend-stretch+(band===0?fall*(j%2?-84:90):0);
+      const mid=(u+x)/2,b=(v+y)/2;
+      f([[x+8,y-8],[mid,b-8],[u-3,v],[mid+5,b+9],[x+10,y+6]],ink);
+      f([[x+7,y-6],[mid,b-6],[u,v],[mid+5,b+7],[x+8,y+3]],band===0?'#1b1c35':band===1?'#253453':'#282139');
+      f([[x+5,y-6],[mid,b-5],[u,v],[mid+3,b-1]],j%3?'#365375':'#555487');
+      line(mid,b-5,u,v,j%3?steel:ice);
+    }
+    for(let i=0;i<9;i++){
+      const z=(i*.139+t*.097)%1,x=-60-i*11-36*z,y=-40+i*2+z*90;
+      f([[x,y],[x-5,y+1],[x-10,y+6],[x-2,y+4]],ink);line(x-2,y+1,x-8,y+5,steel);
+    }
+    for(const [radius,offset] of [[39,-32],[34,-23]]){
+      const rotate=(radius===39?t:-t)*.18;
+      for(let j=0;j<16;j++){
+        const k=rotate+PI*j/8,m=k+PI/8;
+        line(radius*cos(k),offset+radius*sin(k),radius*cos(m),offset+radius*sin(m),gold,2);
+      }
+    }
+    for(const path of paths)for(let j=1;j<path.length;j++)line(...lamps[path[j-1]],...lamps[path[j]],'#e9a756');
+    for(let i=0;i<lamps.length;i++){
+      const [x,y]=lamps[i],shine=sin(t*2-i*.76)>.68;
+      e(x,y,shine?8:6,shine?8:6,'#ffe38e42');
+      e(x,y,5,5,ink);e(x,y,4,4,gold);e(x,y,3,3,gems[i]);r(x-2,y-2,2,2,hot);
+    }
+    // The blue tie is held by the same brass pin as in the photograph.
+    for(let i=0;i<7;i++){
+      const x=3*i-8,w=round(sin(t*2+.5*i)*7);
+      f([[x,-35],[x+10,-25],[x+13+w,2],[x+23+w,26+i%3*6],[x+4,-3]],i%2?steel:ice);
+    }
+    for(const k of [-1,1]){
+      const tail=round(6*wind*k);
+      f([[k*9,3],[k*16,12],[k*24+tail,46],[k*34+tail,58],[k*11,50],[k*2,14]],ink);
+      f([[k*11,12],[k*21+tail,45],[k*30+tail,56],[k*16,47]],'#45416c');
+      f([[k,10],[k*12,11],[k*11,30],[k*17,48],[k*12,55],[k*5,33]],black);
+      line(8*k,25,13*k,45,steel,2);
+      line(k*15,49,k*11,55,pearl);
+    }
+    f([[-20,-22],[-10,-28],[10,-28],[18,-17],[10,-4],[14,21],[0,13],[-15,23],[-11,-5]],ink);
+    f([[-14,-22],[-4,-24],[-1,1],[-11,17],[-8,-6]],lapel);
+    f([[12,-22],[3,-24],[0,2],[11,16],[8,-6]],suit);
+    f([[-7,-25],[6,-25],[0,-7]],flash);f([[-4,-22],[1,-22],[-1,-8]],'#329aef');
+    line(-10,-2,9,-1,gold,2);e(0,-1,4,4,ink);e(0,-1,3,3,gems[5]);r(-1,-2,2,2,hot);
+    // Sword hand rotates around the shoulder, then levels at the party.
+    const wrist=-36-stretch,y=6-stretch,tip=-166-stretch,ty=y+15+attack*47;
+    f([[wrist,y-2],[tip+9,ty-3],[tip,ty],[tip+11,ty+2],[wrist,y+3]],ink);
+    line(wrist,y,tip+7,ty,ice,3);line(wrist,y-1,tip,ty,hot);
+    line(wrist-4,y-8,wrist+1,y+7,gold,3);line(wrist,y,wrist+16,y-4,ink,4);
+    for(const k of [-1,1]){
+      const X=k===-1?wrist:34+stretch,Y=k===-1?y:-17-stretch+round(wind*2);
+      line(13*k,-16,23*k,-4,ink,8);line(23*k,-4,X,Y,ink,7);
+      line(24*k,-3,X,Y,steel,4);line(24*k,-4,X,Y,flash);
+      e(X+2,Y+2,4,4,black);e(X+1,Y,3,2,lit);
+      f([[k*5,-24],[k*12,-30],[k*22,-26],[k*27,-15],[k*12,-11]],ink);
+      f([[k*7,-23],[k*13,-28],[k*21,-24],[k*24,-16],[k*13,-14]],steel);
+      f([[k*8,-23],[k*13,-28],[k*21,-24],[k*22,-21],[k*13,-18]],flash);
+      line(13*k,-15,23*k,-18,gold,2);
+    }
+    d.save();d.translate(-2-stretch*.45,-36+round(wind));
+    // Silver hair swept back from a high brow, flared at the nape.
+    e(0,0,12,13,ink);e(0,0,11,12,steel);e(-2,2,9,10,shade);e(-3,1,8,10,skin);
+    r(-10,-5,14,6,lit);r(-8,-2,11,1,skin);
+    f([[-12,-5],[-6,-13],[6,-13],[15,-6],[7,-6],[10,11],[5,5],[4,-5],[-3,-7]],flash);
+    line(-4,-11,7,-9,ice);line(6,-7,9,0,steel);
+    r(-10,0,5,2,ink);r(-3,0,6,2,ink);r(-8,1,2,1,hot);r(-2,1,2,1,hot);
+    r(-6,2,1,3,shade);r(-7,5,3,1,shade);r(-7,7,7,1,ink);r(-6,8,5,1,lit);
+    d.restore();
+  }
+  // Both photographs are stamped with the same minute. Only the hand
+  // holding Luna's changes. Do not read a camera image or a saved print.
+  function friday(d,t,both){
+    const {r,box,e,line}=FarmPlacesArt.kit(d.canvas);
+    const left=d.canvas.sixLeft||0,pad=(d.canvas.height-216)/2;
+    d.save();d.imageSmoothingEnabled=false;
+    r(-left,-pad,d.canvas.width,d.canvas.height,'#100c25cb');
+    for(const i of both?[0,1]:[0]){
+      d.save();d.translate(both?7+i*171:63,both?38:9);
+      if(!both)d.scale(1.4,1.4);
+      box(0,0,164,140,'#f9e9bf','#975443',hot);
+      r(6,6,152,107,'#a4553d');r(6,68,152,45,'#5e3540');
+      for(let x=10;x<156;x+=10)r(x,6,1,61,'#ba7047');
+      box(95,10,54,55,'#294163',ink,pearl);e(107,21,6,6,pearl);
+      for(let n=0;n<14;n++)r(98+n*3,13+n*13%35,1,1,ice);
+      d.save();d.globalAlpha=both?.84:.63;
+      early(d,132,62,1,both,t);d.restore();
+      r(119,11,2,52,pearl);r(96,39,52,2,ice);
+      for(let j=0;j<4;j++){
+        const x=15+j*21;
+        line(x,10,x+11,15,'#244838',3);line(x+10,15,x+21,10,'#244838',3);
+        e(x+11,16,2,3,j%2?gold:'#ff8182');
+      }
+      box(13,64,134,39,'#ecd3a0','#713e34',hot);r(14,85,131,2,shade);
+      for(const [id,x] of [['jarrod',29],[i?'jason':'mei',126],[i?'mei':'jason',65],['luna',89]]){
+        d.save();d.translate(x,104);d.scale(1.5,1.5);
+        FarmSixArt.draw(d,id,0,0,0,{face:'down',pose:'idle'});d.restore();
+      }
+      line(72,89,80,94,skin,3);line(80,94,85,90,lit,3);
+      if(i===0){r(81,99,7,5,gold);r(92,99,7,5,gold);}
+      d.fillStyle=ink;d.textAlign='center';d.font='16px "Ancestral Pixel",monospace';
+      d.fillText('FRIDAY  ·  5:59 PM',82,132,150);d.restore();
+    }
+    d.restore();
+  }
+  return {early,witness,friday,ascend};
 })();
 
 ;
@@ -40747,6 +40930,7 @@ window.FarmSixPlaces=(()=>{
       e(u,v-3,3,4,j===5?gold:wood);r(u-2,v-4,5,5,j===2?honey:cream);
       r(u-2,v-3,1,1,ink);r(u+1,v-3,1,1,ink);
     }
+    FarmSixVisitor.early(a.d,316,38,.30,false);
     box(285,57,65,7,oak,umber,gold);
     tree(a,233,112);
     rug(a,26,98,162,99,wine,wood,honey);
@@ -52228,6 +52412,7 @@ window.FarmSixCollegeArt=(()=>{
     d.save();d.imageSmoothingEnabled=false;r(-sixLeft,top,W,H,ink);
     d.translate(u,v);d.scale(2,2);map.draw(d,t,null,[]);
     const beat=floor(position),active=beat<length;
+    if(id==='mei')FarmSixVisitor.early(d,x+61,y-6,1,true,t);
     if(id==='jarrod'||id==='judy'){
       // The newly empty seat is on the right.
       for(const dx of [-3,14]){
@@ -52360,18 +52545,18 @@ window.FarmSixCollegeGrid=(()=>{
   const ink='#10182d',brass='#f5bf69',paper='#fff2ca',ice='#b2d5e0',mint='#96e2c6';
   function hood(d,cx,cy,size){
     const {r,e,f,line}=FarmPlacesArt.kit(d.canvas);
-            d.save();d.translate(cx,cy);d.scale(size/44,size/44);
-            f([[-16,19],[-13,4],[-18,3],[-8,-18],[0,-21],[11,-16],[18,4],[13,5],[17,19]],'#9891cb');
-            f([[-14,18],[-8,-11],[0,-17],[13,-6],[13,18]],'#4d4c84');
-            e(0,-2,10,11,ink);r(-6,-3,3,3,brass);r(3,-3,3,3,brass);
-            line(-13,8,12,11,brass,2);d.restore();
+    d.save();d.translate(cx,cy);d.scale(size/44,size/44);
+    f([[-16,19],[-13,4],[-18,3],[-8,-18],[0,-21],[11,-16],[18,4],[13,5],[17,19]],'#9891cb');
+    f([[-14,18],[-8,-11],[0,-17],[13,-6],[13,18]],'#4d4c84');
+    e(0,-2,10,11,ink);r(-6,-3,3,3,brass);r(3,-3,3,3,brass);
+    line(-13,8,12,11,brass,2);d.restore();
   }
   function picture(id,t,portrait,drawHero){
-            const face=Object.assign(document.createElement('canvas'),{width:48,height:48});
-            const ctx=face.getContext('2d');
-            if(id==='luna'&&drawHero){
-              ctx.imageSmoothingEnabled=false;ctx.scale(2,2);drawHero(ctx,id,12,25,t,{face:'down',look:'plain'});
-            }else (portrait||FarmSixArt.portrait)(ctx,id,0,0,t,{look:id==='brian'||id==='judy'?'high':'plain'});
+    const face=Object.assign(document.createElement('canvas'),{width:48,height:48});
+    const ctx=face.getContext('2d');
+    if(id==='luna'&&drawHero){
+      ctx.imageSmoothingEnabled=false;ctx.scale(2,2);drawHero(ctx,id,12,25,t,{face:'down',look:'plain'});
+    }else (portrait||FarmSixArt.portrait)(ctx,id,0,0,t,{look:id==='brian'||id==='judy'?'high':'plain'});
     return face;
   }
   function create({state:s,routes,controls,heading,portrait,drawHero,button,select,leave,canYahweh,fx,outside}){
@@ -53860,9 +54045,9 @@ window.FarmSixFinal=(()=>{
   const ink='#110f29',deep='#1f1d42',night='#2d305e',purple='#514273',violet='#a890e9',
     sky='#86dbe2',foam='#cef8ff',mint='#83fbc6',gold='#ffc469',paper='#fff1b2',copper='#b86a48',
     red='#f76965',wine='#83365a',white='#fffbea';
-  const names={...FarmSixGuests.names,
+  const names={...FarmSixGuests.names,mullis:'Jason · Tilt',
     jason:'Jason',jarrod:'Jarrod',mei:'Mei',ramya:'Ramya',luna:'Luna',gpt:'GPT',yhwh:'Yahweh',
-    judy:'Judy',mandi:'Mandi',brian:'Bryan',susie:'Susie',mark:'Mark',jing:'Jing',kite:'Yuzheng',
+    judy:'Judy',mandi:'Mandi',brian:'Bryan',susie:'Susie',mark:'Mark',jing:'Jing',kite:'Kite',
     stokes:'Stokes',molly:'Molly',sarah:'Sarah',dante:'Dante',cindy:'Cindy',overton:'Overton',deputy:'Deputy'
   };
   const healers=['mei','luna','mark','susie','judy','cindy'];
@@ -53900,7 +54085,7 @@ window.FarmSixFinal=(()=>{
     const tile=Object.assign(document.createElement('canvas'),{width:w,height:h});
     const a=FarmPlacesArt.kit(tile),{d,r,e,line,f,box}=a;
     d.translate(left,pad);
-    const colors=late?['#100c25','#211238','#40204e','#632254','#a13c54','#eb6857','#ffb753']:
+    const colors=late?['#241742','#462e75','#644498','#845db4','#a07bc6','#d6a9dd','#fbdac9']:
       ['#0a1028','#11183b','#222451','#423865','#774a7a','#ba647d','#f99773'];
     const horizon=129;
     r(-left,-pad,w,h,ink);
@@ -53964,12 +54149,26 @@ window.FarmSixFinal=(()=>{
     }
     e(x,y,4,4,color);r(x-1,y-1,3,3,ink);
   }
+  let icon;
   function mechanism(a,t,late,impact,attack,fall,reach){
     const {d,r,e,line,f}=a;
     const x=257,y=88-reach+round(3*sin(1.7*t));
-    const light=late?gold:sky,shadow=late?wine:purple;
+    const light=sky,shadow=purple;
     d.save();d.translate(x,y);
     d.globalAlpha*=1-fall;
+    if(late){
+      // On a short display, give the crown room below the boss meter.
+      // Rasterize once at native resolution before the nearest-neighbor fit.
+      const scale=min(1,(d.canvas.height/2-41-reach)/80);
+      if(scale<1){
+        icon??=FarmPlacesArt.kit(Object.assign(document.createElement('canvas'),{width:308,height:174}));
+        icon.d.setTransform(1,0,0,1,241,87);
+        icon.d.clearRect(-241,-87,308,174);
+        FarmSixVisitor.ascend(icon,t,impact,attack,fall);
+        d.drawImage(icon.d.canvas,-round(241*scale),-round(87*scale)+6,round(308*scale),round(174*scale));
+      }else FarmSixVisitor.ascend(a,t,impact,attack,fall);
+      d.restore();return {x,y};
+    }
     // A single hinged wing, made of the hands from discarded clocks.
     // Brass pins travel with the hinge. Each feather lags behind it.
     for(let i=10;i>=0;i--){
@@ -53990,26 +54189,20 @@ window.FarmSixFinal=(()=>{
     line(-78,-42,-14,-7,ink,9);line(-78,-42,-14,-7,copper,5);line(-76,-43,-12,-8,gold,2);
     for(let j=0;j<4;j++)wheel(a,-75+j*17,-40+j*9,6,(j%2?-t:t)*.7,gold);
     // A closed escapement in the first half. A tape recorder at its heart.
-    wheel(a,0,0,51,t*(late?-.34:.14),light,late);
-    wheel(a,0,0,41,t*.15,gold,late);
+    wheel(a,0,0,51,t*.14,light);
+    wheel(a,0,0,41,t*.15,gold);
     for(let i=0;i<12;i++){
       const k=PI*i/6;
       const u=round(34*cos(k)),v=round(34*sin(k));
       if(i%3)r(u-1,v-1,3,3,paper);
       else star(a,u,v,3,paper);
     }
-    for(const [length,speed,color] of [[31,late?-1.4:.26,white],[23,.06,gold]]){
+    for(const [length,speed,color] of [[31,.26,white],[23,.06,gold]]){
       const k=t*speed-.43;
       line(0,0,length*sin(k),-length*cos(k),ink,5);
       line(0,0,length*sin(k),-length*cos(k),color,2);
     }
-    if(late){
-      a.box(-24,-13,48,27,shadow,ink,paper);a.box(-21,-9,42,16,ink,copper);
-      for(const u of [-12,12])wheel(a,u,-1,6,t*1.8,light);
-      r(-16,10,32,2,gold);
-    }else{
-      e(0,0,7,7,ink);e(0,0,5,5,light);star(a,0,0,3,white);
-    }
+    e(0,0,7,7,ink);e(0,0,5,5,light);star(a,0,0,3,white);
     if(impact>0)for(let i=0;i<16;i++){
       const k=i*PI/8,w=impact*62;
       star(a,round(sin(k)*w),round(cos(k)*w),2,white);
@@ -54241,9 +54434,12 @@ window.FarmSixFinal=(()=>{
       // With enough vertical space, the rest of the cast watches from
       // the platform. Keep everyone at the same scale as the front row.
       if(pad>=126){
-        const back=team.filter(id=>!players.includes(id)),columns=Math.ceil(back.length/2);
+        const back=team.filter(id=>!players.includes(id)),rows=Math.ceil(back.length/11);
+        const columns=Math.ceil(back.length/rows),gap=min(53,Math.floor((pad-56)/max(1,rows-1)));
         for(const [i,id] of back.entries()){
-          const x=round(176+min(42,344/columns)*(i%columns-(columns-1)/2)),y=172+pad-(i<columns?53:0);
+          const row=floor(i/columns),count=min(columns,back.length-row*columns);
+          const x=round(176+min(42,342/columns)*(i%columns-(count-1)/2)+(row%2?3:-3));
+          const y=174+pad-(rows-1-row)*gap;
           d.save();d.translate(x,y);d.scale(1.5,1.5);
           drawHero(d,id,0,0,t,{pose:fall?'win':s?.guard?'guard':'idle',face:'up',look:id==='yhwh'?'cloud':id==='brian'?'high':'plain'});
           d.restore();
@@ -54358,7 +54554,7 @@ window.FarmSixFinal=(()=>{
 'use strict';
 window.FarmSixNameless=(()=>{
   const {sin,cos,round,floor,PI}=Math;
-  const names={...FarmSixGuests.names,jason:'Jason',jarrod:'Jarrod',ramya:'Ramya',mei:'Mei Mei',luna:'Luna',gpt:'GPT',yhwh:'Yahweh',
+  const names={...FarmSixGuests.names,mullis:'Jason · Tilt',jason:'Jason',jarrod:'Jarrod',ramya:'Ramya',mei:'Mei Mei',luna:'Luna',gpt:'GPT',yhwh:'Yahweh',
     brian:'Bryan',judy:'Judy',mandi:'Mandi',kite:'Kite',mark:'Mark',susie:'Susie',jing:'Jing',
     dante:'Dante',stokes:'Stokes',sarah:'Sarah',molly:'Molly',cindy:'Cindy',overton:'Officer Overton',deputy:'Officer What’s-Her-Face'};
   const ink='#12122b',bronze='#915948',mint='#76dfcd',white='#fff6d7',honey='#ffc86a',dusk='#423555',copper='#ca7854';
@@ -54396,15 +54592,18 @@ window.FarmSixNameless=(()=>{
   }
   function start(args){
     const {controls,button,heading,deck,fx,score,state:s,done,save,leave,drawHero,portrait,outside,root,rehearsal}=args;
-    const tracks=args.tracks||[],party=[...new Set([...tracks,...Object.keys(names)])];
-    let mode,walk,now=0,closed=false,near=null,photo=outside.print(),duet,battle,at=0;
+    const tracks=(args.tracks||[]).filter(id=>Object.hasOwn(names,id));
+    const party=[...new Set([...tracks,...Object.keys(names)])];
+    const playable=id=>tracks.includes(id)&&(id!=='yhwh'||args.canYahweh?.());
+    const leader=()=>playable(s.lead)?s.lead:'jason';
+    let unmasked=false,mode,walk,now=0,closed=false,near=null,photo=outside.print(),duet,battle,at=0;
     let dx=0,dy=0,keys=new Map(),speaker='',next,clock=0,beat,laughter=-10;
     s.step??=0;
     const day=()=>s.duet?.day||'Wednesday';
     const routes=Array.from({length:bridges.length+1},(_,i)=>bridges.slice(0,i).flat());
     const spans=()=>routes[Math.min(s.step,bridges.length)];
     const points=()=>stations.map((name,i)=>({i,name,type:'talk'})).filter(p=>p.i<=s.step);
-    const area={leader:'jason',w:608,h:454,spawn:[301,404],points:coords,draw:sky,
+    const area={leader:leader(),w:608,h:454,spawn:[301,404],points:coords,draw:sky,
       walk:(x,y)=>platforms.some(b=>within(b,x,y))||spans().some(b=>within(b,x,y))};
     function idle(){dx=dy=0;keys.clear();walk?.stop();}
     function panel(kind,caption){
@@ -54420,6 +54619,7 @@ window.FarmSixNameless=(()=>{
       function line(){
         if(k===lines.length){speaker='';return after();}
         const [who,words,music,pause=0,action]=lines[k++];speaker=who;
+        if(kind==='hood'&&who==='clock')unmasked=true;
         panel(kind,who==='clock'?'5:59 PM':names[who]||who);
         if(music)score.cue(music,true);
         const box=text('div','');box.className='six-speech';
@@ -54451,9 +54651,9 @@ window.FarmSixNameless=(()=>{
     }
     function build(){
       const [x,y]=s.xy||area.spawn;
-      area.revision=s.step;near=null;
+      area.revision=s.step;area.leader=leader();near=null;
       walk=FarmSixWalk.create({index:50,x,y,area,points,trigger,nearby(i){near=i;deck.update();},
-        cast:()=>['jason','jarrod','luna','mei']});
+        cast:()=>['jarrod','luna','mei','ramya'].filter(id=>id!==area.leader).slice(0,3)});
     }
     function resume(){
       panel('walk',stations[s.step]);score.cue('archive');controls.dataset.goal=String(s.step);
@@ -54467,18 +54667,31 @@ window.FarmSixNameless=(()=>{
       const row=text('div','');row.className='six-row';
       act('Back',resume,true,row);act('Party',people,false,row);act('Save & leave',leave,false,row);
     }
-    function people(){
+    let partyScroll=0;
+    function people(scroll=0){
       panel('friends',party.length+' together');text('h3','Side B · Everybody’s here');
+      text('p','Pick a musician from the tape to lead.');
       const row=text('div','');row.className='six-row';
-      act('Back',resume,true,row);
+      act('Back',resume,false,row);
       for(const id of party){
         const b=act(names[id],()=>{
-          panel('sleeve',names[id]);const card=text('canvas','');card.width=card.height=48;
+          partyScroll=controls.scrollTop;
+          const recording=tracks.includes(id)?FarmSixCollege.recording(id,true):null;
+          panel('sleeve',recording?'Track '+(tracks.indexOf(id)+1)+' · '+recording.part:names[id]);
+          const info=text('div','');info.className='six-speech';
+          const card=text('canvas','',info);card.width=card.height=48;
           portrait(card.getContext('2d'),id,0,0,now,{look:id==='brian'?'high':'plain'});
-          text('p',outside.note(id)||({brian:'If you’re going over there, swing by and get me.',stokes:'I already picked teams.',dante:'I’ve got the ball.',molly:'Can I have my pen back?',sarah:'Just a second.',mandi:'I left a space for you in the picture.',cindy:'I cut yours into triangles.',overton:'Who’s watching that goat?',deputy:'I am.'})[id]||'Here for the last song.');
-          act('Back',people);
-        },false,row);b.dataset.party=id;
+          const copy=text('div','',info);
+          text('h3',names[id],copy);
+          text('p',outside.note(id)||({brian:'If you’re going over there, swing by and get me.',stokes:'I already picked teams.',dante:'I’ve got the ball.',molly:'Can I have my pen back?',sarah:'Just a second.',mandi:'I left a space for you in the picture.',cindy:'I cut yours into triangles.',overton:'Who’s watching that goat?',deputy:'I am.'})[id]||'Here for the last song.',copy);
+          const actions=text('div','');actions.className='six-row';
+          act('Back',()=>people(partyScroll),false,actions);
+          if(playable(id)&&area.leader!==id)act('Lead with '+names[id],()=>{
+            s.lead=id;checkpoint();build();resume();
+          },true,actions).dataset.lead=id;
+        },playable(id),row);b.dataset.party=id;
       }
+      controls.scrollTop=scroll;
     }
     function dir(x=dx,y=dy){
       if(mode!=='walk')return;
@@ -54502,7 +54715,8 @@ window.FarmSixNameless=(()=>{
         if(key==='back')map();else if(key==='ok')press('action');else{keys.set(source,key);dir();}
         return true;
       }
-      if(key==='back'&&['sleeve','friends','map','quiz'].includes(mode)){resume();return true;}
+      if(key==='back'&&mode==='sleeve'){people(partyScroll);return true;}
+      if(key==='back'&&['friends','map','quiz'].includes(mode)){resume();return true;}
       if(key==='ok'&&next){next();return true;}
       return false;
     }
@@ -54601,7 +54815,10 @@ window.FarmSixNameless=(()=>{
     }
     function launch(){
       panel('fight','Modernity');score.cue('wing');
-      battle=FarmSixFinal.start({...args,party,
+      // A chosen walking lead takes the first turn, without moving or
+      // replacing any of the eight recordings in the save.
+      const order=playable(s.lead)?[s.lead,...party.filter(id=>id!==s.lead)]:party;
+      battle=FarmSixFinal.start({...args,party:order,
         win(){
           battle=null;s.step=5;checkpoint();finish();
         },
@@ -54708,8 +54925,15 @@ window.FarmSixNameless=(()=>{
         r(112,5,128,91,bronze);r(115,8,122,85,white);
         if(photo?.width) d.drawImage(photo,120,12,112,74);
         else{r(120,12,112,74,dusk);drawHero(d,'luna',176,65,t,{pose:'win'});}
+        // Keep all 36 faces in the frame, even in the 216px landscape
+        // view. Extra space on a phone lets the back row spread out.
+        const columns=pad>=64?10:12,rows=Math.ceil(party.length/columns);
+        const spacing=Math.min(49,floor((75+pad)/Math.max(1,rows-1)));
+        const step=Math.floor(336/columns);
         party.forEach((id,i)=>{
-          const row=floor(i/11),x=21+31*(i%11)+row*12,y=146+row*49;
+          const row=floor(i/columns),width=Math.min(columns,party.length-row*columns);
+          const x=round(176+(i%columns-(width-1)/2)*step+(row%2?2:-2));
+          const y=132+row*spacing;
           const age=t-laughter-((7*i)%11)*.029;
           const laugh=age>=0&&age<2.35,hop=laugh?round(Math.abs(sin(age*12))*4*(1-age/2.35)):0;
           drawHero(d,id,x,y-hop,t,{pose:laugh?'talk':speaker===id?'talk':'idle',face:'down',look:id==='brian'?'high':'plain'});
@@ -54735,7 +54959,9 @@ window.FarmSixNameless=(()=>{
         }
         if(k<1){
           d.save();d.globalAlpha=1-k;d.translate(176,116+sin(t*2)*2);d.scale(2,2);
-          d.drawImage(FarmNameless.frame('down',0,'Male'),-12,-31);d.restore();
+          if(unmasked)FarmSixVisitor.early(d,0,6,1,true,t);
+          else d.drawImage(FarmNameless.frame('down',0,'Male'),-12,-31);
+          d.restore();
         }else{
           d.fillStyle=white;d.textAlign='center';d.font='22px "Ancestral Pixel",monospace';
           d.fillText('BENJAMIN NETANYAHU',176,102,250);
@@ -55125,7 +55351,10 @@ window.FarmSixCollege=(()=>{
       s.year=route.start?route.start+book.term:null;s.age=(route.age||18)+book.term;term=route.terms[book.term];
       campus=campuses[term.campus];
       const base=FarmSixCollegeArt.build(term.campus,id,s.year);
-      area={...base,draw:(d,t)=>base.draw(d,t,mode==='duo',walkers,gated())};
+      area={...base,draw(d,t){
+        base.draw(d,t,mode==='duo',walkers,gated());
+        FarmSixVisitor.witness(d,t,base,s.tracks.length);
+      }};
       const [bx]=base.points[0];
       walkers=[0,1].map(i=>{
         const left=i?bx+56:(term.campus==='river'?73:22),right=i?base.w-20:bx-42;
@@ -56037,9 +56266,11 @@ window.FarmSixWorld=(()=>{
         return say(id===39?scenes.crossed:scenes[id],()=>{mark(i);travel(s.map+1);});
       }
       if(p.type==='friend'){
+        if(id===52)cinema={kind:'still',at:clock};
         const lines=[...scenes[id]];
         if(id===51&&s.message==='pizza')lines.unshift('mei Bunny. Sauce in your beard.');
         const finish=()=>say(lines,()=>{
+          if(id===52)cinema=null;
           if(i===2&&!s.ended)return paradox();
           mark(i);
           if(i===2){s.ended=true;save();credits();}
@@ -56352,6 +56583,7 @@ window.FarmSixWorld=(()=>{
       }
       function finish(){
         score.cue('tape');
+        cinema={kind:'splice',at:clock};
         say(scenes.splice,()=>{
           cinema=null;setCaption();
           if(!s.college)return firstDay();
@@ -56397,7 +56629,12 @@ window.FarmSixWorld=(()=>{
       if(jam){FarmSixPlaces.wings(d,clock,s.map);return jam.draw(d,clock,play);}
       const film=cinema,age=film?clock-film.at:0;
       if(film&&film.kind!=='paper'&&film.kind!=='tapes')FarmSixPlaces.wings(d,clock,s.map);
-      if(film?.kind==='label'){
+      if(film?.kind==='splice'&&speaker==='clock')film.developed=true;
+      if(film?.kind==='still'||film?.developed){
+        walk.draw(d,clock,dt,false,speaker,lights);
+        FarmSixVisitor.friday(d,age,!!film.developed);return;
+      }
+      if(film?.kind==='label'||film?.kind==='splice'){
         walk.draw(d,clock,dt,false,speaker,lights);
         FarmSixPaper.label(d,age);return;
       }
@@ -207220,7 +207457,7 @@ window.FarmFaces=(()=>{
       line('Full name',p.full||p.called&&name(p)),line('Also known as',p.aliases?.join(', ')),
       line('Former name',p.formerly&&p.first+' '+p.formerly),line('Birthday',birthday(p)),
       line('Died',date(p.died)),line(p.died?'Lived in':'Lives in',p.home?.place),
-      line('From',p.from),line('Status',p.status),line('Phone',id==='luna'?'Mommy’s number':knownNumber(id)),
+      line('From',p.from),line('Lived in',p.lived?.join(' · ')),line('Status',p.status),line('Phone',id==='luna'?'Mommy’s number':knownNumber(id)),
       id==='ramya'&&'<div class="faces-fact"><b>Marital status · story</b><button type="button" class="faces-ink" data-marital aria-expanded="false" aria-label="Reveal marital status in this story"></button></div>',
       line('Interests',[...p.interests||[],p.study?.interest].filter(Boolean).join(', ')),
       line('Personality',p.personality),line('Website',p.site),line('Instagram',p.instagram&&'@'+p.instagram)
@@ -207264,7 +207501,7 @@ window.FarmFaces=(()=>{
     const index=new Map(all.map(id=>{
       const p=profile(id);
       const keys=[name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,
-        p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs];
+        p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
     let query='',selected='';
@@ -207412,20 +207649,58 @@ window.FarmNews=(()=>{
     ['key','Housing','Man who moved out in 1998 still has key to this house',
       'It’s the little brass one between the mailbox key and the plastic tag from a grocery store that closed in 2004.',
       '“You can throw it away,” the present owner told him.',
-      '“I know,” he said.']
+      '“I know,” he said.'],
+    ['governor','Politics','Local politician eats baby, promoted to governor',
+      'The vote was 8–1. The lone dissenter said she’d been under the impression they were voting on whether to have him arrested.',
+      'The committee declined to release the minutes, citing a need to protect the family.',
+      '“Which family?”',
+      '“His.”'],
+    ['vampire','Employment','Vampire hired to run blood bank',
+      'He was the only applicant willing to work nights. He had six hundred years of relevant experience. And he’d been standing outside the building waiting to be invited in since 1973.',
+      'In his first week, the new director reduced waste to zero.',
+      'He has also reduced inventory to zero.'],
+    ['press','Media','Investigation finds every local newspaper but this one accepts bribes',
+      'Our reporters spent six months attempting to bribe the editors of every newspaper in town. Every single one took the money.',
+      'We asked our own editor why he’d declined to participate.',
+      '“You can’t offer a man his own money,” he said.'],
+    ['password','Justice','Court rules man is same person he was three passwords ago',
+      'The defendant identified six bicycles, two traffic lights and a corner of a bus.',
+      'Under cross-examination he correctly named his first pet. The prosecution then produced a veterinary record in which the name was capitalized.',
+      'The jury deliberated for thirty seconds. By then the verdict had expired.'],
+    ['stone','Labor','Sisyphus offered opportunity to work from home',
+      'On Monday morning a truck backed up to the house and tipped a boulder onto the lawn.',
+      '“It’s flat here,” he told the driver.',
+      'The driver looked at his clipboard. “The hill’s coming Wednesday.”'],
+    ['microscope','Research','Study finds more research needed. Second study scheduled.',
+      'The original study, which took nine years, was designed to determine whether a second study was necessary.',
+      'The first eight years were inconclusive.',
+      'Then somebody pointed out that if everyone went home, the lab would have to get rid of the espresso machine.']
   ];
-  // A fresh shuffled deck every twelve hours. Three disjoint editions per
-  // deck, stable across phone closes. The back pages hold the other twelve.
-  function edition(now){
-    const slot=Math.floor(now.getHours()/4),cycle=Math.floor(slot/3);
-    let seed=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000)*2+cycle;
+  // Six headlines every four local hours. A whole deck runs before
+  // reshuffling. Keep the lead page clear of the previous edition even
+  // across decks, without saving a reading history or consulting a server.
+  const size=6,editions=stories.length/size;
+  function shuffle(seed){
     const order=stories.slice();
     for(let i=order.length-1;i>0;i--){
       seed=(Math.imul(seed,1664525)+1013904223)>>>0;
       const j=Math.floor(seed/4294967296*(i+1));
       [order[i],order[j]]=[order[j],order[i]];
     }
-    const start=slot%3*6;
+    return order;
+  }
+  function edition(now){
+    const slot=Math.floor(now.getHours()/4);
+    const number=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000)*6+slot;
+    const cycle=Math.floor(number/editions),start=(number-cycle*editions)*size;
+    const order=shuffle(cycle),prior=new Set(shuffle(cycle-1).slice(-size));
+    // Swaps use only the middle pages. The last six stay in their
+    // original positions, so the preceding edition is always knowable.
+    let j=size;
+    for(let i=0;i<size;i++)if(prior.has(order[i])){
+      while(prior.has(order[j]))j++;
+      [order[i],order[j]]=[order[j],order[i]];
+    }
     return {order:order.slice(start).concat(order.slice(0,start)),slot,
       date:now.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
   }
@@ -207515,6 +207790,34 @@ window.FarmNews=(()=>{
       case 'moon':
         e(16,16,14,14,ink);e(17,15,12,12,milk);e(22,11,10,10,ink);
         for(const k of [7,21,24]){r(k,11+k%9,3,1,milk);r(k+1,10+k%9,1,3,milk);}break;
+      case 'governor':
+        // A campaign button, complete with a victory ribbon.
+        for(const k of [8,17])f([[k,17],[k+7,17],[k+8,31],[k+4,28],[k-1,31]],berry);
+        e(16,13,12,12,ink);e(16,13,11,11,milk);e(16,13,9,9,teal);
+        f([[16,6],[18,11],[23,11],[19,15],[20,20],[16,17],[12,20],[13,15],[9,11],[14,11]],gold);break;
+      case 'vampire':
+        f([[0,3],[16,13],[32,3],[26,26],[16,31],[6,26]],ink);
+        e(16,13,10,10,milk);f([[5,8],[16,1],[27,8],[20,7],[16,12],[12,7]],ink);
+        for(const k of [10,20])r(k,13,3,2,berry);
+        r(10,17,13,2,ink);for(const k of [12,19])f([[k,18],[k+3,18],[k+1,22]],'#fff');
+        f([[10,23],[16,26],[22,23],[22,29],[16,26],[10,29]],berry);break;
+      case 'press':
+        box(4,5,24,23,milk);r(6,7,20,3,berry);r(6,12,8,8,ink);
+        for(const v of [12,15,18])r(16,v,9,1,ink);
+        box(0,20,32,9,mint,teal);e(16,24,4,4,teal);r(15,21,2,6,gold);
+        for(const u of [3,24])r(u,23,5,3,teal);break;
+      case 'password':
+        e(16,12,10,11,ink);e(16,12,6,7,bg);box(3,12,26,17,gold,ink,milk);
+        e(16,19,3,3,ink);r(15,20,3,5,ink);break;
+      case 'stone':
+        f([[0,27],[32,9],[32,32],[0,32]],teal);line(0,27,31,10,ink,2);
+        e(16,10,10,10,ink);e(16,10,9,9,blue);e(14,7,6,5,mint);
+        line(18,1,14,8,ink);line(14,8,16,10,ink);
+        for(const k of [5,16,24])r(k,29-k/3,4,1,gold);break;
+      case 'microscope':
+        e(16,16,11,11,ink);e(16,16,8,8,bg);r(1,12,15,11,bg);
+        line(8,11,16,2,ink,5);line(9,11,17,2,milk,3);e(17,9,4,4,ink);e(17,9,2,2,gold);
+        box(3,19,16,3,milk);r(8,18,5,2,berry);box(4,26,25,4,ink,ink,teal);break;
       case 'key':
         e(9,10,8,8,ink);e(9,10,7,7,gold);e(9,10,4,4,bg);
         line(12,14,26,28,ink,4);line(13,14,27,28,gold,3);line(20,22,24,18,gold,3);line(24,26,29,21,gold,3);break;
@@ -207562,7 +207865,7 @@ window.FarmNews=(()=>{
     function front(){
       masthead();
       const feed=document.createElement('div');feed.className='daily-feed';shell.append(feed);
-      for(const [i,story] of issue.order.slice(0,all?stories.length:6).entries()){
+      for(const [i,story] of issue.order.slice(0,all?stories.length:size).entries()){
         const [id,section,headline]=story;
         const link=button(feed,'',id,()=>read(story));
         link.innerHTML='<span><small>'+esc(section)+'</small>'+esc(headline)+'</span>';
@@ -207572,7 +207875,7 @@ window.FarmNews=(()=>{
         if(all){shell.scrollTop=0;return;}
         const top=shell.scrollTop;
         all=true;front();shell.scrollTop=top;
-        shell.querySelectorAll('.daily-feed button')[6].focus();
+        shell.querySelectorAll('.daily-feed button')[size].focus();
       });
       shell.scrollTop=0;
     }
