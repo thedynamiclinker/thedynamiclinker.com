@@ -1,0 +1,17 @@
+{
+  "id": "/abc-house/",
+  "name": "ABC House",
+  "short_name": "ABC House",
+  "description": "Learn, make music and play with Luna’s friends.",
+  "lang": "en",
+  "start_url": "/abc-house/",
+  "scope": "/abc-house/",
+  "display": "standalone",
+  "theme_color": "#fff9e8",
+  "background_color": "#a5edeb",
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}
