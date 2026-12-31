@@ -9,9 +9,10 @@ Push the change to the app’s default branch. Hosted builds and Cloudflare hand
 | Publish updated public APKs | [Public releases](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/public-android.yml) | [CEO downloads](https://ld0.org/yhwh/android/mobile/) |
 | Collect private app builds | [Private releases](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/private-android.yml) | Check the Android and iOS import jobs |
 | Refresh Update All | [Android catalog](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/android-suite-index.yml) | Check both mirrors and the published hashes |
-| Refresh the separate journal | [Journal builds](https://github.com/new-human-shell/yhwh-health/actions) | Run iOS with optional modes off, then Deploy YHWH Health |
+| Refresh the separate journal | [Journal builds](https://github.com/new-human-shell/yhwh-health/actions) | Run iOS with optional modes off. A verified manual installer queues the journal deployment. |
 | Check journal billing | [Stripe sandbox](https://github.com/new-human-shell/yhwh-health/actions/workflows/stripe-sandbox.yml) | Check only tests pricing and webhook handling without a payment |
 | Republish the website | [Hub deployment](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/publish-hub.yml) | Check the published revision on both domains |
+| Check the LD0 forwarding Worker | [LD0 alias](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/ld0-alias.yml) | Leave Publish unchecked to verify access and routing. Website releases already reach both domains. |
 
 Keep private signing identities in the existing Cloudflare storage or the app’s hosted signing environment. Preserve the current signer, bundle and package IDs, invite and data when updating. For Apple provider access and App Group assignments see [family signing](ios-family.md).
 

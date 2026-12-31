@@ -1,0 +1,89 @@
+name: LD0 alias
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Publish the ld0.org forwarding Worker after checking access
+        type: boolean
+        default: false
+  push:
+    branches: [master]
+    paths:
+      - alias.mjs
+      - wrangler.aliases.jsonc
+permissions:
+  contents: read
+concurrency:
+  group: ld0-alias
+  cancel-in-progress: false
+jobs:
+  alias:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: master
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /alias.mjs
+            /wrangler.aliases.jsonc
+      - name: Check forwarding configuration and select deployments
+        id: plan
+        env:
+          PUBLISH: ${{ github.event_name == 'push' || inputs.deploy }}
+        run: |
+          set -euo pipefail
+          node --check alias.mjs
+          jq -e '.name=="the-root-enterprise-aliases" and .main=="alias.mjs" and
+            .vars.HUB_ORIGIN=="https://thedynamiclinker.com" and
+            .routes==[{"pattern":"ld0.org","custom_domain":true}] and
+            (.account_id | test("^[0-9a-f]{32}$"))' wrangler.aliases.jsonc >/dev/null
+          echo "deploy=$PUBLISH" >> "$GITHUB_OUTPUT"
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Check access to the existing alias in its own Cloudflare account
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ALIAS_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          account=$(jq -r .account_id wrangler.aliases.jsonc)
+          curl --silent --show-error --fail --max-time 20 \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$account/workers/scripts/the-root-enterprise-aliases/deployments" |
+            jq -e '.success == true and (.result.deployments | length > 0)' >/dev/null || {
+              echo '::error::Check CLOUDFLARE_ALIAS_API_TOKEN for the ld0.org forwarding Worker. Normal app updates use the separate hub.'
+              exit 1
+            }
+          echo 'Verified hosted access to existing LD0 deployments.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        if: steps.plan.outputs.deploy == 'true'
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install deployment tools
+        if: steps.plan.outputs.deploy == 'true'
+        run: npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.177.0
+      - name: Publish the forwarding Worker
+        if: steps.plan.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ALIAS_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          "$RUNNER_TEMP/cli/node_modules/.bin/wrangler" deploy --config wrangler.aliases.jsonc --keep-vars --message "LD0 ${{ steps.plan.outputs.revision }}"
+      - name: Verify both hosts serve the same revision and preserve the family link
+        if: success() || failure()
+        run: |
+          set -euo pipefail
+          for attempt in {1..6}; do
+            if curl --fail --silent --show-error --max-time 15 "https://thedynamiclinker.com/root-source.json?check=$GITHUB_RUN_ID-$attempt" -o hub.json &&
+               jq -e '.repository=="thedynamiclinker/thedynamiclinker.com" and (.commit | test("^[a-f0-9]{40}$"))' hub.json >/dev/null &&
+               curl --fail --silent --show-error --max-time 15 "https://ld0.org/root-source.json?check=$GITHUB_RUN_ID-$attempt" | cmp -s - hub.json &&
+               [[ "$(curl -fsS --max-time 15 -o /dev/null -w '%{redirect_url}' https://ld0.org/ancestral/)" == https://ld0.org/yhwh/ios/ancestral/ ]]; then
+              echo "LD0 serves the hub revision and keeps the Ancestral redirect on ld0.org." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 4
+          done
+          exit 1
