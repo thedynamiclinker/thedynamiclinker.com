@@ -64,5 +64,10 @@ git fetch --quiet --no-tags --depth=1 origin "$previous_commit"
 git show "$previous_commit:releases/android/touchris-2.apk" > "$RUNNER_TEMP/touchris-1.0.4.apk"
 echo "730dcceb36dccb2399e4ff058a168114865e6b6f983ad52367912d280aaae9a9  $RUNNER_TEMP/touchris-1.0.4.apk" | sha256sum -c
 adb install "$RUNNER_TEMP/touchris-1.0.4.apk"
-adb install -r releases/android/touchris-2.apk
+# Always exercise the current cloud-signed release, including post-migration builds.
+apk="$RUNNER_TEMP/touchris-release.apk"
+curl -fsS --retry 3 https://ld0.org/yhwh/android/touchris-2.apk -o "$apk"
+"$sdk/build-tools/35.0.0/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/touchris-signer.txt"
+test "$(awk '/certificate SHA-256 digest:/{print $NF}' "$RUNNER_TEMP/touchris-signer.txt")" = 397bd22286a2ea260a92654ef0144b17f7e7439c68e8480036aa082be643ce71
+adb install -r "$apk"
 adb shell am start -W -n org.ld0.lanternduel/.LanternActivity

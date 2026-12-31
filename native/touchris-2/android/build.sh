@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
-# Build an upgrade using the LD release signing key and the exact shared game assets.
+# Build only the unsigned, aligned APK. Release credentials stay on the isolated publisher.
 set -euo pipefail
 src="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$src/../../.." && pwd)"
 web="${TOUCHRIS_WEB:-$root/site/yhwh/ios/touchris-2}"
-dest="${1:-$root/releases/android/touchris-2.apk}"
+dest="${1:?Pass an output path for the unsigned APK}"
 : "${ANDROID_JAR:=${ANDROID_HOME:?Set ANDROID_HOME or ANDROID_JAR}/platforms/android-35/android.jar}"
 : "${BUILD_TOOLS:=${ANDROID_HOME:?Set ANDROID_HOME or BUILD_TOOLS}/build-tools/35.0.0}"
-: "${LANTERN_KEYSTORE:?Point to the original signing keystore}"
-: "${LANTERN_KEY_PASS:?Set LANTERN_KEY_PASS for the keystore and key}"
-: "${LANTERN_KEY_ALIAS:=lantern}"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp"/{classes,dex,assets/game,res/drawable-nodpi} "$(dirname "$dest")"
@@ -33,8 +30,5 @@ else
 fi
 (cd "$tmp/dex" && zip -q "$tmp/base.apk" classes.dex)
 "$BUILD_TOOLS/zipalign" -f 4 "$tmp/base.apk" "$tmp/aligned.apk"
-"$BUILD_TOOLS/apksigner" sign --ks "$LANTERN_KEYSTORE" --ks-key-alias "$LANTERN_KEY_ALIAS" \
-  --ks-pass env:LANTERN_KEY_PASS --key-pass env:LANTERN_KEY_PASS --out "$tmp/release.apk" "$tmp/aligned.apk"
-"$BUILD_TOOLS/apksigner" verify --print-certs "$tmp/release.apk" > "$tmp/cert"
-grep -Fqi 'certificate SHA-256 digest: 397bd22286a2ea260a92654ef0144b17f7e7439c68e8480036aa082be643ce71' "$tmp/cert"
-install -m 644 "$tmp/release.apk" "$dest"
+"$BUILD_TOOLS/zipalign" -c 4 "$tmp/aligned.apk"
+install -m 644 "$tmp/aligned.apk" "$dest"
