@@ -1,11 +1,14 @@
 name: Set up Ancestral sign-in email
 on:
   workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/ancestral-email.yml', 'tools/ancestral-senders.mjs']
 permissions:
   contents: read
 jobs:
   email:
-    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master'
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ancestral-email]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
