@@ -97,9 +97,9 @@ internal fun GrugHome(
                     Button(onClick = settings) { Text("Set up Portal") }
                 }
             } else {
-                Text(if (control.shizukuReady) "●  Tools ready" else "●  " + (tvName ?: control.activeRoute?.label ?: "Connected"),
+                Text(if (tvName != null) "●  TV selected" else if (control.shizukuReady) "●  Tools ready" else "●  " + (control.activeRoute?.label ?: "Connected"),
                     color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                if (control.shizukuReady) {
+                if (control.shizukuReady && tvName == null) {
                     val scope = rememberCoroutineScope()
                     var checking by remember { mutableStateOf(false) }
                     var result by remember { mutableStateOf("") }
@@ -117,7 +117,7 @@ internal fun GrugHome(
                     if (result.isNotEmpty()) Text(result)
                 }
                 if (signedIn) {
-                    Text("Start sends your screen and any live mic audio to OpenAI. Wobot can tap and type. End stops sharing.")
+                    Text("Start or send words to share screen with OpenAI. Mic on? Audio goes too. Wobot can tap and type. End stops sharing.")
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(if (mic) "Mic on when start" else "Type only")
@@ -129,7 +129,14 @@ internal fun GrugHome(
                     lastReply?.takeIf { it.isNotBlank() }?.let { Text(it) }
                 }
             }
-            TextButton(onClick = settings) { Text("More tools · TV, watch, voice, Portal") }
+            TextButton(onClick = settings) { Text("More tools · TV, voice, Portal") }
         }
     }
+}
+
+
+@Composable
+internal fun wobotLabel(normal: String, simple: String): String {
+    val prefs = LocalContext.current.getSharedPreferences("wobot", 0)
+    return if (prefs.getBoolean("grug", true)) simple else normal
 }

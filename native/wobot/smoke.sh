@@ -107,13 +107,45 @@ adb shell am start -W -n "$pkg/io.github.colonelpanic8.freefall.MainActivity"
 ui 'Grug'
 ui 'Give Wobot hands'
 capture 01-home
+ui 'Settings' tap
+ui 'HOW HARD THINK[?]'
+capture 01b-settings
+ui 'Done' tap
+ui 'Give Wobot hands'
 ui 'Grug' tap
 ui 'Manager'
 capture 02-standard
+ui 'Settings' tap
+ui 'REASONING EFFORT'
+ui 'Done' tap
+ui 'Manager'
 ui 'Grug' tap
 ui 'Tools' tap
 ui 'Hands off|Wobot is not running'
 capture 03-tools
+
+# Simulate a previous denial. The user must have a path that works without
+# notifications, as well as a way to change the decision.
+perm=android.permission.POST_NOTIFICATIONS
+adb shell pm set-permission-flags "$pkg" "$perm" user-set user-fixed
+ui '1 +Pair' tap
+ui 'Notifications off'
+capture 03b-pair-without-notifications
+ui 'Split screen' tap
+ui 'Open Wobot and Settings in split screen[.]'
+capture 03c-split
+ui 'Cancel' tap
+ui 'Hands off'
+adb shell pm clear-permission-flags "$pkg" "$perm" user-set user-fixed
+adb shell pm grant "$pkg" "$perm"
+ui '1 +Pair' tap
+ui 'Tap Wireless debugging[.].*'
+capture 03d-pair
+adb shell dumpsys activity services "$pkg" > "$tmp/services"
+grep -q 'ServiceRecord.*AdbPairingService' "$tmp/services"
+adb shell input keyevent KEYCODE_BACK
+ui 'Hands off'
+
 
 # Use exactly the command displayed under USB startup. This ADB transport
 # stays local to the emulator while Wi-Fi is disabled later.
@@ -164,6 +196,8 @@ adb shell input keyevent KEYCODE_BACK
 ui 'Tools'
 draft
 ui 'Use draft' tap
+ui 'Check my draft'
+ui 'Clear draft' tap
 ui 'Tools'
 capture 08-return
 if adb shell dumpsys activity services "$pkg" | grep -q 'ServiceRecord.*FreefallService'; then

@@ -1,5 +1,5 @@
 """Apply Wobot's source fork to a clean checkout of the pinned Freefall revision."""
-import re, shutil, sys
+import json, re, shutil, sys
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -29,8 +29,8 @@ for module in ('app', 'wear'):
     gradle = android / module / 'build.gradle.kts'
     edit(gradle, 'applicationId = "io.github.colonelpanic8.freefall"', 'applicationId = "org.ld0.wobot"')
     edit(gradle, 'applicationIdSuffix = ".debug"', '// Wobot service resolves its manager by package name')
-    edit(gradle, '?: 3001', '?: 1')
-    edit(gradle, '?: "0.28.0-dev"', '?: "0.1.0"')
+    edit(gradle, '?: 3001', '?: 2')
+    edit(gradle, '?: "0.28.0-dev"', '?: "0.1.1"')
     # Keep code identifiers, protocol strings, action IDs and class references intact.
     for path in (android/module/'src').rglob('*.kt'):
         s = path.read_text()
@@ -53,7 +53,7 @@ for module in ('app', 'wear'):
     shutil.copy(root/'LICENSE', licenses/'Freefall.txt')
     for name, folder in [('Shizuku','Shizuku'),('Shizuku-API','Shizuku/api')]:
         shutil.copy(root.parent/folder/'LICENSE', licenses/(name+'.txt'))
-    (licenses/'Wobot.txt').write_text('Wobot 0.1.0 · LD, 2026\nModified Freefall, Shizuku and Shizuku-API. Combined phone service, consent, launch and interface changes.\nhttps://github.com/thedynamiclinker/thedynamiclinker.com/tree/master/native/wobot')
+    (licenses/'Wobot.txt').write_text('Wobot 0.1.1 · LD, 2026\nModified Freefall, Shizuku and Shizuku-API. Combined phone service, consent, launch and interface changes.\nhttps://github.com/thedynamiclinker/thedynamiclinker.com/tree/master/native/wobot')
 gradle = android/'app/build.gradle.kts'
 edit(gradle, '    implementation(libs.shizuku.api)\n    implementation(libs.shizuku.provider)', '')
 edit(gradle, '    packaging {', '''    packaging {
@@ -121,14 +121,38 @@ edit(app,'                    session.errorBanner?.let { error ->','''          
                     }
                     session.errorBanner?.let { error ->''')
 edit(app,'                        ReadyAndSetupContent(','''                        if (grug) {
+                            if (tvs.isNotEmpty() || tvSetup != TvSetupState.Idle) {
+                                TargetPicker(tvs = tvs, tv = tv, setup = tvSetup, actions = tvActions)
+                            }
                             GrugHome(screenControl, signedIn, tv?.name, canDrawOverlay, settings.liveMic, onLiveMicChange,
                                 onOpenShizuku, onRequestShizuku, onOpenSettings, session.latestReply)
+                            if (!ready && draft.isNotBlank()) {
+                                Text("Draft here. Finish setup to send.")
+                                Text(draft, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                TextButton(onClick = { draft = "" }) { Text("Clear draft") }
+                            }
                             if (!signedIn && (screenControl.ready || tv != null || signInState != SignInState.Idle)) {
                                 SignInCard(signInState, onStartSignIn, onCancelSignIn)
                             }
                         } else ReadyAndSetupContent(''')
-edit(app,'text = if (tv == null && virtualDisplaySupported) "Share screen" else "Start listening",','text = if (grug) "See & hear" else if (tv == null && virtualDisplaySupported) "Share screen" else "Start listening",')
+edit(app,'text = if (tv == null && virtualDisplaySupported) "Share screen" else "Start listening",','text = if (grug) "Start" else if (tv == null && virtualDisplaySupported) "Share screen" else "Start listening",')
 edit(app,'text = if (screenControl.shizukuReady) "Voice assistant" else "Set up Shizuku",','text = if (screenControl.shizukuReady) (if (grug) "Talk" else "Voice assistant") else "Start tools",')
 edit(app,'placeholder = if (session.active) "Ask a follow-up…" else "Type a request…",','placeholder = if (grug) "Tell Wobot…" else if (session.active) "Ask a follow-up…" else "Type a request…",')
 for path in (app,src/'ui/SettingsSheet.kt'):
     path.write_text(path.read_text().replace('Open Shizuku','Open tools').replace('Start Shizuku and allow Wobot to connect.', 'Open Tools and start the built-in service.'))
+
+# Only UI labels are simplified. Keep the exact Android settings names, model
+# responses, external app names, secrets, protocol strings and log records intact.
+
+labels = json.loads((here/'labels.json').read_text())
+matched = set()
+for path in (app, src/'ui/SettingsSheet.kt', src/'ui/TvControls.kt'):
+    original = path.read_text()
+    def label(match):
+        normal = match[1]
+        if normal not in labels:
+            return match[0]
+        matched.add(normal)
+        return 'wobotLabel(' + match[0] + ', ' + json.dumps(labels[normal], ensure_ascii=False) + ')'
+    path.write_text(re.sub(r'"([^"\n]+)"', label, original))
+assert not labels.keys() - matched, labels.keys() - matched

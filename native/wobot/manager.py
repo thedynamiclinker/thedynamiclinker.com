@@ -252,6 +252,8 @@ def bridge():
     edit(JAVA / 'adb/AdbPairingClient.kt', ('        Log.d(TAG, theirPeerInfo.toString())', ''))
     edit(JAVA / 'adb/AdbPairingService.kt', ('private const val notificationId = 1', 'private const val notificationId = 7402'),
          ('return START_REDELIVER_INTENT', 'return START_NOT_STICKY'),
+         ('onInput(code.toString(), port)', 'onInput(code.toString().trim(), port)'),
+         ('                e.printStackTrace()', '                handleResult(false, AdbKeyException(e))'),
          ('    override fun onBind(intent:', '''    override fun onTimeout(startId: Int) {
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -265,6 +267,10 @@ def bridge():
 
 WIRELESS = """
     private var pendingWireless = ""
+    private val notificationSettings = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { wireless("pair", false) }
+
     private val wirelessPermissions = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
     ) {
@@ -276,10 +282,11 @@ WIRELESS = """
     fun wireless(action: String, ask: Boolean = true) {
         if (android.os.Build.VERSION.SDK_INT < 30 || action !in setOf("start", "pair")) return
         val network = "android.permission.ACCESS_LOCAL_NETWORK"
+        val split = isInMultiWindowMode || (display?.displayId ?: 0) > 0
         val requested = mutableListOf<String>()
         fun missing(key: String) = checkSelfPermission(key) != android.content.pm.PackageManager.PERMISSION_GRANTED
         if (android.os.Build.VERSION.SDK_INT >= 37 && missing(network)) requested.add(network)
-        if (android.os.Build.VERSION.SDK_INT >= 33 && action == "pair" &&
+        if (android.os.Build.VERSION.SDK_INT >= 33 && action == "pair" && !split &&
             missing(android.Manifest.permission.POST_NOTIFICATIONS)) requested.add(android.Manifest.permission.POST_NOTIFICATIONS)
         if (requested.isNotEmpty() && ask) {
             pendingWireless = action
@@ -292,8 +299,34 @@ WIRELESS = """
                         android.net.Uri.parse("package:$packageName")))
                 }.setNegativeButton(android.R.string.cancel, null).show()
         } else if (action == "pair") {
-            if (isInMultiWindowMode || (display?.displayId ?: 0) > 0) {
+            val nm = getSystemService(android.app.NotificationManager::class.java)
+            val channel = moe.shizuku.manager.adb.AdbPairingService.notificationChannel
+            val blocked = nm.getNotificationChannel(channel)?.importance == android.app.NotificationManager.IMPORTANCE_NONE
+            if (split) {
                 AdbPairDialogFragment().show(supportFragmentManager)
+            } else if (!nm.areNotificationsEnabled() || blocked) {
+                val grug = getSharedPreferences("wobot", 0).getBoolean("grug", true)
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(if (grug) "Notifications off" else "Choose how to pair")
+                    .setMessage(if (grug) "Open Wobot and Settings side by side. Put six numbers in Wobot. Or turn notifications on."
+                        else "Use split screen to keep the Wireless debugging code visible while you type it here, or enable pairing notifications.")
+                    .setPositiveButton("Split screen") { _, _ ->
+                        AdbPairDialogFragment().show(supportFragmentManager)
+                    }
+                    .setNeutralButton("Notifications") { _, _ ->
+                        val settings = if (nm.areNotificationsEnabled() && blocked)
+                            Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, channel)
+                        else Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        settings.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                        try {
+                            notificationSettings.launch(settings)
+                        } catch (_: android.content.ActivityNotFoundException) {
+                            notificationSettings.launch(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.parse("package:$packageName")))
+                        }
+                    }
+                    .setNegativeButton(android.R.string.cancel, null).show()
             } else {
                 startActivity(Intent(this, moe.shizuku.manager.adb.AdbPairingTutorialActivity::class.java))
             }
@@ -336,6 +369,10 @@ def ui():
         'home_wireless_adb_title': 'Start on this phone',
         'home_wireless_adb_description': 'First time? Connect to Wi-Fi. Tap Pair, then Start. After a reboot, try Start first.',
         'adb_pairing': 'Pair',
+        'adb_pairing_requires_multi_window': 'Open Wobot and Settings in split screen.',
+        'adb_pairing_requires_multi_window_reason': 'In Recent apps, tap the Wobot icon and choose Split screen. Open Settings on the other side. In Developer options, tap Wireless debugging, then Pair device with pairing code. Keep that code visible while typing it here.',
+        'adb_pairing_tutorial_content_miui': 'No reply box? Try Android notification style in Settings.',
+        'adb_pairing_tutorial_content_miui_2': 'Or open Wobot and Settings in split screen and tap Pair again.',
         'adb_pairing_tutorial_content_finish': 'Return to Wobot and tap Start.',
         'notification_adb_pairing_succeed_text': 'Return to Wobot and tap Start.',
         'adb_pairing_tutorial_content_left_is_clickable': 'Tap the words Wireless debugging to open the settings page.',
@@ -401,6 +438,7 @@ def grug():
                 .setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(this, 7403,
                     Intent(this, moe.shizuku.manager.MainActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                         .putExtra("wobot.setup", if (success) "start" else "pair"),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))'''))
     edit(MAIN / 'res/values/strings.xml', (
