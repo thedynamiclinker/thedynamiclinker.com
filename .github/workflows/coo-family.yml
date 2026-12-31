@@ -1,8 +1,13 @@
 name: COO family iOS
 on:
   workflow_dispatch:
+    inputs:
+      refresh_assignments:
+        description: Recheck app and extension profiles after saving Apple App Group assignments
+        type: boolean
+        default: false
   schedule:
-    - cron: '23 9 * * *'
+    - cron: '23 3,9,15,21 * * *'
   push:
     branches: [master]
     paths:
@@ -129,6 +134,7 @@ jobs:
       - name: Sign and publish verified family apps independently
         id: publish
         env:
+          COO_REFRESH_ASSIGNMENTS: ${{ inputs.refresh_assignments || false }}
           COO_INPUT_DIGESTS: ${{ needs.verify.outputs.digests }}
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
           COO_READY_APPS: ${{ vars.COO_READY_APPS }}
