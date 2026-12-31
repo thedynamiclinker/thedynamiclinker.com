@@ -1,5 +1,6 @@
 """Apply Wobot's source fork to a clean checkout of the pinned Freefall revision."""
 import json, re, shutil, sys
+from launcher import install_launcher
 from voice import install_voice
 from interruptions import install_interruptions
 from pathlib import Path
@@ -31,8 +32,8 @@ for module in ('app', 'wear'):
     gradle = android / module / 'build.gradle.kts'
     edit(gradle, 'applicationId = "io.github.colonelpanic8.freefall"', 'applicationId = "org.ld0.wobot"')
     edit(gradle, 'applicationIdSuffix = ".debug"', '// Wobot service resolves its manager by package name')
-    edit(gradle, '?: 3001', '?: 4')
-    edit(gradle, '?: "0.28.0-dev"', '?: "0.2.0"')
+    edit(gradle, '?: 3001', '?: 5')
+    edit(gradle, '?: "0.28.0-dev"', '?: "0.2.1"')
     # Keep code identifiers, protocol strings, action IDs and class references intact.
     for path in (android/module/'src').rglob('*.kt'):
         s = path.read_text()
@@ -41,21 +42,13 @@ for module in ('app', 'wear'):
     res = android/module/'src/main/res'
     for path in res.glob('values*/strings.xml'):
         path.write_text(path.read_text().replace('Freefall','Wobot'))
-    icon = res/'drawable/ic_launcher_foreground.xml'
-    icon.write_text('''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#AAD58A" android:pathData="M28,40 Q28,34 34,34 H74 Q80,34 80,40 V67 Q80,73 74,73 H34 Q28,73 28,67 Z M52,29 H56 V36 H52 Z M20,47 H25 V61 H20 Z M83,47 H88 V61 H83 Z"/>
-    <path android:fillColor="#263535" android:pathData="M34,45 Q34,41 39,41 H69 Q74,41 74,45 V59 Q74,63 69,63 H39 Q34,63 34,59 Z"/>
-    <path android:fillColor="#FFE6B4" android:pathData="M43,48 H48 V56 H43 Z M60,48 H65 V56 H60 Z"/>
-    <path android:fillColor="#FF9D70" android:pathData="M50,24 H58 V31 H50 Z M47,66 H61 V69 H47 Z"/>
-</vector>''')
-    bg = res/'drawable/ic_launcher_background.xml'
-    bg.write_text(re.sub(r'#[0-9a-fA-F]{6,8}', '#1A2929', bg.read_text()))
+    install_launcher(res, phone=module == 'app')
     licenses = android/module/'src/main/assets/licenses'
     licenses.mkdir(parents=True, exist_ok=True)
     shutil.copy(root/'LICENSE', licenses/'Freefall.txt')
     for name, folder in [('Shizuku','Shizuku'),('Shizuku-API','Shizuku/api')]:
         shutil.copy(root.parent/folder/'LICENSE', licenses/(name+'.txt'))
-    (licenses/'Wobot.txt').write_text('Wobot 0.2.0 · LD, 2026\nModified Freefall, Shizuku and Shizuku-API. Combined phone service, consent, launch, voice and interface changes.\nhttps://github.com/thedynamiclinker/thedynamiclinker.com/tree/master/native/wobot')
+    (licenses/'Wobot.txt').write_text('Wobot 0.2.1 · LD, 2026\nModified Freefall, Shizuku and Shizuku-API. Combined phone service, consent, launch, voice and interface changes.\nhttps://github.com/thedynamiclinker/thedynamiclinker.com/tree/master/native/wobot')
 gradle = android/'app/build.gradle.kts'
 edit(gradle, '    implementation(libs.shizuku.api)\n    implementation(libs.shizuku.provider)', '')
 edit(gradle, '    packaging {', '''    packaging {
