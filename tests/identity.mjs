@@ -920,6 +920,26 @@ test('Pairing, old requests and accepted delivery never advertise a manual link 
   assert.deepEqual(await list(),[]);
 });
 
+test('Showing the number keeps an open approval for the same device after email delivery fails',async t=>{
+  const {call,delivered,restart}=fixture(t,organizer,503);
+  const email=organizer.ANCESTRAL_OWNER_EMAIL;
+  await call(host,'identity-assign',{role:'luna',email,shareContact:true});
+  const options=request(email,'android',4);
+  const result=await call(guest,'identity-request',{...options,preferLink:true});
+  const {code}=result;
+  const {pairChoices}=await call(host,'identity-review',{code});
+  const [first]=(await call(host,'identity-list',{includePending:true})).pending;
+  t.mock.timers.tick(minute);
+  restart();
+  assert.deepEqual(await call(guest,'identity-pair',options),result);
+  const [next]=(await call(host,'identity-list',{includePending:true})).pending;
+  assert.equal(next.until,first.until);
+  assert.equal(delivered.length,1);
+  await call(delivered[0].proof,'identity-confirm',{},410);
+  await call(host,'identity-approve',{code,pairAs:pairChoices.find(c=>c.name==='Luna').id});
+  assert.equal((await call(guest,'family-me')).as,'luna');
+});
+
 test('Shared organizer pairing requires an explicit, current choice and never lets Luna grant Jason',async t=>{
   const {call,restart,delivered}=fixture(t,organizer);
   const email=organizer.ANCESTRAL_OWNER_EMAIL,phone=organizer.ANCESTRAL_OWNER_PHONE;

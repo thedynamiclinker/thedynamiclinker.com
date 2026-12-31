@@ -26,6 +26,29 @@ choices. Each link is bound to its original assignments and expires if one of
 those grants changes or disappears. Existing single-character links still
 finish in one tap.
 
+When approving a request by number, the helper chooses between their own
+character and the characters they can manage. Approval for Luna never grants
+organizer rights. Switching from a failed email request to the number keeps
+the same request open on both devices. An organizer signed in on a second
+device can also open Invite and choose a character sharing the address used
+on that device. This replaces the device’s organizer access in one write.
+The original pinned installation stays linked.
+
+## Come 来
+
+An inviter opens Come and chooses an existing player or names a new guest.
+The QR link and eight digits locate the same 15-minute invitation. A guest
+can open the link in a browser, or paste it or enter the number in **Join
+with Come** in the installed app. The two devices show the same two words.
+Compare them before approving on the inviting device. The server checks
+the exact responding device and creates a new character only on approval.
+Changing a saved assignment cancels outstanding invitations for it.
+
+The **Test Come and Invite on the published client** workflow exercises the
+app revision in the release marker with a local copy of this service and
+simulated delivery. **Verify Ancestral Worker access** checks secret rotation
+on a temporary Worker that has no routes or production data.
+
 Public game characters can carry their stable cast slug in `profile.castId`.
 The slug helps contacts on other devices match a player to the cast. It has
 no effect on permission checks. Keep local phonebook identifiers private.

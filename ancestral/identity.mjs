@@ -228,6 +228,18 @@ export async function identity(family,book,data,member){
     const attempts=(await db.get('login:recent')||[]).filter(a=>now-a.at<lifetime);
     if(attempts.filter(a=>a.source===data.source&&now-a.at<60000).length>=12)
       return error('Please wait a minute before trying again.',429);
+    // "Show a code instead" may be tapped with the other screen already
+    // showing this request. Keep its choices, number and original deadline.
+    // Never reuse a ticket with a link that could still be redeemed.
+    if(pairOnly&&row){
+      const pending=row.requests.find(q=>q.device===member&&q.field===field&&q.code&&
+        q.manual&&q.preferLink&&!q.sending&&!q.hash&&!q.forwarded&&
+        sameAddress(contactAddress(row===root?q.contact:row[field]),dest));
+      if(pending){
+        delete pending.preferLink;
+        return save(waiting(channel,pending));
+      }
+    }
     const repeats=attempts.filter(a=>a.contact===contact);
     await db.put('login:recent',[...attempts.slice(-255),{contact,at:now,source:data.source}]);
     if(!row)return error('That '+(field==='email'?'email address':'phone number')+' hasn’t been invited yet.',404);
