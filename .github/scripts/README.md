@@ -21,6 +21,10 @@ requests. Only changed APKs need signature, version and digest verification.
 - For Weather, Health Original, Ancestral and Optimal, push an increased version
   to the shipping branch listed in public-android.py. Journal publishes from its
   release Worker. We Board and Cloud use the preview workflows below.
+- For Ancestral, check the public Android publisher run summary for the live
+  build transition, source commit, build run and signed APK hash. This record
+  is written after both downloads verify. A later app-repo receipt can skip
+  a short-lived build. The catalog refresh has its own result and timing.
 - Nostalgia and DOS upload release outputs using the identity of their
   ld-downloads.yml workflows. Only the encrypted maker package, signed DOS APK
   and unsigned device archives can enter the staging bucket. The site publisher

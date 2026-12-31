@@ -172,6 +172,28 @@ def scan(staging):
         print('pending=' + json.dumps(bool(builds)), file=out)
 
 
+def ancestral_receipt(build, previous):
+    # A newer build may already be available by the time someone writes a
+    # receipt in the app repo. Use the pinned publisher's two-host result here.
+    summary = os.getenv('GITHUB_STEP_SUMMARY')
+    if not summary:
+        return
+    try:
+        signed = (TEMP / 'ancestral-digest').read_text().strip()
+        if not re.fullmatch('[0-9a-f]{64}', signed):
+            raise ValueError('Invalid signed digest')
+        base = 'https://github.com/' + SOURCES['ancestral'][0]
+        sha, run = build['commit'], build['run_id']
+        with open(summary, 'a', encoding='utf-8') as out:
+            print(f"### Ancestral {build['version_name']} · Android {previous} → {build['version_code']}\n"
+                  f"Verified on both download hosts from [{sha[:12]}]({base}/commit/{sha}) "
+                  f"([build {run}]({base}/actions/runs/{run})).\n\n"
+                  f"Signed APK SHA-256 `{signed}`\n", file=out)
+    except (OSError, ValueError):
+        # Never hold up the update feed for an optional workflow summary.
+        print('::warning::Ancestral receipt unavailable in summary. See the two-host verification log.')
+
+
 def publish(app, build, api, ns):
     repo, _, branch, _, _ = SOURCES[app]
     config = CONFIG[app]
@@ -215,6 +237,8 @@ def publish(app, build, api, ns):
         print(f'{app}: superseded during preparation, skipping')
         return
     subprocess.run([sys.executable, '-I', publisher], env=env, cwd=ROOT, check=True)
+    if app == 'ancestral':
+        ancestral_receipt(build, old_code)
 
 
 def main():
