@@ -1,4 +1,4 @@
-import {createRemoteJWKSet, jwtVerify} from 'jose';
+import {createRemoteJWKSet, jwtVerify, importPKCS8, SignJWT} from 'jose';
 
 const issuer = 'https://token.actions.githubusercontent.com';
 const jwks = createRemoteJWKSet(new URL(issuer + '/.well-known/jwks'));
@@ -14,11 +14,31 @@ async function hash(input) {
                     b => b.toString(16).padStart(2, '0')).join('');
 }
 
+// Keep the team key in Cloudflare. Only the hosted family signing job
+// can request a short-lived App Store Connect token.
+async function appleToken(env) {
+  const read = async value => (typeof value === 'string' ? value : await value?.get())?.trim();
+  const issuer = await read(env.COO_APPLE_ISSUER_ID);
+  const kid = await read(env.COO_APPLE_KEY_ID);
+  const pem = await read(env.COO_APPLE_P8);
+  if (!issuer && !kid && !pem) return reply(204);
+  if (!issuer || !kid || !pem) return reply(503);
+  try {
+    const key = await importPKCS8(pem, 'ES256');
+    const now = Math.floor(Date.now()/1000);
+    const jwt = await new SignJWT({}).setProtectedHeader({alg:'ES256', kid, typ:'JWT'})
+      .setIssuer(issuer).setAudience('appstoreconnect-v1').setIssuedAt(now - 5)
+      .setExpirationTime(now + 300).sign(key);
+    return new Response(jwt, {headers: {'Cache-Control':'no-store'}});
+  } catch { return reply(503); }
+}
+
 // Accept one specific object and body per GitHub OIDC token. There is no
 // download, listing or arbitrary delete endpoint on this Worker.
-export async function put(req, bucket, verify = jwtVerify) {
+export async function put(req, bucket, verify = jwtVerify, env = {}) {
   const probe = req.url === route + 'probe';
-  if (!probe && req.url !== route + 'item') return reply(404);
+  const apple = req.url === route + 'apple';
+  if (!probe && !apple && req.url !== route + 'item') return reply(404);
   if (req.method !== 'PUT') return reply(405);
   const h = req.headers;
   const token = /^Bearer (\S+)$/.exec(h.get('Authorization'))?.[1];
@@ -28,9 +48,9 @@ export async function put(req, bucket, verify = jwtVerify) {
   const sha = h.get('X-Content-Sha256');
   const previous = h.get('X-Previous-Sha256');
   const length = Number(h.get('Content-Length'));
-  if (!probe && (!match || !digest.test(sha) || !(previous === 'new' || digest.test(previous))
+  if (!probe && !apple && (!match || !digest.test(sha) || !(previous === 'new' || digest.test(previous))
       || !req.body || !(length > 0 && length <= (key.endsWith('.ipa') ? 100 * 1024 ** 2 : 65536)))) return reply(400);
-  const audience = probe ? req.url : [req.url, await hash(key), sha, previous].join(':');
+  const audience = probe || apple ? req.url : [req.url, await hash(key), sha, previous].join(':');
   try {
     const {payload:p} = await verify(token, jwks, {
       issuer, audience, algorithms:['RS256'], maxTokenAge:'5m', requiredClaims:['exp','iat','sub']
@@ -42,8 +62,9 @@ export async function put(req, bucket, verify = jwtVerify) {
     }
     if (!['push','schedule','workflow_dispatch'].includes(p.event_name)) return reply(403);
     if (!probe && (p.environment !== 'coo-ios' ||
-        (match[1] && match[1] !== p.run_id + '-r' + p.run_attempt))) return reply(403);
+        (!apple && match[1] && match[1] !== p.run_id + '-r' + p.run_attempt))) return reply(403);
   } catch { return reply(401); }
+  if (apple) return appleToken(env).catch(() => reply(503));
   if (probe) {
     // A test object is unique to this short-lived JWT. Only that same token
     // can remove it. Exercise the public read path from outside Cloudflare.
@@ -76,4 +97,4 @@ export async function put(req, bucket, verify = jwtVerify) {
   return reply(result ? 201 : 409);
 }
 
-export default {fetch: (request, env) => put(request, env.FAMILY_IOS)};
+export default {fetch: (request, env) => put(request, env.FAMILY_IOS, jwtVerify, env)};

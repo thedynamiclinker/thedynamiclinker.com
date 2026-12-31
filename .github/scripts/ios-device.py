@@ -83,6 +83,7 @@ def publish(app):
             if subprocess.run(["git", "push", "origin", "HEAD:master"]).returncode == 0:
                 # Pushes by GITHUB_TOKEN do not trigger the normal hub workflow.
                 output("gh", "workflow", "run", "publish-hub.yml", "--ref", "master")
+                output("gh", "workflow", "run", "coo-family.yml", "--ref", "master")
                 return
             time.sleep(attempt + 1)
         raise RuntimeError("Could not fast-forward the hub")

@@ -30,9 +30,9 @@ def profile(identifier, main, health=False, group=True):
             'DeveloperCertificates': [b'cert']}
 
 
-def device_app(archive, identifier, path='Payload/Example.app', platform='iPhoneOS'):
+def device_app(archive, identifier, path='Payload/Example.app', platform='iPhoneOS', version='19'):
     props = dict(CFBundleIdentifier=identifier, CFBundleExecutable='Example',
-                 CFBundleSupportedPlatforms=[platform], CFBundleVersion='19',
+                 CFBundleSupportedPlatforms=[platform], CFBundleVersion=version,
                  CFBundleName='Example', CFBundleShortVersionString='2.4',
                  CFBundlePackageType='XPC!' if path.endswith('.appex') else 'APPL')
     archive.writestr(path + '/Info.plist', plistlib.dumps(props))

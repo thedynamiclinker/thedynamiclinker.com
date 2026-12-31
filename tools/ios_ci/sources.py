@@ -77,11 +77,13 @@ def inspect(slug, path):
                for i in z.infolist()):
             raise ValueError("Unsafe archive member or embedded personal profile")
         main, = [n for n in names if re.fullmatch(r"Payload/[^/]+\.app/Info.plist", n)]
+        versions = set()
         def identity(p):
             info = plistlib.loads(z.read(p))
             binary = p[:-len("Info.plist")] + info["CFBundleExecutable"]
             if z.getinfo(binary).file_size == 0 or info.get("CFBundleSupportedPlatforms") != ["iPhoneOS"]:
                 raise ValueError("Expected a physical iOS target")
+            versions.add((info["CFBundleShortVersionString"], info["CFBundleVersion"]))
             return info["CFBundleIdentifier"]
         if identity(main) != BUNDLES[slug] or z.testzip():
             raise ValueError("Wrong bundle or corrupt archive")
@@ -89,6 +91,8 @@ def inspect(slug, path):
         expected = {"we-board": ".keyboard", "yhwh-helth": ".share", "yhwh-health": ".widget"}
         if extensions != ([BUNDLES[slug] + expected[slug]] if slug in expected else []):
             raise ValueError("Unexpected app extension set")
+        if len(versions) != 1:
+            raise ValueError("App and extension versions differ")
         return len(extensions)
 
 

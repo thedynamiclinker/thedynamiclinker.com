@@ -147,3 +147,4 @@ jobs:
             commit -m "Publish Ancestral for iPhone and iPad (${SOURCE:0:12})"
           git -C hub push origin HEAD:master
           gh workflow run publish-hub.yml --repo "$GITHUB_REPOSITORY" --ref master
+          gh workflow run coo-family.yml --repo "$GITHUB_REPOSITORY" --ref master

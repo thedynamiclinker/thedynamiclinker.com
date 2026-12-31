@@ -1,11 +1,11 @@
-"""Provision the COO apps locally with an App Store Connect team key.
+"""Provision the COO apps using the hosted signing identity.
 
 No certificate or profile is ever revoked. Keep the distribution RSA key stable
 across runs. Never log Apple's response body, which can contain device IDs.
 """
-from base64 import b64decode, urlsafe_b64encode
+from base64 import b64decode
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from functools import cache
 from hashlib import sha256
 import json
@@ -25,8 +25,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec, rsa
-from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import pkcs12
 
 
@@ -78,10 +77,6 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def _b64(data):
-    return urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
-
-
 @cache
 def _apple_roots():
     # https://www.apple.com/certificateauthority/ and https://support.apple.com/en-us/126047
@@ -115,7 +110,6 @@ def _decode_profile(content):
             profile.flush()
             result = subprocess.run(["/usr/bin/security", "cms", "-D", "-i", profile.name], **options)
     else:
-        # Match setup.sh on Linux installations that do not use /usr/bin.
         openssl = shutil.which("openssl")
         if not openssl:
             raise ProvisionError("OpenSSL 3 is missing from PATH.")
@@ -167,33 +161,15 @@ def _problem(code, kind, write):
 
 
 class Apple:
-    def __init__(self, issuer_id: str, key_id: str, p8: bytes, distribution_key: bytes):
-        try:
-            self._api_key = serialization.load_pem_private_key(p8, password=None)
-            self._key = serialization.load_pem_private_key(distribution_key, password=None)
-            if (not issuer_id or not key_id
-                    or not isinstance(self._api_key, ec.EllipticCurvePrivateKey)
-                    or not isinstance(self._api_key.curve, ec.SECP256R1)
-                    or not isinstance(self._key, rsa.RSAPrivateKey)
-                    or self._key.key_size < 2048):
-                raise ValueError()
-        except Exception:
-            raise ProvisionError("Expected a team API P8 and a dedicated RSA-2048 PEM signing key.") from None
-        self._issuer = issuer_id
-        self._kid = key_id
+    def __init__(self, token, key, team):
+        if not callable(token) or not team or not isinstance(key, rsa.RSAPrivateKey) or key.key_size < 2048:
+            raise ProvisionError("Expected the existing family distribution key and Apple team.")
+        self._jwt = token
+        self._key = key
+        self._team = team
         self._client = build_opener(_NoRedirect)
         self.devices = set()
         self.certificate = None
-
-    def _jwt(self):
-        now = int(time.time())
-        header = {"alg": "ES256", "kid": self._kid, "typ": "JWT"}
-        payload = {"iss": self._issuer, "aud": "appstoreconnect-v1", "iat": now - 5, "exp": now + 300}
-        message = ".".join(_b64(json.dumps(part, separators=(",", ":")).encode())
-                           for part in (header, payload))
-        signature = self._api_key.sign(message.encode("ascii"), ec.ECDSA(hashes.SHA256()))
-        r, s = decode_dss_signature(signature)
-        return message + "." + _b64(r.to_bytes(32, "big") + s.to_bytes(32, "big"))
 
     def _request(self, url, body=None):
         if not url.startswith(API):
@@ -271,15 +247,22 @@ class Apple:
         public_key = self._key.public_key().public_numbers()
         now = datetime.now(timezone.utc)
 
+        known_key = False
+
         def matching(record):
+            nonlocal known_key
             attrs = record["attributes"]
             if attrs["certificateType"] != "DISTRIBUTION" or attrs.get("activated") is False:
                 return None
             if not attrs.get("certificateContent"):
                 attrs = self._request(API + "certificates/" + record["id"])["data"]["attributes"]
             cert = x509.load_der_x509_certificate(b64decode(attrs["certificateContent"]))
-            if (cert.public_key().public_numbers() == public_key
-                    and cert.not_valid_before_utc <= now < cert.not_valid_after_utc):
+            teams = cert.subject.get_attributes_for_oid(x509.NameOID.ORGANIZATIONAL_UNIT_NAME)
+            if (cert.public_key().public_numbers() != public_key
+                    or [t.value for t in teams] != [self._team]):
+                return None
+            known_key = True
+            if cert.not_valid_before_utc <= now and now + timedelta(days=14) < cert.not_valid_after_utc:
                 return cert
             return None
 
@@ -288,6 +271,8 @@ class Apple:
                       if (cert := matching(record))]
         if candidates:
             _, self._cert_id, self._cert = max(candidates)
+        elif not known_key:
+            raise ProvisionError("The Apple team must match the existing family distribution identity. No certificate changed.")
         else:
             subject = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "LD COO Family Distribution")])
             csr = x509.CertificateSigningRequestBuilder().subject_name(subject).sign(self._key, hashes.SHA256())
@@ -355,7 +340,7 @@ class Apple:
         def validate(profile, content):
             ent = profile["Entitlements"]
             expiry = profile["ExpirationDate"].replace(tzinfo=timezone.utc)
-            if (expiry <= datetime.now(timezone.utc) or self.certificate not in profile["DeveloperCertificates"]
+            if (expiry <= datetime.now(timezone.utc) + timedelta(days=14) or self.certificate not in profile["DeveloperCertificates"]
                     or profile.get("ProvisionsAllDevices") or ent.get("get-task-allow")
                     or "iOS" not in profile["Platform"]
                     or set(map(str.upper, profile.get("ProvisionedDevices", []))) != set(map(str.upper, self.devices))

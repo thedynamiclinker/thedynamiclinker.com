@@ -8,11 +8,12 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 import release as r
 import sources
-from test_sign import archive_for
+from test_sign import archive_for, device_app
 
 
 class Store:
@@ -128,6 +129,14 @@ class Delivery(unittest.TestCase):
             with self.assertRaises(ValueError):
                 sources.receive(root, json.dumps(expected))
 
+    def test_mismatched_extension_version_is_rejected_before_signing(self):
+        main, ext = r.bundle_ids("we-board")
+        with zipfile.ZipFile(self.file, "w") as z:
+            device_app(z, main)
+            device_app(z, ext, "Payload/Example.app/PlugIns/Child.appex", version="18")
+        with self.assertRaisesRegex(ValueError, "versions differ"):
+            sources.inspect("we-board", self.file)
+
     def test_signing_and_full_catalog_coverage_are_distinct(self):
         output = Path(self.tmp.name) / "out"
         ready = [s for s in r.APPS if len(r.bundle_ids(s)) == 1]
@@ -144,16 +153,39 @@ class Delivery(unittest.TestCase):
             target.write_bytes(self.file.read_bytes())
             return self.expiry
 
-        with patch.object(r, "R2", return_value=self.store), patch.object(r, "sign", side_effect=sign), \
+        with patch.object(r, "connect", side_effect=r.ProvisionError("absent")) as connect, \
+                patch.object(r, "R2", return_value=self.store), patch.object(r, "sign", side_effect=sign), \
                 patch.object(r, "receive", return_value=dict.fromkeys(r.APPS, "source")), \
                 redirect_stdout(io.StringIO()):
             with patch.dict(os.environ, env, clear=True):
                 self.assertTrue(r.run(Path(self.tmp.name)))
             self.assertEqual(output.read_text(), "current=9\n")
+            current = json.loads(self.store.data[self.obj.key])
+            del current["apps"]["optimal"]
+            self.store.data[self.obj.key] = json.dumps(current).encode()
             env["COO_PROFILE_OPTIMAL"] = ""
             with patch.dict(os.environ, env, clear=True):
                 self.assertFalse(r.run(Path(self.tmp.name)))
             self.assertEqual(output.read_text(), "current=9\ncurrent=8\n")
+
+            connect.side_effect = None
+            cloud = connect.return_value
+            cloud.p12.return_value = b"renewed"
+            cloud.profiles.side_effect = lambda slug, bundle, **kw: dict.fromkeys(r.bundle_ids(slug), b"fresh")
+            env.update(GITHUB_RUN_ID="124", COO_REFRESH_ASSIGNMENTS="true")
+            with patch.dict(os.environ, env, clear=True):
+                self.assertTrue(r.run(Path(self.tmp.name)))
+            self.assertEqual(output.read_text().splitlines()[-1], "current=12")
+            self.assertEqual(cloud.profiles.call_count, 12)
+            self.assertTrue(all(c.kwargs["refresh"] for c in cloud.profiles.call_args_list))
+            # Losing Apple access must never roll back to the old list of devices.
+            connect.side_effect = r.ProvisionError("temporary")
+            with patch.dict(os.environ, env, clear=True):
+                self.assertTrue(r.run(Path(self.tmp.name)))
+            self.assertEqual(output.read_text().splitlines()[-1], "current=12")
+            with patch.dict(os.environ, env, clear=True), patch.object(r, "receive", return_value=dict.fromkeys(r.APPS, "v2")):
+                self.assertFalse(r.run(Path(self.tmp.name)))
+            self.assertEqual(output.read_text().splitlines()[-1], "current=0")
 
     def test_preserve_previous_and_reject_race(self):
         self.stage()

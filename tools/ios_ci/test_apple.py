@@ -1,8 +1,7 @@
 """Apple provisioning tests. All responses and signing keys are local fixtures."""
-from base64 import b64decode, b64encode, urlsafe_b64decode
+from base64 import b64decode, b64encode
 from datetime import datetime, timedelta, timezone
 import io
-import json
 import os
 from pathlib import Path
 import plistlib
@@ -15,20 +14,16 @@ from urllib.error import HTTPError
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization as ser
-from cryptography.hazmat.primitives.asymmetric import ec, rsa
-from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import pkcs7, pkcs12
 
 import family_apple as mod
 
 
-def pem(key):
-    return key.private_bytes(ser.Encoding.PEM, ser.PrivateFormat.PKCS8, ser.NoEncryption())
-
-
-def cert(key, days=100):
+def cert(key, days=100, team="TEAM"):
     now = datetime.now(timezone.utc)
-    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "Fixture only")])
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "Fixture only"),
+                      x509.NameAttribute(x509.NameOID.ORGANIZATIONAL_UNIT_NAME, team)])
     value = (x509.CertificateBuilder().issuer_name(name).subject_name(name)
              .public_key(key.public_key()).serial_number(1234)
              .not_valid_before(now - timedelta(days=2)).not_valid_after(now + timedelta(days=days))
@@ -46,12 +41,11 @@ def device(kind, index, enabled=True):
 class AppleTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.api_key = ec.generate_private_key(ec.SECP256R1())
         cls.key = rsa.generate_private_key(65537, 2048)
         cls.identity = cert(cls.key)
 
     def setUp(self):
-        self.apple = mod.Apple("team-issuer", "key-id", pem(self.api_key), pem(self.key))
+        self.apple = mod.Apple(lambda: "test", self.key, "TEAM")
         self.addCleanup(patch.stopall)
         self.client = patch.object(self.apple._client, "open", side_effect=AssertionError("No network")).start()
         self.rows = {"devices": [device("IPHONE", 1), device("IPAD", 2),
@@ -74,18 +68,12 @@ class AppleTest(unittest.TestCase):
         return {"attributes": {"profileContent": b64encode(data).decode(), "profileType": mod.ADHOC,
                                "profileState": "ACTIVE"}}
 
-    def test_request_signature_and_expiry(self):
-        def part(value):
-            return urlsafe_b64decode(value + "=" * (-len(value) % 4))
-        header, data, signature = self.apple._jwt().split(".")
-        self.assertEqual(json.loads(part(header)), {"alg": "ES256", "typ": "JWT", "kid": "key-id"})
-        claims = json.loads(part(data))
-        self.assertEqual(claims["aud"], "appstoreconnect-v1")
-        self.assertEqual(claims["iss"], "team-issuer")
-        self.assertLess(claims["exp"] - claims["iat"], 1200)
-        raw = part(signature)
-        der = encode_dss_signature(int.from_bytes(raw[:32], "big"), int.from_bytes(raw[32:], "big"))
-        self.api_key.public_key().verify(der, f"{header}.{data}".encode(), ec.ECDSA(hashes.SHA256()))
+    def test_unknown_team_or_key_prevents_all_writes(self):
+        for candidate in (cert(self.key, team="UNKNOWN"), cert(rsa.generate_private_key(65537, 2048))):
+            self.rows["certificates"] = [candidate]
+            with patch.object(self.apple, "_create") as create, self.assertRaisesRegex(mod.ProvisionError, "team"):
+                self.apple.prepare()
+            create.assert_not_called()
 
     def test_existing_cert_and_matching_p12(self):
         self.apple.prepare()

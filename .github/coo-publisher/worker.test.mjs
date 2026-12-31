@@ -46,3 +46,32 @@ test('compare-and-swap the catalog',async () => {
   assert.equal((await put(upload(path,hash('old')),bucket,token())).status,201);
   assert.equal((await put(upload(path,hash('other')),bucket,token())).status,409);
 });
+
+import {generateKeyPair, exportPKCS8, jwtVerify} from 'jose';
+test('only the coo-ios workflow can request a short-lived Apple token',async () => {
+  const request = (auth = true) => new Request(base+'apple', {method:'PUT',
+    headers:auth ? {Authorization:'Bearer token'} : {}});
+  assert.equal((await put(request(false),{},token())).status,401);
+  for (const name of ['environment','repository_id','workflow_ref','ref','runner_environment','event_name']) {
+    assert.equal((await put(request(),{},token({[name]:'wrong'}))).status,403);
+  }
+  assert.equal((await put(request(),{},token())).status,204);
+  const env = {COO_APPLE_ISSUER_ID:'issuer', COO_APPLE_KEY_ID:'id'};
+  assert.equal((await put(request(),{},token(),env)).status,503);
+  const keys = await generateKeyPair('ES256',{extractable:true});
+  env.COO_APPLE_P8 = await exportPKCS8(keys.privateKey);
+  const response = await put(request(),{}, async (_,__,opts) => {
+    assert.equal(opts.audience,base+'apple');
+    return {payload:claims};
+  },env);
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get('cache-control'),'no-store');
+  const {payload,protectedHeader} = await jwtVerify(await response.text(),keys.publicKey,{
+    issuer:'issuer',audience:'appstoreconnect-v1', algorithms:['ES256']});
+  assert.equal(protectedHeader.kid,'id');
+  assert.equal(payload.exp-payload.iat,305);
+  const store = Object.fromEntries(Object.entries(env).map(([k,v]) => [k,{get:async()=>v}]));
+  assert.equal((await put(request(),{},token(),store)).status,200);
+  store.COO_APPLE_P8.get = async () => {throw Error('unavailable');};
+  assert.equal((await put(request(),{},token(),store)).status,503);
+});

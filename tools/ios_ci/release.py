@@ -13,6 +13,7 @@ import sys
 from tempfile import TemporaryDirectory
 from urllib.error import HTTPError
 
+from provision import connect, ProvisionError
 from family_sign import sign, SigningError, MANIFEST, bundle_ids
 from sources import APPS, BUNDLES, receive
 from storage import LIVE, R2, request
@@ -122,38 +123,76 @@ def run(folder):
     source = Path(os.environ["RUNNER_TEMP"]) / "unsigned-inputs"
     inputs = receive(source, os.environ["COO_INPUT_DIGESTS"])
     publisher = Publisher(R2(), invite, build)
-    success = 0
+    cloud = None
+    try:
+        client = connect(p12, password)
+        cloud_p12 = client.p12(password)
+        cloud = client
+        print("Verified Apple team, hosted distribution identity and enabled devices.")
+    except ProvisionError as error:
+        print(f"::warning::{error}")
+    except Exception as error:
+        print(f"::warning::Check the Cloudflare Apple bindings and team access ({type(error).__name__}).")
+    refresh = os.environ.get("COO_REFRESH_ASSIGNMENTS") == "true"
+    success = set()
     changed = 0
     for slug in APPS:
         if slug not in inputs:
             continue
-        if slug not in ready or not values[slug]:
-            print(f"::warning::{slug} needs a valid profile. Run the local COO setup.")
-            continue
+
         phase = "profile selection"
         try:
-            profiles = profiles_for(slug, values[slug])
-            fingerprint = digest(b"".join(profiles[k] for k in sorted(profiles)))
             previous = publisher.catalog["apps"].get(slug)
-            if (os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
-                    and current(previous, inputs[slug], fingerprint)):
+            profiles = None
+            cached = True
+            identity = p12
+            if cloud:
+                try:
+                    profiles = cloud.profiles(slug, BUNDLES[slug], refresh=refresh)
+                    cached = False
+                    identity = cloud_p12
+                except ProvisionError as error:
+                    print(f"::warning::{slug} Apple provisioning. {error}")
+                except Exception as error:
+                    print(f"::warning::{slug} Apple profile lookup failed ({type(error).__name__}).")
+            if not profiles:
+                # Preserve the last verified release during provider outages. Never
+                # replace a newly issued profile with an older cached device list.
+                if previous and current(previous, inputs[slug], previous.get("profiles")):
+                    try:
+                        publisher.recheck(slug, previous)
+                    except (HTTPError, ValueError, KeyError, TypeError):
+                        pass
+                    else:
+                        print(f"{slug} already current and rechecked on ld0.org", flush=True)
+                        success.add(slug)
+                        continue
+                if slug not in ready or not values[slug]:
+                    print(f"::warning::{slug} needs an Apple profile. See https://ld0.org/yhwh/ios/todo/#extensions")
+                    continue
+                profiles = profiles_for(slug, values[slug])
+            fingerprint = digest(b"".join(profiles[k] for k in sorted(profiles)))
+            if cached and previous and previous.get("profiles") != fingerprint:
+                print(f"::warning::{slug} needs the latest Apple profiles before republishing.")
+                continue
+            if current(previous, inputs[slug], fingerprint):
                 try:
                     publisher.recheck(slug, previous)
                 except (HTTPError, ValueError, KeyError, TypeError):
                     print(f"::warning::{slug} delivery check failed. Rebuilding the release.")
                 else:
                     print(f"{slug} already current and rechecked on ld0.org", flush=True)
-                    success += 1
+                    success.add(slug)
                     continue
             phase = "Apple signing"
             ipa = folder / (slug + "-signed.ipa")
-            expiry = sign(slug, source / (slug + ".ipa"), ipa, p12, password, profiles)
+            expiry = sign(slug, source / (slug + ".ipa"), ipa, identity, password, profiles)
             phase = "private delivery"
             publisher.stage(slug, ipa, expiry, inputs[slug], fingerprint, folder)
             print(f"{slug} signed and checked on ld0.org", flush=True)
             if datetime.fromisoformat(expiry) < datetime.now(timezone.utc) + timedelta(days=14):
-                print(f"::warning::{slug} signing expires soon. Refresh using the Linux setup.")
-            success += 1
+                print(f"::warning::{slug} signing expires soon. Check the Apple team key and available distribution slots.")
+            success.add(slug)
             changed += 1
         except SigningError as error:
             print(f"::error::{slug} {error}")
@@ -164,9 +203,9 @@ def run(folder):
     # Only report a count after the live catalog and the packages have been checked.
     # The separate coverage job requires all 12, even if every ready app succeeded.
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-        print(f"current={success}", file=out)
-    print(f"{success}/{len(APPS)} current, {changed} newly published. Private link stays on the setup computer.")
-    return success == len(ready)
+        print(f"current={len(success)}", file=out)
+    print(f"{len(success)}/{len(APPS)} current, {changed} newly published. The family link is unchanged.")
+    return ready <= success
 
 
 if __name__ == "__main__":
@@ -177,6 +216,6 @@ if __name__ == "__main__":
     except HTTPError as exc:
         sys.exit(f"Private release failed (HTTP {exc.code}). Check the upload identity and R2 binding.")
     except Exception as exc:
-        sys.exit(f"Family release could not finish ({type(exc).__name__}). Check setup and storage.")
+        sys.exit(f"Family release could not finish ({type(exc).__name__}). Check cloud credentials and storage.")
     if not done:
         sys.exit("At least one provisioned app failed. Other validated releases were kept.")

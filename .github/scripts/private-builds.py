@@ -187,6 +187,7 @@ def publish_ios():
             'commit', '-m', 'Refresh verified COO downloads for ' + ', '.join(Path(p).name for p in changed))
         if subprocess.run(['git', 'push', 'origin', 'HEAD:master']).returncode == 0:
             git('gh', 'workflow', 'run', 'publish-hub.yml', '--ref', 'master')
+            git('gh', 'workflow', 'run', 'coo-family.yml', '--ref', 'master')
             if 'site/yhwh/ios/yhwh-helth-unsigned.ipa' in changed:
                 git('gh', 'workflow', 'run', 'helth-web.yml', '--ref', 'master')
             return
