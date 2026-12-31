@@ -5,6 +5,7 @@ import gzip
 import io
 import json
 import os
+import plistlib
 from pathlib import Path
 import tempfile
 import unittest
@@ -44,6 +45,30 @@ def encode(value):
     return base64.b64encode(value).decode()
 
 
+class DeviceCoverage(unittest.TestCase):
+    def test_only_the_signed_main_profile_selects_the_family(self):
+        data = io.BytesIO()
+        with zipfile.ZipFile(data, "w") as z:
+            z.writestr("Payload/F.app/embedded.mobileprovision", b"main")
+            z.writestr("Payload/F.app/PlugIns/E.appex/embedded.mobileprovision", b"ext")
+        with patch.object(r, "_decode_profile", return_value={"ProvisionedDevices": ["fixture"]}) as read:
+            self.assertEqual(r.covered_devices(data.getvalue()), {"FIXTURE"})
+            read.assert_called_once_with(b"main")
+        with patch.object(r, "_decode_profile", return_value={"ProvisionedDevices": []}):
+            with self.assertRaises(ValueError):
+                r.covered_devices(data.getvalue())
+
+    def test_flags_only_incomplete_downloads_and_never_logs_a_device_id(self):
+        publisher = r.Publisher(Store(), "b"*32, "1-r1")
+        output = io.StringIO()
+        with redirect_stdout(output):
+            publisher.coverage = dict(working=frozenset(["phone-A","phone-B"]), missing=frozenset(["phone-A"]))
+            self.assertEqual(publisher.check_coverage(), ["missing"])
+            publisher.coverage["missing"] = publisher.coverage["working"]
+            self.assertFalse(publisher.check_coverage())
+        self.assertNotIn("phone-", output.getvalue())
+
+
 class Delivery(unittest.TestCase):
     def setUp(self):
         self.store = Store()
@@ -56,6 +81,7 @@ class Delivery(unittest.TestCase):
         self.file.write_bytes(b"fixture" * 80)
         self.fetch = patch.object(r, "request", side_effect=self.store.fetch).start()
         self.addCleanup(patch.stopall)
+        patch.object(r, "covered_devices", return_value=frozenset(["example"])).start()
         patch.dict(r.MANIFEST, {"make_manifest": manifest}).start()
 
     def stage(self, slug="ancestral"):
@@ -128,6 +154,21 @@ class Delivery(unittest.TestCase):
             (root / "other.ipa").touch()
             with self.assertRaises(ValueError):
                 sources.receive(root, json.dumps(expected))
+
+    def test_legacy_startup_cannot_ship_from_new_sdk(self):
+        with archive_for("optimal") as (_, fixture, _), zipfile.ZipFile(fixture) as src:
+            for sdk, valid in [("iphoneos26.5", True), ("iphoneos27.1", False)]:
+                with zipfile.ZipFile(self.file, "w") as z:
+                    for name in src.namelist():
+                        data = src.read(name)
+                        if name.endswith("Info.plist"):
+                            data = plistlib.dumps(dict(plistlib.loads(data), DTSDKName=sdk))
+                        z.writestr(name, data)
+                if valid:
+                    self.assertEqual(sources.inspect("optimal", self.file), 0)
+                else:
+                    with self.assertRaisesRegex(ValueError, "window scene"):
+                        sources.inspect("optimal", self.file)
 
     def test_mismatched_extension_version_is_rejected_before_signing(self):
         main, ext = r.bundle_ids("we-board")

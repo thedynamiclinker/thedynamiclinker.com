@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write an OTA installation manifest for a locally exported ad hoc IPA on macOS."""
+"""Write an OTA installation manifest for a signed ad hoc IPA on macOS."""
 
 import argparse
 from datetime import datetime, timezone
@@ -128,6 +128,8 @@ def make_manifest(slug, ipa, url, work):
         if group and any(group not in ent.get("com.apple.security.application-groups", [])
                          for ent in (signed, ext_signed, profile["Entitlements"], ext_profile["Entitlements"])):
             raise InvalidBuild("The app and extension must share their application group.")
+    if slug == "yhwh-health" and not required.keys() <= extensions:
+        raise InvalidBuild("The Health widget extension is missing.")
     if slug == "we-board" and not required.keys() <= extensions:
         raise InvalidBuild("The system keyboard extension is missing.")
     if slug in ("yhwh-journal", "yhwh-helth") and not required.keys() <= extensions:

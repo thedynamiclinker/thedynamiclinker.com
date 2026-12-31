@@ -83,6 +83,10 @@ def inspect(slug, path):
             binary = p[:-len("Info.plist")] + info["CFBundleExecutable"]
             if z.getinfo(binary).file_size == 0 or info.get("CFBundleSupportedPlatforms") != ["iPhoneOS"]:
                 raise ValueError("Expected a physical iOS target")
+            if p == main:
+                sdk = re.fullmatch(r"iphoneos([0-9]+)(?:[.][0-9]+)*", info.get("DTSDKName", ""))
+                if sdk and int(sdk[1]) >= 27 and "UIApplicationSceneManifest" not in info:
+                    raise ValueError("This iOS SDK requires a window scene on launch")
             versions.add((info["CFBundleShortVersionString"], info["CFBundleVersion"]))
             return info["CFBundleIdentifier"]
         if identity(main) != BUNDLES[slug] or z.testzip():

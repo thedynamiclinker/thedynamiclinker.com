@@ -4,15 +4,17 @@ from datetime import datetime, timedelta, timezone
 import gzip
 from hashlib import sha256
 import json
+from io import BytesIO
+from zipfile import ZipFile
 import os
 from pathlib import Path
 import plistlib
 import re
-import secrets
 import sys
 from tempfile import TemporaryDirectory
 from urllib.error import HTTPError
 
+from family_apple import _decode_profile
 from provision import connect, ProvisionError
 from family_sign import sign, SigningError, MANIFEST, bundle_ids
 from sources import APPS, BUNDLES, receive
@@ -44,10 +46,23 @@ def current(entry, source, profiles):
         return False
 
 
+def covered_devices(payload):
+    """Inspect the actual download. Device identifiers never leave this process."""
+    with ZipFile(BytesIO(payload)) as package:
+        name, = [n for n in package.namelist()
+                 if re.fullmatch(r"Payload/[^/]+[.]app/embedded[.]mobileprovision", n)]
+        profile = _decode_profile(package.read(name))
+        devices = frozenset(v.upper() for v in profile["ProvisionedDevices"])
+        if not devices:
+            raise ValueError("No registered devices in the signed package")
+        return devices
+
+
 class Publisher:
     def __init__(self, bucket, invite, build):
         if not re.fullmatch("[a-f0-9]{32}", invite) or not re.fullmatch(r"[1-9]\d*-r[1-9]\d*", build):
             raise ValueError("Missing or invalid family configuration")
+        self.coverage = {}
         self.bucket = bucket
         self.prefix = invite + "/"
         self.key = self.prefix + "releases.json"
@@ -90,6 +105,18 @@ class Publisher:
             raise ValueError("Invalid live package")
         if request(url + "app.ipa", headers={"Range": "bytes=0-31"}) != payload[:32]:
             raise ValueError("The package did not support byte ranges")
+        self.coverage[slug] = covered_devices(payload)
+
+    def check_coverage(self):
+        if not self.coverage:
+            return
+        union = frozenset.union(*self.coverage.values())
+        different = sorted(slug for slug, devices in self.coverage.items() if devices != union)
+        if different:
+            print("::warning::Some registered devices are missing from " + ", ".join(different))
+        else:
+            print(f"All {len(self.coverage)} verified downloads cover the same registered family devices.")
+        return different
 
     def recheck(self, slug, entry):
         # Only a known slug and a validated build number can form a download URL.
@@ -198,6 +225,7 @@ def run(folder):
             print(f"::error::{slug} {error}")
         except Exception as error:
             print(f"::error::{slug} failed during {phase} ({type(error).__name__})")
+    success.difference_update(publisher.check_coverage() or [])
     if changed:
         publisher.commit()
     # Only report a count after the live catalog and the packages have been checked.
