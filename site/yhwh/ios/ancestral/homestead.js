@@ -11241,7 +11241,18 @@ window.FarmWilmingtonGround=(a,{door,pager})=>{
     area('Kitchen',165,5,320,133);
     tile(165,36,320,102,['#bf9c7d','#e6c39a','#edcda2']);
     r(165,8,320,28,olive);r(165,8,320,2,ivory);r(165,32,320,4,ivory);
-    door('loft',198,'Loft','parents-loft',false);
+    // Continuous cabinetry to the left of the fridge.
+    for(const x of [168,192]){
+      panel(x,10,24,23);panel(x,43,24,13);
+      r(x+(x===168?19:3),27,2,2,steel);r(x+9,47,6,1,steel);
+    }
+    block('counter',168,40,48,16);
+    frame(167,35,51,10,ivory,putty);r(168,42,49,2,chalk);
+    for(let i=0;i<4;i++){
+      const x=171+i*11;
+      frame(x,34,9,7,[steel,cedar,pine,red][i],wood);
+      r(x+1,32,7,2,chrome);r(x+3,36,3,3,linen);
+    }
     door('patio',441,'Yard','parents-yard');
     for(let x of [427,442]){
       frame(x,15,13,20,time.night?'#283353':'#93cad3',chalk);r(x+6,16,1,18,chalk);
@@ -11338,6 +11349,22 @@ window.FarmWilmingtonGround=(a,{door,pager})=>{
     e(x+29,14,5,5,ink);e(x+29,14,3,3,wood);
     block('storage',x,y+32,62,20);
     detail('garage-shelves','The wire racks',x+39,y+61,x,y-19,62,71);
+  }
+  function loftDoor(){
+    // Facing west toward the garage, the loft door is on the left,
+    // just before the white steps. The flight is entirely behind it.
+    block('loft door',180,126,36,11);
+    frame(180,126,36,17,ivory,wood);
+    r(181,127,34,14,chalk);r(183,128,30,13,putty);
+    for(const x of [184,199]){
+      frame(x,128,14,12,'#f5e6ca',putty);
+      r(x+1,129,12,1,chalk);r(x+1,138,12,1,ivory);
+    }
+    frame(186,130,24,10,pine,wood);text(198,132,'LOFT',linen);
+    e(212,135,2,2,wood);r(211,134,2,2,gold);
+    f([[194,120],[202,120],[198,124]],wood);
+    f([[195,120],[201,120],[198,123]],chalk);
+    portal('loft',198,123,'Loft','parents-loft','down',198,107,box(180,118,36,25));
   }
   function garage(){
     area('Garage',8,8,154,316);
@@ -11449,7 +11476,7 @@ window.FarmWilmingtonGround=(a,{door,pager})=>{
   kitchen();garage();
   // Leave two broad openings, so the dining room and living room meet
   // behind the stairs without a loading screen or a detour through the hall.
-  wall(165,137,150,6);threshold(333,137,36);wall(352,137,27,6);
+  wall(165,137,150,6);loftDoor();threshold(333,137,36);wall(352,137,27,6);
   wall(413,137,32,6);threshold(462,137,34);
   tile(353,143,86,57,['#62939c','#cbe9da','#a4d0c0']);
   wall(348,142,6,64);wall(438,142,6,64);wall(350,202,91,6);threshold(396,137,34);
@@ -12172,7 +12199,15 @@ window.FarmHouseScreens=(()=>{
     const t=reduced.matches?0:now-start;
     const earlier=kind==='aristocats',second=earlier&&t%8>5.2;
     const img=frame(earlier?(second?'dance':'doorway'):kind==='tv'?'babe':'pigs');
-    if(!img.naturalWidth)return;
+    if(!img.naturalWidth){
+      // First frame while the local title card decodes.
+      if(kind==='tv'){
+        d.save();d.fillStyle='#a5170d';d.fillRect(x,y,w,h);
+        d.fillStyle='#ffe49d';d.font='italic bold '+Math.round(h*.62)+'px serif';
+        d.textBaseline='middle';d.textAlign='center';d.fillText('Babe',x+w/2,y+h/2,w*.84);d.restore();
+      }
+      return;
+    }
     d.save();
     d.imageSmoothingEnabled=w<img.naturalWidth;
     d.fillStyle='#9bdbff24';d.fillRect(x-2,y-1,w+4,h+3);
@@ -12684,26 +12719,54 @@ window.FarmCloseLook=(()=>{
     wave:[[.46,.78,2.1]],down:[[.49,.35,2.9]],books:[[.52,.20,1.5]],
     moon:[[.47,.36,2.2]],barn:[[.46,.20,3.1]]
   };
+  // Resolve another octave of the same object as the player leans in.
+  // Sample the original each time, never an enlarged copy of a lower level.
+  function raster(image,crop,level){
+    const [x,y,w,h]=crop||[0,0,1,1],sw=w*image.width,sh=h*image.height;
+    const ratio=Math.min(1,level/Math.max(sw,sh));
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(sw*ratio));c.height=Math.max(1,Math.round(sh*ratio));
+    const p=c.getContext('2d');
+    p.imageSmoothingQuality='high';
+    p.drawImage(image,x*image.width,y*image.height,sw,sh,0,0,c.width,c.height);
+    // Keep shadows blue-black, reduce the colour ramps and separate edges.
+    // File-URL previews may restrict pixel readback. Sampling still works there.
+    let pixels;
+    try{pixels=p.getImageData(0,0,c.width,c.height);}catch{return c;}
+    const src=pixels.data,out=new Uint8ClampedArray(src);
+    for(let i=0;i<src.length;i+=4){
+      const luma=src[i]*.25+src[i+1]*.6+src[i+2]*.15;
+      const left=i%(c.width*4)?i-4:i,above=i>=4*c.width?i-4*c.width:i;
+      for(let k=0;k<3;k++){
+        const v=src[i+k],edge=clamp((2*v-src[left+k]-src[above+k])*.16,-17,17);
+        const shade=luma+(v-luma)*1.22+edge+(luma-115)*.09;
+        out[i+k]=clamp(Math.round(shade/16)*16+[3,2,7][k],[24,20,36][k],250);
+      }
+    }
+    src.set(out);p.putImageData(pixels,0,0);return c;
+  }
   function show(first,places,back,selected){
     const root=FarmPage.show(first.name,
-      '<div class="detail-frame"><div class="detail-stage"><canvas></canvas></div>'+
-      '<div class="detail-controls"></div></div><div class="detail-rail"><div class="detail-location"></div>'+
-      '<div class="detail-links"></div><div class="detail-items"></div></div>',[],'house-detail');
+      '<div class="detail-stage"><canvas></canvas></div><div class="detail-controls"></div>'+
+      '<div class="detail-caption" aria-live="polite" hidden></div>',[],'house-detail');
     const find=s=>root.querySelector(s),stage=find('.detail-stage'),canvas=find('canvas');
-    const links=find('.detail-links'),labels=find('.detail-items'),ctrl=find('.detail-controls');
-    const location=find('.detail-location'),title=modal.querySelector('#modal-title');
+    const caption=find('.detail-caption'),ctrl=find('.detail-controls'),title=modal.querySelector('#modal-title');
     const trail=[],touches=new Map();
-    let playback;
+    let playback,layer,level;
     let place,picture,scale=1,x=0,y=0,chosen=-1,drag,version=0,rect;
     const minus=button('−',()=>zoom(scale/1.6),'Zoom out'),plus=button('+',()=>zoom(scale*1.6),'Zoom in');
     const fit=button('1×',()=>zoom(1),'Fit view');
+    const rewind={broadcast:'aristocats',aristocats:'butler',butler:'waltz',waltz:'movie','peppa-show':'one'};
+    const previous=button('◂◂',()=>go(rewind[place.id]),'Earlier scene');
     const read=button('Aa',()=>{
-      const on=root.classList.toggle('reading');
-      read.setAttribute('aria-pressed',String(on));
-      if(on)labels.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
-      render();
-    },'Read labels');
-    ctrl.append(minus,fit,plus,read);
+      if(!caption.hidden){caption.hidden=true;return;}
+      showLabel(chosen>=0?chosen:place.items.findIndex(Boolean));
+    },'Read inscription');
+    ctrl.append(minus,fit,plus,read,previous);
+    function showLabel(i){
+      if(!place.items[i])return;
+      caption.textContent=place.items[i];caption.hidden=false;
+    }
     const up=button('‹',()=>{
       if(!trail.length){if(back)back();else closeModal();return;}
       const state=trail.pop();visit(state.place,state.chosen,state);
@@ -12711,7 +12774,6 @@ window.FarmCloseLook=(()=>{
     up.className='detail-back';
     modal.querySelector('.dialog-head').prepend(up);
     const resize=new ResizeObserver(()=>render());resize.observe(stage);
-    // A modal can be replaced by another page without firing close.
     const cleanup=new MutationObserver(()=>{
       if(root.isConnected)return;
       resize.disconnect();cleanup.disconnect();touches.clear();clearInterval(playback);
@@ -12723,22 +12785,26 @@ window.FarmCloseLook=(()=>{
       if(!picture||!root.isConnected)return;
       const w=stage.clientWidth,h=stage.clientHeight;
       if(!w||!h)return;
-      const iw=picture.width,ih=picture.height;
-      const [u,v,r,s]=place.id==='tv-n64'&&chosen>=0?[0,0,1,1]:place.crop||[0,0,1,1];
-      const ratio=Math.min(w/(iw*r),h/(ih*s))*scale;
-      const width=iw*r*ratio,height=ih*s*ratio;
+      const isCart=place.id==='tv-n64'&&chosen>=0;
+      const crop=isCart?null:place.crop;
+      const iw=picture.width*(crop?.[2]??1),ih=picture.height*(crop?.[3]??1);
+      const ratio=Math.min(w/iw,h/ih)*scale;
+      const width=iw*ratio,height=ih*ratio;
       x=clamp(x,-Math.max(0,(width-w)/2),Math.max(0,(width-w)/2));
       y=clamp(y,-Math.max(0,(height-h)/2),Math.max(0,(height-h)/2));
       rect={left:(w-width)/2+x,top:(h-height)/2+y,width,height,scale};
-      const res=scale<1.2 ? .53 : scale<2 ? .8 : Math.min(2,window.devicePixelRatio||1);
-      const cw=Math.round(w*res),ch=Math.round(h*res);
+      const detail=scale<1.38?128:scale<2.1?192:scale<3.2?288:scale<5?432:scale<7?640:896;
+      if(level!==detail||!layer){
+        level=detail;layer=isCart?picture:raster(picture,crop,level);
+      }
+      // Use integer-sized pixels, even on high-density devices.
+      const pixel=Math.max(2,Math.round(Math.max(width,height)/Math.min(level,Math.max(iw,ih))));
+      const cw=Math.max(1,Math.round(w/pixel)),ch=Math.max(1,Math.round(h/pixel));
       if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
       g.setTransform(cw/w,0,0,ch/h,0,0);g.clearRect(0,0,w,h);
-      g.imageSmoothingEnabled=ratio*res<1;
-      g.drawImage(picture,iw*u,ih*v,iw*r,ih*s,rect.left,rect.top,width,height);
-      if(channels[place.id]){
-        FarmHouseScreens.paint(g,channels[place.id],rect.left,rect.top,width,height);
-      }
+      g.imageSmoothingEnabled=false;
+      g.drawImage(layer,rect.left,rect.top,width,height);
+      if(channels[place.id])FarmHouseScreens.paint(g,channels[place.id],rect.left,rect.top,width,height);
       fit.textContent=Number(scale.toFixed(1))+'×';minus.disabled=scale<=1;plus.disabled=scale>=8;
       stage.classList.toggle('panning',scale>1);
     }
@@ -12748,69 +12814,41 @@ window.FarmCloseLook=(()=>{
       scale=next;render();
     }
     function focus(i){
-      chosen=i;
-      for(const row of labels.children)row.setAttribute('aria-current',String(+row.dataset.slot===i));
-      const active=labels.querySelector('[aria-current=true]');
-      if(active)labels.scrollTop=active.offsetTop-10;
+      chosen=i;showLabel(i);
       if(place.id==='tv-n64'){
-        picture=cartridge(i);zoom(1);
+        picture=cartridge(i);layer=null;zoom(1);
       }else if(aims[place.id]?.[i]&&rect){
         const [u,v,n]=aims[place.id][i];
         scale=n;x=(.5-u)*rect.width*n/rect.scale;y=(.5-v)*rect.height*n/rect.scale;render();
       }
     }
     function go(key){
-      trail.push({place,chosen,scale,x,y,scroll:labels.scrollTop,linkScroll:links.scrollTop});
-      visit(places.get(key));
+      trail.push({place,chosen,scale,x,y});visit(places.get(key));
     }
     async function visit(next,index=-1,state){
       const token=++version;clearInterval(playback);
-      place=next;picture=null;rect=null;x=y=0;scale=1;chosen=-1;touches.clear();
-      title.textContent=place.name;location.textContent=place.dir.split('/').join('  ›  ');
+      place=next;picture=layer=rect=null;x=y=0;scale=1;chosen=-1;touches.clear();
+      title.textContent=place.name;caption.hidden=true;caption.textContent='';
       up.hidden=!trail.length&&!back;
-      up.setAttribute('aria-label',trail.length?'Back to '+trail.at(-1).place.name:'Back to results');
+      up.setAttribute('aria-label',trail.length?'Back to '+trail.at(-1).place.name:'Back');
       up.toggleAttribute('data-grep-back',!up.hidden);
-      root.classList.remove('reading');links.replaceChildren();labels.replaceChildren();
-      read.hidden=!place.items.some(Boolean);read.setAttribute('aria-pressed','false');
+      previous.hidden=!rewind[place.id];
+      read.hidden=!place.items.some(Boolean)||!!channels[place.id];
       stage.setAttribute('aria-busy','true');canvas.setAttribute('aria-label',place.name);
-      g.clearRect(0,0,canvas.width,canvas.height);
-      for(const key of place.pages){
-        const target=places.get(key);
-        const b=button(target.name,()=>go(key));b.dataset.detail=key;
-        const icon=document.createElement('canvas');icon.width=74;icon.height=70;
-        icon.setAttribute('aria-hidden','true');
-        const thumb=img=>{
-          const [u,v,r,s]=target.crop||[0,0,1,1],w=img.width*r,h=img.height*s;
-          const f=Math.max(74/w,70/h),ctx=icon.getContext('2d');
-          ctx.drawImage(img,img.width*u,img.height*v,w,h,(74-w*f)/2,(70-h*f)/2,w*f,h*f);
-        };
-        if(target.art.startsWith('portrait-'))thumb(FarmMantel.picture(+target.art.slice(9)));
-        else if(target.art==='fridge')fridge().then(thumb);
-        else {const img=new Image();img.onload=()=>thumb(img);img.src=source(target.art);}
-        b.prepend(icon);links.append(b);
-      }
-      place.items.forEach((item,i)=>{
-        if(!item)return;
-        const row=button(item,()=>focus(i));row.dataset.slot=i;
-        const tag=document.createElement('small');tag.textContent=String(i+1).padStart(2,'0');
-        row.prepend(tag);labels.append(row);
-      });
-      root.classList.toggle('has-labels',!read.hidden);
-      root.classList.toggle('has-links',links.childElementCount>0);
-      links.scrollTop=labels.scrollTop=0;
-      const image=new Image();
+      stage.dataset.object=place.id;
       try{
-        if(next.art.startsWith('portrait-'))picture=FarmMantel.picture(+next.art.slice(9));
-        else if(next.art==='fridge'){const door=await fridge();if(token!==version)return;picture=door;}
-        else {image.src=source(next.art);await image.decode();if(token!==version)return;picture=image;}
+        let img;
+        if(next.art.startsWith('portrait-'))img=FarmMantel.picture(+next.art.slice(9));
+        else if(next.art==='fridge')img=await fridge();
+        else {img=new Image();img.src=source(next.art);await img.decode();}
         if(token!==version)return;
-        render();
+        picture=img;render();
         if(channels[place.id]&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
           playback=setInterval(render,100);
         if(index>=0)focus(index);
-        if(state){({scale,x,y}=state);labels.scrollTop=state.scroll;links.scrollTop=state.linkScroll;render();}
+        if(state){({scale,x,y}=state);render();}
       }catch(err){
-        if(token===version)location.textContent='View unavailable · '+place.dir;
+        if(token===version){caption.hidden=false;caption.textContent='View unavailable · '+place.name;}
       }finally{if(token===version)stage.removeAttribute('aria-busy');}
     }
     function press(u,v){
@@ -12824,8 +12862,15 @@ window.FarmCloseLook=(()=>{
         }
         if(id)return go(id);
       }
-      if(scale===1&&tx>=0&&tx<=1&&ty>=0&&ty<=1){
+      if(tx>=0&&tx<=1&&ty>=0&&ty<=1){
         const key=place.id;
+        if(key==='stairs'&&ty>.39)return go('step');
+        if(key==='pantry')return go(tx<.25?'oven':tx<.55?'up':tx<.86&&ty>.47?'garage-steps':'garage-shelves');
+        if(key==='up'&&tx>.35&&tx<.56&&ty>.10&&ty<.24)return go('books');
+        if(key==='garage'&&ty<.48&&(tx<.34||tx>.48))return go(tx<.34?'vac':'garage-shelves');
+        if(key==='lamp'&&tx<.15&&ty>.65)return go('right-3');
+        if(key==='lamp'&&ty>.47&&tx<.43)return go('sail');
+        if(key==='window'&&ty>.68)return go('bench');
         if(key==='mantel')return go(ty>.57?'stocking':'portrait-'+Math.min(7,Math.floor(tx*8)));
         if(key==='tree')return go(ty<.54?'upper':ty<.82?'ornaments':'branches');
         if(key==='dollhouse')return go('doll-'+(ty<.32?'attic':ty<.49?'bedroom':ty<.64?'wash':ty<.79?'kitchen':'lounge'));
@@ -12841,7 +12886,25 @@ window.FarmCloseLook=(()=>{
         }
         if(key==='books'&&ty>.32)return go(ty<.67?'books-top':'books-base');
         if(key==='left-games')return go(ty<.14?'left-top':ty<.39?'left-2':ty<.6?'left-3':ty<.79?'left-4':'left-base');
-        if(key==='right-games')return go(ty<.52?'right-top':'right-2');
+        if(key==='right-games')return go(ty<.07?'right-tins':ty<.52?'right-top':tx>.6&&ty>.94?'right-3':'right-2');
+        if(key==='room'){
+          if(tx>.20&&tx<.38&&ty>.30&&ty<.67)return go('tv');
+          if(tx>=.38&&tx<.50&&ty>.19&&ty<.60)return go('left-games');
+          if(tx>=.50&&tx<.60&&ty>.46&&ty<.60)return go('chest');
+          if(tx>=.60&&tx<.73&&ty>.20&&ty<.34)return go('right-games');
+          if(tx>=.60&&tx<.93&&ty>.35&&ty<.85)return go('tent');
+        }
+        if(key==='toys'){
+          if(ty>.80&&tx>.48)return go(tx<.67?'barn':'play');
+          if(ty>.30&&tx<.72)return go('books');
+        }
+        if(key==='play'&&tx<.32&&ty<.32)return go('barn');
+        if(key==='sofa'){
+          if(ty<.24)return go('posters');
+          if(tx<.45)return go('tent');
+          if(tx>.84&&ty<.56)return go('down');
+          if(ty>.55&&tx>.55)return go('sofa-chaise');
+        }
         if(key==='barn')return go(ty<.52?'hay':'stable');
         if(key==='tent')return go('inside');
         if(key==='inside')return go('sheet');
@@ -12852,13 +12915,16 @@ window.FarmCloseLook=(()=>{
           if(ty<.44)return go('tv-stack');
           return focus(clamp(Math.floor((tx-.16)*10.3),0,6));
         }
-        if(aims[key]){
+        if(scale===1&&aims[key]){
           const dist=aims[key].map(([x,y])=>Math.hypot((tx-x)*rect.width,(ty-y)*rect.height));
           const min=Math.min(...dist);
           if(min<Math.max(24,Math.min(rect.width,rect.height)*.15))return focus(dist.indexOf(min));
         }
       }
-      zoom(scale===1?2.6:1,u-stage.clientWidth/2,v-stage.clientHeight/2);
+      if(tx<0||tx>1||ty<0||ty>1){if(scale>1)zoom(1);else up.click();return;}
+      const next=scale>=7.99?1:Math.min(8,scale*2);
+      x=(.5-tx)*rect.width*next/scale;y=(.5-ty)*rect.height*next/scale;
+      scale=next;render();
     }
     function point(e){
       const b=stage.getBoundingClientRect();return [e.clientX-b.x,e.clientY-b.y];
@@ -12892,7 +12958,7 @@ window.FarmCloseLook=(()=>{
     };
     visit(first,selected);
   }
-  return {show,fridge};
+  return {show,fridge,raster};
 })();
 
 ;
@@ -13009,7 +13075,7 @@ window.FarmScarborough=(()=>{
   ornaments('ornaments',[
     ['brain',null,511,435,222],['globe',null,384,954,205],['heart',null,623,991,161],
     ['snowman','Snowman in sunglasses',687,485,226],['darts','Dartboard',761,605,206],
-    ['ball','Baseball',900,559,138],['sail','Sailboat',892,781,226],
+    ['ball','Baseball',900,559,138],['sail-ornament','Sailboat',892,781,226],
     ['turtle','Turtle',835,1093,201],['lace','Lace pinecone',486,287,179],
     ['santa','Santa Claus',179,660,186],['case','Suitcase',750,1313,158],
     ['bauble','Red bauble',519,625,142],['cup','Cup and saucer',709,768,202]
@@ -13017,7 +13083,7 @@ window.FarmScarborough=(()=>{
   ornaments('branches',[
     ['brain',null,256,213,176],['globe',null,180,633,157],['heart',null,302,651,123],
     ['snowman',null,340,241,194],['darts',null,519,378,192],['ball',null,562,313,118],
-    ['sail',null,611,548,165],['turtle',null,539,795,160],['cup',null,430,492,169],
+    ['sail-ornament',null,611,548,165],['turtle',null,539,795,160],['cup',null,430,492,169],
     ['case',null,511,1000,148],['blue','Blue bauble',395,856,134],
     ['bell','Golden bell',904,1012,119],['dog','Yellow dog',225,1071,190],
     ['pink','Pink flamingo',831,1193,151],['snow',null,150,916,129]
@@ -13323,6 +13389,60 @@ window.FarmHouses=(()=>{
   const point=(x,y)=>({x,y});
   const box=(x,y,w,h)=>({x,y,w,h});
   const noise=(x,y)=>FarmArt.noise(x,y);
+  // Insets stay inside existing frames and shelves. The last four
+  // numbers select just that part of the original close-up, in fractions.
+  const insets={
+    parents:[
+      ['paint',228,17,8,11,[.11,.06,.84,.9]],
+      ['hands',237,32,8,11,[.03,.04,.94,.91]],
+      ['dollhouse',553,79,35,25,[.11,.36,.81,.60]],
+      ['advent',483,114,16,25,[.09,.15,.82,.82]],
+      ['flower',447,147,18,27,[.06,.09,.84,.83]],
+      ['mom',596,117,16,16,[.06,.04,.88,.93]],
+      ['harry',550,229,15,7,[.19,.19,.58,.65]],
+      ['carving',550,283,22,26,[.41,.04,.41,.42]]
+    ],
+    'parents-loft':[
+      ['books',14,36,54,10,[.09,.46,.86,.20]],
+      ['books',14,49,54,9,[.11,.73,.82,.15]],
+      ['dvds',174,25,9,8,[.20,.12,.68,.75]],
+      ['series',174,43,9,8,[.21,.07,.65,.82]],
+      ['ps2',192,47,21,5,[.14,.31,.82,.39]],
+      ['left',239,17,36,11,[.18,.01,.67,.12]],
+      ['left',239,30,36,12,[.16,.17,.60,.19]],
+      ['left',239,44,36,12,[.15,.42,.54,.17]],
+      ['right',333,17,36,11,[.08,.14,.81,.25]],
+      ['right',333,30,36,12,[.13,.56,.75,.21]],
+      ['right',333,44,36,12,[.15,.77,.74,.18]],
+      ['chest',292,27,22,16,[.46,.11,.28,.42]],
+      ['lamp',375,31,19,24,[.09,.53,.32,.45]],
+      ['wave',12,86,44,19,[.06,.18,.73,.39]],
+      ['barn',63,69,28,11,[.277,.134,.39,.285]],
+      ['barn',65,81,24,11,[.325,.453,.305,.196]],
+      ['wall',374,110,16,15,[.60,.70,.10,.26]]
+    ]
+  };
+  // Decode only when a surface enters the magnified viewport. Keep the
+  // two tiny palette rasters, leaving the full image free to be reclaimed.
+  const textures=new Map();
+  function paintInsets(d,items,view){
+    const {a:scale,e:left,f:top}=view;
+    for(const item of items){
+      const [name,x,y,w,h,crop]=item;
+      if(x*scale+left>=d.canvas.width||(x+w)*scale+left<=0||
+         y*scale+top>=d.canvas.height||(y+h)*scale+top<=0)continue;
+      let levels=textures.get(item);
+      if(!levels){
+        levels={};textures.set(item,levels);
+        const image=new Image();
+        image.onload=()=>{
+          for(const n of [2,3])levels[n]=FarmCloseLook.raster(image,crop,n*Math.max(w,h));
+        };
+        image.src='art/scarborough/'+name+'.webp';
+      }
+      if(levels[scale])d.drawImage(levels[scale],x,y,w,h);
+    }
+  }
   function make(id,time){
     const [w,h]=sizes[id]||FarmWilmington.sizes[id],name=labels[id]||FarmWilmington.labels[id],bounds={x:8,y:36,w:w-16,h:h-48};
     // Breakfast overlaps the last 15 minutes of Luna's bedtime. Let Ramya
@@ -14051,8 +14171,20 @@ window.FarmHouses=(()=>{
     });
     for(const [x,y] of places)seats.push(point(x,y));
     const spawn=(targets.find(t=>t.id==='exit')||targets.find(t=>t.kind==='portal')).arrival;
+    // Raised objects such as the dollhouse already obscure a walker
+    // behind them. Their details belong to that same depth-sorted pass.
+    const background=[];
+    for(const item of insets[id]||[]){
+      const [,x,y,w,h]=item;
+      const face=fronts.find(b=>x>=b.x&&x+w<=b.x+b.w&&y>=b.y-b.h&&y+h<=b.y);
+      if(face)(face.details??=[]).push(item);
+      else background.push(item);
+    }
     function paint(d,p,clock,time,sprites){
       d.drawImage(canvas,0,0);
+      const view=insets[id]&&d.getTransform?.();
+      const detailed=(view?.a===2||view?.a===3)&&window.FarmCloseLook?.raster;
+      if(detailed)paintInsets(d,background,view);
       for(const draw of motion)draw(p,clock);
       if(id==='parents'){
         FarmHouseScreens.paint(d,'tv',550,141,39,22);
@@ -14060,8 +14192,11 @@ window.FarmHouses=(()=>{
       }
       if(id==='parents'||id==='parents-up')window.FarmCall?.paintHome(p,id,clock,time);
       if(id==='rabbit'||id==='upstairs')FarmHearth.decorate(p,id,time,clock);
-      for(const {x,y,w,h} of fronts){
-        sprites.push({y,draw:()=>d.drawImage(canvas,x,y-h,w,h,x,y-h,w,h)});
+      for(const {x,y,w,h,details} of fronts){
+        sprites.push({y,draw:()=>{
+          d.drawImage(canvas,x,y-h,w,h,x,y-h,w,h);
+          if(detailed&&details)paintInsets(d,details,view);
+        }});
       }
     }
     return {name,w,h,bounds,blocks,targets,spots,seats,spawn,paint,roomAt,use};
@@ -167427,7 +167562,7 @@ window.FarmWallsUpstairs=(room,side,k)=>{
 ;
 /* farm-walls-foyer.js */
 /* Stand in the entrance, dining room, kitchen or garage and turn in place.
-   The stairs by the island are separate from the carpeted front stairs. */
+   The door to the loft is on the left on the way out to the garage. */
 'use strict';
 window.FarmWallsFoyer=(room,side,k)=>{
   if(!['foyer','music','kitchen','garage'].includes(room))return false;
@@ -167778,10 +167913,28 @@ window.FarmWallsFoyer=(room,side,k)=>{
       for(let y=76;y<83;y+=3)r(100,y,34,1,tan);
       for(let y=68;y<86;y+=7)e(143,y,2,2,silver);
       r(102,60,42,2,silver);hit('oven',83,11,87,129);
-      closet(177,36);door(218,45,'pantry');door(269,47,'up');
-      for(let i=0;i<13;i++){
-        const y=38+i*8;r(274,y,37,8,oak);r(281,y,23,8,putty);r(281,y,23,3,chalk);
+      // Facing the garage, the white loft door opens off the left of
+      // the short passage. No treads are visible before opening it.
+      closet(177,47);trim(185,54,31,14,pine,oak);text('LOFT',191,56,chalk);
+      hit('up',176,20,49,121);
+      door(231,72,'pantry');
+      // Warm light, wire shelving and a blue mat beyond the threshold.
+      r(236,28,62,83,'#e8a657');r(236,111,62,29,'#a7a4a2');
+      for(const x of [238,266]){
+        f(x,57,29,55,oak,slate);
+        for(const y of [57,69,81,93,105]){
+          r(x,y,29,2,silver);
+          if(y<105)for(let j=0;j<4;j++){
+            const u=x+2+j*6;
+            r(u,y+5+j%3,5,7-j%3,hues[(u+y)%7]);r(u+1,y+4+j%3,3,2,chalk);
+          }
+        }
       }
+      for(let i=0;i<16;i++)line(278,42,278+round(10*Math.cos(i*.393)),42+round(10*Math.sin(i*.393)),cedar);
+      e(278,42,5,5,ink);trim(252,116,29,8,slate,blue);
+      r(235,134,64,7,ivory);r(236,134,62,1,white);
+      for(const y of [136,139])r(245,y,43,1,dark);
+      r(301,25,9,114,ivory);r(304,25,3,113,chalk);knob(301,85);
     }
   }
   function rack(x,bins){
@@ -167895,8 +168048,9 @@ window.FarmWalls=(()=>{
     const c=document.createElement('canvas');c.width=w;c.height=h;
     const g=c.getContext('2d');g.imageSmoothingEnabled=false;return c;
   }
-  function makeWall(room,side,roomName,time,invalidate){
-    const panel=surface(320,144),d=panel.getContext('2d'),hits=[],screens=[];
+  function makeWall(room,side,roomName,time,invalidate,density){
+    const panel=surface(320*density,144*density),d=panel.getContext('2d'),hits=[],screens=[];
+    d.scale(density,density);
     const ink='#362634',white='#fff1cc',ivory='#efd8b2',wood='#89503b';
     const r=(x,y,w,h,c)=>{d.fillStyle=c;d.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
     const e=(x,y,a,b,c)=>{
@@ -167973,15 +168127,24 @@ window.FarmWalls=(()=>{
       '<canvas class="wall-scene" width="448" height="260" aria-label="Look around the room" tabindex="0"></canvas>'+
       '<div class="wall-pad"><button aria-label="Turn left">‹</button><span aria-live="polite"></span>'+
       '<button aria-label="Turn right">›</button><button aria-label="Zoom in">+</button>'+
-      '<button aria-label="Zoom out">−</button></div><div class="wall-objects"></div>',[],'wall');
+      '<button aria-label="Zoom out">−</button></div>',[],'wall');
     const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
     ctx.imageSmoothingEnabled=false;
     const [left,right,plus,minus]=root.querySelectorAll('.wall-pad button');
-    const label=root.querySelector('.wall-pad span'),list=root.querySelector('.wall-objects');
+    const label=root.querySelector('.wall-pad span');
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     let angle=state.angle??Math.max(0,bearing.indexOf(face)),zoom=state.zoom??1,lift=state.lift??0;
     let dirty=true,last=-1,rotation,frame,auto=0,dead=false;
-    const walls=names.map((_,i)=>makeWall(room,i,roomName,time,()=>{dirty=true;}));
+    // Repaint the source wall at each new density so a screen or picture
+    // gains real detail while the projection and touch targets stay aligned.
+    const layers=new Map();
+    let density,walls;
+    function resolveWalls(){
+      density=zoom>=2.2?3:zoom>=1.35?2:1;
+      if(!layers.has(density))layers.set(density,names.map((_,i)=>
+        makeWall(room,i,roomName,time,()=>{dirty=true;},density)));
+      walls=layers.get(density);
+    }
     const W=canvas.width,H=canvas.height,projection=new Array(W);
     const empty=surface(W,H),floor=empty.getContext('2d'),under=floor.createImageData(W,H);
     const pattern=new Uint32Array(under.data.buffer);
@@ -168038,27 +168201,19 @@ window.FarmWalls=(()=>{
       if(id==='bookcase')return FarmUpstairsBookcase.open();
       FarmScarborough.open(id,()=>open(origin,{angle,zoom,lift}));
     }
-    function menu(side){
+    function showDirection(side){
       last=side;root.dataset.side=side;
       label.textContent=names[side];
-      list.replaceChildren();
-      for(const id of new Set(walls[side].hits.map(t=>t.id))){
-        const name=id==='bookcase'?'Upstairs bookcase':FarmScarborough.spot(id)?.name;
-        if(!name)continue;
-        const b=document.createElement('button');b.type='button';b.textContent=name;
-        b.dataset.wallItem=id;b.onclick=()=>details(id);list.append(b);
-      }
-      list.scrollLeft=0;
     }
     function draw(){
       const side=wrap(Math.round(angle));
-      if(side!==last)menu(side);
-      if(dirty){layout();dirty=false;}
+      if(side!==last)showDirection(side);
+      if(dirty){resolveWalls();layout();dirty=false;}
       ctx.drawImage(empty,0,0);
       walls.forEach(w=>w.update());
       for(let i=0;i<W;i++){
         const ray=projection[i];
-        ctx.drawImage(walls[ray.side].panel,Math.floor(ray.x),0,1,144,i,ray.top,1,ray.height);
+        ctx.drawImage(walls[ray.side].panel,Math.floor(ray.x*density),0,1,144*density,i,ray.top,1,ray.height);
       }
       plus.disabled=zoom>=3;minus.disabled=zoom<=1;
     }
@@ -168167,28 +168322,100 @@ window.FarmWilmingtonStairs=(()=>{
         };
       }};
   }
+  // Looking straight up from the kitchen doorway, with the low bookcase
+  // at the far end. Draw once per trip, in the same pixel grid as the room.
+  function loftView(){
+    const c=document.createElement('canvas');c.width=480;c.height=288;
+    const d=c.getContext('2d'),{rect:r,ellipse:e,poly:f}=FarmArt.brush(d);
+    d.translate(240,0);
+    const ink='#36222c',walnut='#703f32',white='#fff4d7',brass='#e5aa5f';
+    r(-240,0,480,288,'#dec0a0');
+    f([[-240,0],[-46,0],[-46,72],[-87,268],[-240,288]],'#c69878');
+    f([[240,0],[46,0],[46,72],[87,268],[240,288]],'#e3c3a3');
+    // Warm light from the landing, papered wall and the 'Hit the Deck' sign.
+    r(-46,0,92,72,'#f5ddba');
+    for(let y=3;y<68;y+=7)for(let x=-44+y%2*4;x<45;x+=8)r(x,y,1,1,'#d2ab8a');
+    e(-20,11,8,7,walnut);e(-27,9,3,3,walnut);e(-13,9,3,3,walnut);
+    e(-20,13,5,2,'#e7ac76');r(-24,13,8,1,'#a03232');
+    r(-23,8,2,2,ink);r(-19,8,2,2,ink);
+    r(-34,20,68,16,ink);r(-32,22,64,12,'#ffe6ba');
+    d.fillStyle=ink;d.font='bold 8px monospace';d.textAlign='center';d.fillText('HIT THE DECK',0,31);
+    r(-40,36,80,28,'#ac846d');r(-38,38,76,25,white);
+    for(const y of [49,61]){
+      r(-36,y-10,72,10,ink);
+      for(let i=0;i<23;i++){
+        const h=7+(i*y%4);
+        r(-35+i*3,y-h,2,h,['#c34e3e','#648c98','#dca960','#fff2d4','#596486'][(y+i*3)%5]);
+        r(-35+i*3,y-h+1,2,1,'#ffe4a665');
+      }
+    }
+    r(-46,64,92,8,'#ead3b3');r(-40,64,80,2,'#bc9578');
+    // Fourteen broad, dark-stained treads. A pale carpet turns over each nose.
+    for(let i=0;i<14;i++){
+      const y=72+i*14,w=46+i*3,a=w-14-i;
+      r(-w,y,w*2,14,ink);r(1-w,y+1,w*2-2,5,'#845038');
+      r(1-w,y+6,w*2-2,2,'#ad6b42');r(2-w,y+9,w*2-4,4,'#583338');
+      r(-a,y,a*2,14,'#b79179');r(-a,y+1,a*2,5,'#edd3b0');
+      r(-a,y+5,a*2,2,'#fff1d3');r(-a,y+7,a*2,1,'#dbb897');
+      r(-a,y+12,a*2,2,'#967263');r(-a+1,y+1,2,6,'#d0ac8e');
+      r(a-3,y+1,2,6,'#e0bf9f');
+      for(let j=0;j<10;j++)r((i*53+j*17)%(2*a-8)-a+2,y+1+j%4,2,1,'#ac846636');
+      r(-w,y,2*w,14,'rgba(56,31,53,'+(i*.017)+')');
+    }
+    r(-240,268,480,20,'#ac7d61');r(-89,268,178,4,walnut);r(-89,269,178,1,brass);
+    for(let x=-125;x<=125;x+=38)f([[x,272],[x+1,272],[x*1.2+1,288],[x*1.2,288]],'#815e53');
+    // The upstairs guardrail is visible above the right half wall.
+    f([[46,73],[65,0],[240,0],[240,71]],'#b48a66');
+    for(let x=49;x<100;x+=8){
+      const y=72-(x-46)*2;
+      if(y<1)break;
+      r(x,0,5,y,'#986b55');r(x,0,4,y,white);
+      r(x-1,y-10,6,3,'#f9dfb7');r(x-1,y-17,6,3,'#f9dfb7');
+    }
+    f([[44,72],[80,0],[240,0],[240,288],[90,268]],'#dab797');
+    f([[44,72],[80,0],[83,0],[47,75]],white);
+    f([[44,37],[62,0],[69,0],[48,40]],ink);
+    f([[44,36],[62,0],[66,0],[47,37]],walnut);
+    for(const side of [-1,1]){
+      f([[46*side,68],[52*side,68],[95*side,269],[87*side,269]],walnut);
+      f([[49*side,68],[51*side,68],[95*side,269],[92*side,269]],'#f5dbb9');
+    }
+    // Wall-mounted handrail on the left, with brass brackets and a turned cap.
+    for(let j=0;j<4;j++){
+      const x=-58-11*j,y=62+48*j;
+      r(x-9,y,11,3,walnut);e(x-9,y+1,3,4,ink);r(x-10,y-1,2,2,brass);
+    }
+    f([[-46,10],[-41,10],[-83,232],[-95,232]],ink);
+    f([[-45,10],[-42,10],[-86,231],[-94,231]],walnut);
+    f([[-44,10],[-43,10],[-88,231],[-90,231]],brass);
+    e(-89,232,6,5,ink);e(-89,230,5,4,walnut);r(-92,228,5,1,brass);
+    f([[92,178],[103,180],[103,201],[92,198]],'#a07663');
+    f([[93,179],[102,181],[102,199],[93,197]],'#f5d9b0');r(96,187,3,5,walnut);
+    return c;
+  }
   function flight({area,map,target,next,player,clock,time,people}){
     const destination=next.targets.find(t=>t.to===area&&t.id===target.id);
     if(!destination)return null;
     const up=area==='parents',loft=target.id==='loft';
     // The top of the kitchen flight is in the west corner. Its fourteen
     // exposed treads run east, backed by the couch and spindle rail.
-    const end=loft?-171:0,rise=loft?56:80,duration=loft?2.15:1.57;
+    const end=loft?-171:0,rise=loft?196:80,duration=loft?3.4:1.57;
     const lower=up?floor(map,target,player,0,0,clock,time,people):
       floor(next,destination,destination.arrival,0,0,clock,time);
     const higher=up?floor(next,destination,destination.arrival,end,-rise,clock,time):
       floor(map,target,player,end,-rise,clock,time,people);
     let progress=0;
-    const turn=loft?.39:.83;
+    const turn=loft?.63:.83,threshold=loft?.1:.14;
+    const stairwell=loft?loftView():null;
     function pose(t){
       let x=0,y=0,face;
-      if(t<.14){
-        x=mix(lower.feet.x,0,t/.14);y=mix(lower.feet.y,0,t/.14);
-        face=up?'up':'down';
+      if(t<threshold){
+        x=mix(lower.feet.x,0,t/threshold);y=mix(lower.feet.y,0,t/threshold);
+        face=up!==loft?'up':'down';
       }else if(t<turn){
         // Lift the foot first and settle on each separate tread.
-        const steps=rise/4,k=ramp(.14,turn,t)*steps;
-        y=-4*(Math.floor(k)+ease(ramp(.18,.94,k%1)));
+        const pitch=loft?14:4,k=ramp(threshold,turn,t)*(rise/pitch);
+        y=-pitch*(Math.floor(k)+ease(ramp(.18,.94,k%1)));
         face=up?'up':'down';
       }else if(loft&&t<.9){
         x=end*ramp(turn,.9,t);y=-rise;
@@ -168203,12 +168430,42 @@ window.FarmWilmingtonStairs=(()=>{
     function paint(d,w,h,drawSelf){
       const t=up?progress:1-progress,actor=pose(t);
       const low=lower.camera(w,h),high=higher.camera(w,h);
-      // Travel with the player around the loft turn even on a very
-      // narrow screen. Ease the camera back onto its normal bounds.
-      const pan=ease(ramp(.08,loft?.76:.94,t)),side=loft?ramp(turn,.9,t):pan;
-      const x=Math.round(clamp(mix(low.x,high.x,side),actor.x-w+12,actor.x-12));
+      if(loft){
+        // Reverse the same camera move on the way back. Fade across the
+        // threshold, then turn west along the exposed upstairs run.
+        const blend=ease(ramp(.035,threshold,t))*(1-ease(ramp(turn,turn+.062,t)));
+        d.save();d.imageSmoothingEnabled=false;
+        if(blend<1){
+          const plan=t<turn?lower:higher,cam=t<turn?low:high;
+          const room=t<turn?0:Math.min(w*.38,95)*(1-ease(ramp(turn,.88,t)));
+          const x=Math.round(clamp(cam.x,actor.x-w+12+room,actor.x-12));
+          const y=Math.round(clamp(cam.y,actor.y-h+4,actor.y-Math.min(40,h-4)));
+          d.save();d.translate(-x,-y);
+          d.fillStyle='#203239';d.fillRect(x,y,w,h);
+          d.drawImage(plan.c,plan.x,plan.y);
+          drawSelf(d,FarmArt.brush(d),actor);
+          d.restore();
+        }
+        if(blend>0){
+          const climb=ramp(threshold,turn,t),scale=Math.min(w/186,h/238);
+          const viewH=h/scale,offset=mix(Math.max(0,288-viewH),0,climb);
+          // The stairwell's own perspective stays legible at every map zoom.
+          d.globalAlpha=blend;
+          d.fillStyle='#ad8366';d.fillRect(0,0,w,h);
+          d.translate(Math.round(w/2),Math.round((Math.max(0,viewH-288)/2-offset)*scale));
+          d.scale(scale,scale);
+          d.drawImage(stairwell,-240,0);
+          const feet=268+clamp(actor.y,-rise,0),size=mix(2.2,1.5,climb);
+          d.translate(0,feet);d.scale(size,size);
+          drawSelf(d,FarmArt.brush(d),{...actor,x:0,y:0,face:up?'up':'down'});
+        }
+        d.restore();
+        return;
+      }
+      const pan=ease(ramp(.08,.94,t));
+      const x=Math.round(clamp(mix(low.x,high.x,pan),actor.x-w+12,actor.x-12));
       const y=Math.round(clamp(mix(low.y,high.y,pan),actor.y-h+4,actor.y-Math.min(40,h-4)));
-      const reveal=loft?.38:.36,landing=clamp(-rise-y+(loft?18:29),0,h);
+      const reveal=.36,landing=clamp(-rise-y+29,0,h);
       const edge=clamp(higher.y+higher.c.height-y,landing,h);
       const seam=Math.round(t<reveal?landing*ease(ramp(.02,reveal,t)):
         mix(landing,edge,ease(ramp(reveal,.76,t)))+(h-edge)*ease(ramp(.76,1,t)));
@@ -168229,11 +168486,11 @@ window.FarmWilmingtonStairs=(()=>{
       d.translate(-x,-y);
       // The foyer's first twelve steps are already part of the plan.
       // Join them to the revealed landing with the same carpet and oak.
-      const opacity=Math.min(loft?ramp(.04,.16,t):ramp(.27,.38,t),1-ramp(turn,turn+.15,t));
+      const opacity=Math.min(ramp(.27,.38,t),1-ramp(turn,turn+.15,t));
       if(opacity>0){
         d.save();d.globalAlpha=opacity;
         const r=FarmArt.brush(d).rect;
-        const exposed=loft?0:clamp(seam+y,-52,0);
+        const exposed=clamp(seam+y,-52,0);
         for(let j=-rise;j<exposed;j+=4){
           r(-22,j,44,4,'#533132');r(-21,j,42,2,'#b16a3a');
           r(-12,j,24,4,'#b9967c');r(-12,j,24,2,'#ead4b8');r(-11,j,22,1,'#fff0d5');
@@ -168748,8 +169005,12 @@ window.FarmGame=(()=>{
     toolInset=overlay&&!out?Math.ceil(112/pixelScale):0;
     // Clip the spare edge of the last pixel instead of stretching every row.
     ui.canvas.style.width=width*pixelScale+'px';ui.canvas.style.height=height*pixelScale+'px';
-    if(ui.canvas.width!==width)ui.canvas.width=width;
-    if(ui.canvas.height!==height)ui.canvas.height=height;
+    // Zoom changes the backing resolution, never the foot grid, camera
+    // or tap coordinates. Ordinary maps are capped at 100% by roomZoom.
+    const density=zoom>=2.45?3:zoom>=1.35?2:1;
+    if(ui.canvas.width!==width*density)ui.canvas.width=width*density;
+    if(ui.canvas.height!==height*density)ui.canvas.height=height*density;
+    ui.d.setTransform(density,0,0,density,0,0);
     ui.d.imageSmoothingEnabled=false;centerCamera();
   }
   function sortedHouses(input){
@@ -170479,6 +170740,11 @@ window.FarmGame=(()=>{
       if(door&&t.home==='rabbit'&&p.x>t.x+43&&p.x<t.x+92&&p.y>=63&&p.y<=105){hit=t;break;}
       if(Math.abs(t.x-p.x)<=w&&p.y<=t.y+3&&p.y>=t.y-h){hit=t;break;}
     }
+    // Close inspection from a pinched view leaves the player and camera in place.
+    if(zoom>1&&hit?.kind==='look'&&(area==='parents'||area==='parents-loft')){
+      const key=hit.id==='wilm-tv'?'broadcast':hit.id?.startsWith('scar-')?hit.id.slice(5):null;
+      if(key&&FarmScarborough.spot(key)){clearInput();return FarmScarborough.open(key);}
+    }
     if(hit?.id==='jarrod-paris'){clearInput();return interact(hit);}
     // Measure the playfield in CSS pixels so device pixel density and the
     // controls below it do not change the touch strip. Targets keep priority.
@@ -171004,6 +171270,7 @@ window.FarmGame=(()=>{
     if(!playing||!ui||width<=0)return;
     if(stairFlight){
       ui.labels.hidden=true;ui.prompt.textContent='';
+      ui.place.textContent=stairFlight.target.id==='loft'?'Loft stairs':'Main stairs';
       const traveler=FarmSixChange.dress(FarmYears.player(model.profile,area));
       return stairFlight.paint(ui.d,width,height,(d,p,pose)=>{
         if(pose.face!=='down')FarmHands.draw(d,p,pose,clock,traveler.appearance);
