@@ -27,6 +27,10 @@ nav h2 { margin-bottom: .45rem }
 .download span:first-child { color: var(--root-ink) }
 .download:hover span:last-child { text-decoration: underline }
 details { margin-top: 1.45rem }
+details + details { margin-top: .3rem }
+ol { padding-left: 1.5rem; margin: .5rem 0 1.2rem }
+li { padding-left: .2rem; margin-bottom: .7rem }
+li::marker { color: var(--root-accent); font-weight: 750 }
 summary { cursor: pointer; padding-block: .5rem; font-size: 1rem }
 details a { display: inline-block; margin-top: .85rem }
 dialog { border: 1px solid var(--root-rule); width: min(24rem,94vw); text-align: center; padding: 1.2rem; color: var(--root-ink); background: var(--root-bg); border-radius: 1rem }

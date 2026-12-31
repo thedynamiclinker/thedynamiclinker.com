@@ -1,5 +1,5 @@
 // Cache only the companion's static shell. Never cache prompts, installers or account requests.
-const version = 'wobot-companion-2';
+const version = 'wobot-companion-3';
 const paths = [
   './', 'icon.svg', 'manifest.webmanifest', 'wobot.css', 'wobot.js', 'qr.js',
   '/assets/root-theme/theme.css?v=1', '/assets/root-theme/theme.js?v=1',

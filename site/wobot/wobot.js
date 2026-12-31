@@ -112,13 +112,8 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => { /* usable without offline cache */ });
 }
 
-// Avoid offering a broken installer during the first rollout, including on offline PWA launches.
-for (const link of document.querySelectorAll('a[download$=".apk"]')) {
-  const href = link.href;
-  fetch(href, {method:'HEAD', cache:'no-store'}).then(response => {
-    if (response.status !== 404) return;
-    link.removeAttribute('href');
-    link.setAttribute('aria-disabled', 'true');
-    link.lastElementChild.textContent = 'Build pending';
-  }).catch(() => {});
+function showSetup() {
+  if (location.hash === '#setup') byId('setup').open = true;
 }
+showSetup();
+window.addEventListener('hashchange', showSetup);
