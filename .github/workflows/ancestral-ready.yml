@@ -39,16 +39,21 @@ jobs:
           sha=$(pin "$GITHUB_SHA")
           [[ $sha =~ ^[a-f0-9]{40}$ ]]
           runs="repos/new-human-shell/ancestral/actions/workflows/$BUILD/runs"
-          for i in {1..36}; do
+          for i in {1..84}; do
             result=$(gh api "$runs?event=push&branch=master&head_sha=$sha&per_page=1" \
               --jq '.workflow_runs[0] | .conclusion // .status // "pending"')
             case "$result" in
               success)
                 latest=$(pin master)
                 if [[ $latest != "$sha" ]]; then echo "Superseded"; exit 0; fi
-                gh workflow run "$PUBLISHER" --repo "$GITHUB_REPOSITORY" --ref master
-                exit 0 ;;
-              pending|queued|in_progress|waiting|requested) sleep 8 ;;
+                args=()
+                if [[ "$BUILD" == android.yml ]]; then args=(-f ancestral_only=true); fi
+                for pause in 0 2 5; do
+                  sleep "$pause"
+                  if gh workflow run "$PUBLISHER" --repo "$GITHUB_REPOSITORY" --ref master "${args[@]}"; then exit 0; fi
+                done
+                exit 1 ;;
+              pending|queued|in_progress|waiting|requested) sleep 3 ;;
               *) echo "No release for $BUILD ($result)"; exit 0 ;;
             esac
           done

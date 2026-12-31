@@ -71,7 +71,8 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ env.PUBLISHER }}
-          sparse-checkout: .github/ancestral-ios
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/ancestral-ios/
           persist-credentials: false
       - uses: actions/checkout@v6
         with:
@@ -102,6 +103,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: coo-ancestral
+          compression-level: 0
           path: bundle/
           retention-days: 5
           if-no-files-found: error
@@ -118,13 +120,19 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ env.PUBLISHER }}
-          sparse-checkout: .github/ancestral-ios
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/ancestral-ios/
           persist-credentials: false
       - uses: actions/checkout@v6
         with:
           ref: master
           path: hub
-          sparse-checkout: site/yhwh/ios
+          # The bundle replaces both native archives and the full web tree.
+          # Read only the current pointer and the surrounding install page.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /site/yhwh/ios/index.html
+            /site/yhwh/ios/ancestral/coo-release.json
       - uses: actions/download-artifact@v4
         with:
           name: coo-ancestral
@@ -147,9 +155,26 @@ jobs:
           stage = runpy.run_path('.github/ancestral-ios/publish.py')['stage_files']
           stage(Path('bundle'), Path('hub'), sys.argv[1], sys.argv[1])
           PY
-          git -C hub add -- site/yhwh/ios/{index.html,ancestral,Ancestral-unsigned.ipa,Ancestral-Xcode.zip}
+          # Drop obsolete paths from this runner's index only. No push until
+          # the verified replacement is staged in full in the very same commit.
+          git -C hub rm --cached -qr --sparse -- site/yhwh/ios/ancestral
+          git -C hub add --sparse -- site/yhwh/ios/{index.html,ancestral,Ancestral-unsigned.ipa,Ancestral-Xcode.zip}
+          git -C hub ls-files --error-unmatch site/yhwh/ios/ancestral/{index.html,coo-release.json} site/yhwh/ios/{Ancestral-unsigned.ipa,Ancestral-Xcode.zip}
           git -C hub -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -m "Publish Ancestral for iPhone and iPad (${SOURCE:0:12})"
           git -C hub push origin HEAD:master
-          gh workflow run publish-hub.yml --repo "$GITHUB_REPOSITORY" --ref master
-          gh workflow run coo-family.yml --repo "$GITHUB_REPOSITORY" --ref master
+          # A committed release must reach both destinations even if one
+          # dispatch returns a transient GitHub 5xx after the push.
+          dispatch() {
+            for pause in 0 2 5 10; do
+              sleep "$pause"
+              if gh workflow run "$1" --repo "$GITHUB_REPOSITORY" --ref master; then return 0; fi
+            done
+            return 1
+          }
+          dispatch publish-hub.yml & web=$!
+          dispatch coo-family.yml & family=$!
+          status=0
+          wait "$web" || status=1
+          wait "$family" || status=1
+          exit "$status"

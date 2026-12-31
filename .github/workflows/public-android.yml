@@ -6,6 +6,11 @@ on:
       - .github/workflows/public-android.yml
       - .github/scripts/public-android.py
   workflow_dispatch:
+    inputs:
+      ancestral_only:
+        description: Check and publish only the completed Ancestral build
+        type: boolean
+        default: false
   schedule:
     - cron: '0-59/5 * * * *'
 
@@ -15,7 +20,7 @@ permissions:
 
 jobs:
   check:
-    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master' && !github.event.deleted
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master' && !github.event.deleted && !inputs.ancestral_only
     runs-on: ubuntu-24.04
     timeout-minutes: 4
     outputs:
@@ -38,7 +43,13 @@ jobs:
       contents: read
       actions: write
     needs: check
-    if: needs.check.outputs.pending == 'true'
+    # A build-completion notification can go directly to the same locked
+    # selection and verification. Other triggers keep the preflight scan.
+    if: >-
+      !cancelled() && github.repository == 'thedynamiclinker/thedynamiclinker.com' &&
+      github.ref == 'refs/heads/master' && !github.event.deleted &&
+      ((inputs.ancestral_only && needs.check.result == 'skipped') ||
+       (needs.check.result == 'success' && needs.check.outputs.pending == 'true'))
     concurrency:
       group: android-suite-production
       cancel-in-progress: false
@@ -55,6 +66,7 @@ jobs:
         id: stage
         env:
           GH_TOKEN: ${{ github.token }}
+          ANCESTRAL_ONLY: ${{ inputs.ancestral_only && 'true' || 'false' }}
         run: python3 -I .github/scripts/public-android.py stage
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
         if: steps.stage.outputs.pending == 'true'

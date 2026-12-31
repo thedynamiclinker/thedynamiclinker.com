@@ -4,6 +4,7 @@ App sources are read only as text. No checkout, import or execution of applicati
 code. The publishing code comes from the previously deployed website revisions.
 """
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -153,11 +154,12 @@ def stage(app, build):
 
 def scan(staging):
     previous = runpy.run_path(str(SUITE / 'catalog.py'))['existing']()
-    builds = {}
-    for app in SOURCES:
-        build = candidate(app, previous[CONFIG[app]['package']])
-        if build:
-            builds[app] = build
+    apps = ('ancestral',) if os.getenv('ANCESTRAL_ONLY') == 'true' else tuple(SOURCES)
+    # Only the read-only GitHub queries are independent. Staging and signing
+    # stay serialized under the production lock.
+    with ThreadPoolExecutor(max_workers=len(apps)) as pool:
+        checks = {app: pool.submit(candidate, app, previous[CONFIG[app]['package']]) for app in apps}
+        builds = {app: value for app, check in checks.items() if (value := check.result())}
     if builds and staging:
         scripts = ROOT / '.github/scripts'
         install_checked(scripts / 'android-previews.py', (HERE / 'android-previews.py').read_bytes(), SHARED_SHA)
