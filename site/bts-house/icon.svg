@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2=".34" y2="1">
+      <stop stop-color="#e2b8ff"/><stop offset=".5" stop-color="#ac85f9"/><stop offset="1" stop-color="#7156ce"/>
+    </linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff6fc"/><stop offset="1" stop-color="#ffe9bc"/>
+    </linearGradient>
+    <linearGradient id="heart" x1="0" y1="0" x2=".2" y2="1">
+      <stop stop-color="#b661ea"/><stop offset="1" stop-color="#7245c9"/>
+    </linearGradient>
+    <path id="glint" d="M0-27Q4-4 20 0Q4 4 0 27Q-4 4-20 0Q-4-4 0-27"/>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <g fill="#fff9d3">
+    <use href="#glint" transform="translate(119 114) scale(1.24)"/>
+    <use href="#glint" transform="translate(331 68) scale(.65)"/>
+    <use href="#glint" transform="translate(450 304)"/>
+    <use href="#glint" transform="translate(67 356) scale(.8)"/>
+  </g>
+  <ellipse cx="256" cy="413" rx="174" ry="26" fill="#59349f" opacity=".52"/>
+  <g stroke="#492c78" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M122 229L256 119L390 229V372Q390 404 358 404H154Q122 404 122 372Z" fill="url(#wall)"/>
+    <path d="M353 191V124H392V222" fill="#fec977"/>
+    <path d="M92 217L232 100Q256 81 280 100L420 217Q440 234 424 255Q408 275 388 260L256 153L124 260Q104 275 88 255Q72 234 92 217Z" fill="#fd7baf"/>
+    <path d="M100 232L238 116" stroke="#ffe8dc" stroke-width="9"/>
+    <path d="M256 373C72 281 211 176 256 245C301 176 440 281 256 373Z" stroke-width="10" fill="url(#heart)"/>
+  </g>
+  <g fill="#fff8dd" transform="rotate(8 257 299)">
+    <ellipse cx="236" cy="318" rx="22" ry="16" transform="rotate(-22 236 318)"/>
+    <path d="M244 317V271Q244 262 253 262L293 257V277L258 282V317Z"/>
+  </g>
+</svg>

@@ -2,14 +2,15 @@
 'use strict';
 window.ABCStandalone=true;
 (()=>{
-  const {base,home,styles,scripts,latest}=ABCBundle;
+  const {base,home,bts,styles,scripts,latest}=ABCBundle;
   const entry=document.querySelector('#entry'),label=document.querySelector('#loading');
   const retry=document.querySelector('#retry');
   retry.onclick=()=>location.reload();
-  const store='abc-house.luna.v1.';
+  const store=bts?'bts-house.player.v1.':'abc-house.luna.v1.';
+  const player=bts?'fan':'luna';
   const session=new Map();
   window.FarmLife={
-    role:'luna',profile:'luna',names:{luna:'Luna'},keyFor:()=>'luna',
+    role:player,profile:player,names:{[player]:bts?'You':'Luna'},keyFor:()=>player,
     get(key,fallback){
       if(session.has(key))return session.get(key);
       try{return JSON.parse(localStorage.getItem(store+key))??fallback;}
@@ -87,30 +88,34 @@ window.ABCStandalone=true;
       document.head.append(node);
     });
   }
+  const openHouse=()=>ABCHouse.open(bts?'btsHouse':'abcHouse');
   async function launch(){
     const {files}=await getAssets();
     await Promise.all([...styles,...scripts].filter(key=>files[key]).map(key=>load(key,files[key])));
-    await ABCHouse.open();
+    await openHouse();
     const dialog=document.getElementById('abc-house');
     // Some browsers require a tap before they will play Everly's hello.
     // Use the vacant yard control to replay it whenever the child wants.
     const hello=document.createElement('button');
     hello.id='abc-hello';
-    hello.setAttribute('aria-label','Hear Everly say hello');
+    hello.setAttribute('aria-label',bts?'Hear the band welcome':'Hear Everly say hello');
     hello.innerHTML='<svg viewBox="0 0 32 32" width="28" height="28" fill="none" aria-hidden="true"><path d="M3 11h6l8-7v24l-8-7H3Z" fill="currentColor"/><path d="M21 11q5 5 0 10M25 6q10 10 0 20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
-    hello.onclick=()=>ABCHouse.say(['everly','welcome']);
+    hello.onclick=()=>bts?ABCHouse.speak('Welcome to BTS House! Pick a game to play together.'):
+      ABCHouse.say(['everly','welcome']);
     dialog.querySelector('.abc-top').prepend(hello);
     dialog.querySelector('button:focus')?.blur();
     // There is no enclosing game beneath the standalone yard.
     dialog.addEventListener('cancel',event=>{
       if(dialog.dataset.page==='yard'&&!dialog.querySelector('#abc-cats')){event.preventDefault();event.stopImmediatePropagation();}
     },true);
-    dialog.addEventListener('close',()=>ABCHouse.open());
+    dialog.addEventListener('close',openHouse);
     entry.hidden=true;
   }
   launch().catch(error=>{
-    console.warn('ABC House',error.message);
-    label.textContent='We couldn’t open the house. Check your connection and try again.';
+    console.warn(document.title,error.message);
+    label.textContent=error.message==='Concert not published yet'?
+      'The band is still setting up. Try again in a little while.':
+      'We couldn’t open the house. Check your connection and try again.';
     retry.hidden=false;
   });
 })();

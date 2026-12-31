@@ -22,3 +22,5 @@ dialog::backdrop {background:#3256637a}
   pointer-events:auto;border-radius:50%;width:clamp(44px,7vmin,64px);height:clamp(44px,7vmin,64px);
   background:#fff9e8;color:#216475;padding:7px;
 }
+body.band {background:linear-gradient(150deg,#fce7ff,#dbcbff 58%,#bdb1fa);color:#452472}
+body.band #entry button {background:#703ead;box-shadow:0 4px 0 #42245c}

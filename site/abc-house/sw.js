@@ -1,13 +1,14 @@
 'use strict';
 importScripts('/abc-house/catalog.js');
-const {base,home,latest,sha}=ABCBundle;
+const {base,home,bts,latest,sha}=ABCBundle;
 const id=new URL(self.location.href).searchParams.get('set');
-const prefix='abc-house-offline-';
+const prefix=bts?'bts-house-offline-':'abc-house-offline-';
 // Change this revision when changing the launcher itself. Each COO asset
 // update already changes the snapshot id independently of the shell.
-const cacheName=prefix+'1-'+id;
-const shell=['','shell.css','catalog.js','start.js','manifest.webmanifest',
-             'icon.svg','icon-180.png','icon-192.png','icon-512.png'];
+const cacheName=prefix+'2-'+id;
+const shared=['/abc-house/shell.css','/abc-house/catalog.js','/abc-house/start.js'];
+const shell=shared.concat(['','manifest.webmanifest','icon.svg','icon-180.png',
+                            'icon-192.png','icon-512.png'].map(file=>home+file));
 async function install(){
   const snapshot=await latest();
   if(snapshot.id!==id)throw Error('Newer publication in progress');
@@ -15,9 +16,9 @@ async function install(){
   const todo=Object.keys(snapshot.files);
   const count=todo.length;
   await Promise.all(shell.map(async file=>{
-    const r=await fetch(home+file,{cache:'reload',redirect:'error'});
+    const r=await fetch(file,{cache:'reload',redirect:'error'});
     if(!r.ok)throw Error('Launcher incomplete');
-    await cache.put(home+file,r);
+    await cache.put(file,r);
   }));
   let completed=0;
   async function download(){
@@ -54,7 +55,7 @@ self.addEventListener('fetch',event=>{
   if(req.method!=='GET'||url.origin!==self.location.origin)return;
   let path=url.pathname;
   if(path===home+'index.html')path=home;
-  if(!path.startsWith(base)&&!path.startsWith(home))return;
+  if(!path.startsWith(base)&&!path.startsWith(home)&&!shared.includes(path))return;
   event.respondWith((async()=>{
     const cache=await caches.open(cacheName);
     const hit=await cache.match(path);
