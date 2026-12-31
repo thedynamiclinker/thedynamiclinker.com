@@ -4322,8 +4322,15 @@ b.calling-face{display:grid;place-items:center;font:64px 'Ancestral Pixel',serif
   color:#673121;font-size:23px;text-shadow:0 1px #fff6d0;
 }
 #modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-speech{
-  flex-direction:row-reverse;align-items:center;gap:12px;
+  flex-direction:row;align-items:center;gap:12px;
 }
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-speech[data-side=right]{
+  flex-direction:row-reverse;
+}
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-speech > div{
+  flex:1;min-width:0;
+}
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] > p:empty{display:none}
 #modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-speech canvas{
   width:var(--face);height:var(--face);background:#d1daac;border:2px solid #673423;
   box-shadow:0 0 0 2px #f6b056,0 0 0 4px #763c25,0 3px 0 3px #9e5629;margin:6px;
@@ -4339,13 +4346,13 @@ b.calling-face{display:grid;place-items:center;font:64px 'Ancestral Pixel',serif
   position:relative;display:block;width:100%;min-width:0;min-height:44px;
   font:400 22px/1.06 var(--voice);text-align:left;overflow-wrap:anywhere;
   color:#512b21;background:none;border:2px solid transparent;border-radius:0;
-  padding:6px 10px 6px 27px;box-shadow:none;filter:none;transform:none;
+  padding:6px 10px;box-shadow:none;filter:none;transform:none;
 }
 #modal #farm-game.cartridge .six-controls[data-story-dialogue] button:is([data-speech-selected],:focus-visible,:active){
   color:#71251b;background:#ffbf70;border-color:#ab4027;outline:0;box-shadow:inset 0 0 0 2px #ffd997;
 }
 #modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-next{
-  position:static;align-self:stretch;margin-top:0;
+  align-self:stretch;margin-top:0;text-align:center;
 }
 @media(max-height:480px){
   #modal #farm-game.cartridge .six-controls[data-story-dialogue]{
@@ -4727,14 +4734,7 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
   color:#652819;background:#ffc67b;border-color:#ae4e27;box-shadow:inset 0 0 0 2px #ffe39e
 }
 #modal [data-speech] button[data-speech-selected] small{color:inherit}
-#modal [data-speech] button[data-speech-selected]:enabled::before{
-  content:"";position:absolute;left:5px;top:calc(50% - 9px);width:14px;height:18px;
-  clip-path:none;image-rendering:pixelated;pointer-events:none;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='18' viewBox='0 0 7 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23502a21' d='M0 0h2v1h1v1h2v1h1v1h1v1H6v1H5v1H3v1H2v1H0z'/%3E%3Cpath fill='%23ff9a2e' d='M1 1h1v1h1v1h1v1h2v1H4v1H3v1H2v1H1z'/%3E%3Cpath fill='%23fff7b7' d='M1 2h1v1h1v1h1v1H1z'/%3E%3C/svg%3E") no-repeat
-}
 @media(prefers-reduced-motion:no-preference){
-  #modal [data-speech] button[data-speech-selected]::before{animation:speech-point .56s steps(3,end) infinite alternate}
-  @keyframes speech-point{to{transform:translateX(3px)}}
   #modal .speech-flash{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:8}
   #modal .speech-flash::before{
     content:"";position:absolute;left:calc(var(--px) - 3px);bottom:calc(var(--py) - 3px);
@@ -5669,7 +5669,7 @@ body[data-invite-only] #modal [data-choice=keys-read]{background:#24554a;color:#
   /* Keep the map and the combat caption visible above the same controller deck. */
   min-height:0;padding:3px;
 }
-#modal #farm-game .six-game[data-six=say] .six-controls{justify-content:start;padding-bottom:0}
+#modal #farm-game .six-game[data-six=say] .six-controls:not([data-story-dialogue]){justify-content:start;padding-bottom:0}
 #modal #farm-game .six-next{margin-top:auto;position:sticky;bottom:6px;flex:none}
 #modal #farm-game .six-head [data-resume]{position:absolute;top:70px;left:12px;width:auto;padding-inline:10px;font:18px var(--farm-pixel)}
 #modal #farm-game .six-admin{
@@ -5725,6 +5725,11 @@ body[data-invite-only] #modal [data-choice=keys-read]{background:#24554a;color:#
   background:#253f3a url("art/green-grain.png");
   padding:clamp(12px,3vw,22px);gap:12px;overscroll-behavior:contain;
 }
+#modal .six-recent summary{
+  min-height:44px;line-height:44px;cursor:pointer;color:#ffe6b0;
+}
+#modal .six-recent p{font-size:20px;padding:7px 0;border-top:1px solid #57776d}
+#modal .six-recent strong{font-weight:400;color:#89efda;margin-right:6px}
 #modal .six-progress h3{font-size:24px}
 #modal .six-progress .six-save-status{font-size:20px;color:#ffe6b0}
 #modal .six-save-actions{
@@ -7328,6 +7333,9 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
 #abc-submit i{width:.85em;height:.74em;background:currentColor;clip-path:polygon(0 49%,16% 32%,39% 56%,84% 0,100% 17%,40% 100%)}
 #abc-house.won #abc-next{background:#a2ee87}
 #abc-house #abc-erase{background:#ffc1b5}
+#abc-house #abc-erase.undo{background:#fff8e5}
+#abc-erase:not(.undo) svg,#abc-erase.undo i{display:none}
+#abc-erase svg{width:1.1em;height:1.1em}
 #abc-erase i{display:block;transform:rotate(-44deg);width:.95em;height:.58em;border:2px solid var(--o);background:linear-gradient(to right,#fff9df 44%,#e5666c 44%)}
 .abc-left,.abc-right{display:block;width:.95em;height:.85em;background:var(--o);clip-path:polygon(0 36%,50% 36%,50% 0,65% 0,65% 15%,80% 15%,80% 31%,96% 31%,96% 44%,100% 44%,100% 56%,96% 56%,96% 69%,80% 69%,80% 85%,65% 85%,65% 100%,50% 100%,50% 64%,0 64%)}
 .abc-left{transform:rotate(180deg)}
@@ -7487,7 +7495,7 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
   }
   #abc-house .abc-actions,.abc-words{grid-template-columns:1fr;grid-template-rows:auto;gap:6px}
   #abc-actions #abc-sections{grid-column:auto;gap:4px}
-  #abc-house #abc-actions #abc-sections button{min-height:40px;font-size:18px}
+  #abc-house #abc-actions #abc-sections button{min-height:40px;font-size:clamp(14px,4.5vw,18px)}
   .abc-words{grid-column:auto;grid-row:auto}
   #abc-house .abc-words button,#abc-house #abc-cards,#abc-house #abc-listen{
     min-height:clamp(40px,10.5vh,52px);padding:3px 2px 6px;font-size:clamp(19px,5vw,25px);gap:4px;
@@ -7496,6 +7504,11 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
   #abc-cards i{display:none}
   #abc-message{display:grid;align-items:center;font-size:18px;height:44px;padding:2px 4px}
   #abc-house .abc-controls button{min-height:46px}
+}
+@media(min-aspect-ratio:11/10) and (max-height:345px) and (max-width:550px){
+  #abc-house #abc-practice{padding-block:4px 6px;gap:5px}
+  #abc-house .abc-actions,.abc-words{gap:4px}
+  #abc-house .abc-controls button{min-height:41px}
 }
 @media(min-aspect-ratio:11/10) and (max-height:345px) and (min-width:551px){
   #abc-house #abc-practice{gap:7px}
@@ -7892,6 +7905,8 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
 #abc-duel::backdrop{background:#182337b5}
 #abc-duel header{display:flex;align-items:center;gap:15px;background:#30364f;color:#fff3bf;padding:6px 10px}
 #abc-duel header button{width:50px;font-size:35px;line-height:.8}
+#abc-duel header :is([data-race=keep],[data-race=quit]){flex:1;font:inherit;white-space:nowrap}
+#abc-duel [data-race=keep]{background:#92ebbd}
 #abc-duel section{display:grid;gap:10px;padding:clamp(9px,3vw,18px)}
 #abc-duel button{color:#302744;font:inherit;background:#fff9e0;min-height:46px;min-width:0;border:3px solid #392941;border-radius:10px;box-shadow:inset 0 -4px #39294133;padding:6px;touch-action:manipulation}
 #abc-duel button:active{transform:translateY(2px)}
@@ -8658,12 +8673,13 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
 
 /* abc-discover.css */
 /* Keep the first three games one tap away. Extra controls appear after a
-   win or when a grown-up joins a round from the family menu. */
-#abc-house #abc-play .abc-finish .ad-again{
+   win, a skipped round or when a grown-up joins a round from the family menu. */
+#abc-house #abc-play .abc-finish :is(.ad-again,.ad-undo){
   flex:none;background:#fff8e5;color:#1a6370;min-width:48px;
   box-shadow:0 3px #b8845b;padding-inline:clamp(8px,2vmin,20px)
 }
-#abc-play .ad-again svg{width:1.45em;height:1.45em}
+#abc-play .ad-undo{order:-1}
+#abc-play :is(.ad-again,.ad-undo) svg{width:1.45em;height:1.45em}
 #abc-house #abc-play section:not(.abc-happy) .ad-again{display:none}
 #abc-play .ad-turn{
   display:flex;align-items:center;gap:.35em;background:#ffdc89;color:#673d22;
@@ -8690,7 +8706,7 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
   @keyframes ad-point{45%{translate:-13% -12%;rotate:-8deg}}
 }
 @media(max-width:485px),(max-height:385px){
-  #abc-play .ad-again b{display:none}
+  #abc-play .ad-again b,#abc-play .ad-turn:not([hidden])~.ad-undo b{display:none}
   #abc-play .ad-turn{font-size:13px}
   #abc-play .ad-turn svg{height:32px;width:27px}
 }
