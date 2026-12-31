@@ -61642,7 +61642,7 @@ window.FarmSixFinal=(()=>{
   // yesterday. The player can try either answer without losing a friend.
   const copies=[
     {id:'jarrod',friend:'jason',loop:'It starts on E.',
-      hint:'He still corrects me every goddamn time.',
+      hint:'Watch. I can make him yell at me.',
       options:['Play the first E','Start on F instead'],answer:1,
       reply:'Dude. F? You’ve had twenty years to learn this.',after:'There you are.'},
     {id:'mei',friend:'luna',loop:'Bunny, her hand.',
@@ -61703,9 +61703,15 @@ window.FarmSixFinal=(()=>{
       Array.isArray(file.served)&&file.served.every(id=>Object.hasOwn(names,id))&&
       (!['copy','loop','reply'].includes(file.stage)||file.saved<copies.length);
   }
-  function start({d,controls,button,heading,fx,score,portrait,drawHero,party,tracks,recordingBooks,win,lose,preview,playback=false,resume,checkpoint}){
+  function start({d,controls,button,heading,fx,score,portrait,drawHero,party,tracks,recordingBooks,win,lose,preview,playback=false,resume,checkpoint,riff,rememberLine}){
     const team=[...new Set(party)].filter(id=>Object.hasOwn(names,id));
-    const calls=copies.filter(c=>team.includes(c.id)&&team.includes(c.friend));
+    // Play the actual first note from the school concert. F is the one
+    // deliberately wrong note Jason cannot pick on the original fretboard.
+    const pitches={52:'E',55:'G',57:'A',59:'B',62:'D'};
+    const first=Object.hasOwn(pitches,riff?.[0])?Number(riff[0]):52;
+    const calls=copies.filter(c=>team.includes(c.id)&&team.includes(c.friend)).map(c=>
+      c.id==='jarrod'?{...c,loop:'It starts on '+pitches[first]+'.',
+        options:['Play the first '+pitches[first],c.options[1]]}:c);
     const voices=[...new Set([...(tracks||[]),...team])].filter(id=>team.includes(id)).slice(0,8);
     const stageArt=FarmSixAscension.stage(d,drawHero,voices),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const outro=reduced ? .7 : 3.6;
@@ -61756,8 +61762,17 @@ window.FarmSixFinal=(()=>{
       if(tip){
         const detail=document.createElement('span');detail.className='sb-tip';detail.textContent=tip;b.append(detail);
       }
+      b.addEventListener('focus',()=>{
+        const i=buttons.indexOf(b);
+        if(i!==-1){cursor=i;focus();}
+      });
       buttons.push(b);
     }
+    function hearAttack(q){
+      rememberLine?.(q.who,q.line);
+      if(q.answer)rememberLine?.(q.reply,q.answer);
+    }
+    const octetLines=[['Jarrod','Dude, what key?'],['Jason','Whichever one you’re in.']];
     const quote=q=>q.who+'  ·  '+q.line+(q.answer?'\n'+q.reply+'  ·  '+q.answer:'');
     function menu(){
       if(closed)return;
@@ -61779,7 +61794,7 @@ window.FarmSixFinal=(()=>{
         info.textContent=stage==='action'?shot.note:threat.name+' · −'+threat.damage+' HP'+(warning?' · '+warning:'');
         if(stage==='action'&&shot.octet&&!shot.enemy){
           const line=document.createElement('div');line.className='sf-quote';
-          line.textContent='Jarrod  ·  “Dude, what key?”\nJason  ·  “Whichever one you’re in.”';
+          line.textContent=octetLines.map(([who,words])=>who+'  ·  “'+words+'”').join('\n');
           const skip=button(panel,'Skip animation',skipShot);skip.dataset.skipInvocation='octet';
           panel.replaceChildren(status,info,line,skip);
           return;
@@ -61848,7 +61863,18 @@ window.FarmSixFinal=(()=>{
       else if(phase===2)heading('Netanyahu','II  ·  Playback');
       breakAt=-3;boundary=file;menu();
     }
-    function show(next){stage=next;menu();remember();}
+    function show(next){
+      stage=next;menu();remember();
+      // Record dialogue on logical transitions only. Impact and focus
+      // changes can repaint the same caption several times per attack.
+      if(stage==='action'){
+        if(shot.enemy)hearAttack(shot.threat);
+        else if(shot.octet)for(const [who,words] of octetLines)rememberLine?.(who,words);
+      }else if(stage==='copy'){
+        rememberLine?.(names[cast.id],cast.loop);
+        rememberLine?.(names[cast.friend],cast.hint);
+      }else if(stage==='reply')rememberLine?.(names[cast.id],cast.reply);
+    }
     function interrupt(){
       cast=calls[saved];
       fx('rattle');show('copy');
@@ -61871,11 +61897,12 @@ window.FarmSixFinal=(()=>{
       if(stage==='offer'||stage==='loop')return combat();
       if(stage==='copy'){
         const right=key==='answer-'+cast.answer;
-        if(cast.id==='jarrod')fx('note',right?53:52);
+        if(cast.id==='jarrod')fx('note',right?53:first);
         else fx(right?'heal':'click');
         show(right?'reply':'loop');return;
       }
       if(stage==='reply'){
+        rememberLine?.(names[cast.friend],cast.after);
         saved++;bond=min(6,bond+1);cast=null;fx('heal');combat();return;
       }
       if(stage!=='choice')return;
@@ -61994,7 +62021,7 @@ window.FarmSixFinal=(()=>{
       if(s.p<1)return;
       if(demo){shot=null;show('preview');return;}
       if(!s.enemy&&enemy){
-        delete s.octet;s.skip=false;
+        hearAttack(q);delete s.octet;s.skip=false;
         s.p=0;s.open=1;s.at=time;s.resolved=false;s.enemy=true;
         s.note=(s.guard&&s.hit?'Counter · −'+s.hit+' HP':q.name)+(s.mirror&&!s.guard?' · Repeated':'')+
           ' · Party −'+s.lost+' HP'+(!s.guard&&q.steal?' · −'+q.steal+' G':'');
@@ -62038,7 +62065,7 @@ window.FarmSixFinal=(()=>{
           cursor=(cursor+delta+buttons.length)%buttons.length;
           delta=Math.sign(delta);
         }while(buttons[cursor].disabled);
-        fx('click');focus();
+        fx('click');buttons[cursor].focus();focus();
       }
       return true;
     }
@@ -62124,7 +62151,7 @@ window.FarmSixNameless=(()=>{
     ['jarrod','Hang on. I stopped the tape. Who’s still playing?'],
     ['ramya','There’s a ninth track.'],
     ['gpt','It’s got a picture where the name goes.'],
-    ['jason','That’s the guy who hands out the books. Was he at all our schools?'],
+    ['jason','Blue tie. Mei, that’s the guy in both of your pictures.'],
     ['mei','Look at the cable coming out of his sleeve. It goes right into the splice.']
   ];
   const clues=[
@@ -62370,9 +62397,10 @@ window.FarmSixNameless=(()=>{
         ['jason','Ben Gvir?'],
         ['ramya','No, no, no. That’s not him. Read it again. It says “giver.”','',0,3],
         ['jarrod','Who the hell puts “giver” in his email address?'],
-        ['jason','That guy in the picture. What did he do at every single school?'],
-        ['mei','He gave us the books.'],
-        ['jason','Hey, YHWH. How do you say “he gave”?'],
+        ['mei','Look behind him. That’s my living room.'],
+        ['jarrod','That’s the mall. I was right there buying the boots.'],
+        ['mei','I took one picture. He gave us two Fridays.'],
+        ['jason','Hang on. “Giver.” Hey, YHWH, how do you say “he gave”?'],
         ['yhwh','נתן. Natan.','',.35,4],
         ['jason','Nun, tav, nun. N, T, N. Now say it with Yahoo on the end.'],
         ['jarrod','Netan… yahu.','silence',.42,5],
@@ -63538,7 +63566,7 @@ window.FarmSixWorld=(()=>{
   const memories={12:'court',13:'oak',30:'table',31:'bridge',33:'fountain',40:'steps',42:'years',43:'archive'};
   const bosses={2:'guardian',5:'principal',8:'dustbin',9:'lastcall',10:'final',11:'boss',53:'principal'};
   const arms=['Kitchen steel','Live wire','Silverware'];
-  function create({s,save,rehearsal,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,setCaption,opening}){
+  function create({s,save,rehearsal,rememberLine,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,setCaption,opening}){
     const {places,scenes}=FarmSixStory;
     // A four-track reunion on an older cartridge was a valid ending. Keep
     // the four recordings but don't skip the second half of the new board.
@@ -63849,7 +63877,7 @@ window.FarmSixWorld=(()=>{
       enterRoom();
       // A save in combat can request the rematch in start() itself.
       let pending;
-      jam=game.start({d,controls,button,fx,score,state,deck,cast,heading,change:costume,save:checkpoint,riff:s.riff,
+      jam=game.start({d,controls,button,fx,score,rememberLine,state,deck,cast,heading,change:costume,save:checkpoint,riff:s.riff,
         root,tracks:s.college?.tracks,recordingBooks:s.college?.books,canYahweh,drawHero:roomCast.draw,portrait:roomCast.portrait,sound:outside?.sound,real:outside?.real,outside,rehearsal,
         fight:(...args)=>{if(jam)engage(...args);else pending=args;},
         done(){
@@ -64761,9 +64789,10 @@ window.FarmSixQuest=(()=>{
     // Session-only reading history. Looking back must never replay an
     // event, duplicate a reward or rewind a recording.
     const recent=[];
-    const stopSpeech=FarmSpeech.story(controls,(who,words)=>{
+    function rememberLine(who,words){
       recent.push([who,words]);if(recent.length>60)recent.shift();
-    });
+    }
+    const stopSpeech=FarmSpeech.story(controls,rememberLine);
     function fit(){
       const rect=canvas.parentElement.getBoundingClientRect();
       if(!rect.width||!rect.height)return;
@@ -64875,6 +64904,9 @@ window.FarmSixQuest=(()=>{
       const cmd=({ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
         w:'up',s:'down',a:'left',d:'right',Enter:'ok',' ':'ok',Escape:'back'})[e.key];
       if(!cmd||!connected()||e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
+      // Let a focused header or cutscene control use its native action.
+      // A keyboard press there should never spend the current battle turn.
+      if(cmd==='ok'&&controls.dataset.ending==='fight'&&root.contains(e.target)&&e.target.matches?.('.six-head button,.sf-command button,[data-skip-invocation]'))return;
       e.stopPropagation();e.preventDefault();
       if(e.repeat)return;
       if(admin||library||confirmation){
@@ -64957,7 +64989,9 @@ window.FarmSixQuest=(()=>{
       details.append(label);
       for(const [who,words] of recent.slice().reverse()){
         const line=document.createElement('p'),name=document.createElement('strong');
-        name.textContent=who;line.append(name,'  ',words);details.append(line);
+        const speech=document.createElement('span');
+        speech.textContent=words;FarmSixAscension.speech(speech);
+        name.textContent=who;line.append(name,'  ',speech);details.append(line);
       }
       host.append(details);
     }
@@ -65405,7 +65439,7 @@ window.FarmSixQuest=(()=>{
     function launch(){
       s.phase='adventure';if(!s.map)s.map=1;save();
       call=false;costume=false;caption='';
-      field=FarmSixWorld.create({s,save,rehearsal,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,
+      field=FarmSixWorld.create({s,save,rehearsal,rememberLine,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,
         setCaption(title=''){caption=title;},opening:intro});
       field.enter();
     }
