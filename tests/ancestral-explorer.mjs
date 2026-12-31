@@ -11,7 +11,8 @@ test('the public host isolates compiled assets from private services',async()=>{
   }};
   const read=(path,method='GET')=>worker.fetch(new Request(host+path,{method,headers:{Cookie:'omit',Authorization:'omit'}}),{ASSETS});
   for(const path of ['/', '/app.js','/homestead.js','/homestead.css','/fonts/Ancestral-Han.woff','/art/seed.png',
-    '/ancestral-checkpoint.json','/desktop.js','/desktop.css','/art/abc-yard.webp','/six-music/robo.opus']){
+    '/ancestral-checkpoint.json','/desktop.js','/desktop.css','/art/abc-yard.webp','/six-music/robo.opus',
+    '/art/dog-petie.webp','/art/dog-briarwood-farm.webp','/art/dynasty-0.webp','/art/dynasty-8.webp']){
     const res=await read(path+'?discard=this');
     assert.equal(res.status,200);
     assert.equal(hits.at(-1),'https://thedynamiclinker.com/yhwh/ios/ancestral'+path);
@@ -23,7 +24,8 @@ test('the public host isolates compiled assets from private services',async()=>{
   assert.equal((await read('/','HEAD')).body,null);
   const count=hits.length;
   for(const path of ['/api/together','/yhwh/ios/ancestral/api/together','/api/ancestral/v1/send','/ancestral/invite/','/sw.js','/root-source.json','/fonts/../api/books/','/%2Fapi%2Ftogether',
-    '/coo-release.json','/art/young-about.webp','/ancestral-checkpoint.json/other','/six-music/other.json']){
+    '/coo-release.json','/art/young-about.webp','/ancestral-checkpoint.json/other','/six-music/other.json',
+    '/art/dog-petie.json','/art/dog/other.webp','/art/dynasty-notes.webp','/art/dynasty-9.webp']){
     assert.equal((await read(path)).status,404);
     assert.equal((await read(path,'POST')).status,405);
   }
