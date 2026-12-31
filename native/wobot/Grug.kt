@@ -1,6 +1,8 @@
 package io.github.colonelpanic8.freefall.ui
 
-import android.content.Context
+import io.github.colonelpanic8.freefall.FreefallApplication
+import io.github.colonelpanic8.freefall.control.ShizukuControlHost
+import kotlinx.coroutines.launch
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -97,8 +99,25 @@ internal fun GrugHome(
             } else {
                 Text(if (control.shizukuReady) "●  Tools ready" else "●  " + (tvName ?: control.activeRoute?.label ?: "Connected"),
                     color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                if (control.shizukuReady) {
+                    val scope = rememberCoroutineScope()
+                    var checking by remember { mutableStateOf(false) }
+                    var result by remember { mutableStateOf("") }
+                    OutlinedButton(enabled = !checking, onClick = {
+                        checking = true
+                        result = ""
+                        scope.launch {
+                            try {
+                                val host = (context.applicationContext as FreefallApplication).shizukuHost
+                                val status = host?.requestAccess()
+                                result = if (status == ShizukuControlHost.ALLOWED) "Hands work here" else status ?: "Tools off"
+                            } finally { checking = false }
+                        }
+                    }) { Text(if (checking) "Checking…" else "Test hands") }
+                    if (result.isNotEmpty()) Text(result)
+                }
                 if (signedIn) {
-                    Text("Wobot sends screen and live mic audio to OpenAI when you start. Wobot can tap and type. End stops sharing.")
+                    Text("Start sends your screen and any live mic audio to OpenAI. Wobot can tap and type. End stops sharing.")
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(if (mic) "Mic on when start" else "Type only")

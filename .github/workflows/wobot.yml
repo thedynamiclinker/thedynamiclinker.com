@@ -45,6 +45,7 @@ jobs:
           compression-level: 0
 
   ios:
+    if: "!contains(github.event.head_commit.message, '[android-only]')"
     runs-on: macos-15
     timeout-minutes: 20
     steps:
@@ -64,8 +65,39 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  publish:
+  device-check:
     needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: native/wobot
+      - uses: actions/download-artifact@v4
+        with:
+          name: wobot-android
+          path: build
+      - name: Enable virtualization for the Android test device
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: bash native/wobot/smoke.sh build/Wobot.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wobot-smoke
+          path: wobot-smoke/
+          retention-days: 5
+
+  publish:
+    needs: [android, device-check]
     if: >-
       github.repository == 'thedynamiclinker/thedynamiclinker.com' &&
       github.ref == 'refs/heads/master' && !inputs.build_only &&
