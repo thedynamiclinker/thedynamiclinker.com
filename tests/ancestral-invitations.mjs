@@ -389,3 +389,16 @@ test('Only the link holder can select a shared character, and a second tap canno
   await second.onclick();
   assert.equal(calls.length,3);
 });
+
+test('Organizer approval in a signed-in browser has no default for a shared destination',async()=>{
+  const html=await (await get(approval,'Android')).text();
+  const p=runPage(html,approval,'#'+code,[Response.json({action:'approve',platform:'android',
+    name:'Luna / Jason · Organizer',pairChoices:[{name:'Luna',id:'1'.repeat(32)},
+      {name:'Jason · Organizer',id:'2'.repeat(32)}]}),Response.json({confirmed:true})],false,signedIn());
+  await settle();
+  assert.equal(p.confirm.hidden,true);
+  assert.deepEqual(p.choices.children.map(b=>b.textContent),['Approve Luna','Approve Jason · Organizer']);
+  await p.choices.children[0].onclick();
+  assert.equal(JSON.parse(p.calls[1].body).pairAs,'1'.repeat(32));
+  assert.match(p.heading.textContent,/Sign-in confirmed/);
+});

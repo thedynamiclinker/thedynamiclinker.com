@@ -295,13 +295,17 @@ export async function identity(family,book,data,member){
     }
     return dest;
   }
+  // A child using the organizer's address can approve their own role only.
+  // An inviter can additionally approve roles they manage, never the organizer.
+  const label=role=>role==='jason'?'Jason · Organizer':records[role].name;
+  const permitted=choices=>choices?.filter(c=>c.role===as||c.role!=='jason'&&canEdit(records[c.role]));
   function reviewDetails(source,{choices,platform,manual,preferLink,field}){
-    // Ordinary transfers stay on the signed-in player's own account.
-    // Someone helping another player must manage the complete destination.
     const roles=choices?.map(c=>c.role)||[source===root?'jason':source.role];
     const own=as&&roles.includes(as);
     if(!own&&!roles.every(role=>role!=='jason'&&canEdit(records[role])))return;
-    const name=own?(owner?'Jason':records[as].name):roles.map(role=>records[role].name).join(' / ');
+    const allowed=permitted(choices);
+    const name=own&&allowed?.length>1?allowed.map(c=>label(c.role)).join(' / '):
+      own?(owner?'Jason':records[as].name):roles.map(label).join(' / ');
     const info={name,platform:platform||'browser',action:own?'approve':'forward'};
     if(!own&&manual&&preferLink)info.linkChannel=field==='phone'?'sms':'email';
     return info;
@@ -334,13 +338,14 @@ export async function identity(family,book,data,member){
       // grants access. Existing single-character v4 requests work as well.
       if(op==='identity-review'){
         const result={...info,...(forward?{contact:dest.contact}:{})};
-        if(forward){
+        const options=permitted(choices);
+        if(forward||options?.length>1){
           if(!choices&&!ticket.pairId){
             ticket.pairId=random();
             await db.put('family',book);
           }
-          result.pairChoices=(choices||[{role:source.role,id:ticket.pairId}])
-            .map(({role,id})=>({name:records[role].name,id}));
+          result.pairChoices=(options||[{role:source.role,id:ticket.pairId}])
+            .map(({role,id})=>({name:label(role),id}));
         }
         return reply(result);
       }
@@ -355,7 +360,13 @@ export async function identity(family,book,data,member){
         // device on the help screen until the recipient actually confirms.
         return save({contact:dest.contact,link:url(proof)});
       }
-      if(forward){
+      const options=permitted(choices);
+      if(!forward&&options?.length>1){
+        if(data.pairAs===undefined)return error('Update Ancestral and choose who will play on the new device.',409);
+        const target=options.find(c=>c.id===data.pairAs);
+        if(!target)return forbidden();
+        row=target.role==='jason'?root:records[target.role];
+      }else if(forward){
         if(typeof data.pairAs!=='string'||!data.pairAs)return forbidden();
         const target=choices?choices.find(item=>item.id===data.pairAs)?.role:
           ticket.pairId===data.pairAs?source.role:null;
@@ -380,6 +391,11 @@ export async function identity(family,book,data,member){
       root.requests=root.requests.filter(q=>q.device!==device);
       return save(confirmed);
     }
+    return admit(row,device,field,platform,!!review,confirmed,()=>{
+      source.requests=source.requests.filter(q=>q.device!==device);
+    });
+  }
+  async function admit(row,device,field,platform,approved,result,complete){
     const role=row.role;
     let p=players[role];
     if(!p){
@@ -392,9 +408,32 @@ export async function identity(family,book,data,member){
     const devices=p.devices??={};
     if(Object.keys(devices).length>=32)return error('Sign out on an old device before adding another.',409);
     devices[device]=field;
-    (p.deviceInfo??={})[device]={id:random(),platform,at:now,...(review?{approved:true}:{})};
-    source.requests=source.requests.filter(q=>q.device!==device);
-    return save(confirmed);
+    (p.deviceInfo??={})[device]={id:random(),platform,at:now,...(approved?{approved:true}:{})};
+    await complete();
+    return save(result);
+  }
+  // Move a secondary organizer installation to a shared character. This
+  // removes its organizer authority in the same write. There is no reverse
+  // operation, and the pinned original device is never eligible.
+  async function sharedHere(row){
+    const method=root.devices[member]?.method;
+    if(!owner||member===family.owner||!['email','phone'].includes(method))return;
+    const dest=contactAddress(row[method]);
+    if(dest&&await reserved(family,dest))return method;
+  }
+  if(op==='identity-handoff'){
+    const row=entries().find(r=>r.role===data.role);
+    const method=row&&await sharedHere(row);
+    if(!method)return forbidden();
+    if(data.ifContactRevision!==contactRevision)return error('The contact changed. Open Invite again.',409);
+    const {platform}=root.devices[member];
+    return admit(row,member,method,platform,true,{role:row.role},async()=>{
+      await family.foos.unregister(member);
+      family.texts.stop(member);
+      if(family.online.jason?.device===member)family.disconnect('jason');
+      delete root.devices[member];
+      for(const r of all())r.requests=r.requests.filter(q=>q.device!==member);
+    });
   }
   // The public ID is random and unrelated to the credential. Give older
   // installations a stable label once, without making them sign in again.
@@ -454,7 +493,7 @@ export async function identity(family,book,data,member){
   if(op==='identity-list'){
     const assignments=await Promise.all(entries().filter(canEdit).map(async row=>{
       const {role,name,phone,email,from}=row,p=players[role];
-      return {role,name,from,phone,email,...await sharing(row),
+      return {role,name,from,phone,email,...await sharing(row),...(await sharedHere(row)?{canHandoff:true}:{}),
         active:!!(p?.device||Object.keys(p?.devices||{}).length||book.seats[role]?.devices.length||role==='luna'&&book.tablet),
         requests:[]};
     }));

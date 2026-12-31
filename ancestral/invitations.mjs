@@ -180,30 +180,31 @@ function approval() {
       return request('identity-review',({name,platform:device,action,contact,pairChoices})=>{
         if(!name||!Object.hasOwn(platform,device))return false;
         const title=name+' · '+platform[device];
-        if(action==='approve'){
+        const own=action==='approve';
+        if(!own&&(action!=='forward'||typeof contact!=='string'||!contact))return false;
+        const mail=contact?.includes('@');
+        const send=()=>request('identity-forward',result=>forward(result,contact));
+        if(Array.isArray(pairChoices)&&pairChoices.length&&pairChoices.every(p=>
+          typeof p?.id==='string'&&p.id&&typeof p.name==='string'&&p.name)){
+          show(title,'Compare the numbers. Approve only if they match. Choose who will play on the new device.'+
+            (own?'':' You can also send a link to '+contact+'.'),
+            own?'':mail?'Email a link instead':'Text a link instead',own?null:send);
+          button.className='primary secondary';
+          for(const player of pairChoices){
+            const pick=document.createElement('button');
+            pick.type='button';
+            pick.className='primary';
+            pick.textContent='Approve '+player.name;
+            pick.onclick=()=>{if(!choices.hidden&&!pick.disabled)return request('identity-approve',approved,player.id);};
+            choices.append(pick);
+          }
+          choices.hidden=false;
+        }else if(own){
           show(title,'Approve only if you started this sign-in and the code above matches the one on your other device.',
             'Approve sign-in',()=>request('identity-approve',approved));
-        }else if(action==='forward'&&typeof contact==='string'&&contact){
-          const mail=contact.includes('@');
-          const send=()=>request('identity-forward',result=>forward(result,contact));
-          if(Array.isArray(pairChoices)&&pairChoices.length&&pairChoices.every(p=>
-            typeof p?.id==='string'&&p.id&&typeof p.name==='string'&&p.name)){
-            show(title,'Compare this number with the one on the new device. Approve only if they match. '+
-              'You can also send a link to '+contact+'.',mail?'Email a link instead':'Text a link instead',send);
-            button.className='primary secondary';
-            for(const player of pairChoices){
-              const pick=document.createElement('button');
-              pick.type='button';
-              pick.className='primary';
-              pick.textContent='Approve '+player.name;
-              pick.onclick=()=>{if(!choices.hidden&&!pick.disabled)return request('identity-approve',approved,player.id);};
-              choices.append(pick);
-            }
-            choices.hidden=false;
-          }else{
-            show(title,'Send a sign-in link to '+contact+'.',mail?'Open Mail':'Open Messages',send);
-          }
-        }else return false;
+        }else{
+          show(title,'Send a sign-in link to '+contact+'.',mail?'Open Mail':'Open Messages',send);
+        }
         return true;
       });
     }

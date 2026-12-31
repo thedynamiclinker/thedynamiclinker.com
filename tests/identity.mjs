@@ -919,3 +919,38 @@ test('Pairing, old requests and accepted delivery never advertise a manual link 
   await call(other,'identity-request',{...request(email,'ios',3),preferLink:true});
   assert.deepEqual(await list(),[]);
 });
+
+test('Shared organizer pairing requires an explicit, current choice and never lets Luna grant Jason',async t=>{
+  const {call,restart,delivered}=fixture(t,organizer);
+  const email=organizer.ANCESTRAL_OWNER_EMAIL,phone=organizer.ANCESTRAL_OWNER_PHONE;
+  await call(host,'identity-assign',{role:'luna',email,phone,shareContact:true});
+  const {code}=await call(guest,'identity-pair',request(email.toUpperCase(),'android',4));
+  const {pairChoices}=await call(host,'identity-review',{code});
+  assert.deepEqual(pairChoices.map(c=>c.name),['Luna','Jason · Organizer']);
+  await call(host,'identity-approve',{code},409);
+  await call(host,'identity-approve',{code,pairAs:'luna'},403);
+  await call(guest,'family-me',{},403);
+  restart();
+  await call(host,'identity-approve',{code,pairAs:pairChoices[0].id});
+  assert.equal((await call(guest,'family-me')).as,'luna');
+  const next=await call(other,'identity-pair',request(phone,'ios',4));
+  assert.equal((await call(guest,'identity-review',{code:next.code})).pairChoices,undefined);
+  const choices=(await call(host,'identity-review',{code:next.code})).pairChoices;
+  await call(guest,'identity-approve',{code:next.code,pairAs:choices[1].id},403);
+  await call(host,'identity-approve',{code:next.code,pairAs:pairChoices[1].id},403);
+  await call(host,'identity-approve',{code:next.code,pairAs:choices[1].id});
+  assert.equal((await call(other,'family-me')).owner,true);
+  const {assignments,contactRevision}=await call(other,'identity-list');
+  assert.ok(assignments.find(a=>a.role==='luna').canHandoff);
+  const change={role:'luna',ifContactRevision:contactRevision};
+  await call(host,'identity-handoff',change,403);
+  await call(other,'identity-handoff',{...change,ifContactRevision:0},409);
+  await call(other,'identity-handoff',change);
+  restart();
+  const tablet=await call(other,'family-me');
+  assert.equal(tablet.as,'luna');
+  assert.ok(tablet.playOnly&&!tablet.owner);
+  await call(other,'identity-handoff',{role:'jason'},403);
+  assert.ok((await call(host,'family-me')).owner);
+  assert.deepEqual(delivered,[]);
+});
