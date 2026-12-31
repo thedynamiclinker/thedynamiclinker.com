@@ -46480,6 +46480,12 @@ window.FarmSixSynth=(()=>{
           dust(out,at+delay,.043,i%2?1540:3430,.52);
         }
         dust(out,at,.46,230,.61);fx('bass',41,.77,.2,29);break;
+      case 'tape-stop':
+        dust(out,at,.11,1950,.31);fx('bass',44,.51,.27,19);
+        fx('sine',71,.24,.12,36);dust(out,at+.14,.03,670,.26);break;
+      case 'six-o-clock':
+        dust(out,at,.04,1070,.30);fx('bell',77,1.64,.12,76.9);
+        fx('sine',53,1.41,.10);fx('bell',84,1.22,.055,83.8,.06);break;
       case "impact":
         dust(out,at,.32,450,.55);fx("bass",54,.78,.29,22);
         fx("brass",42,.41,.18,28);fx("bell",69,1.1,.11,68,.05);break;
@@ -46599,7 +46605,7 @@ window.FarmSixMusic=(()=>{
       audio=root.querySelector('audio');
     const saved=FarmLife.get('sixMusic','bundled');
     let choice=saved==='silent'?'silent':'bundled';
-    let current='',before='',stopFile=null,generation=0,retry=false;
+    let current='',before='',stopFile=null,generation=0,retry=false,held=false;
     audio.volume=.76;
     muted=choice==='silent';mode.value=choice;
     // Keep recordings made before the character themes changed.
@@ -46632,7 +46638,7 @@ window.FarmSixMusic=(()=>{
       clearTimeout(coda);coda=0;returnTo='';
       if(landscapes.has(current)&&audio.dataset.track===songs[current][1]&&audio.currentTime>0)
         positions.set(current,audio.currentTime);
-      ++generation;retry=false;audio.pause();
+      ++generation;retry=false;held=false;audio.pause();
       stopFile?.();stopFile=null;synth()?.stop();
     }
     function start(){
@@ -46730,9 +46736,19 @@ window.FarmSixMusic=(()=>{
     }
     document.addEventListener('visibilitychange',visibility);
     return {cue,toggle,removeFile,
+      // A pause during the nine-second reveal must stop both clocks.
+      // Leave playlist previews, custom files and the synth alone.
+      hold(key,hold){
+        if(muted||current!==key||!songs[key]||stopFile||audio.error||audio.dataset.track!==songs[key][1])return;
+        if(hold&&!held&&!audio.paused){
+          held=true;++generation;audio.pause();
+        }else if(!hold&&held&&!document.hidden){
+          held=false;start();
+        }
+      },
       // Only the supplied cut has the initial rest and measured downbeats.
       elapsed(key){
-        if(muted||stopFile||current!==key||!songs[key]||audio.paused||
+        if(muted||stopFile||current!==key||!songs[key]||audio.error||retry||
            audio.dataset.track!==songs[key][1])return null;
         return audio.currentTime;
       },
@@ -51135,6 +51151,7 @@ window.FarmSixBattle=(()=>{
       switch(FarmSixGuests.moves[a.id]||a.id){
         case 'jing':case 'jason':hit(t,boost(a,2),28);break;
         case 'judy':hit(t,boost(a,2.4),24);break;
+        case 'mandi':hit(t,boost(a,1.8));shield();break;
         case 'kite':case 'ramya':hit(t,boost(a,2.8));break;
         case 'mark':case 'mei':restore(.29);event.sound='heal';break;
         case 'susie':case 'luna':all.forEach(u=>hit(u,boost(a,1.35),12));break;
@@ -59802,6 +59819,7 @@ window.FarmSixAscension=(()=>{
     const main=base.canvas,host=main.closest('.six-display'),layer=document.createElement('canvas');
     layer.className='six-cinema';layer.setAttribute('aria-hidden','true');
     const lens=layer.getContext('2d',{alpha:false});
+    const cartridge=main.closest('.six-game[data-screen]');
 
     function frame(d,paint){
       const {width:W,height:h,sixLeft:left=0}=d.canvas;
@@ -59819,7 +59837,9 @@ window.FarmSixAscension=(()=>{
       c.imageSmoothingEnabled=true;
       paint(c,w,h);
       c.restore();
-      if(c!==d){
+      // The live cartridge snapshots this layer directly when saving.
+      // A second full-size canvas copy per frame stalls some phones.
+      if(c!==d&&!cartridge){
         d.save();d.resetTransform();d.drawImage(layer,0,0,W,h);d.restore();
       }
     }
@@ -60190,10 +60210,73 @@ window.FarmSixAscension=(()=>{
         oval(c,cx,cy,r,r,gold,2.5);star(c,cx,cy,7+sin(t*9)*2,white);
       }
     }
+    // The minute that the answering machine held open finally goes by.
+    // The signal drops to black before we see where the third mic was.
+    function sixOClock(c,w,h,t,fall){
+      const u=min(w,h),cx=w/2,cy=h*.335,r=u*.215;
+      const light=ease((fall-.38)/.42),tick=ease((fall-.6)/.09);
+      rect(c,0,0,w,h,blend(c.createLinearGradient(0,0,0,h),'#100e30','#392952','#d47663','#ffc577'));
+      glow(c,cx,h*.71,u*.69,'#ffc37e94');
+      for(let i=0;i<68;i++){
+        const x=i*123.3%w,y=i*41.7%(h*.58);
+        if(i%12)rect(c,x,y,1,1,'#ffe9daab');
+        else star(c,x,y,1.45+.25*sin(t*1.4+i),white);
+      }
+      street(c,w,h,t*light,0);
+      // The station clock quotes the dial before the call, down to the
+      // missing mark at eleven. Now the hour can complete its circle.
+      glow(c,cx,cy,r*1.6,'#ffba6970');
+      oval(c,cx,cy,r+6,r+6,'#190f2c');
+      oval(c,cx,cy,r+4,r+4,'#f5ae64',2);
+      oval(c,cx,cy,r,r,'#fcdea0');
+      oval(c,cx,cy,r-3,r-3,'#a45d46',1);
+      for(let i=0;i<60;i++){
+        const a=TAU*i/60-PI*.5;
+        const len=i%5?r*.825:r*.735;
+        line(c,cx+cos(a)*len,cy+sin(a)*len,cx+cos(a)*r*.89,cy+sin(a)*r*.89,'#663440',i%5?1:2);
+      }
+      line(c,cx,cy,cx,cy+r*.54,night,4);
+      const hand=-PI*.5-(1-tick)*TAU/60;
+      line(c,cx,cy,cx+cos(hand)*r*.70,cy+sin(hand)*r*.70,night,2);
+      oval(c,cx,cy,3,3,'#a73d34');
+      const mark=cy+r+u*.069;
+      rect(c,cx-u*.165,mark-u*.044,u*.33,u*.092,night);
+      label(c,tick>.7?'6:00 PM':'5:59 PM',cx,mark,u*.066,gold,u*.29);
+      // Two warm platform lamps and an old wooden chair between the friends.
+      for(const s of [-1,1]){
+        const x=cx+s*u*.416,y=h*.55;
+        rect(c,x-2,y,4,h*.35,night);rect(c,x-6,h*.875,12,6,night);
+        rect(c,x-6,y-13,12,16,night);rect(c,x-4,y-11,8,11,'#ffdd98');
+        rect(c,x-8,y-15,16,3,night);
+        glow(c,x,y-5,u*.18,'#ffc055be');oval(c,x,h*.896,u*.09,u*.014,'#ffbf6628');
+      }
+      const floor=h*.934,S=u/210;
+      for(const side of [-1,1]){
+        const x=cx+side*u*.201;
+        oval(c,x,floor,14*S,3*S,'#070519b0');
+        drawActor(c,side<0?'jason':'jarrod',x,floor,t,S,'idle',side<0?'right':'left');
+      }
+      c.save();c.translate(cx,floor);c.scale(S,S);
+      oval(c,0,0,15,3,'#070519b0');
+      for(const x of [-9,7]){
+        rect(c,x,-23,3,24,'#8f4839');rect(c,x,-23,1,23,'#efaa65');
+      }
+      for(const y of [-23,-19,-10]){
+        rect(c,-10,y,21,3,'#c67144');rect(c,-10,y,21,1,'#ffc376');
+      }
+      c.restore();
+      if(fall>.45){
+        // She climbs into the empty space in the picture.
+        const up=ease((fall-.55)/.24);
+        drawActor(c,'luna',cx-u*.097*(1-up),floor-S*(10*up+6*sin(up*PI)),t,S*.83,'idle','down');
+      }
+      if(light<1)rect(c,0,0,w,h,'rgba(7,5,23,'+(1-light)+')');
+    }
     function arena(d,scene){
       frame(d,(c,w,h)=>{
         const {late,power,fall,shot,actors,attacker,ally,cast,hp,total,title,stage,adds,coins}=scene;
         const t=reduced?0:scene.time,unit=min(w,h),cx=w/2;
+        if(fall>=.38)return sixOClock(c,w,h,t,reduced?1:fall);
         const p=shot?.p||0,spell=shot?.enemy,hit=shot?.hit&&shot.guard===spell;
         const impact=shot?.resolved&&!reduced?sin(PI*sat((p-(spell ? .78 : .54))/(spell ? .22 : .46))):0;
         const dx=impact*(spell?3:1.5)*cos(t*51);
@@ -60210,7 +60293,7 @@ window.FarmSixAscension=(()=>{
         }
         c.save();c.translate(dx,0);
         sky(c,w,h,t,late);
-        const [bx,by]=stageBoss(c,w,h,t,late,power,fall);
+        const [bx,by]=stageBoss(c,w,h,t,late,power,sat(fall*3));
         platform(c,w,h,t,late);
         for(const [key,dir] of [['bailiff',-1],['typesetter',1]]){
           if(!adds[key])continue;
@@ -60258,7 +60341,7 @@ window.FarmSixAscension=(()=>{
         if(spell&&!reduced&&effect)effect.draw(c,w,h,shot.threat.key,p,ready('heavens')?art.heavens:null);
         if(spell){
           banner(c,w,24,shot.threat.name);
-        }else{
+        }else if(hp){
           const len=min(w-18,365),left=cx-len/2;
           rect(c,left,6,len,23,'#0c0a25eb');label(c,'Netanyahu',left+49,18,17,white,90);
           rect(c,left+98,14,len-164,7,'#38214d');
@@ -60271,10 +60354,11 @@ window.FarmSixAscension=(()=>{
         }
         if(fall>0){
           for(let i=0;i<80;i++){
-            const r=fall*(i*3.8),a=i*2.4+fall;
+            const r=fall*(i*9),a=i*2.4+fall;
             star(c,bx+cos(a)*r,by+sin(a)*r,3*(1-fall),white);
           }
-          if(fall===1)banner(c,w,h*.43,'6 : 0 0',30);
+          rect(c,0,0,w,h,'rgba(7,5,23,'+ease((fall-.1)/.28)+')');
+          return;
         }
         if(scene.flip<1)reels(c,w,h,t,scene.flip);
         if(cast)channel(c,w,h,t,scene);
@@ -61277,10 +61361,11 @@ window.FarmSixFinal=(()=>{
   ];
   const previews=acts[0].map(([key,name])=>[key,name]);
   const hpFor=phase=>phase===1?855:1012;
-  function start({d,controls,button,heading,fx,portrait,drawHero,party,win,lose,preview,playback=false}){
+  function start({d,controls,button,heading,fx,score,portrait,drawHero,party,win,lose,preview,playback=false}){
     const team=[...new Set(party)].filter(id=>Object.hasOwn(names,id));
     const calls=copies.filter(c=>team.includes(c.id)&&team.includes(c.friend));
     const stageArt=FarmSixAscension.stage(d,drawHero,party),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const outro=reduced ? .7 : 3.6;
     const panel=document.createElement('section'),full=342;
     panel.className='sb-panel';controls.replaceChildren(panel);
     const served=new Set();
@@ -61383,7 +61468,7 @@ window.FarmSixFinal=(()=>{
         }else if(stage==='loop')single(names[cast.id]+' · “'+cast.loop+'”   The tape clicks. Same words. Same breath.','retry','Try something new');
         else if(stage==='reply'){
           single(names[cast.id]+' · “'+cast.reply+'”','back',names[cast.friend]+' · “'+cast.after+'”');
-        }else if(stage==='won')single('The tape stops. Somewhere in the dark, a chair squeaks.','finish','Pick up');
+        }else if(stage==='won')single('The tape stops. A chair squeaks on the other end of the line.','finish','Pick up');
         else if(stage==='lost')single('The only voices left are on the tape.','regroup','Regroup');
       }
       focus();
@@ -61534,7 +61619,9 @@ window.FarmSixFinal=(()=>{
         }else{
           adds.bailiff=adds.typesetter=0;
           shot={at:time};stage='fade';panel.replaceChildren();panel.dataset.finalStage=stage;buttons=[];
-          fx('warp');
+          score?.cue('silence');
+          heading('Wilmington','December 30, 2026');
+          fx('tape-stop');
         }
       }else combat();
     }
@@ -61567,7 +61654,7 @@ window.FarmSixFinal=(()=>{
     function render(){
       const s=stage==='action'?shot:
         stage==='preview'&&reduced?{enemy:true,threat:forecast(),p:.6}:null;
-      const fall=stage==='fade'?clamp((time-shot.at)/(reduced ? .7 : 2.3)):stage==='won'?1:0;
+      const fall=stage==='fade'?clamp((time-shot.at)/outro):stage==='won'?1:0;
       const actors=cast?[cast.friend,cast.id,...team.filter(id=>id!==cast.friend&&id!==cast.id).slice(0,5)]:
         team.map((_,i)=>lead(i)).slice(0,7);
       // The active pair stands in the middle of the row. The next friends
@@ -61589,7 +61676,12 @@ window.FarmSixFinal=(()=>{
       paused=halt;
       if(!halt){
         time+=dt;step();
-        if(stage==='fade'&&time-shot.at>=(reduced ? .7:2.3)){fx('win');show('won');}
+        if(stage==='fade'){
+          const q=(time-shot.at)/outro;
+          if(q>=.44&&!shot.chair){shot.chair=true;fx('jam-chair');}
+          if(q>=.69&&!shot.tick){shot.tick=true;fx('six-o-clock');}
+          if(q>=1)show('won');
+        }
       }
       render();
     }
@@ -61654,6 +61746,8 @@ window.FarmSixNameless=(()=>{
     const party=[...new Set([...tracks,...Object.keys(names)])];
     const playable=id=>tracks.includes(id)&&(id!=='yhwh'||args.canYahweh?.());
     const leader=()=>playable(s.lead)?s.lead:'jason';
+    let waitForAudio=0;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     let cinema,clue=0,cueTime=0,entranceTime=0,mode,walk,now=0,closed=false,near=null,photo=outside.print(),duet,battle,at=0;
     let dx=0,dy=0,keys=new Map(),speaker='',next,clock=0,beat,laughter=-10;
     s.step??=0;
@@ -61897,18 +61991,19 @@ window.FarmSixNameless=(()=>{
         ['jarrod','Do it again.','',.42]
       ],()=>{
         panel('mask','The ninth track');
-        entranceTime=0;score.cue('wing',true);
+        waitForAudio=entranceTime=0;score.cue('wing',true);
         const skip=act('Skip entrance',title);
         skip.dataset.skipEntrance='';
       },'hood');
     }
     function title(){
       if(mode!=='mask')return;
+      score.hold?.('wing',false);
       panel('title','The ninth track');fx('impact');
       text('h3','BENJAMIN NETANYAHU');
-      text('p','“I can give you every afternoon you ever spent together.”');
+      text('blockquote','“I can give you every afternoon you ever spent together.”');
       next=launch;
-      act('We’re using this one.',launch);
+      act('We’re already using this one.',launch);
     }
     function launch(){
       cinema?.stop();cinema=null;
@@ -61936,15 +62031,15 @@ window.FarmSixNameless=(()=>{
         ['jarrod','You’re still here.'],
         ['mei','Bunny. He’s sitting right next to you.'],
         ['luna','Daddy. You can hang up now.'],
-        ['ramya','The two tapes finally match. We’re all in the same room.'],
-        ['mei','Look at the picture.'],
+        ['ramya','Jarrod. Turn off the third mic. I can hear that damn chair twice.'],
+        ['mei','Wait. Look at the picture.'],
         ['jarrod','There she is. Right between us.','home',.55],
         ['jason','I used to ride my bike over here and leave it in the yard.'],
         ['jarrod','Right in the middle of the driveway.'],
         ['jason','Yeah. I’d stay till your mom said I had to go home.'],
         ['jarrod','She was trying to get the car out.'],
         ['jason','You know what I miss?'],
-        ['jason','Going home in the middle of a game.'],
+        ['jason','Having to go home in the middle of a game.'],
         ['jarrod','How come?'],
         ['jason','Because I knew I’d be back tomorrow. I didn’t even have to ask.'],
         ['jason','I’d like to have that again.','',.45],
@@ -61970,19 +62065,26 @@ window.FarmSixNameless=(()=>{
     function stop(){closed=true;cinema?.stop();idle();duet?.stop();battle?.stop();deck.hide();delete controls.dataset.ending;delete controls.dataset.goal;}
     function draw(d,t,playing){
       if(closed)return;
-      const dt=Math.max(0,Math.min(.1,t-now));now=t;
+      const dt=Math.max(0,Math.min(mode==='mask' ? .25 : .1,t-now));now=t;
       if(beat&&playing&&now>=beat.until)beat.speak();
       if(battle)return battle.draw(d,t,playing);
       if(mode==='map')return walk.overview(d,t,s.step);
       if(cinema){
-        if(mode==='mask'&&playing){
-          // Stop with the cartridge. A silent, stalled or replaced track
-          // must still reach the title. A seek must never rewind the scene.
-          const pos=score.elapsed?.('wing');
-          const nextTime=entranceTime+dt;
-          entranceTime=pos!=null&&Math.abs(pos-nextTime)<.38?
-            Math.max(entranceTime,nextTime-.15*dt,Math.min(nextTime+dt,pos)):nextTime;
-          if(entranceTime>=(matchMedia('(prefers-reduced-motion: reduce)').matches ? .65 : 9.11))title();
+        if(mode==='mask'){
+          const live=playing&&!document.hidden;
+          score.hold?.('wing',!live);
+          if(live){
+            // Let the decoder open the recording before the first beat.
+            // A missing or stalled file can never trap the player here.
+            const pos=reduced?null:score.elapsed?.('wing');
+            if(pos===0&&entranceTime===0&&waitForAudio<1.65)waitForAudio+=dt;
+            else{
+              const nextTime=entranceTime+dt;
+              entranceTime=pos!=null&&Math.abs(pos-nextTime)<.65?
+                Math.max(entranceTime,nextTime-.15*dt,Math.min(nextTime+.25,pos)):nextTime;
+            }
+            if(entranceTime>=(reduced ? .65 : 9.11))title();
+          }
         }
         cinema.overture(d,t,mode,entranceTime,clue,now-cueTime);
         return;
@@ -64234,7 +64336,7 @@ window.FarmSixQuest=(()=>{
     function record(kind){
       if(rehearsal||picking)return null;
       if(kind==='manual')field?.snapshot?.();
-      const item=FarmSixProgress.write(s,kind,FarmSixProgress.capture(canvas));
+      const item=FarmSixProgress.write(s,kind,FarmSixProgress.capture(root.querySelector('.six-cinema')||canvas));
       if(item){loadedSignature=FarmSixProgress.signature(s);pending=null;}
       return item;
     }
@@ -64770,7 +64872,10 @@ window.FarmSixQuest=(()=>{
     }
     function tick(ms){
       if(!connected())return close();
-      const dt=Math.max(0,Math.min(.05,(ms-last)/1000));last=ms;
+      // The cinematic holds no walking inputs or collisions. A slow
+      // display can safely show a later frame of the score or attack.
+      const movie=controls.dataset.ending==='fight'||controls.dataset.ending==='mask';
+      const dt=Math.max(0,Math.min(movie ? .25 : .05,(ms-last)/1000));last=ms;
       if(inspection){if(waiting)waiting.last=ms;frame=requestAnimationFrame(tick);return;}
       now+=dt;
       if(beat&&!admin&&!library&&!confirmation&&playlist.hidden&&(beat.remaining-=dt)<=0)beat.speak();

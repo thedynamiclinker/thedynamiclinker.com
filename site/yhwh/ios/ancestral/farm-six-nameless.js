@@ -45,6 +45,8 @@ window.FarmSixNameless=(()=>{
     const party=[...new Set([...tracks,...Object.keys(names)])];
     const playable=id=>tracks.includes(id)&&(id!=='yhwh'||args.canYahweh?.());
     const leader=()=>playable(s.lead)?s.lead:'jason';
+    let waitForAudio=0;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     let cinema,clue=0,cueTime=0,entranceTime=0,mode,walk,now=0,closed=false,near=null,photo=outside.print(),duet,battle,at=0;
     let dx=0,dy=0,keys=new Map(),speaker='',next,clock=0,beat,laughter=-10;
     s.step??=0;
@@ -288,18 +290,19 @@ window.FarmSixNameless=(()=>{
         ['jarrod','Do it again.','',.42]
       ],()=>{
         panel('mask','The ninth track');
-        entranceTime=0;score.cue('wing',true);
+        waitForAudio=entranceTime=0;score.cue('wing',true);
         const skip=act('Skip entrance',title);
         skip.dataset.skipEntrance='';
       },'hood');
     }
     function title(){
       if(mode!=='mask')return;
+      score.hold?.('wing',false);
       panel('title','The ninth track');fx('impact');
       text('h3','BENJAMIN NETANYAHU');
-      text('p','“I can give you every afternoon you ever spent together.”');
+      text('blockquote','“I can give you every afternoon you ever spent together.”');
       next=launch;
-      act('We’re using this one.',launch);
+      act('We’re already using this one.',launch);
     }
     function launch(){
       cinema?.stop();cinema=null;
@@ -327,15 +330,15 @@ window.FarmSixNameless=(()=>{
         ['jarrod','You’re still here.'],
         ['mei','Bunny. He’s sitting right next to you.'],
         ['luna','Daddy. You can hang up now.'],
-        ['ramya','The two tapes finally match. We’re all in the same room.'],
-        ['mei','Look at the picture.'],
+        ['ramya','Jarrod. Turn off the third mic. I can hear that damn chair twice.'],
+        ['mei','Wait. Look at the picture.'],
         ['jarrod','There she is. Right between us.','home',.55],
         ['jason','I used to ride my bike over here and leave it in the yard.'],
         ['jarrod','Right in the middle of the driveway.'],
         ['jason','Yeah. I’d stay till your mom said I had to go home.'],
         ['jarrod','She was trying to get the car out.'],
         ['jason','You know what I miss?'],
-        ['jason','Going home in the middle of a game.'],
+        ['jason','Having to go home in the middle of a game.'],
         ['jarrod','How come?'],
         ['jason','Because I knew I’d be back tomorrow. I didn’t even have to ask.'],
         ['jason','I’d like to have that again.','',.45],
@@ -361,19 +364,26 @@ window.FarmSixNameless=(()=>{
     function stop(){closed=true;cinema?.stop();idle();duet?.stop();battle?.stop();deck.hide();delete controls.dataset.ending;delete controls.dataset.goal;}
     function draw(d,t,playing){
       if(closed)return;
-      const dt=Math.max(0,Math.min(.1,t-now));now=t;
+      const dt=Math.max(0,Math.min(mode==='mask' ? .25 : .1,t-now));now=t;
       if(beat&&playing&&now>=beat.until)beat.speak();
       if(battle)return battle.draw(d,t,playing);
       if(mode==='map')return walk.overview(d,t,s.step);
       if(cinema){
-        if(mode==='mask'&&playing){
-          // Stop with the cartridge. A silent, stalled or replaced track
-          // must still reach the title. A seek must never rewind the scene.
-          const pos=score.elapsed?.('wing');
-          const nextTime=entranceTime+dt;
-          entranceTime=pos!=null&&Math.abs(pos-nextTime)<.38?
-            Math.max(entranceTime,nextTime-.15*dt,Math.min(nextTime+dt,pos)):nextTime;
-          if(entranceTime>=(matchMedia('(prefers-reduced-motion: reduce)').matches ? .65 : 9.11))title();
+        if(mode==='mask'){
+          const live=playing&&!document.hidden;
+          score.hold?.('wing',!live);
+          if(live){
+            // Let the decoder open the recording before the first beat.
+            // A missing or stalled file can never trap the player here.
+            const pos=reduced?null:score.elapsed?.('wing');
+            if(pos===0&&entranceTime===0&&waitForAudio<1.65)waitForAudio+=dt;
+            else{
+              const nextTime=entranceTime+dt;
+              entranceTime=pos!=null&&Math.abs(pos-nextTime)<.65?
+                Math.max(entranceTime,nextTime-.15*dt,Math.min(nextTime+.25,pos)):nextTime;
+            }
+            if(entranceTime>=(reduced ? .65 : 9.11))title();
+          }
         }
         cinema.overture(d,t,mode,entranceTime,clue,now-cueTime);
         return;
