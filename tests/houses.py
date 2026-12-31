@@ -66,6 +66,15 @@ def exercise(browser, root, origin, house):
     p.keyboard.press('Escape')
     p.wait_for_function('!history.state?.houseMenu')
     if house == 'bts-house' and (assets / 'abc-angry.js').exists():
+        if (assets / 'abc-sudoku.js').exists() and 'Adults' in (assets / 'abc-porch.js').read_text():
+            expect(p.locator('[data-abc-page="1"]')).to_have_text('Kids')
+            p.get_by_role('button', name='Adults').tap()
+            p.tap('[data-visit=sudoku]')
+            expect(p.locator('#abc-sudoku [data-cell]')).to_have_count(81)
+            p.go_back()
+            expect(p.locator('#abc-sudoku')).to_have_count(0)
+            expect(p.locator('[data-visit=angry]')).to_be_visible()
+            p.get_by_role('button', name='Kids', exact=True).tap()
         p.tap('[data-visit=angry]')
         expect(p.locator('.ab-team button')).to_have_count(7)
         p.tap('[data-ab=levels]')
@@ -127,6 +136,11 @@ def exercise(browser, root, origin, house):
     offline.tap('#resume')
     expect(offline.locator('#abc-yard')).to_be_visible()
     if house == 'bts-house' and (assets / 'abc-angry.js').exists():
+        if (assets / 'abc-sudoku.js').exists() and 'Adults' in (assets / 'abc-porch.js').read_text():
+            offline.tap('[data-abc-page="2"]')
+            offline.tap('[data-visit=sudoku]')
+            expect(offline.locator('#abc-sudoku [data-color]')).to_have_count(9)
+            offline.tap('[data-sud=back]')
         offline.tap('[data-visit=angry]')
         expect(offline.locator('.ab-canvas')).to_be_visible()
     context.close()

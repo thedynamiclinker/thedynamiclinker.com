@@ -116,7 +116,7 @@ window.ABCStandalone=true;
   function browserBack(dialog){
     const caption=document.getElementById('abc-caption');
     const nested=()=>dialog.open&&(dialog.dataset.page!=='yard'||!caption.hidden||
-      document.querySelector('#abc-cats, dialog[open]:not(#abc-house)'));
+      document.querySelector('#abc-cats, #abc-sudoku, dialog[open]:not(#abc-house)'));
     let armed=false,clearing=false;
     function sync(){
       if(clearing)return;
@@ -138,7 +138,7 @@ window.ABCStandalone=true;
     });
     const watch=new MutationObserver(sync);
     watch.observe(document.body,{subtree:true,attributeFilter:['open','data-page']});
-    watch.observe(dialog,{childList:true}); // Cutie Sort opens above the yard.
+    watch.observe(dialog,{childList:true}); // Cutie Sort and Cat Sudoku open above the yard.
     watch.observe(caption,{attributeFilter:['hidden']});
   }
   async function launch(){
@@ -147,6 +147,8 @@ window.ABCStandalone=true;
     // The Seoul booth links here too. Keep older offline snapshots playable.
     const stage=['abc-angry.css','abc-matter.js','abc-angry-engine.js','abc-angry.js'];
     if(bts&&stage.every(key=>files[key]))modules.push(...stage);
+    const sudoku=['abc-sudoku.css','abc-sudoku-engine.js','abc-sudoku.js'];
+    if(bts&&sudoku.every(key=>files[key]))modules.push(...sudoku);
     await Promise.all(modules.filter(key=>files[key]).map(key=>load(key,files[key])));
     resume.onclick=openHouse;
     openHouse();
