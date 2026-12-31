@@ -12,6 +12,7 @@ const organizerFingerprint = "e482db7d49322bc204972267f05b24326d93e4f97009d6cbbf
 function porchConfig(env) {
   return {
     ANCESTRAL_STRIPE_KEY: env.ANCESTRAL_STRIPE_KEY,
+    SIGN_IN_EMAIL: env.SIGN_IN_EMAIL,
     RESEND_API_KEY: env.RESEND_API_KEY,
     ANCESTRAL_EMAIL_FROM: env.ANCESTRAL_EMAIL_FROM,
     TWILIO_ACCOUNT_SID: env.TWILIO_ACCOUNT_SID,
@@ -136,7 +137,12 @@ export default {
         const headers = {"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex"};
         if (request.method !== "GET") return new Response(null, {status:405, headers:{...headers,Allow:"GET"}});
         const config = porchConfig(env);
-        const delivery = channel => sender(config,channel) ? "automatic" : "assisted";
+        const delivery = channel => {
+          if (channel === "email" && env.SIGN_IN_EMAIL && !(env.RESEND_API_KEY && env.ANCESTRAL_EMAIL_FROM))
+            return "cloudflare";
+          if (channel === "sms" && !sender(config,channel) && env.ANCESTRAL_PORCH) return "android";
+          return sender(config,channel) ? "automatic" : "unavailable";
+        };
         return Response.json({email:delivery("email"),sms:delivery("sms")}, {headers});
       }
       const invite = invitation(request, url);

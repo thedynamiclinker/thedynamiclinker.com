@@ -186,7 +186,11 @@ export class AncestralPorch {
     if(path==='/space-grant')return this.ctx.blockConcurrencyWhile(()=>signGrant(this.db,data));
     if(path==='/air')return this.ctx.blockConcurrencyWhile(()=>new Air(this.ctx,this.airKey).handle(data));
     const member=await digest(data.key);
-    if(data.family===true)return this.ctx.blockConcurrencyWhile(()=>this.family.handle(data,member));
+    if(data.family===true){
+      const result=await this.ctx.blockConcurrencyWhile(()=>this.family.handle(data,member));
+      // An identity request may need to wait on an external sender.
+      return typeof result==='function'?result():result;
+    }
     const {op}=data, now=Date.now();
     const validTicket=typeof data.ticket==='string'&&secret.test(data.ticket)&&data.ticket!==data.key;
     const ticket=validTicket?await digest(data.ticket):null;

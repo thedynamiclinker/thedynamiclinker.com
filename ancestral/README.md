@@ -1,9 +1,8 @@
 # Ancestral sign-in
 
-Open **Phone → Invite**, find or create a character, and save their email,
-phone number, or both. Saving a contact doesn't send a download link.
-On any new device, enter either saved address, open its verification link,
-tap **Confirm sign-in** and return to the device that requested access.
+Save a human’s email, phone number or both in Contacts, Family or Invite. Saving a contact doesn't send a download link.
+On any new device, enter either saved address, open the link once and
+return to the requesting device.
 US mobile numbers accept ten digits. Include a country code outside the US.
 
 Jason's original pinned installation stays linked. The hub reserves two
@@ -21,13 +20,12 @@ A player can share the address verified on their own device with a new
 character they invite. The app sends `shareContact: true` on these saves.
 Older clients still get a conflict for accidental duplicate assignments.
 
-A shared sign-in starts in the usual way. After **Confirm sign-in**, the
+A shared sign-in starts in the usual way. When the link opens, the
 link holder chooses the character for the requesting installation. Choosing
 Luna grants only Luna’s play access. The request itself never lists the
 choices. Each link is bound to its original assignments and expires if one of
 those grants changes or disappears. Existing single-character links still
-finish in one tap. Only an organizer can relay a shared verification draft.
-When Luna is a choice, the draft appears once on her card.
+finish in one tap.
 
 Public game characters can carry their stable cast slug in `profile.castId`.
 The slug helps contacts on other devices match a player to the cast. It has
@@ -35,41 +33,47 @@ no effect on permission checks. Keep local phonebook identifiers private.
 
 ## Delivery
 
-Configure the following Worker secrets for automatic delivery.
+The original organizer Android installation requests SMS access once.
+Stop or restart the sender under **Invite → My account**. One organizer
+device at a time holds a long poll. Only the service can choose an assigned
+destination. The SIM sends a fixed sign-in message. The verification proof
+is never in a public URL path, account listing, saved draft or durable queue.
+The sender must be online with SMS service. A configured Twilio sender
+takes priority and removes this device dependency.
+
+Cloudflare Email Sending uses the Worker binding restricted to
+`signin@ancestral.run`. The publisher attempts to onboard the domain if the
+account allows Email Sending. If the publisher lacks that permission, enable
+the domain in Cloudflare Email Service. Existing Resend settings take priority.
+
+Optional Worker secrets for dedicated senders follow.
 
 | Channel | Settings |
 | --- | --- |
 | Email | `RESEND_API_KEY` and `ANCESTRAL_EMAIL_FROM` on a verified sending domain |
-| SMS | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and a messaging-enabled `ANCESTRAL_SMS_FROM` |
+| SMS | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `ANCESTRAL_SMS_FROM` |
 
-`GET /ancestral/verify/delivery.json` reports whether each sender is configured.
-It never sends a message and cannot verify provider acceptance or final delivery.
-
-If a sender is absent or rejects a send, the assigning player can send the
-addressed verification message from **Invite → Sign-in requests**. For Jason,
-only an existing organizer device can do this. This mode trusts the sender to
-deliver the draft unchanged and leave confirmation to the recipient. If the
-organizer loses every trusted device, a working sender is required for recovery.
+`GET /ancestral/verify/delivery.json` reports configured routes. It doesn’t check
+the phone’s availability or test email acceptance. An organizer sees sender
+state in `identity-list`. On failure the service invalidates the proof and
+returns an error. No inviter forwards a message.
 
 ## Access and revocation
 
-A verification link expires after 15 minutes. Opening the page clears the
-fragment. Only tapping **Confirm sign-in** authorizes the installation that
-requested the link. Each device keeps a private credential outside game saves.
-The Worker stores its digest and checks the assignment on reconnect. No
-scheduled renewal is required. Signing out removes the current installation.
-The organizer can disconnect other verified organizer devices individually.
-The original deployment pin can only be changed in the Worker configuration.
+Each sign-in link expires after 15 minutes. A visible verification page
+clears the fragment and signs in only the requesting installation. Each
+device keeps a private credential outside game saves. There’s no periodic
+renewal. The organizer can disconnect a single device in **My account →
+Devices**. The original organizer pin remains a recovery option.
 
-Any admitted player can invite another character. New players receive play
-access. The assigning player and organizer can edit or revoke an assignment.
-Removing a contact disconnects sessions verified through that contact.
-Revoking a character disconnects all its installations.
+Any admitted player can invite another character. The assigning player and
+organizer can edit or revoke an assignment. Removing a sign-in method
+disconnects sessions verified through it. Revoking a character removes
+all that character’s installations.
 
-The version 2 request returns 404 for an unlisted address and 410 on a stale
-status check. This deliberately discloses whether a contact is invited.
-The Worker limits attempts by source and address and does not return player
-information on a pending request. Earlier clients retain their waiting response.
+Unknown contacts return 404. Requests are limited by source and address.
+Version 3 supports returning to the native app without putting a credential
+in the return URL. A stale status check returns 410.
 
-Run `node --test tests/identity.mjs tests/ancestral-invitations.mjs` with Node 24.
-The tests simulate the providers and never send real messages.
+Run `node --test tests/identity.mjs tests/signin-texts.mjs tests/ancestral-invitations.mjs`
+with Node 24. The tests never send real messages.

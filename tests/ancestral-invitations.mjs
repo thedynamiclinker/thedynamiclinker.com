@@ -46,8 +46,9 @@ test('Android and Fire tablets get a single direct APK download and browser fall
   assert.equal(r.status,200);
   assert.equal(await r.text(),'');
 });
-function runPage(html,pathname,hash,replies=[]) {
-  const fields={heading:{},message:{},confirm:{hidden:true},
+function runPage(html,pathname,hash,replies=[],hidden=false) {
+  const events={};
+  const fields={back:{hidden:true},heading:{},message:{},confirm:{hidden:true},
     choices:{hidden:true,children:[],replaceChildren(){this.children=[];},append(element){this.children.push(element);}}};
   const location={pathname,hash};
   const history={replaceState(state,title,path){
@@ -56,10 +57,12 @@ function runPage(html,pathname,hash,replies=[]) {
     location.hash='';
   }};
   const document={
+    visibilityState:hidden?'hidden':'visible',
+    removeEventListener(event){delete events[event];},
     getElementById:id=>fields[id],
     createElement:tag=>{assert.equal(tag,'button');return {};},
     addEventListener(event,handler){
-      assert.equal(event,'DOMContentLoaded');
+      if(event!=='DOMContentLoaded'){events[event]=handler;return;}
       assert.equal(location.hash,'','strip the fragment before rendering');
       handler();
     }
@@ -72,10 +75,9 @@ function runPage(html,pathname,hash,replies=[]) {
     return reply;
   };
   const source=html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1];
-  runInNewContext(source,{document,history,location,fetch});
+  runInNewContext(source,{document,history,location,fetch,navigator:{userAgent:'iPhone'}});
   assert.equal(location.hash,'');
-  assert.equal(calls.length,0,'no automatic confirmation on page load');
-  return {...fields,calls};
+  return {...fields,calls,show(){document.visibilityState='visible';events.visibilitychange?.();}};
 }
 test('Android clears old invitation fragments before rendering',async()=>{
   const html=await (await get(download,'Android')).text();
@@ -100,20 +102,32 @@ test('sign-in links have a private, uncached page and reject malformed proofs',a
     for(const rule of ["'nonce-"+nonce+"'", "frame-ancestors 'none'", "connect-src 'self'","form-action 'none'"]){
       assert.ok(csp.includes(rule),rule);
     }
-    assert.match(html,/hidden>Confirm sign-in<\/button>/);
+    assert.match(html,/hidden>Try again<\/button>/);
     for(const hash of ['', '#code=123456', '#'+proof.slice(1), '#'+proof+'a', '#'+proof.toUpperCase(), '#'+proof+'?user=abc']){
-      const {confirm,heading}=runPage(html,path,hash);
+      const {confirm,heading,calls}=runPage(html,path,hash);
+      assert.equal(calls.length,0);
       assert.equal(confirm.hidden,true);
       assert.equal(confirm.onclick,undefined);
       assert.match(heading.textContent,/Incomplete/);
     }
   }
 });
-test('only a tap can confirm, once, with a private same-origin POST',async()=>{
+const settle=()=>new Promise(done=>setImmediate(done));
+test('previews stay inert until visible and the native return link has no credential',async()=>{
+  const html=await (await get(verify,'iPhone')).text();
+  const page=runPage(html,verify,'#'+proof,[Response.json({confirmed:true,platform:'ios'})],true);
+  assert.equal(page.calls.length,0);
+  page.show();page.show();
+  await settle();
+  assert.equal(page.calls.length,1);
+  assert.equal(page.back.hidden,false);
+  assert.ok(html.includes('href="ancestral-home://return/"'));
+});
+test('opening the link confirms once with a private same-origin POST',async()=>{
   const html=await (await get(verify,'iPhone')).text();
   const {calls,confirm,heading,message}=runPage(html,verify,'#'+proof,[Response.json({confirmed:true})]);
-  assert.equal(confirm.hidden,false);
-  await Promise.all([confirm.onclick(),confirm.onclick()]);
+  assert.equal(confirm.hidden,true);
+  await settle();
   assert.equal(calls.length,1);
   const req=calls[0];
   assert.equal(req.path,browser+'api/together');
@@ -134,7 +148,7 @@ test('failed confirmations allow manual retry until the link expires',async()=>{
   const replies=[null,new Response('unavailable',{status:503}),Response.json({confirmed:false}),new Response(null,{status:410})];
   const {confirm,heading,message,calls}=runPage(html,verify,'#'+proof,replies);
   for(let i=1;i<=3;i++){
-    await confirm.onclick();
+    if(i===1)await settle();else await confirm.onclick();
     assert.equal(confirm.disabled,false);
     assert.equal(confirm.hidden,false);
     assert.match(message.textContent,/try again/);
@@ -166,7 +180,7 @@ test('Only the link holder can select a shared character, and a second tap canno
     Response.json({choices:options}),null,Response.json({confirmed:true})
   ]);
   assert.equal(choices.hidden,true);
-  await confirm.onclick();
+  await settle();
   assert.equal(confirm.hidden,true);
   assert.equal(choices.hidden,false);
   assert.match(heading.textContent,/Who’s playing/);

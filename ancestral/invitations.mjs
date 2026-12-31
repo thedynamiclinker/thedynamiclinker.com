@@ -45,7 +45,7 @@ main{width:min(100%,440px);min-width:0;padding:clamp(16px,5vw,28px);background:#
 header{display:flex;align-items:center;gap:14px;padding-bottom:16px;margin-bottom:20px;border-bottom:1px solid #d6a462}
 img{image-rendering:pixelated;border-radius:10px}
 h1,p{margin:0}h1,.name{font:bold clamp(26px,7vw,34px)/1.1 Georgia,serif}
-#message{margin-top:12px}#confirm,#choices{margin-top:22px}#choices{display:grid;gap:12px;overflow-wrap:anywhere}
+#message{margin-top:12px}#confirm,#choices,#back{margin-top:22px}#choices{display:grid;gap:12px;overflow-wrap:anywhere}
 header small{display:block;font-size:14px;font-weight:650;color:#794028;margin-top:3px}
 a,button{color:#16463f;font:inherit;font-weight:650;cursor:pointer;touch-action:manipulation}
 a:focus-visible,button:focus-visible{outline:3px solid #bc491b;outline-offset:2px}
@@ -79,8 +79,8 @@ function install() {
 }
 
 function confirmation() {
-  // An SMS preview or page load must never authorize a new device. Keep the
-  // proof in this closure only, clearing the address before rendering the page.
+  // Bare HTTP previews get no proof. Consume the fragment only once the
+  // page is visible, never in a background preview or a speculative load.
   const script=`(() => {
   'use strict';
   let proof=/^#[0-9a-f]{64}$/.test(location.hash)?location.hash.slice(1):'';
@@ -101,7 +101,7 @@ function confirmation() {
     }
     function showChoices(options){
       heading.textContent='Who’s playing on this device?';
-      message.textContent='Choose one character for the device that requested this link.';
+      message.textContent='Choose who to sign in on the device where you started.';
       button.hidden=true;
       choices.replaceChildren();
       for(const option of options){
@@ -118,8 +118,16 @@ function confirmation() {
       finish('Incomplete link','Open the full link in the message you received, or ask for a new one in Ancestral.');
       return;
     }
-    button.hidden=false;
     button.onclick=()=>submit();
+    function openLink(){
+      if(document.prerendering||document.visibilityState==='hidden')return;
+      document.removeEventListener('visibilitychange',openLink);
+      document.removeEventListener('prerenderingchange',openLink);
+      submit();
+    }
+    document.addEventListener('visibilitychange',openLink);
+    document.addEventListener('prerenderingchange',openLink);
+    openLink();
     async function submit(choice){
       if(busy||!proof)return;
       busy=true;
@@ -139,15 +147,20 @@ function confirmation() {
         if(response.status===200){
           const result=await response.json();
           if(result.confirmed===true){
-            finish('Sign-in confirmed','Return to Ancestral on the device where you started. You can close this page.');
+            finish('Sign-in confirmed','Return to Ancestral on the device where you started.');
+            const agent=navigator.userAgent;
+            if(result.platform==='ios'&&(/iPhone|iPad|iPod/i.test(agent)||/Macintosh/.test(agent)&&navigator.maxTouchPoints>1)
+              ||result.platform==='android'&&/Android|Silk/i.test(agent))
+              document.getElementById('back').hidden=false;
             return;
           }
           if(Array.isArray(result.choices)&&result.choices.length>1)return showChoices(result.choices);
         }
       } catch {}
       heading.textContent='Couldn’t confirm sign-in';
-      message.textContent='Check your connection and try again. Only confirm if you requested this sign-in.';
-      button.textContent='Confirm sign-in';
+      message.textContent='Check your connection and try again.';
+      button.hidden=choices.children.length>0;
+      button.textContent='Try again';
       button.disabled=false;
       busy=false;
       for(const pick of choices.children)pick.disabled=false;
@@ -155,10 +168,11 @@ function confirmation() {
   });
 })();`;
   return screen('Family sign-in',script,`<section role="status" aria-atomic="true">
-<h1 id="heading">Was this you?</h1>
-<p id="message">Only confirm if you just asked to sign in to Ancestral. The device that requested this link will be able to play as you.</p>
+<h1 id="heading">Signing you in…</h1>
+<p id="message">Keep this page open for a moment.</p>
 </section>
-<button class="primary" id="confirm" type="button" hidden>Confirm sign-in</button>
+<button class="primary" id="confirm" type="button" hidden>Try again</button>
+<a class="primary" id="back" href="ancestral-home://return/" hidden>Return to Ancestral</a>
 <div id="choices" hidden></div>
 <noscript><p>Enable JavaScript and reopen the link from your message to confirm sign-in.</p></noscript>`);
 }

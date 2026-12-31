@@ -13,10 +13,14 @@ const hash=s=>createHash('sha256').update(s).digest('hex');
 
 async function fixture(t,family=true){
   t.mock.timers.enable({apis:['Date','setTimeout'],now:Date.UTC(2026,11,29)});
-  const stores=new Map(),objects=new Map(),tasks=[],requests=[];
+  const stores=new Map(),objects=new Map(),tasks=[],requests=[],emails=[];
   let tick=0,writes=0,id='0'.repeat(32);
   // No test can reach a real device or notification service.
   t.mock.method(globalThis,'fetch',async(url,init)=>{
+    if(url==='https://api.resend.com/emails'){
+      emails.push(JSON.parse(init.body));
+      return Response.json({ok:true});
+    }
     requests.push({url,init});return new Response(null,{status:url.endsWith('gone')?410:201});
   });
   function room(name){
@@ -34,7 +38,8 @@ async function fixture(t,family=true){
     }
     return objects.get(name);
   }
-  const env={ANCESTRAL_OWNER_SHA256:hash(host),ANCESTRAL_PORCH:{getByName:room}};
+  const env={ANCESTRAL_OWNER_SHA256:hash(host),ANCESTRAL_PORCH:{getByName:room},
+    RESEND_API_KEY:'fixture',ANCESTRAL_EMAIL_FROM:'test@example.org'};
   const current=()=>room(family?'family:v1':id).object;
   async function post(key,op,extra={},expected=200){
     const body=JSON.stringify({op,id,key,family,session:key.slice(0,24),tick:++tick,
@@ -69,7 +74,7 @@ async function fixture(t,family=true){
   const alert=(key=guest,status=200)=>post(key,'foosball-alert',{id:family?'0'.repeat(32):id,session:null,position:null},status).then(r=>r.alert);
   const drain=()=>Promise.all(tasks.splice(0));
   const restart=()=>{current().steps.clear();current().foos.clear();objects.clear();};
-  return {post,invite,alert,requests,drain,socket,restart,writes:()=>writes};
+  return {post,invite,alert,requests,emails,drain,socket,restart,writes:()=>writes};
 }
 
 test('Only the invited player can act on a link. Offline guest, scoped web push, cancellation and dismissal',async t=>{
@@ -180,12 +185,14 @@ test('The host session cannot be extended by game traffic. Socket departure, hea
 });
 
 test('Custom players can host or join. Sign-out revokes notification access and a replacement cannot inherit an invitation',async t=>{
-  const {post,alert}=await fixture(t);
+  const {post,alert,emails}=await fixture(t);
   const email='test@example.com',ref='a'.repeat(32);
   const {role}=await post(host,'identity-assign',{email,ref,profile:profile('Alex')});
   await post(stranger,'identity-request',{contact:email});
-  const proof=(await post(host,'identity-list')).assignments.find(r=>r.role===role).requests[0].url;
-  await post(new URL(proof).hash.slice(1),'identity-confirm');
+  assert.deepEqual((await post(host,'identity-list')).assignments.find(r=>r.role===role).requests,[]);
+  assert.deepEqual(emails.map(m=>m.to),[[email]]);
+  const proof=emails[0].text.match(/https:\/\/ld0\.org\/ancestral\/verify\/#([a-f0-9]{64})\b/)[1];
+  await post(proof,'identity-confirm');
   await post(stranger,'sync');
   const {foos}=await post(stranger,'foosball-invite',{other:'jason'});
   assert.equal(foos.name,'Alex');

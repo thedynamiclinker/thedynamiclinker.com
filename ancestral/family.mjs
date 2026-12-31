@@ -6,6 +6,7 @@ import {arrive,leave} from './follow.mjs';
 import {mailCode} from './mail.mjs';
 import {Trust} from './trust.mjs';
 import {identity,onDevice,sender} from './identity.mjs';
+import {SignInTexts} from './signin-texts.mjs';
 const roles=['jason','mei','ramya'],guests=roles.slice(1);
 const players=[...roles,'luna'];
 const rand=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -17,6 +18,7 @@ const lease=10000;
 export class Family {
   constructor(db,env,position,digest,steps,ctx){
     this.env=env;this.ctx=ctx;
+    this.texts=new SignInTexts();
     this.steps=steps;
     this.foos=steps.foos;
     this.db=db;this.owner=pin.test(env.ANCESTRAL_OWNER_SHA256)?env.ANCESTRAL_OWNER_SHA256:null;
