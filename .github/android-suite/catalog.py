@@ -29,8 +29,9 @@ GROUPS = {'apps': LEGACY, 'additionalApps': tuple(k for k in CONFIG if k not in 
 
 def feed(rows):
     indexed = {row['packageName']: row for row in rows}
-    if len(indexed) != len(CONFIG) or len(rows) != len(indexed):
-        raise ValueError('Incomplete or duplicate releases')
+    if (len(indexed) != len(CONFIG) or len(rows) != len(indexed)
+            or indexed.keys() != {app['package'] for app in CONFIG.values()}):
+        raise ValueError('Incomplete, unexpected or duplicate releases')
     return {'schema': 1, **{
         group: [indexed[CONFIG[key]['package']] for key in keys]
         for group, keys in GROUPS.items()
@@ -45,17 +46,17 @@ def previous_rows(data):
         if group == 'additionalApps' and group not in data:
             continue  # First refresh of the original eight-app index.
         entries = data[group]
-        known = {CONFIG[key]['package']: CONFIG[key] for key in keys}
-        # Only exact historical rosters can migrate. New packages append
-        # to the extension in release order (Alarm, Helth, YTDL, then Wobot).
-        expected = set(known)
-        if group == 'additionalApps' and len(entries) in (4, 5, 6, 7):
-            expected = {CONFIG[key]['package'] for key in keys[:len(entries)]}
-        if len(entries) != len(expected) or {r['packageName'] for r in entries} != expected:
+        # The extension launched with four apps. Append new ones to baseline.json
+        # in release order so every previous publication is an exact prefix.
+        minimum = 4 if group == 'additionalApps' else len(keys)
+        if not isinstance(entries, list) or not minimum <= len(entries) <= len(keys):
             raise ValueError('Incomplete or unexpected packages in ' + group)
-        for row in entries:
+        for key, row in zip(keys, entries):
+            app = CONFIG[key]
             pkg = row['packageName']
-            if row['url'] != HOSTS[0] + BASE + known[pkg]['file']:
+            if pkg != app['package'] or pkg in rows:
+                raise ValueError('Unexpected package in ' + group)
+            if row['url'] != HOSTS[0] + BASE + app['file']:
                 raise ValueError('Incorrect download URL for ' + pkg)
             rows[pkg] = row
     return rows
@@ -107,7 +108,8 @@ def tool(name):
 
 
 def verify(app, digest, previous, tmp):
-    if previous and previous['sha256'] == digest:
+    # Backfill compatibility once from the verified APK, including unchanged builds.
+    if previous and previous['sha256'] == digest and 'minSdk' in previous and 'abis' in previous:
         return previous
     apk = tmp / app['file']
     with get(HOSTS[1] + BASE + app['file']) as source, apk.open('wb') as target:
@@ -127,7 +129,14 @@ def verify(app, digest, previous, tmp):
     old_digest = previous['sha256'] if previous else app['sha256']
     if code < minimum or code == minimum and digest != old_digest:
         raise ValueError('Refusing release with reused or older version: ' + app['file'])
-    return dict(packageName=package[1], versionCode=code, versionName=package[3], url=HOSTS[0]+BASE+app['file'], sha256=digest)
+    # Build tools have used both sdkVersion and minSdkVersion for this line.
+    sdk = re.search(r"^(?:minSdkVersion|sdkVersion): *'([1-9]\d*)' *$", result, re.M)
+    native = re.search(r'^native-code:(.*)$', result, re.M)
+    if not sdk or (native and not re.fullmatch(r"(?:\s*'[A-Za-z0-9_-]+')+\s*", native[1])):
+        raise ValueError('Invalid device compatibility metadata: ' + app['file'])
+    abis = re.findall(r"'([^']+)'", native[1]) if native else []
+    return dict(packageName=package[1], versionCode=code, versionName=package[3],
+                url=HOSTS[0]+BASE+app['file'], sha256=digest, minSdk=int(sdk[1]), abis=abis)
 
 
 def render_page(rows):
