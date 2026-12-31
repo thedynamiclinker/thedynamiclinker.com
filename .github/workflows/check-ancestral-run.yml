@@ -21,7 +21,7 @@ jobs:
           for i in {1..15}; do
             if curl -fsS --max-time 12 -D headers https://ancestral.run/ -o index.html &&
               grep -q 'ancestral-version' index.html &&
-              grep -Fiq 'connect-src https://ancestral.run/ancestral-checkpoint.json;' headers; then break; fi
+              grep -Eiq 'connect-src https://ancestral\.run/ancestral-checkpoint\.json( https://ancestral\.run/weather/)?;' headers; then break; fi
             test "$i" -lt 15
             sleep 8
           done
