@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>We Board profiles · COO</title>
+  <style>
+    body { margin: 0 auto; max-width: 39rem; padding: 2rem 6vw 4rem; color: #22332e; background: #faf7ef; font: 1.05rem/1.55 system-ui,sans-serif }
+    h1,h2 { font-family: Georgia,serif; line-height: 1.15 }
+    a { color: #14604e; text-underline-offset: .17em }
+    li { margin-block: .8rem }
+    code { overflow-wrap: anywhere; font-size: .94em }
+    label { display: block; margin-block: 1rem; font-weight: 650 }
+    input,button { display: block; max-width: 100%; padding-block: .6rem; font: inherit }
+    input { font-size: .94rem; font-weight: 400 }
+    button { padding-inline: 1rem; color: white; background: #145b47; border: none; border-radius: .6rem }
+    button:disabled { color: #4a5854; background: #e2e6e1 }
+    [data-state=invalid] { color: #a02d1d }
+    section { margin-block: 1.5rem; padding-block: .5rem 1rem; border-block: 1px solid #ccd3c9 }
+  </style>
+  <script defer src="profiles.js"></script>
+</head>
+<body>
+  <main>
+    <a href="../#extensions">← COO signing help</a>
+    <h1>We Board profiles</h1>
+    <p>For the family signing maintainer. In <a href="https://developer.apple.com/account/resources/profiles/list">Apple Developer</a>, download an Ad Hoc profile for each ID below. Use the existing family distribution certificate and the same registered devices for both. Assign <code>group.org.weboard.ime</code> to both IDs before creating the profiles.</p>
+    <section>
+      <h2>Check the pair</h2>
+      <p>This page reads both files on this device. It makes no upload. Choose only Apple’s <code>.mobileprovision</code> files. Keep private keys separate.</p>
+      <label>App · <code>org.weboard.ime</code>
+        <input type="file" id="app">
+      </label>
+      <label>Keyboard · <code>org.weboard.ime.keyboard</code>
+        <input type="file" id="keyboard">
+      </label>
+      <p id="status" role="status" data-state="waiting">Choose both profiles to continue.</p>
+      <button id="copy" disabled>Copy private profile pair</button>
+    </section>
+    <h2>Use the family signer</h2>
+    <ol>
+      <li>Save the copied value as the <code>COO_PROFILE_WE_BOARD</code> secret in the <a href="https://github.com/thedynamiclinker/thedynamiclinker.com/settings/environments">coo-ios GitHub environment</a>. It contains device IDs. Keep it out of chat and clear your clipboard afterwards.</li>
+      <li>Include <code>we-board</code> in the existing comma-separated <code>COO_READY_APPS</code> variable. Keep the other entries.</li>
+      <li>Run <a href="https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml">COO family iOS</a> on master. The signer checks Apple’s signatures, the certificate and device coverage. After We Board publishes, tap <strong>Check again</strong> on the <a href="../../">COO page</a>.</li>
+    </ol>
+  </main>
+</body>
+</html>
