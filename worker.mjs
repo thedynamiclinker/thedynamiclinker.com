@@ -94,7 +94,8 @@ export default {
       if (url.pathname === "/ancestral/verify/delivery.json") {
         const headers = {"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex"};
         if (request.method !== "GET") return new Response(null, {status:405, headers:{...headers,Allow:"GET"}});
-        const delivery = channel => sender(env,channel) ? "automatic" : "assisted";
+        const config = porchConfig(env);
+        const delivery = channel => sender(config,channel) ? "automatic" : "assisted";
         return Response.json({email:delivery("email"),sms:delivery("sms")}, {headers});
       }
       const invite = invitation(request, url);

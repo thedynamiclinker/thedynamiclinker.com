@@ -45,7 +45,7 @@ main{width:min(100%,440px);min-width:0;padding:clamp(16px,5vw,28px);background:#
 header{display:flex;align-items:center;gap:14px;padding-bottom:16px;margin-bottom:20px;border-bottom:1px solid #d6a462}
 img{image-rendering:pixelated;border-radius:10px}
 h1,p{margin:0}h1,.name{font:bold clamp(26px,7vw,34px)/1.1 Georgia,serif}
-#message{margin-top:12px}#confirm{margin-top:22px}
+#message{margin-top:12px}#confirm,#choices{margin-top:22px}#choices{display:grid;gap:12px;overflow-wrap:anywhere}
 header small{display:block;font-size:14px;font-weight:650;color:#794028;margin-top:3px}
 a,button{color:#16463f;font:inherit;font-weight:650;cursor:pointer;touch-action:manipulation}
 a:focus-visible,button:focus-visible{outline:3px solid #bc491b;outline-offset:2px}
@@ -89,41 +89,69 @@ function confirmation() {
     const heading=document.getElementById('heading');
     const message=document.getElementById('message');
     const button=document.getElementById('confirm');
+    const choices=document.getElementById('choices');
+    let busy=false;
     function finish(title,text) {
       proof='';
       heading.textContent=title;
       message.textContent=text;
       button.hidden=true;
+      choices.replaceChildren();
+      choices.hidden=true;
+    }
+    function showChoices(options){
+      heading.textContent='Who’s playing on this device?';
+      message.textContent='Choose one character for the device that requested this link.';
+      button.hidden=true;
+      choices.replaceChildren();
+      for(const option of options){
+        const pick=document.createElement('button');
+        pick.className='primary';
+        pick.textContent=option.name+(option.kind==='organizer'?' · Organizer':option.kind==='player'?' · Player':'');
+        pick.onclick=()=>submit(option.id);
+        choices.append(pick);
+      }
+      choices.hidden=false;
+      busy=false;
     }
     if(!proof){
       finish('Incomplete link','Open the full link in the message you received, or ask for a new one in Ancestral.');
       return;
     }
     button.hidden=false;
-    button.onclick=async()=>{
-      if(button.disabled||!proof)return;
+    button.onclick=()=>submit();
+    async function submit(choice){
+      if(busy||!proof)return;
+      busy=true;
       button.disabled=true;
       button.textContent='Confirming…';
+      for(const pick of choices.children)pick.disabled=true;
       try {
         const response=await fetch('${browser}api/together',{
           method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
           headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({id:'0'.repeat(32),family:true,op:'identity-confirm',key:proof})
+          body:JSON.stringify({id:'0'.repeat(32),family:true,op:'identity-confirm',key:proof,choice})
         });
         if(response.status===410){
           finish('This link has expired','Return to Ancestral and request a new sign-in link.');
           return;
         }
-        if(response.status===200&&(await response.json()).confirmed===true){
-          finish('Sign-in confirmed','Return to Ancestral on the device where you started. You can close this page.');
-          return;
+        if(response.status===200){
+          const result=await response.json();
+          if(result.confirmed===true){
+            finish('Sign-in confirmed','Return to Ancestral on the device where you started. You can close this page.');
+            return;
+          }
+          if(Array.isArray(result.choices)&&result.choices.length>1)return showChoices(result.choices);
         }
       } catch {}
       heading.textContent='Couldn’t confirm sign-in';
       message.textContent='Check your connection and try again. Only confirm if you requested this sign-in.';
       button.textContent='Confirm sign-in';
       button.disabled=false;
-    };
+      busy=false;
+      for(const pick of choices.children)pick.disabled=false;
+    }
   });
 })();`;
   return screen('Family sign-in',script,`<section role="status" aria-atomic="true">
@@ -131,6 +159,7 @@ function confirmation() {
 <p id="message">Only confirm if you just asked to sign in to Ancestral. The device that requested this link will be able to play as you.</p>
 </section>
 <button class="primary" id="confirm" type="button" hidden>Confirm sign-in</button>
+<div id="choices" hidden></div>
 <noscript><p>Enable JavaScript and reopen the link from your message to confirm sign-in.</p></noscript>`);
 }
 

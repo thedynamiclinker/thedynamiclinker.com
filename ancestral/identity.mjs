@@ -4,6 +4,11 @@
 import {portrait,address,Trust} from './trust.mjs';
 // The original four garden slots are part of the saved world format.
 const fixed=['jason','mei','ramya','luna'];
+// An optional public cast slug is a display association only. It never
+// grants a role or substitutes for the private assignment or account id.
+const castSlug=id=>typeof id==='string'&&/^[a-z][a-z0-9_-]{0,47}$/.test(id)&&
+  !fixed.includes(id)&&!/^(?:contact|person|user|player|phone|local|device)(?:[-_]|$)|^p[0-9a-f]{12}$|[0-9a-f]{16}|[0-9]{7}/.test(id)&&
+  !['constructor','prototype'].includes(id);
 const nameOf=role=>role[0].toUpperCase()+role.slice(1);
 const random=()=>crypto.randomUUID().replaceAll('-','');
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
@@ -32,6 +37,11 @@ function contactAddress(value){
   }
   return address(value);
 }
+// Gmail aliases have one delivery address. For other providers, never
+// assume a +suffix goes to the same person. Keep the existing, stricter
+// collision check at assignment time even when sharing is requested.
+const sameAddress=(a,b)=>!!a&&!!b&&(a.contact.toLowerCase()===b.contact.toLowerCase()||
+  a.canonical.endsWith('@gmail.com')&&a.canonical===b.canonical);
 async function reserved(family,dest){
   const {channel,canonical}=dest;
   const override=channel==='sms'?family.env.ANCESTRAL_OWNER_PHONE:family.env.ANCESTRAL_OWNER_EMAIL;
@@ -111,6 +121,23 @@ export async function identity(family,book,data,member){
     book.seats[as]?.account||(as==='luna'&&book.tablet?.account)||'legacy-'+as):await db.get('trust:device:'+member);
   const entries=()=>Object.values(records);
   const canEdit=row=>owner||!!issuer&&row.issuer===issuer;
+  const matchesFor=(field,dest)=>entries().filter(r=>sameAddress(contactAddress(r[field]),dest));
+  async function sharing(row){
+    const result=row.profile?.castId?{castId:row.profile.castId}:{};
+    for(const field of ['email','phone']){
+      const dest=contactAddress(row[field]);
+      if(dest&&(matchesFor(field,dest).length>1||await reserved(family,dest)))
+        result[field==='email'?'sharedEmail':'sharedPhone']=true;
+    }
+    return result;
+  }
+  // Editing a grant invalidates pending choices, including those stored
+  // on another account's original request. No fallback to a different role.
+  function invalidate(role,field,dest){
+    for(const row of all())row.requests=row.requests.filter(q=>
+      field&&q.field!==field||!(row.role===role||q.choices?.some(c=>c.role===role)||
+        dest&&sameAddress(contactAddress(row===root?q.contact:row[q.field]),dest)));
+  }
   // No arbitrary login contact, sponsor or player id ever comes from a
   // confirmation. Pending approvals expire even across restarts.
   for(const row of all())row.requests=row.requests.filter(q=>q.until>now);
@@ -122,8 +149,8 @@ export async function identity(family,book,data,member){
     const relay=!sender(family.env,channel);
     const result=waiting(relay,channel);
     const organizer=await reserved(family,dest);
-    const matches=entries().filter(r=>r[field]?.toLowerCase()===dest.contact.toLowerCase());
-    const row=organizer?root:matches.length===1?matches[0]:null;
+    const matches=matchesFor(field,dest);
+    const row=organizer?root:matches[0];
     // Limit both sources and addresses, including misses. Bound this list
     // independently of the number of characters. Never persist an unknown address.
     const contact=await family.digest('contact:'+dest.canonical);
@@ -143,6 +170,12 @@ export async function identity(family,book,data,member){
     if(organizer){
       q.contact=organizer;
       if(['android','ios','browser'].includes(data.platform))q.platform=data.platform;
+    }
+    if(matches.length+Number(!!organizer)>1){
+      // Opaque, per-request choices. No role names or counts are returned
+      // to the unverified installation. The link holder chooses a character.
+      q.choices=matches.map(r=>({id:random(),role:r.role,account:r.account}));
+      if(organizer)q.choices.push({id:random(),role:'jason',account:'jason'});
     }
     if(relay)q.relay=proof;
     row.requests=[...row.requests.slice(-5),q];
@@ -164,13 +197,33 @@ export async function identity(family,book,data,member){
     return reply(result);
   }
   if(op==='identity-confirm'){
-    const row=all().find(r=>r.requests.some(q=>q.hash===member));
-    if(!row)return expired();
-    const {device,field,contact,platform}=row.requests.find(q=>q.hash===member);
+    const source=all().find(r=>r.requests.some(q=>q.hash===member));
+    if(!source)return expired();
+    const {device,field,contact,platform,choices}=source.requests.find(q=>q.hash===member);
     if(family.player(book,device)||await db.get('trust:device:'+device))return expired();
+    const dest=contactAddress(source===root?contact:source[field]);
+    if(!dest||source===root&&await reserved(family,dest)!==contact)return expired();
+    let row=source;
+    if(choices){
+      // Validate the original set again on both taps, including account
+      // identity if a character was revoked and then issued to someone else.
+      for(const item of choices){
+        if(item.role==='jason'){
+          if(source!==root)return expired();
+        }else{
+          const r=records[item.role];
+          if(r?.account!==item.account||!sameAddress(contactAddress(r[field]),dest))return expired();
+        }
+      }
+      if(data.choice===undefined)return reply({choices:choices.map(({id,role})=>({
+        id,name:role==='jason'?'Jason':records[role].name,
+        kind:role==='jason'?'organizer':fixed.includes(role)?'family':'player'
+      }))});
+      const selected=choices.find(c=>c.id===data.choice);
+      if(!selected)return expired();
+      row=selected.role==='jason'?root:records[selected.role];
+    }else if(data.choice!==undefined)return expired();
     if(row===root){
-      const dest=contactAddress(contact);
-      if(!dest||await reserved(family,dest)!==contact)return expired();
       if(Object.keys(root.devices).length>=32)return error('Sign out on an old device before adding another.',409);
       root.devices[device]={id:random(),method:field,platform,at:now};
       root.requests=root.requests.filter(q=>q.device!==device);
@@ -188,7 +241,7 @@ export async function identity(family,book,data,member){
     const devices=p.devices??={};
     if(Object.keys(devices).length>=32)return error('Sign out on an old device before adding another.',409);
     devices[device]=field;
-    row.requests=row.requests.filter(q=>q.device!==device);
+    source.requests=source.requests.filter(q=>q.device!==device);
     return save({confirmed:true});
   }
   if(op==='identity-disconnect'||op==='identity-logout'&&owner){
@@ -200,7 +253,7 @@ export async function identity(family,book,data,member){
     await family.foos.unregister(device);
     delete root.devices[device];
     // Previously exposed manual links must not restore a removed device.
-    root.requests=root.requests.filter(q=>!q.relay);
+    for(const row of all())row.requests=row.requests.filter(q=>!q.relay||row!==root&&!q.choices);
     if(family.online.jason?.device===device)family.disconnect('jason');
     return save({removed:true});
   }
@@ -220,19 +273,24 @@ export async function identity(family,book,data,member){
   if(!issuer)return error('An invited player is required.',403);
   if(op==='identity-list'){
     if(migrating)await db.put('family',book);
-    const assignments=entries().filter(canEdit).map(row=>{
+    // Shared links may include a more privileged account. Only an organizer
+    // may relay them, even if someone else invited the child character.
+    // Show each draft once, on Luna's card when she is one of the choices.
+    const drafts=new Map();
+    for(const row of all())for(const q of row.requests){
+      if(!q.relay||(row===root||q.choices?!owner:row.issuer!==issuer))continue;
+      const role=q.choices?.find(c=>c.role==='luna')?.role||q.choices?.[0].role||row.role||'jason';
+      if(!drafts.has(role))drafts.set(role,[]);
+      drafts.get(role).push({contact:row===root?q.contact:row[q.field],url:url(q.relay),at:q.until-lifetime});
+    }
+    const assignments=await Promise.all(entries().filter(canEdit).map(async row=>{
       const {role,name,phone,email,from}=row,p=players[role];
-      // Automatic delivery never exposes approval URLs. For manual
-      // delivery, only the assigning account can address the message.
-      const requests=row.issuer===issuer?row.requests.filter(q=>q.relay).map(q=>({
-        contact:row[q.field],url:url(q.relay),at:q.until-lifetime
-      })):[];
-      return {role,name,from,phone,email,active:!!(p?.device||Object.keys(p?.devices||{}).length||book.seats[role]?.devices.length||role==='luna'&&book.tablet),requests};
-    });
-    if(!owner)return reply({assignments});
-    const requests=root.requests.filter(q=>q.relay).map(q=>({
-      contact:q.contact,url:url(q.relay),at:q.until-lifetime
+      return {role,name,from,phone,email,...await sharing(row),
+        active:!!(p?.device||Object.keys(p?.devices||{}).length||book.seats[role]?.devices.length||role==='luna'&&book.tablet),
+        requests:drafts.get(role)||[]};
     }));
+    if(!owner)return reply({assignments});
+    const requests=drafts.get('jason')||[];
     if(requests.length)assignments.push({role:'jason',name:'Jason',active:true,requests});
     const devices=family.ownerDevices(book).map(k=>({
       ...(k===family.owner?{id:'organizer',method:'organizer',at:0}:root.devices[k]),current:k===member
@@ -245,9 +303,11 @@ export async function identity(family,book,data,member){
   const known=records[role];
   if(op==='identity-revoke'){
     if(!known||!canEdit(known))return forbidden();
+    invalidate(role);
     // Leave unrelated players intact. A replacement must never inherit
     // sponsorship of people invited by the previous account.
     for(const child of entries())if(child.issuer===known.account){
+      invalidate(child.role);
       if(!players[child.role])delete records[child.role];
       else {child.issuer='jason';child.from='Jason';child.requests=[];}
     }
@@ -284,22 +344,44 @@ export async function identity(family,book,data,member){
        new Set([...Object.keys(players),...Object.keys(records)].filter(k=>k.startsWith('p'))).size>=24)
       return error('Remove an unused player before inviting another.',409);
   }
+  const castId=data.profile?.castId;
+  if(castId!==undefined){
+    if(fixed.includes(role)||!castSlug(castId))return error('Choose a public character.');
+    const current=row?.profile?.castId||players[role]?.profile?.castId;
+    if(current&&current!==castId||entries().some(r=>r.role!==role&&r.profile?.castId===castId))
+      return conflict();
+  }
   const contacts=[phone,email].filter(Boolean);
   for(const d of contacts){
-    if(await reserved(family,d))return conflict();
-    for(const other of [...entries(),...Object.values(book.seats)]){
-      if(other===row||other===book.seats[role])continue;
-      if([other.email,other.phone].some(v=>contactAddress(v)?.canonical===d.canonical))return conflict();
-    }
+    const field=d.channel==='sms'?'phone':'email',rootContact=await reserved(family,d);
+    const existing=[...entries(),...Object.values(book.seats)].filter(other=>other!==row&&other!==book.seats[role])
+      .map(other=>contactAddress(other[field])).filter(a=>a?.canonical===d.canonical);
+    if(!rootContact&&!existing.length)continue;
+    if(rootContact&&!sameAddress(contactAddress(rootContact),d)||existing.some(a=>!sameAddress(a,d)))return conflict();
+    if(sameAddress(contactAddress(row?.[field]),d))continue;
+    // A member may share only the channel this installation verified, never
+    // borrow someone else's address or grant organizer access to a child.
+    const own=as&&sameAddress(contactAddress(records[as]?.[field]),d)&&
+      (players[as]?.devices?.[member]===field||book.seats[as]?.devices?.includes(member));
+    if(data.shareContact!==true||!owner&&(rootContact||!own))return conflict();
   }
   const from=as?(players[as]?.profile?.name||nameOf(as)):(await db.get('trust:profile:'+issuer))?.name||'Inviter';
   const card=row||{role,ref,profile:profile||players[role]?.profile,issuer,from,at:now,
     account:players[role]?.account||random(),requests:[]};
+  if(castId){
+    if(!card.profile)return error('Choose a character with a portrait.');
+    card.profile.castId=castId;
+    if(players[role]?.profile)players[role].profile.castId=castId;
+  }
   card.name=card.profile?.name||nameOf(role);
   for(const field of ['phone','email']){
     const value=(field==='phone'?phone:email)?.contact;
     if(card[field]===value)continue;
-    card.requests=card.requests.filter(q=>q.field!==field);
+    if(sameAddress(contactAddress(card[field]),contactAddress(value))){
+      card[field]=value;
+      continue;
+    }
+    invalidate(role,field,contactAddress(value));
     const devices=players[role]?.devices||{};
     for(const [id,method] of Object.entries(devices))if(method===field){
       await family.foos.unregister(id);
@@ -310,5 +392,5 @@ export async function identity(family,book,data,member){
   }
   records[role]=card;
   if(!family.gameDevices(book,role).length)family.foos.retire(role);
-  return save({role,name:card.name,group:'home',host:as});
+  return save({role,name:card.name,group:'home',host:as,...await sharing(card)});
 }

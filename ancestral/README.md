@@ -14,6 +14,25 @@ a backup alone cannot grant access. To change a reserved destination, set
 and disconnect older organizer devices when rotating those contacts.
 Keep personal addresses and credentials out of source and app builds.
 
+## Sharing an address
+
+An organizer can save the same phone or email for multiple characters.
+A player can share the address verified on their own device with a new
+character they invite. The app sends `shareContact: true` on these saves.
+Older clients still get a conflict for accidental duplicate assignments.
+
+A shared sign-in starts in the usual way. After **Confirm sign-in**, the
+link holder chooses the character for the requesting installation. Choosing
+Luna grants only Luna’s play access. The request itself never lists the
+choices. Each link is bound to its original assignments and expires if one of
+those grants changes or disappears. Existing single-character links still
+finish in one tap. Only an organizer can relay a shared verification draft.
+When Luna is a choice, the draft appears once on her card.
+
+Public game characters can carry their stable cast slug in `profile.castId`.
+The slug helps contacts on other devices match a player to the cast. It has
+no effect on permission checks. Keep local phonebook identifiers private.
+
 ## Delivery
 
 Configure the following Worker secrets for automatic delivery.

@@ -47,7 +47,8 @@ test('Android and Fire tablets get a single direct APK download and browser fall
   assert.equal(await r.text(),'');
 });
 function runPage(html,pathname,hash,replies=[]) {
-  const fields={heading:{},message:{},confirm:{hidden:true}};
+  const fields={heading:{},message:{},confirm:{hidden:true},
+    choices:{hidden:true,children:[],replaceChildren(){this.children=[];},append(element){this.children.push(element);}}};
   const location={pathname,hash};
   const history={replaceState(state,title,path){
     assert.equal(state,null);
@@ -56,6 +57,7 @@ function runPage(html,pathname,hash,replies=[]) {
   }};
   const document={
     getElementById:id=>fields[id],
+    createElement:tag=>{assert.equal(tag,'button');return {};},
     addEventListener(event,handler){
       assert.equal(event,'DOMContentLoaded');
       assert.equal(location.hash,'','strip the fragment before rendering');
@@ -155,4 +157,32 @@ test('preserve existing App Links and publish the current Ancestral signer',asyn
   assert.equal(game.target.package_name,'org.rootenterprise.ancestral');
   assert.equal(game.target.sha256_cert_fingerprints[0].toLowerCase().replaceAll(':',''),
       'e48dd44809dbb89185f923e283a41052b1b0f845094620c1c003a215538ba511');
+});
+
+test('Only the link holder can select a shared character, and a second tap cannot submit twice',async()=>{
+  const html=await (await get(verify,'iPhone')).text();
+  const options=[{name:'Luna',id:'a'.repeat(32),kind:'family'},{name:'Jason',id:'b'.repeat(32),kind:'organizer'}];
+  const {confirm,choices,heading,calls}=runPage(html,verify,'#'+proof,[
+    Response.json({choices:options}),null,Response.json({confirmed:true})
+  ]);
+  assert.equal(choices.hidden,true);
+  await confirm.onclick();
+  assert.equal(confirm.hidden,true);
+  assert.equal(choices.hidden,false);
+  assert.match(heading.textContent,/Who’s playing/);
+  const [first,second]=choices.children;
+  assert.equal(first.textContent,'Luna');
+  assert.equal(second.textContent,'Jason · Organizer');
+  assert.equal(calls.length,1);
+  await first.onclick();
+  assert.equal(first.disabled,false);
+  assert.equal(second.disabled,false);
+  await Promise.all([first.onclick(),second.onclick()]);
+  assert.equal(calls.length,3);
+  assert.deepEqual(JSON.parse(calls.at(-1).body),{id:'0'.repeat(32),family:true,op:'identity-confirm',key:proof,choice:options[0].id});
+  assert.match(heading.textContent,/Sign-in confirmed/);
+  assert.equal(choices.hidden,true);
+  assert.equal(choices.children.length,0);
+  await second.onclick();
+  assert.equal(calls.length,3);
 });
