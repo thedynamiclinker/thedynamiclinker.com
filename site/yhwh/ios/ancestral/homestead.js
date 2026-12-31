@@ -20570,6 +20570,8 @@ window.FarmPage=(()=>{
     const root=modal.querySelector('.little-life');
     if(root.querySelector(':scope > p,:scope > .life-speaker')&&!root.querySelector(':scope > :not(p,.life-note,.life-speaker,.life-actions)'))root.classList.add('farm-dialogue');
     actions(list,root.querySelector('.life-actions'));
+    if(['flights','directions','globe','overworld','videos'].includes(kind)&&window.FarmTowns?.key==='pyongyang')
+      window.FarmPyongyangText?.travel(root,kind==='globe'||kind==='overworld');
     // Branches can hide a scene’s own goodbye. Keep a thumb exit below
     // the choices without making it a story action or a numbered reply.
     if(root.classList.contains('farm-dialogue')&&(root.querySelector('.way-choice')||!root.querySelector('[data-dismiss]')))
@@ -190173,7 +190175,14 @@ window.FarmGame=(()=>{
     const head=element('div','farm-head'),brand=element('div','farm-brand'),mark=element('img','farm-mark');
     mark.src=FarmIcons.current();mark.alt='';
     const names=element('div','farm-names'),title=element('strong','','Ancestral'),place=element('span','farm-place');place.id='farm-place';
-    names.append(title,place);brand.append(mark,names);
+    const translate=button('farm-translate','Translate with AI','pyongyang-translate');
+    translate.hidden=true;translate.textContent='Translate with AI';
+    translate.onclick=()=>{
+      if(!available()||!map?.pyongyangStep)return;
+      clearInput();
+      FarmPyongyangText.signs(map,area,ui.context.hidden?'':ui.context.textContent);
+    };
+    names.append(title,translate,place);brand.append(mark,names);
     const settings=button('farm-settings','Settings','farm-settings');settings.append(element('span','farm-gear'),element('span','','Settings'));
     settings.addEventListener('click',()=>FarmKit.open());const watch=button('farm-clock','Farm clock','farm-clock-btn');
     const clockFace=element('span'),clockNote=element('small');
@@ -190272,7 +190281,7 @@ window.FarmGame=(()=>{
       if(!available()||!e.deltaY||e.ctrlKey||e.metaKey||e.altKey||desktop())return;
       e.preventDefault();cycleTool(Math.sign(e.deltaY));
     },{passive:false});
-    ui={root,head,stage,era,watch,clockFace,clockNote,present,choices,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,prompt,labels,lens,lookAround,level,marker,selfReturn,selfHead,selfProfile:null,nameTags:new Map()};
+    ui={root,head,stage,era,watch,clockFace,clockNote,present,choices,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,translate,context,prompt,labels,lens,lookAround,level,marker,selfReturn,selfHead,selfProfile:null,nameTags:new Map()};
     window.FarmDesktop?.mount(root);
     resizeWatch=new ResizeObserver(()=>{if(playing){resize();paint();}});resizeWatch.observe(stage);
   }
@@ -191889,6 +191898,8 @@ window.FarmGame=(()=>{
   function updateHud(){
     if(!ui||!model)return;
     const transformed=!cartridge&&window.FarmSixChurch?.form();
+    const showSigns=!!map?.pyongyangStep&&!cartridge;
+    if(ui.translate.hidden===showSigns)ui.translate.hidden=!showSigns;
     ui.lookAround.hidden=!!cartridge||!['parents','parents-loft','parents-up'].includes(area);
     ui.selfReturn.hidden=!transformed;
     if(transformed&&ui.selfProfile!==model.profile){
@@ -194175,7 +194186,7 @@ window.FarmOverworld=(()=>{
     area('roads','pyongyang','평양','citygate','조선 · 평양','town',[
       make('pyongyang-square','김일성광장','citygate','김일성광장','Kim Il Sung Square Ryugyong Hotel pyramid 평양 류경호텔'),
       make('pyongyang-mansu','만수대','terrace','만수대대기념비','Mansudae Grand Monument bronze statues Kim Il Sung Kim Jong Il'),
-      koreaDay>=19760101&&make('pyongyang-palace','금수산','citygate',koreaDay>=20120216?'금수산태양궁전':'금수산','Kumsusan Palace of the Sun'),
+      koreaDay>=19760101&&make('pyongyang-palace','금수산','citygate',FarmPyongyang.palaceName(koreaDay),'Kumsusan Palace of the Sun mausoleum tombs Kim Il Sung Kim Jong Il memorial halls train'),
       make('pyongyang-river','대동강','port','대동강 · 주체사상탑','Taedong River Tower of the Juche Idea'),
       make('pyongyang-hotel','양각도','flat','양각도국제호텔','Yanggakdo International Hotel'),
       make('pyongyang-yalu','압록강','boat','압록강 · 장춘 방면','Yalu Amnok River Changchun China'),
@@ -215979,7 +215990,141 @@ window.FarmPyongyangLandmarks=(()=>{
     f([[67,77],[77,79],[82,84],[81,90],[76,93],[79,87],[76,83]],rust);
     stairs(a,0,148,118);d.restore();
   }
-  return {hotel,mansu,juche,square};
+  function arch(a,x,y){
+    const {d,r,f,e,line,box,text}=a;
+    start(a,x,y,160,132);
+    // Leave the opening transparent so the road and sky continue through it.
+    const dusk='#72616a',ivory='#f4e1c4';
+    for(let v=48;v<132;v++){
+      const gap=radius=>Math.round(Math.sqrt(Math.max(0,radius**2-Math.min(0,v-88)**2)));
+      for(const s of [-1,1]){
+        const span=(u,w,c)=>r(s===1?80+u:80-w,v,w-u,1,c);
+        span(gap(16),53,ink);span(gap(17),25,blue);span(gap(19),25,dusk);
+        span(gap(22),53,v%6?shade:dusk);span(gap(23),34,ivory);
+        span(gap(29),35,v%6?stone:shade);
+      }
+    }
+    // Two rows of 35 carved azaleas.
+    for(const radius of [25,28])for(let i=0;i<35;i++){
+      const theta=(i+.5)*Math.PI/35,u=80+Math.cos(theta)*radius,v=88-Math.sin(theta)*radius;
+      r(u-1,v,3,1,shade);r(u,v-1,1,3,shade);r(u,v,1,1,lit);
+    }
+    for(const side of [-1,1]){
+      const u=80+side*42;
+      box(u-13,49,26,80,ivory,dusk,lit);
+      r(u-12,51,3,76,lit);r(u+9,51,3,76,shade);
+      for(let v=57;v<128;v+=7)r(u-12,v,24,1,'#ab878544');
+      text(u,69,side===1?'1945':'1925',rust);
+      // Cast reliefs beneath each date.
+      e(u,96,8,7,shade);e(u,97,8,7,ivory);
+      for(let i=0;i<6;i++){
+        const b=u+(i-3)*3+1,t=98+Math.abs(i-2)*2;
+        line(b,t+4,b+side*3,t-4,deep,2);
+        r(b-1,t-2,3,3,deep);r(b-1,t-2,2,1,glint);
+        r(b-1,t+1,4,20-i%3,deep);r(b-1,t+2,2,13,copper);r(b-1,t+3,1,4,glint);
+      }
+      box(u-10,119,21,4,shade,ink,lit);
+      box(u-16,124,32,8,stone,dusk,lit);r(u-16,129,32,2,shade);
+    }
+    box(25,29,110,27,stone,ink,lit);
+    box(52,36,56,18,dusk,blue,shade);
+    for(let u=56;u<106;u+=3)r(u,41,1,10,shade);
+    for(const u of [38,122]){
+      box(u-13,32,26,25,stone,dusk,ivory);box(u-7,39,14,16,ink,shade);
+      for(let j=-6;j<=6;j+=4)r(u+j,40,1,14,dusk);
+      box(u-18,52,36,6,stone,ink,lit);r(u-16,58,32,2,dusk);
+    }
+    // Projecting eaves and the deep shadow of the stone brackets.
+    f([[8,19],[152,19],[135,37],[25,37]],dusk);
+    for(let i=0;i<32;i++){
+      const u=17+i*4;
+      line(u,21,80+(u-80)*.83,35,ink,2);line(u,21,80+(u-80)*.83,32,shade);
+    }
+    for(const [left,v,h] of [[36,0,7],[26,6,9],[7,14,9]]){
+      const w=160-2*left;
+      box(left,v,w,h,stone,dusk,lit);r(left+1,v+h-3,w-2,2,shade);
+      for(let i=left+9;i<160-left;i+=10)r(i,v+2,1,h-5,'#aa918255');
+    }
+    d.restore();
+  }
+
+  // The view to the west from the Juche Tower. The two museums frame
+  // the long axis from the river to the green roofs of the Study House.
+  function deck(a,day){
+    const {r,f,e,box,line}=a,noise=FarmArt.noise;
+    a.fade(0,48,['#649dcc','#80bed9','#add5da','#fed591','#f5bb8d']);
+    e(41,16,9,9,'#fff2be');
+    for(const u of [3,48,131,185]){
+      const v=5+u%13;
+      e(u,v,16,1,'#fff6d787');r(u-23,v+2,54,1,'#fff6d787');
+    }
+    for(let u=0;u<218;u++){
+      const y=Math.round(21+Math.sin(u/17)*4+Math.sin(u/7)*2+Math.cos(u/3));
+      r(u,y,1,34,'#8aa1ad');r(u,27+Math.cos(u/10)*4,1,37,'#638497');
+    }
+    for(let row=0;row<3;row++)for(let u=-3;u<218;){
+      const n=noise(u,row),w=5+n%6,v=34+10*row-n%11;
+      r(u,v,w,22,['#b5b8b6','#dbbcaa','#e2cfa9'][n%3]);r(u+w-3,v,3,22,'#657d8d');
+      r(u,v,w,1,lit);
+      for(let j=v+2;j<v+21;j+=3)r(u+1,j,w-4,1,'#84929a');
+      u+=w+1;
+    }
+    if(day>=19870828){
+      f([[158,46],[170,8],[173,8],[185,46]],blue);
+      f([[158,46],[170,8],[172,8],[172,46]],day>=20110714?'#8bc0cc':shade);
+      for(let i=0;i<4;i++)r(168-i,10+2*i,7+2*i,1,blue);
+      r(171,5,1,4,blue);
+    }
+    r(0,60,218,38,'#558270');
+    f([[83,58],[135,58],[175,96],[43,96]],'#ddbaa2');
+    for(let u=88;u<=130;u+=7)line(u,62,109+(u-109)*2,96,'#c89c89');
+    for(const y of [65,69,74,80,87])r(142-y,y,54+2*(y-60),1,'#f8cfad');
+    for(const [u,v,w] of [[83,41,16],[135,41,16],[109,30,22],[109,43,26]]){
+      box(u-w+4,v+6,2*w-8,12,blue,ink,lit);
+      for(let i=u-w+5;i<u+w-4;i+=4)r(i,v+7,2,10,lit);
+      f([[u-w,v+3],[u-w+7,v+4],[u-w+10,v],[u+w-10,v],[u+w-7,v+4],[u+w,v+3],[u+w-3,v+8],[u-w+3,v+8]],pine);
+      for(let j=11-w;j<w-9;j+=3)line(u+j,v+1,u+j+Math.sign(j)*2,v+6,'#457776');
+      line(u-w+10,v,u+w-10,v,gold);r(u-w+4,v+6,2*w-8,1,'#569888');
+    }
+    for(let i=0;i<3;i++)r(88-i*2,61+i*2,42+i*4,1,lit);
+    for(const s of [-1,1]){
+      const x=109+s*73;
+      f([[x-27,59],[x+27,59],[x+24-s*16,47],[x-24-s*16,47]],'#718286');
+      for(let j=-23;j<27;j+=4)line(x+j,58,x+j-s*14,48,'#829291');
+      box(x-27,59,54,23,stone,shade,lit);
+      for(let u=x-24;u<x+25;u+=5){r(u,63,3,16,blue);r(u-1,63,1,16,lit);}
+      r(x-26,69,52,1,stone);r(x-26,80,52,2,lit);
+      for(let j=0;j<10;j++){
+        const u=x-30+j*7,v=84+noise(j,s)%4;
+        e(u,v,6,4,pine);e(u-1,v-2,4,3,'#809a53');
+      }
+      const u=109+s*37;
+      r(u,72,1,17,ink);r(u,72,9,5,red);r(u,73,7,1,'#ff6955');
+    }
+    r(0,90,218,7,blue);r(0,90,218,1,lit);r(0,95,218,1,stone);
+    r(151,87,13,6,ink);r(151,87,13,4,lit);r(152,88,11,2,blue);r(151,91,13,1,red);
+    a.fade(97,164,['#537d91','#4b96ac','#429ab4','#3787a8','#297694']);
+    for(let i=0;i<220;i++){
+      const v=98+noise(i,4)%58,u=noise(i,8)%218;
+      r(u,v,2+i%9,1,Math.abs(u-39)<(v-70)/4?'#ffdf9daa':i%3?'#c4e6e76b':'#245e8699');
+    }
+    // A river ferry passing a small sailboat.
+    line(51,125,28,129,'#e1faf6');line(50,125,35,123,'#b5e5ea');
+    e(64,126,17,1,blue);f([[50,122],[80,122],[76,126],[51,126]],ink);
+    r(53,118,21,4,lit);r(52,122,26,1,red);
+    for(let x=54;x<73;x+=3)r(x,119,2,2,blue);
+    r(59,115,9,3,lit);r(61,113,3,2,red);r(65,116,2,1,blue);
+    line(149,111,170,114,'#c4e6e7');r(132,111,18,1,blue);
+    f([[131,108],[148,108],[146,111],[135,111]],ink);
+    r(140,96,1,12,blue);f([[139,96],[139,107],[132,107]],lit);f([[142,99],[147,107],[142,107]],gold);
+    for(let x=12;x<218;x+=48){
+      box(x,142,8,28,blue,ink,lit);r(x+1,149,2,15,shade);
+      e(x+4,139,5,5,ink);e(x+4,139,4,4,copper);r(x+2,136,3,2,gold);
+    }
+    r(0,143,218,7,ink);r(0,144,218,3,copper);r(0,144,218,1,gold);
+    r(0,158,218,3,ink);r(0,158,218,1,shade);
+  }
+  return {hotel,mansu,juche,square,arch,deck};
 })();
 
 ;
@@ -216063,7 +216208,7 @@ window.FarmPyongyangArt=(()=>{
     for(const [i,ch] of ['평','양'].entries())letters(a,x,y-47+i*14,ch,12,milk,11);
     a.e(x,y-60,2,2,gold);
   }
-  function palace(a,x,y){
+  function palace(a,x,y,day){
     const {r,box,f}=a;
     for(const dir of [-1,1]){
       const l=x+(dir===1?54:-146);
@@ -216084,7 +216229,7 @@ window.FarmPyongyangArt=(()=>{
       r(x-9-i,y-10+i*3,18+i*2,3,red);
     }
     box(x-61,y-74,122,20,'#f2d3b4','#8b6357',milk);
-    letters(a,x,y-64,'금수산태양궁전',106,red,13);
+    letters(a,x,y-64,FarmPyongyang.palaceName(day),106,red,13);
     r(x,y-109,2,24,slate);r(x+2,y-109,25,15,blue);r(x+2,y-106,25,9,milk);r(x+2,y-105,25,7,red);a.e(x+9,y-102,3,3,milk);a.e(x+9,y-102,1,1,red);
   }
   function water(a,y,end,t){
@@ -216580,7 +216725,335 @@ window.FarmPyongyangRooms=(()=>{
       box(x+6,115,14,9,jade,ink,mint);r(x+10,113,6,2,blue);
     }
   }
-  return {home,hotel};
+  // Kumsusan. A continuous marble floor and cornice tie the three rooms
+  // together. The central runner stops short of the exhibits.
+  function marble(a,gallery,lower=false){
+    const {r,e,box,f,line}=a;
+    const wall=gallery?'#d3986b':lower?'#551c39':'#8b253e';
+    const trim=gallery?'#9d5744':lower?'#301934':'#581832';
+    r(0,0,360,252,ink);
+    for(let x=0;x<360;x+=24){
+      box(x,10,24,94,wall,trim,ochre);
+      box(x+3,16,18,77,wall,trim);
+      r(x+4,17,1,74,'#ffca8b50');diamond(a,x+12,25,4,trim);
+      diamond(a,x+12,25,2,gold);
+    }
+    for(const y of [4,96]){
+      box(0,y,360,10,trim,ink,gold);r(0,y+4,360,2,ochre);
+      for(let x=2;x<360;x+=6)r(x,y+4,3,3,gold);
+    }
+    const stone=gallery?'#b38678':lower?'#43203d':'#66253c';
+    r(0,106,360,143,stone);
+    for(let y=106,h=8;y<249;y+=h,h+=2){
+      r(0,y,360,1,shadow);r(0,y+1,360,1,'#ffcfb228');
+    }
+    for(let x=-12;x<380;x+=24){
+      line(x,106,2*x-180,248,shadow);line(x+1,106,2*x-179,248,'#ffcfb228');
+    }
+    for(const x of [11,133,227,349]){
+      e(x,112,18,4,shadow);
+      box(x-9,13,19,95,trim,ink,gold);
+      for(const [dx,w,c] of [[-8,13,wall],[-5,5,ochre],[-3,2,gold],[5,1,ochre]])r(x+dx,19,w,82,c);
+      for(const y of [12,97,104]){
+        box(x-11,y,23,7,ochre,ink,light);r(x-10,y+2,21,2,gold);
+      }
+      r(x-7,111,15,26,'#ffad7622');r(x-2,111,3,34,'#ffad7622');
+    }
+    r(0,106,360,8,shadow);
+    if(!gallery){
+      for(const [w,c] of [[56,ink],[54,gold],[52,wine],[47,ochre],[46,lower?'#83213e':'#a0263a']])
+        f([[180-w,113],[180+w,113],[192+w,249],[168-w,249]],c);
+      for(let y=149;y<247;y+=10)for(const i of [-1,1])
+        diamond(a,180+i*(49+Math.round((y-113)/11)),y,2,light);
+    }
+    for(const x of [0,354])r(x,5,6,244,shadow);
+    r(0,246,360,1,gold);
+  }
+  function medals(a,x){
+    const {r,box,e,f}=a;
+    e(x,125,52,6,shadow);
+    box(x-48,39,96,87,wood,ink,gold);box(x-45,42,90,68,plum,ochre,light);
+    for(const y of [47,77]){
+      r(x-43,y-2,86,28,wine);r(x-43,y+26,86,2,gold);
+      for(let i=-2;i<=2;i++){
+        const u=x+16*i;
+        const ribbon=[red,jade,coral,blue,red][i+2];
+        f([[u-5,y],[u+6,y],[u+4,y+8],[u,y+12],[u-4,y+8]],ribbon);
+        for(const j of [-3,3])r(u+j,y,1,7,light);
+        r(u-5,y,11,1,gold);e(u,y+15,6,6,plum);
+        if(i%2)star(a,u,y+15,7,gold);
+        else{e(u,y+15,5,5,gold);e(u,y+15,4,4,ochre);}
+        diamond(a,u,y+15,3,light);r(u-2,y+12,2,1,cream);r(u-3,y+22,7,2,cream);
+      }
+    }
+    for(const i of [-42,-33,16])f([[x+i,107],[x+i+24,44],[x+i+30,44],[x+i+6,107]],'#dcffff25');
+    box(x-49,109,98,5,walnut,ink,light);box(x-18,115,36,8,gold,ink,light);
+    r(x-11,118,22,1,ochre);r(x-7,120,14,1,ochre);
+  }
+  function carriage({box,r,e,f}){
+    e(284,124,56,6,shadow);
+    box(228,121,113,5,wood,ink,gold);
+    for(const x of [241,254,311,324]){
+      e(x,115,7,7,ink);e(x,115,5,5,blue);e(x,115,2,2,ochre);
+    }
+    box(231,57,104,55,'#1d544c',ink,mint);
+    f([[228,62],[232,53],[240,50],[325,50],[334,53],[339,62]],ink);
+    f([[230,60],[234,54],[241,52],[324,52],[332,54],[336,60]],blue);
+    r(236,54,94,2,mint);r(244,49,16,2,ink);r(305,49,16,2,ink);
+    for(let x=235;x<313;x+=16){
+      box(x,68,14,18,light,ink,mint);r(x+2,70,10,8,ochre);
+      r(x+5,70,5,14,cream);r(x+6,69,1,16,gold);
+    }
+    for(const y of [64,90,93])r(232,y,102,y===90?2:1,gold);
+    for(let x=234;x<334;x+=5)r(x,106,1,1,mint);
+    box(316,67,16,42,'#307269',ink,mint);box(319,69,10,15,light,ink,cream);
+    r(318,89,4,1,gold);r(315,111,19,2,ink);
+    // A desk in front of the carriage, with the laptop still open.
+    box(256,116,54,15,wood,ink,ochre);box(253,112,60,8,walnut,ink,light);
+    box(268,92,30,19,'#85cdd3',ink,cream);box(270,94,26,16,'#437397',blue);
+    f([[271,108],[281,95],[287,95],[277,108]],'#80bfc9');
+    r(271,95,24,1,cream);r(290,98,4,3,light);r(290,103,4,3,light);
+    f([[268,111],[298,111],[301,117],[265,117]],ink);
+    r(267,112,32,4,'#c0cbd3');r(271,112,24,2,blue);r(281,115,5,1,blue);
+  }
+  function gallery(a,day){
+    const {box,r,e,f,line}=a;
+    marble(a,true);medals(a,72);
+    if(day>=20121217)carriage(a);else medals(a,288);
+    // Receding belt, striped handrails, and opposing dust-removal nozzles.
+    box(144,25,72,86,blue,ink,gold);box(149,30,62,78,ink,mint);
+    for(let i=0;i<4;i++)box(153+5*i,36+7*i,54-10*i,70-8*i,blue,ink,mint);
+    for(const [half,c] of [[42,ink],[40,mint],[36,blue],[32,ink]])
+      f([[166,85],[194,85],[180+half,177],[180-half,177]],c);
+    for(let y=87;y<177;y+=y<120?3:5){
+      const half=13+Math.round((y-85)/5);
+      r(180-half,y,half*2,1,blue);r(181-half,y+1,half*2-2,1,'#648396');
+    }
+    for(const side of [-1,1]){
+      const x=180+side*31;
+      line(180+side*16,83,180+side*40,172,ink,3);
+      line(180+side*16,83,180+side*40,172,light);
+      box(x-5,56,11,78,blue,ink,cream);r(x-4,58,3,74,mint);
+      for(let y=69;y<=122;y+=16){
+        e(x,y,4,4,ink);e(x,y,2,2,mint);
+        for(const j of [-1,1])line(x-4*side,y+j,x-side*(15+y%7),y+j*5,'#bfffffad');
+      }
+    }
+    box(143,51,74,11,blue,ink,mint);r(150,54,60,4,cream);r(164,55,32,2,'#d4ffff');
+    for(const y of [133,149,165])for(const i of [-1,1])line(180,y,180+i*7,y+4,light,2);
+    box(138,176,85,5,blue,ink,gold);
+  }
+  function star({f},x,y,size,c){
+    f(Array.from({length:10},(_,i)=>{
+      const angle=Math.PI*i/5,r=i%2?size*.45:size;
+      return [x+Math.round(Math.sin(angle)*r),y-Math.round(Math.cos(angle)*r)];
+    }),c);
+  }
+  function spray({r,e,line},x,y,lower){
+    for(let i=-5;i<=5;i++){
+      const u=x+i*4,v=y-15+Math.abs(i)*2-(i%2===0?7:0);
+      line(x,y,u,v,'#153f43',3);line(x,y,u,v,'#388069');
+    }
+    e(x,y-6,14,8,'#173c3d');
+    for(let i=-3;i<=3;i++)for(let j=0;j<2;j++){
+      const u=x+i*5+j*2,v=y-18+Math.abs(i)*3+j*7;
+      const pale=lower?i%3===0:i%3!==0;
+      e(u,v,4,3,pale?ochre:wine);e(u,v-1,3,3,pale?cream:'#ff494e');
+      r(u-2,v-3,2,1,cream);r(u,v-1,2,2,gold);
+    }
+  }
+  function hall(a,lower){
+    const {r,e,f,box}=a;
+    marble(a,false,lower);
+    for(const x of [48,96,264,312]){
+      box(x-8,13,17,93,lower?plum:wine,ink,ochre);
+      r(x-5,16,3,86,lower?wine:red);r(x-5,17,1,84,coral);
+      for(const y of [13,94])box(x-11,y,23,7,ochre,ink,light);
+    }
+    if(lower){
+      a.d.save();a.d.translate(30,9);mountains(a);a.d.restore();
+    }else{
+      for(const [size,c] of [[26,plum],[24,gold],[22,wine],[19,red]])e(180,43,size,size,c);
+      star(a,180,43,18,light);star(a,180,43,13,ochre);
+    }
+    for(const x of [72,288]){
+      f([[x-5,12],[x+5,12],[239,112],[121,112]],'#ffd09824');
+      f([[x-3,12],[x+3,12],[212,108],[148,108]],'#fff4c21c');
+      box(x-8,5,17,10,ink,plum,gold);e(x,15,7,2,cream);
+      e(x,15,12,6,'#ffd49740');e(x,124,20,5,shadow);
+      box(x-8,103,17,20,ochre,ink,gold);box(x-11,120,23,5,walnut,ink,gold);
+      box(x-11,101,23,5,gold,ink,light);spray(a,x,101,lower);
+    }
+    e(180,135,100,11,shadow);
+    for(let i=0;i<3;i++){
+      const x=89+6*i,y=134-7*i;
+      box(x,y,360-2*x,8,lower?plum:wood,ink,light);r(x+2,y+2,356-2*x,2,ochre);
+    }
+    box(109,110,142,13,wine,ink,gold);
+    for(let x=114;x<250;x+=11)diamond(a,x,116,3,gold);
+    // A polished glass lid and fully draped red cloth, with a gold fringe.
+    f([[113,112],[113,82],[124,72],[236,72],[247,82],[247,112]],'#aac0cb66');
+    f([[113,82],[124,72],[236,72],[247,82]],'#efd9ce66');
+    f([[119,108],[126,90],[136,86],[220,86],[232,91],[241,108]],wine);
+    f([[121,105],[127,91],[136,87],[220,87],[231,92],[239,105]],'#da2a3b');
+    r(136,87,84,2,'#ff7762');r(128,92,104,1,coral);
+    for(let x=133;x<=226;x+=12){
+      f([[x,93],[x+3,105],[x-4,105]],red);r(x,103,6,2,gold);r(x-5,104,5,2,light);
+    }
+    for(const x of [122,133,191,215])f([[x,108],[x+15,82],[x+21,82],[x+6,108]],'#fff7dd40');
+    for(const x of [113,245])r(x,81,2,30,cream);
+    r(124,72,112,2,cream);r(113,81,134,2,light);r(113,109,134,2,gold);
+    for(const i of [-1,1])a.line(180+56*i,72,180+66*i,81,cream);
+    for(const x of [109,251])spray(a,x,132,lower);
+  }
+  return {home,hotel,gallery,hall};
+})();
+
+;
+/* farm-pyongyang-text.js */
+/* Authored translations. A page owns its switch, including when Back restores
+   it. Never reopen a scene, replay a choice, or send a player's text anywhere. */
+'use strict';
+window.FarmPyongyangText=(()=>{
+  const words={
+    '평양':'Pyongyang','조선':'North Korea','평양 거리':'Pyongyang streets','평양 시내로':'Into Pyongyang',
+    '평양국제비행장':'Pyongyang International Airport','비행장 가는 길':'Airport road','비행장으로':'To the airport',
+    '비행장':'Airport','매표소':'Tickets','수속':'Check-in','표 사기':'Buy a ticket','제1탑승구':'Gate 1',
+    '탑승구':'Gate','탑승하기':'Board','출구':'Exit','시내로':'Into town','시내':'Town',
+    '김일성광장행 뻐스':'Bus to Kim Il-sung Square','뻐스 타기':'Take the bus',
+    '모란봉 거리':'Moranbong Street','개선문':'Arch of Triumph','모란봉':'Moran Hill',
+    '더 둘러보기':'Stay here','동영상 보관하고 보기':'Save and watch video',
+    '같은 자리에서 찍은 낮과 밤의 풍경입니다.':'The same spot by day and by night.',
+    '개선문 두 기둥에 1925와 1945라는 수자가 새겨져 있습니다. 그 사이로 무궤도전차가 지나갑니다.':'The pillars of the arch read 1925 and 1945. A trolleybus passes between them.',
+    '모란봉 기슭에 가로수가 줄지어 서 있습니다.':'Trees line the road at the foot of Moran Hill.',
+    '개선문 아치 너머로 전차의 마지막 불빛이 사라집니다.':'The last light of a trolleybus slips out of sight beyond the arch.',
+    '모란봉 아래에 가로등이 하나둘 켜집니다.':'One by one the streetlights come on below Moran Hill.',
+    '김일성광장과 만수대':'Kim Il-sung Square and Mansudae','류경호텔':'Ryugyong Hotel',
+    '김일성광장':'Kim Il-sung Square','김일성':'Kim Il-sung','김정일':'Kim Jong-il',
+    '만수대대기념비':'Mansudae Grand Monument','만수대':'Mansudae','꽃다발 놓기':'Lay flowers',
+    '금수산태양궁전':'Kumsusan Palace of the Sun','금수산기념궁전':'Kumsusan Memorial Palace',
+    '금수산':'Kumsusan','궁전 뜰':'Palace grounds','전시관':'Exhibition gallery','참관하기':'Tour the palace',
+    '김일성 영생홀':'Kim Il-sung’s memorial hall','김정일 영생홀':'Kim Jong-il’s memorial hall',
+    '웃층':'Upper floor','아래층':'Lower floor','유리관':'Glass coffin','경의 표시':'Pay respects',
+    '발치에서 인사하기':'Bow at the feet','왼쪽에서 인사하기':'Bow on the left','오른쪽에서 인사하기':'Bow on the right',
+    '훈장':'Medals','이동보도':'Moving walkway','전용렬차':'Private train','콤퓨터':'Computer',
+    '화면 들여다보기':'Look at the screen','절전 상태로 바꾸기':'Put it to sleep','전망대':'Observation deck',
+    '승강기 타기':'Take the elevator','대동강 분수':'Taedong fountains','대동강':'Taedong River',
+    '동평양':'East Pyongyang','주체사상탑':'Juche Tower','주체':'Juche',
+    '판문점':'Panmunjom','비무장지대':'DMZ','군사분계선':'Military demarcation line','통행금지':'No crossing',
+    '신의주':'Sinuiju','압록강 철교':'Yalu railway bridge','압록강':'Yalu River','중국':'China',
+    '장춘 방면':'Toward Changchun','장춘':'Changchun','북':'North','압록강을 건너 장춘으로':'Cross the Yalu to Changchun',
+    '관저':'Residence','서재':'Study','김정은':'Kim Jong-un','책장':'Bookcase',
+    '보라색 손콤퓨터':'Purple tablet','방탄소년단의 집 열기':'Open BTS House','피아노':'Piano','축음기':'Record player',
+    '양각도국제호텔':'Yanggakdo International Hotel','양각도호텔':'Yanggakdo Hotel','양각도':'Yanggak Island',
+    '창밖 풍경':'Window view','선전물 훔치기':'Steal the poster','선전물':'Propaganda poster','더 높이!':'Higher!',
+    '빈 벽':'Bare wall','구류장':'Detention cell','석방':'Release','오토 웜비어':'Otto Warmbier',
+    '석방되였습니다. 선전물은 압수당했습니다.':'Released. The poster has been confiscated.',
+    '문이 잠겼습니다.':'The door is locked.','경비원이 당신을 때립니다.':'The guard hits you.',
+    '문밖에서 열쇠 소리가 납니다.':'You hear keys outside the door.',
+    '조선로동당 안내원':'Workers’ Party guide','글자 맞추기':'Match the syllables','돌아가기':'Back',
+    '이동':'Go','보기':'Look','말걸기':'Talk','들어가기':'Enter','방면':'direction'
+  };
+  // Only match complete Korean terms. A longer name (e.g. the square) wins
+  // over a shorter one (e.g. the person), even in a mixed travel caption.
+  const terms=new RegExp('(^|[^가-힣])('+Object.keys(words).sort((a,b)=>b.length-a.length)
+    .map(s=>s.replaceAll('.','\\.')).join('|')+')(?![가-힣])','g');
+  const english=s=>s.replace(terms,(_,prefix,key)=>prefix+words[key]);
+  function toggle(onChange){
+    const b=document.createElement('button');
+    b.className='folio-translate pyongyang-translate';b.type='button';b.lang='en';
+    b.textContent='Translate with AI';b.setAttribute('aria-pressed','false');
+    b.onclick=()=>{
+      const on=b.getAttribute('aria-pressed')!=='true';
+      b.setAttribute('aria-pressed',String(on));
+      b.textContent=on?'Show original':'Translate with AI';
+      onChange(on);
+    };
+    return b;
+  }
+  function dialogue(root,lines,update){
+    const title=modal.querySelector('#modal-title'),body=root.querySelector('p');
+    const labels=[title,...root.querySelectorAll('.life-option')].map(el=>[el,el.textContent]);
+    const canvas=root.querySelector('canvas');
+    const b=toggle(on=>{
+      title.lang=root.lang=on?'en':'ko';
+      for(const [el,ko] of labels)el.textContent=on?english(ko):ko;
+      if(canvas)canvas.setAttribute('aria-label',title.textContent);
+      if(lines)body.textContent=lines[Number(on)];
+      update?.(on);
+    });
+    title.lang=root.lang='ko';
+    body.setAttribute('aria-live','polite');
+    root.prepend(b);
+  }
+  // Travel views also contain dates, route numbers and nested captions.
+  // Preserve their DOM, event listeners, selected destination and scroll.
+  function travel(root,live=false){
+    const title=modal.querySelector('#modal-title'),originals=new WeakMap();
+    let on=false;
+    const b=toggle(value=>{on=value;render();});
+    function render(){
+      let found=false;
+      for(const box of [root,title]){
+        const nodes=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);
+        for(let node;node=nodes.nextNode();){
+          const old=originals.get(node);
+          const ko=old&&node.data===old.en?old.ko:node.data;
+          if(!/[가-힣]/.test(ko))continue;
+          const en=english(ko);
+          if(ko===en)continue;
+          found=true;
+          originals.set(node,{ko,en});
+          if(node.data!==(on?en:ko))node.data=on?en:ko;
+        }
+      }
+      for(const el of root.querySelectorAll('[aria-label]')){
+        const text=el.getAttribute('aria-label'),old=originals.get(el);
+        const ko=old&&text===old.en?old.ko:text;
+        if(!/[가-힣]/.test(ko))continue;
+        const en=english(ko);
+        if(ko===en)continue;
+        originals.set(el,{ko,en});
+        el.setAttribute('aria-label',on?en:ko);
+      }
+      if(found&&!b.parentNode)title.after(b);
+      b.hidden=!found;
+    }
+    render();
+    if(live)new MutationObserver(render).observe(root,{subtree:true,childList:true,characterData:true});
+  }
+  // Keep painted Korean signs intact. The translated directory uses the
+  // actual walking targets, so closed routes never become shortcuts.
+  function signs(map,area,note){
+    const root=FarmPage.show(english(map.name),'',[['Show original',closeModal,'leave']],'pyongyang');
+    const list=document.createElement('div');list.className='pyongyang-signs';
+    root.prepend(list);
+    function row(ko,target){
+      const en=english(ko);
+      if(!ko||en===ko)return;
+      const item=document.createElement(target?'button':'div');
+      const original=document.createElement('span');
+      original.textContent=ko;original.lang='ko';
+      item.append(original,document.createTextNode(en));
+      if(target){
+        item.type='button';
+        item.onclick=()=>{closeModal();FarmGame.walkTo({kind:target.kind,id:target.id});};
+      }
+      list.append(item);
+    }
+    if(note)row(note);
+    for(const t of map.targets)if(t.label)row(t.label,t);
+    const extra={
+      airport:['수속','출구','탑승구','뻐스 타기','표 사기','탑승하기'],
+      'town-walk':['시내','비행장'],crossroads:['북','비행장','만수대'],
+      'pyongyang-dmz':['군사분계선 · 통행금지'],
+      'pyongyang-river':[map.targets.some(t=>t.id==='juche')?'주체':'동평양'],
+      'pyongyang-hotel':map.targets.some(t=>t.id==='poster')?['더 높이!']:[],
+      'pyongyang-cell':['문이 잠겼습니다.','경비원이 당신을 때립니다.','문밖에서 열쇠 소리가 납니다.']
+    };
+    for(const line of extra[area]||[])if(line!==note)row(line);
+  }
+  return {english,dialogue,travel,signs};
 })();
 
 ;
@@ -216594,19 +217067,28 @@ window.FarmPyongyang=(()=>{
     'pyongyang-square':'평양 · 김일성광장','pyongyang-mansu':'만수대대기념비',
     'pyongyang-palace':'금수산태양궁전','pyongyang-river':'대동강',
     'pyongyang-yalu':'신의주 · 압록강','pyongyang-dmz':'판문점 · 비무장지대',
+    'pyongyang-gallery':'금수산 · 전시관','pyongyang-upper':'김일성 영생홀','pyongyang-lower':'김정일 영생홀',
     'pyongyang-home':'관저 · 서재','pyongyang-hotel':'양각도국제호텔','pyongyang-cell':'구류장'
   };
   const has=id=>Object.hasOwn(places,id);
   const present=day=>day>=20160102&&day<20170613;
   const paper=day=>'yanggakdo-'+day;
+  // Opened in July 1995. Closed for renovations after Kim Jong-il died.
+  const both=day=>day>=20121217;
+  const open=day=>day>=19950708&&day<20111217||both(day);
+  const palaceName=day=>day>=20120216?'금수산태양궁전':day>=19950708?'금수산기념궁전':'금수산';
   const pair=day=>day>=20120413;
   const font=document.fonts?.load('11px "Ancestral Pyongyang"','평양').catch(()=>{});
   const blue='#16496a',red='#a9263b',green='#215a4b',gold='#efc480';
   function make(id,t){
     const room=id.slice(10),day=FarmDogs.day(t),since=day>=20111230;
+    // Restoring a save or changing the date indoors must leave a usable exit.
+    if(['gallery','upper','lower'].includes(room)&&(!open(day)||room==='lower'&&!both(day)))
+      return make('pyongyang-palace',t);
     const [w,h,top,base]=({
       square:[400,278,174,265],mansu:[360,255,150,243],river:[380,275,183,264],
       palace:[360,246,141,235],dmz:[336,256,169,246],yalu:[360,268,46,254],
+      gallery:[360,252,148,238],upper:[360,252,148,238],lower:[360,252,148,238],
       home:[300,220,83,205],hotel:[300,220,83,205],cell:[300,220,93,202]
     })[room];
     const a=FarmPlacesArt.kit(Object.assign(document.createElement('canvas'),{width:w,height:h}));
@@ -216657,11 +217139,12 @@ window.FarmPyongyang=(()=>{
       const flowers=FarmLife.get('mansuFlowers')===day;
       if(flowers)for(let i=0;i<5;i++)a.flowers(123+i*23,161,5);
       square();
-      if(day>=19760000)road('palace',day>=20120216?'금수산태양궁전':'금수산','pyongyang-palace',296,112,red);
+      if(day>=19760000)road('palace',palaceName(day),'pyongyang-palace',296,112,red);
       road('street','평양 거리','crossroads',63,82);
     }else if(room==='palace'){
       A.skyline(a,t,123);A.plaza(a,124);A.palace(a,mid,129,day);
-      look('palace','금수산',mid,148,[30,14,300,126]);
+      look('palace',palaceName(day),mid,148,[30,14,300,126]);
+      if(open(day))road('inside','전시관','pyongyang-gallery',61,86,red);
       for(const x of [21,339])A.banner(a,x,132);
       for(const x of [15,233])A.beds(a,x,136,111);
       road('exit','만수대','pyongyang-mansu',mid,68);
@@ -216672,6 +217155,21 @@ window.FarmPyongyang=(()=>{
         A.sign(a,312,223,'관저',48,green);
         portal('study','관저','pyongyang-home',311,227,'down',86,{x:288,y:180},[264,187,91,47]);
       }
+    }else if(room==='gallery'){
+      R.gallery(a,day);
+      look('medals','훈장',72,155,[18,16,110,117]);
+      look('walkway','이동보도',180,162,[134,38,92,138]);
+      look(both(day)?'train':'medals-right',both(day)?'전용렬차':'훈장',282,155,[230,29,112,106]);
+      road('upper','웃층 · 김일성','pyongyang-upper',69,113,red);
+      if(both(day))road('lower','아래층 · 김정일','pyongyang-lower',291,118,red);
+      road('exit','궁전 뜰','pyongyang-palace',180,78);
+    }else if(room==='upper'||room==='lower'){
+      const lower=room==='lower';
+      R.hall(a,lower);
+      look('coffin',places[id],mid,154,[72,52,216,94],'경의 표시');
+      road('exit','전시관','pyongyang-gallery',180,78);
+      if(both(day))road('other',lower?'웃층 · 김일성':'아래층 · 김정일',
+        lower?'pyongyang-upper':'pyongyang-lower',lower?69:291,118,red);
     }else if(room==='river'){
       motion=A.river(a,t,day);
       if(day>=19820415)look('juche','주체사상탑',300,196,[235,5,138,184]);
@@ -216718,41 +217216,50 @@ window.FarmPyongyang=(()=>{
       portal('exit','석방','pyongyang-hotel',150,194);
       spawn={x:150,y:141};
     }
-    const outdoors=!['home','hotel','cell'].includes(room);
+    const outdoors=!['home','hotel','cell','gallery','upper','lower'].includes(room);
     if(t.night&&outdoors)a.r(0,0,w,h,'#19274433');
     // On a cold offline first visit, replace any platform fallback glyphs
     // as soon as the bundled face is ready.
     let backdrop=a.d.canvas;
     if(font&&!document.fonts.check('11px "Ancestral Pyongyang"','평양'))
       font.then(()=>{if(document.fonts.check('11px "Ancestral Pyongyang"','평양'))backdrop=make(id,t).background;});
-    return {name:places[id],w,h,spawn,blocks,targets,spots:{},seats:[],
+    return {name:room==='palace'?palaceName(day):places[id],w,h,spawn,blocks,targets,spots:{},seats:[],
       bounds:{x:12,y:top,w:w-24,h:base-top},background:a.d.canvas,
       paint(d,p,clock){d.drawImage(backdrop,0,0);motion?.(p,clock);}};
   }
-  function page(title,words,actions=[],art){
+  const T=FarmPyongyangText;
+  function page(title,lines,actions=[],art,update){
     const {show,canvas,text}=FarmPage;
-    const root=show(title,(art?canvas(218,164,title):'')+text(words),[...actions,['돌아가기',closeModal,'leave']],'pyongyang');
+    const root=show(title,(art?canvas(218,164,title):'')+text(lines?.[0]||''),
+      [...actions,['돌아가기',closeModal,'leave']],'pyongyang');
     if(art){
       const a=FarmPlacesArt.kit(root.querySelector('canvas'));
       a.horizon(150,false);A.plaza(a,150);art(a);
     }
+    T.dialogue(root,lines,update);
     return root;
   }
-  // Match real sign syllables, with an example in sight and no timer.
+  // A translation never replaces the Hangul keys or resets the current letter.
   function read(word){
     const syllables=[...word];
-    let at=0;
-    const root=page('글자 맞추기',word,[],null);
+    let at=0,on=false,retry=false;
+    const root=page('글자 맞추기',null,[],null,value=>{on=value;describe();});
     const prompt=root.querySelector('p');
-    prompt.className='pyongyang-reading';
+    prompt.className='pyongyang-reading';prompt.lang='ko';
     const keys=document.createElement('div');
-    keys.className='pyongyang-letters';
+    keys.className='pyongyang-letters';keys.lang='ko';
     root.querySelector('.life-actions').before(keys);
     const result=document.createElement('p');
     result.setAttribute('aria-live','polite');keys.after(result);
+    function describe(){
+      const hint='〔'+syllables[at]+'〕';
+      result.textContent=on?T.english(word)+' · '+(at===syllables.length?'Well done!':
+        retry?'Try again. Look for '+hint:'Tap the matching syllable.'):
+        at===syllables.length?'잘했습니다!  '+word:retry?'다시 보세요.  '+hint:'같은 글자를 누르세요.';
+    }
     const refresh=()=>{
       prompt.textContent=syllables.map((c,i)=>i===at?'〔'+c+'〕':c).join(' ');
-      result.textContent=at===syllables.length?'잘했습니다!  '+word:'같은 글자를 누르세요.';
+      describe();
       keys.replaceChildren();
       if(at===syllables.length)return;
       const choices=[...new Set([syllables[at],...syllables,'강','평','양'])].slice(0,3);
@@ -216761,8 +217268,9 @@ window.FarmPyongyang=(()=>{
         const b=document.createElement('button');
         b.type='button';b.className='life-option';b.textContent=ch;
         b.onclick=()=>{
-          if(ch===syllables[at]){at++;refresh();}
-          else result.textContent='다시 보세요.  〔'+syllables[at]+'〕';
+          retry=ch!==syllables[at];
+          if(retry)describe();
+          else{at++;refresh();}
         };
         keys.append(b);
       }
@@ -216770,50 +217278,164 @@ window.FarmPyongyang=(()=>{
     refresh();
   }
   const learn=word=>['글자 맞추기 · '+word,()=>read(word),'read'];
+
+  function respects(lower){
+    const title=places[lower?'pyongyang-lower':'pyongyang-upper'];
+    const lines=[
+      lower?['붉은 빛 속에 김정일의 유리관이 있다. 아버지의 영생홀보다 몇층 아래다.',
+        'Kim Jong-il lies in a glass coffin under red light, several floors below his father.']:
+        ['김일성의 시신이 유리관에 안치되여 있다. 유리에는 천정의 불빛이 비친다.',
+        'Kim Il-sung’s embalmed body lies in a glass coffin. The ceiling lights reflect in the glass.'],
+      ['발치에서 인사했다. 안내원이 관 왼쪽에 자리를 내준다.','You bow at the feet. The guide makes room on the left.'],
+      ['왼쪽에서 인사했다. 머리맡에서는 멈추지 않고 지나간다.','You bow on the left and walk past the head without stopping.'],
+      ['오른쪽에서 마지막 인사를 했다. 한줄로 조용히 나간다.','You bow on the right. Everyone files out in silence.']
+    ];
+    const bows=['발치에서 인사하기','왼쪽에서 인사하기','오른쪽에서 인사하기'];
+    let step=0,on=false;
+    const root=page(title,null,[[bows[0],()=>{if(step<3){step++;render();}},'bow']],null,
+      value=>{on=value;render();});
+    const next=root.querySelector('[data-choice=bow]');
+    function render(){
+      root.querySelector('p').textContent=lines[step][Number(on)];
+      next.hidden=step===3;
+      if(!next.hidden)next.textContent=(on?T.english(bows[step]):bows[step])+' · '+(step+1)+'/3';
+      else root.querySelector('[data-choice=leave]').focus({preventScroll:true});
+    }
+    render();
+  }
+  function guide(day,area){
+    const tips={
+      'pyongyang-cell':['조금만 기다리십시오. 곧 문이 열립니다.','Wait a moment. The door will open soon.'],
+      'pyongyang-hotel':['복도에 걸린 선전물에는 손대지 마십시오.','Please don’t touch the poster in the corridor.'],
+      'pyongyang-dmz':['여기까지만 가실 수 있습니다.','This is as far as you can go.'],
+      'pyongyang-yalu':['다리를 건너시면 중국입니다. 저는 여기까지 동행합니다.','China is across the bridge. This is where I leave you.'],
+      'pyongyang-mansu':open(day)?
+        ['꽃다발은 동상 앞에 놓으십시오. 오른쪽 길로 가시면 금수산입니다.','Lay the flowers in front of the statues. The road on the right leads to Kumsusan.']:
+        ['꽃다발은 동상 앞에 놓으십시오.','Lay the flowers in front of the statues.'],
+      'pyongyang-home':['서재에서는 목소리를 낮춰 주십시오.','Please keep your voice down in the study.'],
+      'pyongyang-square':['동쪽은 대동강입니다. 금수산에 가시려면 붉은 표지판을 따라 만수대로 가십시오.',
+        'The Taedong is to the east. For Kumsusan, follow the red sign to Mansudae.'],
+      'pyongyang-palace':open(day)&&['전시관으로 들어가십시오. 사진은 밖에서만 찍을 수 있습니다.',
+        'Go inside through the gallery. Photographs are allowed only outside.'],
+      'pyongyang-gallery':both(day)?['김일성동지의 영생홀은 웃층, 김정일동지의 영생홀은 아래층입니다.',
+        'Kim Il-sung’s hall is upstairs. Kim Jong-il’s is downstairs.']:
+        ['김일성동지의 영생홀은 웃층입니다.','Kim Il-sung’s hall is upstairs.'],
+      'pyongyang-river':day>=19820415&&['탑의 승강기를 타시면 강 건너 광장이 보입니다.',
+        'Take the tower elevator for a view of the square across the river.'],
+      airport:day>=19820414&&['광장행 뻐스는 오른쪽입니다. 걸어가시면 개선문을 볼 수 있습니다.',
+        'The bus to the square is on the right. Walk into town to see the Arch of Triumph.'],
+      'town-walk':['오른쪽으로 가시면 평양 시내입니다.','The city is to your right.']
+    };
+    const hall=area==='pyongyang-upper'||area==='pyongyang-lower';
+    return page('조선로동당 안내원',hall?['발치와 량옆에서 인사하십시오. 머리맡은 그대로 지나가십시오.',
+      'Bow at the feet and on either side. Walk straight past the head.']:
+      tips[area]||['평양에 오신 것을 환영합니다. 저와 함께 가시지요.','Welcome to Pyongyang. Come with me.'],[learn('평양')]);
+  }
   function use(o,t){
     const day=FarmDogs.day(t);
     switch(o.id){
-      case 'party-guide':{
-        const words={
-          'pyongyang-cell':'조금만 기다리십시오. 곧 문이 열립니다.',
-          'pyongyang-hotel':'복도에 걸린 선전물에는 손대지 마십시오.',
-          'pyongyang-dmz':'여기까지만 가실 수 있습니다.',
-          'pyongyang-yalu':'다리를 건너시면 중국입니다. 저는 여기까지 동행합니다.',
-          'pyongyang-mansu':'꽃다발은 동상 앞에 놓으십시오.',
-          'pyongyang-home':'서재에서는 목소리를 낮춰 주십시오.',
-          'pyongyang-square':'동쪽으로 가면 대동강이 보입니다. 만수대에 가시려면 붉은 표지판을 따라가십시오.'
-        };
-        return page('조선로동당 안내원',words[FarmGame.inspect().area]||'평양에 오신 것을 환영합니다. 저와 함께 가시지요.',[learn('평양')]);
-      }
-      case 'ryugyong':return page('류경호텔','층수는 105층. 입구에 다가가 보니 문은 잠겨 있다. 오늘 묵을 곳은 양각도국제호텔이다.',[learn('류경호텔')],a=>L.hotel(a,109,159,day));
-      case 'portraits':return page('김일성광장',pair(day)?'광장 위로 김일성과 김정일의 초상화가 나란히 걸려 있다. 강 건너편에 주체사상탑이 보인다.':'광장 위에 김일성의 초상화가 걸려 있다.',[learn('김일성광장')],a=>L.square(a,109,150,day));
-      case 'bronze':return page('만수대대기념비',(pair(day)?'김일성과 김정일의 동상 뒤로':'김일성의 동상 뒤로')+' 백두산의 설경이 펼쳐진다.',[
+      case 'party-guide':return guide(day,FarmGame.inspect().area);
+      case 'ryugyong':return page('류경호텔',[
+        '층수는 105층. 입구에 다가가 보니 문은 잠겨 있다. 오늘 묵을 곳은 양각도국제호텔이다.',
+        '105 floors. You try the front door. Locked. You’re staying at the Yanggakdo International Hotel tonight.'
+      ],[learn('류경호텔')],a=>L.hotel(a,109,159,day));
+      case 'portraits':return page('김일성광장',pair(day)?[
+        '광장 위로 김일성과 김정일의 초상화가 나란히 걸려 있다. 강 건너편에 주체사상탑이 보인다.',
+        'Portraits of Kim Il-sung and Kim Jong-il hang side by side above the square. Across the river is the Juche Tower.'
+      ]:['광장 위에 김일성의 초상화가 걸려 있다.','A portrait of Kim Il-sung hangs above the square.'],
+        [learn('김일성광장')],a=>L.square(a,109,150,day));
+      case 'bronze':return page('만수대대기념비',pair(day)?[
+        '김일성과 김정일의 동상 뒤로 백두산의 설경이 펼쳐진다.',
+        'Snowy Mount Paektu rises behind the statues of Kim Il-sung and Kim Jong-il.'
+      ]:['김일성의 동상 뒤로 백두산의 설경이 펼쳐진다.','Snowy Mount Paektu rises behind the statue of Kim Il-sung.'],[
         FarmLife.get('mansuFlowers')!==day&&['꽃다발 놓기',()=>{
           FarmLife.set('mansuFlowers',day);FarmGame.visitPlace('pyongyang-mansu','bronze');
         },'flowers'],learn('만수대')],a=>L.mansu(a,109,151,day));
-      case 'palace':return page(day>=20120216?'금수산태양궁전':'금수산',day>=20120216?'김일성과 김정일의 시신이 안치된 곳이다. 오른쪽 담장 너머로 작은 대문이 보인다.':'뜰을 따라 돌계단이 길게 이어져 있다.',[learn('금수산')]);
-      case 'juche':return page('주체사상탑','로동자는 마치, 농민은 낫, 지식인은 붓을 들어 올렸다. 탑 꼭대기의 붉은 불길이 강물에 비친다.',[learn('주체사상탑')],a=>L.juche(a,109,162,day));
-      case 'jets':return page('대동강','분수가 솟구칠 때마다 물안개 사이로 건너편 광장이 사라졌다가 다시 나타난다.',[learn('대동강')]);
-      case 'line':return page('판문점 · 비무장지대','여기가 군사분계선입니다. 남쪽으로는 갈 수 없습니다.',[learn('판문점')]);
-      case 'north-bank':case 'amnok':return page('압록강','다리 북쪽은 중국이다. 장춘으로 가려면 다리 끝의 표지판을 누르자.',[learn('압록강')]);
-      case 'desk':return page('김정은','“여기서는 조용히 합시다. 그리고 저기 왼쪽 책꽂이는 그냥 두시오.”');
-      case 'books':return day<20130613?page('책장','두꺼운 악보들이 빽빽이 꽂혀 있다.'):
-        page('보라색 손콤퓨터','악보 두 권 사이에 숨겨져 있다. 화면에 보라색 집이 뜬다.\n“김정은 님, 오늘도 방탄소년단과 함께!”',[
-          ['방탄소년단의 집 열기',()=>{closeModal();ABCHouse.open('btsHouse');},'secret-house']]);
-      case 'piano':return page('피아노','악보 한 권이 빠져 있다. 표지와 같은 색의 쪽지가 건반 틈에 끼여 있다. “왼쪽 두번째 칸.”');
-      case 'record':return page('축음기','관현악이라고 쓴 봉투 안에 작은 보라색 봉투가 하나 더 들어 있다.');
-      case 'view':return page('양각도국제호텔','강물이 섬의 양쪽으로 갈라진다. 멀리 보이는 세모난 건물이 류경호텔이다.',[learn('양각도')]);
-      case 'island':return page('양각도','창문을 조금 열어 보니 강바람에 복도의 선전물이 살짝 들린다.');
-      case 'poster':return page('더 높이!','선전물 한쪽 귀퉁이가 벽에서 떨어져 있다. 안내원이 이쪽을 보고 있다.',[
-        ['선전물 훔치기',()=>{
-          if(FarmGame.inspect().area!=='pyongyang-hotel'||FarmDogs.day()!==day)return closeModal();
-          FarmLife.set('pyongyangPoster',paper(day));FarmGame.visitPlace('pyongyang-cell');
-        },'take-poster']]);
-      case 'wall':return page('빈 벽','선전물이 있던 자리만 네모나게 색이 밝다.');
-      case 'otto':if(present(day))return page('오토 웜비어','미국에서 온 대학생 오토 웜비어. 2016년 1월 2일에 억류되여 2017년 6월 13일에 석방되였다.');
+      case 'palace':return page(palaceName(day),both(day)?[
+        '평양 동북쪽의 금수산태양궁전. 김일성과 김정일의 시신은 서로 다른 층에 안치되여 있다. 오른쪽 담장 너머로 작은 대문이 보인다.',
+        'Here in northeast Pyongyang, Kim Il-sung and Kim Jong-il lie in separate halls on different floors. A small gate peeks over the wall to the right.'
+      ]:open(day)?['김일성의 시신이 안치된 곳이다. 전시관을 지나 웃층으로 올라간다.',
+        'Kim Il-sung lies in state here. Go upstairs through the exhibition gallery.']:
+        ['뜰을 따라 돌계단이 길게 이어져 있다. 오늘은 들어갈 수 없다.','Stone steps run along the courtyard. The doors are closed today.'],
+        [open(day)&&['참관하기',()=>FarmGame.visitPlace('pyongyang-gallery'),'tour'],learn('금수산')]);
+      case 'walkway':return page('이동보도',[
+        '한참을 가도 복도가 끝나지 않는다. 겨우 문에 도착하니 사방에서 바람이 분다.\n“먼지를 털어내는 겁니다.”\n안내원의 모자가 먼저 들어갔다.',
+        'The corridor goes on forever. At the door, jets of air blast you from all sides.\n“To remove the dust,” says the guide.\nHis hat goes in first.'
+      ],[learn('이동보도')]);
+      case 'medals':case 'medals-right':return page('훈장',[
+        '여러 나라에서 받은 훈장들이 줄지어 있다.\n“전부 몇개입니까?”\n안내원이 처음부터 다시 세기 시작한다.',
+        'Rows of medals from all over the world.\n“How many are there?”\nThe guide starts counting again from the beginning.'
+      ],[learn('훈장')]);
+      case 'train':return page('전용렬차',[
+        '김정일이 리용하던 방탄차량이다. 책상에는 맥북 프로가 펼쳐져 있다.',
+        'Kim Jong-il’s armored train carriage. On the desk sits an open MacBook Pro.'
+      ],[['화면 들여다보기',()=>page('콤퓨터',[
+        '“쏘프트웨어 갱신을 설치하려면 다시 시작하십시오.”\n[지금]     [래일 다시 알림]',
+        '“Restart to install software updates.”\n[Now]     [Remind me tomorrow]'
+      ],[['절전 상태로 바꾸기',()=>page('콤퓨터',[
+        '안내원: “깨우지 마십시오.”','The guide whispers, “Please don’t wake it.”'
+      ]),'sleep']]),'laptop']]);
+      case 'coffin':return respects(FarmGame.inspect().area==='pyongyang-lower');
+      case 'juche':return page('주체사상탑',[
+        '로동자는 마치, 농민은 낫, 지식인은 붓을 들어 올렸다. 탑 꼭대기의 붉은 불길이 강물에 비친다.',
+        'A worker raises a hammer, a farmer a sickle, an intellectual a brush. The tower’s red flame reflects in the river.'
+      ],[['승강기 타기',()=>page('전망대',[
+        '지상 150메터. 대동강 건너 김일성광장과 인민대학습당이 보인다.\n“여기서는 탑이 안 보이는군요.”',
+        '150 metres up. Across the Taedong are Kim Il-sung Square and the Grand People’s Study House.\n“You can’t see the tower from here.”'
+      ],[],a=>L.deck(a,day)),'elevator'],learn('주체사상탑')],a=>L.juche(a,109,162,day));
+      case 'jets':return page('대동강',[
+        '분수가 솟구칠 때마다 물안개 사이로 건너편 광장이 사라졌다가 다시 나타난다.',
+        'Every time the fountains rise, the square across the river disappears into the mist and comes back.'
+      ],[learn('대동강')]);
+      case 'line':return page('판문점 · 비무장지대',[
+        '여기가 군사분계선입니다. 남쪽으로는 갈 수 없습니다.',
+        'This is the military demarcation line. You cannot go south.'
+      ],[learn('판문점')]);
+      case 'north-bank':case 'amnok':return page('압록강',[
+        '다리 북쪽은 중국이다. 장춘으로 가려면 다리 끝의 표지판을 누르자.',
+        'China is on the north side of the bridge. Tap the sign at the far end to go to Changchun.'
+      ],[learn('압록강')]);
+      case 'desk':return page('김정은',[
+        '“여기서는 조용히 합시다. 그리고 저기 왼쪽 책꽂이는 그냥 두시오.”',
+        '“Let’s keep it down in here. And leave that bookcase on the left alone.”'
+      ]);
+      case 'books':return day<20130613?page('책장',[
+        '두꺼운 악보들이 빽빽이 꽂혀 있다.','The shelves are packed with thick volumes of sheet music.'
+      ]):page('보라색 손콤퓨터',[
+        '악보 두 권 사이에 숨겨져 있다. 화면에 보라색 집이 뜬다.\n“김정은 님, 오늘도 방탄소년단과 함께!”',
+        'Hidden between two scores. A purple house lights up on the screen.\n“Welcome back, Kim Jong-un! Another day with BTS!”'
+      ],[['방탄소년단의 집 열기',()=>{closeModal();ABCHouse.open('btsHouse');},'secret-house']]);
+      case 'piano':return page('피아노',[
+        '악보 한 권이 빠져 있다. 표지와 같은 색의 쪽지가 건반 틈에 끼여 있다. “왼쪽 두번째 칸.”',
+        'One score is missing. A slip of paper the color of its cover is wedged between the keys. “Second shelf on the left.”'
+      ]);
+      case 'record':return page('축음기',[
+        '관현악이라고 쓴 봉투 안에 작은 보라색 봉투가 하나 더 들어 있다.',
+        'Inside a sleeve marked “Orchestral” is a smaller purple sleeve.'
+      ]);
+      case 'view':return page('양각도국제호텔',day>=19870828?[
+        '강물이 섬의 양쪽으로 갈라진다. 멀리 보이는 세모난 건물이 류경호텔이다.',
+        'The river splits around the island. The pyramid in the distance is the Ryugyong Hotel.'
+      ]:['강물이 섬의 양쪽으로 갈라진다.','The river splits around the island.'],[learn('양각도')]);
+      case 'island':return page('양각도',[
+        '창문을 조금 열어 보니 강바람에 복도의 선전물이 살짝 들린다.',
+        'You crack the window. A breeze off the river lifts the corner of the poster in the hall.'
+      ]);
+      case 'poster':return page('더 높이!',[
+        '선전물 한쪽 귀퉁이가 벽에서 떨어져 있다. 안내원이 이쪽을 보고 있다.',
+        'One corner of the poster has come loose. The guide is watching you.'
+      ],[['선전물 훔치기',()=>{
+        if(FarmGame.inspect().area!=='pyongyang-hotel'||FarmDogs.day()!==day)return closeModal();
+        FarmLife.set('pyongyangPoster',paper(day));FarmGame.visitPlace('pyongyang-cell');
+      },'take-poster']]);
+      case 'wall':return page('빈 벽',['선전물이 있던 자리만 네모나게 색이 밝다.','A pale rectangle marks the spot where the poster hung.']);
+      case 'otto':if(present(day))return page('오토 웜비어',[
+        '미국에서 온 대학생 오토 웜비어. 2016년 1월 2일에 억류되여 2017년 6월 13일에 석방되였다.',
+        'Otto Warmbier, an American college student. Detained on January 2, 2016. Released on June 13, 2017.'
+      ]);
     }
   }
-  return {has,make,use,locals:()=>[]};
+  return {has,make,use,palaceName,locals:()=>[]};
 })();
 
 ;
@@ -223869,10 +224491,18 @@ window.FarmWalks=(()=>{
     const activity=stop(c,t),video=window.FarmVideos?.offer(c),stay=[korea?'더 둘러보기':'Stay here',closeModal,'linger'];
     if(korea&&video){video[0]='동영상 보관하고 보기';video[3]='같은 자리에서 찍은 낮과 밤의 풍경입니다.';}
     const nearby=activity&&video?[FarmPage.group('Stay a while',[activity,stay],activity[0])]:[activity,stay];
-    const page=FarmPage.show(view.name,FarmPage.canvas(210,92,look.label)+
+    const arch=korea&&look.label==='개선문'&&!t.night;
+    const page=FarmPage.show(view.name,(arch?FarmPage.canvas(218,164,look.label):FarmPage.canvas(210,92,look.label))+
       FarmPage.text(t.night&&look.night||look.line),[
         video,...nearby,row(korea?'평양 시내로':'Walk into '+c.name,'town','walk-town'),
-        row(korea?'비행장으로':c.id==='boone'?'Bus to Charlotte airport':'Walk to the airport','exit','walk-out')]);
+        row(korea?'비행장으로':c.id==='boone'?'Bus to Charlotte airport':'Walk to the airport','exit','walk-out')],korea?'pyongyang':'page');
+    if(korea)FarmPyongyangText.travel(page);
+    if(arch){
+      const a=FarmPlacesArt.kit(page.querySelector('canvas'));
+      FarmPyongyangArt.skyline(a,t,120);FarmPyongyangArt.plaza(a,120);
+      FarmPyongyangLandmarks.arch(a,109,147);
+      return;
+    }
     const d=page.querySelector('canvas').getContext('2d');
     d.imageSmoothingEnabled=false;
     view.animate?.(FarmArt.brush(view.a.d),1);
@@ -224513,6 +225143,11 @@ window.FarmJunction=(()=>{
       const {x,y,name}=site;
       const kind=site.kind==='left'?left:site.kind==='right'?right:site.kind;
       if(kind==='airport')continue;
+      if(site.id==='pyongyang-palace'){
+        d.save();d.translate(x,y-14);d.scale(.34,.48);
+        FarmPyongyangArt.palace(a,0,0,FarmDogs.day(t));d.restore();
+        plaque(x,y-11,name,navy);continue;
+      }
       if(kind==='teeter'){FarmLongLeaf.front(a,x,y,t);continue;}
       if(kind==='school'){school(site);continue;}
       if(kind==='jarrod'||kind==='parents'){
@@ -224748,7 +225383,8 @@ window.FarmTownCoordinates={
   newyork:{airport:[40.641,-73.778],'newyork-street':[40.754,-73.985],trading:[40.707,-74.011],'exchange-street':[40.707,-74.011]},
   london:{airport:[51.478,-0.461],'london-street':[51.500,-0.126],'london-river':[51.503,-0.119],'london-city':[51.514,-0.090]},
   paris:{airport:[49.010,2.548],'paris-street':[48.868,2.304],'paris-river':[48.857,2.342]},
-  pyongyang:{airport:[39.224,125.670],'pyongyang-square':[39.020,125.753],'pyongyang-mansu':[39.032,125.754]},
+  pyongyang:{airport:[39.224,125.670],'pyongyang-square':[39.020,125.753],'pyongyang-mansu':[39.032,125.754],
+    'pyongyang-palace':[39.064,125.789]},
   seoul:{airport:[37.460,126.441],'seoul-river':[37.529,126.934],'seoul-concert':[37.515,127.073]},
   hyderabad:{airport:[17.230,78.432],'hyderabad-street':[17.361,78.475],'hyderabad-fish':[17.342,78.421]},
   changchun:{airport:[43.996,125.685],'changchun-city':[43.871,125.290],'changchun-park':[43.783,125.458]},
@@ -224863,7 +225499,7 @@ window.FarmTownStreets=(()=>{
     }
     return true;
   }
-  function plan(c,legs){
+  function plan(c,legs,t){
     const coords=FarmTownCoordinates[c.id],coach=c.id==='boone';
     const entries=[
       ['airport',c.id==='pyongyang'?'비행장':coach?'AIRPORT BUS':'AIRPORT','airport','town-walk'],
@@ -224871,6 +225507,8 @@ window.FarmTownStreets=(()=>{
       coach?['duck-pond','DUCK POND','water','boone']:[c.right,c.r,'right'],
       ...(extra[c.id]||[])
     ];
+    if(c.id==='pyongyang'&&FarmDogs.day(t)>=19760101)
+      entries.push(['pyongyang-palace',FarmPyongyang.palaceName(FarmDogs.day(t)),'deco']);
     const sites=entries.map(([id,name,kind,to=id])=>{
       const point=coords[id];
       return {id:id==='neighbor-jarrod-yard'?'jarrod-yard':id,to,kind:openAir[id]||kind,name:labels[id]||name,
@@ -224912,7 +225550,7 @@ window.FarmTownStreets=(()=>{
   // of a shop. A different city, time of day or season changes its skyline.
   let last;
   function make(c,t,legs){
-    const layout=plan(c,legs),{w,h,sites,exits,spawn}=layout;
+    const layout=plan(c,legs,t),{w,h,sites,exits,spawn}=layout;
     const fish=sites.find(s=>s.id==='hyderabad-fish');
     if(fish&&FarmDogs.day(t)>=20120401)fish.name='FISH BUILDING';
     const key=[c.id,t.year,t.month,t.day,t.minutes,t.night,t.christmas].join('/');
@@ -225113,6 +225751,8 @@ window.FarmTowns=(()=>{
   paths('beijing-lobby','beijing-home');
   paths('pyongyang-square','pyongyang-river pyongyang-hotel pyongyang-yalu pyongyang-dmz');
   paths('pyongyang-mansu','pyongyang-palace');
+  paths('pyongyang-palace','pyongyang-gallery pyongyang-home');
+  paths('pyongyang-gallery','pyongyang-upper pyongyang-lower');
   paths('hyderabad-street','hyderabad-fish');
   paths('briarwood','briar-fields:field-map');
   paths('briar-fields','briar-barn briar-wire briar-signals briar-garden briar-woods briar-yard briar-kitchen');
@@ -240811,6 +241451,7 @@ window.FarmSpaceTime=(()=>{
         <div><select aria-label="Space Time city"></select><button type="button" data-st="explore">Explore ›</button></div>
       </div></div></div>`,()=>{});
     const root=modal.querySelector('#st'),get=s=>root.querySelector(s);
+    if(FarmTowns.key==='pyongyang')FarmPyongyangText.travel(root,true);
     const find=get('[type=search]'),date=get('[type=date]'),time=get('[type=time]'),list=get('.st-list');
     const back=get('[data-st=back]'),go=get('[data-st=go]'),msg=get('.st-msg'),run=get('[data-st=run]');
     const atlas=FarmSpaceAtlas,icon=FarmSpaceIcons.create(),views=get('.st-views');
