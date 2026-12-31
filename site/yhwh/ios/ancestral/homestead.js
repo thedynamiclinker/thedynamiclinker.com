@@ -5037,6 +5037,7 @@ window.FarmArt=(()=>{
 'use strict';
 window.FarmNameless=(()=>{
   const active=location.protocol==='https:'&&location.hostname==='ancestral.run',key='ancestral.nameless.sex.v1';
+  const preview=active&&location.hash==='#history.dog'&&!location.search;
   // On the public origin the entire walk is disposable. The only preference
   // saved across visits is the traveler's choice of robe.
   if(active){
@@ -5292,6 +5293,7 @@ window.FarmNameless=(()=>{
     document.body.dataset.nameless='';
     Homestead.open();
     firstWalk();
+    if(preview)FarmHistoryDog.shelf();
   }
   return {active,traveler,start,privateFeature,get sex(){return sex();},choose,firstWalk,system,frame,headOffset:1,portrait};
 })();
@@ -10684,7 +10686,7 @@ window.FarmWilmingtonExterior=a=>{
 window.FarmWilmingtonLiving=(a,{detail,pager,line,photo,fern})=>{
   const {time,r,e,f,ink,wood,cedar,honey,gold,linen,shade,blue,aqua,mint,rose,teal,
     block,front,area,look,frame,wall,threshold,tile,motion,box,noise,phone,
-    targets,fishTank,christmasTree}=a;
+    targets,fishTank,christmasTree,dynasty}=a;
   const dark='#262233',navy='#223047',chalk='#fffbe4',ivory='#eddab8',putty='#b9a38c',
         pine='#1e4d42',leaf='#4b8d51',red='#a62a39',scarlet='#df4347',
         cobalt='#435f86',ice='#a9d1e7',steel='#687d8c',chrome='#c6cfd1';
@@ -10957,13 +10959,12 @@ window.FarmWilmingtonLiving=(a,{detail,pager,line,photo,fern})=>{
     frame(530,219,20,14,'#80d5e6',dark);r(531,229,18,3,mint);
     r(539,233,2,1,ivory);
     detail('peppa','Luna’s red tablet',519,239,527,212,26,24);
-    // Overlapping books and lined workshop pages.
-    frame(551,227,17,13,teal[1],navy);frame(549,225,17,12,ivory,wood);
-    r(552,226,12,2,honey);r(552,230,8,3,steel);r(554,229,4,3,chalk);
-    r(553,219,15,10,chalk);
-    for(let j=0;j<4;j++)r(555,220+j*2,11-j,1,j?putty:scarlet);
+    // Picture book below the tablet. Tap the snacks for the table close-up
+    // or the three hardcovers beside the tablet for the family archive.
+    frame(530,236,17,7,ivory,wood);r(532,237,12,2,honey);r(535,239,6,2,steel);
     r(547,239,16,1,gold);r(543,239,4,1,rose[2]);
-    detail('coffee','Coffee table',572,250,553,201,18,44);
+    detail('coffee','Coffee table',572,250,553,201,18,15);
+    dynasty(553,216,552,255,box(553,216,22,32));
   }
   function screens(){
     // The whale and the framed drawing hang above the two screens.
@@ -17590,7 +17591,7 @@ window.FarmHouses=(()=>{
       ['advent',483,114,16,25],
       ['flower',447,147,18,27],
       ['mom',596,117,16,16],
-      ['harry',550,229,15,7],
+      ['harry',531,236,15,7],
       ['carving',550,283,22,26]
     ],
     'parents-loft':[
@@ -17825,6 +17826,29 @@ window.FarmHouses=(()=>{
         r(k+1,y-38,28,1,honey);frame(k-1,y-40,32,4,cedar);r(k,y-39,29,1,gold);
       }
     }
+    // Two gilt spines and a face-out terrier. Stand on the near side of the
+    // furniture, independently of the small rectangle the jackets occupy.
+    function dynasty(x,y,tx,ty,hitbox){
+      const home=id==='rabbit',pine='#133d34',brass='#e8bc65',cream='#fff8df';
+      for(const [dx,dy,col] of [[1,22,'#2e486d'],[-1,19,'#983c46']]){
+        frame(x+dx,y+dy,17,5,col);
+        r(x+dx+2,y+dy+1,14,2,linen);r(x+dx+2,y+dy+2,14,1,'#daae7b');
+        r(x+dx+3,y+dy+3,4,1,brass);
+      }
+      frame(x,y,17,20,pine);r(x+1,y+1,1,18,'#45846d');
+      frame(x+3,y+1,13,18,pine,brass);
+      r(x+6,y+3,7,1,cream);r(x+5,y+5,9,1,brass);
+      const patch=home?'#ce763b':'#65372d';
+      r(x+6,y+8,7,6,cream);r(x+7,y+14,5,1,cream);
+      for(const u of [4,11]){
+        r(x+u,y+8,4,2,patch);r(x+(u===4?4:13),y+9,2,3,patch);
+      }
+      r(x+(home?10:6),y+9,3,3,patch);
+      for(const u of [7,11])r(x+u,y+10,1,2,'#251d26');
+      r(x+8,y+12,3,1,ink);r(x+9,y+13,1,1,ink);
+      r(x+7,y+15,5,1,rose[2]);r(x+9,y+16,1,1,brass);
+      targets.push({kind:'look',id:'history-dog',verb:'Read',label:'history.dog · The Russell Dynasty',x:tx,y:ty,hitbox});
+    }
     function counter(x,y,w,h=19){
       shadow(x,y-8,w,8);block('counter',x,y-12,w,13);frame(x,y-h,w,h,wood);
       for(let i=x+2;i<x+w-5;i+=14){
@@ -18049,7 +18073,9 @@ window.FarmHouses=(()=>{
       prop('basket',27,303,15,9);e(80,238,6,6,rose[1]);r(75,235,10,3,gold);r(77,234,3,2,linen);
       area('Playroom',0,211,151,122);area('Dining room',0,120,151,91);area('Kitchen',0,0,151,120);
       books(248,259,4);rug(262,276,71,36,violet);prop('chair',351,301,19,12);
-      prop('basket',242,312,15,9);look('library',294,266,'Bookcases','Four shelves deep, from picture books to physics. A bookmark pokes out of a favorite story.',box(247,219,122,41));
+      prop('basket',242,312,15,9);look('library',294,266,'Bookcases','Four shelves deep, from picture books to physics. A bookmark pokes out of a favorite story.',box(247,219,91,41));
+      frame(339,223,28,34,'#462635',wood);
+      dynasty(344,228,353,266,box(338,219,31,41));
       area('Library',230,221,154,111);
       stairs(304,206,'upstairs',true);
       // A south-facing bedroom. Cool reflected light across the quilt at night.
@@ -18363,7 +18389,7 @@ window.FarmHouses=(()=>{
       id,time,w,h,canvas,r,e,f,ink,wood,cedar,honey,gold,linen,shade,blue,aqua,mint,rose,teal,violet,
       block,front,area,look,frame,beam,wall,threshold,tile,windowAt,picture,rug,planter,prop,motion,
       box,noise,targets,portal,mats,stairs,exit,phone,books,counter,steam,kitchen,dining,couch,paper,
-      lamp,bed,spot,tv,bathroom,fishTank,christmasTree
+      lamp,bed,spot,tv,bathroom,fishTank,christmasTree,dynasty
     });
     for(const [x,y] of places)seats.push(point(x,y));
     const spawn=(targets.find(t=>t.id==='exit')||targets.find(t=>t.kind==='portal')).arrival;
@@ -33417,10 +33443,11 @@ window.FarmAlbum=(()=>{
   function fieldBook(t){
     ui().page('The Russell Dynasty','Briarwood Farm, near Waxhaw, North Carolina. Field copies in order of appearance, give or take a war.',
       [['Open the back fields map',()=>FarmLife.open('briar-map')],
+       ['The printed book · history.dog',()=>FarmHistoryDog.shelf()],
        ...Object.entries(dossiers).map(([key,[name]])=>[name,()=>dog(key,t)])],'',rows=>[
-        rows[0],FarmPage.group('The early years',rows.slice(1,5),'Petie, Charles, Mickey and Piper'),
-        FarmPage.group('The war years',rows.slice(5,8),'Yogi, Whiskers and Buddy'),
-        FarmPage.group('Back home',rows.slice(8),'Jack, Archie, Roxy and Oscar')
+        rows[0],rows[1],FarmPage.group('The early years',rows.slice(2,6),'Petie, Charles, Mickey and Piper'),
+        FarmPage.group('The war years',rows.slice(6,9),'Yogi, Whiskers and Buddy'),
+        FarmPage.group('Back home',rows.slice(9),'Jack, Archie, Roxy and Oscar')
       ]);
   }
   function dog(key,t,leaf=0){
@@ -41522,6 +41549,7 @@ window.FarmHearth=(()=>{
     else if(id.startsWith('scar-')&&['parents','parents-loft'].includes(zone))return FarmScarborough.open(id.slice(5));
     else if(id==='wilm-tv'&&zone==='parents')return FarmScarborough.open('broadcast');
     else if(id==='wilm-puppy-love'&&zone==='parents-up')FarmUpstairsBookcase.open();
+    else if(id==='history-dog')FarmHistoryDog.shelf(zone==='parents'?'wilmington':'pflugerville');
     else if(id==='library')open('library');
     else if(id.startsWith('desk-'))open('laptop');
     else if(id==='car'&&FarmLife.household){open('police',t);}
@@ -42615,6 +42643,940 @@ window.FarmNotes=(()=>{
 })();
 
 ;
+/* history-dog-data.js */
+// The Russell Dynasty · https://history.dog
+// Public print sources from notarealdeveloper/history.dog @ 2688402792fa70479a6b95281b5c57bbced0697b.
+// book/{covers,family,publication}.json, site/stories.js, site/archive.js, site/plates and site/comics.
+// Printed family papers in reading order. Image keys point to offline WebP reductions of the published plates.
+globalThis.HistoryDogData = {
+  "title": "The Russell Dynasty",
+  "credit": "From The Hancock Mahan Clegg Myles Wilkes Tillotson Family Archive",
+  "quote": "“It ain’t over ’til it’s over.”\n-Yogi",
+  "caption": "Michael “Micky” Clegg Wilkes, 1923.\nDuring the stock market bubble\nof the late 1990s before the crash,\nhe was known simply as Mickey.",
+  "surnames": "Differences in surname are due to the common practice among the Russells of adopting a human’s name for “professional reasons.” This accounts for the six surnames adopted by the various members of the family.",
+  "covers": [
+    {
+      "id": "original",
+      "name": "Petie Mahan Clegg",
+      "image": "petie"
+    },
+    {
+      "id": "charles",
+      "name": "Charles before the war",
+      "image": "charles"
+    },
+    {
+      "id": "mickey",
+      "name": "Micky in 1923",
+      "image": "mickey"
+    },
+    {
+      "id": "garden",
+      "name": "Yogi and Whiskers",
+      "image": "garden"
+    },
+    {
+      "id": "jack",
+      "name": "Jack Hancock Mahan",
+      "image": "jack"
+    },
+    {
+      "id": "archie",
+      "name": "Archie Hancock Mahan",
+      "image": "archie"
+    }
+  ],
+  "eras": [
+    "The Founding Patriarch",
+    "The Silent Generation",
+    "The Greatest Generation",
+    "The Millennials"
+  ],
+  "generations": [
+    {
+      "id": "petie",
+      "title": "The Founding Patriarch",
+      "image": "petie",
+      "summary": "Petie Mahan Clegg was a celebrated outdoorsman and the founding patriarch of The Russell Dynasty."
+    },
+    {
+      "id": "silent",
+      "title": "The Silent Generation",
+      "image": "silent",
+      "summary": "Famous for their war diaries, this generation endured hardships unknown to future generations.\n\nCharles Hancock Mahan was hunting in the trenches around the same time as Michael “Micky” Clegg Wilkes, though historians don’t believe they ever met."
+    },
+    {
+      "id": "greatest",
+      "title": "The Greatest Generation",
+      "image": "greatest",
+      "summary": "In those days Yogi had a brother who lived in the country. When the war came, Whiskers Hancock Mahan took to the air. Yogi Clegg Wilkes went to sea."
+    },
+    {
+      "id": "millenials",
+      "title": "The Millennials",
+      "image": "millenials",
+      "summary": "Jack had a habit of losing his way on walks. Archie drew him a map of their street. It was the only drawing he ever made for an audience of one."
+    }
+  ],
+  "papers": [
+    {
+      "id": "album",
+      "title": "Six sittings",
+      "era": "",
+      "image": "album",
+      "text": "Petie Mahan Clegg\n\nFounding Patriarch of the Russell Dynasty, and advocate of Big Stick Diplomacy.\n\nMichael “Micky” Clegg Wilkes\n\nDot Com Bubble, circa pets.com era before the crash.\n\nCharles “Charlie” Hancock Mahan\n\nBefore the war. Date unknown.\n\nYogi Clegg Wilkes & Whiskers Hancock Mahan\n\nYogi & Whiskers in the Post-war suburban US.\n\nJack Hancock Mahan\n\nUnlike earlier members of the dynasty, Jack was an absent-minded creative type. He and his mind would often wander on long walks, frequently getting lost and needed some help to get back home.\n\nArchie Hancock Mahan\n\nActive as a creator the post-war years, never serving in the military. He made his name drawing the family’s personal stories in his famous series, Archie Comics.",
+      "caption": ""
+    },
+    {
+      "id": "petie",
+      "title": "A question of appetite",
+      "era": "The Founding Patriarch",
+      "image": "petie",
+      "text": "On an expedition to the family farm near Waxhaw, Petie Mahan Clegg is said to have eaten a stray cat raw.\n\nThe ladies of Union County included the incident in a volume of local reminiscences.\n\nSeveral of the contributors were surprised it was published uncensored, as they insisted that they knew firsthand that the terms “eating” and “cat” were simply euphemisms, and that this story in Petie’s history would perhaps not be unsuited for a more adult variety of magazine.\n\nSoon after publication, the editor received the following letter.\n\nLetter to the editor\n\nTo whom it may concern,\n\nI can assure you and your readers that the story of Petie “tearing me apart” was entirely metaphorical, and for the record, I thoroughly enjoyed it.\n\n-Catherine (“Cat”), Surname Unknown, resident of Union County Cat House.\n\nP.S. Please refrain from referring to me as “pussy” in your article, as the term is considered derogatory, however accurate it might be in this particular instance.\n\nP.P.S. Same goes for “stray.” I have a house. Good day.\n\nEditor's Note: In the second printing the offending words were deleted. Since the correspondent did not leave an address, the Editorial Staff has done its best to remedy the latter error by making reference to the existence of said house as best we can with the information available to us.\n\nProfessionally yours,\n-The Editors.",
+      "caption": "The first known portrait of Petie Mahan Clegg. Taken some time between the early 1990s and late 2000s. Smooth-haired and impeccably dressed, Petie was known for “chasing tail” and big stick diplomacy. The photographer asked him to leave the stick outside."
+    },
+    {
+      "id": "silent",
+      "title": "The war diaries",
+      "era": "The Silent Generation",
+      "image": "silent",
+      "text": "Famous for their war diaries, this generation endured hardships unknown to future generations.\n\nCharles Hancock Mahan was hunting in the trenches around the same time as Michael “Micky” Clegg Wilkes, though historians don’t believe they ever met.\n\nWhen the family came to put the papers in order, they found that each man had written about the hardships they faced in the trenches in the great war against the German breeds.\n\nCharles wrote to a man whose name he never learned. Mickey wrote to a girl he had known back home in Wilmington.\n\nNeither entry is dated. There is no way of knowing how many nights lay between them.",
+      "caption": "The two portraits were mounted side by side after the war. The likeness of Charles is a reconstruction."
+    },
+    {
+      "id": "charles",
+      "title": "From Charles’s diary",
+      "era": "The Silent Generation",
+      "image": "charles-diary",
+      "text": "Charles Hancock Mahan in the trenches. A reconstruction.\n\nCharles Hancock Mahan is said to have mortally wounded a Dachshund in the trenches. Like many men of the Silent Generation, he never told his family about this matter.\n\nTo the German breed in memoriam:\n\n“Comrade, I did not want to kill you. If you jumped in here again, I would not do it, if you would be sensible too.\n\nBut you were only an idea to me before, an abstraction that lived in my mind and called forth its appropriate response. It was that abstraction I wrestled to the ground so violently, for until I crossed your path, all I’d known of your people was your physical resemblance to a Frankfurter.\n\nFrankfurters, like Hamburgers and other peoples of the German breed, are often thought by my people as simply different sorts of food. I therefore fear I saw you more as food than a man.\n\nBut now, for the first time, I see you are a man like me. I thought of your hand-grenades, of your bayonet, of your rifle; now I see your wife and your face and our fellowship.\n\nForgive me, comrade. We always see it too late. Why do they never tell us that you are just poor devils like us, that your mothers are just as anxious as ours, and that we have the same fear of death, and the same dying and the same agony — Forgive me, comrade; how could you be my enemy?\n\nIf we threw away these rifles and this uniform, you could be my brother.”\n\nCharles Hancock Mahan\nWestern Front",
+      "caption": ""
+    },
+    {
+      "id": "mickey",
+      "title": "From Mickey’s diary",
+      "era": "The Silent Generation",
+      "image": "mickey-diary",
+      "text": "When Mickey wrote home from the trenches on the Eastern Front, he began his letter “Dearest Pipes.”\n\nPipes was Piper, a fellow Jack Russell who lived near Mickey’s childhood home in Wilmington, North Carolina. She was believed to be his fiancée.\n\nThroughout the war, Mickey kept in his pocket the note Piper had written him when they first met. It began, “Oh, Mickey, you’re so fine.”\n\nThat sound. Oh that sound. I fear its memory will never leave me.\n\nExcerpt from Micky’s diary, in a letter to Piper.",
+      "caption": ""
+    },
+    {
+      "id": "mick",
+      "title": "Mick to Pipes",
+      "era": "The Silent Generation",
+      "image": "mickey-diary",
+      "text": "Dearest Pipes,\n\nBy the time this note finds you, I’m afraid I may have succumbed to the boundless cruelty of the German winter. We’ve been confined to the trenches for a fortnight. The Krauts are relentless. One feels that there is not a moment to rest… yet there are long stretches of time in which nothing seems to happen.\n\nEach day its the same. We’ll kill a couple of theirs; they’ll kill a couple of ours. But one gets the sense that neither side wants the madness to continue.\n\nJust last night I killed one of them. He came at me with his bayonet, and without a thought, I felt my spade swing at him, unbidden, as if it were controlled by a dark force somewhere deep within me.\n\nGod, it sliced right through him.\n\nThat sound. Oh that sound. I fear its memory will never leave me.\n\nHe fell into my lap when it was over. I saw his wallet in the pocket of his uniform, and for some reason… damn the reason… I thought to open it. He had a family. Twin girls, and a wife with a broach hauntingly similar the one your mother left you.\n\nI fear I shall not make it home to you, my love. I pray we may we find one another in the afterlife.\n\nAlways,\nMick\n\nMichael “Micky” Clegg Wilkes wrote this letter to Piper (surname unknown), a fellow Jack Russell who lived near his childhood home in Wilmington, North Carolina. Piper was believed to be his fiancée.",
+      "caption": ""
+    },
+    {
+      "id": "piper",
+      "title": "Pipes to Mick",
+      "era": "The Silent Generation",
+      "image": "piper",
+      "text": "Oh, Mickey, you're so fine.\nYou're so fine, you blow my mind.\n\nYou've been around all night\nAnd that's a little long.\n\nYou think you've got the right\nBut I think you've got it wrong.\n\nWhy can't you say goodnight?\nSo you can take me home, Mickey.\n\nNow when you take me by the—\nWho's ever gonna know?\n\nEvery time you move, I let a little more show.\nThere's something we can use\nSo don't say no, Mickey.\n\nSo come on and give it to me anyway you can\nAnyway you want to do it, I'll take it like a man.\nBut please, baby, please\nDon't leave me in the damp, Mickey.\n\nOh, Mickey, what a pity\nYou don't understand?\n\nYou take me by the heart when you take me by the hand.\nOh, Mickey, you're so pretty\nCan't you understand?\n\nIt's guys like you, Mickey\nOh, what you do Mickey, do Mickey\nDon't break my heart, Mickey.\n\nAlways,\n-Piper",
+      "caption": "A letter from Piper, Mickey’s girlfriend and possible fiancée"
+    },
+    {
+      "id": "greatest",
+      "title": "Air and sea",
+      "era": "The Greatest Generation",
+      "image": "greatest",
+      "text": "In those days Yogi had a brother who lived in the country. When the war came, Whiskers Hancock Mahan took to the air. Yogi Clegg Wilkes went to sea.\n\nThe following pages chronicle some of the brothers’ journeys together and with a particularly close buddy of theirs, Captain Buddy Tillotson.\n\nWhiskers always wore what he called a St. Christopher medal, though he is not believed to have been Catholic, nor did the medal appear to depict St. Christopher as traditionally understood.",
+      "caption": "Despite their owners’ claims that every generation is the greatest, it has become conventional among scholars in the field to refer to this as the Greatest Generation."
+    },
+    {
+      "id": "call",
+      "title": "Operation Retriever",
+      "era": "The Greatest Generation",
+      "image": "call",
+      "text": "Captain Buddy Tillotson wrote the position down twice, once in the station log and once on the cuff of his shirt.\n\nThe pencil was tied to the telephone by a piece of string just long enough to reach his left wrist.\n\nA fishing vessel had picked up a distress signal and was trying to put the caller through. The captain heard a great deal of weather.\n\nThen he heard two short barks.\n\nHe held out the receiver. Yogi put it to his ear in time for the long, indignant third.\n\n“Where is he?”\n\nYogi laid a ruler across the chart. The captain waited with his pencil poised over a clean stretch of cuff.\n\n“He’s outside,” said Yogi.\n\nFor years, in all weathers, Whiskers had made precisely this request from the far side of the screen door.",
+      "caption": "The Greatest Generation planning Operation Retriever."
+    },
+    {
+      "id": "sea",
+      "title": "Full speed ahead",
+      "era": "The Greatest Generation",
+      "image": "sea",
+      "text": "At the position on the captain’s cuff, Buddy fired a red flare. For a few seconds they could see a mile of empty sea.\n\nThe dinghy had drifted east. The port engine quit.\n\nBy four o’clock both dogs were hungry. Captain Buddy Tillotson brought up two tins of Campbell’s soup he had stolen from Campbell’s headquarters.¹\n\nThey ate the first tin cold, passing it from paw to paw. Yogi kept looking at the tin opener.\n\n“Mother could get him in from the far pasture with that.”\n\nBuddy cut the starboard engine. Yogi leaned out over the rail and set the opener to the second tin.\n\nAt the first turn of the handle they heard two short barks.\n\n“Which way?” asked Buddy.\n\n“Give him a minute,” said Yogi.\n\nOn the long third bark Yogi took a bearing. Through his glasses Buddy saw Whiskers beside an upturned dinghy.\n\n¹ The authors of this collected volume have requested permission to publish the story from the Campbell’s Corporation, but they didn’t seem to be aware of the matter, suggesting the possibility of a typo or misinterpretation in the source material.",
+      "caption": "Yogi C. Wilkes and Captain Buddy Tillotson en route to the retrieval of Whiskers Hancock Mahan."
+    },
+    {
+      "id": "rescue",
+      "title": "The retrieval",
+      "era": "The Greatest Generation",
+      "image": "rescue",
+      "text": "Whiskers Hancock Mahan is the one in the blanket. He had just finished the second tin of soup when Captain Buddy Tillotson got a good look at him.\n\n“Good God, man, you’re soaked through.”\n\nBuddy put a towel over the airman’s head and rubbed him briskly. A muffled voice thanked him. He lifted a corner of the towel to see how he was getting on.\n\nEvery hair stood straight up.\n\nThere was a little stove in the cabin. Buddy hung a row of towels above it and spent the voyage home taking down a warm one at one end of the row and hanging up a cold one at the other.\n\nTwice Yogi thought he saw Whiskers make an effort to get up. On each occasion he was merely turning over to have the other side done.\n\nThey had been tied up at the pier for half an hour when Buddy came down the gangplank with a fresh armful from the station.\n\nYogi caught him by the sleeve.\n\n“Dammit man, he’s been dry for hours! His hair is always like that.”\n\nThe promotion was made retroactive. This explains why the captain is listed as a Golden Retriever on his birth certificate.",
+      "caption": "Mission accomplished. Captain Buddy Tillotson was promoted for leading this mission, granting him the prestigious title of “Golden Retriever.”"
+    },
+    {
+      "id": "postwar",
+      "title": "The Post War Years",
+      "era": "The Greatest Generation",
+      "image": "postwar",
+      "text": "Two photographs by Captain Buddy Tillotson, 1973.\n\nAfter the war, Yogi Clegg Wilkes and Whiskers Hancock Mahan spent Sundays riding out into the country with Captain Buddy Tillotson in his Volkswagen camper.\n\nBuddy tried to get all three of them into the picture. He set the timer on the camera and ran round to join them. Each time, both brothers got up to greet him.\n\nThe fighting was over and sticks were plentiful (cf. “Wood Stock Full,” The Woodstock Fetch, 1969).\n\nBuddy’s friends often told stories of him eating mushrooms and hallucinating. Once, they said, he threw himself into a pond and waited for the stick to fetch him.\n\nYogi was known for his witty one-liners.\n\n“My dog? Skip!”\n-Yogi, review of “My Dog Skip (2000)”\n\n“Half the lies they tell about me aren’t true.”\n-Yogi\n\n“I never said most of the things I said.”\n-Yogi\n\n“When you come to a fork in the road take it”\n-Yogi",
+      "caption": ""
+    },
+    {
+      "id": "millenials",
+      "title": "The way home",
+      "era": "The Millennials",
+      "image": "millenials",
+      "text": "Jack Hancock Mahan and Archie Hancock Mahan. The fifth and sixth sittings.\n\nJack Hancock Mahan was the first of the Russells to describe himself as a creative type. He liked to take long walks and frequently had to be brought home.\n\nArchie Hancock Mahan, who drew the family for a living, made him a map of their street.\n\nHe drew each house in its proper place, down to the number on the door. In the front window of the last house he drew a little picture of Jack.\n\nThat evening Jack was later than usual.\n\n“Didn’t you have the map?”\n\n“I did,” said Jack.\n\n“Then where were you?”\n\n“Across the street. I was waiting for me to come home.”",
+      "caption": ""
+    },
+    {
+      "id": "safe-deposit",
+      "title": "Safe Deposit",
+      "era": "The Millennials",
+      "image": "safe-deposit",
+      "text": "Charles holds out a steak. “I’d like to make a deposit.”\n“Very wise, Charles!”\n“Is your vault safe?”\n“Perfectly!”\nPetie tiptoes away with the steak. Behind the vault door, he takes a big bite.",
+      "caption": "Charles hands Petie a steak over the bank counter.",
+      "comic": true
+    },
+    {
+      "id": "small-change",
+      "title": "Small Change",
+      "era": "The Millennials",
+      "image": "small-change",
+      "text": "Buddy sets a tennis ball on the counter.\nPetie examines it through his monocle. “Just a ten?”\nBuddy scratches his head. “How do you mean?”\nPetie points to the ball. “Ten is balls.”",
+      "caption": "Captain Buddy Tillotson deposits a tennis ball at Petie’s bank.",
+      "comic": true
+    },
+    {
+      "id": "the-long-way",
+      "title": "The Long Way Home",
+      "era": "The Millennials",
+      "image": "the-long-way",
+      "text": "“Walk me home, Mickey?”\n“Sure, Pipes!”\nPiper takes his arm. “Let’s take the long way.”\n“I'm so dirty, I was thinking you could... clean my pipes.”\n[REDACTED]¹\n¹ This comic is from the archive of a short lived publication known as Dirty Bitch Magazine.",
+      "caption": "Piper, a slender black-and-white Jack Russell in a green dress and pink bow, asks Mickey to walk her home. After a close-up of Piper, the fourth panel is black with a redaction notice.",
+      "comic": true
+    },
+    {
+      "id": "supper-time",
+      "title": "Supper Time!",
+      "era": "The Millennials",
+      "image": "supper-time",
+      "text": "Buddy looks out the screen door. “Whiskers is late for supper again!”\n“Shall I go find him?”\nYogi holds up the tin opener. “Save your legs, Buddy. I’ve got Campbell’s soup!”\nKRRR-CHUNK!\nA girl with a brown bowl cut and a black T-shirt opens the screen door. “Guys stop it this joke isn't funny.”",
+      "caption": "Buddy watches the screen door as Yogi opens a can of Campbell’s soup. A girl with a brown bowl cut opens the door.",
+      "comic": true
+    },
+    {
+      "id": "fluff-dry",
+      "title": "Fluff Dry!",
+      "era": "The Millennials",
+      "image": "fluff-dry",
+      "text": "The sun dips into the sea. Buddy wraps a dripping Whiskers in a pink towel. “Hold still Whiskers”\nIn the last light, Buddy lifts the towel. “Not done yet”\nThe stars come out. Whiskers rolls over. Buddy tells him, “Be patient”\nYogi rolls his eyes. “Buddy! He’s been dry for hours! His hair is always like that!”",
+      "caption": "Aboard the rescue launch, Yogi watches calmly as Buddy dries Whiskers from sunset into the night. The towels pile up until Yogi rolls his eyes.",
+      "comic": true
+    },
+    {
+      "id": "in-a-fix",
+      "title": "In a Fix!",
+      "era": "The Millennials",
+      "image": "in-a-fix",
+      "text": "In a battered campaign hat and a red bandanna, Petie struts down the beach beside Cindy, his human. A little Yorkie catches up with them.\nThe Yorkie bats her eyelashes. Petie glances back at her. “Sorry baby, I’m fixed.”\nShe turns away, stretches her front paws out on the sand, raises her tail and winks over her shoulder. “Can you fix me?”\nPetie raises one eyebrow. “Fine.”\n[REDACTED]¹\nThree beachgoers stare in horror. A scoop of strawberry ice cream falls from a man’s cone.\n¹ This comic is from the archive of a short lived publication known as Dirty Bitch Magazine.",
+      "caption": "A little Yorkie in a red polka-dot dress follows Petie and Cindy down the beach.",
+      "comic": true
+    }
+  ],
+  "dogs": [
+    {
+      "id": "petie",
+      "name": "Petie Mahan Clegg",
+      "role": "Founding patriarch of The Russell Dynasty",
+      "image": "petie",
+      "lead": "Petie Mahan Clegg was an American explorer, the founding patriarch of The Russell Dynasty and an early advocate of Big Stick diplomacy. He advised young terriers to “speak softly and carry a big stick.”",
+      "facts": {
+        "Dates": "Early 1990s (exact date unknown) – Circa 2010 (date unknown)",
+        "Raised in": "New York City",
+        "Coat": "Smooth"
+      },
+      "sections": {
+        "Early life": "Clegg grew up in New York City. So detailed were his accounts of life on the family farm near Waxhaw, North Carolina, that many of his oldest friends were under the impression he had lived there.",
+        "Family traditions": "A volume of Union County reminiscences records that Clegg once ate a stray cat raw on a visit to the farm. Some have speculated that the terms ‘eating’ and ‘cat’ are likely to be a euphemism for, let us say “carnal activities,” though scholars disagree on the matter.\n\nCatherine, the other party to the incident, disputed this account in a letter to the editor. Her objection was to the wording.",
+        "Portraits": "Clegg was the first of the Russells known to have sat for a portrait. In “Safe Deposit” and “Small Change,” Archie Hancock Mahan gave him a bank. He kept the monocle."
+      }
+    },
+    {
+      "id": "charles",
+      "name": "Charles Hancock Mahan",
+      "role": "Fallen hero",
+      "image": "charles-diary",
+      "lead": "Charles Hancock Mahan, known as Charlie, was a member of The Russell Dynasty who died tragically young in the Great War. His diary has inspired a generation. He was hunting in the trenches around the same time as Michael “Micky” Clegg Wilkes, though historians don’t believe they ever met.",
+      "facts": {
+        "Nickname": "Charlie",
+        "Service": "Western Front",
+        "Generation": "The Silent Generation"
+      },
+      "sections": {
+        "War diary": "Mahan addressed the only surviving entry to a Dachshund he is said to have mortally wounded on the Western Front. He did not know the man’s name. The entry begins “To the German breed in memoriam.”\n\nMahan never spoke to his family about the encounter.",
+        "Portraits and depictions": "No known pictures of Charles have yet been found. The portrait here is a reconstruction, though the family says they’re pretty sure they have some pictures of him somewhere. The pre-war portrait in the album is also a reconstruction.\n\nIn “Safe Deposit,” Charles entrusts a steak to the banker Petie Mahan Clegg."
+      }
+    },
+    {
+      "id": "mickey",
+      "name": "Michael “Micky” Clegg Wilkes",
+      "role": "Fallen hero",
+      "image": "mickey-diary",
+      "lead": "Michael “Micky” Clegg Wilkes was a member of The Russell Dynasty from Wilmington, North Carolina. He died tragically young in the Great War. His diary has inspired a generation.",
+      "facts": {
+        "Also known as": "Mick, Mickey",
+        "Childhood home": "Wilmington, North Carolina",
+        "Service": "Eastern Front"
+      },
+      "sections": {
+        "Wartime correspondence": "Wilkes carried a note from Piper in his pocket throughout the war. They had just met when she wrote it. By the time he wrote the letter that survives, she was believed to be his fiancée.\n\nA passage about the sound of a spade occurs twice, once in his diary and once in the letter. Only in the letter does he say what made the sound. He signed it “Mick.”",
+        "Portrayals": "Often said to be the inspiration for the pets.com mascot, though his family insist that this is merely a coincidence based on Mickey’s presence during the market bubble before the crash, and that that goddamn puppet was not in any way based on him.\n\nArchie Hancock Mahan drew Wilkes and Piper arm in arm in “The Long Way Home.”"
+      }
+    },
+    {
+      "id": "piper",
+      "name": "Piper",
+      "role": "Correspondent of Michael “Micky” Clegg Wilkes",
+      "image": "piper",
+      "lead": "Piper, known as Pipes, was a Jack Russell Terrier who lived near the childhood home of Michael “Micky” Clegg Wilkes in Wilmington, North Carolina. She is believed to have been his fiancée. Neither of their surviving letters gives her surname.",
+      "facts": {
+        "Surname": "Unknown",
+        "Nickname": "Pipes",
+        "Residence": "Wilmington, North Carolina"
+      },
+      "sections": {
+        "Correspondence": "Piper wrote Wilkes a note the evening they met. He carried it in his pocket throughout the war. She signed it “Always, Piper.”",
+        "Letter from the Eastern Front": "Wilkes opened his letter with “Dearest Pipes.” In it he described a brooch worn by the wife of a soldier he had killed. It resembled one Piper’s mother had left her.\n\nHe, too, signed off “Always.”",
+        "In popular culture": "In “The Long Way Home,” Archie Hancock Mahan drew Piper taking Mickey’s arm outside an ice cream parlor. The strip ran in Dirty Bitch Magazine. The fourth panel has never appeared in a family edition."
+      }
+    },
+    {
+      "id": "whiskers",
+      "name": "Whiskers Hancock Mahan",
+      "role": "American airman",
+      "image": "whiskers",
+      "lead": "Whiskers Hancock Mahan was a wire-haired Jack Russell Terrier and American airman. In 1944 his brother, Yogi Clegg Wilkes, and Captain Buddy Tillotson rescued him off the Scottish coast in Operation Retriever.",
+      "facts": {
+        "Coat": "Wire-haired",
+        "Service": "U.S. Army Air Forces",
+        "Brother": "Yogi Clegg Wilkes"
+      },
+      "sections": {
+        "Operation Retriever": "A fishing boat relayed two short barks and a long, indignant third. Wilkes recognized his brother’s request to be let in. Mahan repeated the signal when he heard a tin opener aboard the launch. Tillotson sighted him beside an overturned dinghy.",
+        "Later depictions": "Mahan appears between his rescuers in a photograph taken shortly after he was brought aboard. Archie’s “Fluff Dry!” covers the next several hours, during which the captain attempted to dry him.",
+        "Family photographs": "In the garden portrait of 1973 the brothers have changed places. Mahan is on the right.",
+        "St. Christopher medal": "Whiskers always wore what he called a St. Christopher medal, though he is not believed to have been Catholic, nor did the medal appear to depict St. Christopher as traditionally understood."
+      }
+    },
+    {
+      "id": "yogi",
+      "name": "Yogi Clegg Wilkes",
+      "role": "Royal Navy helmsman",
+      "image": "yogi",
+      "lead": "Yogi Clegg Wilkes was a smooth-haired Jack Russell Terrier and Royal Navy helmsman. He took part in the rescue of his brother, Whiskers Hancock Mahan, during the Second World War. In later life Wilkes became known for his one-liners.",
+      "facts": {
+        "Coat": "Smooth",
+        "Service": "Royal Navy",
+        "Brother": "Whiskers Hancock Mahan"
+      },
+      "sections": {
+        "Operation Retriever": "In 1944 Wilkes recognized his brother’s bark in a distress call relayed to the Scottish coast. He steered Captain Buddy Tillotson’s launch to the reported position. Recalling how his mother called Mahan in from the pasture, Wilkes opened a tin of Campbell’s soup. He took a bearing on the third bark.",
+        "Post-war years": "The brothers spent Sundays touring the countryside in Tillotson’s Volkswagen camper. Tillotson photographed them together in a garden in 1973. Archie’s “Supper Time!” depicts Wilkes using the tin opener again at home.",
+        "Quotations": "Wilkes reviewed the film My Dog Skip (2000) in three words. “My dog? Skip!” Asked about the numerous sayings attributed to him, he replied, “I never said most of the things I said.”",
+        "Cryonics rumor": "There are rumors that Yogi’s family had him cryogenically frozen following his death at the request of a human he was particularly close to. These allegations have not been substantiated, and no receipt from a licensed veterinarian has been found."
+      }
+    },
+    {
+      "id": "buddy",
+      "name": "Captain Buddy Tillotson",
+      "role": "Commander of Operation Retriever",
+      "image": "buddy",
+      "lead": "Captain Buddy Tillotson of Camp Bell commanded Operation Retriever, the 1944 rescue of Whiskers Hancock Mahan off the Scottish coast. His promotion to Golden Retriever was made retroactive to birth.",
+      "facts": {
+        "Rank": "Captain",
+        "Command": "Rescue launch",
+        "Title": "Golden Retriever"
+      },
+      "sections": {
+        "Operation Retriever": "Tillotson took down the airman’s position on his shirt cuff. He and Yogi Clegg Wilkes located Mahan with the aid of two tins of Campbell’s soup, one red flare and a tin opener.\n\nAfter bringing Mahan aboard, Tillotson spent the voyage home drying him with warm towels. He continued for half an hour after docking.",
+        "Post-war years": "Tillotson drove the brothers into the country on Sundays. Two of his photographs survive. In neither does he appear, despite the purchase of a camera with a self-timer.\n\nFriends recalled that on one occasion, after eating mushrooms, the captain jumped into a pond and waited for a stick to fetch him."
+      }
+    },
+    {
+      "id": "jack",
+      "name": "Jack Hancock Mahan",
+      "role": "The first of the creative types",
+      "image": "jack",
+      "lead": "Jack Hancock Mahan was the first member of The Russell Dynasty to describe himself as a creative type. He was also the first for whom a map of his own street was thought necessary.",
+      "facts": {
+        "Pastime": "Long walks",
+        "Residence": "See map"
+      },
+      "sections": {
+        "Walks": "Mahan was in the habit of setting out each afternoon without a particular destination in mind. On the return journey he was at much the same disadvantage.\n\nArchie Hancock Mahan drew him a map, with a likeness of Jack in the window of the last house. On its first outing the map brought him to within the width of the street.",
+        "Portrait": "Mahan sat for the fifth portrait in the family album. He is looking to his right. The front door was on his left."
+      }
+    },
+    {
+      "id": "archie",
+      "name": "Archie Hancock Mahan",
+      "role": "Cartoonist and creator of Archie Comics",
+      "image": "archie",
+      "lead": "Archie Hancock Mahan is a Jack Russell Terrier and cartoonist. He made his name drawing his relatives in Archie Comics. He never served in the military.",
+      "facts": {
+        "Occupation": "Cartoonist",
+        "Known for": "Archie Comics"
+      },
+      "sections": {
+        "Archie Comics": "Petie Mahan Clegg presides over a bank in the first two strips. His customers include Charles Hancock Mahan, who deposits a steak, and Captain Buddy Tillotson, who deposits a tennis ball.\n\nThe courting days of Piper and Mickey supplied the material for “The Long Way Home.”",
+        "Adaptations of Operation Retriever": "“Supper Time!” and “Fluff Dry!” concern the rescue of Whiskers Hancock Mahan. The first deals with the means of locating the airman, the second with the difficulty of establishing when he was dry.",
+        "Other drawings": "For Jack Hancock Mahan he drew a map of the street where they lived. It is his only known work of cartography."
+      }
+    }
+  ],
+  "extras": [
+    {
+      "id": "dog-at-door",
+      "name": "Rex Hancock Mahan",
+      "role": "Rex Hancock Mahan, the tan and white dog with upright ears.",
+      "image": "dog-at-door",
+      "lead": "This is Rex. I don't know much about him, except that I think he was a friend of Katie, who was a corgie with one of those corgie type butts. If you know anything about Rex, edit this page and add some stuff. If you're reading this in a physical book, and you're not sure what \"edit this page\" even means, then go to history.dog in a web browser and edit the page there.",
+      "facts": {
+        "Species": "Dog"
+      },
+      "sections": {},
+      "group": "otherDogs"
+    },
+    {
+      "id": "oscar-clegg-wilkes",
+      "name": "Oscar Clegg Wilkes",
+      "role": "Oscar in the woods.",
+      "image": "oscar-in-the-woods",
+      "lead": "",
+      "facts": {
+        "Species": "Dog"
+      },
+      "sections": {},
+      "group": "otherDogs"
+    },
+    {
+      "id": "entry-simba-kottapalli",
+      "name": "Simba Kottapalli",
+      "role": "His Floofiness, the Little Lion of the Kottapalli household. See also Ramya Kottapalli (history.dog/wiki/ramya-kottapalli).",
+      "image": "simba-state-portrait",
+      "lead": "Simba Kottapalli is a mini Pomeranian, celebrated gourmand, accomplished observer of human affairs and reigning sovereign of the Kottapalli household. Though not a member of the Russell Dynasty, Kottapalli is widely regarded within his own family as a lion of considerable distinction, despite standing rather close to the ground. His interests include the Italian culinary arts, the redistribution of baked goods and the preservation of a good vantage point.\n\nPomeranians come from Pomerania, which sounds like a totally made up place but it's apparently real. I think it's somewhere between Poland and Germany, a border where nothing historically interesting has ever happened at all.",
+      "facts": {
+        "Species": "Dog",
+        "Breed": "Mini Pomeranian",
+        "Color": "Brown",
+        "Coat": "Smooth, exceptionally fluffy",
+        "Distinction": "Gourmand and balcony observer",
+        "Status": "Reigning; very much loved",
+        "Born": "Circa January 2012 (exact date unknown)",
+        "Birthplace": "Hyderabad, India.",
+        "Died": "Don't talk like that, Simba's gonna live forever."
+      },
+      "sections": {
+        "Accession to the household": "In March of 2012, at approximately two months of age, Simba was received into the Kottapalli household. This date has been observed as his birthday ever since, the day of his actual birth having eluded the family archivists. His brown, exceptionally fluffy coat gave him an unmistakably leonine appearance, a distinction he has maintained with admirable consistency.",
+        "The Great Biscotti Heist": "At a gathering of the Kottapallis, biscotti had been laid out on the coffee table for visiting guests. Simba, apparently having identified a flaw in the security arrangements, rose onto his hind legs, placed his front paws upon the table, seized a biscotti and made off with it. Witnesses recall a particularly sneaky expression on his face. The incident remains one of the most daring acquisitions in the history of the household.",
+        "Culinary diplomacy": "Kottapalli is known to have an unusually cosmopolitan palate, with a particular interest in pizza, pasta, exotic delicacies and Ramya’s homemade banana bread. No member of the household extends a more enthusiastic welcome to the pizza delivery man.\n\nHis approach to mealtimes is remarkably strategic. Even when Ramya and both her parents are eating the same food, he petitions her mother, having correctly identified her as the family member most likely to share. He is, however, deeply suspicious when she feeds Ramya instead. The precise rules governing the distribution of maternal affection remain a matter of dispute.",
+        "The balcony years": "During the family’s residence in a home with a lower-floor balcony, Simba would occupy a chair for hours at a time, surveying the people passing below. Whether this constituted a formal system of civic surveillance or merely an excellent way to spend an afternoon is uncertain. The family records that he took great pleasure in watching the world go by.",
+        "The lion of the household": "“Everything the light touches will be yours.”\n\nFamily mythology depicts Simba receiving this solemn instruction from a Pomeranian of truly lion-like proportions. His territorial claims appear to have extended at least as far as every sunlit patch of floor, the balcony chair and any coffee table within paw’s reach.",
+        "A small but hardy breed": "“Pomeranians are a small but hardy breed.” Few have done more to illustrate this maxim than Simba Kottapalli. More than fourteen years after his arrival, he remains remarkably active, energetic and affectionate, with a spirit quite disproportionate to his stature. To the Kottapallis, he is their tiny floofer, their little lion, and an immeasurably cherished member of the family.\n\nThe maxim comes from Pom Pom in Bluey, in the episode “See Saw” (Season 2, Episode 27). It has since acquired the status of a family motto, appearing on a pair of matching T-shirts.\n\nWithin the Kottapalli household, Simba is thought to have supplied the voice of Pom Pom in Bluey. The family points to the authority with which she pronounces on the hardiness of Pomeranians."
+      },
+      "group": "otherDogs"
+    },
+    {
+      "id": "roxy-keller-wilkes",
+      "name": "Roxy Keller Wilkes",
+      "role": "Concert portrait of Roxy in camouflage and plaid beneath a Scissor Sisters marquee.",
+      "image": "roxy-concert",
+      "lead": "Roxy Keller Wilkes had a reputation in the family as a Houdini-style escape artist. She would break out even when she was perfectly happy at home. She wanted to play.",
+      "facts": {
+        "Species": "Dog"
+      },
+      "sections": {
+        "The art of escape": "Roxy could clear the electric fence around her yard. Once over it, she crossed the street and jumped the fence on the other side.",
+        "Big Stick diplomacy": "History counts Roxy and Petie Mahan Clegg among the advocates of Big Stick diplomacy. Petie’s advice was to “speak softly and carry a big stick.”",
+        "Feats of strength": "Roxy’s owners played for the Coca-Cola team in a children’s soccer league and wore red uniforms. Roxy had a taste for human clothing. She swallowed whole tube socks long enough to reach a tall man’s knee and survived.",
+        "The hurricane": "During the eye of a hurricane, Roxy ate about fourteen baby squirrels. The count is the family’s estimate."
+      },
+      "group": "otherDogs",
+      "print": false
+    },
+    {
+      "id": "caroline",
+      "name": "Caroline",
+      "role": "Caroline, the black pig, in the grass.",
+      "image": "caroline",
+      "lead": "If anyone has any information on the history or whereabouts of Caroline, please use the Edit button to add the details to this page.",
+      "facts": {
+        "Species": "Pig"
+      },
+      "sections": {},
+      "group": "otherAnimals"
+    },
+    {
+      "id": "bucky",
+      "name": "Bucky",
+      "role": "Bucky, the white horse.",
+      "image": "bucky",
+      "lead": "If anyone has any information on the history or whereabouts of Bucky, please use the Edit button to add the details to this page.",
+      "facts": {
+        "Species": "Horse"
+      },
+      "sections": {},
+      "group": "otherAnimals"
+    },
+    {
+      "id": "entry-turducken",
+      "name": "Turducken",
+      "role": "This is believed to be a picture of Turducken around Christmas 2026.",
+      "image": "turducken-christmas",
+      "lead": "",
+      "facts": {},
+      "sections": {},
+      "group": "otherAnimals"
+    },
+    {
+      "id": "briarwood-farm",
+      "name": "Briarwood Farm",
+      "role": "This is believed to be a recent photograph of Briarwood Farm.",
+      "image": "briarwood-farm",
+      "lead": "Briarwood Farm is in Waxhaw, North Carolina.",
+      "facts": {},
+      "sections": {},
+      "group": "places"
+    }
+  ],
+  "comicsIntro": "What did you expect him to do for a living?",
+  "images": {
+    "album": "art/dog-album.webp",
+    "archie": "art/dog-archie.webp",
+    "briarwood-farm": "art/dog-briarwood-farm.webp",
+    "bucky": "art/dog-bucky.webp",
+    "buddy": "art/dog-buddy.webp",
+    "call": "art/dog-call.webp",
+    "caroline": "art/dog-caroline.webp",
+    "charles-diary": "art/dog-charles-diary.webp",
+    "charles": "art/dog-charles.webp",
+    "dog-at-door": "art/dog-dog-at-door.webp",
+    "fluff-dry": "art/dog-fluff-dry.webp",
+    "garden": "art/dog-garden.webp",
+    "greatest": "art/dog-greatest.webp",
+    "in-a-fix": "art/dog-in-a-fix.webp",
+    "jack": "art/dog-jack.webp",
+    "mickey-diary": "art/dog-mickey-diary.webp",
+    "mickey": "art/dog-mickey.webp",
+    "millenials": "art/dog-millenials.webp",
+    "oscar-in-the-woods": "art/dog-oscar-in-the-woods.webp",
+    "petie": "art/dog-petie.webp",
+    "piper": "art/dog-piper.webp",
+    "postwar": "art/dog-postwar.webp",
+    "rescue": "art/dog-rescue.webp",
+    "roxy-concert": "art/dog-roxy-concert.webp",
+    "safe-deposit": "art/dog-safe-deposit.webp",
+    "sea": "art/dog-sea.webp",
+    "silent": "art/dog-silent.webp",
+    "simba-state-portrait": "art/dog-simba-state-portrait.webp",
+    "small-change": "art/dog-small-change.webp",
+    "supper-time": "art/dog-supper-time.webp",
+    "the-long-way": "art/dog-the-long-way.webp",
+    "turducken-christmas": "art/dog-turducken-christmas.webp",
+    "whiskers": "art/dog-whiskers.webp",
+    "yogi": "art/dog-yogi.webp"
+  }
+};
+
+;
+/* farm-history-art.js */
+/* Briarwood Farm, Waxhaw. The same terrier watches the phone and the gate. */
+'use strict';
+window.FarmHistoryArt=(()=>{
+  const ink='#382332',cream='#ffeaba',white='#fffbe0',bark='#77402f',rust='#bd5c2d';
+  const coat={x:ink,b:bark,o:rust,y:'#f59941',c:cream,w:white,s:'#c39580',
+    n:'#251f2d',g:'#66515b',p:'#ff9294',r:'#bd3441'};
+  function sprite(r,x,y,rows){
+    rows.forEach((row,j)=>[...row].forEach((v,i)=>{if(coat[v])r(x+i,y+j,1,1,coat[v]);}));
+  }
+  function icon(d){
+    sprite(FarmArt.brush(d).rect,2,2,[
+      '....xxxxxx....',
+      '..xxoywwoyxx..',
+      '.xyyowwwoyyyx.',
+      'xybowwwwoyboxx',
+      'xobwwwwwooboxx',
+      '.xbwnnwwnnobx.',
+      '..xwnnwwnnocx.',
+      '..xwwwnnwwwcx.',
+      '...xcwnnwwcx..',
+      '....xcxxccx...',
+      '....xrppprx...',
+      '.....xxxx.....'
+    ]);
+  }
+  function terrier({rect:r,ellipse:e,poly:f}){
+    // White-tipped tail, saddle, far legs and two paws in the sunlight.
+    e(149,62,24,3,'#4b703b');e(149,62,20,2,'#354e37');
+    f([[159,41],[167,37],[171,29],[174,28],[175,33],[172,40],[164,46]],ink);
+    f([[160,42],[168,37],[172,30],[173,30],[173,35],[171,39],[164,45]],white);r(166,39,1,1,cream);
+    f([[166,39],[171,35],[170,39],[164,44]],rust);
+    f([[134,41],[160,38],[162,43],[159,61],[150,61],[150,56],[154,55],[153,51],[140,51],[139,61],[130,61]],ink);
+    for(const x of [131,151]){
+      r(x+3,50,4,10,'#c39580');r(x,58,7,2,cream);
+    }
+    f([[130,36],[147,34],[151,37],[162,37],[167,40],[169,46],[167,53],[168,63],[157,63],[157,59],[160,57],[157,53],[145,54],[144,63],[133,63],[133,59],[136,56],[135,53],[131,49]],ink);
+    f([[131,37],[146,35],[151,38],[162,38],[166,41],[168,46],[166,53],[167,62],[158,62],[158,60],[161,57],[157,52],[144,53],[143,62],[134,62],[134,59],[137,57],[136,52],[132,49]],cream);
+    f([[132,40],[144,39],[151,38],[161,38],[155,49],[144,50],[142,60],[138,60],[139,52],[134,47]],white);
+    f([[155,38],[163,39],[166,41],[167,47],[163,51],[157,48],[154,45]],rust);
+    f([[156,38],[162,38],[166,41],[166,44],[163,42],[158,41]],coat.y);
+    for(const x of [134,158]){r(x+1,59,5,2,white);r(x+2,61,1,1,coat.s);r(x+5,61,1,1,coat.s);}
+    f([[137,29],[146,29],[150,38],[138,41]],ink);
+    f([[138,31],[146,31],[149,38],[138,41]],cream);
+    f([[130,38],[149,35],[151,39],[141,44],[132,44]],ink);
+    f([[131,39],[149,36],[150,38],[141,43],[133,43]],'#d52937');
+    r(142,40,2,1,'#ff7a3a');r(146,38,2,1,'#ff7a3a');
+    e(136,44,2,2,bark);r(135,43,3,3,'#ffba26');r(135,43,2,1,white);
+    sprite(r,119,14,[
+      '............xxxxxxxxx',
+      '.........xxxwwwwwwyyyxxx',
+      '......xxxoywwwwwcyyyyyoyxxx',
+      '....xxyyyywwwwwwwoyyoooyyyyxx',
+      '..xxyyoyywwwwwwwwoooobooyyyyyxx',
+      '.xyyoobowwwwwwwwwwooooboooooyyyx',
+      'xyooobocwwwwwwwwwwooooboobboooox',
+      'xoooobcwwwwwwwwwwwoooooobxbboox',
+      '.xboobcwwwwwwwwwwwoooyyoobbbbox',
+      '.xbobxcwwcyycwwwwwooyyyyooxbbx',
+      '..xbbxwwcssscwwwwwooobbbbooxx',
+      '...xxcwwcnnncwwwwwoonnnnboobx',
+      '....xcwwnwnnnwwwwwwnwnnnnoobx',
+      '....xcwwnnnnnwwwwwwnnnnnnoobx',
+      '....xcwwcnnncwwwwwwcnnnnooocx',
+      '....xcwwwwwwwwwwwwwwwwwwwocx',
+      '....xcwwwwwwnnnnnnwwwwwwwwcx',
+      '.....xcwwwwngggnnnnwwwwwwcx',
+      '......xcwwwwnnnnnnwwwwwwcx',
+      '.......xcwcwwnnnnwwwcwwcx',
+      '........xcwwwwnnwwwwwwcx',
+      '.........xccnnnnnnnnccx',
+      '..........xcnnrpppnncx',
+      '...........xxnrpppnxx',
+      '.............xrpprx',
+      '..............xxxx'
+    ]);
+  }
+  function draw(canvas){
+    canvas.width=192;canvas.height=68;
+    const brush=FarmArt.brush(canvas.getContext('2d')),{rect:r,ellipse:e,poly:f}=brush;
+    const n=FarmArt.noise;
+    // Thin clouds and a low, hazy sun beyond the far tree line.
+    for(const [i,c] of ['#69afb9','#80c1c3','#a6d6c9','#c3dfc8','#ffe6b2','#ffcf89','#ffa675'].entries())r(0,i*5,192,6,c);
+    e(86,22,12,12,'#ffedb2');e(86,22,9,9,'#ffffdb');
+    for(const [x,y,w] of [[17,6,24],[60,11,10],[91,16,17],[104,6,24],[146,10,34],[61,22,18]]){
+      r(x-5,y+1,w+7,1,cream);r(x,y,w,1,white);e(x+(w>>1),y-1,w>>2,2,white);e(x+4,y-1,4,1,white);
+    }
+    for(const [x,y] of [[74,5],[80,8],[68,7]]){
+      r(x-2,y,2,1,'#605269');r(x+1,y,2,1,'#605269');r(x,y+1,1,1,'#605269');
+    }
+    f([[0,21],[53,18],[65,26],[79,24],[94,29],[124,16],[165,26],[192,20],[192,40],[0,40]],'#ad8980');
+    for(let x=0;x<192;x+=3)e(x,34+Math.round(Math.sin(x/11)*2),4,3+n(x,1)%4,'#587e71');
+    r(0,35,192,33,'#f6cf60');
+    f([[0,36],[46,39],[119,35],[192,36],[192,68],[0,68]],'#b1bd48');
+    f([[0,37],[34,44],[62,46],[126,39],[192,42],[192,68],[0,68]],'#8bae40');
+    f([[0,50],[59,55],[134,48],[192,50],[192,68],[0,68]],'#73993b');
+    f([[36,42],[50,42],[73,47],[73,51],[64,54],[64,56],[108,68],[45,68],[43,61],[47,55],[65,49]],'#d99550');
+    f([[36,42],[50,42],[73,47],[73,49],[60,54],[60,56],[100,68],[57,68],[47,61],[49,55],[65,49]],'#ffd479');
+    for(let i=0;i<270;i++){
+      const x=n(i,1)%192,y=37+n(i,2)%31;
+      r(x,y,1+n(i,3)%4,1,i%3?'#ffed8555':'#9c653a55');
+    }
+    function tree(x,y,w){
+      const h=w*2;
+      f([[x-5,y],[x-2,y-3],[x-3,y-h],[x+3,y-h],[x+2,y-3],[x+5,y]],'#573634');
+      r(x-2,y-h,2,h-3,'#a95630');
+      for(const dx of [-w,w])f([[x,y-w],[x+dx,y-h],[x,y-w-5]],bark);
+      for(const [dx,dy] of [[-1,0],[1,0],[0,.2],[.4,-.7],[-.4,-.9]]){
+        const a=Math.round(x+dx*w*.73),b=Math.round(y-h+dy*w*.8);
+        e(a,b,w,Math.ceil(w*.8),'#234f43');
+        for(let i=0;i<20;i++){
+          const j=(n(a,i)%w)-w/2,k=n(i,b)%w-w/2;
+          e(Math.round(a+j),Math.round(b+k-w*.2),Math.ceil(w*.4),Math.ceil(w*.3),
+            k>w*.2?'#397246':k>0?'#579342':j>0?'#88ac36':'#baca42');
+        }
+      }
+    }
+    tree(107,39,9);tree(10,42,10);tree(189,44,17);
+    // Scattered sunlit leaf tips at the two edges of the scene.
+    for(let i=0;i<55;i++){
+      const x=n(i,4)%21,y=n(i,5)%9;
+      r(173+x,y+1,1+n(i,7)%3,1,i%2?'#94b638':'#afc740');
+      r(1+x,y+9,1+n(i,8)%2,1,i%2?'#90af38':'#cdd449');
+    }
+    // Gambrel roof, hayloft and cross-braced doors.
+    const red='#ba3631',tile='#e55533',slate='#443041';
+    e(49,44,31,2,'#6c743d');
+    r(26,29,45,15,'#842937');r(27,28,29,15,tile);
+    for(let x=29;x<56;x+=3)r(x,29,1,14,red);
+    for(let x=58;x<70;x+=3)r(x,31,1,12,red);
+    for(const x of [27,54,69])r(x,29,2,14,cream);
+    for(const x of [58,64]){r(x,33,5,6,cream);r(x+1,34,3,4,slate);}
+    f([[22,31],[29,17],[41,11],[58,11],[67,18],[75,31]],slate);
+    f([[42,12],[58,12],[66,18],[53,18]],'#816070');
+    f([[54,19],[66,19],[72,29],[59,29]],'#614255');
+    r(41,11,17,1,'#ffbe6b');r(53,18,14,1,'#d08362');
+    f([[24,31],[31,18],[41,13],[52,18],[59,31]],cream);
+    f([[26,31],[32,19],[41,15],[51,19],[57,31]],red);
+    r(36,19,10,9,cream);r(37,20,8,7,slate);r(37,20,1,7,'#9a5340');r(40,20,1,7,cream);
+    r(27,29,29,1,cream);r(33,31,16,13,cream);r(34,32,14,12,'#912334');r(40,32,2,12,slate);
+    for(let i=0;i<12;i++){r(34+i,32+i,2,1,cream);r(34+i,43-i,2,1,cream);}
+    // Two stretches of fence leave the winding drive clear.
+    for(const [x,w] of [[-3,36],[82,116]]){
+      for(const y of [44,49]){
+        r(x,y,w,4,bark);r(x,y,w,2,'#e09149');r(x,y,w,1,cream);
+      }
+      for(let i=x;i<x+w;i+=16){
+        r(i,41,5,14,bark);r(i,41,3,13,'#ce743a');r(i,40,4,2,'#ffcc7b');r(i,43,1,10,cream);
+        r(i+2,45,1,1,ink);r(i+2,50,1,1,ink);
+      }
+    }
+    terrier(brush);
+    for(let i=0;i<150;i++){
+      const x=n(i,19)%192,y=55+n(i,10)%16;
+      if(x>38&&x<85||x>122&&x<170&&y<66)continue;
+      const h=2+n(i,11)%5;
+      r(x,y-h,1,h,'#255742');r(x-1,y-2,1,2,'#40833c');r(x+1,y-3,1,2,'#b8ca40');
+      if(i%4===0){
+        const c=[white,'#ffbd29','#ff6456'][n(i,9)%3];
+        r(x-2,y-h,4,2,c);r(x-1,y-h-1,2,4,c);r(x-1,y-h,2,2,'#e97d26');
+      }
+    }
+  }
+  return {icon,draw};
+})();
+
+;
+/* farm-history-dog.js */
+/* The Russell Dynasty. The six 6×9 jackets follow history.dog/book/print_layout.py.
+   The leaves are the published LuaLaTeX reading copy, not a new press proof.
+   Each WebP holds nine consecutive pages, left to right, starting at page 2.
+   See tools/history-dog-pages.sh for the pinned source and export settings. */
+'use strict';
+window.FarmHistoryDog=(()=>{
+  const D=HistoryDogData, {covers,papers,generations,images}=D;
+  const people=[...D.dogs,...D.extras];
+  // The printed folios of the December 26 edition. Roxy lives in the web archive only.
+  const paperPages=[4,6,8,10,12,14,16,18,20,22,24,26,28,31,32,33,34,35,36];
+  const profilePages=[38,39,40,41,42,43,44,45,46,47,48,49,null,78,79,80,82];
+  const family=[[55,'Helen Mahan'],[56,'Ron Mahan'],[57,'Christopher Myles'],[58,'Abbey Myles'],
+    [59,'Daniel Myles'],[60,'Jason Wilkes'],[61,'Cynthia Clegg'],[62,'Meimei Wilkes'],[63,'Ramya Kottapalli'],
+    [64,'Baby Hayes Tillotson'],[65,'Nash Tillotson'],[66,'Mark Tillotson'],[69,'Susie Tillotson'],
+    [70,'Gage Tillotson'],[71,'Campbell Tillotson'],[72,'James Clegg'],[74,'Luna Wilkes'],[75,'Hanson']];
+  const contents=[[2,'Frontispiece'],[3,'The family papers'],...papers.map((p,i)=>[paperPages[i],p.title]),
+    [30,'Archie Comics'],[37,'The Encyclopedia'],...people.flatMap((p,i)=>profilePages[i]?[[profilePages[i],p.name]]:[]),
+    [53,'Pictures without dogs'],[54,'The Humancyclopedia'],...family,[77,'Live Stock Photos'],[81,'Places']].sort((a,b)=>a[0]-b[0]);
+  const names=['Petie','Charles','Micky','Yogi & Whiskers','Jack','Archie'];
+  const pic=(image,name='')=>'<img src="'+images[image]+'" alt="'+escAttr(name)+'">';
+  const btn=(action,label,style='')=>'<button type="button" data-hd="'+action+'" class="'+style+'">'+label+'</button>';
+  const line=(action,image,title,note='')=>btn(action,(image?pic(image):'')+'<span>'+esc(title)+
+    (note?'<small>'+esc(note)+'</small>':'')+'</span><i aria-hidden="true">›</i>','hd-row');
+  const heading=s=>'<h3>'+esc(s)+'</h3>';
+  const prose=s=>s?'<div class="hd-prose">'+esc(s)+'</div>':'';
+  const bar=html=>'<div class="hd-bar">'+html+'</div>';
+  const website=()=>btn('site','Visit history.dog ↗','hd-link');
+  const current=()=>Math.max(0,covers.findIndex(c=>c.id===FarmLife.get('historyDog.jacket')));
+  const ribbon=()=>{const n=FarmLife.get('historyDog.page',2);return Number.isInteger(n)&&n>=2&&n<=82?n:2;};
+  function external(url){
+    if(window.AncestralNative?.openBook)AncestralNative.openBook(url);
+    else window.open(url,'_blank','noopener,noreferrer');
+  }
+  function screen(title,kind,html,onAction){
+    showModal(esc(title),'history-'+kind,'<section class="hd hd-'+kind+'">'+html+'</section>',()=>{});
+    const root=modal.querySelector('.hd');
+    root.onclick=e=>{
+      const button=e.target.closest('[data-hd]');
+      if(!button||!root.isConnected)return;
+      const [op,key]=button.dataset.hd.split('/'),n=Number(key);
+      switch(op){
+        case 'site':return external('https://history.dog/');
+        case 'pdf':return external('https://history.dog/history-dog.pdf');
+        case 'archive':return open();
+        case 'shelf':return shelf();
+        case 'jacket':return book(covers[n].id);
+        case 'read':return reader(n);
+        case 'index':return index(key==='search');
+        case 'era':return era(n);
+        case 'profile':return article(people[n],profilePages[n]);
+        case 'paper':return article(papers[n],paperPages[n]);
+        case 'plate':return enlarge(key);
+        default:onAction?.(op,n);
+      }
+    };
+    return root;
+  }
+  function open(){
+    const root=screen('history.dog','archive',
+      '<canvas class="hd-farm" role="img" aria-label="A Jack Russell at Briarwood Farm in Waxhaw"></canvas>'+
+      btn('shelf','<span class="hd-mini">'+jacket(covers[current()])+'</span>'+
+        '<span>The Russell <em>Dynasty</em><small>See all six hardcovers</small></span><i aria-hidden="true">›</i>','hd-feature')+
+      bar(btn('index','Encyclopedia')+btn('index/search','Search'))+
+      heading('The generations')+generations.map((g,i)=>line('era/'+i,g.image,g.title,
+        ['Petie','Charles and Mickey','Whiskers and Yogi','Jack and Archie'][i])).join('')+
+      heading('Family papers')+line('paper/0','album','Six sittings','The family album')+
+      line('read/30','archie','Archie Comics',D.comicsIntro)+
+      bar(btn('pdf','Original PDF ↗','hd-link')+website()));
+    FarmHistoryArt.draw(root.querySelector('canvas'));
+  }
+  function era(n){
+    const g=generations[n];
+    screen(g.title,'era',btn('plate/'+g.image,pic(g.image,g.title),'hd-photo')+
+      prose(g.summary)+papers.map((p,i)=>p.era===g.title?line('paper/'+i,p.image,p.title):'').join(''));
+  }
+  function index(search=false){
+    const root=screen(search?'Search history.dog':'The Encyclopedia','index',
+      '<input type="search" autocomplete="off" placeholder="Search names, stories and comics" aria-label="Search the archive">'+
+      '<div class="hd-results"></div>'+website());
+    const field=root.querySelector('input'),result=root.querySelector('.hd-results');
+    function filter(){
+      const q=field.value.trim().toLowerCase(),matches=(...values)=>values.join(' ').toLowerCase().includes(q);
+      const sections=[
+        ['The Russell Dynasty',people.map((p,i)=>matches(p.name,p.role,p.lead,...Object.values(p.facts),...Object.values(p.sections))?
+          line('profile/'+i,p.image,p.name,p.role):'').join('')],
+        ['The family papers',papers.map((p,i)=>matches(p.title,p.text,p.era,p.caption)?line('paper/'+i,p.image,p.title,p.era):'').join('')],
+        ['The Humancyclopedia',family.map(([page,name])=>matches(name)?line('read/'+page,null,name,'Page '+page):'').join('')]
+      ];
+      result.innerHTML=sections.map(([name,rows])=>rows?heading(name)+rows:'').join('')||prose('No matches in the archive.');
+    }
+    field.oninput=filter;filter();
+    if(search)field.focus();
+  }
+  function article(entry,page){
+    const title=entry.name||entry.title;
+    const facts=Object.entries(entry.facts||{}).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('');
+    screen(title,'article',
+      btn('plate/'+entry.image,pic(entry.image,title),'hd-photo'+(entry.comic?' hd-comic':''))+
+      (entry.caption||entry.role?'<div class="hd-caption">'+esc(entry.caption||entry.role)+'</div>':'')+
+      (page?bar(btn('read/'+page,'See page '+page+' in the book','hd-primary')):'')+
+      prose(entry.text||entry.lead)+(facts?'<dl>'+facts+'</dl>':'')+
+      Object.entries(entry.sections||{}).map(([key,value])=>heading(key)+prose(value)).join(''));
+  }
+  function enlarge(image){
+    screen('Family archive','photo-view',pic(image),null);
+  }
+  // Real evergreen cloth and brass rules. Large and miniature jackets share geometry.
+  function jacket(c,back=false){
+    return '<span class="hd-cloth'+(back?' hd-back':'')+'"><span class="hd-frame"></span>'+
+      (back?'<span class="hd-quote">'+esc(D.quote)+'</span><span class="hd-mark">HISTORY.DOG</span>':
+        '<span class="hd-place">WAXHAW, NORTH CAROLINA</span>'+
+        '<span class="hd-title">The Russell <em>Dynasty</em></span>'+pic(c.image,c.name)+
+        '<span class="hd-credit">From The Hancock Mahan Clegg<br>Myles Wilkes Tillotson</span><span class="hd-mark">FAMILY ARCHIVE</span>')+
+      '</span>';
+  }
+  function shelf(home){
+    if(!home&&modal.querySelector('.hd-shelf'))FarmNavigation.push();
+    const here=home==='wilmington'?'Mark & Susie’s house':home==='pflugerville'?'Yayayay House':'';
+    const start=home==='pflugerville'?3:0;
+    const root=screen('The Russell Dynasty','shelf',
+      '<div class="hd-locale">'+(here||'Waxhaw, North Carolina')+'</div>'+
+      '<div class="hd-rack">'+covers.map((c,i)=>here&&(i<start||i>=start+3)?'':
+        btn('jacket/'+i,jacket(c)+'<span class="hd-label">'+esc(names[i])+'</span>','hd-volume')).join('')+'</div>'+
+      '<div class="hd-imprint">'+esc(D.credit)+'</div>'+
+      bar((here?btn('shelf','All six covers','hd-primary'):'')+btn('archive','history.dog')+btn('pdf','PDF ↗','hd-link')));
+    root.dataset.home=home||'all';
+  }
+  function book(id){
+    let i=covers.findIndex(c=>c.id===id),view='front';
+    if(i<0)i=0;
+    const root=screen(D.title,'book','',op=>{
+      if(op==='customize')return external('https://history.dog/order?cover='+covers[i].id);
+      if(op==='next'||op==='prev'){
+        i=(i+(op==='next'?1:-1)+covers.length)%covers.length;
+        view='front';
+      }else view=op;
+      render();
+    });
+    function render(){
+      const c=covers[i],page=ribbon();
+      FarmLife.set('historyDog.jacket',c.id);
+      root.dataset.cover=c.id;
+      root.innerHTML='<div class="hd-switch">'+btn('prev','‹<span class="hd-sr"> Previous cover</span>')+
+        '<span aria-live="polite">'+esc(c.name)+'<small>6 × 9 in · Matte hardcover</small></span>'+
+        btn('next','›<span class="hd-sr"> Next cover</span>')+'</div>'+
+        '<div class="hd-desk">'+(view==='wrap'?'<div class="hd-wrap">'+jacket(c,true)+'<span class="hd-spine"></span>'+jacket(c)+'</div>':
+        btn('read/2',jacket(c,view==='back'),'hd-display'))+'</div>'+
+        bar([['front','Front'],['wrap','Full cover'],['back','Back cover']].map(([k,l])=>
+          '<button type="button" data-hd="'+k+'" aria-pressed="'+(view===k)+'">'+l+'</button>').join(''))+
+        bar(btn('read/2','Open book','hd-primary')+(page>2?btn('read/'+page,'Resume · '+page):''))+
+        bar(btn('customize','Customize & print on history.dog ↗','hd-link'));
+    }
+    root.closest('form').addEventListener('farm-resume',render);
+    render();
+  }
+  function titleAt(n){return contents.filter(([page])=>page<=n).at(-1)[1];}
+  function leaf(n){
+    const k=n-2;
+    return '<span class="hd-leaf"><span class="hd-print hd-tile-'+(k%9)+'">'+
+      '<img src="art/dynasty-'+Math.floor(k/9)+'.webp" alt="'+escAttr(titleAt(n))+' · page '+n+'"></span></span>';
+  }
+  function zoom(n){
+    const root=screen('Page '+n,'zoom','<div class="hd-pan">'+leaf(n)+'</div>'+bar(btn('fit','Fit page')));
+    root.querySelector('[data-hd=fit]').onclick=()=>handleBack();
+  }
+  function reader(start){
+    let page=start;
+    const wide=matchMedia('(min-width:680px) and (min-height:440px)');
+    const spread=()=>wide.matches?page-page%2:page;
+    const root=screen('The Russell Dynasty','reader',
+      '<div class="hd-open"></div><div class="hd-turn"></div>'+
+      bar(btn('contents','Contents')+btn('zoom','Zoom')+btn('pdf','PDF ↗','hd-link')),action);
+    function show(n){
+      page=Math.max(2,Math.min(82,n));
+      FarmLife.set('historyDog.page',page);
+      const first=spread(),last=wide.matches&&first<82?first+1:first;
+      root.dataset.page=page;
+      root.querySelector('.hd-open').innerHTML=btn('zoom/'+first,leaf(first),'hd-sheet')+
+        (last!==first?btn('zoom/'+last,leaf(last),'hd-sheet'):'');
+      root.querySelector('.hd-turn').innerHTML=btn('prev','‹ Prev')+
+        '<span aria-live="polite">'+esc(titleAt(page))+'<small>'+(first===last?first:first+'–'+last)+' / 82</small></span>'+
+        btn('next','Next ›');
+      root.querySelector('[data-hd=prev]').disabled=first===2;
+      root.querySelector('[data-hd=next]').disabled=last===82;
+    }
+    function action(op,n){
+      if(op==='contents'){
+        screen('Contents','contents',contents.map(([num,title])=>
+          btn('jump/'+num,'<span>'+esc(title)+'</span><strong>'+num+'</strong>','hd-row')).join(''),(_,num)=>{
+          if(FarmNavigation.returnTo(root))show(num);
+        });
+      }else if(op==='zoom')zoom(n||page);
+      else if(op==='next'||op==='prev')show(spread()+(op==='next'?1:-1)*(wide.matches?2:1));
+    }
+    const paper=root.querySelector('.hd-open');
+    let startPoint;
+    paper.addEventListener('touchstart',e=>{startPoint=e.touches.length===1?e.touches[0]:null;},{passive:true});
+    paper.addEventListener('touchend',e=>{
+      if(!startPoint)return;
+      const pt=e.changedTouches[0],dx=pt.clientX-startPoint.clientX,dy=pt.clientY-startPoint.clientY;
+      startPoint=null;
+      if(Math.abs(dx)>45&&Math.abs(dx)>1.5*Math.abs(dy)){
+        e.preventDefault();action(dx<0?'next':'prev');
+      }
+    },{passive:false});
+    const form=root.closest('form');
+    form.addEventListener('farm-resume',()=>show(page));
+    form.onkeydown=e=>{
+      if(['ArrowLeft','ArrowRight'].includes(e.key)){
+        e.preventDefault();e.stopPropagation();action(e.key==='ArrowRight'?'next':'prev');
+      }
+    };
+    // Keep a spread synchronized when turning the device, without global listeners.
+    const observer=new ResizeObserver(()=>{
+      if(!root.isConnected){observer.disconnect();return;}
+      if((paper.childElementCount===2)!==(wide.matches&&page<82))show(page);
+    });
+    function watch(){observer.observe(root);}
+    form.addEventListener('farm-resume',watch);
+    show(page);watch();
+  }
+  return {open,shelf,book};
+})();
+
+;
 /* farm-devices.js */
 /* Real device tools are confined to the player's own phone. Borrowed
    phones still show only the character's story and imaginary contacts. */
@@ -42622,7 +43584,7 @@ window.FarmNotes=(()=>{
 window.FarmDevices=(()=>{
   const {group,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
-    abcHouse:['ABC House','#ffd054'],btsHouse:['BTS House','#8549be'],
+    historyDog:['history.dog','#194d41'],abcHouse:['ABC House','#ffd054'],btsHouse:['BTS House','#8549be'],
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['YHWH','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],wobot:['Wobot','#193137'],record:['Record','#a43f4b'],
@@ -42752,6 +43714,8 @@ window.FarmDevices=(()=>{
         d.moveTo(x,y);d.lineTo(a,b);
       }
       d.stroke();d.restore();
+    }else if(id==='historyDog'){
+      FarmHistoryArt.icon(d);
     }else if(id==='wobot'){
       FarmWobot.paint(d);
     }else if(id==='gpt'){
@@ -42960,6 +43924,7 @@ window.FarmDevices=(()=>{
         const label=id==='spacetime'?'Space Time · g subscript μν':apps[id][0];
         b.setAttribute('aria-label',label+(alert?', new activity':'')+(star?', starred':''));
         if(id==='messages')FarmMessages.badge(b);
+        if(id==='what')FarmWhat.badge(b);
         b.setAttribute('aria-description',(note?note+'. ':'')+'Hold or press F to '+(star?'unstar':'star')+'.'+
           (slot==='phone'?' Hold and drag or press Alt and 1–5 to pin. Delete removes a pin.':''));
         appIcon(icon,id,star);
@@ -43147,7 +44112,7 @@ window.FarmDevices=(()=>{
     if(ids.includes('abcHouse')&&FarmSeoul.installed()){
       ids=ids.slice();ids.splice(ids.indexOf('abcHouse')+1,0,'btsHouse');
     }
-    const actions={btsHouse:()=>FarmSeoul.play(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
+    const actions={historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),come:()=>FarmCome.open(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,sms:()=>FarmSMS.open(),what:()=>FarmWhat.open(),email:()=>FarmEmail.open(),messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       switch:()=>open('switch'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
@@ -43183,8 +44148,8 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
-    if(window.FarmNameless?.active)return quick(root,['abcHouse','system','updates','wobot','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
-    quick(root,['abcHouse','invite','come','system','gpt','wobot',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas','projects',
+    if(window.FarmNameless?.active)return quick(root,['abcHouse','historyDog','system','updates','wobot','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
+    quick(root,['abcHouse','historyDog','invite','come','system','gpt','wobot',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas','projects',
       'dates','field','grep',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
@@ -208235,8 +209200,14 @@ window.FarmContactImport=(()=>{
     const parent=modal.open&&modal.querySelector('#editor'),owner=key(),seat=FarmFamilyKeys.seat();
     return new Promise(resolve=>{
       let done=false;
-      const closed=()=>{done=true;resolve([]);};
-      modal.addEventListener('close',closed,{once:true});
+      // The same dialog hosts every app. A close event queued for its
+      // previous contents can arrive after the new picker has opened.
+      const closed=()=>{
+        if(modal.open)return;
+        modal.removeEventListener('close',closed);
+        done=true;resolve([]);
+      };
+      modal.addEventListener('close',closed);
       open(rows=>{
         if(done)return;
         done=true;modal.removeEventListener('close',closed);
@@ -223010,6 +223981,7 @@ window.FarmTogether=(()=>{
     if(state.family){
       if(msg.other!==state.other)return;
       visitors=msg.visitors||{};heard=performance.now();
+      if(!hidden()&&state.accountId)window.FarmWhat?.sync();
       if(msg.people)state.people=msg.people;
       if(msg.roster)state.roster=msg.roster;
       if(msg.removable)state.removable=msg.removable;
@@ -230045,6 +231017,41 @@ window.FarmWhat=(()=>{
     b.innerHTML=avatar+'<span><strong>'+esc(title)+'</strong><small>'+line+'</small></span>'+tail;
     b.onclick=click;box.append(b);
   }
+  // Tie background delivery to an already authenticated foreground sync.
+  // Never infer that somebody has seen a message from a notification.
+  let owner='',unread=0,next=0,pending=false;
+  function badge(button){
+    if(!button)return;
+    button.querySelector('.message-badge')?.remove();
+    const count=owner===key()?unread:0;
+    button.setAttribute('aria-label',count?'What?, '+count+' unread':'What?');
+    if(!count)return;
+    const mark=document.createElement('span');
+    mark.className='message-badge';mark.textContent=String(count);
+    button.append(mark);
+  }
+  async function delivered(list){
+    const id=key();
+    owner=id;unread=list.threads.reduce((n,t)=>n+t.unread,0);
+    badge(document.querySelector('.pocket-main [data-app=what]'));
+    if(list.pending.length)await api('ack',{ids:list.pending.map(m=>m.id)});
+    if(id===key())notify?.whatRefresh?.(id,list.self,Math.max(0,...list.threads.map(t=>t.latest)),unread>0);
+  }
+  async function sync(){
+    const id=key();
+    if(!id||document.hidden||FarmLife.visiting||pending||document.querySelector('#wt')||
+        (owner===id&&Date.now()<next))return;
+    pending=true;owner=id;next=Date.now()+15000;
+    try{
+      const list=await api('list');
+      if(id===key()&&!document.hidden)await delivered(list);
+    }catch{/* The inbox reports errors when opened. */}
+    finally{pending=false;}
+  }
+  window.addEventListener('ancestral-what-alerts',()=>{
+    const control=document.querySelector('#wt-alert');
+    if(control)control.checked=notify.whatEnabled(key());
+  });
   function open(person){
     if(!key()||FarmLife.visiting||window.FarmNameless?.active)return FarmPage.show('What?',FarmPage.text('Sign in to your Ancestral account to start chatting.'),[['Sign in',()=>FarmFamilyKeys.open()]]);
     const {$,warn,alive,poll}=page('What?','<header><strong>Chats</strong>'+button('settings','Settings')+button('new','＋ New chat')+'</header><input type="search" placeholder="Search chats" aria-label="Search chats"><div class="wt-list">Connecting…</div>');
@@ -230055,7 +231062,7 @@ window.FarmWhat=(()=>{
       const q=search.value.trim().toLowerCase();
       box.replaceChildren();
       for(const t of data.threads){
-        const peer=t.ids.split(',').find(id=>id!==data.self);
+        const peer=t.ids.find(id=>id!==data.self);
         const title=t.title||name(data,peer);
         if(!(title+' '+t.preview).toLowerCase().includes(q))continue;
         row(box,face(title),title,status(t.status)+esc((t.title?name(data,t.sender)+' · ':'')+t.preview),()=>chat(data,{room:t.id},title),
@@ -230070,9 +231077,8 @@ window.FarmWhat=(()=>{
       const list=await api('list');
       if(!alive())return;
       warn('');data=list;paint();
-      if(list.pending.length)await api('ack',{ids:list.pending.map(m=>m.id)});
+      await delivered(list);
       if(!alive())return;
-      notify?.whatRefresh?.(key(),data.self,Math.max(0,...data.threads.map(t=>t.latest)),data.threads.some(t=>t.unread>0));
       if(selected){const p=selected;selected=null;await match(data,p,alive,warn);}
     },2600);
   }
@@ -230168,6 +231174,7 @@ window.FarmWhat=(()=>{
       if(!ids.length)return;
       reading=true;
       try{await api('ack',{ids:ids.slice(0,40),read:true});
+        next=0;
         for(const id of ids.slice(0,40)){const b=log.querySelector('[data-unread="'+id+'"]');if(b)delete b.dataset.unread;}
       }catch(e){warn(e);}finally{reading=false;}
     }
@@ -230244,7 +231251,7 @@ window.FarmWhat=(()=>{
     };
     poll(async()=>{await refresh();await seen();},1600);
   }
-  return {open,openAlert:id=>{if(id===key()&&!modal.open)open();}};
+  return {open,badge,sync,openAlert:id=>{if(id===key()&&!modal.open)open();}};
 })();
 
 ;
