@@ -17,7 +17,7 @@ def intercept(route):
     if p.is_file():return route.fulfill(path=str(p))
     return route.abort()
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path=shutil.which('google-chrome'))
+    b=p.chromium.launch(executable_path=shutil.which('google-chrome') or shutil.which('chromium'))
     for width in [320,393,720,1280]:
         c=b.new_context(viewport={'width':width,'height':900})
         c.route('**/*',intercept)
@@ -27,7 +27,7 @@ with sync_playwright() as p:
         base='https://ld0.org/yhwh/ios/'
         page.goto(base)
         assert page.locator('a[href^="itms-services:"]').count()==0
-        assert page.locator('a.family-install[href="todo/"]').count()==13
+        assert page.locator('a.family-install[href="todo/"]').count()==len(slugs)+1
         page.goto(base+'todo/')
         assert page.locator('#run').get_attribute('href').endswith('/actions/workflows/coo-family.yml')
         page.goto(base+'todo/#apple')
@@ -39,19 +39,19 @@ with sync_playwright() as p:
         page.goto(base+'#family='+'abcdef12'*4)
         page.locator('a[href^="itms-services:"]').first.wait_for()
         assert page.url==base
-        assert page.locator('a[href^="itms-services:"]').count()==9
-        assert '9 of 12' in page.locator('#family-status').inner_text()
+        assert page.locator('a[href^="itms-services:"]').count()==len(slugs)-len(paired)
+        assert f'{len(slugs)-len(paired)} of {len(slugs)}' in page.locator('#family-status').inner_text()
         for slug in paired:
             link=page.locator(f'a[data-app="{slug}"]')
             assert link.inner_text()=='Signing help'
             assert link.get_attribute('href')=='todo/#extensions'
-        for slug in ('tabulate', 'touchris-2'):
+        for slug in ('wobot', 'tabulate', 'touchris-2'):
             link=page.locator(f'a[data-app="{slug}"]')
             assert unquote(link.get_attribute('href')).endswith('/'+slug+'/22-r1/manifest.plist')
         pending.clear()
         page.locator('#recheck').click()
         page.locator('a[data-app="we-board"][href^="itms-services:"]').wait_for()
-        assert '12 of 12' in page.locator('#family-status').inner_text()
+        assert f'{len(slugs)} of {len(slugs)}' in page.locator('#family-status').inner_text()
         for slug in slugs:
             link=page.locator(f'a[data-app="{slug}"]')
             assert unquote(link.get_attribute('href')).endswith('/'+slug+'/22-r1/manifest.plist')
@@ -59,7 +59,7 @@ with sync_playwright() as p:
         assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth"),width
         page.reload()
         page.locator('a[href^="itms-services:"]').first.wait_for()
-        assert page.locator('a[href^="itms-services:"]').count()==12
+        assert page.locator('a[href^="itms-services:"]').count()==len(slugs)
         assert not errors, errors
-        print(width,'px, cloud controls and all 12 private install URLs verified with test releases')
+        print(width,'px, cloud controls and all private install URLs verified with test releases')
         c.close()

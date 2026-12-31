@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "site/yhwh/ios"
 BUNDLES = runpy.run_path(str(ROOT / "tools/ios-family-manifest.py"))["BUNDLE_IDS"]
 LOCAL = {
+    "wobot": "Wobot",
     "ancestral": "Ancestral", "dos-loom": "DOS", "tabulate": "Tabulate",
     "touchris-2": "TouchRis2", "nostalgia": "nostalgia", "yhwh-helth": "yhwh-helth",
 }

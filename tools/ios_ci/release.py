@@ -229,7 +229,7 @@ def run(folder):
     if changed:
         publisher.commit()
     # Only report a count after the live catalog and the packages have been checked.
-    # The separate coverage job requires all 12, even if every ready app succeeded.
+    # The separate coverage job requires all family apps, even if every ready app succeeded.
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:
         print(f"current={len(success)}", file=out)
     print(f"{len(success)}/{len(APPS)} current, {changed} newly published. The family link is unchanged.")

@@ -21,6 +21,7 @@ on:
           - Alarm
           - Nostalgia
           - DOS Loom
+          - Wobot
           - Tabulate
           - YTDL
           - TouchRis 2
@@ -57,6 +58,7 @@ jobs:
             Weather)           jobs=(public-android weather-web coo-family) ;;
             Alarm)             jobs=(alarm-release) ;;
             Nostalgia|'DOS Loom') jobs=(private-android) ;;
+            Wobot)             jobs=(wobot); extra=(-f "inputs[build_only]=false") ;;
             Tabulate)          jobs=(tabulate) ;;
             YTDL)              jobs=(ytdl-apk) ;;
             'TouchRis 2')      jobs=(touchris-2-apk touchris-ios-native) ;;

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-appearance="corp" data-root-theme>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#20282a">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Wobot · The Root Enterprise</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="/assets/root-theme/theme.css?v=1">
+  <link rel="stylesheet" href="wobot.css">
+  <script src="/assets/root-theme/theme.js?v=1"></script>
+  <script type="module" src="wobot.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="icon.svg" width="54" height="54" alt="">
+      <strong>Wobot</strong>
+      <label><input id="grug" type="checkbox" checked> Grug</label>
+      <button class="appearance-toggle" id="appearance-toggle" type="button" aria-label="Change appearance" hidden></button>
+    </header>
+
+    <section aria-labelledby="title">
+      <h1 id="title" data-normal="What would you like Wobot to do?">What need doing?</h1>
+      <textarea id="draft" rows="4" maxlength="1000" aria-labelledby="title" autocomplete="off" placeholder="Set a timer for 10 minutes"></textarea>
+      <div class="actions">
+        <a class="button primary" id="launch" href="wobot://open" data-normal="Open in Wobot">Open Wobot</a>
+        <button type="button" id="show" data-normal="Show QR code" disabled>Make QR</button>
+        <button type="button" id="share" hidden disabled>Share</button>
+        <button type="button" id="copy" data-normal="Copy link" disabled>Copy link</button>
+        <button type="button" id="clear" data-normal="Clear draft" hidden>Clear</button>
+      </div>
+      <div id="status" role="status"></div>
+      <p id="help" data-normal="Review the task in the app before starting. Anyone with the link or QR code can read your draft.">Check words in app. Then start. Anyone with link or QR can read words.</p>
+    </section>
+
+    <nav aria-label="Downloads">
+      <h2 data-normal="Install Wobot">Get Wobot</h2>
+      <a class="download" id="phone" href="/yhwh/android/wobot.apk" download="wobot.apk">
+        <span>Android</span><span data-normal="Download APK ↓">Get APK ↓</span>
+      </a>
+      <a class="download" id="apple" href="https://ld0.org/yhwh/ios/#wobot">
+        <span>iPhone &amp; iPad</span><span data-normal="COO installs →">Install →</span>
+      </a>
+      <a class="download" href="/yhwh/android/wobot-wear.apk" download="wobot-wear.apk">
+        <span>Wear OS</span><span data-normal="Watch APK ↓">Watch APK ↓</span>
+      </a>
+    </nav>
+
+    <details>
+      <summary data-normal="How does this work?">What Wobot do?</summary>
+      <p data-normal="On Android, Wobot combines Freefall and Shizuku. Start a Skydive session to share your screen with OpenAI, speak or type a request and let Wobot act. End the session to stop sharing.">Wobot see Android screen. You talk or type. Wobot can tap. Start shares screen with OpenAI. End stops sharing.</p>
+      <p data-normal="On iPhone and iPad, choose a screenshot in the app and ask ChatGPT for spoken or written instructions.">iPhone or iPad? Show Wobot screenshot. Wobot tell where to tap.</p>
+      <p data-normal="Use this page to prepare a draft on any device. Scan a QR code with your phone or share the link, then review in Wobot. Shizuku control requires Android.">Use QR or link to move words to phone. Check first. Shizuku only works on Android.</p>
+      <p data-normal="Wireless pairing needs Wi-Fi. If Android keeps the service running after you disconnect, you can keep using it over mobile data. If it stops, restart it using Wi-Fi or a trusted computer over USB.">Pair on Wi-Fi. Leave Wi-Fi. If tools stay on, mobile data good. If phone stops tools, start again on Wi-Fi or use USB with trusted computer.</p>
+      <a href="https://github.com/thedynamiclinker/thedynamiclinker.com/tree/master/native/wobot" data-normal="Source code">Code</a>
+    </details>
+    <noscript>Enable JavaScript to prepare a draft, or use the downloads above.</noscript>
+  </main>
+  <dialog aria-labelledby="scan">
+    <h2 id="scan" data-normal="Scan with your phone">Point phone here</h2>
+    <canvas id="code" aria-label="QR code containing a link to the draft"></canvas>
+    <p data-normal="Review your request before starting.">Look first. Then start.</p>
+    <form method="dialog"><button class="primary" data-normal="Close">Done</button></form>
+  </dialog>
+</body>
+</html>

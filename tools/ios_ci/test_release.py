@@ -87,7 +87,7 @@ class Delivery(unittest.TestCase):
     def stage(self, slug="ancestral"):
         self.obj.stage(slug, self.file, self.expiry, "source", "profiles", self.tmp.name)
 
-    def test_all_twelve_and_extension_profile_decoding(self):
+    def test_all_apps_and_extension_profile_decoding(self):
         for slug in r.APPS:
             ids = r.bundle_ids(slug)
             packed = encode(gzip.compress(json.dumps({i: encode(b"example") for i in ids}).encode()))
@@ -96,7 +96,8 @@ class Delivery(unittest.TestCase):
         self.assertNotIn(self.obj.key, self.store.data)
         self.obj.commit()
         catalog = json.loads(self.store.read(self.obj.key))
-        self.assertEqual(len(catalog["apps"]), 12)
+        self.assertEqual(set(catalog["apps"]), set(r.APPS))
+        self.assertIn("wobot", catalog["apps"])
         self.assertNotIn("yhwh-journal", catalog["apps"])
         self.assertNotIn(self.invite, str(catalog))
         self.assertTrue(r.current(catalog["apps"]["ancestral"], "source", "profiles"))
@@ -139,7 +140,7 @@ class Delivery(unittest.TestCase):
             with self.assertRaises(ValueError):
                 sources.receive(folder, json.dumps(expected))
 
-    def test_six_remote_and_six_local_archives_including_extensions(self):
+    def test_remote_and_local_archives_including_extensions(self):
         root = Path(self.tmp.name) / "unsigned-inputs"
         root.mkdir()
         expected = {}
@@ -191,7 +192,7 @@ class Delivery(unittest.TestCase):
     def test_signing_and_full_catalog_coverage_are_distinct(self):
         output = Path(self.tmp.name) / "out"
         ready = [s for s in r.APPS if len(r.bundle_ids(s)) == 1]
-        self.assertEqual(len(ready), 9)
+        self.assertEqual(len(ready), 10)
         env = dict(COO_FAMILY_P12=encode(b"test"), COO_FAMILY_PASSWORD="fixture", COO_FAMILY_INVITE=self.invite,
                    GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="1", RUNNER_TEMP=self.tmp.name,
                    COO_INPUT_DIGESTS="{}", GITHUB_OUTPUT=str(output), COO_READY_APPS=",".join(ready))
@@ -210,14 +211,14 @@ class Delivery(unittest.TestCase):
                 redirect_stdout(io.StringIO()):
             with patch.dict(os.environ, env, clear=True):
                 self.assertTrue(r.run(Path(self.tmp.name)))
-            self.assertEqual(output.read_text(), "current=9\n")
+            self.assertEqual(output.read_text(), "current=10\n")
             current = json.loads(self.store.data[self.obj.key])
             del current["apps"]["optimal"]
             self.store.data[self.obj.key] = json.dumps(current).encode()
             env["COO_PROFILE_OPTIMAL"] = ""
             with patch.dict(os.environ, env, clear=True):
                 self.assertFalse(r.run(Path(self.tmp.name)))
-            self.assertEqual(output.read_text(), "current=9\ncurrent=8\n")
+            self.assertEqual(output.read_text(), "current=10\ncurrent=9\n")
 
             connect.side_effect = None
             cloud = connect.return_value
@@ -226,14 +227,14 @@ class Delivery(unittest.TestCase):
             env.update(GITHUB_RUN_ID="124", COO_REFRESH_ASSIGNMENTS="true")
             with patch.dict(os.environ, env, clear=True):
                 self.assertTrue(r.run(Path(self.tmp.name)))
-            self.assertEqual(output.read_text().splitlines()[-1], "current=12")
-            self.assertEqual(cloud.profiles.call_count, 12)
+            self.assertEqual(output.read_text().splitlines()[-1], "current=13")
+            self.assertEqual(cloud.profiles.call_count, 13)
             self.assertTrue(all(c.kwargs["refresh"] for c in cloud.profiles.call_args_list))
             # Losing Apple access must never roll back to the old list of devices.
             connect.side_effect = r.ProvisionError("temporary")
             with patch.dict(os.environ, env, clear=True):
                 self.assertTrue(r.run(Path(self.tmp.name)))
-            self.assertEqual(output.read_text().splitlines()[-1], "current=12")
+            self.assertEqual(output.read_text().splitlines()[-1], "current=13")
             with patch.dict(os.environ, env, clear=True), patch.object(r, "receive", return_value=dict.fromkeys(r.APPS, "v2")):
                 self.assertFalse(r.run(Path(self.tmp.name)))
             self.assertEqual(output.read_text().splitlines()[-1], "current=0")

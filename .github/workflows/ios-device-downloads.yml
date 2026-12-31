@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: ${{ fromJSON(inputs.app && format('["{0}"]', inputs.app) || '["Tabulate","TouchRis2"]') }}
+        app: ${{ fromJSON(inputs.app && format('["{0}"]', inputs.app) || github.event_name == 'workflow_dispatch' && '["Tabulate","TouchRis2","Wobot"]' || '["Tabulate","TouchRis2"]') }}
     concurrency:
       group: coo-download-${{ matrix.app }}
       cancel-in-progress: false

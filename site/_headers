@@ -16,3 +16,13 @@
   Content-Disposition: attachment; filename="yhwh-helth-unsigned.ipa"
   Cache-Control: no-cache
   X-Robots-Tag: noindex, nofollow
+
+/yhwh/ios/Wobot-unsigned.ipa
+  Content-Type: application/octet-stream
+  Content-Disposition: attachment; filename="Wobot-unsigned.ipa"
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/wobot/*
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow

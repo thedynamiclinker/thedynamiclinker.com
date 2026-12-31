@@ -5,7 +5,8 @@ Push the change to the app’s default branch. Hosted builds and Cloudflare hand
 | Task | Hosted control | Check |
 | --- | --- | --- |
 | Update Ancestral | [Update apps](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/update-apps.yml) → Ancestral | Check the [public walk](https://ancestral.run/), [family entrance](https://ld0.org/ancestral/), Android checkpoint and private install |
-| Sign the 12 family apps | [COO family iOS](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml) | [COO](https://ld0.org/yhwh/ios/) → Check again |
+| Update Wobot | [Mobile builds](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/wobot.yml) · Clear **Build without signing or publishing** to release | [Phone APK](https://ld0.org/yhwh/android/wobot.apk), [Wear OS APK](https://ld0.org/yhwh/android/wobot-wear.apk) and [COO](https://ld0.org/yhwh/ios/#wobot) |
+| Sign the 13 family apps | [COO family iOS](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml) | [COO](https://ld0.org/yhwh/ios/) → Check again |
 | Publish updated public APKs | [Public releases](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/public-android.yml) | [CEO downloads](https://ld0.org/yhwh/android/mobile/) |
 | Collect private app builds | [Private releases](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/private-android.yml) | Check the Android and iOS import jobs |
 | Refresh Update All | [Android catalog](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/android-suite-index.yml) | Check both mirrors and the published hashes |

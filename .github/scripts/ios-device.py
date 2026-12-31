@@ -11,6 +11,8 @@ import zipfile
 
 # These paths are the build inputs, so unrelated hub commits never discard an IPA.
 APPS = {
+    "Wobot": ("wobot.yml", "wobot-ios", "org.ld0.wobot",
+              ["native/wobot/ios", "native/tabulate/ios"]),
     "Tabulate": ("tabulate.yml", "tabulate-ios", "org.ld0.tabulate",
                  ["native/tabulate/ios", "site/yhwh/ios/tabulate"]),
     "TouchRis2": ("touchris-ios-native.yml", "TouchRis2-for-personal-signing",
@@ -72,9 +74,10 @@ def publish(app):
                    output("git", "rev-parse", f"{source}:{p}") for p in sources):
                 print(f"Skipping superseded {app} build {source}")
                 return
-            if path.read_bytes() == ipa.read_bytes():
+            if path.is_file() and path.read_bytes() == ipa.read_bytes():
                 print(f"{app} is current")
                 return
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(ipa.read_bytes())
             output("git", "add", "--", str(path))
             output("git", "-c", "user.name=github-actions[bot]", "-c",

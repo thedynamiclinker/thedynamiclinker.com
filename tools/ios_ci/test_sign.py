@@ -59,7 +59,7 @@ class SignTests(unittest.TestCase):
         for slug in ['yhwh-journal', 'not-an-app']:
             with self.assertRaises(signer.SigningError):
                 signer.bundle_ids(slug)
-        self.assertEqual(12, len(set(signer.MANIFEST['BUNDLE_IDS']) - {'yhwh-journal'}))
+        self.assertEqual(13, len(set(signer.MANIFEST['BUNDLE_IDS']) - {'yhwh-journal'}))
 
     def test_minimal_claims_for_every_target(self):
         for slug in set(signer.MANIFEST['BUNDLE_IDS']) - {'yhwh-journal'}:

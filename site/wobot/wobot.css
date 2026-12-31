@@ -1,0 +1,40 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; padding: max(12px,env(safe-area-inset-top)) 16px max(2rem,env(safe-area-inset-bottom)); color: var(--root-ink); background: var(--root-bg); font: 1rem/1.45 var(--root-sans) }
+main { max-width: 39rem; margin: auto }
+header, header label, .actions, .download { display: flex; align-items: center; gap: .65rem }
+header strong { font-size: clamp(1.4rem,6vw,2rem); font-weight: 780; letter-spacing: -.045em }
+header label { margin-left: auto; min-height: 44px; font-weight: 700; cursor: pointer; gap: .4rem }
+input { accent-color: var(--root-accent); margin: 0; width: 1.22rem; height: 1.22rem }
+#appearance-toggle { --dial-size: 3.5rem }
+section { margin: 1.1rem 0 1.65rem; padding: clamp(1rem,4vw,1.65rem); border-radius: 1.35rem; color: white; background: #20282a }
+h1 { font: 660 clamp(1.6rem,6.6vw,2.3rem)/1.1 var(--root-sans); text-wrap: balance; margin: 0 0 1rem; letter-spacing: -.04em }
+h2, summary { font: 700 1.15rem var(--root-sans); margin: 0; letter-spacing: -.02em }
+textarea { display: block; resize: vertical; padding: .85rem 1rem; border: none; border-radius: .7rem; width: 100%; min-height: 6rem; color: #20282a; background: #fffef9; font: 1.12rem/1.4 var(--root-sans) }
+textarea::placeholder { color: #696e6c }
+textarea:focus-visible, .actions :focus-visible { outline: 3px solid #ee986c; outline-offset: 3px }
+.actions { margin: 1rem 0 .85rem; flex-wrap: wrap; gap: .5rem }
+button:not(.appearance-toggle), .button { font: 670 .97rem var(--root-sans); cursor: pointer; border: 1px solid #89999b; border-radius: .65rem; min-height: 46px; padding: .6rem .9rem; display: inline-grid; place-items: center; background: transparent; color: white; text-decoration: none; flex: 1 0 auto }
+button:disabled { opacity: .48; cursor: default }
+.actions .primary, dialog .primary { color: #142321; background: #b5e6c8; border-color: transparent }
+#clear { border: none; color: #f4b896; padding-inline: .35rem }
+#status:not(:empty) { margin-bottom: .75rem; color: #b5e6c8 }
+p { margin-block: .65rem 0; color: var(--root-muted) }
+#help { margin: 0; color: #c7d2ce; font-size: .915rem }
+nav, details { padding-inline: .65rem }
+nav h2 { margin-bottom: .45rem }
+.download { justify-content: space-between; padding-block: .95rem; border-bottom: 1px solid var(--root-rule); text-decoration: none; font-weight: 650 }
+.download span:first-child { color: var(--root-ink) }
+.download:hover span:last-child { text-decoration: underline }
+details { margin-top: 1.45rem }
+summary { cursor: pointer; padding-block: .5rem; font-size: 1rem }
+details a { display: inline-block; margin-top: .85rem }
+dialog { border: 1px solid var(--root-rule); width: min(24rem,94vw); text-align: center; padding: 1.2rem; color: var(--root-ink); background: var(--root-bg); border-radius: 1rem }
+dialog::backdrop { background: #0b1d22bd }
+canvas { display: block; width: 100%; height: auto; margin-top: .9rem; image-rendering: pixelated }
+dialog .primary { margin-top: 1rem; width: 100% }
+@media (max-width: 430px) {
+  #launch:not([hidden]) { flex-basis: 100% }
+  .actions button { padding-inline: .6rem }
+  header img { width: 44px; height: 44px }
+}

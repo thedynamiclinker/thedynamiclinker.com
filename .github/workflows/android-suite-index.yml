@@ -23,6 +23,7 @@ on:
       - Publish loom APK
       - Publish Touchris 2 APK
       - Publish YTDL APK
+      - Wobot mobile builds
       - Tabulate mobile builds
       - Publish Ancestral
       - Publish Nostalgia maker
