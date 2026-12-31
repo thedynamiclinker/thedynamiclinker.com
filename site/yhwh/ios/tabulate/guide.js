@@ -75,7 +75,7 @@
       ['Rest','A rest is a space in time where you leave out the clap.']
     ],
     'Input':[
-      ['Single part','Follow one melody, sung or played. For a rhythm, choose Percussion before recording.'],
+      ['Auto','Sing or play a melody. For piano, Tabulate listens for a moving line over sustained bass notes. Try Find parts to hear another reading of a saved recording.'],
       ['Multiple parts','Follow up to four lines of music played at once. Try two people singing different notes. Auto works without knowing who plays what.'],
       ['Full score','A part is one line of music. The full score lines them up so you can see which notes sound together. Tap a part to play or edit it alone.']
     ],
@@ -133,9 +133,13 @@
       ['BPM','Beats per minute. At 60 BPM each beat lasts one second. At 120 BPM it lasts half a second.']
     ],
     'Timing':[
-      ['Timing','Where each note starts and ends. Keep original timing preserves your own feel, including little pauses.'],
+      ['Timing','Where each note starts and ends. Keep current timing leaves the score as it is. Original always plays the recording.'],
       ['Eighth note','Two equal spaces per beat. Count “one and two and.” Snapping moves notes toward those spaces.'],
+      ['Eighth-note triplet','Three equal notes fit in one beat. Tap once per group of three. The small 3 above or below the beam shows the group.'],
       ['Sixteenth note','Four equal spaces per beat. Count “one e and a.” This keeps smaller differences in timing.']
+    ],
+    'Key signature':[
+      ['Key signature','The sharps or flats after the clef apply throughout the score. The two keys shown together share the same signature. Changing it leaves the sound alone.']
     ],
     'Onset':[
       ['Onset','When this sound begins, measured from the start of the take. A millisecond is a thousandth of a second. Try 50 ms earlier if the note sounds just behind the beat.']

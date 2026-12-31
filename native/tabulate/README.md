@@ -17,7 +17,11 @@ terms. Tap an information button for examples. The scale guide plays the
 scale in the key you selected.
 
 
-- **Sheet music** follows one sung, hummed or played line. Use **Guitar tab**
+- **Sheet music** follows a melody or a moving line over held piano bass.
+  **Auto** looks for repeated upper attacks independent of the bass. When
+  it finds them, the full score pairs treble and bass staves. Select a hand
+  to edit or play it alone. A detected octave has two editable pitches.
+  Use **Guitar tab**
   for picked notes on a standard six-string guitar. The same pitch has several
   possible fingerings. Tap a number to change its string.
 - **Percussion** follows attacks on one rhythm line. Select it before recording.
@@ -28,28 +32,38 @@ scale in the key you selected.
   Turn on **Settings → Show all rests** to see every pause. The preview and
   score update immediately. The preference stays on this device. Playback
   and MusicXML always include the full timing.
-- **Single part** follows one line. **Multiple parts** estimates up to four
+- **Multiple parts** estimates up to four
   pitched lines, even in a mono recording. Leave **Instrument hints** on Auto
   or specify a number of parts and any instruments you recognize. The tracker
   uses pitch range, tone, continuity and stereo position to group notes.
   **Full score** aligns all parts at concert pitch. Choose an individual part to
   listen, correct the notes, change its clef or export just that part.
-  **Find parts** retries on a saved recording and keeps both scores in History.
+  **Find parts → Try piano score** reprocesses the original recording on
+  this device and keeps both scores in History. Use **Try as a single part**
+  if the bass came from overtones of the same instrument.
   Clear, separate melodies work best. The app estimates notes and synthesizes
   playback. It cannot isolate each performer's original audio.
 - Drag across notes or frets to select a phrase. You can also select a
   single note and choose **Sing replacement**. Sing one note at a time.
   Review the octave and timing. **Apply replacement** changes only that phrase.
-  **Fix up** can move pitches to a scale or snap the rhythm to eighths or
-  sixteenths. **Restore original** resets the selected part.
+  **Fix up** can change the printed key signature without changing pitches.
+  Adjust the tempo (24–220 BPM) or snap to eighths, eighth-note triplets or
+  sixteenths. The two hands share a grid. Pitch correction is optional.
+  **Restore original** returns to the first transcription.
 - For the original Spark 40, use the phone microphone beside the amp. For a
   direct recording, connect the Spark to a Mac or Windows PC over USB, select
   it as the recording input and open the web app there. Alternatively use
   **Import**. Keep backing tracks and delay off during initial tests.
 
-The score uses 4/4 and twelve equal divisions of the octave. Note values and
-MusicXML use a sixteenth-note grid. Horizontal positions use the actual start
-times, including starts between sixteenths.
+The score uses 4/4 and twelve equal divisions of the octave. The estimator
+compares repeating intervals, contours and bass changes across two, three
+and four attacks. A clear pulse can regularize a repeated figure. Ambiguous
+passages keep their detected starts. The score and MusicXML use one rhythmic
+grid per take, either straight or triplet. Triplet eighths are beamed by beat
+and exported as 3 in the time of 2. **Original** follows recorded onset times
+even where the written notes have moved. Strong overtones can resemble
+octaves. A second moving melody, changes of meter or a mix of straight and
+triplet rhythms can require manual correction.
 Solo melodies cover C2 through E6. Guitar tab starts at E2. Dense chords,
 room reflections, coincident harmonics, distortion and overlapping pitches
 can produce missing, extra or swapped notes. The physical strings, tempo and
@@ -166,9 +180,13 @@ node tests/pitch.js
 node tests/music.cjs
 node tests/score.cjs
 node tests/duet.cjs
+node tests/keyboard.cjs
+node tests/rhythm.cjs
+node tests/engrave.cjs
 
 # With Playwright on the Node path and CHROME_PATH set to a Chromium executable
 node tests/browser.cjs
+node tests/piano.cjs
 node tests/duet-browser.cjs
 node tests/selection.cjs
 node tests/guide.cjs

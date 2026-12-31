@@ -74,7 +74,7 @@
     var raw=Cuts.source(t);
     a.sources.push({title:t.title,audioId:t.audioId,audioLength:t.audioLength,extension:t.extension,
       mode:t.mode,notes:raw.notes.map(function(n){
-        return {start:n.start,duration:n.duration,midi:n.midi,part:n.part,instrument:n.instrument};
+        return {start:n.start,duration:n.duration,midi:n.midi,chord:n.chord,part:n.part,instrument:n.instrument};
       })});
   }
   function references(t){
@@ -105,7 +105,7 @@
     $('trackSummary').textContent=a?a.tracks.length+' · '+when(ProjectMix.length(a)):Guide.term('Edit & layer');
   }
   function initial(t){
-    var base=Cuts.source(t), a={bpm:t.bpm||100,tracks:[base],sources:[]};
+    var base=Cuts.source(t), a={bpm:t.bpm||100,tracks:[base],sources:[],notation:t.notation};
     if(t.demo)base.name='Moonlight Sonata';
     base.instrument=t.instrument||'auto';
     addSource(a,t);
@@ -390,7 +390,7 @@
   function pick(add){
     var box=panel(add?'Add a track':'Replace passage'), mark=stamp;
     help(box,add?'Record the next instrument, import a file, or choose a saved take.':'Play the passage again, sing the pitches, or choose a recording. You can listen before saving.');
-    var type=choices(box,'Type','New recording',[['sheet','Single part'],['guitar','Guitar'],['percussion','Percussion'],['multiple','Multiple parts']],add?'sheet':selected().mode);
+    var type=choices(box,'Type','New recording',[['sheet','Auto'],['guitar','Guitar'],['percussion','Percussion'],['multiple','Multiple parts']],add?'sheet':selected().mode);
     function receive(t,err,writing){
       if(!t){pick(add);if(err)error(Error(err));return;}
       if(!writing){review(add,Cuts.source(t),t);return;}
@@ -448,6 +448,9 @@
     var box=panel(add?'Review track':'Review splice'), total=Cuts.length(source);
     var previous=selected(), row, mode, name, place, offset, note, modes=[];
     var original=source.clips.some(function(c){return c.audioId;});
+    // A rounded final note can extend beyond the last sample. Fit the
+    // selected recording by its audio clock, even when the score rings on.
+    if(original && take && take.audioLength)total=take.audioLength;
     if(!total){help(box,'This source has no sound.');back(box);return;}
     el(box,'strong',source.name+' · '+when(total),'mixTitle');
     if(add){
@@ -602,6 +605,9 @@
       var voices=[];
       track.notes.forEach(function(n){var id=n.part||'';if(voices.indexOf(id)===-1)voices.push(id);});
       if(!voices.length)voices=[''];
+      if(mix.notation && mix.notation.piano && !i && voices.indexOf('voice')>0){
+        voices.splice(voices.indexOf('voice'),1);voices.unshift('voice');
+      }
       voices.forEach(function(v,k){
         var notes=track.notes.filter(function(n){return (n.part||'')===v;});
         var name=track.name+(voices.length>1?' · '+(k+1):'');
@@ -612,8 +618,16 @@
     return parts;
   }
   var ranges, singleNote;
+  function notation(parts){
+    var style=mix.notation||{};
+    return {clefs:mix.clefs||{},fifths:style.fifths,minor:style.minor,
+      triplets:style.triplets,origin:style.origin,
+      piano:!!(style.piano && parts.length===2 && !parts[1].owner)};
+  }
   function score(){
-    var box=panel('Project score'), parts=lines(), options={prefix:'project-',clefs:mix.clefs||{},onClef:function(id){
+    var box=panel('Project score'), parts=lines(), options=notation(parts);
+    options.prefix='project-';
+    options.onClef=function(id){
       var pane=panel('Clef'), key=id==='solo'?parts[0].id:id;
       help(pane,'This changes how this part is written. The pitches stay the same.');
       [['auto','Auto'],['treble','Treble clef'],['bass','Bass clef']].forEach(function(c){
@@ -623,7 +637,7 @@
         });
       });
       back(pane,score);
-    }};
+    };
     if(!parts.some(function(t){return t.notes.length;})){help(box,'No notes found yet. Try adding a melody.');back(box);return;}
     var row=group(box);
     button(row,'Play','Play mix',function(b){run(b,mix);},'primary');
@@ -657,7 +671,7 @@
   }
   function changePitch(box,i){
     var n=selected().notes[i], options=[];
-    for(var j=36;j<=88;j++)options.push([j,Tab.name(j)]);
+    for(var j=21;j<=108;j++)options.push([j,Tab.name(j)]);
     var pitch=choices(box,'Pitch','Pitch',options,n.midi);
     var row=group(box);
     button(row,'Write','Save note',function(){
@@ -675,7 +689,7 @@
     },'primary');
     if(mix.tracks.some(function(t){return t.notes.length;})){
       button(box,'Xml','Export MusicXML',function(){
-        var xml=Score.multiXml(lines(),mix.bpm,item.title,{clefs:mix.clefs||{}});
+        var parts=lines(), xml=Score.multiXml(parts,mix.bpm,item.title,notation(parts));
         if(api.bridge){api.bridge.postMessage('xml:'+xml);return;}
         var a=el(box,'a');a.href=URL.createObjectURL(new Blob([xml],{type:'application/vnd.recordare.musicxml+xml'}));
         a.download='Tabulate-project.musicxml';a.click();box.removeChild(a);setTimeout(function(){URL.revokeObjectURL(a.href);},60000);

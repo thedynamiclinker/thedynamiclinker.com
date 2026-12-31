@@ -114,6 +114,9 @@
     if(step===11 && secondScore())TakeHistory.studio();
     else backToDemo();
     if(step<11)sheet();
+    // The editing lessons operate on a single voice. A piano recording
+    // opens on both staves, then focuses the upper hand for these steps.
+    if(active.parts && active.part==='both' && step>=3 && step<=5)$('voicePart').click();
     notes=active.notes;
     tried=changed=false;
     draw(true);
@@ -327,7 +330,7 @@
     page('Check an edit','Open History to compare the new take with the original.','When the edit finishes, Tabulate saves it as a separate take. You can submit another edit from that version.','Open History','takes'),
     page('Save a copy','Open Share to export the score or the recording.','A score link contains notes only. MusicXML keeps the notes editable. Choose a WAV file to listen outside this app.','Open Share','share'),
     page('Find it later','Open History to find your recording and score together.','Search by title, date or opening notes. Star favorites and turn important recordings into projects.','Open History','takes'),
-    page('Separate parts','Choose Multiple parts when you hear more than one melody.','Single part writes one line. Multiple parts listens for simultaneous lines. Choose Auto or set a part count. Add hints if you know the instruments.','Multiple parts','mixed'),
+    page('Separate parts','Choose Multiple parts when you hear more than one melody.','Auto can hear both hands on piano. For an ensemble, choose Multiple parts and add hints if you know the instruments.','Multiple parts','mixed'),
     page('Your turn','Tap Done, then record or import your own music.','Start with one clear melody. Use Multiple parts for overlapping lines. To repeat this tour, open the demo in History.','Show recorder','record',function(){point($('record'),true);})
   ];
   // Short lessons reuse the real editor. The two project lessons advance as

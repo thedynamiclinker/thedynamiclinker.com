@@ -51,7 +51,10 @@ async function run(){
     await p.tap('#demo');await p.tap('#startDemo');
     await p.locator('#original[data-saved=yes]').waitFor();
     await p.tap('#endTour');
-    const {notes}=await p.evaluate(()=>JSON.parse(localStorage.getItem('tabulate.v1')).takes[0]);
+    await p.tap('#voicePart');
+    const notes=await p.evaluate(()=>JSON.parse(localStorage.getItem('tabulate.v1')).takes[0].parts.voice.notes.map(n=>({
+      midi:n.midi,start:n.sourceStart,duration:n.sourceEnd-n.sourceStart
+    })));
     const late=notes.findIndex(n=>n.start>30 && n.duration>.5);
     assert.ok(late>20,'Expected the saved demo to contain several systems');
     // Play from far below the first system, then move to the end and back.
@@ -110,6 +113,7 @@ async function run(){
     assert.equal(await p.getAttribute('#followToggle','aria-pressed'),'false');
     await stop('#followStop');
     await p.reload();
+    await p.tap('#voicePart');
     await p.tap('#settings');
     assert.equal(await p.isChecked('#autoFollow'),false);
     await p.tap('#close');

@@ -84,6 +84,8 @@
       // Give E1..B1 their own range so a bass note never decodes as a fret.
       var position=a.midi>88 ? 163+a.midi-89 : a.midi<28 ? 202+a.midi : a.s===-1 ? (a.midi<36?154+a.midi-28:150+a.f) : a.s * 25 + a.f;
       bytes += String.fromCharCode(position, start>>8, start&255, dur>>8, dur&255);
+      // A reserved record after the attack adds a simultaneous chord tone.
+      if(a.chord && a.chord.length)bytes+=String.fromCharCode(230,a.chord[0],0,0,0);
     }
     return btoa(bytes).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   }
@@ -96,6 +98,12 @@
       var p = bytes.charCodeAt(i), s = Math.floor(p/25), f = p%25;
       var start = (bytes.charCodeAt(i+1)*256 + bytes.charCodeAt(i+2))/100;
       var duration = (bytes.charCodeAt(i+3)*256 + bytes.charCodeAt(i+4))/100;
+      if(p===230){
+        var prev=out[out.length-1], extra=bytes.charCodeAt(i+1);
+        if(!prev || prev.chord || extra<21 || extra>108 || extra===prev.midi ||
+          bytes.charCodeAt(i+2) || duration)throw Error('Invalid chord');
+        prev.chord=[extra];continue;
+      }
       if (p===162 || p>229 || start<last || start>600 || duration<=0 || duration>600) throw Error('Invalid note');
       if(p>=163){s=6;f=(p>=202?p-202:p-163+89)-36;}
       else if (p>=154) f=p-154-8;

@@ -37,7 +37,7 @@
     var out=[];
     Parts.ids(parts).forEach(function(part){
       parts[part].notes.forEach(function(n,i){
-        out.push({midi:n.midi,start:n.start,duration:n.duration,s:n.s,f:n.f,part:part,index:i,instrument:parts[part].instrument||part});
+        out.push({midi:n.midi,chord:n.chord,start:n.start,duration:n.duration,s:n.s,f:n.f,part:part,index:i,instrument:parts[part].instrument||part});
       });
     });
     return out.sort(function(a,b){return a.start-b.start;});
@@ -63,7 +63,7 @@
   }
   function sourceFor(item){
     inputPlan=Parts.plan(item.inputPlan);
-    source(!!(item.parts||item.inputPlan));
+    source(!!(item.inputPlan || (item.parts && !(item.notation && item.notation.piano))));
   }
   ['both'].concat(Parts.slots).forEach(function(id){
     $(id+'Part').onclick=function(){showPart(id);};
@@ -76,13 +76,16 @@
   function hints(retryFirst){
     if(busy)return;
     var old=take;
-    Parts.open({dialog:dialog,select:select,btn:btn,use:function(options,retry){
+    Parts.open({dialog:dialog,select:select,btn:btn,piano:function(){
+      close();source(false);switchView('sheet');
+      importAudio({name:'recording.'+(old.extension||'wav')},false,old,'piano');
+    },use:function(options,retry){
       close();
       inputPlan=Parts.plan(options);
       source(!!options);
       if(!retry){choose('sheet');status('Ready for a new recording or import. '+tip());return;}
       switchView('sheet');
-      importAudio({name:'recording.'+(old.extension||'wav')},false,old);
+      importAudio({name:'recording.'+(old.extension||'wav')},false,old,options?'':'single');
     }},inputPlan,!!old.audioId && Originals.state(old.audioId)==='yes',retryFirst,!!(old.parts||old.inputPlan));
   }
   $('partSetup').onclick=function(){hints(false);};
@@ -119,8 +122,8 @@
   $('rhythmMode').onclick=function(){choose('percussion');};
   function tip() {
     if (mixed) return 'Play together or import a recording. Tabulate estimates up to four pitched lines. Instrument hints are optional.';
-    return drums ? 'Clap or drum a rhythm. Each hit becomes an X.' : guitar ? 'Set your phone near the amp. Pick one note at a time.' : 'Sing, hum or play one note at a time.'; }
-  function lowNotes() { return take.notes.some(function(a){return a.midi<40;}); }
+    return drums ? 'Clap or drum a rhythm. Each hit becomes an X.' : guitar ? 'Set your phone near the amp. Pick one note at a time.' : 'Sing or play. Tabulate listens for a melody or both hands on piano.'; }
+  function lowNotes() { return take.notes.some(function(a){return a.midi<40 || a.midi>88;}); }
   try {
     // A file-origin WebView can briefly return an older snapshot on
     // reload, even after a successful write. Take serials never decrease
@@ -206,7 +209,12 @@
   }
   function notationOptions(){
     var choices=take.clefs||{}, part=take.parts?take.part:'solo';
-    var opts={clefs:combined()?choices:{solo:choices[part]},onClef:busy?null:chooseClef};
+    var opts={clefs:combined()?choices:{solo:choices[part]},onClef:busy?null:chooseClef,hideTempo:!!recording};
+    var style=take.notation;
+    if(style && !drums){
+      opts.triplets=style.triplets;opts.fifths=style.fifths;opts.minor=style.minor;opts.origin=style.origin;
+      if(style.piano)opts.piano=!take.parts?style.piano:combined()?true:(part==='guitar'?'bass':'treble');
+    }
     if((take.parts && !combined()) || (!take.parts && (take.partLabel || Parts.kind(take,part)!=='auto'))){
       opts.exportName=Parts.name(take,part);opts.name=Guide.term(opts.exportName);
       opts.instrument=Parts.kind(take,part);
@@ -297,7 +305,7 @@
     tab.textContent = '';
     $('kind').textContent = take.demo && /^Take \d+$/.test(take.title)?'Moonlight Sonata':take.title;
     $('count').textContent = total + (drums?(total===1?' hit':' hits'):(total===1?' note':' notes'));
-    $('meta').textContent = guitar ? 'Standard · E A D G B e' : '4/4 · '+(take.bpm || 100)+' BPM';
+    $('meta').textContent = guitar ? 'Standard · E A D G B e' : (recording && !take.bpm?'Preview':'4/4 · '+(take.bpm || 100)+' BPM');
     $('hint').textContent = busy ? (drums?'Listening for hits':'Listening for a melody') : drums?'Tap an X to edit.': 'Tap to edit · Drag to sing a fix';
     $('fix').disabled = !notes.length || !!busy;
     $('clefMenu').hidden=guitar||drums||!!busy||!notes.length;
@@ -305,6 +313,13 @@
     tab.hidden=!guitar;
     $('score').textContent='';
     if (!guitar) {
+      if(recording && recording.preview){
+        var live=recording.preview;
+        $('meta').textContent='4/4 · '+live.bpm+' BPM';
+        Score.multi($('score'),Parts.tracks(live),live.bpm,null,live.notation);
+        $('score').scrollTop=$('score').scrollHeight;
+        return;
+      }
       if (notes.length) {
         if (combined()) Score.multi($('score'),Parts.tracks(take),take.bpm||100,busy?null:function(part,index){
           showPart(part);editAt(index);
@@ -324,7 +339,7 @@
     }
     if (!guitar) return;
     if (lowNotes()) {
-      tab.appendChild(elem('p','This melody goes below the guitar’s low E. Open Sheet music or use Fix up to raise the melody an octave.','waiting'));
+      tab.appendChild(elem('p','Some pitches are outside the guitar’s range. Open Sheet music or adjust the octave in Fix up.','waiting'));
       return;
     }
     var staff;
@@ -384,7 +399,52 @@
     $('recLabel').textContent=mode==='record' ? 'Stop' : (mode ? 'Cancel' : 'Record');
     $('source').textContent=mode==='record' ? 'Listening' : (mode==='import'?'Reading file':(mode?'Microphone':'Ready'));
   }
-  function begin(rate,mode) {
+  // Decide how to write the music only after listening. The raw audio and
+  // the source times of each note remain available independently of the grid.
+  function writtenScore(upper,lower) {
+    var piano=!!lower, arranged=Rhythm.arrange(upper,lower||[]);
+    function line(heard,written) {
+      var notes=written||heard;
+      notes.forEach(function(n,i){
+        if(n.sourceIndex==null)n.sourceIndex=i;
+        if(written){
+          var original=heard[n.sourceIndex];
+          n.sourceStart=original.start;n.sourceEnd=original.start+original.duration;
+        }
+      });
+      return Tab.fit(notes);
+    }
+    var high=line(upper,arranged && arranged.upper), low=piano && line(lower,arranged && arranged.lower);
+    var notation=Music.signature(high,low);
+    notation.piano=piano;notation.triplets=!!(arranged && arranged.triplets);
+    if(arranged)notation.origin=arranged.origin;
+    var score={notation:notation,bpm:arranged?arranged.bpm:Music.suggest(high).bpm,mode:'sheet'};
+    if(piano){
+      score.parts={voice:{instrument:'piano',partLabel:'Right hand',notes:high},
+        guitar:{instrument:'piano',partLabel:'Left hand',notes:low}};
+      selectPart(score,'both');
+    }else score.notes=high;
+    return score;
+  }
+  function readPiano(session,live) {
+    if(!session.keyboard)return null;
+    var result=live?session.keyboard.preview():session.keyboard.finish();
+    if(!(result.confident || session.preferPiano) || !result.upper.length || !result.lower.length)return null;
+    return writtenScore(result.upper,result.lower);
+  }
+  function saveScore(item,score){
+    item.mode=score.mode;
+    item.bpm=item.rawBpm=score.bpm;
+    item.notation=item.rawNotation=score.notation;
+    if(score.parts){
+      item.parts=score.parts;
+      Parts.ids(item.parts).forEach(function(key){var t=item.parts[key];t.raw=clone(t.notes);});
+      selectPart(item,'both');
+    }else{
+      item.notes=score.notes;item.raw=clone(item.notes);
+    }
+  }
+  function begin(rate,mode,retryMode) {
     lock(mode);
     take={title:mode==='import'?'Importing':'Live',notes:[],length:0};
     levels=[]; latest=null; ticks=0;
@@ -396,6 +456,15 @@
       take.notes.push(a);
       if (part) local.parts[part].notes.push(a);
       dirty=true;
+    }
+    if(!patch && !guitar && !drums && retryMode!=='single'){
+      var plan=mixed?Parts.plan(inputPlan):Parts.plan();
+      // Explicit ensemble assignments take precedence over automatic piano.
+      if(plan.count<=2 && plan.names.every(function(name){return !name || name==='Piano';})){
+        local.keyboard=new PianoTracker(rate);
+        local.preferPiano=retryMode==='piano' || plan.hints.indexOf('piano')>=0;
+        local.checkAt=6;
+      }
     }
     if (mixed && !patch) {
       take.inputPlan=Parts.plan(inputPlan);local.parts={};
@@ -413,17 +482,23 @@
       if (latest) pitch(latest.midi,latest.hz);
       paint();
       $('time').textContent=clock(take.length);
+      if(local.keyboard && mode==='record' && take.length>=local.checkAt){
+        local.checkAt=take.length+3;
+        local.preview=readPiano(local,true);
+        dirty=true;
+      }
       if (dirty) {sheet(true);dirty=false;}
     },80);
     load(take);
     if (patch) status('Sing the new notes, then tap Stop. The original stays until you apply.');
     else if (mixed) status('Listening for separate parts. The full score appears when you finish.');
-    else status(mode==='import'?'Finding notes on this device…':(drums?'Clap or drum. Tap Stop to save.':'One note at a time. Tap Stop to save.'));
+    else status(mode==='import'?'Finding notes on this device…':(drums?'Clap or drum. Tap Stop to save.':'Listening. Tap Stop to finish the score.'));
   }
   function feed(samples,right) {
     if (!recording) return;
     if(recording.mic) recording.mic.push(samples);
     recording.tracker.push(samples,right);
+    if(recording.keyboard)recording.keyboard.push(samples,right);
     recording.frames+=samples.length;
     take.length=recording.frames/recording.rate;
     if (busy==='record' && (take.length>=300 || take.notes.length>=2900)) stop();
@@ -475,7 +550,13 @@
         take.variantTitle=sourceTitle.slice(0,55)+' · '+(mixed?'Multiple parts':'Single part');
       }else Originals.prepare(take,made.file||made.mic.finish());
     }
-    if (made && take.notes.length && !cancel && made.parts) {
+    var piano=keep && readPiano(made);
+    if(piano){
+      saveScore(take,piano);
+      if(made.again)take.variantTitle=take.baseTitle.slice(0,55)+' · Piano';
+      remember();load(take);
+      if(saved)status('Piano · '+(take.notation.triplets?'Triplets · ':'')+'Tap a hand to listen or edit. Original keeps the performance.');
+    } else if (made && take.notes.length && !cancel && made.parts) {
       var found=Parts.ids(made.parts).filter(function(key){return made.parts[key].notes.length;});
       take.mode='sheet';switchView('sheet');
       if(found.length>1){
@@ -492,16 +573,20 @@
         take.notes=Tab.fit(only.notes);take.raw=clone(take.notes);
       }
       take.bpm=take.rawBpm=Music.suggest(take.notes).bpm;
+      take.notation=take.rawNotation=Music.signature(take.notes);
       if(made.again)take.variantTitle=take.baseTitle.slice(0,55)+' · '+found.length+(found.length===1?' part':' parts');
       remember();load(take);
       if(saved)status(found.length>1 ?
         'Estimated '+found.length+' parts. Tap a part to hear it alone. Original plays the whole recording.' :
         'Found one clear line. Try Find parts to add hints and listen again.');
     } else if (made && take.notes.length && !cancel) {
-      Tab.fit(take.notes);
-      take.bpm=Music.suggest(take.notes).bpm;
-      take.mode=view();
-      take.raw=clone(take.notes); take.rawBpm=take.bpm;
+      if(!guitar && !drums)saveScore(take,writtenScore(take.notes));
+      else{
+        Tab.fit(take.notes);
+        take.bpm=Music.suggest(take.notes).bpm;
+        take.mode=view();
+        take.raw=clone(take.notes); take.rawBpm=take.bpm;
+      }
       remember();
       load(take);
       if (saved) status(guitar?'Saved in History. Fret positions are suggestions.':'Saved in History. Tempo is estimated. Adjust it in Fix up.');
@@ -599,7 +684,7 @@
       }).catch(failed);
     } catch(e) {failed(e);}
   }
-  function importAudio(file,demo,again) {
+  function importAudio(file,demo,again,retryMode) {
     if (!file || busy) return;
     silence();
     if (file.size>24*1024*1024) return status('Choose a clip under 24 MB and five minutes.',true);
@@ -616,7 +701,7 @@
         audio().decodeAudioData(original.slice(0),function(buffer){
           if (id!==generation) return;
           if (!buffer || buffer.duration>300) return end('Choose a clip up to five minutes long.',true);
-          begin(buffer.sampleRate,'import');
+          begin(buffer.sampleRate,'import',retryMode);
           recording.file=original;recording.again=again;
           recording.demo=!!demo;
           var ext=(file.name||'').split('.').pop().toLowerCase();
@@ -777,7 +862,9 @@
     var notes=take.notes;
     function label(ids){
       var last=ids[ids.length-1], n=notes[last];
-      $('currentName').textContent=n?(drums?'×':ids.map(function(i){return Tab.name(notes[i].midi);}).join(' + ')):'–';
+      $('currentName').textContent=n?(drums?'×':ids.map(function(i){
+        return [notes[i].midi].concat(notes[i].chord||[]).map(Tab.name).join(' + ');
+      }).join(' + ')):'–';
       $('currentNumber').textContent=Guide.term(drums?'Hit':'Note')+' '+(n?last+1:'–')+' / '+notes.length;
       pitch(n && n.midi);
     }
@@ -905,14 +992,20 @@
     input.value=String(value);
     group.appendChild(input);box.appendChild(group);return input;
   }
-  function commit(notes,bpm,message,part) {
+  function commit(notes,bpm,message,part,changes) {
     close();
     checkpoint(take, /^Replaced/.test(message)?'Sung correction':/^Removed/.test(message)?'Removed a note':
       /^Changes/.test(message)?'Key or rhythm change':/^Restored/.test(message)?'Original notes restored':
       /^Updated/.test(message)?'Smart fix':/^Raised/.test(message)?'Raised an octave':'Note edit');
-    var track=part?take.parts[part]:currentTrack();
-    track.notes=notes;
-    take.notes=combined()?merge(take.parts):notes;
+    if(changes && changes.notation)take.notation=changes.notation;
+    if(changes && changes.lines){
+      Parts.ids(take.parts).forEach(function(id){take.parts[id].notes=changes.lines[id];});
+      selectPart(take,take.part);
+    }else{
+      var track=part?take.parts[part]:currentTrack();
+      track.notes=notes;
+      take.notes=combined()?merge(take.parts):notes;
+    }
     take.bpm=bpm;
     take.length=Math.max(take.audioLength||0,endTime(take.parts?merge(take.parts):notes));
     remember();load(take);
@@ -931,7 +1024,11 @@
   }
   function passage(index,count,part){
     var source=part?take.parts[part].notes:take.notes;
-    if(take.id && source[index])ProjectDesk.open(take,{from:source[index].start,to:endTime(source.slice(index,index+count)),edit:true});
+    if(take.id && source[index]){
+      var first=source[index], last=source[index+count-1];
+      ProjectDesk.open(take,{from:first.sourceStart==null?first.start:first.sourceStart,
+        to:last.sourceEnd==null?last.start+last.duration:last.sourceEnd,edit:true});
+    }
   }
   function singFrom(index,selected,part) {
     var line=part?take.parts[part].notes:take.notes;
@@ -986,11 +1083,14 @@
           var t=+timing.value===0?old[i].start:start+(a.start-sung[0].start)*factor;
           var ref=old[Math.floor(i*old.length/sung.length)];
           var p={midi:a.midi+Number(octave.value),start:t,duration:+timing.value===0?old[i].duration:a.duration*factor,sourceIndex:ref.sourceIndex};
-          if (old.length!==sung.length) {
+          if (old.length===sung.length && ref.sourceStart!=null) {
+            p.sourceStart=ref.sourceStart;p.sourceEnd=ref.sourceEnd;
+          }else if (old.length!==sung.length) {
             var raw=(request.part?take.parts[request.part]:currentTrack()).raw;
             var left=raw[old[0].sourceIndex]||old[0], right=raw[old[old.length-1].sourceIndex]||old[old.length-1];
-            var originalSpan=right.start+right.duration-left.start;
-            p.sourceStart=left.start+originalSpan*(t-start)/span;
+            var offset=left.sourceStart==null?left.start:left.sourceStart;
+            var originalSpan=(right.sourceEnd==null?right.start+right.duration:right.sourceEnd)-offset;
+            p.sourceStart=offset+originalSpan*(t-start)/span;
             p.sourceEnd=p.sourceStart+originalSpan*p.duration/span;
           }
           return p;
@@ -1035,8 +1135,11 @@
     var box=dialog(drums?'Hit '+(index+1):'Note '+(index+1)+' · '+Tab.name(a.midi)), pitchField, posField;
     if (!drums) {
       var options=[];
-      for (var m=guitar?40:28;m<=88;m++) options.push([m,Tab.name(m)]);
+      for (var m=guitar?40:21;m<=(guitar?88:108);m++) options.push([m,Tab.name(m)]);
       pitchField=select(box,'Pitch',options,a.midi);
+      if(!guitar && a.chord){
+        var extra=select(box,'Also play',[['','None']].concat(options),a.chord[0]);
+      }
       function positions(){
         if (posField) box.removeChild(posField.parentNode);
         var pos=Tab.positions(+pitchField.value);
@@ -1050,7 +1153,8 @@
     }
     if (!drums) box.appendChild(btn('Sing replacement…',function(){singFrom(index);}));
     var shift=select(box,'Timing · '+a.start.toFixed(2)+' s',[[-0.1,'100 ms earlier'],[-0.05,'50 ms earlier'],[0,'As played'],[0.05,'50 ms later'],[0.1,'100 ms later']],0);
-    var length=drums?null:select(box,'Duration',[[0,'As played · '+a.duration.toFixed(2)+' s'],[0.25,'Sixteenth note'],[0.5,'Eighth note'],[1,'Quarter note'],[2,'Half note'],[4,'Whole note']],0);
+    var shortValues=take.notation && take.notation.triplets?[[1/3,'Eighth-note triplet'],[2/3,'Quarter-note triplet']]:[[0.25,'Sixteenth note'],[0.5,'Eighth note']];
+    var length=drums?null:select(box,'Duration',[[0,'As played · '+a.duration.toFixed(2)+' s']].concat(shortValues,[[1,'Quarter note'],[2,'Half note'],[4,'Whole note']]),0);
     var message=elem('p','','danger');box.appendChild(message);
     box.appendChild(btn('Save changes',function(){
       notes=clone(take.notes);a=notes[index];
@@ -1067,6 +1171,10 @@
       if (next) a.duration=Math.min(a.duration,next.start-start);
       if (pitchField) {
         a.midi=+pitchField.value;
+        if(extra){
+          if(extra.value && +extra.value!==a.midi)a.chord=[+extra.value];
+          else delete a.chord;
+        }
         if (posField) {a.s=+posField.value;a.f=a.midi-Tab.tuning[a.s];}
         else Tab.fit([a]);
       }
@@ -1078,11 +1186,14 @@
     },'danger'));
   }
   function cleanup() {
-    if (combined()) return chooseTrack('Fix up',cleanup);
+    var full=combined(), style=take.notation||{};
+    if (full && !style.piano) return chooseTrack('Fix up',cleanup);
     var box=dialog('Fix up'), suggested=Music.suggest(take.notes), pitchOption, key, scale;
     if (take.audioId) box.appendChild(btn('Smart fix · edit the recording',function(){openStudio();}));
-    box.appendChild(elem('p',drums?'Tighten the rhythm to the nearest beat subdivision.':'Key and tempo are guesses. Keep any intentional notes outside the scale by leaving pitch correction off.'));
-    if (!drums) {
+    box.appendChild(elem('p',drums?'Tighten the rhythm to the nearest beat subdivision.':full?
+      'Timing and key signature apply to both hands. To change pitches, select a hand first.':
+      'Changing the key signature leaves the pitches alone. Use pitch correction only if you want to move notes.'));
+    if (!drums && !full) {
       var two=elem('div',undefined,'two');
       box.appendChild(two);
       key=select(two,'Key',['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'].map(function(n,i){return [i,n];}),suggested.root);
@@ -1092,40 +1203,78 @@
       key.onchange=scale.onchange=function(){pitchOption.checked=true;preview();};
     }
     var tempo=elem('label','Tempo · BPM'), bpm=elem('input');
-    bpm.type='number';bpm.min=40;bpm.max=220;bpm.value=take.bpm;
+    bpm.type='number';bpm.min=24;bpm.max=220;bpm.value=take.bpm;
     tempo.appendChild(bpm);box.appendChild(tempo);
-    var grid=select(box,'Timing',[[0,'Keep original timing'],[8,'Snap to eighth notes'],[16,'Snap to sixteenth notes']],0);
+    var grids=[[0,'Keep current timing'],[8,'Snap to eighth notes'],[16,'Snap to sixteenth notes']];
+    if(!drums && !guitar && (!take.parts || style.piano))grids.splice(2,0,[12,'Snap to eighth-note triplets']);
+    var grid=select(box,'Timing',grids,0);
+    grid.id='timingGrid';
+    if(style.piano && take.parts && !full)box.appendChild(elem('p','Timing changes apply to both hands.','sub'));
+    if(!drums && !guitar){
+      var keys=['G♭ / E♭m','D♭ / B♭m','A♭ / Fm','E♭ / Cm','B♭ / Gm','F / Dm','C / Am','G / Em','D / Bm','A / F♯m','E / C♯m','B / G♯m','F♯ / D♯m'];
+      var signature=select(box,'Key signature',keys.map(function(name,j){
+        return [j-6,name+(j===6?'':' · '+Math.abs(j-6)+(j<6?'♭':'♯'))];
+      }),style.fifths||0);
+      signature.id='keySignature';
+    }
     var info=elem('p','','sub');
     box.appendChild(info);
-    var result;
+    var result, changes;
     function preview(){
-      if (!(+bpm.value>=40 && +bpm.value<=220)) {info.textContent='Choose a tempo from 40 to 220.';result=null;return;}
-      var low=take.notes.some(function(n){return n.midi<36;})?28:36;
-      result=Music.fix(take.notes,{pitch:!!pitchOption && pitchOption.checked,root:key?+key.value:0,scale:scale?scale.value:'chromatic',bpm:Math.round(+bpm.value),grid:+grid.value,minMidi:guitar && !lowNotes()?40:low});
+      if (!(+bpm.value>=24 && +bpm.value<=220)) {info.textContent='Choose a tempo from 24 to 220.';result=null;return;}
+      var low=take.notes.some(function(n){return n.midi<36;})?21:36;
+      var origin=style.origin, next=clone(style), unit=+grid.value;
+      if(signature){
+        next.fifths=+signature.value;
+        if(next.fifths!==style.fifths && scale)next.minor=/minor/i.test(scale.value);
+      }
+      if(unit)next.triplets=unit===12;
+      changes={notation:next};
+      var notes=take.notes;
+      if(style.piano && take.parts){
+        notes=merge(take.parts);changes.lines={};
+        if(origin==null)origin=notes[0].start;
+      }
       var pitches=0,moved=0;
-      result.forEach(function(n,i){
-        if (n.midi!==take.notes[i].midi) pitches++;
-        if (Math.abs(n.start-take.notes[i].start)>0.001 || Math.abs(n.duration-take.notes[i].duration)>0.001) moved++;
-      });
+      function adjust(source,selected){
+        var line=Music.fix(source,{pitch:selected && !!pitchOption && pitchOption.checked,root:key?+key.value:0,scale:scale?scale.value:'chromatic',
+          bpm:Math.round(+bpm.value),grid:unit,origin:origin,minMidi:guitar && !lowNotes()?40:low,maxMidi:guitar?88:108});
+        line.forEach(function(n,i){
+          if(n.midi!==source[i].midi)pitches++;
+          if(Math.abs(n.start-source[i].start)>.001 || Math.abs(n.duration-source[i].duration)>.001)moved++;
+        });
+        if(pitches)Tab.fit(line);
+        return line;
+      }
+      if(changes.lines){
+        Parts.ids(take.parts).forEach(function(id){changes.lines[id]=adjust(take.parts[id].notes,id===take.part);});
+        result=notes;
+      }else result=adjust(notes,true);
       info.textContent=(drums?'':pitches+' pitch changes · ')+moved+' timing changes. Original kept.';
-      if (pitches) Tab.fit(result);
     }
     grid.onchange=bpm.oninput=preview;
     if (pitchOption) pitchOption.onchange=preview;
     preview();
     box.appendChild(btn('Apply',function(){
       preview();if (!result) return;
-      commit(result,Math.round(+bpm.value),'Changes saved. Play to check, or restore the original in Fix up.');
+      commit(result,Math.round(+bpm.value),'Changes saved. Play to check, or restore the original in Fix up.',null,changes);
     },'primary'));
-    if (!drums && lowNotes() && take.notes.every(function(n){return n.midi<=76;})) {
+    if (!drums && !full && lowNotes() && take.notes.every(function(n){return n.midi<=76;})) {
       box.appendChild(btn('Raise one octave',function(){
-        var raised=clone(take.notes);raised.forEach(function(n){n.midi+=12;});
+        var raised=clone(take.notes);raised.forEach(function(n){
+          n.midi+=12;if(n.chord)n.chord=n.chord.map(function(m){return m+12;});
+        });
         commit(Tab.fit(raised),take.bpm,'Raised the melody by one octave.');
       }));
     }
-    if (!drums) box.appendChild(btn('Sing a replacement…',function(){singFrom(0);}));
+    if (!drums && !full) box.appendChild(btn('Sing a replacement…',function(){singFrom(0);}));
     box.appendChild(btn('Restore original',function(){
-      commit(clone(currentTrack().raw),take.rawBpm,'Restored the original pitches and timing.');
+      var reset={notation:take.rawNotation||{}};
+      if(full){
+        reset.lines={};
+        Parts.ids(take.parts).forEach(function(id){reset.lines[id]=clone(take.parts[id].raw);});
+      }
+      commit(full?null:clone(currentTrack().raw),take.rawBpm,'Restored the original pitches and timing.',null,reset);
     }));
   }
   $('fix').onclick=cleanup;
@@ -1162,6 +1311,14 @@
     var encoded=combined()?Parts.encode(take):Tab.encode(take.notes);
     if (encoded && encoded.length<=20000) {
       var link='https://ld0.org/yhwh/ios/tabulate/#'+(combined()?'parts':view())+'.'+take.bpm+'.'+encoded;
+      var style=take.notation;
+      if(!drums && style && (style.triplets || style.piano || style.fifths || style.minor)){
+        // A compact suffix keeps old links readable. Include only the
+        // notation, never a title, recording or custom instrument label.
+        var hand=notationOptions().piano;
+        var flag=(style.triplets?1:0)+(style.minor?2:0)+(hand===true?4:hand==='treble'?8:hand==='bass'?12:0);
+        link+='.n'+flag+'_'+(style.fifths||0)+'_'+(style.origin==null?'':Math.round(style.origin*1000));
+      }
       box.appendChild(btn(bridge||navigator.share?'Share a link':'Copy link',function(){shareText(link,box);},'primary'));
       box.appendChild(elem('p','Open on a phone or iPad. Anyone with the link can read and play these notes. No audio is included.','sub'));
     }
@@ -1186,7 +1343,7 @@
       });
     }
     return clone({arrangement:item.arrangement,date:item.updated||item.date,label:label||item.summary||'First transcription',
-      notes:item.parts?undefined:item.notes, parts:tracks,part:item.part,
+      notes:item.parts?undefined:item.notes, parts:tracks,part:item.part,notation:item.notation,
       bpm:item.bpm,length:item.length,style:item.style||'pure',layers:item.layers||[],clefs:item.clefs});
   }
   function checkpoint(item,label) {
@@ -1212,7 +1369,7 @@
       selectPart(item,v.part||'both');
     }else item.notes=clone(v.notes);
     item.arrangement=v.arrangement ? clone(v.arrangement) : undefined;
-    item.bpm=v.bpm;item.length=v.length;item.style=v.style||'pure';
+    item.bpm=v.bpm;item.length=v.length;item.style=v.style||'pure';item.notation=v.notation;
     item.clefs=clone(v.clefs||{});
     item.layers=clone(v.layers||[]);
     item.updated=v.date;item.summary=v.label;
@@ -1242,7 +1399,8 @@
     item.revisions=[];
     // When promoting an edited take, keep the very first transcription as well.
     var earlier=snapshot(item,'First transcription'), different=item.bpm!==item.rawBpm;
-    earlier.clefs={};
+    earlier.clefs={};earlier.notation=item.rawNotation;
+    if(JSON.stringify(item.notation)!==JSON.stringify(item.rawNotation))different=true;
     earlier.date=item.date;earlier.bpm=item.rawBpm;earlier.layers=[];earlier.style='pure';
     if(item.parts) {
       Parts.ids(item.parts).forEach(function(name){
@@ -1300,14 +1458,14 @@
     function info(title,text){
       var p=elem('p');p.appendChild(elem('strong',title+' '));p.appendChild(document.createTextNode(text));box.appendChild(p);
     }
-    info('Sheet music.','Sing, hum or play one melody at a time. Pick Record, allow the mic, then Stop. Keep the app open. Takes end after five minutes.');
-    info('Single part.','Use for one melody, a bass line, or one percussion rhythm.');
+    info('Sheet music.','Pick Record, allow the mic, then Stop. Keep the app open. Takes end after five minutes.');
+    info('Auto.','Sing or play a melody. If there’s a moving line above sustained bass, Tabulate can write both hands on a piano staff. To retry an older take, use Find parts → Try piano score.');
     info('Multiple parts.','Record or import up to four pitched lines together. Leave the instruments on Auto or add hints. Try Find parts on a saved recording to make a new score. Choose Full score to see all lines or tap any part to hear, edit or export it alone. Similar pitches can merge or switch lines.');
     info('Sing an edit.','Drag from the first note to the last on one part, then choose Start singing. For one note, tap it and choose Sing replacement. Review your phrase before applying it.');
     info('Guitar tab.','Use a clean sound with little echo. The top line is the thin e string. Numbers tell you which fret to press. Zero means open. Tap a number to move it to another string.');
     info('Spark 40.','Point this device at the amp. For direct input, plug the amp into a computer by USB, select the Spark as its audio input and open this web app there. Or import a short recording.');
     info('Percussion.','Select it before you clap or play. Each X is one hit. Switching a melody to this view shows its rhythm. A drum take has no pitches.');
-    info('Fix up.','The score uses 4/4 and rounded note lengths. Playback keeps the original timing until you change it. Choose a scale or tighten the rhythm. Restore original undoes all edits.');
+    info('Fix up.','The score uses 4/4. Repeating figures can suggest triplets. Adjust the tempo, timing or key signature here. Restore original returns to the first transcription.');
     info('Smart fix.','Type your request and tap Submit. The full recording and your words go to OpenAI using your API key. Listen to the WAV, compare the original and find the new take in History. API charges apply.');
     info('Original.','Replay or scrub through the recording. Play score lets you check the written notes.');
     info('History.','Search by title, date, opening notes or key. Star favorites. Drag the dotted handle onto another take to layer both recordings, or tap it to choose a project. Use Undo or Versions to go back.');
@@ -1316,12 +1474,25 @@
     info('Share.','Send a link, print from a browser or export MusicXML for a notation editor. The audio stays on your device.');
   };
   function linked() {
-    var multi=/^#parts\.(\d{2,3})\.([A-Za-z0-9_~-]{1,20000})$/.exec(location.hash);
-    if(multi && !busy && +multi[1]>=40 && +multi[1]<=220){
+    var hash=location.hash, style, extra=/\.n(\d{1,2})_(-?[0-6])_(-?\d{1,6}|)$/.exec(hash);
+    if(extra){
+      var flag=+extra[1];
+      if(flag>15 || +extra[3]<-10000 || +extra[3]>600000)return false;
+      style={triplets:!!(flag&1),minor:!!(flag&2),fifths:+extra[2],
+        piano:[false,true,'treble','bass'][flag>>2]};
+      if(extra[3])style.origin=+extra[3]/1000;
+      hash=hash.slice(0,extra.index);
+    }
+    var multi=/^#parts\.(\d{2,3})\.([A-Za-z0-9_~-]{1,20000})$/.exec(hash);
+    if(multi && !busy && +multi[1]>=24 && +multi[1]<=220){
       try{
         var shared=Parts.decode(multi[2]);
+        if(style && style.piano){
+          if(style.piano!==true || Parts.ids(shared).length!==2)return false;
+          shared.voice.partLabel='Right hand';shared.guitar.partLabel='Left hand';
+        }
         silence();inputPlan=Parts.plan();source(true);switchView('sheet');
-        load({title:'Shared',mode:'sheet',bpm:+multi[1],rawBpm:+multi[1],parts:shared,length:endTime(merge(shared))});
+        load({title:'Shared',mode:'sheet',bpm:+multi[1],rawBpm:+multi[1],parts:shared,notation:style,rawNotation:style,length:endTime(merge(shared))});
         status('Shared score. Tap a part to hear it alone.');return true;
       }catch(e){return false;}
     }
@@ -1335,13 +1506,13 @@
         status('Shared score. Select a part to hear it alone.');return true;
       } catch(e){return false;}
     }
-    var match=/^#(sheet|guitar|percussion)\.(\d{2,3})\.([A-Za-z0-9_-]+)$/.exec(location.hash);
+    var match=/^#(sheet|guitar|percussion)\.(\d{2,3})\.([A-Za-z0-9_-]+)$/.exec(hash);
     if (!match || busy) return false;
     try {
       var bpm=Number(match[2]), notes=Tab.decode(match[3]);
-      if (bpm<40 || bpm>220 || !notes.length) return false;
+      if (bpm<24 || bpm>220 || !notes.length || (style && style.piano===true)) return false;
       silence();source(false);switchView(match[1]);
-      load({title:'Shared',mode:match[1],bpm:bpm,rawBpm:bpm,notes:notes,raw:clone(notes),length:endTime(notes)});
+      load({title:'Shared',mode:match[1],bpm:bpm,rawBpm:bpm,notes:notes,raw:clone(notes),notation:style,rawNotation:style,length:endTime(notes)});
       status('Shared take. Play it here or edit a copy on this device.');return true;
     } catch(e) {return false;}
   }
@@ -1376,11 +1547,14 @@
       return line;
     }
     try{
+      var keyboard=new PianoTracker(buffer.sampleRate);
+      keyboard.push(buffer.getChannelData(0),buffer.numberOfChannels>1?buffer.getChannelData(1):null);
+      var piano=readPiano({keyboard:keyboard});
+      if(piano){saveScore(item,piano);return item;}
       item.notes=analyze('melody');
-      if(!item.notes.length){
-        item.notes=analyze('percussion');
-        if(item.notes.length)item.mode='percussion';
-      }
+      if(item.notes.length){saveScore(item,writtenScore(item.notes));return item;}
+      item.notes=analyze('percussion');
+      if(item.notes.length)item.mode='percussion';
       Tab.fit(item.notes);
       if(item.notes.length)item.bpm=Music.suggest(item.notes).bpm;
     }catch(ignore){item.notes=[];}

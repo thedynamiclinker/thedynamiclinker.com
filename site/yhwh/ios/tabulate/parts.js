@@ -53,6 +53,13 @@
   }
   function open(api,previous,canRetry,retryFirst,canSingle){
     var host=api.dialog('Instrument hints'), opts=plan(previous), rows=[];
+    if(canRetry && retryFirst){
+      var piano=api.btn('Try piano score',api.piano);
+      piano.id='retryPiano';host.appendChild(piano);
+      var explanation=document.createElement('p');explanation.className='sub';
+      explanation.textContent='Listen again for both hands and repeated rhythms. Saves a new score alongside this one.';
+      host.appendChild(explanation);
+    }
     var line=document.createElement('p');
     line.textContent='Name any of the parts, or leave them blank for Auto. Recognized names help separate notes. These labels only affect the score.';
     line.className='sub';host.appendChild(line);

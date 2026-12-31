@@ -140,6 +140,10 @@
     if (t.mode==='percussion') return term('Percussion');
     var notes=line(t);
     if (!notes.length) return '';
+    if(t.notation && t.notation.minor!=null){
+      var keys=t.notation.minor?'E♭ B♭ F C G D A E B F♯ C♯ G♯ D♯':'G♭ D♭ A♭ E♭ B♭ F C G D A E B F♯';
+      return '≈ '+keys.split(' ')[t.notation.fifths+6]+' '+term(t.notation.minor?'Natural minor':'Major');
+    }
     var guess=guessCache && guessCache.get(notes);
     if (!guess) {
       // Bound key estimation on long takes. The index never decodes audio.

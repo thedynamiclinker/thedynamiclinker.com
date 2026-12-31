@@ -7,6 +7,11 @@
     notes.forEach(function(n,i){
       var e={start:n.start-origin,duration:n.duration,index:i,midi:n.midi,part:n.part,mode:mode};
       end=Math.max(end,e.start+e.duration);events.push(e);
+      // The chord has one selectable symbol. Extra tones share its clock and
+      // must not displace the main event in Follow's per-staff cursor.
+      if(mode!=='percussion')(n.chord||[]).forEach(function(midi){
+        events.push({start:e.start,duration:e.duration,index:-1,midi:midi,part:n.part,mode:mode});
+      });
     });
     return {events:events,duration:end+.14};
   }

@@ -60,6 +60,46 @@
     return answer;
   }
 
+  // Score both relative keys together. The opening chord and the bass
+  // distinguish a tonic from a frequently repeated fifth. Allow a raised
+  // seventh in minor without changing the signature or moving that note.
+  function signature(notes,bass) {
+    var unknown={fifths:0};
+    if(notes.length<6)return unknown;
+    var weights=[], first=[], total=0, distinct=0, i, best=-Infinity, result=unknown;
+    for(i=0;i<12;i++)weights[i]=first[i]=0;
+    function add(n,low,index){
+      var pc=n.midi%12, mass=(low?1.6:1)*Math.min(1,n.duration/.16);
+      if(!weights[pc])distinct++;
+      weights[pc]+=mass;
+      if(!low && index<6)first[pc]+=mass;
+    }
+    notes.forEach(function(n,j){add(n,false,j);});
+    (bass||[]).forEach(function(n,j){add(n,true,j);});
+    if(distinct<3)return unknown;
+    for(i=0;i<12;i++)total+=(weights[i]=Math.pow(weights[i],.75));
+    if(!total)return unknown;
+    for(var f=-6;f<=6;f++) {
+      for(var mode=0;mode<2;mode++) {
+        var root=(84+7*f+(mode?9:0))%12, third=(root+(mode?3:4))%12, fifth=(root+7)%12;
+        var degrees=mode?scales.minor.steps:scales.major.steps, outside=0;
+        for(i=0;i<12;i++) {
+          var delta=(12+i-root)%12;
+          if(degrees.indexOf(delta)<0)outside+=weights[i]*(mode && delta===11 ? .45 : 1);
+        }
+        var triad=weights[root]+.64*weights[fifth]+.52*weights[third];
+        var opens=first[root] && first[third] && first[fifth];
+        var score=(triad*.42-outside*1.8)/total - Math.abs(f)*.022;
+        if(opens)score+=.19;
+        if(bass && bass.length && bass[0].midi%12===root)score+=.13;
+        else if(notes[0].midi%12===root)score+=.055;
+        if(notes[notes.length-1].midi%12===root)score+=.04;
+        if(score>best){best=score;result={fifths:f,minor:!!mode};}
+      }
+    }
+    return best>.025?result:unknown;
+  }
+
   // Fit intervals spanning one, two and four attacks. Longer spans average out
   // small picking errors. Prefer simple subdivisions near a moderate pulse when
   // half-time and double-time are otherwise indistinguishable.
@@ -99,8 +139,8 @@
   function fix(notes, options) {
     var o = options || {}, key = keys.indexOf(o.scale) >= 0 ? o.scale : 'major';
     var tonic = ((Math.round(+o.root || 0) % 12) + 12) % 12;
-    var low = Math.max(28, Math.ceil(+o.minMidi || 36));
-    var high = Math.min(88, Math.floor(+o.maxMidi || 88));
+    var low = Math.max(21, Math.ceil(+o.minMidi || 36));
+    var high = Math.min(108, Math.floor(+o.maxMidi || 88));
     var allowed = [], i, j;
     for (i = low; i <= high; i++) {
       if (scales[key].steps.indexOf((i - tonic) % 12) >= 0) allowed.push(i);
@@ -115,6 +155,7 @@
           if (Math.abs(allowed[j] - note.midi) < Math.abs(p - note.midi)) p = allowed[j];
         }
         if (note.midi !== p) {
+          if(note.chord)note.chord=note.chord.map(function(m){return m+p-note.midi;});
           note.midi = p;
           delete note.s;
           delete note.f;
@@ -122,9 +163,13 @@
       }
     }
     var grid = +o.grid;
-    if (!result.length || (grid !== 8 && grid !== 16)) return result;
-    var bpm = Math.max(40, Math.min(220, +o.bpm || 120));
-    var tick = 240 / (bpm * grid), origin = notes[0].start, ticks = [0];
+    if (!result.length || (grid !== 8 && grid !== 12 && grid !== 16)) return result;
+    var bpm = Math.max(24, Math.min(220, +o.bpm || 120));
+    var tick = 240 / (bpm * grid), origin = Number.isFinite(o.origin)?o.origin:notes[0].start;
+    // A pickup can put the start of the written bar before the recording.
+    // Changing tempo must still keep both hands at nonnegative audio times.
+    var first = Math.max(0,Math.ceil(-origin/tick-1e-8));
+    var ticks = [Math.max(first,Math.round((notes[0].start-origin)/tick))];
     // Anchor each onset to the first attack to avoid accumulating rounding
     // errors. A pair that lands on one grid line needs two separate slots.
     for (i = 1; i < notes.length; i++) {
@@ -138,13 +183,13 @@
         if (rest >= tick / 2 && slots > 1) slots--;
         length = Math.min(slots, length);
       }
-      result[i].start = origin + ticks[i] * tick;
+      result[i].start = Math.max(0,origin + ticks[i] * tick);
       result[i].duration = length * tick;
     }
     return result;
   }
 
-  var Music = {scales:scales, suggest:suggest, fix:fix};
+  var Music = {scales:scales, suggest:suggest, fix:fix, signature:signature};
   if (typeof module === 'object' && module.exports) module.exports = Music;
   else root.Music = Music;
 }(this));

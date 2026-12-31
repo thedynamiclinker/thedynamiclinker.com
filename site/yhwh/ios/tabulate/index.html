@@ -49,7 +49,7 @@
 </nav>
 <section id="tour" hidden></section>
 <section class="deck" aria-label="Input">
-  <div class="row inputs"><span class="micro">Input</span><button id="single" aria-pressed="true">Single part</button><button id="mixed" aria-pressed="false">Multiple parts</button></div>
+  <div class="row inputs"><span class="micro">Input</span><button id="single" aria-pressed="true">Auto</button><button id="mixed" aria-pressed="false">Multiple parts</button></div>
   <button id="partSetup" aria-haspopup="dialog" class="bare" hidden><span>Instrument hints</span><b id="partPlan">Auto</b><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
   <div class="screen">
     <div class="row readout"><span><i id="lamp"></i><span id="source">Ready</span></span><span id="time">0:00</span></div>
@@ -64,7 +64,7 @@
     <input type="file" id="file" accept="audio/*,.wav,.m4a,.mp3" hidden>
   </div>
 </section>
-<p id="status" role="status">Sing, hum or play one note at a time.</p>
+<p id="status" role="status">Sing or play. Tabulate listens for a melody or both hands on piano.</p>
 <button id="demo" class="row"><span class="demoMark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM9 4v16M15 4v16M8 4h2v9H8zM14 4h2v9h-2z"/></svg></span><span>Moonlight Sonata<small>Guided demo · 40 sec</small></span><span class="demoArrow" aria-hidden="true">›</span></button>
 <section id="sheet" aria-label="Transcription">
   <div id="originalTrack" hidden>
@@ -123,6 +123,8 @@
 <script src="music.js"></script>
 <script src="score.js"></script>
 <script src="duet.js"></script>
+<script src="keyboard.js"></script>
+<script src="rhythm.js"></script>
 <script src="parts.js"></script>
 <script src="account.js"></script>
 <script src="originals.js"></script>
