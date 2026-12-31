@@ -1,6 +1,7 @@
 // A character belongs to an assignment, never to a display name. An approval
 // received out of band authorizes only the installation that asked for it.
 // All changes to assignments and devices run under the family object's lock.
+import {come,liveMeetings} from './come.mjs';
 import {portrait,address,Trust} from './trust.mjs';
 // The original four garden slots are part of the saved world format.
 const fixed=['jason','mei','ramya','luna'];
@@ -141,6 +142,8 @@ export async function identity(family,book,data,member){
   if(op==='identity-check'){
     if(owner||as&&onDevice(players[as],member))return reply({done:true,group:'home',role:as});
     if(!modern)return reply({waiting:true});
+    const meeting=liveMeetings(book,now).find(v=>v.answer?.device===member);
+    if(meeting)return reply({waiting:true,match:meeting.answer.match,until:meeting.until});
     for(const row of all()){
       const q=row.requests.find(q=>q.device===member&&q.until>now);
       if(!q)continue;
@@ -177,6 +180,13 @@ export async function identity(family,book,data,member){
     book.seats[as]?.account||(as==='luna'&&book.tablet?.account)||'legacy-'+as):await db.get('trust:device:'+member);
   const entries=()=>Object.values(records);
   const canEdit=row=>owner||!!issuer&&row.issuer===issuer;
+  if(op.startsWith('identity-come-'))
+    return come({family,book,data,member,issuer,as,owner,canEdit,admit,save,reply,error,now});
+  function endMeetings(device){
+    if(!book.come)return;
+    book.come=liveMeetings(book,now).filter(v=>v.host!==device);
+    for(const v of book.come)if(v.answer?.device===device)delete v.answer;
+  }
   const matchesFor=(field,dest)=>entries().filter(r=>sameAddress(contactAddress(r[field]),dest));
   async function sharing(row){
     const result=row.profile?.castId?{castId:row.profile.castId}:{};
@@ -190,6 +200,7 @@ export async function identity(family,book,data,member){
   // Editing a grant invalidates pending choices, including those stored
   // on another account's original request. No fallback to a different role.
   function invalidate(role,field,dest){
+    if(book.come)book.come=liveMeetings(book,now).filter(v=>v.role!==role);
     for(const row of all())row.requests=row.requests.filter(q=>
       field&&q.field!==field||!(row.role===role||q.choices?.some(c=>c.role===role)||
         dest&&sameAddress(contactAddress(row===root?q.contact:row[q.field]),dest)));
@@ -222,6 +233,7 @@ export async function identity(family,book,data,member){
     const usePhone=channel==='sms'&&!sender(family.env,'sms');
     const ready=!pairOnly&&(usePhone?family.texts.available():sender(family.env,channel));
     if(!ready&&!pairing)return unavailable(channel,usePhone?'sender_offline':'sender_setup');
+    endMeetings(member);
     for(const r of all())r.requests=r.requests.filter(q=>q.device!==member);
     const proof=random()+random(),hash=await family.digest(proof);
     const q={device:member,field,until:now+lifetime,hash};
@@ -431,6 +443,7 @@ export async function identity(family,book,data,member){
       await family.foos.unregister(member);
       family.texts.stop(member);
       if(family.online.jason?.device===member)family.disconnect('jason');
+      endMeetings(member);
       delete root.devices[member];
       for(const r of all())r.requests=r.requests.filter(q=>q.device!==member);
     });
@@ -467,6 +480,7 @@ export async function identity(family,book,data,member){
     const role=family.player(book,device);
     await family.foos.unregister(device);
     for(const row of all())row.requests=row.requests.filter(q=>q.device!==device);
+    endMeetings(device);
     family.texts.stop(device);
     delete root.devices[device];
     delete book.legacyDeviceInfo?.[device];
