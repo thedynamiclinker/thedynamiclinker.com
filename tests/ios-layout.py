@@ -29,8 +29,11 @@ with sync_playwright() as p:
         assert page.locator('a[href^="itms-services:"]').count()==0
         assert page.locator('a.family-install[href="todo/"]').count()==13
         page.goto(base+'todo/')
-        assert 'https://raw.githubusercontent.com/' in page.locator('#prompt').text_content()
-        assert page.locator('#repair').text_content()==page.locator('#prompt').text_content()+' -s -- --repair-extensions'
+        assert page.locator('#run').get_attribute('href').endswith('/actions/workflows/coo-family.yml')
+        page.goto(base+'todo/#apple')
+        page.locator('#apple[open]').wait_for()
+        assert 'COO_APPLE_P8' in page.locator('#apple').inner_text()
+        assert page.locator('pre,form,input,textarea').count()==0
         assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth"),width
         pending.update(paired)
         page.goto(base+'#family='+'abcdef12'*4)
@@ -58,5 +61,5 @@ with sync_playwright() as p:
         page.locator('a[href^="itms-services:"]').first.wait_for()
         assert page.locator('a[href^="itms-services:"]').count()==12
         assert not errors, errors
-        print(width,'px, setup and all 12 private install URLs verified with test releases')
+        print(width,'px, cloud controls and all 12 private install URLs verified with test releases')
         c.close()

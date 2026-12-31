@@ -216,8 +216,9 @@ test("family invite is isolated to the COO origin, remembered and stripped from 
   }
 });
 
-test("organizer help has a reviewed command and never accepts credentials", () => {
+test("organizer help links to cloud signing and accepts no keys or commands", () => {
   const html = readFileSync(new URL("../site/yhwh/ios/todo/index.html", import.meta.url), "utf8");
-  assert.match(html, /[a-f0-9]{40}\/tools\/ios_ci\/setup\.sh \| bash/);
-  assert.doesNotMatch(html, /<(?:input|form|textarea)\b/i);
+  assert.match(html, /actions\/workflows\/coo-family\.yml/);
+  assert.match(html, /ld-coo-publisher/);
+  assert.doesNotMatch(html, /curl |bash|setup\.sh|original computer|<pre|<(?:input|form|textarea)\b/i);
 });

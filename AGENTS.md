@@ -45,6 +45,11 @@ Change these homepage requirements when Jason specifically asks.
   Keep iPhone and iPad releases on the unlisted iOS page at `/yhwh/ios/`,
   reached through R’s COO sign-off. “Our team” in the masthead jumps to
   the sign-off at `/#team`.
+- Keep mobile builds, app signing, billing integrations and deployment on
+  hosted runners and Cloudflare. Both maintainers must be able to release
+  from a phone. Never require a remembered local key path, running laptop,
+  local service or terminal enrollment. Reuse the existing signing identities
+  and family invites. See [mobile releases](tools/mobile-releases.md).
 - Feature Gilgamesh, Enuma Elish, and Hello World in that order in the Old
   World Books tile. Give “Our species' first book,” “Our species' first
   creation story,” and “Our species' first joke” the larger type. In the

@@ -22,10 +22,8 @@
     dd { margin: .3rem 0 1.2rem; }
     li { margin-bottom: .8rem; }
     ol { padding-left: 1.4rem; }
-    .copy { min-height: 44px; border: 1px solid currentColor; border-radius: .45rem; padding: .45rem 1rem; font: inherit; font-weight: 600; color: var(--root-accent); background: transparent; cursor: pointer; }
-    pre, code { font: .93rem/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-    pre { border: 1px solid var(--root-rule); border-radius: .5rem; padding: 1rem; }
-    .copy-status { margin-left: .6rem; }
+    code { font: .93rem/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+    details { margin-block: 1rem; }
     summary { cursor: pointer; padding-block: 1rem; color: var(--root-accent); }
   </style>
 </head>
@@ -48,12 +46,28 @@
       <summary>My install button is missing</summary>
       <p>Reopen your original invite in Safari. If one app is still pending, the other available apps can install now. If iOS rejects a download, ask the organizer to confirm your device is in the latest profile.</p>
     </details>
+    <section id="setup">
+      <h2>Update the family apps</h2>
+      <p>Either maintainer can open <a id="run" href="https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml" rel="noreferrer">COO family iOS</a> on a phone and choose <strong>Run workflow</strong> on <strong>master</strong>. A hosted Mac checks the latest builds, signs updates and publishes them here. You can close the tab.</p>
+      <p>For a new phone, first check <a href="https://developer.apple.com/account/resources/devices/list" rel="noreferrer">Apple’s registered devices</a>. The signing service includes enabled iPhones and iPads on the family team. Return to <a href="../">iOS apps</a> and tap <strong>Check again</strong> after signing.</p>
+      <details id="apple">
+        <summary>If the signing log asks for the Apple team key</summary>
+        <p>One maintainer connects the Apple team once. This step is only for the person who manages the Apple account.</p>
+        <ol>
+          <li>Use a team key with provisioning access from <a href="https://appstoreconnect.apple.com/access/integrations/api" rel="noreferrer">App Store Connect → Integrations</a>. If the original key is unavailable, create a new team key for the same team. Keep the distribution certificate in place.</li>
+          <li>In <a href="https://dash.cloudflare.com/" rel="noreferrer">Cloudflare</a>, open <strong>Workers &amp; Pages → ld-coo-publisher → Settings → Variables and Secrets</strong>. Add three entries of type <strong>Secret</strong>.</li>
+        </ol>
+        <dl>
+          <dt><code>COO_APPLE_ISSUER_ID</code></dt><dd>Issuer ID from the team keys page</dd>
+          <dt><code>COO_APPLE_KEY_ID</code></dt><dd>Key ID from the same row as the key</dd>
+          <dt><code>COO_APPLE_P8</code></dt><dd>Full text of the .p8 file, including the first and last lines</dd>
+        </dl>
+        <p>Save and deploy, then run <a href="#run">COO family iOS</a>. Keep the private key out of chat, GitHub issues and workflow inputs.</p>
+      </details>
+    </section>
     <section id="extensions">
       <h2>Three apps need two profiles each</h2>
-      <p>If the family list says <strong>9 of 12</strong> and the apps below are waiting, the organizer can repair signing. Leave the installed apps on the phone.</p>
-      <p>On the computer used for the first setup, run this command. It checks the saved Apple setup and lists any missing assignments.</p>
-      <pre id="repair">curl -fsSL https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/b71254a76afaa8cb551e825b6c653ded7013f6e3/tools/ios_ci/setup.sh | bash -s -- --repair-extensions</pre>
-      <button class="copy" data-text="repair" type="button" hidden>Copy repair command</button><span class="copy-status" role="status"></span>
+      <p>When the list shows <strong>9 of 12</strong>, check the <a href="#run">signing run</a> for the missing profiles. If the log asks for the team key, <a href="#apple">connect Apple</a> first. Leave the installed apps on your phone.</p>
       <ol>
         <li>If the check reports a missing group, find or register it in <a href="https://developer.apple.com/account/resources/identifiers/list/applicationGroup" rel="noreferrer">Apple Developer → App Groups</a>.</li>
         <li>Open <a href="https://developer.apple.com/account/resources/identifiers/list/bundleId" rel="noreferrer">App IDs</a>. For each affected pair below, open each ID and choose <strong>App Groups → Configure</strong>. Select the matching group, choose <strong>Assign</strong> and save. Check HealthKit on the main app for both Health variants.</li>
@@ -66,42 +80,15 @@
         <dt><strong>YHWH Health · Original</strong></dt>
         <dd>Group <code>group.org.ld0.yhwh-health</code><br>App <code>org.ld0.yhwh-health</code><br>Widget <code>org.ld0.yhwh-health.widget</code></dd>
       </dl>
-      <p>After saving, type <code>yes</code> if the terminal asks. The command checks both profiles and queues signing for verified apps. Once the <a href="https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml" rel="noreferrer">signing job</a> finishes, tap <strong>Check again</strong> on the <a href="../">iOS page</a> in Safari. The original family link still works.</p>
-    </section>
-    <section id="setup">
-      <h2>First setup and renewals</h2>
-      <p>One Linux setup covers the other 12 apps. It leaves YHWH Health’s key and downloads alone.</p>
-      <p><strong>Already started?</strong> Run the command below on the same computer. It reuses your saved setup and checks existing profiles. Keep your original key.</p>
-      <ol>
-        <li>Confirm the intended iPhones and iPads are <a href="https://developer.apple.com/account/resources/devices/list" rel="noreferrer">registered with Apple</a>. The command includes all enabled iPhones and iPads on this team.</li>
-        <li>Open <a href="https://appstoreconnect.apple.com/access/integrations/api" rel="noreferrer">App Store Connect → Integrations</a>. If you see <strong>Request Access</strong>, review Apple’s terms and submit if you agree. Once approved, create an <strong>Admin</strong> team key named <strong>LD COO</strong>. Save the one-time download in Downloads. This key has account-wide privileges. Keep it on your computer.</li>
-        <li>On Linux, run the command below with the GitHub CLI signed into a hub administrator account. Enter the <strong>Issuer ID</strong> in the terminal. The command finds the key file, prepares the signing profiles, and starts the Mac build.</li>
-      </ol>
-      <pre id="prompt">curl -fsSL https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/b71254a76afaa8cb551e825b6c653ded7013f6e3/tools/ios_ci/setup.sh | bash</pre>
-      <button class="copy" id="copy" data-text="prompt" type="button" hidden>Copy Linux command</button><span class="copy-status" id="copy-status" role="status"></span>
-      <p>Keep the family invite printed in your terminal. Open it after the <a href="https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml" rel="noreferrer">signing run</a> publishes your apps. Anyone with the link can download the packages, which contain registered device IDs.</p>
-      <p>Keep a secure backup of the original key and <code>~/.config/ld0-coo</code>. <a href="https://github.com/thedynamiclinker/thedynamiclinker.com/blob/master/tools/ios-family.md">Setup details</a></p>
+      <p>After saving an assignment, open <a href="https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml" rel="noreferrer">COO family iOS</a>, choose <strong>Run workflow</strong> and select <strong>Recheck app and extension profiles</strong>. The signing service verifies both targets before publishing. The original family link still works.</p>
     </section>
   </main>
   <script>
-    for (const copy of document.querySelectorAll("button[data-text]")) {
-      const command = document.getElementById(copy.dataset.text);
-      const status = copy.nextElementSibling;
-      copy.hidden = false;
-      copy.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(command.textContent);
-          status.textContent = "Copied.";
-        } catch {
-          const selection = window.getSelection();
-          const range = document.createRange();
-          range.selectNodeContents(command);
-          selection.removeAllRanges();
-          selection.addRange(range);
-          status.textContent = document.execCommand("copy") ? "Copied." : "Command selected. Choose Copy.";
-        }
-      });
+    function reveal() {
+      if (location.hash === '#apple') document.getElementById('apple').open = true;
     }
+    addEventListener('hashchange', reveal);
+    reveal();
   </script>
 </body>
 </html>

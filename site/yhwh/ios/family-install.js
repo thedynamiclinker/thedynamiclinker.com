@@ -157,7 +157,7 @@
           link.href = 'todo/#extensions';
           link.textContent = 'Signing help';
           waiting.push(name);
-          message = `Waiting for the organizer to sign the app and its ${extension}. No action needed on this phone.`;
+          message = `Waiting for Apple profiles for the app and its ${extension}. No action needed on this phone.`;
         } else message = 'Awaiting a signed build. See Install help.';
       }
       if (status) status.textContent = message;
