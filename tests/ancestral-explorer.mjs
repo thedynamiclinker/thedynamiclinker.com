@@ -10,17 +10,20 @@ test('only compiled Ancestral assets are available on the public host',async()=>
     return new Response('static',{headers:{'Set-Cookie':'omitted','Content-Type':'text/javascript'}});
   }};
   const read=(path,method='GET')=>worker.fetch(new Request(host+path,{method,headers:{Cookie:'omit',Authorization:'omit'}}),{ASSETS});
-  for(const path of ['/', '/app.js','/homestead.js','/homestead.css','/fonts/Ancestral-Han.woff','/art/seed.png']){
+  for(const path of ['/', '/app.js','/homestead.js','/homestead.css','/fonts/Ancestral-Han.woff','/art/seed.png',
+    '/ancestral-checkpoint.json','/desktop.js','/desktop.css','/art/abc-yard.webp','/six-music/robo.opus']){
     const res=await read(path+'?discard=this');
     assert.equal(res.status,200);
     assert.equal(hits.at(-1),'https://thedynamiclinker.com/yhwh/ios/ancestral'+path);
     assert.equal(res.headers.get('Set-Cookie'),null);
-    assert.match(res.headers.get('Content-Security-Policy'),/connect-src 'none'/);
+    assert.match(res.headers.get('Content-Security-Policy'),/connect-src https:\/\/ancestral\.run\/ancestral-checkpoint\.json;/);
+    assert.equal(res.headers.get('Cache-Control'),'no-cache, must-revalidate');
     assert.equal(res.headers.get('Referrer-Policy'),'no-referrer');
   }
   assert.equal((await read('/','HEAD')).body,null);
   const count=hits.length;
-  for(const path of ['/api/together','/yhwh/ios/ancestral/api/together','/api/ancestral/v1/send','/ancestral/invite/','/sw.js','/root-source.json','/fonts/../api/books/','/%2Fapi%2Ftogether']){
+  for(const path of ['/api/together','/yhwh/ios/ancestral/api/together','/api/ancestral/v1/send','/ancestral/invite/','/sw.js','/root-source.json','/fonts/../api/books/','/%2Fapi%2Ftogether',
+    '/coo-release.json','/art/young-about.webp','/ancestral-checkpoint.json/other','/six-music/other.json']){
     assert.equal((await read(path)).status,404);
     assert.equal((await read(path,'POST')).status,405);
   }

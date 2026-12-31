@@ -1,9 +1,10 @@
-// The public walk can only read the compiled game and its art. This handler
+// The public walk can only read the compiled game and its static assets. This handler
 // has no access to household storage, invitations, payments or live players.
-const file=/^\/(?:(?:app|homestead|browser-bridge)\.js|(?:handoff|homestead)\.css|manifest\.webmanifest|(?:apple-touch-icon|icon-192|icon-512)\.png|art\/[\w.-]+\.png|fonts\/[\w.-]+\.(?:woff2?|ttf|txt))$/;
+const file=/^\/(?:(?:app|homestead|browser-bridge|desktop)\.js|(?:handoff|homestead|desktop)\.css|manifest\.webmanifest|ancestral-checkpoint\.json|(?:apple-touch-icon|icon-192|icon-512)\.png|art\/[\w.-]+\.png|fonts\/[\w.-]+\.(?:woff2?|ttf|txt))$/;
+const gameMedia=/^\/(?:six-music\/[a-z-]+\.opus|art\/(?:abc|pup|puppy-love|manila-folder|six|side-b|sunrise)-[\w-]+\.webp)$/;
 const security={
   'Cache-Control':'no-cache, must-revalidate',
-  'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; media-src blob: https://raw.githubusercontent.com/new-human-shell/yhwh-el/; connect-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; worker-src blob:",
+  'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; media-src 'self' blob: https://raw.githubusercontent.com/new-human-shell/yhwh-el/; connect-src https://ancestral.run/ancestral-checkpoint.json; frame-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; worker-src blob:",
   'Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=(), display-capture=(), bluetooth=()',
   'Referrer-Policy':'no-referrer',
   'X-Content-Type-Options':'nosniff',
@@ -15,7 +16,7 @@ export async function explore(request,assets) {
   if(url.protocol!=='https:')return Response.redirect('https://ancestral.run/',308);
   let path=url.pathname;
   if(path==='/index.html')path='/';
-  if(path!=='/'&&!file.test(path))return new Response(null,{status:404});
+  if(path!=='/'&&!file.test(path)&&!gameMedia.test(path))return new Response(null,{status:404});
   // Always start with an empty request. Never carry a cookie, a token or
   // query string from a visitor into the asset selector.
   const src=new URL('/yhwh/ios/ancestral'+path,'https://thedynamiclinker.com');
