@@ -90,7 +90,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
-          script: bash native/wobot/smoke.sh build/Wobot.apk
+          script: bash ${{ contains(github.event.head_commit.message, '[recording-test]') && 'native/wobot/tests/recording/emulator.sh' || 'native/wobot/smoke.sh' }} build/Wobot.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
