@@ -1,11 +1,11 @@
 {
-  "source": "4f6d175570fa538a2163984a6752059f464d3ef3",
-  "webSource": "4f6d175570fa538a2163984a6752059f464d3ef3",
-  "nativeSource": "4f6d175570fa538a2163984a6752059f464d3ef3",
-  "version": "0.231.1",
+  "source": "275fd11de6d43e2be744d98ab649ff396896fd7a",
+  "webSource": "275fd11de6d43e2be744d98ab649ff396896fd7a",
+  "nativeSource": "275fd11de6d43e2be744d98ab649ff396896fd7a",
+  "version": "0.231.2",
   "sha256": {
-    "Ancestral-unsigned.ipa": "1d5642995c38a085cb7cfd6b57106c3f1bc316e6f952347d4677016997691f99",
-    "Ancestral-Xcode.zip": "74d731e0e515e5231bb9b6ca066005e0453fee769118d6f7da80691d168f1ac8"
+    "Ancestral-unsigned.ipa": "8d09bfc23ebcd72bf2826c216b9ffeea2f2a69162339684c62aa818cccca1e0b",
+    "Ancestral-Xcode.zip": "64196345b74ab3079cf3249ace8f2581e6aaafac555bded6096a917a6fbd0512"
   },
   "webAssets": {
     "abc-alphabet.js": "daef63eeff513835bfc92b69878bb58a3d6a635632886b875405a932425ed258",
@@ -61,7 +61,7 @@
     "abc-sudoku.css": "86b65eb9096e96d7b3c0be60b4308ba42b4528423e5f75b085c884aa94953ed4",
     "abc-sudoku.js": "beeb82cbe81c6b2e8ceee2f7db5f40610e4f82a0822e55621098565025e12abf",
     "abc-traditional.js": "d43c7ffa29b637dcf96c8e4e8ac9c3c19e7a725377e53dac2b6efb1964096498",
-    "ancestral-checkpoint.json": "2b7f87f5baff7d41d7ebc7687cf5c1faaea333befafeb90616ac8415ed0884ff",
+    "ancestral-checkpoint.json": "2356087c85f4a523c04d5208eea8b5d06169dc23b7c3c592d40b972c13d1803b",
     "app.js": "48270ee43908651c922f5dc4715c2925f42898974f3e6427136abb6d4dcf4fd5",
     "apple-touch-icon.png": "c43e7c5fb14d4b2abe245158db68ea98f7751483b84458d0c268e3232b46d2d1",
     "art/abc-friends.webp": "e78f297ee2ed741fd3c4f4c56836718da019e74735697ed1e8b042934ad32851",
@@ -1120,7 +1120,7 @@
     "farm-we.js": "c5046e25085b8c094e1bd596c2162ba0669b548f84bf3d7a7d98a33d33e0a5a0",
     "farm-weather.js": "eb016d66ee61dc58a538ddce26b792f3c02c4a2bfcfcf125c2ec36b7be2da42a",
     "farm-what-voice.js": "dcca951a6f364f878d451e91f32e27bde29b542497b5ac69129859a8a23c558d",
-    "farm-what.css": "0b35c0e9b632ac1c359c6c94b818029e783ba227f47e70c7da56068798d36872",
+    "farm-what.css": "8e116052b513ea098d46bd949411359d4c51658c036c04d3dc7df6be29e2584d",
     "farm-what.js": "0b20423b5ff0c647ebe7929b3980784095649218ca17cf98b819754bb56f8aa8",
     "farm-wilmington-adults.js": "ba6af8c7899e7c1a9721768c0f595feb40e8d04f6ae325df5963d5fd272f0ccf",
     "farm-wilmington-campuses.js": "ab3b1f547f054dd45b1a1a0df7b611cd938ebdf650d3f0760e3f5ff20cad87de",
@@ -1195,11 +1195,11 @@
     "fonts/side-b-ntn.woff": "dde599210661caf4efbdca4095797212f1fbb271966954813732a973f6838e86",
     "handoff.css": "d55ea2f339796750de6ffb72546d743dd62ea64a8cc7335141efd6f08698c0fc",
     "history-dog-data.js": "ff370302a1e0782563eac837f3b9533d1908b9765478cbbab60b0a5b18910a4d",
-    "homestead.css": "835e553d1f1f4deb46b76e9f88e9de273d836f20cc7901dc306061722f66fdb9",
+    "homestead.css": "cc196e50635af38ba2d55076e338736362f68430ebeffe6ff4a3ae4883488481",
     "homestead.js": "fb983981308c0bf5f10f622d48a04611eff88c84d10c9700e3ad91500dcc88f4",
     "icon-192.png": "0632c54ae34e8ff43fc66593566d2ad1483e4be8314480974586f7d1e6825aa8",
     "icon-512.png": "7f6b30b9ec4b9609a514c8549621ceccae0694cc56849d99d5dc9fbe6cf86bf4",
-    "index.html": "0210831d5ad9d2b6f6962156179e5fe9084a0c533adb9506e7391fc05bf6df44",
+    "index.html": "c6ef47f0ba6ba84c679105ae25ec5272822c5e67307914e167bcff71d0e9dcdc",
     "journal.css": "9d2ef364af904c4abe30286add3603c77e48587da63cb966d3fcaafd8db60a1e",
     "manifest.webmanifest": "92d174015cdd7ccf83c5641bbb45570739f5ec54bbdeca7417b377869752483d",
     "messaging.js": "2d4122362e2a0c51149df5ab3aeac6c61c3de5b287546ff2a91a7d30f08f0ebe",
@@ -1245,7 +1245,7 @@
     "six-music/wind.opus": "a66e91258c49fadd708d56c02db75e20d84ed3ff1979f1a743e7f41b1f06037c",
     "six-music/zeal.opus": "154ad896ed6b5e158135ba0b9fdb5ea69d3ef04b6c9f518f1f0ab6d01ec64495",
     "style.css": "29d04761bf39365f2ad49ba9784e9669fa519ab9ac6bd6e97fe5b7aa9be19bf5",
-    "sw.js": "999dc8e44f3298f9d97a4bf71c62831f56bd38524b44c5dd6e441313933f4eb1",
+    "sw.js": "1a7ba25fad7f2c800ef3efc1842ecdb28d2ff1513a017b7c47e6d118ad9972f2",
     "workshop.css": "18dff0814b07c605206d601f9960baca3da1531f8229ecdbd6bf86f62e3e7b83",
     "workshop.js": "487abf1fee77902a8a74cc8cb6139ec44379311aedced4037274eab60676a88c"
   },
