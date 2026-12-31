@@ -163531,7 +163531,7 @@ window.FarmDirectory=(()=>{
         batch=document.createElement('div');
         batch.className='directory-batch';
         const notice=document.createElement('small');
-        notice.textContent='Each selected address will allow sign-in. Text charges may apply.';
+        notice.textContent='Allow these people to sign in with their saved email or mobile number.';
         batch.append(notice);root.append(batch);
         send=button(batch,'',()=>{
           const count=selected.size;
@@ -163550,7 +163550,7 @@ window.FarmDirectory=(()=>{
       function toolbar(){
         if(!contacts)return;
         toolsRow.hidden=!!selected.size;batch.hidden=!selected.size;
-        send.textContent='Send invites ('+selected.size+')';
+        send.textContent='Allow sign-in ('+selected.size+')';
       }
       const records=rows.map(row=>{
         const id=tab+':'+row.key;
@@ -167196,6 +167196,797 @@ window.ABCBuild=(()=>{
 })();
 
 ;
+/* abc-cats-engine.js */
+/* Cat perches in ABC House. Rows run from wall to tip. Each color has six
+   cats, so a full row of one color always goes home and frees its perch. */
+'use strict';
+window.ABCCatEngine=(()=>{
+  const cap=6,tracks=new WeakMap();
+  const tip=row=>row[row.length-1];
+  function run(row){
+    if(!row.length)return 0;
+    let n=1;
+    while(n<row.length&&row[row.length-1-n]===tip(row))n++;
+    return n;
+  }
+  function random(level){
+    let seed=(level^Math.imul(Math.floor(level/4294967296),0x9e3779b9))>>>0;
+    return n=>{
+      seed=(seed+0x6d2b79f5)>>>0;
+      let t=Math.imul(seed^seed>>>15,1|seed);
+      t^=t+Math.imul(t^t>>>7,61|t);
+      return Math.floor(((t^t>>>14)>>>0)*n/4294967296);
+    };
+  }
+  function deal(level){
+    if(level===1)return {
+      rows:[[1,2,2],[0,0,0],[2,1,2,2,2],[1,1,1,1],[0,0,0]],
+      queue:[0,1,2],hidden:[0,0,0,0,0],path:[[1,4],[2,0],[2,3],[0,2],[0,3]]
+    };
+    const pick=random(level);
+    function shuffle(list){
+      for(let i=list.length-1;i>0;i--){
+        const j=pick(i+1);
+        [list[i],list[j]]=[list[j],list[i]];
+      }
+      return list;
+    }
+    // Five-rung climbs alternate with short, less crowded breathers.
+    const rung=(level-2)%5;
+    const colors=Math.min(10,3+Math.floor((level-2)/3),6+rung+pick(2));
+    const difficulty=Math.min(5,Math.floor(level/4),rung+1);
+    const order=shuffle(Array.from({length:colors},(_,i)=>i));
+    const rows=order.map(c=>Array(cap).fill(c));
+    rows.push([],[]);
+    const path=[];
+    // Build backwards from full solid perches. Always leave at least one
+    // cat of the moved color on its old perch. Cover only a different color
+    // (or a blank). Reversing the step now moves exactly this whole group.
+    // The first split of each solid is its homecoming in the forward game.
+    function split(from,to){
+      const a=rows[from],b=rows[to];
+      const limit=Math.min(cap-b.length,run(a)-1);
+      const n=difficulty>=2?limit:1+pick(limit);
+      b.push(...a.splice(-n));
+      path.push([to,from]);
+    }
+    const open=i=>rows[i].length<cap;
+    const indexes=rows.map((_,i)=>i);
+    const useLastPerch=difficulty>=4&&pick(2)===1;
+    const working=indexes.slice(0,-1);
+    for(let i=0;i<colors;i++){
+      const targets=working.filter(open).sort((a,b)=>rows[a].length-rows[b].length);
+      split(i,difficulty>=2?targets[0]:targets[pick(targets.length)]);
+    }
+    const goal=colors+Math.round(colors*(.45+.85*difficulty))+pick(colors);
+    // Most boards leave a blank. In the trickier deals the same space can
+    // be spread across more perches, so freeing one becomes a small puzzle.
+    while(path.length<goal){
+      if(useLastPerch&&working.length<indexes.length&&path.length>=colors+2)working.push(colors+1);
+      const sources=working.filter(i=>run(rows[i])>1);
+      let changed=false;
+      while(sources.length){
+        const from=sources.splice(pick(sources.length),1)[0];
+        const targets=working.filter(i=>open(i)&&tip(rows[i])!==tip(rows[from]));
+        if(!targets.length)continue;
+        const ranked=shuffle(targets).sort((a,b)=>run(rows[a])-run(rows[b])||rows[a].length-rows[b].length);
+        split(from,ranked[0]);
+        changed=true;
+        break;
+      }
+      if(!changed)break;
+    }
+    const places=shuffle(indexes);
+    const board=places.map(i=>rows[i]);
+    const hidden=board.map(()=>0);
+    if(level>=8&&rung!==0){
+      // Cover only complete runs. The next run always wakes up together,
+      // preserving every legal transfer in the recorded solution.
+      let budget=Math.min(colors,1+Math.floor((level-8)/5),rung*2);
+      for(const i of shuffle(board.map((_,i)=>i))){
+        const r=board[i],cuts=[];
+        for(let j=1;j<r.length;j++)if(r[j-1]!==r[j])cuts.push(j);
+        if(!cuts.length)continue;
+        hidden[i]=cuts[pick(cuts.length)];
+        if(!--budget)break;
+      }
+    }
+    return {rows:board,queue:order.reverse(),hidden,
+      path:path.reverse().map(([a,b])=>[places.indexOf(a),places.indexOf(b)])};
+  }
+  function create(level=1){
+    if(!Number.isSafeInteger(level)||level<1)level=1;
+    const {rows,queue,hidden,path}=deal(level);
+    const s={level,cap,colors:queue.length,rows,hidden,queue,homes:[],moves:0,extra:false,won:false};
+    tracks.set(s,{history:[],path,index:0});
+    return s;
+  }
+  function allowed(a,b){
+    if(!a.length||b.length>=cap||(b.length&&tip(a)!==tip(b)))return 0;
+    return Math.min(run(a),cap-b.length);
+  }
+  function count(s,from,to){
+    if(s.won||from===to||!Number.isInteger(from)||!Number.isInteger(to))return 0;
+    const a=s.rows[from],b=s.rows[to];
+    return a&&b?allowed(a,b):0;
+  }
+  function move(s,from,to){
+    const n=count(s,from,to);
+    if(!n)return null;
+    const a=s.rows[from],b=s.rows[to],color=tip(a),track=tracks.get(s);
+    const {history,path,index}=track;
+    const previous={from,to,color,n,hidden:s.hidden[from],path,index};
+    history.push(previous);
+    if(path&&path[index][0]===from&&path[index][1]===to)track.index++;
+    else track.path=null;
+    b.push(...a.splice(-n));
+    if(a.length===s.hidden[from]&&a.length)s.hidden[from]-=run(a);
+    const home=b.length===cap&&b[0]===color&&run(b)===cap;
+    if(home){
+      b.length=0;
+      previous.slot=s.queue.indexOf(color);
+      s.queue.splice(previous.slot,1);
+      s.homes.push(color);
+      s.won=!s.queue.length;
+    }
+    s.moves++;
+    return {from,to,color,count:n,home};
+  }
+  function canUndo(s){return s.moves>0;}
+  function undo(s){
+    const track=tracks.get(s),prev=track.history.pop();
+    if(!prev)return false;
+    const {from,to,color,n,hidden,path,index,slot}=prev;
+    if(slot!==undefined){
+      s.queue.splice(slot,0,s.homes.pop());
+      s.rows[to].push(...Array(cap).fill(color));
+    }
+    s.rows[from].push(...s.rows[to].splice(-n));
+    s.hidden[from]=hidden;
+    track.path=path;track.index=index;
+    s.moves--;s.won=false;
+    return true;
+  }
+  function restart(s){
+    const fresh=create(s.level);
+    Object.assign(s,fresh);
+    tracks.set(s,tracks.get(fresh));
+    return true;
+  }
+  function add(s){
+    if(s.extra||s.won)return false;
+    s.rows.push([]);s.hidden.push(0);s.extra=true;
+    return true;
+  }
+  // A small, replayable log saves both the board and its undo history.
+  // No shelf contents, completed colors or executable solver state are trusted.
+  function save(s){
+    return {v:1,level:s.level,extra:s.extra,turns:tracks.get(s).history.map(h=>13*h.from+h.to)};
+  }
+  function restore(saved){
+    const s=create(saved?.level);
+    if(saved?.v!==1||saved.level!==s.level||typeof saved.extra!=='boolean'||
+       !Array.isArray(saved.turns)||saved.turns.length>20000)return s;
+    if(saved.extra===true)add(s);
+    for(const x of saved.turns){
+      if(!Number.isInteger(x)||x<0||x>=169||!move(s,Math.floor(x/13),x%13))return create(s.level);
+    }
+    return s;
+  }
+  // After a detour, search forward from the real board. Equivalent shelves
+  // have one signature regardless of side. Search is bounded on phones.
+  function solve(rows){
+    const seen=new Set(),path=[];
+    const board=rows.map(r=>r.join(''));
+    let remaining=1400;
+    function visit(){
+      if(!remaining||path.length>96)return false;
+      const key=board.filter(Boolean).sort().join('.');
+      if(!key)return true;
+      if(seen.has(key))return false;
+      seen.add(key);remaining--;
+      const moves=[],empty=board.indexOf('');
+      for(let i=0;i<board.length;i++){
+        const a=board[i];
+        if(!a)continue;
+        const size=run(a);
+        for(let j=0;j<board.length;j++){
+          const b=board[j];
+          if(i===j||(!b&&(j!==empty||size===a.length)))continue;
+          const n=allowed(a,b);
+          if(!n)continue;
+          const merged=b+a.slice(-n);
+          const home=merged.length===cap&&run(merged)===cap;
+          const score=home?10:!b?0:n<size?-1:n===a.length?6:run(b)===b.length?5:3;
+          moves.push({i,j,score,src:a.slice(0,-n),dst:home?'':merged});
+        }
+      }
+      moves.sort((a,b)=>b.score-a.score);
+      for(const {i,j,src,dst} of moves){
+        if(!remaining)break;
+        const a=board[i],b=board[j];
+        board[i]=src;board[j]=dst;path.push([i,j]);
+        if(visit())return true;
+        board[i]=a;board[j]=b;path.pop();
+      }
+      return false;
+    }
+    return visit()?path:null;
+  }
+  function hint(s){
+    if(s.won)return null;
+    const track=tracks.get(s);
+    if(!track.path){
+      track.path=solve(s.rows);track.index=0;
+      if(!track.path)return {undo:true};
+    }
+    const [from,to]=track.path[track.index];
+    return {from,to};
+  }
+  return {create,save,restore,count,move,undo,canUndo,restart,add,hint};
+})();
+
+;
+/* abc-cats-art.js */
+/* Two sets of kitten sprites. The pixel cats are drawn on a fixed grid, the
+   soft cats from curves. All artwork stays local, including the knitted wall. */
+'use strict';
+window.ABCCatArt=(()=>{
+  // Shadow, coat, light, ear, outline. Distinct forehead markings double as a
+  // second way of telling cats apart, even without the optional letter tags.
+  const coats=[
+    ['#c53649','#fa6069','#ff9a85','#9f354b','#83283b'],
+    ['#e79b2b','#ffcf4c','#ffe991','#ff9771','#a95727'],
+    ['#4f9d40','#8bcc50','#bbe877','#edaa64','#38623b'],
+    ['#317cd7','#5bbafa','#b8ecff','#ed99ad','#294f96'],
+    ['#8552c5','#b881f5','#e5bbff','#f78fba','#562e83'],
+    ['#ed6828','#ff9139','#ffc972','#f85c3b','#9a431f'],
+    ['#1a9d98','#47d7bb','#aaffdb','#ffac99','#206265'],
+    ['#d34497','#ff8bc5','#ffd1ea','#ff638d','#992566'],
+    ['#564959','#7b7188','#b4acbf','#ea8f9a','#382d4c'],
+    ['#c09b8c','#fff3e2','#ffffff','#ffafbe','#805143'],
+    ['#363050','#665e87','#a9a4ba','#9587a6','#3c3258']
+  ];
+  const names=['Red','Gold','Green','Blue','Violet','Orange','Mint','Pink','Slate','White','Mystery'];
+  const labels='RYGBVOMPSW?';
+  const ink='#302039',cream='#fff9dc';
+  const bitmap=[
+    '   ###            ###   ',
+    '  #LLL#          #LLL#  ',
+    '  #LeLL#  ####  #LLeL#  ',
+    '  #LeeeL##LLLL##LeeeL#  ',
+    '  #LeeeLLLccccLLLeeeL#  ',
+    '  #LeLLccccccccccLLeL#  ',
+    '  #LLccccccccccccccLL#  ',
+    '  #Lccccccccccccccccc#  ',
+    ' #Lccccccccccccccccccc# ',
+    ' #cccccccccccccccccccc# ',
+    ' #cccIIIccccccccIIIccc# ',
+    '#scccWIILccccccLIIWcccs#',
+    '#scccIIIccccccccIIIcccs#',
+    '#sccccIccLLnnLLccIccccs#',
+    '#sccppccLLLIILLLccppccs#',
+    ' #scccccLLILLILLcccccs# ',
+    '  #sscccccLLLLcccccss#  ',
+    '  #csssccccccccccsssc#  ',
+    '  #cccssssLLLLssssccc#  ',
+    '  #cccccLLLLLLLLccccc#  ',
+    '  #sccscLLLLLLLLcsccs#  ',
+    '   #scsccLLLLLLccscs#   ',
+    '   #ssLcccsLLscccLss#   ',
+    '    #Lccccc##cccccL#    ',
+    '    #sccscs##scsccs#    ',
+    '     ######  ######     '
+  ];
+  const marks=[
+    [' # # ','#####',' ### ','  #  '],['# # #','# # #','  #  '],['  #  ',' ### ','  #  '],
+    ['  #  ','#####','  #  ','  #  '],['#   #',' # # ','  #  '],['# # #',' # # ','  #  '],
+    [' ##  ','#  # ',' ##  '],['#   #','#####','#   #'],['#####','  #  ','  #  '],['#####','#   #','#   #']
+  ];
+  function dotCat(c,k,blink){
+    const [s,coat,L,e,edge]=coats[k];
+    const colors={'#':ink,s,c:coat,L,e,p:'#f78385',I:ink,W:'#fff',n:'#803b4c'};
+    for(let y=0;y<bitmap.length;y++){
+      const line=bitmap[y];
+      for(let x=0;x<line.length;x++){
+        const ch=line[x];
+        if(ch===' ')continue;
+        const eye=blink&&y>=10&&y<=13&&((x>4&&x<9)||(x>14&&x<19));
+        c.fillStyle=eye?(y===12&&x!==8&&x!==15?ink:coat):colors[ch];
+        c.fillRect(x,y,1,1);
+      }
+    }
+    if(k===10){
+      c.fillStyle=s;c.fillRect(4,8,16,9);
+      c.fillStyle=cream;
+      [' #### ','##  ##','    ##','   ## ','  ##  ','  ##  ','      ','  ##  '].forEach((l,y)=>{
+        for(let i=0;i<l.length;i++)if(l[i]==='#')c.fillRect(i+9,y+8,1,1);
+      });
+    }else {
+      c.fillStyle=k===9?edge:s;
+      marks[k].forEach((l,y)=>{for(let i=0;i<l.length;i++)if(l[i]==='#')c.fillRect(i+10,y+4,1,1);});
+    }
+  }
+  function gradient(c,y,h,...stops){
+    const g=c.createLinearGradient(0,y,0,y+h);
+    stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s));return g;
+  }
+  function shape(c,path,fill,stroke,width=1){
+    const p=new Path2D(path);
+    if(fill){c.fillStyle=fill;c.fill(p);}
+    if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke(p);}
+  }
+  function oval(c,x,y,w,h,color,angle=0){
+    c.beginPath();c.ellipse(x,y,w,h,angle,0,2*Math.PI);c.fillStyle=color;c.fill();
+  }
+  function softCat(c,k,blink){
+    const [s,coat,L,e,edge]=coats[k],eyes='#412333';
+    c.lineCap=c.lineJoin='round';
+    const fur=gradient(c,3,60,L,coat,coat,s);
+    // Tufts, cheeks, socks, muzzle and a different glint in each eye.
+    shape(c,'M10 50 Q1 73 17 84 Q29 93 47 87 Q64 91 70 70 L66 48 Z',gradient(c,45,44,s,coat,L),edge,2);
+    oval(c,40,73,15,13,L);
+    for(let i=0;i<2;i++){
+      c.save();if(i){c.translate(80,0);c.scale(-1,1);}
+      shape(c,'M13 60 Q15 86 30 88 Q44 88 37 73 L31 60',gradient(c,66,20,coat,L),edge,1.6);
+      shape(c,'M23 82 L25 86 M29 83 L30 87',null,s,1.4);
+      c.restore();
+    }
+    shape(c,'M5 36 Q3 20 8 5 Q11 -2 27 13 Q41 9 53 13 Q69 -2 72 5 Q77 19 75 36 Q85 44 75 53 Q77 61 63 64 Q38 77 17 64 Q4 61 5 53 Q-5 44 5 36Z',fur,edge,2);
+    for(let i=0;i<2;i++){
+      c.save();if(i){c.translate(80,0);c.scale(-1,1);}
+      shape(c,'M9 27 Q9 10 12 8 Q15 7 23 16 Q15 19 9 27',e);
+      shape(c,'M4 42 Q23 47 5 48 M7 53 Q24 51 10 57',s);
+      oval(c,17,49,6,3,'#fa7c724d');
+      shape(c,'M15 30 Q19 25 25 27',null,s,2.6);
+      c.restore();
+    }
+    if(k===10){
+      oval(c,40,43,24,20,s);
+      c.fillStyle=cream;c.textAlign='center';c.font='bold 42px sans-serif';c.fillText('?',40,58);
+      return;
+    }
+    marks[k].forEach((line,y)=>{for(let x=0;x<5;x++)if(line[x]==='#')oval(c,34+3*x,14+3*y,1.9,2,s);});
+    oval(c,40,52,13,8,L);
+    for(let i=0;i<2;i++){
+      c.save();if(i){c.translate(80,0);c.scale(-1,1);}
+      if(blink)shape(c,'M14 41 Q21 48 29 41',null,eyes,3);
+      else{
+        shape(c,'M12 38 Q24 29 31 42 Q24 51 15 44 Z','#fffceb');
+        oval(c,22,40,6.9,7.2,gradient(c,33,14,eyes,eyes,'#986044'));
+        oval(c,22,39,4.6,5.4,'#362332');
+        oval(c,i?25:19,37,2.25,2.3,'#fff');oval(c,i?19:25,42,1.25,1.25,cream);
+        shape(c,'M10 35 L14 36 Q25 29 31 41 Q25 33 14 40 Z',eyes,eyes,1);
+      }
+      c.restore();
+    }
+    shape(c,'M35 47 Q40 45 45 47 Q40 55 35 47',eyes);
+    shape(c,'M31 53 Q36 59 40 51 Q44 59 49 53',null,eyes,1.8);
+    shape(c,'M14 59 Q39 75 66 59',null,'#fff9d641',1.5);
+  }
+  const cache=new Map();
+  function sprite(pixel,k,blink=false){
+    const id=[pixel,k,blink].join('-');
+    if(!cache.has(id)){
+      const a=document.createElement('canvas');
+      a.width=pixel?24:160;a.height=pixel?26:180;
+      const c=a.getContext('2d');
+      if(pixel)dotCat(c,k,blink);
+      else{c.scale(2,2);softCat(c,k,blink);}
+      cache.set(id,a);
+    }
+    return cache.get(id);
+  }
+  function icon(){
+    const a=document.createElement('canvas');a.width=44;a.height=30;
+    const c=a.getContext('2d');c.imageSmoothingEnabled=false;
+    c.drawImage(sprite(true,0),0,2);c.drawImage(sprite(true,1),20,2);
+    a.setAttribute('aria-hidden','true');return a;
+  }
+  // Each season changes the view outside the loft, with a matching interior.
+  const seasons=[
+    ['#e89979','#ffe4ba','#fff2ce','#acd06a','#789d42','#44734b','#ff7360','#ffca4b'],
+    ['#d492a0','#ffded5','#ffefdf','#a5cb87','#699969','#386657','#ffb4b1','#fff8e3'],
+    ['#8cb0bb','#dbeaec','#fff9df','#92c5ab','#689b83','#346e71','#fabb55','#fc8c83'],
+    ['#d9985c','#ffebae','#fff3c8','#e2b355','#be6e46','#935644','#f78542','#ffe2a6'],
+    ['#8684ac','#e9e0f6','#fcf7ff','#eaf6ff','#b0cfdf','#526481','#fa9098','#fff8bc']
+  ];
+  function scene(canvas,pixel,season){
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if(!w||!h)return;
+    const scale=pixel?Math.min(1,215/Math.min(w,h)):Math.min(2,devicePixelRatio,2000/Math.max(w,h));
+    const W=canvas.width=Math.round(w*scale),H=canvas.height=Math.round(h*scale),c=canvas.getContext('2d');
+    const [top,wall,light,lawn,leaf,hedge,bloom,petal]=seasons[season];
+    const y=Math.floor(H*.725),u=Math.min(W,H)/215;
+    let seed=1248;
+    const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h));};
+    const spot=(x,y,r,col)=>{
+      if(!pixel)return oval(c,x,y,r,r,col);
+      const d=Math.ceil(r);
+      for(let i=-d;i<=d;i++){const a=Math.sqrt(Math.max(0,d*d-i*i));rect(x-a,y+i,a*2,1,col);}
+    };
+    rect(0,0,W,y,gradient(c,0,y,top,wall,light,wall));
+    rect(0,y,W,H-y,gradient(c,y,H-y,hedge,lawn,lawn,leaf));
+    if(pixel){
+      for(let x=0;x<W;x+=27){
+        rect(x,0,1,y,'#a94f3021');rect(x+1,0,1,y,'#fffcdb61');
+        for(let t=0;t<y;t+=19){
+          rect(x+4+rnd()*17,t,1,3+rnd()*14,'#ac553313');
+          rect(x+3+rnd()*22,t+6,1,6,'#fff9dd47');
+        }
+      }
+      for(let x=0;x<W+10;x+=10){
+        for(let i=0;i<10;i++){
+          const d=Math.min(i,9-i);
+          rect(x+i,19+d,1,3,'#c664503d');rect(x+i,15+d,1,2,'#ffefbf60');
+        }
+        rect(x+3,8,3,3,'#fff3c660');
+      }
+      for(let t=0;t<Math.round(W*H/250);t++){
+        const x=rnd()*W,b=y+rnd()*(H-y);
+        rect(x,b,2,1,leaf+'88');rect(x+2,b-1,1,1,'#fff9ce7d');
+      }
+    }else{
+      // A repeating knit tile with separate loop highlights and grooves.
+      const tile=document.createElement('canvas');
+      const a=tile.width=Math.max(6,Math.round(u*3)),b=tile.height=Math.ceil(a*1.56);
+      const t=tile.getContext('2d');
+      for(const dir of [-1,1]){
+        oval(t,a/2+dir*a*.23,b*.5,a*.225,b*.57,'#7b472a11',dir*.28);
+        oval(t,a/2+dir*a*.22,b*.43,a*.17,b*.54,'#fff2cc22',dir*.28);
+      }
+      c.fillStyle=c.createPattern(tile,'repeat');c.fillRect(0,0,W,H);
+      for(let x=0;x<W;x+=a){
+        const d=(Math.floor(x/a)%10);
+        const rise=Math.min(d,9-d)*b*.6;
+        rect(x,H*.078+rise,a,b*2,'#b5645423');rect(x,H*.11+rise,a,b,'#fff5d743');
+      }
+      const glow=c.createRadialGradient(W/2,y*.62,0,W/2,y*.62,Math.max(W,y)*.74);
+      glow.addColorStop(0,'#fff5db80');glow.addColorStop(.68,'#db9f7426');glow.addColorStop(1,'#732b2873');
+      rect(0,0,W,H,glow);
+      for(let i=0;i<W*H/35;i++)rect(rnd()*W,rnd()*H,1,1+rnd()*3,rnd()<.5?'#71321917':'#fff6c535');
+    }
+    // Skirting, a low picket fence with a gate, and garden flowers.
+    rect(0,y-4*u,W,6*u,'#76412e4d');rect(0,y-5*u,W,5*u,gradient(c,y-5*u,5*u,light,'#c58a68'));
+    const base=Math.min(H-5*u,Math.floor(H*.86)),height=Math.min(27*u,(base-y)*.7);
+    for(let j=0;j<2;j++){
+      c.save();if(j){c.translate(W,0);c.scale(-1,1);}
+      for(let i=1;i<=2;i++)rect(0,base-height*i*.36,W*.41,4*u,gradient(c,base-height*i*.36,4*u,'#ffe6b7','#b27453'));
+      for(let x=W*.41;x>0;x-=14*u){
+        rect(x-4*u,base-height+3*u,8*u,height,gradient(c,base-height,height,'#ffebbf','#db9974'));
+        for(let i=0;i<4;i++)rect(x-(i+1)*u,base-height+i*u,(i+1)*2*u,u,'#ffe4b7');
+        rect(x+3*u,base-height+3*u,u,height,'#a35846');rect(x-2*u,base-height+3*u,u,height,'#fff4cf97');
+        spot(x,base-height*.58,u,'#b9755a');
+      }
+      for(let n=0;n<26;n++){
+        const x=rnd()*W*.16,b=base+(.3-rnd())*height;
+        const r=(5+7*rnd())*u;
+        spot(x,b+u,r,hedge);spot(x,b-2*u,r*.89,leaf);
+        spot(x-u,b-5*u,r*.6,lawn);
+      }
+      for(let n=0;n<7;n++){
+        const x=(.012+(n%3)*.05+rnd()*.025)*W,b=base+(Math.floor(n/3)*.35-.45+rnd()*.3)*height;
+        for(let i=0;i<5;i++)spot(x+Math.cos(i*1.257)*3*u,b+Math.sin(i*1.257)*3*u,2.6*u,n%2?bloom:petal);
+        spot(x,b,2*u,'#ffe581');
+      }
+      c.restore();
+    }
+  }
+  return {sprite,icon,scene,names,labels,coats};
+})();
+
+;
+/* abc-cats.js */
+/* Cat Sort. An independent room so that returning to the alphabet, Twins or
+   Build restores the exact activity that was open before the first tap. */
+'use strict';
+window.ABCCats=(()=>{
+  const E=ABCCatEngine,A=ABCCatArt;
+  const icons={
+    back:'M14 5 7 12l7 7M7 12h14',
+    settings:'M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.2 2.2m8.4 8.4 2.2 2.2M5.6 18.4l2.2-2.2m8.4-8.4 2.2-2.2M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0M12 12h.1',
+    undo:'M9 5 3 11l6 6M4 11h11a6 6 0 0 1 6 6v2',
+    hint:'M9 17c0-3-4-3-4-8a7 7 0 0 1 14 0c0 5-4 5-4 8zM10 21h4M12 17v-6l-2-2m2 2 2-2',
+    extra:'M2 17h20v3H2zM12 3v10M7 8h10',
+    restart:'M4 4v6h6M4 10a8.5 8.5 0 1 1 .8 6',
+    close:'M5 5l14 14M19 5 5 19',
+    next:'M5 12h14m-7-7 7 7-7 7'
+  };
+  const svg=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[name]+'"/></svg>';
+  const paw='<svg class="cs-paw" viewBox="0 0 57 75" aria-hidden="true"><path fill="#fffae1" stroke="#743d29" stroke-width="3" d="M11 35C-2 22 6 11 14 13Q21-5 30 11Q47 2 46 22Q53 49 49 65Q35 72 17 68Z"/><path fill="#ffaf6e" d="M15 48Q33 51 17 64ZM46 29Q30 32 48 44Z"/></svg>';
+  // A single soft chirp on the last basket. Decode only after a touch.
+  let active,audio,chirp;
+  const sprites=new WeakMap();
+  function kittenImage(pixel,k,blink){
+    const art=A.sprite(pixel,k,blink);
+    if(!sprites.has(art))sprites.set(art,art.toDataURL());
+    return sprites.get(art);
+  }
+  function purr(){
+    return audio.decodeAudioData(Uint8Array.from(atob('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'),c=>c.charCodeAt(0)).buffer).catch(()=>null);
+  }
+  function note(kind,k=0){
+    try{
+      audio??=new AudioContext();
+      if(audio.state!=='running')audio.resume().catch(()=>{});
+      chirp??=purr();
+      if(kind==='win')chirp.then(buffer=>{
+        if(!active||!buffer)return;
+        const src=audio.createBufferSource(),gain=audio.createGain();
+        gain.gain.value=.29;src.buffer=buffer;src.connect(gain);gain.connect(audio.destination);
+        src.start(audio.currentTime+.32);
+      }).catch(()=>{});
+      const tones=kind==='home'?[523,659,784,1046]:kind==='win'?[523,659,784,1046,1318]:kind==='pick'?[480]:[610+20*k,840+20*k];
+      for(const [i,f] of tones.entries()){
+        const n=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.066;
+        n.frequency.setValueAtTime(f*.85,t);n.frequency.exponentialRampToValueAtTime(f,t+.044);
+        g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.055,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.23);
+        n.connect(g);g.connect(audio.destination);n.start(t);n.stop(t+.24);
+      }
+    }catch{/* A muted WebView can still play. */}
+  }
+  const languages={
+    'Cat Sort':'小猫分类','Back to ABC House':'返回 ABC 小屋','Settings':'设置','Pixel':'像素','Soft':'柔和',
+    'Show style switch':'显示画风开关','Sound':'音效','Color labels':'颜色标记','English':'中文','Close':'关闭',
+    'Level':'第','moves':'步','Move':'移动','Undo':'撤回','Hint':'提示','Perch':'加一层','Restart':'重来',
+    'Tap a cat perch':'请选择一个猫架','Now tap the other red cats':'再点另一排红猫','Make a row of six':'六只同色小猫排成一排',
+    'Tap the marked perch':'点击标记的猫架','Choose a matching color or an empty perch':'移到同色或空猫架',
+    'Tap a group of cats':'点一组小猫','Try another perch':'换一个猫架试试','Undo or add a perch':'撤回或加一层','Undo to find another path':'撤回一步再试试',
+    'Hidden cats wake up as you move':'移走前排小猫后，隐藏的小猫会出现','All home!':'全都回家啦！',
+    'Next level':'下一关','tickets':'张票','Start again?':'重新开始？','Keep playing':'继续游戏',
+    'Room':'房间','Garden':'花园','Blossom':'春花','Lagoon':'湖畔','Harvest':'丰收','Snow':'初雪',
+    'Unlock at level':'解锁关卡','How to play':'玩法','Tap a perch, then a matching color or an empty perch. Six of one color go home.':'先点猫架，再点同色或空猫架。六只同色小猫排满一行就能回家。'
+  };
+  const rooms=['Garden','Blossom','Lagoon','Harvest','Snow'],unlock=[1,4,10,20,35];
+  function open(dialog,book,save){
+    if(active)return;
+    const old=book.kittens||{};
+    let s=E.restore(old.board),selected=null,guide=null,feedback='',screen='',flight=null,focus=null;
+    const prefs={pixel:old.pixel!==false,switch:old.switch!==false,sound:old.sound!==false,
+      marks:old.marks===true,zh:old.zh===true,room:rooms[old.room]?Number(old.room):0};
+    const t=str=>prefs.zh&&languages[str]||str;
+    const level=n=>prefs.zh?'第 '+n+' 关':'Level '+n;
+    const persist=()=>{book.kittens={...prefs,board:E.save(s)};save();};
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const root=document.createElement('div');root.id='abc-cats';root.dataset.game='cats';
+    root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');
+    root.innerHTML='<canvas class="cs-wall" aria-hidden="true"></canvas><div class="cs-main">'+
+      '<div class="cs-tools"></div><div class="cs-attic"></div><div class="cs-level"></div>'+
+      '<div class="cs-shelves"></div><div class="cs-prompt" role="status"></div><div class="cs-actions"></div></div>'+
+      '<div class="cs-overlay" hidden></div>';
+    const $=sel=>root.querySelector(sel),main=$('.cs-main'),shelves=$('.cs-shelves'),attic=$('.cs-attic'),panel=$('.cs-overlay');
+    const previous=[...dialog.children].filter(c=>!c.inert);
+    previous.forEach(c=>c.inert=true);
+    dialog.append(root);
+    function button(action,name,content,pressed){
+      return '<button type="button" data-cat="'+action+'" aria-label="'+t(name)+'"'+
+        (pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+content+'</button>';
+    }
+    function kitten(k,blink=false){
+      const result=document.createElement('span');result.className='cs-cat';result.setAttribute('aria-hidden','true');
+      result.dataset.coat=k;
+      // Every kitten with the same coat shares one decoded sprite.
+      const img=new Image();img.alt='';img.draggable=false;
+      img.src=kittenImage(prefs.pixel,k,blink);result.append(img);
+      if(prefs.marks&&k!==10){const tag=document.createElement('b');tag.textContent=A.labels[k];result.append(tag);}
+      return result;
+    }
+    function scenery(){A.scene($('.cs-wall'),prefs.pixel,prefs.room);}
+    function tools(){
+      root.dataset.style=prefs.pixel?'pixel':'soft';root.lang=prefs.zh?'zh-Hans':'en';
+      root.setAttribute('aria-label',t('Cat Sort'));
+      $('.cs-tools').innerHTML=button('back','Back to ABC House',svg('back'))+
+        (prefs.switch?button('style','Pixel','<span class="cs-check"></span>'+t('Pixel'),prefs.pixel):'')+
+        button('settings','Settings',svg('settings'));
+      $('.cs-actions').innerHTML=[['undo','Undo'],['hint','Hint'],['extra','Perch'],['restart','Restart']]
+        .map(([id,name])=>button(id,name,svg(id)+'<span>'+t(name)+'</span>')).join('');
+      scenery();
+    }
+    function houses(){
+      attic.replaceChildren();
+      const palette=[...s.homes,...s.queue];
+      for(const k of palette){
+        const bed=document.createElement('div');bed.className='cs-house';bed.dataset.home=k;
+        bed.classList.toggle('cs-full',s.homes.includes(k));
+        bed.append(kitten(k,s.homes.includes(k)));attic.append(bed);
+      }
+      attic.setAttribute('aria-label',s.homes.length+' / '+s.colors);
+      $('.cs-level').textContent=level(s.level)+'   ·   '+s.homes.length+' / '+s.colors;
+    }
+    function rows(){
+      shelves.replaceChildren();
+      const left=Math.floor((s.rows.length-Number(s.extra))/2)+(s.extra?1:0);
+      const orig=left-Number(s.extra);
+      shelves.style.setProperty('--rows',Math.max(left,s.rows.length-left));
+      const sides=['left','right'].map(side=>{
+        const col=document.createElement('div');col.className='cs-col cs-'+side;shelves.append(col);return col;
+      });
+      s.rows.forEach((r,i)=>{
+        const right=i>=orig&&!(s.extra&&i===s.rows.length-1);
+        const b=document.createElement('button');b.type='button';b.dataset.perch=i;
+        b.setAttribute('aria-label',(right?'Right ':'Left ')+(sides[+right].children.length+1)+', '+
+          (r.map((k,j)=>A.names[j<s.hidden[i]?10:k]).join(' ')||'empty'));
+        const group=document.createElement('span');group.className='cs-group';b.append(group);
+        for(let j=0;j<r.length;j++)group.append(kitten(j<s.hidden[i]?10:r[j]));
+        b.append(Object.assign(document.createElement('span'),{className:'cs-wood'}));
+        sides[+right].append(b);
+      });
+    }
+    function present(){
+      const tutorial=s.level===1&&s.moves===0&&!s.extra;
+      const target=guide?.undo?null:guide?(selected===guide.from?guide.to:guide.from):
+        tutorial?(selected===null?1:selected===1?4:selected===4?1:null):null;
+      $('.cs-paw')?.remove();
+      for(const b of shelves.querySelectorAll('button')){
+        const i=+b.dataset.perch;
+        b.setAttribute('aria-pressed',String(selected===i));
+        b.classList.toggle('cs-dest',selected!==null&&!!E.count(s,selected,i));
+        b.classList.toggle('cs-here',target===i);
+        if(target===i)b.insertAdjacentHTML('beforeend',paw);
+      }
+      const stuck=!s.won&&!s.rows.some((r,i)=>r.length&&s.rows.some((_,j)=>E.count(s,i,j)));
+      const blocked=selected!==null&&!s.rows.some((_,j)=>E.count(s,selected,j));
+      const msg=feedback||(guide?.undo?'Undo to find another path':guide?'Tap the marked perch':
+        tutorial&&selected===null?'Tap a cat perch':tutorial&&target!==null?'Now tap the other red cats':
+        stuck?(s.extra?'Undo to find another path':'Undo or add a perch'):blocked?'Try another perch':selected!==null?'Choose a matching color or an empty perch':
+        s.level===8&&!s.moves?'Hidden cats wake up as you move':s.level<3?'Make a row of six':'');
+      const prompt=$('.cs-prompt');prompt.textContent=t(msg);prompt.hidden=!msg||s.won;
+      for(const id of ['undo','hint','extra','restart']){
+        const b=$('[data-cat='+id+']');
+        b.disabled=s.won||(id==='undo'&&!E.canUndo(s))||(id==='extra'&&s.extra);
+        b.classList.toggle('cs-here',id==='undo'&&!!guide?.undo);
+      }
+    }
+    function board(){houses();rows();present();}
+    function settings(){
+      const toggle=(k,name)=>button(k,name,t(name)+'<span class="cs-check"></span>',prefs[k]);
+      const roomsList=rooms.map((room,i)=>'<button type="button" data-cat="room'+i+'" aria-pressed="'+(prefs.room===i)+'"'+
+        (s.level<unlock[i]?' disabled':'')+'>'+t(room)+(s.level<unlock[i]?' · '+unlock[i]:'')+'</button>').join('');
+      return '<header>'+t('Settings')+button('close','Close',svg('close'))+'</header>'+
+        '<div class="cs-choice">'+['Pixel','Soft'].map((name,i)=>button(i?'soft':'pixel',name,t(name),!!i!==prefs.pixel)).join('')+'</div>'+
+        toggle('switch','Show style switch')+toggle('sound','Sound')+toggle('marks','Color labels')+
+        button('language','English','English / 中文')+
+        '<details><summary>'+t('Room')+' · '+t(rooms[prefs.room])+'</summary><div class="cs-rooms">'+roomsList+'</div></details>'+
+        '<details><summary>'+t('How to play')+'</summary><p>'+t('Tap a perch, then a matching color or an empty perch. Six of one color go home.')+'</p></details>';
+    }
+    function sheet(which,focusOn){
+      if(!screen)focus=document.activeElement;
+      const scroll=panel.querySelector('.cs-paper')?.scrollTop||0;
+      const expanded=Array.from(panel.querySelectorAll('details'),d=>d.open);
+      screen=which;main.inert=!!screen;
+      panel.hidden=!screen;panel.replaceChildren();
+      if(!screen){if(focus?.isConnected)focus.focus({preventScroll:true});return;}
+      const paper=document.createElement('div');paper.className='cs-paper';panel.append(paper);
+      if(screen==='settings')paper.innerHTML=settings();
+      else if(screen==='restart')paper.innerHTML='<header>'+t('Start again?')+'</header>'+
+        button('close','Keep playing',t('Keep playing'))+button('reset','Restart',t('Restart'));
+      else{
+        const room=unlock.indexOf(s.level+1);
+        paper.innerHTML='<div class="cs-box"><i></i></div><strong>'+t('All home!')+'</strong>'+
+          '<span>'+level(s.level)+' · '+s.moves+' '+t('moves')+'</span><b>+3 '+t('tickets')+'</b>'+
+          (room>0?'<span>★ '+t(rooms[room])+'</span>':'')+button('next','Next level',t('Next level')+svg('next'));
+        paper.querySelector('.cs-box').prepend(kitten(s.level%10));
+      }
+      paper.querySelectorAll('details').forEach((d,i)=>{d.open=!!expanded[i];});
+      paper.scrollTop=scroll;
+      (focusOn&&paper.querySelector('[data-cat="'+focusOn+'"]')||paper.querySelector('button')).focus({preventScroll:true});
+    }
+    function finishFlight(){
+      if(!flight)return;
+      const {sprites,timer}=flight;flight=null;
+      clearTimeout(timer);sprites.forEach(c=>c.remove());
+      board();
+      if(s.won)sheet('won');
+    }
+    function jump(change,starts){
+      if(reduced.matches||!Element.prototype.animate){board();if(s.won)sheet('won');return;}
+      // Preserve the old house order until arrival. Cats follow short arcs,
+      // then a full perch springs up into its own basket.
+      const {to,count,color,home}=change;
+      rows();present();
+      const dest=$('[data-perch="'+to+'"] .cs-group');
+      if(home)for(let i=0;i<s.cap;i++)dest.append(kitten(color));
+      const cats=Array.from(dest.children),basket=$('[data-home="'+color+'"]').getBoundingClientRect();
+      const origin=root.getBoundingClientRect(),sprites=[];
+      for(let i=0;i<cats.length;i++){
+        const moved=i>=cats.length-count;
+        if(!moved&&!home)continue;
+        const end=cats[i].getBoundingClientRect(),begin=moved?starts[cats.length-1-i]:end;
+        cats[i].style.visibility='hidden';
+        const el=kitten(color);el.classList.add('cs-flying');root.append(el);sprites.push(el);
+        el.style.width=end.width+'px';el.style.height=end.height+'px';
+        const pos=(x,y,z=1)=>'translate('+(x-origin.x)+'px,'+(y-origin.y)+'px) scale('+z+')';
+        const from=pos(begin.x,begin.y),land=pos(end.x,end.y),duration=home?630:290;
+        const frames=moved?[
+          {transform:from,offset:0},
+          {transform:pos((begin.x+end.x)/2,(begin.y+end.y)/2-end.height*1.1,1.1),offset:130/duration},
+          {transform:land,offset:265/duration}
+        ]:[{transform:land,offset:0}];
+        if(home)frames.push({transform:land,offset:.49},{transform:pos(basket.x+(basket.width-end.width)/2,basket.y+(basket.height-end.height)/2,.68),offset:1});
+        else frames.push({transform:land,offset:1});
+        el.animate(frames,{duration,delay:i*25,fill:'both',easing:'ease-in-out'});
+      }
+      flight={sprites,timer:setTimeout(finishFlight,(home?630:290)+(cats.length-1)*25)};
+    }
+    function pick(i){
+      const r=s.rows[i];
+      feedback='';
+      if(selected===i){selected=null;guide=null;}
+      else if(selected!==null&&E.count(s,selected,i)){
+        const start=Array.from($('[data-perch="'+selected+'"] .cs-group').children,c=>c.getBoundingClientRect());
+        const result=E.move(s,selected,i);
+        selected=null;guide=null;
+        if(s.won)book.tickets+=3;
+        persist();
+        if(prefs.sound)note(s.won?'win':result.home?'home':'move',result.color);
+        jump(result,start.slice(-result.count));return;
+      }else if(r.length){
+        if(guide?.from!==i)guide=null;
+        selected=i;
+        if(prefs.sound)note('pick');
+
+      }else feedback='Tap a group of cats';
+      present();
+    }
+    function action(id){
+      if(id==='back')return back();
+      if(id==='settings')return sheet('settings');
+      if(id==='close')return sheet('');
+      if(id==='restart'&&s.moves)return sheet('restart');
+      if(id==='hint'){
+        guide=E.hint(s);selected=null;feedback='';present();return;
+      }
+      if(['reset','restart','undo','extra','next'].includes(id)){
+        if(id==='next')s=E.create(s.level+1);
+        else if(id==='extra')E.add(s);
+        else if(id==='undo')E.undo(s);
+        else E.restart(s);
+        if(screen)sheet('');
+        selected=null;feedback='';guide=null;persist();board();return;
+      }
+      if(id==='style')prefs.pixel=!prefs.pixel;
+      else if(id==='soft'||id==='pixel')prefs.pixel=id==='pixel';
+      else if(id==='language')prefs.zh=!prefs.zh;
+      else if(['sound','switch','marks'].includes(id))prefs[id]=!prefs[id];
+      else if(/^room[0-4]$/.test(id))prefs.room=+id.at(-1);
+      else return;
+      persist();tools();board();
+      if(screen)sheet('settings',id);
+      else $('[data-cat=style]')?.focus({preventScroll:true});
+    }
+    root.onclick=e=>{
+      const b=e.target.closest('button');
+      if(!b||b.disabled)return;
+      finishFlight();
+      if(screen&&!panel.contains(b))return;
+      if(b.dataset.perch!==undefined)pick(+b.dataset.perch);
+      else action(b.dataset.cat);
+    };
+    const resize=new ResizeObserver(()=>{finishFlight();scenery();});resize.observe(root);
+    const blink=setInterval(()=>{
+      if(document.hidden||screen||flight||reduced.matches)return;
+      const cats=shelves.querySelectorAll('.cs-cat');
+      if(!cats.length)return;
+      const cat=cats[Math.floor(Math.random()*cats.length)];
+      const paint=wink=>{if(cat.isConnected)cat.firstChild.src=kittenImage(prefs.pixel,+cat.dataset.coat,wink);};
+      paint(true);setTimeout(()=>paint(false),135);
+    },1280);
+    active=()=>{
+      finishFlight();
+      if(screen&&screen!=='won'){sheet('');return;}
+      clearInterval(blink);resize.disconnect();root.remove();active=null;
+      previous.forEach(c=>c.inert=false);
+      dialog.querySelector('[data-room=cats]').focus({preventScroll:true});
+    };
+    tools();board();
+    if(s.won)sheet('won');else $('[data-cat=back]').focus({preventScroll:true});
+  }
+  function back(){if(!active)return false;active();return true;}
+  return {open,back};
+})();
+
+;
 /* abc-play.js */
 /* The picture buttons, faces, numbers and prompts all work without a network.
    Every word uses the very same reading and recording as its tracing card. */
@@ -167437,7 +168228,7 @@ window.ABCPlay=(()=>{
     });
     return {prompt:()=>{},hint:'Open two doors!'};
   }
-  function attach(nav,stage,{say,switchTo,award,save}){
+  function attach(nav,stage,{say,switchTo,award,save,cats}){
     const activities={count:picnic,find:listen,twins,build:(...args)=>ABCBuild.play(...args)};
     let active='trace',book;
     function round(id){
@@ -167481,6 +168272,8 @@ window.ABCPlay=(()=>{
       const b=button(nav,label,()=>select(id));
       b.dataset.room=id;b.append(id==='build'&&window.ABCBuild?ABCBuild.icon():art(image),document.createTextNode(label));
     }
+    const kittens=button(nav,'Cat Sort',cats);
+    kittens.dataset.room='cats';kittens.append(ABCCatArt.icon(),document.createTextNode('Cats'));
     return saved=>{
       book=saved;active='trace';stage.replaceChildren();stage.hidden=true;
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room==='trace'));
@@ -168083,7 +168876,7 @@ window.ABCHouse=(()=>{
     if(which===deck)tiles.children[card].scrollIntoView({block:'nearest'});
   }
   function back(){
-    if(window.ABCDuel?.back())return true;
+    if(window.ABCCats?.back()||window.ABCDuel?.back())return true;
     if(!dialog?.open)return false;
     if(!$('library').hidden){
       $('actions').prepend($('sections'));
@@ -168203,6 +168996,11 @@ window.ABCHouse=(()=>{
     document.body.append(dialog);
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,
+      cats(){
+        if(!$('library').hidden)back();
+        stop();down=null;last=null;
+        ABCCats.open(dialog,book,save);
+      },
       switchTo(id){
         if(!$('library').hidden)back();
         stop();down=null;last=null;
@@ -168256,6 +169054,7 @@ window.ABCHouse=(()=>{
       stamps:Array.isArray(saved?.stamps)?saved.stamps.filter(c=>stamps.has(c)):[],
       deck:saved?.deck,card:saved?.card,soundDeck:saved?.soundDeck,soundCard:saved?.soundCard,
       traditional:saved?.traditional===true};
+    book.kittens=saved?.kittens;
     book.rounds={};
     for(const id of ['count','find','twins','build']){
       const value=saved?.rounds?.[id];
@@ -202725,8 +203524,12 @@ window.FarmTogether=(()=>{
   function checkView(session){
     if(!session?.family)return;
     const expected=session.joined?FarmJoin.current()?.key:session.tablet?(parked||state)?.key:localStorage.getItem(deviceSlot);
+    // A WebView can purge the cached family view during an in-flight sync.
+    // Restore only the same active native session from the verified vault.
+    if(session.joined&&session===state&&session.key===expected&&session.cacheId&&!savedView()&&window.PorchNative?.playerRead)
+      localStorage.setItem(viewSlot,session.cacheId);
     if(session.key!==expected||session.cacheId&&(session!==state||session.cacheId!==savedView()))
-      throw Object.assign(Error('Please sign in again.'),{code:403});
+      throw Object.assign(Error('Please sign in again.'),{code:403,localView:true});
   }
   const hidden=()=>sleeping||document.hidden;
   const fresh=()=>!!live&&!hidden()&&performance.now()-last<lease;
@@ -203014,7 +203817,7 @@ window.FarmTogether=(()=>{
         // will switch to the character's ordinary local walk.
         if(!FarmFollow.target&&FarmFollow.outgoing()?.role)FarmFollow.end('No signal. Follow cancelled.');
         if(state.family&&[403,409,410,503].includes(e.code)){
-          if((e.code===403||e.code===410)&&state.joined&&FarmJoin.current()?.identity)FarmJoin.forget();
+          if(!e.localView&&(e.code===403||e.code===410)&&state.joined&&state.key===FarmJoin.current()?.key&&FarmJoin.current().identity)FarmJoin.forget();
           else if(e.code===403||e.code===410)forgetFamily();
           else if(e.code===409)familyLeave(false);
           FarmAccess.refresh();announce(e.code===409?'Control moved to another device.':e.code===503?'Reconnecting…':'Please sign in again.');
@@ -203454,7 +204257,8 @@ window.FarmTogether=(()=>{
   }
   let resuming=false;
   async function resumeFamily(){
-    if(FarmJoin.current()&&!FarmJoin.current().paused)return FarmJoin.resume();
+    if(!FarmFamilyKeys.authorized())return;
+    if(FarmJoin.current())return FarmJoin.resume();
     const view=savedView(),key=localStorage.getItem(deviceSlot);
     if(!view||!key||resuming||state&&!state.paused||hidden()||modal.open||
        localStorage.getItem(resumeSlot)!==view||FarmLife.visiting)return;
@@ -203472,7 +204276,8 @@ window.FarmTogether=(()=>{
   }
   function boot(){
     if(window.FarmNameless?.active)return;
-    remember();
+    // An old local walk must never undo a sign-out or open a pending login.
+    if(FarmFamilyKeys.authorized()&&!FarmJoin.current())remember();
     if(state?.stage==='together'&&!state.expired){
       entries=FarmWorld.read(state.id);
       if(!state.paused){
@@ -206793,7 +207598,7 @@ window.FarmTrust=(()=>{
     if(op==='trust-me'&&!fields.portraits&&!response.body?.linked){
       localStorage.removeItem('ancestral.flowers.local.v1');
       FarmIcons.forgetPortrait();
-      if(!FarmTogether.tabletActive()&&!FarmTogether.playOnly()){
+      if(!FarmJoin.current()&&!FarmTogether.tabletActive()&&!FarmTogether.playOnly()){
         FarmTogether.forgetFamily();
         if(FarmLife.profile?.invited)Homestead.resumeStory();
       }
@@ -206943,17 +207748,50 @@ window.FarmTrust=(()=>{
 window.FarmJoin=(()=>{
   const slot='ancestral.joined-world.v1',pending='ancestral.sign-in.v1';
   const {sheet,act}=FarmTrust,{text,fine}=FarmPage;
-  const read=k=>{try{return JSON.parse(localStorage.getItem(k));}catch{return null;}};
+  // WebViews can evict website data across an update. Keep the two small
+  // records in the OS vault when available, never in a family export. Read
+  // only once on native (current() also runs in the frame loop). Web tabs
+  // continue to share localStorage and see each other's sign-outs.
+  const vault=window.PorchNative?.playerRead&&window.PorchNative?.playerWrite?window.PorchNative:null;
+  const cache=new Map(),label=k=>k===slot?'session':'pending';
+  function write(k,value){
+    const raw=value?JSON.stringify(value):'';
+    if(vault){
+      if(!vault.playerWrite(label(k),raw)&&value)throw Error('Unlock this device and check the available storage.');
+      cache.set(k,raw);
+      localStorage.removeItem(k);
+    }else if(value)localStorage.setItem(k,raw);
+    else localStorage.removeItem(k);
+  }
+  function read(k){
+    try{
+      if(!vault)return JSON.parse(localStorage.getItem(k));
+      if(!cache.has(k)){
+        const raw=vault.playerRead(label(k));
+        // A temporary lock must not erase a valid key. Upgrade existing
+        // browser credentials only after a successful native write.
+        if(raw===null)return null;
+        if(raw)cache.set(k,raw);
+        else{
+          const old=JSON.parse(localStorage.getItem(k));
+          if(valid(old))write(k,old);
+          else cache.set(k,'');
+        }
+      }
+      return JSON.parse(cache.get(k)||'null');
+    }catch{return null;}
+  }
   const valid=c=>/^[a-f0-9]{64}$/.test(c?.key);
   const current=()=>{
     const c=read(slot);
     return valid(c)&&c.group==='home'&&/^(jason|ramya|mei|luna|p[a-f0-9]{12})$/.test(c.role)?c:null;
   };
-  const save=c=>localStorage.setItem(slot,JSON.stringify(c));
+  const save=c=>write(slot,c);
   const waiting=()=>valid(read(pending));
   const senderKey=()=>current()?.key||FarmTrust.device();
   const shown=root=>root?.isConnected&&modal.open;
   let cards={},opening=false,retry,poll,panel;
+  const platform=()=>window.AncestralNative?.platform==='ios'?'ios':vault?'android':'browser';
   function portraits(src){
     if(!src)return;
     cards=src;
@@ -206981,15 +207819,19 @@ window.FarmJoin=(()=>{
   function pause(){
     clearTimeout(retry);
     const c=current();
-    if(c)save({...c,paused:true});
+    if(c){
+      save({...c,paused:true});
+      if(c.identity)retry=setTimeout(resume,30000);
+    }
   }
   function forget(){
     clearTimeout(retry);clearTimeout(poll);
-    localStorage.removeItem(pending);localStorage.removeItem(slot);
+    write(pending,null);write(slot,null);
+    localStorage.removeItem('ancestral.chosen.v1');
     for(const k of Object.keys(cards))if(/^p[a-f0-9]{12}$/.test(k))delete FarmLife.names[k];
     cards={};
     FarmTogether.forgetFamily();
-    FarmFamilyKeys.signedOut();
+    FarmFamilyKeys.signedOut(true);
   }
   function logout(){
     const root=sheet('Sign out?',text('You can sign in again with the email or phone number on your character.'),[
@@ -206998,35 +207840,43 @@ window.FarmJoin=(()=>{
         forget();
       }),'identity-logout'],['Stay signed in',()=>FarmFamilyKeys.open(),'identity-back']]);
   }
-  async function enter(c,fresh=false){
+  async function enter(c,fresh=false,take=false){
     if(opening)throw Error('Already connecting. Try again in a moment.');
     opening=true;
     try{
       const info=await request('family-me',c.key,{group:c.group});
-      if(fresh?read(pending)?.key!==c.key:current()?.key!==c.key||current()?.paused||document.hidden)return;
-      if(!info.as||info.as!==c.role)throw Error('Your character changed. Sign in again.');
+      if(fresh?read(pending)?.key!==c.key:current()?.key!==c.key||!!current()?.paused!==!!c.paused||document.hidden)return;
+      if(!info.as||info.as!==c.role||c.role==='jason'&&c.identity&&!info.owner)
+        throw Object.assign(Error('Your character changed. Sign in again.'),{code:403});
+      if(c.paused&&!take){
+        // Pausing the shared game does not exempt a device from revocation.
+        retry=setTimeout(resume,30000);
+        return;
+      }
       if(FarmTogether.familyActive())FarmTogether.familyLeave();
       portraits(info.profiles);
       save({key:c.key,group:c.group,role:info.as,card:info.profiles?.[info.as],identity:c.identity});
       localStorage.setItem('ancestral.chosen.v1','1');
-      await FarmTogether.familyEnter({...info,joined:true,key:c.key,group:c.group,restoring:!fresh},fresh||info.playOnly===true);
-      localStorage.removeItem(pending);
+      await FarmTogether.familyEnter({...info,joined:true,key:c.key,group:c.group,restoring:!fresh},fresh||take);
+      write(pending,null);
+      if(fresh&&!vault)navigator.storage?.persist?.().catch(()=>{});
     }finally{opening=false;}
   }
-  function resume(){
+  function resume(take=false){
     clearTimeout(retry);
     if(waiting()){
       if(shown(panel)&&!document.hidden)check(panel);
       return;
     }
     const c=current();
-    if(!c||c.paused||opening||document.hidden||FarmTogether.familyActive()||FarmLife.visiting)return;
+    if(!c||c.paused&&!c.identity||opening||document.hidden||FarmTogether.familyActive())return;
+    if(FarmLife.visiting){retry=setTimeout(resume,30000);return;}
     if(c.card)portraits({[c.role]:c.card});
-    if(!modal.open&&!FarmTogether.active()&&FarmLife.role!==c.role){
+    if(!c.paused&&!modal.open&&!FarmTogether.active()&&FarmLife.role!==c.role){
       localStorage.setItem(Homestead.storyKey,'file:'+c.role);
       Homestead.open();
     }
-    enter(c).catch(e=>{
+    enter(c,false,take===true).catch(e=>{
       if(current()?.key!==c.key)return;
       if([403,410].includes(e.code)){
         if(c.identity)return forget();
@@ -207038,38 +207888,39 @@ window.FarmJoin=(()=>{
   function reconnect(){
     const c=current();
     if(c)save({...c,paused:false});
-    resume();
+    resume(true);
   }
   function signIn(){
     if(window.FarmNameless?.active||FarmLife.visiting)return;
-    if(FarmTogether.active())return FarmFamilyKeys.open();
+    if(FarmFamilyKeys.authorized()&&FarmTogether.active())return FarmFamilyKeys.open();
     if(waiting())return wait();
     const first=!FarmFamilyKeys.authorized();
-    const root=sheet('Sign in to Ancestral',text('Use the email or phone number your inviter added to your character.')+
-      '<input class="porch-box invite-entry" aria-label="Email or phone" placeholder="Email or phone" name="contact" autocomplete="username" autocapitalize="off" enterkeyhint="go" spellcheck="false" maxlength="254">'+
-      fine('For a phone number, include the country code.'),[
-        ['Continue',submit,'keys-read'],
+    const root=sheet('Sign in to Ancestral',text('Enter your invited email or phone number.')+
+      '<input class="porch-box invite-entry" aria-label="Email or phone" placeholder="Email or phone" name="contact" autocomplete="username" autocapitalize="off" autocorrect="off" enterkeyhint="go" spellcheck="false" maxlength="254">'+
+      fine('US numbers work with or without +1.'),[
+        ['Send sign-in link',submit,'keys-read'],
         !first&&['Back',()=>FarmInvites.picker(),'keys-back']]);
     if(first)modal.querySelector('.close').hidden=true;
     const field=root.querySelector('input');
     function submit(){
       return act(root,async()=>{
         const contact=FarmTrust.contact(field.value);
-        if(!contact)throw Error('Enter an email address or a phone number with country code.');
+        if(!contact)throw Error('Check the email or mobile number. Outside the US, include the country code.');
         field.blur();
         const key=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
         const c={key,email:contact.includes('@'),until:Date.now()+15*60*1000};
-        localStorage.setItem(pending,JSON.stringify(c));
+        write(pending,c);
         try{
-          const result=await request('identity-request',key,{contact});
+          const result=await request('identity-request',key,{contact,version:2,platform:platform()});
           if(read(pending)?.key!==key)return;
-          localStorage.setItem(pending,JSON.stringify({...c,relay:!!result.relay}));
+          write(pending,{...c,relay:!!result.relay||result.delivery==='sponsor'});
           if(shown(root))wait();
         }catch(e){
           if(read(pending)?.key!==key)return;
           // A lost response can still have sent the verification email.
           if(!e.code&&shown(root))return wait();
-          localStorage.removeItem(pending);
+          write(pending,null);
+          if(e.code===404)throw Error('That '+(c.email?'email':'number')+' hasn’t been invited. Ask your inviter to add it in Phone → Invite.');
           throw e;
         }
       });
@@ -207081,9 +207932,11 @@ window.FarmJoin=(()=>{
     clearTimeout(poll);
     act(root,async()=>{
       if(read(pending)?.key!==c.key)return;
-      await request('identity-logout',c.key);
+      try{await request('identity-logout',c.key);}
+      catch(e){if(![403,410].includes(e.code))throw e;}
       if(read(pending)?.key!==c.key)return;
-      localStorage.removeItem(pending);
+      write(pending,null);
+      if(current()?.key===c.key)return forget();
       signIn();
     });
   }
@@ -207091,14 +207944,19 @@ window.FarmJoin=(()=>{
     const c=read(pending);
     if(!valid(c))return signIn();
     const root=panel=sheet(c.email?'Check your email':'Check your messages',
-      text(c.relay?'Ask your inviter to open Invite → Sign-in requests and send your verification link.':
-        'If this address is assigned to a character, a verification link will arrive shortly.')+
-      fine('Confirm the link within 15 minutes. Return here to play. This device will remember you.'),[
+      '<p class="sign-in-delivery" aria-live="polite"></p>'+
+      fine('Open the link within 15 minutes, then return here. This device will remember you.'),[
         ['Check again',()=>check(root),'identity-check'],
         ['Use a different email or phone',()=>cancel(root,c),'identity-change']]);
     modal.querySelector('.close').hidden=true;
+    delivery(root,c);
     check(root);
     return root;
+  }
+  function delivery(root,c){
+    root.querySelector('.sign-in-delivery').textContent=c.relay?
+      'Ask your inviter to open Invite and send your link. Organizers can use Invite on a signed-in device.':
+      c.relay===undefined?'Checking whether the link was sent…':'Look for a sign-in link from Ancestral.';
   }
   async function check(root){
     if(!shown(root)||document.hidden||root.hasAttribute('aria-busy')||root.dataset.checking||opening)return;
@@ -207107,29 +207965,39 @@ window.FarmJoin=(()=>{
     clearTimeout(poll);
     const active=()=>shown(root)&&read(pending)?.key===c.key&&!root.hasAttribute('aria-busy');
     const status=root.querySelector('.porch-hint');
+    let expired=false;
     // Cancellation stays responsive even while a background poll is in flight.
     root.dataset.checking='true';
     try{
-      const result=await request('identity-check',c.key);
+      const result=await request('identity-check',c.key,{version:2});
       if(!active())return;
       if(result.done){
         if(result.group!=='home'||!/^(jason|mei|ramya|luna|p[a-f0-9]{12})$/.test(result.role))throw Error('Check your invitation.');
         await act(root,()=>enter({key:c.key,group:result.group,role:result.role,identity:true},true));
-      }else status.textContent='';
+      }else{
+        if(typeof result.relay==='boolean'&&result.relay!==c.relay){
+          c.relay=result.relay;write(pending,c);delivery(root,c);
+        }
+        status.textContent='';
+      }
     }catch(e){
+      expired=e.code===410;
       if(active())status.textContent=e.message||'Please try again.';
     }finally{delete root.dataset.checking;}
     if(!active())return;
     // Check once upon returning even after the deadline. A confirmation
     // made in time still works if the game was closed until the next day.
     const left=c.until-Date.now();
-    if(left>0)poll=setTimeout(()=>check(root),Math.min(left,3500));
+    if(!expired&&left>0)poll=setTimeout(()=>check(root),Math.min(left,2500));
     else{
       const expired=panel=sheet('Sign-in expired',text('Request a new verification link to sign in.'),[
         ['Try again',()=>cancel(expired,c),'identity-change']]);
       modal.querySelector('.close').hidden=true;
     }
   }
+  window.addEventListener('storage',e=>{
+    if((e.key===null||e.key===slot)&&e.oldValue&&!current()&&!waiting()&&FarmFamilyKeys.authorized())forget();
+  });
   window.addEventListener('online',resume);
   window.addEventListener('pageshow',resume);
   document.addEventListener('visibilitychange',resume);
@@ -207144,7 +208012,11 @@ window.FarmInvites=(()=>{
   const {sheet,act}=FarmTrust;
   const players=['mei','ramya','luna','jason'];
   const host=()=>FarmLife.role;
-  const normalize=s=>String(s||'').trim().toLowerCase();
+  const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+  function searchName(id,name){
+    const p=FarmPeople.profile(id);
+    return normalize([name,p?.first,p?.family,p?.native,p?.called,p?.full,...(p?.aliases||[])].filter(Boolean).join(' '));
+  }
   const exactRole=name=>players.find(k=>k===normalize(name))||'';
   const localBook=()=>!FarmLife.profile?.invited&&Homestead.owner()===FarmLife.role;
   const savedPlayer=role=>localBook()&&state.members.find(p=>!p.pet&&exactRole(p.name)===role);
@@ -207162,7 +208034,21 @@ window.FarmInvites=(()=>{
       add(c,'kin-'+c.id);
     }
     for(const c of FarmCards.identities())add(c,'card-'+c.id);
-    return [...records].sort((a,b)=>a[1].name.localeCompare(b[1].name));
+    // Keep familiar names at the top. Faces and the rest of the named cast
+    // are searchable before the player has met them or collected their cards.
+    const known=[...records].sort((a,b)=>a[1].name.localeCompare(b[1].name));
+    const ids=new Set([...players,...known.map(([,c])=>c.id)]);
+    records.clear();
+    for(const id of FarmPeople.facesIds){
+      if(ids.has(id))continue;
+      const p=FarmPeople.profile(id),name=p.full||[p.called||p.first,p.family].filter(Boolean).join(' ');
+      add({id,name,album:true},'face-'+id);
+      ids.add(id);
+    }
+    for(const {id,label} of AvatarMaker.namedPresets){
+      if(!ids.has(id)&&!id.startsWith('jason-'))add({id,name:label},'cast-'+id);
+    }
+    return [...known,...[...records].sort((a,b)=>a[1].name.localeCompare(b[1].name))];
   }
   function picker(search=''){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
@@ -207173,9 +208059,12 @@ window.FarmInvites=(()=>{
       '<div class="invite-list"></div></div>',[
         ['Create character',()=>FarmKin.create(true,list.childElementCount?'':input.value.trim()),'invite-new'],
         ['Manage players',()=>FarmFamilyKeys.open(),'invite-manage']]);
-    actions([['Sign-in requests',requests,'invite-requests']],root.querySelector('.invite-receive'));
+    const receive=root.querySelector('.invite-receive');
+    actions([['Sign-in requests',requests,'invite-requests']],receive);
+    quickLinks(root,receive);
     const cast=root.querySelector('.invite-cast'),list=root.querySelector('.invite-list');
     const input=root.querySelector('input'),others=roster();
+    let castActor;
     const roles=players.filter(k=>k!==host()&&k!=='jason');
     function button(key,name,face,fn){
       const b=document.createElement('button');b.type='button';b.className='life-option';
@@ -207183,6 +208072,7 @@ window.FarmInvites=(()=>{
       b.innerHTML=face;b.append(document.createTextNode(name));b.onclick=fn;return b;
     }
     const favorites=roles.map(k=>button(k,FarmLife.names[k],playerFace(k),()=>select(k,null,input.value)));
+    const create=root.querySelector('[data-choice=invite-new]');
     function filter(){
       const q=normalize(input.value);
       // Put every match below the search field, including the family shortcuts.
@@ -207190,13 +208080,14 @@ window.FarmInvites=(()=>{
       cast.hidden=!!q;
       root.querySelector('.invite-receive').hidden=!!q;
       cast.replaceChildren();list.replaceChildren();list.scrollTop=0;
-      if(q)list.append(...favorites.filter(b=>normalize(b.textContent).startsWith(q)));
+      if(q)list.append(...favorites.filter((b,i)=>searchName(roles[i],b.textContent).includes(q)));
       else cast.append(...favorites);
-      const matches=others.filter(([,p])=>normalize(p.name).startsWith(q));
+      const matches=others.filter(([,p])=>!q||searchName(p.id,p.name).includes(q));
       let offset=0;
       function more(){
         for(const [key,c] of matches.slice(offset,offset+24)){
-          const p=FarmKin.identity(c);
+          const model=c.album?(castActor??=FarmFaces.castForInvites())(c.id):FarmKin.identity(c);
+          const p={...model,id:c.id,name:c.name};
           list.append(button(key,c.name,FarmKin.face(p),()=>select('',{...p,storyKey:c.id},input.value)));
         }
         offset+=24;
@@ -207206,7 +208097,9 @@ window.FarmInvites=(()=>{
         }
       }
       more();
-      if(!list.childElementCount)list.textContent='No match. Create a character to invite someone new.';
+      const none=!list.childElementCount;
+      if(none)list.textContent='No matches. Add someone new below.';
+      create.textContent=none&&q?'Create '+input.value.trim().slice(0,22):'Create character';
     }
     input.oninput=filter;
     input.onkeydown=e=>{
@@ -207216,13 +208109,13 @@ window.FarmInvites=(()=>{
         const people=[...list.querySelectorAll('button[data-choice]')];
         const match=people.length===1?people[0]:people.find(b=>normalize(b.textContent)===q);
         if(match)match.click();
+        else if(!people.length)create.click();
         else input.blur();
       }
     };
     input.value=search;
     filter();
   }
-  const download='https://ld0.org/ancestral/download';
   const returnToPicker=['Back to Invite',()=>picker(),'invite-back'];
   function profileOf(p){
     const sex=p.sex||p.appearance?.sex||'Female';
@@ -207275,11 +208168,12 @@ window.FarmInvites=(()=>{
   function edit({role,person,name,face,id,existing,back}){
     const value=existing||person;
     const root=sheet('Invite '+name,(face?'<div class="porch-pair">'+face+'</div>':'')+
-      fine('Add an email, a phone number or both. Verifying either one lets someone play as '+name+'.')+
+      fine('Add an email or mobile number. Either one lets '+name+' sign in.')+
       '<div class="kin-form trust-form">'+
       '<label>Email<input type="email" name="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254"></label>'+
-      '<label>Phone with country code<input type="tel" name="phone" autocomplete="off" placeholder="+1 …" maxlength="80"></label></div>',[
-        [existing?'Save sign-in details':'Save and invite',submit,'keys-prepare'],back]);
+      '<label>Mobile<input type="tel" name="phone" autocomplete="off" placeholder="US number or + country code" maxlength="80"></label></div>',[
+        [existing?'Save changes':'Allow sign-in',submit,'keys-prepare'],
+        existing&&['Manage access',()=>manage(existing),'identity-manage'],back]);
     const email=root.querySelector('[name=email]'),phone=root.querySelector('[name=phone]');
     email.value=value?.email||'';phone.value=value?.phone||'';
     function submit(){
@@ -207297,43 +208191,112 @@ window.FarmInvites=(()=>{
         }
         if(!channels.email&&!channels.phone)throw Error('Add an email address or phone number.');
         const row=await assign(id,existing?.role||role,person,channels);
-        if(root.isConnected)draft(row);
+        if(root.isConnected)saved(row);
       });
     }
     for(const field of [email,phone])field.onkeydown=e=>{
       if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit();}
     };
   }
-  function draft(row){
-    sheet('Invite '+row.name,text('Sign-in details saved. Send the download page to '+row.name+'.')+
-      fine('They can sign in with the email or phone number you added.'),[
-        row.email&&['Open email',()=>FarmTrust.compose(row.email,download),'invite-email',row.email],
-        row.phone&&['Open Messages',()=>FarmTrust.compose(row.phone,download),'invite-sms',row.phone],
-        ['Sign-in requests',requests,'invite-requests'],returnToPicker]);
+  // If direct delivery is unavailable, keep the addressed draft one tap
+  // away while the inviter is looking at Invite. Do not save proof URLs.
+  function watch(root,paint){
+    const slot=mapKey();
+    let previous;
+    async function refresh(){
+      const current=()=>root.isConnected&&modal.open&&!FarmLife.visiting&&mapKey()===slot;
+      if(!current())return;
+      if(!document.hidden)try{
+        const {assignments}=await FarmJoin.identity('identity-list');
+        if(!current())return;
+        const next=JSON.stringify(assignments);
+        if(next!==previous){
+          paint(assignments);previous=next;
+        }
+        root.querySelector('.porch-hint').textContent='';
+      }catch(e){
+        if(!current())return;
+        root.querySelector('.porch-hint').textContent=e.message||'Reconnecting…';
+      }
+      if(current())setTimeout(refresh,4000);
+    }
+    refresh();
+  }
+  function sendAction(row,{contact,url,at}){
+    if(!contact||!(row.role==='jason'?FarmTrust.contact(contact):[row.email,row.phone].includes(contact))||
+        !/^https:\/\/ld0\.org\/ancestral\/verify\/#([0-9a-f]{64})$/.test(url))return;
+    const time=Number.isFinite(at)?new Date(at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'';
+    return [(contact.includes('@')?'Email':'Text')+' link to '+row.name,()=>FarmTrust.compose(contact,
+      'Confirm only if you just tried to sign in to Ancestral.\n'+url),'identity-send',
+      [time,contact].filter(Boolean).join(' · ')];
+  }
+  function quickLinks(root,host,role){
+    const box=document.createElement('div');
+    box.className='invite-pending';box.hidden=true;box.setAttribute('aria-live','polite');
+    host.prepend(box);
+    watch(root,rows=>{
+      box.replaceChildren();
+      const pending=rows.filter(row=>!role||row.role===role).flatMap(row=>
+        (row.requests||[]).map(q=>({at:q.at,button:sendAction(row,q)}))).filter(q=>q.button);
+      pending.sort((a,b)=>b.at-a.at);
+      box.hidden=!pending.length;
+      if(pending.length)actions([pending[0].button],box);
+    });
+  }
+  function saved(row){
+    const root=sheet(row.name+' can sign in',text([row.email,row.phone].filter(Boolean).join(' · '))+
+      fine('Have them enter their email or number in Ancestral. If they need you to send the link, a button will appear here.')+
+      '<div class="invite-receive"></div>',[
+        ['Done',closeModal,'invite-done'],
+        ['Invite someone else',()=>picker(),'invite-back'],
+        ['Sign-in requests',requests,'invite-requests']]);
+    quickLinks(root,root.querySelector('.invite-receive'),row.role);
+  }
+  function devices(){
+    const back=['Back',()=>FarmFamilyKeys.open(),'keys-back'];
+    const root=sheet('My devices','<div class="porch-letters trust-log"></div>',[back]);
+    act(root,async()=>{
+      const {devices:list}=await FarmJoin.identity('identity-list');
+      if(!root.isConnected)return;
+      const log=root.querySelector('.trust-log');
+      if(!list?.length){log.textContent='No devices to manage.';return;}
+      for(const d of list){
+        const item=document.createElement('article');
+        const name=d.method==='organizer'?'Original organizer device':
+          ({android:'Android',ios:'iPhone or iPad',browser:'Browser'})[d.platform]||'Device';
+        const label=d.current?name+' · This device':name;
+        const detail=[d.at?new Date(d.at).toLocaleString():'',d.method==='email'?'Email':d.method==='phone'?'Mobile':''].filter(Boolean).join(' · ');
+        item.textContent=label;
+        if(detail)item.insertAdjacentHTML('beforeend',fine(detail));
+        if(!d.current&&d.method!=='organizer'){
+          actions([['Sign out',()=>{
+            const confirm=sheet('Sign out '+name+'?',text(detail),[
+              ['Sign out',()=>act(confirm,async()=>{
+                await FarmJoin.identity('identity-disconnect',{device:d.id});
+                if(confirm.isConnected)devices();
+              }),'identity-disconnect'],['Cancel',devices,'identity-back']]);
+          },'identity-device']],item);
+        }
+        log.append(item);
+      }
+    });
   }
   function requests(){
     if(window.FarmNameless?.active||FarmLife.visiting)return;
     const root=sheet('Sign-in requests','<div class="porch-letters trust-log"></div>',[
       ['Refresh',requests,'identity-refresh'],returnToPicker]);
-    act(root,async()=>{
-      const {assignments}=await FarmJoin.identity('identity-list');
-      if(!root.isConnected)return;
+    watch(root,assignments=>{
       const list=root.querySelector('.trust-log');
+      list.replaceChildren();
       if(!assignments.length)list.textContent='No invitations yet.';
       if(assignments.some(row=>row.requests.length))
-        list.insertAdjacentHTML('beforebegin',fine('Send each draft to the saved contact. Only the person signing in should open the link.'));
+        list.insertAdjacentHTML('afterbegin',fine('Send the link to the saved contact. Only the person signing in should open it.'));
       for(const row of assignments.sort((a,b)=>b.requests.length-a.requests.length)){
         const item=document.createElement('article');
         item.textContent=row.name;
         item.insertAdjacentHTML('beforeend',fine([row.active?'Signed in':'Invited',row.email,row.phone].filter(Boolean).join(' · ')));
-        for(const {contact,url,at} of row.requests){
-          if(!contact||![row.email,row.phone].includes(contact)||!/^https:\/\/ld0\.org\/ancestral\/verify\/#([0-9a-f]{64})$/.test(url))continue;
-          // Address verification messages only to the assigned channel.
-          const time=Number.isFinite(at)?new Date(at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'';
-          actions([[contact.includes('@')?'Email verification':'Text verification',()=>FarmTrust.compose(contact,
-            'Confirm only if you just tried to sign in to Ancestral.\n'+url),'identity-send',[time,contact].filter(Boolean).join(' · ')]],item);
-        }
-        actions([['Manage '+row.name,()=>manage(row),'identity-manage']],item);
+        actions([...row.requests].reverse().map(q=>sendAction(row,q)),item);
+        if(row.role!=='jason')actions([['Manage '+row.name,()=>manage(row),'identity-manage']],item);
         list.append(item);
       }
     });
@@ -207342,7 +208305,6 @@ window.FarmInvites=(()=>{
     const back=['Back',requests,'identity-back'];
     sheet(row.name,text([row.email,row.phone].filter(Boolean).join(' · ')),[
       ['Edit sign-in details',()=>edit({existing:row,name:row.name,back}),'identity-edit'],
-      ['Send download page',()=>draft(row),'identity-invite'],
       ['Remove access',()=>{
         const confirm=sheet('Remove access?',text(row.name+' will be signed out on all devices.'),[
           ['Remove access',()=>act(confirm,async()=>{
@@ -207394,29 +208356,9 @@ window.FarmInvites=(()=>{
     if(phone)return {address:phone,sms:true};
     if(email?.includes('@'))return {address:email,sms:false};
   }
-  function sendsTexts(){
-    try{return !!window.AncestralNative?.sendSms&&JSON.parse(AncestralNative.smsAccess()).send===true;}
-    catch{return false;}
-  }
-  // Ask only for sending, once per explicit batch. Devices without this
-  // capability use individual, addressed drafts in their own messaging app.
-  async function smsPermission(){
-    if(sendsTexts())return true;
-    const device=window.AncestralNative;
-    if(!device?.requestSms||!device.sendSms)return false;
-    return new Promise(resolve=>{
-      const done=()=>{
-        clearTimeout(timer);
-        window.removeEventListener('ancestral-sms-changed',done);
-        resolve(sendsTexts());
-      };
-      const timer=setTimeout(done,45000);
-      window.addEventListener('ancestral-sms-changed',done);
-      try{device.requestSms('send');}catch{done();}
-    });
-  }
-  // Only the final Send invites button calls this function. No work is
-  // scheduled on selection, reload, closing the screen, or changing players.
+  // Selected contacts become eligible to sign in. Only a request on the
+  // recipient's device generates a link, so no public download or SMS
+  // permission is needed to grant access.
   async function contacts(list,back){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(FarmLife.visiting||!list.length)return;
@@ -207433,82 +208375,37 @@ window.FarmInvites=(()=>{
     if(!rows.length){box.textContent='These players have already joined.';return;}
     if(rows.length>24){box.textContent='Choose up to 24 people at a time.';return;}
     const line=document.createElement('p');line.setAttribute('role','status');box.append(line);
-    line.textContent='Preparing private invitations…';
-    const direct=rows.some(r=>r.sms)&&await smsPermission();
-    if(!active())return;
-    // A batch sends downloads only. Changing an existing character’s
-    // sign-in details requires reviewing both fields in the individual form.
+    line.textContent='Saving access…';
     const links=associations();
     let assignments=[];
-    if(rows.some(r=>r.contact.character||links.get(r.id)?.role)){
-      try{({assignments}=await FarmJoin.identity('identity-list'));}
-      catch(e){line.textContent=e.message;return;}
-    }
-    let completed=0;
-    async function prepare(row){
-      if(!row.address)throw Error('Check the number or email.');
-      const c=row.contact;
-      const role=players.includes(c.character)?c.character:'';
-      const existing=assignments.find(a=>a.role===(role||links.get(row.id)?.role));
-      if(existing){
-        if(![existing.email,existing.phone].includes(row.address))throw Error('Check the sign-in details in Invite.');
-      }else await assign(row.id,role,ref=>contactPerson(c,ref),row.sms?{phone:row.address}:{email:row.address});
+    try{({assignments}=await FarmJoin.identity('identity-list'));}
+    catch(e){line.textContent=e.message;return;}
+    for(const [i,row] of rows.entries()){
       if(!active())return;
-      row.message=download;
-      if(row.sms&&direct&&sendsTexts()&&!document.hidden){
-        const status=AncestralNative.sendSms(row.address,row.message);
-        if(status==='Submitted to Android')row.submitted=true;
-      }
-    }
-    for(const row of rows){
-      if(!active())return;
-      try{await prepare(row);}
-      catch(e){if(!row.message)row.error=e.message||'Could not invite this person.';}
-      line.textContent='Invitations · '+(++completed)+' of '+rows.length;
+      try{
+        if(!row.address)throw Error('Check the number or email.');
+        const c=row.contact,role=players.includes(c.character)?c.character:'';
+        const existing=assignments.find(a=>a.role===(role||links.get(row.id)?.role));
+        if(existing){
+          if(![existing.email,existing.phone].includes(row.address))throw Error('Check the sign-in details in Invite.');
+        }else await assign(row.id,role,ref=>contactPerson(c,ref),row.sms?{phone:row.address}:{email:row.address});
+      }catch(e){row.error=e.message||'Could not invite this person.';}
+      line.textContent='Saving access · '+(i+1)+' of '+rows.length;
     }
     if(!active())return;
     FarmTogether.flush();
-    const sent=rows.filter(r=>r.submitted).length;
-    const waiting=rows.filter(r=>r.message&&!r.submitted);
     const failed=rows.filter(r=>r.error);
-    function draw(){
-      box.replaceChildren();
-      if(sent)box.insertAdjacentHTML('beforeend',fine(sent+' private '+(sent===1?'text':'texts')+' passed to Android. Delivery isn’t confirmed.'));
-      const next=waiting.find(r=>!r.opened);
-      if(next){
-        box.insertAdjacentHTML('beforeend',fine('Review and send each private draft in its app. Come back here for the next one.'));
-        actions([[next.sms?'Text '+next.contact.name:'Email '+next.contact.name,()=>open(next),'contact-draft',next.address]],box);
-      }else if(waiting.length)box.insertAdjacentHTML('beforeend',fine('All drafts opened. Check your messaging or email app to confirm they went out.'));
-      if(waiting.length){
-        const more=document.createElement('details'),summary=document.createElement('summary');
-        summary.textContent='Private drafts · '+waiting.filter(r=>r.opened).length+' of '+waiting.length+' opened';
-        more.className='more-invite';more.append(summary);box.append(more);
-        for(const row of waiting){
-          actions([[row.contact.name,()=>open(row),'contact-open',row.address],
-            ['Copy invitation',()=>{
-              more.querySelector('textarea')?.remove();
-              const field=document.createElement('textarea');field.className='porch-box';
-              field.value=row.message;field.readOnly=true;more.append(field);FarmTrust.copy(field);
-            },'contact-copy']],more);
-        }
-      }
-      if(failed.length){
-        for(const row of failed)box.insertAdjacentHTML('beforeend',fine(row.contact.name+' · '+row.error));
-        actions([['Retry failed invites',()=>contacts(failed.map(r=>r.contact),back),'contact-retry']],box);
-      }
-    }
-    function open(row){
-      if(!active())return;
-      try{FarmTrust.compose(row.address,row.message);row.opened=true;draw();}
-      catch{toast('Use Copy invitation under Private drafts.');}
-    }
-    draw();
+    line.textContent=(rows.length-failed.length)+' of '+rows.length+' can sign in with their saved email or mobile number.';
+    for(const row of failed)box.insertAdjacentHTML('beforeend',fine(row.contact.name+' · '+row.error));
+    quickLinks(page,box);
+    actions([failed.length&&['Retry failed invites',()=>contacts(failed.map(r=>r.contact),back),'contact-retry'],
+      ['Sign-in requests',requests,'invite-requests']],box);
   }
   function forStory(key){
     const person=FarmCards.identities().find(c=>c.id===key);
     if(person)select('',{...person,storyKey:key});
   }
-  return {picker,contact,select,contacts,joined,joinedLookup,forStory,requests};
+  return {picker,contact,select,contacts,joined,joinedLookup,forStory,requests,devices};
 })();
 
 ;
@@ -207527,25 +208424,45 @@ window.FarmFamilyKeys=(()=>{
   const authorized=()=>admitted;
   function unlock(){
     admitted=true;
+    localStorage.removeItem(blocked);
     document.body.removeAttribute('data-invite-only');
     if(!initialized){initialized=true;FamilyAgent.setup();}
+  }
+  // Older installations use a separate credential for the organizer,
+  // mailbox and profile. Preserve it only after the service confirms it.
+  const vault=window.PorchNative;
+  function recoverLegacy(){
+    const old=localStorage.getItem(deviceSlot);
+    if(validKey(old)||!vault?.playerRead)return;
+    try{
+      const record=JSON.parse(vault.playerRead('legacy')||'null');
+      if(!validKey(record?.key))return;
+      localStorage.setItem(deviceSlot,record.key);
+      localStorage.setItem(trustSlot,record.key.slice(0,16)+'.'+record.as);
+    }catch{} // A locked vault is never a reason to erase a saved identity.
   }
   function remember(info,key){
     if(info?.linked){
       localStorage.setItem(trustSlot,key.slice(0,16)+'.'+info.as);
+      if(vault?.playerWrite)vault.playerWrite('legacy',JSON.stringify({key,as:info.as}));
       return;
     }
+    if(vault?.playerWrite)vault.playerWrite('legacy','');
     localStorage.removeItem(trustSlot);
     // Losing a verified account does not disconnect an independent play
     // invitation. A device with no remaining access returns to sign-in.
-    if(!admitted||FarmTogether.playOnly()||FarmTogether.tabletActive()||paired()||originalHousehold())return;
+    if(!admitted||FarmTogether.playOnly()||FarmTogether.tabletActive()||paired())return;
     signedOut();
   }
-  function signedOut(){
-    if(savedPlayer(localStorage.getItem(deviceSlot))||originalHousehold()||paired()){
+  const blocked='ancestral.signed-out.v1';
+  function signedOut(force=false){
+    if(!force&&(savedPlayer(localStorage.getItem(deviceSlot))||paired())){
       if(admitted)Homestead.open();
       return;
     }
+    if(force)localStorage.setItem(blocked,'1');
+    // Dismiss the previous player's activity before showing the sign-in screen.
+    while(window.ABCHouse?.back()){}
     FarmGame.close();admitted=false;
     document.body.setAttribute('data-invite-only','');
     signIn();
@@ -207566,12 +208483,6 @@ window.FarmFamilyKeys=(()=>{
         old.as!==old.other&&[old.as,old.other].every(k=>k==='luna'||Object.hasOwn(names,k));
     }catch{return false;}
   }
-  function originalHousehold(){
-    // Grandfather the pre-invitation organizer's existing local household.
-    // This grants no online privileges. The service verifies the device.
-    const cast=FarmDay.cast(state.members);
-    return Homestead.owner()==='jason'&&!!(cast.mei&&cast.ramya&&cast.luna);
-  }
   function enter(role,info){
     const profile=info&&!Object.hasOwn(names,role)&&Homestead.useAccount(info);
     if(Object.hasOwn(names,role)&&Homestead.newPlayer()&&!localStorage.getItem(Homestead.storyKey))
@@ -207581,16 +208492,18 @@ window.FarmFamilyKeys=(()=>{
     if(profile)FarmGame.goHome();
   }
   function start(){
-    if(FarmJoin.waiting()){signIn();return false;}
+    recoverLegacy();
+    if(FarmJoin.waiting()||localStorage.getItem(blocked)){signIn();return false;}
     const session=FarmJoin.current();
     if(session&&!session.paused){
       if(session.card)FarmJoin.portraits({[session.role]:session.card});
-      localStorage.setItem(Homestead.storyKey,'file:'+session.role);
+      if(Homestead.owner()===session.role)localStorage.removeItem(Homestead.storyKey);
+      else localStorage.setItem(Homestead.storyKey,'file:'+session.role);
     }
     const key=localStorage.getItem(deviceSlot),role=savedPlayer(key);
-    if(role||paired()||originalHousehold()){
+    if(role||paired()){
       enter(role);
-      if(role&&!location.hash&&!paired())check().catch(()=>{});
+      if(!location.hash&&(role&&!paired()||vault?.playerWrite&&validKey(key)))check().catch(()=>{});
       return true;
     }
     if(location.hash==='#mail')history.replaceState(null,'',location.pathname+location.search);
@@ -207603,19 +208516,6 @@ window.FarmFamilyKeys=(()=>{
       enter(info.as,info);
     }).catch(()=>{});
     return false;
-  }
-  function setup(){
-    const here=sheet('Organizer setup',text('Only the organizer can register this installation as the first device.'),[back]);
-    act(here,async()=>{
-      const {fingerprint}=await api('family-ready');
-      if(!here.isConnected)return;
-      const root=sheet('Organizer setup',text('Register this public fingerprint with the family service from your own installation.')+
-        '<textarea class="porch-box" rows="4" aria-label="Public device fingerprint" readonly></textarea>'+
-        fine('Clearing this installation changes its key. Never register a fingerprint someone sent you.'),[
-        ['Select fingerprint',()=>root.querySelector('textarea').select(),'keys-copy'],
-        ['Check account',()=>open(),'keys-retry'],back]);
-      root.querySelector('textarea').value=fingerprint;
-    });
   }
   function play(page,take=false){
     act(page,async()=>{
@@ -207690,7 +208590,8 @@ window.FarmFamilyKeys=(()=>{
     const root=sheet('Manage players',text('Signed in as '+name),[
       FarmTogether.familyActive()?['Play together',()=>FarmTogether.menu(),'keys-play']:
         ['Reconnect',()=>{closeModal();FarmJoin.reconnect();},'keys-play'],
-      ['Sign-in requests',()=>FarmInvites.requests(),'keys-requests'],
+      ['Manage access',()=>FarmInvites.requests(),'keys-requests'],
+      session.role==='jason'&&['My devices',()=>FarmInvites.devices(),'keys-devices'],
       ['Sign out this device',()=>FarmJoin.logout(),'keys-logout']
     ]);
     // A previously verified adult profile can still coexist with a play session.
@@ -207712,7 +208613,8 @@ window.FarmFamilyKeys=(()=>{
     ]);
     if(info.owner){
       const controls=document.createElement('div');
-      FarmPage.actions([['Luna’s tablet',()=>tabletSettings(root),'keys-tablet']],controls);
+      FarmPage.actions([['My devices',()=>FarmInvites.devices(),'keys-devices'],
+        ['Luna’s tablet',()=>tabletSettings(root),'keys-tablet']],controls);
       root.append(controls);
     }
     flowers(root);
@@ -207727,7 +208629,7 @@ window.FarmFamilyKeys=(()=>{
     if(admitted&&['mei','ramya','luna','jason'].includes(pick))return FarmInvites.select(pick,null);
     const start=sheet('Manage players',fine('Use the email or phone number on your character.'),[
       FarmLife.profile?.invited&&previous,
-      ['Sign in',signIn,'keys-invite'],['Check account',()=>open(),'keys-retry'],['Organizer setup',setup,'keys-setup']]);
+      ['Sign in',signIn,'keys-invite'],['Check account',()=>open(),'keys-retry']]);
     if(admitted)shortcuts(start);
     act(start,async()=>{
       const info=await ready;
@@ -207745,7 +208647,8 @@ window.FarmFamilyKeys=(()=>{
     const hash=location.hash;
     if(!/^#(play=|code=|story=|porch=|join=|approve=|family=|sign-in$|family-keys$)/.test(hash))return;
     history.replaceState(null,'',location.pathname+location.search);
-    if(hash==='#family-keys')open();else if(!admitted)signIn();
+    if(hash==='#family-keys'&&(admitted||validKey(localStorage.getItem(deviceSlot))&&!localStorage.getItem(blocked)))open();
+    else if(!admitted)signIn();
     return true;
   }
   window.addEventListener('load',invitation,{once:true});
@@ -215972,8 +216875,8 @@ window.FarmFaces=(()=>{
       !me.invited&&Homestead.owner()!==FarmLife.role)return;
     return FarmCards.privateContacts().find(c=>c.character===id&&c.phone)?.phone;
   }
-  function portraits(){
-    const photos=new Map(),actors=new Map(),cast=FarmSixRoomCast.create();
+  function castForInvites(){
+    const actors=new Map(),cast=FarmSixRoomCast.create();
     // Look up the same sprites that are on the maps. Jim's last portrait
     // comes from a visit before the garden becomes a memorial.
     const t={...FarmDay.time(),year:2026-FarmYears.age()+3,month:11,day:28,minutes:720};
@@ -215990,6 +216893,32 @@ window.FarmFaces=(()=>{
         if(actor)actors.set(id,actor);
       }
     }
+    return id=>{
+      const info=profile(id);
+      if(!info)return;
+      if(info.portraitLook){
+        const sex=info.portraitSex||'Female';
+        return {sex,appearance:{...AvatarMaker.preset(5,sex),hat:0,glasses:0,background:'#b0c1c6',...info.portraitLook}};
+      }
+      let p=actors.get(id);
+      if(!p&&Object.hasOwn(FarmLife.names,id)){
+        p=FarmLife.role===id?FarmLife.profile:FarmLife.storyActor(id);
+      }
+      p??=FarmSixGuests.look(id,true);
+      if(id==='jing')p=FarmJing.person(t);
+      if(id==='kite')p={appearance:FarmPeople.appearance(id,t)};
+      if(['jarrod','brian','judy'].includes(id))p={appearance:cast.look(id)};
+      if(!p&&AvatarMaker.namedPresets.some(q=>q.id===id))
+        p={appearance:AvatarMaker.namedPreset(id,profile(id).portraitSex||(['jason','mark','scott'].includes(id)?'Male':'Female'))};
+      if(!p){
+        const sex=profile(id).portraitSex||(['jeff-keller','stephen','mullis'].includes(id)?'Male':'Female');
+        p={appearance:AvatarMaker.preset(ids.indexOf(id)%8,sex)};
+      }
+      return p;
+    };
+  }
+  function portraits(){
+    const photos=new Map(),actor=castForInvites();
     function picture(id){
       if(id===archive)return null;
       const p0=profile(id);
@@ -216018,20 +216947,7 @@ window.FarmFaces=(()=>{
         FarmSixArt.portrait(c.getContext('2d'),id,0,0);
         return c.toDataURL();
       }
-      let p=actors.get(id);
-      if(!p&&Object.hasOwn(FarmLife.names,id)){
-        p=FarmLife.role===id?FarmLife.profile:FarmLife.storyActor(id);
-      }
-      p??=FarmSixGuests.look(id,true);
-      if(id==='jing')p=FarmJing.person(t);
-      if(id==='kite')p={appearance:FarmPeople.appearance(id,t)};
-      if(['jarrod','brian','judy'].includes(id))p={appearance:cast.look(id)};
-      if(!p&&AvatarMaker.namedPresets.some(q=>q.id===id))
-        p={appearance:AvatarMaker.namedPreset(id,profile(id).portraitSex||(['jason','mark','scott'].includes(id)?'Male':'Female'))};
-      if(!p){
-        const sex=profile(id).portraitSex||(['jeff-keller','stephen','mullis'].includes(id)?'Male':'Female');
-        p={appearance:AvatarMaker.preset(ids.indexOf(id)%8,sex)};
-      }
+      const p=actor(id);
       return AvatarMaker.image(p.appearance,'portrait',p.avatar,p.age);
     }
     return id=>{
@@ -216192,7 +217108,7 @@ window.FarmFaces=(()=>{
     b.click();return true;
   }
   FarmLife.register({faces:open});
-  return {open,back,portraits,pages};
+  return {open,back,portraits,pages,castForInvites};
 })();
 
 ;
