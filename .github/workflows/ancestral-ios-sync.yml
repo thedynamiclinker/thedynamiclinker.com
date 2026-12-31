@@ -144,25 +144,43 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          current=$(jq -er .webSource hub/site/yhwh/ios/ancestral/coo-release.json)
-          latest=$(gh api "$BUILDS" --jq '.workflow_runs[0].head_sha')
-          if [[ $current != "$BASE" || $latest != "$SOURCE" ]]; then exit 0; fi
-          # Validate again on the trusted runner. A single fast-forward push
-          # yields to concurrent changes on master. The next check can retry.
-          python3 -I - "$SOURCE" <<'PY'
+          stage_release() {
+            python3 -I - "$SOURCE" <<'PY'
           import runpy, sys
           from pathlib import Path
           stage = runpy.run_path('.github/ancestral-ios/publish.py')['stage_files']
           stage(Path('bundle'), Path('hub'), sys.argv[1], sys.argv[1])
           PY
-          # Drop obsolete paths from this runner's index only. No push until
-          # the verified replacement is staged in full in the very same commit.
-          git -C hub rm --cached -qr --sparse -- site/yhwh/ios/ancestral
-          git -C hub add --sparse -- site/yhwh/ios/{index.html,ancestral,Ancestral-unsigned.ipa,Ancestral-Xcode.zip}
-          git -C hub ls-files --error-unmatch site/yhwh/ios/ancestral/{index.html,coo-release.json} site/yhwh/ios/{Ancestral-unsigned.ipa,Ancestral-Xcode.zip}
-          git -C hub -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m "Publish Ancestral for iPhone and iPad (${SOURCE:0:12})"
-          git -C hub push origin HEAD:master
+          }
+          # A busy hub can advance between validation and push. Rebuild from
+          # its new catalog on unrelated changes. Never reuse a stale index.
+          release_paths=(site/yhwh/ios/{ancestral,Ancestral-unsigned.ipa,Ancestral-Xcode.zip})
+          for attempt in 1 2 3 4; do
+            parent=$(git -C hub rev-parse HEAD)
+            current=$(jq -er .webSource hub/site/yhwh/ios/ancestral/coo-release.json)
+            latest=$(gh api "$BUILDS" --jq '.workflow_runs[0].head_sha')
+            if [[ $current != "$BASE" || $latest != "$SOURCE" ]]; then exit 0; fi
+            stage_release
+            # Drop obsolete paths from this runner's index only. No push until
+            # the verified replacement is staged in full in the very same commit.
+            git -C hub rm --cached -qr --sparse -- site/yhwh/ios/ancestral
+            git -C hub add --sparse -- site/yhwh/ios/{index.html,ancestral,Ancestral-unsigned.ipa,Ancestral-Xcode.zip}
+            git -C hub ls-files --error-unmatch site/yhwh/ios/ancestral/{index.html,coo-release.json} site/yhwh/ios/{Ancestral-unsigned.ipa,Ancestral-Xcode.zip}
+            git -C hub -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Publish Ancestral for iPhone and iPad (${SOURCE:0:12})"
+            if git -C hub push origin HEAD:master; then break; fi
+            git -C hub fetch --no-tags --depth=1 --filter=blob:none origin master
+            next=$(git -C hub rev-parse FETCH_HEAD)
+            if [[ $next == "$(git -C hub rev-parse HEAD)" ]]; then break; fi
+            if [[ $next == "$parent" || $attempt == 4 ]]; then exit 1; fi
+            # Another Ancestral publisher may have won. Leave its artifacts
+            # intact and let the next selection check its new receipt.
+            if ! git -C hub diff --quiet --no-renames "$parent" "$next" -- "${release_paths[@]}"; then
+              echo "Ancestral files changed during publication"
+              exit 1
+            fi
+            git -C hub switch --detach "$next"
+          done
           # A committed release must reach both destinations even if one
           # dispatch returns a transient GitHub 5xx after the push.
           dispatch() {
