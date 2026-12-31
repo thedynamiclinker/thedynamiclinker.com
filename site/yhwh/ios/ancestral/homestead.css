@@ -217,6 +217,25 @@ progress{display:block;width:100%;height:12px;margin-top:10px;border:1px solid #
 #modal .dialog-head .close[hidden]{display:none}
 #modal .dialog-head .close>svg{display:block;flex:none;width:18px;height:18px;pointer-events:none}
 
+/* Scroll the page beneath its controls. Keep each app's own palette, and
+   let readers and games with a custom header position it themselves. */
+body.farm-active #modal{scroll-padding-top:58px}
+:where(body.farm-active #modal:not([data-kind=six],[data-kind=farm-kit]))>.dialog-inner{
+  background-color:inherit;background-clip:content-box
+}
+:where(body.farm-active #modal:not([data-kind=six])) .dialog-head{
+  position:sticky;top:0;z-index:5;flex-shrink:0;background-color:inherit
+}
+body.farm-active #modal[data-kind=farm-kit] .dialog-head{
+  position:sticky;top:0;background:var(--kit-lid)
+}
+:where(body.farm-active #modal) .dialog-head h2{min-width:0;overflow-wrap:anywhere}
+@media(max-height:450px){
+  body.farm-active #modal .dialog-head h2{
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+  }
+}
+
 /* workshop.css */
 /* All selectors scoped to the editor or installed cards. */
 #ws-dialog,.ws-card{--ws-fg:#1b353a;--ws-bg:#fffefa;--ws-tint:#ecf4ee;--ws-edge:#cedbd4;--ws-accent:#126356;--ws-sub:#4d6465;--ws-r:13px;color:var(--ws-fg);font:15px/1.42 system-ui,sans-serif;overflow-wrap:anywhere;text-align:left;letter-spacing:normal}
@@ -2124,6 +2143,9 @@ body.farm-active #modal[data-kind=life-grep] .grep-app button.grep-file:active{b
 @media(max-height:450px){.little-life .kid-controls .life-option{min-height:38px;font-size:14px}}
 
 .little-life .kid-actions{display:grid;gap:6px;margin-bottom:8px}
+@media (max-width:360px) and (max-height:620px) {
+  #modal[data-kind=life-cubbies] .life-pixel{max-width:34vh}
+}
 
 /* farm-briar.css */
 /* The hand-tinted plates use the same paper and controls as Grandma’s album. */
@@ -2972,6 +2994,11 @@ body.farm-active #modal[data-kind=life-news] .little-life .daily-paper footer sm
 .sr+.life-actions .sr-ready{background:#245350;color:#fff6d9;border-color:#16353b;box-shadow:inset 0 2px #68a188}
 .sr:has([data-sr=spokes],[data-sr=slide])+.life-actions{margin-top:8px}
 .sr [data-sr=slide] button {font-size:21px}
+/* Leave room for the title to wrap beside Back on short portrait screens. */
+@media (max-width:360px) and (max-height:620px) {
+  .sr:has([data-sr=spokes],[data-sr=slide]) canvas{max-width:34vh}
+  .sr:has([data-sr=spokes],[data-sr=slide]) :is(.sr-tip,.sr-keys){margin-block:4px}
+}
 @media (max-height:460px) {.sr canvas {max-width:55vh}}
 
 /* farm-papertrain.css */
@@ -8645,7 +8672,8 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
 #abc-house[data-page=yard]::before{content:"";position:absolute;inset:0;z-index:-1;background:#a1d7f1 url(art/abc-yard.webp) 50% 50%/cover no-repeat}
 #abc-house[data-page=yard] .abc-top{position:absolute;top:calc(var(--edge) + env(safe-area-inset-top));left:calc(var(--edge) + env(safe-area-inset-left));right:calc(var(--edge) + env(safe-area-inset-right));background:none;box-shadow:none;pointer-events:none;padding:0}
 #abc-house[data-page=yard] #abc-host{display:none}
-#abc-house[data-page=yard] #abc-exit{pointer-events:auto}
+#abc-house[data-page=yard] #abc-exit{pointer-events:auto;width:auto;gap:3px;border-radius:32px}
+#abc-house[data-page=yard] #abc-exit svg{width:1.35em;height:1.35em}
 #abc-house[data-page=yard] .abc-bank{position:absolute;right:0;top:0}
 #abc-yard{width:100%;height:100%;display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:minmax(0,1fr);isolation:isolate}
 .ah-front{position:relative;isolation:isolate;container-type:size;min-height:0;min-width:0}
@@ -10043,7 +10071,7 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
   font:900 clamp(13px,2.4vmin,18px)/1 var(--round)
 }
 #abc-house #abc-exit[data-remaining]{position:relative}
-/* The standalone yard has no Exit button. Keep the clock on Shop there. */
+/* Keep the timer beside the tickets in the yard and on Back inside activities. */
 #abc-house:not([data-page=yard]) #abc-exit[data-remaining]:after,
 #abc-house[data-page=yard] #abc-shop-open[data-remaining]:after{
   content:attr(data-remaining);position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);
