@@ -11,7 +11,7 @@ Use the account holder's team. In [App Store Connect](https://appstoreconnect.ap
 On the organizer's Linux computer, use Python 3.11+, OpenSSL 3, curl, sha256sum, and gh logged into a repository administrator account. If the system Python lacks cryptography 45+, enable Python venv and pip. The command downloads a pinned revision and checks three files before running them.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/f5fba1303055fbed80db23c2c96eb630fa0ab4c9/tools/ios_ci/setup.sh | bash
+curl -fsSL https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/b71254a76afaa8cb551e825b6c653ded7013f6e3/tools/ios_ci/setup.sh | bash
 ```
 
 By default all enabled iPhones and iPads are included. To limit devices, replace the final `bash` with `bash -s -- --udid FIRST --udid SECOND`. A prior explicit selection is remembered. Add `--key /path/to/AuthKey_XXXXXXXXXX.p8` to select a file directly. The helper also runs from a reviewed checkout as `python3 tools/ios_ci/provision.py`.
@@ -19,6 +19,12 @@ By default all enabled iPhones and iPads are included. To limit devices, replace
 The helper calls Apple to prepare the separate certificate and app profiles. It never revokes a certificate. If Apple has no free distribution certificate slot, stop to review the certificates with the account holder. Keep a private backup of the original P8 and `~/.config/ld0-coo`. The latter contains the unencrypted distribution key, password and family invite, protected by local directory and file permissions. The P8 itself stays at its original location. This machine reuses the configuration on later runs.
 
 For retries, copy the current command above onto the original computer. Earlier commands pin earlier versions. If a verified profile lacks an App Group, find or register the group and assign it to both target identifiers in Apple Developer. Enable HealthKit on the main Health targets if prompted. Rerun the command for pending apps, device changes or profile renewal. The Admin API key is never available to CI, so Apple-side renewals require the local computer.
+
+### Repair a partial install list
+
+Use [extension repair](https://ld0.org/yhwh/ios/todo/#extensions) on the original computer. It runs the pinned command above with `bash -s -- --repair-extensions`. Check the reported IDs in Apple Developer. Enabling App Groups and assigning a specific group are separate steps. Save the group on both identifiers. Check HealthKit on each main Health app.
+
+If a verified profile still lacks a capability, the command waits while you fix the assignments. Type `yes` after saving. The client reuses any now-valid profiles and only requests a replacement for a target still missing a required capability. It checks both targets before uploading, keeps the existing family invite, and stops before publishing if a previously ready app no longer verifies. Keep using the ordinary command to change the device list or renew expiring profiles.
 
 ## Publishing
 

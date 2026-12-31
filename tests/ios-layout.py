@@ -5,11 +5,13 @@ from urllib.parse import urlsplit, unquote
 import re, shutil
 root=Path('site')
 slugs=[s for s in re.findall(r'data-app="([^"]+)"',(root/'yhwh/ios/index.html').read_text()) if s!='yhwh-journal']
+paired={'yhwh-helth','yhwh-health','we-board'}
+pending=set()
 def intercept(route):
     u=urlsplit(route.request.url)
     if u.netloc!='ld0.org':return route.abort()
     if u.path.endswith('releases.json'):
-        return route.fulfill(json={'apps':{s:{'build':'22-r1','expires':'2099-08-18T12:00:00Z'} for s in slugs}})
+        return route.fulfill(json={'apps':{s:{'build':'22-r1','expires':'2099-08-18T12:00:00Z'} for s in slugs if s not in pending}})
     p=root/u.path.lstrip('/')
     if p.is_dir():p=p/'index.html'
     if p.is_file():return route.fulfill(path=str(p))
@@ -28,10 +30,25 @@ with sync_playwright() as p:
         assert page.locator('a.family-install[href="todo/"]').count()==13
         page.goto(base+'todo/')
         assert 'https://raw.githubusercontent.com/' in page.locator('#prompt').text_content()
+        assert page.locator('#repair').text_content()==page.locator('#prompt').text_content()+' -s -- --repair-extensions'
         assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth"),width
+        pending.update(paired)
         page.goto(base+'#family='+'abcdef12'*4)
         page.locator('a[href^="itms-services:"]').first.wait_for()
         assert page.url==base
+        assert page.locator('a[href^="itms-services:"]').count()==9
+        assert '9 of 12' in page.locator('#family-status').inner_text()
+        for slug in paired:
+            link=page.locator(f'a[data-app="{slug}"]')
+            assert link.inner_text()=='Signing help'
+            assert link.get_attribute('href')=='todo/#extensions'
+        for slug in ('tabulate', 'touchris-2'):
+            link=page.locator(f'a[data-app="{slug}"]')
+            assert unquote(link.get_attribute('href')).endswith('/'+slug+'/22-r1/manifest.plist')
+        pending.clear()
+        page.locator('#recheck').click()
+        page.locator('a[data-app="we-board"][href^="itms-services:"]').wait_for()
+        assert '12 of 12' in page.locator('#family-status').inner_text()
         for slug in slugs:
             link=page.locator(f'a[data-app="{slug}"]')
             assert unquote(link.get_attribute('href')).endswith('/'+slug+'/22-r1/manifest.plist')

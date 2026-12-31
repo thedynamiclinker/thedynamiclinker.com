@@ -19,12 +19,13 @@
     h1 { font-size: clamp(2.4rem, 7vw, 3.6rem); margin-block: .5em; }
     h2 { font-size: clamp(1.6rem, 5vw, 2.2rem); }
     section { border-block-start: 1px solid var(--root-rule); margin-top: 2rem; padding-top: 1rem; }
+    dd { margin: .3rem 0 1.2rem; }
     li { margin-bottom: .8rem; }
     ol { padding-left: 1.4rem; }
-    #copy { min-height: 44px; border: 1px solid currentColor; border-radius: .45rem; padding: .45rem 1rem; font: inherit; font-weight: 600; color: var(--root-accent); background: transparent; cursor: pointer; }
+    .copy { min-height: 44px; border: 1px solid currentColor; border-radius: .45rem; padding: .45rem 1rem; font: inherit; font-weight: 600; color: var(--root-accent); background: transparent; cursor: pointer; }
     pre, code { font: .93rem/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
     pre { border: 1px solid var(--root-rule); border-radius: .5rem; padding: 1rem; }
-    #copy-status { margin-left: .6rem; }
+    .copy-status { margin-left: .6rem; }
     summary { cursor: pointer; padding-block: 1rem; color: var(--root-accent); }
   </style>
 </head>
@@ -47,8 +48,28 @@
       <summary>My install button is missing</summary>
       <p>Reopen your original invite in Safari. If one app is still pending, the other available apps can install now. If iOS rejects a download, ask the organizer to confirm your device is in the latest profile.</p>
     </details>
+    <section id="extensions">
+      <h2>Three apps need two profiles each</h2>
+      <p>If the family list says <strong>9 of 12</strong> and the apps below are waiting, the organizer can repair signing. Leave the installed apps on the phone.</p>
+      <p>On the computer used for the first setup, run this command. It checks the saved Apple setup and lists any missing assignments.</p>
+      <pre id="repair">curl -fsSL https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/b71254a76afaa8cb551e825b6c653ded7013f6e3/tools/ios_ci/setup.sh | bash -s -- --repair-extensions</pre>
+      <button class="copy" data-text="repair" type="button" hidden>Copy repair command</button><span class="copy-status" role="status"></span>
+      <ol>
+        <li>If the check reports a missing group, find or register it in <a href="https://developer.apple.com/account/resources/identifiers/list/applicationGroup" rel="noreferrer">Apple Developer → App Groups</a>.</li>
+        <li>Open <a href="https://developer.apple.com/account/resources/identifiers/list/bundleId" rel="noreferrer">App IDs</a>. For each affected pair below, open each ID and choose <strong>App Groups → Configure</strong>. Select the matching group, choose <strong>Assign</strong> and save. Check HealthKit on the main app for both Health variants.</li>
+      </ol>
+      <dl>
+        <dt><strong>We Board</strong></dt>
+        <dd>Group <code>group.org.weboard.ime</code><br>App <code>org.weboard.ime</code><br>Keyboard <code>org.weboard.ime.keyboard</code></dd>
+        <dt><strong>YHWH Helth</strong></dt>
+        <dd>Group <code>group.org.ld0.yhwh.helth</code><br>App <code>org.ld0.yhwh.helth</code><br>Share <code>org.ld0.yhwh.helth.share</code></dd>
+        <dt><strong>YHWH Health · Original</strong></dt>
+        <dd>Group <code>group.org.ld0.yhwh-health</code><br>App <code>org.ld0.yhwh-health</code><br>Widget <code>org.ld0.yhwh-health.widget</code></dd>
+      </dl>
+      <p>After saving, type <code>yes</code> if the terminal asks. The command checks both profiles and queues signing for verified apps. Once the <a href="https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml" rel="noreferrer">signing job</a> finishes, tap <strong>Check again</strong> on the <a href="../">iOS page</a> in Safari. The original family link still works.</p>
+    </section>
     <section id="setup">
-      <h2>For the family organizer</h2>
+      <h2>First setup and renewals</h2>
       <p>One Linux setup covers the other 12 apps. It leaves YHWH Health’s key and downloads alone.</p>
       <p><strong>Already started?</strong> Run the command below on the same computer. It reuses your saved setup and checks existing profiles. Keep your original key.</p>
       <ol>
@@ -56,34 +77,31 @@
         <li>Open <a href="https://appstoreconnect.apple.com/access/integrations/api" rel="noreferrer">App Store Connect → Integrations</a>. If you see <strong>Request Access</strong>, review Apple’s terms and submit if you agree. Once approved, create an <strong>Admin</strong> team key named <strong>LD COO</strong>. Save the one-time download in Downloads. This key has account-wide privileges. Keep it on your computer.</li>
         <li>On Linux, run the command below with the GitHub CLI signed into a hub administrator account. Enter the <strong>Issuer ID</strong> in the terminal. The command finds the key file, prepares the signing profiles, and starts the Mac build.</li>
       </ol>
-      <pre id="prompt">curl -fsSL https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/f5fba1303055fbed80db23c2c96eb630fa0ab4c9/tools/ios_ci/setup.sh | bash</pre>
-      <button id="copy" type="button" hidden>Copy Linux command</button><span id="copy-status" role="status"></span>
+      <pre id="prompt">curl -fsSL https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/b71254a76afaa8cb551e825b6c653ded7013f6e3/tools/ios_ci/setup.sh | bash</pre>
+      <button class="copy" id="copy" data-text="prompt" type="button" hidden>Copy Linux command</button><span class="copy-status" id="copy-status" role="status"></span>
       <p>Keep the family invite printed in your terminal. Open it after the <a href="https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml" rel="noreferrer">signing run</a> publishes your apps. Anyone with the link can download the packages, which contain registered device IDs.</p>
-      <details>
-        <summary>App Groups and renewals</summary>
-        <p>Only change groups if the command says a verified profile lacks one. Find or register the named group in <a href="https://developer.apple.com/account/resources/identifiers/list/applicationGroup" rel="noreferrer">App Groups</a>. In <a href="https://developer.apple.com/account/resources/identifiers/list/bundleId" rel="noreferrer">App IDs</a>, assign it to the main app and its extension. This can affect We Board, YHWH Helth, and YHWH Health · Original.</p>
-        <p>Run the same command again after changing groups, registering a new device or renewing profiles. Keep the original key file and a secure backup of <code>~/.config/ld0-coo</code>. <a href="https://github.com/thedynamiclinker/thedynamiclinker.com/blob/master/tools/ios-family.md">Setup details</a></p>
-      </details>
+      <p>Keep a secure backup of the original key and <code>~/.config/ld0-coo</code>. <a href="https://github.com/thedynamiclinker/thedynamiclinker.com/blob/master/tools/ios-family.md">Setup details</a></p>
     </section>
   </main>
   <script>
-    const copy = document.getElementById("copy");
-    const prompt = document.getElementById("prompt");
-    const status = document.getElementById("copy-status");
-    copy.hidden = false;
-    copy.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(prompt.textContent);
-        status.textContent = "Copied.";
-      } catch {
-        const selection = window.getSelection();
-        const range = document.createRange();
-        range.selectNodeContents(prompt);
-        selection.removeAllRanges();
-        selection.addRange(range);
-        status.textContent = document.execCommand("copy") ? "Copied." : "Prompt selected. Choose Copy.";
-      }
-    });
+    for (const copy of document.querySelectorAll("button[data-text]")) {
+      const command = document.getElementById(copy.dataset.text);
+      const status = copy.nextElementSibling;
+      copy.hidden = false;
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(command.textContent);
+          status.textContent = "Copied.";
+        } catch {
+          const selection = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(command);
+          selection.removeAllRanges();
+          selection.addRange(range);
+          status.textContent = document.execCommand("copy") ? "Copied." : "Command selected. Choose Copy.";
+        }
+      });
+    }
   </script>
 </body>
 </html>

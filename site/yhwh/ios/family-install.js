@@ -5,6 +5,11 @@
   const summary = document.getElementById('family-status');
   const installs = [];
   const journal = 'yhwh-journal';
+  const paired = new Map([
+    ['we-board', ['We Board', 'keyboard']],
+    ['yhwh-health', ['YHWH Health · Original', 'widget']],
+    ['yhwh-helth', ['YHWH Helth', 'share extension']],
+  ]);
 
   for (const link of document.querySelectorAll('.family-install[data-app]')) {
     const slug = link.dataset.app;
@@ -28,9 +33,6 @@
         announce('This family invite is invalid. Open the original invite link.');
         return null;
       }
-      try {
-        if (!localStorage.getItem(storageKey)) localStorage.setItem(storageKey, token);
-      } catch { /* page only */ }
       return token;
     }
     if (!allowed) return null;
@@ -83,7 +85,6 @@
           disable('Open the original YHWH Health invite on ld0.org.');
           return;
         }
-        try { localStorage.setItem(key, invite); } catch { /* Use this page only. */ }
       } else if (allowed && invite === undefined) {
         try { invite = localStorage.getItem(key); } catch { /* Private browsing. */ }
       }
@@ -100,6 +101,7 @@
         if (current !== revision) return;
         expires = releaseExpiry(release);
         if (!Number.isFinite(expires) || !/^[1-9]\d*-r[1-9]\d*$/.test(release.build)) throw new Error();
+        try { localStorage.setItem(key, invite); } catch { /* Use this page only. */ }
         if (expires <= Date.now()) return disable('Signing expired. A renewed build is needed.');
         const manifest = `${base}${journal}/${release.build}/manifest.plist`;
         link.href = 'itms-services://?action=download-manifest&url=' + encodeURIComponent(manifest);
@@ -129,9 +131,12 @@
   if (!token || !installs.length) return;
   const base = `/yhwh/ios/family/${token}/`;
   let releases = {};
+  const retry = document.getElementById('recheck');
+  let checking = false;
 
   function render(unavailable = false) {
     let ready = 0;
+    const waiting = [];
     for (const { link, slug, status, label, fallback } of installs) {
       const release = releases[slug];
       const expiry = releaseExpiry(release);
@@ -147,16 +152,26 @@
         link.textContent = 'Install help';
         if (unavailable) message = 'Release status unavailable. See Install help.';
         else if (Number.isFinite(expiry)) message = 'Signing expired. Open Install help to renew.';
-        else message = 'Awaiting a signed build. See Install help.';
+        else if (!release && paired.has(slug)) {
+          const [name, extension] = paired.get(slug);
+          link.href = 'todo/#extensions';
+          link.textContent = 'Signing help';
+          waiting.push(name);
+          message = `Waiting for the organizer to sign the app and its ${extension}. No action needed on this phone.`;
+        } else message = 'Awaiting a signed build. See Install help.';
       }
       if (status) status.textContent = message;
     }
     announce(unavailable
       ? 'The family release list is unavailable. See Install help or try again later.'
-      : `${ready} of ${installs.length} family apps ready for registered devices.`);
+      : `${ready} of ${installs.length} family apps ready for registered devices.` +
+        (waiting.length ? ' Waiting for signing — ' + waiting.join(', ') + '.' : ''));
   }
 
   async function checkReleases() {
+    if (checking) return;
+    checking = true;
+    if (retry) retry.disabled = true;
     try {
       const response = await fetch(base + 'releases.json', { cache: 'no-store', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer' });
       if (!response.ok) throw new Error();
@@ -164,12 +179,17 @@
       if (!catalog?.apps || typeof catalog.apps !== 'object' || Array.isArray(catalog.apps)) {
         throw new Error();
       }
-      try { localStorage.setItem(storageKey, token); } catch { /* page only */ }
+      if (installs.some(({slug}) => releaseExpiry(catalog.apps[slug]) > Date.now())) {
+        try { localStorage.setItem(storageKey, token); } catch { /* page only */ }
+      }
       releases = catalog.apps;
       render();
     } catch {
       releases = {};
       render(true);
+    } finally {
+      checking = false;
+      if (retry) retry.disabled = false;
     }
   }
 
@@ -184,5 +204,9 @@
   window.addEventListener('pageshow', event => {
     if (event.persisted) checkReleases();
   });
+  if (retry) {
+    retry.hidden = false;
+    retry.addEventListener?.('click', checkReleases);
+  }
   checkReleases();
 })();

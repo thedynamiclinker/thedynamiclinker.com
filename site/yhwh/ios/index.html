@@ -34,10 +34,11 @@
     .family-install:is(:hover, :focus-visible) { text-decoration: underline; }
     details { margin-block: .85rem; }
     summary { color: var(--root-muted); cursor: pointer; text-decoration: underline; text-underline-offset: .18em; }
+    #recheck { margin: -.5rem 0 1rem; border: 0; padding: 0; min-height: 44px; font: inherit; text-decoration: underline; text-underline-offset: .2em; background: none; color: var(--root-accent); cursor: pointer; }
     .native small { color: var(--root-muted); }
     .dos-title { font-size: clamp(1.65rem, 5vw, 2.2rem); }
   </style>
-  <script defer src="/yhwh/ios/family-install.js?v=family-2"></script>
+  <script defer src="/yhwh/ios/family-install.js?v=family-3"></script>
 </head>
 <body>
   <header class="masthead">
@@ -54,7 +55,8 @@
       <h1>iOS apps</h1>
       <a class="todo" href="todo/">Install help</a>
     </div>
-    <p id="family-status" aria-live="polite">Open your private family link once in Safari on a registered iPhone or iPad. Then tap Install beside each app you want. YHWH Health has its own invite.</p>
+    <p id="family-status" aria-live="polite">Open your private family link once in Safari on a registered iPhone or iPad. Then tap Install beside each app you want. The Health journal has its own invite.</p>
+    <button id="recheck" hidden>Check again</button>
     <article aria-labelledby="yhwh-mobile-title">
       <a class="app" href="https://github.com/new-human-shell/yhwh-mobile">
         <img src="/yhwh/icons/ios-yhwh-mobile.png?v=ec82d6a2272e" width="64" height="64" alt="">
@@ -200,13 +202,13 @@
         <span class="action">Open <span aria-hidden="true">→</span></span>
       </a>
       <p>Record and edit music, splice takes, layer tracks and follow the score. Explore ten guided lessons. <a class="project" href="/yhwh/ios/tabulate/#moonlight">Start the Moonlight Sonata tour</a>.</p>
-      <p class="install">Open in Safari and choose <strong>Share → Add to Home Screen</strong>. You can record and edit without signing in.</p>
+      <p class="install">For the web version, choose <strong>Share → Add to Home Screen</strong> in Safari.</p>
       <div class="native">
         <a class="family-install" data-app="tabulate" aria-describedby="tabulate-status" href="todo/">Install Tabulate</a>
         <small id="tabulate-status" data-install-status="tabulate">Open your family invite to install.</small>
       </div>
       <details><summary>Developer downloads</summary>
-      <p><a class="project" href="/yhwh/ios/Tabulate-unsigned.ipa" download>Tabulate 1.8.3 for iPhone and iPad (.ipa)</a> · Requires personal signing.</p>
+      <p><a class="project" href="/yhwh/ios/Tabulate-unsigned.ipa" download>Tabulate 1.8.4 for iPhone and iPad (.ipa)</a> · Requires personal signing.</p>
       </details>
     </article>
     <article aria-labelledby="touchris-title">
@@ -219,7 +221,7 @@
         <a class="family-install" data-app="touchris-2" aria-describedby="touchris-2-status" href="todo/">Install TouchRis 2</a>
         <small id="touchris-2-status" data-install-status="touchris-2">Open your family invite to install.</small>
       </div>
-      <p class="install">To keep the game on your iPhone or iPad, open it in Safari and choose <strong>Share → Add to Home Screen</strong>.</p>
+      <p class="install">For the web version, open the game in Safari and choose <strong>Share → Add to Home Screen</strong>.</p>
       <details><summary>Developer downloads</summary>
       <p><a class="project" href="/yhwh/ios/TouchRis2-unsigned.ipa" download>Native iPhone and iPad build (.ipa)</a> · Requires personal signing.</p>
       <p><a class="project" href="/yhwh/ios/TouchRis2-Xcode.zip" download>Download the Xcode project</a></p>
