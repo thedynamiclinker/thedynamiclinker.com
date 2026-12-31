@@ -70,7 +70,7 @@ export class Trust {
     return [...(await this.db.list({prefix})).values()].sort((a,b)=>b.at-a.at);
   }
   async actor(member){
-    const role=this.family.owner===member?'jason':roles.find(k=>this.book.seats[k]?.devices.includes(member));
+    const role=this.family.isOwner(this.book,member)?'jason':roles.find(k=>this.book.seats[k]?.devices.includes(member));
     const id=role==='jason'?'jason':role?this.book.seats[role].account||'legacy-'+role:await this.db.get('trust:device:'+member);
     if(!id)return null;
     const profile=await this.db.get('trust:profile:'+id)||null;

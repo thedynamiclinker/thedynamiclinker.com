@@ -1,30 +1,56 @@
 # Ancestral sign-in
 
-The organizer device starts the invitation tree. Any admitted player can assign
-an email, a mobile number in international format, or both to a character.
-The organizer or the assigning player can edit or revoke the assignment.
-New players receive character access only.
+Open **Phone → Invite**, find or create a character, and save their email,
+phone number, or both. Saving a contact doesn't send a download link.
+On any new device, enter either saved address, open its verification link,
+tap **Confirm sign-in** and return to the device that requested access.
+US mobile numbers accept ten digits. Include a country code outside the US.
 
-For automatic delivery, set the following on the hub Worker. Use Worker secrets
-for the API credentials. Keep them out of the repository and app builds.
+Jason's original pinned installation stays linked. The hub reserves two
+organizer addresses by digest. Each address requires proof before another
+installation can act as Jason. A name, a role, an address, a device ID or
+a backup alone cannot grant access. To change a reserved destination, set
+`ANCESTRAL_OWNER_EMAIL` or `ANCESTRAL_OWNER_PHONE` on the Worker. Review
+and disconnect older organizer devices when rotating those contacts.
+Keep personal addresses and credentials out of source and app builds.
+
+## Delivery
+
+Configure the following Worker secrets for automatic delivery.
 
 | Channel | Settings |
 | --- | --- |
 | Email | `RESEND_API_KEY` and `ANCESTRAL_EMAIL_FROM` on a verified sending domain |
 | SMS | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and a messaging-enabled `ANCESTRAL_SMS_FROM` |
 
-Without a configured sender, or when the provider rejects a send, the assigning
-player delivers the verification message from **Invite → Sign-in requests**.
-This mode trusts that player to send the addressed draft unchanged and leave
-confirmation to the recipient. Configure both senders for hands-off delivery.
+`GET /ancestral/verify/delivery.json` reports whether each sender is configured.
+It never sends a message and cannot verify provider acceptance or final delivery.
 
-A request expires after 15 minutes. Opening the verification page clears its
-fragment and never signs anyone in. Tapping **Confirm sign-in** authorizes only
-the installation that made the request. The installation retains its private
-credential outside the game save. The service stores a digest of this credential
-and checks the assignment on reconnect. Sign-out disconnects that installation.
-Removing a contact disconnects devices verified through that contact, and removing
-access disconnects all devices for that character.
+If a sender is absent or rejects a send, the assigning player can send the
+addressed verification message from **Invite → Sign-in requests**. For Jason,
+only an existing organizer device can do this. This mode trusts the sender to
+deliver the draft unchanged and leave confirmation to the recipient. If the
+organizer loses every trusted device, a working sender is required for recovery.
+
+## Access and revocation
+
+A verification link expires after 15 minutes. Opening the page clears the
+fragment. Only tapping **Confirm sign-in** authorizes the installation that
+requested the link. Each device keeps a private credential outside game saves.
+The Worker stores its digest and checks the assignment on reconnect. No
+scheduled renewal is required. Signing out removes the current installation.
+The organizer can disconnect other verified organizer devices individually.
+The original deployment pin can only be changed in the Worker configuration.
+
+Any admitted player can invite another character. New players receive play
+access. The assigning player and organizer can edit or revoke an assignment.
+Removing a contact disconnects sessions verified through that contact.
+Revoking a character disconnects all its installations.
+
+The version 2 request returns 404 for an unlisted address and 410 on a stale
+status check. This deliberately discloses whether a contact is invited.
+The Worker limits attempts by source and address and does not return player
+information on a pending request. Earlier clients retain their waiting response.
 
 Run `node --test tests/identity.mjs tests/ancestral-invitations.mjs` with Node 24.
-The tests simulate both providers and never send real messages.
+The tests simulate the providers and never send real messages.

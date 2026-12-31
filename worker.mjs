@@ -1,4 +1,5 @@
 import {explore} from './ancestral/explorer.mjs';
+import {sender} from './ancestral/identity.mjs';
 import {invitation, appLinks} from './ancestral/invitations.mjs';
 import {weather as cityWeather} from './ancestral/weather.mjs';
 import {airReturn} from './ancestral/air.mjs';
@@ -17,6 +18,8 @@ function porchConfig(env) {
     TWILIO_AUTH_TOKEN: env.TWILIO_AUTH_TOKEN,
     ANCESTRAL_SMS_FROM: env.ANCESTRAL_SMS_FROM,
     ANCESTRAL_OWNER_SHA256: env.ANCESTRAL_OWNER_SHA256 || organizerFingerprint,
+    ANCESTRAL_OWNER_EMAIL: env.ANCESTRAL_OWNER_EMAIL,
+    ANCESTRAL_OWNER_PHONE: env.ANCESTRAL_OWNER_PHONE,
     ANCESTRAL_TOP_SUBSCRIPTIONS: env.ANCESTRAL_TOP_SUBSCRIPTIONS,
   };
 }
@@ -86,6 +89,14 @@ export default {
     if (url.hostname === "ancestral.run") return explore(request,env.ASSETS);
     if (url.hostname === home) {
       // The Android catalog owns /yhwh/android/mobile/* on a separate Worker.
+      // Configuration check only. No contact lookup, test messages, provider
+      // credentials or device information are involved in this endpoint.
+      if (url.pathname === "/ancestral/verify/delivery.json") {
+        const headers = {"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex"};
+        if (request.method !== "GET") return new Response(null, {status:405, headers:{...headers,Allow:"GET"}});
+        const delivery = channel => sender(env,channel) ? "automatic" : "assisted";
+        return Response.json({email:delivery("email"),sms:delivery("sms")}, {headers});
+      }
       const invite = invitation(request, url);
       if (invite) return invite;
       // Keep the installed game, invitation fragments and saved browser world on one origin.

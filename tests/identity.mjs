@@ -36,7 +36,7 @@ function fixture(t,config={}){
     }
     return instances.get(name);
   }
-  const env={...config,ANCESTRAL_OWNER_SHA256:pin,ANCESTRAL_PORCH:{getByName}};
+  const env={ANCESTRAL_OWNER_SHA256:pin,...config,ANCESTRAL_PORCH:{getByName}};
   async function call(key,op,fields={},expected=200,source='192.0.2.20'){
     const res=await worker.fetch(new Request('https://thedynamiclinker.com/yhwh/ios/ancestral/api/together',{
       method:'POST',headers:{'Content-Type':'application/json','CF-Connecting-IP':source},
@@ -255,4 +255,166 @@ test('Phone inbox reuses pre-upgrade letters, isolates peers, and honors the cha
   await call(host,'identity-assign',{role:'ramya',email:'replacement@example.org'});
   await login(third,'replacement@example.org');
   assert.deepEqual((await call(third,'sync',{...inbox,tick:1})).inbox,[]);
+});
+
+const organizer={ANCESTRAL_OWNER_EMAIL:'test.owner@gmail.com',ANCESTRAL_OWNER_PHONE:'+12025550199'};
+const automatic={RESEND_API_KEY:'fixture',ANCESTRAL_EMAIL_FROM:'test@example.org',
+  TWILIO_ACCOUNT_SID:'fixture',TWILIO_AUTH_TOKEN:'fixture',ANCESTRAL_SMS_FROM:'+12025550123'};
+const request=(contact,platform='browser')=>({contact,platform,version:2});
+const status={version:2};
+
+test('Reserved organizer aliases require actual delivery. The saved session can manage the same world and revoke another installation',async t=>{
+  const {call,restart,inbox}=fixture(t,{...organizer,...automatic});
+  const delivered=[];
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    const sms=url.includes('api.twilio.com'),body=sms?options.body:JSON.parse(options.body);
+    const line=sms?body.get('Body'):body.text;
+    delivered.push({to:sms?body.get('To'):body.to[0],proof:proof(line.split(' ').at(-1))});
+    return Response.json({ok:true});
+  });
+  const original=await call(host,'family-me');
+  for(const field of [{phone:'(202) 555-0199'},{email:'testowner+new@googlemail.com'}])
+    await call(host,'identity-assign',{role:'mei',...field},409);
+  await call(guest,'identity-request',request('202-555-0198'),404);
+  assert.equal(delivered.length,0);
+  for(const [key,addr,platform,channel,index] of [
+    [guest,'Test.Owner+folder@gmail.com','android','email',0],
+    [other,'202 555 0199','ios','sms',1]
+  ]){
+    const pending={waiting:true,relay:false,delivery:channel};
+    assert.deepEqual(await call(key,'identity-request',{...request(addr,platform),to:email}),pending);
+    assert.deepEqual(await call(key,'identity-check',status),pending);
+    assert.deepEqual(await inbox(),[]);
+    await call(key,'family-me',{},403);
+    await call(key,'identity-list',{},403);
+    const delivery=delivered[index];
+    assert.equal(delivery.to,index?organizer.ANCESTRAL_OWNER_PHONE:organizer.ANCESTRAL_OWNER_EMAIL);
+    assert.equal((await call(delivery.proof,'identity-confirm',{role:'mei',device:third})).confirmed,true);
+    await call(delivery.proof,'identity-confirm',{},410);
+    await call(delivery.proof,'family-me',{},403);
+    assert.deepEqual(await call(key,'identity-check',status),{done:true,role:'jason',group:'home'});
+  }
+  t.mock.timers.tick(100*365*24*60*minute);
+  restart();
+  for(const key of [guest,other]){
+    const current=await call(key,'family-me');
+    assert.equal(current.as,'jason');
+    assert.equal(current.accountId,'jason');
+    assert.equal(current.owner,true);
+    assert.equal(current.playOnly,undefined);
+    assert.equal(current.id,original.id);
+    assert.equal((await call(key,'trust-me')).owner,true);
+    await call(key,'identity-revoke',{role:'jason'},403);
+    await call(key,'identity-assign',{role:'jason',email},403);
+  }
+  const {devices}=await call(other,'identity-list');
+  assert.equal(devices.length,3);
+  assert.equal(devices.find(row=>row.current).platform,'ios');
+  assert.equal(devices.find(row=>row.current).method,'phone');
+  const target=devices.find(row=>row.platform==='android');
+  assert.ok(target.id&&target.at&&target.method==='email');
+  await call(other,'identity-disconnect',{device:'organizer'},409);
+  await call(other,'identity-disconnect',{device:devices.find(row=>row.current).id},409);
+  await call(guest,'identity-assign',{role:'mei',email});
+  await call(third,'identity-request',request(email));
+  await call(delivered.at(-1).proof,'identity-confirm');
+  assert.equal((await call(third,'identity-list')).devices,undefined);
+  await call(third,'identity-disconnect',{device:target.id},403);
+  const sync={id:original.id,tick:1,session:'7'.repeat(24),other:'mei'};
+  await call(guest,'sync',sync);
+  await call(other,'identity-disconnect',{device:target.id});
+  await call(guest,'sync',{...sync,tick:2},403);
+  await call(other,'sync',{...sync,session:'1'.repeat(24)});
+  restart();
+  await call(guest,'family-me',{},403);
+  await call(guest,'identity-check',status,410);
+  await call(guest,'identity-list',{},403);
+  assert.equal((await call(third,'family-me')).as,'mei');
+  await call(other,'identity-revoke',{role:'mei'});
+  await call(third,'family-me',{},403);
+  await call(other,'identity-logout');
+  await call(other,'family-me',{},403);
+  assert.equal((await call(host,'identity-list')).devices.length,1);
+});
+
+test('Unlisted v2 requests fail immediately. Only an organizer can relay a root verification, and stale links are refused',async t=>{
+  const {call,restart,login,inbox}=fixture(t,organizer);
+  await call(host,'identity-assign',fields);
+  await login(guest,email);
+  const bad='uninvited@example.net';
+  const error=await call(other,'identity-request',request(bad),404);
+  assert.match(error.error,/email address/);
+  assert.ok(!error.error.includes(bad));
+  await call(other,'identity-check',status,410);
+  const pending={waiting:true,relay:true,delivery:'sponsor'};
+  assert.deepEqual(await call(other,'identity-request',request(organizer.ANCESTRAL_OWNER_EMAIL)),pending);
+  assert.deepEqual(await call(other,'identity-check',status),pending);
+  assert.deepEqual(await inbox(guest),[]);
+  const [draft]=await inbox();
+  assert.equal(draft.contact,organizer.ANCESTRAL_OWNER_EMAIL);
+  await call(other,'identity-request',request(organizer.ANCESTRAL_OWNER_PHONE));
+  await call(proof(draft.url),'identity-confirm',{},410);
+  const [current]=await inbox();
+  assert.equal(current.contact,organizer.ANCESTRAL_OWNER_PHONE);
+  t.mock.timers.tick(15*minute);
+  restart();
+  await call(other,'identity-check',status,410);
+  await call(proof(current.url),'identity-confirm',{},410);
+  await call(other,'identity-request',request(organizer.ANCESTRAL_OWNER_EMAIL));
+  const fresh=proof((await inbox())[0].url);
+  await call(fresh,'identity-confirm');
+  assert.equal((await call(other,'family-me')).owner,true);
+  await call(other,'identity-logout');
+  await call(other,'family-me',{},403);
+  await call(host,'identity-logout',{},409);
+});
+
+test('A failed automatic message changes the waiting screen to relay and expires without granting access',async t=>{
+  const {call,drain,inbox}=fixture(t,{...organizer,...automatic});
+  t.mock.method(globalThis,'fetch',async()=>new Response('provider outage',{status:503}));
+  assert.equal((await call(guest,'identity-request',request(organizer.ANCESTRAL_OWNER_EMAIL))).delivery,'email');
+  await drain();
+  assert.deepEqual(await call(guest,'identity-check',status),{waiting:true,relay:true,delivery:'sponsor'});
+  assert.equal((await inbox())[0].contact,organizer.ANCESTRAL_OWNER_EMAIL);
+  await call(guest,'identity-logout');
+  assert.deepEqual(await inbox(),[]);
+  await call(guest,'identity-check',status,410);
+  for(let i=0;i<5;i++)await call(guest,'identity-request',request(organizer.ANCESTRAL_OWNER_EMAIL));
+  await call(guest,'identity-request',request('testowner+alt@gmail.com'),429);
+  await call(guest,'family-me',{},403);
+});
+
+test('Delivery check reports only configured channels and sends nothing',async t=>{
+  t.mock.method(globalThis,'fetch',()=>assert.fail('Unexpected provider request'));
+  const url='https://thedynamiclinker.com/ancestral/verify/delivery.json';
+  for(const [config,email,sms] of [[{},'assisted','assisted'],[automatic,'automatic','automatic'],
+    [{...automatic,ANCESTRAL_EMAIL_FROM:''},'assisted','automatic'],
+    [{...automatic,TWILIO_AUTH_TOKEN:''},'automatic','assisted']]){
+    const res=await worker.fetch(new Request(url),{...organizer,...config});
+    assert.equal(res.status,200);
+    assert.equal(res.headers.get('cache-control'),'no-store');
+    assert.deepEqual(await res.json(),{email,sms});
+  }
+  assert.equal((await worker.fetch(new Request(url,{method:'POST'}),{})).status,405);
+});
+
+test('A verified organizer can bootstrap without a preexisting pin. An unavailable channel never grants a seat',async t=>{
+  const {call,restart,drain}=fixture(t,{...organizer,...automatic,ANCESTRAL_SMS_FROM:'',ANCESTRAL_OWNER_SHA256:'disabled'});
+  let link;
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    const body=JSON.parse(options.body);
+    assert.deepEqual(body.to,[organizer.ANCESTRAL_OWNER_EMAIL]);
+    link=proof(body.text.split(' ').at(-1));
+    return Response.json({});
+  });
+  await call(host,'family-me',{},403);
+  await call(host,'identity-request',request(organizer.ANCESTRAL_OWNER_PHONE),503);
+  await call(host,'identity-request',request(organizer.ANCESTRAL_OWNER_EMAIL));
+  await drain();
+  await call(host,'identity-list',{},403);
+  await call(link,'identity-confirm');
+  restart();
+  assert.equal((await call(host,'family-me')).owner,true);
+  assert.equal((await call(host,'identity-list')).devices.length,1);
+  await call(host,'identity-assign',{role:'mei',email});
 });

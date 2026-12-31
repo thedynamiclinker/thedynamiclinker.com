@@ -15,7 +15,36 @@ const url=proof=>'https://ld0.org/ancestral/verify/#'+proof;
 const lifetime=15*60000;
 export const onDevice=(player,member)=>!!player&&typeof member==='string'&&(player.device===member||Object.hasOwn(player.devices||{},member));
 
-function sender(env,channel){
+// These digests match the two reserved organizer addresses. Knowing either
+// address (or its digest) is never proof of control. Neither the addresses
+// nor a password need to be bundled in a client. Worker settings can replace
+// either destination independently. A configured override fails closed.
+const organizerDigest={
+  email:'8079606beade1acb6944a9e8d1cacbb265342ff689ae60ec37d45f3de283487e',
+  sms:'b5fc428475d17e72f70b6d1c46ac606fd012d270dc6cd3c9249a419cd5f5d902'
+};
+function contactAddress(value){
+  if(typeof value!=='string')return;
+  if(!value.includes('@')){
+    value=value.replace(/[ \t().-]/g,'');
+    if(/^\d{10}$/.test(value))value='+1'+value;
+    else if(/^1\d{10}$/.test(value))value='+'+value;
+  }
+  return address(value);
+}
+async function reserved(family,dest){
+  const {channel,canonical}=dest;
+  const override=channel==='sms'?family.env.ANCESTRAL_OWNER_PHONE:family.env.ANCESTRAL_OWNER_EMAIL;
+  if(override!==undefined){
+    const target=contactAddress(override);
+    return target?.channel===channel&&target.canonical===canonical?target.contact:null;
+  }
+  // The default Gmail address has no aliases. Send ONLY to the registered
+  // destination, including when entered with dots, case or a plus suffix.
+  return await family.digest('ancestral:organizer:'+canonical)===organizerDigest[channel]?canonical:null;
+}
+
+export function sender(env,channel){
   if(channel==='email')return !!(env.RESEND_API_KEY&&env.ANCESTRAL_EMAIL_FROM);
   return !!(env.TWILIO_ACCOUNT_SID&&env.TWILIO_AUTH_TOKEN&&env.ANCESTRAL_SMS_FROM);
 }
@@ -38,11 +67,26 @@ async function deliver(env,channel,to,proof){
 
 export async function identity(family,book,data,member){
   const {op}=data,now=Date.now(),db=family.db;
-  const owner=member===family.owner,as=family.player(book,member);
-  if(op==='identity-check')return reply(as&&onDevice(book.players?.[as],member)?
-    {done:true,group:'home',role:as}:{waiting:true});
-  const migrating=!book.migratedContacts;
+  const owner=family.isOwner(book,member),as=family.player(book,member);
+  const migrating=!book.migratedContacts,v2=data.version===2;
   const records=book.identities??={},players=book.players??={};
+  // Never create an assignable Jason record. Organizer devices do not count
+  // as guest seats, and cannot be edited or delegated by a sponsor.
+  const root=book.organizer??={requests:[],devices:{}};
+  const all=()=>[root,...Object.values(records)];
+  const waiting=(relay,channel)=>({waiting:true,relay,...(v2?{delivery:relay?'sponsor':channel}:{})});
+  if(op==='identity-check'){
+    if(owner||as&&onDevice(players[as],member))return reply({done:true,group:'home',role:as});
+    if(!v2)return reply({waiting:true});
+    for(const row of all()){
+      const q=row.requests.find(q=>q.device===member&&q.until>now);
+      if(!q)continue;
+      if(q.relay&&row===root&&!family.ownerDevices(book).length)
+        return error('Delivery failed. Try the other sign-in method.',503);
+      return reply(waiting(!!q.relay,q.field==='phone'?'sms':'email'));
+    }
+    return expired();
+  }
   const save=async value=>{await db.put('family',book);return reply(value);};
   // Upgrade only previously assigned contacts. An installed player can
   // keep playing, but an old share link is never a recovery address.
@@ -52,7 +96,7 @@ export async function identity(family,book,data,member){
       const seat=book.seats[role],p=players[role],profile=p?.profile;
       records[role]={role,name:profile?.name||nameOf(role),profile,issuer:'jason',from:'Jason',at:0,
         account:p?.account||seat?.account||(role==='luna'&&book.tablet?.account)||random(),
-        email:address(seat?.email)?.contact,phone:address(seat?.phone)?.contact,requests:[]};
+        email:contactAddress(seat?.email)?.contact,phone:contactAddress(seat?.phone)?.contact,requests:[]};
     }
     for(const offer of Object.values(book.offers||{})){
       const row=records[offer.role],sponsor=family.player(book,offer.issuer);
@@ -69,52 +113,69 @@ export async function identity(family,book,data,member){
   const canEdit=row=>owner||!!issuer&&row.issuer===issuer;
   // No arbitrary login contact, sponsor or player id ever comes from a
   // confirmation. Pending approvals expire even across restarts.
-  for(const row of entries())row.requests=row.requests.filter(q=>q.until>now);
+  for(const row of all())row.requests=row.requests.filter(q=>q.until>now);
   if(op==='identity-request'){
-    const dest=address(data.contact);
+    const dest=contactAddress(data.contact);
     if(!dest)return error('Enter an email address or a mobile number with country code.');
     if(issuer)return error('Sign out on this device first.',409);
     const channel=dest.channel,field=channel==='sms'?'phone':'email';
     const relay=!sender(family.env,channel);
-    const waiting={waiting:true,relay};
+    const result=waiting(relay,channel);
+    const organizer=await reserved(family,dest);
     const matches=entries().filter(r=>r[field]?.toLowerCase()===dest.contact.toLowerCase());
-    const row=matches.length===1?matches[0]:null;
+    const row=organizer?root:matches.length===1?matches[0]:null;
     // Limit both sources and addresses, including misses. Bound this list
     // independently of the number of characters. Never persist an unknown address.
-    const contact=await family.digest('contact:'+dest.contact.toLowerCase());
+    const contact=await family.digest('contact:'+dest.canonical);
     const attempts=(await db.get('login:recent')||[]).filter(a=>now-a.at<lifetime);
     if(attempts.filter(a=>a.source===data.source&&now-a.at<60000).length>=12)
       return error('Please wait a minute before trying again.',429);
     const repeats=attempts.filter(a=>a.contact===contact);
     await db.put('login:recent',[...attempts.slice(-255),{contact,at:now,source:data.source}]);
-    if(repeats.length>=6)return reply(waiting);
-    for(const r of entries())r.requests=r.requests.filter(q=>q.device!==member);
-    if(!row)return save(waiting);
+    if(!row&&v2)return error('This '+(field==='email'?'email address':'phone number')+' hasn’t been invited. Ask the person who invited you to add it.',404);
+    if(repeats.length>=6)return v2?error('Too many links requested. Wait 15 minutes and try again.',429):reply(result);
+    if(organizer&&relay&&!family.ownerDevices(book).length)
+      return error('This sign-in method needs a sender. Try the other one.',503);
+    for(const r of all())r.requests=r.requests.filter(q=>q.device!==member);
+    if(!row)return save(result);
     const proof=random()+random(),hash=await family.digest(proof);
     const q={device:member,field,until:now+lifetime,hash};
+    if(organizer){
+      q.contact=organizer;
+      if(['android','ios','browser'].includes(data.platform))q.platform=data.platform;
+    }
     if(relay)q.relay=proof;
     row.requests=[...row.requests.slice(-5),q];
-    const result=await save(waiting);
+    await db.put('family',book);
     if(!relay){
       // Dispatch outside the lock. A temporary provider outage can be
       // recovered by the original inviter using the same addressed draft.
-      family.ctx.waitUntil(deliver(family.env,channel,row[field],proof).catch(()=>
+      family.ctx.waitUntil(deliver(family.env,channel,organizer||row[field],proof).catch(()=>
         family.ctx.blockConcurrencyWhile(async()=>{
           const latest=await db.get('family');
-          const pending=latest?.identities?.[row.role]?.requests.find(p=>p.hash===hash);
+          const entry=organizer?latest?.organizer:latest?.identities?.[row.role];
+          const pending=entry?.requests.find(p=>p.hash===hash);
           if(pending&&pending.until>Date.now()){
             pending.relay=proof;
             await db.put('family',latest);
           }
         })));
     }
-    return result;
+    return reply(result);
   }
   if(op==='identity-confirm'){
-    const row=entries().find(r=>r.requests.some(q=>q.hash===member));
+    const row=all().find(r=>r.requests.some(q=>q.hash===member));
     if(!row)return expired();
-    const {device,field}=row.requests.find(q=>q.hash===member);
+    const {device,field,contact,platform}=row.requests.find(q=>q.hash===member);
     if(family.player(book,device)||await db.get('trust:device:'+device))return expired();
+    if(row===root){
+      const dest=contactAddress(contact);
+      if(!dest||await reserved(family,dest)!==contact)return expired();
+      if(Object.keys(root.devices).length>=32)return error('Sign out on an old device before adding another.',409);
+      root.devices[device]={id:random(),method:field,platform,at:now};
+      root.requests=root.requests.filter(q=>q.device!==device);
+      return save({confirmed:true});
+    }
     const role=row.role;
     let p=players[role];
     if(!p){
@@ -130,9 +191,22 @@ export async function identity(family,book,data,member){
     row.requests=row.requests.filter(q=>q.device!==device);
     return save({confirmed:true});
   }
+  if(op==='identity-disconnect'||op==='identity-logout'&&owner){
+    if(!owner)return forbidden();
+    const device=op==='identity-logout'?member:
+      Object.keys(root.devices).find(k=>root.devices[k].id===data.device);
+    if(!device||device===family.owner)return error('That device cannot be disconnected here.',409);
+    if(op==='identity-disconnect'&&device===member)return error('Use Sign out on this device.',409);
+    await family.foos.unregister(device);
+    delete root.devices[device];
+    // Previously exposed manual links must not restore a removed device.
+    root.requests=root.requests.filter(q=>!q.relay);
+    if(family.online.jason?.device===device)family.disconnect('jason');
+    return save({removed:true});
+  }
   if(op==='identity-logout'){
     await family.foos.unregister(member);
-    for(const row of entries())row.requests=row.requests.filter(q=>q.device!==member);
+    for(const row of all())row.requests=row.requests.filter(q=>q.device!==member);
     const p=players[as];
     if(onDevice(p,member)){
       if(p.device===member)delete p.device;
@@ -146,7 +220,7 @@ export async function identity(family,book,data,member){
   if(!issuer)return error('An invited player is required.',403);
   if(op==='identity-list'){
     if(migrating)await db.put('family',book);
-    return reply({assignments:entries().filter(canEdit).map(row=>{
+    const assignments=entries().filter(canEdit).map(row=>{
       const {role,name,phone,email,from}=row,p=players[role];
       // Automatic delivery never exposes approval URLs. For manual
       // delivery, only the assigning account can address the message.
@@ -154,7 +228,16 @@ export async function identity(family,book,data,member){
         contact:row[q.field],url:url(q.relay),at:q.until-lifetime
       })):[];
       return {role,name,from,phone,email,active:!!(p?.device||Object.keys(p?.devices||{}).length||book.seats[role]?.devices.length||role==='luna'&&book.tablet),requests};
-    })});
+    });
+    if(!owner)return reply({assignments});
+    const requests=root.requests.filter(q=>q.relay).map(q=>({
+      contact:q.contact,url:url(q.relay),at:q.until-lifetime
+    }));
+    if(requests.length)assignments.push({role:'jason',name:'Jason',active:true,requests});
+    const devices=family.ownerDevices(book).map(k=>({
+      ...(k===family.owner?{id:'organizer',method:'organizer',at:0}:root.devices[k]),current:k===member
+    }));
+    return reply({assignments,devices});
   }
   let role=data.role??'';
   if(typeof role!=='string'||role&&!fixed.includes(role)&&!/^p[0-9a-f]{12}$/.test(role))
@@ -177,7 +260,7 @@ export async function identity(family,book,data,member){
     return save({removed:true});
   }
   if(op!=='identity-assign')return error('Unknown sign-in action.');
-  const phone=data.phone?address(data.phone):null,email=data.email?address(data.email):null;
+  const phone=data.phone?contactAddress(data.phone):null,email=data.email?contactAddress(data.email):null;
   if((data.phone&&phone?.channel!=='sms')||(data.email&&email?.channel!=='email')||(!phone&&!email))
     return error('Use a valid email address or mobile number with country code.');
   let profile,ref;
@@ -203,9 +286,10 @@ export async function identity(family,book,data,member){
   }
   const contacts=[phone,email].filter(Boolean);
   for(const d of contacts){
+    if(await reserved(family,d))return conflict();
     for(const other of [...entries(),...Object.values(book.seats)]){
       if(other===row||other===book.seats[role])continue;
-      if([other.email,other.phone].some(v=>address(v)?.canonical===d.canonical))return conflict();
+      if([other.email,other.phone].some(v=>contactAddress(v)?.canonical===d.canonical))return conflict();
     }
   }
   const from=as?(players[as]?.profile?.name||nameOf(as)):(await db.get('trust:profile:'+issuer))?.name||'Inviter';

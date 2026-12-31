@@ -1,11 +1,11 @@
 // Fixed household, distinct from every user-created two-player porch.
-// The owner pins the SHA-256 fingerprint shown on their own install. Only
-// its random preimage grants authority. Neither a profile nor an inbox does.
+// A pinned installation is grandfathered in. New organizer installations
+// must verify one of the two reserved addresses through the sign-in service.
 import {syncYard} from './yard.mjs';
 import {arrive,leave} from './follow.mjs';
 import {mailCode} from './mail.mjs';
 import {Trust} from './trust.mjs';
-import {identity,onDevice} from './identity.mjs';
+import {identity,onDevice,sender} from './identity.mjs';
 const roles=['jason','mei','ramya'],guests=roles.slice(1);
 const players=[...roles,'luna'];
 const rand=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -19,27 +19,32 @@ export class Family {
     this.env=env;this.ctx=ctx;
     this.steps=steps;
     this.foos=steps.foos;
-    this.db=db;this.owner=env.ANCESTRAL_OWNER_SHA256;
+    this.db=db;this.owner=pin.test(env.ANCESTRAL_OWNER_SHA256)?env.ANCESTRAL_OWNER_SHA256:null;
     this.position=position;this.digest=digest;this.online={};
+  }
+  isOwner(book,device){
+    return typeof device==='string'&&(device===this.owner||Object.hasOwn(book?.organizer?.devices||{},device));
+  }
+  ownerDevices(book){
+    return [...new Set([this.owner,...Object.keys(book?.organizer?.devices||{})])].filter(Boolean);
   }
   // Internal lookup only. Never return phone numbers, invitations, device
   // fingerprints or the family world key to the mail service.
   async mail(member,to){
-    if(!this.owner||!pin.test(this.owner))return ok({});
     const book=await this.db.get('family'),seats=book?.seats||{};
-    const owner=this.owner===member;
+    const owner=this.isOwner(book,member);
     const as=owner?'jason':guests.find(k=>seats[k]?.devices.includes(member));
     if(!as){
       const identity=await this.db.get('trust:device:'+member);
       return ok(identity?{identity}:{});
     }
     const people=['jason',...guests.filter(k=>seats[k]?.devices.length)].filter(k=>k!==as);
-    const group=k=>this.digest('letters:'+k+':'+(k==='jason'?this.owner:seats[k].mailId||book.id));
+    const group=k=>this.digest('letters:'+k+':'+(k==='jason'?(this.owner||book.id):seats[k].mailId||book.id));
     const auth={as,owner,people,group:await group(as)};
     auth.recipients=Object.fromEntries(await Promise.all(people.map(async k=>[k,await group(k)])));
     if(people.includes(to)){
       auth.destination=auth.recipients[to];
-      const devices=to==='jason'?[this.owner]:seats[to].devices;
+      const devices=to==='jason'?this.ownerDevices(book):seats[to].devices;
       auth.targets=await Promise.all(devices.map(k=>mailCode(k,this.digest,auth.destination)));
     }
     return ok(auth);
@@ -48,7 +53,7 @@ export class Family {
     this.foos.observe(role,null);this.steps.drop(role);leave(this.online,role);
   }
   player(book,device){
-    if(device===this.owner)return 'jason';
+    if(this.isOwner(book,device))return 'jason';
     if(book.tablet?.owner===this.owner&&book.tablet.device===device)return 'luna';
     return guests.find(k=>book.seats[k]?.devices.includes(device))||
       Object.keys(book.players||{}).find(k=>onDevice(book.players[k],device));
@@ -64,7 +69,7 @@ export class Family {
   }
   gameDevices(book,role){
     const p=book.players?.[role],seat=book.seats[role];
-    const devices=[role==='jason'?this.owner:null,role==='luna'?book.tablet?.device:null,
+    const devices=[...(role==='jason'?this.ownerDevices(book):[]),role==='luna'?book.tablet?.device:null,
       ...(seat?.devices||[]),p?.device,...Object.keys(p?.devices||{})];
     return [...new Set(devices)].filter(d=>d&&this.player(book,d)===role).map(d=>this.gameCard(book,d,role));
   }
@@ -105,11 +110,12 @@ export class Family {
   }
   async handle(data,member){
     const now=Date.now(),{op,role,session}=data;
-    if(op==='family-ready')return ok({ready:!!this.owner&&pin.test(this.owner),fingerprint:member});
-    if(!this.owner||!pin.test(this.owner))return err('The first trusted phone still needs to be linked.',503);
     const book=await this.db.get('family')||{id:rand(),seats:{},pending:{},letters:[],seq:0,last:{}};
+    const ready=!!this.ownerDevices(book).length||sender(this.env,'email')||sender(this.env,'sms');
+    if(op==='family-ready')return ok({ready,fingerprint:member});
+    if(!ready)return err('Ancestral needs a configured sign-in sender. Contact the organizer.',503);
     const save=async result=>{await this.db.put('family',book);return result;};
-    const owner=this.owner===member;
+    const owner=this.isOwner(book,member);
     const tablet=book.tablet?.owner===this.owner?book.tablet:null;
     const playersByRole=book.players||{};
     const as=this.player(book,member),child=as==='luna';
