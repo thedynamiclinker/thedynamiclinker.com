@@ -17,11 +17,12 @@ fetch colonelpanic8/freefall cb284a88fc5c57250c62a48f1bab03c9db11e91e Freefall
 fetch RikkaApps/Shizuku b844bc491f1790c72328e1a8e5b2349f8978f0ea Shizuku
 fetch RikkaApps/Shizuku-API a27f6e4151ba7b39965ca47edb2bf0aeed7102e5 Shizuku/api
 python3 "$home/manager.py" "$work/Shizuku"
+sed -i "s/29.0.13113456/29.0.14206865/g" "$work/Shizuku/build.gradle"
 python3 "$home/phone.py" "$work/Freefall"
 export WOBOT_DIR="$work/Shizuku/out/wobot"
 export FREEFALL_VERSION_CODE=1 FREEFALL_VERSION_NAME=0.1.0
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-"$sdk" --channel=3 "platforms;android-36" "build-tools;36.0.0" "cmake;3.31.6" "ndk;29.0.13113456" "platforms;android-37.1" "build-tools;37.0.0"
+"$sdk" "platforms;android-36" "build-tools;36.0.0" "cmake;3.31.6" "ndk;29.0.14206865" "platforms;android-37.1" "build-tools;37.0.0"
 cd "$work/Shizuku"
 bash gradlew --no-daemon --max-workers=3 :manager:exportWobot
 test -s "$WOBOT_DIR/wobot.gradle"

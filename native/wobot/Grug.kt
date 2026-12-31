@@ -85,7 +85,7 @@ internal fun GrugHome(
             }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             if (!usable) {
                 if (Build.VERSION.SDK_INT >= 30) {
-                    Text("First time? Join Wi-Fi. Open tools, tap Pairing. Android give six numbers. Put numbers in Wobot notification. Then tap Start.")
+                    Text("First time? Join Wi-Fi. Open tools, tap Pair. Android give six numbers. Put numbers in Wobot notification. Then tap Start.")
                     Button(onClick = { if (rikka.shizuku.Shizuku.pingBinder()) ask() else open() },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Text(if (rikka.shizuku.Shizuku.pingBinder()) "Connect tools" else "Start tools")
