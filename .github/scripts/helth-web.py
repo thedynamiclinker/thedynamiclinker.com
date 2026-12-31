@@ -9,7 +9,7 @@ from zipfile import ZipFile
 
 PREFIX = "Payload/YHWHHealth.app/"
 BUNDLE = "org.ld0.yhwh.helth"
-SAFE = re.compile(r"(?:[A-Za-z0-9_-]+\.(?:js|css)|assets/[A-Za-z0-9_-]+\.(?:png|webp|woff2)|index\.html|manifest\.webmanifest|rxnorm\.json|_headers)")
+SAFE = re.compile(r"(?:[A-Za-z0-9_-]+\.(?:js|css)|assets/[A-Za-z0-9_-]+\.(?:png|webp|woff2)|assets/food-icons\.svg|assets/usda\.json|index\.html|manifest\.webmanifest|rxnorm\.json|_headers)")
 NEEDED = {"app.js", "helth.js", "index.html", "voice.js", "sw.js", "manifest.webmanifest",
           "assets/icon-192.png", "assets/icon-512.png", "rxnorm.json", "_headers"}
 

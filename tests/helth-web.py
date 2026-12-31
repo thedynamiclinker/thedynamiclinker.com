@@ -36,6 +36,18 @@ class ExportTests(unittest.TestCase):
         self.assertIn('noindex', (self.out / '_headers').read_text())
         self.assertTrue((self.out / 'assets/icon-192.png').is_file())
 
+    def test_bundled_food_assets(self):
+        with ZipFile(self.ipa, 'a') as archive:
+            archive.writestr(self.prefix + 'web/assets/food-icons.svg', '<svg/>')
+            archive.writestr(self.prefix + 'web/assets/usda.json', '{"rows":[]}')
+        self.run_export()
+        self.assertEqual((self.out / 'assets/food-icons.svg').read_text(), '<svg/>')
+        self.assertEqual((self.out / 'assets/usda.json').read_text(), '{"rows":[]}')
+
+    def test_other_svg_and_json_stay_blocked(self):
+        for name in ('assets/other.svg', 'assets/journal.json', 'assets/../usda.json'):
+            self.assertIsNone(exporter['SAFE'].fullmatch(name))
+
     def test_mismatched_build_or_bytes(self):
         with self.assertRaises(ValueError):
             self.run_export(number=3)
