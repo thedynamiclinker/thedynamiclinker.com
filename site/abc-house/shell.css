@@ -7,20 +7,27 @@ body {background:linear-gradient(#81def1,#c5f2df);font:700 1.1rem/1.3 ui-rounded
 button {cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:disabled {cursor:default}
 dialog::backdrop {background:#3256637a}
-#entry {display:flex;height:100%;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1rem}
+#entry {display:flex;height:100%;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;text-align:center;padding:1rem}
 #entry img {width:clamp(72px,34vmin,192px);height:auto;border-radius:24%;box-shadow:0 .5rem 0 #235e7642,0 1rem 1.5rem #235e7626}
 #entry h1 {font-size:clamp(1.6rem,7vmin,3rem);letter-spacing:-.035em;margin:.65em 0 .15em}
 #entry p {margin:0 0 .7em;max-width:25em}
 #entry button {font:inherit;color:#fff;padding:.6em 1.4em;background:#116d69;border:0;border-radius:2em;box-shadow:0 4px 0 #174e55}
-#abc-house[data-page=yard] #abc-exit {display:none}
+#entry a {display:flex;align-items:center;min-height:48px;margin-top:.65em;padding:0 1em;color:inherit}
+#entry :is(a,button):focus-visible {outline:3px solid #183652;outline-offset:5px}
 @media(prefers-reduced-motion:no-preference){
   #entry img {animation:entry-bob 1.5s ease-in-out infinite alternate}
   @keyframes entry-bob {to{transform:translateY(-4px) rotate(-3deg)}}
 }
 #abc-house:not([data-page=yard]) #abc-hello {display:none}
+#abc-house[data-page=yard] .abc-top #abc-ages {position:static;transform:none;margin-inline:auto}
+#abc-house[data-page=yard] .abc-top .abc-bank {position:relative}
 #abc-house[data-page=yard] .abc-top #abc-hello {
   pointer-events:auto;border-radius:50%;width:clamp(44px,7vmin,64px);height:clamp(44px,7vmin,64px);
   background:#fff9e8;color:#216475;padding:7px;
+}
+@media(max-width:390px){
+  #abc-house[data-page=yard] .abc-top #abc-exit {flex-direction:column;gap:0;font-size:13px;border-radius:18px}
+  #abc-house[data-page=yard] .abc-top #abc-ages button {padding-inline:6px;min-width:44px}
 }
 body.band {background:linear-gradient(150deg,#fce7ff,#dbcbff 58%,#bdb1fa);color:#452472}
 body.band #entry button {background:#703ead;box-shadow:0 4px 0 #42245c}

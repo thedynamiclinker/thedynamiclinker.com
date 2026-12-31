@@ -4,8 +4,27 @@ window.ABCStandalone=true;
 (()=>{
   const {base,home,bts,styles,scripts,latest}=ABCBundle;
   const entry=document.querySelector('#entry'),label=document.querySelector('#loading');
-  const retry=document.querySelector('#retry');
+  const retry=document.querySelector('#retry'),resume=document.querySelector('#resume');
+  const native=location.origin==='https://appassets.androidplatform.net';
+  const ancestral=document.querySelector('#ancestral');
+  ancestral.hidden=native;
   retry.onclick=()=>location.reload();
+  // A launcher, new tab or outside link has no trusted page to return to.
+  // Leave a local landing screen in that case, including when offline.
+  function canReturn(){
+    if(native||history.length<2)return false;
+    const nav=window.navigation;
+    const from=nav?nav.entries()[nav.currentEntry.index-1]?.url:document.referrer;
+    if(!from)return false;
+    const url=new URL(from);
+    return url.origin===location.origin&&!/^\/(abc|bts)-house(\/|$)/.test(url.pathname);
+  }
+  if(canReturn()){
+    ancestral.textContent='Back';
+    ancestral.onclick=event=>{event.preventDefault();history.back();};
+  }
+  // Native Back returns false on the landing screen so the host can exit.
+  window.handleBack=()=>window.ABCHouse?.back()??false;
   const store=bts?'bts-house.player.v1.':'abc-house.luna.v1.';
   const player=bts?'fan':'luna';
   const session=new Map();
@@ -35,7 +54,7 @@ window.ABCStandalone=true;
   async function getAssets(){
     // A native wrapper can serve the very same two directories from its
     // read-only Android asset loader. Its signed package is the snapshot.
-    if(location.origin==='https://appassets.androidplatform.net'){
+    if(native){
       return {files:Object.fromEntries([...styles,...scripts].map(key=>[key,true]))};
     }
     if(!('serviceWorker' in navigator))return latest();
@@ -88,34 +107,72 @@ window.ABCStandalone=true;
       document.head.append(node);
     });
   }
-  const openHouse=()=>ABCHouse.open(bts?'btsHouse':'abcHouse');
+  function openHouse(){
+    entry.hidden=true;
+    ABCHouse.open(bts?'btsHouse':'abcHouse').catch(failed);
+  }
+  // Keep a single browser Back step inside activities. The house itself
+  // remembers the screens, drawings and choices. The yard needs no step.
+  function browserBack(dialog){
+    const caption=document.getElementById('abc-caption');
+    const nested=()=>dialog.open&&(dialog.dataset.page!=='yard'||!caption.hidden||
+      document.querySelector('#abc-cats, dialog[open]:not(#abc-house)'));
+    let armed=false,clearing=false;
+    function sync(){
+      if(clearing)return;
+      try{
+        if(nested()){
+          if(!history.state?.houseMenu)history.pushState({houseMenu:true},'');
+          armed=true;
+        }else if(armed&&history.state?.houseMenu){
+          armed=false;clearing=true;history.back();
+        }
+      }catch{clearing=false;} // Keep the visible controls in restricted browsers.
+    }
+    window.addEventListener('popstate',event=>{
+      if(clearing){clearing=false;sync();return;}
+      if(!armed||event.state?.houseMenu)return;
+      armed=false;
+      if(nested())ABCHouse.back();
+      sync();
+    });
+    const watch=new MutationObserver(sync);
+    watch.observe(document.body,{subtree:true,attributeFilter:['open','data-page']});
+    watch.observe(dialog,{childList:true}); // Cutie Sort opens above the yard.
+    watch.observe(caption,{attributeFilter:['hidden']});
+  }
   async function launch(){
     const {files}=await getAssets();
     await Promise.all([...styles,...scripts].filter(key=>files[key]).map(key=>load(key,files[key])));
-    await openHouse();
+    resume.onclick=openHouse;
+    openHouse();
     const dialog=document.getElementById('abc-house');
+    if(!native)browserBack(dialog);
+    dialog.addEventListener('close',()=>{
+      if(dialog.open)return;
+      entry.hidden=false;resume.hidden=false;
+      label.hidden=!native;
+      if(native)label.textContent='Press Back or Home to leave.';
+      resume.focus({preventScroll:true});
+      if(canReturn())history.back();
+    });
     // Some browsers require a tap before they will play Everly's hello.
-    // Use the vacant yard control to replay it whenever the child wants.
     const hello=document.createElement('button');
     hello.id='abc-hello';
     hello.setAttribute('aria-label',bts?'Hear the band welcome':'Hear Everly say hello');
     hello.innerHTML='<svg viewBox="0 0 32 32" width="28" height="28" fill="none" aria-hidden="true"><path d="M3 11h6l8-7v24l-8-7H3Z" fill="currentColor"/><path d="M21 11q5 5 0 10M25 6q10 10 0 20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
     hello.onclick=()=>bts?ABCHouse.speak('Welcome to BTS House! Pick a game to play together.'):
       ABCHouse.say(['everly','welcome']);
-    dialog.querySelector('.abc-top').prepend(hello);
+    dialog.querySelector('#abc-exit').after(hello);
     dialog.querySelector('button:focus')?.blur();
-    // There is no enclosing game beneath the standalone yard.
-    dialog.addEventListener('cancel',event=>{
-      if(dialog.dataset.page==='yard'&&!dialog.querySelector('#abc-cats')){event.preventDefault();event.stopImmediatePropagation();}
-    },true);
-    dialog.addEventListener('close',openHouse);
-    entry.hidden=true;
   }
-  launch().catch(error=>{
+  function failed(error){
     console.warn(document.title,error.message);
+    entry.hidden=false;resume.hidden=true;label.hidden=false;
     label.textContent=error.message==='Concert not published yet'?
       'The band is still setting up. Try again in a little while.':
       'We couldn’t open the house. Check your connection and try again.';
     retry.hidden=false;
-  });
+  }
+  launch().catch(failed);
 })();
