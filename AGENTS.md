@@ -167,9 +167,10 @@ normal release so both domains pick them up.
 
 Run `npx wrangler dev` from this checkout to preview the hub and the two
 front doors. Add aliases under `thedynamiclinker.com` in `worker.mjs` and
-`wrangler.jsonc` together. Deploy from here with
-`npx wrangler deploy --assets <export-directory>` after
-exporting the committed hub with Root’s `get websites` command. The separate,
+`wrangler.jsonc` together. Push site, hub Worker, Ancestral service and book proxy
+changes to master. The hosted publish-hub workflow exports committed assets,
+keeps the existing Worker settings and verifies both domains. Use Update apps
+on master to retry a publisher without a checkout. The separate,
 more specific Android APK routes are managed on their own Workers.
 
 ## Astounding

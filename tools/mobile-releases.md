@@ -1,9 +1,10 @@
 # Mobile releases
 
-Push the change to the app’s default branch. Hosted builds and Cloudflare handle publishing. Both maintainers can use the hub’s GitHub Actions from a phone. To retry, open a workflow and choose **Run workflow** on **master**. Use **main** for the separate journal. No personal machine needs to stay online.
+Push the change to the app’s default branch. Hosted builds and Cloudflare handle publishing. For a finished build, either maintainer can open [Update apps](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/update-apps.yml) from a phone or laptop, choose **Run workflow** on **master**, and select the app. Open the links in the run summary to see what published. A green queue only means the publishers started. Shared publishers also pick up other ready builds in their group. Use **Family iOS** to retry signing after an import. The separate journal uses **main** in its own repository. No personal machine needs to stay online.
 
 | Task | Hosted control | Check |
 | --- | --- | --- |
+| Update Ancestral | [Update apps](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/update-apps.yml) → Ancestral | Check the [public walk](https://ancestral.run/), [family entrance](https://ld0.org/ancestral/), Android checkpoint and private install |
 | Sign the 12 family apps | [COO family iOS](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml) | [COO](https://ld0.org/yhwh/ios/) → Check again |
 | Publish updated public APKs | [Public releases](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/public-android.yml) | [CEO downloads](https://ld0.org/yhwh/android/mobile/) |
 | Collect private app builds | [Private releases](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/private-android.yml) | Check the Android and iOS import jobs |

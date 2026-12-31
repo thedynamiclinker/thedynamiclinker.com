@@ -1,0 +1,75 @@
+name: Update apps
+run-name: "Queue updates · ${{ inputs.app }}"
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Pick up completed builds or retry a publisher
+        required: true
+        default: Ancestral
+        type: choice
+        options:
+          - Ancestral
+          - Health Journal
+          - Health Original
+          - Helth
+          - Optimal
+          - YHWH Mobile
+          - YHWH Cloud
+          - We Board
+          - Weather
+          - Alarm
+          - Nostalgia
+          - DOS Loom
+          - Tabulate
+          - TouchRis 2
+          - Android catalog
+          - Family iOS
+          - Website
+permissions:
+  actions: write
+  contents: read
+jobs:
+  queue:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Start the existing publishers and link the runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP: ${{ inputs.app }}
+        run: |
+          set -euo pipefail
+          # Import jobs queue signing and website publication after a new IPA lands.
+          # The other six family apps publish device archives directly on GitHub.
+          case "$APP" in
+            Ancestral)         jobs=(public-android ancestral-ios-sync) ;;
+            'Health Journal')  jobs=(journal-release) ;;
+            'Health Original'|Optimal) jobs=(public-android coo-family) ;;
+            Helth)             jobs=(helth-release private-android) ;;
+            'YHWH Mobile')     jobs=(mobile-apk coo-family) ;;
+            'YHWH Cloud'|'We Board') jobs=(android-previews coo-family) ;;
+            Weather)           jobs=(public-android weather-web coo-family) ;;
+            Alarm)             jobs=(alarm-release) ;;
+            Nostalgia|'DOS Loom') jobs=(private-android) ;;
+            Tabulate)          jobs=(tabulate) ;;
+            'TouchRis 2')      jobs=(touchris-2-apk touchris-ios-native) ;;
+            'Android catalog') jobs=(android-suite-index) ;;
+            'Family iOS')      jobs=(coo-family) ;;
+            Website)           jobs=(publish-hub) ;;
+            *) exit 2 ;;
+          esac
+          echo 'Open each run below for verification. This job only queues the publishers.' >> "$GITHUB_STEP_SUMMARY"
+          failed=0
+          for job in "${jobs[@]}"; do
+            if url=$(gh api -X POST -H 'X-GitHub-Api-Version: 2026-03-10' \
+              "repos/$GITHUB_REPOSITORY/actions/workflows/$job.yml/dispatches" \
+              -f ref=master --jq '.html_url'); then
+              echo "- [$job](${url:-https://github.com/$GITHUB_REPOSITORY/actions/workflows/$job.yml})" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::Could not queue $job"
+              failed=1
+            fi
+          done
+          exit "$failed"
