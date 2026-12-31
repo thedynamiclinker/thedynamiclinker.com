@@ -56,18 +56,27 @@ def release():
     return item
 
 
+def download_headers(host, path, version):
+    headers = fetch(host+path, head=True)
+    probe = fetch(host+path+'?build='+str(version), head=True)
+    if (headers.get('x-journal-build') != str(version)
+            or probe.get('x-journal-build') != str(version)
+            or probe.get('etag') != headers.get('etag')):
+        return {}
+    return headers
+
+
 def live_digest(item):
     # The manifest hashes the unsigned APK. Update All needs the signed download.
     digests = set()
     for host in HOSTS:
-        apk = fetch(host+APK, head=True)
+        apk = download_headers(host, APK, item['android_code'])
         tag = re.fullmatch(r'"sha256-([0-9a-f]{64})"', apk.get('etag', ''))
-        if not tag or apk.get('x-journal-build') != str(item['android_code']):
+        if not tag:
             return None
         digests.add(tag[1])
-        ipa = fetch(host+IPA, head=True)
-        if (ipa.get('x-journal-build') != str(item['ios_build']) or
-                ipa.get('etag') != f'"sha256-{item["ios_sha256"]}"'):
+        ipa = download_headers(host, IPA, item['ios_build'])
+        if ipa.get('etag') != f'"sha256-{item["ios_sha256"]}"':
             return None
     return digests.pop() if len(digests) == 1 else None
 
@@ -229,7 +238,9 @@ def publish():
         shutil.copyfile(HERE/'journal-download.mjs',stage/'download.mjs')
         config = dict(name='yhwh-journal-downloads',main='download.mjs',compatibility_date='2026-12-07',
             workers_dev=False,preview_urls=False,
-            routes=[dict(pattern='thedynamiclinker.com'+path,zone_name='thedynamiclinker.com') for path in (APK,IPA)],
+            # Route matching includes the query. Keep cache-busted downloads off the old
+            # static files. The download Worker accepts only the two exact pathnames.
+            routes=[dict(pattern='thedynamiclinker.com'+path+'*',zone_name='thedynamiclinker.com') for path in (APK,IPA)],
             rules=[dict(type='Data',globs=['**/*.apk','**/*.ipa'],fallthrough=True)])
         (stage/'wrangler.json').write_text(json.dumps(config))
         require(release() == item, 'A newer build arrived during publication')
@@ -239,9 +250,8 @@ def publish():
             try:
                 for host in HOSTS:
                     for path, data, platform in [(APK,android,'android'),(IPA,ios,'ios')]:
-                        header = fetch(host+path,head=True)
-                        require(header.get('x-journal-build') == str(info[platform]['version'])
-                                and header.get('etag') == f'"sha256-{info[platform]["sha256"]}"'
+                        header = download_headers(host, path, info[platform]['version'])
+                        require(header.get('etag') == f'"sha256-{info[platform]["sha256"]}"'
                                 and header.get('last-modified') and fetch(host+path) == data,
                                 'Waiting for '+host+path)
                 break

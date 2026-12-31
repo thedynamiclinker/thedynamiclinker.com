@@ -24,6 +24,8 @@ class JournalReleaseTest(unittest.TestCase):
         for host in j.HOSTS:
             self.live[host+j.APK] = {'x-journal-build':'42', 'etag':f'"sha256-{signed}"'}
             self.live[host+j.IPA] = {'x-journal-build':'8', 'etag':f'"sha256-{self.item["ios_sha256"]}"'}
+            self.live[host+j.APK+'?build=42'] = self.live[host+j.APK].copy()
+            self.live[host+j.IPA+'?build=8'] = self.live[host+j.IPA].copy()
             self.live[host+j.COO] = (f'<article id="yhwh-journal"><a href="{j.ORIGIN}"></a>'
                                      f'<a href="{j.IPA}"></a></article>').encode()
             self.live[host+j.CEO] = (f'<a id="yhwh-journal" href="{j.APK}">'
@@ -62,6 +64,14 @@ class JournalReleaseTest(unittest.TestCase):
                 j.check()
                 self.output.assert_called_once_with('publish')
                 self.output.reset_mock()
+
+    def test_stale_query_download_requires_publication(self):
+        for path in (j.APK+'?build=42', j.IPA+'?build=8'):
+            for field in ('x-journal-build', 'etag'):
+                with patch.dict(self.live[j.HOSTS[0]+path], {field:'stale'}):
+                    j.check()
+                    self.output.assert_called_once_with('publish')
+                    self.output.reset_mock()
 
     def test_broken_coo_link_is_reported(self):
         self.live[j.HOSTS[0]+j.COO] = b''
