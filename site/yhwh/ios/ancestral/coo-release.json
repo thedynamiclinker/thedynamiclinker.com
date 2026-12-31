@@ -1,11 +1,11 @@
 {
-  "source": "805827580f68b496ec116bf0f9754b1b685ef317",
-  "webSource": "805827580f68b496ec116bf0f9754b1b685ef317",
-  "nativeSource": "805827580f68b496ec116bf0f9754b1b685ef317",
+  "source": "0eb19f6924bcb4c46c3cfc1cf4455fb7e0e3bff5",
+  "webSource": "0eb19f6924bcb4c46c3cfc1cf4455fb7e0e3bff5",
+  "nativeSource": "0eb19f6924bcb4c46c3cfc1cf4455fb7e0e3bff5",
   "version": "0.192.0",
   "sha256": {
-    "Ancestral-unsigned.ipa": "07b537989b518691e39068a03e9d4a14561b7fbc93eb60e49e44b1c46e869f35",
-    "Ancestral-Xcode.zip": "6a8d48de6dc1d159710d04e8863a61817fe698468ef50af22ade8826a130118a"
+    "Ancestral-unsigned.ipa": "bd63aa08de29bf3ad73afdf40325edf3d44c0c106756aea204a45ecb5d914e78",
+    "Ancestral-Xcode.zip": "7e2a1395f1f19098e3d98924e1466c62505f40349baf1cd48c609d5be4166e02"
   },
   "webAssets": {
     "abc-alphabet.js": "56e597292830a2faf0eab4472dae7f4df6f93a177a85221db846b070c9121e66",
