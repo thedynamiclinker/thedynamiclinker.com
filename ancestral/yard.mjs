@@ -9,7 +9,8 @@ const plots=new Set([...beds,bench,
   'tree:-84:81','tree:-94:198','tree:-104:222','tree:68:237','tree:46:250',
   'tree:-89:40','tree:-66:43','tree:128:41','tree:152:45','tree:176:41',
   'tree:197:44','tree:219:41','tree:247:38','tree:166:106','tree:214:106']);
-const crops=['bean','turnip','sunflower','carrot','wild','pumpkin','tomato'];
+const crops=['bean','turnip','sunflower','carrot','wild','pumpkin','tomato',
+  'corn','soybean','rice','wheat','strawberry','pepper','pea','millet','cucumber','cabbage','potato'];
 const minute=60000;
 const stamp=(age,now)=>now-(Number.isSafeInteger(age)&&age>0?Math.min(18*minute,age):0);
 const regrow=id=>id.startsWith('tree:')?18*minute:id.startsWith('grass:')?3*minute:Infinity;
@@ -39,8 +40,10 @@ function apply(yard,op,now){
   const old=yard.plots[id];
   if((old?.tag||'')!==prior)return false;
   if(id===bench){
-    if(old||kind!=='build')return false;
-    yard.plots[id]={tag,built:true};
+    // Keep the last tag even on bare boards so an old swing cannot fell a rebuild.
+    if(kind==='salvage'&&old?.built)yard.plots[id]={tag};
+    else if(kind==='build'&&!old?.built)yard.plots[id]={tag,built:true};
+    else return false;
   }else if(beds.includes(id)){
     if(!old?.crop&&crops.includes(kind))yard.plots[id]={tag,crop:kind};
     else if(old?.crop&&!old.wet&&kind==='water')yard.plots[id]={tag,crop:old.crop,wet:stamp(age,now)};
