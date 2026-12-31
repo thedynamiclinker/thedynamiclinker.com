@@ -179423,17 +179423,29 @@ window.ABCPlay=(()=>{
   const smallWords='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
   const tensWords='zero ten twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
   const tones='líng yī èr sān sì wǔ liù qī bā jiǔ shí'.split(' ');
+  const numberLang=()=>ABCHouse.bts()?'ko':'zh-CN';
+  // Keep the native Korean counting words already used for the carrots.
+  // Say compounds in one utterance so the device reads a whole number.
+  const koreanTens=['','열','스물','서른','마흔','쉰','예순','일흔','여든','아흔'];
+  const koreanReadings=['','yeol','seumul','seoreun','maheun','swin','yesun','ilheun','yeodeun','aheun'];
   function numberName(n){
-    if(n===100)return {en:'one hundred',han:'一百',pin:'yì bǎi'};
     const d=Math.floor(n/10),u=n%10;
+    const en=n===100?'one hundred':n<20?smallWords[n]:tensWords[d]+(u?'-'+smallWords[u]:'');
+    if(ABCHouse.bts()){
+      if(!n)return {en,glyph:'영',reading:'yeong'};
+      if(n===100)return {en,glyph:'백',reading:'baek'};
+      const [one,,reading]=u?ABCKorean.word(digits[u-1]):['','',''];
+      return {en,glyph:koreanTens[d]+one,reading:[koreanReadings[d],reading].filter(Boolean).join(' ')};
+    }
+    if(n===100)return {en,glyph:'一百',reading:'yì bǎi'};
     const parts=d?[...(d===1?[]:[d]),10,...(u?[u]:[])]:[u];
-    return {en:n<20?smallWords[n]:tensWords[d]+(u?'-'+smallWords[u]:''),
-      han:parts.map(i=>('零'+digits)[i]).join(''),pin:parts.map(i=>tones[i]).join(' ')};
+    return {en,glyph:parts.map(i=>('零'+digits)[i]).join(''),reading:parts.map(i=>tones[i]).join(' ')};
   }
   function numberSounds(n,voice){
-    const {en,pin}=numberName(n);
-    return [...(voice==='mandarin'?[]:en.split(/[- ]/).map(w=>['english',w])),
-      ...(voice==='english'?[]:pin.split(' ').map(w=>['mandarin',w]))];
+    const {en,glyph,reading}=numberName(n);
+    const english=en.split(/[- ]/).map(w=>['english',w]);
+    const other=ABCHouse.bts()?[['korean',glyph]]:reading.split(' ').map(w=>['mandarin',w]);
+    return voice==='both'?[...english,...other]:voice==='english'?english:other;
   }
   const lines=[
     'Pop! No blocks at all.', 'One big eye. Just me!', 'Two eyes, two lenses. A pair!',
@@ -179441,22 +179453,23 @@ window.ABCPlay=(()=>{
     'Roll with me! Three pairs of dots.', 'Seven colors make my rainbow!',
     'Wiggle! Four pairs make eight!', 'Three rows of three. Another square!', 'Two towers of five. High ten!'
   ];
-  const modes={meet:['0–10','Meet the numbers'],plus:['+','Add'],times:['×','Multiply'],quiz:['Quiz','Play a number quiz']};
+  const modes={write:['123','Write a number'],hanzi:['中文','Write in Chinese'],plus:['+','Add'],times:['×','Multiply'],more:['•••','More games and voices']};
   const rainbow=['#f44d54','#ff922f','#ffcd2c','#55c869','#20bfde','#5369e6','#ab5ad5'];
   const paint=['#9cd9ef',rainbow[0],rainbow[1],rainbow[2],rainbow[3],rainbow[4],'#9051d6','#894ed4','#f44195','#95a5b6','#fffafa'];
   function toolbar(host,open,mode){
     const bar=document.createElement('div');
     bar.className='an-tools';
     for(const [id,[label,name]] of Object.entries(modes)){
+      if(!mode&&id==='hanzi')continue;
       const b=button(bar,name,()=>open(id));
       b.dataset.math=id;b.textContent=label;
-      if(mode)b.setAttribute('aria-pressed',String(id===mode));
+      if(mode)b.setAttribute('aria-pressed',String(id===(modes[mode]?mode:'more')));
     }
     host.append(bar);
   }
   function numberLabel(n){
-    const {en,han,pin}=numberName(n);
-    return `<span class="an-label"><b>${n}</b><b lang="zh-CN">${han}</b><small>${en}</small><small>${pin}</small></span>`;
+    const {en,glyph,reading}=numberName(n);
+    return `<span class="an-label"><b>${n}</b><b lang="${numberLang()}">${glyph}</b><small>${en}</small><small>${reading}</small></span>`;
   }
 
   // Addition uses two color-coded collections. In a product each row is
@@ -179479,95 +179492,327 @@ window.ABCPlay=(()=>{
     });
     return `<svg class="an-tiles" aria-hidden="true" viewBox="0 0 ${32*Math.max(...rows)+1} ${35*rows.length-2}">${groups.join('')}</svg>`;
   }
-  function question(index){
-    const older=four(),random=(low,high)=>low+Math.floor(Math.random()*(high-low+1));
-    const op=index%2?'×':'+';
-    let a,b;
-    if(older){
-      // Count small arrays first, then work up to a row of ten.
-      a=op==='+'?random(3,10):index%6===5?10:random(2,5);
-      b=random(2,a===10||op==='+'?10:5);
-    }else if(op==='+'){
-      const limit=index<6?5:10;
-      a=random(1,limit-1);b=random(index<2?1:0,limit-a);
-    }else{
-      a=random(1,index<6?2:4);b=2;
+  // Line up one friend with the rows and one with the columns. The original
+  // drawings supply the face and the exact paint of each individual block.
+  function productBoard(host,a,b,hear,solved){
+    const w=b*100,h=a*100;
+    const seq=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
+    function axis(n,index){
+      const top=index===1,source=document.createElement('template');
+      source.innerHTML=numberFriend(n);
+      const units=[...source.content.querySelectorAll('[data-unit]')];
+      // The face, crown and hair are drawn on top of the last block. Move
+      // Three's buttons and Six's dots onto their new, single-file bodies.
+      const parts=[];
+      for(let node=units.at(-1).nextElementSibling;node;node=node.nextElementSibling)parts.push(node.outerHTML);
+      if(n===3)parts.splice(4,9);
+      if(n===6)parts.splice(0,2);
+      const columns=n===9?3:[4,6,8,10].includes(n)?2:1;
+      const ink=units[0].querySelector('rect').getAttribute('stroke');
+      const face='<g transform="translate(4 3) scale('+(.92/columns)+' '+((n===7?.68:n===3?.83:n===5?.78:.92)/columns)+')">'+parts.join('')+'</g>';
+      const blocks=seq(n,i=>{
+        const rect=units[n-i-1].querySelector('rect');
+        const fill=rect.getAttribute('fill'),edge=rect.getAttribute('stroke');
+        const spot=n===3?'#da233c':n===6?'#f6bbff':'';
+        return `<g data-axis-unit="${i+1}" transform="translate(${top?100*i:0} ${top?0:100*i})">
+          <rect x="3" y="3" width="94" height="94" rx="11" fill="${fill}" stroke="${edge}" stroke-width="6"/>
+          <path d="M11 41V17Q11 11 17 11H83" fill="none" stroke="#fff" stroke-width="6" opacity=".38"/>
+          <path d="M14 88H81Q88 88 88 81V17" fill="none" stroke="${edge}" stroke-width="9" opacity=".32"/>
+          ${!i?face:spot?`<circle cx="50" cy="50" r="16" fill="${spot}"/><circle cx="45" cy="45" r="5" fill="#fff" opacity=".56"/>`:''}
+        </g>`;
+      });
+      const length=n*100;
+      const limbs=`<g transform="${top?'translate(0 100) rotate(-90)':'translate(0 0)'}" stroke="${ink}" stroke-width="11">
+        <path d="M3 66Q-13 73-21 49M97 66Q112 71 119 52M28 ${length-3}v25h-9M72 ${length-3}v25h9"/>
+        <circle cx="-21" cy="49" r="3"/><circle cx="119" cy="52" r="3"/></g>`;
+      return `<g role="button" tabindex="0" data-operand="${index}" aria-label="${n} ${top?'across':'down'}" transform="${top?'translate(0 -137)':'translate(-137 0)'}">
+        ${limbs}${blocks}</g>`;
     }
-    const answer=op==='+'?a+b:a*b;
-    const choices=shuffle([answer-1,answer+1,answer-2,answer+2].filter(v=>v>=0&&v<=(older?100:10)));
-    return {a,b,op,answer,choices:shuffle([answer,...choices.slice(0,older?2:1)])};
+    const rows=seq(a,r=>`<g data-group="${r+1}" transform="translate(0 ${100*r})">`+
+      seq(b,c=>{
+        const k=r*b+c+1;
+        return `<g data-unit="${k}" transform="translate(${100*c} 0)" aria-label="${k}" role="button" tabindex="${k===1?0:-1}">
+          <rect width="100" height="100" fill="transparent"/>
+          <rect class="an-outline" x="6" y="6" width="88" height="88" rx="14"/>
+          <g class="an-ink" style="animation-delay:${Math.round((r+c)*480/(a+b))}ms">
+            <rect x="9" y="9" width="82" height="82" rx="11" fill="${['#4fdbc0','#70d5f8','#c8abff','#ffafba','#ffcf62'][r%5]}"/>
+            <path d="M18 42V26Q18 18 26 18H64" stroke="white" opacity=".65" stroke-width="8"/>
+          </g>
+          <circle class="an-dot" cx="50" cy="50" r="14" fill="#245267"/>
+        </g>`;
+      })+'</g>');
+    const high=b===7?198:b===3?188:174;
+    host.innerHTML=`<svg viewBox="-174 -${high} ${w+210} ${h+high+36}" fill="none" stroke-linejoin="round" stroke-linecap="round"
+      role="group" aria-label="${a} rows of ${b}" class="${solved?'an-filled':''}">
+      <rect x="-9" y="-9" width="${w+18}" height="${h+18}" rx="26" fill="#fffdf2" stroke="white" stroke-width="7"/>
+      ${axis(a,0)}${axis(b,1)}
+      <circle cx="-87" cy="-101" r="44" fill="#fff4bf" stroke="#fff" stroke-width="6"/>
+      <text x="-87" y="-100" fill="#224b62" text-anchor="middle" dy=".34em">×</text>
+      ${rows}
+    </svg>`;
+    const counter=host.querySelector('text'),cells=[...host.querySelectorAll('[data-unit]')];
+    const axes=[...host.querySelectorAll('[data-operand]')];
+    const axisUnits=axes.map(g=>g.querySelectorAll('[data-axis-unit]'));
+    function count(k){
+      counter.textContent=k||'×';
+      counter.style.fontSize=(k>99?37:k>9?52:70)+'px';
+      for(const [i,cell] of cells.entries()){
+        cell.classList.toggle('an-counted',i<k);
+        cell.classList.toggle('an-current',i+1===k);
+      }
+      const pos=[Math.floor((k-1)/b),(k-1)%b];
+      axisUnits.forEach((axis,i)=>axis.forEach((u,j)=>u.classList.toggle('an-pointed',j===pos[i])));
+    }
+    function activate(item){
+      if(item.hasAttribute('data-operand')){
+        count(0);hear(item===axes[0]?a:b);
+      }else{
+        const k=Number(item.dataset.unit);
+        count(k);hear(k);
+      }
+    }
+    host.onclick=e=>{
+      const item=e.target.closest('[data-unit],[data-operand]');
+      if(item)activate(item);
+    };
+    host.onkeydown=e=>{
+      const item=e.target.closest('[data-unit],[data-operand]');
+      if(!item)return;
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(item);return;}
+      const delta={ArrowRight:1,ArrowLeft:-1,ArrowDown:b,ArrowUp:-b}[e.key];
+      if(!delta||!item.dataset.unit)return;
+      e.preventDefault();
+      const next=cells[Number(item.dataset.unit)-1+delta];
+      if(next){item.tabIndex=-1;next.tabIndex=0;next.focus();}
+    };
   }
+
+  // Start with small sets, then combine them and introduce equal rows.
+  // Free play stays separate so a tap during a question never changes it.
+  const addition=[[1,1],[1,2],[2,1],[2,2],[3,1],[3,2],[4,1],[2,3],[1,4],[3,3],[5,1],[4,3],[4,4],[5,4],[5,5]];
+  const products=[[2,2],[3,2],[2,3],[4,2],[3,3],[5,2],[4,3],[6,4],[4,4],[5,3],[3,5],[5,5]];
+  function question(mode,index){
+    const mixed=mode==='quiz';
+    const times=mixed?index>=4&&index%2===0:mode==='times';
+    const sequence=times?products:addition;
+    const step=!mixed||index<4?index:times?(index-4)/2:4+(index-5)/2;
+    let pair=sequence[step];
+    if(!pair){
+      const random=limit=>1+Math.floor(Math.random()*limit);
+      const a=random(four()?10:5);
+      pair=[a,random(four()?10:times?5:10-a)];
+    }
+    const [a,b]=pair;
+    const answer=times?a*b:a+b;
+    const alternatives=shuffle([answer-1,answer+1,answer-2,answer+2].filter(v=>v>0&&v<=100));
+    return {a,b,op:times?'×':'+',answer,choices:shuffle([answer,...alternatives.slice(0,four()?2:1)])};
+  }
+
   let closeMath=null;
   function mathBack(){
     if(!closeMath)return false;
     closeMath();return true;
   }
   function numberRoom(initial,goal,book,save,award,say){
+    if(closeMath)return;
     const house=document.getElementById('abc-house'),focus=document.activeElement;
+    // In standalone mode Escape only closes activities, never the yard.
+    const fromYard=house.dataset.page==='yard';
+    if(fromYard)house.dataset.page='numbers';
     const siblings=[...house.children].filter(c=>!c.inert);
     for(const c of siblings)c.inert=true;
     const room=document.createElement('section');
     room.id='abc-math';room.setAttribute('role','dialog');room.setAttribute('aria-label','Number friends');
     room.setAttribute('aria-modal','true');
+    // Multiple Escapes must each unwind a single view, even if the native
+    // dialog would otherwise dismiss itself on the second cancellation.
+    room.onkeydown=e=>{
+      if(e.key==='Escape'&&!e.defaultPrevented&&!e.isComposing){
+        e.preventDefault();e.stopPropagation();mathBack();
+      }
+    };
     house.append(room);
-    let mode=initial,friend=goal,first=10,second=7,pick=null,result=false,busy=false,task,misses=0;
+    let mode,friend=goal,first=10,second=7,pick=null,result=false,busy=false,task,misses=0,dispose;
     const tabs=[];
     const hear=n=>say(...numberSounds(n,book.mathVoice));
     const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const writing=()=>mode==='write'||mode==='hanzi';
+    const roundKey=()=>mode==='quiz'?'numbers':mode;
+    const current=()=>book.rounds[roundKey()]||0;
+
     closeMath=force=>{
+      if(!force&&dispose?.back?.())return;
       if(!force&&pick!==null){pick=null;render();return;}
       if(!force&&tabs.length){
         ({mode,friend,first,second,pick,result,task,misses}=tabs.pop());
         render();return;
       }
-      ABCHouse.stop();closeMath=null;room.remove();
+      dispose?.();ABCHouse.stop();closeMath=null;room.remove();
       for(const c of siblings)c.inert=false;
+      if(fromYard)house.dataset.page='yard';
       focus?.focus({preventScroll:true});
     };
-    function switchMode(next){
-      if(mode==='quiz'&&next===mode&&task&&!result)return;
-      if(next!==mode){
+    function switchMode(next,advance=false){
+      if(next===mode&&!advance&&pick===null)return;
+      if(mode&&next!==mode){
         if(tabs.length===64)tabs.shift();
+        if(writing())task=dispose.draft?.()||task;
         tabs.push({mode,friend,first,second,pick,result,task,misses});
       }
-      mode=next;result=false;pick=null;misses=0;
-      if(mode==='quiz')task=question(book.rounds.numbers||0);
+      const sameFriend=writing();
+      mode=next;result=false;pick=null;misses=0;task=null;
+      if(writing()&&!sameFriend)friend=(current()+1)%11;
+      if(['quiz','plus','times'].includes(mode))task=question(mode,current());
       render();
-      if(mode==='meet')hear(friend);
     }
     function render(){
-      ABCHouse.stop();busy=false;
+      dispose?.();dispose=null;ABCHouse.stop();busy=false;
       room.replaceChildren();room.dataset.mode=mode;
       const head=document.createElement('div');
       head.className='an-head';room.append(head);
       const exit=button(head,'Back',mathBack);
       exit.innerHTML='<svg aria-hidden="true" viewBox="0 0 30 30"><path d="M13 6 4 15l9 9M5 15h21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       toolbar(head,switchMode,mode);
-      const voices=document.createElement('div');voices.className='an-voices';
-      for(const [id,label] of [['english','English'],['both','Both'],['mandarin','中文']]){
-        const b=button(voices,label,()=>{
-          book.mathVoice=id;save();
-          for(const v of voices.children)v.setAttribute('aria-pressed',String(v===b));
-          const [a,,,sum]=problem();
-          hear(mode==='meet'?friend:result?sum:a);
-        });
-        b.dataset.voice=id;b.textContent=label;
-        if(id==='mandarin')b.lang='zh-CN';
-        b.setAttribute('aria-pressed',String(id===book.mathVoice));
-      }
-      head.append(voices);
       const stage=document.createElement('div');
       stage.className='an-stage';stage.setAttribute('aria-live','polite');
       room.append(stage);
       if(pick!==null)picker(stage);
-      else if(mode==='meet')meet(stage);
+      else if(writing())write(stage);
+      else if(task)lesson(stage);
+      else if(mode==='more')more(stage);
+      else if(mode==='meet'){meet(stage);hear(friend);}
       else arithmetic(stage);
-      const selected=stage.querySelector('.an-picking [aria-pressed=true]')||head.querySelector('[aria-pressed=true]');
+      const selected=stage.querySelector('.an-picking [aria-pressed=true]')||head.querySelector('[aria-pressed=true]')||exit;
       selected.focus({preventScroll:true});
     }
+    function write(stage){
+      const chinese=mode==='hanzi',english=smallWords[friend];
+      const prompt=()=>ABCHouse.speak(chinese?'Write '+english+' in Chinese.':'Write the number '+english+'.');
+      function choose(n){friend=n;result=false;task=null;render();}
+      dispose=ABCHouse.writeNumber(stage,{
+        n:friend,chinese,english,finished:result&&task,draft:task,art:numberFriend(friend),hear:prompt,
+        guide:book.numberGuide,setGuide(value){book.numberGuide=value;save();},
+        change:choose,next(){choose((friend+1)%11);},
+        done(strokes){
+          if(!stage.isConnected||result)return;
+          result=true;task=strokes;
+          book.rounds[mode]=friend;
+          award(chinese?[['mandarin',tones[friend]]]:numberSounds(friend,book.mathVoice));
+        }
+      });
+      if(!result)prompt();
+    }
+    function more(stage){
+      stage.classList.add('an-menu');
+      const choices=document.createElement('div');
+      stage.append(choices);
+      for(const [id,symbol,name] of [
+        ['meet',numberFriend(7),'Meet 0–10'],['carrots',art('carrot').outerHTML,'Count carrots'],
+        ['sum','+','Make a sum'],['groups','×','Make groups'],['quiz','+ ×','Mixed quiz']
+      ]){
+        const b=button(choices,name,()=>{
+          if(id!=='carrots')return switchMode(id);
+          closeMath(true);
+          house.querySelector('[data-room=count]').click();
+        });
+        b.dataset.math=id;b.innerHTML='<span>'+symbol+'</span>'+name;
+      }
+      const voices=document.createElement('div');voices.className='an-voices';
+      voices.setAttribute('role','group');voices.setAttribute('aria-label','Hear numbers in');
+      for(const [id,label] of [['english','English'],['both','Both'],ABCHouse.bts()?['korean','한국어']:['mandarin','中文']]){
+        const b=button(voices,label,()=>{
+          book.mathVoice=id;save();
+          for(const v of voices.children)v.setAttribute('aria-pressed',String(v===b));
+          hear(friend);
+        });
+        b.dataset.voice=id;b.textContent=label;
+        if(id==='mandarin'||id==='korean')b.lang=numberLang();
+        b.setAttribute('aria-pressed',String(id===book.mathVoice));
+      }
+      stage.append(voices);
+    }
+    function lesson(stage){
+      const {a,b,op,answer,choices}=task,times=op==='×';
+      const question=times?a+' rows of '+b+'. How many squares?':'How many blocks altogether?';
+      const spoken=times?smallWords[a]+' rows of '+smallWords[b]+'. How many squares?':
+        smallWords[a]+' plus '+smallWords[b]+'. How many blocks altogether?';
+      const ask=()=>ABCHouse.speak(spoken+' Tap the answer.');
+      stage.classList.add('an-problem',times?'an-multiply':'an-add');
+      const questionBar=button(stage,result?'Hear the answer':'Hear the question',()=>result?hear(answer):ask());
+      questionBar.className='an-question';
+      questionBar.innerHTML='<i class="abc-speaker"></i><span></span>';
+      const words=questionBar.lastElementChild;
+      words.textContent=result?'Yes! '+a+' '+op+' '+b+' = '+answer:question;
+      const scene=document.createElement('div');
+      stage.append(scene);
+      if(times){
+        scene.className='an-product';
+        productBoard(scene,a,b,hear,result);
+      }else if(result){
+        scene.className='an-combined';
+        scene.innerHTML=answer<=10?numberFriend(answer):tiles(a,b,op);
+        hop(scene);
+      }else{
+        scene.className='an-eq';
+        for(const [index,n] of [a,b].entries()){
+          if(index)scene.insertAdjacentHTML('beforeend','<b>+</b>');
+          const card=button(scene,'Count '+n+' blocks',e=>{
+            const block=e.target.closest('[data-unit]');
+            const count=block?(index?a:0)+Number(block.dataset.unit):n;
+            scene.querySelectorAll('[data-unit]').forEach((u,i)=>u.classList.toggle('an-dim',!!block&&i>=count));
+            cue.textContent=block?count+' · Tap the answer':'Tap the answer';
+            hop(card);hear(count);
+          });
+          card.dataset.operand=index;
+          card.innerHTML=numberFriend(n)+'<b>'+n+'</b>';
+        }
+      }
+      const cue=document.createElement('div');
+      cue.className='an-cue';
+      cue.textContent=result?'★  +3 tickets':'Tap the answer';
+      stage.append(cue);
+      const actions=document.createElement('div');
+      actions.className='an-actions';stage.append(actions);
+      if(result){
+        const name=button(actions,'Hear '+answer,()=>hear(answer));
+        name.dataset.result=answer;
+        name.innerHTML=answer+' <span lang="'+numberLang()+'">'+numberName(answer).glyph+'</span>';
+        const next=button(actions,'Next question',()=>switchMode(mode,true));
+        next.dataset.more='';next.textContent='Next →';
+        return;
+      }
+      function solve(){
+        if(!stage.isConnected)return;
+        result=true;
+        book.rounds[roundKey()]=current()+1;
+        render();
+        award(numberSounds(answer,book.mathVoice));
+      }
+      for(const n of choices){
+        const option=button(actions,'Answer '+n,()=>{
+          if(busy||!stage.isConnected)return;
+          if(n!==answer){
+            option.classList.add('an-retry');hop(option);
+            const hint=times?'Count the squares.':'Count both friends’ blocks.';
+            cue.textContent=hint+' Try again!';
+            ABCHouse.speak(hint+' Try again!');
+            if(++misses>=2)pointAt(actions.querySelector('[data-choice="'+answer+'"]'));
+            return;
+          }
+          busy=true;
+          if(times||reduced())return solve();
+          const cards=Array.from(scene.querySelectorAll('button'));
+          const distance=(cards[1].offsetLeft-cards[0].offsetLeft)/2;
+          Promise.all(cards.map((el,i)=>el.animate([
+            {transform:'none'},{transform:'translateX('+(i?-distance:distance)+'px) scale(.68)'}
+          ],{duration:330,easing:'ease-in',fill:'forwards'}).finished)).then(solve,()=>{});
+        });
+        option.dataset.choice=n;option.textContent=n;
+      }
+      ask();
+    }
     function problem(){
-      if(mode==='quiz')return [task.a,task.b,task.op,task.answer];
-      return mode==='times'?[first,second,'×',first*second]:[first,second,'+',first+second];
+      return mode==='groups'?[first,second,'×',first*second]:[first,second,'+',first+second];
     }
     function picker(parent){
       if(pick!==null){
@@ -179581,11 +179826,11 @@ window.ABCPlay=(()=>{
           if(pick===null)friend=i;
           else if(pick===0)first=i;
           else second=i;
-          pick=null;render();hear(i);
+          pick=null;render();if(mode!=='meet')hear(i);
         });
         b.dataset.pick=i;
         b.setAttribute('aria-pressed',String(i===(pick===null?friend:pick?second:first)));
-        b.innerHTML=`${numberFriend(i)}<span>${i} <span lang="zh-CN">${numberName(i).han}</span></span>`;
+        b.innerHTML=`${numberFriend(i)}<span>${i} <span lang="${numberLang()}">${numberName(i).glyph}</span></span>`;
       }
     }
     function meet(stage){
@@ -179610,25 +179855,22 @@ window.ABCPlay=(()=>{
       picker(stage);hop(face);
     }
     function arithmetic(stage){
-      const [a,b,op,answer]=problem(),quiz=mode==='quiz';
+      const [a,b,op,answer]=problem();
       stage.classList.add('an-sum');
       const instruction=document.createElement('strong');
-      instruction.textContent=result?(quiz?'Great counting! +3 tickets':op==='×'?b+' groups of '+a:a+' and '+b+' together'):
-        quiz?(op==='×'?b+' groups of '+a+'. How many?':'How many altogether?'):'Tap to change. Slide together!';
+      instruction.textContent=result?(op==='×'?b+' groups of '+a:a+' and '+b+' together'):
+        'Tap a friend to change it. Tap Join to see the answer.';
       stage.append(instruction);
       const eq=document.createElement('div');
       eq.className='an-eq';stage.append(eq);
-      const han=n=>numberName(n).han;
+      const glyph=n=>numberName(n).glyph;
       function join(){
         if(busy||result||!stage.isConnected)return;
         busy=true;
         const reveal=()=>{
           if(!stage.isConnected)return;
           result=true;render();
-          if(quiz){
-            book.rounds.numbers=(book.rounds.numbers||0)+1;
-            award(numberSounds(answer,book.mathVoice));
-          }else hear(answer);
+          hear(answer);
         };
         if(reduced())return reveal();
         const [left,right]=eq.querySelectorAll('button');
@@ -179639,14 +179881,12 @@ window.ABCPlay=(()=>{
         Promise.all(motion.map(m=>m.finished)).then(reveal,()=>{});
       }
       function operand(n,i){
-        const card=button(eq,(quiz?'Hear ':'Change ')+n,()=>{
+        const card=button(eq,'Change '+n,()=>{
           if(busy)return;
-          if(quiz)return hear(n);
           pick=i;render();
         });
         card.dataset.operand=i;
         card.innerHTML=numberFriend(n)+numberLabel(n);
-        if(quiz)return;
         let start;
         card.onpointerdown=e=>{
           if(!e.isPrimary||busy)return;
@@ -179669,9 +179909,9 @@ window.ABCPlay=(()=>{
         operand(a,0);eq.insertAdjacentHTML('beforeend',`<b>${op}</b>`);operand(b,1);
       }else{
         eq.classList.add('an-solved');
-        eq.innerHTML=`<span>${a} ${op} ${b} = ${answer}</span><span lang="zh-CN">${han(a)} ${op} ${han(b)} = ${han(answer)}</span>`;
+        eq.innerHTML=`<span>${a} ${op} ${b} = ${answer}</span><span lang="${numberLang()}">${glyph(a)} ${op} ${glyph(b)} = ${glyph(answer)}</span>`;
       }
-      if(result||quiz){
+      if(result){
         stage.classList.add('an-demo');
         const display=document.createElement('div');
         display.className='an-display';stage.append(display);
@@ -179679,8 +179919,8 @@ window.ABCPlay=(()=>{
         const grid=button(display,'Count the blocks',e=>{
           const block=e.target.closest('[data-unit]');
           const upto=block?Number(block.dataset.unit):answer;
-          if(!block&&!result)return;
-          instruction.textContent=block?upto+' · '+numberName(upto).en+' · '+numberName(upto).han+' · '+numberName(upto).pin:clue;
+          const name=numberName(upto);
+          instruction.textContent=block?upto+' · '+name.en+' · '+name.glyph+' · '+name.reading:clue;
           for(const u of grid.querySelectorAll('[data-unit]'))u.classList.toggle('an-dim',Number(u.dataset.unit)>upto);
           hear(upto);
           if(block&&!reduced())block.animate([{filter:'brightness(1.5)'},{filter:'brightness(1)'}],{duration:400});
@@ -179703,25 +179943,11 @@ window.ABCPlay=(()=>{
       }
       const actions=document.createElement('div');
       actions.className='an-actions';stage.append(actions);
-      if(quiz&&!result){
-        for(const n of task.choices){
-          const option=button(actions,'Answer '+n,()=>{
-            if(busy)return;
-            if(n===answer)return join();
-            hear(n);option.classList.add('an-retry');hop(option);
-            instruction.textContent='Count the blocks. Try again!';
-            if(++misses>=2)pointAt(actions.querySelector('[data-choice="'+answer+'"]'));
-          });
-          option.dataset.choice=n;
-          option.innerHTML=`${n} <span lang="zh-CN">${han(n)}</span>`;
-        }
-      }else if(result){
-        const again=button(actions,quiz?'Next challenge':'Try another',()=>switchMode(mode));
-        again.dataset.more='';again.textContent=quiz?'Next →':'Change numbers';
-        if(!quiz){
-          const repeat=button(actions,'Join again',()=>{result=false;render();room.querySelector('[data-join]').click();});
-          repeat.innerHTML=replayIcon;
-        }
+      if(result){
+        const again=button(actions,'Try another',()=>switchMode(mode,true));
+        again.dataset.more='';again.textContent='Change numbers';
+        const repeat=button(actions,'Join again',()=>{result=false;render();room.querySelector('[data-join]').click();});
+        repeat.innerHTML=replayIcon;
       }else{
         const go=button(actions,'Join the numbers',join);
         go.dataset.join='';go.innerHTML=`<span>→</span> Join! <span>←</span>`;
@@ -179755,12 +179981,9 @@ window.ABCPlay=(()=>{
     board.innerHTML='<div class="abc-rabbit"></div><div class="abc-patch"></div>';
     const [lawn,patch]=board.children;
     if(framed)board.classList.add('ad-ten');
-    const numbers=!ABCHouse.bts();
-    if(numbers){
-      board.classList.add('an-picnic');
-      toolbar(board,mode=>numberRoom(mode,goal,book,save,award,say));
-    }
-    const voice=()=>numbers?book.mathVoice:'both';
+    board.classList.add('an-picnic');
+    toolbar(board,mode=>numberRoom(mode,goal,book,save,award,say));
+    const voice=()=>book.mathVoice;
     function help(){
       if(done)return prompt();
       if(asking){
@@ -179780,21 +180003,14 @@ window.ABCPlay=(()=>{
     function showCarrot(){
       pointAt(patch.querySelector('button:not(:disabled)'));
     }
-    const bunny=button(lawn,'Rabbit',()=>{
-      hop(bunny);say(...words('兔'));
+    const bunny=button(lawn,'Hear '+smallWords[goal]+' or rabbit',e=>{
+      hop(bunny);
+      if(e.target.closest('.ah-guest'))say(...words('兔',voice()));
+      else say(...numberSounds(goal,voice()));
       if(!done)showCarrot();
     });
     bunny.className='picnic-bunny';
-    if(numbers){
-      bunny.innerHTML=numberFriend(goal);
-      bunny.setAttribute('aria-label','Hear '+smallWords[goal]+' or rabbit');
-      bunny.onclick=e=>{
-        hop(bunny);
-        if(e.target.closest('.ah-guest'))say(...words('兔',voice()));
-        else say(...numberSounds(goal,voice()));
-        if(!done)showCarrot();
-      };
-    }
+    bunny.innerHTML=numberFriend(goal);
     bunny.append(art('兔'));
     const bubble=button(lawn,'Hear '+goal,()=>{
       if(!done&&!asking&&++requests>=2)showCarrot();
@@ -179802,8 +180018,7 @@ window.ABCPlay=(()=>{
     });
     bubble.className='abc-bubble';
     const [number,,reading]=card(ch);
-    bubble.innerHTML='<b>'+goal+'</b><span lang="'+(ABCHouse.bts()?'ko':'zh-CN')+'">'+number+'</span><small>'+reading+'</small>';
-    if(numbers)bubble.querySelector('small').textContent=smallWords[goal]+' · '+reading;
+    bubble.innerHTML='<b>'+goal+'</b><span lang="'+numberLang()+'">'+number+'</span><small>'+smallWords[goal]+' · '+reading+'</small>';
     function equation(){
       const a=start||5;
       bubble.dataset.sum=a+' + '+(asking?'?':goal-a)+' = '+goal;
@@ -180236,7 +180451,7 @@ window.ABCPlay=(()=>{
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room==='trace'));
     };
   }
-  return {attach,art,words,card,pictures,shuffle,replayIcon,numberFriend,mathBack,closeMath:()=>closeMath?.(true)};
+  return {attach,art,words,card,pictures,shuffle,replayIcon,numberFriend,numberRoom,mathBack,closeMath:()=>closeMath?.(true)};
 })();
 
 ;
@@ -180947,7 +181162,7 @@ window.ABCPorch=(()=>{
   function icon(key){
     const index=rooms[key][1];
     if(key==='trace'&&window.ABCHouse?.bts())return BTSHouse.tile();
-    if(key==='count'&&!window.ABCHouse?.bts())return ABCPlay.numberFriend(7);
+    if(key==='count')return ABCPlay.numberFriend(7);
     if(key==='puppies')return sprite('wave');
     return index===null?sprite(key==='cats'?'poopsie':key):sheet('icons',index,3);
   }
@@ -180970,7 +181185,7 @@ window.ABCPorch=(()=>{
     const doll=cast.querySelector('[data-visit=dress] span');
     // Stable reading and keyboard order, with ABC as the first activity.
     for(const key of ['trace','music','cats','picnic','count','build','twins','garden','find']){
-      const [label]=rooms[key];
+      const label=key==='count'?'Numbers':rooms[key][0];
       const b=document.createElement('button');
       b.dataset.visit=key;b.type='button';b.setAttribute('aria-label',titles[key]||label);
       const art=icon(key);
@@ -181076,6 +181291,7 @@ window.ABCPorch=(()=>{
     }
     function visit(key){
       focus=yard.querySelector('[data-visit="'+key+'"]');
+      if(key==='count'){clearTip();tools.numbers();return;}
       if(['dress','picnic','music','garden'].includes(key)){
         setPage(key);
         const game={dress:window.ABCDressing,picnic:window.ABCPicnic,music:window.ABCMusic,garden:window.ABCGarden}[key];
@@ -184010,7 +184226,12 @@ window.ABCHouse=(()=>{
       traceHint();
     }});
     shop=ABCTicketShop.attach(dialog,{save,speak,stop,current:()=>owner===player()});
-    porch=ABCPorch.attach(dialog,{save,say,speak,stop});
+    function award(words,cheer){
+      book.tickets+=3;save();celebrate(words,cheer);
+    }
+    porch=ABCPorch.attach(dialog,{save,say,speak,stop,numbers(){
+      ABCPlay.numberRoom('write',1,book,save,award,say);
+    }});
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,
       cats(){
@@ -184030,9 +184251,7 @@ window.ABCHouse=(()=>{
         $('practice').hidden=id!=='trace';
         if(id==='trace')listen('both',true);
       },
-      award(words,cheer){
-        book.tickets+=3;save();celebrate(words,cheer);
-      }
+      award
     });
     pen=$('ink').getContext('2d',{willReadFrequently:true});
     const canvas=$('ink');
@@ -184137,13 +184356,14 @@ window.ABCHouse=(()=>{
     book.kittens=saved?.kittens;
     for(const part of ['look','music','picnic','garden','idea','costume'])book[part]=saved?.[part];
     book.rounds={};
-    const rounds=['count','find','twins','build','puppies','numbers'];
+    const rounds=['count','find','twins','build','puppies','numbers','write','hanzi','plus','times'];
     for(const id of rounds){
       const value=saved?.rounds?.[id];
       if(Number.isSafeInteger(value)&&value>=0)book.rounds[id]=value;
     }
     book.language=['english',bts()?'korean':'mandarin'].includes(saved?.language)?saved.language:'both';
-    if(!bts())book.mathVoice=['both','english','mandarin'].includes(saved?.mathVoice)?saved.mathVoice:book.language;
+    book.numberGuide=saved?.numberGuide!==false;
+    book.mathVoice=['both','english',bts()?'korean':'mandarin'].includes(saved?.mathVoice)?saved.mathVoice:book.language;
     // A second tap on Home can close the house. Reuse the board callbacks
     // only if we're reopening the same player's unchanged lessons.
     if(previous&&previous.tickets===book.tickets&&rounds.every(id=>previous.rounds[id]===book.rounds[id])){
@@ -184188,7 +184408,221 @@ window.ABCHouse=(()=>{
     if(button)button.hidden=!luna;
     brand.classList.toggle('abc-player',luna);
   }
-  return {open,back,close,alerts,shortcut,say,stop,speak,age:()=>level,bts,traditional:()=>!!book?.traditional};
+  // Each M starts a pen stroke. Use the same centerlines for the visible
+  // guide and the check, independent of the fonts available on this device.
+  const numerals=[
+    'M50 14C17 14 17 86 50 86S83 14 50 14',
+    'M50 14V86',
+    'M25 32C30 4 82 8 72 39Q69 50 24 85H77',
+    'M26 24C51 1 96 26 48 48C92 45 76 104 24 78',
+    'M61 14L20 63H81M61 14V86',
+    'M72 15H33L29 46C88 21 90 105 26 80',
+    'M67 15Q25 40 27 65C30 95 76 93 74 63C73 38 38 38 27 59',
+    'M22 15H78L40 86',
+    'M50 49C-14 4 114 4 50 49C-26 98 126 98 50 49',
+    'M73 39C73 6 26 6 26 37C26 67 69 64 73 39Q71 65 35 86',
+    'M20 15V85M65 15C36 15 36 85 65 85S94 15 65 15'
+  ];
+  const chineseNumerals=[
+    'M23 11H77M13 22L11 38M13 22H89L85 36M50 11V42M24 30L34 32M24 39L34 41M64 30L74 32M64 39L74 41M50 44Q36 60 10 68M50 44Q68 61 90 67M46 57L53 62M29 70H71L51 82M39 78L62 91',
+    'M11 51H89',
+    'M23 28H77M11 73H89',
+    'M20 20H80M27 48H73M11 80H89',
+    'M13 21V82M13 21H87V82M41 21Q42 55 23 65M59 21V55Q59 61 66 61H78M13 79H87',
+    'M19 16H81M46 16L32 82M21 44H71L68 82M11 82H89',
+    'M44 13L55 26M11 36H89M39 51Q29 71 14 83M62 51Q79 67 86 82',
+    'M10 48L87 33M42 11V72Q42 83 54 83H78Q88 83 88 63',
+    'M37 32Q33 60 10 81M57 16Q64 63 90 81',
+    'M44 12Q44 68 10 85M14 37H70L61 73Q59 83 70 83H81Q90 83 90 66',
+    'M11 43H89M50 11V89'
+  ];
+  // Sample by distance, rather than touch event rate. A short lift or
+  // retracing a line in reverse is fine. A tap has no direction or length.
+  function numberSamples(points){
+    const marks=[];
+    let a=points[0];
+    for(const b of points){
+      const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+      if(d<1.6)continue;
+      const steps=Math.ceil(d/3);
+      for(let i=0;i<steps;i++){
+        const t=(i+.5)/steps;
+        marks.push({x:a.x+t*dx,y:a.y+t*dy,u:dx/d,v:dy/d});
+      }
+      a=b;
+    }
+    return marks;
+  }
+  function numberCheck(model,marks,free,tight){
+    const target=model.flat();
+    if(!marks.length||marks.length>target.length*3.5)return {hint:target[0]};
+    if(free){
+      // Center and resize a smaller handwritten answer when using blank paper.
+      const box=list=>{
+        const xs=list.map(p=>p.x),ys=list.map(p=>p.y);
+        const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
+        return {x:(l+r)/2,y:(t+b)/2,size:Math.max(r-l,b-t)};
+      };
+      const a=box(marks),b=box(target),scale=b.size/a.size;
+      if(scale>2.5)return {hint:target[0]};
+      marks=marks.map(p=>({...p,x:(p.x-a.x)*scale+b.x,y:(p.y-a.y)*scale+b.y}));
+    }
+    const radius=tight?5:7.5;
+    const near=(p,list)=>list.some(q=>Math.abs(p.u*q.u+p.v*q.v)>.65&&
+      (p.x-q.x)**2+(p.y-q.y)**2<radius*radius);
+    let hits=0,hint;
+    for(const stroke of model){
+      // A small break is fine. A long missing section can turn a 5 into
+      // a 3 even if the shared bottom curve was drawn perfectly.
+      let gap=0,missing=0;
+      for(const p of stroke){
+        if(near(p,marks)){gap=0;hits++;continue;}
+        missing++;
+        if(!hint)hint=p;
+        if(++gap>6)return {hint:p};
+      }
+      if(missing>stroke.length*.6)return {hint:stroke[0]};
+    }
+    // Also check the reverse: a long extra curve could close a 3 into an 8.
+    let good=0,stray=0;
+    for(const p of marks){
+      if(near(p,target)){good++;stray=0;}
+      else if(++stray>5)return {hint};
+    }
+    return {hint,pass:hits>=target.length*.74&&good>=marks.length*.78};
+  }
+  function writeNumber(stage,{n,chinese,english,art,hear,done,next,change,guide,setGuide,finished,draft}){
+    const prompt=chinese?'Write '+english+' in Chinese.':'Write the number '+english+'.';
+    const paths=(chinese?chineseNumerals:numerals)[n].slice(1).split('M');
+    stage.classList.add('an-write');
+    stage.innerHTML=`
+      <div class="an-lesson">
+        ${art}
+        <button type="button" data-hear><i class="abc-speaker" aria-hidden="true"></i>${prompt}</button>
+        <button type="button" data-select-number aria-expanded="false" aria-label="Choose a number, now ${n}">${n} <i aria-hidden="true"></i></button>
+      </div>
+      <div class="an-pad">
+        <div class="an-sheet">
+          <svg data-model viewBox="0 0 100 100" aria-hidden="true">
+            ${paths.map(path=>'<path d="M'+path+'"/>').join('')}
+            <circle r="2.7" fill="#f7bf46" stroke="#8e561e" stroke-width=".7"/>
+          </svg>
+          <canvas data-ink width="600" height="600" aria-label="${prompt}"></canvas>
+        </div>
+        <div class="an-choices" hidden></div>
+      </div>
+      <div class="an-pens">
+        <button type="button" data-guide>Guide</button>
+        <button type="button" data-undo disabled>Undo</button>
+        <button type="button" data-erase disabled>Erase</button>
+      </div>`;
+    const find=s=>stage.querySelector(s);
+    const canvas=find('[data-ink]'),ctx=canvas.getContext('2d');
+    const paper=find('.an-sheet'),choices=find('.an-choices'),select=find('[data-select-number]');
+    const toggle=find('[data-guide]'),undo=find('[data-undo]'),erase=find('[data-erase]');
+    const model=Array.from(stage.querySelectorAll('[data-model] path'),path=>{
+      const length=path.getTotalLength(),steps=Math.ceil(length/3);
+      return numberSamples(Array.from({length:steps+1},(_,i)=>path.getPointAtLength(length*i/steps)));
+    });
+    // Tabs retain completed strokes in memory only. An interrupted pointer
+    // never becomes part of a draft or a completed answer.
+    const history=(finished||draft||[]).slice();
+    let active=null,complete=false,disposed=false;
+    ctx.scale(6,6);ctx.lineCap=ctx.lineJoin='round';
+    ctx.lineWidth=chinese&&n===0?4:6;ctx.strokeStyle='#146797';
+    function line(a,b){
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    }
+    function check(){
+      const score=numberCheck(model,history.flatMap(numberSamples),!guide,chinese&&n===0);
+      const cue=find('[data-model] circle');
+      cue.style.display=score.pass||!score.hint?'none':'';
+      if(score.hint){
+        cue.setAttribute('cx',score.hint.x);cue.setAttribute('cy',score.hint.y);
+      }
+      undo.disabled=erase.disabled=!history.length;
+      return score.pass;
+    }
+    function restore(){
+      ctx.clearRect(0,0,100,100);
+      for(const points of history)points.forEach((p,i)=>line(points[i-1]||p,p));
+      check();
+    }
+    function cancel(){
+      if(!active)return;
+      const {id}=active;
+      active=null;
+      if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+      restore();
+    }
+    function draw(e){
+      if(e.pointerId!==active?.id||disposed)return;
+      e.preventDefault();
+      const r=canvas.getBoundingClientRect(),points=active.points;
+      for(const sample of [...(e.getCoalescedEvents?.()||[]),e]){
+        const pt={x:100*(sample.clientX-r.left)/r.width,y:100*(sample.clientY-r.top)/r.height};
+        const prev=points[points.length-1];
+        if(prev&&Math.hypot(pt.x-prev.x,pt.y-prev.y)<.4)continue;
+        line(prev||pt,pt);points.push(pt);
+      }
+    }
+    canvas.onpointerdown=e=>{
+      if(active||complete||disposed||e.button!==0||paper.hidden)return;
+      canvas.setPointerCapture(e.pointerId);
+      active={id:e.pointerId,points:[]};
+      draw(e);
+    };
+    canvas.onpointermove=draw;
+    canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(e.pointerId===active?.id)cancel();};
+    canvas.onpointerup=e=>{
+      if(e.pointerId!==active?.id||disposed||!stage.isConnected)return;
+      draw(e);
+      history.push(active.points);active=null;
+      if(!check())return;
+      success();
+      done(history.slice());
+    };
+    function success(){
+      complete=true;
+      stage.classList.add('an-written');
+      find('.an-pens').innerHTML='<span role="status">Great work!</span><button type="button" data-more>Next →</button>';
+      find('[data-more]').onclick=next;
+    }
+    function showGuide(){
+      toggle.setAttribute('aria-pressed',String(guide));
+      find('[data-model]').style.visibility=guide?'visible':'hidden';
+      check();
+    }
+    showGuide();
+    toggle.onclick=()=>{guide=!guide;showGuide();setGuide(guide);};
+    undo.onclick=()=>{cancel();history.pop();restore();};
+    erase.onclick=()=>{cancel();history.length=0;restore();};
+    find('[data-hear]').onclick=hear;
+    function picker(open){
+      cancel();paper.hidden=open;choices.hidden=!open;
+      select.setAttribute('aria-expanded',String(open));
+      if(open)find('[data-pick="'+n+'"]').focus({preventScroll:true});
+      else select.focus({preventScroll:true});
+    }
+    select.onclick=()=>picker(choices.hidden);
+    for(let i=0;i<=10;i++){
+      const b=document.createElement('button');
+      b.type='button';b.textContent=i;b.dataset.pick=i;
+      b.setAttribute('aria-pressed',String(i===n));
+      b.onclick=()=>i===n?picker(false):change(i);
+      choices.append(b);
+    }
+    if(history.length)restore();
+    if(finished)success();
+    const dispose=()=>{disposed=true;cancel();};
+    dispose.draft=()=>history.slice();
+    dispose.back=()=>{
+      if(choices.hidden)return false;
+      picker(false);return true;
+    };
+    return dispose;
+  }
+  return {open,back,close,alerts,shortcut,say,stop,speak,writeNumber,age:()=>level,bts,traditional:()=>!!book?.traditional};
 })();
 
 ;
