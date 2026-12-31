@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../worker.mjs';
 
-test('only compiled Ancestral assets are available on the public host',async()=>{
+test('the public host isolates compiled assets from private services',async()=>{
   const host='https://ancestral.run',hits=[];
   const ASSETS={fetch:async r=>{
     hits.push(r.url);
@@ -16,7 +16,7 @@ test('only compiled Ancestral assets are available on the public host',async()=>
     assert.equal(res.status,200);
     assert.equal(hits.at(-1),'https://thedynamiclinker.com/yhwh/ios/ancestral'+path);
     assert.equal(res.headers.get('Set-Cookie'),null);
-    assert.match(res.headers.get('Content-Security-Policy'),/connect-src https:\/\/ancestral\.run\/ancestral-checkpoint\.json;/);
+    assert.match(res.headers.get('Content-Security-Policy'),/connect-src https:\/\/ancestral\.run\/ancestral-checkpoint\.json https:\/\/ancestral\.run\/weather\/;/);
     assert.equal(res.headers.get('Cache-Control'),'no-cache, must-revalidate');
     assert.equal(res.headers.get('Referrer-Policy'),'no-referrer');
   }
@@ -29,6 +29,33 @@ test('only compiled Ancestral assets are available on the public host',async()=>
   }
   assert.equal((await read('/','POST')).status,405);
   assert.equal(hits.length,count);
+});
+
+test('the public walk reads fixed-town weather without forwarding visitor data',async t=>{
+  const stored=new Map(),sent=[];
+  const before=globalThis.caches;
+  t.after(()=>{if(before)globalThis.caches=before;else delete globalThis.caches;});
+  globalThis.caches={default:{match:k=>stored.get(k.url)?.clone(),put:(k,data)=>stored.set(k.url,data)}};
+  t.mock.method(globalThis,'fetch',async (url,init)=>{
+    sent.push([String(url),new Headers(init.headers)]);
+    if(String(url).includes('aviationweather.gov'))return Response.json([
+      {icaoId:'RKSS',temp:3,obsTime:Math.floor(Date.now()/1000),cover:'CLR'}]);
+    return new Response(null,{status:503});
+  });
+  const get=(place,method='GET')=>worker.fetch(new Request('https://ancestral.run/weather/'+place,
+    {method,headers:{Cookie:'omit',Authorization:'omit'}}),{});
+  for(const id of ['nowhere','constructor','seoul?x=omit','a/seoul','seoul/','%73eoul'])
+    assert.equal((await get(id)).status,404);
+  assert.equal((await get('seoul','POST')).status,405);
+  assert.equal(sent.length,0);
+  const res=await get('seoul');
+  assert.equal(res.status,200);
+  assert.equal((await res.json()).observation.station,'RKSS');
+  assert.ok(sent.length);
+  for(const [url,headers] of sent){
+    assert.doesNotMatch(url,/omit/);
+    assert.equal(headers.has('Cookie')||headers.has('Authorization'),false);
+  }
 });
 
 test('Ancestral archives stream the same revision as the hub with no redirect',async t=>{
