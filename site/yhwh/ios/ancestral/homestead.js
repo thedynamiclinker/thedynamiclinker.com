@@ -12660,15 +12660,16 @@ window.FarmLoftArt=(()=>{
     'left-4':1.6,'left-base':1.68,'right-tins':1.74,'right-top':1.3,'right-2':1.28,'right-3':.72,chest:1.2};
   const cache=new Map(),busy=new Set();
   let used=0;
-  function get(id,level=1){
+  function get(id,level=1,cart=-1){
     if(!Object.hasOwn(ratio,id))return null;
-    const key=id+':'+level;
+    if(id!=='tv-n64'||!Number.isInteger(cart)||!FarmScarborough.spot(id).items[cart])cart=-1;
+    const key=id+':'+level+':'+cart;
     if(cache.has(key)){
       const c=cache.get(key);cache.delete(key);cache.set(key,c);return c;
     }
     if(busy.has(id))throw new Error('Recursive loft sprite '+id);
     busy.add(id);
-    const c=document.createElement('canvas'),a=ratio[id];
+    const c=document.createElement('canvas'),a=cart>=0?132/87:ratio[id];
     const size=[0,264,432,720,1120][level];
     c.width=Math.round(size*Math.min(1,a));c.height=Math.round(size/Math.max(1,a));
     const d=c.getContext('2d',{alpha:false}),sx=c.width/240,sy=c.height/240;
@@ -12736,7 +12737,7 @@ window.FarmLoftArt=(()=>{
       const child=get(name,Math.max(1,level-1));
       if(child)d.drawImage(child,X(x),Y(y),X(x+w)-X(x),Y(y+h)-Y(y));
     }
-    const k={r,frame,oval,line,poly,sprite,level,ink,cream,items:FarmScarborough.spot(id)?.items||[],
+    const k={r,frame,oval,line,poly,sprite,level,cart,ink,cream,items:FarmScarborough.spot(id)?.items||[],
       text:label,vtext:(str,x,y,w,h,color)=>label(str,x,y,w,h,color,'center',true)};
     r(0,0,240,240,ink);
     try{
@@ -12766,7 +12767,7 @@ window.FarmLoftGames=(()=>{
   const cases={
     'right-top':[
       [10,38,92,59,'#7ba53c',paper,'Last Word','word'],
-      [12,97,93,43,'#8e2837',paper,'Password','$'],
+      [12,97,93,43,'#8e2837',paper,'Million Dollar Password','$','Password'],
       [10,140,99,30,ink,paper,'Tri-Ominos','tri'],
       [12,170,101,55,paper,red,'Rules of the Game!','ball','Rules'],
       [112,149,16,66,red,paper,'Crabs','claw'],
@@ -12780,13 +12781,13 @@ window.FarmLoftGames=(()=>{
       [13,96,101,49,'#a7244c',lemon,'Buzzword','bolt'],
       [14,181,104,40,'#eb8132',paper,'Consensus','tile'],
       [25,221,98,17,'#982336',lemon,'Party Game','die'],
-      [111,49,40,48,paper,navy,'Meme?','talk'],
-      [114,97,39,50,red,paper,'Never Have I Ever','','Never'],
-      [119,190,37,29,'#693137',paper,'Exploding Kittens','','Cats'],
-      [151,40,76,40,'#644055',paper,'Splickety Lit','tile','Splickety'],
+      [111,49,40,48,paper,navy,'What Do You Meme?','talk','Meme'],
+      [114,97,39,50,red,paper,'Never Have I Ever','','Ever'],
+      [119,190,37,29,'#693137',paper,'Exploding Kittens','','EK'],
+      [151,40,76,40,'#644055',paper,'Splickety Lit','tile','Lit'],
       [153,80,77,36,red,lemon,'Hedbanz','?'],
       [153,116,74,43,'#a8be53',plum,'Unicorn','ring'],
-      [156,159,73,46,'#ad392c',paper,'Guesstures','claw']
+      [156,159,73,46,'#ad392c',paper,'Guesstures','claw','Gues.']
     ],
     'right-3':[
       [8,87,224,49,navy,paper,'Who Wants to Be a Millionaire?','star','Millionaire?'],
@@ -12850,7 +12851,7 @@ window.FarmLoftGames=(()=>{
   };
   const rows={
     'left-games':[['left-top',0,34],['left-2',34,60],['left-3',94,50],['left-4',144,46],['left-base',190,50]],
-    'right-games':[['right-tins',0,20],['right-top',20,104],['right-2',124,105],['right-3',229,11]]
+    'right-games':[['right-tins',0,26],['right-top',26,98],['right-2',124,94],['right-3',218,22]]
   };
   function draw(id,k){
     if(!rows[id]&&!cases[id])return false;
@@ -12921,6 +12922,14 @@ window.FarmLoftGames=(()=>{
       }
       function pack([x,y,w,b,bg,fg,title,m,short],i){
         panel(x+2,y+3,w,b,ink);panel(x,y,w,b,ink);panel(x+1,y+1,w-2,b-2,bg);
+        // A printed band, folded lid and offset seam stay fixed as the type gains detail.
+        panel(x+1,y+b*.69,w-2,b*.28,'#24193922');
+        panel(x+2,y+3,w-5,1,shine);
+        if(L>=2){
+          panel(x+w-8,y+1,1,b-2,'#351b3229');
+          for(let j=0;j<4;j++)panel(x+w-8+j,y+b-5-j,1,.75,shine);
+        }
+        if(L>=3&&m==='talk')for(let j=4;j<w-4;j+=3)panel(x+j,y+2,1,1,paper);
         shineEdge(x,y,w,b);
         if(w<20){
           if(!whole||L>=3)k.vtext(title,x+2,Y(y+3),w-5,(b-8)*s,fg);
@@ -12930,23 +12939,28 @@ window.FarmLoftGames=(()=>{
         const badge=Math.min(w*.21,b*s*.83,whole?19:31);
         if(m==='cage'||m==='car'||key==='right-tins'||m==='brick'){
           if(m==='car'){panel(x+5,y+7,w-10,b*.3,red);panel(x+9,y+9,w-18,2,shine);}
-          if(!whole||h>28)mark(m,x+w*.23,y+b*.37,w*.54,b*.57,fg,bg);
+          if(!whole||h>23)mark(m,x+w*.23,y+b*.37,w*.54,b*.57,fg,bg);
           ty+=4;th=b*.29;
         }else if(m&&badge>5&&w>44){
           mark(m,x+4,y+b*.48-badge/(2*s),badge,badge/s,fg,bg);
           tx+=badge+1;tw-=badge+1;
         }
         if(m==='talk'&&w>80){panel(tx-1,ty+1,tw+1,th-2,paper);tx+=2;tw-=4;}
-        const canRead=L>=3||(!whole&&L>1);
-        const label=short&&!canRead?short:title;
+        const pixels=[0,264,432,720,1120][L]/240;
+        const px=tw*pixels*(whole?(id==='left-games'?.72:.78):key==='right-3'?.72:1);
+        const split=title.lastIndexOf(' '),lines=[title.slice(0,split),title.slice(split+1)];
+        const two=split>0&&px<title.length*5.9&&px>Math.max(...lines.map(l=>l.length))*5.6&&th*s*pixels>=17;
+        const label=short&&px<title.length*5.9?short:title;
         const extra=items[i].split(' · ').slice(1);
-        const note=extra.length&&canRead&&s*b>18&&tw>54&&extra[0].length*6<tw*[0,1,1.8,3,4.6][L];
+        const note=L>=2&&extra.length&&s*th*pixels>29&&extra[0].length*6<px;
         const labelHeight=note?th*.63:th;
-        if(whole&&tw*L<label.length*6.35||th*s*L<5){
+        if(two){
+          lines.forEach((str,j)=>text(str,tx,Y(ty+j*th*.52),tw,th*s*.46,fg));
+        }else if(px<label.length*5.45||th*s*pixels<6){
           panel(tx,ty+th*.25,tw*.78,th*.23,fg);
           panel(tx,ty+th*.62,tw*.5,th*.12,shine);
         }else{
-          if(fg===paper||fg===lemon)text(label,tx+1,Y(ty+1),tw,labelHeight*s,ink);
+          if((fg===paper||fg===lemon)&&(!whole||L>1))text(label,tx+1,Y(ty+1),tw,labelHeight*s,ink);
           text(label,tx,Y(ty),tw,labelHeight*s,fg);
           if(note)text(extra[0],tx,Y(ty+th*.68),tw,th*.27*s,fg);
         }
@@ -12958,7 +12972,7 @@ window.FarmLoftGames=(()=>{
           for(let j=0;j<4;j++)panel(x+3+j*.9,y+b-3-j*.6,.75,.8,paper);
           if(w>50&&b>20)for(let j=0;j<7;j++)panel(x+w-4+j*.34,y+b-8,.24,4+j%2,j%2?ink:paper);
         }
-        if(L>=4&&extra.length>1)text(extra.at(-1),tx,Y(y+b-4),tw,3*s,paper,'right');
+        if(L>=4&&extra.length>1&&extra.at(-1).length*6<px)text(extra.at(-1),tx,Y(y+b-4),tw,3*s,paper,'right');
       }
       const wood=key==='chest';
       panel(0,0,240,240,ink);panel(6,0,228,228,wood?'#1f2440':'#4b3340');
@@ -12995,7 +13009,14 @@ window.FarmLoftGames=(()=>{
     (rows[id]||[[id,0,240]]).forEach(row);
     return true;
   }
-  draw.find=(id,x,y)=>cases[id]?.findLastIndex(([u,v,w,h])=>x*240>=u&&x*240<=u+w&&y*240>=v&&y*240<=v+h)??-1;
+  draw.find=(id,x,y)=>{
+    const boxes=cases[id];
+    if(boxes)for(let i=boxes.length-1;i>=0;i--){
+      const [u,v,w,h]=boxes[i];
+      if(x*240>=u&&x*240<=u+w&&y*240>=v&&y*240<=v+h)return i;
+    }
+    return -1;
+  };
   // Frame the painted lid, then let another tap or pinch take the player closer.
   draw.focus=(id,i)=>{
     const box=cases[id]?.[i];
@@ -14202,7 +14223,93 @@ window.FarmLoftMedia=(id,k)=>{
       if(close)r(x+3,y+34,161,1,silver);
     }
   }
-  if(id==='tv'||id==='tv-centre')cabinet(id==='tv-centre');
+  // The edge of each cart is unlabelled. Slide it out to reveal a bespoke
+  // landscape under its title, keeping the damaged sixth label recognisable.
+  function cartridge(i){
+    const bg=['#347db0','#702f85','#1d4b80','#582844','#164b54','#363172','#291d49'][i];
+    const accent=[sky,rose,red,sun,'#91c656',gold,'#ca72bc'][i];
+    stack();r(0,0,240,240,'#140e2194');
+    oval(120,218,108,13,'#29192a99');
+    // Moulded shoulders, guide slots and the recessed label.
+    for(const [pad,c] of [[0,ink],[2,steel],[4,silver]]){
+      r(14+pad,42+pad,212-2*pad,180-2*pad,c);
+      for(let j=1;j<=9;j++)r(14+j*8+pad,42+pad-j*3,212-j*16-2*pad,4,c);
+    }
+    r(88,19,64,2,pale);r(18,46,3,169,pale);r(218,45,4,173,'#948f94');
+    r(21,213,197,5,'#958e92');r(21,212,197,1,pale);
+    for(const x of [38,196]){
+      r(x,45,5,167,steel);r(x+5,46,2,166,pale);
+      const a=x===38?18:201;
+      r(a,73,21,8,steel);r(a,80,21,2,pale);
+      if(fine){
+        r(a,73,20,2,ash);r(x+2,46,2,165,'#8d8791');
+        for(let n=0;n<6;n++)r(a+4,99+n*5,13,2,'#938f94');
+      }
+      if(tiny)for(let n=0;n<6;n++)r(a+4,101+n*5,13,1,pale);
+    }
+    frame(49,48,142,143,pale,steel,2);frame(51,51,138,137,bg,black,2);
+    const burst=(x,y,c)=>{r(x-2,y,5,1,c);r(x,y-3,1,7,c);};
+    if(i===0||i===3||i===4){
+      // Daybreak over rolling hills, sunset over rooftops or forest canopy.
+      oval(162,118,15,22,accent);
+      for(let n=0;n<4;n++)r(53,129+n*8,134,8,[accent,green,bg,deep][n]);
+      for(let n=0;n<11;n++){
+        const x=53+n*12,y=114+(n*23)%31;
+        if(i===3){
+          r(x,y,13,163-y,deep);r(x+4,y-5,5,6,deep);
+          if(fine)for(let v=y+6;v<156;v+=7)r(x+3,v,3,3,(v+n)%2?sun:rose);
+        }else if(i===4){
+          r(x+6,y,3,163-y,deep);
+          for(let u=0;u<3;u++)oval(x+7,y+9*u,6,10,[accent,green,deep][u]);
+        }else{
+          r(x,y+10,13,154-y,green);oval(x+7,y+10,6,10,green);
+          if(fine)r(x+6,y+4,2,8,accent);
+        }
+      }
+    }else if(i===2){
+      poly([[53,112],[187,112],[187,164],[53,164]],green);
+      poly([[111,112],[129,112],[181,165],[59,165]],ash);
+      for(let j=0;j<3;j++)r(119-j,114+j*16,2+j*2,6+3*j,white);
+      for(let n=0;n<16;n++)for(let j=0;j<2;j++)r(56+n*8,55+j*10,8,10,(n+j)%2?ink:white);
+    }else if(i===6){
+      for(let n=0;n<7;n++)line(120,109,54+22*n,163,blue);
+      for(const y of [119,125,134,147,163])r(53,y,134,2,accent);
+      oval(120,119,16,22,sun);for(let y=118;y<145;y+=5)r(103,y,35,2,bg);
+    }else{
+      for(let n=0;n<14;n++){
+        const x=60+n*19%120,y=119+n*13%39;
+        if(i===1)r(x,y,5,7,[gold,sky,rose][n%3]);else burst(x,y,accent);
+      }
+      if(i===5)for(let n=0;n<4;n++)line(138+n*4,146,163+n*4,116,[red,rose,gold,white][n],2);
+    }
+    if(fine)for(let n=0;n<8;n++)burst(58+n*17,58+n*11%9,n%2?white:accent);
+    if(tiny)for(let n=0;n<13;n++)r(54+n*10,108+n*7%8,1,1,cream);
+    // Keep the title as the top layer, including when zoomed all the way in.
+    const name=items[i];
+    for(const [dx,dy,c] of [[2,3,deep],[0,0,cream]])text(name,56+dx,79+dy,128,26,c);
+    r(53,164,134,22,deep);r(54,164,132,2,accent);
+    text('NINTENDO 64',59,170,70,12,white,'left');
+    if(fine){
+      for(let n=0;n<4;n++)r(154+n*7,170,6,11,[blue,green,red,gold][n]);
+      poly([[115,197],[126,197],[120,205]],steel);
+    }
+    if(tiny){
+      for(let n=0;n<8;n++)r(49+n*18,44,.8,3,steel);
+      for(let n=0;n<3;n++)r(53+n*36,53,25,.7,'#ffffff52');
+    }
+    if(i===5){
+      r(19,54,12,16,'#6d5c54');r(205,179,12,19,'#78665e');
+      poly([[82,125],[95,117],[124,118],[118,126],[129,131],[109,145],[100,140],[92,145]],'#b99b78');
+      if(tiny)for(let n=0;n<12;n++)r(95+n*2,124+n*5%12,2,2,'#debf98');
+    }
+    if(close){
+      for(let n=0;n<18;n++)r(58+n*7,210,.5,.8,steel);
+      for(let n=0;n<10;n++)r(65+11*n,168,.6,1,accent);
+      for(let n=0;n<8;n++)line(24+n*26,185+n%3,26+n*26,181+n%3,'#ffffff4a',.5);
+    }
+  }
+  if(id==='tv-n64'&&k.cart>=0)cartridge(k.cart);
+  else if(id==='tv'||id==='tv-centre')cabinet(id==='tv-centre');
   else if(tapes[id])spines();
   else if(id==='tv-ps2')games();
   else if(id==='tv-snes')snes();
@@ -14255,40 +14362,6 @@ window.FarmCloseLook=(()=>{
       const img=new Image();img.src=source(name);await img.decode();
       g.drawImage(img,...(i?[77,97,36,28]:[40,27,32,44]));
     })).then(()=>c);
-  }
-
-  // A plain edge gives nothing away. Pull a single cartridge forward to
-  // read its label. No floor layout or box art is part of the cabinet.
-  function cartridge(i){
-    const c=document.createElement('canvas');c.width=132;c.height=87;
-    const g=c.getContext('2d'),r=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
-    const ink='#241d28',colors=['#448b43','#763d85','#37739b','#2d2837','#397354','#42408d','#252431'];
-    r(0,0,132,87,'#39232a');r(0,79,132,8,'#9d522b');r(0,79,132,2,'#f1b263');
-    for(let j=0;j<7;j++){
-      const x=11+j*16;
-      r(x,14,14,63,'#827a7a');r(x+1,11,12,65,'#b8b4a9');r(x+2,10,9,2,'#eee5c9');
-      r(x+9,13,3,63,'#948e8d');r(x+6,12,1,64,'#797375');r(x,24,14,1,'#757077');
-      if(j===5)r(x+1,28,6,7,'#7f705d');
-    }
-    if(i<0)return c;
-    r(0,0,132,87,'#18122091');
-    r(9,19,114,63,ink);r(10,17,112,62,'#716d73');r(11,16,110,60,'#b0afb3');
-    for(let j=0;j<9;j++)r(12+5*j,15-j,108-j*10,3,'#b0afb3');
-    r(45,7,42,1,'#dad8d1');r(13,17,2,57,'#e1dacf');
-    for(const x of [22,107]){
-      r(x,16,2,59,'#726d71');r(x+2,16,1,59,'#dad6c9');
-      r(x===22?11:109,28,12,3,'#88848a');r(x===22?11:109,31,12,1,'#dddbd2');
-    }
-    r(27,19,77,50,ink);r(28,20,75,47,colors[i]);r(28,61,75,6,'#1c1b27');
-    r(30,22,9,4,'#ded5c4');r(32,23,4,2,'#8a3830');r(31,54,7,6,'#fff2d6');
-    g.font='bold 10px monospace';g.fillStyle='#fff3c7';g.textAlign='center';
-    const lines=[['SUPER','MARIO 64'],['MARIO','PARTY'],['MARIO KART','64'],['GOLDENEYE','007'],['DISNEY’S','TARZAN'],['BOMBERMAN','64'],['NAMCO','MUSEUM 64']][i];
-    lines.forEach((s,j)=>g.fillText(s,66,38+j*12));
-    if(i===5){
-      r(43,42,42,7,'#b49771');r(47,40,39,3,'#c4a381');r(52,49,36,3,'#947757');
-      r(12,19,7,14,'#5e5350');r(112,65,8,8,'#605853');
-    }
-    return c;
   }
 
   const aims={...FarmShelfFocus,
@@ -14369,9 +14442,8 @@ window.FarmCloseLook=(()=>{
       if(!picture||!root.isConnected)return;
       const w=stage.clientWidth,h=stage.clientHeight;
       if(!w||!h)return;
-      const isCart=place.id==='tv-n64'&&chosen>=0;
-      const illustrated=FarmLoftArt.has(place.id)&&!isCart;
-      const crop=isCart||illustrated?null:place.crop;
+      const illustrated=FarmLoftArt.has(place.id);
+      const crop=illustrated?null:place.crop;
       const iw=picture.width*(crop?.[2]??1),ih=picture.height*(crop?.[3]??1);
       const ratio=Math.min(w/iw,h/ih)*scale;
       const width=iw*ratio,height=ih*ratio;
@@ -14382,7 +14454,7 @@ window.FarmCloseLook=(()=>{
         scale<1.38?128:scale<2.1?192:scale<3.2?288:scale<5?432:scale<7?640:896;
       if(level!==detail||!layer){
         level=detail;
-        layer=isCart?picture:illustrated?FarmLoftArt.get(place.id,level):raster(picture,crop,level);
+        layer=illustrated?FarmLoftArt.get(place.id,level,chosen):raster(picture,crop,level);
         stage.dataset.level=illustrated?String(level):'';
       }
       // Preserve each sprite pixel through the canvas. CSS handles the final nearest-neighbour scale.
@@ -14405,7 +14477,7 @@ window.FarmCloseLook=(()=>{
       chosen=i;
       if(readLabel)showLabel(i);else caption.hidden=true;
       if(place.id==='tv-n64'){
-        picture=cartridge(i);layer=null;zoom(1);
+        picture=FarmLoftArt.get(place.id,1,i);layer=null;zoom(1);
       }else if(aims[place.id]?.[i]&&rect){
         const [u,v,n]=FarmLoftGames.focus(place.id,i)||aims[place.id][i];
         scale=n;x=(.5-u)*rect.width*n/rect.scale;y=(.5-v)*rect.height*n/rect.scale;render();
