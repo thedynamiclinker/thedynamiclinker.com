@@ -5,8 +5,8 @@ const keys = createRemoteJWKSet(new URL(issuer + "/.well-known/jwks"));
 const prefix = "/api/mobile-builds/";
 // Only redistributable build outputs. No source archives, signing keys or family profiles.
 const routes = new Map([
-  ["helth.apk", ["new-human-shell/yhwh-helth", "1516209664", 35, "main", "360067922"]],
-  ["helth.ipa", ["new-human-shell/yhwh-helth", "1516209664", 80, "main", "360067922"]],
+  ["helth.apk", ["new-human-shell/yhwh-helth", "1516209664", 35, "master", "360067922"]],
+  ["helth.ipa", ["new-human-shell/yhwh-helth", "1516209664", 80, "master", "360067922"]],
   ["nostalgia.zip", ["notarealdeveloper/nostalgia", "1489565628", 10]],
   ["nostalgia.ipa", ["notarealdeveloper/nostalgia", "1489565628", 80]],
   ["loom.apk", ["notarealdeveloper/loom", "1510636875", 80]],

@@ -21,12 +21,11 @@ TEMP = Path(os.environ['RUNNER_TEMP'])
 ROOT = TEMP / 'public-android'
 PLAN = ROOT / 'builds.json'
 # Repository, immutable GitHub repository ID, release branch, workflow, version source.
-# Optimal ships Android from master. Its main branch still describes the older APK.
 SOURCES = {
     'weather': ('new-human-shell/yhwh-weather', 1488652226, 'master', 'weather.yml', 'build.gradle'),
     'health': ('yhwhs-sacred-landfill/yhwh-health', 1487802039, 'master', 'health.yml', 'build.gradle'),
     'optimal': ('new-human-shell/optimal', 1509383769, 'master', 'android.yml', 'build.sh'),
-    'ancestral': ('new-human-shell/ancestral', 1509319818, 'main', 'android.yml', 'app/src/main/AndroidManifest.xml'),
+    'ancestral': ('new-human-shell/ancestral', 1509319818, 'master', 'android.yml', 'app/src/main/AndroidManifest.xml'),
 }
 # Each signer runs unmodified and uses the same shared Android signing functions.
 PUBLISHERS = {

@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 env:
   PUBLISHER: d5b4f0a7b21495062d5e0c3db9a679c8d0b8ad1c
-  BUILDS: repos/new-human-shell/ancestral/actions/workflows/ios.yml/runs?branch=main&event=push&status=success&per_page=1
+  BUILDS: repos/new-human-shell/ancestral/actions/workflows/ios.yml/runs?branch=master&event=push&status=success&per_page=1
 
 jobs:
   select:
@@ -33,7 +33,7 @@ jobs:
       base: ${{ steps.plan.outputs.base }}
       run: ${{ steps.plan.outputs.run }}
     steps:
-      - name: Find a newer successful main build, ignoring Android receipts
+      - name: Find a newer successful master build, ignoring Android receipts
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
@@ -41,8 +41,13 @@ jobs:
           set -euo pipefail
           release="repos/$GITHUB_REPOSITORY/contents/site/yhwh/ios/ancestral/coo-release.json?ref=master"
           base=$(gh api -H 'Accept: application/vnd.github.raw+json' "$release" | jq -er .webSource)
-          build=$(gh api "$BUILDS" | jq -ec '.workflow_runs[0] | select(.path == ".github/workflows/ios.yml" and
-              .event == "push" and .head_branch == "main" and .conclusion == "success")')
+          runs=$(gh api "$BUILDS")
+          if jq -e '.workflow_runs == []' <<< "$runs" >/dev/null; then
+            echo "Waiting for the first successful iOS push build on master."
+            exit 0
+          fi
+          build=$(jq -ec '.workflow_runs[0] | select(.path == ".github/workflows/ios.yml" and
+              .event == "push" and .head_branch == "master" and .conclusion == "success")' <<< "$runs")
           source=$(jq -er .head_sha <<< "$build")
           [[ $base =~ ^[0-9a-f]{40}$ && $source =~ ^[0-9a-f]{40}$ ]]
           if [[ '${{ inputs.diagnostics }}' != true && $base == "$source" ]]; then exit 0; fi
@@ -52,7 +57,7 @@ jobs:
           compare=repos/new-human-shell/ancestral/compare
           status=$(gh api "$compare/$base...$source" --jq .status)
           if [[ $status != ahead && '${{ inputs.diagnostics }}' != true ]]; then exit 0; fi
-          test "$(gh api "$compare/$source...main" --jq .merge_base_commit.sha)" = "$source"
+          test "$(gh api "$compare/$source...master" --jq .merge_base_commit.sha)" = "$source"
           echo "source=$source" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
           jq -r '"run=\(.id)"' <<< "$build" >> "$GITHUB_OUTPUT"

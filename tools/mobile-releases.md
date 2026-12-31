@@ -1,6 +1,6 @@
 # Mobile releases
 
-Push the change to the app’s default branch. Hosted builds and Cloudflare handle publishing. For a finished build, either maintainer can open [Update apps](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/update-apps.yml) from a phone or laptop, choose **Run workflow** on **master**, and select the app. Open the links in the run summary to see what published. A green queue only means the publishers started. Shared publishers also pick up other ready builds in their group. Use **Family iOS** to retry signing after an import. The separate journal uses **main** in its own repository. No personal machine needs to stay online.
+Push the change to the app’s default branch. Hosted builds and Cloudflare handle publishing. For a finished build, either maintainer can open [Update apps](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/update-apps.yml) from a phone or laptop, choose **Run workflow** on **master**, and select the app. Open the links in the run summary to see what published. A green queue only means the publishers started. Shared publishers also pick up other ready builds in their group. Use **Family iOS** to retry signing after an import. The separate journal uses **master** in its own repository. No personal machine needs to stay online.
 
 | Task | Hosted control | Check |
 | --- | --- | --- |
@@ -19,4 +19,4 @@ Adam and Files are separate from the 14-app catalog. The standalone job builds t
 
 Keep private signing identities in the existing Cloudflare storage or the app’s hosted signing environment. Preserve the current signer, bundle and package IDs, invite and data when updating. For Apple provider access and App Group assignments see [family signing](ios-family.md).
 
-Stripe keys and webhook secrets stay on their respective Cloudflare Workers. Changing app code does not require retrieving them. The test Worker is separate from production. A successful check alone does not publish. For test deployment access see the journal’s [billing notes](https://github.com/new-human-shell/yhwh-health/blob/main/server/BILLING.md). Keep real payments and the free pilot settings unchanged during release checks.
+Stripe keys and webhook secrets stay on their respective Cloudflare Workers. Changing app code does not require retrieving them. The test Worker is separate from production. A successful check alone does not publish. For test deployment access see the journal’s [billing notes](https://github.com/new-human-shell/yhwh-health/blob/master/server/BILLING.md). Keep real payments and the free pilot settings unchanged during release checks.

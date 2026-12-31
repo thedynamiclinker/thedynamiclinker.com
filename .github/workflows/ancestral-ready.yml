@@ -40,7 +40,7 @@ jobs:
           [[ $sha =~ ^[a-f0-9]{40}$ ]]
           runs="repos/new-human-shell/ancestral/actions/workflows/$BUILD/runs"
           for i in {1..36}; do
-            result=$(gh api "$runs?event=push&branch=main&head_sha=$sha&per_page=1" \
+            result=$(gh api "$runs?event=push&branch=master&head_sha=$sha&per_page=1" \
               --jq '.workflow_runs[0] | .conclusion // .status // "pending"')
             case "$result" in
               success)
