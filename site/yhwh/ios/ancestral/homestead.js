@@ -40520,8 +40520,8 @@ window.FarmDevices=(()=>{
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
     if(window.FarmNameless?.active)return quick(root,['abcHouse','system','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
-    quick(root,['invite','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','faces','news','familyBook','camera','record','images','videos','score','updates','notes','ideas','projects',
-      'abcHouse','dates','field','grep',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
+    quick(root,['abcHouse','invite','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','faces','news','familyBook','camera','record','images','videos','score','updates','notes','ideas','projects',
+      'dates','field','grep',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
     const guide=localGuide();if(guide)return guide();
@@ -167428,6 +167428,9 @@ window.ABCBuild=(()=>{
     blue:['#359ee8','#2559a4','#86e1ff','#cbe8f8'],
     gold:['#ffca39','#da7823','#fff394','#ffebad'],
     green:['#56ce86','#157e6a','#b0f48a','#ccf1d5'],
+    amber:['#efad50','#aa6031','#ffdf8b','#ffe193'],
+    oak:['#b76331','#73382b','#e89756','#eab88f'],
+    brick:['#c75d3e','#823e33','#ed9970','#ffbca4'],
     plum:['#a584e5','#634595','#e6b6ff','#e9ddff']
   };
   const block=(name,color,shape,x,y,w,h,detail)=>({name,color,shape,x,y,w,h,detail});
@@ -167440,8 +167443,8 @@ window.ABCBuild=(()=>{
     ]],
     ['House',[
       block('Red roof','red','peak',1,3,110,45,'round'),
-      block('Green window','green','box',5,48,34,45,'pane'),
-      block('Blue door','blue','box',39,48,34,45,'door'),
+      block('Gold window','gold','box',5,48,34,45,'pane'),
+      block('Brown door','oak','box',39,48,34,45,'door'),
       block('Gold window','gold','box',73,48,34,45,'pane')
     ]],
     ['Truck',[
@@ -167457,6 +167460,14 @@ window.ABCBuild=(()=>{
       block('Gold flame','gold','flame',37,68,38,27,'fire'),
       block('Purple body','plum','box',36,31,40,37,'round'),
       block('Green fin','green','left',2,35,34,42)
+    ]],
+    ['Yay Yay Yay House',[
+      block('Three upstairs windows','brick','upstairs',1,9,41,39,'upstairs'),
+      block('Red brick garage','brick','box',74,52,37,41,'garage'),
+      block('Gold stone gable','amber','peak',42,6,32,29,'stone'),
+      block('Front porch','amber','box',1,48,41,45,'porch'),
+      block('Red brick gable','brick','peak',74,23,37,29,'gable'),
+      block('Arched window','amber','box',42,35,32,58,'arch')
     ]]
   ];
   function canvas(w,h){
@@ -167464,14 +167475,15 @@ window.ABCBuild=(()=>{
     c.width=w;c.height=h;c.setAttribute('aria-hidden','true');
     return c;
   }
-  function paint(piece,guide=false){
+  function paint(piece,guide=false,plain=false){
     const {shape,w,h,color,detail}=piece;
     const c=canvas(w,h),d=c.getContext('2d'),{rect:r,ellipse:e,poly:p}=FarmArt.brush(d);
     const [face,side,shine,tint]=colors[color],cx=w>>1,cy=h>>1;
     // Inset the bevel pixel by pixel so the dark rim stays the same thickness
     // on a sloped sail, a wheel and a flat face, even in the small picture card.
     const rim=guide?'#537080':ink;
-    if(shape==='disc')e(cx,cy,cx-1,cy-1,rim);
+    if(shape==='upstairs')p([[0,11],[10,0],[w,0],[w,h],[0,h]],rim);
+    else if(shape==='disc')e(cx,cy,cx-1,cy-1,rim);
     else if(shape==='peak')p([[0,h-5],[cx-3,0],[cx+3,0],[w,h-5],[w-2,h],[2,h]],rim);
     else if(shape==='left')p([[0,h-5],[w-5,0],[w,2],[w,h-2],[w-2,h],[1,h]],rim);
     else if(shape==='right')p([[0,2],[5,0],[w,h-5],[w-1,h],[2,h],[0,h-2]],rim);
@@ -167484,10 +167496,64 @@ window.ABCBuild=(()=>{
     for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
       if(!inside(x-2,y)||!inside(x+2,y)||!inside(x,y-2)||!inside(x,y+2))continue;
       const high=!inside(x,y-4)||!inside(x-3,y),low=!inside(x,y+5)||!inside(x+4,y);
-      const tone=guide?(high?'#96afb5':tint):low?side:high?shine:face;
+      const tone=guide?(high?'#96afb5':plain?'#cae5e9':tint):low?side:high?shine:face;
       r(x,y,1,1,tone);
     }
     if(guide)return c;
+    if(color==='amber'||color==='brick'){
+      // Warm limestone, running-bond brick, three upstairs windows and a
+      // tall arch. Keep every mark inside the piece's beveled silhouette.
+      const stone=color==='amber',dark='#583338',roof='#62516b';
+      const pitch=stone?6:4;
+      for(let y=4;y<h-4;y++)for(let x=3;x<w-3;x++){
+        if(!inside(x-3,y)||!inside(x+3,y))continue;
+        const row=Math.floor(y/pitch),width=stone?9:7;
+        if(y%pitch===0||(x+row*4)%width===0)r(x,y,1,1,shine);
+        else if(stone&&((x+row*4)/width|0)%3===1)r(x,y,1,1,'#ffca69');
+      }
+      function arch(x,y,a,base){
+        for(const [inset,col] of [[0,dark],[1,cream],[2,'#245678']]){
+          const s=a-inset;
+          e(x,y,s,s,col);r(x-s,y,s*2+1,base-y-inset,col);
+        }
+        r(x-a+2,y,a*2-3,3,'#51b5d0');
+        r(x,y-a+1,1,base-y+a-2,cream);
+        for(let bar=y+3;bar<base-2;bar+=7)r(x-a+1,bar,2*a-1,1,cream);
+      }
+      if(detail==='upstairs'){
+        p([[2,12],[11,2],[w-2,2],[w-2,12]],roof);
+        for(let y=4;y<12;y+=4)r(14-y,y,w-16+y,2,'#bfaaa3');
+        r(2,12,w-4,2,cream);
+        for(const x of [9,20,31])arch(x,23,5,34);
+      }
+      if(detail==='arch')arch(cx,15,11,49);
+      if(detail==='gable')arch(cx,15,5,24);
+      if(shape==='peak'){
+        for(let x=2;x<w-2;x++){
+          const y=3+Math.floor(Math.abs(x-cx)*(h-7)/cx);
+          r(x,y,1,2,cream);
+        }
+      }
+      if(detail==='garage'){
+        r(4,8,w-8,h-10,dark);r(5,10,w-10,h-13,cream);
+        for(let y=12;y<36;y+=6)for(let x=6;x<31;x+=5){
+          r(x,y,4,5,'#dda070');r(x,y,4,4,'#ffe0b7');
+        }
+      }
+      if(detail==='porch'){
+        r(2,2,w-4,7,roof);r(2,5,w-4,1,'#c49e85');r(2,8,w-4,2,cream);
+        for(const x of [3,19,36]){r(x,10,3,h-12,dark);r(x,10,1,h-12,'#984d2a');}
+        arch(12,20,5,34);
+        r(23,15,12,27,dark);r(24,17,10,24,'#914422');
+        e(29,25,3,6,cream);e(29,25,2,5,'#378b9b');r(31,33,2,2,'#ffd259');
+        r(21,40,16,2,cream);
+      }
+      if(detail==='arch'||detail==='porch'){
+        for(const [x,y] of [[6,h-6],[11,h-5],[w-6,h-5]]){
+          e(x,y,4,3,'#326347');e(x-1,y-2,3,2,'#68a848');r(x-1,y-3,2,2,'#ffd850');
+        }
+      }
+    }
     if(detail==='star'){
       const x=w-16,y=h-19;
       p([[x,y-10],[x+3,y-4],[x+10,y-3],[x+5,y+2],[x+6,y+9],[x,y+5],[x-6,y+9],[x-5,y+2],[x-10,y-3],[x-3,y-4]],cream);
@@ -167509,7 +167575,8 @@ window.ABCBuild=(()=>{
     }
     if(detail==='door'){
       e(cx,17,11,11,side);r(cx-11,17,23,24,side);
-      e(cx,17,9,9,'#23638b');r(cx-9,17,19,24,'#23638b');
+      e(cx,17,9,9,'#884225');r(cx-9,17,19,24,'#884225');
+      r(cx-6,28,5,10,face);r(cx+1,28,5,10,face);
       e(cx,16,6,6,'#8ef4ea');r(cx-5,16,11,6,'#8ef4ea');
       r(cx-1,9,2,14,cream);r(cx-6,15,13,2,cream);
       e(cx+5,29,3,3,'#ffcd42');r(cx+4,27,2,2,cream);
@@ -167544,6 +167611,7 @@ window.ABCBuild=(()=>{
   }
   function play(board,n,say,win,hint,book,save){
     const [name,pieces]=models[n%models.length];
+    const shapeOnly=n>=models.length;
     board.innerHTML=`
       <div class="abc-build">
         <div class="abc-kit">
@@ -167557,6 +167625,7 @@ window.ABCBuild=(()=>{
     const mat=kit.querySelector('.abc-mat'),bin=kit.querySelector('.abc-bin');
     const picture=canvas(W,H),image=picture.getContext('2d');
     card.firstElementChild.textContent=name;
+    if(name==='Yay Yay Yay House')card.classList.add('abc-austin');
     card.setAttribute('aria-label','Build a '+name.toLowerCase());
     dots.before(picture);
     mat.setAttribute('aria-label',name+' outlines');
@@ -167570,11 +167639,17 @@ window.ABCBuild=(()=>{
       el.type='button';el.setAttribute('aria-label',label);el.dataset.piece=String(i);
       parent.append(el);return el;
     }
-    function select(i){
+    function select(i,guided=false){
       selected=i;
       buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
-      for(const slot of slots)slot.classList.toggle('abc-fit',!slot.disabled&&matches(slot));
+      for(const slot of slots)slot.classList.toggle('abc-fit',!slot.disabled&&matches(slot)&&(!shapeOnly||guided));
     }
+    function help(){
+      if(drag||count===pieces.length)return;
+      select(selected??buttons.findIndex(b=>!b.disabled),true);
+      hint('Tap the bright shape!');
+    }
+    board.parentElement.hint=help;
     function matches(slot){
       return selected!==null&&pieces[selected].name===pieces[slot.dataset.piece].name;
     }
@@ -167582,6 +167657,7 @@ window.ABCBuild=(()=>{
       if(selected===null){hint('Pick a block first');return;}
       if(!slot||slot.disabled||!matches(slot)){
         if(slot&&motion())slot.animate([{translate:'-3px'},{translate:'3px'},{translate:'0px'}],{duration:150});
+        select(selected,true);
         hint('Try the bright shape');
         return;
       }
@@ -167591,6 +167667,7 @@ window.ABCBuild=(()=>{
       slot.setAttribute('aria-label',pieces[selected].name+' in place');
       select(null);
       dots.children[count++].classList.add('abc-filled');
+      window.ABCFamily?.pass?.();
       if(motion())sprite.animate([{transform:'scale(1.10)'},{transform:'scale(.94)'},{transform:'scale(1)'}],{duration:210});
       if(count===pieces.length){
         win();
@@ -167639,7 +167716,7 @@ window.ABCBuild=(()=>{
       const slot=button(mat,'Place '+piece.name.toLowerCase(),i);
       slot.style.left=piece.x*100/W+'%';slot.style.top=piece.y*100/H+'%';
       slot.style.width=piece.w*100/W+'%';slot.style.height=piece.h*100/H+'%';
-      slot.append(paint(piece,true));slots.push(slot);
+      slot.append(paint(piece,true,shapeOnly));slots.push(slot);
       slot.onclick=e=>{if(!drag)attempt(slot,e.detail===0);};
       const b=button(bin,piece.name,i);b.append(sprite);buttons.push(b);
       let moved=false;
@@ -167657,7 +167734,7 @@ window.ABCBuild=(()=>{
       };
     });
     select(null);
-    return {prompt:()=>{},hint:startHint};
+    return {prompt:()=>{},help,hint:shapeOnly?'Match the shapes!':startHint};
   }
   return {play,icon};
 })();
@@ -168333,7 +168410,11 @@ window.ABCCats=(()=>{
         paper.innerHTML='<div class="cs-box"><i></i></div><strong>'+t('All home!')+'</strong>'+
           '<span>'+level(s.level)+' · '+s.moves+' '+t('moves')+'</span><b>+3 '+t('tickets')+'</b>'+
           (room>0?'<span>★ '+t(rooms[room])+'</span>':'')+button('next','Next level',t('Next level')+svg('next'));
-        paper.querySelector('.cs-box').prepend(kitten(s.level%10));
+        const family=['jason','mei','ramya','susie','mark'];
+        const helper=document.createElement('span');
+        helper.className='af-sort';
+        helper.innerHTML=ABCFamilyArt.portrait(family[(s.level-1)%family.length],'cheer');
+        paper.querySelector('.cs-box').prepend(kitten(s.level%10),helper);
       }
       paper.querySelectorAll('details').forEach((d,i)=>{d.open=!!expanded[i];});
       paper.scrollTop=scroll;
@@ -168497,6 +168578,27 @@ window.ABCPuppies=(()=>{
     ['sleep','Where is the sleeping puppy?','Shhh. Good night, little puppy.',
       'Sleeping puppy','Sheep','Pig']
   ];
+  // After the starter cards, ask the same spoken questions in new settings.
+  // Three alternatives include close sizes, nearby counts and mixed groups.
+  // Use the original answer so each spoken fact is always true of the picture.
+  const trail=[
+    ['sheep','One sheep','Two sheep'],
+    ['pair','Three puppies','One puppy'],
+    ['moo','Pig and sheep','Duck and pig'],
+    ['tiny','Medium poodle','Tall poodle'],
+    ['paws','Three paw prints','Two paw prints'],
+    ['red','Blue heeler','Dachshund'],
+    ['jump','Standing heeler','Border collie'],
+    ['quack','Cow and sheep','Pig and sheep'],
+    ['legs','Poodle','Red heeler'],
+    ['tall','Small poodle','Medium poodle'],
+    ['ears','Kelpie','Blue heeler'],
+    ['sleep','Two puppies','One puppy']
+  ];
+  const counts={'One sheep':1,'Two sheep':2,'Three sheep':3,'One puppy':1,'Two puppies':2,
+    'Three puppies':3,'Two paw prints':2,'Three paw prints':3,'Four paw prints':4};
+  const companions={'Pig and sheep':['pig','lamb'],'Cow and sheep':['cow','lamb'],
+    'Duck and sheep':['lamb','duck'],'Duck and pig':['duck','pig']};
   const portraits={
     Cow:'cow',Duck:'duck',Sheep:'lamb',Pig:'pig','Red heeler':'red','Blue heeler':'blue',
     'Baby puppy':'baby','Sleeping puppy':'baby',Dalmatian:'dalmatian',Poodle:'poodle',
@@ -168517,16 +168619,18 @@ window.ABCPuppies=(()=>{
     }
     return group;
   }
-  function illustrate(tile,name){
+  function illustrate(tile,name,advanced){
+    if(counts[name])tile.dataset.count=counts[name];
+    if(companions[name])return tile.append(row(...companions[name]));
     if(portraits[name])return tile.append(picture(portraits[name]));
     switch(name){
       case 'Small poodle':case 'Medium poodle':case 'Tall poodle':
         tile.className='pup-size '+name.split(' ')[0].toLowerCase();
         tile.append(picture('poodle'));break;
-      case 'Three sheep':case 'One sheep':
+      case 'Three sheep':case 'One sheep':case 'Two sheep':
         tile.className='pup-flock';
-        tile.append(name==='Three sheep'?icon():picture('red-pup'),
-          row(...Array(name==='Three sheep'?3:1).fill('sheep')));break;
+        tile.append(advanced||name==='Three sheep'?icon():picture('red-pup'),
+          row(...Array(counts[name]).fill('sheep')));break;
       case 'Jumping kelpie':
         tile.className='pup-flock pup-jump';
         tile.append(picture('kelpie'),row('sheep','sheep','sheep'));break;
@@ -168535,45 +168639,70 @@ window.ABCPuppies=(()=>{
       case 'Swimming Labrador':
         tile.className='pup-water';
         tile.append(picture('labrador'));break;
+      case 'Three puppies':tile.append(row('red-pup','blue-pup','floppy'));break;
       case 'Two puppies':case 'One puppy':
         tile.append(name==='Two puppies'?row('blue-pup','red-pup'):row('floppy'));break;
-      case 'Four paw prints':case 'Two paw prints':
+      case 'Four paw prints':case 'Two paw prints':case 'Three paw prints':
         tile.className='pup-flock';
-        tile.append(name==='Four paw prints'?icon():picture('red-pup'),
-          row(...Array(name==='Four paw prints'?4:2).fill('paw')));break;
+        tile.append(advanced||name==='Four paw prints'?icon():picture('red-pup'),
+          row(...Array(counts[name]).fill('paw')));break;
     }
   }
   function play(board,n,say,win,hint){
-    const index=n%rounds.length;
-    const [key,question,fact,...answers]=rounds[index];
-    const match=answers[0],ask=['pup-voice',key],cheer=['pup-voice',key+'-answer'];
-    const count=(index+1)+' of '+rounds.length;
-    let found=false;
+    const step=n%(rounds.length+trail.length);
+    const advanced=step>=rounds.length;
+    const index=advanced?step-rounds.length:step;
+    const challenge=advanced?trail[index]:null;
+    const [key,question,fact,correct,...others]=challenge?rounds.find(r=>r[0]===challenge[0]):rounds[index];
+    const match=advanced&&(key==='moo'||key==='quack')?correct+' and sheep':correct;
+    const answers=[match,...(challenge?challenge.slice(1):others)];
+    const ask=['pup-voice',key],cheer=['pup-voice',key+'-answer'];
+    const count=advanced?'Trail '+(index+1)+' of '+trail.length:(index+1)+' of '+rounds.length;
+    let found=false,target,requests=0,misses=0;
     board.innerHTML='<button type="button" class="pup-question"><i class="abc-speaker" aria-hidden="true"></i><span></span></button><div class="pup-choices"></div>';
     const [speaker,choices]=board.children;
     const caption=speaker.querySelector('span');
     caption.textContent=question;
     const prompt=()=>say(found?cheer:ask);
     speaker.onclick=prompt;
+    choices.classList.toggle('pup-trail',advanced);
+    function help(){
+      if(found)return prompt();
+      requests++;
+      if(counts[match])choices.classList.add('pup-tally');
+      if(requests===1&&misses<2&&counts[match]){
+        hint('Count with me!');
+      }else{
+        target.classList.add('pup-guide');
+        hint('Look here!');
+      }
+      prompt();
+    }
+    board.parentElement.hint=help;
     for(const answer of ABCPlay.shuffle(answers)){
       const tile=document.createElement('button');
       tile.type='button';tile.setAttribute('aria-label',answer);
-      illustrate(tile,answer);
+      illustrate(tile,answer,advanced);
+      if(answer===match)target=tile;
       tile.onclick=()=>{
         if(found)return prompt();
         if(answer!==match){
           tile.classList.add('pup-tried');
+          if(++misses>=2)return help();
           hint("Let's look again!");
           return say(['pup-voice','again'],ask);
         }
         found=true;
+        tile.classList.remove('pup-guide');
+        if(counts[match])choices.classList.add('pup-tally');
         tile.classList.add('abc-match');
+        window.ABCFamily?.pass?.();
         caption.textContent=fact;
         win();
       };
       choices.append(tile);
     }
-    return {prompt,hint:count,cheer};
+    return {prompt,help,hint:count,cheer};
   }
   return {play,icon};
 })();
@@ -168627,19 +168756,116 @@ window.ABCPlay=(()=>{
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     el.animate([{transform:'translateY(0)'},{transform:'translateY(-8px)'},{transform:'translateY(0)'}],{duration:300});
   }
-  function picnic(board,n,say,win,hint){
-    const digits='一二三四五',goal=n%5+1,ch=digits[goal-1];
-    let count=0;
+  // Hints always leave the last move to the child. The mitten points at a
+  // tappable object even when the device has no local speech engine.
+  const mitten=`<svg class="ad-hand" viewBox="0 0 70 72" aria-hidden="true">
+    <g stroke="#293f59" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M10 24H4M13 13 8 8M25 10V4" stroke="#e6741d" stroke-width="4"/>
+      <path d="M33 58C22 57 11 51 6 45C0 37 8 32 17 37L24 40L14 26C9 18 18 12 23 19L34 32C32 23 41 22 44 28C46 22 52 25 53 29C64 25 65 42 58 51L47 62Z" fill="#fffdec"/>
+      <path d="M31 61 55 46Q58 44 61 47L66 55L40 71Z" fill="#ffbf36"/>
+      <circle cx="56" cy="53" r="2" fill="#fff" stroke="none"/>
+    </g></svg>`;
+  function pointAt(b){
+    b.dataset.help='';
+    if(!b.querySelector('.ad-hand'))b.insertAdjacentHTML('beforeend',mitten);
+  }
+  function clearHints(board){
+    for(const b of board.querySelectorAll('[data-help]')){
+      delete b.dataset.help;
+      b.querySelector('.ad-hand')?.remove();
+      b.querySelector('.ad-peek')?.remove();
+    }
+  }
+  const digits='一二三四五六七八九十';
+  function countingTask(n){
+    // Count the whole collection first. Then count on from five, make
+    // equal groups, and fill the missing part of a ten-frame.
+    if(n<10)return [0,n+1];
+    if(n<15)return [5,[7,8,6,9,10][n-10]];
+    const i=Math.floor((n-15)/3);
+    switch((n-15)%3){
+      case 0:{const half=2+i%4;return [half,half*2];}
+      case 1:return [9-i%5,10];
+      case 2:return [0,6+i%5];
+    }
+  }
+  function picnic(board,n,say,win,hint,book,save,turn){
+    const [start,goal]=countingTask(n),ch=digits[goal-1],extra=goal-start;
+    const framed=goal>5||start>0;
+    let count=start,asking=false,done=false,misses=0,requests=0;
     board.innerHTML='<div class="abc-rabbit"></div><div class="abc-patch"></div>';
     const [lawn,patch]=board.children;
-    const prompt=()=>say(...words(ch));
-    const bunny=button(lawn,'Rabbit',()=>{hop(bunny);say(...words('兔'));});
+    if(framed)board.classList.add('ad-ten');
+    function help(){
+      if(done)return prompt();
+      if(asking){
+        pointAt(lawn.querySelector('[data-answer="'+extra+'"]'));
+        hint(start+' + '+extra+' = '+goal);
+        say(...words(digits[extra-1]));
+        return;
+      }
+      showCarrot();
+      hint((goal-count)+' more!');
+      say(...words(digits[count]));
+    }
+    const prompt=()=>{
+      if(asking)return ABCHouse.speak('How many carrots did you add?');
+      say(...words(ch));
+    };
+    function showCarrot(){
+      pointAt(patch.querySelector('button:not(:disabled)'));
+    }
+    const bunny=button(lawn,'Rabbit',()=>{
+      hop(bunny);say(...words('兔'));
+      if(!done)showCarrot();
+    });
     bunny.className='picnic-bunny';bunny.append(art('兔'));
-    const bubble=button(lawn,'Hear '+goal,prompt);
-    bubble.innerHTML='<b>'+goal+'</b><span lang="zh-CN">'+ch+'</span><small>'+card(ch)[2]+'</small>';
+    const bubble=button(lawn,'Hear '+goal,()=>{
+      if(!done&&!asking&&++requests>=2)showCarrot();
+      prompt();
+    });
     bubble.className='abc-bubble';
+    bubble.innerHTML='<b>'+goal+'</b><span lang="zh-CN">'+ch+'</span><small>'+card(ch)[2]+'</small>';
+    function equation(){
+      const a=start||5;
+      bubble.dataset.sum=a+' + '+(asking?'?':goal-a)+' = '+goal;
+      bubble.setAttribute('aria-label',asking?'How many carrots did you add?':'Hear '+goal+'. '+bubble.dataset.sum);
+    }
+    function finish(){
+      done=true;asking=false;
+      clearHints(board);
+      if(framed)equation();
+      bunny.replaceChildren(art('兔',true));
+      win(ch);
+    }
+    function ask(){
+      asking=true;equation();requests=0;
+      const choices=document.createElement('div');
+      choices.className='ad-answers';
+      bunny.replaceWith(choices);
+      const numbers=[1,2,3,4,5].filter(k=>k!==extra);
+      for(const k of shuffle([extra,...shuffle(numbers).slice(0,2)])){
+        const pick=button(choices,k+' more',()=>{
+          if(k===extra){
+            choices.replaceWith(bunny);finish();
+          }else{
+            pick.classList.add('ad-tried');
+            if(++misses>=2)help();
+            else{
+              hint('Count the new flowers!');
+              for(const flower of patch.querySelectorAll('[data-new]'))hop(flower);
+              say(...words(digits[k-1]));
+            }
+          }
+        });
+        pick.dataset.answer=k;
+        pick.innerHTML='<b>'+k+'</b><i aria-hidden="true">'+'<i></i>'.repeat(k)+'</i>';
+      }
+      hint('How many did you add?');prompt();
+    }
     function feed(b){
-      if(b.disabled)return;
+      if(b.disabled||asking||done)return;
+      clearHints(board);requests=0;
       b.disabled=true;
       const carrot=b.firstChild;
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -168651,31 +168877,62 @@ window.ABCPlay=(()=>{
       b.dataset.picked=String(++count);
       b.setAttribute('aria-label','Fed '+count);
       b.append(art('花'));
+      if(start)b.dataset.new='';
       hop(bunny);
-      if(count===goal){bunny.replaceChildren(art('兔',true));win(ch);}
-      else{
-        hint((goal-count)+' more!');
-        say(...words(digits[count-1]));
-      }
+      if(count===goal&&!start)return finish();
+      turn();
+      if(count===goal)return ask();
+      hint((goal-count)+' more!');
+      say(...words(digits[count-1]));
     }
     for(let i=0;i<goal;i++){
       const b=button(patch,'Feed carrot '+(i+1),()=>feed(b));
-      b.append(art('carrot'));
+      if(i<start){
+        b.disabled=true;b.dataset.picked=i+1;
+        b.setAttribute('aria-label','Already fed '+(i+1));
+        b.append(art('花'));
+      }else b.append(art('carrot'));
     }
-    return {prompt,hint:goal===1?'Tap the carrot!':'Tap '+goal+' carrots!'};
+    if(framed)for(let i=goal;i<10;i++)patch.append(document.createElement('i'));
+    return {prompt,help,hint:start?start+' already. Make '+goal+'!':
+      goal===1?'Tap the carrot!':goal>5?'5 + '+(goal-5)+' = '+goal:'Tap '+goal+' carrots!'};
   }
-  function listen(board,n,say,win,hint,book,save){
-    const ch=pictures[n%pictures.length],target=card(ch);
-    const options=shuffle([ch,...shuffle(pictures.filter(i=>i!==ch)).slice(0,2)]);
-    let language=book.language,solved=false;
-    const prompt=()=>say(...words(ch,language));
+  function listen(board,n,say,win,hint,book,save,turn,previous){
+    // After one trip through the picture book, listen for a little sequence.
+    // Read it once per language so both versions have the same rhythm.
+    const first=pictures[n%pictures.length],length=n<12?1:n<24?2:3;
+    const menu=previous||[first,...shuffle(pictures.filter(i=>i!==first)).slice(0,length===3?3:2)];
+    const trail=menu.slice(0,length),options=shuffle(menu.slice());
+    let language=book.language,step=0,misses=0,requests=0;
+    const finished=()=>step===length;
+    const target=()=>trail[finished()?0:step];
+    function prompt(){
+      const list=trail.slice(finished()?0:step);
+      const langs=language==='both'?['english','mandarin']:[language];
+      say(...langs.flatMap(lang=>list.flatMap(ch=>words(ch,lang))));
+    }
     board.innerHTML='<div class="abc-languages"></div><div class="abc-question"></div><div class="abc-pictures"></div>';
     const [tabs,question,pics]=board.children;
-    const hear=button(question,'Hear the word',prompt);
+    const tiles=new Map();
+    if(options.length===4)pics.classList.add('ad-four');
+    function help(){
+      if(finished())return prompt();
+      pointAt(tiles.get(target()));
+      hint('Try this one!');
+      say(...words(target(),language));
+    }
+    const hear=button(question,length===1?'Hear the word':'Hear the words in order',()=>{
+      if(!finished()&&++requests>=3)help();else prompt();
+    });
     function update(){
       for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.voice===language));
-      hear.innerHTML='<i class="abc-speaker"></i>'+(language==='mandarin'?'':target[1])+
-        (language==='english'?'':'<span lang="zh-CN">'+ch+'</span><small>'+target[2]+'</small>');
+      const [ch,en,pinyin]=card(target());
+      const han=book.traditional?window.ABCTraditional?.[ch]||ch:ch;
+      const lang=book.traditional?'zh-Hant':'zh-CN';
+      const progress=length===1?'':'<i class="ad-series" aria-hidden="true">'+trail.map((_,i)=>
+        '<b'+(i<step?' class="ad-check"':i===step?' class="ad-current"':'')+'>'+(i<step?'✓':i+1)+'</b>').join('')+'</i>';
+      hear.innerHTML='<i class="abc-speaker"></i>'+(language==='mandarin'?'':en)+
+        (language==='english'?'':'<span lang="'+lang+'">'+han+'</span><small>'+pinyin+'</small>')+progress;
     }
     for(const [id,name] of [['english','English'],['both','Both'],['mandarin','中文']]){
       const b=button(tabs,name,()=>{book.language=language=id;save();update();prompt();});
@@ -168684,77 +168941,160 @@ window.ABCPlay=(()=>{
     update();
     for(const option of options){
       const b=button(pics,card(option)[1],()=>{
-        if(solved){say(...words(option,language));return;}
+        if(finished()||b.classList.contains('abc-match')){say(...words(option,language));return;}
         hop(b);
-        if(option!==ch){
+        if(option!==target()){
           b.classList.add('abc-heard');
+          if(++misses>=2)return help();
           hint('Try another picture');
-          say(...words(option,language),...words(ch,language));
+          say(...words(option,language),...words(target(),language));
           return;
         }
-        b.classList.add('abc-match');solved=true;
-        b.replaceChildren(art(ch,true));win(ch,language);
+        clearHints(board);misses=0;requests=0;
+        for(const other of tiles.values())other.classList.remove('abc-heard');
+        b.classList.add('abc-match');step++;
+        if(length>1)b.dataset.order=step;
+        b.replaceChildren(art(option,true));update();
+        if(finished())return win(option,language);
+        turn();hint('What comes next?');prompt();
       });
-      b.append(art(option));
+      tiles.set(option,b);b.append(art(option));
     }
-    return {prompt,hint:'Tap the picture!'};
+    return {prompt:()=>{update();prompt();},help,plan:menu,hint:length===1?'Tap the picture!':'Find '+length+' in order!'};
   }
-  function twins(board,n,say,win,hint){
+  function twins(board,n,say,win,hint,book,save,turn,previous){
     const pairs=Math.min(animals.length,2+Math.floor(n/3));
     const friends=shuffle(pairs<4?Array.from(animals):pictures.slice()).slice(0,pairs);
-    const deck=shuffle([...friends,...friends]);
-    let open=[],matched=0;
+    const deck=previous||shuffle([...friends,...friends]);
+    let open=[],matched=0,misses=0,guided=false;
     board.innerHTML='<div class="abc-doors"></div>';
     const doors=board.firstChild;
     doors.dataset.pairs=String(pairs);
     function close(b){
       b.replaceChildren(art('door'));b.setAttribute('aria-label','Open door '+(b.index+1));b.className='';
     }
+    function showPair(){
+      const anchor=open[0]||doors.querySelector('button:not(.abc-match)');
+      const ch=deck[anchor.index];
+      for(const b of doors.children){
+        if(deck[b.index]!==ch)continue;
+        pointAt(b);
+        if(open.includes(b))continue;
+        const peek=art(ch);
+        peek.classList.add('ad-peek');b.append(peek);
+      }
+      return ch;
+    }
+    function help(){
+      if(matched===pairs){
+        for(const b of doors.children)if(deck[b.index]===deck[0])hop(b);
+        return say(...words(deck[0]));
+      }
+      guided=true;
+      clearHints(board);
+      hint('Find this pair!');
+      say(...words(showPair()));
+    }
     function flip(b){
       const ch=deck[b.index];
       if(b.classList.contains('abc-match'))return say(...words(ch));
+      clearHints(board);
       // Leave two different animals visible until the child chooses to move on.
       if(open.length===2){open.forEach(close);open=[];}
-      if(open[0]===b)return say(...words(ch));
+      if(open[0]===b)return help();
       b.replaceChildren(art(ch));b.setAttribute('aria-label',card(ch)[1]);b.className='abc-open';hop(b);
       open.push(b);
-      if(open.length===2&&deck[open[0].index]===ch){
-        for(const friend of open){friend.className='abc-match';friend.replaceChildren(art(ch,true));}
-        open=[];matched++;
-        if(matched===pairs)return win(ch);
-        hint(pairs-matched===1?'One pair left!':(pairs-matched)+' pairs left!');
-      }else hint(open.length===1?'Find its twin!':'Try two more!');
+      if(open.length===2){
+        if(deck[open[0].index]===ch){
+          for(const friend of open){friend.className='abc-match';friend.replaceChildren(art(ch,true));}
+          open=[];matched++;misses=0;guided=false;
+          if(matched===pairs)return win(ch);
+          hint(pairs-matched===1?'One pair left!':(pairs-matched)+' pairs left!');
+        }else{
+          misses++;hint('Try two more!');
+        }
+        turn();
+        if(misses>=2||guided)return help();
+      }else{
+        turn();
+        hint('Find its twin!');
+        if(guided)showPair();
+      }
       say(...words(ch));
     }
     deck.forEach((ch,i)=>{
       const b=button(doors,'',()=>flip(b));b.index=i;close(b);
     });
-    return {prompt:()=>{},hint:'Open two doors!'};
+    return {prompt:()=>{},help,plan:deck,hint:'Open two doors!'};
+  }
+  function teamBadge(foot){
+    const badge=document.createElement('div');
+    badge.className='ad-turn';badge.hidden=true;
+    badge.setAttribute('role','status');foot.prepend(badge);
+    const names={jason:'Daddy',mei:'Mommy',ramya:'Ramya',susie:'Grandma',mark:'Grandpa'};
+    let partner,adult=false;
+    function update(){
+      if(!partner){badge.hidden=true;return;}
+      const name=adult?names[partner]:'Luna';
+      const avatar=adult?ABCFamilyArt.portrait(partner,'wave'):ABCPorch.sprite('luna');
+      badge.innerHTML=avatar+'<b>'+name+'</b>';
+      badge.setAttribute('aria-label',name+'’s turn');
+      badge.classList.toggle('ad-adult',adult);
+      badge.hidden=false;hop(badge);
+    }
+    return {
+      set(on,who,firstAdult=false){
+        const newPartner=on&&Object.hasOwn(names,who)?who:null;
+        if(partner===newPartner)return;
+        partner=newPartner;adult=firstAdult;update();
+      },
+      change(){if(partner){adult=!adult;update();}},
+      next(){return partner?{partner,adult:!adult}:null;}
+    };
+  }
+  function installPractice(panel,foot,team,game,repeat){
+    panel.setTeam=team.set;
+    panel.hint=game.help;
+    const again=button(foot,'Play this one again',repeat);
+    again.className='ad-again';
+    again.innerHTML=`<svg aria-hidden="true" viewBox="0 0 32 32"><path d="M5 14A11 11 0 1 1 7 23M5 5V14H14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/></svg><b>Again</b>`;
   }
   function attach(nav,stage,{say,switchTo,award,save,cats}){
     const activities={puppies:ABCPuppies.play,count:picnic,find:listen,twins,build:(...args)=>ABCBuild.play(...args)};
     let active='trace',book;
-    function round(id){
+    function round(id,practice=null,teamStart=null){
       const panel=document.createElement('section');
       panel.dataset.game=id;
-      const n=book.rounds[id]||0;
+      const n=practice?practice.n:book.rounds[id]||0;
       panel.innerHTML='<div class="abc-playboard"></div><div class="abc-finish"><span role="status"></span><button type="button">Next<i class="abc-right"></i></button></div>';
       const [board,foot]=panel.children;
       const [message,next]=foot.children;
+      const team=['count','find','twins'].includes(id)?teamBadge(foot):null;
       let won=false;
       function win(ch,language){
         if(won||active!==id||!panel.isConnected)return;
         won=true;
         panel.classList.add('abc-happy');
+        if(practice){
+          message.textContent='Hooray!';
+          if(ch)say(...words(ch,language));
+          return;
+        }
         message.textContent='Hooray! +3 tickets';
         book.rounds[id]=n+1;
         award(ch?words(ch,language):[],game.cheer);
       }
-      const game=activities[id](board,n,say,win,line=>{message.textContent=line;},book,save);
+      const game=activities[id](board,n,say,win,line=>{message.textContent=line;},book,save,team?.change,practice?.plan);
+      if(team){
+        installPractice(panel,foot,team,game,()=>{
+          panel.replaceWith(round(id,{n,plan:game.plan},team.next()));
+        });
+        if(teamStart)team.set(true,teamStart.partner,teamStart.adult);
+      }
       message.textContent=game.hint;
       next.onclick=()=>{
-        if(!won&&id!=='twins'){book.rounds[id]=n+1;save();}
-        panel.replaceWith(round(id));
+        if(!won&&!practice&&id!=='twins'){book.rounds[id]=n+1;save();}
+        panel.replaceWith(round(id,null,team?.next()));
       };
       panel.replay=game.prompt;game.prompt();
       return panel;
@@ -168914,7 +169254,7 @@ window.ABCDuel=(()=>{
     }
     const linked=FarmTogether.active()&&FarmTogether.members().length;
     if(!offer&&linked)button(root,'players','Invite a player',players);
-    else message(root,offer?'Finish your other game first.':'Connect to family play to invite someone.');
+    else if(!window.ABCStandalone)message(root,offer?'Finish your other game first.':'Connect to family play to invite someone.');
     if(linked)button(root,'alerts','Phone notifications',()=>{
       back();while(ABCHouse.back()){}FarmFoosball.settings();
     });
@@ -169127,8 +169467,9 @@ window.ABCPorch=(()=>{
     const cast=porch.querySelector('.ah-cast');
     yard.append(porch,board);
     const doll=cast.querySelector('[data-visit=dress] span');
-    for(const [key,[label]] of Object.entries(rooms)){
-      if(key==='dress'||key==='puppies')continue;
+    // Stable reading and keyboard order, with ABC as the first activity.
+    for(const key of ['trace','music','cats','picnic','count','build','twins','garden','find']){
+      const [label]=rooms[key];
       const b=document.createElement('button');
       b.dataset.visit=key;b.type='button';b.setAttribute('aria-label',titles[key]||label);
       const art=icon(key);
@@ -169155,7 +169496,7 @@ window.ABCPorch=(()=>{
     const pig=cast.querySelector('[data-host=pig]');
     pig.onclick=()=>{bounce(pig);tip(...ideas[idea++%ideas.length]);};
     function leave(){
-      clearTip();clearTimeout(restoreHost);tools.stop();
+      ABCFamily.leave();clearTip();clearTimeout(restoreHost);tools.stop();
       cleanup?.();cleanup=null;
       newGame.replaceChildren();
     }
@@ -169182,10 +169523,12 @@ window.ABCPorch=(()=>{
       guide.innerHTML='<span>'+sprite(host)+'</span><b>'+rooms[key][0]+'</b><i class="abc-speaker"></i>';
       guide.setAttribute('aria-label','Hear how to play '+rooms[key][0]);
       guide.onclick=()=>{bounce(guide.firstChild);tip(rooms[key][3]);};
+      ABCFamily.enter(key);
     }
     function home(){setPage('yard');}
     function cheer(){
       if(where==='yard')return;
+      ABCFamily.cheer();
       clearTimeout(restoreHost);
       guide.firstChild.innerHTML=sprite('hop');bounce(guide.firstChild);
       restoreHost=setTimeout(()=>{guide.firstChild.innerHTML=sprite(host);},2200);
@@ -169195,7 +169538,7 @@ window.ABCPorch=(()=>{
       if(['dress','picnic','music','garden'].includes(key)){
         setPage(key);
         const game={dress:window.ABCDressing,picnic:window.ABCPicnic,music:window.ABCMusic,garden:window.ABCGarden}[key];
-        cleanup=game.mount(newGame,{...tools,home,book,friend:sprite,refresh,reward(){
+        cleanup=game.mount(newGame,{...tools,home,book,friend:sprite,refresh,pass:ABCFamily.pass,reward(){
           book.tickets+=3;tools.save();cheer();
         }});
       }else{
@@ -169466,7 +169809,7 @@ window.ABCDressing=(()=>{
       book.look=next;
       doll.innerHTML=portrait();
       wave();markSelection();
-      api.save();api.refresh();
+      api.save();api.refresh();api.pass();
       if(line)api.speak(line);
     }
     const icons=[item('clothes',0),item('extra',5),item('style',0),
@@ -169484,6 +169827,11 @@ window.ABCDressing=(()=>{
     };
     finish.onclick=()=>api.home();
     doll.onclick=()=>{wave();api.speak('Hello!');};
+    host.hint=()=>{
+      const next=(choices()[current]+1)%options[current].length;
+      ABCFamily.point(items.children[next]);
+      api.speak('Can you try '+options[current][next]+'?');
+    };
     doll.innerHTML=portrait();show(current);
     return ()=>root.remove();
   }
@@ -169793,6 +170141,7 @@ window.ABCPicnic=(()=>{
           }[key];
           break;
       }
+      api.pass();
       if(state.page!==4)save();
       paint();
       if(to)fly(drop||from,$(to));
@@ -169859,6 +170208,14 @@ window.ABCPicnic=(()=>{
       if(target&&root.contains(target))choose(target,e.detail===0);
     };
     paint();tell(instruction);
+    host.hint=()=>{
+      if(ready()&&state.page!==4){ABCFamily.point(next);return;}
+      const pick=i=>scene.querySelector('[data-pick="'+i+'"]');
+      const targets=[()=>scene.querySelector('[data-pick]'),()=>pick(plan.hide),
+        ()=>pick(plan.pattern.at(-1)),()=>pick(state.plates.indexOf(Math.min(...state.plates))),()=>pick('poopsie')];
+      ABCFamily.point(targets[state.page]());
+      tell(instruction);
+    };
     return ()=>{root.onclick=null;root.remove();api.stop();};
   }
   return {mount};
@@ -170162,12 +170519,21 @@ window.ABCMusic=(()=>{
         listen(1450);
       }
     }
+    host.pauseForHelp=()=>{stop();fingers.clear();paint();};
+    host.hint=()=>{
+      if(making()){
+        if(data.song.length)listen();
+        else{sing(demo[0]);ABCFamily.point(band[demo[0]]);}
+      }else if(!won){show();sing(prompt[cue()]);}
+      else ABCFamily.point(action('next'));
+    };
     function write(n){
       if(undo.length===32)undo.shift();
       undo.push({song:data.song.slice(),cursor});
       while(data.song.length<cursor)data.song.push(null);
       data.song[cursor]=n;
       cursor=(cursor+1)%8;
+      if(cursor%2===0)api.pass();
       api.save();paint();
     }
     function choose(n){
@@ -170180,6 +170546,7 @@ window.ABCMusic=(()=>{
         api.speak('Try the '+birds[prompt[cue()]][0].toLowerCase()+'.');
         return;
       }
+      api.pass();
       if(!echo()||++answer===prompt.length){
         won=true;
         data[mode]=Math.min(999,data[mode]+1);
@@ -170381,24 +170748,24 @@ window.ABCGarden=(()=>{
       height=task.start.map((n,i)=>n+fresh[i]);
       const values=task.growth?fresh:height;
       answer=values[0]>values[1]?0:1;
-      paint();sprinkle(0);sprinkle(1);save();say(ask());
+      paint();sprinkle(0);sprinkle(1);save();say(ask());api.pass();
     }
     function finish(s){
-      won=true;round++;paint();save();api.reward();say(s);
+      won=true;round++;paint();save();api.reward();say(s);api.pass();
     }
     function choose(i){
       if(won)return api.speak(line);
       if(free){
         height[i]=height[i]%8+1;
         fresh=[0,0];fresh[i]=1;
-        paint();sprinkle(i);save();
+        paint();sprinkle(i);save();api.pass();
         return say(height[i]===1?'A new little sprout!':names[i]+' is '+steps(height[i])+' tall.');
       }
       if(task.match){
         if(height[i]>=height[1-i])return say('That one is taller. Give the little one some rain.');
         again.push(i);height[i]++;fresh=[0,0];fresh[i]=1;
         if(height[0]===height[1])finish('They match! Both are '+steps(height[i])+' tall.');
-        else{paint();say(steps(height[1-i]-height[i])+' to go!');save();}
+        else{api.pass();paint();say(steps(height[1-i]-height[i])+' to go!');save();}
         sprinkle(i);return;
       }
       if(!rained)return shower();
@@ -170421,10 +170788,350 @@ window.ABCGarden=(()=>{
         case 'undo':if(again.length)height[again.pop()]--;fresh=[0,0];paint();save();say(ask());
       }
     };
+    el.hint=()=>{
+      if(won)return ABCFamily.point(go);
+      if(free||task.match){
+        const smaller=height[0]<=height[1]?0:1;
+        ABCFamily.point(plants[smaller].querySelector('.ag-head'));
+        const gap=Math.abs(height[1]-height[0]);
+        return say(gap?steps(gap)+' to make them match!':'They match! What if we add one?');
+      }
+      if(!rained)return ABCFamily.point(go);
+      // Compare the change, not the old counts on the pots.
+      for(const p of plants){
+        if(task.growth)p.querySelectorAll('.ag-new').forEach(ABCFamily.point);
+        else ABCFamily.point(p.querySelector('.ag-head'));
+      }
+      say(task.growth?'Count only the new leaves on each flower.':'Look at the two faces. Which one is higher?');
+    };
     begin(true);
     return ()=>{garden.remove();api.stop();};
   }
   return {mount};
+})();
+
+;
+/* abc-family-art.js */
+/* Picture-book portraits. The colors, hairstyles and frames correspond to
+   avatar.js's named presets. Geometry is local so these also work off the farm. */
+'use strict';
+window.ABCFamilyArt=(()=>{
+  // Complexion, hair and brow, irises, frames, shirt.
+  const family={
+    jason:['#e5aa8c','#684942','#495251','#211e26','#272731'],
+    mei:  ['#eab080','#30242a','#392627','#62443c','#ea8b3c'],
+    ramya:['#bf7a59','#211c26','#382124','#211b25','#e0a9a1'],
+    susie:['#efb18e','#66423b','#74503b',null,'#fff2d6'],
+    mark: ['#df9f79','#59515a','#4a352f','#352f36','#a7a6a4']
+  };
+  const ink='#38243a',cream='#fff8e5',gold='#ffbd38',silver='#e5e9ef';
+  const p=(d,fill,stroke=ink,w=3.6)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}"/>`;
+  const line=(d,col,w=3)=>p(d,'none',col,w);
+  const fill=(d,col)=>p(d,col,'none');
+  const oval=(x,y,a,b,c,s='none',w=3)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${c}" stroke="${s}" stroke-width="${w}"/>`;
+  const group=(t,art)=>`<g transform="${t}">${art}</g>`;
+  const at=(x,y,s,art)=>group(`translate(${x} ${y}) scale(${s})`,art);
+  const animate=(name,art)=>`<g class="abcf-${name}">${art}</g>`;
+  const flip=art=>group('translate(190 0) scale(-1 1)',art);
+  const pair=art=>art+flip(art);
+  const star=p('M0-14Q2-3 11 0Q2 2 0 14Q-2 2-11 0Q-2-3 0-14Z','#ffe97c','#c66a2f',2);
+  const flower=c=>[0,72,144,216,288].map(a=>group('rotate('+a+')',oval(0,-7,5,7,c))).join('')+oval(0,0,5,5,gold);
+
+  function hairBack({id,hair:h}){
+    if(id==='mei')return p('M134 95C173 82 159 129 182 145Q178 149 167 146L175 159Q131 161 126 129Z',h)
+      +line('M154 112Q155 134 164 145','#765a65',4)+oval(151,112,10,7,'#f47b76',ink,2);
+    if(id==='ramya')return p('M43 34C26 10 9 36 16 79Q21 122 6 137Q13 143 24 138L16 149Q59 142 51 70Z',h)
+      +fill('M30 35Q17 32 24 82Q28 110 18 131Q34 114 31 76Q27 47 30 35','#655268')
+      +oval(41,39,11,14,'#d89098',ink);
+    if(id==='susie')return p('M24 66Q26 4 97 5Q161 7 166 67Q167 114 178 135Q160 166 99 158Q29 169 10 137Q23 113 24 66Z',h)
+      +line('M33 83Q35 111 21 134M43 104Q40 135 32 140M155 88Q154 111 164 128','#c4aba3',4);
+    return '';
+  }
+  function hairFront({id,hair:h}){
+    switch(id){
+      case 'jason':return line('M49 39Q56 25 74 20M83 18L86 18','#fff0c388',6)
+        +fill('M154 55C153 29 130 13 110 11Q155 27 147 70Z','#75363c33');
+      case 'mark':return p('M30 87Q21 46 34 38Q25 39 24 34C37 33 42 11 75 9Q70 7 69 4Q97 1 110 9Q153 7 162 49L160 88Q146 73 140 43Q119 45 105 33Q83 48 52 39Q49 73 30 87Z',h)
+        +fill('M32 75Q26 47 39 39L47 41Q35 51 32 75M147 42Q159 46 157 75Q150 59 147 42','#c2bbc4')
+        +line('M48 30Q70 14 98 18M77 28Q91 25 97 21M123 19Q137 23 142 31','#a29aa6',4);
+      case 'susie':return p('M28 89C11 31 52 4 94 6Q160 5 164 68L160 87Q145 73 142 52Q126 50 109 29Q84 50 48 48Q46 78 28 89Z',h)
+        +line('M38 55Q41 38 55 29M49 40Q66 38 79 27M105 15Q147 18 154 58','#cec2bc',5)
+        +line('M83 39Q90 32 94 24M120 23Q134 31 137 40','#b58268',3);
+      case 'ramya':return p('M31 83C8 20 60 3 92 6Q162 4 161 60Q161 76 155 83L147 50Q107 45 91 24Q81 40 48 47Q35 63 31 83Z',h)
+        +fill('M29 68Q19 35 64 19Q41 37 29 68M36 47Q50 21 83 14Q63 35 36 47M108 13Q147 15 153 45Q137 24 108 13','#584960')
+        +line('M46 30L53 26M65 25L69 22M125 22L130 25','#9c8391',3);
+      default:return p('M31 91Q26 83 24 61C19 27 42 3 83 7Q155-1 164 58Q165 84 158 94L148 55Q112 55 81 30Q67 45 43 53Q41 74 31 91Z',h)
+        +fill('M32 66Q26 31 65 18Q39 38 32 66M75 15Q68 27 49 37Q54 24 75 15M95 16Q124 8 144 39Q124 23 95 16M94 23Q114 30 132 44Q109 40 94 23','#66505e')
+        +line('M40 39L46 33M115 20L122 22','#a88683',4);
+    }
+  }
+  function glasses({id,frames:c}){
+    if(!c)return '';
+    const wire=id==='mei',twoTone=id==='ramya';
+    const lens=wire?oval(67,84,23,20,'#fff1',c,2.8):
+      p(twoTone?'M39 70Q57 64 89 71C93 108 47 111 42 87Z':'M40 74Q40 70 68 70Q90 70 89 76L87 89C84 104 47 103 44 90Z','#fffbf517',c,twoTone?5.3:4.6);
+    return pair(lens+line('M41 78L28 75M89 79Q92 76 96 76',c,wire?3:5)
+      +(twoTone?line('M47 91Q60 105 79 96','#d88987',3):'')
+      +line('M50 81L56 75','#ffffffaf',3));
+  }
+  function beard(){
+    return p('M31 88Q45 108 56 106Q68 107 72 111L73 120Q95 137 117 120L118 111Q126 104 135 106Q152 104 159 88Q160 150 95 155Q31 150 31 88Z','#664b48',ink,3)
+      +fill('M43 116Q94 164 148 115Q111 175 54 133Z','#422d3c66')
+      +pair(line('M41 108L46 116M52 116L55 120M55 128L59 132M65 130L68 135M75 143L77 145M82 136L83 138','#bea498',2.8))
+      +line('M90 142L91 145M99 137L99 141M112 145L114 143M129 129L131 124','#b6a298',2.8)
+      +pair(fill('M95 108Q80 105 65 118L73 108Q78 103 92 103Z','#74504b'));
+  }
+  function expression({id,pose,hair:h,eyes:c,frames}){
+    const cheer=pose==='cheer',hint=pose==='hint',smile=id==='mei',older=id==='mark'||id==='susie';
+    const eye=oval(67,84,10,smile?10:12,ink)+oval(68,88,7,6,c)+oval(70,80,3.8,3.8,'white')
+      +oval(63,87,1.9,1.9,cream);
+    const lid=cheer?line('M57 86Q67 71 77 86',ink,5):eye;
+    const brow=line(id==='jason'||id==='mark'?'M52 62Q59 54 78 61':'M53 61Q63 53 76 59',h,id==='jason'||id==='mark'?6:4);
+    const cheeks=oval(49,103,12,6,'#ed556650')+oval(46,102,2,1.5,'#ffe2ceaa')
+      +(older?line('M41 88L34 90M42 94L37 97','#9c484966',2.2):'');
+    const nose=id==='ramya'?'M89 102Q95 107 101 102':id==='mark'||id==='jason'?'M94 90L90 101Q94 104 100 101':'M92 101Q95 104 98 101';
+    const mouth=hint||(!cheer&&id==='mark')?line('M80 115Q94 128 111 113','#7e353a',4):
+      p('M77 112Q95 116 113 112C109 132 81 132 77 112Z','#721e38',ink,2.6)
+      +fill('M84 123Q94 118 106 123Q96 131 84 123','#ff8790')
+      +fill('M80 114Q95 117 110 114L107 118Q95 120 83 118Z',cream);
+    const face=hint?group('translate(0 -4)',brow)+flip(brow):pair(brow);
+    return pair(cheeks)+face+line(nose,'#993b4099',3)
+      +(id==='jason'?beard():'')+(cheer?group('translate(-19 -20) scale(1.2)',mouth):mouth)
+      +animate('eyes',pair(lid))+glasses({id,frames});
+  }
+  function face(person){
+    const {id,skin:s}=person;
+    const ears=oval(33,90,14,16,s,ink,3.5)+line('M25 91Q28 83 35 92','#a0534b99',3);
+    const jewelry=id==='ramya'?oval(28,108,7,10,'none',ink,5.4)+oval(28,108,7,10,'none',silver,3):
+      id==='susie'?oval(29,103,5.5,5.5,gold,ink,2)+oval(28,101,2,2,cream):'';
+    const outline=id==='mark'?
+      'M30 74C30 2 158 2 160 74L158 111Q153 148 95 148Q37 148 32 111Z':
+      'M30 77C27-14 163-14 160 77C161 112 148 143 95 147C42 143 29 112 30 77Z';
+    return pair(ears)+p(outline,s)
+      +fill('M38 99Q46 139 93 145Q158 141 158 83L151 57Q151 125 96 137Q57 136 38 99','#8c37411f')
+      +hairFront(person)+pair(jewelry)+expression(person);
+  }
+
+  function body({id,skin:s,shirt:c}){
+    const torso=p('M30 188Q38 146 72 141H117Q155 145 164 188Q102 207 30 188Z',c)
+      +fill('M36 184Q119 196 153 168L161 187Q99 203 36 188','#57203526')
+      +line('M44 174Q48 162 58 158','#ffffff47',6)
+      +p('M72 131V148Q94 167 118 148V131Z',s)
+      +line('M69 151Q96 174 121 151','#71314255',3.5);
+    switch(id){
+      case 'mark':return torso+p('M112 168H138V180Q126 190 112 180Z','#eee4',ink,2.2);
+      case 'susie':return torso+at(73,181,.8,flower('#fa8893'))+at(118,173,.91,flower('#62bba7'))+at(55,164,.51,flower('#62bba7'));
+      case 'ramya':return torso+pair(p('M61 144L74 139L95 159L84 171L63 158Z','#f5c0ad','#79424d',2.5))
+        +line('M95 161V195','#965764',3)+p('M91 166H99L100 177H90Z',silver,ink,2);
+      default:return torso+line('M61 149Q93 183 129 149','#fff4',3.8);
+    }
+  }
+  function hand({pose,skin:s}){
+    // The wrist stays on the forearm while the palm pivots or reaches forward.
+    const arm=p('M131 173Q139 173 154 147L178 153Q176 182 155 192Q138 198 131 173Z',s)
+      +fill('M170 156Q163 184 137 185Q170 205 176 157','#73344033');
+    const palm=p(pose==='hint'?
+      'M154 153C147 149 146 134 143 124Q142 117 147 116Q152 115 154 124L157 129V97Q157 88 162 88Q168 88 168 97V122Q171 115 177 119Q185 115 188 124Q195 123 195 133Q195 149 177 158Q162 161 154 153Z':
+      'M153 154Q146 148 139 132C133 119 143 117 149 124L155 131L149 110Q148 102 153 102Q158 101 162 118L161 103C160 93 172 91 172 103L173 118L176 105Q178 97 183 101Q187 104 182 122L187 115C193 107 199 114 194 123L189 139Q186 151 177 158Q163 162 153 154Z',s,ink,3.1)
+      +fill('M155 149Q173 155 188 135Q183 164 155 149','#88384030')
+      +line('M152 132Q161 132 163 141','#973f4677',2.4)
+      +(pose==='hint'?line('M169 123Q168 139 178 133M179 121Q177 138 186 135M188 126L188 132','#78333f99',2.4):'');
+    const gesture=pose==='hint'?at(164,68,.9,star):
+      pose==='cheer'?at(169,68,1.08,star)+at(31,37,.94,star)+at(17,56,.56,star):
+      line('M177 81L180 73M186 91L193 86','#fff4a4',5);
+    return arm+animate('hand',palm)+animate('spark',gesture);
+  }
+  function portrait(who,pose='wave'){
+    const id=typeof who==='string'&&Object.hasOwn(family,who)?who:'jason';
+    if(!['wave','cheer','hint'].includes(pose))pose='wave';
+    const [skin,hair,eyes,frames,shirt]=family[id],person={id,pose,skin,hair,eyes,frames,shirt};
+    // Mei lifts the opposite hand, leaving her low ponytail visible.
+    const bust=hairBack(person)+body(person)+animate('face',face(person));
+    const art=id==='mei'?group('translate(10 0)',bust+flip(hand(person))):bust+hand(person);
+    return `<svg class="abcf-art abcf-${pose}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 200 200" width="100%" height="100%" stroke-linecap="round" stroke-linejoin="round">${art}</svg>`;
+  }
+  return {portrait};
+})();
+
+;
+/* abc-family.js */
+/* Optional, same-screen family play. A hint never spends a ticket or takes a turn.
+   This module only sees the activity inside ABC House, never the contact list. */
+'use strict';
+window.ABCFamily=(()=>{
+  const people={jason:'Daddy',mei:'Mommy',ramya:'Ramya',susie:'Grandma',mark:'Grandpa'};
+  const starters={trace:'jason',count:'mei',find:'ramya',twins:'mark',puppies:'mei',
+    build:'jason',picnic:'susie',music:'ramya',garden:'jason',dress:'mei'};
+  const ideas={
+    "trace": "Take turns drawing one line at a time. Can you meet in the middle?",
+    "count": "Give the bunny one carrot each. How many more does the bunny need?",
+    "find": "One of you says the word. The other finds the picture. Then swap!",
+    "twins": "Each pick a door. Can you remember what was hiding there?",
+    "build": "One of you picks a block. The other finds where it fits.",
+    "puppies": "Take turns giving clues. What do you see in just one picture?",
+    "dress": "Close your eyes. Let someone change one thing. What changed?",
+    "music": "Play two notes. Can your partner play them backwards?",
+    "garden": "Take turns watering the flowers. How many drops will make them match?",
+    "picnic": "Take turns helping Everly. Can you tell the story together?",
+    "match": "You drew it! Can you find it again?",
+    "added": "How many carrots did you add?"
+};
+  const portrait=(id,pose='wave')=>ABCFamilyArt.portrait(id,pose);
+  const adults=Object.keys(people);
+  let house,api,key,adult,button,overlay,tip,team=false,grown=false,fade,cycle=0;
+  const panel=()=>house.querySelector('#abc-play [data-game="'+key+'"]');
+  const studio=()=>house.querySelector('#abc-studio');
+  const prompt=id=>api.say(['family-voice',id]);
+  const speaker='<i aria-hidden="true" class="abc-speaker"></i>';
+  function attach(root,tools){
+    house=root;api=tools;
+    button=document.createElement('button');
+    button.id='abc-helper';button.hidden=true;button.onclick=help;
+    house.querySelector('.abc-bank').before(button);
+    tip=document.createElement('aside');
+    tip.id='abc-five';tip.hidden=true;tip.setAttribute('aria-hidden','true');house.append(tip);
+    house.addEventListener('pointerdown',quiet,true);
+    overlay=document.createElement('dialog');
+    overlay.id='abc-family';overlay.setAttribute('aria-label','Play with family');
+    overlay.oncancel=e=>{e.preventDefault();back();};
+    overlay.onclick=e=>{if(e.target===overlay)back();};
+    document.body.append(overlay);
+  }
+  function showTurn(){
+    const turns=team&&!panel()?.setTeam;
+    const child=turns&&!grown;
+    const label=child?'Your turn':people[adult];
+    button.innerHTML='<span>'+(child?ABCDressing.portrait('luna'):portrait(adult))+'</span><b>'+label+'</b>';
+    button.setAttribute('aria-label',(turns?label+(grown?'’s turn':'')+'. ':'')+'Get help from '+people[adult]);
+    button.classList.toggle('af-team',turns);
+    button.classList.toggle('af-child',child);
+  }
+  function enter(id){
+    key=id;adult=starters[id];button.hidden=false;
+    if(key==='trace')adult=adults[cycle%adults.length];
+    showTurn();
+  }
+  function pass(){
+    if(!team)return;
+    grown=!grown;showTurn();
+  }
+  function quiet(){
+    clearTimeout(fade);
+    if(tip){tip.hidden=true;tip.replaceChildren();}
+  }
+  function back(){
+    if(!overlay?.open)return false;
+    overlay.close();overlay.replaceChildren();api.stop();
+    return true;
+  }
+  function leave(){
+    quiet();back();
+    if(team)panel()?.setTeam?.(false);
+    button.hidden=true;team=grown=false;
+    key=null;studio().hint=null;studio().pauseForHelp=null;
+  }
+  function cheer(){
+    quiet();
+    if(!key||overlay.open)return;
+    tip.innerHTML=portrait(adult,'cheer')+'<b>'+people[adult]+'</b>';
+    tip.hidden=false;
+    if(key==='trace'&&!team)cycle++;
+    fade=setTimeout(quiet,2150);
+  }
+  function hint(){
+    if(key==='trace'){
+      if(!house.querySelector('#abc-library').hidden)house.querySelector('#abc-exit').click();
+      api.traceHint();
+    }else{
+      const activity=panel()||studio();
+      if(activity.hint)activity.hint();
+      else house.querySelector('#abc-host').click();
+    }
+  }
+  function frame(){
+    quiet();api.stop();
+    overlay.innerHTML='<section><button class="af-close" aria-label="Close">×</button><div class="af-hello"></div></section>';
+    overlay.querySelector('.af-close').onclick=back;
+    return overlay.firstElementChild;
+  }
+  function hello(page,line,pose){
+    page.querySelector('.af-hello').innerHTML='<div class="af-big">'+portrait(adult,pose)+'<b>'+people[adult]+'</b></div>'+
+      '<button class="af-words">'+speaker+' '+ideas[line]+'</button>';
+    page.querySelector('.af-words').onclick=()=>prompt(line);
+  }
+  function help(){
+    if(!key||overlay.open)return;
+    studio().pauseForHelp?.();
+    const page=frame();
+    const friends=document.createElement('div');friends.className='af-faces';
+    page.append(friends);
+    function select(id){
+      const previous=adult;
+      adult=id;hello(page,key,'hint');
+      for(const b of friends.children)b.setAttribute('aria-pressed',String(b.dataset.adult===adult));
+      if(team&&id!==previous)panel()?.setTeam?.(true,adult);
+      showTurn();
+    }
+    for(const id of adults){
+      const b=document.createElement('button');
+      b.dataset.adult=id;b.innerHTML=portrait(id)+'<span>'+people[id]+'</span>';
+      b.onclick=()=>{select(id);api.speak(people[id]);};
+      friends.append(b);
+    }
+    select(adult);
+    const actions=document.createElement('div');actions.className='af-actions';page.append(actions);
+    actions.innerHTML='<button data-family="hint"><span aria-hidden="true">★</span> Hint</button>'+
+      '<button data-family="turns"><span aria-hidden="true">'+(team?'☀':'⇄')+'</span> '+(team?'Play solo':'Take turns')+'</button>';
+    actions.firstChild.onclick=()=>{back();hint();};
+    actions.lastChild.onclick=()=>{
+      back();team=!team;grown=false;showTurn();
+      panel()?.setTeam?.(team,adult);
+      if(team&&key==='trace'&&!house.classList.contains('won'))hint();
+    };
+    overlay.showModal();prompt(key);
+  }
+  function match(target,others,font,lang,done){
+    const page=frame();hello(page,'match','wave');
+    const row=document.createElement('div');row.className='af-match';page.append(row);
+    const choices=ABCPlay.shuffle([target,...others]);
+    let solved=false;
+    for(const ch of choices){
+      const b=document.createElement('button');b.textContent=ch;b.style.fontFamily=font;
+      b.lang=lang;row.append(b);
+      b.onclick=()=>{
+        if(solved)return;
+        api.stop();
+        if(ch!==target){
+          b.disabled=true;
+          page.querySelector('.af-big').innerHTML=portrait(adult,'hint')+'<b>'+target+'</b>';
+          page.querySelector('.af-big b').style.fontFamily=font;
+          return;
+        }
+        solved=true;b.classList.add('af-found');
+        page.querySelector('.af-big').innerHTML=portrait(adult,'cheer')+'<b>'+people[adult]+'</b>';
+        const again=page.querySelector('.af-words');
+        again.textContent='High five!';again.onclick=back;
+        done();
+        // Stay until the child taps. No new round starts on a timer.
+        for(const other of row.children)if(other!==b)other.disabled=true;
+        b.onclick=back;
+        house.querySelector('#abc-listen').click();
+      };
+    }
+    overlay.showModal();prompt('match');
+  }
+  function point(node){
+    if(!node)return;
+    node.classList.add('af-point');
+    setTimeout(()=>node.classList.remove('af-point'),2700);
+  }
+  function newCard(){
+    if(key==='trace'&&!team){
+      adult=adults[cycle%adults.length];
+      showTurn();
+    }
+  }
+  return {attach,enter,pass,back,leave,cheer,match,point,newCard};
 })();
 
 ;
@@ -170463,6 +171170,7 @@ window.ABCHouse=(()=>{
     stop();
     if(!dialog?.open||document.hidden||!text)return;
     const line=String(text).slice(0,500);
+    if(line==='How many carrots did you add?')return say(['family-voice','added']);
     if(everly.has(line))return say(['everly',everly.get(line)]);
     try{
       if(window.AncestralNative?.speakQuest){
@@ -170609,6 +171317,7 @@ window.ABCHouse=(()=>{
   }
   function begin(e){
     if(won||down!==null||e.button!==0||!mask)return;
+    hideCue();
     beforeStroke={ink:pen.getImageData(0,0,side,side),travel};
     down=e.pointerId;e.currentTarget.setPointerCapture(down);last=null;
     draw(e);
@@ -170617,9 +171326,36 @@ window.ABCHouse=(()=>{
     pen.putImageData(beforeStroke.ink,0,0);
     travel=beforeStroke.travel;
   }
+  function hideCue(){
+    $('cue')?.remove();
+  }
+  // Mark the middle of a substantial uncovered patch. Never paint the ink,
+  // change the scoring bitmap, or take the next stroke for the player.
+  function traceHint(){
+    hideCue();
+    if(won){$('recall')?.click();return;}
+    if(!mask||down!==null)return;
+    const filled=spread(pixels(pen),5);
+    let best=-1,spot=-1;
+    for(let i=0;i<mask.length;i++){
+      if(!mask[i]||filled[i])continue;
+      let density=0;
+      for(let y=-5;y<=5;y+=2)for(let x=-5;x<=5;x+=2){
+        const j=i+x+y*side;
+        if(mask[j]&&!filled[j])density++;
+      }
+      if(density>best){best=density;spot=i;}
+    }
+    if(spot<0){$('erase').classList.add('suggest');return;}
+    const dot=document.createElement('i');
+    dot.id='abc-cue';dot.setAttribute('aria-hidden','true');
+    dot.style.left=(spot%side+.5)/side*100+'%';
+    dot.style.top=(Math.floor(spot/side)+.5)/side*100+'%';
+    $('ink').after(dot);
+  }
   function reward(){
     if(won)return;
-    won=true;
+    hideCue();won=true;
     book.tickets+=3;
     if(!book.stamps.includes(current()[0]))book.stamps.push(current()[0]);
     save();
@@ -170628,6 +171364,17 @@ window.ABCHouse=(()=>{
     $('again').textContent='Again';
     $('submit').disabled=true;
     $('progress').value=1;
+    $('submit').hidden=true;
+    const recall=document.createElement('button');
+    recall.id='abc-recall';recall.textContent='Find it';
+    recall.onclick=()=>{
+      const answer=glyph(current()[0]);
+      const options=Array.from(new Set(decks[deck][1].map(([c])=>glyph(c)))).filter(c=>c!==answer);
+      ABCFamily.match(answer,ABCPlay.shuffle(options).slice(0,2),font(deck),lang(deck),()=>{
+        recall.textContent='Found it!';
+      });
+    };
+    $('submit').after(recall);
     celebrate();
   }
   function submit(){
@@ -170637,6 +171384,7 @@ window.ABCHouse=(()=>{
     const retry=score.reset&&score.coverage>0;
     $('message').textContent=retry?'Tap Erase to try again':'Keep tracing the gray lines';
     $('erase').classList.toggle('suggest',retry);
+    if(!retry)traceHint();
     say(['english',retry?'Try again!':'Keep going!']);
   }
   function finish(e){
@@ -170646,6 +171394,7 @@ window.ABCHouse=(()=>{
     if(e.type!=='pointerup')return undoStroke();
     const score=result();
     if(score.complete)return reward();
+    const earlier=$('progress').value;
     if(onTrack&&(score.reset||score.accuracy<minAccuracy)){
       // A stray swipe should not spoil the work already on the page.
       // Keep the good strokes and their progress, including after a turn.
@@ -170654,6 +171403,8 @@ window.ABCHouse=(()=>{
       onTrack=score.coverage>0&&score.accuracy>=minAccuracy&&!score.reset;
       $('progress').value=Math.min(.94,score.coverage*score.accuracy);
     }
+    if($('progress').value>earlier+.005)ABCFamily.pass();
+    else traceHint();
     $('message').textContent='Trace the gray lines';
     $('erase').classList.remove('suggest');
   }
@@ -170672,6 +171423,9 @@ window.ABCHouse=(()=>{
   }
   function clear(){
     down=null;travel=0;last=null;won=false;onTrack=false;
+    hideCue();
+    $('recall')?.remove();
+    $('submit').hidden=false;
     pen.clearRect(0,0,side,side);pen.lineCap='round';pen.lineJoin='round';
     pen.lineWidth=7.8;pen.strokeStyle='#177b86';
     dialog.classList.remove('won');
@@ -170721,7 +171475,7 @@ window.ABCHouse=(()=>{
     $('listen-label').textContent=sound()?'Hear name':'Hear both';
     $('number').textContent=(card+1)+' / '+len;
     $('lesson').textContent=decks[deck][0];
-    clear();guide();save();
+    clear();guide();save();ABCFamily.newCard();
     if(speak)listen('both',true);
   }
   function library(which=deck){
@@ -170770,7 +171524,7 @@ window.ABCHouse=(()=>{
     if(which===deck)tiles.children[card].scrollIntoView({block:'nearest'});
   }
   function back(){
-    if(window.ABCCats?.back()||window.ABCDuel?.back())return true;
+    if(window.ABCFamily?.back()||window.ABCCats?.back()||window.ABCDuel?.back())return true;
     if(!dialog?.open)return false;
     if(!$('library').hidden){
       $('actions').prepend($('sections'));
@@ -170835,6 +171589,7 @@ window.ABCHouse=(()=>{
       </div>
       <div id="abc-library" hidden></div>`;
     document.body.append(dialog);
+    ABCFamily.attach(dialog,{say,speak,stop,traceHint});
     porch=ABCPorch.attach(dialog,{save,say,speak,stop});
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,

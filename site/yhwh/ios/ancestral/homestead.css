@@ -7577,6 +7577,27 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
   #abc-play [data-game=puppies] .abc-finish{font-size:20px;gap:8px}
   #abc-play [data-game=puppies] .abc-finish span{padding:6px}
 }
+/* The second trail narrows the gaps. Keep the same floor under all poodles. */
+.pup-trail .pup-size.small img{width:62%;height:62%}
+.pup-trail .pup-size.medium img{width:81%;height:81%}
+.pup-trail .pup-size:before{content:'';position:absolute;bottom:7%;left:10%;right:10%;border-bottom:3px dotted #77adbc;z-index:-1}
+.pup-trail [data-count] .pup-row img{max-width:31%}
+#abc-play .pup-choices.pup-tally button[data-count]:before{
+  content:attr(data-count);position:absolute;top:6%;left:min(6%,.65em);
+  display:grid;place-items:center;background:#1a6275;color:white;
+  width:1.56em;height:1.56em;border-radius:50%;font:900 clamp(14px,14cqmin,32px)/1 var(--round);
+  box-shadow:0 2px white;z-index:1;
+}
+#abc-play .pup-choices button.pup-guide{
+  --rim:#f4ab27;box-shadow:inset 0 0 0 var(--edge) var(--rim),0 0 0 3px #ca601d,0 5px #763d1e;
+}
+@media(prefers-reduced-motion:no-preference){
+  #abc-play .pup-choices button.pup-guide{animation:abc-glow .85s ease-in-out 3}
+  .pup-tally .pup-row>*{animation:abc-bounce .43s ease-out}
+  .pup-tally .pup-row>:nth-child(2){animation-delay:.43s}
+  .pup-tally .pup-row>:nth-child(3){animation-delay:.86s}
+  .pup-tally .pup-row>:nth-child(4){animation-delay:1.29s}
+}
 
 /* abc-build.css */
 /* A pinned picture stays visible next to the play mat, with a wooden parts tray. */
@@ -7660,8 +7681,12 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
   .abc-bin{grid-template-columns:repeat(2,minmax(0,1fr))}
   .abc-bin[data-pieces="3"]{grid-template-rows:repeat(2,minmax(0,1fr))}
   .abc-bin[data-pieces="3"] button:first-child{grid-column:span 2}
-  .abc-bin[data-pieces="5"]{grid-template-rows:repeat(3,minmax(0,1fr))}
+  .abc-bin[data-pieces="5"],.abc-bin[data-pieces="6"]{grid-template-rows:repeat(3,minmax(0,1fr))}
 }
+.abc-postcard.abc-austin{font-size:clamp(10px,14cqmin,31px);line-height:1.06;text-align:center}
+.abc-postcard.abc-austin span{max-width:6.2em}
+.abc-postcard.abc-austin .abc-dots{gap:4%}
+.abc-postcard.abc-austin .abc-dots i{width:12%}
 
 /* abc-cats.css */
 /* Cat Sort owns the whole ABC House screen. No toolbar from the previous
@@ -8040,6 +8065,50 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
   #abc-duel button{padding:3px;min-height:39px}
   #abc-duel .race-pictures .ah-guest{height:17dvh}
   #abc-duel .race-score span{min-height:38px;padding:1px}
+}
+/* The yard is the family's Texas porch. Leave its roof, windows and path in
+   the open, with all four hosts together on the lawn in either orientation. */
+#abc-house[data-page=yard]::before{
+  background:radial-gradient(ellipse at 90% 10%,#e6f8cf66,transparent 45%),linear-gradient(#7ed1ed 0%,#c8eef2 28%,#eaf2c2 48%,#badd81 65%,#80c575);
+}
+#abc-house[data-page=yard]::after{display:none}
+.ah-front{background:linear-gradient(transparent 88%,#aecd68),url(art/abc-yard.webp) center center/100% 100% no-repeat}
+.ah-sign{top:5%;font-size:min(13cqw,16cqh)}
+.ah-cast{display:flex;align-items:end;bottom:3%;left:1%;right:1%;height:min(42%,37cqw)}
+#abc-house .ah-cast button>b{font-size:clamp(12px,3.8cqw,24px);padding:.38em .44em;letter-spacing:-.03em}
+#abc-house .ah-cast button>b svg{display:none}
+#abc-house .ah-cast button>span{filter:drop-shadow(0 3px 0 #fffde8) drop-shadow(1px -2px 0 #fffde8) drop-shadow(-2px 0 0 #fffde8) drop-shadow(0 4px 4px #522c1899)}
+@media(max-aspect-ratio:11/10){
+  #abc-house[data-page=yard]::before{background:linear-gradient(#8ed9ef,#aece68 43%,#d8e47f 61%,#86cb70)}
+  #abc-choices{justify-self:center}
+}
+@media(min-aspect-ratio:11/10){
+  #abc-house[data-page=yard]::before{background:linear-gradient(#7ed1ed,#d0eced 36%,#dbefbb 49%,#b6db7d 60%,#92c569)}
+  .ah-front{background:linear-gradient(transparent 84%,#92c569 94%),url(art/abc-yard.webp) 50% 0/100% 92% no-repeat;mask-image:linear-gradient(to left,transparent,#000 6%)}
+  .ah-sign{top:5%;left:54%;font-size:min(14cqw,14cqh)}
+  .ah-cast{height:38%;bottom:5%;left:1%;right:4%}
+}
+@media(min-aspect-ratio:16/10){
+  .ah-sign{top:6%;left:56%;font-size:min(13cqw,13cqh)}
+}
+@media(max-height:440px) and (min-aspect-ratio:11/10){
+  .ah-sign{left:58%;top:6%;font-size:min(12cqw,11cqh)}
+  .ah-cast{left:0;right:3%;height:41%}
+  #abc-house .ah-cast button>b{font-size:clamp(10px,3.7cqw,14px);padding:.42em .29em}
+}
+.ah-flight{position:absolute;width:7%;left:13%;top:31%;transform:rotate(-18deg);pointer-events:none;filter:drop-shadow(0 1px 1px #ffffe6)}
+.ah-flight svg{width:100%;display:block}
+@media(prefers-reduced-motion:no-preference){
+  .ah-flight{animation:ah-path 11s ease-in-out 2 both}
+  .ah-flight svg{animation:ah-flutter .68s ease-in-out 32 alternate}
+  @keyframes ah-flutter{0%,100%{transform:scaleX(.92)}50%{transform:scaleX(.43)}}
+  @keyframes ah-path{
+    0%,100%{transform:translate(-94%,30%) rotate(-15deg)}
+    22%{transform:translate(110%,-112%) rotate(17deg)}
+    38%{transform:translate(250%,-70%) rotate(22deg)}
+    62%{transform:translate(145%,42%) rotate(-22deg)}
+    80%{transform:translate(60%,-20%) rotate(-8deg)}
+  }
 }
 
 /* abc-dress.css */
@@ -8554,4 +8623,259 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
   #abc-house .ag-foot button[data-grow]{min-height:44px;padding:.25em .55em;font-size:14px}
   #abc-house .ag-toolbar button{font-size:14px;padding:.3em}
 }
+
+/* abc-discover.css */
+/* Keep the first three games one tap away. Extra controls appear after a
+   win or when a grown-up joins a round from the family menu. */
+#abc-house #abc-play .abc-finish .ad-again{
+  flex:none;background:#fff8e5;color:#1a6370;min-width:48px;
+  box-shadow:0 3px #b8845b;padding-inline:clamp(8px,2vmin,20px)
+}
+#abc-play .ad-again svg{width:1.45em;height:1.45em}
+#abc-house #abc-play section:not(.abc-happy) .ad-again{display:none}
+#abc-play .ad-turn{
+  display:flex;align-items:center;gap:.35em;background:#ffdc89;color:#673d22;
+  border:2px solid #fff8d3;border-radius:38px;box-shadow:0 3px #a96548;
+  padding:1px .7em 1px 4px;font:900 clamp(15px,2.6vmin,24px)/1 var(--round)
+}
+#abc-play .ad-turn[hidden],#abc-play .abc-happy .ad-turn{display:none}
+#abc-play .ad-turn.ad-adult{background:#bdf1ff;color:#20566f;box-shadow:0 3px #397894}
+#abc-play .ad-turn svg{width:clamp(31px,6.3vmin,61px);height:clamp(36px,7.2vmin,67px)}
+#abc-play .ad-hand{
+  position:absolute;width:min(48%,13vmin);height:48%;bottom:4%;right:1%;
+  z-index:3;pointer-events:none;filter:drop-shadow(1px 2px 1px #60381d55)
+}
+#abc-house #abc-play .abc-playboard button[data-help]{
+  border-color:#fff9ce;
+  box-shadow:inset 0 0 0 clamp(3px,1vmin,8px) #f5ac1b,0 0 0 3px #e07a16,0 6px 10px #713c1844
+}
+#abc-play .abc-doors button svg.ad-peek{
+  position:absolute;top:13%;left:50%;translate:-50% 0;aspect-ratio:1;width:auto;height:min(58%,12vw);padding:1%;
+  background:#fff9e2;border-radius:50%;box-shadow:0 2px 1px #37304844
+}
+@media(prefers-reduced-motion:no-preference){
+  #abc-play .ad-hand{animation:ad-point .65s ease-in-out 4}
+  @keyframes ad-point{45%{translate:-13% -12%;rotate:-8deg}}
+}
+@media(max-width:485px),(max-height:385px){
+  #abc-play .ad-again b{display:none}
+  #abc-play .ad-turn{font-size:13px}
+  #abc-play .ad-turn svg{height:32px;width:27px}
+}
+
+/* The first five are one handful. The next five go directly below. */
+#abc-play .ad-ten{
+  container:carrots/size;
+  grid-template-rows:minmax(0,1fr) minmax(96px,1.18fr);
+  gap:clamp(7px,1.6vmin,16px)
+}
+#abc-play .ad-ten .abc-rabbit{align-self:end;height:100%;gap:5%}
+#abc-house #abc-play .ad-ten .abc-bubble{
+  gap:1px 4px;padding:.16em .23em;
+  font-size:clamp(21px,min(8.6cqw,14cqh),70px);width:min(36%,4.5em);
+  align-self:center;border-radius:.6em
+}
+#abc-play .ad-ten .abc-bubble[data-sum]:after{
+  content:attr(data-sum);grid-column:1/-1;padding:.2em .4em;
+  white-space:nowrap;border-radius:1em;
+  font:900 .5em/1.1 var(--round);background:#ffd55c;color:#6f431d
+}
+#abc-play .ad-ten .abc-bubble b{line-height:1}
+#abc-play .ad-ten .abc-patch{
+  --space:clamp(5px,1.45cqh,15px);
+  justify-self:center;align-self:start;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  grid-template-rows:repeat(2,minmax(0,1fr));gap:var(--space);
+  width:min(100%,180cqh);height:min(100%,51cqw);
+  border-radius:clamp(12px,4.2cqh,38px);
+  background:#b46837;box-shadow:inset 0 3px #f8c172,0 4px #85452a;
+  padding:var(--space)
+}
+#abc-house #abc-play .ad-ten .abc-patch button,#abc-play .ad-ten .abc-patch>i{
+  border-radius:clamp(8px,2.7cqh,25px);
+  width:100%;height:100%;max-height:none;min-height:0;min-width:0;
+  padding:0;box-shadow:inset 0 -3px #97632930
+}
+#abc-play .ad-ten .abc-patch>i{
+  background:#985028;display:block;border:2px dashed #eaab67
+}
+#abc-house #abc-play .ad-ten .abc-patch button[data-new]{background:#ffe2ec;border-color:#ffedf1}
+#abc-play .ad-ten .abc-patch button[data-picked]:after{
+  font:900 clamp(14px,7.5cqh,34px)/1.2 var(--round);
+  bottom:2%;left:4%;box-shadow:0 1px #fff8;
+  background:#246357;width:1.3em;height:1.3em
+}
+#abc-play .ad-ten .abc-patch button[data-new]:after{background:#993359}
+#abc-play .ad-answers{
+  display:flex;width:56%;justify-content:space-between;align-items:stretch;
+  height:min(87%,28cqw,190px);gap:clamp(4px,1.1cqw,12px)
+}
+#abc-house #abc-play .ad-answers button{
+  flex:1;flex-direction:column;gap:.17em;min-width:0;
+  background:#fff8ed;color:#923755;border:2px solid #fff;
+  border-radius:clamp(11px,3.8cqh,24px);box-shadow:0 4px #b66079;
+  font:900 clamp(23px,min(8.4cqw,14cqh),72px)/1 var(--round);padding:2px
+}
+#abc-house #abc-play .ad-answers button.ad-tried{background:#ffe3e1}
+#abc-play .ad-answers button>i{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:.08em;
+  color:#f16483;font-size:.92em
+}
+#abc-play .ad-answers i i{width:.28em;height:.28em;background:currentColor;border-radius:50%}
+#abc-play .ad-answers i i:nth-child(4){grid-column:1}
+#abc-play .ad-answers i i:only-child{grid-column:2}
+@container carrots (max-height:225px){
+  #abc-play .ad-ten .abc-patch{--space:4px}
+  #abc-house #abc-play .ad-ten .abc-bubble{font-size:min(12.7cqh,25px);padding:.12em}
+}
+@container carrots (min-aspect-ratio:3/1){
+  #abc-play .ad-ten .abc-patch{width:min(100%,200cqh)}
+}
+
+/* A short, visible trail mirrors the sequence in both voice tracks. */
+#abc-play .ad-series{display:flex;gap:.3em;font:900 .65em/1 var(--round);color:#614019}
+#abc-play .ad-series b{
+  display:grid;place-items:center;width:1.48em;aspect-ratio:1;
+  background:#fff8d1;border-radius:50%
+}
+#abc-play .ad-series .ad-current{color:#fff;background:#275678}
+#abc-play .ad-series .ad-check{color:#fff;background:#1a795d}
+#abc-play .abc-pictures button[data-order]:after{
+  content:attr(data-order);border-radius:50%;width:1.36em;
+  background:#197458;color:white;font:900 clamp(16px,4.7vmin,34px)/1.36 var(--round);
+  text-shadow:none
+}
+#abc-play .abc-pictures.ad-four{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-aspect-ratio:11/10){
+  #abc-play .abc-pictures.ad-four{
+    grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+    height:min(100%,88vw)
+  }
+}
+@media(max-width:450px){
+  #abc-house #abc-play .abc-question button:has(.ad-series){gap:.25em;font-size:clamp(17px,5.65vw,24px)}
+}
+#abc-play .abc-question [lang=zh-Hant]{font:400 1em/1 "Ancestral Traditional",sans-serif}
+#abc-play .ad-answers button .ad-hand{height:38%;bottom:59%;right:0}
+#abc-play .ad-answers [data-answer="2"]>i,#abc-play .ad-answers [data-answer="4"]>i{grid-template-columns:repeat(2,1fr)}
+#abc-play .ad-answers [data-answer="4"] i i:nth-child(4){grid-column:auto}
+
+/* abc-family-art.css */
+.abcf-art {display:block;pointer-events:none}
+@media (prefers-reduced-motion:no-preference) {
+  .abcf-art .abcf-hand {transform-origin:166px 154px}
+  .abcf-art .abcf-face {transform-origin:95px 138px}
+  .abcf-art .abcf-spark {animation:abcf-glint 3.6s ease-in-out infinite}
+  .abcf-art:not(.abcf-cheer) .abcf-eyes {transform-origin:95px 84px;animation:abcf-blink 4.7s linear infinite}
+  .abcf-wave .abcf-hand {animation:abcf-wave 4.5s ease-in-out infinite}
+  .abcf-wave .abcf-face {animation:abcf-tip 4.5s ease-in-out infinite}
+  .abcf-cheer .abcf-face {animation:abcf-nod .86s ease-in-out 2}
+  .abcf-cheer .abcf-hand {animation:abcf-five .86s ease-in-out 2}
+  .abcf-hint .abcf-hand {animation:abcf-point 3.6s ease-in-out infinite}
+  .abcf-hint .abcf-face {animation:abcf-tip 3.6s ease-in-out infinite}
+}
+@keyframes abcf-wave {
+  0%,32%,100% {transform:rotate(0)}
+  7%,22% {transform:rotate(-19deg)}
+  14%,28% {transform:rotate(4deg)}
+}
+@keyframes abcf-blink {
+  0%,94%,98%,100% {transform:scaleY(1)}
+  96% {transform:scaleY(.055)}
+}
+@keyframes abcf-tip {
+  0%,36%,100% {transform:rotate(0)}
+  14%,24% {transform:rotate(-4deg)}
+}
+@keyframes abcf-nod {
+  0%,100% {transform:translateY(0)}
+  25% {transform:translateY(5px)}
+  55% {transform:translateY(-2px)}
+}
+@keyframes abcf-five {
+  0%,100% {transform:none}
+  28% {transform:translate(-8px,3px) scale(.93)}
+  54% {transform:translate(-6px,-5px) scale(1.24)}
+  77% {transform:translate(-3px,-1px) scale(1.08)}
+}
+@keyframes abcf-point {
+  0%,35%,100% {transform:translateY(0)}
+  8%,25% {transform:translateY(-5px)}
+  17% {transform:translateY(-1px)}
+}
+@keyframes abcf-glint {
+  0%,40%,100% {opacity:.4}
+  10%,27% {opacity:1}
+}
+
+/* abc-family.css */
+/* The helper always lives in the same spot. Short displays keep the bank in the yard. */
+#abc-house #abc-helper{padding:0 9px 0 2px;gap:.35em;color:#69385a;background:#ffe2ec;box-shadow:0 3px #d5829b}
+#abc-helper[hidden],#abc-submit[hidden],#abc-five[hidden],#abc-house[data-page=yard] #abc-helper{display:none!important}
+#abc-helper span{position:relative;display:block;aspect-ratio:1;height:clamp(40px,7.5vmin,68px)}
+#abc-helper svg,#abc-family svg,#abc-five svg{display:block;width:100%;height:100%;pointer-events:none}
+#abc-helper span:after{content:"♥";position:absolute;right:-2px;bottom:-1px;font:900 16px/1 var(--round);color:#dc325b;paint-order:stroke fill;-webkit-text-stroke:3px white}
+#abc-house #abc-helper.af-team{background:#ffe59e;color:#794018;box-shadow:0 3px #d98449}
+#abc-house #abc-helper.af-child{background:#a7edd7;color:#105767;box-shadow:0 3px #4fa889}
+#abc-helper.af-team span:after{content:'⇄';color:#096b66;background:white;border-radius:99px;padding:1px}
+#abc-house .abc-top #abc-together{order:1}
+#abc-house .abc-bank{order:2}
+@media(max-width:840px){
+  #abc-house:not([data-page=yard]) .abc-bank{display:none}
+  #abc-house .abc-top #abc-together b{display:none}
+}
+@media(max-width:410px){
+  #abc-helper b{display:none}
+  #abc-house #abc-helper{padding:0 3px}
+  #abc-house #abc-host{min-width:0}
+  #abc-house .abc-top{gap:3px}
+}
+@media(max-height:485px){#abc-helper span{height:38px}}
+#abc-five{position:absolute;top:calc(env(safe-area-inset-top) + 8%);right:4%;width:clamp(96px,28vmin,220px);z-index:8;pointer-events:none;filter:drop-shadow(0 3px 0 #fff9ea) drop-shadow(0 6px 8px #57361240)}
+#abc-five b,#abc-family .af-big b{position:absolute;bottom:-2%;left:50%;transform:translateX(-50%) rotate(-4deg);font:900 clamp(15px,3vmin,25px)/1.1 "House Round",sans-serif;color:#823749;background:#fff4e0;border:2px solid white;box-shadow:0 3px #dc814a;border-radius:30px;padding:.2em .67em;white-space:nowrap}
+#abc-house #abc-recall{background:#adede1;color:#155458}
+#abc-cue{position:absolute;display:block;width:9%;aspect-ratio:1;border-radius:50%;border:3px solid #fffece;outline:2px solid #924205;box-shadow:0 0 0 6px #ffdd4bb3;background:#ffab18;z-index:3;pointer-events:none;transform:translate(-50%,-50%)}
+#abc-house .af-point{outline:4px solid #ffb30d;outline-offset:-3px;filter:drop-shadow(0 0 4px #fff3aa)}
+#abc-family{--round:"House Round",ui-rounded,system-ui,sans-serif;--af:clamp(10px,2.4vmin,22px);font:800 clamp(16px,3vmin,28px)/1.18 var(--round);color:#23445c;position:fixed;inset:0;width:min(95vw,640px);height:max-content;max-width:none;max-height:94dvh;padding:0;margin:auto;overflow:auto;border:4px solid #fffef3;border-radius:clamp(22px,5vmin,42px);background:#fff7da;box-shadow:0 6px #dfa362,0 16px 54px #33221655;overscroll-behavior:contain}
+#abc-family::backdrop{background:#152c46a1}
+#abc-family *{box-sizing:border-box}
+#abc-family section{display:grid;gap:var(--af);position:relative;background:linear-gradient(165deg,#b8f1fb,#dcf8ff 46%,#fff9e2 46.3%);padding:var(--af) var(--af) calc(var(--af) + 4px)}
+#abc-family button{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:6px;font:inherit;color:inherit;letter-spacing:normal;background:#fffdf0;border:2px solid white;border-radius:22px;box-shadow:0 3px #eab674;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+#abc-family button:active{transform:translateY(2px);box-shadow:none}
+#abc-family button:focus-visible{outline:3px solid #1470c7;outline-offset:-2px}
+#abc-family .af-close{position:absolute;right:6px;top:6px;width:44px;z-index:2;border-radius:50%;font:800 32px/1 var(--round);padding:0}
+#abc-family .af-hello{display:grid;align-items:center;grid-template-columns:40% 1fr;gap:2%;padding:12px 0 8px}
+#abc-family .af-big{position:relative;aspect-ratio:1}
+#abc-family .af-words{margin-top:26px;text-align:left;display:block;line-height:1.26;font-size:clamp(16px,3.6vmin,25px);color:#204863;background:white;box-shadow:0 4px #abdaca;padding:.65em;border-radius:1em}
+#abc-family .abc-speaker{display:inline-block;vertical-align:middle;margin-right:.16em;color:#007873}
+#abc-family .af-faces,#abc-family .af-match,#abc-family .af-actions{display:flex;gap:clamp(4px,1.3vmin,12px);justify-content:center}
+#abc-family .af-faces button{display:grid;justify-items:center;align-content:center;font-size:clamp(11px,2.8vmin,19px);border-radius:16px;padding:3px 0;flex:1;gap:2px;background:#ffecc7;box-shadow:none;border:2px solid transparent}
+#abc-family .af-faces svg{width:min(100%,10vmin,78px);height:min(14vw,10vmin,78px)}
+#abc-family .af-faces [aria-pressed=true]{background:#ffceda;color:#802345;border-color:#c7446f}
+#abc-family .af-actions button{flex:1;font-size:clamp(15px,3.8vmin,24px);min-height:clamp(48px,9vmin,70px);gap:.3em;background:#ffdd80;color:#683913;border-radius:3em}
+#abc-family .af-actions button:last-child{background:#96ecd2;color:#145156;box-shadow:0 3px #4caa90}
+#abc-family .af-actions span{font-size:1.35em}
+#abc-family .af-match button{width:30%;aspect-ratio:1;color:#3a485c;font:400 clamp(32px,min(17vw,14vh),108px)/1 sans-serif;background:white}
+#abc-family .af-match button:disabled{opacity:.4}
+#abc-family .af-match .af-found{background:#85e9bc;box-shadow:0 4px #2e8b6c}
+@media(max-height:510px) and (orientation:landscape){
+  #abc-family{width:min(94vw,700px)}
+  #abc-family section{grid-template-columns:39% 1fr;grid-template-rows:auto auto;align-items:center}
+  #abc-family .af-hello{display:flex;flex-direction:column;grid-row:1/3;padding:0}
+  #abc-family .af-big{width:min(32vh,95%);max-height:119px}
+  #abc-family .af-faces{align-self:end;padding-top:33px}
+  #abc-family .af-words{font-size:clamp(13px,4.4vh,17px);margin-top:10px;padding:.4em}
+  #abc-family .af-match{grid-row:1/3}
+  #abc-family .af-actions button{font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #abc-five{animation:af-visit 2.15s ease-in-out both}
+  #abc-cue{animation:af-cue 1s ease-out 3}
+  #abc-house .af-point{animation:af-glow .85s ease-out 3}
+  @keyframes af-visit{0%,100%{opacity:0;transform:translateX(55%) rotate(12deg)}12%,84%{opacity:1;transform:translateX(0) rotate(-5deg)}}
+  @keyframes af-cue{50%{box-shadow:0 0 0 13px #ffcf58a3}}
+  @keyframes af-glow{50%{filter:drop-shadow(0 0 12px #ffc62a) brightness(1.08)}}
+}
+#abc-cats .cs-paper .cs-box{transform:translateX(-48px)}
+#abc-cats .cs-box .af-sort{position:absolute;left:91%;bottom:2%;width:108px;pointer-events:none}
+#abc-cats .cs-box .af-sort svg{display:block;width:100%;height:auto}
 
