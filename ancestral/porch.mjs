@@ -26,7 +26,8 @@ export async function porch(request, env) {
   }
   if(request.method !== 'POST')return fail('Use the game to open this door.',405);
   if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))return fail('Expected JSON.',415);
-  if(!request.body || Number(request.headers.get('content-length'))>6144)return fail('Bad size.',413);
+  const limit=168*1024;
+  if(!request.body || Number(request.headers.get('content-length'))>limit)return fail('Bad size.',413);
   let raw='', data;
   try {
     const reader=request.body.getReader(), decoder=new TextDecoder('utf-8',{fatal:true});
@@ -34,10 +35,14 @@ export async function porch(request, env) {
     while(true){
       const {value,done}=await reader.read();
       if(done)break;
-      if((size+=value.byteLength)>6144){await reader.cancel();return fail('Too long.',413);}
+      if((size+=value.byteLength)>limit){await reader.cancel();return fail('Too long.',413);}
       raw+=decoder.decode(value,{stream:true});
     }
+    if(size>6144&&!raw.includes('"what-send"'))return fail('Too long.',413);
     data=JSON.parse(raw+decoder.decode());
+    // Only a bounded photo or voice note may exceed the ordinary envelope.
+    if(size>6144&&(data?.op!=='what-send'||data.family!==true||data.air||
+      typeof data.media!=='string'||data.media.length>160000||size-data.media.length>6144))return fail('Too long.',413);
   } catch {return fail('Incomplete letter.');}
   if(typeof data?.key!=='string'||!secret.test(data.key))return fail('Invalid door key.',403);
   if(typeof data.op!=='string')return fail('Choose an action.');

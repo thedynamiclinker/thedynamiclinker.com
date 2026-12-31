@@ -64,6 +64,14 @@ test('What? uses authenticated accounts, durable conversations and per-recipient
   await groupAck(2,false);assert.equal(await status(group.room),2);
   await groupAck(2,true);assert.equal(await status(group.room),3);
   await api(0,'send',{room:group.room,nonce:'5'.repeat(24),body:'abc',quote:sent.id},400);
+  const media='data:image/jpeg;base64,/9j/'+('YWFh'.repeat(2000));
+  const pic=await api(0,'send',{room,nonce:'6'.repeat(24),body:'Photo',media});
+  assert.equal((await api(1,'thread',{room})).messages.at(-1).media,'photo');
+  assert.equal((await api(1,'media',{room,message:pic.id})).content,media);
+  await api(2,'media',{room,message:pic.id},403);
+  await api(2,'media',{room:group.room,message:pic.id},404);
+  await api(0,'send',{room,nonce:'7'.repeat(24),body:'x',media:'data:text/html;base64,YWJj'},400);
+  await api(0,'list',{media},413);
   players.mei.account='c'.repeat(32);
   await api(1,'thread',{room},403);
   assert.equal((await api(1,'list')).threads.length,0);

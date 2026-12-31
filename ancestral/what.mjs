@@ -18,6 +18,7 @@ const schema=`
  );
  CREATE INDEX IF NOT EXISTS what_thread ON what_messages(room,id);
  CREATE INDEX IF NOT EXISTS what_throttle ON what_messages(sender,at);
+ CREATE TABLE IF NOT EXISTS what_media (message INTEGER PRIMARY KEY, kind TEXT NOT NULL, content TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS what_receipts (
    message INTEGER, account TEXT, delivered INTEGER, seen INTEGER, shared INTEGER, PRIMARY KEY(message,account)
  );
@@ -111,10 +112,15 @@ export async function what(family,book,me,role,account,roles,data){
   const existing=one('SELECT title FROM what_rooms WHERE id=?',room);
   const ids=existing?members(room):group?[...new Set([self,...data.participants])]:dm?[self,peer.id]:[];
   if(!ids.includes(self)||!existing&&!dm&&!group)return fail('Chat unavailable.',403);
+  if(op==='what-media'){
+    if(!existing||!Number.isSafeInteger(data.message))return fail('Choose an attachment.');
+    const file=one('SELECT content FROM what_media f JOIN what_messages m ON m.id=f.message WHERE m.room=? AND m.id=?',room,data.message);
+    return file?reply(file):fail('Attachment unavailable.',404);
+  }
   if(op==='what-thread'){
     const before=data.before??Number.MAX_SAFE_INTEGER;
     if(!Number.isSafeInteger(before)||before<=0)return fail('Invalid page.');
-    const messages=query(`SELECT m.id,m.sender,m.at,m.body,m.nonce,${status},m.quote,
+    const messages=query(`SELECT m.id,m.sender,m.at,m.body,m.nonce,${status},m.quote,(SELECT kind FROM what_media WHERE message=m.id) AS media,
       substr(q.body,1,120) AS excerpt,q.sender AS author,r.seen,
       (SELECT max(delivered) FROM what_receipts WHERE message=m.id) AS deliveredAt,
       (SELECT max(shared) FROM what_receipts WHERE message=m.id) AS readAt
@@ -133,9 +139,17 @@ export async function what(family,book,me,role,account,roles,data){
   const quote=data.quote??null;
   if(quote!==null&&(!Number.isSafeInteger(quote)||!one('SELECT 1 FROM what_messages WHERE id=? AND room=?',quote,room)))
     return fail('Choose a message in this chat.');
+  const media=data.media;
+  let kind;
+  if(media!==undefined){
+    if(typeof media!=='string'||media.length>160000||!/^data:(?:image\/jpeg|audio\/(?:mp4|webm));base64,[a-zA-Z0-9+/]+={0,2}$/.test(media))
+      return fail('Choose a smaller photo or voice message.');
+    if(!/^(?:data:image\/jpeg;base64,\/9j\/|data:audio\/webm;base64,GkXf|data:audio\/mp4;base64,AAAA)/.test(media))return fail('Unsupported attachment.');
+    kind=media.startsWith('data:image/')?'photo':'voice';
+  }
   const previous=one('SELECT * FROM what_messages WHERE sender=? AND nonce=?',self,nonce);
   if(previous){
-    if(previous.room!==room||previous.body!==body||previous.quote!==quote)return fail('Message number already used.',409);
+    if(previous.room!==room||previous.body!==body||previous.quote!==quote||one('SELECT content FROM what_media WHERE message=?',previous.id)?.content!==media)return fail('Message number already used.',409);
     return reply({room,id:previous.id,at:previous.at});
   }
   if(one('SELECT count(*) AS n FROM what_messages WHERE sender=? AND at>?',self,now-60000).n>=100)return fail('Please wait before sending again.',429);
@@ -146,6 +160,7 @@ export async function what(family,book,me,role,account,roles,data){
       for(const id of ids)sql.exec('INSERT INTO what_members VALUES (?,?)',room,id);
     }
     const {id}=one('INSERT INTO what_messages(room,sender,nonce,body,at,quote) VALUES(?,?,?,?,?,?) RETURNING id',room,self,nonce,body,now,quote);
+    if(media)sql.exec('INSERT INTO what_media VALUES (?,?,?)',id,kind,media);
     sql.exec('INSERT INTO what_receipts(message,account) SELECT ?,account FROM what_members WHERE room=? AND account<>?',id,room,self);
     sql.exec('UPDATE what_rooms SET latest=? WHERE id=?',id,room);
     return id;
