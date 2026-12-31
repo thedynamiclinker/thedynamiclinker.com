@@ -91036,26 +91036,28 @@ window.FarmExchangeArt=(()=>{
       }
     }
     const moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return (d,p,t)=>{
+    return (d,p,t,time=FarmDay.time())=>{
       d.drawImage(layer,0,0);
       const n=moving?t:0,{rect:r,ellipse:e}=p;
-      if(place==='street'||place==='office'){
-        const wet=place==='street';
-        for(let j=0;j<(wet?155:45);j++){
-          const x=((noise(j,5)%w)-n*11%w+w)%w,y=(noise(j,3)+n*59)%(wet?226:84);
-          if(!wet&&x>300)continue;
-          r(x,y,1,3+j%4,'#e6f6ff62');
+      // FarmClimate paints the whole Manhattan street. The office window
+      // is on the other coast and needs its own, much smaller overlay.
+      if(place==='street'){
+        for(const [x,y] of [[49,97],[536,199]])for(let j=0;j<8;j++){
+          const u=(n*6+j*3)%25;
+          e(x+6*Math.sin(n+j),y-u,2+Math.floor(u/5),3,'#f8e4e431');
         }
-        if(wet){
-          for(const [x,y] of [[49,97],[536,199]])for(let j=0;j<8;j++){
-            const u=(n*6+j*3)%25;
-            e(x+6*Math.sin(n+j),y-u,2+Math.floor(u/5),3,'#f8e4e431');
+        for(let j=0;j<17;j++){
+          const u=2+Math.sin(j+4*n);
+          r(252+j*8,170+u*4,7,1,'#ffe9bc69');
+        }
+      }else if(place==='office'){
+        if(FarmClimate.local(FarmClimate.cityId('exchange-office'),time).kind==='rain'){
+          for(let j=0;j<45;j++){
+            const x=((noise(j,5)%w)-n*11%w+w)%w,y=(noise(j,3)+n*59)%77;
+            if(x<=300&&x%55>5)r(x,y,1,3+j%4,'#e6f6ff62');
           }
-          for(let j=0;j<17;j++){
-            const u=2+Math.sin(j+4*n);
-            r(252+j*8,170+u*4,7,1,'#ffe9bc69');
-          }
-        }else if(read().note){
+        }
+        if(read().note){
           r(210,96,23,12,paper);r(214,100,15,2,denim);r(216,104,10,1,ink);
         }
       }
@@ -91465,13 +91467,14 @@ window.FarmExchange=(()=>{
     parker:['coffee with milk','milk','The last guy here knew how much. I think he was measuring by color.']
   };
   const names={black:'Black coffee',empty:'An empty cup',milk:'Coffee with milk'};
+  const raining=()=>FarmClimate.local('newyork',FarmDay.time()).kind==='rain';
   function cart(){
     const s=read(),list=s.requests||[],done=s.served||[];
-    const root=show('Ken’s cart · Wall and Broad',canvas(162,60,'A coffee cart and folded newspapers in the rain')+
+    const root=show('Ken’s cart · Wall and Broad',canvas(162,60,'A coffee cart and folded newspapers')+
       text(s.cup?'“You’re still carrying something. Shall I swap that for you?”':'“Open at five. Sometimes earlier, if I see a light up there.”')+
       list.filter(k=>!done.includes(k)).map(k=>fine(cast[k][0]+' · '+coffee[k][0])).join(''),[
       ...Object.entries(names).map(([key,name])=>[name,()=>{
-        write({cup:key});scene('With both hands',key==='empty'?'Ken puts two paper cups together so the rain can’t get in.':'Ken puts a lid on it and knots a napkin around your wrist.',[
+        write({cup:key});scene('With both hands',key==='empty'?'Ken puts two paper cups together'+(raining()?' so the rain can’t get in.':'.'):'Ken puts a lid on it and knots a napkin around your wrist.',[
           ['Walk over to the floor',inside('floor'),'floor'],['Up the stairs',inside('balcony'),'up'],back]);
       },key]),back],'exchange');
     draw(root,(a,n)=>A.cart(a,n),180);
@@ -91648,7 +91651,7 @@ window.FarmExchange=(()=>{
     const call={terminal:F.terminal,result:F.verdict,archive:old('ticker'),
       invitation:()=>scene('An envelope with my name on it','A drawing of the exchange on Broad Street. Six columns, five strips of deep shadow.',[
         ['The old visitor passes',old('name-tag'),'old'],['The flight east',inside('street'),'street'],back]),
-      cart,news,steam:()=>scene('Broad Street','The steam smells like the inside of a pencil sharpener. The cobblestones shine with rain. Everybody disappears up to the knee.',[
+      cart,news,steam:()=>scene('Broad Street','The steam smells like the inside of a pencil sharpener. '+(raining()?'The cobblestones shine with rain. ':'')+'Everybody disappears up to the knee.',[
         ['Follow a pair of blue shoes',inside('floor'),'shoes'],['Cross to the cart',cart,'cart'],back]),
       visitor:old('name-tag'),tickets:stacks,ticker:old('ticker'),next:stacks,camera,ring:bellMenu,prints:strip,
       rail:()=>scene('At the railing',away().rang?'A small half moon where somebody gripped the rail. My thumbnail fits exactly.':
@@ -159240,29 +159243,26 @@ window.FarmPassingData=(()=>{
     if(a.species==='dog'||p.pet?.species==='dog')return 'dog';
     return '';
   }
-  function weather(t,seen){
+  function weather(t,report){
     const month=t.month||0,minute=t.minutes||0;
     const day=Math.round(Date.UTC(t.year||2000,month,t.day||1)/86400000);
     const season=['spring','summer','fall','winter'][Math.floor(mod(month-2,12)/3)];
     const shift=minute<390?'night':minute<585?'morning':minute<690?'day':minute<840?'noon':
       minute<1040?'day':minute<1185?'dusk':'night';
     const hours=minute/60;
-    // Follow a day’s sun and the player’s chosen weather in Dawn Chorus.
-    // Other days get small local changes of light on the same farm clock.
-    const declared=t.weather||t.sky;
-    let sky=['rain','fog','clear','wind','snow','sun'].includes(declared)?declared:null;
-    if(!sky&&seen.started&&['clear','fog','rain'].includes(seen.sky)&&(hours<10||shift==='dusk'))sky=seen.sky;
-    const pane=mod(day*11+Math.floor(day/4)*3,19);
-    if(sky==='sun')sky='clear';
-    if(!sky)sky=pane<3?'rain':pane<=5&&minute<625?'fog':
-      season==='winter'&&pane===7?'snow':pane===10||pane===11?'wind':'clear';
+    // Windows, footsteps and the street outside share one report. A
+    // missing report should leave the scene neutral while it loads.
+    const declared=t.weather||t.sky||report?.kind;
+    const sky=declared==='sun'?'clear':['rain','fog','clear','cloud','wind','snow'].includes(declared)?declared:'unknown';
     const sun=clamp((hours-5.5)/13.5,0,1),night=!!t.night||hours<5.5||hours>=19;
     const angle=sun*2-1;
-    const wind=sky==='wind'?3:sky==='rain'||sky==='snow'?2:sky==='fog'?0:1;
+    const wind=Number.isFinite(report?.wind)?clamp(Math.round(report.wind/10),0,3):
+      sky==='wind'?3:sky==='rain'||sky==='snow'?2:sky==='clear'?1:0;
     return {month,minute,day,weekday:t.dayOfWeek??mod(day+4,7),season,shift,sky,sun,angle,night,
       morning:shift==='morning',lunch:shift==='noon',late:minute>=1250||minute<360,
       nightfall:shift==='dusk',wind,wet:sky==='rain',fog:sky==='fog',sunny:!night&&sky==='clear',
-      snow:sky==='snow',cold:season==='winter',air:wind*(day%2?1:-1),hour:Math.floor(hours)};
+      snow:sky==='snow',cold:sky==='snow'||Number.isFinite(report?.temp)&&report.temp<10,
+      air:wind*(day%2?1:-1),hour:Math.floor(hours)};
   }
 
   // A scene specification is [gesture, object, first line, next line,
@@ -159317,9 +159317,8 @@ window.FarmPassingData=(()=>{
   }
 
   function profile(area,t){
-    const actual=openAir.has(area)&&!t.weather&&!t.sky?
-      FarmClimate.local(FarmClimate.cityId(area),t).kind:null;
-    const climate=weather(actual?{...t,weather:actual==='cloud'?'clear':actual}:t,data('dawnwatch'));
+    const report=t.weather||t.sky?null:FarmClimate.local(FarmClimate.cityId(area),t);
+    const climate=weather(t,report);
     const kind=areas(area),seed=hash(area);
     return {area,t,kind,outside:openAir.has(area),seed,climate,lived:previous(climate,t),
       age:FarmYears.age(),role:FarmYears.future()?'luna':FarmLife.role,home:kind==='home',district:has(regions,kind)};
@@ -161775,15 +161774,15 @@ window.FarmPassingSky=(()=>{
   }
   function ray(p,x,y,u,n,w,i){
     const {rect:r}=p;
-    const dir=w.angle,indoor=w.night||w.wet||w.fog||w.snow;
+    const dir=w.angle;
     const fill=w.wet||w.snow?'#c5f7ff25':w.fog?'#d7f3ff38':w.night?'#8594ed16':
-      w.nightfall?'#ffa46236':w.morning?'#fff0a341':'#fffdd827';
+      !w.sunny?'#e3e9fc20':w.nightfall?'#ffa46236':w.morning?'#fff0a341':'#fffdd827';
     const offset=Math.round(dir*9);
     for(let j=0;j<5;j++){
       const v=x-offset-Math.floor(dir*j*1.5),Y=y-7+j*3;
       r(v,Y,u-2,2,fill);r(v+u+2,Y,Math.floor(u*.48),2,fill);
     }
-    if(!indoor)dust(p,x-offset+4,y,n>>1,i*7,'#fff9c6c0');
+    if(w.sunny)dust(p,x-offset+4,y,n>>1,i*7,'#fff9c6c0');
     else if(w.wet&&n%41<14)r(x+u-offset,y+n%41-8,1,2,C.mist);
   }
   function footprints(frame,q,s,n){
@@ -161835,7 +161834,7 @@ window.FarmPassingSky=(()=>{
       if(f%3===0)r(x+6,y+2,2,1,fall?C.oat:spring?C.linen:C.sprout);
     }else if(w.night){
       if(w.season==='summer')dust(p,x,y,n>>1,f,C.butter);
-    }else if(f%3===0)r(x-2,y,5,1,'#ffeac46a');
+    }else if(w.sunny&&f%3===0)r(x-2,y,5,1,'#ffeac46a');
   }
   function paint(frame,q,s,still){
     const {p,map,camera,width,height}=frame;
@@ -162108,7 +162107,7 @@ window.FarmPassingBits=(()=>{
       }
     }
     if(w.morning&&q.lived.bird)sparrow(p,x,y,n,-1);
-    else if(!w.night&&!w.wet)glint(p,x+6,y-5,n,x,C.butter);
+    else if(w.sunny)glint(p,x+6,y-5,n,x,C.butter);
   }
   function ribbon(p,x,y,n,age,q){
     // This is the same drawing on all five visits. Its corner frays
@@ -162532,7 +162531,7 @@ window.FarmPassingBits=(()=>{
       item(p,'ticket',x+u,170-v,n,1,C.gold);
     }
     if(onCamera(552,92,f,77)){
-      if(w.wet||w.fog)ring(p,577,113,2+mod(n,5),C.mist);
+      if(w.wet)ring(p,577,113,2+mod(n,5),C.mist);
       else if(w.night)r(533,83,6,1,C.butter);
       else if(w.season==='fall'){r(501,56,3,2,C.honey);r(512,51,2,2,C.gold);}
     }
@@ -162570,7 +162569,7 @@ window.FarmPassingBits=(()=>{
     ['chime',94,191,'toss','bell','The second note takes off.','The first is still ringing.'],
     ['window',257,191,'glass',q=>q.climate.wet?'drop':'glass','This penny is for the forecast.','The cloud side is up.','coin']
   ],(f,q,n)=>{
-    if(q.climate.wet||q.climate.fog)for(let i=0;i<4;i++)f.p.rect(84+i*8,39+mod((n>>1)+7*i,28),1,4,C.cloud);
+    if(q.climate.wet)for(let i=0;i<4;i++)f.p.rect(84+i*8,39+mod((n>>1)+7*i,28),1,4,C.cloud);
     if(q.climate.sunny)glint(f.p,247,35,n,6,C.paper);
   });
   shelf('row-signal','breezy',116,74);
@@ -163062,7 +163061,7 @@ window.FarmPassing=(()=>{
   let room=null;
   const paintedSky=(area,clock)=>!!room&&room.area===area&&room.clock===clock&&room.q.outside;
   window.addEventListener('weather-report',e=>{
-    if(room?.q.outside&&FarmClimate.cityId(room.area)===e.detail)room.refresh=true;
+    if(room&&FarmClimate.cityId(room.area)===e.detail)room.refresh=true;
   });
   function owner(){
     // Scope the handful of observations to this play session. Do not
@@ -163131,7 +163130,8 @@ window.FarmPassing=(()=>{
   function retell(f,r){
     const t=f.time,q=r.q;
     if(!r.refresh&&r.lastTime===t.minutes&&t.day===q.t.day&&t.month===q.t.month&&t.year===q.t.year&&
-      t.weather===q.t.weather&&t.sky===q.t.sky)return r;
+      t.weather===q.t.weather&&t.sky===q.t.sky&&
+      (t.weather||t.sky||q.climate.sky===FarmClimate.local(FarmClimate.cityId(f.area),t).kind))return r;
     const story=D.profile(f.area,t),day=q.climate.day===story.climate.day;
     if(!day||story.climate.shift!==q.climate.shift||story.lived.shift!==q.lived.shift)return start(f,story);
     const sky=q.climate.sky!==story.climate.sky;
@@ -165693,7 +165693,6 @@ window.FarmAlongRoad=(()=>{
     const people=t.friends.map((k,n)=>({k,n,host:f.actors.find(a=>actor(a,k)),person:L.H.actor(k),face:'down',stride:0}));
     let track=[{x:f.player.x,y:f.player.y,step:0,face:f.player.face}];
     const g={profile:FarmLife.profile,age:L.age(),id:t.id,ui:f.ui,map:f.map,actors:f.actors,area,index,people,
-      climate:FarmPassingData.weather(f.time,FarmLife.get('dawnwatch',{})),
       start:f.clock,clock:f.clock,until:0,wait:f.clock,move:0,due:f.clock+2.3,count:0,total:0,track,
       item:location(f,index),turn:t.log.length,current:null,close:false};
     L.visit(area);hide();
@@ -165758,6 +165757,13 @@ window.FarmAlongRoad=(()=>{
     }
     used.push(b);
   }
+  function raining(area,time){
+    if(FarmDawn.has(area))return FarmLife.get('dawnwatch',{}).sky==='rain';
+    if(!FarmWeather.outdoor(area))return false;
+    const city=FarmClimate.cityId(area);
+    if(city==='santabarbara'&&FarmIVHistory.clouds(time))return FarmIVHistory.storm(time);
+    return FarmClimate.local(city,time).kind==='rain';
+  }
   function remark(g,f,t){
     const k=t.friends[g.turn++%t.friends.length],still=f.clock-g.wait>5;
     if(g.total>72&&L.pair()&&!t.duet){
@@ -165765,7 +165771,7 @@ window.FarmAlongRoad=(()=>{
       flash(g,{body:L.name(p.a)+' · '+p.lines[0],pair:true},8);
       return;
     }
-    const types=[g.climate.wet&&'rain',T.side(g.area)&&'water',
+    const types=[raining(g.area,f.time)&&'rain',T.side(g.area)&&'water',
       ['outside','yard','neighbor-street','neighborhood'].includes(g.area)&&'home',
       f.time.night&&'night',g.total>12&&'start',still&&'wait',g.total>140&&'laugh'];
     const next=types.find(s=>s&&!t.heard[k+s]);
@@ -176154,36 +176160,69 @@ window.FarmWeNotices=(()=>{
 'use strict';
 window.FarmClimate=(()=>{
   const url='https://thedynamiclinker.com/yhwh/ios/ancestral/api/weather/';
-  const cache=new Map(),prefix='ancestral.sky.v1.',hour=3600000;
+  const cache=new Map(),prefix='ancestral.sky.v1.',minute=60000,hour=60*minute;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const names={clearsky:'Clear',fair:'Mostly clear',partlycloudy:'Partly cloudy',cloudy:'Overcast',fog:'Fog'};
+  function condition(code){
+    if(typeof code!=='string')return;
+    const symbol=code.split('_')[0];
+    if(Object.hasOwn(names,symbol))return names[symbol];
+    if(!/^(light|heavy)?s?(rain|snow|sleet)(showers)?(andthunder)?$/.test(symbol))return;
+    if(symbol.includes('snow'))return 'Snow';
+    if(symbol.includes('sleet'))return 'Sleet';
+    return symbol.includes('thunder')?'Thunderstorm':'Rain';
+  }
+  const valid=o=>Number.isFinite(o?.at)&&Number.isFinite(o.temp)&&!!condition(o.symbol);
+  function reading(data,when,now,current){
+    if(!data)return;
+    const o=data.observation;
+    if(current&&valid(o)&&/^[A-Z0-9]{4}$/.test(o.station)&&o.at<=now+5*minute&&now-o.at<90*minute)return o;
+    // The hourly symbol describes the interval beginning at "at". Never
+    // borrow a shower from the following hour or a previous model run.
+    if(!Number.isFinite(data.fetched)||data.fetched>now+5*minute||now-data.fetched>=6*hour)return;
+    return data.entries.find(e=>e?.at<=when&&when<e.at+hour&&valid(e));
+  }
+  const usable=(id,data)=>data?.id===id&&Array.isArray(data.entries)&&Number.isFinite(data.refresh);
   function record(id){
     if(!cache.has(id)){
       let data;
       try{data=JSON.parse(localStorage.getItem(prefix+id));}catch{}
-      cache.set(id,{data:data?.id===id?data:null,after:Math.min(Number(data?.refresh)||0,Date.now()+900000)});
+      if(!usable(id,data))data=null;
+      const now=Date.now(),fresh=reading(data,now,now,true);
+      cache.set(id,{data,after:fresh?Math.min(data.refresh,now+10*minute):0,pending:false});
     }
     return cache.get(id);
   }
   async function refresh(id){
-    if(window.FarmNameless?.active)return;
     const slot=record(id);
     if(slot.pending||Date.now()<slot.after||navigator.onLine===false||document.hidden)return;
     slot.pending=true;
     const signal=new AbortController(),end=setTimeout(()=>signal.abort(),15500);
     try{
-      const res=await fetch(url+id,{credentials:'omit',referrerPolicy:'no-referrer',signal:signal.signal,redirect:'error'});
+      const base=window.FarmNameless?.active?'/weather/':url;
+      const res=await fetch(base+id,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:signal.signal,redirect:'error'});
       if(!res.ok)throw Error();
-      const data=await res.json();
-      if(data.id!==id||!Array.isArray(data.entries)||!Number.isFinite(data.refresh))throw Error();
+      const data=await res.json(),now=Date.now();
+      if(!usable(id,data)||!reading(data,now,now,true))throw Error();
       slot.data=data;
-      slot.after=Math.max(Date.now()+60000,Math.min(Date.now()+900000,data.refresh));
+      slot.after=Math.max(now+minute,Math.min(now+10*minute,data.refresh));
+      slot.failed=false;
       try{localStorage.setItem(prefix+id,JSON.stringify(data));}catch{}
+    }catch{
+      slot.after=Date.now()+2*minute;
+      slot.failed=true;
+    }finally{
+      clearTimeout(end);
+      slot.pending=false;
       window.dispatchEvent(new CustomEvent('weather-report',{detail:id}));
-    }catch{slot.after=Date.now()+120000;}
-    finally{clearTimeout(end);slot.pending=false;}
+    }
   }
-  // Approximate annual mean, temperature swing, and monthly precipitation
-  // chances for time travel beyond available reports and first offline visits.
+  function retry(id){
+    if(!FarmTowns.all.some(c=>c.id===id))return;
+    record(id).after=0;
+    return refresh(id);
+  }
+  // Repeatable estimates are only for time travel outside the forecast.
   const seasons={
     austin:[21,10,23],boone:[11,11,35],wilmington:[18,10,30],charlotte:[17,11,28],
     edmonton:[4,15,28],newyork:[13,13,31],waterloo:[8,14,37],london:[12,7,35],paris:[13,8,30],
@@ -176192,28 +176231,26 @@ window.FarmClimate=(()=>{
     seoul:[13,14,16,48],hyderabad:[26,4,5,48],beijing:[13,15,6,39],changchun:[6,21,9,48],shanghai:[17,12,25,46],
     fujian:[21,8,16,52],yunnan:[16,6,10,63]
   };
-  const names={clearsky:'Clear',fair:'Mostly clear',partlycloudy:'Partly cloudy',cloudy:'Overcast',fog:'Fog'};
   function forecast(city,t,fetchNow=true){
     const id=city.id,now=Date.now(),year=t.year+FarmYears.age()-3;
     // Shared walks show a Chicago clock on every phone. A live reading is
     // for the same instant even when the device is in another time zone.
     const wall=!t.preview&&window.FarmWorld?.now();
-    const live=wall&&year===wall.getFullYear()&&t.month===wall.getMonth()&&t.day===wall.getDate()&&
-      t.minutes===wall.getHours()*60+wall.getMinutes();
-    const when=live?now:new Date(year,t.month,t.day,Math.floor(t.minutes/60),t.minutes%60).getTime();
-    const current=Math.abs(when-now)<hour;
+    const when=new Date(year,t.month,t.day,Math.floor(t.minutes/60),t.minutes%60).getTime();
+    // Allow the frame from just before a minute boundary in a shared walk.
+    const current=!t.preview&&Math.abs(when-(wall||new Date(now)).getTime())<2*minute;
     const slot=record(id);
     if(fetchNow&&current&&!slot.pending&&now>=slot.after)refresh(id);
-    const data=slot.data,obs=data?.observation;
-    const report=current&&obs&&Math.abs(now-obs.at)<3*hour?obs:
-      data?.entries.find(o=>o.at<=when&&when<o.at+hour);
+    const data=slot.data,report=reading(data,current?now:when,now,current);
     let temp,sky,wind,source,high,low;
-    if(report&&Number.isFinite(report.temp)){
-      const symbol=report.symbol.split('_')[0];
-      sky=names[symbol]||(/snow/.test(symbol)?'Snow':/sleet/.test(symbol)?'Sleet':
-        /thunder/.test(symbol)?'Thunderstorm':/rain/.test(symbol)?'Rain':'Cloudy');
-      temp=Math.round(report.temp);wind=Math.round(report.wind*3.6);
-      source=report===obs?'NOAA · '+obs.station+' · '+Math.max(0,Math.round((now-obs.at)/60000))+' min ago':'MET Norway · hourly forecast';
+    if(report){
+      sky=condition(report.symbol);
+      temp=Math.round(report.temp);wind=Number.isFinite(report.wind)?Math.round(report.wind*3.6):null;
+      source=report===data.observation?'NOAA · '+report.station+' · '+Math.max(0,Math.round((now-report.at)/minute))+' min ago':'MET Norway · hourly forecast';
+    }else if(current){
+      const pending=slot.pending;
+      return {name:city.name,temp:null,wind:null,sky:'Unknown',kind:'unknown',pending,
+        source:pending?'Checking current weather…':'Live weather unavailable'};
     }else{
       const [base,swing,rain,summerRain]=seasons[id]||seasons.austin;
       const summer=-Math.cos((t.month+t.day/31-.55)*Math.PI/6);
@@ -176223,11 +176260,11 @@ window.FarmClimate=(()=>{
       temp=Math.round(mean+4*Math.cos((t.minutes/60-15)*Math.PI/12));
       const wet=seed%100<rain+((summerRain??rain)-rain)*Math.max(0,summer);
       sky=wet?(temp<1?'Snow':'Rain'):['Clear','Mostly clear','Partly cloudy','Overcast','Clear'][(seed>>>8)%5];
-      source=current&&slot.pending?'Checking the station…':'Seasonal estimate';
+      source='Seasonal estimate';
     }
     const kind=/Snow|Sleet/.test(sky)?'snow':/Rain|storm/.test(sky)?'rain':sky==='Fog'?'fog':
       /cloudy|Overcast/.test(sky)?'cloud':'clear';
-    return {name:city.name,temp,sky,wind,source,high,low,kind};
+    return {name:city.name,temp,sky,wind,source,high,low,kind,pending:current&&slot.pending};
   }
   let previous,stale=0;
   function local(id,t){
@@ -176239,13 +176276,18 @@ window.FarmClimate=(()=>{
     return previous.report;
   }
   window.addEventListener('weather-report',e=>{if(e.detail===previous?.id)stale=0;});
+  window.addEventListener('online',()=>{
+    for(const slot of cache.values())if(slot.failed)slot.after=0;
+    stale=0;
+  });
+  document.addEventListener('visibilitychange',()=>{stale=0;});
   const cityRain=(area,player)=>area==='london-city'&&FarmLondon.underfoot(player);
   const cityId=area=>FarmTowns.cityFor(area)||FarmTowns.key;
   function paint(p,area,t,clock,player,camera,w,h){
     if(!FarmWeather.outdoor(area))return;
     const r=p.rect,id=cityId(area),city=cityRain(area,player);
     const kind=city?'rain':local(id,t).kind;
-    if(kind==='clear')return;
+    if(kind==='clear'||kind==='unknown')return;
     if(id==='santabarbara'&&(FarmIVHistory.marker(t)==='Eclipse'||FarmIVHistory.clouds(t)))return;
     // In Passing draws showers, puddles, snow and fog together. Keep the
     // general renderer available on visits where that layer is inactive.
@@ -176269,7 +176311,7 @@ window.FarmClimate=(()=>{
       }
     }
   }
-  return {forecast,local,cityRain,cityId,paint};
+  return {forecast,local,retry,cityRain,cityId,paint};
 })();
 
 ;
@@ -176278,7 +176320,7 @@ window.FarmClimate=(()=>{
    for each seed packet and owns collection. The sky never edits a save. */
 'use strict';
 window.FarmWeather=(()=>{
-  const air=new Set((
+  const routes=new Set((
     'outside crossroads town-walk neighborhood neighbor-street neighbor-yard '+
     'food-row food-mall food-downtown food-riverwalk grandma briar-pasture briarwood oakhurst '+
     'carlsbad-street carlsbad-trails carlsbad-patio la-jolla-nobel la-jolla-bluff '+
@@ -176288,7 +176330,15 @@ window.FarmWeather=(()=>{
     'seoul-river hyderabad-street hyderabad-fish shanghai-bund shanghai-garden fujian-coast fujian-village '+
     'changchun-city changchun-park yunnan-city yunnan-hills yunnan-stone'
   ).split(' '));
-  const outdoor=id=>air.has(id)||FarmPassingData.outdoor(id);
+  const onRoute=id=>routes.has(id)||FarmPassingData.outdoor(id);
+  // The visiting cloud has its own route. Local weather can also reach
+  // newer streets, but should stay outside the house and the UCSB office.
+  const streets=new Set((
+    'neighbor-jarrod-yard wrightsville cfcc briar-fields exchange-ferry '+
+    'escondido cherokee-plaza iv-plaza iv-abrego iv-houses iv-beehive iv-coast iv-labyrinth garden campus-tide '+
+    'saltlake-street pasadena-street rockyriver-street woodstock-street chapel-street chapel-campus greenville-street greenville-campus'
+  ).split(' '));
+  const outdoor=id=>id!=='grandma'&&id!=='santabarbara'&&(streets.has(id)||onRoute(id));
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
   let activeArea='';
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -176457,7 +176507,7 @@ window.FarmWeather=(()=>{
       activeArea='';
       const dt=clamp(clock-previous,0,.5);previous=clock;
       if(pass&&(pass.day!==day||pass.area!==area))pass=null;
-      if(!requested&&!pass?.called&&(!outdoor(area)||time.recording||
+      if(!requested&&!pass?.called&&(!onRoute(area)||time.recording||
         (day===20170821&&['cep-court','santabarbara'].includes(area)))){
         pass=null;return;
       }
@@ -180339,45 +180389,39 @@ window.ABCKorean=(()=>{
   const middle='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
   const last=' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
   const endings=['','k','k','k','n','n','n','t','l','k','m','p','l','l','p','l','m','p','p','t','t','ng','t','t','k','t','p','t'];
-  function block(ch,whole='',gloss=''){
+  function block(ch,spelling='',examples=[]){
     const n=ch.charCodeAt(0)-0xAC00;
     const onset=first[Math.floor(n/588)],vowel=middle[Math.floor(n/28)%21],tail=n%28;
     const index=consonants.indexOf(onset),v=vowels.find(row=>row[0]===vowel);
     const parts=[onset,vowel],sounds=[names[index],v[3]];
     if(tail){parts.push(last[tail]);sounds.push(names[consonants.indexOf(last[tail])]);}
-    const note=whole?whole+' · '+gloss:parts.join(' + ')+' = '+ch;
-    return [ch,parts.join('+'),initialSound[index]+v[1]+endings[tail],ch,sounds.join(', '),note,whole||ch];
+    const reading=spelling||initialSound[index]+v[1]+endings[tail];
+    const full=examples.map(([name])=>name);
+    const note=examples.length===1?examples[0].join(' · '):
+      full.length?full.join(' · '):parts.join(' + ')+' = '+ch;
+    return [ch,parts.join('+'),reading,ch,sounds.join(', '),note,full.join(', ')||ch];
   }
 
-  // Official profiles https://weverse.io/bts/highlight?hl=ko
-  // Fan vocabulary https://magazine.weverse.io/article/view/867?lang=ko
-  // 알엠 spells out the spoken initials RM. Show familiar stage spellings
-  // with the names, independently of each block's Korean romanization.
+  // Family and given names, with their familiar spellings in English.
+  // https://www.koreana.or.kr/koreana/na/ntt/selectNttInfo.do?bbsId=1114&nttSn=52103
   const members=[
-    ['알엠','RM','김남준'],['진','Jin','김석진'],['슈가','SUGA','민윤기'],
-    ['제이홉','j-hope','정호석'],['지민','Jimin','박지민'],['뷔','V','김태형'],['정국','Jung Kook','전정국']
+    ['김남준','Kim','Nam','Joon'],['김석진','Kim','Seok','Jin'],['민윤기','Min','Yoon','Gi'],
+    ['정호석','Jung','Ho','Seok'],['박지민','Park','Ji','Min'],['김태형','Kim','Tae','Hyung'],
+    ['전정국','Jeon','Jung','Kook']
   ];
-  const fanWords=[
-    ['방탄소년단','BTS'],['아미','ARMY'],['보라해','I purple you'],['아미밤','Light stick'],
-    ['응원봉','Light stick'],['서울','Seoul'],['노래','Song'],['무대','Stage']
-  ];
-  const concert=[
-    ['콘서트','Concert'],['음악','Music'],['춤','Dance'],['하트','Heart'],['사랑해','I love you'],
-    ['일곱','Seven'],['친구','Friend'],['손뼉','Clap'],['함께','Together']
-  ];
-  function syllables(age){
-    const seen=new Set(),result=[];
-    const groups=[...members,...members.map(([,name,full])=>[full,name]),...fanWords];
-    if(age===4)groups.push(...concert);
-    for(const [word,meaning] of groups){
-      for(const ch of word){
-        if(seen.has(ch))continue;
-        seen.add(ch);
-        result.push(block(ch,word,meaning));
-      }
+  function syllables(){
+    // One card per block. Keep all the examples when a name is shared.
+    const spellings=new Map();
+    for(const [name,...parts] of members){
+      Array.from(name).forEach((ch,i)=>spellings.set(ch,parts[i]));
     }
-    return result;
+    return Array.from(spellings,([ch,spelling])=>{
+      const examples=members.filter(([name])=>name.includes(ch)).map(([name,family,start,end])=>
+        [name,family+' '+start+end.toLowerCase()]);
+      return block(ch,spelling,examples);
+    }).sort((a,b)=>a[2].localeCompare(b[2],'en'));
   }
+  const nameCards=syllables();
   function blocks(age){
     const syllables=age===4?'아가간강감갈각':'아가간강';
     const series=age===4?['가나다라마바사아자차카타파하','고노도로모보소오조초코토포호','기니디리미비시이지치키티피히']:[a.slice(0,14)];
@@ -180412,7 +180456,7 @@ window.ABCKorean=(()=>{
   const makeDecks=age=>[
     deck('Vowels',age===3?vowels.slice(0,14):vowels),
     deck('Consonants',age===3?consonantCards.slice(0,14):consonantCards),
-    deck('Syllables',syllables(age)),deck('Blocks',blocks(age)),deck('Words',age===3?easy:words)
+    deck('Syllables',nameCards),deck('Blocks',blocks(age)),deck('Words',age===3?easy:words)
   ];
   const starter=makeDecks(3),next=makeDecks(4);
   const decks=age=>age===4?next:starter;
@@ -183276,14 +183320,19 @@ window.ABCHouse=(()=>{
     ch=>ABCCards.find(row=>row[0]===ch)).filter(Boolean);
   const nextDecks=[['Word families',combinations],...chineseDecks];
   // Margins are measured on the same 112px canvas at every display size.
-  // Submit accepts a recognisable attempt. Auto-finish waits for the tips.
-  const tolerance=()=>level===3
-    ?{margin:9,reach:7,coverage:.68,accuracy:.60,complete:.965}
-    :{margin:7,reach:6,coverage:.75,accuracy:.68,complete:.986};
+  // Submit forgives short tips. Even the oldest level allows a finger to
+  // wobble, lift and retrace. The writing rules are separate from the decks.
+  function tolerance(age){
+    const step=Math.max(0,Math.min(age-3,4));
+    return {margin:9-Math.ceil(step/2),reach:step?6:7,coverage:step ? .75 : .68,
+      accuracy:.76+.025*step,complete:step ? .98 : .965,line:.39+.035*step,
+      drift:10-step,ink:1.58-.04*step,distance:.224-.008*step};
+  }
   let edition='abcHouse',level=3,key=edition,meaning=chineseDecks,decks=meaning;
   const bts=()=>edition==='btsHouse';
   const title=()=>bts()?'BTS House':'ABC House';
   let dialog,book,deck,card,mask,near,pen,won,down,travel,last,savedFocus,owner,beforeStroke,onTrack;
+  let rule,lines,segments,anchor;
   // A few unfinished pages stay in memory for this player. Keep ink out of saves.
   const drafts=new Map();
   const pageKey=()=>[key,book.section,deck,card,glyph(current()[0])].join('/');
@@ -183435,6 +183484,61 @@ window.ABCHouse=(()=>{
     }
     return pass(pass(bits,1,side),side,1);
   }
+  // Locate straight bars on the actual guide, including short crossbars.
+  // Scan both ways for a solid strip with a flat edge. Keep one line for
+  // the whole thickness of a bar, ignoring corners and small font details.
+  function guideLines(){
+    const runs=[],bars=[];
+    for(const axis of [0,1]){
+      const along=axis?side:1,across=axis?1:side;
+      for(let v=2;v<side-2;v++){
+        let start=0,flat=0;
+        for(let u=0;u<=side;u++){
+          const i=v*across+u*along;
+          if(u<side&&mask[i]&&mask[i-2*across]&&mask[i+2*across]){
+            if(!mask[i-3*across]||!mask[i+3*across])flat++;
+            continue;
+          }
+          if(u-start>=20&&flat>=8)runs.push({axis,v,start,end:u});
+          start=u+1;flat=0;
+        }
+      }
+    }
+    runs.sort((a,b)=>(b.end-b.start)-(a.end-a.start));
+    for(const r of runs){
+      const same=bars.find(b=>b.axis===r.axis&&Math.abs(b.v-r.v)<=8&&b.start<r.end&&b.end>r.start);
+      if(!same)bars.push(r);
+      else if(Math.abs(same.start-r.start)<4&&Math.abs(same.end-r.end)<4)same.v=(same.v+r.v)/2;
+    }
+    return bars;
+  }
+  // Only motion along the bar counts. Wide pen tips, dots, repeated passes
+  // and two uprights close together cannot paint in the middle of ㅐ.
+  function lineScore(){
+    let length=0,covered=0,missing=-1;
+    for(const {axis,v,start,end} of lines){
+      const marked=new Uint8Array(side);
+      for(const [a,b] of segments){
+        const du=b[axis]-a[axis],dv=b[1-axis]-a[1-axis];
+        if(Math.abs(du)<=Math.abs(dv))continue;
+        const lo=Math.max(start,Math.round(Math.min(a[axis],b[axis])));
+        const hi=Math.min(end,Math.round(Math.max(a[axis],b[axis])));
+        for(let u=lo;u<hi;u++){
+          const y=a[1-axis]+(u+.5-a[axis])*dv/du;
+          if(Math.abs(y-v)<=rule.drift)marked[u]=1;
+        }
+      }
+      const span=marked.reduce((n,x)=>n+x,0);
+      length+=end-start;covered+=span;
+      // Leave space for a small gap at each end of a short connecting bar.
+      const required=rule.line+(end-start>=55 ? .18 : 0);
+      if(missing<0&&span<(end-start)*required){
+        const mid=Math.floor((start+end)/2);
+        missing=axis?mid*side+Math.round(v):Math.round(v)*side+mid;
+      }
+    }
+    return {length,covered,missing};
+  }
   function guide(){
     const ctx=$('guide').getContext('2d',{willReadFrequently:true});
     ctx.clearRect(0,0,side,side);
@@ -183444,24 +183548,26 @@ window.ABCHouse=(()=>{
     const scale=Math.min(.94,86/Math.max(w,h));
     ctx.save();ctx.translate(side/2,side/2);ctx.scale(scale,scale);
     ctx.fillStyle='#b4c8c1';ctx.fillText(ch,m.actualBoundingBoxLeft-w/2,m.actualBoundingBoxAscent-h/2);ctx.restore();
-    mask=pixels(ctx);near=spread(mask,tolerance().margin);
+    mask=pixels(ctx);near=spread(mask,rule.margin);lines=guideLines();
     $('ink').setAttribute('aria-label','Trace '+ch+' · '+current()[1]+(sound()?'':' · '+current()[2]));
   }
   function result(){
-    const rule=tolerance(),ink=pixels(pen),filled=spread(ink,rule.reach);
+    const ink=pixels(pen),filled=spread(ink,rule.reach);
     let stamped=0,good=0,count=0,hits=0;
     for(let i=0;i<mask.length;i++){
       if(mask[i]){count++;hits+=filled[i];}
       if(ink[i]){stamped++;good+=near[i];}
     }
     const coverage=hits/Math.max(1,count),accuracy=good/Math.max(1,stamped);
-    // A filled square or repeated zigzags can cover an entire dense character.
-    const scribble=stamped>Math.max(900,count*2.8)||travel>Math.max(165,count*.85);
-    // Keep the generous check for a child who asks us to look. Automatic
-    // credit waits for nearly the whole outline, in any order, within the
-    // same finger-width margin. Three strokes of 木 can already reach 80%.
-    const pass=coverage>=rule.coverage&&accuracy>=rule.accuracy&&!scribble&&stamped>=Math.max(80,count*.19);
-    return {coverage,accuracy,pass,complete:pass&&coverage>=rule.complete,reset:scribble||accuracy<rule.accuracy-.15};
+    const {length,covered,missing}=lineScore();
+    // On shapes almost entirely made of bars (about seven pixels wide),
+    // most movement should follow those bars. Allow for curves elsewhere.
+    const stray=length*7>count*.9&&covered<travel*.61;
+    const scribble=stamped>count*rule.ink+90||travel>count*rule.distance+40;
+    const pass=coverage>=rule.coverage&&accuracy>=rule.accuracy&&!scribble&&
+      travel>=count*.053&&missing<0&&!stray;
+    return {coverage,accuracy,pass,complete:pass&&coverage>=rule.complete,
+      missing,reset:scribble||accuracy<rule.accuracy-.15||stray&&missing<0};
   }
   function point(e){
     const r=$('ink').getBoundingClientRect();
@@ -183469,8 +183575,13 @@ window.ABCHouse=(()=>{
   }
   function stroke(e){
     const pt=point(e);
-    if(!last)last=pt;
+    if(!last)anchor=last=pt;
     travel+=Math.hypot(pt[0]-last[0],pt[1]-last[1]);
+    // Measure direction over several pixels so touch jitter and event rate
+    // don't matter. Start afresh after each lift, in either direction.
+    if(Math.hypot(pt[0]-anchor[0],pt[1]-anchor[1])>=4){
+      segments.push([anchor,pt]);anchor=pt;
+    }
     pen.beginPath();pen.moveTo(...last);pen.lineTo(...pt);pen.stroke();
     last=pt;
   }
@@ -183483,13 +183594,23 @@ window.ABCHouse=(()=>{
   function begin(e){
     if(won||down!==null||e.button!==0||!mask)return;
     hideCue();
-    beforeStroke={ink:pen.getImageData(0,0,side,side),travel};
-    down=e.pointerId;e.currentTarget.setPointerCapture(down);last=null;
+    beforeStroke={ink:pen.getImageData(0,0,side,side),travel,segments};
+    segments=segments.slice();
+    e.currentTarget.setPointerCapture(e.pointerId);down=e.pointerId;last=null;
     draw(e);
+  }
+  function cancelStroke(){
+    if(down==null)return;
+    // Drop ownership before releasing capture. Late move/up events from this
+    // finger must never restore ink or award a ticket after Erase.
+    const id=down,canvas=$('ink');
+    down=null;last=null;
+    undoStroke();
+    if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
   }
   function undoStroke(){
     pen.putImageData(beforeStroke.ink,0,0);
-    travel=beforeStroke.travel;
+    travel=beforeStroke.travel;segments=beforeStroke.segments;
   }
   function hideCue(){
     $('cue')?.remove();
@@ -183500,7 +183621,7 @@ window.ABCHouse=(()=>{
     hideCue();
     if(won){$('recall')?.click();return;}
     if(!mask||down!==null)return;
-    const filled=spread(pixels(pen),tolerance().reach);
+    const filled=spread(pixels(pen),rule.reach);
     let best=-1,spot=-1;
     for(let i=0;i<mask.length;i++){
       if(!mask[i]||filled[i])continue;
@@ -183511,6 +183632,7 @@ window.ABCHouse=(()=>{
       }
       if(density>best){best=density;spot=i;}
     }
+    if(spot<0)spot=lineScore().missing;
     if(spot<0){$('erase').classList.add('suggest');return;}
     const dot=document.createElement('i');
     dot.id='abc-cue';dot.setAttribute('aria-hidden','true');
@@ -183557,28 +183679,28 @@ window.ABCHouse=(()=>{
   }
   function finish(e){
     if(e.pointerId!==down)return;
-    if(e.type==='pointerup')draw(e);
+    if(e.type!=='pointerup')return cancelStroke();
+    draw(e);
     down=null;last=null;
-    if(e.type!=='pointerup')return undoStroke();
     const score=result();
     if(score.complete)return reward();
     const earlier=$('progress').value;
-    if(onTrack&&(score.reset||score.accuracy<tolerance().accuracy)){
+    if(onTrack&&(score.reset||score.accuracy<rule.accuracy)){
       // A stray swipe should not spoil the work already on the page.
       // Keep the good strokes and their progress, including after a turn.
       undoStroke();
     }else{
-      onTrack=score.coverage>0&&score.accuracy>=tolerance().accuracy&&!score.reset;
-      const progress=Math.min(.94,score.coverage*score.accuracy);
+      onTrack=score.coverage>0&&score.accuracy>=rule.accuracy&&!score.reset;
+      const progress=Math.min(score.missing<0 ? .94 : .85,score.coverage*score.accuracy);
       $('progress').value=progress;
       const key=pageKey();
       drafts.delete(key);
-      drafts.set(key,{ink:pen.getImageData(0,0,side,side),travel,onTrack,progress});
+      drafts.set(key,{ink:pen.getImageData(0,0,side,side),travel,segments,onTrack,progress});
       if(drafts.size>8)drafts.delete(drafts.keys().next().value);
       eraseLabel(false);
     }
     if($('progress').value>earlier+.005)ABCFamily.pass();
-    else traceHint();
+    if($('progress').value<=earlier+.005||score.missing>=0&&score.coverage>=.94)traceHint();
     $('message').textContent='Trace the gray lines';
     $('erase').classList.remove('suggest');
   }
@@ -183604,12 +183726,13 @@ window.ABCHouse=(()=>{
     if(!draft)return;
     if(draft.erased)return eraseLabel(true);
     pen.putImageData(draft.ink,0,0);
-    travel=draft.travel;onTrack=draft.onTrack;
+    travel=draft.travel;segments=draft.segments;onTrack=draft.onTrack;
     $('progress').value=draft.progress;
     $('message').textContent='Trace the gray lines';
   }
   function clear(){
-    down=null;travel=0;last=null;won=false;onTrack=false;
+    cancelStroke();
+    down=null;travel=0;segments=[];last=null;won=false;onTrack=false;
     hideCue();
     $('recall')?.remove();
     pen.clearRect(0,0,side,side);pen.lineCap='round';pen.lineJoin='round';
@@ -183624,7 +183747,10 @@ window.ABCHouse=(()=>{
     $('total').textContent=book.tickets;
     // Keep the original deck and card fields for existing Meaning saves.
     if(sound()){book.soundDeck=deck;book.soundCard=card;}
-    else{book.deck=deck;book.card=card;}
+    else{
+      book.deck=deck;book.card=card;
+      if(bts()&&deck===2)book.syllable=current()[0];
+    }
     if(owner===player())FarmLife.set(key,{...book,rounds:{...book.rounds}});
   }
   function selectSection(id){
@@ -183725,7 +183851,7 @@ window.ABCHouse=(()=>{
     });
   }
   function library(which=deck){
-    stop();down=null;
+    stop();cancelStroke();
     $('practice').hidden=true;
     const shelf=$('library');
     shelf.hidden=false;
@@ -183787,7 +183913,7 @@ window.ABCHouse=(()=>{
     if(window.ABCDuel?.back()||shop?.back()||window.ABCScripts?.back()||window.ABCFamily?.back()||
        window.ABCPlay?.mathBack()||window.ABCCats?.back())return true;
     if(!dialog?.open)return false;
-    down=null;
+    cancelStroke();
     if(dialog.dataset.page==='classic'&&!$('play').hidden&&$('play').querySelector('[data-game]:not([hidden])')?.back?.())return true;
     if(porch.back())return true;
     close();return true;
@@ -183797,6 +183923,7 @@ window.ABCHouse=(()=>{
   function close(){
     window.ABCDuel?.close();
     if(!dialog?.open&&!suspended)return;
+    cancelStroke();
     if(suspended)modal.removeEventListener('close',abandon);
     suspended=false;
     window.ABCScripts?.close();window.ABCPlay?.closeMath();window.ABCCats?.close();
@@ -183887,7 +184014,7 @@ window.ABCHouse=(()=>{
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,
       cats(){
-        stop();down=null;last=null;
+        stop();cancelStroke();
         ABCCats.open(dialog,book,save);
       },
       switchTo(id,select){
@@ -183898,7 +184025,7 @@ window.ABCHouse=(()=>{
           }else if(id!==previous)porch.remember(()=>select(previous));
         }
         if(!$('library').hidden)hideShelf();
-        stop();down=null;last=null;
+        stop();cancelStroke();
         porch.classic(id);
         $('practice').hidden=id!=='trace';
         if(id==='trace')listen('both',true);
@@ -183914,15 +184041,17 @@ window.ABCHouse=(()=>{
     // WebView may suppress the next click after a quick swipe. Handle touch
     // releases on the fixed controls, leaving the scrolling picker native.
     // Opening the card picker moves controls under the releasing finger.
-    // Swallow the synthetic click even when it lands on a different button.
+    // Some WebViews report the follow-up click as a mouse, which would
+    // immediately Undo an Erase. A real new press resets this guard, and
+    // keyboard or programmatic clicks have detail 0.
     let release=-Infinity;
     dialog.addEventListener('pointerdown',()=>{release=-Infinity;},true);
     dialog.addEventListener('click',e=>{
-      if(e.detail&&e.pointerType!=='mouse'&&performance.now()-release<500)e.stopImmediatePropagation();
+      if(e.detail&&performance.now()-release<500)e.stopImmediatePropagation();
     },true);
     for(const b of dialog.querySelectorAll('#abc-practice button,#abc-chinese button,#abc-hangul button')){
       b.addEventListener('pointerup',e=>{
-        if(e.pointerType!=='touch'||down!==null)return;
+        if(e.pointerType!=='touch'||(down!==null&&b!==$('erase')))return;
         release=performance.now();
         if(b.contains(document.elementFromPoint(e.clientX,e.clientY)))b.click();
       });
@@ -183956,14 +184085,16 @@ window.ABCHouse=(()=>{
     $('listen').onclick=()=>listen();
     $('prev').onclick=()=>show(card-1);
     $('erase').onclick=()=>{
-      if(down!==null)return;
+      // A second finger can erase while the first is still on the page.
+      // Only a fresh tap on the empty page can undo the erase.
+      const key=pageKey(),draft=drafts.get(key);
+      if(won)drafts.delete(key);
+      else if(draft)draft.erased=down!==null||!draft.erased;
       stop();clear();
-      const draft=drafts.get(pageKey());
-      if(draft)draft.erased=!draft.erased;
       resume();
     };
     $('submit').onclick=submit;
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelStroke();stop();}});
   }
   let greeted=false;
   async function open(app){
@@ -183976,7 +184107,9 @@ window.ABCHouse=(()=>{
   }
   async function start(){
     const lastKey=key;
-    level=FarmLife.get(edition+'Age',3)===4?4:3;
+    const age=FarmLife.get(edition+'Age',3);
+    level=Number.isInteger(age)&&age>=4?4:3;
+    rule=tolerance(level===3?3:age);
     key=edition+(level===4?'Four':'');
     if(owner!==player())drafts.clear();
     const previous=owner===player()&&lastKey===key?book:null;
@@ -183994,6 +184127,13 @@ window.ABCHouse=(()=>{
       stamps:Array.isArray(saved?.stamps)?saved.stamps.filter(c=>stamps.has(c)):[],
       deck:saved?.deck,card:saved?.card,soundDeck:saved?.soundDeck,soundCard:saved?.soundCard,
       traditional:saved?.traditional===true};
+    // The old name deck opened with stage names. Restore a surviving
+    // syllable by its glyph, never an unrelated card at the old position.
+    if(bts()&&book.deck===2){
+      const ch=saved.syllable??'알엠진슈가제이홉지민뷔정국김남준석윤기호박태형전'[saved.card];
+      book.card=Math.max(0,meaning[2][1].findIndex(row=>row[0]===ch));
+      book.syllable=meaning[2][1][book.card][0];
+    }
     book.kittens=saved?.kittens;
     for(const part of ['look','music','picnic','garden','idea','costume'])book[part]=saved?.[part];
     book.rounds={};
@@ -184031,7 +184171,7 @@ window.ABCHouse=(()=>{
       porch.greet();
     }
     await ready;
-    if(dialog.open&&book===opening&&!travel&&!won)guide();
+    if(dialog.open&&book===opening&&down===null&&!travel&&!won)guide();
   }
   function shortcut(head){
     const brand=head.querySelector('.farm-brand');
@@ -203554,12 +203694,12 @@ window.FarmCampusNorth=(()=>{
 
   function weather(t,boone=false){
     const m=t.month,report=FarmClimate.local(boone?'boone':'edmonton',t);
-    const temp=report.temp,ice=report.kind==='snow',wet=ice||report.kind==='rain',mean=temp;
-    const frost=ice||(!boone&&(mean<-3||mean<0&&temp<4));
+    const temp=report.temp,ice=report.kind==='snow',wet=ice||report.kind==='rain';
+    const frost=ice||(!boone&&Number.isFinite(temp)&&temp<0);
     const dusk=(boone?1140:1110)-Math.round((boone?80:161)*Math.cos((m+.45)*Math.PI/6));
     const dark=t.minutes>=dusk||t.minutes<1530-dusk;
     return {temp,wet,ice,frost,dark,fall:!frost&&(boone?m===9:m===8||m===9),
-      description:temp+'°C · '+(report.kind==='clear'&&dark?'clear night':report.sky.toLowerCase())};
+      description:!Number.isFinite(temp)?report.sky:temp+'°C · '+(report.kind==='clear'&&dark?'clear night':report.sky.toLowerCase())};
   }
   // A route is a list of [first minute, room, feet x, feet y]. Use the
   // same entries for the chalkboard directory, actors and their seats.
@@ -212951,13 +213091,14 @@ window.FarmMissionaries=(()=>{
   }
 
   // One unsolicited hello per visit. Keep the path and the player's controls free.
+  const greeting='Hey! Can I talk to you about Joseph Smith?';
   const greeter=city=>city==='lajolla'?1:0;
   function stepActor(actor,{player,clock,dist,note,animate}){
     const p=actor.person;
     if(!p.mission)return false;
     if(!actor.greeted&&dist(actor,player)<32){
       actor.greeted=true;actor.waveUntil=clock+1.8;
-      if(p.elder===greeter(p.mission))note(p.name+' · Hi! Do you have a minute for Joseph Smith?',4);
+      if(p.elder===greeter(p.mission))note(p.name+' · '+greeting,4);
     }
     if(clock<actor.waveUntil){
       actor.face='down';animate(actor,0);return true;
@@ -212989,22 +213130,22 @@ window.FarmMissionaries=(()=>{
 
   const hello={
     panera:[
-      'Hi! Absolutely you can have that chair! Oh, you’re sitting WITH us? This is the best thing that’s happened to us all week! Do you have a minute for Joseph Smith?',
-      'He’s been saving that chair since we got here. I had my backpack on it for a second and he made me apologize to the chair.'
+      'Here, come sit with us! Let me get my stuff off that chair.',
+      'Oh, golly gee, we were just reading about him over lunch! Do you want half my sandwich?'
     ],
     lajolla:[
-      'Hi! Want me to take a picture of you with both spires? I know exactly where to stand! Hey, while I’ve got you, do you have a minute for Joseph Smith?',
-      'Perfect! One, two, three! Oh, I got you smiling! Let’s do one more. This time, on three, say “Restoration of the gospel of Jesus Christ!”'
+      'Is this your first time at the temple?',
+      'Oh, golly gee, I love showing people around here! My folks got married in this temple. My mom has a picture of them right where you’re standing!'
     ],
     saltlake:[
-      'Hi! Are you looking for the mountains? Oh, good, you found them! Do you happen to have a minute for Joseph Smith?',
-      'We just had a man ask us where he could find a Mormon. Right here in Salt Lake City! I wish you could’ve seen our faces.'
+      'Aren’t those mountains something? I still take a picture for my mom every week!',
+      'Oh, golly gee, you picked the right guy! He grew up in Palmyra! He used to ride his bike right past the Sacred Grove!'
     ]
   };
   const endings={
-    panera:'Oh, hey! Your soup! I’m so sorry. I’ll go ask them to warm it up. While I’m gone, my companion can get you started on the Doctrine and Covenants!',
-    lajolla:'Oh, I still have your phone! Here. I took a landscape one, too. If you zoom in on the steps, you can actually see the other two elders coming to talk to you.',
-    saltlake:'You’ve got a little cocoa on your sleeve. Here, take my handkerchief. Keep it! My mom embroidered the Articles of Faith on the back!'
+    panera:'Oh, sure! Hey, leave your tray. We’ll take it up with ours. It was so nice meeting you!',
+    lajolla:'You bet! Hey, if you come back Saturday, we’re doing a beach cleanup down at the Shores. We’d love to see you there!',
+    saltlake:'Absolutely! We’re singing in the ward choir on Sunday. We’ll save you a seat up front!'
   };
 
   // Each reply leads into the next speaker. Side questions return to the same
@@ -213012,29 +213153,29 @@ window.FarmMissionaries=(()=>{
   function talk(p,t){
     const city=p.mission,people=locals(city);
     const companion=p.elder^1; // The two adjacent elders make a pair.
-    const intro=hello[city];
+    const intro=hello[city],friend=people[companion].name;
     const lines=[
-      [intro[0],'I’ve got exactly one minute.'],
+      [greeting+' I’m '+p.name+' and this is '+friend+'. '+intro[0],'Sure! I’d love to hear about him.'],
       [intro[1],'So who was Joseph Smith?'],
-      ['Picture upstate New York. It’s 1820. Joseph is fourteen. His mom and three of his siblings are Presbyterians. He likes the Methodists. Everybody’s telling him to read the Bible.','Did he?'],
-      ['He did! The trouble was, the people disagreeing with each other had ALSO read the Bible.','I think I see his problem.'],
-      ['Then he gets to James. Chapter one, verse five. If you need wisdom, ask God. So one morning he goes out into the woods to ask which church to join.','What did God say?'],
+      ['Well, he was a farm boy in upstate New York. When he was fourteen he wanted to join a church. His mother was a Presbyterian, and he was leaning toward the Methodists.','How did he decide?'],
+      ['He went to hear the preachers. Then he’d go home and read his Bible. They were all reading the same verses and coming away with different answers.','So what did he do?'],
+      ['Oh, this is my favorite part! James, chapter one, verse five. If you need wisdom, ask God. So one morning in 1820 he went out into the woods and prayed out loud.','What did God say?'],
       ['Joseph said he saw Heavenly Father and Jesus Christ. And the answer was, don’t join any of them. We call that the First Vision.','So he went home?'],
       ['Yes! His mother asked him what was wrong. Imagine being fourteen, having just seen God, and trying to explain to your mom that you’re fine.','What happened next?'],
       ['Three years later an angel named Moroni visits him in his room. He tells him about a record engraved on gold plates, buried in a hill.','Did he go get them?'],
       ['He went to the hill the next day! He had to come back every September for four years before he could take the plates home.','Is that the Book of Mormon?'],
       ['That’s the record we believe Joseph translated. You could buy a copy in Palmyra in 1830. They printed five thousand of them!','Is that where I read about the woods?'],
-      ['Oh, I LOVE this question! The story about how we got the Book of Mormon is in a different book.','You have another book?'],
-      ['The Pearl of Great Price! Hold on. I brought one.','You both reached into your jackets.'],
-      ['We both brought one! Here, I’ll hold mine open to Joseph Smith—History. You can use his for the other parts.','What else is in there?'],
+      ['I’m so glad you asked! You can read his own account of that prayer in the Sacred Grove. Here, I’ll show you!','What’s that little book?'],
+      ['The Pearl of Great Price! This was my grandpa’s. See the little stars in the margin? Those are the verses he wanted me to read before I left on my mission.','Could you show me one?'],
+      ['Sure! Joseph Smith—History, verse fourteen. Joseph says this was the first time in his whole life he’d tried to pray out loud. I remember being nervous about that, too.','What else is in there?'],
       ['Moses, Abraham, Joseph Smith’s work on Matthew, his own history, and the Articles of Faith. All five fit in one pocket.','Where would you start?'],
       ['Moses. God shows him the earth and everybody on it. Then Moses is left alone, flat on the ground, and it takes him hours to get his strength back.','That’s a lot to see at once.'],
-      ['Right? And when he gets up, he wants to know why God made it all. I love that he gets to ask a follow-up question.','What’s your favorite part?'],
-      ['Abraham! Chapter three. We get to draw a solar system. Does anybody have a pen?','You’ve already got one out.'],
-      ['I was really hoping you’d ask! See this big circle here? That’s Kolob. In Abraham’s account it’s near the throne of God.','What’s the little circle?'],
-      ['That’s us! One day by the reckoning of Kolob is a thousand of our years.','Hang on. Whose minute did I agree to?'],
-      ['Oh! Let’s work it out! A thousand years divided by twenty-four, divided by sixty…','That’s about 254 days.'],
-      ['You did that in your head! Have you ever thought about coming out with us?','I think my minute’s up.'],
+      ['My favorite verse is near the end. Heavenly Father tells Moses that his whole work and glory is helping his children have eternal life.','What’s your favorite part?'],
+      ['Oh, Abraham, chapter three! Can I draw you a picture?','Sure, go ahead.'],
+      ['Okay! See this big circle here? That’s Kolob. In Abraham’s account it’s near the throne of God.','What’s the little circle?'],
+      ['That’s the earth! Abraham says a thousand years here is one day on Kolob. We used to sing about Kolob at my house.','You have a hymn about that?'],
+      ['We sure do! “If You Could Hie to Kolob.” My dad plays the piano and all six of us kids sing. Gosh, I miss that.','Do you two sing together?'],
+      ['Every morning before we head out! We’re working on the harmony. Would you like to come to church with us on Sunday?','Thanks for the invitation! I’d better get going.'],
       [endings[city]]
     ];
     const detours={
@@ -213048,8 +213189,8 @@ window.FarmMissionaries=(()=>{
         'Martin Harris mortgaged part of his farm. He’s also the man Joseph lent 116 handwritten pages to. Before you ask, the pages went missing.'],
       13:['What are the Articles of Faith?',
         'Thirteen short statements of what we believe. My little brother could recite all thirteen before he could tie his shoes. I know because I was tying them.'],
-      17:['Is there a song about Kolob?',
-        'Yes! “If You Could Hie to Kolob.” I can sing the tenor part. My companion sings all the other parts at the same time.']
+      17:['Can I keep the drawing?',
+        'Of course! Here, let me write down where to find it. Abraham, chapter three, right at the beginning.']
     };
     function page(i,aside=false){
       const who=(i+(aside?1:0))%2?companion:p.elder;
@@ -213061,7 +213202,9 @@ window.FarmMissionaries=(()=>{
           reply&&[reply,go(i+1),'next'],
           !i&&['Can I see the Pearl of Great Price?',go(11),'pearl'],
           !aside&&extra&&[extra[0],go(i,true),'ask'],
-          ['Step away',closeModal,'leave']
+          [i===0?'No thanks. Have a good one!':'Have a good one!',()=>{
+            closeModal();FarmGame.note(people[who].name+' · You too! It was so nice to meet you!',3);
+          },'leave']
         ],'elders');
       const a=FarmPlacesArt.kit(root.querySelector('canvas'));
       animate(root,(_,frame)=>FarmLaJollaArt.missionaries(a,people,who,frame/10,t.night,city),still.matches?0:100);
@@ -213069,7 +213212,7 @@ window.FarmMissionaries=(()=>{
     page(0);
   }
   const invite=(city,t)=>talk(locals(city)[greeter(city)],t);
-  return {locals,talk,invite,street:{stepActor,accessories}};
+  return {locals,talk,invite,greeting,street:{stepActor,accessories}};
 })();
 
 ;
@@ -213158,7 +213301,7 @@ window.FarmLaJolla=(()=>{
     const {show,canvas,text}=FarmPage;
     const root=show('San Diego California Temple',canvas(200,160,'Twin white spires above the palms')+
       text(night?'From the road, the whole building seems to hang in the air.':'On top of the eastern spire, a little gold trumpet catches the sun.'),[
-        !t.night&&['“Hi! Do you have a minute for Joseph Smith?”',
+        !t.night&&['“'+FarmMissionaries.greeting+'”',
           ()=>FarmMissionaries.invite('lajolla',t),'elders'],
         [night?'See it in daylight':'See it after dark',()=>photograph(t,!night),'light'],leave]);
     FarmLaJollaArt.photograph(FarmPlacesArt.kit(root.querySelector('canvas')),night);
@@ -214913,12 +215056,11 @@ window.FarmAbroadArt=(()=>{
       line(258,55,291,36,ink,6);line(259,55,291,36,cream,3);line(285,36,292,47,ink,3);
       box(304,53,11,21,tan,brown,sand);e(309,49,9,8,moss);e(306,47,5,5,green);
     }else{
-      // A rainy window looking across the water.
+      // The view across the water stays put as the weather changes.
       box(233,10,83,49,brown,ink,sand);r(236,13,77,43,t.night?blue:'#abc5d3');
       a.f([[236,41],[260,19],[287,41]],slate);
       a.f([[247,30],[260,19],[274,30],[261,26],[255,29]],snow);
       r(236,40,77,14,teal);r(245,48,21,1,mint);r(284,45,19,2,sky);
-      for(let i=0;i<15;i++)r(238+n(i,38)%73,15+n(i,47)%32,1,5,'#ffffffaa');
       r(272,12,3,45,brown);r(235,36,80,3,brown);box(230,55,89,6,sand,brown,cream);
       box(292,48,13,11,cream,brown);box(276,47,13,12,red,brown);box(255,48,13,11,mint,brown);
     }
@@ -215036,6 +215178,12 @@ window.FarmAbroadArt=(()=>{
     }
     if(id.endsWith('-home')){
       for(let i=0;i<4;i++)r(15+2*Math.sin(4*clock+i),109-((clock*8+i*3)%13),2,2,'#fff6dddd');
+      if(id==='seattle-home'&&FarmClimate.local('seattle',t).kind==='rain'){
+        for(let i=0;i<15;i++){
+          const x=238+n(i,38)%73,y=15+n(i,47)%28;
+          if((x<272||x>274)&&(y<32||y>38))r(x,y,1,5,'#ffffffaa');
+        }
+      }
       if(id==='seattle-home'&&FarmLife.get('abroadFlowers',false)==='home'){
         for(let i=0;i<6;i++)e(125+i*5,34+n(i,5)%5,3,3,i%2?pink:gold);
       }
@@ -215081,8 +215229,8 @@ window.FarmAbroadArt=(()=>{
     }
     if(t.night)a.r(0,0,w,h,inside?'#3d21461b':'#25175332');
     return {w,h,targets,blocks,seats,spots:{},bounds:{x:10,y:top,w:w-20,h:h-top-9},
-      spawn:targets.find(q=>q.id==='exit').arrival,paint(d,p,clock){
-        d.drawImage(a.d.canvas,0,0);movement(id,t,clock,p,d);
+      spawn:targets.find(q=>q.id==='exit').arrival,paint(d,p,clock,now=t){
+        d.drawImage(a.d.canvas,0,0);movement(id,now,clock,p,d);
       }};
   }
   return {map};
@@ -215326,9 +215474,10 @@ window.FarmAbroad=(()=>{
       }
       case 'remote':{
         const boss=t.year>2023||t.year===2023&&t.month>=7;
+        const rain=FarmClimate.local('seattle',t).kind==='rain';
         return page(ramya?(boss?'Aicadium · San Diego. There’s a new name on the team calendar.':
-          'Aicadium · San Diego. The meeting starts at nine, Pacific time. The rain is on the Seattle side of the call.'):
-          'A desk facing the Seattle rain. A charging cable is tucked around the lamp.',[
+          'Aicadium · San Diego. The meeting starts at nine, Pacific time.'+(rain?' The rain is on the Seattle side of the call.':'')):
+          'A desk facing the Seattle '+(rain?'rain':'skyline')+'. A charging cable is tucked around the lamp.',[
           ['Plug in a laptop',()=>FarmDesk.open('desktop',closeModal),'work'],tin]);
       }
       case 'chai':return page('There’s enough tea for one more cup.',[
@@ -218978,7 +219127,7 @@ window.FarmTowns=(()=>{
     losangeles:/^losangeles-/,seattle:/^seattle-/,waterloo:/^waterloo-/,newyork:/^(newyork-|trading$|exchange-(street|floor|balcony|darkroom|ferry)$)/,
     seoul:/^seoul-/,fujian:/^fujian-/,shanghai:/^shanghai-/,changchun:/^changchun-/,yunnan:/^yunnan-/,
     london:/^london-/,paris:/^paris-/,hyderabad:/^hyderabad-/,beijing:/^beijing-/,
-    boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*|safari-park)$/,sandiego:/^san-diego-/,
+    boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*|safari-park)$/,sandiego:/^(san-diego-|exchange-office$)/,
     carlsbad:/^carlsbad-/,lajolla:/^la-jolla-/,
     saltlake:/^saltlake-/,pasadena:/^pasadena-/,woodstock:/^woodstock-/,rockyriver:/^rockyriver-/,
     chapel:/^chapel-/,greenville:/^greenville-/
@@ -233036,17 +233185,17 @@ window.FarmYahweh=(()=>{
   document.addEventListener('yhwh-ring',e=>modal.querySelector('[data-yh="cancel-'+Number(e.detail)+'"]')?.remove());
 
   function forecast(city,t,load=true){
-    const s=FarmClimate.forecast(city,t,load);
+    const s={...FarmClimate.forecast(city,t,load)};
     const cloud=FarmWeather.cloud?.();
     s.shadow=cloud&&(FarmTowns.cityFor(cloud)||FarmTowns.key)===city.id;
     if(city.id==='santabarbara'){
-      if(FarmIVHistory.marker(t)==='Eclipse')s.sky='Eclipse';
-      else if(FarmIVHistory.clouds(t))s.sky=FarmIVHistory.storm(t)?'Rain':'Overcast';
+      if(FarmIVHistory.marker(t)==='Eclipse')s.scene='Eclipse';
+      else if(FarmIVHistory.clouds(t))s.scene=FarmIVHistory.storm(t)?'Rain':'Overcast';
     }
-    if(s.shadow&&s.sky!=='Eclipse')s.sky='A big dark cloud';
+    if(s.shadow&&s.scene!=='Eclipse')s.scene='A big dark cloud';
     if(city.id==='london'){
       const {area,player}=FarmGame.inspect();
-      if(FarmClimate.cityRain(area,player))Object.assign(s,{sky:'Rain',source:'City of London · perpetual downpour'});
+      if(FarmClimate.cityRain(area,player))s.scene='City of London · perpetual downpour';
     }
     return s;
   }
@@ -233062,54 +233211,105 @@ window.FarmYahweh=(()=>{
     if(code<=86)return 'Snow showers';
     return 'Thunderstorm';
   }
-  let reportListener;
+  let stopWeather;
   function weather(realm='game',selected,removed){
-    if(reportListener)window.removeEventListener('weather-report',reportListener);
+    stopWeather?.();
     const root=page('weather',realm,r=>weather(r));
-    const real=realm==='real',t=FarmDay.time(),unit=get('yhwhCelsius')?'°C':'°F';
+    const real=realm==='real';
+    let unit=get('yhwhCelsius')?'°C':'°F';
     const temp=v=>Number.isFinite(v)?Math.round(unit==='°F'?v*9/5+32:v)+unit:'–';
-    button(root,unit+' · Change units','unit',()=>{set('yhwhCelsius',unit==='°F');weather(realm,selected);});
+    const unitLabel=()=>unit+(unit==='°F'?' · mph':' · km/h')+' · Change units';
+    const units=button(root,unitLabel(),'unit',()=>{set('yhwhCelsius',unit==='°F');weather(realm,selected);});
     const panel=root;
-    function show(s,root=panel){
-      const sky=s.sky||condition(s.code);
-      picture(root,s.shadow||sky==='Eclipse'?'cloud':/snow/i.test(sky)?'snow':
-        /rain|shower|storm|drizzle/i.test(sky)?'rain':/overcast|cloud|fog/i.test(sky)?'overcast':
-        !real&&t.night?'night':'sun');
+    function show(s,root=panel,night=false){
+      const unknown=s.kind==='unknown',sky=s.scene||s.sky||condition(s.code);
+      if(!unknown||s.scene)picture(root,s.shadow||sky==='Eclipse'?'cloud':/snow|sleet/i.test(sky)?'snow':
+        /rain|shower|storm|drizzle|downpour/i.test(sky)?'rain':/overcast|cloud|fog/i.test(sky)?'overcast':
+        night?'night':'sun');
       line(root,s.name,'yh-title');
-      line(root,temp(s.temp)+' · '+sky,'yh-good');
-      const wind=unit==='°F'?Math.round(s.wind/1.609344)+' mph':Math.round(s.wind)+' km/h';
-      line(root,(Number.isFinite(s.high)?'High '+temp(s.high)+' · Low '+temp(s.low):s.source||'')+
-        (Number.isFinite(s.wind)?' · '+wind:''),'yh-sub');
+      if(s.scene)line(root,'In game · '+s.scene,'yh-good');
+      if(unknown){
+        line(root,s.source,s.scene?'yh-sub':'yh-good yh-sub');
+        return;
+      }
+      line(root,temp(s.temp)+' · '+(s.sky||condition(s.code)),s.scene?'yh-sub':'yh-good');
+      const details=[Number.isFinite(s.high)?'High '+temp(s.high)+' · Low '+temp(s.low):s.source];
+      if(Number.isFinite(s.wind))details.push(unit==='°F'?Math.round(s.wind/1.609344)+' mph':Math.round(s.wind)+' km/h');
+      line(root,details.filter(Boolean).join(' · '),'yh-sub');
       if(s.source&&Number.isFinite(s.high))line(root,s.source,'yh-sub');
     }
     if(!real){
-      const city=FarmTowns.all.find(c=>c.id===selected)||FarmTowns.here();
-      const heading=line(root,'');
-      function redraw(){
-        const s=forecast(city,t);
-        heading.replaceChildren();
-        show(s,heading);
-      }
-      redraw();
-      line(root,'Game weather · '+iso(stamp(t))+' · '+t.label,'yh-sub');
-      const grid=line(root,'','yh-list');
-      const rows=new Map();
-      function update(e){
-        if(!grid.isConnected){window.removeEventListener('weather-report',update);return;}
-        const c=FarmTowns.all.find(c=>c.id===e.detail);
-        if(!c)return;
-        if(c===city)redraw();
-        const s=forecast(c,t);
-        rows.get(c.id).textContent=(c.id===FarmTowns.key?'Here · ':'')+temp(s.temp)+' · '+s.sky;
-      }
-      window.addEventListener('weather-report',reportListener=update);
+      let here=FarmTowns.key,city=FarmTowns.all.find(c=>c.id===selected)||FarmTowns.here();
+      const heading=line(root,''),date=line(root,'','yh-sub');
+      heading.setAttribute('role','status');
+      const retry=button(root,'Try again','retry',()=>{
+        FarmClimate.retry(city.id);
+        update();
+      });
+      const grid=line(root,'','yh-list'),rows=new Map(),visible=new Set();
       for(const c of [...FarmTowns.all].sort((a,b)=>a.name.localeCompare(b.name))){
-        const s=forecast(c,t,false);
-        if(c!==city)setTimeout(()=>{if(grid.isConnected)forecast(c,t);},rows.size*100);
-        const b=button(grid,c.name,'city-'+c.id,()=>weather(realm,c.id),c===city);
-        rows.set(c.id,node(b,'small',(c.id===FarmTowns.key?'Here · ':'')+temp(s.temp)+' · '+s.sky));
+        const b=button(grid,c.name,'city-'+c.id,()=>{
+          if(c===city)return;
+          FarmNavigation.push();weather(realm,c.id);
+        },c===city);
+        rows.set(c.id,{c,b,detail:node(b,'small','')});
       }
-      line(root,'Airport reports from NOAA. Forecasts by MET Norway (CC BY 4.0). Missing dates use seasonal estimates.','yh-sub');
+      line(root,'NOAA station reports and MET Norway forecasts (CC BY 4.0). Dates outside the forecast use seasonal estimates.','yh-sub');
+      function paint({c,b,detail},t,load){
+        const s=forecast(c,t,load);
+        const summary=s.kind==='unknown'?(s.pending?'Checking…':'Unavailable'):temp(s.temp)+' · '+s.sky;
+        detail.textContent=(c.id===here?'Here · ':'')+summary;
+        b.setAttribute('aria-pressed',String(c===city));
+        if(c!==city)return;
+        heading.replaceChildren();
+        show(s,heading,t.night);
+        retry.hidden=s.kind!=='unknown'||!!s.pending;
+      }
+      function update(e){
+        if(!alive(root))return stop();
+        const t=FarmDay.time();
+        date.textContent='Game weather · '+iso(stamp(t))+' · '+t.label;
+        if(here!==FarmTowns.key){
+          here=FarmTowns.key;city=FarmTowns.here();selected=undefined;
+        }else if(e?.type==='weather-report'){
+          // Never let a late result from a previously viewed town take over.
+          const row=rows.get(e.detail);
+          if(row)paint(row,t,false);
+          return;
+        }
+        if(grid.firstChild!==rows.get(here).b)grid.prepend(rows.get(here).b);
+        for(const row of rows.values())paint(row,t,row.c===city||visible.has(row.b));
+      }
+      let timer,observer;
+      function stop(){
+        clearInterval(timer);observer?.disconnect();visible.clear();
+        window.removeEventListener('weather-report',update);
+        window.removeEventListener('online',update);
+        document.removeEventListener('visibilitychange',update);
+        if(stopWeather===stop)stopWeather=null;
+      }
+      function watch(){
+        stopWeather?.();stopWeather=stop;
+        unit=get('yhwhCelsius')?'°C':'°F';units.textContent=unitLabel();
+        window.addEventListener('weather-report',update);
+        window.addEventListener('online',update);
+        document.addEventListener('visibilitychange',update);
+        timer=setInterval(update,60000);
+        update();
+        // Fetch other towns only as their rows scroll into view.
+        if(!window.IntersectionObserver)return;
+        observer=new IntersectionObserver(entries=>{
+          if(!alive(root))return stop();
+          for(const {target,isIntersecting} of entries){
+            if(!isIntersecting){visible.delete(target);continue;}
+            visible.add(target);
+            paint(rows.get(target.dataset.yh.slice(5)),FarmDay.time(),true);
+          }
+        },{root:grid});
+        for(const {b} of rows.values())observer.observe(b);
+      }
+      root.closest('form').addEventListener('farm-resume',watch);
+      watch();
       return;
     }
     const saved=readPrivate('places');
