@@ -61,11 +61,11 @@ window.FarmAge=Object.freeze({
 window.FarmPeople=(()=>{
   const texas={city:'austin',place:'Pflugerville, TX'};
   const profiles={
-    jason:{first:'Jason',family:'Wilkes',born:19870114,home:texas,from:'Wilmington, NC',interests:['Physics','Mathematics','Philosophy','Music'],work:['Tilt · school years','Author of Burn Math Class'],parents:['scott','susie'],partners:['mei','ramya'],
+    jason:{first:'Jason',family:'Wilkes',born:19870114,home:texas,from:'Wilmington, NC',interests:['Physics','Mathematics','Philosophy'],work:['Tilt · school years','Author of Burn Math Class'],parents:['scott','susie'],partners:['mei','ramya'],
       education:[['Winter Park Elementary'],['Roland Grise Middle School'],['John T. Hoggard High School',2005],['Appalachian State University'],['University of Alberta · Winter term',2010],['UC Santa Barbara · Graduate school',2015]],
       study:{city:'boone',school:'Appalachian State University',major:'Physics, mathematics and philosophy',start:2005,end:2009}},
     luna:{first:'Luna',family:'Wilkes',born:20230623,home:texas,parents:['jason','mei','ramya'],education:[['Preschool · Pflugerville']],interests:['ABC House','Building with blocks'],school:'The End of Education'},
-    gpt:{first:'GPT',school:'The End of Education'},
+    gpt:{first:'GPT',school:'Self-educated'},
     yhwh:{first:'Yahweh',school:'What?'},
     helen:{first:'Helen',family:'Mahan',born:19361008,home:{city:'charlotte',place:'Briarwood Farm, Waxhaw'},former:['jim']},
     scott:{first:'Scott',family:'Wilkes',born:19570315,home:{city:'wilmington',place:'Wilmington, NC'},from:'Alexandria, VA',spouse:'sheila',former:['susie']},
@@ -136,7 +136,7 @@ window.FarmPeople=(()=>{
     satish:{first:'Satish',portraitSex:'Male'},
     roopa:{first:'Roopa'},
     'mei-father':{first:'梅松林',portraitSex:'Male'},
-    'mei-mother':{first:'钟立民'},
+    'mei-mother':{first:'钟立民',home:{city:'beijing',place:'Beijing, China'}},
     'joel-thurston':{first:'Joel',family:'Thurston',birthday:[8,16],school:'UC Santa Barbara',work:['University of Placeholder'],portraitSex:'Male',portraitLook:{hair:2,hairColor:'#3b352e',facial:1,glasses:2,expression:1,skin:'#eac2a1'}},
     'yoni-nazarathy':{first:'Yoni',family:'Nazarathy',born:19740222,spouse:'Miriam Redding',highSchool:'Gunn High School',work:['One on Epsilon'],portraitSex:'Male',portraitLook:{hair:2,hairColor:'#594035',faceShape:5,expression:2}},
     'joseph-ledoux':{first:'Joseph',family:'LeDoux',birthday:[12,7],education:[['Eunice High School',1967]],work:['The Amygdaloids & So We Are'],site:'amygdaloids.com',portraitMissing:true},
@@ -33829,7 +33829,7 @@ window.FarmFamilyHistory=(()=>{
   const portraits={
     father:['梅松林','Male',1964,2,'#e7ac81',2,'#347186',3],
     mother:['钟立民','Female',1967,6,'#edb583',9,'#b74254',0],
-    satish:['Satish','Male',1969,8,'#c17f59',3,'#538fb5',2],
+    satish:['Satish','Male',1969,8,'#c17f59',2,'#538fb5',2],
     roopa:['Roopa','Female',1973,11,'#cf906b',10,'#be3e67',0],
     uncle:['Uncle','Male',1968,5,'#a76142',1,'#718854',4],
     aunt:['Auntie','Female',1970,9,'#b96d52',8,'#83529b',0],
@@ -33848,7 +33848,7 @@ window.FarmFamilyHistory=(()=>{
     }
     if(name==='Roopa'&&a.sex==='Female'&&a.skin==='#bd7956'&&a.eyeShape===9&&a.hair===10&&a.detail===5)
       return {...a,skin:portraits.roopa[4]};
-    if(name==='Satish'&&a.sex==='Male'&&a.skin==='#af6946'&&a.eyeShape===4&&a.hair===3&&a.faceShape===5)
+    if(name==='Satish'&&a.sex==='Male'&&a.skin==='#af6946'&&a.eyeShape===4&&[2,3].includes(a.hair)&&a.faceShape===5)
       return {...a,skin:portraits.satish[4]};
     return a;
   }
@@ -218574,7 +218574,7 @@ window.FarmSunrise=(()=>{
       node(reply,'strong','',friend);node(reply,'span','',text);
     }
     const sun=entry(20,'Sunday');
-    node(sun,'p','folio-text','CIA’s a good egg.\nP.S. I’m alive.');
+    node(sun,'p','folio-text','Sia’s a good egg.\nP.S. I’m alive.');
     const cover=art(sun,'acting',160,120);cover.setAttribute('role','img');
     cover.setAttribute('aria-label','This Is Acting. Rainbow tears run down a girl’s cheeks.');
     const mon=entry(21);
@@ -218593,7 +218593,12 @@ window.FarmSunrise=(()=>{
     node(head,'p','folio-status','I’m fucking dead.');
     const next=button(head,'folio-next','Continued on new profile ›',()=>{});next.dataset.person='jason';
     const index=node(article,'div','folio-contents');
-    node(index,'h4','','Posts · 2017');
+    const heading=node(index,'div','folio-order');
+    node(heading,'h4','','Posts · 2017');
+    const sort=node(heading,'select','');
+    sort.setAttribute('aria-label','Post order');
+    sort.add(new Option('Newest first','newest'));
+    sort.add(new Option('Oldest first','oldest'));
     const menu=node(index,'div','folio-shortcuts');
     const feed=node(article,'div','folio-feed');
     const link=encyclopedia(shell,article);
@@ -218601,13 +218606,19 @@ window.FarmSunrise=(()=>{
       const target=el.getBoundingClientRect(),box=shell.getBoundingClientRect();
       shell.scrollTop+=target.top-box.top-shell.querySelector('nav').offsetHeight-5;
     };
+    // Dates belong to the post, not its position on screen. Move the same
+    // cards so the calendar, translations and eclipse keep their state.
     [...FarmPalimpsest].reverse().forEach((pair,i)=>post(feed,pair,i,jump));
-    const aug=lastWeek(feed,link);
-    button(menu,'','First post',()=>jump(feed.firstElementChild));
-    button(menu,'','August 17–21',()=>jump(aug));
+    const august=lastWeek(feed,link);
+    const chronological=[...feed.children],eclipse=chronological.at(-1);
+    const order=()=>feed.replaceChildren(...(sort.value==='newest'?[...chronological].reverse():chronological));
+    sort.onchange=order;
+    order();
+    button(menu,'','First post',()=>jump(chronological[0]));
+    button(menu,'','August 17–21',()=>jump(sort.value==='newest'?eclipse:august));
     node(index,'small','','Tap a date with a question mark. Keep going.');
     const end=node(article,'div','folio-shortcuts');
-    button(end,'','First post',()=>jump(feed.firstElementChild));
+    button(end,'','Back to top',()=>jump(index));
     button(end,'','New profile ›',()=>{}).dataset.person='jason';
   }
   return {id,image,current,mount};
@@ -218872,27 +218883,27 @@ window.FarmAlbumPortraits=(()=>{
       '*-------kdttuuuvvvutssaaaaaaaaaaaaaavvzzuk------',
       '-+-----kktttuuvvvutssaaaaaaaaaaaaaaauvvvuuk-----',
       '-+-----kdttuuuvvvutaaaaaaaaaaaaaaaaasuvvuuk----*',
-      '++-----ktttuuvvvutdddaaaaaaaaaaaaaaaauvvzudk-+--',
-      '+-----kkttuuuzvvtaaatdaaaaaaaaaaaaaaauuvzuuk--+-',
-      '+-----kdttuuzvvutaaaautaaaaaaaaaaaaaasutvzuk+--+',
+      '++-----ktttuuvvvutaaaaaaaaaaaaaaaaaaauvvzudk-+--',
+      '+-----kkttuuuzvvtattddtaaaaaaaaaaaaaauuvzuuk--+-',
+      '+-----kdttuuzvvutsaaaautaaaaaaaaaaaaasutvzuk+--+',
       '+*---kkttuuzvvvtaaaaaaaaaaaaaaaaaaaassutvzuk+--+',
-      '--+--kdttuuvvvutkkkkkaaaaaaaaaadddddssmtvzuk+--+',
-      '+=+==kdtuuvvvvtwnwikwkaaaaaaaadaaaatdsmtvvuu===+',
-      '=+++kkttuvvvvutwnkkiwwaaaaaaataaaaasssPtvvuu====',
-      '=+==kktuuvvvvtsswninwmaaaaaaaaaaaaassmPtvuuu=*==',
-      '=+==kttuuzvvutusmmSSSmaaaaaaaakkkkkkhmtdvuuu==+=',
-      '=+==ktuuvzvvutuaaaaaaaaaaassskwnwikwkmtdvuuu+=+=',
-      '===kktuuzvvutuaaggaaaaaagsssswwnkkiwwutdvuuu=++=',
-      '===kktuvzvvutucccccccasgassssmswninwsutdvuuu=+==',
-      '===kktuzvvvttuaacaaaaamssmSsaasmmSSmuPtuvuuu=+==',
-      '===kdtvzvvdtsuaaaaaaaaaSSSsaaaaggaaauduuvuuu=+==',
-      '===ktuvvvvdtusoosaassssssssscccccccPuduuvuuk====',
-      '==kktuvvvudttssbojssssssssssssscsmPudduvvuuk====',
-      '==kktuvvvudPtssssjjbbjjsssssssssmPPtdduvuuuk====',
-      '==kdtuvvvudhtmssssbjjjjojjssssssmPdtdudvuuuk====',
-      '==kdtvvvuudhtmsssssbbbbssssssssmPkdtduduuuuk====',
-      '=kkdtvvzuudqtPmmsssssmssssssssmPqqtkkuduPPPk====',
-      '=kkdtvvzuudqtqPmmsaaaPPammssmmPqqttqlPPPsaaP====',
+      '--+--kdttuuvvvutaaaaaaaaaaaaaattddtassmtvzuk+--+',
+      '+=+==kdtuuvvvvtaahkkkkkhaaaaataaaataasmtvvuu===+',
+      '=+++kkttuvvvvutahwnwkkiwaaaaasaaaaasssPtvvuu====',
+      '=+==kktuuvvvvtsaawnkkiwsaaaaahkkkkkhmmPtvuuu=*==',
+      '=+==kttuuzvvutuaasninwsaaaasawnwkkiwhmtdvuuu==+=',
+      '=+==ktuuvzvvutuaaaamaaaaaaasawnkkiwssmtdvuuu+=+=',
+      '===kktuuzvvutuaaggaaaaaagssaasninwssmutdvuuu=++=',
+      '===kktuvzvvutuascccsaaagassaaaamaassmutdvuuu=+==',
+      '===kktuzvvvttuaaassaassmmsaaaaggaasmuPtuvuuu=+==',
+      '===kdtvzvvdtsuaaaaaaaassssaaascccsaauduuvuuu=+==',
+      '===ktuvvvvdtusaaaaaassssssssaaassmmPuduuvuuk====',
+      '==kktuvvvudttssaasojsssssssssssmmmPudduvvuuk====',
+      '==kktuvvvudPtsssssssjjjjjsssjssmmPPtdduvuuuk====',
+      '==kdtuvvvudhtmssssssbbjjjjjjsssmmPdtdudvuuuk====',
+      '==kdtvvvuudhtmssssssssbbbbsssssmPkdtduduuuuk====',
+      '=kkdtvvzuudqtPmmssssssssssssssmPqqtkkuduPPPk====',
+      '=kkdtvvzuudqtqPmmsaaaassssssmmPqqttqlPPPsaaP====',
       '=kkdtvvzutdqtqqPmmmPPsaaPPmmPqqffttffPaaasgsPP==',
       '=kktuvvzutdftqqSPPmmagggaaasPPPffttfPPsssssggsP=',
       '=kdtuvvzutdftfqqPSPPawwaaaaaaaasPttfPsssssssssP=',
@@ -218914,7 +218925,7 @@ window.FarmAlbumPortraits=(()=>{
   // intentionally provisional.
   const looks={
     helen:{sex:'Female',visualAge:90,hair:3,hairColor:'#ddd9d1',faceShape:3,eyeShape:7,brows:5,noseShape:5,expression:3,glasses:0,shirt:11,shirtColor:'#8870a2',skin:'#e1b095'},
-    beth:{sex:'Female',visualAge:70,hair:3,hairColor:'#b9ab8c',faceShape:2,eyeShape:10,brows:4,expression:0,glasses:1,glassesColor:'#6b5b49',shirt:11,shirtColor:'#739287',skin:'#eac1a6'},
+    beth:{sex:'Female',visualAge:70,hair:9,hairColor:'#b9ab8c',faceShape:2,eyeShape:8,brows:4,expression:1,glasses:11,glassesColor:'#6b5b49',shirt:11,shirtColor:'#739287',skin:'#eac1a6'},
     abbey:{sex:'Female',visualAge:40,hair:9,hairColor:'#b99a72',faceShape:2,eyeShape:9,brows:4,noseShape:2,expression:0,glasses:0,shirt:12,shirtColor:'#354452',skin:'#edc0a2',background:'#a1ada3'},
     jim:{sex:'Male',visualAge:81,hair:16,hairColor:'#e4e3de',faceShape:5,eyeShape:10,noseShape:5,brows:4,expression:0,glasses:0,shirt:5,shirtColor:'#243856',skin:'#d9b19a',pants:1,pantsColor:'#e1d4b5',shoes:2,shoeColor:'#222335'},
     eileen:{sex:'Female',visualAge:65,hair:17,hairColor:'#c6b78f',faceShape:2,eyeShape:7,brows:4,expression:1,glasses:5,glassesColor:'#25222b',shirt:2,shirtColor:'#4a4543',skin:'#edc4a9',pants:1,pantsColor:'#3e495e',shoes:2,shoeColor:'#553c34'}
@@ -218956,7 +218967,9 @@ window.FarmAlbumPortraits=(()=>{
    A name, a look-alike or a shared device never links a phone number. */
 'use strict';
 window.FarmFaces=(()=>{
-  const {profile,facesIds:ids}=FarmPeople;
+  const {profile}=FarmPeople;
+  // Hiding a page in this album must not remove a person from a saved game or an invitation.
+  const ids=FarmPeople.facesIds.filter(id=>!['joseph-ledoux','amy-silvers'].includes(id));
   const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
   function date(n){
     if(!n)return '';
@@ -218977,11 +218990,11 @@ window.FarmFaces=(()=>{
       education:j.education,study:j.study,interests:j.interests}:profile(id);
   }
   const label=id=>valid(id)?(id==='brian'?entry(id).full:id==='cynthia-clegg'?name(entry(id)):short(entry(id))):id;
-  const featured=Object.freeze(['jason','ramya','mei','luna','susie','mark','scott','sheila','helen',
-    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','gpt','jarrod','yhwh']);
+  const featured=Object.freeze(['jason',archive,'ramya','mei','luna','susie','mark','scott','sheila','helen',
+    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod','gpt','yhwh']);
   // Only confirmed family links. Never group people by a matching surname.
   function pages(){
-    const first=featured.filter(id=>ids.includes(id));
+    const first=featured.filter(valid);
     const parents=id=>profile(id)?.parents||[];
     const partners=id=>[profile(id)?.spouse,...profile(id)?.partners||[]].filter(Boolean);
     const direct=(a,b)=>partners(a).includes(b)||partners(b).includes(a)||
@@ -218995,7 +219008,7 @@ window.FarmFaces=(()=>{
     const recurring=new Set(['judy','mandi','sarah','jing','kite',
       'mullis','pearson','katharine','rob','samia','eileen','stephen','jeff-canady']);
     const second=order(ids.filter(id=>!first.includes(id)&&(recurring.has(id)||first.some(a=>direct(a,id)))));
-    const third=order([...ids.filter(id=>!first.includes(id)&&!second.includes(id)),archive]);
+    const third=order(ids.filter(id=>!first.includes(id)&&!second.includes(id)));
     return [first,second,third];
   }
   function birthday(p){
@@ -219018,13 +219031,15 @@ window.FarmFaces=(()=>{
     const rooms={
       'briar-cabin':{beth:'briar-beth',jerry:'briar-jerry',chris:'briar-chris'},
       'bodega-house':{eileen:'eileen',jim:'jim'},grandma:{helen:'grandma'},
-      'neighbor-scott':{scott:'neighbor-scott',sheila:'neighbor-sheila'}
+      'neighbor-scott':{scott:'neighbor-scott',sheila:'neighbor-sheila'},
+      'beijing-home':{'mei-mother':'history:mother','mei-father':'history:father'},
+      'hyderabad-home':{satish:'history:satish',roopa:'history:roopa'}
     };
     for(const [place,keys] of Object.entries(rooms)){
       const when=place==='bodega-house'?{...t,year:t.year-3}:t;
       const locals=FarmElsewhere.locals(place,when);
       for(const [id,key] of Object.entries(keys)){
-        const actor=locals.find(p=>p.id==='past:'+key);
+        const actor=locals.find(p=>p.id===key||p.id==='past:'+key);
         if(actor)actors.set(id,actor);
       }
     }
@@ -219049,7 +219064,7 @@ window.FarmFaces=(()=>{
         p={appearance:AvatarMaker.namedPreset(id,profile(id).portraitSex||(['jason','mark','scott'].includes(id)?'Male':'Female'))};
       if(!p){
         const sex=profile(id).portraitSex||(['jeff-keller','stephen','mullis'].includes(id)?'Male':'Female');
-        p={appearance:AvatarMaker.preset(ids.indexOf(id)%8,sex)};
+        p={appearance:AvatarMaker.preset(FarmPeople.facesIds.indexOf(id)%8,sex)};
       }
       return p;
     };
@@ -219165,7 +219180,7 @@ window.FarmFaces=(()=>{
     const groups=pages(),all=groups.flat();
     const index=new Map(all.map(id=>{
       const p=entry(id);
-      const keys=[id===archive?'2017 old dead skull trumpet skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,p.affiliation,
+      const keys=[id===archive?'2017 old dead skull doot trumpet Mr Skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,p.affiliation,
         id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
