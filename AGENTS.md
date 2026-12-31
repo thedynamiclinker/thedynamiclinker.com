@@ -171,6 +171,22 @@ keeps the existing Worker settings and verifies both domains. Use Update apps
 on master to retry a publisher without a checkout. The separate,
 more specific Android APK routes are managed on their own Workers.
 
+### Mobile releases from a hosted workspace
+
+For authorized releases from ChatGPT, prefer the connected GitHub app for
+writes when the checkout has no push credentials. A public clone can fetch
+without being able to push. Use the existing connection for the app and
+the corresponding hub marker. Keep all release checks and approval controls.
+
+Fetch master, review the staged diff and verify the GitHub tree matches
+`git write-tree`. Advance master with the fetched parent as `expected_sha`
+and `force=false`. If master has moved, integrate the new work and recheck.
+For Ancestral, use its `release/sync.py staged` output and update only
+`.github/ancestral-source.txt` in the marker commit. For We Board, update
+only the `weboard` field in `.github/android-previews.json`. Each marker
+uses the full app commit at the tip of its master branch. Check both live
+downloads and Update All after publishing.
+
 ## Astounding
 
 Publish Spread Sheetmusic at `/astounding` from `site/astounding.html`.
