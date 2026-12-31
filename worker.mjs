@@ -52,6 +52,46 @@ const gateways = new Map([
   ["old", "/old/"],
 ]);
 
+// The native updater rejects redirects. Serve the archives from the exact
+// website commit that supplied coo-release.json, even during a rapid rollout.
+const ancestralArchives = new Map([
+  ["/yhwh/ios/Ancestral-unsigned.ipa", "application/octet-stream"],
+  ["/yhwh/ios/Ancestral-Xcode.zip", "application/zip"],
+]);
+
+async function ancestralDownload(request, assets, path) {
+  const {method} = request;
+  const headers = new Headers({"Cache-Control": "no-store", "X-Robots-Tag": "noindex"});
+  if (method !== "GET" && method !== "HEAD") {
+    headers.set("Allow", "GET, HEAD");
+    return new Response(null, {status: 405, headers});
+  }
+  const unavailable = () => new Response(null, {status: 503, headers});
+  try {
+    const stamp = await assets.fetch(new Request(new URL("/root-source.json", request.url)));
+    if (!stamp.ok) return unavailable();
+    const {commit} = await stamp.json();
+    if (typeof commit !== "string" || !/^[a-f0-9]{40}$/.test(commit)) return unavailable();
+
+    // Never forward the caller's cookies, query string or credentials to GitHub.
+    const upstream = new Headers({"Accept-Encoding": "identity"});
+    const range = request.headers.get("Range");
+    if (range && /^bytes=(?:\d+-\d*|-\d+)$/.test(range) && !request.headers.has("If-Range"))
+      upstream.set("Range", range);
+    const url = "https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/" + commit + "/site" + path;
+    const file = await fetch(url, {method, redirect: "manual", headers: upstream});
+    if (![200, 206, 416].includes(file.status)) return unavailable();
+    headers.set("Content-Type", ancestralArchives.get(path));
+    headers.set("Content-Disposition", 'attachment; filename="' + path.split("/").pop() + '"');
+    for (const key of ["Content-Length", "Content-Range", "Accept-Ranges", "ETag"]) {
+      if (file.headers.has(key)) headers.set(key, file.headers.get(key));
+    }
+    return new Response(method === "HEAD" || file.status === 416 ? null : file.body, {status: file.status, headers});
+  } catch {
+    return unavailable();
+  }
+}
+
 const rangedVideos = new Set(["/img/astounding.mp4", "/img/yhwh-and-el.mp4"]);
 
 async function videoResponse(request, asset) {
@@ -88,6 +128,7 @@ export default {
     const url = new URL(request.url);
     if (url.hostname === "ancestral.run") return explore(request,env.ASSETS);
     if (url.hostname === home) {
+      if (ancestralArchives.has(url.pathname)) return ancestralDownload(request, env.ASSETS, url.pathname);
       // The Android catalog owns /yhwh/android/mobile/* on a separate Worker.
       // Configuration check only. No contact lookup, test messages, provider
       // credentials or device information are involved in this endpoint.

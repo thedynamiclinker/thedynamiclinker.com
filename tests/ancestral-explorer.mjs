@@ -27,3 +27,41 @@ test('only compiled Ancestral assets are available on the public host',async()=>
   assert.equal((await read('/','POST')).status,405);
   assert.equal(hits.length,count);
 });
+
+test('Ancestral archives stream the same revision as the hub with no redirect',async t=>{
+  const host='https://thedynamiclinker.com',commit='a1'.repeat(20),seen=[];
+  const ASSETS={fetch:async request=>{
+    assert.equal(request.method,'GET');
+    assert.equal(request.url,host+'/root-source.json');
+    return Response.json({commit});
+  }};
+  t.mock.method(globalThis,'fetch',async (url,init)=>{
+    seen.push({url,init});
+    assert.equal(init.headers.has('Authorization')||init.headers.has('Cookie'),false);
+    assert.equal(init.redirect,'manual');
+    if(init.method==='HEAD')return new Response(null,{headers:{'Content-Length':'42'}});
+    if(init.headers.get('Range')==='bytes=1-2')return new Response('bc',{status:206,headers:{'Content-Range':'bytes 1-2/4'}});
+    return new Response('abcd',{headers:{'Set-Cookie':'omit'}});
+  });
+  for(const file of ['Ancestral-unsigned.ipa','Ancestral-Xcode.zip']){
+    const path='/yhwh/ios/'+file;
+    const get=(method,extra={})=>worker.fetch(new Request(host+path+'?discard=this',
+      {method,headers:{Authorization:'omit',Cookie:'omit',...extra}}),{ASSETS});
+    const r=await get('GET');
+    assert.equal(r.status,200);
+    assert.equal(await r.text(),'abcd');
+    assert.equal(r.headers.has('Set-Cookie'),false);
+    assert.equal(seen.at(-1).url,'https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/'+commit+'/site'+path);
+    const head=await get('HEAD');
+    assert.equal(head.headers.get('Content-Length'),'42');
+    assert.equal(head.body,null);
+    const range=await get('GET',{Range:'bytes=1-2'});
+    assert.equal(range.status,206);
+    assert.equal(range.headers.get('Content-Range'),'bytes 1-2/4');
+    assert.equal(await range.text(),'bc');
+    assert.equal((await get('POST')).status,405);
+  }
+  ASSETS.fetch=async()=>Response.json({commit:'master'});
+  assert.equal((await worker.fetch(new Request(host+'/yhwh/ios/Ancestral-unsigned.ipa'),{ASSETS})).status,503);
+  assert.equal(seen.length,6);
+});
