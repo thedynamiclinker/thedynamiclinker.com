@@ -6411,12 +6411,20 @@ window.FarmDay=(()=>{
       ['Jordan',9,'Male',28,'I race the clock on the rower. My favorite part is when the numbers stop moving.']],
     ihop:[['Chef',4,'Male',42,'Hey man! ✋ High five! You want the usual?']]
   };
+  // The companions stop in together for lunch and again mid-afternoon.
+  function eldersAtPanera({minutes:m,castOnly}){
+    return !castOnly&&(m>=690&&m<810||m>=900&&m<990);
+  }
   function locals(id,t){
     if(id==='school'&&!t.school)return [];
     const group=(visitors[id]||[]).slice();
     if(window.FarmRegulars)group.push(...FarmRegulars.locals(id,t));
     if(id==='bbq'&&t.trivia)group.push(['Trivia host',9,'Male',38,'Who on a 90s sitcom said “How you doin’?” Come on, folks!'],['Team 1',10,'Female',42,'Was it... a person named Chandler?'],['Team 2',5,'Male',43,'Can we use a lifeline?'],['Team 3',3,'Female',37,'We’ve been debating this for twenty minutes.']);
-    if(id==='panera'||id==='bbq')return FarmCoffee.shift(id,group,visitor,!t.castOnly);
+    if(id==='panera'||id==='bbq'){
+      const people=FarmCoffee.shift(id,group,visitor,!t.castOnly);
+      if(id==='panera'&&eldersAtPanera(t))people.push(...FarmMissionaries.locals('panera'));
+      return people;
+    }
     if(id==='ihop')return group.map(args=>FarmCoffee.diner(visitor(...args)));
     return group.slice(0,id==='town'&&t.night?2:group.length).map(args=>visitor(...args));
   }
@@ -6764,7 +6772,7 @@ window.FarmDay=(()=>{
     arrange(slots,[group('Morning',span(0,720)),group('Afternoon & dinner',span(720,1200)),group('After eight',[
       group('Bedtime',span(1200,1320)),group('Late at night',span(1320,1440))])]);
   }
-  return {position,backTo,waitUntil,restoreClock,away,present,rememberVisit,visitRow,visitRows,previewMoment,previewDay,role,parents,cast,homeKind,time,location,inBed,texts,clockNote,openBedtime,sync,locals,showClock,visit,localTime,showText,look,notebook,saveNotebook,clue};
+  return {position,backTo,waitUntil,restoreClock,away,present,rememberVisit,visitRow,visitRows,previewMoment,previewDay,role,parents,cast,homeKind,time,location,inBed,texts,clockNote,openBedtime,sync,locals,eldersAtPanera,showClock,visit,localTime,showText,look,notebook,saveNotebook,clue};
 })();
 
 ;
@@ -18804,7 +18812,7 @@ window.FarmCafeArt=({box,text,light,noise,pastry})=>{
     for(let i=-5;i<6;i+=3)for(let j=-11;j<-2;j+=4){r(x+i,y+j,1,1,'#a95b2e');r(x+i,y+j-1,1,1,'#fdca5d');}
     box(p,x-9,y-4,19,8,'#b65929',ink,gold);
   }
-  function table(p,x,y,paper){
+  function table(p,x,y,paper,scripture=false){
     const {rect:r,ellipse:e}=p;
     e(x,y+15,20,4,'#42212884');r(x-3,y,7,15,ink);r(x-2,y,3,14,oak);
     e(x,y+14,10,3,ink);e(x,y+13,9,2,cherry);r(x-2,y+9,3,5,oak);
@@ -18817,7 +18825,12 @@ window.FarmCafeArt=({box,text,light,noise,pastry})=>{
       r(x-12,y-6,14,2,'#825147');r(x-12,y-3,6,5,'#a68663');
       for(let i=0;i<3;i++)r(x-5,y-3+i*2,7-i,1,'#866445');
     }else{e(x-6,y-1,10,5,cream);pastry(p,x-6,y-2);}
-    mug(p,x+10,y-5);
+    if(scripture){
+      // Blue cover, gilt page edges and a ribbon just clear of the classifieds.
+      box(p,x+6,y-5,10,12,'#283961',ink,'#5d7392');
+      r(x+8,y+4,8,2,gold);r(x+8,y+4,7,1,cream);r(x+12,y+4,2,4,'#a72039');
+      r(x+7,y-4,1,8,'#4f6284');r(x+9,y-3,5,1,gold);r(x+10,y-1,3,1,cream);
+    }else mug(p,x+10,y-5);
   }
   function booth(p,y){
     const {rect:r}=p;
@@ -18897,10 +18910,12 @@ window.FarmCafeArt=({box,text,light,noise,pastry})=>{
     for(const [id,y] of [['work',120],['work2',178]]){
       layer(y+22,()=>desk(p,y,room.working&&room.workSpot===id));
     }
-    layer(137,()=>table(p,50,126,true));
+    const scripture=FarmDay.eldersAtPanera(time);
+    layer(137,()=>table(p,50,126,true,scripture));
     layer(193,()=>table(p,48,179,false));
     layer(211,()=>{plant(p,22,211);plant(p,198,211);});
     for(const [x,y] of [[60,118],[58,171],[190,119],[190,177],[161,34]]){
+      if(y===118&&scripture)continue;
       for(let j=0;j<2;j++){
         const n=(t*5+5*j)%10;
         p.rect(x+1.5*Math.sin(t*3+j),y-n,2,1,n>7?'#fffed839':'#fffed892');
@@ -19452,9 +19467,11 @@ window.FarmTown=(()=>{
       room.blocks.push(block('work-seat',151,y-17,59,19),block('desk',150,y+2,59,20));
       room.spots[id]={x:167,y,face:'down'};
     }
-    room.seats=[[97,81,'down'],[82,130,'left'],[47,156,'up'],[136,64,'down'],[193,78,'left']]
+    // The last two places share the table by the hearth, clear of both work booths.
+    room.seats=[[97,81,'down'],[82,130,'left'],[47,156,'up'],[136,64,'down'],[193,78,'left'],
+      [38,103,'down'],[65,103,'down']]
       .map(([x,y,face])=>({x,y,face,fixed:true}));
-    return {...room,...FarmCafeArt({box,text,light,noise,pastry})};
+    return {...room,...FarmCafeArt({box,text,light,noise,pastry}),...FarmMissionaries.street};
   }
   function school(){
     const room=interior('Preschool · Pflugerville',111);
@@ -37684,8 +37701,11 @@ window.FarmVisits=(()=>{
       door('exit',city+'-street',title,165,199,'down',spawn),spot('keepsake',object,81,106,88),spot('book','From the shelf',247,104,78)
     ]:[door('exit','crossroads','Town junction',21,178,'left',spawn),
       door(city+'-home',city+'-home',room,302,153,'up',{x:302,y:177}),spot('view',view,64,153,51),spot('shop',store,182,153,93)];
+    const elders=id==='saltlake-street'&&!t.night;
+    const seats=elders?[115,161].map(x=>({x,y:166,path:[{x,y:166},{x:x+25,y:177},{x:x+12,y:181}]})):[];
     return {w:insideNow?330:524,h:insideNow?222:288,name:name+' · '+(insideNow?room:title),spawn,targets:card,
-      bounds:insideNow?rect(19,98,292,105):rect(9,150,506,117),blocks:[],seats:[],spots:{},
+      ...(elders?FarmMissionaries.street:{}),
+      bounds:insideNow?rect(19,98,292,105):rect(9,150,506,117),blocks:[],seats,spots:{},
       paint(d,p,time){const a=FarmPlacesArt.kit(d.canvas);(insideNow?inside:outside)(a,city,time);
         if(t.night&&!insideNow)a.r(0,0,524,288,'#181b5261');}};
   }
@@ -37697,6 +37717,7 @@ window.FarmVisits=(()=>{
     abbey:['My first gymnastics coach used to say, “Find a spot that won’t move.”','What did you pick?','My mom. It worked until she stood up to cheer.']
   };
   function locals(id,t,local){
+    if(id==='saltlake-street'&&!t.night)return FarmMissionaries.locals('saltlake').map(p=>({...p,visits:id}));
     if(!home(id)||FarmDogs.day(t)<20260101)return [];
     const key=get(id)[3],p=FarmPeople.profile(key);
     const profile=key==='judy'?{age:FarmPeople.age(key,t),appearance:{...FarmStudents.friends.judy,shirtColor:'#312b37',glasses:6}}:FarmSixGuests.look(key,true);
@@ -37704,6 +37725,7 @@ window.FarmVisits=(()=>{
     return [{...person,visits:id,cardKey:key,historyId:key,studentSeat:{x:178,y:134,face:'down',fixed:true}}];
   }
   function meet(p,t){
+    if(p.mission)return FarmMissionaries.talk(p,t);
     const [line,question,answer]=chats[p.cardKey];
     const choices=[[question,()=>scene(p.name,['“'+answer+'”']),'reply']];
     if(!FarmLife.visiting)choices.push(['Exchange cards',()=>FarmCards.exchange(p,p.visits,t),'cards']);
@@ -82019,6 +82041,9 @@ window.FarmRegulars=(()=>{
   };
   function meet(actor,area,t){
     const p=actor.person,name=p.counterName||p.name;
+    if(area==='panera'&&p.mission==='panera'){
+      FarmMissionaries.talk(p,t);return true;
+    }
     const local=s=>area==='panera'||area==='ihop'||area==='town'?FarmCoffee.local(s):s;
     // An actual resident with the same name keeps the normal family actions.
     if(actor.id!=='walk:'+name||!talkers[area])return false;
@@ -82045,7 +82070,7 @@ window.FarmRegulars=(()=>{
       show(p.name,(aside?fine(local(aside)):'')+speech,[name==='Jo'&&['Check in for coffee',FarmCoffee.checkIn,'sip-club','Coffee'],window.FarmSupper?.neighbor?.(name),...choices,area==='school'&&window.FarmChildWorld?.schoolInvite?.(name,t),area==='panera'&&window.FarmBackroad?.offer?.(name),finish],'neighbor');
     }
     function table(){
-      const guests=FarmDay.locals(area,t).slice(1).filter(q=>!q.counterRole);
+      const guests=FarmDay.locals(area,t).slice(1).filter(q=>!q.counterRole&&!q.mission);
       return guests.length&&['See who’s at the corner table',()=>{
         const lines=guests.map(q=>({
           Bea:'Bea is folding the newspaper back to the comics.',
@@ -212573,6 +212598,162 @@ window.FarmLaJollaArt=(()=>{
     sky(a,night);a.r(0,120,200,40,teal);gardens(a,night,100);
     palm(a,15,149,100,5);palm(a,184,149,87,-5);
   }
+  function templeView(a,night){
+    sky(a,night);
+    for(const x of [3,237])palm(a,x,72,51,x===3?5:-5);
+    a.r(0,57,240,39,night?pine:leaf);
+    temple(a,120,61,.48);
+    for(let y=60;y<96;y+=4){
+      const w=y-52;
+      a.r(120-w,y,2*w,4,cream);a.r(120-w,y+3,2*w,1,tan);
+    }
+    shrubs(a,0,64,111);shrubs(a,132,64,110);
+  }
+  function wasatchView(a,night){
+    const {f,r}=a;
+    a.horizon(59,night);
+    for(const [x,y] of [[22,19],[72,28],[177,22],[132,9],[233,31]]){
+      f([[x-70,70],[x-25,y+16],[x-16,y+14],[x,y],[x+57,70]],'#746b91');
+      f([[x,y],[x+57,70],[x+20,70]],'#8e95b7');
+      f([[x-25,y+16],[x-16,y+14],[x,y],[x+23,y+27],[x+6,y+16],[x+1,y+25],
+        [x-5,y+12],[x-9,y+18],[x-14,y+16],[x-27,y+22]],white);
+    }
+    r(0,69,240,27,'#9ca7c8');
+    for(let x=0;x<250;x+=6)for(let j=0;j<3;j++){
+      const y=51+noise(x,3)%14+6*j;
+      f([[x-6,y+10],[x,y-5],[x+6,y+10]],j?pine:teal);
+      r(x-1,y-3,3,3,ice);
+    }
+    r(0,80,240,16,'#bdd9ec');r(0,80,240,4,white);
+    if(night)r(0,0,240,96,'#20235677');
+  }
+  function paneraView({r,e,box,text,line}){
+    r(0,0,240,96,'#f8cc89');
+    for(let y=0;y<72;y+=8)for(let x=y%16?-10:0;x<240;x+=20)
+      r(x,y,19,7,noise(x,y)%3?clay:'#c96c48');
+    box(92,11,56,26,'#304b38',wine,gold);text(120,27,'PANERA',cream);
+    e(120,20,12,4,'#da792d');e(120,19,11,3,gold);
+    for(const x of [114,119,124])line(x,17,x+2,19,cream,2);
+    for(const x of [24,216]){
+      r(x,0,2,17,wine);e(x,21,9,8,red);r(x-9,21,19,7,'#de4835');r(x-8,27,17,2,gold);
+      e(x,29,6,2,cream);e(x,30,20,19,'#ffde6633');
+    }
+    for(const y of [52,68,84]){
+      box(0,y,240,17,wine,red,tan);
+      for(let x=8;x<240;x+=18){
+        e(x,y-4,8,4,red);e(x,y-5,7,3,peach);e(x,y-6,6,2,gold);
+        for(const j of [-4,0,4])line(x+j,y-7,x+j+2,y-5,cream);
+      }
+    }
+  }
+  function missionary(a,person,speaking,t){
+    const {d,r,e,f,line,box,text}=a;
+    const {style:k,appearance,tieColor:tie}=person,coast=person.mission==='lajolla';
+    const edge='#1a1f35',suit=appearance.shirtColor,seam='#57668c',
+      dark='#542f35',skin=['#ffce9c','#ffdbad','#ffbf8c','#ffcc98'][k],
+      blond=coast?appearance.hairColor:['#ffc451','#ffe189','#f5a950','#ffdb68'][k],low=['#bd7035','#d89a55','#bf6337','#d38c37'][k];
+    // The shirt collar wraps over the lapels and the diagonal club stripe.
+    f([[-30,68],[-26,30],[-22,26],[-7,19],[7,19],[22,26],[26,30],[30,68]],edge);
+    for(const s of [-1,1]){
+      d.save();d.scale(s,1);
+      f([[1,68],[1,22],[10,22],[24,29],[28,68]],suit);
+      f([[0,59],[12,22],[18,28],[14,30],[18,33]],edge);
+      f([[0,54],[9,21],[16,28],[12,30],[16,33]],seam);
+      line(19,47,21,68,edge,2);
+      d.restore();
+    }
+    f([[-10,22],[0,17],[10,22],[0,53]],white);
+    f([[-6,14],[6,14],[6,21],[0,25],[-6,21]],clay);
+    f([[-5,24],[5,24],[2,30],[4,42],[0,53],[-4,42],[-2,30]],tie);
+    for(let j=0;j<2;j++)line(-2,36+j*6,2,34+j*6,cream);
+    line(-2,29,2,29,ink);r(-2,25,4,1,'#ffffff77');
+    box(5,35,23,12,'#101524',speaking?gold:seam);
+    text(16,37,'ELDER',white);r(9,44,15,1,speaking?gold:'#9da5bd');
+
+    // Each smile stays in place between syllables.
+    const jaw=coast?[19,16,18,21][k]:k===1?20:18;
+    for(const x of [-17,17]){
+      e(x,3,4,5,dark);e(x,3,3,4,skin);e(x,4,1,2,clay);
+    }
+    f([[-18,-13],[18,-13],[17,8],[13,14],[6,jaw+1],[-6,jaw+1],[-13,14],[-17,8]],dark);
+    f([[-17,-12],[17,-12],[16,8],[12,13],[6,jaw],[-6,jaw],[-12,13],[-16,8]],clay);
+    f([[-16,-11],[15,-11],[14,8],[10,13],[5,jaw-2],[-6,jaw-2],[-14,10],[-16,5]],skin);
+    for(const s of [-1,1]){
+      const x=s*7,blink=(t+k*.63)%3.3>3.12;
+      e(s*11,5,3,1,'#f59573');
+      if(appearance.detail===1)for(const i of [0,1,2])r(s*(8+i*2),4+i%2,1,1,red);
+      if(blink||k===2&&!speaking){
+        line(x-3,1,x,-1,dark,2);line(x,-1,x+2,1,dark,2);
+      }else{
+        e(x,0,4,4,white);e(x,0,3,4,ink);
+        r(x-1,2,3,2,glass);r(x-1,-3,2,2,white);r(x+1,0,1,1,ice);
+        r(x-3,-4,6,1,dark);
+      }
+      const brow=k===1?-10:-7;
+      line(x-3,brow,x,brow-1,red,2);line(x,brow-1,x+3,brow,red,2);
+      if(appearance.glasses){
+        r(x-6,-6,13,2,ink);r(x-5,4,11,1,ink);
+        for(const j of [-6,5])r(x+j,-5,2,9,ink);
+        r(x+3,-3,2,1,white);r(x+2,-2,1,1,white);
+      }
+    }
+    if(appearance.glasses){r(-2,-2,5,1,ink);r(-17,-5,5,2,ink);r(13,-5,4,2,ink);}
+    r(-1,2,2,2,cream);r(-1,4,3,1,clay);
+    const open=speaking?[1,3,1,0,2,3,0,0][Math.floor(t*9)%8]:0;
+    f([[-10,6],[-4,7],[4,7],[10,6],[6,11+open],[3,13+open],[-3,13+open],[-6,11+open]],dark);
+    f([[-8,7],[-4,8],[4,8],[8,7],[5,10],[-5,10]],white);
+    r(-4,10,8,1,white);r(-3,11+open,6,1,'#ff7f80');
+
+    // A quiff, curls and a pair of mirror-image side parts.
+    d.save();
+    if(coast?k===0:k===3)d.scale(-1,1);
+    f([[-16,1],[-20,-11],[-16,-20],[-6,-23],[11,-22],[19,-15],[17,1],[13,-10],[2,-14],[-13,-11]],dark);
+    f([[-16,-1],[-19,-11],[-15,-19],[-6,-22],[10,-21],[18,-15],[16,-1],[13,-12],[2,-15],[-13,-12]],low);
+    if(k===1){
+      f([[-16,-14],[-20,-24],[-13,-22],[-13,-28],[-6,-24],[4,-29],[6,-25],[15,-26],[17,-15],[9,-12],[-9,-12]],dark);
+      f([[-15,-14],[-18,-22],[-10,-20],[-12,-26],[-6,-22],[3,-27],[5,-23],[14,-25],[16,-16],[8,-13],[-7,-13]],blond);
+      for(const x of [-12,-7,0,6])line(x,-17,x+3,-21,cream,2);
+    }else if(k===2){
+      for(const [x,y] of [[-11,-17],[-4,-21],[5,-20],[13,-16],[-2,-16],[-10,-14]])
+        e(x,y,7,6,dark);
+      for(const [x,y] of [[-11,-17],[-4,-21],[5,-20],[13,-16],[-2,-16],[-10,-14]]){
+        e(x,y,6,5,low);e(x,y-1,6,4,blond);
+      }
+      f([[-12,-20],[-5,-25],[5,-24],[11,-20],[4,-21],[-2,-19],[-1,-22]],gold);
+      r(-14,-17,4,1,cream);r(-11,-18,3,1,cream);r(3,-22,5,1,cream);
+    }else{
+      f([[-18,-16],[-11,-23],[1,-26],[9,-23],[13,-19],[5,-12],[-6,-9],[-4,-13],[-14,-9],[-20,-10]],dark);
+      f([[-17,-16],[-11,-22],[1,-25],[9,-22],[12,-19],[4,-13],[-4,-10],[-2,-15],[-14,-10],[-19,-11]],blond);
+      f([[-16,-15],[-7,-22],[3,-23],[7,-21],[-4,-20],[-10,-16]],cream);
+      f([[11,-19],[17,-15],[17,-9],[10,-16]],blond);
+      line(4,-18,-3,-15,low);line(-5,-17,-13,-13,low);
+    }
+    d.restore();
+  }
+  const views=new Map();
+  function missionaries(a,people,index,t,night,location='lajolla'){
+    const {d,r}=a;
+    const key=location+(night?'N':'D');
+    if(!views.has(key)){
+      const sheet=canvas(240,96),paint=location==='panera'?paneraView:location==='saltlake'?wasatchView:templeView;
+      paint(FarmPlacesArt.kit(sheet),night);
+      views.set(key,sheet);
+    }
+    d.drawImage(views.get(key),0,0);
+    if(still.matches)t=0;
+    const xs=people.length===2?[74,166]:people.length===3?[48,120,192]:[28,84,156,212];
+    people.forEach((person,i)=>{
+      const speaking=i===index,lift=speaking?3+Math.round(2*Math.sin(t*6)):0;
+      d.save();d.translate(xs[i],(i%2?47:36)-lift);
+      missionary(a,person,speaking,t);
+      if(speaking)for(const s of [-1,1]){
+        const y=-20+s*3,u=2+Math.round(Math.sin(t*8)*s);
+        r(s*22-u,y,2*u+1,1,gold);r(s*22,y-u,1,2*u+1,gold);r(s*22-1,y-1,3,3,white);
+        r(s*22,y,1,1,gold);
+      }
+      d.restore();
+    });
+  }
   function inspect(a,missing,marked){
     const {box,e,r,text}=a;
     box(0,0,180,66,deep,ink,aqua);
@@ -212586,7 +212767,165 @@ window.FarmLaJollaArt=(()=>{
       text(u,54,'ABC'[i],white);
     }
   }
-  return {temple,map,photograph,inspect};
+  return {temple,map,photograph,missionaries,inspect};
+})();
+
+;
+/* farm-missionaries.js */
+/* A companionship stays in its own town. Only the conversation travels. */
+'use strict';
+window.FarmMissionaries=(()=>{
+  const still=matchMedia('(prefers-reduced-motion: reduce)');
+  const rosters={
+    panera:[['Allen',0],['Craig',1]],
+    lajolla:[['Jensen',0],['Hale',1],['Whitaker',2],['Brooks',3]],
+    saltlake:[['Reed',3],['Kimball',2]]
+  };
+  // Match the walking figures to the close-up, right down to the tie.
+  const uniforms=[
+    [3,'#eaca73','#253454','#cc4051'],
+    [26,'#f1dd98','#363744','#4d9ed9'],
+    [5,'#dea554','#253447','#2cad8d'],
+    [1,'#f4d27b','#353046','#a772c3'],
+    [1,'#ffe18a','#353446','#267a85'],
+    [4,'#ddad5a','#22406c','#af386a'],
+    [5,'#efc86e','#29354c','#d34131'],
+    [3,'#e2ad5c','#263452','#3880cc']
+  ];
+  function locals(mission){
+    return rosters[mission].map(([surname,style],elder)=>{
+      const [hair,hairColor,shirtColor,tieColor]=uniforms[style+(mission==='lajolla'?4:0)];
+      const glasses=mission==='lajolla'?style===0||style===2:style===1;
+      const appearance={...AvatarMaker.preset(style,'Male'),visualAge:20,stature:elder%2?'short':'tall',
+        skin:['#f1be97','#f6ceae','#f1b887','#e8b491'][style],hair,hairColor,facial:0,hat:0,
+        eyeShape:9,eyes:style===2?'#53715c':'#49769b',expression:1,glasses:glasses?2:0,
+        detail:style===2?1:3,shirt:5,shirtColor,bandSuit:true,pants:6,pantsColor:shirtColor,
+        shoes:2,shoeColor:'#29222d'};
+      return {id:'past:elder-'+surname.toLowerCase(),name:'Elder '+surname,age:20,
+        sex:'Male',mission,elder,style,tieColor,appearance};
+    });
+  }
+
+  // One unsolicited hello per visit. Keep the path and the player's controls free.
+  const greeter=city=>city==='lajolla'?1:0;
+  function stepActor(actor,{player,clock,dist,note,animate}){
+    const p=actor.person;
+    if(!p.mission)return false;
+    if(!actor.greeted&&dist(actor,player)<32){
+      actor.greeted=true;actor.waveUntil=clock+1.8;
+      if(p.elder===greeter(p.mission))note(p.name+' · Hi! Do you have a minute for Joseph Smith?',4);
+    }
+    if(clock<actor.waveUntil){
+      actor.face='down';animate(actor,0);return true;
+    }
+    return false;
+  }
+  function accessories(d,a,clock){
+    const p=a.person;
+    if(!p.mission||a.face==='up')return;
+    const pose=a.walking?Math.floor(a.stride/2.5)%4:0;
+    const side=a.face==='left'?-1:a.face==='right'?1:0;
+    const x=Math.round(a.x),y=Math.round(a.y)-31+(p.elder%2?4:1)+13-(pose%2);
+    const r=(u,v,w,h,c)=>{d.fillStyle=c;d.fillRect(x+u,y+v,w,h);};
+    if(!side){
+      r(-3,0,6,2,'#f9f6ee');r(-2,2,4,2,'#cfdbed');
+      r(-1,0,2,5,p.tieColor);r(-1,1,2,1,'#432344');
+    }else r(side===1?3:-4,1,1,4,p.tieColor);
+    if(side!==1){
+      const pin=side?-2:2;
+      r(pin,2,4,3,'#0e1123');r(pin+1,3,2,1,'#fff6e3');
+    }
+    if(!side&&!still.matches&&clock<a.waveUntil){
+      const dx=Math.round(Math.sin(clock*15));
+      r(-9,0,3,7,'#171729');r(-8,0,2,5,p.appearance.shirtColor);
+      r(-9,-1,3,2,'#fff6ec');r(-10+dx,-5,5,5,'#42263b');
+      r(-9+dx,-4,3,4,p.appearance.skin);r(-6+dx,-3,1,2,p.appearance.skin);
+    }
+  }
+
+  const hello={
+    panera:[
+      'Hi! Absolutely you can have that chair! Oh, you’re sitting WITH us? This is the best thing that’s happened to us all week! Do you have a minute for Joseph Smith?',
+      'He’s been saving that chair since we got here. I had my backpack on it for a second and he made me apologize to the chair.'
+    ],
+    lajolla:[
+      'Hi! Want me to take a picture of you with both spires? I know exactly where to stand! Hey, while I’ve got you, do you have a minute for Joseph Smith?',
+      'Perfect! One, two, three! Oh, I got you smiling! Let’s do one more. This time, on three, say “Restoration of the gospel of Jesus Christ!”'
+    ],
+    saltlake:[
+      'Hi! Are you looking for the mountains? Oh, good, you found them! Do you happen to have a minute for Joseph Smith?',
+      'We just had a man ask us where he could find a Mormon. Right here in Salt Lake City! I wish you could’ve seen our faces.'
+    ]
+  };
+  const endings={
+    panera:'Oh, hey! Your soup! I’m so sorry. I’ll go ask them to warm it up. While I’m gone, my companion can get you started on the Doctrine and Covenants!',
+    lajolla:'Oh, I still have your phone! Here. I took a landscape one, too. If you zoom in on the steps, you can actually see the other two elders coming to talk to you.',
+    saltlake:'You’ve got a little cocoa on your sleeve. Here, take my handkerchief. Keep it! My mom embroidered the Articles of Faith on the back!'
+  };
+
+  // Each reply leads into the next speaker. Side questions return to the same
+  // thread, and the player can go straight to the Pearl on a later visit.
+  function talk(p,t){
+    const city=p.mission,people=locals(city);
+    const companion=p.elder^1; // The two adjacent elders make a pair.
+    const intro=hello[city];
+    const lines=[
+      [intro[0],'I’ve got exactly one minute.'],
+      [intro[1],'So who was Joseph Smith?'],
+      ['Picture upstate New York. It’s 1820. Joseph is fourteen. His mom and three of his siblings are Presbyterians. He likes the Methodists. Everybody’s telling him to read the Bible.','Did he?'],
+      ['He did! The trouble was, the people disagreeing with each other had ALSO read the Bible.','I think I see his problem.'],
+      ['Then he gets to James. Chapter one, verse five. If you need wisdom, ask God. So one morning he goes out into the woods to ask which church to join.','What did God say?'],
+      ['Joseph said he saw Heavenly Father and Jesus Christ. And the answer was, don’t join any of them. We call that the First Vision.','So he went home?'],
+      ['Yes! His mother asked him what was wrong. Imagine being fourteen, having just seen God, and trying to explain to your mom that you’re fine.','What happened next?'],
+      ['Three years later an angel named Moroni visits him in his room. He tells him about a record engraved on gold plates, buried in a hill.','Did he go get them?'],
+      ['He went to the hill the next day! He had to come back every September for four years before he could take the plates home.','Is that the Book of Mormon?'],
+      ['That’s the record we believe Joseph translated. You could buy a copy in Palmyra in 1830. They printed five thousand of them!','Is that where I read about the woods?'],
+      ['Oh, I LOVE this question! The story about how we got the Book of Mormon is in a different book.','You have another book?'],
+      ['The Pearl of Great Price! Hold on. I brought one.','You both reached into your jackets.'],
+      ['We both brought one! Here, I’ll hold mine open to Joseph Smith—History. You can use his for the other parts.','What else is in there?'],
+      ['Moses, Abraham, Joseph Smith’s work on Matthew, his own history, and the Articles of Faith. All five fit in one pocket.','Where would you start?'],
+      ['Moses. God shows him the earth and everybody on it. Then Moses is left alone, flat on the ground, and it takes him hours to get his strength back.','That’s a lot to see at once.'],
+      ['Right? And when he gets up, he wants to know why God made it all. I love that he gets to ask a follow-up question.','What’s your favorite part?'],
+      ['Abraham! Chapter three. We get to draw a solar system. Does anybody have a pen?','You’ve already got one out.'],
+      ['I was really hoping you’d ask! See this big circle here? That’s Kolob. In Abraham’s account it’s near the throne of God.','What’s the little circle?'],
+      ['That’s us! One day by the reckoning of Kolob is a thousand of our years.','Hang on. Whose minute did I agree to?'],
+      ['Oh! Let’s work it out! A thousand years divided by twenty-four, divided by sixty…','That’s about 254 days.'],
+      ['You did that in your head! Have you ever thought about coming out with us?','I think my minute’s up.'],
+      [endings[city]]
+    ];
+    const detours={
+      1:['How are you an elder at twenty?',
+        'It’s a title! When I called home, my little sister answered, “Hello, Elder Brother.” She’s been waiting her entire life to use that one.'],
+      5:['What happens in a temple?',
+        'Well, my parents were sealed in one. We believe families can stay together after death. My little sister made me promise I’d still live close enough to pick her up.'],
+      7:['How many times that night?',
+        'Three! Moroni came back twice before morning. Joseph said the rooster crowed just after the third visit. I set three alarms and still sleep through all of them.'],
+      9:['Who paid for five thousand copies?',
+        'Martin Harris mortgaged part of his farm. He’s also the man Joseph lent 116 handwritten pages to. Before you ask, the pages went missing.'],
+      13:['What are the Articles of Faith?',
+        'Thirteen short statements of what we believe. My little brother could recite all thirteen before he could tie his shoes. I know because I was tying them.'],
+      17:['Is there a song about Kolob?',
+        'Yes! “If You Could Hie to Kolob.” I can sing the tenor part. My companion sings all the other parts at the same time.']
+    };
+    function page(i,aside=false){
+      const who=(i+(aside?1:0))%2?companion:p.elder;
+      const [line,reply]=lines[i],extra=detours[i];
+      const go=(n,branch=false)=>()=>{FarmNavigation.push();page(n,branch);};
+      const {show,text,canvas,animate}=FarmPage;
+      const root=show(people[who].name,canvas(240,96,people.map(v=>v.name).join(', '))+
+        text('“'+(aside?extra[1]:line)+'”'),[
+          reply&&[reply,go(i+1),'next'],
+          !i&&['Can I see the Pearl of Great Price?',go(11),'pearl'],
+          !aside&&extra&&[extra[0],go(i,true),'ask'],
+          ['Step away',closeModal,'leave']
+        ],'elders');
+      const a=FarmPlacesArt.kit(root.querySelector('canvas'));
+      animate(root,(_,frame)=>FarmLaJollaArt.missionaries(a,people,who,frame/10,t.night,city),still.matches?0:100);
+    }
+    page(0);
+  }
+  const invite=(city,t)=>talk(locals(city)[greeter(city)],t);
+  return {locals,talk,invite,street:{stepActor,accessories}};
 })();
 
 ;
@@ -212621,8 +212960,14 @@ window.FarmLaJolla=(()=>{
         portal(market,names[market],62,153,'up',5,65,114,85);
         portal(aventine,'Aicadium · WeWork, 4th floor',324,153,'up',285,17,125,132);
         look('temple','San Diego California Temple',208,153,136,9,144,141);
+        // Two companionships on either side of the steps. Leave the middle
+        // clear for visitors taking the photograph.
+        if(!t.night)for(const x of [145,180,231,266]){
+          seats.push({x,y:157,path:[{x,y:157},{x:x+6,y:161},{x:x-3,y:160}]});
+        }
+        seats.push({x:320,y:174,path:[{x:320,y:174},{x:374,y:169}]});
       }
-      seats.push({x:m+63,y:167,path:[{x:m+63,y:167},{x:m-34,y:167}]});
+      if(up)seats.push({x:m+63,y:167,path:[{x:m+63,y:167},{x:m-34,y:167}]});
     }else{
       const back=id===suite?bluff:nobel;
       portal(back,names[back],144,211,'down',106,202,76,24);
@@ -212645,6 +212990,7 @@ window.FarmLaJolla=(()=>{
       }
     }
     return {w,h,name:names[id],targets,seats,spots,blocks,viewWidth:street?324:244,
+      ...(id===nobel?FarmMissionaries.street:{}),
       bounds:street?rect(8,148,w-16,89):rect(12,66,264,151),
       spawn:{x:m,y:street?188:176},paint:FarmLaJollaArt.map(id,w,h,t.night)};
   }
@@ -212655,18 +213001,22 @@ window.FarmLaJolla=(()=>{
       ['Jules',24,'Male',4,'#187059','The bread’s still hot. If I put it in a bag right now the crust will go soft.']:
       id===bluff?['Sam',36,'Female',5,'#39818a','Suite 140, through the glass doors. Try the inspection demo. I missed the first one.']:
       ['Tess',31,'Female',8,'#c85949','You should see those two spires from the freeway at night. They look like a hologram.'];
-    return [{...local(id+'-neighbor',name,age,sex,n,{shirtColor:color,hat:0}),laJolla:id,line}];
+    const elders=id===nobel?FarmMissionaries.locals('lajolla').map(p=>({...p,laJolla:id})):[];
+    return [...elders,{...local(id+'-neighbor',name,age,sex,n,{shirtColor:color,hat:0}),laJolla:id,line}];
   }
   const leave=['Step away',()=>closeModal(),'leave'];
-  function meet(p){
+  function meet(p,t){
+    if(p.mission)return FarmMissionaries.talk(p,t);
     if(p.cardKey==='robert-young')return FarmRobert.talk(p.laJolla);
     FarmPage.scene(p.name,p.line,[leave]);
   }
-  function photograph(night){
+  function photograph(t,night=t.night){
     const {show,canvas,text}=FarmPage;
     const root=show('San Diego California Temple',canvas(200,160,'Twin white spires above the palms')+
       text(night?'From the road, the whole building seems to hang in the air.':'On top of the eastern spire, a little gold trumpet catches the sun.'),[
-        [night?'See it in daylight':'See it after dark',()=>photograph(!night),'light'],leave]);
+        !t.night&&['“Hi! Do you have a minute for Joseph Smith?”',
+          ()=>FarmMissionaries.invite('lajolla',t),'elders'],
+        [night?'See it in daylight':'See it after dark',()=>photograph(t,!night),'light'],leave]);
     FarmLaJollaArt.photograph(FarmPlacesArt.kit(root.querySelector('canvas')),night);
   }
   // One quick quality-control challenge on the office monitor.
@@ -212679,7 +213029,7 @@ window.FarmLaJolla=(()=>{
     FarmLaJollaArt.inspect(FarmPlacesArt.kit(root.querySelector('canvas')),missing,correct);
   }
   function use(o,t){
-    if(o.id==='temple')return photograph(t.night);
+    if(o.id==='temple')return photograph(t);
     if(o.id==='demo')return demo();
     const office=o.laJolla!==market,old=o.laJolla===aventine;
     const line={
