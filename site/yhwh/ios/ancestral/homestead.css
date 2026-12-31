@@ -2236,6 +2236,12 @@ body.farm-active #modal[data-kind=life-faces] .faces-app h4{font-size:22px}
   background-size:400% auto;background-position:7% 8%;box-shadow:0 0 0 4px #fff,0 0 0 5px #bcd5e7;
 }
 
+/* Align the expanded entries at their row boundaries, without the device bars. */
+#modal .faces-intro details>div{overflow:hidden}
+#modal .faces-intro .faces-source-experience img{margin:-24% 0 -30%}
+#modal .faces-intro .faces-source-labs img{margin:-23% 0 -54%}
+#modal .faces-intro .faces-source-education img{margin:-22% 0 -12%}
+
 /* farm-mixed-font.css */
 /* Ancestral Mixed is a subset of Noto Sans CJK TC, © 2014–2021 Adobe.
    SIL Open Font License 1.1. See fonts/OFL-Ancestral-Scripts.txt. */

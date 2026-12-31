@@ -129,7 +129,7 @@ window.FarmPeople=(()=>{
   // access/identity tables. The Faces directory does not grant player seats.
   const album={
     'robert-young':{
-      first:'Robert',family:'Young',aliases:['Bobby'],pronouns:'He/Him',
+      first:'Robert',family:'Young',pronouns:'He/Him',
       home:{city:'carlsbad',place:'Carlsbad, California, United States'},
       portraitSex:'Male',portraitLook:{skin:'#8e5036',hair:0,hairColor:'#271c1c',facial:3,expression:2,
         faceShape:2,brows:6,eyeShape:2,noseShape:3,eyes:'#38231d',hat:0,glasses:0,visualAge:45,
@@ -19971,6 +19971,16 @@ window.FarmNavigation=(()=>{
   function pop(){
     return active()&&!!stack.length&&restore(stack.pop());
   }
+  // End a completed transaction at its own live parent, even if a picker,
+  // editor and confirmation were opened along the way.
+  function returnTo(root){
+    if(!active())return false;
+    const form=root.closest('#editor');
+    for(let i=stack.length-1;i>=0;i--){
+      if(stack[i].page.form===form)return restore(stack.splice(i)[0]);
+    }
+    return false;
+  }
   function suspend(){
     if(!active())return null;
     const frame=capture(),parents=stack;
@@ -19984,7 +19994,7 @@ window.FarmNavigation=(()=>{
     if(active()){current.launcher=icon;current.phoneRoute=route;}
   }
   const phoneRoute=()=>active()&&stack.find(frame=>frame.page.phoneRoute)?.page.phoneRoute;
-  return {phoneRoute,begin,mount,reset,back,pop,onBack,trail,suspend,launch,push:()=>next(true),replace:()=>next(false)};
+  return {phoneRoute,begin,mount,reset,back,pop,returnTo,onBack,trail,suspend,launch,push:()=>next(true),replace:()=>next(false)};
 })();
 
 ;
@@ -20320,12 +20330,16 @@ window.FarmPage=(()=>{
   function canvas(w,h,label){return '<canvas class="life-pixel" width="'+w+'" height="'+h+'" aria-label="'+escAttr(label)+'"></canvas>';}
   function animate(root,draw,rate=100){
     const el=root.querySelector('.life-pixel'),d=el.getContext('2d'),brush=FarmArt.brush(d);
-    let frame=0;
+    let frame=0,timer;
     function render(){
+      timer=null;
       if(!el.isConnected||!modal.open)return;
       draw(brush,frame++,d);
-      if(rate)setTimeout(render,rate);
+      if(rate)timer=setTimeout(render,rate);
     }
+    // A child menu can outlive the last scheduled frame. Resume the drawing
+    // only, without replaying the action that opened the parent.
+    if(rate)root.closest('form')?.addEventListener('farm-resume',()=>{if(timer==null)render();});
     render();return el;
   }
   return {get,set,open,event,today,text,fine,jump,button,group,arrange,actions,show,scene,portrait,say,turn,canvas,animate};
@@ -172720,7 +172734,15 @@ window.FarmDirectory=(()=>{
       });
       tab=next;query=term;render();
     }
-    root.closest('form').addEventListener('farm-resume',()=>{active={root,update:sync};sync();});
+    function finishEdit(){
+      if(!FarmNavigation.returnTo(root))FarmCards.savedContacts();
+    }
+    root.closest('form').addEventListener('farm-resume',()=>{
+      active={root,update:sync};
+      const top=root.querySelector('.directory-list').scrollTop;
+      sync(saved);
+      root.querySelector('.directory-list').scrollTop=top;
+    });
     root.classList.toggle('directory-contacts',contacts);
     function button(parent,label,action,choice){
       const b=document.createElement('button');
@@ -172811,7 +172833,7 @@ window.FarmDirectory=(()=>{
         search.oninput=()=>{query=search.value;arrange();};
       }
       if(contacts&&!gameOnly){
-        if(saved)button(search.parentNode,'+ Add',()=>FarmContactImport.open(FarmCards.savedContacts),'import');
+        if(saved)button(search.parentNode,'+ Add',()=>FarmContactImport.open(finishEdit),'import');
         batch=document.createElement('div');
         batch.className='directory-batch';
         const notice=document.createElement('small');
@@ -172891,7 +172913,7 @@ window.FarmDirectory=(()=>{
             }
           }
           if(row.contact.id.startsWith('import:')){
-            const edit=button(li,'Edit',()=>FarmContactImport.edit(row.contact,FarmCards.savedContacts),'edit-'+row.key);
+            const edit=button(li,'Edit',()=>FarmContactImport.edit(row.contact,finishEdit),'edit-'+row.key);
             edit.className='directory-view';
             edit.setAttribute('aria-label','Edit '+row.name);
           }else if(row.action){
@@ -189309,17 +189331,17 @@ window.FarmOverworld=(()=>{
       make('greenville-street','Town Common','city','Greenville · Town Common'),
       make('greenville-campus','East Carolina University','library','Greenville · East Carolina University')]);
     area('roads','carlsbad','Carlsbad','palm','Carlsbad · California','coast',[
-      make('carlsbad-street','Young house','house','Carlsbad · Outside the Young house','Robert Bobby Young neighborhood'),
-      make('carlsbad-home','Living room','cottage','Carlsbad · Young family home','Bobby Robert Young'),
+      make('carlsbad-street','Young house','house','Carlsbad · Outside the Young house','Robert Young neighborhood'),
+      make('carlsbad-home','Living room','cottage','Carlsbad · Young family home','Robert Young'),
       make('carlsbad-patio','Backyard','cup','Carlsbad · Patio grill','barbecue chicken wings BBQ'),
       make('carlsbad-trails','Sage Loop','path','Carlsbad · Sage Loop','California hills hiking trails')
     ],'North County San Diego CA'),
     area('roads','lajolla','La Jolla','palm','La Jolla · San Diego','coast',[
       make('la-jolla-nobel','Nobel Drive','dome','La Jolla · Nobel Drive','San Diego California Temple Mormon LDS'),
       make('la-jolla-market','Whole Foods','cup','La Jolla · Whole Foods Market','groceries'),
-      make('la-jolla-aventine','Aventine','tower','La Jolla · Aicadium at WeWork Aventine','Robert Young Bobby University Center Lane'),
+      make('la-jolla-aventine','Aventine','tower','La Jolla · Aicadium at WeWork Aventine','Robert Young University Center Lane'),
       make('la-jolla-bluff','High Bluff','city','Carmel Valley · High Bluff Drive','Del Mar Heights California'),
-      make('la-jolla-aicadium','Suite 140','tower','Aicadium · 12544 High Bluff Drive','Robert Young Bobby Carmel Valley San Diego Suite 140')
+      make('la-jolla-aicadium','Suite 140','tower','Aicadium · 12544 High Bluff Drive','Robert Young Carmel Valley San Diego Suite 140')
     ],'California San Diego CA'),
     area('roads','sandiego','San Diego','palm','San Diego · California','coast',[
       make('san-diego-city','Waterfront','boat','San Diego · Waterfront','bay harbor SAN California'),
@@ -189588,7 +189610,7 @@ window.FarmOverworld=(()=>{
           }
         };
         if(person.cardKey==='robert-young'){
-          if(FarmSixChurch.form()!==person.cardKey)add(person.name,p,label,visit,'Bobby Aicadium',0,'bobby');
+          if(FarmSixChurch.form()!==person.cardKey)add(person.name,p,label,visit,'Aicadium',0,'robert');
           continue;
         }
         add(person.name,p,label,visit,person.id==='past:jing'?'quiet forest 林静 Jing Lin':person.counterName||'',person.historyId?0:p.district.sheet==='town'?1:2);
@@ -204811,10 +204833,12 @@ window.FarmCards=(()=>{
   }
   function savedContacts(){
     if(FarmLife.visiting)return;
-    const contacts=FarmContactImport.list();
-    const rows=contacts.map(c=>({name:c.name,key:c.id,contact:c,choice:'potential-'+c.id,
-      detail:c.phone||c.email||'',action:c.id.startsWith('card:')?()=>card({key:c.id.slice(5),name:c.name}):null}));
-    FarmDirectory.open('saved',()=>({potential:rows,game:[],portraits:()=>portraits(FarmContactImport.list())}),[
+    function directory(){
+      const rows=FarmContactImport.list().map(c=>({name:c.name,key:c.id,contact:c,choice:'potential-'+c.id,
+        detail:c.phone||c.email||'',action:c.id.startsWith('card:')?()=>card({key:c.id.slice(5),name:c.name}):null}));
+      return {potential:rows,game:[],portraits:()=>portraits(FarmContactImport.list())};
+    }
+    FarmDirectory.open('saved',directory,[
       ['Back',()=>FarmNavigation.pop()||settings(),'saved-back'],['Phone','phone','phone']
     ],[],[],'potential');
   }
@@ -204835,6 +204859,12 @@ window.FarmCards=(()=>{
     link(request.c,c);return true;
   }
   function link(c,entry=details(c)){
+    function saved(){
+      // Finish the editor and redraw the same card with its updated actions.
+      // Back from there goes to the results, never the completed transaction.
+      if(FarmNavigation.pop())FarmNavigation.replace();
+      card(c);
+    }
     const root=show(c.name+' · Real number','<div class="calling">'+(allowedPhoto(entry.photo)?face(c,entry):'')+
       fine('Only this device keeps the number. Open Invite to add a sign-in. Game calls and messages stay in the game.')+'</div>'+
       '<div class="number-fields"><label class="field">Name<input maxlength="90" name="fullname" autocomplete="off"></label>'+
@@ -204845,10 +204875,10 @@ window.FarmCards=(()=>{
         const photo=await miniature(entry.photo).catch(()=>'');
         if(!root.isConnected||!modal.open)return;
         const d=links();d.set(c.key,{name,phone,photo,pages:d.get(c.key)?.pages});
-        if(write(d)){card(c);toast('Saved on this device.');}
+        if(write(d)){saved();toast('Saved on this device.');}
       },'keep'],
       (native?.platform!=='web'||navigator.contacts?.select)&&native?.pickContact&&['Choose from phone contacts',()=>{waiting={root,c};native.pickContact();},'pick'],
-      links().has(c.key)&&['Remove number',()=>{const d=links();d.delete(c.key);if(write(d))card(c);},'unlink'],
+      links().has(c.key)&&['Remove number',()=>{const d=links();d.delete(c.key);if(write(d))saved();},'unlink'],
       ['Back',()=>FarmNavigation.pop()||card(c),'back']
     ],'cards');
     root.querySelector('[name=fullname]').value=entry.later&&FarmDay.time().year>=entry.after?entry.later:entry.name||c.name;
@@ -204862,22 +204892,14 @@ window.FarmCards=(()=>{
     const pages=links().get(id)?.pages;
     return validPages(pages)?pages:[];
   }
-  function importCard(id){
-    if(FarmLife.visiting||!modal.open||modal.dataset.kind!=='life-faces'||
-      modal.querySelector('[data-profile]')?.dataset.profile!==id)return;
-    if(native?.importBackup)native.importBackup();
-    else $('#backup-file').click();
-  }
   function receive(doc){
-    const target=modal.dataset.kind==='life-faces'&&modal.querySelector('[data-import-card]')?.dataset.importCard;
-    if(FarmLife.visiting||!modal.open||!target&&modal.dataset.kind!=='life-cards')return toast('Open Contacts → Saved numbers first.');
+    if(FarmLife.visiting||!modal.open||modal.dataset.kind!=='life-cards')return toast('Open Contacts → Saved numbers first.');
     const owner=privateKey();
     const items=doc?.cards;
     if(doc?.ancestralContacts!==1||!Array.isArray(items)||!items.length||items.length>500||
       items.some(c=>!c||typeof c.key!=='string'||!/^[a-z][a-z0-9-]{0,55}$/.test(c.key)||typeof c.name!=='string'||c.name.length>90||
         (c.photo&&!allowedPhoto(c.photo))||(c.pages&&!validPages(c.pages))||(c.phone&&(typeof c.phone!=='string'||c.phone.length>60))||
         (c.later&&(typeof c.later!=='string'||!Number.isInteger(c.after)))))return toast('Choose an Ancestral contact file.');
-    if(target&&(items.length!==1||items[0].key!==target))return toast('Choose the contact card for this profile.');
     const root=show('Import contacts?',text(items.some(c=>c.pages)?
       'Add private profile pictures and contact details on this device. Existing numbers stay the same.':
       'Only new names and numbers will be added to this device.'),[
@@ -204891,10 +204913,10 @@ window.FarmCards=(()=>{
             else if(c.pages)d.set(c.key,{...old,phone:old.phone||FarmPhoneNumbers.normalize(c.phone),pages:old.pages||c.pages});
           }
           if(root.isConnected&&modal.open&&!FarmLife.visiting&&owner===privateKey()&&write(d)){
-            if(target)FarmFaces.open(target);else book('potential');
+            FarmNavigation.replace();book('potential');
           }
         }catch{toast('Couldn’t read a portrait. No links changed.');}
-      },'accept'],['Cancel',target?()=>FarmFaces.open(target):book,'back']
+      },'accept'],['Cancel',()=>FarmNavigation.pop()||book(),'back']
     ],'cards');
   }
   const messages=[
@@ -204921,7 +204943,7 @@ window.FarmCards=(()=>{
   FarmLife.register({contacts:book,voicemail});
   return {clubNumber:()=>links().get('sip-club')?.phone||'',
     people:(known=false)=>list(known).filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>({key:c.key,name:c.name,year:c.year,date:c.date,place:c.place,face:c.face?face(c):''})),
-    characterKey:p=>character(keyOf(p)),book,savedContacts,privateContacts,privatePages,importCard,exchange,kite,receive,receiveContact,check,voicemail,identities,allowedPhoto};
+    characterKey:p=>character(keyOf(p)),book,savedContacts,privateContacts,privatePages,exchange,kite,receive,receiveContact,check,voicemail,identities,allowedPhoto};
 })();
 
 ;
@@ -205109,7 +205131,7 @@ window.FarmContactImport=(()=>{
       ['Cancel',back,'contact-cancel'],
       old&&['Remove from Contacts',()=>show('Remove '+old.name+'?',fine('This only removes the copy in Ancestral.'),[
         ['Remove',()=>{if(key()===owner&&store(imported().filter(c=>c.id!==old.id)))back();},'contact-delete'],
-        ['Keep',()=>edit(old,back),'contact-keep']],'contact-add'),'contact-remove']
+        ['Keep',()=>FarmNavigation.pop()||edit(old,back),'contact-keep']],'contact-add'),'contact-remove']
     ],'contact-add');
     function saveEntry(){
       if(!root.isConnected||!here()||owner!==key())return;
@@ -211119,7 +211141,26 @@ window.FarmRobert=(()=>{
     };
     panel.append(go);
   }
-  return {locals,talk,visit,location,actor};
+  // The professional pages are bundled offline. Skip the duplicate compact
+  // work history, the connection list and the personal phone screenshot.
+  function album(intro,pages){
+    const gallery=document.createElement('details');
+    const heading=document.createElement('summary');
+    heading.textContent='LinkedIn profile';
+    gallery.append(heading);
+    const files=['about','experience','labs','education','volunteering'];
+    const titles=['About and services','Aicadium and Lab Insights','SimpleLims and LabAnswer',
+      'VantagePoint and education','Volunteering'];
+    for(const [i,src] of (pages.length?pages:files.map(f=>'art/young-'+f+'.webp')).entries()){
+      const image=new Image(),frame=document.createElement('div');
+      image.alt=pages.length?'LinkedIn profile · page '+(i+1):titles[i];
+      image.loading='lazy';image.src=src;
+      if(!pages.length)frame.className='faces-source-'+files[i];
+      frame.append(image);gallery.append(frame);
+    }
+    intro.append(gallery);
+  }
+  return {locals,talk,visit,location,actor,album};
 })();
 
 ;
@@ -224432,6 +224473,29 @@ window.FarmInvites=(()=>{
     lookup=null;
     if(root.isConnected&&modal.open&&!FarmLife.visiting&&owner===mapKey())show(Array.isArray(rows)?rows:[],status);
   }
+  // Read one matching suggestion without asking for access or changing a
+  // saved link. Namesakes, truncated results and stale responses stay out.
+  function localPhone(root,name,display){
+    if(!root.isConnected||FarmLife.visiting||!localBook())return;
+    const person=matchName(name),numbers=new Set();
+    const collect=(n,phone)=>{
+      if(matchName(n)!==person)return;
+      const canonical=FarmPhoneNumbers.canonical(phone);
+      if(canonical)numbers.add(canonical);
+    };
+    for(const c of FarmContactImport.list())if(!c.character)collect(c.name,c.phone);
+    const show=(rows,status)=>{
+      if(!localBook()||rows.length>=8)return;
+      if(status==='ok'||status==='limited')for(const row of rows)collect(row?.name,row?.value);
+      if(numbers.size===1)display([...numbers][0]);
+    };
+    const native=window.AncestralNative;
+    if(!native?.inviteContacts)return show([],'unavailable');
+    const token=uid();
+    lookup={token,root,owner:mapKey(),show};
+    try{native.inviteContacts(token,'phone',name,'search');}
+    catch{contactResults(token,[],'error');}
+  }
   function suggestions(root,name,field,changed){
     const kind=field.name,panel=root.querySelector('#invite-'+kind+'-results');
     const pick=root.querySelector('[data-pick="'+kind+'"]');
@@ -224870,7 +224934,7 @@ window.FarmInvites=(()=>{
     actions([failed.length&&['Retry failed invites',()=>contacts(failed.map(r=>r.contact),back),'contact-retry'],
       ['Sign-in requests',()=>requests(back),'invite-requests']],box);
   }
-  return {picker,contact,select,contacts,joined,joinedLookup,requests,devices,back,track,contactResults,roster,directoryRoster,matchName,knownPerson};
+  return {picker,contact,select,contacts,joined,joinedLookup,requests,devices,back,track,contactResults,localPhone,roster,directoryRoster,matchName,knownPerson};
 })();
 
 ;
@@ -233476,8 +233540,8 @@ window.FarmFaces=(()=>{
       education:j.education,study:j.study,interests:j.interests}:profile(id);
   }
   const label=id=>valid(id)?(id==='brian'?entry(id).full:id==='cynthia-clegg'?name(entry(id)):short(entry(id))):id;
-  const featured=Object.freeze(['jason',archive,'ramya','mei','luna','susie','mark','scott','sheila','helen',
-    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod','robert-young','gpt','yhwh']);
+  const featured=Object.freeze(['jason',archive,'ramya','mei','luna','robert-young','susie','mark','scott','sheila','helen',
+    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod','gpt','yhwh']);
   // Only confirmed family links. Never group people by a matching surname.
   function pages(){
     const first=featured.filter(valid);
@@ -233637,7 +233701,7 @@ window.FarmFaces=(()=>{
         (description?'<p>'+esc(description)+'</p>':'')+(skill?'<small>'+esc(skill)+'</small>':'')+'</div>';
       const summary='<div class="faces-intro">'+esc(p.headline)+'<small>'+esc(p.affiliation.join(' · '))+
         '</small><small>'+esc(p.home.place)+'</small></div>';
-      group('About',[line('Goes by',p.aliases.join(', ')),line('Pronouns',p.pronouns),line('Mobile',knownNumber(id)),
+      group('About',[line('Pronouns',p.pronouns),line('Mobile',knownNumber(id)),
         '<div>'+esc(p.about)+'</div>']);
       group('Services',['<div class="faces-services">'+p.services.map(s=>'<span>'+esc(s)+'</span>').join('')+'</div>']);
       group('Experience',p.jobs.map(item));
@@ -233783,32 +233847,26 @@ window.FarmFaces=(()=>{
         const switchTo=profilePage.querySelector('[data-switch-to]');
         if(switchTo)intro.append(switchTo);
         FarmRobert.visit(intro);
-        if(privateView()){
-          const pages=FarmCards.privatePages(id);
-          if(pages.length){
-            // The unmodified source card stays in the private gallery. The
-            // banner frames the original headshot from its first page.
-            const picture=profilePage.querySelector('.faces-banner img');
-            const source=document.createElement('span');
-            source.className='faces-source-portrait';
-            source.style.backgroundImage='url("'+pages[0]+'")';
-            picture.replaceWith(source);
-            const gallery=document.createElement('details');
-            const heading=document.createElement('summary');
-            heading.textContent='LinkedIn screenshots · '+pages.length;
-            gallery.append(heading);
-            for(const [i,src] of pages.entries()){
-              const img=new Image();
-              img.alt='LinkedIn profile · page '+(i+1);img.loading='lazy';img.src=src;
-              gallery.append(img);
-            }
-            intro.append(gallery);
-          }else{
-            const add=document.createElement('button');
-            add.type='button';add.dataset.importCard=id;add.textContent='Import private contact card';
-            add.onclick=()=>FarmCards.importCard(id);
-            intro.append(add);
-          }
+        // Anyone can read the professional profile. A previous local card
+        // can still provide the owner's personal copy of the portrait.
+        const pages=privateView()?FarmCards.privatePages(id):[];
+        if(pages.length){
+          const source=document.createElement('span');
+          source.className='faces-source-portrait';
+          source.style.backgroundImage='url("'+pages[0]+'")';
+          profilePage.querySelector('.faces-banner img').replaceWith(source);
+        }
+        FarmRobert.album(intro,pages);
+        if(privateView()&&FarmSixChurch.admin()&&!knownNumber(id)){
+          FarmInvites.localPhone(profilePage,label(id),number=>{
+            if(!privateView()||!FarmSixChurch.admin()||knownNumber(id))return;
+            const row=document.createElement('div');
+            row.className='faces-fact';
+            const caption=document.createElement('b'),value=document.createElement('span');
+            caption.textContent='In your contacts';value.textContent=number;
+            row.append(caption,value);
+            profilePage.querySelector('.faces-fact').after(row);
+          });
         }
       }
       const ink=shell.querySelector('[data-marital]');
@@ -233827,7 +233885,9 @@ window.FarmFaces=(()=>{
         go.textContent='Visit campus';go.type='button';go.onclick=campus;
         shell.querySelector('article').append(go);
       }
-      shell.querySelector('[data-faces-back]').onclick=previous;
+      shell.querySelector('[data-faces-back]').onclick=()=>{
+        if(!previous()&&!FarmNavigation.pop())closeModal();
+      };
       shell.querySelector('[data-faces-all]').onclick=()=>{remember();query='';page=0;grid();shell.scrollTop=0;};
     }
     shell.onclick=e=>{
@@ -233838,8 +233898,9 @@ window.FarmFaces=(()=>{
       detail(id);shell.scrollTop=0;
       shell.querySelector('[data-faces-back]').focus({preventScroll:true});
     };
-    grid();
-    if(valid(first)){remember();detail(first);}
+    // Only record the grid if the player actually saw it. A profile linked
+    // from Space Time or a conversation goes straight back to that source.
+    if(valid(first))detail(first);else grid();
   }
   function back(){
     const b=modal.open&&modal.querySelector('[data-faces-back]');
