@@ -29,6 +29,10 @@ def check(name, ns, publish):
     print(info, flush=True)
     with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
         print('- ' + info, file=summary)
+    if live and old_package != package:
+        print(f'::warning::{filename} contains {old_package}, expected {package}. Leaving the download untouched.')
+    if not available:
+        print(f'::warning::{name} needs the original signing record before in-place updates can resume.')
     if not publish:
         return
     if not live or not available or old_package != package:
