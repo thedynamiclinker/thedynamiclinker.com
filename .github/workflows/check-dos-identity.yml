@@ -1,0 +1,43 @@
+name: Check existing DOS release identity
+on:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/check-dos-identity.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/scripts/android-previews.py
+      - name: Check DOS publisher registration against the installed certificate
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          echo 'd34c675d7b706e9572e668090f110f4e48450a4354c60abde42a7205a904520e  .github/scripts/android-previews.py' | sha256sum -c -
+          python3 -I - <<'PY'
+          import runpy
+          api=runpy.run_path('.github/scripts/android-previews.py')
+          ns=api['storage']()
+          signer='37bc6e9ae78c2d3555eacd352b3adde9822fbb865df52631e07551790a23864e'
+          candidates=[]
+          for prefix in ('dos','loom','org.ld0.dos','yhwh-dos','yhwh-loom'):
+              listing=api['cf'](f'/{ns}/keys?prefix={prefix}')
+              if not listing['success']: raise ValueError('Could not check DOS registration')
+              candidates.extend(e['name'] for e in listing['result'] if e['name'].endswith('-signing'))
+          for key in candidates:
+              record=api['get'](ns,key)
+              if record and record.get('signer')==signer and record.get('package','org.ld0.dos')=='org.ld0.dos':
+                  print('Existing DOS signer registered')
+                  break
+          else:
+              print('No matching DOS signer registered')
+          PY
