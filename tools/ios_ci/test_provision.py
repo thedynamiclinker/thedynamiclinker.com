@@ -19,6 +19,6 @@ class Hosted(unittest.TestCase):
     def test_no_apple_key_does_not_attempt_to_create_new_identity(self):
         with patch.object(p, "request", return_value=b""), patch.object(p, "authorize"), \
                 patch.object(p, "Apple") as apple:
-            with self.assertRaisesRegex(p.ProvisionError, "Cloudflare"):
+            with self.assertRaisesRegex(p.ProvisionError, "Cloudflare.*todo/#apple"):
                 p.connect(b"unused", "unused")
             apple.assert_not_called()

@@ -22,7 +22,7 @@ class CloudflareToken:
             self.value = raw.decode("ascii") or None
             self.until = now + 220
         if not self.value:
-            raise ProvisionError("Add the team key to ld-coo-publisher in Cloudflare. See https://ld0.org/yhwh/ios/todo/#setup")
+            raise ProvisionError("Add the team key to ld-coo-publisher in Cloudflare. See https://ld0.org/yhwh/ios/todo/#apple")
         return self.value
 
 
