@@ -10,16 +10,10 @@ import sys
 import urllib.error
 from zipfile import ZipFile
 
-FIRST = 191
-# These builds predate the archive. Show their notes without a misleading APK link.
-EARLIER = [
-    ['0.144.0', 'Plant with Y, store tools in bins, expand the belt and zoom in on Flat Eric.'],
-    ['0.145.0', 'See patrols on the map. Meet Dante and dodge the Knights and Vikings.'],
-    ['0.146.0', 'Find the algebra trailer at Roland Grise and face the cloud at Hoggard.'],
-    ['0.147.0', 'Recruit Judy and Mandi. Follow the first four college timelines.'],
-    ['0.148.0', 'Switch targets in Miss Trainer’s fight. Test a scene without moving your save. Check the photo at Christmas.'],
-]
-START = ['0.149.0', 'Finish seven college routes and choose the eighth. Collect ten books, open The Nameless and hear Yahweh’s answer.']
+ARCHIVE_FIRST = 191
+# The five releases kept at the December 2026 reset start at 0.180.1.
+# This cutoff is fixed. Every subsequent point release stays in the log.
+LIST_FROM = 227
 VERSION = re.compile(r'[0-9]+\.[0-9]+\.[0-9]+')
 
 def filename(version):
@@ -28,8 +22,6 @@ def filename(version):
     return 'ancestral-' + version + '.apk'
 
 def notes(apk, version):
-    if version == START[0]:
-        return START[1]
     with ZipFile(apk) as z:
         name = 'assets/ancestral-checkpoint.json'
         if name not in z.namelist() or z.getinfo(name).file_size > 2048:
@@ -48,7 +40,7 @@ def history(get, base):
             raise
         return []
     # Only immutable release IDs and plain text go into the next deployment.
-    last = FIRST - 1
+    last = ARCHIVE_FIRST - 1
     for entry in entries:
         if len(entry) != 4:
             raise ValueError('Invalid CEO archive')
@@ -58,6 +50,10 @@ def history(get, base):
             raise ValueError('Invalid CEO build')
         last = code
     return entries
+
+def retained(entries):
+    # Remove older listings only. No immutable APK routes are changed.
+    return [record for record in entries if record[0] >= LIST_FROM]
 
 def publish(stage, apk, url):
     # Same pinned APK download implementation as the regular Android publisher.
@@ -80,14 +76,14 @@ def run_publisher():
 
 def append(get, stage, base, entry, records):
     code, version, sha = entry['versionCode'], entry['versionName'], entry['sha256']
-    if code < FIRST:
+    if code < LIST_FROM:
         return
     if records and records[-1][0] >= code:
         if records[-1][:3] != [code, version, sha]:
             raise ValueError('Refusing to reuse an archived version')
         return
     # If the archive is unreachable, do not silently truncate it.
-    if not records and code > FIRST:
+    if not records and code > LIST_FROM:
         raise ValueError('Missing earlier CEO records')
     apk = stage/'ancestral.apk'
     if not apk.is_file():
@@ -123,14 +119,10 @@ def append(get, stage, base, entry, records):
     print('Archived Ancestral',version,sha,url)
 
 def render(records, escape):
-    cards=[]; earlier=[]
-    for v, summary, link in reversed([(v,s,False) for v,s in EARLIER]+[(v,s,True) for _,v,_,s in records]):
-        tag = 'a' if link else 'div'
-        attr = f' href="/yhwh/android/mobile/{filename(v)}" download="{filename(v)}"' if link else ''
-        action = '<span>↓ APK</span>' if link else ''
-        (cards if link else earlier).append(f'<li><{tag}{attr}><img src="/yhwh/icons/android-ancestral.png?v=0632c54ae34e" width="36" height="36" alt="">'
-                     f'<div><b>{escape(v)}</b><p>{escape(summary)}</p></div>{action}</{tag}></li>')
-    if earlier:
-        cards.append('<li><details><summary>Before the archive · 0.144.0–0.148.0</summary><ol>'+
-                     ''.join(earlier)+'</ol></details></li>')
+    cards = []
+    for _, version, _, summary in reversed(records):
+        apk = filename(version)
+        cards.append(f'<li><a href="/yhwh/android/mobile/{apk}" download="{apk}">'
+                     '<img src="/yhwh/icons/android-ancestral.png?v=0632c54ae34e" width="36" height="36" alt="">'
+                     f'<div><b>{escape(version)}</b><p>{escape(summary)}</p></div><span>↓ APK</span></a></li>')
     return ''.join(cards)

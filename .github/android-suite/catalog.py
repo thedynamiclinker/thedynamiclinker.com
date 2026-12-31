@@ -196,8 +196,8 @@ def main(attempt=0):
         # verified Ancestral package can be copied to an immutable CEO link.
         log = runpy.run_path(str(HERE/'checkpoints.py'))
         base = HOSTS[1]+PAGE
-        records = log['history'](get, base)
-        count = len(records)
+        published = log['history'](get, base)
+        records = log['retained'](published)
         current = next(r for r in rows if r['packageName']==CONFIG['ancestral']['package'])
         try:
             log['append'](get, stage, base, current, records)
@@ -205,7 +205,7 @@ def main(attempt=0):
             # A failed archive must not delay ordinary app updates. The
             # next refresh will try again before taking the unchanged path.
             print('::warning::Ancestral archive pending:', type(exc).__name__, str(exc)[:160])
-        if len(records)==count and prior == {r['packageName']: r for r in rows} and '--redeploy' not in sys.argv:
+        if records == published and prior == {r['packageName']: r for r in rows} and '--redeploy' not in sys.argv:
             print(f'Index already describes all {len(rows)} live packages.')
             log_versions(rows)
             return

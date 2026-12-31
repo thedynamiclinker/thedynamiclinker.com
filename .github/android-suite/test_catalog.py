@@ -78,23 +78,37 @@ class CatalogTest(unittest.TestCase):
 
 
 class CEOCheckpoints(unittest.TestCase):
+    def test_history_reset_preserves_five_then_keeps_new_releases(self):
+        import checkpoints
+        versions = ['0.180.0', '0.180.1', '0.181.0', '0.181.1', '0.182.0', '0.183.0']
+        records = [[code, v, 'a'*64, 'Description'] for code, v in enumerate(versions, 226)]
+        kept = checkpoints.retained(records)
+        self.assertEqual(kept, records[-5:])
+        kept.append([232, '0.183.1', 'b'*64, 'New faces'])
+        self.assertEqual(checkpoints.retained(kept), kept)
+        page = checkpoints.render(kept, catalog.escape)
+        self.assertEqual(page.count('download='), 6)
+        self.assertNotIn('0.180.0', page)
+        self.assertNotIn('Before the archive', page)
+        self.assertLess(page.index('0.183.1'), page.index('0.183.0'))
+
     def test_only_historical_apks_have_versioned_links(self):
         import checkpoints
-        records = [[191, '0.149.0', '1'*64, 'Escaped <script>'],
-                   [192, '0.150.0', '2'*64, 'Next song']]
+        records = [[227, '0.180.1', '1'*64, 'Escaped <script>'],
+                   [228, '0.181.0', '2'*64, 'Next song']]
         page = checkpoints.render(records, catalog.escape)
-        self.assertLess(page.index('0.150.0'),page.index('0.149.0'))
+        self.assertLess(page.index('0.181.0'),page.index('0.180.1'))
         self.assertIn('Escaped &lt;script&gt;',page)
         self.assertEqual(page.count('download='),2)
         self.assertNotIn('ancestral.apk',page)
-        self.assertIn('ancestral-0.149.0.apk',page)
+        self.assertIn('ancestral-0.180.1.apk',page)
         with self.assertRaises(ValueError):
             checkpoints.filename('../foo.apk')
 
     def test_existing_release_is_immutable(self):
         import checkpoints
-        row = dict(versionCode=191,versionName='0.149.0',sha256='a'*64)
-        prior=[[191, '0.149.0', 'a'*64, 'First']]
+        row = dict(versionCode=227,versionName='0.180.1',sha256='a'*64)
+        prior=[[227, '0.180.1', 'a'*64, 'First']]
         checkpoints.append(None,None,None,row,prior)
         self.assertEqual(len(prior),1)
         with self.assertRaises(ValueError):
