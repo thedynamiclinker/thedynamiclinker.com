@@ -6,15 +6,15 @@ self.ABCBundle=(()=>{
   // the base URL of the shared Ancestral assets.
   const bts=self.location.pathname.startsWith('/bts-house/');
   const base='/yhwh/ios/ancestral/',home=bts?'/bts-house/':'/abc-house/';
-  const styles=['house','puppies','build','cats','duel','porch','dress','picnic','music','garden','discover','family-art','family']
+  const styles=['house','puppies','build','cats','duel','porch','dress','picnic','music','garden','discover','family-art','family','scripts']
     .map(name=>'abc-'+name+'.css');
   // The avatar presets supply Luna's colors and FarmArt supplies the block brush.
   const scripts=['farm-age.js','avatar.js','farm-art.js',...[
     'cards','build','cats-engine','cats-art','cats','puppies','play','traditional',
-    'alphabet','korean','band','duel','porch','dress','picnic','music','garden','family-art','family','house'
+    'alphabet','korean','band','duel','porch','dress','picnic','music','garden','family-art','family','scripts','house'
   ].map(name=>'abc-'+name+'.js')];
   const fonts=['Jersey10-Regular.ttf','Nunito-Bold.woff',...[
-    'Alphabet','Hebrew','Phoenician','Practice','Traditional','Hangul'
+    'Alphabet','Hebrew','Phoenician','Practice','Traditional','Hangul','World','Proto'
   ].map(n=>'Ancestral-'+n+'.woff')].map(file=>'fonts/'+file);
   const voices=['celebrate','directions','english','everly','mandarin','pup-voice','family-voice']
     .map(name=>'abc-'+name+'.js');
@@ -47,8 +47,12 @@ self.ABCBundle=(()=>{
     const concert=['abc-korean.js','abc-band.js','fonts/Ancestral-Hangul.woff'];
     const hasConcert=concert.some(path=>files[path]);
     if(bts&&!hasConcert)throw Error('Concert not published yet');
+    // A snapshot must contain the complete writing room or predate it.
+    const writing=['abc-scripts.css','abc-scripts.js','fonts/Ancestral-World.woff','fonts/Ancestral-Proto.woff'];
+    const hasWriting=writing.some(path=>files[path]);
     for(const path of [...styles,...scripts,...fonts,...voices,...artwork]){
       if(!hasConcert&&concert.includes(path))continue;
+      if(!hasWriting&&writing.includes(path))continue;
       if(!files[path]&&(hasFamily||!family.test(path)))throw Error('Missing '+path);
     }
     const id=await sha(new TextEncoder().encode(JSON.stringify(files)));
