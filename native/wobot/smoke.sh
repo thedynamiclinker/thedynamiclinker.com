@@ -105,6 +105,32 @@ PY
     return 1
 }
 
+# The game launches a distinct activity on its own back stack. A draft
+# requires a tap, unrelated extras cannot route it, and the Grug hint is local.
+game() {
+    adb shell am start -W -n "$pkg/io.github.colonelpanic8.freefall.AncestralActivity" \
+        -a android.intent.action.VIEW -d "wobot://open?$1" \
+        --ez io.github.colonelpanic8.freefall.OPEN_SETTINGS true
+}
+game 'prompt=Pet%20the%20dog'
+ui 'Use these words[?]'
+ui 'Pet the dog'
+ui 'Use draft' tap
+ui 'Thumbs equipped.*0 / 2'
+ui 'Pet the dog'
+capture 00-game
+ui 'Back to Ancestral' tap
+game 'panel=settings'
+ui 'HOW HARD THINK[?]'
+ui 'Done' tap
+ui 'Back to Ancestral' tap
+game 'grug=0'
+ui 'Manager'
+ui 'Back to Ancestral' tap
+if adb shell dumpsys activity services "$pkg" | grep -q 'ServiceRecord.*FreefallService'; then
+    echo 'Opening the game dashboard must not start sharing.' >&2
+    exit 1
+fi
 adb shell am start -W -n "$pkg/io.github.colonelpanic8.freefall.MainActivity"
 ui 'Grug'
 ui 'Give Wobot hands'

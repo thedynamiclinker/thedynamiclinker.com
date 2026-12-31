@@ -1,6 +1,7 @@
 package io.github.colonelpanic8.freefall.ui
 
 import io.github.colonelpanic8.freefall.FreefallApplication
+import io.github.colonelpanic8.freefall.LocalGamePhone
 import io.github.colonelpanic8.freefall.control.ShizukuControlHost
 import kotlinx.coroutines.launch
 import android.content.Intent
@@ -85,6 +86,10 @@ internal fun GrugHome(
                 tvName != null -> "Wobot see " + tvName
                 else -> "What need doing?"
             }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            if (LocalGamePhone.current != null && tvName == null) {
+                Text(if (!usable) "Thumbs equipped  0 / 2" else "Thumbs equipped  2 / 2",
+                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
             if (!usable) {
                 if (Build.VERSION.SDK_INT >= 30) {
                     Text("First time? Join Wi-Fi. Tap Tools, then Pair. Turn on Wireless debugging. Tap those words to get six numbers. Type them in Wobot notification. Tap Start.")
@@ -138,5 +143,5 @@ internal fun GrugHome(
 @Composable
 internal fun wobotLabel(normal: String, simple: String): String {
     val prefs = LocalContext.current.getSharedPreferences("wobot", 0)
-    return if (prefs.getBoolean("grug", true)) simple else normal
+    return if (LocalGamePhone.current?.grug?.value ?: prefs.getBoolean("grug", true)) simple else normal
 }

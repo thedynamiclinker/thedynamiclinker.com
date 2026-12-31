@@ -11,6 +11,16 @@ Wobot combines the Android client from [Freefall 0.28.0](https://github.com/colo
 
 Wireless debugging is used at startup. Binder can keep working without a Wi-Fi connection. Use **Test hands** after switching to cellular to check your phone. Skydive needs internet. A reboot or vendor power management can stop the local service. If the service stops off Wi-Fi, USB and root are the other supported startup paths. Wobot does not open a network ADB listener or change debugging policy.
 
+## In Ancestral
+
+With Wobot for Android 0.3.0 or newer installed, phone control runs in the
+game’s task. The pixel dashboard uses Wobot’s existing account, live session,
+voice, manager and permissions. Tap **◀ Ancestral** to return to the game.
+Use **End** before leaving to stop an active session. Opening the dashboard
+alone never starts a session. A proposed draft still asks before replacing
+your words. Only the draft and display options enter Wobot. Ancestral gets
+no session data or control interface.
+
 ## Spoken replies
 
 When the live microphone is on, talk over Wobot to stop the voice and continue the same conversation. Typing a follow-up or starting dictation also stops playback. The existing **Interrupt** button still cancels the current work and starts a fresh conversation. **End** closes the session.
