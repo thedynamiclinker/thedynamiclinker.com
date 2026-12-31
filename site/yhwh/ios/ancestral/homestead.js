@@ -3655,7 +3655,7 @@ window.FamilyChanges=(()=>{
  const avatarFields=['visualAge','ageDelta',...Object.keys(AvatarMaker.styles),...Object.keys(AvatarMaker.colors)];
  const instructions=[
   'Use 1–32 operations in order. Match existing people by exact name ("self" for the user), projects by title, tasks by title within a project. Names added earlier in this batch work. Never provide IDs, invent facts or guess relationships, age or sex. Omit unspecified fields, no nulls. Fields are strings unless noted.',
-  'addPerson requires name. updatePerson requires person (old name). Both allow name, relation, sex (Female or Male), age (integer 0–130) OR birthday (YYYY-MM-DD), phone, likes, knows, skills, notes. Interests or skills are comma-separated text. On update use append:true to add to likes, knows, skills or notes instead of replacing them.',
+  'addPerson requires name. updatePerson requires person (old name). Both allow name, relation, sex (Female or Male), age (integer 0–130) OR birthday (YYYY-MM-DD), phone, email, likes, knows, skills, notes. Interests or skills are comma-separated text. On update use append:true to add to likes, knows, skills or notes instead of replacing them.',
   "To change avatar appearance, use updateAppearance with person and the desired fields. Preserve recorded age, birthday and sex. Use ageDelta in whole years (negative younger, positive older), visualAge 0–130 for an exact look, or visualAge:\"auto\" to reset. Pick only one of these or ageLook.",
   'updateAppearance also accepts these style fields by exact option label or zero-based index '+JSON.stringify(AvatarMaker.styles)+'. Colors as #RRGGBB for '+Object.keys(AvatarMaker.colors).join(', ')+'. To remove an accessory use "None". For person-page mutation buttons use person:"@profile" to target the displayed person. addPerson and updatePerson can also include these fields inside appearance:{...}.',
   'addNote requires person and body. Optional kind is Interest, Knowledge, Skill, Idea to explore, Memory or Other.',
@@ -3663,7 +3663,7 @@ window.FamilyChanges=(()=>{
   'addTask requires project and title. updateTask requires project and task (old title). Both allow title, due (YYYY-MM-DD), assignee (name), done (boolean). completeTask requires project and task. No deletes, clearing, external actions or messages.',
 
  ].join('\n');
- const peopleFields='name relation sex age birthday phone likes knows skills notes appearance';
+ const peopleFields='name relation sex age birthday phone email likes knows skills notes appearance';
  const projectFields='title description stage members target pledged notes';
  const taskFields='title due assignee done';
  const allowed={
@@ -3824,6 +3824,11 @@ window.FamilyChanges=(()=>{
       const phone=FarmPhoneNumbers.normalize(text(o.phone,'phone',80));
       check(/^\+?[0-9(). -]+$/.test(phone)&&/\d/.test(phone),'Enter a phone number using digits and ordinary separators.');
       set(p,'phone',phone);
+     }
+     if(has(o,'email')){
+      const email=text(o.email,'email',254);
+      check(FarmTrust.contact(email)?.includes('@'),'Check the email address.');
+      set(p,'email',email);
      }
      const fields=['likes','knows','skills','notes'];
      if(has(o,'append'))check(typeof o.append==='boolean'&&fields.some(k=>has(o,k)),'Use append with likes, knows, skills or notes.');
@@ -4048,6 +4053,9 @@ function createFamilyAgent(){
   if(after===JSON.stringify(state))throw Error('Already up to date.');
   if(after.length>4000000)throw Error('Too much family data for a single save.');
   const next=parseFamily(after);
+  const contacts=next.members.map(p=>[p,getPerson(p.id)]).filter(([p,prev])=>
+    !p.pet&&(p.phone&&p.phone!==prev?.phone||p.email&&p.email!==prev?.email));
+  if(contacts.length)plan.summary.push('New numbers and emails allow sign-in. Use Invite → Manage access to revoke it. Undo restores local details only.');
   return {
    summary:plan.summary,
    renderPreview(container){
@@ -4071,6 +4079,7 @@ function createFamilyAgent(){
     changes.length===1?'Apply change':'Apply '+changes.length+' changes',
    save(){
     commitFamily(before,after,next);
+    for(const [p,previous] of contacts)FarmInvites.saveMember(p,previous);
     return ()=>{closeModal();navigate(plan.focus.tab,plan.focus.id);toast('Saved. Open Agent to undo this edit.')};
    }
   };
@@ -173308,6 +173317,9 @@ window.FarmDirectory=(()=>{
         search=root.querySelector('input');
         search.value=query;
         search.oninput=()=>{query=search.value;arrange();};
+        if(!saved&&!FarmLife.visiting&&!window.FarmNameless?.active){
+          button(search.parentNode,'+ Add',()=>FarmContactImport.edit(null,finishEdit,query),'add-contact');
+        }
       }
       if(contacts&&!gameOnly){
         if(saved)button(search.parentNode,'+ Add',()=>FarmContactImport.open(finishEdit),'import');
@@ -205343,16 +205355,21 @@ window.FarmCards=(()=>{
       card(c);
     }
     const root=show(c.name+' · Real number','<div class="calling">'+(allowedPhoto(entry.photo)?face(c,entry):'')+
-      fine('Only this device keeps the number. Open Invite to add a sign-in. Game calls and messages stay in the game.')+'</div>'+
+      fine('Saving lets '+c.name+' sign in with this number. Your calls and messages stay in the game.')+'</div>'+
       '<div class="number-fields"><label class="field">Name<input maxlength="90" name="fullname" autocomplete="off"></label>'+
       '<label class="field">Phone number<input name="number" type="tel" maxlength="60" autocomplete="off"></label></div>',[
-      ['Save on this device',async()=>{
+      ['Save',async()=>{
         const name=root.querySelector('[name=fullname]').value.trim(),phone=FarmPhoneNumbers.normalize(root.querySelector('[name=number]').value);
         if(!name)return toast('Add a name first.');
+        if(!FarmPhoneNumbers.canonical(phone))return toast('Check the phone number and country code.');
         const photo=await miniature(entry.photo).catch(()=>'');
         if(!root.isConnected||!modal.open)return;
-        const d=links();d.set(c.key,{name,phone,photo,pages:d.get(c.key)?.pages});
-        if(write(d)){saved();toast('Saved on this device.');}
+        const d=links(),previous=d.get(c.key);
+        d.set(c.key,{...previous,name,phone,photo});
+        if(write(d)){
+          FarmInvites.saved({id:'card:'+c.key,character:character(c.key),name,phone},previous);
+          saved();
+        }
       },'keep'],
       (native?.platform!=='web'||navigator.contacts?.select)&&native?.pickContact&&['Choose from phone contacts',()=>{waiting={root,c};native.pickContact();},'pick'],
       links().has(c.key)&&['Remove number',()=>{const d=links();d.delete(c.key);if(write(d))saved();},'unlink'],
@@ -205542,8 +205559,8 @@ window.FarmReconnections=(()=>{
 
 ;
 /* farm-contact-import.js */
-/* This address book belongs to one local player. Keep it outside game
-   snapshots, house visits and the relay. Invites are a separate action. */
+/* This address book lives outside game snapshots and house visits. Only
+   individual saves and chosen people can become sign-in contacts. */
 'use strict';
 window.FarmContactImport=(()=>{
   const {show,fine,text}=FarmPage;
@@ -205591,25 +205608,36 @@ window.FarmContactImport=(()=>{
         add(p,'member:'+p.id,['mei','luna','ramya','jason'].includes(role)?role:'local:'+p.id);
       }
     }
-    for(const p of imported())add(p,p.id);
+    for(const p of imported())add(p,p.id,p.character);
     return rows;
   }
-  function edit(row,back){
+  function edit(row,back,query=''){
     if(!here())return;
     const old=row&&imported().find(r=>r.id===row.id);
     if(row&&!old)return back();
-    const owner=key();
+    const owner=key(),dest=FarmTrust.contact(query);
+    const draft=old||(dest?{[dest.includes('@')?'email':'phone']:dest}:{name:query.trim()});
     const root=show(old?'Edit contact':'Add a contact',
-      input('name','Name',old?.name||'','','text',true,100)+
-      fine('Add a phone number or email. Either one works.')+
-      input('phone','Phone',old?.phone||'','','tel',false,60)+
-      input('email','Email',old?.email||'','','email',false,254),[
+      input('name','Name',draft.name||'','','text',true,100)+
+      '<small class="life-note contact-grant" aria-live="polite"></small>'+
+      input('phone','Phone',draft.phone||'','','tel',false,60)+
+      input('email','Email',draft.email||'','','email',false,254),[
       ['Save',saveEntry,'contact-save'],
       ['Cancel',back,'contact-cancel'],
-      old&&['Remove from Contacts',()=>show('Remove '+old.name+'?',fine('This only removes the copy in Ancestral.'),[
+      old&&['Remove from Contacts',()=>show('Remove '+old.name+'?',fine('To remove sign-in access, open Invite → Manage access.'),[
         ['Remove',()=>{if(key()===owner&&store(imported().filter(c=>c.id!==old.id)))back();},'contact-delete'],
         ['Keep',()=>FarmNavigation.pop()||edit(old,back),'contact-keep']],'contact-add'),'contact-remove']
     ],'contact-add');
+    const name=root.querySelector('[name=name]'),cast=FarmInvites.roster();
+    function target(){
+      return old?.character?cast.find(c=>c.id===old.character):!old&&FarmInvites.contactMatch(name.value,cast);
+    }
+    function describe(){
+      const entry=target();
+      root.querySelector('.contact-grant').textContent=entry?'Save to let this person sign in as '+entry.name+'.':
+        'Saving lets this person sign in by text or email.';
+    }
+    name.oninput=describe;describe();
     function saveEntry(){
       if(!root.isConnected||!here()||owner!==key())return;
       const data=Object.fromEntries(new FormData(root.closest('form'))),item=card(data);
@@ -205618,7 +205646,11 @@ window.FarmContactImport=(()=>{
       const dest=new Set(signatures(item));
       if(list().some(c=>c.id!==old?.id&&signatures(c).some(t=>dest.has(t))))return toast('Already in Contacts.');
       const rows=imported().filter(c=>c.id!==old?.id);
-      if(store([...rows,{...item,id:old?.id||'import:'+uid()}]))back();
+      const next={...item,id:old?.id||'import:'+uid(),character:target()?.id||old?.character||''};
+      if(store([...rows,next])){
+        if(next.phone!==old?.phone||next.email!==old?.email)FarmInvites.saved(next,old);
+        back();
+      }
     }
     root.closest('form').addEventListener('submit',saveEntry);
   }
@@ -205674,7 +205706,7 @@ window.FarmContactImport=(()=>{
   let waiting;
   function receive(token,raw,error=''){
     if(!waiting||token!==waiting.token)return;
-    const {root,owner,back}=waiting;
+    const {root,owner,back,file}=waiting;
     waiting=null;
     if(!root.isConnected||!modal.open||!here()||key()!==owner)return;
     if(error)return toast(error);
@@ -205693,19 +205725,25 @@ window.FarmContactImport=(()=>{
       ids.forEach(i=>seen.add(i));added.push(item);
     }
     if(!added.length)return toast('No new names with a phone number or email.');
-    const n=added.length;
+    const n=added.length,grant=!file&&n<=24;
+    const entry=grant&&n===1&&FarmInvites.contactMatch(added[0].name,FarmInvites.roster());
+    if(entry)added[0].character=entry.id;
     show('Add '+n+(n===1?' contact?':' contacts?'),
       text(added.slice(0,3).map(c=>c.name).join(', ')+(n>3?' and '+(n-3)+' more.':''))+
-      fine('Saved on this device. Nobody gets an invite yet.'),[
+      fine(entry?'This person can sign in as '+entry.name+'.':grant?'These people can sign in by text or email.':'Saved on this device. Select people to allow sign-in.'),[
       ['Add to Contacts',()=>{
-        if(here()&&key()===owner&&store(imported().concat(added.map(c=>({...c,id:'import:'+uid()})))))back();
+        const rows=added.map(c=>({...c,id:'import:'+uid()}));
+        if(!here()||key()!==owner||!store(imported().concat(rows)))return;
+        if(grant&&n>1)return FarmInvites.contacts(rows,back);
+        if(grant)FarmInvites.saved(rows[0]);
+        back();
       },'contact-import'],
       ['Cancel',back,'contact-cancel']
     ],'contact-add');
   }
   function open(back=()=>FarmLife.open('contacts')){
     if(!here())return;
-    const root=show('Add contacts',fine('Only you can see these names on this device.'),[
+    const root=show('Add contacts',fine('Save a person to let them sign in. File imports stay local until you choose people.'),[
       (native?.importPeople||native?.choosePeople||navigator.contacts?.select)&&
         ['From this phone',()=>pick(false),'contact-phone','Use your phone contacts'],
       ['From a file',()=>pick(true),'contact-file','Google CSV or Apple vCard (.vcf)'],
@@ -205714,7 +205752,7 @@ window.FarmContactImport=(()=>{
     ],'contact-add');
     async function pick(file){
       const token=uid();
-      waiting={token,root,owner:key(),back};
+      waiting={token,root,owner:key(),back,file};
       try{
         if(native?.importPeople)return native.importPeople(token,file);
         if(file){
@@ -224334,7 +224372,7 @@ window.FarmTrust=(()=>{
     sheet('Profile & invitations',info.profile?profileFace(info.profile)+text(info.profile.name):'',[
       ['Invite someone',()=>FarmInvites.picker(),'trust-invite'],
       ['My profile',()=>editor(info),'trust-profile'],
-      ['Sign-in requests',()=>FarmInvites.requests(),'trust-history'],
+      ['Manage access',()=>FarmInvites.requests(),'trust-history'],
       info.owner?['Web of trust',historyPage,'trust-graph']:back
     ]);
   }
@@ -224459,7 +224497,7 @@ window.FarmJoin=(()=>{
   }
   function forget(){
     clearTimeout(retry);clearTimeout(poll);
-    write(pending,null);write(slot,null);
+    panel=null;write(pending,null);write(slot,null);
     localStorage.removeItem('ancestral.chosen.v1');
     for(const k of Object.keys(cards))if(/^p[a-f0-9]{12}$/.test(k))delete FarmLife.names[k];
     cards={};
@@ -224491,7 +224529,7 @@ window.FarmJoin=(()=>{
       save({key:c.key,group:c.group,role:info.as,card:info.profiles?.[info.as],identity:c.identity});
       localStorage.setItem('ancestral.chosen.v1','1');
       await FarmTogether.familyEnter({...info,joined:true,key:c.key,group:c.group,restoring:!fresh},fresh||take);
-      write(pending,null);
+      panel=null;write(pending,null);
       if(fresh&&!vault)navigator.storage?.persist?.().catch(()=>{});
     }finally{opening=false;}
   }
@@ -224523,73 +224561,114 @@ window.FarmJoin=(()=>{
     if(c)save({...c,paused:false});
     resume(true);
   }
+  const version=3;
+  const unavailable=email=>email?'Couldn’t send email. Try again or use a phone number.':'Couldn’t send a text. Try again or use an email address.';
+  const manual=result=>result?.relay||result?.delivery==='sponsor';
   function signIn(){
     if(window.FarmNameless?.active||FarmLife.visiting)return;
     if(FarmFamilyKeys.authorized()&&FarmTogether.active())return FarmFamilyKeys.open();
     if(waiting())return wait();
     const first=!FarmFamilyKeys.authorized();
-    const root=sheet('Sign in to Ancestral',text('Enter your invited email or phone number.')+
+    const root=sheet('Sign in to Ancestral',text('We’ll email or text you a link.')+
       '<input class="porch-box invite-entry" aria-label="Email or phone" placeholder="Email or phone" name="contact" autocomplete="username" autocapitalize="off" autocorrect="off" enterkeyhint="go" spellcheck="false" maxlength="254">'+
-      fine('US numbers work with or without +1.'),[
+      fine('This device will remember you.'),[
         ['Send sign-in link',submit,'keys-read'],
+        first&&FarmFamilyKeys.testBack?.(),
         !first&&['Back',()=>FarmInvites.picker(),'keys-back']]);
     if(first)modal.querySelector('.close').hidden=true;
     const field=root.querySelector('input');
     function submit(){
       return act(root,async()=>{
         const contact=FarmTrust.contact(field.value);
-        if(!contact)throw Error('Check the email or mobile number. Outside the US, include the country code.');
+        if(!contact)throw Error('Enter an email or phone number. Outside the US, add the country code.');
         field.blur();
         const key=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
-        const c={key,email:contact.includes('@'),until:Date.now()+15*60*1000};
-        write(pending,c);
-        try{
-          const result=await request('identity-request',key,{contact,version:2,platform:platform()});
-          if(read(pending)?.key!==key)return;
-          write(pending,{...c,relay:!!result.relay||result.delivery==='sponsor'});
-          if(shown(root))wait();
-        }catch(e){
-          if(read(pending)?.key!==key)return;
-          // A lost response can still have sent the verification email.
-          if(!e.code&&shown(root))return wait();
-          write(pending,null);
-          if(e.code===404)throw Error('That '+(c.email?'email':'number')+' hasn’t been invited. Ask your inviter to add it in Invite.');
-          throw e;
-        }
+        await send(root,key,contact);
       });
     }
     field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit();}};
     return root;
+  }
+  // Keep the address only in the live form. A resend replaces the previous
+  // link for this installation, without signing out a just-confirmed player.
+  async function send(root,key,contact,again=false){
+    const c={key,email:contact.includes('@'),until:Date.now()+15*60*1000};
+    if(!again)write(pending,c);
+    root.querySelector('.porch-hint').textContent='Sending…';
+    try{
+      const result=await request('identity-request',key,{contact,version,platform:platform()});
+      if(read(pending)?.key!==key)return;
+      if(manual(result)||!result?.waiting)return failed(c,unavailable(c.email),contact);
+      write(pending,{...c,sent:!result.sending});
+      if(shown(root))wait(contact,again);
+    }catch(e){
+      if(read(pending)?.key!==key)return;
+      // A lost response may still have delivered a link. Verify with the
+      // server before telling the player to look in their inbox.
+      if(!e.code&&shown(root)){
+        if(again)write(pending,c);
+        return wait(contact);
+      }
+      if(again&&[409,429].includes(e.code)){
+        poll=setTimeout(()=>check(root),2500);
+        throw e;
+      }
+      const message=e.code===404?'That '+(c.email?'email':'number')+' hasn’t been invited yet.':
+        e.code===503?unavailable(c.email):e.message;
+      if(again)return failed(c,message,contact);
+      write(pending,null);
+      throw Error(message);
+    }
+  }
+  function failed(c,message,contact){
+    clearTimeout(poll);
+    panel=null;
+    write(pending,null);
+    // Older servers may have queued a manual draft. Discard it instead
+    // of sending a player looking for a link that was never sent.
+    request('identity-logout',c.key).catch(()=>{});
+    const root=signIn();
+    if(root?.querySelector('.invite-entry')){
+      root.querySelector('.invite-entry').value=contact||'';
+      root.querySelector('.porch-hint').textContent=message;
+    }
   }
   function cancel(root,c){
     clearTimeout(poll);
     act(root,async()=>{
       if(read(pending)?.key!==c.key)return;
       try{await request('identity-logout',c.key);}
-      catch(e){if(![403,410].includes(e.code))throw e;}
+      catch(e){
+        if(![403,410].includes(e.code)){
+          if(root===panel)poll=setTimeout(()=>check(root),2500);
+          throw e;
+        }
+      }
       if(read(pending)?.key!==c.key)return;
-      write(pending,null);
+      panel=null;write(pending,null);
       if(current()?.key===c.key)return forget();
       signIn();
     });
   }
-  function wait(){
+  function wait(contact,again=false){
     const c=read(pending);
     if(!valid(c))return signIn();
-    const root=panel=sheet(c.email?'Check your email':'Check your messages',
+    const root=panel=sheet('Checking your link',
       '<p class="sign-in-delivery" aria-live="polite"></p>'+
-      fine('Open the link within 15 minutes, then return here. This device will remember you.'),[
-        ['Check again',()=>check(root),'identity-check'],
-        ['Use a different email or phone',()=>cancel(root,c),'identity-change']]);
+      fine('The link lasts 15 minutes.'),[
+        contact?['Send again',()=>act(root,()=>send(root,c.key,contact,true)),'identity-check']:
+          ['Check again',()=>check(root),'identity-check'],
+        ['Change email or phone',()=>cancel(root,c),'identity-change']]);
     modal.querySelector('.close').hidden=true;
-    delivery(root,c);
+    delivery(root,c,again);
     check(root);
     return root;
   }
-  function delivery(root,c){
-    root.querySelector('.sign-in-delivery').textContent=c.relay?
-      'Ask your inviter to open Invite and send your link. Organizers can use Invite on a signed-in device.':
-      c.relay===undefined?'Checking whether the link was sent…':'Look for a sign-in link from Ancestral.';
+  function delivery(root,c,again=false){
+    modal.querySelector('#modal-title').textContent=c.sent?(c.email?'Check your email':'Check your messages'):'Checking your link';
+    root.querySelector('.sign-in-delivery').textContent=c.sent?
+      'Tap the '+(again?'new ':'')+'link from Ancestral, then come back here.':'Checking whether the link was sent…';
+    root.querySelector('[data-choice=identity-check]').disabled=!c.sent;
   }
   async function check(root){
     if(!shown(root)||document.hidden||root.hasAttribute('aria-busy')||root.dataset.checking||opening)return;
@@ -224602,20 +224681,26 @@ window.FarmJoin=(()=>{
     // Cancellation stays responsive even while a background poll is in flight.
     root.dataset.checking='true';
     try{
-      const result=await request('identity-check',c.key,{version:2});
+      const result=await request('identity-check',c.key,{version});
       if(!active())return;
       if(result.done){
         if(result.group!=='home'||!/^(jason|mei|ramya|luna|p[a-f0-9]{12})$/.test(result.role))throw Error('Check your invitation.');
         await act(root,()=>enter({key:c.key,group:result.group,role:result.role,identity:true},true));
       }else{
-        if(typeof result.relay==='boolean'&&result.relay!==c.relay){
-          c.relay=result.relay;write(pending,c);delivery(root,c);
+        if(manual(result)||c.relay||!result.waiting)return failed(c,unavailable(c.email));
+        const sent=!result.sending;
+        if(c.sent!==sent){
+          c.sent=sent;
+          write(pending,c);
+          delivery(root,c);
         }
         status.textContent='';
       }
     }catch(e){
+      if(!active())return;
+      if(e.code===503||c.relay||(!c.sent&&e.code===410))return failed(c,unavailable(c.email));
       expired=e.code===410;
-      if(active())status.textContent=e.message||'Please try again.';
+      status.textContent=e.message||'Please try again.';
     }finally{delete root.dataset.checking;}
     if(!active())return;
     // Check once upon returning even after the deadline. A confirmation
@@ -224623,11 +224708,13 @@ window.FarmJoin=(()=>{
     const left=c.until-Date.now();
     if(!expired&&left>0)poll=setTimeout(()=>check(root),Math.min(left,2500));
     else{
-      const expired=panel=sheet('Sign-in expired',text('Request a new verification link to sign in.'),[
+      panel=null;
+      const expired=sheet('Sign-in expired',text('Request a new link to sign in.'),[
         ['Try again',()=>cancel(expired,c),'identity-change']]);
       modal.querySelector('.close').hidden=true;
     }
   }
+  window.addEventListener('focus',()=>{if(waiting())resume();});
   window.addEventListener('storage',e=>{
     if((e.key===null||e.key===slot)&&e.oldValue&&!current()&&!waiting()&&FarmFamilyKeys.authorized())forget();
   });
@@ -224754,7 +224841,6 @@ window.FarmInvites=(()=>{
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(FarmLife.visiting)return;
     const root=track(sheet('Invite',
-      '<div class="invite-receive"></div>'+
       '<div class="invite-picker">'+
         '<div class="invite-source" hidden><span>Choose from contacts</span><div></div></div>'+
         '<div class="invite-entry-fields">'+
@@ -224766,7 +224852,7 @@ window.FarmInvites=(()=>{
       '<div class="invite-destination"><label for="invite-to">Mobile number or email</label>'+
         '<input id="invite-to" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">'+
       '</div><div class="invite-submit"></div><div class="invite-tools"></div>'),returnTo);
-    const receive=root.querySelector('.invite-receive'),list=root.querySelector('.invite-list');
+    const list=root.querySelector('.invite-list');
     const input=root.querySelector('#invite-name'),address=root.querySelector('#invite-to');
     const source=root.querySelector('.invite-source'),hint=root.querySelector('.porch-hint');
     const slot=mapKey(),native=window.AncestralNative;
@@ -224782,7 +224868,7 @@ window.FarmInvites=(()=>{
         delete person.email;delete person.phone;
         person[value.includes('@')?'email':'phone']=value;
       }
-      select(c.role||'',person,input.value,again(),assigned.get(c)?.role);
+      select(c.role||'',person,input.value,again(),assigned.get(c)?.role,value);
     }
     // One OS selection, no address book permission and no assignment until
     // the inviter reviews the name and destination and taps Create invite.
@@ -224824,7 +224910,7 @@ window.FarmInvites=(()=>{
     }
     actions([['Create invite',submit,'invite-new']],root.querySelector('.invite-submit'));
     root.querySelector('.invite-tools').before(hint);
-    actions([['Sign-in requests',()=>requests(again()),'invite-requests'],
+    actions([['Manage access',()=>requests(again()),'invite-requests'],
       ['My account',()=>FarmFamilyKeys.open(null,again()),'invite-manage']],root.querySelector('.invite-tools'));
     function submit(){
       if(!root.isConnected||FarmLife.visiting||slot!==mapKey())return;
@@ -224855,6 +224941,9 @@ window.FarmInvites=(()=>{
           let person;
           const row=await assign(id,'',ref=>(person=contactPerson({name},ref)),{[field]:value});
           if(page.isConnected&&modal.open&&slot===mapKey()){
+            // Back goes to a fresh picker, never a submit-ready duplicate.
+            if(page!==root)FarmNavigation.returnTo(root);
+            if(root.isConnected){input.value='';address.value='';filter();}
             edit({name,id,person,face:FarmKin.face(person),existing:row,goBack:()=>picker('',returnTo)},'Saved');
           }
         });
@@ -224912,7 +225001,7 @@ window.FarmInvites=(()=>{
         const known=people.find(c=>c.role===row.role||row.castId&&c.ids.has(row.castId)||
           links.get('character:'+c.id)?.role===row.role);
         if(known){assigned.set(known,row);continue;}
-        // Older story assignments remain manageable under Sign-in requests.
+        // Older story assignments remain manageable under Manage access.
         if(row.castId)continue;
         const person=FarmJoin.actor(row.role)||{name:row.name,id:row.role};
         const other={name:row.name,aliases:[row.name],key:row.role,search:[normalize(row.name)],resolve:()=>person,
@@ -224936,10 +225025,15 @@ window.FarmInvites=(()=>{
     root.closest('form').addEventListener('submit',submit);
     input.value=search;address.value=restore.address||'';
     filter(restore);
-    quickLinks(root,receive,null,rows=>{
-      records=rows;
-      if(people){sync();filter({scroll:list.scrollTop});}
-    });
+    function refresh(){
+      FarmJoin.identity('identity-list').then(({assignments})=>{
+        if(!root.isConnected||slot!==mapKey())return;
+        records=assignments;
+        if(people){sync();filter({scroll:list.scrollTop});}
+      }).catch(()=>{if(root.isConnected&&!hint.textContent)hint.textContent='Couldn’t check access. Try again when connected.';});
+    }
+    root.closest('form').addEventListener('farm-resume',refresh);
+    refresh();
   }
   // Only the chosen entry reaches a field. Device suggestions are scoped
   // to this sheet and ignored after another search, navigation or sign-out.
@@ -225080,13 +225174,15 @@ window.FarmInvites=(()=>{
     if(slot!==mapKey()||result.role===result.host||result.role==='jason'||
       (role?role!==result.role:!/^p[a-f0-9]{12}$/.test(result.role)))throw Error('Choose the character again.');
     if(id){
-      links.set(id,{ref,role:result.role});
-      localStorage.setItem(slot,JSON.stringify([...links]));
+      // Another address may have been saved while this request was in flight.
+      const current=associations();
+      current.set(id,{ref,role:result.role});
+      localStorage.setItem(slot,JSON.stringify([...current]));
     }
     FarmTogether.flush();
     return {...result,...channels};
   }
-  function select(role,person,search='',returnTo=null,assignedRole){
+  function select(role,person,search='',returnTo=null,assignedRole,typed){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(FarmLife.visiting||person?.pet)return;
     if(role==='jason'||role===FarmLife.role&&role)return FarmFamilyKeys.open();
@@ -225108,18 +225204,21 @@ window.FarmInvites=(()=>{
       const suggested={};
       for(const field of ['email','phone']){
         const value=FarmTrust.contact(saved[field]);
-        if(value&&!assignments.some(row=>row[field]?.toLowerCase()===value.toLowerCase()))
+        if(value&&(typed===value||role==='luna'||!assignments.some(row=>row[field]?.toLowerCase()===value.toLowerCase())))
           suggested[field]=value;
       }
-      edit({role,person:saved,name,face,id,existing,goBack,suggested});
+      FarmNavigation.replace();
+      edit({role,person:saved,name,face,id,existing,goBack,suggested,typed});
     });
   }
   function edit(info,notice=''){
     const {role,person,name,face,id,existing,goBack,suggested={}}=info;
-    const value=existing||suggested;
+    const typed=info.typed,kind=typed?.includes('@')?'email':'phone';
+    const adding=existing&&(typed&&existing[kind]!==typed||!existing.email&&!existing.phone);
+    const value=adding?{...existing,...suggested}:existing||suggested;
     const shared=existing?.sharedEmail||existing?.sharedPhone;
-    const shareable=existing&&!existing.active;
-    const summary=notice||(existing?existing.active?'Joined':'Ready to sign in':'Enter a mobile number or email.');
+    const shareable=existing&&!adding&&!existing.active;
+    const summary=notice||(adding?'Save to allow sign-in on a new device.':existing?existing.active?'Signed in':'Ready to sign in':'Add a mobile number or email to allow sign-in.');
     const field=(kind,label,type,max)=>'<div class="invite-field">'+
       '<label for="invite-'+kind+'">'+label+'</label>'+
       '<div><input id="invite-'+kind+'" type="'+type+'" name="'+kind+'" autocomplete="'+type+
@@ -225127,12 +225226,12 @@ window.FarmInvites=(()=>{
       '-results" maxlength="'+max+'"><button type="button" data-pick="'+kind+
       '" aria-label="Choose '+label.toLowerCase()+' from contacts" hidden>Contacts</button></div>'+
       '<div class="invite-suggest" id="invite-'+kind+'-results" hidden></div></div>';
-    const root=track(sheet(shareable?'Invitation ready':'Invite '+name,
+    const root=track(sheet(existing?'Manage access':'Invite '+name,
       '<div class="invite-profile">'+(face||'')+'<div><strong>'+esc(name)+'</strong>'+
       '<small role="status" class="invite-state">'+esc(summary)+'</small></div></div>'+
       (shared?fine('Shared sign-in. Choose '+name+' when you open the link.'):'')+
       '<div class="trust-form invite-form">'+field('email','Email','email',254)+field('phone','Mobile','tel',80)+'</div>'+
-      '<div class="invite-receive"></div><div class="invite-share" hidden></div><div class="invite-actions"></div>'),goBack);
+      '<div class="invite-actions"></div><div class="invite-share" hidden></div>'),goBack);
     const email=root.querySelector('[name=email]'),phone=root.querySelector('[name=phone]');
     email.value=value.email||'';phone.value=value.phone||'';
     const controls=root.querySelector('.invite-actions');
@@ -225147,13 +225246,13 @@ window.FarmInvites=(()=>{
         if(!contact)continue;
         const phone=channel==='phone';
         const message='Join me in Ancestral! https://ld0.org/ancestral/download\n'+
-          'Sign in with this '+(phone?'mobile number':'email address')+'. Open the link you get, confirm, then return to Ancestral.'+
+          'Sign in with this '+(phone?'mobile number':'email address')+'. Tap the link Ancestral sends you.'+
           (shared?' Choose '+name+' if asked.':'');
-        buttons.push([phone?'Text invitation':'Email invitation',()=>FarmTrust.compose(contact,message),'share-'+channel]);
+        buttons.push([phone?'Text app link':'Email app link',()=>FarmTrust.compose(contact,message),'share-'+channel]);
       }
       share.hidden=!buttons.length;
       if(buttons.length){
-        stateLine.textContent=(notice?'Saved. ':'')+'Send them the app link.';
+        stateLine.textContent=(notice?'Saved. ':'')+'Ready to sign in.';
         root.querySelector('.invite-form').classList.add('invite-ready');
         for(const field of [email,phone]){
           field.readOnly=true;
@@ -225175,14 +225274,17 @@ window.FarmInvites=(()=>{
       primary.textContent='Save';
       primary.dataset.choice='keys-prepare';
     }
-    function cancel(){edit(info);}
+    function cancel(){edit({...info,typed:null});}
     function remove(){
       if(!existing)return;
       clear();
       const confirm=track(sheet('Revoke '+name+'?',text(name+' will be signed out on all devices.'),[
         ['Revoke',()=>act(confirm,async()=>{
           await FarmJoin.identity('identity-revoke',{role:existing.role});
-          if(confirm.isConnected){FarmTogether.flush();goBack();}
+          if(confirm.isConnected){
+            FarmTogether.flush();
+            if(!FarmNavigation.returnTo(root)||!FarmNavigation.pop())goBack();
+          }
         }),'identity-revoke'],['Cancel',cancel,'identity-back']]),cancel);
     }
     if(!existing)actions([['Create invite',submit,'keys-prepare']],controls);
@@ -225193,6 +225295,7 @@ window.FarmInvites=(()=>{
       target.focus();target.select();
     },'identity-edit'],['Revoke',remove,'identity-remove']],controls);
     const primary=controls.firstElementChild;
+    if(adding)changed();
 
     const clears=[email,phone].map(f=>suggestions(root,name,f,changed));
     function clear(){for(const reset of clears)reset();}
@@ -225212,62 +225315,15 @@ window.FarmInvites=(()=>{
         }
         if(!channels.email&&!channels.phone)throw Error('Add an email address or phone number.');
         const row=await assign(id,existing?.role||role,person,channels,true);
-        if(root.isConnected)edit({...info,existing:{...row,active:existing?.active}},'Saved');
+        if(root.isConnected){FarmNavigation.replace();edit({...info,typed:null,existing:{...row,active:existing?.active}},'Saved');}
       });
     }
     root.closest('form').addEventListener('submit',()=>{if(editing)submit();});
-    if(existing)quickLinks(root,root.querySelector('.invite-receive'),existing.role);
-  }
-  // If direct delivery is unavailable, keep the addressed draft one tap
-  // away while the inviter is looking at Invite. Do not save proof URLs.
-  function watch(root,paint){
-    const slot=mapKey();
-    let previous;
-    async function refresh(){
-      const current=()=>root.isConnected&&modal.open&&!FarmLife.visiting&&mapKey()===slot;
-      if(!current())return;
-      if(!document.hidden)try{
-        const {assignments}=await FarmJoin.identity('identity-list');
-        if(!current())return;
-        const next=JSON.stringify(assignments);
-        if(next!==previous){
-          paint(assignments);previous=next;
-        }
-        if(!root.querySelector('.invite-form,.invite-picker'))root.querySelector('.porch-hint').textContent='';
-      }catch(e){
-        if(!current())return;
-        if(!root.querySelector('.invite-picker'))root.querySelector('.porch-hint').textContent=e.message||'Reconnecting…';
-      }
-      if(current())setTimeout(refresh,4000);
-    }
-    refresh();
-  }
-  function sendAction(row,{contact,url,at}){
-    if(!contact||!(row.role==='jason'?FarmTrust.contact(contact):[row.email,row.phone].includes(contact))||
-        !/^https:\/\/ld0\.org\/ancestral\/verify\/#([0-9a-f]{64})$/.test(url))return;
-    const time=Number.isFinite(at)?new Date(at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'';
-    return [(contact.includes('@')?'Email':'Text')+' link to '+row.name,()=>FarmTrust.compose(contact,
-      'Confirm only if you just tried to sign in to Ancestral.\n'+url),'identity-send',
-      [time,contact].filter(Boolean).join(' · ')];
-  }
-  function quickLinks(root,host,role,onChange){
-    const box=document.createElement('div');
-    box.className='invite-pending';box.hidden=true;box.setAttribute('aria-live','polite');
-    host.prepend(box);
-    watch(root,rows=>{
-      onChange?.(rows);
-      box.replaceChildren();
-      const pending=rows.filter(row=>!role||row.role===role).flatMap(row=>
-        (row.requests||[]).map(q=>({at:q.at,button:sendAction(row,q)}))).filter(q=>q.button);
-      pending.sort((a,b)=>b.at-a.at);
-      box.hidden=!pending.length;
-      if(pending.length)actions([pending[0].button],box);
-    });
   }
   function devices(returnTo=()=>FarmFamilyKeys.open()){
     const again=()=>devices(returnTo);
     const back=['Back',returnTo,'keys-back'];
-    const root=track(sheet('My devices','<div class="porch-letters trust-log"></div>',[back]),back[1]);
+    const root=track(sheet('Devices','<div class="porch-letters trust-log"></div>',[back]),back[1]);
     act(root,async()=>{
       const {devices:list}=await FarmJoin.identity('identity-list');
       if(!root.isConnected)return;
@@ -225275,18 +225331,24 @@ window.FarmInvites=(()=>{
       if(!list?.length){log.textContent='No devices to manage.';return;}
       for(const d of list){
         const item=document.createElement('article');
-        const name=d.method==='organizer'?'Original organizer device':
+        const kind=d.method==='organizer'?'Original organizer device':
           ({android:'Android',ios:'iPhone or iPad',browser:'Browser'})[d.platform]||'Device';
+        const name=d.name?d.name+' · '+kind:kind;
         const label=d.current?name+' · This device':name;
         const detail=[d.at?new Date(d.at).toLocaleString():'',d.method==='email'?'Email':d.method==='phone'?'Mobile':''].filter(Boolean).join(' · ');
         item.textContent=label;
         if(detail)item.insertAdjacentHTML('beforeend',fine(detail));
-        if(!d.current&&d.method!=='organizer'){
+        if(d.current&&FarmJoin.current()){
+          actions([['Sign out this device',()=>FarmJoin.logout(),'keys-logout']],item);
+        }else if(!d.current&&d.method!=='organizer'){
           actions([['Sign out',()=>{
-            const confirm=track(sheet('Sign out '+name+'?',text(detail),[
+            const confirm=track(sheet('Sign out '+name+'?',text('They can sign back in with a new link.')+fine(detail),[
               ['Sign out',()=>act(confirm,async()=>{
                 await FarmJoin.identity('identity-disconnect',{device:d.id});
-                if(confirm.isConnected)again();
+                if(confirm.isConnected){
+                  if(FarmNavigation.returnTo(root))FarmNavigation.replace();
+                  again();
+                }
               }),'identity-disconnect'],['Cancel',again,'identity-back']]),again);
           },'identity-device']],item);
         }
@@ -225298,25 +225360,29 @@ window.FarmInvites=(()=>{
     if(window.FarmNameless?.active||FarmLife.visiting)return;
     if(typeof goBack!=='function')goBack=()=>picker();
     const again=()=>requests(goBack);
-    const root=track(sheet('Sign-in requests','<div class="porch-letters trust-log"></div>',[
+    const root=track(sheet('Manage access','<div class="porch-letters trust-log"></div>',[
       ['Refresh',again,'identity-refresh']]),goBack);
-    watch(root,assignments=>{
+    const refresh=()=>act(root,async()=>{
       const list=root.querySelector('.trust-log');
       list.replaceChildren();
+      const {assignments}=await FarmJoin.identity('identity-list');
+      if(!root.isConnected)return;
       if(!assignments.length)list.textContent='No invitations yet.';
-      for(const row of assignments.sort((a,b)=>b.requests.length-a.requests.length||a.name.localeCompare(b.name))){
+      for(const row of assignments.sort((a,b)=>a.name.localeCompare(b.name))){
         const item=document.createElement('article');
         if(row.role==='jason')item.textContent=row.name;
         else actions([[row.name,()=>{
           const c=roster().find(c=>c.role===row.role||row.castId&&c.ids.has(row.castId));
           const actor=c?.resolve()||FarmJoin.actor(row.role)||{id:row.role,name:row.name};
+          FarmNavigation.push();
           edit({existing:row,person:actor,name:row.name,face:c?.thumbnail()||FarmKin.face(actor),goBack:again});
         },'identity-manage']],item);
         item.insertAdjacentHTML('beforeend',fine([row.active?'Signed in':'Invited',row.email,row.phone].filter(Boolean).join(' · ')));
-        actions([...row.requests].reverse().map(q=>sendAction(row,q)),item);
         list.append(item);
       }
     });
+    root.closest('form').addEventListener('farm-resume',refresh);
+    refresh();
   }
   function contact(person,id,returnTo=null){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
@@ -225356,10 +225422,75 @@ window.FarmInvites=(()=>{
     const appearance=AvatarMaker.preset(parseInt(ref.slice(0,2),16)%16,'Female');
     return {name:safe?name:'Friend '+ref.slice(0,4),sex:appearance.sex,appearance};
   }
-  function destination(c){
+  // Only a deliberate save links a contact. Browsing phone suggestions,
+  // importing a file or opening an old backup never grants anyone access.
+  function channels(c){
     const phone=FarmPhoneNumbers.canonical(c.phone),email=FarmTrust.contact(c.email);
-    if(phone)return {address:phone,sms:true};
-    if(email?.includes('@'))return {address:email,sms:false};
+    return {...(phone?{phone}:{}),...(email?.includes('@')?{email}:{})};
+  }
+  async function allow(c,cast,assignments,editing=false){
+    const data=channels(c),links=associations();
+    if(!data.email&&!data.phone)throw Error('Check the number or email.');
+    const entry=cast.find(p=>p.ids.has(c.character));
+    const role=entry?.role||(players.includes(c.character)?c.character:'');
+    const id=entry?contactKey({character:entry.id}):contactKey(c);
+    const prior=role||links.get(id)?.role,castId=entry?.castId||c.castId;
+    const existing=assignments.find(a=>a.role===prior||castId&&castId===a.castId);
+    if(existing){
+      // Adding one sign-in method must leave the other one intact.
+      for(const kind of ['phone','email']){
+        if(!existing[kind])continue;
+        if(!data[kind])data[kind]=existing[kind];
+        else if(!editing&&existing[kind].toLowerCase()!==data[kind].toLowerCase())
+          throw Error('Check the sign-in details in Invite.');
+      }
+      if(data.phone===existing.phone&&data.email===existing.email)return existing;
+    }
+    return assign(id,existing?.role||role,entry?entry.resolve():ref=>contactPerson(c,ref),data,true);
+  }
+  // A typed contact can be tied to a known person when the user sees
+  // exactly who will receive that sign-in before tapping Save.
+  function contactMatch(name,cast){
+    const target=matchName(name);
+    if(!target)return;
+    const matches=cast.filter(p=>p.id!=='jason'&&p.aliases.some(a=>matchName(a)===target));
+    return matches.length===1?matches[0]:null;
+  }
+  function memberContact(p){
+    const character=players.includes(p.id)?p.id:exactRole(p.name)||'local:'+p.id;
+    return {id:'member:'+p.id,character,name:p.name,phone:p.phone,email:p.email};
+  }
+  // Family edits and the contact editor use this same grant. A revoked
+  // person stays revoked across restarts and unrelated edits.
+  function saved(c,before){
+    // A stale local email must not overwrite a newer address someone
+    // saved in Invite when all we changed here was the phone, or vice versa.
+    if(before){
+      c={...c};
+      const old=channels(before),next=channels(c);
+      for(const key of ['phone','email'])if(next[key]&&old[key]===next[key])delete c[key];
+    }
+    if(!c?.id||!c.phone&&!c.email||c.character==='jason'||c.character===FarmFamilyKeys.seat()||
+      !FarmFamilyKeys.authorized()||!FarmLife.profile||FarmLife.visiting||window.FarmNameless?.active)return;
+    const slot=mapKey(),owner=FarmFamilyKeys.seat();
+    const current=()=>FarmFamilyKeys.authorized()&&!FarmLife.visiting&&FarmLife.profile&&
+      slot===mapKey()&&owner===FarmFamilyKeys.seat();
+    function notice(message){
+      if(!current())return;
+      // An open Contacts dialog obscures the ordinary game toast.
+      const hint=modal.open&&modal.querySelector('.directory-contacts .directory-hint');
+      if(hint)hint.textContent=message;
+      toast(message);
+    }
+    return FarmJoin.identity('identity-list').then(async({assignments})=>{
+      if(!current())return;
+      const row=await allow(c,roster(),assignments,true);
+      notice(row.name+' can sign in.');
+    }).catch(()=>notice('Saved here only. Open Invite to retry sign-in access.'));
+  }
+  function saveMember(next,before){
+    if(!next||next.pet||next.id==='self'||next.phone===before?.phone&&next.email===before?.email)return;
+    return saved(memberContact(next),before);
   }
   // Selected contacts become eligible to sign in. Only a request on the
   // recipient's device generates a link, so no public download or SMS
@@ -225371,7 +225502,7 @@ window.FarmInvites=(()=>{
     for(const c of list){
       if(!c.id||c.character===FarmLife.role||c.character==='jason'||already(c))continue;
       const id=contactKey(c);
-      if(!selected.has(id))selected.set(id,{id,contact:{...c},...destination(c)});
+      if(!selected.has(id))selected.set(id,{contact:{...c}});
     }
     const rows=[...selected.values()];
     const page=track(sheet('Invitations','<div class="join-offer"></div>'),back);
@@ -225381,7 +225512,6 @@ window.FarmInvites=(()=>{
     if(rows.length>24){box.textContent='Choose up to 24 people at a time.';return;}
     const line=document.createElement('p');line.setAttribute('role','status');box.append(line);
     line.textContent='Saving access…';
-    const links=associations();
     const cast=roster();
     let assignments=[];
     try{({assignments}=await FarmJoin.identity('identity-list'));}
@@ -225389,16 +225519,8 @@ window.FarmInvites=(()=>{
     for(const [i,row] of rows.entries()){
       if(!active())return;
       try{
-        if(!row.address)throw Error('Check the number or email.');
-        const c=row.contact,role=players.includes(c.character)?c.character:'';
-        const existing=assignments.find(a=>a.role===(role||links.get(row.id)?.role)||c.castId&&c.castId===a.castId);
-        if(existing){
-          if(![existing.email,existing.phone].includes(row.address))throw Error('Check the sign-in details in Invite.');
-        }else{
-          const entry=cast.find(p=>p.ids.has(c.character));
-          await assign(row.id,role,entry?entry.resolve():ref=>contactPerson(c,ref),
-            row.sms?{phone:row.address}:{email:row.address});
-        }
+        const result=await allow(row.contact,cast,assignments);
+        assignments=[...assignments.filter(a=>a.role!==result.role),result];
       }catch(e){row.error=e.message||'Could not invite this person.';}
       line.textContent='Saving access · '+(i+1)+' of '+rows.length;
     }
@@ -225407,11 +225529,10 @@ window.FarmInvites=(()=>{
     const failed=rows.filter(r=>r.error);
     line.textContent=(rows.length-failed.length)+' of '+rows.length+' can sign in with their saved email or mobile number.';
     for(const row of failed)box.insertAdjacentHTML('beforeend',fine(row.contact.name+' · '+row.error));
-    quickLinks(page,box);
     actions([failed.length&&['Retry failed invites',()=>contacts(failed.map(r=>r.contact),back),'contact-retry'],
-      ['Sign-in requests',()=>requests(back),'invite-requests']],box);
+      ['Manage access',()=>requests(back),'invite-requests']],box);
   }
-  return {picker,contact,select,contacts,joined,joinedLookup,requests,devices,back,track,contactResults,localPhone,roster,directoryRoster,matchName,knownPerson};
+  return {picker,contact,select,contacts,saved,saveMember,contactMatch,joined,joinedLookup,requests,devices,back,track,contactResults,localPhone,roster,directoryRoster,matchName,knownPerson};
 })();
 
 ;
@@ -225437,6 +225558,30 @@ window.FarmFamilyKeys=(()=>{
   // Older installations use a separate credential for the organizer,
   // mailbox and profile. Preserve it only after the service confirms it.
   const vault=window.PorchNative;
+  // Only the original organizer phone sets up unattended SMS on first use.
+  // The server verifies the organizer independently on every pickup.
+  const carrier=()=>!!(vault?.signInTexts&&vault?.signInTextsEnabled&&vault?.signInTextsAsked);
+  function offerTexts(info,key){
+    if(!info.owner||!carrier()||FarmJoin.current()||vault.signInTextsAsked()||vault.signInTextsEnabled())return;
+    vault.signInTexts(key,true);
+  }
+  function textSwitch(){
+    if(!carrier())return false;
+    const enabled=vault.signInTextsEnabled();
+    return [enabled?'Stop sending sign-in texts':'Send sign-in texts from this phone',()=>{
+      const key=FarmJoin.current()?.key||device();
+      if(!vault.signInTexts(key,!enabled))toast('Couldn’t change SMS settings. Try again.');
+    },'keys-texts',enabled?'Automatic texts are on':'Use this SIM for invited players'];
+  }
+  window.signInTextsChanged=enabled=>{
+    const button=modal.querySelector('[data-choice="keys-texts"]');
+    if(button&&carrier()){
+      const box=document.createElement('div');
+      FarmPage.actions([textSwitch()],box);
+      button.replaceWith(...box.children);
+    }
+    if(FarmFamilyKeys.authorized()&&seat()==='jason')toast(enabled?'This phone sends sign-in texts.':'Sign-in texts are off on this phone.');
+  };
   function recoverLegacy(){
     const old=localStorage.getItem(deviceSlot);
     if(validKey(old)||!vault?.playerRead)return;
@@ -225450,7 +225595,7 @@ window.FarmFamilyKeys=(()=>{
   function remember(info,key){
     if(info?.linked){
       localStorage.setItem(trustSlot,key.slice(0,16)+'.'+info.as);
-      if(vault?.playerWrite)vault.playerWrite('legacy',JSON.stringify({key,as:info.as}));
+      if(vault?.playerWrite&&vault.playerWrite('legacy',JSON.stringify({key,as:info.as})))offerTexts(info,key);
       return;
     }
     if(vault?.playerWrite)vault.playerWrite('legacy','');
@@ -225543,6 +225688,32 @@ window.FarmFamilyKeys=(()=>{
       }
     });
   }
+  // The first organizer installation predates link sign-in. Let its owner
+  // try a real new-device login without discarding the original credential.
+  const testSlot='ancestral.test-login.v1';
+  function testLogin(){
+    if(!admitted||FarmJoin.current()||seat()!=='jason')return;
+    if(FarmTogether.familyActive())FarmTogether.familyLeave();
+    // Preserve the return path even when the app is killed in Messages or
+    // after a successful test login. No session key is copied here.
+    localStorage.setItem(testSlot,localStorage.getItem(Homestead.storyKey)||'');
+    signedOut(true);
+  }
+  function testBack(){
+    const canReturn=()=>{
+      const key=localStorage.getItem(deviceSlot);
+      return localStorage.getItem(testSlot)!==null&&validKey(key)&&!FarmJoin.current()&&
+        !FarmJoin.waiting()&&localStorage.getItem(trustSlot)===key.slice(0,16)+'.jason';
+    };
+    return canReturn()&&['Back to my account',()=>{
+      if(!canReturn())return;
+      const story=localStorage.getItem(testSlot);
+      if(story)localStorage.setItem(Homestead.storyKey,story);
+      else localStorage.removeItem(Homestead.storyKey);
+      localStorage.removeItem(testSlot);
+      unlock();closeModal();Homestead.open();
+    },'identity-test-back'];
+  }
   function logout(){
     const root=sheet('Sign out?',text('Use your assigned email or phone to sign in again. Your offline stories stay here.'),[
       ['Sign out',()=>act(root,async()=>{
@@ -225573,7 +225744,7 @@ window.FarmFamilyKeys=(()=>{
     box.className='tablet-keys';
     FarmPage.actions([
       ['Invite',()=>FarmInvites.picker('',again),'keys-invite-person'],
-      ['Sign-in requests',()=>FarmInvites.requests(again),'keys-requests']
+      ['Manage access',()=>FarmInvites.requests(again),'keys-requests']
     ],box);
     root.querySelector('.life-actions').before(box);
   }
@@ -225604,8 +225775,9 @@ window.FarmFamilyKeys=(()=>{
     const root=sheet('My account',text('Signed in as '+name),[
       FarmTogether.familyActive()?['Play together',()=>FarmTogether.menu(),'keys-play']:
         ['Reconnect',()=>{closeModal();FarmJoin.reconnect();},'keys-play'],
-      ['Sign-in requests',()=>FarmInvites.requests(again),'keys-requests'],
-      session.role==='jason'&&['My devices',()=>FarmInvites.devices(again),'keys-devices'],
+      ['Manage access',()=>FarmInvites.requests(again),'keys-requests'],
+      session.role==='jason'&&textSwitch(),
+      session.role==='jason'&&['Devices',()=>FarmInvites.devices(again),'keys-devices'],
       ['Sign out this device',()=>FarmJoin.logout(),'keys-logout']
     ]);
     // A previously verified adult profile can still coexist with a play session.
@@ -225623,11 +225795,12 @@ window.FarmFamilyKeys=(()=>{
       role?[active?'Return to family':'Play as '+role,()=>active?FarmTogether.menu():play(root),'keys-play']:
         FarmLife.profile?.invited?previous:['Play as '+info.profile.name,()=>playAccount(root),'keys-profile-play','Separate journal on this device'],
       ['Profile & invitations',()=>menu(info),'keys-manage',info.owner?'Invite others · Web of trust':'Edit your profile · Manage invitations'],
-      !info.owner&&['Sign out this device',logout,'keys-logout']
+      info.owner&&textSwitch(),
+      info.owner?['Test sign-in',testLogin,'keys-test']:['Sign out this device',logout,'keys-logout']
     ]);
     if(info.owner){
       const controls=document.createElement('div');
-      FarmPage.actions([['My devices',()=>FarmInvites.devices(again),'keys-devices'],
+      FarmPage.actions([['Devices',()=>FarmInvites.devices(again),'keys-devices'],
         ['Luna’s tablet',()=>tabletSettings(root),'keys-tablet']],controls);
       root.append(controls);
     }
@@ -225674,14 +225847,12 @@ window.FarmFamilyKeys=(()=>{
   }
   window.addEventListener('load',invitation,{once:true});
   window.addEventListener('hashchange',invitation);
-  return {start,authorized,seat,switchAdmin,unlock,remember,signedOut,open,invitePerson:FarmInvites.contact};
+  return {start,authorized,seat,switchAdmin,unlock,testBack,remember,signedOut,open,invitePerson:FarmInvites.contact};
 })();
 
 ;
 /* farm-luna-tablet.js */
-/* The local story and a signed-in session are separate on a Wi-Fi tablet.
-   A guardian's phone belongs only on the local family card. It is never a
-   mailbox login, developer seat, session id, URL parameter or game save. */
+/* A guardian's phone can sign Luna in without granting her the guardian's seat. */
 'use strict';
 window.FarmLunaTablet=(()=>{
   const {sheet,act,signIn}=FarmTrust;
@@ -225701,7 +225872,7 @@ window.FarmLunaTablet=(()=>{
     function update(){
       const next=phone(input.value);
       note.textContent=previous&&next&&previous!==next?'This replaces Luna’s saved number ending in '+previous.slice(-4)+'.':
-        'Saved on Luna’s family card here. Mei’s card and inbox stay separate.';
+        'Save to let Luna sign in with this number. Choose Luna when you open the link.';
     }
     input.oninput=()=>{input.dataset.edited='true';update();};update();
   }
@@ -225732,10 +225903,10 @@ window.FarmLunaTablet=(()=>{
         store(number(root));FarmKin.start('luna');
       }),'luna-play','ABC House · No sign-in needed'],
       ['Sign in',signIn,'luna-signin','Join a shared world'],
-      ['Save contact only',()=>act(root,()=>{
+      ['Save sign-in number',()=>act(root,()=>{
         const guardian=number(root);
         if(!guardian)throw Error('Enter a guardian’s phone number first.');
-        store(guardian);closeModal();toast('Luna’s contact saved.');
+        store(guardian);FarmInvites.saved({id:'luna',character:'luna',name:'Luna',phone:guardian});closeModal();
       }),'luna-save','Keep my current player']
     ]);
     prefill(root,value);
