@@ -14,7 +14,7 @@ from tempfile import TemporaryDirectory
 from urllib.error import HTTPError
 
 from family_sign import sign, SigningError, MANIFEST, bundle_ids
-from sources import APPS, BUNDLES, collect
+from sources import APPS, BUNDLES, receive
 from storage import LIVE, R2, request
 
 
@@ -73,17 +73,29 @@ class Publisher:
         live = request(url + "manifest.plist")
         if live != manifest:
             raise ValueError("Manifest changed in transit")
-        item, = plistlib.loads(live)["items"]
-        if (item["metadata"]["bundle-identifier"] != BUNDLES[slug]
-                or item["assets"] != [{"kind": "software-package", "url": url + "app.ipa"}]
-                or request(url + "app.ipa") != payload):
-            raise ValueError("Invalid live package")
-        if request(url + "app.ipa", headers={"Range": "bytes=0-31"}) != payload[:32]:
-            raise ValueError("The package did not support byte ranges")
+        self.check_delivery(slug, url, live, digest(payload), original=payload)
         self.catalog["apps"][slug] = {
             "build": self.build, "expires": expiry, "source": source,
             "profiles": profiles, "sha256": digest(payload),
         }
+
+    def check_delivery(self, slug, url, live, expected_digest, original=None):
+        item, = plistlib.loads(live)["items"]
+        if (item["metadata"]["bundle-identifier"] != BUNDLES[slug]
+                or item["assets"] != [{"kind": "software-package", "url": url + "app.ipa"}]):
+            raise ValueError("Invalid live manifest")
+        payload = request(url + "app.ipa")
+        if (original is not None and payload != original) or digest(payload) != expected_digest:
+            raise ValueError("Invalid live package")
+        if request(url + "app.ipa", headers={"Range": "bytes=0-31"}) != payload[:32]:
+            raise ValueError("The package did not support byte ranges")
+
+    def recheck(self, slug, entry):
+        # Only a known slug and a validated build number can form a download URL.
+        if slug not in APPS or not re.fullmatch(r"[1-9]\d*-r[1-9]\d*", entry["build"]):
+            raise ValueError("Unexpected previous release")
+        url = LIVE + self.prefix + slug + "/" + entry["build"] + "/"
+        self.check_delivery(slug, url, request(url + "manifest.plist"), entry["sha256"])
 
     def commit(self):
         # The workflow concurrency group serializes all family releases. Also
@@ -107,8 +119,9 @@ def run(folder):
     values = {slug: os.environ.pop("COO_PROFILE_" + slug.upper().replace("-", "_"), "")
               for slug in APPS}
     build = os.environ["GITHUB_RUN_ID"] + "-r" + os.environ["GITHUB_RUN_ATTEMPT"]
+    source = Path(os.environ["RUNNER_TEMP"]) / "unsigned-inputs"
+    inputs = receive(source, os.environ["COO_INPUT_DIGESTS"])
     publisher = Publisher(R2(), invite, build)
-    inputs = collect(folder)
     success = 0
     changed = 0
     for slug in APPS:
@@ -124,12 +137,17 @@ def run(folder):
             previous = publisher.catalog["apps"].get(slug)
             if (os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
                     and current(previous, inputs[slug], fingerprint)):
-                print(f"{slug} already current")
-                success += 1
-                continue
+                try:
+                    publisher.recheck(slug, previous)
+                except (HTTPError, ValueError, KeyError, TypeError):
+                    print(f"::warning::{slug} delivery check failed. Rebuilding the release.")
+                else:
+                    print(f"{slug} already current and rechecked on ld0.org", flush=True)
+                    success += 1
+                    continue
             phase = "Apple signing"
             ipa = folder / (slug + "-signed.ipa")
-            expiry = sign(slug, folder / (slug + ".ipa"), ipa, p12, password, profiles)
+            expiry = sign(slug, source / (slug + ".ipa"), ipa, p12, password, profiles)
             phase = "private delivery"
             publisher.stage(slug, ipa, expiry, inputs[slug], fingerprint, folder)
             print(f"{slug} signed and checked on ld0.org", flush=True)
@@ -143,8 +161,12 @@ def run(folder):
             print(f"::error::{slug} failed during {phase} ({type(error).__name__})")
     if changed:
         publisher.commit()
+    # Only report a count after the live catalog and the packages have been checked.
+    # The separate coverage job requires all 12, even if every ready app succeeded.
+    with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+        print(f"current={success}", file=out)
     print(f"{success}/{len(APPS)} current, {changed} newly published. Private link stays on the setup computer.")
-    return success == len(APPS)
+    return success == len(ready)
 
 
 if __name__ == "__main__":
@@ -157,4 +179,4 @@ if __name__ == "__main__":
     except Exception as exc:
         sys.exit(f"Family release could not finish ({type(exc).__name__}). Check setup and storage.")
     if not done:
-        sys.exit("Some inputs or profiles failed. Other validated releases were kept.")
+        sys.exit("At least one provisioned app failed. Other validated releases were kept.")

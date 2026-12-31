@@ -1,13 +1,18 @@
 import base64
+from contextlib import redirect_stdout
 from datetime import datetime, timedelta, timezone
 import gzip
+import io
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
 import release as r
+import sources
+from test_sign import archive_for
 
 
 class Store:
@@ -79,6 +84,76 @@ class Delivery(unittest.TestCase):
                 self.stage()
             self.assertEqual(self.obj.catalog, {"apps": {}})
             self.store.data.clear()
+
+    def test_recheck_compares_the_live_package_and_range_to_the_original(self):
+        self.stage()
+        entry = self.obj.catalog["apps"]["ancestral"]
+        self.obj.recheck("ancestral", entry)
+        with self.assertRaises(ValueError):
+            self.obj.recheck("ancestral", dict(entry, sha256="0" * 64))
+        self.fetch.side_effect = lambda url, **kw: b"bad" if kw.get("headers") else self.store.fetch(url)
+        with self.assertRaises(ValueError):
+            self.obj.recheck("ancestral", entry)
+
+    def test_mac_only_accepts_preflight_inputs_and_never_refetches(self):
+        with archive_for("optimal") as (folder, archive, _), patch.object(sources, "catalog"), \
+                patch.object(sources, "fetch", side_effect=AssertionError("repeat download")):
+            path = folder / "optimal.ipa"
+            archive.rename(path)
+            expected = {"optimal": r.digest(path.read_bytes())}
+            self.assertEqual(sources.receive(folder, json.dumps(expected)), expected)
+            for data in [{}, {"yhwh-journal": "x"}, {"optimal": "wrong"}, {"optimal": "x", "unknown": "x"}]:
+                with self.assertRaises(ValueError):
+                    sources.receive(folder, json.dumps(data))
+            path.write_bytes(b"changed")
+            with self.assertRaises(ValueError):
+                sources.receive(folder, json.dumps(expected))
+            path.unlink()
+            with self.assertRaises(ValueError):
+                sources.receive(folder, json.dumps(expected))
+
+    def test_six_remote_and_six_local_archives_including_extensions(self):
+        root = Path(self.tmp.name) / "unsigned-inputs"
+        root.mkdir()
+        expected = {}
+        for slug in r.APPS:
+            with archive_for(slug) as (_, archive, _):
+                data = archive.read_bytes()
+                (root / (slug + ".ipa")).write_bytes(data)
+                expected[slug] = r.digest(data)
+        with patch.object(sources, "catalog"), patch.object(sources, "fetch") as fetch:
+            self.assertEqual(sources.receive(root, json.dumps(expected)), expected)
+            fetch.assert_not_called()
+            (root / "other.ipa").touch()
+            with self.assertRaises(ValueError):
+                sources.receive(root, json.dumps(expected))
+
+    def test_signing_and_full_catalog_coverage_are_distinct(self):
+        output = Path(self.tmp.name) / "out"
+        ready = [s for s in r.APPS if len(r.bundle_ids(s)) == 1]
+        self.assertEqual(len(ready), 9)
+        env = dict(COO_FAMILY_P12=encode(b"test"), COO_FAMILY_PASSWORD="fixture", COO_FAMILY_INVITE=self.invite,
+                   GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="1", RUNNER_TEMP=self.tmp.name,
+                   COO_INPUT_DIGESTS="{}", GITHUB_OUTPUT=str(output), COO_READY_APPS=",".join(ready))
+        for s in ready:
+            payload = json.dumps({r.BUNDLES[s]: encode(b"fixture")}).encode()
+            env["COO_PROFILE_" + s.upper().replace("-", "_")] = encode(gzip.compress(payload))
+
+        def sign(slug, source, target, *args):
+            self.assertEqual(source.parent, Path(self.tmp.name) / "unsigned-inputs")
+            target.write_bytes(self.file.read_bytes())
+            return self.expiry
+
+        with patch.object(r, "R2", return_value=self.store), patch.object(r, "sign", side_effect=sign), \
+                patch.object(r, "receive", return_value=dict.fromkeys(r.APPS, "source")), \
+                redirect_stdout(io.StringIO()):
+            with patch.dict(os.environ, env, clear=True):
+                self.assertTrue(r.run(Path(self.tmp.name)))
+            self.assertEqual(output.read_text(), "current=9\n")
+            env["COO_PROFILE_OPTIMAL"] = ""
+            with patch.dict(os.environ, env, clear=True):
+                self.assertFalse(r.run(Path(self.tmp.name)))
+            self.assertEqual(output.read_text(), "current=9\ncurrent=8\n")
 
     def test_preserve_previous_and_reject_race(self):
         self.stage()

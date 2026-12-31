@@ -25,6 +25,8 @@ jobs:
       id-token: write
     outputs:
       inputs: ${{ steps.inputs.outcome }}
+      archives: ${{ steps.handoff.outputs.name }}
+      digests: ${{ steps.handoff.outputs.digests }}
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -49,6 +51,21 @@ jobs:
         run: python3 -I tools/ios_ci/sources.py "$RUNNER_TEMP/devices"
       - name: Verify the signer can open each physical device archive
         run: '"$RUNNER_TEMP/ios/bin/python" tools/ios_ci/check_targets.py "$RUNNER_TEMP/devices"'
+      - name: Record the verified unsigned input set
+        id: handoff
+        if: vars.COO_FAMILY_ENABLED == 'true'
+        run: |
+          echo "name=coo-unsigned-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          echo "digests=$(cat "$RUNNER_TEMP/devices/sources.json")" >> "$GITHUB_OUTPUT"
+      - name: Transfer only public unsigned archives to the Mac
+        if: steps.handoff.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.handoff.outputs.name }}
+          path: ${{ runner.temp }}/devices/*.ipa
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
@@ -80,6 +97,8 @@ jobs:
     if: vars.COO_FAMILY_ENABLED == 'true' && github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master'
     runs-on: macos-26
     environment: coo-ios
+    outputs:
+      current: ${{ steps.publish.outputs.current }}
     timeout-minutes: 35
     permissions:
       contents: read
@@ -93,16 +112,24 @@ jobs:
             /tools/ios_ci/
             /tools/ios-family-manifest.py
             /site/yhwh/ios/index.html
-            /site/yhwh/ios/*-unsigned.ipa
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
+      - name: Receive this run's unsigned archives
+        if: needs.verify.outputs.archives != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.verify.outputs.archives }}
+          path: ${{ runner.temp }}/unsigned-inputs
+          digest-mismatch: error
       - name: Prepare Xcode Release Testing
         run: |
           xcodebuild -version
           python3 -m pip install --only-binary=:all: 'cryptography==48.0.1'
       - name: Sign and publish verified family apps independently
+        id: publish
         env:
+          COO_INPUT_DIGESTS: ${{ needs.verify.outputs.digests }}
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
           COO_READY_APPS: ${{ vars.COO_READY_APPS }}
           COO_FAMILY_P12: ${{ secrets.COO_FAMILY_P12 }}
@@ -121,6 +148,21 @@ jobs:
           COO_PROFILE_ANCESTRAL: ${{ secrets.COO_PROFILE_ANCESTRAL }}
           COO_PROFILE_DOS_LOOM: ${{ secrets.COO_PROFILE_DOS_LOOM }}
         run: python3 tools/ios_ci/release.py
+
+  coverage:
+    needs: sign
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Require live delivery of all 12 family apps
+        env:
+          CURRENT: ${{ needs.sign.outputs.current }}
+        run: |
+          if [[ "$CURRENT" != 12 ]]; then
+            echo "::error::Only ${CURRENT:-0}/12 apps are current. See the pending profiles in the signing job."
+            exit 1
+          fi
+          echo "12/12 family apps verified on ld0.org."
 
   inputs:
     needs: verify

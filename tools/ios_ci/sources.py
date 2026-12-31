@@ -8,6 +8,7 @@ import re
 import runpy
 import stat
 import sys
+from urllib.error import HTTPError
 import urllib.request
 import zipfile
 
@@ -103,10 +104,29 @@ def collect(folder):
             good[slug] = digest
         except Exception as exc:
             file.unlink(missing_ok=True)
-            print(f"::error::{slug} device build unavailable ({type(exc).__name__})", flush=True)
+            reason = f"HTTP {exc.code}" if isinstance(exc, HTTPError) else type(exc).__name__
+            print(f"::error::{slug} device build unavailable ({reason})", flush=True)
     (folder / "sources.json").write_text(json.dumps(good, sort_keys=True))
     print(f"{len(good)}/{len(APPS)} native inputs verified. These are unsigned.")
     return good
+
+
+def receive(directory, digests):
+    """Accept only exact archives checked by the Linux job in this workflow run."""
+    catalog()
+    expected = json.loads(digests)
+    if (not isinstance(expected, dict) or not expected or not expected.keys() <= set(APPS)
+            or not directory.is_dir() or directory.is_symlink()
+            or {p.name for p in directory.iterdir()} != {slug + ".ipa" for slug in expected}):
+        raise ValueError("Unexpected unsigned archive set")
+    for slug, digest in expected.items():
+        path = directory / (slug + ".ipa")
+        if (path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= LIMIT
+                or hashlib.sha256(path.read_bytes()).hexdigest() != digest):
+            raise ValueError("Unsigned archive differs from the preflight")
+        inspect(slug, path)
+    print(f"{len(expected)}/{len(APPS)} unsigned archives matched the Linux checksums on the Mac.")
+    return expected
 
 
 if __name__ == "__main__":
