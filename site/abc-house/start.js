@@ -143,7 +143,11 @@ window.ABCStandalone=true;
   }
   async function launch(){
     const {files}=await getAssets();
-    await Promise.all([...styles,...scripts].filter(key=>files[key]).map(key=>load(key,files[key])));
+    const modules=[...styles,...scripts];
+    // The Seoul booth links here too. Keep older offline snapshots playable.
+    const stage=['abc-angry.css','abc-matter.js','abc-angry-engine.js','abc-angry.js'];
+    if(bts&&stage.every(key=>files[key]))modules.push(...stage);
+    await Promise.all(modules.filter(key=>files[key]).map(key=>load(key,files[key])));
     resume.onclick=openHouse;
     openHouse();
     const dialog=document.getElementById('abc-house');

@@ -65,6 +65,16 @@ def exercise(browser, root, origin, house):
     expect(p.locator('[data-item=bunny]')).to_be_visible()
     p.keyboard.press('Escape')
     p.wait_for_function('!history.state?.houseMenu')
+    if house == 'bts-house' and (assets / 'abc-angry.js').exists():
+        p.tap('[data-visit=angry]')
+        expect(p.locator('.ab-team button')).to_have_count(7)
+        p.tap('[data-ab=levels]')
+        p.go_back()
+        expect(p.locator('.ab-panel')).to_be_hidden()
+        p.go_back()
+        expect(yard).to_be_visible()
+    else:
+        expect(p.locator('[data-visit=angry]')).to_have_count(0)
     p.tap('[data-visit=trace]')
     p.tap('#abc-cards')
     p.go_back()
@@ -116,6 +126,9 @@ def exercise(browser, root, origin, house):
     offline.tap('#abc-exit')
     offline.tap('#resume')
     expect(offline.locator('#abc-yard')).to_be_visible()
+    if house == 'bts-house' and (assets / 'abc-angry.js').exists():
+        offline.tap('[data-visit=angry]')
+        expect(offline.locator('.ab-canvas')).to_be_visible()
     context.close()
 
     native = browser.new_page()
