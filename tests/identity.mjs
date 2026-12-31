@@ -643,3 +643,86 @@ test('Mail failures explain the setup problem without echoing the provider or us
     await call(guest,'identity-check',status,410);
   }
 });
+
+test('A signed-in browser can transfer Ramya to iOS after mail fails. A draft, code or another user cannot',async t=>{
+  let accept=true;
+  const {call,login,delivered,restart}=fixture(t,{},()=>accept?200:503);
+  const first=await call(host,'identity-list');
+  const saved=await call(host,'identity-assign',{role:'ramya',email,phone:'1 (202) 555-0110',ifContactRevision:first.contactRevision});
+  assert.equal(saved.contactRevision,first.contactRevision+1);
+  await call(host,'identity-assign',{role:'ramya',phone,ifContactRevision:first.contactRevision},409);
+  await login(guest,phone);
+  await call(host,'identity-assign',{role:'mei',email:'unrelated@example.com'});
+  await login(third,'unrelated@example.com');
+  accept=false;
+  await call(other,'identity-request',request('unknown@example.com','ios',4),404);
+  const start=await call(other,'identity-request',request(email.toUpperCase(),'ios',4));
+  assert.match(start.code,/^[0-9]{8}$/);
+  const {code}=start;
+  assert.deepEqual(start,{waiting:true,relay:false,delivery:'device',code});
+  await call(delivered.at(-1).proof,'identity-confirm',{},410);
+  restart();
+  assert.deepEqual(await call(other,'identity-check',{version:4}),start);
+  for(const op of ['identity-review','identity-approve','identity-forward']){
+    await call(other,op,{code,role:'ramya',as:'ramya'},403);
+    await call(third,op,{code},410);
+  }
+  await call(host,'identity-approve',{code},403);
+  await call(other,'family-me',{},403);
+  assert.deepEqual(await call(guest,'identity-review',{code}),{name:'Ramya',action:'approve',platform:'ios'});
+  await call(guest,'identity-forward',{code},403);
+  assert.deepEqual(await call(guest,'identity-approve',{code,role:'jason'}),{confirmed:true,platform:'ios'});
+  await call(guest,'identity-approve',{code},410);
+  assert.equal((await call(other,'family-me')).as,'ramya');
+  await call(other,'identity-assign',{role:'luna',email,shareContact:true},409);
+  const rev=(await call(host,'identity-revoke',{role:'ramya'})).contactRevision;
+  assert.equal((await call(host,'identity-list')).contactRevision,rev);
+  await call(other,'family-me',{},403);
+  await call(host,'identity-assign',{role:'ramya',email,ifContactRevision:saved.contactRevision},409);
+});
+
+test('A trusted descendant can forward a fresh, single-use proof only to the assigned number',async t=>{
+  const {call,login}=fixture(t,{TWILIO_ACCOUNT_SID:undefined});
+  await call(host,'identity-assign',{role:'mei',email});
+  await login(guest,email);
+  const {role}=await call(guest,'identity-assign',{...fields,email:undefined,phone:' (202) 555‑0110 '});
+  for(const spelling of ['2025550110','+1.202.555.0110','1 (202) 555-0110','＋１（２０２）５５５－０１１０']){
+    const {code,delivery}=await call(other,'identity-request',request(spelling,'android',4));
+    assert.equal(delivery,'device');
+    assert.deepEqual(await call(guest,'identity-review',{code}),{name:'Alex',platform:'android',action:'forward',contact:phone});
+    await call(guest,'identity-approve',{code},403);
+    const a=await call(guest,'identity-forward',{code,to:'+12025550151'});
+    assert.equal(a.contact,phone);
+    const b=await call(guest,'identity-forward',{code});
+    await call(proof(a.link),'identity-confirm',{},410);
+    await call(other,'family-me',{},403);
+    await call(proof(b.link),'identity-confirm');
+    await call(proof(b.link),'identity-confirm',{},410);
+    assert.equal((await call(other,'family-me')).as,role);
+    await call(other,'identity-logout');
+    t.mock.timers.tick(60001);
+  }
+});
+
+test('Shared phone transfer is scoped to the signed-in character and revoked, cancelled or expired requests stay dead',async t=>{
+  const {call,login}=fixture(t,{...organizer,TWILIO_ACCOUNT_SID:undefined});
+  const shared=organizer.ANCESTRAL_OWNER_PHONE;
+  await call(host,'identity-assign',{role:'luna',email,phone:shared,shareContact:true});
+  await login(guest,email);
+  const start=()=>call(other,'identity-request',request(shared,'ios',4));
+  const a=await start();
+  await call(guest,'identity-forward',{code:a.code},403);
+  await call(guest,'identity-approve',{code:a.code,choice:'jason'});
+  assert.equal((await call(other,'family-me')).as,'luna');
+  await call(other,'identity-logout');
+  const b=await start();
+  await call(other,'identity-logout');
+  await call(host,'identity-approve',{code:b.code},410);
+  const c=await start();
+  t.mock.timers.tick(15*minute);
+  await call(host,'identity-approve',{code:c.code},410);
+  const d=await start();
+  await call(host,'identity-revoke',{role:'luna'});
+  await call(host,'identity-approve',{code:d.code},410);
+  await call(other,'family-me',{},403);
+});

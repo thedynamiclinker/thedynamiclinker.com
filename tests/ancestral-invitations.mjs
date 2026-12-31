@@ -46,11 +46,12 @@ test('Android and Fire tablets get a single direct APK download and browser fall
   assert.equal(r.status,200);
   assert.equal(await r.text(),'');
 });
-function runPage(html,pathname,hash,replies=[],hidden=false) {
+function runPage(html,pathname,hash,replies=[],hidden=false,storage={},hostname='ld0.org') {
   const events={};
-  const fields={back:{hidden:true},heading:{},message:{},confirm:{hidden:true},
+  const fields={back:{hidden:true},heading:{},message:{},confirm:{hidden:true},number:{},other:{hidden:true},
     choices:{hidden:true,children:[],replaceChildren(){this.children=[];},append(element){this.children.push(element);}}};
-  const location={pathname,hash};
+  const location={pathname,hash,hostname};
+  const localStorage={getItem:name=>storage[name]??null};
   const history={replaceState(state,title,path){
     assert.equal(state,null);
     assert.equal(path,pathname);
@@ -75,9 +76,9 @@ function runPage(html,pathname,hash,replies=[],hidden=false) {
     return reply;
   };
   const source=html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1];
-  runInNewContext(source,{document,history,location,fetch,navigator:{userAgent:'iPhone'}});
+  runInNewContext(source,{document,history,location,fetch,localStorage,navigator:{userAgent:'iPhone'}});
   assert.equal(location.hash,'');
-  return {...fields,calls,show(){document.visibilityState='visible';events.visibilitychange?.();}};
+  return {...fields,calls,location,show(){document.visibilityState='visible';events.visibilitychange?.();}};
 }
 test('Android clears old invitation fragments before rendering',async()=>{
   const html=await (await get(download,'Android')).text();
@@ -113,6 +114,105 @@ test('sign-in links have a private, uncached page and reject malformed proofs',a
   }
 });
 const settle=()=>new Promise(done=>setImmediate(done));
+const approval='/ancestral/approve/',code='01234567';
+const playerSlot='ancestral.joined-world.v1',deviceSlot='ancestral.family-device.v1';
+const signedIn=()=>({[playerSlot]:JSON.stringify({group:'home',role:'ramya',key:'1'.repeat(64)}),[deviceSlot]:'2'.repeat(64)});
+const review=()=>Response.json({action:'approve',name:'Ramya',platform:'ios'});
+test('approval pages clear the code, reject malformed requests and never embed a credential',async()=>{
+  for(const path of [approval,'/ancestral/approve']){
+    assert.equal((await worker.fetch(new Request(home+path,{method:'POST'}),{})).status,405);
+    assert.equal(await (await worker.fetch(new Request(home+path,{method:'HEAD'}),{})).text(),'');
+    const response=await get(path+'#'+code,'iPhone');
+    assert.equal(response.status,200);
+    assert.match(response.headers.get('cache-control'),/no-store/);
+    assert.equal(response.headers.get('referrer-policy'),'no-referrer');
+    assert.match(response.headers.get('content-security-policy'),/nonce-.*connect-src 'self'.*frame-ancestors 'none'/);
+    const html=await response.text();
+    assert.ok(!html.includes(code));
+    for(const hash of ['','#1234567','#123456789','#'+proof,'#'+code+'?name=x']){
+      const p=runPage(html,path,hash,[],false,signedIn());
+      assert.equal(p.calls.length,0);
+      assert.equal(p.confirm.hidden,true);
+      assert.match(p.heading.textContent,/Incomplete/);
+    }
+  }
+});
+test('only a deliberate tap approves the reviewed request on the same signed-in account',async()=>{
+  const html=await (await get(approval,'iPhone')).text();
+  const p=runPage(html,approval,'#'+code,[review(),Response.json({confirmed:true,platform:'ios'})],true,signedIn());
+  assert.equal(p.calls.length,0);
+  p.show();p.show();
+  await settle();
+  assert.equal(p.calls.length,1);
+  assert.equal(p.number.textContent,code);
+  assert.match(p.heading.textContent,/Ramya.*iPhone/);
+  assert.match(p.message.textContent,/only if you started.*matches/);
+  assert.equal(p.confirm.hidden,false);
+  await Promise.all([p.confirm.onclick(),p.confirm.onclick()]);
+  assert.equal(p.calls.length,2);
+  for(const [i,req] of p.calls.entries()){
+    assert.equal(req.path,browser+'api/together');
+    assert.equal(req.method,'POST');
+    assert.equal(req.credentials,'omit');
+    assert.equal(req.redirect,'error');
+    assert.equal(req.cache,'no-store');
+    assert.deepEqual(JSON.parse(req.body),{id:'0'.repeat(32),family:true,op:i?'identity-approve':'identity-review',key:'1'.repeat(64),code});
+  }
+  assert.match(p.heading.textContent,/confirmed/);
+  assert.equal(p.confirm.hidden,true);
+  assert.equal(p.back.hidden,false);
+});
+test('unlinked browsers can switch hosts or enter the code in Invite, stale sessions cannot approve',async()=>{
+  const html=await (await get(approval,'iPhone')).text();
+  for(const [storage,host,expected] of [[{},ld,home],[signedIn(),home,ld]]){
+    const p=runPage(html,approval,'#'+code,[new Response(null,{status:403})],false,storage,new URL(host).hostname);
+    await settle();
+    assert.equal(p.calls.length,host===ld?0:1);
+    assert.equal(p.confirm.hidden,true);
+    assert.match(p.message.textContent,/Invite → Help sign in/);
+    assert.equal(p.other.hidden,false);
+    assert.equal(p.other.href,expected+approval+'#'+code);
+  }
+  const storage=signedIn();
+  const p=runPage(html,approval,'#'+code,[review()],false,storage);
+  await settle();
+  delete storage[playerSlot];
+  await p.confirm.onclick();
+  assert.equal(p.calls.length,1);
+  assert.equal(p.confirm.hidden,true);
+  assert.equal(p.other.hidden,false);
+});
+test('forwarding uses only a reviewed destination, opens a draft once tapped, and never approves',async()=>{
+  const html=await (await get(approval,'iPhone')).text(),link=ld+verify+'#'+proof;
+  for(const contact of ['friend+one@example.org','+12025550123']){
+    const p=runPage(html,approval,'#'+code,[
+      Response.json({action:'forward',name:'Friend',platform:'browser',contact}),Response.json({contact,link})
+    ],false,{[deviceSlot]:'2'.repeat(64)});
+    await settle();
+    assert.ok(p.message.textContent.includes(contact));
+    assert.equal(p.calls.length,1);
+    assert.equal(JSON.parse(p.calls[0].body).key,'2'.repeat(64));
+    assert.equal(p.location.href,undefined);
+    await p.confirm.onclick();
+    assert.equal(JSON.parse(p.calls[1].body).op,'identity-forward');
+    assert.ok(p.location.href.startsWith(contact.includes('@')?'mailto:friend%2Bone@example.org?':'sms:'+contact+'&'));
+    assert.ok(decodeURIComponent(p.location.href).includes(link));
+    assert.ok(!p.location.href.includes('2'.repeat(64)));
+    p.confirm.onclick();
+    assert.equal(p.calls.length,2);
+  }
+  const q=runPage(html,approval,'#'+code,[
+    Response.json({action:'forward',name:'Friend',platform:'android',contact:'+12025550123'}),
+    Response.json({contact:'+12025550124',link}),new Response(null,{status:410})
+  ],false,signedIn());
+  await settle();
+  await q.confirm.onclick();
+  assert.equal(q.location.href,undefined);
+  await q.confirm.onclick();
+  assert.equal(JSON.parse(q.calls[2].body).op,'identity-review');
+  assert.match(q.heading.textContent,/expired/);
+  assert.equal(q.confirm.hidden,true);
+});
 test('previews stay inert until visible and the native return link has no credential',async()=>{
   const html=await (await get(verify,'iPhone')).text();
   const page=runPage(html,verify,'#'+proof,[Response.json({confirmed:true,platform:'ios'})],true);

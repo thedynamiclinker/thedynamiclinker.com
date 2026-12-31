@@ -59,8 +59,25 @@ Optional Worker secrets for dedicated senders follow.
 
 `GET /ancestral/verify/delivery.json` reports configured routes. It doesn’t check
 the phone’s availability or test email acceptance. An organizer sees sender
-state in `identity-list`. On failure the service invalidates the proof and
-returns an error. No inviter forwards a message.
+state in `identity-list`. When a provider rejects a message, the service invalidates its proof.
+
+### Use a signed-in device
+
+Version 4 also gives the requesting device an eight-digit reference for 15 minutes.
+If delivery fails, open **Use signed-in browser** or send the request link
+to your other device with Mail or Messages. An existing verified session
+for the same character can approve the matching request. Opening a link,
+knowing a reference or sending a draft never grants access on its own.
+
+On a signed-in device, **Invite → Help sign in** accepts the same reference.
+An inviter who manages all the matching characters can open a draft to the
+saved address. The recipient must open the new verification link to finish.
+A shared address never gives one character permission to approve another.
+Changing a sign-in address, cancelling or revoking invalidates pending links.
+
+The contact list and saves return a revision. Queued edits include
+`ifContactRevision` to prevent an offline update from silently restoring
+revoked access or overwriting newer contact details.
 
 ## Access and revocation
 

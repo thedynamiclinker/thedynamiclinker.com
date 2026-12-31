@@ -31,8 +31,21 @@ const organizerDigest={
 function contactAddress(value){
   if(typeof value!=='string')return;
   if(!value.includes('@')){
-    value=value.replace(/[ \t().-]/g,'');
-    if(/^\d{10}$/.test(value))value='+1'+value;
+    if(value.length>128)return;
+    // Match FarmPhoneNumbers before looking up, reserving or saving a contact.
+    value=value.trim().replace(/^tel:\s*/i,'').replace(/＋/g,'+')
+      .replace(/（/g,'(').replace(/）/g,')')
+      .replace(/\p{Decimal_Number}/gu,c=>{
+        const n=c.codePointAt(0);
+        let start=n;
+        while(start>0&&/\p{Decimal_Number}/u.test(String.fromCodePoint(start-1)))start--;
+        return String((n-start)%10);
+      })
+      .replace(/[\s.．\p{Dash_Punctuation}\u2212\u200b\u200e\u200f\u2066-\u2069]/gu,'')
+      .replace(/^(?:00|011)(?=[1-9])/,'+')
+      .replace(/^(\+(?:27|31|33|41|44|49|61|64|81|82|86|91))\(0\)/,'$1')
+      .replace(/[()]/g,'');
+    if(/^[2-9]\d{9}$/.test(value))value='+1'+value;
     else if(/^1\d{10}$/.test(value))value='+'+value;
   }
   return address(value);
@@ -103,13 +116,24 @@ export async function identity(family,book,data,member){
     if(!owner)return forbidden();
     return family.texts.handle(member,data);
   }
-  const migrating=!book.migratedContacts,modern=data.version===2||data.version===3;
+  const pairing=data.version===4,modern=pairing||data.version===2||data.version===3;
+  const migrating=!book.migratedContacts,contactRevision=book.contactRevision??0;
   const records=book.identities??={},players=book.players??={};
   // Never create an assignable Jason record. Organizer devices do not count
   // as guest seats, and cannot be edited or delegated by a sponsor.
   const root=book.organizer??={requests:[],devices:{}};
   const all=()=>[root,...Object.values(records)];
-  const waiting=channel=>({waiting:true,relay:false,...(modern?{delivery:channel}:{})});
+  const waiting=(channel,q)=>({waiting:true,relay:false,...(modern?{delivery:channel}:{}),
+    ...(pairing&&q?.code?{code:q.code,...(q.manual?{delivery:'device'}:{})}:{})});
+  // The number is only a locator. Even the party that started the sign-in
+  // cannot convert it into a session or obtain a proof from the service.
+  function newCode(){
+    const used=new Set(all().flatMap(r=>r.requests.map(q=>q.code)));
+    for(;;){
+      const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%100000000).padStart(8,'0');
+      if(!used.has(code))return code;
+    }
+  }
   const unavailable=(channel,reason='send_failed')=>channel==='sms'?
     error(reason==='sender_offline'?'Texting is offline. Try again later.':'Couldn’t send a text. Try again later.',503):
     reply({reason,error:'Couldn’t send an email. Try a phone number.'},503);
@@ -121,7 +145,7 @@ export async function identity(family,book,data,member){
       if(!q)continue;
       if(q.relay)return expired();
       if(q.sending)return reply({waiting:true,sending:true});
-      return reply(waiting(q.field==='phone'?'sms':'email'));
+      return reply(waiting(q.field==='phone'?'sms':'email',q));
     }
     return expired();
   }
@@ -191,21 +215,27 @@ export async function identity(family,book,data,member){
     if(!row)return error('That '+(field==='email'?'email address':'phone number')+' hasn’t been invited yet.',404);
     if(repeats.length>=6)return error('Too many links requested. Wait 15 minutes and try again.',429);
     const usePhone=channel==='sms'&&!sender(family.env,'sms');
-    if(usePhone?!family.texts.available():!sender(family.env,channel))return unavailable(channel,usePhone?'sender_offline':'sender_setup');
+    const ready=usePhone?family.texts.available():sender(family.env,channel);
+    if(!ready&&!pairing)return unavailable(channel,usePhone?'sender_offline':'sender_setup');
     for(const r of all())r.requests=r.requests.filter(q=>q.device!==member);
     const proof=random()+random(),hash=await family.digest(proof);
     const q={device:member,field,until:now+lifetime,hash};
     if(organizer)q.contact=organizer;
     if(['android','ios','browser'].includes(data.platform))q.platform=data.platform;
-    if(data.version===3)q.returnToApp=true;
+    if(pairing)q.code=newCode();
+    if(pairing||data.version===3)q.returnToApp=true;
     if(matches.length+Number(!!organizer)>1){
       // Opaque, per-request choices. No role names or counts are returned
       // to the unverified installation. The link holder chooses a character.
       q.choices=matches.map(r=>({id:random(),role:r.role,account:r.account}));
       if(organizer)q.choices.push({id:random(),role:'jason',account:'jason'});
     }
-    q.sending=true;
     row.requests=[...row.requests.slice(-5),q];
+    if(!ready){
+      q.manual=true;delete q.hash;
+      return save(waiting(channel,q));
+    }
+    q.sending=true;
     await db.put('family',book);
     cancelMissing();
     // Run the actual send after leaving the room lock. A slow carrier must
@@ -225,17 +255,33 @@ export async function identity(family,book,data,member){
         const entry=organizer?latest?.organizer:latest?.identities?.[row.role];
         const pending=entry?.requests.find(p=>p.hash===hash);
         if(!pending)return latest&&family.player(latest,member)?reply(waiting(channel)):expired();
-        if(accepted)delete pending.sending;
-        else entry.requests=entry.requests.filter(p=>p!==pending);
+        delete pending.sending;
+        if(!accepted){
+          // A rejected provider may have seen the link. Never let that link
+          // authorize a later transfer, even if the user asks for help.
+          if(pairing){pending.manual=true;delete pending.hash;}
+          else entry.requests=entry.requests.filter(p=>p!==pending);
+        }
         await db.put('family',latest);
-        return accepted?reply(waiting(channel)):unavailable(channel,reason);
+        return accepted||pairing?reply(waiting(channel,pending)):unavailable(channel,reason);
       });
     };
   }
-  if(op==='identity-confirm'){
-    const source=all().find(r=>r.requests.some(q=>q.hash===member));
+  const review=['identity-review','identity-approve','identity-forward'].includes(op);
+  if(op==='identity-confirm'||review){
+    if(review){
+      if(!issuer)return forbidden();
+      if(typeof data.code!=='string'||!/^\d{8}$/.test(data.code))return expired();
+      const recent=(book.reviews||[]).filter(a=>now-a.at<60000);
+      if(recent.filter(a=>a.by===issuer).length>=18)return error('Wait a minute before trying again.',429);
+      book.reviews=[...recent.slice(-127),{by:issuer,at:now}];
+      await db.put('family',book);
+    }
+    const match=q=>review?q.code===data.code&&!q.sending:q.hash===member;
+    const source=all().find(r=>r.requests.some(match));
     if(!source)return expired();
-    const {device,field,contact,platform,choices,returnToApp}=source.requests.find(q=>q.hash===member);
+    const ticket=source.requests.find(match);
+    const {device,field,contact,platform,choices,returnToApp}=ticket;
     const confirmed={confirmed:true,...(returnToApp&&['ios','android'].includes(platform)?{platform}:{})};
     if(family.player(book,device)||await db.get('trust:device:'+device))return expired();
     const dest=contactAddress(source===root?contact:source[field]);
@@ -252,6 +298,28 @@ export async function identity(family,book,data,member){
           if(r?.account!==item.account||!sameAddress(contactAddress(r[field]),dest))return expired();
         }
       }
+    }
+    if(review){
+      // On a shared address a signed-in player can transfer ONLY their own
+      // account. A helper can relay only if they manage every possible choice.
+      const roles=choices?.map(c=>c.role)||[source===root?'jason':source.role];
+      const own=as&&roles.includes(as);
+      const forward=!own&&roles.every(role=>role!=='jason'&&canEdit(records[role]));
+      if(!own&&!forward)return expired();
+      const name=own?(owner?'Jason':records[as].name):roles.map(role=>records[role].name).join(' / ');
+      if(op==='identity-review')return reply({name,platform:platform||'browser',
+        action:own?'approve':'forward',...(forward?{contact:dest.contact}:{})});
+      if(op==='identity-forward'){
+        if(!forward)return forbidden();
+        const proof=random()+random();
+        ticket.hash=await family.digest(proof);
+        // Only the authorized sender sees the draft. Keep the requesting
+        // device on the help screen until the recipient actually confirms.
+        return save({contact:dest.contact,link:url(proof)});
+      }
+      if(!own)return forbidden();
+      row=owner?root:records[as];
+    }else if(choices){
       if(data.choice===undefined)return reply({choices:choices.map(({id,role})=>({
         id,name:role==='jason'?'Jason':records[role].name,
         kind:role==='jason'?'organizer':fixed.includes(role)?'family':'player'
@@ -278,7 +346,7 @@ export async function identity(family,book,data,member){
     const devices=p.devices??={};
     if(Object.keys(devices).length>=32)return error('Sign out on an old device before adding another.',409);
     devices[device]=field;
-    (p.deviceInfo??={})[device]={id:random(),platform,at:now};
+    (p.deviceInfo??={})[device]={id:random(),platform,at:now,...(review?{approved:true}:{})};
     source.requests=source.requests.filter(q=>q.device!==device);
     return save(confirmed);
   }
@@ -344,7 +412,7 @@ export async function identity(family,book,data,member){
         active:!!(p?.device||Object.keys(p?.devices||{}).length||book.seats[role]?.devices.length||role==='luna'&&book.tablet),
         requests:[]};
     }));
-    const result={assignments};
+    const result={assignments,contactRevision};
     if(owner){
       result.devices=devices().map(({key,...info})=>({...info,current:key===member}));
       result.texts=sender(family.env,'sms')?'provider':!family.texts.available()?'offline':
@@ -372,9 +440,12 @@ export async function identity(family,book,data,member){
     if(role==='luna'&&book.tablet)await family.detachTablet(book);
     if(players[role])family.clearPlayer(book,role);
     delete records[role];
-    return save({removed:true});
+    book.contactRevision=contactRevision+1;
+    return save({removed:true,contactRevision:book.contactRevision});
   }
   if(op!=='identity-assign')return error('Unknown sign-in action.');
+  if(data.ifContactRevision!==undefined&&data.ifContactRevision!==contactRevision)
+    return error('Sign-in details changed. Review the contact and save again.',409);
   const phone=data.phone?contactAddress(data.phone):null,email=data.email?contactAddress(data.email):null;
   if((data.phone&&phone?.channel!=='sms')||(data.email&&email?.channel!=='email')||(!phone&&!email))
     return error('Use a valid email address or mobile number with country code.');
@@ -417,7 +488,7 @@ export async function identity(family,book,data,member){
     // A member may share only the channel this installation verified, never
     // borrow someone else's address or grant organizer access to a child.
     const own=as&&sameAddress(contactAddress(records[as]?.[field]),d)&&
-      (players[as]?.devices?.[member]===field||book.seats[as]?.devices?.includes(member));
+      (players[as]?.devices?.[member]===field&&!players[as]?.deviceInfo?.[member]?.approved||book.seats[as]?.devices?.includes(member));
     if(data.shareContact!==true||!owner&&(rootContact||!own))return conflict();
   }
   const from=as?(players[as]?.profile?.name||nameOf(as)):(await db.get('trust:profile:'+issuer))?.name||'Inviter';
@@ -449,5 +520,6 @@ export async function identity(family,book,data,member){
   }
   records[role]=card;
   if(!family.gameDevices(book,role).length)family.foos.retire(role);
-  return save({role,name:card.name,group:'home',host:as,...await sharing(card)});
+  book.contactRevision=contactRevision+1;
+  return save({role,name:card.name,group:'home',host:as,contactRevision:book.contactRevision,...await sharing(card)});
 }

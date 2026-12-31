@@ -18,10 +18,12 @@ export function invitation(request,url) {
   const invite=path==='/ancestral/invite/'||path==='/ancestral/invite';
   const download=path==='/ancestral/download/'||path==='/ancestral/download';
   const verify=path==='/ancestral/verify/'||path==='/ancestral/verify';
+  const approve=path==='/ancestral/approve/'||path==='/ancestral/approve';
   const focused=[android,apple].includes(path)&&url.search===focus;
-  if(!invite&&!download&&!focused&&!verify)return null;
+  if(!invite&&!download&&!focused&&!verify&&!approve)return null;
   if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});
   if(verify)return page(request,confirmation());
+  if(approve)return page(request,approval());
   const ua=request.headers.get('user-agent')||'';
   const platform=(request.headers.get('sec-ch-ua-platform')||'').replaceAll('"','');
   const isAndroid=/android|silk\/|kindle fire/i.test(ua)||/^android$/i.test(platform);
@@ -76,6 +78,124 @@ function install() {
 <li><span>Sign in with the email address or phone number your family used to invite you.</span></li>
 </ol>
 <footer><a href="${browser}">Open in browser</a></footer>`);
+}
+
+function approval() {
+  // The short code identifies a request. Only a signed-in installation
+  // can review one, and opening or previewing this page never approves it.
+  const script=String.raw`(() => {
+  'use strict';
+  const code=/^#[0-9]{8}$/.test(location.hash)?location.hash.slice(1):'';
+  history.replaceState(null,'',location.pathname);
+  document.addEventListener('DOMContentLoaded',()=>{
+    const get=id=>document.getElementById(id);
+    const button=get('confirm'),other=get('other'),back=get('back');
+    const apple=/iPhone|iPad|iPod/i.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+    const platform={ios:'iPhone or iPad',android:'Android',browser:'browser'};
+    function show(title,message,action,run){
+      get('heading').textContent=title;
+      get('message').textContent=message;
+      button.hidden=!action;
+      button.disabled=false;
+      button.textContent=action||'';
+      button.onclick=run;
+      other.hidden=true;
+    }
+    if(!code)return show('Incomplete link','Open the full request link or start again in Ancestral.');
+    get('number').textContent=code;
+    function session(){
+      try{
+        const joined=JSON.parse(localStorage.getItem('ancestral.joined-world.v1'));
+        if(joined?.group==='home'&&/^[a-f0-9]{64}$/.test(joined.key))return joined.key;
+      }catch{}
+      try{
+        const device=localStorage.getItem('ancestral.family-device.v1');
+        if(/^[a-f0-9]{64}$/.test(device))return device;
+      }catch{}
+    }
+    function useApp(expired=false){
+      show(expired?'Request expired or unavailable':'Use a signed-in device',
+        'In Ancestral, open Invite → Help sign in and enter the code above. '+
+        (expired?'If the code has expired, start a new sign-in.':'If you play in another browser, open the request link there.'));
+      const host=location.hostname==='ld0.org'?'thedynamiclinker.com':'ld0.org';
+      other.href='https://'+host+'/ancestral/approve/#'+code;
+      other.textContent='Try '+host;
+      other.hidden=false;
+    }
+    const key=session();
+    if(!key)return useApp();
+    async function request(op,done){
+      if(button.disabled)return;
+      if(session()!==key)return useApp();
+      button.disabled=true;
+      try{
+        const response=await fetch('${browser}api/together',{
+          method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({id:'0'.repeat(32),family:true,op,key,code})
+        });
+        if([403,404,401].includes(response.status))return useApp();
+        if(response.status===410)return useApp(true);
+        if(response.status===429)return show('Please wait','Try the request link again in a few minutes.');
+        if(response.status===200){
+          const result=await response.json();
+          if(session()!==key)return useApp();
+          if(done(result))return;
+        }
+      }catch{}
+      show('Couldn’t check this request','Check your connection and review the request again.','Review again',review);
+    }
+    function approved(result){
+      if(result.confirmed!==true)return false;
+      show('Sign-in confirmed','Return to Ancestral on the device where you started.');
+      if(result.platform==='ios'&&apple||result.platform==='android'&&/Android|Silk/i.test(navigator.userAgent))back.hidden=false;
+      return true;
+    }
+    function forward(result,contact){
+      if(result.contact!==contact||!/^https:\/\/ld0\.org\/ancestral\/verify\/#[0-9a-f]{64}$/.test(result.link))return false;
+      const email=contact.includes('@');
+      if(!email&&!/^\+[1-9]\d{6,14}$/.test(contact))return false;
+      const body=encodeURIComponent('Ancestral sign-in '+code+'. Open only if you requested this code. '+result.link);
+      const draft=email?'mailto:'+encodeURIComponent(contact).replace('%40','@')+'?subject=Ancestral&body='+body:
+        'sms:'+contact+(apple?'&':'?')+'body='+body;
+      const compose=()=>{if(session()===key)location.href=draft;else useApp();};
+      show('Send the message','Send only to '+contact+'. They must open the link to finish signing in.',email?'Reopen Mail':'Reopen Messages',compose);
+      compose();
+      return true;
+    }
+    function review(){
+      return request('identity-review',({name,platform:device,action,contact})=>{
+        if(!name||!Object.hasOwn(platform,device))return false;
+        const title=name+' · '+platform[device];
+        if(action==='approve'){
+          show(title,'Approve only if you started this sign-in and the code above matches the one on your other device.',
+            'Approve sign-in',()=>request('identity-approve',approved));
+        }else if(action==='forward'&&contact){
+          show(title,'Check the code with '+name+' before sending a sign-in link to '+contact+'.',
+            contact.includes('@')?'Open Mail':'Open Messages',()=>request('identity-forward',result=>forward(result,contact)));
+        }else return false;
+        return true;
+      });
+    }
+    function visible(){
+      if(document.prerendering||document.visibilityState==='hidden')return;
+      document.removeEventListener('visibilitychange',visible);
+      document.removeEventListener('prerenderingchange',visible);
+      review();
+    }
+    document.addEventListener('visibilitychange',visible);
+    document.addEventListener('prerenderingchange',visible);
+    visible();
+  });
+})();`;
+  return screen('Review a sign-in',script,`<section role="status" aria-atomic="true" style="overflow-wrap:anywhere">
+<h1 id="heading">Checking request…</h1>
+<p id="number" style="font:bold 30px/1.5 monospace;letter-spacing:.09em;color:#16463f"></p>
+<p id="message"></p></section>
+<button class="primary" id="confirm" type="button" hidden></button>
+<a class="primary" id="other" style="margin-top:22px" hidden></a>
+<a class="primary" id="back" href="ancestral-home://return/" hidden>Return to Ancestral</a>
+<noscript><p>Open Invite → Help sign in in Ancestral on a signed-in device.</p></noscript>`);
 }
 
 function confirmation() {
