@@ -170,6 +170,16 @@ class Delivery(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "window scene"):
                         sources.inspect("optimal", self.file)
 
+    def test_swiftui_owns_its_window_group(self):
+        with archive_for("we-board") as (_, fixture, _), zipfile.ZipFile(fixture) as src:
+            with zipfile.ZipFile(self.file, "w") as z:
+                for name in src.namelist():
+                    data = src.read(name)
+                    if name.endswith("Info.plist"):
+                        data = plistlib.dumps(dict(plistlib.loads(data), DTSDKName="iphoneos27.1"))
+                    z.writestr(name, data)
+            self.assertEqual(sources.inspect("we-board", self.file), 1)
+
     def test_mismatched_extension_version_is_rejected_before_signing(self):
         main, ext = r.bundle_ids("we-board")
         with zipfile.ZipFile(self.file, "w") as z:

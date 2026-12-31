@@ -28,6 +28,9 @@ GITHUB = {
     "optimal": "new-human-shell/optimal",
 }
 APPS = sorted(set(LOCAL) | set(GITHUB))
+# These UIKit entry points were reproduced exiting on iOS 27 without a
+# scene configuration. SwiftUI apps such as We Board own a WindowGroup.
+UIKIT = {"ancestral", "dos-loom", "optimal", "yhwh-cloud", "yhwh-health", "yhwh-weather"}
 LIMIT = 100 * 1024**2
 
 
@@ -83,7 +86,7 @@ def inspect(slug, path):
             binary = p[:-len("Info.plist")] + info["CFBundleExecutable"]
             if z.getinfo(binary).file_size == 0 or info.get("CFBundleSupportedPlatforms") != ["iPhoneOS"]:
                 raise ValueError("Expected a physical iOS target")
-            if p == main:
+            if p == main and slug in UIKIT:
                 sdk = re.fullmatch(r"iphoneos([0-9]+)(?:[.][0-9]+)*", info.get("DTSDKName", ""))
                 if sdk and int(sdk[1]) >= 27 and "UIApplicationSceneManifest" not in info:
                     raise ValueError("This iOS SDK requires a window scene on launch")
