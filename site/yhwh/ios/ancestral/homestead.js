@@ -168247,7 +168247,7 @@ window.ABCCats=(()=>{
         (prefs.switch?button('style','Pixel','<span class="cs-check"></span>'+t('Pixel'),prefs.pixel):'')+
         button('settings','Settings',svg('settings'));
       $('.cs-actions').innerHTML=[['undo','Undo'],['hint','Hint'],['extra','Perch'],['restart','Restart']]
-        .map(([id,name])=>button(id,name,svg(id)+'<span>'+t(name)+'</span>')).join('');
+        .map(([id,name])=>button(id,name,(id==='hint'?ABCPorch.sprite('poopsie'):svg(id))+'<span>'+t(name)+'</span>')).join('');
       scenery();
     }
     function houses(){
@@ -168402,6 +168402,7 @@ window.ABCCats=(()=>{
       if(id==='close')return sheet('');
       if(id==='restart'&&s.moves)return sheet('restart');
       if(id==='hint'){
+        if(prefs.sound&&!prefs.zh)ABCHouse.say(['directions','Find the cats that match.']);
         guide=E.hint(s);selected=null;feedback='';present();return;
       }
       if(['reset','restart','undo','extra','next'].includes(id)){
@@ -168442,9 +168443,10 @@ window.ABCCats=(()=>{
     active=()=>{
       finishFlight();
       if(screen&&screen!=='won'){sheet('');return;}
+      ABCHouse.stop();
       clearInterval(blink);resize.disconnect();root.remove();active=null;
       previous.forEach(c=>c.inert=false);
-      dialog.querySelector('[data-room=cats]').focus({preventScroll:true});
+      dialog.querySelector(dialog.dataset.page==='yard'?'[data-visit=cats]':'[data-room=cats]').focus({preventScroll:true});
     };
     tools();board();
     if(s.won)sheet('won');else $('[data-cat=back]').focus({preventScroll:true});
@@ -168582,7 +168584,7 @@ window.ABCPuppies=(()=>{
    The vocabulary games share their recordings with the tracing cards. */
 'use strict';
 window.ABCPlay=(()=>{
-  const lessons=[['trace','Learn the Alphabet','pencil'],['puppies','Puppies','pup'],['count','Count','兔'],['find','Listen','鸟'],['twins','Twins','pair'],['build','Build','blocks']];
+  const lessons=[['trace','Learn the Alphabet'],['puppies','Puppies'],['count','Count'],['find','Listen'],['twins','Twins'],['build','Build']];
   const animals='猫兔鸟狗鱼牛',pictures=Array.from('木月兔日鱼狗花猫山鸟牛雨');
   const card=ch=>ABCCards.find(row=>row[0]===ch);
   const words=(ch,language='both')=>{
@@ -168596,115 +168598,26 @@ window.ABCPlay=(()=>{
     }
     return list;
   }
-  // Paint on a small fixed grid. Large targets retain the same crisp edges.
   function art(kind,happy=false){
-    const c=document.createElement('canvas');c.width=c.height=48;c.setAttribute('aria-hidden','true');
-    const d=c.getContext('2d'),{rect:r,ellipse:e,poly:p}=FarmArt.brush(d);
-    const ink='#422942',milk='#fff9dd',pink='#ff9097',gold='#ffbf43',leaf='#22855e',lime='#91d24d';
-    const oval=(x,y,w,h,color)=>{e(x,y,w,h,ink);e(x,y,w-1,h-1,color);};
-    function eyes(x,y){
-      for(const i of [-1,1]){
-        const a=x+i*8;
-        e(a+i*3,y+4,3,2,pink);
-        if(happy){r(a-2,y,5,1,ink);r(a-1,y-1,3,1,ink);}
-        else{e(a,y,2,3,ink);r(a-1,y-2,2,2,'white');}
-      }
-    }
-    function sprout(y){
-      r(22,y,4,43-y,leaf);
-      for(const x of [17,30]){
-        oval(x,y+6,7,4,leaf);e(x,y+5,5,2,lime);
-      }
-    }
-    if(kind==='pencil'){
-      p([[3,44],[7,29],[34,2],[46,13],[18,40]],ink);
-      p([[6,41],[9,30],[34,4],[44,13],[17,38]],gold);
-      p([[6,41],[9,30],[17,38]],'#ffdfa2');p([[6,41],[7,36],[11,40]],ink);
-      p([[28,11],[34,4],[44,13],[37,20]],pink);
-      p([[26,13],[29,10],[39,19],[36,22]],ink);
-      p([[11,28],[25,14],[27,16],[13,30]],milk);
-    }else if(kind==='pair'){
-      for(const [x,col] of [[13,'#b080de'],[33,'#78dce5']]){
-        oval(x,24,12,15,col);oval(x-3,20,6,5,milk);r(x-5,18,3,4,ink);
-        r(x+3,18,3,4,ink);r(x-2,26,6,2,ink);
-      }
-    }else if(kind==='door'){
-      oval(24,22,18,19,ink);r(6,22,37,23,ink);
-      e(24,22,16,17,'#ba6660');r(8,21,33,22,'#b96351');
-      for(let i=9;i<41;i+=4){const top=23-Math.floor(Math.sqrt(250-(i-24)**2));r(i,top,3,42-top,'#eb9961');}
-      r(5,42,39,3,ink);r(6,42,37,1,gold);
-      oval(24,18,8,8,ink);e(24,18,6,6,'#408ea2');
-      r(23,12,2,13,milk);r(18,17,13,2,milk);oval(35,32,3,3,gold);r(34,30,2,2,milk);
-    }else if(kind==='carrot'){
-      for(const [x,y] of [[15,12],[24,8],[33,12]]){oval(x,y,5,7,leaf);e(x-1,y-1,3,5,lime);}
-      r(21,12,6,9,leaf);
-      p([[11,18],[15,15],[33,15],[37,18],[35,26],[26,45],[22,45],[13,26]],ink);
-      p([[13,19],[16,17],[32,17],[35,19],[33,26],[25,43],[23,43],[15,26]],'#f16a2e');
-      p([[14,19],[30,18],[27,30],[23,40],[16,26]],'#ffa334');
-      r(16,19,9,2,'#ffe28d');r(27,25,7,2,'#b8492e');r(17,29,6,2,'#c34a26');r(23,35,5,2,'#c34a26');
-    }else if(kind==='花'){
-      sprout(27);
-      for(let i=0;i<8;i++)oval(24+Math.round(12*Math.cos(i*.7854)),18+Math.round(12*Math.sin(i*.7854)),5,6,'#ff8896');
-      oval(24,18,8,8,gold);r(19,14,5,2,'#fffbb3');
-    }else if(kind==='木'){
-      r(18,17,11,27,ink);r(20,18,7,25,'#af5e35');r(21,18,2,22,'#e79450');
-      for(const [x,y] of [[14,23],[32,23],[23,14]]){
-        oval(x,y,11,11,leaf);e(x-1,y-2,9,8,'#5cb35e');e(x-3,y-5,5,4,lime);
-        r(x-3,y+1,4,4,'#e64346');r(x-2,y+1,2,2,'#ffcf7a');
-      }
-    }else if(kind==='月'){
-      oval(21,24,18,20,'#ffce56');e(22,21,15,17,'#fff183');
-      d.globalCompositeOperation='destination-out';e(31,17,16,18,'black');d.globalCompositeOperation='source-over';
-      for(const [x,y] of [[35,12],[25,23],[41,29]]){
-        r(x-1,y-5,3,11,'#ef9328');r(x-4,y-1,9,3,'#ef9328');r(x-1,y-2,3,5,'#fff99b');
-      }
-    }else if(kind==='日'){
-      for(let i=0;i<12;i++)e(Math.round(24+20*Math.cos(i*Math.PI/6)),Math.round(24+20*Math.sin(i*Math.PI/6)),2,2,'#ef8332');
-      oval(24,24,16,16,'#ffa428');e(23,22,14,13,'#ffdf63');eyes(24,23);r(21,29,7,1,ink);
-    }else if(kind==='山'){
-      for(const [x,y,col] of [[31,6,'#518e9c'],[16,14,'#589073']]){
-        p([[x,y],[x-16,41],[x+16,41]],ink);p([[x,y+3],[x-14,40],[x+14,40]],col);
-        p([[x,y+3],[x-13,39],[x,39]],'#91c6ad');
-        p([[x,y+3],[x-5,y+17],[x,y+14],[x+3,y+18],[x+5,y+15]],'white');
-      }
-    }else if(kind==='雨'){
-      for(const [x,y] of [[13,19],[24,14],[35,19]])oval(x,y,10,10,'#66a4d7');
-      r(8,17,33,10,'#86badc');e(22,12,7,5,milk);r(9,14,18,4,milk);
-      for(const x of [10,19,28,37]){const y=x%2?37:32;p([[x,y-4],[x-3,y+5],[x+2,y+5]],'#197fb7');}
-    }else if(kind==='鱼'){
-      p([[26,24],[45,10],[44,38]],ink);p([[29,24],[43,14],[42,34]],'#f08b62');
-      oval(20,24,17,13,'#f36a39');e(18,22,14,10,'#ffa24d');r(21,14,4,21,milk);
-      oval(12,22,5,6,milk);e(11,22,2,3,ink);r(10,20,1,2,'white');r(8,30,5,1,ink);
-      oval(28,26,6,4,'#dc512d');
-    }else if(kind==='鸟'){
-      for(const x of [17,29]){r(x,37,2,7,ink);r(x-3,43,7,2,ink);}
-      p([[26,28],[46,19],[44,32],[32,36]],ink);p([[28,28],[44,22],[42,31],[32,35]],'#3a96c8');
-      oval(22,26,16,15,'#418ab7');e(21,23,14,12,'#7acef4');e(18,31,10,8,milk);
-      oval(30,30,8,6,'#2b8bbd');e(29,28,5,2,'#54c0d4');
-      p([[0,24],[10,20],[10,27]],'#cd601e');e(15,21,2,3,ink);r(14,19,2,2,'white');
-      r(21,7,3,6,ink);r(24,6,5,3,ink);
+    const i=pictures.indexOf(kind),holder=document.createElement('div');
+    if(i>=0){
+      holder.innerHTML=ABCPorch.sheet('words',i,4,3);
     }else{
-      const rabbit=kind==='兔',cat=kind==='猫',dog=kind==='狗',cow=kind==='牛';
-      const coat=rabbit||cow?milk:cat?'#efa444':'#c77942';
-      for(const i of [-1,1]){
-        const x=24+i*10;
-        if(rabbit){oval(x,14,6,13,coat);e(x,15,3,10,pink);}
-        if(cat){p([[x-8,22],[x+6*i,4],[x+8,22]],ink);p([[x-6,21],[x+5*i,8],[x+6,21]],pink);}
-        if(cow){oval(x,13,4,9,gold);oval(x+6*i,17,7,5,ink);e(x+6*i,17,4,2,pink);}
-        if(dog)oval(x+5*i,23,7,14,'#7d4435');
-      }
-      oval(24,29,18,15,coat);e(24,33,13,9,milk);
-      if(cat)for(const x of [19,23,27])r(x,16,2,x===23?7:4,'#be572d');
-      if(cow)e(13,24,6,6,'#70535a');
-      eyes(24,27);
-      if(cow){oval(24,36,10,6,pink);r(18,35,2,3,ink);r(28,35,2,3,ink);}
-      else{
-        r(21,31,6,2,ink);r(23,33,2,2,ink);r(20,35,3,1,ink);r(25,35,3,1,ink);
-        if(happy){r(21,36,6,4,ink);r(22,38,4,2,pink);}
-        if(cat)for(const x of [3,38]){r(x,33,8,1,ink);r(x,36,8,1,ink);}
-      }
+      const carrot=`<g transform="rotate(26 50 50)">
+        <path fill="#499047" d="M49 38Q19 12 33 9Q41 6 45 22Q40 1 53 3Q63 6 54 24Q66 3 72 13Q78 22 53 38"/>
+        <path d="M30 39Q29 26 51 27T70 44Q66 75 54 94Q50 100 45 91Q31 63 30 39" fill="#ff8739" stroke="#d8562e" stroke-width="3"/>
+        <path d="M34 44l13 1m7 13 11-1M40 70l8 1" stroke="#d35e26" stroke-linecap="round" stroke-width="4"/>
+        <path d="M38 36q6-6 17-4" stroke="#ffd377" stroke-linecap="round" stroke-width="4" fill="none"/></g>`;
+      const door=`<path d="M13 90V44a37 37 0 0 1 74 0V90Z" fill="#c48046" stroke="#9b5b3a" stroke-width="4"/>
+        <path d="M19 90V44a31 31 0 0 1 62 0V90Z" fill="#53bfae" stroke="#ffdd91" stroke-width="4"/>
+        <path d="M33 87V33m17 54V21m17 66V33" stroke="#289083" stroke-width="2"/>
+        <path d="M50 64Q18 43 38 35Q45 32 50 40Q55 32 62 35Q82 43 50 64" fill="#ffdc7c"/>
+        <circle cx="71" cy="65" r="6" fill="#ffcb58" stroke="#a66b31" stroke-width="2"/>`;
+      holder.innerHTML=`<svg aria-hidden="true" class="ah-guest" viewBox="0 0 100 100">${kind==='door'?door:carrot}</svg>`;
     }
-    return c;
+    const picture=holder.firstElementChild;
+    if(happy)picture.classList.add('ah-smile');
+    return picture;
   }
   function button(parent,label,click){
     const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',label);
@@ -168847,7 +168760,7 @@ window.ABCPlay=(()=>{
       return panel;
     }
     function select(id){
-      if(active===id&&id!=='trace')return stage.querySelector('[data-game="'+id+'"]').replay();
+      // A return from the yard can resume the same board.
       active=id;switchTo(id);
       stage.hidden=id==='trace';
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room===id));
@@ -168858,13 +168771,11 @@ window.ABCPlay=(()=>{
         else stage.append(round(id));
       }
     }
-    for(const [id,label,image] of lessons){
-      const b=button(nav,label,()=>select(id));
-      const icon=id==='puppies'?ABCPuppies.icon():id==='build'&&window.ABCBuild?ABCBuild.icon():art(image);
-      b.dataset.room=id;b.append(icon,document.createTextNode(label));
+    for(const [id,label] of [...lessons,['cats','Cat Sort']]){
+      const b=button(nav,label,id==='cats'?cats:()=>select(id));
+      b.dataset.room=id;
+      b.innerHTML='<span>'+ABCPorch.icon(id)+'</span><b>'+(id==='trace'?'ABC':id==='cats'?'Cats':label)+'</b>';
     }
-    const kittens=button(nav,'Cat Sort',cats);
-    kittens.dataset.room='cats';kittens.append(ABCCatArt.icon(),document.createTextNode('Cats'));
     return saved=>{
       book=saved;active='trace';stage.replaceChildren();stage.hidden=true;
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room==='trace'));
@@ -168956,36 +168867,11 @@ window.ABCDuel=(()=>{
   const prompt=i=>words(pictures[i]);
   const listen=i=>ABCHouse.say(...prompt(i));
   function portrait(who){
-    const c=document.createElement('canvas');c.width=c.height=52;
-    c.setAttribute('aria-label',who==='Mina'?'Mina, a little elephant girl':'Everly, a little girl');
+    const c=document.createElement('span');
+    c.className='race-person';
+    c.setAttribute('aria-label',who==='Mena'?'Mena, a little elephant girl':'Everly, a little girl');
     c.setAttribute('role','img');
-    const {rect:r,ellipse:e}=FarmArt.brush(c.getContext('2d'));
-    const ink='#392941',gold='#ffb641',hair='#733538',skin='#ffcb9b',mint='#67d3be';
-    const oval=(x,y,w,h,col)=>{e(x,y,w,h,ink);e(x,y,w-1,h-1,col);};
-    if(who==='Mina'){
-      for(const x of [11,40]){
-        oval(x,26,11,16,'#84bdcc');e(x,27,8,12,'#ec9f9e');
-      }
-      oval(25,42,13,9,'#df6449');r(19,44,13,3,gold);
-      oval(25,24,16,18,'#9fd6d9');
-      for(const x of [17,33]){e(x,31,4,2,'#f3a6a7');r(x-2,21,4,1,ink);}
-      oval(25,35,5,10,'#9fd6d9');e(25,31,5,5,'#9fd6d9');
-      r(25,40,11,6,ink);r(25,39,10,5,'#9fd6d9');
-      oval(36,40,4,4,'#a9dddb');r(34,39,4,2,'#426073');
-      for(const y of [33,37])r(23,y,5,1,'#6298ac');
-      for(const [x,y] of [[12,8],[16,5],[20,8],[18,12],[13,12]])e(x,y,3,3,'#f77661');
-      e(16,9,2,2,'#ffea73');
-    }else{
-      for(const x of [10,40]){oval(x,16,9,9,hair);e(x-2,13,4,2,'#b15e48');r(x-3,22,7,3,gold);}
-      oval(25,23,19,20,hair);oval(25,44,14,7,mint);
-      oval(25,27,15,15,skin);
-      e(17,16,8,6,hair);e(29,14,10,6,hair);e(35,17,6,5,hair);
-      r(23,9,8,2,'#b15e48');r(11,19,6,2,gold);
-      for(const x of [15,35])e(x,32,3,2,'#ed967e');
-      r(22,34,7,2,ink);r(23,36,5,1,ink);r(24,35,3,1,'#e99076');
-      r(20,45,11,2,'#fcf1af');
-    }
-    for(const x of [18,32]){e(x,27,2,3,ink);r(x,25,1,2,'#fff');}
+    c.innerHTML=ABCPorch.sprite(who.toLowerCase());
     return c;
   }
   function shell(title){
@@ -169023,7 +168909,7 @@ window.ABCDuel=(()=>{
     const root=shell('Picture race');
     message(root,'Listen and tap the matching picture. First to five wins!');
     const list=document.createElement('div');list.className='race-friends';root.append(list);
-    for(const who of ['Everly','Mina']){
+    for(const who of ['Everly','Mena']){
       const b=button(list,who,who,()=>solo(who));b.prepend(portrait(who));
     }
     const linked=FarmTogether.active()&&FarmTogether.members().length;
@@ -169062,8 +168948,10 @@ window.ABCDuel=(()=>{
   }
   function solo(who){
     const root=shell('Picture race');
-    const face=portrait(who);face.className='race-face';root.append(face);
-    message(root,(FarmLife.role==='luna'?'Hi Luna! ':'Hi! ')+'I’m '+who+'. Let’s play!');
+    const face=portrait(who);face.classList.add('race-face');root.append(face);
+    const hello=(FarmLife.role==='luna'?'Hi Luna! ':'Hi! ')+'I’m '+who+'. Let’s play!';
+    message(root,hello);
+    ABCHouse.speak(hello);
     button(root,'ready','Ready!',()=>{
       match={who,side:0,round:0};deal([0,0],-1);
     });
@@ -169155,6 +169043,1391 @@ window.ABCDuel=(()=>{
 })();
 
 ;
+/* abc-porch.js */
+/* ABC House's front yard. The three supplied pictures stay intact. Viewboxes
+   frame the characters at different sizes, including on the little help key. */
+'use strict';
+window.ABCPorch=(()=>{
+  const poses={
+    pig:['278 142 923 1214',1428,1536,
+      'M760 271C750 120 962 115 840 309L881 335C954 146 1106 280 953 399Q1109 619 947 797L981 852L1112 901Q1199 864 1184 903L1145 913Q1208 945 1173 961L1142 946Q1164 985 1128 965L1115 934L988 878Q1033 976 1045 1078L1066 1071C1047 981 1156 1001 1125 1079Q1146 1088 1159 1056Q1198 1048 1167 1091Q1151 1119 1094 1093L1048 1100L1060 1199L907 1202L908 1315Q937 1325 909 1343L777 1345Q727 1303 800 1301L881 1310L881 1202L642 1202L644 1315Q666 1328 644 1346L507 1346Q458 1304 542 1303L613 1310L614 1203L415 1197Q433 1016 483 878L365 931Q353 988 333 965L335 945Q263 984 315 924L330 915Q265 904 305 885Q336 888 357 903L494 847L545 781Q434 688 525 525C225 376 355 197 503 213Q650 226 760 271Z'],
+    wave:['68 84 959 1265',1088,1536,
+      'M348 374Q353 343 532 118Q559 91 555 138L561 292L600 304Q744 96 773 102Q787 100 789 315L786 357L800 474C930 459 892 504 869 586Q857 699 811 724L877 751L901 689C840 657 869 632 893 642C877 605 919 595 930 630Q949 598 961 624Q990 616 980 654C1020 644 1032 707 969 703Q935 882 799 829L799 963Q788 1017 743 1031L743 1245C825 1285 794 1352 633 1322L622 1313L623 1050H551L552 1245C637 1297 573 1352 438 1322L435 1061L386 1079Q252 1197 148 1143Q85 1136 103 1095Q56 1044 137 1038Q147 1005 245 1012Q278 1007 357 956L339 432Q334 403 348 374Z'],
+    hop:['116 0 1090 1436',1287,1536,
+      'M309 389Q309 319 432 53Q450 29 459 59L501 200Q557 180 570 227L666 0H712L762 167Q794 191 774 223L822 338L902 312Q967 294 938 421L947 537L1021 474C982 421 1040 414 1057 436C1069 367 1125 416 1101 444C1144 415 1161 469 1136 484Q1185 541 1111 533L926 694Q1009 976 962 991L1089 1134C1236 1107 1224 1240 1075 1300L836 1052L708 1082L638 1405C607 1465 401 1388 491 1305L528 1292L572 1093L543 1090Q288 1264 219 1183Q125 1193 164 1126Q163 1081 217 1072Q228 1026 352 1026L478 991L425 791L216 718Q108 739 150 683Q95 624 166 627Q139 565 200 598Q235 549 250 624L390 668L311 431Z']
+  };
+  let serial=0;
+  function sprite(name){
+    if(poses[name]){
+      const [view,w,h,path]=poses[name],id='abc-cut-'+(++serial);
+      return `<svg aria-hidden="true" class="ah-guest" viewBox="${view}"><defs><clipPath id="${id}"><path d="${path}"/></clipPath></defs><image width="${w}" height="${h}" clip-path="url(#${id})" href="art/abc-${name}.webp"/></svg>`;
+    }
+    const index=['mena','poopsie','music','garden'].indexOf(name);
+    if(index>=0)return sheet('friends',index,2);
+    return ABCDressing.portrait(name);
+  }
+  function sheet(file,n,cols,rows=2){
+    const x=n%cols*100,y=Math.floor(n/cols)*100,id='abc-cell-'+(++serial);
+    const [l,t,w,h]=file==='words'?[
+      [0,0,100,100],[6,0,94,100],[0,0,100,100],[0,0,100,100],
+      [0,0,100,100],[3,0,97,100],[0,0,98,100],[0,1,100,99],
+      [0,1,100,99],[3,2,95,98],[0,3,100,97],[1,3,99,97]
+    ][n]:[0,0,100,100];
+    return `<svg aria-hidden="true" class="ah-guest" viewBox="${x} ${y} 100 100"><defs><clipPath id="${id}"><rect x="${x+l}" y="${y+t}" width="${w}" height="${h}"/></clipPath></defs><image clip-path="url(#${id})" href="art/abc-${file}.webp" width="${cols*100}" height="${rows*100}" preserveAspectRatio="none"/></svg>`;
+  }
+  const rooms={
+    picnic:['Picnic',5,'everly',"Help Everly and Poopsie pack a picnic."],
+    music:['Bird Band',null,'wave','Tap the birds to make up your own song.'],
+    cats:['Cats',null,'poopsie','Find the cats that match.'],
+    trace:['ABC',0,'pig','Follow the gray lines with your finger. Tap a word to hear it.'],
+    count:['Count',1,'mena','Give the rabbit a carrot. Count each one as you go.'],
+    build:['Build',4,'hop','Pick a block. Then tap where it fits in the picture.'],
+    twins:['Twins',3,'poopsie','Peek behind two doors. Can you find a pair?'],
+    garden:['Grow',null,'susie','Tap the flowers to water them. If you see a cloud, tap it to water both.'],
+    find:['Listen',2,'wave','Listen for the word. Can you find its picture?'],
+    puppies:['Puppies',null,'wave','Listen to the question. Tap a picture to hear more about it.'],
+    dress:['Dress up',null,'pig','Tap the clothes to try them on!']
+  };
+  const ideas=[
+    ['Can you find something pink in your room?', 'cats'],
+    ['Touch your nose. Now touch two knees!', 'count'],
+    ['Make a letter in the air with your finger.', 'trace'],
+    ['Find two things that match. Are they exactly the same?', 'twins'],
+    ['Invite a toy to a picnic. What would it eat?', 'picnic'],
+    ['Hop twice. Now hop once more!', 'music'],
+    ['Can you clap this name? Lu-na!', 'music'],
+    ['Where is your shadow? Can you jump over it?', 'garden'],
+    ['Pick a sound. Can someone else make it too?', 'find'],
+    ['Find two things that roll. Try a sock!', 'build']
+  ];
+  const titles={trace:'Learn the Alphabet',garden:'How things grow',picnic:'Poopsie’s Picnic',find:'Listen',music:'Bird Band'};
+  const symbol=(d)=>`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const homeIcon=symbol('M3 15 16 4l13 11M7 13v14h6v-9h6v9h6V13');
+  const outIcon=symbol('M14 7 5 16l9 9M6 16h21');
+  const shirt=symbol('M4 8l8-4c0 6 8 6 8 0l8 4-2 7-4-1v13H10V14l-4 1z');
+  function icon(key){
+    const index=rooms[key][1];
+    if(key==='puppies')return sprite('wave');
+    return index===null?sprite(key==='cats'?'poopsie':key):sheet('icons',index,3);
+  }
+  function attach(d,tools){
+    const $=id=>d.querySelector('#abc-'+id);
+    const yard=$('yard'),newGame=$('studio'),guide=$('host'),caption=$('caption');
+    const toolbar=d.querySelector('.abc-top'),together=$('together');
+    const board=document.createElement('nav');
+    board.id='abc-choices';board.setAttribute('aria-label','Choose a game');
+    const porch=document.createElement('section');
+    porch.className='ah-front';
+    porch.innerHTML=`<div class="ah-sign" aria-label="ABC House" role="img"><span>A</span><span>B</span><span>C</span> <strong>House</strong></div>
+      <div class="ah-cast">
+        <button data-visit="puppies" aria-label="Puppy Pictures"><span>${sprite('wave')}</span><b>Puppies</b></button>
+        <button data-visit="dress" aria-label="Dress up"><span></span><b>${shirt} Dress up</b></button>
+        <button data-host="pig" aria-label="Piggy’s play ideas"><span>${sprite('pig')}</span><b>Ideas</b></button>
+      </div>`;
+    const cast=porch.querySelector('.ah-cast');
+    yard.append(porch,board);
+    const doll=cast.querySelector('[data-visit=dress] span');
+    for(const [key,[label]] of Object.entries(rooms)){
+      if(key==='dress'||key==='puppies')continue;
+      const b=document.createElement('button');
+      b.dataset.visit=key;b.type='button';b.setAttribute('aria-label',titles[key]||label);
+      const art=icon(key);
+      b.innerHTML=`<span>${art}</span><b>${label}</b>`;
+      board.append(b);
+    }
+    let book,cleanup,where,host,timer,focus,restoreHost;
+    let idea=0;
+    function refresh(){doll.innerHTML=sprite('luna');}
+    function clearTip(){
+      clearTimeout(timer);caption.hidden=true;
+      board.querySelector('.ah-idea')?.classList.remove('ah-idea');
+    }
+    function tip(line,target){
+      clearTip();tools.say(['directions',line]);
+      caption.textContent=line;caption.hidden=false;
+      if(target)board.querySelector('[data-visit='+target+']')?.classList.add('ah-idea');
+      timer=setTimeout(clearTip,7600);
+    }
+    function bounce(b){
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        b.animate([{transform:'translateY(0)'},{transform:'translateY(-10%) rotate(-5deg)',offset:.38},{transform:'translateY(0)'}],{duration:380,easing:'ease-out'});
+    }
+    const pig=cast.querySelector('[data-host=pig]');
+    pig.onclick=()=>{bounce(pig);tip(...ideas[idea++%ideas.length]);};
+    function leave(){
+      clearTip();clearTimeout(restoreHost);tools.stop();
+      cleanup?.();cleanup=null;
+      newGame.replaceChildren();
+    }
+    function setPage(key){
+      leave();where=key;
+      const front=key==='yard',classic=['trace','count','find','twins','build','puppies'].includes(key);
+      d.dataset.page=front?'yard':classic?'classic':'studio';
+      d.dataset.activity=key;
+      $('exit').innerHTML=front?outIcon:homeIcon;
+      $('exit').setAttribute('aria-label',front?'Return to Ancestral':'Back to ABC House');
+      yard.hidden=!front;
+      newGame.hidden=front||classic;
+      if(front){
+        cast.insertBefore(together,cast.lastElementChild);
+        together.innerHTML='<span>'+sprite('everly')+'</span><b>Together</b>';
+        together.setAttribute('aria-label','Play together with Everly, Mena or family');
+        refresh();
+        if(focus?.isConnected)focus.focus({preventScroll:true});
+        return;
+      }
+      toolbar.insertBefore(together,toolbar.lastElementChild);
+      together.innerHTML='<span>'+sprite('everly')+'</span><b>Play together</b>';
+      host=rooms[key][2];
+      guide.innerHTML='<span>'+sprite(host)+'</span><b>'+rooms[key][0]+'</b><i class="abc-speaker"></i>';
+      guide.setAttribute('aria-label','Hear how to play '+rooms[key][0]);
+      guide.onclick=()=>{bounce(guide.firstChild);tip(rooms[key][3]);};
+    }
+    function home(){setPage('yard');}
+    function cheer(){
+      if(where==='yard')return;
+      clearTimeout(restoreHost);
+      guide.firstChild.innerHTML=sprite('hop');bounce(guide.firstChild);
+      restoreHost=setTimeout(()=>{guide.firstChild.innerHTML=sprite(host);},2200);
+    }
+    function visit(key){
+      focus=yard.querySelector('[data-visit="'+key+'"]');
+      if(['dress','picnic','music','garden'].includes(key)){
+        setPage(key);
+        const game={dress:window.ABCDressing,picnic:window.ABCPicnic,music:window.ABCMusic,garden:window.ABCGarden}[key];
+        cleanup=game.mount(newGame,{...tools,home,book,friend:sprite,refresh,reward(){
+          book.tickets+=3;tools.save();cheer();
+        }});
+      }else{
+        clearTip();
+        $('rooms').querySelector('[data-room="'+key+'"]').click();
+      }
+    }
+    for(const b of yard.querySelectorAll('[data-visit]'))b.onclick=()=>visit(b.dataset.visit);
+    return {greet(){bounce(together.firstChild);},start(saved){
+      book=saved;ABCDressing.use(book);focus=null;home();
+    },classic:setPage,home,cheer,leave,back(){
+      if(where==='yard')return false;
+      home();return true;
+    }};
+  }
+  return {attach,sprite,icon,sheet};
+})();
+
+;
+/* abc-dress.js */
+/* The picture-book version of the house's family. Save only the five swatch
+   numbers in the player's ABC book. The main Ancestral avatar stays as it was. */
+'use strict';
+window.ABCDressing=(()=>{
+  let book={};
+  const use=value=>{book=value||{};};
+  const original=id=>window.AvatarMaker?.namedPresets?.find(p=>p.id===id)?.look||{};
+  const luna=original('luna'),susie=original('susie-older'),mark=original('mark');
+  const skins=[luna.skin||'#f3be98','#ffe1c8','#f7d19f','#dca16e','#bf7d54','#9d5f45','#774533','#533434'];
+  const dyes=[luna.hairColor||'#352630','#7e4335','#d76733','#f3c455','#e5dee2','#de4e84','#7c51b9','#257899'];
+  const options={
+    clothes:['Strawberries','Overalls','Rainbow','Astronaut','Bumblebee','Ballerina','Dinosaur','Sailor'],
+    extra:['No extras','Bow','Cat ears','Glasses','Daisy','Crown','Sprout','Stars'],
+    style:['Pigtails','Bob','Buns','Curls','Long hair','Short hair','Braids','No hair'],
+    dye:['Black','Brown','Orange','Blond','Silver','Pink','Purple','Blue'],
+    skin:skins.map((_,i)=>'Skin tone '+(i+1))
+  };
+  const tabs=Object.keys(options);
+  const labels=['Clothes','Extras','Hair','Colors','Skin'];
+  // Ignore unknown fields and out-of-range choices from older or imported saves.
+  function choices(){
+    return Object.fromEntries(tabs.map(k=>{
+      const i=book.look?.[k];
+      return [k,Number.isInteger(i)&&i>=0&&i<options[k].length?i:0];
+    }));
+  }
+  function person(who,look){
+    if(who==='mark')return {skin:mark.skin||'#df9f79',hair:mark.hairColor||'#59515a',style:8,clothes:8,extra:3,adult:true};
+    if(who==='susie')return {skin:susie.skin||'#efb18e',hair:susie.hairColor||'#66423b',style:9,clothes:9,extra:0,adult:true};
+    if(who==='everly')return {skin:'#ffcb9b',hair:'#733538',style:2,clothes:10,extra:0};
+    return {...look,skin:skins[look.skin],hair:dyes[look.dye]};
+  }
+
+  const ink='#38243a',light='#fff7e7',gold='#ffbd38';
+  const path=(d,fill='none',stroke='none',width=2.6)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
+  const oval=(x,y,rx,ry,fill,stroke='none',width=2.6)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
+  const dot=(x,y,r,c,s,w)=>oval(x,y,r,r,c,s,w);
+  const group=(t,art)=>`<g transform="${t}">${art}</g>`;
+  const mirror=art=>art+group('translate(168 0) scale(-1 1)',art);
+  const move=(x,y,s,art)=>group(`translate(${x} ${y}) scale(${s})`,art);
+  const svg=(art,box='0 0 168 216')=>`<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="${box}" width="100%" height="100%" stroke-linejoin="round" stroke-linecap="round">${art}</svg>`;
+  const star=path('M0-10 3-4 10-3 5 2 6 9 0 6-6 9-5 2-10-3-3-4Z',gold,'#a84d39',1.5);
+  const sparkle=path('M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10',light);
+  function flower(x,y,size,c=light){
+    const petals=[0,72,144,216,288].map(a=>group('rotate('+a+')',oval(0,-6,4.7,6,c))).join('');
+    return move(x,y,size,petals+dot(0,0,4,gold));
+  }
+  const berry=path('M-11-2C-11-10 11-10 11-2C11 6 4 13 0 13S-11 6-11-2','#e83853','#ab3948',1.6)
+    +path('M0-6L-8-10Q-8-6-4-5L-7-2Q0-2 0-5Q3-2 8-3L4-5 8-10 1-7 2-12-2-12Z','#218560')
+    +dot(-5,1,1.3,light)+dot(5,1,1.3,light)+dot(0,6,1.3,light);
+  const bow=path('M0 0Q-20-20-17-2Q-19 14 0 4Q20 15 17-2Q19-20 0 0','#ff6986','#9f334e',2)
+    +path('M-10-3L0 2 10-2','none','#d03664',2)+dot(0,2,5,'#ff9ba4','#ae375a',2);
+  function accessory(n){
+    switch(n){
+      case 1:return group('translate(113 36) rotate(22) scale(1.2)',bow);
+      case 2:return mirror(path('M36 47Q26 23 34 13Q44 10 68 32','#51415c',ink)+path('M41 38L38 21 56 31','#ff9eac'));
+      case 3:return mirror(path('M46 68Q47 64 62 64Q79 64 79 69V76C79 92 48 92 47 77Z','#fff2',ink,3.8)
+        +path('M47 70L37 67M79 70Q82 69 85 69','none',ink,3.8)+path('M51 72L55 68','none','white',2));
+      case 4:return flower(119,40,1.69,'#a94c6d')+flower(119,40,1.52,'#fff3f1');
+      case 5:return path('M60 31 54 8 73 18 84 3 95 18 114 8 108 31Q84 24 60 31',gold,'#a75a35')
+        +dot(84,18,4,'#f05074')+mirror(dot(65,20,2.3,light));
+      case 6:return path('M84 31Q80 17 73 14','none','#28735b',4)
+        +path('M83 17Q67 22 59 5Q76 2 83 17Q89 1 108 6Q102 23 83 17','#89d855','#28735b');
+      case 7:return move(119,41,1.2,star)+move(105,33,.7,star);
+      default:return '';
+    }
+  }
+
+  function backHair({hair:h,style:n}){
+    if(n===7)return '';
+    let sides='';
+    if(n===0)sides=path('M48 51Q28 37 19 56Q18 72 5 74Q10 84 22 82L20 87Q46 84 48 51Z',h,ink)
+      +path('M24 66Q27 54 34 56','none','#fff3',4)+oval(30,52,5,9,'#ff8198',ink,2);
+    if(n===2)sides=dot(39,33,21,h,ink)+path('M25 30Q28 21 39 20','none','#fff4',5)
+      +path('M25 46Q34 52 47 49','none',gold,6);
+    if(n===3)sides=[[52,38,22],[37,58,21],[36,81,18],[39,99,16],[56,106,16]].map(([x,y,r])=>dot(x,y,r,h,ink)).join('');
+    if(n===6)sides=[77,91,105,119].map((y,i)=>oval(i%2?38:41,y,11,10,h,ink)).join('')
+      +path('M39 128Q29 136 36 148Q50 142 39 128Z',h,ink)+move(39,128,.62,bow);
+    const long=n===4||n===9,short=[0,2,5,6,8].includes(n);
+    const outline=long?'M34 63C34-3 134-3 134 63Q135 115 149 130Q125 154 84 136Q44 154 19 130Q33 114 34 63':
+      short?'M34 68C34-1 134-1 134 68L128 84H40Z':
+      'M32 63C32-1 136-1 136 63Q135 89 143 97Q127 112 84 106Q42 112 25 97Q33 89 32 63Z';
+    return mirror(sides)+path(outline,h,ink)+(long?mirror(path('M40 95Q40 117 32 126','none',n===9?'#d9cac9':'#fff3',4)):'');
+  }
+  function fringe({hair:h,style:n}){
+    if(n===7)return '';
+    if(n===3){
+      return [[43,48,17],[58,33,20],[82,30,21],[107,31,19],[124,47,17]].map(([x,y,r])=>
+        dot(x,y,r,h,ink)+path(`M${x-8} ${y}q0-8 8-8`,'none','#fff3',4)).join('');
+    }
+    const line=n===8?'M37 70Q51 61 51 42Q71 51 105 38Q112 37 117 45L131 70':
+      n===9?'M37 77Q47 72 53 56Q82 56 100 34Q113 58 122 59L131 74':
+      n===1?'M36 80H44L48 51H67L71 38V51H101L104 39L106 51H120L124 80H132':
+      n===5?'M36 73L47 52L47 62Q67 57 78 46L74 54Q94 53 109 37L130 71':
+      'M36 72Q48 68 51 47Q68 57 90 44L84 51Q107 49 113 40Q115 62 132 72';
+    const top=n===5?'Q138 29 108 24L116 16Q98 10 75 19L80 11Q29 15 36 73':
+      'C144-5 24-5 36 73';
+    return path(line+top,h,ink)+path('M49 39Q55 30 65 28M72 26L77 25','none','#fff3',5)
+      +(n===8||n===9?mirror(path('M39 59Q39 45 47 38M43 62L47 51','none','#ded4cc',3)):'');
+  }
+  function head(p){
+    const {skin:s,adult:a,style:n}=p;
+    const ears=mirror(oval(39,78,11,12,s,ink)+path('M34 77Q37 74 40 81','none','#9c483e88',3)
+      +(n===9?dot(35,89,4,gold,ink,1.7):''));
+    const face=path('M38 66C39 6 129 6 130 66C130 83 137 108 84 111C31 108 38 83 38 66Z',s,ink)
+      +([0,2,6].includes(n)?path('M41 59Q46 33 76 33Q108 28 126 53Q112 51 109 46Q69 61 53 52Q48 62 41 64','#72253926'):'');
+    const eye=oval(63,74,8,10,ink)+oval(64,79,4.7,3.9,'#844539')+dot(65,70,3,'white')+dot(60,76,1.4,light);
+    const brows=path('M55 60Q60 55 67 58','none',p.hair,n===8?4:2.8);
+    const cheeks=oval(51,86,8,4.6,a?'#e9556444':'#ff697e88')+
+      (a?path('M46 80L43 82M48 84L45 87','none','#913f3f88',1.8):dot(49,85,1.5,'#ffe1c6'));
+    const mouth=n===8?path('M73 93Q84 102 96 92','none','#7e3a38',3):
+      path('M72 91Q84 94 96 91C93 106 75 106 72 91','#671f3b',ink,2.1)
+      +path('M77 98Q84 95 91 98Q85 105 77 98','#ff8091')
+      +path('M75 92Q84 94 93 92L91 95H77Z',light);
+    return ears+face+mirror(cheeks+brows)+mouth+path('M81 85Q84 87 86 85','none','#9f453e88',2)
+      +'<g class="abc-doll-eyes">'+mirror(eye)+'</g>'+fringe(p)+accessory(p.extra);
+  }
+
+  // Tops, trousers and shoes. Each outfit doubles as its own picker illustration.
+  const fabrics=[
+    [luna.shirtColor||'#f295ab',luna.pantsColor||'#755578',luna.shoeColor||'#df596b'],
+    ['#ffc746','#4379ae','#f49b3b'],['#8c60ba','#634b9c','#7dcdbd'],
+    ['#fafbff','#dfebf4','#5b62af'],['#ffc339','#4d3b49','#ffb032'],
+    ['#fc9ec8','#ffe3ed','#e06a8c'],['#7ecf70','#4c9771','#63c286'],
+    ['#fff5e0','#3e77ad','#ef6156'],
+    [mark.shirtColor||'#a7a6a4',mark.pantsColor||'#495a78',mark.shoeColor||'#744533'],
+    [susie.shirtColor||'#fff2d6',susie.pantsColor||'#f8e5c9',susie.shoeColor||'#b17851'],
+    ['#67d3be','#404972','#eca941']
+  ];
+  function shirt(n){
+    const [fabric,pants]=fabrics[n];
+    const top=path('M60 115Q84 101 108 115L114 159Q84 166 54 159Z',fabric,ink)
+      +path('M59 136L62 156Q89 160 112 153L112 158Q84 163 56 158Z','#30253721')
+      +path('M72 111Q84 126 96 111','none','#37243b44',3);
+    switch(n){
+      case 0:return top+move(84,137,1.23,berry)+mirror(flower(65,146,.42));
+      case 1:return top+path('M55 123L65 130V111L73 109V127H95V109L103 111V130L112 123L114 159Q84 166 54 159Z',pants,ink,2)
+        +mirror(dot(69,131,3,gold))+path('M73 137H95V147Q84 158 73 147Z','#6398c2',ink,1.8)+move(84,144,.54,star);
+      case 2:return top+['#ff6174',gold,'#73dadd'].map((c,i)=>path(`M${65+5*i} 144a${19-5*i} ${19-5*i} 0 0 1 ${38-10*i} 0`,'none',c,5)).join('')
+        +mirror(oval(68,145,8,5,light)+dot(68,142,5,light));
+      case 3:return top+path('M64 127H104V148H64Z','#5f64a7',ink,2)+path('M70 134H83M70 140H80','none','#9de8ec',3)
+        +dot(96,137,4,'#fd786d')+path('M57 154H111','none','#727aa8',4);
+      case 4:return top+path('M61 126Q84 130 107 126M59 141Q84 145 109 141M58 156Q84 160 110 156','none',pants,8)+flower(99,126,.65);
+      case 5:return top+path('M62 132Q84 142 106 132','none','#df517b',6)+path('M61 138Q50 148 40 162Q84 178 128 162Q118 148 107 138Q84 148 61 138Z','#ffabcc',ink,2)
+        +mirror(path('M69 144L59 161M79 147L75 164','none','#ffe2f4',4))+move(84,135,.8,bow);
+      case 6:return top+oval(84,140,18,19,'#d8eb8e')+[133,141,149].map(y=>path('M74 '+y+'q10 4 20 0','none','#92c871',3)).join('');
+      case 7:return top+[135,145,155].map(y=>path('M60 '+y+'q24 4 48 0','none',pants,5)).join('')
+        +path('M62 114L84 129 106 114','none',pants,8)+move(84,127,.65,bow);
+      case 9:return top+path('M57 147Q54 168 45 185Q84 199 123 185Q114 168 111 147',pants,ink)
+        +[[70,125],[95,132],[76,146],[67,173],[86,159],[99,181]].map(([x,y],i)=>flower(x,y,.8,i%2?'#ef8192':'#76bbb2')).join('');
+      case 10:return top+flower(84,136,1.22)+path('M62 152Q84 158 106 152','none','#fff4ba',3);
+      default:return top+path('M90 129H105V142L98 146 90 142Z','#eee4',ink,1.5);
+    }
+  }
+  function clothes(n){
+    const [,pants,shoe]=fabrics[n];
+    const legs=path('M57 150L55 193H78L84 169 90 193H113L111 150Z',pants,ink)
+      +mirror(path('M60 185H74','none','#fff4',4));
+    const feet=mirror(path('M57 187Q68 191 78 187L79 203Q63 207 44 203Q41 192 57 187Z',shoe,ink)
+      +path('M46 199Q61 202 77 199V202Q61 205 46 202Z',light)
+      +path('M55 193L62 195M62 191L68 193','none',light,2));
+    return legs+feet+shirt(n);
+  }
+  function arms({skin:s,clothes:n}){
+    const hand=path('M43 124Q35 133 25 133C20 132 18 139 22 140C12 148 22 156 31 152Q45 148 54 138Z',s,ink)
+      +path('M21 147L25 144','none','#aa4f4288',1.5);
+    const sleeve=path('M63 112Q49 113 38 126L54 144 68 132',fabrics[n][0],ink)
+      +path('M44 125L55 137','none','#fff6',3);
+    return hand+sleeve+'<g class="abc-doll-wave">'+group('translate(168 0) scale(-1 1)',hand+sleeve)+'</g>';
+  }
+  function extras(n){
+    return n===4?mirror(oval(47,126,21,16,'#dcfaff',ink)):n===6?
+      path('M54 155Q34 182 9 163L12 177 24 177 24 186 35 183 40 190Q60 187 72 167','#7ecf70',ink):'';
+  }
+  function portrait(who='luna'){
+    const p=person(who,choices());
+    const face=layer=>p.adult?group('translate(11 10) scale(.87)',layer):layer;
+    return svg(extras(p.clothes)+face(backHair(p))+arms(p)+clothes(p.clothes)+path('M74 96V111Q84 122 94 111V96',p.skin,ink,2)+face(head(p)));
+  }
+
+  function item(k,i){
+    const p=person('luna',choices());
+    if(k==='clothes')return svg(extras(i)+clothes(i),i===6?'5 102 128 108':'16 102 136 108');
+    if(k==='style'){
+      const cut={...p,extra:0,style:i};
+      return svg(backHair(cut)+head(cut),'0 -18 168 168');
+    }
+    if(k==='extra'){
+      if(!i)return svg(dot(0,0,19,'none','#ac7592',4)+path('M-13 13L13-13','none','#ac7592',4),'-28 -28 56 56');
+      const boxes=['','83 7 60 60','20 -40 128 128','27 18 114 114','92 13 54 54','46 -19 76 76','54 -12 60 60','89 14 50 50'];
+      return svg(accessory(i),boxes[i]);
+    }
+    const color=(k==='skin'?skins:dyes)[i];
+    return svg(dot(32,32,26,color,ink,2)+path('M15 25Q18 18 24 16','none','#fff7',5),'0 0 64 64');
+  }
+  const dice=svg(path('M9 5H23Q27 5 27 9V23Q27 27 23 27H9Q5 27 5 23V9Q5 5 9 5Z',light,ink)
+    +[[11,11],[21,11],[16,16],[11,21],[21,21]].map(([x,y])=>dot(x,y,2.2,ink)).join(''),'0 0 32 32');
+  const reset=svg(path('M7 14A10 10 0 1 1 9 24M6 6V15H15','none',ink,3.4),'0 0 32 32');
+  const done=svg(path('M5 16L13 24 27 8','none',ink,4.5),'0 0 32 32');
+  function mount(host,api){
+    use(api.book);
+    const root=document.createElement('div');
+    root.className='abc-dressing';
+    root.innerHTML=`<div class="dress-room">
+      <div class="dress-stage">
+        <button type="button" aria-label="Wave hello" class="dress-doll"></button>
+        <div class="dress-sparkles">${svg(move(17,112,.96,sparkle)+move(5,97,.5,sparkle)+move(151,33,1.3,sparkle)+move(163,50,.68,sparkle))}</div>
+      </div>
+      <div class="dress-box">
+        <div class="dress-tabs" role="group" aria-label="Choose what to change"></div>
+        <div class="dress-items" role="group"></div>
+        <div class="dress-actions">
+          <button type="button" aria-label="Reset to Luna">${reset}<span>Reset</span></button>
+          <button type="button" aria-label="Surprise outfit">${dice}<span>Mix</span></button>
+          <button type="button" aria-label="Done">${done}<span>Done</span></button>
+        </div>
+      </div>
+    </div>`;
+    host.replaceChildren(root);
+    const find=name=>root.querySelector('.dress-'+name);
+    const doll=find('doll'),items=find('items'),bar=find('tabs');
+    let current='clothes';
+    function wave(){
+      doll.classList.remove('waving');
+      void doll.offsetWidth;
+      doll.classList.add('waving');
+    }
+    function pick(parent,label,art,fn){
+      const b=document.createElement('button');
+      b.type='button';b.setAttribute('aria-label',label);b.innerHTML=art;
+      b.onclick=fn;parent.append(b);return b;
+    }
+    function markSelection(){
+      const chosen=choices()[current];
+      [...items.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===chosen)));
+    }
+    function show(k){
+      current=k;
+      [...bar.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(tabs[i]===k)));
+      items.setAttribute('aria-label',labels[tabs.indexOf(k)]);
+      items.replaceChildren();
+      options[k].forEach((label,i)=>pick(items,label,item(k,i),()=>{
+        change({...choices(),[k]:i},k==='skin'?'':label);
+      }));
+      markSelection();
+    }
+    function change(next,line){
+      book.look=next;
+      doll.innerHTML=portrait();
+      wave();markSelection();
+      api.save();api.refresh();
+      if(line)api.speak(line);
+    }
+    const icons=[item('clothes',0),item('extra',5),item('style',0),
+      svg(dot(14,14,9,'#eb5f81',ink,1.6)+dot(28,14,9,gold,ink,1.6)+dot(21,27,9,'#41baaa',ink,1.6),'0 0 42 42'),
+      svg(head({...person('luna',choices()),style:7,extra:0}),'20 7 128 128')];
+    tabs.forEach((k,i)=>pick(bar,labels[i],icons[i]+'<span>'+labels[i]+'</span>',()=>{
+      show(k);api.speak(labels[i]);
+    }));
+    const [restore,mix,finish]=find('actions').children;
+    restore.onclick=()=>{change({},'Back to Luna!');show(current);};
+    mix.onclick=()=>{
+      const now=choices();
+      const roll=k=>(now[k]+1+Math.floor(Math.random()*(options[k].length-1)))%options[k].length;
+      change({...now,clothes:roll('clothes'),extra:roll('extra')},'Surprise!');
+    };
+    finish.onclick=()=>api.home();
+    doll.onclick=()=>{wave();api.speak('Hello!');};
+    doll.innerHTML=portrait();show(current);
+    return ()=>root.remove();
+  }
+  return {use,portrait,mount};
+})();
+
+;
+/* abc-picnic.js */
+/* Poopsie's Picnic. One story, four experiments and a hat that fits everyone. */
+'use strict';
+window.ABCPicnic=(()=>{
+  const svg=(body,box='0 0 100 100',stretch=false)=>`<svg aria-hidden="true" viewBox="${box}" ${stretch?'preserveAspectRatio="none"':''} fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+  const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+  const wrap=(cls,body,box='')=>`<span class="pp-${cls}" data-box="${box}" aria-hidden="true">${body}</span>`;
+  const at=(x,y,w,h)=>[x,y,w,h].join(',');
+  const button=(cls,key,label,art,box='')=>`<button type="button" class="pp-${cls}" data-pick="${key}" aria-label="${label}" data-box="${box}">${art}</button>`;
+  const nums=['zero','one','two','three','four','five','six'];
+  const cap=s=>s[0].toUpperCase()+s.slice(1);
+  const names={everly:'Everly',luna:'Luna',susie:'Grandma',mark:'Grandpa',mena:'Mena',poopsie:'Poopsie'};
+  const speak=svg('<g fill="#fff9da"><path d="M16 36h14l21-17v62L30 64H16z"/></g><path stroke="#fff9da" stroke-width="8" d="M65 37q11 13 0 26M76 25q21 25 0 50"/>');
+  const arrow=svg('<path stroke="#fff9da" stroke-width="13" d="M21 50h54M51 24l26 26-26 26"/>');
+  const again=svg('<path stroke="#fff9da" stroke-width="10" d="M25 37a28 28 0 1 1 2 31M22 17v23h22"/>');
+  const stem='<path stroke="#7d4128" stroke-width="6" d="M50 38Q49 19 59 9"/><path fill="#99db49" stroke="#28634d" stroke-width="3.5" d="M49 26Q26 33 22 7Q45 5 49 26Z"/>';
+  const apple=svg(`<path fill="#fa4846" stroke="#982e4b" stroke-width="4" d="M50 33C12 13-4 59 27 89Q34 94 45 91Q50 89 56 91Q76 99 86 67C99 25 66 22 50 33Z"/><path fill="#cf3050" d="M18 67Q52 100 87 53Q85 90 66 90Q51 86 36 90Q27 90 18 67Z"/><path stroke="#ffdbac" stroke-width="8" d="M26 52Q26 44 34 43"/>${stem}`);
+  const pear=svg(`<path fill="#ffcf47" stroke="#9d5828" stroke-width="4" d="M50 25C29 25 40 42 20 58C-3 92 62 101 79 85C97 69 69 54 66 41Q63 25 50 25Z"/><path fill="#ff9d3c" d="M21 81Q65 92 73 55Q103 94 42 91Q25 89 21 81Z"/><path stroke="#fff4ba" stroke-width="7" d="M29 70Q29 66 35 61"/>${stem}`);
+  const flower=(petals,heart)=>`<g fill="${petals}">${repeat(6,i=>`<ellipse cx="50" cy="28" rx="14" ry="21" transform="rotate(${i*60} 50 50)"/>`)}<circle cx="50" cy="50" r="16" fill="${heart}"/></g>`;
+  const sun=svg(`${repeat(10,i=>`<path d="M50 3v9" transform="rotate(${36*i} 50 50)" stroke="#ffcf49" stroke-width="6"/>`)}<circle cx="50" cy="50" r="32" fill="#ffda4f" stroke="#f5a734" stroke-width="3"/><path stroke="#985032" stroke-width="4" d="M39 46v3M61 46v3M44 57q6 8 12 0"/><path stroke="#ff9354" stroke-width="5" d="M31 54h3M66 54h3"/>`);
+  const marks=[
+    ['flower',svg(flower('#ed5b7a','#ffd446'))],
+    ['leaf',svg('<path fill="#53c584" stroke="#157261" stroke-width="5" d="M25 75Q-4 22 86 12Q91 106 25 75Z"/><path stroke="#157261" stroke-width="5" d="M13 88L67 33M35 66V47M46 54h17"/>')],
+    ['sun',sun],
+    ['heart',svg('<path fill="#9671d7" stroke="#654095" stroke-width="5" d="M50 86C-39 29 27-7 50 33C73-7 139 29 50 86Z"/><path stroke="#e4c4ff" stroke-width="6" d="M20 40q2-11 10-11"/>')]
+  ];
+  const basket=svg(`<path stroke="#904324" stroke-width="11" d="M26 58C20-6 80-6 74 58"/><path stroke="#e9973e" stroke-width="5" d="M26 58C20-6 80-6 74 58"/>
+    <path fill="#eba245" stroke="#964b2b" stroke-width="4" d="M9 47h82l-8 37q-2 8-10 8H27q-9 0-11-8Z"/>
+    <path stroke="#c37134" stroke-width="4" d="M17 67h66M20 80h60M28 54l5 34M44 54l1 34M57 54l-2 34M72 54l-5 34"/>
+    <path fill="#fff6ce" stroke="#972f48" stroke-width="2" d="M13 50l19 21 19-19 19 17 16-19z"/>
+    <path stroke="#f24d5c" stroke-width="4" d="M25 54l9 11M37 54l-9 10M61 54l9 10M74 54l-8 9"/>
+    <rect x="4" y="43" width="92" height="12" rx="6" fill="#ffca54" stroke="#964b2b" stroke-width="4"/>`);
+  const hat=svg(`<path fill="#ffd365" stroke="#8e4f2c" stroke-width="3" d="M18 36Q22 29 24 10Q26 2 35 4L50 7L68 4Q77 5 77 14L82 36C100 35 104 48 83 52Q50 58 17 52C-4 48 0 35 18 36Z"/>
+    <path fill="#d9503f" d="M22 27Q49 34 78 27L80 37Q50 45 20 37Z"/><path stroke="#ffedaf" stroke-width="5" d="M31 20l1-8M12 43h7"/>`,'0 0 100 58');
+  const shrub=svg(`<path fill="#388e63" stroke="#266555" stroke-width="4" d="M17 89Q-3 83 9 66Q2 43 25 39C22 17 52 7 63 29Q82 25 83 47Q102 51 91 69Q101 97 65 90Q52 96 36 89Z"/>
+    <path fill="#73bf55" d="M10 64Q5 40 28 41C23 15 55 12 62 32Q80 25 81 51Q89 43 93 61Q81 55 72 65Q71 52 56 64Q38 54 37 69Q32 53 10 64Z"/>
+    <g transform="translate(17 44) scale(.23)">${flower('#fff4cf','#ffb138')}</g><g transform="translate(53 28) scale(.21)">${flower('#ffada4','#ffe085')}</g>
+    <path stroke="#a7db59" stroke-width="4" d="M22 74l7 4 3-7M55 75l5 4 4-6M41 32l2 5 6-3"/>`);
+  const stump=svg(`<path fill="#d68343" stroke="#804435" stroke-width="4" d="M18 32Q21 66 7 81Q7 90 28 86Q64 93 72 86Q101 88 88 78Q80 64 81 32Z"/>
+    <path stroke="#9b5132" stroke-width="5" d="M27 49l-4 20M42 61l-2 21M73 54l3 24"/><ellipse cx="49.5" cy="32" rx="32" ry="11" fill="#fcc478" stroke="#804435" stroke-width="4"/>
+    <ellipse cx="50" cy="32" rx="20" ry="5" stroke="#d78745" stroke-width="3"/><ellipse cx="57" cy="63" rx="8" ry="12" fill="#76402e" stroke="#f4ac5b" stroke-width="3"/>`);
+  const tail=svg(`<path fill="#ff993a" stroke="#7a3929" stroke-width="5" d="M23 92Q76 50 35 40C-4 31 33-9 68 21Q105 56 48 98Z"/>
+    <path stroke="#c45a29" stroke-width="9" d="M49 37L60 24M59 52l18-4M54 70l11 7"/><path fill="#ffeed2" d="M40 15Q9 20 36 37L42 38Z"/>`);
+  const cloud=svg('<path fill="#fffef1" d="M9 43C-7 43 0 19 17 24C19 3 42-6 54 16Q75 7 80 29C106 25 103 43 92 43Z"/>','0 0 100 48');
+  const juice=svg(`<path d="M47 54L62 8H80" stroke="#317276" stroke-width="8"/>
+      <path fill="#fffbea" stroke="#4c6381" stroke-width="4" d="M17 27H82L74 92H25Z"/>
+      <path fill="#ffab32" d="M24 44Q42 37 57 44L76 42 71 86H29Z"/>
+      <path stroke="#ffeaab" stroke-width="6" d="M34 51l2 17"/>
+      <circle cx="21" cy="30" r="17" fill="#ffce39" stroke="#dc732d" stroke-width="3"/>
+      <path stroke="#fff1b3" stroke-width="4" d="M21 19V41M10 30H32"/>`);
+  const pine=svg('<path stroke="#854e43" stroke-width="9" d="M50 82v15"/><path fill="#3b927e" d="M46 9q4-8 8 0l21 36H65l19 36Q47 93 16 81l19-36H25Z"/><path fill="#55b48c" d="M46 9q4-8 8 0L50 82 16 81l19-36H25Z"/>');
+  function meadow(page){
+    const dusk=page===4;
+    const grass=svg(`<path fill="#7fceba" d="M0 24Q150 -15 310 58Q498 -2 683 46Q778 15 900 30V300H0Z"/>
+      <path fill="#5cb082" d="M0 24Q290 17 411 93Q702 28 900 49V300H0Z"/>
+      <path fill="#a6d65e" d="M0 99Q202 31 484 98Q778 47 900 94V300H0Z"/>
+      <path fill="#b9e470" d="M0 106Q196 65 483 106Q797 51 900 125V270H0Z"/>
+      <path fill="#a5d663" d="M0 209Q280 156 470 198Q752 172 900 198V300H0Z"/>
+      <path fill="#86c561" d="M0 229Q427 302 900 222V300H0Z"/>`,'0 0 900 300',true);
+    return wrap('meadow',wrap('sun',sun,at(page===3?1:81,dusk?24:1,18,22))+wrap('sky',cloud,at(11,5,26,16))+wrap('sky',cloud,at(58,19,19,11))+
+      wrap('hills',grass)+[[3,17,16,30],[13,27,11,21],[79,23,11,27],[86,12,16,37]].map(p=>wrap('spruce',pine,at(...p))).join('')+
+      repeat(17,i=>wrap('sprig',i%3?svg('<path stroke="#72b454" stroke-width="11" d="M21 34L45 70 72 28"/>'):svg(flower(i%2?'#fffde5':'#ff9e79','#f9b72b')),at(i*83%99-2,54+i*19%40,6,4+i%5))));
+  }
+  function orchard(){
+    return wrap('tree',svg(`<path fill="#ab613e" stroke="#82412b" stroke-width="6" d="M61 390Q94 333 89 286L45 215L65 195L127 257L239 201L222 239L157 290Q143 354 197 392L132 381L100 399L101 382Z"/>
+      <path stroke="#dc8b49" stroke-width="11" d="M140 301Q128 332 145 365M106 317L99 356"/>
+      <path fill="#237961" d="M0 0H900V220Q867 268 805 239Q719 312 626 248Q558 292 468 252Q351 307 297 259Q211 304 140 257Q33 294 0 235Z"/>
+      <path fill="#369759" d="M0 0H900V154Q848 259 765 205Q687 259 628 222Q533 273 449 213Q353 285 263 231Q202 271 121 219Q44 266 0 202Z"/>
+      <path fill="#62b94f" d="M0 0H900V47Q812 137 719 100Q674 147 594 137Q522 186 466 124Q381 188 326 111Q220 149 181 101Q37 166 0 105Z"/>
+      <path fill="#98d654" d="M0 0H900V24Q772 98 697 49Q533 119 462 51Q336 101 247 53Q77 86 0 65Z"/>
+      ${repeat(27,i=>`<g transform="translate(${i*131%877} ${i*29%220}) rotate(${i%2?32:-14})" fill="${i%2?'#a9dc54':'#6ac656'}"><path d="M0 0Q0 24 32 13Q21-2 0 0ZM42 8Q62 24 69-2Q47-8 42 8Z"/></g>`)}`,'0 0 900 480',true));
+  }
+  // A fresh picnic varies both the number of guests and the number each gets.
+  function lesson(round){
+    const [servings,each]=[[2,1],[2,2],[3,1],[2,3],[3,2]][Math.min(round,4)];
+    const words=round%2?'pear':'apple';
+    const motif=[[0,1,0,1,0],[1,0,1,0,1,0],[2,2,0,2,2,0],[3,1,1,3,1,1],[2,3,0,2,3,0]][Math.min(round,4)];
+    const pattern=motif.map(n=>(n+round)%marks.length);
+    const choices=[...new Set(pattern)].sort((a,b)=>a-b);
+    if(round%2===0)choices.reverse();
+    return {guests:['luna','mena','everly'].slice(0,servings),each,total:each*servings,
+      words,fruit:round%2?pear:apple,hide:[1,0,2][round%3],pattern,choices};
+  }
+  function restore(input){
+    const round=Number.isSafeInteger(input?.round)&&input.round>=0&&input.round<1e8?input.round:0;
+    const page=Number.isInteger(input?.page)&&input.page>=0&&input.page<=4?input.page:0;
+    const {total,guests}=lesson(round);
+    const picked=Array.isArray(input?.picked)?[...new Set(input.picked.filter(i=>Number.isInteger(i)&&i>=0&&i<total))]:[];
+    const plates=guests.map((_,i)=>{
+      const n=input?.plates?.[i];
+      return Number.isInteger(n)&&n>=0&&n<=total?n:0;
+    });
+    if(plates.reduce((a,b)=>a+b,0)>total)plates.fill(0);
+    return {round,page,picked,plates,found:input?.found===true,finished:input?.finished===true};
+  }
+
+  function mount(host,api){
+    const root=document.createElement('div');
+    root.className='pp-book';
+    root.innerHTML=`<div class="pp-scene"></div><div class="pp-story">
+      ${button('voice','voice','Hear the story again',speak)}
+      <div class="pp-text"><span role="status"></span><div class="pp-pages"></div></div>
+      ${button('next','next','Turn the page',arrow)}</div>`;
+    host.replaceChildren(root);
+    const $=sel=>root.querySelector(sel);
+    const scene=$('.pp-scene'),message=$('.pp-text span'),next=$('.pp-next');
+    function player(who,box,crowned=false){
+      const pet=who==='poopsie'||who==='mena';
+      const image=api.friend(who)+(crowned?wrap('hat',hat):'');
+      return wrap('actor',wrap(pet?'body pp-pet':'body',image),box);
+    }
+    let state=restore(api.book.picnic),plan=lesson(state.round),instruction='',mistakes=0;
+    let wearing='poopsie';
+    function save(){api.book.picnic=state;api.save();}
+    function tell(line){
+      message.textContent=line;api.speak(line);
+    }
+    function ready(){
+      return [state.picked.length===plan.total,state.found,state.finished,state.plates.every(n=>n===plan.each),true][state.page];
+    }
+    function stock(){return plan.total-state.plates.reduce((a,b)=>a+b,0);}
+    function prompt(){
+      const {page,picked}=state,{total,words,each,hide}=plan;
+      switch(page){
+        case 0:
+          if(ready())return `${cap(nums[total])} ${words}s! Let's find Poopsie.`;
+          if(!picked.length)return `Hi, I'm Everly! Let's pick ${nums[total]} ${words}s for our picnic.`;
+          return `${cap(nums[picked.length])} in the basket. Pick ${nums[total-picked.length]} more!`;
+        case 1:
+          if(ready())return `There you are, Poopsie! Behind the ${['basket','bush','stump'][hide]}!`;
+          if(!state.round)return "Where's Poopsie? Look for a striped tail!";
+          return ["Find Poopsie next to Grandma, far from Grandpa.","Find Poopsie between Grandma and Grandpa.","Find Poopsie next to Grandpa, far from Grandma."][hide];
+        case 2:
+          if(ready())return `A ${marks[plan.pattern.at(-1)][0]}! Mena's blanket is ready.`;
+          return "Mena's blanket is missing a patch. What comes next?";
+        case 3:
+          if(ready())return `${cap(nums[each])} ${words}${each===1?'':'s'} each! Everybody has the same.`;
+          if(!stock())return 'Who has the fewest? Tap their plate to share.';
+          return `Tap the plates. Give everyone the same number of ${words}s.`;
+        case 4:return wearing==='poopsie'?"Poopsie's wearing Grandpa's hat! Tap a friend.":'Tap a friend to pass the hat.';
+      }
+    }
+    function cluster(n,slots=n){
+      return repeat(slots,i=>wrap('piece'+(i>=n?' pp-empty':''),plan.fruit));
+    }
+    function pick(){
+      const {total,fruit,words}=plan;
+      const positions=total===2?[[32,12],[68,18]]:
+        total===3?[[20,15],[50,8],[80,15]]:
+        total===4?[[15,16],[38,3],[62,17],[85,6]]:
+        [[11,17],[27,1],[42,19],[58,2],[73,18],[89,1]];
+      const w=total===6?16:24,h=total===6?32:34;
+      return orchard()+player('everly',at(3,50,29,47))+player('luna',at(68,50,29,47))+
+        wrap('hamper',basket,at(30,47,40,47))+
+        wrap('meter',cluster(state.picked.length,total))+
+        positions.map(([x,y],i)=>state.picked.includes(i)?'':
+          button('fruit',i,'Pick '+(words==='apple'?'an apple':'a pear'),fruit,at(x-w/2,y,w,h))).join('');
+    }
+    function peek(){
+      const {hide}=plan;
+      return player('susie',at(10,9,28,48))+player('mark',at(62,9,28,48),true)+
+        [basket,shrub,stump].map((prop,i)=>{
+          const clue=i===hide?wrap('tail',tail):'';
+          const pos=at(2+i*33,43,30,54);
+          if(i===hide&&state.found)return wrap('found',player('poopsie'),pos);
+          return button('hider',i,'Look behind the '+['basket','bush','stump'][i]+(clue?', striped tail':''),wrap('hide-box',clue+wrap('place',prop)),pos);
+        }).join('');
+    }
+    function blanket(){
+      const {pattern,choices}=plan;
+      const patches=pattern.map((n,i)=>{
+        const blank=i===pattern.length-1&&!state.finished;
+        return wrap('patch'+(blank?' pp-blank':''),blank?'?':marks[n][1]);
+      }).join('');
+      const sample=pattern.slice(0,state.finished?pattern.length:-1).map(n=>marks[n][0]).join(', ');
+      const offer=choices.map(i=>button('choice'+(mistakes>=2&&i===pattern.at(-1)?' pp-help':''),i,'Add '+marks[i][0],marks[i][1])).join('');
+      return player('mena',at(31,0,38,37))+
+        button('quilt','quilt','Hear the pattern. '+sample,patches)+
+        (state.finished?wrap('ribbon',repeat(3,i=>marks[pattern[i]][1])):`<div class="pp-choices">${offer}</div>`);
+    }
+    function share(){
+      const {guests,words}=plan;
+      const dishes=guests.map((name,i)=>{
+        const n=state.plates[i];
+        const count=n+' '+words+(n===1?'':'s');
+        const prop=player(name)+wrap('plate',wrap('pile',cluster(n))+`<b>${n}</b>`);
+        return button('guest',i,names[name]+"'s plate, "+count,prop);
+      }).join('');
+      return wrap('cloth','')+`<div class="pp-plates">${dishes}</div>`+
+        (stock()?wrap('tray',basket+cluster(stock())):wrap('balanced',ready()?svg('<path stroke="#fff9da" stroke-width="15" d="M20 46L44 72 82 26"/>'):'?'));
+    }
+    function finale(){
+      const cast=['susie','everly','mark','luna','poopsie','mena'];
+      const dish=wrap('dish',cluster(plan.each));
+      const feast=wrap('feast',juice+dish+(plan.guests.length===3?dish:basket)+dish+juice);
+      return wrap('cloth','')+`<div class="pp-cast">${cast.map(n=>button('pal',n,'Give '+names[n]+' the hat',
+        player(n,undefined,n===wearing))).join('')}</div>`+feast;
+    }
+    // Give proportions via JS so the same scene also works under style-src 'self'.
+    function layout(){
+      for(const el of scene.querySelectorAll('[data-box]:not([data-box=""])')){
+        const [x,y,w,h]=el.dataset.box.split(',');
+        Object.assign(el.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'});
+      }
+    }
+    function paint(){
+      scene.dataset.page=state.page;
+      scene.innerHTML=meadow(state.page)+[pick,peek,blanket,share,finale][state.page]();
+      layout();
+      $('.pp-pages').innerHTML=repeat(5,i=>`<i class="${i<=state.page?'pp-read':''}"></i>`);
+      next.hidden=!ready();
+      next.innerHTML=state.page===4?again:arrow;
+      next.setAttribute('aria-label',state.page===4?'New picnic':'Turn the page');
+      instruction=prompt();
+    }
+    const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function bounce(node){
+      if(node&&motion())node.animate([{translate:'0 0'},{translate:'0 -10%'},{translate:'0 0'}],{duration:310});
+    }
+    function fly(from,to){
+      if(!motion()||!from||!to)return;
+      const target=to.getBoundingClientRect();
+      const dx=from.left+from.width/2-target.left-target.width/2,dy=from.top+from.height/2-target.top-target.height/2;
+      const size=Math.min(from.width,from.height)/Math.max(1,Math.min(target.width,target.height));
+      to.animate([{transform:`translate(${dx}px,${dy}px) scale(${size}) rotate(-12deg)`},
+        {transform:`translate(${dx*.4}px,${dy*.5-28}px) scale(${(size+1)*.52}) rotate(8deg)`},
+        {transform:'none'}],{duration:380,easing:'ease-out'});
+    }
+    function choose(b,keyboard,drop){
+      const key=b.dataset.pick;
+      if(key==='voice'){tell(instruction);return;}
+      if(key==='next'){
+        if(!ready())return;
+        const won=state.page===3;
+        if(state.page===4){
+          state=restore({round:state.round+1});
+          plan=lesson(state.round);wearing='poopsie';
+        }else state.page++;
+        mistakes=0;
+        save();
+        if(won)api.reward();
+        paint();
+        if(keyboard)scene.querySelector('button')?.focus();
+        tell(instruction);return;
+      }
+      if(key==='quilt'){
+        tell(plan.pattern.slice(0,state.finished?plan.pattern.length:-1).map(n=>marks[n][0]).join(', ')+(state.finished?'.':' ... ?'));
+        return;
+      }
+      if(ready()&&state.page!==4){bounce(next);tell(instruction);return;}
+      const i=Number(key);
+      let line='',from=b.getBoundingClientRect(),to='';
+      switch(state.page){
+        case 0:
+          state.picked.push(i);
+          to='.pp-meter .pp-piece:nth-child('+state.picked.length+')';
+          break;
+        case 1:
+          if(i!==plan.hide){bounce(b);tell('Look for a tail behind the '+['basket','bush','stump'][plan.hide]+'.');return;}
+          state.found=true;break;
+        case 2:
+          if(i!==plan.pattern.at(-1)){
+            mistakes++;bounce(b);
+            const shapes=plan.pattern.slice(0,-1).map(n=>marks[n][0]);
+            if(mistakes>=2)$('[data-pick="'+plan.pattern.at(-1)+'"]').classList.add('pp-help');
+            tell(mistakes===1?shapes.join(', ')+'. What comes next?':'Try the '+marks[plan.pattern.at(-1)][0]+'.');
+            return;
+          }
+          state.finished=true;to='.pp-patch:last-child';break;
+        case 3:{
+          // Once the basket is empty, tapping a smallest pile transfers one
+          // from a largest pile. The total stays fixed and the spread shrinks.
+          const piles=state.plates,full=piles.indexOf(Math.max(...piles));
+          let src=$('.pp-tray .pp-piece:last-child');
+          if(stock()===0){
+            if(piles[i]!==Math.min(...piles)){
+              const least=piles.indexOf(Math.min(...piles));
+              bounce($('[data-pick="'+least+'"] .pp-plate'));
+              tell('Give one to '+names[plan.guests[least]]+'.');return;
+            }
+            src=$('[data-pick="'+full+'"] .pp-piece:last-child');
+            piles[full]--;
+          }
+          from=src?.getBoundingClientRect();
+          piles[i]++;
+          to='[data-pick="'+i+'"] .pp-piece:last-child';
+          if(stock())line=cap(nums[piles[i]])+' for '+names[plan.guests[i]]+'.';
+          break;
+        }
+        case 4:
+          from=$('.pp-hat').getBoundingClientRect();
+          wearing=key;to='.pp-hat';
+          line={
+            luna:"Luna! Can you balance a sock on your head?",
+            mark:"Grandpa! Where did you get that hat?",
+            susie:"Grandma! What else could be a hat?",
+            everly:"I'm Everly! Let's trade hats.",
+            poopsie:"Poopsie! Can you purr like a cat?",
+            mena:"Mena! How would you put on a hat with a trunk?"
+          }[key];
+          break;
+      }
+      if(state.page!==4)save();
+      paint();
+      if(to)fly(drop||from,$(to));
+      if(state.page===1)bounce($('.pp-found'));
+      if(ready()&&state.page!==4)bounce(next);
+      if(keyboard){
+        const target=ready()&&state.page!==4?next:scene.querySelector('[data-pick="'+key+'"]')||scene.querySelector('button');
+        target?.focus();
+      }
+      tell(line||instruction);
+    }
+    // Touching a fruit or patch is enough. A child who tries dragging it
+    // gets to carry it. Plates and friends accept drops anywhere on the body.
+    let drag,handled;
+    root.onpointerdown=e=>{
+      if(drag||e.button!==0||!e.isPrimary)return;
+      handled=null;
+      const source=e.target.closest('.pp-fruit,.pp-choice,.pp-tray .pp-piece,.pp-pal');
+      if(!source)return;
+      const hat=source.querySelector('.pp-hat');
+      if(source.matches('.pp-pal')&&!hat)return;
+      const piece=hat||source.querySelector('svg');
+      source.setPointerCapture(e.pointerId);
+      drag={source,piece,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+    };
+    root.onpointermove=e=>{
+      if(e.pointerId!==drag?.id)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(!drag.moved&&Math.hypot(dx,dy)<7)return;
+      drag.moved=true;
+      drag.source.classList.add('pp-lift');
+      drag.piece.style.translate=dx+'px '+dy+'px';
+    };
+    root.onpointerup=root.onpointercancel=root.onlostpointercapture=e=>{
+      if(e.pointerId!==drag?.id)return;
+      const {source,piece,moved}=drag;
+      drag=null;
+      if(!moved)return;
+      const from=piece.getBoundingClientRect();
+      source.classList.remove('pp-lift');
+      piece.style.translate='';
+      if(e.type!=='pointerup')return;
+      handled=source;
+      let target=source;
+      if(state.page>=3){
+        target=[...scene.querySelectorAll('.pp-guest,.pp-pal')].find(el=>{
+          const box=el.getBoundingClientRect();
+          return e.clientX>=box.left-6&&e.clientX<=box.right+6&&e.clientY>=box.top-8&&e.clientY<=box.bottom+8;
+        });
+      }
+      if(target)choose(target,false,from);
+    };
+    // Some touch browsers omit the simulated click just after a fling.
+    // Let a deliberate tap on the arrow turn the page on release.
+    next.onpointerup=e=>{
+      if(e.pointerType==='touch'&&e.isPrimary&&!drag&&document.elementFromPoint(e.clientX,e.clientY)===next){
+        handled=next;
+        choose(next,false);
+      }
+    };
+    root.onclick=e=>{
+      const target=e.target.closest('button[data-pick]');
+      if(drag||e.detail&&handled===target)return;
+      if(target&&root.contains(target))choose(target,e.detail===0);
+    };
+    paint();tell(instruction);
+    return ()=>{root.onclick=null;root.remove();api.stop();};
+  }
+  return {mount};
+})();
+
+;
+/* abc-music.js */
+/* Bird Band. All five birds belong to one major pentatonic scale. The same
+   shapes on their bellies, the score and the clues work without color or sound. */
+'use strict';
+window.ABCMusic=(()=>{
+  const birds=[
+    ['Red heart','C',261.63,'#ff6a5c','#c5344c','#ffae77','M12 21C9 18 1 13 2 7Q4 0 12 6Q20 0 22 7C23 13 15 18 12 21Z'],
+    ['Yellow star','D',293.66,'#ffce38','#e78920','#fff37c','M12 1L15.5 8L23 9L17.5 14.5L19 22L12 18.5L5 22L6.5 14.5L1 9L8.5 8Z'],
+    ['Green triangle','E',329.63,'#49d5ab','#078572','#a4f897','M12 2L23 21H1Z'],
+    ['Blue drop','G',392,'#5abffe','#3565bf','#9eeffe','M12 1C8 6 3 10 3 15C3 25 21 25 21 15C21 10 16 6 12 1Z'],
+    ['Purple moon','A',440,'#c796ff','#8342b5','#f3c1ff','M14 2A10 10 0 1 0 22 16Q7 18 14 2Z']
+  ];
+  const crests=[
+    'M28 31Q30 21 46 16Q56 13 59 3Q69 8 65 18L72 14Q73 24 67 28',
+    'M46 25Q44 13 34 10C38 4 50 7 51 14Q56 2 66 9Q58 14 57 25',
+    'M39 25Q26 13 41 14Q33 0 50 11Q66 -1 60 15Q78 11 61 27',
+    'M35 27Q42 13 33 4Q50 5 54 15Q60 7 71 10L60 26',
+    'M23 32Q16 19 21 10L39 20Q50 16 61 20L79 10Q84 19 77 32'
+  ];
+  const icons={
+    make:'<path d="M9 17V6L21 3V15M9 10L21 7"/><ellipse cx="6" cy="17.5" rx="3.5" ry="2.7" fill="currentColor"/><ellipse cx="18" cy="15.5" rx="3.5" ry="2.7" fill="currentColor"/>',
+    echo:'<path d="M7 14C4 12 3 6 8 4C16 0 24 10 16 16Q13 18 13 20Q10 24 7 20M9 11Q8 7 12 8T12 14"/>',
+    pattern:'<circle cx="4" cy="6" r="3" fill="currentColor"/><path d="M11 9L15 2L19 9ZM20 15Q23 16 20 18L18 19M18 22h.1"/><circle cx="4" cy="17" r="3" fill="currentColor"/>',
+    hear:'<path d="M2 9H6L12 4V20L6 15H2ZM16 8Q20 12 16 16M19 5Q26 12 19 19"/>',
+    play:'<path d="M6 3L21 12L6 21Z" fill="currentColor"/>',
+    stop:'<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>',
+    rest:'<path d="M8 4V20M16 4V20" stroke-width="4"/>',
+    undo:'<path d="M9 3L2 10L9 17M2 10H15Q21 10 21 16Q21 21 14 21"/>',
+    loop:'<path d="M3 11V10Q3 6 7 6H19L16 3M19 6L16 9M21 13V14Q21 18 17 18H5L8 21M5 18L8 15"/>',
+    hint:'<path d="M8 17C8 13 5 13 5 9A7 7 0 1 1 19 9C19 13 16 13 16 17ZM10 21H14"/>',
+    next:'<path d="M3 12H21M13 4L21 12L13 20" stroke-width="3.5"/>',
+    pace:'<path d="M3 18A10 10 0 1 1 21 18ZM12 15L5 9"/>',
+    base:'<path d="M3 18A10 10 0 1 1 21 18ZM12 15V6"/>',
+    fast:'<path d="M3 18A10 10 0 1 1 21 18ZM12 15L19 9"/>',
+    day:'<circle cx="12" cy="12" r="6" fill="#ffc83d"/><path d="M12 1V3M12 21V23M1 12H3M21 12H23M4 4L5 5M19 19L20 20M4 20L5 19M19 5L20 4"/>',
+    night:'<path d="M15 2A10 10 0 1 0 22 15A10 10 0 0 1 15 2" fill="#fff1a5"/><path d="M19 5V9M17 7H21"/>'
+  };
+  const mark=name=>`<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none">${icons[name]}</svg>`;
+  const sign=n=>`<path d="${birds[n][6]}" fill="${birds[n][3]}" stroke="${birds[n][4]}" stroke-width="2" stroke-linejoin="round"/>`;
+  function bird(n){
+    const [,,,body,shadow,light]=birds[n];
+    return `<svg viewBox="0 0 100 108" aria-hidden="true" class="am-chick">
+      <g stroke="#4c3145" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8">
+        <path fill="${shadow}" d="M26 83Q8 87 3 70Q7 63 21 69Q12 58 21 56L39 69Z"/>
+        <path fill="${body}" d="M50 18C29 18 19 30 17 48C16 62 9 72 20 86C32 102 72 101 83 84Q91 75 83 48C80 27 69 18 50 18Z"/>
+        <path fill="${body}" d="${crests[n]}"/>
+        <path stroke="none" fill="${shadow}" d="M17 75Q49 104 85 72C83 102 21 103 17 75Z"/>
+        <path stroke="none" fill="#ffffe8" d="M25 77C26 49 75 48 76 77C76 98 26 98 25 77Z"/>
+        ${n===4?'<path fill="#f8dfed" stroke="none" d="M50 38C32 16 9 48 29 59Q50 68 71 59C91 48 68 16 50 38Z"/>':
+          `<path stroke="${light}" stroke-width="5" d="M30 34Q34 28 40 27"/>`}
+        <g class="am-flap">
+          <path fill="${shadow}" d="M17 55Q3 57 6 78Q7 87 15 83Q27 80 25 65"/>
+          <path fill="${body}" d="M77 58Q95 56 94 76Q95 87 87 83Q73 80 73 65"/>
+          <path fill="none" stroke="${light}" d="M80 70L86 76M84 66L89 70"/>
+          <path fill="none" stroke="${body}" d="M19 70L13 76M15 66L10 70"/>
+        </g>
+        ${[34,66].map(x=>`<g transform="translate(${x} 46)">
+          <ellipse fill="#ff9993" stroke="none" cy="12" rx="7" ry="3.5"/>
+          <g class="am-eyes">
+            <ellipse fill="#fffdfa" rx="8" ry="10" stroke-width="2.1"/>
+            <ellipse fill="#392842" stroke="none" cx="1" cy="1.5" rx="5.7" ry="7.4"/>
+            <circle fill="#fff" stroke="none" cx="2" cy="-1" r="2.4"/>
+          </g>
+          <path class="am-lids" d="M-6 1Q0 -7 6 1" fill="none" stroke-width="4"/>
+        </g>`).join('')}
+        <path class="am-beak" fill="#a23441" d="M42 53Q50 75 58 53Z"/>
+        <path fill="#ffb232" d="M42 53Q50 44 58 53L50 58Z" stroke-width="2.1"/>
+        <g transform="translate(39 65) scale(.92)">${sign(n)}</g>
+        <path fill="#ffb329" d="M31 101C29 91 44 90 44 100L39 103L36 100ZM56 101C54 91 69 90 69 100L64 103L61 100Z"/>
+      </g></svg>`;
+  }
+
+  function sprig(x,y,s,h=1){
+    return `<g transform="translate(${x} ${y}) scale(${s} ${h})" stroke="#5b4238" stroke-width="3" stroke-linejoin="round">
+      <path fill="#6ac984" d="M8 42Q-14 14 16 -10Q36 26 8 42Z"/><path fill="#b0e87f" d="M10 42Q15 7 58 12Q49 48 10 42Z"/>
+      <path stroke="#247566" stroke-linecap="round" d="M10 42L30 29M10 42L11 17"/>
+      <path fill="#ff969c" d="M8 39C15 28 30 39 20 48C31 56 20 68 10 56C3 70 -12 59 -5 49C-18 40 -1 26 8 39Z"/>
+      <circle fill="#ffe06a" cx="8" cy="48" r="6"/></g>`;
+  }
+  function landscape(){
+    const cloud=(x,y,s)=>`<path transform="translate(${x} ${y}) scale(${s})" d="M0 50Q0 25 27 28C33 -13 91 -3 93 23Q121 14 126 40Q148 39 147 56Q78 63 0 56Z"/>`;
+    return `<svg class="am-air" aria-hidden="true" viewBox="0 0 800 460" preserveAspectRatio="none">
+      <g class="am-cloud">${cloud(-38,72,1.5)}${cloud(149,165,.62)}${cloud(608,108,1.65)}${cloud(452,74,.65)}</g>
+      <path fill="var(--am-hill)" d="M0 305Q192 160 384 311Q565 201 800 292V460H0Z"/>
+      <path fill="var(--am-wood)" d="M0 218Q32 177 73 279Q128 224 142 334Q242 257 329 374Q489 303 616 354Q631 268 700 281Q726 198 800 183V460H0Z"/>
+      <path fill="var(--am-grove)" d="M0 308Q74 266 94 364Q174 298 231 419L493 440Q621 369 664 391Q723 236 800 304V460H0Z"/>
+    </svg>
+    <svg class="am-glints" aria-hidden="true" viewBox="0 0 800 460" preserveAspectRatio="xMidYMid slice">
+      <g fill="var(--am-stars)">${Array.from({length:39},(_,i)=>`<path transform="translate(${(83+i*263)%800} ${65+((i*137+i*i*37)%314)}) scale(${.28+.15*(i%3)})" d="M0 -14Q1 -1 11 0Q1 1 0 14Q-1 1 -11 0Q-1 -1 0 -14"/>`).join('')}</g>
+    </svg>
+    <svg class="am-tree" aria-hidden="true" viewBox="0 0 800 100" preserveAspectRatio="none">
+      <path d="M-5 34Q230 49 400 37T805 35V78Q610 63 400 74T-5 77Z" fill="#ac6252" stroke="#633e3e" stroke-width="5"/>
+      <path d="M-5 38Q230 53 400 41T805 39V57Q610 45 400 57T-5 55Z" fill="#f5b673"/>
+      <path fill="none" d="M0 45L74 50M271 54L344 51M470 46L544 43M653 41L788 45M171 68L225 69M391 63L433 61M579 57L645 58" stroke="#c98256" stroke-width="6" stroke-linecap="round"/>
+      ${sprig(4,5,1)}${sprig(796,10,-1)}${sprig(322,99,-.7,-.6)}${sprig(639,99,.7,-.6)}
+    </svg>`;
+  }
+
+  const bounded=(x,max,fallback=0)=>Number.isInteger(x)&&x>=0&&x<=max?x:fallback;
+  function restore(data={}){
+    return {song:Array.isArray(data?.song)?data.song.slice(0,8).map(n=>bounded(n,4,null)):[],
+      tempo:bounded(data?.tempo,2,1),night:data?.night===true,
+      echo:bounded(data?.echo,999),pattern:bounded(data?.pattern,999)};
+  }
+  function riddle(mode,wins){
+    const pool=[0,1,2,3,4],pick=()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+    const a=pick(),b=pick(),c=pick();
+    if(mode==='echo'){
+      const tune=[a,b];
+      while(tune.length<Math.min(8,2+Math.floor(wins/3)))tune.push(Math.floor(Math.random()*5));
+      return tune;
+    }
+    // At least two full cycles precede the missing beat. The starting phase
+    // changes so that "always choose the first bird" won't solve every round.
+    const cycles=[[a,b],[a,a,b],[a,b,c],[a,b,a],[a,b,b]];
+    const cycle=cycles[wins<2?0:1+(wins-2)%4];
+    const length=2*cycle.length+1+wins%2;
+    return Array.from({length},(_,i)=>cycle[i%cycle.length]);
+  }
+  function mount(host,api){
+    const data=api.book.music=restore(api.book.music);
+    const scene=document.createElement('div');
+    scene.className='abc-music';
+    const control=(action,icon,label,extra='')=>`<button type="button" data-music="${action}" aria-label="${label}">${mark(icon)}${extra}</button>`;
+    scene.innerHTML=`<div class="am-garden">
+      ${landscape()}
+      <div class="am-modes" role="group" aria-label="Bird games">
+        ${control('make','make','Make a song','Make')}${control('echo','echo','Echo the birds','Echo')}${control('pattern','pattern','What comes next?','Next?')}
+      </div>
+      ${control('sun','day','Night bells')}
+      ${control('hear','hear','Hear instructions','<span role="status"></span>')}
+      <div class="am-band" role="group" aria-label="Birds from low to high">
+        <svg class="am-twig" viewBox="0 0 560 88" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M23 32Q290 39 535 30C555 29 555 59 535 59Q324 72 23 63C8 63 7 32 23 32Z" stroke="#6f443e" stroke-width="4" fill="#bc6e54"/>
+          <path d="M20 40Q286 45 537 37" stroke="#ffbe78" stroke-width="10" stroke-linecap="round"/>
+          <path d="M42 53L110 55M253 52L296 52M400 50L468 49" stroke="#975947" stroke-width="4" stroke-linecap="round"/>
+          ${sprig(15,8,.9,.85)}${sprig(545,6,-.9,.85)}
+        </svg>
+        ${birds.map(([name,note],i)=>`<button type="button" data-bird="${i}" aria-label="${name} bird, ${note}">${bird(i)}${mark('make')}</button>`).join('')}
+      </div>
+      <div class="am-sheet">
+        <div class="am-score" role="group" aria-label="Beats"></div>
+        <div class="am-controls">
+          ${control('undo','undo','Undo','<span>Undo</span>')}${control('rest','rest','Add a quiet beat','<span>Rest</span>')}
+          ${control('play','play','Play')}${control('loop','loop','Repeat song','<span>Loop</span>')}${control('speed','base','Speed')}
+          ${control('hint','hint','Show me','<span>Hint</span>')}${control('next','next','New tune','<span>Next</span>')}
+        </div>
+      </div>
+    </div>`;
+    host.replaceChildren(scene);
+    const find=sel=>scene.querySelector(sel);
+    const action=name=>find(`[data-music="${name}"]`);
+    const band=Array.from(scene.querySelectorAll('[data-bird]'));
+    const score=find('.am-score'),hint=find('[role="status"]');
+    const undo=[],singers=[];
+    const delays=[760,535,330],tempoNames=['Slow','Medium','Fast'];
+    let mode='make',cursor=data.song.length%8,prompt=[],answer=0,won=false,loop=false;
+    let playing=false,beat=-1,timer,lightTimer,ctx,mixer;
+    const making=()=>mode==='make';
+    const echo=()=>mode==='echo';
+    const cue=()=>echo()?answer:prompt.length-1;
+    const demo=[0,2,3,4,3,2,1,0];
+    const empty=()=>!data.song.length;
+    function song(){
+      if(making())return empty()?demo:data.song;
+      return echo()||won?prompt:prompt.slice(0,-1);
+    }
+    function discovery(){
+      if(echo())return 'You sang all '+prompt.length+' notes!';
+      const period=prompt.length<7?2:3;
+      const colors=prompt.slice(0,period).map(n=>birds[n][0].split(' ')[0]).join(', ');
+      return colors+'! That repeats every '+period+' beats.';
+    }
+    function sentence(){
+      if(making())return 'Tap the birds to make a song. Tap a beat to change it.';
+      if(won)return discovery()+' Tap the arrow for another song.';
+      return echo()?'Can you sing it back? Tap the birds in the same order.':'Listen to the pattern. Which bird sings next?';
+    }
+    const message=()=>making()?data.song.length===8?'Tap a beat to change it':'Tap a bird to sing!':won?
+      'You did it!':echo()?'Sing it back!':'Who sings next?';
+    const describe=(button,name)=>button.setAttribute('aria-label',name);
+    function paint(){
+      hint.textContent=playing&&!making()?'Listen…':message();
+      describe(action('hear'),sentence());
+      scene.classList.toggle('am-won',won);
+      scene.classList.toggle('am-night',data.night);
+      for(const m of ['make','echo','pattern'])action(m).setAttribute('aria-pressed',String(mode===m));
+      for(const b of ['rest','undo','loop'])action(b).hidden=!making();
+      action('hint').hidden=making()||won;
+      action('next').hidden=making();
+      action('loop').setAttribute('aria-pressed',String(loop));
+      action('undo').disabled=!undo.length;
+      action('play').innerHTML=mark(playing?'stop':'play')+(playing?'Stop':making()?'Play':'Hear');
+      describe(action('play'),playing?'Stop':making()?empty()?'Hear a sample song':'Play song':'Hear the tune');
+      action('sun').innerHTML=mark(data.night?'night':'day');
+      describe(action('sun'),data.night?'Play daytime whistles':'Play nighttime bells');
+      action('speed').innerHTML=mark(['pace','base','fast'][data.tempo])+'<span>'+tempoNames[data.tempo]+'</span>';
+      describe(action('speed'),tempoNames[data.tempo]+'. Change speed');
+      paintBeats();
+    }
+    function paintBeats(){
+      const count=making()?8:prompt.length;
+      score.style.setProperty('--am-full',count);
+      score.style.setProperty('--am-slim',count>4?Math.ceil(count/2):count);
+      if(score.children.length!==count||score.dataset.mode!==mode){
+        score.dataset.mode=mode;
+        score.innerHTML=Array.from({length:count},(_,i)=>making()?
+          `<button type="button" data-beat="${i}"></button>`:`<span data-beat="${i}" role="img"></span>`).join('');
+      }
+      for(let i=0;i<count;i++){
+        const item=score.children[i],n=making()?(playing&&empty()&&i<=beat?demo[i]:data.song[i]):prompt[i];
+        const current=making()?i===cursor:!won&&i===cue();
+        const hide=!making()&&!won&&(echo()?i>=answer&&data.echo>=3&&i!==beat:i===cue());
+        const muted=echo()&&!won&&i>=answer&&!hide&&i!==beat;
+        const glyph=hide?'?':n===undefined?'<i></i>':n===null?mark('rest'):`<svg aria-hidden="true" viewBox="0 0 24 24">${sign(n)}</svg>`;
+        const label=hide?'unknown':n===undefined?'empty':n===null?'rest':birds[n][0];
+        item.innerHTML=glyph;
+        item.classList.toggle('am-cursor',current&&!playing);
+        item.classList.toggle('am-active',i===beat);
+        item.classList.toggle('am-ghost',muted);
+        describe(item,'Beat '+(i+1)+', '+label+(current?', your turn':''));
+      }
+    }
+
+    // Each note is a short envelope. A little scoop opens the daytime
+    // whistle. At night a quieter, quickly fading overtone gives a bell.
+    function arm(){
+      try{
+        if(!ctx){
+          ctx=new AudioContext();
+          mixer=ctx.createDynamicsCompressor();
+          mixer.connect(ctx.destination);
+        }
+        if(ctx.state==='suspended'||ctx.state==='interrupted')ctx.resume().catch(()=>{});
+      }catch{/* The shape and timing cues also work on silent devices. */}
+    }
+    function sing(n){
+      if(n==null)return;
+      const who=band[n];
+      who.classList.remove('am-sings');
+      clearTimeout(singers[n]);
+      void who.offsetWidth;
+      who.classList.add('am-sings');
+      singers[n]=setTimeout(()=>who.classList.remove('am-sings'),Math.min(415,delays[data.tempo]-35));
+      if(!mixer)return;
+      const time=ctx.currentTime,hz=birds[n][2],night=data.night;
+      window.FarmScore?.duck(750);
+      for(const [multiple,volume,duration] of night?[[1,.13,.91],[2.01,.055,.6],[4.01,.016,.19]]:[[1,.135,.43],[2,.03,.29]]){
+        const osc=ctx.createOscillator(),amp=ctx.createGain();
+        osc.frequency.setValueAtTime(hz*multiple*(night?1:.936),time);
+        osc.frequency.exponentialRampToValueAtTime(hz*multiple,time+.035);
+        amp.gain.setValueAtTime(.0001,time);
+        amp.gain.exponentialRampToValueAtTime(volume,time+(night ? .009 : .028));
+        amp.gain.exponentialRampToValueAtTime(.0001,time+duration);
+        osc.connect(amp);amp.connect(mixer);
+        osc.start(time);osc.stop(time+duration);
+      }
+    }
+    function dim(){
+      clearTimeout(lightTimer);
+      for(const who of band)who.classList.remove('am-help');
+    }
+    function stop(){
+      clearTimeout(timer);dim();api.stop();
+      playing=false;beat=-1;
+    }
+    function listen(wait=0){
+      const notes=song();
+      if(!notes.length)return;
+      playing=true;beat=-1;
+      paint();
+      function tick(){
+        if(++beat===notes.length){
+          if(making()&&loop)beat=0;
+          else{playing=false;beat=-1;paint();return;}
+        }
+        sing(notes[beat]);paintBeats();
+        timer=setTimeout(tick,delays[data.tempo]);
+      }
+      timer=setTimeout(tick,wait);
+    }
+    function show(){
+      const who=band[prompt[cue()]];
+      who.classList.add('am-help');
+      lightTimer=setTimeout(dim,2600);
+    }
+    function enter(game){
+      fingers.clear();
+      mode=game;answer=0;won=false;
+      if(making()){
+        paint();api.speak(sentence());
+      }else{
+        prompt=riddle(mode,data[mode]);
+        api.speak(echo()?'Sing it back!':'Who sings next?');
+        listen(1450);
+      }
+    }
+    function write(n){
+      if(undo.length===32)undo.shift();
+      undo.push({song:data.song.slice(),cursor});
+      while(data.song.length<cursor)data.song.push(null);
+      data.song[cursor]=n;
+      cursor=(cursor+1)%8;
+      api.save();paint();
+    }
+    function choose(n){
+      sing(n);
+      if(making()){write(n);return;}
+      if(won){paint();return;}
+      if(n!==prompt[cue()]){
+        paint();show();
+        hint.textContent='Try the glowing bird';
+        api.speak('Try the '+birds[prompt[cue()]][0].toLowerCase()+'.');
+        return;
+      }
+      if(!echo()||++answer===prompt.length){
+        won=true;
+        data[mode]=Math.min(999,data[mode]+1);
+        api.save();api.reward();api.speak(discovery());
+      }
+      paint();
+    }
+    // Tap, play a chord, or run a finger across the birds. In the two
+    // listening games, wait for a completed tap so a slide can't answer.
+    const fingers=new Map();
+    function start(e){
+      const b=e.target.closest('[data-bird]');
+      if(!b||!making()||e.button!==0)return;
+      const n=Number(b.dataset.bird);
+      b.setPointerCapture(e.pointerId);fingers.set(e.pointerId,n);
+      arm();stop();choose(n);
+    }
+    function slide(e){
+      if(!making()||!fingers.has(e.pointerId))return;
+      const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-bird]');
+      if(!b||!scene.contains(b))return;
+      const n=Number(b.dataset.bird);
+      if(n===fingers.get(e.pointerId))return;
+      fingers.set(e.pointerId,n);stop();choose(n);
+    }
+    function lift(e){fingers.delete(e.pointerId);}
+    function tap(e){
+      const target=e.target.closest('button');
+      if(!target||target.disabled||target.hidden)return;
+      // Some mobile browsers allow Web Audio only on release.
+      arm();
+      if(making()&&target.hasAttribute('data-bird')&&window.PointerEvent&&e.detail>0)return;
+      const act=target.dataset.music,wasPlaying=playing;
+      if(act==='speed'||act==='sun'||act==='loop'){
+        if(act==='speed')data.tempo=(data.tempo+1)%3;
+        if(act==='sun')data.night=!data.night;
+        if(act==='loop')loop=!loop;
+        else api.save();
+        paint();
+        if(!playing)api.speak(act==='speed'?tempoNames[data.tempo]:act==='sun'?
+          (data.night?'Night bells.':'Morning whistles.'):(loop?'Play it over and over.':'Play it once.'));
+        return;
+      }
+      stop();
+      if(target.hasAttribute('data-bird')){choose(Number(target.dataset.bird));return;}
+      if(target.hasAttribute('data-beat')){
+        cursor=Number(target.dataset.beat);sing(data.song[cursor]);
+      }else if(['make','echo','pattern','next'].includes(act)){
+        enter(act==='next'?mode:act);return;
+      }else if(act==='play'&&!wasPlaying){listen();return;}
+      else if(act==='rest'){write(null);api.speak('A quiet beat.');return;}
+      else if(act==='undo'&&undo.length){
+        const step=undo.pop();
+        data.song=step.song;cursor=step.cursor;api.save();
+      }else if(act==='hint'){show();sing(prompt[cue()]);}
+      else if(act==='hear')api.speak(sentence());
+      paint();
+    }
+    function pause(e){
+      if(e.type==='focusin'&&scene.contains(e.target))return;
+      fingers.clear();
+      if(playing){
+        clearTimeout(timer);playing=false;beat=-1;paint();
+      }
+    }
+    scene.addEventListener('pointerdown',start);
+    scene.addEventListener('pointermove',slide);
+    scene.addEventListener('lostpointercapture',lift);
+    scene.addEventListener('click',tap);
+    document.addEventListener('visibilitychange',pause);
+    document.addEventListener('focusin',pause);
+    enter('make');
+    return ()=>{
+      stop();
+      scene.removeEventListener('pointerdown',start);
+      scene.removeEventListener('pointermove',slide);
+      scene.removeEventListener('lostpointercapture',lift);
+      scene.removeEventListener('click',tap);
+      document.removeEventListener('focusin',pause);
+      document.removeEventListener('visibilitychange',pause);
+      singers.forEach(clearTimeout);
+      ctx?.close().catch(()=>{});
+      scene.remove();
+    };
+  }
+  return {mount,icon:()=>bird(0)};
+})();
+
+;
+/* abc-garden.js */
+/* Two plants, one unit of time. Each leaf marks a step. New leaves are
+   pale green so a child can see the difference between height and growth. */
+'use strict';
+window.ABCGarden=(()=>{
+  const colors=['pink','blue'];
+  const names=['Pink','Blue'];
+  const nums=['zero','one','two','three','four','five','six','seven','eight'];
+  const steps=n=>nums[n]+(n===1?' step':' steps');
+  const svg=body=>`<svg viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`;
+  const cloud=svg(`<path d="M22 57C-2 55-1 24 20 23C26-4 68-4 73 23C101 17 108 55 81 57Z" fill="#fff" stroke="#4b9dbc" stroke-width="4"/>
+    <g fill="#2888b7"><ellipse cx="37" cy="28" rx="3" ry="5"/><ellipse cx="61" cy="28" rx="3" ry="5"/><path d="M42 36Q50 42 56 36Q51 52 42 36Z"/></g>
+    <g fill="#429adf">${[21,49,77].map((x,i)=>`<path transform="translate(${x} ${i===1?73:62})" d="M0 0Q-15 20 0 21Q15 19 0 0"/>`).join('')}</g>`);
+  function face(i){
+    const a=i?'#5482d3':'#ec647c',b=i?'#93c7ff':'#ffb3c7';
+    return svg(`<g stroke="${a}" stroke-width="2.8">${Array.from({length:9},(_,j)=>`<ellipse transform="rotate(${j*40} 50 50)" cx="50" cy="21" rx="14" ry="19" fill="${b}"/>`).join('')}</g>
+      <circle cx="50" cy="50" r="29" fill="#ffdb64" stroke="#eb9740" stroke-width="3"/>
+      <g fill="#4d3831"><ellipse cx="40" cy="46" rx="3" ry="5"/><ellipse cx="60" cy="46" rx="3" ry="5"/>
+      <path d="M43 56Q50 60 57 56Q50 72 43 56Z"/></g>
+      <g fill="#ff9370"><circle cx="33" cy="55" r="4"/><circle cx="67" cy="55" r="4"/></g>`);
+  }
+  function challenge(round){
+    // Eventually make the most interesting case common. The shorter plant
+    // grew more in the same shower, yet is still the shorter one.
+    const flip=Math.floor(round/3)%2,mode=round%6,extra=(Math.floor(round/6)%2);
+    const swap=a=>flip?a.reverse():a;
+    if(mode===0||mode===3)return {match:true,start:swap([1,mode===0?3+extra:5+extra])};
+    const growth=mode===2||mode===4||mode===5;
+    return {growth,start:swap(mode===2?[1,1]:[1,4+extra]),
+      rain:swap(mode===5?[1,2]:[2+extra,1])};
+  }
+  function mount(el,api){
+    const saved=api.book.garden;
+    let round=Number.isSafeInteger(saved?.round)&&saved.round>=0?saved.round:0;
+    let free=saved?.free===true;
+    const plot=Array.isArray(saved?.plot)&&saved.plot.length===2&&saved.plot.every(x=>Number.isInteger(x)&&x>=1&&x<=8)?saved.plot.slice():[1,1];
+    let task,height,fresh,won=false,rained=false,line,again,answer;
+    el.innerHTML=`<div class="ah-garden">
+      <div class="ag-toolbar"><button data-grow="puzzle">Can you?</button><button data-grow="free">My garden</button></div>
+      <div class="ag-plants">${colors.map((c,i)=>`<button data-plant="${i}" class="ag-${c}">
+        <span class="ag-stalk"></span><span class="ag-head">${face(i)}</span>
+        <b class="ag-pot"></b><span class="ag-rain"></span></button>`).join('')}</div>
+      <div class="ag-foot"><button data-grow="hear"><i class="abc-speaker"></i><span aria-live="polite"></span></button>
+      <button data-grow="go"></button></div>
+    </div>`;
+    const garden=el.firstElementChild;
+    const plants=[...garden.querySelectorAll('[data-plant]')];
+    const control=id=>garden.querySelector('[data-grow="'+id+'"]');
+    const go=control('go'),message=control('hear').querySelector('span');
+    function save(){
+      api.book.garden={round,plot:plot.slice(),free,won,rained,height:[...height]};
+      api.save();
+    }
+    function say(s){message.textContent=line=s;api.speak(s);}
+    function paint(){
+      const allow=free||task.match||rained;
+      plants.forEach((p,i)=>{
+        const n=height[i];
+        p.style.setProperty('--ag-n',n);
+        p.setAttribute('aria-label',names[i]+' flower, '+steps(n)+(allow&&!won&&(task.match||free)?', tap to water':''));
+        p.querySelector('.ag-pot').textContent=n;
+        const stalk=p.querySelector('.ag-stalk');
+        stalk.replaceChildren();
+        for(let j=1;j<=n;j++){
+          const leaf=document.createElement('i');
+          leaf.classList.toggle('ag-new',j>n-fresh[i]);
+          leaf.textContent=j;
+          stalk.append(leaf);
+        }
+        p.querySelector('.ag-rain').innerHTML=fresh[i]&&task.growth&&!free?'<strong>+'+fresh[i]+'</strong>':'';
+        p.classList.toggle('ag-correct',won&&(task.match||answer===i));
+      });
+      go.dataset.action=free?'reset':won?'next':task.match?'undo':rained?'again':'rain';
+      go.innerHTML={reset:'<span>↺</span> Reset',next:'Next <span>→</span>',undo:'<span>↶</span> Undo',again:'<span>↺</span> Replay',rain:cloud+' Rain'}[go.dataset.action];
+      go.disabled=go.dataset.action==='undo'&&!again.length;
+      for(const name of ['free','puzzle'])control(name).setAttribute('aria-pressed',String(free===(name==='free')));
+    }
+    function ask(){
+      if(free)return 'Tap a flower to help it grow!';
+      if(task.match)return 'Can you make them the same height?';
+      if(!rained)return 'Tap the cloud. Watch both flowers grow!';
+      return task.growth?'Which flower grew more in the rain?':'Which flower is taller now?';
+    }
+    function begin(restore=false){
+      task=challenge(round);won=false;rained=false;again=[];fresh=[0,0];answer=-1;
+      height=free?plot:task.start.slice();
+      if(restore&&!free&&saved&&!saved.won){
+        if(task.match&&Array.isArray(saved.height)&&saved.height.length===2){
+          const shorter=height[0]<height[1]?0:1,n=saved.height[shorter];
+          if(Number.isInteger(n)&&n>=height[shorter]&&n<height[1-shorter]){
+            again=Array(n-height[shorter]).fill(shorter);height[shorter]=n;
+          }
+        }else if(!task.match&&saved.rained)return shower();
+      }
+      paint();save();say(ask());
+    }
+    function sprinkle(i){
+      const p=plants[i];
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      const drops=p.querySelector('.ag-rain');
+      for(let j=0;j<3;j++){
+        const drop=document.createElement('em');drops.append(drop);
+        const flight=drop.animate([{transform:'translateY(-15px)',opacity:1},{transform:'translateY(13vh)',opacity:0}],
+          {duration:500,delay:j*90});
+        flight.onfinish=()=>drop.remove();
+      }
+    }
+    function shower(){
+      rained=true;fresh=task.rain;
+      height=task.start.map((n,i)=>n+fresh[i]);
+      const values=task.growth?fresh:height;
+      answer=values[0]>values[1]?0:1;
+      paint();sprinkle(0);sprinkle(1);save();say(ask());
+    }
+    function finish(s){
+      won=true;round++;paint();save();api.reward();say(s);
+    }
+    function choose(i){
+      if(won)return api.speak(line);
+      if(free){
+        height[i]=height[i]%8+1;
+        fresh=[0,0];fresh[i]=1;
+        paint();sprinkle(i);save();
+        return say(height[i]===1?'A new little sprout!':names[i]+' is '+steps(height[i])+' tall.');
+      }
+      if(task.match){
+        if(height[i]>=height[1-i])return say('That one is taller. Give the little one some rain.');
+        again.push(i);height[i]++;fresh=[0,0];fresh[i]=1;
+        if(height[0]===height[1])finish('They match! Both are '+steps(height[i])+' tall.');
+        else{paint();say(steps(height[1-i]-height[i])+' to go!');save();}
+        sprinkle(i);return;
+      }
+      if(!rained)return shower();
+      if(i!==answer)return say(task.growth?'Count just the new light leaves. Which grew more?':'Look at the tops. Which is higher?');
+      const other=1-i;
+      finish(task.growth?names[i]+' grew '+steps(fresh[i])+'! '+names[other]+' grew '+steps(fresh[other])+'.':
+        names[i]+' is taller! '+steps(height[i])+' beats '+steps(height[other])+'.');
+    }
+    plants.forEach((p,i)=>p.onclick=()=>choose(i));
+    control('hear').onclick=()=>api.speak(line);
+    control('free').onclick=control('puzzle').onclick=e=>{
+      const mode=e.currentTarget===control('free');
+      if(mode!==free){free=mode;begin();}
+    };
+    go.onclick=()=>{
+      switch(go.dataset.action){
+        case 'rain':return shower();
+        case 'next':case 'again':return begin();
+        case 'reset':plot.fill(1);return begin();
+        case 'undo':if(again.length)height[again.pop()]--;fresh=[0,0];paint();save();say(ask());
+      }
+    };
+    begin(true);
+    return ()=>{garden.remove();api.stop();};
+  }
+  return {mount};
+})();
+
+;
 /* abc-house.js */
 /* ABC House. The same bitmap drives both the faded paper and the check.
    Sound clips and outlines live in the app. No microphone, network or login. */
@@ -169179,10 +170452,39 @@ window.ABCHouse=(()=>{
   const stamps=new Set([...ABCCards,...ABCAlphabet.decks.flatMap(d=>d[1])].map(row=>row[0]));
   const player=()=>FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
   const voices={};
-  let audio,turn=0,voice,resetGames;
+  let audio,turn=0,voice,resetGames,porch,spoken,nativeSpeech=false;
+  const everly=new Map([
+    ["Hi, I'm Everly! Let's pick two apples for our picnic.",'picnic'],
+    ['Hi Luna! I’m Everly. Let’s play!','luna'],
+    ['Hi! I’m Everly. Let’s play!','play']
+  ]);
+  // Fixed greetings are packaged, variable prompts use an installed local voice.
+  function speak(text){
+    stop();
+    if(!dialog?.open||document.hidden||!text)return;
+    const line=String(text).slice(0,500);
+    if(everly.has(line))return say(['everly',everly.get(line)]);
+    try{
+      if(window.AncestralNative?.speakQuest){
+        nativeSpeech=true;
+        AncestralNative.speakQuest('abc',line);
+        return;
+      }
+      const synth=window.speechSynthesis;
+      const v=synth?.getVoices().find(v=>v.localService&&/^en[-_]/i.test(v.lang));
+      if(!v)return;
+      const u=spoken=new SpeechSynthesisUtterance(line);
+      u.voice=v;u.lang=v.lang;u.rate=.87;u.pitch=1.09;
+      u.onend=u.onerror=()=>{if(spoken===u)spoken=null;};
+      window.FarmScore?.duck(Math.min(9500,500+line.length*70));
+      synth.speak(u);
+    }catch{spoken=null;}
+  }
   function stop(){
     turn++;
     ABCAlphabet.stop();
+    if(nativeSpeech){nativeSpeech=false;window.AncestralNative?.stopQuestVoice?.();}
+    if(spoken){spoken=null;window.speechSynthesis?.cancel();}
     if(voice){voice.stop();voice=null;}
   }
   function load(language){
@@ -169356,6 +170658,7 @@ window.ABCHouse=(()=>{
     $('erase').classList.remove('suggest');
   }
   function celebrate(words=[],cheer=['celebrate',prize]){
+    porch.cheer();
     say(...words,cheer);
     if(audio?.state==='running'){
       for(const [i,hz] of [523,659,784].entries()){
@@ -169407,7 +170710,7 @@ window.ABCHouse=(()=>{
     $('library').hidden=true;$('practice').hidden=!$('play').hidden;
     $('actions').prepend($('sections'));
     $('library').replaceChildren();
-    $('exit').setAttribute('aria-label','Return to Ancestral');
+    $('exit').setAttribute('aria-label',dialog.dataset.page==='yard'?'Return to Ancestral':'Back to ABC House');
     $('cards').setAttribute('aria-pressed','false');
     const [ch,en,zh]=current();
     $('word').textContent=en;
@@ -169472,83 +170775,30 @@ window.ABCHouse=(()=>{
     if(!$('library').hidden){
       $('actions').prepend($('sections'));
       $('library').hidden=true;$('practice').hidden=false;$('library').replaceChildren();
-      $('exit').setAttribute('aria-label','Return to Ancestral');
+      $('exit').setAttribute('aria-label',dialog.dataset.page==='yard'?'Return to Ancestral':'Back to ABC House');
       $('cards').setAttribute('aria-pressed','false');
     }else{
-      stop();down=null;dialog.close();
+      down=null;
+      if(porch.back())return true;
+      porch.leave();dialog.close();
       if(FarmGame.isOpen())FarmGame.pause(false);
       savedFocus?.focus?.({preventScroll:true});
     }
     return true;
   }
-  // A little meadow behind the slate, painted in game pixels at any aspect ratio.
-  function meadow(){
-    if(!dialog?.open)return;
-    const field=$('field'),w=field.width=Math.round(field.clientWidth/3),h=field.height=Math.round(field.clientHeight/3);
-    const {rect:r,ellipse:o,poly:f}=FarmArt.brush(field.getContext('2d'));
-    const ground=Math.floor(.82*h);
-    for(let i=0;i<5;i++)r(0,h*i/5,w,h/5+1,['#76c5e6','#8ad6eb','#a2e0ed','#b9eee9','#ffedb5'][i]);
-    const cloud=(x,y)=>{
-      for(const off of [2,0]){
-        const c=off?'#b6e4f2':'#fffae6';
-        r(x,y+off,27,3,c);r(x+4,y-3+off,19,4,c);r(x+8,y-6+off,8,3,c);
-      }
-    };
-    for(let x=-8;x<w;x+=82)cloud(x,Math.round(h*.17)+x%13);
-    for(let x=35;x<w;x+=104)cloud(x,Math.round(h*.39)-x%14);
-    for(let x=-15;x<w+80;x+=62){
-      o(x,ground,49,Math.round(h*.18)+x%7,'#72bcb5');
-      o(x-8,ground+2,37,Math.round(h*.14),'#83cfac');
-    }
-    for(let x=-12;x<w+32;x+=17){
-      const y=ground+2-x%5;
-      o(x,y,15,11,'#479981');o(x,y-3,14,10,'#86c66d');o(x-4,y-7,8,7,'#addb71');
-    }
-    r(0,ground,w,h,'#9ed065');r(0,ground,w,2,'#e4e97f');
-    for(let x=0;x<w;x+=26){
-      r(x+5,ground-6,3,7,'#bf8959');r(x+5,ground-7,2,7,'#ffdf9e');
-      r(x,ground-4,26,2,'#f7cd88');r(x,ground-4,26,1,'#fff5ba');
-    }
-    function tree(x,y){
-      r(x-2,y-19,5,19,'#814e42');r(x-1,y-12,2,12,'#b76c43');
-      for(const [a,b] of [[-5,0],[5,0],[0,-8]]){
-        o(x+a,y-18+b,8,10,'#306e68');o(x+a,y-20+b,8,9,'#449967');
-        o(x+a-1,y-23+b,6,6,'#80bc57');o(x+a-2,y-25+b,4,3,'#b5d759');
-        r(x+a-2,y-20+b,2,2,'#fe7652');
-      }
-    }
-    for(let x=5;x<w;x+=89)tree(x,ground+3);
-    const x=w-43,y=ground;
-    r(x,y-23,29,23,'#9a5147');r(x+1,y-22,27,21,'#ffe3a0');
-    r(x+21,y-37,5,12,'#994056');r(x+21,y-37,3,12,'#f09665');
-    for(let i=0;i<16;i++){
-      r(x+11-i,y-38+i,7+i*2,2,'#803e4f');
-      r(x+12-i,y-38+i,4+i*2,1,i%4?'#dc584d':'#ff9670');
-    }
-    r(x+11,y-14,7,14,'#80464c');r(x+12,y-13,5,13,'#328480');r(x+12,y-7,1,1,'#ffca59');
-    for(const a of [3,20]){
-      r(x+a,y-17,6,7,'#935150');r(x+a+1,y-16,4,5,'#86daed');r(x+a+1,y-16,1,5,'#fff1bf');
-      r(x+a-1,y-10,8,1,'#d6704c');
-    }
-    f([[x+13,y],[x+16,y],[x+27,h],[x-15,h]],'#f6d284');
-    for(let i=0;i<w/2;i++){
-      const a=i*67%w,b=ground+4+(i*29%Math.max(1,h-ground-4));
-      if(a>x-7&&a<x+22)continue;
-      r(a,b,3,1,'#78b558');r(a+2,b-1,1,1,'#78b558');
-      if(i%5===0){r(a,b-2,1,2,'#398165');r(a-1,b-3,3,2,i%2?'#fff8ce':'#ff9264');r(a,b-3,1,1,'#f7b331');}
-    }
-  }
   const speaker='<i class="abc-speaker" aria-hidden="true"></i>';
   function build(){
     dialog=document.createElement('dialog');dialog.id='abc-house';dialog.setAttribute('aria-label','ABC House');
     dialog.innerHTML=`
-      <canvas id="abc-field" aria-hidden="true"></canvas>
       <div class="abc-top">
         <button id="abc-exit" aria-label="Return to Ancestral"><i class="abc-left"></i></button>
-        <div class="abc-title"><b>A</b><b>B</b><b>C</b> House</div>
+        <button id="abc-host"></button>
         <button id="abc-together">Play together</button>
         <div class="abc-bank" title="Tickets"><i></i><span id="abc-total"></span><small> tickets</small></div>
       </div>
+      <div id="abc-yard"></div>
+      <div id="abc-studio" hidden></div>
+      <div id="abc-caption" role="status" hidden></div>
       <div id="abc-rooms" role="navigation" aria-label="ABC House games"></div>
       <div id="abc-play" hidden></div>
       <div id="abc-practice">
@@ -169585,6 +170835,7 @@ window.ABCHouse=(()=>{
       </div>
       <div id="abc-library" hidden></div>`;
     document.body.append(dialog);
+    porch=ABCPorch.attach(dialog,{save,say,speak,stop});
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,
       cats(){
@@ -169595,6 +170846,7 @@ window.ABCHouse=(()=>{
       switchTo(id){
         if(!$('library').hidden)back();
         stop();down=null;last=null;
+        porch.classic(id);
         $('practice').hidden=id!=='trace';
         if(id==='trace')listen('both',true);
       },
@@ -169608,16 +170860,19 @@ window.ABCHouse=(()=>{
     canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=finish;
     // WebView may suppress the next click after a quick swipe. Handle touch
     // releases on the fixed controls, leaving the scrolling picker native.
+    // Opening the card picker moves controls under the releasing finger.
+    // Swallow the synthetic click even when it lands on a different button.
+    let release=-Infinity;
+    dialog.addEventListener('pointerdown',()=>{release=-Infinity;},true);
+    dialog.addEventListener('click',e=>{
+      if(e.detail&&e.pointerType!=='mouse'&&performance.now()-release<500)e.stopImmediatePropagation();
+    },true);
     for(const b of $('practice').querySelectorAll('button')){
-      let release=-Infinity;
       b.addEventListener('pointerup',e=>{
         if(e.pointerType!=='touch'||down!==null)return;
         release=performance.now();
         if(b.contains(document.elementFromPoint(e.clientX,e.clientY)))b.click();
       });
-      b.addEventListener('click',e=>{
-        if(e.detail&&e.pointerType!=='mouse'&&performance.now()-release<500)e.stopImmediatePropagation();
-      },true);
     }
     dialog.oncontextmenu=e=>e.preventDefault();
     dialog.oncancel=e=>{e.preventDefault();back();};
@@ -169632,9 +170887,9 @@ window.ABCHouse=(()=>{
     $('next').onclick=()=>show(card+1);
     $('erase').onclick=()=>{stop();clear();};
     $('submit').onclick=submit;
-    new ResizeObserver(meadow).observe(dialog);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
   }
+  let greeted=false;
   async function open(){
     if(dialog?.open)return;
     if(!dialog)build();
@@ -169646,6 +170901,7 @@ window.ABCHouse=(()=>{
       deck:saved?.deck,card:saved?.card,soundDeck:saved?.soundDeck,soundCard:saved?.soundCard,
       traditional:saved?.traditional===true};
     book.kittens=saved?.kittens;
+    for(const part of ['look','music','picnic','garden'])book[part]=saved?.[part];
     book.rounds={};
     for(const id of ['count','find','twins','build','puppies']){
       const value=saved?.rounds?.[id];
@@ -169655,14 +170911,22 @@ window.ABCHouse=(()=>{
     resetGames(book);$('practice').hidden=false;
     selectSection(saved?.section);
     FarmGame.pause(true);
-    dialog.showModal();meadow();
+    porch.start(book);
+    dialog.showModal();
     mask=null;
     const fonts=new Set(['Ancestral Practice','Ancestral Traditional',...ABCAlphabet.decks.map(d=>d[3])]);
     const ready=Promise.allSettled([...fonts].map(f=>document.fonts.load('112px "'+f+'"')));
-    // Unlock audio during the original touch, including on Android WebView.
-    listen('both',true);
+    // Warm the local voices and trace guides without interrupting another room.
+    window.speechSynthesis?.getVoices();
+    const opening=book;
+    show(card,false);
+    if(!greeted&&FarmLife.role==='luna'){
+      greeted=true;
+      say(['everly','welcome']);
+      porch.greet();
+    }
     await ready;
-    if(dialog.open)show(card,false);
+    if(dialog.open&&book===opening&&!travel&&!won)guide();
   }
   function shortcut(head){
     const brand=head.querySelector('.farm-brand');
@@ -169679,7 +170943,7 @@ window.ABCHouse=(()=>{
     if(button)button.hidden=!luna;
     brand.classList.toggle('abc-player',luna);
   }
-  return {open,back,shortcut,say,stop};
+  return {open,back,shortcut,say,stop,speak};
 })();
 
 ;
