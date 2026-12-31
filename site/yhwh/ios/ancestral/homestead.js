@@ -10266,13 +10266,127 @@ window.FarmWilmingtonGarden=a=>{
 };
 
 ;
+/* farm-wilmington-lights.js */
+/* Mark and Susie's Christmas display. Bake the bulbs onto the finished
+   night scene, so the blue wash dims the house but not the lights. */
+'use strict';
+window.FarmWilmingtonLights=(()=>{
+  const pink='#ff3975',red='#ff4140',gold='#ffb348',ice='#8eefff',mint='#3dffba',
+    warm='#fff2bb',white='#fffef4',bulbs=[red,pink,gold,red,mint,pink,ice,red,warm];
+  function kit({d,r,e,line},small){
+    // Soft reflected light on the siding behind sharp, pixel-sized bulbs.
+    function glow(x,y,radius,color,alpha){
+      const g=d.createRadialGradient(x,y,0,x,y,radius);
+      g.addColorStop(0,color+alpha);g.addColorStop(1,color+'00');
+      r(x-radius,y-radius,2*radius,2*radius,g);
+    }
+    function bulb(x,y,c,star=false){
+      if(small){
+        glow(x,y,3,c,'bc');r(x,y,1,2,c);r(x,y,1,1,star?white:c);
+      }else{
+        glow(x,y,6,c,'aa');e(x,y,1,1,c);
+        if(star){r(x-2,y,5,1,white);r(x,y-2,1,5,white);}
+        r(x,y,1,1,white);
+      }
+    }
+    // The top string traces the peak. Icicles hang vertically, even on
+    // the two sloping runs, with an irregular line of white tips.
+    function strand(points){
+      let i=0;
+      for(let j=1;j<points.length;j++){
+        const [x,y]=points[j-1],[u,v]=points[j];
+        const count=Math.round(Math.hypot(u-x,v-y)/(small?3:5));
+        line(x,y,u,v,'#ff657d99');
+        for(let k=j===1?0:1;k<=count;k++,i++){
+          const a=Math.round(x+(u-x)*k/count),b=Math.round(y+(v-y)*k/count);
+          const n=FarmArt.noise(i,y),drop=small?2+n%2:4+n%6;
+          glow(a,b,small?6:15,i%4?pink:gold,'37');
+          r(a,b+1,1,drop,'#fff0da64');
+          if(!small&&drop>=7)r(a,b+4,1,2,ice);
+          if(!small||i%2===0)bulb(a,b+drop,n%3?warm:ice,n%11===1);
+          bulb(a,b,bulbs[i%bulbs.length],i%9===1);
+        }
+      }
+    }
+    return {glow,bulb,strand};
+  }
+  function yard(a){
+    const {glow,bulb,strand}=kit(a,false);
+    strand([[292,374],[366,374],[406,340],[446,374],[554,374]]);
+    strand([[194,412],[324,412]]);
+    strand([[311,430],[565,430]]);
+    strand([[597,430],[611,430]]);
+    // Lit dormer, porch lamps, and the window behind the rocking chairs.
+    for(const [x,y] of [[254,381],[493,454],[379,449],[434,449]]){
+      glow(x,y,31,gold,'56');glow(x,y,13,warm,'73');
+    }
+    for(const x of [379,434])bulb(x,449,gold);
+    glow(406,452,20,warm,'33');
+    for(const x of [381,432])glow(x,523,18,gold,'48');
+    // The little white tree and two net-lit shrubs left of the steps.
+    glow(348,514,37,gold,'69');
+    a.line(333,528,333,501,'#f9deb8');
+    for(let i=0;i<5;i++)bulb(333,526-i*4,i%2?ice:warm);
+    for(const [dx,dy] of [[-9,0],[-8,-6],[-4,-10],[1,-11],[6,-8],[10,-3],[8,2]]){
+      const x=333+dx,y=506+dy;
+      a.line(333,510,x,y,'#e3c5a4');
+      bulb(x,y,dx%2?ice:warm,dx===-4||dx===8);
+      bulb(333+Math.round(dx*.55),506+Math.round(dy*.5),warm);
+    }
+    for(const x of [355,369]){
+      glow(x,523,16,gold,'66');
+      for(let j=0;j<3;j++)for(let i=0;i<3;i++){
+        const offset=FarmArt.noise(x+i,j)%3-1;
+        bulb(x-5+i*5+j%2,518+j*4+Math.abs(i-1)*2+offset,(i+j)%2?gold:warm);
+      }
+    }
+    // White lights spiral up the leaning trunk. Green and turquoise tips
+    // follow the fans, leaving the darker fronds visible between them.
+    glow(574,530,22,gold,'76');
+    for(let i=0;i<=60;i+=6){
+      const x=574+Math.round(i*8/79),y=528-i;
+      a.line(x-4,y,x+4,y-4,'#fff2d9');
+      bulb(x-4,y,ice);bulb(x,y-2,warm,i%24===6);bulb(x+4,y-4,warm);
+    }
+    glow(582,451,35,mint,'47');
+    for(const [dx,dy] of [[-22,11],[-24,-2],[-14,-13],[1,-19],[15,-14],[23,0],[21,13],[9,20],[-7,21]]){
+      for(let i=1;i<=4;i++){
+        const x=582+Math.round(dx*i/4),y=451+Math.round(dy*i/4)-[0,2,4,3,0][i];
+        bulb(x,y,i%3?mint:ice,i===4&&dy>0);
+      }
+    }
+    bulb(582,452,warm,true);
+  }
+  function street(a,x,y){
+    const {glow,bulb,strand}=kit(a,true);
+    strand([[x-27,y-52],[x-12,y-52],[x,y-63],[x+12,y-52],[x+39,y-52]]);
+    strand([[x-49,y-33],[x-24,y-33]]);
+    strand([[x-22,y-28],[x+24,y-28]]);
+    strand([[x+42,y-28],[x+48,y-28]]);
+    glow(x-39,y-42,9,gold,'90');
+    for(const dx of [-8,8]){glow(x+dx,y-20,7,gold,'81');bulb(x+dx,y-20,warm,true);}
+    glow(x-16,y-5,10,gold,'73');
+    for(const [u,v] of [[-20,-11],[-18,-13],[-16,-10],[-18,-8],[-18,-5],[-14,-5],[-12,-4],[-10,-5]])
+      bulb(x+u,y+v,warm,true);
+    for(let j=0;j<20;j+=2)bulb(x+32+j%4,y-4-j,j%4?ice:warm,true);
+    glow(x+33,y-28,10,mint,'79');
+    for(const side of [-1,1])for(let i=0;i<4;i++){
+      bulb(x+33+side*(2+i*2),y-31+i%2,mint);
+      bulb(x+33+side*(1+i*2),y-27+i,i%2?mint:ice);
+    }
+  }
+  return {yard,street};
+})();
+
+;
 /* farm-wilmington-exterior.js */
 /* The pool gate and the service side both lead around to the same porch.
    As on the downstairs plan, the garden is at the top of the screen. */
 'use strict';
 window.FarmWilmingtonExterior=a=>{
   const {time,w,h,canvas,r,e,f,block,front,area,look,frame,box,noise,targets,portal}=a;
-  const {line,text,stamp}=FarmPlacesArt.kit(canvas);
+  const art=FarmPlacesArt.kit(canvas),{line,text,stamp}=art;
+  const lit=time.night&&time.christmas;
   const ink='#343046',white='#fff7df',trim='#e7ebda',cool='#b4c9c8',steel='#728b96',
     pine='#265344',leaf='#49804d',lime='#9fbc56',dark='#293f51',brick='#914f3f',
     shadow='#3020383b',glass=time.night?'#f6b761':'#376174',sky=time.night?'#ffe797':'#76b5c2';
@@ -10357,11 +10471,13 @@ window.FarmWilmingtonExterior=a=>{
     for(let j=0;j<3;j++)for(let dx=j%2*4;dx<w-6;dx+=8)
       r(x+dx,y+j*3,7,2,noise(dx,j)%2?'#b57355':brick);
   }
-  function windowAt(x,y,w=22,h=30){
-    frame(x-w/2-1,y,w+2,h+3,white,steel);frame(x-w/2+2,y+2,w-4,h-2,glass,dark);
+  function windowAt(x,y,w=22,h=30,asleep=false){
+    frame(x-w/2-1,y,w+2,h+3,white,steel);frame(x-w/2+2,y+2,w-4,h-2,asleep?'#15172a':glass,dark);
     const l=x-w/2+3;
-    r(l,y+3,w-6,5,sky);r(l+1,y+9,2,h-13,sky+'99');
-    for(let i=0;i<3;i++)r(l,y+4+i*3,w-6,1,'#fcfde385');
+    if(!asleep){
+      r(l,y+3,w-6,5,sky);r(l+1,y+9,2,h-13,sky+'99');
+      for(let i=0;i<3;i++)r(l,y+4+i*3,w-6,1,'#fcfde385');
+    }
     r(x,y+2,1,h-2,trim);r(l,y+(h>>1),w-6,2,trim);
     r(x-w/2-2,y+h+1,w+4,2,white);r(x-w/2-1,y+h+3,w+2,1,steel);
   }
@@ -10523,9 +10639,10 @@ window.FarmWilmingtonExterior=a=>{
     }
     r(x+inset,y+1,w-2*inset,2,'#deae7c');r(x,y+h,w,5,steel);r(x,y+h,w,3,white);
     r(x+2,y+h+5,w-4,4,shadow);
-    if(time.christmas)for(let j=x+3;j<x+w-1;j+=5){
+    if(lit)f([[x,y+h],[x+inset,y],[x+w-inset,y],[x+w,y+h]],'#090d27b8');
+    if(time.christmas&&!time.night)for(let j=x+3;j<x+w-1;j+=5){
       const n=noise(j,y)%4+2;
-      r(j,y+h+2,1,n,cool);r(j,y+h+1+n,2,2,time.night?'#ffde91':white);
+      r(j,y+h+2,1,n,cool);r(j,y+h+1+n,2,2,white);
     }
   }
   function gable(x,y,half,h){
@@ -10537,9 +10654,9 @@ window.FarmWilmingtonExterior=a=>{
       r(x-n,y+j,2*n,1,'#819f9b');
     }
   }
-  function arch(x,y,width,height){
+  function arch(x,y,width,height,pane=glass){
     const radius=width/2;
-    for(const [c,d] of [[steel,-3],[white,-2],[dark,0],[glass,1]]){
+    for(const [c,d] of [[steel,-3],[white,-2],[dark,0],[pane,1]]){
       e(x,y,radius-d,radius-d,c);r(x-radius+d,y,width-2*d+1,height-d,c);
     }
     r(x-radius+1,y,width-1,1,trim);r(x,y-radius,1,height+radius,trim);
@@ -10562,15 +10679,27 @@ window.FarmWilmingtonExterior=a=>{
       frame(x,432,20,9,dark,cool);r(x+2,433,16,3,glass);
       for(let j=0;j<3;j++)frame(x,443+10*j,20,9,trim,cool);
     }
+    if(lit){
+      for(let i=0;i<16;i++){
+        const angle=i*Math.PI/8;
+        e(258+4*Math.cos(angle),424+4*Math.sin(angle),2,2,i%2?pine:'#173731');
+      }
+      r(256,426,5,2,'#a03142');
+    }
     r(198,476,117,3,'#765950');
     frame(509,302,24,54,trim,steel);
     for(let j=308;j<348;j+=5)r(510,j,22,1,cool);
     frame(507,301,28,5,steel,dark);r(512,299,18,2,ink);
     shingles(289,314,268,59,28);
     gable(406,338,45,40);
-    windowAt(344,380,20,27);windowAt(517,380,20,27);
-    for(const x of [388,424]){frame(x-4,391,9,17,white,steel);r(x-2,393,5,13,glass);}
-    arch(406,392,20,14);
+    windowAt(344,380,20,27,lit);windowAt(517,380,20,27,lit);
+    const pane=lit?'#181b26':glass;
+    for(const x of [388,424]){frame(x-4,391,9,17,white,steel);r(x-2,393,5,13,pane);}
+    arch(406,392,20,14,pane);
+    if(lit){
+      e(406,403,5,1,'#eeb455');
+      r(315,378,236,33,'#0e102476');
+    }
     siding(315,421,236,54,true);
     windowAt(348,439,22,30);windowAt(493,439,22,30);
     shingles(308,411,306,18,19);
@@ -10675,6 +10804,7 @@ window.FarmWilmingtonExterior=a=>{
   gate();kayaks();backDeck();facade();serviceSide();porch(palm);frontYard();
   FarmWilmingtonCars.driveway(a);
   if(time.night)r(0,0,w,h,'#191b5566');
+  if(lit)FarmWilmingtonLights.yard(art);
   return [[372,142],[399,204],[30,187],[559,94],[593,151],[490,231]];
 };
 
@@ -45876,9 +46006,10 @@ window.FarmNeighborsArt=(()=>{
         if(i%3===1)for(let j=2+(i%2)*3;j<w-10;j+=7)r(u+j,vv,1,2,'#7a6253');
       }
       r(l+4,v+h,w-4,2,white);
-      if(t.christmas)for(let i=6;i<w-2;i+=3){
+      if(t.night&&t.christmas)f([[l,v],[l+w-6,v],[l+w,v+h],[l+4,v+h]],'#0d1029b0');
+      if(t.christmas&&!t.night)for(let i=6;i<w-2;i+=3){
         const z=1+FarmArt.noise(i,w)%3;
-        r(l+i,v+h+2,1,z,shade);r(l+i,v+h+z+1,1,1,t.night?'#fffacc':white);
+        r(l+i,v+h+2,1,z,shade);r(l+i,v+h+z+1,1,1,white);
       }
     }
     // Right wing and inset chimney.
@@ -45899,6 +46030,7 @@ window.FarmNeighborsArt=(()=>{
       r(x+d*7-1,y-45,3,8,glass);
     }
     arch(x,y-44);
+    if(t.night&&t.christmas)r(x-24,y-50,61,16,'#11102983');
     // Low attached garage, one projecting dormer casting a long shadow.
     box(x-51,y-33,28,31,wall,ink,white);
     for(let i=0;i<9;i++)r(x-50,y-31+3*i,26,1,'#7e9490');
@@ -46408,6 +46540,9 @@ window.FarmNeighborsArt=(()=>{
     a.sign(w/2,h-20,street?'BACK':place==='campbell'?'KITCHEN':'OUT');
     if(old)r(0,0,w,h,'#ce884744');
     if(night&&outdoor)r(0,0,w,h,'#15214766');
+    if(street&&night&&t.christmas){
+      for(const [key,x] of doors)if(key==='family-nc')FarmWilmingtonLights.street(a,x,111);
+    }
     const moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;
     return (d,p,clock)=>{
       d.drawImage(floor,0,0);
@@ -221903,6 +222038,7 @@ window.FarmJunction=(()=>{
     }
     if(night){
       r(0,73,w,h-73,'#24234d72');r(0,27,w,46,'#23234030');
+      if(t.christmas)for(const {kind,x,y} of sites)if(kind==='parents')FarmWilmingtonLights.street(a,x,y);
       for(const [x,y] of lamps){e(x,y,13,12,'#ffc45031');e(x,y,7,7,'#ffd77045');r(x-1,y-2,3,5,milk);}
     }
     airportSign(airport);
