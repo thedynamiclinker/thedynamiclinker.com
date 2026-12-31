@@ -17,14 +17,14 @@ setup_coo_ios() (
   work=$(mktemp -d)
   trap 'rm -rf -- "$work"' EXIT
   mkdir -p "$work/tools/ios_ci"
-  base='https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/84b91d6a419cac7b4c1b66b74389f25574f34f2d'
+  base='https://raw.githubusercontent.com/thedynamiclinker/thedynamiclinker.com/a419be0076c394c63b7f7a5a13cc376f49108b9f'
   while read -r checksum path; do
     curl --proto '=https' -fsS --retry 3 --max-time 60 "$base/$path" -o "$work/$path"
     printf '%s  %s\n' "$checksum" "$work/$path" | sha256sum -c --status -
   done <<'CHECKSUMS'
 a247a445363441ffb04500ab36fc41af6e4369c5f00b983c266d128bf466531a  tools/ios-family-manifest.py
-76a0d31c6f610ffe22d0e06b4ee46454a679498f4576ee9078433f3cca758381  tools/ios_ci/provision.py
-92507f09aa8821f1dbdc1140529a17fbd1553268646778c72f1b92cb9cde90dd  tools/ios_ci/family_apple.py
+673f958586e7db9bbcf501b9235b35f5444fcf3e57d6f1ced40bfef0db65bba9  tools/ios_ci/provision.py
+bcf5366539e853e3088f893166e4f7e18005739457ec81f7846f4e92c35ee331  tools/ios_ci/family_apple.py
 CHECKSUMS
   python=python3
   if ! python3 -Es -c 'import cryptography as c; assert int(c.__version__.split(".")[0]) >= 45' 2>/dev/null; then
