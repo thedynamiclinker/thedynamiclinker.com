@@ -43498,13 +43498,10 @@ window.FarmSixArt=(()=>{
   const soot='#0b0d1b',ash='#181829',dusk='#29273d',slate='#433f5f',
     mist='#737592',edge='#c8cee3',indigo='#1f3674',lapis='#3157b5',iris='#87abff';
   function storm(a,u){
-    const {e,r,l}=a,{t,down}=u;
-    e(0,0,29,3,'#0b0d1b88');
-    if(!down)for(let i=0;i<5;i++){
-      const k=(t*.5+i*.2)%1,x=round((i%2?1:-1)*(8+3*i)+sin(k*5+i)*5);
-      const y=-35+round(33*k*k);
-      e(x,y,2,3,bronze);r(x-1,y-2,2,3,gold);r(x,y-2,1,1,cream);
-    }
+    const {t,down}=u;
+    // The airborne form stays quiet between attacks. Plant Seed only
+    // releases a kernel when the hand actually opens.
+    a.e(0,0,29,3,'#0b0d1b88');
     FarmWeather.drawCloud(a.d,u.hit?2:0,-44+(down?17:round(sin(t*2.4)*2)),92,t);
   }
   // The party cloud is the farm weather at the same human scale. Only
@@ -43531,9 +43528,29 @@ window.FarmSixArt=(()=>{
   const raven='#080b17',charcoal='#161c34',plume='#263050',quill='#424f80',
     shadowBlue='#586797',lavender='#8e9bd5',lightBlue='#b9c5f0',glaze='#d9ddf7',
     yellow='#ffdb61',umber='#ba722d',lip='#431a32',tooth='#ffe493';
+  // A split husk with two pointed seed leaves. The
+  // same little drawing travels from the palm into the planting bed.
+  function kernel(d,x,y,growth=1,face=1){
+    const {poly,rect}=FarmArt.brush(d);
+    d.save();d.translate(round(x),round(y));d.scale(face,1);
+    poly([[-5,-3],[1,-2],[5,0],[2,4],[-2,3]],raven);
+    poly([[-4,-2],[1,-1],[4,0],[1,3],[-1,2]],bronze);
+    poly([[-4,-2],[1,-1],[3,0],[0,1]],gold);
+    rect(-2,-1,2,1,cream);rect(0,1,2,1,honey);
+    if(growth>.12){
+      const k=round(5*growth);
+      rect(1,-k,1,k,moss);
+      poly([[1,-2],[1-k,-k],[0,-k],[2,-3]],green);
+      poly([[1,-3],[3,-k-1],[3+k,-k-2],[k,-3]],moss);
+      poly([[1,-3],[4,-k-1],[k+2,-k-2],[k-1,-4]],lime);
+      rect(1,-3,1,2,lemon);
+      if(k>3){rect(-2,-5,2,1,lime);rect(5,-6,1,1,lemon);}
+    }
+    d.restore();
+  }
   function sowerHead(a,u){
     const {d,r,l,e,f,path}=a;
-    d.save();d.translate(0,-61+(u.hit?2:0));if(u.face==='left')d.scale(-1,1);
+    d.save();d.translate(round(2*sin(3*u.t)),-61+(u.hit?2:0));if(u.face==='left')d.scale(-1,1);
     // The silhouette leans against the updraft. Groups of highlighted
     // spines break the outer edge rather than outlining every hair.
     f([[-13,1],[-22,-9],[-18,-8],[-25,-18],[-19,-15],[-24,-25],[-15,-21],
@@ -43663,7 +43680,8 @@ window.FarmSixArt=(()=>{
     // A hand opens under the golden seed. The other reaches for the player.
     for(const k of [-1,1]){
       d.save();d.scale(k,1);
-      const y=-21-(power?(k<0?15:7):0)+wave;
+      const rise=sin((u.progress??.4)*Math.PI);
+      const y=-21-(power?round((k<0?17:7)*rise):0)+wave+round(2*sin(t*4+k));
       l(29,-25,35,y,raven,6);l(29,-25,35,y,quill,3);
       path([32,y-1,37,y+1,40,y-3],raven,4);
       for(let j=0;j<3;j++){
@@ -43673,20 +43691,145 @@ window.FarmSixArt=(()=>{
       }
       if(k<0){
         const v=y-9+round(2*sin(t*4));
-        disc(37,v,4,6,honey,bronze);l(36,v+2,38,v-3,cream,2);
-        if(power||wave===2)star(38,v-3,power?4:2,white);
+        kernel(d,37,v,1);
+        if(power||wave===2)star(43,v-6,power?3:1,white);
       }else if(power)star(42,y-5,4,ice);
       d.restore();
     }
     d.restore();
   }
-  // Wind runs from the nape to the hem. The shoulder stays pinned, while
-  // successive folds and individual locks of hair follow a little later.
-  function mantle(a,u,small){
-    const {d,e,r,f,path,l,star}=a,{t,cast}=u;
+  const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
+  // Root, two handles, tip, width. Swept crown feathers transition
+  // into heavier curls behind the ear. Stagger their highlights too.
+  const locks=[
+    [3,-11,-10,-21,-19,-14,-28,-21,4],
+    [1,-8,-11,-20,-24,-6,-37,-13,5],
+    [-3,-6,-12,-17,-29,-3,-48,-7,6],
+    [-5,-3,-17,-9,-29,9,-56,1,6],
+    [0,0,-12,-6,-23,16,-53,10,7],
+    [1,3,-7,-5,-22,23,-44,16,7],
+    [4,6,-2,1,-13,24,-35,24,6],
+    [7,7,3,14,-8,26,-25,27,4],
+    [8,-8,1,-19,-9,-12,-24,-23,3],
+    [6,-5,-4,-14,-19,1,-39,-7,4],
+    [8,0,-1,-9,-14,16,-43,8,5],
+    [8,4,8,14,-4,17,-17,24,3]
+  ];
+  // Each lock has a fixed root and tangent on the skull. Curl travels
+  // down its length, with the fine ends catching the wind last. Stroke
+  // both edges along the curve normal so a bend never breaks a strand.
+  function mane(a,u,gust,glance){
+    const {d,e,r,path,l,f,star}=a,{t}=u;
+    const nod=sin(1.85*t+.5),dip=2+1.5*nod+(u.guard?4:0)+(u.hit?5:0);
+    d.save();d.translate(round(2*nod+3*glance),-68+round(dip));
+    e(-1,0,14,15,raven);
+    if(glance>.1){
+      const x=round(9+10*glance);
+      f([[4,-8],[x-3,-9],[x,-3],[x-1,1],[x+2,5],[x,6],[x-2,12],[x-6,14],[4,12]],raven);
+      f([[5,-7],[x-4,-8],[x-1,-3],[x-2,1],[x,4],[x-4,5],[x-2,6],[x-4,12],[8,11]],lavender);
+      f([[x-6,4],[x-2,3],[x-4,6],[x-7,6]],glaze);
+      path([x-8,-3,x-3,-4,x-1,-2],raven,2);
+      e(x-5,0,4,4,raven);
+      if(!u.blink&&glance>.48){
+        e(x-4,0,2,2,yellow);r(x-3,-1,1,3,raven);r(x-5,-1,1,1,white);
+      }else l(x-7,1,x-2,0,umber);
+      path([x-8,5,x-6,8,x-2,7],raven,2);r(x-4,8,2,1,cream);
+      if(glance>.7){r(x-6,7,1,2,tooth);r(x-4,10,1,1,plume);}
+    }
+    const flow=sin(t*2.8-.4);
+    for(let i=0;i<locks.length;i++){
+      const [x,y,b,c,m,n,end,tail,width]=locks[i];
+      const phase=t*3.8-i*.48;
+      const sweep=gust*(i<3?2:8)+flow*3;
+      const bend=3*sin(phase-1.4)-gust*5;
+      const tipX=end-sweep+3*sin(phase-1.8),tipY=tail+(i===0||i===8?6+3*sin(phase-2.7):5*sin(phase-2.7)-gust*(i<2?1:9));
+      const strand=(j)=>{
+        const q=j/15,k=1-q;
+        return [k*k*k*x+3*k*k*q*b+3*k*q*q*(m-sweep*.48)+q*q*q*tipX,
+          k*k*k*y+3*k*k*q*c+3*k*q*q*(n+bend)+q*q*q*tipY+
+          2.6*q*q*sin(phase-5*q)];
+      };
+      const spine=Array.from({length:16},(_,j)=>{
+        const [x,y]=strand(j);
+        // In the party line the wind blows down into his cape. Leave
+        // clear space above the shorter curls for the back row.
+        if(u.companion){
+          const drop=smooth((-x-10)/28);
+          return [x+drop*9,y+drop*13];
+        }
+        return [x,y];
+      });
+      const edgeAt=(j,offset)=>{
+        const [px,py]=spine[j],a=spine[Math.max(0,j-1)],b=spine[Math.min(15,j+1)];
+        const dx=b[0]-a[0],dy=b[1]-a[1],k=offset/Math.max(.1,Math.hypot(dx,dy));
+        return [round(px-k*dy),round(py+k*dx)];
+      };
+      const lo=[],hi=[],lit=[],glint=[];
+      for(let j=0;j<16;j++){
+        const w=width*(.57+.52*sin(j*.26))*(1-(j/15)**2);
+        lo.push(edgeAt(j,-w));hi.push(edgeAt(j,w));
+        lit.push(edgeAt(j,w*.47));glint.push(edgeAt(j,w*.68));
+      }
+      f(lo.concat(hi.reverse()),raven);
+      path(spine.slice(-6).flat(),raven);
+      f(lit.concat(spine.slice().reverse()),i%3?plume:charcoal);
+      path(lit.slice(1,14).flat(),i%3?quill:plume);
+      if(i%3!==1)path(glint.slice(4,9).flat(),i===0?lavender:shadowBlue);
+    }
+    // A sharp sideburn frames the moving eye. The pin swings below it.
+    const x=11-round(5*glance);
+    f([[x+1,-5],[x-4,-3],[x-5,9],[x-8,15],[x+1,7]],raven);
+    path([x+1,-4,x-3,5,x-6,11],plume,2);
+    path([x+2,-1,x+4,1,x+3,5,x+1,6],lavender,2);
+    const bx=x+3+round(2*sin(3.7*t+.6));
+    l(x+3,4,bx,11,gold);star(bx,11,2,ice);
+    d.restore();
+  }
+  // The wrist winds in, then opens on the same frame as the projectile.
+  // Between spells he rolls the kernel in his fingers and lets it sprout.
+  function offer(a,u){
+    const {d,l,path,f,star}=a,{t,cast,atk,guard,progress:p}=u;
+    const sow=u.spell==='Plant Seed',idle=!(cast||atk||guard);
+    const cycle=(t+.75)%6.6,lazy=sin(t*2.4);
+    const lift=idle?smooth((cycle-1.2)/.83)*(1-smooth((cycle-4.9)/1.14)):
+      guard ? .45 : p===undefined?1:smooth(p/.15)*(1-smooth((p-.6)/.38));
+    const flick=sow?smooth((p-.09)/.11)*(1-smooth((p-.4)/.32)):0;
+    const elbowX=23+round(5*flick),elbowY=-32+round(2*lazy-6*flick);
+    const x=round(30+lift*3+9*flick+(guard?-7:2*lazy)),y=round(-25-24*lift+9*flick-7*Number(guard));
+    path([13,-47,elbowX-2,elbowY-2,x-2,y-2],raven,7);
+    path([15,-46,elbowX,elbowY,x,y],quill,3);
+    path([16,-46,elbowX+1,elbowY-1,x+1,y-1],shadowBlue);
+    l(x-3,y,x+2,y+3,raven,3);l(x-2,y,x+2,y+3,steel,2);l(x,y,x+2,y+1,edge);
+    f([[x,y],[x+6,y-2],[x+8,y+1],[x+4,y+4],[x+1,y+3]],raven);
+    for(let j=0;j<3;j++){
+      const r=y+j-1,h=r-1-round(lift*(5-j)*.8)+round(flick*j);
+      path([x+2,r,x+7+j,r-1,x+9+j,h],raven,2);
+      path([x+2,r,x+7+j,r-1,x+9+j,h],j===1?steel:lightBlue);
+    }
+    l(x+1,y,x+3,y-4,lavender,2);
+    if((sow&&p<.18)||(idle&&cycle>1.54&&cycle<5.42)){
+      const sprouting=sow?1:smooth((cycle-2.14)/.84);
+      const dy=sow?0:round(4*sin(t*4.5)*sprouting);
+      const height=y-7-round(5*lift)+dy;
+      kernel(d,x+7,height,sprouting);
+      if(sow||cycle>2.9&&cycle<3.5)star(x+13,height-6,2,cream);
+    }else if(cast&&!sow&&lift>.54)star(x+8,y-9,round(lift*4),ice);
+  }
+  let smallMantle;
+  // Rasterise the full-size figure before reducing it. Painting fractional
+  // rectangles directly would leave translucent cracks in his hair and cape.
+  function companion(a,u){
+    if(!smallMantle)smallMantle=Object.assign(document.createElement('canvas'),{width:152,height:104});
+    const d=smallMantle.getContext('2d');
+    d.clearRect(0,0,152,104);d.save();d.translate(76,98);
+    mantle(brush(d),{...u,companion:true});d.restore();
+    a.d.drawImage(smallMantle,-33,-43,66,46);
+  }
+  function mantle(a,u){
+    const {d,e,f,path,l}=a,{t,cast}=u;
     d.save();
-    if(small)d.scale(.46,.46);
-    const wind=t*4.4,billow=sin(t*2.5)*3+(cast?5:0);
+    const gust=cast?(u.progress===undefined?1:sin(Math.PI*u.progress)):.08;
+    const wind=t*4.4,billow=sin(t*2.5)*3+gust*5;
     e(0,0,22,3,'#0b0d1b88');
     d.translate(u.hit?-3:0,round(sin(2.5*t)*1.4)-1);
     for(const side of [-1,1]){
@@ -43712,40 +43855,20 @@ window.FarmSixArt=(()=>{
       if(i===0)path(points.slice(0,6).flat(),lavender);
       if(i===6)path(points.slice(6).flat(),raven,2);
     }
-    // The wind catches his right sleeve before the seeds leave his hand.
-    const lift=cast?16:0;
-    path([14,-44,23,-33,31,-31-lift],raven,6);
-    path([15,-45,24,-34,32,-33-lift],quill,3);
-    path([30,-31-lift,34,-30-lift,39,-33-lift],edge,2);
-    for(let i=0;i<3;i++){
-      const q=(t*.66+i/3)%1,x=round(36+(cast?9*q:-17*q*q)),y=round(-37-lift+27*q*q);
-      e(x,y,2,3,honey);l(x-1,y+1,x+1,y-2,cream);
-      if(cast&&q<.25)star(x,y,3,white);
-    }
+    offer(a,u);
     f([[-28,-49],[-20,-61],[-10,-55],[17,-63],[24,-49],[4,-37],[-16,-41]],raven);
     path([-26,-50,-15,-43,4,-39,20,-49],quill,3);
     path([-27,-52,-15,-45,4,-41,19,-50],steel);
     path([-4,-39,-6,-30,-4,-25],gold,2);
     f([[-5,-33],[-14,-37],[-12,-32],[-5,-30],[3,-37],[1,-32]],gold);
-    e(0,-68,13,15,raven);
-    // Jagged crown and streaks of moonlight. No eyes on the back.
-    for(let i=0;i<7;i++){
-      const x=-13+4*i,y=-79+(i-3)**2*.8;
-      const dx=round(10+billow+4*sin(wind-1+i)),dy=round(4*sin(wind+i*.75));
-      f([[x,y],[x-7,y-7],[x+6,y-1],[x+7,-64],[x+3-dx,-48+dy],
-        [x-10-dx,-45+dy],[x-5,-60]],raven);
-      path([x-3,y-4,x+3,-70,x,-60,x-4-dx,-48+dy],i%2?plume:quill,2);
-      if(i%2===0)l(x,-63,x-4-dx,-49+dy,shadowBlue);
-    }
-    path([12,-72,15,-69,14,-63,12,-62],lavender,2);
-    l(14,-64,15,-57,gold);star(15,-57,2,ice);
+    mane(a,u,gust,u.glance||0);
     d.restore();
   }
   function thunderhead(a,u,reveal,glimpse){
     const figure=glimpse?sower:mantle;
     if(!(reveal>0))return storm(a,u);
     if(reveal>=1)return figure(a,u);
-    const {d}=a,k=reveal*reveal*(3-2*reveal),gap=round(57*k);
+    const {d}=a,k=reveal*reveal*(3-2*reveal),gap=round(74*k);
     // Open the cloud at the center of the smoke. Both halves
     // roll down and out as the figure behind them comes into view.
     const seam=[4,-94,4,-63,-4,-48,4,-48,-8,-34,0,-34,-5,-26,0,-26,-8,-14,0,4];
@@ -43830,7 +43953,7 @@ window.FarmSixArt=(()=>{
     d.restore();
     if(!down&&(u.cast||u.atk||u.win)){
       const x=12+u.reach,y=-18+round(2*sin(t*5));
-      e(x,y,2,3,honey);r(x-1,y-1,2,3,yellow);star(x,y-1,1,white);
+      kernel(d,x,y,1);star(x+5,y-6,1,white);
     }
   }
   let family;
@@ -43850,6 +43973,9 @@ window.FarmSixArt=(()=>{
     d.save();d.imageSmoothingEnabled=false;d.translate(round(x),round(y));
     d.scale(options.face==='left'?-s:s,s);
     const a=brush(d);
+    if(id==='cloud'||id==='yhwh'){
+      u.progress=options.progress;u.spell=options.spell;u.glance=options.glance;
+    }
     if(id==='cloud')thunderhead(a,u,options.reveal,options.glimpse);
     else if(id==='yhwh'&&options.look==='cloud')weather(a,u);
     else{
@@ -43858,7 +43984,7 @@ window.FarmSixArt=(()=>{
       if(id==='gpt')feet(a,u);
       d.translate(u.hit?-2:u.guard?1:round(u.punch*2),u.bob);
       if(id==='yhwh'){
-        if(options.glimpse)harvest(a,u);else mantle(a,u,true);
+        if(options.glimpse)harvest(a,u);else companion(a,u);
       }
       else{arms(a,u,-1);body(a,u);arms(a,u,1);machineHead(a,u,0,-22);}
       if(!u.down)motes(a,u);
@@ -43975,7 +44101,7 @@ window.FarmSixArt=(()=>{
     if(wave===1)r(-3,-7,10,1,'#83fdda82');
     d.restore();
   }
-  return {draw,portrait,shade,useCast};
+  return {draw,portrait,shade,useCast,kernel};
 })();
 
 
@@ -44322,7 +44448,7 @@ window.FarmSixRoomCast=(()=>{
   }
   // The photo Jason sent from the porch. Draw at the lock screen's native
   // pixel size so the elbow is still legible on the smallest phones.
-  function wallpaper(d){
+  function wallpaper(d,pair=false){
     const ink='#322030',wood='#834631',rim='#e59c58',light='#ffd898',
       fur='#c26935',belly='#ffe5ac',cream='#fff6d5';
     const r=(x,y,w,h,color)=>{d.fillStyle=color;d.fillRect(x,y,w,h);};
@@ -44332,6 +44458,50 @@ window.FarmSixRoomCast=(()=>{
         r(x-a,y+i,a*2+1,1,c);
       }
     };
+    function sitter(){
+      // Slatted porch chair and its sunlit armrest.
+      for(let x=10;x<=45;x+=7){
+        const y=31+Math.round((x-30)**2/56);
+        r(x,y,6,50,wood);r(x,y,5,48,rim);r(x,y,5,2,light);
+      }
+      for(const x of [12,47])r(x,71,5,21,wood);
+      r(7,75,48,6,wood);r(7,75,48,2,light);r(4,59,20,5,wood);r(4,59,20,2,light);
+      // Plume, haunches, belly, and feet hanging over the edge of the seat.
+      for(const [x,y,w,h] of [[46,65,9,10],[51,53,7,13],[48,42,9,9],[42,42,6,6]]){
+        oval(x,y,w,h,ink);oval(x,y,w-1,h-1,wood);oval(x+1,y-2,w-2,h-3,rim);
+      }
+      oval(50,51,3,9,fur);oval(42,46,4,4,wood);
+      oval(32,61,13,15,ink);oval(32,61,12,14,fur);oval(30,61,8,13,belly);
+      for(const x of [21,40]){
+        oval(x,69,6,6,ink);oval(x,69,5,5,fur);
+        oval(x-2,76,4,7,ink);oval(x-2,76,3,6,rim);oval(x-2,76,2,4,wood);
+      }
+      oval(38,60,4,6,wood);oval(37,59,3,5,fur);oval(35,63,3,2,ink);
+      r(10,54,15,5,ink);r(12,54,12,4,fur);r(12,54,9,1,rim);
+      r(10,51,5,7,wood);r(11,50,3,6,rim);oval(12,49,3,3,ink);r(11,47,3,2,wood);
+      for(const x of [22,38]){
+        oval(x,35,4,6,ink);oval(x,35,3,5,fur);oval(x,36,1,4,'#f99c7c');
+      }
+      oval(30,43,12,10,ink);oval(30,43,11,9,fur);oval(29,45,13,6,wood);
+      for(const x of [23,35]){
+        oval(x,42,3,4,rim);oval(x,42,2,3,ink);r(x-1,40,2,2,cream);
+        oval(x,48,5,3,belly);
+      }
+      oval(29,48,6,4,belly);r(27,44,5,2,ink);r(28,46,3,1,ink);r(29,47,1,2,wood);
+      r(30,48,3,1,wood);r(33,47,1,1,wood);
+    }
+    if(pair){
+      d.save();d.translate(-57,-31);
+      r(0,0,114,62,cream);r(2,2,110,58,'#499393');
+      for(let i=0;i<21;i++){
+        oval(6+5*i,10+i*7%9,4,6,'#68b491');oval(6+5*i,18+i*5%11,4,6,'#326e62');
+      }
+      r(2,25,110,35,'#bb744b');r(2,25,110,2,light);
+      for(let i=0;i<5;i++)r(2,30+i*6,110,1,'#974e3d');
+      // Same porch, wide enough this time to show who took the next chair.
+      d.translate(56,-28);sitter();
+      d.scale(-.9,.9);d.translate(-1,9);sitter();d.restore();return;
+    }
     d.save();d.translate(-32,-51);
     r(3,0,58,102,'#101124');r(0,3,64,96,'#101124');r(2,2,60,98,'#555370');
     d.beginPath();d.rect(3,3,58,96);d.clip();
@@ -44342,36 +44512,7 @@ window.FarmSixRoomCast=(()=>{
     }
     r(3,46,58,52,'#bb744b');r(3,46,58,3,light);
     for(let i=0;i<8;i++)r(3,53+i*6,58,1,'#974e3d');
-    // Slatted porch chair and its sunlit armrest.
-    for(let x=10;x<=45;x+=7){
-      const y=31+Math.round((x-30)**2/56);
-      r(x,y,6,50,wood);r(x,y,5,48,rim);r(x,y,5,2,light);
-    }
-    for(const x of [12,47])r(x,71,5,21,wood);
-    r(7,75,48,6,wood);r(7,75,48,2,light);r(4,59,20,5,wood);r(4,59,20,2,light);
-    // Plume, haunches, belly, and feet hanging over the edge of the seat.
-    for(const [x,y,w,h] of [[46,65,9,10],[51,53,7,13],[48,42,9,9],[42,42,6,6]]){
-      oval(x,y,w,h,ink);oval(x,y,w-1,h-1,wood);oval(x+1,y-2,w-2,h-3,rim);
-    }
-    oval(50,51,3,9,fur);oval(42,46,4,4,wood);
-    oval(32,61,13,15,ink);oval(32,61,12,14,fur);oval(30,61,8,13,belly);
-    for(const x of [21,40]){
-      oval(x,69,6,6,ink);oval(x,69,5,5,fur);
-      oval(x-2,76,4,7,ink);oval(x-2,76,3,6,rim);oval(x-2,76,2,4,wood);
-    }
-    oval(38,60,4,6,wood);oval(37,59,3,5,fur);oval(35,63,3,2,ink);
-    r(10,54,15,5,ink);r(12,54,12,4,fur);r(12,54,9,1,rim);
-    r(10,51,5,7,wood);r(11,50,3,6,rim);oval(12,49,3,3,ink);r(11,47,3,2,wood);
-    for(const x of [22,38]){
-      oval(x,35,4,6,ink);oval(x,35,3,5,fur);oval(x,36,1,4,'#f99c7c');
-    }
-    oval(30,43,12,10,ink);oval(30,43,11,9,fur);oval(29,45,13,6,wood);
-    for(const x of [23,35]){
-      oval(x,42,3,4,rim);oval(x,42,2,3,ink);r(x-1,40,2,2,cream);
-      oval(x,48,5,3,belly);
-    }
-    oval(29,48,6,4,belly);r(27,44,5,2,ink);r(28,46,3,1,ink);r(29,47,1,2,wood);
-    r(30,48,3,1,wood);r(33,47,1,1,wood);
+    sitter();
     r(24,3,16,2,'#101124');r(21,95,22,1,cream);
     d.fillStyle=cream;d.font='13px "Ancestral Pixel",monospace';d.textAlign='center';
     d.fillText('1:43',32,16);d.restore();
@@ -44475,6 +44616,14 @@ window.FarmSixRoomCast=(()=>{
           d.drawImage(frame,0,15,24,11,x-16+dx,py+15,32,11);
           d.drawImage(frame,0,26,24,6,x-14+dx,py+26,28,6);
         }else d.drawImage(frame,x-12+dx,py);
+        // Chosen Judy has one visible eye. Keep the glow on the mirrored
+        // 2×2 profile eye in the walking sheet, before the battle scales it.
+        if(opt.eyeGlow&&face==='left'){
+          const ex=x+dx-5,ey=py+9+body.headOffset-(walk===2||walk===4?1:0);
+          d.fillStyle='#17152c';d.fillRect(ex,ey-1,3,3);
+          d.fillStyle=opt.eyeGlow;d.fillRect(ex,ey,2,2);
+          d.fillStyle='#eefffc';d.fillRect(ex,ey,1,1);
+        }
       }
       if(Object.hasOwn(officers,id)&&face!=='up'&&pose!=='down'){
         const by=y-16+body.headOffset+bob+lift-(walk&&walk%2===0?1:0);
@@ -44505,7 +44654,7 @@ window.FarmSixRoomCast=(()=>{
     }
     return {draw,portrait,wallpaper,gift,dress,look:id=>member(id).look};
   }
-  return {create};
+  return {create,wallpaper};
 })();
 
 
@@ -48280,8 +48429,10 @@ window.FarmSixStory=(()=>{
       'jarrod All I got back was “maybe next time.”',
       'brian Dude, he’s standing right here. Just tell him.',
       '~550 jason Jarrod, can I come over?',
-      'jarrod Yeah. Come on.',
-      'ramya We still need a date that’ll take us forward. Bryan, do you remember anything else from that year?'],
+      'jarrod Yeah. Lean your bike up against the house this time.',
+      'jason I always do.',
+      '~450 jarrod Okay.',
+      'ramya Wait, where’d the note go? I still need the date off the back.'],
     '18':['monitor One at a time.',
       'jarrod I’ll hold the door.',
       'monitor I said one.'],
@@ -48328,7 +48479,7 @@ window.FarmSixStory=(()=>{
     master:['youngjason Can I come over Wednesday?',
       '~450 youngjarrod Dude, you don’t have to ask. Just come over.',
       '~650 jason I forgot you said that.',
-      'jarrod I meant it.'],
+      'jarrod You still don’t have to ask.'],
     copies:['ramya Same as the note. Somebody changed the answer.',
       'mei Look who signed the red one.',
       'jason J.E. Who’s handing these out?',
@@ -48343,26 +48494,31 @@ window.FarmSixStory=(()=>{
       'ramya He’s using the dates on those forms too. Don’t let him get away.'],
     cloud:['jarrod Something’s caught my wrist. I can’t get the cord loose.',
       'jason Let go of him.',
-      'cloud Take his other hand.',
+      'cloud Abe. His other hand. Get his other hand.',
       'jarrod Jason, I can’t feel my fingers.',
       'jason I said let go!',
-      '~600 cloud Then you’d better catch him, Abraham.'],
+      '~600 cloud You got him? Abraham, have you got him?'],
     harvest:['@silence ~650 jason Jarrod?',
       '~750 jason Where’d you send him?',
-      'yhwh I was trying to hold on to him. You were pulling in the other direction.',
-      'jason Then what pulled him in?',
-      'yhwh Pull on that loose end.',
+      'yhwh Where’d I— Abe, I was holding on to him. You were beating the shit out of me.',
+      'jason I thought you were taking him.',
+      '~500 yhwh Well, I was gonna. Then I saw what was pulling.',
+      'jason What was it?',
+      'yhwh Gimme that end a second.',
       '~550 jarrod Ow! Dude!',
       'jason Jarrod? Where are you?',
       'jarrod I’m still at school. I can see you down the hall.',
-      'yhwh Here, Abraham. Hold out your hand.'],
+      '~600 yhwh There’s my guy. Here, Abe. Put your hand out.'],
     legacy:['jason Can you help us get through?', 'yhwh Give me your hand, Abraham.'],
     beans:['ramya What’s in your hand?',
       'jason Sunflower seeds.',
-      'ramya You’re coming with us?',
-      'yhwh You’re going to need both hands to get your friend out.',
-      'jason So why’d you give me a handful of seeds?',
-      '~550 yhwh I thought you might be hungry.'],
+      'yhwh See those stars, Abe? One day your seed’s gonna be as numerous as the—',
+      'jason You want me to plant these?',
+      '~600 yhwh What? No. They’re salted.',
+      'ramya Are you coming with us?',
+      '~700 yhwh You’re asking me?',
+      'ramya Yeah.',
+      'yhwh Fuck yeah. Usually I just follow people.'],
     rewind:['jarrod Hey, there’s the folder.',
       'jason Did the guy with the broom leave my statement in it?',
       'jarrod No. But look what he wrote on the label.',
@@ -48388,21 +48544,31 @@ window.FarmSixStory=(()=>{
     '33':['youngjason Bryan, get in here.',
       'brian Who’s gonna take it?',
       'youngjarrod It’s got a timer, dude.'],
-    printed:['mei Where’d the guy with the broom go?',
+    printed:['~500 jason Oh, man. You kept saying “Don’t look at me.”',
+      'jarrod You were trying to make me laugh.',
+      'jason Dude, I was looking straight at the camera.',
+      '~450 jarrod I could hear you trying not to laugh.',
+      '~600 mei Where’d the guy with the broom go?',
       'gpt Into the mail room. He wanted me to come help.',
       'judy I can get us in. I work there fourth period.'],
     beansAgain:['jarrod Can we cut through the tennis courts?',
       'gpt They’re under water.',
       'luna Daddy. Look at that bean.',
       'jason It’s growing right across the water.',
-      'yhwh There you go, Abraham. You don’t have to walk through it.'],
+      'yhwh Go on, Abe. It’ll hold.',
+      'jason Did you flood the tennis courts?',
+      '~500 yhwh No. I’m done doing that.',
+      'luna You promise?',
+      '~650 yhwh Yeah, baby. I promised.'],
     '32':['gpt He left all these for me to deliver.',
       'jarrod “Sorry, dude. Can’t make it.”',
       'jason How many of those did I send you?',
-      'jarrod Enough that I quit asking.',
-      '~650 jason I didn’t send half of these.',
-      'jarrod I know. Look at the postmark.',
-      'jason Next Christmas? That hasn’t happened yet.',
+      'jarrod Well, you were at my house the day I got this one.',
+      'jason I was?',
+      '~450 jarrod Yeah. You read it to me.',
+      'jason Let me see that next one.',
+      'jarrod Look at the postmark.',
+      '~600 jason Next Christmas?',
       'ramya We need a postmark from Friday. The registrar’s got a stack of envelopes.',
       'mandi I’ll take these back to the office. You guys go.'],
     '38':['clock MODERNITY   /   FRIDAY, DECEMBER 18, 2026   /   5:59 PM',
@@ -48427,8 +48593,11 @@ window.FarmSixStory=(()=>{
     pickup:['jarrod Hey, dude. Are you still coming?',
       'jason Where are you?',
       'jarrod Home. I’m about to leave for the mall.',
-      'jason I can see you at Hoggard, but you’re on the phone in 2026?',
-      'jarrod Dude, I haven’t been in that building in twenty years. She’s here. I gotta go.',
+      'jason Hang on. I’m looking right at you.',
+      'jarrod Where?',
+      'jason By the stairs at Hoggard.',
+      'jarrod Dude, I haven’t been in that building in twenty years.',
+      '~450 jarrod She’s here. I gotta go.',
       'jason Wait. Don’t—',
       '@silence ~600 gpt We lost him.'],
     '42':['ramya Look where the cord goes.',
@@ -48443,16 +48612,16 @@ window.FarmSixStory=(()=>{
     '44':['distance I can take a message.',
       'jason Put him back on.'],
     found:['@silence jarrod Dude, I’ve been yelling at you for like ten minutes.',
-      'jason Is the call to Friday still connected?',
-      'jarrod Yeah. I heard what you told me on the other end of it.',
-      '~600 jason You heard me?',
-      'jarrod Yeah. You said “wait.”',
-      'ramya Keep the line open. We haven’t reached that minute ourselves yet.'],
+      'jason I thought I’d lost you.',
+      'jarrod You told me to wait.',
+      '~600 jason You heard that?',
+      'jarrod Yeah, dude. I’m right here.',
+      'ramya Don’t hang up. It’s still Friday at five fifty-nine on the other end.'],
     aside:['yhwh Ramya.',
       'ramya What?',
       'yhwh Do you want me to kill Jason?',
       'ramya No. Why? Did he do something?',
-      'yhwh No. I really like the guy.',
+      'yhwh No, I love the son of a bitch. He’s my guy.',
       'ramya Why would that make you want to kill him?',
       '~700 yhwh Well, I’d get to see him a lot more.'],
     stretch:['distance You’ll be home again next year.',
@@ -48467,9 +48636,9 @@ window.FarmSixStory=(()=>{
       'jarrod I know. I was about to tell you how to fix it.',
       '~550 yhwh Jarrod. What’s wrong with Moses?',
       'jarrod Moses?',
-      'yhwh The one giving the speech.',
+      'yhwh Yeah. The one giving the speech.',
       'jarrod That’s Jason.',
-      '~500 yhwh That’s Abraham.',
+      '~500 yhwh No, that’s Abraham. I named him myself.',
       'jarrod Hey, dude. That day with the kitchen phone.'],
     hood:['distance I can tell you. I have the court transcript.',
       'jarrod I was asking him.',
@@ -48608,9 +48777,9 @@ window.FarmSixStory=(()=>{
       'jason How much?',
       'yhwh When was the last time you knew where all your friends were?',
       'jason Graduation. We were sitting in alphabetical order.',
-      '~650 jarrod That night we said we’d get together before you left for school.',
-      'jason We didn’t, did we?',
-      '~650 jarrod No. We didn’t.',
+      '~650 jarrod I asked you to come over that night. Remember what you said?',
+      'jason “Dude, we’ve got all summer.”',
+      '~750 jarrod And then you called me from Boone.',
       'yhwh Then start there. You each get your first day of college back.',
       'ramya We didn’t all start college the same year.',
       'jarrod Hey. The number on the pay phone at Hoggard. Still got it?',
@@ -48623,11 +48792,12 @@ window.FarmSixStory=(()=>{
       'caller Then who’d I just drop off at Roland Grise?']
   };
   const cloudTalk=[
-    ['yhwh Abraham, do you want me to kill that man?', 'jason Which man?', 'yhwh The one with the broom.', 'jason We need to talk to him.', 'yhwh I’ll wait.'],
-    ['yhwh Mei, are you pregnant yet?', 'mei Are you going to ask me every morning?', 'yhwh Would afternoon be better?'],
-    ['yhwh Shall I kill the postman?', 'jarrod What did the postman do?', 'yhwh You said you were expecting a delivery.', 'jarrod Yeah. From him.'],
-    ['yhwh Abraham. Spread your seed.', 'jason I did. It’s all over my pocket.', 'yhwh Let me speak to Ramya.'],
-    ['yhwh I know who called whom.', 'jason Who?', 'yhwh Is this going to be on the test?', 'jarrod You’re under oath.', '~550 yhwh To whom?']
+    ['yhwh Abe. C’mere. Can I kill that man?', 'jason Which man?', 'yhwh The one with the broom.', 'jason I need to ask him something.', '~450 yhwh Go ahead. I can wait.'],
+    ['yhwh Abe, I swear to you by my own na—', '~900 jason Did you just fall asleep?', '~650 yhwh —me.', 'jason Dude.', 'yhwh What’d I swear to?'],
+    ['yhwh Mei. How many kids you want?', 'mei I’m good.', 'yhwh I can do nations, babe. Whole nations.', 'mei Can you do Tuesday from three to five?', '~650 yhwh Does she still like the elephant book?'],
+    ['yhwh Jarrod. Who’s that?', 'jarrod Jason.', 'yhwh And his name shall be Jason.', 'jarrod It already is.', '~550 yhwh How long’d that take me?'],
+    ['yhwh Abe, you gotta get out there, man. Spread your seed.', 'jason I did. It’s all over my pocket.', '~500 yhwh Hand me the pants. Let’s see what I can do.'],
+    ['yhwh Wait. Did you call me?', 'jason Yeah.', 'yhwh You need me to do something? Kill somebody? Make it rain?', 'jason No. Just wanted to talk.', '~800 yhwh Hang on. Lemme sit down.']
   ];
   return {places,scenes,cloudTalk};
 })();
@@ -51818,10 +51988,9 @@ window.FarmSixBattle=(()=>{
     const {d}=a,{age,sex,hair,hairColor,shirtColor,skin,item,glasses}=school[id];
     d.save();d.imageSmoothingEnabled=false;d.scale(FarmSixWalk.scale,FarmSixWalk.scale);
     if(id==='chosen'){
-      FarmSixArt.draw(d,'judy',0,0,t,{look:'high',pose:casting?'cast':'idle',face:'left'});
+      FarmSixArt.draw(d,'judy',0,0,t,{look:'high',pose:casting?'cast':'idle',face:'left',eyeGlow:mint});
       d.restore();
       a.e(0,-26,15,25,'#41b88f53');
-      for(const x of [-7,-2]){a.r(x,-39,4,3,ink);a.r(x+1,-39,2,2,mint);}
       for(const x of [-7,0,7])star(a,x,-59+round(2*sin(t*4+x)),gold,x?2:4);
       return;
     }
@@ -51840,7 +52009,7 @@ window.FarmSixBattle=(()=>{
     schoolItem(a,item,face==='right'?-left:left,2*body.headOffset-(casting?37:27)+round(sin(3*t)));
     if(casting)star(a,-24,-43,mint,5);
   }
-  function creature(a,id,t,phase=0,sealed=false,hooded=false,reveal=0,casting=false,glimpse=false){
+  function creature(a,id,t,phase=0,sealed=false,hooded=false,reveal=0,casting=false,cue){
     if(FarmSixDeans.draw(a,id,t,casting))return;
     const {d,r}=a,bob=round(2*sin(4*t));
     d.save();d.translate(0,bob-3);
@@ -51852,7 +52021,7 @@ window.FarmSixBattle=(()=>{
         const x=round(cos(q)*51),y=round(-43+sin(q)*49);
         if(i%4===0)star(a,x,y,gold,3);else r(x,y,2,2,i%2?cream:mint);
       }
-      FarmSixArt.draw(d,'cloud',0,0,t,{face:'left',reveal,glimpse,pose:casting?'cast':'idle'});
+      FarmSixArt.draw(d,'cloud',0,0,t,{face:'left',reveal,...cue,pose:casting?'cast':'idle'});
     }
     d.restore();
   }
@@ -51935,10 +52104,10 @@ window.FarmSixBattle=(()=>{
   }
   // The backdrop keeps the walk camera. Apply that exact same lens to
   // party members while the controls, target and HP bars stay on the HUD.
-  function traveller(d,id,x,y,t,pose,face='right',glimpse=false){
+  function traveller(d,id,x,y,t,pose,face='right',cue){
     const scale=FarmSixWalk.scale;
     d.save();d.translate(round(x),round(y));d.scale(scale,scale);
-    FarmSixArt.draw(d,id,0,0,t,{pose,face,glimpse,look:id==='judy'||id==='mandi'?'high':'plain'});
+    FarmSixArt.draw(d,id,0,0,t,{pose,face,...cue,look:id==='judy'||id==='mandi'?'high':'plain'});
     d.restore();
   }
   function shieldRing({line,e},u,t){
@@ -51949,16 +52118,30 @@ window.FarmSixBattle=(()=>{
       line(x+21*sin(ang),y+34*cos(ang),x+21*sin(ang+PI/3),y+34*cos(ang+PI/3),sin(t*6+i)>0?mint:ice);
     }
   }
-  function sprout({line,e,r},x,y,t){
-    const tip=x+round(2*sin(t*4));
+  function sprout({d,line,e,r,f},x,y,t,growth){
+    // A stalk pushes through the cracked husk before the leaves unfold.
+    const height=round(14*growth),reach=round(7*growth*growth);
+    const tip=x+round(2*sin(t*4)*growth);
     e(x,y,9,3,ink);e(x,y,8,2,rust);
-    line(x,y,tip,y-14,ink,4);line(x,y,tip,y-14,'#aeed72',2);
+    if(growth<.55)FarmSixArt.kernel(d,x,y-2,growth);
+    if(!height)return;
+    line(x,y,tip,y-height,ink,4);line(x,y,tip,y-height,'#aeed72',2);
     for(const k of [-1,1]){
-      const h=y-11-k*3;
-      e(tip+k*4,h,5,4,ink);e(tip+k*4,h,4,3,'#69c550');
-      r(tip+k*5-1,h-2,3,1,'#e2ff88');
+      const h=y-height+3+k;
+      f([[tip,h],[tip+k*3,h-4],[tip+k*(reach+3),h-5],[tip+k*reach,h+1],[tip,h+3]],ink);
+      f([[tip,h+1],[tip+k*3,h-2],[tip+k*(reach+1),h-4],[tip+k*reach,h],[tip,h+1]],k<0?'#69c550':'#abd84a');
+      line(tip,h+1,tip+k*reach,h-2,'#e2ff88');
     }
-    star({r},tip,y-18,gold);
+    if(growth>.85)star({r},tip,y-18,gold);
+  }
+  function sowerCue(t,spell,progress){
+    // A sideways look now and then. Save the full grin for a handful of
+    // spells and always turn away before the next player decision.
+    const turn=spell==='Harvest'||spell==='Jacob'||spell==='Bumper Crop';
+    const flash=spell===peace||spell==='Brush Fire';
+    const glimpse=turn?progress>.28&&progress<.87:flash&&progress>.39&&progress<.67;
+    const glance=spell?sin(PI*progress):Math.max(0,Math.min(1,3.7-Math.abs(t%8.7-6.8)*5.8));
+    return {spell,progress:spell?progress:undefined,glimpse,glance};
   }
   function drawUnit(a,s,u,t,event,p,done){
     const {d,e,r,box,f}=a,active=!event&&!done&&s.actor===u;
@@ -52004,10 +52187,8 @@ window.FarmSixBattle=(()=>{
           const q=Math.min(1,p*3);
           reveal=u.mist?1-q:q;
         }
-        // A brief turn on Harvest or the arrival of Jacob. Never hold the
-        // face while the player is reading a menu, even after a spell.
-        const glimpse=actor&&p>.36&&p<.85&&['Harvest','Jacob'].includes(event.name);
-        creature(a,u.id,t+u.slot,u.phase,u.sealed,false,reveal,actor,glimpse);
+        const cue=u.id==='cloud'?sowerCue(t,actor&&event.name,p):undefined;
+        creature(a,u.id,t+u.slot,u.phase,u.sealed,false,reveal,actor,cue);
       }
       d.restore();
       if(!done){
@@ -52055,7 +52236,7 @@ window.FarmSixBattle=(()=>{
           e(x+11+12*q,y-(u.id==='luna'?21:37)-15*q,3-2*q,3-2*q,ice);
         }
       }else traveller(d,u.id,x,y,t,pose,s.index!==53?'right':x<110?'right':x>240?'left':'up',
-        actor&&event.name==='Harvest'&&p>.3&&p<.72);
+        u.id==='yhwh'?sowerCue(t,actor&&event.name,p):undefined);
       if(!dead&&(s.guard||event?.blocked))shieldRing(a,u,t);
       if(jarrod&&s.heroes.length>1){
         box(2,y+6,36,11,ink,rose);a.text(20,y+9,u.ipaTurns?'COVID '+u.ipaTurns:'COVID',rose);
@@ -52078,7 +52259,8 @@ window.FarmSixBattle=(()=>{
       }
     }
     if(u.sown&&!dead&&!(event?.name==='Plant Seed'&&effect&&p<.46)){
-      sprout(a,x+(u.enemy?(boss?-47:-23):13),y,t);
+      const growth=event?.name==='Plant Seed'&&effect?Math.min(1,(p-.46)/.34):1;
+      sprout(a,x+(u.enemy?(boss?-47:-23):13),y,t,growth);
     }
   }
   // The leading sprite identifies who sent a strike, including in a Double.
@@ -52088,8 +52270,7 @@ window.FarmSixBattle=(()=>{
     else if(heal){
       r(x-5,y-1,11,3,mint);r(x-1,y-5,3,11,mint);star(a,x,y,white);
     }else if(source.id==='cloud'||source.id==='yhwh'){
-      e(x,y,6,5,ink);e(x,y,5,4,gold);e(x-1,y-1,3,2,cream);
-      line(x+3,y-2,x+8,y-6,mint,2);r(x+5,y-8,5,3,'#a3db58');
+      FarmSixArt.kernel(a.d,x,y,1,source.enemy?-1:1);
     }else if(source.id==='jarrod'){
       const c=source.color||gold;
       e(x-3,y+4,3,2,ink);e(x-3,y+3,3,2,c);r(x-1,y-6,2,10,c);
@@ -52440,7 +52621,22 @@ window.FarmSixBattle=(()=>{
       const x=u.x+(seed?(u.id==='boss'?-47:u.enemy?-23:13):0);
       const y=u.y-(seed?4:u.id==='boss'?65:u.id==='cloud'?44:u.enemy?20:30),c=n>0?mint:tone;
       if(q<1){
-        if(spell||cloudSpells.includes(event.name)||['Brush Fire','Pillar of Fire'].includes(event.name))continue;
+        if(seed){
+          // Flick from the raised palm. The two furrows take separate
+          // arcs and break ground at the ordinary hit frame.
+          if(p<.18)continue;
+          const v=(p-.18)/.28,k=event.a.enemy?-1:1;
+          const sx=event.a.x+(k<0?-53:48),sy=event.a.y-(k<0?55:48);
+          const arc=u.id==='ramya'?26:14;
+          const px=sx+(x-sx)*v,py=sy+(y-sy)*v-arc*sin(PI*v);
+          for(let i=1;i<5;i++){
+            const z=Math.max(0,v-i*.04);
+            r(sx+(x-sx)*z,sy+(y-sy)*z-arc*sin(PI*z),2,1,i%2?gold:mint);
+          }
+          FarmSixArt.kernel(a.d,px,py,1,k);
+          continue;
+        }
+        if(spell||cloudSpells.includes(event.name)||['Harvest','Bumper Crop','Brush Fire','Pillar of Fire'].includes(event.name))continue;
         for(const source of pair?[helper,event.a]:[event.a]){
           if(slash){
             const x0=source.x+28,y0=source.y-(source.id==='luna'?15:23);
@@ -53733,7 +53929,10 @@ window.FarmSixStorm=(()=>{
       // Keep his back to the party through the line. The hem still moves
       // in the wind when the entrance pauses to let the player read.
       wind(d,t,176,y-76,143,gust,false);
-      FarmSixArt.draw(d,'cloud',176,y,t,{scale:2,face:'left',reveal:split,pose:t>5.67&&t<8.24?'cast':'idle'});
+      const glance=ease((t-4.52)/.28)*(1-ease((t-5.18)/.34));
+      const casting=t>5.67&&t<8.24;
+      FarmSixArt.draw(d,'cloud',176,y,t,{scale:2,face:'left',reveal:split,glance,
+        progress:casting?(t-5.67)/2.57:undefined,pose:casting?'cast':'idle'});
       wind(d,t,176,y-76,143,gust,true);
       d.restore();
     }
@@ -59553,17 +59752,17 @@ window.FarmSixVoid=(()=>{
       last:'I kept hoping you’d say it back.'
     },
     yhwh:{
-      intro:'This is where they sent me? I was under the impression I’d be teaching.',
+      intro:'Oh, hell yes. Milk and honey. I’ve been telling people about this place for years.',
       order:['Milk','Honey','Water'],
-      request:'Have you seen Abraham? He was right here. Then I said “College.”',
+      request:'Hey, where’s Abe? He was right here. I said “College” and the whole damn team disappeared.',
       silent:'The Waitress points to a cloud on the other side of the glass. It’s raining. The room is silent.',
-      question:'I sent everybody away. How do I tell them I’m sorry?',
+      question:'Shit. I did that, didn’t I? How do I tell ’em I’m sorry?',
       instrument:'Let it rain on the roof. Each drop lights up a pane. Water the ones you missed.',
       direction:'Look at two letters at a time. Play the one that’s missing from each pair.',
       row:[2,0,1,2,0,1],pattern:[1,0,2],
-      home:'Abraham? I’m sorry. I thought you all wanted to go to college.',
+      home:'Abe? Hey, man. I’m sorry. I thought you guys wanted to go to college.',
       answer:'Jason   ·   We did. We just thought we’d still see each other.',
-      last:'Would you mind if I came, too?'
+      last:'Hey, uh… you got room for a cloud?'
     }
   };
   const art=()=>FarmSixVoidArt;
@@ -60307,6 +60506,14 @@ window.FarmSixRegent=(()=>{
   const unit=v=>mul(v,1/(hypot(...v)||1));
   const cross=([x,y,z],[i,j,k])=>[y*k-z*j,z*i-x*k,x*j-y*i];
   const identity=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+  // Shared knuckles in the bind pose. Each phalanx follows the one before it.
+  const fingers=[
+    [[446,239,281],[418,232,306],[395,211,324],[384,197,327]],
+    [[449,212,271],[434,181,284],[418,156,300],[402,144,310]],
+    [[468,199,262],[467,155,270],[448,125,288],[430,107,309]],
+    [[488,198,257],[496,151,263],[489,116,279],[481,97,295]],
+    [[501,216,252],[520,186,258],[521,156,274],[513,136,289]]
+  ];
   function transform(m,[x,y,z],w=1){
     return [0,1,2].map(i=>m[i]*x+m[i+4]*y+m[i+8]*z+m[i+12]*w);
   }
@@ -60549,18 +60756,12 @@ window.FarmSixRegent=(()=>{
       part('hand'+s);
       ball(wrist,[38,40,35],skin);
       ball(side([471,235,268]),[42,66,36],skin,16,12,(p,a)=>[p,painted(skin,.83*smooth(cos(a))),[p[0]*.993,p[1]]]);
-      const fingers=[
-        [[446,239,281],[418,232,306],[395,211,324],[384,197,327]],
-        [[449,212,271],[434,181,284],[418,156,300],[402,144,310]],
-        [[468,199,262],[467,155,270],[448,125,288],[430,107,309]],
-        [[488,198,257],[496,151,263],[489,116,279],[481,97,295]],
-        [[501,216,252],[520,186,258],[521,156,274],[513,136,289]]
-      ];
       for(let f=0;f<fingers.length;f++){
         part('finger'+s+'.'+f);
         let radius=f===4?10:14;
         const line=fingers[f].map(side);
         for(let i=0;i<3;i++){
+          if(i)part('finger'+s+'.'+f+'.'+i);
           const start=line[i],end=line[i+1];
           const next=radius*.87;
           ball(start,[radius,radius,radius],skin,7,4);
@@ -60810,14 +61011,20 @@ window.FarmSixRegent=(()=>{
   // All motion is evaluated from the battle clock. A paused or replayed
   // attack always has the same camera, points of contact and lighting.
   function animate(w,h,{t=0,late=false,hp=1,total=1,shot,fall=0,orbit=0,tilt=0,
-                         close=0,focusY=527-427*close,cast=0,still=false,entrance=false}){
+                         close=0,focusY=527-427*close,cast=0,still=false,entrance=false,ascend=1}){
     if(still)t=0;
     const q=shot?.p||0,foe=shot?.enemy,kind=foe?shot.threat?.kind:'';
     const cue=(a,b)=>smooth((q-a)/(b-a)),pulseAt=(a,b,d)=>cue(a,b)*(1-cue(b,d));
     const wind=still?0:pulseAt(0,.39,.64),strike=still?0:pulseAt(.38,.64,1);
-    const blow=kind==='physical'?strike:0,draw=kind==='physical'?wind:0;
+    const key=foe?shot.threat?.key:'',wing=key==='sweep';
+    const blow=kind==='physical'&&!wing?strike:0,draw=kind==='physical'&&!wing?wind:0;
+    const beat=wing?strike:0,fold=wing?wind:0;
+    // The new clock is wound tight at the reveal. Open the hand, then
+    // throw the hours out in a ring, settling behind the white feathers.
+    const rise=still?1:ascend,grip=1-smooth((rise-.17)/.23);
+    const unfurl=smooth((rise-.21)/.38)*(1-smooth((rise-.63)/.37));
     const recoil=!still&&!foe&&shot?.hit&&(!shot.target||shot.target==='boss')?pulseAt(.5,.59,.97):0;
-    const magic=kind==='magic'||kind==='status',spell=still?0:magic?wind+strike*.74:cast;
+    const magic=kind==='magic'||kind==='status',spell=still?0:magic?(wind+strike*.74)*(kind==='status'?.64:1):cast;
     const rage=late?smooth((.55-hp/max(1,total))/.42):0;
     const heat=(late?.52:0)+rage*.48;
     // A downstroke, a long suspended crest, then the weight comes back.
@@ -60832,65 +61039,75 @@ window.FarmSixRegent=(()=>{
     const focus=[0,focusY,0],base=identity();
     base[13]=-focus[1];
     const heave=(13-lift*79)*(1-close)**2;
-    const root=rotate(base,focus,pitch,yaw,.006*sin(phase)+.055*draw-.04*recoil,
-      [blow*94,heave+blow*123-recoil*60+fall*220,blow*334-recoil*112]);
+    const root=rotate(base,focus,pitch,yaw,.006*sin(phase)+.055*draw-.04*recoil+.09*fold-.12*beat,
+      [blow*94,heave+blow*123-recoil*60+fall*220-68*fold+99*beat,blow*334-recoil*112+183*beat]);
     const pose={};
     pose.waist=root;
-    const torso=pose.body=rotate(root,[0,536,0],.036*breath+.207*blow-.08*draw-.18*recoil+.065*heat,
-      -.024*sin(phase-.7)+.39*draw+.19*blow,.012*breath+.09*blow,[0,-breath*7,11*sin(phase+.4)]);
+    const torso=pose.body=rotate(root,[0,536,0],.036*breath+.207*blow-.08*draw-.11*fold+.2*beat-.18*recoil+.065*heat,
+      -.024*sin(phase-.7)+.39*draw+.19*blow-.22*fold+.26*beat,.012*breath+.09*blow,[0,-breath*7,11*sin(phase+.4)]);
     pose.neck=torso;
-    const glare=entrance?smooth((close-.55)/.38):0;
+    const glare=entrance?smooth((close-.55)/.38):grip;
     const blinkAt=start=>{
       const dt=t%11.7-start;
       return smooth(dt/.072)*(1-smooth((dt-.085)/.135));
     };
     const blink=max(blinkAt(2.75),blinkAt(7.95),blinkAt(11.14));
-    const expression=[max(recoil,blink*(1-glare)),.09+.14*breath+.24*heat+.55*max(spell,glare)+.29*blow,
-      .16+.15*cos(phase)+.52*spell+.48*recoil-.31*glare,.115+.11*sin(t*1.29)];
-    pose.head=rotate(torso,[0,195,0],-.016+.087*sin(phase+.41)+.105*spell-.31*glare-.14*blow+.27*recoil,
-      .046*sin(t*.91)-.18*draw+.28*blow,.026*cos(t*1.37)-.046*spell);
+    const expression=[max(recoil,blink*(1-glare)),.09+.14*breath+.24*heat+.55*max(spell,glare)+.29*blow+.38*beat,
+      .16+.15*cos(phase)+.52*spell+.48*recoil-.31*glare,.115+.11*sin(t*1.29)+grip*.58];
+    pose.head=rotate(torso,[0,195,0],-.016+.087*sin(phase+.41)+.105*spell-.31*glare-.14*blow-.12*beat+.27*recoil,
+      .046*sin(t*.91)-.18*draw+.28*blow,.026*cos(t*1.37)-.046*spell-.085*grip);
     for(const s of [-1,1]){
       const lead=s<0?1:0;
       const lag=phase-.36*s;
       const shoulder=[s*206,311,4],elbow=[s*355,425,75],wrist=[s*461,285,241];
-      const sweep=lead*blow,ready=lead*draw,raise=spell*(lead?.49:1);
+      const sweep=lead*blow,ready=lead*draw;
+      const reach=key==='fork'?lead:key==='curfew'?1-lead:0;
+      const raise=spell*(key==='fork'||key==='curfew'?reach-.16:lead?.49:1);
+      const point=reach*strike;
       const arm=pose['arm'+s]=rotate(torso,shoulder,
-        .15*cos(lag)-ready*.6+sweep*.46+raise*.23,
+        .15*cos(lag)-ready*.6+sweep*.46+raise*.23-.42*point+.49*lead*(fold-beat),
         -s*(.11*sin(lag)+sweep*.95-ready*.44+.16*spell+.09*heat),
         s*(-.17*sin(lag-.62)+.09+.085*lead-raise*.97+ready*.54-sweep*.35-recoil*.22-heat*.15));
       pose['plate'+s]=rotate(torso,shoulder,.07*cos(lag),-s*.13*sweep,s*(.091*sin(lag)-spell*.29-.2*sweep));
       const fore=pose['fore'+s]=rotate(arm,elbow,
         .18*sin(lag+.6)-.24*spell+.51*ready-1.05*sweep,
         s*(.15*sin(t*1.63+s)+.23*spell+.24*sweep),
-        s*(.17*cos(lag)+.04-.23*raise-.38*ready+.07*heat));
+        s*(.17*cos(lag)+.04-.23*raise-.38*ready+.07*heat+.47*point+.25*(fold-beat)));
       const palm=pose['hand'+s]=rotate(fore,wrist,
         .14*sin(lag)-.26*spell+.36*sweep,
         s*(.18*sin(lag+.7)-.17*spell+.21*ready),s*(.18*cos(lag+.2)+.07*heat+.49*raise));
-      const fingers=[[446,239,281],[449,212,271],[468,199,262],[488,198,257],[501,216,252]];
-      fingers.forEach(([x,y,z],f)=>{
-        const curl=.16+.17*sin(lag+f*.52)+.64*ready+1.23*sweep+.25*heat-.19*spell;
-        pose['finger'+s+'.'+f]=rotate(palm,[s*x,y,z],-curl*(f?.91:.4),s*curl*(f?.12:.8),s*(f-2)*(.015+.063*spell));
+      fingers.forEach((bones,f)=>{
+        const id='finger'+s+'.'+f;
+        const clench=ready+.78*sweep+.68*grip+.4*fold+.83*reach*(f===1?0:spell);
+        const curl=.16+.15*sin(lag+f*.52)+.62*clench+.15*heat-.17*spell;
+        const [x,y,z]=bones[0];
+        let parent=pose[id]=rotate(palm,[s*x,y,z],-curl*(f?.91:.4),s*curl*(f?.12:.8),s*(f-2)*(.015+.063*spell));
+        for(let i=1;i<3;i++){
+          const [x,y,z]=bones[i],flex=(.075+.075*sin(lag+f*.52-i*.28)+clench*(i===1?.92:.54));
+          parent=pose[id+'.'+i]=rotate(parent,[s*x,y,z],-(f?flex:.19*flex),f?0:s*.42*flex,0);
+        }
       });
       for(let j=0;j<3;j++){
         const at=phase-j*.49+s*.13;
         pose['fan'+s+'.'+j]=rotate(root,[s*(80-j*25),578+j*38,-54+j*41],
           .18*sin(at)-.22*spell,-s*(.23*cos(at)+.05*j-.04+heat*.22),
-          s*(.144*sin(at+.62)+.097-spell*(.29+.091*j)-.09*heat+.17*blow));
+          s*(.144*sin(at+.62)+.097-spell*(.29+.091*j)-.09*heat+.17*blow+.14*fold-.18*beat-.23*unfurl));
       }
     }
     const stroke=phase+1.32;
-    pose.spine=pose.pinion=rotate(torso,[-125,319,-119],.11*sin(stroke),-.14+.26*cos(stroke)-.24*spell,
-      .24*sin(stroke)+.21*spell+.15*heat-.26*blow);
+    pose.spine=pose.pinion=rotate(torso,[-125,319,-119],.11*sin(stroke),-.14+.26*cos(stroke)-.24*spell+.44*beat,
+      .24*sin(stroke)+.21*spell+.15*heat-.26*blow+.56*fold-.71*beat+.25*unfurl);
     for(let j=0;j<3;j++)pose['flight'+j]=rotate(pose.pinion,[-305,229,-156],.09*cos(stroke+j*.34),
-      .22*sin(stroke-.7-j*.34),.074*sin(stroke-.9-j*.36)+.06*heat);
+      .22*sin(stroke-.7-j*.34),.074*sin(stroke-.9-j*.36)+.06*heat+(.31-.07*j)*(fold-beat));
     for(let j=0;j<2;j++)pose['orbit'+j]=rotate(root,[0,j?113:4,-284-j*22],
       (j?1:-1)*(.08+heat*.74+spell*.52)*cos(t*.9),sin(t*.85+j)*(.18+heat*.7),t*(j?.15:-.25));
     pose.crown=rotate(root,[0,-117,-206],0,0,t*.14);
     if(late)for(let j=0;j<12;j++){
       const a=j*TAU/12+t*.29,fly=sin(j*1.6+phase)*46;
-      const radius=500+fly+61*rage-96*spell;
-      const offset=[sin(a)*radius,350-cos(a)*radius*.96,-271+sin(a*2+t*.8)*94+rage*119];
-      pose['hour'+j]=rotate(root,[0,0,0],.15*cos(a)-blow,.7*sin(t*1.7+j),a+spell*.85+rage*.39,offset);
+      const release=smooth((rise-.22-j*.009)/.4);
+      const radius=192+(308+fly+61*rage-96*spell)*release+72*sin(PI*release);
+      const offset=[sin(a)*radius,75+275*release-cos(a)*radius*.96,-271+sin(a*2+t*.8)*94+rage*119];
+      pose['hour'+j]=rotate(root,[0,0,0],.15*cos(a)-blow,.7*sin(t*1.7+j),a+spell*.85+rage*.39+PI*(1-release),offset);
     }
     return {pose,expression,t,scale,x:w*.5,y:h*(.405+.028*close),eye:3660-625*close,heat,pulse:spell*.8+recoil+.32*blow};
   }
@@ -61086,9 +61303,10 @@ window.FarmSixAscension=(()=>{
         star(c,w/2+cos(a)*unit*.59,y+unit*(.064+.085*sin(a)),1.5,white);
       }
     }
-    function drawActor(c,id,x,y,t,scale,pose='idle',face='up'){
+    function drawActor(c,id,x,y,t,scale,pose='idle',face='up',glimpse=false){
       c.save();c.imageSmoothingEnabled=false;c.translate(round(x),round(y));c.scale(scale,scale);
-      hero(c,id,0,0,t,{face,pose,look:id==='yhwh'?'cloud':id==='brian'?'high':'plain'});c.restore();
+      const cloud=id==='yhwh'&&pose!=='cast'&&pose!=='attack';
+      hero(c,id,0,0,t,{face,pose,glimpse,look:cloud?'cloud':id==='brian'?'high':'plain'});c.restore();
     }
     // Drag on the arena to inspect the same rig used for the entrance and
     // summons. Let taps pass through for normal targeting and dialogue.
@@ -61146,12 +61364,14 @@ window.FarmSixAscension=(()=>{
         c.save();c.globalCompositeOperation='lighter';
         corona(c,...project('crown',[0,-117,-206]),late,options.flare);
         const power=options.cast||0;
+        const key=options.shot?.enemy&&options.shot.threat.key;
         for(const s of [-1,1]){
           const [ax,ay,scale]=project('hand'+s,[s*441,167,312]);
-          const r=scale*(44+95*power+11*cos(3*t+s));
+          const lit=key==='fork'?s<0:key==='curfew'?s>0:true;
+          const r=scale*(44+95*power*lit+11*cos(3*t+s));
           const light=late?'#ff552e':'#63c2ff';
           glow(c,ax,ay,r,light+'9a');star(c,ax,ay,r*.23,white);
-          if(power>.06)for(let i=0;i<9;i++){
+          if(lit&&power>.06)for(let i=0;i<9;i++){
             const a=i*2.4+t*3,b=r*(1.29-.075*i);
             star(c,ax+cos(a)*b,ay+sin(a)*b*.72,r*.075,i%2?gold:ice);
           }
@@ -61203,6 +61423,17 @@ window.FarmSixAscension=(()=>{
       const cast=shot?.enemy&&!reduced?(shot.threat.kind==='physical'?0:shot.threat.kind?power:sin(PI*sat(shot.p/.16))):0;
       const opts={t,late,hp:scene.hp,total:scene.total,shot,fall:scene.fall,orbit,tilt,
         cast,still:reduced,...scene.camera};
+      // Cut behind the opaque dial. Let him hold the room for a beat
+      // before the twelve blades spring out. Picking up ends the shot.
+      if(late&&!reduced&&scene.ascend<1){
+        const q=opts.ascend=scene.ascend,pull=ease((q-.22)/.78);
+        opts.close=(.89+.11*ease(q/.25))*(1-pull);
+        opts.focusY=100+427*pull/(1+4*opts.close);
+        opts.tilt=-.13*(1-pull);
+        opts.orbit=.12*(1-pull);
+        opts.cast=ease((q-.17)/.35)*(1-ease((q-.6)/.4));
+        opts.flare=ease((q-.39)/.19)*(1-ease((q-.59)/.41));
+      }
       glow(c,cx,h*.29,unit*.55,late?'#ff824499':'#c294ef7e');
       glow(c,cx,h*.185,unit*.265,'#ffe39674');
       const model=body(c,w,h,opts,fade);
@@ -61210,6 +61441,12 @@ window.FarmSixAscension=(()=>{
       if(layer.dataset.renderer!==renderer)layer.dataset.renderer=renderer;
       if(model){
         if(inspectable&&main.style.touchAction!=='none')main.style.touchAction='none';
+        if(shot?.enemy)switch(shot.threat.key){
+          case 'claw':case 'fork':return model.project('hand-1',[-441,167,312]);
+          case 'drain':return model.project('hand1',[441,167,312]);
+          case 'sweep':return model.project('pinion',[-465,143,-154]);
+          case 'flare':return model.project('crown',[0,-117,-206]);
+        }
         return model.project('body',[0,330,135]);
       }
       return paintedBoss(c,w,h,opts,power,fade);
@@ -61509,13 +61746,35 @@ window.FarmSixAscension=(()=>{
         oval(c,0,0,r*1.08,r*1.08,rim,1);c.restore();
       }
       const l=gap-1.15*r;
+      if(live){
+        const age=scene.replyAge??Infinity,arrive=ease(age/.48);
+        label(c,'LIVE',cx,y-r*.85,u*.052,color,l*2);
+        c.save();c.translate(cx-l*.6*(1-arrive),y+r*.12);
+        c.globalAlpha*=arrive;c.scale(.66+.34*arrive,.66+.34*arrive);
+        if(cast.id==='jarrod'){
+          c.rotate(-.045);c.scale(l/61,l/61);
+          FarmSixRoomCast.wallpaper(c,true);
+        }else if(cast.id==='mei'){
+          // Two squeezes out, one back. Leave them visible on a resumed call.
+          for(let i=0;i<3;i++){
+            const q=ease((age-.14-i*.48)/.46),dir=i===2?-1:1;
+            const x=(i-1)*l*.6-dir*(1-q)*l;
+            if(q>0)star(c,x,0,l*(.18+.18*sin(PI*q)),dir<0?color:ice);
+          }
+        }else{
+          rect(c,-l*.88,-r*.35,l*1.76,r*.7,ice);
+          rect(c,-l*.77,r*.31,l*.18,r*.18,ice);
+          label(c,'Lunch?',0,0,u*.052,night,l*1.56);
+        }
+        c.restore();return;
+      }
       for(let i=-21;i<=21;i++){
         const v=i/22,x=cx+l*v;
-        const wave=live?sin(6*v-t*6)*cos(14*v+t*3):cos(4*PI*v+t*3)*sin(24*PI*v+t*6);
+        const wave=cos(4*PI*v+t*3)*sin(24*PI*v+t*6);
         const dy=max(1,(1-v*v)*r*(.07+.53*abs(wave)));
         line(c,x,y-dy,x,y+dy,v<0?ice:color,max(1,l/42));
       }
-      label(c,live?'LIVE':stage==='loop'?'REPEAT':'HOLD',cx,y-r*.69,u*.057,color,l*2);
+      label(c,stage==='loop'?'REPEAT':'HOLD',cx,y-r*.69,u*.057,color,l*2);
     }
     function answerLight(c,w,h,shot,t){
       if(!shot.guard||!shot.threat.heavy)return;
@@ -61660,21 +61919,43 @@ window.FarmSixAscension=(()=>{
     // Short attacks stay in the same camera as the party. The arc hits
     // the exact party member named in the warning at 65% of the swing.
     function volley(c,shot,x,y,bx,by,unit,t){
-      const p=shot.p,kind=shot.threat.kind,q=ease((p-.20)/.45);
+      const p=shot.p,{kind,key}=shot.threat,q=ease((p-.20)/.45);
       const impact=sin(PI*sat((p-.62)/.37));
       if(p<.16||reduced)return;
       c.save();
       c.globalAlpha=sat((1-p)*4);
-      const hue=shot.guard||shot.shield?ice:kind==='physical'?gold:kind==='magic'?'#95c8ff':'#ff86c9';
-      if(kind==='physical'){
+      const hue=shot.guard||shot.shield?ice:kind==='physical'||key==='flare'?gold:kind==='magic'?'#95c8ff':'#ff86c9';
+      if(key==='claw'){
+        // The rings on his knuckles leave three short, parallel scratches.
+        c.save();c.translate(bx,by);c.rotate(Math.atan2(y-by,x-bx));
+        const dist=hypot(x-bx,y-by);
+        for(let j=-1;j<=1;j++){
+          const f=max(0,q-.32),dy=j*unit*.026;
+          c.beginPath();c.moveTo(dist*f,dy);
+          c.quadraticCurveTo(dist*(q+f)/2,dy+unit*.062,dist*q,dy);
+          c.quadraticCurveTo(dist*(q+f)/2,dy+unit*.032,dist*f,dy);
+          c.fillStyle=j?gold:white;c.fill();
+        }
+        c.restore();
+      }else if(kind==='physical'){
         const dir=x<bx?-1:1;
         // A feather scythes from the wing tip across the target.
         for(let i=0;i<9;i++){
-          const f=max(0,q-i*.026),u=bx+(x-bx)*f-dir*(1-f)*unit*.32;
+          const f=max(0,q-i*.026),u=bx+(x-bx)*f-dir*sin(f*PI)*unit*.18;
           const v=by+(y-by)*f-unit*.15*sin(PI*f);
           c.save();c.translate(u,v);c.rotate(-dir*(f*PI*.96-1.5));
           c.beginPath();c.moveTo(0,-unit*.13);c.quadraticCurveTo(unit*.066,0,0,unit*.11);
-          c.quadraticCurveTo(unit*.028,0,0,-unit*.13);c.fillStyle=i?'#ffe0ac45':white;c.fill();c.restore();
+          c.quadraticCurveTo(unit*.014,0,0,-unit*.13);c.fillStyle=i?'#34235074':'#1e1338';c.fill();
+          if(!i){c.strokeStyle=gold;c.lineWidth=1.6;c.stroke();}c.restore();
+        }
+      }else if(key==='flare'){
+        // Arc around the face. The leading spark lands on the indicated hero.
+        const dir=x<bx?-1:1;
+        for(let j=12;j>=0;j--){
+          const f=max(0,q-j*.031),b=sin(f*PI);
+          const u=bx+(x-bx)*f+dir*unit*.25*b,v=by+(y-by)*f-unit*.17*b;
+          glow(c,u,v,unit*(j?.06:.18),j?'#ff7f3066':'#ffa739f2');
+          star(c,u,v,unit*(j?.028-j*.002:.067),j?gold:white);
         }
       }else if(kind==='magic'){
         const v=by+(y-by)*q;
@@ -61685,6 +61966,14 @@ window.FarmSixAscension=(()=>{
           xx=nx;yy=ny;
         }
         star(c,xx,yy,unit*.036);
+      }else if(key==='drain'){
+        // An eclipse closes over the target, pulling light back to the palm.
+        const r=unit*(.069-.023*q);
+        glow(c,x,y,2*r,'#d066ffdd');oval(c,x,y,r,r,night);oval(c,x,y,r,r,hue,1.6);
+        for(let j=0;j<7;j++){
+          const f=ease((p-.27-j*.04)/.43);
+          star(c,x+(bx-x)*f+r*sin(f*TAU),y+(by-y)*f,unit*.019,ice);
+        }
       }else{
         const r=unit*(.057+.06*(1-q));
         oval(c,x,y,r,r,'#391658cc');oval(c,x,y,r,r,hue,1.5);
@@ -61775,7 +62064,7 @@ window.FarmSixAscension=(()=>{
             oval(c,x,y,14*scale,3.2*scale,gold,1);star(c,x,y-35*scale,3.6,white);
           }
           c.save();if(cast?.id===id&&stage!=='reply')c.globalAlpha=.37;
-          drawActor(c,id,x,y-jump,t,scale,pose);c.restore();
+          drawActor(c,id,x,y-jump,t,scale,pose,'up',id==='yhwh'&&acting&&pose==='cast'&&p>.39&&p<.76);c.restore();
           const recovery=!spell&&shot?.recovery?.[id];
           if(shot?.guard||shot?.shield||recovery){
             oval(c,x,y-15*scale,17*scale,20*scale,shot.guard?'#8deaff55':'#90ffbb55');
@@ -61993,19 +62282,27 @@ window.FarmSixTableaux=(()=>{
   // free hand comes up to touch the earpiece as the courier stops.
   function courier(cam,city,stride,call,detail=false){
     const {block,tube,face,lathe,flush,proj}=cam,skin=skins[city];
-    const bob=.023*sin(2*stride-.36),hips=.87+bob,throat=hips+.63;
+    const bob=-.017*cos(2*stride),hips=.897+bob,throat=hips+.63;
     const tilt=.023*sin(stride),suit=[0x1b2036,0x302433,0x274050,0x25233c][city];
     if(!detail){
       for(const side of [-1,1]){
         const k=frac(stride/TAU+(side<0?.5:0)),swing=sat(2*k-1);
-        const ankle=[.295*(k<=.5?1-4*k:2*smooth(swing)-1),.093+.127*sin(PI*swing),.105*side];
+        const ankle=[.295*(k<=.5?1-4*k:2*smooth(swing)-1),.093+.088*sin(PI*swing),.105*side];
         const hip=[-.02,hips,side*.089],dx=ankle[0]-hip[0],dy=hip[1]-ankle[1],len=hypot(dx,dy);
         const reach=Math.sqrt(max(.001,.428**2-len*len/4))/len;
         const knee=[(hip[0]+ankle[0])*.5+dy*reach,(ankle[1]+hips)/2+dx*reach,side*.10];
         tube(hip,knee,.108,.079,suit,7);
         tube(knee,ankle,.082,.065,dark,7);
-        block(ankle[0]+.037,ankle[1]-.041,ankle[2],.246,.094,.145,0x0f1120);
-        block(ankle[0]+.13,ankle[1]-.060,ankle[2],.105,.045,.141,0x2c2940);
+        // The toe trails low after push-off, then tips up before contact.
+        const roll=-.31*sin(TAU*swing),co=cos(roll),si=sin(roll);
+        const shoe=(x,y,z)=>plus(ankle,[x*co-y*si,x*si+y*co,z]);
+        const sole=[[-.084,-.093],[.154,-.093],[.183,-.057],[.147,-.027],[.055,.008],[-.084,.008]];
+        const sides=[-.071,.071].map(z=>sole.map(([x,y])=>shoe(x,y,z)));
+        for(const s of sides)face(0x121121,s);
+        for(let i=0;i<sole.length;i++){
+          const j=(i+1)%sole.length;
+          face(i===2?0x38374e:0x131421,[sides[0][i],sides[1][i],sides[1][j],sides[0][j]]);
+        }
       }
     }
     // Coat tails, lapels and white collar above the shirt.
@@ -62046,22 +62343,40 @@ window.FarmSixTableaux=(()=>{
     // ground speed, telescoping handle terminates inside the hand.
     for(const s of [-1,1]){
       const shoulder=[.054+s*tilt,throat-.046,s*.203],lift=s===1?call:0;
-      const elbow=[lerp(s===1?-.169:-.061+.19*cos(stride),.26,lift),throat-.298+.018*cos(stride)+.097*lift,s*(.249+.16*lift)];
-      const hand=[lerp(s===1?-.285:.068+.33*cos(stride),.105,lift),lerp(.912+.02*cos(2*stride),head,lift),s*(.303-.141*lift)];
+      const arc=sin(PI*lift);
+      const hand=[lerp(s===1?-.285:.068+.33*cos(stride),.106,lift)+.176*arc,
+        lerp(.924-.017*cos(2*stride),head-.113,lift),s*(.303-.076*lift+.224*arc)];
+      let elbow=[s===1?-.169:-.061+.19*cos(stride),throat-.298+.018*cos(stride),s*.249];
+      if(detail&&s===1){
+        // Swing outside the shoulder, keeping the two arm lengths fixed
+        // as the fingertip finds the receiver.
+        const d=plus(hand,shoulder,-1),bend=normalize(cross(cross(d,[1,-1,.45]),d));
+        elbow=plus(plus(shoulder,d,.5),bend,Math.sqrt(max(0,.34**2-(hypot(...d)/2)**2)));
+      }
       tube(shoulder,elbow,.099,.077,suit,8);tube(elbow,hand,.083,.051,suit,7);
       const wrist=plus(hand,plus(elbow,hand,-1),.22);
       tube(wrist,plus(hand,plus(elbow,hand,-1),.107),.062,.06,pale);
-      tube(hand,plus(hand,[-.023,.03+.027*lift,.012]),.06,.057,skin);
+      if(detail&&s===1){
+        const knuckle=plus(hand,[.006,.052,-.031]);
+        tube(hand,knuckle,.056,.047,skin,8);
+        const joint=plus(knuckle,[-.009,.037,-.019]),tip=plus(joint,[-.016,.024,-.034]);
+        tube(knuckle,joint,.016,.014,skin);tube(joint,tip,.014,.011,skin);
+        for(let i=1;i<=3;i++){
+          const finger=plus(knuckle,[.006,-i*.017,-.026]);
+          tube(finger,plus(finger,[.041,.007,-.012]),.013,.01,skin);
+        }
+      }else tube(hand,plus(hand,[-.023,.03,.012]),.06,.057,skin);
       if(s===1&&!detail){
-        const axle=[-.77,.051,.298],grip=[-.285,.911+.02*cos(2*stride),.30],delta=plus(grip,axle,-1);
+        const axle=[-.77,.052,.298],grip=hand,delta=plus(grip,axle,-1);
+        const wheel=-stride*1.18/(TAU*.052);
         const unit=normalize(delta),offset=[unit[1],-unit[0],0];
         const point=(h,t,w)=>plus(plus(plus(axle,unit,h),offset,t),[0,0,w]);
         // Rounded corners, rails, red leather tag and two rubber wheels.
         for(const s of [-1,1]){
           tube(point(.45,0,s*.068),plus(grip,[0,0,s*.068]),.012,.012,0xa6acbc,6);
           const hub=point(0,0,s*.165);
-          tube(hub,plus(hub,[0,0,.035*s]),.052,.052,dark,9,stride*3);
-          tube(plus(hub,[0,0,.035*s]),plus(hub,[0,0,.039*s]),.026,.026,0x9697ae,6,stride*3);
+          tube(hub,plus(hub,[0,0,.035*s]),.052,.052,dark,9,wheel);
+          tube(plus(hub,[0,0,.035*s]),plus(hub,[0,0,.039*s]),.026,.026,0x9697ae,6,wheel);
         }
         const p0=point(.055,0,0),p1=point(.587,0,0);
         tube(p0,p1,.133,.133,0x3c465b,8,PI/8,1.51);
@@ -62235,10 +62550,14 @@ window.FarmSixTableaux=(()=>{
   }
 
   function walk(c,X,Y,city,t){
-    const u=t*.11*32,travel=u*1.18,zoom=smooth(t);
-    const aim=.91+.05*sin(2*t),tilt=[.033,-.055,.071,.004][city]+.065*cos(PI*t);
-    const angle=[.42-.33*t,.29+.24*t,.34-.27*t,.26+.33*t][city],x0=-43+88*t;
-    const cam=camera(c,X,Y,[0,aim,0],4.45-1.37*zoom,angle,tilt,709,x0,0);
+    // Match cut on the same heel strike. Each 3.52-second shot takes
+    // exactly six steps, with the next camera starting where this one ends.
+    const u=t*.11*32,travel=3*t*1.18,zoom=smooth(t),short=sat((405-Y)/134);
+    const join=values=>lerp(values[city],values[city+1],zoom);
+    const aim=.91-.158*short,tilt=join([.08,-.035,-.06,.09,.056]);
+    const angle=join([.42,.21,.44,.19,.57]),x0=join([-23,36,6,29,39]);
+    const distance=join([4.45,3.48,3.92,3.61,3.24])+.34*short;
+    const cam=camera(c,X,Y,[0,aim,0],distance,angle,tilt,709,x0,0);
     const {block,face,flush,proj,tube,lathe}=cam;
     const horizon=18-709*Math.tan(tilt),drift=12-38*t;
     skyline(c,X,Y,city,u,horizon,drift);
@@ -62278,10 +62597,13 @@ window.FarmSixTableaux=(()=>{
       const [x,y,,k]=proj([4*1.18*j-travel,city===0?2.53:2.96,-2.97]);
       if(city!==2)glow(c,x,y,.8*k,city===3?'#96b4ff':gold,.58);
     }
-    const [sx,sy,,k]=proj([-.2,0,0]);
-    disk(c,sx,sy,.774*k,'#100f2978',k*.079);
-    const stride=u*TAU+city*1.7;
-    courier(cam,city,stride,0);
+    const [sx,sy,,k]=proj([-.11,0,0]);
+    disk(c,sx,sy,.65*k,'#100f2978',k*.079);
+    for(const side of [-1,1]){
+      const [x,y,,r]=proj([-.77,0,.298+.165*side]);
+      disk(c,x,y,.147*r,'#110c25a4',r*.029);
+    }
+    courier(cam,city,t*3*TAU,0);
     // Rack across reflected street lights on the close edge of the shot.
     for(let j=0;j<6;j++){
       const x=(frac(rand(j+73)-.5*t)*2.5-1.25)*X;
@@ -62297,15 +62619,26 @@ window.FarmSixTableaux=(()=>{
   }
 
   function wrist(c,X,Y,city,t){
-    const color=colors[city],theta=(city%2?1:-1)*.67*(1-smooth(t*1.3));
-    const {tube,block,face,flush,proj}=camera(c,X,Y,[0,0,0],4.08-.67*t,theta,-.34*(1-t),680);
+    const color=colors[city],turn=smooth(t/.79);
+    const theta=(city%2?1:-1)*.67*(1-turn)*320/X;
+    const {tube,block,face,flush,proj}=camera(c,X,Y,[0,0,0],4.08-.67*turn,theta,-.34*(1-turn),680,0,-14);
     c.fillStyle=gradient(c,-Y,Y,night,'#172840','#252741',night);c.fillRect(-X,-Y,2*X,2*Y);
     const dial=z=>[0,0,z],point=(r,angle,z=.252)=>[r*sin(angle),r*cos(angle),z];
-    tube([-4,0,-.77],[4,0,-.77],.99,1.04,skins[city],12);
-    block(-2.74,0,-.77,2.4,2.36,2.47,pale);block(-3.23,0,-.77,2.72,2.46,2.64,dark);
-    for(const sign of [-1,1])for(let j=0;j<5;j++){
-      block(0,sign*(.98+.286*j),-.035,.89,.272,.19,iron);
-      block(0,sign*(.99+.286*j),.057,.52,.234,.081,0x7794ae);
+    // Extend the receding end beyond the panel. Keep the nearer end
+    // short enough to stay in front of the camera on the first frame.
+    tube([-1.56,0,-1.11],[city%2?4:14,0,-1.11],1.34,1.28,skins[city],16);
+    tube([-2,0,-1.11],[-1.46,0,-1.11],1.48,1.44,pale,12);
+    tube([city%2?-14:-4,0,-1.11],[-1.88,0,-1.11],1.65,1.57,dark,12);
+    flush();
+    // The metal links wrap behind the wrist as it rotates into view.
+    for(const sign of [-1,1]){
+      block(0,sign*.994,-.182,.89,.285,.22,iron);
+      const link=(a,x,r)=>[x,r*sin(a)*sign,r*cos(a)-1.11];
+      for(let j=0;j<5;j++){
+        const a=.821+.202*j,b=a+.186;
+        for(const [w,r,tint] of [[.446,1.40,iron],[.275,1.419,0x7794ae]])
+          face(tint,[link(a,-w,r),link(b,-w,r),link(b,w,r),link(a,w,r)],r-1.4);
+      }
     }
     flush();
     tube(dial(-.172),dial(.15),1.16,1.16,iron,36);
@@ -62318,14 +62651,19 @@ window.FarmSixTableaux=(()=>{
       face(j%5?'#aec2df':color,[point(r,a-b),point(.979,a-b),point(.979,a+b),point(r,a+b)]);
     }
     // Nearly half a turn separates the hands until the four pieces lock.
-    const align=smooth((t-.22)/.48),second=(city*1.41-1.9)*(1-align)+.36*(t-1);
-    for(const [angle,r,b,tint] of [[-1.072,.48,.093,white],[1.44,.717,.057,white],[second,.913,.022,'#ff543b']]){
+    const align=smooth((t-.17)/.58),second=(city*1.41-1.9+.26*(t-.75))*(1-align);
+    for(const [angle,r,b,tint] of [[-1.072,.48,.093,white],[1.44,.717,.057,white],[second,.913,.048,'#ff543b']]){
       face(tint,[point(-.21,angle),point(.28,angle-b),point(r,angle),point(.28,angle+b)]);
     }
     tube(dial(.253),dial(.306),.067,.056,brass,9);flush();
-    const [x,y]=proj(point(1.077,-.78+t*.867,.22));
+    const [x,y]=proj(point(1.077,-.78*(1-align),.22));
     glow(c,x,y,69,color,.69);disk(c,x,y,21,white,1.8);
-    if(t>.69)glow(c,0,0,397,color,.5*sin((t-.69)*PI/.31));
+    if(t>.75){
+      // A single shared tick at twelve. Hold until the reverse shot.
+      const tick=sin((t-.75)*PI/.25);
+      glow(c,x,y,106,color,.8*tick);disk(c,x,y,16+45*tick,white,2+2*tick);
+      glow(c,0,-14,327,color,.29*tick);
+    }
   }
 
   function earpiece(c,X,Y,city,t){
@@ -62335,7 +62673,8 @@ window.FarmSixTableaux=(()=>{
       const x=rand(i+city*21)*X*2-X,y=rand(i+city*73)*Y*2-Y;
       glow(c,x,y,37+rand(i)*100,i%3?tone:white,.51);
     }
-    const cam=camera(c,X,Y,[.104,1.621,0],1.08-.31*v,.62+v*.55+city*.033,.139-.225*t,673);
+    const listen=smooth((t-.57)/.38);
+    const cam=camera(c,X,Y,[.104,1.633,0],1.08-.27*smooth(t),.59+smooth(t)*.57+city*.033,.139-.225*listen,673);
     const [x,y]=courier(cam,city,1.58+sin(t*4)*.34,v,true);
     glow(c,x,y,46,tone,v);disk(c,x,y,4.4,white);
     for(let j=0;j<3;j++){
@@ -62897,14 +63236,20 @@ window.FarmSixInvocations=(()=>{
     // The ring of the eclipse, four matching watches, the ring around the
     // caster, then the limb of Earth. All cuts use the battle's clock.
     function samson(){
-      if(p>=.08&&p<.52){
-        const track=(p-.08)/.11,city=min(3,floor(track));
-        sets.walk(c,X,Y,city,track-city);
+      if(p>=.08&&p<.68||p>=.75&&p<.885){
+        // Compose the streets and all four feeds below the spell name.
+        // On short phones the old banner hid the top of the watches.
+        const top=min(42,h*.21)/scale,half=Y-top*.5;
+        wash(ink);at(0,top*.5);
+        if(p<.52){
+          const track=(p-.08)/.11,city=min(3,floor(track));
+          sets.walk(c,X,half,city,track-city);
+        }else if(p<.61)sets.relay(c,X,half,phase(.52,.61));
+        else if(p<.68)sets.align(c,X,half,phase(.61,.68));
+        else sets.fallout(c,X,half,phase(.75,.885));
+        end();
         return;
       }
-      if(p>=.52&&p<.61)return sets.relay(c,X,Y,phase(.52,.61));
-      if(p>=.61&&p<.68)return sets.align(c,X,Y,phase(.61,.68));
-      if(p>=.75&&p<.885)return sets.fallout(c,X,Y,phase(.75,.885));
 
       wash(grad(0,-Y,0,Y,'#060523','#171442','#902c5c','#141026'));
       clouds(p<.885?.52:.23,p*2.37,1.17);
@@ -63752,7 +64097,7 @@ window.FarmSixFinal=(()=>{
       return next===Infinity?now:max(now,next);
     }
     let coins=120,fee=0,demo=false,timingButton,paused=false,breakAt=0;
-    let played=false;
+    let played=false,replyAt=-Infinity;
     const complete=()=>!played&&voices.length===8&&phase===2&&saved===3;
     const band=()=>({octet:voices,voices:voices.map(id=>names[id]),played:0});
     const adds={bailiff:0,typesetter:0},seen=new Set();
@@ -64022,7 +64367,7 @@ window.FarmSixFinal=(()=>{
       if(['copy','loop','reply'].includes(stage))cast=calls[saved];
       if(stage==='won')heading('Wilmington','December 30, 2026');
       else if(phase===2)heading('Netanyahu','II  ·  Call waiting');
-      breakAt=-3;boundary=file;menu();
+      breakAt=-Infinity;boundary=file;menu();
       if(file.v===1)remember();
     }
     function show(next){
@@ -64061,6 +64406,7 @@ window.FarmSixFinal=(()=>{
         const right=key==='answer-'+cast.answer;
         if(cast.id==='jarrod')fx(right?'step':'click');
         else fx(right?'heal':'click');
+        if(right)replyAt=time;
         show(right?'reply':'loop');return;
       }
       if(stage==='reply'){
@@ -64330,6 +64676,8 @@ window.FarmSixFinal=(()=>{
         fee?'Double · '+(coins>=fee?'20 G fee':'−32 damage')+' this turn':
         names[lead(0)]+'  ·  '+line[0].mp+' MP    /    '+heroes.reduce((count,h)=>count+Number(h.hp>0),0)+' standing';
       stageArt.arena(d,{time,late:phase===2,power:!reduced&&s?.enemy?sin(PI*(s.p||0)):0,
+        ascend:stage==='offer'&&!reduced?clamp((time-breakAt-1.52)/3.25):1,
+        replyAge:reduced?Infinity:time-replyAt,
         flip:stage==='offer'&&!reduced?clamp((time-breakAt)/2.2):1,fall,shot:s,actors:order.map(i=>actors[i]),attacker:actors[0],ally:s?.partner||actors[1],
         cast,hp:enemy,total:hpFor(phase),title,stage,adds,coins,portrait,enemyBars:rack.isConnected,
         down:line.filter(h=>!h.hp).map(h=>h.id),target,targetName:targets[target],targetHP:alive(target),targetMax:strength[target]||hpFor(phase)});
