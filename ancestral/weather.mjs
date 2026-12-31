@@ -13,7 +13,8 @@ const cities={
   waterloo:[43.465,-80.521,'CYKF'],newyork:[40.713,-74.006,'KLGA'],london:[51.507,-.128,'EGLL'],
   paris:[48.857,2.352,'LFPO'],hyderabad:[17.385,78.487,'VOHS'],changchun:[43.817,125.324,'ZYCC'],
   shanghai:[31.23,121.474,'ZSSS'],fujian:[24.479,118.089,'ZSAM'],yunnan:[25.038,102.718,'ZPPP'],
-  beijing:[39.904,116.407,'ZBAA'],seoul:[37.566,126.978,'RKSS']
+  beijing:[39.904,116.407,'ZBAA'],seoul:[37.566,126.978,'RKSS'],
+  pyongyang:[39.019,125.751,'ZKPY']
 };
 const stations=new Set(Object.values(cities).map(city=>city[2]));
 const minute=60000,hour=60*minute,observationLife=90*minute,modelLife=6*hour;

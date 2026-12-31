@@ -25,8 +25,8 @@ test('City forecast is allowlisted, coalesced, anonymous and cached', async()=>{
   assert.equal(calls,1);
 });
 
-test('All 29 towns share a single station request even if the hourly model is unavailable',async()=>{
-  const towns='edmonton santabarbara escondido sandiego carlsbad lajolla austin boone charlotte wilmington losangeles seattle saltlake pasadena woodstock rockyriver chapel greenville waterloo newyork london paris hyderabad changchun shanghai fujian yunnan beijing seoul'.split(' ');
+test('All 30 towns share a single station request even if the hourly model is unavailable',async()=>{
+  const towns='edmonton santabarbara escondido sandiego carlsbad lajolla austin boone charlotte wilmington losangeles seattle saltlake pasadena woodstock rockyriver chapel greenville waterloo newyork london paris hyderabad changchun shanghai fujian yunnan beijing seoul pyongyang'.split(' ');
   let calls=0;
   const read=fixture(async url=>{
     if(!url.includes('aviationweather.gov'))return new Response(null,{status:503});
@@ -43,8 +43,24 @@ test('All 29 towns share a single station request even if the hourly model is un
     return data.observation.station;
   }));
   assert.equal(calls,1);
+  assert.equal(reports[towns.indexOf('pyongyang')],'ZKPY');
   assert.equal(reports[towns.indexOf('seoul')],'RKSS');
   assert.equal(reports[towns.indexOf('lajolla')],'KMYF');
+});
+
+test('Pyongyang uses the game coordinates when there is no local observation',async()=>{
+  const read=fixture(async url=>{
+    if(url.includes('aviationweather.gov'))return Response.json([]);
+    assert.match(url,/compact\?lat=39\.019&lon=125\.751$/);
+    return Response.json({properties:{timeseries:[{time:new Date().toISOString(),data:{
+      instant:{details:{air_temperature:-4}},next_1_hours:{summary:{symbol_code:'cloudy'}}}}]}});
+  });
+  const res=await read('pyongyang');
+  assert.equal(res.status,200);
+  const data=await res.json();
+  assert.equal(data.id,'pyongyang');
+  assert.equal(data.entries[0].temp,-4);
+  assert.equal((await read('pyongyang?lat=0')).status,404);
 });
 
 test('Use the newest local observation, ignoring nearby precipitation, stale and future reports',async t=>{
