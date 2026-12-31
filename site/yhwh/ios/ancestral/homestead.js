@@ -40300,7 +40300,8 @@ window.FarmDevices=(()=>{
     const grid=document.createElement('div'),hint=document.createElement('div');
     grid.className='pocket-apps pocket-dock';
     hint.className='pocket-hint';hint.setAttribute('role','status');
-    hint.textContent=slot==='phone'?'Hold to star · Hold and drag to pin':
+    hint.textContent=slot==='phone'?(window.FarmDesktop?.enabled?
+      'Arrows to choose · Enter to open · F to star · Alt + 1–5 to pin':'Hold to star · Hold and drag to pin'):
       matchMedia('(pointer: fine)').matches?'Hold or press F to star an app':'Hold an app to star it';
     root.querySelector('.pocket-status').after(grid,hint);
     const key='appStars.'+slot,stored=get(key,[]),stars=new Set(Array.isArray(stored)?stored:[]);
@@ -178839,7 +178840,8 @@ window.FarmGame=(()=>{
   let moveX=0,moveY=0,pendingStep=null;
   let width=190,height=218,pixelScale=2,toolInset=0,resizeWatch,actorSprites=new Map(),terrain=new Map();
   let zoom=1,fit=1,zoomTimer,detailFocus;
-  const roomZoom=()=>['parents','parents-up','parents-loft','parents-yard'].includes(area)?3.5:1;
+  const desktop=()=>!!window.FarmDesktop?.enabled;
+  const roomZoom=()=>['parents','parents-up','parents-loft','parents-yard'].includes(area)?3.5:desktop()?2:1;
   let currentHouse=null,bounds,blocks=[],solidColumns=new Map(),residentsByWing=[],returnSpot=null,selected=null;
 
   let map=null,area=null,time=null,nextTime=0,sitting=null,yardMap=null,garden=null,yardEntrance=null;
@@ -178950,10 +178952,11 @@ window.FarmGame=(()=>{
     root.addEventListener('contextmenu',e=>e.preventDefault());
     playfieldTouches(stage,canvas);
     canvas.addEventListener('wheel',e=>{
-      if(!available()||!e.deltaY||e.ctrlKey)return;
+      if(!available()||!e.deltaY||e.ctrlKey||e.metaKey||e.altKey||desktop())return;
       e.preventDefault();cycleTool(Math.sign(e.deltaY));
     },{passive:false});
     ui={root,head,stage,era,watch,clockFace,clockNote,present,choices,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,prompt,labels,lens,lookAround,level,marker,selfReturn,selfHead,selfProfile:null,nameTags:new Map()};
+    window.FarmDesktop?.mount(root);
     resizeWatch=new ResizeObserver(()=>{if(playing){resize();paint();}});resizeWatch.observe(stage);
   }
   function controllerButton(id,cap,label,cls,onPress){
@@ -179073,7 +179076,9 @@ window.FarmGame=(()=>{
     });
   }
   function keydown(e){
-    if(!available()||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(!available()||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.isComposing||
+      e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+    if(desktop()&&FarmDesktop.keydown(e))return;
     if(e.key.toLowerCase()==='v'&&!ui.lookAround.hidden){e.preventDefault();if(!e.repeat)ui.lookAround.click();return;}
     const dir=keys[e.key];
     if(dir){e.preventDefault();if(!e.repeat)begin(e.code||e.key,directions[dir]);return;}
@@ -179115,10 +179120,12 @@ window.FarmGame=(()=>{
       base=zoom/span();pivot=roomZoom()>1?at(midpoint()):null;
     }
     stage.addEventListener('wheel',e=>{
-      if(!available()||roomZoom()===1||!field(e.target)||e.metaKey||!e.deltaY)return;
+      if(!available()||roomZoom()===1||!field(e.target)||e.metaKey||e.altKey||!e.deltaY)return;
+      if(desktop()&&e.ctrlKey)return;
       e.preventDefault();
       const point={x:e.clientX,y:e.clientY};
-      setZoom(zoom*Math.exp(-.003*e.deltaY),at(point),point);
+      const delta=e.deltaY*(e.deltaMode===1?24:e.deltaMode===2?150:1);
+      setZoom(zoom*Math.exp(-.003*delta),at(point),point);
     },{passive:false});
     function span(){
       const [a,b]=touches.values();
@@ -179173,13 +179180,13 @@ window.FarmGame=(()=>{
     // measure the playable area between the header and the controller.
     const dpr=window.devicePixelRatio||1,wide=box.width>box.height;
     const available=wide?ui.root.getBoundingClientRect().height:box.height;
-    const native=clamp(available/280,wide?1:Math.min(2,box.width/160),4);
+    const native=clamp(available/280,wide?1:Math.min(2,box.width/160),desktop()?8:4);
     // A short approach can frame its entire facade on narrow phones.
     const base=Math.min(Math.max(1,Math.round(native*dpr))/dpr,map?.viewWidth?box.width/map.viewWidth:Infinity);
     const townW=Math.min(4096,map?.w??(scene==='outside'?bounds.w+61:(rooms()-1)*roomW+178));
     const townH=map?.h??(scene==='outside'?306:roomH);
     const whole=zoom===fit;
-    const overlay=wide&&available<=540;
+    const overlay=wide&&available<=540&&!window.FarmDesktop?.compact;
     // In short landscapes sit between the two thumb pads, above the tool belt.
     const across=overlay?box.width-2*(ui.pad.offsetWidth+20):box.width-8;
     const space=Math.max(box.height*.5,box.height-(overlay?132:156));
@@ -179206,8 +179213,8 @@ window.FarmGame=(()=>{
     // Clip the spare edge of the last pixel instead of stretching every row.
     ui.canvas.style.width=width*pixelScale+'px';ui.canvas.style.height=height*pixelScale+'px';
     // Zoom changes the backing resolution, never the foot grid, camera
-    // or tap coordinates. Ordinary maps are capped at 100% by roomZoom.
-    const density=zoom>=2.45?3:zoom>=1.35?2:1;
+    // or tap coordinates. Only rooms with close-up art need higher density.
+    const density=roomZoom()<=2?1:zoom>=2.45?3:zoom>=1.35?2:1;
     if(ui.canvas.width!==width*density)ui.canvas.width=width*density;
     if(ui.canvas.height!==height*density)ui.canvas.height=height*density;
     ui.d.setTransform(density,0,0,density,0,0);
@@ -199553,6 +199560,7 @@ window.FarmYard=(()=>{
     seeds:['Seeds','Y · Sow now. Tap the soil to choose a crop.'],card:['Contact card','Y · Add someone nearby to Contacts'],
     glasses:['They Live glasses','G · Show automated characters · Tap again to take off'],pack:['Backpack','Supplies and rest']
   };
+  const shortcuts={axe:'1',pick:'2',can:'3',sickle:'4',line:'5',seeds:'6',pack:'7',card:'8',phone:'9',hoe:'0',glasses:'G'};
   const crops={turnip:'Turnip',sunflower:'Sunflower',bean:'Bean',carrot:'Carrot',wild:'Wildflowers',pumpkin:'Pumpkin',tomato:'Tomato'};
   // Keep the crop rotation independent of weather and dialogue rolls.
   const mix=['carrot','wild','sunflower','bean','pumpkin','turnip','tomato'];
@@ -199629,7 +199637,7 @@ window.FarmYard=(()=>{
     for(const [key,[title,hint]] of Object.entries(tools)){
       const b=document.createElement('button');b.type='button';b.dataset.tool=key;
       b.setAttribute('aria-label',title);b.title=title+' · '+hint;
-      if(key==='glasses')b.setAttribute('aria-keyshortcuts','G');
+      if(shortcuts[key])b.setAttribute('aria-keyshortcuts',shortcuts[key]);
       b.append(key==='glasses'?FarmGlasses.icon():FarmYardArt.icon(key));b.onclick=()=>choose(key);
       belt.append(b);buttons[key]=b;
     }
@@ -199647,9 +199655,9 @@ window.FarmYard=(()=>{
       }
       if(!visible||!FarmGame.isOpen()||modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
       // Let the walking view consume a zoom reset without switching tools.
-      if(e.key==='0'&&FarmGame.zoom!==1)return;
-      const tool=e.key.toLowerCase()==='g'?'glasses':e.key==='0'?'hoe':
-        ['axe','pick','can','sickle','line','seeds','pack','card','phone'][Number(e.key)-1];
+      if(e.defaultPrevented||e.isComposing||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+      if(e.key==='0'&&(FarmGame.zoom!==1||window.FarmDesktop?.enabled))return;
+      const tool=Object.keys(shortcuts).find(id=>shortcuts[id]===e.key.toUpperCase());
       if(tool){e.preventDefault();choose(tool,tool==='phone'&&selected!=='phone');}
     });
     setInterval(()=>{
@@ -200594,12 +200602,14 @@ const Homestead = (() => {
       row('Select',FarmSpaceTime.allowed()?'SpaceTime':'Phone',FarmSpaceTime.allowed()?'Find places, people and stories.':'Open your phone.'),
       row('−','Zoom out','Tap the magnifying glass to see more. Tap again for 100%.')
     ].filter(Boolean).join('');
+    const desktop=window.FarmDesktop?.enabled;
     showModal('Farm controls','farm-controls',
+      (desktop?FarmDesktop.guide(row,guest)+'<details><summary>Gamepad</summary>':'')+
       '<dl class="farm-controls-guide">'+card+'</dl>'+
       '<details><summary>More buttons</summary><dl class="farm-controls-guide">'+more+'</dl></details>'+
-      '<details><summary>Keyboard</summary><p>Walk with the arrows or W A S D. Press Enter to talk or go inside. Press Esc to go back.</p>'+
+      (desktop?'</details>':'<details><summary>Keyboard</summary><p>Walk with the arrows or W A S D. Press Enter to talk or go inside. Press Esc to go back.</p>'+
       (guest?'':'<p>Use [ and ] to pick a tool and Y to use it. Press Tab to pick a nearby target.</p>')+
-      '<p>Zoom with − and +. Press 0 to return to 100%.</p></details>'+
+      '<p>Zoom with − and +. Press 0 to return to 100%.</p></details>')+
       '<button type="button" class="btn green" data-act="close-modal">Back to the game</button>',closeModal);
   }
 
@@ -211331,7 +211341,7 @@ window.FarmTogether=(()=>{
   let state=null, live=null, remote=null,entries=[],revision=-1, timer, running=false, last=0, next=0, failure=0, busy=false;
   let statusExpiry,lease=8000,dirty=false,sleeping=false,epoch=0,tick=0,tab=token(12);
   let alertOn=false, screen='', panel=null, ringKey=null, markedAt=-Infinity;
-  const supportsPush=()=>location.protocol==='https:'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!post;
+  const supportsPush=()=>!window.AncestralNative?.linux&&location.protocol==='https:'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!post;
   const isHere=()=>!!state&&FarmGame.isOpen()&&!FarmLife.visiting&&FarmLife.role===state.as;
   const paired=()=>state?.stage==='together'&&!state.paused&&!state.expired&&isHere();
   const worldId=()=>paired()?state.id:'';
@@ -212936,7 +212946,7 @@ window.FarmFoosball=(()=>{
   const cacheName='ancestral-foosball-push';
   const marker=reg=>new URL('./foosball-bell',reg.scope).href;
   const native=()=>window.AncestralFoosball;
-  const web=()=>!!(navigator.serviceWorker&&window.PushManager&&window.Notification&&window.caches);
+  const web=()=>!window.AncestralNative?.linux&&!!(navigator.serviceWorker&&window.PushManager&&window.Notification&&window.caches);
   async function hasBell(){
     if(!web())return false;
     try{
@@ -213635,7 +213645,8 @@ window.FarmUpdates=(()=>{
   const android=window.AncestralUpdates;
   const web=window.AncestralNative?.platform==='web';
   const ios=window.AncestralNative?.platform==='ios'&&window.webkit?.messageHandlers?.homestead;
-  const sw=web&&navigator.serviceWorker;
+  const linux=web&&window.AncestralNative?.linux;
+  const sw=web&&!linux&&navigator.serviceWorker;
   const slot='ancestral.after-update';
   const period=15*60*1000;
   let step='idle',last=0,watchdog,registration,applying=false,noticed='';
@@ -213652,10 +213663,11 @@ window.FarmUpdates=(()=>{
     return !!entry&&!entry.value&&!modal.querySelector('[aria-busy]')&&!location.hash&&!location.search;
   }
   let current=document.querySelector('meta[name="ancestral-version"]')?.content||'',next='';
-  const ready=()=>['ready','permission','ipa','web','refresh','metered'].includes(step);
+  const ready=()=>['ready','permission','ipa','web','linux','refresh','metered'].includes(step);
   const busy=()=>['checking','downloading','applying'].includes(step);
   const visible=()=>modal.open&&modal.dataset.kind==='life-updates';
   const status={
+    linux:'A newer release is available. Update your Linux package or download the latest AppImage.',
     idle:'Check for a new version of Ancestral.',
     checking:'Looking for an update…',
     publishing:'A release is going live. You can keep playing while it finishes.',
@@ -213673,12 +213685,13 @@ window.FarmUpdates=(()=>{
   };
   function render(){
     const {show,text,fine}=FarmPage;
-    const edition=web?'Home Screen & web':ios?'iPhone & iPad':android?'Android':'Local build';
-    const info=web?'Refreshing keeps your saved game.':
+    const edition=linux?'Linux':web?'Home Screen & web':ios?'iPhone & iPad':android?'Android':'Local build';
+    const info=linux?'Your saved game stays on this computer when you update.':web?'Refreshing keeps your saved game.':
       ios?'Ancestral checks for updates automatically.':
       android?'Ancestral checks automatically. Android may restart the app after an update.':'';
     show('Updates',text(edition+(current?' · '+current:'')+(next?' → '+next:''))+
       '<div role="status">'+text(status[step])+'</div>'+fine(info),[
+        step==='linux'&&['Linux downloads',()=>window.open('https://github.com/new-human-shell/ancestral/releases','_blank','noopener'),'linux-downloads'],
         (step==='web'||step==='refresh')&&['Refresh now',apply,'apply-update'],
         step==='permission'&&['Allow installs',install,'allow-update'],
         step==='ready'&&['Install update',install,'install-update'],
@@ -213720,6 +213733,19 @@ window.FarmUpdates=(()=>{
     applying=true;reply('applying');
     worker.postMessage('ancestral-apply');
   }
+  // A Nix generation or AppImage owns all local scripts. Check the published
+  // checkpoint without installing any code over that package.
+  async function linuxCheck(){
+    const response=await fetch('./ancestral-checkpoint.json?latest',{
+      cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000)});
+    if(!response.ok)throw Error();
+    const {version}=await response.json();
+    if(!/^\d+\.\d+\.\d+$/.test(version))throw Error();
+    const installed=current.split('.').map(Number);
+    const diff=version.split('.').map((v,i)=>Number(v)-installed[i]).find(d=>d!==0);
+    if(diff>0)reply('linux',current,version);
+    else reply('current');
+  }
   async function browserCheck(refreshNow){
     if(!sw)return reply('local');
     const reg=await sw.getRegistration()||await sw.register('./sw.js');
@@ -213747,6 +213773,7 @@ window.FarmUpdates=(()=>{
     try{
       if(android)android.check(download);
       else if(ios)ios.postMessage({op:'release',args:[download?'download':'check']});
+      else if(linux)linuxCheck().catch(()=>reply('failed'));
       else if(web)browserCheck(refreshNow).catch(()=>reply('failed'));
       else reply('local');
     }catch{reply('failed');}
@@ -213899,7 +213926,7 @@ window.FarmRecorder=(()=>{
     if(!game&&!display)return fallback('This browser can’t record video.');
     const options=[latest&&['Review last clip',preview,'review-clip'],
       game&&['Record the game',()=>start(false),'record-game','Hide menus and controls'],
-      display&&['Record my screen',()=>start(true),'record-screen','Choose a tab or screen, including menus and controls']];
+      display&&[window.AncestralNative?.linux?'Record this window':'Record my screen',()=>start(true),'record-screen',window.AncestralNative?.linux?'Include game menus and controls':'Choose a tab or screen, including menus and controls']];
     sheet(FarmPage.text('Tap Stop to watch or save your recording.')+
       FarmPage.fine('Up to two minutes, without sound.'+(latest?' A new clip replaces the last one.':'')),options);
   }
@@ -223589,7 +223616,7 @@ window.FarmAdmin=(()=>{
 window.FarmMail=(()=>{
   const names={jason:'Jason',ramya:'Ramya',mei:'Mei',all:'Everyone'};
   const bridge=window.AncestralMail,readKey='ancestral.mailbox.seen.';
-  const webPush=()=>location.protocol==='https:'&&'Notification' in window&&'PushManager' in window&&navigator.serviceWorker;
+  const webPush=()=>!window.AncestralNative?.linux&&location.protocol==='https:'&&'Notification' in window&&'PushManager' in window&&navigator.serviceWorker;
   const deviceSlot='ancestral.family-device.v1';
   let box,session,pending,failed=false,leaving=false;
   const read=k=>{try{return localStorage.getItem(k);}catch{return '';}};
