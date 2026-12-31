@@ -111,8 +111,8 @@ window.FarmPeople=(()=>{
     mei:{first:'Mei Mei',family:'Wilkes',native:'梅玫',born:19950411,home:texas,from:'Beijing, China',parents:['mei-father','mei-mother'],interests:['Evolutionary psychology','How children learn whom to trust'],partners:['jason','ramya'],education:[['East Los Angeles College'],['UC Santa Barbara']],study:{city:'losangeles',school:'East Los Angeles College',major:'Psychology',start:2013,end:2015}},
 
     kite:{first:'Yuzheng',family:'Sun',native:'孙语筝',aliases:['Kite'],personality:'INTP-T',born:20030917,
-      home:{city:'christchurch',place:'Christchurch, New Zealand'},
-      study:{city:'christchurch',school:'University of Canterbury',major:'Civil engineering',
+      home:{city:'changchun',place:'Changchun, Jilin'},
+      study:{city:'christchurch',place:'Christchurch, New Zealand',school:'University of Canterbury',major:'Civil engineering',
         start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},
     ramya:{first:'Ramya',family:'Kottapalli',born:20010522,home:texas,from:'Hyderabad, India',lived:['New York, NY','Hyderabad, India','Waterloo, ON','Seattle, WA'],work:['Aicadium · Remote from Seattle'],parents:['satish','roopa'],partners:['jason','mei'],
       study:{city:'waterloo',school:'University of Waterloo',major:'Computer science',
@@ -217,7 +217,7 @@ window.FarmPeople=(()=>{
     if(!person)return '';
     const n=day(t),study=student(id,n);
     const home=n>=20260101&&person.home?.place;
-    return [home,study?.school,study?.major].filter(Boolean).join(' · ');
+    return [home,study?.school,study?.place,study?.major].filter(Boolean).join(' · ');
   }
   return {ids:Object.freeze(Object.keys(profiles)),facesIds,profile,age,student,appearance,card};
 })();
@@ -10220,7 +10220,7 @@ window.FarmWilmingtonGarden=a=>{
   }
 
   function palm(x,y,height=60,lean=4){
-    if(window.FarmMaterials?.prop('tree',x,y,{block:'palm',w:31,h:height+18,label:'Palm'})===false)return;
+    if(window.FarmMaterials?.prop('tree',x,y,{block:'palm',w:31,h:height+18,label:'Palm'})===false)return false;
     const top=y-height,cx=x+lean;
     f([[x-4,y],[x+3,y+2],[x+height-6,y-16],[x+height-12,y-20]],shade);
     for(let i=-1;i<=1;i++){
@@ -10255,6 +10255,7 @@ window.FarmWilmingtonGarden=a=>{
     });
     block('palm',x-5,y-4,11,7);
     front(Math.min(cx,x)-5,y,16,height+8);
+    return true;
   }
   fence();
   vegetables();
@@ -10318,12 +10319,12 @@ window.FarmWilmingtonLights=(()=>{
     }
     return {glow,bulb,strand};
   }
-  function yard(a){
+  function yard(a,hasPalm){
     const {glow,bulb,strand}=kit(a,false);
     strand([[292,374],[366,374],[406,340],[446,374],[554,374]]);
     strand([[194,412],[324,412]]);
-    strand([[311,430],[565,430]]);
-    strand([[597,430],[611,430]]);
+    strand([[311,430],[hasPalm?565:611,430]]);
+    if(hasPalm)strand([[597,430],[611,430]]);
     // Lit dormer, porch lamps, and the window behind the rocking chairs.
     for(const [x,y] of [[254,381],[493,454],[379,449],[434,449]]){
       glow(x,y,31,gold,'56');glow(x,y,13,warm,'73');
@@ -10348,6 +10349,7 @@ window.FarmWilmingtonLights=(()=>{
         bulb(x-5+i*5+j%2,518+j*4+Math.abs(i-1)*2+offset,(i+j)%2?gold:warm);
       }
     }
+    if(!hasPalm)return;
     // White lights spiral up the leaning trunk. Green and turquoise tips
     // follow the fans, leaving the darker fronds visible between them.
     glow(574,530,22,gold,'76');
@@ -10789,7 +10791,7 @@ window.FarmWilmingtonExterior=a=>{
     }
     for(const x of [333,356,368,516])shrub(x,528,8);
     for(const x of [471,606])cycad(x,528);
-    palm(574,530,79,8);
+    return palm(574,530,79,8);
   }
   function frontYard(){
     for(const y of [411,448,490,535])shrub(32,y,17);
@@ -10810,10 +10812,12 @@ window.FarmWilmingtonExterior=a=>{
   area('Back lawn',8,36,w-16,218);area('Front yard',8,454,w-16,184);
   lawn();paving();FarmWilmingtonPool(a);
   const {palm}=FarmWilmingtonGarden(a);
-  gate();kayaks();backDeck();facade();serviceSide();porch(palm);frontYard();
+  gate();kayaks();backDeck();facade();serviceSide();
+  const hasPalm=porch(palm);
+  frontYard();
   FarmWilmingtonCars.driveway(a);
   if(time.night)r(0,0,w,h,'#191b5566');
-  if(lit)FarmWilmingtonLights.yard(art);
+  if(lit)FarmWilmingtonLights.yard(art,hasPalm);
   return [[372,142],[399,204],[30,187],[559,94],[593,151],[490,231]];
 };
 
@@ -32708,6 +32712,14 @@ window.FarmPlacesArt=(()=>{
     };
     const width=str=>str.length*4+2*(str.match(/[MNW]/g)||[]).length-1;
     function text(x,y,str,c=cream,scale=1){
+      // Hangul blocks need the full height of the enamel plaques. Preserve
+      // the centerline of the little five-row Roman glyphs.
+      if(/[가-힣]/.test(str)){
+        d.save();d.fillStyle=c;d.textAlign='center';d.textBaseline='middle';
+        d.font='bold '+(scale===1?10:12)+'px "Ancestral Pyongyang","Noto Sans CJK KR",sans-serif';
+        d.fillText(str,x,y+Math.ceil(2.5*scale));d.restore();
+        return;
+      }
       let left=Math.round(x-width(str)*scale/2);
       for(const ch of str){
         const rows=glyph[ch],n=Array.isArray(rows)?5:3;
@@ -36935,7 +36947,7 @@ window.FarmElsewhere=(()=>{
   };
   // Each new region supplies its own map, cast and interactions. A missing
   // region cannot accidentally handle an unrelated household or town target.
-  const regions={carlsbad:'FarmCarlsbad',laJolla:'FarmLaJolla',seoul:'FarmSeoul',alumni:'FarmAlumni',carolinaCampus:'FarmCarolina',bodega:'FarmBodega',visits:'FarmVisits',wilmOuting:'FarmWilmingtonOutings',wilmSchools:'FarmWilmingtonSchools',teeter:'FarmTeeter',jarrodHouse:'FarmJarrod',endOfTime:'FarmEndOfTime',weHall:'FarmWeRegion',downtown:'FarmDowntown',pineValley:'FarmPineValley',monterey:'FarmMonterey',mall:'FarmMall',chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',sanDiego:'FarmSanDiego',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
+  const regions={carlsbad:'FarmCarlsbad',laJolla:'FarmLaJolla',seoul:'FarmSeoul',pyongyang:'FarmPyongyang',alumni:'FarmAlumni',carolinaCampus:'FarmCarolina',bodega:'FarmBodega',visits:'FarmVisits',wilmOuting:'FarmWilmingtonOutings',wilmSchools:'FarmWilmingtonSchools',teeter:'FarmTeeter',jarrodHouse:'FarmJarrod',endOfTime:'FarmEndOfTime',weHall:'FarmWeRegion',downtown:'FarmDowntown',pineValley:'FarmPineValley',monterey:'FarmMonterey',mall:'FarmMall',chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',sanDiego:'FarmSanDiego',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
   function region(id){
     if(typeof id!=='string')return null;
     for(const name of Object.values(regions)){
@@ -175785,7 +175797,8 @@ window.FarmWeHall=(()=>{
       }};
   }
   function locals(city,t,local){
-    const room=chapters[city]||chapters.austin,offset=Object.keys(chapters).indexOf(city)*7;
+    if(!chapters[city])return [];
+    const room=chapters[city],offset=Object.keys(chapters).indexOf(city)*7;
     const ages=[17,5,11,68,16,7,74,62,9,15,6];
     const people=room.map(([name],i)=>{
       const sex=[1,3,5,7,10].includes(i)?'Male':'Female';
@@ -177590,7 +177603,7 @@ window.FarmClimate=(()=>{
     edmonton:[4,15,28],newyork:[13,13,31],waterloo:[8,14,37],london:[12,7,35],paris:[13,8,30],
     saltlake:[13,15,20],pasadena:[19,6,16,1],woodstock:[13,13,30],rockyriver:[11,14,36],
     chapel:[16,12,31],greenville:[17,11,30],seattle:[12,7,46,17],santabarbara:[17,4,17,2],escondido:[18,5,17,2],sandiego:[18,4,15,2],carlsbad:[18,4,15,2],lajolla:[18,4,15,2],losangeles:[18,5,17,2],
-    seoul:[13,14,16,48],hyderabad:[26,4,5,48],beijing:[13,15,6,39],changchun:[6,21,9,48],shanghai:[17,12,25,46],
+    pyongyang:[10,16,11,46],seoul:[13,14,16,48],hyderabad:[26,4,5,48],beijing:[13,15,6,39],changchun:[6,21,9,48],shanghai:[17,12,25,46],
     fujian:[21,8,16,52],yunnan:[16,6,10,63]
   };
   function forecast(city,t,fetchNow=true){
@@ -177696,6 +177709,7 @@ window.FarmWeather=(()=>{
   // The visiting cloud has its own route. Local weather can also reach
   // newer streets, but should stay outside the house and the UCSB office.
   const streets=new Set((
+    'pyongyang-square pyongyang-mansu pyongyang-palace pyongyang-river pyongyang-yalu pyongyang-dmz '+
     'neighbor-jarrod-yard wrightsville cfcc briar-fields exchange-ferry '+
     'escondido cherokee-plaza iv-plaza iv-abrego iv-houses iv-beehive iv-coast iv-labyrinth garden campus-tide '+
     'saltlake-street pasadena-street rockyriver-street woodstock-street chapel-street chapel-campus greenville-street greenville-campus'
@@ -190478,6 +190492,8 @@ window.FarmGame=(()=>{
     materials=model.visiting?null:FarmMaterials.region(place);
     map=area?(materials?materials.collect(()=>areaFor(area)):areaFor(area)):null;
     FarmTowns.addRoad(area,map);
+    if(map&&(window.FarmPyongyang?.has(area)||FarmTowns.has(area)&&FarmTowns.key==='pyongyang'))
+      FarmPyongyangPeople.attach(area,map);
     if(map){
       window.FarmBackroad?.prepare?.(area,map,time);
       window.FarmMidnight?.prepare?.(area,map,time);
@@ -190572,6 +190588,7 @@ window.FarmGame=(()=>{
     garden=!model.visiting&&window.FarmYardMap?.garden(place,addBlock,map,blocks,materials);
     FarmWalkies.place({area:area||'outside',model,time,actors,makeActor,passable,previous});
     placePlayer();
+    map?.pyongyangStep?.(player,0,groundClear);
     route=[];destination=null;player.walking=false;player.stride=0;moving=false;
     selected=null;updateNear();resize();updateHud();
   }
@@ -190990,7 +191007,8 @@ window.FarmGame=(()=>{
     for(const t of list){
       const d=dist(player,t.bed?.approach||FarmMaterials.point(t,player));
       if(t.kind==='seeds'&&d<=11&&available()){pickSeeds(t);continue;}
-      const weight=t.resource==='prop'?-15:t.resource==='turf'?8:0;
+      // The guide is always within reach. Give nearby doors and objects priority.
+      const weight=t.id==='party-guide'?20:t.resource==='prop'?-15:t.resource==='turf'?8:0;
       if(d+weight<score&&reachable(player,t)){best=t;score=d+weight;}
     }
     near=best;
@@ -191226,12 +191244,13 @@ window.FarmGame=(()=>{
       if(near.deskBook)name='Read';
       hint=destinationName(near);
     }
+    if(map?.pyongyangStep)name=({'Walk to':'이동',Look:'보기',Go:'이동',Enter:'들어가기',Talk:'말걸기'})[name]||name;
     const label=hint?(hint.endsWith(name)?hint:name+' · '+hint):name;
     if(ui.action.getAttribute('aria-label')!==label){ui.action.setAttribute('aria-label',label);ui.action.title=label;}
     // A short destination distinguishes adjacent doors just like nearby people.
     const named=near?.kind==='person'||near?.kind==='portal'||near?.kind==='door'||near?.enter;
     const action=named&&hint&&label.length<=22?label:name;
-    const prompt=selected?'A  Walk':sitting?'A  '+name:near&&action?'A  '+action:'';
+    const prompt=selected?(map?.pyongyangStep?'A  이동':'A  Walk'):sitting?'A  '+name:near&&action?'A  '+action:'';
     if(ui.prompt.textContent!==prompt)ui.prompt.textContent=prompt;
     const caption=statusMessage&&clock<statusUntil?statusMessage:selected?label:'';
     if(caption!==lastHint){
@@ -191549,6 +191568,7 @@ window.FarmGame=(()=>{
       if(!bowing&&held.has('edge')&&dt>0&&distance<.001)end('edge');
       animate(player,distance);moving=player.walking;
       logWalk(distance);
+      map?.pyongyangStep?.(player,dt,groundClear);
       window.FarmAlongRoad?.step({area,scene,map,player,actors:localActors(),dt,ui,time,clock,groundClear,sitting,bounds});
       updateNear();centerCamera();
       if(area!=='neighbor-jarrod-up')nearJarrod=false;
@@ -192888,6 +192908,8 @@ window.FarmCartography=(()=>{
     ['gb','UK','United Kingdom',-12,60,5,48,'london'],
     ['fr','France','France',-7,52,11,40,'paris'],
     ['in','India','India',63,39,101,5,'hyderabad'],
+    ['kp','조선','North Korea',122,44,133,36,'pyongyang'],
+    ['kr','한국','South Korea',122,40,133,32,'seoul'],
     ['cn','China','China',70,55,139,16,'changchun beijing shanghai fujian yunnan']
   ].map(([id,label,name,...r])=>({id,label,name,ids:r.pop().split(' '),bounds:r}));
   const country=id=>countries.find(c=>c.ids.includes(id));
@@ -192984,7 +193006,7 @@ window.FarmCartography=(()=>{
         return {...pin(t),kind:'city',id:to.id,name:to.name,title:t.label,road:true};
       }
       const airport=t.id==='airport',id=airport?'airport':t.to,place=w.byId.get(id);
-      const name=airport?(city.id==='boone'?'Airport bus':city.code+' Airport'):
+      const name=airport?(city.id==='pyongyang'?'평양국제비행장':city.id==='boone'?'Airport bus':city.code+' Airport'):
         t.id==='duck-pond'?'Duck Pond':t.id==='family-nc'?'Family St':place?.label||t.label;
       return {...pin(t),kind:'gate',id,name,title:place?.title||name};
     });
@@ -193155,7 +193177,7 @@ window.FarmOverworld=(()=>{
   const ribbons=()=>get('mapRibbons',[]);
   const privateMap=()=>!FarmLife.visiting;
   const family=()=>!!FarmLife.household;
-  const fold=s=>String(s).normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\u2018\u2019']/g,'').replace(/[^a-z0-9\u0c00-\u0c7f\u3400-\u9fff]+/g,' ').trim();
+  const fold=s=>String(s).normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\u2018\u2019']/g,'').replace(/[^a-z0-9\u0c00-\u0c7f\u1100-\u11ff\u3400-\u9fff]+/g,' ').trim();
   const cut=s=>[...s].length>12?[...s].slice(0,10).join('')+'…':s;
   // More districts can register before the map is opened. The provider
   // receives {time,game,age}. Return {sheet,label,title,icon,style,places}
@@ -193468,6 +193490,16 @@ window.FarmOverworld=(()=>{
       make('yunnan-stone','Shilin','terrace','Shilin · Stone Forest','石林 rock'),
       make('yunnan-hills','Yuanyang','terrace','Yuanyang · Rice terraces','元阳 梯田 Jing Lin 林静 Hani village')
     ]);
+    const koreaDay=FarmDogs.day(time);
+    area('roads','pyongyang','평양','citygate','조선 · 평양','town',[
+      make('pyongyang-square','김일성광장','citygate','김일성광장','Kim Il Sung Square Ryugyong Hotel pyramid 평양 류경호텔'),
+      make('pyongyang-mansu','만수대','terrace','만수대대기념비','Mansudae Grand Monument bronze statues Kim Il Sung Kim Jong Il'),
+      koreaDay>=19760101&&make('pyongyang-palace','금수산','citygate',koreaDay>=20120216?'금수산태양궁전':'금수산','Kumsusan Palace of the Sun'),
+      make('pyongyang-river','대동강','port','대동강 · 주체사상탑','Taedong River Tower of the Juche Idea'),
+      make('pyongyang-hotel','양각도','flat','양각도국제호텔','Yanggakdo International Hotel'),
+      make('pyongyang-yalu','압록강','boat','압록강 · 장춘 방면','Yalu Amnok River Changchun China'),
+      make('pyongyang-dmz','판문점','citygate','판문점 · 비무장지대','DMZ Panmunjom demilitarized zone')
+    ],'Pyongyang North Korea DPRK FNJ 북한');
     area('roads','seoul','Seoul','dome','Seoul · 서울','town',[
       make('seoul-concert','BTS concert','dome','BTS concert · BTS House','Korea Seoul ICN music Hangul ARMY'),
       make('seoul-river','Han River','port','Han River · Seoul','Korea Hangang bridge')
@@ -193676,8 +193708,8 @@ window.FarmOverworld=(()=>{
       stops.push({id:p.id,name,go:()=>visit(p)});
     }
     if(!district){
-      stops.push({id:'crossroads',name:'Crossroads',go:()=>FarmTowns.walk()},
-        {id:'town-walk',name:town.id==='boone'?'Coach stop':'Airport footpath',go:()=>FarmGame.visitPlace('town-walk')});
+      stops.push({id:'crossroads',name:town.id==='pyongyang'?'평양 거리':'Crossroads',go:()=>FarmTowns.walk()},
+        {id:'town-walk',name:town.id==='pyongyang'?'비행장 가는 길':town.id==='boone'?'Coach stop':'Airport footpath',go:()=>FarmGame.visitPlace('town-walk')});
       if(town.id==='london'){
         for(const n of FarmLondon.nodes)stops.push({id:'ldn-'+n.id,name:n.name,go:()=>FarmLondon.travel(n.id)});
       }
@@ -193686,7 +193718,7 @@ window.FarmOverworld=(()=>{
         scene:'inside',map:door.area,x:door.x,y:door.y,face:'up'})});
     }
     stops.sort((a,b)=>a.name.localeCompare(b.name));
-    if(!district||!stops.length)stops.unshift({id:'airport',name:town.code+(town.id==='boone'?' · Charlotte airport':' · Airport'),go:FarmTowns.airport});
+    if(!district||!stops.length)stops.unshift({id:'airport',name:town.id==='pyongyang'?'평양국제비행장':town.code+(town.id==='boone'?' · Charlotte airport':' · Airport'),go:FarmTowns.airport});
     return {name:district?.label||town.name,stops};
   }
   function enter(p){
@@ -193882,7 +193914,7 @@ window.FarmOverworld=(()=>{
       };
       const results=[],matches=[];
       for(const c of atlas.countries)if(score(c.name,c.label)<3||fold(c.label)===q)matches.push({kind:'country',...c});
-      for(const c of FarmTowns.all)if(score(c.name,c.code)<3||fold(c.code)===q)matches.push({kind:'city',...c});
+      for(const c of FarmTowns.all)if(score(c.name,c.code)<3||fold(c.code)===q||c.id.startsWith(q))matches.push({kind:'city',...c});
       for(const p of w.byId.values()){
         const weight=score(p.title,p.label+' '+(p.terms||'')+' '+p.district.title+' '+p.district.terms);
         if(weight!==9)results.push({p,weight});
@@ -215002,6 +215034,1095 @@ window.FarmSeoul=(()=>{
 })();
 
 ;
+/* farm-pyongyang-landmarks.js */
+/* Pixel architecture, measured from the middle of each front step. */
+'use strict';
+window.FarmPyongyangLandmarks=(()=>{
+  const ink='#382d43',blue='#35516b',stone='#d8cfbd',lit='#fff2cf',shade='#a89896',
+    gold='#ffd16c',red='#ce3542',pine='#26514c',deep='#49283a',rust='#844237',copper='#bf6d43',glint='#ffbc68';
+  function start({d},x,y,w,h){
+    d.save();d.translate(Math.round(x-w/2),Math.round(y-h));
+  }
+  function stairs({r},x,y,w){
+    for(let i=0;i<3;i++){
+      r(x+4-2*i,y+3*i,w-8+4*i,3,shade);
+      r(x+4-2*i,y+3*i,w-8+4*i,1,lit);
+    }
+    r(x,y+9,w,1,ink);
+  }
+  function hotel(a,x,y,day){
+    const {r,f,line,d}=a,glass=day>=20110714;
+    start(a,x,y,142,155);
+    // The two smaller fins interrupt the outline near the base.
+    const edge=t=>Math.ceil(t*.29)+(t>=107?7:0);
+    for(let v=4;v<145;v++){
+      const w=edge(v),band=v%21<2;
+      r(68-w,v,w*2+7,1,ink);
+      r(69-w,v,2*w+4,1,band?blue:glass?'#b3dfe2':stone);
+      if(v<14)continue;
+      const u=w-3;
+      r(71-u,v,u,1,glass?(band?'#4394ae':'#62bbcd'):(v%4?'#766a6c':shade));
+      r(71,v,u,1,glass?(band?'#214465':'#25577e'):(v%4?'#504959':'#827475'));
+      if(glass&&v>30){
+        const streak=Math.round(v*.29);
+        r(71-streak+4,v,3,1,'#dcffff8c');r(72-streak+9,v,1,1,'#dcffff7c');
+        r(72+streak-5,v,2,1,'#4091b1');
+        if(v>118)r(71-streak+9,v,streak*2-18,1,'#1e426550');
+      }
+    }
+    for(const side of [-1,1]){
+      line(71+side*38,114,71+side*38,106,ink,2);
+      line(71+side*38,107,71+side*50,144,stone,2);
+      line(71+side*38,107,71+side*47,143,blue);
+      for(let i=6;i<37;i+=4)r(71+side*i,14+i*3.5,1,130-i*3.5,'#d7f7ff42');
+    }
+    r(68,29,6,112,blue);r(69,30,2,111,lit);r(72,31,1,110,'#baf9ff');
+    for(let i=0;i<7;i++){
+      const u=i+5,v=13+3*i;
+      r(71-u,v,u*2,3,blue);r(71-u,v,u*2,1,lit);r(72,v+1,u-1,1,shade);
+    }
+    r(70,0,2,7,ink);r(68,5,6,2,ink);r(69,5,2,1,lit);r(67,9,8,2,blue);r(69,9,4,1,lit);
+    // Broad, still shuttered approach to the unfinished hotel.
+    f([[4,148],[17,139],[125,139],[138,148],[138,154],[4,154]],ink);
+    r(12,144,118,8,stone);r(12,144,118,2,lit);r(13,147,116,3,blue);
+    for(let u=15;u<130;u+=6)r(u,147,2,4,stone);
+    r(43,138,56,15,ink);r(44,139,54,5,stone);r(44,139,54,2,lit);r(47,145,48,7,blue);
+    for(let u=44;u<=95;u+=17)r(u,144,3,9,lit);
+    r(28,152,86,3,shade);r(28,152,86,1,lit);
+    d.restore();
+  }
+
+  // The portraits and bronze figures are fixed architectural features.
+  function portrait({r,e,f,box},x,second){
+    const hair=second?'#322838':'#666171',skin='#f0a16d',sun='#ffcf92',cheek='#d57451';
+    box(x-21,51,42,48,shade,ink,lit);box(x-19,53,38,44,'#fbebc7','#905944',gold);
+    f([[x-18,96],[x-18,88],[x-7,83],[x+6,83],[x+18,88],[x+18,96]],second?'#4c5436':blue);
+    r(x-6,81,12,9,cheek);
+    if(second){
+      f([[x-8,82],[x,89],[x-3,94],[x-13,86]],'#8d804c');
+      f([[x+8,82],[x,89],[x+4,94],[x+13,86]],'#75673b');
+      r(x,89,1,7,ink);r(x+1,93,1,2,gold);
+    }else{
+      f([[x-8,82],[x,87],[x+7,82],[x+4,96],[x-4,96]],lit);
+      f([[x-3,87],[x+3,87],[x+1,90],[x+3,96],[x-3,96],[x-1,90]],'#973741');
+      f([[x-8,82],[x-4,96],[x-12,90],[x-10,89],[x-14,86]],ink);
+      f([[x+8,82],[x+4,96],[x+12,90],[x+10,89],[x+14,86]],ink);
+    }
+    e(x,70,12,12,hair);e(x,second?64:66,second?12:11,second?8:7,ink);
+    if(!second){r(x-9,60,6,2,'#918681');r(x+7,62,3,4,'#918681');}
+    for(const s of [-1,1])e(x+11*s,74,2,4,cheek);
+    e(x,74,11,12,cheek);e(x-1,73,10,12,skin);e(x-2,68,8,6,sun);
+    if(!second)r(x-11,64,3,6,hair);
+    else{
+      e(x,76,11,10,cheek);e(x-1,76,10,9,skin);
+      e(x,61,10,4,ink);r(x-8,61,4,1,hair);
+      r(x-10,63,3,2,ink);r(x+7,63,3,2,ink);
+    }
+    for(const s of [-1,1]){
+      const u=x+5*s;
+      r(u-3,68,6,1,hair);
+      if(!second)box(u-4,70,9,5,sun,ink);
+      else r(u-2,71,4,1,rust);
+      r(u-1,72,3,1,ink);r(u-3,76,6,2,'#ed855b');
+    }
+    if(!second)r(x-1,71,3,1,ink);
+    r(x-1,76,3,1,cheek);r(x-4,79,9,3,rust);r(x-3,79,7,2,lit);
+    r(x-5,78,1,2,rust);r(x+5,78,1,2,rust);
+  }
+  function square(a,x,y,day){
+    const {r,d,f,line,box}=a;
+    start(a,x,y,210,111);
+    // The curved tile roofs of the Grand People's Study House rise above the tribune.
+    function roof(cx,v,w){
+      const l=cx-w/2,h=cx+w/2;
+      box(l+13,v+10,w-26,22,blue,ink);
+      for(let u=l+14;u<h-14;u+=8){r(u,v+13,3,18,lit);r(u+3,v+13,1,15,shade);}
+      r(l+13,v+23,w-26,2,stone);
+      f([[l,v+5],[l+15,v+7],[l+19,v],[h-19,v],[h-15,v+7],[h,v+5],[h-9,v+15],[l+9,v+15]],ink);
+      f([[l+3,v+7],[l+16,v+8],[l+20,v+2],[h-20,v+2],[h-16,v+8],[h-3,v+7],[h-13,v+12],[l+13,v+12]],pine);
+      for(let u=l+21;u<h-20;u+=3)line(u,v+3,u+Math.sign(u-cx)*3,v+11,'#519590');
+      r(l+20,v+1,w-40,1,gold);r(l+11,v+13,w-22,1,'#b05034');
+    }
+    roof(37,17,74);roof(173,17,74);roof(105,0,124);
+    box(2,34,206,71,stone,ink,lit);
+    r(3,38,204,9,blue);r(3,38,204,3,ink);r(2,48,206,2,shade);
+    for(let u=7;u<208;u+=14)r(u,38,3,10,shade);
+    for(let v=54;v<102;v+=8){
+      r(3,v,204,1,'#ac999335');
+      for(let u=v%16<8?8:19;u<207;u+=22)r(u,v,1,8,'#ac999335');
+    }
+    for(const u of [3,152]){
+      r(u,54,55,5,shade);
+      for(let j=2;j<53;j+=7)r(u+j,55,5,3,blue);
+    }
+    if(day>=20120413){portrait(a,82,false);portrait(a,128,true);}else portrait(a,105,false);
+    for(const s of [-1,1]){
+      for(let i=0;i<4;i++){
+        const u=105+s*(95-i*12),v=69+i*7;
+        box(u-9,v,18,38-i*7,shade,ink,lit);r(u-6,v+1,9,33-i*7,stone);
+        r(u-7,v-6,14,6,pine);r(u-5,v-8,10,5,'#528252');
+      }
+    }
+    stairs(a,44,101,122);d.restore();
+  }
+  function bronze({r,e,f,d,line},u,second){
+    d.save();d.translate(u,102);
+    for(const s of [-1,1]){
+      const j=s>0?2:-12;
+      r(j,-45,11,44,deep);r(j+1,-41,7,40,rust);r(j+2,-39,2,35,copper);
+      r(j+2,-33,1,26,glint);r(j-2,-3,15,4,deep);r(j,-3,9,1,copper);
+    }
+    if(!second){
+      f([[-10,-69],[-20,-73],[-29,-88],[-36,-86],[-28,-67],[-12,-56]],deep);
+      f([[-11,-68],[-21,-72],[-30,-86],[-34,-85],[-24,-68],[-10,-60]],rust);
+      line(-31,-85,-22,-72,glint,2);line(-23,-72,-13,-67,copper,3);
+      f([[-28,-88],[-32,-99],[-34,-98],[-34,-94],[-38,-99],[-40,-97],[-35,-86]],deep);
+      line(-38,-97,-34,-88,copper,2);line(-34,-86,-29,-88,glint);
+    }else{
+      f([[-8,-67],[-17,-62],[-20,-48],[-19,-30],[-12,-31]],deep);
+      r(-18,-54,4,22,copper);r(-18,-50,1,14,glint);r(-18,-36,4,2,rust);
+    }
+    f([[9,-66],[15,-63],[22,-48],[15,-35],[11,-34]],deep);
+    f([[12,-64],[20,-49],[14,-40]],rust);line(14,-46,19,-50,copper,2);
+    f([[-6,-70],[6,-70],[14,-64],[17,-24],[10,-23],[7,-41],[-6,-41],[-12,-21],[-20,-23],[-14,-63]],deep);
+    f([[-5,-69],[5,-69],[12,-64],[14,-30],[7,-46],[-6,-43],[-13,-23],[-18,-24],[-13,-62]],rust);
+    const coat=second?-39:-45;
+    f([[-9,-65],[-1,-69],[5,-66],[6,coat],[-7,coat]],copper);
+    line(-13,-61,-17,-26,copper,3);line(-13,-59,-17,-29,glint);
+    line(8,-65,12,-41,copper,2);line(9,-61,12,-43,glint);
+    line(-9,-65,-2,-58,deep);line(5,-66,-2,-58,deep);line(-2,-58,-2,coat,rust);
+    for(let v=-54;v<coat;v+=5)r(-4,v,1,2,glint);
+    if(!second){r(-3,-68,4,3,deep);r(-2,-65,2,6,deep);}
+    else r(-6,-42,12,2,rust);
+    e(0,-75,7,9,deep);e(-1,-75,6,7,rust);e(-2,-75,4,6,copper);
+    e(0,-81,6,second?4:3,deep);r(-4,-82,6,1,copper);
+    r(-5,-78,7,1,glint);r(-6,-76,5,2,deep);r(0,-76,5,2,deep);
+    r(-3,-76,2,1,glint);r(0,-76,2,1,copper);r(-2,-74,1,2,glint);
+    r(-4,-71,6,1,deep);r(-3,-70,4,1,glint);d.restore();
+  }
+  function mansu(a,x,y,day){
+    const {r,f,line,d,box}=a;
+    start(a,x,y,206,126);
+    box(3,34,200,64,stone,ink,lit);
+    for(const v of [39,49]){
+      r(4,v,198,5,blue);r(4,v,198,2,ink);
+      for(let u=7;u<203;u+=13)r(u,v,3,5,shade);
+      r(2,v-2,202,2,lit);
+    }
+    // Snow-covered Paektu mosaic behind the figures.
+    box(29,56,148,36,'#f9c28e',shade,lit);
+    const peaks=[[30,79],[53,74],[65,67],[76,70],[96,59],[108,61],[120,58],[141,69],[149,67],[163,74],[176,76]];
+    f([...peaks,[176,90],[30,90]],'#80929c');
+    for(let i=1;i<peaks.length-1;i++){
+      const [u,v]=peaks[i],s=u<103?-1:1;
+      f([peaks[i-1],[u,v],[u+s*8,v+11],[u-2,v+4],[u+s*5,v+13],[u-s*5,v+5]],lit);
+      line(u,v+8,u+s*18,v+14,stone,2);
+    }
+    r(4,94,198,6,pine);
+    for(const s of [-1,1]){
+      const u=103+91*s;
+      r(u,36,2,63,ink);r(u-1,35,4,3,gold);
+      f([[u,39],[u-11*s,43],[u-22*s,40],[u-27*s,45],[u-26*s,80],[u-14*s,85],[u,77]],'#8c2638');
+      f([[u,39],[u-11*s,43],[u-21*s,42],[u-16*s,76],[u-5*s,72]],red);
+      line(u-s*4,42,u-s*6,65,'#fc6640',2);
+      for(let i=0;i<7;i++){
+        const b=u-s*i*5,v=81-i%3*4;
+        a.e(b,v,2,3,deep);r(b-2,v+2,6,94-v,deep);r(b-2,v,2,2,glint);r(b-2,v+4,2,7,copper);
+      }
+    }
+    const pair=day>=20120413;
+    bronze(a,pair?78:103,false);
+    if(pair)bronze(a,131,true);
+    box(40,103,126,15,stone,ink,lit);
+    r(44,104,118,2,shade);r(45,106,116,1,lit);
+    stairs(a,3,116,200);
+    for(let i=0;i<32;i++){
+      const u=42+i*4,v=113+(i*5%3);
+      r(u-1,v,5,3,pine);r(u,v-2,3,3,[red,'#e66a78',gold,lit][i%4]);
+    }
+    d.restore();
+  }
+
+  function juche(a,x,y){
+    const {r,f,e,d,line,box}=a;
+    start(a,x,y,118,158);
+    for(let i=0;i<14;i++){
+      const w=11+Math.floor(i*.8),v=25+i*8;
+      r(59-w,v,2*w,8,blue);r(60-w,v,w,7,stone);r(59,v,w-1,7,shade);
+      r(63-w,v,2*w-8,7,'#7e7b87');r(64-w,v,2*w-10,1,shade);
+      r(55+w,v,2,7,blue);
+    }
+    // Gold 주체 characters, drawn on the same pixel grid as the stone.
+    for(const [off,c] of [[1,deep],[0,gold]]){
+      const u=52+off,v=39+off;
+      r(u+1,v,10,2,c);line(u+5,v+1,u+1,v+4,c,2);line(u+6,v+1,u+10,v+4,c,2);
+      r(u,v+7,13,2,c);r(u+5,v+9,2,4,c);
+      r(u+2,v+22,3,1,c);r(u,v+24,7,2,c);
+      line(u+3,v+26,u,v+31,c,2);line(u+3,v+26,u+5,v+30,c,2);
+      r(u+6,v+27,3,2,c);r(u+8,v+22,1,12,c);r(u+11,v+21,2,14,c);
+    }
+    e(59,23,12,4,ink);e(59,24,10,2,gold);
+    f([[50,23],[45,16],[51,7],[51,12],[58,4],[66,0],[63,8],[71,5],[69,12],[73,15],[68,23]],'#a8273e');
+    f([[51,22],[48,16],[56,11],[61,4],[60,13],[68,9],[67,15],[71,16],[65,22]],'#f5492f');
+    f([[55,21],[53,17],[58,12],[57,18],[65,13],[63,18],[66,17],[61,21]],'#ffad3e');
+    box(11,126,96,18,shade,ink,lit);box(5,141,108,8,stone,ink,lit);
+    for(let u=14;u<107;u+=8)r(u,128,3,12,stone);
+    // Worker, intellectual and farmer lift hammer, brush and sickle.
+    for(const s of [-1,1,0]){
+      const u=59+s*15,v=s?109:100;
+      line(u,v+8,59-s*4,90,deep,5);line(u,v+9,59-s*4,90,copper,2);
+      e(u,v,5,6,deep);e(u-1,v,3,4,copper);r(u-4,v-4,8,3,deep);r(u-3,v,5,1,rust);
+      f([[u-7,v+6],[u,v+4],[u+7,v+6],[u+10,140],[u-10,140]],deep);
+      f([[u-5,v+7],[u+4,v+6],[u+8,137],[u+1,128],[u-6,137]],rust);
+      line(u-5,v+8,u-7,135,copper,2);line(u+3,v+8,u+6,134,copper);
+      r(u-5,v+14,10,1,deep);r(u-4,v+7,5,1,glint);
+      if(s)line(u+s*5,v+6,u+s*11,130,deep,4);
+    }
+    r(57,82,4,15,deep);f([[59,74],[63,81],[59,86],[55,81]],copper);
+    line(41,83,70,97,deep,3);line(41,83,70,97,copper);
+    f([[32,84],[45,77],[49,82],[36,89]],deep);line(33,84,44,78,copper,2);
+    line(49,96,77,82,deep,3);line(49,96,77,82,copper);
+    f([[67,77],[77,79],[82,84],[81,90],[76,93],[79,87],[76,83]],rust);
+    stairs(a,0,148,118);d.restore();
+  }
+  return {hotel,mansu,juche,square};
+})();
+
+;
+/* farm-pyongyang-art.js */
+/* Quiet backgrounds are cached with the room. A few moving ripples, jets
+   and train windows keep the rivers distinct when seen at walking scale. */
+'use strict';
+window.FarmPyongyangArt=(()=>{
+  const ink='#25233b',blue='#194b68',teal='#246972',red='#a92239',gold='#f2b751',
+    milk='#fff4cd',stone='#cead8a',slate='#536075',pine='#16454a',noise=(x,y)=>FarmArt.noise(x,y);
+  function letters({d},x,y,s,width,color=milk,size=11){
+    d.save();d.fillStyle=color;d.font='bold '+size+'px "Ancestral Pyongyang","Noto Sans CJK KR",sans-serif';
+    d.textAlign='center';d.textBaseline='middle';d.fillText(s,x,y,width);d.restore();
+  }
+  function sign(a,x,y,s,w,c=blue){
+    const l=x-(w>>1);
+    for(const i of [l+6,l+w-9]){a.r(i,y-3,3,12,ink);a.r(i,y-2,1,10,stone);}
+    a.box(l,y-17,w,19,c,ink,gold);
+    letters(a,x,y-7,s,w-6);
+  }
+  function skyline(a,t,floor=163,rural=false){
+    const {r,w,f,e}=a,night=t.night,snow=t.month<2||t.month===11;
+    a.fade(0,floor,night?['#122042','#293866','#485281','#856386','#b67786']:['#4482b9','#66b6d8','#8bcedf','#addfde','#ffe1a7']);
+    e(w-44,30,13,13,night?milk:'#fff3bc');
+    if(night)e(w-39,25,12,12,'#293866');
+    for(let i=0;i<42;i++){
+      const x=noise(i,9)%w,y=5+noise(i,1)%63;
+      if(night)r(x,y,1,1,milk);
+      else if(i%3===0){
+        e(x,y,19,2,'#fff4ce88');e(x-3,y-2,12,3,'#fff4ce99');r(x-31,y+2,25,1,'#fff4ce');
+      }
+    }
+    for(let k=0;k<3;k++){
+      const pts=[[0,floor]];
+      for(let x=0;x<=w+12;x+=12)pts.push([x,floor-48+14*k+Math.round(10*Math.sin(x*.043+k))-noise(x,k)%11]);
+      pts.push([w,floor]);f(pts,(night?['#575779','#374768','#254556']:['#769eaf','#548998','#326975'])[k]);
+    }
+    if(!rural)for(let x=-3;x<w;){
+      const h=22+noise(x,0)%43,v=13+noise(x,2)%18,y=floor-h;
+      r(x,y,v,h,night?'#424765':['#e1b697','#a0b3af','#dfcdaf','#dfad93'][noise(x,6)%4]);
+      r(x+v-6,y,6,h,night?'#323854':'#707e8a');r(x+1,y-3,v-6,3,slate);
+      if(x%3)r(x+4,y-9,1,8,slate);
+      for(let row=y+4;row<floor-4;row+=6){
+        for(let i=x+2;i<=x+v-5;i+=5)r(i,row,3,3,night&&noise(i,row)%4===0?gold:'#335573');
+        if(x%2)r(x,row+3,v-6,1,'#f9e8c965');
+      }
+      x+=v+2;
+    }
+    for(let x=-1;x<w+9;x+=8){
+      const h=5+noise(x,5)%10;
+      e(x,floor-5,10,h,pine);e(x-1,floor-9,8,h-4,night?teal:snow?'#c6dce1':'#72a575');
+    }
+    r(0,floor-3,w,4,pine);
+  }
+  function plaza(a,y){
+    const {r,w,h}=a;
+    r(0,y,w,h-y,'#967477');
+    for(let j=y;j<h;j+=12)for(let i=j%24<12?-14:0;i<w;i+=29){
+      const n=noise(i,j);
+      r(i,j,28,11,['#d4b6a1','#d8b7a1','#d4b299','#cba997'][n%4]);
+      r(i,j,28,1,'#ffe4be');r(i+1+n%17,j+5,5,1,'#c79e8880');
+    }
+    for(const v of [y,y+5,h-36,h-33])r(0,v,w,2,'#a26058');
+    r(0,h-3,w,3,ink);
+  }
+  function beds(a,x,y,n){
+    a.box(x,y,n,8,'#a85646',ink,stone);
+    for(let i=0;i<n-3;i+=5){
+      a.e(x+3+i,y-2,4,4,pine);a.e(x+3+i,y-4,3,2,'#659469');
+    }
+    for(let i=0;i<n-4;i+=4){
+      const v=noise(x+i,3)%6;
+      a.r(x+i+1,y-7+v,3,3,[milk,'#f64f5b',gold,'#ef7186'][v%4]);
+      a.r(x+i+2,y-7+v,1,1,milk);
+    }
+  }
+  function banner(a,x,y){
+    const {r,box}=a;
+    r(x-2,y-59,4,58,ink);r(x-1,y-59,1,58,stone);box(x-5,y-5,10,6,slate,ink,stone);
+    box(x-7,y-58,14,41,red,ink,gold);r(x-5,y-21,10,1,gold);
+    for(const [i,ch] of ['평','양'].entries())letters(a,x,y-47+i*14,ch,12,milk,11);
+    a.e(x,y-60,2,2,gold);
+  }
+  function palace(a,x,y){
+    const {r,box,f}=a;
+    for(const dir of [-1,1]){
+      const l=x+(dir===1?54:-146);
+      box(l,y-51,92,50,'#d9baa3',slate,milk);
+      for(let i=l+4;i<l+87;i+=10){
+        r(i,y-44,6,35,'#6a5e68');r(i,y-42,5,33,'#476077');
+        for(let j=0;j<4;j++)r(i,y-42+j*9,6,1,stone);
+      }
+      r(l-1,y-54,94,4,'#846565');r(l,y-54,92,2,milk);
+    }
+    box(x-59,y-75,118,74,'#d6b9a0',slate,milk);
+    f([[x-64,y-73],[x-28,y-87],[x+28,y-87],[x+64,y-73]],'#835055');
+    for(let i=-54;i<=47;i+=11){
+      r(x+i,y-53,9,45,blue);r(x+i,y-52,4,43,slate);r(x+i-3,y-54,4,46,milk);
+    }
+    for(let i=0;i<4;i++){
+      r(x-64-i*2,y-10+i*3,128+i*4,3,'#97726b');r(x-64-i*2,y-10+i*3,128+i*4,1,milk);
+      r(x-9-i,y-10+i*3,18+i*2,3,red);
+    }
+    box(x-61,y-74,122,20,'#f2d3b4','#8b6357',milk);
+    letters(a,x,y-64,'금수산태양궁전',106,red,13);
+    r(x,y-109,2,24,slate);r(x+2,y-109,25,15,blue);r(x+2,y-106,25,9,milk);r(x+2,y-105,25,7,red);a.e(x+9,y-102,3,3,milk);a.e(x+9,y-102,1,1,red);
+  }
+  function water(a,y,end,t){
+    a.fade(y,end,t.night?['#284365','#2e5173','#25486c','#183c5a']:['#449cae','#428eaa','#377f9c','#2c6b8a']);
+    for(let i=0;i<a.w*2;i++){
+      const k=noise(i,9);a.r(k%a.w,y+noise(i,3)%(end-y),k%14+2,1,i%3?'#d0f3f030':'#133c5d35');
+    }
+  }
+  function ripples(p,c,w,y,h,gap=0){
+    for(let i=0;i<46;i++){
+      const x=Math.round((noise(i,31)%w+c*(3+i%5))%(w+12))-10;
+      if(!gap||Math.abs(x-w/2)>gap)p.rect(x,y+noise(i,9)%h,5+i%6,1,i%5?'#bde8e6ad':'#fff4bd');
+    }
+  }
+  function river(a,t,day){
+    const {r,w,box}=a;
+    skyline(a,t,108);
+    water(a,108,181,t);plaza(a,181);
+    for(let x=0;x<w;x+=37){r(x,165,4,15,slate);r(x,164,4,2,milk);}
+    r(0,168,w,2,slate);r(0,169,w,1,stone);
+    r(0,175,w,6,slate);r(0,175,w,2,milk);
+    box(229,154,145,28,stone,slate,milk);
+    if(day>=19820415)FarmPyongyangLandmarks.juche(a,300,164,day);
+    sign(a,300,185,day>=19820415?'주체사상탑':'동평양',80);
+    sign(a,106,185,'대동강',60);
+    return (p,c)=>{
+      ripples(p,c,200,110,51);
+      for(const x of [56,154]){
+        const h=Math.round(52+7*Math.sin(c*2+x));
+        for(let j=0;j<h;j++){
+          const b=1+Math.floor(2*Math.abs(j-h/2)/h);
+          p.rect(x-b,136-j,b*2+1,1,j%3?milk:'#e2faff');
+          if(j%4===0)for(const s of [-1,1])p.rect(x+s*(4+(j+Math.floor(17*c))%8),136-j,1,2,'#ddffffcb');
+        }
+        p.ellipse(x,137,19,2,'#e5faff');p.ellipse(x,139,14,1,'#78cde1');
+      }
+    };
+  }
+  function yalu(a,t){
+    const {r,w,box,line}=a,m=w/2;
+    skyline(a,t,74);water(a,74,200,t);
+    plaza(a,200);r(0,57,w,14,'#d7b796');r(0,71,w,4,slate);r(0,74,w,1,ink);
+    for(let x=0;x<w;x+=36){
+      r(x,101,5,18,blue);line(x,101,x+18,87,blue,2);line(x+18,87,x+36,101,blue,2);
+    }
+    r(0,100,w,3,ink);r(0,99,w,1,milk);r(0,87,w,2,blue);
+    box(m-29,62,58,143,'#ad7e60',ink,stone);
+    for(let j=65;j<205;j+=5){
+      r(m-24,j,48,1,'#6e4c4b');r(m-24,j-1,48,1,'#e4b284');
+      r(m-24+noise(j,9)%43,j+1,3,1,'#774c47');
+    }
+    for(const x of [m-29,m+24]){
+      for(let y=73;y<207;y+=16){
+        box(x-1,y-16,7,17,blue,ink,milk);r(x,y-16,5,2,gold);
+      }
+    }
+    sign(a,m,55,'중국 · 장춘',82);
+    sign(a,m,245,'평양',58);
+    sign(a,80,214,'압록강',62,teal);
+    beds(a,4,253,131);beds(a,225,253,131);
+    return (p,c)=>{
+      ripples(p,c,w,107,90,42);
+      const x=Math.round((c*22)%(w+210))-200;
+      for(let j=0;j<4;j++){
+        const u=x+j*45;
+        for(const [lo,hi] of [[0,m-30],[m+30,w]]){
+          const left=Math.max(lo,u),width=Math.min(hi,u+43)-left;
+          if(width<=0)continue;
+          p.rect(left,89,width,10,'#264860');p.rect(left,89,width,3,'#ffe3b4');p.rect(left,97,width,2,'#b74142');
+          for(let i=u+2;i<u+42;i+=5)if(i>=lo&&i+3<=hi)p.rect(i,93,3,3,gold);
+        }
+      }
+    };
+  }
+  function dmz(a,t){
+    const {w,r,box,f,line}=a;
+    skyline(a,t,115,true);plaza(a,138);
+    box(90,51,w-180,54,'#c4b6a5',slate,milk);
+    for(let x=98;x<w-97;x+=10){r(x,56,7,42,slate);r(x,76,7,2,stone);}
+    box(85,46,w-170,7,slate,ink,milk);
+    for(const x of [7,119,231]){
+      box(x,98,98,42,'#548ac0',ink,'#90d9ea');
+      for(let k=x+6;k<x+95;k+=4)r(k,99,1,40,'#3875aa');
+      f([[x-5,99],[x+14,82],[x+84,82],[x+104,99]],'#265e93');
+      r(x-4,97,108,3,ink);r(x-4,96,108,1,'#b5deec');
+      for(const dx of [7,65]){
+        box(x+dx,105,26,15,'#31526a',milk);r(x+dx+2,107,21,4,'#679ab9');r(x+dx+12,105,2,15,milk);
+      }
+      box(x+39,104,20,35,blue,slate,stone);r(x+52,121,3,2,gold);
+    }
+    for(let i=0;i<w;i+=18){
+      line(i,147,i+18,158,ink);line(i,158,i+18,147,ink);
+      if(i%36===0){r(i,141,4,23,ink);r(i+1,141,2,23,slate);}
+    }
+    for(let j=145;j<160;j+=7)r(0,j,w,1,ink);
+    for(let x=-1;x<w;x+=14){r(x,161,14,4,ink);r(x,161,7,4,gold);}
+    sign(a,w/2,164,'군사분계선 · 통행금지',138,red);
+    beds(a,8,239,61);beds(a,w-68,239,61);
+  }
+  return {letters,sign,beds,skyline,plaza,banner,palace,river,yalu,dmz};
+})();
+
+;
+/* farm-pyongyang-people.js */
+/* The guide walks the same trail as the guest and never reserves a tile
+   in the pathfinder. The two historical figures are still illustrations. */
+'use strict';
+window.FarmPyongyangPeople=(()=>{
+  const ink='#211e31',shadow='#17203965',tan='#db9260',skin='#ffce92',
+    red='#be243a',gold='#ffc654',green='#56563a',olive='#898752',dark='#393930';
+  function uniform(p,x,y,face,step,baton=false){
+    const {rect:r,ellipse:e}=p;
+    const side=face==='left'?-1:face==='right'?1:0,back=face==='up';
+    e(x,y,9,2,shadow);
+    for(const i of [-1,1]){
+      const u=x+i*3-2+step*i*Math.abs(side),v=y+(step===i?-1:0);
+      r(u,v-9,5,9,ink);r(u+1,v-9,3,5,green);r(u+1,v-5,1,3,'#795442');
+    }
+    r(x-7,y-18,15,12,ink);r(x-8,y-16,17,8,ink);r(x-6,y-17,13,10,green);
+    r(x-5,y-16,9,7,olive);r(x-6,y-10,13,2,'#492936');
+    r(x-5,y-17,11,2,red);
+    for(const i of [-1,1]){
+      r(x+i*6-1,y-16,3,8,green);r(x+i*6-1,y-17,3,2,gold);
+      r(x+i*6-1,y-9,3,2,tan);
+    }
+    if(!back){
+      for(const j of [-13,-11,-9])r(x+side*4-1,y+j,2,1,gold);
+      r(x+2,y-14,3,2,red);r(x+2,y-14,2,1,gold);
+    }
+    r(x-6,y-26,13,9,ink);r(x-5,y-21,11,5,ink);
+    if(!back){
+      r(x-4+side,y-24,9,7,tan);r(x-4+side,y-23,9,4,skin);
+      for(const i of [-1,1])if(!side||i===side)r(x+3*i+side,y-22,1,2,ink);
+      r(x-1+side*3,y-18,3,1,'#9c503b');
+    }
+    e(x,y-28,9,3,ink);e(x,y-28,8,2,olive);r(x-7,y-27,15,4,ink);
+    r(x-6,y-27,13,2,red);r(x-5+side*3,y-24,11,1,ink);
+    if(!back){e(x+side*4,y-27,2,2,gold);r(x+side*4,y-27,1,1,red);}
+    if(baton){r(x+7,y-16,2,12,ink);r(x+7,y-10,2,3,tan);}
+  }
+  function chair({r,e}){
+    e(150,84,11,6,ink);r(140,84,21,5,ink);r(142,83,16,5,'#373341');
+    r(148,81,5,8,ink);r(150,82,1,1,'#928c89');r(150,86,1,1,'#928c89');
+    r(154,83,3,2,red);r(155,83,1,1,gold);
+    for(const x of [141,155])r(x,87,5,3,skin);
+    e(150,73,8,9,ink);e(150,74,8,7,tan);e(150,73,7,7,skin);
+    r(143,64,15,5,ink);r(145,62,12,4,ink);r(144,63,6,1,'#4c4449');
+    r(142,67,3,6,ink);r(156,67,3,6,ink);r(147,68,7,2,skin);
+    for(const x of [145,152]){
+      r(x,71,4,1,ink);r(x+1,73,2,1,ink);r(x,75,4,1,'#e49961');
+    }
+    r(149,76,2,1,tan);r(148,78,5,1,'#8a453d');
+  }
+  function cell(a,present){
+    const {r,e,box,line}=a;
+    r(0,0,300,220,'#172435');
+    for(let y=6;y<95;y+=11)for(let x=y%2?-4:12;x<295;x+=32)
+      r(x,y,31,10,['#475861','#506168','#495762'][FarmArt.noise(x,y)%3]);
+    for(let y=95;y<214;y+=15)for(let x=6;x<294;x+=24)r(x,y,23,14,'#47515a');
+    for(const x of [0,290])r(x,0,10,220,'#15202c');
+    box(122,14,56,37,'#9bbfc9',ink,'#d2e9d7');
+    a.f([[123,49],[177,49],[250,185],[176,185]],'#ccdfdb2b');
+    for(let x=127;x<178;x+=9){
+      r(x,15,3,35,'#233342');line(x,51,x+59,184,'#23334259',2);
+    }
+    for(const x of [25,208]){
+      box(x,79,67,28,'#795c4b',ink,'#997b5e');box(x-1,77,68,18,'#687d7c',ink,'#8ba098');
+      r(x+6,79,19,9,'#b1bca9');r(x+42,79,22,14,'#455665');
+    }
+    for(let x=20;x<279;x+=15){r(x,194,3,17,ink);r(x,194,1,17,slate);}
+    r(10,192,280,4,ink);r(10,193,280,1,slate);
+    box(122,188,56,25,ink,slate);FarmPyongyangArt.letters(a,150,201,'석방',48);
+    if(present){
+      // A silent fellow detainee, with no invented testimony.
+      e(64,99,11,3,shadow);r(58,81,13,15,ink);r(59,82,11,11,'#566c88');
+      r(61,83,7,9,'#7189a2');r(56,89,4,5,tan);r(69,89,4,5,tan);
+      for(const x of [59,66]){r(x,93,5,10,ink);r(x,93,4,7,'#454958');}
+      e(64,75,7,8,ink);r(58,71,13,10,tan);r(59,72,11,7,skin);
+      for(const x of [58,61,64,68])e(x,69+(x%3),3,3,'#744735');
+      r(60,76,2,1,ink);r(66,76,2,1,ink);r(63,79,3,1,'#975546');
+    }
+  }
+  const slate='#58646c';
+  function attach(id,map){
+    const original=map.paint,cell=id==='pyongyang-cell';
+    const escort={id:'party-guide',kind:'look',pyongyang:true,label:'조선로동당 안내원',verb:'말걸기',...map.spawn};
+    map.targets.push(escort);
+    let last,elapsed=0,distance=0,step=0,face='down',phase=-1;
+    function position(player,clear){
+      const {x,y}=player;
+      const gap=Math.hypot(escort.x-x,escort.y-y);
+      if(!last||gap>35||gap<10){
+        // Pick a clear side, even in a narrow doorway or right on the rail.
+        for(const [u,v] of [[-16,2],[16,2],[0,-16],[0,16],[-11,11],[11,11]]){
+          if(clear(x+u,y+v,4,2)){escort.x=x+u;escort.y=y+v;break;}
+        }
+      }else if(gap>16){
+        // Project along the last short step, sliding around a corner.
+        const dx=(x-escort.x)*(1-16/gap),dy=(y-escort.y)*(1-16/gap);
+        if(clear(escort.x+dx,escort.y+dy,4,2)){escort.x+=dx;escort.y+=dy;}
+        else if(clear(escort.x+dx,escort.y,4,2))escort.x+=dx;
+        else if(clear(escort.x,escort.y+dy,4,2))escort.y+=dy;
+        else if(gap>18){escort.x=last.x;escort.y=last.y;}
+      }
+      const delta=last?Math.hypot(last.x-x,last.y-y):0;
+      if(delta>0){distance+=delta;face=player.face;}
+      else face=Math.abs(x-escort.x)>8?x>escort.x?'right':'left':y>escort.y?'down':'up';
+      step=delta>0?Math.round(Math.sin(distance*.32)):0;
+      last={x,y};
+      escort.hitbox={x:escort.x-8,y:escort.y-31,w:17,h:31};
+    }
+    map.pyongyangStep=(player,dt,clear)=>{
+      position(player,clear);
+      if(!cell)return;
+      elapsed+=dt;
+      // Only active play advances detention. No delayed callback can pull
+      // a traveler back from another date, another profile, or another city.
+      const stage=elapsed<2?0:elapsed<5?1:elapsed<10?2:3;
+      if(phase===stage)return;
+      phase=stage;
+      if(stage===3){
+        FarmGame.visitPlace('pyongyang-hotel');
+        FarmGame.note('석방되였습니다. 선전물은 압수당했습니다.',4);
+      }else FarmGame.note(['문이 잠겼습니다.','경비원이 당신을 때립니다.','문밖에서 열쇠 소리가 납니다.'][stage],2);
+    };
+    map.paint=function(d,p,c,t,sprites,player){
+      original.call(this,d,p,c,t,sprites,player);
+      if(!player||!sprites)return;
+      const x=Math.round(escort.x),y=Math.round(escort.y);
+      sprites.push({y,draw:()=>uniform(p,x,y,face,step,cell)});
+      if(cell&&phase===1){
+        const j=elapsed-2;
+        if(j%1<.36&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+          sprites.push({y:map.h,draw:()=>{
+            const u=Math.round(player.x),v=Math.round(player.y)-14;
+            const side=x<u?-1:1,hit=u+side*7,reach=Math.round(13*(1-(j%1)/.36));
+            const hand=x-side*6;
+            p.poly([[hand,y-12],[hand+side*3,y-9],[hit+side*reach,v-2-reach],[hit+side*reach,v-6-reach]],ink);
+            if(reach<8){
+              const size=10-reach;
+              for(let i=0;i<8;i++){
+                const angle=i*Math.PI/4;
+                p.rect(hit+Math.sin(angle)*size,v-4+Math.cos(angle)*size,2,2,i%2?gold:'#fff0cc');
+              }
+            }
+          }});
+      }
+    };
+  }
+  return {attach,chair,cell,uniform};
+})();
+
+;
+/* farm-pyongyang-rooms.js */
+/* The study and the hotel share a brass threshold. Small lettering is set
+   directly on the tile grid so the baked rooms can load before the fonts. */
+'use strict';
+window.FarmPyongyangRooms=(()=>{
+  const ink='#2d2135',shadow='#28163450',wood='#704039',walnut='#9c523b',ochre='#c07942',
+    gold='#e5ae5c',light='#ffe295',cream='#fff4d2',wine='#7c233b',red='#b53140',
+    coral='#e75845',blue='#305668',jade='#247279',mint='#73b0a1',plum='#4a2b3a';
+  function trim({r,box},study){
+    r(0,0,300,220,ink);
+    const base=study?wood:blue,wall=study?'#8c4938':'#e9b577';
+    r(9,6,282,70,wall);
+    for(let x=10;x<290;x+=14){
+      box(x,10,14,58,wall,study?wood:'#d79864',study?ochre:light);
+      r(x+2,12,1,52,study?'#a45a42':'#f6c988');
+    }
+    for(const x of [2,291])box(x,4,7,212,base,ink,ochre);
+    for(const y of [4,69,210]){
+      box(5,y,290,7,base,ink,gold);
+      r(8,y+4,284,1,study?walnut:jade);
+    }
+    if(study){
+      r(9,76,282,134,'#8a4337');
+      r(9,209,282,1,walnut);
+      for(let y=76;y<209;y+=7)for(let x=9;x<291;x+=24){
+        const v=FarmArt.noise(x,y),w=Math.min(23,291-x);
+        r(x,y,w,6,['#a7583e','#b86140','#b25b43','#bf6c48'][v%4]);
+        r(x,y,w,1,'#d47d4d');r(x+1,y+2+v%3,Math.min(w-1,4+v%8),1,'#ffb66054');
+      }
+    }else{
+      for(let x=9;x<291;x+=16)for(let y=76;y<210;y+=12){
+        const w=Math.min(16,291-x),h=Math.min(12,210-y);
+        const col=['#b5a69c','#ccb79f','#d8bf9f'][FarmArt.noise(x,y)%3];
+        box(x,y,w,h,col,'#ac9487','#eee1bf');
+        r(x+2,y+2,Math.min(6,w-2),1,'#f1e5c46e');
+      }
+    }
+    r(9,76,282,5,shadow);r(9,76,3,134,shadow);r(288,76,3,134,shadow);
+  }
+  function diamond({f},x,y,s,c){f([[x-s,y],[x,y-s],[x+s,y],[x,y+s]],c);}
+  function rosette(a,x,y,s){
+    for(const side of [-1,1])for(const tilt of [-1,1]){
+      diamond(a,x+side*s,y+tilt*s,s,coral);
+      diamond(a,x+side*s,y+tilt*s,s-2,gold);
+    }
+    for(const [size,c] of [[2*s-1,wine],[s+1,light],[s,blue],[s-2,mint]])diamond(a,x,y,size,c);
+  }
+  function rug(a,study){
+    const {box,r}=a,x=study?92:107,y=study?80:76,w=300-2*x,h=study?106:135;
+    for(let i=0;i<w;i+=3)r(x+i,y,1,h+3,gold);
+    box(x,y,w,h,wine,ink,gold);box(x+2,y+2,w-4,h-5,red,gold);
+    box(x+7,y+5,w-14,h-11,wine,ochre);
+    box(x+10,y+8,w-20,h-17,study?red:'#aa2e40',gold);
+    for(let j=y+9;j<y+h-9;j+=8)for(const i of [x+5,295-x])diamond(a,i,j,2,light);
+    for(let j=y+17;j<y+h-12;j+=9)for(let i=x+18;i<282-x;i+=9)diamond(a,i,j,1,'#dc4a46');
+    if(study){
+      for(const i of [113,187])rosette(a,i,166,4);
+      for(const [s,c] of [[31,wine],[29,gold],[27,red],[25,wine],[21,blue],[19,jade]])diamond(a,150,142,s,c);
+      rosette(a,150,142,9);
+    }else{
+      for(const j of [102,143,184]){
+        for(const [s,c] of [[22,wine],[20,gold],[18,red],[15,wine]])diamond(a,150,j,s,c);
+        rosette(a,150,j,6);
+      }
+      for(const j of [122,163])for(const i of [130,170])rosette(a,i,j,4);
+    }
+    box(132,194,36,26,ink,wood,gold);
+    for(let j=210;j<220;j+=4)r(133,j,34,2,ochre);
+    a.f([[145,199],[155,199],[150,204]],light);
+  }
+  function bookcase({r,box},x,tablet){
+    box(x,9,66,70,wood,ink,gold);
+    for(const y of [12,27,42]){
+      r(x+4,y,58,14,ink);r(x+3,y+14,60,1,ochre);
+      for(let i=x+5;i<x+59;){
+        const v=FarmArt.noise(i,y),h=8+v%5,w=2+v%3;
+        const c=[red,ochre,wine,jade,blue,'#a95a40','#d8984a'][v%7];
+        r(i,y+14-h,w,h,c);r(i,y+15-h,w,1,gold);r(i,y+12,w,1,'#eeb86880');
+        r(i,y+14-h,1,h,'#170d2970');i+=w;
+      }
+    }
+    for(const i of [x+4,x+34]){
+      box(i,59,28,17,walnut,plum,ochre);box(i+3,62,22,11,wood,ochre);
+      r(i+12,65,4,2,gold);
+    }
+    for(const i of [x+1,x+62]){
+      r(i,11,2,65,walnut);r(i,12,1,64,ochre);r(i,61,2,2,gold);
+    }
+    if(tablet){
+      // A violet house icon peeks out from behind a stack of hardbacks.
+      box(50,43,16,13,'#7b42b2','#231d39','#ba78f1');
+      for(let i=0;i<4;i++)r(58-i,45+i,2*i+1,1,'#f0d0ff');
+      r(55,49,7,4,'#e4b4ff');r(57,50,3,3,'#8f45cc');
+      for(let j=0;j<3;j++){
+        r(44+j%2,50+j*2,10-j,2,[wood,jade,red][j]);r(46,50+j*2,6-j,1,light);
+      }
+    }
+  }
+  function sconce(a,x){
+    const {r,box,e,f}=a;
+    e(x,33,9,16,'#ffce5e30');e(x,33,7,10,'#ffd04460');
+    box(x-2,28,5,19,ochre,plum,gold);
+    f([[x-3,23],[x+4,23],[x+6,36],[x-5,36]],gold);
+    r(x-3,24,7,10,light);r(x-1,24,3,10,cream);r(x,37,1,8,gold);r(x-1,47,3,3,gold);
+  }
+  function mountains({r,box,f,e,line}){
+    box(109,12,82,43,plum,ink,gold);box(112,15,76,37,'#7fd2cf',gold,light);
+    e(129,26,6,6,cream);
+    for(const x of [116,139,167])r(x,23+x%7,11,1,'#fff5d5aa');
+    f([[113,41],[124,34],[132,37],[153,19],[165,29],[172,25],[187,40],[187,51],[113,51]],blue);
+    f([[129,42],[153,19],[165,29],[172,25],[181,35],[171,31],[167,32],[158,27],[157,31],[150,25],[139,37],[138,34]],cream);
+    f([[113,34],[130,39],[142,36],[154,41],[169,35],[187,33],[187,51],[113,51]],jade);
+    e(150,43,24,3,mint);r(141,43,7,1,cream);
+    for(const x of [116,119,121,181,184])line(x,49,x,40+x%5,blue,2);
+  }
+  function desk({r,box,e}){
+    // Empty leather chair. The visiting scene supplies its occupant.
+    box(138,64,25,31,wine,ink,gold);box(141,67,19,19,red,ochre);
+    for(let i=144;i<159;i+=5)for(let j=70;j<83;j+=5)r(i,j,1,1,gold);
+    for(const i of [136,160])box(i,80,5,13,wood,ink,gold);
+    r(114,108,78,12,shadow);
+    box(114,93,73,23,wood,ink,gold);
+    for(const i of [116,169])for(let j=100;j<115;j+=5){
+      box(i,j,16,5,walnut,plum,ochre);r(i+6,j+2,4,1,gold);
+    }
+    box(133,100,35,14,walnut,ochre);box(135,102,31,10,wood,plum,ochre);
+    box(111,89,79,11,walnut,ink,gold);r(113,97,75,1,ochre);
+    box(134,90,33,7,jade,ink,mint);r(142,91,16,4,cream);r(146,93,7,1,'#a98861');
+    r(158,94,6,1,ink);r(162,94,1,1,gold);
+    box(168,89,11,6,plum,ink);r(168,87,10,2,ink);r(171,91,5,2,gold);
+    e(123,93,5,1,plum);r(122,82,2,11,gold);
+    box(116,79,15,7,jade,ink,mint);r(118,85,11,1,light);
+  }
+  function piano({r,f,box,line,e}){
+    e(240,143,33,9,shadow);
+    for(const i of [213,259]){
+      box(i,129,6,20,plum,ink);r(i+1,146,4,2,gold);r(i+1,134,1,11,'#615173');
+    }
+    f([[210,134],[210,97],[219,89],[233,85],[244,87],[251,96],[251,106],[255,112],[269,119],[269,135]],'#201d32');
+    f([[213,119],[213,99],[221,91],[234,88],[242,90],[247,96],[248,109],[255,116],[262,119]],'#c78043');
+    for(let x=216;x<245;x+=3)line(x,96+Math.abs(234-x)/4,x+1,119,light);
+    f([[209,120],[209,93],[217,83],[230,77],[241,78],[247,83],[246,90],[236,96],[229,110]],ink);
+    f([[211,113],[211,93],[218,85],[230,79],[240,80],[244,84],[244,89],[231,97],[227,107]],'#3e3858');
+    line(212,92,229,80,'#766389');line(213,96,225,88,'#544d70');
+    line(229,109,229,120,light,2);
+    box(212,119,55,6,plum,ink,gold);r(214,125,51,6,cream);
+    for(let i=0;i<25;i++){
+      r(215+i*2,125,1,6,'#c5b4a8');if(![2,6].includes(i%7))r(215+i*2,125,1,4,ink);
+    }
+    box(231,109,18,12,cream,ink);r(240,110,1,10,gold);
+    for(let y=112;y<120;y+=3)for(const x of [233,242])r(x,y,5,1,'#9a7769');
+    for(const i of [228,247])r(i,147,4,9,ink);
+    box(226,140,27,11,wine,ink,coral);r(228,148,23,2,plum);
+    for(let x=230;x<251;x+=4)r(x,144,1,1,ochre);
+  }
+  function home(a,day){
+    trim(a,true);rug(a,true);
+    bookcase(a,23,day>=20130613);bookcase(a,211,false);mountains(a);
+    sconce(a,99);sconce(a,201);desk(a);piano(a);
+    // A low turntable and the row of record sleeves beside it.
+    const {box,e,r,line}=a;
+    box(17,88,30,35,wood,ink,gold);
+    for(let i=19;i<45;i+=3)r(i,103,2,17,[wine,gold,mint,ochre,red][i%5]);
+    box(16,85,32,16,walnut,ink,gold);e(29,93,10,5,ink);
+    e(29,93,7,4,'#48405d');e(29,93,5,3,ink);e(29,93,3,2,red);r(29,93,1,1,cream);
+    line(42,88,38,96,cream);r(41,88,3,2,plum);r(36,95,3,2,gold);
+  }
+  function vista({r,box,f,e},x,pyramid,day){
+    box(x-3,11,95,57,wood,plum,gold);
+    r(x,14,89,50,'#83c9df');r(x,24,89,13,'#a3d9dd');r(x,33,89,7,'#ffda9a');
+    if(pyramid)e(x+24,28,6,6,'#fff7cc');
+    for(const j of [21,28,30])r(x+j*9%72,j,15,1,'#ffefcf');
+    f([[x,39],[x+17,30],[x+32,38],[x+49,31],[x+55,33],[x+71,27],[x+89,33],[x+89,47],[x,47]],'#6a999c');
+    for(let i=x;i<x+85;i+=5){
+      const v=FarmArt.noise(x,i),h=5+v%10;
+      r(i,49-h,6,h,[blue,'#546c89','#64929b'][v%3]);
+      for(let j=51-h;j<48;j+=3)r(i+1,j,3,1,v%2?mint:gold);
+    }
+    const m=x+45;
+    if(pyramid&&day>=19870828){
+      f([[m-12,48],[m-1,23],[m+2,23],[m+12,48]],blue);
+      f([[m-10,48],[m,24],[m+1,48]],'#9ecad6');
+      r(m-1,21,3,4,blue);r(m,19,1,2,ink);
+      for(let i=27;i<48;i+=3)r(m-1,i,4,1,'#6295b3');
+    }else if(!pyramid&&day>=19820415){
+      r(m-3,26,7,23,blue);r(m-2,26,4,23,'#ffe5ad');r(m-5,45,11,4,cream);
+      f([[m-4,25],[m+1,16],[m+1,20],[m+4,18],[m+3,25]],red);
+      r(m-1,22,2,3,coral);
+    }
+    r(x,48,89,16,'#4799ac');r(x,48,89,2,blue);r(x,59,89,5,'#398696');
+    for(let i=0;i<38;i++)r(x+FarmArt.noise(i,x)%81,51+FarmArt.noise(x,i)%12,3+i%5,1,i%4?mint:'#bce0c7');
+    r(x+18,54,11,2,cream);r(x+16,56,16,1,ink);r(x+20,52,3,2,red);
+    for(const i of [x+27,x+60])box(i,13,3,52,ochre,wood);
+    r(x,31,89,2,wood);r(x,31,89,1,gold);
+    for(const i of [x-4,x+83]){
+      r(i,10,10,57,wine);r(i+2,11,3,56,red);r(i+6,11,2,56,coral);
+      r(i,46,10,3,gold);r(i+2,48,2,6,light);
+    }
+    box(x-5,9,99,5,wine,ink,gold);box(x-5,64,99,5,walnut,plum,light);
+  }
+  function poster({box,r,f,e}){
+    // Screen-printed mountain, sunburst, streaming red pennants and 더 높이!
+    r(125,15,55,55,shadow);box(123,12,55,55,cream,wine,gold);
+    r(126,15,49,49,'#da5630');
+    for(const x of [126,137,149,161,173])f([[150,40],[x,15],[Math.min(x+6,175),15]],gold);
+    e(150,36,12,11,light);
+    f([[126,45],[126,36],[134,31],[138,32],[153,21],[163,34],[170,31],[175,36],[175,50],[126,50]],blue);
+    f([[132,40],[153,21],[163,34],[154,29],[154,32],[148,29],[138,39],[139,36]],cream);
+    f([[126,39],[138,34],[149,34],[157,33],[175,23],[175,29],[161,38],[141,42],[126,49]],wine);
+    f([[126,39],[137,34],[149,34],[157,33],[175,23],[164,33],[152,38],[141,38],[126,46]],'#eb2e2a');
+    r(126,47,49,17,'#b62331');r(126,48,49,1,gold);
+    // 더
+    r(131,52,6,1,cream);r(131,52,1,9,cream);r(131,60,6,1,cream);
+    r(139,51,1,11,cream);r(136,55,3,1,cream);
+    // 높
+    r(144,51,1,3,cream);r(144,53,7,1,cream);r(147,54,1,2,cream);r(143,56,9,1,cream);
+    for(const y of [58,61])r(144,y,7,1,cream);
+    for(const x of [145,149])r(x,59,1,2,cream);
+    // 이!
+    for(const y of [52,60])r(156,y,4,1,cream);
+    for(const x of [155,160])r(x,53,1,7,cream);
+    r(163,51,1,11,cream);r(167,51,2,7,light);r(167,60,2,2,light);
+  }
+  function hotel(a,day,taken=false){
+    trim(a,false);rug(a,false);vista(a,20,true,day);vista(a,191,false,day);
+    if(!taken)poster(a);
+    else{
+      a.r(123,12,55,55,'#f6ca8d');
+      for(const x of [124,176])for(const y of [13,65])a.r(x,y,1,1,wood);
+    }
+    // Two brass luggage carts parked flush with the side walls.
+    for(const x of [14,261]){
+      const {r,box,e}=a;
+      e(x+12,144,13,3,shadow);e(x+12,111,11,10,wood);e(x+12,111,10,9,gold);e(x+12,111,8,7,'#ceb79e');
+      for(const i of [x+1,x+21]){
+        r(i,110,3,30,wood);r(i+1,110,1,30,light);e(i+1,143,2,2,ink);
+      }
+      box(x,137,25,5,wine,wood,gold);box(x+3,124,19,13,walnut,plum,ochre);
+      for(const i of [x+6,x+17])r(i,125,2,11,gold);
+      box(x+6,115,14,9,jade,ink,mint);r(x+10,113,6,2,blue);
+    }
+  }
+  return {home,hotel};
+})();
+
+;
+/* farm-pyongyang.js */
+/* 평양. All portals use the normal walking engine, including the bridge.
+   The private study and the player's detention are fictional scenes. */
+'use strict';
+window.FarmPyongyang=(()=>{
+  const A=FarmPyongyangArt,L=FarmPyongyangLandmarks,R=FarmPyongyangRooms,P=FarmPyongyangPeople;
+  const places={
+    'pyongyang-square':'평양 · 김일성광장','pyongyang-mansu':'만수대대기념비',
+    'pyongyang-palace':'금수산태양궁전','pyongyang-river':'대동강',
+    'pyongyang-yalu':'신의주 · 압록강','pyongyang-dmz':'판문점 · 비무장지대',
+    'pyongyang-home':'관저 · 서재','pyongyang-hotel':'양각도국제호텔','pyongyang-cell':'구류장'
+  };
+  const has=id=>Object.hasOwn(places,id);
+  const present=day=>day>=20160102&&day<20170613;
+  const paper=day=>'yanggakdo-'+day;
+  const pair=day=>day>=20120413;
+  const font=document.fonts?.load('11px "Ancestral Pyongyang"','평양').catch(()=>{});
+  const blue='#16496a',red='#a9263b',green='#215a4b',gold='#efc480';
+  function make(id,t){
+    const room=id.slice(10),day=FarmDogs.day(t),since=day>=20111230;
+    const [w,h,top,base]=({
+      square:[400,278,174,265],mansu:[360,255,150,243],river:[380,275,183,264],
+      palace:[360,246,141,235],dmz:[336,256,169,246],yalu:[360,268,46,254],
+      home:[300,220,83,205],hotel:[300,220,83,205],cell:[300,220,93,202]
+    })[room];
+    const a=FarmPlacesArt.kit(Object.assign(document.createElement('canvas'),{width:w,height:h}));
+    const targets=[],blocks=[],mid=w/2;
+    let spawn={x:mid,y:Math.round((base+top)/2)},motion;
+    const block=(key,x,y,w,h)=>blocks.push({key,x,y,w,h});
+    function look(id,label,x,y,hit,verb=label){
+      const [l,u,w,h]=hit;
+      targets.push({id,label,verb,x,y,kind:'look',pyongyang:true,hitbox:{x:l,y:u,w,h}});
+    }
+    function portal(key,label,to,x,y,dir='down',wide=64,arrival,hit){
+      const [l,u,w,h]=hit||[x-wide/2,y-24,wide,32];
+      targets.push({id:key,kind:'portal',label,verb:'이동',to,x,y,dir,hitbox:{x:l,y:u,w,h},
+        arrival:arrival||{x,y:y+(dir==='up'?24:-26),face:dir==='up'?'down':'up'}});
+    }
+    function road(key,label,to,x,width,c=blue){
+      A.sign(a,x,base-4,label,width,c);
+      portal(key,label,to,x,base-4,'down',width);
+    }
+    const square=()=>road('exit','김일성광장','pyongyang-square',mid,82);
+    if(room==='square'){
+      A.skyline(a,t,162);A.plaza(a,161);
+      if(day>=19870828){
+        L.hotel(a,81,161,day);A.sign(a,81,177,'류경호텔',67);
+        look('ryugyong','류경호텔',81,183,[9,6,142,178]);
+      }else A.beds(a,16,159,112);
+      L.square(a,261,161,day);A.sign(a,261,177,'김일성광장',80,red);
+      look('portraits',pair(day)?'김일성 · 김정일':'김일성',261,183,[153,44,216,140]);
+      for(const x of [151,374])A.banner(a,x,165);
+      for(const x of [13,116,166,311])A.beds(a,x,166,x===311?53:31);
+      road('yalu','압록강','pyongyang-yalu',37,60,green);
+      road('mansu','만수대','pyongyang-mansu',105,61,red);
+      road('exit','평양 거리','crossroads',177,70);
+      road('hotel','양각도호텔','pyongyang-hotel',257,76);
+      road('dmz','판문점','pyongyang-dmz',333,61,green);
+      A.sign(a,364,209,'대동강',66);
+      portal('river','대동강','pyongyang-river',374,213,'right',60,{x:334,y:211},[329,188,70,34]);
+      spawn={x:196,y:212,face:'up'};
+    }else if(room==='mansu'){
+      A.skyline(a,t,133);A.plaza(a,132);
+      if(day>=19720415){
+        L.mansu(a,mid,139,day);
+        look('bronze','만수대대기념비',mid,157,[76,10,208,148]);
+        A.sign(a,mid,153,'만수대대기념비',96,red);
+      }
+      for(const x of [31,65,295,329])A.banner(a,x,143);
+      for(const x of [12,260])A.beds(a,x,145,87);
+      const flowers=FarmLife.get('mansuFlowers')===day;
+      if(flowers)for(let i=0;i<5;i++)a.flowers(123+i*23,161,5);
+      square();
+      if(day>=19760000)road('palace',day>=20120216?'금수산태양궁전':'금수산','pyongyang-palace',296,112,red);
+      road('street','평양 거리','crossroads',63,82);
+    }else if(room==='palace'){
+      A.skyline(a,t,123);A.plaza(a,124);A.palace(a,mid,129,day);
+      look('palace','금수산',mid,148,[30,14,300,126]);
+      for(const x of [21,339])A.banner(a,x,132);
+      for(const x of [15,233])A.beds(a,x,136,111);
+      road('exit','만수대','pyongyang-mansu',mid,68);
+      if(since){
+        a.box(273,197,77,35,'#803e40','#332a3b',gold);
+        for(let i=278;i<349;i+=7)a.r(i,199,2,31,'#442639');
+        a.f([[265,199],[281,190],[340,190],[356,199]],'#24494f');
+        A.sign(a,312,223,'관저',48,green);
+        portal('study','관저','pyongyang-home',311,227,'down',86,{x:288,y:180},[264,187,91,47]);
+      }
+    }else if(room==='river'){
+      motion=A.river(a,t,day);
+      if(day>=19820415)look('juche','주체사상탑',300,196,[235,5,138,184]);
+      look('jets','대동강 분수',106,196,[0,47,218,142]);
+      square();
+    }else if(room==='dmz'){
+      A.dmz(a,t);
+      look('line','군사분계선',mid,176,[0,38,w,132]);
+      for(const x of [40,w-40])P.uniform(FarmArt.brush(a.d),x,169,'down',0);
+      square();
+    }else if(room==='yalu'){
+      motion=A.yalu(a,t);
+      // Banks open onto a single unobstructed deck. The far end is the
+      // only northbound door, so a tap walks the full length of the bridge.
+      block('water-west',0,73,mid-23,127);block('water-east',mid+23,73,mid-23,127);
+      portal('north','중국 · 장춘','changchun-city',mid,51,'up',92,{x:mid,y:77,face:'down'},[mid-50,12,100,52]);
+      look('north-bank','압록강 철교',mid,78,[mid-24,74,48,22]);
+      look('amnok','압록강',80,221,[42,191,78,31]);
+      portal('exit','평양','pyongyang-square',mid,245,'down',78,{x:mid,y:213,face:'up'});
+      spawn={x:mid,y:213,face:'up'};
+    }else if(room==='home'){
+      R.home(a,day);
+      if(since){
+        P.chair(a);
+        look('desk','김정은',150,123,[109,55,82,67],'말걸기');
+      }
+      block('desk',112,83,77,34);block('piano',210,100,61,56);block('vinyl',16,87,32,36);
+      look('books','책장',58,88,[22,10,68,69]);
+      look('piano','피아노',240,161,[208,94,65,65]);
+      look('record','축음기',32,129,[14,73,36,52]);
+      portal('exit','금수산','pyongyang-palace',150,201);
+    }else if(room==='hotel'){
+      const taken=FarmLife.get('pyongyangPoster')===paper(day);
+      R.hotel(a,day,taken);
+      block('left-cart',14,111,25,33);block('right-cart',261,111,25,33);
+      look(taken?'wall':'poster',taken?'빈 벽':'선전물',150,87,[119,8,62,67]);
+      look('view','창밖 풍경',69,87,[15,10,96,64]);
+      look('island','양각도',230,87,[189,10,96,64]);
+      portal('exit','김일성광장','pyongyang-square',150,201);
+    }else if(room==='cell'){
+      P.cell(a,present(day));
+      for(const x of [25,208])block('bed'+x,x,94,67,13);
+      if(present(day))look('otto','오토 웜비어',64,114,[23,58,73,55]);
+      portal('exit','석방','pyongyang-hotel',150,194);
+      spawn={x:150,y:141};
+    }
+    const outdoors=!['home','hotel','cell'].includes(room);
+    if(t.night&&outdoors)a.r(0,0,w,h,'#19274433');
+    // On a cold offline first visit, replace any platform fallback glyphs
+    // as soon as the bundled face is ready.
+    let backdrop=a.d.canvas;
+    if(font&&!document.fonts.check('11px "Ancestral Pyongyang"','평양'))
+      font.then(()=>{if(document.fonts.check('11px "Ancestral Pyongyang"','평양'))backdrop=make(id,t).background;});
+    return {name:places[id],w,h,spawn,blocks,targets,spots:{},seats:[],
+      bounds:{x:12,y:top,w:w-24,h:base-top},background:a.d.canvas,
+      paint(d,p,clock){d.drawImage(backdrop,0,0);motion?.(p,clock);}};
+  }
+  function page(title,words,actions=[],art){
+    const {show,canvas,text}=FarmPage;
+    const root=show(title,(art?canvas(218,164,title):'')+text(words),[...actions,['돌아가기',closeModal,'leave']],'pyongyang');
+    if(art){
+      const a=FarmPlacesArt.kit(root.querySelector('canvas'));
+      a.horizon(150,false);A.plaza(a,150);art(a);
+    }
+    return root;
+  }
+  // Match real sign syllables, with an example in sight and no timer.
+  function read(word){
+    const syllables=[...word];
+    let at=0;
+    const root=page('글자 맞추기',word,[],null);
+    const prompt=root.querySelector('p');
+    prompt.className='pyongyang-reading';
+    const keys=document.createElement('div');
+    keys.className='pyongyang-letters';
+    root.querySelector('.life-actions').before(keys);
+    const result=document.createElement('p');
+    result.setAttribute('aria-live','polite');keys.after(result);
+    const refresh=()=>{
+      prompt.textContent=syllables.map((c,i)=>i===at?'〔'+c+'〕':c).join(' ');
+      result.textContent=at===syllables.length?'잘했습니다!  '+word:'같은 글자를 누르세요.';
+      keys.replaceChildren();
+      if(at===syllables.length)return;
+      const choices=[...new Set([syllables[at],...syllables,'강','평','양'])].slice(0,3);
+      const cut=(at+word.length+1)%choices.length;
+      for(const ch of [...choices.slice(cut),...choices.slice(0,cut)]){
+        const b=document.createElement('button');
+        b.type='button';b.className='life-option';b.textContent=ch;
+        b.onclick=()=>{
+          if(ch===syllables[at]){at++;refresh();}
+          else result.textContent='다시 보세요.  〔'+syllables[at]+'〕';
+        };
+        keys.append(b);
+      }
+    };
+    refresh();
+  }
+  const learn=word=>['글자 맞추기 · '+word,()=>read(word),'read'];
+  function use(o,t){
+    const day=FarmDogs.day(t);
+    switch(o.id){
+      case 'party-guide':{
+        const words={
+          'pyongyang-cell':'조금만 기다리십시오. 곧 문이 열립니다.',
+          'pyongyang-hotel':'복도에 걸린 선전물에는 손대지 마십시오.',
+          'pyongyang-dmz':'여기까지만 가실 수 있습니다.',
+          'pyongyang-yalu':'다리를 건너시면 중국입니다. 저는 여기까지 동행합니다.',
+          'pyongyang-mansu':'꽃다발은 동상 앞에 놓으십시오.',
+          'pyongyang-home':'서재에서는 목소리를 낮춰 주십시오.',
+          'pyongyang-square':'동쪽으로 가면 대동강이 보입니다. 만수대에 가시려면 붉은 표지판을 따라가십시오.'
+        };
+        return page('조선로동당 안내원',words[FarmGame.inspect().area]||'평양에 오신 것을 환영합니다. 저와 함께 가시지요.',[learn('평양')]);
+      }
+      case 'ryugyong':return page('류경호텔','층수는 105층. 입구에 다가가 보니 문은 잠겨 있다. 오늘 묵을 곳은 양각도국제호텔이다.',[learn('류경호텔')],a=>L.hotel(a,109,159,day));
+      case 'portraits':return page('김일성광장',pair(day)?'광장 위로 김일성과 김정일의 초상화가 나란히 걸려 있다. 강 건너편에 주체사상탑이 보인다.':'광장 위에 김일성의 초상화가 걸려 있다.',[learn('김일성광장')],a=>L.square(a,109,150,day));
+      case 'bronze':return page('만수대대기념비',(pair(day)?'김일성과 김정일의 동상 뒤로':'김일성의 동상 뒤로')+' 백두산의 설경이 펼쳐진다.',[
+        FarmLife.get('mansuFlowers')!==day&&['꽃다발 놓기',()=>{
+          FarmLife.set('mansuFlowers',day);FarmGame.visitPlace('pyongyang-mansu','bronze');
+        },'flowers'],learn('만수대')],a=>L.mansu(a,109,151,day));
+      case 'palace':return page(day>=20120216?'금수산태양궁전':'금수산',day>=20120216?'김일성과 김정일의 시신이 안치된 곳이다. 오른쪽 담장 너머로 작은 대문이 보인다.':'뜰을 따라 돌계단이 길게 이어져 있다.',[learn('금수산')]);
+      case 'juche':return page('주체사상탑','로동자는 마치, 농민은 낫, 지식인은 붓을 들어 올렸다. 탑 꼭대기의 붉은 불길이 강물에 비친다.',[learn('주체사상탑')],a=>L.juche(a,109,162,day));
+      case 'jets':return page('대동강','분수가 솟구칠 때마다 물안개 사이로 건너편 광장이 사라졌다가 다시 나타난다.',[learn('대동강')]);
+      case 'line':return page('판문점 · 비무장지대','여기가 군사분계선입니다. 남쪽으로는 갈 수 없습니다.',[learn('판문점')]);
+      case 'north-bank':case 'amnok':return page('압록강','다리 북쪽은 중국이다. 장춘으로 가려면 다리 끝의 표지판을 누르자.',[learn('압록강')]);
+      case 'desk':return page('김정은','“여기서는 조용히 합시다. 그리고 저기 왼쪽 책꽂이는 그냥 두시오.”');
+      case 'books':return day<20130613?page('책장','두꺼운 악보들이 빽빽이 꽂혀 있다.'):
+        page('보라색 손콤퓨터','악보 두 권 사이에 숨겨져 있다. 화면에 보라색 집이 뜬다.\n“김정은 님, 오늘도 방탄소년단과 함께!”',[
+          ['방탄소년단의 집 열기',()=>{closeModal();ABCHouse.open('btsHouse');},'secret-house']]);
+      case 'piano':return page('피아노','악보 한 권이 빠져 있다. 표지와 같은 색의 쪽지가 건반 틈에 끼여 있다. “왼쪽 두번째 칸.”');
+      case 'record':return page('축음기','관현악이라고 쓴 봉투 안에 작은 보라색 봉투가 하나 더 들어 있다.');
+      case 'view':return page('양각도국제호텔','강물이 섬의 양쪽으로 갈라진다. 멀리 보이는 세모난 건물이 류경호텔이다.',[learn('양각도')]);
+      case 'island':return page('양각도','창문을 조금 열어 보니 강바람에 복도의 선전물이 살짝 들린다.');
+      case 'poster':return page('더 높이!','선전물 한쪽 귀퉁이가 벽에서 떨어져 있다. 안내원이 이쪽을 보고 있다.',[
+        ['선전물 훔치기',()=>{
+          if(FarmGame.inspect().area!=='pyongyang-hotel'||FarmDogs.day()!==day)return closeModal();
+          FarmLife.set('pyongyangPoster',paper(day));FarmGame.visitPlace('pyongyang-cell');
+        },'take-poster']]);
+      case 'wall':return page('빈 벽','선전물이 있던 자리만 네모나게 색이 밝다.');
+      case 'otto':if(present(day))return page('오토 웜비어','미국에서 온 대학생 오토 웜비어. 2016년 1월 2일에 억류되여 2017년 6월 13일에 석방되였다.');
+    }
+  }
+  return {has,make,use,locals:()=>[]};
+})();
+
+;
 /* farm-san-diego-animals.js */
 /* Zoo portraits and map sprites share the same little integer-grid drawings.
    The feet stay on the path through every pose, including the bunny's jump. */
@@ -218374,7 +219495,9 @@ window.FarmChinaSouth=(()=>{
       case 'changchun-city':
         look('tram','Tram 54',80,149,83);look('film','Changchun Film Studio Museum',237,124,118);
         door('park','Jingyuetan','changchun-park',347,152,'right');
-        seat(127,169);seat(287,173);seat(249,206,96);break;
+        door('yalu','鸭绿江 · 압록강','pyongyang-yalu',284,229,'down');
+        a.box(250,212,68,19,dark,ink,gold);han(a,284,221,'鸭绿江',12);
+        seat(127,169);seat(287,173);seat(249,206,96);seat(220,168);break;
       case 'changchun-park':
         look('lake','Jingyue Lake · 净月潭',133,124,53);look('tower','Taiping Tower',258,85,126);
         door('city','Hongqi Street','changchun-city',35,152,'left');
@@ -218451,13 +219574,22 @@ window.FarmChinaSouth=(()=>{
         ['Xiao He','Try a little whistle. You’ll hear someone very much like you.','echo']
       ]
     };
-    return lines[id].map(([name,words,activity],i)=>{
+    const visitors=lines[id].map(([name,words,activity],i)=>{
       const sex=i===0?(id==='yunnan-city'?'Female':'Male'):i===1?'Female':'Male';
       const age=name.startsWith('Auntie')?56:name.startsWith('Grandpa')?73:[31,43,20][i];
       const look={skin:['#e2aa7e','#edb886','#df9a70'][i],hairColor:age>65?'#97888a':'#292235',hair:sex==='Female'?9:3,hat:0,
         facial:0,glasses:0,shirtColor:['#337c80','#c74938','#504b90'][i]};
       return {...local(id+i,name,age,sex,4+i,look),chinaSouth:id,words,activity};
     });
+    if(id==='changchun-city'){
+      const p=FarmPeople.profile('kite'),age=FarmPeople.age('kite',t);
+      if(age!==null&&age>=5)visitors.push({
+        ...local('kite',p.first,age,'Female','kite',FarmPeople.appearance('kite',t)),
+        cardKey:'kite',historyId:'kite',chinaSouth:id,activity:'tram',
+        words:'我是'+p.native+'。欢迎来长春！ I live here. If we hurry, we can catch the 54.'
+      });
+    }
+    return visitors;
   }
   const leave=['Step away',()=>closeModal(),'leave'];
   const visit=id=>{closeModal();FarmGame.visitPlace(id);};
@@ -221885,8 +223017,88 @@ window.FarmWalksFar=(()=>{
         }
       }};
   }
+  // The airport road runs past Moran Hill. The monument was unveiled
+  // on 14 April 1982, with the two dates carved above its reliefs.
+  function pyongyang(a,t){
+    const {r,e,f,line,box,text}=a,winter=t.month<2||t.month===11;
+    const arch=FarmDogs.day(t)>=19820414;
+    const leaves=winter?snow:t.month>=9?amber:green;
+    sky(a,t,51,['#608fc5','#8fc7d7','#bfe4de','#ffe7bd']);
+    for(let x=0;x<=300;x+=17)e(x,72,28,21+seed(x,3)%17,'#538490');
+    for(let x=0;x<280;x+=17){
+      const y=60-seed(x,5)%21;
+      r(x,y,16,88-y,'#e6c8ae');r(x+11,y,5,88-y,'#957f8b');r(x,y,16,2,paper);
+      for(let k=0;k<3;k++)for(let j=y+4;j<82;j+=5)
+        r(x+2+3*k,j,2,3,t.night&&seed(j,k)%3?lit:slate);
+    }
+    for(let x=0;x<296;x+=13)bush(a,x,84,12+seed(x,7)%7,leaves);
+    r(0,83,280,42,slate);
+    for(const x of [70,99,181,210])line(140+(x-140)/8,83,x,122,paper);
+    r(0,95,280,1,ink);r(0,113,280,2,paper);
+    for(let x=2;x<280;x+=23)r(x,104,13,1,lit);
+    if(arch){
+      const stone='#e8cbb5',rose='#bf9387',shade='#82606a';
+      // Each row follows the curve of the open vault so the avenue
+      // and its vanishing point remain visible through the arch.
+      for(let j=0;j<54;j++){
+        const y=42+j,gap=j<12?0:j<29?Math.round(Math.sqrt(289-(j-29)**2)):17;
+        for(const s of [-1,1]){
+          const x=s<0?99:140+gap,w=41-gap;
+          r(x,y,w,1,ink);r(x+1,y,w-2,1,j%5?stone:rose);
+          r(x+w-6,y,5,1,j%5?rose:shade);r(x+2,y,1,1,paper);
+        }
+      }
+      for(const [i,y] of [13,22,32,42].entries()){
+        const w=21+8*i;
+        box(140-w,y,2*w+1,10,stone,ink,paper);
+        for(let x=145-w;x<139+w;x+=4)r(x,y+3,2,4,shade);
+        r(138+w,y+1,2,8,rose);
+        f([[136-w,y-2],[140-w,y],[140+w,y],[144+w,y-2],[140+w,y+3],[140-w,y+3]],ink);
+        r(140-w,y-1,2*w+1,2,paper);r(142-w,y+1,2*w-3,1,rose);
+      }
+      box(114,35,53,7,stone,rose,paper);
+      for(let x=120;x<160;x+=4)r(x,37,2,3,brick);
+      for(const x of [110,169]){
+        text(x,55,x<140?'1925':'1945',wine);
+        box(x-10,64,21,21,rose,shade,stone);
+        for(let i=0;i<5;i++){
+          const u=x-7+i*3,y=72+seed(i,x)%6;
+          e(u,y-2,2,2,wine);r(u-1,y,3,83-y,oak);r(u-1,y,1,3,gold);
+          line(u,y,u+3,y-5,wine);
+        }
+        box(x-13,87,27,6,stone,shade,paper);box(x-15,92,31,5,rose,ink,paper);
+      }
+    }
+    for(const x of [3,30,58,78,202,222,250,277]){
+      tree(a,x,102,13+Math.round(Math.abs(x-140)/12),leaves);
+      r(x-1,105,3,10,ink);box(x-7,102,15,6,rose,ink,gold);
+    }
+    stones(a,116,203,['#bd9e90','#e6c7a7','#d9b894','#f4dbba'],18,8);
+    for(const x of [61,219]){
+      r(x-1,66,3,52,ink);box(x-3,112,7,8,navy,ink,lit);
+      box(x-5,58,11,12,lit,ink,paper);r(x-7,57,15,3,navy);r(x,52,1,7,ink);
+      box(x+3,70,12,29,red,wine,gold);e(x+9,79,3,3,lit);r(x+8,77,2,4,red);
+    }
+    r(0,185,280,62,winter?'#b4ccdb':pine);
+    for(let x=0;x<300;x+=17)bush(a,x,201,12+seed(x,17)%6,leaves);
+    if(!winter)beds(a,0,188,94,[paper,rose,gold]);
+    shade(a,t,68);
+    if(t.night)for(const x of [61,219])glow(a,x,64,14);
+    return {name:'모란봉 거리',look:{x:140,y:128,label:arch?'개선문':'모란봉',
+      line:arch?'개선문 두 기둥에 1925와 1945라는 수자가 새겨져 있습니다. 그 사이로 무궤도전차가 지나갑니다.':'모란봉 기슭에 가로수가 줄지어 서 있습니다.',
+      night:arch?'개선문 아치 너머로 전차의 마지막 불빛이 사라집니다.':'모란봉 아래에 가로등이 하나둘 켜집니다.'},
+      animate(p,c){
+        if(t.year<1962)return;
+        const x=285-Math.round((c*21+57)%358),b=p.rect;
+        b(x,98,47,13,ink);b(x+1,99,45,11,paper);b(x+1,106,45,4,red);
+        for(let j=0;j<7;j++)b(x+2+j*6,100,5,5,t.night?lit:slate);
+        b(x+1,107,3,2,lit);b(x+41,108,5,1,lit);
+        for(const j of [6,35])b(x+j,109,5,4,ink);
+        for(let i=0;i<11;i++)b(x+25+i,98-i,2,1,ink);
+      }};
+  }
   const vistas=Object.fromEntries(['fujian','shanghai','changchun','yunnan'].map(id=>[id,(a,t)=>promenade(a,t,id)]));
-  return {beijing,hyderabad,paris,london,waterloo,...vistas};
+  return {beijing,hyderabad,paris,london,waterloo,pyongyang,...vistas};
 })();
 
 ;
@@ -221958,12 +223170,14 @@ window.FarmWalks=(()=>{
   function pause(t){
     const c=FarmTowns.here(),view=scene(c,t),{look}=view;
     const row=(name,go,id)=>[name,()=>{closeModal();FarmGame.walkTo({kind:'portal',id:go});},id];
-    const activity=stop(c,t),video=window.FarmVideos?.offer(c),stay=['Stay here',closeModal,'linger'];
+    const korea=c.id==='pyongyang';
+    const activity=stop(c,t),video=window.FarmVideos?.offer(c),stay=[korea?'더 둘러보기':'Stay here',closeModal,'linger'];
+    if(korea&&video){video[0]='동영상 보관하고 보기';video[3]='같은 자리에서 찍은 낮과 밤의 풍경입니다.';}
     const nearby=activity&&video?[FarmPage.group('Stay a while',[activity,stay],activity[0])]:[activity,stay];
     const page=FarmPage.show(view.name,FarmPage.canvas(210,92,look.label)+
       FarmPage.text(t.night&&look.night||look.line),[
-        video,...nearby,row('Walk into '+c.name,'town','walk-town'),
-        row(c.id==='boone'?'Bus to Charlotte airport':'Walk to the airport','exit','walk-out')]);
+        video,...nearby,row(korea?'평양 시내로':'Walk into '+c.name,'town','walk-town'),
+        row(korea?'비행장으로':c.id==='boone'?'Bus to Charlotte airport':'Walk to the airport','exit','walk-out')]);
     const d=page.querySelector('canvas').getContext('2d');
     d.imageSmoothingEnabled=false;
     view.animate?.(FarmArt.brush(view.a.d),1);
@@ -221972,16 +223186,16 @@ window.FarmWalks=(()=>{
   function make(c,t){
     const {canvas,a,look,name,animate,blocks=[],bounds={x:8,y:122,w:264,h:63}}=scene(c,t);
     const {r,e,text,box}=a,ink='#3d2634',cream='#fff4c3',gold='#ffcb65';
-    const spawn={x:57,y:151},targets=[];
+    const spawn={x:57,y:151},targets=[],korea=c.id==='pyongyang';
     for(const [x,dx,id,to,title,label] of [
-      [25,-1,'exit','airport',c.id==='boone'?'BUS':'AIRPORT',c.id==='boone'?'Bus to Charlotte airport':c.code+' airport'],
-      [255,1,'town','crossroads','TOWN',c.name+' · walk into town']]){
+      [25,-1,'exit','airport',korea?'비행장':c.id==='boone'?'BUS':'AIRPORT',korea?'평양국제비행장':c.id==='boone'?'Bus to Charlotte airport':c.code+' airport'],
+      [255,1,'town','crossroads',korea?'시내':'TOWN',korea?'평양 시내로':c.name+' · walk into town']]){
       const col=dx<0?'#285472':'#275c52';
       e(x,151,9,2,'#3b273752');r(x-2,133,5,18,ink);r(x-1,136,2,14,'#ca874d');
       box(x-21,126,43,15,col,ink,gold);text(x-dx*4,131,title,cream);
       for(let j=0;j<5;j++)r(x+dx*(18-j),133-j,1,1+2*j,gold);
       targets.push({kind:'portal',townLink:true,id,to,label,x,y:151,dir:dx<0?'left':'right',
-        verb:dx>0?'Walk into town':c.id==='boone'?'Take the bus':'Go to airport',
+        verb:korea?label:dx>0?'Walk into town':c.id==='boone'?'Take the bus':'Go to airport',
         arrival:dx<0?spawn:{x:223,y:151},hitbox:{x:x-23,y:119,w:46,h:46}});
     }
     targets.push({kind:'look',townRoads:true,id:'view',x:look.x,y:look.y,label:look.label,
@@ -222042,6 +223256,7 @@ window.FarmJunction=(()=>{
     fujian:['market','court','#ab5436','palm','pool'],
     yunnan:['court','gate','#397956','willow','field'],
     beijing:['gate','court','#b43129','willow','stone'],
+    pyongyang:['deco','college','#bd343b','willow','stone'],
     seoul:['market','deco','#984bb4','willow','pool'],
     hyderabad:['minaret','market','#257770','palm','dust']
   };
@@ -222050,7 +223265,7 @@ window.FarmJunction=(()=>{
   function square(a,c,t,layout){
     const {d,r,e,f,box,line,text,flowers,stamp,w,h}=a;
     const [left,right,trim,garden,street]=streets[c.id],{night,month}=t;
-    const ice=['waterloo','edmonton','boone','changchun','rockyriver','saltlake'].includes(c.id)&&(month>=10||month<3);
+    const ice=['waterloo','edmonton','boone','changchun','pyongyang','rockyriver','saltlake'].includes(c.id)&&(month>=10||month<3);
     const stone=street==='stone',pool=street==='pool';
     // Only the skyline is copied from the airport path. Keep that path's
     // props out of this square's tool targets, even when coordinates overlap.
@@ -222190,7 +223405,7 @@ window.FarmJunction=(()=>{
       }else{
         stamp(kind,x,y,x%3);
         if(ice)for(let i=0;i<4;i++)e(x-1,y-39+i*8,3+2*i,2,'#ecfaff');
-        if(garden==='willow')for(let j=-16;j<19;j+=3){
+        if(garden==='willow'&&!(ice&&c.id==='pyongyang'))for(let j=-16;j<19;j+=3){
           const n=noise(j,x)%12;
           r(x+j,y-26,1,n+9,'#285c4b');r(x+j+1,y-28,1,n+9,'#9bc73f');
         }
@@ -222222,7 +223437,7 @@ window.FarmJunction=(()=>{
       const v=y-51;
       box(x-26,v,53,14,navy,ink,sun);
       if(c.id==='boone')return text(x,v+5,'AIRPORT BUS',milk);
-      text(x+7,v+5,'AIRPORT',milk);
+      text(x+7,v+5,c.id==='pyongyang'?'비행장':'AIRPORT',milk);
       r(x-22,v+6,11,2,milk);r(x-11,v+7,1,1,milk);
       r(x-22,v+4,2,3,sun);r(x-22,v+8,2,2,sun);
       for(let i=0;i<4;i++)r(x-18+i,v+3+i,2,8-2*i,milk);
@@ -222304,7 +223519,7 @@ window.FarmJunction=(()=>{
       }
       for(const dx of [-19,19])lamps.push([x+dx,83+shift]);
       box(x-12,101,25,5,oak,ink,milk);
-      const n=Math.max(22,3+Math.ceil(name.length*2+(name.match(/[MNW]/g)||[]).length));
+      const n=Math.max(22,3+Math.ceil(name.length*(c.id==='pyongyang'?5:2)+(name.match(/[MNW]/g)||[]).length));
       box(x-n,56,n*2+1,13,variant?trim:'#873930',ink,sun);
       if(variant)r(x-n+1,58,n*2-1,10,'#27152145');
       signs.push({x,y:60+shift,name});
@@ -222346,7 +223561,7 @@ window.FarmJunction=(()=>{
       pools.push([x,y]);
     }
     function plaque(x,y,name,color){
-      const half=Math.max(20,4+Math.ceil(name.length*2+(name.match(/[MNW]/g)||[]).length));
+      const half=Math.max(20,4+Math.ceil(name.length*(/[가-힣]/.test(name)?5:2)+(name.match(/[MNW]/g)||[]).length));
       box(x-half,y,2*half+1,13,color,ink,sun);
       signs.push({x,y:y+4,name});
     }
@@ -222770,12 +223985,23 @@ window.FarmJunction=(()=>{
       for(const [x,y] of lamps){e(x,y,13,12,'#ffc45031');e(x,y,7,7,'#ffd77045');r(x-1,y-2,3,5,milk);}
     }
     airportSign(airport);
+    if(c.id==='pyongyang'){
+      // The arrival fork is just out of sight of both doorways on a phone.
+      const x=cx+50,y=cy+16;
+      e(x,y+35,9,2,'#30293a66');box(x-2,y,5,35,oak,ink,sun);
+      box(x-33,y,67,15,navy,ink,sun);text(x-6,y+5,'만수대',milk);
+      box(x-33,y+14,67,15,trim,ink,sun);text(x-6,y+19,'김일성광장',milk);
+      for(let j=0;j<5;j++){
+        r(x+28-j,y+7-j,1,1+2*j,sun);
+        r(x+24-j,y+24-j,1+2*j,1,sun);
+      }
+    }
     // Only the end of each intercity road bears a name. The small cardinal
     // tab is part of the edge marker, far away from the airport entrance.
     for(const {x,y,dx,dy,abbr,to} of exits){
       const u=dy?x:dx<0?39:w-39,v=y-29;
-      plaque(u,v,to.name.toUpperCase(),'#76402b');
-      box(u-9,v-10,19,11,navy,ink,sun);text(u,v-7,abbr,milk);
+      plaque(u,v,c.id==='pyongyang'?'압록강':to.name.toUpperCase(),'#76402b');
+      box(u-9,v-10,19,11,navy,ink,sun);text(u,v-7,c.id==='pyongyang'?'북':abbr,milk);
       for(let k=0;k<5;k++)for(const s of [-1,1]){
         const ux=dx||0,uy=dy||0;
         r(x+ux*(5-k)-s*k*uy,y+uy*(5-k)+s*k*ux,2,2,navy);
@@ -222827,6 +224053,7 @@ window.FarmTownCoordinates={
   newyork:{airport:[40.641,-73.778],'newyork-street':[40.754,-73.985],trading:[40.707,-74.011],'exchange-street':[40.707,-74.011]},
   london:{airport:[51.478,-0.461],'london-street':[51.500,-0.126],'london-river':[51.503,-0.119],'london-city':[51.514,-0.090]},
   paris:{airport:[49.010,2.548],'paris-street':[48.868,2.304],'paris-river':[48.857,2.342]},
+  pyongyang:{airport:[39.224,125.670],'pyongyang-square':[39.020,125.753],'pyongyang-mansu':[39.032,125.754]},
   seoul:{airport:[37.460,126.441],'seoul-river':[37.529,126.934],'seoul-concert':[37.515,127.073]},
   hyderabad:{airport:[17.230,78.432],'hyderabad-street':[17.361,78.475],'hyderabad-fish':[17.342,78.421]},
   changchun:{airport:[43.996,125.685],'changchun-city':[43.871,125.290],'changchun-park':[43.783,125.458]},
@@ -222944,7 +224171,7 @@ window.FarmTownStreets=(()=>{
   function plan(c,legs){
     const coords=FarmTownCoordinates[c.id],coach=c.id==='boone';
     const entries=[
-      ['airport',coach?'AIRPORT BUS':'AIRPORT','airport','town-walk'],
+      ['airport',c.id==='pyongyang'?'비행장':coach?'AIRPORT BUS':'AIRPORT','airport','town-walk'],
       [c.left,c.l,'left',c.left==='family-nc'?'neighbor-street':c.left],
       coach?['duck-pond','DUCK POND','water','boone']:[c.right,c.r,'right'],
       ...(extra[c.id]||[])
@@ -223005,19 +224232,20 @@ window.FarmTownStreets=(()=>{
     }
     const {canvas,move}=scene,blocks=scene.blocks.slice();
     const traffic=c.id==='wilmington'&&FarmWilmingtonCars.street(t,w,spawn.y);
+    const korea=c.id==='pyongyang';
     const targets=sites.map(({x,y,id,name,kind,to})=>{
       const airport=id==='airport',walk=['walk','water','park'].includes(kind),wide=kind==='teeter'?56:kind==='jarrod'||kind==='parents'?60:airport?33:47;
-      const label=airport?(c.id==='boone'?'Charlotte airport bus':'Airport · '+c.code):name;
+      const label=airport?(korea?'평양국제비행장':c.id==='boone'?'Charlotte airport bus':'Airport · '+c.code):name;
       if(!walk)blocks.push({key:id,x:x-wide,y:y-(airport?44:68),w:wide*2,h:airport?37:61});
       const doorX=kind==='jarrod'?x-21:x;
       return {kind:'portal',townLink:true,street:true,id,to,x:doorX,y,label,dir:'up',arrival:{x:doorX,y:y+26},
         arriveAt:id==='duck-pond'?'pond':undefined,
-        verb:airport?(c.id==='boone'?'Walk to bus':'Walk to airport'):walk?'Walk on':'Enter',
+        verb:korea?(airport?'비행장으로':'들어가기'):airport?(c.id==='boone'?'Walk to bus':'Walk to airport'):walk?'Walk on':'Enter',
         hitbox:{x:x-wide,y:y-(walk?48:85),w:wide*2,h:walk?53:90}};
     });
     for(const {id,dx,dy,x,y,to,abbr} of exits){
-      const name='Walk to '+to.name;
-      targets.push({kind:'portal',townLink:true,next:to.id,id,label:abbr+' · '+name,verb:name,x,y,
+      const name=korea?'압록강 · 장춘 방면':to.id==='pyongyang'?'Yalu River · 평양':'Walk to '+to.name;
+      targets.push({kind:'portal',townLink:true,next:to.id,id,label:korea?name:abbr+' · '+name,verb:name,x,y,
         dir:dy?(dy<0?'up':'down'):dx<0?'left':'right',arrival:{x:x-dx*21,y:y-dy*20},
         // Include the full name board above a southern arrow while
         // leaving the lower edge clear for the landscape Select/Start pair.
@@ -223064,7 +224292,8 @@ window.FarmTowns=(()=>{
     ['woodstock','Woodstock','IAD',38.882,-78.505,'Woodstock, VA','woodstock-street','MAIN STREET','woodstock-home',"SAMIA'S"],
     ['rockyriver','Rocky River','CLE',41.476,-81.839,'Rocky River, OH','rockyriver-street','RIVERSIDE','rockyriver-home','YOGA STUDIO'],
     ['chapel','Chapel Hill','RDU',35.913,-79.056,'Chapel Hill, NC','chapel-street','FRANKLIN ST','chapel-campus','UNC'],
-    ['greenville','Greenville','PGV',35.613,-77.367,'Greenville, NC','greenville-street','UPTOWN','greenville-campus','ECU']
+    ['greenville','Greenville','PGV',35.613,-77.367,'Greenville, NC','greenville-street','UPTOWN','greenville-campus','ECU'],
+    ['pyongyang','평양','FNJ',39.019,125.751,'조선 · 평양','pyongyang-square','김일성광장','pyongyang-mansu','만수대대기념비']
   ].map(([id,name,code,lat,lon,place,left,l,right,r])=>({id,name,code,lat,lon,place,left,l,right,r}));
   const city=k=>all.find(c=>c.id===k);
   const here=()=>city(FarmLife.get('townId'))||city('austin');
@@ -223084,7 +224313,7 @@ window.FarmTowns=(()=>{
     ['woodstock','chapel'],['charlotte','chapel'],['chapel','greenville'],['greenville','wilmington'],
     ['edmonton','seattle'],['wilmington','newyork'],['newyork','waterloo'],
     ['newyork','london'],['london','paris'],['paris','hyderabad'],['hyderabad','beijing'],
-    ['hyderabad','yunnan'],['yunnan','fujian'],['fujian','shanghai'],['shanghai','beijing'],['beijing','changchun'],['changchun','seoul'],['seoul','shanghai']
+    ['hyderabad','yunnan'],['yunnan','fujian'],['fujian','shanghai'],['shanghai','beijing'],['beijing','changchun'],['changchun','pyongyang'],['seoul','shanghai']
   ];
   const compassPoints=[
     ['north','N',0,-1],['northeast','NE',1,-1],['east','E',1,0],['southeast','SE',1,1],
@@ -223125,7 +224354,7 @@ window.FarmTowns=(()=>{
     santabarbara:/^(iv-.*|cep-.*|santabarbara|isla-vista|garden|campus-(courtyard|office|class|meeting|dig|tide))$/,
     edmonton:/^(ualberta.*|edmonton|campus-(snow|rink|shelves|glass|window))$/,
     losangeles:/^losangeles-/,seattle:/^seattle-/,waterloo:/^waterloo-/,newyork:/^(newyork-|trading$|exchange-(street|floor|balcony|darkroom|ferry)$)/,
-    seoul:/^seoul-/,fujian:/^fujian-/,shanghai:/^shanghai-/,changchun:/^changchun-/,yunnan:/^yunnan-/,
+    pyongyang:/^pyongyang-/,seoul:/^seoul-/,fujian:/^fujian-/,shanghai:/^shanghai-/,changchun:/^changchun-/,yunnan:/^yunnan-/,
     london:/^london-/,paris:/^paris-/,hyderabad:/^hyderabad-/,beijing:/^beijing-/,
     boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*|safari-park)$/,sandiego:/^(san-diego-|exchange-office$)/,
     carlsbad:/^carlsbad-/,lajolla:/^la-jolla-/,
@@ -223187,6 +224416,8 @@ window.FarmTowns=(()=>{
   paths('yunnan-city','yunnan-stone');
   paths('beijing-square','beijing-park beijing-palace');
   paths('beijing-lobby','beijing-home');
+  paths('pyongyang-square','pyongyang-river pyongyang-hotel pyongyang-yalu pyongyang-dmz');
+  paths('pyongyang-mansu','pyongyang-palace');
   paths('hyderabad-street','hyderabad-fish');
   paths('briarwood','briar-fields:field-map');
   paths('briar-fields','briar-barn briar-wire briar-signals briar-garden briar-woods briar-yard briar-kitchen');
@@ -223222,7 +224453,9 @@ window.FarmTowns=(()=>{
     steps=[];
     for(let k=stop;k;k=parent.get(k))steps.unshift(k);
     const first=route(here().id,guiding)[0];
-    const message=first?'Walk '+first.abbr+' to '+first.to.name:'On foot to '+(stop&&title||c?.name);
+    const destination=stop&&title||c?.name;
+    const message=here().id==='pyongyang'?(first?'압록강을 건너 장춘으로':destination+' 방면'):
+      first?'Walk '+first.abbr+' to '+first.to.name:'On foot to '+destination;
     FarmGame.note(c?message:'Map folded.',3);
   }
   function waypoint(targets,k){
@@ -223234,6 +224467,12 @@ window.FarmTowns=(()=>{
     }
     const byId=id=>targets.find(t=>t.id===id);
     const toward=to=>to&&targets.find(t=>t.to===to);
+    // The northern road goes through a playable river crossing. The only
+    // road to Seoul from this side is the long way round via China.
+    if(!local){
+      if(k==='pyongyang-yalu')return toward('changchun-city');
+      if((k==='changchun-city'&&guiding==='pyongyang')||k==='pyongyang-square')return toward('pyongyang-yalu');
+    }
     if(!local&&!has(stop)){
       const direct=toward(stop);
       if(direct)return direct;
@@ -223274,7 +224513,7 @@ window.FarmTowns=(()=>{
     if(entrance&&map&&!has(k)&&!main.has(k)&&!map.targets.some(q=>q.to==='crossroads')){
       const exit=map.targets.find(q=>q.kind==='portal'&&q.id==='exit');
       if(exit){
-        Object.assign(exit,{townLink:true,backToStreet:true,label:here().name+' streets'});
+        Object.assign(exit,{townLink:true,backToStreet:true,label:here().id==='pyongyang'?'평양 거리':here().name+' streets'});
         return;
       }
     }
@@ -223330,7 +224569,9 @@ window.FarmTowns=(()=>{
     if(t.townRoads&&t.id==='view')return FarmWalks.pause(time);
     if(t.backToStreet)return walk();
     if(t.street)entrance=t.to;
-    if(t.next)walk(t.next);
+    if(t.next==='pyongyang')FarmGame.visitPlace('pyongyang-yalu','north-bank');
+    else if(t.next==='changchun'&&here().id==='pyongyang')FarmGame.visitPlace('pyongyang-yalu');
+    else if(t.next)walk(t.next);
     else if(t.to==='parents')FarmGame.visitParents();
     else if(t.to==='family-nc')FarmGame.inspect().area==='crossroads'?FarmGame.visitPlace('neighbor-street'):FarmGame.visitParents(t.id);
     else if(t.to==='airport')airport();
@@ -223840,7 +225081,7 @@ window.FarmFlightTimes=(()=>{
     wilmington:'ILM',charlotte:'CLT',boone:'CLT',austin:'AUS',edmonton:'YEG',waterloo:'YKF',
     santabarbara:'SBA',losangeles:'LAX',escondido:'SAN',sandiego:'SAN',carlsbad:'SAN',lajolla:'SAN',seattle:'SEA',newyork:'JFK',
     saltlake:'SLC',pasadena:'BUR',woodstock:'IAD',rockyriver:'CLE',chapel:'RDU',greenville:'PGV',
-    seoul:'ICN',london:'LHR',paris:'CDG',hyderabad:'HYD',beijing:'PEK',changchun:'CGQ',
+    pyongyang:'FNJ',seoul:'ICN',london:'LHR',paris:'CDG',hyderabad:'HYD',beijing:'PEK',changchun:'CGQ',
     shanghai:'PVG',fujian:'XMN',yunnan:'KMG'
   };
   // Airport or metro, approximate position and country. New York includes
@@ -223855,6 +225096,7 @@ window.FarmFlightTimes=(()=>{
     SAN:['San Diego',32.7,-117.2,'US'],SEA:['Seattle',47.4,-122.3,'US'],
     YEG:['Edmonton',53.3,-113.6,'CA'],YKF:['Waterloo',43.5,-80.4,'CA'],
     LHR:['London',51.5,-.45,'GB'],CDG:['Paris',49,2.55,'FR'],HYD:['Hyderabad',17.2,78.4,'IN'],
+    FNJ:['평양',39.22,125.67,'KP'],
     ICN:['Seoul',37.46,126.44,'KR'],PEK:['Beijing',40.1,116.6,'CN'],CGQ:['Changchun',44,125.7,'CN'],
     PVG:['Shanghai',31.1,121.8,'CN'],XMN:['Xiamen',24.5,118.1,'CN'],KMG:['Kunming',25,102.9,'CN'],
     // Additional hubs are only for calculating connections, never destinations.
@@ -223889,6 +225131,7 @@ window.FarmFlightTimes=(()=>{
     ['JFK','PVG',895,883],['YVR','PEK',760,668],['YVR','PVG',769,640],
     ['LHR','PEK',600,669],['LHR','PVG',684,785],['CDG','PEK',638,691],
     ['CDG','PVG',716,787],['HKG','HYD',358,316],['HKG','SEA',690,850],
+    ['PEK','FNJ',115,115],
     ['PEK','CGQ',110,124],['PEK','KMG',226,213],['PEK','XMN',181,183],
     ['PEK','PVG',140,148],['PVG','CGQ',165,175],['PVG','XMN',121,114],
     ['PVG','KMG',217,190],['XMN','KMG',194,170],['XMN','CGQ',227,235],
@@ -224140,6 +225383,7 @@ window.FarmFlights=(()=>{
     austin:'Pflugerville · Yayayay House',wilmington:'Wilmington, NC',charlotte:'A short walk to Waxhaw & Briarwood',
     boone:'Charlotte, then a coach up to App State',edmonton:'The University of Alberta',
     losangeles:'Griffith · Monterey Park · ELAC',seattle:'Pike Place · Puget Sound',waterloo:'University of Waterloo',newyork:'Manhattan',
+    pyongyang:'조선 · 김일성광장과 만수대',
     seoul:'South Korea · BTS concert shuttle at arrivals',
     london:'Thames · Westminster',paris:'Seine · the Louvre',hyderabad:'Charminar · the Fish Building',
     changchun:'Jilin · Tram 54 & Jingyuetan',shanghai:'The Bund & Yu Garden',
@@ -224214,7 +225458,7 @@ window.FarmFlights=(()=>{
         FarmPage.group('Pacific',[region('Southern California',['santabarbara','losangeles','escondido','carlsbad','lajolla','sandiego','pasadena']),region('Northwest',['seattle'])].filter(Boolean)),
         FarmPage.group('Central & Northeast',[region('Inland',['austin','edmonton','saltlake']),region('Great Lakes & Atlantic',['waterloo','newyork','rockyriver','woodstock'])])
       ],'US & Canada'),
-      region('Europe',['london','paris']),FarmPage.group('Asia',[region('South Korea',['seoul']),region('India',['hyderabad']),region('Northern China',['beijing','changchun']),region('East China',['shanghai','fujian']),region('Southwest China',['yunnan'])].filter(Boolean))
+      region('Europe',['london','paris']),FarmPage.group('Asia',[region('South Korea',['seoul']),region('North Korea',['pyongyang']),region('India',['hyderabad']),region('Northern China',['beijing','changchun']),region('East China',['shanghai','fujian']),region('Southwest China',['yunnan'])].filter(Boolean))
     ];
     FarmPage.show('Where to?',FarmPage.fine('From '+city(from).name+' · '+day()),choices,'flights');
   }
@@ -224459,12 +225703,12 @@ window.FarmFlights=(()=>{
     const at=FarmTowns.here(),w=240,h=212,canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
     const a=FarmPlacesArt.kit(canvas),{box,r,e,f,line,text}=a,night=t.minutes<360||t.minutes>=1170;
     const blocks=[],block=(key,x,y,w,h)=>blocks.push({key,x,y,w,h});
-    const spawn={x:120,y:163};
+    const spawn={x:120,y:163},korea=at.id==='pyongyang';
     const targets=[
-      {kind:'portal',id:'exit',verb:'Walk into town',label:at.name+' · walk into town',dir:'down',to:'town-walk',
+      {kind:'portal',id:'exit',verb:korea?'시내로':'Walk into town',label:korea?'평양 시내로':at.name+' · walk into town',dir:'down',to:'town-walk',
         x:120,y:200,arrival:spawn,hitbox:{x:92,y:181,w:56,h:30}},
-      {kind:'look',flights:true,id:'tickets',verb:'Tickets',label:'Tickets',x:51,y:113,hitbox:{x:13,y:49,w:79,h:60}},
-      {kind:'look',flights:true,id:'board',verb:'Gate 1',label:'Gate 1 · board here',x:185,y:113,hitbox:{x:152,y:47,w:67,h:62}}
+      {kind:'look',flights:true,id:'tickets',verb:korea?'표 사기':'Tickets',label:korea?'매표소':'Tickets',x:51,y:113,hitbox:{x:13,y:49,w:79,h:60}},
+      {kind:'look',flights:true,id:'board',verb:korea?'탑승하기':'Gate 1',label:korea?'제1탑승구':'Gate 1 · board here',x:185,y:113,hitbox:{x:152,y:47,w:67,h:62}}
     ];
     a.horizon(61,night);
     const snow=at.id==='edmonton'&&(t.month>=10||t.month<4);
@@ -224486,7 +225730,7 @@ window.FarmFlights=(()=>{
     r(0,14,w,3,slate);r(0,14,w,1,sky);
     for(const y of [0,73])box(0,y,w,8,slate,ink,sky);
     for(const x of [19,212]){line(x,1,x,18,ink);box(x-9,16,20,6,orange,ink,cream);r(x-6,21,14,2,sun);}
-    box(94,0,52,23,teal,ink,sky);text(120,7,at.code,cream,2);
+    box(94,0,52,23,teal,ink,sky);text(120,7,korea?'평양':at.code,cream,2);
     // Honey-colored tile with a terrazzo border and a clear central aisle.
     r(0,81,w,h-81,'#b88a75');
     for(let y=81;y<h;y+=13)for(let x=0;x<w;x+=16){
@@ -224504,24 +225748,24 @@ window.FarmFlights=(()=>{
     e(120,122,2,2,red);
     // Ticket counter under the split-flap board.
     block('tickets',14,83,78,23);
-    box(22,47,68,35,ink,slate,sky);text(56,52,'TICKETS',sun,2);
+    box(22,47,68,35,ink,slate,sky);text(56,52,korea?'매표소':'TICKETS',sun,2);
     for(const [i,col] of [teal,jade,sky].entries()){
       r(24,67+i*4,18+i%2*7,2,col);r(54,67+i*4,9+i,2,cream);r(72,67+i*4,6,2,sun);
     }
     box(14,86,77,21,oak,ink,cream);box(12,82,81,9,tan,ink,cream);
     for(let x=18;x<89;x+=4)r(x,91,2,13,tan);
-    box(31,92,43,11,red,oak,sun);text(52,95,'CHECK IN',ivory);
+    box(31,92,43,11,red,oak,sun);text(52,95,korea?'수속':'CHECK IN',ivory);
     for(const x of [25,66]){
       box(x,74,14,10,slate,ink,sky);r(x+2,77,9,3,sky);r(x+5,84,4,2,ink);
     }
     r(48,84,12,4,cream);r(49,85,5,1,red);
     // Gate scanner and glass ramp.
     block('board',160,83,52,23);
-    box(162,47,49,54,teal,ink,sky);box(158,45,57,17,ink,slate,sun);text(186,49,'GATE 1',ivory,2);
+    box(162,47,49,54,teal,ink,sky);box(158,45,57,17,ink,slate,sun);text(186,49,korea?'탑승구':'GATE 1',ivory,2);
     for(const x of [165,187]){
       box(x,62,21,38,'#63aab5',ink,sky);r(x+3,64,3,28,'#b4e6de');r(x,85,20,3,slate);
     }
-    box(157,96,59,8,teal,ink,jade);text(186,97,'BOARD HERE',cream);
+    box(157,korea?94:96,59,korea?12:8,teal,ink,jade);text(186,97,korea?'제1탑승구':'BOARD HERE',cream);
     box(153,79,13,27,slate,ink,sky);box(150,78,18,12,ink,slate,sky);r(154,81,10,4,pea);
     for(const x of [22,167]){
       const y=160;
@@ -224542,15 +225786,21 @@ window.FarmFlights=(()=>{
         line(u,184,u+dx,v,teal,2);e(u+dx,v,4,6,teal);e(u+dx-1,v-1,3,5,dx%2?pea:jade);
       }
     }
-    box(91,182,59,29,teal,ink,jade);text(120,187,'EXIT',cream,2);
+    box(91,182,59,29,teal,ink,jade);text(120,187,korea?'출구':'EXIT',cream,2);
     for(let i=0;i<5;i++)r(115+i,200+i,11-2*i,1,sun);
+    if(korea){
+      box(136,120,87,19,'#9d292d',ink,sun);
+      text(179,125,'김일성광장',ivory,2);
+      targets.push({kind:'portal',id:'square-bus',verb:'뻐스 타기',label:'김일성광장행 뻐스',
+        to:'pyongyang-square',dir:'up',x:147,y:140,arrival:{x:147,y:149},hitbox:{x:136,y:120,w:87,h:19}});
+    }
     if(at.id==='seoul'){
       box(134,119,80,19,'#723e99',ink,'#efbdf6');
       text(174,123,'BTS CONCERT',ivory);text(174,130,'FREE SHUTTLE',sun);
       targets.push({kind:'portal',id:'concert-bus',verb:'To the concert',label:'BTS concert · free shuttle',
         to:'seoul-concert',dir:'up',x:147,y:140,arrival:{x:147,y:149},hitbox:{x:134,y:115,w:80,h:24}});
     }
-    return {name:at.code+' · '+at.name+' airport',w,h,blocks,targets,spawn,spots:{},seats:[],
+    return {name:korea?'평양국제비행장':at.code+' · '+at.name+' airport',w,h,blocks,targets,spawn,spots:{},seats:[],
       bounds:{x:9,y:84,w:w-18,h:h-91},paint(d,p,clock){
         d.drawImage(canvas,0,0);
         if(clock%2<1){p.rect(70,19,3,2,sun);p.rect(155,82,8,2,cream);}
@@ -235772,7 +237022,7 @@ window.FarmCityIcons=(()=>{
     edmonton:'ca',waterloo:'ca',austin:'tx',boone:'nc',charlotte:'nc',wilmington:'nc',
     santabarbara:'cal',escondido:'cal',sandiego:'cal',lajolla:'cal',carlsbad:'cal',losangeles:'cal',newyork:'us',seattle:'us',
     saltlake:'us',pasadena:'cal',woodstock:'us',rockyriver:'us',chapel:'nc',greenville:'nc',
-    seoul:'kr',london:'uk',paris:'fr',hyderabad:'in',beijing:'cn',yunnan:'cn',shanghai:'cn',fujian:'cn',changchun:'cn'
+    pyongyang:'kp',seoul:'kr',london:'uk',paris:'fr',hyderabad:'in',beijing:'cn',yunnan:'cn',shanghai:'cn',fujian:'cn',changchun:'cn'
   };
   function draw(canvas,id){
     canvas.width=80;canvas.height=48;
@@ -235866,6 +237116,9 @@ window.FarmCityIcons=(()=>{
           b(7,0,4,11,snow);b(0,3,18,5,snow);
           b(8,0,2,11,scarlet);b(0,4,18,3,scarlet);break;
         case 'fr':b(0,0,6,11,blue);b(12,0,6,11,scarlet);break;
+        case 'kp':
+          b(0,0,18,2,blue);b(0,9,18,2,blue);b(0,3,18,5,scarlet);
+          e(x+6,y+6,3,3,snow);star(3,3,scarlet);break;
         case 'kr':
           e(x+10,y+6,4,4,blue);b(6,2,7,3,scarlet);b(7,1,5,1,scarlet);
           b(6,5,4,2,scarlet);b(10,4,3,2,blue);
@@ -236018,6 +237271,25 @@ window.FarmCityIcons=(()=>{
         }
         for(let x=24;x<=42;x++)dot(x,32+Math.round((x-33)**2/14),gold);
         for(const x of [20,42])r(x,42,4,1,gold);
+        break;
+      case 'pyongyang':
+        sky('dawn',11,14);city(36,12,slate,berry,lemon);
+        // Three wings of the Ryugyong and the flame across the Taedong.
+        f([[9,36],[25,7],[30,7],[47,36]],ink);
+        f([[11,36],[26,9],[27,9],[24,36]],aqua);
+        f([[28,9],[29,9],[45,36],[32,36]],sea);
+        for(let i=0;i<9;i++){
+          const w=Math.floor(i*1.6);r(27-w,11+3*i,2*w+1,1,slate);
+        }
+        line(28,8,31,35,ice);line(27,8,25,35,ivory);
+        for(let i=0;i<3;i++)r(25,4+2*i,6,1,lemon);
+        r(27,1,1,3,ink);dot(27,1,red);
+        r(50,15,5,21,ink);r(51,16,3,20,ivory);r(53,16,1,20,coral);
+        for(let i=0;i<4;i++)r(50-i,31+i,5+i*2,1,i%2?ochre:lemon);
+        f([[51,15],[48,11],[51,5],[52,9],[54,6],[55,12],[53,15]],red);
+        r(51,10,2,4,lemon);
+        water(36,slate,sea,gold);
+        for(let i=0;i<5;i++){r(21+i,37+i*2,13-i*2,1,aqua);r(50,37+i*2,4,1,i%2?orange:lemon);}
         break;
       case 'seoul':
         sky('plum',15,10,6);city(37,13,slate,ink,gold);
@@ -236831,7 +238103,7 @@ window.FarmSpaceTime=(()=>{
     // even offline. Live following still checks the joined player's seat.
     return (FarmLife.household&&FarmFamilyKeys.authorized())||FarmAccess.allowed();
   }
-  const fold=v=>String(v).normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g,'').replace(/[^a-z0-9\u0c00-\u0c7f\u3400-\u9fff]+/g,' ').trim();
+  const fold=v=>String(v).normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g,'').replace(/[^a-z0-9\u0c00-\u0c7f\u1100-\u11ff\u3400-\u9fff]+/g,' ').trim();
   const pad=n=>String(n).padStart(2,'0');
   const dateOf=t=>t.year+'-'+pad(t.month+1)+'-'+pad(t.day);
   const hm=n=>pad(Math.floor(n/60))+':'+pad(n%60);
@@ -236898,10 +238170,11 @@ window.FarmSpaceTime=(()=>{
     ['Europe','United Kingdom','london','UK England Britain'],
     ['Europe','France','paris'],
     ['Asia','China','beijing fujian shanghai changchun yunnan','中国'],
+    ['Asia','North Korea','pyongyang','조선 북한 조선민주주의인민공화국 DPRK'],
     ['Asia','South Korea','seoul','한국'],
     ['Asia','India','hyderabad','भारत']
   ];
-  const localNames={seoul:'서울 BTS',beijing:'北京',hyderabad:'హైదరాబాద్',fujian:'福建 厦门 Xiamen',shanghai:'上海',changchun:'长春 吉林 Jilin',yunnan:'云南 昆明 Kunming'};
+  const localNames={pyongyang:'Pyongyang North Korea DPRK 북한',seoul:'서울 BTS',beijing:'北京',hyderabad:'హైదరాబాద్',fujian:'福建 厦门 Xiamen',shanghai:'上海',changchun:'长春 吉林 Jilin',yunnan:'云南 昆明 Kunming'};
   function arrive(id){
     // Resolve after any date change, using the same schedule as the cast.
     if(id==='losangeles'){
@@ -236930,9 +238203,9 @@ window.FarmSpaceTime=(()=>{
         const c=FarmTowns.all.find(city=>city.id===id);
         if(!c)continue;
         const city=add(country,id,c.name,()=>arrive(id),c.place+' '+c.code+' '+(localNames[id]||''),'city');
-        add(city,'air-'+id,c.code+' · '+(id==='boone'?'Charlotte airport':'Airport'),()=>FarmTowns.arrive(id==='boone'?'charlotte':id),'flights plane','air');
-        add(city,'walk-'+id,'Airport footpath',()=>{FarmTowns.walk(id);FarmGame.visitPlace('town-walk');},'walk trail');
-        add(city,'road-'+id,'Crossroads',()=>FarmTowns.walk(id),'junction roads');
+        add(city,'air-'+id,c.code+' · '+(id==='pyongyang'?'평양국제비행장':id==='boone'?'Charlotte airport':'Airport'),()=>FarmTowns.arrive(id==='boone'?'charlotte':id),'flights plane','air');
+        add(city,'walk-'+id,id==='pyongyang'?'비행장 가는 길':'Airport footpath',()=>{FarmTowns.walk(id);FarmGame.visitPlace('town-walk');},'walk trail');
+        add(city,'road-'+id,id==='pyongyang'?'평양 거리':'Crossroads',()=>FarmTowns.walk(id),'junction roads');
       }
     }
     add(entries.get('wilmington'),'jarrod-christmas','Jarrod’s house · Christmas 2026',
