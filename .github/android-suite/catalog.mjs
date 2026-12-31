@@ -1,12 +1,10 @@
 import releases from "./updates.json";
-import checkpoints from "./checkpoints.json";
 import catalog from "./index.html";
 const path = "/yhwh/android/mobile/";
 export default {
   fetch(request) {
     const url = new URL(request.url);
-    const json = url.pathname === path + "updates.json" ? releases :
-      url.pathname === path + "checkpoints.json" ? checkpoints : null;
+    const json = url.pathname === path + "updates.json" ? releases : null;
     if (!json && url.pathname !== path && url.pathname !== path + "index.html") {
       return new Response(null, { status: 404 });
     }

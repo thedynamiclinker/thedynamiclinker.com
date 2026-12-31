@@ -76,40 +76,24 @@ class CatalogTest(unittest.TestCase):
                     else:
                         self.assertEqual(catalog.verify(app, digest, None, Path(tmp))['versionCode'], code)
 
+    def test_single_current_ancestral_download(self):
+        page = catalog.render_page(self.rows)
+        self.assertEqual(page.count('download="ancestral.apk"'), 1)
+        self.assertNotIn('checkpoint', page.lower())
+        self.assertNotIn('ancestral-history', page)
+        self.assertNotRegex(page, r'ancestral-[^"/]+[.]apk')
+        row = page.split('id="ancestral"', 1)[1].split('</a>', 1)[0]
+        self.assertIn('href="/yhwh/android/ancestral.apk"', row)
+        self.assertIn('Version test · Build ' + str(catalog.CONFIG['ancestral']['code']), row)
 
-class CEOCheckpoints(unittest.TestCase):
-    def test_history_reset_preserves_five_then_keeps_new_releases(self):
-        import checkpoints
-        versions = ['0.180.0', '0.180.1', '0.181.0', '0.181.1', '0.182.0', '0.183.0']
-        records = [[code, v, 'a'*64, 'Description'] for code, v in enumerate(versions, 226)]
-        kept = checkpoints.retained(records)
-        self.assertEqual(kept, records[-5:])
-        kept.append([232, '0.183.1', 'b'*64, 'New faces'])
-        self.assertEqual(checkpoints.retained(kept), kept)
-        page = checkpoints.render(kept, catalog.escape)
-        self.assertEqual(page.count('download='), 6)
-        self.assertNotIn('0.180.0', page)
-        self.assertNotIn('Before the archive', page)
-        self.assertLess(page.index('0.183.1'), page.index('0.183.0'))
-
-    def test_only_historical_apks_have_versioned_links(self):
-        import checkpoints
-        records = [[227, '0.180.1', '1'*64, 'Escaped <script>'],
-                   [228, '0.181.0', '2'*64, 'Next song']]
-        page = checkpoints.render(records, catalog.escape)
-        self.assertLess(page.index('0.181.0'),page.index('0.180.1'))
-        self.assertIn('Escaped &lt;script&gt;',page)
-        self.assertEqual(page.count('download='),2)
-        self.assertNotIn('ancestral.apk',page)
-        self.assertIn('ancestral-0.180.1.apk',page)
-        with self.assertRaises(ValueError):
-            checkpoints.filename('../foo.apk')
-
-    def test_existing_release_is_immutable(self):
-        import checkpoints
-        row = dict(versionCode=227,versionName='0.180.1',sha256='a'*64)
-        prior=[[227, '0.180.1', 'a'*64, 'First']]
-        checkpoints.append(None,None,None,row,prior)
-        self.assertEqual(len(prior),1)
-        with self.assertRaises(ValueError):
-            checkpoints.append(None,None,None,dict(row,sha256='b'*64),prior)
+    def test_unchanged_refresh_never_downloads_binaries_or_history(self):
+        prior = catalog.previous_rows(self.data)
+        with patch.dict(catalog.os.environ, {}, clear=True), \
+                patch.object(catalog.sys, 'argv', ['catalog.py', 'deploy']), \
+                patch.object(catalog, 'existing', return_value=prior), \
+                patch.object(catalog, 'hashes', side_effect=lambda app: app['sha256']), \
+                patch.object(catalog, 'get') as request, \
+                patch.object(catalog.subprocess, 'run') as command, patch('builtins.print'):
+            catalog.main()
+        request.assert_not_called()
+        command.assert_not_called()
