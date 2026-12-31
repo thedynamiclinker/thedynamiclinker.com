@@ -46314,6 +46314,7 @@ window.FarmSixSynth=(()=>{
   }
   function stop(){
     stopJam();
+    stopInvocation();
     wanted='';
     if(!band)return;
     const {timer,bus}=band;band=null;
@@ -46321,9 +46322,113 @@ window.FarmSixSynth=(()=>{
     bus.gain.setTargetAtTime(0,ctx.currentTime,.012);
     setTimeout(()=>bus.disconnect(),85);
   }
-  function effect(key,midi){
+  // The combat clock calls one accent at a time. No soundtrack notes or
+  // menu sounds share this bus, so a skip can cut even a pending echo.
+  let invocationBus;
+  function stopInvocation(){
+    invocationBus?.disconnect();
+    invocationBus=null;
+  }
+  function invocation(key,step,at){
+    stopInvocation();
+    if(!key||ctx.state!=='running'||![0,1,2].includes(step))return;
+    const bus=invocationBus=ctx.createGain();
+    bus.connect(out);
+    const note=(voice,from,to,len,level,delay=0)=>tone(bus,voice,from,at+delay,len,level,to);
+    const noiseAt=(freq,len,level,delay=0)=>dust(bus,at+delay,len,freq,level);
+    const strike=(root,body)=>{
+      note('bass',root,root-21,.21,.39);
+      noiseAt(body,.145,.54);
+    };
+    const paper=(freq,spacing)=>{
+      for(let i=0;i<4;i++)noiseAt(freq*(i%2?1.4:1),.075,.34-i*.035,i*spacing);
+    };
+    const links=(pitch,spacing)=>{
+      for(const [i,off] of [0,7,-5,2].entries()){
+        const delay=i*spacing;
+        note('bell',pitch+off,pitch+off-.6,.062,.17,delay);
+        noiseAt(2900,.039,.33,delay);
+      }
+    };
+    switch(key){
+      case 'proxy': // Two knights answer each other, then meet.
+        if(step===2){strike(63,1350);links(81,.022);}
+        else for(const [i,n] of (step?[63,51]:[51,63]).entries())
+          note('pluck',n,n-8,.085,.35,i*.115);
+        break;
+      case 'mossad': // Open line, scanner, shutter.
+        if(!step){
+          noiseAt(1700,.28,.26);
+          for(const n of [65.42,69])note('sine',n,n,.18,.14);
+        }else if(step===1)note('pulse',69,95,.21,.16);
+        else{noiseAt(3250,.055,.48);strike(69,900);}
+        break;
+      case 'idf':
+        if(step===2){strike(47,350);noiseAt(840,.20,.45,.07);}
+        else{
+          note('horn',step?78:46,step?43:68,.26,.22);
+          noiseAt(step?1900:620,.29,.46);
+        }
+        break;
+      case 'theft':
+        if(step===2){strike(50,570);note('bell',74,73,.1,.18,.04);}
+        else links(step?91:78,step ? .024 : .054);
+        break;
+      case 'goyslop': // Tin lid, pull tab, splash.
+        if(!step)for(const n of [77,83.6])note('bell',n,n-.5,.13,.17);
+        else if(step===1){note('pulse',61,94,.084,.24);noiseAt(3500,.22,.38,.055);}
+        else{
+          noiseAt(580,.29,.56);
+          for(const [i,n] of [49,64,56].entries())note('sine',n,n+12,.079,.24,i*.09);
+        }
+        break;
+      case 'bailiff':
+      case 'typesetter': {
+        const book=key==='typesetter',root=book?45:38;
+        if(!step){
+          note('horn',root-9,root,.25,.25);
+          if(book)paper(2150,.045);else links(69,.051);
+        }else if(step===1){
+          for(const n of [root,root+7,root+13])note('brass',n,n+2,.21,.14);
+        }else{strike(root+14,book?720:410);noiseAt(1970,.14,.32,.053);}
+        break;
+      }
+      case 'chains':
+        if(step===2){links(86,.038);strike(56,1780);}
+        else links(step?76:66,step ? .019 : .041);
+        break;
+      case 'academic': // Pages, the scratching nib, the rejection stamp.
+        if(!step)paper(2390,.064);
+        else if(step===1){paper(3300,.036);note('reed',81,68,.092,.11,.035);}
+        else{strike(61,1090);note('pluck',48,43,.065,.29,.082);}
+        break;
+      case 'elsevier':
+        if(step===2){noiseAt(4100,.18,.48);note('pulse',91,46,.17,.23);}
+        else{
+          paper(step?2570:1830,step ? .032 : .059);
+          note('triangle',step?65:53,step?83:65,.20,.19);
+        }
+        break;
+      case 'paywall':
+        if(!step)paper(1440,.048);
+        else if(step===1)links(73,.031);
+        else{strike(54,620);note('keys',82,70,.052,.24,.057);}
+        break;
+      case 'samson': // Opposing sweeps collapse into a low octave.
+        if(step===2){
+          strike(52,285);note('brass',64,43,.27,.29);noiseAt(1170,.24,.39,.045);
+        }else{
+          const spread=step?31:12;
+          for(const side of [-1,1])note('horn',62+side*spread,62+side*(step?0:24),.28,.21);
+          noiseAt(step?540:210,.28,.35);
+        }
+        break;
+    }
+  }
+  function effect(key,midi,step){
     if(!ctx||ctx.state==='closed')return;
     const at=ctx.currentTime+.008;
+    if(key==='invocation')return invocation(midi,step,at);
     if(key==='jam-guitar'||key==='jam-tom'||key==='jam-kit'||key==='jam-chair'){
       if(!jam){jam=ctx.createGain();jam.connect(out);}
       if(key==='jam-chair'){
@@ -59988,13 +60093,13 @@ window.FarmSixAscension=(()=>{
         }
         const ids=['yhwh','jarrod','mei','luna','jason','ramya','gpt'];
         const near=mode==='mask'&&!reduced?ease((age-6.4)/2.71):1;
-        ids.forEach((id,i)=>{
+        if(near>0)ids.forEach((id,i)=>{
           const x=cx+(i-3)*u*.136,y=h*.934-abs(i-3)*u*.02;
           if(mode==='hood'&&clue===0&&id==='jason'){
             c.save();c.globalAlpha=.32;
             drawActor(c,id,x-u*.063,y-u*.11,t,u/277,'talk','down');c.restore();
           }
-          drawActor(c,id,x,y+(1-near)*u*.18,t,u/277);
+          drawActor(c,id,x,y+(1-near)*u*.27,t,u/277);
         });
         if(mode==='title')banner(c,w,h*.715,'BENJAMIN NETANYAHU',22);
       });
@@ -60004,6 +60109,86 @@ window.FarmSixAscension=(()=>{
       rect(c,(w-bw)/2,y-14,bw,28,blend(c.createLinearGradient(0,y-14,0,y+14),'#808fe8','#342b8c','#151751'));
       c.strokeStyle='#fff3cf';c.lineWidth=1.2;c.strokeRect((w-bw)/2,y-14,bw,28);
       label(c,words,w/2,y+1,size,white,bw-14);
+    }
+    // The clock turns into a pair of tape reels. A single moving strand
+    // carries the eight live takes from one reel to the other.
+    function reels(c,w,h,t,q){
+      const u=min(w,h),r=u*.174,cx=w/2,cy=h*.43;
+      const enter=ease(q/.15),out=ease((q-.68)/.32);
+      c.save();c.globalAlpha=enter*(1-out);
+      rect(c,0,0,w,h,'#08051bf9');
+      glow(c,cx,cy,u*.78,'#932136b3');
+      c.translate(cx,cy);c.scale(.88+.18*q,.88+.18*q);
+      const pos=2.32*r;
+      for(const s of [-1,1]){
+        c.save();c.translate(s*r*1.32,0);c.rotate(q*TAU*(3+s*.4));
+        const reel=r*(.5-.27*s*cos(q*PI));
+        oval(c,0,0,r,r,'#170d26',gold,1.6);
+        oval(c,0,0,reel,reel,'#814734','#eac792',1.2);
+        for(let j=0;j<4;j++)oval(c,0,0,reel*(1-j*.12),reel*(1-j*.12),'#2d112699',.9);
+        for(let j=0;j<6;j++){
+          c.rotate(PI/3);line(c,0,0,r,0,'#bd954d',r*.105);
+          line(c,0,0,r,0,white,1.3);
+        }
+        oval(c,0,0,r*.23,r*.23,'#32162b',gold,2.5);
+        oval(c,0,0,r*.09,r*.09,white);c.restore();
+      }
+      rect(c,-pos,-r*.29,pos*2,r*.58,'#08061dea');
+      for(const y of [-1,1])line(c,-pos,y*r*.29,pos,y*r*.29,gold,1.3);
+      for(let i=0;i<8;i++){
+        const x=pos*(1-2*((i/8+q*1.8)%1));
+        drawActor(c,takes[i],x,r*.235,t,r/65,'idle','down');
+      }
+      line(c,0,-r*.35,0,r*.35,'#ff453a',3);star(c,0,-r*.35,6);
+      label(c,'PLAYBACK',0,r*1.46,u*.077,white,u*.73);
+      c.restore();
+    }
+    // Put the phone conversation over the battle, like the two ends of
+    // an oscilloscope. Tape repeats exactly. A live reply breaks the loop.
+    function channel(c,w,h,t,scene){
+      const {cast,stage,portrait}=scene;
+      const live=stage==='reply',u=min(w,h),cx=w/2,y=h*.58,r=u*.127;
+      const gap=u*.298,color=live?'#8bffcb':'#ffb281';
+      rect(c,0,0,w,h,blend(c.createLinearGradient(0,0,0,h),'#100c2400','#0b071bbd','#0b071be9','#100c2411'));
+      for(const side of [-1,1]){
+        const x=cx+side*gap,actor=side<0?cast.friend:cast.id;
+        c.save();c.translate(x,y);
+        const rim=side<0?ice:color;
+        glow(c,0,0,r*1.66,rim+'99');oval(c,0,0,r,r,night,rim,2);
+        c.save();c.clip();c.imageSmoothingEnabled=false;
+        c.scale(r/21,r/21);portrait(c,actor,-24,-23,t,{look:'plain'});
+        if(side>0&&!live){
+          for(let i=0;i<16;i++)rect(c,-24,i*3-24,48,1,'#2011346b');
+          rect(c,-24,-24+(t*28)%48,48,2,'#ffd37b7a');
+        }
+        c.restore();
+        oval(c,0,0,r*1.08,r*1.08,rim,1);c.restore();
+      }
+      const l=gap-1.15*r;
+      for(let i=-21;i<=21;i++){
+        const v=i/22,x=cx+l*v;
+        const wave=live?sin(6*v-t*6)*cos(14*v+t*3):cos(4*PI*v+t*3)*sin(24*PI*v+t*6);
+        const dy=max(1,(1-v*v)*r*(.07+.53*abs(wave)));
+        line(c,x,y-dy,x,y+dy,v<0?ice:color,max(1,l/42));
+      }
+      label(c,live?'LIVE':stage==='loop'?'REPEAT':'TAPE  09',cx,y-r*.69,u*.057,color,l*2);
+    }
+    function answerLight(c,w,h,shot,t){
+      if(!shot.guard||!shot.threat.heavy)return;
+      const u=min(w,h),cx=w/2,cy=h*.865,p=shot.p;
+      const ready=p>=shot.open&&p<.78;
+      if(shot.answered){
+        const k=reduced?1:ease((p-shot.open)*5);
+        for(let j=0;j<3;j++){
+          const r=u*(.58*k+.035*j);
+          oval(c,cx,cy,r,r*.67,'#88fff5bb',j?1.2:3);
+        }
+        glow(c,cx,cy,u*.46,'#75fff6b8');
+        label(c,'+24',cx,cy,26,white);
+      }else if(ready&&!reduced){
+        const r=u*(.06+.105*(.78-p)/(.78-shot.open));
+        oval(c,cx,cy,r,r,gold,2.5);star(c,cx,cy,7+sin(t*9)*2,white);
+      }
     }
     function arena(d,scene){
       frame(d,(c,w,h)=>{
@@ -60018,7 +60203,9 @@ window.FarmSixAscension=(()=>{
         if(spell&&(reduced||p>=.08&&p<=.90)){
           effect.draw(c,w,h,shot.threat.key,reduced ? .62 : p,ready('heavens')?art.heavens:null);
           banner(c,w,24,shot.threat.name);
-          if(shot.resolved&&shot.lost)label(c,shot.guard?'BRACE   −'+shot.lost:'−'+shot.lost,cx,h*.84,24,white);
+          answerLight(c,w,h,shot,t);
+          if(shot.resolved&&shot.lost&&!shot.answered)
+            label(c,shot.guard?'BRACE   −'+shot.lost:'−'+shot.lost,cx,h*.84,24,white);
           return;
         }
         c.save();c.translate(dx,0);
@@ -60089,11 +60276,8 @@ window.FarmSixAscension=(()=>{
           }
           if(fall===1)banner(c,w,h*.43,'6 : 0 0',30);
         }
-        if(cast){
-          const who=stage==='reply'?cast.id:cast.friend;
-          c.save();c.imageSmoothingEnabled=false;rect(c,9,34,50,50,stage==='reply'?ice:gold);
-          scene.portrait(c,who,10,35,t,{look:'plain'});c.restore();
-        }
+        if(scene.flip<1)reels(c,w,h,t,scene.flip);
+        if(cast)channel(c,w,h,t,scene);
         const bar=min(w,450);
         rect(c,cx-bar/2,h-21,bar,21,'#0c0b24ed');
         label(c,title,cx-29,h-10,16,white,bar-70);
@@ -61093,10 +61277,10 @@ window.FarmSixFinal=(()=>{
   ];
   const previews=acts[0].map(([key,name])=>[key,name]);
   const hpFor=phase=>phase===1?855:1012;
-  function start({d,controls,button,heading,fx,portrait,drawHero,party,win,lose,preview}){
+  function start({d,controls,button,heading,fx,portrait,drawHero,party,win,lose,preview,playback=false}){
     const team=[...new Set(party)].filter(id=>Object.hasOwn(names,id));
     const calls=copies.filter(c=>team.includes(c.id)&&team.includes(c.friend));
-    const stageArt=FarmSixAscension.stage(d,drawHero),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stageArt=FarmSixAscension.stage(d,drawHero,party),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const panel=document.createElement('section'),full=342;
     panel.className='sb-panel';controls.replaceChildren(panel);
     const served=new Set();
@@ -61104,7 +61288,7 @@ window.FarmSixFinal=(()=>{
     let time=0,last,previous,closed=false,stage='choice',cast,shot,buttons=[];
     const lead=n=>team[(turn+n)%team.length];
 
-    let coins=120,fee=0,demo=false;
+    let coins=120,fee=0,demo=false,timingButton,paused=false,breakAt=0;
     const adds={bailiff:0,typesetter:0},seen=new Set();
     const indexOf=key=>previews.findIndex(([id])=>id===key);
     function forecast(){
@@ -61125,7 +61309,7 @@ window.FarmSixFinal=(()=>{
       const cost=3+Number(threat.key==='elsevier'),bonus=fee&&coins>=fee?0:fee?32:0;
       return [
         ['strike','Strike','32 damage · +'+gain+' Bond',{damage:32,gain}],
-        ['brace','Brace',threat.heavy?'Counter for '+counter+' · +2':'Block · +2 Bond',{damage:threat.heavy?counter:0,gain:2}],
+        ['brace','Brace',threat.heavy?'Counter for '+(counter+(reduced?24:0))+' · +2':'Block · +2 Bond',{damage:threat.heavy?counter:0,gain:2}],
         ['double','Double',(108-bonus)+' damage · '+cost+' Bond'+(fee&&coins>=fee?' · '+fee+' G':''),{damage:108-bonus,gain:-cost}],
         ['mend','Mend','+'+mend+' HP · 2 Bond',{heal:mend,gain:-2}]
       ];
@@ -61144,7 +61328,7 @@ window.FarmSixFinal=(()=>{
     const quote=q=>q.who+'  ·  '+q.line+(q.answer?'\n'+q.reply+'  ·  '+q.answer:'');
     function menu(){
       if(closed)return;
-      buttons=[];cursor=0;panel.replaceChildren();
+      buttons=[];cursor=0;timingButton=null;panel.replaceChildren();
       panel.dataset.finalStage=stage;panel.dataset.phase=phase;
       if(stage==='choice'||stage==='action'){
         const threat=forecast();
@@ -61164,8 +61348,17 @@ window.FarmSixFinal=(()=>{
           const box=document.createElement('div');box.className='sf-quote';
           const q=shot.threat;
           box.textContent=quote(q);
-          const skip=button(panel,'Skip animation',skipShot);
-          skip.dataset.skipInvocation=q.key;panel.prepend(status,info,box);
+          const commands=document.createElement('div');commands.className='sf-command';
+          if(shot.guard&&q.heavy&&!reduced){
+            timingButton=button(commands,'Wait one beat',answerBeat);
+            timingButton.dataset.beat='waiting';
+            timingButton.disabled=true;
+            timingButton.setAttribute('aria-live','polite');
+            showBeat();
+          }
+          const skip=button(commands,timingButton?'Skip':'Skip animation',skipShot);
+          skip.dataset.skipInvocation=q.key;
+          panel.append(status,info,box,commands);
           return;
         }
         const row=document.createElement('div');row.className='sb-actions sb-arts';
@@ -61243,11 +61436,33 @@ window.FarmSixFinal=(()=>{
     function watch(){
       const threat=forecast();
       shot={key:'preview',threat,enemy:true,p:0,at:time,note:threat.name+' · TEST',lost:0,hit:0};
-      fx('cast');show('action');
+      show('action');
+    }
+    // Bracing always works. The live answer earns a second, off-beat hit.
+    // A tap outside the window has no cost and never advances the next turn.
+    function showBeat(){
+      if(!timingButton)return;
+      const state=shot.answered?'answered':shot.resolved?'over':shot.p>=shot.open?'ready':'waiting';
+      const b=timingButton;
+      if(b.dataset.beat!==state){
+        b.dataset.beat=state;
+        b.disabled=state!=='ready';
+        b.textContent={waiting:'Wait one beat',ready:'Play now  +24',answered:'A beat late  +24',over:'Braced'}[state];
+      }
+      const meter=state==='waiting'?shot.p/shot.open:state==='ready'?(.78-shot.p)/(.78-shot.open):1;
+      b.style.setProperty('--sf-fill',Math.round(100*clamp(meter))+'%');
+    }
+    function answerBeat(){
+      if(paused||closed||stage!=='action'||!shot?.enemy||!shot.guard||!shot.threat.heavy||
+         shot.skip||shot.resolved||shot.answered||shot.p<shot.open||shot.p>=.78)return;
+      shot.answered=true;shot.hit+=24;
+      shot.note='One beat late  ·  Counter −'+shot.hit+' HP';
+      panel.querySelector('.sb-threat').textContent=shot.note;
+      fx('note',53);showBeat();
     }
     function skipShot(){
-      if(stage!=='action'||!shot?.enemy)return;
-      shot.skip=true;
+      if(stage!=='action'||!shot?.enemy||paused)return;
+      fx('invocation',null);shot.skip=true;
     }
     function resolve(s){
       const q=s.threat;
@@ -61284,30 +61499,38 @@ window.FarmSixFinal=(()=>{
       const long=demo||!seen.has(q.key);
       const span=reduced ? .5 : s.enemy?(long?FarmSixInvocations.duration(q.key)/1000:1.78):s.partner?1.19:.88;
       s.p=s.skip?1:clamp((time-s.at)/span);
+      if(s.enemy&&s.guard&&q.heavy){
+        // The window is generous even on a repeat. Reduced motion uses
+        // the same bonus without asking for a precisely timed second tap.
+        s.open=.78-min(.44,1.35/span);
+        if(reduced&&!s.answered){s.answered=true;s.hit+=24;s.note='Counter −'+s.hit+' HP · Party −'+s.lost+' HP';}
+        showBeat();
+      }
       if(s.enemy&&!s.skip&&!reduced){
-        if(s.p>=.24&&!s.wind){s.wind=true;fx(q.heavy?'warp':q.key==='theft'?'find':'rattle');}
-        if(s.p>=.57&&!s.chord){s.chord=true;fx(q.key==='samson'?'project':q.heavy?'cast':'click');}
+        if(s.p>=.24&&!s.wind){s.wind=true;fx('invocation',q.key,0);}
+        if(s.p>=.57&&!s.chord){s.chord=true;fx('invocation',q.key,1);}
       }
       if(s.p>=(s.enemy ? .78 : .54)&&!s.resolved){
-        if(s.enemy)fx(s.guard?'guard':q.heavy?'impact':'hurt');
+        if(s.enemy&&!s.skip){
+          fx('invocation',q.key,2);
+          if(s.guard)fx('guard');
+        }
         resolve(s);
       }
       if(s.p<1)return;
       if(demo){shot=null;show('preview');return;}
       if(!s.enemy&&enemy){
-        s.p=0;s.at=time;s.resolved=false;s.enemy=true;
+        s.p=0;s.open=1;s.at=time;s.resolved=false;s.enemy=true;
         s.note=(s.guard&&s.hit?'Counter · −'+s.hit+' HP':q.name)+(s.mirror&&!s.guard?' · Repeated':'')+
           ' · Party −'+s.lost+' HP'+(!s.guard&&q.steal?' · −'+q.steal+' G':'');
-        fx(q.heavy?'cast':'click');menu();return;
+        menu();return;
       }
       if(s.enemy)seen.add(q.key);
       turn++;rounds++;shot=null;
       if(!hp){fx('lose');show('lost');return;}
       if(!enemy){
         if(phase===1){
-          phase=2;rounds=0;previous=null;enemy=hpFor(phase);hp=min(full,hp+65);
-          adds.bailiff=adds.typesetter=fee=0;
-          heading('Netanyahu','II  ·  Playback');fx('warp');show('offer');
+          flipTape();
         }else{
           adds.bailiff=adds.typesetter=0;
           shot={at:time};stage='fade';panel.replaceChildren();panel.dataset.finalStage=stage;buttons=[];
@@ -61315,9 +61538,18 @@ window.FarmSixFinal=(()=>{
         }
       }else combat();
     }
+    function flipTape(){
+      phase=2;rounds=0;previous=null;enemy=hpFor(phase);hp=min(full,hp+65);
+      adds.bailiff=adds.typesetter=fee=0;
+      breakAt=time;
+      heading('Netanyahu','II  ·  Playback');fx('warp');show('offer');
+    }
     function input(key){
       if(closed||key==='back')return false;
-      if(stage==='action'&&key==='ok'&&shot?.enemy&&shot.p>.08){skipShot();return true;}
+      if(stage==='action'&&key==='ok'&&shot?.enemy&&shot.p>.08){
+        if(timingButton&&!shot.resolved)answerBeat();else skipShot();
+        return true;
+      }
       if(!buttons.length||stage==='action')return true;
       if(key==='ok')buttons[cursor].click();
       else if(['left','right','up','down'].includes(key)){
@@ -61346,23 +61578,27 @@ window.FarmSixFinal=(()=>{
         fee?'Double · '+(coins>=fee?'20 G fee':'−32 damage')+' this turn':
         names[lead(0)]+'   +   '+names[lead(1)]+'    ·    '+team.length+' together';
       stageArt.arena(d,{time,late:phase===2,power:!reduced&&s?.enemy?sin(PI*(s.p||0)):0,
-        fall,shot:s,actors:order.map(i=>actors[i]),attacker:actors[0],ally:actors[1],
+        flip:stage==='offer'&&!reduced?clamp((time-breakAt)/2.2):1,fall,shot:s,actors:order.map(i=>actors[i]),attacker:actors[0],ally:actors[1],
         cast,hp:enemy,total:hpFor(phase),title,stage,adds,coins,portrait});
     }
     function draw(ctx,now,play=true){
       if(closed)return;
       const dt=last==null?0:min(.25,max(0,now-last));last=now;
-      if(play&&!document.hidden){
+      const halt=!play||document.hidden;
+      if(halt&&!paused)fx('invocation',null);
+      paused=halt;
+      if(!halt){
         time+=dt;step();
         if(stage==='fade'&&time-shot.at>=(reduced ? .7:2.3)){fx('win');show('won');}
       }
       render();
     }
-    function stop(){closed=true;stageArt.stop();panel.remove();}
+    function stop(){closed=true;fx('invocation',null);stageArt.stop();panel.remove();}
     heading('Netanyahu','I  ·  The ninth track');
     if(indexOf(preview)!==-1){
       demo=true;rounds=indexOf(preview);heading('Invocations',forecast().name);watch();
-    }else menu();
+    }else if(playback)flipTape();
+    else menu();
     return {draw,input,stop,skipShot,inspect:()=>({phase,stage,hp,enemy,bond,turn,served:[...served],
       coins,fee,adds:{...adds},saved,missing:cast?.id,threat:forecast(),last:previous,lead:lead(0)})};
   }
@@ -61448,7 +61684,7 @@ window.FarmSixNameless=(()=>{
           if(clue===3)fx('scratch');
           if(clue===4||clue===5)fx('toll');
         }
-        panel(kind,who==='clock'?'5:59 PM':names[who]||who);
+        panel(kind,who==='clock'?(kind==='home'?'6:00 PM':'5:59 PM'):names[who]||who);
         if(music)score.cue(music,true);
         const box=text('div','');box.className='six-speech';FarmSpeech.portraitSide(box,who);
         if(names[who]){
@@ -61681,12 +61917,13 @@ window.FarmSixNameless=(()=>{
       // replacing any of the eight recordings in the save.
       const order=playable(s.lead)?[s.lead,...party.filter(id=>id!==s.lead)]:party;
       battle=FarmSixFinal.start({...args,party:order,preview:rehearsal?s.preview:null,
+        playback:rehearsal&&s.playback===true,
         win(){
           battle=null;s.step=5;checkpoint();finish();
         },
         lose(){
           battle=null;score.cue('lost');panel('retry','Side B');
-          text('p','Jarrod   ·   He knows the song. When he starts that big windup, brace and hit him on the downbeat.');
+          text('p','Jarrod   ·   Brace when you see the big one coming. Then wait a beat and play it back at him.');
           act('Count us in',launch);act('Save & leave',leave,false);
         }});
     }
@@ -63869,7 +64106,7 @@ window.FarmSixQuest=(()=>{
     ['College',[['college','The split'],['boone','Jason · Boone'],['cfcc','Jarrod · Cape Fear'],
       ['waterloo','Ramya · Waterloo'],['elac','Mei · East LA'],['void','Luna · The Beweis Bar'],['echo','GPT · The Void'],['rain','YHWH · The Void'],
       ['board','College board'],['guest','Choose the eighth'],['center','Full board'],['nameless','The Nameless'],['invitation','Find a day'],['encore','One more game']]],
-    ['Bosses',[['netanyahu','Benjamin Netanyahu'],['wing','Play the intro'],
+    ['Bosses',[['netanyahu','Benjamin Netanyahu'],['wing','Play the intro'],['playback','Playback'],
       ['officer','Campus Officer'],['principal','Vice Principal'],['trainer','Miss Trainer'],
       ['registrar','Registrar'],['storm','The black cloud'],['lastcall','Last Call'],['final','Modernity']]],
     ...(deans.length?[['Campus bosses',deans.map(([id,label])=>['dean-'+id,label])]]:[]),
@@ -64285,8 +64522,11 @@ window.FarmSixQuest=(()=>{
       const subtitles={
         calls:'December 2026',school:'Middle school',high:'High school',home:'Back home',
         college:'Routes',board:'The tape deck',nameless:'Side B',
-        netanyahu:'Final battle',officer:'Earlier battles'
+        netanyahu:'Final battle',officer:'Earlier battles',
+        'attack-proxy':'Netanyahu','attack-bailiff':'The Bailiff',
+        'attack-typesetter':'The Typesetter','attack-samson':'Last resort'
       };
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
       const panels=chapters.map(([section,entries],index)=>{
         const grid=document.createElement('div');grid.className='six-chapters';
         grid.setAttribute('role','group');grid.setAttribute('aria-label',section);list.append(grid);
@@ -64309,7 +64549,7 @@ window.FarmSixQuest=(()=>{
           grid.append(search,empty);
         }
         for(const [id,label] of entries){
-          const subtitle=subtitles[id]||(id===entries[0][0]&&({'Campus bosses':'Choose a campus',Attacks:'Netanyahu · attack previews'}[section]));
+          const subtitle=subtitles[id]||(id===entries[0][0]&&section==='Campus bosses'&&'Choose a campus');
           if(subtitle){
             const h=document.createElement('h4');h.textContent=subtitle;grid.append(h);
           }
@@ -64320,6 +64560,22 @@ window.FarmSixQuest=(()=>{
               'Switch scene',jump,'Keep playing',hideAdmin);
           });
           b.dataset.chapter=id;
+          if(id==='playback'){
+            const phase=document.createElement('small');
+            phase.textContent='Phase II';b.append(phase);
+            b.setAttribute('aria-label',label);b.setAttribute('aria-description','Start the second phase of the final battle.');
+            if(attacks.length)button(grid,'Preview attacks',()=>{
+              const n=chapters.findIndex(([name])=>name==='Attacks');
+              select(n);panels[n].grid.querySelector('button').focus({preventScroll:true});
+            },'six-attack-link');
+          }
+          if(id.startsWith('attack-')){
+            const seconds=reduced ? .5 : FarmSixInvocations.duration(id.slice(7))/1000;
+            const time=document.createElement('small');
+            time.textContent=seconds.toFixed(1)+' s';b.append(time);
+            b.setAttribute('aria-label',label);
+            b.setAttribute('aria-description',seconds+' seconds'+(reduced?' with reduced motion':''));
+          }
           if(id.startsWith('dean-')&&label.includes(' · ')){
             const [campus,office]=label.split(' · '),job=document.createElement('small');
             job.textContent=office;b.replaceChildren(campus,job);
@@ -64677,10 +64933,11 @@ window.FarmSixQuest=(()=>{
           if(replay==='center'){s.college.tracks.push('judy');s.college.guest='judy';}
         }
       }
-      if(preview||['netanyahu','wing','nameless','invitation','encore'].includes(replay)){
-        const chapterStep=preview?4:{netanyahu:4,wing:4,invitation:2,encore:5,nameless:0}[replay];
+      if(preview||['netanyahu','playback','wing','nameless','invitation','encore'].includes(replay)){
+        const chapterStep=preview?4:{netanyahu:4,playback:4,wing:4,invitation:2,encore:5,nameless:0}[replay];
         Object.assign(s,{map:5,seen:5,done:[...stops],atNameless:true,reunion:true,nameless:{step:chapterStep},college:{completed:true,guest:'judy',tracks:['jason','ramya','mei','luna','gpt','yhwh','jarrod','judy']}});
-        if(preview||replay==='netanyahu')Object.assign(s.nameless,{direct:true,preview});
+        if(preview||replay==='netanyahu'||replay==='playback')Object.assign(s.nameless,{direct:true,preview});
+        if(replay==='playback')s.nameless.playback=true;
       }
       if(replay==='post')s.garden={completed:true};
       if(replay==='garden'||replay==='post'){
