@@ -1,0 +1,9 @@
+<resources>
+    <style name="YtdlTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#101D20</item>
+        <item name="android:colorAccent">#A8E9C6</item>
+        <item name="android:navigationBarColor">#101D20</item>
+        <item name="android:statusBarColor">#101D20</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>
