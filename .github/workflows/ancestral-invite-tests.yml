@@ -1,0 +1,56 @@
+name: Test Come and Invite on the published client
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/ancestral-invite-tests.yml
+      - ancestral/identity.mjs
+      - ancestral/come.mjs
+      - ancestral/invitations.mjs
+permissions:
+  contents: read
+jobs:
+  invitations:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: site
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ancestral/
+            /.github/ancestral-source.txt
+      - name: Read the app release marker
+        id: release
+        run: |
+          sha=$(cat site/.github/ancestral-source.txt)
+          [[ $sha =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+        with:
+          repository: new-human-shell/ancestral
+          ref: ${{ steps.release.outputs.sha }}
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
+        with:
+          node-version: 24
+      - name: Test two devices with a local Worker and simulated email and SMS
+        working-directory: app
+        env:
+          ANCESTRAL_PORCH: ${{ github.workspace }}/site/ancestral/porch.mjs
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/invites"
+          source "$RUNNER_TEMP/invites/bin/activate"
+          pip install -q playwright pillow zxing-cpp
+          export CHROMIUM="$(command -v google-chrome)"
+          python3 -u tests/farm-come.py
+          python3 -u tests/farm-shared-login.py
+          python3 -u tests/farm-invite-handoff.py
+          python3 -u tests/farm-sign-in.py
+          python3 -u tests/farm-drafts-native.py
