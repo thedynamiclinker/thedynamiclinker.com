@@ -19,8 +19,9 @@ fetch RikkaApps/Shizuku-API a27f6e4151ba7b39965ca47edb2bf0aeed7102e5 Shizuku/api
 python3 "$home/manager.py" "$work/Shizuku"
 sed -i "s/29.0.13113456/29.0.14206865/g" "$work/Shizuku/build.gradle"
 python3 "$home/phone.py" "$work/Freefall"
+python3 "$home/recording_audio.py" "$work/Freefall/android/app/src/main/assets"
 export WOBOT_DIR="$work/Shizuku/out/wobot"
-export FREEFALL_VERSION_CODE=6 FREEFALL_VERSION_NAME=0.3.0
+export FREEFALL_VERSION_CODE=7 FREEFALL_VERSION_NAME=0.4.0
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 "$sdk" "platforms;android-36" "build-tools;36.0.0" "cmake;3.31.6" "ndk;29.0.14206865" "platforms;android-37.1" "build-tools;37.0.0"
 cd "$work/Shizuku"

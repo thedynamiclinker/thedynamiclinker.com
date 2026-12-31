@@ -3,6 +3,9 @@ import json, re, shutil, sys
 from launcher import install_launcher
 from voice import install_voice
 from ancestral import install_ancestral
+from recording import install_recording
+from recording_audio import install_recording_audio
+from recording_ui import install_recording_ui
 from interruptions import install_interruptions
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -33,8 +36,8 @@ for module in ('app', 'wear'):
     gradle = android / module / 'build.gradle.kts'
     edit(gradle, 'applicationId = "io.github.colonelpanic8.freefall"', 'applicationId = "org.ld0.wobot"')
     edit(gradle, 'applicationIdSuffix = ".debug"', '// Wobot service resolves its manager by package name')
-    edit(gradle, '?: 3001', '?: 6')
-    edit(gradle, '?: "0.28.0-dev"', '?: "0.3.0"')
+    edit(gradle, '?: 3001', '?: 7')
+    edit(gradle, '?: "0.28.0-dev"', '?: "0.4.0"')
     # Keep code identifiers, protocol strings, action IDs and class references intact.
     for path in (android/module/'src').rglob('*.kt'):
         s = path.read_text()
@@ -49,7 +52,7 @@ for module in ('app', 'wear'):
     shutil.copy(root/'LICENSE', licenses/'Freefall.txt')
     for name, folder in [('Shizuku','Shizuku'),('Shizuku-API','Shizuku/api')]:
         shutil.copy(root.parent/folder/'LICENSE', licenses/(name+'.txt'))
-    (licenses/'Wobot.txt').write_text('Wobot 0.3.0 · LD, 2026\nModified Freefall, Shizuku and Shizuku-API. Combined phone service, consent, launch, voice, Ancestral and interface changes.\nhttps://github.com/thedynamiclinker/thedynamiclinker.com/tree/master/native/wobot')
+    (licenses/'Wobot.txt').write_text('Wobot 0.4.0 · LD, 2026\nModified Freefall, Shizuku and Shizuku-API. Combined phone service, consent, launch, voice, screen recording, Ancestral and interface changes.\nhttps://github.com/thedynamiclinker/thedynamiclinker.com/tree/master/native/wobot')
 gradle = android/'app/build.gradle.kts'
 edit(gradle, '    implementation(libs.shizuku.api)\n    implementation(libs.shizuku.provider)', '')
 edit(gradle, '    packaging {', '''    packaging {
@@ -177,3 +180,6 @@ install_voice(android)
 install_interruptions(android)
 
 install_ancestral(main)
+install_recording(main)
+install_recording_audio(main)
+install_recording_ui(main)

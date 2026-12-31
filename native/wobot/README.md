@@ -21,6 +21,16 @@ alone never starts a session. A proposed draft still asks before replacing
 your words. Only the draft and display options enter Wobot. Ancestral gets
 no session data or control interface.
 
+## Record a walkthrough on Android
+
+1. In a live session with the **phone** microphone, say **Start recording**. If another app is open, tap Wobot’s notification. You can also tap **REC** in the dashboard or submit the same words by typing or dictation. Live command recognition works locally in English and can miss a request. Use REC if you do not see the prompt.
+2. Read the review, choose **Continue**, and approve Android’s screen picker for this recording. Choose **Entire screen** to show movement between apps. Messages and notifications may be visible. Picking one app limits the video to its window. Cancel or go back to leave without recording.
+3. Return to the shared app so your existing voice session can keep listening. Wobot pauses the main screen session while its dashboard and consent screens are open. A muted, paused or ended session supplies no microphone sound. Wobot never starts a microphone just to record.
+4. Say **Stop recording**, tap **Stop** next to Settings or **Stop and save** in the notification, or stop sharing in Android. This leaves your conversation running. Ending the conversation alone leaves the screen recording on.
+5. **Play video** or **Share video** opens the latest MP4. Android 10+ also saves it in **Movies/Wobot**. On earlier Android versions the video stays in Wobot’s own Movies folder. No video is sent automatically.
+
+The recorder mixes the authorized WebRTC mic buffer before voice interruption filtering, Android speech synthesis callbacks for Wobot’s replies and, on Android 10+, playback that other apps permit. Use the phone mic for a walkthrough. A watch mic is separate. Protected pictures can appear black. Calls, apps that opt out, another Android profile and engines that omit synthesis samples can leave gaps in the sound. Headphones help avoid acoustic echo.
+
 ## Spoken replies
 
 When the live microphone is on, talk over Wobot to stop the voice and continue the same conversation. Typing a follow-up or starting dictation also stops playback. The existing **Interrupt** button still cancels the current work and starts a fresh conversation. **End** closes the session.
@@ -41,7 +51,7 @@ Run `bash native/wobot/build.sh` from the hub checkout on Linux with JDK 21 and 
 
 The fork uses its own identity, permission namespace, service name, configuration and artwork. Existing apps that target the official manager by package or signing identity may need the original Shizuku. The server recognizes compatible clients by metadata and independently checks authorization. The original licenses and change notices ship in the APK under assets/licenses. Open **No Wi-Fi? → Freefall & Shizuku licenses** to read them.
 
-Use a fresh, English, Android 15 x86_64 emulator for `bash native/wobot/smoke.sh native/wobot/Wobot.apk`. The smoke test signs a disposable build, checks both Grug and regular settings, exercises pairing setup with and without notifications, uses the USB-equivalent local ADB path, turns Wi-Fi off, checks a fresh connection, tests draft confirmation and stops the service. It uses no real account. Device pairing, live Skydive sessions, vendor-specific power behavior, Wear OS and actual iOS installs require separate on-device tests.
+Use a fresh, English, Android 15 x86_64 emulator for `bash native/wobot/smoke.sh native/wobot/Wobot.apk`. The smoke test signs a disposable build, checks recording review and cancellation in both dashboards, checks both Grug and regular settings, exercises pairing setup with and without notifications, uses the USB-equivalent local ADB path, turns Wi-Fi off, checks a fresh connection, tests draft confirmation and stops the service. It uses no real account. Device pairing, live Skydive sessions, vendor-specific power behavior, Wear OS and actual iOS installs require separate on-device tests.
 
 ## Speech checks
 
@@ -56,3 +66,17 @@ done
 ```
 
 For a device check, start a long spoken reply, let it play on speaker, then interrupt with a short follow-up. Check that the first word arrives, the old reply stays quiet, and the next one plays. Repeat with a headset and the watch. Mute the microphone and check that speech no longer interrupts playback. Test typing and dictation separately.
+
+## Recording checks
+
+With Android SDK and AndroidX Core classes on the compile path, run the timing and PCM tests from this directory.
+
+```sh
+out=$(mktemp -d)
+kotlinc -cp "$ANDROID_JAR:$CORE_JAR" recording/RecordingAudio.kt recording/RecordingWriter.kt tests/recording/*.kt -d "$out"
+for test in ClockTestKt MixerTestKt; do
+    kotlin -cp "$out" "io.github.colonelpanic8.freefall.recording.$test"
+done
+```
+
+On a phone, cancel Android’s picker once and check that no movie appears. Then start a full screen recording during a call with Wobot. Ask it to open a media player, play a capture-enabled clip, interrupt a spoken reply, briefly mute and unmute Wobot, and stop the recording. Check the local movie for both voices, the muted interval, playback and timing. Test a second recording stopped by Android and confirm the call stays usable.

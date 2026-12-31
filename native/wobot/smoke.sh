@@ -71,12 +71,26 @@ ui() {
     for attempt in {1..8}; do
         if timeout 12s adb shell uiautomator dump /sdcard/wobot-ui.xml >/dev/null 2>&1 &&
             adb exec-out cat /sdcard/wobot-ui.xml > "$tmp/ui.xml" &&
-            xy=$(python3 - "$tmp/ui.xml" "$expression" "$pkg" <<'PY'
+            xy=$(python3 - "$tmp/ui.xml" "$expression" "$pkg" "${GITHUB_ACTIONS:-}" <<'PY'
 import re, sys
 from xml.etree import ElementTree as ET
 try:
     root = ET.parse(sys.argv[1])
 except ET.ParseError:
+    sys.exit(1)
+# Cold Pixel 6 CI boots can leave the launcher ANR above the resumed
+# dashboard. Only recognize Android's own Wait control for that exact ANR.
+if sys.argv[4] == 'true' and any(
+        n.get('package') == 'android' and n.get('text') in
+        ("Pixel Launcher isn't responding", "Pixel Launcher isn’t responding")
+        for n in root.iter('node')):
+    for n in root.iter('node'):
+        if (n.get('package') == 'android' and n.get('resource-id') == 'android:id/aerr_wait'
+                and n.get('text') == 'Wait' and n.get('enabled') == 'true'):
+            l,t,r,b = map(int, re.findall(r'-?\d+', n.get('bounds')))
+            if r > l and b > t:
+                print('launcher-wait', (l+r)//2, (t+b)//2)
+                sys.exit(0)
     sys.exit(1)
 for n in root.iter('node'):
     if n.get('package') != sys.argv[3]:
@@ -91,6 +105,16 @@ else:
     sys.exit(1)
 PY
             ); then
+            if [[ "$xy" == launcher-wait\ * ]]; then
+                if [[ ! -e "$tmp/launcher-wait" && ! -e "$out/01-home.png" ]]; then
+                    touch "$tmp/launcher-wait"
+                    echo "Waiting for Pixel Launcher on cold boot"
+                    read -r _ x y <<< "$xy"
+                    adb shell input tap "$x" "$y"
+                fi
+                sleep 1
+                continue
+            fi
             echo "Found $expression"
             if [[ "$action" == tap ]]; then
                 read -r x y <<< "$xy"
@@ -103,6 +127,26 @@ PY
     echo "Expected control missing: $expression" >&2
     if [[ -s "$tmp/ui.xml" ]]; then grep -oE '(text|content-desc)="[^"]+"' "$tmp/ui.xml" >&2 || true; fi
     return 1
+}
+
+# Exercise the private explanation only. Never tap Continue, answer an
+# Android permission prompt or grant screen/audio capture on the test device.
+cancel_recording_review() {
+    local dismiss=$1
+    ui 'Record screen' tap
+    ui 'Record your screen[?]'
+    ui 'Continue'
+    if [[ "$dismiss" == back ]]; then
+        adb shell input keyevent KEYCODE_BACK
+    else
+        ui 'Cancel' tap
+    fi
+    ui 'Record screen'
+    adb shell dumpsys activity services "$pkg" > "$tmp/recording-services"
+    if grep -Eq 'ServiceRecord.*(RecordingService|FreefallService)' "$tmp/recording-services"; then
+        echo 'Canceling the recording review must not start a recording or a live session.' >&2
+        exit 1
+    fi
 }
 
 # The game launches a distinct activity on its own back stack. A draft
@@ -119,6 +163,8 @@ ui 'Use draft' tap
 ui 'Thumbs equipped.*0 / 2'
 ui 'Pet the dog'
 capture 00-game
+cancel_recording_review cancel
+ui 'Pet the dog'
 ui 'Back to Ancestral' tap
 game 'panel=settings'
 ui 'HOW HARD THINK[?]'
@@ -135,6 +181,8 @@ adb shell am start -W -n "$pkg/io.github.colonelpanic8.freefall.MainActivity"
 ui 'Grug'
 ui 'Give Wobot hands'
 capture 01-home
+cancel_recording_review back
+ui 'Give Wobot hands'
 ui 'Settings' tap
 ui 'HOW HARD THINK[?]'
 capture 01b-settings
@@ -243,4 +291,4 @@ ui 'Stop phone control' tap
 ui 'OK' tap
 ui 'Hands off|Wobot is not running'
 capture 09-stopped
-echo 'Wobot passed launch, Grug, USB start, Wi-Fi loss, draft, Back and Stop.' | tee "$out/result.txt"
+echo 'Wobot passed launch, recording review and cancellation, Grug, USB start, Wi-Fi loss, draft, Back and Stop.' | tee "$out/result.txt"
