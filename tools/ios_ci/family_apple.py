@@ -43,7 +43,11 @@ class ProvisionError(Exception):
     """Message safe for a public build log."""
 
 
-class MissingGroup(ProvisionError):
+class MissingCapability(ProvisionError):
+    """A verified profile predates the intended capability assignment."""
+
+
+class MissingGroup(MissingCapability):
     """Only a verified profile can establish missing group membership."""
 
 
@@ -324,7 +328,7 @@ class Apple:
             self._create("bundleIdCapabilities", {"capabilityType": capability},
                          {"bundleId": _ref("bundleIds", resource_id)})
 
-    def _profile(self, identifier, resource_id, group, health):
+    def _profile(self, identifier, resource_id, group, health, *, refresh=False):
         def check(record):
             with _step("Downloading the provisioning profile"):
                 attrs = record.get("attributes") or {}
@@ -361,23 +365,30 @@ class Apple:
             if group and group not in (ent.get(GROUPS) or []):
                 raise MissingGroup(f"The verified profile for {identifier} lacks {group}.")
             if health and ent.get(HEALTHKIT) is not True:
-                raise ProvisionError("Enable HealthKit for the main App ID in Apple Developer, then rerun.")
+                raise MissingCapability(f"Enable HealthKit for {identifier} in Apple Developer.")
             return content
 
         # Discard profiles with a stale device list or identity. Apple invalidates
         # existing profiles when an App ID's capability assignments are changed.
-        missing = None
+        missing = failure = None
         with _step("Listing profiles for the App ID"):
             records = list(self._list(f"bundleIds/{resource_id}/profiles"))
         for record in records:
             try:
                 content = check(record)
-            except ProvisionError as error:
+            except MissingCapability as error:
                 missing = error
+                continue
+            except ProvisionError as error:
+                failure = error
                 continue
             if content:
                 return content
-        if missing:
+        # An unreadable profile is never evidence that a new one is needed.
+        # After a confirmed portal edit an old profile can still appear active.
+        if failure:
+            raise failure
+        if missing and not refresh:
             raise missing
         with _step("Creating the ad hoc profile"):
             item = self._create("profiles", {
@@ -390,7 +401,7 @@ class Apple:
             raise ProvisionError("Apple did not return an active ad hoc profile covering the selected devices and identity.")
         return content
 
-    def profiles(self, slug: str, bundle_id: str) -> dict[str, bytes]:
+    def profiles(self, slug: str, bundle_id: str, *, refresh=False) -> dict[str, bytes]:
         """Register both targets first so configuration can be completed in one visit."""
         if not self.certificate:
             raise ProvisionError("Prepare the Apple team first.")
@@ -410,5 +421,6 @@ class Apple:
                     needed.add("HEALTHKIT")
                 self._enable(resource_id, needed)
         with _step("Preparing profiles"):
-            return {name: self._profile(name, rid, group, slug in HEALTH and name == bundle_id)
+            return {name: self._profile(name, rid, group, slug in HEALTH and name == bundle_id,
+                                        refresh=refresh and slug in EXTENSIONS)
                     for name, rid in ids.items()}

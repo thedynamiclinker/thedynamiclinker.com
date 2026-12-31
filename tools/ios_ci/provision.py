@@ -18,7 +18,7 @@ import uuid
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from family_apple import Apple, BUNDLES, EXTENSIONS, MissingGroup, ProvisionError
+from family_apple import Apple, BUNDLES, EXTENSIONS, HEALTH, MissingCapability, MissingGroup, ProvisionError
 
 
 REPO = 'thedynamiclinker/thedynamiclinker.com'
@@ -227,11 +227,18 @@ def b64(value):
     return b64encode(value).decode('ascii')
 
 
-def profiles(apple):
+def profiles(apple, repair_prompt=None):
     ready = {}
-    for slug, bundle in APPS.items():
+    pending = []
+
+    def collect(slug, refresh=False):
+        bundle = APPS[slug]
         try:
-            items = apple.profiles(slug, bundle)
+            items = apple.profiles(slug, bundle, refresh=True) if refresh else apple.profiles(slug, bundle)
+            expected = {bundle}
+            if slug in EXTENSIONS:
+                expected.add(bundle + '.' + EXTENSIONS[slug])
+            require(set(items) == expected and all(items.values()), 'Incomplete profile set.')
             payload = json.dumps({key: b64(value) for key, value in items.items()}, separators=(',', ':'))
             packed = b64(gzip.compress(payload.encode(), mtime=0))
             require(len(packed) <= 48 * 1024, 'Profiles exceed the GitHub secret limit.')
@@ -239,10 +246,25 @@ def profiles(apple):
             print(f'{slug} profiles verified.')
         except ProvisionError as exc:
             print(f'{slug} pending. {exc}', file=sys.stderr)
-            if isinstance(exc, MissingGroup) and slug in EXTENSIONS:
-                print(f'Assign group.{bundle} to both {bundle} and {bundle}.{EXTENSIONS[slug]} using '
-                      'https://developer.apple.com/account/resources/identifiers/list/applicationGroup '
-                      'and https://developer.apple.com/account/resources/identifiers/list/bundleId', file=sys.stderr)
+            if isinstance(exc, MissingCapability) and slug in EXTENSIONS:
+                if not refresh:
+                    pending.append(slug)
+                if isinstance(exc, MissingGroup):
+                    print(f'Assign group.{bundle} to both {bundle} and {bundle}.{EXTENSIONS[slug]} using '
+                          'https://developer.apple.com/account/resources/identifiers/list/applicationGroup '
+                          'and https://developer.apple.com/account/resources/identifiers/list/bundleId', file=sys.stderr)
+                if slug in HEALTH:
+                    print(f'Check HealthKit on the main app {bundle}.', file=sys.stderr)
+
+    for slug in APPS:
+        collect(slug)
+    if pending and repair_prompt:
+        print('Check these apps in Apple Developer: ' + ', '.join(pending), file=sys.stderr)
+        print('Instructions: https://ld0.org/yhwh/ios/todo/#extensions', file=sys.stderr)
+        answer = repair_prompt('After saving the assignments, type yes to recheck and replace incomplete profiles once: ')
+        if answer.strip().lower() == 'yes':
+            for slug in pending:
+                collect(slug, refresh=True)
     require(ready, 'No profiles were ready. Resolve the Apple errors and rerun this command.')
     return ready
 
@@ -268,6 +290,12 @@ def run(args, path, prompt):
     state = json.loads(read_private(path)) if path.exists() else None
     check_existing(state)
     fresh = not state
+    repair = getattr(args, 'repair_extensions', False)
+    if repair:
+        require(not fresh and state.get('configured') and not args.udid,
+                'Repair needs the original COO setup and its saved devices. Do not pass --udid.')
+        previous = set(api(ENV + '/variables/COO_READY_APPS')['value'].split(','))
+        require(previous <= set(APPS), 'Finish the last setup before repairing profiles.')
     state, apple = identity(args, state, prompt)
     if fresh:
         # Authenticate before committing an issuer typo to disk. Save the RSA key
@@ -282,7 +310,11 @@ def run(args, path, prompt):
     state['udids'] = selected
     checkpoint(path, state)
     print(f'Apple verified {len(apple.devices)} enabled iPhones or iPads.')
-    ready = profiles(apple)
+    ready = profiles(apple, prompt if repair else None)
+    if repair:
+        require(previous <= ready.keys(), 'A previously ready app failed verification. No GitHub profiles changed.')
+        require((ready.keys() - previous) & EXTENSIONS.keys() or set(ready) == set(APPS),
+                'No additional extension app is ready. The existing release and GitHub profiles are unchanged.')
     publish(state, apple, ready)
     print(f'Queued {len(ready)}/{len(APPS)} apps. Follow https://github.com/{REPO}/actions/workflows/coo-family.yml')
     if len(ready) < len(APPS):
@@ -294,6 +326,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--key', help='Local path to the App Store Connect Admin team key')
     parser.add_argument('--issuer', help='Team Issuer ID (UUID)')
+    parser.add_argument('--repair-extensions', action='store_true',
+                        help='Recheck App Groups and HealthKit on the original setup computer and retry after a portal edit.')
     parser.add_argument('--udid', action='append', help='Limit to an enabled iPhone or iPad. Repeat to include more. Selection persists.')
     args = parser.parse_args()
     os.umask(0o077)

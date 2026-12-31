@@ -150,6 +150,44 @@ class ProvisionTests(unittest.TestCase):
         self.assertNotIn(p.SWITCH, self.variables)
         self.assertFalse(any(c.args[0] == 'workflow' for c in self.cli.call_args_list))
 
+    def test_repair_detects_all_three_then_retries_only_after_confirmation(self):
+        self.failed = set(p.EXTENSIONS)
+        invite = self.execute()
+        self.assertEqual(len(self.variables[READY]['value'].split(',')), 9)
+        self.failed.clear()
+        retried = []
+        def incomplete(slug, bundle, refresh=False):
+            if refresh:
+                retried.append(slug)
+            elif slug in p.EXTENSIONS:
+                raise p.MissingGroup('Check assignments.')
+            return self.mock_profiles(slug, bundle)
+        self.apple.profiles.side_effect = incomplete
+        self.args.repair_extensions = True
+        self.cli.reset_mock()
+        self.prompt.return_value = ''
+        with self.assertRaisesRegex(p.ProvisionError, 'No additional'):
+            self.execute()
+        self.assertFalse(retried)
+        self.assertFalse(any(c.args[0] in ('workflow', 'secret') for c in self.cli.call_args_list))
+        self.prompt.return_value = 'yes'
+        self.assertEqual(self.execute(), invite)
+        self.assertCountEqual(retried, p.EXTENSIONS)
+        self.assertEqual(set(self.variables[READY]['value'].split(',')), set(p.APPS))
+
+    def test_repair_will_not_replace_setup_or_drop_previously_ready_apps(self):
+        self.args.repair_extensions = True
+        with self.assertRaisesRegex(p.ProvisionError, 'original COO'):
+            self.execute()
+        self.args.repair_extensions = False
+        self.execute()
+        self.args.repair_extensions = True
+        self.cli.reset_mock()
+        self.failed = {'tabulate'}
+        with self.assertRaisesRegex(p.ProvisionError, 'previously ready'):
+            self.execute()
+        self.assertFalse(any(c.args[0] in ('workflow', 'secret') for c in self.cli.call_args_list))
+
     def test_fresh_machine_and_branch_drift(self):
         self.execute()
         self.cli.reset_mock()

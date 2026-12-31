@@ -194,6 +194,35 @@ class AppleTest(unittest.TestCase):
             with self.assertRaisesRegex(mod.ProvisionError, "incomplete list"):
                 list(mod.Apple._list(self.apple, path))
 
+    def test_confirmed_capability_refresh_only_reissues_missing_entitlements(self):
+        self.apple.prepare()
+        bundle = "org.ld0.yhwh-health"
+        group = "group." + bundle
+        valid = self.profile(bundle, group, True)
+        for old in [self.profile(bundle), self.profile(bundle, group)]:
+            self.rows["bundleIds/B/profiles"] = [old]
+            with patch.object(self.apple, "_create", return_value=valid) as create:
+                with self.assertRaises(mod.MissingCapability):
+                    self.apple._profile(bundle, "B", group, True)
+                create.assert_not_called()
+                result = self.apple._profile(bundle, "B", group, True, refresh=True)
+                self.assertTrue(plistlib.loads(result)["Entitlements"][mod.HEALTHKIT])
+                self.rows["bundleIds/B/profiles"].append(valid)
+                self.assertEqual(self.apple._profile(bundle, "B", group, True, refresh=True), result)
+                create.assert_called_once()
+        self.rows["bundleIds/B/profiles"] = [self.profile(bundle)]
+        with patch.object(self.apple, "_create", return_value=self.profile(bundle)) as create:
+            with self.assertRaises(mod.MissingGroup):
+                self.apple._profile(bundle, "B", group, True, refresh=True)
+            create.assert_called_once()
+        bad = self.profile(bundle)
+        bad["attributes"]["profileContent"] = "!!!!"
+        self.rows["bundleIds/B/profiles"] = [bad, self.profile(bundle)]
+        with patch.object(self.apple, "_create") as create:
+            with self.assertRaisesRegex(mod.ProvisionError, "Decoding"):
+                self.apple._profile(bundle, "B", group, True, refresh=True)
+            create.assert_not_called()
+
     def test_nested_error_names_the_lookup_without_apple_data(self):
         self.client.side_effect = HTTPError(mod.API, 400, "sensitive", {}, io.BytesIO(b"private"))
         with self.assertRaisesRegex(mod.ProvisionError, "read bundleIdCapabilities .*400") as raised:
