@@ -1,6 +1,7 @@
 // Fixed household, distinct from every user-created two-player porch.
 // A pinned installation is grandfathered in. New organizer installations
 // must verify one of the two reserved addresses through the sign-in service.
+import {what} from './what.mjs';
 import {syncYard} from './yard.mjs';
 import {arrive,leave} from './follow.mjs';
 import {mailCode} from './mail.mjs';
@@ -124,7 +125,7 @@ export class Family {
     if(op.startsWith('identity-'))return identity(this,book,data,member);
     const guest=onDevice(playersByRole[as],member)?playersByRole[as]:null;
     const restricted=!!(guest||child);
-    if(restricted&&!op.startsWith('foosball-')&&!['family-me','sync','take','send','answer'].includes(op))return err('This invitation is for play only.',403);
+    if(restricted&&!op.startsWith('what-')&&!op.startsWith('foosball-')&&!['family-me','sync','take','send','answer'].includes(op))return err('This invitation is for play only.',403);
     const seats=['jason',...guests.filter(k=>book.seats[k]?.devices.length),...(tablet?['luna']:[])];
     const roster=[...new Set([...seats,...Object.keys(playersByRole)])];
     const manageable=owner?{removable:[...Object.keys(playersByRole),...(tablet?['luna']:[])]}:{};
@@ -183,6 +184,7 @@ export class Family {
     if(book.id!==data.id||!tab.test(session)||typeof session!=='string')return err('Check your character key.',403);
     if((data.accountId!==undefined&&data.accountId!==accountId)||(data.as!==undefined&&data.as!==as))
       return err('Your linked character changed. Reopen your keys.',403);
+    if(op.startsWith('what-'))return what(this,book,member,as,accountId,roster,data);
     const current=this.online[as];
     if(current&&current.until>now&&(current.tab!==session||current.device!==member)&&op!=='take'&&
        !(op==='sync'&&data.resume===true&&current.device===member))

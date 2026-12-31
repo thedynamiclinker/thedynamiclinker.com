@@ -1,0 +1,155 @@
+// Private chat uses the authenticated account assignment. A character name,
+// imported address, device token from a previous assignment or room ID alone
+// cannot open a conversation. The family Durable Object serializes requests.
+import {contactAddress, sameAddress, reserved} from './identity.mjs';
+const reply=(x,status=200)=>Response.json(x,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+const fail=(error,status=400)=>reply({error},status);
+const token=s=>typeof s==='string'&&/^[a-f0-9]{24}$/.test(s);
+const clean=(s,n)=>typeof s==='string'&&!!s.trim()&&s.length<=n&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(s);
+const pageSize=28;
+const schema=`
+ CREATE TABLE IF NOT EXISTS what_settings (account TEXT PRIMARY KEY, receipts INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS what_rooms (id TEXT PRIMARY KEY, title TEXT NOT NULL, latest INTEGER);
+ CREATE TABLE IF NOT EXISTS what_members (room TEXT, account TEXT, PRIMARY KEY(room,account));
+ CREATE INDEX IF NOT EXISTS what_person ON what_members(account,room);
+ CREATE TABLE IF NOT EXISTS what_messages (
+   id INTEGER PRIMARY KEY, room TEXT NOT NULL, sender TEXT NOT NULL, nonce TEXT NOT NULL,
+   body TEXT NOT NULL, at INTEGER NOT NULL, quote INTEGER, UNIQUE(sender,nonce)
+ );
+ CREATE INDEX IF NOT EXISTS what_thread ON what_messages(room,id);
+ CREATE INDEX IF NOT EXISTS what_throttle ON what_messages(sender,at);
+ CREATE TABLE IF NOT EXISTS what_receipts (
+   message INTEGER, account TEXT, delivered INTEGER, seen INTEGER, shared INTEGER, PRIMARY KEY(message,account)
+ );
+ CREATE INDEX IF NOT EXISTS what_pending ON what_receipts(account,delivered,message);
+ CREATE INDEX IF NOT EXISTS what_unread ON what_receipts(account,seen,message);
+`;
+export async function what(family,book,me,role,account,roles,data){
+  const {op,nonce,body}=data,now=Date.now();
+  if(!account||!me||typeof data.accountId!=='string'||data.accountId!==account||data.as!==role)
+    return fail('Reopen What? with your current account.',403);
+  // Legacy installations and a newly assigned player can share a name.
+  // They must never share a mailbox.
+  const users=[];
+  for(const r of roles){
+    const accounts=new Set(family.gameDevices(book,r).map(x=>x.account).filter(Boolean));
+    for(const key of accounts){
+      const generation=key.startsWith('legacy-')?(book.seats[r]?.mailId||book.id):key;
+      const id=(await family.digest('what:v1:'+book.id+':'+r+':'+generation)).slice(0,32);
+      const name=book.identities?.[r]?.name||book.players?.[r]?.profile?.name||r[0].toUpperCase()+r.slice(1);
+      users.push({id,role:r,name,account:key});
+    }
+  }
+  const actor=users.find(u=>u.role===role&&u.account===account);
+  if(!actor)return fail('Sign in to What? again.',403);
+  const self=actor.id,people=users.filter(u=>u.id!==self).map(({id,role,name})=>({id,role,name}));
+  const sql=family.db.sql;
+  if(!family.whatReady){sql.exec(schema);family.whatReady=true;}
+  const query=(s,...params)=>sql.exec(s,...params).toArray();
+  const one=(...args)=>query(...args)[0];
+  const receipts=one('SELECT receipts FROM what_settings WHERE account=?',self)?.receipts!==0;
+  if(op==='what-settings'){
+    if(typeof data.receipts!=='boolean')return fail('Choose a read receipt setting.');
+    sql.exec('INSERT OR REPLACE INTO what_settings VALUES (?,?)',self,+data.receipts);
+    return reply({receipts:data.receipts});
+  }
+  if(op==='what-lookup'){
+    // An explicit selection, never an address-book upload. A shared phone
+    // may identify several people. The client must let the sender choose.
+    const addr=contactAddress(data.contact);
+    if(!addr)return fail('Choose a phone number or email.');
+    const lookups=(family.whatLookups??=new Map());
+    const recent=(lookups.get(self)||[]).filter(t=>t>now-60000);
+    if(recent.length>=30)return fail('Try again in a minute.',429);
+    lookups.set(self,[...recent,now]);
+    const field=addr.channel==='email'?'email':'phone',owner=await reserved(family,addr);
+    const matches=users.filter(u=>{
+      if(u.id===self)return false;
+      if(u.role==='jason')return !!owner;
+      const record=[book.identities?.[u.role],book.seats[u.role]].find(r=>r&&r.account===u.account);
+      return sameAddress(addr,contactAddress(record?.[field]));
+    });
+    return reply({matches:matches.map(m=>m.id)});
+  }
+  if(op==='what-ack'){
+    const ids=data.ids;
+    if(!Array.isArray(ids)||!ids.length||ids.length>40||ids.some(n=>!Number.isSafeInteger(n)||n<1))return fail('Check message numbers.');
+    // Only an actual recipient can acknowledge their own copy. Never infer
+    // delivery from an HTTP response, another user's sync or elapsed time.
+    const read=data.read===true;
+    const marks=ids.map(()=>'?').join(',');
+    sql.exec(`UPDATE what_receipts SET delivered=coalesce(delivered,?),
+      shared=CASE WHEN ? AND seen IS NULL AND (
+        (SELECT title FROM what_rooms JOIN what_messages ON what_rooms.id=what_messages.room WHERE what_messages.id=message)<>''
+        OR (? AND coalesce((SELECT receipts FROM what_settings s JOIN what_messages m ON s.account=m.sender WHERE m.id=message),1))
+      ) THEN ? ELSE shared END, seen=CASE WHEN ? THEN coalesce(seen,?) ELSE seen END
+      WHERE account=? AND message IN (${marks})`,now,+read,+receipts,now,+read,now,self,...ids);
+    return reply({ok:true});
+  }
+  const status=`CASE WHEN m.sender<>? THEN NULL
+    WHEN NOT EXISTS(SELECT 1 FROM what_receipts r WHERE r.message=m.id AND r.shared IS NULL) THEN 3
+    WHEN NOT EXISTS(SELECT 1 FROM what_receipts r WHERE r.message=m.id AND r.delivered IS NULL) THEN 2
+    ELSE 1 END AS status`;
+  const members=room=>query('SELECT account FROM what_members WHERE room=? ORDER BY account',room).map(x=>x.account);
+  if(op==='what-list'){
+    const pending=query(`SELECT m.id,m.room,m.sender,m.body,m.at FROM what_receipts r
+      JOIN what_messages m ON m.id=r.message WHERE r.account=? AND r.delivered IS NULL ORDER BY r.message LIMIT ?`,self,pageSize);
+    const threads=query(`SELECT c.id,c.title,m.sender,substr(m.body,1,120) AS preview,m.at,m.id AS latest,${status},
+      (SELECT count(*) FROM what_receipts r JOIN what_messages x ON x.id=r.message WHERE r.account=? AND r.seen IS NULL AND x.room=c.id) AS unread,
+      (SELECT group_concat(account) FROM what_members WHERE room=c.id) AS ids
+      FROM what_members u JOIN what_rooms c ON c.id=u.room JOIN what_messages m ON m.id=c.latest
+      WHERE u.account=? ORDER BY m.id DESC LIMIT 100`,self,self,self);
+    for(const t of threads)t.ids=t.ids.split(',');
+    return reply({self,people,threads,pending,receipts});
+  }
+  const peer=people.find(p=>p.id===data.peer);
+  const dm=peer?[self,peer.id].sort().join('.'):null;
+  const group=op==='what-send'&&Array.isArray(data.participants);
+  if(op==='what-send'&&!token(nonce))return fail('Invalid message number.');
+  const room=group?'g.'+self+'.'+nonce:dm||data.room;
+  if(typeof room!=='string'||room.length>80||data.peer&&!peer)return fail('Choose a current What? contact.',404);
+  const existing=one('SELECT title FROM what_rooms WHERE id=?',room);
+  const ids=existing?members(room):group?[...new Set([self,...data.participants])]:dm?[self,peer.id]:[];
+  if(!ids.includes(self)||!existing&&!dm&&!group)return fail('Chat unavailable.',403);
+  if(op==='what-thread'){
+    const before=data.before??Number.MAX_SAFE_INTEGER;
+    if(!Number.isSafeInteger(before)||before<=0)return fail('Invalid page.');
+    const messages=query(`SELECT m.id,m.sender,m.at,m.body,m.nonce,${status},m.quote,
+      substr(q.body,1,120) AS excerpt,q.sender AS author,r.seen,
+      (SELECT max(delivered) FROM what_receipts WHERE message=m.id) AS deliveredAt,
+      (SELECT max(shared) FROM what_receipts WHERE message=m.id) AS readAt
+      FROM what_messages m LEFT JOIN what_messages q ON q.id=m.quote AND q.room=m.room
+      LEFT JOIN what_receipts r ON r.message=m.id AND r.account=?
+      WHERE m.room=? AND m.id<? ORDER BY m.id DESC LIMIT ?`,self,self,room,before,pageSize+1);
+    const typing=(family.whatTyping??=new Map());
+    if(data.typing===true)typing.set(self,{room,until:now+4000});
+    return reply({room,ids,title:existing?.title||'',messages:messages.slice(0,pageSize).reverse(),more:messages.length>pageSize,
+      typing:ids.filter(id=>id!==self&&typing.get(id)?.room===room&&typing.get(id).until>now)});
+  }
+  if(op!=='what-send')return fail('Unknown What? action.');
+  if(!clean(body,4096)||new TextEncoder().encode(JSON.stringify(body)).length>4800)return fail('Shorten the message and try again.');
+  if(group&&(!clean(data.title,48)||ids.length<3||ids.length>28))return fail('Name the group and choose at least two people.');
+  if(ids.some(id=>!users.some(u=>u.id===id)))return fail('Someone in this chat is no longer linked. Start a new chat.',409);
+  const quote=data.quote??null;
+  if(quote!==null&&(!Number.isSafeInteger(quote)||!one('SELECT 1 FROM what_messages WHERE id=? AND room=?',quote,room)))
+    return fail('Choose a message in this chat.');
+  const previous=one('SELECT * FROM what_messages WHERE sender=? AND nonce=?',self,nonce);
+  if(previous){
+    if(previous.room!==room||previous.body!==body||previous.quote!==quote)return fail('Message number already used.',409);
+    return reply({room,id:previous.id,at:previous.at});
+  }
+  if(one('SELECT count(*) AS n FROM what_messages WHERE sender=? AND at>?',self,now-60000).n>=100)return fail('Please wait before sending again.',429);
+  // SQLite Durable Object writes in this synchronous turn commit together.
+  const id=family.db.transactionSync(()=>{
+    if(!existing){
+      sql.exec('INSERT INTO what_rooms(id,title) VALUES (?,?)',room,group?data.title.trim():'');
+      for(const id of ids)sql.exec('INSERT INTO what_members VALUES (?,?)',room,id);
+    }
+    const {id}=one('INSERT INTO what_messages(room,sender,nonce,body,at,quote) VALUES(?,?,?,?,?,?) RETURNING id',room,self,nonce,body,now,quote);
+    sql.exec('INSERT INTO what_receipts(message,account) SELECT ?,account FROM what_members WHERE room=? AND account<>?',id,room,self);
+    sql.exec('UPDATE what_rooms SET latest=? WHERE id=?',id,room);
+    return id;
+  });
+  family.whatTyping?.delete(self);
+  return reply({room,id,at:now});
+}

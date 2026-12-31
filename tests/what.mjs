@@ -1,0 +1,72 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {createHash} from 'node:crypto';
+import {AncestralPorch,porch} from '../ancestral/porch.mjs';
+
+test('What? uses authenticated accounts, durable conversations and per-recipient acknowledgements',async()=>{
+  const db=new DatabaseSync(':memory:'),store=new Map();
+  const roles=['jason','mei','ramya','luna'],keys=roles.map((r,i)=>String(i).repeat(64));
+  const hash=k=>createHash('sha256').update(k).digest('hex');
+  const players=Object.fromEntries(roles.slice(1).map((r,i)=>[r,{account:String(i+1).repeat(32),device:hash(keys[i+1])}]));
+  const id='8'.repeat(32),identities={mei:{account:players.mei.account,name:'Mei',phone:'+12025550120'}};
+  store.set('family',{id,players,identities,seats:{},pending:{},letters:[],seq:0,last:{}});
+  let obj,init;
+  const ctx={storage:{get:k=>structuredClone(store.get(k)),put:(k,v)=>store.set(k,structuredClone(v)),list:()=>new Map(),
+    transactionSync:f=>{db.exec('BEGIN');try{const v=f();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}},
+    sql:{exec:(s,...a)=>{if(s.includes('CREATE TABLE'))return db.exec(s);const rows=db.prepare(s).all(...a);return {toArray:()=>rows};}}},
+    blockConcurrencyWhile:f=>init=f()};
+  const env={ANCESTRAL_OWNER_SHA256:hash(keys[0]),ANCESTRAL_PORCH:{getByName:n=>{assert.equal(n,'family:v1');return {fetch:(u,q)=>obj.fetch(new Request(u,q))};}}};
+  const restart=async()=>{obj=new AncestralPorch(ctx,env);await init;};
+  await restart();
+  const api=async(i,op,params={},expected=200)=>{
+    const as=roles[i],key=keys[i],body=JSON.stringify({family:true,key,id,op:'what-'+op,session:key.slice(0,24),accountId:players[as]?.account||'jason',as,...params});
+    const response=await porch(new Request('https://test/',{method:'POST',headers:{'Content-Type':'application/json'},body}),env);
+    const value=await response.json();assert.equal(response.status,expected,JSON.stringify(value));return value;
+  };
+  const {people,self}=await api(0,'list');
+  assert.equal(people.length,3);
+  const [mei,ramya]=people.map(p=>p.id);
+  assert.deepEqual((await api(0,'lookup',{contact:'202 555 0120'})).matches,[mei]);
+  assert.ok(!JSON.stringify(people).includes('5550120'));
+  await api(0,'list',{as:'ramya'},403);
+  await api(0,'list',{key:'a'.repeat(64)},403);
+  await api(1,'list',{accountId:'jason'},403);
+  const msg={peer:mei,body:'hello 🐶',nonce:'1'.repeat(24)};
+  const sent=await api(0,'send',msg),{room}=sent;
+  assert.deepEqual(await api(0,'send',msg),sent);
+  await api(0,'send',{...msg,body:'different'},409);
+  await api(2,'thread',{room},403);
+  await api(2,'send',{room,body:'no',nonce:'3'.repeat(24)},403);
+  const status=async(r=room)=>(await api(0,'thread',{room:r})).messages.at(-1).status;
+  const ids=[sent.id];
+  assert.equal((await api(1,'list')).pending[0].body,msg.body);
+  await api(0,'ack',{ids,read:true});await api(2,'ack',{ids,read:true});
+  assert.equal(await status(),1);
+  await api(1,'ack',{ids});
+  assert.equal(await status(),2);
+  assert.equal((await api(1,'list')).threads[0].unread,1);
+  await restart();
+  assert.equal(await status(),2);
+  await api(1,'ack',{ids,read:true});
+  await api(1,'ack',{ids});
+  assert.equal(await status(),3);
+  assert.equal((await api(1,'list')).threads[0].unread,0);
+  const reply=await api(1,'send',{peer:self,nonce:'2'.repeat(24),body:'Hi',quote:sent.id});
+  assert.equal((await api(0,'thread',{room})).messages.at(-1).excerpt,msg.body);
+  await api(0,'settings',{receipts:false});
+  await api(0,'ack',{ids:[reply.id],read:true});
+  assert.equal((await api(1,'thread',{room})).messages.at(-1).status,2);
+  const group=await api(0,'send',{participants:[mei,ramya],title:'A group',body:'meet here',nonce:'4'.repeat(24)});
+  await api(3,'thread',{room:group.room},403);
+  const groupAck=(i,read)=>api(i,'ack',{ids:[group.id],read});
+  await groupAck(1,true);assert.equal(await status(group.room),1);
+  await groupAck(2,false);assert.equal(await status(group.room),2);
+  await groupAck(2,true);assert.equal(await status(group.room),3);
+  await api(0,'send',{room:group.room,nonce:'5'.repeat(24),body:'abc',quote:sent.id},400);
+  players.mei.account='c'.repeat(32);
+  await api(1,'thread',{room},403);
+  assert.equal((await api(1,'list')).threads.length,0);
+  await api(0,'send',{room,nonce:'f'.repeat(24),body:'no'},409);
+  db.close();
+});

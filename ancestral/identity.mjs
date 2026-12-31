@@ -68,6 +68,8 @@ async function reserved(family,dest){
   return await family.digest('ancestral:organizer:'+canonical)===organizerDigest[channel]?canonical:null;
 }
 
+export {contactAddress,sameAddress,reserved};
+
 export function sender(env,channel){
   if(channel==='email')return !!(env.SIGN_IN_EMAIL?.send||env.RESEND_API_KEY&&env.ANCESTRAL_EMAIL_FROM);
   return !!(env.TWILIO_ACCOUNT_SID&&env.TWILIO_AUTH_TOKEN&&env.ANCESTRAL_SMS_FROM);
