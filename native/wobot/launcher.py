@@ -1,4 +1,6 @@
 """Android vector equivalent of site/wobot/icon.svg for the phone and watch."""
+from pathlib import Path
+from shutil import copyfile
 
 BACKGROUND = '#20282a'
 # Cut out the visor so the same alpha mask also works for themed icons.
@@ -40,3 +42,5 @@ def install_launcher(res, phone):
         legacy = res / 'mipmap-anydpi/ic_launcher.xml'
         legacy.parent.mkdir(exist_ok=True)
         legacy.write_text(vector(adaptive=False))
+        # Some APK viewers read the bitmap directly, ignoring the anydpi vector.
+        copyfile(Path(__file__).with_name('ic_launcher.png'), res / 'mipmap-xxxhdpi/ic_launcher.png')
