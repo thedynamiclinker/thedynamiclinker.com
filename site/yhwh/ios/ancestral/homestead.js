@@ -40315,9 +40315,12 @@ window.FarmDevices=(()=>{
       b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Delete':'F');
       b.onclick=slot==='phone'?()=>launch(id,click,grid):click;
       icon.width=icon.height=id==='gpt'||id==='abcHouse'?36:18;icon.setAttribute('aria-hidden','true');
-      b.append(icon,apps[id][0]+(alert?' •':''));
+      const caption=document.createTextNode('');
+      b.append(icon,caption);
       function draw(){
         const star=stars.has(id);
+        if(id==='updates')alert=window.FarmUpdates?.ready();
+        caption.data=apps[id][0]+(alert?' •':'');
         b.toggleAttribute('data-starred',star);
         const label=id==='spacetime'?'Space Time · g subscript μν':apps[id][0];
         b.setAttribute('aria-label',label+(alert?', new activity':'')+(star?', starred':''));
@@ -40326,6 +40329,7 @@ window.FarmDevices=(()=>{
           (slot==='phone'?' Hold and drag or press Alt and 1–5 to pin. Delete removes a pin.':''));
         appIcon(icon,id,star);
       }
+      if(id==='updates')b.addEventListener('updatebadge',draw);
       draw();
       return {id,b,draw,order:byColor?colorOrder(id):0};
     });
@@ -40504,8 +40508,7 @@ window.FarmDevices=(()=>{
       photos,people:()=>open('people')};
     launcher(root,ids.map(id=>({id,click:actions[id],alert:
       (id==='calls'||id==='voicemail')&&FarmPocket.missed()||
-      id==='messages'&&FarmIV.phone(FarmDay.time())||
-      id==='updates'&&window.FarmUpdates?.ready()})),'phone');
+      id==='messages'&&FarmIV.phone(FarmDay.time())})),'phone');
   }
   function atHome(area=FarmGame.inspect().area,t=FarmDay.time()){
     return ['rabbit','upstairs','yard'].includes(area)&&t.year>=2023;
@@ -211307,6 +211310,7 @@ window.FarmUpdates=(()=>{
   const slot='ancestral.after-update';
   const period=15*60*1000;
   let step='idle',last=0,watchdog,registration,applying=false,noticed='';
+  let rollouts=0;
   // Only the tab that is opening can switch automatically. As soon as the
   // player interacts, leave the verified update for Updates or the next load.
   let opening=!!sw?.controller&&!location.hash&&!location.search&&!document.hidden;
@@ -211325,6 +211329,7 @@ window.FarmUpdates=(()=>{
   const status={
     idle:'Check for a new version of Ancestral.',
     checking:'Looking for an update…',
+    publishing:'A release is going live. You can keep playing while it finishes.',
     downloading:'Downloading and checking the update…',
     applying:'Switching to the new version…',
     current:'You’re up to date.',
@@ -211362,7 +211367,11 @@ window.FarmUpdates=(()=>{
       applying=false;
       reply('failed');
     },value==='downloading'?180000:45000);
+    if(value==='publishing'&&rollouts<6)watchdog=setTimeout(()=>{
+      if(visible()&&!document.hidden)check(false,true);
+    },10000);
     window.FarmMail?.badge();
+    document.querySelector('[data-app="updates"]')?.dispatchEvent(new Event('updatebadge'));
     if(visible())render();
     else if(ready()&&noticed!==(next||step)){
       noticed=next||step;
@@ -211399,8 +211408,9 @@ window.FarmUpdates=(()=>{
     };
     worker.addEventListener('statechange',watch);watch();
   }
-  function check(download=false){
+  function check(download=false,retry=false){
     if(busy()||step==='refresh')return;
+    rollouts=retry?rollouts+1:0;
     if(ios&&download)rememberSpot();
     last=Date.now();
     reply(download?'downloading':'checking',current,download?next:'');
@@ -211488,12 +211498,12 @@ window.FarmUpdates=(()=>{
     registration.waiting.postMessage('ancestral-apply');
   }
   function resume(){
-    if(!document.hidden&&(step==='permission'||Date.now()-last>=period))check();
+    if(!document.hidden&&(step==='permission'||step==='publishing'&&visible()||Date.now()-last>=period))check();
   }
   function open(){
     opening=false;
     // An Android package can sit staged while multiple releases go live.
-    if(!busy()&&(!ready()||android&&Date.now()-last>60000))check();
+    if(!busy()&&(!ready()||android))check();
     render();
   }
   if(ios||android||web){
