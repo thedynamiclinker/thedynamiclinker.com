@@ -66,7 +66,7 @@ window.FarmPeople=(()=>{
       study:{city:'boone',school:'Appalachian State University',major:'Physics, mathematics and philosophy',start:2005,end:2009}},
     luna:{first:'Luna',family:'Wilkes',born:20230623,home:texas,parents:['jason','mei','ramya'],education:[['Preschool · Pflugerville']],interests:['ABC House','Building with blocks'],school:'The End of Education'},
     gpt:{first:'GPT',school:'Self-educated'},
-    yhwh:{first:'Yahweh',school:'What?'},
+    yhwh:{first:'YHWH',school:'What?'},
     helen:{first:'Helen',family:'Mahan',born:19361008,home:{city:'charlotte',place:'Briarwood Farm, Waxhaw'},former:['jim']},
     scott:{first:'Scott',family:'Wilkes',born:19570315,home:{city:'wilmington',place:'Wilmington, NC'},from:'Alexandria, VA',spouse:'sheila',former:['susie']},
     sheila:{first:'Sheila',family:'Canady Wilkes',born:19620513,home:{city:'wilmington',place:'Wilmington, NC'},from:'Cary, NC',
@@ -39938,7 +39938,7 @@ window.FarmDevices=(()=>{
   const apps={
     abcHouse:['ABC House','#ffd054'],
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
-    spacetime:['Space Time','#423768'],yahweh:['Yahweh','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],ideas:['Ideas','#98702f'],
+    spacetime:['Space Time','#423768'],yahweh:['YHWH','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],record:['Record','#a43f4b'],
     updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],images:['Images','#537bc3'],invite:['Invite','#257763'],
     globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],grep:['grep','#12635f'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
@@ -44069,6 +44069,9 @@ window.FarmSixGuests=(()=>{
       'Katharine listens to the last few seconds.','“You can hear us both smiling.”']
   };
   const ids=Object.keys(voices),names={},prompts={},roles={},pairs={},moves={},special={};
+  // The source order assigns moves and arrangements. Only reorder menus.
+  const jasons=['mullis','pearson'];
+  const displayOrder=list=>[...list.filter(id=>!jasons.includes(id)),...jasons.filter(id=>list.includes(id))];
   const styles={
     'jeff-keller':[1,3,'#412228','#3d4658',0,1],mandi:[0,8,'#e3c17e','#4287aa'],
     scott:[1,16,'#895945','#ba3e43'],sheila:[0,9,'#e8c27a','#f0eddd'],
@@ -44087,7 +44090,8 @@ window.FarmSixGuests=(()=>{
   const tips={jing:'Hit + delay',mandi:'Hit + shield',brian:'All + shield',mark:'Heal all',kite:'Heavy hit',susie:'Delay all'};
   for(const [i,id] of ids.entries()){
     const p=FarmPeople.profile(id),v=voices[id];
-    names[id]=id==='pearson'?'Jason P.':id==='cynthia-clegg'?p.first:p.called||p.first;prompts[id]=[names[id],v[9]];
+    names[id]=jasons.includes(id)?p.first+' '+p.family:id==='cynthia-clegg'?p.first:p.called||p.first;
+    prompts[id]=[names[id],v[9]];
     moves[id]=effects[i];special[id]=tips[moves[id]];
     roles[id]=[names[id],70+i%5*2,16+i%3,88+i%6*3,['#eebd75','#9acbff','#8eeac9','#efb8ed'][i%4],labels[i]];
     pairs[id]=[v[1]+' duet',moves[id]==='mark'?'Heal all + revive':moves[id]==='susie'?'Hit everyone':special[id]];
@@ -44132,12 +44136,12 @@ window.FarmSixGuests=(()=>{
       terms.push({campus,ask:short?[ask,found,answer].map(words).join('\n'):words(answer),
         orders:[...(short?[[2,'guard',20]]:[]),[short?3:(i%2?3:2),'mix',(i+2)%14+1],[i%2?4:5,'sample',a,b,bars[(5*i+1)%8]]],
         reply:words(reply)});
-      routes[id]={name,start:study?.start||(id==='abbey'?2003:null),short:id==='mullis'?'Jason · Tilt':id==='pearson'?'Jason Pearson':name,
+      routes[id]={name,start:study?.start||(id==='abbey'?2003:null),
         major:study?.major||'Take '+(i+1)+' · '+track,track,arrival,terms,story:true};
       moments[id]=[2,school.stops[1],setting,after];examples[id]=example;
     }
   }
-  return {ids,names,prompts,roles,pairs,special,moves,add,look};
+  return {ids,displayOrder,names,prompts,roles,pairs,special,moves,add,look};
 })();
 
 
@@ -57568,7 +57572,7 @@ window.FarmSixCollegeArt=(()=>{
 window.FarmSixCollegeGrid=(()=>{
   const slots=['ramya','jason','mei','yhwh',null,'luna','gpt','guest','jarrod'];
   const core=slots.filter(id=>id&&id!=='guest');
-  const guests=['kite','jing','judy','susie','mark','brian',...FarmSixGuests.ids];
+  const guests=['kite','jing','judy','susie','mark','brian',...FarmSixGuests.displayOrder(FarmSixGuests.ids)];
   const coreRecorded=state=>Array.isArray(state?.tracks)&&core.every(id=>state.tracks.includes(id));
   const recordedAll=state=>coreRecorded(state)&&guests.includes(state.guest)&&state.tracks.includes(state.guest);
   const ink='#10182d',brass='#f5bf69',paper='#fff2ca',ice='#b2d5e0',mint='#96e2c6';
@@ -57893,7 +57897,7 @@ window.FarmSixCollegeBand=(()=>{
       song=ok;
       if(!ok)score.cue('band');
       if(s.tracks.length){
-        const voice=({jason:'Jason',ramya:'Ramya',mei:'Mei',jarrod:'Jarrod',luna:'Luna',gpt:'GPT',yhwh:'Yahweh'})[s.tracks.at(-1)];
+        const voice=({jason:'Jason',ramya:'Ramya',mei:'Mei',jarrod:'Jarrod',luna:'Luna',gpt:'GPT',yhwh:'YHWH'})[s.tracks.at(-1)];
         if(voice){
           act('tape','Elwood   ·   Listen closely. That’s '+voice+' on the other end.',
             'Can we talk to each other?',()=>{
@@ -58638,7 +58642,7 @@ window.FarmSixOutside=(()=>{
     ramya:['Ramya','Look at an old conversation with a friend. What’s something the two of you meant to do? Leave names and messages out.'],
     luna:['Luna','With a grown-up, find a little thing you’d like to show somebody. What did you find?'],
     gpt:['GPT','Listen for ten seconds. What sound would tell a friend exactly where you are?'],
-    yhwh:['Yahweh','Think of a promise you still want to keep. What’s the smallest part you could do today?'],
+    yhwh:['YHWH','Think of a promise you still want to keep. What’s the smallest part you could do today?'],
     kite:['Yucheng','Find something that holds two things together. What is it?'],
     brian:['Bryan','What song would somebody recognize if you played just the first two notes?'],
     judy:['Judy','What’s one small thing a friend does that tells you you’re welcome?'],
@@ -59034,8 +59038,8 @@ window.FarmSixFinal=(()=>{
   const ink='#110f29',deep='#1f1d42',night='#2d305e',purple='#514273',violet='#a890e9',
     sky='#86dbe2',foam='#cef8ff',mint='#83fbc6',gold='#ffc469',paper='#fff1b2',copper='#b86a48',
     red='#f76965',wine='#83365a',white='#fffbea';
-  const names={...FarmSixGuests.names,mullis:'Jason · Tilt',
-    jason:'Jason',jarrod:'Jarrod',mei:'Mei',ramya:'Ramya',luna:'Luna',gpt:'GPT',yhwh:'Yahweh',
+  const names={...FarmSixGuests.names,
+    jason:'Jason',jarrod:'Jarrod',mei:'Mei',ramya:'Ramya',luna:'Luna',gpt:'GPT',yhwh:'YHWH',
     judy:'Judy',mandi:'Mandi',brian:'Bryan',susie:'Susie',mark:'Mark',jing:'Jing',kite:'Yucheng',
     stokes:'Stokes',molly:'Molly',sarah:'Sarah',dante:'Dante',cindy:'Cindy',overton:'Overton',deputy:'Deputy'
   };
@@ -59543,7 +59547,7 @@ window.FarmSixFinal=(()=>{
 'use strict';
 window.FarmSixNameless=(()=>{
   const {sin,cos,round,floor,PI}=Math;
-  const names={...FarmSixGuests.names,mullis:'Jason · Tilt',jason:'Jason',jarrod:'Jarrod',ramya:'Ramya',mei:'Mei Mei',luna:'Luna',gpt:'GPT',yhwh:'Yahweh',
+  const names={...FarmSixGuests.names,jason:'Jason',jarrod:'Jarrod',ramya:'Ramya',mei:'Mei Mei',luna:'Luna',gpt:'GPT',yhwh:'YHWH',
     brian:'Bryan',judy:'Judy',mandi:'Mandi',kite:'Yucheng',mark:'Mark',susie:'Susie',jing:'Jing',
     dante:'Dante',stokes:'Stokes',sarah:'Sarah',molly:'Molly',cindy:'Cindy',overton:'Officer Overton',deputy:'Officer What’s-Her-Face'};
   const ink='#12122b',bronze='#915948',mint='#76dfcd',white='#fff6d7',honey='#ffc86a',dusk='#423555',copper='#ca7854';
@@ -59663,7 +59667,7 @@ window.FarmSixNameless=(()=>{
       text('p','Pick a musician from the tape to lead.');
       const row=text('div','');row.className='six-row';
       act('Back',resume,false,row);
-      for(const id of party){
+      for(const id of FarmSixGuests.displayOrder(party)){
         const b=act(names[id],()=>{
           partyScroll=controls.scrollTop;
           const recording=tracks.includes(id)?FarmSixCollege.recording(id,true):null;
@@ -59839,11 +59843,11 @@ window.FarmSixNameless=(()=>{
         ['jarrod','How come?'],
         ['jason','Because I knew I’d be back tomorrow. I didn’t even have to ask.'],
         ['jason','I’d like to have that again.','',.45],
-        ['ramya','Well, Yahweh, you’re sort of in charge of these things. What do you think about all that?'],
+        ['ramya','Well, YHWH, you’re sort of in charge of these things. What do you think about all that?'],
         ['yhwh','What?','',1.25],
         ['ramya','What?'],
         ['yhwh','I wasn’t listening. Can you say that again?','',.35],
-        ['ramya','Oh, Yahweh.','',.85,'laugh'],
+        ['ramya','Oh, YHWH.','',.85,'laugh'],
         ['jarrod','This is probably a stupid question. Are we still on for '+day()+'?'],
         ['jason','Yeah.'],
         ['jarrod','Okay.'],
@@ -60089,7 +60093,7 @@ window.FarmSixCollege=(()=>{
         orders:[[3,'sample','Horn','Wake','122121'],[5,'mix',7],[2,'guard',25]],
         reply:'Jarrod   ·   Send this one up to Boone. Jason always comes in a beat early.'}
     ]},
-    mei:{name:'Mei',full:'Mei Mei • 梅玫',start:2013,major:'Psychology',track:'Bells',
+    mei:{name:'Mei',short:'Mei Mei',full:'Mei Mei • 梅玫',start:2013,major:'Psychology',track:'Bells',
       arrival:'This is my old campus. I promised to put my part on the tape. My cell’s dead; maybe that pay phone still works.',terms:[
       food('elac'),
       {campus:'elac',ask:'Mei   ·   I’m transferring. Can I take the tape?\nElwood   ·   Sure. Make a copy at the museum and check both channels. Bailey has the release form.',
@@ -60115,7 +60119,7 @@ window.FarmSixCollege=(()=>{
     ]},
     luna:{name:'Luna',start:2041,major:'Undeclared',track:'Spoons',school:'The End of Education',void:true},
     gpt:{name:'GPT',major:'Computation',track:'Echo',school:'The End of Education',void:true},
-    yhwh:{name:'Yahweh',major:'Creation',track:'Rain',school:'The End of Education',void:true},
+    yhwh:{name:'YHWH',major:'Creation',track:'Rain',school:'The End of Education',void:true},
     kite:{name:'Yucheng',full:'Yucheng Sun',start:kite.start,age:FarmPeople.age('kite',kite.start*10000+201),major:kite.major,track:'Steel',
       arrival:'I was supposed to meet my group at the bridge. Did they leave me a message? I can hear a guitar coming from that pay phone.',terms:[
       food('ilam'),
@@ -60189,8 +60193,8 @@ window.FarmSixCollege=(()=>{
       'Luna   ·   You peeked! Okay. Now you hide it.'],
     gpt:[3,'The pay phone','GPT holds the receiver out over the bridge and waits ten seconds.',
       'Ramya   ·   I know where you are. Stay there.'],
-    yhwh:[4,'The glasshouse','Yahweh folds the promise small enough to fit under the flowerpot.',
-      'Yahweh   ·   I said I’d come back and water it. Here I am.'],
+    yhwh:[4,'The glasshouse','YHWH folds the promise small enough to fit under the flowerpot.',
+      'YHWH   ·   I said I’d come back and water it. Here I am.'],
     kite:[4,'The footbridge','Yucheng puts two fingers on a bolt in the railing. A bike goes by.',
       'Yucheng   ·   Here. You can feel it ring all the way through the steel.'],
     jing:[2,'Lecture hall','Jing waits until the lecture hall empties. She has the question in her hand.',
@@ -60214,7 +60218,7 @@ window.FarmSixCollege=(()=>{
   };
   FarmSixGuests.add(campuses,routes,food,moments,examples);
   for(const r of Object.values(routes))if(!r.void)r.school=campuses[r.terms[0].campus].school;
-  const sleeves=Object.entries(routes).map(([id,r])=>[id,r.short||r.full?.split(' • ')[0]||r.name]);
+  const sleeves=FarmSixGuests.displayOrder(Object.keys(routes)).map(id=>[id,routes[id].short||routes[id].name]);
   function soundOf(id,a,b,n){
     const instrument={jason:'jam-guitar',jarrod:'jam-kit',brian:'jam-guitar',ramya:'jam-tom'}[id]||'note';
     const pitch={A:45,C:48,D:50,E:52,G:55};
@@ -60507,7 +60511,7 @@ window.FarmSixCollege=(()=>{
       const year=r.start?r.start+(r.terms?.length||4):'';
       const index=s.tracks.indexOf(id)+1;
       reset('graduation');grid=null;
-      heading(r.name+(year?' · '+year:''),'Track '+index+'   /   '+r.track);
+      heading(name+(year?' · '+year:''),'Track '+index+'   /   '+r.track);
       text('h3',r.void||r.story?r.school:r.terms.length===2?'Associate’s degree':'Bachelor’s degree');
       const words=text('p',note?setting:school+'   ·   '+r.track+' recorded.');
       const buttons=row();
@@ -60517,7 +60521,7 @@ window.FarmSixCollege=(()=>{
       }
       const exitLabel=FarmSixCollegeGrid.recordedAll(s)?'Listen to the tape':'Find the others';
       if(!test)action(revisit?'Back to the band':exitLabel,back,buttons,true);
-      card={close:back,draw(d,t){FarmSixCollegeArt.sleeve(d,t,r.name,r.track,index,note);}};
+      card={close:back,draw(d,t){FarmSixCollegeArt.sleeve(d,t,name,r.track,index,note);}};
       if(!note||!bar.length)return;
       let map;
       const replay=action('Play '+r.track.toLowerCase(),()=>{
@@ -61427,7 +61431,7 @@ window.FarmSixWorld=(()=>{
       const follow=lead=>{
         s.atCollege=true;s.college={lead};mark(2);checkpoint();reel(false,college);
       };
-      const current=homeLead(),who=id=>id==='yhwh'?'Yahweh':id==='mei'?'Mei Mei':names[id];
+      const current=homeLead(),who=id=>id==='mei'?'Mei Mei':names[id];
       const others=()=>choose('First day','Whose part do you want to play first?',
         [...FarmSixCollegeGrid.core.map(id=>[who(id),()=>follow(id)]),['Back',firstDay]]);
       choose('College','Everyone gets a different first day. You’ll find the others when you finish yours.',[
@@ -61965,7 +61969,7 @@ window.FarmSixQuest=(()=>{
     ['Bosses',[['officer','Campus Officer'],['principal','Vice Principal'],['trainer','Miss Trainer'],
       ['registrar','Registrar'],['storm','The black cloud'],['lastcall','Last Call'],['final','Modernity']]],
     ['College',[['college','The split'],['boone','Jason · Boone'],['cfcc','Jarrod · Cape Fear'],
-      ['waterloo','Ramya · Waterloo'],['elac','Mei · East LA'],['void','Luna · The Beweis Bar'],['echo','GPT · The Void'],['rain','Yahweh · The Void'],
+      ['waterloo','Ramya · Waterloo'],['elac','Mei · East LA'],['void','Luna · The Beweis Bar'],['echo','GPT · The Void'],['rain','YHWH · The Void'],
       ['board','College board'],['guest','Choose the eighth'],['center','Full board'],['nameless','The Nameless'],['invitation','Find a day'],['wing','Ben Giver of Yahoo'],['encore','One more game']]],
     ['Recordings',FarmSixCollege.sleeves.map(([id,name])=>['listen-'+id,name])]
   ];
@@ -163535,14 +163539,14 @@ window.FarmCast=(()=>{
     }
     // Portrait book, including the extended list outside the birthday album.
     const nicknames={jarrod:['Jared','Jarred'],luna:['Lulu'],brian:['Brian','Bryan Keller'],
-      katharine:['Catherine Cheshire'],yhwh:['YHWH'],hayes:['Hayes'],helen:['Grandma']};
+      katharine:['Catherine Cheshire'],yhwh:['Yahweh'],hayes:['Hayes'],helen:['Grandma']};
     for(const id of FarmPeople.facesIds){
       const p=FarmPeople.profile(id);
       const name=p.full||[p.called||p.first,p.family].filter(Boolean).join(' ');
       add(id,name,'Faces',{},[],['story:'+id],[p.first,p.called,p.native,[p.first,p.family].filter(Boolean).join(' '),
         ...(p.aliases||[]),...(nicknames[id]||[])]);
     }
-    add('yhwh','Yahweh','Six Feet Apart',{},['Cloud','Black cloud','Magus']);
+    add('yhwh','YHWH','Six Feet Apart',{},['Cloud','Black cloud','Magus']);
     for(const {id,label} of AvatarMaker.namedPresets){
       if(!id.startsWith('jason-'))add(id==='susie-older'?'susie':id,label,'Portraits');
     }
@@ -164340,7 +164344,7 @@ window.FarmSixChurch=(()=>{
   }
   const done=['Step away',()=>closeModal(),'done'];
   const view=['My books',()=>open(),'shelf'];
-  const change=()=>[active()?'Play as myself':'Play as Yahweh',switchPlayer,'cloud'];
+  const change=()=>[active()?'Play as myself':'Play as YHWH',switchPlayer,'cloud'];
   function bookcase(copies){
     const {show,text,fine,canvas,animate}=FarmPage;
     const count=copies.length;
@@ -216575,7 +216579,7 @@ window.FarmSpaceTime=(()=>{
       rows.push(...atlas.memories().filter(r=>r.characters.includes(id)).map(trip));
       menu('people',{title:name,placeholder:'Search visits',rows,back:previous()});
     }
-    const callCloud={id:'summon',name:'Summon Yahweh',hint:'Bring the black cloud here.',terms:'YHWH',icon:'cloud',visit:summon};
+    const callCloud={id:'summon',name:'Summon YHWH',hint:'Bring the black cloud here.',terms:'Yahweh',icon:'cloud',visit:summon};
     function chooseForm(){
       const rows=[{id:'self',name:'Return to myself',icon:'home',visit:()=>FarmSixChurch.restoreSelf()}];
       for(const id of FarmSixChurch.forms()){
@@ -216594,7 +216598,7 @@ window.FarmSpaceTime=(()=>{
         {id:'mark',name:'Save @',hint:'Remember this place and time.',icon:'bookmark',visit:()=>get('[data-st=set-at]').click()},
         {id:'return',name:'Go to @',hint:'Return to your saved spot.',icon:'home',visit:()=>{if(jump.disabled)msg.textContent='Save a spot first.';else jump.click();}},
         {id:'live',name:'Return to the present',icon:'clock',visit:()=>when({stamp:'home'})},
-        {id:'cloud-form',name:'We the Nameless',hint:FarmSixChurch.canPlay()?'Change form · Yahweh':'See your books',icon:'book',visit:()=>FarmSixChurch.open()}];
+        {id:'cloud-form',name:'We the Nameless',hint:FarmSixChurch.canPlay()?'Change form · YHWH':'See your books',icon:'book',visit:()=>FarmSixChurch.open()}];
     }
     function times(){
       const memories=atlas.memories().map(trip);
@@ -216657,7 +216661,7 @@ window.FarmNarrative=(()=>{
     garden:['3.2','May 2005','Wilmington','Hoggard · horticulture','The back way',3,1],
     post:['3.3','May 2005','Wilmington','Hoggard · mail room','Letters',3,2],
     registrar:['3.4','May 2005','Wilmington','Hoggard · registrar','Registrar',3,8],
-    storm:['3.5','May 2005','Wilmington','Hoggard · barrier','Yahweh',3,9],
+    storm:['3.5','May 2005','Wilmington','Hoggard · barrier','YHWH',3,9],
     street:['3.6','May 2005','Wilmington','Hoggard · street','Walk',3,4],
     hall:['3.7','May 2005','Wilmington','Hoggard · last bell','Long hall',4,0],
     exchange:['3.8','May 2005','Wilmington','Hoggard · exchange','Exchange',4,2],
@@ -216726,7 +216730,7 @@ window.FarmNarrative=(()=>{
       box(22,1,9,9,'#433956','#152033','#edd099');
       if(/phone|calls/i.test(task+' '+subplace)){r(24,3,2,4,'#ffeab3');r(25,6,4,2,'#ffeab3');}
       else if(/record|track|concert|play|guitar|drums|bass|bells|spoons|echo|rain/i.test(task)){r(26,3,1,4,'#ffeab3');r(26,3,3,1,'#ffeab3');e(25,7,2,1,'#ffeab3');}
-      else if(/officer|trainer|registrar|last call|yahweh|modernity|giver/i.test(task)){line(24,7,28,3,'#ffeab3');line(24,5,26,7,'#c98b58');}
+      else if(/officer|trainer|registrar|last call|yhwh|modernity|giver/i.test(task)){line(24,7,28,3,'#ffeab3');line(24,5,26,7,'#c98b58');}
       else if(/portal/i.test(task)){e(26,5,3,3,'#87dcc8');e(26,5,1,2,'#433956');}
       else {r(25,3,2,5,'#ffeab3');r(24,4,4,2,'#ffeab3');}
       r(0,25,32,7,'#121c30');text(16,26,year?String(year):voidScene?'VOID':'----','#ffe2a1');
@@ -217861,7 +217865,7 @@ window.FarmYahweh=(()=>{
   function panel(title,home=true){
     showModal(title,'yahweh','<section class="yh-pane"></section>',()=>{});
     const root=modal.querySelector('.yh-pane');modal.scrollTop=0;
-    if(home)button(root,'‹ Yahweh','home',open);
+    if(home)button(root,'‹ YHWH','home',open);
     return root;
   }
   function tabs(root,labels,active,go){
@@ -217889,7 +217893,7 @@ window.FarmYahweh=(()=>{
   function open(){
     if(!allowed())return;
     flush();
-    const root=panel('Yahweh',false);
+    const root=panel('YHWH',false);
     const status=line(root,'','yh-row yh-status');
     line(status,'YHWH');line(status,FarmDay.time().label);
     picture(root,FarmWeather.cloud?.()?'cloud':FarmDay.time().night?'night':'sun');
@@ -220018,7 +220022,7 @@ window.FarmFaces=(()=>{
     const groups=pages(),all=groups.flat();
     const index=new Map(all.map(id=>{
       const p=entry(id);
-      const keys=[id===archive?'2017 old dead skull doot trumpet Mr Skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,p.affiliation,
+      const keys=[id==='yhwh'?'Yahweh':null,id===archive?'2017 old dead skull doot trumpet Mr Skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,p.affiliation,
         id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
