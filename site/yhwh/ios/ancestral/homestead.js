@@ -49750,8 +49750,8 @@ window.FarmSixMusic=(()=>{
 
 ;
 /* farm-six-mall.js */
-/* Still illustrations in the Christmas cartridge. Each plate is inked once,
-   independently of player motion and of the battle clock. */
+/* Les Bien. Keep the original shop and badge illustrations as prints;
+   the talking cutouts use the same stage without changing a saved print. */
 'use strict';
 window.FarmSixMall=(()=>{
   const ink='#171328',night='#0c0b19',plum='#482844',rose='#a93f56',red='#e6515c',
@@ -49760,7 +49760,7 @@ window.FarmSixMall=(()=>{
     skin='#e8a078',tan='#b96952',lit='#ffd3a1',brown='#69363a';
   const chestnut={shade:'#3e2222',base:'#683721',glint:'#9b5630',light:'#ca864c'};
   const plates=new Map();
-  function paint(d,key,draw){
+  function plate(key,draw){
     if(!plates.has(key)){
       const c=Object.assign(document.createElement('canvas'),{width:352,height:216});
       const a=FarmPlacesArt.kit(c);
@@ -49775,7 +49775,7 @@ window.FarmSixMall=(()=>{
       a.spark=(x,y,n,col)=>{a.r(x-n,y,n*2+1,1,col);a.r(x,y-n,1,n*2+1,col);a.r(x,y,1,1,white);};
       draw(a);plates.set(key,c);
     }
-    d.drawImage(plates.get(key),0,0);
+    return plates.get(key);
   }
   function rack({r,e,l,p,box},x){
     const wool=[rose,'#d57660','#dca158','#4b9491','#556697','#956189'];
@@ -49911,108 +49911,57 @@ window.FarmSixMall=(()=>{
     l(blue,3,17,-13,10,-7,10,-4);l(blue,3,7,1,1,8,4,12);
     d.restore();
   }
-  function portrait({p,r,l,e},woman){
-    // The faces share the same side light. In the first plate the black
-    // cowl has fallen behind the ears. In the second the wig is gone.
-    const hair=woman?chestnut.base:'#878597',glint=woman?chestnut.glint:'#d7d4c8';
+  function partner({p,r,l,e}){
+    const hair=chestnut.base,glint=chestnut.glint;
     p(night,4,214,10,183,49,161,66,143,135,144,145,161,185,180,199,214);
-    if(!woman){
-      p(night,52,176,22,148,17,111,32,83,49,64,122,65,165,78,181,120,173,160,144,177);
-      p('#27203b',41,162,21,125,33,93,49,76,36,119,76,176);
-      p('#30223d',133,167,165,90,177,125,169,148);
-    }
     p(brown,78,124,124,120,129,165,148,180,103,211,56,171,75,156);
     p(tan,80,141,119,128,124,165,133,172,100,201,65,168,78,158);
     p(skin,88,153,112,143,115,166,126,178,99,192,74,170);
-    if(woman){
-      p('#ebe4cf',49,167,75,153,101,195,127,157,149,170,118,216,79,216);
-      p(ink,1,216,8,186,64,155,98,216);p(ink,103,216,133,154,186,182,200,216);
-      l(blue,3,55,166,42,179,61,182,52,188,86,216);
-      l(blue,3,136,161,156,181,141,182,146,191,116,214);
-      l(gold,1,75,160,90,177,104,181,124,161);e(103,182,3,4,ivory);
-    }else{
-      p(ink,2,216,10,181,31,164,65,154,97,188,120,194,154,164,187,183,204,216);
-      p(night,10,141,65,158,99,184,136,150,175,128,158,174,116,216,76,216,34,183);
-      l('#352c48',6,23,152,59,180,98,196,156,155);
-      l(blue,2,23,152,62,178,100,193,163,149);l('#46314d',3,92,213,116,190,158,170);
-    }
-    if(woman)p(night,53,130,35,103,36,68,31,60,38,36,59,20,80,14,113,17,148,34,166,59,158,106,141,127,121,130);
+    p('#ebe4cf',49,167,75,153,101,195,127,157,149,170,118,216,79,216);
+    p(ink,1,216,8,186,64,155,98,216);p(ink,103,216,133,154,186,182,200,216);
+    l(blue,3,55,166,42,179,61,182,52,188,86,216);
+    l(blue,3,136,161,156,181,141,182,146,191,116,214);
+    l(gold,1,75,160,90,177,104,181,124,161);e(103,182,3,4,ivory);
+    p(night,53,130,35,103,36,68,31,60,38,36,59,20,80,14,113,17,148,34,166,59,158,106,141,127,121,130);
     for(const x of [52,144]){
       e(x,97,10,18,brown);e(x,96,8,16,skin);e(x,95,5,10,tan);r(x-2,99,4,7,brown);
-      if(woman){e(x,113,4,5,honey);e(x-1,111,3,3,white);}
+      e(x,113,4,5,honey);e(x-1,111,3,3,white);
     }
-    if(woman){
-      p(brown,50,63,95,32,148,65,142,109,121,134,103,146,89,146,70,133,54,107);
-      p(tan,52,63,95,33,145,66,139,108,120,132,103,145,90,145,71,131,56,105);
-      p(skin,54,65,99,36,139,71,133,104,123,115,118,129,102,142,89,142,75,129,60,103);
-    }else{
-      p(brown,49,64,62,38,125,34,147,62,141,113,132,135,110,154,92,157,77,151,57,131,51,109);
-      p(tan,52,63,70,41,120,36,144,63,139,112,130,133,108,152,92,155,78,148,59,128,53,107);
-      p(skin,53,69,66,47,119,41,136,61,133,82,129,96,135,109,126,122,120,139,104,151,91,151,79,144,65,126,58,102);
-    }
+    p(brown,50,63,95,32,148,65,142,109,121,134,103,146,89,146,70,133,54,107);
+    p(tan,52,63,95,33,145,66,139,108,120,132,103,145,90,145,71,131,56,105);
+    p(skin,54,65,99,36,139,71,133,104,123,115,118,129,102,142,89,142,75,129,60,103);
     p(lit,57,65,81,46,114,48,129,66,117,73,88,74,74,70,60,78);
     p(lit,58,96,77,101,86,107,74,116,62,110);p(lit,106,107,117,101,129,96,123,108,116,113);
-    if(woman){
-      p(hair,42,102,35,69,37,47,54,27,82,16,104,20,119,18,145,34,161,57,155,75,146,96,140,85,120,66,106,42,99,59,80,72,62,74,77,61,56,75,51,94);
-      p(glint,39,64,48,40,72,26,91,24,72,33,58,47,75,38,94,33,76,51,54,63,61,52);
-      p(glint,116,25,136,32,153,54,130,39,141,57,125,46);
-      l(chestnut.shade,3,40,82,67,64,100,38,81,61,63,73);
-      l(chestnut.light,1,44,54,66,36,79,33);l(glint,2,117,46,126,61,148,78);
-    }else{
-      p(hair,52,101,42,79,46,73,39,56,45,56,46,39,54,40,58,27,68,29,82,18,91,22,115,15,113,21,134,19,130,27,149,30,145,37,155,51,151,57,156,68,146,96,137,78,134,58,121,45,98,49,79,43,64,52,57,75);
-      p(glint,44,64,50,41,53,48,64,31,66,36,87,22,85,29,113,20,109,25,127,24,122,30,143,32,126,37,106,43,82,38,64,45,55,62,53,80);
-      p(white,53,45,67,33,65,39,86,25,79,34,105,25,95,32,119,27,102,38,78,35);
-      p(glint,138,43,149,50,145,52,151,65,146,80,140,60);
-      l('#77788d',2,57,52,69,40,90,44,114,40,127,35);
-      l('#ca7f63',1,73,59,86,57,103,59,121,55);l('#d68c70',1,72,65,91,63,116,65);
-      l(tan,1,91,67,95,75,99,68);l(tan,1,69,112,75,118,79,134);l(tan,1,118,114,124,126,121,136);
-    }
+    p(hair,42,102,35,69,37,47,54,27,82,16,104,20,119,18,145,34,161,57,155,75,146,96,140,85,120,66,106,42,99,59,80,72,62,74,77,61,56,75,51,94);
+    p(glint,39,64,48,40,72,26,91,24,72,33,58,47,75,38,94,33,76,51,54,63,61,52);
+    p(glint,116,25,136,32,153,54,130,39,141,57,125,46);
+    l(chestnut.shade,3,40,82,67,64,100,38,81,61,63,73);
+    l(chestnut.light,1,44,54,66,36,79,33);l(glint,2,117,46,126,61,148,78);
     for(const side of [-1,1]){
       const x=n=>96+n*side;
-      if(woman){
-        p(tan,x(7),83,x(16),75,x(34),77,x(29),92,x(16),96);
-        p(white,x(8),87,x(18),82,x(32),84,x(23),91,x(13),90);
-        e(x(20),86,5,5,brown);e(x(20),86,3,5,night);r(x(19)-1,84,2,2,white);
-        l(ink,2,x(8),87,x(17),82,x(24),82,x(29),84,x(35),81);
-        l(brown,1,x(14),91,x(22),92,x(30),87);
-        l(hair,2,x(6),78,x(23),70,x(35),75);
-        continue;
-      }
-      p(tan,x(4),80,x(18),74,x(36),78,x(29),95,x(15),100,x(6),93);
-      p(white,x(9),88,x(18),84,x(31),86,x(24),90,x(14),90);
-      e(x(19),87,4,4,woman?brown:blue);e(x(19),87,2,3,night);r(x(19)-1,85,2,1,white);
-      l(ink,1,x(9),88,x(16),84,x(24),84,x(31),86,x(33),84);
-      l(brown,1,x(12),92,x(22),93,x(29),90);
-      l('#554244',4,x(5),77,x(19),73,x(32),76);l(silver,1,x(6),76,x(20),73,x(31),75);
-      l(tan,1,x(8),94,x(17),98,x(28),96);l(tan,1,x(33),90,x(39),92);
+      p(tan,x(7),83,x(16),75,x(34),77,x(29),92,x(16),96);
+      p(white,x(8),87,x(18),82,x(32),84,x(23),91,x(13),90);
+      e(x(20),86,5,5,brown);e(x(20),86,3,5,night);r(x(19)-1,84,2,2,white);
+      l(ink,2,x(8),87,x(17),82,x(24),82,x(29),84,x(35),81);
+      l(brown,1,x(14),91,x(22),92,x(30),87);
+      l(hair,2,x(6),78,x(23),70,x(35),75);
     }
-    if(woman){
-      p(tan,97,82,101,87,102,99,106,105,97,109,91,106);
-      p(lit,95,82,99,102,91,105);
-      l(brown,1,87,105,91,105,96,108,101,105,104,105);
-      l(tan,1,84,107,75,113,71,120);l(tan,1,106,108,116,113,120,120);
-      p(rose,73,118,90,114,96,116,102,114,119,118,105,126,95,128,83,125);
-      p(white,77,118,96,119,113,118,103,122,91,122);
-      l(plum,1,74,117,90,118,99,118,117,117);l(lit,1,91,125,101,125);
-      l(tan,1,89,130,100,131);p(lit,83,134,104,132,107,135,99,139,90,138);
-      return;
-    }
-    p(tan,94,78,102,84,104,101,110,108,104,113,93,114,85,110);
-    p(lit,94,78,98,89,99,101,102,108,91,109,87,106);
-    l(brown,2,86,109,90,110,95,113,102,110,106,110);
-    l(tan,1,84,110,77,119,75,126);l(tan,1,109,110,117,119,119,126);
-    p('#b86356',76,124,91,119,97,121,103,119,117,123,106,131,94,133,84,130);
-    l(plum,2,76,123,87,124,98,124,106,124,116,122);
-    l(lit,1,87,128,94,129,104,128);l(tan,2,88,135,97,136,106,135);
-    p(lit,86,141,103,139,111,141,102,146,91,146);
+    p(tan,97,82,101,87,102,99,106,105,97,109,91,106);
+    p(lit,95,82,99,102,91,105);
+    l(brown,1,87,105,91,105,96,108,101,105,104,105);
+    l(tan,1,84,107,75,113,71,120);l(tan,1,106,108,116,113,120,120);
+    p(rose,73,118,90,114,96,116,102,114,119,118,105,126,95,128,83,125);
+    p(white,77,118,96,119,113,118,103,122,91,122);
+    l(plum,1,74,117,90,118,99,118,117,117);l(lit,1,91,125,101,125);
+    l(tan,1,89,130,100,131);p(lit,83,134,104,132,107,135,99,139,90,138);
   }
-  function card(a,woman){
+  function card(a,woman,fallback){
     const {r,e,l,box,text,spark}=a;
     const wash=woman?['#28132d','#552042','#973454','#db6055']:['#15203d','#24365b','#285879','#388c93'];
     r(0,0,352,216,night);box(5,5,342,206,wash[0],plum);
     for(let i=1;i<4;i++)e(100,102,99-i*6,102-i*6,wash[i]);
     for(let i=0;i<24;i++)spark(24+i*77%166,14+i*31%178,1+i%3,i%2?ivory:gold);
-    portrait(a,woman);
+    if(fallback)partner(a);
     r(190,14,1,188,honey);r(193,14,1,188,plum);
     const x=266;
     for(const y of [51,155]){r(211,y,110,1,honey);spark(x,y,5,gold);}
@@ -50026,13 +49975,103 @@ window.FarmSixMall=(()=>{
     for(const y of [5,210])r(5,y,342,1,honey);
     for(const x of [8,343])for(const y of [8,207])spark(x,y,5,gold);
   }
-  function shop(d,badge=false){
-    paint(d,badge?'pin':'shop',a=>{
+  const photos={};
+  function preload(){
+    for(const name of ['cutouts','snapshot']){
+      if(photos[name])continue;
+      const image=photos[name]=new Image();
+      image.src='art/six-'+name+'.webp';
+      image.decode?.().catch(()=>{});
+    }
+  }
+  const ready=name=>photos[name]?.complete&&photos[name].naturalWidth;
+  // The three paper heads share a 160 by 224 cell. Each has its own
+  // hinge, lip line, speaking rhythm and camera distance.
+  const cuts=[
+    {lip:181,x:51,height:140,center:160,beats:[1,0,3,0,1,2,0,3,1,0,2,0,1,0,3,1,0,1]},
+    {lip:172,x:85,height:180,center:198,beats:[2,3,0,2,0,3,1,0,2,1,0,3]},
+    {lip:159,x:115,height:158,center:115,beats:[1,3,1,0,3,0,1,2,0,2,3,0,1,0,2]}
+  ];
+  function clerk(d,index,age){
+    const {lip,x,height,center,beats}=cuts[index];
+    const open=beats[Math.floor(age*9)]||0,offset=index*160;
+    const {rect:r,poly:f}=FarmArt.brush(d);
+    const mouth=lip-4;
+    d.save();d.translate(center,161-height);d.scale(height/224,height/224);
+    // The clerk's teal uniform, collar and pin stay put when he talks.
+    f([[-128,305],[-122,222],[-48,193],[40,189],[120,227],[130,305]],ink);
+    f([[-122,305],[-117,226],[-48,197],[41,193],[115,231],[123,305]],lake);
+    f([[-64,198],[-27,178],[34,182],[58,199],[0,253]],mint);
+    f([[-47,190],[-25,170],[30,180],[45,191],[0,229]],plum);
+    r(44,231,52,30,ink);r(46,233,48,26,ivory);
+    d.font='17px "Ancestral Pixel",monospace';d.textAlign='center';d.fillStyle=ink;d.fillText('J.E.',70,254);
+    d.translate(-80,0);
+    if(open){
+      r(x-27,mouth-19,56,25,night);r(x-15,mouth-6,33,8,'#a32249');
+      r(x-21,mouth-open*5,42,4,ivory);
+    }
+    // Pivot the entire upper piece of paper. The jaw is a separate cut.
+    d.drawImage(photos.cutouts,offset,lip,160,224-lip,0,lip,160,224-lip);
+    d.translate(80,lip-5*open);d.rotate((index===0?1:-1)*open*.029);d.translate(-80,-lip);
+    d.drawImage(photos.cutouts,offset,0,160,lip,0,0,160,lip);
+    d.translate(x,mouth-5);
+    for(const side of [-1,1]){
+      d.save();d.scale(side,1);d.rotate(.025*open);
+      f([[-3,1],[3,-9],[12,-13],[29,-9],[48,0],[57,-1],[63,-12],[64,0],[57,10],[43,14],[16,8],[2,4]],'#0e0814');
+      f([[5,-5],[14,-10],[28,-7],[49,3],[31,0]],'#372337');
+      d.restore();
+    }
+    d.restore();
+  }
+  function shop(d,badge=false,shot=0,age=Infinity){
+    const image=plate(badge?'pin':'shop',a=>{
       interior(a);shopper(a);sweeper(a);if(badge)closeup(a);
     });
+    const close=shot&&ready('cutouts');
+    d.save();d.imageSmoothingEnabled=false;
+    d.fillStyle='#26182b';d.fillRect(0,0,352,216);
+    for(let i=0;i<13;i++){
+      d.fillStyle=i%3?'#321d31':'#51283e';d.fillRect(0,5+i*17,352,2);
+    }
+    d.fillStyle='#130f21';d.fillRect(26,10,309,205);
+    d.fillStyle='#fff2d5';d.fillRect(21,4,310,206);
+    d.fillStyle='#a46243';d.fillRect(28,11,296,170);
+    d.save();d.beginPath();d.rect(29,12,294,168);d.clip();
+    if(close){
+      const sx=[22,46,10][shot-1],sw=[174,139,214][shot-1];
+      d.drawImage(plate('racks',interior),sx,44,sw,Math.round(sw*4/7),29,12,294,168);
+      d.fillStyle='#35132a60';d.fillRect(29,12,294,168);
+      clerk(d,shot-1,age);
+    }else d.drawImage(image,0,3,352,201,29,12,294,168);
+    d.restore();
+    d.fillStyle=ink;d.font='13px "Ancestral Pixel",monospace';d.textAlign='center';d.textBaseline='middle';
+    d.fillText(close?['J.E.    /    LES BIEN','J.E.    /    DETAIL','GIFT WRAP    /    COUNTER'][shot-1]:'INDEPENDENCE MALL    /    6:24 PM',176,195);
+    d.restore();
   }
-  function reveal(d,who){paint(d,who,a=>card(a,who==='girlfriend'));}
-  return {shop,reveal};
+  function reveal(d,who){
+    const woman=who==='girlfriend',fallback=woman&&!ready('cutouts');
+    d.drawImage(plate(fallback?'stand-in':who,a=>card(a,woman,fallback)),0,0);
+    if(fallback)return;
+    d.save();d.beginPath();d.rect(6,6,184,204);d.clip();
+    if(woman)d.drawImage(photos.cutouts,480,0,192,224,8,9,180,210);
+    else FarmSixReveal.sprite(d,false,98,230,220);
+    d.restore();
+  }
+  function together(d,age){
+    if(!ready('snapshot'))return reveal(d,'girlfriend');
+    const v=Math.min(1,age/.38),drop=Math.round(32*(1-v)**2);
+    d.save();
+    d.drawImage(plate('shop',a=>{interior(a);shopper(a);sweeper(a);}),0,0);
+    d.fillStyle='#1b1128cb';d.fillRect(0,0,352,216);
+    d.translate(176,108-drop);d.rotate(-.04+.125*(1-v)**2);
+    d.fillStyle=night;d.fillRect(-98,-98,207,207);
+    d.fillStyle='#fff2da';d.fillRect(-103,-102,206,204);
+    d.drawImage(photos.snapshot,0,0,340,310,-96,-95,192,175);
+    d.fillStyle=ink;d.textAlign='center';d.textBaseline='middle';d.font='12px "Ancestral Pixel",monospace';
+    d.fillText('LES BIEN    /    STAFF PARTY',0,91);
+    d.restore();
+  }
+  return {preload,shop,reveal,together};
 })();
 
 ;
@@ -51292,13 +51331,28 @@ window.FarmSixStory=(()=>{
       'mei And “bien” means “good.”',
       'jarrod You named the store “Les Wexner Is Good”?',
       '~550 girlfriend He liked it.'],
-    final:['jarrod You had COVID when you picked me up?',
-      'girlfriend I told you to leave the windows down.',
+    accomplices:['jarrod Dude. Is that his arm around you?',
+      'girlfriend It was the staff Christmas party.',
+      'jarrod You told me you didn’t know anybody in Wilmington.',
+      '~550 jarrod You had COVID when you picked me up?',
+      'girlfriend Yes.',
+      'jarrod You leaned across me and rolled my window up.',
+      'girlfriend You said you were cold.',
       '~550 jarrod I got it from you.',
-      'jason Why’d you need him sick?',
-      'modernity I only needed him to miss one Friday.',
-      'jason You figured we’d say “next time.”',
-      'modernity You always do.',
+      'jason You got him sick just so we’d miss one Friday?',
+      'girlfriend How often do you come home, Jason?',
+      '~650 jason Once a year.',
+      'modernity We specialize in minor changes.',
+      'jarrod How about a change where you leave the minors alone?',
+      '~550 ramya I found your files.',
+      'modernity Philes. With a P-H.',
+      'jarrod Oh, dude.'],
+    final:['modernity I moved one phone call back a minute. You two were going to do the rest.',
+      'jason “Next time I’m in town.”',
+      'modernity You even brought a second controller.',
+      '~500 jason Do you think you’re the devil himself?',
+      '~600 modernity Heh. No. But I do have a good mirror.',
+      'ramya Watch it. Hit him and you’ll hit yourself. Brace to break the glass.',
       '~800 jarrod Your Honor?',
       'jason Yeah?',
       'jarrod Permission to hit the witness.'],
@@ -52111,15 +52165,13 @@ window.FarmSixHoops=(()=>{
 
 ;
 /* farm-six-reveal.js */
-/* The last appointment. One fixed-size pixel stage, with independent
-   planes for the braziers, mantle, face, glass, and the late arrival. */
+/* The mirror at Hoggard. The left half of the sheet is the only portrait
+   used on the map or during the entrance, even if the player skips ahead. */
 'use strict';
 window.FarmSixReveal=(()=>{
-  const night='#0b0a20',ink='#17152c',deep='#292044',plum='#323267',
-    iris='#59478a',violet='#7964a9',steel='#536589',slate='#7898ac',ice='#b4dce8',
-    silver='#d7e5f6',white='#fffff9',blue='#294769',cyan='#44ffe7',aqua='#39acca',
-    burgundy='#6e1d45',ruby='#ad3054',red='#e34f5d',peach='#ff8d71',
-    bronze='#915047',amber='#e29155',gold='#ffca66',cream='#ffeeb4';
+  const night='#0b0a20',ink='#17152c',deep='#292044',iris='#59478a',violet='#7964a9',
+    ice='#b4dce8',white='#fffff9',cyan='#6ef4ff',burgundy='#6e1d45',ruby='#ad3054',
+    red='#e34f5d',peach='#ff8d71',bronze='#915047',amber='#e29155',gold='#ffca66',cream='#ffeeb4';
   const {round,sin,cos,PI}=Math;
   const ease=(t,at,duration)=>{
     const v=Math.max(0,Math.min(1,(t-at)/duration));
@@ -52154,163 +52206,6 @@ window.FarmSixReveal=(()=>{
     const c=Object.assign(document.createElement('canvas'),{width:w,height:h});
     const d=c.getContext('2d');d.imageSmoothingEnabled=false;
     paint(pen(d));return c;
-  }
-  // Small coordinates here and below are local to a 240 × 224 portrait.
-  function shoulders({r,p,e,l,star}){
-    p(night,0,224,11,186,38,171,65,162,40,112,85,132,154,132,199,112,177,164,208,176,229,186,240,224);
-    p(plum,7,224,17,187,72,165,101,178,117,224);
-    p(plum,124,224,144,175,175,166,220,188,234,224);
-    p(deep,48,117,105,144,124,184,162,139,194,117,172,169,130,224,106,224);
-    l(bronze,4,47,117,96,139,119,175,151,141,191,117);
-    l(gold,1,48,116,95,137,119,173,151,139,193,116);
-    for(const side of [-1,1]){
-      const x=n=>120+side*n;
-      p(ink,x(44),160,x(89),164,x(115),186,x(108),201,x(60),199,x(34),179);
-      p(burgundy,x(42),161,x(83),166,x(111),185,x(108),194,x(71),193,x(36),178);
-      p(ruby,x(42),162,x(81),167,x(100),181,x(71),182,x(41),175);
-      l(red,2,x(45),164,x(77),168,x(89),173);
-      l(bronze,3,x(40),170,x(64),187,x(109),189);
-      l(gold,1,x(41),171,x(65),186,x(109),188);
-      for(let j=0;j<7;j++){
-        const u=x(69+j*6),n=195+j%3*4;
-        l(bronze,3,u,190,u+side*3,n);
-        l(gold,1,u,191,u+side*3,n-2);
-      }
-      p(iris,x(12),224,x(18),189,x(60),175,x(36),211);
-      l(gold,2,x(6),219,x(23),194,x(66),172);
-      l(bronze,1,x(17),223,x(29),196,x(67),177);
-      star(x(77),176,5,cream);
-    }
-    p(ink,98,189,120,165,143,189,120,219);
-    p(amber,102,189,120,169,138,189,120,214);
-    p(plum,106,189,120,173,134,189,120,209);
-    star(120,190,16,cyan);star(120,190,9,white);
-  }
-  function hair({p,l}){
-    // Silver locks sweep up from a pronounced widow's peak.
-    p(ink,64,176,42,154,61,154,47,131,60,123,51,64,39,39,66,49,51,19,81,30,81,8,110,18,130,6,151,21,174,13,171,32,201,23,182,55,194,54,178,88,185,127,173,121,194,155,175,151,180,174,141,160,130,133,97,132,95,155);
-    p(steel,71,171,49,157,68,159,52,134,63,132,53,59,45,44,73,52,57,24,85,36,85,13,109,22,131,11,149,25,171,17,166,35,197,27,174,59,190,57,174,86,180,121,164,103,189,151,167,139,175,167,144,158,129,127,98,131,91,152);
-    p(ice,66,167,74,161,61,128,67,137,63,90,77,100,87,141,84,155);
-    p(ice,166,159,161,132,180,146,167,116,161,86,153,114,146,147);
-    p(silver,78,98,53,51,74,58,63,30,92,42,87,15,106,27,128,14,151,30,169,21,156,44,189,33,171,59,181,62,158,106,145,57,117,64);
-    p(white,83,71,65,42,99,56,91,23,116,45,113,23,131,14,127,36,145,30,139,50,164,34,151,55,176,47,160,71);
-    p(slate,81,82,66,49,90,65,74,43,111,59,100,34,122,52,126,31,135,52,160,38,152,59,175,47,156,88);
-    l(white,2,65,63,74,84,69,142);l(silver,1,72,99,75,142,64,153);
-    l(silver,2,165,85,162,118,181,147);l(white,1,159,88,158,129,168,159);
-  }
-  function visage({r,p,e,l}){
-    p(ink,94,123,147,124,149,160,120,175,94,159);
-    p(steel,96,126,144,130,145,154,120,171,97,156);
-    p(blue,97,128,141,133,108,160,97,155);
-    // Angular ears, jaw and cheek planes, deliberately asymmetric.
-    for(const side of [-1,1]){
-      const x=n=>120+side*n;
-      p(ink,x(39),90,x(65),73,x(54),105,x(40),116);
-      p(slate,x(40),92,x(61),79,x(51),103,x(40),111);
-      p(steel,x(42),97,x(57),86,x(47),103);
-      l(ice,1,x(41),92,x(60),80);
-      e(x(50),108,3,4,bronze);e(x(50),106,2,3,gold);
-    }
-    p(ink,75,63,93,43,121,53,147,41,165,60,161,103,150,126,137,144,119,154,98,141,82,117,75,91);
-    p(steel,79,65,94,48,120,58,145,45,161,61,158,103,146,125,135,140,119,149,101,138,86,114,79,92);
-    p(ice,81,67,95,50,122,62,144,49,158,61,154,92,143,103,149,111,139,124,131,139,118,145,105,134,98,116,85,104);
-    p(silver,87,73,96,54,120,66,129,61,139,69,127,79,113,76,105,70);
-    p(slate,151,57,156,65,155,84,136,89,127,113,124,90,139,71);
-    // Deep, empty sockets. The light comes on a beat after the hood falls.
-    p(blue,81,72,105,78,117,88,112,98,94,99,85,91);
-    p(blue,125,88,140,76,156,73,153,90,141,99,130,98);
-    p(ink,87,82,113,88,110,94,97,96,89,92);
-    p(ink,129,88,153,80,148,92,137,95,131,94);
-    p(plum,82,68,95,70,114,84,118,85,114,88,94,77);
-    p(plum,124,84,133,75,153,65,149,73,131,84,127,89);
-    l(white,1,85,68,96,70,113,83);l(white,1,129,77,145,68,154,64);
-    p(silver,86,95,100,101,112,100,94,107);
-    p(steel,85,101,106,110,96,119,108,133,92,118);
-    p(steel,150,96,137,104,132,113,141,108);
-    p(slate,122,88,127,111,119,115,112,109);
-    l(blue,2,115,111,122,113,127,109);l(white,2,117,96,115,106,118,107);
-    // Only one corner of his smile rises.
-    p(deep,99,117,111,121,128,119,140,112,134,122,122,128,109,126);
-    p(white,105,120,118,122,130,119,136,116,130,122,118,125,110,124);
-    l(steel,1,137,109,141,111,140,116);l(white,1,112,129,122,130,128,128);
-    p(slate,107,133,119,138,133,131,122,143,116,144);
-    l(silver,1,126,64,130,66,125,70);l(steel,1,112,65,116,69,111,68);
-  }
-
-  function cowl({p,l,star}){
-    p(night,40,165,50,66,78,23,121,4,161,20,189,54,201,169,160,156,124,179,79,156);
-    p(plum,43,159,54,65,82,24,120,8,157,22,185,57,198,162,154,141,87,148);
-    p(iris,51,143,60,65,87,24,113,14,97,41,70,70);
-    p(deep,129,15,161,47,183,105,166,66,157,36);
-    p(ink,163,106,190,151,169,145);
-    p(night,61,144,72,75,96,49,120,27,143,46,171,83,180,142,138,162,118,175);
-    l(bronze,4,58,146,69,76,96,46,120,24,142,42,171,80,179,143);
-    l(gold,1,59,146,70,74,95,47,120,25,146,48,173,81,181,141);
-    l(steel,1,49,116,58,86,67,72,77,42,95,34,109,21);
-    l(steel,1,134,19,158,32,161,49,182,71,181,98,190,129);
-    for(const [x,y] of [[54,100],[66,72],[77,43],[95,34],[159,32],[182,71],[183,105],[190,129]])star(x,y,4,cream);
-    star(121,22,12,gold);
-  }
-  function visor({p,l,star}){
-    p(blue,119,49,80,76,89,124,119,152);
-    p(ice,119,49,80,76,110,81);
-    p(slate,119,53,111,82,119,144);
-    p(silver,82,78,89,118,95,96);p(steel,89,123,105,103,119,148);
-    p(aqua,104,103,119,146,114,113);
-    l(gold,1,85,75,114,85,118,116);l(cyan,1,119,49,119,151);
-    star(89,70,5,white);
-  }
-  function scholar({r,p,e,l,star}){
-    const skin='#b4d77d',shade='#67986b',dark='#24546a',lime='#def59a';
-    p(ink,8,138,15,96,35,80,76,82,99,107,107,138);
-    p(plum,13,138,18,97,34,86,74,85,90,100,104,138);
-    p(iris,23,136,30,91,51,99,44,131,32,124);
-    p(violet,73,93,92,107,99,138,89,130,85,137,80,114);
-    p(amber,30,83,54,96,78,80,75,90,54,105,28,88);
-    p(cream,32,84,53,93,75,81,69,90,53,99,38,93);
-    for(const side of [-1,1]){
-      const x=n=>50+side*n;
-      p(ink,x(22),44,x(48),36,x(43),60,x(27),71);
-      p(shade,x(23),49,x(45),40,x(40),56,x(25),66);
-      l(lime,2,x(27),46,x(44),40,x(38),49);
-      p(dark,x(32),50,x(42),44,x(33),59);
-    }
-    e(49,57,32,31,ink);e(49,57,30,29,shade);
-    p(ink,20,62,25,80,43,94,64,87,74,70);
-    p(shade,23,65,27,79,43,91,61,84,74,65);
-    e(45,55,26,25,skin);e(32,70,8,6,lime);e(61,66,9,6,lime);
-    // Oval wire glasses, with pupils looking up towards the wizard.
-    for(const [x,y] of [[27,54],[56,52]]){
-      e(x,y,13,12,ink);e(x,y,12,11,gold);e(x,y,10,9,cream);
-      e(x-4,y-4,4,5,ink);r(x-7,y-7,2,2,white);l(white,1,x+3,y+5,x+7,y+1);
-    }
-    l(bronze,2,39,52,43,51);l(ink,2,68,51,81,46);
-    l(ink,2,17,38,27,34,32,37);l(ink,2,43,36,60,30,66,33);
-    p(dark,45,51,26,65,35,71,48,66);p(lime,42,51,26,64,33,67,43,65);
-    p(ink,29,72,40,74,66,66,57,79,41,84,32,79);
-    p(white,31,74,43,75,61,69,55,75,42,79,34,78);
-    r(42,75,1,5,ink);r(49,73,1,5,ink);r(51,81,5,2,lime);
-    // Mortarboard and tassel.
-    p(ink,14,20,74,12,79,38,54,27,16,36);
-    p(plum,17,23,71,16,75,33,55,23,20,31);
-    p(ink,1,20,53,1,109,11,54,28);
-    p(plum,8,19,54,4,104,12,54,24);
-    l(violet,1,9,19,54,5,94,11);
-    l(gold,1,55,14,97,20,99,39);e(99,40,3,3,amber);
-    p(gold,99,41,105,52,95,54);r(97,47,1,7,bronze);
-    star(55,13,5,gold);
-    // Clasped hands and a sheaf of already approved forms.
-    p(ink,61,103,91,88,108,129,77,142);
-    p(cream,64,104,90,92,104,127,79,139);
-    for(let i=0;i<4;i++)l(amber,1,69+i*2,106+i*4,89+i*2,97+i*4);
-    e(89,124,5,5,ruby);
-    p(ink,16,131,23,104,42,96,61,105,68,123,48,132,35,122);
-    p(shade,20,128,26,105,42,99,59,108,65,121,51,128,35,119);
-    for(let i=0;i<4;i++){
-      l(skin,3,24+i,106+i*5,41,98+i*5,57,108+i*5);
-      l(dark,1,41,101+i*5,57,111+i*5);
-    }
-    l(lime,2,24,105,41,98,57,108);
   }
   function sky({r,e,p,l,star,glow}){
     r(0,0,352,216,night);glow(161,99,150,iris);
@@ -52356,83 +52251,260 @@ window.FarmSixReveal=(()=>{
   }
   function constellation(a,t){
     const {star,p,l,e,glow,r}=a;
-    glow(155,98,166,violet);
+    glow(176,98,166,violet);
     for(let i=0;i<12;i++){
       const v=i*PI/6+t*.08,u=v+PI/6;
-      l(iris,1,155+145*cos(v),99+99*sin(v),155+145*cos(u),99+99*sin(u));
-      star(155+145*cos(v),99+99*sin(v),5+sin(t*4+i),gold);
+      l(iris,1,176+145*cos(v),99+99*sin(v),176+145*cos(u),99+99*sin(u));
+      star(176+145*cos(v),99+99*sin(v),5+sin(t*4+i),gold);
     }
     for(const side of [-1,1]){
-      const x=side<0?36:284,y=55+round(sin(t*2+side)*3);
+      const x=176+side*137,y=55+round(sin(t*2+side)*3);
       glow(x,y,38,ruby);
       p(burgundy,x-35,y,x-11,y-7,x,y-43,x+10,y-7,x+35,y,x+9,y+9,x,y+32,x-10,y+9);
       star(x,y,32,peach);star(x,y,19,cream);
       e(x,y,9,5,ink);e(x,y,4,5,red);r(x-1,y-4,2,8,night);r(x-3,y-4,2,2,white);
     }
   }
-  let layers;
-  function prepare(){
-    if(layers)return;
-    const portrait=fn=>sheet(240,224,fn);
-    layers={sky:sheet(352,216,sky),mantle:portrait(shoulders),face:portrait(a=>{hair(a);visage(a);}),
-      hood:portrait(cowl),glass:portrait(visor),assistant:sheet(112,138,scholar),scratch:portrait(()=>{})};
+  const entrance=5.1,unmask=1.9;
+  let parka,room;
+  function preload(){
+    if(parka)return;
+    parka=new Image();
+    parka.src='art/six-parka.webp';
+    parka.decode?.().catch(()=>{});
   }
-  function wizard(t,opening,flames){
-    const {scratch,face,mantle,hood,glass}=layers,d=scratch.getContext('2d'),{r,e,p,l,star,glow}=pen(d);
-    d.clearRect(0,0,240,224);
-    d.drawImage(mantle,0,0);
-    if(opening>0){
-      d.drawImage(face,0,0);
-      if(flames>0){
-        d.globalAlpha=flames;
-        for(const x of [101,139]){
-          const n=x<120?-1:1;
-          glow(x,89,17,cyan);
-          p(cyan,x-n*9,91,x+n*10,86,x+n*6,91,x,93);
-          e(x,90,3,2,white);
-          for(let k=0;k<3;k++){
-            const u=x+n*(7+2*k),h=round(3+4*sin(t*11+x+k));
-            p(aqua,u,89,u+n*6,83-h,u+n*3,88);
-          }
-        }
-        star(137,89,4+sin(t*4),white);d.globalAlpha=1;
-      }
+  // A slow first decode or an offline cache miss must not leave an empty
+  // encounter, or bake a missing portrait into the dialogue card.
+  function outline(d,hood){
+    const {p,e,r,l}=pen(d);
+    p(ink,0,212,7,166,59,132,157,128,205,165,212,212);
+    p('#bf0a26',3,212,10,167,71,139,154,138,202,166,209,212);
+    e(106,hood?91:119,90,hood?88:64,'#9b6551');
+    e(104,hood?89:117,85,hood?84:60,'#ffdfad');
+    if(hood){
+      p('#e7192c',34,108,51,67,111,39,169,75,173,122,110,181);
+      p('#0c0816',36,110,56,76,110,55,165,84,170,119,110,181);
+      l(cyan,3,73,94,90,100);l(cyan,3,135,94,118,100);
+    }else{
+      e(105,62,55,53,'#77768c');
+      p('#d5d4d8',51,72,54,28,74,14,109,8,145,16,162,43,138,60,100,38,74,43);
+      p('#cf7c56',57,51,74,36,124,39,147,63,140,111,110,139,79,137,58,111);
+      for(const x of [62,96]){l(ink,4,x,70,x+21,76);r(x+3,78,7,4,ink);}
+      l(bronze,3,87,79,79,99,93,100);l(ink,2,70,111,90,115,114,108);
     }
-    if(opening<1){
-      // The hood drops down the back, the two plates of the visor fly apart.
-      d.save();
-      d.globalAlpha=1-ease(opening,.45,.55);
-      const dy=round(110*opening);
-      d.drawImage(hood,0,dy);
-      const shift=round(opening*83);
-      d.drawImage(glass,-shift,round(shift*.35));
-      d.translate(240,0);d.scale(-1,1);d.drawImage(glass,-shift,round(shift*.35));
-      d.restore();
-    }
-    if(opening===0){
-      glow(120,100,23,aqua);
-      l(cyan,1,120,51,120,150);
-      star(120,88+sin(t*2)*23,5+sin(t*7)*2,white);
-    }
-    star(120,190,10+sin(t*4)*3,white);
-    return scratch;
+    l('#7c0f2c',9,34,145,115,177,171,137);r(112,179,6,33,ink);r(111,178,8,12,gold);
   }
-  function sprite(d,who,x,y,t,width){
-    prepare();
-    const small=who==='academia',open=Number(who!=='hooded');
-    const img=small?layers.assistant:wizard(t,open,open),h=round(width*img.height/img.width);
+  function sprite(d,hood,x,bottom,size){
+    preload();
     d.save();d.imageSmoothingEnabled=false;
-    d.drawImage(img,round(x-width/2),round(y-h),width,h);
+    d.translate(round(x-size/2),round(bottom-size));
+    if(parka.complete&&parka.naturalWidth){
+      // Leave the gutter and the bottom bleed outside the source rectangle.
+      const n=parka.naturalHeight;
+      d.drawImage(parka,(hood?0:n)+3,0,n-6,n-4,0,0,size,size);
+    }else{
+      d.scale(size/212,size/212);outline(d,hood);
+    }
     d.restore();
   }
+
+  // The head stays on the same pixel grid as the first pose. All three
+  // outfits therefore share the same profile and eye line.
+  function bareHead(d){
+    d.save();d.beginPath();
+    for(const [x,y] of [[-18,-99],[-19,-111],[-19,-125],[-12,-134],[1,-139],[18,-136],
+      [25,-128],[27,-111],[22,-104],[21,-95],[15,-90],[11,-83],[3,-77],[-5,-76],
+      [-12,-79],[-17,-86]])d.lineTo(x,y);
+    d.closePath();d.clip();sprite(d,false,0,-45,94);d.restore();
+  }
+  function suit({p,e,l,r},t){
+    const navy='#17244b',blue='#34497b',lapel='#253563',seam='#657e9f',shirt='#75aee7';
+    p(night,-38,-6,-32,-54,-40,-74,-16,-88,18,-87,40,-76,35,-46,42,-6,5,-14,0,-22,-8,-13);
+    p(blue,-34,-9,-28,-55,-38,-73,-15,-86,16,-86,38,-74,31,-52,38,-10,9,-17,-1,-28,-9,-16);
+    p(navy,-31,-12,-25,-52,-33,-73,-19,-78,21,-82,37,-72,28,-47,36,-13,9,-18,0,-34,-11,-18);
+    p(shirt,-18,-77,12,-88,22,-77,2,-29,-11,-65);
+    p('#ac5039',-11,-87,14,-87,7,-70,1,-64,-10,-71);
+    p(ice,-16,-81,-3,-70,-10,-60,0,-68,6,-59,18,-82,11,-81,0,-68);
+    l('#4175b2',2,1,-67,-1,-43);
+    for(let i=0;i<3;i++)r(1,-62+8*i,2,2,white);
+    for(const k of [-1,1]){
+      const x=n=>k*n;
+      p(lapel,x(12),-87,x(30),-76,x(19),-69,x(27),-63,0,-28);
+      l(seam,1,x(13),-84,x(27),-76,x(17),-69,x(24),-63,0,-28);
+      p(night,x(35),-75,x(42),-74,x(49),-35,x(35),-23,x(26),-34);
+      p(lapel,x(36),-72,x(40),-71,x(46),-37,x(35),-29,x(30),-35);
+      l(blue,2,x(39),-70,x(42),-45,x(33),-32);
+    }
+    p(white,18,-55,24,-60,27,-56,31,-58,29,-53,18,-53);
+    l(seam,1,17,-53,30,-54);
+    e(2,-24,2,2,bronze);r(1,-25,2,2,gold);
+    // A folder of redactions under his arm.
+    const lift=round(2*sin(2*t));
+    p(night,-48,-54+lift,-18,-50+lift,-23,-15,-52,-20);
+    p(amber,-47,-52+lift,-20,-49+lift,-24,-17,-50,-21);
+    p(cream,-44,-54+lift,-22,-50+lift,-26,-21,-48,-24);
+    for(let j=0;j<4;j++)l(ink,2,-43,-48+j*6+lift,-31+j%2*4,-46+j*6+lift);
+    for(const k of [-1,1]){
+      e(39*k,-31,7,7,night);e(39*k,-31,6,6,'#b36049');
+      for(let j=0;j<3;j++)l('#ffc18a',2,43*k,-35+j*3,36*k,-34+j*3);
+    }
+    e(40,-39,5,4,night);e(40,-39,4,3,gold);e(40,-39,2,2,blue);
+  }
+  function armour(d,{p,e,l,r,star,glow},t,lock){
+    const iron='#34466c',steel='#637ea4',edge='#c6e2ed',dark='#111328',heat='#ff233b';
+    for(const k of [-1,1]){
+      d.save();d.scale(k,1);
+      // Pistons and exhaust below the breastplate.
+      p(dark,6,-55,32,-55,34,-12,14,-7,5,-23);
+      p(iron,9,-52,29,-52,31,-15,15,-11,9,-24);
+      for(let j=0;j<5;j++)l(j===4?edge:steel,2,10,-46+j*6,27,-51+j*6);
+      p(ink,9,-31,33,-36,36,-13,14,-11);
+      p(steel,11,-30,31,-33,32,-19,15,-15);
+      l(edge,2,12,-30,30,-33);l(dark,3,15,-26,28,-29);
+      p('#16849f',14,-15,32,-17,25,2+4*sin(13*t),23,-4,18,0);
+      p(cyan,17,-15,29,-16,24,-3,21,-7,19,-4);
+      d.translate(round(17*(1-lock)),round(-21*(1-lock)));
+      // Layered shoulder plates and three lit vents.
+      p(dark,14,-90,34,-110,49,-102,61,-70,45,-59,19,-68);
+      p(iron,16,-89,35,-107,47,-100,58,-72,43,-64,23,-70);
+      p(steel,17,-89,35,-106,47,-99,52,-85,33,-92);
+      l(edge,2,18,-90,35,-106,46,-100,50,-91);
+      p('#9b1236',23,-85,41,-88,56,-76,45,-71,32,-79);
+      l(heat,2,26,-85,41,-87,55,-76);
+      for(let j=0;j<3;j++)l(cyan,1,35+4*j,-76+2*j,32+4*j,-70+2*j);
+      const bob=round(3*sin(3*t+k));
+      d.translate(0,bob);
+      e(44,-57,13,13,dark);e(44,-57,10,10,steel);e(44,-57,8,8,iron);e(44,-57,4,4,heat);
+      p(night,35,-56,54,-52,58,-22,41,-15,30,-28);
+      p(iron,37,-53,52,-50,55,-25,42,-18,33,-28);
+      l(edge,2,37,-49,34,-31,42,-21);l(steel,3,47,-50,52,-28);
+      for(let i=0;i<3;i++)l(ice,2,36+i*6,-31,39+i*6,-24);
+      r(39,-47,9,9,dark);r(40,-46,7,3,heat);r(41,-46,5,1,peach);
+      d.restore();
+    }
+    p(dark,-25,-87,25,-87,38,-63,24,-37,0,-29,-25,-37,-38,-63);
+    for(const k of [-1,1]){
+      d.save();d.scale(k,1);
+      p(iron,0,-75,23,-83,34,-64,20,-41,0,-35);
+      p(steel,0,-75,23,-83,30,-71,18,-71,0,-54);
+      l(edge,2,0,-74,23,-82,28,-73);
+      l(heat,2,29,-63,17,-47,7,-43);
+      for(let j=0;j<3;j++)l(ice,1,20+j*3,-69,16+j*3,-63);
+      d.restore();
+    }
+    e(0,-54,15,15,dark);e(0,-54,13,13,steel);e(0,-54,11,11,iron);
+    const pulse=round(2*sin(t*6));
+    e(0,-54,9+pulse,9+pulse,'#257fad');e(0,-54,6+pulse,6+pulse,cyan);
+    glow(0,-54,19,cyan);star(0,-54,8+pulse,white);
+  }
+  function form(d,phase,t,lock=1){
+    const a=pen(d);
+    if(phase===1)suit(a,t);
+    else armour(d,a,t,lock);
+    bareHead(d);
+    if(phase===2){
+      const {r,l,e,star,glow}=a;
+      l(ink,6,5,-105,20,-109,20,-92);
+      l(ice,2,7,-105,22,-108,22,-95);
+      e(2,-103,9,7,ink);e(2,-103,8,6,'#7188aa');e(2,-103,6,5,night);
+      e(2,-103,4,4,'#ed1837');r(1,-105,3,3,white);star(1,-104,6,peach);glow(2,-103,13,red);
+    }
+  }
+
+  // The distant figure stands inside the circle. The hem passes below
+  // the frame as the camera comes in for the conversation.
+  function hem(d,{p,e,l},w,y){
+    d.save();d.translate(176,y);d.scale(w/86,w/86);
+    e(0,29,52,6,'#080620aa');
+    p(ink,-41,-6,41,-6,47,26,23,23,13,31,-14,29,-27,25,-48,28);
+    for(const k of [-1,1]){
+      p('#830923',3,-3,k*40,-4,k*45,23,k*26,19,k*13,26,3,24);
+      p('#ca0c20',k*3,-1,k*33,-1,k*38,14,k*21,11,k*18,20);
+      l('#390e22',3,k*24,-2,k*29,21);
+      l('#ec4351',1,k*3,11,k*15,12,k*22,8);
+    }
+    l(ink,3,4,0,1,26);l(amber,1,5,0,2,24);
+    d.restore();
+  }
+
+  // Draw both sleeves in coordinates relative to the grasp on the ruff.
+  // The gold shearling gloves close around the trim, then release it.
+  function glove(d,a,side,t){
+    const {p,l}=a;
+    const u=t-(side===1 ? .055 : 0),reach=ease(u,0,.41),grip=ease(u,.31,.14)-ease(u,.76,.18);
+    const pull=ease(u,.5,.34),drop=ease(u,.84,.45);
+    if(!reach||drop===1)return;
+    const x=176+side*(108-38*reach+19*pull+7*drop);
+    const y=254-130*reach-19*sin(pull*PI)+24*pull+119*drop;
+    d.save();d.translate(round(x),round(y));d.scale(side,1);
+    p(ink,-11,19,21,3,55,51,77,113,10,113,-3,59);
+    p('#970927',-8,20,20,8,52,53,73,113,13,113,0,56);
+    p('#f21728',1,26,22,16,46,51,27,59,13,81);
+    p('#5a0727',-8,32,8,40,25,34,8,48,11,77);
+    p('#cc1028',12,80,24,65,49,56,63,84,38,80,22,94);
+    p('#f01926',24,69,50,58,51,69,35,68,24,79);
+    l('#650724',3,12,71,23,61,45,53,50,49);
+    l('#fe5241',1,19,70,27,63,44,59);
+    l('#ff6950',2,25,22,43,48,25,56);
+    p(ink,-17,23,-27,7,-24,-10,-15,-23,1,-24,14,-18,24,2,22,22,4,33,-8,32);
+    p('#b56b35',-16,21,-24,6,-21,-10,-14,-20,0,-22,12,-17,22,3,20,20,3,30,-7,30);
+    p('#f1b953',-20,7,-20,-8,-12,-19,-1,-20,11,-15,19,5,9,18,4,25,-9,24);
+    for(let j=0;j<4;j++){
+      const v=-14+j*7,k=round(-23+5*grip+Math.abs(j-1)*2);
+      l('#a3572d',4,k,v+3,-8,v-2,2,v);
+      l('#ffdb81',4,k,v,-8,v-5,1,v-3);
+      l('#ffe6a2',1,k,v,-8,v-5);
+    }
+    p('#c48036',-13,18,0,2,6,-4,14,-1,11,9,0,22);
+    l('#ffdc78',5,-10,16,4,0,9,-1);
+    l('#fff1af',2,-11,16,2,1,7,-2);
+    l('#5f1324',4,-12,31,5,34,25,22);
+    d.restore();
+  }
+
+  // The ruff is one continuous arch. As it rolls down behind his head,
+  // the front edge rises from his cheeks, then clears the hairline.
+  function pullBack(d,a,t){
+    const q=ease(t,.48,.48);
+    if(q===0)sprite(d,true,176,232,228);
+    else{
+      if(q<1){
+        d.save();
+        d.beginPath();d.rect(62,0,228,176);d.clip();
+        sprite(d,true,176,232+round(91*q),228);
+        d.restore();
+      }
+      sprite(d,false,176,232+round(7*sin(q*PI)),228);
+      const lift=round(88*ease(t,.48,.29));
+      if(lift<88){
+        // Conceal the lower edge of the lining in its own shadow.
+        d.save();d.translate(0,-lift);
+        d.beginPath();
+        d.moveTo(62,0);d.lineTo(290,0);d.lineTo(290,113);
+        d.lineTo(220,129);d.lineTo(176,82);d.lineTo(131,112);d.lineTo(62,145);
+        d.closePath();d.clip();
+        d.globalAlpha=1-ease(lift,13,53);
+        sprite(d,true,176,232,228);d.restore();
+      }
+    }
+    for(const side of [-1,1])glove(d,a,side,t);
+    if(t>.49&&t<1.55){
+      const dt=t-.49;
+      for(let i=0;i<65;i++){
+        const s=i%2?1:-1,speed=34+i*73%130;
+        const x=176+s*(48+i*17%45+dt*speed),y=48+i*43%90-dt*(64+i*53%155)+220*dt*dt;
+        if(i%8===0)a.star(x,y,3,cream);
+        else a.r(x,y,1+i%3,2,i%3?ice:white);
+      }
+    }
+  }
   function draw(d,seconds){
-    prepare();
-    const t=Math.max(0,Math.min(10,seconds)),a=pen(d),{r,e,p,l,star,glow}=a;
-    const approach=ease(t,2.2,2.4),unmask=ease(t,5.56,.66),lit=ease(t,6.05,.6);
-    const x=round(176-33*approach),w=round(92+148*approach),h=round(w*224/240);
-    const floor=round(177+46*approach+13*(1-ease(t,1.34,.84)));
+    const t=Math.max(0,Math.min(entrance+unmask,seconds)),age=t-entrance;
+    const a=pen(d),{r,glow,star}=a,approach=ease(t,2.2,2.4);
+    const w=round(86+142*approach),floor=round(148+84*approach+13*(1-ease(t,1.34,.84)));
     d.save();d.imageSmoothingEnabled=false;
-    d.drawImage(layers.sky,0,0);
+    room??=sheet(352,216,sky);
+    d.drawImage(room,0,0);
     d.globalAlpha=.88-.61*ease(t,0,2.3);
     r(0,0,352,216,night);d.globalAlpha=1;
     for(let i=0;i<12;i++)if(i<3||i>8)torch(a,i,t);
@@ -52440,39 +52512,27 @@ window.FarmSixReveal=(()=>{
       d.globalAlpha=approach*.95;r(0,0,352,216,night);d.globalAlpha=approach;
       constellation(a,t);d.globalAlpha=1;
     }
-    glow(x,floor-h*.56,round(w*.6),lit?cyan:iris);
     if(t>1.22){
       d.globalAlpha=ease(t,1.22,.75);
-      d.drawImage(wizard(t,unmask,lit),round(x-w/2),floor-h,w,h);
+      glow(176,floor-w*.53,round(w*.65),age>.60?ruby:iris);
+      if(age>0)pullBack(d,a,age);
+      else{
+        if(floor<216)hem(d,a,w,floor);
+        sprite(d,true,176,floor,w);
+        if(approach===1){
+          for(const x of [163,190])glow(x,106,round(8+2*sin(5*t)),cyan);
+          star(190,106,3,white);
+        }
+      }
       d.globalAlpha=1;
     }
     if(approach<1){
       d.globalAlpha=1-approach;
       for(let i=3;i<9;i++)torch(a,i,t);
-      d.globalAlpha=1;
-    }
-    if(t>=5.15&&t<6.85){
-      const burst=ease(t,5.15,.78)*(1-ease(t,5.96,.89));
-      d.globalAlpha=burst;
-      for(let j=0;j<21;j++){
-        const v=j*2.4,dist=round(76+unmask*(51+j*5));
-        const u=x+cos(v)*dist,y=93+sin(v)*dist*.7;
-        l(ice,1,u,y,x+cos(v)*(dist-31),93+sin(v)*(dist-31)*.7);
-        p(j%2?cyan:ice,u-5,y-3,u+8,y+9,u+2,y-6);
-      }
-      glow(x,90,118,cyan);star(x,90,96*burst,white);
-      d.globalAlpha=.78*burst*burst;r(0,0,352,216,ice);d.globalAlpha=1;
-    }
-    // An ingratiating bow, with a glint on the outside lens.
-    if(t>7.15){
-      const entry=ease(t,7.15,.84),bow=ease(t,8.1,.36)-ease(t,8.54,.59);
-      const u=round(248-6*entry-8*bow),v=round(220-134*entry+17*bow);
-      d.drawImage(layers.assistant,u,v);
-      if(t>8.6)star(u+62,v+48,round(4+8*Math.max(0,sin(5*(t-8.6)))),white);
     }
     d.restore();
   }
-  return {draw,sprite};
+  return {draw,sprite,form,preload,entrance,unmask};
 })();
 
 ;
@@ -53816,6 +53876,306 @@ window.FarmSixDeans=(()=>{
 })();
 
 ;
+/* farm-six-philes.js */
+/* Modernity, first face. The battle owns the clock and resolves each hit.
+   Everything on this layer is derived from that action's normalized time. */
+'use strict';
+window.FarmSixPhiles=(()=>{
+  const {round,sin,cos,PI}=Math,ink='#120e27',plum='#392145',navy='#20315c',
+    wine='#982941',red='#f44348',rose='#ff8d76',rust='#ae5331',gold='#ffc350',
+    cream='#fff0b0',paper='#fffbed',ice='#b3faff',aqua='#42dfe0',sea='#167da3',
+    jade='#147664',lime='#b3ec51',leaf='#5da83c';
+  const clamp=n=>Math.max(0,Math.min(1,n));
+  const step=(p,start,end)=>clamp((p-start)/(end-start));
+  const ease=(...args)=>{const q=step(...args);return q*q*(3-2*q);};
+  const mix=(x,y,q)=>x+(y-x)*q;
+  const face=u=>u.y-(u.id==='luna'?22:u.id==='yhwh'?50:36);
+  const adult=u=>['jason','jarrod','ramya','mei'].includes(u?.id);
+  function spark({r},x,y,n,c){
+    r(x-n,y,n*2+1,1,c);r(x,y-n,1,n*2+1,c);r(x-1,y-1,3,3,c);r(x,y,1,1,paper);
+  }
+  function impact(a,x,y,q,c){
+    if(q<=0||q>=1)return;
+    for(let i=0;i<12;i++){
+      const k=i*PI/6+.18,s=4+(i%3+3)*6*q,b=s+12*(1-q);
+      a.line(x+s*cos(k),y+s*sin(k),x+b*cos(k),y+b*sin(k),i%3?c:paper,q<.55?2:1);
+    }
+  }
+  function dart(a,x,y,tx,ty,q,c){
+    if(q<0||q>1)return;
+    for(let i=10;i>=0;i--){
+      const v=Math.max(0,q-.023*i),xx=mix(x,tx,v),yy=mix(y,ty,v),sz=5-(i>>1);
+      if(i===0)spark(a,xx,yy,9,paper);
+      else if(sz>0)a.e(xx,yy,sz,sz,c);
+    }
+  }
+  function page(a,x,y,w,h,lines){
+    const {r,box,f}=a;
+    box(x,y,w,h,'#ead5a0',ink,paper);r(x+1,y+2,w-3,h-4,paper);
+    f([[x+w-7,y+1],[x+w-1,y+1],[x+w-1,y+7]],'#ba967b');
+    r(x+3,y+3,w-10,2,wine);
+    for(let i=0;i<5;i++){
+      const v=y+8+i*Math.floor((h-10)/5),len=w-6-(i*7%Math.max(1,w>>2));
+      r(x+3,v,len,1,'#a88b79');
+      if(i<lines)r(x+2,v-1,len+1,h>30?5:3,ink);
+    }
+  }
+  function files(a,event,p){
+    const {d,r,box,text,e}=a,x=event.a.x,y=event.a.y-73;
+    // The folder snaps open. Ink runs down its contents before the copies fly.
+    const lift=ease(p,0,.22);
+    box(x-43,y-21,84,52,rust,ink,gold);box(x-41,y-28,31,10,gold,ink,cream);
+    for(let j=0;j<3;j++){
+      d.save();d.translate(x+(j-1)*15,y-round(lift*(18+j*2)));d.rotate((j-1)*.22*lift);
+      page(a,-20,-26,40,54,Math.floor(step(p,.05,.32)*6));d.restore();
+    }
+    const flap=round(27*lift);
+    box(x-45,y-18+flap,90,53-flap,gold,ink,cream);
+    box(x-39,y-12+flap,78,15,wine,ink,red);text(x,y-7+flap,'SEALED',paper);
+    for(let i=0;i<28;i++){
+      const q=step(p,.14+i%8*.042,.6+i%8*.045);
+      if(q<=0||q>=1)continue;
+      const tx=12+i*51%163,ty=96+i*23%94;
+      d.save();d.translate(round(mix(x,tx,q)),round(mix(y-20,ty,q)-(33+i%5*8)*sin(q*PI)));
+      d.rotate((i%2?1:-1)*(q*PI*2+i));page(a,-9,-12,19,25,5);d.restore();
+    }
+    for(const {u} of event.effects){
+      const count=round(10*ease(p,.4,.77));
+      for(let i=0;i<count;i++){
+        const dx=i*17%9-4,h=u.y+4-i*4;
+        box(u.x-16+dx,h,33,6,i%2?paper:'#d4b796',ink,paper);
+        r(u.x-12+dx,h+1,10+i%7,2,ink);r(u.x+8+dx,h+1,5,2,ink);
+      }
+      if(count>=9){
+        d.save();d.translate(u.x,u.y-28);d.rotate(-.12);
+        box(-17,-7,35,14,wine,ink,rose);text(0,-2,'REDACTED',paper);d.restore();
+      }
+    }
+  }
+  // A comic cutaway isolates the adult target from the rest of the formation.
+  // The boot goes flying while a gust of green air blows a striped sock past.
+  function stink(a,event,p){
+    const {d,r,e,box,line,f,text}=a,u=event.effects[0]?.u;
+    if(!adult(u))return;
+    box(18,50,316,119,ink,gold,cream);
+    d.save();d.beginPath();d.rect(21,53,310,113);d.clip();
+    for(let i=0;i<40;i++){
+      const x=345-(i*41+round(p*470))%430;
+      r(x,54+i*51%110,30+i%7*9,1+i%2,i%3?plum:'#4a3768');
+    }
+    // Draw from the actual party sprite, independent of adjacent allies.
+    d.save();d.translate(78-round(9*sin(PI*step(p,.51,.77))),181);d.scale(3,3);
+    FarmSixArt.draw(d,u.id,0,0,0,{pose:p>.5?'hit':'idle',face:'right',look:'plain'});d.restore();
+    const kick=ease(p,.22,.56)-ease(p,.69,.94),x=round(199-91*kick),y=round(105-13*kick);
+    d.save();d.translate(x,y);d.rotate(.24-.48*kick);
+    // Red trouser cuff, oversized mismatched sock and a loose thread.
+    box(66,-48,46,61,wine,ink,red);r(70,-47,20,50,red);
+    box(67,-17,43,38,'#8666ac',ink,'#c0a6df');
+    e(78,20,30,18,ink);e(78,20,28,16,'#8666ac');
+    f([[15,1],[70,-6],[86,35],[12,32]],ink);
+    f([[15,3],[68,-4],[84,33],[12,30]],'#b79ddd');
+    e(20,17,19,16,ink);e(20,17,17,14,gold);
+    for(let i=0;i<3;i++)line(35+i*12,3-i,32+i*12,28,plum,5);
+    r(68,-12,41,6,plum);r(68,-10,41,2,gold);r(69,0,38,4,plum);
+    line(5,8,-2,2,cream);line(-2,2,1,-2,cream);
+    // The boot spins up and away on its own arc.
+    const pop=step(p,.19,.49);
+    if(pop<1){
+      d.translate(-round(pop*75),-round(pop*148));d.rotate(-pop*2.4);
+      box(55,-22,61,58,'#4f3141',ink,rust);box(49,-23,72,10,rust,ink,gold);
+      e(23,14,30,24,ink);e(23,14,28,22,'#804030');
+      r(22,-7,90,44,'#804030');box(-9,29,126,14,'#402338',ink,rust);
+      for(let i=0;i<7;i++)r(i*18-5,41,9,4,ink);
+      for(let j=0;j<4;j++)line(33+j*7,-4,43+j*7,5,cream,3);
+    }
+    d.restore();
+    if(p>.28)for(let i=0;i<9;i++){
+      const q=(p*2.9+i/9)%1,z=x-3-q*35+8*sin(13*q+i),v=y+26-40*q-6*(i%3);
+      e(z,v,4+i%7,3+i%7,'#7edd3b80');e(z,v,3,3,leaf);r(z-2,v-1,3,1,lime);
+    }
+    for(let i=0;i<3;i++){
+      const b=x+15+round(30*sin(i*2+p*15)),h=y-15+round(9*cos(i*4+p*22));
+      e(b-3,h-2,3,2,ice);e(b+3,h-2,3,2,ice);e(b,h,3,2,ink);r(b,h,1,1,paper);
+    }
+    if(p>.49){box(187,130,82,24,ink,lime,leaf);text(228,137,event.blocked?'BLOCKED':'TOXIC',lime,2);}
+    d.restore();
+  }
+  function triangle(a,event,p){
+    const {r,e,f,line}=a,u=event.effects[0]?.u;
+    if(!u)return;
+    const x=u.x,y=face(u),radius=9+56*ease(p,0,.24)-54*ease(p,.8,.99);
+    const points=Array.from({length:3},(_,i)=>{
+      const v=2*PI*i/3+(y<93?PI/2:-PI/2)+.24*sin(PI*p*2);
+      return [round(Math.max(15,Math.min(325,x+radius*cos(v)))),round(Math.max(39,Math.min(174,y+radius*sin(v))))];
+    });
+    f(points,'#78254078');
+    for(let i=0;i<3;i++){
+      const [sx,sy]=points[i],[tx,ty]=points[(i+1)%3],q=step(p,.07+i*.04,.25+i*.04);
+      const ex=mix(sx,tx,q),ey=mix(sy,ty,q);
+      line(sx-2,sy-2,ex-2,ey-2,wine,5);line(sx-1,sy-1,ex-1,ey-1,gold,3);line(sx,sy,ex,ey,paper);
+      spark(a,mix(sx,ex,(p*4)%1),mix(sy,ey,(p*4)%1),4,cream);
+    }
+    points.forEach(([sx,sy],i)=>{
+      const hit=.35+i*.2,q=(p-hit)/.18,c=[rose,gold,aqua][i];
+      e(sx,sy,14,14,ink);e(sx,sy,13,13,c);e(sx,sy,11,11,plum);e(sx,sy,9,9,q>0?ink:wine);
+      for(let j=-i;j<=i;j+=2)r(sx+j*2-1,sy-4,3,9,c);
+      r(sx-2-i*2,sy-5,5+i*4,1,cream);r(sx-2-i*2,sy+5,5+i*4,1,cream);
+      dart(a,sx,sy,x,y,1+q,c);impact(a,x,y,q,c);
+    });
+  }
+  function glass(a,event,p){
+    const {d,e,r,line,f}=a,boss=event.mirrored||event.a,u=event.mirrored?event.a:null;
+    const x=boss.x-39,y=boss.y-75,w=round(4+26*ease(p,0,.19)),h=51;
+    for(const [j,c] of [[5,ink],[4,rust],[2,gold],[1,cream],[0,ink],[-2,aqua],[-4,navy]])
+      e(x,y,Math.max(1,w+j),h+j,c);
+    // Repaint the reflected subject in reverse. Sampling the battle canvas
+    // would capture adjacent party members or the frame of the glass.
+    if(w>12){
+      d.save();d.translate(x,y);d.scale(-1,1);d.beginPath();d.ellipse(0,0,w-4,h-4,0,0,PI*2);d.clip();
+      if(u){
+        d.save();d.scale(3,3);
+        FarmSixArt.draw(d,u.id,0,u.id==='luna'?10:14,0,{pose:'attack',face:'right',look:'plain'});d.restore();
+      }else if(boss.phase){
+        d.save();d.translate(0,126);d.scale(1.22,1.22);
+        FarmSixReveal.form(d,boss.phase,0);d.restore();
+      }else FarmSixReveal.sprite(d,false,0,64,114);
+      r(-w,-h,w*2,h*2,'#44dce350');
+      const b=round(-65+150*p);
+      f([[b-10,-h],[b+4,-h],[b-57,h],[b-71,h]],'#e6ffff83');line(b+9,-h,b-52,h,ice,2);d.restore();
+    }
+    for(let i=0;i<12;i++){
+      const v=i*PI/6,c=i%3?gold:aqua,sx=x+(w+4)*cos(v),sy=y+(h+4)*sin(v);
+      e(sx,sy,i%3?2:5,i%3?2:5,ink);spark(a,sx,sy,i%3?2:4,c);
+    }
+    if(!u){
+      for(let i=0;i<18;i++){
+        const v=i*PI/9+p*2,q=(i*.32+p*2)%1;
+        spark(a,x+(w+28*q)*cos(v),y+(h+24*q)*sin(v),2,ice);
+      }
+      return;
+    }
+    const hitX=x-w+2;
+    dart(a,u.x,face(u),hitX,y,p/.31,gold);impact(a,hitX,y,(p-.29)/.25,ice);
+    dart(a,hitX,y,u.x,face(u),(p-.31)/.24,aqua);impact(a,u.x,face(u),(p-.55)/.29,ice);
+    if(p>.48)for(let j=0;j<7;j++){
+      const v=j*PI*2/7;
+      line(x,y,x+11*cos(v),y+17*sin(v),ice);
+      line(x+11*cos(v),y+17*sin(v),x+23*cos(v+.24),y+42*sin(v+.24),ice);
+    }
+  }
+  function clock(a,x,y,n,p){
+    const {e,line,r}=a;
+    e(x,y,n+2,n+2,ink);e(x,y,n+1,n+1,gold);e(x,y,n,n,navy);
+    for(let i=0;i<12;i++){
+      const v=i*PI/6;
+      r(x+(n-2)*cos(v),y+(n-2)*sin(v),1,1,i%3?ice:gold);
+    }
+    for(const [length,v,c] of [[.52,-4*p,rose],[.81,-23*p,paper]])
+      line(x,y,x+length*n*cos(v),y+length*n*sin(v),c,n>15?2:1);
+    e(x,y,1,1,gold);
+  }
+  function island(a,event,p){
+    const {d,e,r,f,line}=a,x=237,y=111+round(55*(1-ease(p,0,.32))+2*sin(p*10));
+    // The clock sets like a sun. Its reflection breaks up in the wake.
+    e(x,y-12,70,61,'#692451cb');e(x,y-13,65,56,'#d25858');e(x,y-6,60,49,'#fb9763');
+    clock(a,x,y-32+round(p*30),33,p);
+    e(x,y+29,91,30,sea);e(x,y+23,88,27,aqua);e(x,y+20,82,25,ice);
+    e(x,y+17,76,21,rust);e(x,y+14,72,21,gold);e(x,y+12,66,16,cream);
+    for(let i=0;i<35;i++){
+      const v=i*.89,b=round(7*sin(i+19*p));
+      r(x+86*cos(v)+b,y+25+29*sin(v),5+i%8,1,i%2?paper:aqua);
+    }
+    for(const s of [-1,1]){
+      d.save();d.translate(x+s*45,y+9);d.scale(s,1);
+      const wind=round(3*sin(9*p+s));
+      f([[-5,1],[5,1],[12,-23],[9,-48],[5,-48],[6,-25]],ink);
+      line(0,-2,7,-24,rust,5);line(8,-22,6,-47,rust,4);
+      for(let i=0;i<6;i++)r(1+Math.min(i,3)*2,-6-i*6,4,2,gold);
+      d.translate(8,-45);
+      for(const k of [-1,1]){
+        d.save();d.scale(k,1);
+        for(let j=0;j<3;j++){
+          const dy=wind+20*j-24,dx=23+(j===1?9:0);
+          f([[0,0],[11,dy-8],[dx-5,dy-4],[dx,dy+10],[dx-8,dy+2],[dx-8,dy+7],[10,dy+3]],jade);
+          line(0,-1,11,dy-6,leaf,3);line(12,dy-6,dx-3,dy,lime);
+        }
+        e(4,2,4,4,ink);e(4,1,3,3,rust);r(3,-1,2,1,gold);d.restore();
+      }
+      d.restore();
+    }
+    for(const {u} of event.effects){
+      const q=step(p,.25,.55),tx=mix(x-53,u.x,q),ty=mix(y+10,u.y-16,q)-26*sin(q*PI);
+      e(tx,ty+4,14,4,sea);e(tx,ty+3,13,3,ice);
+      clock(a,tx,ty,9,p);
+    }
+  }
+  function plane(a,event,p){
+    const {d,e,r,f,line,box,text}=a,u=event.effects[0]?.u;
+    const x=round(mix(376,-100,ease(p,0,1))),y=round(54+17*sin(PI*p));
+    for(let i=0;i<19;i++){
+      const dx=60+i*13,dy=y-i+4*sin(i+12*p);
+      e(x+dx,dy,10+i,2+(i>>1),'#a9e9ff69');r(x+dx-8,dy-1,21,2,ice);
+    }
+    d.save();d.translate(x,y);
+    f([[-23,-6],[12,-31],[28,-31],[13,-5]],ink);f([[-19,-6],[13,-29],[24,-29],[10,-5]],ice);
+    f([[34,-6],[51,-35],[63,-35],[59,-2],[73,-1],[53,5],[26,9],[-55,10],[-71,4],[-68,-2],[-53,-11],[26,-11]],ink);
+    f([[37,-6],[52,-33],[61,-33],[56,-4],[67,-1],[50,3],[23,7],[-54,8],[-68,3],[-65,-1],[-52,-9],[26,-9]],paper);
+    f([[37,-6],[52,-33],[60,-33],[55,-8]],red);spark(a,53,-22,4,gold);
+    f([[-62,-2],[-52,-8],[-42,-8],[-46,-3]],navy);
+    r(-63,2,102,2,red);r(-53,5,78,2,sea);
+    for(let i=0;i<12;i++)box(-41+i*6,-6,4,6,sea,navy,ice);
+    f([[-22,1],[4,1],[35,29],[17,29]],ink);f([[-17,2],[2,2],[30,27],[18,27]],ice);
+    line(1,3,28,26,sea,2);box(-6,11,21,9,navy,ink,ice);e(-6,15,3,4,ink);e(-6,15,2,3,sea);
+    spark(a,32,28,3,rose);d.restore();
+    if(!adult(u)||p<.16)return;
+    const tx=u.x+12,ty=face(u)+8;
+    for(let i=0;i<4;i++){
+      const q=(step(p,.16,.89)*2+i/4)%1;
+      spark(a,mix(x,tx,q),mix(y+12,ty,q)+28*sin(PI*q),3,ice);
+    }
+    box(tx-7,ty-11,15,23,navy,ink,gold);r(tx-5,ty-7,11,14,sea);r(tx-2,ty+8,4,1,ice);
+    for(let i=0;i<4;i++)r(tx-4+i*2,ty-3,1,3+round(2*sin(i+49*p)),lime);
+    const bx=222,by=127;
+    f([[bx-53,by],[tx+9,ty],[bx-47,by+15]],ink);
+    box(bx-59,by-19,118,39,ink,cream,gold);text(bx,by-11,'INCOMING CALL',rose);text(bx,by+1,'DADDY?',paper,2);
+    if(p>.65){box(bx-36,by+13,72,14,wine,ink,red);text(bx,by+18,'FAKE SIGNAL',paper);}
+  }
+  const moves=new Map([
+    ['Epstein-Philes',[2550,files]],['Pedo-Philes',[2200,stink]],
+    ['Trilateral Commission',[2400,triangle]],['A Good Mirror',[1660,glass]],
+    ['Island Time',[2150,island]],['Lolita Express',[2500,plane]]
+  ]);
+  const pick=event=>event?.mirrored?[1570,glass]:moves.get(event?.name);
+  const duration=event=>pick(event)?.[0]||0;
+  function draw(a,event,p,t,reduced){
+    const move=pick(event);
+    if(!move)return false;
+    const {d,box,text,r}=a;
+    p=reduced ? .64 : clamp(p);
+    d.save();
+    d.globalAlpha*=Math.min(step(p,0,.06),1-step(p,.88,1));
+    const pad=(d.canvas.height-216)/2;
+    r(-(d.canvas.sixLeft||0),-pad,d.canvas.width,d.canvas.height,'#10092758');
+    if(event.missed){
+      box(131,89,90,31,ink,gold,cream);text(176,100,'MISS',cream,2);
+    }else move[1](a,event,p);
+    d.restore();
+    // Stack successive hits into one running total per hero.
+    const totals=new Map();
+    event.effects.forEach(({u,n},i)=>{
+      const hit=move[1]===triangle ? .35+.2*i : .55;
+      if(n<0&&(reduced||p>=hit))totals.set(u,(totals.get(u)||0)+n);
+    });
+    for(const [u,n] of totals){
+      const y=Math.max(30,face(u)-22-round(9*step(p,.55,.91))),w=String(n).length*8+6;
+      box(u.x-w/2,y-3,w,16,ink,rose);text(u.x,y,String(n),paper,2);
+    }
+    return true;
+  }
+  return {duration,draw};
+})();
+
+;
 /* farm-six-battle.js */
 /* Initiative pauses on a player decision. Only Miss Trainer’s whispered
    healing continues between turns. */
@@ -53858,6 +54218,15 @@ window.FarmSixBattle=(()=>{
     love:['I love you, I love you','One shot',3]
   };
   // Each plan lists [preview label, damage scale, target, turn delay].
+  // The first face gets one continuous opening, even when a Double
+  // pushes him through a phase boundary in the middle of the routine.
+  const papers='Epstein-Philes',shoe='Pedo-Philes',triangle='Trilateral Commission',
+    mirror='A Good Mirror',island='Island Time',plane='Lolita Express';
+  const firstFace=[
+    ['Rain Check',.55,'all'],[papers,.82,'all'],[mirror,0],['Stolen Call',0],
+    [shoe,.52,'adult'],[triangle,.52],[island,.65,'all',22],[plane,.58,'adult',42],
+    ['Next Year',.9,'all',26],['Snooze',.9,'one',42],['Lost Time']
+  ];
   const foes={
     librarian:['Library Teacher',85,[['Overdue',1],['Quiet Please',.55,'all']]],
     gym:['Gym Teacher',73,[['On the Line',.9,'one',28],['Whistle',1.3],['Wind Sprints',.6,'all']]],
@@ -53884,11 +54253,12 @@ window.FarmSixBattle=(()=>{
     earth:['Geology Teacher',61,[['Erosion',.69,'all'],['Mudslide',1.16,'one',30]]],
     botany:['Botany Teacher',55,[['Thorns',1.36],['Overgrowth',.62,'all',12]]],
     cloud:['YHWH',40,[['Plant Seed',.94],['April Showers',.68,'all',18],['Harvest',2.55],['Thunderhead',1.13,'all']]],
-    boss:['Modernity',39,[['Rain Check',.55,'all'],['Next Year',.78,'all',23],['Lost Time'],['Missed Call',1.4]]]
+    boss:['Modernity',39,firstFace]
   };
   const overtime=[
-    [['Snooze',.9,'one',42],['Call Dropped',1.05,'all'],['Next Year',.9,'all',26],['Lost Time']],
-    [['On Hold',1.2],['Lost Time'],['Next Year',1,'all',29],['Out of Time',1.52,'all']]
+    [['Missed Call',1.4],[papers,.82,'all'],[mirror,0],[shoe,.52,'adult']],
+    [['Call Dropped',1.05,'all'],[triangle,.58],[island,.75,'all',26],[mirror,0]],
+    [['On Hold',1.2],[mirror,0],['Out of Time',1.52,'all'],[plane,.82,'adult',42]]
   ];
   // Wave order also determines which miniature is visible on the map.
   const waves=[
@@ -54069,9 +54439,11 @@ window.FarmSixBattle=(()=>{
       const storm=u.seniors?seniorStorm:tempest;
       return storm[(u.casts-4)%storm.length];
     }
-    const moves=u.phase&&u.id==='boss'?overtime[u.phase-1]:foes[u.id][2];
-    // Rain Check opens the fight. The other moves repeat.
-    if(u.id==='boss'&&!u.phase&&u.turns)return moves[1+(u.turns-1)%(moves.length-1)];
+    if(u.id==='boss'){
+      const cast=u.casts||0,repeat=overtime[u.phase];
+      return firstFace[cast]||repeat[(cast-firstFace.length)%repeat.length];
+    }
+    const moves=foes[u.id][2];
     return moves[((u.offset||0)+u.turns)%moves.length];
   }
   function partnerFor(s,u){
@@ -54102,11 +54474,16 @@ window.FarmSixBattle=(()=>{
       // No garden left to reap. The cloud sulks, but still has weather.
       return {name:'Dry Spell',targets:[low(heroes)],amount:boost(u,1.1)};
     }
-    // Count the boss's casts across all three phases, even if one of
-    // the two friends is down. The player can still pick up the phone.
-    if(u.id==='boss'&&u.casts===3)return {name:'Stolen Call',targets:[],amount:0};
+    if(name==='Stolen Call'||name===mirror)return {name,targets:[],amount:0};
+    if(target==='adult'){
+      // Both the shoe gag and the rescue dispatch are for adult travellers.
+      // With no one eligible the cast misses, even in a custom party.
+      const adults=heroes.filter(h=>['jason','jarrod','mei','ramya'].includes(h.id));
+      return {name,targets:adults.length?[adults[u.casts%adults.length]]:[],amount:boost(u,factor),delay};
+    }
     const victim=heroes[(u.slot+2*u.turns+s.index)%heroes.length];
     const amount=name==='Lost Time'?Math.floor(victim.hp*.94):boost(u,factor);
+    if(name===triangle)return {name,targets:[victim],amount,hits:3};
     if(target==='pals'||target==='two'){
       const targets=target==='pals'?heroes.filter(h=>h.id==='jason'||h.id==='jarrod'):
         [victim,...heroes.filter(h=>h!==victim).slice(0,1)];
@@ -54239,7 +54616,7 @@ window.FarmSixBattle=(()=>{
         child.at=Math.max(s.now,child.at);event.freed=child.name;
       }
     }
-    function hit(u,n,lag=0){
+    function hit(u,n,lag=0,tick=false){
       if(u.enemy&&s.peace){
         event.halted=true;event.effects.push({u,n:0});return;
       }
@@ -54250,7 +54627,12 @@ window.FarmSixBattle=(()=>{
       if(u.enemy&&u.sealed&&action!=='pair')n=Math.ceil(n*.38);
       if(u.enemy&&a.illness)n=Math.ceil(n*.75);
       if(u.enemy&&a.flustered&&action!=='pair')n=Math.ceil(n*.5);
-      if(!u.enemy){
+      // Intercept the boss's share of a hit here so every damaging skill,
+      // including a Double or a sweep, follows the same rule. Healing and
+      // damage to the operator still resolve on their original recipients.
+      if(u.mirror&&n>0&&!a.enemy){
+        event.mirrored=u;u.mirror=0;u=a;lag=0;event.sound='hurt';
+      }else if(!u.enemy&&!tick){
         n=partyDamage(u,n,s.guard);
         if(s.guard||u.accessory==='ribbon')lag=0;
       }
@@ -54259,6 +54641,7 @@ window.FarmSixBattle=(()=>{
       u.hp=Math.max(0,u.hp-n);
       if(u.id==='trainer'&&n)silence(u,n,ms);
       if(!alive(u)){
+        if(u.stink)u.stink=0;
         u.ipaTurns=0;u.delayed=false;u.sown=false;u.flustered=false;u.bowed=0;
         if(u.role)release(u);
         if(u.held)u.held=null;
@@ -54271,7 +54654,11 @@ window.FarmSixBattle=(()=>{
       }
       event.effects.push({u,n:-n,lag});
     }
+    function wash(u){
+      if(u.stink){u.stink=0;event.washed=u;}
+    }
     function mend(u,fraction){
+      wash(u);
       if(!alive(u)){u.at=s.now+Math.round(u.interval*.55);u.lastTurn=s.now;}
       const n=restoredHP(u,u.max*fraction);
       u.hp+=n;
@@ -54349,10 +54736,14 @@ window.FarmSixBattle=(()=>{
       }else if(attack.name==='Jacob'){
         event.arrival=summon(s,'ally','jacob',184,16);
         event.sound='warp';
+      }else if(attack.name===mirror){
+        a.mirror=3;event.sound='cast';
+      }else if(!attack.targets.length&&(attack.name===shoe||attack.name===plane)){
+        event.missed=true;event.sound='click';
       }else if(attack.name==='Stolen Call'){
         // Picking up is a free action. Keep any shield for the next hit.
         event.stage='vortex';event.sound='cast';
-        event.jason=team.find(u=>u.id==='jason');
+        event.jason=team.find(u=>u.id==='jason')||team.find(present);
       }else{
         event.blocked=s.guard;
         if(gods[attack.name])event.god=gods[attack.name];
@@ -54369,7 +54760,10 @@ window.FarmSixBattle=(()=>{
           if(s.guard){a.exposed=true;event.reflected=true;}
           else s.bond=Math.max(0,s.bond-2);
         }
-        for(const u of attack.targets)hit(u,attack.amount,attack.delay);
+        for(const u of attack.targets){
+          for(let i=0;i<(attack.hits||1)&&alive(u);i++)hit(u,attack.amount,attack.delay);
+          if(attack.name===shoe&&!s.guard&&alive(u))u.stink=3;
+        }
         if(s.guard&&attack.name==='Rubber Stamp'){
           // A successful appeal hits the issuing office, even on a solo route.
           event.returned=true;
@@ -54395,11 +54789,15 @@ window.FarmSixBattle=(()=>{
         gain(1);hit(t,a.power);
         if(a.id==='yhwh'){
           event.name='Plant Seed';
-          if(alive(t))t.sown=true;
+          if(alive(t)&&!event.mirrored)t.sown=true;
         }
       }
     }else if(action==='guard'){
       gain(2);shield();event.name='Brace';event.sound='guard';
+      if(s.index===10){
+        team.forEach(wash);
+        if(s.enemies[0].mirror){s.enemies[0].mirror=0;event.shattered=true;}
+      }
     }else if(action==='snack'){
       event.name='Snack Run';event.sound='heal';s.snacks--;
       mend(helper,.75);
@@ -54458,6 +54856,14 @@ window.FarmSixBattle=(()=>{
       for(const u of team)if(u.illness){u.illness=null;event.cured=true;}
       if(event.cured&&action==='solo')event.name='White Magic';
     }
+    if(!a.enemy&&s.index===10){
+      const boss=s.enemies[0];
+      if(boss.mirror){boss.mirror--;event.expired=!boss.mirror;}
+      if(a.stink&&s.enemies.some(alive)){
+        a.stink--;event.sting=Math.min(a.hp,8);
+        hit(a,event.sting,0,true);
+      }
+    }
     a.flustered=false;
     a.lastTurn=s.now;a.at=s.now+a.interval;a.turns++;
     if(!a.enemy){
@@ -54501,11 +54907,11 @@ window.FarmSixBattle=(()=>{
   const star=({r},x,y,c,n=2)=>{
     r(x-n,y,n*2+1,1,c);r(x,y-n,1,n*2+1,c);r(x,y,1,1,white);
   };
-  function wizard(a,t,phase,sealed,hooded){
-    const {r,e,line,f,box,text}=a;
-    const cold=['#73d8ff','#c389ff','#ff837d'][phase],dark=['#323267','#61286b','#8c2a50'][phase];
+  function modernity(a,t,phase,sealed,hooded,change){
+    const {d,r,line,f,box,text}=a;
+    const cold=['#73d8ff','#c389ff','#ff837d'][phase],dark='#8e0b29';
     const sway=round(3*sin(2*t));
-    // Reuse the exact cowl, face and shoulder plates from the reveal.
+    // Leave the previous outfit in place until the blow lands.
     for(let j=0;j<2+phase;j++){
       const k=1.7*t+j*2;
       for(let i=0;i<15;i++){
@@ -54513,27 +54919,55 @@ window.FarmSixBattle=(()=>{
         r(cos(angle)*radius,-61+sin(angle)*radius,2,2,i>10?cream:cold);
       }
     }
+    if(!phase){
+      coat(a,t,sway,cold,dark,hooded);
+    }else{
+      const lock=Math.min(1,change*2.8);
+      FarmSixReveal.form(d,phase,t,lock);
+      if(change<1){
+        // Two sleeves fall away. The last suit locks in from the sides.
+        if(phase===1){
+          for(const side of [-1,1]){
+            d.save();d.translate(side*round(change*33),round(121*change*change));
+            d.globalAlpha*=1-change;
+            d.beginPath();d.rect(side<0?-48:0,-73,48,68);d.clip();
+            coat(a,t,sway,cold,dark,false);d.restore();
+          }
+        }
+        const y=-8-change*121;
+        line(-48,y,48,y,cold,2);star(a,round(change*96)-48,y,white,5);
+      }
+    }
+    if(sealed){
+      for(const k of [-1,1]){
+        line(0,-127,k*65,-70,gold,2);line(k*65,-70,0,0,gold,2);
+        star(a,k*65,-70,white,4);
+      }
+      box(-20,-28,41,12,ink,gold);text(1,-24,'SEALED',gold);
+    }
+  }
+  function coat(a,t,sway,cold,dark,hooded){
+    const {r,line,f,box,text}=a;
     const cloak=[[-25,-84],[-44,-73],[-39,-53],[-55,-3],[-36,-15],[-39,-3],[-10,-9],
       [sway,0],[21,-8],[42,-3],[37,-15],[55,-4],[39,-57],[44,-73],[25,-84]];
     f(cloak,ink);
     for(const k of [-1,1]){
-      f([[0,-88],[k*41,-72],[k*25,-55],[k*48,-10],[k*24,-21],[k*14,-12],[0,-26]],dark);
-      f([[k*19,-76],[k*25,-66],[k*32,-46],[k*34,-15],[sway,-13]],ink);
-      line(k*20,-83,k*41,-73,cold,2);
-      line(k*18,-73,0,-54,gold,2);
-      line(k*8,-53,k*27,-16,cold);
-      f([[k*9,-68],[k*32,-73],[k*18,-63]],gold);
-      for(let i=0;i<=phase;i++){
-        const u=k*(28+i*9),v=-91+5*i+2*sin(i+t*3);
-        f([[u-4,v],[u,v-10],[u+4,v],[u,v+9]],cold);
-        line(u,v-6,u,v+4,ink);
-      }
+      f([[0,-68],[k*40,-61],[k*49,-11],[k*31,-18],[k*36,-7],[k*15,-14],[sway,-8]],dark);
+      f([[k*3,-48],[k*32,-50],[k*41,-17],[k*30,-25],[k*16,-19],[k*4,-20]],'#c40b28');
+      line(k*23,-47,k*30,-16,ink,4);
+      line(k*26,-33,k*36,-26,gold);
+      line(k*5,-27,k*23,-29,'#700c26',2);
+      const u=k*44,v=-101+2*sin(t*3);
+      f([[u-4,v],[u,v-10],[u+4,v],[u,v+9]],cold);
+      line(u,v-6,u,v+4,ink);
     }
-    for(let i=0;i<70;i++){
-      const x=(i*23)%61-30,y=-72+(i*13+round(t*10))%55;
-      if(i%13===0)star(a,x,y,cold);else r(x,y,1,1,i%3?white:cold);
+    line(4,-46,sway,-10,ink,4);
+    line(5,-46,sway+1,-11,rust);
+    for(let i=0;i<22;i++){
+      const x=(i%2?1:-1)*(37+i*17%24),y=-89+(i*13+round(t*10))%75;
+      if(i%7===0)star(a,x,y,cold);else r(x,y,1,1,i%3?white:cold);
     }
-    FarmSixReveal.sprite(a.d,hooded?'hooded':'modernity',0,-47,t,91);
+    FarmSixReveal.sprite(a.d,hooded,0,-45,94);
     // The ruler extends between two detached, gloved hands.
     const half=43+sway;
     box(-half,-48,half*2+1,11,gold,ink,white);
@@ -54542,14 +54976,7 @@ window.FarmSixBattle=(()=>{
     for(const k of [-1,1]){
       const x=k*half;
       box(x-6,-51,14,19,dark,ink,cold);
-      for(let j=0;j<3;j++)box(x-6,-50+j*5,12-j,6,gray,ink,white);
-    }
-    if(sealed){
-      for(const k of [-1,1]){
-        line(0,-127,k*65,-70,gold,2);line(k*65,-70,0,0,gold,2);
-        star(a,k*65,-70,white,4);
-      }
-      box(-20,-28,41,12,ink,gold);text(1,-24,'SEALED',gold);
+      for(let j=0;j<3;j++)box(x-6,-50+j*5,12-j,6,'#df903d',ink,cream);
     }
   }
   // Use the editor's regular feet, faces and hair at the field scale. An
@@ -54641,7 +55068,8 @@ window.FarmSixBattle=(()=>{
     const {d,r}=a,bob=round(2*sin(4*t));
     d.save();d.translate(0,bob-3);
     if(id==='boss'){
-      wizard(a,t,phase,sealed,hooded);
+      const change=cue?.change??1;
+      modernity(a,t,change<0?phase-1:phase,sealed&&change>=.35,hooded,change<0?1:change);
     }else if(id==='cloud'){
       for(let i=0;i<24;i++){
         const q=t*.7+i*PI/12;
@@ -54814,7 +55242,8 @@ window.FarmSixBattle=(()=>{
           const q=Math.min(1,p*3);
           reveal=u.mist?1-q:q;
         }
-        const cue=u.id==='cloud'?sowerCue(t,actor&&event.name,p):undefined;
+        const cue=u.id==='cloud'?sowerCue(t,actor&&event.name,p):
+          u.id==='boss'&&event?.phase?{change:Math.min(1,(p-.42)/.44)}:undefined;
         creature(a,u.id,t+u.slot,u.phase,u.sealed,false,reveal,actor,cue);
       }
       d.restore();
@@ -54874,8 +55303,8 @@ window.FarmSixBattle=(()=>{
         const v=y-59+round(2*sin(t*5));
         label(a,x+15,v,'?',rose);
       }
-      if(!dead&&(u.held||u.illness)){
-        const tag=u.held?'HELD':u.illness==='HIV'?'HIV':'HEP B';
+      if(!dead&&(u.held||u.illness||u.stink)){
+        const tag=u.stink?'PU '+u.stink:u.held?'HELD':u.illness==='HIV'?'HIV':'HEP B';
         box(x-14,y-62,29,10,ink,u.held?gold:rose);a.text(x,y-60,tag,white);
       }
       if(active){
@@ -55167,6 +55596,7 @@ window.FarmSixBattle=(()=>{
   function effect(a,event,p,t,reduced){
     const {r,e,line,box,text}=a;
     const {action,helper,tone,effects}=event;
+    if(window.FarmSixPhiles?.draw(a,event,p,t,reduced))return;
     if(action==='ipa')return pocket(a,event,p);
     const spell=guestSpell(a,event,p)||schoolSpell(a,event,p,t);
     if(event.name==='Black Wind'||event.name==='Pillar of Cloud'){
@@ -55375,15 +55805,18 @@ window.FarmSixBattle=(()=>{
       }
     }else{
       const phase=target.phase?' P'+(target.phase+1):'';
-      const title=target.name.toUpperCase().replace('&','AND').replace('’','')+phase+' '+target.hp+' HP';
+      const title=target.id==='boss'?['EPSTEIN   PARKA','EPSTEIN   SUIT','MECHA EPSTEIN'][target.phase]+' '+target.hp+' HP':
+        target.name.toUpperCase().replace('&','AND').replace('’','')+phase+' '+target.hp+' HP';
       label(a,228,6,title,gold);
       d.restore();
     }
     let note=done?s.turns+' TURNS':event?event.name.toUpperCase():s.actor.name.toUpperCase()+'     YOUR TURN';
     if(!event&&!done){
-      if(mode==='pair')note='CHOOSE A PARTNER';
+      if(lead.mirror)note='MIRROR  '+lead.mirror+'    BRACE TO SHATTER';
+      else if(mode==='pair')note='CHOOSE A PARTNER';
       else if(mode==='arts')note='MANDI    CHOOSE A TECHNIQUE';
       else if(mode==='snack')note='WHO NEEDS A SNACK?';
+      else if(s.index===10&&s.heroes.some(u=>u.stink))note='STINK    BRACE OR HEAL TO CURE';
       else if(s.peace)note='NO DAMAGE FOR '+s.peace+' TURNS    HEAL OR BRACE';
       else if(s.heroes.some(u=>u.held))note='BEAT THE DATE TO FREE '+s.heroes.find(u=>u.held).name.toUpperCase();
       else if(s.heroes.some(u=>u.chosen))note='DEFEAT CHOSEN TO BRING JUDY BACK';
@@ -55414,7 +55847,9 @@ window.FarmSixBattle=(()=>{
       else if(!s.turns)note=s.actor.name.toUpperCase()+'     STRIKE TO BUILD BOND';
     }
     if(event){
-      if(event.fall)note='THE BRACKET GIVES WAY';
+      if(event.mirrored)note='REFLECTED    '+note;
+      else if(event.shattered)note='MIRROR SHATTERED';
+      else if(event.fall)note='THE BRACKET GIVES WAY';
       else if(event.stage==='vortex')note='MODERNITY INTERCEPTS A CALL';
       else if(event.stage==='phone')note='PICK UP?';
       else if(event.stage==='return')note=event.pickedUp?'JASON    YEAH. HANG ON.':'MISSED CALL';
@@ -55430,7 +55865,7 @@ window.FarmSixBattle=(()=>{
       else if(event.name==='Lost Time')note='LOST TIME';
       else if(event.uprooted)note='VINES UPROOTED    '+note;
       else if(event.ripe)note='RIPE CROP    '+note;
-      else if(event.phase)note='PHASE '+(event.phase+1)+'    A SEAL APPEARS';
+      else if(event.phase)note=event.phase===1?'PARKA OFF    A SEAL APPEARS':'MECHA EPSTEIN    A SEAL APPEARS';
       else if(event.broken)note='SEAL BROKEN    '+note;
       else if(event.returned)note='RETURN TO SENDER';
       else if(event.blocked)note='BLOCKED    '+note;
@@ -55458,7 +55893,8 @@ window.FarmSixBattle=(()=>{
       yhwh:s.target.sown?'Ripe + heal':'Hit + heal'};
     return [
       lookingDown(a)?row('hit','Distracted','½ hit · +2'):row('hit',a.id==='yhwh'?'Plant Seed':'Strike','+1 Bond'),
-      row('guard','Brace',s.guard?'Shield up':'Shield +2',s.guard),
+      row('guard','Brace',s.enemies[0].mirror?'Shatter mirror':s.heroes.some(u=>u.stink)?'Clear stink':s.guard?'Shield up':'Shield +2',
+        s.guard&&!s.enemies[0].mirror&&!s.heroes.some(u=>u.stink)),
       s.skirmish?row('run','Run','Get away'):
         row('target','Target',s.enemies.filter(alive).length>1?'Switch foe':'Last foe',s.enemies.filter(alive).length===1),
       canRevive(s)?row('ipa','India Pale Ale','Revive · 1 MP',a.mp<1):
@@ -55474,12 +55910,17 @@ window.FarmSixBattle=(()=>{
     const due=s.heroes.filter(u=>ready(u)&&u!==s.actor&&u.at<=threat.at).length;
     if(name==='J-Date'||name==='Arranged Marriage'||name==='Birthright')
       return (due?'In '+(due+1):'Next')+' · '+name+' → '+targets[0].name;
+    if(name===mirror)return (due?'In '+(due+1):'Next')+' · A Good Mirror · Reflects one hit';
+    if(name===shoe||name===plane){
+      const how=name===shoe?'−'+amount+' + stink':'−'+amount+' + lag';
+      return (due?'In '+(due+1):'Next')+' · '+name+' → '+(targets.length?targets[0].name+' · '+(s.guard?'shield':how):'miss');
+    }
     if(!targets.length)return (due?'In '+(due+1):'Next')+' · '+(name==='Jacob'?'Jacob joins YHWH':name);
     const who=targets.length===1?targets[0].name:name==='Plant Seed'||name==='Harvest'?'Ramya + Mei':
       targets.length===2?targets.map(u=>u.name).join(' + '):'All';
     const effect=name==='Black Wind'?' · −2 Bond':flusters(name)?' · ½ power':drains(name)?' · −'+drains(name)+' Bond':delay?' + lag':'';
     return (due?'In '+(due+1):'Next')+' · '+(helper?'★ ':'')+name+' → '+who+' '+
-      (s.guard?'(shield)':'−'+amount+effect);
+      (s.guard?'(shield)':'−'+amount+(next.hits?' ×'+next.hits:'')+effect);
   }
   // Both arenas stop their clock while choosing. Interpolate from the
   // committed action to the next real initiative timestamp while it plays.
@@ -55497,7 +55938,7 @@ window.FarmSixBattle=(()=>{
   function status(u,active,now,loss){
     const hp=round(u.hp*100/u.max),atb=readiness(u,now);
     const state=active?'sb-now':!alive(u)?'sb-down':hp<30?'sb-low':'';
-    const condition=u.chosen?'Chosen':u.held?'Held':u.illness||'';
+    const condition=u.chosen?'Chosen':u.held?'Held':u.stink?'Stink, '+u.stink+' turns':u.illness||'';
     const label=u.name+', '+u.hp+' of '+u.max+' HP, '+u.mp+' of '+u.maxMP+' MP'+
       (condition?', '+condition:'')+(u.delayed?', delayed':'')+(u.sown?', vines':'')+
       (u.flustered?', flustered':'')+(u.bowed?', kneeling '+u.bowed+' turns':'');
@@ -55565,6 +56006,7 @@ window.FarmSixBattle=(()=>{
       s.bond=Math.max(0,Math.min(6,before+(pickUp?2:-1)));
       if(pickUp){
         const friend=low(s.heroes.filter(alive));
+        if(friend.stink)friend.stink=0;
         friend.hp=Math.min(friend.max,friend.hp+round(friend.max*.2));
       }
       startTime=clock();endTime=startTime+1550;
@@ -55581,10 +56023,24 @@ window.FarmSixBattle=(()=>{
       const acting=!event&&!done;
       const next=acting?incoming(s):null;
       const team=cards(s.heroes,acting?s.actor:null,s.now,u=>
-        next?.targets.includes(u)?Math.min(u.hp,partyDamage(u,next.amount,s.guard)):0);
+        next?.targets.includes(u)?Math.min(u.hp,partyDamage(u,next.amount,s.guard)*(next.hits||1)):0);
       let notice;
       if(done&&FarmSixDeans.isDean(s.target.id))notice=s.outcome==='win'?'The line is open.':'Brace to send Rubber Stamp back.';
       else if(done)notice=s.outcome==='win'?'Everyone catches their breath.':'Brace before a big hit. Try a Double.';
+      else if(event?.phase)notice=(event.phase===1?'Parka off':'Mecha Epstein')+' · Double breaks the seal.';
+      else if(event?.mirrored)notice=event.a.name+' · “Is that what guilt feels like?”';
+      else if(event?.shattered)notice='Brace · The mirror shatters.';
+      else if(event?.expired)notice='The mirror clouds over. Strike now.';
+      else if(event?.washed)notice=event.washed.name+' · The air clears.';
+      else if(event?.sting)notice=event.a.name+' · Stink −'+event.sting+' HP · Brace or heal';
+      else if(event?.name===mirror)notice='Next hit bounces back. Brace to break it.';
+      else if(event?.name===papers)notice=event.blocked?'Paper cuts · Shielded':'Redacted. All except the paper cuts.';
+      else if(event?.name===shoe)notice=event.missed?'The shoe misses.':event.blocked?'The shoe hits the shield.':
+        event.effects[0].u.stink?event.effects[0].u.name+' · Stink −8 HP for 3 turns. Brace or heal.':'The shoe knocks them out.';
+      else if(event?.name===triangle)notice='“Three sides. I get a cut of each.”';
+      else if(event?.name===island)notice=event.blocked?'Everyone stays on schedule.':'Island Time · Everyone acts later.';
+      else if(event?.name===plane)notice=event.missed?'The flight diverts.':event.blocked?'Ground crew takes the call.':
+        event.effects[0].u.name+' diverts to help a lost child.';
       else if(event?.returned)notice='Return to sender · Stamp reversed!';
       else if(event?.stage==='vortex')notice='Your phone’s ringing.';
       else if(event?.stage==='return')notice=event.pickedUp?'Jarrod · “You still coming?”':'Jarrod · “Guess I’ll see you next time.”';
@@ -55630,7 +56086,7 @@ window.FarmSixBattle=(()=>{
       else if(event)notice=event.name==='Next Year'?'“You two can always do this next year.”':event.name;
       else if(mode==='arts')notice='<button type="button" data-cancel>‹ Back</button>Mandi · '+s.actor.mp+' MP';
       else if(mode!=='main')notice='<button type="button" data-cancel>‹ Back</button>'+(mode==='pair'?'Double · 3 Bond':'Snack · HP preview');
-      else notice=preview(s,next);
+      else notice=(s.enemies[0].mirror?'Next hit on boss reflects · ':'')+preview(s,next);
       // Keep the buttons in place during animation. Ignore late taps from
       // the previous turn until the next friend is ready.
       if(acting)buttons=options(s,mode);
@@ -55653,7 +56109,7 @@ window.FarmSixBattle=(()=>{
       const animation=event.a.id==='horticulture'||event.a.id==='rawls'||event.a.id==='french'?1100:
         event.storm||event.name==='Black Wind'?1550:event.helper?.enemy?1130:skirmish?(action==='pair'?890:560):
         event.phase?1570:action==='pair'?1250:action==='hit'?790:970;
-      endTime=startTime+(dialogue||(reduced?460:animation));
+      endTime=startTime+(window.FarmSixPhiles?.duration(event)||dialogue||(reduced?460:animation));
       sound(event.sound);refresh();
     }
     function reset(next='main'){
@@ -69904,6 +70360,7 @@ window.FarmSixWorld=(()=>{
       if(s.map===4&&s.wins.includes(10)&&!s.callPending)return travel(5);
       // Old saves may have just stepped through the gate before the next map loaded.
       if(s.map<4&&has(9))return travel(s.map+1);
+      if(s.map===4){FarmSixReveal.preload();FarmSixMall.preload();}
       const [x,y]=s.xy||FarmSixPlaces.get(s.map).spawn;
       walk=FarmSixWalk.create({index:s.map,x,y,points,trigger,nearby,cast,roam:()=>!s.express});
       lights=s.map===4?(s.stretched?12:0):0;
@@ -70039,24 +70496,31 @@ window.FarmSixWorld=(()=>{
     function approach(begin){
       function reveal(){
         menu('reveal');setCaption('The mirror');score.cue('hood');
-        cinema={kind:'reveal',at:clock};
+        const entrance=cinema={kind:'reveal',at:clock};
         hint('The torches go out. A voice carries across the room.');
         const start=()=>{
-          if(mode!=='reveal')return;
+          if(cinema!==entrance||mode!=='reveal')return;
           cinema.frozen=true;mode='boss';
           const still=(kind,lines,next)=>{
             cinema={kind,at:clock};
             say(lines,next);
           };
+          const identifications=()=>{
+            mode='boss';
+            const finish=()=>{cinema=null;setCaption();s.revealed=true;save();begin();};
+            const challenge=()=>still('modernity',scenes.final,finish);
+            const party=()=>{fx('click');still('snapshot',scenes.accomplices,challenge);};
+            const partner=()=>still('girlfriend',scenes.partner,party);
+            still('modernity',scenes.unmasked,partner);
+          };
           say(scenes.hood,()=>{
             fx('warp');
-            still('modernity',scenes.unmasked,()=>{
-              still('girlfriend',scenes.partner,()=>{
-                still('modernity',scenes.final,()=>{
-                  cinema=null;setCaption();s.revealed=true;save();begin();
-                });
-              });
-            });
+            if(matchMedia('(prefers-reduced-motion: reduce)').matches)return identifications();
+            menu('reveal');
+            const film=cinema={kind:'unmask',at:clock,end(){
+              if(cinema===film&&mode==='reveal')identifications();
+            }};
+            button(controls,'Skip reveal',film.end);
           });
         };
         cinema.end=start;
@@ -70090,7 +70554,7 @@ window.FarmSixWorld=(()=>{
     function fight(i,n,after,route=false,patrol=null){
       checkpoint();menu('battle');cinema=null;setCaption();
       const skirmish=i===null&&!route;
-      const title=i===null?FarmSixBattle.name(n):n===10?'Modernity · First face':n===11?'YHWH':place()[2][i];
+      const title=i===null?FarmSixBattle.name(n):n===10?'Epstein':n===11?'YHWH':place()[2][i];
       const number=s.wins.length+(s.fights||0)+1;
       heading(title,skirmish?'Encounter  ·  Lv '+level():'Wait mode   ·   Lv '+level()+'   ·   Battle '+number);
       score.cue(bosses[n]||'battle');
@@ -70271,13 +70735,23 @@ window.FarmSixWorld=(()=>{
         }
         return;
       }
+      if(film?.kind==='snapshot'){
+        FarmSixMall.together(d,matchMedia('(prefers-reduced-motion: reduce)').matches?1:age);
+        return;
+      }
       if(film?.kind==='modernity'||film?.kind==='girlfriend'){
         FarmSixMall.reveal(d,film.kind);
         return;
       }
       if(film?.kind==='reveal'){
-        FarmSixReveal.draw(d,film.frozen?5.1:Math.min(age,5.1));
-        if(!film.frozen&&age>=5.1)film.end();
+        const end=FarmSixReveal.entrance;
+        FarmSixReveal.draw(d,film.frozen?end:Math.min(age,end));
+        if(!film.frozen&&age>=end)film.end();
+        return;
+      }
+      if(film?.kind==='unmask'){
+        FarmSixReveal.draw(d,FarmSixReveal.entrance+age);
+        if(age>=FarmSixReveal.unmask)film.end();
         return;
       }
       if(film?.kind==='stretch')walk.moveTo(256,Math.round(film.from+Math.min(1,age/3)*(380-film.from)));
@@ -70689,7 +71163,7 @@ window.FarmSixQuest=(()=>{
     }
     meter();
     if(!rehearsal&&!picking)FarmLife.set(take,true);
-    let frame=0,closed=false,scene='room',speaker='',lineAt=0,stageAt=0,now=0,last=0,next=null,
+    let frame=0,closed=false,scene='room',clerkShot=0,speaker='',lineAt=0,stageAt=0,now=0,last=0,next=null,
       waiting=null,beat=null,call='',family=false,costume=false,field=null,caption='',lockScreen=false;
     const watcher=new MutationObserver(()=>{if(!modal.open||!root.isConnected)close();});
     watcher.observe(modal,{attributes:true,attributeFilter:['open'],childList:true,subtree:true});
@@ -71145,6 +71619,7 @@ window.FarmSixQuest=(()=>{
         name.textContent=actor==='clock'?(caption||'The clock'):names[actor];words.textContent=entry.slice(cut+1);
         copy.append(name,words);pane.append(copy);controls.append(pane);
         function speak(){
+          if(!field&&actor==='je')clerkShot=scene==='badge'?Math.min(2,clerkShot+1):3;
           beat=null;speaker=actor;lineAt=now;lockScreen=phonePhoto;pane.style.visibility='';
         }
         if(pause){
@@ -71198,7 +71673,8 @@ window.FarmSixQuest=(()=>{
       pixel(-side,-pad,canvas.width,canvas.height,'#201b32');
       if(scene==='leaving')return departure(t);
       if(scene==='shop'||scene==='badge'){
-        FarmSixPlaces.wings(d,t,1);return FarmSixMall.shop(d,scene==='badge');
+        FarmSixPlaces.wings(d,t,1);
+        return FarmSixMall.shop(d,scene==='badge',clerkShot,speaker==='je'&&!motion.matches?t-lineAt:Infinity);
       }
       const {ellipse}=FarmArt.brush(d);
       d.save();
@@ -71339,12 +71815,13 @@ window.FarmSixQuest=(()=>{
       });
     }
     function mall(){
+      FarmSixMall.preload();
       s.phase='mall';save();family=true;costume=false;scene='shop';fx('warp');
       heading('Les Bien','Independence Mall  ·  Friday');
       caption='Les Bien';
       const clues=new Set();
       function inspect(){
-        scene='shop';
+        scene='shop';clerkShot=0;
         if(clues.size===2)return say(story.back,()=>{
           fx('warp');scene='room';stageAt=now-3;caption='';
           heading('Six Feet Apart','Jarrod’s room  ·  Dec 2026');
