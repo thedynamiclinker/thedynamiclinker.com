@@ -42,9 +42,13 @@ The sender must be online with SMS service. A configured Twilio sender
 takes priority and removes this device dependency.
 
 Cloudflare Email Sending uses the Worker binding restricted to
-`signin@ancestral.run`. The publisher attempts to onboard the domain if the
-account allows Email Sending. If the publisher lacks that permission, enable
-the domain in Cloudflare Email Service. Existing Resend settings take priority.
+`signin@ancestral.run`. Use **Set up Ancestral sign-in email** on master
+to enroll the domain. It uses the deployment token for zone lookup and
+can use a separate `CLOUDFLARE_EMAIL_API_TOKEN` Actions secret with
+Account → Email Sending → Edit. Alternatively, onboard `ancestral.run`
+once under Cloudflare Email Service → Email Sending. The binding works
+without another deployment. Workers Free is limited to verified destinations.
+Existing Resend settings take priority.
 
 Optional Worker secrets for dedicated senders follow.
 

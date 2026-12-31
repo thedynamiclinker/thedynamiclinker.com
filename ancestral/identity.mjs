@@ -58,6 +58,21 @@ export function sender(env,channel){
   if(channel==='email')return !!(env.SIGN_IN_EMAIL?.send||env.RESEND_API_KEY&&env.ANCESTRAL_EMAIL_FROM);
   return !!(env.TWILIO_ACCOUNT_SID&&env.TWILIO_AUTH_TOKEN&&env.ANCESTRAL_SMS_FROM);
 }
+// Share a fixed failure category with the app. A provider's own error
+// message can contain a recipient, message text, or the private link.
+function emailIssue(code){
+  switch(code){
+    case 'E_SENDER_NOT_VERIFIED':
+    case 'E_SENDER_DOMAIN_NOT_CONFIGURED':
+    case 'E_SENDER_DOMAIN_NOT_AVAILABLE':return 'sender_setup';
+    case 'E_RECIPIENT_PLAN_RESTRICTED':return 'sender_plan';
+    case 'E_RECIPIENT_NOT_ALLOWED':return 'recipient_restricted';
+    case 'E_EMAIL_SENDING_NOT_READY':return 'sender_pending';
+    case 'E_RATE_LIMIT_EXCEEDED':
+    case 'E_DAILY_LIMIT_EXCEEDED':return 'sender_busy';
+    default:return 'send_failed';
+  }
+}
 async function deliver(env,channel,to,proof){
   const text='Ancestral: Open only if you asked. Expires in 15 min. '+url(proof);
   const email=channel==='email',sid=env.TWILIO_ACCOUNT_SID;
@@ -95,7 +110,9 @@ export async function identity(family,book,data,member){
   const root=book.organizer??={requests:[],devices:{}};
   const all=()=>[root,...Object.values(records)];
   const waiting=channel=>({waiting:true,relay:false,...(modern?{delivery:channel}:{})});
-  const unavailable=channel=>error(channel==='sms'?'Couldn’t send a text. Try an email address.':'Couldn’t send an email. Try a phone number.',503);
+  const unavailable=(channel,reason='send_failed')=>channel==='sms'?
+    error(reason==='sender_offline'?'Texting is offline. Try again later.':'Couldn’t send a text. Try again later.',503):
+    reply({reason,error:'Couldn’t send an email. Try a phone number.'},503);
   if(op==='identity-check'){
     if(owner||as&&onDevice(players[as],member))return reply({done:true,group:'home',role:as});
     if(!modern)return reply({waiting:true});
@@ -174,7 +191,7 @@ export async function identity(family,book,data,member){
     if(!row)return error('That '+(field==='email'?'email address':'phone number')+' hasn’t been invited yet.',404);
     if(repeats.length>=6)return error('Too many links requested. Wait 15 minutes and try again.',429);
     const usePhone=channel==='sms'&&!sender(family.env,'sms');
-    if(usePhone?!family.texts.available():!sender(family.env,channel))return unavailable(channel);
+    if(usePhone?!family.texts.available():!sender(family.env,channel))return unavailable(channel,usePhone?'sender_offline':'sender_setup');
     for(const r of all())r.requests=r.requests.filter(q=>q.device!==member);
     const proof=random()+random(),hash=await family.digest(proof);
     const q={device:member,field,until:now+lifetime,hash};
@@ -195,14 +212,14 @@ export async function identity(family,book,data,member){
     // not stall gameplay. Re-read before committing so cancellation, a newer
     // request, revocation, or a fast confirmation always wins.
     return async()=>{
-      let accepted=false;
+      let accepted=false,reason;
       try{
         if(usePhone)accepted=await family.texts.send(organizer||row[field],proof,hash);
         else{
           await deliver(family.env,channel,organizer||row[field],proof);
           accepted=true;
         }
-      }catch{}
+      }catch(e){if(channel==='email')reason=emailIssue(e?.code);}
       return family.ctx.blockConcurrencyWhile(async()=>{
         const latest=await db.get('family');
         const entry=organizer?latest?.organizer:latest?.identities?.[row.role];
@@ -211,7 +228,7 @@ export async function identity(family,book,data,member){
         if(accepted)delete pending.sending;
         else entry.requests=entry.requests.filter(p=>p!==pending);
         await db.put('family',latest);
-        return accepted?reply(waiting(channel)):unavailable(channel);
+        return accepted?reply(waiting(channel)):unavailable(channel,reason);
       });
     };
   }

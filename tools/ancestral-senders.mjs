@@ -1,7 +1,7 @@
 // Only the hub's ancestral.run zone can be provisioned here. Never log
 // provider bodies, credentials, account IDs, or email addresses.
 const {CLOUDFLARE_API_TOKEN:hub,CLOUDFLARE_ACCOUNT_ID:account,
-  CLOUDFLARE_ALIAS_API_TOKEN:alias,CLOUDFLARE_EMAIL_API_TOKEN:mail,LEGACY_TOKEN:legacy,CF_API_TOKEN:alternate}=process.env;
+  CLOUDFLARE_EMAIL_API_TOKEN:mail}=process.env;
 const name='ancestral.run', setup=process.argv.includes('--setup');
 async function api(token,path,body) {
   const r=await fetch('https://api.cloudflare.com/client/v4/'+path,{
@@ -27,7 +27,7 @@ async function onboard(){
   if(!zone||zone.account?.id!==account)throw Error('Wrong zone');
   const path='zones/'+zone.id+'/email/sending/subdomains';
   const seen=new Set();
-  for(const [source,token] of Object.entries({mail,hub,alias,legacy,alternate})){
+  for(const [source,token] of Object.entries({mail,hub})){
     if(!token||seen.has(token))continue;
     seen.add(token);
     let step='list';
@@ -52,23 +52,9 @@ async function onboard(){
   }
   return false;
 }
-async function checkAlternative(token,name){
-  let step='zone';
-  try {
-    const zone=await lookup(token,name);
-    if(!zone)return console.log(name+' outside deployment zone access.');
-    step='email';
-    const senders=await api(token,'zones/'+zone.id+'/email/sending/subdomains');
-    console.log(name+' Email Sending accessible. Enabled at root:',senders.some(d=>d.enabled&&d.name===name));
-  }catch(e){console.log(name+' '+step+': '+status(e));}
-}
 try {
   if(!await onboard()){
-    if(setup){
-      await checkAlternative(hub,'thedynamiclinker.com');
-      await checkAlternative(alias||hub,'ld0.org');
-      process.exitCode=1;
-    }
+    if(setup)process.exitCode=1;
     console.log('::notice::To provision the sender, use Email Sending Write on ancestral.run or onboard it in Cloudflare.');
   }
 }catch(e){

@@ -628,3 +628,18 @@ test('Cloudflare only sends to the stored address and must accept the message',a
   await call(other,'identity-request',request(email),503);
   await call(proof(sent[1].text.split(' ').at(-1)),'identity-confirm',{},410);
 });
+
+test('Mail failures explain the setup problem without echoing the provider or user input',async t=>{
+  let code;
+  const {call}=fixture(t,{...organizer,RESEND_API_KEY:'',SIGN_IN_EMAIL:{send:async msg=>{
+    throw Object.assign(Error(msg.to+' '+msg.text),{code});
+  }}});
+  for(const [issue,reason] of [['E_SENDER_DOMAIN_NOT_CONFIGURED','sender_setup'],
+    ['E_RECIPIENT_PLAN_RESTRICTED','sender_plan'],['E_RECIPIENT_NOT_ALLOWED','recipient_restricted'],
+    ['E_EMAIL_SENDING_NOT_READY','sender_pending'],['private provider text','send_failed']]){
+    code=issue;
+    const response=await call(guest,'identity-request',request(organizer.ANCESTRAL_OWNER_EMAIL),503);
+    assert.deepEqual(response,{reason,error:'Couldn’t send an email. Try a phone number.'});
+    await call(guest,'identity-check',status,410);
+  }
+});
