@@ -4752,6 +4752,11 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
  #modal .kit-belt .kit-switch{gap:3px}
  #modal .kit-belt .kit-switch button{font-size:17px}
 }
+/* Keep all tabs at the same height between the two navigation controls. */
+@media(max-width:420px){
+  #modal[data-kind=farm-kit] .dialog-head h2{font-size:clamp(20px,6vw,25px)}
+  #modal[data-kind=farm-kit] .kit-heading small{font-size:16px;white-space:nowrap}
+}
 
 /* farm-speech.css */
 /* Reserve the button's space through the end of a line so the text and
@@ -5058,6 +5063,14 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
  .reel-theater .movie-tools .reel-bar{width:100%;margin-block:0}
  .reel-theater .movie-tools button{min-height:40px}
 }
+
+/* Expanded players cover the shared header, even on short landscape screens. */
+.reel :is([data-v=back],[data-movie=back]){display:none}
+.reel-large [data-v=back],.reel-theater [data-movie=back]{
+  display:block;position:absolute;z-index:2;top:max(6px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));
+  min-height:44px;padding:5px 10px;background:#221f2bde;color:#fff;font:600 15px/1 system-ui,sans-serif
+}
+.reel-theater .movie-title,.reel-large .reel-head{padding-left:calc(86px + env(safe-area-inset-left))}
 
 /* farm-images.css */
 #modal[data-kind=life-images]{
@@ -6365,7 +6378,7 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps button{font-size:
   #farm-game.at-crossroads .farm-context{left:50%;right:auto;transform:translateX(-50%);max-width:42%}
 }
 /* Keep the close button, handset rim and status bar in place on small phones. */
-#modal .pocket-main{display:flex;flex-direction:column;max-height:max(224px,calc(100dvh - 155px))}
+#modal .pocket-main{display:flex;flex-direction:column;max-height:max(224px,calc(100dvh - 159px))}
 #modal .pocket-main .pocket-dock{grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#e8d39591 transparent;touch-action:pan-y}
 #modal .pocket-main .pocket-dock button{touch-action:pan-y}
 #modal .pocket-main .pocket-status,#modal .pocket-main .pocket-bar{flex-shrink:0}
@@ -6394,15 +6407,15 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps.pocket-pins butto
   font-size:clamp(11px,3.3vw,15px);letter-spacing:-.4px
 }
 
-/* The handset shortcut returns to the same row. The cross still closes the phone. */
-#modal .dialog-head:has(.pocket-return){gap:7px}
-#modal .dialog-head .pocket-return{
+/* Shared Back button and a separate Close control. */
+#modal .dialog-head:has(.game-return){gap:7px}
+#modal .dialog-head .game-return{
   display:grid;place-items:center;flex:none;min-width:40px;height:36px;padding:0 4px;
   color:#ffefc2;background:#2f675e;border:2px solid #173e40;
   box-shadow:inset 0 2px #75a483,inset 0 -3px #19494a;border-radius:3px
 }
-#modal .dialog-head .pocket-return:active{box-shadow:inset 0 3px #19494a}
-#modal .dialog-head .pocket-return+h2{margin-right:auto;min-width:0;overflow-wrap:anywhere}
+#modal .dialog-head .game-return:active{box-shadow:inset 0 3px #19494a}
+#modal .dialog-head .game-return+h2{margin-right:auto;min-width:0;overflow-wrap:anywhere}
 #modal .pocket-main .pin-empty[aria-pressed=true]{color:#2e323c;background:#ffe198;border-color:#fff4c9}
 #modal .choosing-pin .pocket-hint{color:white}
 #modal .pocket-main .pocket-pins .pin-empty{font-size:25px;line-height:1}
@@ -6418,6 +6431,8 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps.pocket-pins butto
   #modal .pocket-main .pocket-apps canvas{width:clamp(30px,10dvh,42px)}
   #modal .pocket-main .pocket-apps button{padding-block:2px}
 }
+
+#modal .dialog-head:has(.close[hidden]) .game-return{display:none}
 
 /* farm-flights.css */
 #modal[data-kind=life-cabin] {
@@ -6615,7 +6630,7 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps.pocket-pins butto
 #st .st-tabs button {display:flex;align-items:center;flex-direction:column;justify-content:flex-start;padding:3px 0 6px;background:#252949;border:1px solid #48537b;gap:2px;font-size:18px;color:#e5ebff}
 #st .st-tabs [aria-pressed=true] {background:#505388;color:#ffe098;border-color:#ffc472;box-shadow:inset 0 -3px #dc984f}
 #st .st-icon {display:grid;align-items:center;justify-items:center;flex:none;width:42px;height:42px}
-#st .st-icon img {display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#st .st-icon :is(img,canvas) {display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 #st .st-tabs .st-icon {width:34px;height:34px}
 #st .st-list [data-st=yahweh] {min-height:82px;background:#555e94;border:2px solid #a7baf2;box-shadow:inset 0 2px #8096c6,inset 0 -4px #403a78;color:#fff3ce}
 #st .st-list [data-st=yahweh] .st-cloud {width:80px;height:44px}
@@ -6931,11 +6946,25 @@ body:not(.farm-active) #farm-return button{
   width:auto;gap:4px;padding:0 10px 1px 6px;color:#392729;
   background:#ffcc72;box-shadow:inset 2px 2px #ffedab,inset -2px -2px #b9693d,0 2px #11192b;
 }
-body:not(.farm-active) #back-to-farm span{font:700 23px/1 var(--caption);margin-top:-2px}
+body:not(.farm-active) #farm-return #admin-back{width:40px;padding:0}
+body:not(.farm-active) #modal .admin-back{
+  display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;
+  border:2px solid var(--oak);border-radius:5px;background:#ffcc72;color:#392729;
+  box-shadow:inset 2px 2px #ffedab,inset -2px -2px #b9693d,0 2px #996239;
+}
+/* Long editors scroll under the header while the Back and Close buttons
+   stay in reach. Leave room when focusing controls under the keyboard. */
+body:not(.farm-active) #modal:has(.admin-back){scroll-padding-top:64px}
+body:not(.farm-active) #modal .dialog-head:has(.admin-back){
+  position:sticky;top:0;z-index:2;background:#ffe5a8;padding:5px 0 8px;
+}
+body:not(.farm-active) #modal .dialog-head:has(.admin-back) h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 body:not(.farm-active) #farm-return #admin-phone[hidden]{display:none}
 body:not(.farm-active) #farm-return #admin-phone{background:#35685d;color:#fff6cf;box-shadow:inset 2px 2px #729c7d,inset -2px -2px #1c4b42,0 2px #11192b;padding-inline:9px}
-@media(max-width:430px),(max-width:510px) and (orientation:landscape){
-  body:not(.farm-active):has(#admin-phone:not([hidden])) #brand{display:none}
+@media(max-width:475px),(max-width:560px) and (orientation:landscape){
+  body:not(.farm-active) #brand{display:none}
+  body:not(.farm-active) #farm-return{gap:4px}
+  body:not(.farm-active) #farm-return #admin-phone{padding-inline:6px}
 }
 #header #admin-settings img{width:29px;height:29px}
 #header #admin-settings[aria-pressed=true]{background:#a5603e}
@@ -8335,8 +8364,11 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
 }
 #abc-cats .cs-album:before{content:"";position:absolute;inset:-6px;pointer-events:none;border:1.5px dashed #ffd99382;border-radius:18px}
 #abc-cats .cs-cover{position:absolute;inset:0 0 auto;height:0;z-index:1}
+#abc-cats .cs-cover [data-cat=previous]{position:absolute;top:-23px;left:-21px;border-radius:50%;padding:0}
+#abc-cats .cs-title{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+#abc-cats .cs-title button{padding:0}
 #abc-cats .cs-cover>b{
-  position:absolute;bottom:0;left:6%;padding:.33em 1em .32em;border-radius:13px 13px 0 0;
+  position:absolute;bottom:0;left:max(34px,8%);padding:.33em 1em .32em;border-radius:13px 13px 0 0;
   background:linear-gradient(#e58061,#c85242);color:#fffbee;font-size:1.26em;box-shadow:inset 0 2px #ffbc8e,0 -2px #a74c36;
   text-shadow:0 2px 2px #733526;
 }

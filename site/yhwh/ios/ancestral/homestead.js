@@ -1461,7 +1461,7 @@ const FamilyPets = (() => {
   }
   function view(p){
     const household=Homestead.layout().find(h=>h.residents.some(member=>member.id===p.id));
-    return btn('‹ All family','all-family','','small plain back')
+    return btn('All family','all-family','','small plain back')
       +'<div class="panel"><div class="card-top">'+portrait(p.pet,'avatar big')
       +'<div><h1>'+esc(p.name)+'</h1><p class="muted">'+esc(relationLabel(p))+'</p>'
       +(p.birthday?'<p class="muted">Birthday: '+esc(birthdayLabel(p))+'</p>':'')+'</div></div>'
@@ -3476,7 +3476,7 @@ function exportAll(){
 function makeDialog(){
   dialog=E('dialog');dialog.id='ws-dialog';dialog.setAttribute('aria-labelledby','ws-name');
   // Static, packaged UI only. No user or model text is parsed as markup.
-  dialog.innerHTML='<div class="ws-head"><div><div id="ws-name" class="ws-kicker"></div><strong>Agent workshop</strong></div><button id="ws-done" autofocus>Done</button></div>'+
+  dialog.innerHTML='<div class="ws-head"><button id="ws-back">‹ Back</button><div><div id="ws-name" class="ws-kicker"></div><strong>Agent workshop</strong></div><button id="ws-done" autofocus>Done</button></div>'+
     '<div class="ws-body"><details id="ws-account-box"><summary id="ws-account-name"></summary>'+
       '<div id="ws-net"><p>Sign in through your browser. Requests use your eligible plan limits and may use credits.</p>'+
       '<select data-net id="ws-account" aria-label="ChatGPT account"></select>'+
@@ -3511,7 +3511,8 @@ function makeDialog(){
     $('source').before(updates);
   }
   $('name').textContent=cfg.name;
-  $('done').onclick=back;dialog.oncancel=e=>{e.preventDefault();back()};
+  $('back').onclick=back;$('done').onclick=()=>dismiss();dialog.oncancel=e=>{e.preventDefault();back()};
+  dialog.addEventListener('close',()=>{if(!dialog.open)dialog.returnPage=null});
   $('ask').oninput=controls;
 
   $('undo-edit').onclick=safe(()=>{cfg.edits.undo();clearProposal();dialog.close()});
@@ -3595,8 +3596,9 @@ function makeDialog(){
 
   window.addEventListener('plan-result',receive);
 }
-function open(which=''){
+function open(which='',returnPage=null){
   if(!dialog)makeDialog();
+  dialog.returnPage=returnPage;
   if(!dialog.open){
     $('account-box').open=false;
     $('credits').open=false;
@@ -3608,9 +3610,15 @@ function open(which=''){
 }
 function back(){
   if(!dialog?.open)return false;
+  if(!$('restore').hidden){$('keep').click();return true}
+  if(!$('proposal').hidden){clearProposal();return true}
+  if(editing){edit();return true}
+  return dismiss(dialog.returnPage);
+}
+function dismiss(returnPage){
   if(pending){window.Plan?.command('cancel','{}');pending=''}
   clearReceipt();
-  dialog.close();return true;
+  dialog.close();returnPage?.();return true;
 }
 function setup(config){
   if(cfg)return;
@@ -4448,7 +4456,7 @@ const Inbox = (() => {
     const sms = view.channel === 'sms', peer = canonical(p.phone), thread = threadState(peer);
     const temporary = !!view.smsRecipient;
     lastGrants = JSON.stringify(access);
-    const heading = btn('‹ Messages','all-messages','','small plain back') + '<div class="chat-head">' + (temporary ? '' : avatar(p))
+    const heading = btn('Messages','all-messages','','small plain back') + '<div class="chat-head">' + (temporary ? '' : avatar(p))
       + '<div><h2>' + esc(p.name) + '</h2><p class="muted">' + (temporary ? 'Phone text' : esc(p.phone || 'No phone number yet')) + '</p></div>'
       + (temporary ? btn('Add to family','sms-add',p.phone,'small') : btn('Edit','edit-person',p.id,'small')) + '</div>';
     if (!p.phone) return heading + empty('message','Add a phone number','Choose a contact or enter their phone number.',btn('Edit profile','edit-person',p.id,'green'));
@@ -4655,12 +4663,14 @@ const Inbox = (() => {
   function action(act, id) {
     switch (act) {
       case 'mail-channel':
-        view.channel = id === 'sms' ? 'sms' : 'app';
+        const channel = id === 'sms' ? 'sms' : 'app';
+        if (channel === view.channel) break;
+        navigate('messages',detail,{...view,channel});
         if (detail) {
           (state.settings.chatChannels ||= {})[detail] = view.channel;
           save();
         }
-        render(); break;
+        break;
       case 'sms-role': native?.requestSmsRole?.(); break;
       case 'sms-new': composeCarrier(); break;
       case 'sms-thread': openCarrier(id); break;
@@ -6865,7 +6875,13 @@ window.FarmCareer=(()=>{
           '<div class="career-scroll">'+(tab==='messages'?messages():tab==='jobs'?jobs():feed())+'</div></section>';
         const updateCount=()=>{root.querySelector('.career-count').textContent=spam.length-read.size||'';};
         updateCount();
-        for(const b of root.querySelectorAll('[data-career-tab]'))b.onclick=()=>{tab=b.dataset.careerTab;render();};
+        const tabs=root.visitedTabs??=[];
+        root.previousTab=()=>{if(!tabs.length)return false;tab=tabs.pop();render();return true;};
+        for(const b of root.querySelectorAll('[data-career-tab]'))b.onclick=()=>{
+          if(tab===b.dataset.careerTab)return;
+          tabs.push(tab);if(tabs.length>48)tabs.shift();
+          tab=b.dataset.careerTab;render();
+        };
         if(tab==='jobs'){
           for(const b of root.querySelectorAll('[data-hiring]'))b.onclick=()=>FarmDesk.open(b.dataset.hiring,resume||(()=>FarmLife.open('laptop')));
           return;
@@ -7620,8 +7636,7 @@ window.FarmWorldText=(()=>{
 'use strict';
 window.FarmGrep=(()=>{
   function open(){
-    const mount=()=>FarmPage.show('grep','',[],'grep');
-    const root=mount(),app=document.createElement('div');
+    const root=FarmPage.show('grep','',[],'grep'),app=document.createElement('div');
     app.className='grep-app';
     app.innerHTML=
       '<div class="grep-tools"><input type="search" aria-label="Search @world" placeholder="Search @world" '+
@@ -7636,14 +7651,14 @@ window.FarmGrep=(()=>{
     const [field,scope]=app.querySelectorAll('input'),[match,filter]=app.querySelectorAll('button');
     const count=app.querySelector('output'),list=app.lastElementChild;
     let exact=false;
+    FarmNavigation.onBack(()=>{
+      if(scope.hidden)return false;
+      filter.click();filter.focus({preventScroll:true});return true;
+    },app);
     function inspect(hit,row){
-      const top=list.scrollTop,back=modal.querySelector('.pocket-return');
-      hit.open(()=>{
-        if(back&&!back.samePlayer())return;
-        mount().prepend(app);
-        if(back)modal.querySelector('.dialog-head').prepend(back);
-        list.scrollTop=top;row.focus({preventScroll:true});
-      },hit);
+      row.focus({preventScroll:true});
+      // Keep the original search controls and result scroll on the stack.
+      hit.open(()=>{if(!app.isConnected&&modal.open)handleBack();},hit);
     }
     function render(){
       const query=field.value.trim(),path=scope.hidden?'/':scope.value;
@@ -7754,16 +7769,24 @@ window.FarmUpstairsBookcase=(()=>{
       root.classList.add('shelf-folder');
     }
     const [prev,zoom,transcript,next]=root.querySelectorAll('button'),page=root.querySelector('output');
-    const back=document.createElement('button');
-    back.type='button';back.className='shelf-back';back.textContent='‹';
-    back.setAttribute('aria-label',returnToResults?'Back to grep':'Back to bookcase');
-    if(returnToResults)back.dataset.grepBack='';
-    back.onclick=returnToResults||(()=>{open();modal.querySelector(folder?'.manila-binding':'.puppy-binding').focus({preventScroll:true});});
-    modal.querySelector('.dialog-head').prepend(back);
+    const back=modal.querySelector('.dialog-head .game-return');
+    FarmNavigation.onBack(()=>{
+      if(leaf.classList.contains('magnified')){enlarge(false);return true;}
+      if(!words.hidden){transcript.click();return true;}
+      return false;
+    },root);
+    if(back){
+      back.classList.add('shelf-back');
+      if(returnToResults)back.dataset.grepBack='';
+    }
+    function labelBack(){
+      const overlay=leaf.classList.contains('magnified')||!words.hidden;
+      back?.setAttribute('aria-label',overlay?'Back':returnToResults?'Back to grep':'Back to bookcase');
+    }
 
     let start=null;
     function enlarge(on){
-      leaf.classList.toggle('magnified',on);
+      leaf.classList.toggle('magnified',on);labelBack();
       zoom.setAttribute('aria-pressed',String(on));
       zoom.setAttribute('aria-label',on?'Fit photograph':'Enlarge photograph');
       zoom.textContent=on?'−':'+';
@@ -7802,7 +7825,7 @@ window.FarmUpstairsBookcase=(()=>{
     zoom.onclick=()=>enlarge(!leaf.classList.contains('magnified'));
     transcript.onclick=()=>{
       enlarge(false);
-      words.hidden=!words.hidden;
+      words.hidden=!words.hidden;labelBack();
       img.parentElement.hidden=!words.hidden;
       zoom.disabled=!words.hidden;
       transcript.setAttribute('aria-pressed',String(!words.hidden));
@@ -8283,7 +8306,7 @@ window.FarmTTY=(()=>{
     }
     function leave(){
       sessions.delete(panel);
-      back();
+      if(!FarmNavigation.pop())back();
     }
     function here(){
       const t=FarmDay.time();
@@ -8542,6 +8565,19 @@ window.FarmLaptop=(()=>{
     const hasMail=personal(profile);
     if(hasMail)loadMailbox(profile);
     session={tab:hasMail?'site':'notes',book:0,message:null,query:'',archived:null};
+    const pages=[];
+    function remember(){
+      pages.push({tab:session.tab,message:session.message,book:session.book,query:session.query});
+      if(pages.length>64)pages.shift();
+    }
+    function up(){
+      const nested=modal.querySelector('.laptop-app');
+      if(nested?.previousTab?.())return true;
+      const previous=nested?.querySelector('.fb-back');
+      if(previous){previous.click();return true;}
+      if(!pages.length)return false;
+      keepNote();Object.assign(session,pages.pop());render();return true;
+    }
     // Keep edits only for this visit until the player chooses Save notes.
     let draft;
     function keepNote(){
@@ -8569,6 +8605,7 @@ window.FarmLaptop=(()=>{
         if(session.tab!=='notes')return;
         FarmDay.saveNotebook(values.get('notebook'));
       });
+      FarmNavigation.onBack(up,modal.querySelector('.pixel-laptop'));
       if(apps[active])apps[active](modal.querySelector('.laptop-app'));
       for(const c of modal.querySelectorAll('[data-binding]'))binding(c);
       for(const b of modal.querySelectorAll('[data-open-book]'))b.onclick=()=>FarmLife.open(b.dataset.openBook);
@@ -8586,14 +8623,16 @@ window.FarmLaptop=(()=>{
           FarmTTY.open(render);
           return;
         }
+        if(session.tab==='shop'&&b.dataset.laptopTab==='site')return up();
+        if(b.dataset.laptopTab!==session.tab||session.message!==null)remember();
         session.tab=b.dataset.laptopTab;session.message=null;render();
       };
-      for(const b of modal.querySelectorAll('[data-book]'))b.onclick=()=>{session.book=Number(b.dataset.book);session.tab='shop';render();};
-      for(const b of modal.querySelectorAll('[data-mail]'))b.onclick=()=>{session.message=Number(b.dataset.mail);read.add(session.message);storeMailbox();render();};
-      for(const b of modal.querySelectorAll('[data-mail-back]'))b.onclick=()=>{session.message=null;render();};
+      for(const b of modal.querySelectorAll('[data-book]'))b.onclick=()=>{remember();session.book=Number(b.dataset.book);session.tab='shop';render();};
+      for(const b of modal.querySelectorAll('[data-mail]'))b.onclick=()=>{remember();session.message=Number(b.dataset.mail);read.add(session.message);storeMailbox();render();};
+      for(const b of modal.querySelectorAll('[data-mail-back]'))b.onclick=up;
       for(const b of modal.querySelectorAll('[data-trash]'))b.onclick=()=>{
         session.archived=Number(b.dataset.trash);
-        deleted.add(session.archived);storeMailbox();session.message=null;render();
+        deleted.add(session.archived);storeMailbox();up();
       };
       const undo=modal.querySelector('[data-mail-undo]');
       if(undo)undo.onclick=()=>{
@@ -16844,12 +16883,13 @@ window.FarmCloseLook=(()=>{
       if(!place.items[i])return;
       caption.textContent=place.items[i];caption.hidden=false;
     }
-    const up=button('‹',()=>{
-      if(!trail.length){if(back)back();else closeModal();return;}
-      const state=trail.pop();visit(state.place,state.chosen,state);
-    },'Back');
-    up.className='detail-back';
-    modal.querySelector('.dialog-head').prepend(up);
+    const up=modal.querySelector('.dialog-head .game-return');
+    if(back&&up)up.dataset.grepBack='';
+    FarmNavigation.onBack(()=>{
+      if(photo){game.click();return true;}
+      if(!trail.length)return false;
+      const state=trail.pop();visit(state.place,state.chosen,state);return true;
+    },root);
     const resize=new ResizeObserver(()=>render());resize.observe(stage);
     const cleanup=new MutationObserver(()=>{
       if(root.isConnected)return;
@@ -16945,15 +16985,12 @@ window.FarmCloseLook=(()=>{
       }
     }
     function go(key){
-      trail.push({place,chosen,scale,x,y});visit(places.get(key));
+      trail.push({place,chosen,scale,x,y,reading:!caption.hidden});visit(places.get(key));
     }
     function visit(next,index=-1,state){
       const token=++version;clearInterval(playback);
       place=next;picture=layer=rect=null;x=y=0;scale=1;chosen=-1;touches.clear();
       title.textContent=place.name;caption.hidden=true;caption.textContent='';
-      up.hidden=!trail.length&&!back;
-      up.setAttribute('aria-label',trail.length?'Back to '+trail.at(-1).place.name:'Back');
-      up.toggleAttribute('data-grep-back',!up.hidden);
       mode(false);
       stage.setAttribute('aria-busy','true');canvas.setAttribute('aria-label',place.name);
       stage.dataset.object=place.id;
@@ -19835,6 +19872,122 @@ window.FarmWays=(()=>{
 })();
 
 ;
+/* farm-navigation.js */
+/* Back belongs to the current visit. Keep the actual controls (including drafts,
+   event listeners and open choice folders) in memory. Replaying a choice could
+   spend money, send another message or advance the story a second time. */
+'use strict';
+window.FarmNavigation=(()=>{
+  let stack=[],current=null,mode=null;
+  const handlers=new WeakMap();
+  const owner=()=>window.FarmGame?.isOpen()&&FarmLife.profile&&
+    (window.FarmNameless?.active||FarmFamilyKeys.authorized())&&
+    FarmLife.keyFor(FarmLife.profile,FarmLife.visiting)+'/'+FarmFamilyKeys.seat();
+  const active=()=>modal.open&&current&&current.owner===owner()&&current.form===modalContent.querySelector('#editor');
+  const reset=()=>{stack=[];current=null;mode=null;};
+  // A render hint applies only to the next synchronous render.
+  function next(push){
+    const hint=mode={push};
+    queueMicrotask(()=>{if(mode===hint)mode=null;});
+  }
+  function capture(){
+    const focus=modalContent.contains(document.activeElement)?document.activeElement:null;
+    const scroll=[modal,modalContent,...modalContent.querySelectorAll('*')]
+      .filter(el=>el.scrollTop||el.scrollLeft).map(el=>[el,el.scrollLeft,el.scrollTop]);
+    return {page:current,nodes:[...modalContent.childNodes],focus,scroll};
+  }
+  function restore(frame){
+    if(frame.page.owner!==owner()){reset();return false;}
+    current=frame.page;
+    dialogKind=modal.dataset.kind=current.kind;
+    modalContent.replaceChildren(...frame.nodes);
+    if(!modal.open)modal.showModal();
+    modal.scrollTop=modalContent.scrollTop=0;
+    for(const [el,x,y] of frame.scroll){el.scrollLeft=x;el.scrollTop=y;}
+    if(frame.focus?.isConnected)frame.focus.focus({preventScroll:true});
+    current.form.dispatchEvent(new Event('farm-resume'));
+    if(current?.launcher){
+      const icon=current.launcher;
+      if(icon.isConnected){
+        icon.focus({preventScroll:true});
+        const slot=icon.getBoundingClientRect(),dock=icon.parentElement.getBoundingClientRect();
+        if(slot.top<dock.top||slot.bottom>dock.bottom)icon.scrollIntoView({block:'start'});
+      }
+    }
+    return true;
+  }
+  // Called before replacing #editor. Identical redraws (e.g. a sent text or
+  // changing a setting) replace the page. In-place pages register below.
+  function begin(kind,title){
+    const id=owner(),hint=mode;
+    mode=null;
+    if(!active()||!id||kind==='six'||current.kind==='six'||modal.querySelector('.close[hidden]'))reset();
+    if(!id||kind==='six')return;
+    const different=current&&(current.kind!==kind||current.title!==title);
+    if(current&&(hint?.push??different)){
+      stack.push(capture());
+      if(stack.length>48)stack.splice(1,1);
+    }
+    current={kind,title,owner:id};
+  }
+  function mount(){
+    if(!current)return;
+    current.form=modalContent.querySelector('#editor');
+    const b=document.createElement('button');
+    b.type='button';b.className=stack.length?'game-return pocket-return':'game-return';
+    b.title=stack.at(-1)?.page.launcher?'Back to my phone':'Back';
+    b.setAttribute('aria-label',b.title);
+    b.innerHTML='<svg aria-hidden="true" width="24" height="20" viewBox="0 0 24 20" fill="currentColor"><path d="M9 2h4v3h-3v3h12v4H10v3h3v3H9v-3H6v-3H3V8h3V5h3z"/></svg>';
+    b.onclick=()=>{if(b.isConnected&&modal.open)handleBack();};
+    modalContent.querySelector('.dialog-head').prepend(b);
+  }
+  function onBack(callback,root){
+    const form=root.closest('#editor');
+    if(!form)return;
+    handlers.set(form,()=>root.isConnected&&callback());
+    const b=modalContent.querySelector('.game-return');
+    if(b){b.title='Back';b.setAttribute('aria-label','Back');}
+  }
+  function trail(root){
+    const steps=[];
+    onBack(()=>{
+      if(!steps.length)return false;
+      steps.pop()();return true;
+    },root);
+    return undo=>{steps.push(undo);if(steps.length>64)steps.shift();};
+  }
+  function back(){
+    if(!active()){
+      // A seat may be revoked while a picker is open. Discard its controls,
+      // including the old phone icons. Rebuild only the current player's phone.
+      const phone=current&&current.owner!==owner()&&stack.some(frame=>frame.page.phoneRoute);
+      reset();
+      if(phone&&owner()){FarmDevices.home();return true;}
+      return false;
+    }
+    if(handlers.get(current.form)?.())return true;
+    return pop();
+  }
+  function pop(){
+    return active()&&!!stack.length&&restore(stack.pop());
+  }
+  function suspend(){
+    if(!active())return null;
+    const frame=capture(),parents=stack;
+    return ()=>{
+      if(modal.open||frame.page.owner!==owner())return false;
+      stack=parents;
+      return restore(frame);
+    };
+  }
+  function launch(icon,route){
+    if(active()){current.launcher=icon;current.phoneRoute=route;}
+  }
+  const phoneRoute=()=>active()&&stack.find(frame=>frame.page.phoneRoute)?.page.phoneRoute;
+  return {phoneRoute,begin,mount,reset,back,pop,onBack,trail,suspend,launch,push:()=>next(true),replace:()=>next(false)};
+})();
+
+;
 /* farm-paths.js */
 // Shared wayfinding for existing pages. Match stable choice IDs, never prose.
 // take() moves each original button once. Unmatched/new actions stay reachable.
@@ -20021,6 +20174,7 @@ window.FarmLife=(()=>{
     household=visiting?model.houseKey:role==='nameless'||['jason','mei','ramya','luna'].includes(role);
     const id=keyFor(profile,visiting);
     if(storage===id)return;
+    window.FarmNavigation?.reset();
     storage=id;book={};
     try{const v=JSON.parse(localStorage.getItem(id));if(v&&typeof v==='object'&&!Array.isArray(v))book=v;}catch{}
   }
@@ -20412,7 +20566,7 @@ window.FarmPixelArt=(()=>{
       ['Save a PNG copy',()=>save(false),'pixel-save'],
       ['Open in Images',()=>save(true),'pixel-view'],
       !fromCamera&&['Choose another photo',()=>pick(back),'pixel-another'],
-      [fromCamera?'Back to photo':'Back',back,'pixel-back']
+      [fromCamera?'Back to photo':'Back',()=>{if(!FarmNavigation.pop())back();},'pixel-back']
     ],'pixel-art');
     const choices=root.querySelector('.life-line'),button=root.querySelector('[data-choice=pixel-save]');
     function show(next,detail){
@@ -22009,8 +22163,27 @@ window.FarmScore=(()=>{
       if(show){tracks();list.scrollTop=0;}
       else list.replaceChildren();
     }
-    set('list',()=>libraryMode(true));set('back',()=>libraryMode(false));set('now',()=>libraryMode(false));
+    const screens=[];
+    function remember(){
+      screens.push({library,favorites,elOnly,q:search.value,y:list.scrollTop});
+      if(screens.length>48)screens.shift();
+    }
+    function up(){
+      if(endRecord){endRecord();return true;}
+      const cover=find('.mix-photo');
+      if(!cover.hidden){cover.hidden=true;return true;}
+      const prior=screens.pop();
+      if(!prior&&!library)return false;
+      if(!prior){libraryMode(false);return true;}
+      ({favorites,elOnly}=prior);search.value=prior.q;
+      libraryMode(prior.library,true);list.scrollTop=prior.y;return true;
+    }
+    FarmNavigation.onBack(up,root);
+    set('list',()=>{remember();libraryMode(true);});
+    label('back','Back');set('back',up);
+    set('now',()=>{remember();libraryMode(false);});
     for(const filter of ['all','liked','el'])set(filter,()=>{
+      if(favorites!==(filter==='liked')||elOnly!==(filter==='el'))remember();
       favorites=filter==='liked';elOnly=filter==='el';tracks();list.scrollTop=0;
     });
     // Keep album art while browsing and searching. The whole cache leaves
@@ -22048,7 +22221,7 @@ window.FarmScore=(()=>{
       row.firstChild.onclick=()=>{
         if(source){record(id);return;}
         queue=favorites?ids.filter(key=>hearts.has(key)):ids;
-        libraryMode(false);select(id);
+        remember();libraryMode(false);select(id);
       };
       row.lastChild.onclick=()=>favorite(id);
       const cover=row.querySelector('canvas');
@@ -22091,7 +22264,7 @@ window.FarmScore=(()=>{
       }
       list.scrollTop=at;
     }
-    search.onfocus=()=>{if(!library)libraryMode(true,true);};
+    search.onfocus=()=>{if(!library){remember();libraryMode(true,true);}};
     search.oninput=()=>{if(!library)libraryMode(true,true);else tracks();list.scrollTop=0;};
     search.onkeydown=e=>{
       if(e.isComposing||!['Enter','ArrowDown'].includes(e.key))return;
@@ -24018,7 +24191,7 @@ window.FarmDesk=(()=>{
     function home(){stack.length=0;swap('desktop');}
     function back(){
       if(stack.length){route=stack.pop();render();}
-      else if(resume)resume();else if(route.id==='desktop')closeModal();else home();
+      else if(!FarmNavigation.pop()){if(resume)resume();else if(route.id==='desktop')closeModal();else home();}
     }
     function link(html,fn,style=''){
       const n=actions.push(fn)-1;
@@ -24038,17 +24211,24 @@ window.FarmDesk=(()=>{
         btn(FarmCorrespondence.badge(s),()=>go('old-mail'),'identity')+'<span>'+esc(FarmDay.time().label)+'</span></div>',
         ready:root=>{scene(root.querySelector('canvas'),'landscape');root.querySelectorAll('.dx-icon canvas').forEach((c,i)=>drawIcon(c,icons[i][0]));}};
     }
+    let mounted=false;
     function render(){
       actions=[];
       const {id,arg}=route;
-      if(id==='walkies'&&owner==='ramya')return FarmRamyaApp.open(back);
+      if(id==='walkies'&&owner==='ramya'){
+        // The desk has already remembered the desktop in its own stack.
+        return FarmRamyaApp.open(back,stack.length>0);
+      }
       const screen=id==='desktop'?desktop():oldPage(D,id,arg)||FarmCorrespondence.page(D,id,arg)||FarmDeskMail.page(D,id,arg)||FarmDeskWork.page(D,id,arg)||machine(D,id,arg)||desktop();
       if(id==='forge')screen.body=FarmCorrespondence.tracker(D)+screen.body;
       if(id==='project'&&arg==='ancestral')screen.body=FarmCorrespondence.tracker(D)+screen.body;
       const bar=btn('‹',back,'back')+'<b>'+esc(screen.title)+'</b>'+(id!=='desktop'?btn('Desktop',home):'');
+      if(mounted)FarmNavigation.replace();
+      mounted=true;
       showModal(id==='little'?'Ancestral':'Laptop','farm-desk','<div class="dx"><div class="dx-title">'+bar+'</div>'+
         '<div class="dx-view '+(id==='desktop'?'dx-home':'')+'">'+screen.body+'</div><div class="dx-foot">'+(id==='desktop'?btn('Connections · ChatGPT & GitHub',()=>FarmConnections.open(),'accounts'):'')+'</div></div>',()=>screen.submit?.());
       const root=modal.querySelector('.dx');
+      FarmNavigation.onBack(()=>{back();return true;},root);
       for(const b of root.querySelectorAll('[data-dx]'))b.onclick=actions[Number(b.dataset.dx)];
       root.querySelector('.dx-back').setAttribute('aria-label','Back');
       modal.scrollTop=0;
@@ -26376,18 +26556,28 @@ window.FarmDayWorth=(()=>{
       }
       turn(page+n);
     }
+    const remember=FarmNavigation.trail(root);
+    function visit(action){
+      const mode=root.dataset.mode,old=index,place=at,scroll=list.scrollTop;
+      remember(()=>{
+        if(mode==='read')chapter(old,place);
+        else {front(mode==='contents');list.scrollTop=scroll;}
+      });
+      action();
+    }
     root.onclick=e=>{
       const b=e.target.closest('[data-worth]');
       if(!b||!alive())return;
       const id=b.dataset.worth;
-      if(id==='shelf')return back();
-      if(id==='menu')return front(true);
+      if(id==='shelf')return FarmNavigation.pop()||back();
+      if(id==='menu')return visit(()=>front(true));
+      if(id==='read')return visit(()=>step(1));
       if(id==='prev'||id==='next'||id==='read')return step(id==='prev'?-1:1);
       if(id==='smaller'||id==='larger'){
         size=sizes[sizes.indexOf(size)+(id==='smaller'?-1:1)];
         type();layout();save();return;
       }
-      if(/^\d+$/.test(id))chapter(Number(id));
+      if(/^\d+$/.test(id))visit(()=>chapter(Number(id)));
     };
     root.onkeydown=e=>{
       if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
@@ -26563,6 +26753,10 @@ window.FarmBooks=(()=>{
         (hint?'<details class="bk-help"><summary>Notes &amp; hints</summary><p>'+esc(hint)+'</p></details>':'')+'</section>';
       showModal(esc(titles[id]),'farm-books',html,()=>{});
       const root=modal.querySelector('.bk');
+      const displayed=id;
+      root.closest('form').addEventListener('farm-resume',()=>{
+        id=displayed;previous=view;leaving=false;
+      });
       browse(root,id);
       root.querySelector('.bk-help')?.addEventListener('toggle',e=>{
         if(e.target.open)e.target.scrollIntoView({block:'nearest'});
@@ -42151,7 +42345,18 @@ window.FarmNotes=(()=>{
     function persist(){
       return FarmLife.merge({[cover]:pages[0].text,[shelf]:{last:current.title,pages:pages.slice(1)}});
     }
-    function visit(title){
+    // Keep note objects live so a return never undoes edits. Search is a
+    // screen in its own right, including when it creates a brand new note.
+    function previous(){
+      const prior=trail.pop();
+      if(!prior)return false;
+      current=prior.page;persist();
+      FarmNavigation.replace();
+      if(prior.query!==undefined)index(prior);
+      else edit(false,prior);
+      return true;
+    }
+    function visit(title,from){
       title=clean(title);
       if(!allowed(title))return;
       let next=byName.get(key(title));
@@ -42160,35 +42365,40 @@ window.FarmNotes=(()=>{
         next={title,text:''};
         byName.set(key(title),next);pages.push(next);
       }
-      if(current!==next)trail.push(current);
-      current=next;persist();edit(created);
+      if(current===next&&from.query===undefined)return;
+      trail.push(from);
+      current=next;persist();
+      FarmNavigation.replace();edit(created);
     }
-    function index(){
+    function index(prior){
       const root=FarmPage.show('Find or add a note',
         '<div class="note-book"><input type="search" aria-label="Find or create a note" placeholder="Search or type a new title" maxlength="120" autocomplete="off">'+
-        '<div class="note-search"></div></div>',[['Back to '+current.title,()=>edit(),'note-back']],'notes');
+        '<div class="note-search"></div></div>',[['Back to '+current.title,previous,'note-back']],'notes');
+      FarmNavigation.onBack(previous,root);
       const input=root.querySelector('input'),results=root.querySelector('.note-search');
+      const choose=title=>visit(title,{page:current,query:input.value,top:results.scrollTop});
       const matches=()=>{
         const title=clean(input.value),q=key(title);
         results.replaceChildren();
         const list=pages.filter(v=>key(v.title).includes(q)||v.text.toLowerCase().includes(q));
         list.sort((a,b)=>Number(key(b.title).startsWith(q))-Number(key(a.title).startsWith(q)));
         if(allowed(title)&&!byName.has(q)){
-          const add=button('+ New note · '+title,()=>visit(title));
+          const add=button('+ New note · '+title,()=>choose(title));
           add.dataset.noteNew='';results.append(add);
         }
-        for(const v of list)results.append(button(v.title,()=>visit(v.title)));
+        for(const v of list)results.append(button(v.title,()=>choose(v.title)));
         if(!results.childElementCount)results.textContent='Use a title without brackets or a vertical bar.';
       };
       input.oninput=matches;
       input.onkeydown=e=>{
         if(e.isComposing)return;
         if(e.key==='Enter'){e.preventDefault();results.querySelector('button')?.click();}
-        if(e.key==='Escape'){e.preventDefault();edit();}
+        if(e.key==='Escape'){e.preventDefault();previous();}
       };
-      matches();input.focus();
+      input.value=prior?.query??'';
+      matches();results.scrollTop=prior?.top??0;input.focus({preventScroll:true});
     }
-    function edit(focus=false){
+    function edit(focus=false,prior){
       const body='<section class="note-book">'+
         '<div class="note-heading"><button type="button" data-note-prev aria-label="Previous note">‹</button>'+
         '<h3></h3><button type="button" data-note-index>Find or add</button></div>'+
@@ -42199,14 +42409,22 @@ window.FarmNotes=(()=>{
         '<div class="note-tools"><button type="button" data-note-link>Link a note</button><small role="status"></small></div>'+
         '<div class="note-incoming"></div></section>';
       const root=FarmPage.show('Notes',body,[
-        ['ChatGPT & GitHub',()=>FarmConnections.open('',field.value),'connections'],desk,back
+        ['ChatGPT & GitHub',()=>FarmConnections.open('',field.value),'connections'],desk,trail.length?['‹ Back',()=>handleBack(),'back']:back
       ],'notes');
       const find=s=>root.querySelector(s),field=find('textarea'),ink=find('.note-ink'),status=find('.note-tools small');
       const list=find('#note-options'),help=find('.note-help'),prev=find('[data-note-prev]');
       find('h3').textContent=current.title;
       prev.hidden=!trail.length;
-      prev.onclick=()=>{current=trail.pop();persist();edit();};
-      find('[data-note-index]').onclick=index;
+      const position=()=>({page:current,top:field.scrollTop,start:field.selectionStart,end:field.selectionEnd});
+      if(trail.at(-1)?.query!==undefined)prev.setAttribute('aria-label','Back to note search');
+      prev.onclick=()=>handleBack();
+      FarmNavigation.onBack(()=>{
+        if(list.hidden)return previous();
+        dismiss();return true;
+      },root);
+      find('[data-note-index]').onclick=()=>{
+        trail.push(position());FarmNavigation.replace();index();
+      };
       field.value=current.text;
       field.maxLength=Math.max(2800,field.value.length);
       FarmConnections.addMic(field);
@@ -42215,7 +42433,7 @@ window.FarmNotes=(()=>{
       if(incoming.length){
         const holder=find('.note-incoming');
         holder.textContent='Linked from';
-        for(const v of incoming)holder.append(button(v.title,()=>visit(v.title)));
+        for(const v of incoming)holder.append(button(v.title,()=>visit(v.title,position())));
       }
       // A transparent copy only paints underlines and receives taps over the
       // linked words. The textarea owns selection, wrapping, IME and dictation.
@@ -42231,7 +42449,7 @@ window.FarmNotes=(()=>{
           a.dataset.noteTarget=title;
           a.title=(known?'Open ':'Create ')+title;
           if(!known)a.className='note-missing';
-          a.onclick=()=>visit(title);
+          a.onclick=()=>visit(title,position());
           a.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();a.click();}};
           ink.append(s.slice(start,m.index),a);
           start=m.index+m[0].length;
@@ -42325,6 +42543,10 @@ window.FarmNotes=(()=>{
         }else if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key))dismiss();
       };
       paint();
+      if(prior){
+        field.setSelectionRange(prior.start,prior.end);
+        field.scrollTop=prior.top;sync();
+      }
       if(focus)field.focus();
     }
     edit();
@@ -42579,24 +42801,6 @@ window.FarmDevices=(()=>{
     const hue=high===r?(g-b)/chroma:high===g?2+(b-r)/chroma:4+(r-g)/chroma;
     return (hue*60+390)%360;
   }
-  // Only a screen opened from this player's handset gets a route back.
-  // Carry the same button only within phone screens. A walk, a change
-  // of player or a new story scene must never reopen the old handset.
-  const phoneScreens=new Set([
-    'system','life-updates','life-transfer','farm-kit','farm-controls',
-    'life-cards','life-faces','life-grep','life-news','life-contact-add','life-calls','life-messages','life-porch',
-    'life-postbox','life-family','life-yard','life-calendar','life-recorder','life-device-camera',
-    'life-globe','life-overworld','life-flights','spacetime',
-    'life-score','life-videos','life-images','farm-desk','farm-gpt','life-notes','yahweh'
-  ]);
-  function phoneLink(next){
-    if(!modal.open||!phoneScreens.has(next)||!phoneScreens.has(modal.dataset.kind))return;
-    const current=modal.querySelector('.dialog-head .pocket-return');
-    // Carry the original launcher position through Invite, never the callback
-    // attached to a previous character's editor.
-    const link=current?.dataset.choice==='invite-back'?current.originButton:current;
-    if(link?.samePlayer()&&FarmGame.isOpen())return link;
-  }
   function restorePhone({id,top,player}){
     if(!FarmGame.isOpen()||FarmLife.role!==player||!(window.FarmNameless?.active||FarmFamilyKeys.authorized()))return;
     home();
@@ -42610,108 +42814,35 @@ window.FarmDevices=(()=>{
     const slot=icon.getBoundingClientRect(),dock=icon.parentElement.getBoundingClientRect();
     if(slot.top<dock.top||slot.bottom>dock.bottom)icon.scrollIntoView({block:'start'});
   }
-  function launch(id,click,grid){
+  function launch(id,click,grid,icon){
     const top=grid.scrollTop,player=FarmLife.role;
     const route={id,top,player};
+    FarmNavigation.launch(icon,route);
     click();
-    if(!FarmGame.isOpen()&&['familyBook','ideas','projects'].includes(id)){
-      FarmAdmin.fromPhone(route);
-      return;
-    }
-    if(!modal.open||grid.isConnected||!FarmGame.isOpen())return;
-    const head=modal.querySelector('.dialog-head');
-    if(!head||head.querySelector('.close')?.hidden||!head.querySelector('h2'))return;
-    const back=document.createElement('button');
-    back.phoneRoute=route;
-    back.samePlayer=()=>FarmLife.role===player&&(window.FarmNameless?.active||FarmFamilyKeys.authorized());
-    back.type='button';back.className='pocket-return';
-    back.title='Back to my phone';back.setAttribute('aria-label',back.title);
-    back.innerHTML='<svg aria-hidden="true" width="25" height="20" viewBox="0 0 25 20" fill="currentColor"><path d="M6 4h3v3H6v2H4v2h2v2h3v3H6v-2H4v-2H1V8h3V6h2z"/><path fill-rule="evenodd" d="M12 0h12v20H12zM14 3v12h8V3zM17 16v2h2v-2z"/></svg>';
-    back.onclick=()=>{
-      if(!back.isConnected||!modal.open||!back.samePlayer())return;
-      restorePhone(route);
-    };
-    head.prepend(back);
+    if(!FarmGame.isOpen()&&['familyBook','ideas','projects'].includes(id))FarmAdmin.fromPhone(route);
   }
-  // The caller owns the previous view. Discard its callback with that sheet
-  // so unrelated porch pages and the sign-in gate keep their normal controls.
   const inviteView=()=>modal.open&&modal.querySelector('#editor > [data-invite-view]');
   function inviteBack(){
-    const page=inviteView();
-    if(!page)return false;
-    if(FarmWays.back(modal))return true;
-    if(page.returnToInvite){page.returnToInvite();return true;}
-    if(FarmInvites.back())return true;
-    const phone=modal.querySelector('.dialog-head .pocket-return:not([data-choice=invite-back])');
-    if(phone?.samePlayer()&&FarmGame.isOpen())phone.click();
-    else closeModal();
-    return true;
+    if(!inviteView())return false;
+    return handleBack();
   }
-  // Keep a single, address-free browser history entry while Invite is open.
-  // Never put contacts, verification links or form contents into history.
-  let watching=false,leaving=false;
-  const inviteChanges=new MutationObserver(()=>{
-    if(inviteView())return;
-    inviteChanges.disconnect();watching=false;
-    if(history.state?.ancestralInvite&&!leaving){leaving=true;history.back();}
-  });
-  function watchInvite(){
-    if(window.PorchNative?.playerRead)return; // Native Back calls handleBack.
-    if(!watching){
-      watching=true;
-      inviteChanges.observe(modal,{attributes:true,attributeFilter:['open']});
-      inviteChanges.observe(modalContent,{childList:true});
-    }
-    if(leaving||history.state?.ancestralInvite)return;
-    try{history.pushState({ancestralInvite:true},'');}catch{/* Restricted WebView. */}
-  }
-  window.addEventListener('popstate',e=>{
-    if(leaving){leaving=false;if(watching&&inviteView())watchInvite();return;}
-    if(!watching||e.state?.ancestralInvite||location.hash||!inviteView())return;
-    inviteBack();
-    if(inviteView())watchInvite();
-  });
   function invitePage(root,inner=false,returnTo=null){
     root.dataset.inviteView='';
-    root.returnToInvite=returnTo;
     if(inner){
-      const head=modal.querySelector('.dialog-head'),b=document.createElement('button');
-      b.originButton=head.querySelector('.pocket-return');
-      b.originButton?.remove();
-      b.type='button';b.className='pocket-return';b.dataset.choice='invite-back';
-      b.title='Back';b.setAttribute('aria-label',b.title);
-      b.innerHTML='<svg aria-hidden="true" width="24" height="20" viewBox="0 0 24 20" fill="currentColor"><path d="M9 2h4v3h-3v3h12v4H10v3h3v3H9v-3H6v-3H3V8h3V5h3z"/></svg>';
-      b.onclick=inviteBack;
-      head.prepend(b);
+      const b=modal.querySelector('.game-return,.admin-back');
+      if(b){b.dataset.choice='invite-back';b.title='Back';b.setAttribute('aria-label','Back');}
+      if(!b?.classList.contains('game-return'))root.returnToInvite=returnTo;
     }
-    watchInvite();
   }
-  document.addEventListener('keydown',e=>{
-    if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||!inviteView())return;
-    if(e.key!=='Escape'&&e.key!=='BrowserBack'&&
-      (e.key.toLowerCase()!=='b'||e.target.closest?.('input,textarea,select,[contenteditable]')))return;
-    e.preventDefault();
-    if(!e.repeat)inviteBack();
-  });
   function phoneBack(){
-    if(inviteBack())return true;
-    // Device Back steps out of a detail first. The handset button in
-    // the header remains a direct shortcut to the original app row.
-    const detail=modal.querySelector('[data-grep-back],.sys [data-system=back],'+
-      '[data-choice=note-back],.note-book [data-note-prev]:not([hidden]),'+
-      '.ow-tools [data-map=pins][aria-pressed=true]');
-    if(modal.open&&detail){detail.click();return true;}
-    if(window.FarmNews?.back())return true;
-    if(window.FarmFaces?.back())return true;
-    if(window.FarmImages?.back())return true;
-    if(modal.open&&modal.querySelector('.reel-theater')){
-      modal.querySelector('.reel-theater [data-movie=size]').click();return true;
-    }
-    const b=modal.querySelector('.dialog-head .pocket-return');
+    if(!modal.open)return false;
     const slot=modal.querySelector('.pin-empty[aria-pressed=true]');
-    if(modal.open&&slot){slot.click();return true;}
-    if(!b||!modal.open)return false;
-    b.click();return true;
+    if(slot){slot.click();return true;}
+    if(FarmNavigation.back())return true;
+    const page=inviteView();
+    if(page?.returnToInvite){page.returnToInvite();return true;}
+    if(page)return FarmInvites.back();
+    return false;
   }
   function launcher(root,entries,slot){
     const grid=document.createElement('div'),hint=document.createElement('div');
@@ -42723,7 +42854,7 @@ window.FarmDevices=(()=>{
     root.querySelector('.pocket-status').after(grid,hint);
     const key='appStars.'+slot,stored=get(key,[]),stars=new Set(Array.isArray(stored)?stored:[]);
     if(slot==='drawer.ramya'&&stars.delete('news'))stars.add('reading');
-    const byColor=slot==='phone'&&sortByColor();
+    let byColor=slot==='phone'&&sortByColor();
     const icons=entries.map(({id,click,choice,note,alert})=>{
       const b=document.createElement('button'),icon=document.createElement('canvas');
       b.type='button';b.dataset.instrument='true';b.dataset.app=id;
@@ -42731,7 +42862,7 @@ window.FarmDevices=(()=>{
       if(choice)b.dataset.choice=choice;
       if(note)b.title=note;
       b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Delete':'F');
-      b.onclick=slot==='phone'?()=>launch(id,click,grid):click;
+      b.onclick=slot==='phone'?()=>launch(id,click,grid,b):click;
       icon.width=icon.height=['gpt','abcHouse','switch'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
       const caption=document.createTextNode('');
       b.append(icon,caption);
@@ -42763,6 +42894,14 @@ window.FarmDevices=(()=>{
       set(key,[...stars]);draw();
       hint.textContent=apps[id][0]+(stars.has(id)?' starred':' unstarred');
     }
+    root.closest('form').addEventListener('farm-resume',()=>{
+      if(slot==='phone'&&byColor!==sortByColor()){
+        byColor=sortByColor();
+        for(const icon of icons)icon.order=byColor?colorOrder(icon.id):0;
+        arrange();
+      }
+      for(const icon of icons)icon.draw();
+    });
     arrange();
     if(slot==='phone')phonePins(grid,hint,arrange,toggle);
     else FarmDirectory.press(grid,toggle,arrange);
@@ -43008,7 +43147,7 @@ window.FarmDevices=(()=>{
     show('Can I see your phone?',say(id,ok),[['Take a look',()=>home(id),'accept'],['Maybe later',closeModal]]);
   }
   function back(id){
-    return FarmLife.household?['‹ Back to the phone',()=>home(id),'back']:['‹ Farm clock','clock','back'];
+    return FarmLife.household?['‹ Back',()=>FarmNavigation.back()||home(id),'back']:['‹ Farm clock','clock','back'];
   }
   // Saved at household time. A late arrival sees the tail of a conversation
   // that started without them. Watching or closing the thread never rerolls it.
@@ -43350,7 +43489,7 @@ window.FarmDevices=(()=>{
     });
   }
   FarmLife.register({phone:home,song:()=>music('mei'),borrow,family,journal,map,photos,cat,solomon,wallpaper,margins,research,calendar});
-  return {home,restorePhone,phoneLink,phoneBack,invitePage,inviteBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
+  return {home,restorePhone,phoneBack,invitePage,inviteBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
     get sortByColor(){return sortByColor();},
     set sortByColor(enabled){set('phoneSortByColor',enabled===true);}
   };
@@ -45489,7 +45628,7 @@ window.FarmParisPortrait=(()=>{
       const img=lens.querySelector('img'),r=img.getBoundingClientRect();
       const x=e.detail?(e.clientX-r.left)/r.width:.5,y=e.detail?(e.clientY-r.top)/r.height:.5;
       // Take the frame off and centre the close-up on the spot the player touched.
-      const close=FarmPage.show(title,viewer(img.outerHTML),[['Back to the frame',()=>show(index,detail),'frame']],'paris-study');
+      const close=FarmPage.show(title,viewer(img.outerHTML),[['Back to the frame',()=>FarmNavigation.pop()||show(index,detail),'frame']],'paris-study');
       controls(close,x,y,true);
     };
   }
@@ -70416,9 +70555,10 @@ window.FarmSixQuest=(()=>{
   }
   // Only an intentional load starts a saved chapter. Test runs have no write path.
   function open(replay,returnToList,student){
+    const origin=active?.origin||window.FarmNavigation?.suspend();
     active?.close();
     showModal('Six Feet Apart','six','<section class="six-game" data-screen data-score="mute">'+
-      '<header class="six-head"><span>✦</span><div><strong>Six Feet Apart</strong><small>Jarrod’s room  ·  Dec 2026</small></div>'+
+      '<header class="six-head"><button type="button" data-story-back aria-label="Back">←</button><div><strong>Six Feet Apart</strong><small>Jarrod’s room  ·  Dec 2026</small></div>'+
       '<output class="six-pct" aria-label="Story progress"><b></b><progress max="100"></progress></output>'+
       '<button type="button" data-music aria-label="Music">♪</button><button type="button" data-exit aria-label="Close story">×</button></header>'+
       '<div class="six-display"><canvas width="352" height="216" aria-label="Six Feet Apart"></canvas></div>'+
@@ -70548,7 +70688,7 @@ window.FarmSixQuest=(()=>{
       window.removeEventListener('pagehide',close);
       cancelAnimationFrame(frame);field?.close();score.close();
     }
-    function quit(){close();closeModal();returnToList?.();}
+    function quit(){close();closeModal();if(!origin?.())returnToList?.();}
     function leave(afterSave){
       if(picking)return quit();
       if(rehearsal)return confirmChange('Leave this scene?', 'This is a test. Your place here won’t be saved.',
@@ -70562,7 +70702,7 @@ window.FarmSixQuest=(()=>{
         },'Keep playing',
         undefined,'Leave without saving',quit);
     }
-    active={close,back(){
+    active={close,origin,back(){
       if(!connected())return false;
       if(confirmation)confirmation.cancel();
       else if(inspection)dismissPortrait();
@@ -70647,6 +70787,7 @@ window.FarmSixQuest=(()=>{
       again.title=rehearsal?'Chapters and testing':'Save or load progress';
       root.querySelector('.six-head').insertBefore(again,root.querySelector('[data-music]'));
     }
+    root.querySelector('[data-story-back]').onclick=()=>active?.back();
     root.querySelector('[data-music]').onclick=music;
     root.querySelector('[data-return]').onclick=music;
     root.querySelector('[data-exit]').onclick=exit;
@@ -115990,7 +116131,7 @@ window.FarmBowl=(()=>{
   function button(label,id,press,desc=''){
     return [label,guarded(typeof press==='string'?()=>open(press):press),id,desc];
   }
-  const back=(mode,page)=>button('Back to the bowl','back',()=>home(mode,page));
+  const back=(mode,page)=>button('Back to the bowl','back',()=>FarmNavigation.pop()||home(mode,page));
   const close=()=>button('Leave it here','done',()=>closeModal());
   const top=(title,body,list)=>show(title,'<div class="db">'+body+'</div>',list,'bowl');
   const picture=(alt,h=56)=>canvas(184,h,alt);
@@ -116014,6 +116155,12 @@ window.FarmBowl=(()=>{
     if(!own())return scene('Back at home','Your own bowl is by the door at home.');
     const {sets,all}=collect(),count=sets[mode].length,pages=Math.max(1,Math.ceil(count/limit));
     const at=Math.max(0,Math.min(pages-1,page)),part=sets[mode].slice(at*limit,at*limit+limit);
+    // The three drawers and their pages share a title. Count each real
+    // change once while keeping a second tap on the current tab a no-op.
+    function browse(next,index=0){
+      if(mode===next&&at===index)return;
+      FarmNavigation.push();home(next,index);
+    }
     const messages=[
       count?'Pick something up to see how you left it.':'A good place to leave something you’ll want again.',
       count?'These two places in the bowl stay at the front.':'Pick up an object. Keep it in your pocket to find it first next time.',
@@ -116025,14 +116172,18 @@ window.FarmBowl=(()=>{
       tabs+fine(messages[mode])+'<div class="db-objects"></div>'+
       (pages>1?fine('Page '+(at+1)+' of '+pages):'')+
       (!all.length?text('You just got here. On your way back from town, check again.'):''),
-      [at+1<pages&&button('More objects ›','next',()=>home(mode,at+1)),
-        at>0&&button('‹ Earlier page','prev',()=>home(mode,at-1)),
-        !count&&mode!==2&&sets[2].length&&button('Look on the shelf','shelf',()=>home(2)),
+      [at+1<pages&&button('More objects ›','next',()=>browse(mode,at+1)),
+        at>0&&button('‹ Earlier page','prev',()=>browse(mode,at-1)),
+        !count&&mode!==2&&sets[2].length&&button('Look on the shelf','shelf',()=>browse(2)),
         button('Start something new','start',first),button('Things worth keeping','journal','journal'),
         button('Open the map','map','overworld'),close()]);
     art().draw(root.querySelector('canvas'),part.map(p=>p.icon));
-    for(const b of root.querySelectorAll('[data-drawer]'))b.onclick=guarded(()=>home(+b.dataset.drawer));
+    for(const b of root.querySelectorAll('[data-drawer]'))b.onclick=guarded(()=>browse(+b.dataset.drawer));
     const box=root.querySelector('.db-objects'),s=data();
+    const before=JSON.stringify(s);
+    root.closest('#editor').addEventListener('farm-resume',()=>{
+      if(JSON.stringify(data())!==before){FarmNavigation.replace();home(mode,at);}
+    });
     for(const p of part){
       const b=document.createElement('button'),icon=document.createElement('canvas'),words=document.createElement('span');
       b.type='button';b.dataset.pick=p.id;
@@ -165759,13 +165910,28 @@ window.FarmRollCall=(()=>{
       if(cards.size>4)arrange(list,neighbors([...cards.keys()],k=>cards.get(k)));
       draw();
     }
-    function district(i){q.group=i===q.group?-1:i;update();}
+    const remember=FarmNavigation.trail(root);
+    function change(next){
+      if(Object.keys(next).every(k=>q[k]===next[k]))return;
+      const previous={...q},top=list.scrollTop;
+      // A selected filter replaces its menu. Restore that menu and the
+      // former results together before leaving the board.
+      const menu=one('.roll-nav .way-trail:not([hidden])');
+      if(menu)menu.querySelector('.way-back').click();
+      const opener=menu&&one('.roll-nav [data-way]:focus');
+      remember(()=>{
+        Object.assign(q,previous);update();list.scrollTop=top;
+        if(opener?.isConnected)opener.click();
+      });
+      Object.assign(q,next);update();
+    }
+    function district(i){change({group:i===q.group?-1:i});}
     for(const b of root.querySelectorAll('[data-area]'))b.onclick=()=>district(+b.dataset.area);
     for(const b of root.querySelectorAll('[data-day]'))b.onclick=()=>{
-      const d=+b.dataset.day;q.n=d?q.n+d*1440:T.now();q.live=q.n===T.now();update();
+      const d=+b.dataset.day,n=d?q.n+d*1440:T.now();change({n,live:n===T.now()});
     };
     for(const b of root.querySelectorAll('[data-rolltab]'))b.onclick=()=>{
-      q.tab=+b.dataset.rolltab;if(!q.tab){q.group=-1;q.search='';}update();
+      const tab=+b.dataset.rolltab;change(tab?{tab}:{tab,group:-1,search:''});
     };
     const nav=one('.roll-nav'),filter=(title,key)=>group(title,[...nav.querySelectorAll('[data-'+key+']')]);
     arrange(nav,[filter('Day','day'),filter('Area','area'),filter('Show','rolltab')]);
@@ -165777,15 +165943,17 @@ window.FarmRollCall=(()=>{
   }
   const back=q=>['Who’s out?',()=>home(q),'board'];
   const caption=p=>T.clock(p.start)+' – '+T.clock(p.end)+' · '+p.label;
-  function plate(k,j,n,items){
+  function plate(k,j,n,items,refresh=false){
     const title=[k,j].filter(Boolean).map(T.name).join(' & ');
+    // Profile, timetable and friends all use the person's name as title.
+    if(!refresh&&modal.open&&modal.querySelector('.roll-board'))FarmNavigation.push();
     const root=show(title,'<div class="roll-board">'+canvas(186,72,title)+
       '<b class="roll-face">'+esc(T.display(n))+'</b><canvas class="roll-track" width="240" height="'+(j?52:32)+'" aria-label="Day at a glance"></canvas>'+
       fine((j?'White bars show the hours together. ':'')+'Colored blocks show time in town. Gold means home.')+'</div>',items,'rollcall');
     A.person(kit(root.querySelector('.life-pixel')),k,j,n);
     A.ribbon(kit(root.querySelector('.roll-track')),n,k,j);
   }
-  function person(k,q=front()){
+  function person(k,q=front(),refresh=false){
     if(!T.own()||!T.valid(k))return;
     if(q.live)q.n=T.now();
     const n=q.n,p=T.state(k,n),others=T.together(k,n),name=T.name(k),next=T.windowFor(k,n);
@@ -165806,9 +165974,9 @@ window.FarmRollCall=(()=>{
         group('Out after dark',[FarmWires.offer(k),FarmLot.offer(k),FarmSkyTown.offer(k)])
       ],friends.map(T.name).join(' · ')),
       group('At the board',[
-        [(T.starred(k)?'★ Saved · Remove star':'☆ Save '+name),()=>{T.star(k);person(k,q);},'star'],back(q),people,present
+        [(T.starred(k)?'★ Saved · Remove star':'☆ Save '+name),()=>{T.star(k);person(k,q,true);},'star'],back(q),people,present
       ],T.starred(k)?'★ Saved':'☆ Save '+name)
-    ]);
+    ],refresh);
   }
   function schedule(k,q){
     const n=q.n,times=[[],[],[]];
@@ -172542,6 +172710,17 @@ window.FarmDirectory=(()=>{
     let query=restore.query||'',refreshFaces;
     showModal(title,'life-'+mode,'<section class="directory"></section>',()=>{});
     const root=modal.querySelector('.directory');
+    const remember=FarmNavigation.trail(root);
+    function switchTab(next,term=''){
+      if(tab===next)return;
+      const prev=tab,search=query,top=root.querySelector('.directory-list').scrollTop;
+      remember(()=>{
+        tab=prev;query=search;render();
+        root.querySelector('.directory-list').scrollTop=top;
+      });
+      tab=next;query=term;render();
+    }
+    root.closest('form').addEventListener('farm-resume',()=>{active={root,update:sync};sync();});
     root.classList.toggle('directory-contacts',contacts);
     function button(parent,label,action,choice){
       const b=document.createElement('button');
@@ -172595,7 +172774,7 @@ window.FarmDirectory=(()=>{
       if(saved)tabs.hidden=true;
       for(const [k,label] of saved?[]:shelves){
         const b=button(tabs,label,()=>{
-          if(k!==tab){tab=k;query='';render();}
+          switchTab(k);
           if(k==='potential'&&canRead&&status==='permission')readContacts(true);
         });
         b.dataset.shelf=k;b.setAttribute('aria-pressed',String(k===tab));
@@ -172772,7 +172951,7 @@ window.FarmDirectory=(()=>{
           const other=!saved&&shelves.find(([k])=>k!==tab&&(k==='joined'?
             roster.some(key=>matchesQuery({name:FarmLife.names[key]})):groups[k].some(matchesQuery)));
           hint.textContent='No matches in this tab.';
-          if(other)button(hint,'Show matches in '+other[1],()=>{tab=other[0];render();},'matches');
+          if(other)button(hint,'Show matches in '+other[1],()=>switchTab(other[0],query),'matches');
           return;
         }
         if(!matches.length){
@@ -174838,7 +175017,18 @@ window.FarmWeReader=(()=>{
       const box=node.getBoundingClientRect();
       body.scrollTop+=box.top-body.getBoundingClientRect().top+at.offset*box.height;
     }
-    function go(i,at){
+    const pages=[];
+    FarmNavigation.onBack(()=>{
+      const enlarged=body.querySelector('.wr-zoom');
+      if(enlarged){enlarged.click();return true;}
+      if(!pages.length)return false;
+      const {page,position}=pages.pop();go(page,position,true);return true;
+    },root);
+    function go(i,at,returning=false){
+      if(i!==index&&!returning){
+        pages.push({page:index,position:mark()});
+        if(pages.length>64)pages.shift();
+      }
       index=i;
       menu.value=String(index);
       const page=stops[i],end=i===stops.length-1;
@@ -174894,7 +175084,7 @@ window.FarmWeReader=(()=>{
         keep(key,mark());
         const again=()=>open(key,desk,editions);
         return FarmPage.show(title,'',[
-          ['Keep reading',again,'resume-ebook'],
+          ['Keep reading',()=>FarmNavigation.pop()||again(),'resume-ebook'],
           ['Pictures',desk,'book-pictures'],
           [key==='genesis'?'Walk to Egypt':'Who killed Goliath?',()=>key==='genesis'?FarmAbraham.open(again):FarmBooks.open('samuel'),'play-book']
         ],'book-more');
@@ -175095,6 +175285,12 @@ window.FarmWeBooks=(()=>{
       return button(id,art,'class="we-paper" aria-label="Read '+title+'"');
     }
     let fromReader=false;
+    const pages=[];
+    function previous(){
+      if(fromReader&&shop)return !!FarmNavigation.pop();
+      if(!pages.length)return false;
+      [leaf,shop,n]=pages.pop();active=false;render();return true;
+    }
     function read(){
       shop=false;
       return FarmWeReader.open(key,()=>{fromReader=false;render('preview');},()=>{fromReader=true;shop=true;render('back');});
@@ -175128,6 +175324,7 @@ window.FarmWeBooks=(()=>{
       }
       showModal(book.title,'we-reader','<section class="we-ink we-'+key+'">'+html+'</section>',()=>{});
       const el=modal.querySelector('.we-ink');
+      FarmNavigation.onBack(previous,el);
       const scroll=el.querySelector('.we-scroll');
       if(scroll){
         // Keep native touch panning. Mouse users can pull the sheet too.
@@ -175166,7 +175363,11 @@ window.FarmWeBooks=(()=>{
       el.onclick=e=>{
         const btn=e.target.closest('button[data-leaf]');if(!btn)return;
         const id=btn.dataset.leaf;
+        if(id==='back'&&previous())return;
         if(id==='preview'||(id==='back'&&shop&&fromReader))return read();
+        if([a,b,'shop'].includes(id)){
+          pages.push([leaf,shop,n]);if(pages.length>48)pages.shift();
+        }
         if(id==='activity'){
           if(key==='genesis')return FarmAbraham.open(()=>render('activity'));
           return FarmBooks.open(key==='sudocode'?'sudo':key);
@@ -176525,7 +176726,7 @@ window.ABCBuild=(()=>{
       box('','blue',9,45,47,47),box('','gold',56,45,47,47)]);
   }
 
-  function play(board,n,win,hint,choose){
+  function play(board,n,win,hint,choose,fromShelf){
     const older=ABCHouse.age()===4,{kits,order}=plans(older);
     const name=order[n%order.length],pieces=kits[name];
     const shapeOnly=older||n>=order.length;
@@ -176585,7 +176786,7 @@ window.ABCBuild=(()=>{
       const focus=open?shelf.querySelector('[aria-current=true]'):card;
       focus.focus({preventScroll:true});
     }
-    card.onclick=()=>browse(true);
+    card.onclick=()=>{fromShelf=false;browse(true);};
     shelf.querySelector('.abc-shelf-title button').onclick=()=>browse(false);
     shelf.onkeydown=e=>{
       if(e.key==='Escape'){e.preventDefault();e.stopPropagation();browse(false);}
@@ -176703,7 +176904,12 @@ window.ABCBuild=(()=>{
       };
     });
     select(null);
-    return {prompt:()=>{},help,started:()=>count>0||selected!==null,hint:shapeOnly?'Match the shapes!':startHint};
+    function back(){
+      if(!shelf.hidden){browse(false);return true;}
+      if(!fromShelf)return false;
+      fromShelf=false;browse(true);return true;
+    }
+    return {prompt:()=>{},back,help,started:()=>count>0||selected!==null,hint:shapeOnly?'Match the shapes!':startHint};
   }
   return {play,icon};
 })();
@@ -177626,7 +177832,7 @@ window.ABCCats=(()=>{
     '<path d="M23 33Q18 3 29 11L40 18Q50 15 60 18L71 11Q82 3 77 33Q91 52 68 59Q95 105 50 92Q5 105 32 59Q9 52 23 33"/></svg>';
   const languages={
     'Album':'相册','Regular':'常规','Limited':'限定','Progress':'进度','Unlock at':'解锁关卡','Collected!':'已收集！','Win a level this month':'本月过一关即可获得',
-    'Cutie Sort':'小猫分类','Back to ABC House':'返回 ABC 小屋','Settings':'设置','Pixel':'像素','Soft':'柔和',
+    'Back':'返回','Cutie Sort':'小猫分类','Back to ABC House':'返回 ABC 小屋','Settings':'设置','Pixel':'像素','Soft':'柔和',
     'Show style switch':'显示画风开关','Sound':'音效','Color labels':'颜色标记','English':'中文','Close':'关闭',
     'Level':'第','moves':'步','Move':'移动','Undo':'撤回','Hint':'提示','Perch':'加一层','Restart':'重来',
     'Tap a cat perch':'请选择一个猫架','Now tap the other red cats':'再点另一排红猫','Make a row of six':'六只同色小猫排成一排',
@@ -177639,7 +177845,7 @@ window.ABCCats=(()=>{
   };
   const korean={
     'Album':'앨범','Regular':'일반','Limited':'한정','Progress':'수집','Unlock at':'열리는 단계','Collected!':'수집 완료!','Win a level this month':'이번 달에 한 단계 깨기',
-    'Cutie Sort':'고양이 모으기','Back to BTS House':'BTS 하우스로 돌아가기','Settings':'설정','Pixel':'픽셀','Soft':'부드럽게',
+    'Back':'뒤로','Cutie Sort':'고양이 모으기','Back to BTS House':'BTS 하우스로 돌아가기','Settings':'설정','Pixel':'픽셀','Soft':'부드럽게',
     'Show style switch':'그림 전환 버튼 보기','Sound':'소리','Color labels':'색깔 표시','English':'한국어','Close':'닫기',
     'moves':'번 이동','Move':'옮기기','Undo':'되돌리기','Hint':'힌트','Perch':'선반 추가','Restart':'다시 시작',
     'Tap a cat perch':'선반을 눌러요','Now tap the other red cats':'다른 빨간 고양이를 눌러요','Make a row of six':'여섯 마리를 모아요',
@@ -177679,12 +177885,18 @@ window.ABCCats=(()=>{
     }
     const earned=Number.isInteger(old.seasons)?old.seasons&4095:0;
     let seasons=earned,prize=0,tab='regular',reader=null;
-    const offsets={regular:0,limited:0};
+    const offsets={regular:0,limited:0},albumTabs=[];
     const reached=()=>s.level+Number(s.won);
     const hasMonth=i=>!!(seasons & 1<<(i-1));
     const countRegular=()=>regular.filter((_,i)=>arrives(i+1)<=reached()).length;
-    function openAlbum(next='regular',reveal=0){
+    function openAlbum(next='regular',reveal=0,returning=false){
       const wasOpen=screen==='album';
+      if(!wasOpen)albumTabs.length=0;
+      else if(next===tab)return;
+      else if(!returning){
+        if(albumTabs.length===64)albumTabs.shift();
+        albumTabs.push(tab);
+      }
       if(wasOpen)offsets[tab]=$('.cs-pages').scrollTop;
       else if(!screen)focus=document.activeElement;
       reader?.disconnect();
@@ -177698,7 +177910,7 @@ window.ABCCats=(()=>{
       const ribbon=(id,name)=>button(id,name,pawprint+t(name),tab===id);
       panel.classList.add('cs-desk');
       panel.innerHTML='<section class="cs-album" aria-label="'+t('Album')+'">'+
-        '<div class="cs-cover"><b>'+t('Album')+'</b>'+button('close','Close',svg('close'))+'</div>'+
+        '<div class="cs-cover">'+button('previous','Back',svg('back'))+'<b>'+t('Album')+'</b>'+button('close','Close',svg('close'))+'</div>'+
         '<div class="cs-progress" role="status">'+t('Progress')+' '+owned+'/'+list.length+'</div>'+
         (seasonal?'<div class="cs-season">'+month(current)+' · '+t(hasMonth(current)?'Collected!':'Win a level this month')+'</div>':'')+
         '<div class="cs-pages" tabindex="0"></div><div class="cs-tabs">'+ribbon('regular','Regular')+ribbon('limited','Limited')+'</div></section>';
@@ -177865,7 +178077,7 @@ window.ABCCats=(()=>{
         const room=unlock.indexOf(s.level+1);
         const found=regular.findIndex((_,i)=>arrives(i+1)===reached())+1;
         const names=[found&&regular[found-1],prize&&limited[prize-1]].filter(Boolean);
-        paper.innerHTML='<div class="cs-title">'+t('Cutie Sort')+'</div>'+
+        paper.innerHTML='<div class="cs-title">'+button('previous','Back',svg('back'))+t('Cutie Sort')+'</div>'+
           '<div class="cs-box"><i></i></div><strong>'+t('All home!')+'</strong>'+
           '<span>'+level(s.level)+' · '+s.moves+' '+t('moves')+'</span><b>+3 '+t('tickets')+'</b>'+
           (room>0?'<span>★ '+t(rooms[room])+'</span>':'')+
@@ -178034,7 +178246,7 @@ window.ABCCats=(()=>{
       present();
     }
     function action(id){
-      if(id==='back')return back();
+      if(id==='back'||id==='previous')return back();
       if(id==='settings')return sheet('settings');
       if(id==='album'){
         const fresh=s.won&&arrives(countRegular())===reached();
@@ -178093,10 +178305,11 @@ window.ABCCats=(()=>{
       const winkAt=wink=>{if(cat.isConnected)cat.firstChild.src=kittenImage(prefs.pixel,+cat.dataset.coat,wink);};
       winkAt(true);setTimeout(()=>winkAt(false),135);
     },1280);
-    active=()=>{
+    active=force=>{
       finishFlights();
-      if(screen&&screen!=='won'){closeSheet();return;}
-      ABCHouse.stop();
+      if(!force&&screen==='album'&&!$('.cs-inspect')&&albumTabs.length)return openAlbum(albumTabs.pop(),0,true);
+      if(!force&&screen&&screen!=='won'){closeSheet();return;}
+      reader?.disconnect();ABCHouse.stop();
       clearInterval(blink);resize.disconnect();reduced.removeEventListener('change',refresh);root.remove();active=null;
       previous.forEach(c=>c.inert=false);
       dialog.querySelector(dialog.dataset.page==='yard'?'[data-visit=cats]':'[data-room=cats]').focus({preventScroll:true});
@@ -178105,7 +178318,7 @@ window.ABCCats=(()=>{
     if(s.won)sheet('won');else $('[data-cat=back]').focus({preventScroll:true});
   }
   function back(){if(!active)return false;active();return true;}
-  return {open,back};
+  return {open,back,close:()=>active?.(true)};
 })();
 
 ;
@@ -178608,16 +178821,25 @@ window.ABCPlay=(()=>{
     room.setAttribute('aria-modal','true');
     house.append(room);
     let mode=initial,friend=goal,first=10,second=7,pick=null,result=false,busy=false,task,misses=0;
+    const tabs=[];
     const hear=n=>say(...numberSounds(n,book.mathVoice));
     const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-    closeMath=()=>{
-      if(pick!==null){pick=null;render();return;}
+    closeMath=force=>{
+      if(!force&&pick!==null){pick=null;render();return;}
+      if(!force&&tabs.length){
+        ({mode,friend,first,second,pick,result,task,misses}=tabs.pop());
+        render();return;
+      }
       ABCHouse.stop();closeMath=null;room.remove();
       for(const c of siblings)c.inert=false;
       focus?.focus({preventScroll:true});
     };
     function switchMode(next){
       if(mode==='quiz'&&next===mode&&task&&!result)return;
+      if(next!==mode){
+        if(tabs.length===64)tabs.shift();
+        tabs.push({mode,friend,first,second,pick,result,task,misses});
+      }
       mode=next;result=false;pick=null;misses=0;
       if(mode==='quiz')task=question(book.rounds.numbers||0);
       render();
@@ -179225,7 +179447,7 @@ window.ABCPlay=(()=>{
     let active='trace',book;
     // Keep at most one unfinished board per activity, including its shuffled tiles.
     const skipped=new Map();
-    function round(id,practice=null,teamStart=null){
+    function round(id,practice=null,teamStart=null,fromShelf=false){
       const panel=document.createElement('section');
       panel.dataset.game=id;
       const n=practice?practice.n:book.rounds[id]||0;
@@ -179254,7 +179476,7 @@ window.ABCPlay=(()=>{
         award(ch?words(ch,language):[],game.cheer);
       }
       const hint=line=>{message.textContent=line;};
-      const game=id==='build'?ABCBuild.play(board,n,win,hint,advance):
+      const game=id==='build'?ABCBuild.play(board,n,win,hint,advance,fromShelf):
         activities[id](board,n,say,win,hint,book,save,team?.change,practice?.plan,award);
       if(team){
         installPractice(panel,foot,team,game,()=>{
@@ -179288,17 +179510,18 @@ window.ABCPlay=(()=>{
           if(id!=='twins'&&model==null){book.rounds[id]=n+1;save();}
         }
         if(model!=null){book.rounds[id]=model;save();}
-        const replacement=round(id,null,team?.next());
+        const replacement=round(id,null,team?.next(),model!=null);
         panel.replaceWith(replacement);
         if(keyboard)replacement.querySelector('.abc-bin button')?.focus();
       }
       next.onclick=()=>advance();
+      panel.back=game.back;
       panel.replay=game.prompt;game.prompt();
       return panel;
     }
     function select(id){
       // A return from the yard can resume the same board.
-      active=id;switchTo(id);
+      active=id;switchTo(id,select);
       stage.hidden=id==='trace';
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room===id));
       for(const panel of stage.children)panel.hidden=panel.dataset.game!==id;
@@ -179323,7 +179546,7 @@ window.ABCPlay=(()=>{
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room==='trace'));
     };
   }
-  return {attach,art,words,card,pictures,shuffle,replayIcon,numberFriend,mathBack};
+  return {attach,art,words,card,pictures,shuffle,replayIcon,numberFriend,mathBack,closeMath:()=>closeMath?.(true)};
 })();
 
 ;
@@ -179714,6 +179937,9 @@ window.ABCDuel=(()=>{
   }
   function back(){
     if(!pane?.open)return false;
+    if(!leaving&&find('keep')){find('keep').click();return true;}
+    if(!leaving&&match?.fromPlayers&&find('cancel')){leaveRace();players();return true;}
+    if(!leaving&&(find('retry')||waitingFor)){waitingFor='';players();return true;}
     if(!leaving&&(find('ready')||pane.querySelector('[data-race^="invite-"]'))){
       match=null;ABCHouse.stop();invite();return true;
     }
@@ -179729,10 +179955,13 @@ window.ABCDuel=(()=>{
       }
       header.replaceChildren();
       button(header,'keep','Keep playing',resume).focus({preventScroll:true});
-      button(header,'quit','Leave race',back);
+      button(header,'quit','Leave race',leaveRace);
       board.addEventListener('click',resume,true);
       return true;
     }
+    return leaveRace();
+  }
+  function leaveRace(){
     const id=match?.id;
     waitingFor='';match=null;clearTimeout(timer);ABCHouse.stop();pane.close();
     if(id&&!leaving)FarmFoosball.raceExit(id);
@@ -179754,9 +179983,7 @@ window.ABCDuel=(()=>{
     const linked=FarmTogether.active()&&FarmTogether.members().length;
     if(!offer&&linked)button(root,'players','Invite a player',players);
     else if(!window.ABCStandalone)message(root,offer?'Finish your other game first.':'Connect to family play to invite someone.');
-    if(linked)button(root,'alerts','Phone notifications',()=>{
-      back();while(ABCHouse.back()){}FarmFoosball.settings();
-    });
+    if(linked)button(root,'alerts','Phone notifications',()=>ABCHouse.alerts(pane));
   }
   function players(){
     const root=shell('Invite a player');
@@ -179774,11 +180001,11 @@ window.ABCDuel=(()=>{
     message(root,line);button(root,'retry','Back to players',players);
   }
   function pending(m){
-    waitingFor='';match={id:m.id};
+    match={id:m.id,fromPlayers:!!waitingFor&&waitingFor===m.guest};waitingFor='';
     const root=shell('Picture race');
     if(m.host===FarmLife.role){
       message(root,'Waiting for '+name(m.guest)+'…');
-      button(root,'cancel','Cancel invitation',back);
+      button(root,'cancel','Cancel invitation',leaveRace);
     }else{
       message(root,(m.name||name(m.host))+' invited you to play.');
       button(root,'join','Play together',()=>FarmFoosball.openInvite(m.id));
@@ -179887,7 +180114,7 @@ window.ABCDuel=(()=>{
     }
     receive(m.id,m.quiz);
   }
-  return {invite,pending,live,receive,back,end,error,waiting:k=>waitingFor===k&&pane?.open};
+  return {invite,pending,live,receive,back,end,error,close(){if(pane?.open)leaveRace();},waiting:k=>waitingFor===k&&pane?.open};
 })();
 
 ;
@@ -180031,7 +180258,6 @@ window.ABCPorch=(()=>{
   ];
   const titles={trace:'Learn the Alphabet',garden:'How things grow',picnic:'Poopsie’s Picnic',find:'Listen',music:'Bird Band'};
   const symbol=(d)=>`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  const homeIcon=symbol('M3 15 16 4l13 11M7 13v14h6v-9h6v9h6V13');
   const outIcon=symbol('M14 7 5 16l9 9M6 16h21');
   const shirt=symbol('M4 8l8-4c0 6 8 6 8 0l8 4-2 7-4-1v13H10V14l-4 1z');
   function icon(key){
@@ -180069,6 +180295,15 @@ window.ABCPorch=(()=>{
     }
     let book,cleanup,where,host,timer,focus,restoreHost;
     let deck;
+    // History is local to this visit. Store navigation only, never snapshots
+    // of the player's balance, saved progress or actions like taking a turn.
+    const trail=[];
+    let returning=false;
+    function remember(restore){
+      if(returning)return;
+      if(trail.length===64)trail.shift();
+      trail.push(restore);
+    }
     const replay=document.createElement('div');
     replay.className='ah-idea-tools';
     replay.innerHTML=`<button type="button" aria-label="Previous idea">${outIcon}</button>
@@ -180125,11 +180360,12 @@ window.ABCPorch=(()=>{
       const front=key==='yard',classic=['trace','count','find','twins','build','puppies'].includes(key);
       d.dataset.page=front?'yard':classic?'classic':'studio';
       d.dataset.activity=key;
-      $('exit').innerHTML=front?outIcon:homeIcon;
-      $('exit').setAttribute('aria-label',front?'Return to Ancestral':'Back to '+(ABCHouse.bts()?'BTS House':'ABC House'));
+      $('exit').innerHTML=outIcon;
+      $('exit').setAttribute('aria-label',front?'Return to Ancestral':'Back');
       yard.hidden=!front;
       newGame.hidden=front||classic;
       if(front){
+        trail.length=0;
         cast.insertBefore(together,cast.lastElementChild);
         together.innerHTML='<span>'+sprite('everly')+'</span><b>Together</b>';
         together.setAttribute('aria-label',ABCHouse.bts()?'Play together with the band or family':'Play together with Everly, Mena or family');
@@ -180159,7 +180395,7 @@ window.ABCPorch=(()=>{
       if(['dress','picnic','music','garden'].includes(key)){
         setPage(key);
         const game={dress:window.ABCDressing,picnic:window.ABCPicnic,music:window.ABCMusic,garden:window.ABCGarden}[key];
-        cleanup=game.mount(newGame,{...tools,home,book,friend:sprite,refresh,pass:ABCFamily.pass,reward(){
+        cleanup=game.mount(newGame,{...tools,home,remember,book,friend:sprite,refresh,pass:ABCFamily.pass,reward(){
           book.tickets+=3;tools.save();cheer();
         }});
       }else{
@@ -180189,8 +180425,15 @@ window.ABCPorch=(()=>{
           pair===ideas[6]?['Clap the beats in your name!', 'music']:pair));
       }
       book=saved;ABCDressing.use(book);focus=null;home();
-    },classic:setPage,home,cheer,leave,back(){
+    },classic:setPage,home,cheer,remember,leave(){trail.length=0;leave();},back(){
+      if(replay.isConnected){close.onclick();return true;}
       if(where==='yard')return false;
+      if(trail.length){
+        clearTip();tools.stop();
+        returning=true;
+        try{trail.pop()();}finally{returning=false;}
+        return true;
+      }
       home();return true;
     }};
   }
@@ -180502,7 +180745,12 @@ window.ABCDressing=(()=>{
       svg(dot(14,14,9,'#eb5f81',ink,1.6)+dot(28,14,9,gold,ink,1.6)+dot(21,27,9,'#41baaa',ink,1.6),'0 0 42 42'),
       svg(head({...person('luna',choices()),style:7,extra:0}),'20 7 128 128')];
     tabs.forEach((k,i)=>pick(bar,labels[i],icons[i]+'<span>'+labels[i]+'</span>',()=>{
-      show(k);api.speak(labels[i]);
+      if(k!==current){
+        const previous=current;
+        api.remember(()=>show(previous));
+        show(k);
+      }
+      api.speak(labels[i]);
     }));
     labelRestore();
     restore.onclick=()=>{
@@ -181237,6 +181485,14 @@ window.ABCMusic=(()=>{
     }
     function enter(game){
       fingers.clear();
+      if(game!==mode){
+        const old={mode,prompt,answer,won};
+        api.remember(()=>{
+          stop();fingers.clear();
+          ({mode,prompt,answer,won}=old);
+          paint();
+        });
+      }
       mode=game;answer=0;won=false;
       if(making()){
         paint();api.speak(sentence());
@@ -181547,7 +181803,11 @@ window.ABCGarden=(()=>{
     control('hear').onclick=()=>api.speak(line);
     control('free').onclick=control('puzzle').onclick=e=>{
       const mode=e.currentTarget===control('free');
-      if(mode!==free){free=mode;begin(true);}
+      if(mode!==free){
+        const previous=free;
+        api.remember(()=>{free=previous;begin(true);});
+        free=mode;begin(true);
+      }
     };
     go.onclick=()=>{
       switch(go.dataset.action){
@@ -181825,7 +182085,6 @@ window.ABCFamily=(()=>{
   }
   function hint(){
     if(key==='trace'){
-      if(!house.querySelector('#abc-library').hidden)house.querySelector('#abc-exit').click();
       api.traceHint();
     }else{
       const activity=panel()||studio();
@@ -182019,8 +182278,8 @@ window.ABCTicketShop=(()=>{
       stop();
       shop.innerHTML=`<div class="ts-bar"><b>Ticket Shop</b>
         <span aria-label="${book.tickets} tickets">${ticket} ${book.tickets}</span>
-        <button aria-label="Close Ticket Shop" class="ts-close">×</button></div><div class="ts-body"></div>`;
-      shop.querySelector('.ts-close').onclick=close;
+        <button aria-label="Back" class="ts-close">‹</button></div><div class="ts-body"></div>`;
+      shop.querySelector('.ts-close').onclick=back;
       shop.scrollTop=0;
       return shop.lastElementChild;
     }
@@ -182128,7 +182387,7 @@ window.ABCTicketShop=(()=>{
       if(!current()||shop.open||house.dataset.page!=='yard')return;
       shelf();shop.showModal();
     };
-    return {back,leave,load};
+    return {back,load,leave(){if(shop.open)close();leave();}};
   }
   return {attach};
 })();
@@ -182159,19 +182418,29 @@ window.ABCScripts=(()=>{
     if('IilΙιІ丨ㅣ'.includes(ch))['Latin','Greek','Cyrillic','Hangul','Hanzi'].forEach(n=>avoid.add(n));
     return shuffle(names.filter(n=>!avoid.has(n))).slice(0,2);
   }
-  let panel,api,selected,playing;
+  let panel,api,selected,playing,selections;
   const $=id=>panel.querySelector('#as-'+id);
   function finish(){
     api.stop();panel.close();panel.remove();panel=null;api=null;selected=null;
   }
   function back(){
     if(!panel?.open)return false;
-    if(playing)menu();else finish();
+    if(playing)menu();
+    else if(selections.length){selected=selections.pop();menu();}
+    else finish();
     return true;
   }
   function trace(deck,index){
-    const go=api.trace;
-    finish();go(deck,index);
+    // Keep the exact question, shuffled choices and solved state when a
+    // child detours into tracing. Re-running a quiz could award twice.
+    const saved=[panel,api,selected,playing,names,selections],go=api.trace;
+    const target=document.activeElement;
+    finish();
+    go(deck,index,()=>{
+      [panel,api,selected,playing,names,selections]=saved;
+      document.body.append(panel);panel.showModal();
+      target?.focus({preventScroll:true});
+    });
   }
   function shape(deck,ch){return deck[4]?ch:api.hanzi(ch);}
   function draw(node,deck,ch){
@@ -182197,7 +182466,7 @@ window.ABCScripts=(()=>{
   }
   function open(tools){
     if(panel)return;
-    api=tools;selected=api.selection;
+    api=tools;selected=api.selection;selections=[];
     names=Object.keys(samples).filter(name=>!api.korean||name!=='Hanzi');
     panel=document.createElement('dialog');panel.id='abc-writing';
     panel.setAttribute('aria-labelledby','as-title');
@@ -182212,7 +182481,6 @@ window.ABCScripts=(()=>{
       '<h2 id="as-title"></h2><button id="as-close" aria-label="Close">×</button></header></section>';
     $('title').textContent=title;
     $('back').onclick=back;$('close').onclick=finish;
-    $('back').hidden=!playing;
     return panel.firstElementChild;
   }
   function menu(){
@@ -182224,6 +182492,10 @@ window.ABCScripts=(()=>{
       '<footer><button id="as-trace">Trace</button><button id="as-name">Name it</button>'+
       '<button id="as-script">Which script?</button></footer>');
     function select(deck){
+      if(deck!==selected){
+        if(selections.length===64)selections.shift();
+        selections.push(selected);
+      }
       selected=deck;
       for(const b of $('grid').children)b.setAttribute('aria-pressed',String(b.dataset.script===script(deck)));
       const tabs=$('decks'),decks=group(script(deck));
@@ -182344,7 +182616,7 @@ window.ABCScripts=(()=>{
     $('model').focus({preventScroll:true});
     prompt();
   }
-  return {open,back};
+  return {open,back,close(){if(panel)finish();}};
 })();
 
 ;
@@ -182606,12 +182878,15 @@ window.ABCHouse=(()=>{
     dot.style.top=(Math.floor(spot/side)+.5)/side*100+'%';
     $('ink').after(dot);
   }
-  function reward(){
+  function reward(restoring=false){
     if(won)return;
-    hideCue();won=true;drafts.delete(pageKey());
-    book.tickets+=3;
-    if(!book.stamps.includes(current()[0]))book.stamps.push(current()[0]);
-    save();
+    hideCue();won=true;
+    if(!restoring){
+      drafts.delete(pageKey());
+      book.tickets+=3;
+      if(!book.stamps.includes(current()[0]))book.stamps.push(current()[0]);
+      save();
+    }
     dialog.classList.add('won');
     $('message').textContent='Hooray! +3 tickets';
     $('again').textContent='Again';
@@ -182627,7 +182902,7 @@ window.ABCHouse=(()=>{
       });
     };
     $('submit').before(recall);
-    celebrate();
+    if(!restoring)celebrate();
   }
   function submit(){
     if(down!==null||!mask)return;
@@ -182721,7 +182996,35 @@ window.ABCHouse=(()=>{
     card=Number.isInteger(page)&&decks[deck][1][page]?page:0;
     for(const b of $('sections').children)b.setAttribute('aria-pressed',String(b.dataset.section===book.section));
   }
+  function hideShelf(){
+    $('actions').prepend($('sections'));
+    $('library').hidden=true;$('library').replaceChildren();
+    $('practice').hidden=!$('play').hidden;
+    $('cards').setAttribute('aria-pressed','false');
+  }
+  // A tab, picker, or quiz can all lead to the very same drawing. Record
+  // the actual way in, including the scroll position of the long decks.
+  function rememberTrace({reopen,enter}={}){
+    const section=book.section,which=deck,index=card;
+    const finished=won&&{key:pageKey(),ink:pen.getImageData(0,0,side,side)};
+    const picks=$('library').querySelector('.abc-picks');
+    const shelf=Number($('library').dataset.deck),offset=picks?.scrollTop;
+    porch.remember(()=>{
+      enter?.();
+      if(section!==book.section||which!==deck||index!==card){
+        selectSection(section);deck=which;show(index,false);
+      }else hideShelf();
+      if(finished&&!won&&pageKey()===finished.key){pen.putImageData(finished.ink,0,0);reward(true);}
+      if(offset!=null){
+        library(shelf);
+        $('library').querySelector('.abc-picks').scrollTop=offset;
+      }
+      reopen?.();
+    });
+  }
   function changeSection(id){
+    if(!$('library').hidden&&id===book.section)return;
+    rememberTrace();
     if(!$('library').hidden){
       if(id!==book.section){selectSection(id);show(card,false);}
       library();return;
@@ -182732,11 +183035,7 @@ window.ABCHouse=(()=>{
   function show(index,speak=true){
     const len=decks[deck][1].length;
     card=(index+len)%len;
-    $('library').hidden=true;$('practice').hidden=!$('play').hidden;
-    $('actions').prepend($('sections'));
-    $('library').replaceChildren();
-    $('exit').setAttribute('aria-label',dialog.dataset.page==='yard'?'Return to Ancestral':'Back to '+title());
-    $('cards').setAttribute('aria-pressed','false');
+    hideShelf();
     const [ch,en,zh]=current();
     $('word').textContent=en;
     $('chinese').hidden=sound()||bts();
@@ -182768,7 +183067,8 @@ window.ABCHouse=(()=>{
       meaning,hanzi,korean:bts(),traditional:book.traditional,stop,say,speak,readLetter,
       selection:decks[which],page:which===deck?card:null,
       award(){book.tickets+=3;save();},
-      trace(chosen,index){
+      trace(chosen,index,reopen){
+        rememberTrace({reopen});
         const target=meaning.includes(chosen)?'meaning':'sound';
         const changed=target!==book.section;
         if(changed)selectSection(target);
@@ -182789,7 +183089,7 @@ window.ABCHouse=(()=>{
     $('practice').hidden=true;
     const shelf=$('library');
     shelf.hidden=false;
-    $('exit').setAttribute('aria-label','Back to the alphabet');
+    shelf.dataset.deck=which;
     $('cards').setAttribute('aria-pressed','true');
     const sections=$('sections');
     shelf.innerHTML='<div class="abc-tabs"></div><div class="abc-picks"></div>';
@@ -182826,7 +183126,7 @@ window.ABCHouse=(()=>{
       const b=document.createElement('button');b.type='button';
       b.textContent=name+' · '+words.length;
       b.setAttribute('aria-pressed',String(i===which));
-      b.onclick=()=>library(i);
+      b.onclick=()=>{if(which!==i){rememberTrace();library(i);}};
       tabs.append(b);
     });
     tabs.style.setProperty('--decks',decks.length===4?4:Math.min(3,tabs.childElementCount));
@@ -182836,27 +183136,48 @@ window.ABCHouse=(()=>{
       b.children[0].lang=lang(which);b.children[0].style.fontFamily=font(which);
       b.children[0].textContent=glyph(ch);b.children[1].textContent=en;b.children[2].textContent=sound()?'':zh;
       if(book.stamps.includes(ch))b.classList.add('done');
-      b.onclick=()=>{deck=which;show(i);};
+      b.onclick=()=>{rememberTrace();deck=which;show(i);};
       tiles.append(b);
     });
     if(which===deck)tiles.children[card].scrollIntoView({block:'nearest'});
   }
   function back(){
-    if(shop?.back()||window.ABCPlay?.mathBack()||window.ABCScripts?.back()||window.ABCFamily?.back()||window.ABCCats?.back()||window.ABCDuel?.back())return true;
+    if(suspended)return false;
+    if(dialog?.open&&owner!==player()){close();return true;}
+    if(window.ABCDuel?.back()||shop?.back()||window.ABCScripts?.back()||window.ABCFamily?.back()||
+       window.ABCPlay?.mathBack()||window.ABCCats?.back())return true;
     if(!dialog?.open)return false;
-    if(!$('library').hidden){
-      $('actions').prepend($('sections'));
-      $('library').hidden=true;$('practice').hidden=false;$('library').replaceChildren();
-      $('exit').setAttribute('aria-label',dialog.dataset.page==='yard'?'Return to Ancestral':'Back to '+title());
-      $('cards').setAttribute('aria-pressed','false');
-    }else{
-      down=null;
-      if(porch.back())return true;
-      porch.leave();shop.leave();dialog.close();
-      if(FarmGame.isOpen())FarmGame.pause(false);
-      savedFocus?.focus?.({preventScroll:true});
-    }
-    return true;
+    down=null;
+    if(dialog.dataset.page==='classic'&&!$('play').hidden&&$('play').querySelector('[data-game]:not([hidden])')?.back?.())return true;
+    if(porch.back())return true;
+    close();return true;
+  }
+  // Signing out must never play backwards through a child's activities.
+  let suspended=false;
+  function close(){
+    window.ABCDuel?.close();
+    if(!dialog?.open&&!suspended)return;
+    if(suspended)modal.removeEventListener('close',abandon);
+    suspended=false;
+    window.ABCScripts?.close();window.ABCPlay?.closeMath();window.ABCCats?.close();
+    porch.leave();shop.leave();dialog.close();
+    if(FarmGame.isOpen())FarmGame.pause(false);
+    savedFocus?.focus?.({preventScroll:true});
+  }
+  function abandon(){if(!modal.open)close();}
+  function alerts(pane){
+    suspended=true;stop();
+    pane.close();dialog.close();
+    modal.addEventListener('close',abandon);
+    FarmFoosball.settings(()=>{
+      if(!suspended||owner!==player())return false;
+      modal.removeEventListener('close',abandon);
+      suspended=false;
+      if(!FarmNavigation.pop())closeModal();
+      dialog.showModal();pane.showModal();
+      pane.querySelector('[data-race=alerts]').focus({preventScroll:true});
+      return true;
+    });
   }
   const speaker='<i class="abc-speaker" aria-hidden="true"></i>';
   function build(){
@@ -182917,18 +183238,26 @@ window.ABCHouse=(()=>{
       </div>
       <div id="abc-library" hidden></div>`;
     document.body.append(dialog);
-    ABCFamily.attach(dialog,{say,speak,stop,traceHint});
+    ABCFamily.attach(dialog,{say,speak,stop,traceHint(){
+      if(!$('library').hidden){rememberTrace();hideShelf();}
+      traceHint();
+    }});
     shop=ABCTicketShop.attach(dialog,{save,speak,stop,current:()=>owner===player()});
     porch=ABCPorch.attach(dialog,{save,say,speak,stop});
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,
       cats(){
-        if(!$('library').hidden)back();
         stop();down=null;last=null;
         ABCCats.open(dialog,book,save);
       },
-      switchTo(id){
-        if(!$('library').hidden)back();
+      switchTo(id,select){
+        const previous=dialog.dataset.activity;
+        if(dialog.dataset.page==='classic'){
+          if(previous==='trace'){
+            if(id!==previous||!$('library').hidden)rememberTrace({enter:id!==previous?()=>select(previous):null});
+          }else if(id!==previous)porch.remember(()=>select(previous));
+        }
+        if(!$('library').hidden)hideShelf();
         stop();down=null;last=null;
         porch.classic(id);
         $('practice').hidden=id!=='trace';
@@ -182969,6 +183298,7 @@ window.ABCHouse=(()=>{
     };
     Array.from($('hangul').children).forEach((b,i)=>b.onclick=()=>{
       if(!bts()||sound()||down!==null)return;
+      rememberTrace();
       if(deck===i)return library();
       deck=i;show(0);
     });
@@ -182979,7 +183309,7 @@ window.ABCHouse=(()=>{
       show(card,false);
     };
     $('together').onclick=()=>{stop();ABCDuel.invite();};
-    $('cards').onclick=()=>library();
+    $('cards').onclick=()=>{rememberTrace();library();};
     for(const b of $('sections').children)b.onclick=()=>changeSection(b.dataset.section);
     $('english').onclick=()=>listen('english');
     $('mandarin').onclick=()=>listen('mandarin');
@@ -182998,6 +183328,7 @@ window.ABCHouse=(()=>{
   let greeted=false;
   async function open(app){
     if(dialog?.open)return;
+    if(suspended)close();
     edition=app==='btsHouse'?'btsHouse':'abcHouse';
     if(!dialog)build();
     savedFocus=document.activeElement;
@@ -183077,7 +183408,7 @@ window.ABCHouse=(()=>{
     if(button)button.hidden=!luna;
     brand.classList.toggle('abc-player',luna);
   }
-  return {open,back,shortcut,say,stop,speak,age:()=>level,bts,traditional:()=>!!book?.traditional};
+  return {open,back,close,alerts,shortcut,say,stop,speak,age:()=>level,bts,traditional:()=>!!book?.traditional};
 })();
 
 ;
@@ -183151,7 +183482,7 @@ window.FarmABCTablets=(()=>{
     };
   }
   function entry(){
-    return ['ABC House',()=>{closeModal();window.ABCHouse.open();},'abc-house','Trace, count and match'];
+    return ['ABC House',()=>window.ABCHouse.open(),'abc-house','Trace, count and match'];
   }
   function markEntry(root){
     const icon=makeStamp();
@@ -184590,7 +184921,7 @@ window.FarmWalls=(()=>{
   }
 
   function open({area,roomName,face,time},state={}){
-    const room=resolve(area,roomName),origin={area,roomName,face,time};
+    const room=resolve(area,roomName);
     const root=FarmPage.show(room==='foyer'?'Front hall':room==='landing'?'Upstairs landing':roomName,
       '<canvas class="wall-scene" width="448" height="260" aria-label="Look around the room" tabindex="0"></canvas>'+
       '<div class="wall-pad"><button aria-label="Turn left">‹</button><span aria-live="polite"></span>'+
@@ -184667,7 +184998,7 @@ window.FarmWalls=(()=>{
     }
     function details(id){
       if(id==='bookcase')return FarmUpstairsBookcase.open();
-      FarmScarborough.open(id,()=>open(origin,{angle,zoom,lift}));
+      FarmScarborough.open(id);
     }
     function showDirection(side){
       last=side;root.dataset.side=side;
@@ -184753,6 +185084,12 @@ window.FarmWalls=(()=>{
       else if(zoom>1)magnify(1);
       else {angle+=Math.atan((x-W/2)/(W*.427))/tau;magnify(2);lift=clamp(H-2*y,-97,97);}
     };
+    root.closest('#editor').addEventListener('farm-resume',()=>{
+      if(!dead)return;
+      dead=false;dirty=true;
+      window.addEventListener('keydown',key,true);
+      frame=requestAnimationFrame(animate);
+    });
     draw();frame=requestAnimationFrame(animate);
   }
   return {open};
@@ -185638,6 +185975,7 @@ window.FarmGame=(()=>{
     if(playing)paint();
   }
   function close(){
+    window.FarmNavigation?.reset();
     FarmFollow.end();
     if(!playing)return;
     window.FarmAlongRoad?.flush();window.FarmAlongRoad?.clear();
@@ -185646,6 +185984,7 @@ window.FarmGame=(()=>{
     window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);
     window.removeEventListener('blur',onBlur);document.removeEventListener('visibilitychange',onVis);
     ui.root.hidden=true;document.body.classList.remove('farm-active');
+    pollAdminPad();
   }
   function pause(flag=true){paused=flag;clearInput();last=0;if(!paused&&playing){ui.canvas.focus({preventScroll:true});schedule();}}
   function invoke(name,arg){
@@ -187058,10 +187397,19 @@ window.FarmGame=(()=>{
   }
   // Edge-trigger actions. A held button must never accept the reply that
   // appeared a frame after the player pressed A to finish a sentence.
-  let padHeld=new Set(),padReady=false;
-  window.addEventListener('gamepadconnected',()=>{padReady=true;});
+  let padHeld=new Set(),padReady=false,adminFrame=0;
+  // The world loop stops inside Family apps. Keep sampling the same button
+  // edges so a held B cannot also close the screen we just returned to.
+  function pollAdminPad(){
+    if(playing||adminFrame||!padReady||!FarmFamilyKeys.authorized())return;
+    adminFrame=requestAnimationFrame(()=>{
+      adminFrame=0;
+      if(!playing){gamepad();pollAdminPad();}
+    });
+  }
+  window.addEventListener('gamepadconnected',()=>{padReady=true;pollAdminPad();});
   function gamepad(){
-    if(!padReady||!navigator.getGamepads||paused)return;
+    if(!padReady||!navigator.getGamepads)return;
     const pad=Array.from(navigator.getGamepads()).find(p=>p?.connected&&p.mapping==='standard');
     const down=new Set(),before=padHeld;
     if(pad){
@@ -187070,13 +187418,17 @@ window.FarmGame=(()=>{
       if(pad.axes[0]<-.5)down.add(14);if(pad.axes[0]>.5)down.add(15);
     }
     padHeld=down;
-    if(!pad&&!before.size)return;
+    if(!pad&&!before.size){padReady=false;return;}
     const hit=i=>down.has(i)&&!before.has(i);
     for(let i=12;i<16;i++)if(before.has(i)&&!down.has(i))end('gamepad'+i);
     // The standard mapping reports positions. On Switch pads the
     // printed A is east and Y is west, like the touch controls.
     const switchPad=/Nintendo|057e|Joy-Con|Switch Pro/i.test(pad?.id||'');
     const a=switchPad?1:0,b=switchPad?0:1,x=switchPad?3:2,y=switchPad?2:3;
+    if(!playing||paused||document.querySelector('dialog[open]:not(#modal)')){
+      if(hit(b))handleBack();
+      return;
+    }
     if(modal.open&&cartridge){
       if(cartridge.ready()){
         ['up','down','left','right'].forEach((dir,i)=>{
@@ -187133,6 +187485,7 @@ window.FarmGame=(()=>{
       shownPeer=peer;updateNear();updateHud();paint();
     }
     gamepad();
+    if(!playing)return;
     // A visitor can have a dialog open as the door closes.
     if(!paused&&modal.open&&model.visiting&&now>=nextTime){
       nextTime=now+1000;
@@ -189340,11 +189693,26 @@ window.FarmOverworld=(()=>{
     function scroll(){
       modal.scrollTop=0;modalContent.scrollTop=0;body.scrollTop=0;
     }
+    const steps=[];
+    function saveView(){
+      steps.push([level,district,sheet,offset,list,city,filter.value,body.scrollTop]);
+      if(steps.length>64)steps.shift();
+    }
+    function previous(){
+      if(filter.value){filter.value='';draw();return true;}
+      if(!steps.length)return false;
+      let top;
+      [level,district,sheet,offset,list,city,filter.value,top]=steps.pop();
+      draw();body.scrollTop=top;return true;
+    }
+    FarmNavigation.onBack(previous,root);
     function switchTo(area,key,page=0,mode=false){
+      if(level!=='archive'||area!==district||key!==sheet||page!==offset||mode!==list||filter.value)saveView();
       level='archive';district=area;sheet=key;offset=page;list=mode;
       filter.value='';filter.blur();draw();scroll();
     }
     function browse(scale,id=city.id,mode=false){
+      if(scale!==level||id!==city.id||mode!==list||filter.value)saveView();
       level=scale;list=mode;
       city=level==='here'?origin:FarmTowns.all.find(c=>c.id===id)||origin;
       filter.value='';filter.blur();draw();scroll();
@@ -189428,10 +189796,10 @@ window.FarmOverworld=(()=>{
       const names={here:w.game.place,world:'World',country:zone.name,city:city.place};
       if(level!=='world'){
         const up={here:'city',city:'country',country:'world'}[level];
-        tool(head,'up','‹',()=>browse(up)).setAttribute('aria-label','Back to '+names[up]);
+        tool(head,'up','‹',()=>browse(up)).setAttribute('aria-label','Zoom out to '+names[up]);
       }
       showTitle(list&&level==='here'?city.name:names[level]);
-      tool(head,'list',list?'Map':'Places',()=>{list=!list;draw();scroll();});
+      tool(head,'list',list?'Map':'Places',()=>{saveView();list=!list;draw();scroll();});
       if(list){
         const places=[...w.byId.values()].filter(p=>{
           const id=atlas.cityFor(p);
@@ -189507,7 +189875,7 @@ window.FarmOverworld=(()=>{
       }
       if(district)back();
       showTitle(district?.title||({town:'Around town',roads:'Farther out',drawn:'The sketchbook',years:'Books & keepsakes'})[sheet]);
-      const toggle=button(list?'Map':'List',()=>{list=!list;draw();scroll();},'ow-prev');toggle.dataset.map='list';head.append(toggle);
+      const toggle=button(list?'Map':'List',()=>{saveView();list=!list;draw();scroll();},'ow-prev');toggle.dataset.map='list';head.append(toggle);
       if(list){
         const places=[...w.byId.values()].filter(p=>!district||p.district===district||district.places.some(q=>q.id===p.id));
         for(const p of places)item(p);
@@ -189554,7 +189922,7 @@ window.FarmOverworld=(()=>{
       if(e.key==='Enter'){e.preventDefault();body.querySelector('button')?.focus();}
     };
     current.onclick=()=>browse('here');
-    pins.onclick=()=>{list=list==='pins'?false:'pins';filter.value='';draw();scroll();};
+    pins.onclick=()=>{if(list==='pins')return previous();saveView();list='pins';filter.value='';draw();scroll();};
     draw();
   }
   FarmLife.register({overworld:open});
@@ -199592,7 +199960,15 @@ const FarmVoice = (() => {
       status.textContent = baseStatus();
       controls();
     };
+    function up() {
+      if (selectedNote) selectedNote = null;
+      else if (showTrash) showTrash = false;
+      else return false;
+      renderHistory(member());controls();return true;
+    }
+    window.FarmNavigation?.onBack(up,history);
     $('#farm-voice-back').onclick = () => {
+      if (up() || window.FarmNavigation?.pop()) return;
       const current = getPerson(person.id);
       if (current) talk(current); else closeModal();
     };
@@ -204311,7 +204687,7 @@ window.FarmCards=(()=>{
     const owner=portraitKey(),back=savedContacts;
     const root=show('Link portrait',fine('Choose a character for '+number+'. Only this phone uses the link.')+
       '<div class="directory-portraits"><input type="search" aria-label="Find a character" placeholder="Find a character" autocomplete="off"><div></div></div>',[
-        selected&&['Remove link',()=>saveLink(''),'portrait-remove'],['Back to Contacts',back,'portrait-back']
+        selected&&['Remove link',()=>saveLink(''),'portrait-remove'],['Back',()=>FarmNavigation.pop()||back(),'portrait-back']
       ],'cards');
     function saveLink(id){
       if(!root.isConnected||!modal.open||FarmLife.visiting||portraitKey()!==owner)return;
@@ -204439,7 +204815,7 @@ window.FarmCards=(()=>{
     const rows=contacts.map(c=>({name:c.name,key:c.id,contact:c,choice:'potential-'+c.id,
       detail:c.phone||c.email||'',action:c.id.startsWith('card:')?()=>card({key:c.id.slice(5),name:c.name}):null}));
     FarmDirectory.open('saved',()=>({potential:rows,game:[],portraits:()=>portraits(FarmContactImport.list())}),[
-      ['Back',settings,'saved-back'],['Phone','phone','phone']
+      ['Back',()=>FarmNavigation.pop()||settings(),'saved-back'],['Phone','phone','phone']
     ],[],[],'potential');
   }
   function settings(){
@@ -204473,7 +204849,7 @@ window.FarmCards=(()=>{
       },'keep'],
       (native?.platform!=='web'||navigator.contacts?.select)&&native?.pickContact&&['Choose from phone contacts',()=>{waiting={root,c};native.pickContact();},'pick'],
       links().has(c.key)&&['Remove number',()=>{const d=links();d.delete(c.key);if(write(d))card(c);},'unlink'],
-      ['Back',()=>card(c),'back']
+      ['Back',()=>FarmNavigation.pop()||card(c),'back']
     ],'cards');
     root.querySelector('[name=fullname]').value=entry.later&&FarmDay.time().year>=entry.after?entry.later:entry.name||c.name;
     root.querySelector('[name=number]').value=FarmPhoneNumbers.normalize(entry.phone);
@@ -204538,7 +204914,7 @@ window.FarmCards=(()=>{
     const calls=FarmPocket.missed()?get('ivCalls',[]):[];
     if(calls.length)set('heardIV',calls[0].day);
     show('Voicemail',text(calls.length?'Breezy · Isla Vista':'No messages yet.'),[
-      ...calls.map(c=>[c.day,()=>show('Breezy',fine(c.day)+text(messages[c.n]),[['Back',voicemail,'back'],leave],'cards'),'message']),
+      ...calls.map(c=>[c.day,()=>show('Breezy',fine(c.day)+text(messages[c.n]),[['Back',()=>FarmNavigation.pop()||voicemail(),'back'],leave],'cards'),'message']),
       ['Phone','phone','phone']
     ],'cards');
   }
@@ -204835,7 +205211,7 @@ window.FarmContactImport=(()=>{
         ['From this phone',()=>pick(false),'contact-phone','Use your phone contacts'],
       ['From a file',()=>pick(true),'contact-file','Google CSV or Apple vCard (.vcf)'],
       ['Type a name',()=>edit(null,back),'contact-type'],
-      ['Back to Contacts',back,'contact-back']
+      ['Back',()=>FarmNavigation.pop()||back(),'contact-back']
     ],'contact-add');
     async function pick(file){
       const token=uid();
@@ -206152,9 +206528,9 @@ window.FarmYard=(()=>{
   }
   function help(){
     scene('Outside the house','Tap a tool, then tap where you want to use it. Or switch tools with L and R, face your target and press Y or C. Tap the phone anytime to open it.',[
-      ['Plant something',()=>scene('A handful of seeds','Walk over a packet dropped by YHWH. The shape tells you what’s inside. Hoe the lawn or use a ready bed. Y plants one seed. Tap the soil to pick a crop for this and future plantings. Water once or wait for rain. Sprouts take 15 seconds. Harvest with the sickle after a minute. Refill at the well, pond or rain barrel.',[['Back',help],away]),'plant'],
-      ['Gather or fish',()=>scene('What you can keep','Use the axe on a tree, the pickaxe on stone, or the sickle on long grass. Cast at the pond and pull when the float dips. You can always stop for a rest.',[['Back',help],away]),'gather'],
-      ['Back to the bag',pack,'pack']],'yard');
+      ['Plant something',()=>scene('A handful of seeds','Walk over a packet dropped by YHWH. The shape tells you what’s inside. Hoe the lawn or use a ready bed. Y plants one seed. Tap the soil to pick a crop for this and future plantings. Water once or wait for rain. Sprouts take 15 seconds. Harvest with the sickle after a minute. Refill at the well, pond or rain barrel.',[['Back',()=>FarmNavigation.pop()||help()],away]),'plant'],
+      ['Gather or fish',()=>scene('What you can keep','Use the axe on a tree, the pickaxe on stone, or the sickle on long grass. Cast at the pond and pull when the float dips. You can always stop for a rest.',[['Back',()=>FarmNavigation.pop()||help()],away]),'gather'],
+      ['Back to the bag',()=>FarmNavigation.pop()||pack(),'pack']],'yard');
   }
   function commit(q,cost,msg,start,action){
     if(q.energy<cost)return scene('In the shade','Your arms could use a moment.',[['Rest',rest,'rest'],away],'yard');
@@ -206808,7 +207184,6 @@ const Homestead = (() => {
 
   function settings(to = 'home', id = null) {
     farmThread = null;
-    if (modal.open) closeModal();
     navigate(to, id);
   }
 
@@ -206875,7 +207250,6 @@ const Homestead = (() => {
   }
 
   function chat(person, channel) {
-    closeModal();
     farmThread = person.id;
     navigate('messages', person.id, channel ? {channel} : {});
   }
@@ -207078,9 +207452,9 @@ const Homestead = (() => {
       case 'farm-clock': if (!FarmGame.isOpen()) open(); FarmDay.showClock(); break;
       case 'back-to-farm': open(); break;
       case 'farm-houses': directory(); break;
-      case 'farm-house': manage(id); break;
-      case 'farm-move-in': moveIn(id); break;
-      case 'farm-residence': residence(id); break;
+      case 'farm-house': FarmAdmin.child(()=>manage(id)); break;
+      case 'farm-move-in': FarmAdmin.child(()=>moveIn(id)); break;
+      case 'farm-residence': FarmAdmin.child(()=>residence(id)); break;
       case 'farm-family': settings('family'); break;
       case 'farm-add': settings('family'); personEditor(); break;
       case 'farm-chat': case 'farm-phone-person': {
@@ -208010,13 +208384,17 @@ window.FarmKit=(()=>{
     const earlier=(Array.isArray(book)?book:[]).filter(q=>q&&typeof q.caption==='string');
     const people=FarmReconnections.entries();
     let page=0,archive=false;
+    function remember(){
+      const state=[page,archive];
+      panel.remember(()=>{[page,archive]=state;render();});
+    }
     function render(){
       panel.replaceChildren();panel.scrollTop=0;
       const entries=archive?earlier:people;
       const count=entries.length,pages=Math.max(1,Math.ceil(count/3));
       const nav=el('div','kit-memories');
       nav.append(el('h3','kit-count',archive?'Places & stories':'People'));
-      if(earlier.length)nav.append(action(archive?'People':'Places & stories',()=>{archive=!archive;page=0;render();},'switch-journal'));
+      if(earlier.length)nav.append(action(archive?'People':'Places & stories',()=>{remember();archive=!archive;page=0;render();},'switch-journal'));
       panel.append(nav);
       if(!count){
         const empty=el('div','kit-blank');
@@ -208039,7 +208417,7 @@ window.FarmKit=(()=>{
       const foot=el('div','kit-pages');
       function more(delta){
         const btn=button('kit-action',()=>{
-          page+=delta;render();
+          remember();page+=delta;render();
           panel.querySelector('[data-page="'+delta+'"]:enabled')?.focus({preventScroll:true});
         },delta<0?'Newer':'Older');
         btn.dataset.page=delta;
@@ -208074,7 +208452,10 @@ window.FarmKit=(()=>{
     modal.querySelector('#modal-title').replaceChildren(title);
     const strip=modal.querySelector('.kit-tabs'),panel=modal.querySelector('#kit-panel');
     const pages={settings,family,bag,journal,degrees,audio,system};
-    function select(key,focus=false){
+    const remember=panel.remember=FarmNavigation.trail(panel);
+    function select(key,focus=false,returning=false){
+      const prior=panel.dataset.page,top=panel.scrollTop;
+      if(!returning&&prior&&key!==prior)remember(()=>{select(prior,true,true);panel.scrollTop=top;});
       for(const tab of strip.children){
         const on=tab.dataset.kitTab===key;
         tab.setAttribute('aria-selected',String(on));tab.tabIndex=on?0:-1;
@@ -208131,10 +208512,9 @@ window.FarmKit=(()=>{
       e.preventDefault();e.stopPropagation();
     };
     menu.pad=(hit,a,b)=>{
-      if(hit(b)||hit(9)){
-        if(panel.dataset.page==='icons'&&!hit(9))select('settings',true);
-        else closeModal();
-      }else if(hit(4)||hit(6))cycle(-1);
+      if(hit(b))handleBack();
+      else if(hit(9))closeModal();
+      else if(hit(4)||hit(6))cycle(-1);
       else if(hit(5)||hit(7))cycle(1);
       else if(hit(a)){
         if(panel.contains(document.activeElement))document.activeElement.click();
@@ -208438,11 +208818,26 @@ window.FarmConnections=(()=>{
     body.replaceChildren(...children);
     dialog.scrollTop=0;
   }
+  // Keep filtered repository lists and their position. The token form is
+  // never recorded, and leaving Connections discards all the pages.
+  let pages=[];
+  function remember(){
+    const title=dialog.querySelector('h2').textContent;
+    const nodes=[...body.childNodes],offset=dialog.scrollTop;
+    pages.push(()=>{screen(title,...nodes);dialog.scrollTop=offset;});
+    if(pages.length>12)pages.splice(1,1);
+  }
+  function back(){
+    if(!dialog?.open)return false;
+    if(!pages.length)return close();
+    pages.pop()();
+    return true;
+  }
   function close(){
     if(!dialog?.open)return false;
     cancelRead?.();
     body.replaceChildren();dialog.close();
-    context={};
+    context={};pages=[];
     return true;
   }
   function start(projectId='',note=''){
@@ -208452,9 +208847,9 @@ window.FarmConnections=(()=>{
       dialog.setAttribute('aria-labelledby','connections-title');
       const head=element('header'),title=element('h2');
       title.id='connections-title';
-      head.append(title,button('Done',close,'links-done'));
+      head.append(button('‹ Back',back,'links-back'),title,button('Done',close,'links-done'));
       body=element('section');dialog.append(head,body);
-      dialog.oncancel=e=>{e.preventDefault();close();};
+      dialog.oncancel=e=>{e.preventDefault();back();};
       document.body.append(dialog);
     }
     context={projectId,note};
@@ -208462,8 +208857,15 @@ window.FarmConnections=(()=>{
     hub();
   }
   function workshop(text=''){
+    // Workshop is another layer. Done and Apply can still dismiss the
+    // whole tool, while Back reopens the exact list or detail underneath.
+    const previous=pages,origin=context;
+    remember();
     close();
-    Workshop.open();
+    Workshop.open('',()=>{
+      context=origin;pages=previous;
+      dialog.showModal();back();
+    });
     const field=$('#ws-ask');
     if(text){
       field.value=text.slice(0,field.maxLength);
@@ -208474,6 +208876,7 @@ window.FarmConnections=(()=>{
     else field.focus();
   }
   function hub(){
+    pages=[];
     const links=[
       iconButton('ChatGPT workshop','agent',()=>workshop(),'links-agent'),
       iconButton(account?'GitHub · @'+account.login:'Connect GitHub','github',github,'links-github')
@@ -208523,6 +208926,7 @@ window.FarmConnections=(()=>{
     return result;
   }
   function github(){
+    pages=[hub];
     if(account)return repositories(1);
     const title=element('label','Fine-grained GitHub token');
     title.htmlFor='links-secret';
@@ -208564,7 +208968,8 @@ window.FarmConnections=(()=>{
   function disconnect(){
     account=null;hub();
   }
-  async function repositories(page){
+  async function repositories(page,rememberList=false){
+    if(rememberList)remember();
     const status=element('p','Fetching repositories…');
     status.setAttribute('role','status');
     const list=element('div',null,'links-list');
@@ -208582,7 +208987,7 @@ window.FarmConnections=(()=>{
         const matches=available.filter(r=>r.full_name.toLowerCase().includes(query));
         rows.replaceChildren();
         for(const r of matches){
-          const b=button(r.full_name,()=>details(r,page));
+          const b=button(r.full_name,()=>details(r));
           b.append(element('small',[r.private?'Private':'Public',r.language,r.pushed_at?.slice(0,10)].filter(Boolean).join(' · ')));
           rows.append(b);
         }
@@ -208591,8 +208996,8 @@ window.FarmConnections=(()=>{
       search.oninput=filter;
       if(available.length)list.append(search);
       list.append(rows);filter();
-      if(page>1)nav.append(button('‹ Earlier',()=>repositories(page-1)));
-      if(repos.length===PAGE_SIZE&&page<9999)nav.append(button('Next ›',()=>repositories(page+1)));
+      if(page>1)nav.append(button('‹ Earlier',()=>repositories(page-1,true)));
+      if(repos.length===PAGE_SIZE&&page<9999)nav.append(button('Next ›',()=>repositories(page+1,true)));
       nav.append(button('Refresh',()=>repositories(page)));
     }catch(error){
       if(error.name==='AbortError')return;
@@ -208600,7 +209005,8 @@ window.FarmConnections=(()=>{
       list.append(button(account?'Try again':'Reconnect',github));
     }
   }
-  function details(repo,page){
+  function details(repo){
+    remember();
     const url=githubUrl('https://github.com/'+repo.full_name);
     const subtitle=element('p',[(repo.private?'Private':'Public'),repo.default_branch,repo.language].filter(Boolean).join(' · '));
     const about=element('p',String(repo.description||'').slice(0,350));
@@ -208625,7 +209031,7 @@ window.FarmConnections=(()=>{
       workshop(lead+' for '+url+'.\n'+context.note);
     },'links-draft');
     screen(repo.full_name,subtitle,about,...(ideas.length?[ideas,pin,status]:[]),draft,
-      button('‹ Repositories',()=>repositories(page)));
+      button('‹ Repositories',back));
   }
 
   // Recognition goes through the system recognizer or browser. A transcript
@@ -208684,7 +209090,7 @@ window.FarmConnections=(()=>{
     }
   }
   window.addEventListener('pagehide',()=>{cancelSpeech?.();account=null;close();});
-  return {open:start,back:close,addMic};
+  return {open:start,back,addMic};
 })();
 
 ;
@@ -209567,16 +209973,16 @@ window.FarmSeoul=(()=>{
       ['Open in browser',()=>{
         if(window.AncestralNative?.openBook)AncestralNative.openBook(home);
         else window.open(home,'_blank','noopener,noreferrer');
-      },'bts-browser'],['Back to the booth',booth,'booth']]);
+      },'bts-browser'],['Back to the booth',handleBack,'booth']]);
   }
   function booth(){
     const {show,text,fine}=FarmPage;
     if(installed()){
       show('BTS House',text('It’s on your phone! Look for the purple house next to ABC House.')+
         fine('Hangul, counting, music and games for two · Ages 3 and 4'),[
-        ['Play BTS House',()=>{closeModal();play();},'bts-open'],
+        ['Play BTS House',play,'bts-open'],
         ['Get the real app',outside,'bts-real','For grown-ups · Free'],
-        ['Back to the show',closeModal,'leave']]);
+        ['Back to the show',handleBack,'leave']]);
       return;
     }
     show('BTS House · Gift booth',text('Your concert ticket came with a purple star. Trade it for a little house full of games!')+
@@ -209584,9 +209990,9 @@ window.FarmSeoul=(()=>{
       ['Buy BTS House · ★ 1',()=>{
         if(!installed()&&!FarmLife.merge({btsHouseInstalled:true}))return;
         FarmLife.event('seoul-bts-house','I traded my purple star for BTS House at the concert in Seoul.');
-        booth();
+        FarmNavigation.replace();booth();
       },'bts-install','Install on this character’s phone'],
-      ['Back to the show',closeModal,'leave']]);
+      ['Back to the show',handleBack,'leave']]);
   }
 
   // A call and response with no beat deadline. A parent can play the
@@ -218589,7 +218995,7 @@ window.FarmFlights=(()=>{
     if(buy){
       action=['Get free ticket',()=>{
         if(!ready(t))return open(source);
-        if(FarmLife.merge({boardingPass:t}))view(t,source);
+        if(FarmLife.merge({boardingPass:t})){FarmNavigation.replace();view(t,source);}
       },'buy-ticket',current()?'Replaces the ticket in your phone':''];
     }else if(!ready(t)){
       action=['Keep ticket',closeModal,'not-yet',(t.date>day()?'Board Jan 2 in ':'Board in ')+city(t.from).name+' · '+city(t.from).code];
@@ -220456,11 +220862,11 @@ window.FarmFoosball=(()=>{
   function players(){
     const roles=FarmTogether.members(),here=k=>nearby(FarmTogether.pose(k));
     if(!roles.length)return page('Invite a player',text('Connect with someone in family play to invite them here.'),[
-      ['Invite to Ancestral',()=>FarmInvites.picker(),'foos-family'],['Back',table,'foos-table']]);
+      ['Invite to Ancestral',()=>FarmInvites.picker(),'foos-family'],['Back',()=>FarmNavigation.pop()||table(),'foos-table']]);
     roles.sort((a,b)=>Number(here(b))-Number(here(a))||title(a).localeCompare(title(b)));
     page('Play with someone',fine('They can join you here from anywhere. Phone alerts need to be on for that player.'),
       [...roles.map(k=>[title(k),()=>invite(k),'foos-player-'+k,here(k)?'At the table':FarmTogether.pose(k)?'Playing now':'Away']),
-        ['Back',table,'foos-table']]);
+        ['Back',()=>FarmNavigation.pop()||table(),'foos-table']]);
   }
   function inbox(){
     if(abc(current))return ABCDuel.invite();
@@ -220673,17 +221079,25 @@ window.FarmFoosball=(()=>{
       if(reg.getNotifications)for(const n of await reg.getNotifications({tag:'foosball'}))n.close();
     }catch{}
   }
-  async function settings(){
+  async function settings(returnTo=modal.querySelector('.little-life')?.returnToRace){
     if(!FarmTogether.active())return status('Connect to family play first.');
-    const root=page('Game notifications',text('Get invitations to Tilt, foosball and ABC House, including cancellations.'),[quit]);
+    function render(body,actions){
+      const root=page('Game notifications',body,actions);
+      if(returnTo){
+        root.returnToRace=returnTo;
+        FarmNavigation.onBack(returnTo,root);
+      }
+      return root;
+    }
+    const root=render(text('Get invitations to Tilt, foosball and ABC House, including cancellations.'),[quit]);
     const enabled=native()?native().enabled():await hasBell()&&Notification.permission==='granted';
     if(!root.isConnected)return;
     const hint=native()?'Your phone schedules background checks. For immediate alerts when the app is closed, enable notifications in the installed web app too.':
       !web()?'Open the browser edition. On iPhone, add it to your Home Screen and open it there.':
         'Tap a live invitation to join the game in its place and time.';
-    page('Game notifications',text(enabled?'Phone alerts are on.':'Phone alerts are off.')+fine(hint),[
+    render(text(enabled?'Phone alerts are on.':'Phone alerts are off.')+fine(hint),[
       (native()||web())&&[enabled?'Turn off alerts':'Notify my phone',()=>toggle(!enabled),'foos-bell'],
-      ['Back',inbox,'foos-back']]);
+      ['Back',handleBack,'foos-back']]);
   }
   async function toggle(enable){
     const ticket=serial;
@@ -221250,7 +221664,7 @@ window.FarmCamera=(()=>{
   }
   function capture(launch=true){
     const root=sheet(FarmPage.text('Take a photo with this device. You can review it before saving.'),
-      [['Open camera',capture,'camera-again'],art(()=>capture(false)),navigator.mediaDevices?.getUserMedia&&['Use camera here',live,'camera-live']]);
+      [['Open camera',capture,'camera-again'],art(()=>capture(false)),navigator.mediaDevices?.getUserMedia&&['Use camera here',()=>{FarmNavigation.push();live();},'camera-live']]);
     const input=document.createElement('input');
     input.type='file';input.accept='image/*';input.setAttribute('capture','environment');
     input.hidden=true;root.append(input);
@@ -221305,12 +221719,18 @@ window.FarmCamera=(()=>{
        ['Make pixel art',()=>FarmPixelArt.preview(canvas,()=>review(canvas,retake),true),'camera-art'],
        ['Take another photo',retake,'camera-retake']]);
     root.prepend(canvas);
+    // A review replaces the capture sheet and stops the active stream.
+    // Rebuild the camera on Back without firing the device picker again.
+    FarmNavigation.onBack(()=>{retake(false);return true;},root);
   }
   async function live(){
     const root=sheet('<video muted autoplay playsinline aria-label="Camera preview"></video>',
       [['Take photo',()=>preview(video,live),'camera-shutter'],art(live)]);
     const video=root.querySelector('video');
     video.muted=true;frame(video);
+    root.closest('#editor').addEventListener('farm-resume',()=>{
+      if(closed){FarmNavigation.replace();live();}
+    });
     let stream,closed=false;
     function stop(){
       closed=true;watch.disconnect();
@@ -221641,7 +222061,7 @@ window.FarmRecorder=(()=>{
     const supported=!!window.MediaRecorder,game=supported&&!!document.getElementById('farm-canvas')?.captureStream;
     const display=supported&&!!navigator.mediaDevices?.getDisplayMedia;
     if(!game&&!display)return fallback('This browser can’t record video.');
-    const options=[latest&&['Review last clip',preview,'review-clip'],
+    const options=[latest&&['Review last clip',()=>{FarmNavigation.push();preview();},'review-clip'],
       game&&['Record the game',()=>start(false),'record-game','Hide menus and controls'],
       display&&[window.AncestralNative?.linux?'Record this window':'Record my screen',()=>start(true),'record-screen',window.AncestralNative?.linux?'Include game menus and controls':'Choose a tab or screen, including menus and controls']];
     sheet(FarmPage.text('Tap Stop to watch or save your recording.')+
@@ -221745,8 +222165,12 @@ window.FarmRecorder=(()=>{
           try{await navigator.share({files:[file]});}
           catch(e){if(e.name!=='AbortError')toast('Save a copy to share it from Files.');}
         },'share-clip'],
-        ['Discard this clip',()=>{latest=null;open();},'discard-clip']
+        ['Discard this clip',()=>{latest=null;FarmNavigation.pop();FarmNavigation.replace();open();},'discard-clip']
       ])]);
+    root.closest('form').addEventListener('farm-resume',()=>{
+      FarmNavigation.replace();
+      if(latest===file)preview();else open();
+    });
     const video=root.querySelector('video'),url=URL.createObjectURL(file);
     Object.assign(video.style,{width:'100%',maxHeight:'40vh',backgroundColor:'#203239'});
     video.src=url;
@@ -221842,7 +222266,13 @@ window.FarmRamyaApp=(()=>{
     },still?0:110);
   }
   function desk(back){FarmDesk.open('desktop',back,null,'ramya');}
-  function open(back=closeModal){
+  function open(back=closeModal,insideDesk=false){
+    const steps=[];
+    function up(){
+      if(steps.length){[kind,n,history]=steps.pop();render();return true;}
+      if(insideDesk||!FarmNavigation.pop())back();
+      return true;
+    }
     let kind='walk',n=activities[kind][2],message='',history=false;
     function render(){
       const [name,unit]=activities[kind],walk=total('walk'),cups=total('water');
@@ -221862,11 +222292,13 @@ window.FarmRamyaApp=(()=>{
       '<div class="wk-row">'+btn('less','−')+'<label>'+name+' <input type="number" aria-label="'+name+' '+unit+'" min="1" max="999" inputmode="numeric" id="wk-value" value="'+n+'"> <span id="wk-unit">'+unitOf(unit,n)+'</span></label>'+btn('more','+')+'</div>'+
       btn('add','Log '+name.toLowerCase(),'wk-add')+
       '<div class="wk-note" role="status">'+esc(message||'“I was going to count steps. Then I remembered I leave my phone on the kitchen counter.”')+'</div>';
+      if(insideDesk)FarmNavigation.replace();
       showModal('Walkies','walkies','<div id="wk"><div class="wk-row"><span>Ramya’s prototype</span><span>'+fmt(day)+'</span></div>'+
         FarmPage.canvas(166,65,'Ramya in her baseball cap and a small rabbit out for a walk')+
         '<div class="wk-totals"><span>'+walk+' min walking</span><span>'+count+' gym '+(count===1?'set':'sets')+'</span><span>'+cups+' '+unitOf('cups',cups)+'</span></div>'+
         details+'<div class="wk-row">'+btn('back','‹ Back')+btn('week',history?'Today':'7 days')+(list.length?btn('undo','Undo last'):'')+btn('cap','Cap')+'</div></div>',()=>{});
       const root=modal.querySelector('#wk');
+      FarmNavigation.onBack(up,root);
       park(root);
       const input=root.querySelector('#wk-value');
       if(input)input.oninput=()=>{
@@ -221877,7 +222309,10 @@ window.FarmRamyaApp=(()=>{
       root.onclick=ev=>{
         const k=ev.target.closest('[data-walkies]')?.dataset.walkies;
         if(!k)return;
-        if(k==='back')return back();
+        if(k==='back')return up();
+        if(k==='week'||(Object.hasOwn(activities,k)&&k!==kind)){
+          steps.push([kind,n,history]);if(steps.length>64)steps.shift();
+        }
         if(k==='week')history=!history;
         if(k==='cap')FarmLife.set('walkiesCap',(FarmLife.get('walkiesCap',0)+1)%colors.length);
         if(k==='undo'){
@@ -221959,12 +222394,35 @@ window.FarmGPT=(()=>{
     const note=s=>{status.textContent=s;};
     let mode=file?'release':'chat',thread=blank(),threads=[],key='',account=null,selected=-1,manual=false,
       busy=false,recording=null,unclean='',storageError=false,screen='chat';
-    const recent=button('Chats',()=>screen==='list'?show():list(),'chats');
-    const fresh=button('+ New',()=>{file=null;choose(blank());},'new');
+    const pages=[];
+    function remember(){
+      const query=log.querySelector('[type=search]')?.value;
+      const request=log.querySelector('#gpt-release-text')?.value;
+      pages.push({mode,screen,thread,query,request,top:log.scrollTop});
+      if(pages.length>48)pages.shift();
+    }
+    function up(){
+      if(!pages.length)return false;
+      const page=pages.pop();
+      mode=page.mode;
+      if(thread!==page.thread)choose(page.thread);
+      if(page.screen==='list'){
+        list();
+        const search=log.querySelector('[type=search]');
+        if(search&&page.query){search.value=page.query;search.oninput();}
+      }else if(page.screen==='handoff')handoff(page.request,true);
+      else if(page.screen==='setup')setup();
+      else show();
+      log.scrollTop=page.top;return true;
+    }
+    FarmNavigation.onBack(up,log);
+    const recent=button('Chats',()=>{if(screen==='list')up();else{remember();list();}},'chats');
+    const fresh=button('+ New',()=>{remember();file=null;choose(blank());},'new');
     const settings=button('Connect',()=>account?.connected?workshop(true):connect(true),'account');
     const halt=button('Stop',null,'cancel');
     top.append(recent,fresh,settings,halt);
     const modes=[['chat','Chat'],['app-edit','Edit records'],['release','Change game']].map(([id,label])=>button(label,()=>{
+      if(mode!==id||screen!=='chat')remember();
       mode=id;
       const latest=thread.messages.at(-1);
       if(id==='release'&&!field.value.trim()&&latest?.role==='assistant')return handoff(latest.text);
@@ -221974,7 +222432,7 @@ window.FarmGPT=(()=>{
     const clean=button('Polish',()=>ask(true),'polish');
     const undo=button('Undo polish',()=>{field.value=unclean;edit();},'undo');
     const external=button('Open ChatGPT ↗',()=>copy('',true),'external');
-    const post=button('Set up Dot',()=>setup(),'dot');
+    const post=button('Set up Dot',()=>{if(screen!=='setup'){remember();setup();}},'dot');
     foot.append(post,clean,undo,external);
     function controls(){
       const locked=busy||!!recording;
@@ -222026,7 +222484,7 @@ window.FarmGPT=(()=>{
       const next=accountKey(packet);
       if(next===key){field.value=thread.draft;return;}
       const draft=field.value;
-      key=next;threads=[];
+      key=next;threads=[];pages.length=0;
       try{
         const data=JSON.parse(localStorage.getItem(key)||'[]');
         if(Array.isArray(data))threads=data.filter(c=>c&&typeof c.id==='string'&&typeof c.draft==='string'&&
@@ -222055,7 +222513,7 @@ window.FarmGPT=(()=>{
         if(value.length>max)return note('Too long to append. Copy the message instead.');
         field.value=value;edit();field.focus();
       }));
-      if(reply||row.role==='release')actions.prepend(button(reply?'Request change':'Reopen draft',()=>handoff(row.text,!reply),'release-'+log.childElementCount));
+      if(reply||row.role==='release')actions.prepend(button(reply?'Request change':'Reopen draft',()=>{remember();handoff(row.text,!reply);},'release-'+log.childElementCount));
       item.append(actions);log.append(item);
     }
     function show(){
@@ -222095,10 +222553,11 @@ window.FarmGPT=(()=>{
           const row=node('row',''),remove=button('Delete',()=>{
             if(remove.textContent==='Delete'){remove.textContent='Confirm';return;}
             threads=threads.filter(c=>c.id!==item.id);
+            for(const page of pages)if(page.thread.id===item.id)page.thread=blank();
             if(item.id===thread.id){thread=blank();field.value='';unclean='';}
             save();controls();list();
           });
-          row.append(button(title(item),()=>choose(item)),remove);rows.append(row);
+          row.append(button(title(item),()=>{remember();choose(item);}),remove);rows.append(row);
         }
       }
       search.oninput=filter;
@@ -222198,7 +222657,7 @@ window.FarmGPT=(()=>{
       }catch{note('Couldn’t open that app. Your draft is still here.');}
     }
     function workLink(text){return 'https://chatgpt.com/?prompt='+encodeURIComponent(text)+'&surface=work';}
-    function setup(back=show){
+    function setup(back=()=>up()||show()){
       if(busy||recording)return;
       screen='setup';controls();
       const panel=node('post',''),label=document.createElement('label'),value=document.createElement('input');
@@ -222251,7 +222710,7 @@ window.FarmGPT=(()=>{
       const work=button('Open in ChatGPT ↗',()=>take('work'),'publish');
       const mail=button('Email Dot ↗',()=>take('email'),'email-dot');
       const share=button(file&&navigator.canShare?.({files:[file]})?'Share with clip':'Share…',()=>take('share'),'share');
-      const editDot=button(address?'Change Dot':'Set up Dot',()=>setup(()=>handoff(request.value,true)),'edit-dot');
+      const editDot=button(address?'Change Dot':'Set up Dot',()=>{remember();setup();},'edit-dot');
       const copyOnly=button('Copy',()=>copy(request.value),'copy-request');
       actions.append(work);
       if(address)actions.append(mail);
@@ -222271,7 +222730,11 @@ window.FarmGPT=(()=>{
       if(source.length>64000&&!resume)note('Long reply. Review the full text before sharing.');
       log.scrollTop=0;
     }
-    send.onclick=()=>mode==='chat'?ask():mode==='app-edit'?workshop(false):handoff();
+    send.onclick=()=>{
+      if(mode==='chat')return ask();
+      if(mode==='app-edit')return workshop(false);
+      if(screen!=='handoff'){remember();handoff();}
+    };
     // Keep the same editable element during recognition. Android keyboards
     // can lose their input connection when a partial arrives in a read-only field.
     field.onbeforeinput=e=>{if(busy||recording)e.preventDefault();};
@@ -222482,7 +222945,17 @@ window.FarmImages=(()=>{
         const b=document.createElement('button');
         b.type='button';b.dataset.thumb=String(i);b.title=file.name;
         b.setAttribute('aria-label',file.name);
-        b.onclick=()=>show(i);
+        // A swipe on the image can suppress the next synthesized click
+        // in a WebView. Accept a stationary touch on its own, preserving
+        // native horizontal scrolling and keyboard activation.
+        let down;
+        b.onpointerdown=e=>{down=e.pointerType==='touch'&&e.isPrimary?e:null;};
+        b.onpointercancel=()=>{down=null;};
+        b.onpointerup=e=>{
+          if(down?.pointerId===e.pointerId&&Math.hypot(e.clientX-down.clientX,e.clientY-down.clientY)<8&&i!==index)show(i);
+          down=null;
+        };
+        b.onclick=()=>{if(i!==index||!original)show(i);};
         frag.append(b);
       });
       strip.append(frag);
@@ -222599,8 +223072,8 @@ window.FarmImages=(()=>{
     control('prev').onclick=()=>show(index-1);
     control('next').onclick=()=>show(index+1);
     if(returnTo)control('files').textContent='Back';
-    control('files').onclick=()=>returnTo?returnTo():browse(dir);
-    control('up').onclick=()=>browse(dir.parent);
+    control('files').onclick=()=>returnTo?handleBack():browse(dir);
+    control('up').onclick=()=>handleBack();
     // A swipe turns the page at fit size. At higher magnification leave both
     // axes to native scrolling and don't turn a pan into a tap-to-zoom.
     stage.onpointerdown=e=>{
@@ -222633,13 +223106,21 @@ window.FarmImages=(()=>{
       if(!root.isConnected||!modal.open)return false;
       if(!view.hidden){
         if(zoom!==1){zoom=1;fit();}
-        else if(returnTo)returnTo();
-        else browse(dir);
-      }else if(dir.parent)browse(dir.parent);
+        else if(returnTo){if(!FarmNavigation.pop())returnTo();}
+        else{
+          browse(dir);
+          list.querySelectorAll('[data-entry=image]')[index]?.focus({preventScroll:true});
+        }
+      }else if(dir.parent){
+        const child=dir;
+        browse(dir.parent);
+        list.children[Array.from(dir.folders.values()).indexOf(child)]?.focus({preventScroll:true});
+      }
       else return false;
       return true;
     };
     stepBack=back;
+    FarmNavigation.onBack(back,root);
     function forget(){
       // The browser may keep an entire page alive in its back/forward cache.
       for(const input of root.querySelectorAll('input[type=file]'))input.value='';
@@ -222699,23 +223180,42 @@ window.FarmHomeMovies=(()=>{
     for(let y=49;y<59;y+=3)r(114,y,11,1,rim);
     r(123,60,2,2,'#9de18c');
   }
-  function attach(box){
+  function attach(box,trail){
     const panel=box.querySelector('.reel-device'),shorts=box.querySelector('.reel-shorts');
     const tabs=box.querySelectorAll('[data-reels]');
     let movie;
-    for(const tab of tabs)tab.onclick=()=>{
+    function select(tab){
       const device=tab.dataset.reels==='device';
       tabs.forEach(b=>b.setAttribute('aria-pressed',String(b===tab)));
       panel.hidden=!device;shorts.hidden=device;
       if(!device)movie?.pause();
-      else if(!movie)movie=setup(panel);
+      else if(!movie)movie=setup(panel,()=>trail.push('picker'));
+    }
+    for(const tab of tabs)tab.onclick=()=>{
+      if(tab.getAttribute('aria-pressed')==='true')return;
+      trail.push(panel.hidden?'shorts':'device');
+      select(tab);
     };
+    FarmNavigation.onBack(()=>{
+      if(panel.querySelector('.reel-theater')){
+        panel.querySelector('[data-movie=size]').click();
+        return true;
+      }
+      if(!trail.length)return false;
+      const previous=trail.pop();
+      if(previous==='picker')movie.clear();
+      else{
+        const tab=box.querySelector('[data-reels='+previous+']');
+        select(tab);tab.focus({preventScroll:true});
+      }
+      return true;
+    },box);
   }
-  function setup(panel){
+  function setup(panel,enterPlayer){
     const button=(id,label,mark=label)=>'<button type="button" data-movie="'+id+'" aria-label="'+label+'">'+mark+'</button>';
     panel.innerHTML='<input type="file" multiple accept="video/*" aria-label="Choose videos" hidden>'+
       '<div class="movie-empty"><canvas width="160" height="80" aria-hidden="true"></canvas></div>'+
-      '<div class="movie-player" hidden>'+
+      '<div class="movie-player" hidden>'+button('back','Back','‹ Back')+
         '<div class="movie-title"><bdi></bdi><small></small></div>'+
         '<div class="movie-stage"><video playsinline preload="metadata" aria-label="Home movie"></video>'+
         '<canvas aria-hidden="true" hidden></canvas><output hidden></output></div>'+
@@ -222806,11 +223306,20 @@ window.FarmHomeMovies=(()=>{
       intro=false;canvas.hidden=true;transport();
       if(player.classList.contains('reel-theater'))at('size').click();
     };
+    at('back').onclick=()=>handleBack();
+    function clear(){
+      release();files=[];queue.replaceChildren();player.hidden=true;
+      find('.movie-title bdi').textContent=find('.movie-title small').textContent=message.textContent='';
+      find('.movie-empty').hidden=find('.movie-private').hidden=false;
+      label(at('choose'),'Choose videos');
+      at('choose').focus({preventScroll:true});
+    }
     at('choose').onclick=()=>{video.pause();picker.click();};
     picker.onchange=()=>{
       const chosen=Array.from(picker.files).filter(file=>file.type.startsWith('video/')||!file.type);
       picker.value='';
       if(!chosen.length){message.textContent='Choose a video file.';return;}
+      if(player.hidden)enterPlayer();
       files=chosen;
       find('.movie-empty').hidden=find('.movie-private').hidden=true;player.hidden=false;
       label(at('choose'),'Choose other videos');
@@ -222889,7 +223398,7 @@ window.FarmHomeMovies=(()=>{
       release();files=[];
     });
     watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
-    return video;
+    return {pause:()=>video.pause(),clear};
   }
   return {attach};
 })();
@@ -223055,7 +223564,7 @@ window.FarmVideos=(()=>{
     return ['Save and watch the video',()=>{if(collect(c.id))play(reel(c));},'walk-video','“I filmed this place twice. Watch the light change.”'];
   }
   const films=()=>[...shorts,...FarmTowns.all.map(reel)].filter(v=>library().has(v.id));
-  function open(){
+  function open(trail=[]){
     const rows=films(),more=shorts.filter(v=>!library().has(v.id));
     const row=(v,owned)=>'<button type="button" data-film="'+v.id+'"><canvas width="160" height="90" aria-hidden="true"></canvas><span>'+
       esc(v.title)+'<small>'+stamp(v.length)+' · '+(owned?'Play':'Save and play')+'</small></span><strong aria-hidden="true">▶</strong></button>';
@@ -223065,11 +223574,16 @@ window.FarmVideos=(()=>{
       '<div class="reel-shorts"><div class="reel-head"><i></i>My videos · '+rows.length+'</div>'+
       rows.map(v=>row(v,true)).join('')+(more.length?'<div class="reel-head">More to watch</div>'+more.map(v=>row(v,false)).join(''):'')+
       '<p>Find more videos at sparkling spots on airport paths.</p></div><div class="reel-device" hidden></div></div>',[],'videos');
-    FarmHomeMovies.attach(box);
+    FarmHomeMovies.attach(box,trail);
     for(const film of [...rows,...more]){
       const button=box.querySelector('[data-film="'+film.id+'"]');
       film.make(FarmPlacesArt.kit(button.querySelector('canvas')))(film===shorts[0]?9.4:8);
-      button.onclick=()=>{if(library().has(film.id)||collect(film.id))play(film);};
+      button.onclick=()=>{
+        if(!library().has(film.id)&&!collect(film.id))return;
+        // The local movie is released as soon as its player leaves the DOM.
+        // Preserve tab visits, never a file handle or a stale playback step.
+        play(film,{trail:trail.filter(k=>k!=='picker'),id:film.id,top:modal.scrollTop});
+      };
     }
   }
   let audio;
@@ -223080,10 +223594,10 @@ window.FarmVideos=(()=>{
     gain.gain.setValueAtTime(.04,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.18);
     o.start();o.stop(now+.19);window.FarmScore?.duck?.(260);
   }
-  function play(film){
+  function play(film,source,expanded=false){
     const control=(id,label,glyph)=>'<button type="button" aria-label="'+label+'" title="'+label+'" data-v="'+id+'">'+glyph+'</button>';
     const root=FarmPage.show('Videos','<div class="reel reel-playing">'+
-      '<div class="reel-head"><i></i><span>'+esc(film.title)+'</span>'+control('list','My videos','Videos')+'</div>'+
+      control('back','Back','‹ Back')+'<div class="reel-head"><i></i><span>'+esc(film.title)+'</span>'+control('list','My videos','Videos')+'</div>'+
       '<button type="button" class="reel-image" aria-label="Play or pause video"><canvas width="160" height="90"></canvas></button>'+
       '<div class="reel-bar"><output>0:00</output><input type="range" min="0" max="'+film.length+'" step="0.1" value="0" aria-label="Playback position"><span>'+stamp(film.length)+'</span></div>'+
       '<div class="reel-buttons">'+control('prev','Previous video','❙◀')+control('rewind','Back five seconds','−5')+
@@ -223146,9 +223660,25 @@ window.FarmVideos=(()=>{
         at('audio').setAttribute('aria-label',at('audio').title);
       }catch{toast('Sound unavailable.');}
     };
-    at('prev').onclick=()=>play(rows[(index+rows.length-1)%rows.length]);
-    at('next').onclick=()=>play(rows[(index+1)%rows.length]);
-    at('list').onclick=open;
+    const wide=()=>root.querySelector('.reel').classList.contains('reel-large');
+    function list(){
+      open(source?.trail);
+      if(source){
+        modal.scrollTop=source.top;
+        modal.querySelector('[data-film="'+source.id+'"]')?.focus({preventScroll:true});
+      }
+    }
+    FarmNavigation.onBack(()=>{
+      if(wide())at('size').click();
+      else if(source)list();
+      else return false; // A movie collected while walking returns to its scene.
+      return true;
+    },root);
+    at('prev').onclick=()=>play(rows[(index+rows.length-1)%rows.length],source,wide());
+    at('next').onclick=()=>play(rows[(index+1)%rows.length],source,wide());
+    at('back').onclick=()=>handleBack();
+    at('list').onclick=list;
+    if(expanded)at('size').click();
     tick();
   }
   return {open,offer};
@@ -224397,7 +224927,7 @@ window.FarmFamilyKeys=(()=>{
     }
     if(force)localStorage.setItem(blocked,'1');
     // Dismiss the previous player's activity before showing the sign-in screen.
-    while(window.ABCHouse?.back()){}
+    window.ABCHouse?.close();
     FarmGame.close();admitted=false;
     document.body.setAttribute('data-invite-only','');
     signIn();
@@ -224412,9 +224942,10 @@ window.FarmFamilyKeys=(()=>{
   }
   // Local journals can use the same names as the three adult seats. Only
   // the signed-in player can make that journal eligible for Switch.
+  const seat=()=>FarmJoin.current()?.role||savedPlayer(localStorage.getItem(deviceSlot));
   function switchAdmin(){
     if(!admitted||FarmTogether.tabletActive()||FarmLife.profile?.invited)return false;
-    const player=FarmJoin.current()?.role||savedPlayer(localStorage.getItem(deviceSlot));
+    const player=seat();
     return player?Object.hasOwn(names,player):FarmAccess.status()==='developer'&&FarmAccess.allowed();
   }
   function paired(){
@@ -224602,7 +225133,7 @@ window.FarmFamilyKeys=(()=>{
   }
   window.addEventListener('load',invitation,{once:true});
   window.addEventListener('hashchange',invitation);
-  return {start,authorized,switchAdmin,unlock,remember,signedOut,open,invitePerson:FarmInvites.contact};
+  return {start,authorized,seat,switchAdmin,unlock,remember,signedOut,open,invitePerson:FarmInvites.contact};
 })();
 
 ;
@@ -228799,6 +229330,9 @@ window.FarmSpaceIcons=(()=>{
         const c=document.createElement('canvas');c.width=c.height=32;
         if(key==='cloud'){c.width=48;c.height=18;frame.classList.add('st-cloud');}
         paint(c,key);
+        // Scene art loaded from a file: URL can be displayed but not read
+        // back as pixels. Keep that canvas in place instead of blocking the tab.
+        if(typeof key==='function'){frame.append(c);return frame;}
         const img=document.createElement('img');img.alt='';img.src=c.toDataURL();
         frame.append(img);
       }
@@ -229176,7 +229710,7 @@ window.FarmSpaceTime=(()=>{
     for(const [id,name,art] of tabs){
       const b=document.createElement('button');b.type='button';b.dataset.stTab=id;
       const span=document.createElement('span');span.textContent=name;b.append(icon(art),span);
-      b.onclick=()=>select(id);get('.st-tabs').append(b);
+      b.onclick=()=>{if(id!==root.dataset.panel||view?.back||find.value||id==='space'&&(!overview||view||!orbit.hidden)){rememberTab();select(id);}};get('.st-tabs').append(b);
     }
     const summon=()=>{
       if(!allowed()||!FarmGame.isOpen())return;
@@ -229240,9 +229774,28 @@ window.FarmSpaceTime=(()=>{
       overview=cities;row=earth;find.value='';history=[];
       display();
     }
-    citiesButton.onclick=()=>browse(true);
-    foldersButton.onclick=()=>browse(false);
-    get('[data-st=key]').onclick=()=>select('key');
+    // A tab owns its own folder trail, current search, and scroll position.
+    // Suspend that whole view when changing tabs, including from a deep link.
+    const sections=[];
+    function rememberTab(){
+      const state={tab:root.dataset.panel,view,row,history,beforeOrbit,overview,cityScroll,
+        orbit:!orbit.hidden,query:find.value,top:list.scrollTop};
+      sections.push(state);
+      if(sections.length>64)sections.shift();
+      history=[];
+    }
+    function restoreTab(){
+      const s=sections.pop();
+      if(!s)return false;
+      activate(s.tab,s.view);
+      ({row,history,beforeOrbit,overview,cityScroll}=s);
+      find.value=s.query;
+      if(s.orbit){orbit.hidden=false;list.hidden=true;pickCity(row.id);}
+      display(s.top);list.scrollTop=s.top;return true;
+    }
+    citiesButton.onclick=()=>{if(citiesButton.ariaPressed!=='true'){rememberTab();browse(true);}};
+    foldersButton.onclick=()=>{if(foldersButton.ariaPressed!=='true'||row!==earth){rememberTab();browse(false);}};
+    get('[data-st=key]').onclick=()=>{if(!view||get('[data-st=key]').ariaPressed!=='true'){rememberTab();select('key');}};
     function folders(restore){
       if(orbit.hidden)return;
       orbit.hidden=true;list.hidden=false;
@@ -229251,7 +229804,7 @@ window.FarmSpaceTime=(()=>{
       display(restore?beforeOrbit[2]:0);
     }
     globeButton.onclick=()=>{
-      if(view)browse(true);
+      if(view){rememberTab();browse(true);}
       if(!orbit.hidden){folders(true);return;}
       beforeOrbit=[row,find.value,list.scrollTop,overview];find.value='';
       orbit.hidden=false;list.hidden=true;
@@ -229391,17 +229944,19 @@ window.FarmSpaceTime=(()=>{
     find.oninput=()=>{if(!orbit.hidden)folders(false);else display();};
     follow.onclick=()=>{
       if(FarmFollow.target)return execute('');
-      if(view)browse(true);
+      if(view){rememberTab();browse(true);}
       find.value='follow';find.oninput();
     };
-    back.onclick=()=>{
-      if(!orbit.hidden){folders(true);return;}
-      if(find.value){find.value='';display();return;}
-      if(view)return view.back?.();
-      if(!history.length)return browse(true);
+    function up(){
+      if(!orbit.hidden){folders(true);return true;}
+      if(find.value){find.value='';display();return true;}
+      if(view?.back){view.back();return true;}
+      if(view||!history.length)return restoreTab();
       const [prev,q,scroll,wasOverview]=history.pop();
-      overview=wasOverview;row=prev;find.value=q;display(scroll);
-    };
+      overview=wasOverview;row=prev;find.value=q;display(scroll);return true;
+    }
+    back.onclick=()=>handleBack();
+    FarmNavigation.onBack(up,root);
     date.oninput=time.oninput=()=>{stamp=date.value+' '+time.value;display(list.scrollTop);};
     run.onclick=()=>{
       run.ariaPressed=run.ariaPressed!=='true'?'true':'false';
@@ -229846,7 +230401,7 @@ window.FarmSystem=(()=>{
         if(FarmSpaceTime.allowed())return FarmSpaceTime.open();
         line.textContent=status==='offline'?'No signal. Try again online.':status==='locked'?'No matching key or upgrades.':'Return to your own character first.';
       },'access-check'],['Manage players',()=>FarmFamilyKeys.open(),'access-keys'],
-      ['Flight wallet',()=>FarmAirPass.open(null,space),'access-wallet'],['Back',home,'access-back']]);
+      ['Flight wallet',()=>FarmAirPass.open(null,space),'access-wallet'],['Back',()=>FarmNavigation.pop()||home(),'access-back']]);
   }
   function open(tab='home'){
     if(tab!=='permissions')return home();
@@ -229860,7 +230415,7 @@ window.FarmSystem=(()=>{
     root.onclick=ev=>{
       const key=ev.target.closest('[data-system]')?.dataset.system;
       if(!key)return;
-      if(key==='back')return home();
+      if(key==='back')return FarmNavigation.pop()||home();
       if(key==='refresh')return refresh();
       if(key==='settings'){
         if(platform()==='iOS')device().appSettings();
@@ -230225,6 +230780,13 @@ window.FarmCycles=(()=>{
     const pane=el(root,'section',null,'cy-book');
     let view='calendar',month=date.slice(0,8)+'01',length=30,compare=30,end=date;
     let book,days,dates,periods,logged,cycleLength,periodLength,expected,showEstimate;
+    const tabsSeen=[];
+    let editing=false;
+    FarmNavigation.onBack(()=>{
+      if(editing){refresh();return true;}
+      if(!tabsSeen.length)return false;
+      view=tabsSeen.pop();refresh();return true;
+    },pane);
     function fail(message){
       pane.querySelector('.yh-error')?.remove();
       const msg=line(pane,message,'yh-error');msg.setAttribute('role','alert');
@@ -230241,7 +230803,7 @@ window.FarmCycles=(()=>{
       const dialog=pane.closest('dialog');if(dialog)dialog.scrollTop=0;
     }
     function refresh(){
-      clear();
+      editing=false;clear();
       try{book=read()||{};}
       catch{return fail('Could not open this journal. Reopen Health to try again.');}
       days=book.days||{};
@@ -230270,7 +230832,7 @@ window.FarmCycles=(()=>{
       }else if(!last&&!paused)hint(summary,'Tap a date to log flow, symptoms or a note.');
       const tabs=row(pane);
       for(const [key,title] of Object.entries({calendar:'Calendar',trends:'Trends',history:'History'}))
-        button(tabs,key,title,()=>{view=key;refresh();},key===view);
+        button(tabs,key,title,()=>{if(view!==key){tabsSeen.push(view);if(tabsSeen.length>64)tabsSeen.shift();view=key;refresh();}},key===view);
       if(view==='calendar')calendar();
       if(view==='history')history(dates);
       if(view==='trends')trends();
@@ -230307,6 +230869,7 @@ window.FarmCycles=(()=>{
       if(month.slice(0,7)!==date.slice(0,7))button(pane,'jump','Today',back.onclick);
     }
     function edit(d){
+      editing=true;
       clear();
       const existing=days[d]||{},recorded=hasEntry(existing);
       const header=row(pane);
@@ -230370,6 +230933,7 @@ window.FarmCycles=(()=>{
       });
     }
     function settings(){
+      editing=true;
       clear();
       line(pane,'Lengths & estimates','yh-title');
       hint(pane,'A period starts on the first of consecutive days marked Light, Medium or Heavy. Spotting stays in your log.');
@@ -230846,7 +231410,7 @@ window.FarmYahweh=(()=>{
   }
   function tabs(root,labels,active,go){
     const bar=line(root,'','yh-row');
-    for(const [id,label] of Object.entries(labels))button(bar,label,id,()=>go(id),id===active);
+    for(const [id,label] of Object.entries(labels))button(bar,label,id,()=>{if(id!==active){FarmNavigation.push();go(id);}},id===active);
   }
   function page(key,realm,change){
     const root=panel(apps[key]);
@@ -230910,7 +231474,7 @@ window.FarmYahweh=(()=>{
       if(!real&&!player.invited){
         const who=line(root,'','yh-row');
         for(const id of ['jason','mei','ramya'])
-          button(who,FarmLife.names[id],'cycle-'+id,()=>health('game',part,null,id),id===actor);
+          button(who,FarmLife.names[id],'cycle-'+id,()=>{if(id!==actor){FarmNavigation.push();health('game',part,null,id);}},id===actor);
       }
       const view=line(root,'','yh-tracker');
       const current=()=>alive(view)&&player===FarmLife.profile;
@@ -230986,7 +231550,7 @@ window.FarmYahweh=(()=>{
         sleepEstimatedIncomplete:entry.sleepMinutes!=null?!!entry.sleepEstimatedIncomplete:!!old?.sleepEstimatedIncomplete};
       if(keepPrivate('health',[row,...saved.filter(r=>r.day!==d)].slice(0,365)))health(realm,part);
     }
-    button(root,'Preview device data','read',e=>physical(root,e.currentTarget,'health',[],v=>health(realm,part,v)));
+    button(root,'Preview device data','read',e=>physical(root,e.currentTarget,'health',[],v=>{FarmNavigation.push();health(realm,part,v);}));
     button(root,'Enter by hand','manual',()=>{
       const form=panel('Real life · Health');
       line(form,'Only values you save stay on this device. Leave a box blank to keep its previous value.','yh-sub');
@@ -231026,7 +231590,7 @@ window.FarmYahweh=(()=>{
     }
     if(!real&&edit<0)list.forEach((a,i)=>{
       const row=line(root,'','yh-row');
-      button(row,clock(a.at)+' · '+(a.label||'Alarm'),'edit'+i,()=>alarm('game',i));
+      button(row,clock(a.at)+' · '+(a.label||'Alarm'),'edit'+i,()=>{FarmNavigation.push();alarm('game',i);});
       button(row,a.on?'On':'Off','switch'+i,()=>{
         a.on=!a.on;delete a.snooze;
         set('yhwhAlarms',list);alarm();
@@ -231063,7 +231627,7 @@ window.FarmYahweh=(()=>{
         list.splice(edit,1);set('yhwhAlarms',list);
         alarm('game',-1,'Deleted '+clock(prior.at)+' alarm.',{index:edit,alarm:prior});
       });
-      button(root,'Cancel','cancel',()=>alarm());
+      button(root,'Cancel','cancel',()=>FarmNavigation.pop()||alarm());
     }
   }
   document.addEventListener('yhwh-ring',e=>modal.querySelector('[data-yh="cancel-'+Number(e.detail)+'"]')?.remove());
@@ -231183,7 +231747,7 @@ window.FarmYahweh=(()=>{
     if(saved.length){
       line(root,'Saved reports','yh-title');
       for(const s of saved){
-        const b=button(root,s.name+' · '+temp(s.temp),'saved',()=>weather('real',s));
+        const b=button(root,s.name+' · '+temp(s.temp),'saved',()=>{FarmNavigation.push();weather('real',s);});
         node(b,'small',new Date(s.at).toLocaleString());
       }
     }
@@ -231197,6 +231761,7 @@ window.FarmYahweh=(()=>{
     if(realm==='real'){
       line(root,'Read a file from this device. Nothing is uploaded or copied into the game.','yh-sub');
       const view=line(root);
+      FarmNavigation.onBack(()=>{if(!view.childElementCount)return false;view.replaceChildren();return true;},root);
       button(root,'Choose a file','pick',e=>physical(root,e.currentTarget,'files',[],file=>{
         if(!file)return;
         view.replaceChildren();
@@ -231214,9 +231779,13 @@ window.FarmYahweh=(()=>{
     line(root,folder,'yh-title');
     const toolbar=line(root,'','yh-row');
     const at=get('yhwhAt','/');
-    button(toolbar,'Go @','go-at',()=>files('game',at));
-    button(toolbar,'Up','up',()=>files('game',up(folder)));
-    button(toolbar,'~','root',()=>files());
+    function browse(path){
+      if(path===folder||!disk.dirs.includes(path))return;
+      FarmNavigation.push();files('game',path);
+    }
+    button(toolbar,'Go @','go-at',()=>browse(at));
+    button(toolbar,'Up','up',()=>browse(up(folder)));
+    button(toolbar,'~','root',()=>browse('/'));
     button(toolbar,'Set @','set-at',()=>{set('yhwhAt',folder);files('game',folder);});
     line(root,'@ '+(disk.dirs.includes(at)?at:'/'),'yh-sub');
     function edit(path,dir){
@@ -231239,7 +231808,7 @@ window.FarmYahweh=(()=>{
         if(error)return toast(error);
         files('game',folder);
       });
-      button(pane,'‹ Folder','back',()=>files('game',folder));
+      button(pane,'‹ Folder','back',()=>FarmNavigation.pop()||files('game',folder));
     }
     const section=line(root,'','yh-row');
     button(section,'+ File','file',()=>edit(null,false));
@@ -231249,7 +231818,7 @@ window.FarmYahweh=(()=>{
     const list=line(root,'','yh-list');
     for(const path of names){
       const dir=disk.dirs.includes(path);
-      button(list,(dir?'▸ ':'')+leaf(path)+(dir?'/':''),path,()=>dir?files('game',path):edit(path,false));
+      button(list,(dir?'▸ ':'')+leaf(path)+(dir?'/':''),path,()=>dir?browse(path):edit(path,false));
     }
     line(root,'The same files as the laptop.','yh-sub');
   }
@@ -231271,43 +231840,113 @@ window.FarmAdmin=(()=>{
   gear.innerHTML='<img src="art/gear.png" alt="">';
   gear.onclick=()=>open('settings');
   header.append(gear);
-  const back=document.getElementById('back-to-farm');
-  back.innerHTML='<span aria-hidden="true">‹</span> World';
-  back.title='Return to the game';
+  const world=document.getElementById('back-to-farm');
+  world.textContent='World';world.title='Return to the game';world.setAttribute('aria-label',world.title);
+  function backButton(){
+    const b=document.createElement('button');
+    b.type='button';b.className='admin-back';
+    b.title='Back';b.setAttribute('aria-label','Back');
+    b.innerHTML='<svg aria-hidden="true" width="24" height="20" viewBox="0 0 24 20" fill="currentColor"><path d="M9 2h4v3h-3v3h12v4H10v3h3v3H9v-3H6v-3H3V8h3V5h3z"/></svg>';
+    b.onclick=()=>window.handleBack();
+    return b;
+  }
+  const previous=backButton();
+  previous.id='admin-back';
+  world.before(previous);
   document.getElementById('farm-return').lastElementChild.hidden=true;
   nav.setAttribute('aria-label','Family apps');
   const phone=document.createElement('button');
   phone.id='admin-phone';phone.type='button';phone.textContent='Phone';
-  phone.setAttribute('aria-label','Back to my phone');
+  phone.setAttribute('aria-label','Open my phone');
   phone.hidden=true;phone.onclick=phoneBack;
-  back.after(phone);
+  world.before(phone);
   function fromPhone(route){
-    view.fromPhone=route;
+    view.navigation.phone=route;
     phone.hidden=false;
   }
   function phoneBack(){
-    const route=view.fromPhone;
+    const route=view.navigation?.phone;
     if(!route||FarmGame.isOpen()||!FarmFamilyKeys.authorized())return false;
     Homestead.open();
     FarmDevices.restorePhone(route);
     return true;
   }
 
+  // History belongs to this visit. Store routes only, so changes made on
+  // another page (a new idea, a renamed person) are reflected on return.
+  function snapshot(){
+    const {navigation,...options}=view;
+    return {tab,detail,query,stageFilter,options,scroll:main.scrollTop,
+      search:main.querySelector('#family-find')?.value};
+  }
+  function enter(to,id,options){
+    let navigation=view.navigation;
+    if(FarmGame.isOpen()){
+      navigation={pages:[],resume:window.FarmNavigation?.suspend(),phone:window.FarmNavigation?.phoneRoute?.()};
+      if(modal.open)closeModal();
+      FarmGame.close();
+    }else{
+      navigation??={pages:[]};
+      if(tab!==to||detail!==id||!!view.projects!==!!options.projects||
+          view.channel!==options.channel||view.smsRecipient?.phone!==options.smsRecipient?.phone){
+        navigation.pages.push(snapshot());
+        if(navigation.pages.length>64)navigation.pages.shift();
+      }
+    }
+    return {...options,navigation};
+  }
+  function restore(page,navigation){
+    tab=page.tab;detail=page.detail;query=page.query;stageFilter=page.stageFilter;
+    view={...page.options,navigation};
+    render();
+    const field=main.querySelector('#family-find');
+    if(field&&page.search){field.value=page.search;field.oninput();}
+    main.scrollTop=page.scroll;
+  }
+  function back(){
+    const navigation=view.navigation;
+    if(!navigation||!FarmFamilyKeys.authorized())return false;
+    if(main.querySelector('#family-order.show-moves')){
+      main.querySelector('#family-reorder').click();return true;
+    }
+    while(navigation.pages.length){
+      const page=navigation.pages.pop();
+      if(page.detail&&!(page.tab==='ideas'?project(page.detail):getPerson(page.detail)))continue;
+      restore(page,navigation);return true;
+    }
+    Homestead.open();
+    if(!navigation.resume?.()&&navigation.phone)FarmDevices.restorePhone(navigation.phone);
+    return true;
+  }
+  function modalHeader(){
+    if(FarmFamilyKeys.authorized())modalContent.querySelector('.dialog-head')?.prepend(backButton());
+  }
+  // House forms replace each other in the same dialog. Keep the live form
+  // so a detour into a resident's settings doesn't erase an unsaved name.
+  function child(openForm){
+    if(FarmGame.isOpen()||!modal.open)return openForm();
+    const prior=[...modalContent.childNodes],kind=dialogKind,scroll=modal.scrollTop;
+    openForm();
+    if(!prior[0].isConnected)modalContent.querySelector('#editor').parentForm=()=>{
+      dialogKind=modal.dataset.kind=kind;
+      modalContent.replaceChildren(...prior);modal.scrollTop=scroll;
+      return true;
+    };
+  }
+  function dialogBack(){
+    return modalContent.querySelector('#avatar-maker')?.previousSection?.()||
+      modalContent.querySelector('#editor')?.parentForm?.();
+  }
   function open(section='home'){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
-    // A full-screen editor may be reached through System or Messages.
-    // Keep only the launching icon and scroll position for this player.
-    const route=window.FarmDevices?.phoneLink(modal.dataset.kind)?.phoneRoute;
-    if(modal.open)closeModal();
     switch(section){
       case 'profile':case 'interests':case 'skills':navigate('family','self');break;
       case 'projects':navigate('ideas',null,{projects:true});break;
       case 'ideas':navigate('ideas');break;
       case 'messages':case 'family':case 'about':case 'settings':navigate(section);break;
-      case 'gpt':navigate('settings');Workshop.open();break;
+      case 'gpt':Workshop.open();break;
       default:navigate('home');
     }
-    if(route)fromPhone(route);
   }
   // Same ideas and task records, grouped here by work in progress.
   function projects(){
@@ -231331,12 +231970,24 @@ window.FarmAdmin=(()=>{
       (window.FarmSystem?row('gear','System','Game settings and permissions','system'):'')+
       '</div>'+settingsPanels();
   }
+  const settingsPages=new WeakMap();
+  function backToSettings(){
+    const origin=settingsPages.get(modalContent.querySelector('#editor'));
+    if(!origin||!FarmFamilyKeys.authorized())return false;
+    const {page,navigation}=origin;
+    closeModal();FarmGame.close();
+    restore(page,navigation);
+    return true;
+  }
   function activate(action){
     if(action==='connections')return FarmConnections.open();
     if(action==='sms')return Inbox.action('sms-footer');
     if(action==='system'){
+      const origin={page:snapshot(),navigation:view.navigation};
       Homestead.open();
-      return FarmSystem.open();
+      FarmSystem.open();
+      settingsPages.set(modalContent.querySelector('#editor'),origin);
+      return;
     }
     open(action);
   }
@@ -231367,7 +232018,7 @@ window.FarmAdmin=(()=>{
     };
   }
   function decorate(){
-    phone.hidden=!view.fromPhone;
+    phone.hidden=!view.navigation?.phone;
     main.dataset.app=tab;
     gear.setAttribute('aria-pressed',String(tab==='settings'));
     if(tab==='family'&&!detail)search();
@@ -231375,7 +232026,7 @@ window.FarmAdmin=(()=>{
     const heading=main.querySelector('h1');
     main.setAttribute('aria-label',heading?.textContent||'Family apps');
   }
-  return {open,settings,projects,decorate,fromPhone,phoneBack};
+  return {open,settings,projects,decorate,fromPhone,phoneBack,enter,back,modalHeader,child,dialogBack,backToSettings};
 })();
 
 ;
@@ -233057,6 +233708,20 @@ window.FarmFaces=(()=>{
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
     let query='',selected='',page=0;
+    const remember=()=>stack.push({id:selected,top:shell.scrollTop,page,query});
+    function previous(){
+      const prior=stack.pop();
+      if(!prior)return false;
+      const from=selected;
+      page=prior.page;query=prior.query;
+      if(prior.id)detail(prior.id);else grid();
+      shell.scrollTop=prior.top;
+      shell.querySelector(from?'[data-person="'+from+'"]':'[data-face-page="'+page+'"]')?.focus({preventScroll:true});
+      return true;
+    }
+    // The 2017 profile intercepts its own arrow for articles and songs.
+    // Route device Back there first, then retrace profiles and page tabs.
+    FarmNavigation.onBack(()=>back()||previous(),shell);
     const grid=()=>{
       selected='';
       shell.innerHTML='<div class="faces-search"><input type="search" aria-label="Find a face" autocomplete="off" placeholder="Name, place or school"></div>'+
@@ -233084,6 +233749,8 @@ window.FarmFaces=(()=>{
       };
       field.oninput=filter;
       shell.querySelectorAll('[data-face-page]').forEach((b,i)=>b.onclick=()=>{
+        if(i===page&&!query)return;
+        remember();
         page=i;query='';field.value='';filter();shell.scrollTop=0;
       });filter();
     };
@@ -233160,24 +233827,19 @@ window.FarmFaces=(()=>{
         go.textContent='Visit campus';go.type='button';go.onclick=campus;
         shell.querySelector('article').append(go);
       }
-      shell.querySelector('[data-faces-back]').onclick=()=>{
-        const previous=stack.pop();
-        if(previous.id)detail(previous.id);else {page=previous.page??0;query=previous.query??'';grid();}
-        shell.scrollTop=previous.top;
-        shell.querySelector('[data-person="'+id+'"]')?.focus({preventScroll:true});
-      };
-      shell.querySelector('[data-faces-all]').onclick=()=>{stack.length=0;query='';page=0;grid();shell.scrollTop=0;};
+      shell.querySelector('[data-faces-back]').onclick=previous;
+      shell.querySelector('[data-faces-all]').onclick=()=>{remember();query='';page=0;grid();shell.scrollTop=0;};
     }
     shell.onclick=e=>{
       const id=e.target.closest('[data-person]')?.dataset.person;
-      if(!valid(id))return;
+      if(!valid(id)||id===selected)return;
       if(switching)return play(id);
-      stack.push({id:selected,top:shell.scrollTop,page,query});
+      remember();
       detail(id);shell.scrollTop=0;
       shell.querySelector('[data-faces-back]').focus({preventScroll:true});
     };
     grid();
-    if(valid(first)){stack.push({id:null,top:0,page,query});detail(first);}
+    if(valid(first)){remember();detail(first);}
   }
   function back(){
     const b=modal.open&&modal.querySelector('[data-faces-back]');
@@ -233443,7 +234105,14 @@ window.FarmNews=(()=>{
   let timer;
   function open(){
     const shell=FarmPage.show('News','<section class="daily-paper"></section>',[],'news').querySelector('.daily-paper');
-    let issue,reading=false,all=false;
+    let issue,reading=false,all=false,collapsedTop=0;
+    FarmNavigation.onBack(()=>{
+      if(reading)return back();
+      if(!all)return false;
+      all=false;front();shell.scrollTop=collapsedTop;
+      shell.querySelector('[data-news=more]').focus({preventScroll:true});
+      return true;
+    },shell);
     function button(parent,label,key,click){
       const el=document.createElement('button');el.type='button';el.dataset.news=key;
       el.textContent=label;el.onclick=click;parent.append(el);return el;
@@ -233489,8 +234158,8 @@ window.FarmNews=(()=>{
       }
       button(shell,all?'Top of the page':'More headlines',all?'top':'more',()=>{
         if(all){shell.scrollTop=0;return;}
-        const top=shell.scrollTop;
-        all=true;front();shell.scrollTop=top;
+        collapsedTop=shell.scrollTop;
+        all=true;front();shell.scrollTop=collapsedTop;
         shell.querySelectorAll('.daily-feed button')[size].focus();
       });
       shell.scrollTop=0;
