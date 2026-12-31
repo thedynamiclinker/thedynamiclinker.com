@@ -11,7 +11,7 @@ xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -target arm64-app
     ios/Wobot.swift ios/ReadAloud.swift "$work/PlanBridge.swift" ../tabulate/ios/LoopbackSignIn.swift -o "$app/Wobot"
 xcrun --sdk iphoneos ibtool --compile "$app/LaunchScreen.storyboardc" --target-device iphone --target-device ipad \
     --minimum-deployment-target 16.0 --module Wobot ../tabulate/ios/LaunchScreen.storyboard
-xcrun swift ios/Icon.swift "$app"
+cp ios/icons/Icon*.png "$app/"
 plutil -lint "$app/Info.plist"
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict "$app"
