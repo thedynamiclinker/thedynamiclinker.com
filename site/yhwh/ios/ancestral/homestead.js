@@ -215763,14 +215763,14 @@ window.FarmNarrative=(()=>{
     backstage:['2.6','Mar 2001','Wilmington','Roland Grise · backstage','Explore',2,9],
     trainer:['2.7','Mar 2001','Wilmington','Roland Grise · algebra trailer','Miss Trainer',2,9],
     high:['3.1','May 2005','Wilmington','John T. Hoggard High School','Walk',3,0],
-    registrar:['3.2','May 2005','Wilmington','Hoggard · registrar','Registrar',3,8],
-    garden:['3.3','May 2005','Wilmington','Hoggard · horticulture','The back way',3,1],
-    post:['3.4','May 2005','Wilmington','Hoggard · mail room','Letters',3,2],
+    garden:['3.2','May 2005','Wilmington','Hoggard · horticulture','The back way',3,1],
+    post:['3.3','May 2005','Wilmington','Hoggard · mail room','Letters',3,2],
+    registrar:['3.4','May 2005','Wilmington','Hoggard · registrar','Registrar',3,8],
     storm:['3.5','May 2005','Wilmington','Hoggard · barrier','Yahweh',3,9],
     street:['3.6','May 2005','Wilmington','Hoggard · street','Walk',3,4],
     hall:['3.7','May 2005','Wilmington','Hoggard · last bell','Long hall',4,0],
-    lastcall:['3.8','May 2005','Wilmington','Hoggard · exit','Last Call',4,4],
-    exchange:['3.9','May 2005','Wilmington','Hoggard · exchange','Exchange',4,2],
+    exchange:['3.8','May 2005','Wilmington','Hoggard · exchange','Exchange',4,2],
+    lastcall:['3.9','May 2005','Wilmington','Hoggard · exit','Last Call',4,4],
     final:['3.10','May 2005 → 18 Dec 2026','Wilmington','Hoggard · Last bell / mirror','The mirror · J.E.',4,5],
     home:['4.1','Dec 2026','Wilmington','Jarrod’s house · living room','Reunion',5,1],
     label:['4.2','18 / 25 Dec 2026','Wilmington','Jarrod’s house · family photo','Two Fridays',5,2],
@@ -217802,7 +217802,7 @@ window.FarmMail=(()=>{
 
 ;
 /* farm-old-portraits.js */
-/* Tiny pictures for the paper and the record sleeve. All of these use the
+/* Tiny pictures for the archive and the pocket encyclopedia. All of these use the
    same integer brush as the world. No system fonts, textures or downloads. */
 'use strict';
 window.FarmOldPortraits=(()=>{
@@ -217888,93 +217888,6 @@ window.FarmOldPortraits=(()=>{
     doot(31,13);doot(33,20);
   }
 
-  function acting(a){
-    const {r,e,f,line}=a;
-    const dark='#111228',iris='#222043',blue='#333360',aqua='#58bbc1',mist='#9de8dc',
-      ruby='#883950',rose='#be5261',blush='#f48072',peach='#ffad82',sand='#ffce9a',lit='#ffe1ac';
-    a.fade(0,120,['#17162e','#1e1a35','#2c2040','#3b2546','#4b294d','#5a2e50']);
-    // A red theatrical spotlight seen through the deep blue hair.
-    e(103,63,72,72,'#993f59');e(103,60,68,70,'#ea685e');e(104,53,63,62,'#ff9b65');
-    for(let i=0;i<430;i++)r(FarmArt.noise(i,4)%160,FarmArt.noise(i,8)%120,1,1,i%3?'#ffddd519':'#25143920');
-    f([[38,120],[45,98],[56,83],[52,55],[53,16],[71,0],[147,0],[160,14],[160,120]],dark);
-    f([[31,120],[53,108],[76,101],[92,90],[123,90],[132,105],[159,113],[160,120]],iris);
-    f([[49,119],[69,108],[78,104],[74,112],[59,120]],blue);
-    f([[77,120],[88,97],[89,84],[126,82],[126,99],[137,110],[128,120]],ruby);
-    f([[90,100],[101,108],[116,105],[132,116],[128,120],[88,120]],blush);
-    f([[86,98],[103,111],[116,106],[119,109],[102,116]],rose);
-    // Ear, face and planes of the cheek, lit from stage left.
-    e(64,62,7,13,rose);e(65,61,6,10,peach);e(65,60,3,6,ruby);
-    e(146,59,7,14,ruby);e(146,59,4,10,blush);
-    f([[61,34],[68,13],[135,8],[148,36],[144,65],[136,86],[113,105],[100,106],[88,100],[73,85],[65,66]],ruby);
-    f([[63,36],[72,14],[129,11],[144,39],[137,73],[131,86],[111,104],[100,103],[90,97],[73,82],[67,64]],blush);
-    f([[63,39],[74,13],[120,12],[127,30],[122,38],[115,45],[115,56],[109,63],[115,78],[126,82],[113,96],[107,101],[99,101],[75,81],[68,65]],peach);
-    f([[67,41],[74,22],[103,18],[113,33],[106,48],[101,63],[94,67],[96,76],[87,83],[77,77],[70,64]],sand);
-    f([[70,38],[75,29],[91,22],[80,35],[73,54]],lit);
-    f([[74,61],[88,60],[98,65],[94,69],[80,71]],blush);
-    f([[112,54],[123,44],[135,42],[140,46],[124,55],[118,63]],rose);
-    f([[102,51],[107,52],[111,65],[116,70],[112,74],[99,74],[96,70]],blush);
-    f([[105,50],[107,54],[108,64],[113,68],[108,70],[100,68]],sand);
-    f([[104,55],[105,66],[109,67],[104,69],[102,67]],lit);
-    line(98,71,101,72,ruby);line(110,72,113,70,ruby);r(104,73,5,1,rose);
-    // A parted, almost steady mouth.
-    f([[91,84],[100,79],[104,80],[108,79],[119,84],[113,90],[106,92],[99,91]],rose);
-    f([[91,84],[100,81],[104,82],[109,81],[119,84],[111,87],[100,87]],ruby);
-    f([[92,84],[102,83],[108,83],[119,84],[109,87],[100,87]],dark);
-    r(100,83,10,1,sand);r(98,84,14,1,peach);
-    r(99,88,10,2,blush);r(100,88,7,1,lit);r(100,94,10,1,blush);
-    line(92,83,90,86,ruby);line(117,83,120,85,ruby);
-    // The lashes follow the angle of the brow. Mirrored paint runs in
-    // different lengths down the two cheeks, like wet stage make-up.
-    const colors=['#fa3c51','#ff9136','#fae05b','#68e7a4','#4ecbf0','#7a80ff','#b764da'];
-    for(const s of [-1,1]){
-      const shape=(points,c)=>f(points.map(([x,y])=>[104+s*x,y]),c);
-      const x=104+s*21;
-      shape([[5,36],[10,38],[19,34],[26,34],[34,39],[28,32],[21,30],[14,32],[8,32]],rose);
-      shape([[5,33],[10,34],[17,31],[23,31],[33,36],[28,30],[19,28],[10,30],[7,28]],dark);
-      shape([[7,47],[14,40],[25,40],[34,45],[27,55],[16,57],[8,54]],rose);
-      shape([[8,52],[12,47],[20,43],[29,45],[33,44],[30,53],[22,58],[14,57]],iris);
-      shape([[9,52],[13,47],[20,44],[27,46],[29,50],[26,54],[20,56],[13,55]],paper);
-      e(x-1,50,6,7,dark);e(x-1,50,5,6,'#356379');e(x-1,49,4,5,dark);
-      r(x-4,53,2,2,aqua);r(x,54,2,1,mist);r(x-3,46,3,3,white);r(x+1,50,1,1,white);
-      shape([[9,51],[12,45],[19,41],[27,42],[36,47],[28,47],[25,45],[18,44],[13,47]],dark);
-      shape([[24,44],[36,42],[31,47],[28,49]],dark);
-      shape([[9,56],[18,57],[25,55],[32,52],[31,59],[25,64],[11,64]],iris);
-      for(let j=0;j<colors.length;j++){
-        const u=104+s*(12+3*j),y=59-Math.max(0,j-2),length=7+(s<0?[1,8,13,4,14,6,0]:[6,2,8,16,4,9,2])[j];
-        const k=s<0?-3:0;
-        r(u+k,y,3,length,colors[j]);
-        if(length>10){
-          r(u+k,y+8,1,length-6,colors[j]);
-          e(u+k,y+length+1,1,2,colors[j]);r(u+k,y+length,1,1,white);
-        }
-        r(u+k,y,3,1,'#fff7e675');
-      }
-      line(104+s*12,55,104+s*16,56,white);
-      r(104+s*29,53,1,2,white);
-    }
-    // Swept fringe, counterlight and a few deliberate flyaways.
-    f([[50,58],[49,33],[59,13],[69,0],[145,0],[156,17],[158,68],[148,99],[145,60],[141,37],[130,27],[119,14],[99,13],[84,20],[68,34],[62,53],[65,97],[56,85]],dark);
-    f([[102,0],[96,12],[90,16],[84,26],[77,28],[82,23],[68,30],[59,44],[62,31],[74,18],[58,31],[53,51],[47,61],[48,39],[55,18],[64,0]],iris);
-    f([[103,0],[93,13],[85,21],[87,17],[74,25],[91,7]],blue);
-    f([[72,0],[57,18],[54,26],[65,16],[53,35],[51,48],[44,64],[47,45],[47,32],[58,11],[59,0]],'#345c79');
-    f([[64,0],[51,22],[47,39],[42,49],[46,29],[55,10]],aqua);
-    f([[59,42],[59,69],[66,83],[67,102],[59,91],[54,74]],blue);
-    f([[64,32],[65,51],[69,64],[66,60],[65,76],[61,57]],iris);
-    f([[105,3],[119,17],[131,31],[130,24],[143,43],[148,71],[154,54],[151,25],[137,0]],iris);
-    f([[119,6],[136,23],[128,11],[149,31],[143,17],[131,4]],blue);
-    f([[143,0],[156,17],[160,28],[160,48],[154,29],[144,19],[150,20]],rose);
-    f([[149,58],[151,80],[144,98],[141,102],[148,100],[156,72]],blue);
-    line(53,49,46,74,aqua);line(46,74,49,92,aqua);line(138,24,149,40,ruby);
-    line(52,77,63,101,blue,2);line(74,22,84,15,mist);
-    line(78,28,75,42,dark);line(75,42,71,49,dark);
-    // Hand-set titles using the same pixel alphabet as the street signs.
-    for(const [x,y,title,size] of [[28,22,'THIS',3],[16,42,'IS',3],[30,63,'ACTING',2]]){
-      for(let u=-1;u<=2;u++)for(let v=-1;v<=2;v++)a.text(x+u,y+v,title,dark,size);
-      a.text(x,y,title,white,size);
-    }
-    for(let k=0;k<7;k++)r(5+7*k,80,7,2,colors[k]);
-  }
-
   function friday(a){
     const {r,f,line,e}=a;
     a.fade(0,32,['#2c1b45','#532955','#803254','#bb4057','#f76851','#ffac63']);
@@ -218054,7 +217967,7 @@ window.FarmOldPortraits=(()=>{
       e(22,9,3,3,'#ffcb6b');e(22,9,2,2,white);star(a,22,9,white,5);
     }
   }
-  const plates={skeleton,acting,friday,easter,resurrection,moon:a=>eclipse(a,true),sun:a=>eclipse(a,false)};
+  const plates={skeleton,friday,easter,resurrection,moon:a=>eclipse(a,true),sun:a=>eclipse(a,false)};
   function draw(canvas,id){
     if(!Object.hasOwn(plates,id))return false;
     const a=FarmPlacesArt.kit(canvas);
@@ -218414,7 +218327,7 @@ window.FarmSunrise=(()=>{
       'NASA’s calculations show a partial lunar eclipse on April 3, AD 33. Part of the Moon passed through Earth’s shadow.',
       'Some scholars propose that Friday as the date of the Crucifixion. The date is disputed. A lunar eclipse could darken the Moon, but it couldn’t darken the midday Sun.',
       ['friday','sun']],
-    sun:['Great American Eclipse','Astronomy · August 21, 2017',
+    sun:['Solar eclipse of August 21, 2017','Astronomy · August 21, 2017',
       'For the first time since 1918, the Moon’s shadow crossed the United States from the Pacific coast to the Atlantic. The path of totality ran from Oregon to South Carolina.',
       'At least a partial eclipse was visible from every state. Inside that narrow path, the Moon covered the Sun’s bright disk and its faint outer atmosphere came into view.',
       ['moon']]
@@ -218493,6 +218406,14 @@ window.FarmSunrise=(()=>{
       art(header,key);node(header,'h3','',title);
       node(box,'small','',rubric);
       node(box,'p','',a);node(box,'p','',b);
+      if(key==='sun'){
+        const full=node(box,'a','','Read on Wikipedia ↗');
+        full.href='https://en.wikipedia.org/wiki/Solar_eclipse_of_August_21,_2017';
+        full.target='_blank';full.rel='noopener noreferrer';
+        if(window.AncestralGPT?.openEclipse)full.onclick=e=>{
+          e.preventDefault();AncestralGPT.openEclipse();
+        };
+      }
       node(box,'h4','','See also');
       for(const k of links){
         const row=button(box,'folio-ref','',()=>{trail.push(k);draw(k);});
@@ -218548,7 +218469,37 @@ window.FarmSunrise=(()=>{
       }
     }
   }
-  function lastWeek(list,link){
+  // Both shares are readable offline. Only a deliberate tap loads a recording.
+  function preview(control,file,alt,site,title,description){
+    control.className='folio-preview';
+    const image=node(control,'img','');
+    image.alt=alt;image.src='art/'+file+'.webp';
+    const copy=node(control,'span','folio-caption');
+    node(copy,'small','',site);
+    node(copy,'strong','',title);
+    node(copy,'span','',description);
+  }
+  function song(shell,article,origin){
+    const from=shell.scrollTop,previous=shell.querySelector('[data-faces-back]');
+    article.hidden=true;
+    const pane=node(shell,'section','mix-record folio-player');
+    pane.innerHTML='<div class="mix-stage"></div><h3></h3><p></p>'+
+      '<a target="_blank" rel="noopener">Open YouTube ↗</a>'+
+      '<button type="button">Back to post</button>';
+    shell.scrollTop=0;
+    const close=FarmRecords.play(shell,{
+      title:'I’m Alive',where:'Sia · This Is Acting',source:'-xJrcWtM6jQ',start:0
+    },()=>{
+      previous.removeEventListener('click',back,true);
+      if(!pane.isConnected)return;
+      pane.remove();article.hidden=false;shell.scrollTop=from;
+      origin.focus({preventScroll:true});
+    });
+    function back(e){e.stopImmediatePropagation();e.preventDefault();close();}
+    previous.addEventListener('click',back,true);
+    previous.focus({preventScroll:true});
+  }
+  function lastWeek(list,link,shell,article){
     function entry(n,day){
       const {item,by}=card(list);
       item.dataset.august=n;
@@ -218574,17 +218525,13 @@ window.FarmSunrise=(()=>{
       node(reply,'strong','',friend);node(reply,'span','',text);
     }
     const sun=entry(20,'Sunday');
-    node(sun,'p','folio-text','Sia’s a good egg.\nP.S. I’m alive.');
-    const cover=art(sun,'acting',160,120);cover.setAttribute('role','img');
-    cover.setAttribute('aria-label','This Is Acting. Rainbow tears run down a girl’s cheeks.');
+    node(sun,'p','folio-text','Sia’s a good egg.');
+    const clip=button(sun,'','',()=>song(shell,article,clip));
+    preview(clip,'sunrise-alive','A black bob and rainbow tears.','YouTube','I’m Alive','Sia · This Is Acting');
     const mon=entry(21);
-    const cut=node(mon,'div','folio-cutting');
-    node(cut,'div','folio-paper','The Daily Maybe   /   Science');
-    art(cut,'sun');
-    node(cut,'h4','','A shadow crosses America for the first time in 99 years');
-    node(cut,'p','','From Oregon to South Carolina, people watched day turn to night. All fifty states could see at least a partial eclipse. The last time the path of totality reached both coasts was 1918.');
-    link(cut,'The Great American Eclipse','sun');
-    node(mon,'p','folio-epilogue','The old calendar ends here.');
+    preview(link(mon,'','sun'),'sunrise-eclipse','The solar corona above a darkened valley.',
+      'en.wikipedia.org','Solar eclipse of August 21, 2017',
+      'The Moon’s shadow crossed the United States from Oregon to South Carolina.');
     return th;
   }
   function mount(shell,article){
@@ -218609,7 +218556,7 @@ window.FarmSunrise=(()=>{
     // Dates belong to the post, not its position on screen. Move the same
     // cards so the calendar, translations and eclipse keep their state.
     [...FarmPalimpsest].reverse().forEach((pair,i)=>post(feed,pair,i,jump));
-    const august=lastWeek(feed,link);
+    const august=lastWeek(feed,link,shell,article);
     const chronological=[...feed.children],eclipse=chronological.at(-1);
     const order=()=>feed.replaceChildren(...(sort.value==='newest'?[...chronological].reverse():chronological));
     sort.onchange=order;
