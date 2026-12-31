@@ -236,8 +236,15 @@ export async function identity(family,book,data,member){
       if(organizer)q.choices.push({id:random(),role:'jason',account:'jason'});
     }
     row.requests=[...row.requests.slice(-5),q];
+    function manual(ticket){
+      ticket.manual=true;
+      delete ticket.hash;
+      // This is only a display preference for a helper after failed delivery.
+      // Never infer it for pairing, older clients, or a later replacement draft.
+      if(pairing&&!pairOnly&&data.preferLink===true)ticket.preferLink=true;
+    }
     if(!ready){
-      q.manual=true;delete q.hash;
+      manual(q);
       return save(waiting(channel,q));
     }
     q.sending=true;
@@ -264,7 +271,7 @@ export async function identity(family,book,data,member){
         if(!accepted){
           // A rejected provider may have seen the link. Never let that link
           // authorize a later transfer, even if the user asks for help.
-          if(pairing){pending.manual=true;delete pending.hash;}
+          if(pairing)manual(pending);
           else entry.requests=entry.requests.filter(p=>p!==pending);
         }
         await db.put('family',latest);
@@ -288,14 +295,16 @@ export async function identity(family,book,data,member){
     }
     return dest;
   }
-  function reviewDetails(source,{choices,platform}){
+  function reviewDetails(source,{choices,platform,manual,preferLink,field}){
     // Ordinary transfers stay on the signed-in player's own account.
     // Someone helping another player must manage the complete destination.
     const roles=choices?.map(c=>c.role)||[source===root?'jason':source.role];
     const own=as&&roles.includes(as);
     if(!own&&!roles.every(role=>role!=='jason'&&canEdit(records[role])))return;
     const name=own?(owner?'Jason':records[as].name):roles.map(role=>records[role].name).join(' / ');
-    return {name,platform:platform||'browser',action:own?'approve':'forward'};
+    const info={name,platform:platform||'browser',action:own?'approve':'forward'};
+    if(!own&&manual&&preferLink)info.linkChannel=field==='phone'?'sms':'email';
+    return info;
   }
   const review=['identity-review','identity-approve','identity-forward'].includes(op);
   if(op==='identity-confirm'||review){

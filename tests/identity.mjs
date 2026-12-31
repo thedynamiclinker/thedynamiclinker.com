@@ -864,3 +864,58 @@ test('Approval at a shared address grants the selected character only. Revocatio
   await call(other,'family-me',{},403);
   assert.deepEqual(delivered,[]);
 });
+
+test('Only an authorized helper sees the requested link channel after offline SMS or rejected email',async t=>{
+  let accepted=true;
+  const {call,login,delivered,restart}=fixture(t,{TWILIO_ACCOUNT_SID:undefined},()=>accepted?200:503);
+  await call(host,'identity-assign',{role:'ramya',email,phone});
+  await login(guest,email);
+  await call(host,'identity-assign',{role:'mei',email:'mei@example.org'});
+  await login(third,'mei@example.org');
+  accepted=false;
+  const list=async key=>(await call(key,'identity-list',{includePending:true})).pending;
+  for(const [contact,linkChannel] of [[phone,'sms'],[email,'email']]){
+    const options={...request(contact,'ios',4),preferLink:true,linkChannel:'invalid'};
+    const result=await call(other,'identity-request',options);
+    const {code}=result;
+    assert.deepEqual(result,{waiting:true,relay:false,delivery:'device',code});
+    if(linkChannel==='email')await call(delivered.at(-1).proof,'identity-confirm',{},410);
+    restart();
+    const base={name:'Ramya',platform:'ios'},timing={code,until:Date.now()+15*minute};
+    assert.deepEqual(await list(host),[{...base,...timing,action:'forward',linkChannel}]);
+    const {pairChoices,...info}=await call(host,'identity-review',{code});
+    assert.deepEqual(info,{...base,action:'forward',contact,linkChannel});
+    assert.deepEqual(pairChoices.map(x=>x.name),['Ramya']);
+    assert.deepEqual(await list(guest),[{...base,...timing,action:'approve'}]);
+    assert.deepEqual(await call(guest,'identity-review',{code}),{...base,action:'approve'});
+    assert.deepEqual(await list(third),[]);
+    await call(third,'identity-review',{code},410);
+    const draft=await call(host,'identity-forward',{code});
+    assert.equal(draft.contact,contact);
+    await call(proof(draft.link),'identity-confirm');
+    assert.equal((await call(other,'family-me')).as,'ramya');
+    await call(other,'identity-logout');
+  }
+});
+
+test('Pairing, old requests and accepted delivery never advertise a manual link preference',async t=>{
+  const {call,delivered}=fixture(t);
+  await call(host,'identity-assign',{role:'ramya',email,phone});
+  const list=async ()=>(await call(host,'identity-list',{includePending:true})).pending;
+  const check=async code=>{
+    const [item]=await list();
+    assert.equal(item.code,code);
+    assert.equal(Object.hasOwn(item,'linkChannel'),false);
+    assert.equal(Object.hasOwn(await call(host,'identity-review',{code}),'linkChannel'),false);
+    await call(other,'identity-logout');
+  };
+  await check((await call(other,'identity-pair',{...request(phone,'ios',4),preferLink:true})).code);
+  assert.deepEqual(delivered,[]);
+  const {code}=await call(other,'identity-request',{...request(email,'ios',4),preferLink:true});
+  assert.equal(delivered.length,1);
+  assert.equal((await list())[0].linkChannel,undefined);
+  await call(host,'identity-forward',{code});
+  await check(code);
+  await call(other,'identity-request',{...request(email,'ios',3),preferLink:true});
+  assert.deepEqual(await list(),[]);
+});
