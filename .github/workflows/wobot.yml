@@ -15,7 +15,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: wobot-mobile-${{ github.ref }}
+  # A check must never replace a queued release. Keep one writer per branch.
+  group: wobot-mobile-${{ github.ref }}${{ (inputs.build_only || contains(github.event.head_commit.message, '[build-only]')) && '-checks' || '' }}
+  queue: max
   cancel-in-progress: false
 jobs:
   android:
@@ -138,7 +140,23 @@ jobs:
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
           fi
           npm install --prefer-offline --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
+      - name: Check Android and Wear sources against master
+        id: current
+        run: |
+          set -euo pipefail
+          # Compare tree entries only. Never check out new application code on the signer.
+          git fetch --no-tags --depth=1 --filter=blob:none origin refs/heads/master
+          changed=$(git diff --name-only --no-renames HEAD FETCH_HEAD -- native/wobot \
+            ':(exclude)native/wobot/ios/**' ':(exclude)native/wobot/README.md' \
+            ':(exclude)native/wobot/tests/**')
+          if [[ -n "$changed" ]]; then
+            echo "::notice::Skipping superseded Wobot APKs. The Android sources changed on master."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Sign Wobot and verify both mirrors
+        if: steps.current.outputs.publish == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -148,6 +166,7 @@ jobs:
           export ROOT_WRANGLER="$RUNNER_TEMP/cli/node_modules/.bin/wrangler"
           python3 -I .github/scripts/wobot-release.py
       - name: Keep the verified public release metadata
+        if: steps.current.outputs.publish == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: wobot-receipt
