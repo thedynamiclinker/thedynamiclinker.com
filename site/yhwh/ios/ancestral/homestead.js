@@ -64,9 +64,9 @@ window.FarmPeople=(()=>{
     jason:{first:'Jason',family:'Wilkes',born:19870114,home:texas,from:'Wilmington, NC',interests:['Physics','Mathematics','Philosophy','Music'],work:['Tilt · school years','Author of Burn Math Class'],parents:['scott','susie'],partners:['mei','ramya'],
       education:[['Winter Park Elementary'],['Roland Grise Middle School'],['John T. Hoggard High School',2005],['Appalachian State University'],['University of Alberta · Winter term',2010],['UC Santa Barbara · Graduate school',2015]],
       study:{city:'boone',school:'Appalachian State University',major:'Physics, mathematics and philosophy',start:2005,end:2009}},
-    luna:{first:'Luna',family:'Wilkes',born:20230623,home:texas,parents:['jason','mei','ramya'],education:[['Preschool · Pflugerville']],interests:['ABC House','Building with blocks'],school:'The End of Education · story'},
-    gpt:{first:'GPT',school:'The End of Education · story'},
-    yhwh:{first:'Yahweh',school:'The End of Education · story'},
+    luna:{first:'Luna',family:'Wilkes',born:20230623,home:texas,parents:['jason','mei','ramya'],education:[['Preschool · Pflugerville']],interests:['ABC House','Building with blocks'],school:'The End of Education'},
+    gpt:{first:'GPT',school:'The End of Education'},
+    yhwh:{first:'Yahweh',school:'What?'},
     helen:{first:'Helen',family:'Mahan',born:19361008,home:{city:'charlotte',place:'Briarwood Farm, Waxhaw'},former:['jim']},
     scott:{first:'Scott',family:'Wilkes',born:19570315,home:{city:'wilmington',place:'Wilmington, NC'},from:'Alexandria, VA',spouse:'sheila',former:['susie']},
     sheila:{first:'Sheila',family:'Canady Wilkes',born:19620513,home:{city:'wilmington',place:'Wilmington, NC'},from:'Cary, NC',
@@ -110,7 +110,7 @@ window.FarmPeople=(()=>{
     jing:{first:'Jing',family:'Lin',native:'林静',aliases:['Raven Lin'],study:{city:'shanghai',school:'Unidentified Shanghai college',start:2018,end:2022,major:'Philosophy',estimated:true}},
     mei:{first:'Mei Mei',family:'Wilkes',native:'梅玫',born:19950411,home:texas,from:'Beijing, China',parents:['mei-father','mei-mother'],interests:['Evolutionary psychology','How children learn whom to trust'],partners:['jason','ramya'],education:[['East Los Angeles College'],['UC Santa Barbara']],study:{city:'losangeles',school:'East Los Angeles College',major:'Psychology',start:2013,end:2015}},
 
-    kite:{first:'Yuzheng',family:'Sun',native:'孙语筝',called:'Kite',personality:'INTP-T',born:20030917,
+    kite:{first:'Yucheng',family:'Sun',native:'孙语筝',aliases:['Kite'],personality:'INTP-T',born:20030917,
       home:{city:'christchurch',place:'Christchurch, New Zealand'},
       study:{city:'christchurch',school:'University of Canterbury',major:'Civil engineering',
         start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},
@@ -132,7 +132,7 @@ window.FarmPeople=(()=>{
     campbell:{first:'Campbell',family:'Tillotson',portraitSex:'Male'},
     nash:{first:'Nash',family:'Tillotson',partners:['taylor'],portraitSex:'Male'},
     taylor:{first:'Taylor',partners:['nash']},
-    hayes:{first:'Hayes',parents:['nash','taylor'],portraitSex:'Male'},
+    hayes:{first:'Baby Hayes',parents:['nash','taylor'],portraitSex:'Male'},
     satish:{first:'Satish',portraitSex:'Male'},
     roopa:{first:'Roopa'},
     'mei-father':{first:'梅松林',portraitSex:'Male'},
@@ -317,7 +317,7 @@ const namedPresets=[
  }},
  {id:'nash',label:'Nash',look:{
   stature:'tall',skin:'#ecb38e',faceShape:2,eyes:'#655037',eyeShape:8,noseShape:2,brows:2,expression:1,
-  hair:26,hairColor:'#57382a',facial:9,shirt:14,shirtColor:'#888980',
+  hair:26,hairColor:'#57382a',facial:9,groomed:true,shirt:14,shirtColor:'#888980',
   pants:8,pantsColor:'#a3322c',shoes:6,shoeColor:'#fff5dd',background:'#ded399'
  }},
  {id:'taylor',label:'Taylor',look:{
@@ -383,6 +383,8 @@ function normalize(raw,legacy=0){
   if(raw.bandSuit===true)v.bandSuit=true;
   if(raw.seated===true)v.seated=true;
   if(raw.swaddled===true)v.swaddled=true;
+  if(raw.groomed===true)v.groomed=true;
+  if(raw.smoothSkin===true)v.smoothSkin=true;
   if(raw.suspenders===true)v.suspenders=true;
   if(raw.pendant==='chai')v.pendant='chai';
   if(Number.isInteger(raw.visualAge)&&raw.visualAge>=0&&raw.visualAge<=130)return setVisualAge(v,raw.visualAge);
@@ -497,6 +499,9 @@ const foreHair={
  14:[P(12,15,13,10,18,6,24,5,29,6,35,11,36,16,34,24,31,22,31,16,26,15,23,11,20,16,15,19,14,25,12,25)],
  15:[P(12,16,12,12,16,8,20,6,25,4,29,6,34,6,36,12,36,16,32,18,30,12,26,11,22,15,17,17,14,21,13,24)]
 };
+// A shorter edge to the swept-back style, with the same part and hairline.
+const neatSweep=[P(13,23,11,19,11,15,14,9,14,7,17,7,20,5,25,5,29,6,33,5,35,7,
+  35,9,37,13,37,19,36,22,34,23,33,17,31,13,27,11,20,12,17,14,15,18,14,23)];
 function renderSprite(a,years,rear=false){
  const c=canvas(W,H),r=renderer(c),{rect,shape,flat,pix,paint,union}=r;
  const s=pal(a.skin),h=pal(a.hairColor),shirt=pal(a.shirtColor),pants=pal(a.pantsColor),shoes=pal(a.shoeColor),hat=pal(a.hatColor),glass=pal(a.glassesColor);
@@ -627,7 +632,8 @@ function renderSprite(a,years,rear=false){
   if(x>=33||y>=40||y>24&&x>20)return p.d;
   return p.m;
  };
- if(backHair[a.hair]&&!(a.hat===santa.id&&a.hair===11))paint(union(backHair[a.hair]),h,hairTone);
+ const tucked=a.groomed&&a.hair===26;
+ if(!tucked&&backHair[a.hair]&&!(a.hat===santa.id&&a.hair===11))paint(union(backHair[a.hair]),h,hairTone);
  if(a.hair===25){
   flat(P(13,26,12,31,7,38,9,32),mix(h.m,'#97889f',.33));
   flat(P(11,28,8,30,5,36,7,31),h.d);
@@ -802,7 +808,7 @@ function renderSprite(a,years,rear=false){
   rect(22,29,4,1,lip);pix(21,28,lip);pix(26,28,lip);
   rect(23,30,2,1,mix(s.m,'#ffd3b3',.42));
  }
- if(lines>0){
+ if(lines>0&&!a.smoothSkin){
   const crease=mix(s.m,s.o,.08+lines*.76),soft=mix(s.m,s.o,.04+lines*.49);
   rect(17,25,4,1,soft);rect(28,25,4,1,soft);
   if(years>=35){pix(16,24,crease);pix(32,24,crease)}
@@ -831,7 +837,12 @@ function renderSprite(a,years,rear=false){
    const k=a.facial,top=k===7?26:k===8?27:24,bottom=k===4?38:k===9?36:k===12?37:k===7?34:35;
    shape(P(15,top,18,top+1,19,29,22,31,26,31,29,29,31,top+1,34,top,34,32,30,bottom-2,27,bottom,21,bottom,17,bottom-2,15,31),trim,tone);
    rect(22,29,4,1,lip);rect(22,30,4,1,s.m);
-   if(a.expression===1){
+   if(a.groomed&&a.expression===1){
+    // Keep the moustache clear of a single, unbroken smile.
+    rect(20,28,9,1,mouthLine);rect(21,28,7,1,'#fff9ee');
+    rect(21,29,7,1,mouthLine);rect(22,29,5,1,'#f8ecda');
+    rect(22,30,5,1,lip);
+   }else if(a.expression===1){
     rect(20,29,9,1,trim.d);rect(21,29,7,1,'#fff4db');rect(22,30,5,1,'#f9dfbf');
     rect(23,31,3,1,lip);pix(20,28,trim.o);pix(28,28,trim.o);
    }
@@ -872,7 +883,7 @@ function renderSprite(a,years,rear=false){
  // Forelocks. Carefully distinct silhouettes, individual strand accents.
  if(a.hair&&foreHair[a.hair]){
   const swept=a.hair===24||a.hair===25||a.hair===20;
-  paint(union(foreHair[a.hair]),h,swept?(x,y,p)=>x>=32?p.d:p.m:hairTone);
+  paint(union(tucked?neatSweep:foreHair[a.hair]),h,swept?(x,y,p)=>x>=32?p.d:p.m:hairTone);
   const strand=mix(h.m,h.l,.62);
   if(swept){
    const sheen=mix(h.m,'#9387a9',.32),rim=mix(h.m,'#bc9ba8',.48);
@@ -1180,8 +1191,7 @@ function worldSprite(raw,legacy=0,recordedAge=null,facing='down'){
  const a=normalize(raw,legacy);
  return renderSprite(a,visualAge(a,recordedAge),facing==='up').sprite;
 }
-// One blanket, two folds and a tiny fist. The room and portrait use the
-// very same pixels, so the infant never appears standing in the talk window.
+// One blanket, two folds and a tiny fist at walking scale.
 function swaddle(a){
  const c=canvas(24,32),d=c.getContext('2d'),s=pal(a.skin),b=pal(a.shirtColor);
  const colors={o:'#412d3b',s:s.m,l:s.l,h:s.h,d:s.d,e:a.eyes,r:mix(a.skin,'#f3646c',.56),
@@ -1211,11 +1221,45 @@ function swaddle(a){
  }});
  return c;
 }
+// Draw the swaddled close-up on the same 40px grid as the other Faces.
+// A high crown and low, wide-set eyes keep the proportions of a young baby.
+function infantPortrait(c,a){
+ const {shape,flat,rect,pix}=renderer(c),s=pal(a.skin),b=pal(a.shirtColor);
+ const cream={o:b.o,m:'#fff0d5',l:'#fff9e8',d:'#d8c4b2'};
+ const trim=mix(b.m,'#edfafc',.34),rose=mix(a.skin,'#f3646c',.56);
+ shape(P(3,41,4,33,10,26,30,26,36,33,37,41),cream,(x,y,p)=>x>29?p.d:x<14?p.l:p.m);
+ flat(P(8,30,13,27,31,37,31,40,24,40),b.m);
+ flat(P(31,29,34,32,21,40,13,40),trim);
+ flat(P(34,32,35,34,26,40,21,40),b.m);
+ for(const x of [4,30]){
+  shape(P(x,20,x+2,18,x+4,18,x+6,20,x+6,23,x+4,25,x+2,25,x,23),s);
+  rect(x<20?5:34,21,1,2,rose);
+ }
+ shape(P(6,18,7,12,10,8,15,5,25,5,30,8,33,12,34,18,34,24,32,28,27,31,23,32,17,32,13,31,8,28,6,24),
+  s,(x,y,p)=>x>31||y>29||x+y>57?p.d:(x-14)**2+(y-11)**2<12?p.h:(x-16)**2+(y-13)**2<114?p.l:p.m);
+ const rim=mix(a.eyes,'#261928',.6);
+ for(const x of [11,24]){
+  rect(x+1,16,3,1,mix(a.hairColor,s.m,.45));
+  rect(x+1,19,3,5,rim);rect(x,20,5,3,rim);
+  rect(x+1,22,3,1,a.eyes);pix(x+1,20,'#fffdf6');pix(x+3,22,mix(a.eyes,'#ffcc8a',.55));
+  const cheek=x<20?9:25;
+  rect(cheek,25,6,2,rose);rect(cheek+1,24,4,4,rose);rect(cheek+1,25,2,1,s.l);
+ }
+ rect(19,24,2,1,s.h);rect(19,25,2,1,mix(s.m,rose,.7));
+ const smile='#7a3942';
+ pix(16,26,smile);pix(23,26,smile);rect(17,27,6,1,smile);rect(18,28,4,1,smile);rect(19,29,2,1,'#ed8580');
+ if(a.hat===santa.id){
+  santa.rows.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(santa.colors[row[x]])rect(x*2+6,y*2,2,2,santa.colors[row[x]])});
+ }else{
+  const lock=mix(a.hairColor,s.m,.28);
+  flat(P(15,7,18,5,18,3,16,2,19,2,21,4,21,6,25,3,24,6,21,8,17,9,20,6),lock);
+ }
+}
 const cache=new Map();
 function image(raw,kind='portrait',legacy=0,recordedAge=null){
  const a=normalize(raw,legacy),years=visualAge(a,recordedAge),key=kind+'|'+years+'|'+JSON.stringify(a);
  if(cache.has(key))return cache.get(key);
- const baby=a.swaddled&&years===0?swaddle(a):null;
+ const baby=a.swaddled&&years===0;
  const rendered=baby?null:renderSprite(a,years),full=kind==='full',icon=kind==='icon';
  const c=canvas(icon?72:full?48:40,icon?72:full?64:40),d=c.getContext('2d'),bg=pal(a.background);
  d.imageSmoothingEnabled=false;
@@ -1234,8 +1278,8 @@ function image(raw,kind='portrait',legacy=0,recordedAge=null){
  d.fillStyle=mix(bg.m,bg.d,.65);
  d.fillRect(0,h-6,w,1);for(let x=3;x<w;x+=9)d.fillRect(x,h-8,1,6);
  if(baby){
-  if(full||icon)d.drawImage(baby,(w-48)/2,full?0:2,48,64);
-  else d.drawImage(baby,2,12,20,20,0,0,40,40);
+  if(full||icon)d.drawImage(swaddle(a),(w-48)/2,full?0:2,48,64);
+  else infantPortrait(c,a);
  }else if(icon){
   // Leave enough room for round launcher masks, even for tall people.
   d.fillStyle=mix(bg.m,bg.d,.68);
@@ -35198,7 +35242,7 @@ window.FarmAlumni=(()=>{
     let guest,line;
     if(code==='ilam'&&FarmPeople.student(school.key,n)){
       const age=FarmPeople.age(school.key,n);
-      guest=local(school.key,p.called,age,'Female','kite',FarmPeople.appearance(school.key,n));
+      guest=local(school.key,'Kite',age,'Female','kite',FarmPeople.appearance(school.key,n));
       const term=Math.floor(n/10000)-p.study.start-Number(t.month+1<p.study.termMonth);
       line=kiteLines[term]||kiteLines[0];
     }else if(code==='gw'&&Math.floor(n/10000)===p.education[0][1]&&t.month<=4){
@@ -44026,12 +44070,12 @@ window.FarmSixGuests=(()=>{
   };
   const ids=Object.keys(voices),names={},prompts={},roles={},pairs={},moves={},special={};
   const styles={
-    'jeff-keller':[1,3,'#412228','#3d4658',0,1],mandi:[0,8,'#bd966b','#4287aa'],
+    'jeff-keller':[1,3,'#412228','#3d4658',0,1],mandi:[0,8,'#e3c17e','#4287aa'],
     scott:[1,16,'#895945','#ba3e43'],sheila:[0,9,'#e8c27a','#f0eddd'],
     helen:[0,11,'#795245','#836398',10],jim:[1,3,'#84674a','#344c67',1],
-    eileen:[0,7,'#dbb477','#c6cbd2',9],'janelle-keller':[0,9,'#794935','#4774a2',2],
+    eileen:[0,7,'#dbb477','#c6cbd2',9],'janelle-keller':[0,9,'#d2ad70','#4774a2'],
     samia:[0,5,'#903c29','#edd6b8',1],'cynthia-clegg':[0,9,'#853619','#473848'],
-    abbey:[0,8,'#aa7145','#5e6349',0],chris:[1,5,'#e2b06a','#637361',1],
+    abbey:[0,8,'#aa7145','#5e6349',0],chris:[1,2,'#e4c67e','#637361',1],
     mullis:[1,28,'#392929','#713556',0,15],sarah:[0,19,'#dbad73','#282536'],
     beth:[0,10,'#7e4b30','#c96c33'],jerry:[1,1,'#5f483b','#416358',0,3],stephen:[1,3,'#503931','#483657'],
     rob:[1,3,'#a46b49','#2c3d61',1,3],pearson:[1,3,'#49302c','#292530',1],
@@ -44056,8 +44100,8 @@ window.FarmSixGuests=(()=>{
     const later=modern?({
       scott:{hairColor:'#c9cbcd',facial:7,hat:2,hatColor:'#243251'},
       sheila:{hat:2,hatColor:'#faf5ea'},jim:{hair:16,hairColor:'#e8e7dc'},
-      helen:{hairColor:'#dedad3'},abbey:{shirtColor:'#f6f6fc'},chris:{hair:5},
-      mandi:{detail:2},'jeff-keller':{hat:2,hatColor:'#473651'}
+      helen:{hairColor:'#dedad3'},abbey:{shirtColor:'#f6f6fc'},
+      mandi:{detail:2,faceShape:5,smoothSkin:true,eyes:'#52856e',eyeShape:9,brows:6,noseShape:1,expression:1},'jeff-keller':{hat:2,hatColor:'#473651'}
     })[id]:null;
     return {sex,age,appearance:{...AvatarMaker.preset(male?2:5,sex),hat:0,skin:'#f2c3a5',eyes:'#59757c',
       shirt:male?1:11,pantsColor:'#434961',hair,hairColor,shirtColor,glasses,facial,...later,
@@ -44114,7 +44158,7 @@ window.FarmSixRoomCast=(()=>{
   const classmates={
     dante:{sex:'Male',hair:1,hairColor:'#251a21',skin:'#965436',eyes:'#49312d',
       faceShape:2,eyeShape:8,shirt:5,shirtColor:'#435aa5',pants:5,pantsColor:'#24355c'},
-    brian:{sex:'Male',hair:5,hairColor:'#704b38',skin:'#efb790',eyes:'#4e7880',
+    brian:{sex:'Male',hair:5,hairColor:'#c4a56c',skin:'#efb790',eyes:'#4e7880',
       eyeShape:8,expression:1,shirt:8,shirtColor:'#297678',pantsColor:'#354a6a'},
     sarah:{sex:'Female',hair:19,hairColor:'#e9c57d',skin:'#f2c3a5',eyes:'#598090',
       faceShape:4,eyeShape:9,expression:1,shirt:0,shirtColor:'#bb5066',pantsColor:'#53688b'},
@@ -49878,7 +49922,7 @@ window.FarmSixBattle=(()=>{
     mark:['Mark',80,15,95,'#ffdb91','Second Opinion'],
     brian:['Bryan',74,17,99,'#f5c46e','Harmony'],
     jing:['Jing',72,18,93,'#afd6f2','Counterexample'],
-    kite:['Yuzheng',70,17,91,'#e2b5ff','Resonance'],
+    kite:['Yucheng',70,17,91,'#e2b5ff','Resonance'],
     jason:['Jason',78,16,96,'#ffbe74','Call Back'],
     ramya:['Ramya',69,19,101,'#eb9ffa','Side Spin'],
     mei:['Mei',66,14,91,'#79e7bc','Tea Break'],
@@ -60072,7 +60116,7 @@ window.FarmSixCollege=(()=>{
     luna:{name:'Luna',start:2041,major:'Undeclared',track:'Spoons',school:'The End of Education',void:true},
     gpt:{name:'GPT',major:'Computation',track:'Echo',school:'The End of Education',void:true},
     yhwh:{name:'Yahweh',major:'Creation',track:'Rain',school:'The End of Education',void:true},
-    kite:{name:'Kite',full:'Yuzheng (Kite)',start:kite.start,age:FarmPeople.age('kite',kite.start*10000+201),major:kite.major,track:'Steel',
+    kite:{name:'Kite',full:'Yucheng (Kite)',start:kite.start,age:FarmPeople.age('kite',kite.start*10000+201),major:kite.major,track:'Steel',
       arrival:'I was supposed to meet my group at the bridge. Did they leave me a message? I can hear a guitar coming from that pay phone.',terms:[
       food('ilam'),
       {campus:'ilam',ask:'Kite   ·   I know that sound. Walk across the footbridge. Every step makes the railing sing.',
@@ -61897,7 +61941,7 @@ window.FarmSixQuest=(()=>{
   const take='sixOpeningCalls';
   const canStart=t=>season(t)&&(!read()||!FarmLife.get(take,false));
   const cast=['jason','ramya','mei','luna','jarrod','gpt','cindy','yhwh','cloud','brian','molly','stokes','dante','mandi','judy','sarah','overton','deputy'];
-  const names={...FarmSixGuests.names,susie:'Susie',mark:'Mark',kite:'Yuzheng',jing:'Jing',monitor:'Campus officer',brian:'Bryan',sarah:'Sarah',stokes:'Stokes',dante:'Dante',mandi:'Mandi',judy:'Judy',molly:'Molly',overton:'Officer Overton',deputy:'Officer What’s-Her-Face',
+  const names={...FarmSixGuests.names,susie:'Susie',mark:'Mark',kite:'Yucheng',jing:'Jing',monitor:'Campus officer',brian:'Bryan',sarah:'Sarah',stokes:'Stokes',dante:'Dante',mandi:'Mandi',judy:'Judy',molly:'Molly',overton:'Officer Overton',deputy:'Officer What’s-Her-Face',
     caller:'Jason   ·   Incoming call',jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',
     yhwh:'YHWH',cloud:'The black cloud',cindy:'Mrs. Drobot',clock:'Wilmington',je:'JE',girlfriend:'Jarrod’s girlfriend',modernity:'Modernity',academia:'Academia',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
   // Count only required stops, excluding keepsakes and chance encounters.
@@ -65198,7 +65242,7 @@ window.FarmCampuses=(()=>{
 window.FarmStudents=(()=>{
   const friends={
     brian:{
-      hair:5,hairColor:'#704b38',skin:'#efb790',eyes:'#4e7880',eyeShape:8,expression:1,
+      hair:5,hairColor:'#c4a56c',skin:'#efb790',eyes:'#4e7880',eyeShape:8,expression:1,
       shirt:8,shirtColor:'#297678',pantsColor:'#354a6a',shoes:1,shoeColor:'#f6edd5'
     },
     jarrod:{
@@ -65210,7 +65254,7 @@ window.FarmStudents=(()=>{
       shoeColor:'#f4edde',pendant:'chai'
     },
     mandi:{
-      faceShape:5,skin:'#f7d2ba',hair:8,hairColor:'#a77e52',eyes:'#538264',
+      faceShape:5,skin:'#f7d2ba',hair:8,hairColor:'#e3c17e',eyes:'#52856e',
       eyeShape:2,noseShape:2,brows:6,expression:2,shirt:0,shirtColor:'#34303d',pants:5,pantsColor:'#415774',
       shoeColor:'#262336',detail:2
     }
@@ -75648,7 +75692,7 @@ window.FarmBriarArt=(()=>{
       for(let i=0;i<5;i++)a.stamp('tree',i*41,54,1);
       a.flowers(3,63,39);
       const look=key==='abbey'?abbey():
-        {...AvatarMaker.preset(1,'Male'),hair:27,hairColor:'#dbab62',skin:'#f8cfaa',glasses:2,glassesColor:ink,
+        {...AvatarMaker.preset(1,'Male'),hair:2,hairColor:'#e4c67e',skin:'#f8cfaa',glasses:2,glassesColor:ink,
           shirt:0,shirtColor:'#a5a8ae',pantsColor:'#475442'};
       const actor=FarmSprites.create(look,0).frame('down',0);
       d.drawImage(actor,60,6,48,64);
@@ -76061,7 +76105,7 @@ window.FarmBriar=(()=>{
       add('beth','Female',5,{skin:'#f5c499',hair:9,hairColor:'#9b6850',hat:0,shirt:11,shirtColor:'#518d80',pantsColor:'#445071'});
       add('jerry','Male',2,{skin:'#eab18a',hair:3,hairColor:'#a28b7b',hat:0,shirt:2,shirtColor:'#a04032',pantsColor:'#384c67'});
       const grown=FarmPeople.age('chris',t)>=18;
-      add('chris','Male',1,{skin:'#f8cfaa',hair:27,hairColor:'#dbab62',glasses:grown?2:0,glassesColor:'#393440',
+      add('chris','Male',1,{skin:'#f8cfaa',hair:2,hairColor:'#e4c67e',glasses:grown?2:0,glassesColor:'#393440',
         hat:0,facial:0,shirt:0,shirtColor:'#a5a8ae',pantsColor:'#475442',shoeColor:'#704632'});
       return cast;
     }
@@ -163490,8 +163534,8 @@ window.FarmCast=(()=>{
       }
     }
     // Portrait book, including the extended list outside the birthday album.
-    const nicknames={jarrod:['Jared','Jarred'],kite:['Yuzheng','Yuzheng Sun'],luna:['Lulu'],brian:['Brian','Bryan Keller'],
-      katharine:['Catherine Cheshire'],yhwh:['YHWH'],hayes:['Baby Hayes'],helen:['Grandma']};
+    const nicknames={jarrod:['Jared','Jarred'],luna:['Lulu'],brian:['Brian','Bryan Keller'],
+      katharine:['Catherine Cheshire'],yhwh:['YHWH'],hayes:['Hayes'],helen:['Grandma']};
     for(const id of FarmPeople.facesIds){
       const p=FarmPeople.profile(id);
       const name=p.full||[p.called||p.first,p.family].filter(Boolean).join(' ');
@@ -194823,7 +194867,7 @@ window.FarmSpeech=(()=>{
     const words=Array.isArray(entry)?entry:String(entry).split('   ·   ');
     const speaker=words.length>1?words[0]:'',copy=words.length>1?words.slice(1).join('   ·   '):words[0];
     const pane=document.createElement('div');pane.className='six-speech';
-    const id=({'Mei Mei':'mei','Yahweh':'yhwh','YHWH':'yhwh','Yuzheng (Kite)':'kite','Bryan':'brian'})[speaker]||
+    const id=({'Mei Mei':'mei','Yahweh':'yhwh','YHWH':'yhwh','Yucheng (Kite)':'kite','Bryan':'brian'})[speaker]||
       Object.keys(window.FarmSixGuests?.names||{}).find(key=>FarmSixGuests.names[key]===speaker)||speaker.toLowerCase();
     if(portrait&&['jake','elwood','jason','jarrod','ramya','mei','luna','gpt','yhwh','kite','jing','susie','brian','judy','mark',...window.FarmSixGuests?.ids||[]].includes(id)){
       const face=document.createElement('canvas');face.width=face.height=48;
@@ -217609,7 +217653,7 @@ window.FarmAlbumPortraits=(()=>{
     beth:{sex:'Female',visualAge:70,hair:3,hairColor:'#b9ab8c',faceShape:2,eyeShape:10,brows:4,expression:0,glasses:1,glassesColor:'#6b5b49',shirt:11,shirtColor:'#739287',skin:'#eac1a6'},
     abbey:{sex:'Female',visualAge:40,hair:9,hairColor:'#b99a72',faceShape:2,eyeShape:9,brows:4,noseShape:2,expression:0,glasses:0,shirt:12,shirtColor:'#354452',skin:'#edc0a2',background:'#a1ada3'},
     jim:{sex:'Male',visualAge:81,hair:16,hairColor:'#e4e3de',faceShape:5,eyeShape:10,noseShape:5,brows:4,expression:0,glasses:0,shirt:5,shirtColor:'#243856',skin:'#d9b19a',pants:1,pantsColor:'#e1d4b5',shoes:2,shoeColor:'#222335'},
-    eileen:{sex:'Female',visualAge:65,hair:17,hairColor:'#c6b78f',faceShape:2,eyeShape:7,brows:4,expression:2,glasses:5,glassesColor:'#25222b',shirt:2,shirtColor:'#4a4543',skin:'#edc4a9',pants:1,pantsColor:'#3e495e',shoes:2,shoeColor:'#553c34'}
+    eileen:{sex:'Female',visualAge:65,hair:17,hairColor:'#c6b78f',faceShape:2,eyeShape:7,brows:4,expression:1,glasses:5,glassesColor:'#25222b',shirt:2,shirtColor:'#4a4543',skin:'#edc4a9',pants:1,pantsColor:'#3e495e',shoes:2,shoeColor:'#553c34'}
   };
   function appearance(id){
     if(!Object.hasOwn(looks,id))return null;
@@ -217670,7 +217714,7 @@ window.FarmFaces=(()=>{
   }
   const label=id=>valid(id)?(id==='brian'?entry(id).full:id==='cynthia-clegg'?name(entry(id)):short(entry(id))):id;
   const featured=Object.freeze(['jason','ramya','mei','luna','susie','mark','scott','sheila','helen',
-    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller']);
+    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','gpt','jarrod','yhwh']);
   // Only confirmed family links. Never group people by a matching surname.
   function pages(){
     const first=featured.filter(id=>ids.includes(id));
@@ -217684,7 +217728,7 @@ window.FarmFaces=(()=>{
     // Recurring story figures take the second page alongside close family.
     // New album-only acquaintances stay tertiary unless an explicit relationship
     // or a central role establishes otherwise.
-    const recurring=new Set(['jarrod','judy','mandi','sarah','jing','kite','gpt','yhwh',
+    const recurring=new Set(['judy','mandi','sarah','jing','kite',
       'mullis','pearson','katharine','rob','samia','eileen','stephen','jeff-canady']);
     const second=order(ids.filter(id=>!first.includes(id)&&(recurring.has(id)||first.some(a=>direct(a,id)))));
     const third=order([...ids.filter(id=>!first.includes(id)&&!second.includes(id)),archive]);
@@ -217735,6 +217779,8 @@ window.FarmFaces=(()=>{
       if(id==='jing')p=FarmJing.person(t);
       if(id==='kite')p={appearance:FarmPeople.appearance(id,t)};
       if(['jarrod','brian','judy'].includes(id))p={appearance:cast.look(id)};
+      // His album photo is from December 2026, even when visiting a later year.
+      if(id==='hayes')p={age:0,appearance:{...AvatarMaker.namedPreset('hayes','Male'),swaddled:true}};
       if(!p&&AvatarMaker.namedPresets.some(q=>q.id===id))
         p={appearance:AvatarMaker.namedPreset(id,profile(id).portraitSex||(['jason','mark','scott'].includes(id)?'Male':'Female'))};
       if(!p){
@@ -217811,7 +217857,7 @@ window.FarmFaces=(()=>{
       line('Former name',p.formerly&&p.first+' '+p.formerly),line('Birthday',birthday(p)),
       line('Died',date(p.died)),line(p.died?'Lived in':'Lives in',p.home?.place),
       line('From',p.from),line('Lived in',p.lived?.join(' · ')),line('Status',p.status),line('Phone',id===archive?'':id==='luna'?'Mommy’s number':knownNumber(id)),
-      id==='ramya'&&'<div class="faces-fact"><b>Marital status · story</b><button type="button" class="faces-ink" data-marital aria-expanded="false" aria-label="Reveal marital status in this story"></button></div>',
+      id==='ramya'&&'<div class="faces-fact"><b>Marital status</b><button type="button" class="faces-ink" data-marital aria-expanded="false" aria-label="Reveal marital status"></button></div>',
       line('Interests',[...p.interests||[],p.study?.interest].filter(Boolean).join(', ')),
       line('Gender',p.gender),line('Speaks',p.languages?.join(', ')),
       line('Personality',p.personality),line('Website',p.site),line('Instagram',p.instagram&&'@'+p.instagram)
@@ -217901,7 +217947,7 @@ window.FarmFaces=(()=>{
         ink.setAttribute('aria-expanded',String(show));
         ink.textContent=show?'Married to Jason Wilkes. But that’s apparently illegal in the old world. So it’s time to build something new. Let’s start here.':'';
         if(show)ink.removeAttribute('aria-label');
-        else ink.setAttribute('aria-label','Reveal marital status in this story');
+        else ink.setAttribute('aria-label','Reveal marital status');
       };
       const campus=window.FarmAlumni?.canVisit(id)?()=>FarmAlumni.visit(id):
         FarmSpaceTime.allowed()&&window.FarmSpaceTime?.school&&['jason','jarrod','mei','ramya','judy','susie','brian','mullis','sheila','jeff-keller','pearson'].includes(id)?
