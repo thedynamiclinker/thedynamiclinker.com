@@ -50,7 +50,9 @@ function runPage(html,pathname,hash,replies=[],hidden=false,storage={},hostname=
   const events={};
   const fields={back:{hidden:true},heading:{},message:{},confirm:{hidden:true},number:{},other:{hidden:true},
     choices:{hidden:true,children:[],replaceChildren(){this.children=[];},append(element){this.children.push(element);}}};
-  const location={pathname,hash,hostname};
+  const reloads=[];
+  const location={pathname,hash,hostname,reload(){reloads.push(this.hash);}};
+  const window={addEventListener(event,handler){events[event]=handler;}};
   const localStorage={getItem:name=>storage[name]??null};
   const history={replaceState(state,title,path){
     assert.equal(state,null);
@@ -76,9 +78,10 @@ function runPage(html,pathname,hash,replies=[],hidden=false,storage={},hostname=
     return reply;
   };
   const source=html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1];
-  runInNewContext(source,{document,history,location,fetch,localStorage,navigator:{userAgent:'iPhone'}});
+  runInNewContext(source,{window,document,history,location,fetch,localStorage,navigator:{userAgent:'iPhone'}});
   assert.equal(location.hash,'');
-  return {...fields,calls,location,show(){document.visibilityState='visible';events.visibilitychange?.();}};
+  return {...fields,calls,location,reloads,navigate(hash){location.hash=hash;events.hashchange?.();},
+    show(){document.visibilityState='visible';events.visibilitychange?.();}};
 }
 test('Android clears old invitation fragments before rendering',async()=>{
   const html=await (await get(download,'Android')).text();
@@ -118,6 +121,31 @@ const approval='/ancestral/approve/',code='01234567';
 const playerSlot='ancestral.joined-world.v1',deviceSlot='ancestral.family-device.v1';
 const signedIn=()=>({[playerSlot]:JSON.stringify({group:'home',role:'ramya',key:'1'.repeat(64)}),[deviceSlot]:'2'.repeat(64)});
 const review=()=>Response.json({action:'approve',name:'Ramya',platform:'ios'});
+test('A second link in the same tab replaces an expired verification or approval with the new request',async()=>{
+  for(const [path,first,next,op] of [[verify,proof,'e'.repeat(64),'identity-confirm'],
+      [approval,code,'87654321','identity-review']]){
+    const html=await (await get(path,'iPhone')).text();
+    const old=runPage(html,path,'#'+first,[new Response(null,{status:410})],false,signedIn());
+    await settle();
+    assert.match(old.heading.textContent,/expired/);
+    old.navigate('');
+    assert.deepEqual(old.reloads,[]);
+    old.navigate('#'+next);
+    assert.deepEqual(old.reloads,['#'+next]);
+    assert.equal(old.calls.length,1);
+    const fresh=runPage(html,path,old.reloads[0],[path===verify?Response.json({confirmed:true}):review()],true,signedIn());
+    assert.equal(fresh.location.hash,'');
+    assert.equal(fresh.calls.length,0);
+    fresh.show();
+    await settle();
+    assert.equal(fresh.calls.length,1);
+    const body=JSON.parse(fresh.calls[0].body);
+    assert.equal(body.op,op);
+    assert.equal(path===verify?body.key:body.code,next);
+    assert.equal(fresh.confirm.hidden,path===verify);
+    assert.deepEqual(fresh.reloads,[]);
+  }
+});
 test('approval pages clear the code, reject malformed requests and never embed a credential',async()=>{
   for(const path of [approval,'/ancestral/approve']){
     assert.equal((await worker.fetch(new Request(home+path,{method:'POST'}),{})).status,405);
@@ -181,6 +209,67 @@ test('unlinked browsers can switch hosts or enter the code in Invite, stale sess
   assert.equal(p.calls.length,1);
   assert.equal(p.confirm.hidden,true);
   assert.equal(p.other.hidden,false);
+});
+const pairChoices=[{name:'Ramya',id:'a'.repeat(32)},{name:'Luna',id:'b'.repeat(32)}];
+const helperReview=(contact,choices=pairChoices)=>Response.json({action:'forward',platform:'ios',contact,
+  name:choices.map(p=>p.name).join(' / '),pairChoices:choices});
+test('A helper can approve a specific player in one tap without opening Mail or Messages',async()=>{
+  const html=await (await get(approval,'iPhone')).text();
+  for(const players of [pairChoices.slice(0,1),pairChoices]){
+    const p=runPage(html,approval,'#'+code,[
+      helperReview('+12025550123',players),Response.json({confirmed:true})
+    ],false,signedIn());
+    await settle();
+    assert.equal(p.calls.length,1);
+    assert.equal(p.number.textContent,code);
+    assert.match(p.message.textContent,/Approve only if they match/);
+    assert.deepEqual(p.choices.children.map(b=>b.textContent),players.map(p=>'Approve '+p.name));
+    const pick=p.choices.children.at(-1);
+    await Promise.all([pick.onclick(),p.choices.children[0].onclick(),p.confirm.onclick()]);
+    assert.equal(p.calls.length,2);
+    assert.deepEqual(JSON.parse(p.calls[1].body),{id:'0'.repeat(32),family:true,op:'identity-approve',
+      key:'1'.repeat(64),code,pairAs:players.at(-1).id});
+    assert.match(p.heading.textContent,/Sign-in confirmed/);
+    assert.equal(p.choices.hidden,true);
+    assert.equal(p.confirm.hidden,true);
+    assert.equal(p.location.href,undefined);
+    await pick.onclick();
+    assert.equal(p.calls.length,2);
+  }
+});
+test('Changing accounts or expiring a request clears helper choices without sending anything',async()=>{
+  const html=await (await get(approval,'iPhone')).text();
+  for(const changed of [true,false]){
+    const storage=signedIn();
+    const p=runPage(html,approval,'#'+code,[helperReview('friend@example.org'),
+      new Response(null,{status:410})],false,storage);
+    await settle();
+    if(changed)delete storage[playerSlot];
+    await p.choices.children[0].onclick();
+    assert.equal(p.calls.length,changed?1:2);
+    assert.equal(p.choices.children.length,0);
+    assert.equal(p.confirm.hidden,true);
+    assert.equal(p.location.href,undefined);
+    assert.match(p.heading.textContent,changed?/signed-in device/:/expired/);
+  }
+});
+test('The secondary link opens a draft without approving any character',async()=>{
+  const html=await (await get(approval,'iPhone')).text(),link=ld+verify+'#'+proof;
+  for(const contact of ['friend@example.org','+12025550123']){
+    const p=runPage(html,approval,'#'+code,[helperReview(contact),Response.json({contact,link})],false,signedIn());
+    await settle();
+    assert.equal(p.confirm.className,'primary secondary');
+    assert.equal(p.confirm.textContent,contact.includes('@')?'Email a link instead':'Text a link instead');
+    const old=p.choices.children[0];
+    await p.confirm.onclick();
+    await old.onclick();
+    assert.equal(p.calls.length,2);
+    const body=JSON.parse(p.calls[1].body);
+    assert.equal(body.op,'identity-forward');
+    assert.equal(body.pairAs,undefined);
+    assert.equal(p.choices.hidden,true);
+    assert.ok(decodeURIComponent(p.location.href).includes(link));
+  }
 });
 test('forwarding uses only a reviewed destination, opens a draft once tapped, and never approves',async()=>{
   const html=await (await get(approval,'iPhone')).text(),link=ld+verify+'#'+proof;

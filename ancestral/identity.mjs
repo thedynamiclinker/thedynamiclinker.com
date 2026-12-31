@@ -197,7 +197,11 @@ export async function identity(family,book,data,member){
   // No arbitrary login contact, sponsor or player id ever comes from a
   // confirmation. Pending approvals expire even across restarts.
   for(const row of all())row.requests=row.requests.filter(q=>!q.relay&&q.until>now);
-  if(op==='identity-request'){
+  // Pairing deliberately skips every provider, including the organizer’s
+  // Android sender. Use a separate operation so an older server fails closed.
+  const pairOnly=op==='identity-pair';
+  if(pairOnly&&!pairing)return error('Update Ancestral to pair this device.',400);
+  if(op==='identity-request'||pairOnly){
     const dest=contactAddress(data.contact);
     if(!dest)return error('Enter an email address or a mobile number with country code.');
     if(issuer)return error('Sign out on this device first.',409);
@@ -214,9 +218,9 @@ export async function identity(family,book,data,member){
     const repeats=attempts.filter(a=>a.contact===contact);
     await db.put('login:recent',[...attempts.slice(-255),{contact,at:now,source:data.source}]);
     if(!row)return error('That '+(field==='email'?'email address':'phone number')+' hasn’t been invited yet.',404);
-    if(repeats.length>=6)return error('Too many links requested. Wait 15 minutes and try again.',429);
+    if(repeats.length>=6)return error('Too many sign-in requests. Wait 15 minutes and try again.',429);
     const usePhone=channel==='sms'&&!sender(family.env,'sms');
-    const ready=usePhone?family.texts.available():sender(family.env,channel);
+    const ready=!pairOnly&&(usePhone?family.texts.available():sender(family.env,channel));
     if(!ready&&!pairing)return unavailable(channel,usePhone?'sender_offline':'sender_setup');
     for(const r of all())r.requests=r.requests.filter(q=>q.device!==member);
     const proof=random()+random(),hash=await family.digest(proof);
@@ -285,8 +289,8 @@ export async function identity(family,book,data,member){
     return dest;
   }
   function reviewDetails(source,{choices,platform}){
-    // A signed-in player can approve ONLY their own account. An inviter may
-    // forward a link only if they manage every character at a shared address.
+    // Ordinary transfers stay on the signed-in player's own account.
+    // Someone helping another player must manage the complete destination.
     const roles=choices?.map(c=>c.role)||[source===root?'jason':source.role];
     const own=as&&roles.includes(as);
     if(!own&&!roles.every(role=>role!=='jason'&&canEdit(records[role])))return;
@@ -316,7 +320,21 @@ export async function identity(family,book,data,member){
       const info=reviewDetails(source,ticket);
       if(!info)return expired();
       const forward=info.action==='forward';
-      if(op==='identity-review')return reply({...info,...(forward?{contact:dest.contact}:{})});
+      // Only an authenticated helper sees these opaque, request-specific
+      // choices. Recheck the grant on approval. A raw code or role never
+      // grants access. Existing single-character v4 requests work as well.
+      if(op==='identity-review'){
+        const result={...info,...(forward?{contact:dest.contact}:{})};
+        if(forward){
+          if(!choices&&!ticket.pairId){
+            ticket.pairId=random();
+            await db.put('family',book);
+          }
+          result.pairChoices=(choices||[{role:source.role,id:ticket.pairId}])
+            .map(({role,id})=>({name:records[role].name,id}));
+        }
+        return reply(result);
+      }
       if(op==='identity-forward'){
         if(!forward)return forbidden();
         const proof=random()+random();
@@ -328,8 +346,16 @@ export async function identity(family,book,data,member){
         // device on the help screen until the recipient actually confirms.
         return save({contact:dest.contact,link:url(proof)});
       }
-      if(forward)return forbidden();
-      row=owner?root:records[as];
+      if(forward){
+        if(typeof data.pairAs!=='string'||!data.pairAs)return forbidden();
+        const target=choices?choices.find(item=>item.id===data.pairAs)?.role:
+          ticket.pairId===data.pairAs?source.role:null;
+        if(!target||target==='jason'||!records[target]||!canEdit(records[target]))return forbidden();
+        row=records[target];
+      }else{
+        if(data.pairAs!==undefined)return forbidden();
+        row=owner?root:records[as];
+      }
     }else if(choices){
       if(data.choice===undefined)return reply({choices:choices.map(({id,role})=>({
         id,name:role==='jason'?'Jason':records[role].name,

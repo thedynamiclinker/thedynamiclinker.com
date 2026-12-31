@@ -689,7 +689,9 @@ test('A trusted descendant can forward a fresh, single-use proof only to the ass
   for(const spelling of ['2025550110','+1.202.555.0110','1 (202) 555-0110','＋１（２０２）５５５－０１１０']){
     const {code,delivery}=await call(other,'identity-request',request(spelling,'android',4));
     assert.equal(delivery,'device');
-    assert.deepEqual(await call(guest,'identity-review',{code}),{name:'Alex',platform:'android',action:'forward',contact:phone});
+    const {pairChoices,...review}=await call(guest,'identity-review',{code});
+    assert.deepEqual(review,{name:'Alex',platform:'android',action:'forward',contact:phone});
+    assert.deepEqual(pairChoices.map(item=>item.name),['Alex']);
     await call(guest,'identity-approve',{code},403);
     const a=await call(guest,'identity-forward',{code,to:'+12025550151'});
     assert.equal(a.contact,phone);
@@ -805,4 +807,60 @@ test('In-flight sends and old clients stay out of the list. A replacement draft 
   await call(guest,'family-me',{},403);
   await call(proof(draft.link),'identity-confirm');
   assert.deepEqual(await list(),[]);
+});
+
+test('An inviter approves the matching iPhone directly. No SMS, mail, or bearer link required',async t=>{
+  const {call,login,delivered,restart}=fixture(t);
+  await call(host,'identity-assign',{role:'mei',email});
+  await login(guest,email);
+  await call(guest,'identity-assign',{role:'ramya',phone,email:'ramya@example.org'});
+  delivered.length=0;
+  await call(other,'identity-pair',request(phone,'ios',3),400);
+  const pair=async contact=>call(other,'identity-pair',request(contact,'ios',4));
+  const first=await pair(phone);
+  assert.equal(first.delivery,'device');
+  const review=code=>call(guest,'identity-review',{code});
+  const firstId=(await review(first.code)).pairChoices[0].id;
+  await call(other,'identity-logout');
+  const {code}=await pair('ramya@example.org');
+  assert.deepEqual(delivered,[]);
+  assert.deepEqual((await call(other,'identity-check',{version:4})).code,code);
+  const {pairChoices}=await review(code);
+  assert.deepEqual(pairChoices.map(x=>x.name),['Ramya']);
+  const pairAs=pairChoices[0].id;
+  assert.notEqual(firstId,pairAs);
+  assert.match(pairAs,/^[a-f0-9]{32}$/);
+  await call(guest,'identity-approve',{code,pairAs:firstId},403);
+  await call(guest,'identity-approve',{code,pairAs:'jason'},403);
+  await call(other,'identity-approve',{code,pairAs},403);
+  await call(third,'identity-approve',{code,pairAs},403);
+  await call(other,'family-me',{},403);
+  restart();
+  assert.deepEqual(await call(guest,'identity-approve',{code,pairAs}),{confirmed:true,platform:'ios'});
+  assert.deepEqual(await call(other,'identity-check',{version:4}),{done:true,role:'ramya',group:'home'});
+  assert.equal((await call(other,'family-me')).as,'ramya');
+  await call(guest,'identity-approve',{code,pairAs},410);
+  await call(third,'family-me',{},403);
+  assert.deepEqual(delivered,[]);
+});
+
+test('Approval at a shared address grants the selected character only. Revocation cancels a reviewed request',async t=>{
+  const {call,delivered}=fixture(t);
+  await call(host,'identity-assign',{role:'ramya',phone});
+  await call(host,'identity-assign',{role:'luna',phone,shareContact:true});
+  const start=async()=>{
+    const {code}=await call(other,'identity-pair',request(phone,'android',4));
+    const {pairChoices}=await call(host,'identity-review',{code});
+    assert.deepEqual(pairChoices.map(x=>x.name),['Ramya','Luna']);
+    return {code,pairAs:pairChoices[1].id};
+  };
+  const data=await start();
+  await call(host,'identity-approve',{...data,role:'jason'});
+  assert.equal((await call(other,'family-me')).as,'luna');
+  await call(other,'identity-logout');
+  const next=await start();
+  await call(host,'identity-revoke',{role:'luna'});
+  await call(host,'identity-approve',next,410);
+  await call(other,'family-me',{},403);
+  assert.deepEqual(delivered,[]);
 });

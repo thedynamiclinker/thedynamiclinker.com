@@ -1,8 +1,7 @@
 # Ancestral sign-in
 
 Save a human’s email, phone number or both in Contacts, Family or Invite. Saving a contact doesn't send a download link.
-On any new device, enter either saved address, open the link once and
-return to the requesting device.
+On a new device enter either saved address. Choose **Show a code** for direct approval or **Send me a link** for text or email.
 US mobile numbers accept ten digits. Include a country code outside the US.
 
 Jason's original pinned installation stays linked. The hub reserves two
@@ -63,17 +62,22 @@ state in `identity-list`. When a provider rejects a message, the service invalid
 
 ### Use a signed-in device
 
-Version 4 also gives the requesting device an eight-digit reference for 15 minutes.
-If delivery fails, open **Use signed-in browser** or send the request link
-to your other device with Mail or Messages. An existing verified session
-for the same character can approve the matching request. Opening a link,
-knowing a reference or sending a draft never grants access on its own.
+**Show a code** starts a 15-minute request with `identity-pair`. It never
+contacts an SMS or email provider. On a signed-in device, open **Invite →
+Help sign in**, tap the matching request or enter the eight digits, check
+the numbers, and approve the named player. The new device joins automatically.
 
-On a signed-in device, **Invite → Help sign in** accepts the same reference.
-An inviter who manages all the matching characters can open a draft to the
-saved address. The recipient must open the new verification link to finish.
-A shared address never gives one character permission to approve another.
-Changing a sign-in address, cancelling or revoking invalidates pending links.
+The service rechecks the helper, destination, device and assignment on
+approval. The player can transfer their own account. The organizer or an
+inviter managing the entire destination can approve one matching player
+using a request-specific choice. A paired device does not prove ownership
+of a shared phone or mailbox. A number by itself cannot authorize anything.
+
+**Send me a link** requests automatic delivery. The recipient taps the link
+to sign in. If delivery fails, the same request can be approved directly
+or the inviter can send a fresh link through Messages or Mail. A draft
+does not count as delivery. Changing a sign-in address, cancelling or
+revoking invalidates pending requests.
 
 The contact list and saves return a revision. Queued edits include
 `ifContactRevision` to prevent an offline update from silently restoring

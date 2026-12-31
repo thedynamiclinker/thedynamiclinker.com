@@ -52,6 +52,7 @@ header small{display:block;font-size:14px;font-weight:650;color:#794028;margin-t
 a,button{color:#16463f;font:inherit;font-weight:650;cursor:pointer;touch-action:manipulation}
 a:focus-visible,button:focus-visible{outline:3px solid #bc491b;outline-offset:2px}
 .primary{display:block;width:100%;padding:14px 6px;text-align:center;text-decoration:none;border:2px solid #412630;box-shadow:0 3px #412630;border-radius:6px;background:#24554a;color:#fff8e0;font-size:clamp(16px,4.5vw,19px)}
+.primary.secondary{background:#fff4d4;color:#16463f}
 .primary:enabled:active,#install:active{transform:translateY(2px);box-shadow:0 1px #412630}
 .primary:disabled{cursor:wait;opacity:.75}
 ol{list-style:none;margin:22px 0 15px;padding:0;counter-reset:step}
@@ -80,6 +81,13 @@ function install() {
 <footer><a href="${browser}">Open in browser</a></footer>`);
 }
 
+// Messaging apps can reuse a tab whose previous fragment was cleared.
+// A second link to the same path won't fire DOMContentLoaded. Give it a
+// fresh document, with the same fragment validation and preview safeguards.
+const followNextLink=`window.addEventListener('hashchange',()=>{
+    if(location.hash)location.reload();
+  });`;
+
 function approval() {
   // The short code identifies a request. Only a signed-in installation
   // can review one, and opening or previewing this page never approves it.
@@ -87,14 +95,18 @@ function approval() {
   'use strict';
   const code=/^#[0-9]{8}$/.test(location.hash)?location.hash.slice(1):'';
   history.replaceState(null,'',location.pathname);
+  ${followNextLink}
   document.addEventListener('DOMContentLoaded',()=>{
     const get=id=>document.getElementById(id);
-    const button=get('confirm'),other=get('other'),back=get('back');
+    const button=get('confirm'),choices=get('choices'),other=get('other'),back=get('back');
     const apple=/iPhone|iPad|iPod/i.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
     const platform={ios:'iPhone or iPad',android:'Android',browser:'browser'};
     function show(title,message,action,run){
       get('heading').textContent=title;
       get('message').textContent=message;
+      choices.replaceChildren();
+      choices.hidden=true;
+      button.className='primary';
       button.hidden=!action;
       button.disabled=false;
       button.textContent=action||'';
@@ -124,15 +136,16 @@ function approval() {
     }
     const key=session();
     if(!key)return useApp();
-    async function request(op,done){
-      if(button.disabled)return;
+    async function request(op,done,pairAs){
+      if(button.disabled||location.hash)return;
       if(session()!==key)return useApp();
       button.disabled=true;
+      for(const pick of choices.children)pick.disabled=true;
       try{
         const response=await fetch('${browser}api/together',{
           method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
           headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({id:'0'.repeat(32),family:true,op,key,code})
+          body:JSON.stringify({id:'0'.repeat(32),family:true,op,key,code,pairAs})
         });
         if([403,404,401].includes(response.status))return useApp();
         if(response.status===410)return useApp(true);
@@ -155,7 +168,7 @@ function approval() {
       if(result.contact!==contact||!/^https:\/\/ld0\.org\/ancestral\/verify\/#[0-9a-f]{64}$/.test(result.link))return false;
       const email=contact.includes('@');
       if(!email&&!/^\+[1-9]\d{6,14}$/.test(contact))return false;
-      const body=encodeURIComponent('Ancestral sign-in '+code+'. Open only if you requested this code. '+result.link);
+      const body=encodeURIComponent('Tap to sign in to Ancestral. Only open if you just asked to sign in. '+result.link);
       const draft=email?'mailto:'+encodeURIComponent(contact).replace('%40','@')+'?subject=Ancestral&body='+body:
         'sms:'+contact+(apple?'&':'?')+'body='+body;
       const compose=()=>{if(session()===key)location.href=draft;else useApp();};
@@ -164,15 +177,32 @@ function approval() {
       return true;
     }
     function review(){
-      return request('identity-review',({name,platform:device,action,contact})=>{
+      return request('identity-review',({name,platform:device,action,contact,pairChoices})=>{
         if(!name||!Object.hasOwn(platform,device))return false;
         const title=name+' · '+platform[device];
         if(action==='approve'){
           show(title,'Approve only if you started this sign-in and the code above matches the one on your other device.',
             'Approve sign-in',()=>request('identity-approve',approved));
-        }else if(action==='forward'&&contact){
-          show(title,'Check the code with '+name+' before sending a sign-in link to '+contact+'.',
-            contact.includes('@')?'Open Mail':'Open Messages',()=>request('identity-forward',result=>forward(result,contact)));
+        }else if(action==='forward'&&typeof contact==='string'&&contact){
+          const mail=contact.includes('@');
+          const send=()=>request('identity-forward',result=>forward(result,contact));
+          if(Array.isArray(pairChoices)&&pairChoices.length&&pairChoices.every(p=>
+            typeof p?.id==='string'&&p.id&&typeof p.name==='string'&&p.name)){
+            show(title,'Compare this number with the one on the new device. Approve only if they match. '+
+              'You can also send a link to '+contact+'.',mail?'Email a link instead':'Text a link instead',send);
+            button.className='primary secondary';
+            for(const player of pairChoices){
+              const pick=document.createElement('button');
+              pick.type='button';
+              pick.className='primary';
+              pick.textContent='Approve '+player.name;
+              pick.onclick=()=>{if(!choices.hidden&&!pick.disabled)return request('identity-approve',approved,player.id);};
+              choices.append(pick);
+            }
+            choices.hidden=false;
+          }else{
+            show(title,'Send a sign-in link to '+contact+'.',mail?'Open Mail':'Open Messages',send);
+          }
         }else return false;
         return true;
       });
@@ -192,6 +222,7 @@ function approval() {
 <h1 id="heading">Checking request…</h1>
 <p id="number" style="font:bold 30px/1.5 monospace;letter-spacing:.09em;color:#16463f"></p>
 <p id="message"></p></section>
+<div id="choices" hidden></div>
 <button class="primary" id="confirm" type="button" hidden></button>
 <a class="primary" id="other" style="margin-top:22px" hidden></a>
 <a class="primary" id="back" href="ancestral-home://return/" hidden>Return to Ancestral</a>
@@ -205,6 +236,7 @@ function confirmation() {
   'use strict';
   let proof=/^#[0-9a-f]{64}$/.test(location.hash)?location.hash.slice(1):'';
   history.replaceState(null,'',location.pathname);
+  ${followNextLink}
   document.addEventListener('DOMContentLoaded',()=>{
     const heading=document.getElementById('heading');
     const message=document.getElementById('message');
