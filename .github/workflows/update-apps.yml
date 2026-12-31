@@ -22,6 +22,7 @@ on:
           - Nostalgia
           - DOS Loom
           - Tabulate
+          - YTDL
           - TouchRis 2
           - Android catalog
           - Family iOS
@@ -57,6 +58,7 @@ jobs:
             Alarm)             jobs=(alarm-release) ;;
             Nostalgia|'DOS Loom') jobs=(private-android) ;;
             Tabulate)          jobs=(tabulate) ;;
+            YTDL)              jobs=(ytdl-apk) ;;
             'TouchRis 2')      jobs=(touchris-2-apk touchris-ios-native) ;;
             'Android catalog') jobs=(android-suite-index) ;;
             'Family iOS')      jobs=(coo-family) ;;

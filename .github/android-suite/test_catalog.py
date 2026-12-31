@@ -21,22 +21,24 @@ class CatalogTest(unittest.TestCase):
     def test_upgrade_preserves_installed_clients(self):
         legacy = {'schema': 1, 'apps': self.data['apps']}
         self.assertEqual(len(catalog.previous_rows(legacy)), 8)
-        for count in (4, 5):
+        for count in (4, 5, 6):
             prior = dict(legacy, additionalApps=self.data['additionalApps'][:count])
             self.assertEqual(len(catalog.previous_rows(prior)), 8 + count)
-        self.assertEqual(len(catalog.previous_rows(self.data)), 14)
+        self.assertEqual(len(catalog.previous_rows(self.data)), 15)
         self.assertEqual({r['url'].split('/')[-1] for r in self.data['additionalApps']},
                          {'yhwh-journal.apk', 'tabulate.apk', 'touchris-2.apk', 'loom.apk',
-                          'alarm.apk', 'yhwh-helth.apk'})
+                          'alarm.apk', 'yhwh-helth.apk', 'ytdl.apk'})
 
-    def test_helth_cannot_replace_an_existing_package(self):
+    def test_new_apps_cannot_replace_an_existing_package(self):
         extras = self.data['additionalApps']
-        self.assertEqual(extras[-1]['packageName'], 'org.ld0.yhwh.helth')
-        for count in (4, 5):
+        self.assertEqual(extras[-2]['packageName'], 'org.ld0.yhwh.helth')
+        self.assertEqual(extras[-1]['packageName'], 'org.rootenterprise.ytdl')
+        for count in (4, 5, 6):
             for missing in range(count):
-                bad = extras[:missing] + extras[missing+1:count] + [extras[-1]]
-                with self.assertRaises(ValueError):
-                    catalog.previous_rows({**self.data, 'additionalApps': bad})
+                for newer in extras[count:]:
+                    bad = extras[:missing] + extras[missing+1:count] + [newer]
+                    with self.assertRaises(ValueError):
+                        catalog.previous_rows({**self.data, 'additionalApps': bad})
 
     def test_missing_duplicate_and_swapped_packages(self):
         for group in ('apps', 'additionalApps'):

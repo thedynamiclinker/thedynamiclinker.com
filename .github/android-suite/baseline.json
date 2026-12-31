@@ -109,5 +109,13 @@
     "code": 1,
     "signer": "7e9084ce773159d6257d47a731e6402691fe45e48c091dd5a3e8ae9285561bda",
     "sha256": "54edcaa3812013b9cacd7bf94353481fcea66ecc39eb96142fb1bbe80b67cd74"
+  },
+  "ytdl": {
+    "file": "ytdl.apk",
+    "package": "org.rootenterprise.ytdl",
+    "version": "1.0.0",
+    "code": 1,
+    "signer": "50918d1c5a292916ebfcdda87d6a63a5f44c8d64ba3b0d012efffb57109bbb6d",
+    "sha256": "613e75e73127142e0d03eb946194d2df7ffca55cda9000a52b4bc0029012cbe0"
   }
 }

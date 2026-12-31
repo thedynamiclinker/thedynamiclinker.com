@@ -22,6 +22,7 @@ on:
       - Send approved packages to LD
       - Publish loom APK
       - Publish Touchris 2 APK
+      - Publish YTDL APK
       - Tabulate mobile builds
       - Publish Ancestral
       - Publish Nostalgia maker
