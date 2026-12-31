@@ -177578,14 +177578,58 @@ window.ABCAlphabet=(()=>{
     const index=hebrew.indexOf('כמנפצ'[i]);
     return [ch,'Final '+letters[index],readings[index]+' סופית'];
   });
+  // The first six deck indices are in older players' saves. Append new
+  // decks only. The script name groups cases and blocks in the quiz.
+  const cyrillic='АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+  const russian='а бэ вэ гэ дэ е ё жэ зэ и и-краткое ка эль эм эн о пэ эр эс тэ у эф ха цэ че ша ща твёрдый-знак ы мягкий-знак э ю я'.split(' ');
+  const cyrNames='Ah Beh Veh Geh Deh Ye Yo Zhe Ze Ee Short-I Ka El Em En Oh Pe Er Es Te Oo Ef Kha Tse Che Sha Shcha Hard-sign Y Soft-sign Eh Yu Ya'.split(' ');
+  const cyrCards=lower=>Array.from(cyrillic,(ch,i)=>[lower?ch.toLowerCase():ch,cyrNames[i].replace('-',' '),russian[i].replace('-',' ')]);
+  // Private-use slots are internal to our own font. They are never sent to
+  // speech as text. Use the same easy letter names as the two Hebrew decks.
+  const proto=hebrewCards(false).map(([,name,voice],i)=>[String.fromCodePoint(0xe000+i),name,voice]);
+  const kana='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん';
+  const romaji='a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no ha hi fu he ho ma mi mu me mo ya yu yo ra ri ru re ro wa wo n'.split(' ');
+  const kanaCards=kata=>Array.from(kana,(syllable,i)=>{
+    const ch=kata?String.fromCodePoint(syllable.codePointAt(0)+0x60):syllable;
+    return [ch,romaji[i],syllable];
+  });
+  const jamo='ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㄲㄸㅃㅆㅉㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟㅢ';
+  const jamoNames='giyeok nieun digeut rieul mieum bieup siot ieung jieut chieut kieuk tieut pieup hieut a ya eo yeo o yo u yu eu i ssanggiyeok ssangdigeut ssangbieup ssangsiot ssangjieut ae yae e ye wa wae oe wo we wi ui'.split(' ');
+  const jamoVoice='기역 니은 디귿 리을 미음 비읍 시옷 이응 지읒 치읓 키읔 티읕 피읖 히읗 아 야 어 여 오 요 우 유 으 이 쌍기역 쌍디귿 쌍비읍 쌍시옷 쌍지읒 애 얘 에 예 와 왜 외 워 웨 위 의'.split(' ');
+  const jamoCards=Array.from(jamo,(ch,i)=>[ch,jamoNames[i],jamoVoice[i]]);
+  const blocks='가나다라마바사아자차카타파하야어여오요우유으이한글';
+  const blockNames='ga na da ra ma ba sa a ja cha ka ta pa ha ya eo yeo o yo u yu eu i han geul'.split(' ');
+  const blockCards=Array.from(blocks,(ch,i)=>[ch,blockNames[i],ch]);
+  const world='Ancestral World';
   const decks=[
-    ['Latin ABC',latinCards(false),'en-US','Ancestral Alphabet'],
-    ['Latin abc',latinCards(true),'en-US','Ancestral Alphabet'],
-    ['Greek capitals',greekCards(false),'el-GR','Ancestral Alphabet'],
-    ['Greek small',[...greekCards(true),['ς','Final sigma','σίγμα τελικό']],'el-GR','Ancestral Alphabet'],
-    ['Hebrew',[...hebrewCards(false),...finals],'he-IL','Ancestral Hebrew'],
-    ['Paleo-Hebrew',hebrewCards(true),'he-IL','Ancestral Phoenician']
+    ['Latin ABC',latinCards(false),'en-US','Ancestral Alphabet','Latin'],
+    ['Latin abc',latinCards(true),'en-US','Ancestral Alphabet','Latin'],
+    ['Greek capitals',greekCards(false),'el-GR','Ancestral Alphabet','Greek'],
+    ['Greek small',[...greekCards(true),['ς','Final sigma','σίγμα τελικό']],'el-GR','Ancestral Alphabet','Greek'],
+    ['Hebrew',[...hebrewCards(false),...finals],'he-IL','Ancestral Hebrew','Hebrew'],
+    ['Paleo-Hebrew',hebrewCards(true),'he-IL','Ancestral Phoenician','Paleo-Hebrew'],
+    ['Cyrillic capitals',cyrCards(false),'ru-RU',world,'Cyrillic'],
+    ['Cyrillic small',cyrCards(true),'ru-RU',world,'Cyrillic'],
+    ['Proto-Sinaitic',proto,'he-IL','Ancestral Proto','Proto-Sinaitic'],
+    ['Hangul letters',jamoCards,'ko-KR',world,'Hangul'],
+    ['Hangul blocks',blockCards,'ko-KR',world,'Hangul'],
+    ['Hiragana',kanaCards(false),'ja-JP',world,'Hiragana'],
+    ['Katakana',kanaCards(true),'ja-JP',world,'Katakana']
   ];
+  // Short cues for English-only devices. A local voice in the alphabet's
+  // language always takes precedence, including for single kana.
+  function fallback(deck,card){
+    const lang=decks[deck][2],name=card[1];
+    if(lang==='en-US')return card[2];
+    if(lang==='ja-JP'||lang==='ko-KR'){
+      const easy={a:'ah',i:'ee',u:'oo',e:'eh',o:'oh',n:'nn',eo:'uh',eu:'euh',ae:'eh',oe:'weh',
+        ui:'euh ee',yeo:'yuh',yae:'yeh',wae:'weh',wi:'wee',we:'weh',wo:lang==='ja-JP'?'oh':'wuh',
+        shi:'shee',chi:'chee',tsu:'tsoo',geul:'guhl'};
+      if(easy[name])return easy[name];
+      if(/^[a-z]{1,3}[aiueo]$/.test(name))return name.slice(0,-1)+easy[name.slice(-1)];
+    }
+    return name;
+  }
   let current;
   function stop(){
     if(!current)return;
@@ -177601,14 +177645,14 @@ window.ABCAlphabet=(()=>{
       const find=lang=>voices.find(v=>v.lang===lang)||voices.find(v=>v.lang.split(/[-_]/)[0]===lang.slice(0,2));
       const native=find(language),voice=native||find('en-US');
       if(!voice)return unavailable();
-      const utterance=current=new SpeechSynthesisUtterance(native?card[2]:card[1]);
+      const utterance=current=new SpeechSynthesisUtterance(native?card[2]:fallback(deck,card));
       utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=.8;
       utterance.onend=()=>{if(current===utterance)current=null;};
       utterance.onerror=()=>{if(current===utterance){current=null;unavailable();}};
       synth.speak(utterance);
     }catch{current=null;unavailable();}
   }
-  return {decks,speak,stop};
+  return {decks,speak,stop,fallback};
 })();
 
 ;
@@ -179602,6 +179646,211 @@ window.ABCFamily=(()=>{
 })();
 
 ;
+/* abc-scripts.js */
+/* Optional writing games. Each question keeps the source deck and page so
+   a child can go directly from an unfamiliar shape to drawing that card. */
+'use strict';
+window.ABCScripts=(()=>{
+  const alphabets=ABCAlphabet.decks;
+  const script=deck=>deck[4]||'Hanzi';
+  const samples={
+    Latin:'B',Greek:'Ω',Cyrillic:'Ж',Hebrew:'ב','Paleo-Hebrew':'𐤁','Proto-Sinaitic':'\ue001',
+    Hanzi:'木',Hangul:'한',Hiragana:'あ',Katakana:'ア'
+  };
+  const names=Object.keys(samples);
+  const shuffle=items=>ABCPlay.shuffle([...items]);
+  // Never ask a child to tell identical letters apart by their font. For
+  // example Α, A and А can all be the same outline, as can へ and ヘ.
+  const relatives=[['Latin','Greek','Cyrillic'],['Hanzi','Hiragana','Katakana','Hangul']];
+  function distractors(name,ch){
+    const avoid=new Set([name]);
+    for(const group of relatives)if(group.includes(name))group.forEach(n=>avoid.add(n));
+    if('ΟοOoОоㅇ'.includes(ch))['Latin','Greek','Cyrillic','Hangul'].forEach(n=>avoid.add(n));
+    if('二ニ十\ue006\ue015'.includes(ch))['Hanzi','Katakana','Proto-Sinaitic'].forEach(n=>avoid.add(n));
+    if('IilΙιІ丨ㅣ'.includes(ch))['Latin','Greek','Cyrillic','Hangul','Hanzi'].forEach(n=>avoid.add(n));
+    return shuffle(names.filter(n=>!avoid.has(n))).slice(0,2);
+  }
+  let panel,api,selected,playing;
+  const $=id=>panel.querySelector('#as-'+id);
+  function finish(){
+    api.stop();panel.close();panel.remove();panel=null;api=null;selected=null;
+  }
+  function back(){
+    if(!panel?.open)return false;
+    if(playing)menu();else finish();
+    return true;
+  }
+  function trace(deck,index){
+    const go=api.trace;
+    finish();go(deck,index);
+  }
+  function shape(deck,ch){return deck[4]?ch:api.hanzi(ch);}
+  function draw(node,deck,ch){
+    node.lang=deck[2]||(api.traditional?'zh-Hant':'zh-Hans');
+    node.style.fontFamily=deck[4]?'"'+deck[3]+'"':api.traditional?
+      '"Ancestral Traditional","Ancestral Practice"':'"Ancestral Practice","Ancestral Traditional"';
+    node.textContent=shape(deck,ch);
+  }
+  function speakCard(deck,row){
+    if(deck[4])api.readLetter(alphabets.indexOf(deck),row,true);
+    else api.say(['mandarin',row[2]]);
+  }
+  function label(deck,row){
+    if(!deck[4])return row[1]+' · '+row[2];
+    if(row[1]==='Bet')return 'Bet (B)';
+    return row[1];
+  }
+  function group(name){
+    return name==='Hanzi'?api.meaning:alphabets.filter(d=>script(d)===name);
+  }
+  function open(tools){
+    if(panel)return;
+    api=tools;selected=api.selection;
+    panel=document.createElement('dialog');panel.id='abc-writing';
+    panel.setAttribute('aria-labelledby','as-title');
+    panel.oncancel=e=>{e.preventDefault();back();};
+    panel.onclick=e=>{if(e.target===panel)back();};
+    document.body.append(panel);
+    menu();panel.showModal();
+  }
+  function frame(title){
+    api.stop();
+    panel.innerHTML='<section><header><button id="as-back" aria-label="Back">‹</button>'+
+      '<h2 id="as-title"></h2><button id="as-close" aria-label="Close">×</button></header></section>';
+    $('title').textContent=title;
+    $('back').onclick=back;$('close').onclick=finish;
+    $('back').hidden=!playing;
+    return panel.firstElementChild;
+  }
+  function menu(){
+    playing=false;
+    const page=frame('Scripts & quizzes');
+    page.className='as-menu';
+    page.insertAdjacentHTML('beforeend','<div id="as-grid" role="group" aria-label="Choose a writing system"></div>'+
+      '<div id="as-decks" role="group" aria-label="Choose a set"></div>'+
+      '<footer><button id="as-trace">Trace</button><button id="as-name">Name it</button>'+
+      '<button id="as-script">Which script?</button></footer>');
+    function select(deck){
+      selected=deck;
+      for(const b of $('grid').children)b.setAttribute('aria-pressed',String(b.dataset.script===script(deck)));
+      const tabs=$('decks'),decks=group(script(deck));
+      tabs.replaceChildren();
+      if(decks.length===1){
+        tabs.textContent=deck[0]+' · '+deck[1].length;
+      }else for(const choice of decks){
+        const b=document.createElement('button');
+        b.textContent=choice[0];
+        b.setAttribute('aria-pressed',String(choice===deck));
+        b.onclick=()=>{select(choice);api.speak(choice[0]);$('decks').querySelector('[aria-pressed=true]').focus({preventScroll:true});};
+        tabs.append(b);
+      }
+    }
+    for(const name of names){
+      const b=document.createElement('button');
+      b.dataset.script=name;
+      b.innerHTML='<span aria-hidden="true"></span><b></b>';
+      draw(b.firstChild,group(name)[0],samples[name]);
+      b.lastChild.textContent=name;
+      b.onclick=()=>{
+        if(script(selected)!==name)select(script(api.selection)===name?api.selection:group(name)[0]);
+        api.speak(name);
+      };
+      $('grid').append(b);
+    }
+    select(selected);
+    $('trace').onclick=()=>trace(selected,null);
+    $('name').onclick=()=>quiz(false);
+    $('script').onclick=()=>quiz(true);
+    const active=$('grid').querySelector('[aria-pressed=true]');
+    active.autofocus=true;
+    if(panel.open)active.focus();
+  }
+  function quiz(mixed){
+    playing=true;
+    let scripts=[],pages=[];
+    const first=selected===api.selection?api.page:null;
+    function next(){
+      // One pass through every script before repeating. A name game stays
+      // in the chosen deck and gives every card a turn.
+      let deck=selected,index;
+      if(mixed){
+        if(!scripts.length)scripts=[script(selected),...shuffle(names.filter(n=>n!==script(selected)))];
+        const name=scripts.shift();
+        if(name!==script(selected))deck=shuffle(group(name))[0];
+        index=Math.floor(Math.random()*deck[1].length);
+      }else{
+        if(!pages.length)pages=shuffle(deck[1].keys());
+        index=pages.pop();
+      }
+      question(deck,index,mixed,next);
+    }
+    if(first==null)return next();
+    if(mixed)scripts=shuffle(names.filter(n=>n!==script(selected)));
+    else pages=shuffle(selected[1].keys()).filter(i=>i!==first);
+    question(selected,first,mixed,next);
+  }
+  function question(deck,index,mixed,next){
+    const name=script(deck),row=deck[1][index],ch=shape(deck,row[0]);
+    const what=!deck[4]?'What does it mean?':deck[2]==='ja-JP'||deck[2]==='ko-KR'?'What sound?':'Which letter?';
+    const page=frame(mixed?'Which script?':what);
+    page.className='as-quiz';
+    page.insertAdjacentHTML('beforeend','<div class="as-round">'+
+      '<button id="as-model" aria-label="Repeat question"><span id="as-shape"></span><b id="as-clue"></b></button>'+
+      '<div id="as-choices"></div></div><footer><button id="as-draw">Trace it</button>'+
+      '<strong role="status" id="as-result"></strong><button id="as-next">Next ›</button></footer>');
+    draw($('shape'),deck,row[0]);
+    const caption=label(deck,row);
+    $('clue').textContent=mixed?caption:name;
+    const prompt=()=>{
+      if(mixed){
+        if(deck[4])api.speak('This is '+ABCAlphabet.fallback(alphabets.indexOf(deck),row)+'. Which writing system?');
+        else speakCard(deck,row);
+      }else api.speak(what);
+    };
+    $('model').onclick=prompt;
+    $('draw').onclick=()=>trace(deck,index);
+    $('next').onclick=next;
+    let solved=false;
+    const answer=mixed?name:row;
+    const others=mixed?distractors(name,ch):shuffle(deck[1]).filter(r=>
+      shape(deck,r[0])!==ch&&label(deck,r)!==caption).slice(0,2);
+    for(const option of shuffle([answer,...others])){
+      const line=document.createElement('div');
+      line.innerHTML='<button class="as-hear"><i class="abc-speaker"></i></button><button class="as-answer"></button>';
+      const [hear,pick]=line.children;
+      // Spell out the Latin letter name so an uppercase quiz isn't just
+      // matching two identical printed letters.
+      const text=mixed?option:deck[2]==='en-US'?option[2]:label(deck,option);
+      pick.textContent=text;
+      hear.setAttribute('aria-label','Hear '+text);
+      hear.onclick=()=>mixed?api.speak(option):speakCard(deck,option);
+      pick.onclick=()=>{
+        if(solved||pick.disabled)return;
+        if(option!==answer){
+          pick.disabled=true;
+          $('result').textContent='Try again';
+          api.say(['english','Try again!']);
+          return;
+        }
+        solved=true;
+        pick.classList.add('as-right');
+        for(const b of $('choices').querySelectorAll('.as-answer'))b.disabled=true;
+        $('clue').textContent=caption+' · '+name;
+        $('result').textContent='★ +3 tickets';
+        api.award();
+        $('model').onclick=()=>speakCard(deck,row);
+        speakCard(deck,row);
+        $('next').focus({preventScroll:true});
+      };
+      $('choices').append(line);
+    }
+    $('model').focus({preventScroll:true});
+    prompt();
+  }
+  return {open,back};
+})();
+
+;
 /* abc-house.js */
 /* ABC House. The same bitmap drives both the faded paper and the check.
    Sound clips and outlines live in the app. No microphone, network or login. */
@@ -179622,7 +179871,8 @@ window.ABCHouse=(()=>{
   const $=id=>dialog.querySelector('#abc-'+id);
   const current=()=>decks[deck][1][card];
   const sound=()=>decks!==meaning;
-  const glyph=ch=>sound()?ch:(book.traditional?window.ABCTraditional:window.ABCSimplified)?.[ch]||ch;
+  const hanzi=ch=>(book.traditional?window.ABCTraditional:window.ABCSimplified)?.[ch]||ch;
+  const glyph=ch=>sound()?ch:hanzi(ch);
   const font=index=>sound()?'"'+decks[index][3]+'"':book.traditional?
     '"Ancestral Traditional","Ancestral Practice"':'"Ancestral Practice","Ancestral Traditional"';
   const lang=index=>sound()?decks[index][2]:(book.traditional?'zh-Hant':'zh-Hans');
@@ -179708,10 +179958,16 @@ window.ABCHouse=(()=>{
     }catch{if(id===turn)$('message').textContent='Tap a word to hear it again.';}
   }
   const english=()=>['english',current()[1]],chinese=()=>['mandarin',current()[2]];
+  function readLetter(index,row,prompt=false){
+    stop();
+    ABCAlphabet.speak(index,row,()=>{
+      if(window.AncestralNative?.speakQuest)speak(ABCAlphabet.fallback(index,row));
+      else if(!prompt)$('message').textContent='No voice installed';
+    });
+  }
   function listen(which='both',prompt=false){
     if(sound()){
-      stop();
-      ABCAlphabet.speak(deck,current(),()=>{if(!prompt)$('message').textContent='No voice installed';});
+      readLetter(deck,current(),prompt);
     }else if(which==='both')say(english(),chinese(),...(prompt&&!book.tickets?[['english','Trace the shape.']]:[]));
     else say(which==='english'?english():chinese());
   }
@@ -179967,6 +180223,28 @@ window.ABCHouse=(()=>{
     clear();guide();resume();save();ABCFamily.newCard();
     if(speak)listen('both',true);
   }
+  function explore(which){
+    // Browsing or playing a quiz must not change the child's tracing page.
+    ABCScripts.open({
+      meaning,hanzi,traditional:book.traditional,stop,say,speak,readLetter,
+      selection:decks[which],page:which===deck?card:null,
+      award(){book.tickets+=3;save();},
+      trace(chosen,index){
+        const target=meaning.includes(chosen)?'meaning':'sound';
+        const changed=target!==book.section;
+        if(changed)selectSection(target);
+        const which=decks.indexOf(chosen);
+        if(index==null){
+          // Selecting a script opens its cards, with an explicit choice of
+          // case or variant, without throwing away the current drawing.
+          if(changed)show(card,false);
+          library(which);
+        }else{
+          deck=which;show(index);
+        }
+      }
+    });
+  }
   function library(which=deck){
     stop();down=null;
     $('practice').hidden=true;
@@ -179977,7 +180255,14 @@ window.ABCHouse=(()=>{
     const sections=$('sections');
     shelf.innerHTML='<div class="abc-tabs"></div><div class="abc-picks"></div>';
     const [tabs,tiles]=shelf.children;
-    shelf.prepend(sections);
+    const header=document.createElement('div');
+    header.className='abc-shelf-head';
+    const more=document.createElement('button');
+    more.id='abc-scripts';more.type='button';more.textContent='Scripts & quizzes';
+    more.setAttribute('aria-haspopup','dialog');
+    more.onclick=()=>explore(which);
+    header.append(sections,more);
+    shelf.prepend(header);
     shelf.classList.toggle('abc-letters',sound());
     if(!sound()){
       const forms=document.createElement('div');
@@ -179994,13 +180279,17 @@ window.ABCHouse=(()=>{
       }
       tabs.before(forms);
     }
+    // Retain the familiar first page. Extra writing systems open in
+    // smaller groups so their tabs never push the cards off a phone.
     decks.forEach(([name,words],i)=>{
+      if(sound()&&(which<6?i>=6:decks[i][4]!==decks[which][4]))return;
       const b=document.createElement('button');b.type='button';
       b.textContent=name+' · '+words.length;
       b.setAttribute('aria-pressed',String(i===which));
       b.onclick=()=>library(i);
       tabs.append(b);
     });
+    tabs.style.setProperty('--decks',Math.min(3,tabs.childElementCount));
     decks[which][1].forEach(([ch,en,zh],i)=>{
       const b=document.createElement('button');b.type='button';
       b.innerHTML='<span></span><small></small><em></em>';
@@ -180013,7 +180302,7 @@ window.ABCHouse=(()=>{
     if(which===deck)tiles.children[card].scrollIntoView({block:'nearest'});
   }
   function back(){
-    if(window.ABCFamily?.back()||window.ABCCats?.back()||window.ABCDuel?.back())return true;
+    if(window.ABCScripts?.back()||window.ABCFamily?.back()||window.ABCCats?.back()||window.ABCDuel?.back())return true;
     if(!dialog?.open)return false;
     if(!$('library').hidden){
       $('actions').prepend($('sections'));
