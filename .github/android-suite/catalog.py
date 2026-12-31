@@ -47,9 +47,9 @@ def previous_rows(data):
         entries = data[group]
         known = {CONFIG[key]['package']: CONFIG[key] for key in keys}
         # Only exact historical rosters can migrate. New packages append
-        # to the extension in release order (Alarm, Helth and then YTDL).
+        # to the extension in release order (Alarm, Helth, YTDL, then Wobot).
         expected = set(known)
-        if group == 'additionalApps' and len(entries) in (4, 5, 6):
+        if group == 'additionalApps' and len(entries) in (4, 5, 6, 7):
             expected = {CONFIG[key]['package'] for key in keys[:len(entries)]}
         if len(entries) != len(expected) or {r['packageName'] for r in entries} != expected:
             raise ValueError('Incomplete or unexpected packages in ' + group)

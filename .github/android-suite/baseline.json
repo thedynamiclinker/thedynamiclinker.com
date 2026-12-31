@@ -117,5 +117,12 @@
     "code": 1,
     "signer": "50918d1c5a292916ebfcdda87d6a63a5f44c8d64ba3b0d012efffb57109bbb6d",
     "sha256": "613e75e73127142e0d03eb946194d2df7ffca55cda9000a52b4bc0029012cbe0"
+  },
+  "wobot": {
+    "file": "wobot.apk",
+    "package": "org.ld0.wobot",
+    "code": 1,
+    "signer": "d5f73f8508b042007fb47d5a365c29b6238d7eb0858c9df10cdbfb22bd82f220",
+    "sha256": "8c36f9b1fb1c127fb94216f8048b2da19f5ce9b7d48ae37e25775ccb2cce51a3"
   }
 }
