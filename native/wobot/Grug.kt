@@ -53,7 +53,7 @@ internal fun WobotOptions(grug: Boolean, change: (Boolean) -> Unit, open: () -> 
                             Text(remember(file) { context.assets.open("licenses/" + file).bufferedReader().use { it.readText() } })
                         }
                     } else {
-                        Text(if (grug) "Start tools on Wi-Fi. Leave Wi-Fi. If tools stay green, all good. ChatGPT still need internet. Mobile data good."
+                        Text(if (grug) "Start tools. Leave Wi-Fi. Tap Test hands. See “Hands work here”? All good. ChatGPT still need internet. Mobile data good."
                             else "Wireless pairing requires Wi-Fi. Once started, the service uses Android Binder. Skydive can use mobile data.")
                         Text(if (grug) "Phone kill tools? Try USB debugging with trusted computer, or use root if phone already rooted. After reboot, start again."
                             else "Some phones stop the service on disconnect. Use the manager’s USB start command on a trusted computer, or root on a rooted device. Start again after reboot.")
@@ -87,7 +87,7 @@ internal fun GrugHome(
             }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             if (!usable) {
                 if (Build.VERSION.SDK_INT >= 30) {
-                    Text("First time? Join Wi-Fi. Open tools, tap Pair. Android give six numbers. Put numbers in Wobot notification. Then tap Start.")
+                    Text("First time? Join Wi-Fi. Tap Tools, then Pair. Turn on Wireless debugging. Tap those words to get six numbers. Type them in Wobot notification. Tap Start.")
                     Button(onClick = { if (rikka.shizuku.Shizuku.pingBinder()) ask() else open() },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Text(if (rikka.shizuku.Shizuku.pingBinder()) "Connect tools" else "Start tools")

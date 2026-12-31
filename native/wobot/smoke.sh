@@ -58,6 +58,8 @@ adb install "$tmp/test.apk"
 touch "$tmp/installed"
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
+# Let the launcher finish its first boot before driving the new activity.
+timeout 15s adb shell am wait-for-broadcast-idle >/dev/null || true
 adb shell cmd wifi status | tee "$out/wifi-before.log"
 if grep -Eqi 'wi-?fi is enabled' "$out/wifi-before.log"; then touch "$tmp/wifi.on"; fi
 adb shell svc wifi enable
@@ -110,6 +112,10 @@ capture 01-home
 ui 'Settings' tap
 ui 'HOW HARD THINK[?]'
 capture 01b-settings
+if grep -q 'Start it in Shizuku' "$tmp/ui.xml"; then
+    echo 'Settings still points to a separate manager.' >&2
+    exit 1
+fi
 ui 'Done' tap
 ui 'Give Wobot hands'
 ui 'Grug' tap

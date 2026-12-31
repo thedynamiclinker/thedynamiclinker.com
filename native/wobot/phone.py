@@ -29,8 +29,8 @@ for module in ('app', 'wear'):
     gradle = android / module / 'build.gradle.kts'
     edit(gradle, 'applicationId = "io.github.colonelpanic8.freefall"', 'applicationId = "org.ld0.wobot"')
     edit(gradle, 'applicationIdSuffix = ".debug"', '// Wobot service resolves its manager by package name')
-    edit(gradle, '?: 3001', '?: 2')
-    edit(gradle, '?: "0.28.0-dev"', '?: "0.1.1"')
+    edit(gradle, '?: 3001', '?: 3')
+    edit(gradle, '?: "0.28.0-dev"', '?: "0.1.2"')
     # Keep code identifiers, protocol strings, action IDs and class references intact.
     for path in (android/module/'src').rglob('*.kt'):
         s = path.read_text()
@@ -53,7 +53,7 @@ for module in ('app', 'wear'):
     shutil.copy(root/'LICENSE', licenses/'Freefall.txt')
     for name, folder in [('Shizuku','Shizuku'),('Shizuku-API','Shizuku/api')]:
         shutil.copy(root.parent/folder/'LICENSE', licenses/(name+'.txt'))
-    (licenses/'Wobot.txt').write_text('Wobot 0.1.1 · LD, 2026\nModified Freefall, Shizuku and Shizuku-API. Combined phone service, consent, launch and interface changes.\nhttps://github.com/thedynamiclinker/thedynamiclinker.com/tree/master/native/wobot')
+    (licenses/'Wobot.txt').write_text('Wobot 0.1.2 · LD, 2026\nModified Freefall, Shizuku and Shizuku-API. Combined phone service, consent, launch and interface changes.\nhttps://github.com/thedynamiclinker/thedynamiclinker.com/tree/master/native/wobot')
 gradle = android/'app/build.gradle.kts'
 edit(gradle, '    implementation(libs.shizuku.api)\n    implementation(libs.shizuku.provider)', '')
 edit(gradle, '    packaging {', '''    packaging {
@@ -156,3 +156,23 @@ for path in (app, src/'ui/SettingsSheet.kt', src/'ui/TvControls.kt'):
         return 'wobotLabel(' + match[0] + ', ' + json.dumps(labels[normal], ensure_ascii=False) + ')'
     path.write_text(re.sub(r'"([^"\n]+)"', label, original))
 assert not labels.keys() - matched, labels.keys() - matched
+
+# Keep internal status constants consistent with their comparisons across the app.
+edit(bridge, "Shizuku is not installed. Install and start Shizuku to let Wobot control the screen.", "Phone control missing. Update Wobot.")
+edit(bridge, "Shizuku is not running. Start it in Shizuku, then return to Wobot.", "Hands off. Open Tools or Manager in Wobot and tap Start.")
+edit(bridge, "Update Shizuku to version 11 or newer to let Wobot control the screen.", "Phone control needs an update. Update Wobot.")
+edit(bridge, "Shizuku access was denied. Allow Wobot in Shizuku before trying again.", "Access denied. Open Wobot and tap Connect tools to try again.")
+edit(bridge, "Open Wobot once to allow Shizuku access.", "Open Wobot to connect phone control.")
+edit(bridge, "Shizuku did not start Wobot's helper in time. Restart Shizuku and try again.", "Hands took too long. Restart phone control in Wobot.")
+edit(bridge, "Wobot's Shizuku helper stopped responding while capturing the screen. Restart Shizuku and try again.", "Screen stopped updating. Restart phone control in Wobot.")
+edit(bridge, "Wobot's Shizuku helper stopped. Try again, or restart Shizuku if this repeats.", "Hands stopped. Try again. If needed, restart phone control in Wobot.")
+edit(bridge, "Wobot's Shizuku helper stopped during input. Check the screen, then try again or restart Shizuku.", "Hands stopped during a tap. Check what happened before trying again.")
+edit(bridge, "Wobot's Shizuku helper stopped responding during input. Check the screen, then try again or restart Shizuku.", "Tap took too long. Check what happened before trying again.")
+edit(bridge, "Shizuku is running and Wobot is allowed.", "Phone control ready.")
+edit(bridge, "Shizuku is running, but Wobot has not been allowed yet.", "Tools running. Tap Connect tools in Wobot.")
+
+for path in (app,src/'ui/SettingsSheet.kt'):
+    s = path.read_text()
+    s = s.replace("Shizuku is not running", "Phone control is off")
+    s = s.replace("Wobot uses Shizuku (recommended) or local Portal to stream your screen and perform taps.", "Use the built-in Shizuku service or a local Portal server to share your screen and perform taps.")
+    path.write_text(s)
