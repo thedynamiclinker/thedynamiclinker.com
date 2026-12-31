@@ -726,3 +726,83 @@ test('Shared phone transfer is scoped to the signed-in character and revoked, ca
   await call(host,'identity-approve',{code:d.code},410);
   await call(other,'family-me',{},403);
 });
+
+test('The request list is opt-in, newest first, and private to the player, inviter and organizer',async t=>{
+  const {call,login,restart}=fixture(t,{TWILIO_ACCOUNT_SID:undefined});
+  const list=async key=>(await call(key,'identity-list',{includePending:true})).pending;
+  await call(host,'identity-assign',{role:'mei',email});
+  await login(guest,email);
+  await call(guest,'identity-assign',{role:'ramya',phone});
+  await call(host,'identity-assign',{role:'luna',email:'luna@example.org'});
+  const luna='f'.repeat(64);
+  await login(luna,'luna@example.org');
+  const a=await call(other,'identity-request',request(phone,'ios',4));
+  const first={code:a.code,platform:'ios',name:'Ramya',action:'forward',until:Date.now()+15*minute};
+  t.mock.timers.tick(1000);
+  const b=await call(third,'identity-request',request(email,'android',4));
+  const second={code:b.code,platform:'android',name:'Mei',action:'forward',until:Date.now()+15*minute};
+  restart();
+  for(const options of [{},{includePending:false},{includePending:'true'}])
+    assert.equal(Object.hasOwn(await call(host,'identity-list',options),'pending'),false);
+  await call(other,'identity-list',{includePending:true,owner:true},403);
+  assert.deepEqual(await list(luna),[]);
+  assert.deepEqual(await list(host),[second,first]);
+  assert.deepEqual(await list(guest),[{...second,action:'approve'},first]);
+  const draft=await call(guest,'identity-forward',{code:first.code});
+  assert.deepEqual(await call(other,'identity-check',{version:4}),{...a,delivery:'device',forwarded:true});
+  await call(other,'family-me',{},403);
+  await call(proof(draft.link),'identity-confirm');
+  assert.equal((await call(other,'family-me')).as,'ramya');
+  assert.deepEqual(await list(host),[second]);
+  await call(guest,'identity-approve',{code:second.code});
+  assert.equal((await call(third,'family-me')).as,'mei');
+  assert.deepEqual(await list(host),[]);
+});
+
+test('A request shared across inviters is hidden from anyone who manages only one match',async t=>{
+  const {call,login}=fixture(t,{TWILIO_ACCOUNT_SID:undefined});
+  const list=async key=>(await call(key,'identity-list',{includePending:true})).pending;
+  await call(host,'identity-assign',{role:'mei',email});
+  await login(guest,email);
+  await call(guest,'identity-assign',{role:'ramya',phone});
+  await call(host,'identity-assign',{role:'luna',phone,shareContact:true});
+  const start=()=>call(other,'identity-request',request(phone,'browser',4));
+  const {code}=await start();
+  assert.deepEqual(await list(guest),[]);
+  await call(guest,'identity-review',{code},410);
+  assert.deepEqual(await list(host),[{code,platform:'browser',name:'Ramya / Luna',action:'forward',until:Date.now()+15*minute}]);
+  await call(guest,'identity-revoke',{role:'ramya'});
+  assert.deepEqual(await list(host),[]);
+  await call(host,'identity-forward',{code},410);
+  await start();
+  await call(other,'identity-logout');
+  assert.deepEqual(await list(host),[]);
+  await start();
+  t.mock.timers.tick(15*minute);
+  assert.deepEqual(await list(host),[]);
+});
+
+test('In-flight sends and old clients stay out of the list. A replacement draft invalidates the automatic link',async t=>{
+  const sending=Promise.withResolvers(),finish=Promise.withResolvers();
+  const {call,delivered,restart}=fixture(t,{},()=>{
+    sending.resolve();
+    return finish.promise;
+  });
+  const list=async ()=>(await call(host,'identity-list',{includePending:true})).pending;
+  await call(host,'identity-assign',fields);
+  const pending=call(guest,'identity-request',request(email,'ios',4));
+  await sending.promise;
+  assert.deepEqual(await list(),[]);
+  finish.resolve(200);
+  const {code}=await pending;
+  await call(other,'identity-request',request(phone,'ios',3));
+  assert.deepEqual((await list()).map(item=>item.code),[code]);
+  const draft=await call(host,'identity-forward',{code});
+  restart();
+  assert.deepEqual(await call(guest,'identity-check',{version:4}),
+    {waiting:true,relay:false,code,delivery:'device',forwarded:true});
+  await call(delivered[0].proof,'identity-confirm',{},410);
+  await call(guest,'family-me',{},403);
+  await call(proof(draft.link),'identity-confirm');
+  assert.deepEqual(await list(),[]);
+});

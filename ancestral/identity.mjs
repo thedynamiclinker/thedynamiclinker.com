@@ -124,7 +124,8 @@ export async function identity(family,book,data,member){
   const root=book.organizer??={requests:[],devices:{}};
   const all=()=>[root,...Object.values(records)];
   const waiting=(channel,q)=>({waiting:true,relay:false,...(modern?{delivery:channel}:{}),
-    ...(pairing&&q?.code?{code:q.code,...(q.manual?{delivery:'device'}:{})}:{})});
+    ...(pairing&&q?.code?{code:q.code,...(q.manual?{delivery:'device'}:{}),
+      ...(q.forwarded?{forwarded:true}:{})}:{})});
   // The number is only a locator. Even the party that started the sign-in
   // cannot convert it into a session or obtain a proof from the service.
   function newCode(){
@@ -267,6 +268,31 @@ export async function identity(family,book,data,member){
       });
     };
   }
+  // Listing is a convenience, never an authorization. Check the assignment,
+  // destination and requesting installation again on every subsequent tap.
+  async function destination(source,{device,field,contact,choices}){
+    if(family.player(book,device)||await db.get('trust:device:'+device))return;
+    const dest=contactAddress(source===root?contact:source[field]);
+    if(!dest||source===root&&await reserved(family,dest)!==contact)return;
+    for(const item of choices||[]){
+      if(item.role==='jason'){
+        if(source!==root)return;
+      }else{
+        const r=records[item.role];
+        if(r?.account!==item.account||!sameAddress(contactAddress(r[field]),dest))return;
+      }
+    }
+    return dest;
+  }
+  function reviewDetails(source,{choices,platform}){
+    // A signed-in player can approve ONLY their own account. An inviter may
+    // forward a link only if they manage every character at a shared address.
+    const roles=choices?.map(c=>c.role)||[source===root?'jason':source.role];
+    const own=as&&roles.includes(as);
+    if(!own&&!roles.every(role=>role!=='jason'&&canEdit(records[role])))return;
+    const name=own?(owner?'Jason':records[as].name):roles.map(role=>records[role].name).join(' / ');
+    return {name,platform:platform||'browser',action:own?'approve':'forward'};
+  }
   const review=['identity-review','identity-approve','identity-forward'].includes(op);
   if(op==='identity-confirm'||review){
     if(review){
@@ -281,43 +307,28 @@ export async function identity(family,book,data,member){
     const source=all().find(r=>r.requests.some(match));
     if(!source)return expired();
     const ticket=source.requests.find(match);
-    const {device,field,contact,platform,choices,returnToApp}=ticket;
+    const {device,field,platform,choices,returnToApp}=ticket;
     const confirmed={confirmed:true,...(returnToApp&&['ios','android'].includes(platform)?{platform}:{})};
-    if(family.player(book,device)||await db.get('trust:device:'+device))return expired();
-    const dest=contactAddress(source===root?contact:source[field]);
-    if(!dest||source===root&&await reserved(family,dest)!==contact)return expired();
+    const dest=await destination(source,ticket);
+    if(!dest)return expired();
     let row=source;
-    if(choices){
-      // Validate the original set again on both taps, including account
-      // identity if a character was revoked and then issued to someone else.
-      for(const item of choices){
-        if(item.role==='jason'){
-          if(source!==root)return expired();
-        }else{
-          const r=records[item.role];
-          if(r?.account!==item.account||!sameAddress(contactAddress(r[field]),dest))return expired();
-        }
-      }
-    }
     if(review){
-      // On a shared address a signed-in player can transfer ONLY their own
-      // account. A helper can relay only if they manage every possible choice.
-      const roles=choices?.map(c=>c.role)||[source===root?'jason':source.role];
-      const own=as&&roles.includes(as);
-      const forward=!own&&roles.every(role=>role!=='jason'&&canEdit(records[role]));
-      if(!own&&!forward)return expired();
-      const name=own?(owner?'Jason':records[as].name):roles.map(role=>records[role].name).join(' / ');
-      if(op==='identity-review')return reply({name,platform:platform||'browser',
-        action:own?'approve':'forward',...(forward?{contact:dest.contact}:{})});
+      const info=reviewDetails(source,ticket);
+      if(!info)return expired();
+      const forward=info.action==='forward';
+      if(op==='identity-review')return reply({...info,...(forward?{contact:dest.contact}:{})});
       if(op==='identity-forward'){
         if(!forward)return forbidden();
         const proof=random()+random();
         ticket.hash=await family.digest(proof);
+        // A draft exists. The service cannot know whether anyone hit Send.
+        ticket.manual=true;
+        ticket.forwarded=true;
         // Only the authorized sender sees the draft. Keep the requesting
         // device on the help screen until the recipient actually confirms.
         return save({contact:dest.contact,link:url(proof)});
       }
-      if(!own)return forbidden();
+      if(forward)return forbidden();
       row=owner?root:records[as];
     }else if(choices){
       if(data.choice===undefined)return reply({choices:choices.map(({id,role})=>({
@@ -413,6 +424,15 @@ export async function identity(family,book,data,member){
         requests:[]};
     }));
     const result={assignments,contactRevision};
+    if(data.includePending===true){
+      const pending=[];
+      for(const source of all())for(const ticket of source.requests){
+        if(!ticket.code||ticket.sending||!await destination(source,ticket))continue;
+        const info=reviewDetails(source,ticket);
+        if(info)pending.push({...info,code:ticket.code,until:ticket.until});
+      }
+      result.pending=pending.sort((a,b)=>b.until-a.until);
+    }
     if(owner){
       result.devices=devices().map(({key,...info})=>({...info,current:key===member}));
       result.texts=sender(family.env,'sms')?'provider':!family.texts.available()?'offline':

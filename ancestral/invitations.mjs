@@ -115,11 +115,11 @@ function approval() {
     }
     function useApp(expired=false){
       show(expired?'Request expired or unavailable':'Use a signed-in device',
-        'In Ancestral, open Invite → Help sign in and enter the code above. '+
-        (expired?'If the code has expired, start a new sign-in.':'If you play in another browser, open the request link there.'));
+        'On the phone where you play, open Ancestral → Invite → Help sign in. Tap the matching request or enter the number above. '+
+        (expired?'If the request has expired, start again on the new device.':'If Help sign in is missing, update Ancestral on that phone.'));
       const host=location.hostname==='ld0.org'?'thedynamiclinker.com':'ld0.org';
       other.href='https://'+host+'/ancestral/approve/#'+code;
-      other.textContent='Try '+host;
+      other.textContent='Already signed in at '+host+'?';
       other.hidden=false;
     }
     const key=session();
