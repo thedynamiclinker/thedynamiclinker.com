@@ -45,6 +45,16 @@ jobs:
           git archive --format=tar "$revision:site" | tar -xf - -C "$output"
           touch "$output/.nojekyll"
           jq -n --arg repo "$GITHUB_REPOSITORY" --arg rev "$revision" '{repository:$repo,commit:$rev}' > "$output/root-source.json"
+      - name: Check automatic Ancestral sign-in delivery options
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          HAS_MAIL: ${{ secrets.RESEND_API_KEY != '' && secrets.ANCESTRAL_EMAIL_FROM != '' }}
+          HAS_SMS: ${{ secrets.TWILIO_ACCOUNT_SID != '' && secrets.TWILIO_AUTH_TOKEN != '' && secrets.ANCESTRAL_SMS_FROM != '' }}
+        run: |
+          echo "Email provider configured in Actions $HAS_MAIL"
+          echo "SMS provider configured in Actions $HAS_SMS"
+          node tools/ancestral-senders.mjs
       - name: Deploy hub and room service
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
