@@ -1,0 +1,51 @@
+name: Verify Ancestral Worker access
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/ancestral-worker-check.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[check-ancestral-access]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Test secret rotation on a disposable Worker without routes or production data
+        env:
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {randomUUID} from 'node:crypto';
+          const {CF_ACCOUNT, CF_TOKEN}=process.env;
+          const script='ancestral-check-'+randomUUID().slice(0,18);
+          const url='https://api.cloudflare.com/client/v4/accounts/'+CF_ACCOUNT+'/workers/scripts/'+script;
+          async function call(method,path='',body){
+            const headers={Authorization:'Bearer '+CF_TOKEN};
+            if(body && !(body instanceof FormData)){
+              headers['Content-Type']='application/json';
+              body=JSON.stringify(body);
+            }
+            const response=await fetch(url+path,{method,body,headers,redirect:'error',signal:AbortSignal.timeout(15000)});
+            const json=await response.json().catch(()=>({}));
+            if(!response.ok||!json.success)throw Error(method+' '+path+' HTTP '+response.status+' CF '+(json.errors?.[0]?.code||'unknown'));
+            return json.result;
+          }
+          const upload=new FormData();
+          upload.set('metadata',JSON.stringify({main_module:'check.mjs',compatibility_date:'2025-10-01'}));
+          upload.set('check.mjs',new Blob(['export default {fetch(){return new Response(null,{status:404})}}'],{type:'application/javascript+module'}),'check.mjs');
+          console.log('Creating '+script);
+          await call('PUT','',upload);
+          try{
+            for(const action of ['Created','Replaced']){
+              await call('PUT','/secrets',{name:'CHECK',text:randomUUID(),type:'secret_text'});
+              if(!(await call('GET','/secrets')).some(s=>s.name==='CHECK'))throw Error('Test binding missing');
+              console.log(action+' the temporary Worker secret and verified its binding.');
+            }
+          }finally{
+            await call('DELETE');
+            console.log('Deleted the temporary Worker.');
+          }
+          NODE
