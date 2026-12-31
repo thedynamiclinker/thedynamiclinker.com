@@ -50496,16 +50496,18 @@ window.FarmSixDeans=(()=>{
     d.drawImage(frame(office,t,cast),-58,-98,116,100);
     return true;
   }
+  function portrait(office,t=0){
+    const icon=Object.assign(document.createElement('canvas'),{width:48,height:48});
+    icon.getContext('2d').drawImage(frame(office,t,false),-5,-1);
+    icon.setAttribute('aria-hidden','true');
+    return icon;
+  }
   function line(office,who,index,args,t){
     const student=index===1;
     const pane=FarmSpeech.line(args.controls,[student?who:office.title,office.lines[index]],args.portrait,t);
     // The field and the dialogue window agree on who is facing whom.
     pane.dataset.side=student?'left':'right';
-    if(!student){
-      const icon=Object.assign(document.createElement('canvas'),{width:48,height:48});
-      icon.getContext('2d').drawImage(frame(office,t,false),-5,-1);
-      pane.prepend(icon);
-    }
+    if(!student)pane.prepend(portrait(office,t));
   }
   // From the stage the campus is seen in elevation, not from overhead.
   function horizon({r,f,e,line},office,t,lintel){
@@ -50794,7 +50796,7 @@ window.FarmSixDeans=(()=>{
     }
     return true;
   }
-  return {offices,install,draw,line,scene,stage,spell,isDean:id=>byId.has(id)};
+  return {offices,install,draw,portrait,line,scene,stage,spell,isDean:id=>byId.has(id)};
 })();
 
 ;
@@ -62738,7 +62740,17 @@ window.FarmSixCollege=(()=>{
   };
   FarmSixGuests.add(campuses,routes,food,moments,examples);
   for(const r of Object.values(routes))if(!r.void)r.school=campuses[r.terms[0].campus].school;
+  const aliases={
+    boone:'ASU',river:'CFCC',ucsb:'University of California Santa Barbara',gw:'GWU',
+    waterloo:'UWaterloo',chapel:'University of North Carolina at Chapel Hill',
+    sonoma:'SSU',alberta:'University of Alberta',temple:'Temple University',
+    musc:'Medical University of South Carolina'
+  };
   const deans=Object.values(FarmSixDeans.offices).map(o=>[o.key,o.short+' · '+o.title]);
+  function deanTerms(key){
+    const o=FarmSixDeans.offices[key],campus=campuses[key];
+    return [key,campus?.school,campus?.city,aliases[key],o.short,o.title,o.move,o.retort].filter(Boolean);
+  }
   // Optional signatures do not change the tape's dates, route or length.
   const visits={jason:['alberta','ucsb'],abbey:['temple'],judy:['musc'],pearson:['chapel']};
   const students=key=>[
@@ -63332,7 +63344,7 @@ window.FarmSixCollege=(()=>{
       termCount:route.terms?.length||4,
       undated:!route.start,void:!!route.void};
   }
-  return {start,recording,finalNote,sleeves,deans,deanRoute,deanStudents};
+  return {start,recording,finalNote,sleeves,deans,deanRoute,deanStudents,deanTerms};
 })();
 
 
@@ -64584,6 +64596,25 @@ window.FarmSixQuest=(()=>{
     ...(attacks.length?[['Attacks',[...attacks.map(([id,label])=>['attack-'+id,label]),['octet','All Eight']]]]:[]),
     ['Recordings',FarmSixCollege.sleeves.map(([id,name])=>['listen-'+id,name])]
   ];
+  // Search the same people the fight actually admits, including optional visits.
+  const words=text=>text.toLowerCase().trim().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  function namesFor(id,label){
+    const p=FarmPeople.profile(id);
+    return [label,p?.native,...(p?.aliases||[]),p?.first,p?.family].filter(Boolean);
+  }
+  function findDuel(button,terms){
+    const key=button.dataset.chapter.slice(5);
+    const school=words(FarmSixCollege.deanTerms(key).join(' ')).join(' ');
+    const remaining=terms.filter(t=>!school.includes(t));
+    delete button.dataset.student;
+    if(!remaining.length)return true;
+    const matches=FarmSixCollege.deanStudents(key).filter(([id,label])=>{
+      const names=words(namesFor(id,label).join(' ')).join(' ');
+      return remaining.every(t=>names.includes(t));
+    });
+    if(matches.length===1)button.dataset.student=matches[0][0];
+    return matches.length>0;
+  }
   let active;
   function location(s){
     const id=s.college?.route||s.college?.lead;
@@ -65002,25 +65033,37 @@ window.FarmSixQuest=(()=>{
         const grid=document.createElement('div');grid.className='six-chapters';
         grid.setAttribute('role','group');grid.setAttribute('aria-label',section);list.append(grid);
         const tab=button(sections,section,()=>select(index));
-        if(section==='Recordings'){
+        const campus=section==='Campus bosses';
+        if(section==='Recordings'||campus){
           const search=document.createElement('input'),empty=document.createElement('p');
-          search.type='search';search.placeholder='Find a recording';search.setAttribute('aria-label',search.placeholder);
-          empty.hidden=true;empty.textContent='No matching recordings.';empty.setAttribute('role','status');
+          search.type='search';search.enterKeyHint='search';
+          search.placeholder=campus?'School, student, boss or move':'Find a recording';
+          search.setAttribute('aria-label',search.placeholder);
+          empty.hidden=true;empty.textContent=campus?'No matching campus battles.':'No matching recordings.';
+          empty.setAttribute('role','status');
           search.oninput=()=>{
-            const query=search.value.trim().toLowerCase();
-            grid.toggleAttribute('data-filtered',!!query);
+            const terms=words(search.value);
+            grid.toggleAttribute('data-filtered',!!terms.length);
             for(const b of grid.querySelectorAll('button')){
-              const p=FarmPeople.profile(b.dataset.chapter.slice('listen-'.length));
-              const terms=[b.textContent,p?.native,...(p?.aliases||[])];
-              if(p?.family)terms.push(p.first+' '+p.family);
-              b.hidden=!terms.some(term=>term?.toLowerCase().includes(query));
+              if(campus)b.hidden=!findDuel(b,terms);
+              else{
+                const names=words(namesFor(b.dataset.chapter.slice(7),b.textContent).join(' ')).join(' ');
+                b.hidden=!terms.every(t=>names.includes(t));
+              }
             }
             empty.hidden=!!grid.querySelector('button:not([hidden])');
+            list.scrollTop=0;
+          };
+          search.onkeydown=e=>{
+            if(!e.isComposing&&e.key==='Enter'){
+              e.preventDefault();
+              grid.querySelector('button:not([hidden])')?.focus();
+            }
           };
           grid.append(search,empty);
         }
         for(const [id,label] of entries){
-          const subtitle=subtitles[id]||(id===entries[0][0]&&section==='Campus bosses'&&'Choose a campus');
+          const subtitle=subtitles[id];
           if(subtitle){
             const h=document.createElement('h4');h.textContent=subtitle;grid.append(h);
           }
@@ -65037,7 +65080,8 @@ window.FarmSixQuest=(()=>{
               field.textContent='Play as';field.className='six-student';
               picker=document.createElement('select');
               for(const [key,who] of students)picker.add(new Option(who,key));
-              if(students.some(([key])=>key===s.college?.route))picker.value=s.college.route;
+              const preferred=b.dataset.student||s.college?.route;
+              if(students.some(([key])=>key===preferred))picker.value=preferred;
               field.append(picker);ok.parentNode.querySelector('p').after(field);
             }
           });
@@ -65059,8 +65103,12 @@ window.FarmSixQuest=(()=>{
             b.setAttribute('aria-description',seconds+' seconds'+(reduced?' with reduced motion':''));
           }
           if(id.startsWith('dean-')&&label.includes(' · ')){
-            const [campus,office]=label.split(' · '),job=document.createElement('small');
-            job.textContent=office;b.replaceChildren(campus,job);
+            const office=FarmSixDeans.offices[id.slice(5)];
+            const title=document.createElement('span'),job=document.createElement('small');
+            job.textContent=office.title;title.append(office.short,job);
+            b.replaceChildren(FarmSixDeans.portrait(office),title);
+            b.setAttribute('aria-label',label);
+            b.setAttribute('aria-description',office.move+' · '+office.retort);
           }
           if(id===replay)b.setAttribute('aria-current','true');
         }
