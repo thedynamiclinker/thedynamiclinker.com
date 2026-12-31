@@ -1,5 +1,7 @@
 """Apply Wobot's source fork to a clean checkout of the pinned Freefall revision."""
 import json, re, shutil, sys
+from voice import install_voice
+from interruptions import install_interruptions
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -29,8 +31,8 @@ for module in ('app', 'wear'):
     gradle = android / module / 'build.gradle.kts'
     edit(gradle, 'applicationId = "io.github.colonelpanic8.freefall"', 'applicationId = "org.ld0.wobot"')
     edit(gradle, 'applicationIdSuffix = ".debug"', '// Wobot service resolves its manager by package name')
-    edit(gradle, '?: 3001', '?: 3')
-    edit(gradle, '?: "0.28.0-dev"', '?: "0.1.2"')
+    edit(gradle, '?: 3001', '?: 4')
+    edit(gradle, '?: "0.28.0-dev"', '?: "0.2.0"')
     # Keep code identifiers, protocol strings, action IDs and class references intact.
     for path in (android/module/'src').rglob('*.kt'):
         s = path.read_text()
@@ -53,7 +55,7 @@ for module in ('app', 'wear'):
     shutil.copy(root/'LICENSE', licenses/'Freefall.txt')
     for name, folder in [('Shizuku','Shizuku'),('Shizuku-API','Shizuku/api')]:
         shutil.copy(root.parent/folder/'LICENSE', licenses/(name+'.txt'))
-    (licenses/'Wobot.txt').write_text('Wobot 0.1.2 · LD, 2026\nModified Freefall, Shizuku and Shizuku-API. Combined phone service, consent, launch and interface changes.\nhttps://github.com/thedynamiclinker/thedynamiclinker.com/tree/master/native/wobot')
+    (licenses/'Wobot.txt').write_text('Wobot 0.2.0 · LD, 2026\nModified Freefall, Shizuku and Shizuku-API. Combined phone service, consent, launch, voice and interface changes.\nhttps://github.com/thedynamiclinker/thedynamiclinker.com/tree/master/native/wobot')
 gradle = android/'app/build.gradle.kts'
 edit(gradle, '    implementation(libs.shizuku.api)\n    implementation(libs.shizuku.provider)', '')
 edit(gradle, '    packaging {', '''    packaging {
@@ -176,3 +178,6 @@ for path in (app,src/'ui/SettingsSheet.kt'):
     s = s.replace("Shizuku is not running", "Phone control is off")
     s = s.replace("Wobot uses Shizuku (recommended) or local Portal to stream your screen and perform taps.", "Use the built-in Shizuku service or a local Portal server to share your screen and perform taps.")
     path.write_text(s)
+
+install_voice(android)
+install_interruptions(android)

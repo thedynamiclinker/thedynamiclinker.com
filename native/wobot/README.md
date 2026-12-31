@@ -11,6 +11,16 @@ Wobot combines the Android client from [Freefall 0.28.0](https://github.com/colo
 
 Wireless debugging is used at startup. Binder can keep working without a Wi-Fi connection. Use **Test hands** after switching to cellular to check your phone. Skydive needs internet. A reboot or vendor power management can stop the local service. If the service stops off Wi-Fi, USB and root are the other supported startup paths. Wobot does not open a network ADB listener or change debugging policy.
 
+## Spoken replies
+
+When the live microphone is on, talk over Wobot to stop the voice and continue the same conversation. Typing a follow-up or starting dictation also stops playback. The existing **Interrupt** button still cancels the current work and starts a fresh conversation. **End** closes the session.
+
+Under **Settings → Voice assistant → Choose voice**, tap a voice and **Listen** to preview it outside a session. Automatic prefers installed, higher-quality voices that match the speech engine’s language. The watch uses its own installed voices.
+
+On iPhone and iPad, choose **Read aloud** after an answer and tap **Voice** to change the reader. On iOS 17 and later, enable **Stop when I talk** to allow on-device speech detection during playback. It does not dictate a new question. You can always tap **Stop** or start editing without microphone access.
+
+Android and Wear OS use [WebRTC VAD](https://github.com/gkonovalov/android-vad) locally on the existing microphone stream. While speaking, Wobot holds back outgoing audio, checks for its own echo, and keeps up to 140 ms of microphone audio in memory for the start of an interruption. Muting or ending the session clears the buffer.
+
 ## Other devices
 
 On iPhone and iPad, type or dictate a question, optionally choose a screenshot and tap **Ask Wobot**. The answer can be read aloud. Cross-app control and Shizuku are Android features. The QR button sends a draft to another device. Anyone with the QR or link can read its text. The website removes the draft fragment from browser history and keeps it out of HTTP requests. Ancestral's phone also offers connected GPT and local game shortcuts. A deep link only proposes editable text.
@@ -22,3 +32,17 @@ Run `bash native/wobot/build.sh` from the hub checkout on Linux with JDK 21 and 
 The fork uses its own identity, permission namespace, service name, configuration and artwork. Existing apps that target the official manager by package or signing identity may need the original Shizuku. The server recognizes compatible clients by metadata and independently checks authorization. The original licenses and change notices ship in the APK under assets/licenses. Open **No Wi-Fi? → Freefall & Shizuku licenses** to read them.
 
 Use a fresh, English, Android 15 x86_64 emulator for `bash native/wobot/smoke.sh native/wobot/Wobot.apk`. The smoke test signs a disposable build, checks both Grug and regular settings, exercises pairing setup with and without notifications, uses the USB-equivalent local ADB path, turns Wi-Fi off, checks a fresh connection, tests draft confirmation and stops the service. It uses no real account. Device pairing, live Skydive sessions, vendor-specific power behavior, Wear OS and actual iOS installs require separate on-device tests.
+
+## Speech checks
+
+From this directory, run the Kotlin tests with a local compiler and JRE.
+
+```sh
+out=$(mktemp -d)
+kotlinc BargeIn.kt SpokenReplies.kt tests/*.kt -d "$out"
+for test in BargeInTestKt VoiceTestKt; do
+    kotlin -classpath "$out" "io.github.colonelpanic8.freefall.speech.$test"
+done
+```
+
+For a device check, start a long spoken reply, let it play on speaker, then interrupt with a short follow-up. Check that the first word arrives, the old reply stays quiet, and the next one plays. Repeat with a headset and the watch. Mute the microphone and check that speech no longer interrupts playback. Test typing and dictation separately.

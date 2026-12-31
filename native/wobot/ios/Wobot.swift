@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import PhotosUI
 import AVFoundation
 import CoreImage.CIFilterBuiltins
@@ -13,9 +14,7 @@ import CoreImage.CIFilterBuiltins
     @Published var response = ""
     @Published var message = ""
     @Published var selected = -1
-    @Published var speaking = false
     private var bridge: PlanBridge?
-    private let speech = AVSpeechSynthesizer()
     private var request = UUID()
 
     func run(_ op: String, _ data: [String: Any] = [:]) async {
@@ -32,7 +31,7 @@ import CoreImage.CIFilterBuiltins
         request = id
         busy = true
         message = ""
-        if op == "ask" || op == "signOut" { response = ""; speech.stopSpeaking(at: .immediate) }
+        if op == "ask" || op == "signOut" { response = "" }
         let packet = await bridge.perform(op, data) { _,_ in }
         guard request == id else { return }
         selected = packet["selected"] as? Int ?? -1
@@ -42,15 +41,15 @@ import CoreImage.CIFilterBuiltins
         if let result = packet["result"] as? String { response = result }
         busy = false
     }
-    func read() {
-        if speech.isSpeaking { speech.stopSpeaking(at: .immediate); return }
-        speech.speak(AVSpeechUtterance(string: response))
-    }
-    func stop() { speech.stopSpeaking(at: .immediate) }
 }
 
 struct Home: View {
     @StateObject private var agent = Assistant()
+    @StateObject private var reader = ReadAloud()
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("readVoice") private var voiceID = ""
+    @AppStorage("stopWhenITalk") private var interruptible = false
+    @State private var micDenied = false
     @AppStorage("grug") private var grug = true
     @State private var prompt = ""
     @State private var image: UIImage?
@@ -73,14 +72,16 @@ struct Home: View {
                     }
                     Text(grug ? "What need doing?" : "What would you like help with?").font(.title2.bold())
                     TextField(grug ? "Type or use keyboard mic" : "Describe the task", text:$prompt, axis:.vertical)
-                        .lineLimit(3...8).focused($editing).padding().background(.white.opacity(0.08),in:RoundedRectangle(cornerRadius:16))
+                        .lineLimit(3...8).focused($editing)
+                        .simultaneousGesture(TapGesture().onEnded { reader.stop() })
+                        .padding().background(.white.opacity(0.08),in:RoundedRectangle(cornerRadius:16))
                     HStack {
                         PhotosPicker(selection:$picker,matching:.images) {
                             Label(grug ? "Show screen" : "Choose screenshot",systemImage:"photo")
                         }
                         if let image = image {
                             Image(uiImage:image).resizable().scaledToFit().frame(maxHeight:80)
-                            Button("Remove") { self.image = nil; picker = nil }
+                            Button("Remove") { reader.stop(); self.image = nil; picker = nil }
                         }
                     }
                     if imageError { Text("Couldn’t open that image. Choose another.").foregroundStyle(.orange) }
@@ -99,22 +100,23 @@ struct Home: View {
                     }
                     if !agent.message.isEmpty { Text(agent.message).foregroundStyle(.orange) }
                     if !agent.response.isEmpty {
+                        readControls
                         Text(agent.response).textSelection(.enabled)
-                        HStack {
-                            Button("Read / stop") { agent.read() }
-                            Spacer()
-                            ShareLink(item:agent.response)
-                        }
                     }
                     Divider()
-                    Button { showQR = true } label: { Label("Send draft to Android",systemImage:"qrcode") }
+                    Button { reader.stop(); showQR = true } label: { Label("Send draft to Android",systemImage:"qrcode") }
                         .disabled(clean.isEmpty || clean.utf8.count > 700)
                     if clean.utf8.count > 700 { Text("Shorten the draft to fit a QR code.").font(.footnote) }
-                    if agent.connected { Button("Sign out",role:.destructive) { Task { await agent.run("signOut") } }.disabled(agent.busy) }
+                    if agent.connected { Button("Sign out",role:.destructive) { reader.stop(); Task { await agent.run("signOut") } }.disabled(agent.busy) }
                 }.frame(maxWidth:600).padding(22)
             }.scrollDismissesKeyboard(.interactively)
             .background(dark.ignoresSafeArea())
-            .toolbar { ToolbarItemGroup(placement:.keyboard) { Spacer(); Button("Done") { editing = false } } }
+            .toolbar {
+                ToolbarItemGroup(placement:.keyboard) { Spacer(); Button("Done") { editing = false } }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    if reader.speaking { Button("Stop") { reader.stop() }.bold() }
+                }
+            }
             .sheet(isPresented:$showQR) { qrSheet }
             .alert("Use this draft?", isPresented:Binding(get:{pending != nil}, set:{if !$0 { pending = nil }})) {
                 Button("Use draft") { prompt = pending ?? ""; image = nil; picker = nil }
@@ -122,17 +124,34 @@ struct Home: View {
             } message: { Text(pending ?? "") }
         }.tint(leaf).preferredColorScheme(.dark)
         .task { await agent.run("status") }
-        .onDisappear { agent.stop() }
+        .onChange(of: agent.response) { reader.prepare($0) }
+        .onChange(of: prompt) { _ in reader.stop() }
+        .onChange(of: editing) { if $0 { reader.stop() } }
+        .onChange(of: scenePhase) { if $0 != .active { reader.stop() } }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification).receive(on: RunLoop.main)) { note in
+            if note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue {
+                reader.stop()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.mediaServicesWereResetNotification).receive(on: RunLoop.main)) { _ in reader.stop() }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification).receive(on: RunLoop.main)) { note in
+            if note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
+                reader.stop()
+            }
+        }
+        .onDisappear { reader.stop() }
         .onOpenURL { url in
             guard url.scheme == "wobot", url.host == "open",
                   let text = URLComponents(url:url,resolvingAgainstBaseURL:false)?.queryItems?.first(where:{$0.name=="prompt"})?.value,
                   !text.isEmpty else { return }
+            reader.stop()
             pending = String(text.prefix(2000))
         }
         .task(id:picker) {
             image = nil
             imageError = false
             guard let item = picker else { return }
+            reader.stop()
             guard let data = try? await item.loadTransferable(type:Data.self), let source = UIImage(data:data) else {
                 if !Task.isCancelled { imageError = true }
                 return
@@ -146,7 +165,54 @@ struct Home: View {
         }
     }
 
+    @ViewBuilder private var readControls: some View {
+        HStack {
+            Button {
+                if reader.speaking { reader.stop() }
+                else {
+                    editing = false
+                    reader.read(agent.response, voiceID: voiceID, interruptible: interruptible)
+                }
+            } label: {
+                Label(reader.speaking ? "Stop" : "Read aloud", systemImage: reader.speaking ? "stop.fill" : "speaker.wave.2")
+            }.buttonStyle(.bordered)
+            if !reader.voices.isEmpty {
+                Menu {
+                    Button("Automatic · \(reader.voices.first?.name ?? "System")") { reader.stop(); voiceID = "" }
+                    ForEach(reader.voices, id: \.identifier) { voice in
+                        Button("\(voice.name) · \(voice.language)") { reader.stop(); voiceID = voice.identifier }
+                    }
+                } label: {
+                    Label(reader.voices.first { $0.identifier == voiceID }?.name ?? "Voice", systemImage: "waveform")
+                        .lineLimit(1)
+                }
+            }
+            Spacer()
+            ShareLink(item:agent.response)
+        }
+        if #available(iOS 17, *) {
+            Toggle("Stop when I talk", isOn: Binding(get: { interruptible }, set: { enabled in
+                reader.stop()
+                micDenied = false
+                guard enabled else { interruptible = false; return }
+                AVAudioApplication.requestRecordPermission { granted in
+                    DispatchQueue.main.async {
+                        interruptible = granted
+                        micDenied = !granted
+                    }
+                }
+            }))
+            if micDenied {
+                Text("Allow microphone access in Settings to interrupt by voice.").font(.footnote).foregroundStyle(.orange)
+            } else if interruptible {
+                Text(reader.warning.isEmpty ? "The mic detects speech only during read-aloud. Audio stays on this device." : reader.warning)
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
     private func ask() {
+        reader.stop()
         editing = false
         var data: [String:Any] = ["input":clean.isEmpty ? "Explain this screenshot." : clean, "grug":grug]
         if let image = image { data["jpeg"] = image.jpegData(compressionQuality:0.82)?.base64EncodedString() }

@@ -8,7 +8,8 @@ for k in ['UIApplicationSceneManifest', 'NSMicrophoneUsageDescription', 'UIBackg
     info.pop(k, None)
 info.update(CFBundleIdentifier='org.ld0.wobot', CFBundleExecutable='Wobot', CFBundleDisplayName='Wobot',
             CFBundleName='Wobot', MinimumOSVersion='16.0', DTPlatformName='iphoneos',
-            CFBundleShortVersionString='0.1.0', CFBundleVersion='1',
+            CFBundleShortVersionString='0.2.0', CFBundleVersion='2',
+            NSMicrophoneUsageDescription='Wobot uses on-device speech detection to stop reading when you speak. No audio is saved or sent.',
             CFBundleURLTypes=[dict(CFBundleURLSchemes=['wobot'], CFBundleURLName='org.ld0.wobot')])
 (work/'Payload/Wobot.app/Info.plist').write_bytes(plistlib.dumps(info))
 s = (source/'PlanBridge.swift').read_text().replace('"Tabulate"', '"Wobot"').replace('(error as? RenderFailure)?.message ??','')
