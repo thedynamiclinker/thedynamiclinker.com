@@ -7327,14 +7327,15 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
 }
 @keyframes abc-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 
-/* Keep the four picture choices in reach while the current room stays open. */
+/* Keep the picture choices in reach while the current room stays open. */
 #abc-house[open]{grid-template-columns:clamp(84px,15vmin,160px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
 #abc-house .abc-top{grid-column:1/-1}
-#abc-rooms{display:grid;grid-template-rows:repeat(6,minmax(0,1fr));align-self:center;min-height:0;height:min(100%,740px);padding:var(--pad) 0 var(--pad) var(--pad);gap:clamp(7px,1.8vmin,15px)}
+#abc-rooms{display:grid;grid-template-rows:repeat(7,minmax(0,1fr));align-self:center;min-height:0;height:min(100%,740px);padding:var(--pad) 0 var(--pad) var(--pad);gap:clamp(7px,1.8vmin,15px)}
 #abc-house #abc-rooms button{position:relative;display:flex;flex-direction:column;gap:1px;padding:4px 3px 7px;min-height:0;line-height:.92;font-size:clamp(20px,3.6vmin,32px);background:#fff1c9}
 #abc-house #abc-rooms [data-room=trace]{font-size:clamp(15px,2.75vmin,28px);padding-inline:1px}
 #abc-house #abc-rooms button[aria-pressed=true]{background:#ffe177;box-shadow:inset 0 0 0 4px #ee9946,0 3px var(--o)}
-#abc-house #abc-rooms canvas{height:0;flex:auto;max-height:90px}
+#abc-house #abc-rooms :is(canvas,img){height:0;flex:auto;max-height:90px;min-width:0}
+#abc-house #abc-rooms img{max-width:100%;object-fit:contain;pointer-events:none}
 #abc-rooms canvas,#abc-play canvas{max-width:100%;object-fit:contain;image-rendering:pixelated;pointer-events:none}
 #abc-play{min-width:0;min-height:0;justify-self:center;width:min(100%,1020px);padding:var(--pad)}
 #abc-play section{display:grid;height:100%;gap:var(--pad);grid-template-rows:minmax(0,1fr) auto}
@@ -7388,7 +7389,7 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
 
 @media(max-aspect-ratio:11/10){
   #abc-house[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
-  #abc-rooms{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,1fr);padding:var(--pad) var(--pad) 0;height:clamp(78px,13dvh,150px);justify-self:center;width:min(100%,850px)}
+  #abc-rooms{grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:minmax(0,1fr);padding:var(--pad) var(--pad) 0;height:clamp(78px,13dvh,150px);justify-self:center;width:min(100%,850px)}
   .abc-doors{grid-template-columns:repeat(var(--short),minmax(0,1fr));grid-template-rows:repeat(var(--wide),minmax(0,1fr))}
   #abc-play .abc-pictures{align-self:center;height:min(100%,46vw)}
   #abc-play .abc-patch{align-self:center;height:min(100%,36vw)}
@@ -7464,6 +7465,94 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
   .abc-words{grid-column:1/3;grid-row:3}
   #abc-house #abc-cards,#abc-house #abc-listen{font-size:18px;gap:3px;padding-inline:1px}
   #abc-cards i{display:none}
+}
+
+/* Keep all seven games reachable. On the smallest screens show their
+   pictures alone, retaining each button's spoken accessibility label. */
+@media(max-aspect-ratio:11/10) and (max-width:530px){
+  #abc-house #abc-rooms{padding:7px 5px 0;gap:4px;height:clamp(55px,13dvh,80px)}
+  #abc-house #abc-rooms button[data-room]{font-size:0;padding:2px 1px 4px}
+  #abc-house #abc-rooms canvas{display:block}
+}
+@media(max-aspect-ratio:11/10) and (max-width:346px){
+  #abc-house #abc-rooms{padding-inline:3px;gap:1px}
+}
+@media(aspect-ratio > 11/10) and (max-height:415px){
+  #abc-house #abc-rooms{grid-column:1;grid-row:1/3;gap:4px;padding:5px 0 7px 6px}
+  #abc-house #abc-rooms button[data-room]{font-size:0;padding:1px 2px 3px}
+  #abc-house .abc-top{grid-column:2;grid-template-columns:auto 1fr auto}
+  #abc-house .abc-title{display:none}
+}
+@media (min-aspect-ratio:11/10) and (max-height:345px){
+  #abc-house #abc-rooms{gap:3px;padding-block:3px 5px}
+  #abc-house .abc-top{padding-block:2px 5px}
+  #abc-house #abc-rooms button{box-shadow:inset 0 -3px #4c244222,0 1px var(--o)}
+}
+
+/* abc-puppies.css */
+/* One spoken question, then two or three full-size picture buttons. */
+[data-game=puppies] .abc-playboard{grid-template-rows:auto minmax(0,1fr)}
+#abc-play button.pup-question{
+  background:#ffdf83;gap:.55em;padding:.4em .6em;
+  min-height:clamp(52px,12vmin,110px);border-radius:18px;
+  font:800 clamp(20px,4.6vmin,39px)/1.12 ui-rounded,system-ui,sans-serif;
+  color:#233550;letter-spacing:-.03em;
+}
+#abc-play .pup-question .abc-speaker{width:1.05em;height:1em}
+#abc-play .abc-happy button.pup-question{background:#c5f6dc;font-size:clamp(17px,4vmin,32px)}
+.pup-choices{
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  min-height:0;gap:var(--pad);align-self:center;height:100%;max-height:55vw;
+}
+#abc-play .pup-choices button{
+  --rim:#ffbc8d;--edge:clamp(5px,1.4vmin,12px);
+  overflow:hidden;padding:calc(var(--edge) + 2%);isolation:isolate;background:white;
+  border-radius:clamp(13px,4vmin,32px);box-shadow:inset 0 0 0 var(--edge) var(--rim),0 4px var(--o);
+  container-type:size;
+}
+#abc-play .pup-choices button:nth-child(2){--rim:#85d9dc}
+#abc-play .pup-choices button:nth-child(3){--rim:#c8b5fb}
+#abc-play .pup-choices button.pup-tried{--rim:#d3d7e1}
+#abc-play .pup-choices button.abc-match{--rim:#42b584;background:#efffec}
+#abc-play .pup-choices button.abc-match:after{top:6%;right:9%}
+.pup-choices img{display:block;min-width:0;min-height:0;object-fit:contain;width:100%;height:100%;pointer-events:none;mix-blend-mode:multiply}
+.pup-row{display:flex;align-items:center;justify-content:center;width:100%;height:100%;gap:3%;min-height:0}
+.pup-row img{flex:1 1 0;max-width:49%}
+#abc-play .pup-choices .pup-flock{flex-direction:column;gap:2%}
+.pup-flock>img{height:56%}
+.pup-flock .pup-row{height:39%}
+.pup-flock .pup-row img:only-child{max-width:31%}
+.pup-row i{width:min(22cqw,32cqh);height:auto;aspect-ratio:1;background:
+  radial-gradient(ellipse 30% 26% at 50% 68%,#1d558a 96%,transparent),
+  radial-gradient(ellipse 10% 14% at 12% 43%,#1d558a 94%,transparent),
+  radial-gradient(ellipse 10% 15% at 37% 24%,#1d558a 94%,transparent),
+  radial-gradient(ellipse 10% 15% at 63% 24%,#1d558a 94%,transparent),
+  radial-gradient(ellipse 10% 14% at 88% 43%,#1d558a 94%,transparent)}
+#abc-play .pup-choices .pup-size{align-items:end}
+.pup-size img{object-position:50% 100%}
+.pup-size.small img{width:44%;height:44%}
+.pup-size.medium img{width:70%;height:70%}
+#abc-play .pup-choices .pup-water{background:linear-gradient(white 60%,#d1f5ff 60%)}
+.pup-water:before{content:'';position:absolute;inset:0 4% 35%;background:radial-gradient(ellipse 51% 100% at 50% 100%,#d1f5ff 95%,transparent) bottom/20% 12% repeat-x;z-index:-1}
+.pup-water img{transform:translateY(-6%);max-height:65%}
+#abc-play [data-game=puppies] .abc-finish button{min-width:32%}
+@media(prefers-reduced-motion:no-preference){
+  #abc-play .pup-choices button.abc-match>img{animation:abc-bounce .48s ease-out}
+  #abc-play [data-game=puppies].abc-happy .abc-finish button{animation:abc-bounce .75s ease 2 2.5s}
+}
+@media(max-aspect-ratio:3/4){
+  .pup-choices{grid-auto-flow:row;grid-template-rows:none;grid-auto-rows:minmax(0,1fr);max-height:none}
+  #abc-play .pup-choices button{padding:calc(var(--edge) + 1%)}
+  #abc-play .pup-choices .pup-flock:not(.pup-jump){flex-direction:row;gap:5%}
+  .pup-flock:not(.pup-jump)>img{height:100%;width:28%}
+  .pup-flock:not(.pup-jump) .pup-row{height:100%;width:65%}
+  .pup-row i{width:min(14cqw,80cqh)}
+}
+@media(max-height:430px),(max-width:420px){
+  #abc-play button.pup-question{min-height:44px;padding:6px 7px 9px;font-size:19px}
+  #abc-play .abc-happy button.pup-question{font-size:16px}
+  #abc-play [data-game=puppies] .abc-finish{font-size:20px;gap:8px}
+  #abc-play [data-game=puppies] .abc-finish span{padding:6px}
 }
 
 /* abc-build.css */
@@ -7682,16 +7771,6 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
 #abc-cats .cs-box i{position:absolute;inset:auto 5px 0;height:44px;background:linear-gradient(90deg,#eba54e 50%,#cf8441 50%);border:3px solid var(--line)}
 #abc-cats .cs-box i:before,#abc-cats .cs-box i:after{content:"";position:absolute;top:-3px;left:-9px;width:53%;height:13px;background:#ffd685;border:2px solid var(--line);transform:skew(-28deg)}
 #abc-cats .cs-box i:after{left:auto;right:-9px;transform:skew(28deg)}
-@media (max-width:360px) and (max-aspect-ratio:11/10){
-  #abc-house #abc-rooms{gap:4px;padding-inline:4px}
-  #abc-house #abc-rooms button{font-size:16px;padding-inline:0}
-  #abc-house #abc-rooms [data-room=trace]{font-size:13px}
-}
-@media (min-aspect-ratio:11/10) and (max-height:410px){
-  #abc-house #abc-rooms{gap:5px;padding-block:5px 10px}
-  #abc-house #abc-rooms canvas{display:none}
-  #abc-house #abc-rooms [data-room=trace]{font-size:14px}
-}
 @media (max-height:620px) and (orientation:portrait){
   #abc-cats .cs-attic{top:50px;height:36px}
   #abc-cats .cs-level{top:92px}
@@ -7723,11 +7802,6 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
 /* Keep the host page's global masthead rules out of the room's sheets. */
 #abc-cats .cs-paper header{background:none;box-shadow:none;border:0;padding:0;min-height:0;position:static;height:auto;color:var(--brown)}
 #abc-cats .cs-paper [data-cat=close]{font-size:inherit}
-@media (min-aspect-ratio:11/10) and (max-height:345px){
-  #abc-house #abc-rooms{gap:3px;padding-block:3px 5px}
-  #abc-house .abc-top{padding-block:2px 5px}
-  #abc-house #abc-rooms button{box-shadow:inset 0 -3px #4c244222,0 1px var(--o)}
-}
 @media (orientation:portrait) and (min-height:621px){
   #abc-cats .cs-attic{height:clamp(44px,7%,74px);top:clamp(57px,6%,76px)}
   #abc-cats .cs-level{top:calc(clamp(57px,6%,76px) + clamp(44px,7%,74px) + 11px)}
