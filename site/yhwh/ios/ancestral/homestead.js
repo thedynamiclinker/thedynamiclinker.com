@@ -176061,240 +176061,460 @@ window.ABCCards=[
 
 ;
 /* abc-build.js */
-/* Wooden block puzzles. The same pieces stamp the pattern card, tray and play mat. */
+/* The same chunky toy blocks make the model shelf, picture card, tray and mat.
+   Coordinates are on a 112 by 96 mat. Every block has its own touch target. */
 'use strict';
 window.ABCBuild=(()=>{
-  const W=112,H=96,ink='#392a47',cream='#fffadb';
+  const W=112,H=96,scale=4,ink='#49304c',cream='#fff9e6';
   const colors={
-    red:['#ff5a54','#ab3544','#ff9f82','#ffdbd0'],
-    blue:['#359ee8','#2559a4','#86e1ff','#cbe8f8'],
-    gold:['#ffca39','#da7823','#fff394','#ffebad'],
-    green:['#56ce86','#157e6a','#b0f48a','#ccf1d5'],
-    amber:['#efad50','#aa6031','#ffdf8b','#ffe193'],
-    oak:['#b76331','#73382b','#e89756','#eab88f'],
-    brick:['#c75d3e','#823e33','#ed9970','#ffbca4'],
-    plum:['#a584e5','#634595','#e6b6ff','#e9ddff']
+    red:['#ff6961','#e9433a','#9e313d'],blue:['#6dd7ff','#248ee0','#19549c'],
+    gold:['#ffdf54','#ffb61d','#c46722'],green:['#91e99a','#37c077','#117b66'],
+    amber:['#ffcf70','#efa347','#995328'],oak:['#f39953','#ba5c2c','#6d342c'],
+    brick:['#f3885c','#c75632','#863736'],plum:['#caa4ff','#9264d7','#553a8f'],
+    rose:['#ffc7d7','#ff91b8','#b3426a'],milk:['#fffdf6','#fff1de','#88665b'],
+    sage:['#d7efe1','#a1c4b8','#517c80'],slate:['#b49989','#82625d','#493d54']
   };
   const block=(name,color,shape,x,y,w,h,detail)=>({name,color,shape,x,y,w,h,detail});
-  // The first piece in each pattern gets a double-width bin when space is tight.
-  const models=[
-    ['Boat',[
-      block('Blue hull','blue','hull',2,62,108,31,'hull'),
-      block('Gold sail','gold','right',57,12,46,50),
-      block('Red sail','red','left',9,2,46,60,'star')
-    ]],
-    ['House',[
-      block('Red roof','red','peak',1,3,110,45,'round'),
-      block('Gold window','gold','box',5,48,34,45,'pane'),
-      block('Brown door','oak','box',39,48,34,45,'door'),
-      block('Gold window','gold','box',73,48,34,45,'pane')
-    ]],
-    ['Truck',[
-      block('Red bumper','red','box',2,34,108,28,'bumper'),
-      block('Purple wheel','plum','disc',68,62,32,32,'wheel'),
-      block('Blue cab','blue','cab',63,2,41,32,'cab'),
-      block('Green cargo','green','box',5,4,58,30,'cargo'),
-      block('Purple wheel','plum','disc',12,62,32,32,'wheel')
-    ]],
-    ['Rocket',[
-      block('Red nose','red','peak',32,1,48,30),
-      block('Blue fin','blue','right',76,35,34,42),
-      block('Gold flame','gold','flame',37,68,38,27,'fire'),
-      block('Purple body','plum','box',36,31,40,37,'round'),
-      block('Green fin','green','left',2,35,34,42)
-    ]],
-    ['Yay Yay Yay House',[
-      block('Three upstairs windows','brick','upstairs',1,9,41,39,'upstairs'),
-      block('Red brick garage','brick','box',74,52,37,41,'garage'),
-      block('Gold stone gable','amber','peak',42,6,32,29,'stone'),
-      block('Front porch','amber','box',1,48,41,45,'porch'),
-      block('Red brick gable','brick','peak',74,23,37,29,'gable'),
-      block('Arched window','amber','box',42,35,32,58,'arch')
-    ]]
-  ];
-  // In the older room there are two more models, both with similar pieces
-  // on opposite sides. The postcard is still in color as a reference.
-  const workshop=[
-    ['Castle',[
+  const box=(name,color,x,y,w,h,detail)=>block(name,color,'box',x,y,w,h,detail);
+  const wheel=x=>block('Purple wheel','plum','disc',x,62,32,32,'wheel');
+  const pig=(x,y,w,h)=>block('Pink pig','rose','pig',x,y,w,h);
+  const austin='Yay Yay Yay House',wilmington='Mark and Susie’s House';
+
+  // Age 3 assembles whole sections. Age 4 builds the same things from
+  // smaller parts, using the picture on the card as a color reference.
+  function plans(older){
+    const boat=[
+      ...(older?[block('Blue bow','blue','bow',74,62,37,30,'hull')]:
+        [block('Blue hull','blue','hull',1,62,110,30,'hull')]),
+      block('Gold sail','gold','right',74,14,36,48),
+      block('Red sail','red','left',36,2,38,60,'star'),
+      pig(2,23,34,39),
+      ...(older?[box('Blue middle','blue',36,62,38,30,'hull'),
+        block('Blue stern','blue','stern',1,62,35,30,'hull')]:[])
+    ];
+    const castle=[
       block('Red roof','red','peak',37,1,38,31),
-      block('Blue roof','blue','peak',1,16,35,32),
-      block('Gold window','gold','box',76,48,35,45,'pane'),
-      block('Brown door','oak','box',37,32,38,61,'door'),
-      block('Blue roof','blue','peak',76,16,35,32),
-      block('Gold window','gold','box',1,48,35,45,'pane')
-    ]],
-    models[2],models[3],
-    ['Train',[
-      block('Red roof','red','peak',1,1,44,24),
-      block('Blue window','blue','box',4,25,38,38,'pane'),
-      block('Gold wheel','gold','disc',68,63,31,31,'wheel'),
-      block('Brown stack','oak','box',73,7,29,25),
-      block('Green engine','green','box',42,32,67,31,'cargo'),
-      block('Gold wheel','gold','disc',9,63,31,31,'wheel')
-    ]],
-    models[4],models[0],models[1]
-  ];
+      ...(older?[block('Blue roof','blue','peak',1,16,36,32),
+        box('Gold window','gold',75,48,36,45,'pane')]:
+        [block('Blue tower','blue','tower',1,16,36,77)]),
+      box('Brown door','oak',37,32,38,61,'door'),
+      ...(older?[block('Blue roof','blue','peak',75,16,36,32),
+        box('Gold window','gold',1,48,36,45,'pane')]:
+        [block('Blue tower','blue','tower',75,16,36,77)])
+    ];
+    const car=[
+      ...(older?[box('Red tail','red',1,33,55,29,'tail'),
+        block('Windshield','blue','cab',56,3,37,30,'glass'),
+        block('Hood','red','hood',56,33,55,29,'head'),
+        block('Back window','blue','back',19,3,37,30,'glass')]:
+        [block('Red car body','red','hood',1,33,110,29,'body'),
+        block('Blue windows','blue','canopy',19,3,74,30,'glass')]),
+      wheel(12),wheel(68)
+    ];
+    const barn=[
+      block('Barn roof','red','barn',18,2,76,30,'hay'),
+      pig(1,58,28,35),
+      ...(older?[box('Barn door','red',29,58,27,35,'gate'),
+        box('Hay loft','gold',42,32,28,26,'hay'),
+        box('Barn door','red',56,58,27,35,'gate'),
+        box('Window','red',15,32,27,26,'pane'),
+        box('Window','red',70,32,27,26,'pane')]:
+        [box('Barn windows','red',15,32,82,26,'loft'),
+        box('White barn doors','red',29,58,54,35,'gate')]),
+      block('Spotted cow','milk','cow',83,58,28,35)
+    ];
+    // art/abc-yard.webp, left to right: porch with three upstairs windows,
+    // honey limestone arch, then a brick gable over the white garage.
+    const yay=[
+      ...(older?[box('Three windows','brick',1,24,47,25,'upstairs'),
+        block('Shingled roof','slate','roof',1,0,47,24,'roof'),
+        box('Front door','amber',27,49,27,44,'porchDoor'),
+        box('Porch window','amber',0,49,27,44,'porchPane')]:
+        [block('Three upstairs windows','brick','roof',1,10,47,39,'upstairs'),
+        box('Front porch','amber',0,49,54,44,'porch')]),
+      box('Red brick garage','brick',81,49,31,44,'garage'),
+      block('Gold stone gable','amber','peak',48,11,33,38,'stone'),
+      block('Red brick gable','brick','peak',81,20,31,29,'gable'),
+      box('Arched window','amber',54,49,27,44,'arch')
+    ];
+    // The Family Street view in FarmNeighborsArt.parents and
+    // FarmWilmingtonExterior.facade. The dormer and garage are on the left.
+    const mark=[
+      block('Roof and chimney','slate','chimney',30,4,75,30,'roof'),
+      box('Garage','sage',1,60,29,33,'garage'),
+      box('Palm tree and railing','sage',84,60,27,33,'palm'),
+      block('Dormer window','slate','roof',1,29,29,31,'dormer'),
+      ...(older?[box('Upstairs windows','sage',30,34,48,26,'upper'),
+        box('White railing','sage',30,60,27,33,'rail'),
+        box('Side window','sage',78,34,27,26,'pane'),
+        box('Red front door','sage',57,60,27,33,'entry')]:
+        [box('Upstairs windows','sage',30,34,75,26,'upper'),
+        box('Front porch','sage',30,60,54,33,'entry')])
+    ];
+    const kits={
+      Boat:boat,Castle:castle,Car:car,Barn:barn,[austin]:yay,[wilmington]:mark,
+      House:[block('Red roof','red','peak',1,3,110,45,'round'),
+        box('Gold window','gold',5,48,34,45,'pane'),box('Brown door','oak',39,48,34,45,'door'),
+        box('Gold window','gold',73,48,34,45,'pane')],
+      Truck:[box('Red bumper','red',2,34,108,28,'bumper'),wheel(68),
+        block('Blue cab','blue','cab',63,2,41,32,'cab'),
+        box('Green cargo','green',5,4,58,30,'cargo'),wheel(12)],
+      Rocket:[block('Red nose','red','peak',32,1,48,30),block('Blue fin','blue','right',76,35,34,42),
+        block('Gold flame','gold','flame',37,68,38,27,'fire'),
+        box('Purple body','plum',36,31,40,37,'round'),block('Green fin','green','left',2,35,34,42)],
+      Train:[block('Red roof','red','peak',1,1,44,24),box('Blue window','blue',4,25,38,38,'pane'),
+        block('Gold wheel','gold','disc',68,63,31,31,'wheel'),box('Brown stack','oak',73,7,29,25),
+        box('Green engine','green',42,32,67,31,'cargo'),block('Gold wheel','gold','disc',9,63,31,31,'wheel')]
+    };
+    const order=older?['Castle','Truck','Rocket','Train',austin,'Boat','House','Car','Barn',wilmington]:
+      ['Boat','House','Truck','Rocket',austin,'Castle','Car','Barn',wilmington,'Train'];
+    return {kits,order};
+  }
   function canvas(w,h){
     const c=document.createElement('canvas');
-    c.width=w;c.height=h;c.setAttribute('aria-hidden','true');
+    c.width=w*scale;c.height=h*scale;c.setAttribute('aria-hidden','true');
+    c.getContext('2d').scale(scale,scale);
     return c;
   }
   function paint(piece,guide=false,plain=false){
-    const {shape,w,h,color,detail}=piece;
-    const c=canvas(w,h),d=c.getContext('2d'),{rect:r,ellipse:e,poly:p}=FarmArt.brush(d);
-    const [face,side,shine,tint]=colors[color],cx=w>>1,cy=h>>1;
-    // Inset the bevel pixel by pixel so the dark rim stays the same thickness
-    // on a sloped sail, a wheel and a flat face, even in the small picture card.
-    const rim=guide?'#537080':ink;
-    if(shape==='upstairs')p([[0,11],[10,0],[w,0],[w,h],[0,h]],rim);
-    else if(shape==='disc')e(cx,cy,cx-1,cy-1,rim);
-    else if(shape==='peak')p([[0,h-5],[cx-3,0],[cx+3,0],[w,h-5],[w-2,h],[2,h]],rim);
-    else if(shape==='left')p([[0,h-5],[w-5,0],[w,2],[w,h-2],[w-2,h],[1,h]],rim);
-    else if(shape==='right')p([[0,2],[5,0],[w,h-5],[w-1,h],[2,h],[0,h-2]],rim);
-    else if(shape==='hull')p([[2,0],[w-2,0],[w,4],[w-16,h],[16,h],[0,4]],rim);
-    else if(shape==='cab')p([[0,2],[2,0],[w-12,0],[w,15],[w,h],[0,h]],rim);
-    else if(shape==='flame')p([[2,0],[w-2,0],[w,4],[cx+2,h],[cx-2,h],[0,4]],rim);
-    else p([[0,3],[3,0],[w-3,0],[w,3],[w,h-3],[w-3,h],[3,h],[0,h-3]],rim);
-    const mask=d.getImageData(0,0,w,h).data;
-    const inside=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&mask[4*(x+y*w)+3];
-    for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
-      if(!inside(x-2,y)||!inside(x+2,y)||!inside(x,y-2)||!inside(x,y+2))continue;
-      const high=!inside(x,y-4)||!inside(x-3,y),low=!inside(x,y+5)||!inside(x+4,y);
-      const tone=guide?(high?'#96afb5':plain?'#cae5e9':tint):low?side:high?shine:face;
-      r(x,y,1,1,tone);
+    const {shape,w,h,color,detail}=piece,c=canvas(w,h),d=c.getContext('2d');
+    const [light,face,edge]=colors[color],cx=w/2,cy=h/2;
+    function gradient(top,bottom,y=0,height=h){
+      const g=d.createLinearGradient(0,y,0,y+height);
+      g.addColorStop(0,top);g.addColorStop(1,bottom);return g;
     }
-    if(guide)return c;
-    if(color==='amber'||color==='brick'){
-      // Warm limestone, running-bond brick, three upstairs windows and a
-      // tall arch. Keep every mark inside the piece's beveled silhouette.
-      const stone=color==='amber',dark='#583338',roof='#62516b';
-      const pitch=stone?6:4;
-      for(let y=4;y<h-4;y++)for(let x=3;x<w-3;x++){
-        if(!inside(x-3,y)||!inside(x+3,y))continue;
-        const row=Math.floor(y/pitch),width=stone?9:7;
-        if(y%pitch===0||(x+row*4)%width===0)r(x,y,1,1,shine);
-        else if(stone&&((x+row*4)/width|0)%3===1)r(x,y,1,1,'#ffca69');
+    function fill(path,tone,stroke,weight=1){
+      d.fillStyle=tone;d.fill(path);
+      if(stroke){d.lineWidth=weight;d.strokeStyle=stroke;d.stroke(path);}
+    }
+    function rect(x,y,a,b,tone,r=0,stroke,weight=1){
+      const path=new Path2D();path.roundRect(x,y,a,b,r);fill(path,tone,stroke,weight);
+    }
+    function oval(x,y,a,b,tone,stroke,weight=1){
+      const path=new Path2D();path.ellipse(x,y,a,b,0,0,2*Math.PI);fill(path,tone,stroke,weight);
+    }
+    function line(tone,width,...points){
+      d.beginPath();d.moveTo(points[0],points[1]);
+      for(let i=2;i<points.length;i+=2)d.lineTo(points[i],points[i+1]);
+      d.lineWidth=width;d.strokeStyle=tone;d.stroke();
+    }
+    d.lineJoin='round';d.lineCap='round';
+    const shapePath=new Path2D();
+    const outlines={
+      peak:[[1,h-1],[cx,1],[w-1,h-1]],tower:[[1,h-1],[1,31],[cx,1],[w-1,31],[w-1,h-1]],
+      left:[[1,h-1],[w-1,1],[w-1,h-1]],right:[[1,1],[w-1,h-1],[1,h-1]],
+      hull:[[1,1],[w-1,1],[w-17,h-1],[17,h-1]],stern:[[1,1],[w-1,1],[w-1,h-1],[17,h-1]],
+      bow:[[1,1],[w-1,1],[w-17,h-1],[1,h-1]],flame:[[1,1],[w-1,1],[cx,h-1]],
+      cab:[[1,1],[w-15,1],[w-1,h-1],[1,h-1]],back:[[1,h-1],[15,1],[w-1,1],[w-1,h-1]],
+      canopy:[[1,h-1],[15,1],[w-15,1],[w-1,h-1]],hood:[[1,1],[w-13,1],[w-1,9],[w-1,h-1],[1,h-1]],
+      barn:[[1,h-1],[9,10],[cx,1],[w-9,10],[w-1,h-1]],roof:[[1,h-1],[1,11],[10,1],[w-1,1],[w-1,h-1]],
+      chimney:[[1,h-1],[11,9],[w-19,9],[w-19,1],[w-8,1],[w-8,9],[w-1,h-1]]
+    };
+    if(shape==='pig'||shape==='cow'){
+      // A free-standing toy, with ears and feet forming part of its silhouette.
+      d.scale(w/32,h/40);
+      shapePath.addPath(new Path2D('M5 9 Q0 7 2 3 Q5 0 11 4 Q16 2 21 4 Q27 0 30 3 Q32 7 27 9 C34 16 30 22 26 24 Q32 31 27 33 L27 37 Q27 39 24 39 L8 39 Q5 39 5 37 L5 33 Q0 31 6 24 C2 22 -2 16 5 9Z'));
+    }else if(shape==='disc')shapePath.arc(cx,cy,cx-1,0,Math.PI*2);
+    else if(outlines[shape]){
+      const pts=outlines[shape],last=pts.at(-1);
+      shapePath.moveTo((last[0]+pts[0][0])/2,(last[1]+pts[0][1])/2);
+      pts.forEach(([x,y],i)=>shapePath.arcTo(x,y,...pts[(i+1)%pts.length],shape==='peak'?1.8:1.45));
+      shapePath.closePath();
+    }else shapePath.roundRect(1,1,w-2,h-2,3);
+    fill(shapePath,gradient(light,face));
+    d.save();d.clip(shapePath);
+    d.lineWidth=5;d.strokeStyle=gradient('#ffffffa8',edge);d.stroke(shapePath);
+
+    const glass='#226883',wood='#874429',white='#fffef1';
+    function pane(x,y,a,b,arch=false){
+      const radius=arch?[a/2,a/2,1,1]:1;
+      rect(x,y,a,b,glass,radius,cream,1.5);
+      rect(x+1,y+(arch?a/2:1),a-2,3,'#67cce2');
+      line(white,.95,x+a/2,y,x+a/2,y+b);
+      line(white,.95,x,y+b*.53,x+a,y+b*.53);
+      if(b>18)line(white,.95,x,y+b*.76,x+a,y+b*.76);
+      line(cream,1.4,x-1,y+b,x+a+1,y+b);
+    }
+    function port(x,y,r){
+      oval(x,y,r,r,glass,cream,1.8);oval(x,y-1,r*.76,r*.65,'#5ccde7');
+      oval(x-r*.26,y-r*.34,r*.21,r*.2,'white');
+    }
+    function shingles(y,b){
+      rect(0,y,w,b,gradient('#a6897b','#755553',y,b));
+      for(let j=0;j<b;j+=4){
+        rect(0,y+j,w,1,'#604554');
+        for(let x=(j%8?0:5);x<w;x+=10)rect(x,y+j,1,4,'#62475c');
+        rect(0,y+j+1,w,.8,'#e6ba8a');
       }
-      function arch(x,y,a,base){
-        for(const [inset,col] of [[0,dark],[1,cream],[2,'#245678']]){
-          const s=a-inset;
-          e(x,y,s,s,col);r(x-s,y,s*2+1,base-y-inset,col);
+      rect(0,y+b-2,w,2,cream);
+    }
+    function greenery(x,y){
+      for(let j=-1;j<=1;j++){
+        const a=x+j*3,b=y+Math.abs(j);oval(a,b,3.4,3.2,'#287555');
+        oval(a,b-1,3,2.5,'#69b53f');oval(a-1,b-2,1,1,j?cream:'#ffc546');
+      }
+    }
+    function masonry(){
+      const stone=color==='amber',step=stone?6:4;
+      for(let y=0;y<h;y+=step){
+        rect(0,y,w,.55,'#ffdd9d');
+        for(let x=y%(step*2)?0:5;x<w;x+=10){
+          rect(x,y,.55,step,'#ffdd9d');
+          if((x+y)%3===1)rect(x+1,y+1,9,step-1,'#ffcb7e64');
         }
-        r(x-a+2,y,a*2-3,3,'#51b5d0');
-        r(x,y-a+1,1,base-y+a-2,cream);
-        for(let bar=y+3;bar<base-2;bar+=7)r(x-a+1,bar,2*a-1,1,cream);
       }
-      if(detail==='upstairs'){
-        p([[2,12],[11,2],[w-2,2],[w-2,12]],roof);
-        for(let y=4;y<12;y+=4)r(14-y,y,w-16+y,2,'#bfaaa3');
-        r(2,12,w-4,2,cream);
-        for(const x of [9,20,31])arch(x,23,5,34);
+    }
+    if(color==='brick'||color==='amber')masonry();
+    if(color==='sage')for(let y=4;y<h;y+=4)rect(1,y,w-2,.7,'#739795');
+    if(shape==='pig'||shape==='cow'){
+      const cow=shape==='cow',snout=cow?'#ffb6ae':'#fa739c';
+      for(const x of [5,27])oval(x,5,2.7,2.3,snout);
+      rect(6,23,20,13,cow?white:'#318cd6',4,edge);
+      for(const x of [10,22]){
+        rect(x-4,34,8,5,cow?ink:'#935867',2);
+        oval(x,28,1.25,1.25,'#ffe27b');
       }
-      if(detail==='arch')arch(cx,15,11,49);
-      if(detail==='gable')arch(cx,15,5,24);
-      if(shape==='peak'){
-        for(let x=2;x<w-2;x++){
-          const y=3+Math.floor(Math.abs(x-cx)*(h-7)/cx);
-          r(x,y,1,2,cream);
-        }
+      if(cow){
+        oval(23,30,4,4,ink);
+        rect(10,24,12,3,'#fe5e32',1);rect(13,26,6,5,'#ffcd50',2);
       }
-      if(detail==='garage'){
-        r(4,8,w-8,h-10,dark);r(5,10,w-10,h-13,cream);
-        for(let y=12;y<36;y+=6)for(let x=6;x<31;x+=5){
-          r(x,y,4,5,'#dda070');r(x,y,4,4,'#ffe0b7');
-        }
+      oval(16,15,14,11.5,gradient(light,face),edge,1.1);
+      if(cow)oval(22,12,5,6,'#594751');
+      for(const x of [10,22]){
+        if(cow)oval(x,6,1.4,3,'#ffd964',wood,.6);
+        oval(x,13,2.4,2.9,'white');oval(x,13,1.8,2.3,ink);oval(x-.5,12,.68,.8,white);
+        oval(x===10?6:26,17,2.4,1.7,'#ff7991');
       }
-      if(detail==='porch'){
-        r(2,2,w-4,7,roof);r(2,5,w-4,1,'#c49e85');r(2,8,w-4,2,cream);
-        for(const x of [3,19,36]){r(x,10,3,h-12,dark);r(x,10,1,h-12,'#984d2a');}
-        arch(12,20,5,34);
-        r(23,15,12,27,dark);r(24,17,10,24,'#914422');
-        e(29,25,3,6,cream);e(29,25,2,5,'#378b9b');r(31,33,2,2,'#ffd259');
-        r(21,40,16,2,cream);
-      }
-      if(detail==='arch'||detail==='porch'){
-        for(const [x,y] of [[6,h-6],[11,h-5],[w-6,h-5]]){
-          e(x,y,4,3,'#326347');e(x-1,y-2,3,2,'#68a848');r(x-1,y-3,2,2,'#ffd850');
-        }
-      }
+      oval(16,18,6.6,4,snout,'#c45176');
+      for(const x of [13.6,18.4])oval(x,18,1,1.5,'#a53a5b');
+      line('#903846',.9,14,23,16,24,18,23);
     }
     if(detail==='star'){
-      const x=w-16,y=h-19;
-      p([[x,y-10],[x+3,y-4],[x+10,y-3],[x+5,y+2],[x+6,y+9],[x,y+5],[x-6,y+9],[x-5,y+2],[x-10,y-3],[x-3,y-4]],cream);
+      const star=new Path2D(),x=w-13,y=h-18;
+      for(let i=0;i<10;i++){
+        const a=i*Math.PI/5,r=i%2?4.6:9;
+        star.lineTo(x+r*Math.sin(a),y-r*Math.cos(a));
+      }
+      fill(star,cream);
     }
-    function glass(x,y,rad){
-      e(x,y,rad,rad,ink);e(x,y,rad-2,rad-2,cream);
-      e(x,y,rad-4,rad-4,'#23719d');e(x,y-1,rad-5,rad-5,'#60d4ee');
-      r(x-2,y-3,3,2,cream);
-    }
-    if(detail==='round')glass(cx,cy+(shape==='peak'?6:0),shape==='peak'?10:13);
     if(detail==='hull'){
-      r(6,5,w-12,3,cream);
-      for(const x of [cx-20,cx,cx+20])glass(x,17,7);
+      rect(1,5,w-2,3,cream);
+      const xs=shape==='hull'?[cx-29,cx,cx+29]:[cx+(shape==='stern'?5:shape==='bow'?-5:0)];
+      for(const x of xs)port(x,17,6);
     }
-    if(detail==='pane'){
-      r(6,8,22,24,side);r(7,8,20,22,cream);r(9,10,16,18,'#28719e');
-      r(9,10,16,6,'#7cd7ee');r(10,11,3,3,cream);
-      r(16,10,2,18,cream);r(9,18,16,2,cream);r(5,30,24,3,cream);
+    if(detail==='round')port(cx,cy+(shape==='peak'?6:0),Math.min(w,h)*.26);
+    if(detail==='pane')pane(w*.24,h*.2,w*.52,h*.62);
+    if(shape==='tower'){
+      rect(0,31,w,h-31,gradient('#ffe46b','#fbaa1b',31,h-31));
+      rect(0,31,w,2,edge);pane(8,40,20,25);
     }
     if(detail==='door'){
-      e(cx,17,11,11,side);r(cx-11,17,23,24,side);
-      e(cx,17,9,9,'#884225');r(cx-9,17,19,24,'#884225');
-      r(cx-6,28,5,10,face);r(cx+1,28,5,10,face);
-      e(cx,16,6,6,'#8ef4ea');r(cx-5,16,11,6,'#8ef4ea');
-      r(cx-1,9,2,14,cream);r(cx-6,15,13,2,cream);
-      e(cx+5,29,3,3,'#ffcd42');r(cx+4,27,2,2,cream);
+      rect(cx-12,7,24,h-10,'#783632',[12,12,2,2],cream,1.5);
+      pane(cx-6,12,12,12,true);oval(cx+6,h-12,2,2,'#ffd849');
     }
-    if(detail==='bumper'){
-      r(6,6,w-12,4,cream);r(6,16,9,6,'#ffdb75');r(w-15,16,9,6,'#ffdb75');
-      for(let x=31;x<80;x+=10)r(x,15,5,6,side);
+    if(['tail','head','body','bumper'].includes(detail)){
+      rect(1,8,w-2,4,cream);
+      if(detail!=='head')rect(4,16,11,7,'#ffb428',2,cream);
+      if(detail!=='tail')rect(w-15,16,11,7,'#ffdb75',2,cream);
+      if(detail==='bumper')for(let x=31;x<80;x+=10)rect(x,15,5,6,edge,1);
+      else rect(detail==='head'?5:detail==='tail'?w-14:cx-5,15,9,3,edge,1);
     }
-    if(detail==='cargo'){
-      for(let x=10;x<53;x+=10){r(x,7,4,15,side);r(x+1,7,3,14,shine);}
-    }
-    if(detail==='cab'){
-      p([[7,6],[26,6],[34,17],[34,20],[7,20]],cream);
-      p([[10,8],[25,8],[31,17],[10,17]],'#65d7e7');r(12,8,3,6,'white');
-      r(7,23,8,2,side);
+    if(detail==='cargo')for(let x=10;x<53;x+=10)rect(x,6,4,16,light,1,edge);
+    if(detail==='cab'||detail==='glass'){
+      line(white,2,cx-4,8,cx-9,18);line(white,1,cx,8,cx-5,18);
+      if(shape==='canopy')rect(cx-2,0,4,h,'#ea433a');
+      if(detail==='cab')rect(7,23,8,2,edge);
     }
     if(detail==='wheel'){
-      e(cx,cy,10,10,ink);e(cx,cy,8,8,cream);e(cx,cy,5,5,'#f9ab33');r(cx-2,cy-3,3,2,'white');
+      oval(cx,cy,10,10,cream,ink,1.5);oval(cx,cy,6,6,'#ffb839',edge);
+      oval(cx-2,cy-2,2,2,white);
     }
-    if(detail==='fire')p([[10,5],[28,5],[19,18]],'#f35b36');
+    if(detail==='fire')line('#f35b36',4,13,7,cx,16,25,7);
+    if(shape==='barn'){
+      line('#684e5e',6,1,h-4,10,11,cx,3,w-10,11,w-1,h-4);
+      line(white,2,1,h-4,10,11,cx,3,w-10,11,w-1,h-4);port(cx,19,6);
+    }
+    if(detail==='loft'||(detail==='hay'&&shape!=='barn')){
+      if(detail==='loft')for(const x of [6,w-20])pane(x,5,14,16);
+      rect(cx-12,4,24,19,'#85482d',1,cream,1.6);
+      for(const x of [cx-6,cx+6]){
+        rect(x-5.5,13,11,9,'#ffca3c',1);rect(x,13,1.5,9,wood);
+      }
+      rect(cx-6,7,12,7,'#ffd454',1);rect(cx,7,1.5,7,wood);
+    }
+    if(detail==='gate'){
+      for(let x=0;x<w;x+=27){
+        rect(x+3,3,21,h-6,'#c83336',1,cream,2);
+        line(cream,2,x+4,4,x+23,h-4);line(cream,2,x+23,4,x+4,h-4);
+      }
+    }
+    if(detail==='upstairs'){
+      const y=shape==='roof'?13:1;
+      if(y>1)shingles(0,y);
+      for(const x of [10,24,38])pane(x-4,y+4,8,16,true);
+    }
+    if(detail==='stone'||detail==='gable'){
+      line(cream,2,2,h-3,cx,5,w-2,h-3);
+      if(detail==='gable')pane(cx-3.5,h-15,7,11,true);
+    }
+    if(detail==='arch'){
+      pane(cx-9,5,18,h-10,true);
+      greenery(5,h-5);greenery(w-5,h-5);
+    }
+    if(['porch','porchPane','porchDoor'].includes(detail)){
+      shingles(0,7);
+      if(detail!=='porchDoor'){
+        pane(6,13,13,24);
+        // The little cat asleep on the porch.
+        oval(15,39,6,3,'#ef8b25',wood,.6);oval(15,40,4,1.5,cream);
+        oval(20,38,3,2.5,'#ef8b25',wood,.6);line(wood,.7,18,38,19,38);line(wood,.7,21,38,22,38);
+      }
+      if(detail!=='porchPane'){
+        const x=w-13;
+        rect(x-8,12,16,29,'#71352b',1.4,cream);
+        oval(x,22,4,7,glass,'#edbe75',1.1);oval(x+4,32,1,1,'gold');
+      }
+      for(let x=1;x<w;x+=27){
+        rect(x,7,3,35,wood);line(wood,1.5,x+2,16,x+10,8);
+        greenery(x+3,h-4);
+      }
+    }
+    if(detail==='garage'){
+      rect(3,7,w-6,h-9,'#fff2d5',1,wood);
+      for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+        const a=(w-8)/4,b=(h-12)/4;
+        rect(4+i*a,9+j*b,a-1,b-1,color==='brick'?'#ffe1b7':!j?glass:'#c7dad2',.4);
+      }
+    }
+    if(detail==='roof'||detail==='dormer'){
+      const top=shape==='chimney'?9:0;
+      if(top)rect(w-20,1,14,3,ink);
+      shingles(top,h-top);
+      if(detail==='dormer'){
+        rect(cx-8,11,16,h-14,'#b1d1bf');
+        line(white,2,cx-10,13,cx,4,cx+10,13);
+        pane(cx-4.5,12,9,13,true);
+      }
+    }
+    if(detail==='upper'){
+      const x=w>50?39:34;
+      for(const u of [7,63])if(u+6<w)pane(u,5,8,17);
+      line(white,2,x-11,10,x,2,x+11,10);
+      pane(x-5,9,10,13,true);
+      for(const dx of [-10,7])rect(x+dx,13,3,9,glass);
+    }
+    if(['entry','palm','rail'].includes(detail)){
+      shingles(0,5);
+      rect(1,h-5,w-2,4,'#a55844');
+      function rail(start,end){
+        rect(start,5,2,23,white);
+        rect(end-2,5,2,23,white);
+        for(let x=start;x<end;x+=3)rect(x,19,1,8,white);
+        for(const y of [18,26])rect(start,y,end-start,1.6,white);
+      }
+      if(detail==='rail'||w>40){pane(8,8,10,15);rail(2,24);}
+      if(detail==='entry'){
+        const x=w-14;
+        rect(x-6,7,12,21,'#8d283e',1,white,1.7);
+        oval(x,13,3,3,glass,cream);oval(x+3,21,1,1,'#ffcf55');
+        for(let i=0;i<3;i++)rect(x-8-i,26+i*2,16+2*i,1.5,'#ffbd8c');
+      }else if(detail==='palm'){
+        pane(4,8,8,14);rail(1,w-2);
+        line(wood,2.5,18,30,18,10);
+        for(const dir of [-1,1])for(const j of [-1,1]){
+          line('#24724c',2,18,10,18+dir*5,10+j*3,18+dir*9,11+j*3);
+          line('#439841',1.8,18,10,18+dir*3,9+j*5,18+dir*4,9+j*7);
+        }
+        greenery(18,29);
+      }
+    }
+    d.restore();
+    if(guide){
+      // Printed details remain as faint registration marks. Otherwise similar
+      // rectangular blocks would be a guessing game on the older mat.
+      d.globalCompositeOperation='source-atop';
+      fill(shapePath,plain?'#d8edf3eb':'#ffffff99');
+      d.globalCompositeOperation='source-over';
+      d.setLineDash([2.1,1.6]);
+    }
+    d.strokeStyle=guide?'#528398':edge;d.lineWidth=guide?1.1:1.35;d.stroke(shapePath);
+    return c;
+  }
+  function picture(pieces){
+    const c=canvas(W,H),d=c.getContext('2d');
+    for(const p of pieces)d.drawImage(paint(p),p.x,p.y,p.w,p.h);
     return c;
   }
   function icon(){
-    const c=canvas(48,48),d=c.getContext('2d');
-    d.imageSmoothingEnabled=false;
-    for(const piece of [
-      block('','red','peak',1,2,46,21),
-      block('','blue','box',4,23,20,22),
-      block('','gold','box',24,23,20,22)
-    ])d.drawImage(paint(piece),piece.x,piece.y);
-    return c;
+    return picture([block('','red','peak',6,3,100,42),
+      box('','blue',9,45,47,47),box('','gold',56,45,47,47)]);
   }
-  function play(board,n,say,win,hint,book,save){
-    const plans=ABCHouse.age()===4?workshop:models;
-    const [name,pieces]=plans[n%plans.length];
-    const shapeOnly=plans===workshop||n>=models.length;
+
+  function play(board,n,win,hint,choose){
+    const older=ABCHouse.age()===4,{kits,order}=plans(older);
+    const name=order[n%order.length],pieces=kits[name];
+    const shapeOnly=older||n>=order.length;
+    const panel=board.parentElement;
     board.innerHTML=`
       <div class="abc-build">
         <div class="abc-kit">
+          <div class="abc-pattern">
+            <button type="button" class="abc-postcard" aria-label="Choose a model" aria-expanded="false">
+              <span></span><div class="abc-dots"></div><b><i></i>Models</b>
+            </button>
+          </div>
           <div class="abc-bin" role="group" aria-label="Blocks"></div>
-          <div class="abc-pattern"><div class="abc-postcard" role="img"><span></span><div class="abc-dots"></div></div></div>
           <div class="abc-blueprint"><div class="abc-mat" role="group"></div></div>
         </div>
+        <div class="abc-shelf" hidden>
+          <div class="abc-shelf-title">What shall we build?<button type="button" aria-label="Back to my model">×</button></div>
+          <div class="abc-models" role="group" aria-label="Choose a model"></div>
+        </div>
       </div>`;
-    const kit=board.firstElementChild;
-    const card=kit.querySelector('.abc-postcard'),dots=card.lastElementChild;
+    const [kit,shelf]=board.firstElementChild.children;
+    const card=kit.querySelector('.abc-postcard'),dots=card.querySelector('.abc-dots');
     const mat=kit.querySelector('.abc-mat'),bin=kit.querySelector('.abc-bin');
-    const picture=canvas(W,H),image=picture.getContext('2d');
     card.firstElementChild.textContent=name;
-    if(name==='Yay Yay Yay House')card.classList.add('abc-austin');
-    card.setAttribute('aria-label','Build a '+name.toLowerCase());
-    dots.before(picture);
+    card.classList.toggle('abc-long',name.length>8);
+    dots.before(picture(pieces));
     mat.setAttribute('aria-label',name+' outlines');
     bin.dataset.pieces=String(pieces.length);
+
+    // Keep the current mat intact when browsing or closing. Choosing a
+    // different one goes through the normal Next / Undo and ticket handling.
+    function browse(open){
+      if(drag)return;
+      if(open&&!shelf.lastElementChild.childElementCount){
+        for(const [title,kitPieces] of Object.entries(kits)){
+          const b=document.createElement('button');
+          b.type='button';b.dataset.model=title;
+          b.setAttribute('aria-label',title);
+          b.setAttribute('aria-current',String(title===name));
+          const label=document.createElement('b'),size=document.createElement('small');
+          size.textContent=kitPieces.length+' blocks';
+          label.textContent=title;label.append(size);
+          b.append(picture(kitPieces),label);
+          b.onclick=e=>{
+            const keyboard=e.detail===0;
+            browse(false);
+            if(name===title&&count<pieces.length)return;
+            const index=order.indexOf(title)+Math.floor(n/order.length)*order.length;
+            choose(index,keyboard);
+          };
+          shelf.lastElementChild.append(b);
+        }
+      }
+      kit.hidden=open;shelf.hidden=!open;
+      panel.classList.toggle('abc-choosing',open);
+      card.setAttribute('aria-expanded',String(open));
+      const focus=open?shelf.querySelector('[aria-current=true]'):card;
+      focus.focus({preventScroll:true});
+    }
+    card.onclick=()=>browse(true);
+    shelf.querySelector('.abc-shelf-title button').onclick=()=>browse(false);
+    shelf.onkeydown=e=>{
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();browse(false);}
+    };
     // Tabbing visits the blocks first. Keyboard selection moves to the matching outline.
     let selected=null,drag=null,count=0;
     const slots=[],buttons=[],startHint='Drag or tap a block';
@@ -176311,6 +176531,7 @@ window.ABCBuild=(()=>{
     }
     function help(){
       if(drag||count===pieces.length)return;
+      if(!shelf.hidden)browse(false);
       select(selected??buttons.findIndex(b=>!b.disabled),true);
       hint('Tap the bright shape!');
     }
@@ -176342,15 +176563,15 @@ window.ABCBuild=(()=>{
         if(keyboard)buttons.find(el=>!el.disabled).focus();
       }
     }
-    function near(e){
+    function near(e,limit=24){
       return slots.find(slot=>{
         if(slot.disabled||!matches(slot))return false;
-        const r=slot.getBoundingClientRect(),pad=Math.min(24,Math.max(12,r.height*.18));
+        const r=slot.getBoundingClientRect(),pad=Math.min(limit,Math.max(12,r.height*.18));
         return e.clientX>=r.left-pad&&e.clientX<=r.right+pad&&e.clientY>=r.top-pad&&e.clientY<=r.bottom+pad;
       });
     }
-    // A tap just outside the right outline can snap like a drag. Still
-    // respect a tap on another block, even when the outlines touch.
+    // A tap just outside the right outline can snap like a drag. Where
+    // two pieces touch, only allow a narrow margin across the seam.
     mat.onclick=e=>{
       if(!drag&&selected!==null&&e.target===mat)attempt(near(e));
     };
@@ -176381,13 +176602,16 @@ window.ABCBuild=(()=>{
     }
     pieces.forEach((piece,i)=>{
       const sprite=paint(piece);
-      image.drawImage(sprite,piece.x,piece.y);
       dots.append(document.createElement('i'));
       const slot=button(mat,'Place '+piece.name.toLowerCase(),i);
       slot.style.left=piece.x*100/W+'%';slot.style.top=piece.y*100/H+'%';
       slot.style.width=piece.w*100/W+'%';slot.style.height=piece.h*100/H+'%';
       slot.append(paint(piece,true,shapeOnly));slots.push(slot);
-      slot.onclick=e=>{if(!drag)attempt(slot,e.detail===0);};
+      slot.onclick=e=>{
+        if(drag)return;
+        const seam=e.detail&&!matches(slot)?near(e,9):null;
+        attempt(seam||slot,e.detail===0);
+      };
       const b=button(bin,piece.name,i);b.append(sprite);buttons.push(b);
       let moved=false;
       b.onpointerdown=e=>{
@@ -176404,7 +176628,7 @@ window.ABCBuild=(()=>{
       };
     });
     select(null);
-    return {prompt:()=>{},help,hint:shapeOnly?'Match the shapes!':startHint};
+    return {prompt:()=>{},help,started:()=>count>0||selected!==null,hint:shapeOnly?'Match the shapes!':startHint};
   }
   return {play,icon};
 })();
@@ -178668,73 +178892,159 @@ window.ABCPlay=(()=>{
     return {prompt,help,hint:start?start+' already. Make '+goal+'!':
       goal===1?'Tap the carrot!':goal>5?'5 + '+(goal-5)+' = '+goal:'Tap '+goal+' carrots!'};
   }
+  // Listen uses spoken vocabulary. Keep the ID mapping used by Twins, races
+  // and the character cards intact (the picture for 木 is a tree, 树).
+  const listenCards={
+    木:['大树','dà shù','What has branches and a trunk?','什么有树干和树枝？'],
+    月:['月亮','yuè liang','Find the crescent in the night sky.','夜空里弯弯的是什么？'],
+    兔:['兔子','tù zi','Who hops on long back legs?','谁有长耳朵，蹦蹦跳跳？'],
+    日:['太阳','tài yáng','What warms us in the sky?','天上什么晒得我们暖洋洋？'],
+    鱼:['小鱼','xiǎo yú','Who swims with fins?','谁用鱼鳍游泳？'],
+    狗:['小狗','xiǎo gǒu','Who says woof?','谁在汪汪叫？'],
+    花:['花','huā','What has petals?','什么有花瓣？'],
+    猫:['小猫','xiǎo māo','Who says meow?','谁在喵喵叫？'],
+    山:['山','shān','What can you hike up?','什么有高高的山顶？'],
+    鸟:['小鸟','xiǎo niǎo','Who has feathers and a beak?','谁长着羽毛，会飞？'],
+    牛:['奶牛','nǎi niú','Who says moo?','谁在哞哞叫？'],
+    雨:['雨','yǔ','What falls in drops?','什么从天上一滴一滴地落下来？'],
+    车:['小汽车','xiǎo qì chē','What has wheels and goes beep?','什么有车轮，嘀嘀响？'],
+    书:['书','shū','What has pages you turn?','什么可以一页一页地翻？'],
+    门:['门','mén','What do you knock on?','进屋前要敲什么？'],
+    羊:['小羊','xiǎo yáng','Who says baa?','谁在咩咩叫？'],
+    鼓:['鼓','gǔ','What can you play with two sticks?','什么可以敲得咚咚响？'],
+    灯:['台灯','tái dēng','What lights up your desk?','什么能照亮你的书桌？'],
+    家:['家','jiā','Where do you live?',null],
+    叶:['树叶','shù yè','What grows on a branch and falls in autumn?','什么长在树枝上，秋天会飘下来？'],
+    心:['爱心','ài xīn','Find the shape that means love.','哪个形状代表爱？'],
+    手:['手','shǒu','What do you wave to say hello?','你用什么挥一挥，打招呼？'],
+    雪:['雪','xuě','What falls in white flakes?','什么白白的，一片一片飘下来？'],
+    云:['白云','bái yún','What floats high in the sky like cotton?','什么像棉花一样飘在天上？']
+  };
+  const listenDeck=pictures.flatMap((ch,i)=>[ch,'车书门羊鼓灯家叶心手雪云'[i]]);
+  function listenPicture(ch){
+    if(pictures.includes(ch))return art(ch);
+    if(ch==='门')return art('door');
+    if(ch==='羊'){
+      const lamb=new Image();
+      lamb.src='art/pup-lamb.webp';lamb.alt='';lamb.draggable=false;
+      return lamb;
+    }
+    const drawing={
+      车:'<path fill="#ef5454" d="M8 58Q9 48 21 47L31 29Q34 24 45 24H58Q66 24 74 46Q93 46 93 63V69H8Z"/><path fill="#afe8ff" d="M27 47L37 30H47V47ZM54 30H59Q64 30 69 47H54Z"/><path stroke="#ffa087" d="M18 55H75"/><circle cx="84" cy="57" r="5" fill="#ffef84"/><g fill="#504467"><circle cx="27" cy="70" r="12"/><circle cx="73" cy="70" r="12"/></g><g fill="#fff8cd"><circle cx="27" cy="70" r="5"/><circle cx="73" cy="70" r="5"/></g>',
+      书:'<path fill="#239eb1" d="M6 23Q34 15 50 28Q66 15 94 23V81Q69 75 50 86Q31 75 6 81Z"/><path fill="#fff8d9" d="M12 17Q32 10 50 25Q68 10 88 17V73Q66 66 50 80Q34 66 12 73Z"/><path d="M50 26V79"/><path stroke="#d7a76d" d="M21 51L39 54M21 61L35 63M60 35L79 31M60 45L79 41M60 55L76 52"/><circle cx="30" cy="35" r="9" fill="#ffcc40" stroke="#f79238"/><path fill="#ec5460" d="M69 74V91L75 86L81 91V73Z"/>',
+      鼓:'<path fill="#fa6b58" d="M12 42V76C12 94 88 94 88 76V42"/><path stroke="#ffe887" stroke-width="5" d="M14 52L27 81L37 57L50 85L64 57L74 81L87 52"/><ellipse cx="50" cy="42" rx="38" ry="14" fill="#fff2bc"/><path d="M8 80Q50 101 92 80M9 45Q50 71 91 45" stroke="#379bbb" stroke-width="6"/><path stroke="#a8653a" stroke-width="5" d="M8 13L40 42M92 13L60 42"/><circle cx="40" cy="42" r="6" fill="#f6bb60"/><circle cx="60" cy="42" r="6" fill="#f6bb60"/>',
+      灯:'<circle cx="50" cy="49" r="36" fill="#fff8a4" stroke="none"/><path fill="#5cbec0" d="M45 50V77Q26 78 25 87H75Q74 78 55 77V50Z"/><path d="M73 45V65"/><circle cx="73" cy="66" r="4" fill="#ff9452"/><circle cx="50" cy="46" r="14" fill="#fffab5"/><path fill="#ffac40" d="M16 49L31 13H69L84 49Z"/><path stroke="#ffdf71" stroke-width="6" d="M36 21L29 41M48 21V41"/>',
+      家:'<path fill="#f8bf62" d="M15 43L50 16L85 43V87H15Z"/><path fill="#e95652" d="M6 43L50 8L94 43L88 52L50 22L12 52Z"/><path fill="#37b4aa" d="M29 87V64A10 10 0 0 1 49 64V87Z"/><path fill="#cbf0ff" d="M58 53H77V73H58Z"/><path d="M68 53V73M58 63H77"/><circle cx="42" cy="72" r="2" fill="#ffe26d"/>',
+      叶:'<path fill="#82cb4c" stroke="#327c50" d="M24 78Q-6 25 88 10Q88 102 24 78Z"/><path stroke="#367e45" stroke-width="5" d="M11 91L70 31M34 67V44M34 67H60M52 50V33M52 50H68"/>',
+      心:'<path fill="#fb526a" stroke="#c52e52" d="M50 87C-35 37 31-9 50 27C69-9 135 37 50 87Z"/><path stroke="#ffb9c0" stroke-width="7" d="M22 38Q23 26 33 26"/>',
+      手:'<path fill="#ffbd82" stroke="#b66042" d="M29 80L9 50Q5 39 16 41L30 54L20 21Q18 11 28 13L41 43L36 10Q37 1 46 6L53 41L54 12Q56 3 64 10L65 45L73 23Q78 16 83 23L79 60Q78 88 57 91Q40 94 29 80Z"/><path stroke="#ce8055" d="M30 55Q47 59 44 72"/>',
+      雪:Array.from({length:6},(_,i)=>'<path transform="rotate('+60*i+' 50 50)" stroke="#41a0dc" stroke-width="6" d="M50 50V8M35 15L50 30L65 15"/>').join('')+'<circle cx="50" cy="50" r="9" fill="#d5faff" stroke="#338ac6"/>',
+      云:'<path fill="#e0f4ff" stroke="#4d94c3" d="M27 77A20 20 0 0 1 22 38A26 26 0 0 1 73 37A20 20 0 0 1 74 77Z"/><path stroke="white" stroke-width="8" d="M18 56Q18 47 32 46Q33 26 49 26"/>'
+    };
+    const holder=document.createElement('div');
+    holder.innerHTML='<svg aria-hidden="true" class="ah-guest" viewBox="0 0 100 100" stroke="#694352" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">'+drawing[ch]+'</svg>';
+    return holder.firstChild;
+  }
   function listen(board,n,say,win,hint,book,save,turn,previous){
-    // After one trip through the picture book, listen for a little sequence.
-    // Read it once per language so both versions have the same rhythm.
-    const first=pictures[n%pictures.length];
-    const length=four()?(n<6?2:n<18?3:4):(n<12?1:n<24?2:3);
-    const menu=previous||[first,...shuffle(pictures.filter(i=>i!==first)).slice(0,four()||length===3?3:2)];
-    const trail=menu.slice(0,length),options=shuffle(menu.slice());
-    const partner=ABCHouse.bts()?'korean':'mandarin';
-    let language=book.language,step=0,misses=0,requests=0;
+    const concert=ABCHouse.bts(),older=four(),partner=concert?'korean':'mandarin';
+    const deck=concert||(!older&&n<12)?pictures:listenDeck;
+    const first=deck[(n-(deck===listenDeck&&!older?12:0))%deck.length];
+    const length=older?(n<6?2:n<18?3:4):(n<12?1:n<24?2:3);
+    const count=older||length===3?4:3;
+    // The rain picture has a cloud too. Keep the two off the same board.
+    const menu=previous||[first];
+    if(!previous)for(const ch of shuffle(deck.filter(i=>i!==first))){
+      if((ch==='云'&&menu.includes('雨'))||(ch==='雨'&&menu.includes('云')))continue;
+      menu.push(ch);
+      if(menu.length===count)break;
+    }
+    const options=shuffle(menu.slice()),tiles=new Map();
+    let step=0,misses=0,requests=0;
     const finished=()=>step===length;
-    const target=()=>trail[finished()?0:step];
-    function prompt(){
-      const list=trail.slice(finished()?0:step);
-      const langs=language==='both'?['english',partner]:[language];
-      say(...langs.flatMap(lang=>list.flatMap(ch=>words(ch,lang))));
-    }
-    board.innerHTML='<div class="abc-languages"></div><div class="abc-question"></div><div class="abc-pictures"></div>';
+    const index=()=>Math.min(step,length-1);
+    const target=()=>menu[index()];
+    const language=()=>book.language==='both'?((n+index())%2?partner:'english'):book.language;
+    const name=ch=>ch==='家'?'house':card(ch==='门'?'户':ch)[1];
+    const extra={点:'點',阳:'陽',台:'檯',爱:'愛',干:'幹',么:'麼',里:'裡',弯:'彎',谁:'誰',晒:'曬',们:'們',鳍:'鰭',顶:'頂',着:'著',会:'會',来:'來',轮:'輪',响:'響',进:'進',挥:'揮',个:'個',图:'圖',状:'狀',样:'樣',这:'這',试:'試'};
+    const script=text=>book.traditional?Array.from(text,ch=>ABCTraditional[ch]||extra[ch]||ch).join(''):text;
+    board.innerHTML='<div class="abc-languages" role="group" aria-label="Language"></div>'+
+      '<div class="abc-question"></div><div class="abc-pictures"></div>';
     const [tabs,question,pics]=board.children;
-    const tiles=new Map();
-    if(options.length===4)pics.classList.add('ad-four');
-    function help(){
-      if(finished())return prompt();
-      pointAt(tiles.get(target()));
-      hint('Try this one!');
-      say(...words(target(),language));
-    }
-    const hear=button(question,length===1?'Hear the word':'Hear the words in order',()=>{
+    if(count===4)pics.classList.add('ad-four');
+    const hear=button(question,'Hear it again',()=>{
       if(!finished()&&++requests>=3)help();else prompt();
     });
     function update(){
-      for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.voice===language));
-      const [ch,en,reading]=card(target());
-      const script=book.traditional?window.ABCTraditional?.[ch]||ch:ch;
-      const lang=ABCHouse.bts()?'ko':book.traditional?'zh-Hant':'zh-CN';
-      const progress=length===1?'':'<i class="ad-series" aria-hidden="true">'+trail.map((_,i)=>
+      for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.voice===book.language));
+      const ch=target(),lang=language();
+      const [zh,pinyin,enClue,zhClue]=listenCards[ch];
+      const puzzle=lang==='mandarin'?zhClue:enClue;
+      const clue=older&&!concert&&!finished()&&!misses&&requests<3&&(step>0||n>=3)&&puzzle;
+      const text=clue||(lang==='english'?'Tap the '+name(ch)+'.':
+        lang==='korean'?card(ch)[0]:'点一下'+zh+'。');
+      const progress=length===1?'':'<i class="ad-series" aria-hidden="true">'+menu.slice(0,length).map((_,i)=>
         '<b'+(i<step?' class="ad-check"':i===step?' class="ad-current"':'')+'>'+(i<step?'✓':i+1)+'</b>').join('')+'</i>';
-      hear.innerHTML='<i class="abc-speaker"></i>'+(language===partner?'':en)+
-        (language==='english'?'':'<span lang="'+lang+'">'+script+'</span><small>'+reading+'</small>')+progress;
+      const locale=lang==='english'?'en':lang==='korean'?'ko':book.traditional?'zh-Hant':'zh-CN';
+      const caption=lang==='mandarin'?script(text):text;
+      const reading=lang==='mandarin'&&!clue?'<small>'+pinyin+'</small>':'';
+      hear.dataset.voiceNow=lang;
+      if(finished()){
+        hear.hidden=true;
+        if(!question.querySelector('.ad-solved'))question.insertAdjacentHTML('beforeend',
+          '<div class="ad-solved">★ '+(lang==='mandarin'?'找到了！':'You did it!')+' '+progress+'</div>');
+        return;
+      }
+      hear.setAttribute('aria-label','Hear again. '+caption);
+      hear.innerHTML='<i class="abc-speaker" aria-hidden="true"></i><strong lang="'+locale+'">'+caption+
+        reading+'</strong>'+progress;
+      return [lang==='korean'?'korean':lang==='mandarin'?'listen-zh':'listen-en',text];
     }
-    for(const [id,name] of [['english','English'],['both','Both'],[partner,ABCHouse.bts()?'한국어':'中文']]){
-      const b=button(tabs,name,()=>{book.language=language=id;save();update();prompt();});
-      if(id==='korean')b.lang='ko';
-      b.dataset.voice=id;b.textContent=name;
+    function prompt(){
+      const cue=update();
+      if(!cue)return;
+      const zh=language()==='mandarin';
+      hint(misses>=2||requests>=3?(zh?script('试试这个'):'Try this one!'):
+        misses?(zh?script('再试一次'):'Try again'):(zh?script('点一下图片'):'Tap one picture'));
+      say(cue);
     }
-    update();
+    function help(){
+      if(!finished()){
+        requests=3;
+        pointAt(tiles.get(target()));
+      }
+      prompt();
+    }
+    for(const [id,label] of [['english','English'],['both','Mix'],[partner,concert?'한국어':'中文']]){
+      const b=button(tabs,label,()=>{book.language=id;save();prompt();});
+      if(id===partner)b.lang=concert?'ko':'zh-CN';
+      if(id==='both')b.setAttribute('aria-label','Mix English and '+(concert?'Korean':'Mandarin')+', one at a time');
+      b.dataset.voice=id;b.textContent=label;
+    }
     for(const option of options){
-      const b=button(pics,card(option)[1],()=>{
-        if(finished()||b.classList.contains('abc-match')){say(...words(option,language));return;}
+      const b=button(pics,name(option),()=>{
+        if(finished()||b.classList.contains('abc-match'))return;
         hop(b);
         if(option!==target()){
           b.classList.add('abc-heard');
-          if(++misses>=2)return help();
-          hint('Try another picture');
-          say(...words(option,language),...words(target(),language));
+          if(++misses>=2)help();else prompt();
           return;
         }
         clearHints(board);misses=0;requests=0;
         for(const other of tiles.values())other.classList.remove('abc-heard');
         b.classList.add('abc-match');step++;
+        b.setAttribute('aria-disabled','true');
         if(length>1)b.dataset.order=step;
-        b.replaceChildren(art(option,true));update();
-        if(finished())return win(option,language);
-        turn();hint('What comes next?');prompt();
+        if(finished()){
+          ABCHouse.stop();update();win();
+          for(const tile of tiles.values())tile.setAttribute('aria-disabled','true');
+          return;
+        }
+        turn();prompt();
       });
-      tiles.set(option,b);b.append(art(option));
+      tiles.set(option,b);b.append(listenPicture(option));
     }
-    return {prompt:()=>{language=book.language;update();prompt();},help,plan:menu,hint:length===1?'Tap the picture!':'Find '+length+' in order!'};
+    // The success chime needs no spoken encore, especially in Mandarin.
+    return {prompt,help,plan:menu,cheer:null,hint:'Tap one picture'};
   }
   function twins(board,n,say,win,hint,book,save,turn,previous){
     const pairs=Math.min(animals.length,four()?3+Math.floor(n/2):2+Math.floor(n/3));
@@ -178836,7 +179146,7 @@ window.ABCPlay=(()=>{
     again.innerHTML=replayIcon+'<b>Again</b>';
   }
   function attach(nav,stage,{say,switchTo,award,save,cats}){
-    const activities={puppies:ABCPuppies.play,count:picnic,find:listen,twins,build:(...args)=>ABCBuild.play(...args)};
+    const activities={puppies:ABCPuppies.play,count:picnic,find:listen,twins};
     let active='trace',book;
     // Keep at most one unfinished board per activity, including its shuffled tiles.
     const skipped=new Map();
@@ -178868,7 +179178,9 @@ window.ABCPlay=(()=>{
         book.rounds[id]=n+1;
         award(ch?words(ch,language):[],game.cheer);
       }
-      const game=activities[id](board,n,say,win,line=>{message.textContent=line;},book,save,team?.change,practice?.plan,award);
+      const hint=line=>{message.textContent=line;};
+      const game=id==='build'?ABCBuild.play(board,n,win,hint,advance):
+        activities[id](board,n,say,win,hint,book,save,team?.change,practice?.plan,award);
       if(team){
         installPractice(panel,foot,team,game,()=>{
           panel.replaceWith(round(id,{n,plan:game.plan},team.next()));
@@ -178890,17 +179202,22 @@ window.ABCPlay=(()=>{
         undo.className='ad-undo';
         undo.innerHTML=replayIcon+'<b>Undo</b>';
       }
-      next.onclick=()=>{
+      function advance(model,keyboard=false){
         if(!won&&!practice){
           // A second tap on Next shouldn't replace real work with a blank board.
-          if(touched||!skipped.get(id)?.touched){
+          if(id==='build')touched=game.started();
+          if(touched||(!skipped.get(id)?.touched&&model==null)){
             forget();
             skipped.set(id,{panel,n,touched});
           }
-          if(id!=='twins'){book.rounds[id]=n+1;save();}
+          if(id!=='twins'&&model==null){book.rounds[id]=n+1;save();}
         }
-        panel.replaceWith(round(id,null,team?.next()));
-      };
+        if(model!=null){book.rounds[id]=model;save();}
+        const replacement=round(id,null,team?.next());
+        panel.replaceWith(replacement);
+        if(keyboard)replacement.querySelector('.abc-bin button')?.focus();
+      }
+      next.onclick=()=>advance();
       panel.replay=game.prompt;game.prompt();
       return panel;
     }
@@ -179547,6 +179864,7 @@ window.ABCPorch=(()=>{
   };
   // The band uses the original wording. A third field gives Piggy's caption
   // when her recording uses a different word or spelling.
+  const movie=['Can you find me a movie about a pig?'];
   const ideas=[
     ['Can you find something pink in your room?', 'cats'],
     ['Touch your nose. Now touch two knees!', 'count'],
@@ -179621,6 +179939,9 @@ window.ABCPorch=(()=>{
     ['Point to something taller than you. Now find something shorter than your knee.', 'garden']
   ];
   const starters=ideas.flatMap((pair,i)=>[pair,hunts[i]]).concat(hunts.slice(ideas.length));
+  // An off-screen activity has no matching game tile.
+  starters.splice(3,0,movie);
+  missions.splice(3,0,movie);
   const concertStarters=[
     ['Can you make a round Hangul letter with your arms?', 'trace'],
     ['Make a toy microphone out of a sock. Sing your name!', 'music'],
@@ -179705,12 +180026,13 @@ window.ABCPorch=(()=>{
       const index=(next+deck.length+offset)%deck.length;
       const pair=deck[index],[original,target,british=original]=pair;
       const band=ABCHouse.bts(),line=band?original:british;
-      if(!band)tools.say([deck===missions?'pig-4':'pig-3',line]);
+      if(pair===movie)tools.say(['directions',line]);
+      else if(!band)tools.say([deck===missions?'pig-4':'pig-3',line]);
       else if(ideas.includes(pair))tools.say(['directions',line]);
       else tools.speak(line);
       caption.replaceChildren(line,replay);
       caption.hidden=false;
-      board.querySelector('[data-visit='+target+']')?.classList.add('ah-idea');
+      if(target)board.querySelector('[data-visit='+target+']')?.classList.add('ah-idea');
       if(offset!==-1){book.idea=(index+1)%deck.length;tools.save();}
     }
     const [previous,again,next,close]=replay.children;
@@ -181522,6 +181844,220 @@ window.ABCFamily=(()=>{
   return {attach,enter,pass,back,leave,cheer,match,point,newCard};
 })();
 
+/* The ticket balance and purchases share a single save. A time request is
+   local to the open dialog until a grown-up approves it at the device. */
+window.ABCTicketShop=(()=>{
+  const svg=body=>'<svg aria-hidden="true" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg>';
+  const ball=svg(`
+    <circle cx="50" cy="50" r="45" fill="#fff8df"/>
+    <path d="M24 13Q55 2 74 12Q92 27 81 52Q69 24 24 13" fill="#36b6d9"/>
+    <path d="M95 48Q93 79 67 91Q40 100 16 79Q72 88 81 42Z" fill="#ef5575"/>
+    <path d="M6 42Q10 20 27 11Q67 5 78 37Q47 17 6 53Z" fill="#ffbe2f"/>
+    <path d="M10 69Q30 84 62 73T94 39A45 45 0 0 1 10 69" fill="#96364529"/>
+    <circle cx="79" cy="43" r="12" fill="#fff9ed" stroke="#e2a158" stroke-width="3"/>
+    <circle cx="50" cy="50" r="45" fill="none" stroke="#784662" stroke-width="4"/>
+    <path d="M17 40Q23 24 32 21" fill="none" stroke="white" stroke-width="6"/>`);
+  const kite=svg(`
+    <path d="M48 66C44 91 17 60 18 92" stroke="#655576" stroke-width="3.5" fill="none"/>
+    <path d="M23 73L34 78L40 69L43 83L33 79L26 86Z" fill="#f54a78" stroke="#a63873" stroke-width="2"/>
+    <path d="M21 25L71 4L92 49L48 71Z" fill="#ffdf5a"/>
+    <path d="M21 25L71 4L59 38Z" fill="#fd7754"/>
+    <path d="M21 25L59 38L48 71Z" fill="#27c7aa"/>
+    <path d="M59 38L92 49L48 71Z" fill="#5887ea"/>
+    <path d="M21 25L71 4L92 49L48 71ZM21 25L92 49M71 4L48 71" fill="none" stroke="#603e72" stroke-width="4"/>
+    <path d="M37 24L58 15" stroke="#fff8" stroke-width="4"/>`);
+  const clock=svg(`
+    <path d="M37 9H63M50 10V22" stroke="#734382" stroke-width="12"/>
+    <circle cx="50" cy="55" r="40" fill="#af87e8" stroke="#693e83" stroke-width="5"/>
+    <circle cx="50" cy="55" r="32" fill="#fffae8"/>
+    <path d="M50 32V55L66 61" fill="none" stroke="#4b4770" stroke-width="7"/>
+    <circle cx="50" cy="55" r="6" fill="#ed527b"/>`);
+  const stock=[
+    {id:'bunny',name:'Bunny',cost:3,word:2,clip:'rabbit'},
+    {id:'ball',name:'Beach ball',cost:3,art:ball},
+    {id:'kitten',name:'Kitten',cost:6,word:7,clip:'cat'},
+    {id:'bird',name:'Bluebird',cost:6,word:9,clip:'bird'},
+    {id:'kite',name:'Kite',cost:9,art:kite},
+    {id:'puppy',name:'Puppy',cost:9,word:5,clip:'dog'},
+    {id:'five',name:'5 more minutes',cost:6,minutes:5,art:clock},
+    {id:'ten',name:'10 more minutes',cost:12,minutes:10,art:clock}
+  ];
+  const art=item=>item.art||ABCPorch.sheet('words',item.word,4,3);
+  const ticket='<i class="ts-ticket" aria-hidden="true">★</i>';
+  const handoff='Take this to your mommy and daddy and ask them if they approve the purchase.';
+  const timeLeft=until=>Math.max(0,Math.ceil((until-Date.now())/1000));
+  const validUntil=value=>Number.isSafeInteger(value)&&value>Date.now()&&timeLeft(value)<=600?value:0;
+  function attach(house,{save,speak,stop,current}){
+    const open=house.querySelector('#abc-shop-open'),exit=house.querySelector('#abc-exit');
+    const shop=document.createElement('dialog');
+    shop.id='abc-shop';shop.setAttribute('aria-label','Ticket Shop');
+    document.body.append(shop);
+    const finish=document.createElement('div');
+    finish.id='abc-time-up';finish.hidden=true;finish.setAttribute('role','status');
+    finish.textContent='Time’s up! Check with your grown-up.';
+    house.append(finish);
+    let book,until,interval,hide;
+    function leave(){
+      clearInterval(interval);clearTimeout(hide);
+      delete exit.dataset.remaining;delete open.dataset.remaining;finish.hidden=true;
+    }
+    function tick(){
+      const seconds=timeLeft(until);
+      if(!seconds){
+        leave();finish.hidden=false;
+        hide=setTimeout(()=>{finish.hidden=true;},6000);
+        if(shop.open){
+          const message=shop.querySelector('.ts-tip');
+          if(message)message.textContent=finish.textContent;
+          for(const b of shop.querySelectorAll('[data-time]'))b.disabled=false;
+        }
+        return;
+      }
+      const time=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+      exit.dataset.remaining=time;
+      open.dataset.remaining=time;
+      const message=shop.querySelector('.ts-tip');
+      if(message)message.textContent='Extra play time · '+time;
+    }
+    function startTimer(){
+      leave();
+      if(timeLeft(until)){tick();interval=setInterval(tick,1000);}
+    }
+    function load(saved,record,other){
+      book=saved;
+      const owned=stock.filter(item=>!item.minutes&&Array.isArray(record?.owned)&&record.owned.includes(item.id));
+      book.shop={owned:owned.map(item=>item.id),until:validUntil(record?.until)};
+      until=Math.max(book.shop.until,validUntil(other?.until));
+      startTimer();
+    }
+    function close(){
+      stop();shop.close();shop.replaceChildren();
+    }
+    function back(){
+      if(!shop.open)return false;
+      if(shop.querySelector('.ts-preview'))shelf();
+      else close();
+      return true;
+    }
+    shop.oncancel=e=>{e.preventDefault();back();};
+    function frame(){
+      stop();
+      shop.innerHTML=`<div class="ts-bar"><b>Ticket Shop</b>
+        <span aria-label="${book.tickets} tickets">${ticket} ${book.tickets}</span>
+        <button aria-label="Close Ticket Shop" class="ts-close">×</button></div><div class="ts-body"></div>`;
+      shop.querySelector('.ts-close').onclick=close;
+      shop.scrollTop=0;
+      return shop.lastElementChild;
+    }
+    function play(item){
+      const toy=shop.querySelector('[data-play="'+item.id+'"]');
+      if(!toy)return;
+      if(item.clip)ABCHouse.say(['english',item.clip]);
+      else speak(item.name);
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      function bounce(node){
+        node.animate([{transform:'none'},{transform:'translateY(-32%) rotate(-9deg)',offset:.35},
+          {transform:'translateY(0) scaleY(.89)',offset:.8},{transform:'none'}],{duration:570});
+      }
+      if(item.id==='ball'){
+        toy.animate(['none','translate(-95%,-85%) rotate(-100deg)','translate(-175%,0) rotate(-200deg)',
+          'translate(-80%,-70%) rotate(-105deg)','none'].map(transform=>({transform})),{duration:960});
+        for(const pet of shop.querySelectorAll('[data-play=puppy],[data-play=bunny],[data-play=kitten]'))bounce(pet);
+      }else if(item.id==='bird'||item.id==='kite'){
+        toy.animate([{transform:'none'},{transform:'translate(60%,-14%) rotate(15deg)'},
+          {transform:'translate(-35%,5%) rotate(-15deg)'},{transform:'none'}],{duration:1450,easing:'ease-in-out'});
+      }else bounce(toy);
+    }
+    function shelf(newItem){
+      const body=frame();
+      body.innerHTML=`<div class="ts-field" role="group" aria-label="My meadow">
+          <div class="ts-sun">${ABCPorch.sheet('words',3,4,3)}</div>
+          <div class="ts-child">${ABCDressing.portrait()}</div></div>
+        <div class="ts-tip" role="status"></div>
+        <div class="ts-grid"></div><div class="ts-time"></div>`;
+      const [field,tip,grid,times]=body.children;
+      tip.textContent=book.shop.owned.length?'Tap a friend or toy to play!':'Pick a friend or toy for your meadow!';
+      if(timeLeft(until))tick();
+      for(const item of stock){
+        const owned=book.shop.owned.includes(item.id);
+        const b=document.createElement('button');
+        b.dataset.item=item.id;
+        b.setAttribute('aria-label',owned?'Play with '+item.name:item.name+', '+item.cost+' tickets');
+        b.innerHTML=art(item)+'<b>'+item.name+'</b><span>'+(owned?'✓ Play':ticket+' '+item.cost)+'</span>';
+        if(item.minutes){
+          b.dataset.time=item.minutes;b.disabled=!!timeLeft(until);times.append(b);
+        }else grid.append(b);
+        if(owned){
+          b.className='ts-owned';
+          const toy=document.createElement('button');
+          toy.dataset.play=item.id;toy.setAttribute('aria-label','Play with '+item.name);
+          toy.innerHTML=art(item);field.append(toy);
+          toy.onclick=b.onclick=()=>play(item);
+        }else b.onclick=()=>preview(item);
+      }
+      if(newItem)play(newItem);
+    }
+    function preview(item){
+      const body=frame();
+      const enough=book.tickets>=item.cost,ask=enough&&item.minutes;
+      const detail=document.createElement('div');
+      detail.className='ts-preview';
+      body.append(detail);
+      detail.innerHTML=art(item)+`<b>${item.name}</b>
+        <span class="ts-price">${ticket} ${item.cost} tickets</span>`;
+      const message=document.createElement('p');
+      const missing=item.cost-book.tickets;
+      message.textContent=!enough?'Earn '+missing+' more ticket'+(missing===1?'':'s')+'!':
+        ask?handoff:'Add this to your meadow?';
+      detail.append(message);
+      let answer,field;
+      if(ask){
+        const a=12+Math.floor(Math.random()*7),b=6+Math.floor(Math.random()*8);
+        answer=a+b;
+        const gate=document.createElement('label');
+        gate.innerHTML=`<b>Grown-ups</b> Approving starts a ${item.minutes}-minute timer here and spends ${item.cost} tickets.
+          <span>${a} + ${b} = <input type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="?"></span>`;
+        field=gate.querySelector('input');detail.append(gate);
+      }
+      const actions=document.createElement('div');
+      actions.className='ts-actions';detail.append(actions);
+      const cancel=document.createElement('button');
+      cancel.textContent=enough?'No thanks':'Back';cancel.onclick=()=>shelf();
+      actions.append(cancel);
+      if(enough){
+        const buy=document.createElement('button');
+        buy.textContent=ask?'Approve':'Buy for '+item.cost;buy.dataset.buy=item.id;
+        if(ask){
+          buy.disabled=true;
+          field.oninput=()=>{buy.disabled=field.value!==String(answer);};
+        }
+        buy.onclick=()=>{
+          if(!shop.open||!detail.isConnected||!current()||book.tickets<item.cost||
+             book.shop.owned.includes(item.id)||ask&&(field.value!==String(answer)||timeLeft(until)))return;
+          buy.disabled=true;
+          book.tickets-=item.cost;
+          if(ask){
+            until=Date.now()+item.minutes*60000;
+            book.shop={...book.shop,until};
+          }else book.shop={...book.shop,owned:[...book.shop.owned,item.id]};
+          save();
+          if(ask){startTimer();close();}
+          else shelf(item);
+        };
+        actions.append(buy);
+      }
+      if(ask)ABCHouse.say(['directions',handoff]);
+      else speak(item.name+'. '+item.cost+' tickets. '+message.textContent);
+    }
+    open.onclick=()=>{
+      if(!current()||shop.open||house.dataset.page!=='yard')return;
+      shelf();shop.showModal();
+    };
+    return {back,leave,load};
+  }
+  return {attach};
+})();
+
 ;
 /* abc-scripts.js */
 /* Optional writing games. Each question keeps the source deck and page so
@@ -181775,7 +182311,7 @@ window.ABCHouse=(()=>{
   const stamps=new Set([...ABCCards,...ABCAlphabet.decks.flatMap(d=>d[1])].map(row=>row[0]));
   const player=()=>FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
   const voices={};
-  let audio,turn=0,voice,resetGames,porch,spoken,nativeSpeech=false;
+  let audio,turn=0,voice,resetGames,porch,shop,spoken,nativeSpeech=false;
   const everly=new Map([
     ["Hi, I'm Everly! Let's pick two apples for our picnic.",'picnic'],
     ['Hi Luna! I’m Everly. Let’s play!','luna'],
@@ -181832,6 +182368,7 @@ window.ABCHouse=(()=>{
     try{
       audio??=new AudioContext();
       await audio.resume();
+      if(id!==turn)return;
       let previous;
       for(const [language,word] of list){
         // Leave a whole second after the last clip ends. A fresh tap or
@@ -182057,7 +182594,7 @@ window.ABCHouse=(()=>{
   }
   function celebrate(words=[],cheer=['celebrate',prize]){
     porch.cheer();
-    say(...words,cheer);
+    if(cheer)say(...words,cheer);else stop();
     if(audio?.state==='running'){
       for(const [i,hz] of [523,659,784].entries()){
         const note=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+i*.09;
@@ -182230,7 +182767,7 @@ window.ABCHouse=(()=>{
     if(which===deck)tiles.children[card].scrollIntoView({block:'nearest'});
   }
   function back(){
-    if(window.ABCPlay?.mathBack()||window.ABCScripts?.back()||window.ABCFamily?.back()||window.ABCCats?.back()||window.ABCDuel?.back())return true;
+    if(shop?.back()||window.ABCPlay?.mathBack()||window.ABCScripts?.back()||window.ABCFamily?.back()||window.ABCCats?.back()||window.ABCDuel?.back())return true;
     if(!dialog?.open)return false;
     if(!$('library').hidden){
       $('actions').prepend($('sections'));
@@ -182240,7 +182777,7 @@ window.ABCHouse=(()=>{
     }else{
       down=null;
       if(porch.back())return true;
-      porch.leave();dialog.close();
+      porch.leave();shop.leave();dialog.close();
       if(FarmGame.isOpen())FarmGame.pause(false);
       savedFocus?.focus?.({preventScroll:true});
     }
@@ -182263,7 +182800,8 @@ window.ABCHouse=(()=>{
           <button data-form="simplified">Simplified</button><button data-form="traditional">Traditional</button>
         </div>
         <button id="abc-together">Play together</button>
-        <div class="abc-bank" title="Tickets"><i></i><span id="abc-total"></span><small> tickets</small></div>
+        <div class="abc-bank"><i></i><span id="abc-total"></span>
+          <button id="abc-shop-open" aria-haspopup="dialog" aria-label="Ticket Shop">Shop</button></div>
       </div>
       <div id="abc-yard"></div>
       <div id="abc-studio" hidden></div>
@@ -182305,6 +182843,7 @@ window.ABCHouse=(()=>{
       <div id="abc-library" hidden></div>`;
     document.body.append(dialog);
     ABCFamily.attach(dialog,{say,speak,stop,traceHint});
+    shop=ABCTicketShop.attach(dialog,{save,speak,stop,current:()=>owner===player()});
     porch=ABCPorch.attach(dialog,{save,say,speak,stop});
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,
@@ -182424,6 +182963,9 @@ window.ABCHouse=(()=>{
     if(previous&&previous.tickets===book.tickets&&rounds.every(id=>previous.rounds[id]===book.rounds[id])){
       book=Object.assign(previous,book);
     }else if(previous)drafts.clear();
+    // Keep balances and collectibles in the existing age-specific book.
+    // An approved timer keeps running even if the player switches ages.
+    shop.load(book,saved?.shop,FarmLife.get(edition+(level===4?'':'Four'),{})?.shop);
     resetGames(book);$('practice').hidden=false;
     selectSection(saved?.section);
     FarmGame.pause(true);
