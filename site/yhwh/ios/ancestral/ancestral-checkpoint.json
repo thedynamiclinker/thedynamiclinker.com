@@ -1,4 +1,4 @@
 {
-  "version": "0.226.2",
-  "summary": "Invite now separates sign-in links from code approval. Approve a matching device immediately, or send a one-time link through Messages or Mail without a code."
+  "version": "0.227.0",
+  "summary": "Invite someone with Come by QR, email or text. Choose who plays when an email or phone is shared. Switch a second device to a child’s character and keep it signed in."
 }

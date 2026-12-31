@@ -42623,7 +42623,7 @@ window.FarmDevices=(()=>{
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['YHWH','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],wobot:['Wobot','#193137'],record:['Record','#a43f4b'],
-    updates:[window.FarmNameless?.active?'Update All':'Updates','#357ac1'],videos:['Videos','#ca612d'],images:['Images','#537bc3'],invite:['Invite','#257763'],
+    updates:[window.FarmNameless?.active?'Update All':'Updates','#357ac1'],videos:['Videos','#ca612d'],images:['Images','#537bc3'],invite:['Invite','#257763'],come:['Come','#b8362b'],
     globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],grep:['grep','#12635f'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
     contacts:['Contacts','#ed7625'],faces:['Faces','#67b8ef'],switch:['Switch','#6743a2'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
     field:['Bag','#a66d38'],saves:['Saves','#58558c'],watch:['Clock','#834361'],
@@ -42716,7 +42716,7 @@ window.FarmDevices=(()=>{
     cog(0,metal);d.restore();
   }
   function appIcon(el,id,star){
-    const fine=id==='system'||id==='spacetime';
+    const fine=id==='system'||id==='spacetime'||id==='come';
     if(fine&&el.width!==72)el.width=el.height=72;
     const d=el.getContext('2d'),{rect:r,ellipse:e}=FarmArt.brush(d);
     const scale=el.width/18;d.setTransform(scale,0,0,scale,0,0);
@@ -42725,7 +42725,16 @@ window.FarmDevices=(()=>{
     r(2,1,14,16,'#172336');r(1,3,16,12,'#172336');r(2,1,14,15,color);r(1,3,16,11,color);
     r(3,1,12,1,'#ffffff66');r(3,15,12,1,'#00000030');
     const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
-    if(id==='wobot'){
+    if(id==='come'){
+      // 来 (lái). Draw the seven strokes even when no CJK font is installed.
+      d.save();d.resetTransform();d.strokeStyle='#ffefbf';d.lineWidth=5;d.lineCap='square';
+      d.beginPath();
+      for(const [x,y,a,b] of [[16,20,56,20],[22,27,25,31],[50,26,46,31],
+        [13,37,59,37],[36,12,36,56],[34,38,15,53],[38,38,57,53]]){
+        d.moveTo(x,y);d.lineTo(a,b);
+      }
+      d.stroke();d.restore();
+    }else if(id==='wobot'){
       FarmWobot.paint(d);
     }else if(id==='gpt'){
       // A finer pixel grid leaves six open loops even on the smallest phone.
@@ -43121,7 +43130,7 @@ window.FarmDevices=(()=>{
       ids=ids.slice();ids.splice(ids.indexOf('abcHouse')+1,0,'btsHouse');
     }
     const actions={btsHouse:()=>FarmSeoul.play(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
-      yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
+      yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),come:()=>FarmCome.open(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       switch:()=>open('switch'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
@@ -43157,7 +43166,7 @@ window.FarmDevices=(()=>{
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
     if(window.FarmNameless?.active)return quick(root,['abcHouse','system','updates','wobot','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
-    quick(root,['abcHouse','invite','system','gpt','wobot',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','faces',...(window.FarmSixChurch?.admin()?['switch']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas','projects',
+    quick(root,['abcHouse','invite','come','system','gpt','wobot',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','faces',...(window.FarmSixChurch?.admin()?['switch']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas','projects',
       'dates','field','grep',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
@@ -179731,7 +179740,8 @@ window.ABCPlay=(()=>{
       head.className='an-head';room.append(head);
       const exit=button(head,'Back',mathBack);
       exit.innerHTML='<svg aria-hidden="true" viewBox="0 0 30 30"><path d="M13 6 4 15l9 9M5 15h21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      toolbar(head,switchMode,mode);
+      // The ABC House Numbers tile goes straight into a single activity.
+      if(initial!=='quiz')toolbar(head,switchMode,mode);
       const stage=document.createElement('div');
       stage.className='an-stage';stage.setAttribute('aria-live','polite');
       room.append(stage);
@@ -179741,7 +179751,8 @@ window.ABCPlay=(()=>{
       else if(mode==='more')more(stage);
       else if(mode==='meet'){meet(stage);hear(friend);}
       else arithmetic(stage);
-      const selected=stage.querySelector('.an-picking [aria-pressed=true]')||head.querySelector('[aria-pressed=true]')||exit;
+      const selected=stage.querySelector('.an-picking [aria-pressed=true]')||head.querySelector('[aria-pressed=true]')||
+        stage.querySelector(result?'[data-more]':'.an-question')||exit;
       selected.focus({preventScroll:true});
     }
     function write(stage){
@@ -181377,6 +181388,7 @@ window.ABCPorch=(()=>{
         b.querySelector('b').textContent=band?'Hangul':'ABC';
       }
       d.querySelector('[data-room=puppies] span').innerHTML=icon('puppies');
+      d.querySelector('[data-room=count] span').innerHTML=band?icon('count'):ABCPlay.art('carrot').outerHTML;
       deck=four?missions:starters;
       if(window.ABCHouse.bts()){
         // Use a name the child can choose for the clapping game.
@@ -184289,7 +184301,7 @@ window.ABCHouse=(()=>{
       book.tickets+=3;save();celebrate(words,cheer);
     }
     porch=ABCPorch.attach(dialog,{save,say,speak,stop,numbers(){
-      ABCPlay.numberRoom('write',1,book,save,award,say);
+      ABCPlay.numberRoom(bts()?'write':'quiz',1,book,save,award,say);
     }});
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,
@@ -225632,8 +225644,8 @@ window.FarmTrust=(()=>{
     const src=AvatarMaker.image(AvatarMaker.normalize(profile.appearance),'portrait');
     return '<div class="porch-pair"><img alt="" class="life-portrait" src="'+src+'"></div>';
   }
-  function compose(contact,line){
-    if(contact.includes('@')){
+  function compose(contact,line,channel){
+    if(contact.includes('@')||!contact&&channel==='email'){
       if(window.PorchNative?.email)PorchNative.email(contact,line);
       else location.href='mailto:'+encodeURIComponent(contact).replace('%40','@')+'?subject=Ancestral&body='+encodeURIComponent(line);
     }else if(window.PorchNative?.draft)PorchNative.draft(contact,line);
@@ -225794,6 +225806,7 @@ window.FarmJoin=(()=>{
   };
   const save=c=>write(slot,c);
   const waiting=()=>valid(read(pending));
+  const freshKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
   const senderKey=()=>current()?.key||FarmTrust.device();
   const shown=root=>root?.isConnected&&modal.open;
   let cards={},opening=false,retry,poll,panel;
@@ -225845,6 +225858,23 @@ window.FarmJoin=(()=>{
         try{await identity('identity-logout');}catch(e){if(![403,410].includes(e.code))throw e;}
         forget();
       }),'identity-logout'],['Stay signed in',()=>FarmFamilyKeys.open(),'identity-back']]);
+  }
+  function handoff(row,revision,back){
+    const c=current();
+    if(c?.role!=='jason'||!row.canHandoff)return;
+    const root=FarmInvites.track(sheet('Play as '+row.name+' here?',
+      text('This device will remember '+row.name+'. To play as Jason here again, you’ll need to sign in again.')+
+      fine('Your other devices stay signed in.'),[
+        ['Play as '+row.name,()=>act(root,async()=>{
+          if(current()?.key!==c.key)throw Error('Reopen Invite.');
+          const changed=await identity('identity-handoff',{role:row.role,ifContactRevision:revision});
+          if(changed.role!==row.role)throw Error('Reopen Invite.');
+          FarmTogether.forgetFamily();
+          save({key:c.key,role:row.role,group:'home',identity:true});
+          localStorage.setItem(Homestead.storyKey,'file:'+row.role);
+          write(pending,{key:c.key,handoff:true,until:Date.now()+900000});
+          FarmFamilyKeys.signedOut(true);
+        }),'identity-handoff-confirm'],['Cancel',()=>FarmNavigation.pop()||back(),'identity-back']]),back);
   }
   async function enter(c,fresh=false,take=false){
     if(opening)throw Error('Already connecting. Try again in a moment.');
@@ -225975,17 +226005,18 @@ window.FarmJoin=(()=>{
         if(!active())return;
         const own=info.action==='approve',email=info.contact?.includes('@');
         if(!own&&(info.action!=='forward'||!FarmTrust.contact(info.contact)))throw Error('Request unavailable.');
-        const choices=own?[]:(info.pairChoices||[]).filter(q=>q.name&&/^[a-f0-9]{32}$/.test(q.id));
+        const choices=(info.pairChoices||[]).filter(q=>q.name&&/^[a-f0-9]{32}$/.test(q.id));
         const linkOnly=!own&&info.linkChannel===(email?'email':'sms');
         const page=FarmInvites.track(sheet(linkOnly?'Send a sign-in link':'Check the number',
           '<div class="sign-in-help">'+text(info.name+' · '+deviceName(info.platform))+(linkOnly?'':codeBox(code))+
           text(linkOnly?'Send the link only if they asked you to sign them in. They can tap it to finish.':
+            choices.length>1?'If the numbers match, choose who will play on the new device.':
             own?'Approve only if you started this sign-in and both numbers match.':
             choices.length?'If the numbers match, approve this device. It will sign in right away.':
             'Send a one-time link to the saved address.')+'</div>'+
           '<div class="sign-in-options pair-actions"></div>'+
           (!own?'<div class="sign-in-options link-actions"></div>':'')),()=>help(back));
-        if(!linkOnly)FarmPage.actions(own?[['Approve sign-in',()=>decide(true),'identity-decide']]:
+        if(!linkOnly)FarmPage.actions(own&&!choices.length?[['Approve sign-in',()=>decide(true),'identity-decide']]:
           choices.map(q=>['Approve '+q.name,()=>decide(true,q.id),'identity-decide']),
           page.querySelector('.pair-actions'));
         if(!own)FarmPage.actions([[(email?'Email':'Text')+' a link'+(linkOnly?'':' instead'),()=>decide(false),
@@ -226037,6 +226068,7 @@ window.FarmJoin=(()=>{
       fine('US numbers work with or without +1.'),[
         ['Show a code',()=>submit(true),'identity-pair','For a player who can approve you'],
         ['Send me a link',()=>submit(false),'keys-read','By text or email'],
+        first&&['Join with Come',()=>FarmCome.join(),'come-enter','Use a friend’s number or link'],
         first&&FarmFamilyKeys.testBack?.(),
         !first&&['Back',()=>FarmInvites.picker(),'keys-back']]);
     if(first)modal.querySelector('.close').hidden=true;
@@ -226046,7 +226078,7 @@ window.FarmJoin=(()=>{
         const contact=FarmTrust.contact(field.value);
         if(!contact)throw Error('Enter an email or phone number. Outside the US, add the country code.');
         field.blur();
-        const key=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
+        const key=freshKey();
         await send(root,key,contact,false,pairOnly);
       });
     }
@@ -226115,6 +226147,11 @@ window.FarmJoin=(()=>{
       signIn();
     });
   }
+  // Share only the public request locator. A trusted player must still decide.
+  function draftRequest(c,contact,channel){
+    if(read(pending)?.code!==c.code||!codeValid(c.code))return;
+    FarmTrust.compose(contact||'','Please open Ancestral → Invite → Help sign in and review my request. Only approve if you recognize it. '+reviewLink(c.code),channel);
+  }
   function assist(c,contact){
     const link=reviewLink(c.code);
     const validRequest=()=>read(pending)?.code===c.code&&shown(root);
@@ -226148,7 +226185,9 @@ window.FarmJoin=(()=>{
         c.pairOnly&&contact&&!c.forwarded&&['Send me a link instead',()=>act(root,()=>send(root,c.key,contact,true)),'identity-link'],
         c.sent&&['Back to link',()=>wait(contact),'identity-to-link'],
         ['Cancel sign-in',()=>cancel(root,c),'identity-change']]);
-    FarmPage.actions([[share?'Share request':'Copy request',shareRequest,'identity-share']],root.querySelector('.request-share'));
+    FarmPage.actions([[share?'Share request':'Copy request',shareRequest,'identity-share'],
+      ['Open Mail',()=>draftRequest(c,c.email?contact:'','email'),'identity-mail'],
+      !c.email&&contact&&['Open Messages',()=>draftRequest(c,contact,'sms'),'identity-sms']],root.querySelector('.request-share'));
     FarmPage.actions([
       !window.AncestralNative?.linux&&['Use signed-in browser',()=>review(c.code),'identity-browser'],
       contact&&[c.email?'Email request to myself':'Text request to myself',sendRequest,'identity-compose']
@@ -226161,16 +226200,45 @@ window.FarmJoin=(()=>{
   // The inviter can use their system composer if the provider is offline.
   // This request is already on their list. No code needs to change hands.
   function manualLink(c,contact){
-    const channel=c.email?'email':'text';
-    const root=panel=sheet(c.forwarded?(c.email?'Check your email':'Check your messages'):'Link requested',
-      '<div class="sign-in-help">'+
-      (c.forwarded?'':text('Ask the player who invited you to open Invite → Help sign in, tap your name and '+
-        channel+' you a link.'))+
-      text('When the '+channel+' arrives, tap the link and return to Ancestral.')+'</div>'+
-      fine('The request lasts 15 minutes.'),[
+    const root=panel=sheet(c.forwarded?(c.email?'Check your email':'Check your messages'):'Ask for approval',
+      '<div class="sign-in-help">'+(c.forwarded?
+        text('Tap the link when it arrives, then return here.'):
+        text('Your request is in Invite → Help sign in on the other device.')+
+        fine('You can also send the request to the person helping you. Tap Send in the app that opens.'))+'</div>'+
+      '<div class="sign-in-options request-share"></div>'+fine('Valid for 15 minutes.'),[
         contact&&['Show a code instead',()=>act(root,()=>send(root,c.key,contact,true,true)),'identity-alternative'],
         ['Cancel sign-in',()=>cancel(root,c),'identity-change']]);
+    if(!c.forwarded)FarmPage.actions([
+      !c.email&&contact&&['Open Messages',()=>draftRequest(c,contact,'sms'),'identity-sms'],
+      [c.email?'Open Mail':'Email instead',()=>draftRequest(c,c.email?contact:'','email'),'identity-mail'],
+      !window.AncestralNative?.linux&&['Use signed-in browser',()=>review(c.code),'identity-browser']
+    ],root.querySelector('.request-share'));
     root.signInContact=contact;
+    modal.querySelector('.close').hidden=true;
+    check(root);
+    return root;
+  }
+  async function meet(root,ticket){
+    if(waiting()||current()||FarmFamilyKeys.authorized())throw Error('Finish the current sign-in first.');
+    const c={key:freshKey(),come:true,until:Date.now()+900000};
+    write(pending,c);
+    try{
+      const result=await request('identity-come-join',c.key,{ticket,platform:platform()});
+      if(read(pending)?.key!==c.key)return;
+      if(!result.waiting||!result.match)throw Object.assign(Error('Check the invitation and try again.'),{code:410});
+      write(pending,{...c,match:result.match,until:result.until});
+    }catch(e){
+      if(read(pending)?.key!==c.key)return;
+      if(e.code){write(pending,null);throw e;}
+      // A dropped response can leave a valid request on the host.
+    }
+    if(shown(root))wait();
+  }
+  function meeting(c){
+    const root=panel=sheet('Waiting for your host',
+      '<div class="come-match">'+(c.match?'<strong>'+esc(c.match)+'</strong>'+
+        text('Show or tell them these two words. You’ll join as soon as they approve.'):text('Checking the invitation…'))+'</div>',[
+      ['Cancel',()=>cancel(root,c),'identity-change']]);
     modal.querySelector('.close').hidden=true;
     check(root);
     return root;
@@ -226178,6 +226246,13 @@ window.FarmJoin=(()=>{
   function wait(contact,again=false){
     const c=read(pending);
     if(!valid(c))return signIn();
+    if(c.come)return meeting(c);
+    if(c.handoff){
+      const root=panel=sheet('Switching players',text('Opening your character…'));
+      modal.querySelector('.close').hidden=true;
+      check(root);
+      return root;
+    }
     // Requests from previous installs had no link preference. Keep their number visible.
     if(c.assist&&codeValid(c.code))return c.preferLink||c.forwarded?manualLink(c,contact):assist(c,contact);
     const root=panel=sheet('Checking your link',
@@ -226215,6 +226290,13 @@ window.FarmJoin=(()=>{
       if(result.done){
         if(result.group!=='home'||!/^(jason|mei|ramya|luna|p[a-f0-9]{12})$/.test(result.role))throw Error('Check your invitation.');
         await act(root,()=>enter({key:c.key,group:result.group,role:result.role,identity:true},true));
+      }else if(c.come){
+        if(!result.waiting||!result.match)throw Object.assign(Error('Invitation ended.'),{code:410});
+        if(result.match!==c.match){
+          write(pending,{...c,match:result.match,until:result.until});
+          return wait();
+        }
+        status.textContent='';
       }else{
         if(manual(result)||c.relay||!result.waiting)return failed(c,unavailable(c.email));
         const next=progress(c,result);
@@ -226226,7 +226308,11 @@ window.FarmJoin=(()=>{
       }
     }catch(e){
       if(!active())return;
-      if(c.relay||!c.code&&(e.code===503||!c.sent&&e.code===410))return failed(c,c.pairOnly?'Couldn’t start pairing. Try again.':unavailable(c.email),root.signInContact);
+      if(c.come&&e.code===410){
+        write(pending,null);panel=null;
+        return FarmCome.join('', 'This invitation ended. Ask for a new one.');
+      }
+      if(c.relay||!c.come&&!c.handoff&&!c.code&&(e.code===503||!c.sent&&e.code===410))return failed(c,c.pairOnly?'Couldn’t start pairing. Try again.':unavailable(c.email),root.signInContact);
       expired=e.code===410;
       status.textContent=e.message||'Please try again.';
     }finally{delete root.dataset.checking;}
@@ -226249,7 +226335,7 @@ window.FarmJoin=(()=>{
   window.addEventListener('online',resume);
   window.addEventListener('pageshow',resume);
   document.addEventListener('visibilitychange',resume);
-  return {identity,signIn,help,waiting,resume,reconnect,current,actor,castId:role=>cards[role]?.castId||(role===current()?.role?current()?.card?.castId:undefined),portraits,pause,logout,forget};
+  return {identity,signIn,help,handoff,meet,waiting,resume,reconnect,current,actor,castId:role=>cards[role]?.castId||(role===current()?.role?current()?.card?.castId:undefined),portraits,pause,logout,forget};
 })();
 
 ;
@@ -226369,7 +226455,7 @@ window.FarmInvites=(()=>{
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(FarmLife.visiting)return;
     const root=track(sheet('Invite',
-      '<div class="invite-help"></div>'+
+      '<div class="invite-help"></div><div class="invite-handoff"></div>'+
       '<div class="invite-picker">'+
         '<div class="invite-source" hidden><span>Choose from contacts</span><div></div></div>'+
         '<div class="invite-entry-fields">'+
@@ -226556,7 +226642,7 @@ window.FarmInvites=(()=>{
     input.value=search;address.value=restore.address||'';
     filter(restore);
     function refresh(){
-      listAccess(true).then(({assignments,pending})=>{
+      listAccess(true).then(({assignments,pending,contactRevision})=>{
         if(!root.isConnected||slot!==mapKey())return;
         const help=root.querySelector('[data-choice=identity-help]');
         help.textContent='Help sign in';
@@ -226565,6 +226651,10 @@ window.FarmInvites=(()=>{
           count.textContent=pending.length+' waiting';
           help.append(count);
         }
+        const handoffs=root.querySelector('.invite-handoff');
+        handoffs.replaceChildren();
+        actions(assignments.filter(a=>a.canHandoff).map(a=>['Play as '+a.name+' here',
+          ()=>FarmJoin.handoff(a,contactRevision,again()),'identity-handoff']),handoffs);
         records=assignments;
         if(people){sync();filter({scroll:list.scrollTop});}
       }).catch(()=>{if(root.isConnected&&!hint.textContent)hint.textContent='Couldn’t check access. Try again when connected.';});
@@ -226769,7 +226859,7 @@ window.FarmInvites=(()=>{
     const root=track(sheet(existing?'Manage access':'Invite '+name,
       '<div class="invite-profile">'+(face||'')+'<div><strong>'+esc(name)+'</strong>'+
       '<small role="status" class="invite-state">'+esc(summary)+'</small></div></div>'+
-      (shared?fine('Shared sign-in. Choose '+name+' when you open the link.'):'')+
+      (shared?fine('Shared sign-in. Choose '+name+' when approving a device or opening the link.'):'')+
       '<div class="trust-form invite-form">'+field('email','Email','email',254)+field('phone','Mobile','tel',80)+'</div>'+
       '<div class="invite-next" hidden><div class="invite-share"></div>'+
         fine('If they have Ancestral, skip the invite message. Ask them to tap Show a code, then tap Help sign in here.')+
@@ -227175,6 +227265,376 @@ window.FarmInvites=(()=>{
 })();
 
 ;
+/* farm-come-qr.js */
+'use strict';
+// Local QR Code Model 2 encoder for Come links. The link never leaves the
+// device to make the image. Byte mode, error correction M, versions 5 and 6.
+window.FarmComeQR=(()=>{
+  function multiply(a,b){
+    let result=0;
+    while(b){
+      if(b&1)result^=a;
+      a=(a<<1)^((a&128)?0x11d:0);
+      b>>=1;
+    }
+    return result;
+  }
+
+  function codewords(value,blocks,data,parity){
+    // Four mode bits, eight length bits, ASCII bytes, four zero terminator bits.
+    const bytes=[0x40|(value.length>>4)];
+    let carry=value.length&15;
+    for(const c of value){
+      const byte=c.charCodeAt(0);
+      bytes.push((carry<<4)|(byte>>4));
+      carry=byte&15;
+    }
+    bytes.push(carry<<4);
+    for(let i=0;bytes.length<blocks*data;i++)bytes.push(i%2?0x11:0xec);
+
+    // Reed-Solomon generator over GF(256), then equal-length interleaved blocks.
+    const generator=[1],result=[];
+    for(let i=0,root=1;i<parity;i++,root=multiply(root,2)){
+      generator.push(0);
+      for(let j=i+1;j>0;j--)generator[j]^=multiply(generator[j-1],root);
+    }
+    for(let b=0;b<blocks;b++){
+      const remainder=new Uint8Array(data+parity);
+      remainder.set(bytes.slice(b*data,(b+1)*data));
+      for(let i=0;i<data;i++){
+        result[i*blocks+b]=bytes[b*data+i];
+        for(let j=1;j<=parity;j++)remainder[i+j]^=multiply(remainder[i],generator[j]);
+      }
+      for(let i=data;i<remainder.length;i++)result[i*blocks+b]=remainder[i];
+    }
+    return result;
+  }
+
+  function symbol(n,words,mask){
+    const m=Array.from({length:n},()=>Array(n).fill(null));
+    for(let i=0;i<n;i++)m[6][i]=m[i][6]=1-i%2;
+    for(const [cx,cy] of [[3,3],[n-4,3],[3,n-4],[n-7,n-7]]){
+      const alignment=cx===n-7,r=alignment?2:4;
+      for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){
+        if(y<0||x<0||y>=n||x>=n)continue;
+        const d=Math.max(Math.abs(x-cx),Math.abs(y-cy));
+        m[y][x]=alignment?+(d!==1):+(d!==2&&d!==4);
+      }
+    }
+
+    // Two copies of the BCH-protected format bits. M uses level bits 00.
+    let rem=mask<<10;
+    for(let i=14;i>=10;i--)if(rem&(1<<i))rem^=0x537<<(i-10);
+    const format=((mask<<10)|rem)^0x5412;
+    for(let i=0;i<15;i++){
+      const bit=(format>>i)&1;
+      if(i<8)m[i<6?i:i+1][8]=m[8][n-1-i]=bit;
+      else m[8][i===8?7:14-i]=m[n-15+i][8]=bit;
+    }
+    m[n-8][8]=1;
+
+    let index=0,up=true;
+    for(let col=n-1;col>0;col-=2,up=!up){
+      if(col===6)col--;
+      for(let row=0;row<n;row++)for(let x=col;x>=col-1;x--){
+        const y=up?n-1-row:row;
+        if(m[y][x]!==null)continue;
+        const p=x*y,a=p%2+p%3;
+        const flip=[(x+y)%2,y%2,x%3,(x+y)%3,((x/3|0)+(y/2|0))%2,
+          a,a%2,(p%3+x+y)%2][mask]===0;
+        const byte=words[index>>3]||0; // Zero remainder bits.
+        m[y][x]=((byte>>(7-index%8))&1)^flip;
+        index++;
+      }
+    }
+    return m;
+  }
+
+  // Favor balanced symbols without runs, solid squares or finder-like patterns.
+  function penalty(m){
+    const n=m.length;
+    let score=0,dark=0;
+    for(let i=0;i<n;i++){
+      for(const line of [m[i],m.map(row=>row[i])]){
+        let run=0,pattern=0;
+        for(let j=0;j<n;j++){
+          run=line[j]===line[j-1]?run+1:1;
+          if(run>=5)score+=run===5?3:1;
+          pattern=((pattern<<1)|line[j])&2047;
+          if(j>=10&&(pattern===0x05d||pattern===0x5d0))score+=40;
+        }
+      }
+      for(let j=0;j<n;j++){
+        const v=m[i][j];
+        dark+=v;
+        if(i&&j&&m[i-1][j]===v&&m[i][j-1]===v&&m[i-1][j-1]===v)score+=3;
+      }
+    }
+    return score+10*Math.floor(Math.abs(20*dark/(n*n)-10));
+  }
+
+  function draw(canvas,value){
+    if(!canvas)return false;
+    canvas.width=canvas.height=0; // Clear any prior request, even on failure.
+    if(typeof value!=='string'||!value.length||value.length>106||/[^!-~]/.test(value))return false;
+    const context=canvas.getContext('2d');
+    if(!context)return false;
+    const n=value.length<=84?37:41;
+    const words=n===37?codewords(value,2,43,24):codewords(value,4,27,16);
+    let best,lowest=Infinity;
+    for(let mask=0;mask<8;mask++){
+      const m=symbol(n,words,mask),score=penalty(m);
+      if(score<lowest){best=m;lowest=score;}
+    }
+    const scale=8,margin=4;
+    canvas.width=canvas.height=(n+2*margin)*scale;
+    context.fillStyle='#fff';
+    context.fillRect(0,0,canvas.width,canvas.height);
+    context.fillStyle='#000';
+    best.forEach((row,y)=>row.forEach((v,x)=>{
+      if(v)context.fillRect((x+margin)*scale,(y+margin)*scale,scale,scale);
+    }));
+    return true;
+  }
+  return {draw};
+})();
+
+;
+/* farm-come.js */
+/* Come · an invitation starts with a person, without a phone or email
+   requirement. Only an explicit decision on the inviting device admits them. */
+'use strict';
+window.FarmCome=(()=>{
+  const {text,fine,actions}=FarmPage,{sheet,act}=FarmTrust;
+  const base='https://ld0.org/yhwh/ios/ancestral/#come=';
+  const valid=id=>/^[0-9a-f]{32}$/.test(id);
+  const visible=root=>root.isConnected&&modal.open;
+  const hosted=(op,fields)=>FarmJoin.identity('identity-come-'+op,fields);
+  const guestName=row=>row.name+(row.active?' · Signed in':'');
+  function open(){
+    if(window.FarmNameless?.active)return FarmNameless.privateFeature();
+    if(FarmLife.visiting||!FarmFamilyKeys.authorized())return;
+    const root=sheet('Come',
+      '<div class="come-start">'+
+      '<div class="come-current"></div>'+
+      '<label for="come-name">Who’s coming?</label>'+
+      '<div class="come-person"><input id="come-name" class="porch-box" placeholder="New guest’s name" enterkeyhint="go" maxlength="60" autocomplete="off">'+
+      '<button type="button" class="come-face" aria-label="Change guest portrait"><img alt=""><span>Change</span></button></div>'+
+      '<div class="come-picks"></div><div class="come-action"></div>'+
+      fine('Show a QR code or send a link. You’ll approve them here.')+
+      '<div class="come-saved" hidden><label for="come-player">Or invite a returning player</label>'+
+      '<select class="porch-box" id="come-player"></select><div class="come-again"></div></div>'+
+      '<div class="come-tools"></div></div>');
+    const input=root.querySelector('#come-name'),players=root.querySelector('#come-player');
+    const picks=root.querySelector('.come-picks'),current=root.querySelector('.come-current');
+    const primary=root.querySelector('.come-action'),tools=root.querySelector('.come-tools');
+    let records=[],revision,active,look=Math.floor(Math.random()*16),appearance;
+    const face=root.querySelector('.come-face');
+    function portrait(){
+      appearance=AvatarMaker.normalize(AvatarMaker.preset(look%16,look%2?'Male':'Female'));
+      face.querySelector('img').src=AvatarMaker.image(appearance,'portrait');
+    }
+    face.onclick=()=>{look=(look+1)%16;portrait();};
+    portrait();
+    function start(row){
+      if(active)return showInvite(active);
+      const name=input.value.trim();
+      if(!row&&!name){input.focus();root.querySelector('.porch-hint').textContent='Enter a name or choose a returning player.';return;}
+      input.blur();
+      return act(root,async()=>{
+        if(!row&&!records.length)await loadPlayers();
+        if(!visible(root))return;
+        const match=!row&&records.find(x=>same(x.name,name));
+        if(match)return choose(match);
+        await create(row,name);
+      });
+    }
+    function choose(row){
+      const name=input.value.trim();
+      const pick=sheet('Which '+name+'?',text('There’s already a player with this name.'),[
+        ['Invite '+row.name,()=>act(pick,()=>create(row,'',pick)),'come-existing','Keep their character and progress'],
+        ['Create a new guest',()=>act(pick,()=>create(null,name,pick)),'come-different','A different person with the same name'],
+        ['Cancel',()=>FarmNavigation.pop()||open(),'come-back']]);
+    }
+    async function create(row,name,page=root){
+      const data=row?{role:row.role,ifContactRevision:revision}:
+        {profile:{name,sex:appearance.sex,appearance}};
+      const {invite}=await hosted('open',data);
+      if(!visible(page))return;
+      if(page!==root)FarmNavigation.replace();
+      showInvite(invite,row);
+    }
+    function same(a,b){return a.trim().toLowerCase()===b.trim().toLowerCase();}
+    function suggestions(){
+      picks.replaceChildren();
+      const q=input.value.trim().toLowerCase();
+      if(q)actions(records.filter(row=>row.name.toLowerCase().includes(q)).slice(0,3)
+        .map(row=>['Invite '+row.name,()=>start(row),'come-suggest','Returning player']),picks);
+    }
+    input.oninput=suggestions;
+    input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();start();}};
+    actions([['Make invitation',()=>start(),'come-start']],primary);
+    actions([['Invite this player',()=>{
+      const row=records.find(r=>r.role===players.value);
+      if(row)return start(row);
+      players.focus();
+      root.querySelector('.porch-hint').textContent='Choose a player first.';
+    },'come-again']],root.querySelector('.come-again'));
+    actions([['Help sign in',()=>FarmJoin.help(open),'come-help'],
+      ['Manage access',()=>FarmInvites.requests(open),'come-manage'],
+      ['Save a phone or email',()=>FarmInvites.picker(input.value.trim(),open),'come-save']],tools);
+    async function loadPlayers(){
+      const data=await FarmInvites.listAccess(true);
+      if(!visible(root))return;
+      revision=data.contactRevision;
+      records=data.assignments.filter(r=>r.role!==FarmFamilyKeys.seat()).sort((a,b)=>a.name.localeCompare(b.name));
+      const saved=players.value;
+      players.replaceChildren(new Option('Choose a player…',''),...records.map(r=>new Option(guestName(r),r.role)));
+      if(records.some(r=>r.role===saved))players.value=saved;
+      root.querySelector('.come-saved').hidden=!records.length;
+      const count=data.pending?.length;
+      tools.querySelector('[data-choice=come-help]').textContent='Help sign in'+(count?' · '+count+' waiting':'');
+      suggestions();
+    }
+    async function refresh(){
+      try{
+        const [{invite}]=await Promise.all([hosted('status'),loadPlayers()]);
+        if(!visible(root))return;
+        active=invite;
+        current.replaceChildren();
+        if(active)actions([['Continue with '+active.name,()=>showInvite(active),'come-resume',
+          active.answer?'Ready for approval':'Show the QR code or resend the link']],current);
+        for(const el of root.querySelectorAll('.come-start > :not(.come-current):not(.come-tools):not(.come-saved)'))el.hidden=!!active;
+        root.querySelector('.come-saved').hidden=!!active||!records.length;
+      }catch(e){if(visible(root))root.querySelector('.porch-hint').textContent=e.message;}
+    }
+    root.closest('form').addEventListener('farm-resume',refresh);
+    refresh();
+  }
+  function showInvite(invite,row){
+    if(!valid(invite?.link))return;
+    const link=invite.link,url=base+link;
+    const root=sheet('Invite '+invite.name,
+      '<div class="come-host"><div class="come-response" aria-live="polite"></div>'+
+      '<div class="come-send">'+
+      '<div class="come-scan"><canvas class="come-qr" aria-label="Come invitation QR code"></canvas>'+
+      '<div>'+text('Scan with their camera and tap Join.')+
+      fine('Already in the app? Tap Join with Come and enter')+
+      '<strong class="come-number">'+esc(invite.code.slice(0,4)+' '+invite.code.slice(4))+'</strong></div></div>'+
+      '<div class="come-share"></div><input class="porch-box come-link" aria-label="Invitation link" readonly hidden>'+
+      '</div><div class="come-clock" role="status"></div><div class="come-end"></div></div>');
+    const qr=root.querySelector('.come-qr'),field=root.querySelector('.come-link');
+    const response=root.querySelector('.come-response'),clock=root.querySelector('.come-clock');
+    const send=root.querySelector('.come-send'),end=root.querySelector('.come-end');
+    const message='Come play Ancestral with me! Open this link and tap Join. '+url;
+    const slot=FarmFamilyKeys.seat(),live=()=>visible(root)&&slot===FarmFamilyKeys.seat();
+    let timer,busy=false,finished=false,answer=null;
+    field.value=url;
+    if(!FarmComeQR.draw(qr,url))qr.hidden=true;
+    const draft=channel=>{
+      if(!live()||finished||answer)return;
+      const to=FarmTrust.contact(channel==='email'?row?.email:row?.phone);
+      FarmTrust.compose(to||'',message,channel);
+    };
+    async function copy(){
+      if(!live()||finished||answer)return;
+      field.hidden=false;
+      if(await FarmTrust.copy(field,'Copied. Share the link with your guest.'))field.hidden=true;
+    }
+    async function share(){
+      if(!live()||finished||answer)return;
+      try{
+        if(window.PorchNative?.share)return PorchNative.share(message);
+        if(navigator.share)return await navigator.share({text:message});
+      }catch(e){if(e.name==='AbortError')return;}
+      return copy();
+    }
+    actions([['Email',()=>draft('email'),'come-email'],['Text',()=>draft('sms'),'come-sms'],
+      ['Copy link',copy,'come-copy'],(window.PorchNative?.share||navigator.share)&&['Share…',share,'come-share']],root.querySelector('.come-share'));
+    function exit(){if(!FarmNavigation.pop())open();}
+    function finish(note){
+      clearTimeout(timer);
+      finished=true;
+      send.hidden=true;
+      clock.textContent='';
+      response.replaceChildren();
+      response.insertAdjacentHTML('afterbegin',text(note));
+      end.replaceChildren();
+      actions([['Done',exit,'come-done']],end);
+    }
+    function decide(accept){
+      if(finished||!live()||accept&&!answer)return;
+      return act(root,async()=>{
+        await hosted(accept?'admit':'close',{link,answer:answer?.id});
+        if(!live())return;
+        if(accept){FarmTogether.flush();finish(invite.name+' can play now. Their device will remember them.');}
+        else{finished=true;clearTimeout(timer);exit();}
+      });
+    }
+    actions([['Cancel invitation',()=>decide(false),'come-cancel']],end);
+    function update(v){
+      if(!v||v.link!==link)return finish('This invitation has ended.');
+      const left=Math.max(0,Math.ceil((v.until-Date.now())/60000));
+      clock.textContent=left?'Expires in '+left+(left===1?' minute':' minutes'):'Checking expiration…';
+      if(v.answer?.id===answer?.id)return;
+      answer=v.answer;
+      send.hidden=!!answer;
+      response.replaceChildren();
+      if(!answer)return;
+      const device={android:'Android',ios:'iPhone or iPad',browser:'Browser'}[answer.platform]||'Device';
+      response.insertAdjacentHTML('afterbegin','<div class="come-match">'+fine(device)+
+        '<strong>'+esc(answer.match)+'</strong>'+text('Ask for the words on their screen. Let them in only if both words match.')+'</div>');
+      actions([['Let '+invite.name+' in',()=>decide(true),'come-admit']],response);
+      modal.scrollTop=0;
+    }
+    async function refresh(){
+      clearTimeout(timer);
+      if(!live()||finished||busy)return;
+      busy=true;
+      try{
+        if(document.hidden||root.hasAttribute('aria-busy'))return;
+        const {invite:v}=await hosted('status');
+        if(live()&&!finished&&!root.hasAttribute('aria-busy'))update(v);
+      }catch{if(live())clock.textContent='Reconnecting…';}
+      finally{busy=false;if(live()&&!finished)timer=setTimeout(refresh,1800);}
+    }
+    update(invite);
+    root.closest('form').addEventListener('farm-resume',refresh);
+    timer=setTimeout(refresh,1200);
+  }
+  function join(token='',message=''){
+    if(window.FarmNameless?.active||FarmLife.visiting)return;
+    if(FarmJoin.waiting())return FarmJoin.signIn();
+    if(FarmFamilyKeys.authorized()||FarmJoin.current()){
+      return sheet('You’re signed in',text('Open the invitation on the device that needs to join. Your character here hasn’t changed.'),
+        [['Done',closeModal,'come-close']]);
+    }
+    const linked=valid(token);
+    const root=sheet('Join with Come',
+      '<div class="come-guest">'+(linked?
+        text('Ready to play? Your host will see a request when you tap Join.'):
+        '<label for="come-ticket">Enter the invitation number or paste the link.</label>'+
+        '<input id="come-ticket" class="porch-box" placeholder="0000 0000" inputmode="numeric" autocomplete="off" maxlength="140" enterkeyhint="go">')+
+      '<div class="come-action"></div></div>',[
+        ['Back to sign-in',()=>{if(!root.hasAttribute('aria-busy'))FarmJoin.signIn();},'come-back']]);
+    const field=root.querySelector('#come-ticket');
+    const submit=()=>act(root,async()=>{
+      const raw=linked?token:field.value.trim();
+      const ticket=raw.startsWith(base)?raw.slice(base.length):raw.replace(/[\s-]/g,'');
+      if(!valid(ticket)&&!/^\d{8}$/.test(ticket))throw Error('Use the eight digits or the full Come link.');
+      field?.blur();
+      await FarmJoin.meet(root,ticket);
+    });
+    actions([['Join',submit,'come-join']],root.querySelector('.come-action'));
+    if(field)field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit();}};
+    if(message||token&&!linked)root.querySelector('.porch-hint').textContent=message||'Incomplete invitation. Ask for a new link.';
+    modal.querySelector('.close').hidden=true;
+    return root;
+  }
+  return {open,join};
+})();
+
+;
 /* farm-family-keys.js */
 /* A local story choice cannot assign a device to a family or open a profile. */
 'use strict';
@@ -227478,6 +227938,11 @@ window.FarmFamilyKeys=(()=>{
   function invitation(){
     if(window.FarmNameless?.active)return;
     const hash=location.hash;
+    if(hash.startsWith('#come=')){
+      history.replaceState(null,'',location.pathname+location.search);
+      FarmCome.join(hash.slice(6));
+      return true;
+    }
     if(!/^#(play=|code=|story=|porch=|join=|approve=|family=|sign-in$|family-keys$)/.test(hash))return;
     history.replaceState(null,'',location.pathname+location.search);
     if(hash==='#family-keys'&&(admitted||validKey(localStorage.getItem(deviceSlot))&&!localStorage.getItem(blocked)))open();
