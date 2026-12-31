@@ -128,6 +128,35 @@ window.FarmPeople=(()=>{
   // Album-only records are deliberately separate from the college roster and
   // access/identity tables. The Faces directory does not grant player seats.
   const album={
+    'robert-young':{
+      first:'Robert',family:'Young',aliases:['Bobby'],pronouns:'He/Him',
+      home:{city:'carlsbad',place:'Carlsbad, California, United States'},
+      portraitSex:'Male',portraitLook:{skin:'#8e5036',hair:0,hairColor:'#271c1c',facial:3,expression:2,
+        faceShape:2,brows:6,eyeShape:2,noseShape:3,eyes:'#38231d',hat:0,glasses:0,visualAge:45,
+        shirt:5,shirtColor:'#253e61',pants:6,pantsColor:'#253e61',shoes:2,shoeColor:'#35252a',
+        bandSuit:true,background:'#97b5cc'},
+      headline:'Medical and Industrial AI Solutions Leader',
+      affiliation:['Aicadium','Polytechnic University'],
+      about:'I focus on making advanced technologies work on the real world. Whether it be molecular diagnostics, data management, or AI/ML/LLMs, I endeavor to lead organizations adopt new technologies, deliver technical implementations and build business value.',
+      services:['Information Management','Custom Software Development','Business Analytics','Database Development','Strategic Planning'],
+      jobs:[
+        ['Vice President of Strategic Innovation','Aicadium · Full-time','Mar 2022 – Present · San Diego Metropolitan Area','Technological Innovation'],
+        ['Owner Principal','Lab Insights, LLC','Nov 2013 – Present · Carlsbad, CA',
+          'Consulting in clinical laboratory quality management systems, molecular diagnostics assay development, quality systems automation, laboratory informatics analysis, implementation and validation, CLIA technical and general consulting, strategic laboratory operations, data science, data engineering and machine learning for healthcare. Subcontracting services available.','Technological Innovation'],
+        ['UI/UX and technical Expert','SimpleLims','Oct 2012 – Jul 2014 · 1 yr 10 mos',
+          'User interface and user experience design. Laboratory technical expert and clinical laboratory liaison. On-site training and implementation.'],
+        ['Informatics Consultant','LabAnswer','Mar 2013 – Nov 2013 · 9 mos',
+          'Led business analysis, LIMS development and data flow architecture for clinical research and diagnostics projects. Identified gaps in proposed systems against HIPAA, CLIA, GxP and other requirements. Served as a molecular diagnostics LIMS subject matter expert in both the science and the software, with a focus on data flow, user experience and compliance.'],
+        ['Director of Compliance and Quality Control','VantagePoint Laboratory Partners, Inc.','Sep 2011 – Oct 2012 · 1 yr 2 mos · San Diego County, California, United States',
+          'Quality systems development and management. Regulatory compliance implementation.']
+      ],
+      education:[
+        ['New York University – Polytechnic School of Engineering','M.S., Bioinformatics','2007 – 2009','Focus on microarray probe design.','Technological Innovation'],
+        ['Bucknell University','B.S., Cell Biology / Biochemistry','1998 – 2002',
+          'Minor in French. Bucknell en France, spring 2001. Four years of NCAA Division I-AA varsity football.']
+      ],
+      volunteering:[['Volunteer','Habitat for Humanity Greater San Francisco','Sep 2008 – Dec 2008 · 4 mos']]
+    },
     gage:{first:'Gage',family:'Tillotson',born:19950901,school:'UNC Chapel Hill',portraitSex:'Male',status:'Single'},
     campbell:{first:'Campbell',family:'Tillotson',portraitSex:'Male'},
     nash:{first:'Nash',family:'Tillotson',partners:['taylor'],portraitSex:'Male'},
@@ -36425,7 +36454,7 @@ window.FarmElsewhere=(()=>{
   };
   // Each new region supplies its own map, cast and interactions. A missing
   // region cannot accidentally handle an unrelated household or town target.
-  const regions={seoul:'FarmSeoul',alumni:'FarmAlumni',carolinaCampus:'FarmCarolina',bodega:'FarmBodega',visits:'FarmVisits',wilmOuting:'FarmWilmingtonOutings',wilmSchools:'FarmWilmingtonSchools',teeter:'FarmTeeter',jarrodHouse:'FarmJarrod',endOfTime:'FarmEndOfTime',weHall:'FarmWeRegion',downtown:'FarmDowntown',pineValley:'FarmPineValley',monterey:'FarmMonterey',mall:'FarmMall',chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',sanDiego:'FarmSanDiego',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
+  const regions={carlsbad:'FarmCarlsbad',laJolla:'FarmLaJolla',seoul:'FarmSeoul',alumni:'FarmAlumni',carolinaCampus:'FarmCarolina',bodega:'FarmBodega',visits:'FarmVisits',wilmOuting:'FarmWilmingtonOutings',wilmSchools:'FarmWilmingtonSchools',teeter:'FarmTeeter',jarrodHouse:'FarmJarrod',endOfTime:'FarmEndOfTime',weHall:'FarmWeRegion',downtown:'FarmDowntown',pineValley:'FarmPineValley',monterey:'FarmMonterey',mall:'FarmMall',chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',sanDiego:'FarmSanDiego',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
   function region(id){
     if(typeof id!=='string')return null;
     for(const name of Object.values(regions)){
@@ -42317,7 +42346,7 @@ window.FarmDevices=(()=>{
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],record:['Record','#a43f4b'],
     updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],images:['Images','#537bc3'],invite:['Invite','#257763'],
     globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],grep:['grep','#12635f'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
-    contacts:['Contacts','#ed7625'],faces:['Faces','#67b8ef'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
+    contacts:['Contacts','#ed7625'],faces:['Faces','#67b8ef'],switch:['Switch','#6743a2'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
     field:['Bag','#a66d38'],saves:['Saves','#58558c'],watch:['Clock','#834361'],
     family:['Howse','#2b8364'],journal:['Keepsakes','#ad593f'],map:['Walks','#219794'],photos:['Pictures','#ad5269'],
     memory:['Then','#595187'],notes:['Notes','#b27539'],desk:['LD','#3f5090'],pocket:['Ancestral','#41755a'],
@@ -42485,6 +42514,21 @@ window.FarmDevices=(()=>{
       r(7,3,4,6,'#fff');r(6,4,6,4,'#fff');
       r(7,5,1,1,'#297abb');r(10,5,1,1,'#297abb');r(8,7,2,1,'#297abb');
       r(4,12,10,3,'#297abb');r(6,10,6,2,'#fff');r(4,11,10,3,'#fff');
+    }else if(id==='switch'){
+      // Two busts trading places. The arrows match the outgoing person.
+      const left='#91ffee',right='#ffe096';
+      d.save();d.scale(.5,.5);
+      for(const [x,tint] of [[11,left],[25,right]]){
+        r(x-3,11,6,8,tint);r(x-4,12,8,6,tint);
+        r(x-4,20,8,1,tint);r(x-6,21,12,3,tint);
+        r(x+(tint===left?1:-3),14,2,2,color);
+      }
+      r(9,7,15,2,left);r(12,26,15,2,right);
+      for(let i=0;i<4;i++){
+        r(21+i,5+i,2,7-i*2,left);
+        r(13-i,23+i,2,7-i*2,right);
+      }
+      d.restore();
     }else if(id==='contacts'){
       r(7,3,4,6,'#fff8e8');r(6,4,6,4,'#fff8e8');
       r(6,10,6,1,'#fff8e8');r(4,11,10,1,'#fff8e8');r(3,12,12,2,'#fff8e8');
@@ -42688,7 +42732,7 @@ window.FarmDevices=(()=>{
       if(note)b.title=note;
       b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Delete':'F');
       b.onclick=slot==='phone'?()=>launch(id,click,grid):click;
-      icon.width=icon.height=id==='gpt'||id==='abcHouse'?36:18;icon.setAttribute('aria-hidden','true');
+      icon.width=icon.height=['gpt','abcHouse','switch'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
       const caption=document.createTextNode('');
       b.append(icon,caption);
       function draw(){
@@ -42880,7 +42924,7 @@ window.FarmDevices=(()=>{
     }
     const actions={btsHouse:()=>FarmSeoul.play(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
-      abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
+      switch:()=>open('switch'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
     launcher(root,ids.map(id=>({id,click:actions[id],alert:
@@ -42912,7 +42956,7 @@ window.FarmDevices=(()=>{
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
     if(window.FarmNameless?.active)return quick(root,['abcHouse','system','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
-    quick(root,['abcHouse','invite','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','faces','news','familyBook','camera','record','images','videos','score','updates','notes','ideas','projects',
+    quick(root,['abcHouse','invite','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','faces',...(window.FarmSixChurch?.admin()?['switch']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas','projects',
       'dates','field','grep',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
@@ -172871,7 +172915,7 @@ window.FarmSixChurch=(()=>{
     'Joshua','Judges','Samuel','Kings','Dudetheyreontome'];
   const editions=[
     ['austin','waterloo','hyderabad'],['edmonton','beijing','saltlake'],['santabarbara','shanghai','pasadena'],
-    ['escondido','sandiego'],['boone','changchun','woodstock'],['charlotte','paris','chapel'],
+    ['escondido','sandiego','carlsbad','lajolla'],['boone','changchun','woodstock'],['charlotte','paris','chapel'],
     ['wilmington','yunnan','greenville'],['losangeles','london','fujian'],['seattle','newyork','rockyriver']
   ];
   const key='weVolumes';
@@ -172890,18 +172934,19 @@ window.FarmSixChurch=(()=>{
   const tally=()=>copies().length;
   // A purchased travel pass and a public demo walk are not developer seats.
   // The alternative player is local art only. No change of identity or role.
-  const admin=()=>!FarmLife.visiting&&!FarmNameless.active&&(
-    FarmLife.household&&FarmFamilyKeys.authorized()||FarmAccess.status()==='developer'&&FarmAccess.allowed());
+  const admin=()=>!FarmLife.visiting&&!FarmNameless.active&&FarmLife.household&&
+    ['jason','mei','ramya'].includes(FarmLife.role)&&FarmFamilyKeys.switchAdmin();
+  const faces=()=>window.FarmFaces?.ids||FarmPeople.facesIds;
   const canPlay=()=>!!admin()||tally()===titles.length;
   // Forms are costumes on this save only. Never swap accounts, relationship
   // roles, keys, access gates, position, or a live player's presence.
   const form=()=>{
     if(FarmLife.get('weCloud')===true&&canPlay())return 'yhwh';
     const id=FarmLife.get('weForm');
-    return id&&admin()&&FarmPeople.profile(id)?id:null;
+    return id&&faces().includes(id)&&admin()?id:null;
   };
   const active=()=>form()==='yhwh';
-  const forms=()=>admin()?FarmPeople.facesIds.filter(id=>id!==FarmLife.role):canPlay()?['yhwh']:[];
+  const forms=()=>admin()?faces().filter(id=>id!==FarmLife.role):canPlay()?['yhwh']:[];
   const formName=id=>{
     const p=FarmPeople.profile(id);
     return [p?.first,p?.family].filter(Boolean).join(' ')||id;
@@ -172912,7 +172957,7 @@ window.FarmSixChurch=(()=>{
     if(!FarmLife.merge({weCloud:false,weForm:null})){
       FarmLife.set('weCloud',false);FarmLife.set('weForm',null);
     }
-    sprites.clear();
+    body=null;
     if(typeof modal!=='undefined'&&modal.open)closeModal();
     toast('Back in your own shoes');return true;
   }
@@ -172920,25 +172965,36 @@ window.FarmSixChurch=(()=>{
     if(!id||id===FarmLife.role)return restoreSelf();
     if(!forms().includes(id))return false;
     if(!FarmLife.merge({weCloud:id==='yhwh',weForm:id==='yhwh'?null:id}))return false;
-    sprites.clear();
+    body=null;
     if(typeof modal!=='undefined'&&modal.open)closeModal();
     toast('Playing as '+formName(id));return true;
   }
   function switchPlayer(){
     return active()?restoreSelf():selectForm('yhwh');
   }
-  const sprites=new Map();
-  function appearance(id){
+  let body=null;
+  function actor(id,t){
+    if(id==='robert-young'){
+      t??=FarmDay.time();
+      const key='form:'+id+':'+t.dayOfWeek;
+      if(body?.id!==key)body={id:key,sex:'Male',appearance:FarmRobert.actor(t).appearance};
+      return body;
+    }
+    if(body?.id==='form:'+id)return body;
     const p=FarmPeople.profile(id);
     if(!p)return;
     const sex=p.portraitSex||(['jason','mark','scott','jarrod','brian','jim','chris','jeff-keller','mullis','nash','campbell','rob','pearson'].includes(id)?'Male':'Female');
     const preset=id==='susie'?'susie-older':id;
     let age=p.born?Math.max(0,Math.floor((20261230-p.born)/10000)):null;
     if(id==='kite')age=FarmPeople.age(id,20261230);
-    const known=Object.hasOwn(FarmLife.names,id)?FarmLife.storyActor(id):FarmSixGuests.look(id,true);
+    const known=window.FarmFaces?.castForInvites()(id)||
+      (Object.hasOwn(FarmLife.names,id)?FarmLife.storyActor(id):FarmSixGuests.look(id,true));
     const base=p.portraitLook?{...AvatarMaker.preset(5,sex),hat:0,glasses:0,...p.portraitLook}:
-      known?.appearance||(AvatarMaker.namedPresets.some(x=>x.id===preset)?AvatarMaker.namedPreset(preset,sex):AvatarMaker.preset(5,sex));
-    return {appearance:base,age:known?.age??age,avatar:known?.avatar??0};
+      window.FarmAlbumPortraits?.appearance(id)||known?.appearance||
+      (AvatarMaker.namedPresets.some(x=>x.id===preset)?AvatarMaker.namedPreset(preset,sex):AvatarMaker.preset(5,sex));
+    // Never copy a contact, guest identity or story role into the player.
+    body={id:'form:'+id,sex:base.sex||sex,appearance:base,age:known?.age??age,avatar:known?.avatar??0};
+    return body;
   }
   function head(canvas,profile){
     // The preview is cut out of the real 24px walking sheet, not the
@@ -173074,17 +173130,7 @@ window.FarmSixChurch=(()=>{
       FarmSixArt.draw(d,id,actor.x,actor.y,t,{face:actor.face||'down',look:'plain',pose:actor.walking?'walk':'idle',scale:.84});
       return;
     }
-    if(id!=='yhwh'){
-      let sheet=sprites.get(id);
-      if(!sheet){
-        const p=appearance(id);
-        if(!p)return;
-        sheet=FarmSprites.create(p.appearance,p.avatar,p.age);sprites.set(id,sheet);
-      }
-      const pose=actor.walking?1+Math.floor(actor.stride/6)%4:0,x=Math.round(actor.x),y=Math.round(actor.y);
-      d.save();d.imageSmoothingEnabled=false;d.fillStyle='#21153555';d.fillRect(x-6,y-1,12,2);
-      d.drawImage(sheet.frame(actor.face||'down',pose),x-12,y-31);d.restore();return;
-    }
+    if(id!=='yhwh')return;
     // Walking uses the embodied figure and the same gait as everyone else.
     // At rest, briefly drift into the familiar seed-cloud; return to the
     // embodied form as soon as the player moves. A quiet hover otherwise.
@@ -173092,7 +173138,7 @@ window.FarmSixChurch=(()=>{
     FarmSixArt.draw(d,'yhwh',actor.x,actor.y,t,{face:actor.face||'down',
       look:cloud?'cloud':'quest',pose:actor.walking?'walk':'idle',scale:cloud?1:.84});
   }
-  return {tally,canPlay,active,form,forms,formName,selectForm,restoreSelf,head,open,meet,keeper,player};
+  return {tally,canPlay,admin,active,form,forms,formName,selectForm,restoreSelf,actor,head,open,meet,keeper,player};
 })();
 
 
@@ -173454,6 +173500,32 @@ window.FarmWeHall=(()=>{
       ['One','He asked me to count wheels. I counted wheels.'],
       ['Grace','We could tell the machine to cut the number in half. What about tricycles?'],
       ['David','I’m building a rocket with three wheels. Just for the ride home.']
+    ],
+    carlsbad:[
+      ['Sofia','I gave my bird two tail feathers so you can tell which way the wind blew it.'],
+      ['Mateo','My dove landed on a flower. Can I leave it there?'],
+      ['Liv','Hold your paper still. I want the stamp to land right at the end of the trail.'],
+      ['Luis','The little curl on the head tells you it’s a quail. All that information in one stroke.'],
+      ['Ruby','I used orange tiles for the poppies. We’re going to need another box.'],
+      ['Noah','I made a bridge wide enough for two quail to go past each other.'],
+      ['Pearl','Roll the hills flat for a second. How much longer did the trail get?'],
+      ['Hugo','Two sets of tracks on the way out, three on the way back. Who joined us?'],
+      ['Hope','These are the footprints. The long straight line is where I dragged my stick.'],
+      ['Faye','My program counts all the flowers in a row. Except that one bee. It keeps moving.'],
+      ['Max','I packed a flower in my rocket for the first person we meet.']
+    ],
+    lajolla:[
+      ['June','When my paper gull gets to the cliff, the air coming up the face lifts it.'],
+      ['Leo','I drew the ocean on both wings so you can still see it when I fold them.'],
+      ['Nina','I printed the two towers in white ink. Watch them appear on blue paper.'],
+      ['Ray','Try stamping the other end of that tube. See the circle the rim makes?'],
+      ['Stella','One more blue tile and we’ll have a window on every floor.'],
+      ['Jesse','I can make a round building if you let me borrow all your corners.'],
+      ['Rosa','How much of the tower can you hide behind your thumb from here?'],
+      ['Ira','Turn the disk one quarter turn. Where did the missing screw go?'],
+      ['Ana','I counted four screws but that last one turned out to be a shadow.'],
+      ['Jo','I took the same picture at sunset. Now my little program thinks the building is pink.'],
+      ['Theo','I’m aiming for the gap between those two spires. Stand back!']
     ],
     seoul:[
       ['Hana','I bent the left wing. Now my bird circles the tower and comes back.'],
@@ -174093,6 +174165,8 @@ window.FarmWeDoors=(()=>{
     ['rockyriver','rockyriver-street',436,155,'cellar','Riverside · cellar','below the oar shop on Riverside'],
     ['chapel','chapel-street',436,155,'cellar','Franklin Street · cellar','below the bookshop on Franklin Street'],
     ['greenville','greenville-street',436,155,'cellar','Uptown · cellar','under the bookshop on Fifth Street'],
+    ['carlsbad','carlsbad-street',49,202,'cellar','Sage Loop · a cellar door','under the pavement near the Young house'],
+    ['lajolla','la-jolla-nobel',384,169,'cellar','Nobel Drive · a cellar door','below Nobel Drive by the round tower'],
     ['sandiego','san-diego-city',65,204,'cellar','Pier · boathouse hatch','beneath the boathouse on the pier']
   ].map(([id,area,x,y,style,label,detail])=>({id,area,x,y,style,label,detail}));
   const door=id=>addresses.find(a=>a.id===id);
@@ -174326,7 +174400,7 @@ window.FarmWeDoors=(()=>{
   }
   // At the old addresses the doors stay nailed shut. These fronts are part
   // of the approach from the airport, well away from the working doors.
-  const lots={austin:216,edmonton:207,santabarbara:217,escondido:60,sandiego:234,boone:49,
+  const lots={austin:216,edmonton:207,santabarbara:217,escondido:60,sandiego:234,carlsbad:228,lajolla:47,boone:49,
     charlotte:101,wilmington:76,losangeles:47,seattle:54,waterloo:215,newyork:38,
     london:240,paris:241,seoul:207,hyderabad:39,changchun:68,shanghai:49,fujian:244,
     yunnan:198,beijing:68,saltlake:49,pasadena:42,woodstock:50,rockyriver:45,chapel:49,greenville:50};
@@ -174337,7 +174411,7 @@ window.FarmWeDoors=(()=>{
     const snow=['edmonton','boone','changchun'].includes(id);
     const tiles=['seoul','beijing','changchun','shanghai','fujian','yunnan'].includes(id);
     const brick=['newyork','charlotte','london','paris','hyderabad'].includes(id);
-    const coast=['wilmington','seattle','waterloo','santabarbara','sandiego'].includes(id);
+    const coast=['wilmington','seattle','waterloo','santabarbara','sandiego','carlsbad','lajolla'].includes(id);
     const iron=['austin','edmonton','losangeles','charlotte','seattle'].includes(id);
     const facade={
       seattle:'#4c7473',santabarbara:'#a16e3b',wilmington:'#9f8a62',waterloo:'#686638',
@@ -175160,7 +175234,7 @@ window.FarmWeNotices=(()=>{
     "Nothing happens in order."
 ];
   const zones={
-    edmonton:'MST',santabarbara:'PST',escondido:'PST',sandiego:'PST',losangeles:'PST',seattle:'PST',austin:'CST',
+    edmonton:'MST',santabarbara:'PST',escondido:'PST',sandiego:'PST',carlsbad:'PST',lajolla:'PST',losangeles:'PST',seattle:'PST',austin:'CST',
     saltlake:'MST',pasadena:'PST',woodstock:'EST',rockyriver:'EST',chapel:'EST',greenville:'EST',
     boone:'EST',charlotte:'EST',wilmington:'EST',waterloo:'EST',newyork:'EST',london:'GMT',
     paris:'CET',seoul:'KST',hyderabad:'IST',changchun:'CST',shanghai:'CST',fujian:'CST',yunnan:'CST',beijing:'CST'
@@ -175273,7 +175347,7 @@ window.FarmClimate=(()=>{
     austin:[21,10,23],boone:[11,11,35],wilmington:[18,10,30],charlotte:[17,11,28],
     edmonton:[4,15,28],newyork:[13,13,31],waterloo:[8,14,37],london:[12,7,35],paris:[13,8,30],
     saltlake:[13,15,20],pasadena:[19,6,16,1],woodstock:[13,13,30],rockyriver:[11,14,36],
-    chapel:[16,12,31],greenville:[17,11,30],seattle:[12,7,46,17],santabarbara:[17,4,17,2],escondido:[18,5,17,2],sandiego:[18,4,15,2],losangeles:[18,5,17,2],
+    chapel:[16,12,31],greenville:[17,11,30],seattle:[12,7,46,17],santabarbara:[17,4,17,2],escondido:[18,5,17,2],sandiego:[18,4,15,2],carlsbad:[18,4,15,2],lajolla:[18,4,15,2],losangeles:[18,5,17,2],
     seoul:[13,14,16,48],hyderabad:[26,4,5,48],beijing:[13,15,6,39],changchun:[6,21,9,48],shanghai:[17,12,25,46],
     fujian:[21,8,16,52],yunnan:[16,6,10,63]
   };
@@ -175366,6 +175440,7 @@ window.FarmWeather=(()=>{
   const air=new Set((
     'outside crossroads town-walk neighborhood neighbor-street neighbor-yard '+
     'food-row food-mall food-downtown food-riverwalk grandma briar-pasture briarwood oakhurst '+
+    'carlsbad-street carlsbad-trails carlsbad-patio la-jolla-nobel la-jolla-bluff '+
     'iv-street cep-court santabarbara campus-courtyard cherokee-lane san-diego-city san-diego-zoo san-diego-friends safari-park boone edmonton exchange-street ualberta ualberta-legislature ualberta-churchill family-nc '+
     'newyork-street losangeles-street losangeles-monterey losangeles-elac seattle-street waterloo-street waterloo-campus '+
     'london-street london-river london-city paris-street paris-river beijing-square beijing-palace beijing-park '+
@@ -186063,7 +186138,7 @@ window.FarmGame=(()=>{
       .filter(d=>d.index===0||d.home!=='parents').map((d,i)=>({...d,x:-i*spacing}));
     signs=doors.map(door=>({kind:'sign',id:'post:'+door.id,label:'Porch sign',door,
       x:door.x-26,y:125,hitbox:{x:door.x-38,y:104,w:24,h:25}}));
-    blocks=[];solidColumns.clear();actors=[];residentsByWing=[];phone=null;exitPoint=null;yardMap=null;
+    blocks=[];solidColumns.clear();actors=[];hasSwitchable=false;residentsByWing=[];phone=null;exitPoint=null;yardMap=null;
     if(scene==='outside'){
       bounds={x:-(doors.length-1)*spacing-119,y:43,w:(model.houses.length-1)*spacing+374,h:204};
       if(!model.visiting&&window.FarmYard&&window.FarmYardMap&&window.FarmYardArt)yardMap=FarmYardMap.make(addProp);
@@ -186094,6 +186169,7 @@ window.FarmGame=(()=>{
       phone=map.targets.find(t=>t.kind==='phone')||null;
       exitPoint=map.targets.find(t=>t.id==='exit')||null;
       addActors(previous);
+      hasSwitchable=actors.some(a=>a.person.switchId);
       if(area==='parents')window.FarmWilmingtonVisit?.prepare(localActors(),time,passable);
       window.FarmChildWorld?.prepare?.({area,map,time,actors,clock,player,makeActor,passable,previous});
       window.FarmLater?.prepare?.({area,map,time,actors,player,passable});
@@ -186475,13 +186551,16 @@ window.FarmGame=(()=>{
   // A local routine keeps its place offstage while the other player is
   // online. Reactions, conversations and collision checks only see the
   // active cast. Keep the array stable for scenes that run over many frames.
-  let castSource,castRole,castList,castCount,shownPeer='';
+  let castSource,castRole,castList,castCount,shownPeer='',castForm,hasSwitchable=false;
   function localActors(who=window.FarmTogether?.peerRole()){
-    if(!who){castSource=castList=null;return actors;}
-    if(castSource!==actors||castRole!==who||castCount!==actors.length){
-      castSource=actors;castRole=who;castCount=actors.length;
-      const live=who.split(',');
-      castList=actors.filter(a=>!live.includes(a.role));
+    // A form can change while already in the room. Keep its stand-in on
+    // schedule, but out of the drawing, collisions and interaction targets.
+    const form=hasSwitchable&&window.FarmSixChurch?.form();
+    if(!who&&!form){castSource=castList=null;return actors;}
+    if(castSource!==actors||castRole!==who||castCount!==actors.length||castForm!==form){
+      castSource=actors;castRole=who;castCount=actors.length;castForm=form;
+      const live=who?who.split(','):[];
+      castList=actors.filter(a=>!live.includes(a.role)&&(!form||a.person.switchId!==form));
     }
     return castList;
   }
@@ -186835,7 +186914,14 @@ window.FarmGame=(()=>{
     if(who!==player&&overlaps(player))return false;
     if(who===player&&actors.some(a=>youngerSelf(a)&&Math.hypot(a.x-x,a.y-y)<23))return false;
     if(who!==player&&youngerSelf(who)&&actors.includes(who)&&Math.hypot(player.x-x,player.y-y)<23)return false;
-    if(map)return !actors.some(a=>overlaps(a)&&(!a.role||!window.FarmTogether?.peerRole()?.split(',').includes(a.role)));
+    if(map)return !actors.some(a=>{
+      if(!overlaps(a))return false;
+      // Return to self can bring a stand-in back on the player's exact
+      // tile. Let the player take a step off that tile in any direction.
+      if(a.person.switchId&&(a.person.switchId===FarmSixChurch.form()||
+        who===player&&feetTouch(player.x,player.y,rx,a)))return false;
+      return !a.role||!window.FarmTogether?.peerRole()?.split(',').includes(a.role);
+    });
     const wing=Math.floor((x+roomW/2)/roomW);
     for(let i=Math.max(0,wing-1);i<=Math.min(residentsByWing.length-1,wing+1);i++){
       if(residentsByWing[i]?.some(overlaps))return false;
@@ -187524,8 +187610,10 @@ window.FarmGame=(()=>{
   function character(d,p,person,actor,self=false,animTime=clock){
     if(self&&map?.drawSelf?.(d,p,actor,animTime))return;
     if(person.weKeeper)return FarmSixChurch.keeper(d,p,actor);
-    if(self&&!sitting&&!FarmHands.busy&&window.FarmSixChurch?.form())
-      return FarmSixChurch.player(d,actor,animTime);
+    const form=self&&window.FarmSixChurch?.form();
+    if(form==='yhwh'||form==='gpt'){
+      if(!sitting&&!FarmHands.busy)return FarmSixChurch.player(d,actor,animTime,form);
+    }else if(form)person=FarmSixChurch.actor(form,time);
     if(area==='rabbit'&&sitting?.kind==='bed'&&sitting.asleep)actor=FarmHearth.snuggle?.(actor,self,time,clock)||actor;
     // Household circuits have shorter, slower steps than the player's outdoor stride.
     const pixelsPerFrame=self?6:2.5;
@@ -187534,7 +187622,7 @@ window.FarmGame=(()=>{
     const still=!self&&!actor.online&&actor.anchor?.still?.(actor);
     if(still)person=still.person;
     if(area==='rabbit'&&!self&&!actor.online)person=FarmHearth.outfit?.(person,actor,time)||person;
-    if(self)person=FarmMallShops.outfit(FarmLondonMap.outfit(FarmWalkies.outfit(person,area||'outside',time)));
+    if(self&&!form)person=FarmMallShops.outfit(FarmLondonMap.outfit(FarmWalkies.outfit(person,area||'outside',time)));
     let src=personSprite(person,actor.face||'down',pose,!!(actor.asleep||pretending),self?FarmHands.side:0);
     if(!src)return;
     // visibleActors already swaps the local double for a live FarmTogether
@@ -188396,7 +188484,7 @@ window.FarmOverworldArt=(()=>{
 'use strict';
 window.FarmCartography=(()=>{
   const countries=[
-    ['us','USA','United States',-129,51,-64,23,'seattle santabarbara losangeles escondido sandiego pasadena saltlake austin boone charlotte wilmington chapel greenville woodstock rockyriver newyork'],
+    ['us','USA','United States',-129,51,-64,23,'seattle santabarbara losangeles escondido carlsbad lajolla sandiego pasadena saltlake austin boone charlotte wilmington chapel greenville woodstock rockyriver newyork'],
     ['ca','Canada','Canada',-142,74,-49,40,'edmonton waterloo'],
     ['gb','UK','United Kingdom',-12,60,5,48,'london'],
     ['fr','France','France',-7,52,11,40,'paris'],
@@ -188867,6 +188955,19 @@ window.FarmOverworld=(()=>{
     area('roads','greenville','Greenville','city','Greenville · North Carolina','town',[
       make('greenville-street','Town Common','city','Greenville · Town Common'),
       make('greenville-campus','East Carolina University','library','Greenville · East Carolina University')]);
+    area('roads','carlsbad','Carlsbad','palm','Carlsbad · California','coast',[
+      make('carlsbad-street','Young house','house','Carlsbad · Outside the Young house','Robert Bobby Young neighborhood'),
+      make('carlsbad-home','Living room','cottage','Carlsbad · Young family home','Bobby Robert Young'),
+      make('carlsbad-patio','Backyard','cup','Carlsbad · Patio grill','barbecue chicken wings BBQ'),
+      make('carlsbad-trails','Sage Loop','path','Carlsbad · Sage Loop','California hills hiking trails')
+    ],'North County San Diego CA'),
+    area('roads','lajolla','La Jolla','palm','La Jolla · San Diego','coast',[
+      make('la-jolla-nobel','Nobel Drive','dome','La Jolla · Nobel Drive','San Diego California Temple Mormon LDS'),
+      make('la-jolla-market','Whole Foods','cup','La Jolla · Whole Foods Market','groceries'),
+      make('la-jolla-aventine','Aventine','tower','La Jolla · Aicadium at WeWork Aventine','Robert Young Bobby University Center Lane'),
+      make('la-jolla-bluff','High Bluff','city','Carmel Valley · High Bluff Drive','Del Mar Heights California'),
+      make('la-jolla-aicadium','Suite 140','tower','Aicadium · 12544 High Bluff Drive','Robert Young Bobby Carmel Valley San Diego Suite 140')
+    ],'California San Diego CA'),
     area('roads','sandiego','San Diego','palm','San Diego · California','coast',[
       make('san-diego-city','Waterfront','boat','San Diego · Waterfront','bay harbor SAN California'),
       make('san-diego-zoo','Zoo','garden','San Diego Zoo','Luna Fluffbutts Xiangs 象 bunny bunnies puppy puppies kitty kitties elephants piglet red panda'),
@@ -189133,6 +189234,10 @@ window.FarmOverworld=(()=>{
             FarmGame.walkTo({kind:'person',id:person.id});
           }
         };
+        if(person.cardKey==='robert-young'){
+          if(FarmSixChurch.form()!==person.cardKey)add(person.name,p,label,visit,'Bobby Aicadium',0,'bobby');
+          continue;
+        }
         add(person.name,p,label,visit,person.id==='past:jing'?'quiet forest 林静 Jing Lin':person.counterName||'',person.historyId?0:p.district.sheet==='town'?1:2);
       }
     }
@@ -200071,7 +200176,7 @@ window.FarmVoid=(()=>{
     for(const c of FarmTowns.all){
       const aliases=[c.id,c.name.toLowerCase()];
       // Shared airport codes go to their home cities, Charlotte and San Diego.
-      if(c.id!=='boone'&&c.id!=='escondido')aliases.push(c.code.toLowerCase());
+      if(!['boone','escondido','carlsbad','lajolla'].includes(c.id))aliases.push(c.code.toLowerCase());
       const match=aliases.find(k=>input.endsWith(' '+k));
       if(match){city=c.id;destination=input.slice(0,-match.length-1);break;}
     }
@@ -204363,7 +204468,7 @@ window.FarmCards=(()=>{
         if(!name)return toast('Add a name first.');
         const photo=await miniature(entry.photo).catch(()=>'');
         if(!root.isConnected||!modal.open)return;
-        const d=links();d.set(c.key,{name,phone,photo});
+        const d=links();d.set(c.key,{name,phone,photo,pages:d.get(c.key)?.pages});
         if(write(d)){card(c);toast('Saved on this device.');}
       },'keep'],
       (native?.platform!=='web'||navigator.contacts?.select)&&native?.pickContact&&['Choose from phone contacts',()=>{waiting={root,c};native.pickContact();},'pick'],
@@ -204373,21 +204478,47 @@ window.FarmCards=(()=>{
     root.querySelector('[name=fullname]').value=entry.later&&FarmDay.time().year>=entry.after?entry.later:entry.name||c.name;
     root.querySelector('[name=number]').value=FarmPhoneNumbers.normalize(entry.phone);
   }
+  // Optional profile pages live only in this player's local address book.
+  // The public directory, contact picker, invitations and saves get no pages.
+  const validPages=pages=>Array.isArray(pages)&&pages.length<=10&&pages.every(allowedPhoto);
+  function privatePages(id){
+    if(!FarmLife.profile||FarmLife.visiting||FarmLife.profile.story||!FarmFamilyKeys.authorized())return [];
+    const pages=links().get(id)?.pages;
+    return validPages(pages)?pages:[];
+  }
+  function importCard(id){
+    if(FarmLife.visiting||!modal.open||modal.dataset.kind!=='life-faces'||
+      modal.querySelector('[data-profile]')?.dataset.profile!==id)return;
+    if(native?.importBackup)native.importBackup();
+    else $('#backup-file').click();
+  }
   function receive(doc){
-    if(FarmLife.visiting||!modal.open||modal.dataset.kind!=='life-cards')return toast('Open Contacts → Saved numbers first.');
+    const target=modal.dataset.kind==='life-faces'&&modal.querySelector('[data-import-card]')?.dataset.importCard;
+    if(FarmLife.visiting||!modal.open||!target&&modal.dataset.kind!=='life-cards')return toast('Open Contacts → Saved numbers first.');
+    const owner=privateKey();
     const items=doc?.cards;
     if(doc?.ancestralContacts!==1||!Array.isArray(items)||!items.length||items.length>500||
       items.some(c=>!c||typeof c.key!=='string'||!/^[a-z][a-z0-9-]{0,55}$/.test(c.key)||typeof c.name!=='string'||c.name.length>90||
-        (c.photo&&!allowedPhoto(c.photo))||(c.phone&&(typeof c.phone!=='string'||c.phone.length>60))||
+        (c.photo&&!allowedPhoto(c.photo))||(c.pages&&!validPages(c.pages))||(c.phone&&(typeof c.phone!=='string'||c.phone.length>60))||
         (c.later&&(typeof c.later!=='string'||!Number.isInteger(c.after)))))return toast('Choose an Ancestral contact file.');
-    const root=show('Import contacts?',text('Only new names and numbers will be added to this device.'),[
+    if(target&&(items.length!==1||items[0].key!==target))return toast('Choose the contact card for this profile.');
+    const root=show('Import contacts?',text(items.some(c=>c.pages)?
+      'Add private profile pictures and contact details on this device. Existing numbers stay the same.':
+      'Only new names and numbers will be added to this device.'),[
       ['Import '+items.length+(items.length===1?' contact':' contacts'),async()=>{
         const d=links();
         try{
-          for(const c of items)if(!d.has(c.key))d.set(c.key,{name:c.name,phone:FarmPhoneNumbers.normalize(c.phone),photo:await miniature(c.photo),archived:true,after:c.after,later:c.later});
-          if(root.isConnected&&modal.open&&write(d))book('potential');
+          for(const c of items){
+            const old=d.get(c.key);
+            if(!old)d.set(c.key,{name:c.name,phone:FarmPhoneNumbers.normalize(c.phone),photo:await miniature(c.photo),
+              pages:c.pages,archived:true,after:c.after,later:c.later});
+            else if(c.pages)d.set(c.key,{...old,phone:old.phone||FarmPhoneNumbers.normalize(c.phone),pages:old.pages||c.pages});
+          }
+          if(root.isConnected&&modal.open&&!FarmLife.visiting&&owner===privateKey()&&write(d)){
+            if(target)FarmFaces.open(target);else book('potential');
+          }
         }catch{toast('Couldn’t read a portrait. No links changed.');}
-      },'accept'],['Cancel',book,'back']
+      },'accept'],['Cancel',target?()=>FarmFaces.open(target):book,'back']
     ],'cards');
   }
   const messages=[
@@ -204414,7 +204545,7 @@ window.FarmCards=(()=>{
   FarmLife.register({contacts:book,voicemail});
   return {clubNumber:()=>links().get('sip-club')?.phone||'',
     people:(known=false)=>list(known).filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>({key:c.key,name:c.name,year:c.year,date:c.date,place:c.place,face:c.face?face(c):''})),
-    characterKey:p=>character(keyOf(p)),book,savedContacts,privateContacts,exchange,kite,receive,receiveContact,check,voicemail,identities,allowedPhoto};
+    characterKey:p=>character(keyOf(p)),book,savedContacts,privateContacts,privatePages,importCard,exchange,kite,receive,receiveContact,check,voicemail,identities,allowedPhoto};
 })();
 
 ;
@@ -210530,6 +210661,1073 @@ window.FarmSanDiego=(()=>{
 })();
 
 ;
+/* farm-robert.js */
+/* One in-world routine for the map, the contact card and all three rooms.
+   These are game hours, independent of a real calendar or device location. */
+'use strict';
+window.FarmRobert=(()=>{
+  const key='robert-young',home='carlsbad-home',aventine='la-jolla-aventine',bluff='la-jolla-aicadium';
+  const names={[home]:'Home in Carlsbad',[aventine]:'WeWork Aventine',[bluff]:'High Bluff · Suite 140'};
+  function location(t=FarmDay.time()){
+    const day=t.dayOfWeek??new Date(Date.UTC(t.year,t.month,t.day)).getUTCDay();
+    if(day===0||day===6||t.minutes<540||t.minutes>=1020||FarmDogs.day(t)<20220301)return home;
+    return day===2||day===4?aventine:bluff;
+  }
+  function actor(t){
+    const look=FarmPeople.profile(key).portraitLook;
+    const color=t.dayOfWeek===3||t.dayOfWeek===5?'#394351':look.shirtColor;
+    return {id:'past:'+key,name:'Robert Young',sex:'Male',cardKey:key,switchId:key,
+      appearance:AvatarMaker.normalize({...look,sex:'Male',shirtColor:color,pantsColor:color})};
+  }
+  const locals=(id,t)=>location(t)===id?[actor(t)]:[];
+  function talk(id){
+    const {page}=FarmElsewhere.ui;
+    const work=id!==home;
+    const story=work?()=>{
+      page('The scratched one','“Here. Two pictures of the same part. The line’s on the left in one and the right in the other. What do you do?”',[
+        ['Turn the part around',()=>page('The scratched one','“Exactly. If the line turns with it, pull the part. If it stays put, somebody’s got to clean the lens.”')],
+        ['Order a new camera',()=>page('The scratched one','“You sound like the guy who sold me the first one.”',[['Take another look',story]])]
+      ]);
+    }:()=>page('One more plate','“See that little blackened tip? That’s the one I was saving for myself. Go on, try it.”',[
+      ['Head out back',()=>FarmGame.visitPlace('carlsbad-patio')]
+    ]);
+    const copy=id===aventine?'“One nice thing about a round building. If you go the wrong way, you still get to the meeting.”':
+      work?'“I’ve got a camera that’s very good at spotting scratches. This morning it found the same scratch on every single part.”':
+      '“Hey, you made it! Did you come up the trail? Grab a plate before they tell you we’re out of wings.”';
+    page('Robert Young',copy,[
+      [work?'Show me the pictures':'Any wings left?',story],
+      ['Open Faces',()=>FarmFaces.open(key)],
+      ...(!FarmLife.visiting?[['Exchange cards',()=>FarmCards.exchange(actor(FarmDay.time()),id,FarmDay.time())]]:[])
+    ]);
+  }
+  function visit(panel){
+    const here=location(),playing=FarmSixChurch.form()===key;
+    if(playing)return;
+    const go=document.createElement('button');
+    go.type='button';go.dataset.findRobert='';
+    go.textContent=(FarmSpaceTime.allowed()?'Visit Robert':'Walk to Robert')+' · '+names[here];
+    go.onclick=()=>{
+      const dest=location();
+      if(FarmSpaceTime.allowed())FarmGame.visitPlace(dest);
+      else FarmTowns.guide(FarmTowns.cityFor(dest),dest,names[dest]);
+    };
+    panel.append(go);
+  }
+  return {locals,talk,visit,location,actor};
+})();
+
+;
+/* farm-carlsbad.js */
+/* A fictional North County street. The Youngs' house and the nearby loop
+   share a trailhead, never a street address or a device location. */
+'use strict';
+window.FarmCarlsbad=(()=>{
+  const street='carlsbad-street',home='carlsbad-home',patio='carlsbad-patio',trails='carlsbad-trails';
+  const names={[street]:'Carlsbad · Young house',[home]:'The Youngs · Carlsbad',
+    [patio]:'The Youngs · Back patio',[trails]:'Carlsbad · Sage Loop'};
+  const ink='#38263b',navy='#283548',teal='#236462',pool='#50b5b9',sea='#96e2cf',paper='#fff8db',
+    straw='#ffda82',ochre='#dfa04d',sand='#daa272',cream='#ffe8bf',earth='#945037',wood='#713a32',
+    clay='#c34e32',wine='#842f34',brick='#f37f41',lime='#b9cf54',pine='#255543',red='#c83b50',
+    orange='#ffad26',avocado='#6a9b47',shadow='#50324347',sage='#739874',n=FarmArt.noise;
+  const still=matchMedia('(prefers-reduced-motion: reduce)');
+  const board=(width,height)=>FarmPlacesArt.kit(Object.assign(document.createElement('canvas'),{width,height}));
+  const visit=()=>FarmPage.get('atYoungs',{});
+  const save=patch=>FarmPage.set('atYoungs',{...visit(),...patch});
+
+  // A strip of ocean below a marine layer and overlapping low sandstone ridges.
+  function coast(a,t){
+    const {r,e,w,fade,f}=a,low=!t.night&&(t.minutes>=1000||t.minutes<450);
+    fade(0,49,t.night?['#202246','#2d3661','#425184','#73679b','#af7f9b']:
+      low?['#578cc7','#84a2d2','#eda693','#ffc188','#fff1ae']:['#4b9ed4','#67bde7','#89d4ea','#ade2e8','#ffedbd']);
+    const sun=Math.round(.22*w),y=low?36:20;
+    if(t.night){
+      for(let i=0;i<65;i++)r(n(i,8)%w,n(i,19)%44,1,1,i%3?cream:'#cab4e4');
+    }else for(let i=0;i<9;i++){
+      const x=n(i,47)%w,v=10+n(i,73)%31;
+      for(let j=0;j<5;j++)e(x+j*7,v-j%3,8+j,2+j%3,'#fff8df93');
+      r(x-17,v+4,42,1,'#ffffd68c');
+    }
+    for(const radius of [22,16,13])e(sun,y,radius,radius,'#fff8b929');
+    e(sun,y,10,10,paper);
+    if(t.night)e(sun+4,y-3,8,8,'#40497b');
+    fade(49,89,t.night?['#634f7a','#344774','#263958']:low?['#e59b89','#8a90a5','#559db6']:['#4588b0','#47a8bd','#61c3c0']);
+    for(let i=0;i<170;i++)r(n(i,9)%w,49+n(i,2)%30,2+i%9,1,i%2?'#1b506c48':'#fffbe254');
+    for(let i=0;i<25;i++)r(sun-8+n(i,3)%17,49+i,3+n(5,i)%8,1,i%3?cream:orange);
+    for(const x of [sun+34,sun+65]){
+      const b=x===sun+34?62:56;
+      f([[x,b-9],[x,b-1],[x-5,b-1]],paper);r(x-5,b,8,1,wood);r(x-3,b+1,5,1,navy);
+    }
+    for(let j=0;j<3;j++){
+      const edge=x=>Math.round(69+12*j+10*Math.cos(x*.018+j*.83)+5*Math.sin(x*.039-j));
+      const colors=t.night?['#585374','#464968','#293e56']:['#8aada0','#b7b667','#dfb654'];
+      for(let x=0;x<w;x++){
+        const b=edge(x);
+        r(x,b,1,120-b,colors[j]);
+        const slope=edge(x+16)-b;
+        if(slope>0)r(x,b+1,1,Math.min(120-b,slope*2+n(x,j)%4),'#65384232');
+        if(n(x,j)%5===0)r(x,b+2+n(x,18)%5,4,1,'#fffad346');
+        if(n(x,j)%17===0)e(x,b,4,2,t.night?navy:j?'#738551':'#618d82');
+      }
+    }
+  }
+  function breeze(p,c,w){
+    const r=p.rect;
+    for(let i=0;i<14;i++){
+      const x=Math.round(w*.22)+n(6,i)%100-49,y=50+n(9,i)%8;
+      if(Math.sin(i+c*2)>.25)r(x+2*Math.cos(c+i),y,2+i%4,1,paper);
+    }
+    for(let i=0;i<3;i++){
+      const x=w+18-(c*8+i*11)%(w+42),y=20+Math.cos(c+i)*3+i*5,lift=Math.round(Math.sin(c*4+i));
+      r(x-3,y+lift,2,1,navy);r(x-1,y+1,3,1,navy);r(x+2,y+lift,2,1,navy);
+    }
+  }
+  function bush({e,r},x,y,s=11,bloom=false){
+    e(x,y,s+3,4,shadow);
+    for(let j=0;j<7;j++){
+      const u=x+n(x,j)%(s*2)-s,b=y-n(j,y)%s,z=3+n(x+y,j)%5;
+      e(u,b,z,z,pine);e(u-1,b-2,z-1,z-1,j%2?avocado:sage);
+      r(u-2,b-z,3,1,lime);
+      if(bloom){e(u+1,b-4,2,2,j%2?red:'#ec5d8a');r(u,b-5,2,1,cream);}
+    }
+  }
+  function agave({e,f},x,y){
+    e(x,y,11,3,shadow);
+    for(const [dx,h] of [[0,19],[8,16],[-8,13],[14,8],[-12,6],[2,11]]){
+      f([[x-4,y],[x+dx,y-h],[x+4,y]],pine);
+      f([[x-3,y],[x+dx,y-h],[x,y]],dx>0?sage:sea);
+    }
+  }
+  function palm({r,e,line},x,y,h,lean){
+    const u=x+lean,b=y-h;
+    e(x,y,18,4,shadow);
+    for(let i=0;i<h;i++){
+      const dx=x+lean*(i/h)**1.5;
+      r(dx-3,y-i,7,1,wood);r(dx-2,y-i,4,1,i%5?sand:earth);r(dx-2,y-i,1,1,cream);
+    }
+    e(u,b,6,8,wood);
+    for(let j=0;j<10;j++){
+      const dx=[-25,27,-36,34,-14,17,6,-22,31,-8][j],dy=[22,19,6,2,-15,-14,29,-7,-5,22][j];
+      for(let k=0;k<26;k++){
+        const f=k/25,X=u+dx*f,Y=b+dy*f-(10+j%3*4)*Math.sin(Math.PI*f);
+        const end=X+Math.sign(dx)*(1-f)*6,drop=3+5*Math.sin(f*Math.PI);
+        if(k%2===0)line(X,Y,end,Y+drop,pine,2);
+        line(X,Y-1,end,Y+drop/2,j%2?avocado:'#479158');
+        r(X,Y-2,2,1,j%3?'#8bb94e':lime);
+      }
+    }
+  }
+  function garden(a,y){
+    const {r,e,w,h}=a;
+    r(0,y,w,h-y,'#95b951');
+    for(let i=0;i<w*(h-y)/32;i++){
+      const x=n(i,35)%w,b=y+n(35,i)%(h-y);
+      e(x,b,3+i%4,1,i%3?'#89b14b':'#a6c756');
+      r(x,b-1,1+i%2,2,lime);
+    }
+  }
+  function path(a,points,radius=12){
+    const {r,e}=a;
+    for(const [size,col] of [[radius+3,'#ac7f48'],[radius+1,'#dd9f56'],[radius,'#f8d48a']]){
+      for(let i=1;i<points.length;i++){
+        const [x,y]=points[i-1],[u,v]=points[i],len=Math.ceil(Math.hypot(u-x,v-y));
+        for(let j=0;j<=len;j+=3)e(x+(u-x)*j/len,y+(v-y)*j/len,size,size-3,col);
+        if(size===radius)for(let j=0;j<len;j++){
+          const k=n(i,j)%100/100;
+          r(x+(u-x)*k+n(j,x)%16-8,y+(v-y)*k+n(j,y)%13-6,1+j%3,1,j%2?'#efd096':cream);
+        }
+      }
+    }
+  }
+  function post(a,x,y,title){
+    a.e(x,y,9,2,shadow);a.box(x-3,y-25,6,25,earth,ink,straw);a.r(x-2,y-18,1,16,sand);
+    a.sign(x,y-26,title,teal);
+  }
+  function bench({box,r,e},x,y){
+    e(x,y,22,4,shadow);
+    for(const u of [-17,13])box(x+u,y-18,5,19,wood,ink);
+    for(const b of [-19,-14,-8])box(x-21,y+b,43,5,earth,wood,sand);
+    r(x-20,y-8,41,2,ochre);
+  }
+  function shade(a,t,from=82){
+    if(t.night)a.r(0,from,a.w,a.h-from,'#1818445e');
+    else if(t.minutes>=1000||t.minutes<450)a.r(0,from,a.w,a.h-from,'#ea63411c');
+  }
+
+  // Airport approach. Rows of ranunculus follow the slope down toward the ocean.
+  function walk(a,t){
+    const {r,w,h}=a;
+    coast(a,t);r(0,94,w,h-94,avocado);r(0,119,w,71,'#f3c883');
+    for(let j=0;j<15;j++){
+      const y=j<4?94+j*6:194+(j-4)*6;
+      const hue=[red,straw,'#fa8753',paper,'#cf679d','#ffcf2a'][j%6];
+      for(let x=0;x<w;x+=2){
+        const v=y+Math.sin(x/48)*3+n(x,j)%3;
+        r(x,v,2,5,pine);r(x,v-1,2,3,hue);r(x,v-1,1,1,cream);
+      }
+    }
+    for(let i=0;i<80;i++)r(n(i,3)%w,124+n(i,8)%64,2+i%4,1,i%3?sand:cream);
+    bench(a,140,115);palm(a,251,113,76,-11);shade(a,t);
+    return {name:'The flower fields',look:{x:140,y:126,label:'Rows of ranunculus',
+      line:'From the bench, each row is a single stripe. Up close, every flower has its own tiny spiral of petals.',
+      night:'The white rows catch the moonlight. There’s the ocean, just past the far end of the field.'},
+      animate:(p,c)=>breeze(p,c,w)};
+  }
+  function roof({r,line},x,y,w,h){
+    for(let j=0;j<h;j++){
+      const dx=Math.round((h-j)*.82);
+      r(x+dx,y-h+j,w-2*dx,1,[wine,brick,clay,clay][j%4]);
+      for(let i=dx+2;i<w-dx;i+=6)r(x+i,y-h+j,1,1,j%4?wine:earth);
+    }
+    r(x-2,y-1,w+4,4,wood);r(x-1,y-1,w+2,2,clay);
+    line(x,y,x+Math.round(h*.82),y-h,brick,2);
+    r(x+Math.round(h*.82),y-h,w-Math.round(h*.82)*2,2,brick);
+    r(x+2,y+3,w-4,4,shadow);
+  }
+  function arch({e,r,box},x,y,w,h,fill){
+    const b=y-h+w/2;
+    e(x,b,w/2+3,w/2+3,cream);r(x-w/2-3,b,w+7,h-w/2,cream);
+    e(x,b,w/2,w/2,wood);r(x-w/2,b,w+1,h-w/2,wood);
+    e(x,b,w/2-2,w/2-2,fill);r(x-w/2+2,b,w-3,h-w/2-2,fill);
+    r(x-1,b-w/2+1,2,h-3,wood);r(x-w/2,b+1,w,2,wood);
+    box(x-w/2-3,y-2,w+7,4,sand,earth,cream);
+  }
+  function front(a,t){
+    const {r,e,f,box,w,h,line}=a;
+    coast(a,t);garden(a,110);
+    for(let x=0;x<w;x+=14)bush(a,x,126,12);
+    for(const [x,b,l] of [[26,142,5],[319,144,12],[386,144,-5]])palm(a,x,b,80+x%31,l);
+    const pane=t.night?straw:'#6cbdd1';
+    box(98,65,187,89,'#edbc91',earth,cream);roof(a,89,69,205,26);
+    for(const x of [124,160,221,258])arch(a,x,99,20,23,pane);
+    box(63,107,234,49,'#f8d19c',earth,cream);roof(a,54,110,252,13);
+    box(79,120,72,36,wood);box(81,122,68,34,'#c88964',earth);
+    for(let j=0;j<4;j++)for(let i=0;i<4;i++)box(82+i*17,123+j*8,15,7,j?'#cc9064':pane,earth,sand);
+    arch(a,259,146,30,26,pane);
+    box(163,98,68,59,cream,earth,paper);
+    f([[163,98],[197,80],[231,98]],cream);
+    for(const s of [-1,1]){
+      line(197,80,197+s*40,101,wine,4);line(197,79,197+s*40,100,brick,2);
+    }
+    arch(a,197,156,30,43,teal);r(199,136,10,16,'#307776');r(205,139,3,2,straw);
+    a.sign(197,94,'YOUNG',teal);
+    for(const x of [173,221]){
+      if(t.night)e(x,130,12,12,'#ffbd414c');
+      box(x-3,124,7,11,straw,wood,paper);r(x-1,126,2,7,paper);
+    }
+    for(let i=0;i<3;i++)box(176-i*3,155+i*4,43+i*6,5,sand,wood,paper);
+    f([[85,156],[146,156],[151,201],[61,201]],'#dec4a5');
+    r(178,167,39,34,'#ecd2a5');
+    for(let y=170;y<200;y+=9)r(178,y,39,1,'#bda07f');
+    for(const [x,y] of [[10,161],[43,158],[64,156],[160,157],[237,157],[257,157],[274,157],[301,152],[385,159]])bush(a,x,y,10,true);
+    for(const x of [52,239,293,365])agave(a,x,171);
+    path(a,[[278,204],[337,178],[362,152],[398,143]],10);
+    post(a,296,188,'SAGE LOOP');
+    r(0,199,w,25,'#e9c9a5');
+    for(let x=0;x<w;x+=29)r(x,199,1,25,'#c29f80');
+    r(0,224,w,h-224,'#677584');r(0,223,w,4,'#544454');r(0,221,w,2,cream);
+    for(let x=2;x<w;x+=43)r(x,255,24,2,straw);
+    for(const x of [25,79,308,355]){bush(a,x,h-3,15);agave(a,x+16,h);}
+    a.sign(197,246,'CROSSROADS',teal);
+    shade(a,t,160);
+  }
+  function pitcher({e,r,box},x,y){
+    box(x+4,y-12,7,9,teal,paper);box(x-6,y-15,13,16,sea,teal,paper);
+    r(x-8,y-15,16,3,paper);r(x-5,y-10,11,9,straw);r(x-3,y-10,1,8,paper);
+    e(x+2,y-6,3,3,orange);r(x+1,y-7,2,2,paper);r(x,y-16,2,5,pine);
+  }
+  function plant(a,x,y){
+    a.e(x,y,11,3,shadow);a.box(x-6,y-10,13,11,clay,wood,brick);a.box(x-8,y-13,17,5,brick,wood,cream);
+    agave(a,x,y-13);
+  }
+  function room(a,t){
+    const {r,e,box,w,h,line,f}=a;
+    a.room('#edc6a3','#ffe7bb',0,68);
+    a.plank(10,68,w-20,193,['#b77753','#d89969','#ecb785']);
+    // The kitchen and drawing desk face a pair of open glass doors.
+    for(let x=11;x<146;x+=7)for(let y=28;y<58;y+=7){
+      box(x,y,7,7,(x+y)%2?'#65aba0':'#78c3b5',cream);
+      r(x+3,y+3,2,1,paper);
+    }
+    a.window(53,11,53,36,t.night);a.window(288,13,52,39,t.night);
+    for(const x of [20,112,237]){
+      box(x,12,31,29,teal,ink,pool);
+      for(const u of [x+2,x+16])box(u,14,13,25,'#3c8983',teal,pool);
+      r(x+13,29,5,2,straw);
+    }
+    for(let j=0;j<5;j++)box(12+j*27,55,28,28,teal,ink,pool);
+    box(10,46,141,17,cream,wood,paper);box(54,48,37,11,'#6d9fa3',teal,sea);
+    line(65,52,65,41,ink,3);line(65,41,76,41,ink,3);r(76,41,2,5,ink);
+    for(const x of [19,34])for(const y of [51,57]){e(x,y,6,3,navy);e(x,y,4,2,teal);}
+    plant(a,128,52);
+    for(const x of [172,197]){
+      box(x,14,26,54,t.night?navy:'#80cde3',wood,paper);
+      r(x+2,43,22,22,t.night?pine:avocado);r(x+7,20,3,41,'#fffee15a');
+      for(let i=0;i<4;i++)e(x+3+i*6,44+i%2,3,4,t.night?teal:sage);
+      r(x+1,39,24,2,wood);
+    }
+    box(163,66,69,6,sand,wood,paper);
+    a.sign(197,7,'PATIO',teal);
+    if(!t.night){
+      for(const x of [173,199,292,317])f([[x,72],[x+21,72],[x+52,147],[x+34,147]],'#fff9be42');
+    }
+    box(352,11,28,68,wood,ink,ochre);
+    for(let i=0;i<4;i++){a.books(355,26+15*i,5);r(353,26+15*i,25,2,sand);}
+    a.table(304,87,74);r(292,62,25,9,paper);line(306,64,315,68,teal);line(295,67,309,64,teal);
+    for(let i=0;i<4;i++)r(275+i*3,53-i,2,11,[red,pool,clay,navy][i]);
+    box(273,60,14,10,brick,wood,straw);
+    // Kitchen island, cut lemons, a pair of mismatched bar stools.
+    box(42,127,93,23,teal,wood,pool);box(36,112,105,23,cream,earth,paper);
+    for(const x of [57,116]){
+      box(x-5,141,11,13,wood);e(x,141,10,5,ink);e(x,140,9,4,sand);
+    }
+    pitcher(a,59,124);
+    e(105,122,15,6,teal);e(105,120,14,5,sea);
+    for(const x of [98,104,111]){e(x,118+x%3,5,4,orange);e(x-1,117+x%3,4,3,straw);}
+    // A reading end and a play end. The open center aisle leads to the patio.
+    a.rug(22,178,132,65,[teal,pool,sea]);
+    box(36,166,100,35,'#ab5440',wood,cream);
+    for(let i=0;i<3;i++){
+      box(43+i*28,165,28,25,'#e4734d',wine,straw);
+      box(43+i*28,185,28,13,'#f18a5c',wine,cream);
+    }
+    for(const x of [32,126])box(x,179,13,23,clay,wine,straw);
+    for(const [x,c] of [[47,teal],[106,straw]])box(x,172,16,16,c,wood,cream);
+    a.table(88,241,59);a.books(68,222,4);e(102,219,7,3,paper);
+    plant(a,25,256);plant(a,364,249);
+    a.rug(168,231,58,26,[wood,clay,straw]);a.sign(197,251,'STREET',teal);
+    e(301,187,59,35,'#a85437');e(301,185,58,34,'#f5cb84');
+    for(const [dx,dy,c] of [[48,25,navy],[43,21,'#6b6f76'],[36,15,'#f5cb84']])e(301,185,dx,dy,c);
+    for(let i=0;i<27;i++)r(301+42*Math.cos(i*.234),185+20*Math.sin(i*.234),3,1,straw);
+    for(let j=0;j<3;j++)for(let i=0;i<4;i++)box(283+i*9,188-j*7,10,8,[teal,brick,red,straw][(i+j)%4],wood,cream);
+    if(t.night)r(10,68,w-20,h-75,'#48254824');
+  }
+  function wing({r,e},x,y,done){
+    r(x+2,y-3,5,2,cream);r(x+6,y-4,2,4,paper);
+    e(x,y,6,4,wine);e(x+3,y-1,4,2,earth);e(x-1,y-1,5,3,done?clay:brick);
+    r(x-3,y-3,4,1,straw);r(x+2,y-2,2,1,orange);
+    if(done){r(x-2,y-2,1,4,wood);r(x+1,y-1,1,3,wood);}
+  }
+  function grill(a,x,y){
+    const {e,box,r}=a;
+    e(x,y,48,7,shadow);
+    for(const u of [-24,24]){box(x+u-3,y-24,7,24,navy);e(x+u,y,5,5,ink);e(x+u,y,2,2,sea);}
+    box(x-32,y-62,65,33,navy,ink,'#7b8d9d');box(x-29,y-58,59,26,ink,wood);
+    box(x-14,y-68,29,7,wood,navy,cream);r(x-10,y-65,21,2,teal);
+    box(x-47,y-32,95,11,teal,navy,sea);box(x-32,y-35,65,23,navy,ink);
+    box(x-30,y-38,61,21,ink,navy,sea);
+    for(let i=0;i<18;i++)r(x-27+3*i,y-35,2,15,i%2?clay:wine);
+    for(let i=0;i<6;i++)r(x-29,y-36+i*3,59,1,'#73757e');
+    for(const u of [-14,0,14]){e(x+u,y-14,3,3,ink);r(x+u,y-16,1,3,cream);}
+  }
+  function cook(p,c,x,y,done){
+    const a={e:p.ellipse,r:p.rect};
+    for(let i=0;i<6;i++)wing(a,x-20+19*(i%3),y-32+(i<3?0:9),done);
+    for(let i=0;i<5;i++){
+      const v=(c*11+9*i)%42,u=x-19+9*i+Math.sin(c*2+i+v*.2)*4;
+      a.e(u,y-40-v,2+Math.floor(v/7),4+Math.floor(v/9),v>31?'#fffdda32':'#ffefc350');
+    }
+  }
+  function backyard(a,t){
+    const {r,e,box,w,h,line}=a;
+    coast(a,t);garden(a,105);
+    for(let x=0;x<w;x+=9)box(x,88,10,36,'#ae714e',wood,sand);
+    for(const y of [92,109])box(0,y,w,6,earth,wood,sand);
+    for(let x=0;x<w;x+=14)bush(a,x,129,11,x%3===0);
+    for(const x of [13,w-22])palm(a,x,123,80,x===13?11:-6);
+    for(let y=126;y<h;y+=13)for(let x=19;x<w-23;x+=24){
+      box(x,y,25,14,n(x,y)%3?'#e49667':'#eda574','#ae604b',sand);
+    }
+    for(let i=0;i<3;i++){
+      const y=x=>57+15*Math.sin((x%120)/120*Math.PI);
+      for(let x=i*120;x<(i+1)*120;x++){
+        const v=y(x);r(x,v,1,1,ink);
+        if(x%15===0){r(x-1,v,3,5,ink);if(t.night)e(x,v+6,7,7,'#fffaae44');e(x,v+5,2,3,paper);}
+      }
+    }
+    for(const x of [6,120,240,354])line(x,56,x,109,wood,3);
+    grill(a,105,157);
+    a.table(255,184,83);pitcher(a,249,160);
+    for(const x of [229,284]){e(x,163,11,5,teal);e(x,162,10,4,paper);}
+    for(const x of [228,276]){
+      box(x-11,180,23,20,teal,wood,sea);box(x-11,189,23,12,pool,wood,cream);
+    }
+    for(const x of [37,319])for(const y of [148,230])plant(a,x,y);
+    a.sign(180,237,'INSIDE',teal);
+    shade(a,t,114);
+  }
+  function hills(a,t){
+    const {r,w,h,line}=a;
+    coast(a,t);r(0,113,w,h-113,'#dbb75e');
+    for(let i=0;i<1650;i++){
+      const x=n(i,31)%w,y=115+n(i,15)%(h-115);
+      line(x,y,x+2,y-3,i%2?'#b18d46':'#f6cc67');r(x-1,y-2,1,2,straw);
+    }
+    for(const x of [5,29,75,110,151,187,230,277,312,350,396,432])bush(a,x,109,8);
+    const fork=[227,241],bend=[91,146],rise=[221,130],creek=[357,201];
+    path(a,[[-12,259],[62,251],[79,211],[42,189],bend,[156,161],rise,
+      [302,146],[349,128],[395,163],creek,[288,228],fork,[144,207],[79,211]]);
+    path(a,[rise,[198,187],fork,[222,h+9]]);
+    for(const [x,y] of [[4,201],[101,199],[139,194],[240,188],[282,172],[301,183],[331,170],[398,222],[300,289],[113,280]]){
+      bush(a,x,y,12);agave(a,x+14,y+7);
+    }
+    for(const [x,y,count] of [[111,255,15],[223,206,4],[257,199,10],[290,116,4],[10,143,7],[303,265,13],[43,307,12]])a.flowers(x,y,count);
+    for(let i=0;i<7;i++){
+      const x=53+i*12;line(x,127,x,114,wood,3);line(x,119,x+12,119,sand,2);
+    }
+    bench(a,88,128);post(a,44,250,'YOUNG HOUSE');a.sign(222,294,'CROSSROADS',teal);
+    shade(a,t,98);
+  }
+  function quail({rect:r,ellipse:e},c,x,y,s){
+    const hop=still.matches?0:Math.sin(c*1.6+s*.53)*6;
+    x+=hop;
+    const b=y-s;
+    r(x-2,b,1,s,wood);r(x+2,b,1,s,wood);
+    r(x+s,b-s,6,2,ink);e(x,b-2,s+1,s-1,ink);e(x,b-1,s,s-2,sand);
+    e(x+1,b-4,s-1,s-3,'#687485');e(x-s+1,b-s-1,3,3,paper);e(x-s,b-s-2,3,3,navy);
+    r(x-s-4,b-s-1,2,1,ochre);r(x-s-1,b-s-3,1,1,paper);
+    r(x-s,b-s-7,1,4,ink);r(x-s-2,b-s-8,3,2,ink);
+  }
+
+  function make(id,t){
+    const [w,h,top,draw]={
+      [street]:[394,273,159,front],[home]:[394,269,72,room],
+      [patio]:[360,260,134,backyard],[trails]:[440,318,118,hills]
+    }[id];
+    const a=board(w,h),targets=[],blocks=[],seats=[];
+    draw(a,t);
+    const block=(key,x,y,w,h)=>blocks.push({key,x,y,w,h});
+    const door=(to,label,x,y,dir,width,height,exit=false)=>{
+      const dy=dir==='up'?1:dir==='down'?-1:0;
+      targets.push({kind:'portal',id:exit?'exit':to,to,label,dir,x,y,
+        arrival:{x:x+(dir==='left'?25:0),y:y+dy*24},
+        hitbox:{x:x-width/2,y:y-height+(dir==='down'?12:4),w:width,h:height}});
+    };
+    function look(key,label,x,y,w,h){
+      targets.push({kind:'look',id:key,label,carlsbad:true,x,y,hitbox:{x:x-w/2,y:y-h,w,h}});
+    }
+    function pace(...points){
+      const path=points.map(([x,y])=>({x,y}));
+      seats.push({...path[0],path});
+    }
+    if(id===street){
+      door('crossroads','Carlsbad · Crossroads',197,251,'down',78,28,true);
+      door(home,'The Youngs’ front door',197,167,'up',116,98);
+      door(trails,'Sage Loop · Hiking trails',296,193,'up',78,44);
+    }else if(id===home){
+      door(street,'Outside · Carlsbad',197,252,'down',64,28,true);
+      door(patio,'Back patio · Wings on the grill',197,77,'up',68,74);
+      block('sink',12,45,138,39);block('island',36,121,105,34);
+      block('sofa',32,170,107,31);block('coffee-table',57,219,62,22);
+      block('desk',266,64,76,23);block('shelf',352,35,28,43);
+      look('lemonade','Fresh lemonade',86,163,98,61);
+      look('drawing','Sketchbook',302,96,74,47);
+      look('track','The racetrack',302,213,113,63);
+      pace([119,99],[60,99],[60,95],[122,99],[153,116],[153,150],[152,116]);
+      pace([259,189],[261,200],[301,210],[333,194],[331,163],[284,163]);
+      pace([305,105],[347,104],[361,92],[346,116],[278,117],[291,102]);
+      pace([214,160],[224,111],[246,122],[246,141],[200,177],[163,183],[178,205]);
+    }else if(id===patio){
+      door(home,'Inside · The Youngs',180,243,'down',67,28,true);
+      block('grill',66,130,78,29);block('picnic-table',212,159,87,42);
+      look('wings','Chicken wings on the grill',105,170,94,85);
+      look('supper','The patio table',255,209,92,74);
+    }else{
+      door('crossroads','Carlsbad · Crossroads',222,300,'down',68,28,true);
+      door(street,'Trailhead · Young house',44,257,'left',67,47);
+      block('bench',66,110,44,17);
+      for(const [x,y] of [[92,176],[229,166],[319,150]])block('sage',x,y,42,21);
+      look('view','The Pacific overlook',88,138,68,49);
+      look('quail','California quail',362,213,70,51);
+    }
+    return {name:names[id],w,h,viewWidth:268,targets,seats,blocks,bounds:{x:9,y:top,w:w-18,h:h-top-9},
+      spots:{},spawn:targets[0].arrival,
+      paint(d,p,clock){
+        const c=still.matches?1:clock;
+        d.drawImage(a.d.canvas,0,0);
+        if(id===patio){
+          cook(p,c,105,157,visit().turned);
+          if(visit().served)for(const x of [229,284])wing({e:p.ellipse,r:p.rect},x,161,true);
+        }
+        if(id===trails){
+          breeze(p,c,w);quail(p,c,360,199,6);quail(p,c,378,191,4);
+        }
+        if(id===home){
+          const x=301+42*Math.cos(c),y=185+20*Math.sin(c);
+          p.rect(x-5,y,10,3,navy);p.rect(x-5,y-3,10,4,red);p.rect(x-2,y-5,5,2,sea);
+          if(visit().served)for(const u of [84,92])wing({e:p.ellipse,r:p.rect},u,220,true);
+        }
+      },
+      accessories(d,actor){
+        const x=Math.round(actor.x),y=Math.round(actor.y),key=actor.person.carlsbad;
+        if(actor.face==='up'||actor.face==='left')return;
+        const {rect:r,ellipse:e}=FarmArt.brush(d);
+        if(key==='daughter'){r(x+1,y-12,10,7,teal);r(x+2,y-11,8,5,paper);r(x+4,y-8,4,1,earth);}
+        if(key==='wife'){r(x+4,y-15,5,8,cream);r(x+5,y-12,3,4,orange);}
+        if(key==='son'){e(x+6,y-7,3,3,red);r(x+5,y-9,2,1,paper);}
+      }};
+  }
+  function locals(id,t,local){
+    if(id!==home)return [];
+    const person=(key,title,age,sex,look)=>({
+      ...local('young-'+key,title,age,sex,1,{hairColor:'#2e252b',eyes:'#432d29',glasses:0,hat:0,facial:0,...look}),
+      carlsbad:key
+    });
+    return [
+      person('wife','Robert’s wife',40,'Female',{skin:'#bf8059',hair:9,shirt:6,shirtColor:'#2e817c',pants:5,pantsColor:'#f1ddac',shoes:3,detail:2}),
+      person('son','Robert’s son',8,'Male',{skin:'#ca8b60',hair:6,shirt:8,shirtColor:'#f39b35',pants:2,shoes:1,expression:1}),
+      person('daughter','Robert’s daughter',12,'Female',{skin:'#cd9068',hair:12,shirt:7,shirtColor:'#b36ab6',pants:0,shoes:6}),
+      ...FarmRobert.locals(id,t).map(p=>({...p,carlsbad:'robert'}))
+    ];
+  }
+  const leave=['Step away',()=>closeModal(),'leave'];
+  const page=(title,line,rows=[])=>FarmPage.scene(title,line,[...rows,leave]);
+  function meet(p){
+    if(p.cardKey==='robert-young')return FarmRobert.talk(home);
+    const hello=(line,label,key)=>FarmPage.show(p.name,'<div class="life-speaker">'+avatar(p,'life-portrait')+
+      '<div>'+FarmPage.text('“'+line+'”')+'</div></div>',[[label,()=>use({id:key,label}),key],leave],'talk');
+    if(p.carlsbad==='wife')return hello(visit().served?'You got the wings! Let me get you a glass.':
+      'Help yourself to lemonade. The grill’s out through those glass doors.','Fresh lemonade','lemonade');
+    if(p.carlsbad==='daughter')return hello(visit().quail?'You saw the little feather on top too? I drew it three times.':
+      'Will you look for the quail on Sage Loop? I forgot which way the little feather bends.','Sketchbook','drawing');
+    return hello('Look! I made the whole road go around the house. Want to race?','The racetrack','track');
+  }
+  function barbecue(turned){
+    const root=FarmPage.show('Chicken wings',FarmPage.canvas(146,77,'Chicken wings sizzling over coals')+
+      FarmPage.text(turned?'Thin stripes of char, and the little crispy bits at the tips. There’s a plate by the tongs.':
+        'A bead of glaze drops through the grate. The coals hiss.'),
+      [turned?['Take a plate inside',()=>{
+        save({served:true,turned:false});
+        FarmPage.event('young-wings','I shared a plate of chicken wings at the Youngs’ house in Carlsbad.');
+        FarmGame.visitPlace(home);
+      },'serve']:['Turn the wings',()=>{save({turned:true});barbecue(true);},'turn'],leave]);
+    const a=board(146,77);
+    a.r(0,0,146,77,teal);a.r(0,42,146,35,sand);grill(a,73,73);
+    FarmPage.animate(root,(p,i,d)=>{d.drawImage(a.d.canvas,0,0);cook(p,i/9,73,73,turned);},still.matches?0:110);
+  }
+  function use(o,t){
+    const show=(line,rows)=>page(o.label,line,rows);
+    switch(o.id){
+      case 'wings':return barbecue(visit().turned);
+      case 'supper':return show(visit().served?'The plate made it inside. Two extra wings are cooling out here.':
+        'Someone’s put out a whole stack of napkins. The wings are on the grill to your left.');
+      case 'lemonade':return show('Lemon slices crowd the top of the pitcher.',[
+        ['Pour a glass',()=>show('Ice clinks in the bottom of the glass. A tiny lemon seed spins in place.'),'pour']]);
+      case 'track':return show('Two little cars, side by side. Pick a lane.',[
+        ['Inside',()=>show('You take the corner on two wheels. His little red car slips past at the line.'),'inside'],
+        ['Outside',()=>show('His car clips the blocks. Both of you dive for the last brick before it falls.'),'outside']]);
+      case 'drawing':return show(visit().quail?'The feather curves forward. She adds a second, much smaller bird behind the first one.':
+        'A quail in pencil, with a question mark above its head. There’s a note in the margin. “Try the east bend on Sage Loop.”');
+      case 'quail':
+        save({quail:true});
+        return show('Two quail hurry across the path. The topknot on the bigger one curls forward over its beak.');
+      case 'view':return show(t.night?'A fishing boat works its way along the horizon. Two lights, then one again.':
+        'The last low ridge drops away. You can see the flower fields and a sliver of the Pacific beyond the roofs.');
+    }
+  }
+  return {has:id=>Object.hasOwn(names,id),make,locals,meet,use,walk};
+})();
+
+;
+/* farm-la-jolla-art.js */
+/* Both towers of the San Diego temple, the round return of the Aventine
+   and the bowed roof at One Del Mar are visible from the street. */
+'use strict';
+window.FarmLaJollaArt=(()=>{
+  const ink='#28344c',deep='#24435e',glass='#428da7',aqua='#99dfdf',ice='#cdf5ed',gold='#ffd36a',
+    white='#fffdf5',cream='#ffedc5',tan='#f0c094',clay='#d58160',red='#a05245',wine='#693b48',
+    pine='#1d514b',teal='#19726a',leaf='#509859',lime='#a9c84d',peach='#eb945f',shade='#322b4845';
+  const noise=FarmArt.noise,still=matchMedia('(prefers-reduced-motion: reduce)');
+  function canvas(w,h){return Object.assign(document.createElement('canvas'),{width:w,height:h});}
+  function sky(a,night){
+    const {r,e,f,w,fade}=a;
+    fade(0,140,night?['#172247','#27325c','#384877','#5d5d8f','#ad7391','#da937d']:
+      ['#459dda','#60b7e4','#77cde9','#9adfed','#bbeae0','#ffedbf']);
+    e(57,30,13,13,night?ice:'#ffeb9a');
+    if(night){
+      e(52,26,12,12,'#27325c');
+      for(let i=0;i<77;i++)r(noise(i,1)%w,noise(i,2)%69,1,1,white);
+    }else for(let x=9;x<w;x+=93){
+      const y=12+noise(x,4)%32;
+      e(x,y,32,2,ice);e(x-10,y-4,12,5,white);e(x+4,y-3,11,4,white);r(x+18,y+4,17,1,ice);
+    }
+    for(let i=0;i<3;i++){
+      const ridge=[[0,144]];
+      for(let x=0;x<w+7;x+=6)ridge.push([x,83+i*17+Math.round(Math.sin(x*.035+i*3)*8)+noise(i,x)%5]);
+      ridge.push([w,144]);
+      f(ridge,(night?['#56537b','#353860','#293b51']:['#80a5bc','#7eaa93','#678b69'])[i]);
+    }
+  }
+  function palm(a,x,y,height,lean){
+    const {line,r,e,f}=a,u=x+lean,v=y-height;
+    e(x+3,y,10,2,shade);
+    for(const [i,size,col] of [[-2,5,wine],[-1,3,clay],[-1,1,tan]])line(x+i,y-3,u+i,v,col,size);
+    for(let j=5;j<height-4;j+=5)r(x-2+lean*j/height,y-j,4,1,red);
+    for(const s of [-1,1])for(const [dx,dy] of [[6,-17],[16,-13],[23,-2],[20,10],[10,17],[4,14]]){
+      const end=u+dx*s,peak=v+Math.floor(dy/2)-7,m=u+Math.round(dx*s*.53);
+      f([[u,v],[m,peak],[end,v+dy],[m,v+dy*.5+1]],pine);
+      line(u,v,m,peak+1,leaf,2);line(m,peak+1,end,v+dy,teal);
+      for(let i=0;i<4;i++)r(m+(end-m)*i/4,peak+(v+dy-peak)*i/4+2,1,4,pine);
+      if(dy<0)line(u,v,m,peak,lime);
+    }
+    e(u,v+1,3,3,red);r(u-2,v,2,2,peach);
+  }
+  function shrubs(a,x,y,w){
+    for(let j=0;j<w;j+=4){
+      const u=x+j,v=y+noise(u,y)%4;
+      a.e(u,v,6,4,pine);a.e(u,v-3,5,3,j%8?leaf:teal);a.r(u-3,v-6,4,1,lime);
+      if(j%12)a.r(u,v-4,2,2,[cream,'#f47677',gold][noise(j,x)%3]);
+    }
+  }
+  // Keep the two long, faceted needles and the much shorter corner pinnacles
+  // legible even when the same image is reduced for the airport walk.
+  function temple(a,x,y,scale=1){
+    const b=FarmPlacesArt.kit(canvas(140,120)),{r,e,f,line}=b;
+    const pearl='#ecfbff',stone='#d4ebf6',shadow='#99bad7',blue='#5086a6';
+    function lancet(u,v,h){
+      f([[u-2,v+3],[u,v],[u+3,v+3],[u+3,v+h],[u-2,v+h]],blue);
+      r(u-1,v+3,3,h-3,aqua);
+      for(let i=v+5;i<v+h-2;i+=6){
+        r(u,i,1,2,white);r(u-1,i+2,1,1,blue);r(u+1,i+2,1,1,blue);
+      }
+      r(u-2,v+h,5,1,shadow);
+    }
+    function spike(u,v,h,w){
+      f([[u-w,v],[u,v-h],[u+w,v]],white);f([[u,v-h+1],[u+w,v],[u,v+3]],stone);
+      line(u+w,v,u,v-h+3,shadow);
+    }
+    // Glass connecting gallery and its diamond lattice.
+    r(4,83,132,33,stone);r(6,85,125,27,white);r(52,73,36,40,pearl);
+    for(let u=54;u<90;u+=6)lancet(u,77,17);
+    r(45,95,50,2,white);r(52,97,38,2,shadow);r(44,110,56,2,stone);
+    r(57,113,26,6,pearl);r(57,119,26,1,shadow);
+    for(const u of [65,71,77])lancet(u,100,17);
+    for(const u of [35,105]){
+      r(u-23,74,46,43,shadow);r(u-21,72,39,44,white);
+      for(const side of [-1,1]){
+        const j=u+side*21;
+        r(j-5,70,10,47,pearl);r(j+2,70,4,47,stone);
+        spike(j,71,18,6);spike(j+side*5,76,13,3);
+        r(j-5,77,3,39,white);r(j+5,77,1,39,shadow);
+      }
+      f([[u-16,78],[u-10,63],[u-10,47],[u+10,47],[u+10,63],[u+17,78]],white);
+      r(u-10,47,20,66,white);r(u+7,47,4,66,stone);r(u+10,47,1,67,shadow);
+      spike(u,48,39,10);
+      for(const s of [-1,1]){
+        spike(u+s*8,50,16,3);spike(u+s*11,59,14,3);
+        r(u+s*11-2,58,5,9,pearl);r(u+s*13,67,2,37,stone);
+      }
+      for(const dx of [-6,0,6])lancet(u+dx,53+Math.abs(dx)/3,16);
+      for(let j=-2;j<=2;j++)lancet(u+j*6,76+Math.abs(j)*2,37-Math.abs(j)*2);
+      r(u-17,114,35,3,white);r(u-17,117,35,2,shadow);
+    }
+    r(35,6,1,7,gold);e(105,8,1,1,gold);r(104,3,2,6,'#f3ac2b');
+    r(104,1,2,2,gold);r(105,3,6,1,gold);r(110,2,2,3,'#f3ac2b');
+    a.d.drawImage(b.d.canvas,Math.round(x-scale*70),Math.round(y-scale*120),Math.round(scale*140),Math.round(scale*120));
+  }
+  function gardens(a,night,x){
+    const {r,e}=a;
+    for(let i=4;i>0;i--)e(x,87,68+i*3,59+i*5,night?'#8ceaff10':'#fffde512');
+    temple(a,x,132);
+    e(x,141,87,16,pine);e(x,138,83,13,leaf);e(x,136,78,10,lime);
+    for(let y=128;y<150;y+=3){
+      const d=y-114;r(x-d,y,d*2,3,white);r(x-d,y+2,d*2,1,'#95b1be');
+    }
+    shrubs(a,x-72,144,44);shrubs(a,x+33,144,44);
+  }
+  function pane(a,night,x,y,w,h){
+    const {box,r}=a,warm=night&&noise(x,y)%4===0;
+    box(x,y,w,h,warm?peach:deep,ink,warm?cream:aqua);
+    r(x+1,y+2,w-2,Math.floor(h*.44),warm?gold:glass);
+    r(x+2,y+2,1,h-3,'#e2fff477');
+  }
+  function entry(a,x,y){
+    a.box(x-13,y-26,27,26,deep,ink,aqua);
+    for(const j of [-11,1]){
+      pane(a,false,x+j,y-24,11,22);a.r(x+j+(j<0?8:2),y-12,1,5,gold);
+    }
+    a.r(x-16,y-2,33,2,cream);
+  }
+  function aventine(a,night){
+    const {r,e,box,text,f,line}=a;
+    box(291,43,83,102,clay,wine,tan);r(292,46,72,83,tan);
+    box(307,25,48,14,red,wine,tan);
+    for(let x=311;x<354;x+=6)r(x,27,3,9,ink);
+    f([[299,27],[331,18],[363,27]],red);line(299,26,331,17,tan,2);line(331,17,363,26,tan,2);
+    f([[285,46],[331,28],[378,46]],tan);
+    line(285,44,331,27,wine,3);line(331,27,378,44,wine,3);
+    line(284,43,331,26,clay,2);line(331,26,378,43,clay,2);
+    text(330,47,'WEWORK',wine,2);
+    for(let y=62;y<=95;y+=11)for(let x=295;x<365;x+=9)pane(a,night,x,y,7,7);
+    for(let x=313;x<347;x+=9)pane(a,night,x,62,9,29);
+    // Curved glass bay on the east side, with narrow windows at the edges.
+    e(382,140,23,6,wine);r(359,49,47,91,wine);r(360,48,45,93,clay);
+    r(361,49,10,92,tan);r(396,49,8,92,'#bb6759');
+    e(382,49,25,6,red);e(382,46,25,6,peach);e(382,44,23,4,tan);
+    r(365,49,1,89,'#ffdd9844');r(398,52,2,87,'#7b364144');
+    for(let y=56;y<135;y+=13)for(const dx of [-18,-8,4,15])pane(a,night,382+dx,y+(Math.abs(dx)>10?0:2),Math.abs(dx)>10?5:8,9);
+    box(286,104,78,41,red,wine,cream);
+    for(const x of [291,341])pane(a,night,x,119,17,23);
+    entry(a,324,145);box(292,103,65,15,deep,ink,aqua);text(324,108,'AICADIUM',white);
+    shrubs(a,288,143,22);shrubs(a,345,143,55);
+  }
+  function market(a,night){
+    const {r,box,text,f}=a;
+    box(9,84,107,61,tan,wine,cream);
+    f([[5,85],[16,71],[109,71],[120,85]],red);
+    for(let i=0;i<4;i++)for(let j=13-2*i;j<110+i*2;j+=5)r(j,72+3*i,4,2,clay);
+    box(28,76,77,20,pine,ink,lime);text(66,81,'WHOLE FOODS',white);text(66,88,'MARKET',lime);
+    for(const x of [14,83])pane(a,night,x,106,28,37);
+    entry(a,62,145);
+    for(let x=7;x<116;x+=10){
+      r(x,100,10,12,pine);r(x,100,5,11,ice);r(x+5,100,5,9,teal);
+    }
+    for(const x of [15,85]){
+      box(x,135,25,10,clay,wine,tan);
+      for(let j=0;j<12;j++){
+        const u=x+3+j%4*6,v=128+Math.floor(j/4)*4;
+        a.e(u,v,3,3,pine);a.e(u,v,2,2,x===15?lime:peach);a.r(u-1,v-1,1,1,cream);
+      }
+    }
+  }
+  function bluff(a,night){
+    const {r,e,box,text}=a;
+    for(let x=2;x<335;x+=12)e(x,104+noise(x,11)%19,10,10,x%8===2?teal:pine);
+    box(43,49,250,92,'#a97d72',wine,cream);
+    for(let y=57;y<=108;y+=24)for(let x=48;x<=272;x+=20){
+      r(x,y-4,16,4,cream);pane(a,night,x,y,16,14);r(x+7,y,1,14,tan);
+    }
+    box(39,43,258,7,tan,wine,white);
+    box(129,41,78,99,'#8e6866',wine,tan);
+    for(const y of [38,71,98])for(let x=140;x<197;x+=14)pane(a,night,x,y,14,20);
+    for(let x=137;x<=198;x+=19)box(x,35,7,24,cream,wine,white);
+    e(168,37,44,10,ink);e(168,34,44,9,tan);e(168,31,44,8,cream);
+    r(126,53,84,4,tan);r(126,52,84,2,white);text(168,60,'12544',cream);
+    r(134,91,68,5,tan);r(134,91,68,2,cream);entry(a,168,138);
+    for(let y=136;y<149;y+=3){r(141,y,54,3,cream);r(141,y+2,54,1,'#997d80');}
+    box(131,105,74,13,ink,wine,clay);text(168,109,'AICADIUM',white);
+    for(const x of [132,200])r(x,117,3,22,ink);
+    for(const x of [24,203]){
+      for(let i=0;i<8;i++){
+        const u=x+i*14;
+        r(u,137,15,10,leaf);
+        for(let j=0;j<3;j++)e(u+noise(u,j)%9,131+j*4,6,6,j%2?lime:leaf);
+      }
+      shrubs(a,x-4,142,117);
+    }
+    for(const x of [28,98,237,310]){
+      r(x-2,95,5,40,wine);
+      for(let i=0;i<28;i++){
+        const y=85+i,u=x+(noise(i,x)%21-10)*i/23;
+        e(u,y,6,5,teal);e(u-2,y-2,5,4,i%3?leaf:lime);
+      }
+    }
+  }
+  function street(a,night,up){
+    const {r,w,h,box,text}=a,m=w/2;
+    sky(a,night);
+    r(0,137,w,h-137,'#d6a381');
+    for(let y=138;y<h;y+=9)for(let x=-(y%18);x<w;x+=18){
+      r(x,y,17,8,noise(x,y)%3?tan:'#f2cda6');r(x+1,y,16,1,cream);
+    }
+    r(0,174,w,37,ink);r(0,176,w,33,'#606076');r(0,173,w,1,cream);r(0,211,w,1,cream);
+    for(let x=1;x<w;x+=22)r(x,193,13,1,gold);
+    for(let y=178;y<209;y+=5)r(m-18,y,36,3,'#f1e4ce');
+    if(up)bluff(a,night);
+    else{market(a,night);aventine(a,night);}
+    if(night)r(0,0,w,h,'#19174940');
+    if(!up)gardens(a,night,m);
+    for(const x of up?[9,327]:[8,119,277,409])palm(a,x,147,x===119?78:88,x<m?-4:4);
+    for(const x of [0,w-70]){
+      r(x,218,70,h-218,leaf);shrubs(a,x+3,223,64);shrubs(a,x+3,237,64);
+    }
+    for(const [x,s] of [[m-56,'STREETS'],[m+56,up?'NOBEL DR':'HIGH BLUFF']]){
+      for(const i of [-25,22])box(x+i,224,4,13,clay,wine,cream);
+      box(x-35,215,70,15,teal,ink,aqua);text(x-4,220,s,white);
+      for(let j=0;j<5;j++)r(x+24-j,x<m||up?224-j:220+j,1+2*j,1,gold);
+    }
+    const u=m-86;
+    r(u,155,3,16,ink);box(u-35,149,73,13,pine,ink,white);
+    text(u+1,153,up?'HIGH BLUFF DR':'NOBEL DRIVE',white);
+    if(!up)for(const x of [m-39,m+39]){
+      r(x-1,148,3,9,ink);box(x-3,144,7,7,night?gold:cream,ink,white);
+      if(night)a.e(x,147,8,8,'#fffda425');
+    }
+  }
+  function plant(a,x,y){
+    a.e(x,y,11,3,shade);a.box(x-6,y-12,13,12,clay,wine,cream);
+    for(const [dx,dy] of [[-9,16],[10,14],[-6,25],[6,24],[1,30]]){
+      a.line(x,y-10,x+dx,y-dy,pine);a.e(x+dx,y-dy,4,5,teal);a.e(x+dx-1,y-dy-2,3,3,leaf);
+    }
+  }
+  function office(a,night,old){
+    const {r,e,box,text}=a;
+    if(old){
+      a.plank(7,65,274,156,['#b2755a','#dc9970','#edb886']);
+      e(144,136,118,53,deep);e(144,134,115,50,glass);e(141,135,95,39,'#66bac2');
+      for(let x=15;x<=244;x+=32)pane(a,night,x,11,30,51);
+      // A curved caramel banquette below the front glass.
+      for(let x=1;x<=10;x++){
+        const u=x*7+11,v=Math.round((x-5.5)**2*.7)+85;
+        e(u,v,9,3,shade);box(u-5,v-25,12,26,red,wine,peach);box(u-5,v-11,12,8,clay,wine,tan);
+      }
+      for(const x of [44,69]){
+        r(x-2,88,4,11,ink);e(x,99,7,2,ink);e(x,87,12,5,ink);e(x,85,12,4,tan);
+      }
+      plant(a,95,81);
+    }else{
+      r(8,66,272,155,'#a9c6c3');
+      for(let x=9;x<272;x+=24)for(let y=66;y<215;y+=24)r(x,y,Math.min(23,280-x),Math.min(23,221-y),'#bad5cc');
+      for(const x of [18,222])pane(a,night,x,13,48,43);
+      box(24,20,78,40,white,deep,aqua);
+      for(let j=0;j<10;j++)for(let i=0;i<5;i++)r(31+j*6,26+i*5,5,4,[ice,aqua,glass,teal][noise(j,i)%4]);
+      box(15,65,80,33,deep,ink,aqua);box(13,56,84,21,white,deep,ice);
+      for(const x of [26,52,78]){
+        box(x-8,40,19,27,glass,ink,white);r(x-5,48,12,13,deep);r(x-3,50,8,3,aqua);
+        r(x+6,63,2,2,lime);
+      }
+      plant(a,107,94);
+    }
+    box(108,16,101,37,deep,ink,aqua);text(158,23,'AICADIUM',white,2);
+    text(158,40,old?'WEWORK  400':'SUITE 140',gold);
+    for(const x of [39,250]){
+      r(x-1,4,2,19,ink);e(x,24,9,5,ink);e(x,26,8,2,gold);e(x,27,4,1,cream);
+    }
+    a.table(231,100,73);
+    for(const x of [210,245]){
+      box(x-11,49,27,22,deep,ink,aqua);r(x,70,4,6,ink);r(x-5,76,14,2,ink);
+      for(let j=0;j<3;j++){e(x-5+7*j,60,3,3,aqua);e(x-5+7*j,60,2,2,deep);r(x-6+7*j,59,2,2,ice);}
+      r(x-10,79,24,4,deep);r(x-8,80,20,1,glass);
+    }
+    plant(a,276,95);
+    for(const x of [26,71,201,246]){
+      box(x-1,151,22,20,deep,ink,aqua);r(x+7,170,6,4,ink);
+    }
+    for(const x of [59,229]){
+      a.table(x,190,86);
+      for(const dx of [-25,20]){
+        const u=x+dx;
+        box(u-9,151,21,15,deep,ink,aqua);
+        for(let i=0;i<4;i++)r(u-6,154+i*3,5+noise(x,i)%9,1,i%2?gold:ice);
+        box(u-10,166,23,6,'#a6b1b9',ink,white);
+      }
+      r(x,160,7,7,white);r(x,160,7,2,red);r(x+7,162,2,3,cream);
+    }
+    plant(a,15,209);plant(a,272,209);
+  }
+  function produce(a,x,y,label,color,shine){
+    const {r,e,box,text}=a;
+    box(x-38,y-32,76,33,red,wine,tan);
+    for(let i=0;i<21;i++){
+      const u=x-30+i%7*10,v=y-34+Math.floor(i/7)*9;
+      e(u,v,4,4,ink);e(u,v-1,4,3,color);r(u-2,v-3,2,1,shine);r(u+1,v-5,3,2,leaf);
+    }
+    box(x-30,y-11,60,12,pine,wine,lime);text(x,y-7,label,white);
+  }
+  function grocer(a){
+    const {box,r,e,text}=a;
+    a.plank(8,64,272,154);
+    for(let x=18;x<245;x+=36){
+      box(x,17,35,43,teal,pine,lime);
+      for(let j=0;j<4;j++)for(let i=0;i<5;i++){
+        const u=x+3+6*i,v=21+j*9;
+        r(u,v,4,7,[gold,clay,lime,cream][noise(u,v)%4]);r(u,v+2,4,2,white);
+      }
+    }
+    box(83,10,122,28,pine,ink,lime);text(144,15,'WHOLE FOODS',white,2);text(144,28,'MARKET',lime);
+    produce(a,58,93,'CITRUS','#f89823',cream);produce(a,230,93,'AVOCADOS',teal,lime);
+    produce(a,58,173,'BERRIES','#d83455','#ffb49a');
+    box(192,149,78,24,teal,pine,lime);box(191,137,80,21,tan,wine,cream);
+    for(let x=200;x<261;x+=14){
+      e(x,143,6,5,clay);e(x,142,6,4,peach);r(x-2,139,1,5,cream);r(x+1,138,1,5,cream);
+    }
+    box(201,161,60,12,pine,wine,lime);text(231,165,'BAKERY',white);
+  }
+  function room(a,id,night){
+    const {box,text}=a;
+    box(0,0,288,230,deep,ink,glass);box(7,8,274,213,cream,ink,white);
+    const old=id==='la-jolla-aventine',food=id==='la-jolla-market';
+    if(food)grocer(a);else office(a,night,old);
+    box(108,203,72,17,food?pine:deep,ink,aqua);text(144,209,food||old?'NOBEL DR':'HIGH BLUFF',white);
+    a.f([[139,220],[149,220],[144,225]],gold);
+  }
+  // Tall screens reveal a little extra sky and the planted median.
+  // These margins never change the player's walking or zoom bounds.
+  function margins(a,night,pad){
+    const {r,e,w,h}=a;
+    a.fade(-pad,0,night?['#0b1838','#111f41','#172247']:['#3176c0','#3687ce','#459dda']);
+    if(night){
+      for(let j=0;j<95;j++)r(noise(j,1)%w,-noise(j,12)%pad-1,1,1,white);
+    }else for(let j=0;j<5;j++){
+      const x=noise(j,13)%w,y=-12-noise(j,23)%(pad-22);
+      e(x,y,31,1,'#ddf7ff9a');e(x-8,y-3,11,3,'#ddf7ff9a');r(x+17,y+3,28,1,'#ddf7ff9a');
+    }
+    r(0,h,w,pad,leaf);
+    for(let i=0;i<11;i++)shrubs(a,0,h+3+i*10,w);
+    for(const x of [w/2-56,w/2+56]){
+      r(x-19,h,38,pad,clay);
+      for(let y=h;y<h+pad;y+=8)r(x-18,y,36,7,tan);
+    }
+    for(let i=0;i<85;i++){
+      const x=noise(i,20)%w,y=h+25+noise(i,28)%(pad-20);
+      e(x,y,18,12,pine);e(x-1,y-4,17,9,i%2?teal:leaf);
+      for(let j=0;j<16;j++)r(x+noise(i,j)%23-12,y-noise(j,i)%11,3,2,i%2?'#b782bd':'#f28a72');
+    }
+    if(night){r(0,-pad,w,pad,'#19174940');r(0,h,w,pad,'#19174940');}
+  }
+  function map(id,w,h,night){
+    const nobel=id==='la-jolla-nobel',up=id==='la-jolla-bluff',pad=nobel||up?146:0;
+    const sheet=canvas(w,h+2*pad),a=FarmPlacesArt.kit(sheet);
+    a.d.translate(0,pad);
+    if(pad){
+      a.h=h;
+      street(a,night,up);
+      margins(a,night,pad);
+    }else room(a,id,night);
+    return (d,p,s)=>{
+      d.drawImage(sheet,0,-pad);
+      if(still.matches)return;
+      if(nobel){
+        for(const [x,y] of [[173,20],[243,17],[152,83],[231,96],[274,100]]){
+          const k=Math.round(Math.sin(2*s+x)*4);
+          if(k>0){p.rect(x-k,y,k*2+1,1,white);p.rect(x,y-k,1,k*2+1,white);}
+        }
+      }else if(!up&&id!=='la-jolla-market'){
+        const u=Math.floor(s*9)%21;
+        p.rect(201+u,53,1,14,lime);p.rect(236+u,53,1,14,lime);
+      }
+    };
+  }
+  function photograph(a,night){
+    sky(a,night);a.r(0,120,200,40,teal);gardens(a,night,100);
+    palm(a,15,149,100,5);palm(a,184,149,87,-5);
+  }
+  function inspect(a,missing,marked){
+    const {box,e,r,text}=a;
+    box(0,0,180,66,deep,ink,aqua);
+    for(let i=0;i<3;i++){
+      const u=34+i*56;
+      e(u,28,20,20,ink);e(u,28,19,19,marked&&i===missing?gold:aqua);e(u,28,17,17,teal);
+      for(const [j,x,y] of [[0,0,-10],[1,10,0],[2,0,10],[3,-10,0]]){
+        if(i===missing&&j===1)continue;
+        e(u+x,28+y,5,5,ink);e(u+x,27+y,4,4,cream);r(u+x-3,27+y,7,1,red);
+      }
+      text(u,54,'ABC'[i],white);
+    }
+  }
+  return {temple,map,photograph,inspect};
+})();
+
+;
+/* farm-la-jolla.js */
+/* The coast road links the tower at the Aventine to High Bluff Drive. */
+'use strict';
+window.FarmLaJolla=(()=>{
+  const nobel='la-jolla-nobel',bluff='la-jolla-bluff',market='la-jolla-market',
+    aventine='la-jolla-aventine',suite='la-jolla-aicadium';
+  const names={
+    [nobel]:'La Jolla · Nobel Drive',[bluff]:'Carmel Valley · High Bluff Drive',
+    [market]:'Whole Foods Market · La Jolla',[aventine]:'Aicadium · WeWork Aventine',
+    [suite]:'Aicadium · One Del Mar'
+  };
+  const rect=(x,y,w,h)=>({x,y,w,h});
+  function make(id,t){
+    const street=id===nobel||id===bluff,up=id===bluff,food=id===market;
+    const w=street?(up?336:416):288,h=street?244:230,m=w/2;
+    const targets=[],seats=[],spots={},blocks=[];
+    const block=(key,...coords)=>blocks.push({key,...rect(...coords)});
+    const look=(key,label,x,y,...coords)=>targets.push({kind:'look',id:key,label,laJolla:id,x,y,hitbox:rect(...coords)});
+    function portal(to,label,x,y,dir,...coords){
+      const exit=to==='crossroads'||!street;
+      targets.push({kind:'portal',id:exit?'exit':to,label,dir,to,x,y,arrival:{x:to==='crossroads'?m-5:x,y:y+(dir==='up'?24:-32)},
+        hitbox:rect(...coords)});
+    }
+    if(street){
+      portal('crossroads','La Jolla streets',m-56,228,'down',m-95,212,78,28);
+      portal(up?nobel:bluff,names[up?nobel:bluff],m+56,228,'down',m+17,212,78,28);
+      if(up)portal(suite,'Aicadium · Suite 140',168,153,'up',40,22,257,128);
+      else{
+        portal(market,names[market],62,153,'up',5,65,114,85);
+        portal(aventine,'Aicadium · WeWork, 4th floor',324,153,'up',285,17,125,132);
+        look('temple','San Diego California Temple',208,153,136,9,144,141);
+      }
+      seats.push({x:m+63,y:167,path:[{x:m+63,y:167},{x:m-34,y:167}]});
+    }else{
+      const back=id===suite?bluff:nobel;
+      portal(back,names[back],144,211,'down',106,202,76,24);
+      if(food){
+        for(const [key,label,x,y] of [['citrus','California citrus',58,93],['avocados','Avocados',230,93],
+          ['berries','Strawberries',58,173],['bread','The bakery',230,173]]){
+          look(key,label,x,y+6,x-39,y-40,78,42);
+          block(key,x-38,y-25,76,26);
+        }
+        seats.push({x:184,y:119,path:[{x:184,y:119},{x:98,y:119}]});
+      }else{
+        spots.robertYoung={x:144,y:120,face:'down',fixed:true};
+        seats.push(spots.robertYoung);
+        for(const x of [16,186])block('desks-'+x,x,158,86,31);
+        block('lounge',15,68,80,31);block('demo',195,69,72,30);
+        look('directory','Aicadium · Directory',150,72,104,13,106,42);
+        look('demo','Visual inspection demo',231,106,193,48,78,56);
+        look('break',id===suite?'The inspection camera':'WeWork lounge',56,106,13,35,82,65);
+        for(const x of [59,229])look('desk-'+x,'The project notebook',x,150,x-45,150,90,40);
+      }
+    }
+    return {w,h,name:names[id],targets,seats,spots,blocks,viewWidth:street?324:244,
+      bounds:street?rect(8,148,w-16,89):rect(12,66,264,151),
+      spawn:{x:m,y:street?188:176},paint:FarmLaJollaArt.map(id,w,h,t.night)};
+  }
+  function locals(id,t,local){
+    if(id===aventine||id===suite)return FarmRobert.locals(id,t).map(p=>({...p,laJolla:id}));
+    if(t.night)return [];
+    const [name,age,sex,n,color,line]=id===market?
+      ['Jules',24,'Male',4,'#187059','The bread’s still hot. If I put it in a bag right now the crust will go soft.']:
+      id===bluff?['Sam',36,'Female',5,'#39818a','Suite 140, through the glass doors. Try the inspection demo. I missed the first one.']:
+      ['Tess',31,'Female',8,'#c85949','You should see those two spires from the freeway at night. They look like a hologram.'];
+    return [{...local(id+'-neighbor',name,age,sex,n,{shirtColor:color,hat:0}),laJolla:id,line}];
+  }
+  const leave=['Step away',()=>closeModal(),'leave'];
+  function meet(p){
+    if(p.cardKey==='robert-young')return FarmRobert.talk(p.laJolla);
+    FarmPage.scene(p.name,p.line,[leave]);
+  }
+  function photograph(night){
+    const {show,canvas,text}=FarmPage;
+    const root=show('San Diego California Temple',canvas(200,160,'Twin white spires above the palms')+
+      text(night?'From the road, the whole building seems to hang in the air.':'On top of the eastern spire, a little gold trumpet catches the sun.'),[
+        [night?'See it in daylight':'See it after dark',()=>photograph(!night),'light'],leave]);
+    FarmLaJollaArt.photograph(FarmPlacesArt.kit(root.querySelector('canvas')),night);
+  }
+  // One quick quality-control challenge on the office monitor.
+  function demo(missing=Math.floor(Math.random()*3),pick=-1){
+    const {show,canvas,text}=FarmPage,correct=pick===missing;
+    const line=correct?'You caught it! There’s an empty spot where the fourth screw should be.':
+      pick<0?'One of these parts is missing a screw. Which one?':'That one has all four. Look at the right edge of each disk.';
+    const root=show('Aicadium · Visual inspection',canvas(180,66,'Three metal disks, one missing a screw')+text(line),[
+      ...correct?[['Try another',()=>demo(),'again']]:['A','B','C'].map((c,i)=>[c,()=>demo(missing,i),c]),leave]);
+    FarmLaJollaArt.inspect(FarmPlacesArt.kit(root.querySelector('canvas')),missing,correct);
+  }
+  function use(o,t){
+    if(o.id==='temple')return photograph(t.night);
+    if(o.id==='demo')return demo();
+    const office=o.laJolla!==market,old=o.laJolla===aventine;
+    const line={
+      directory:old?'WeWork Aventine · 8910 University Center Lane, Suite 400 · La Jolla':
+        'One Del Mar · 12544 High Bluff Drive, Suite 140 · San Diego',
+      break:old?'The curve of the sofa follows the curve of the building. Somebody has tucked a coffee spoon between two cushions.':
+        'A row of cameras points straight down. On the monitor, a screw head fills the whole screen.',
+      'desk-59':'“Photograph a perfect part first.” Below it there’s a drawing of a disk with four screws.',
+      'desk-229':'“A perfectly good part failed inspection at 4 PM.” Someone has drawn a sun, a long shadow and a plan for a curtain.',
+      citrus:'The last little wedge of blood orange stains your fingers pink.',
+      avocados:'A card by the basket says “Ripe today.” Someone has added “At 3:15.”',
+      berries:'A sample tray of Carlsbad strawberries. You can smell them from the next aisle.',
+      bread:'A baker tears a warm loaf in half. The crust crackles all the way down the aisle.'
+    };
+    FarmPage.scene(o.label,line[o.id],[office&&['Try the inspection demo',()=>demo(),'try'],leave]);
+  }
+  return {has:id=>Object.hasOwn(names,id),make,locals,meet,use};
+})();
+
+;
 /* farm-china-coast.js */
 /* Five little places on the east coast. Static scenery is drawn once per
    visit. Time changes the skyline, the light and the people on the path. */
@@ -214224,7 +215422,38 @@ window.FarmWalksWest=(()=>{
       if(id==='pasadena')rect((18*c)%300-12,25,6,2,foam);
     }};
   }
-  return {santabarbara,losangeles,escondido,sandiego,seattle,edmonton,
+  function lajolla(a,t){
+    const {r}=a;
+    sky(a,t,103,78);
+    ridge(a,t,63,7,21,['#899eb3','#757e946a','#414468']);
+    for(let x=0;x<280;x+=18){
+      const h=9+n(x,7)%17;
+      a.box(x,82-h,19,h,'#52778f',slate,'#b5dae2');
+      for(let v=85-h;v<80;v+=5)r(x+2,v,14,2,t.night?honey:'#91c6d5');
+    }
+    FarmLaJollaArt.temple(a,181,82,.57);
+    ridge(a,t,81,4,18,['#487955','#143c3f55','#233553']);
+    water(a,t,88,37,'#56bed0','#277998');
+    sail(a,82,108,22,honey);
+    brick(a,120,76,['#b76b45','#e8a364','#edb476','#e29961']);
+    rail(a,120,true);
+    for(const [x,h,dx] of [[9,59,7],[259,70,-7],[276,53,-4]])palm(a,x,121,h,dx);
+    grass(a,193,['#92bd53','#79a74a','#adcc54',leaf,lime]);
+    for(let x=-3;x<300;x+=23)shrub(a,x,221+n(x,9)%15,20,[fir,jade,lime],x%2?coral:honey);
+    for(let x=-8;x<290;x+=30)shrub(a,x,251,19,[fir,leaf,lime],cream);
+    // The west-facing bench frames the spires across the lagoon.
+    for(const x of [127,154])r(x,112,3,15,ink);
+    for(const y of [107,112,120])a.box(122,y,39,5,cedar,ink,ochre);
+    dusk(a,t,88);
+    return {name:'Across the lagoon',look:{x:141,y:132,label:'The white spires',
+      line:'A strip of fog erases the bottom of the temple. For a minute the whole thing hangs in the air.',
+      night:'A car passes. For a second there are two temples. One on the hill and one in the glass.'},
+      animate(p,time){
+        wink(p.rect,time,92,15,0,278);
+        if(!t.night)gull(p.rect,Math.floor(time*11)%300-10,34+Math.round(3*Math.sin(time)),time);
+      }};
+  }
+  return {carlsbad:(a,t)=>FarmCarlsbad.walk(a,t),lajolla,santabarbara,losangeles,escondido,sandiego,seattle,edmonton,
     ...Object.fromEntries(Object.keys(views).map(id=>[id,(a,t)=>approach(id,a,t)]))};
 })();
 
@@ -215197,6 +216426,8 @@ window.FarmJunction=(()=>{
     rockyriver:['market','lodge','#247585','oak','pool'],
     chapel:['cafe','college','#4c91bc','oak','field'],
     greenville:['porch','college','#794c92','oak','field'],
+    carlsbad:['mission','lodge','#c97046','palm','dust'],
+    lajolla:['dome','deco','#20899a','palm','pool'],
     sandiego:['mission','lodge','#20837b','palm','pool'],
     escondido:['mission','mercado','#bf502c','palm','dust'],
     santabarbara:['mercado','mission','#287d81','palm','pool'],
@@ -215233,7 +216464,7 @@ window.FarmJunction=(()=>{
     // street into a skyline. Distant buildings break up the outer edges.
     for(const [src,x] of [[0,0],[279,mid+280]]){
       d.drawImage(horizon,src,0,1,84,x,0,mid,86);
-      const rolling=['boone','escondido','santabarbara','fujian','yunnan','losangeles','sandiego','woodstock','pasadena','saltlake'].includes(c.id);
+      const rolling=['boone','escondido','santabarbara','fujian','yunnan','losangeles','sandiego','lajolla','carlsbad','woodstock','pasadena','saltlake'].includes(c.id);
       for(let j=0;j<mid;j++){
         const top=rolling?31+Math.round(10*Math.sin(j*.04)+5*Math.sin(j*.1)):44+Math.round(3*Math.sin(j*.1));
         r(x+j,top,1,86-top,night?'#263152':ice?'#95afb4':'#658e78');
@@ -215998,6 +217229,8 @@ window.FarmTownCoordinates={
   rockyriver:{airport:[41.412,-81.850],'rockyriver-street':[41.480,-81.825]},
   chapel:{airport:[35.878,-78.787],'chapel-street':[35.914,-79.056],'chapel-campus':[35.910,-79.048]},
   greenville:{airport:[35.635,-77.385],'greenville-street':[35.613,-77.371],'greenville-campus':[35.607,-77.365]},
+  carlsbad:{airport:[32.734,-117.190]},
+  lajolla:{airport:[32.734,-117.190],'la-jolla-nobel':[32.868,-117.231],'la-jolla-bluff':[32.946,-117.240]},
   sandiego:{airport:[32.734,-117.190],'san-diego-city':[32.721,-117.173],'san-diego-zoo':[32.736,-117.151]}
 };
 
@@ -216039,6 +217272,7 @@ window.FarmTownStreets=(()=>{
     beijing:[['beijing-palace','PALACE','gate'],['beijing-park','TEMPLE OF HEAVEN','park']]
   };
   const openAir={
+    'carlsbad-trails':'park','la-jolla-nobel':'walk','la-jolla-bluff':'walk',
     town:'walk','family-nc':'walk','food-row':'walk','cherokee-lane':'walk','iv-street':'walk',
     'san-diego-city':'water','san-diego-zoo':'park','london-river':'water','paris-river':'water',
     'shanghai-bund':'water','shanghai-garden':'park','fujian-coast':'water','yunnan-hills':'park',
@@ -216207,6 +217441,8 @@ window.FarmTowns=(()=>{
     ['fujian','Fujian','XMN',24.479,118.089,'Xiamen, Fujian','fujian-coast','XIAMEN','fujian-village','VILLAGE'],
     ['yunnan','Yunnan','KMG',25.038,102.718,'Kunming, Yunnan','yunnan-city','KUNMING','yunnan-hills','YUANYANG'],
     ['beijing','Beijing','PEK',39.904,116.407,'Beijing, China','beijing-square','TIANANMEN','beijing-lobby','APARTMENT'],
+    ['carlsbad','Carlsbad','SAN',33.158,-117.351,'Carlsbad, CA','carlsbad-street','YOUNG HOUSE','carlsbad-trails','SAGE LOOP'],
+    ['lajolla','La Jolla','SAN',32.84,-117.274,'La Jolla, San Diego, CA','la-jolla-nobel','NOBEL DR','la-jolla-bluff','HIGH BLUFF'],
     ['sandiego','San Diego','SAN',32.716,-117.161,'San Diego, CA','san-diego-city','WATERFRONT','san-diego-zoo','ZOO'],
     ['saltlake','Salt Lake City','SLC',40.761,-111.891,'Salt Lake City, UT','saltlake-street','WASATCH WALK','saltlake-home',"JUDY'S"],
     ['pasadena','Pasadena','BUR',34.148,-118.145,'Pasadena, CA','pasadena-street','ARROYO','pasadena-home','PIANO ROOM'],
@@ -216225,6 +217461,7 @@ window.FarmTowns=(()=>{
   // are clockwise from north on a local equirectangular projection.
   const links=[
     ['edmonton','santabarbara'],['santabarbara','losangeles'],['losangeles','escondido'],
+    ['escondido','carlsbad'],['carlsbad','lajolla'],['lajolla','sandiego'],
     ['escondido','sandiego'],['escondido','austin'],['austin','edmonton'],
     ['austin','boone'],['boone','charlotte'],['charlotte','wilmington'],
     ['seattle','saltlake'],['saltlake','pasadena'],['pasadena','losangeles'],
@@ -216276,6 +217513,7 @@ window.FarmTowns=(()=>{
     seoul:/^seoul-/,fujian:/^fujian-/,shanghai:/^shanghai-/,changchun:/^changchun-/,yunnan:/^yunnan-/,
     london:/^london-/,paris:/^paris-/,hyderabad:/^hyderabad-/,beijing:/^beijing-/,
     boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*|safari-park)$/,sandiego:/^san-diego-/,
+    carlsbad:/^carlsbad-/,lajolla:/^la-jolla-/,
     saltlake:/^saltlake-/,pasadena:/^pasadena-/,woodstock:/^woodstock-/,rockyriver:/^rockyriver-/,
     chapel:/^chapel-/,greenville:/^greenville-/
   };
@@ -216352,6 +217590,10 @@ window.FarmTowns=(()=>{
   paths('cherokee-lane','cherokee-house cherokee-up cherokee-plaza safari-park');
   paths('cherokee-up','cherokee-top');
   paths('cherokee-plaza','cherokee-lisa cherokee-bar');
+  paths('carlsbad-street','carlsbad-home');
+  paths('carlsbad-home','carlsbad-patio');
+  paths('la-jolla-nobel','la-jolla-aventine la-jolla-market');
+  paths('la-jolla-bluff','la-jolla-aicadium');
   paths('san-diego-zoo','san-diego-friends');
   paths('escondido','escondido-house');
   paths('escondido-house','escondido-low');
@@ -216649,7 +217891,7 @@ window.FarmGlobe=(()=>{
       // Keep pins on their surveyed coordinates, but separate the captions
       // (especially in the Carolinas) into larger, independent tap targets.
       const labels={edmonton:[101,13],seattle:[30,17],waterloo:[164,36],newyork:[225,49],
-        santabarbara:[30,60],losangeles:[26,88],escondido:[87,95],sandiego:[52,113],
+        santabarbara:[30,60],losangeles:[26,88],escondido:[87,95],carlsbad:[24,103],lajolla:[26,118],sandiego:[67,126],
         saltlake:[93,39],pasadena:[82,78],woodstock:[229,68],rockyriver:[149,56],
         chapel:[222,86],greenville:[222,129],
         austin:[127,133],boone:[161,82],charlotte:[163,102],wilmington:[226,110]};
@@ -216981,7 +218223,7 @@ window.FarmGlobe=(()=>{
 window.FarmFlightTimes=(()=>{
   const ports={
     wilmington:'ILM',charlotte:'CLT',boone:'CLT',austin:'AUS',edmonton:'YEG',waterloo:'YKF',
-    santabarbara:'SBA',losangeles:'LAX',escondido:'SAN',sandiego:'SAN',seattle:'SEA',newyork:'JFK',
+    santabarbara:'SBA',losangeles:'LAX',escondido:'SAN',sandiego:'SAN',carlsbad:'SAN',lajolla:'SAN',seattle:'SEA',newyork:'JFK',
     saltlake:'SLC',pasadena:'BUR',woodstock:'IAD',rockyriver:'CLE',chapel:'RDU',greenville:'PGV',
     seoul:'ICN',london:'LHR',paris:'CDG',hyderabad:'HYD',beijing:'PEK',changchun:'CGQ',
     shanghai:'PVG',fujian:'XMN',yunnan:'KMG'
@@ -217276,6 +218518,7 @@ window.FarmFlights=(()=>{
     saltlake:'Wasatch Walk · Judy’s',pasadena:'Burbank to the Arroyo · Piano room',
     woodstock:'Dulles to Main Street · Samia’s',rockyriver:'Cleveland to Riverside · Yoga studio',
     chapel:'Franklin Street · UNC',greenville:'Uptown · ECU',
+    carlsbad:'Young house · Sage Loop',lajolla:'Nobel Drive · Aicadium at High Bluff',
     escondido:'Cherokee Lane · Zoo Safari Park',sandiego:'Waterfront · San Diego Zoo'
   };
   function family(){
@@ -217330,7 +218573,7 @@ window.FarmFlights=(()=>{
     const choices=[
       FarmPage.group('North America',[
         region('Carolina',['charlotte','wilmington','boone','chapel','greenville']),
-        FarmPage.group('Pacific',[region('Southern California',['santabarbara','losangeles','escondido','sandiego','pasadena']),region('Northwest',['seattle'])].filter(Boolean)),
+        FarmPage.group('Pacific',[region('Southern California',['santabarbara','losangeles','escondido','carlsbad','lajolla','sandiego','pasadena']),region('Northwest',['seattle'])].filter(Boolean)),
         FarmPage.group('Central & Northeast',[region('Inland',['austin','edmonton','saltlake']),region('Great Lakes & Atlantic',['waterloo','newyork','rockyriver','woodstock'])])
       ],'US & Canada'),
       region('Europe',['london','paris']),FarmPage.group('Asia',[region('South Korea',['seoul']),region('India',['hyderabad']),region('Northern China',['beijing','changchun']),region('East China',['shanghai','fujian']),region('Southwest China',['yunnan'])].filter(Boolean))
@@ -223167,6 +224410,13 @@ window.FarmFamilyKeys=(()=>{
     const view=localStorage.getItem('ancestral.family-view.v1')||'';
     return /^family\.[a-f0-9]{32}\.(jason|mei|ramya)\.(?:jason|legacy-mei|legacy-ramya|[a-f0-9]{32})\.[a-f0-9]{64}$/.exec(view)?.[1]||'';
   }
+  // Local journals can use the same names as the three adult seats. Only
+  // the signed-in player can make that journal eligible for Switch.
+  function switchAdmin(){
+    if(!admitted||FarmTogether.tabletActive()||FarmLife.profile?.invited)return false;
+    const player=FarmJoin.current()?.role||savedPlayer(localStorage.getItem(deviceSlot));
+    return player?Object.hasOwn(names,player):FarmAccess.status()==='developer'&&FarmAccess.allowed();
+  }
   function paired(){
     if(FarmJoin.current())return true;
     try{
@@ -223352,7 +224602,7 @@ window.FarmFamilyKeys=(()=>{
   }
   window.addEventListener('load',invitation,{once:true});
   window.addEventListener('hashchange',invitation);
-  return {start,authorized,unlock,remember,signedOut,open,invitePerson:FarmInvites.contact};
+  return {start,authorized,switchAdmin,unlock,remember,signedOut,open,invitePerson:FarmInvites.contact};
 })();
 
 ;
@@ -226672,7 +227922,7 @@ window.FarmCityIcons=(()=>{
   };
   const badges={
     edmonton:'ca',waterloo:'ca',austin:'tx',boone:'nc',charlotte:'nc',wilmington:'nc',
-    santabarbara:'cal',escondido:'cal',sandiego:'cal',losangeles:'cal',newyork:'us',seattle:'us',
+    santabarbara:'cal',escondido:'cal',sandiego:'cal',lajolla:'cal',carlsbad:'cal',losangeles:'cal',newyork:'us',seattle:'us',
     saltlake:'us',pasadena:'cal',woodstock:'us',rockyriver:'us',chapel:'nc',greenville:'nc',
     seoul:'kr',london:'uk',paris:'fr',hyderabad:'in',beijing:'cn',yunnan:'cn',shanghai:'cn',fujian:'cn',changchun:'cn'
   };
@@ -227116,6 +228366,37 @@ window.FarmCityIcons=(()=>{
         for(const x of [26,43])r(x,32,2,10,'#efb25b');
         for(let i=0;i<3;i++)r(23-i*2,42+i*2,25+i*4,2,i%2?ochre:coral);
         palm(6,47,27);palm(66,47,20);palm(77,45,16);
+        break;
+      case 'lajolla':
+        sky('dawn',13,15);ridge(29,slate,12);ridge(33,fir,6);
+        r(16,26,41,14,ice);r(19,25,32,13,snow);
+        for(const [x,h] of [[18,17],[54,17],[35,22],[26,6],[46,6]]){
+          f([[x-6,33],[x,4+h],[x+6,33]],snow);
+          r(x-4,24,9,13,ice);r(x-3,22,5,15,snow);r(x,27,1,8,slate);
+          for(let j=-1;j<=1;j++){
+            const u=x+4*j,y=h+5*Math.abs(j);
+            f([[u-3,25],[u,y],[u+3,25]],j===1?ice:snow);
+            r(u,y-2,1,5,ivory);
+          }
+          dot(x,h-3,gold);
+        }
+        for(const x of [23,31,40,49])arch(x,32,1,37,sea);
+        for(let i=0;i<3;i++)r(13-i*2,37+2*i,47+4*i,2,i%2?ice:ivory);
+        palm(6,47,24);palm(67,45,21);r(0,43,80,6,pine);
+        for(let i=0;i<18;i++)r(noise(i,6)%80,43+i%4,2,1,i%3?lime:coral);
+        break;
+      case 'carlsbad':
+        sky('peach',48,12);water(22);ridge(30,pine,6);ridge(33,leaf,4);
+        // Ranunculus rows above the Pacific, a windmill behind the fields.
+        for(let j=0;j<10;j++)f([[20+j*4,32],[-25+j*15,48],[-17+j*15,48]],[lemon,red,coral,ivory][j%4]);
+        f([[14,35],[18,16],[25,16],[30,35]],ivory);
+        r(24,22,2,12,ochre);arch(20,31,2,35,walnut);
+        f([[14,20],[21,11],[29,20]],brick);
+        for(const [u,v] of [[11,7],[33,9],[32,31],[10,29]]){
+          line(21,19,u,v,ink);line(22,19,u+1,v,ink);
+          line((21+u)/2,(19+v)/2,u,v,ivory);
+        }
+        e(21,19,2,2,gold);palm(72,43,21);
         break;
       case 'sandiego':
         sky('noon',22,10,7);city(29,9,sea,slate,ice);water(29);
@@ -227761,7 +229042,7 @@ window.FarmSpaceTime=(()=>{
     return true;
   }
   const globe=[
-    ['North America','United States','austin boone chapel charlotte escondido greenville losangeles newyork pasadena rockyriver saltlake sandiego santabarbara seattle wilmington woodstock','USA US America'],
+    ['North America','United States','austin boone carlsbad chapel charlotte escondido greenville lajolla losangeles newyork pasadena rockyriver saltlake sandiego santabarbara seattle wilmington woodstock','USA US America'],
     ['North America','Canada','edmonton waterloo'],
     ['Europe','United Kingdom','london','UK England Britain'],
     ['Europe','France','paris'],
@@ -231523,7 +232804,7 @@ window.FarmAlbumPortraits=(()=>{
 window.FarmFaces=(()=>{
   const {profile}=FarmPeople;
   // Hiding a page in this album must not remove a person from a saved game or an invitation.
-  const ids=FarmPeople.facesIds.filter(id=>!['joseph-ledoux','amy-silvers'].includes(id));
+  const ids=Object.freeze(FarmPeople.facesIds.filter(id=>!['joseph-ledoux','amy-silvers'].includes(id)));
   const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
   function date(n){
     if(!n)return '';
@@ -231545,7 +232826,7 @@ window.FarmFaces=(()=>{
   }
   const label=id=>valid(id)?(id==='brian'?entry(id).full:id==='cynthia-clegg'?name(entry(id)):short(entry(id))):id;
   const featured=Object.freeze(['jason',archive,'ramya','mei','luna','susie','mark','scott','sheila','helen',
-    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod','gpt','yhwh']);
+    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod','robert-young','gpt','yhwh']);
   // Only confirmed family links. Never group people by a matching surname.
   function pages(){
     const first=featured.filter(valid);
@@ -231571,10 +232852,14 @@ window.FarmFaces=(()=>{
     const year=(p.possibleYears?p.possibleYears.join(' or ')+'?':'')||(p.estimatedYear?'about '+p.estimatedYear:'');
     return [day,year].filter(Boolean).join(', ');
   }
-  function knownNumber(id){
+  function privateView(){
     const me=FarmLife.profile;
     if(!me||FarmLife.visiting||me.story||FarmYears.future()||!FarmFamilyKeys.authorized()||
-      !me.invited&&Homestead.owner()!==FarmLife.role)return;
+      !me.invited&&Homestead.owner()!==FarmLife.role)return false;
+    return true;
+  }
+  function knownNumber(id){
+    if(!privateView())return;
     return FarmCards.privateContacts().find(c=>c.character===id&&c.phone)?.phone;
   }
   function castForInvites(){
@@ -231664,6 +232949,16 @@ window.FarmFaces=(()=>{
   }
   function cover(canvas,id){
     const a=FarmPlacesArt.kit(canvas),{r,e,w,h}=a;
+    if(id==='robert-young'){
+      // A ripple of clouds like the cover above his profile photograph.
+      a.fade(0,h,['#ded9cf','#b9c6d1','#849db4','#54718e','#395c79']);
+      for(let j=0;j<10;j++)for(let x=-8;x<w+12;x+=3){
+        const y=4*j+Math.round(3*Math.sin(x*.069-j*.43)+4*Math.cos(x*.047+j*.29)+x*.036);
+        e(x,y,3+FarmArt.noise(x,j)%8,1+j%3,'#29466742');
+        e(x,y-2,4+FarmArt.noise(j,x)%9,1+j%2,j%3?'#fffdf0be':'#e6eceeb0');
+      }
+      return;
+    }
     const sky=['gpt','yhwh','luna'].includes(id);
     a.horizon(34,sky);
     const coast=['bodega','wilmington','christchurch','rockyriver','newyork'].includes(profile(id).home?.city);
@@ -231685,6 +232980,20 @@ window.FarmFaces=(()=>{
       if(visible.length)groups.push('<section><h4>'+esc(title)+'</h4>'+visible.join('')+'</section>');
     }
     const line=(title,value)=>value?'<div class="faces-fact"><b>'+esc(title)+'</b><span>'+esc(String(value))+'</span></div>':'';
+    if(p.headline){
+      const item=([role,org,when,description,skill])=>'<div class="faces-position"><strong>'+esc(role)+
+        '</strong><div>'+esc(org)+'</div><small>'+esc(when)+'</small>'+
+        (description?'<p>'+esc(description)+'</p>':'')+(skill?'<small>'+esc(skill)+'</small>':'')+'</div>';
+      const summary='<div class="faces-intro">'+esc(p.headline)+'<small>'+esc(p.affiliation.join(' · '))+
+        '</small><small>'+esc(p.home.place)+'</small></div>';
+      group('About',[line('Goes by',p.aliases.join(', ')),line('Pronouns',p.pronouns),line('Mobile',knownNumber(id)),
+        '<div>'+esc(p.about)+'</div>']);
+      group('Services',['<div class="faces-services">'+p.services.map(s=>'<span>'+esc(s)+'</span>').join('')+'</div>']);
+      group('Experience',p.jobs.map(item));
+      group('Education',p.education.map(item));
+      group('Volunteering',p.volunteering.map(item));
+      return summary+groups.join('');
+    }
     group('About',[
       line('Full name',p.full||p.called&&name(p)),line('Also known as',p.aliases?.join(', ')),
       line('Former name',p.formerly&&p.first+' '+p.formerly),line('Birthday',birthday(p)),
@@ -231728,23 +233037,36 @@ window.FarmFaces=(()=>{
     group('Family',[line('Married',date(p.married)),...links,line('Relatives',p.relatives?.join(', ')),line('Pets',p.pets?.join(', '))]);
     return groups.join('');
   }
-  function open(first){
+  function open(first,switching=false){
+    if(switching&&!FarmSixChurch.admin())return;
     const image=portraits(),stack=[];
-    const shell=FarmPage.show('Faces','<div class="faces-app"></div>',[],'faces').querySelector('.faces-app');
-    const groups=pages(),all=groups.flat();
+    const title=switching?'Switch':'Faces';
+    const shell=FarmPage.show(title,'<div class="faces-app"></div>',[],'faces').querySelector('.faces-app');
+    // The 2017 page is a second profile for the same person.
+    const groups=pages().map(group=>switching?group.filter(id=>id!==archive):group),all=groups.flat();
+    const current=FarmSixChurch.form()||FarmLife.role;
+    function play(id){
+      if(!shell.isConnected||!FarmSixChurch.admin()||!ids.includes(id))return;
+      if(id===current)return closeModal();
+      FarmSixChurch.selectForm(id);
+    }
     const index=new Map(all.map(id=>{
       const p=entry(id);
       const keys=[id==='yhwh'?'Yahweh':null,id===archive?'2017 old dead skull doot trumpet Mr Skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,p.affiliation,
-        id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets];
+        id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets,p.headline,p.services,p.volunteering];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
     let query='',selected='',page=0;
     const grid=()=>{
       selected='';
       shell.innerHTML='<div class="faces-search"><input type="search" aria-label="Find a face" autocomplete="off" placeholder="Name, place or school"></div>'+
-        '<div class="faces-pages" role="group" aria-label="Faces pages">'+groups.map((g,i)=>
-          '<button type="button" data-face-page="'+i+'" aria-pressed="'+String(page===i)+'">Page '+(i+1)+'</button>').join('')+
-        '</div><div class="faces-list"></div>';
+        '<div class="faces-pages" role="group" aria-label="'+title+' pages">'+['Primary','Secondary','Tertiary'].map((tier,i)=>
+          '<button type="button" data-face-page="'+i+'" aria-pressed="'+String(page===i)+'">'+tier+'</button>').join('')+
+        '</div>'+(switching?'<div class="faces-playing"><span>Playing as <strong>'+esc(label(current))+'</strong></span>'+
+          (current!==FarmLife.role?'<button type="button" data-switch-self>Return to myself</button>':'')+'</div>':'')+
+        '<div class="faces-list"></div>';
+      const reset=shell.querySelector('[data-switch-self]');
+      if(reset)reset.onclick=()=>play(FarmLife.role);
       const field=shell.querySelector('input'),list=shell.querySelector('.faces-list');
       field.value=query;
       const filter=()=>{
@@ -231752,8 +233074,13 @@ window.FarmFaces=(()=>{
         const words=norm(query).split(/\s+/);
         const matched=(norm(query)?all:groups[page]).filter(id=>words.every(w=>index.get(id).includes(w)));
         shell.querySelectorAll('[data-face-page]').forEach((b,i)=>b.setAttribute('aria-pressed',String(!norm(query)&&page===i)));
-        list.innerHTML=matched.map(id=>'<button type="button" data-person="'+escAttr(id)+'">'+image(id)+
-          '<span>'+esc(label(id))+'</span>'+(id===archive?'<small>2017</small>':id==='jason'?'<small>Now</small>':'')+'</button>').join('')||'<div role="status">No matches. Try a different name.</div>';
+        list.innerHTML=matched.map(id=>{
+          const action=switching?' aria-label="'+escAttr((id===current?'Playing as ':'Switch to ')+label(id))+'"'+
+            (id===current?' aria-current="true"':''):'';
+          const era=switching?'':id===archive?'<small>2017</small>':id==='jason'?'<small>Now</small>':'';
+          return '<button type="button" data-person="'+escAttr(id)+'"'+action+'>'+image(id)+
+            '<span>'+esc(label(id))+'</span>'+era+'</button>';
+        }).join('')||'<div role="status">No matches. Try a different name.</div>';
       };
       field.oninput=filter;
       shell.querySelectorAll('[data-face-page]').forEach((b,i)=>b.onclick=()=>{
@@ -231773,6 +233100,49 @@ window.FarmFaces=(()=>{
       else{
         cover(shell.querySelector('canvas'),id);
         if(id==='jason')FarmSunrise.current(profilePage);
+        if(FarmSixChurch.admin()){
+          const button=document.createElement('button');
+          const target=id===current?FarmLife.role:id;
+          button.type='button';button.dataset.switchTo=target;
+          button.textContent=target===current?'Playing as '+label(id):
+            target===FarmLife.role?'Return to myself':'Switch to '+label(id);
+          button.disabled=target===current;
+          button.onclick=()=>play(target);
+          profilePage.querySelector('.faces-banner').append(button);
+        }
+      }
+      if(id==='robert-young'){
+        const intro=profilePage.querySelector('.faces-intro');
+        const switchTo=profilePage.querySelector('[data-switch-to]');
+        if(switchTo)intro.append(switchTo);
+        FarmRobert.visit(intro);
+        if(privateView()){
+          const pages=FarmCards.privatePages(id);
+          if(pages.length){
+            // The unmodified source card stays in the private gallery. The
+            // banner frames the original headshot from its first page.
+            const picture=profilePage.querySelector('.faces-banner img');
+            const source=document.createElement('span');
+            source.className='faces-source-portrait';
+            source.style.backgroundImage='url("'+pages[0]+'")';
+            picture.replaceWith(source);
+            const gallery=document.createElement('details');
+            const heading=document.createElement('summary');
+            heading.textContent='LinkedIn screenshots · '+pages.length;
+            gallery.append(heading);
+            for(const [i,src] of pages.entries()){
+              const img=new Image();
+              img.alt='LinkedIn profile · page '+(i+1);img.loading='lazy';img.src=src;
+              gallery.append(img);
+            }
+            intro.append(gallery);
+          }else{
+            const add=document.createElement('button');
+            add.type='button';add.dataset.importCard=id;add.textContent='Import private contact card';
+            add.onclick=()=>FarmCards.importCard(id);
+            intro.append(add);
+          }
+        }
       }
       const ink=shell.querySelector('[data-marital]');
       if(ink)ink.onclick=()=>{
@@ -231801,6 +233171,7 @@ window.FarmFaces=(()=>{
     shell.onclick=e=>{
       const id=e.target.closest('[data-person]')?.dataset.person;
       if(!valid(id))return;
+      if(switching)return play(id);
       stack.push({id:selected,top:shell.scrollTop,page,query});
       detail(id);shell.scrollTop=0;
       shell.querySelector('[data-faces-back]').focus({preventScroll:true});
@@ -231813,8 +233184,8 @@ window.FarmFaces=(()=>{
     if(!b)return false;
     b.click();return true;
   }
-  FarmLife.register({faces:open});
-  return {open,back,portraits,pages,castForInvites};
+  FarmLife.register({faces:open,switch:()=>open(null,true)});
+  return {open,back,portraits,pages,castForInvites,ids};
 })();
 
 ;
