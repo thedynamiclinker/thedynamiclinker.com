@@ -178,6 +178,57 @@ class Delivery(unittest.TestCase):
         self.assertFalse(r.current(catalog["apps"]["ancestral"], "source", "new"))
         self.assertFalse(r.current(None, "", ""))
 
+    def test_legacy_wobot_upgrade_preserves_devices_and_rechecks_delivery(self):
+        main = r.BUNDLES["wobot"]
+        legacy = r.MANIFEST["WOBOT_LEGACY"]
+        profiles = dict.fromkeys(r.bundle_ids("wobot"), b"new")
+        old_pack = encode(gzip.compress(json.dumps({main: encode(b"old")}).encode()))
+        self.assertEqual(r.profiles_for("wobot", old_pack, legacy), {main: b"old"})
+        with self.assertRaises(r.SigningError):
+            r.profiles_for("wobot", old_pack, "new")
+        with zipfile.ZipFile(self.file, "w") as ipa:
+            ipa.writestr("Payload/Wobot.app/Info.plist", plistlib.dumps({
+                "CFBundleIdentifier": main, "CFBundleShortVersionString": "0.2.2", "CFBundleVersion": "4"}))
+            ipa.writestr("Payload/Wobot.app/embedded.mobileprovision", b"old")
+        self.obj.stage("wobot", self.file, self.expiry, legacy, r.digest(b"old"), self.tmp.name)
+        self.obj.commit()
+        previous = self.obj.catalog["apps"]["wobot"]
+        app = {"Entitlements": {"application-identifier": "PREFIX." + main}}
+        other = {"Entitlements": {"application-identifier": "OTHER." + main}}
+        with patch.object(r, "_decode_profile", return_value=app) as decode:
+            self.assertEqual(r.wobot_upgrade_devices(self.obj, previous, profiles), {"example"})
+            with self.assertRaises(r.SigningError):
+                r.wobot_upgrade_devices(self.obj, dict(previous, source="later"), profiles)
+            with self.assertRaises(r.SigningError):
+                r.wobot_upgrade_devices(self.obj, dict(previous, profiles="wrong"), profiles)
+            with self.assertRaises(r.SigningError):
+                r.wobot_upgrade_devices(self.obj, previous, {main: b"old"})
+            with self.assertRaises(ValueError):
+                r.wobot_upgrade_devices(self.obj, dict(previous, sha256="wrong"), profiles)
+            decode.side_effect = [app, other]
+            with self.assertRaises(r.SigningError):
+                r.wobot_upgrade_devices(self.obj, previous, profiles)
+            decode.side_effect = None
+            output = Path(self.tmp.name) / "output"
+            pack = encode(gzip.compress(json.dumps(dict.fromkeys(profiles, encode(b"new"))).encode()))
+            env = dict(COO_FAMILY_P12=encode(b"test"), COO_FAMILY_PASSWORD="test", COO_FAMILY_INVITE=self.invite,
+                       GITHUB_RUN_ID="2", GITHUB_RUN_ATTEMPT="1", RUNNER_TEMP=self.tmp.name,
+                       COO_INPUT_DIGESTS="{}", GITHUB_OUTPUT=str(output), COO_READY_APPS="wobot",
+                       COO_PROFILE_WOBOT=pack)
+            def sign(slug, source, target, identity, password, selected, devices, *, update_token):
+                self.assertEqual(devices, {"example"})
+                self.assertEqual(selected, profiles)
+                target.write_bytes(b"new package" * 10)
+                return self.expiry
+            with patch.object(r, "connect", side_effect=r.ProvisionError("absent")), \
+                    patch.object(r, "R2", return_value=self.store), patch.object(r, "sign", side_effect=sign), \
+                    patch.object(r, "receive", return_value={"wobot": "new"}), patch.dict(os.environ, env, clear=True), \
+                    redirect_stdout(io.StringIO()):
+                self.assertTrue(r.run(Path(self.tmp.name)))
+            entry = json.loads(self.store.read(self.obj.key))["apps"]["wobot"]
+            self.assertEqual(entry["profiles"], r.digest(b"new" * 3))
+            self.assertEqual(entry["source"], "new")
+
     def test_failed_byte_check_does_not_publish(self):
         for suffix in ("/app.ipa", "/manifest.plist"):
             self.fetch.side_effect = lambda url, **kw: b"wrong" if url.endswith(suffix) else self.store.fetch(url, **kw)
@@ -270,13 +321,13 @@ class Delivery(unittest.TestCase):
         ancestral_archive(legacy, None)
         self.obj.stage("ancestral", legacy, self.expiry, "source", r.digest(b"fixture"), self.tmp.name)
         self.obj.commit()
-        ready = [s for s in r.APPS if len(r.bundle_ids(s)) == 1]
+        ready = [s for s in r.APPS if len(r.bundle_ids(s)) == 1 or s == "wobot"]
         self.assertEqual(len(ready), 10)
         env = dict(COO_FAMILY_P12=encode(b"test"), COO_FAMILY_PASSWORD="fixture", COO_FAMILY_INVITE=self.invite,
                    GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="1", RUNNER_TEMP=self.tmp.name,
                    COO_INPUT_DIGESTS="{}", GITHUB_OUTPUT=str(output), COO_READY_APPS=",".join(ready))
         for s in ready:
-            payload = json.dumps({r.BUNDLES[s]: encode(b"fixture")}).encode()
+            payload = json.dumps(dict.fromkeys(r.bundle_ids(s), encode(b"fixture"))).encode()
             env["COO_PROFILE_" + s.upper().replace("-", "_")] = encode(gzip.compress(payload))
 
         def sign(slug, source, target, *args, update_token):

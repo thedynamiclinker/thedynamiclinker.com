@@ -6,6 +6,7 @@ Xcode handles the final Release Testing signatures, including embedded targets.
 
 from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import os
@@ -59,11 +60,17 @@ def run(message, *args):
     return result.stdout
 
 
-def bundle_ids(slug):
+def bundle_ids(slug, source_digest=None):
     require(slug in MANIFEST['BUNDLE_IDS'] and slug != 'yhwh-journal',
             'Only LD family apps can use this signer.')
     main = MANIFEST['BUNDLE_IDS'][slug]
+    if slug == 'wobot' and source_digest != MANIFEST['WOBOT_LEGACY']:
+        return [main, *MANIFEST['WOBOT_EXTENSIONS']]
     return [main, main + EXTENSIONS[slug]] if slug in EXTENSIONS else [main]
+
+
+def archive_ids(slug, path):
+    return bundle_ids(slug, sha256(path.read_bytes()).hexdigest() if slug == 'wobot' else None)
 
 
 def unpack(ipa, directory):
@@ -99,17 +106,35 @@ def targets(app, ids):
     require(len(extensions) == len(ids) - 1 and set(app.rglob('*.appex')) == set(extensions),
             'Missing or unexpected extension.')
     bundles = {}
-    for identifier, path in zip(ids, [app, *extensions], strict=True):
+    for path in [app, *extensions]:
         info = plistlib.loads((path / 'Info.plist').read_bytes())
+        identifier = info['CFBundleIdentifier']
         exe = info['CFBundleExecutable']
-        require(info['CFBundleIdentifier'] == identifier
+        require(identifier not in bundles and (identifier == ids[0] if path == app else identifier in ids[1:])
                 and info['CFBundleSupportedPlatforms'] == ['iPhoneOS']
                 and info['CFBundlePackageType'] == ('APPL' if path == app else 'XPC!')
                 and exe and Path(exe).name == exe and (path / exe).is_file(),
                 'Wrong device, executable or bundle identifier.')
+        if identifier in MANIFEST['WOBOT_EXTENSIONS']:
+            require(info.get('NSExtension', {}).get('NSExtensionPointIdentifier')
+                    == MANIFEST['WOBOT_EXTENSIONS'][identifier], 'Incorrect Wobot extension point.')
         (path / exe).chmod(0o755)
         bundles[identifier] = path
-    return bundles
+    return {identifier: bundles[identifier] for identifier in ids}
+
+
+def configure_controls(bundles, entitlements):
+    # The unsigned builder has no team selected. Resolve AppIdentifierPrefix
+    # from the Apple profiles before sealing either Info.plist.
+    main, controls = MANIFEST['WOBOT'], MANIFEST['CONTROLS']
+    groups = MANIFEST['KEYCHAIN']
+    shared = entitlements[main][groups][-1]
+    require(entitlements[controls][groups] == [shared], 'Wobot and Controls have different App ID prefixes.')
+    for identifier in (main, controls):
+        path = bundles[identifier] / 'Info.plist'
+        info = plistlib.loads(path.read_bytes())
+        info['DiveControlGroup'] = shared
+        path.write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
 
 
 def update_file(app, slug, token, *, exported=False):
@@ -130,7 +155,7 @@ def update_file(app, slug, token, *, exported=False):
             f.write(data)
 
 
-def claims(slug, identifier, profile, leaf, team, devices):
+def claims(slug, identifier, profile, leaf, team, devices, *, legacy=False):
     """Build only the entitlements declared by these targets, never profile wildcards."""
     main = bundle_ids(slug)[0]
     allowed = profile['Entitlements']
@@ -138,6 +163,11 @@ def claims(slug, identifier, profile, leaf, team, devices):
             'The profile does not cover exactly the selected devices.')
     ent = {TEAM: team, APP_ID: allowed[APP_ID], 'get-task-allow': False}
     MANIFEST['validate_profile'](profile, ent, leaf, identifier)
+    if slug == 'wobot' and not legacy:
+        try:
+            ent.update(MANIFEST['wobot_claims'](identifier, profile))
+        except MANIFEST['InvalidBuild'] as error:
+            raise SigningError(str(error)) from None
     if slug in EXTENSIONS:
         group = 'group.' + main
         require(group in allowed.get(GROUPS, []), 'The shared App Group is missing.')
@@ -222,7 +252,7 @@ def sign(slug: str, source: Path, destination: Path, p12: bytes, password: str,
          profiles: dict[str, bytes], devices: set[str] | None = None, *,
          update_token: str | None = None) -> str:
     """Write a verified ad hoc IPA and return the earliest profile/certificate expiry."""
-    ids = bundle_ids(slug)
+    ids = archive_ids(slug, source)
     require(sys.platform == 'darwin' and os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted',
             'Signing requires a GitHub-hosted Mac.')
     require(set(ids) == profiles.keys(), 'Expected one profile per target.')
@@ -250,7 +280,8 @@ def sign(slug: str, source: Path, destination: Path, p12: bytes, password: str,
                                           'cms', '-D', '-i', embedded))
             if devices is None:
                 devices = set(profile['ProvisionedDevices'])
-            entitlements[identifier] = claims(slug, identifier, profile, leaf, team, devices)
+            entitlements[identifier] = claims(slug, identifier, profile, leaf, team, devices,
+                                              legacy=slug == 'wobot' and len(ids) == 1)
             expiry = min(expiry, profile['ExpirationDate'].replace(tzinfo=timezone.utc))
             uuid = profile['UUID']
             require(re.fullmatch(r'[A-Fa-f0-9-]{36}', uuid), 'Invalid profile UUID.')
@@ -259,6 +290,8 @@ def sign(slug: str, source: Path, destination: Path, p12: bytes, password: str,
                 cleanup.callback(location.unlink, missing_ok=True)
                 f.write(profiles[identifier])
             uuids[identifier] = uuid
+        if MANIFEST['CONTROLS'] in bundles:
+            configure_controls(bundles, entitlements)
         with keychain(work, key, certificate) as identity:
             prepare_archive(work, archive, bundles, identity, entitlements, certificate, team)
             ipa = export(work, archive, identity, team, uuids)

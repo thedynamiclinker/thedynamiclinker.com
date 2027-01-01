@@ -91,6 +91,32 @@ class AppleTest(unittest.TestCase):
         self.apple.prepare({"FIXTURE-2"})
         self.assertEqual(self.apple.devices, {"fixture-2"})
 
+    def test_wobot_reuses_only_approved_profiles_and_keeps_legacy_separate(self):
+        self.apple.prepare()
+        m = mod.MANIFEST
+        ids = [m["WOBOT"], m["ROUTE"], m["CONTROLS"]]
+        self.rows["bundleIds"] = [{"id": i, "attributes": {"identifier": i, "platform": "IOS"}} for i in ids]
+        for identifier in ids:
+            path = f"bundleIds/{identifier}/profiles"
+            row = self.profile(identifier)
+            attrs = row["attributes"]
+            profile = plistlib.loads(b64decode(attrs["profileContent"]))
+            profile["Entitlements"].update({m["NETWORK"]: ["packet-tunnel-provider"],
+                                             m["MEMORY"]: True, m["INFERENCE"]: True,
+                                             m["KEYCHAIN"]: ["TEST.*"]})
+            attrs["profileContent"] = b64encode(plistlib.dumps(profile)).decode()
+            self.rows[path] = [row]
+        main = ids[0]
+        key = f"bundleIds/{main}/profiles"
+        self.rows[key].insert(0, self.profile(main))
+        with patch.object(self.apple, "_create") as create:
+            self.assertEqual(list(self.apple.profiles("wobot", main)), ids)
+            self.rows[key].pop()
+            with self.assertRaises(mod.MissingCapability):
+                self.apple.profiles("wobot", main)
+            self.assertEqual(list(self.apple.profiles("wobot", main, source_digest=m["WOBOT_LEGACY"])), [main])
+            create.assert_not_called()
+
     def test_create_matching_csr_only_if_needed(self):
         other = cert(rsa.generate_private_key(65537, 2048))
         self.rows["certificates"] = [other, cert(self.key, -1)]

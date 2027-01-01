@@ -30,7 +30,8 @@ from cryptography.hazmat.primitives.serialization import pkcs12
 
 
 API = "https://api.appstoreconnect.apple.com/v1/"
-BUNDLES = runpy.run_path(str(Path(__file__).resolve().parents[1] / "ios-family-manifest.py"))["BUNDLE_IDS"]
+MANIFEST = runpy.run_path(str(Path(__file__).resolve().parents[1] / "ios-family-manifest.py"))
+BUNDLES = MANIFEST["BUNDLE_IDS"]
 EXTENSIONS = {"we-board": "keyboard", "yhwh-health": "widget", "yhwh-helth": "share"}
 HEALTH = {"yhwh-health", "yhwh-helth"}
 GROUPS = "com.apple.security.application-groups"
@@ -313,7 +314,7 @@ class Apple:
             self._create("bundleIdCapabilities", {"capabilityType": capability},
                          {"bundleId": _ref("bundleIds", resource_id)})
 
-    def _profile(self, identifier, resource_id, group, health, *, refresh=False):
+    def _profile(self, identifier, resource_id, group, health, *, refresh=False, local=False):
         def check(record):
             with _step("Downloading the provisioning profile"):
                 attrs = record.get("attributes") or {}
@@ -351,6 +352,11 @@ class Apple:
                 raise MissingGroup(f"The verified profile for {identifier} lacks {group}.")
             if health and ent.get(HEALTHKIT) is not True:
                 raise MissingCapability(f"Enable HealthKit for {identifier} in Apple Developer.")
+            if local:
+                try:
+                    MANIFEST["wobot_claims"](identifier, profile)
+                except MANIFEST["InvalidBuild"] as error:
+                    raise MissingCapability(str(error)) from None
             return content
 
         # Discard profiles with a stale device list or identity. Apple invalidates
@@ -386,13 +392,18 @@ class Apple:
             raise ProvisionError("Apple did not return an active ad hoc profile covering the selected devices and identity.")
         return content
 
-    def profiles(self, slug: str, bundle_id: str, *, refresh=False) -> dict[str, bytes]:
-        """Register both targets first so configuration can be completed in one visit."""
+    def profiles(self, slug: str, bundle_id: str, *, refresh=False, source_digest=None) -> dict[str, bytes]:
+        """Register all targets first so configuration can be completed in one visit."""
         if not self.certificate:
             raise ProvisionError("Prepare the Apple team first.")
         if slug == "yhwh-journal" or slug not in BUNDLES or BUNDLES[slug] != bundle_id:
             raise ProvisionError("Only approved LD family bundle IDs can be provisioned.")
         targets = [bundle_id]
+        local = slug == "wobot" and source_digest != MANIFEST["WOBOT_LEGACY"]
+        if local:
+            # Network Extensions and managed capabilities must be approved on
+            # the relevant App IDs. Do not mutate the live App ID on lookup.
+            targets.extend(MANIFEST["WOBOT_EXTENSIONS"])
         group = None
         if slug in EXTENSIONS:
             group = "group." + bundle_id
@@ -407,5 +418,5 @@ class Apple:
                 self._enable(resource_id, needed)
         with _step("Preparing profiles"):
             return {name: self._profile(name, rid, group, slug in HEALTH and name == bundle_id,
-                                        refresh=refresh and slug in EXTENSIONS)
+                                        refresh=refresh and (slug in EXTENSIONS or local), local=local)
                     for name, rid in ids.items()}

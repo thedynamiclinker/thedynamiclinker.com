@@ -14,7 +14,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "site/yhwh/ios"
-BUNDLES = runpy.run_path(str(ROOT / "tools/ios-family-manifest.py"))["BUNDLE_IDS"]
+MANIFEST = runpy.run_path(str(ROOT / "tools/ios-family-manifest.py"))
+BUNDLES = MANIFEST["BUNDLE_IDS"]
 LOCAL = {
     "wobot": "Wobot",
     "ancestral": "Ancestral", "dos-loom": "DOS", "tabulate": "Tabulate",
@@ -84,6 +85,11 @@ def inspect(slug, path):
         versions = set()
         def identity(p):
             info = plistlib.loads(z.read(p))
+            identifier = info["CFBundleIdentifier"]
+            if (identifier in MANIFEST["WOBOT_EXTENSIONS"]
+                    and info.get("NSExtension", {}).get("NSExtensionPointIdentifier")
+                    != MANIFEST["WOBOT_EXTENSIONS"][identifier]):
+                raise ValueError("Incorrect Wobot extension point")
             binary = p[:-len("Info.plist")] + info["CFBundleExecutable"]
             if z.getinfo(binary).file_size == 0 or info.get("CFBundleSupportedPlatforms") != ["iPhoneOS"]:
                 raise ValueError("Expected a physical iOS target")
@@ -92,12 +98,15 @@ def inspect(slug, path):
                 if sdk and int(sdk[1]) >= 27 and "UIApplicationSceneManifest" not in info:
                     raise ValueError("This iOS SDK requires a window scene on launch")
             versions.add((info["CFBundleShortVersionString"], info["CFBundleVersion"]))
-            return info["CFBundleIdentifier"]
+            return identifier
         if identity(main) != BUNDLES[slug] or z.testzip():
             raise ValueError("Wrong bundle or corrupt archive")
         extensions = [identity(n) for n in names if n.endswith(".appex/Info.plist")]
         expected = {"we-board": ".keyboard", "yhwh-helth": ".share", "yhwh-health": ".widget"}
-        if extensions != ([BUNDLES[slug] + expected[slug]] if slug in expected else []):
+        required = [BUNDLES[slug] + expected[slug]] if slug in expected else []
+        if slug == "wobot" and hashlib.sha256(path.read_bytes()).hexdigest() != MANIFEST["WOBOT_LEGACY"]:
+            required = sorted(MANIFEST["WOBOT_EXTENSIONS"])
+        if sorted(extensions) != required:
             raise ValueError("Unexpected app extension set")
         if len(versions) != 1:
             raise ValueError("App and extension versions differ")

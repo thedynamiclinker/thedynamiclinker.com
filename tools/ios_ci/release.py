@@ -26,9 +26,11 @@ def decode(value):
     return b64decode(value, validate=True)
 
 
-def profiles_for(slug, value):
+def profiles_for(slug, value, source_digest=None):
     raw = json.loads(gzip.decompress(decode(value)))
-    if set(raw) != set(bundle_ids(slug)):
+    if set(raw) != set(bundle_ids(slug, source_digest)):
+        if slug == "wobot" and source_digest != MANIFEST["WOBOT_LEGACY"]:
+            raise SigningError("Wobot needs the app, route and Controls profiles together.")
         raise ValueError("Unexpected provisioning targets")
     return {name: decode(data) for name, data in raw.items()}
 
@@ -57,6 +59,27 @@ def covered_devices(payload):
         if not devices:
             raise ValueError("No registered devices in the signed package")
         return devices
+
+
+def wobot_upgrade_devices(publisher, previous, profiles):
+    """One-way change from the legacy profile to a complete three-profile pack."""
+    if previous.get("source") != MANIFEST["WOBOT_LEGACY"] or set(profiles) != set(bundle_ids("wobot")):
+        raise SigningError("Wobot requires the latest Apple profiles before republishing.")
+    payload = publisher.recheck("wobot", previous)
+    with ZipFile(BytesIO(payload)) as package:
+        root, = [n.removesuffix("Info.plist") for n in package.namelist()
+                 if re.fullmatch(r"Payload/[^/]+[.]app/Info[.]plist", n)]
+        info = plistlib.loads(package.read(root + "Info.plist"))
+        old = package.read(root + "embedded.mobileprovision")
+        if (digest(old) != previous["profiles"] or info["CFBundleIdentifier"] != BUNDLES["wobot"]
+                or (info["CFBundleShortVersionString"], info["CFBundleVersion"]) != ("0.2.2", "4")
+                or any(".appex/" in name for name in package.namelist())):
+            raise SigningError("Cannot confirm the legacy Wobot release.")
+        prior = _decode_profile(old)["Entitlements"]["application-identifier"]
+        if prior != _decode_profile(profiles[BUNDLES["wobot"]])["Entitlements"]["application-identifier"]:
+            raise SigningError("Wobot must keep its existing Apple application identifier.")
+    # sign() checks this exact set on all three Apple profiles before export.
+    return publisher.coverage["wobot"]
 
 
 class Publisher:
@@ -231,7 +254,7 @@ def run(folder):
             identity = p12
             if cloud:
                 try:
-                    profiles = cloud.profiles(slug, BUNDLES[slug], refresh=refresh)
+                    profiles = cloud.profiles(slug, BUNDLES[slug], refresh=refresh, source_digest=inputs[slug])
                     cached = False
                     identity = cloud_p12
                 except ProvisionError as error:
@@ -255,11 +278,16 @@ def run(folder):
                 if slug not in ready or not values[slug]:
                     print(f"::warning::{slug} needs an Apple profile. See https://ld0.org/yhwh/ios/todo/#extensions")
                     continue
-                profiles = profiles_for(slug, values[slug])
+                profiles = profiles_for(slug, values[slug], inputs[slug])
             fingerprint = digest(b"".join(profiles[k] for k in sorted(profiles)))
+            devices = None
             if cached and previous and previous.get("profiles") != fingerprint:
-                print(f"::warning::{slug} needs the latest Apple profiles before republishing.")
-                continue
+                if (slug == "wobot" and previous.get("source") == MANIFEST["WOBOT_LEGACY"]
+                        and inputs[slug] != MANIFEST["WOBOT_LEGACY"]):
+                    devices = wobot_upgrade_devices(publisher, previous, profiles)
+                else:
+                    print(f"::warning::{slug} needs the latest Apple profiles before republishing.")
+                    continue
             if current(previous, inputs[slug], fingerprint):
                 try:
                     publisher.recheck(slug, previous)
@@ -273,7 +301,7 @@ def run(folder):
                     continue
             phase = "Apple signing"
             ipa = folder / (slug + "-signed.ipa")
-            expiry = sign(slug, source / (slug + ".ipa"), ipa, identity, password, profiles,
+            expiry = sign(slug, source / (slug + ".ipa"), ipa, identity, password, profiles, devices,
                           update_token=updates.token if updates else None)
             phase = "private delivery"
             if updates:

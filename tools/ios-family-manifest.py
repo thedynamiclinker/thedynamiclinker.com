@@ -32,10 +32,66 @@ BUNDLE_IDS = {
 DISTRIBUTION_SIGNER = (
     "=anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.4] exists"
 )
+# The only reviewed single-target Wobot input (0.2.2 build 4).
+WOBOT_LEGACY = "8ffd556309abd061a67bd1c02c0c43238b968b52cb819fa1a4a29e2b7f866b74"
+WOBOT = BUNDLE_IDS["wobot"]
+ROUTE = WOBOT + ".route"
+CONTROLS = WOBOT + ".Controls"
+WOBOT_EXTENSIONS = {
+    ROUTE: "com.apple.networkextension.packet-tunnel",
+    CONTROLS: "com.apple.widgetkit-extension",
+}
+NETWORK = "com.apple.developer.networking.networkextension"
+INFERENCE = "com.apple.developer.background-tasks.continued-processing.inference"
+MEMORY = "com.apple.developer.kernel.increased-memory-limit"
+KEYCHAIN = "keychain-access-groups"
 
 
 class InvalidBuild(Exception):
     pass
+
+
+def wobot_claims(identifier, profile):
+    """Reduce the Apple profile to just this Mobile Dive target's entitlements."""
+    allowed = profile["Entitlements"]
+    app_id = allowed["application-identifier"]
+    prefix, _, bundle = app_id.partition(".")
+    if (identifier not in (WOBOT, ROUTE, CONTROLS) or bundle != identifier
+            or not prefix or prefix not in profile["ApplicationIdentifierPrefix"]):
+        raise InvalidBuild("Wobot requires an explicit App ID for each target.")
+    ent = {}
+    if identifier in (WOBOT, ROUTE):
+        providers = allowed.get(NETWORK)
+        if not isinstance(providers, list) or "packet-tunnel-provider" not in providers:
+            raise InvalidBuild("Wobot and its route require Network Extensions for a packet tunnel.")
+        ent[NETWORK] = ["packet-tunnel-provider"]
+    if identifier == WOBOT:
+        for capability in (INFERENCE, MEMORY):
+            if allowed.get(capability) is not True:
+                raise InvalidBuild("The Wobot profile lacks " + capability + ".")
+            ent[capability] = True
+    if identifier in (WOBOT, CONTROLS):
+        # The app's own group stays first so its private items are never shared.
+        groups = [app_id, prefix + "." + CONTROLS] if identifier == WOBOT else [app_id]
+        permitted = allowed.get(KEYCHAIN)
+        if not isinstance(permitted, list) or any(
+                group not in permitted and prefix + ".*" not in permitted for group in groups):
+            raise InvalidBuild("The Wobot Controls keychain group is missing.")
+        ent[KEYCHAIN] = groups
+    return ent
+
+
+def verify_wobot(identifier, profile, signed, info, controls_group):
+    required = wobot_claims(identifier, profile)
+    if (signed["application-identifier"] != profile["Entitlements"]["application-identifier"]
+            or any(signed.get(key) != required.get(key) for key in (KEYCHAIN, NETWORK, MEMORY, INFERENCE))):
+        raise InvalidBuild("The exported Wobot entitlements differ from the intended target.")
+    if identifier in (WOBOT, CONTROLS) and (
+            required[KEYCHAIN][-1] != controls_group or info.get("DiveControlGroup") != controls_group):
+        raise InvalidBuild("The app and widget must use the same Controls keychain group.")
+    if identifier != WOBOT and (info.get("NSExtension", {}).get("NSExtensionPointIdentifier")
+                                != WOBOT_EXTENSIONS[identifier]):
+        raise InvalidBuild("The Wobot extension point does not match its bundle ID.")
 
 
 def run(message, *args):
@@ -109,6 +165,10 @@ def make_manifest(slug, ipa, url, work):
     if bundle_id != BUNDLE_IDS[slug] or info.get("CFBundleSupportedPlatforms") != ["iPhoneOS"]:
         raise InvalidBuild("Expected the selected app built for a physical iPhone or iPad.")
     profile, signed = signed_profile(app, bundle_id, work / "main-cert")
+    local = slug == "wobot" and (info.get("CFBundleShortVersionString"), info.get("CFBundleVersion")) != ("0.2.2", "4")
+    if local:
+        controls_group = signed["application-identifier"] + ".Controls"
+        verify_wobot(bundle_id, profile, signed, info, controls_group)
     required = {
         "we-board": {"org.weboard.ime.keyboard": "group.org.weboard.ime"},
         "yhwh-health": {"org.ld0.yhwh-health.widget": "group.org.ld0.yhwh-health"},
@@ -117,11 +177,14 @@ def make_manifest(slug, ipa, url, work):
     }.get(slug, {})
     extensions = set()
     for number, extension in enumerate((app / "PlugIns").glob("*.appex")):
-        identifier = plistlib.loads((extension / "Info.plist").read_bytes())["CFBundleIdentifier"]
+        ext_info = plistlib.loads((extension / "Info.plist").read_bytes())
+        identifier = ext_info["CFBundleIdentifier"]
         if not identifier.startswith(bundle_id + ".") or identifier in extensions:
             raise InvalidBuild("Unexpected extension bundle identifier.")
         extensions.add(identifier)
         ext_profile, ext_signed = signed_profile(extension, identifier, work / f"ext-{number}-cert")
+        if local:
+            verify_wobot(identifier, ext_profile, ext_signed, ext_info, controls_group)
         if (set(profile["ProvisionedDevices"]) - set(ext_profile["ProvisionedDevices"])
                 or signed["com.apple.developer.team-identifier"] != ext_signed["com.apple.developer.team-identifier"]):
             raise InvalidBuild("The extension does not cover the app team and family devices.")
@@ -129,6 +192,8 @@ def make_manifest(slug, ipa, url, work):
         if group and any(group not in ent.get("com.apple.security.application-groups", [])
                          for ent in (signed, ext_signed, profile["Entitlements"], ext_profile["Entitlements"])):
             raise InvalidBuild("The app and extension must share their application group.")
+    if slug == "wobot" and extensions != (set(WOBOT_EXTENSIONS) if local else set()):
+        raise InvalidBuild("Unexpected Wobot extension set.")
     if slug == "yhwh-health" and not required.keys() <= extensions:
         raise InvalidBuild("The Health widget extension is missing.")
     if slug == "we-board" and not required.keys() <= extensions:

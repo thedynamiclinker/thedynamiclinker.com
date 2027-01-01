@@ -15,6 +15,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 import family_sign as signer
+import sources
 
 
 def profile(identifier, main, health=False, group=True):
@@ -24,6 +25,10 @@ def profile(identifier, main, health=False, group=True):
         claims[signer.GROUPS] = ['group.' + main]
     if health:
         claims[signer.HEALTH] = True
+    if main == 'org.ld0.wobot':
+        claims['com.apple.developer.networking.networkextension'] = ['packet-tunnel-provider', 'app-proxy-provider']
+        claims['com.apple.developer.background-tasks.continued-processing.inference'] = True
+        claims['com.apple.developer.kernel.increased-memory-limit'] = True
     return {'Entitlements': claims, 'ExpirationDate': datetime.now(timezone.utc) + timedelta(days=20),
             'TeamIdentifier': ['TESTTEAM00'], 'ApplicationIdentifierPrefix': ['PREFIX0000'],
             'Platform': ['iOS'], 'ProvisionedDevices': ['Device1', 'Device2'],
@@ -35,6 +40,8 @@ def device_app(archive, identifier, path='Payload/Example.app', platform='iPhone
                  CFBundleSupportedPlatforms=[platform], CFBundleVersion=version,
                  CFBundleName='Example', CFBundleShortVersionString='2.4',
                  CFBundlePackageType='XPC!' if path.endswith('.appex') else 'APPL')
+    if identifier in signer.MANIFEST['WOBOT_EXTENSIONS']:
+        props['NSExtension'] = dict(NSExtensionPointIdentifier=signer.MANIFEST['WOBOT_EXTENSIONS'][identifier])
     archive.writestr(path + '/Info.plist', plistlib.dumps(props))
     archive.writestr(path + '/Example', b'device')
 
@@ -47,8 +54,10 @@ def archive_for(slug, *, extension=True, platform='iPhoneOS', extra=None):
         ids = signer.bundle_ids(slug)
         with zipfile.ZipFile(ipa, 'w') as archive:
             device_app(archive, ids[0], platform=platform)
-            if len(ids) == 2 and extension:
-                device_app(archive, ids[1], 'Payload/Example.app/PlugIns/Child.appex')
+            if extension:
+                for index, identifier in enumerate(reversed(ids[1:])):
+                    name = 'Child' if not index else 'Other'
+                    device_app(archive, identifier, 'Payload/Example.app/PlugIns/' + name + '.appex')
             if extra:
                 archive.writestr(extra, b'extra')
         yield root, ipa, ids
@@ -96,12 +105,97 @@ class SignTests(unittest.TestCase):
                     p = profile(identifier, ids[0], health=True)
                     ent = signer.claims(slug, identifier, p, b'cert', 'TESTTEAM00', {'device1', 'device2'})
                     self.assertEqual(ent[signer.APP_ID], 'PREFIX0000.' + identifier)
-                    self.assertEqual(len(ids) > 1, signer.GROUPS in ent)
+                    self.assertEqual(slug in signer.EXTENSIONS, signer.GROUPS in ent)
                     self.assertEqual(identifier == ids[0] and slug in ('yhwh-helth', 'yhwh-health'),
                                      signer.HEALTH in ent)
                     self.assertNotIn('unrelated-capability', ent)
-                    self.assertNotIn('keychain-access-groups', ent)
+                    self.assertEqual(slug == 'wobot' and not identifier.endswith('.route'),
+                                     'keychain-access-groups' in ent)
                     self.assertFalse(ent['get-task-allow'])
+
+    def test_wobot_local_targets_claims_and_export(self):
+        m = signer.MANIFEST
+        with archive_for('wobot') as (work, source, ids):
+            self.assertEqual(ids, ['org.ld0.wobot', 'org.ld0.wobot.route', 'org.ld0.wobot.Controls'])
+            self.assertEqual(sources.inspect('wobot', source), 2)
+            app = signer.unpack(source, work / 'payload')
+            bundles = signer.targets(app, ids)
+            main, route, controls = ids
+            self.assertEqual(bundles[controls].name, 'Child.appex')
+            profiles = {i: profile(i, main) for i in ids}
+            claims = {i: signer.claims('wobot', i, profiles[i], b'cert', 'TESTTEAM00',
+                                       {'device1', 'device2'}) for i in ids}
+            group = 'PREFIX0000.org.ld0.wobot.Controls'
+            self.assertEqual(claims[main][m['KEYCHAIN']], ['PREFIX0000.org.ld0.wobot', group])
+            self.assertEqual(claims[controls][m['KEYCHAIN']], [group])
+            for identifier in ids:
+                self.assertEqual(claims[identifier].get(m['NETWORK']),
+                                 None if identifier == controls else ['packet-tunnel-provider'])
+                for key in (m['INFERENCE'], m['MEMORY']):
+                    self.assertEqual(claims[identifier].get(key), True if identifier == main else None)
+            signer.configure_controls(bundles, claims)
+            for identifier in ids:
+                info = plistlib.loads((bundles[identifier] / 'Info.plist').read_bytes())
+                verify = m['verify_wobot']
+                verify(identifier, profiles[identifier], claims[identifier], info, group)
+                altered = dict(claims[identifier], **{m['NETWORK']: ['app-proxy-provider']})
+                with self.assertRaises(m['InvalidBuild']):
+                    verify(identifier, profiles[identifier], altered, info, group)
+            claims[controls][m['KEYCHAIN']] = ['OTHER.' + controls]
+            with self.assertRaises(signer.SigningError):
+                signer.configure_controls(bundles, claims)
+
+    def test_wobot_requires_exact_profile_capabilities_and_targets(self):
+        m = signer.MANIFEST
+        main, route, controls = signer.bundle_ids('wobot')
+        for identifier, key in [(main, m['MEMORY']), (main, m['INFERENCE']), (main, m['NETWORK']),
+                                (route, m['NETWORK']), (main, m['KEYCHAIN']), (controls, m['KEYCHAIN'])]:
+            p = profile(identifier, main)
+            del p['Entitlements'][key]
+            with self.assertRaises(signer.SigningError):
+                signer.claims('wobot', identifier, p, b'cert', 'TESTTEAM00', {'device1', 'device2'})
+        with archive_for('wobot', extension=False) as (work, source, ids):
+            with self.assertRaises(ValueError):
+                sources.inspect('wobot', source)
+            with patch.dict(sources.MANIFEST, WOBOT_LEGACY=signer.sha256(source.read_bytes()).hexdigest()):
+                self.assertEqual(sources.inspect('wobot', source), 0)
+            self.assertEqual(signer.bundle_ids('wobot', m['WOBOT_LEGACY']), [main])
+        with archive_for('wobot') as (work, source, ids):
+            app = signer.unpack(source, work / 'payload')
+            paths = list(app.glob('PlugIns/*.appex/Info.plist'))
+            paths[0].write_bytes(paths[1].read_bytes())
+            with self.assertRaises(signer.SigningError):
+                signer.targets(app, ids)
+
+    def test_wobot_manifest_checks_the_exported_widget_and_tunnel(self):
+        make_manifest = signer.MANIFEST['make_manifest']
+        with archive_for('wobot') as (work, source, ids):
+            profiles = {i: profile(i, ids[0]) for i in ids}
+            claims = {i: signer.claims('wobot', i, profiles[i], b'cert', 'TESTTEAM00',
+                                       {'device1', 'device2'}) for i in ids}
+            def check(omit=None):
+                def run(message, executable, *args):
+                    if executable == '/usr/bin/tar':
+                        app = signer.unpack(source, args[-1] / 'Payload')
+                        bundles = signer.targets(app, ids)
+                        signer.configure_controls(bundles, claims)
+                        if omit:
+                            bundles[omit].rename(app / 'omitted')
+
+                def signed_profile(bundle, identifier, prefix):
+                    return profiles[identifier], claims[identifier]
+
+                with TemporaryDirectory(dir=work) as tmp, patch.dict(
+                        make_manifest.__globals__, run=run, signed_profile=signed_profile):
+                    return make_manifest('wobot', source, 'https://example.org/app.ipa', Path(tmp).resolve())
+
+            self.assertEqual(check()['items'][0]['metadata']['bundle-identifier'], ids[0])
+            for identifier in ids[1:]:
+                with self.assertRaises(signer.MANIFEST['InvalidBuild']):
+                    check(omit=identifier)
+            del claims[ids[1]][signer.MANIFEST['NETWORK']]
+            with self.assertRaises(signer.MANIFEST['InvalidBuild']):
+                check()
 
     def test_mismatched_profiles(self):
         main = signer.bundle_ids('yhwh-health')[0]

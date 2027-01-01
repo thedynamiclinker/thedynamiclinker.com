@@ -14,7 +14,7 @@ def validate(folder):
             continue  # already reported by the source check
         with tempfile.TemporaryDirectory() as tmp:
             app = family_sign.unpack(source, Path(tmp))
-            targets = family_sign.targets(app, family_sign.bundle_ids(slug))
+            targets = family_sign.targets(app, family_sign.archive_ids(slug, source))
             print(f"{slug} checked {len(targets)} target(s), {len(list(app.rglob('*.framework')))} frameworks")
 
 
