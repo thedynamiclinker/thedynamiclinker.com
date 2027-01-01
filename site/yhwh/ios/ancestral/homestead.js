@@ -193090,13 +193090,14 @@ window.FarmWilmingtonVisit=(()=>{
   function local(t){
     return t.wilmington?{...t,...t.wilmington}:t;
   }
+  const activeStay=(saved,now)=>!!(saved&&saved.profile===FarmLife.profile?.id&&
+    now>=saved.start&&now<saved.until&&!FarmLife.visiting);
+  function liveStay(){
+    return window.FarmTogether?.familyActive()?FarmTogether.staying():activeStay(FarmLife.get(laterKey),FarmWorld.instant());
+  }
   function annotate(t){
     const w=t.preview?t:eastern();
-    const now=t.preview?Date.UTC(t.year,t.month,t.day,0,t.minutes):FarmWorld.instant();
-    const saved=t.preview?rehearsal:FarmLife.get(laterKey);
-    const shared=!t.preview&&window.FarmTogether?.familyActive();
-    t.wilmingtonStay=shared?FarmTogether.staying():!!(saved&&saved.profile===FarmLife.profile?.id&&
-      now>=saved.start&&now<saved.until&&!FarmLife.visiting);
+    t.wilmingtonStay=t.preview?activeStay(rehearsal,Date.UTC(t.year,t.month,t.day,0,t.minutes)):liveStay();
     if(!t.preview){
       const {minutes,label,day,month,year,dayOfWeek,bedtime,late,night,sleep,meiSleep,ramyaSleep,nap,breakfast}=w;
       t.wilmington={minutes,label,day,month,year,dayOfWeek,bedtime,late,night,sleep,meiSleep,ramyaSleep,nap,breakfast};
@@ -193250,7 +193251,7 @@ window.FarmWilmingtonVisit=(()=>{
       }
     }
   }
-  return {adults,party,inside,atHouse,annotate,local,visiting,bedtime,locked,message,canStay,toggle,travel,prepare,wall};
+  return {adults,party,inside,atHouse,annotate,local,liveStay,visiting,bedtime,locked,message,canStay,toggle,travel,prepare,wall};
 })();
 
 ;
@@ -193763,29 +193764,31 @@ window.FarmGame=(()=>{
     if(FarmTowns.has(place)&&FarmTowns.all.some(c=>c.id===pic.townId))FarmLife.set('townId',pic.townId);
     if(pic.scene==='inside'){
       if(elsewhere(place)||townMaps.includes(place))changeArea({to:place});
-      else{enter(house.id,place==='parents-yard',true);if(place!=='outside'&&place!==area)changeArea({to:place,exact:true});}
+      else{enter(house.id,place==='parents-yard'?'driveway':null,true);if(place!=='outside'&&place!==area)changeArea({to:place,exact:true});}
     }
     Object.assign(player,{x:pic.x,y:pic.y,face:pic.face});
     placePlayer();centerCamera();updateNear();updateHud();paint();return true;
   }
-  function returnHomeNow(){
+  function returnHomeNow({frontDoor}={}){
     if(!playing)return;
     // Discard a path, a seat, a sleeping pose or a carried child from the
     // other year before walking the current household back through the gate.
     clearInput();sitting=null;actorSprites.clear();
     const previous=time;
     time=FarmNight.timeFor(model);FarmOutings.clockChanged(previous,time);
-    if(FarmTowns.vacation(time)){
-      visitParents();note('Wilmington · '+time.label,3);
+    // Space Time resolves the outdoor map on tap. Story returns still go inside.
+    if(frontDoor?frontDoor==='parents-yard':FarmTowns.vacation(time)){
+      visitParents(frontDoor?'front':undefined);note('Wilmington · '+time.label,3);
       ui.canvas.focus({preventScroll:true});return;
     }
-    const canGoIn=!model.visiting||FarmKeys.canEnter(model.houseKey);
+    const canGoIn=!frontDoor&&(!model.visiting||FarmKeys.canEnter(model.houseKey));
     if(canGoIn&&(!FarmNight.read(time,model)?.inBed||area==='rabbit')&&houseId==='home'&&scene==='inside'&&['rabbit','upstairs','yard'].includes(area)){
       // Keep your spot beside the telephone when answering across years.
       rebuild();
     }else{
       scene='outside';houseId=null;area=null;returnSpot=null;statusMessage='';
-      Object.assign(player,{x:0,y:doorY+20,face:'up'});
+      const home=doors.find(d=>d.id==='home');
+      Object.assign(player,{x:home?.x??0,y:doorY+20,face:'up'});
       rebuild();
       if(canGoIn)enter('home');
     }
@@ -193794,7 +193797,8 @@ window.FarmGame=(()=>{
     paint();ui.canvas.focus({preventScroll:true});
   }
   function visitParents(entrance){
-    if(entrance!=='driveway'&&closedDoor('parents'))return false;
+    const yardDoor=entrance==='driveway'||entrance==='front'?entrance:null;
+    if(!yardDoor&&closedDoor('parents'))return false;
     const h=model?.houses.find(h=>FarmDay.homeKind(h,model.profile)==='parents');
     if(!h){
       model.houses.push(parentsHome());
@@ -193802,7 +193806,7 @@ window.FarmGame=(()=>{
     }
     if(modal.open)closeModal();clearInput();
     if(scene==='inside')laneReturn();
-    return enter(h.id,entrance==='driveway')===true;
+    return enter(h.id,yardDoor)===true;
   }
   function goHome(){
     if(modal.open)closeModal();
@@ -194458,18 +194462,18 @@ window.FarmGame=(()=>{
   function guestClosing(t=FarmDay.time()){
     return FarmWilmingtonVisit.locked(area,t)||model.visiting&&!model.houseKey&&houseId==='home'&&!FarmKeys.canEnter(false);
   }
-  function enter(id,driveway=false,exact=false){
+  function enter(id,yardDoor=null,exact=false){
     const parent=model.houses.find(h=>h.id===id&&FarmDay.homeKind(h,model.profile)==='parents');
     const door=doors.find(d=>d.id===id)||(parent&&{x:0});if(!door)return;
     if(parent){
       time=FarmNight.timeFor(model);
-      if(!driveway&&closedDoor('parents',time))return false;
+      if(!yardDoor&&closedDoor('parents',time))return false;
     }
     if(model.visiting&&id==='home'&&!FarmKeys.canEnter(model.houseKey))return note('Rabbit’s Howse is closed. Visiting hours: 6:45 AM–8:30 PM.');
     clearInput();returnSpot={x:door.x,y:doorY+9};scene='inside';houseId=id;Object.assign(player,{x:0,y:135,face:'up'});
     statusMessage='';gateUntil=clock+.35;
-    if(driveway)area='parents-yard';
-    rebuild(driveway?{from:'neighbor-street',doorId:'driveway',exact}:{from:'outside',exact});
+    if(yardDoor)area='parents-yard';
+    rebuild(yardDoor?{from:yardDoor==='front'?'parents':'neighbor-street',doorId:yardDoor,exact}:{from:'outside',exact});
     paint();return true;
   }
   function leave(){
@@ -231752,9 +231756,12 @@ window.FarmTowns=(()=>{
   // completed trip on its own day may shorten a visit. Replaying a day in
   // December must still put the whole family at Mark and Susie's.
   const flightDay='2027-01-02',departure=16*60+11;
+  // A ticket used in a replay cannot change the family's real departure.
+  const scheduledHoliday=(now=FarmWorld.instant())=>
+    now>=Date.UTC(2026,11,20,5)&&now<Date.UTC(2027,0,2,5,departure);
   function liveHoliday(){
     const now=FarmWorld.instant();
-    return now>=Date.UTC(2026,11,20,5)&&now<Date.UTC(2027,0,2,5,departure)&&
+    return scheduledHoliday(now)&&
       (now<Date.UTC(2027,0,2,5)||FarmLife.get('familyFlightLeg',0)!==2);
   }
   const holiday=(t,n=FarmDogs.day(t))=>{
@@ -231780,7 +231787,7 @@ window.FarmTowns=(()=>{
     ];
   }
   return {all,here,has,report,bearing,route,cityFor,routable,waypoint,walk,airport,arrive,coach,guide,compass,gate,addRoad,use,make,locals:()=>[],holiday,vacation,sitters,
-    liveHoliday,flightDay,get guiding(){return guiding;},get key(){return here().id;}};
+    scheduledHoliday,liveHoliday,flightDay,get guiding(){return guiding;},get key(){return here().id;}};
 })();
 
 ;
@@ -249933,9 +249940,9 @@ window.FarmSpaceTime=(()=>{
     if(!allowed()||!FarmGame.isOpen())return;
     const p=FarmLife.get('visitsByAge')?.['@'];
     if(p===undefined&&FarmLife.household){
-      const away=FarmTowns.liveHoliday();
-      return {home:true,age:3,townId:away?'wilmington':'austin',map:away?'parents':'rabbit',
-        label:away?'Wilmington':'Austin'};
+      const away=FarmTowns.scheduledHoliday()||FarmWilmingtonVisit.liveStay();
+      return {home:true,age:3,townId:away?'wilmington':'austin',map:away?'parents-yard':'outside',
+        label:away?'Wilmington':'Pflugerville'};
     }
     if(!p||!['inside','outside'].includes(p.scene)||typeof p.map!=='string'||typeof p.label!=='string'||
       !['up','down','right','left'].includes(p.face)||![p.x,p.y].every(n=>Number.isFinite(n)&&Math.abs(n)<1000000)||
@@ -249943,6 +249950,17 @@ window.FarmSpaceTime=(()=>{
       !Number.isInteger(p.preview)||p.preview<0||p.preview>=1440||
       typeof p.previewDate!=='string'||!/^\d{4}-\d\d-\d\d$/.test(p.previewDate)||!FarmVoid.plan(p.previewDate))return;
     return p;
+  }
+  function resetAt(){
+    if(!allowed()||!FarmLife.household||!FarmGame.isOpen())return false;
+    // Legacy automatic departures look just like saved trips. Only an
+    // explicit reset clears one, and the absence of @ always means home now.
+    const marks={...FarmLife.get('visitsByAge',{})};
+    if(Object.hasOwn(marks,'@')){
+      delete marks['@'];
+      if(!FarmLife.merge({visitsByAge:marks}))return false;
+    }
+    return goAt();
   }
   function goAt(){
     const point=at();
@@ -249956,7 +249974,7 @@ window.FarmSpaceTime=(()=>{
       if(modal.open)closeModal();
       FarmDay.restoreClock({preview:null,previewDate:null});
       if(FarmTowns.guiding)FarmTowns.guide('');
-      FarmGame.returnHomeNow();
+      FarmGame.returnHomeNow({frontDoor:point.map});
       FarmGame.note('Home · '+point.label,3);
       return true;
     }
@@ -250080,7 +250098,7 @@ window.FarmSpaceTime=(()=>{
         <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Person, place or time" placeholder="Person, place or time" enterkeyhint="go" spellcheck="false"><button type="button" data-st="follow">Follow</button></div>
         <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" aria-describedby="st-mark" title="Go to @">Go to @<span id="st-mark"><span></span><time></time></span></button>
           <button type="button" data-st="set-at" title="Save your current place and time">Save @</button>
-          <button type="button" data-st="reset-at" title="Reset @ to home" hidden>Reset @</button></div>
+          <button type="button" data-st="reset-at" title="Reset @ and go home now" hidden>Reset @</button></div>
         <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(t)}">
         <input type="time" aria-label="Travel time" value="${hm(t.minutes)}">
         <button type="button" data-st="now">Now</button></div>
@@ -250121,20 +250139,13 @@ window.FarmSpaceTime=(()=>{
     function showAt(){
       const p=at();
       jump.disabled=!p;
-      reset.hidden=!FarmLife.household||p?.home===true;
+      reset.hidden=!FarmLife.household;
       get('#st-mark span').textContent=p?p.label:'No saved spot';
       get('.st-at time').textContent=p?.home?'Home · Now':p?p.previewDate+' · '+hm(p.preview):'Save here to return';
       jump.title=p?'Go to @ · '+p.label:'Save a spot first';
     }
-    // Older devices saved the first departure and Set @ identically. Let
-    // the owner choose to restore home without touching other bookmarks.
     reset.onclick=()=>{
-      if(!allowed()||!FarmLife.household||!FarmGame.isOpen())return;
-      const marks={...FarmLife.get('visitsByAge',{})};
-      delete marks['@'];
-      const saved=FarmLife.set('visitsByAge',marks);
-      showAt();
-      msg.textContent=saved?'Tap @ to go home.':'Couldn’t reset @ on this device.';
+      if(!resetAt())msg.textContent='Couldn’t reset @ on this device.';
     };
     get('[data-st=set-at]').onclick=()=>{
       const saved=setAt();
@@ -250517,6 +250528,7 @@ window.FarmSpaceTime=(()=>{
         {id:'follow',name:FarmFollow.target?'Stop following':'Follow someone',hint:'Travel together.',icon:'people',visit:()=>follow.click()},
         {id:'mark',name:'Save @',hint:'Remember this place and time.',icon:'bookmark',visit:()=>get('[data-st=set-at]').click()},
         {id:'return',name:'Go to @',hint:'Return to your saved spot.',icon:'home',visit:()=>{if(jump.disabled)msg.textContent='Save a spot first.';else jump.click();}},
+        ...(FarmLife.household?[{id:'reset-at',name:'Reset @',hint:'Clear your saved spot and go home now.',icon:'home',visit:()=>reset.click()}]:[]),
         {id:'live',name:'Return to the present',icon:'clock',visit:()=>when({stamp:'home'})},
         {id:'cloud-form',name:'We the Nameless',hint:FarmSixChurch.canPlay()?'Change form · YHWH':'See your books',icon:'book',visit:()=>FarmSixChurch.open()}];
     }
@@ -250552,7 +250564,7 @@ window.FarmSpaceTime=(()=>{
     select(start);
     return true;
   }
-  return {allowed,open,setAt,at,goAt,page,school:FarmSpaceAtlas.school,key:FarmSpaceAtlas.door};
+  return {allowed,open,setAt,at,goAt,resetAt,page,school:FarmSpaceAtlas.school,key:FarmSpaceAtlas.door};
 })();
 
 
