@@ -142,7 +142,7 @@ export default {
       // Easy to read over the phone. Keep the app's own origin and session.
       if ((url.pathname === "/dad" || url.pathname === "/dad/") &&
           (request.method === "GET" || request.method === "HEAD")) {
-        return Response.redirect("https://stroke.thedynamiclinker.com/", 302);
+        return Response.redirect("https://stroke.thedynamiclinker.com/live/", 302);
       }
       if (url.pathname === "/api/go-stroke-yourself/feed") return strokeFeed(request);
       if (/^\/ancestral\/tubes\/v(?:[2-9]|[1-9]\d+)\//.test(url.pathname))
