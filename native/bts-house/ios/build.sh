@@ -18,9 +18,13 @@ done
 xcrun --sdk macosx swiftc -target "$(uname -m)-apple-macosx14.0" -parse-as-library -swift-version 5 \
     "$src/HouseUpdate.swift" "$src/CheckUpdates.swift" -o "$work/check-updates"
 "$work/check-updates"
+xcrun --sdk macosx swiftc -target "$(uname -m)-apple-macosx14.0" -parse-as-library -swift-version 5 \
+    "$src/HouseFiles.swift" "$src/CheckFiles.swift" -o "$work/check-files"
+"$work/check-files" "$app"
+bash "$src/smoke.sh" "$app" "$work"
 xcrun --sdk iphoneos swiftc -parse-as-library -swift-version 5 -Osize \
     -target arm64-apple-ios16.4 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" \
-    "$src/BTSHouse.swift" "$src/HouseUpdate.swift" -o "$app/BTSHouse"
+    "$src/BTSHouse.swift" "$src/HouseFiles.swift" "$src/HouseUpdate.swift" -o "$app/BTSHouse"
 test "$(lipo -archs "$app/BTSHouse")" = arm64
 (cd "$work" && zip -q -X -r BTSHouse-unsigned.ipa Payload)
 ipa="$work/BTSHouse-unsigned.ipa"
