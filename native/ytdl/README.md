@@ -1,6 +1,6 @@
 # YTDL for Android
 
-Share a public HTTPS video link to YTDL or paste it in the app. A download starts
+Share an HTTPS video link to YTDL or paste it in the app. A download starts
 only after you tap Download. Use content you have permission to save.
 
 - **Video** uses the standard yt-dlp selection, like `y`.
@@ -15,8 +15,31 @@ One item downloads at a time. A private temporary copy is published to
 **Downloads/YTDL** only when complete. Leave enough space for both copies and
 any conversion files. Cancel from the screen or the foreground notification.
 Notification permission is optional. The app keeps the last format and cleanup
-choice and a reference to the most recent completed file. It has no accounts,
-cookie import, sign-in flow, or option to turn off certificate checks.
+choice and a reference to the most recent completed file.
+
+## YouTube
+
+The phone runs the bundled yt-dlp locally with its standard user agents and
+YouTube clients. It normalizes individual video links, spaces requests and
+refreshes a failed media URL once on a media HTTP 403. **Details** shows
+the engine version, attempt count and reason for failure without the URL
+or account data. A sign-in prompt can also occur on a public video.
+
+- To use your account, tap **YouTube** or **Connect YouTube** after a sign-in
+  request. Choose a local Netscape-format cookies.txt file for youtube.com
+  only. The [yt-dlp guide](https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies)
+  explains how to make one. Never share the file. Delete the original after import.
+- Android isolates the browser profile. A Google or ChatGPT login does not
+  give yt-dlp a YouTube session. Using a session with yt-dlp may result in
+  account restrictions. Use it only for videos you can access and save.
+- By default a saved session is used only on a YouTube sign-in request.
+  To match an always-signed-in terminal wrapper, tap **YouTube** and check
+  **Use my account first**. Replace the session if it expires. **Disconnect**
+  deletes the saved copy and key on this device, leaving your browser alone.
+- YTDL rejects mixed-site exports, uses Android Keystore encryption in private
+  non-backup storage and passes cookies in memory only for direct YouTube
+  video URLs. It never reads browser storage or sends cookies to ld0.org.
+  DRM, region limits, rate limits and CAPTCHA prompts stop the transfer.
 
 ## Build and verify
 
@@ -28,7 +51,7 @@ bash native/ytdl/build.sh /tmp/ytdl-unsigned.apk
 python3 native/ytdl/tests/smoke.py /tmp/ytdl-unsigned.apk
 ```
 
-The first step runs the Java tests and builds a zip-aligned, unsigned APK for
+The first step runs Java and offline yt-dlp session tests and builds a zip-aligned, unsigned APK for
 arm64-v8a and Android 10+. Set ANDROID_HOME or supply ANDROID_JAR and
 BUILD_TOOLS. The release workflow signs the APK. Dependencies cached in
 YTDL_CACHE are SHA-256 checked on every build.

@@ -1,6 +1,7 @@
 package org.rootenterprise.ytdl;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
@@ -21,7 +22,13 @@ public final class MainActivity extends Activity {
     private EditText link, title, prefix;
     private CheckBox clean;
     private TextView description, preview, status;
-    private Button action;
+    private static final int PICK_SESSION = 42;
+    private Button action, account, connect;
+    private LinearLayout recovery;
+    private ScrollView scroll;
+    private SessionChange change;
+    private String retryVideo;
+    private boolean connected;
     private ProgressBar progress;
     private LinearLayout result;
     private Uri saved;
@@ -29,8 +36,10 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle savedState) {
         super.onCreate(savedState);
+        change = (SessionChange) getLastNonConfigurationInstance();
+        if (change == null) change = new SessionChange();
         prefs = getSharedPreferences("options", MODE_PRIVATE);
-        ScrollView scroll = new ScrollView(this);
+        scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -53,6 +62,10 @@ public final class MainActivity extends Activity {
         brand.addView(icon, dp(42), dp(42));
         TextView wordmark = text(brand, "  YTDL", 29, LIGHT, 0);
         wordmark.setTypeface(Typeface.DEFAULT_BOLD);
+        add(brand, new Space(this), 0, 1);
+        account = button(brand, "YouTube", 0, 0);
+        account.setPadding(dp(13), 0, dp(13), 0);
+        account.setOnClickListener(v -> accountDialog(null));
         text(body, "Share a video to YTDL or paste its link.", 15, MUTED, 12);
 
         LinearLayout url = row(body, 18);
@@ -102,12 +115,19 @@ public final class MainActivity extends Activity {
         action = button(body, "", 20, 0);
         action.setMinHeight(dp(56));
         action.setTextSize(17);
-        action.setOnClickListener(v -> submit());
+        action.setOnClickListener(v -> submit(false));
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         add(body, progress, 10, 0);
         status = text(body, "", 15, LIGHT, 12);
         status.setMaxLines(4);
         status.setEllipsize(TextUtils.TruncateAt.END);
+        recovery = row(body, 10);
+        recovery.setVisibility(View.GONE);
+        connect = button(recovery, "Connect YouTube", 0, 1);
+        connect.setOnClickListener(v -> {
+            if (canConnect()) accountDialog(options().youtube);
+        });
+        button(recovery, "Details", 0, 0).setOnClickListener(v -> showDetails());
         result = row(body, 10);
         button(result, "Open", 0, 1).setOnClickListener(v -> viewFile(false));
         button(result, "Share", 0, 1).setOnClickListener(v -> viewFile(true));
@@ -119,17 +139,35 @@ public final class MainActivity extends Activity {
             catch (ActivityNotFoundException e) { toast("Open Downloads in your Files app."); }
         });
 
+        link.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                if (DownloadService.state.failed != null) refresh();
+            }
+        });
         if (savedState != null) {
+            retryVideo = savedState.getString("retryVideo");
             link.setText(savedState.getString("link"));
             title.setText(savedState.getString("title"));
             prefix.setText(savedState.getString("prefix"));
             clean.setChecked(savedState.getBoolean("clean"));
             select(Options.Mode.valueOf(savedState.getString("mode")));
-        } else receive(getIntent().getCharSequenceExtra(Intent.EXTRA_TEXT));
+        } else if (getIntent().hasExtra(Intent.EXTRA_TEXT)) {
+            receive(getIntent().getCharSequenceExtra(Intent.EXTRA_TEXT));
+        } else if (DownloadService.state.failed != null) {
+            Options failed = DownloadService.state.failed;
+            link.setText(failed.url);
+            title.setText(failed.title);
+            prefix.setText(failed.prefix);
+            clean.setChecked(failed.clean);
+            select(failed.mode);
+        }
     }
 
     @Override public void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        out.putString("retryVideo", retryVideo);
         out.putString("link", link.getText().toString());
         out.putString("title", title.getText().toString());
         out.putString("prefix", prefix.getText().toString());
@@ -157,11 +195,14 @@ public final class MainActivity extends Activity {
 
     @Override public void onStart() {
         super.onStart();
+        connected = SessionStore.present(this);
         DownloadService.observer = this::refresh;
+        change.attach(this);
         refresh();
     }
 
     @Override public void onStop() {
+        change.attach(null);
         DownloadService.observer = null;
         super.onStop();
     }
@@ -194,14 +235,27 @@ public final class MainActivity extends Activity {
 
     private void refresh() {
         DownloadService.State s = DownloadService.state;
-        action.setEnabled(true);
+        action.setEnabled(!change.busy || s.busy);
+        account.setEnabled(!s.busy && !change.busy);
+        account.setText(change.busy ? "Saving…" : connected ? "YouTube ✓" : "YouTube");
+        account.setContentDescription(connected ? "Manage saved YouTube session" : "Connect YouTube");
+        account.setTextColor(connected ? MINT : LIGHT);
+        boolean same = s.failed != null && s.failed.url.equals(options().url);
+        if (same && recovery.getVisibility() != View.VISIBLE && !link.hasFocus()) {
+            recovery.post(() -> scroll.smoothScrollTo(0, recovery.getBottom()));
+        }
+        recovery.setVisibility(same ? View.VISIBLE : View.GONE);
+        connect.setVisibility(canConnect() ? View.VISIBLE : View.GONE);
+        connect.setText(connected ? "Reconnect YouTube" : "Connect YouTube");
+        connect.setEnabled(!change.busy);
         action.setText(s.busy ? "Cancel download" : mode == Options.Mode.MP3 ? "Download MP3" : "Download video");
         style(action, !s.busy);
         progress.setVisibility(s.busy ? View.VISIBLE : View.GONE);
         progress.setIndeterminate(s.percent < 0);
         if (s.percent >= 0) progress.setProgress(s.percent);
         saved = s.saved;
-        String message = s.message;
+        String message = s.failed == null || same ? s.message : "";
+        status.setMaxLines(same ? Integer.MAX_VALUE : 4);
         if (message.isEmpty()) {
             SharedPreferences recent = getSharedPreferences("recent", MODE_PRIVATE);
             if (recent.contains("uri")) {
@@ -214,7 +268,92 @@ public final class MainActivity extends Activity {
         status.setText(saved == null ? message : "Saved  ·  " + message);
     }
 
-    private void submit() {
+    private boolean canConnect() {
+        DownloadService.State s = DownloadService.state;
+        return s.failed != null && !s.failed.youtube.isEmpty() && s.issue.account
+                && s.failed.url.equals(options().url);
+    }
+
+    private void open(String url) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+        catch (ActivityNotFoundException | SecurityException e) { toast("Couldn’t open this link."); }
+    }
+
+    private void showDetails() {
+        DownloadService.State s = DownloadService.state;
+        if (s.failed == null) return;
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Download details")
+                .setMessage(s.message + "\n\n" + s.details).setPositiveButton("Close", null);
+        if (!s.failed.youtube.isEmpty())
+            dialog.setNeutralButton("Open YouTube", (d, w) -> open(s.failed.youtube));
+        dialog.show();
+    }
+
+    private void accountDialog(String video) {
+        if (change.busy || DownloadService.state.busy) return;
+        if (connected && video == null) {
+            CheckBox first = new CheckBox(this);
+            first.setText("Use my account first");
+            first.setChecked(prefs.getBoolean("accountFirst", false));
+            first.setOnCheckedChangeListener((v, checked) ->
+                    prefs.edit().putBoolean("accountFirst", checked).apply());
+            new AlertDialog.Builder(this).setTitle("YouTube session").setView(first)
+                    .setMessage("By default YTDL uses your session only if YouTube asks you to sign in. Turn this on to use it for every YouTube video.\n\nDisconnect removes this phone’s saved copy.")
+                    .setPositiveButton("Done", null)
+                    .setNeutralButton("Replace", (d, w) -> importDialog(null))
+                    .setNegativeButton("Disconnect", (d, w) -> {
+                        prefs.edit().remove("accountFirst").apply();
+                        change.start(getApplicationContext(), null, null);
+                        refresh();
+                    }).show();
+        } else importDialog(video);
+    }
+
+    private void importDialog(String video) {
+        new AlertDialog.Builder(this).setTitle(connected ? "Reconnect YouTube" : "Connect YouTube")
+                .setMessage("Choose your own youtube.com cookies.txt file. YTDL encrypts its copy on this phone and uses it only for YouTube videos.\n\nKeep the file private. It grants account access. YouTube may restrict accounts used for downloads.")
+                .setPositiveButton(video == null ? "Choose file" : "Choose & retry", (d, w) -> {
+                    retryVideo = video;
+                    Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("*/*").putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+                    try { startActivityForResult(picker, PICK_SESSION); }
+                    catch (ActivityNotFoundException e) { retryVideo = null; toast("No file picker available."); }
+                })
+                .setNeutralButton("How?", (d, w) -> helpDialog(video))
+                .setNegativeButton("Cancel", null).show();
+    }
+
+    private void helpDialog(String video) {
+        new AlertDialog.Builder(this).setTitle("Get a YouTube session")
+                .setMessage("Sign in to YouTube in a private browser tab. Use a trusted cookies.txt exporter to save only youtube.com in Netscape format. Close that tab.\n\nChoose the file here, then delete the original. Never send it to anyone. Your Google password stays in your browser.")
+                .setPositiveButton("Back", (d, w) -> importDialog(video))
+                .setNeutralButton("yt-dlp guide", (d, w) ->
+                        open("https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies"))
+                .show();
+    }
+
+    @Override public Object onRetainNonConfigurationInstance() { return change; }
+
+    @Override protected void onActivityResult(int request, int resultCode, Intent data) {
+        super.onActivityResult(request, resultCode, data);
+        if (request != PICK_SESSION) return;
+        String video = retryVideo;
+        retryVideo = null;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        if (!"content".equals(uri.getScheme())) { toast("Choose a local file."); return; }
+        change.start(getApplicationContext(), uri, video);
+        refresh();
+    }
+
+    void sessionChanged(String message, String video) {
+        connected = SessionStore.present(this);
+        refresh();
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        if (video != null && connected && canConnect() && video.equals(options().youtube)) submit(true);
+    }
+
+    private void submit(boolean retryWithSession) {
         Intent intent = new Intent(this, DownloadService.class);
         if (DownloadService.state.busy) {
             startService(intent.setAction(DownloadService.CANCEL));
@@ -226,11 +365,15 @@ public final class MainActivity extends Activity {
             link.requestFocus();
             return;
         }
+        link.clearFocus();
         prefs.edit().putBoolean("clean", opts.clean).putString("mode", mode.name()).apply();
         getSystemService(InputMethodManager.class)
                 .hideSoftInputFromWindow(action.getWindowToken(), 0);
         action.setEnabled(false);
-        startForegroundService(intent.putExtra("link", opts.url).putExtra("mode", mode.name())
+        boolean useSession = connected && !opts.youtube.isEmpty()
+                && (retryWithSession || prefs.getBoolean("accountFirst", false));
+        startForegroundService(intent.putExtra("useSession", useSession)
+                .putExtra("link", opts.url).putExtra("mode", mode.name())
                 .putExtra("title", opts.title).putExtra("prefix", opts.prefix).putExtra("clean", opts.clean));
         if (Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("asked", false)
                 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {

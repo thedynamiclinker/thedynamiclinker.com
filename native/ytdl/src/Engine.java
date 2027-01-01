@@ -13,6 +13,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -99,7 +100,10 @@ final class Engine {
         void update(String line) throws Exception;
     }
 
-    void run(Options options, Listener listener) throws Exception {
+    static final class DownloadFailed extends IOException {}
+
+    void run(Options options, Listener listener, byte[] session) throws Exception {
+        if (session != null && options.youtube.isEmpty()) throw new IllegalArgumentException();
         remove(work);
         if (!work.mkdir()) throw new IOException("Cannot prepare storage");
         File root = install();
@@ -118,10 +122,18 @@ final class Engine {
         env.put("TMPDIR", work.getPath());
         env.put("SSL_CERT_FILE", python + "/lib/python3.12/site-packages/certifi/cacert.pem");
         env.put("PATH", env.get("PATH") + ":" + bin);
+        if (session != null) env.put("YTDL_SESSION_LENGTH", Integer.toString(session.length));
+        else env.remove("YTDL_SESSION_LENGTH");
         listener.update("starting");
         process = builder.start();
         try (BufferedReader output = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
             check();
+            if (session != null) {
+                OutputStream pipe = process.getOutputStream();
+                pipe.write(session);
+                pipe.flush();
+                Arrays.fill(session, (byte) 0);
+            }
             String line;
             while ((line = output.readLine()) != null) {
                 check();
@@ -129,9 +141,10 @@ final class Engine {
             }
             int code = process.waitFor();
             check();
-            if (code != 0) throw new IOException("Downloader exited with status " + code);
+            if (code != 0) throw new DownloadFailed();
         } finally {
-            process.getOutputStream().close();
+            try { process.getOutputStream().close(); }
+            catch (IOException ignored) { process.destroy(); }
             process = null;
         }
     }

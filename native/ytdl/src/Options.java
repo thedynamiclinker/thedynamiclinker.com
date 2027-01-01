@@ -15,10 +15,12 @@ final class Options {
     enum Mode { VIDEO, MP3, BEST }
     final String url, prefix, title;
     final boolean clean;
+    final String youtube;
     final Mode mode;
 
     Options(String text, Mode mode, String prefix, String title, boolean clean) {
         this.url = firstLink(text);
+        this.youtube = YouTube.video(url);
         this.mode = mode;
         this.prefix = prefix.trim();
         this.title = title.trim();
@@ -56,7 +58,12 @@ final class Options {
         } else if (mode == Mode.BEST) {
             Collections.addAll(args, "-f", "bv*+ba/b");
         }
-        Collections.addAll(args, "--", url);
+        if (!youtube.isEmpty()) {
+            // Match the request spacing from yt-dlp's sleep preset, without
+            // imposing a 10–20 second wait before every individual stream.
+            Collections.addAll(args, "--sleep-requests", "0.75");
+        }
+        Collections.addAll(args, "--", youtube.isEmpty() ? url : youtube);
         return args;
     }
 

@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(sys.argv[1]) as ap
         subprocess.run(args, cwd=base, check=True)
 
     run("java", "-m", "jdk.compiler/com.sun.tools.javac.Main", "-d", base,
-        root / "src/Options.java", root / "tests/Command.java")
+        root / "src/Options.java", root / "src/YouTube.java", root / "tests/Command.java")
     run("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
         "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost",
         "-keyout", "key.pem", "-out", "cert.pem")

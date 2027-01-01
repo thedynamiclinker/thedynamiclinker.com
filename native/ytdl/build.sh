@@ -13,8 +13,10 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp"/{classes,dex,tests}
 
 compiler=(java -m jdk.compiler/com.sun.tools.javac.Main)
-"${compiler[@]}" -source 8 -target 8 -Xlint:-options -encoding UTF-8 -d "$tmp/tests" src/Options.java tests/OptionsTest.java
+"${compiler[@]}" -source 8 -target 8 -Xlint:-options -encoding UTF-8 -d "$tmp/tests" \
+    src/Options.java src/YouTube.java src/DownloadIssue.java tests/OptionsTest.java tests/YouTubeTest.java
 java -ea -cp "$tmp/tests" org.rootenterprise.ytdl.OptionsTest
+java -ea -cp "$tmp/tests" org.rootenterprise.ytdl.YouTubeTest
 
 fetch() {
     local dest="$cache/$1" hash=$2 url=$3
@@ -37,6 +39,8 @@ fetch ejs.whl 26645e3c6ef8cf9fe1ecd99fbbc56c4e2571ee00d0e405bf042b8ceeed55659b \
     "$whl/96/5b/283da7401a1450e3da44781dc95c6877ffb66769094e4cccf2a3f5443a66/yt_dlp_ejs-0.9.0-py3-none-any.whl"
 fetch certifi.whl 7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f \
     "$whl/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl"
+
+PYTHONPATH="$cache/ytdlp.whl:$cache/ejs.whl" python3 -S -B tests/test_session.py
 
 # The five WebP libraries in FFmpeg 0.18.1 were built for 4 KB pages.
 fetch webp.deb 8ba7fcfadd1a9957a7632c6407d6ef3e41d34dbd96a41769b245592ed4559045 \

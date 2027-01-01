@@ -11,6 +11,7 @@ import android.webkit.MimeTypeMap;
 import org.json.JSONTokener;
 
 import java.io.*;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.concurrent.CancellationException;
 
@@ -22,7 +23,11 @@ public final class DownloadService extends Service {
     private Engine engine;
     private Options options;
     private String title = "", ext = "", failure = "";
-    private boolean finished;
+    private boolean finished, signed, expired;
+    private DownloadIssue issue;
+    private int attempts;
+    private String version = "", runtime = "";
+    private static volatile long lastYouTubeStart; // worker only, one transfer at a time
     private NotificationManager manager;
 
     static final class State {
@@ -30,7 +35,17 @@ public final class DownloadService extends Service {
         final String message;
         final int percent;
         final Uri saved;
+        final Options failed;
+        final DownloadIssue issue;
+        final String details;
         State(boolean busy, String message, int percent, Uri saved) {
+            this(busy, message, percent, saved, null, null, "");
+        }
+        State(boolean busy, String message, int percent, Uri saved, Options failed,
+              DownloadIssue issue, String details) {
+            this.failed = failed;
+            this.issue = issue;
+            this.details = details;
             this.busy = busy;
             this.message = message;
             this.percent = percent;
@@ -54,6 +69,7 @@ public final class DownloadService extends Service {
         engine = new Engine(this);
         options = new Options(intent.getStringExtra("link"), Options.Mode.valueOf(intent.getStringExtra("mode")),
                 intent.getStringExtra("prefix"), intent.getStringExtra("title"), intent.getBooleanExtra("clean", true));
+        signed = intent.getBooleanExtra("useSession", false) && !options.youtube.isEmpty();
         manager = getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(CHANNEL, "Downloads", NotificationManager.IMPORTANCE_LOW));
         state = new State(true, "Preparing YTDL…", -1, null);
@@ -83,7 +99,12 @@ public final class DownloadService extends Service {
     private void post(boolean busy, String message, int progress, Uri uri) {
         main.post(() -> {
             if (finished) return;
-            state = new State(busy, message, progress, uri);
+            if (!busy && uri == null && issue != null) {
+                String details = "yt-dlp " + version + "\n" + runtime + "\n"
+                        + (signed ? "YouTube session" : "Signed out") + "  ·  " + options.mode
+                        + "\nAttempts  " + attempts + "\nResult  " + issue.name();
+                state = new State(false, message, progress, null, options, issue, details);
+            } else state = new State(busy, message, progress, uri);
             if (observer != null) observer.run();
             if (busy) {
                 manager.notify(NOTIFICATION, notification());
@@ -99,7 +120,14 @@ public final class DownloadService extends Service {
     private void readLine(String line) throws Exception {
         if (line.equals("starting")) {
             failure = "Couldn’t read the video. Check the link and try again.";
-            post(true, "Reading the link…", -1, null);
+            post(true, signed ? "Trying with your YouTube account…" : "Reading the link…", -1, null);
+        } else if (line.matches("version=[0-9.]+")) {
+            version = line.substring(8);
+        } else if (line.startsWith("WARNING:")) {
+            if (line.contains("YouTube account cookies are no longer valid")) expired = true;
+            if (line.contains("No supported JavaScript runtime") || line.contains("No JavaScript runtime"))
+                runtime = "JavaScript runtime unavailable";
+            else if (line.contains("challenge solving failed")) runtime = "Player script failed";
         } else if (line.startsWith("title=")) {
             title = String.valueOf(new JSONTokener(line.substring(6)).nextValue());
             post(true, "Downloading " + title, -1, null);
@@ -115,21 +143,80 @@ public final class DownloadService extends Service {
         } else if (line.matches("complete=[A-Za-z0-9]{1,10}")) {
             ext = line.substring(9).toLowerCase(Locale.ROOT);
         } else if (line.startsWith("ERROR:")) {
-            String error = line.toLowerCase(Locale.ROOT);
-            if (error.contains("space left")) failure = "Free up some space and try again.";
-            else if (error.contains("unsupported url")) failure = "This link is unsupported. Try the direct video link.";
-            else if (error.contains("private") || error.contains("sign in") || error.contains("drm"))
-                failure = "This video requires access. Choose a public, unprotected video.";
-            else if (error.contains("network") || error.contains("timed out") || error.contains("resolve"))
-                failure = "Check your connection and try again.";
-            else failure = "This video is unavailable. Check the link or try a different video.";
+            issue = DownloadIssue.classify(line);
+            if (expired && signed && (issue.account || issue == DownloadIssue.OTHER)) issue = DownloadIssue.SESSION;
+            failure = issue.explain(!options.youtube.isEmpty(), signed);
+        }
+    }
+
+    private byte[] loadSession() throws Exception {
+        byte[] data = null;
+        try {
+            data = SessionStore.read(this);
+            if (data == null) throw new IOException();
+            return YouTube.session(new ByteArrayInputStream(data), System.currentTimeMillis() / 1000);
+        } catch (Exception invalid) {
+            issue = DownloadIssue.SESSION;
+            failure = issue.message;
+            throw invalid;
+        } finally {
+            if (data != null) Arrays.fill(data, (byte) 0);
+        }
+    }
+
+    private void transfer() throws Exception {
+        boolean youtube = !options.youtube.isEmpty(), refreshed = false;
+        while (true) {
+            engine.check();
+            issue = null;
+            expired = false;
+            title = ext = "";
+            runtime = "QuickJS configured";
+            if (youtube) {
+                // Space consecutive attempts without delaying the first download.
+                long wait = lastYouTubeStart + 5000 - SystemClock.elapsedRealtime();
+                if (refreshed) wait = Math.max(1500, wait);
+                if (lastYouTubeStart != 0 && wait > 0) {
+                    post(true, "Waiting a moment before trying YouTube…", -1, null);
+                    for (; wait > 0; wait -= 100) {
+                        engine.check();
+                        Thread.sleep(Math.min(wait, 100));
+                    }
+                }
+                lastYouTubeStart = SystemClock.elapsedRealtime();
+            }
+            byte[] session = signed ? loadSession() : null;
+            try {
+                attempts++;
+                engine.run(options, this::readLine, session);
+                issue = null;
+                return;
+            } catch (Engine.DownloadFailed stopped) {
+                engine.check();
+                if (issue == null) {
+                    issue = expired ? DownloadIssue.SESSION : DownloadIssue.OTHER;
+                    failure = issue.message;
+                }
+                switch (issue.next(youtube, signed, youtube && SessionStore.present(this), refreshed)) {
+                    case SIGN_IN:
+                        signed = true;
+                        break;
+                    case REFRESH:
+                        refreshed = true;
+                        post(true, "Refreshing the video link…", -1, null);
+                        break;
+                    default: throw stopped;
+                }
+            } finally {
+                if (session != null) Arrays.fill(session, (byte) 0);
+            }
         }
     }
 
     private void download() {
         try {
             failure = "Couldn’t start YTDL. Check your free space and try again.";
-            engine.run(options, this::readLine);
+            transfer();
             engine.check();
             File media = new File(engine.work, "media." + ext);
             if (ext.isEmpty() || media.length() == 0 || (options.mode == Options.Mode.MP3 && !ext.equals("mp3"))) {
@@ -150,7 +237,7 @@ public final class DownloadService extends Service {
             post(false, name, 100, uri);
         } catch (Exception error) {
             try { engine.check(); }
-            catch (CancellationException cancelled) { failure = "Download cancelled."; }
+            catch (CancellationException cancelled) { issue = null; failure = "Download cancelled."; }
             post(false, failure, -1, null);
         } finally {
             Engine.remove(engine.work);
