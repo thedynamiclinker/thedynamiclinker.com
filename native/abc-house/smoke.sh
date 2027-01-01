@@ -10,6 +10,7 @@ out=${RUNNER_TEMP:-$PWD}/abc-smoke
 mkdir -p "$out"
 "$tools/aapt2" dump badging "$apk" > "$out/badging.txt"
 grep -F "package: name='$pkg'" "$out/badging.txt"
+grep -F "launchable-activity: name='$pkg.MainActivity'" "$out/badging.txt"
 if grep -F 'android.permission.INTERNET' "$out/badging.txt"; then
     echo 'ABC House should run entirely from the APK.' >&2
     exit 1
@@ -30,11 +31,22 @@ if adb shell pm path "$pkg" | grep -q '^package:'; then
     echo 'Use a fresh emulator without ABC House installed.' >&2
     exit 1
 fi
-adb install "$tmp/test.apk"
+diagnose() {
+    adb shell dumpsys package "$pkg" > "$out/package.txt" || true
+    adb logcat -d -v brief -s PackageManager PackageInstaller ActivityTaskManager ABCHouse AndroidRuntime chromium > "$out/emulator.log" || true
+    grep -Ei 'abchouse|installation failed|fatal exception|chromium.*error' "$out/emulator.log" | tail -50 || true
+    adb exec-out screencap -p > "$out/failure.png" || true
+}
+trap diagnose ERR
+# Have the package manager commit the entire APK before testing its launcher.
+adb install --no-incremental "$tmp/test.apk"
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
-timeout 15s adb shell am wait-for-broadcast-idle >/dev/null || true
-adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$pkg"
+user=$(adb shell am get-current-user | tr -d '\r')
+adb shell pm path --user "$user" "$pkg" | grep '^package:'
+intent=(-a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$pkg")
+adb shell cmd package resolve-activity --brief --user "$user" "${intent[@]}" | grep -F "$pkg/"
+adb shell am start -W --user "$user" "${intent[@]}"
 
 # The activity reports readiness only after the WebView renders the yard and game buttons.
 for attempt in {1..45}; do
@@ -48,7 +60,7 @@ for attempt in {1..45}; do
         exit 0
     fi
 done
-adb exec-out screencap -p > "$out/failure.png"
+diagnose
 tail -100 "$out/startup.log" >&2
 echo 'ABC House did not reach the yard.' >&2
 exit 1
