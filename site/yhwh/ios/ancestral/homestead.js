@@ -62,6 +62,44 @@ window.FarmPeople=(()=>{
   const texas={city:'austin',place:'Pflugerville, TX'};
   const profiles={
     jason:{first:'Jason',family:'Wilkes',born:19870114,home:texas,from:'Wilmington, NC',interests:['Physics','Mathematics','Philosophy'],work:['Tilt · school years','Author of Burn Math Class'],parents:['scott','susie'],partners:['mei','ramya'],
+      headline:'CEO of LD',affiliation:['LD','University of California, Santa Barbara'],
+      region:'Austin, Texas Metropolitan Area',connections:'500+',
+      aboutPreview:'Tech generalist. Entrepreneur. Author of Burn Math Class.',
+      about:'Tech generalist. Entrepreneur. Author of Burn Math Class.\n\n'+
+        "Voted best person to verb around with after work when you want to talk about LLMs, Linux, Team building, Education, Financial markets, Quantum gravity, Python, the Federal Reserve, Corporate culture, Startup culture, Academia, AI before Transformers, AI since transformers, Calculated social risks as a filtering algorithm to find the people you'd work well with, Professionalism, Mathematics, the deeply lonely nature of modern life, or how you can not brush your teeth for ten years and still have teeth that look amazing provided you're willing to drink enough and keep up with no-dental grooming using either some other drug or sobriety, whatever works for you y'know, I don't judge. Voted worst LinkedIn profile.\n\n"+
+        '49 66 20 79 6F 75 27 72 65 20 72 65 61 64 69 6E 67 20 74 68 69 73 2C 20 49 20 6C 69 6B 65 20 79 6F 75 2E',
+      featured:'github',followers:732,
+      post:{age:'3w',caption:"What's the problem baby",notifications:4,time:'6:25 PM',stats:'2 reactions · 80 impressions'},
+      jobCount:9,jobs:[
+        ['CEO','LD','Jul 2024 – Present · 2 yrs 6 mos · Austin, Texas Metropolitan Area · Hybrid',
+          'Toward a pro human AI apocalypse.\n\nA subsidiary of The Root Enterprise.',
+          'Linux, Research and Development (R&D) and +32 skills','Toward a pro human AI apocalypse.','root'],
+        ['Associate Director of Generative A.I.','Aicadium · Full-time','Aug 2023 – Jul 2024 · 1 yr · San Diego, California, United States · Hybrid'],
+        ['Director of Machine Learning','AlphaTrAI · Full-time','Jan 2020 – Jul 2023 · 3 yrs 7 mos · San Diego, California, United States',
+          'AlphaTrAI is a San Diego-based portfolio company of the VC firm Analytics Ventures. The cutting-edge automated trading platform harnesses machine learning and artificial intelligence to make predictive investments with the potential to outperform benchmarks.',
+          'PyTorch, Artificial Intelligence (AI) and +5 skills','AlphaTrAI is a San Diego-based portfolio company of the VC firm Analytics'],
+        ['Senior A.I. Engineer','Analytics Ventures','Jul 2019 – Jan 2020 · 7 mos · San Diego County, California, United States',
+          "AV Lab is the artificial intelligence R&D arm of Analytics Ventures. AV Lab brings together the brightest minds across neuroscience, physics, machine learning, dynamical systems theory and control theory to disrupt conventional approaches to time series data sets and artificial intelligence. As leaders in AI, we believe in taking a front seat to driving innovation and making new discoveries. We use our deep domain expertise, along with proprietary, cutting-edge techniques to help Analytics Ventures' start-ups deliver game-changing, AI driven innovation in their industries.",
+          'PyTorch, Artificial Intelligence (AI) and +5 skills','AV Lab is the artificial intelligence R&D arm of Analytics Ventures. AV Lab brings'],
+        ['Senior Software Developer','Analytics Ventures','Apr 2018 – Jul 2019 · 1 yr 4 mos · San Diego County, California, United States',
+          '','Artificial Intelligence (AI), Data Science and +2 skills'],
+        ['Data Science Consultant','GYANA','Feb 2018 – Apr 2018 · 3 mos · London Area, United Kingdom',
+          "Recently named among the top 10 Artificial Intelligence start-ups by the Mayor of London's AI TechInvest, Gyana is a self service data science platform that provides insights about locations and people. Past work has primarily involved a combination of software development, cloud administration, automation, and machine learning, with a focus on the efficient prediction of human movement and behavior from large geospatial datasets.",
+          '','Recently named among the top 10 Artificial Intelligence start-ups by the Mayor of']
+      ],
+      // Keep degrees separate from the dated school memories used by the game and the 2017 page.
+      educationLimit:2,professionalEducation:[
+        ['UC Santa Barbara','Master of Arts - MA, Experimental Psychology, Mathematical Psychology, Evolutionary Psychology','2011 – 2017',
+          'Member of the Center for Evolutionary Psychology working with Leda…','Communication'],
+        ['University of Alberta','Master of Science - MS, Mathematical Physics, String Theory, Quantum Gravity','2009 – 2011','','Communication'],
+        ['Appalachian State University','Bachelor of Science - BS, Mathematics','2005 – 2009','GPA 3.98 · Math/Physics GPA 4.00']
+      ],
+      recommendations:[
+        ['Vincent Grato','Senior Software Engineer','March 6, 2020 · Vincent worked with Jason on the same team',
+          "Jason is a rare one. Prolific in curiosity, he's squirreled his way into some of the most absurdly arcane knowledge and somehow communicates it in a consistently absurd, powerful and direct (and delightfully indirect) way. His knowledge of Math, Physics, Psych, Languages, and really all things always leaves me floored. He -will- out maneuver your big data team with a bash script. He dives deep into obfuscated code to find the deepest memory bugs. The most god-awful things a programmer could be asked to do, he does with elegance and finesse in only a few hours. He has no fear of any problem, no matter how difficult. This lack of fear is well earned.\n"+
+          "He has a deep understanding of the state of the art of Statistics, and any AI or ML topic I encountered, and not just the didactic components. He's an artisan, enmired in all tech. Jason experiments with everything at all times. He's also just a profoundly good person who brings out the best in folks. He's masterful at lifting people up and building community.",
+          '',"Jason is a rare one. Prolific in curiosity, he's squirreled his way into some of the most absurdly arcane knowledge"]
+      ],
       education:[['Winter Park Elementary'],['Roland Grise Middle School'],['John T. Hoggard High School',2005],['Appalachian State University'],['University of Alberta · Winter term',2010],['UC Santa Barbara · Graduate school',2015]],
       study:{city:'boone',school:'Appalachian State University',major:'Physics, mathematics and philosophy',start:2005,end:2009}},
     luna:{first:'Luna',family:'Wilkes',born:20230623,home:texas,parents:['jason','mei','ramya'],education:[['Preschool · Pflugerville']],interests:['ABC House','Building with blocks'],school:'The End of Education'},
@@ -274,6 +312,66 @@ window.FarmPeople=(()=>{
         ['M.Sc. Complex Systems Modelling Prize',"King's College London",'Oct 2020','Best overall performance in cohort'],
         ['Phi Beta Kappa Honors Society Member','Phi Beta Kappa Sigma Chapter','Jun 2018 · UC San Diego'],
         ['Cum Laude Honors','UC San Diego Revelle College Honors','Jun 2018']
+      ]
+    },
+    'dimitry-fisher':{
+      first:'Dimitry',family:'Fisher',searchNames:['Dimitri Fisher'],
+      home:{place:'San Diego County, California, United States'},
+      portraitSex:'Male',portraitLook:{skin:'#dea589',hair:25,hairColor:'#382825',eyes:'#514030',
+        glasses:2,glassesColor:'#3b3636',eyeShape:7,faceShape:2,noseShape:2,brows:1,expression:3,
+        shirt:1,shirtColor:'#657fb9',background:'#d6b59a'},
+      headline:'SVP of Data Science and AI at Aicadium',
+      affiliation:['Aicadium','Weizmann Institute of Science'],connections:'500+',mutual:'Yashar, Ramya and 94 others',
+      highlights:['Dimitry and Jason worked together at Analytics Ventures and Aicadium. Their time at Analytics Ventures overlapped from April 2018 to January 2020.'],
+      aboutPreview:'AI/ML leader and expert with 25+ years driving innovation and building production systems at the intersection of AI, physics, and neuroscience.',
+      about:'AI/ML leader and expert with 25+ years driving innovation and building production systems at the intersection of AI, physics, and neuroscience. Proven track record building and scaling high-performance data science teams, delivering production AI systems for enterprise clients, and creating novel ML…',
+      followers:642,activity:[
+        'Dimitry Fisher reposted this · Aicadium · 1 mo',
+        'When a number in a board presentation or report turns out to be wrong, nobody asks which AI wrote it. They ask who put it in front of the board…',
+        'Video · 01:19\nYou become accountable for a claim the moment you use it.\nAI made content easy to produce. Checking it did not speed up.',
+        '10 reactions · 1 comment · 1 repost'
+      ],
+      jobLimit:7,jobs:[
+        ['Senior Vice President of Data Science and AI','Aicadium · Full-time','Mar 2023 – Present · 3 yrs 10 mos · San Diego, California, United States · Hybrid',
+          'Senior Leadership Team member driving company-wide AI/ML strategy, innovation, and execution. Lead all Data Science operations, new product development, and technical excellence initiatives.\n\nKey Achievements:\n'+
+          '• Leads AI Transformation initiatives for enterprise clients, including technology evaluation and technical due diligence\n'+
+          '• Architected production AI systems generating measurable ROI for B2B clients: zero-shot small object inspection (2D) and large object inspection (3D) solutions, multi-agent multi-camera productivity monitoring system (4D vision), novel synthetic data generation framework (human + AI) to address client data and rare event challenges, agentic AI solution for Medical Devices 510(k) PMN preparation and submission\n'+
+          '• Co-created Aicadium Human Intelligence Platform (with VP Engineering) – automated human-in-the-loop system for rapid data collection, annotation, and model distillation\n'+
+          '• Built, mentored, and scaled high-performing DS team, establishing culture of innovation, knowledge sharing, and continuous learning\n'+
+          '• Defined success metrics and risk mitigation strategies ensuring 100% successful delivery and User Acceptance',
+          '', 'Senior Leadership Team member driving company-wide AI/ML strategy,'],
+        ['Chief AI Officer','Dynam.AI','Mar 2020 – Feb 2023 · 3 yrs · San Diego County, California, United States',
+          'Analytics Ventures Dynam.AI provides leadership and tailored solutions in artificial intelligence to organizations worldwide. Executed by a team of highly experienced professionals, our clients benefit from best-in-class approaches and algorithms to solve their most difficult problems for Prediction, Forecasting, Detection, and Recommendations. Dynam.AI speeds time to delivery, saves upfront costs, reduces risk and delivers optimized results.',
+          'Research, Life Sciences and +2 skills','Analytics Ventures Dynam.AI provides leadership and tailored solutions in'],
+        ['Chief Scientific Officer','Dynam.AI · Full-time','Mar 2020 – Feb 2023 · 3 yrs · San Diego County, California, United States',
+          'Leading, mentoring, directing and overseeing the Dynam.AI science team…',
+          'Research and Development (R&D), Leadership and +10 skills'],
+        ['Chief AI Officer','Analytics Ventures','Oct 2017 – Mar 2020 · 2 yrs 6 mos · San Diego County, California, United States',
+          'Analytics Ventures AVLabs brings together the brightest minds to disrupt conventional approaches to time series data sets and artificial intelligence. We are an independent group of global experts in artificial intelligence that uses deep domain expertise, along with proprietary, cutting-edge techniques, to help companies of all stages deploy AI strategies and solutions.\n\n'+
+          'As a Chief AI Officer I lead the team in developing the strategies, approaches and architectures for AI and ML solutions, research and identify new areas of development, lead skunkwork R&D projects, and provide guidance and expertise to team members, partners and clients. My key goal is for AV Lab to keep leading the way in researching, developing and deploying the Dynamic AI approaches through great teamwork and expertise.',
+          'Research, Life Sciences and +2 skills','Analytics Ventures AVLabs brings together the brightest minds to disrupt conventional'],
+        ['Senior Scientist Project Lead','Analytics Ventures','Jul 2017 – Oct 2017 · 4 mos · San Diego County, California, United States',
+          'AVLabs brings together the brightest minds to disrupt conventional approaches to…','Research, Life Sciences and +2 skills'],
+        ['Senior Scientist','Brain Corporation','Dec 2011 – Jul 2017 · 5 yrs 8 mos · 3611 Valley Centre Dr #400, San Diego, CA 92130',
+          'Developed, implemented, and deployed novel computer-vision & sensory-motor ML solutions inspired by cortical computation principles for commercial autonomous systems deployed worldwide. Combined deep research with hands-on engineering to deliver production-grade autonomy solutions. Designed and prototyped multiple embodies-AI solutions & products that informed the company strategic direction.\n'+
+          '• Developed hierarchical vision ML models with contextual feedback mechanisms — pioneering work in attention architectures and context integration that advanced the state-of-the-art in AI\n'+
+          '• Designed and delivered production ML modules for autonomous navigation robots (BrainOS platform), including real-time perception, obstacle detection/avoidance, and path planning, now operating in airports, retail stores, and warehouses globally\n'+
+          '• Led structured exploratory AI incubation efforts in small, high-velocity teams, advancing multiple robotics and computer vision concepts through rapid feasibility validation to inform executive prioritization and product strategy\n'+
+          '• Authored multiple US patent filings in machine learning, computer vision, and robotic perception during tenure (part of total 18 granted patents portfolio)\n'+
+          '• Successful end-to-end hardware + software integration projects spanning computer vision, autonomy pipelines, and robotic control systems from research prototype through production deployment on physical robots\n'+
+          '• Successful DARPA-funded research (grant FA8750-15-C-0178, Cortical Processor program) developing cortical computation models for bio-inspired robotic perception',
+          'Research, Life Sciences and +2 skills','Developed, implemented, and deployed novel computer-vision & sensory-motor ML'],
+        ['Postdoctoral Research Scholar','UC Davis','Apr 2008 – Nov 2011 · 3 yrs 8 mos · Center for Neuroscience: Goldman Lab',
+          '','Research, Life Sciences and +1 skill'],
+        ['Postdoctoral Fellow','Weizmann Institute of Science','Feb 2007 – Apr 2008 · 1 yr 3 mos · Neurobiology Department: Tsodyks Lab',
+          '','Research, Life Sciences and +1 skill'],
+        ['Research Scientist','Soreq NRC','Sep 2000 – Jan 2007 · 6 yrs 5 mos',
+          'Femtosecond Laser - Matter Interaction, Nonequilibrium Condensed Matter, Nanoparticle Physics','Research and Data Science'],
+        ['Consultant','Weizmann Institute of Science','Dec 2004 – Nov 2005 · 1 yr · Faculty of Physics',
+          '','Research and Data Science']
+      ],
+      education:[
+        ['Weizmann Institute of Science','Doctor of Philosophy (Ph.D.), Plasma and High-Temperature Physics, Atomic Physics, Hot Dense Matter','1997 – 2002']
       ]
     }
   };
@@ -44209,7 +44307,7 @@ window.FarmHistoryDog=(()=>{
 window.FarmDevices=(()=>{
   const {group,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
-    historyDog:['history.dog','#194d41'],abcHouse:['ABC House','#ffd054'],btsHouse:['BTS House','#8549be'],
+    historyDog:['history.dog','#194d41'],abcHouse:['ABC House','#ffd054'],btsHouse:['BTS House','#8549be'],btsIdeas:['BTS Ideas','#462576'],
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['YHWH','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],wobot:['Wobot','#193137'],record:['Record','#a43f4b'],
@@ -44308,7 +44406,7 @@ window.FarmDevices=(()=>{
     cog(0,metal);d.restore();
   }
   function appIcon(el,id,star){
-    const fine=id==='system'||id==='spacetime'||id==='come';
+    const fine=id==='system'||id==='spacetime'||id==='come'||id==='btsIdeas';
     if(fine&&el.width!==72)el.width=el.height=72;
     const d=el.getContext('2d'),{rect:r,ellipse:e}=FarmArt.brush(d);
     const scale=el.width/18;d.setTransform(scale,0,0,scale,0,0);
@@ -44373,6 +44471,14 @@ window.FarmDevices=(()=>{
         if(v==='#'){r(5+x,4+y,1,1,'#111116');r(30-x,29-y,1,1,'#111116');}
       }));
       d.restore();
+    }else if(id==='btsIdeas'){
+      // The standalone icon's speech bubble and spark, at phone scale.
+      d.save();d.scale(18/128,18/128);
+      d.fillStyle='#a275f1';d.fill(new Path2D('M12 64a31 31 0 0 1 31-31h40a31 31 0 0 1 0 62H64l-18 13 1-13q-35-4-35-31'));
+      d.fillStyle='#f0e2ff';d.fill(new Path2D('M12 58a31 31 0 0 1 31-31h40a31 31 0 0 1 0 62H64l-18 13 1-13q-35-4-35-31'));
+      d.fillStyle='#2b1346';d.textAlign='center';d.textBaseline='middle';d.font='900 37px system-ui,sans-serif';d.fillText('BTS',62,60,78);
+      const spark=new Path2D('M94 12Q96 29 111 31Q96 34 94 50Q91 34 77 31Q91 29 94 12Z');
+      d.lineWidth=5;d.strokeStyle='#392058';d.stroke(spark);d.fillStyle='#ddff87';d.fill(spark);d.restore();
     }else if(id==='btsHouse'){
       for(let i=0;i<7;i++)r(2+i,8-i,14-2*i,2,'#ffe0ff');
       r(4,9,10,6,'#fffbdb');r(8,11,3,4,'#653883');
@@ -44741,7 +44847,12 @@ window.FarmDevices=(()=>{
     },true);
   }
   function quick(root,ids){
-    const actions={cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
+    if(FarmBtsIdeas.installed())ids.push('btsIdeas');
+    else root.closest('form').addEventListener('farm-resume',()=>{
+      // The family Ideas page can add the app while this launcher is suspended.
+      if(FarmBtsIdeas.installed()){FarmNavigation.replace();home();}
+    });
+    const actions={cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),come:()=>FarmCome.open(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,sms:()=>FarmSMS.open(),what:()=>FarmWhat.open(),email:()=>FarmEmail.open(),messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       switch:()=>open('switch'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
@@ -183998,6 +184109,7 @@ window.AngryStage=(()=>{
   // A concert match doubles the reach against copies of the same prop.
   // Other targets and the tower still take the ordinary pressure wave.
   const targetRange=180;
+  const hitsNeeded=(target,member)=>target.member===member||target.wear?1:2;
   function create(index,fx=()=>{},roster){
     const engine=Engine.create({positionIterations:12,velocityIterations:9});
     engine.gravity.scale=gravity/1e6;
@@ -184074,6 +184186,16 @@ window.AngryStage=(()=>{
         if(!b.life&&b.label!==G&&items.length<42)split(b);
       }
     }
+    function strikeTarget(b){
+      // A pulse, falling beam and landing from one launch count as one hit.
+      // Family Fling only lets the matching player hit a target at all.
+      if(b.lastHit===shots)return;
+      b.lastHit=shots;
+      if(!roster&&hitsNeeded(b,ball.member)===2){
+        b.wear=.5;
+        fx('crack',b.position,b.member);
+      }else breakItem(b);
+    }
     function strain(b,energy){
       if(b.label==='target'||!materials[b.label])return;
       const fraction=energy/materials[b.label][3];
@@ -184094,8 +184216,8 @@ window.AngryStage=(()=>{
           w.touched.add(b);
           const power=1-d/range;
           if(b.label==='target'&&(!roster||match)&&power>.16){
-            breakItem(b);
-            continue;
+            strikeTarget(b);
+            if(!items.includes(b))continue;
           }
           const impulse=w.strength*power,delta=Math.min(620,impulse*b.inverseMass)/60;
           const x=dx/d*delta,y=dy/d*delta;
@@ -184126,7 +184248,7 @@ window.AngryStage=(()=>{
           if(item.label!=='target'){strain(item,energy);continue;}
           const direct=a===ball||b===ball;
           if(!roster||item.member===ball.member){
-            if(direct||energy>66500)breakItem(item);
+            if(direct||energy>66500)strikeTarget(item);
           }else if(direct)fx('wrong',item.position,item.member);
         }
       }
@@ -184185,7 +184307,7 @@ window.AngryStage=(()=>{
     return {items,targets,launch,amplify,tick,get ball(){return ball;},get shots(){return shots;},
       get contact(){return contact;},get age(){return age;},get amplified(){return burst;}};
   }
-  return {levels,start,aim,at,limit,dt,create,pouch,guide,spring,reach,radius};
+  return {levels,start,aim,at,limit,dt,create,pouch,guide,spring,reach,radius,hitsNeeded};
 })();
 
 ;
@@ -184357,9 +184479,10 @@ window.AngryBTS=(()=>{
       mission.lastChild.textContent='★★★  in '+par+' shot'+(par===1?'':'s');
       let hint='Pull back and release, or tap the target.';
       if(band){
-        if(target.member!==id)hint='Pick '+names[prop]+' for a bigger blast!';
+        if(E.hitsNeeded(target,id)===2)hint='Two hits. Pick '+names[prop]+' to smash it in one!';
+        else if(target.wear)hint='Already cracked! One more hit with anyone.';
         else if(stage.targets().some(t=>t!==target&&t.member===id))hint='★ One hit blasts nearby copies too!';
-        else hint='★ One hit! Tap the '+props[prop].toLowerCase()+' to smash it.';
+        else hint='★ One hit for '+names[id]+'. Everyone else needs two.';
       }else if(target.member!==i){
         hint=names[id]+' clears '+props[id].toLowerCase()+'. Pick a lit portrait to score.';
       }
@@ -184368,7 +184491,7 @@ window.AngryBTS=(()=>{
     }
     for(const [i,name] of names.entries()){
       const b=document.createElement('button');
-      b.style.setProperty('--member',colors[i]);b.setAttribute('aria-label',name+(band?' · Extra blast against ':' · ')+props[i]);
+      b.style.setProperty('--member',colors[i]);b.setAttribute('aria-label',name+(band?' · One-hit smash against ':' · ')+props[i]);
       b.dataset.member=ids[i];
       b.innerHTML='<span>'+targetArt(i)+'</span><b>'+name+'</b>';
       b.firstChild.prepend(images[i]);
@@ -184387,6 +184510,10 @@ window.AngryBTS=(()=>{
     };
     function effect(kind,{x,y},member,{strength=1,range,smash=false,vx=0,vy=0,fragment=false}={}){
       if(kind==='wrong'){wrong=member;return;}
+      if(kind==='crack'){
+        tip.textContent=props[member]+' cracked! One more hit.';
+        return;
+      }
       if(kind==='miss'||kind==='hit')return;
       const goal=kind==='target',contact=kind==='bounce'||kind==='thud';
       foley.play(kind,fragment ? .34 : strength);
@@ -184513,7 +184640,11 @@ window.AngryBTS=(()=>{
         if(!remaining.length)return victory();
         const next=combo&&!remaining.some(t=>t.member===id)?remaining[0].member:id;
         let hint='';
-        if(!combo)hint=wrong!=null?'Try '+names[wrong]+' for '+props[wrong].toLowerCase()+'.':'Aim again. Tap in flight to hit nearby props.';
+        if(!combo){
+          const cracked=remaining.find(t=>t.lastHit===stage.shots);
+          if(cracked)hint=props[cracked.member]+' cracked! One more hit with anyone.';
+          else hint=wrong!=null?'Try '+names[wrong]+' for '+props[wrong].toLowerCase()+'.':'Aim again. Tap in flight to hit nearby props.';
+        }
         choose(next,hint);
       }
     }
@@ -184893,8 +185024,9 @@ window.AngryBTS=(()=>{
 
   // Bake the bevels and surface textures at 3x. Bodies only need a new sprite
   // for a change of material, size or damage. Icons always face the player.
-  function paintProp(c,item,selected,icon,theme,blocks){
+  function paintProp(c,item,id,icon,theme,blocks){
     const {w,h,angle=0,label,member}=item,target=label==='target';
+    const selected=member===id;
     const brick=blocks&&!target&&label!=='speaker';
     const damage=Math.ceil(Math.min(1,item.wear||0)*4);
     const variant=label==='wood'||label==='stone'?Math.abs(item.id|0)%3:0;
@@ -185062,12 +185194,12 @@ window.AngryBTS=(()=>{
     if(target&&(icon instanceof HTMLCanvasElement||icon?.complete&&icon.naturalWidth)){
       c.rotate(-angle);
       c.drawImage(icon,-23,-23,46,46);
-      if(smash){
+      if(band){
         c.beginPath();c.arc(23,-23,16,0,Math.PI*2);
-        c.fillStyle='#ffda55';c.fill();
+        c.fillStyle=smash?'#ffda55':'#38204f';c.fill();
         c.lineWidth=2.5;c.strokeStyle='#fff';c.stroke();
-        c.fillStyle='#38204f';c.textAlign='center';c.textBaseline='middle';
-        c.font='bold 24px sans-serif';c.fillText('★',23,-22);
+        c.fillStyle=smash?'#38204f':'#fff';c.textAlign='center';c.textBaseline='middle';
+        c.font='bold 24px sans-serif';c.fillText(smash?'★':String(E.hitsNeeded(item,id)),23,-22);
       }
     }
   }
@@ -185658,7 +185790,7 @@ window.AngryBTS=(()=>{
       for(const item of stage.items){
         c.save();c.translate(item.position.x,item.position.y);
         if(item.life)c.globalAlpha=Math.min(1,item.life*4);
-        paintProp(c,item,item.member===id,targets[item.member],theme,blocks);c.restore();
+        paintProp(c,item,id,targets[item.member],theme,blocks);c.restore();
       }
       if(v&&guideEnabled()){
         for(const p of view.previous||[])dot(p.x,p.y,3,'#fff8','#3a1b426b',1);
@@ -218327,7 +218459,7 @@ window.FarmSeoulStadium=(()=>{
     for(let x=0;x<w;x+=8)r(x,197,4,1,violet);
   }
 
-  const labels={dog:'HOT DOGS',beer:'BEER',wc:'RESTROOMS',booth:'BTS HOUSE',stage:'ENCORE',pair:'ARMY BOMB'};
+  const labels={dog:'HOT DOGS',beer:'BEER',wc:'RESTROOMS',booth:'BTS APPS',stage:'ENCORE',pair:'ARMY BOMB'};
   const paint={dog:['#b52f4e',gold],beer:['#995224','#ffe398'],wc:['#12536e',mint],
     booth:['#7d3cd0',pink],stage:['#40318c',sky],pair:['#842961',violet]};
   function shop(a,x,y,type){
@@ -218383,7 +218515,7 @@ window.FarmSeoulStadium=(()=>{
     }
     function stand(id,type,x,y){
       shop(a,x,y,type);
-      const name={booth:'BTS House',stage:'Play the encore',wc:'Restrooms',dog:'Hot dogs',beer:'Beer stand',pair:'Pair an ARMY Bomb'};
+      const name={booth:'BTS gift booth',stage:'Play the encore',wc:'Restrooms',dog:'Hot dogs',beer:'Beer stand',pair:'Pair an ARMY Bomb'};
       look(id,type,name[type],x,Math.max(202,y+5),76,y===190?68:61);
       blocks.push({key:id,x:x-35,y:y-54,w:70,h:55});
     }
@@ -218544,6 +218676,188 @@ window.FarmSeoulStadium=(()=>{
 })();
 
 ;
+/* farm-bts-ideas.js */
+// The same 18 cards as ld0.org/bts-ideas. Keep the family journal outside this guide.
+'use strict';
+(()=>{
+'use strict';
+function setupGuide(root,options={}){
+ const $=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)];
+ const picks=all('.pick'),filters=all('[data-filter]'),toggle=$('#toggle'),q=$('#q');
+ const key='bts-ideas.saved.v1.'+(options.playerKey||'local');
+ let saved=new Set(),active='All',last=null;
+ try{saved=new Set(JSON.parse(localStorage.getItem(key)||'[]'))}catch{}
+ const corpus=picks.map(p=>p.textContent.toLowerCase());
+ function count(){
+   const n=picks.filter(p=>!p.hidden);
+   $('#count').textContent=n.length+(n.length===1?' IDEA':' IDEAS');
+   toggle.hidden=!n.length;
+   toggle.textContent=n.every(p=>p.open)?'Close all':'Open all';
+   $('#empty').hidden=!!n.length;
+   $('#empty').textContent=active==='Saved'&&!saved.size?'Open an idea and tap ☆ Save idea to put it here.':'Nothing matched. Try a different search or category.';
+   $('#short').textContent=(saved.size?'★ Saved · '+saved.size:'☆ Saved');
+ }
+ function filter(f){
+   active=f;
+   filters.forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===f));
+   const words=q.value.toLowerCase().split(/\s+/).filter(Boolean);
+   picks.forEach((p,i)=>{
+     const matches=f==='All'||p.dataset.cat===f||(f==='Low effort'&&p.dataset.cost==='Low')||(f==='Saved'&&saved.has(String(i+1)));
+     p.hidden=!matches||!words.every(w=>corpus[i].includes(w));
+   });
+   count();
+ }
+ for(const b of all('[data-save]')){
+   const id=b.dataset.save;
+   function paint(){b.setAttribute('aria-pressed',saved.has(id));b.textContent=saved.has(id)?'★ Saved':'☆ Save idea'}
+   b.onclick=()=>{
+     if(saved.has(id))saved.delete(id);else saved.add(id);
+     paint();filter(active);
+     try{localStorage.setItem(key,JSON.stringify([...saved]))}catch{b.textContent='Only saved for this visit'}
+   };paint();
+ }
+ q.oninput=()=>filter(active);
+ filters.forEach(b=>b.onclick=()=>filter(b.dataset.filter));
+ picks.forEach(p=>p.ontoggle=()=>{if(p.open)last=p;count()});
+ toggle.onclick=()=>{const open=toggle.textContent==='Open all';picks.filter(p=>!p.hidden).forEach(p=>p.open=open);count()};
+ function browse(f){q.value='';filter(f);$('#index').scrollIntoView({block:'start'})}
+ $('#browse').onclick=()=>browse('All');$('#short').onclick=()=>browse('Saved');
+ function jump(id){
+   const p=picks.find(p=>p.id===id.slice(1));if(!p)return;
+   if(p.hidden){q.value='';filter('All')}
+   p.open=true;last=p;p.scrollIntoView({block:'start'});
+ }
+ for(const a of all('a')){
+   const url=a.getAttribute('href');
+   if(url.startsWith('#'))a.onclick=ev=>{ev.preventDefault();if(url==='#top')$('#top').scrollIntoView();else jump(url)};
+   else if(options.openURL)a.onclick=ev=>{ev.preventDefault();options.openURL(url)};
+ }
+ if(!options.openURL&&location.hash)jump(location.hash);
+ const svg=$('.puzzle svg'),corners=all('.sq');let done=new Set(),drag=false;
+function redraw(){
+ const r=corners.map((c,i)=>done.has(i)?18:0),[a,b,c,d]=r
+ $('#shape').setAttribute('d',done.size===4?'M176 77 A32 20 0 1 1 175.99 77 Z':'M'+(144+a)+' 78 H'+(209-b)+' Q209 78 209 '+(78+b)+' V'+(115-c)+' Q209 115 '+(209-c)+' 115 H'+(144+d)+' Q144 115 144 '+(115-d)+' V'+(78+a)+' Q144 78 '+(144+a)+' 78 Z')
+ corners.forEach((s,i)=>{s.classList.toggle('hit',done.has(i));s.setAttribute('aria-pressed',done.has(i));s.classList.toggle('finished',done.size===4)})
+ $('#answer').textContent=done.size===4?'사랑  ·  love':'사람  ·  person'
+ $('#guide').textContent=done.size===4?'You rounded ㅁ into ㅇ. That’s RM’s wordplay.':done.size?'Corners left to round · '+(4-done.size):'Tap or rub the four green corners of ㅁ.'
+}
+function hit(i){done.add(i);redraw()}
+corners.forEach((s,i)=>{s.onclick=()=>hit(i);s.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hit(i)}}})
+function touch(e){let p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());corners.forEach((n,i)=>{let k=n.firstChild;if(Math.hypot(p.x-k.cx.baseVal.value,p.y-k.cy.baseVal.value)<18)hit(i)})}
+svg.onpointerdown=e=>{drag=true;svg.setPointerCapture(e.pointerId);touch(e)};svg.onpointermove=e=>{if(drag)touch(e)};svg.onpointerup=svg.onpointercancel=()=>drag=false;
+$('#reset').onclick=()=>{done.clear();redraw()};
+
+ count();
+ function back(){
+   if($('#installPanel')&&!$('#installPanel').hidden){$('#dismiss').click();return true}
+   const open=picks.filter(p=>p.open&&!p.hidden);
+   if(open.length){
+     const p=open.includes(last)?last:open[0];open.forEach(p=>p.open=false);p.scrollIntoView({block:'nearest'});return true;
+   }
+   if(q.value||active!=='All'){browse('All');return true}
+   const section=$('.section[open]');if(section){section.open=false;section.scrollIntoView({block:'nearest'});return true}
+   return false;
+ }
+ return {back,destroy:()=>{if(root.host)root.replaceChildren()}};
+}
+
+window.mountBTSIdeas=(root,options={})=>{
+  const link=document.createElement('link');
+  link.rel='stylesheet';link.href='farm-bts-ideas.css';
+  const content=document.createElement('div');content.className='bts-guide';
+  content.innerHTML="<header id=\"top\"><div class=\"wrap\"><div class=\"kicker\"><span class=\"logo\"><svg aria-hidden=\"true\" class=\"mark\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\">\n<defs><linearGradient id=\"ink\" x1=\"0\" y1=\"0\" x2=\".7\" y2=\"1\"><stop stop-color=\"#583184\"/><stop offset=\"1\" stop-color=\"#201237\"/></linearGradient></defs>\n<path fill=\"url(#ink)\" d=\"M0 0H128V128H0Z\"/>\n<path fill=\"#a275f1\" d=\"M22 63a29 29 0 0 1 29-29h26a29 29 0 0 1 0 58H64l-17 13 1-13q-26-4-26-29\"/>\n<path fill=\"#f0e2ff\" d=\"M21 59a29 29 0 0 1 29-29h26a29 29 0 0 1 0 58H63L46 101l1-13q-26-4-26-29\"/>\n<g fill=\"#2b1346\" fill-rule=\"evenodd\"><path d=\"M32 46h11q10 0 10 7 0 4-4 6 5 1 5 6 0 8-11 8H32zm7 6v5h4q3 0 3-3 0-2-3-2zm0 10v5h4q4 0 4-2.5T43 62Z\"/><path d=\"M54 46h21v6h-7v21h-7V52h-7Z\"/><path d=\"m96 49-4 5q-6-5-9-2-2 2 5 4 9 2 9 9c0 10-14 12-22 5l4-5q6 5 10 2 2-3-5-4-9-3-8-10c1-8 13-10 20-4Z\"/></g>\n<path fill=\"#ddff87\" stroke=\"#392058\" stroke-width=\"3.2\" stroke-linejoin=\"round\" d=\"M94 13Q96 30 111 32Q96 35 94 51Q91 35 77 32Q91 30 94 13Z\"/>\n</svg>\nBTS Ideas</span></div>\n<div class=\"top\"><div><h1>What ARMY<br>would <em>play next</em></h1>\n<p class=\"dek\">18 ideas for BTS House. Solve a mystery, find a friend, or finally get that joke.</p><div class=\"start\"><button id=\"browse\">Browse 18 ideas ↓</button><button id=\"short\">☆ Saved</button></div></div>\n<aside class=\"puzzle\"><small><span>TRY IDEA 05</span><a href=\"#idea-5\">TRIVIA 承 &nbsp; ↗</a></small><h4>Turn a person into love.</h4>\n<svg viewBox=\"0 0 244 126\" role=\"group\" aria-label=\"Interactive Korean spelling puzzle\" xmlns=\"http://www.w3.org/2000/svg\"><g fill=\"none\" stroke=\"#291440\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M41 23 Q42 63 13 86 M38 48 L65 82 M85 10 V114 M85 51 H105 M131 14 H174 V37 H131 V60 H180 M207 8 V65 M207 34 H229\"/><path id=\"shape\" d=\"M144 78 H209 V115 H144Z\" stroke=\"#662ea0\"/></g><g class=\"sq\" role=\"button\" tabindex=\"0\" aria-pressed=\"false\" aria-label=\"Round corner 1\"><circle cx=\"144\" cy=\"78\" r=\"18\" fill=\"transparent\"/><circle class=\"hot\" cx=\"144\" cy=\"78\" r=\"7\"/></g><g class=\"sq\" role=\"button\" tabindex=\"0\" aria-pressed=\"false\" aria-label=\"Round corner 2\"><circle cx=\"209\" cy=\"78\" r=\"18\" fill=\"transparent\"/><circle class=\"hot\" cx=\"209\" cy=\"78\" r=\"7\"/></g><g class=\"sq\" role=\"button\" tabindex=\"0\" aria-pressed=\"false\" aria-label=\"Round corner 3\"><circle cx=\"209\" cy=\"115\" r=\"18\" fill=\"transparent\"/><circle class=\"hot\" cx=\"209\" cy=\"115\" r=\"7\"/></g><g class=\"sq\" role=\"button\" tabindex=\"0\" aria-pressed=\"false\" aria-label=\"Round corner 4\"><circle cx=\"144\" cy=\"115\" r=\"18\" fill=\"transparent\"/><circle class=\"hot\" cx=\"144\" cy=\"115\" r=\"7\"/></g></svg><p id=\"answer\" aria-live=\"polite\">사람 &nbsp; · &nbsp; person</p><p id=\"guide\">Tap or rub the four green corners of ㅁ.</p><button id=\"reset\">Start over</button></aside></div></div></header><main>\n<div class=\"go\"><a href=\"#idea-2\"><small>First prototype ↘</small><b>Telepathy</b><p>Two players, one phone, seven destinations. Let the reasons behind their choices do the work.</p></a>\n<a href=\"#idea-1\"><small>Long-term bet ↘</small><b>White Whale</b><p>Start with a few dozen impossible searches. Every case someone solves makes the next one easier.</p></a>\n<a href=\"#idea-3\"><small>First series ↘</small><b>You Had to Be There</b><p>Give newer fans the suspense of a comeback they missed. Let them be spectacularly wrong together.</p></a></div>\n<details class=\"section\"><summary>Inside BTS House &amp; the AI debate</summary><div class=\"intro\"><section><small>Inside both editions</small><p><b>The starting point was two games on the Adults tab.</b> Angry BTS also appears on Kids, leaving Cat Sudoku as the only game unique to Adults in the versions reviewed. Fan Chant is a listening and picture game. OT7 Studio turns seven members into playable notes. Hangul teaches the 16 distinct syllable blocks in the members’ names.</p><p>The standalone app can start with one phone and its own save. Ancestral adds the map, friend invites and a Seoul stadium with three camera angles. Build the small version first and let the world give it scale.</p><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://github.com/new-human-shell/ancestral/blob/0558b6fdfa85544871756e8b692d001a2f2760d4/app/src/main/assets/abc-band.js\" rel=\"noreferrer\">Ancestral · Room definitions<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://github.com/thedynamiclinker/thedynamiclinker.com/blob/7da73ebf1f3362e14de2d9e0a4f0e38ec68afbdc/site/yhwh/ios/ancestral/abc-band.js\" rel=\"noreferrer\">Standalone · Room definitions<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://github.com/thedynamiclinker/thedynamiclinker.com/blob/55e93c648551c641bb3daf54a9b532fa9359fec9/native/bts-house/README.md\" rel=\"noreferrer\">Standalone · Release notes<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://github.com/new-human-shell/ancestral/blob/0558b6fdfa85544871756e8b692d001a2f2760d4/app/src/main/assets/abc-porch.js\" rel=\"noreferrer\">Ancestral · Menu<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://github.com/new-human-shell/ancestral/blob/1570b3322a26c962d9c8ae654d8f4c9f9df3841a/docs/abc-house.md\" rel=\"noreferrer\">Seoul · Stadium and House<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://ld0.org/bts-house/\" rel=\"noreferrer\">Standalone web app<span aria-hidden=\"true\"> ↗</span></a></nav></section><section><small>What already exists</small><p><b>Song quizzes, basic Korean and collection tools face real competition.</b> Google offered a limited BTS collaboration with a guessing game and Korean practice. Spotify ran an ARIRANG quiz. Dedicated apps already catalog photocards and match trades.</p><p>Use AI for the part that takes fans hours, like finding a source or lining up a chorus. Keep the jokes, performances and verdicts human. Some fans explicitly object to synthetic photos. A questionable quote should open a source, never a fabricated answer.</p><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://blog.google/innovation-and-ai/products/gemini-app/four-new-interactive-bts-experiences/\" rel=\"noreferrer\">Google<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://newsroom.spotify.com/2026-03-20/bts-arirang-music-quiz/\" rel=\"noreferrer\">Spotify<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://btsflipthru.com/faq\" rel=\"noreferrer\">BTS Flipthru<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://pocaswap.com/\" rel=\"noreferrer\">PocaSwap<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.reddit.com/r/ARMYNeutral/comments/1yxqslc/too_many_bts_concert_photos_are_edited_using_ai/\" rel=\"noreferrer\">Fan discussion · AI images<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://misinforeview.hks.harvard.edu/article/community-based-strategies-for-combating-misinformation-learning-from-a-popular-culture-fandom/\" rel=\"noreferrer\">Harvard Kennedy School Misinformation Review<span aria-hidden=\"true\"> ↗</span></a></nav></section></div>\n<p>Some fans welcome help finding a scene yet object to manufactured images and voices of real people. The ideas here keep the source visible. Let people check the original, credit the translators, choose whether to share and disagree about the interpretation.</p></details>\n<details class=\"section\"><summary>What to build first</summary><p><b>01 · Telepathy</b> tests repeat play with two friends on one phone. <b>02 · Lachimolala</b> tests whether a game spreads through a group chat. <b>03 · Sand the Corners</b> reuses handwriting practice. <b>04 · Seven Ears</b> puts the existing soundtrack to work. <b>05 · White Whale</b> needs a growing source archive. <b>06 · You Had to Be There</b> needs a carefully dated first series.</p><p>White Whale has the clearest case for a standalone product. The two strongest experiments for existing players are a daily rendezvous in Telepathy and a return visit for another episode of WINGS.</p></details>\n<div id=\"index\"><h2>All ideas</h2></div><p class=\"fine\">Ranked by evidence of an existing fan habit, a reason to return, a distinctive twist and fit with BTS House. Effort estimates apply to the first useful version.</p>\n<input type=\"search\" id=\"q\" aria-label=\"Find an idea\" placeholder=\"Find a game, joke, song or project…\"><div class=\"filters\" role=\"group\" aria-label=\"Filter ideas\"><button data-filter=\"All\" aria-pressed=\"true\">All</button><button data-filter=\"Friends\" aria-pressed=\"false\">Friends</button><button data-filter=\"Archive\" aria-pressed=\"false\">Archive</button><button data-filter=\"Language\" aria-pressed=\"false\">Language</button><button data-filter=\"Music\" aria-pressed=\"false\">Music</button><button data-filter=\"Concert\" aria-pressed=\"false\">Concert</button><button data-filter=\"Low effort\" aria-pressed=\"false\">Low effort</button><button data-filter=\"Saved\" aria-pressed=\"false\">☆ Saved</button></div>\n<div class=\"nline\"><span class=\"mini\" id=\"count\" aria-live=\"polite\">18 IDEAS</span><button id=\"toggle\">Open all</button></div><p role=\"status\" id=\"empty\" hidden></p><div id=\"ideas\"><details id=\"idea-1\" class=\"pick\" data-cat=\"Archive\" data-cost=\"High\">\n <summary><span class=\"num\">01</span><div><small>Archive <i>·</i> Best long-term bet</small>\n <h3>White Whale</h3><p>You’ve got four seconds of a fan edit. Where did those four seconds come from?</p></div><span class=\"cost\">High effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"1\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>A Japanese fan wanted to ask an AI for the source of the scene at 1:23 in a compilation. Almost two years later, the same writer published a painstaking investigation into a failed microphone. ARMY also runs recurring White Whale threads, and fans have requested a paste-a-GIF search tool.</p><h4>How it plays</h4><p>Give it a screenshot, a timestamp, or one terrible clue. Return three possible originals with the relevant time, a reason for each match and the earliest source anyone can verify. Let the asker confirm one or send the mystery to other fans. Preserve the trail and credit the solver. A fan edit, an official upload and an eyewitness recording get separate labels.</p></section>\n <section><h4>First version</h4><p>Start with 100 hand-checked public moments. Search captions and descriptions across languages, then compare frames where permitted. ICONO finds GIFs, YouRean searches Korean speech and IDOL NOTES explains clips. The missing piece is a community that can finish a hard search and show its work.</p><h4>What to test</h4><p>Give testers 30 real unsolved questions. Count how often they confirm an exact source in the first three results. Track confidently wrong answers separately.</p></section></div><aside class=\"trail\"><small>CASE FILE &nbsp; / &nbsp; 01</small><h4>Which night did Yoongi’s mic cut out?</h4><p>A fan’s published investigation makes a good first case. Let a player choose what to look for before revealing each clue.</p>\n  <details><summary>01 &nbsp; Find the original post</summary><p>The watermark led to an earlier video. The outfit then offered a way to narrow the date.</p></details>\n  <details><summary>02 &nbsp; Check the outfit and setlist</summary><p>A 2018 birthday photo gave the fan a lead. The venue and the song pointed toward two Seoul shows at the fourth Muster.</p></details>\n  <details><summary>03 &nbsp; Separate the two nights</summary><p>The fan compared audience footage and identified January 14, 2018. That is the fan’s conclusion. The evidence trail belongs beside the answer.</p></details></aside><div class=\"product\"><h4>Business idea to test</h4><p>Keep searches and credits free. Test paid private indexing for fan archivists who manage their own footage.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://www.reddit.com/r/bangtan/comments/1fku9bs\" rel=\"noreferrer\">ARMY’s wish list<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://note.com/thracia776/n/n5b783e9062fd\" rel=\"noreferrer\">音色 · The request<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://note.com/thracia776/n/n7442796a99ec\" rel=\"noreferrer\">音色 · The microphone case<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.reddit.com/r/bangtan/comments/178aknq\" rel=\"noreferrer\">White Whale · 2023<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.reddit.com/r/bangtan/comments/1v7umi2\" rel=\"noreferrer\">White Whale · 2026<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.icono-search.com/bts\" rel=\"noreferrer\">ICONO<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://idolnotes.com/shows/run-bts\" rel=\"noreferrer\">IDOL NOTES<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://note.com/yourean/n/ne16901622cbc\" rel=\"noreferrer\">YouRean<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://docs.twelvelabs.io/docs/guides/search\" rel=\"noreferrer\">TwelveLabs · Search<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-2\" class=\"pick\" data-cat=\"Friends\" data-cost=\"Medium\">\n <summary><span class=\"num\">02</span><div><small>Friends <i>·</i> Build first</small>\n <h3>Telepathy</h3><p>You and a friend both see “sulking.” No texting. Where do you meet?</p></div><span class=\"cost\">Medium effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"2\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>The Run BTS! production team expected a three-part special. The members found each other so fast they finished in two. Fans immediately associated “sulking” with a dance practice room and the famous dumpling argument.</p><h4>How it plays</h4><p>Each friend picks a destination in secret. Lock in a one-line reason. Then watch everyone’s routes appear at once. Two of you picked the practice room. A third went straight to the dumpling shop. Tomorrow’s clue can come from that argument.</p></section>\n <section><h4>First version</h4><p>Start with two people passing one phone and seven illustrated locations. Add a private link for the standalone app and use Ancestral’s actual map for the full version. Hide friend location and Follow during a round. AI can suggest clues from jokes players explicitly save. Matching is exact.</p><h4>What to test</h4><p>After the first reveal, see whether players invent their own clue or ask to play again unprompted. No accounts or servers needed for that test.</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Offer the daily clue free. Try a one-time pack of custom maps and inside jokes for close friends.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://magazine.weverse.io/article/view/595?lang=en\" rel=\"noreferrer\">Weverse · Telepathy producer<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.reddit.com/r/bangtan/comments/wvmn1n\" rel=\"noreferrer\">ARMY · Dumplings<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-3\" class=\"pick\" data-cat=\"Archive\" data-cost=\"Medium\">\n <summary><span class=\"num\">03</span><div><small>Archive <i>·</i> Best for newer fans</small>\n <h3>You Had to Be There</h3><p>Your phone says September 5, 2016. Nobody knows what the four circles mean yet.</p></div><span class=\"cost\">Medium effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"3\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>When the first WINGS short film arrived, people were already debating the symbols. Fans still talk about the wait between reveals. ARMY Project 529 has demonstrated the appeal of exploring the catalog chronologically.</p><h4>How it plays</h4><p>Open a period-specific inbox. See only the film, announcements and fan theories available at that instant. Commit to a theory before the next drop. At the end, compare your guesses with real posts from that week, including the wonderful dead ends.</p></section>\n <section><h4>First version</h4><p>Pilot three releases in one sitting, with an optional real-time mode. A dated source list keeps future information out. AI can summarize period discussions and translate, while a human checks every entry. Link out to originals and warn that comments there may contain spoilers.</p><h4>What to test</h4><p>Compare a regular playlist with the locked-theory version. Count returns for the next reveal and how many people send their wrong prediction to a friend.</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Make the first mystery free. Test a paid season of original puzzles and historical commentary that links to official sources.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://www.soompi.com/article/893527wpp/bts-fans-puzzle-meaning-new-short-film-wings\" rel=\"noreferrer\">Soompi · September 2016<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.reddit.com/r/btsthoughts/comments/1w8y92g\" rel=\"noreferrer\">ARMY · Remembering WINGS<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.armyproject529.com/faq\" rel=\"noreferrer\">ARMY Project 529<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-4\" class=\"pick\" data-cat=\"Friends\" data-cost=\"Low\">\n <summary><span class=\"num\">04</span><div><small>Friends <i>·</i> Best group-chat invitation</small>\n <h3>Lachimolala Hotline</h3><p>The first person mouths “carbonara.” The seventh person has absolutely no idea how this happened.</p></div><span class=\"cost\">Low effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"4\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>The misheard word from Run BTS! episode 41 became such a durable in-joke that fans describe it as an ARMY password. Everyone knows the punchline. The opportunity is to create a new one in every group.</p><h4>How it plays</h4><p>Record three silent seconds. The next friend sees only your mouth, types a guess and mouths that guess for the next person. When the chain ends, reveal every hop side by side. Save the funniest mistake as a new prompt in Telepathy.</p></section>\n <section><h4>First version</h4><p>Begin with pass-and-play and a write-only alternative for camera-shy players. Then add expiring private links. AI can translate guesses after the reveal. Preserve the mistakes, and keep clips private unless everyone agrees to share.</p><h4>What to test</h4><p>Measure whether the last player starts a second chain. Test a room of three people before requiring seven.</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Keep joining a chain free. Offer a host pack with custom themes, longer chains and private party exports.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://www.youtube.com/watch?v=RIBC0PX0bg4\" rel=\"noreferrer\">BANGTANTV · Episode 41<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.koreaboo.com/news/bts-jin-carbonara-lajimolala-run-154/\" rel=\"noreferrer\">The carbonara reveal<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.reddit.com/r/bangtan/comments/197mk2l\" rel=\"noreferrer\">ARMY · Inside jokes<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-5\" class=\"pick\" data-cat=\"Language\" data-cost=\"Low\">\n <summary><span class=\"num\">05</span><div><small>Language <i>·</i> Best five-minute demonstration</small>\n <h3>Sand the Corners</h3><p>Can you turn a person into love with one finger?</p></div><span class=\"cost\">Low effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"5\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>In RM’s Trivia 承: Love, the Korean spelling is part of the idea. Round the square consonant at the bottom of 사람 (person) and it becomes the circle in 사랑 (love). Fan translators already do careful work unpacking these layers.</p><h4>How it plays</h4><p>Rub the four corners with a fingertip. Hear the two words, then read the translator’s explanation. Next, a single 땡 button rejects a wrong answer, rings a bell or unfreezes a friend in tag. Discover the connection through play.</p></section>\n <section><h4>First version</h4><p>Reuse Hangul’s touch handling and Korean voice support. A Korean speaker checks the mechanic, explanation and credit. AI can offer hints for the learner’s level. The correct answer lives in the level itself.</p><h4>What to test</h4><p>A day later, ask a non-Korean reader to turn 사람 into 사랑 without help and explain why it works.</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Offer a Korean wordplay collection that compensates the language reviewers. Let the first puzzle teach the idea for free.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://doolsetbangtan.wordpress.com/2018/08/24/trivia-love/\" rel=\"noreferrer\">doolset · Trivia 承 Love<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://doolsetbangtan.wordpress.com/2018/06/10/ddaeng-rm-suga-j-hope/\" rel=\"noreferrer\">doolset · 땡<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://magazine.weverse.io/article/view/250?lang=en\" rel=\"noreferrer\">Weverse · Translators<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-6\" class=\"pick\" data-cat=\"Music\" data-cost=\"Medium\">\n <summary><span class=\"num\">06</span><div><small>Music <i>·</i> Best use of the six tracks</small>\n <h3>Seven Ears</h3><p>There’s a tiny sound hiding behind the chorus. Once you hear it, you’ll never unhear it.</p></div><span class=\"cost\">Medium effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"6\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>Fans already trade timestamps for hidden ad-libs and harmonies. They single out the backing details in IDOL and the end of Butter, both available in BTS House.</p><h4>How it plays</h4><p>One fan marks a five-second window and taps the sound they mean. Friends try to tap it before the hint. Then play the full mix, a version emphasizing the relevant layer, and the full mix again. Each song gradually fills up with discoveries.</p></section>\n <section><h4>First version</h4><p>Start with exact loops and hand-placed hints. Add separation on permitted material only. Moises already isolates backing vocals. Here the prize is hearing a detail in the original mix. Separated audio can contain artifacts, so avoid guessing who sang a line.</p><h4>What to test</h4><p>After the reveal, replay the original. Can the listener find the sound and make a new challenge for someone else?</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Test a listening course built around annotated cues. Each listener supplies their own recording or uses a permitted track.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://www.reddit.com/r/bangtan/comments/fevsl0\" rel=\"noreferrer\">ARMY · Hidden sounds<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.reddit.com/r/bangtan/comments/jsu3k6\" rel=\"noreferrer\">ARMY · IDOL<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.reddit.com/r/bangtan/comments/15h0vii\" rel=\"noreferrer\">ARMY · Butter<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://moises.ai/tools/backing-vocals-isolator/\" rel=\"noreferrer\">Moises<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://github.com/new-human-shell/ancestral/blob/1570b3322a26c962d9c8ae654d8f4c9f9df3841a/tests/abc-soundtrack.py\" rel=\"noreferrer\">Ancestral · Soundtrack test<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-7\" class=\"pick\" data-cat=\"Music\" data-cost=\"Medium\">\n <summary><span class=\"num\">07</span><div><small>Music <i>·</i> Best practical rehearsal</small>\n <h3>You Came In Early</h3><p>Knowing all seven names is easy compared with coming in on exactly the right beat.</p></div><span class=\"cost\">Medium effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"7\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>A fan practicing the name chant reported getting lost at performance speed. Official guides, karaoke cues and light-stick synchronization already exist. There is room for a coach that hears the specific place someone lost the rhythm.</p><h4>How it plays</h4><p>Choose a track, hear the lead-in and tap or chant. If you come in early, rewind only those two bars. The guide gets quieter each time you land it. Graduate to a section of the Seoul stadium where friends can hear their successful takes layered together.</p></section>\n <section><h4>First version</h4><p>Use one reviewed cue sheet for one recording. Start in tap mode. Add a calibrated headphone mode for voice timing. Compare recorded starts to the beat locally. Never score accent, volume or whether anyone is a “real” fan.</p><h4>What to test</h4><p>Measure entrance error before and after three loops with the cues turned off. Check Bluetooth delay separately.</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Try a rehearsal pack for fan clubs, with a way to practice a set together and hear a group take.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://www.reddit.com/r/btsthoughts/comments/1upxc5w\" rel=\"noreferrer\">ARMY · Missing the beat<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://weverse.io/bts/notice/34592\" rel=\"noreferrer\">Weverse · Chant guide<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://btsfanchants.com/\" rel=\"noreferrer\">BTS Fanchants<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://lumiparty.com/en/\" rel=\"noreferrer\">LumiParty<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-8\" class=\"pick\" data-cat=\"Concert\" data-cost=\"Medium\">\n <summary><span class=\"num\">08</span><div><small>Concert <i>·</i> Best bridge to live events</small>\n <h3>Where Did My Bracelet Go?</h3><p>A handmade concert gift gets a thank-you weeks after the maker has gone home.</p></div><span class=\"cost\">Medium effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"8\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>A fan shared a display of Las Vegas concert freebies. In the comments, the maker spotted their ticket lanyard in the top right and the recipient thanked them. Reports from Lima and Jakarta document the same handmade-gift culture.</p><h4>How it plays</h4><p>Print a sheet of optional QR tags. The recipient scans without installing anything, leaves a thank-you in their own language and places a memento on a virtual shelf. A regift can add another page. Return to the House and see the gifts that found a home.</p></section>\n <section><h4>First version</h4><p>Try 30 tags at a small meetup. Use a random gift code, a private thank-you and an optional broad city. Translate on request and preserve the original. QR giveaway tools already count claims. This follows the keepsake afterward. No tracking or open inbox.</p><h4>What to test</h4><p>Count responses per tag and whether makers ask for another batch. Keep the physical gift complete even if nobody scans.</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Keep every thank-you free. Makers might pay for printed labels or a personalized gift album.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://www.reddit.com/r/heungtan/comments/1ukyzm3/bts_freebies_display/\" rel=\"noreferrer\">Las Vegas · The lanyard<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://elcomercio.pe/luces/musica/bts-en-peru-conoce-los-freebies-que-son-y-por-que-son-tan-importantes-para-el-army-k-pop-apuesplan-ultimas-noticia/\" rel=\"noreferrer\">El Comercio · Peru<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.metrotvnews.com/read/NQACRqea-jadi-tradisi-di-konser-k-pop-army-ini-ungkap-alasan-ikut-bagi-bagi-freebies\" rel=\"noreferrer\">Metro TV · Indonesia<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://qrblox.com/blog/concert-event-freebies-one-qr-live-count\" rel=\"noreferrer\">Qrblox<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-9\" class=\"pick\" data-cat=\"Friends\" data-cost=\"Medium\">\n <summary><span class=\"num\">09</span><div><small>Friends <i>·</i> Best instant laugh</small>\n <h3>The Eighth Editor</h3><p>You promised you’d win in one shot. The microwave would like a word.</p></div><span class=\"cost\">Medium effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"9\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>Fans have entire threads about the Run BTS! editors’ captions. Korean editing tools such as Fluno can already add variety-show reactions to home footage.</p><h4>How it plays</h4><p>Take an Angry BTS replay. Freeze a moment before impact, insert a friend’s wildly confident prediction and replay the miss from the last round. One person captions the boast. Another captions the result. The group votes on which line becomes an inside joke.</p></section>\n <section><h4>First version</h4><p>Use shot, hit and miss events from the game so the first version needs no video model. Have AI propose three short captions from those events and the group’s approved running jokes. Later, offer optional analysis for a fan’s own clip.</p><h4>What to test</h4><p>Compare one generic highlight with one that remembers the player’s earlier prediction. See which version friends actually save.</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Test a private editing toolkit for group highlights. Let people choose a one-time export before offering subscriptions.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://www.reddit.com/r/bangtan/comments/hchan9\" rel=\"noreferrer\">ARMY · Favorite captions<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://fluno.arclair.com/ko/\" rel=\"noreferrer\">Fluno<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://ai.google.dev/gemini-api/docs/video-understanding\" rel=\"noreferrer\">Gemini · Video<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-10\" class=\"pick\" data-cat=\"Friends\" data-cost=\"Low\">\n <summary><span class=\"num\">10</span><div><small>Friends <i>·</i> Best for mixed groups</small>\n <h3>Run Our Party</h3><p>Eleven people. A quiet café. Fifteen minutes. Nobody brought props.</p></div><span class=\"cost\">Low effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"10\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>A Rio organizer designed a tournament for seven teams of twenty. A parent wanted activities for a DIY birthday. The official Run BTS POLY board game covers yet another format. The trick is adapting the party to the room you actually have.</p><h4>How it plays</h4><p>Enter headcount, time, noise limits and whether everyone knows BTS. The phone deals secret objectives. Defend mint chocolate while trying to make your opponent say “toothpaste.” The unlucky word changes every round. Finish with a mock awards show.</p></section>\n <section><h4>First version</h4><p>Use a small set of play-tested rules. AI adapts the subject, language and difficulty, while fixed logic handles timing and fairness. One person can referee. Optional pose detection can handle a timed jump-photo round.</p><h4>What to test</h4><p>Hand a single phone to a host who has never seen Run BTS! and see whether the group starts playing within a minute.</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Offer ready-to-host party packs for birthdays, cafés and club gatherings, priced per host.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://doity.com.br/runarmyjogosdeverao\" rel=\"noreferrer\">Run ARMY · Brazil<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.reddit.com/r/bts7/comments/1xbuq33/bts_themed_games_for_party/\" rel=\"noreferrer\">ARMY · Party ideas<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://sbsstar.net/article/N1005157186/who-are-team-mint-chocolate-in-bts\" rel=\"noreferrer\">SBS · Mint chocolate<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://weverse.io/bts/notice/26199\" rel=\"noreferrer\">Run BTS POLY<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker\" rel=\"noreferrer\">MediaPipe · Pose<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-11\" class=\"pick\" data-cat=\"Friends\" data-cost=\"Low\">\n <summary><span class=\"num\">11</span><div><small>Friends <i>·</i> Best daily puzzle</small>\n <h3>Draw It Worse</h3><p>One line. Seven seconds. Explain an entire episode to someone who was there.</p></div><span class=\"cost\">Low effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"11\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>During #NameThatBTS, fans turned deliberately awful drawings of familiar moments into a mass guessing game. Fans also play their own emoji charades in community threads.</p><h4>How it plays</h4><p>Draw the dumpling incident without drawing a person. The next player guesses, the third redraws the guess, and the last gets to see the whole descent into nonsense. The official source link at the end lets a new fan in on the joke.</p></section>\n <section><h4>First version</h4><p>Reuse the tracing canvas. Group equivalent answers in different languages with a reviewed alias list, then use AI for unusual near misses. The drawing stays exactly as bad as its creator intended.</p><h4>What to test</h4><p>Try one shared daily prompt. Watch how often people share an incorrect drawing chain instead of their score.</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Keep the daily prompt free. Sell themed party decks or a printable collection of the group’s own drawings.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://www.teenvogue.com/story/bts-fans-drawing-bad-versions-iconic-bts-moments\" rel=\"noreferrer\">Teen Vogue · #NameThatBTS<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.reddit.com/r/bangtan/comments/ktiicp\" rel=\"noreferrer\">ARMY · Charades<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.reddit.com/r/bangtan/comments/wvmn1n\" rel=\"noreferrer\">ARMY · Dumplings<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-12\" class=\"pick\" data-cat=\"Concert\" data-cost=\"Medium\">\n <summary><span class=\"num\">12</span><div><small>Concert <i>·</i> Best keepsake</small>\n <h3>We Forgot the Concert</h3><p>Three people stood next to each other and came home remembering three different shows.</p></div><span class=\"cost\">Medium effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"12\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>Fans describe going home from an extraordinary night and realizing much of it is already blurry. Concerts Together offers shared show albums and DJ Spin That tracks performances and fancams.</p><h4>How it plays</h4><p>Before seeing anyone else’s photos, each person records a minute about the night. Ask about the first roar, something funny between songs and the stranger who handed them a gift. Reveal the voices side by side at the relevant moments. Return the collection on the anniversary.</p></section>\n <section><h4>First version</h4><p>Transcribe separate voice notes and suggest a place on a verified setlist. Let the speaker correct it. Keep uncertain memories together with disagreements. The first version needs only a setlist and private audio.</p><h4>What to test</h4><p>Ask whether each participant recovered one detail through a friend’s version. Keep everything private by default.</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Offer a one-time private keepsake export, with each contributor approving what goes into it.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://www.reddit.com/r/btsthoughts/comments/1w3wms8\" rel=\"noreferrer\">ARMY · Chicago<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://concertsremembered.com/pages/concerts-together\" rel=\"noreferrer\">Concerts Together<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://djspinthat.net/\" rel=\"noreferrer\">DJ Spin That<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-13\" class=\"pick\" data-cat=\"Archive\" data-cost=\"Medium\">\n <summary><span class=\"num\">13</span><div><small>Archive <i>·</i> Best for theory fans</small>\n <h3>The Timeline Is Lying</h3><p>The same event seems to happen two different ways. Can both accounts be true?</p></div><span class=\"cost\">Medium effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"13\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>Fans of the fictional Bangtan Universe compare The Notes, the SAVE ME webtoon and music videos. ARMY Theorists explains the branching chronology. There is already an interactive location map.</p><h4>How it plays</h4><p>Pin two pieces of evidence that seem to disagree. A friend tries to rescue the theory by moving one event into a different time loop. Then swap sides. The best counterexample earns a permanent place on the board.</p></section>\n <section><h4>First version</h4><p>Start with a dozen manually sourced facts from the fictional universe. Store each as a date, source and branch. A rule checker flags conflicts. AI can find relevant evidence and explain a proposed reading. Keep canon, inference and fan theory visibly distinct.</p><h4>What to test</h4><p>Give two groups the same evidence. See whether they can explain why their timelines differ without asking a moderator for the official answer.</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Try a paid puzzle night for fan groups, with original clue cards and facilitator notes.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://armytheoristssociety.wixsite.com/mysite/how-do-i-begin-theorizing\" rel=\"noreferrer\">ARMY Theorists<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://mapofthebu.com/Home.html\" rel=\"noreferrer\">Map of the BU<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-14\" class=\"pick\" data-cat=\"Friends\" data-cost=\"Medium\">\n <summary><span class=\"num\">14</span><div><small>Friends <i>·</i> Best quiet experience</small>\n <h3>Seven Windows</h3><p>Play Spring Day. What does waiting look like where you live?</p></div><span class=\"cost\">Medium effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"14\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>National Gallery Singapore’s ARMY-created Namjooning trail connects art with the members’ solo songs. ART WITH RM already maps places he’s visited.</p><h4>How it plays</h4><p>Invite friends to take one photo or draw one answer. An empty bus stop, an unfinished sweater and a kitchen table appear together in a walkable Ancestral gallery. Tap each frame for its creator’s explanation. Standalone gets a swipe-through exhibition.</p></section>\n <section><h4>First version</h4><p>Pilot with three friends, one song link and a shared reveal. AI translates captions and suggests visually related pairs. Let the people decide what their pictures mean. Remove location metadata and skip precise pins.</p><h4>What to test</h4><p>See whether participants open each other’s explanations and suggest the next song. No travel or museum ticket needed.</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Test a printed exhibition booklet made from contributors’ own images and captions, with their permission.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://www.nationalgallery.sg/sg/en/festivals/light-to-night-singapore-2026/events/Namjooning-2-We-Are-Bulletproof-ARMYlogue.html\" rel=\"noreferrer\">National Gallery Singapore<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://artwithrm.com/about/\" rel=\"noreferrer\">ART WITH RM<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-15\" class=\"pick\" data-cat=\"Friends\" data-cost=\"Low\">\n <summary><span class=\"num\">15</span><div><small>Friends <i>·</i> Best family ritual</small>\n <h3>The Dumpling Treaty</h3><p>Do you eat before practice or after? Settle it over dinner in three different kitchens.</p></div><span class=\"cost\">Low effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"15\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>ARMY Kitchen has shared international dishes, adaptations and themed events such as #BTSSoupWeek. BTS cookbooks exist. The social part is seeing what happens when a dish travels.</p><h4>How it plays</h4><p>Begin with a food moment and send a dish to one friend. They make a local version, change one ingredient, take a picture and pass it on. A table in BTS House accumulates the versions and the story behind each substitution.</p></section>\n <section><h4>First version</h4><p>Use a curated recipe link, user-written changes and a private chain. AI translates ingredient names and converts units for review. Each cook confirms their own substitutions. Start with BTS Picnic as the front door.</p><h4>What to test</h4><p>See how far a recipe travels before someone cooks an earlier version again. Preserve the family story even if the chain stops after two kitchens.</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Offer a keepsake recipe book printed from a group’s own recipes and stories.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://magazine.weverse.io/article/view/123?artist=BTS&amp;lang=en\" rel=\"noreferrer\">Weverse · ARMY Kitchen<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://hachettebookgroupusdistribution.com/titles/bts/bts-recipe-book/9798894144313/\" rel=\"noreferrer\">BTS Recipe Book<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.reddit.com/r/bangtan/comments/wvmn1n\" rel=\"noreferrer\">ARMY · Dumplings<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-16\" class=\"pick\" data-cat=\"Concert\" data-cost=\"Medium\">\n <summary><span class=\"num\">16</span><div><small>Concert <i>·</i> Best stadium feature</small>\n <h3>The View from Row 613</h3><p>You designed a perfect fan banner. Can anybody read it from the upper deck?</p></div><span class=\"cost\">Medium effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"16\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>A Boston fan designer documented a 50,000-banner project. Two neighboring banners could connect into one sunrise, and native Korean speakers checked the wording.</p><h4>How it plays</h4><p>Draw a pair of banners or build a whole crowd mosaic. Let friends claim sections. Switch among the three Seoul stadium views and see what disappears if one block is empty or a row holds its signs backward. Then reveal everyone’s work together.</p></section>\n <section><h4>First version</h4><p>Reuse the stadium cameras. Simple rendering handles seat layout, contrast and missing sections. AI can draft translations for human review. Export a small meetup print sheet only after the organizer approves the design.</p><h4>What to test</h4><p>Have someone identify the design from the simulated upper deck. Compare the first draft with one revision. Treat it as a rehearsal, never a guarantee about a real venue.</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Try an organizer edition with seating previews and printable layouts for small fan gatherings.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://www.ashleysmith.work/graphic-design/into-the-sun-bts\" rel=\"noreferrer\">Boston · Designer’s notes<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://github.com/new-human-shell/ancestral/blob/1570b3322a26c962d9c8ae654d8f4c9f9df3841a/docs/abc-house.md\" rel=\"noreferrer\">Seoul · Stadium and House<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-17\" class=\"pick\" data-cat=\"Music\" data-cost=\"High\">\n <summary><span class=\"num\">17</span><div><small>Music <i>·</i> Best ambitious collaboration</small>\n <h3>Pass the Chorus</h3><p>Your friend taps a rhythm in Austin. Someone else answers it with a melody in another language.</p></div><span class=\"cost\">High effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"17\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>The Global ARMY Song Project describes hundreds of volunteers working over several months. HYBE has also collected recorded fan responses. Remote choir tools already combine voices.</p><h4>How it plays</h4><p>Start with eight original bars in OT7 Studio. Pass the loop around. Each person adds one contribution, from a harmony to a pencil tapping a glass. Touch a window in the House to hear that part alone. Light all the windows to hear the gift.</p></section>\n <section><h4>First version</h4><p>Begin with a count-in and four recordings. Reuse the approach behind Tabulate for note timing. Align takes, soften background noise and offer translated captions. Keep real voices and voluntary credits. Let each contributor approve the mix before sharing.</p><h4>What to test</h4><p>Can four friends finish an original 20-second piece in one evening without a designated audio engineer?</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Test a per-project mixing and export option for groups who create original songs.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://sites.google.com/view/globalarmysong/about-us\" rel=\"noreferrer\">Global ARMY Song Project<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://weverse.io/bts/notice/1388\" rel=\"noreferrer\">Weverse · ARMY In Echo<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://www.singtogether.app/\" rel=\"noreferrer\">SingTogether<span aria-hidden=\"true\"> ↗</span></a></nav></div></details><details id=\"idea-18\" class=\"pick\" data-cat=\"Friends\" data-cost=\"Low\">\n <summary><span class=\"num\">18</span><div><small>Friends <i>·</i> Best monthly ritual</small>\n <h3>The Seventeenth</h3><p>On the 17th, your private neighborhood lights up with small things people did for each other.</p></div><span class=\"cost\">Low effort</span><span class=\"more\" aria-hidden=\"true\"></span></summary>\n <div class=\"inner\"><button class=\"save\" data-save=\"18\" aria-pressed=\"false\">☆ Save idea</button><div class=\"body\"><section><h4>The fan habit</h4><p>One In An ARMY’s #AnpanARMY invites fans to celebrate acts of kindness on the 17th of each month, Korean time. The tradition already gives a group a reason to come back together.</p><h4>How it plays</h4><p>Leave a sentence about something kind you did or someone did for you. Each note lights a window or restores a flower bed. At the monthly reveal, walk through the neighborhood and read the anonymous stories that people chose to share.</p></section>\n <section><h4>First version</h4><p>Start with a private group and one street. AI can translate a note after the writer approves it. Avoid proof photos, donation totals, public rankings and claims of affiliation. Use Spring Day’s garden for the standalone edition.</p><h4>What to test</h4><p>Return next month and see who comes back without a streak reward. Include a way to enjoy the reveal without submitting anything.</p></section></div><div class=\"product\"><h4>Business idea to test</h4><p>Keep participation free. Let community hosts sponsor a neighborhood without advertising on individual acts of kindness.</p></div><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://oneinanarmy.org/bonus-missions/\" rel=\"noreferrer\">One In An ARMY<span aria-hidden=\"true\"> ↗</span></a></nav></div></details></div></main><footer><h2>Research notes</h2>\n<p><b>Research scope.</b> This is a qualitative scan of fan threads, Korean-language products, Japanese fan essays, international project pages, official releases, reporting and technical documentation. A fan asking for a feature is evidence of a problem. It cannot establish market size, retention or global uniqueness. The rankings are editorial judgments.</p>\n<p><b>Source check.</b> The December 2026 research covered Ancestral 0.252.0 and the standalone project’s 1.2 release notes and shell. The two editions shared six files checked for the study, including the menu, Hangul, music and Angry BTS. The examples here describe proposals, with a small playable demonstration of idea 05.</p>\n<p><b>Effort.</b> Low means a local interaction or small content pack. Medium means some combination of shared state, sync, calibrated audio or curated material. High means a sustained editorial operation or complicated media workflow. An early test can be much smaller than the eventual product.</p>\n<p><b>Ground rules.</b> Keep social features on the Adults side. Use private, expiring invitations for recordings and personal stories. Work from authorized material, link back to original sources, honor translator credit and keep the games usable when a network or AI feature is unavailable.</p><nav class=\"sources\" aria-label=\"Sources\"><a href=\"https://www.bangtansubs.com/faq\" rel=\"noreferrer\">Bangtan Subs<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://docs.twelvelabs.io/docs/guides/search\" rel=\"noreferrer\">TwelveLabs · Search<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://ai.google.dev/gemini-api/docs/video-understanding\" rel=\"noreferrer\">Gemini · Video<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker\" rel=\"noreferrer\">MediaPipe · Pose<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://lumiparty.com/en/\" rel=\"noreferrer\">LumiParty<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://weverse.io/bts/notice/26199\" rel=\"noreferrer\">Run BTS POLY<span aria-hidden=\"true\"> ↗</span></a><a href=\"https://play.google.com/store/apps/details?hl=en-US&amp;id=com.hybeim.intheseom\" rel=\"noreferrer\">BTS Island<span aria-hidden=\"true\"> ↗</span></a></nav><div class=\"end mini\"><span>BTS HOUSE &nbsp; / &nbsp; 18 IDEAS · UNOFFICIAL</span><a href=\"#top\">BACK TO TOP ↑</a></div></footer>";
+  root.replaceChildren(link,content);
+  return setupGuide(root,options);
+};
+})();
+
+;
+/* farm-bts-ideas-host.js */
+/* The guide is bundled for offline use. "Install" pins its availability to
+   this character, not to the owner of the real device or a borrowed phone. */
+'use strict';
+window.FarmBtsIdeas=(()=>{
+  const url='https://ld0.org/bts-ideas/';
+  const installed=()=>FarmLife.get('btsIdeasInstalled')===true;
+  let reader=null;
+
+  function openURL(link){
+    let target;
+    try{target=new URL(link);}catch{return;}
+    if(target.protocol!=='https:'||target.username||target.password)return;
+    if(window.AncestralNative?.openBook)AncestralNative.openBook(target.href);
+    else window.open(target.href,'_blank','noopener,noreferrer');
+  }
+  function back(){
+    if(!reader?.dialog.open)return false;
+    if(!reader.app?.back?.())reader.close();
+    return true;
+  }
+  function open(){
+    if(reader?.dialog.open)return;
+    const dialog=document.createElement('dialog');
+    dialog.id='bts-ideas-reader';
+    dialog.setAttribute('aria-label','BTS Ideas');
+    dialog.innerHTML=`<div class="bi-tools">
+      <button type="button" data-ideas="back" autofocus>‹ Back</button>
+      <button type="button" data-ideas="real" aria-label="Get BTS Ideas on Android or iPhone">Get on Android or iPhone <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M3 13 13 3H5m8 0v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div><div id="bts-ideas-root"></div>`;
+    const host=dialog.querySelector('#bts-ideas-root');
+    const view=host.attachShadow({mode:'open'});
+    const focus=document.activeElement;
+    function close(){
+      if(reader?.dialog!==dialog)return;
+      const previous=reader;
+      reader=null;
+      previous.app?.destroy?.();
+      dialog.close();
+      dialog.remove();
+      if(focus?.isConnected)focus.focus({preventScroll:true});
+    }
+    reader={dialog,close};
+    dialog.querySelector('[data-ideas=back]').onclick=back;
+    dialog.querySelector('[data-ideas=real]').onclick=()=>openURL(url);
+    dialog.oncancel=e=>{e.preventDefault();back();};
+    dialog.onclose=close;
+    // Outside the shadow tree the keyboard target is the host. Don't let
+    // game shortcuts consume a letter typed into the guide's search box.
+    dialog.addEventListener('keydown',e=>{
+      if(!['Escape','BrowserBack'].includes(e.key))e.stopPropagation();
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+    try{
+      reader.app=window.mountBTSIdeas(view,{
+        openURL,close,playerKey:FarmLife.keyFor(FarmLife.profile||state.profile,FarmLife.visiting)
+      });
+    }catch(error){
+      close();
+      toast('BTS Ideas could not open. Try Get on Android or iPhone at the booth.');
+      console.error(error);
+    }
+  }
+  function installAndOpen(){
+    // The family Ideas page can be opened before a first walk.
+    if(!FarmLife.profile)FarmLife.start({profile:state.profile});
+    if(!installed())FarmLife.set('btsIdeasInstalled',true);
+    open();
+  }
+  function shelf(){
+    const {show,text,fine}=FarmPage;
+    const root=show('BTS Ideas',text('18 ideas for ARMY. Explore the research, business plans and a playable Hangul puzzle.')+
+      fine('Free to keep. The guide works offline. Sources and real phone downloads need internet.'),[
+      [installed()?'Open BTS Ideas':'Install on my in-game phone',()=>{
+        installAndOpen();
+        const b=root.querySelector('[data-choice=ideas-open]');
+        if(installed()&&b)b.textContent='Open BTS Ideas';
+      },'ideas-open'],
+      ['Get on Android or iPhone',()=>openURL(url),'ideas-real','Opens ld0.org in your browser'],
+      ['Back to the booth',handleBack,'ideas-booth']]);
+  }
+  return {shelf,installed,installAndOpen,open,back};
+})();
+
+;
 /* farm-seoul.js */
 /* The concert booth and the in-game phone open the same BTS House save. */
 'use strict';
@@ -218568,10 +218882,11 @@ window.FarmSeoul=(()=>{
   }
   function booth(){
     const {show,text,fine}=FarmPage;
-    show('BTS House',text('Play here or tap the purple BTS House icon on your phone anytime.')+
-      fine('Hangul, counting, music and games for two · Ages 3 and 4'),[
+    show('BTS gift booth',text('Play BTS House or take BTS Ideas home.')+
+      fine('Both apps are free. You can keep them on your in-game phone.'),[
       ['Play BTS House',play,'bts-open'],
-      ['Get the real app',outside,'bts-real','For grown-ups · Free'],
+      ['Get the real BTS House app',outside,'bts-real','For grown-ups · Free'],
+      ['BTS Ideas',FarmBtsIdeas.shelf,'bts-ideas','18 app ideas · In game, Android and iPhone'],
       ['Back to the show',handleBack,'leave']]);
   }
 
@@ -218595,7 +218910,7 @@ window.FarmSeoul=(()=>{
       fine('Tap Play. Copy the lights in order.')+
       '<div class="seoul-keys">'+['Mint','Pink','Blue'].map((c,i)=>
         '<button class="life-option" data-note="'+i+'">'+['★','♥','●'][i]+' '+c+'</button>').join('')+'</div>',[
-        ['Play',demo,'seoul-play'],['BTS House gift booth',booth,'booth'],['Leave stage',closeModal,'leave']]);
+        ['Play',demo,'seoul-play'],['BTS gift booth',booth,'booth'],['Leave stage',closeModal,'leave']]);
     const keys=root.querySelectorAll('[data-note]'),label=root.querySelector('.life-note');
     const draw=FarmPlacesArt.kit(root.querySelector('canvas'));
     const phrases=[[0,1],[2,0],[0,2,1],[1,1,2],[2,0,2,1],[1,0,2,0],[0,1,2,1,0]];
@@ -235625,159 +235940,159 @@ window.FarmWobot=(()=>{
 
 ;
 /* farm-cloudflare-book.js */
-/* Offline copy. Each guide paragraph is [original, Grog]. Code and sources
+/* Offline copy. Each guide paragraph is [original, Grug]. Code and sources
    appear once. Dictionary rows hold both readings and their search aliases. */
 'use strict';
 window.FarmCloudflareBook=()=>({
   guide:[
     [
-      ["Unix to Cloudflare", "Grog speak Cloudflare"],
-      ["<p>The single most important term for you to learn is <strong>Durable Objects</strong>. That's the thing that makes Cloudflare considerably more interesting than a glorified web server.</p>", "<p>Grog learn two words first. <strong>Durable Objects.</strong> Grog thought Cloudflare serve web page. Turns out Grog can give whole village one little daemon.</p>"],
-      ["<p>I made you a searchable, 79-entry translation dictionary, complete with Linux analogies, documentation links and copyable instructions for your agents.</p>", "<p>Grog make dictionary. 79 things. Unix word on one side, Cloudflare word on other. Look up docs. Copy order. Give to agent.</p>"],
+      ["Unix to Cloudflare", "Grug speak Cloudflare"],
+      ["<p>The single most important term for you to learn is <strong>Durable Objects</strong>. That's the thing that makes Cloudflare considerably more interesting than a glorified web server.</p>", "<p><strong>Complexity bad.</strong> Grug want show web page. Grug put file in Workers Static Assets. Done.</p>"],
+      ["<p>I made you a searchable, 79-entry translation dictionary, complete with Linux analogies, documentation links and copyable instructions for your agents.</p>", "<p>Then Grug want see friend walk past in Ancestral. Now Grug need two more words. <strong>Durable Objects.</strong> Give village one little daemon. Both phones talk to same daemon.</p>"],
       ["<p><button type=\"button\" data-cf-index>Unix-to-Cloudflare.html</button></p>", "<p><button type=\"button\" data-cf-index>Open all 79 words</button></p>"],
-      ["<p>You can literally search for <code>epoll</code>, <code>inotify</code>, <code>ffmpeg</code>, <code>cron</code>, etc.</p>", "<p>Try <code>epoll</code>, <code>inotify</code>, <code>ffmpeg</code> or <code>cron</code>. Grog already speak half of this.</p>"],
-      ["<p>Here's the condensed version.</p>", "<p>First, short version.</p>"]
+      ["<p>You can literally search for <code>epoll</code>, <code>inotify</code>, <code>ffmpeg</code>, <code>cron</code>, etc.</p>", "<p>Try <code>epoll</code>, <code>inotify</code>, <code>ffmpeg</code> or <code>cron</code>. Dictionary give Unix name, Cloudflare name, docs and words to give agent.</p>"],
+      ["<p>Here's the condensed version.</p>", "<p>79 things in dictionary. Grug hope use three.</p>"]
     ],
     [
-      ["1. Running programs", "1. Grog run code"],
-      ["<table><thead><tr><th>Classical Unix</th><th>Cloudflare</th></tr></thead><tbody><tr><td>nginx serving <code>/var/www</code></td><td><strong>Workers Static Assets</strong></td></tr><tr><td>Static website hosting</td><td><strong>Pages</strong></td></tr><tr><td>CGI / FastCGI</td><td><strong>Workers</strong></td></tr><tr><td>JavaScript execution environment</td><td><strong>V8 isolate</strong></td></tr><tr><td>Long-lived, stateful daemon</td><td><strong>Durable Object</strong></td></tr><tr><td>Running arbitrary Linux executables</td><td><strong>Containers</strong></td></tr><tr><td>Compiled C/C++/Rust library</td><td><strong>WebAssembly</strong></td></tr><tr><td>Passing an already-open file descriptor to a process</td><td><strong>Binding</strong></td></tr><tr><td>Unix domain sockets between services</td><td><strong>Service Bindings / RPC</strong></td></tr><tr><td>Environment variables</td><td><strong>Vars</strong></td></tr><tr><td>Protected credentials</td><td><strong>Secrets</strong></td></tr></tbody></table>", "<table><thead><tr><th>Grog want</th><th>Grog say</th></tr></thead><tbody><tr><td>Grog serve <code>/var/www</code> like nginx</td><td><strong>Workers Static Assets</strong></td></tr><tr><td>Put static site online</td><td><strong>Pages</strong></td></tr><tr><td>Run CGI / FastCGI handler</td><td><strong>Workers</strong></td></tr><tr><td>Give JavaScript own heap</td><td><strong>V8 isolate</strong></td></tr><tr><td>Keep one named daemon with state</td><td><strong>Durable Object</strong></td></tr><tr><td>Run Linux binary</td><td><strong>Containers</strong></td></tr><tr><td>Call compiled C, C++ or Rust</td><td><strong>WebAssembly</strong></td></tr><tr><td>Hand process open file descriptor</td><td><strong>Binding</strong></td></tr><tr><td>Talk over Unix domain socket</td><td><strong>Service Bindings / RPC</strong></td></tr><tr><td>Pass environment variables</td><td><strong>Vars</strong></td></tr><tr><td>Hide precious credentials</td><td><strong>Secrets</strong></td></tr></tbody></table>"],
+      ["1. Running programs", "1. Grug run code"],
+      ["<table><thead><tr><th>Classical Unix</th><th>Cloudflare</th></tr></thead><tbody><tr><td>nginx serving <code>/var/www</code></td><td><strong>Workers Static Assets</strong></td></tr><tr><td>Static website hosting</td><td><strong>Pages</strong></td></tr><tr><td>CGI / FastCGI</td><td><strong>Workers</strong></td></tr><tr><td>JavaScript execution environment</td><td><strong>V8 isolate</strong></td></tr><tr><td>Long-lived, stateful daemon</td><td><strong>Durable Object</strong></td></tr><tr><td>Running arbitrary Linux executables</td><td><strong>Containers</strong></td></tr><tr><td>Compiled C/C++/Rust library</td><td><strong>WebAssembly</strong></td></tr><tr><td>Passing an already-open file descriptor to a process</td><td><strong>Binding</strong></td></tr><tr><td>Unix domain sockets between services</td><td><strong>Service Bindings / RPC</strong></td></tr><tr><td>Environment variables</td><td><strong>Vars</strong></td></tr><tr><td>Protected credentials</td><td><strong>Secrets</strong></td></tr></tbody></table>", "<table><thead><tr><th>Grug want</th><th>Grug say</th></tr></thead><tbody><tr><td>Grug serve <code>/var/www</code> like nginx</td><td><strong>Workers Static Assets</strong></td></tr><tr><td>Put static site online</td><td><strong>Pages</strong></td></tr><tr><td>Run CGI / FastCGI handler</td><td><strong>Workers</strong></td></tr><tr><td>Give JavaScript own heap</td><td><strong>V8 isolate</strong></td></tr><tr><td>Keep one named daemon with state</td><td><strong>Durable Object</strong></td></tr><tr><td>Run Linux binary</td><td><strong>Containers</strong></td></tr><tr><td>Call compiled C, C++ or Rust</td><td><strong>WebAssembly</strong></td></tr><tr><td>Hand process open file descriptor</td><td><strong>Binding</strong></td></tr><tr><td>Talk over Unix domain socket</td><td><strong>Service Bindings / RPC</strong></td></tr><tr><td>Pass environment variables</td><td><strong>Vars</strong></td></tr><tr><td>Hide precious credentials</td><td><strong>Secrets</strong></td></tr></tbody></table>"],
       ["<p>A Worker is essentially an event handler. Cloudflare takes care of <code>socket()</code>, <code>bind()</code>, <code>listen()</code>, <code>accept()</code>, TLS termination, scheduling and distributing incoming requests among machines.</p>", "<p>Worker wait for event. Cloudflare do <code>socket()</code>, <code>bind()</code>, <code>listen()</code>, <code>accept()</code>, TLS and scheduling. Cloudflare spread requests across machines.</p>"],
-      ["<p>You supply something conceptually equivalent to:</p>", "<p>Grog write this part.</p>"],
+      ["<p>You supply something conceptually equivalent to:</p>", "<p>Grug write this part.</p>"],
       ["<pre><code>Response handler(Request request, Environment env);</code></pre>"],
-      ["<p>Cloudflare can run thousands of independent instances of your program. Consequently, there's no guarantee that successive requests encounter the same global variables.</p>", "<p>Cloudflare can run thousands of copies. Grog put player in global variable. Next request land on different machine. Where player go?</p>"]
+      ["<p>Cloudflare can run thousands of independent instances of your program. Consequently, there's no guarantee that successive requests encounter the same global variables.</p>", "<p>Cloudflare can run thousands of copies. Grug put player in global variable. Next request land on different machine. Where player go?</p>"]
     ],
     [
-      ["2. Persistent storage", "2. Grog save stuff"],
-      ["<p>There are four words worth memorizing here.</p>", "<p>Four names Grog carve in rock. Two more for later.</p>"],
-      ["<table><thead><tr><th>Cloudflare</th><th>Unix equivalent</th><th>What I'd use it for</th></tr></thead><tbody><tr><td><strong>D1</strong></td><td>SQLite</td><td>Accounts, contacts, inventories, relationships</td></tr><tr><td><strong>R2</strong></td><td>A gigantic filesystem with an object API</td><td>APKs, photographs, music, recordings</td></tr><tr><td><strong>KV</strong></td><td>Globally cached <code>gdbm</code></td><td>Configuration, dictionaries, preferences</td></tr><tr><td><strong>Durable Object Storage</strong></td><td>Private SQLite database belonging to a daemon</td><td>Game rooms, shared worlds, coordinated state</td></tr><tr><td>Hyperdrive</td><td>PgBouncer</td><td>Connecting to an existing PostgreSQL/MySQL database</td></tr><tr><td>Cache API</td><td>Varnish</td><td>Disposable cached HTTP responses</td></tr></tbody></table>", "<table><thead><tr><th>Grog use</th><th>Unix cousin</th><th>Grog keep</th></tr></thead><tbody><tr><td><strong>D1</strong></td><td>SQLite</td><td>Who know who, accounts, contacts, inventory</td></tr><tr><td><strong>R2</strong></td><td>Name big pile of bytes</td><td>APKs, photos, songs, recordings</td></tr><tr><td><strong>KV</strong></td><td>Cached <code>gdbm</code> around world</td><td>Config, dictionaries, preferences</td></tr><tr><td><strong>Durable Object Storage</strong></td><td>Daemon keep own SQLite</td><td>Rooms, worlds, state players share</td></tr><tr><td>Hyperdrive</td><td>PgBouncer</td><td>Reach existing PostgreSQL or MySQL</td></tr><tr><td>Cache API</td><td>Varnish</td><td>Keep throwaway HTTP replies</td></tr></tbody></table>"],
+      ["2. Persistent storage", "2. Grug save stuff"],
+      ["<p>There are four words worth memorizing here.</p>", "<p>Four names Grug carve in rock. Two more for later.</p>"],
+      ["<table><thead><tr><th>Cloudflare</th><th>Unix equivalent</th><th>What I'd use it for</th></tr></thead><tbody><tr><td><strong>D1</strong></td><td>SQLite</td><td>Accounts, contacts, inventories, relationships</td></tr><tr><td><strong>R2</strong></td><td>A gigantic filesystem with an object API</td><td>APKs, photographs, music, recordings</td></tr><tr><td><strong>KV</strong></td><td>Globally cached <code>gdbm</code></td><td>Configuration, dictionaries, preferences</td></tr><tr><td><strong>Durable Object Storage</strong></td><td>Private SQLite database belonging to a daemon</td><td>Game rooms, shared worlds, coordinated state</td></tr><tr><td>Hyperdrive</td><td>PgBouncer</td><td>Connecting to an existing PostgreSQL/MySQL database</td></tr><tr><td>Cache API</td><td>Varnish</td><td>Disposable cached HTTP responses</td></tr></tbody></table>", "<table><thead><tr><th>Grug use</th><th>Unix cousin</th><th>Grug keep</th></tr></thead><tbody><tr><td><strong>D1</strong></td><td>SQLite</td><td>Who know who, accounts, contacts, inventory</td></tr><tr><td><strong>R2</strong></td><td>Name big pile of bytes</td><td>APKs, photos, songs, recordings</td></tr><tr><td><strong>KV</strong></td><td>Cached <code>gdbm</code> around world</td><td>Config, dictionaries, preferences</td></tr><tr><td><strong>Durable Object Storage</strong></td><td>Daemon keep own SQLite</td><td>Rooms, worlds, state players share</td></tr><tr><td>Hyperdrive</td><td>PgBouncer</td><td>Reach existing PostgreSQL or MySQL</td></tr><tr><td>Cache API</td><td>Varnish</td><td>Keep throwaway HTTP replies</td></tr></tbody></table>"],
       ["<p>The important distinctions:</p>", "<p>Which rock hold what?</p>"],
-      ["<ul><li><strong>D1</strong> understands SQL.</li><li><strong>R2</strong> understands arbitrary sequences of bytes associated with names.</li><li><strong>KV</strong> understands key-value pairs, but changes can take a minute or longer to propagate.</li><li><strong>Durable Objects</strong> own strongly consistent storage and can execute programs that operate on that storage.</li></ul>", "<ul><li><strong>D1</strong> speak SQL. Grog ask question about many rows.</li><li><strong>R2</strong> hold bytes under name. Big song fit fine.</li><li><strong>KV</strong> find value by key. Faraway cave may see old value for minute or longer.</li><li><strong>Durable Object</strong> run code and own private storage. Read after committed write see new value.</li></ul>"],
-      ["<p>For example, your BTS soundtrack belongs in R2. A searchable catalogue of its songs could live in D1.</p>", "<p>BTS songs go in R2. List of songs Grog can search go in D1.</p>"]
+      ["<ul><li><strong>D1</strong> understands SQL.</li><li><strong>R2</strong> understands arbitrary sequences of bytes associated with names.</li><li><strong>KV</strong> understands key-value pairs, but changes can take a minute or longer to propagate.</li><li><strong>Durable Objects</strong> own strongly consistent storage and can execute programs that operate on that storage.</li></ul>", "<ul><li><strong>D1</strong> speak SQL. Grug ask question about many rows.</li><li><strong>R2</strong> hold bytes under name. Big song fit fine.</li><li><strong>KV</strong> find value by key. Faraway cave may see old value for minute or longer.</li><li><strong>Durable Object</strong> run code and own private storage. Read after committed write see new value.</li></ul>"],
+      ["<p>For example, your BTS soundtrack belongs in R2. A searchable catalogue of its songs could live in D1.</p>", "<p>BTS songs go in R2. List of songs Grug can search go in D1.</p>"]
     ],
     [
-      ["3. How the hell Ancestral multiplayer works", "3. How Grog see friend walk by?"],
-      ["<p>I actually went and read both your client and server code.</p>", "<p>Grog read code on phone. Grog read code on server. Now Grog know.</p>"],
+      ["3. How the hell Ancestral multiplayer works", "3. How Grug see friend walk by?"],
+      ["<p>I actually went and read both your client and server code.</p>", "<p>Grug read phone code. Grug read server code. Nobody write every footstep to database. Grug relieved.</p>"],
       ["<p><strong>It's Workers + Durable Objects + WebSockets.</strong></p>", "<p><strong>Workers + Durable Objects + WebSockets.</strong></p>"],
-      ["<p>Imagine writing a daemon in C that maintains something like:</p>", "<p>Imagine Grog write little C daemon.</p>"],
+      ["<p>Imagine writing a daemon in C that maintains something like:</p>", "<p>Imagine Grug write little C daemon.</p>"],
       ["<pre><code>struct player {\n    int socket;\n    int x, y;\n    int direction;\n    int location;\n    int day;\n};\n\nstruct room {\n    struct player players[100];\n    sqlite3 *database;\n};</code></pre>"],
       ["<p>You have an <code>epoll_wait()</code> loop that receives messages from players and forwards relevant messages to other connected players.</p>", "<p>Daemon sit in <code>epoll_wait()</code>. One player speak. Daemon wake up, send word to other players who should hear.</p>"],
       ["<p>That's essentially what we've implemented.</p>", "<p>Same idea in Ancestral.</p>"],
       ["<div data-cf-diagram></div>"],
-      ["<p>The particularly cool part is that you can instantiate one of these logical daemons simply by giving it a name.</p>", "<p>Best part? Grog give daemon name. Cloudflare find daemon. If nobody home, Cloudflare start it.</p>"],
+      ["<p>The particularly cool part is that you can instantiate one of these logical daemons simply by giving it a name.</p>", "<p>Best part? Grug give daemon name. Cloudflare find daemon. If nobody home, Cloudflare start it.</p>"],
       ["<p>Your actual server code contains this:</p>", "<p>Actual code from server.</p>"],
       ["<pre><code>env.ANCESTRAL_PORCH.getByName(\n    room === 'family' ? 'family:v1' : room\n).fetch(request)</code></pre>"],
       ["<p>Everyone requesting <code>family:v1</code> gets routed to the same logical object.</p>", "<p>Everybody ask for <code>family:v1</code>. Everybody reach same logical room.</p>"],
-      ["<p>I also verified these implementation details in your code:</p>", "<p>Grog check details too.</p>"],
+      ["<p>I also verified these implementation details in your code:</p>", "<p>Grug check details too.</p>"],
       ["<ul><li>Movement updates can be transmitted approximately <strong>22 times per second</strong>.</li><li>The server forwards positions to authorized players in the same location and game day.</li><li>Each phone interpolates movement between received coordinates.</li><li>Footsteps and heartbeats live in RAM.</li><li>Shared yard changes and letters are persisted.</li><li>HTTP polling takes over if the WebSocket connection fails.</li></ul>", "<ul><li>Phone can send position about <strong>22 times per second</strong>.</li><li>Server check permission, place and game day. Friends in same place on different day miss each other. Time travel hard.</li><li>Each phone draw little steps between updates.</li><li>Footsteps and heartbeats stay in RAM.</li><li>Shared yard and letters live in storage. Flower survive reboot.</li><li>Socket fall down? HTTP polling take over.</li></ul>"],
       ["<p><a href=\"https://github.com/thedynamiclinker/thedynamiclinker.com/blob/114fe3df802726c21eac4cd2dbb258f847686dca/ancestral/porch.mjs#L21-L25\">Server routing</a> · <a href=\"https://github.com/thedynamiclinker/thedynamiclinker.com/blob/114fe3df802726c21eac4cd2dbb258f847686dca/ancestral/steps.mjs#L129-L142\">Movement relay</a> · <a href=\"https://github.com/new-human-shell/ancestral/blob/edf7bf0566e2d0fe7a4764af224c4cf99b7718fb/app/src/main/assets/farm-motion.js#L64-L105\">Client implementation</a></p>"],
       ["<p>A Durable Object can also hibernate, releasing its memory while Cloudflare retains its WebSocket connections, provided you use the <strong>WebSocket Hibernation API</strong>. Its persistent storage survives. That's an additional capability beyond the ordinary WebSockets currently used in this implementation.</p>", "<p>Extra trick. With <strong>WebSocket Hibernation API</strong>, Cloudflare let daemon sleep, free memory, keep sockets open. Message come, daemon wake. Stored data still there. Ancestral here use ordinary WebSockets.</p>"]
     ],
     [
-      ["4. Background processes and asynchronous programming", "4. Work while Grog sleep"],
-      ["<table><thead><tr><th>Unix concept</th><th>Cloudflare term</th></tr></thead><tbody><tr><td><code>crontab</code></td><td><strong>Cron Triggers</strong></td></tr><tr><td>Persistent per-process <code>timerfd</code></td><td><strong>Durable Object Alarms</strong></td></tr><tr><td>Spool directory + worker daemon</td><td><strong>Queues</strong></td></tr><tr><td>Failed-job spool</td><td><strong>Dead Letter Queue</strong></td></tr><tr><td>Shell script with persistent checkpoints and automatic retries</td><td><strong>Workflows</strong></td></tr><tr><td><code>inotify</code> on uploaded files</td><td><strong>R2 Event Notifications</strong></td></tr><tr><td>Finish some work after returning an HTTP response</td><td><strong><code>ctx.waitUntil()</code></strong></td></tr><tr><td>Append-only log with independent readers</td><td><strong>K2</strong></td></tr><tr><td><code>tail -f</code> over HTTP</td><td><strong>Server-Sent Events (SSE)</strong></td></tr><tr><td>Full-duplex persistent connection</td><td><strong>WebSockets</strong></td></tr></tbody></table>", "<table><thead><tr><th>Grog want</th><th>Grog say</th></tr></thead><tbody><tr><td>Run <code>crontab</code></td><td><strong>Cron Triggers</strong></td></tr><tr><td>Wake one daemon like persistent <code>timerfd</code></td><td><strong>Durable Object Alarms</strong></td></tr><tr><td>Spool job for worker daemon</td><td><strong>Queues</strong></td></tr><tr><td>Put stubborn failed jobs aside</td><td><strong>Dead Letter Queue</strong></td></tr><tr><td>Save script progress, retry failed steps</td><td><strong>Workflows</strong></td></tr><tr><td>Like <code>inotify</code> for uploads</td><td><strong>R2 Event Notifications</strong></td></tr><tr><td>Finish small job after HTTP reply</td><td><strong><code>ctx.waitUntil()</code></strong></td></tr><tr><td>Append log, let many readers follow</td><td><strong>K2</strong></td></tr><tr><td>Like <code>tail -f</code> over HTTP</td><td><strong>Server-Sent Events (SSE)</strong></td></tr><tr><td>Keep socket open. Both ends talk.</td><td><strong>WebSockets</strong></td></tr></tbody></table>"],
-      ["<p><strong>Workflows</strong> is especially interesting for your projects. Imagine writing a shell script that runs for three weeks, sleeps for two days, waits for somebody to approve something, and resumes at the appropriate step after a machine failure.</p>", "<p>Grog write three-week shell script. Script sleep two days. Wait for human approval. Machine die. Grog usually say bad word. <strong>Workflows</strong> remember finished steps and resume from checkpoint.</p>"],
-      ["<p>Cloudflare provides that abstraction.</p>", "<p>Cloudflare keep place for Grog.</p>"]
+      ["4. Background processes and asynchronous programming", "4. Work while Grug sleep"],
+      ["<table><thead><tr><th>Unix concept</th><th>Cloudflare term</th></tr></thead><tbody><tr><td><code>crontab</code></td><td><strong>Cron Triggers</strong></td></tr><tr><td>Persistent per-process <code>timerfd</code></td><td><strong>Durable Object Alarms</strong></td></tr><tr><td>Spool directory + worker daemon</td><td><strong>Queues</strong></td></tr><tr><td>Failed-job spool</td><td><strong>Dead Letter Queue</strong></td></tr><tr><td>Shell script with persistent checkpoints and automatic retries</td><td><strong>Workflows</strong></td></tr><tr><td><code>inotify</code> on uploaded files</td><td><strong>R2 Event Notifications</strong></td></tr><tr><td>Finish some work after returning an HTTP response</td><td><strong><code>ctx.waitUntil()</code></strong></td></tr><tr><td>Append-only log with independent readers</td><td><strong>K2</strong></td></tr><tr><td><code>tail -f</code> over HTTP</td><td><strong>Server-Sent Events (SSE)</strong></td></tr><tr><td>Full-duplex persistent connection</td><td><strong>WebSockets</strong></td></tr></tbody></table>", "<table><thead><tr><th>Grug want</th><th>Grug say</th></tr></thead><tbody><tr><td>Run <code>crontab</code></td><td><strong>Cron Triggers</strong></td></tr><tr><td>Wake one daemon like persistent <code>timerfd</code></td><td><strong>Durable Object Alarms</strong></td></tr><tr><td>Spool job for worker daemon</td><td><strong>Queues</strong></td></tr><tr><td>Put stubborn failed jobs aside</td><td><strong>Dead Letter Queue</strong></td></tr><tr><td>Save script progress, retry failed steps</td><td><strong>Workflows</strong></td></tr><tr><td>Like <code>inotify</code> for uploads</td><td><strong>R2 Event Notifications</strong></td></tr><tr><td>Finish small job after HTTP reply</td><td><strong><code>ctx.waitUntil()</code></strong></td></tr><tr><td>Append log, let many readers follow</td><td><strong>K2</strong></td></tr><tr><td>Like <code>tail -f</code> over HTTP</td><td><strong>Server-Sent Events (SSE)</strong></td></tr><tr><td>Keep socket open. Both ends talk.</td><td><strong>WebSockets</strong></td></tr></tbody></table>"],
+      ["<p><strong>Workflows</strong> is especially interesting for your projects. Imagine writing a shell script that runs for three weeks, sleeps for two days, waits for somebody to approve something, and resumes at the appropriate step after a machine failure.</p>", "<p>Grug write three-week shell script. Script sleep two days. Wait for human approval. Machine die. Grug usually say bad word. <strong>Workflows</strong> remember finished steps and resume from checkpoint.</p>"],
+      ["<p>Cloudflare provides that abstraction.</p>", "<p>Cloudflare keep place for Grug.</p>"]
     ],
     [
-      ["5. Networking and administration", "5. Grog connect things"],
-      ["<table><thead><tr><th>Classical software</th><th>Cloudflare</th></tr></thead><tbody><tr><td>BIND</td><td>DNS</td></tr><tr><td>nginx reverse proxy</td><td>Proxied DNS / Routes</td></tr><tr><td>Varnish</td><td>CDN / Cache Rules</td></tr><tr><td>HAProxy</td><td>Load Balancing</td></tr><tr><td><code>ssh -R</code></td><td><strong>Cloudflare Tunnel</strong></td></tr><tr><td>Authentication proxy</td><td>Access</td></tr><tr><td>ModSecurity</td><td>WAF</td></tr><tr><td>nginx <code>limit_req</code></td><td>Rate Limiting</td></tr><tr><td>CAPTCHA</td><td>Turnstile</td></tr><tr><td>TCP/UDP reverse proxy</td><td>Spectrum</td></tr><tr><td><code>libcurl</code></td><td><code>fetch()</code></td></tr><tr><td><code>connect(2)</code></td><td>TCP Sockets API</td></tr></tbody></table>", "<table><thead><tr><th>Grog want</th><th>Grog say</th></tr></thead><tbody><tr><td>Name machine like BIND</td><td>DNS</td></tr><tr><td>Put nginx in front</td><td>Proxied DNS / Routes</td></tr><tr><td>Cache like Varnish</td><td>CDN / Cache Rules</td></tr><tr><td>Spread load like HAProxy</td><td>Load Balancing</td></tr><tr><td>Reach home machine like <code>ssh -R</code></td><td><strong>Cloudflare Tunnel</strong></td></tr><tr><td>Check who at door</td><td>Access</td></tr><tr><td>Filter like ModSecurity</td><td>WAF</td></tr><tr><td>Slow down like nginx <code>limit_req</code></td><td>Rate Limiting</td></tr><tr><td>Check human like CAPTCHA</td><td>Turnstile</td></tr><tr><td>Proxy TCP or UDP</td><td>Spectrum</td></tr><tr><td>Fetch like <code>libcurl</code></td><td><code>fetch()</code></td></tr><tr><td>Dial TCP like <code>connect(2)</code></td><td>TCP Sockets API</td></tr></tbody></table>"],
-      ["<p><strong>Tunnel</strong> is useful if you want to expose something running on one of your own Linux machines behind NAT. That machine must remain running. For your usual laptop-independent architecture, Workers and Containers are more relevant.</p>", "<p><strong>Tunnel</strong> reach Linux box behind NAT. Grog close laptop. Box sleep. Tunnel lead nowhere. Want both laptops off? Use Workers or Containers.</p>"]
+      ["5. Networking and administration", "5. Grug connect things"],
+      ["<table><thead><tr><th>Classical software</th><th>Cloudflare</th></tr></thead><tbody><tr><td>BIND</td><td>DNS</td></tr><tr><td>nginx reverse proxy</td><td>Proxied DNS / Routes</td></tr><tr><td>Varnish</td><td>CDN / Cache Rules</td></tr><tr><td>HAProxy</td><td>Load Balancing</td></tr><tr><td><code>ssh -R</code></td><td><strong>Cloudflare Tunnel</strong></td></tr><tr><td>Authentication proxy</td><td>Access</td></tr><tr><td>ModSecurity</td><td>WAF</td></tr><tr><td>nginx <code>limit_req</code></td><td>Rate Limiting</td></tr><tr><td>CAPTCHA</td><td>Turnstile</td></tr><tr><td>TCP/UDP reverse proxy</td><td>Spectrum</td></tr><tr><td><code>libcurl</code></td><td><code>fetch()</code></td></tr><tr><td><code>connect(2)</code></td><td>TCP Sockets API</td></tr></tbody></table>", "<table><thead><tr><th>Grug want</th><th>Grug say</th></tr></thead><tbody><tr><td>Name machine like BIND</td><td>DNS</td></tr><tr><td>Put nginx in front</td><td>Proxied DNS / Routes</td></tr><tr><td>Cache like Varnish</td><td>CDN / Cache Rules</td></tr><tr><td>Spread load like HAProxy</td><td>Load Balancing</td></tr><tr><td>Reach home machine like <code>ssh -R</code></td><td><strong>Cloudflare Tunnel</strong></td></tr><tr><td>Check who at door</td><td>Access</td></tr><tr><td>Filter like ModSecurity</td><td>WAF</td></tr><tr><td>Slow down like nginx <code>limit_req</code></td><td>Rate Limiting</td></tr><tr><td>Check human like CAPTCHA</td><td>Turnstile</td></tr><tr><td>Proxy TCP or UDP</td><td>Spectrum</td></tr><tr><td>Fetch like <code>libcurl</code></td><td><code>fetch()</code></td></tr><tr><td>Dial TCP like <code>connect(2)</code></td><td>TCP Sockets API</td></tr></tbody></table>"],
+      ["<p><strong>Tunnel</strong> is useful if you want to expose something running on one of your own Linux machines behind NAT. That machine must remain running. For your usual laptop-independent architecture, Workers and Containers are more relevant.</p>", "<p><strong>Tunnel</strong> reach Linux box behind NAT. Grug close laptop. Box sleep. Tunnel lead nowhere. Want both laptops off? Use Workers or Containers.</p>"]
     ],
     [
       ["6. AI, audio, video and other fun stuff", "6. Robot, song, picture, voice"],
-      ["<table><thead><tr><th>Functionality</th><th>Cloudflare product</th></tr></thead><tbody><tr><td>ImageMagick as a service</td><td><strong>Images</strong></td></tr><tr><td>FFmpeg plus adaptive video hosting</td><td><strong>Stream</strong></td></tr><tr><td>Multiplayer voice/video communication</td><td><strong>Realtime SFU</strong></td></tr><tr><td>WebRTC NAT traversal relay</td><td><strong>Realtime TURN</strong></td></tr><tr><td>Ready-made video conferencing</td><td><strong>RealtimeKit</strong></td></tr><tr><td>Headless Chromium / Playwright</td><td><strong>Browser Run</strong></td></tr><tr><td>GPU model inference</td><td><strong>Workers AI</strong></td></tr><tr><td>Reverse proxy for LLM APIs</td><td><strong>AI Gateway</strong></td></tr><tr><td>FAISS-style vector database</td><td><strong>Vectorize</strong></td></tr><tr><td>Semantic document search</td><td><strong>AI Search</strong></td></tr><tr><td>Persistent AI agents</td><td><strong>Agents SDK</strong></td></tr><tr><td>Disposable Linux execution environments</td><td><strong>Sandboxes</strong></td></tr><tr><td>Executing dynamically supplied scripts</td><td><strong>Dynamic Workers</strong></td></tr><tr><td>Postfix + procmail</td><td><strong>Email Routing / Email Workers</strong></td></tr><tr><td>Transactional outbound email</td><td><strong>Email Sending</strong></td></tr></tbody></table>", "<table><thead><tr><th>Grog want</th><th>Grog say</th></tr></thead><tbody><tr><td>Resize like ImageMagick</td><td><strong>Images</strong></td></tr><tr><td>Encode like FFmpeg and adapt playback</td><td><strong>Stream</strong></td></tr><tr><td>Send voice and video to players</td><td><strong>Realtime SFU</strong></td></tr><tr><td>Relay WebRTC through nasty NAT</td><td><strong>Realtime TURN</strong></td></tr><tr><td>Make group call</td><td><strong>RealtimeKit</strong></td></tr><tr><td>Run headless Chromium with Playwright</td><td><strong>Browser Run</strong></td></tr><tr><td>Run model on GPU</td><td><strong>Workers AI</strong></td></tr><tr><td>Proxy LLM requests</td><td><strong>AI Gateway</strong></td></tr><tr><td>Find nearby vectors like FAISS</td><td><strong>Vectorize</strong></td></tr><tr><td>Search documents by meaning</td><td><strong>AI Search</strong></td></tr><tr><td>Give AI agent memory</td><td><strong>Agents SDK</strong></td></tr><tr><td>Run throwaway Linux box</td><td><strong>Sandboxes</strong></td></tr><tr><td>Run script Grog just got</td><td><strong>Dynamic Workers</strong></td></tr><tr><td>Catch mail like Postfix + procmail</td><td><strong>Email Routing / Email Workers</strong></td></tr><tr><td>Send transactional mail</td><td><strong>Email Sending</strong></td></tr></tbody></table>"],
+      ["<table><thead><tr><th>Functionality</th><th>Cloudflare product</th></tr></thead><tbody><tr><td>ImageMagick as a service</td><td><strong>Images</strong></td></tr><tr><td>FFmpeg plus adaptive video hosting</td><td><strong>Stream</strong></td></tr><tr><td>Multiplayer voice/video communication</td><td><strong>Realtime SFU</strong></td></tr><tr><td>WebRTC NAT traversal relay</td><td><strong>Realtime TURN</strong></td></tr><tr><td>Ready-made video conferencing</td><td><strong>RealtimeKit</strong></td></tr><tr><td>Headless Chromium / Playwright</td><td><strong>Browser Run</strong></td></tr><tr><td>GPU model inference</td><td><strong>Workers AI</strong></td></tr><tr><td>Reverse proxy for LLM APIs</td><td><strong>AI Gateway</strong></td></tr><tr><td>FAISS-style vector database</td><td><strong>Vectorize</strong></td></tr><tr><td>Semantic document search</td><td><strong>AI Search</strong></td></tr><tr><td>Persistent AI agents</td><td><strong>Agents SDK</strong></td></tr><tr><td>Disposable Linux execution environments</td><td><strong>Sandboxes</strong></td></tr><tr><td>Executing dynamically supplied scripts</td><td><strong>Dynamic Workers</strong></td></tr><tr><td>Postfix + procmail</td><td><strong>Email Routing / Email Workers</strong></td></tr><tr><td>Transactional outbound email</td><td><strong>Email Sending</strong></td></tr></tbody></table>", "<table><thead><tr><th>Grug want</th><th>Grug say</th></tr></thead><tbody><tr><td>Resize like ImageMagick</td><td><strong>Images</strong></td></tr><tr><td>Encode like FFmpeg and adapt playback</td><td><strong>Stream</strong></td></tr><tr><td>Send voice and video to players</td><td><strong>Realtime SFU</strong></td></tr><tr><td>Relay WebRTC through nasty NAT</td><td><strong>Realtime TURN</strong></td></tr><tr><td>Make group call</td><td><strong>RealtimeKit</strong></td></tr><tr><td>Run headless Chromium with Playwright</td><td><strong>Browser Run</strong></td></tr><tr><td>Run model on GPU</td><td><strong>Workers AI</strong></td></tr><tr><td>Proxy LLM requests</td><td><strong>AI Gateway</strong></td></tr><tr><td>Find nearby vectors like FAISS</td><td><strong>Vectorize</strong></td></tr><tr><td>Search documents by meaning</td><td><strong>AI Search</strong></td></tr><tr><td>Give AI agent memory</td><td><strong>Agents SDK</strong></td></tr><tr><td>Run throwaway Linux box</td><td><strong>Sandboxes</strong></td></tr><tr><td>Run script Grug just got</td><td><strong>Dynamic Workers</strong></td></tr><tr><td>Catch mail like Postfix + procmail</td><td><strong>Email Routing / Email Workers</strong></td></tr><tr><td>Send transactional mail</td><td><strong>Email Sending</strong></td></tr></tbody></table>"],
       ["<p>For instance, adding proximity-based voice chat to Ancestral would be a natural application of <strong>Realtime SFU</strong>, using the existing Durable Object to determine who should be able to hear whom.</p>", "<p>Want hear friend walk up in Ancestral? Durable Object decide who nearby. <strong>Realtime SFU</strong> send voice to right ears.</p>"]
     ],
     [
-      ["7. Deployment and debugging", "7. Grog ship. Grog debug."],
-      ["<table><thead><tr><th>Unix equivalent</th><th>Cloudflare</th></tr></thead><tbody><tr><td>Command-line administration</td><td><strong><code>cf</code> / Wrangler</strong></td></tr><tr><td>Makefile plus service configuration</td><td><code>wrangler.jsonc</code></td></tr><tr><td>Git post-receive hook</td><td>Workers Builds</td></tr><tr><td>Release directory</td><td>Worker Version</td></tr><tr><td>Changing the <code>current</code> symlink</td><td>Deployment</td></tr><tr><td>Reverting that symlink</td><td>Rollback</td></tr><tr><td><code>journalctl</code></td><td>Workers Logs</td></tr><tr><td><code>tail -f</code></td><td><code>wrangler tail</code></td></tr><tr><td>Distributed profiling</td><td>Workers Traces</td></tr><tr><td>Application-specific statistical logging</td><td>Analytics Engine</td></tr></tbody></table>", "<table><thead><tr><th>Grog want</th><th>Grog say</th></tr></thead><tbody><tr><td>Manage from terminal</td><td><strong><code>cf</code> / Wrangler</strong></td></tr><tr><td>Makefile meet service config</td><td><code>wrangler.jsonc</code></td></tr><tr><td>Build on Git push</td><td>Workers Builds</td></tr><tr><td>Keep release directory</td><td>Worker Version</td></tr><tr><td>Point <code>current</code> at release</td><td>Deployment</td></tr><tr><td>Point symlink back</td><td>Rollback</td></tr><tr><td>Read <code>journalctl</code></td><td>Workers Logs</td></tr><tr><td>Watch <code>tail -f</code></td><td><code>wrangler tail</code></td></tr><tr><td>Time calls across machines</td><td>Workers Traces</td></tr><tr><td>Count things Grog care about</td><td>Analytics Engine</td></tr></tbody></table>"],
-      ["<p>One distinction particularly relevant to our recent deployment race conditions is that <strong>a version and a deployment are separate things</strong>. A version can exist without receiving production traffic. You can also split traffic between versions.</p>", "<p>Grog upload new <strong>version</strong>. Wife still get old one. Why? <strong>Deployment</strong> decide which version get traffic. Can even split traffic. Grog check what phone actually get.</p>"]
+      ["7. Deployment and debugging", "7. Grug ship. Grug debug."],
+      ["<table><thead><tr><th>Unix equivalent</th><th>Cloudflare</th></tr></thead><tbody><tr><td>Command-line administration</td><td><strong><code>cf</code> / Wrangler</strong></td></tr><tr><td>Makefile plus service configuration</td><td><code>wrangler.jsonc</code></td></tr><tr><td>Git post-receive hook</td><td>Workers Builds</td></tr><tr><td>Release directory</td><td>Worker Version</td></tr><tr><td>Changing the <code>current</code> symlink</td><td>Deployment</td></tr><tr><td>Reverting that symlink</td><td>Rollback</td></tr><tr><td><code>journalctl</code></td><td>Workers Logs</td></tr><tr><td><code>tail -f</code></td><td><code>wrangler tail</code></td></tr><tr><td>Distributed profiling</td><td>Workers Traces</td></tr><tr><td>Application-specific statistical logging</td><td>Analytics Engine</td></tr></tbody></table>", "<table><thead><tr><th>Grug want</th><th>Grug say</th></tr></thead><tbody><tr><td>Manage from terminal</td><td><strong><code>cf</code> / Wrangler</strong></td></tr><tr><td>Makefile meet service config</td><td><code>wrangler.jsonc</code></td></tr><tr><td>Build on Git push</td><td>Workers Builds</td></tr><tr><td>Keep release directory</td><td>Worker Version</td></tr><tr><td>Point <code>current</code> at release</td><td>Deployment</td></tr><tr><td>Point symlink back</td><td>Rollback</td></tr><tr><td>Read <code>journalctl</code></td><td>Workers Logs</td></tr><tr><td>Watch <code>tail -f</code></td><td><code>wrangler tail</code></td></tr><tr><td>Time calls across machines</td><td>Workers Traces</td></tr><tr><td>Count things Grug care about</td><td>Analytics Engine</td></tr></tbody></table>"],
+      ["<p>One distinction particularly relevant to our recent deployment race conditions is that <strong>a version and a deployment are separate things</strong>. A version can exist without receiving production traffic. You can also split traffic between versions.</p>", "<p>Grug upload new <strong>version</strong>. Wife still get old one. Why? <strong>Deployment</strong> decide which version get traffic. Can even split traffic. Grug check what phone actually get.</p>"]
     ],
     [
-      ["8. When you actually need Linux", "8. Grog need real Linux"],
+      ["8. When you actually need Linux", "8. Grug need real Linux"],
       ["<p>Ordinary Workers have no general-purpose Linux process environment. Their writable <code>/tmp</code> is memory-backed and scoped to an individual request.</p>", "<p>Ordinary Worker no full Linux process tree. <code>/tmp</code> live in memory for one request. Next request find empty cave.</p>"],
       ["<p>If you want to run arbitrary native executables, invoke FFmpeg, compile programs, spawn subprocesses, or use existing Linux software with native dependencies, the magic word is <strong>Cloudflare Containers</strong>.</p>", "<p>Want run native executable, use FFmpeg, compile program, spawn child process or load native library? Say <strong>Cloudflare Containers</strong>.</p>"],
       ["<p>Think of the functionality you'd traditionally construct using namespaces, <code>unshare</code>, cgroups and a root filesystem. Cloudflare manages the execution environment. Its local disk is ephemeral by default, so save important results to persistent storage.</p>", "<p>Think namespaces, <code>unshare</code>, cgroups and root filesystem. Cloudflare handle setup. Local disk temporary by default. Put precious work in persistent storage.</p>"]
     ],
     [
-      ["9. How I'd speak to your agents from now on", "9. Grog tell agent what to build"],
-      ["<p>You could give an agent the following general architectural instruction.</p>", "<p>Grog give agent this.</p>"],
-      ["<blockquote>Build this entirely on Cloudflare with no dependency on either laptop. Use Workers Static Assets for the frontend, Workers for the API, D1 for relational data, R2 for binary assets, and KV for infrequently changing configuration. Use named Durable Objects and authenticated WebSockets wherever users need shared real-time state. Use Queues for asynchronous processing, Workflows for long-running operations, and Containers wherever native Linux executables are necessary. Deploy from GitHub master and verify the actual production version after deployment.</blockquote>", "<blockquote>Build on Cloudflare. Both laptops stay off. Workers Static Assets serve frontend. Worker handle API. D1 hold related rows. R2 hold files. KV hold rarely changed config. For shared live state, use named Durable Objects and authenticated WebSockets. Queues take jobs. Workflows remember long jobs. Containers run native Linux programs. Deploy from GitHub master. Check version people actually get in production.</blockquote>"],
-      ["<p>That paragraph covers an enormous proportion of the server-side functionality you're likely to need across your current projects.</p>", "<p>This cover most server jobs Grog need.</p>"],
-      ["<p><strong>If you only remember eight names, remember Workers, D1, R2, KV, Durable Objects, WebSockets, Queues and Containers.</strong></p>", "<p><strong>Grog remember eight names. Workers, D1, R2, KV, Durable Objects, WebSockets, Queues and Containers.</strong></p>"]
+      ["9. How I'd speak to your agents from now on", "9. Grug tell agent what to build"],
+      ["<p>You could give an agent the following general architectural instruction.</p>", "<p>Grug once ask agent for simple web page. Agent come back with twelve services. Grug more specific now.</p>"],
+      ["<blockquote>Build this entirely on Cloudflare with no dependency on either laptop. Use Workers Static Assets for the frontend, Workers for the API, D1 for relational data, R2 for binary assets, and KV for infrequently changing configuration. Use named Durable Objects and authenticated WebSockets wherever users need shared real-time state. Use Queues for asynchronous processing, Workflows for long-running operations, and Containers wherever native Linux executables are necessary. Deploy from GitHub master and verify the actual production version after deployment.</blockquote>", "<blockquote>Build simplest thing that work on Cloudflare. Both laptops stay off. Add only pieces app need. Workers Static Assets serve frontend. Worker handle API. D1 hold related rows. R2 hold files. KV hold rarely changed config. For shared live state, use named Durable Objects and authenticated WebSockets. Queues take jobs. Workflows remember long jobs. Containers run native Linux programs. Deploy from GitHub master. Check version people actually get in production.</blockquote>"],
+      ["<p>That paragraph covers an enormous proportion of the server-side functionality you're likely to need across your current projects.</p>", "<p>If removing piece change nothing, Grug remove piece.</p>"],
+      ["<p><strong>If you only remember eight names, remember Workers, D1, R2, KV, Durable Objects, WebSockets, Queues and Containers.</strong></p>", "<p><strong>Grug remember eight names. Workers, D1, R2, KV, Durable Objects, WebSockets, Queues and Containers.</strong></p>"]
     ]
   ],
-  // Term, Unix equivalent, original explanation and request, Grog pair, docs path, aliases.
+  // Term, Unix equivalent, original explanation and request, Grug pair, docs path, aliases.
   terms:[
-    ["Workers Static Assets", "nginx root + sendfile(2)", "Deploy a directory with your code. By default a matching file can be served directly. Use run_worker_first where code must check access before a file is served.", "Serve dist/ as Workers Static Assets. Route /api/* through my Worker and protect every private asset path.", "Grog give Cloudflare whole directory. Request match file, Cloudflare serve file. Private file? Set run_worker_first so code check permission first.", "Serve dist/ as Static Assets. Run Worker first for /api/* and every private path.", "workers/static-assets/", "static site web page website HTML javascript CSS hosting httpd"],
-    ["Workers · fetch handler", "FastCGI with an event loop", "Cloudflare accepts HTTP, handles TLS and hands your code a Request. Return a Response. The same handler can implement a REST API, webhook, redirect or reverse proxy.", "Implement POST /api/save in a Worker. Authenticate the caller, validate the body and return JSON.", "Cloudflare do TLS and HTTP plumbing. Grog get Request, give back Response. Same trick work for API, webhook, redirect or reverse proxy.", "Make Worker handle POST /api/save. Check caller and body. Send JSON back.", "workers/runtime-apis/handlers/fetch/", "cgi backend server REST listen bind accept API"],
-    ["Isolate · workerd", "One event loop in a shared runtime", "A V8 isolate has its own heap and can serve overlapping requests. The next request could hit a different machine. Use globals for disposable caches only.", "Make handlers safe across multiple isolates. Move shared session state out of module globals.", "One V8 heap can serve many requests at once. Next request might land on other side of planet. Grog once kept login in global. Grog logged out.", "Make handlers work across isolates. Keep shared sessions out of global variables.", "workers/reference/how-workers-works/", ""],
-    ["Bindings · env", "Inheriting an open file descriptor", "Deployment config gives code named capabilities. env.DB might be a D1 database handle and env.MEDIA an R2 bucket handle. These names are yours to choose.", "Bind the D1 database as DB and the private R2 bucket as MEDIA. Give staging separate resources.", "Grog name handle in config. Worker get handle in env. Call env.DB for rows, env.MEDIA for big pile of bytes.", "Bind D1 as DB and private R2 bucket as MEDIA. Give staging own pair.", "workers/runtime-apis/bindings/", "FD passing SCM_RIGHTS credentials permissions API"],
+    ["Workers Static Assets", "nginx root + sendfile(2)", "Deploy a directory with your code. By default a matching file can be served directly. Use run_worker_first where code must check access before a file is served.", "Serve dist/ as Workers Static Assets. Route /api/* through my Worker and protect every private asset path.", "Grug give Cloudflare whole directory. Request match file, Cloudflare serve file. No code. Grug like no code. Private file? Set run_worker_first so code check permission first.", "Serve dist/ as Static Assets. Run Worker first for /api/* and every private path.", "workers/static-assets/", "static site web page website HTML javascript CSS hosting httpd"],
+    ["Workers · fetch handler", "FastCGI with an event loop", "Cloudflare accepts HTTP, handles TLS and hands your code a Request. Return a Response. The same handler can implement a REST API, webhook, redirect or reverse proxy.", "Implement POST /api/save in a Worker. Authenticate the caller, validate the body and return JSON.", "Cloudflare do TLS and HTTP plumbing. Grug get Request, give back Response. Same trick work for API, webhook, redirect or reverse proxy.", "Make Worker handle POST /api/save. Check caller and body. Send JSON back.", "workers/runtime-apis/handlers/fetch/", "cgi backend server REST listen bind accept API"],
+    ["Isolate · workerd", "One event loop in a shared runtime", "A V8 isolate has its own heap and can serve overlapping requests. The next request could hit a different machine. Use globals for disposable caches only.", "Make handlers safe across multiple isolates. Move shared session state out of module globals.", "One V8 heap can serve many requests at once. Next request might land on other side of planet. Grug once kept login in global. Grug logged out.", "Make handlers work across isolates. Keep shared sessions out of global variables.", "workers/reference/how-workers-works/", ""],
+    ["Bindings · env", "Inheriting an open file descriptor", "Deployment config gives code named capabilities. env.DB might be a D1 database handle and env.MEDIA an R2 bucket handle. These names are yours to choose.", "Bind the D1 database as DB and the private R2 bucket as MEDIA. Give staging separate resources.", "Grug name handle in config. Worker get handle in env. Call env.DB for rows, env.MEDIA for big pile of bytes.", "Bind D1 as DB and private R2 bucket as MEDIA. Give staging own pair.", "workers/runtime-apis/bindings/", "FD passing SCM_RIGHTS credentials permissions API"],
     ["Custom Domain · Route · workers.dev", "nginx server_name and location", "A Custom Domain makes a Worker the origin for a hostname. A Route matches a pattern in front of a proxied origin. workers.dev provides a Cloudflare hostname.", "Serve api.example.org entirely from a Worker. Use a Route for /api/* on the existing proxied website.", "Worker own whole hostname? Custom Domain. Worker intercept some paths on proxied site? Route. Need Cloudflare to lend name? workers.dev.", "Give Worker api.example.org as Custom Domain. On old proxied site, add Route for /api/*.", "workers/configuration/routing/", ""],
     ["Pages · Pages Functions", "Static webroot with optional request handlers", "You will see Pages in existing projects. Pages Functions run on the Workers runtime. Cloudflare recommends Workers with Static Assets for new sites.", "Identify whether this repository deploys Pages or Workers. Keep the existing deployment working.", "Old site might use Pages. Pages Functions run on Workers too. Cloudflare suggest Workers Static Assets for new site.", "Check which one repo deploy. Keep old deploy working.", "pages/", ""],
-    ["Placement · Smart Placement", "Move the process closer to its database", "Workers normally start near the incoming request. Smart Placement can reduce round trips to a distant backend when the handler repeatedly queries it.", "Measure latency before and after enabling Smart Placement for the API that makes several SQL calls per request.", "Worker usually start near caller. If Worker ask faraway database twelve questions in row, maybe move Worker closer to database. Grog measure first.", "Time API with many SQL calls before and after Smart Placement.", "workers/configuration/placement/", ""],
-    ["CPU time · wall time", "time(1) user + sys versus real", "Waiting on network I/O costs elapsed time with little CPU. Image decoding or compression consumes CPU. Check CPU, memory and request limits for the specific plan and trigger.", "Profile CPU time separately from elapsed time before moving an expensive handler into a Container.", "Grog wait ten seconds for network. CPU barely lift finger. Grog compress giant picture. CPU sweat. Plan and trigger set limits.", "Measure CPU time, wall time and memory separately before moving handler to Container.", "workers/platform/limits/", ""],
+    ["Placement · Smart Placement", "Move the process closer to its database", "Workers normally start near the incoming request. Smart Placement can reduce round trips to a distant backend when the handler repeatedly queries it.", "Measure latency before and after enabling Smart Placement for the API that makes several SQL calls per request.", "Worker usually start near caller. If Worker ask faraway database twelve questions in row, maybe move Worker closer to database. Grug measure first.", "Time API with many SQL calls before and after Smart Placement.", "workers/configuration/placement/", ""],
+    ["CPU time · wall time", "time(1) user + sys versus real", "Waiting on network I/O costs elapsed time with little CPU. Image decoding or compression consumes CPU. Check CPU, memory and request limits for the specific plan and trigger.", "Profile CPU time separately from elapsed time before moving an expensive handler into a Container.", "Grug wait ten seconds for network. CPU barely lift finger. Grug compress giant picture. CPU sweat. Plan and trigger set limits.", "Measure CPU time, wall time and memory separately before moving handler to Container.", "workers/platform/limits/", ""],
     ["Node.js compatibility · virtual fs", "A partial libc and request-local tmpfs", "Supported Node APIs help existing libraries run. With node:fs, /bundle is read-only and /tmp is request-local memory. A later request cannot reopen that scratch file.", "Audit Node dependencies for native modules and child processes. Move persistent outputs from /tmp to R2.", "Some Node library work fine. Some expect whole Linux. In node:fs, /bundle read-only. /tmp live in memory for one request. Next request find empty cave.", "Check dependencies for native modules and child processes. Move permanent output to R2.", "workers/runtime-apis/nodejs/fs/", ""],
-    ["WebAssembly · Wasm", "A portable compiled library", "Compile a bounded computational kernel from Rust or C and call it in the isolate. It only gets supplied imports and remains subject to Worker limits.", "Compile the score parser to WebAssembly and benchmark it with a realistic file.", "Take small hot loop from C or Rust. Compile to Wasm. Run in Worker with only imports Grog supply. Worker limits still apply.", "Compile score parser to Wasm. Time it on real song.", "workers/runtime-apis/webassembly/", ""],
+    ["WebAssembly · Wasm", "A portable compiled library", "Compile a bounded computational kernel from Rust or C and call it in the isolate. It only gets supplied imports and remains subject to Worker limits.", "Compile the score parser to WebAssembly and benchmark it with a realistic file.", "Take small hot loop from C or Rust. Compile to Wasm. Run in Worker with only imports Grug supply. Worker limits still apply.", "Compile score parser to Wasm. Time it on real song.", "workers/runtime-apis/webassembly/", ""],
     ["Cloudflare Containers", "An isolated Linux process tree and rootfs", "Run packaged Linux executables, runtimes and libraries. Think namespaces and cgroups as an analogy. The local disk is ephemeral by default, so persist outputs elsewhere.", "Run ffmpeg in a Container, write the finished track to R2 and record its object key in D1.", "Need actual Linux binary? Pack binary and libraries in image. Container run them. Local disk can vanish when Container sleep. Save good stuff outside.", "Run ffmpeg in Container. Put song in R2. Put object key in D1.", "containers/", "native binary fork execve unshare cgroups process Docker shell Linux"],
-    ["D1", "SQLite behind an RPC interface", "Use tables, indexes, joins and constraints for records you query together. A Worker calls a database binding. Your app never opens a local .db file.", "Store users, releases and device enrollments in D1. Add indexes for the queries the app actually makes.", "Grog want rows, indexes, joins and rules about which rows allowed. D1 speak SQLite. Worker use binding. No local .db file to babysit.", "Put users, releases and device enrollments in D1. Index queries app actually run.", "d1/", "database sql files persistent storage schema relational"],
-    ["D1 read replication · Sessions", "Read replicas with a progress watermark", "When read replication is enabled, the Sessions API maintains sequential consistency within a session. Pass a bookmark between requests so reads can follow the user’s recent writes.", "After saving a profile, carry its D1 session bookmark into the next read.", "Replica can lag. D1 Session remember how far Grog got. Pass bookmark along so next read see at least that far.", "Save profile. Carry D1 session bookmark into next read so old name stay gone.", "d1/best-practices/read-replication/", ""],
-    ["R2 · bucket · object · key", "A file archive with GET and PUT", "Store arbitrary bytes such as APKs, recordings or photos. A bucket is a flat namespace. Slashes in object keys are a naming convention. Plan around whole objects and ranges, without POSIX file locks.", "Store each APK under an immutable versioned R2 key. Put version, size, digest and object key in D1.", "Grog put song in R2. Phone fetch song when needed. APK stay small. Bucket flat. Slash part of key. Read whole object or range. No flock().", "Give each APK permanent versioned key in R2. Record key, version, size and digest in D1.", "r2/buckets/", "files photos soundtrack audio music blob upload persistent storage S3"],
-    ["Presigned URL", "A temporary capability for one file operation", "An authorized server signs a time-limited R2 request. Anyone holding that URL can perform the specified operation until it expires. Useful for direct downloads or uploads.", "After checking membership, issue a short-lived presigned PUT for one recording. Keep the R2 bucket private.", "Server sign one kind of request for one object. Anybody with URL can use it until time up. Grog keep URL private.", "Check membership. Give short-lived presigned PUT for one recording. Keep bucket private.", "r2/api/s3/presigned-urls/", ""],
+    ["D1", "SQLite behind an RPC interface", "Use tables, indexes, joins and constraints for records you query together. A Worker calls a database binding. Your app never opens a local .db file.", "Store users, releases and device enrollments in D1. Add indexes for the queries the app actually makes.", "Grug want rows, indexes, joins and rules about which rows allowed. D1 speak SQLite. Worker use binding. No local .db file to babysit.", "Put users, releases and device enrollments in D1. Index queries app actually run.", "d1/", "database sql files persistent storage schema relational"],
+    ["D1 read replication · Sessions", "Read replicas with a progress watermark", "When read replication is enabled, the Sessions API maintains sequential consistency within a session. Pass a bookmark between requests so reads can follow the user’s recent writes.", "After saving a profile, carry its D1 session bookmark into the next read.", "Replica can lag. D1 Session remember how far Grug got. Pass bookmark along so next read see at least that far.", "Save profile. Carry D1 session bookmark into next read so old name stay gone.", "d1/best-practices/read-replication/", ""],
+    ["R2 · bucket · object · key", "A file archive with GET and PUT", "Store arbitrary bytes such as APKs, recordings or photos. A bucket is a flat namespace. Slashes in object keys are a naming convention. Plan around whole objects and ranges, without POSIX file locks.", "Store each APK under an immutable versioned R2 key. Put version, size, digest and object key in D1.", "Grug put song in R2. Phone fetch song when needed. APK stay small. Bucket flat. Slash part of key. Read whole object or range. No flock().", "Give each APK permanent versioned key in R2. Record key, version, size and digest in D1.", "r2/buckets/", "files photos soundtrack audio music blob upload persistent storage S3"],
+    ["Presigned URL", "A temporary capability for one file operation", "An authorized server signs a time-limited R2 request. Anyone holding that URL can perform the specified operation until it expires. Useful for direct downloads or uploads.", "After checking membership, issue a short-lived presigned PUT for one recording. Keep the R2 bucket private.", "Server sign one kind of request for one object. Anybody with URL can use it until time up. Grug keep URL private.", "Check membership. Give short-lived presigned PUT for one recording. Keep bucket private.", "r2/api/s3/presigned-urls/", ""],
     ["Workers KV · namespace", "A globally cached gdbm dictionary", "Read small values by key. Updates may take 60 seconds or longer to appear elsewhere. Choose it for read-heavy data that tolerates stale copies.", "Put rarely changed UI labels in KV. Use transactional state for invite redemption and scarce inventory.", "KV look up value by key. Fast when many read, few write. Other place might see old value for minute or longer. Bad place for last ticket.", "Keep rarely changed labels in KV. Redeem invites and claim limited items in transactions.", "kv/concepts/how-kv-works/", "persistent storage database redis key value dictionary"],
     ["Durable Object storage", "A private SQLite database per daemon", "Each object owns its own strongly consistent transactional storage. Use it for state coordinated under one name. For queries across many independent rooms, consider a separate D1 index.", "Commit the winning move and updated score together in the match object before announcing the result.", "Each named object get own strongly consistent storage and transactions. Good for settling one game. Want standings across many games? Maybe index results in D1.", "Save winning move and score in one match transaction. Then announce winner.", "durable-objects/api/sqlite-storage-api/", "persistent storage database concurrency mutex lock save game sqlite"],
-    ["Cache API", "A local HTTP response cache", "Inside a Worker, caches.default lets you match, insert and delete responses at that Cloudflare location. Entries can disappear. Always have a way to regenerate them.", "Cache the public leaderboard briefly and rebuild it from its source on a miss.", "Worker put response in caches.default at this location. Can look up or delete it. Cache can forget any time. Grog keep recipe.", "Cache public leaderboard briefly. If missing, rebuild from saved scores.", "workers/runtime-apis/cache/", ""],
+    ["Cache API", "A local HTTP response cache", "Inside a Worker, caches.default lets you match, insert and delete responses at that Cloudflare location. Entries can disappear. Always have a way to regenerate them.", "Cache the public leaderboard briefly and rebuild it from its source on a miss.", "Worker put response in caches.default at this location. Can look up or delete it. Cache can forget any time. Grug keep recipe.", "Cache public leaderboard briefly. If missing, rebuild from saved scores.", "workers/runtime-apis/cache/", ""],
     ["Hyperdrive", "PgBouncer with optional query caching", "Pool connections to an existing PostgreSQL or MySQL server and optionally cache eligible queries. The database still runs elsewhere.", "Connect the Worker to our existing Postgres database through Hyperdrive and review which reads tolerate caching.", "Already have Postgres or MySQL? Hyperdrive reuse connections. Can cache some query results too. Old database still need somewhere to live.", "Connect Worker to existing Postgres through Hyperdrive. Cache only reads that can be stale.", "hyperdrive/", ""],
     ["Durable Objects · DO", "A named daemon with an epoll loop", "Calls for one name converge on one logical actor. Different names can run independently. Memory can vanish on restart or idle eviction. External awaits can interleave, so keep invariants in transactions.", "Create one Durable Object per match. Let it decide whose turn it is and commit each accepted move once.", "One name, one logical daemon. Many names, many daemons. RAM can vanish. Other call can sneak in while first await outside work. Protect rules with transactions.", "Give each match one Durable Object. Check turn there. Commit each accepted move once.", "durable-objects/concepts/what-are-durable-objects/", "epoll epoll_wait multiplayer mutex lock daemon server socket chat rooms stateful race condition shared memory"],
-    ["Namespace · getByName · stub", "A name service returning an RPC handle", "A namespace identifies a collection of objects. getByName(\"match:42\") returns a stub that routes calls to that logical object. The name identifies the owner of the state.", "Choose the match ID as the coordination key. Derive the allowed ID from authenticated membership before routing.", "Namespace hold many objects. getByName(\"match:42\") give Grog handle. Everyone using same name in same namespace reach same object. Knowing name prove nothing about membership.", "Check player membership first. Route by authorized match ID.", "durable-objects/api/namespace/", ""],
-    ["WebSockets · WebSocketPair", "A framed, full-duplex socketpair(2)", "After an HTTP upgrade, either side can send messages. A Durable Object can keep track of everyone’s connections and relay messages to a group. The application defines membership and recovery.", "Use authenticated WebSockets for live positions. Coalesce stale movement, expire silent peers and resync on reconnect.", "HTTP upgrade once. Now either end can talk whenever. Durable Object keep list of sockets. Grog take step, room tell friends.", "Authenticate sockets. Send newest position, drop stale moves, expire quiet peers and resync on reconnect.", "workers/runtime-apis/websockets/", "epoll epoll_wait multiplayer presence chat live real time realtime ws wss online push async broadcast"],
-    ["WebSocket Hibernation API", "A supervisor holds idle connections", "Cloudflare can keep connections open while a Durable Object leaves memory. On an event, code wakes and reconstructs its state. Use socket attachments for small connection details.", "Use hibernation for idle chat rooms. Restore membership from socket attachments and durable records after wake-up.", "Room quiet. Cloudflare keep sockets, let object leave RAM. Message arrive, object wake. Grog recover small details from socket attachments and rest from storage.", "Use hibernation for idle chat rooms. Rebuild membership after wake-up.", "durable-objects/best-practices/websockets/", ""],
-    ["Streams · server-sent events (SSE)", "pipe(2) or tail -f over HTTP", "A ReadableStream sends chunks as they arrive. For one-way event updates, use the text/event-stream format. A client can send commands separately over HTTP.", "Stream job progress to the page via SSE. Support reconnects by returning the latest job status.", "ReadableStream let Grog send chunks as ready. For one-way updates, use text/event-stream. Browser send commands back in separate HTTP requests.", "Stream job progress over SSE. On reconnect give latest status.", "workers/runtime-apis/streams/", "push live stream output streaming response"],
+    ["Namespace · getByName · stub", "A name service returning an RPC handle", "A namespace identifies a collection of objects. getByName(\"match:42\") returns a stub that routes calls to that logical object. The name identifies the owner of the state.", "Choose the match ID as the coordination key. Derive the allowed ID from authenticated membership before routing.", "Namespace hold many objects. getByName(\"match:42\") give Grug handle. Everyone using same name in same namespace reach same object. Knowing name prove nothing about membership.", "Check player membership first. Route by authorized match ID.", "durable-objects/api/namespace/", ""],
+    ["WebSockets · WebSocketPair", "A framed, full-duplex socketpair(2)", "After an HTTP upgrade, either side can send messages. A Durable Object can keep track of everyone’s connections and relay messages to a group. The application defines membership and recovery.", "Use authenticated WebSockets for live positions. Coalesce stale movement, expire silent peers and resync on reconnect.", "HTTP upgrade once. Now either end can talk whenever. Durable Object keep list of sockets. Grug take step, room tell friends.", "Authenticate sockets. Send newest position, drop stale moves, expire quiet peers and resync on reconnect.", "workers/runtime-apis/websockets/", "epoll epoll_wait multiplayer presence chat live real time realtime ws wss online push async broadcast"],
+    ["WebSocket Hibernation API", "A supervisor holds idle connections", "Cloudflare can keep connections open while a Durable Object leaves memory. On an event, code wakes and reconstructs its state. Use socket attachments for small connection details.", "Use hibernation for idle chat rooms. Restore membership from socket attachments and durable records after wake-up.", "Room quiet. Cloudflare keep sockets, let object leave RAM. Message arrive, object wake. Grug recover small details from socket attachments and rest from storage.", "Use hibernation for idle chat rooms. Rebuild membership after wake-up.", "durable-objects/best-practices/websockets/", ""],
+    ["Streams · server-sent events (SSE)", "pipe(2) or tail -f over HTTP", "A ReadableStream sends chunks as they arrive. For one-way event updates, use the text/event-stream format. A client can send commands separately over HTTP.", "Stream job progress to the page via SSE. Support reconnects by returning the latest job status.", "ReadableStream let Grug send chunks as ready. For one-way updates, use text/event-stream. Browser send commands back in separate HTTP requests.", "Stream job progress over SSE. On reconnect give latest status.", "workers/runtime-apis/streams/", "push live stream output streaming response"],
     ["Service bindings · RPC", "Private Unix domain socket plus RPC", "One Worker can call another Worker’s methods or forward a request through a binding without giving the callee a public URL.", "Expose the release validator to the download Worker through a Service Binding and keep the validator private.", "Worker call other Worker method or forward request over private binding. Nobody need to put second Worker on public internet.", "Bind release validator to download Worker. Keep validator private.", "workers/runtime-apis/bindings/service-bindings/", "ipc AF_UNIX socket unix socket"],
     ["Outbound fetch · subrequest", "libcurl", "The fetch handler receives requests. Calling fetch(url) inside that handler makes an outgoing HTTP request. Stream large responses to avoid buffering them.", "Fetch the weather upstream in the Worker, keep the API key server-side and set a timeout.", "Two things named fetch. Handler get incoming request. Call fetch(url) to make outgoing one. Stream big response so heap stay small.", "Fetch weather in Worker. Keep key server-side. Set timeout.", "workers/runtime-apis/fetch/", ""],
-    ["TCP sockets · connect()", "connect(2) on a stream socket", "Use the outbound sockets API for supported non-HTTP protocols. Check destination and port restrictions. For ordinary HTTP, use fetch.", "Check the protocol and port restrictions before using cloudflare:sockets to reach the existing TCP service.", "Grog need to speak odd protocol over TCP. Use outbound connect() if destination and port allowed. Plain HTTP? fetch() easier.", "Check port and protocol restrictions before using cloudflare:sockets for existing service.", "workers/runtime-apis/tcp-sockets/", ""],
+    ["TCP sockets · connect()", "connect(2) on a stream socket", "Use the outbound sockets API for supported non-HTTP protocols. Check destination and port restrictions. For ordinary HTTP, use fetch.", "Check the protocol and port restrictions before using cloudflare:sockets to reach the existing TCP service.", "Grug need to speak odd protocol over TCP. Use outbound connect() if destination and port allowed. Plain HTTP? fetch() easier.", "Check port and protocol restrictions before using cloudflare:sockets for existing service.", "workers/runtime-apis/tcp-sockets/", ""],
     ["Inbound TCP and UDP · Spectrum", "inetd dispatches an accepted flow", "In public beta, Spectrum can forward TCP connections and UDP flows to a Worker’s connect handler. TCP can also arrive via a service binding. Cloudflare controls the public listener.", "Verify plan and protocol support before forwarding the existing binary protocol through Spectrum to a Worker.", "Cloudflare own listener. Spectrum can hand TCP or UDP flow to Worker connect handler in public beta. Service binding can hand over TCP too.", "Check plan and protocol support before sending old binary protocol through Spectrum to Worker.", "workers/reference/protocols/", ""],
     ["ctx.waitUntil()", "Flush a buffer after sending the reply", "For HTTP, this can extend execution up to 30 seconds after sending the response or disconnect. It offers no durable retries. Use it for expendable work.", "Return the response immediately and use waitUntil for an optional cache fill.", "Reply now, finish little chore after. HTTP give up to 30 seconds after response or disconnect. All chores share clock. No durable retry.", "Send response first. Use waitUntil for optional cache fill.", "workers/runtime-apis/context/", ""],
     ["Cron Triggers · scheduled()", "crontab in UTC", "Invoke a Worker periodically. A single schedule can scan for all due jobs. Handle time zones explicitly for rules tied to a local clock.", "Run an hourly release audit using a Cron Trigger. Deduplicate alerts by release ID.", "Crontab wake Worker. Clock speak UTC. One tick can check many jobs. Local bedtime move when clocks change. UTC do not care.", "Run release audit every hour. Send one alert per release ID.", "workers/configuration/cron-triggers/", "cron job crond scheduler recurring timer periodic"],
     ["Durable Object alarms", "A persistent, per-object timerfd", "Each object can schedule one future alarm at a time. The platform wakes it and retries failures. For many deadlines, store them and arm the earliest one.", "Schedule the room’s next expiry with setAlarm. Make the handler safe to repeat and rearm it for the next item.", "Each object get one alarm. Many deadlines? Save list, set earliest. Cloudflare wake object and retry failures. Same alarm might ring twice.", "Call setAlarm for next room expiry. Make repeat safe. Arm next deadline when done.", "durable-objects/api/alarms/", "cron sleep wakeup timer schedule timeout"],
     ["Queues · producer · consumer", "A persistent spool and worker pool", "A producer enqueues a message and a consumer handles it later. Delivery is at least once by default. Use idempotency keys so a retry cannot repeat a side effect.", "Queue each audio transcription using the recording ID. Have the consumer reuse an existing completed result on retry.", "Producer put job in spool. Consumer handle later. Default delivery at least once. Sometimes twice. Two messages for one song should still mean one transcription.", "Queue by recording ID. On retry reuse finished transcript.", "queues/reference/delivery-guarantees/", "background jobs task queue retry mq_send worker pool"],
-    ["Dead letter queue · DLQ", "A failed-job spool", "After the retry limit, a configured dead letter queue preserves unsuccessful messages for inspection or replay. Set up monitoring so someone notices them.", "Send repeatedly failed imports to a DLQ and add an alert plus an idempotent replay command.", "Job keep failing. Retry budget gone. Configured dead letter queue keep message for inspection and replay. Grog need bell or nobody look.", "Send exhausted imports to DLQ. Alert on arrival. Make replay safe to repeat.", "queues/configuration/dead-letter-queues/", ""],
-    ["R2 event notifications", "inotify feeding a durable spool", "A bucket change can produce a Queue message. A consumer can process newly uploaded files without repeatedly listing the bucket.", "Generate a thumbnail whenever an object arrives under originals/. Write to a different prefix to avoid a loop.", "Like inotify for bucket. File land, Queue get message. Consumer wake. Grog stop listing whole bucket every five seconds.", "Make thumbnails for originals/ uploads. Write under thumbs/ so thumbnail never become parent of smaller thumbnail.", "r2/buckets/event-notifications/", ""],
+    ["Dead letter queue · DLQ", "A failed-job spool", "After the retry limit, a configured dead letter queue preserves unsuccessful messages for inspection or replay. Set up monitoring so someone notices them.", "Send repeatedly failed imports to a DLQ and add an alert plus an idempotent replay command.", "Job keep failing. Retry budget gone. Configured dead letter queue keep message for inspection and replay. Grug need bell or nobody look.", "Send exhausted imports to DLQ. Alert on arrival. Make replay safe to repeat.", "queues/configuration/dead-letter-queues/", ""],
+    ["R2 event notifications", "inotify feeding a durable spool", "A bucket change can produce a Queue message. A consumer can process newly uploaded files without repeatedly listing the bucket.", "Generate a thumbnail whenever an object arrives under originals/. Write to a different prefix to avoid a loop.", "Like inotify for bucket. File land, Queue get message. Consumer wake. Grug stop listing whole bucket every five seconds.", "Make thumbnails for originals/ uploads. Write under thumbs/ so thumbnail never become parent of smaller thumbnail.", "r2/buckets/event-notifications/", ""],
     ["Workflows", "A script with persistent checkpoints", "Split a long operation into steps. The runtime records completed results, retries failures and can sleep or wait for outside events. Give external side effects idempotency keys.", "Run validate, render, wait for approval and publish as a Workflow. Resume from completed steps after interruptions.", "Script do step. Save result. Sleep three days. Wake, retry failed step, wait for human. Give outside effects stable IDs so retry never publish twice.", "Use Workflow to validate, render, wait for approval and publish. Resume from saved steps.", "workflows/", ""],
     ["K2 · event streams", "An append-only log with independent read offsets", "Multiple consumers can read and replay retained events. Useful when several applications each need the same history. K2 is in public beta.", "Record release events once and let the audit service and dashboard replay the same K2 stream independently.", "One append-only log. Each reader keep own place. Slow reader can replay while events still retained. K2 in public beta.", "Write release once. Let auditor and dashboard replay same K2 stream independently.", "k2/", ""],
     ["Basin · Pipelines, Catalog and SQL", "Log collection, columnar files and SQL", "Basin Pipelines ingests and transforms events into R2. Catalog manages tables and SQL queries historical data. Older names include Pipelines, R2 Data Catalog and R2 SQL.", "Archive anonymized deployment events in R2 with Basin Pipelines and query long-term error rates with Basin SQL.", "Pipelines transform events into R2. Catalog track tables. SQL ask about old trouble. Older docs say Pipelines, R2 Data Catalog and R2 SQL.", "Archive anonymous deployment events with Basin Pipelines. Query long-term error rates with Basin SQL.", "basin/", ""],
-    ["Cloudflare Images", "ImageMagick behind nginx", "Serve resized or optimized versions of an original on demand. A variant names a transformation you want to reuse.", "Define avatar variants at 64 and 256 pixels with Images and preserve each uploaded original.", "Grog upload one big face. Images make little face on demand. Name favorite resize rule a variant.", "Keep original. Make 64 and 256 pixel avatar variants.", "images/", ""],
+    ["Cloudflare Images", "ImageMagick behind nginx", "Serve resized or optimized versions of an original on demand. A variant names a transformation you want to reuse.", "Define avatar variants at 64 and 256 pixels with Images and preserve each uploaded original.", "Grug upload one big face. Images make little face on demand. Name favorite resize rule a variant.", "Keep original. Make 64 and 256 pixel avatar variants.", "images/", ""],
     ["Cloudflare Stream", "ffmpeg plus an adaptive video server", "Upload recorded video or ingest a live feed. Stream encodes and delivers multiple bitrates so the player can adapt to the viewer’s connection.", "Use Stream for on-demand playback of game tutorials on slow mobile connections.", "Give Stream recording or live feed. Stream encode several bitrates. Player pick one connection can handle. Train enter tunnel, picture get fuzzier.", "Use Stream for game tutorials. Test playback on slow phone connection.", "stream/", ""],
     ["Realtime SFU", "A selective WebRTC packet forwarder", "A selective forwarding unit routes audio, video and data channels. Your app chooses which publishers each participant can hear or see.", "Use Realtime SFU for proximity voice chat and update subscriptions as players move between rooms.", "Selective forwarding unit pass audio, video and data to chosen listeners. App decide who hear whom. Leave room, stop hearing drummer.", "Use Realtime SFU for nearby voice chat. Update subscriptions on room changes.", "realtime/sfu/", "VoIP voice calling"],
     ["Realtime TURN", "coturn", "Relays WebRTC traffic when NAT or a firewall blocks the direct path. Your application still handles signaling and decides who joins.", "Configure Realtime TURN as a fallback and test a call with direct peer connections blocked.", "Two peers cannot talk direct through NAT or firewall. TURN relay WebRTC traffic. App still arrange call and decide who join.", "Configure TURN fallback. Test call with direct path blocked.", "realtime/turn/", ""],
     ["RealtimeKit", "A conferencing library plus media servers", "Provides web and mobile SDKs for calls, meetings and participant controls. Pick this when you want a ready-made meeting model above the WebRTC layer.", "Add a family call with RealtimeKit and have the backend issue participant tokens after checking membership.", "Want whole meeting already assembled? RealtimeKit give web and mobile code for calls, rooms and participant controls.", "Add family call. Have server check membership before issuing RealtimeKit participant tokens.", "realtime/realtimekit/", ""],
-    ["Email Routing and Email Workers", "Postfix aliases plus procmail", "Cloudflare Email Service can forward inbound mail or invoke a Worker’s email() handler. Store the messages yourself if you want a searchable inbox.", "Route crash reports to an Email Worker, store attachments privately in R2 and index them in D1.", "Incoming mail can go to another address or Worker email() handler. Want searchable inbox? Grog must save mail somewhere.", "Send crash reports to Email Worker. Keep attachments private in R2. Index in D1.", "email-service/api/route-emails/email-handler/", ""],
+    ["Email Routing and Email Workers", "Postfix aliases plus procmail", "Cloudflare Email Service can forward inbound mail or invoke a Worker’s email() handler. Store the messages yourself if you want a searchable inbox.", "Route crash reports to an Email Worker, store attachments privately in R2 and index them in D1.", "Incoming mail can go to another address or Worker email() handler. Want searchable inbox? Grug must save mail somewhere.", "Send crash reports to Email Worker. Keep attachments private in R2. Index in D1.", "email-service/api/route-emails/email-handler/", ""],
     ["Email Service · Email Sending", "A transactional SMTP relay", "Send outbound messages via a Worker binding, REST or SMTP. Email Sending is in beta and the free plan restricts delivery to verified destinations.", "Send invite emails through Email Sending and check the plan’s recipient restrictions before launch.", "Send mail from Worker binding, REST or SMTP. Email Sending in beta. Free plan only send to verified destinations.", "Check recipient rules for plan. Send invitations with Email Sending.", "email-service/", ""],
-    ["Browser Run", "google-chrome --headless plus Playwright", "Formerly Browser Rendering. Run Chrome remotely to execute a page’s JavaScript, capture a screenshot, print a PDF or test a flow.", "After each deployment, use Browser Run to check the Android download page at phone width and save a screenshot.", "Browser Run used to be Browser Rendering. Remote Chrome run JavaScript, click things, take screenshot or print PDF. Grog can see broken button before family do.", "After deploy open Android downloads at phone width in Browser Run. Save screenshot.", "browser-run/", ""],
+    ["Browser Run", "google-chrome --headless plus Playwright", "Formerly Browser Rendering. Run Chrome remotely to execute a page’s JavaScript, capture a screenshot, print a PDF or test a flow.", "After each deployment, use Browser Run to check the Android download page at phone width and save a screenshot.", "Browser Run used to be Browser Rendering. Remote Chrome run JavaScript, click things, take screenshot or print PDF. Grug can see broken button before family do.", "After deploy open Android downloads at phone width in Browser Run. Save screenshot.", "browser-run/", ""],
     ["Workers AI", "A GPU inference daemon over RPC", "Invoke a supported model on Cloudflare’s GPUs. The model runs outside your Worker, which supplies inputs and handles the result.", "Use a Workers AI embedding model to turn each passage of my book into a vector.", "Worker send input to supported model on Cloudflare GPU. Model do heavy math outside Worker. Worker get result.", "Use Workers AI embedding model. Make one vector per book passage.", "workers-ai/", ""],
-    ["AI Gateway", "A reverse proxy for model APIs", "Route requests to model providers through one place for usage metrics, rate limits, retries, caching and fallback rules.", "Route model calls through AI Gateway, cap retries and keep private prompt bodies out of logs.", "Put model calls through one proxy. Measure usage, limit rate, retry, cache or switch provider. Grog set limits before bill teach lesson.", "Route model calls through AI Gateway. Cap retries. Keep private prompts out of logs.", "ai-gateway/", ""],
-    ["Vectorize", "A hosted FAISS-style nearest-neighbor index", "Store vectors and find nearby ones. Your code chooses the embedding model and maps matching IDs back to source records.", "Index passage embeddings in Vectorize and fetch the matching chapter text by ID from D1.", "Grog choose model and make vectors. Vectorize find nearby vectors. App turn matching IDs back into actual passages.", "Store passage vectors in Vectorize. Fetch matching chapter text from D1 by ID.", "vectorize/", ""],
+    ["AI Gateway", "A reverse proxy for model APIs", "Route requests to model providers through one place for usage metrics, rate limits, retries, caching and fallback rules.", "Route model calls through AI Gateway, cap retries and keep private prompt bodies out of logs.", "Put model calls through one proxy. Measure usage, limit rate, retry, cache or switch provider. Grug set limits before bill teach lesson.", "Route model calls through AI Gateway. Cap retries. Keep private prompts out of logs.", "ai-gateway/", ""],
+    ["Vectorize", "A hosted FAISS-style nearest-neighbor index", "Store vectors and find nearby ones. Your code chooses the embedding model and maps matching IDs back to source records.", "Index passage embeddings in Vectorize and fetch the matching chapter text by ID from D1.", "Grug choose model and make vectors. Vectorize find nearby vectors. App turn matching IDs back into actual passages.", "Store passage vectors in Vectorize. Fetch matching chapter text from D1 by ID.", "vectorize/", ""],
     ["AI Search", "A crawler, indexer and search daemon", "Connect an R2 bucket, website or uploaded documents. Cloudflare builds the index and handles retrieval for natural-language queries over your collection.", "Use AI Search to index the published manuals in R2 and link each result to its original document.", "Point AI Search at R2, website or documents. Cloudflare build index. Ask in ordinary words. Get matching bits back.", "Index published R2 manuals with AI Search. Link each hit to source document.", "ai-search/get-started/", ""],
     ["Web Search API", "A search client piped into jq", "Search the public web through AI Gateway. Results include titles, links and descriptions. Fetch the source pages separately when you need full text.", "Use Web Search API to find current release notes and check the vendor’s original page before reporting changes.", "Search public web through AI Gateway. Get title, link and description. Tiny snippet leave out important word sometimes. Read actual page.", "Find latest release notes with Web Search API. Open vendor page before reporting changes.", "web-search/", ""],
     ["Agents SDK", "A per-user daemon with SQLite and timers", "Each agent runs on a Durable Object. The SDK adds persistent state, scheduling, live connections and tools. A separate model can drive the decision loop.", "Give each project its own Agents SDK instance and let clients reconnect to its saved deployment history.", "Each agent live in Durable Object. SDK add memory, timers, tools and live connections. Separate model can decide what happen next.", "Give each project own agent. On reconnect show saved deployment history.", "agents/", ""],
     ["Sandboxes · Linux containers", "A disposable Linux VM with exec()", "A Worker can launch an isolated Linux environment from an image and run shell commands or native binaries. The Sandboxes docs also cover the older Sandbox SDK.", "Run each generated build in a separate Linux sandbox with networking disabled and export only the requested artifacts.", "Worker boot isolated Linux from image. Run shell and native binaries inside. Older docs talk about Sandbox SDK too.", "Give each generated build separate Linux sandbox. Disable network. Export only requested files.", "sandbox/", ""],
     ["Dynamic Workers", "An isolated script interpreter per job", "Load JavaScript, Python or WebAssembly at runtime in a separate Worker. The parent controls available APIs and network access. Native Linux executables need a container.", "Run each user-written scoring script in a Dynamic Worker with no network access and only a read-only game snapshot.", "Load JavaScript, Python or Wasm into separate Worker at runtime. Parent choose APIs and network access. Native Linux binary need Container.", "Run player scoring script in Dynamic Worker. Give read-only game snapshot and no network.", "dynamic-workers/", ""],
-    ["DNS · Zone", "BIND named and its zone file", "A zone is the portion of the DNS tree you administer together. Its records map hostnames to addresses, aliases, mail servers and other data.", "Add a downloads hostname in the ld0.org zone. Preserve all existing mail records.", "Zone is piece of DNS tree Grog manage together. Records say where name point, other name to use, where mail go and more.", "Add downloads hostname in ld0.org zone. Leave mail records alone.", "dns/zone-setups/", ""],
+    ["DNS · Zone", "BIND named and its zone file", "A zone is the portion of the DNS tree you administer together. Its records map hostnames to addresses, aliases, mail servers and other data.", "Add a downloads hostname in the ld0.org zone. Preserve all existing mail records.", "Zone is piece of DNS tree Grug manage together. Records say where name point, other name to use, where mail go and more.", "Add downloads hostname in ld0.org zone. Leave mail records alone.", "dns/zone-setups/", ""],
     ["Proxy status · Origin", "nginx proxy_pass to an upstream", "Orange cloud means Cloudflare proxies supported traffic. Gray cloud means DNS only. The origin is the upstream that serves the actual content when Cloudflare needs it.", "Proxy the website through Cloudflare, keep the mail host DNS only and check both with dig.", "Orange cloud proxy supported traffic. Gray cloud answer DNS only. Origin is upstream server with actual goods when Cloudflare need them.", "Proxy website. Keep mail host DNS only. Check both with dig.", "dns/proxy-status/", ""],
     ["Full (strict) TLS", "nginx proxy_ssl_verify on", "An HTTPS request has two TLS legs when proxying to your HTTPS server. Full (strict) validates the certificate presented by the origin on the second leg.", "Verify the origin certificate before enabling Full (strict), then test the HTTPS path and redirect HTTP.", "Browser talk TLS to Cloudflare. Cloudflare talk TLS to HTTPS origin. Two trips. Full (strict) check origin certificate on second trip too.", "Verify origin certificate. Enable Full (strict). Test HTTPS and redirect HTTP.", "ssl/origin-configuration/ssl-modes/full-strict/", ""],
     ["CDN · Cache Rules", "Varnish or nginx proxy_cache", "Cloudflare can answer repeated requests at nearby network locations. Rules select eligible responses and control how long they stay fresh. A cached copy can outlive an origin update.", "Cache versioned APKs aggressively. Bypass caching for the current update manifest and private responses.", "Near copy save long trip. Cache Rules choose what stay and how long. Origin change today, yesterday copy might still answer.", "Cache versioned APKs long time. Bypass cache for current update manifest and private responses.", "cache/how-to/cache-rules/", ""],
     ["Single Redirects", "nginx return 301", "An edge rule sends a redirect response to the client. The browser then requests the destination URL, which becomes visible in the address bar.", "Redirect the old download URL to the new page and preserve its query string.", "Old URL answer with directions. Browser make second request to new URL. Address bar change so human see where went.", "Redirect old download link to new page. Preserve query string.", "rules/url-forwarding/single-redirects/", ""],
     ["Web Application Firewall (WAF)", "ModSecurity in front of nginx", "Managed and custom rules inspect HTTP requests. They can match paths, methods and headers and block or challenge a request before it reaches your app.", "Block unexpected methods on the download endpoint while keeping HEAD and GET working.", "Managed or custom rules inspect path, method and headers. Can block or challenge request before app even wake.", "Allow GET and HEAD on download endpoint. Block other methods there.", "waf/", ""],
-    ["Rate limiting rules", "nginx limit_req", "Count matching requests over a time window and act on excessive traffic. Use this for abuse control. Enforce exact account balances in transactional app logic.", "Rate-limit bursts of login attempts by IP. Allow for legitimate users behind a shared NAT.", "Count matching requests in time window. Slow flood. For exact money math use transaction. Grog refuse to count coins with flood detector.", "Limit login bursts by IP. Remember whole family can share one public IP.", "waf/rate-limiting-rules/", ""],
-    ["Turnstile", "CAPTCHA plus a server-side verification call", "A challenge produces a short-lived token. Your backend must verify it with Siteverify. Passing the challenge proves no particular user identity.", "Add Turnstile to public sign-up and check the result, hostname and expected action on the server.", "Challenge give short-lived token. Server must check with Siteverify. Human pass challenge. Grog still have no idea which human.", "Add Turnstile to public signup. Verify success, hostname and expected action on server.", "turnstile/get-started/server-side-validation/", ""],
+    ["Rate limiting rules", "nginx limit_req", "Count matching requests over a time window and act on excessive traffic. Use this for abuse control. Enforce exact account balances in transactional app logic.", "Rate-limit bursts of login attempts by IP. Allow for legitimate users behind a shared NAT.", "Count matching requests in time window. Slow flood. For exact money math use transaction. Grug refuse to count coins with flood detector.", "Limit login bursts by IP. Remember whole family can share one public IP.", "waf/rate-limiting-rules/", ""],
+    ["Turnstile", "CAPTCHA plus a server-side verification call", "A challenge produces a short-lived token. Your backend must verify it with Siteverify. Passing the challenge proves no particular user identity.", "Add Turnstile to public sign-up and check the result, hostname and expected action on the server.", "Challenge give short-lived token. Server must check with Siteverify. Human pass challenge. Grug still have no idea which human.", "Add Turnstile to public signup. Verify success, hostname and expected action on server.", "turnstile/get-started/server-side-validation/", ""],
     ["Cloudflare Access", "nginx auth_request plus an identity provider", "Access checks identity and policy before forwarding a request. Your app still decides what the admitted user may see and change.", "Restrict the deployment dashboard to approved accounts and close any public route that bypasses Access.", "Access check identity and policy at door. App still decide which drawers visitor can open.", "Allow only approved accounts into deployment dashboard. Close routes around Access.", "cloudflare-one/access-controls/", "login auth proxy private password sign-in SSO"],
-    ["Cloudflare Tunnel · cloudflared", "ssh -R managed by systemd", "The cloudflared daemon opens outbound connections so Cloudflare can reach a service behind NAT. The machine hosting the service must stay online.", "Expose localhost port 8080 through Tunnel and require Access before anyone can reach the admin panel.", "cloudflared open outbound connections. Cloudflare can reach service behind NAT. Grog close laptop, service go sleepy too.", "Tunnel localhost port 8080. Require Access for admin panel.", "tunnel/", ""],
+    ["Cloudflare Tunnel · cloudflared", "ssh -R managed by systemd", "The cloudflared daemon opens outbound connections so Cloudflare can reach a service behind NAT. The machine hosting the service must stay online.", "Expose localhost port 8080 through Tunnel and require Access before anyone can reach the admin panel.", "cloudflared open outbound connections. Cloudflare can reach service behind NAT. Grug close laptop, service go sleepy too.", "Tunnel localhost port 8080. Require Access for admin panel.", "tunnel/", ""],
     ["Load Balancing", "HAProxy with health checks", "Steer requests between pools of existing backends. Health monitors let Cloudflare route around a failed endpoint.", "Probe /health on both origins and fail over if the primary goes down.", "Health monitors check backends. Load balancer send requests to healthy pools. Dead server get time off.", "Probe /health on both origins. Fail over when primary down.", "load-balancing/", ""],
     ["Spectrum", "HAProxy TCP mode or nginx stream", "Cloudflare proxies supported TCP or UDP services to your existing listener. Protocols and ports depend on your plan.", "Check plan support before putting the existing UDP game server behind Spectrum.", "Spectrum proxy supported TCP or UDP traffic to existing listener. Plan decide which ports and protocols allowed.", "Check plan before putting UDP game server behind Spectrum.", "spectrum/", ""],
     ["Cloudflare CLI · cf", "A command-line client for the control plane", "Manage resources such as DNS records and Workers from one CLI. Existing projects often use Wrangler. Check the repository’s scripts and use its existing toolchain.", "Identify the configured CLI and account before changing any resources. List the intended changes first.", "One cf command-line tool for Workers, DNS and more. Repo might already use Wrangler. Read scripts before swinging new hammer.", "Check CLI and account. List intended changes before touching resources.", "cf/", ""],
     ["Wrangler", "make, a dev server and deployment scripts", "The Workers CLI reads project configuration from wrangler.jsonc or wrangler.toml. Typical commands include wrangler dev, wrangler deploy and wrangler tail.", "Run npx wrangler dev for local testing, then deploy with Wrangler to staging and verify the response.", "Wrangler read wrangler.jsonc or wrangler.toml. dev run locally. deploy ship code. tail watch what happen next.", "Run npx wrangler dev. Test locally. Deploy to staging with Wrangler and verify response.", "workers/wrangler/", ""],
-    ["Workers Builds", "Git post-receive hook plus make", "Connect a Git repository and configure which branch, directory and commands should build and deploy the Worker on a push.", "Build from master on GitHub. Include the Git SHA in the version endpoint and verify it after deployment.", "Connect Git repo. Pick branch, directory and commands. Push commit. Workers Builds run build and deploy. Grog check what actually live.", "Build from GitHub master. Show Git SHA at version endpoint. Check after deploy.", "workers/ci-cd/builds/", ""],
-    ["Wrangler environments", "Separate systemd units and config files", "Named configurations select targets such as staging and production. Point each at the intended resources explicitly because separate deployments can still share data.", "Give staging a separate database, bucket and credentials. Check the target before deploying with --env staging.", "Two names in config can still point to same database. Grog once test delete on staging. Production also very clean.", "Give staging own database, bucket and credentials. Check target before deploy with --env staging.", "workers/wrangler/environments/", ""],
+    ["Workers Builds", "Git post-receive hook plus make", "Connect a Git repository and configure which branch, directory and commands should build and deploy the Worker on a push.", "Build from master on GitHub. Include the Git SHA in the version endpoint and verify it after deployment.", "Connect Git repo. Pick branch, directory and commands. Push commit. Workers Builds run build and deploy. Grug check what actually live.", "Build from GitHub master. Show Git SHA at version endpoint. Check after deploy.", "workers/ci-cd/builds/", ""],
+    ["Wrangler environments", "Separate systemd units and config files", "Named configurations select targets such as staging and production. Point each at the intended resources explicitly because separate deployments can still share data.", "Give staging a separate database, bucket and credentials. Check the target before deploying with --env staging.", "Two names in config can still point to same database. Grug once test delete on staging. Production also very clean.", "Give staging own database, bucket and credentials. Check target before deploy with --env staging.", "workers/wrangler/environments/", ""],
     ["Workers Secrets", "systemd LoadCredential or protected environment variables", "Cloudflare stores encrypted values and makes them available to your server code. Ordinary configuration variables suit non-sensitive settings.", "Use wrangler secret put for the upstream API key. Keep it out of Git, client bundles and logs.", "Cloudflare store encrypted secret. Server code get value when needed. Harmless settings can use ordinary variables.", "Use wrangler secret put for API key. Keep key out of Git, client and logs.", "workers/configuration/secrets/", ""],
     ["Compatibility date and flags", "Feature-test macros like _POSIX_C_SOURCE", "The compatibility_date selects dated API behavior. Flags opt into or out of specific changes. Cloudflare continues updating the underlying runtime.", "Pin compatibility_date in source control and run regression tests before advancing it.", "compatibility_date choose API behavior. Flags change individual features. Runtime underneath keep getting updates.", "Pin date in repo. Run regression tests before moving date forward.", "workers/configuration/compatibility-dates/", ""],
     ["Worker versions and deployments", "Release directories and a current symlink", "A version records code and configuration. A deployment determines which version or versions receive traffic. A successful upload alone leaves the traffic question open.", "Report the Git SHA, uploaded version ID, active deployment and version returned by the public endpoint.", "Version hold code and config. Deployment say which versions get traffic. Upload succeed. Phone still see old code. Both things can be true.", "Report Git SHA, uploaded version ID, active deployment and version public URL return.", "workers/versions-and-deployments/", "rollback release conflict git race condition"],
@@ -235785,9 +236100,9 @@ window.FarmCloudflareBook=()=>({
     ["Rollbacks", "Repoint the current release symlink", "A rollback sends traffic to an earlier eligible version. Database writes and schema changes remain, and missing resources can prevent rollback.", "Check schema compatibility, roll back to the last known good version and verify the live endpoint.", "Point traffic back to earlier eligible version. Database keep writes and schema changes. Missing resource can spoil rollback. Time machine only work on some things.", "Check schema and required resources. Roll back to last good version. Test live URL.", "workers/versions-and-deployments/rollbacks/", ""],
     ["Workers Logs", "journald and journalctl", "Capture invocation records, application logs and exceptions for later searches. Retention and sampling determine which historical events you can inspect.", "Log a request ID, release SHA and error code for each failed update. Exclude tokens and personal data.", "Capture calls, logs and exceptions. Search later. Sampling can skip some. Retention decide how long evidence stick around.", "Log request ID, release SHA and error code on failed updates. Leave out tokens and personal data.", "workers/observability/logs/workers-logs/", "syslog logs errors debug"],
     ["Real-time logs · wrangler tail", "tail -f or journalctl -f", "Stream events from a running Worker during a debugging session. This can run independently of stored Workers Logs.", "Run npx wrangler tail while reproducing the failed download and identify the error for that request ID.", "Watch running Worker events live. Can do this even without stored logs. Best time to tail is before pressing suspicious button.", "Run npx wrangler tail. Reproduce failed download. Match error to request ID.", "workers/observability/logs/real-time-logs/", ""],
-    ["Workers Traces", "Distributed timing spans like an RPC profiler", "A trace breaks one request into timed operations across services. It can show which downstream call made an otherwise fast request slow.", "Trace one slow sign-in and separate database latency from the time spent waiting for the email provider.", "Follow one request across services. Each timed span tell where seconds went. Grog stop blaming database for everything.", "Trace slow login. Separate database time from wait for email provider.", "workers/observability/traces/", ""],
+    ["Workers Traces", "Distributed timing spans like an RPC profiler", "A trace breaks one request into timed operations across services. It can show which downstream call made an otherwise fast request slow.", "Trace one slow sign-in and separate database latency from the time spent waiting for the email provider.", "Follow one request across services. Each timed span tell where seconds went. Grug stop blaming database for everything.", "Trace slow login. Separate database time from wait for email provider.", "workers/observability/traces/", ""],
     ["Workers metrics and analytics", "sar and aggregated access logs", "Built-in charts summarize request volume, errors and resource usage. Use these to spot trends, then inspect logs and traces for individual cases.", "Compare CPU time, request volume and failures before and after the latest deployment.", "Charts show requests, errors and resource use. Find spike. Then dig into logs and traces to learn which request made mess.", "Compare CPU time, request volume and failures before and after deploy.", "workers/observability/metrics-and-analytics/", ""],
-    ["Workers Analytics Engine", "An application event log queried with SQL", "Write custom data points from a Worker and query aggregates with SQL. It supports dimensions with many possible values, such as release IDs.", "Record download outcomes by platform and version, then compare failure rates across releases.", "Worker write custom data points. Ask SQL about groups. Can handle many distinct labels like release IDs. Grog finally know which build broke downloads.", "Record download outcome by platform and version. Compare failure rates across releases.", "analytics/analytics-engine/", ""]
+    ["Workers Analytics Engine", "An application event log queried with SQL", "Write custom data points from a Worker and query aggregates with SQL. It supports dimensions with many possible values, such as release IDs.", "Record download outcomes by platform and version, then compare failure rates across releases.", "Worker write custom data points. Ask SQL about groups. Can handle many distinct labels like release IDs. Grug finally know which build broke downloads.", "Record download outcome by platform and version. Compare failure rates across releases.", "analytics/analytics-engine/", ""]
   ]
 });
 
@@ -235796,7 +236111,7 @@ window.FarmCloudflareBook=()=>({
 /* Local documentation only. The two readings share chapter, paragraph and term IDs. */
 'use strict';
 window.FarmCloudflare=(()=>{
-  const setting='ancestral.cloudflare.grog';
+  const setting='ancestral.cloudflare.grug';
   const diagram='<figure class="cf-map" aria-label="Three phones connected to one Durable Object">'+
     '<div><span>Jason’s phone</span><span>Mei’s phone</span><span>Ramya’s phone</span></div>'+
     '<div class="cf-wires" aria-hidden="true"><span>↕</span><span>↕</span><span>↕</span></div>'+
@@ -235833,10 +236148,13 @@ window.FarmCloudflare=(()=>{
     const book=by('guide'),chapter=by('chapter'),dictionary=by('dictionary'),list=by('list'),query=by('query');
     const toolbar=chapter.parentElement, label=document.createElement('label');
     label.className='cf-mode';
-    label.innerHTML='<input id="cf-grog" type="checkbox" checked> Grog';
+    label.innerHTML='<input id="cf-grug" type="checkbox" checked> Grug';
     modal.querySelector('.dialog-head h2').after(label);
     const toggle=label.firstElementChild;
-    try{toggle.checked=localStorage.getItem(setting)!=='0';}catch{}
+    try{
+      // Honor the spelling used by the first release until the user picks a mode.
+      toggle.checked=(localStorage.getItem(setting)??localStorage.getItem('ancestral.cloudflare.grog'))!=='0';
+    }catch{}
     const read=pair=>pair[Number(toggle.checked)]??pair[0];
     function render(){
       chapter.replaceChildren();
@@ -235867,7 +236185,7 @@ window.FarmCloudflare=(()=>{
         fragment.append(row);
       });
       list.replaceChildren(fragment);
-      if(!list.children.length)list.textContent=toggle.checked?'Grog find nothing. Try shorter word.':'No matches. Try a shorter search.';
+      if(!list.children.length)list.textContent=toggle.checked?'Grug find nothing. Try shorter word.':'No matches. Try a shorter search.';
       translateTerms();
       list.scrollTop=0;
     }
@@ -239906,6 +240224,7 @@ window.FarmFamilyKeys=(()=>{
   const restoring=()=>restoreTimer!==undefined;
   function unlock(){
     admitted=true;
+    FarmFamilyIdeas.queue();
     localStorage.removeItem(blocked);
     document.body.removeAttribute('data-invite-only');
     if(!initialized){initialized=true;FamilyAgent.setup();}
@@ -239973,6 +240292,7 @@ window.FarmFamilyKeys=(()=>{
     // Dismiss the previous player's activity before showing the sign-in screen.
     window.ABCHouse?.close();
     FarmGame.close();admitted=false;
+    FarmFamilyIdeas.reset();
     document.body.setAttribute('data-invite-only','');
     signIn();
   }
@@ -247135,6 +247455,7 @@ window.FarmAdmin=(()=>{
     const group=(label,records)=>records.length?'<section class="region">'+
       heading('seed',label)+records.map(ideaCard).join('')+'</section>':'';
     return pageHead('Projects','Shared work and open tasks',btn('+ New project','add-project','','green'))+
+      FarmFamilyIdeas.panel()+
       '<section class="region" id="open-tasks">'+FamilyAgent.taskList(openTasks)+'</section>'+
       group('In progress',state.projects.filter(p=>p.stage==='Building'||p.stage==='Launched'))+
       group('On the shelf',state.projects.filter(p=>p.stage==='Idea'||p.stage==='Paused'))+
@@ -248105,7 +248426,7 @@ window.FarmSunrise=(()=>{
     a.innerHTML=image()+'<span>Previous profile · 2017</span><i aria-hidden="true">›</i>';
     const h=node(s,'div','folio-start','Joined at ');
     calendar(h);
-    root.querySelector('.faces-banner').after(s);
+    (root.querySelector('.faces-intro')||root.querySelector('.faces-banner')).after(s);
   }
   function encyclopedia(shell,article){
     let box,origin,from,trail=[];
@@ -248299,6 +248620,65 @@ window.FarmSunrise=(()=>{
 'use strict';
 window.FarmAlbumPortraits=(()=>{
   const prints={
+    // Jason and the swaddled newborn, asleep side by side.
+    'jason-now':{colors:{
+      '.':'#101729','-':'#192238','=':'#222f46','+':'#31415b',k:'#211a27',h:'#382631',
+      d:'#53333b',t:'#714247',u:'#99605b',P:'#ac5c52',S:'#ce7b67',m:'#e79a81',
+      s:'#f5b395',a:'#ffcbad',g:'#ffe2c5',c:'#f78c83',v:'#ffaaa8',p:'#e58288',
+      o:'#cc5d6a',j:'#a53f56',b:'#72324b',L:'#ffd1bf',V:'#777e9b',Q:'#9eacc6',
+      q:'#c2d2e4',r:'#e3edf3',w:'#fffaf2',i:'#70ab98',n:'#aedfc6',l:'#e2f3db',
+      y:'#f5c691',A:'#0b1636',B:'#0f2955',C:'#184489',D:'#2863b6',E:'#3684da',
+      F:'#7bbbee'
+    },rows:[
+      '---------------========++++++===========--------',
+      '----------------============================----',
+      '-----------------====+++++++++++++++++++=====---',
+      '====------===================================---',
+      '================================================',
+      '++++++++++++++++++++++++++++++++++++++++++++++++',
+      '-----------------------------------.............',
+      '===============-------VVVVVVVVVVVVVVVVVVVVVVVVVV',
+      '-----------------...Vqrrrrqqqqrhhhhhhhhwrrrqqqqr',
+      '-----------------..VVqrwrrqrrhtSmssssmSthwrwrqrr',
+      '-------.........-..QQhtttttthSsaaggggaasmhrwrqrw',
+      '----...............QhtSmmmmtSsaaggggggaasmhrwrww',
+      '...................hhsaagggtmaaggggaaaaasmhwwrrq',
+      '......bbbbbbbbbbbb.hSagggahtsaaaassssssssmthqqVh',
+      '...bbjooppvvvpppoobhmaggaahtssmSSmaasSSmmSthhhSS',
+      '.bjopvvvLLLLLvvvvpphsaagashkkkkkkksskkkkkkkhSmaa',
+      'bjpvLLvvvvvpvpppvpvhsaasshkwqaassskkksaqwsskhaag',
+      'jpvLvvvpoppjpppoppphmsssshksqmhhdskakshhdsskhsag',
+      'pvvvvpobbhhhhhjjjophmsasSSksmasamskaksaammmkhaas',
+      'pvvpobbhdttuttdhbbjhSmasSshkkkkkkmaasmkkkkhmSmSS',
+      'vvpojbdtSmmssmSthhbhhmasSmhmccsasSPPPSascmhSStth',
+      'vppjbhtmsaaagaasmkhbhSsasatdmssmdhhhhdmssmdtVQQq',
+      'vpojbPSsaaagaaasSkhbhhsaashhtmmdttssttdmmdhVQqqr',
+      'pojbdSsshhaashhsmkhbjhsaashhdsthhddddhhtsdhVVVVQ',
+      'pojbdSscvaPmsvcmskhbbhmsashhdttdmmssmddttdhSthkk',
+      'vojbdSmmmsSjSssmPkhbjohSsmkhhdddhhhhhhdddhkhBCDD',
+      'vpoqQPPSmssssssPQkhbjophShhkhdhhdtttddhdhkBCDDDD',
+      'vpQwrsPQPSSSSPqrqQhbboppkDCCkkhhhhdhhhhkkCDDDEDD',
+      'vpQwwQwrqqqqqwwwrqQbjopkDDEECBkkkkkkkkkBCDEEDCCB',
+      'vpQrrwwrrqqrwwwrrqQbjopkDDDDDCCDEEEEEEEEEEFEEDCB',
+      'vpQqryywrqrwwrqrwrqQjopkDDwDDwDDwwDDDwwwDDwwDDDC',
+      'vpqrwywwwwrrrqrwwrqQjokCDDwwDwDwDDwDwDDDDwDDwEDB',
+      'vpqrwwwwrrqrrwwwlwqqQokCDDwDwwDwwwwDDwwDDwwwwDDC',
+      'vpQrrrqqrwwwwwlnlwrqQokCCDwDDwDwDDwDDDDwDwDDwDCB',
+      'vpVqqrrwwwrwwwwiwwrqQokCCDwDDwDwDDwDwwwDDwDDwDCB',
+      'vpoQqrwwwqwwwwwwwrrqQokCDDEEDDDDDEEFFFFFFFEDDCCB',
+      'vpoVqrwrrwrrwwywrqrqQpkCCCDEEDFFFFEEEEEEFFFQQQrr',
+      'vpobQrrrwwwwyyyrqqQjopkCBCEFFFEEDDDDDDDQQQrrwwwr',
+      'vpojVQrrrrrrryqqQQVjopkBFFCCCCCBBCDDQQrwwwwwrrww',
+      'vvpojbVQQqqqqQQVVjjopvkBCCCDCCBBBCVQrwwllllrwwwi',
+      'vvvpojbhhVVVVVkhbjopvvkBCBBCCCCCBQrwwwlllirwwwni',
+      'pvvvppojbbhhhhbbjopvvpkBCBBBCCCCQrwwwlllinrrwwwi',
+      'opvvvvpppooooooopvvvppkBBCBBBCCQrwwwwwwrrqrrwwww',
+      'joppvvvpvvvvpppvppppookBBBCBBBQrwyywwrrqqrrrwwww',
+      'bjjopppppvvvvvppppoojjkBBCBBBQrwwyywrrqrrwwrrrqq',
+      'rbjjjoopppvvpppoojjjbrkBCBBAAQrwwwwrrqrwwwrrqqrr',
+      'rrrbjjjjoooooojjjbbrrrkBCBBAQrrwwrrqrrwwwrqqrwww',
+      'rrrrrrbbbbbbbbbbrrrrrrkBBAAAQrwwrqqrwwwwrqrwwwwl'
+    ]},
     // Hudson and the bronze statue in his profile photograph.
     'hudson-cooper':{colors:{
       0:'#272330',1:'#3b353c',2:'#564d50',3:'#726565',4:'#998577',5:'#b59f86',
@@ -248716,10 +249096,10 @@ window.FarmFaces=(()=>{
       education:j.education,study:j.study,interests:j.interests}:profile(id);
   }
   const label=id=>valid(id)?(id==='brian'?entry(id).full:id==='cynthia-clegg'?name(entry(id)):short(entry(id))):id;
-  const colleagues=['hudson-cooper','yury-kiselev','homa-karimabadi','robert-young'];
+  const paired=['hudson-cooper','dimitry-fisher'];
   const featured=Object.freeze(['jason','mei','ramya','luna','susie','mark','scott','sheila','helen',
     'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod',
-    ...colleagues,archive,'gpt','yhwh']);
+    ...paired,'yury-kiselev','homa-karimabadi','robert-young',archive,'gpt','yhwh']);
   // Only confirmed family links. Never group people by a matching surname.
   function pages(){
     const first=featured.filter(valid);
@@ -248834,8 +249214,8 @@ window.FarmFaces=(()=>{
     };
   }
   function cover(canvas,id){
-    if(id==='ramya'){
-      // Her LD cover is a miniature man page.
+    if(id==='ramya'||id==='jason'){
+      // The LD cover is a miniature man page.
       canvas.width=522;canvas.height=162;
       const d=canvas.getContext('2d');
       d.fillStyle='#2c3235';d.fillRect(0,0,522,162);
@@ -248852,7 +249232,7 @@ window.FarmFaces=(()=>{
       return;
     }
     const a=FarmPlacesArt.kit(canvas),{r,e,w,h}=a;
-    if(id==='homa-karimabadi'||id==='hudson-cooper'){
+    if(profile(id).headline&&id!=='robert-young'){
       r(0,0,w,h,'#bed4d3');r(0,0,120,h,'#d9e6e6');e(34,27,75,76,'#9eb4b7');
       return;
     }
@@ -248880,6 +249260,74 @@ window.FarmFaces=(()=>{
     }
     if(sky)for(let i=0;i<13;i++)e(3+13*i,3+FarmArt.noise(9,i)%27,1,1,'#fffbc6');
   }
+  // The two LD profile cards are drawn locally, just like the album covers.
+  function cardArt(canvas,kind){
+    canvas.width=144;canvas.height=80;
+    const {r,e,f,line}=FarmPlacesArt.kit(canvas),{noise}=FarmArt;
+    if(kind==='github'){
+      const paper='#f7f5ef',ink='#030305',gold='#eea128';
+      r(0,0,144,80,ink);
+      for(const side of [-1,1]){
+        const x=72+side*39;
+        e(x,58,6,4,'#70ac31');e(x+side*4,56,3,3,'#a4cb43');e(x-side*2,55,3,3,'#93cc38');
+        e(72+side*16,-3,8,18,paper);
+        const a=pts=>pts.map(([u,v])=>[72+side*u,v]);
+        f(a([[34,56],[24,56],[-18,73],[-12,81],[34,68],[36,63]]),ink);
+        f(a([[31,58],[25,58],[-16,74],[-12,80],[32,68],[34,63]]),'#e8791c');
+        line(x-side*8,59,x-side*14,60,'#ffbb46',2);
+      }
+      e(72,27,24,21,ink);e(72,27,23,20,gold);
+      e(72,38,26,19,paper);r(50,19,44,6,gold);
+      for(const x of [69,75])e(x,55,2,5,paper);
+      e(59,39,7,9,ink);e(72,49,3,2,ink);
+      line(66,25,96,46,ink,3);e(85,38,10,8,ink);r(77,31,17,5,ink);
+      r(48,24,48,4,ink);r(51,25,44,2,gold);
+      f([[46,26],[37,31],[33,37],[35,39],[40,38],[46,31],[44,41],[47,43],[50,41],[49,32]],gold);
+      e(47,27,5,5,ink);e(47,27,4,4,gold);
+    }else{
+      // Copper traces below a clay tablet, with impressed wedge strokes.
+      r(0,0,144,80,'#101d19');
+      for(let i=0;i<14;i++){
+        const y=6*i,x=8+noise(i,2)%120;
+        line(0,y,x,y,'#55432a');line(x,y,x+12,y-12,'#55432a');
+        line(x+12,y-12,144,y-12,'#55432a');e(x,y,2,2,'#956437');r(x,y,1,1,'#19211e');
+      }
+      for(let i=0;i<6;i++)r(4+i*4,22,2,32,'#bd8f58');
+      r(1,26,26,24,'#090e0d');r(2,27,24,20,'#202829');e(6,31,1,1,'#c69b68');
+      const clay=(dx,dy,color)=>f([[23,66],[57,12],[68,6],[113,0],[123,8],[119,21],[91,66],[81,72],[36,77],[26,74]].map(([x,y])=>[x+dx,y+dy]),color);
+      clay(6,6,'#080c09');clay(2,4,'#66351f');clay(-2,-1,'#f4ba7d');clay(0,0,'#b87541');
+      for(let j=0;j<6;j++){
+        const left=62-j*5,top=15+j*9;
+        line(left-3,top+6,left+49,top,'#94512c');
+        for(let i=0;i<10;i++){
+          const x=left+i*5+noise(i,j,4)%2,y=top-Math.floor(i/2);
+          const wedge=[[[0,0],[4,0],[-1,5]],[[0,0],[0,4],[5,1]],[[0,1],[4,2],[0,4]],[[-1,0],[2,0],[1,5]]][noise(i,j)%4];
+          for(const d of [1,0])f(wedge.map(([u,v])=>[x+u+d,y+v+d]),d?'#eca861':'#5d321e');
+        }
+      }
+    }
+    // Worn pigment and clay grain.
+    for(let y=0;y<80;y++)for(let x=0;x<144;x++)if(noise(x,y)%7===0)r(x,y,1,1,'#00000055');
+  }
+  const cards={
+    github:['https://github.com/notarealdeveloper','GitHub profile: notarealdeveloper',"See what I've been up to on GitHub."],
+    root:['https://ld0.org/','The Root Enterprise.','Toward a pro-human AI apocalypse.']
+  };
+  function card(key){
+    if(!Object.hasOwn(cards,key))return '';
+    const [href,title,caption]=cards[key];
+    return '<a data-face-link="'+key+'" href="'+href+'" target="_blank" rel="noopener noreferrer">'+
+      '<canvas width="144" height="80" aria-hidden="true"></canvas><span><strong>'+esc(title)+
+      ' ↗</strong>'+esc(caption)+'</span></a>';
+  }
+  function post(p){
+    if(!p.post)return '';
+    const {age,caption,notifications,time,stats}=p.post;
+    const note='<div><span aria-hidden="true">in</span><div>LinkedIn · '+esc(time)+'<br>Sign-in request</div></div>';
+    return '<div class="faces-post"><strong>'+esc(name(p))+'</strong><small>'+esc(p.headline)+' · '+esc(age)+
+      '</small><p>'+esc(caption)+'</p><div class="faces-notes" role="img" aria-label="Four LinkedIn sign-in requests at '+
+      escAttr(time)+'">'+note.repeat(notifications)+'</div><small>'+esc(stats)+'</small></div>';
+  }
   function facts(id){
     const p=entry(id),groups=[];
     function group(title,lines){
@@ -248888,24 +249336,46 @@ window.FarmFaces=(()=>{
     }
     const line=(title,value)=>value?'<div class="faces-fact"><b>'+esc(title)+'</b><span>'+esc(String(value))+'</span></div>':'';
     if(p.headline){
-      const paragraphs=lines=>(lines||[]).map(s=>'<div>'+esc(s)+'</div>');
-      const item=([role,org,when,description,skill])=>'<div class="faces-position"><strong>'+esc(role)+
+      const paragraphs=lines=>(lines||[]).map(s=>'<div class="faces-copy">'+esc(s)+'</div>');
+      // Only offer More when the rest of the passage is available.
+      let index=0;
+      const excerpt=(text,preview,label,key)=>{
+        if(!preview||!text.startsWith(preview)||text.length===preview.length)return esc(text);
+        const target='faces-'+(key||'text-'+index++);
+        return esc(preview)+'<span class="faces-ellipsis">'+(/[.!?]$/.test(preview)?'':'…')+'</span>'+
+          '<span id="'+target+'" hidden>'+esc(text.slice(preview.length))+'</span>'+
+          '<button type="button" class="faces-more" aria-controls="'+target+'" aria-expanded="false" '+
+          'data-subject="'+escAttr(label)+'" aria-label="More about '+escAttr(label)+'">More</button>';
+      };
+      const item=([role,org,when,description,skill,preview,link])=>'<div class="faces-position"><strong>'+esc(role)+
         '</strong><div>'+esc(org)+'</div>'+(when?'<small>'+esc(when)+'</small>':'')+
-        (description?'<p>'+esc(description)+'</p>':'')+(skill?'<small>'+esc(skill)+'</small>':'')+'</div>';
-      const selected=(title,rows=[],count)=>group(title,[
-        count>rows.length&&'<small>'+rows.length+' of '+count+' shown</small>',...rows.map(item)]);
+        (description?'<p>'+excerpt(description,preview,role+' · '+org)+'</p>':'')+
+        (link?card(link):'')+
+        (skill?'<small>'+esc(skill)+'</small>':'')+'</div>';
+      const selected=(title,rows=[],count,limit,noun)=>{
+        const entries=rows.map(item);
+        if(limit&&rows.length>limit){
+          const extra=entries.splice(limit);
+          entries.push('<details class="faces-extra"><summary><span>Show all '+rows.length+' '+noun+'</span>'+
+            '<span>Show fewer '+noun+'</span></summary>'+extra.join('')+'</details>');
+        }
+        group(title,[count>rows.length&&'<small>'+rows.length+' of '+count+' shown</small>',...entries]);
+      };
       groups.push('<div class="faces-intro">'+esc(p.headline)+'<small>'+esc(p.affiliation.join(' · '))+
         '</small><small>'+esc(p.region||p.home.place)+'</small>'+
         (p.connections?'<small>'+esc(String(p.connections))+' connections</small>':'')+
         (p.mutual?'<small>Mutual connections with Jason · '+esc(p.mutual)+'</small>':'')+'</div>');
       group('Highlights',paragraphs(p.highlights));
-      group('About',[line('Pronouns',p.pronouns),line('Mobile',knownNumber(id)),...paragraphs([p.about])]);
-      group('Activity',[p.followers&&'<small>'+p.followers+' followers</small>',...paragraphs(p.activity)]);
+      group('About',[line('Pronouns',p.pronouns),line('Mobile',knownNumber(id)),
+        '<div class="faces-copy">'+excerpt(p.about,p.aboutPreview,name(p),'bio')+'</div>']);
+      group('Featured',[card(p.featured)]);
+      group('Activity',[p.followers&&'<small>'+p.followers+' followers</small>',...paragraphs(p.activity),post(p)]);
       if(p.services)group('Services',['<div class="faces-services">'+p.services.map(s=>'<span>'+esc(s)+'</span>').join('')+'</div>']);
-      group('Experience',p.jobs.map(item));
-      group('Education',p.education.map(item));
+      selected('Experience',p.jobs,p.jobCount,p.jobLimit,'positions');
+      selected('Education',p.professionalEducation||p.education,null,p.educationLimit,'schools');
       selected('Skills',p.skills,p.skillCount);
       selected('Honors & awards',p.honors,p.honorCount);
+      selected('Recommendations',p.recommendations);
       group('Volunteering',(p.volunteering||[]).map(item));
     }
     group(p.headline?'Personal':'About',[
@@ -248918,6 +249388,13 @@ window.FarmFaces=(()=>{
       line('Gender',p.gender),line('Speaks',p.languages?.join(', ')),
       line('Personality',p.personality),line('Website',p.site),line('Instagram',p.instagram&&'@'+p.instagram)
     ]);
+    if(p.professionalEducation){
+      const schools=p.education.filter(([school])=>!p.professionalEducation.some(([college])=>school.startsWith(college)));
+      group('School years',[
+        ...schools.map(([title,year])=>'<div>'+esc(title)+(year?' · '+date(year):'')+'</div>'),
+        line(p.study.school,p.study.major),line('Work',p.work.join(' · '))
+      ]);
+    }
     if(!p.headline){
       const timeline=([title,from,to],estimated=false)=>{
         const dates=[date(from),date(to)].filter(Boolean).join(' – ');
@@ -248970,17 +249447,27 @@ window.FarmFaces=(()=>{
       const p=entry(id);
       const keys=[id==='yhwh'?'Yahweh':null,id===archive?'2017 old dead skull doot trumpet Mr Skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,p.affiliation,
         id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets,p.headline,
-        p.searchNames,p.region,p.services,p.volunteering,p.skills,p.honors,p.about];
+        p.searchNames,p.region,p.services,p.volunteering,p.skills,p.honors,p.about,p.professionalEducation,
+        p.recommendations,p.post?.caption,cards[p.featured]];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
     let query='',selected='',page=0;
-    const remember=()=>stack.push({id:selected,top:shell.scrollTop,page,query});
+    // Restore expanded passages before the scroll position when returning from a family link.
+    const remember=()=>stack.push({id:selected,top:shell.scrollTop,page,query,
+      expanded:[...shell.querySelectorAll('.faces-more[aria-expanded=true]')].map(b=>b.getAttribute('aria-controls')),
+      lists:[...shell.querySelectorAll('.faces-extra')].map(d=>d.open)});
     function previous(){
       const prior=stack.pop();
       if(!prior)return false;
       const from=selected;
       page=prior.page;query=prior.query;
-      if(prior.id)detail(prior.id);else grid();
+      if(prior.id){
+        detail(prior.id);
+        for(const b of shell.querySelectorAll('.faces-more')){
+          if(prior.expanded.includes(b.getAttribute('aria-controls')))b.click();
+        }
+        shell.querySelectorAll('.faces-extra').forEach((d,i)=>d.open=!!prior.lists[i]);
+      }else grid();
       shell.scrollTop=prior.top;
       shell.querySelector(from?'[data-person="'+from+'"]':'[data-face-page="'+page+'"]')?.focus({preventScroll:true});
       return true;
@@ -249010,7 +249497,7 @@ window.FarmFaces=(()=>{
           const action=switching?' aria-label="'+escAttr((id===current?'Playing as ':'Switch to ')+label(id))+'"'+
             (id===current?' aria-current="true"':''):'';
           const era=switching?'':id===archive?'<small>2017</small>':id==='jason'?'<small>Now</small>':'';
-          const size=colleagues.includes(id)?' class="faces-colleague"':'';
+          const size=paired.includes(id)?' class="faces-paired"':'';
           return '<button type="button" data-person="'+escAttr(id)+'"'+size+action+'>'+image(id)+
             '<span>'+esc(label(id))+'</span>'+era+'</button>';
         }).join('')||'<div role="status">No matches. Try a different name.</div>';
@@ -249025,15 +249512,23 @@ window.FarmFaces=(()=>{
     function detail(id){
       selected=id;
       const p=entry(id);
+      const portrait=id==='jason'?'<img alt="Jason asleep beside a newborn" src="'+FarmAlbumPortraits.image('jason-now')+'">':image(id);
       shell.innerHTML='<nav><button type="button" data-faces-back>‹ Back</button>'+
         '<button type="button" data-faces-all>All faces</button></nav>'+
         '<article data-profile="'+escAttr(id)+'"><div class="faces-banner"><canvas width="174" height="54" aria-hidden="true"></canvas>'+
-        image(id)+'<h3>'+esc(label(id))+'</h3>'+(p.native?'<div lang="zh">'+esc(p.native)+'</div>':'')+
+        portrait+'<h3>'+esc(label(id))+'</h3>'+(p.native?'<div lang="zh">'+esc(p.native)+'</div>':'')+
         '</div>'+facts(id)+'</article>';
       const profilePage=shell.querySelector('article');
       if(id===archive)FarmSunrise.mount(shell,profilePage);
       else{
         cover(shell.querySelector('canvas'),id);
+        for(const a of profilePage.querySelectorAll('[data-face-link]')){
+          const key=a.dataset.faceLink;
+          cardArt(a.querySelector('canvas'),key);
+          if(window.AncestralGPT?.openFaceLink)a.onclick=e=>{
+            e.preventDefault();AncestralGPT.openFaceLink(key);
+          };
+        }
         if(id==='jason')FarmSunrise.current(profilePage);
         if(FarmSixChurch.admin()){
           const button=document.createElement('button');
@@ -249093,6 +249588,17 @@ window.FarmFaces=(()=>{
       shell.querySelector('[data-faces-all]').onclick=()=>{remember();query='';page=0;grid();shell.scrollTop=0;};
     }
     shell.onclick=e=>{
+      const more=e.target.closest('.faces-more');
+      if(more){
+        const rest=more.previousElementSibling,expand=rest.hidden;
+        rest.hidden=!expand;
+        rest.previousElementSibling.hidden=expand;
+        more.setAttribute('aria-expanded',String(expand));
+        more.setAttribute('aria-label',(expand?'Less':'More')+' about '+more.dataset.subject);
+        more.textContent=expand?'Less':'More';
+        if(!expand)more.scrollIntoView({block:'nearest'});
+        return;
+      }
       const id=e.target.closest('[data-person]')?.dataset.person;
       if(!valid(id)||id===selected)return;
       if(switching)return play(id);
@@ -249445,5 +249951,138 @@ window.FarmNews=(()=>{
   }
   FarmLife.register({news:open});
   return {open,back};
+})();
+
+;
+/* farm-family-ideas.js */
+/* A read-only shelf in the original Ideas notebook. Shared records never
+   enter the local project editor, backups, tasks or the public game state. */
+'use strict';
+window.FarmFamilyIdeas=(()=>{
+  const defaults=[
+    {partner:'Ramya',title:'BTS Ideas',stage:'Building',guide:true,
+      description:'Pick our first app for ARMY together. Browse 18 pitches, try the Hangul puzzle and save a shortlist.'},
+    {partner:'Mei',title:'Optimal',stage:'Building',
+      description:'Plan a woven baby wrap together. Try color patterns, then work out how much yarn we need and what it will cost.'},
+    {partner:'Mark',title:'Sound to Sheet Music · Tabulate',stage:'Building',
+      description:'Record a few bars with Mark. Turn the recording into sheet music and guitar tab, then play it back and correct the notes.'},
+    {partner:'Luna',title:'Education · ABC House',stage:'Building',
+      description:'Build a little school with Luna. Let her try a letter, a counting game or a puzzle, then design the next lesson together.'}
+  ];
+  const allowed=()=>FarmSpaceTime.allowed()&&FarmSixChurch.admin()&&!FarmTogether.playOnly()&&
+    !FarmJoin.current()?.paused&&['jason','mei','ramya'].includes(FarmFamilyKeys.seat());
+  const owner=()=>FarmFamilyKeys.seat()==='jason'&&FarmLife.role==='jason';
+  const key=()=>FarmJoin.current()?.key||FarmTrust.device();
+  let remote=[],lastKey='',timer,busy=false,retry=false,status='',epoch=0;
+  function reset(){
+    clearTimeout(timer);
+    remote=[];lastKey='';status='';epoch++;
+    document.getElementById('family-ideas')?.remove();
+  }
+  function pair(p){
+    if(p.members.length!==2||!p.members.includes('self'))return;
+    const person=getPerson(p.members.find(i=>i!=='self'));
+    if(!person||person.pet)return;
+    const partner=person.name.trim().match(/^\p{L}[\p{L}\p{M}.'’-]{0,47}/u)?.[0];
+    if(!partner||!/^[\w.:-]{1,96}$/.test(p.id))return;
+    const clean=(s,n)=>String(s||'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g,' ').trim()
+      .replace(/[^\s@]+@[^\s@]+/gu,'[email]').replace(/(?:\+?\d[. ()-]*){9,}\d/g,'[phone]').slice(0,n);
+    const title=clean(p.title,180);
+    if(title)return {id:p.id,title,description:clean(p.description,512),stage:p.stage,partner};
+  }
+  const pairs=()=>state.projects.map(pair).filter(Boolean);
+  function matches(row,item){
+    if(row.partner.toLowerCase()!==item.partner.toLowerCase())return false;
+    const t=item.title.toLowerCase().trim();
+    return row.title.toLowerCase()===t||row.partner==='Mark'&&/^(tabulate|sound (to|2) sheet music)$/.test(t)||
+      row.partner==='Luna'&&/^(abc house|education)$/.test(t);
+  }
+  function rows(){
+    const list=defaults.map(row=>({...row}));
+    const local=owner()?pairs():[];
+    const ids=new Set(local.map(row=>row.id));
+    const all=[...local,...(lastKey===key()?remote.filter(row=>!ids.has(row.id)):[])];
+    for(const item of all){
+      const base=list.find(row=>matches(row,item));
+      if(base){
+        if(item.description)base.description=item.description;
+        base.stage=item.stage;
+      }else list.push({...item});
+    }
+    return list;
+  }
+  function content(){
+    const results=rows().filter(p=>(stageFilter==='All'||stageFilter===p.stage)&&
+      ('Jason + '+p.partner+' '+p.title+' '+p.description).toLowerCase().includes(query.trim().toLowerCase()));
+    if(!results.length)return '';
+    const card=p=>`<article class="panel pair-idea${p.guide?' pair-guide':''}">
+      <div class="card-top"><div><strong>Jason + ${esc(p.partner)}</strong><h3>${esc(p.title)}</h3></div>
+      <span class="badge ${escAttr(p.stage)}">${esc(p.stage)}</span></div>
+      <p class="details">${esc(p.description)}</p>
+      ${p.guide?btn(FarmBtsIdeas.installed()?'Open BTS Ideas':'Install &amp; open BTS Ideas','family-guide','','green'):''}</article>`;
+    return heading('kin','Family ideas',textBtn('Refresh','family-ideas-refresh'))+
+      results.map(card).join('')+`<p class="muted" role="status">${esc(status)}</p>`+
+      '<p class="muted details">Jason, Mei and Ramya can see the titles, stages, first names and short descriptions of Jason’s two-person projects. Notes and tasks stay on the original device.</p>';
+  }
+  function panel(){
+    return allowed()?'<section class="region" id="family-ideas">'+content()+'</section>':'';
+  }
+  function refresh(){
+    const root=document.getElementById('family-ideas');
+    if(!root)return;
+    root.innerHTML=allowed()?content():'';
+    const empty=document.querySelector('#idea-list .empty');
+    if(empty)empty.hidden=!!root.childElementCount;
+  }
+  function open(button){
+    if(!allowed())return;
+    FarmBtsIdeas.installAndOpen();
+    if(FarmBtsIdeas.installed())button.textContent='Open BTS Ideas';
+  }
+  async function sync(){
+    clearTimeout(timer);
+    if(!allowed())return reset();
+    if(busy){retry=true;return;}
+    const source=key(),generation=epoch,writing=owner();
+    if(!source)return;
+    busy=true;
+    const valid=()=>epoch===generation&&allowed()&&key()===source&&writing===owner();
+    try{
+      const groups=[[]],encode=new TextEncoder();
+      for(const item of writing?pairs():[]){
+        let group=groups[groups.length-1];
+        if(encode.encode(JSON.stringify([...group,item])).length>4500)groups.push(group=[]);
+        group.push(item);
+      }
+      const batch=Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('');
+      for(const [part,items] of groups.entries()){
+        if(!valid())return;
+        const fields=items.length?{items}:{};
+        if(groups.length>1)Object.assign(fields,{batch,part,total:groups.length});
+        const result=await FarmJoin.identity('family-ideas',fields);
+        if(!valid())return;
+        if(part===groups.length-1){
+          if(!Array.isArray(result.items))throw Error();
+          remote=result.items;lastKey=source;
+          status=remote.length?'Family list up to date.':'Four starting projects. More appear when Jason’s original phone shares them.';
+        }
+      }
+    }catch{
+      if(valid())status='Couldn’t refresh. Showing available projects.';
+    }finally{
+      busy=false;
+      if(valid())refresh();
+      if(retry){retry=false;queue();}
+    }
+  }
+  function queue(){
+    clearTimeout(timer);
+    timer=setTimeout(sync,1200);
+  }
+  window.addEventListener('online',queue);
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&document.getElementById('family-ideas'))queue();
+  });
+  return {allowed,panel,refresh,open,sync,queue,reset};
 })();
 
