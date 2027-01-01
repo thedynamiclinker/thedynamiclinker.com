@@ -1,0 +1,35 @@
+{
+  "envelope": "6d630c2263ee5ed78e44604485c1ccc45d8e10cc513f4a40c59576b01c051a25",
+  "tracks": [
+    {
+      "name": "butter",
+      "size": 5462756,
+      "sha256": "dfc96118d95d50986ec39c85cc9ea5528c39d18ccf059832dbe1c0cd01f7725d"
+    },
+    {
+      "name": "dynamite",
+      "size": 7320284,
+      "sha256": "303064de457b38c62e1bb009db6943d7e94b48788a6a372f4b68614fba544dc2"
+    },
+    {
+      "name": "idol",
+      "size": 7390460,
+      "sha256": "daf87f5e14bd390dcac0c57ba1fd28201a43d7a0f102405a2b52a8f3af6ec907"
+    },
+    {
+      "name": "boy-with-luv",
+      "size": 7887884,
+      "sha256": "0020db7cc170178f287c9755068893ea2fefd4a730029bf75afd9983109d1f8f"
+    },
+    {
+      "name": "blood-sweat-and-tears",
+      "size": 10948172,
+      "sha256": "e1043144f64f422ddee28c6c2dd4226e55e1b2a7f391a9b105b4e9ece5320e83"
+    },
+    {
+      "name": "permission-to-dance",
+      "size": 9338588,
+      "sha256": "ada57edba04f6bee18617d3bcc5c6a71d5ec7a4aa4b7a7be84092944038dca66"
+    }
+  ]
+}

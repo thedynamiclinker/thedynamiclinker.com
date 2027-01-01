@@ -92,6 +92,73 @@ def unpack(api, record, folder):
     return apk, plan['code'], plan['sha256']
 
 
+def publish_score(api, record, folder):
+    """Serve the recordings from one static Worker, separate from both APKs."""
+    vault = DIR / 'score-v1'
+    plan = json.loads((vault / 'score.json').read_text())
+    tracks = plan['tracks']
+    check(len(tracks) == 6 and all(1_000_000 < row['size'] < 20_000_000 for row in tracks),
+          'Expected six complete tracks')
+    envelope = folder / 'score.cms'
+    with envelope.open('wb') as output:
+        for i, part in enumerate(sorted(vault.glob('part-*.cms'))):
+            check(not part.is_symlink() and part.name == f'part-{i:03d}.cms', 'Missing audio part')
+            output.write(part.read_bytes())
+    check(api['sha'](envelope) == plan['envelope'], 'Bad soundtrack envelope')
+    plain = folder / 'tracks'
+    api['run']('openssl', 'cms', '-decrypt', '-binary', '-inform', 'DER', '-in', envelope,
+               '-inkey', '/dev/stdin', '-out', plain, input=record['key'].encode())
+    # No release or transport files belong in the public asset directory.
+    route = '/bts-house/score/v1/'
+    public = folder / 'public'
+    target = public / route.lstrip('/')
+    target.mkdir(parents=True)
+    with plain.open('rb') as source:
+        for i, row in enumerate(tracks):
+            path = target / f'{i}.mp3'
+            path.write_bytes(source.read(row['size']))
+            check(api['sha'](path) == row['sha256'], 'Unexpected BTS House recording')
+        check(not source.read(1), 'Trailing soundtrack material')
+    (public / '_headers').write_text(route + '*\n  X-Robots-Tag: noindex, nofollow\n'
+        '  Cache-Control: public, max-age=31536000, immutable\n  X-Content-Type-Options: nosniff\n')
+    config = folder / 'wrangler.json'
+    config.write_text(json.dumps({
+        'name': 'ld0-bts-house-score-v1', 'compatibility_date': '2026-12-07',
+        'workers_dev': False, 'preview_urls': False, 'assets': {'directory': './public'},
+        'routes': [{'pattern': 'thedynamiclinker.com' + route + '*', 'zone_name': 'thedynamiclinker.com'}],
+    }))
+    # Only deploy when a track is missing or different. Do not depend on an
+    # installed application, a running laptop or a repo file at playback time.
+    def verify(host):
+        for i, row in enumerate(tracks):
+            tmp = folder / 'check.mp3'
+            status = api['output']('curl', '-sS', '--max-time', '40', '--max-filesize', str(row['size']),
+                                   '-o', tmp, '-w', '%{http_code}', host + route + f'{i}.mp3')
+            if status != '200' or api['sha'](tmp) != row['sha256']:
+                return False
+        return True
+
+    env = {k: os.environ[k] for k in ('PATH', 'HOME', 'RUNNER_TEMP', 'CLOUDFLARE_API_TOKEN',
+                                     'CLOUDFLARE_ACCOUNT_ID', 'WRANGLER_SEND_METRICS', 'WRANGLER_HIDE_BANNER')}
+    try:
+        current = verify(HOSTS[1])
+    except subprocess.CalledProcessError:
+        current = False
+    if not current:
+        api['run'](os.environ['ROOT_WRANGLER'], 'deploy', '--config', config, cwd=folder, env=env)
+    for host in reversed(HOSTS):
+        for _ in range(10):
+            try:
+                if verify(host):
+                    break
+            except subprocess.CalledProcessError:
+                pass
+            time.sleep(4)
+        else:
+            raise RuntimeError('Missing or incorrect BTS House audio on ' + host)
+    print('All six recordings verified on both Cloudflare domains.', flush=True)
+
+
 def publish(api, ns, record, folder):
     apk, code, digest = unpack(api, record, folder)
     prior = api['get'](ns, APP + '-published')
@@ -136,6 +203,7 @@ def main():
         ns = api['storage']()
         record = transport(api, ns, Path(tmp))
         if DIR.is_dir():
+            publish_score(api, record, Path(tmp))
             publish(api, ns, record, Path(tmp))
         else:
             print('Transport public DER:', record['cert'])
