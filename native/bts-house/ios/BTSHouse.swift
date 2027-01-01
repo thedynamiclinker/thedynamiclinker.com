@@ -17,7 +17,7 @@ private struct GameScreen: View {
     @State private var failed = false
 
     var body: some View {
-        HouseView()
+        LaunchScreen()
             .task(id: phase) {
                 guard phase == .active, Date().timeIntervalSince(lastCheck) > 300 else { return }
                 if let current = update, current.expiry <= Date() { update = nil }
@@ -54,8 +54,49 @@ private struct GameScreen: View {
     }
 }
 
+private enum LaunchState { case opening, ready, failed }
+
+private struct LaunchScreen: View {
+    @State private var state: LaunchState = .opening
+    @State private var attempt = 0
+
+    var body: some View {
+        ZStack {
+            HouseView { [attempt] result in
+                guard self.attempt == attempt else { return }
+                if result == .failed && attempt == 0 {
+                    self.attempt += 1
+                    state = .opening
+                } else {
+                    state = result
+                }
+            }
+            .id(attempt)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityHidden(state != .ready)
+            if state != .ready {
+                Color(red: 0.92, green: 0.87, blue: 1).ignoresSafeArea()
+                VStack(spacing: 18) {
+                    Text("BTS House").font(.largeTitle.bold())
+                    if state == .opening {
+                        ProgressView("Opening your games…")
+                    } else {
+                        Text("BTS House couldn’t open its games.")
+                        Button("Try Again") {
+                            state = .opening
+                            attempt += 1
+                        }.buttonStyle(.borderedProminent)
+                    }
+                }.foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.44))
+                 .multilineTextAlignment(.center).padding()
+            }
+        }
+    }
+}
+
 private struct HouseView: UIViewRepresentable {
-    func makeCoordinator() -> LocalAssets { LocalAssets() }
+    let onState: (LaunchState) -> Void
+    func makeCoordinator() -> LocalAssets { LocalAssets(onState: onState) }
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
@@ -67,31 +108,94 @@ private struct HouseView: UIViewRepresentable {
         web.navigationDelegate = context.coordinator
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.bounces = false
-        web.load(URLRequest(url: LocalAssets.home))
         return web
     }
 
-    func updateUIView(_ web: WKWebView, context: Context) {}
+    func updateUIView(_ web: WKWebView, context: Context) { context.coordinator.startIfNeeded(web) }
+
+    static func dismantleUIView(_ web: WKWebView, coordinator: LocalAssets) {
+        coordinator.cancel()
+        web.navigationDelegate = nil
+        web.stopLoading()
+    }
 }
 
-// A stable origin retains scores and player photos when the app bundle moves.
+// Keep the original game origin so an update can read existing progress and photos.
 @MainActor private final class LocalAssets: NSObject, WKURLSchemeHandler, WKNavigationDelegate {
-    static let home = URL(string: "btshouse://game/bts-house/index.html")!
-    private let root = Bundle.main.bundleURL.appendingPathComponent("web", isDirectory: true)
+    private let onState: (LaunchState) -> Void
+    private var opening: Task<Void, Never>?
+    private var started = false
+    private var retries = 0
     private let types = [
         "html": "text/html", "js": "application/javascript", "css": "text/css",
         "png": "image/png", "webp": "image/webp", "svg": "image/svg+xml",
         "ttf": "font/ttf", "woff": "font/woff", "webmanifest": "application/manifest+json"
     ]
 
+    init(onState: @escaping (LaunchState) -> Void) { self.onState = onState }
+
+    func cancel() {
+        opening?.cancel()
+        opening = nil
+    }
+
+    private func complete(_ state: LaunchState, _ reason: String) {
+        cancel()
+        onState(state)
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("--check-launch") {
+            let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            try? reason.write(to: folder.appendingPathComponent("launch.txt"), atomically: true, encoding: .utf8)
+        }
+        #endif
+    }
+
+    func startIfNeeded(_ web: WKWebView) {
+        guard !started else { return }
+        started = true
+        opening = Task { @MainActor [weak self, weak web] in
+            // Let SwiftUI attach and size the view before the first navigation.
+            for _ in 0..<300 {
+                if web?.window != nil && web?.bounds.isEmpty == false { break }
+                guard !Task.isCancelled, web != nil else { return }
+                try? await Task.sleep(nanoseconds: 50_000_000)
+            }
+            guard !Task.isCancelled, let web else { return }
+            web.load(URLRequest(url: HouseFiles.home))
+            // didFinish only describes the initial HTML. The house loads JS and CSS
+            // asynchronously and is usable once its dialog and controls are visible.
+            let check = """
+            (() => {
+              const house = document.querySelector('#abc-house[open][data-edition="btsHouse"]');
+              if (house && house.getBoundingClientRect().width > 0 &&
+                  house.querySelector('#abc-hello') && house.querySelector('#abc-yard [data-visit]') &&
+                  [...house.querySelectorAll('button')].some(b => b.getBoundingClientRect().width > 0))
+                return 'ready';
+              if (document.querySelector('#retry:not([hidden])')) return 'error';
+              return document.getElementById('entry') ? 'waiting' : 'document';
+            })()
+            """
+            var last = "document"
+            for _ in 0..<100 {
+                try? await Task.sleep(nanoseconds: 200_000_000)
+                guard !Task.isCancelled else { return }
+                let value = try? await web.evaluateJavaScript(check)
+                guard !Task.isCancelled else { return }
+                last = value as? String ?? "script"
+                if last == "ready" { self?.complete(.ready, "ready"); return }
+                if last == "error" { break }
+            }
+            self?.complete(.failed, last)
+        }
+    }
+
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
-        guard let url = task.request.url, url.host == Self.home.host,
-              let mime = types[url.pathExtension] else {
+        guard let url = task.request.url, let root = Bundle.main.resourceURL,
+              let file = HouseFiles.file(url, in: root), let mime = types[file.pathExtension] else {
             task.didFailWithError(URLError(.badURL))
             return
         }
-        let file = root.appendingPathComponent(String(url.path.dropFirst())).standardizedFileURL
-        guard file.path.hasPrefix(root.path + "/"), let bytes = try? Data(contentsOf: file, options: .mappedIfSafe) else {
+        guard let bytes = try? Data(contentsOf: file, options: .mappedIfSafe) else {
             task.didFailWithError(URLError(.fileDoesNotExist))
             return
         }
@@ -105,10 +209,24 @@ private struct HouseView: UIViewRepresentable {
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        decisionHandler(action.request.url == Self.home ? .allow : .cancel)
+        let allowed = action.request.url.flatMap(HouseFiles.relativePath) == "bts-house/index.html"
+        decisionHandler(allowed ? .allow : .cancel)
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        complete(.failed, "navigation \((error as NSError).code)")
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        complete(.failed, "load \((error as NSError).code)")
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        webView.load(URLRequest(url: Self.home))
+        cancel()
+        guard retries < 1 else { complete(.failed, "web process"); return }
+        retries += 1
+        onState(.opening)
+        started = false
+        startIfNeeded(webView)
     }
 }
