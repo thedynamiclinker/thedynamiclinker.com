@@ -179027,8 +179027,8 @@ window.ABCBuild=(()=>{
 
 ;
 /* abc-cats-engine.js */
-/* Cat perches in ABC House. Rows run from wall to tip. Each color has six
-   cats, so a full row of one color always goes home and frees its perch. */
+/* Cat perches in ABC House. Rows run from wall to tip. Starting at 26,
+   families nap on their perches and chairs can hold one cat apiece. */
 'use strict';
 window.ABCCatEngine=(()=>{
   const cap=6,tracks=new WeakMap();
@@ -179048,12 +179048,29 @@ window.ABCCatEngine=(()=>{
       return Math.floor(((t^t>>>14)>>>0)*n/4294967296);
     };
   }
-  function deal(level){
+  // Five opening moves lead into the photographed position. Four hidden
+  // cats supply the two missing greens and pinks. The spare row stays locked.
+  function showcase(){
+    return {
+      rows:['27100','92227','55555','66666','288886','73899','485','3333',
+        '44444','333337','','111114','77777','744444','370000','273999']
+        .map(row=>Array.from(row,Number)),
+      hidden:[2,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1],locked:10,
+      queue:[3,1,5,6,4,7,0,4,8,3,2,9,7],
+      path:[[1,20],[6,2],[4,3],[11,8],[9,12],
+        [6,21],[7,9],[13,6],[21,4],[14,0],[15,5],[0,14],
+        [13,21],[0,13],[0,11],[14,13],[20,0],[21,0],[0,14],
+        [0,1],[1,0],[1,15],[4,1],[0,4],[5,0],[5,1],
+        [15,0],[7,5],[15,5],[14,15],[5,14],[15,5],[4,15]]
+    };
+  }
+  function deal(level,advanced,pending=null,turn=0){
     if(level===1)return {
       rows:[[1,2,2],[0,0,0],[2,1,2,2,2],[1,1,1,1],[0,0,0]],
       queue:[0,1,2],hidden:[0,0,0,0,0],path:[[1,4],[2,0],[2,3],[0,2],[0,3]]
     };
-    const pick=random(level);
+    if(advanced&&level===88&&!pending)return showcase();
+    const pick=random(level+turn*7919);
     function shuffle(list){
       for(let i=list.length-1;i>0;i--){
         const j=pick(i+1);
@@ -179063,9 +179080,25 @@ window.ABCCatEngine=(()=>{
     }
     // Five-rung climbs alternate with short, less crowded breathers.
     const rung=(level-2)%5;
-    const colors=Math.min(10,3+Math.floor((level-2)/3),6+rung+pick(2));
-    const difficulty=Math.min(5,Math.floor(level/4),rung+1);
-    const order=shuffle(Array.from({length:colors},(_,i)=>i));
+    const difficulty=pending?1:advanced?2+Math.min(rung,3):Math.min(5,Math.floor(level/4),rung+1);
+    let order;
+    if(pending){
+      // Interleave duplicate families. A single remaining pair gets two
+      // separate empty perches so neither run merges in the backwards deal.
+      const unique=shuffle([...new Set(pending)]);
+      const twice=unique.filter(c=>pending.indexOf(c)!==pending.lastIndexOf(c));
+      if(tip(unique)===twice[0])unique.reverse();
+      order=unique.concat(twice);
+    }else if(advanced){
+      const groups=level<34?9:level<62?10:level<69?11:level<76?12:13;
+      const unique=shuffle(Array.from({length:Math.min(groups,10)},(_,i)=>i));
+      order=unique.concat(unique.slice(0,groups-unique.length));
+    }else{
+      // Preserve the random stream for all existing version 1 replay logs.
+      const size=Math.min(10,3+Math.floor((level-2)/3),6+rung+pick(2));
+      order=shuffle(Array.from({length:size},(_,i)=>i));
+    }
+    const colors=order.length;
     const rows=order.map(c=>Array(cap).fill(c));
     rows.push([],[]);
     const path=[];
@@ -179085,8 +179118,10 @@ window.ABCCatEngine=(()=>{
     const useLastPerch=difficulty>=4&&pick(2)===1;
     const working=indexes.slice(0,-1);
     for(let i=0;i<colors;i++){
-      const targets=working.filter(open).sort((a,b)=>rows[a].length-rows[b].length);
-      split(i,difficulty>=2?targets[0]:targets[pick(targets.length)]);
+      const targets=working.filter(j=>open(j)&&(!advanced||tip(rows[j])!==order[i]))
+        .sort((a,b)=>rows[a].length-rows[b].length);
+      if(!targets.length)split(i,colors+1);
+      else split(i,difficulty>=2?targets[0]:targets[pick(targets.length)]);
     }
     const goal=colors+Math.round(colors*(.45+.85*difficulty))+pick(colors);
     // Most boards leave a blank. In the trickier deals the same space can
@@ -179109,7 +179144,7 @@ window.ABCCatEngine=(()=>{
     const places=shuffle(indexes);
     const board=places.map(i=>rows[i]);
     const hidden=board.map(()=>0);
-    if(level>=8&&rung!==0){
+    if(!pending&&level>=8&&rung!==0){
       // Cover only complete runs. The next run always wakes up together,
       // preserving every legal transfer in the recorded solution.
       let budget=Math.min(colors,1+Math.floor((level-8)/5),rung*2);
@@ -179121,39 +179156,59 @@ window.ABCCatEngine=(()=>{
         if(!--budget)break;
       }
     }
-    return {rows:board,queue:order.reverse(),hidden,
+    const locked=advanced&&!pending&&level>=42?Math.floor((board.length+1)/2)+2:-1;
+    if(locked!==-1){
+      board.splice(locked,0,[]);hidden.splice(locked,0,0);places.splice(locked,0,-1);
+    }
+    return {rows:board,queue:order.reverse(),hidden,locked,
       path:path.reverse().map(([a,b])=>[places.indexOf(a),places.indexOf(b)])};
   }
-  function create(level=1){
+  function create(level=1,legacy=false){
     if(!Number.isSafeInteger(level)||level<1)level=1;
-    const {rows,queue,hidden,path}=deal(level);
-    const s={level,cap,colors:queue.length,rows,hidden,queue,homes:[],moves:0,extra:false,won:false};
-    tracks.set(s,{history:[],path,index:0});
+    const advanced=!legacy&&level>=26;
+    const {rows,queue,hidden,path,locked=-1}=deal(level,advanced);
+    const chairs=Array(!advanced?0:level<34?1:level<50?2:level<58?3:4).fill(null);
+    const s={level,cap,colors:queue.length,rows,hidden,queue,homes:[],moves:0,extra:false,won:false,
+      advanced,locked,chairs,unlockedChairs:Math.min(3,chairs.length),sleep:rows.map(()=>null)};
+    tracks.set(s,{history:[],path,index:0,locked});
     return s;
   }
   function allowed(a,b){
     if(!a.length||b.length>=cap||(b.length&&tip(a)!==tip(b)))return 0;
     return Math.min(run(a),cap-b.length);
   }
+  // IDs 20–23 are stable across a perch purchase, including in old moves.
+  function stack(s,i){
+    if(!Number.isInteger(i))return null;
+    if(i>=20&&i<20+s.unlockedChairs){
+      const c=s.chairs[i-20];
+      return c===null?[]:[c];
+    }
+    return i===s.locked||s.sleep[i]!==null?null:s.rows[i];
+  }
   function count(s,from,to){
     if(s.won||from===to||!Number.isInteger(from)||!Number.isInteger(to))return 0;
-    const a=s.rows[from],b=s.rows[to];
+    const a=stack(s,from),b=stack(s,to);
+    if(to>=20)return a?.length&&b&&!b.length?1:0;
     return a&&b?allowed(a,b):0;
   }
   function move(s,from,to){
     const n=count(s,from,to);
     if(!n)return null;
-    const a=s.rows[from],b=s.rows[to],color=tip(a),track=tracks.get(s);
+    const a=stack(s,from),b=stack(s,to),color=tip(a),track=tracks.get(s);
     const {history,path,index}=track;
     const previous={from,to,color,n,hidden:s.hidden[from],path,index};
     history.push(previous);
     if(path&&path[index][0]===from&&path[index][1]===to)track.index++;
     else track.path=null;
     b.push(...a.splice(-n));
-    if(a.length===s.hidden[from]&&a.length)s.hidden[from]-=run(a);
+    if(to>=20)s.chairs[to-20]=color;
+    if(from>=20)s.chairs[from-20]=null;
+    else if(a.length===s.hidden[from]&&a.length)s.hidden[from]-=run(a);
     const home=b.length===cap&&b[0]===color&&run(b)===cap;
     if(home){
       b.length=0;
+      if(s.advanced)s.sleep[to]=color;
       previous.slot=s.queue.indexOf(color);
       s.queue.splice(previous.slot,1);
       s.homes.push(color);
@@ -179167,68 +179222,129 @@ window.ABCCatEngine=(()=>{
     const track=tracks.get(s),prev=track.history.pop();
     if(!prev)return false;
     const {from,to,color,n,hidden,path,index,slot}=prev;
-    if(slot!==undefined){
-      s.queue.splice(slot,0,s.homes.pop());
-      s.rows[to].push(...Array(cap).fill(color));
+    if(prev.shuffle){
+      s.rows=prev.rows;s.hidden=prev.hidden;s.chairs=prev.chairs;
+      if(s.rows.length<s.sleep.length){s.rows.push([]);s.hidden.push(0);}
+    }else{
+      if(slot!==undefined){
+        s.queue.splice(slot,0,s.homes.pop());
+        s.sleep[to]=null;
+        s.rows[to].push(...Array(cap).fill(color));
+      }
+      if(to>=20)s.chairs[to-20]=null;
+      else s.rows[to].splice(-n);
+      if(from>=20)s.chairs[from-20]=color;
+      else{
+        s.rows[from].push(...Array(n).fill(color));
+        s.hidden[from]=hidden;
+      }
     }
-    s.rows[from].push(...s.rows[to].splice(-n));
-    s.hidden[from]=hidden;
     track.path=path;track.index=index;
     s.moves--;s.won=false;
     return true;
   }
   function restart(s){
     const fresh=create(s.level);
+    if(s.advanced){
+      if(s.extra)add(fresh);
+      if(s.locked===-1)unlock(fresh);
+      if(s.unlockedChairs===4)seat(fresh);
+    }
     Object.assign(s,fresh);
     tracks.set(s,tracks.get(fresh));
     return true;
   }
   function add(s){
     if(s.extra||s.won)return false;
-    s.rows.push([]);s.hidden.push(0);s.extra=true;
+    s.rows.push([]);s.hidden.push(0);s.sleep.push(null);s.extra=true;
+    return true;
+  }
+  function unlock(s){
+    if(s.locked===-1||s.won)return false;
+    s.locked=-1;
+    return true;
+  }
+  function seat(s){
+    if(s.unlockedChairs>=s.chairs.length||s.won)return false;
+    s.unlockedChairs++;
+    return true;
+  }
+  function shuffle(s){
+    if(!s.advanced||s.won)return false;
+    const track=tracks.get(s);
+    const {rows,hidden,path}=deal(s.level,true,s.queue,s.moves+1);
+    // Keep sleeping families on their original shelves. Do not depend on
+    // optional slots: these may have been acquired later in the replay.
+    const open=s.rows.map((_,i)=>i).filter(i=>s.sleep[i]===null&&i!==track.locked&&
+      i<s.rows.length-Number(s.extra));
+    track.history.push({shuffle:true,rows:s.rows,hidden:s.hidden,chairs:s.chairs,
+      path:track.path,index:track.index});
+    s.rows=s.rows.map(()=>[]);s.hidden=s.hidden.map(()=>0);s.chairs=s.chairs.map(()=>null);
+    rows.forEach((r,j)=>{s.rows[open[j]]=r;s.hidden[open[j]]=hidden[j];});
+    track.path=path.map(([a,b])=>[open[a],open[b]]);track.index=0;
+    s.moves++;
     return true;
   }
   // A small, replayable log saves both the board and its undo history.
   // No shelf contents, completed colors or executable solver state are trusted.
   function save(s){
-    return {v:1,level:s.level,extra:s.extra,turns:tracks.get(s).history.map(h=>13*h.from+h.to)};
+    const {history,locked}=tracks.get(s);
+    if(!s.advanced)return {v:1,level:s.level,extra:s.extra,turns:history.map(h=>13*h.from+h.to)};
+    return {v:2,level:s.level,extra:s.extra,seat:s.unlockedChairs===4,open:locked!==s.locked,
+      turns:history.map(h=>h.shuffle?576:24*h.from+h.to)};
   }
   function restore(saved){
-    const s=create(saved?.level);
-    if(saved?.v!==1||saved.level!==s.level||typeof saved.extra!=='boolean'||
+    const s=create(saved?.level,saved?.v===1);
+    if(saved?.v!==(s.advanced?2:1)||saved.level!==s.level||typeof saved.extra!=='boolean'||
        !Array.isArray(saved.turns)||saved.turns.length>20000)return s;
+    if(s.advanced){
+      if(typeof saved.seat!=='boolean'||typeof saved.open!=='boolean'||
+        (saved.open&&!unlock(s))||(saved.seat&&!seat(s)))return create(s.level);
+    }
     if(saved.extra===true)add(s);
+    const base=s.advanced?24:13;
     for(const x of saved.turns){
-      if(!Number.isInteger(x)||x<0||x>=169||!move(s,Math.floor(x/13),x%13))return create(s.level);
+      if(x===576&&shuffle(s))continue;
+      if(!Number.isInteger(x)||x<0||x>=base*base||!move(s,Math.floor(x/base),x%base))return create(s.level);
     }
     return s;
   }
   // After a detour, search forward from the real board. Equivalent shelves
   // have one signature regardless of side. Search is bounded on phones.
-  function solve(rows){
+  function solve(s){
     const seen=new Set(),path=[];
-    const board=rows.map(r=>r.join(''));
+    const ids=s.rows.map((_,i)=>i).filter(i=>stack(s,i));
+    for(let j=0;j<s.unlockedChairs;j++)ids.push(20+j);
+    const board=[];
+    for(const i of ids)board[i]=stack(s,i).join('');
     let remaining=1400;
     function visit(){
       if(!remaining||path.length>96)return false;
-      const key=board.filter(Boolean).sort().join('.');
-      if(!key)return true;
+      const perches=board.slice(0,20).filter(Boolean).sort().join('.');
+      const seated=board.slice(20).filter(Boolean).sort().join('');
+      if(!perches&&!seated)return true;
+      const key=perches+'|'+seated;
       if(seen.has(key))return false;
       seen.add(key);remaining--;
-      const moves=[],empty=board.indexOf('');
-      for(let i=0;i<board.length;i++){
+      const moves=[],empty=board.indexOf(''),chair=board.indexOf('',20);
+      for(const i of ids){
         const a=board[i];
         if(!a)continue;
         const size=run(a);
-        for(let j=0;j<board.length;j++){
+        for(const j of ids){
           const b=board[j];
-          if(i===j||(!b&&(j!==empty||size===a.length)))continue;
+          if(j>=20){
+            if(i<20&&j===chair&&size===1)
+              moves.push({i,j,score:-2,src:a.slice(0,-1),dst:tip(a)});
+            continue;
+          }
+          if(i===j||b===null||(!b&&(j!==empty||(i<20&&size===a.length))))continue;
           const n=allowed(a,b);
           if(!n)continue;
           const merged=b+a.slice(-n);
           const home=merged.length===cap&&run(merged)===cap;
           const score=home?10:!b?0:n<size?-1:n===a.length?6:run(b)===b.length?5:3;
-          moves.push({i,j,score,src:a.slice(0,-n),dst:home?'':merged});
+          moves.push({i,j,score,src:a.slice(0,-n),dst:home?(s.advanced?null:''):merged});
         }
       }
       moves.sort((a,b)=>b.score-a.score);
@@ -179247,13 +179363,13 @@ window.ABCCatEngine=(()=>{
     if(s.won)return null;
     const track=tracks.get(s);
     if(!track.path){
-      track.path=solve(s.rows);track.index=0;
+      track.path=solve(s);track.index=0;
       if(!track.path)return {undo:true};
     }
     const [from,to]=track.path[track.index];
     return {from,to};
   }
-  return {create,save,restore,run,count,move,undo,canUndo,restart,add,hint};
+  return {create,save,restore,run,stack,count,move,undo,canUndo,restart,add,unlock,seat,shuffle,hint};
 })();
 
 ;
@@ -179410,15 +179526,127 @@ window.ABCCatArt=(()=>{
     }else shape(c,'M31 53 Q36 59 40 51 Q44 59 49 53',null,eyes,1.8);
     shape(c,'M14 59 Q39 75 66 59',null,'#fff9d641',1.5);
   }
+  // Each parlor coat has its own silhouette. The same piece travels with
+  // the kitten in the jumping frames and stays visible with its eyes shut.
+  const trimmings=[
+    [8,3,[' ##  ## ','#WW##WW#','#WppppW#',' #WppW# ','  #WW#  ','   ##   ']],
+    [6,0,['     ##     ','##  #YY#  ##','#Y##YWWY##Y#','#YYYYBBYYYY#',' #YYYBBYYY# ',' #WYYYYYYW# ','  ########  ']],
+    [7,0,['     ######','### #LLLLL#','#LL#LLGGG# ',' #LLGG###  ','  ##G#     ','    #      ']],
+    [2,1,['    ############    ','  ##WWWWWWWWWWWW##  ',' #WWWW#WWWWWW#WWWW# ','#WWWWWWWWOOOWWWWWWW#','#WWWWWWWWOOOOWWWWWW#','#WWWWWWWWWWWWWWWWWW#',' WWW############WWW ',' WW#            #WW ',' W#              #W ']],
+    [11,2,[' ###    ### ','#WWp####pWW#','#pppPppPppp#','#pppPwwPppp#','#WWp####pWW#',' ###    ### ']],
+    [4,0,['    ###  ###    ','   #ooo##ooo#   ','   #oooooooo#   ',' ##oOOOOOOOOo## ','#oooooooooooooo#',' ############## ']],
+    [5,1,[' ####    #### ','#WWWW####WWWW#',' #WWWWWWWWWW# ',' #BBBBYYBBBB# ','  #WWWYYWWW#  ','   ########   ']],
+    [2,1,['    #    ','   #W#   ','  #WYW#  ',' #WYYYW# ','#WYYYYYW#',' ##WYW## ','   #W#   ','    #    ']],
+    [2,8,['  YYYYY  ',' Y     Y ','Y       Y','Y       Y','Y       Y',' Y     Y ','  YYYYY  ']],
+    [1,0,[' ###              ### ','#ooo#            #ooo#','#oPo#  ########  #oPo#','#oooo##oooooooo##oooo#',' #oooooooW##Wooooooo# ','  #ooooooWWWWoooooo#  ','   #oo##########oo#   ']]
+  ];
+  function stitches(c,x,y,lines){
+    const colors={'#':ink,W:'#fffaf0',w:'#ffebcf',Y:'#ffcb3b',O:'#ff8d1b',o:'#a76539',B:'#196bce',
+      p:'#fa628f',P:'#ad274a',L:'#cbf252',G:'#4c952b'};
+    lines.forEach((line,j)=>{
+      for(let i=0;i<line.length;i++)if(line[i]!==' '){
+        c.fillStyle=colors[line[i]];c.fillRect(x+i,y+j,1,1);
+      }
+    });
+  }
+  function dress(c,pixel,k){
+    if(pixel){
+      if(k===8){
+        stitches(c,...trimmings[k]);stitches(c,13,8,trimmings[k][2]);
+        c.fillStyle='#ffcb3b';c.fillRect(10,11,4,1);
+      }else stitches(c,...trimmings[k]);
+      if(k===3){
+        c.fillStyle='#fffaf0';
+        for(const x of [1,21])c.fillRect(x,9,2,6);
+        c.fillStyle='#b8273d';c.fillRect(5,17,14,2);c.fillRect(15,19,2,4);
+      }
+      return;
+    }
+    const white='#fffaf0',gold='#ffc930',choc='#773927',toast='#b87040',petal='#ff618a';
+    const fill=(d,col,edge=choc)=>shape(c,d,col,edge,2.4);
+    switch(k){
+      case 0:
+        fill('M40 25Q18 12 32 8Q37 6 40 12Q48 2 53 12Q55 16 40 25',petal,'#a8234a');
+        oval(c,34,12,3,2,white);break;
+      case 1:
+        fill('M25 23L20 6L32 13L40 2L48 13L60 6L55 23Q40 27 25 23Z',gradient(c,2,22,white,gold,'#ee8a18'));
+        shape(c,'M27 20H53',null,white,2);
+        fill('M40 10L45 16L40 22L35 16Z','#61beff','#385999');break;
+      case 2:
+        fill('M37 21Q19 23 18 5Q34 5 37 21M37 21Q38 1 61 2Q58 23 37 21',gradient(c,2,20,'#edf854','#60bf34'),'#367e2c');
+        shape(c,'M27 13L38 22L51 10M38 22L40 26',null,'#39802c',2);break;
+      case 3:
+        fill('M4 48Q-2 7 40 6Q82 7 76 48Q72 65 40 70Q9 65 4 48Z M8 47Q12 63 40 65Q68 63 72 47Q69 26 40 26Q11 26 8 47Z',
+          gradient(c,10,60,white,white,'#c1dbf8'),'#4562a1');
+        for(const x of [27,53])oval(c,x,16,2.7,3,ink);
+        fill('M36 17Q38 13 41 15L49 21L38 22Q35 22 36 17','#ff9229','#bc5828');
+        fill('M57 68L65 80L55 82L50 70 M11 60Q40 73 69 60L67 69Q40 80 13 69Z','#e13852','#9e2c40');break;
+      case 4:
+        c.save();c.translate(56,18);c.rotate(.27);
+        fill('M0 0Q-23-22-20 2Q-21 21 0 7Q21 21 20 2Q23-22 0 0Z',petal,'#9e2c59');
+        shape(c,'M-13 1L0 3L13 1',null,'#be2a54',3);
+        oval(c,0,3,6,6,'#a42b54');oval(c,0,3,4.5,4.5,'#ffb5c3');c.restore();break;
+      case 5:
+        fill('M23 20L26 5Q27 0 39 6Q53 0 54 5L57 20',toast);
+        shape(c,'M25 15H55',null,gold,4);
+        fill('M11 13Q40 23 69 13Q65 26 40 25Q15 26 11 13Z',toast);break;
+      case 6:
+        fill('M19 6Q40 11 61 6L56 24Q40 27 24 24Z',white,'#3c5088');
+        shape(c,'M24 18Q40 21 56 18',null,'#3162a1',5);oval(c,40,19,4.6,4.6,gold);break;
+      case 7:
+        fill('M18 4L23 13L32 18L23 22L18 31L14 22L5 18L14 13Z',gold,'#ae3468');
+        oval(c,18,18,4,4,white);break;
+      case 8:
+        shape(c,'M35 38Q40 34 45 38',null,gold,3);
+        for(const x of [22,58]){
+          c.beginPath();c.arc(x,40,13,0,Math.PI*2);c.strokeStyle=gold;c.lineWidth=3;c.stroke();
+        }break;
+      case 9:
+        for(const x of [12,68]){
+          oval(c,x,14,11,12,choc);oval(c,x,14,9,10,toast);oval(c,x,14,5,6,'#ffa394');
+        }
+        fill('M5 32Q5 6 40 6Q75 6 75 32Q40 13 5 32',toast);
+        oval(c,40,18,9,5,'#ffd7a8');oval(c,40,16,3.5,2.2,ink);
+    }
+  }
+  function gift(c,pixel){
+    const edge='#486480',ribbon='#7b9fca',paper='#def1ff';
+    if(pixel){
+      const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+      for(let i=0;i<5;i++)for(const x of [3,14-i]){
+        rect(x,2+i,7+i,1,edge);
+        if(i)rect(x+1,2+i,5+i,1,i===1?paper:ribbon);
+      }
+      rect(2,8,20,18,edge);rect(3,10,18,14,paper);
+      rect(1,7,22,6,edge);rect(2,8,20,4,ribbon);rect(2,8,20,1,paper);rect(10,5,4,8,edge);
+      c.translate(9,15);c.fillStyle=edge;
+      [' #### ','##  ##','    ##','  ### ','  ##  ','      ','  ##  ','  ##  '].forEach((l,y)=>{
+        for(let x=0;x<l.length;x++)if(l[x]==='#')c.fillRect(x,y,1,1);
+      });
+    }else{
+      c.lineCap=c.lineJoin='round';
+      shape(c,'M8 34H72V81Q72 88 65 88H15Q8 88 8 81Z',gradient(c,42,45,ribbon,paper,'#abc5e6'),edge,3);
+      shape(c,'M40 23Q7-12 9 22Q8 35 40 30Q72 35 71 22Q73-12 40 23Z M4 27H76V44H4Z',
+        gradient(c,7,38,paper,ribbon,'#b4cff0'),edge,3);
+      shape(c,'M33 19H47V44H33Z',ribbon,edge,3);
+      shape(c,'M31 59C31 48 50 48 50 58Q50 63 44 65Q40 66 40 69',null,edge,6);
+      oval(c,40,78,3.5,3.5,edge);
+    }
+  }
   const cache=new Map();
-  function sprite(pixel,k,blink=false){
-    const id=[pixel,k,blink].join('-');
+  function sprite(pixel,k,blink=false,advanced=false){
+    const id=[pixel,k,blink,advanced].join('-');
     if(!cache.has(id)){
       const a=document.createElement('canvas');
       a.width=pixel?24:160;a.height=pixel?26:180;
       const c=a.getContext('2d');
-      if(pixel)dotCat(c,k,blink);
-      else{c.scale(2,2);softCat(c,k,blink);}
+      if(!pixel)c.scale(2,2);
+      if(advanced&&k===10)gift(c,pixel);
+      else{
+        if(pixel)dotCat(c,k,blink);
+        else softCat(c,k,blink);
+        if(advanced)dress(c,pixel,k);
+      }
       cache.set(id,a);
     }
     return cache.get(id);
@@ -179486,15 +179714,15 @@ window.ABCCatArt=(()=>{
       }
     });
   }
-  function airborne(pixel,k,blink,pose,outline,happy=outline){
-    const id=['air',pixel,k,blink,pose,outline,happy].join('-');
+  function airborne(pixel,k,blink,pose,outline,advanced=false,happy=outline){
+    const id=['air',pixel,k,blink,pose,outline,advanced,happy].join('-');
     if(!cache.has(id)){
       const a=document.createElement('canvas');
       // Six pixels of margin on each side at 24 px per cat.
       a.width=pixel?36:240;a.height=pixel?52:Math.round(160*52/24);
       const c=a.getContext('2d');
       if(outline){
-        const plain=airborne(pixel,k,blink,pose,false,true),d=pixel?1:7;
+        const plain=airborne(pixel,k,blink,pose,false,advanced,true),d=pixel?1:7;
         for(const [x,y] of [[-d,0],[d,0],[0,-d],[0,d]])c.drawImage(plain,x,y);
         c.globalCompositeOperation='source-in';c.fillStyle='#fffbe3';c.fillRect(0,0,a.width,a.height);
         c.globalCompositeOperation='source-over';c.drawImage(plain,0,0);
@@ -179503,6 +179731,7 @@ window.ABCCatArt=(()=>{
       }else{
         c.scale(2,2);c.translate(20,80/12);longCat(c,k,pose);softCat(c,k,blink,true,happy);
       }
+      if(advanced&&!outline&&k!==10)dress(c,pixel,k);
       cache.set(id,a);
     }
     return cache.get(id);
@@ -179521,7 +179750,48 @@ window.ABCCatArt=(()=>{
     ['#d9985c','#ffebae','#fff3c8','#e2b355','#be6e46','#935644','#f78542','#ffe2a6'],
     ['#8684ac','#e9e0f6','#fcf7ff','#eaf6ff','#b0cfdf','#526481','#fa9098','#fff8bc']
   ];
-  function scene(canvas,pixel,season){
+  // The parlor replaces the garden on advanced boards. Its quiet central
+  // panel leaves the cats and their landing spaces easy to see.
+  function parlor(c,w,h,u,rect){
+    const top=h*.115,base=h*.86,pillar=Math.round(Math.min(w*.106,22*u));
+    rect(0,0,w,h,gradient(c,0,base,'#bb9277','#ecc9ad','#ffe8c9','#f2d4b7'));
+    const glow=c.createRadialGradient(w/2,base*.57,0,w/2,base*.57,Math.max(w,h)*.65);
+    glow.addColorStop(0,'#ffffe940');glow.addColorStop(1,'#83513836');
+    rect(0,0,w,h,glow);
+    const bevel=(y,d)=>rect(0,y,w,d,gradient(c,y,d,'#a5775266','#fff4df93','#c3936a84','#8a604d77'));
+    bevel(h*.022,6*u);bevel(top,5*u);
+    const x=pillar+4*u,y=top+9*u,bottom=base-16*u;
+    for(const [d,col] of [[2,'#fff4de80'],[0,'#89553836'],[-1,'#91563a1f']]){
+      c.beginPath();
+      if(c.roundRect)c.roundRect(x,y+d*u,w-2*x,bottom-y,8*u);
+      else c.rect(x,y+d*u,w-2*x,bottom-y);
+      c.strokeStyle=col;c.lineWidth=u*1.25;c.stroke();
+    }
+    for(let j=y+11*u;j<bottom-7*u;j+=19*u){
+      for(let i=w/2;i<w-x-6*u;i+=24*u)for(const q of (i===w/2?[i]:[i,w-i])){
+        c.fillStyle='#fffbe922';c.beginPath();
+        c.moveTo(q,j-9*u);c.lineTo(q+6*u,j);c.lineTo(q,j+9*u);c.lineTo(q-6*u,j);c.fill();
+      }
+    }
+    bevel(bottom+5*u,5*u);bevel(base-4*u,5*u);
+    for(let i=0;i<2;i++){
+      c.save();if(i){c.translate(w,0);c.scale(-1,1);}
+      const shaft=c.createLinearGradient(0,0,pillar,0);
+      ['#cba88f','#f6dabb','#ebc6a5','#ffe5c8','#b98f72'].forEach((col,i)=>shaft.addColorStop(i/4,col));
+      rect(0,top,pillar,base-top,shaft);
+      for(const r of [top-4*u,bottom,bottom+5*u,base-5*u]){
+        rect(0,r,pillar+2*u,5*u,gradient(c,r,5*u,'#fce5cc','#ddb896','#b18a6a'));
+      }
+      c.restore();
+    }
+    rect(0,base,w,h-base,gradient(c,base,h-base,'#ba937a','#f5dcc4','#f9e8d4'));
+    for(let j=1;j<=3;j++)rect(0,base+(h-base)*j*j/12,w,u,'#9360442f');
+    for(let i=-4;i<=4;i++){
+      c.beginPath();c.moveTo(w*(.5+i*.155),base);c.lineTo(w*(.5+i*.23),h);
+      c.lineWidth=u;c.strokeStyle='#965e4626';c.stroke();
+    }
+  }
+  function scene(canvas,pixel,season,advanced=false){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
     const scale=pixel?Math.min(1,215/Math.min(w,h)):Math.min(2,devicePixelRatio,2000/Math.max(w,h));
@@ -179531,6 +179801,7 @@ window.ABCCatArt=(()=>{
     let seed=1248;
     const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
     const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h));};
+    if(advanced&&season===0)return parlor(c,W,H,u,rect);
     const spot=(x,y,r,col)=>{
       if(!pixel)return oval(c,x,y,r,r,col);
       const d=Math.ceil(r);
@@ -179821,8 +180092,8 @@ window.ABCCats=(()=>{
   // A single soft chirp on the last basket. Decode only after a touch.
   let active,audio,chirp;
   const sprites=new WeakMap();
-  function kittenImage(pixel,k,blink){
-    const art=A.sprite(pixel,k,blink);
+  function kittenImage(pixel,k,blink,dressed){
+    const art=A.sprite(pixel,k,blink,dressed);
     if(!sprites.has(art))sprites.set(art,art.toDataURL());
     return sprites.get(art);
   }
@@ -179857,7 +180128,7 @@ window.ABCCats=(()=>{
   const ease=x=>1-(1-unit(x))**2;
   const smooth=x=>{const t=unit(x);return t*t*(3-2*t);};
   const mix=(a,b,t)=>a+(b-a)*t;
-  function painter(canvas,prefs){
+  function painter(canvas,prefs,dressed){
     const c=canvas.getContext('2d');
     function resize(){
       const scale=Math.min(prefs.pixel?devicePixelRatio:2,2,2048/Math.max(canvas.clientWidth,canvas.clientHeight));
@@ -179889,7 +180160,7 @@ window.ABCCats=(()=>{
       c.save();c.translate(x,y+w*.46);c.rotate(angle);c.scale(w,w);c.translate(0,-.46);
       if(air>0){
         c.save();c.scale(dir,1);
-        const sprite=A.airborne(prefs.pixel,k,blink,pose,outline);
+        const sprite=A.airborne(prefs.pixel,k,blink,pose,outline,dressed());
         // The body unfolds under a full-size head, even on a quick tap.
         const cut=Math.round(sprite.height*22/52);
         if(air===1)c.drawImage(sprite,-.75,-1/12,1.5,52/24);
@@ -179899,7 +180170,7 @@ window.ABCCats=(()=>{
         }
         c.restore();
       }else{
-        c.drawImage(A.sprite(prefs.pixel,k,blink),-.5-squash*.28,h*squash,1+squash*.56,h*(1-squash));
+        c.drawImage(A.sprite(prefs.pixel,k,blink,dressed()),-.5-squash*.28,h*squash,1+squash*.56,h*(1-squash));
       }
       c.restore();
       if(prefs.marks){
@@ -179978,7 +180249,43 @@ window.ABCCats=(()=>{
   const arrives=i=>i<=14?Math.max(1,i-2):16+(i-15)*5;
   const shadow='<svg class="cs-silhouette" viewBox="0 0 100 100" aria-hidden="true">'+
     '<path d="M23 33Q18 3 29 11L40 18Q50 15 60 18L71 11Q82 3 77 33Q91 52 68 59Q95 105 50 92Q5 105 32 59Q9 52 23 33"/></svg>';
+  const picture=(id,paths)=>'<svg aria-hidden="true" class="cs-icon cs-'+id+'" viewBox="0 0 64 64"><g stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round">'+paths+'</g></svg>';
+  const charms={
+    fish:'<path fill="#ffbe18" stroke="#b7670f" d="M5 33Q18 6 44 24Q61 7 57 29L55 34Q63 57 44 43Q18 61 5 33Z"/><path d="M24 21Q35 32 24 45M35 26Q41 32 35 38" fill="none" stroke="#e68b12"/><circle cx="16" cy="30" r="3" fill="#904527"/><path stroke="#fff796" d="M17 23Q22 20 26 20"/>',
+    undo:'<path fill="#ff9c16" stroke="#76331e" d="M7 24L23 8V17C65 9 67 62 26 55Q19 51 25 45C50 48 52 24 23 30V39Z"/><path stroke="#ffdc68" fill="none" d="M13 24L20 17M28 20Q42 17 49 26"/>',
+    shuffle:'<path fill="#90d93d" d="M8 39Q4 14 35 14V6L55 21L35 34V26Q17 24 8 39Z" stroke="#244618"/><path fill="#ffdc36" d="M56 25Q60 50 29 50V58L9 43L29 30V38Q47 40 56 25Z" stroke="#7b4313"/>',
+    extra:'<g stroke="#632693"><ellipse fill="#9c37f4" cx="26" cy="49" rx="20" ry="7"/><path fill="#fff2d8" d="M11 15H41V47Q26 54 11 47Z"/><path stroke="#dda1b7" fill="none" d="M14 24Q26 29 38 24M14 31Q26 36 38 31M14 38Q26 43 38 38"/><ellipse fill="#d571fa" cx="26" cy="14" rx="20" ry="8"/><ellipse fill="#842bc2" cx="26" cy="14" rx="8" ry="3"/></g><path d="M46 31H54V40H62V48H54V57H46V48H38V40H46Z" fill="#ffcc2a" stroke="#872d23"/>',
+    hint:'<path d="M24 45C24 36 13 35 13 22C13 -1 51 -1 51 22C51 35 40 36 40 45Z" fill="#fff46c" stroke="#ac620a"/><path d="M32 44V30L25 23M32 30L39 23" stroke="#ff9f12" fill="none"/><path d="M24 46H40V54L36 58H28L24 54Z" fill="#91d9f7" stroke="#426694"/>'
+  };
+  const medal=name=>picture(name,charms[name]);
+  const chair='<svg class="cs-seat" viewBox="0 0 90 80" aria-hidden="true"><g stroke-linejoin="round" stroke-width="2">'+
+    '<path fill="#ecab53" stroke="#995029" d="M12 58H78L74 75H68L63 64H27L22 75H16Z"/>'+
+    '<path fill="#225386" stroke="#9c5222" d="M15 51L7 22Q8 17 21 14Q45 -8 69 14Q82 17 83 22L75 51Z"/>'+
+    '<path fill="#18396a" stroke="#ffcd71" stroke-width="4" d="M16 50L10 23L24 17Q45 -4 66 17L80 23L74 50Z"/>'+
+    '<path d="M22 22Q45 4 68 22L63 48H27Z" fill="#234b82" stroke="#214572"/>'+
+    '<ellipse cx="45" cy="52" rx="35" ry="13" fill="#3673af" stroke="#9ac4ed"/>'+
+    '<path fill="#f9be5a" stroke="#a5642c" d="M5 44Q-1 37 11 35L23 41Q25 44 19 47L20 54Q45 63 70 54L71 47Q65 44 67 41L79 35Q91 37 85 44L81 61Q45 77 9 61Z"/>'+
+    '<path fill="#173761" stroke="#ffe398" d="M8 45L15 47L17 57Q45 67 73 57L75 47L82 45L79 60Q45 73 11 60Z"/></g></svg>';
+  const rules='Tap a group, then a match or an empty perch. A chair takes just one cat. Six matching cats fall asleep and keep their perch. Uncover gifts from the end.';
+  const earning='Win 50 fish, plus 10 each time a crowned color falls asleep. You can finish any color first. Boosts last for this level.';
+  const offers={
+    extra:['Add Perch','Add a full row of six empty slots.',1000,E.add],
+    unlock:['Unlock perch','Open this empty perch for six cats.',250,E.unlock],
+    seat:['Unlock chair','Make room for one more cat.',150,E.seat],
+    undo:['Undo','Take back your last move.',25,E.undo],
+    shuffle:['Shuffle','Mix the awake cats. Sleeping cats stay put.',100,E.shuffle]
+  };
+
   const languages={
+    'Music':'音乐','Haptics':'触感','Home':'主页','Fish':'小鱼','Chair':'座椅','Sleeping':'睡着了','Unlock':'解锁',
+    'Unlock perch':'解锁猫架','Unlock chair':'解锁座椅','Shuffle':'打乱','Add Perch':'增加猫架',
+    'Add a full row of six empty slots.':'增加一排六个空位。','Open this empty perch for six cats.':'解锁可坐六只猫的空架子。',
+    'Make room for one more cat.':'让另一只小猫坐下。','Take back your last move.':'撤回上一步。','Mix the awake cats. Sleeping cats stay put.':'只打乱醒着的小猫。',
+    'Win levels to earn more fish.':'过关可以获得更多小鱼。','Try Undo or Shuffle':'试试撤回或打乱','Try another move':'再试一次',
+    'Move the group or seat one cat':'移动整组，或让一只小猫坐下','Six nap here. A chair holds one cat.':'六只同色小猫在架上睡觉。座椅能坐一只。',
+    'Some colors fill two rows':'有的颜色能排满两行',
+    [rules]:'点一组猫，再点同色或空猫架。座椅只能坐一只。六只同色小猫会留在猫架上睡觉。移走前排小猫就能打开礼物。',
+    [earning]:'过关得50条小鱼。每次集齐一排戴皇冠的颜色再得10条。顺序不限。道具仅限本关使用。',
     'Album':'相册','Regular':'常规','Limited':'限定','Progress':'进度','Unlock at':'解锁关卡','Collected!':'已收集！','Win a level this month':'本月过一关即可获得',
     'Back':'返回','Cutie Sort':'小猫分类','Back to ABC House':'返回 ABC 小屋','Settings':'设置','Pixel':'像素','Soft':'柔和',
     'Show style switch':'显示画风开关','Sound':'音效','Color labels':'颜色标记','English':'中文','Close':'关闭',
@@ -179992,6 +180299,15 @@ window.ABCCats=(()=>{
     'Unlock at level':'解锁关卡','How to play':'玩法','Tap a perch, then a matching color or an empty perch. Six of one color go home.':'先点猫架，再点同色或空猫架。六只同色小猫排满一行就能回家。'
   };
   const korean={
+    'Music':'음악','Haptics':'진동','Home':'홈','Fish':'물고기','Chair':'의자','Sleeping':'자는 중','Unlock':'열기',
+    'Unlock perch':'선반 열기','Unlock chair':'의자 열기','Shuffle':'섞기','Add Perch':'선반 추가',
+    'Add a full row of six empty slots.':'빈자리 여섯 칸을 더해요.','Open this empty perch for six cats.':'고양이 여섯 마리가 앉을 선반을 열어요.',
+    'Make room for one more cat.':'한 마리가 앉을 자리를 만들어요.','Take back your last move.':'마지막 이동을 취소해요.','Mix the awake cats. Sleeping cats stay put.':'깨어 있는 고양이만 섞어요.',
+    'Win levels to earn more fish.':'단계를 완료하고 물고기를 모아요.','Try Undo or Shuffle':'되돌리거나 섞어 보세요','Try another move':'다시 해 보세요',
+    'Move the group or seat one cat':'함께 옮기거나 한 마리만 앉혀요','Six nap here. A chair holds one cat.':'여섯 마리씩 자요. 의자엔 한 마리만 앉아요.',
+    'Some colors fill two rows':'두 줄을 채우는 색도 있어요',
+    [rules]:'고양이를 누르고 같은 색이나 빈 선반을 눌러요. 의자에는 한 마리만 앉아요. 같은 색 여섯 마리는 그 자리에 잠들어요. 앞쪽 고양이를 옮기면 선물이 열려요.',
+    [earning]:'단계를 깨면 물고기 50마리, 왕관 색을 모을 때마다 10마리를 더 받아요. 순서는 자유예요. 아이템은 이 단계에서만 쓸 수 있어요.',
     'Album':'앨범','Regular':'일반','Limited':'한정','Progress':'수집','Unlock at':'열리는 단계','Collected!':'수집 완료!','Win a level this month':'이번 달에 한 단계 깨기',
     'Back':'뒤로','Cutie Sort':'고양이 모으기','Back to BTS House':'BTS 하우스로 돌아가기','Settings':'설정','Pixel':'픽셀','Soft':'부드럽게',
     'Show style switch':'그림 전환 버튼 보기','Sound':'소리','Color labels':'색깔 표시','English':'한국어','Close':'닫기',
@@ -180012,19 +180328,64 @@ window.ABCCats=(()=>{
     const coatName=k=>band?.[k]?A.names[k]+' '+band[k].label:A.names[k];
     const start=old.board?E.restore(old.board):E.create(ABCHouse.age()===4?2:1);
     let s=start,selected=null,guide=null,feedback='',screen='',focus=null;
-    const prefs={pixel:old.pixel!==false,switch:old.switch!==false,sound:old.sound!==false,
+    const dressed=()=>s.advanced&&!bts;
+    const prefs={music:old.music===true,haptics:old.haptics===true,pixel:old.pixel!==false,switch:old.switch!==false,sound:old.sound!==false,
       marks:old.marks===true,zh:old.zh===true,room:rooms[old.room]?Number(old.room):0};
     // Keep the original preference key in ABC saves. BTS has a separate book.
     const t=str=>prefs.zh&&(bts?korean:languages)[str]||str;
     const level=n=>prefs.zh?(bts?n+'단계':'第 '+n+' 关'):'Level '+n;
-    const persist=()=>{book.kittens={...prefs,seasons,board:E.save(s)};save();};
+    // Credit earlier wins once. A restart keeps purchases and spent boosts.
+    const natural=(n,fallback)=>Number.isSafeInteger(n)&&n>=0?n:fallback;
+    let fish=natural(old.fish,Math.min(99999,(s.level-1+Number(s.won))*50)),
+        undos=Math.min(3,natural(old.undos,3)),shuffles=Math.min(1,natural(old.shuffles,1));
+    const persist=()=>{book.kittens={...prefs,seasons,fish,undos,shuffles,board:E.save(s)};save();};
+    const slots=()=>s.rows.map((_,i)=>i).concat(s.chairs.map((_,i)=>20+i));
+    const rowAt=i=>E.stack(s,i)||[];
+    const vibrate=()=>{
+      if(!prefs.haptics)return;
+      try{
+        if(window.AncestralNative?.catHaptic)window.AncestralNative.catHaptic();
+        else navigator.vibrate?.(15);
+      }catch{/* Device feedback is optional. */}
+    };
+    // A quiet, locally synthesized music box, independent of tap sounds.
+    let timer=0,beat=0,bus;
+    function music(){
+      if(!prefs.music||document.hidden||!root.isConnected){
+        clearInterval(timer);timer=0;
+        if(bus){bus.disconnect();bus=null;}
+        return;
+      }
+      if(timer)return;
+      try{
+        audio??=new AudioContext();
+        if(audio.state!=='running')audio.resume().catch(()=>{});
+        bus=audio.createGain();bus.gain.value=.035;bus.connect(audio.destination);
+        const melody=[72,76,79,0,81,79,76,74,72,0,67,72,74,76,74,0,
+          69,72,76,0,79,76,74,72,67,0,69,74,72,0,0,0];
+        const play=m=>{
+          const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+          o.frequency.value=440*2**((m-69)/12);
+          g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.86,t+.025);
+          g.gain.exponentialRampToValueAtTime(.001,t+1.2);
+          o.connect(g);g.connect(bus);o.start(t);o.stop(t+1.22);
+        };
+        function tick(){
+          if(!bus)return;
+          if(beat%4===0)play([48,53,48,55,45,53,55,48][beat/4]);
+          if(melody[beat])play(melody[beat]);
+          beat=(beat+1)%melody.length;
+        }
+        tick();timer=setInterval(tick,395);
+      }catch{/* A muted WebView can still play. */}
+    }
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const root=document.createElement('div');root.id='abc-cats';root.dataset.game='cats';
     if(bts)root.dataset.band='bts';
     root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');
     root.innerHTML='<canvas class="cs-wall" aria-hidden="true"></canvas><div class="cs-main">'+
       '<div class="cs-tools"></div><div class="cs-attic"></div><div class="cs-level"></div>'+
-      '<div class="cs-shelves"></div><div class="cs-prompt" role="status"></div><div class="cs-actions"></div></div>'+
+      '<div class="cs-shelves"></div><div class="cs-chairs"></div><div class="cs-prompt" role="status"></div><div class="cs-actions"></div></div>'+
       '<canvas class="cs-motion" aria-hidden="true"></canvas><div class="cs-overlay" hidden></div>';
     const $=sel=>root.querySelector(sel),main=$('.cs-main'),shelves=$('.cs-shelves'),attic=$('.cs-attic'),panel=$('.cs-overlay');
     const previous=[...dialog.children].filter(c=>!c.inert);
@@ -180144,19 +180505,26 @@ window.ABCCats=(()=>{
       result.dataset.coat=k;
       // Every kitten with the same coat shares one decoded sprite.
       const img=new Image();img.alt='';img.draggable=false;
-      img.src=kittenImage(prefs.pixel,k,blink);result.append(img);
+      img.src=kittenImage(prefs.pixel,k,blink,dressed());result.append(img);
       if(band?.[k])result.append(A.badge(band[k].members,A.coats[k][1]));
       if(prefs.marks&&k!==10){const tag=document.createElement('b');tag.textContent=A.labels[k];result.append(tag);}
       return result;
     }
-    function scenery(){paint.resize();A.scene($('.cs-wall'),prefs.pixel,prefs.room);}
+    function scenery(){paint.resize();A.scene($('.cs-wall'),prefs.pixel,prefs.room,dressed());}
     function tools(){
+      root.classList.toggle('cs-lounge',!!s.advanced);
       root.dataset.style=prefs.pixel?'pixel':'soft';root.lang=prefs.zh?(bts?'ko':'zh-Hans'):'en';
       root.setAttribute('aria-label',t('Cutie Sort'));
       $('.cs-tools').innerHTML=button('back',bts?'Back to BTS House':'Back to ABC House',svg('back'))+
         (prefs.switch?button('style','Pixel','<span class="cs-check"></span>'+t('Pixel'),prefs.pixel):'')+
         button('album','Album',svg('album')+'<span>'+t('Album')+'</span>')+
         button('settings','Settings',svg('settings'));
+      if(s.advanced){
+        $('.cs-tools').innerHTML+=button('wallet','Fish',medal('fish')+'<b></b>');
+        $('.cs-actions').innerHTML=[['undo','Undo'],['shuffle','Shuffle'],['extra','Add Perch']]
+          .map(([id,name])=>button(id,name,medal(id)+'<b></b>')).join('');
+        scenery();return;
+      }
       $('.cs-actions').innerHTML=[['undo','Undo'],['hint','Hint'],['extra','Perch'],['restart','Restart']]
         .map(([id,name])=>button(id,name,(id==='hint'?(bts?'':ABCPorch.sprite('poopsie')):svg(id))+'<span>'+t(name)+'</span>')).join('');
       if(bts)$('[data-cat=hint]').prepend(BTSHouse.face(2,80));
@@ -180164,6 +180532,14 @@ window.ABCCats=(()=>{
     }
     function houses(){
       attic.replaceChildren();
+      if(s.advanced){
+        for(const k of s.queue.slice(0,2)){
+          const bed=document.createElement('span');bed.className='cs-throne';bed.dataset.home=k;
+          bed.setAttribute('aria-label',coatName(k));bed.append(kitten(k));attic.append(bed);
+        }
+        attic.insertAdjacentHTML('beforeend',button('hint','Hint',medal('hint')));
+        score();return;
+      }
       const palette=[...s.homes,...s.queue];
       for(const k of palette){
         const bed=document.createElement('div');bed.className='cs-house';bed.dataset.home=k;
@@ -180173,12 +180549,28 @@ window.ABCCats=(()=>{
       score();
     }
     function score(){
-      const finished=attic.querySelectorAll('.cs-full').length;
+      const finished=s.advanced?s.homes.length:attic.querySelectorAll('.cs-full').length;
+      if(s.advanced){
+        $('[data-cat=wallet] b').textContent=fish;
+        $('[data-cat=undo] b').textContent=undos||'+';
+        $('[data-cat=shuffle] b').textContent=shuffles||'+';
+        $('[data-cat=extra] b').textContent='+';
+      }
       attic.setAttribute('aria-label',finished+' / '+s.colors);
-      $('.cs-level').textContent=level(s.level)+'   ·   '+finished+' / '+s.colors;
+      $('.cs-level').textContent=level(s.level)+(s.advanced?'\n':'   ·   ')+finished+' / '+s.colors;
     }
     function rows(){
       shelves.replaceChildren();
+      const chairs=$('.cs-chairs');chairs.replaceChildren();
+      s.chairs.forEach((k,j)=>{
+        const b=document.createElement('button');b.type='button';b.dataset.perch=20+j;
+        const locked=j>=s.unlockedChairs;
+        b.setAttribute('aria-label',t(locked?'Unlock chair':'Chair')+' '+(j+1)+(k==null?'':' · '+coatName(k)));
+        b.classList.toggle('cs-locked',locked);
+        b.innerHTML=chair+'<span class="cs-group"></span>'+(locked?'<b>+</b>':'');
+        if(k!=null)b.querySelector('.cs-group').append(kitten(k));
+        chairs.append(b);
+      });
       const left=Math.floor((s.rows.length-Number(s.extra))/2)+(s.extra?1:0);
       const orig=left-Number(s.extra);
       shelves.style.setProperty('--rows',Math.max(left,s.rows.length-left));
@@ -180191,7 +180583,13 @@ window.ABCCats=(()=>{
         b.setAttribute('aria-label',(right?'Right ':'Left ')+(sides[+right].children.length+1)+', '+
           (r.map((k,j)=>coatName(j<s.hidden[i]?10:k)).join(' ')||'empty'));
         const group=document.createElement('span');group.className='cs-group';b.append(group);
-        for(let j=0;j<r.length;j++)group.append(kitten(j<s.hidden[i]?10:r[j]));
+        if(s.advanced&&i===s.locked){
+          b.classList.add('cs-locked');b.setAttribute('aria-label',t('Unlock perch'));
+          group.innerHTML='<strong>'+t('Unlock')+'</strong>';
+        }else if(s.advanced&&s.sleep[i]!=null){
+          b.classList.add('cs-asleep');b.setAttribute('aria-label',coatName(s.sleep[i])+' · '+t('Sleeping'));
+          for(let j=0;j<s.cap;j++)group.append(kitten(s.sleep[i],true));
+        }else for(let j=0;j<r.length;j++)group.append(kitten(j<s.hidden[i]?10:r[j]));
         b.append(Object.assign(document.createElement('span'),{className:'cs-wood'}));
         sides[+right].append(b);
       });
@@ -180201,26 +180599,37 @@ window.ABCCats=(()=>{
       const target=guide?.undo?null:guide?(selected===guide.from?guide.to:guide.from):
         tutorial?(selected===null?1:selected===1?4:selected===4?1:null):null;
       $('.cs-paw')?.remove();
-      for(const b of shelves.querySelectorAll('button')){
+      for(const b of main.querySelectorAll('[data-perch]')){
         const i=+b.dataset.perch;
         b.setAttribute('aria-pressed',String(selected===i));
         b.classList.toggle('cs-dest',selected!==null&&!!E.count(s,selected,i));
         b.classList.toggle('cs-here',target===i);
-        if(target===i)b.insertAdjacentHTML('beforeend',paw);
+        if(target===i)b.insertAdjacentHTML('beforeend',i<20?paw:'<span class="cs-paw cs-down">⬇</span>');
       }
       selection();
-      const stuck=!s.won&&!s.rows.some((r,i)=>r.length&&s.rows.some((_,j)=>E.count(s,i,j)));
-      const blocked=selected!==null&&!s.rows.some((_,j)=>E.count(s,selected,j));
+      const ids=slots(),canMove=i=>ids.some(j=>E.count(s,i,j));
+      const stuck=!s.won&&!ids.some(canMove);
+      const blocked=selected!==null&&!canMove(selected);
       const msg=feedback||(guide?.undo?'Undo to find another path':guide?'Tap the marked perch':
         tutorial&&selected===null?'Tap a cat perch':tutorial&&target!==null?'Now tap the other red cats':
+        s.advanced&&stuck?'Try Undo or Shuffle':
+        s.advanced&&selected!==null&&!blocked?(selected>=20?'Choose a matching color or an empty perch':'Move the group or seat one cat'):
+        s.advanced&&selected===null&&!s.moves&&s.level===26?'Six nap here. A chair holds one cat.':
+        s.advanced&&selected===null&&!s.moves&&s.level===62?'Some colors fill two rows':
         stuck?(s.extra?'Undo to find another path':'Undo or add a perch'):blocked?'Try another perch':selected!==null?'Choose a matching color or an empty perch':
         s.level===8&&!s.moves?'Hidden cats wake up as you move':s.level<3?'Make a row of six':'');
       const prompt=$('.cs-prompt');prompt.textContent=t(msg);prompt.hidden=!msg||s.won;
       if(bts&&msg==='Choose a matching color or an empty perch'){
-        const {tag}=band[s.rows[selected].at(-1)];
+        const {tag}=band[rowAt(selected).at(-1)];
         prompt.textContent=tag+' · '+(prefs.zh?'같은 색이나 빈 선반을 골라요':'Match or use an empty perch');
       }
-      for(const id of ['undo','hint','extra','restart']){
+      if(s.advanced&&selected!==null&&selected<20&&!guide){
+        const j=s.chairs.findIndex((v,n)=>v==null&&n<s.unlockedChairs);
+        if(j>=0)$('[data-perch="'+(20+j)+'"]').insertAdjacentHTML('beforeend','<span class="cs-paw cs-down">⬇</span>');
+      }
+      // Leave the space above a marked chair clear for the pointing arrow.
+      prompt.classList.toggle('cs-quiet',!!$('.cs-down'));
+      for(const id of ['undo','hint','extra',s.advanced?'shuffle':'restart']){
         const b=$('[data-cat='+id+']');
         b.disabled=s.won||(id==='undo'&&!E.canUndo(s))||(id==='extra'&&s.extra);
         b.classList.toggle('cs-here',id==='undo'&&!!guide?.undo);
@@ -180233,10 +180642,53 @@ window.ABCCats=(()=>{
         (s.level<unlock[i]?' disabled':'')+'>'+t(room)+(s.level<unlock[i]?' · '+unlock[i]:'')+'</button>').join('');
       return '<header>'+t('Settings')+button('close','Close',svg('close'))+'</header>'+
         '<div class="cs-choice">'+['Pixel','Soft'].map((name,i)=>button(i?'soft':'pixel',name,t(name),!!i!==prefs.pixel)).join('')+'</div>'+
-        toggle('switch','Show style switch')+toggle('sound','Sound')+toggle('marks','Color labels')+
+        toggle('sound','Sound')+toggle('music','Music')+toggle('haptics','Haptics')+
+        '<div class="cs-choice">'+button('restart','Restart',svg('restart')+t('Restart'))+button('home','Home',svg('back')+t('Home'))+'</div>'+
+        toggle('switch','Show style switch')+toggle('marks','Color labels')+
         button('language','English',bts?'English / 한국어':'English / 中文')+
         '<details><summary>'+t('Room')+' · '+t(rooms[prefs.room])+'</summary><div class="cs-rooms">'+roomsList+'</div></details>'+
-        '<details><summary>'+t('How to play')+'</summary><p>'+t('Tap a perch, then a matching color or an empty perch. Six of one color go home.')+'</p></details>';
+        '<details><summary>'+t('How to play')+'</summary><p>'+t(s.advanced?rules:'Tap a perch, then a matching color or an empty perch. Six of one color go home.')+'</p></details>';
+    }
+    // Reconstruct bonuses from completions so an undo cannot mint more fish.
+    function payout(){
+      if(!s.advanced)return 50;
+      const pending=E.create(s.level).queue;
+      let amount=50;
+      for(const k of s.homes){
+        const j=pending.indexOf(k);
+        if(j<0)continue;
+        if(j<2)amount+=10;
+        pending.splice(j,1);
+      }
+      return amount;
+    }
+    function shop(paper,id){
+      const [name,explanation,cost]=offers[id]||['Fish',earning,0];
+      paper.classList.add('cs-shop');
+      paper.innerHTML='<header>'+t(name)+button('close','Close',svg('close'))+'</header>'+
+        '<div class="cs-price-art">'+(id==='seat'?chair:medal(id==='wallet'?'fish':id==='unlock'?'extra':id))+'</div>'+
+        '<p>'+t(explanation)+'</p><strong>'+medal('fish')+fish+'</strong>'+
+        (cost?button('buy',name,medal('fish')+cost):'');
+      if(cost>fish){
+        paper.querySelector('[data-cat=buy]').disabled=true;
+        paper.insertAdjacentHTML('beforeend','<small>'+t('Win levels to earn more fish.')+'</small>');
+      }
+    }
+    function spend(id,confirmed){
+      const [,,cost,apply]=offers[id];
+      const free=id==='undo'?(undos>0||guide?.undo):id==='shuffle'&&shuffles>0;
+      if(!free&&!confirmed)return sheet(id);
+      if(s.won||(!free&&fish<cost))return;
+      if(!apply(s)){
+        if(screen)sheet('');
+        feedback='Try another move';present();return;
+      }
+      if(!free)fish-=cost;
+      else if(id==='undo'&&undos)undos--;
+      else if(id==='shuffle')shuffles--;
+      selected=null;feedback='';guide=null;
+      if(screen)sheet('');
+      vibrate();persist();board();
     }
     function sheet(which,focusOn){
       if(!screen)focus=document.activeElement;
@@ -180246,7 +180698,8 @@ window.ABCCats=(()=>{
       panel.hidden=!screen;panel.replaceChildren();
       if(!screen){selection();if(focus?.isConnected)focus.focus({preventScroll:true});return;}
       const paper=document.createElement('div');paper.className='cs-paper';panel.append(paper);
-      if(screen==='settings')paper.innerHTML=settings();
+      if(screen==='settings'){paper.classList.add('cs-options');paper.innerHTML=settings();}
+      else if(screen==='wallet'||offers[screen])shop(paper,screen);
       else if(screen==='restart')paper.innerHTML='<header>'+t('Start again?')+'</header>'+
         button('close','Keep playing',t('Keep playing'))+button('reset','Restart',t('Restart'));
       else{
@@ -180256,7 +180709,7 @@ window.ABCCats=(()=>{
         const names=[found&&regular[found-1],prize&&limited[prize-1]].filter(Boolean);
         paper.innerHTML='<div class="cs-title">'+button('previous','Back',svg('back'))+t('Cutie Sort')+'</div>'+
           '<div class="cs-box"><i></i></div><strong>'+t('All home!')+'</strong>'+
-          '<span>'+level(s.level)+' · '+s.moves+' '+t('moves')+'</span><b>+3 '+t('tickets')+'</b>'+
+          '<span>'+level(s.level)+' · '+s.moves+' '+t('moves')+'</span><b>+3 '+t('tickets')+' · +'+payout()+' '+t('Fish')+'</b>'+
           (room>0?'<span>★ '+t(rooms[room])+'</span>':'')+
           button('album','Album',svg('album')+(names.length?'★ '+names.join(' + '):t('Album')))+
           button('next','Next level',t('Next level')+svg('next'));
@@ -180286,11 +180739,11 @@ window.ABCCats=(()=>{
       paper.scrollTop=scroll;
       (focusOn&&paper.querySelector('[data-cat="'+focusOn+'"]')||paper.querySelector('button')).focus({preventScroll:true});
     }
-    const canvas=$('.cs-motion'),paint=painter(canvas,prefs),flights=[];
+    const canvas=$('.cs-motion'),paint=painter(canvas,prefs,dressed),flights=[];
     let held=null,frame=0;
     function seats(i,n){
       const group=$('[data-perch="'+i+'"] .cs-group'),r=group.getBoundingClientRect();
-      const rootRect=root.getBoundingClientRect(),cell=r.width/s.cap;
+      const rootRect=root.getBoundingClientRect(),cell=r.width/(i>=20?1:s.cap);
       const h=prefs.pixel?26/24:27/24,w=Math.min(cell,r.height/h);
       const right=group.closest('.cs-right'),y=r.bottom-w*h-rootRect.top;
       // Keep ears in view above the highest shelf on landscape phones.
@@ -180310,7 +180763,7 @@ window.ABCCats=(()=>{
       // Keep photocards on the shelf. Use the static move path instead of
       // replacing them with generic airborne sprites while selected.
       if(bts||selected===null||screen||reduced.matches)return;
-      const row=s.rows[selected],count=E.run(row);
+      const row=rowAt(selected),count=E.run(row);
       const group=$('[data-perch="'+selected+'"] .cs-group');
       const spots=seats(selected,row.length).slice(-count).reverse();
       held={index:selected,group,spots,k:row.at(-1),start:performance.now()};
@@ -180325,6 +180778,11 @@ window.ABCCats=(()=>{
     }
     function arrive(f,celebrate){
       flights.splice(flights.indexOf(f),1);
+      if(f.nap&&celebrate){
+        const bed=$('[data-perch="'+f.to+'"]');
+        bed.classList.add('cs-doze');
+        if(prefs.sound)note('home',f.color);
+      }
       if(f.home){
         f.bed.classList.remove('cs-open');
         f.bed.classList.add('cs-full');
@@ -180332,7 +180790,7 @@ window.ABCCats=(()=>{
         if(celebrate)f.bed.classList.add('cs-cheer');
         score();
       }else{
-        for(const cat of shelves.querySelectorAll('[data-perch="'+f.to+'"] .cs-enroute'))cat.classList.remove('cs-enroute');
+        for(const cat of main.querySelectorAll('[data-perch="'+f.to+'"] .cs-enroute'))cat.classList.remove('cs-enroute');
       }
     }
     function finishFlights(){
@@ -180395,8 +180853,16 @@ window.ABCCats=(()=>{
         return;
       }
       held=null;
+      if(s.advanced)houses();
       rows();present();
-      const spots=seats(to,home?s.cap:s.rows[to].length);
+      const spots=seats(to,home?s.cap:rowAt(to).length);
+      if(s.advanced){
+        const start=Math.max(performance.now(),source.start+liftTime),end=hopTime+(count-1)*hopGap;
+        flights.push({...change,source,spots,home:false,nap:home,start,end});
+        maskArrivals();schedule();
+        if(prefs.sound)note('move',color);
+        return;
+      }
       const bed=$('[data-home="'+color+'"]'),basket=bed.getBoundingClientRect(),origin=root.getBoundingClientRect();
       const goal={x:basket.x+basket.width/2-origin.x,y:basket.y+basket.height*.48-origin.y,w:basket.width};
       const start=Math.max(performance.now(),source.start+liftTime),settled=hopTime+(count-1)*hopGap;
@@ -180406,7 +180872,13 @@ window.ABCCats=(()=>{
       if(prefs.sound)note('move',color);
     }
     function pick(i){
-      const r=s.rows[i];
+      const r=rowAt(i);
+      if(s.advanced){
+        if(i===s.locked||i>=20+s.unlockedChairs){
+          finishFlights();return sheet(i<20?'unlock':'seat');
+        }
+        if(s.sleep[i]!=null){feedback='Sleeping';present();return;}
+      }
       feedback='';
       if(selected===i){selected=null;guide=null;}
       else if(selected!==null&&E.count(s,selected,i)){
@@ -180414,22 +180886,25 @@ window.ABCCats=(()=>{
         const result=E.move(s,selected,i);
         selected=null;guide=null;
         if(s.won){
-          book.tickets+=3;
+          book.tickets+=3;fish+=payout();
           const month=new Date().getMonth()+1;
           if(!hasMonth(month)){prize=month;seasons|=1<<(month-1);}
         }
-        persist();
+        vibrate();persist();
         jump(result,source);return;
       }else if(r.length){
         if(guide?.from!==i)guide=null;
-        selected=i;
+        selected=i;vibrate();
         if(prefs.sound)note('pick');
       }else feedback='Tap a group of cats';
       present();
     }
     function action(id){
       if(id==='back'||id==='previous')return bts?ABCHouse.back():back();
-      if(id==='settings')return sheet('settings');
+      if(id==='home')return active(true);
+      if(id==='settings'||id==='wallet')return sheet(id);
+      if(id==='buy')return spend(screen,true);
+      if(s.advanced&&offers[id])return spend(id,false);
       if(id==='album'){
         const fresh=s.won&&arrives(countRegular())===reached();
         return fresh?openAlbum('regular',countRegular()):prize?openAlbum('limited',prize):openAlbum();
@@ -180442,10 +180917,10 @@ window.ABCCats=(()=>{
         guide=E.hint(s);selected=null;feedback='';present();return;
       }
       if(['reset','restart','undo','extra','next'].includes(id)){
-        if(id==='next'){s=E.create(s.level+1);prize=0;}
+        if(id==='next'){s=E.create(s.level+1);prize=0;undos=3;shuffles=1;tools();}
         else if(id==='extra')E.add(s);
         else if(id==='undo')E.undo(s);
-        else E.restart(s);
+        else{E.restart(s);tools();}
         selected=null;feedback='';guide=null;
         if(screen)sheet('');
         persist();board();return;
@@ -180453,7 +180928,11 @@ window.ABCCats=(()=>{
       if(id==='style')prefs.pixel=!prefs.pixel;
       else if(id==='soft'||id==='pixel')prefs.pixel=id==='pixel';
       else if(id==='language')prefs.zh=!prefs.zh;
-      else if(['sound','switch','marks'].includes(id))prefs[id]=!prefs[id];
+      else if(['sound','music','haptics','switch','marks'].includes(id)){
+        prefs[id]=!prefs[id];
+        if(id==='music')music();
+        if(id==='haptics')vibrate();
+      }
       else if(/^room[0-4]$/.test(id))prefs.room=+id.at(-1);
       else return;
       persist();tools();board();
@@ -180462,7 +180941,9 @@ window.ABCCats=(()=>{
     }
     root.onclick=e=>{
       const b=e.target.closest('button');
+      if(e.target===panel&&screen&&screen!=='won')return closeSheet();
       if(!b||b.disabled)return;
+      if(prefs.music&&audio?.state==='suspended')audio.resume().catch(()=>{});
       if(b.dataset.perch!==undefined&&!s.won&&!screen){
         // Tapping a perch in use finishes only its own animation. A second
         // move elsewhere can run alongside the first trip home.
@@ -180481,10 +180962,10 @@ window.ABCCats=(()=>{
     reduced.addEventListener('change',refresh);
     const blink=setInterval(()=>{
       if(bts||document.hidden||screen||flights.length||reduced.matches)return;
-      const cats=shelves.querySelectorAll('.cs-cat');
+      const cats=shelves.querySelectorAll('[data-perch]:not(.cs-asleep) .cs-cat:not([data-coat="10"])');
       if(!cats.length)return;
       const cat=cats[Math.floor(Math.random()*cats.length)];
-      const winkAt=wink=>{if(cat.isConnected)cat.firstChild.src=kittenImage(prefs.pixel,+cat.dataset.coat,wink);};
+      const winkAt=wink=>{if(cat.isConnected)cat.firstChild.src=kittenImage(prefs.pixel,+cat.dataset.coat,wink,dressed());};
       winkAt(true);setTimeout(()=>winkAt(false),135);
     },1280);
     active=force=>{
@@ -180493,10 +180974,11 @@ window.ABCCats=(()=>{
       if(!force&&screen&&screen!=='won'){closeSheet();return;}
       reader?.disconnect();ABCHouse.stop();
       clearInterval(blink);resize.disconnect();reduced.removeEventListener('change',refresh);root.remove();active=null;
+      document.removeEventListener('visibilitychange',music);music();
       previous.forEach(c=>c.inert=false);
       dialog.querySelector(dialog.dataset.page==='yard'?'[data-visit=cats]':'[data-room=cats]').focus({preventScroll:true});
     };
-    tools();board();
+    tools();board();document.addEventListener('visibilitychange',music);music();
     if(s.won)sheet('won');else $('[data-cat=back]').focus({preventScroll:true});
   }
   function back(){if(!active)return false;active();return true;}
