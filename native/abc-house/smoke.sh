@@ -64,12 +64,35 @@ for attempt in {1..45}; do
         # Verify the rendered WebView via Android, not only the JS layout.
         # The first dump can precede WebView accessibility initialization.
         capture() {
-            local screen=$1 label=$2
+            local screen=$1 label=$2 point x y
             for retry in {1..6}; do
                 sleep 3
                 if timeout 20s adb shell uiautomator dump "/sdcard/$screen.xml" &&
-                   adb exec-out cat "/sdcard/$screen.xml" > "$out/$screen.xml" &&
-                   grep -qiE "$label" "$out/$screen.xml"; then
+                   adb exec-out cat "/sdcard/$screen.xml" > "$out/$screen.xml"; then
+                    # A cold Pixel Tablet can show a launcher ANR over a healthy
+                    # WebView. Only tap Wait for that exact system dialog. Always
+                    # re-read the UI, and never dismiss an ABC House failure.
+                    if point=$(python3 - "$out/$screen.xml" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+nodes = list(ET.parse(sys.argv[1]).iter('node'))
+def system_item(resource, text):
+    return next((n for n in nodes if n.get('package') == 'android'
+                 and n.get('resource-id') == 'android:id/' + resource
+                 and n.get('text') == text), None)
+title = system_item('alertTitle', "Pixel Launcher isn't responding")
+wait = system_item('aerr_wait', 'Wait')
+if title is None or wait is None or wait.get('enabled') != 'true':
+    sys.exit(1)
+x, y, right, bottom = map(int, re.findall(r'-?\d+', wait.get('bounds')))
+print((x + right) // 2, (y + bottom) // 2)
+PY
+                    ); then
+                        echo 'Waiting for Pixel Launcher to recover on the emulator.'
+                        read -r x y <<< "$point"
+                        adb shell input tap "$x" "$y"
+                        continue
+                    fi
+                    grep -qiE "$label" "$out/$screen.xml" || continue
                     sleep 3
                     adb exec-out screencap -p > "$out/$screen.png"
                     return 0
