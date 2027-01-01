@@ -1,11 +1,11 @@
 {
-  "source": "e30a698277476c3b93bc588af2f3148233074ce3",
-  "webSource": "e30a698277476c3b93bc588af2f3148233074ce3",
-  "nativeSource": "e30a698277476c3b93bc588af2f3148233074ce3",
-  "version": "0.249.0",
+  "source": "b7e938b5a52eb950b2f19a44f1f62de536dabbbd",
+  "webSource": "b7e938b5a52eb950b2f19a44f1f62de536dabbbd",
+  "nativeSource": "b7e938b5a52eb950b2f19a44f1f62de536dabbbd",
+  "version": "0.249.1",
   "sha256": {
-    "Ancestral-unsigned.ipa": "5a7f80671828e68f6b0705171e65809b7e4d804ce6ae978c31810d80a3d276cb",
-    "Ancestral-Xcode.zip": "95a3cca9511ff86d4608478ba93642c26e6e0c01010f29364e6d9137b729d9bc"
+    "Ancestral-unsigned.ipa": "77a37c410639b70f7eb68f8716a8dcfd266a88dc7b4589a071266a272b456f59",
+    "Ancestral-Xcode.zip": "f489daa870a68680fb15ca5bcddf64d67cc8ee6f36490e3f7c914eba7328e8b1"
   },
   "webAssets": {
     "abc-alphabet.js": "daef63eeff513835bfc92b69878bb58a3d6a635632886b875405a932425ed258",
@@ -19,7 +19,7 @@
     "abc-cards.js": "d0b7b5049851004894e705596e5961d62a1e0d8865b7be3c956f0971dfd68bae",
     "abc-cats-art.js": "196e0b63fcc53e592c020622d8cd9bf0254bf8ddd6dc11b2aae5d69a8511ef31",
     "abc-cats-engine.js": "0fff7511511348b178668d1fcfed3956105f98a03c37e64694ac65d2a22966db",
-    "abc-cats.css": "6e0a7b64e55497936db79eb0e0d96745e30173746aa24d977b977a34084af093",
+    "abc-cats.css": "ca648c4175f7235d6402c2e2f55373355a506b490b7420322a66af32d98475e3",
     "abc-cats.js": "8f816802fba8de5fccbc0013f4fd9df7186fcb49c905508c6e67cd9b8108eeea",
     "abc-celebrate.js": "bc9aa62446abbe2ea574645bbf458fb3119636d5e06370e48925ef204b4332ac",
     "abc-directions.js": "485179023d91d188d494b4c8a223fc5d02f6dc81fe3c4f184c7b719adfdb1b74",
@@ -62,7 +62,7 @@
     "abc-sudoku.css": "fa2201ce4f762019e91e8c81d2516ae1ddc7a36ca2146cee18c9a32e2033e42f",
     "abc-sudoku.js": "dae491b3bf9dec96c023015d6a1b2d65f9a74e8a161192cc1d58a5c13e818c2e",
     "abc-traditional.js": "d43c7ffa29b637dcf96c8e4e8ac9c3c19e7a725377e53dac2b6efb1964096498",
-    "ancestral-checkpoint.json": "8179f394231fdca81c675923229b91d098cf71fdab92603fd1d6eb819df1280c",
+    "ancestral-checkpoint.json": "df2faade8246edd11a93c543c4b1944531c40881cdff2e7fa56d1f850706fdd1",
     "app.js": "48270ee43908651c922f5dc4715c2925f42898974f3e6427136abb6d4dcf4fd5",
     "apple-touch-icon.png": "c43e7c5fb14d4b2abe245158db68ea98f7751483b84458d0c268e3232b46d2d1",
     "art/abc-angry.webp": "e9ce71e631b7e8c20894174ebd0b0f363c4230af643bbe65f561485e18f67401",
@@ -1210,11 +1210,11 @@
     "fonts/side-b-ntn.woff": "dde599210661caf4efbdca4095797212f1fbb271966954813732a973f6838e86",
     "handoff.css": "d55ea2f339796750de6ffb72546d743dd62ea64a8cc7335141efd6f08698c0fc",
     "history-dog-data.js": "ff370302a1e0782563eac837f3b9533d1908b9765478cbbab60b0a5b18910a4d",
-    "homestead.css": "1ea5f5f8d566f9d11c3f070f4c09aa433622af49bb914ebfe2f82aa2d477b986",
+    "homestead.css": "c423d903922035d57b45fdeeda198d47bf627509dfdf1ae52ece5823f7fcb6c8",
     "homestead.js": "13bdb46237e1aca1e12f9465e1478baa49e1f9d64a82f0a104119ad2e0d2f4c2",
     "icon-192.png": "0632c54ae34e8ff43fc66593566d2ad1483e4be8314480974586f7d1e6825aa8",
     "icon-512.png": "7f6b30b9ec4b9609a514c8549621ceccae0694cc56849d99d5dc9fbe6cf86bf4",
-    "index.html": "7d4caeeba14279ac00c02b7f2b79374a502c44f399cc7be1048f90a2bae5617c",
+    "index.html": "480d0fae4eceeda35413fd58c7f94110dcc417b3054ee9dbcc2238a4488c765b",
     "journal.css": "9d2ef364af904c4abe30286add3603c77e48587da63cb966d3fcaafd8db60a1e",
     "manifest.webmanifest": "92d174015cdd7ccf83c5641bbb45570739f5ec54bbdeca7417b377869752483d",
     "messaging.js": "2d4122362e2a0c51149df5ab3aeac6c61c3de5b287546ff2a91a7d30f08f0ebe",
@@ -1260,7 +1260,7 @@
     "six-music/wind.opus": "a66e91258c49fadd708d56c02db75e20d84ed3ff1979f1a743e7f41b1f06037c",
     "six-music/zeal.opus": "154ad896ed6b5e158135ba0b9fdb5ea69d3ef04b6c9f518f1f0ab6d01ec64495",
     "style.css": "29d04761bf39365f2ad49ba9784e9669fa519ab9ac6bd6e97fe5b7aa9be19bf5",
-    "sw.js": "a5aaced0dc8b5a819c26b1cdf5a7b4a496f77bf8dd88221c8d6a13cdcfe67024",
+    "sw.js": "b0ae5c3fbaa690f0e19ef6f1fa78e34c3db498b3141bb5c5d0ae03548f5ded29",
     "workshop.css": "18dff0814b07c605206d601f9960baca3da1531f8229ecdbd6bf86f62e3e7b83",
     "workshop.js": "487abf1fee77902a8a74cc8cb6139ec44379311aedced4037274eab60676a88c"
   },
