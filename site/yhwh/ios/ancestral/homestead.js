@@ -44998,7 +44998,7 @@ window.FarmDevices=(()=>{
     updates:[window.FarmNameless?.active?'Update All':'Updates','#357ac1'],videos:['Videos','#ca612d'],images:['Images','#537bc3'],invite:['Invite','#257763'],
     globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],grep:['grep','#12635f'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
     sms:['SMS','#1674e4'],what:['What?','#14b968'],email:['Email','#fffaf4'],
-    contacts:['Contacts','#ed7625'],faces:['Faces','#67b8ef'],switch:['Switch','#6743a2'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
+    contacts:['Contacts','#ed7625'],faces:['Faces','#67b8ef'],switch:['Switch','#6743a2'],visit:['Visit','#087c76'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
     field:['Bag','#a66d38'],saves:['Saves','#58558c'],watch:['Clock','#834361'],
     family:['Howse','#2b8364'],journal:['Keepsakes','#ad593f'],map:['Walks','#219794'],photos:['Pictures','#ad5269'],
     memory:['Then','#595187'],notes:['Notes','#b27539'],desk:['LD','#3f5090'],pocket:['Ancestral','#41755a'],
@@ -45083,6 +45083,13 @@ window.FarmDevices=(()=>{
     const metal=d.createLinearGradient(0,-22,0,22);
     metal.addColorStop(0,'#fffceb');metal.addColorStop(.55,'#f4f7f3');metal.addColorStop(1,'#b4d9e0');
     d.fillStyle=metal;d.fill(cog);d.restore();
+  }
+  function iconCanvas(id,star=false){
+    const icon=document.createElement('canvas');
+    icon.width=icon.height=['gpt','what','score','abcHouse','switch','visit','telepathy','nature'].includes(id)?36:18;
+    icon.setAttribute('aria-hidden','true');
+    appIcon(icon,id,star);
+    return icon;
   }
   function appIcon(el,id,star){
     const fine=id==='system'||id==='spacetime'||id==='btsIdeas';
@@ -45255,6 +45262,17 @@ window.FarmDevices=(()=>{
         r(13-i,23+i,2,7-i*2,right);
       }
       d.restore();
+    }else if(id==='visit'){
+      // A portrait in a golden map pin.
+      const gold='#ffda75',ink='#064e57',cream='#fffbe5';
+      d.save();d.scale(.5,.5);
+      r(11,27,14,2,ink);r(13,26,10,4,ink);
+      [4,6,8,9,9,10,10,10,10,10,10,10,10,9,9,8,7,6,5,4,3,2,1].forEach((half,i)=>
+        r(18-half,5+i,half*2,1,i<2?'#fff3ae':gold));
+      r(14,8,8,14,ink);r(12,9,12,12,ink);r(11,11,14,8,ink);
+      r(16,10,4,6,cream);r(15,11,6,4,cream);
+      r(15,17,6,1,cream);r(13,18,10,2,cream);r(14,20,8,1,cream);
+      d.restore();
     }else if(id==='contacts'){
       r(7,3,4,6,'#fff8e8');r(6,4,6,4,'#fff8e8');
       r(6,10,6,1,'#fff8e8');r(4,11,10,1,'#fff8e8');r(3,12,12,2,'#fff8e8');
@@ -45365,18 +45383,19 @@ window.FarmDevices=(()=>{
     if(slot==='drawer.ramya'&&stars.delete('news'))stars.add('reading');
     let byColor=slot==='phone'&&sortByColor();
     const icons=entries.map(({id,click,choice,note,alert})=>{
-      const b=document.createElement('button'),icon=document.createElement('canvas');
+      const b=document.createElement('button');
       b.type='button';b.dataset.instrument='true';b.dataset.app=id;
       if(slot==='phone')b.dataset.shortcut=id;
       if(choice)b.dataset.choice=choice;
       if(note)b.title=note;
       b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Delete':'F');
       b.onclick=slot==='phone'?()=>launch(id,click,grid,b):click;
-      icon.width=icon.height=['gpt','what','score','abcHouse','switch','telepathy','nature'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
       const caption=document.createTextNode('');
-      b.append(icon,caption);
+      let icon;
       function draw(){
         const star=stars.has(id);
+        if(icon)appIcon(icon,id,star);
+        else{icon=iconCanvas(id,star);b.append(icon,caption);}
         if(id==='updates')alert=window.FarmUpdates?.ready();
         caption.data=apps[id][0]+(alert?' •':'');
         b.toggleAttribute('data-starred',star);
@@ -45386,7 +45405,6 @@ window.FarmDevices=(()=>{
         if(id==='what')FarmWhat.badge(b);
         b.setAttribute('aria-description',(note?note+'. ':'')+'Hold or press F to '+(star?'unstar':'star')+'.'+
           (slot==='phone'?' Hold and drag or press Alt and 1–5 to pin. Delete removes a pin.':''));
-        appIcon(icon,id,star);
       }
       if(id==='updates')b.addEventListener('updatebadge',draw);
       draw();
@@ -45592,7 +45610,7 @@ window.FarmDevices=(()=>{
     });
     const actions={cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),telepathy:()=>FarmTelepathy.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,sms:()=>FarmSMS.open(),what:()=>FarmWhat.open(),email:()=>FarmEmail.open(),messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
-      switch:()=>open('switch'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
+      switch:()=>open('switch'),visit:()=>open('visit'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score','library'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
     actions.nature=()=>FarmFieldGuides.open();
@@ -45628,7 +45646,7 @@ window.FarmDevices=(()=>{
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
     if(window.FarmNameless?.active)return quick(root,['abcHouse','btsHouse','historyDog','system','updates','wobot','cloudflare','nature','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
-    quick(root,['abcHouse','btsHouse','historyDog','invite','system','gpt','wobot','cloudflare','nature',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas',
+    quick(root,['abcHouse','btsHouse','historyDog','invite','system','gpt','wobot','cloudflare','nature',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch','visit']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas',
       'dates','field','grep',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
@@ -46028,7 +46046,7 @@ window.FarmDevices=(()=>{
     return home(id);
   }
   FarmLife.register({phone,song:()=>music('mei'),borrow,family,journal,map,photos,cat,solomon,wallpaper,margins,research,calendar});
-  return {home,restorePhone,phoneBack,invitePage,inviteBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
+  return {home,restorePhone,phoneBack,invitePage,inviteBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,iconCanvas,
     get sortByColor(){return sortByColor();},
     set sortByColor(enabled){set('phoneSortByColor',enabled===true);}
   };
@@ -193974,7 +193992,7 @@ window.FarmGame=(()=>{
     const previous=time;
     time=FarmNight.timeFor(model);FarmOutings.clockChanged(previous,time);
     scene='inside';area=target.to;gateUntil=clock+.45;statusMessage='';
-    rebuild({from,doorId:target.id,arriveAt:target.arriveAt,exact:target.exact});FarmCards.check(area,time);paint();
+    rebuild({from,doorId:target.id,arriveAt:target.arriveAt,exact:target.exact,meeting:target.meeting});FarmCards.check(area,time);paint();
     FarmJarrod.arrival(area,from,time,note);
   }
   function workOrRest(t){
@@ -194033,7 +194051,7 @@ window.FarmGame=(()=>{
     a.asleep=['luna','mark','susie'].includes(a.role)||a.role==='mei'&&t.meiSleep||a.role==='ramya'&&t.ramyaSleep||a.role==='jason'&&t.sleep;
     animate(a,0);
   }
-  function addActors(previous){
+  function addActors(previous,meeting){
     const locals=elsewhere(area)?FarmElsewhere.locals(area,time):FarmDay.locals(area,time);
     const source=sourceMap()||'rabbit';
     // Explicit assignments can put the two travelers in different houses.
@@ -194080,6 +194098,11 @@ window.FarmGame=(()=>{
       if(youngerSelf(a)&&!person.student)a.anchor={...spot,path:null,fixed:true};
       if(spot.task){a.anchor=spot;FarmHearth.attach(a,time,clock);}
       actors.push(a);
+    }
+    // A guest at Elsewhen lasts for this visit only, including clock ticks.
+    if(area==='elsewhen'&&FarmSixChurch.admin()){
+      const guest=meeting||previous?.find(a=>a.person.meeting)?.person;
+      if(guest)position(guest,'',{x:250,y:155,face:'down',fixed:true});
     }
     for(const p of locals){
       const seat=p.studentSeat||(p.chinaVisit?map.spots.jing:seats[p.bbqRegular?4+p.bbqRegular:slot++]);
@@ -194279,7 +194302,7 @@ window.FarmGame=(()=>{
     FarmFollow.end();clearInput();
     return true;
   }
-  function rebuild({from,previous,doorId,arriveAt,exact=false}={}){
+  function rebuild({from,previous,doorId,arriveAt,meeting,exact=false}={}){
     stairFlight=null;
     const wasSeated=['wilm-queen','wilm-tent'].includes(sitting?.id)&&FarmWilmingtonVisit.bedtime(time);
     if(sitting)standUp(false);
@@ -194383,7 +194406,7 @@ window.FarmGame=(()=>{
       }
       phone=map.targets.find(t=>t.kind==='phone')||null;
       exitPoint=map.targets.find(t=>t.id==='exit')||null;
-      addActors(previous);
+      addActors(previous,meeting);
       hasSwitchable=actors.some(a=>a.person.switchId);
       if(area==='parents')window.FarmWilmingtonVisit?.prepare(localActors(),time,passable);
       window.FarmChildWorld?.prepare?.({area,map,time,actors,clock,player,makeActor,passable,previous});
@@ -194629,19 +194652,60 @@ window.FarmGame=(()=>{
   // One jump to a resident uses the same collision checks as joining a walk.
   function landBeside(name){
     if(!playing||modal.open||!FarmSpaceTime.allowed())return false;
-    const actor=localActors().find(a=>a.person?.name===name&&!a.carried);
-    if(!actor)return false;
-    const {x,y}=actor.bed?.approach||actor;
-    return joinTrail({...presence(),x,y,face:actor.face,localActor:actor});
+    return landByActor(localActors().find(a=>a.person?.name===name&&!a.carried),false);
   }
-  function fallIn(p){
+  function landByActor(actor,visiting=true){
+    if(!actor||actor.carried)return false;
+    const {x,y}=actor.bed?.approach||actor;
+    return joinTrail({...presence(),x,y,face:actor.face,localActor:actor},visiting);
+  }
+  // Visit is a single trip. It never adopts the target's identity or starts Follow.
+  function visitFace(id){
+    if(!playing||!FarmSixChurch.admin()||!FarmFaces.ids.includes(id))return false;
+    if(id===FarmLife.role||id===FarmSixChurch.form())return toast('You’re already here.');
+    if(!FarmSpaceTime.allowed())return toast('Return to the present to visit.');
+    FarmFollow.end();
+    if(modal.open)closeModal();
+    if(FarmTowns.guiding)FarmTowns.guide('');
+    const role=FarmTogether.members().find(k=>FarmJoin.castId(k)===id)||id;
+    const live=FarmTogether.pose(role);
+    if(live)return joinTrail(live,true)||note('That door is closed right now.',3);
+    if(FarmFollow.roles.includes(id)){
+      if(joinTrail(localTrail(id),true))return true;
+      return note('Can’t reach '+FarmFollow.name(id)+' right now.',3);
+    }
+    const now=FarmDay.time();
+    if(FarmDay.parents(id)&&!(id==='susie'&&FarmKin.pine(now))){
+      const room=FarmDay.location(id,'parents',now);
+      if(FarmWilmingtonVisit.inside(room)){
+        if(!visitParents())return false;
+        if(area!==room)changeArea({to:room,exact:true});
+      }else visitPlace(room);
+      const parent=localActors().find(a=>a.role===id||id==='mark'&&a.id==='past:call-mark');
+      if(parent)return landByActor(parent);
+    }
+    const stop=FarmSpaceAtlas.faceStop(id,now);
+    if(stop){
+      visitPlace(stop.place);
+      const resident=localActors().find(a=>a.id===stop.actor);
+      if(resident)return landByActor(resident);
+    }
+    // Profiles without a room meet at the public station. No home, contact,
+    // shared player or persistent schedule is created for the character.
+    const guest={...FarmSixChurch.actor(id,now),id:'meeting:'+id,meeting:id,switchId:id,
+      name:FarmSixChurch.formName(id),line:'I’m glad you came.'};
+    changeArea({to:'elsewhen',meeting:guest});
+    return landByActor(localActors().find(a=>a.person.meeting===id));
+  }
+  function fallIn(p,visiting){
     if(p.localActor?.bed&&passable(p.x,p.y)){
       Object.assign(player,{x:p.x,y:p.y,face:'up',walking:false,stride:0});
       return;
     }
     const [u,v]=directions[p.face]||[0,1];
-    const offsets=[[-u,-v],[-v,u],[v,-u],[u,v]];
-    for(const gap of [19,15,12,23,27]){
+    const offsets=visiting?[[-1,0],[1,0],[0,1],[0,-1]]:[[-u,-v],[-v,u],[v,-u],[u,v]];
+    // Arrive within talking distance for a visit. Following leaves walking room.
+    for(const gap of visiting?[15,12,19,23,27]:[19,15,12,23,27]){
       for(const [x,y] of offsets){
         const a=p.x+gap*x,b=p.y+gap*y;
         if(!passable(a,b))continue;
@@ -194651,13 +194715,13 @@ window.FarmGame=(()=>{
     }
     Object.assign(player,{x:p.x,y:p.y,face:p.face});placePlayer();
   }
-  function joinTrail(p){
+  function joinTrail(p,visiting=false){
     if(!p||!playing||!FarmSpaceTime.allowed())return false;
     if(p.localActor){
       if(!localActors().includes(p.localActor))return false;
       const origin=p.origin||{x:player.x,y:player.y,face:player.face};
       if(modal.open)closeModal();
-      clearInput();standUp();fallIn(p);
+      clearInput();standUp();fallIn(p,visiting);
       if(dist(p,player)>42||!passable(player.x,player.y)){
         if(p.origin)standWhere(origin);else Object.assign(player,origin);
         return false;
@@ -194684,7 +194748,7 @@ window.FarmGame=(()=>{
     // to the street is not a landing and must not trigger a sync every frame.
     const landed=p.day===sharedDay()&&!FarmIV.blocked(place,time)&&standWhere({
       map:place,house:house?.id,townId:city,scene:place==='outside'?'outside':'inside',x:p.x,y:p.y,face:p.face});
-    if(landed&&sharedPlace()===p.place)fallIn(p);
+    if(landed&&sharedPlace()===p.place)fallIn(p,visiting);
     if(!landed||sharedPlace()!==p.place||dist(p,player)>42||!passable(player.x,player.y)){
       if(age!==oldAge)FarmLife.set('age',oldAge);
       FarmDay.restoreClock(before);recast();
@@ -195904,6 +195968,7 @@ window.FarmGame=(()=>{
   function character(d,p,person,actor,self=false,animTime=clock){
     if(self&&map?.drawSelf?.(d,p,actor,animTime))return;
     if(person.weKeeper)return FarmSixChurch.keeper(d,p,actor);
+    if(person.meeting==='gpt'||person.meeting==='yhwh')return FarmSixChurch.player(d,actor,animTime,person.meeting);
     const form=self&&window.FarmSixChurch?.form();
     if(form==='yhwh'||form==='gpt'){
       if(!sitting&&!FarmHands.busy)return FarmSixChurch.player(d,actor,animTime,form);
@@ -196268,7 +196333,7 @@ window.FarmGame=(()=>{
     sprites.sort((a,b)=>a.y-b.y).forEach(s=>s.draw());
     return true;
   }
-  return {dock,get zoom(){return zoom;},releaseControls:clearInput,joinTrail,localTrail,landBeside,roomPlan,roomAt:(x,y)=>map?.roomAt?.(x,y),porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
+  return {dock,get zoom(){return zoom;},releaseControls:clearInput,joinTrail,localTrail,landBeside,visitFace,roomPlan,roomAt:(x,y)=>map?.roomAt?.(x,y),porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();
 
 
@@ -224090,7 +224155,6 @@ window.FarmSanDiego=(()=>{
 'use strict';
 window.FarmRobert=(()=>{
   const key='robert-young',home='carlsbad-home',aventine='la-jolla-aventine',bluff='la-jolla-aicadium';
-  const names={[home]:'Home in Carlsbad',[aventine]:'WeWork Aventine',[bluff]:'High Bluff · Suite 140'};
   function location(t=FarmDay.time()){
     const day=t.dayOfWeek??new Date(Date.UTC(t.year,t.month,t.day)).getUTCDay();
     if(day===0||day===6||t.minutes<540||t.minutes>=1020||FarmDogs.day(t)<20220301)return home;
@@ -224123,39 +224187,7 @@ window.FarmRobert=(()=>{
       ...(!FarmLife.visiting?[['Exchange cards',()=>FarmCards.exchange(actor(FarmDay.time()),id,FarmDay.time())]]:[])
     ]);
   }
-  function visit(panel){
-    const here=location(),playing=FarmSixChurch.form()===key;
-    if(playing)return;
-    const go=document.createElement('button');
-    go.type='button';go.dataset.findRobert='';
-    go.textContent=(FarmSpaceTime.allowed()?'Visit Robert':'Walk to Robert')+' · '+names[here];
-    go.onclick=()=>{
-      const dest=location();
-      if(FarmSpaceTime.allowed())FarmGame.visitPlace(dest);
-      else FarmTowns.guide(FarmTowns.cityFor(dest),dest,names[dest]);
-    };
-    panel.append(go);
-  }
-  // The professional pages are bundled offline. Skip the duplicate compact
-  // work history, the connection list and the personal phone screenshot.
-  function album(intro,pages){
-    const gallery=document.createElement('details');
-    const heading=document.createElement('summary');
-    heading.textContent='LinkedIn profile';
-    gallery.append(heading);
-    const files=['about','experience','labs','education','volunteering'];
-    const titles=['About and services','Aicadium and Lab Insights','SimpleLims and LabAnswer',
-      'VantagePoint and education','Volunteering'];
-    for(const [i,src] of (pages.length?pages:files.map(f=>'art/young-'+f+'.webp')).entries()){
-      const image=new Image(),frame=document.createElement('div');
-      image.alt=pages.length?'LinkedIn profile · page '+(i+1):titles[i];
-      image.loading='lazy';image.src=src;
-      if(!pages.length)frame.className='faces-source-'+files[i];
-      frame.append(image);gallery.append(frame);
-    }
-    intro.append(gallery);
-  }
-  return {locals,talk,visit,location,actor,album};
+  return {locals,talk,location,actor};
 })();
 
 ;
@@ -249767,6 +249799,33 @@ window.FarmSpaceAtlas=(()=>{
     abbey:'rockyriver-home',brian:'newyork-street',
     jarrod:'neighbor-jarrod-up',judy:'saltlake-home',jing:'fujian-home'
   };
+  // A profile's city and the nearest campus are not a person's location.
+  // Check the actual cast at tap time, even when the picker was left open.
+  function faceStop(id,t){
+    const key=id.replace(/^mei-/,'');
+    const match=p=>!p.pet&&(p.cardKey===id||p.neighborKey===id||p.historyId===key||
+      p.id==='past:'+id||(!FarmDay.parents(id)&&FarmCast.forScene(p.id)===id)||
+      (id==='mandi'&&p.id==='past:wilmington-mandi'));
+    if(id==='jing'&&FarmJing.lunch(t))return {place:'town',actor:'past:jing'};
+    const tried=new Set();
+    function at(place){
+      if(!place||tried.has(place)||!FarmElsewhere.isArea(place))return;
+      tried.add(place);
+      const actor=FarmElsewhere.locals(place,t).find(match);
+      if(actor)return {place,actor:actor.id};
+    }
+    const usual=id==='robert-young'?FarmRobert.location(t):id==='jing'?FarmJing.where(t):
+      FarmFamilyHistory.find(key,t)?.door||visits[id];
+    const stop=at(usual);
+    if(stop)return stop;
+    // People away from their usual door can be in class, on a side trip,
+    // or working a shift. Use stable scene IDs even for people with namesakes.
+    for(const p of FarmOverworld.world().byId.values()){
+      if(p.personal||p.note||p.district.id==='river')continue;
+      const found=at(p.id);
+      if(found)return found;
+    }
+  }
   // A midweek class date, never a claim about the precise first day.
   function classDay(y){
     const d=new Date(Date.UTC(y,8,15));
@@ -249836,7 +249895,7 @@ window.FarmSpaceAtlas=(()=>{
   function decades(){
     return years(190,30).map(n=>({id:'decade-'+n*10,name:n*10+'–'+(n*10+9),icon:'clock',year:n*10}));
   }
-  return {places,door,school,campus,people,visits,memories,world,decade,decades};
+  return {places,door,school,campus,people,visits,faceStop,memories,world,decade,decades};
 })();
 
 ;
@@ -254199,6 +254258,229 @@ window.FarmFaceEdit=(()=>{
 })();
 
 ;
+/* farm-face-grug.js */
+/* Static reading copies, keyed like the profile editor. Missing fields keep
+   their original text. Both Jason pages deliberately use the original. */
+'use strict';
+window.FarmFaceGrug=Object.freeze({
+    gpt:{'education.0.0':'Taught myself'},
+    'jeff-keller':{work:'I make things online'},
+    brian:{work:'I make things online · Il Buco'},
+    eileen:{work:'I write and draw what people say so everyone can see the idea.\nI started Visual Insight.\nInstitute for the Future'},
+    jim:{work:'Studied how cells live and work'},
+    'cynthia-clegg':{work:'I edit people’s writing for a living.'},
+    abbey:{'jobs.1.0':'Cleveland Clinic · Helped athletes prevent and recover from injuries'},
+    judy:{
+      work:'University of Utah Health · Doctor in training\nHeavenly Mountain Resort\nUNC · How cells and the parts inside them work',
+      'education.1.1':'Getting ready for medical school',
+      'education.2.0':'South Carolina’s school of medicine'
+    },
+    susie:{'education.1.1':'Life in the sea'},
+    mark:{'education.0.0':'College · Name unknown','education.1.1':'How the mind works and how to treat illness'},
+    mullis:{work:'Ran Tilt'},
+    jing:{'education.0.0':'A college in Shanghai','education.0.1':'Love of wisdom'},
+    mei:{'education.1.1':'How the mind works','jobs.0.0':'Studying for a PhD · UC Santa Barbara'},
+    kite:{
+      interests:'Using math to explain how the world works',
+      'education.0.1':'How to build roads, bridges and other things people share'
+    },
+    pearson:{'education.0.1':'Math and how the world works'},
+    'mick-schubert':{work:'I write about science and edit what others write.'},
+    'lauren-kinsley':{work:'I make things online · Columbia Business School'},
+    'robert-young':{
+      headline:'I lead teams that build AI for medicine and industry',
+      affiliation:'Aicadium · Many Skills University',
+      about:'I try to make new tools useful. I help labs test for disease, keep track of samples and make sense of the results. I also help teams put AI to work.',
+      services:'Organize data\nWrite software to fit the job\nStudy how a business is doing\nBuild databases\nPlan ahead',
+      'jobs.0.0':'Vice president for new tools',
+      'jobs.0.3':'',
+      'jobs.1.0':'Owner',
+      'jobs.1.3':'I help labs design tests, check results and follow the rules. I set up software to track samples and run checks. I also help teams find patterns in health data.',
+      'jobs.1.4':'',
+      'jobs.2.0':'Software designer and lab adviser',
+      'jobs.2.3':'I designed the screens, helped the software team understand what labs needed and taught lab staff to use the program.',
+      'jobs.3.0':'Lab software adviser',
+      'jobs.3.3':'I led the work on software that tracks lab samples and results. I checked whether the plans met privacy and lab rules.',
+      'jobs.4.0':'Head of lab quality',
+      'jobs.4.3':'I set up checks on the lab’s work and made sure it followed the rules.',
+      'education.0.0':'New York University – Many Skills School of Engineering',
+      'education.0.1':'Master’s in using computers to study living things',
+      'education.0.3':'I studied how to make tiny probes that find matching bits of DNA.',
+      'education.0.4':'',
+      'education.1.1':'Bachelor’s in cells and the chemistry of life',
+      'education.1.3':'I also studied French, spent spring 2001 in France and played four years of college football.'
+    },
+    ramya:{
+      headline:'I run LD day to day',
+      region:'Austin area, Texas',
+      work:'Aicadium · Worked from Seattle',
+      activity:'No recent posts.',
+      'jobs.0.0':'I run daily operations',
+      'jobs.1.0':'Senior engineer · AI that makes things',
+      'jobs.2.0':'Engineer · AI that makes things',
+      'jobs.3.0':'I found patterns in data',
+      'jobs.4.0':'I built software to train AI',
+      'jobs.5.0':'I built software to train AI',
+      'jobs.6.0':'I studied data',
+      'education.0.1':'Honours degree in computer science',
+      'education.0.3':'I focused on using computers to study living things.',
+      'skills.0.0':'Teaching computers to learn from examples',
+      'skills.0.1':'Passed the skills test',
+      'skills.0.2':'Michael I Chen and one other coworker at Aicadium vouch for me.',
+      'skills.1.0':'AI',
+      'skills.1.1':'',
+      'skills.1.2':'Michael I Chen and one other coworker at Aicadium vouch for me.',
+      'honors.0.0':'Dean’s list for high grades',
+      'honors.1.0':'Dean’s list for high grades'
+    },
+    'yury-kiselev':{
+      headline:'I put science to work',
+      affiliation:'UC San Diego',
+      work:'I make things online\nUC San Diego',
+      'jobs.0.0':'Senior scientist',
+      'jobs.1.0':'I used AI to find patterns in data',
+      'jobs.1.4':'AI with many layers, PyTorch and 3 more skills',
+      'jobs.2.0':'I studied ways for computers to solve problems',
+      'jobs.2.4':'Teaching computers to learn from examples',
+      'jobs.3.0':'Physics graduate student',
+      'jobs.3.4':'Using math to explain how things work',
+      'jobs.4.0':'Software intern',
+      'jobs.4.3':'I wrote code for the servers that run iCloud.',
+      'education.0.1':'PhD in theoretical physics',
+      'education.0.3':'I used math and computer models to study how solids and liquids behave. I studied how to estimate answers by sampling at random. I used Python, C++, MATLAB and Mathematica.',
+      'education.1.1':'Master’s in using math to explain the physical world',
+      'education.1.3':'I studied how solids and liquids behave.',
+      'education.2.3':'I learned Java and ways to design programs and solve problems step by step.',
+      'education.3.0':'State Many Skills University, St. Petersburg, Russia',
+      'education.3.1':'Bachelor’s in putting physics to use',
+      'education.3.3':'I modeled solids and liquids with MATLAB, Fortran, C and C++. I worked with data in OriginC and LabVIEW.',
+      'education.4.3':'I studied physics and math and wrote programs in Pascal.',
+      'skills.0.0':'AI that carries out tasks',
+      'skills.0.1':'Praxis Solutions, Inc',
+      'skills.1.1':'Praxis Solutions, Inc and one other company',
+      'skills.1.2':'One person vouched for this',
+      'skills.2.1':'One person vouched for this',
+      'skills.3.1':'Praxis Solutions, Inc',
+      'skills.3.2':'One person vouched for this',
+      'skills.4.0':'Training AI with many layers',
+      'skills.4.1':'Praxis Solutions, Inc and one other company',
+      'skills.5.0':'Teaching computers to learn from examples',
+      'skills.5.1':'Praxis Solutions, Inc and one other company',
+      'skills.6.0':'Getting data ready to use',
+      'skills.7.1':'One person vouched for this',
+      'skills.10.0':'Using math to explain how things work',
+      'skills.10.1':'Physics graduate student at UC San Diego',
+      'skills.12.0':'How solids and liquids behave',
+      'skills.13.0':'Writing code',
+      'skills.14.1':'One person vouched for this',
+      'skills.15.0':'Running computer models',
+      'skills.15.1':'One person vouched for this',
+      'skills.16.0':'Describing things with math',
+      'skills.16.1':'One person vouched for this',
+      'skills.18.0':'AI that looks for the same pattern in many places',
+      'skills.19.0':'AI that uses what it saw earlier in a sequence',
+      'skills.20.0':'Building AI with many layers',
+      'publications.0.0':'How tiny magnets form patterns or lose them',
+      'publications.1.0':'How a fluid goes from flowing without drag to getting stuck',
+      'publications.2.0':'How light drives a current in graphene stretched in a repeating pattern',
+      'publications.3.0':'A laser that puts out a steady, narrow beam at more than one watt',
+      'courses.0.0':'Training AI with many layers using TensorFlow · Google and Udacity',
+      'courses.1.0':'Teaching computers to spot patterns at UC San Diego',
+      'honors.0.0':'Master’s with honors',
+      'honors.1.0':'Bachelor’s with honors',
+      'honors.1.1':'State Many Skills University, St. Petersburg, Russia',
+      'honors.2.0':'ACM college coding contest for northeastern Europe',
+      'honors.2.1':'ACM',
+      'honors.2.2':'State Many Skills University, St. Petersburg, Russia',
+      'honors.2.3':'Honorable mentions in 2006 and 2008. Third diploma in 2007.',
+      'languageProficiency.0.1':'I can work in English.',
+      'languageProficiency.1.1':'Native speaker or bilingual'
+    },
+    'homa-karimabadi':{
+      headline:'Homa started HybridMind and runs it today',
+      about:'Homa has spent over 20 years writing code for supercomputers, studying medical scans and health records, and looking for patterns in markets.\n\nHe has written over 100 papers on charged gas in space, the universe, how computers do math and how they learn from data. Intel used his code to test a new chip. He also helped government agencies design and set up supercomputers.',
+      activity:'I use AI to sort my growing collection of wildlife photos.\nI hope you’re working on equations that describe tiny and huge things at once. Some need computers that can do a billion billion calculations a second or more.\nI’m proud of the CureMetrix team.',
+      'jobs.0.0':'Helped start the company and leads its science team',
+      'jobs.1.0':'Runs the lab',
+      'jobs.2.0':'Helped start the company and designs ways for computers to solve problems',
+      'jobs.3.0':'Led the science team',
+      'jobs.4.0':'Led a team that built computer models',
+      'education.0.1':'Bachelor’s in physics · Using math to explain how things work',
+      'education.1.1':'PhD · How charged gas moves in space',
+      'skills.0.0':'Building computer models',
+      'skills.0.1':'1 person vouches for this',
+      'skills.1.0':'Speaking to a crowd',
+      'skills.1.1':'6 people vouch for this'
+    },
+    'hudson-cooper':{
+      headline:'I study how to put AI to work at Microsoft Research',
+      about:'I study how to teach AI new skills by changing just a few of its parts. I want to know how it gets its answers and how to give it the facts it needs. I also study how to use it safely when a mistake could hurt someone.',
+      activity:'',
+      'jobs.0.0':'Principal researcher',
+      'jobs.0.3':'I work on Guidance. It lets you set rules for what a language model can write next. Anyone can read and use the code.',
+      'jobs.1.0':'Lead engineer · AI that makes things',
+      'jobs.2.0':'Led the AI team',
+      'jobs.3.0':'Studied ways for computers to solve problems',
+      'jobs.4.0':'Helped with AI research as an intern',
+      'jobs.5.0':'Volunteered in a lab',
+      'jobs.5.1':'Chiba lab · How learning changes over time',
+      'jobs.6.1':'Lab for how machines learn, see and think',
+      'jobs.7.1':'Center for the study of diabetes in children',
+      'jobs.6.0':'Student researcher',
+      'jobs.6.3':'I worked in Zhuowen Tu’s lab.',
+      'jobs.7.0':'Student researcher',
+      'jobs.7.3':'I looked for causes of type 1 diabetes and studied which genes make it more likely.',
+      'jobs.8.0':'Drove a bus',
+      'education.0.1':'Master’s · Modeling how many parts work together',
+      'education.0.3':'Graduated with distinction.',
+      'education.1.1':'Bachelor’s · Statistics and how computers learn from data',
+      'education.1.3':'I studied chance and how to draw conclusions from data.',
+      'skills.0.0':'Teaching computers to learn from data',
+      'skills.0.1':'Passed the skills test',
+      'skills.0.2':'Michael I Chen and three others at UC San Diego vouch for this.',
+      'skills.1.0':'Making sense of data',
+      'skills.1.1':'6 people vouch for this',
+      'skills.1.2':'Among them are Michael I Chen and three others at UC San Diego.',
+      'honors.0.0':'Prize for modeling how many parts work together',
+      'honors.0.3':'Top of my class',
+      'honors.1.0':'Joined Phi Beta Kappa',
+      'honors.2.0':'Graduated with honors'
+    },
+    'dimitry-fisher':{
+      headline:'I lead the data and AI teams at Aicadium',
+      about:'I’ve spent over 25 years building systems that draw on AI, physics and what we know about the brain. I’ve built teams that study data and make AI tools for companies.',
+      activity:'Dimitry shared a post from Aicadium · 1 mo\nIf you show the board a wrong number, they’ll ask who gave it to them. It doesn’t matter which AI wrote it.\nVideo · 01:19\nOnce you use a claim, you’re responsible for it. AI makes writing faster. Checking the facts still takes time.\n10 reactions · 1 comment · 1 repost',
+      'jobs.0.0':'Head of data science and AI',
+      'jobs.0.3':'My team builds AI to check parts in photos and 3D scans, measure work with cameras and help file paperwork for medical devices. When something happens too rarely for the AI to learn from it, we make examples.',
+      'jobs.1.0':'Led AI work',
+      'jobs.1.3':'We built AI tools that helped companies spot patterns, predict what might happen next and suggest what to do.',
+      'jobs.1.4':'Research, life sciences and 2 more skills',
+      'jobs.2.0':'Led the science team',
+      'jobs.2.3':'I helped the scientists on my team learn and grow.',
+      'jobs.2.4':'Research, building new tools, leading teams and 10 more skills',
+      'jobs.3.0':'Led AI work',
+      'jobs.3.3':'My team studied how things change over time. I led small experiments, designed AI systems and helped partners and customers put them to use.',
+      'jobs.3.4':'Research, life sciences and 2 more skills',
+      'jobs.4.0':'Senior scientist and project lead',
+      'jobs.4.3':'',
+      'jobs.4.4':'Research, life sciences and 2 more skills',
+      'jobs.5.0':'Senior scientist',
+      'jobs.5.3':'I studied how the brain sees. I used what I learned to help robots find their way around people and things in airports, shops and warehouses.',
+      'jobs.5.4':'Research, life sciences and 2 more skills',
+      'jobs.6.0':'Studied the brain after my PhD',
+      'jobs.6.4':'Research, life sciences and 1 more skill',
+      'jobs.7.0':'Studied the brain after my PhD',
+      'jobs.7.4':'Research, life sciences and 1 more skill',
+      'jobs.8.0':'Scientist',
+      'jobs.8.3':'I studied particles far smaller than a speck of dust, how matter changes before it settles and what happens when a laser hits it for a millionth of a billionth of a second.',
+      'jobs.8.4':'Research and making sense of data',
+      'jobs.9.0':'Adviser',
+      'jobs.9.4':'Research and making sense of data',
+      'education.0.1':'PhD in physics · Atoms, charged gas and hot, dense matter'
+    },
+});
+
+;
 /* farm-faces.js */
 /* An album of game characters. Facts and family links use cast IDs.
    A name, a look-alike or a shared device never links a phone number. */
@@ -254607,25 +254889,30 @@ window.FarmFaces=(()=>{
     group('Family',[line('Married',f.married),...links,line('Relatives',f.relatives),line('Pets',f.pets)],p.spouses?0:groups.length);
     return groups.join('');
   }
-  function open(first,switching=false){
-    if(switching&&!FarmSixChurch.admin())return;
+  function open(first,mode='faces'){
+    const switching=mode==='switch',visiting=mode==='visit',picker=switching||visiting;
+    if(picker&&!FarmSixChurch.admin())return;
     const original=portraits(),stack=[],guests=new Map(),records=new Map();
-    const title=switching?'Switch':'Faces';
+    const title=switching?'Switch':visiting?'Visit':'Faces';
     const shell=FarmPage.show(title,'<div class="faces-app"></div>',[],'faces').querySelector('.faces-app');
     // The 2017 page is a second profile for the same person.
-    const groups=pages().map(group=>switching?group.filter(id=>id!==archive):group),all=groups.flat();
+    const groups=pages().map(group=>picker?group.filter(id=>id!==archive):group),all=groups.flat();
     const current=FarmSixChurch.form()||FarmLife.role;
     function play(id){
       if(!shell.isConnected||!FarmSixChurch.admin()||!ids.includes(id))return;
       if(id===current)return closeModal();
       FarmSixChurch.selectForm(id);
     }
+    function visit(id){
+      if(!shell.isConnected||!modal.open||!FarmSixChurch.admin())return;
+      FarmGame.visitFace(id);
+    }
     const index=new Map(all.map(id=>{
       const p=entry(id);
       const keys=[id==='yhwh'?'Yahweh':null,id===archive?'2017 old dead skull doot trumpet Mr Skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,p.affiliation,
         id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets,p.headline,
         p.searchNames,p.region,p.services,p.volunteering,p.skills,p.honors,p.about,p.professionalEducation,
-        p.publications,p.courses,p.languageProficiency,p.recommendations,p.post?.caption,cards[p.featured]];
+        p.publications,p.courses,p.languageProficiency,p.recommendations,p.post?.caption,cards[p.featured],...Object.values(FarmFaceGrug[id]||{})];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
     let query='',selected='',page=0,own='',names={},looks={};
@@ -254642,7 +254929,7 @@ window.FarmFaces=(()=>{
     const tablet=pairedTablet();
     const session=()=>tablet?FarmTogether.familyCacheId():FarmJoin.current()?.key||localStorage.getItem('ancestral.family-device.v1');
     const player=FarmFamilyKeys.seat(),key=session();
-    const canConnect=()=>!switching&&!FarmLife.visiting&&!window.FarmNameless?.active&&
+    const canConnect=()=>!picker&&!FarmLife.visiting&&!window.FarmNameless?.active&&
       FarmFamilyKeys.authorized()&&tablet===pairedTablet()&&(tablet||player&&player===FarmFamilyKeys.seat())&&key&&key===session();
     async function request(fields){
       const current=()=>shell.isConnected&&modal.open&&canConnect();
@@ -254767,8 +255054,9 @@ window.FarmFaces=(()=>{
         list.classList.toggle('faces-primary',page===0&&!norm(query));
         list.innerHTML=matched.map(id=>{
           const action=switching?' aria-label="'+escAttr((id===current?'Playing as ':'Switch to ')+label(id))+'"'+
-            (id===current?' aria-current="true"':''):'';
-          const era=switching?'':id===archive?'<small>2017</small>':id==='jason'?'<small>Now</small>':'';
+            (id===current?' aria-current="true"':''):visiting?
+            ' aria-label="'+escAttr('Visit '+label(id))+'"':'';
+          const era=picker?'':id===archive?'<small>2017</small>':id==='jason'?'<small>Now</small>':'';
           return '<button type="button" data-person="'+escAttr(id)+'"'+action+'>'+image(id)+
             '<span>'+esc(titleFor(id))+'</span>'+era+'</button>';
         }).join('')||'<div role="status">No matches. Try a different name.</div>';
@@ -254780,17 +255068,39 @@ window.FarmFaces=(()=>{
         page=i;query='';field.value='';filter();shell.scrollTop=0;
       });filter();
     };
+    // One checkbox per open album, including the archive. Never translate
+    // either Jason page, saved profile edits, or the editor's starting values.
+    let grug;
+    function wording(row){
+      if(!grug){
+        grug=document.createElement('label');
+        grug.className='faces-grug';
+        grug.innerHTML='<input type="checkbox" id="faces-grug">Grug';
+        row.append(grug);
+        FarmGrug.bind(grug.firstChild,()=>{
+          if(!selected||!FarmFaceGrug[selected]||!grug.isConnected)return;
+          const top=shell.scrollTop;
+          detail(selected);
+          shell.scrollTop=top;
+          grug.firstChild.focus({preventScroll:true});
+        });
+      }else row.append(grug);
+      grug.firstChild.checked=FarmGrug.enabled();
+    }
     function detail(id){
       selected=id;
       const p=guests.get(id)||entry(id),record=records.get(id);
-      const f={...defaultsFor(id,p,originalName(id)),...record?.fields};
+      const copy=FarmGrug.enabled()?FarmFaceGrug[id]:null;
+      const f={...defaultsFor(id,p,originalName(id)),...copy,...record?.fields};
       const portrait=looks[id]?avatar(looks[id]):basePortrait(id);
       shell.innerHTML='<nav><button type="button" data-faces-back>‹ Back</button>'+
         '<button type="button" data-faces-all>All faces</button></nav>'+
         '<article data-profile="'+escAttr(id)+'"><div class="faces-banner"><canvas width="174" height="54" aria-hidden="true"></canvas>'+
-        portrait+'<h3>'+esc(titleFor(id))+'</h3>'+(f.native?'<div>'+esc(f.native)+'</div>':'')+
+        '<span class="faces-portrait">'+portrait+'</span><h3>'+esc(titleFor(id))+'</h3>'+(f.native?'<div>'+esc(f.native)+'</div>':'')+
         '</div>'+facts(id,p,f,titleFor,known)+'</article>';
       const profilePage=shell.querySelector('article');
+      const row=profilePage.querySelector('.faces-portrait');
+      wording(row);
       if(id===archive)FarmSunrise.mount(shell,profilePage);
       else{
         cover(shell.querySelector('canvas'),id);
@@ -254805,21 +255115,24 @@ window.FarmFaces=(()=>{
         if(record)offerEdit(id,record);
         else if(canConnect())read(id,profilePage);
         if(FarmSixChurch.admin()&&ids.includes(id)){
-          const button=document.createElement('button');
+          function shortcut(app,key,target,caption,action,disabled){
+            const button=document.createElement('button');
+            button.type='button';button.dataset[key]=target;
+            button.title=caption;button.setAttribute('aria-label',caption);
+            button.disabled=disabled;
+            button.append(FarmDevices.iconCanvas(app));
+            button.onclick=()=>action(target);
+            row.append(button);
+          }
           const target=id===current?FarmLife.role:id;
-          button.type='button';button.dataset.switchTo=target;
-          button.textContent=target===current?'Playing as '+label(id):
-            target===FarmLife.role?'Return to myself':'Switch to '+label(id);
-          button.disabled=target===current;
-          button.onclick=()=>play(target);
-          profilePage.querySelector(p.headline?'.faces-intro':'.faces-banner').append(button);
+          shortcut('switch','switchTo',target,target===current?'Playing as '+titleFor(id):
+            target===FarmLife.role?'Return to myself':'Switch to '+titleFor(id),play,target===current);
+          shortcut('visit','visitTo',id,'Visit '+titleFor(id),visit,id===current||id===FarmLife.role);
         }
       }
       if(id==='robert-young'){
         const intro=profilePage.querySelector('.faces-intro');
-        FarmRobert.visit(intro);
-        // Anyone can read the professional profile. A previous local card
-        // can still provide the owner's personal copy of the portrait.
+        // A previously saved card can still supply its owner's local portrait.
         const pages=privateView()?FarmCards.privatePages(id):[];
         if(pages.length&&!looks[id]){
           const source=document.createElement('span');
@@ -254827,7 +255140,6 @@ window.FarmFaces=(()=>{
           source.style.backgroundImage='url("'+pages[0]+'")';
           profilePage.querySelector('.faces-banner img').replaceWith(source);
         }
-        FarmRobert.album(intro,pages);
         if(privateView()&&FarmSixChurch.admin()&&!knownNumber(id)){
           FarmInvites.localPhone(profilePage,label(id),number=>{
             if(!privateView()||!FarmSixChurch.admin()||knownNumber(id))return;
@@ -254868,6 +255180,7 @@ window.FarmFaces=(()=>{
       const id=e.target.closest('[data-person]')?.dataset.person;
       if(!known(id)||id===selected)return;
       if(switching)return play(id);
+      if(visiting)return visit(id);
       remember();
       detail(id);shell.scrollTop=0;
       shell.querySelector('[data-faces-back]').focus({preventScroll:true});
@@ -254881,7 +255194,7 @@ window.FarmFaces=(()=>{
     if(!b)return false;
     b.click();return true;
   }
-  FarmLife.register({faces:open,switch:()=>open(null,true)});
+  FarmLife.register({faces:open,switch:()=>open(null,'switch'),visit:()=>open(null,'visit')});
   return {open,back,portraits,pages,castForInvites,ids};
 })();
 
