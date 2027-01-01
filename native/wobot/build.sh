@@ -29,7 +29,7 @@ bash gradlew --no-daemon --max-workers=3 :manager:exportWobot
 test -s "$WOBOT_DIR/wobot.gradle"
 cd "$work/Freefall/android"
 bash gradlew --no-daemon --no-configuration-cache --max-workers=3 :app:assembleRelease :wear:assembleRelease \
-    :app:testReleaseUnitTest --tests '*SkydiveAgentTest'
+    :app:testDebugUnitTest --tests '*SkydiveAgentTest'
 cp app/build/outputs/apk/release/app-release-unsigned.apk "$home/Wobot.apk"
 cp wear/build/outputs/apk/release/wear-release-unsigned.apk "$home/Wobot-Wear.apk"
 "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$home/Wobot.apk" | grep -E '^package:|^launchable-activity:'

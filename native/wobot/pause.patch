@@ -1,5 +1,5 @@
 diff --git a/android/app/src/main/java/io/github/colonelpanic8/freefall/FreefallController.kt b/android/app/src/main/java/io/github/colonelpanic8/freefall/FreefallController.kt
-index 101e7a5..c2d43bb 100644
+index 101e7a5..4a40df5 100644
 --- a/android/app/src/main/java/io/github/colonelpanic8/freefall/FreefallController.kt
 +++ b/android/app/src/main/java/io/github/colonelpanic8/freefall/FreefallController.kt
 @@ -129,4 +129,5 @@ data class SessionUiState(
@@ -29,7 +29,18 @@ index 101e7a5..c2d43bb 100644
 +                                        workPaused = session.workPaused && progress.phase != SessionPhase.HANDOFF && !starting,
                                          statusLine = progress.statusLine,
                                          latestReply = progress.latestReply,
-@@ -579,4 +583,27 @@ class FreefallController(
+@@ -534,5 +538,9 @@ class FreefallController(
+                     if (current === attempt) {
+                         current = null
+-                        mutableSession.value = mutableSession.value.copy(lifecycle = SessionLifecycle.IDLE, speaking = false)
++                        mutableSession.value = mutableSession.value.copy(
++                            lifecycle = SessionLifecycle.IDLE,
++                            speaking = false,
++                            workPaused = false,
++                        )
+                         mutableVirtualPreview.value = null
+                         FreefallService.stop(app, attempt.id)
+@@ -579,4 +587,27 @@ class FreefallController(
      }
  
 +    fun pauseCurrentWork() {
@@ -57,14 +68,14 @@ index 101e7a5..c2d43bb 100644
 +
      fun startFreshAfterHandoff(): Boolean {
          val attempt = current ?: return false
-@@ -586,5 +613,5 @@ class FreefallController(
+@@ -586,5 +617,5 @@ class FreefallController(
      fun interruptCurrentOutput() {
          val attempt = current ?: return
 -        if (!owns(attempt) || mutableSession.value.lifecycle == SessionLifecycle.STARTING) return
 +        if (!owns(attempt) || !mutableSession.value.canInterrupt) return
          silenceReply()
          attempt.agent?.interruptCurrentWork()
-@@ -745,5 +772,6 @@ class FreefallController(
+@@ -745,5 +776,6 @@ class FreefallController(
  
      fun wantsWakeLock(): Boolean =
 -        mutableSession.value.active && mutableSession.value.detached && mutableSession.value.phase != SessionPhase.HANDOFF
@@ -72,7 +83,7 @@ index 101e7a5..c2d43bb 100644
 +            mutableSession.value.phase != SessionPhase.HANDOFF
  
      fun notificationSnapshot(): NotificationSnapshot {
-@@ -751,5 +779,8 @@ class FreefallController(
+@@ -751,5 +783,8 @@ class FreefallController(
          val virtual = state.virtualDisplay
          if (state.phase == SessionPhase.HANDOFF) {
 -            return NotificationSnapshot("Wobot paused · Your turn", state.statusLine, true, true, false)
@@ -82,13 +93,13 @@ index 101e7a5..c2d43bb 100644
 +            return NotificationSnapshot("Wobot paused", "Open Wobot and tap Resume to continue this chat.", true, true, false)
          }
          val paused = !state.detached && backgroundSince.value == null
-@@ -954,4 +985,5 @@ class FreefallController(
+@@ -954,4 +989,5 @@ class FreefallController(
                  app.startActivity(intent)
              },
 +            onPauseRequested = { if (owns(attempt)) pauseCurrentWork() },
              onEndRequested = { if (owns(attempt)) endSession() },
              onMuteChanged = { muted ->
-@@ -977,5 +1009,5 @@ class FreefallController(
+@@ -977,5 +1013,5 @@ class FreefallController(
              onPreviewFrame = { frame ->
                  scope.launch {
 -                    if (owns(attempt)) mutableVirtualPreview.value = frame
@@ -256,7 +267,7 @@ index 84856c7..b7ebe49 100644
              if (currentToken != background) return@withContext
              frameFor = background
 diff --git a/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/SkydiveAgent.kt b/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/SkydiveAgent.kt
-index 1b1e331..70c77b2 100644
+index 1b1e331..cf1884e 100644
 --- a/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/SkydiveAgent.kt
 +++ b/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/SkydiveAgent.kt
 @@ -83,4 +83,5 @@ internal enum class Refusal(
@@ -294,16 +305,17 @@ index 1b1e331..70c77b2 100644
 +                if (session.workPaused) return null
                  val text = event.displayText() ?: event.obj("label")?.displayText()
                  if (text != null) serviceLabels++
-@@ -546,4 +550,8 @@ class SkydiveAgent(
+@@ -546,4 +550,9 @@ class SkydiveAgent(
              var succeeded = false
              val type = command.str("type").orEmpty()
-+            // A voluntary hold must never swallow a request for confirmation.
-+            if (session.workPaused && type == "computer.confirm") {
++            // A confirmation also takes priority before the first fresh frame
++            // or while a Resume follow-up is awaiting acknowledgement.
++            if (type == "computer.confirm") {
 +                throw ManualHandoff("confirmation_required", "This step needs your confirmation.")
 +            }
              val needsFrame = type in POINTER_COMMANDS || commands.isLocalGesture(command)
              val ready = !needsFrame || (fresh && previousEffects == effects)
-@@ -551,5 +559,7 @@ class SkydiveAgent(
+@@ -551,5 +560,7 @@ class SkydiveAgent(
              val current =
                  when {
 -                    type == "computer.stop" || type == "computer.hangup" -> true
@@ -312,7 +324,7 @@ index 1b1e331..70c77b2 100644
 +                    type == "computer.hangup" -> true
                      drawing -> visibleSince != null || command.displayText() != null || session.overlayProblem == null
                      else -> !broken && ready && !stale
-@@ -634,5 +644,6 @@ class SkydiveAgent(
+@@ -634,5 +645,6 @@ class SkydiveAgent(
                  if (drawing) skippedDrawings++
                  refusal = refusal(stale || !ready)
 -                if (!broken) refused(type, refusal)
@@ -320,13 +332,13 @@ index 1b1e331..70c77b2 100644
 +                if (!broken && !session.workPaused) refused(type, refusal)
              }
              if (!succeeded) {
-@@ -686,4 +697,5 @@ class SkydiveAgent(
+@@ -686,4 +698,5 @@ class SkydiveAgent(
      private fun refusal(stale: Boolean): Refusal =
          when {
 +            session.workPaused -> Refusal.WORK_PAUSED
              session.pausedByUser -> Refusal.SCREEN_CONTROL_PAUSED
              checking -> Refusal.SAFETY_CHECK_PENDING
-@@ -736,5 +748,6 @@ class SkydiveAgent(
+@@ -736,5 +749,6 @@ class SkydiveAgent(
          try {
              fun current() =
 -                !isStopped && !interrupted && rev == revision && visibleSince != null && session.visibleSinceMillis == visibleSince
@@ -362,7 +374,7 @@ index 851800f..a9ba3f4 100644
      val pausedByUser: Boolean get() = false
  
 diff --git a/android/app/src/main/java/io/github/colonelpanic8/freefall/ui/FreefallApp.kt b/android/app/src/main/java/io/github/colonelpanic8/freefall/ui/FreefallApp.kt
-index 8891274..40856f0 100644
+index 8891274..11a6f9d 100644
 --- a/android/app/src/main/java/io/github/colonelpanic8/freefall/ui/FreefallApp.kt
 +++ b/android/app/src/main/java/io/github/colonelpanic8/freefall/ui/FreefallApp.kt
 @@ -155,5 +155,6 @@ internal fun FreefallApp(
@@ -412,7 +424,7 @@ index 8891274..40856f0 100644
 +                                        text = "Pause",
                                          style = MaterialTheme.typography.labelLarge,
                                          maxLines = 1,
-@@ -348,7 +352,7 @@ internal fun FreefallApp(
+@@ -348,7 +352,8 @@ internal fun FreefallApp(
                                  }
                              }
 -                            if (!session.detached || session.phase == SessionPhase.HANDOFF) {
@@ -420,48 +432,62 @@ index 8891274..40856f0 100644
                                  Button(
 -                                    onClick = { onResume(session.phase == SessionPhase.HANDOFF) },
 +                                    onClick = { onResume(session.phase == SessionPhase.HANDOFF, session.workPaused) },
++                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
                                      modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                                      shape = CircleShape,
-@@ -407,5 +411,5 @@ internal fun FreefallApp(
+@@ -407,5 +412,5 @@ internal fun FreefallApp(
                      }
  
 -                    if (session.active || ready) {
 +                    if (!session.workPaused && (session.active || ready)) {
                          ComposerBar(
                              draft = draft,
-@@ -495,5 +499,5 @@ private fun FreefallTopBar(
+@@ -495,5 +500,5 @@ private fun FreefallTopBar(
          ) {
              if (session.active) {
 -                val activeVirtual = session.detached && session.phase != SessionPhase.CONNECTING && session.phase != SessionPhase.HANDOFF
 +                val activeVirtual = session.detached && !session.workPaused && session.phase != SessionPhase.CONNECTING && session.phase != SessionPhase.HANDOFF
                  Surface(
                      shape = CircleShape,
-@@ -520,4 +524,5 @@ private fun FreefallTopBar(
+@@ -520,9 +525,10 @@ private fun FreefallTopBar(
                                      session.phase == SessionPhase.CONNECTING -> "Connecting"
                                      session.phase == SessionPhase.HANDOFF -> "Your turn"
 +                                    session.workPaused -> "Paused"
                                      session.speaking -> "Speaking"
                                      session.assistantMode -> "Assistant"
-@@ -947,4 +952,5 @@ private fun ActiveSessionContent(
+                                     session.tvName != null -> "TV"
+                                     session.detached -> "Virtual"
+-                                    else -> "Paused"
++                                    else -> "Sharing off"
+                                 },
+                             style = MaterialTheme.typography.labelMedium,
+@@ -947,4 +953,5 @@ private fun ActiveSessionContent(
                      when {
                          session.phase == SessionPhase.HANDOFF -> "Your turn"
 +                        session.workPaused -> "You paused Wobot"
                          session.phase == SessionPhase.CONNECTING -> "Connecting…"
                          session.micIssue != null -> wobotLabel("Microphone unavailable", "Mic off")
-@@ -960,4 +966,5 @@ private fun ActiveSessionContent(
+@@ -960,4 +967,5 @@ private fun ActiveSessionContent(
                  text =
                      when {
 +                        session.workPaused -> "Screen sharing, mic and phone actions are paused. Tap Resume to keep going in this chat."
                          session.phase == SessionPhase.HANDOFF -> session.statusLine +
                              if (session.virtualDisplay) " For an app on the second screen, open it on your main screen." else ""
-@@ -1004,5 +1011,5 @@ private fun ActiveSessionContent(
+@@ -995,5 +1003,5 @@ private fun ActiveSessionContent(
+ 
+                         else -> {
+-                            wobotLabel("Skydive can't see your screen or hear you while Wobot is open. Tap Resume or send a follow-up to return to your app.", "Screen and mic paused here. Tap Resume or send more words to go back.")
++                            wobotLabel("Skydive can't see your screen or hear you while Wobot is open. Tap Pause to keep it that way when you leave, or Resume to return to your app.", "Screen and mic are off here. Tap Pause to keep them off when you leave. Tap Resume to go back.")
+                         }
+                     },
+@@ -1004,5 +1012,5 @@ private fun ActiveSessionContent(
      }
  
 -    if (session.detached && session.phase != SessionPhase.HANDOFF) {
 +    if (session.detached && !session.workPaused && session.phase != SessionPhase.HANDOFF) {
          VirtualDisplayPreviewCard(
              preview = virtualPreview,
-@@ -1025,5 +1032,5 @@ private fun ActiveSessionContent(
+@@ -1025,5 +1033,5 @@ private fun ActiveSessionContent(
  
      session.latestReply?.takeIf { it.isNotBlank() }?.let { reply ->
 -        ReplyCard(reply = reply, label = wobotLabel("LATEST REPLY", "WOBOT SAID"))
@@ -495,10 +521,10 @@ index ae648ee..0010186 100644
      )
  }
 diff --git a/android/app/src/test/java/io/github/colonelpanic8/freefall/skydive/SkydiveAgentTest.kt b/android/app/src/test/java/io/github/colonelpanic8/freefall/skydive/SkydiveAgentTest.kt
-index b48896e..ec885d0 100644
+index b48896e..5c72837 100644
 --- a/android/app/src/test/java/io/github/colonelpanic8/freefall/skydive/SkydiveAgentTest.kt
 +++ b/android/app/src/test/java/io/github/colonelpanic8/freefall/skydive/SkydiveAgentTest.kt
-@@ -687,4 +687,71 @@ class SkydiveAgentTest {
+@@ -687,4 +687,91 @@ class SkydiveAgentTest {
      }
  
 +    @Test
@@ -568,9 +594,29 @@ index b48896e..ec885d0 100644
 +        }
 +    }
 +
++    @Test
++    fun `confirmation wins while resume still awaits acceptance and a fresh frame`() =
++        runTest {
++            val updates = mutableListOf<SessionProgress>()
++            val result = async { agent.run("Open a page") { updates += it } }
++            runCurrent()
++            peer.visibleSinceMillis = null
++            agent.sendFollowUp("Resume")
++            runCurrent()
++            peer.batch(ready("confirm", """"type":"computer.confirm""""), tap)
++            runCurrent()
++            assertEquals(SessionPhase.HANDOFF, updates.last().phase)
++            assertEquals("confirmation_required", updates.last().steps.last().kind)
++            assertEquals(1, peer.pauses)
++            assertEquals(0, peer.reconnections)
++            assertTrue(peer.inputs.isEmpty())
++            agent.cancel()
++            result.await()
++        }
++
      private fun ready(
          id: String,
-@@ -705,4 +772,5 @@ class SkydiveAgentTest {
+@@ -705,4 +792,5 @@ class SkydiveAgentTest {
          override var frameAfterInput = true
          override var pausedByUser = false
 +        override var workPaused = false

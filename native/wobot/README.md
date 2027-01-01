@@ -102,7 +102,7 @@ For a device check, start a long spoken reply, let it play on speaker, then inte
 
 ## Session and journal checks
 
-The overlay updates the pinned Android session tests. After preparing the project, run `bash gradlew :app:testReleaseUnitTest --tests "*SkydiveAgentTest" --tests "*SkydiveCommandsTest"` from the prepared Android directory. These tests exercise blocks, handoff, new submissions, expired waits, protected screens and stale commands with a fake peer.
+The overlay updates the pinned Android session tests. After preparing the project, run `bash gradlew :app:testDebugUnitTest --tests "*SkydiveAgentTest" --tests "*SkydiveCommandsTest"` from the prepared Android directory. These tests exercise blocks, handoff, new submissions, expired waits, protected screens and stale commands with a fake peer.
 
 From this directory, test storage and link resolution offline.
 
