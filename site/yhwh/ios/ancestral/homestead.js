@@ -38316,8 +38316,10 @@ window.FarmBodega=(()=>{
     if(east)targets.push(look(after?'jim-grave':'jim-bench',after?'Jim’s grave':'The garden bench',331,141,306,101,50,36));
     else if(after)targets.push(look('jim-grave','Flowers for Jim',331,141,306,116,50,20));
     if(west)targets.push(look('west-bench','Sit down for a while',86,221,62,192,48,23));
+    const foliage=FarmFieldArt.trip('bodega',420,264,blocks);
+    const exterior=art.exterior(t.night,after,()=>pressings(t).at(-1)?.kind,{east,west});
     return {name:'Bodega Bay · California',w:420,h:264,bounds:rect(9,108,403,146),spawn,seats:[],spots:{},
-      blocks,targets,paint:art.exterior(t.night,after,()=>pressings(t).at(-1)?.kind,{east,west})};
+      blocks,targets,paint(d,p,tick){exterior(d,p,tick);foliage(d);}};
   }
   const leave=['Step away',()=>closeModal(),'leave'];
   function plate(title,height,description,copy,choices,paint,note=''){
@@ -38667,6 +38669,7 @@ window.FarmAlumni=(()=>{
     const field=FarmSixCollegeArt.build(code,school.key,t.year);
     const {w,h,points,blocks,bounds:{left,top,bottom,right}}=field;
     const [bx,by]=points[0];
+    const foliage=FarmFieldArt.trip(id,w,h,blocks);
     const targets=[];
     function add(key,label,x,y,width,height){
       targets.push({kind:'look',id:key,label,x,y,alumni:id,hitbox:{x:x-width/2,y:y-height,w:width,h:height+6}});
@@ -38677,7 +38680,7 @@ window.FarmAlumni=(()=>{
     if(island)add('bridge','Cross the footbridge',374,218,36,19);
     return {name:school.name,w,h,bounds:{x:left,y:top,w:right-left+1,h:bottom-top+1},
       spots:{},seats:[],blocks,targets,spawn:{x:bx+47,y:by+18},paint(d,p,tick){
-        field.draw(d,tick,null);
+        field.draw(d,tick,null);foliage(d);
         const {box,r,line,e,f,sign,text}=FarmPlacesArt.kit(d.canvas);
         box(25,h-26,78,22,navy,ink,cream);text(67,h-19,'RETURN',cream);
         f([[31,h-15],[38,h-20],[38,h-10]],gold);
@@ -192491,7 +192494,7 @@ window.FarmGame=(()=>{
   const roomZoom=()=>['parents','parents-up','parents-loft','parents-yard'].includes(area)?3.5:desktop()?2:1;
   let currentHouse=null,bounds,blocks=[],solidColumns=new Map(),residentsByWing=[],returnSpot=null,selected=null;
 
-  let map=null,area=null,time=null,nextTime=0,sitting=null,yardMap=null,materials=null,garden=null,yardEntrance=null;
+  let map=null,area=null,time=null,nextTime=0,sitting=null,yardMap=null,banks=[],materials=null,garden=null,yardEntrance=null;
   function element(tag,cls,text){
     const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;
   }
@@ -192596,10 +192599,10 @@ window.FarmGame=(()=>{
     system.append(guide,start);
     const previous=controllerButton('zl','L','L · Previous tool','farm-shoulder shoulder-l',()=>cycleTool(-1));
     const next=controllerButton('zr','R','R · Next tool','farm-shoulder shoulder-r',()=>cycleTool(1));
-    // A cartridge action can replace the deck with a menu on pointerup.
+    // A rod or cartridge action can replace the deck with a menu on pointerup.
     // Prevent the compatibility click from hitting the newly exposed row.
     deck.addEventListener('touchstart',e=>{
-      if(cartridge?.ready()&&e.cancelable)e.preventDefault();
+      if((cartridge?.ready()||e.target===telephone)&&e.cancelable)e.preventDefault();
     },{passive:false});
     deck.dir='ltr';deck.setAttribute('role','group');deck.setAttribute('aria-label','Farm controller');
     deck.append(previous,prompt,next,pad,system,faces);root.append(head,stage,deck);document.body.append(root);
@@ -193647,6 +193650,7 @@ window.FarmGame=(()=>{
       });
     }
     if(!map&&materials)materials.finish({blocks,bounds,targets:[]});
+    banks=materials?FarmBanks.make(place,map):[];
     const toolBin=place==='outside'&&doors[0]?.home==='rabbit'?FarmHowse.toolBin:undefined;
     garden=!model.visiting&&window.FarmYardMap?.garden(place,addBlock,map,blocks,materials,toolBin);
     FarmWalkies.place({area:area||'outside',model,time,actors,makeActor,passable,previous});
@@ -194066,6 +194070,7 @@ window.FarmGame=(()=>{
     const list=scene==='outside'?[...people,...doors,...signs,townGate,FarmTowns.gate,...(yardMap?.targets||[])]:map?[...people,...map.targets]:[...people,phone,exitPoint].filter(Boolean);
     if(materials)list.push(...materials.targets(FarmYard.selected));
     if(garden)list.push(...garden.targets);
+    if(['line','can'].includes(FarmYard.selected))list.push(...banks);
     if(seedBags.length){
       seedBags=seedBags.filter(b=>b.place===sharedPlace()&&b.house===houseId&&b.day===sharedDay());
       for(const b of seedBags)if(clock>=b.lands)list.push(b);
@@ -194110,10 +194115,26 @@ window.FarmGame=(()=>{
     clearInput();
     const k=FarmYard.selected;
     const contact=hit&&FarmMaterials.point(hit,player);
-    if(contact)player.face=facing(contact.x-player.x,contact.y-player.y);
+    if(contact&&(contact.x!==player.x||contact.y!==player.y))player.face=facing(contact.x-player.x,contact.y-player.y);
     const source=materials;
     FarmHands.start(k,player,clock,contact,()=>{
-      if(hit&&source===materials&&FarmYard.selected===k&&reachable(player,hit))return FarmYard.use(hit,quick);
+      if(source!==materials||FarmYard.selected!==k)return;
+      if(k==='sword'||k==='sickle'){
+        const [vx,vy]=directions[player.face]||[0,1];
+        // Only explicit encounter targets can accept a sword hit. Story
+        // characters, visitors and pets are never part of the hit test.
+        if(k==='sword')map?.swordStrike?.({x:player.x,y:player.y,vx,vy,radius:21});
+        let cut=false;
+        for(const t of targets()){
+          if(!['grass','turf'].includes(t.resource)&&!(k==='sickle'&&t.resource==='soil'&&FarmYard.visual(t).stage==='ripe'))continue;
+          const x=t.x-player.x,y=t.y-player.y;
+          if(x*vx+y*vy>=-2&&Math.hypot(x,y)<=21&&reachable(player,t,21)){
+            if(FarmYard.use(t,quick))cut=true;
+          }
+        }
+        return cut;
+      }
+      if(hit&&reachable(player,hit))return FarmYard.use(hit,quick);
     });
   }
   function toolTarget(k){
@@ -194130,7 +194151,7 @@ window.FarmGame=(()=>{
       }
       if(!reachable(player,t))continue;
       // A nearby refill mustn't steal a pour aimed at a dry seedling.
-      const penalty=k==='can'&&(t.resource!=='soil'||FarmYard.visual(t).watered)?30:0;
+      const penalty=k==='can'&&['soil','earth','turf'].includes(t.resource)&&FarmYard.visual(t).watered?30:0;
       const score=Math.hypot(dx-vx*11,dy-vy*11)+penalty+(t.resource==='turf'?20:0);
       if(score<best){hit=t;best=score;}
     }
@@ -194145,8 +194166,11 @@ window.FarmGame=(()=>{
     const hit=toolTarget(k);
     if(k==='card')return hit?FarmCards.exchange(hit.cardPerson||hit.person,area,time):FarmCards.book();
     if(sitting)return;
-    if(!hit&&k==='seeds')return note('Use seeds on empty soil. Strip grass with a pickaxe, then hoe the dirt.');
-    if(!hit&&k==='hoe')return note('Till bare dirt. Use the pickaxe on grass first.');
+    if(!hit&&k==='line')return FarmBanks.find(materials.place,
+      [...banks,...(yardMap?.targets.filter(t=>t.resource==='pond')||[])],player);
+    if(!hit&&k==='can')return note('Face a garden square to water it, or a pond, river or well to refill.');
+    if(!hit&&k==='seeds')return note('Use seeds on empty soil. Hoe a patch of grass or dirt first.');
+    if(!hit&&k==='hoe')return note('Face a patch of grass or bare dirt.');
     swing(hit,true);
   }
   function useA(){
@@ -194328,7 +194352,7 @@ window.FarmGame=(()=>{
     const label=hint?(hint.endsWith(name)?hint:name+' · '+hint):name;
     if(ui.action.getAttribute('aria-label')!==label){ui.action.setAttribute('aria-label',label);ui.action.title=label;}
     // A short destination distinguishes adjacent doors just like nearby people.
-    const named=near?.kind==='person'||near?.kind==='portal'||near?.kind==='door'||near?.enter;
+    const named=near?.kind==='yard'||near?.kind==='person'||near?.kind==='portal'||near?.kind==='door'||near?.enter;
     const action=named&&hint&&label.length<=22?label:name;
     const prompt=selected?(map?.pyongyangStep?'A  이동':'A  Walk'):sitting?'A  '+name:near&&action?'A  '+action:'';
     if(ui.prompt.textContent!==prompt)ui.prompt.textContent=prompt;
@@ -194414,10 +194438,10 @@ window.FarmGame=(()=>{
     }
     Object.assign(player,map?map.spawn:scene==='inside'?{x:0,y:135}:{x:0,y:129});
   }
-  function reachable(from,to){
+  function reachable(from,to,reach=14){
     if(to.bed)to=to.bed.approach;
     const aim=FarmMaterials.point(to,from);
-    const d=dist(from,aim),radius=youngerSelf(to)?34:to.kind==='door'?23:to.kind==='exit'?13:to.id==='scale'?7:to.kind==='yard'?14:18;
+    const d=dist(from,aim),radius=youngerSelf(to)?34:to.kind==='door'?23:to.kind==='exit'?13:to.id==='scale'?7:to.kind==='yard'?reach:18;
     if(d>radius)return false;
     // A nearby character or doorway across a wall is still out of reach.
     // A tree's own trunk can be struck from either side. Keep every
@@ -194632,6 +194656,7 @@ window.FarmGame=(()=>{
       else paint();
     }else if(available()){
       clock+=dt;
+      FarmForage.step(materials?.place,player,dt);
       if(FarmHands.busy){
         FarmHands.advance(clock);updateHud();paint();
         frameRequest=requestAnimationFrame(tick);return;
@@ -194658,7 +194683,7 @@ window.FarmGame=(()=>{
         (map?.youngerJason&&FarmLife.role==='jason'&&!FarmYears.future()&&dist(player,map.youngerJason)<29?map.youngerJason:null);
       if(past&&warned!==past&&!modal.open)note('Careful! That’s you. Keep your distance.',3);
       warned=past;
-      if(now-lastPaint>(scene==='outside'&&!moving&&!who?140:who?25:40)||moving||held.size){updateHud();paint();lastPaint=now;}
+      if(now-lastPaint>(scene==='outside'&&!moving&&!who?140:who?25:40)||moving||held.size||FarmForage.moving){updateHud();paint();lastPaint=now;}
     }else if(cartridge?.ready()){
       // The cartridge consumes the same held pointer on its own animation frame.
       pendingStep=null;
@@ -194751,7 +194776,8 @@ window.FarmGame=(()=>{
     }
     // An intentional tool tap wins over the story card painted on the same bench.
     const contains=t=>{const b=t.hitbox;return b&&p.x>=b.x&&p.x<b.x+b.w&&p.y>=b.y&&p.y<b.y+b.h;};
-    let hit=materials?.targets(FarmYard.selected).filter(contains).sort((a,b)=>b.y-a.y)[0]||
+    let hit=(['line','can'].includes(FarmYard.selected)&&banks.find(contains))||
+      materials?.targets(FarmYard.selected).filter(contains).sort((a,b)=>b.y-a.y)[0]||
       garden?.targets.find(t=>contains(t)&&FarmYard.needs(t)===FarmYard.selected)||
       FarmDeskCopies.tap(map,p)||area==='rabbit'&&FarmHearth.touch?.(p)||null;
     if(area==='town-walk'&&Math.abs(p.y-151)<11){
@@ -195343,9 +195369,9 @@ window.FarmGame=(()=>{
     }else if(scene==='outside')landscape(d,p,sprites);else room(d,p,sprites);
     if(garden){
       garden.paint(p,clock,sprites);
-      if(!sitting&&!FarmHands.busy&&(FarmYard.selected==='hoe'||FarmYard.selected==='seeds')){
+      if(!sitting&&!FarmHands.busy&&['can','hoe','seeds'].includes(FarmYard.selected)){
         const tile=toolTarget(FarmYard.selected);
-        if(tile)sprites.push({y:tile.y,draw:()=>{
+        if(tile&&['earth','turf','soil'].includes(tile.resource))sprites.push({y:tile.y,draw:()=>{
           const x=tile.x,y=(tile.soilY??tile.y-1)-6;
           for(const dx of [-1,1])for(const dy of [-1,1]){
             p.rect(x+dx*9-(dx>0?3:0),y+dy*6,4,1,'#fff5a5');
@@ -195419,6 +195445,7 @@ window.FarmGame=(()=>{
     }
     if(sky)sky.draw(drawSeeds);
     else drawSeeds();
+    FarmForage.draw(p,materials?.place);
     if(materials&&['pick','axe'].includes(FarmYard.selected)){
       const q=FarmLife.get('yard',{});
       for(const t of materials.targets(FarmYard.selected))FarmMaterials.draw(p,t,q);
@@ -195461,7 +195488,7 @@ window.FarmGame=(()=>{
     d.restore();nameTags();
   }
   function inspect(){
-    const entry=t=>t?{kind:t.kind,id:t.id,label:destinationName(t),to:t.to,x:t.x,y:t.y,...(t.kind==='yard'?{resource:t.resource,...(t.material?{material:t.material,work:t.work,tool:t.tool,drop:t.drop,amount:t.amount}:{})}:{}),...(t.kind==='person'?{face:t.face,walking:t.walking,stride:t.stride,child:t.child,species:t.species,bed:!!t.bed,asleep:!!t.asleep,trip:!!t.trip,activity:t.task?.title,role:t.role,pair:!!t.task?.pair,partner:t.task?.other,lean:t.lean,carried:!!t.carried}:{})}:null;
+    const entry=t=>t?{kind:t.kind,id:t.id,label:destinationName(t),to:t.to,x:t.x,y:t.y,...(t.kind==='yard'?{resource:t.resource,...(t.habitat?{habitat:t.habitat,townId:t.townId}:{}),...(t.material?{material:t.material,work:t.work,tool:t.tool,drop:t.drop,amount:t.amount}:{})}:{}),...(t.kind==='person'?{face:t.face,walking:t.walking,stride:t.stride,child:t.child,species:t.species,bed:!!t.bed,asleep:!!t.asleep,trip:!!t.trip,activity:t.task?.title,role:t.role,pair:!!t.task?.pair,partner:t.task?.other,lean:t.lean,carried:!!t.carried}:{})}:null;
     return {scene,area,houseId,stairs:stairFlight?.inspect(),place:map?.name||currentHouse?.name||(scene==='outside'?'Homestead Lane':'The house'),yearAge:FarmYears.age(),viewpoint:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),visiting:model.visiting,role:FarmDay.role(model.profile),sitting:sitting?.kind,asleep:!!sitting?.asleep,time:{...time},player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:visibleActors().map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),walk:window.FarmAlongRoad?.inspect(),camera:{...camera,w:width,h:height},width,height};
   }
   function roomPlan(canvas){
@@ -212668,13 +212695,13 @@ window.FarmContactImport=(()=>{
 'use strict';
 window.FarmHands=(()=>{
   let motion;
-  const kinds=['axe','pick','hoe','sickle','can','seeds','line'];
+  const kinds=['axe','pick','hoe','sickle','can','seeds','line','sword'];
   const physical=k=>kinds.includes(k);
   function start(k,who,clock,hit,run){
     if(motion||!physical(k))return;
-    const duration=k==='sickle'?.32:k==='can'?.66:k==='seeds'?.54:.45;
+    const duration=k==='sword'?.36:k==='sickle'?.32:k==='can'?.66:k==='seeds'?.54:.45;
     const face=who.face,side=face==='left'||(face==='up'||face==='down')&&hit?.x<who.x?-1:1;
-    motion={k,start:clock,duration,face,side,hit,run,impact:k==='sickle'?.46:k==='seeds'?.4:.57};
+    motion={k,start:clock,duration,face,side,hit,run,impact:k==='sword'?.49:k==='sickle'?.46:k==='seeds'?.4:.57};
   }
   function advance(clock){
     const m=motion;if(!m)return;
@@ -212762,6 +212789,19 @@ window.FarmHands=(()=>{
     const dy=m.face==='up'?-1:m.face==='down'?1:0;
     const x=Math.round(who.x),y=Math.round(who.y);
     const sign=m.side;
+    if(m.k==='sword'){
+      const hx=x+sign*(dy?3:6),hy=y-12+dy*4;
+      const bearing=dy*Math.PI/2,angle=bearing+2.6*(f-.49);
+      d.save();d.translate(hx,hy);d.scale(sign,1);
+      if(!still.matches&&f>.18&&f<.9){
+        d.beginPath();d.arc(0,0,18,angle-.73,angle);
+        d.strokeStyle='#9ff9ffcf';d.lineWidth=3;d.stroke();
+        d.beginPath();d.arc(0,0,20,angle-.45,angle);
+        d.strokeStyle='#ffffd9';d.lineWidth=1;d.stroke();
+      }
+      d.rotate(angle+Math.PI/4);d.drawImage(icon('sword'),-5,-18);d.restore();
+      grip(p,x,y,hx,hy,look);return;
+    }
     if(m.k==='axe'||m.k==='pick'||m.k==='hoe'||m.k==='sickle')return strike(d,p,m,x,y,f,look);
     const u=Math.min(1,f/m.impact),wind=Math.sin(Math.PI*u);
     const ease=u*u*(3-2*u),pull=Math.max(0,(f-m.impact)/(1-m.impact));
@@ -212794,7 +212834,7 @@ window.FarmHands=(()=>{
       d.save();d.translate(handX,handY);d.scale(sign,1);d.rotate(angle);d.scale(-.70,.70);
       d.drawImage(icon(k),-19,-10);d.restore();
       // Pour from the spout only when the bed actually takes water.
-      if(m.landed&&m.hit?.resource==='soil'&&!still.matches)for(let j=0;j<6;j++){
+      if(m.landed&&['soil','turf','earth'].includes(m.hit?.resource)&&!still.matches)for(let j=0;j<6;j++){
         const t=(pull-j*.09)*2;
         if(t<0||t>1)continue;
         const sx=handX+sign*12*Math.cos(angle),sy=handY+12*Math.sin(angle);
@@ -212805,9 +212845,12 @@ window.FarmHands=(()=>{
       const dx=sign*Math.cos(angle),dz=Math.sin(angle);
       const tx=handX+(dy?(dx*length*(1-ease)-sign*4*ease):dx*length);
       const ty=handY+dz*length+dy*10*ease;
-      line(handX,handY,tx,ty,ink,4);line(handX,handY,tx,ty,wood,2);
-      line(handX,handY-1,tx,ty-1,brass);
-      line(tx,ty,X,Y,'#fcffe0');
+      const mx=(handX+tx)/2,my=(handY+ty)/2-3;
+      line(handX,handY,mx,my,ink,4);line(handX,handY,mx,my,wood,2);
+      line(mx,my,tx,ty,ink,3);line(mx,my,tx,ty,brass);
+      dot(handX+sign*4,handY+2,ink,6);dot(handX+sign*4,handY+2,'#8cdde1',4);
+      dot(handX+sign*4,handY+2,ink,2);
+      line(tx,ty,X,Y,'#fcffe0');dot(X,Y,ink,5);dot(X,Y,'#ed5740',3);dot(X,Y-1,'#fff');
     }
     grip(p,x,y,handX,handY,look);
   }
@@ -212894,6 +212937,797 @@ window.FarmHands=(()=>{
 })();
 
 ;
+/* farm-field.js */
+// Regional examples for Ancestral's compressed maps. Sources and geographic
+// scope are in docs/field.md. A key belongs to a prop, independent of the day.
+'use strict';
+window.FarmField=(()=>{
+  // The wood class is botanical. Some conifers drop their needles in winter.
+  const broad=(name,color)=>({name,hardwood:true,shape:'broad',color});
+  const conifer=(name,color,shape='conifer')=>({name,hardwood:false,shape,color});
+  const stone=(name,mohs,color)=>({name,mohs,color}); // gameplay resistance
+  const oak=broad('Coast live oak','#527441'),bay=broad('California bay laurel','#437243');
+  const sycamore=broad('California sycamore','#87a449'),willow=broad('Arroyo willow','#88ac63');
+  const fir=conifer('Douglas-fir','#316f54'),whitePine=conifer('Eastern white pine','#437d5b');
+  const loblolly=conifer('Loblolly pine','#467a48'),cypress=conifer('Bald cypress','#638e55','column');
+  const redOak=broad('Northern red oak','#709346'),plane=broad('London plane','#82a559');
+  const camphor=broad('Camphor tree','#438446'),chinesePine=conifer('Chinese pine','#417649');
+  const redPine=conifer('Korean red pine','#4b794a'),redwood=conifer('Dawn redwood','#65a55b','column');
+
+  const limestone=stone('Limestone',3,'#cdbfa3'),dolostone=stone('Dolostone',4,'#bcaa92');
+  const shale=stone('Shale',3,'#696777'),sandstone=stone('Sandstone',4,'#cd996c');
+  const siltstone=stone('Siltstone',3,'#ac8276'),mudstone=stone('Mudstone',2,'#83675f');
+  const conglomerate=stone('Conglomerate',5,'#ac8b77'),granite=stone('Granite',6,'#ba9c9d');
+  const gneiss=stone('Gneiss',6,'#938a99'),granodiorite=stone('Granodiorite',6,'#9b99a3');
+  const diorite=stone('Diorite',6,'#797c89'),tuff=stone('Volcanic tuff',4,'#cb9a89');
+
+  const regions=new Map();
+  function place(id,trees,rocks){
+    regions.set(id,{trees,rocks});
+  }
+  // Western Canada and the Pacific.
+  place('edmonton',[
+    broad('Balsam poplar','#80a841'),conifer('White spruce','#407663'),broad('Trembling aspen','#9bb847')
+  ],[sandstone,siltstone,shale,stone('Ironstone',5,'#ac6847')]);
+  place('seattle',[
+    fir,conifer('Western redcedar','#3f7762','column'),broad('Red alder','#82a14a')
+  ],[sandstone,siltstone,stone('Quartzite',7,'#d0bfc1')]);
+  place('bodega',[
+    conifer('Coast redwood','#2f7154','column'),fir,bay
+  ],[stone('Bodega quartz diorite',6,'#858895'),sandstone,stone('Chert',7,'#985354')]);
+  place('santabarbara',[oak,sycamore,conifer('Italian stone pine','#477542')],[sandstone,shale,siltstone]);
+  place('losangeles',[oak,bay,broad('Hollyleaf cherry','#376943')],[
+    stone('Feliz granodiorite',6,'#a69990'),stone('Quartz diorite',6,'#898694')
+  ]);
+  place('pasadena',[sycamore,oak,broad('White alder','#769749')],[gneiss,granodiorite,diorite]);
+  place('escondido',[broad('Engelmann oak','#78955d'),oak,sycamore],[granodiorite,stone('Tonalite',6,'#929399')]);
+  place('carlsbad',[willow,sycamore,oak],[sandstone,siltstone]);
+  place('lajolla',[conifer('Torrey pine','#637c3f'),oak,willow],[sandstone,mudstone,conglomerate]);
+  place('sandiego',[oak,willow,sycamore],[conglomerate,sandstone,mudstone]);
+  place('saltlake',[broad('Gambel oak','#778947'),broad('Bigtooth maple','#90a741'),fir],[
+    stone('Quartzite',7,'#d0bfc1'),limestone,stone('Quartz monzonite',6,'#bbb0b7')
+  ]);
+  place('austin',[
+    broad('Texas live oak','#597942'),broad('Pecan','#8da646'),broad('Cedar elm','#73a14c'),
+    conifer('Ashe juniper','#43775a')
+  ],[limestone,stone('Austin Chalk',2,'#e1d6ba'),stone('Chert',7,'#616475')]);
+
+  // Great Lakes, Appalachians, Piedmont and Atlantic coastal plain.
+  place('waterloo',[broad('Sugar maple','#8ba346'),broad('American beech','#709c4e'),whitePine],[dolostone,shale]);
+  place('rockyriver',[
+    broad('American sycamore','#83a040'),broad('Eastern cottonwood','#9eb652'),broad('Black willow','#86ab67')
+  ],[stone('Cleveland shale',3,'#575465'),stone('Berea sandstone',4,'#c79b6d'),siltstone]);
+  place('newyork',[plane,broad('Pin oak','#629047'),broad('Norway maple','#8da94c')],[
+    stone('Manhattan schist',5,'#777489'),gneiss,stone('Marble',3,'#dbd5cd')
+  ]);
+  place('woodstock',[redOak,broad('Chestnut oak','#67833a'),broad('American basswood','#8fa945')],[limestone,dolostone,shale]);
+  place('boone',[whitePine,conifer('Eastern hemlock','#3b7051'),broad('Sweet birch','#89aa55'),broad('Red maple','#7a9d45')],[
+    gneiss,stone('Amphibolite',6,'#556865'),granite
+  ]);
+  place('charlotte',[broad('Willow oak','#81a052'),loblolly,broad('Swamp white oak','#658644')],[
+    granite,diorite,stone('Gabbro',6,'#5e6868')
+  ]);
+  place('chapel',[broad('White oak','#709f56'),broad('Tulip poplar','#94ae55'),redOak,loblolly],[granite,granodiorite,diorite]);
+  place('wilmington',[broad('Southern live oak','#537741'),loblolly,cypress],[
+    stone('Coquina',2,'#e4be91'),stone('Castle Hayne limestone',3,'#d8c498')
+  ]);
+  place('greenville',[loblolly,broad('Sweetgum','#80a542'),broad('Swamp tupelo','#579048'),cypress],[
+    stone('Shell limestone',3,'#d8b88d'),stone('Marl',2,'#ad9575')
+  ]);
+
+  // European streets and the strata beneath them.
+  place('london',[plane,broad('English oak','#5c843c'),broad('Silver birch','#95ae51')],[
+    stone('Chalk',2,'#e2dccb'),stone('Flint',7,'#666579')
+  ]);
+  place('paris',[plane,broad('Horse chestnut','#609044'),broad('Linden','#8bae4a')],[
+    stone('Lutetian limestone',3,'#dac8a1'),stone('Gypsum',2,'#d9ced0')
+  ]);
+
+  // South and East Asia.
+  place('hyderabad',[broad('Neem','#74a93c'),broad('Tamarind','#5a823a'),broad('Copperpod','#90b84e')],[
+    granite,stone('Dolerite',6,'#565769')
+  ]);
+  place('yunnan',[conifer('Yunnan pine','#508454'),conifer('Chinese white pine','#437a66'),camphor],[
+    limestone,dolostone,stone('Basalt',6,'#5f6377')
+  ]);
+  place('fujian',[broad('Chinese banyan','#35794a'),camphor,conifer('Masson pine','#598645')],[granite,tuff]);
+  place('shanghai',[broad('Oriental plane','#82a652'),camphor,redwood],[
+    stone('Rhyolite',6,'#c4837b'),tuff,stone('Volcanic breccia',5,'#936e66')
+  ]);
+  place('beijing',[broad('Chinese scholar tree','#8fb34e'),conifer('Oriental arborvitae','#4f8156','column'),chinesePine],[
+    limestone,dolostone,granite
+  ]);
+  place('changchun',[chinesePine,conifer('Korean spruce','#397363'),broad('Siberian elm','#8eae4a'),broad('Manchurian ash','#7e9c47')],[
+    mudstone,sandstone,shale
+  ]);
+  place('seoul',[redPine,broad('Yoshino cherry','#90af5a'),broad('Japanese zelkova','#619346')],[
+    granite,stone('Banded gneiss',6,'#8b8494')
+  ]);
+  place('pyongyang',[broad('Weeping willow','#89ac56'),redPine,redwood,plane],[
+    limestone,stone('Anthracite',3,'#444655')
+  ]);
+
+  // Campuses beyond the flight map. Keep their regional samples separate
+  // from the player's last departure city.
+  place('alumni-ilam',[
+    conifer('Tōtara','#3c7558'),conifer('Kahikatea','#417d5c','column'),broad('Kōwhai','#86a443')
+  ],[stone('Greywacke',5,'#8c8c8d'),stone('Basalt',6,'#5f6377')]);
+  place('alumni-gw',[
+    broad('Willow oak','#81a052'),broad('Black gum','#53874d'),broad('Japanese zelkova','#619346')
+  ],[stone('Schist',5,'#837b8d'),gneiss]);
+  place('alumni-hopkins',[
+    broad('American beech','#709c4e'),broad('Black cherry','#407c43'),broad('American elm','#7da054')
+  ],[gneiss,granite,stone('Gabbro',6,'#5e6868')]);
+  place('alumni-miami',[
+    broad('Southern live oak','#537741'),broad('West Indian mahogany','#418345'),broad('Gumbo limbo','#8fb34e')
+  ],[stone('Miami oolite',2,'#e3d6b7'),stone('Bryozoan limestone',3,'#d8c8a5')]);
+  place('alumni-sonoma',[
+    conifer('Coast redwood','#2f7154','column'),broad('California black oak','#759346'),bay
+  ],[stone('Basalt',6,'#5f6377'),tuff]);
+
+  const other={trees:[broad('Broadleaf tree','#719648')],rocks:[stone('Fieldstone',4,'#948d8c')]};
+  const all=id=>regions.get(id)||other;
+  // Mix high bits back into the result so adjacent tile coordinates and
+  // regular planting intervals do not always select the same option.
+  function sample(items,key){
+    const s=String(key);
+    let h=0;
+    for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);
+    h=Math.imul(h^(h>>>16),0x45d9f3b);
+    return items[((h^(h>>>16))>>>0)%items.length];
+  }
+  return {all,tree:(id,key)=>sample(all(id).trees,key),rock:(id,key)=>sample(all(id).rocks,key)};
+})();
+
+;
+/* farm-field-art.js */
+// Draw the same species in a town square and on a smaller field trip.
+'use strict';
+window.FarmFieldArt=(()=>{
+  const ink='#402637',oak='#9c5238';
+  function tree(a,tree,x,y,kind='tree',ice=false){
+    const {r,e,f}=a;
+    // Keep the old key even when the actual species changes silhouette.
+    const col=tree.color;
+    if(!FarmMaterials.prop(kind,x,y,{block:'tree',w:32,h:45,local:tree}))return false;
+    e(x,y,14,4,'#29483066');
+    r(x-4,y-29,8,29,ink);r(x-3,y-27,6,27,oak);r(x-2,y-25,2,23,'#e4a660');
+    for(const dx of [-1,1])a.line(x,y-10,x+dx*10,y-22,oak,3);
+    if(tree.shape==='conifer'){
+      for(let i=0;i<3;i++){
+        const b=y-9-i*10,w=16-i*3;
+        f([[x-w,b],[x,b-20],[x+w,b],[x,b+2]],'#1c4741');
+        f([[x-w+2,b-3],[x,b-21],[x+w-2,b-3],[x,b]],col);
+        f([[x-w+4,b-4],[x,b-21],[x-2,b-8]],ice?'#ddf7f7':'#c8e98185');
+      }
+    }else{
+      const narrow=tree.shape==='column';
+      for(const [dx,dy,z] of [[-8,21,9],[7,22,10],[-1,29,11],[0,36,8]]){
+        const u=x+(narrow?Math.round(dx*.45):dx),v=y-dy,k=narrow?z-2:z;
+        e(u,v,k+1,z+1,'#234d3b');e(u,v-2,k,z-1,col);
+        e(u-2,v-5,k-3,4,ice?'#e4f4ed':'#c5ea6c64');
+        r(u-3,v-8,4,1,ice?'#fff':'#c1df76');
+      }
+    }
+    return true;
+  }
+  function rock(a,blocks,local,u,row){
+    const {r,e}=a;
+    if(!FarmMaterials.prop('rock',u,row,{w:18,h:13,local}))return;
+    e(u,row,9,2,'#2f493c80');e(u,row-5,9,6,'#453946');
+    e(u,row-6,8,5,local.color);e(u-2,row-8,5,2,'#ffffff66');
+    r(u-5,row-10,5,1,'#fff3d3');r(u+2,row-5,5,2,'#513e5c66');
+    r(u-3,row-5,2,1,ink);r(u,row-8,1,2,'#ffffe8');
+    blocks.push({key:'rock',x:u-7,y:row-6,w:14,h:6});
+  }
+  // Bake just the added plants and stones once. These campus maps are also
+  // used by the RPG, which has its own paths and encounter boundaries.
+  function trip(id,w,h,blocks){
+    const surface=document.createElement('canvas');
+    surface.width=w;surface.height=h;
+    const a=FarmPlacesArt.kit(surface),{trees,rocks}=FarmField.all(id);
+    const bay=id==='bodega',ilam=id==='alumni-ilam',hopkins=id==='alumni-hopkins';
+    const trunks=bay?[[30,192],[54,178],[384,223]]:ilam?[[112,194],[315,197],[411,280]]:
+      hopkins?[[37,224],[174,228],[395,311]]:[[92,253],[263,293],[389,299]];
+    trunks.forEach(([x,y],i)=>{
+      if(tree(a,trees[i%trees.length],x,y))blocks.push({key:'tree',x:x-4,y:y-6,w:8,h:6});
+    });
+    const [x,y]=bay?[127,211]:ilam?[275,257]:hopkins?[163,285]:[115,290];
+    rocks.forEach((item,i)=>rock(a,blocks,item,x+i*21,y));
+    if(!bay&&!ilam&&!hopkins){
+      for(const [i,col] of ['#4a803c','#c0a45a','#2e536f','#3897af','#59b8be'].entries())
+        a.e(254,245,26-i*2,14-i,col);
+      a.r(240,241,11,1,'#c9ffff');a.r(257,248,8,1,'#c9ffff');
+      blocks.push({key:'pond',x:233,y:235,w:42,h:19});
+    }
+    return d=>d.drawImage(surface,0,0);
+  }
+  return {tree,rock,trip};
+})();
+
+;
+/* farm-fish.js */
+// Regional fish records and the waters represented here are in docs/fish.md.
+// Habitat describes the fishing spot. Even in a coastal town the park pond stays fresh.
+'use strict';
+window.FarmFish=(()=>{
+  const sanDiegoLakes=['Bluegill','Largemouth bass','Channel catfish','Redear sunfish'];
+  const laLakes=['Largemouth bass','Bluegill','Smallmouth bass'];
+  const waters={
+    edmonton:{fresh:['Walleye','Northern pike','Goldeye','Sauger','Mountain whitefish']},
+    santabarbara:{
+      fresh:['Rainbow trout','Bluegill','Smallmouth bass','Channel catfish'],
+      salt:['Kelp bass','Barred surfperch','California halibut','Black perch']
+    },
+    escondido:{fresh:['Largemouth bass','Bluegill','Rainbow trout','Channel catfish']},
+    austin:{fresh:['Bluegill','Largemouth bass','Channel catfish']},
+    boone:{fresh:['Brook trout','Brown trout','Rainbow trout']},
+    charlotte:{fresh:['White perch','Blue catfish','Channel catfish','Alabama bass']},
+    wilmington:{
+      fresh:['Bluegill','Largemouth bass','Blue catfish'],
+      tidal:['Red drum','Spotted seatrout','Atlantic croaker'],
+      salt:['Spanish mackerel','Bluefish','Red drum','Atlantic croaker']
+    },
+    losangeles:{fresh:laLakes,salt:['Yellowfin croaker','California corbina','Barred surfperch','California halibut']},
+    seattle:{
+      fresh:['Coastal cutthroat trout','Yellow perch','Smallmouth bass','Black crappie'],
+      salt:['Chinook salmon','Coho salmon','Lingcod','Pink salmon','Chum salmon']
+    },
+    waterloo:{fresh:['Smallmouth bass','Northern pike','Walleye']},
+    newyork:{
+      fresh:['Pumpkinseed','Bluegill','Common carp','Largemouth bass'],
+      tidal:['Striped bass','Bluefish','Summer flounder'],
+      salt:['Tautog','Scup','Black sea bass','Summer flounder']
+    },
+    london:{
+      fresh:['Common roach','Tench','European perch','Northern pike','Common rudd'],
+      tidal:['European smelt','European flounder','European seabass']
+    },
+    paris:{fresh:['Zander','Wels catfish','European perch','Northern pike','Common carp']},
+    seoul:{fresh:['Barbel steed','Pale chub','Wild goldfish','Common carp']},
+    hyderabad:{fresh:['Rohu','Catla','Mrigal carp']},
+    changchun:{fresh:['Bighead carp','Silver carp','Common carp','Grass carp']},
+    // Tides reach up the Huangpu. The fish at the Bund differ from those offshore.
+    shanghai:{
+      fresh:['Common carp','Wild goldfish','Channel catfish'],
+      tidal:['Japanese grenadier anchovy','Yellow catfish','Oriental weatherfish','Wild goldfish'],
+      salt:['Big head croaker','Bombay duck','Indian perch']
+    },
+    fujian:{
+      fresh:['Nile tilapia','Grass carp','Silver carp','Common carp'],
+      salt:["Belanger's croaker",'Shortnose ponyfish','Burrowing goby']
+    },
+    yunnan:{fresh:['Oriental weatherfish','Topmouth gudgeon','Yellow catfish','Bighead carp']},
+    beijing:{fresh:['Rosy bitterling','Topmouth gudgeon','Wild goldfish','Common carp']},
+    carlsbad:{fresh:sanDiegoLakes,salt:['Spotfin croaker','Yellowfin croaker','California corbina','Walleye surfperch']},
+    lajolla:{fresh:sanDiegoLakes,salt:['Kelp bass','California yellowtail','California halibut','Barred surfperch']},
+    sandiego:{
+      fresh:sanDiegoLakes,
+      tidal:['Spotted sand bass','Diamond turbot','Northern anchovy','Barred sand bass'],
+      salt:['California halibut','California corbina','Spotfin croaker','Kelp bass']
+    },
+    // Great Salt Lake's open brine is fishless in ordinary conditions.
+    saltlake:{fresh:['Utah sucker','Common carp','Channel catfish']},
+    pasadena:{fresh:laLakes},
+    woodstock:{fresh:['Redbreast sunfish','Smallmouth bass','Rock bass','Pumpkinseed']},
+    rockyriver:{fresh:['Walleye','Smallmouth bass','Rainbow trout','Freshwater drum']},
+    chapel:{fresh:['White catfish','Black crappie','Largemouth bass']},
+    greenville:{fresh:['Flier','Warmouth','Redbreast sunfish','Channel catfish','Largemouth bass']},
+    pyongyang:{fresh:['Common carp','Amur catfish','Wild goldfish']},
+    bodega:{salt:['Jacksmelt','Black rockfish','Shiner perch','Rubberlip seaperch']},
+    'alumni-ilam':{fresh:['Upland bully','Common bully','Brown trout']},
+    'alumni-gw':{fresh:['Bluegill','Largemouth bass','Black crappie']},
+    'alumni-hopkins':{fresh:['Yellow bullhead','White sucker','Black crappie']},
+    'alumni-miami':{fresh:['Butterfly peacock bass','Mayan cichlid','Jaguar guapote']},
+    'alumni-sonoma':{fresh:['Threespine stickleback','California roach','Green sunfish']}
+  };
+
+  function list(townId,habitat='fresh'){
+    const pool=waters[townId]?.[habitat];
+    return Array.isArray(pool)?pool.slice():[];
+  }
+  function choose(townId,habitat){
+    const pool=list(townId,habitat);
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+  return {list,choose};
+})();
+
+;
+/* farm-banks.js */
+// Fishing follows the water the player can reach. Backdrops have a walkable
+// edge, while interior lakes share the footprints that keep feet on dry land.
+'use strict';
+window.FarmBanks=(()=>{
+  const coast={
+    wrightsville:['salt','Wrightsville Beach'], 'food-riverwalk':['tidal','Cape Fear'],
+    'iv-coast':['salt','Del Playa'], 'campus-tide':['salt','Pacific Ocean'],
+    'san-diego-city':['tidal','San Diego Bay'], 'london-river':['tidal','Thames'],
+    'paris-river':['fresh','Seine'], 'shanghai-bund':['tidal','Huangpu'],
+    'fujian-coast':['salt','Xiamen'], 'pyongyang-river':['fresh','Taedong'],
+    'seoul-river':['fresh','Han River'], 'changchun-park':['fresh','Jingyue Lake'],
+    'bodega-bay':['salt','Bodega Bay'], 'exchange-ferry':['tidal','New York Harbor'],
+    'rockyriver-street':['fresh','Rocky River']
+  };
+  const walks={
+    wilmington:coast['food-riverwalk'],boone:['fresh','Mill stream'],austin:['fresh','Colorado River'],
+    sandiego:['tidal','San Diego Bay'],santabarbara:['salt','Stearns Wharf'],seattle:['salt','Puget Sound'],
+    edmonton:['fresh','North Saskatchewan'],rockyriver:['fresh','Lake Erie'],greenville:['fresh','Tar River'],
+    lajolla:['salt','Pacific Ocean'],waterloo:['fresh','Silver Lake'],seoul:coast['seoul-river'],
+    shanghai:coast['shanghai-bund'],fujian:coast['fujian-coast'],beijing:['fresh','Beihai Lake']
+  };
+  const names={fresh:'Fresh water',tidal:'Tidal water',salt:'Seawater'};
+  const placeTown=place=>place.startsWith('alumni-')?place:place.startsWith('bodega-')?'bodega':
+    place.split('@')[1]||FarmTowns.cityFor(place)||'austin';
+  // Use the nearest point of the shoreline for walking, aiming and contact.
+  function point(t,p){
+    const b=t.hitbox;
+    return {x:Math.max(b.x,Math.min(p.x,b.x+b.w)),y:Math.max(b.y,Math.min(p.y,b.y+b.h)),resource:'bank'};
+  }
+  function make(place,map){
+    const result=[];
+    if(!map)return result;
+    const townId=placeTown(place),[area]=place.split('@'),b=map.bounds;
+    function add(rect,habitat='fresh',label='Park pond'){
+      if(!FarmFish.list(townId,habitat).length)return;
+      const {x,y,w,h}=rect;
+      result.push({id:'bank:'+place+':'+result.length,kind:'yard',resource:'bank',
+        label,habitat,townId,x:x+w/2,y:y+h/2,hitbox:{x,y,w,h}});
+    }
+    if(area==='crossroads'){
+      for(const r of map.blocks){
+        if(r.key==='water')add(r);
+        if(r.key==='shore')add(r,...(coast[r.site]||[r.habitat,names[r.habitat]]));
+      }
+    }
+    if(area==='yard'||area==='london-city'||area==='pyongyang-yalu'||area==='briarwood'||area==='boone'){
+      for(const r of map.blocks){
+        if(r.key==='creek')add(r,'fresh','Creek');
+        if(r.key==='thames')add(r,'tidal','Thames');
+        if(r.key==='water-west'||r.key==='water-east')add(r,'fresh','Yalu River');
+        if(r.key==='pond')add(r,'fresh',area==='boone'?'Duck Pond':'Farm pond');
+      }
+    }
+    if(area.startsWith('alumni-')){
+      for(const r of map.blocks){
+        if(r.key==='pond')add(r,'fresh',area==='alumni-miami'?'Coral Gables':map.name);
+        if(area==='alumni-ilam'&&r.y===206)add(r,'fresh','Ilam stream');
+        if(area==='alumni-hopkins'&&r.x===269&&r.y===191)add(r,'fresh','Baltimore');
+      }
+    }
+    const shore=area==='town-walk'?walks[townId]:coast[area];
+    if(shore){
+      const [left,right]=({'bodega-bay':[155,292],'fujian-coast':[122,304],wrightsville:[104,546],
+        'shanghai-bund':[120,410],'changchun-park':[92,338]})[area]||[b.x+4,b.x+b.w-4];
+      const bottom=area==='iv-coast'||area==='rockyriver-street';
+      add({x:left,y:bottom?b.y+b.h:b.y-46,w:right-left,h:bottom?68:46},...shore);
+    }
+    return result;
+  }
+  function find(place,spots,player){
+    const townId=placeTown(place),town=FarmTowns.all.find(c=>c.id===townId);
+    const nearest=(items,kind)=>items.filter(t=>(t.habitat||'fresh')===kind)
+      .sort((a,b)=>dist(a)-dist(b))[0];
+    function dist(t){
+      const p=t.hitbox?point(t,player):t;
+      return Math.hypot(p.x-player.x,p.y-player.y);
+    }
+    const options=[];
+    for(const kind of ['fresh','tidal','salt']){
+      if(!FarmFish.list(townId,kind).length)continue;
+      const here=nearest(spots,kind);
+      if(!here&&!town&&townId!=='bodega')continue;
+      options.push([here?'Walk to '+here.label:'Go to '+(town?.name||'Bodega Bay')+' · '+names[kind],()=>{
+        closeModal();
+        if(!here){if(town)FarmTowns.walk(townId);else FarmGame.visitPlace('bodega-bay');}
+        const t=here||nearest(FarmGame.inspect().targets.filter(t=>t.resource==='bank'),kind);
+        if(t)FarmGame.walkTo(t);
+        else FarmGame.note('Face the water and press Y.');
+      },'water-'+kind,here?names[kind]:'Town map']);
+    }
+    FarmPage.scene('Fishing rod','Face the water and press Y. Or tap the water to walk over and cast.',
+      [...options,['Stay here',closeModal,'leave']],'yard');
+  }
+  return {make,point,find,placeTown,coast};
+})();
+
+;
+/* farm-forage.js */
+// A drop and the stump it came from are saved together. Only the animation
+// lives in memory. Returning to the map restores any uncollected bundles.
+'use strict';
+window.FarmForage=(()=>{
+  const still=matchMedia('(prefers-reduced-motion: reduce)');
+  const motion=new WeakMap();
+  let local=[],moving=false;
+  function scatter(q,t,profile){
+    const {drop,amount,material,hardwood,color}=profile;
+    const spot={x:t.x,y:t.y,place:t.place||'outside',drop,amount,material,hardwood,color};
+    q.debris=[...(q.debris||[]),spot];
+  }
+  function record(q,group,name,n){
+    const key=group+' · '+name;
+    q.finds={...q.finds,[key]:(q.finds?.[key]||0)+n};
+  }
+  function collect(spot){
+    const q=FarmYard.read();
+    if(!q.debris?.includes(spot))return false;
+    const {drop,amount,material,hardwood}=spot;
+    q.debris=q.debris.filter(item=>item!==spot);
+    q.stuff[drop]=(q.stuff[drop]||0)+amount;
+    const group=drop==='wood'?(hardwood?'Hardwood':'Wood'):'Stone';
+    record(q,group,material,amount);
+    if(!FarmLife.merge({yard:q}))return false;
+    FarmGame.note('+'+amount+' '+material+' · '+group,2.2);
+    return true;
+  }
+  function step(place,player,dt){
+    local=[];moving=false;
+    if(!place)return;
+    for(const s of FarmLife.get('yard',{}).debris||[]){
+      if(s.place!==place)continue;
+      let m=motion.get(s);
+      if(!m){
+        m={age:0,parts:Array.from({length:s.amount},(_,i)=>({
+          x:s.x,y:s.y,dx:(i-(s.amount-1)/2)*10,dy:3+(i*5)%8,speed:24
+        }))};
+        motion.set(s,m);
+      }
+      m.age+=dt;
+      let arrived=0;
+      for(const [i,a] of m.parts.entries()){
+        const t=still.matches?1:Math.min(1,m.age/(.48+.04*i));
+        if(!a.magnet){
+          a.x=s.x+a.dx*t;a.y=s.y+a.dy*t;
+          a.lift=t<.7?Math.sin(t*Math.PI/.7)*14+8*(1-t/.7):Math.sin((t-.7)*Math.PI/.3)*4;
+          if(t===1&&Math.hypot(player.x-s.x,player.y-s.y)<34)a.magnet=true;
+        }
+        if(a.magnet){
+          const dx=player.x-a.x,dy=player.y-9-a.y,d=Math.hypot(dx,dy);
+          a.speed=Math.min(220,a.speed+dt*490);
+          const u=still.matches?1:Math.min(1,a.speed*dt/Math.max(.01,d));
+          a.x+=u*dx;a.y+=u*dy;a.lift=0;
+          if(u>=1||d<1)arrived++;
+        }
+        if(t<1||a.magnet)moving=true;
+      }
+      if(arrived===m.parts.length&&m.age>=(m.retry||0)){
+        if(collect(s))continue;
+        m.retry=m.age+2;
+      }
+      local.push([s,m]);
+    }
+  }
+  function draw(p,place){
+    const {rect:r,ellipse:e}=p;
+    for(const [s,m] of local){
+      if(s.place!==place)continue;
+      for(const [i,a] of m.parts.entries()){
+        const x=Math.round(a.x),base=Math.round(a.y);
+        const y=base-4-Math.round(a.lift+(!a.magnet&&!still.matches?Math.sin(m.age*4+i):0));
+        e(x,base,5,1,'#34243580');
+        if(s.drop==='wood'){
+          const dark=s.hardwood?'#733330':'#a2592f';
+          r(x-5,y-3,10,7,'#392431');r(x-4,y-2,8,5,dark);
+          r(x-4,y-2,6,1,'#ffa852');r(x-4,y,4,1,'#552932');
+          e(x+3,y,3,3,'#462631');e(x+3,y,2,2,'#ffce79');r(x+3,y,1,1,dark);
+          r(x-2,y-4,2,2,dark);
+        }else{
+          e(x,y,5,4,'#423440');e(x,y-1,4,3,s.color||'#9298ae');
+          r(x-3,y-3,4,1,'#fff7c5');r(x+1,y,3,2,'#493a5266');
+        }
+        if(!still.matches&&Math.sin(m.age*6+i*2)>.73){
+          r(x-5,y-6,5,1,'#fff5a5');r(x-3,y-8,1,5,'#fff');
+        }
+      }
+    }
+  }
+  function guide(){
+    const q=FarmYard.read();
+    const discoveries=Object.entries(q.finds||{}).sort(([a],[b])=>a.localeCompare(b));
+    const page=FarmPage.show('Field notes',FarmPage.fine('Lifetime finds · Wood, stone and fish go into your supplies.')+
+      '<div class="yard-counts field-records"></div>',[['Backpack',FarmYard.pack,'pack']],'yard');
+    const list=page.querySelector('.field-records');
+    if(!discoveries.length)list.textContent='Land a fish or walk near fallen logs and broken rocks.';
+    for(const [name,n] of discoveries){
+      const row=document.createElement('div'),count=document.createElement('b');
+      count.textContent=n;row.append(name,count);list.append(row);
+    }
+  }
+  return {step,draw,record,scatter,guide,get moving(){return moving;}};
+})();
+
+;
+/* farm-angling.js */
+/* The same sky and riverbed for a shore cast or a trip to the docks.
+   Only the water at the end of the line chooses the species. */
+'use strict';
+window.FarmAngling=(()=>{
+  const ink='#172c45',cream='#fffad4',gold='#ffc856',foam='#9aeada';
+  const {sin,round}=Math;
+  function bank(a,habitat,t){
+    const {r,e,f,box,line,fade}=a;
+    fade(0,41,['#6e81ba','#979dc7','#f2ab9f','#ffc58b','#ffda99']);
+    e(136,28,12,12,'#ffecac');e(136,28,10,10,cream);
+    for(const [x,y] of [[26,14],[69,7],[150,19],[167,10]]){
+      r(x,y,14,2,'#ffdcad');r(x+6,y-2,5,2,'#ffdcad');r(x+4,y+2,18,1,'#ffe5bd');
+    }
+    for(const [x,y] of [[93,19],[104,15],[111,20]]){
+      line(x-3,y,x,y+2,ink);line(x,y+2,x+3,y,ink);
+    }
+    f([[0,21],[19,18],[57,36],[79,29],[118,39],[174,31],[192,21],[192,43],[0,43]],'#946c83');
+    const ocean=habitat==='salt';
+    for(let x=0;x<192;x+=3){
+      const h=round(6+3*sin(x/15)+2*sin(x/6)+3*sin(x/47));
+      if(ocean&&x>54&&x<166)continue;
+      r(x,41-h,3,h+1,'#34536c');
+      r(x,42-h,3,1,'#488486');
+    }
+    fade(41,104,ocean?['#64b8c6','#4488b9','#336697','#284571']:['#64c5b9','#3e9da5','#27768b','#265474']);
+    for(let i=0;i<65;i++)r(FarmArt.noise(i,13)%192+3*sin(i+t),41+i*37%63,3+i%7,1,i%4?foam:'#f3d8b7');
+    for(let i=0;i<22;i++)r(131+sin(t*2+i)*i*.7,41+i*2,12-i%9,1,i%3?'#ffd693':cream);
+    // Planks, timber piles and rope.
+    for(const x of [2,41]){
+      box(x,71,8,30,'#693734',ink,'#cc7950');r(x+1,81,2,17,'#99503b');
+    }
+    box(-3,74,61,11,'#994833',ink,gold);
+    for(let x=0;x<57;x+=10){
+      box(x-3,71,10,9,'#d68342','#643736','#ffd775');
+      r(x,76,2,1,ink);r(x-2,74,4,1,'#f4ad54');
+    }
+    box(0,56,12,26,'#814232',ink,'#df9348');e(6,56,5,1,gold);
+    for(let i=0;i<3;i++)box(-1,61+i*3,14,4,'#ce9353',ink,'#ffe495');
+    for(let x=152;x<201;x+=3){
+      const h=round(4+(x-146)*(.5+.32*sin(x)));
+      f([[x,104],[x-2-h/3,104-h],[x+5,104]],x%2?ink:'#19485b');
+    }
+  }
+  function shore(a,s,t){
+    const {r,e,box,line}=a;
+    const bite=s.phase==='bite',power=s.phase==='charge'?s.power:0;
+    const fly=s.phase==='flight'?Math.min(1,s.time/.48):0;
+    const tipX=round(72-37*power+9*sin(fly*Math.PI)),tipY=round(27-18*power+(bite?7:0));
+    // Cork grip, reel and a tapering three-piece cane.
+    line(16,75,33,52,ink,6);line(17,75,33,53,'#e78c42',4);line(18,74,33,54,cream);
+    line(32,55,tipX,tipY,ink,3);line(32,55,tipX,tipY,gold);
+    for(let i=0;i<=3;i++)r(32+(tipX-32)*i/3,55+(tipY-55)*i/3,3,3,ink);
+    e(34,64,6,6,ink);e(34,64,5,5,'#6798aa');e(34,64,3,3,cream);line(34,64,40,69,ink,2);
+    const out=s.phase==='wait'||bite;
+    const u=out?1:fly;
+    const x=round(tipX+(91+75*s.power-tipX)*u+(bite?sin(t*20)*2:0));
+    const y=round(tipY+16+(68-tipY-16-16*s.power)*u-24*sin(u*Math.PI)+sin(t*4)+(bite?5:0));
+    if(out){
+      e(x,y+4,10,2,foam);e(x,y+4,8,1,'#2b84a1');
+    }
+    line(tipX+1,tipY+2,x,y,ink);
+    if(!bite){
+      e(x,y,3,5,ink);e(x,y,2,4,'#ff453c');r(x-2,y,5,3,cream);r(x-1,y-3,1,2,cream);
+    }else{
+      e(x,y+3,3,2,'#d83639');r(x-2,y+3,5,1,cream);
+      box(x-6,y-25,13,19,'#a62938',ink,gold);
+      r(x-1,y-21,3,8,cream);r(x-1,y-11,3,3,cream);
+      for(const side of [-1,1])line(x+side*6,y+1,x+side*10,y-5,cream,2);
+    }
+    if(s.phase==='charge'){
+      box(53,86,86,11,ink,'#f2cb82');
+      r(56,89,round(power*80),5,power>.8?gold:foam);
+      for(let i=1;i<8;i++)r(55+10*i,89,1,2,ink);
+    }
+  }
+  function fish(a,x,y,kind,scale){
+    const {r,e,f,d,line}=a;
+    const flat=/halibut|flounder|turbot/i.test(kind);
+    const warm=/perch|sunfish|pumpkinseed|bluegill|goldfish|red drum/i.test(kind);
+    const slim=/trout|salmon|bass|pike|mackerel|anchovy|walleye|smelt|weatherfish/i.test(kind);
+    const earthy=/common carp|catfish|brown trout/i.test(kind);
+    const [back,side]=flat?['#876047','#d29d65']:earthy?['#777448','#dfc487']:
+      warm?['#db6437',gold]:slim?['#32817c','#9de3bc']:['#4779a3','#9cdceb'];
+    const h=flat?7:slim?4:5;
+    d.save();d.translate(round(x),round(y));d.scale(scale,scale);
+    f([[-7,0],[-17,-6],[-15,0],[-17,6]],ink);
+    f([[-8,0],[-15,-4],[-14,0],[-15,4]],back);
+    if(!flat){f([[-7,-3],[-4,-h-3],[5,-3]],ink);r(-4,-h-1,3,2,back);}
+    e(0,0,11,h+1,ink);e(0,0,10,h,back);e(0,1,10,h-1,side);
+    r(-6,h-2,13,2,cream);r(-4,h,8,1,cream);
+    for(let i=-5;i<=2;i+=3)r(i,-2,1,warm?4:1,back);
+    if(/rainbow trout/i.test(kind))r(-8,0,11,1,'#fa8ca3');
+    if(/bluegill/i.test(kind))r(1,-1,2,3,ink);
+    if(/catfish/i.test(kind)){
+      line(8,2,12,6,ink);line(8,2,6,6,ink);
+    }
+    if(flat){e(4,2,1,1,cream);r(4,2,1,1,ink);}
+    f([[-5,5],[1,2],[-3,2]],back);
+    e(6,-1,2,2,cream);e(6,-1,1,1,ink);r(9,2,2,1,ink);
+    d.restore();
+  }
+  function submerged(a,s,t){
+    const {r,e,f,line,box,fade}=a;
+    fade(0,104,['#4ab4b8','#28989e','#157a8a','#24607d','#204767','#193552']);
+    for(let i=0;i<7;i++)f([[i*30,0],[i*30+14,0],[i*30-20,75]],'#b8ffe71c');
+    for(let i=0;i<25;i++){
+      const x=i*41%188+sin(t+i)*3,y=103-(i*19+t*7)%105;
+      e(x,y,1,1,'#a1fff686');r(x,y-1,1,1,cream);
+    }
+    for(let i=0;i<34;i++){
+      const x=i*37%192,h=10+round(8*sin(i*7));
+      f([[x,104],[x-6,104-h],[x+3,104]],i%2?'#17656a':ink);
+      e(x,103,6,2+i%3,ink);
+    }
+    if(s.phase==='caught'){
+      e(98,49,58,32,'#fff4a922');
+      for(let i=0;i<12;i++){
+        const x=98+72*sin(i*Math.PI/6),y=49+37*sin((i+3)*Math.PI/6);
+        r(x-2,y,5,1,gold);r(x,y-2,1,5,cream);
+      }
+      fish(a,105,49,s.name,3);return;
+    }
+    const y=round(87-s.lift*70),color=s.inNet?foam:gold;
+    line(53,y-11,80,0,cream);line(139,y-11,112,0,cream);
+    box(53,y-13,87,27,s.inNet?'#4bd6987a':'#f5af3438',color);
+    for(let i=0;i<10;i++){
+      line(54+i*8,y+6,60+i*8,y+12,color);line(60+i*8,y+12,66+i*8,y+6,color);
+    }
+    for(const x of [53,135])box(x,y-14,5,29,color,ink,cream);
+    fish(a,99+sin(t*2)*6,87-s.depth*70,s.name,1);
+    box(172,7,12,90,ink,cream);
+    const height=round(84*s.progress);
+    r(175,94-height,6,height,color);
+    for(let i=0;i<6;i++)r(175,10+i*14,2,1,ink);
+  }
+
+  function cast(spot,onCatch){
+    const {townId,habitat,label}=spot;
+    const name=FarmFish.choose(townId,habitat);
+    if(!name){FarmGame.note('No fish in this water.',3);return false;}
+    const {show,canvas}=FarmPage;
+    const title=label||({fresh:'Fresh water',tidal:'Tidal water',salt:'Salt water'})[habitat];
+    const picture=canvas(192,104,'A rod and striped float at the water’s edge');
+    const root=show(title,'<div class="angling">'+picture+
+      '<p role="status"></p><button type="button" class="life-option" data-choice="angle" aria-keyshortcuts="Y C"></button>'+
+      '<button type="button" class="life-option" data-choice="leave" data-dismiss>Done</button></div>',[],'angling');
+    const panel=root.querySelector('.angling'),status=panel.querySelector('p');
+    const pad=panel.querySelector('[data-choice=angle]'),surface=panel.querySelector('canvas');
+    const a=FarmPlacesArt.kit(surface);
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const s={name,time:0,power:0};
+    const isOpen=()=>root.isConnected&&modal.open;
+    const listeners=new AbortController();
+    let pressed=null,last=performance.now(),elapsed=0;
+    panel.querySelector('[data-choice=leave]').onclick=closeModal;
+    function phase(key,hint,button){
+      s.phase=panel.dataset.phase=key;
+      status.textContent=hint;pad.textContent=button;s.time=0;
+    }
+    function ready(){
+      s.power=0;
+      phase('ready','Hold Y or the button for a longer cast. Let go to cast.','Cast');
+    }
+    function miss(message){
+      phase('miss',message,'Cast again');s.power=0;
+      surface.setAttribute('aria-label','Line back on the dock');
+    }
+    function land(){
+      // Save only once, after the last reel tick. The yard commit may close
+      // the dialog or replace it with a rest prompt if energy ran out.
+      listeners.abort();
+      if(!onCatch(name)){
+        if(isOpen())closeModal();
+        return;
+      }
+      const again=FarmYard.read().energy>0;
+      const done=show(name,canvas(192,104,name)+FarmPage.fine(title+' · +1 Fish in the backpack'),[
+        again&&['Cast again',()=>{FarmNavigation.replace();cast(spot,onCatch);},'again'],
+        ['Done',closeModal,'done']],'angling');
+      submerged(FarmPlacesArt.kit(done.querySelector('canvas')),{phase:'caught',name},0);
+    }
+    function press(id){
+      if(!isOpen()||pressed!==null)return;
+      pressed=id;
+      pad.setAttribute('aria-pressed','true');
+      if(s.phase==='ready'||s.phase==='miss'){
+        phase('charge','Let go when the meter fills.','Release to cast');
+      }else if(s.phase==='wait'){
+        miss('Too early. Wait for the float to dive.');
+      }else if(s.phase==='bite'){
+        Object.assign(s,{progress:.32,lift:.42,depth:.42,velocity:0,inNet:true,
+          speed:1.35+(name.length%7)*.12});
+        surface.setAttribute('aria-label','Keep the fish inside the net until the gauge fills');
+        phase('reel','Keep the fish in the net. Hold to lift, let go to sink.','Lift net');
+      }else if(s.phase==='reel'){
+        // Even a tap shorter than one frame should check a sinking net.
+        s.velocity=Math.max(.53,s.velocity);
+      }
+    }
+    function release(id,cancel=false){
+      if(pressed===null||id!==pressed)return;
+      pressed=null;
+      pad.setAttribute('aria-pressed','false');
+      if(s.phase==='charge'){
+        if(cancel)return ready();
+        s.wait=1.65+Math.random()*1.5-.65*s.power;
+        phase('flight','When the float dives, tap to hook the fish.','Casting…');
+      }
+    }
+    function step(dt){
+      s.time+=dt;
+      switch(s.phase){
+        case 'charge':
+          s.power=1-Math.abs((s.time%2)-1);break;
+        case 'flight':
+          if(s.time>=.48)phase('wait','When the float dives, tap to hook the fish.','Wait…');
+          break;
+        case 'wait':
+          if(s.time>=s.wait){
+            phase('bite','A bite! Tap now.','Hook it!');
+            FarmScore.chime();
+            if(navigator.vibrate)navigator.vibrate([40,50,40]);
+          }
+          break;
+        case 'bite':
+          if(s.time>3.2)miss('The fish got away. Tap when the float dives.');
+          break;
+        case 'reel':{
+          const wave=s.time*s.speed;
+          s.depth=.48+.23*sin(wave)+.062*sin(wave*2.7-1);
+          // Integrate speed in normalized depths per second. Drag caps the
+          // velocity so the same touch works on a 30 or 120 Hz screen.
+          s.velocity+=((pressed!==null?4.5:-3.3)-4.6*s.velocity)*dt;
+          s.lift+=dt*s.velocity;
+          if(s.lift<0||s.lift>1){
+            s.lift=Math.max(0,Math.min(1,s.lift));s.velocity=0;
+          }
+          s.inNet=Math.abs(s.lift-s.depth)<=.18;
+          s.progress+=dt*(s.inNet?.235:-.13);
+          if(s.progress>=1)return land();
+          if(s.progress<=0)return miss('It slipped the net. Try short taps to hold it steady.');
+          const caption='Lift net · '+round(s.progress*100)+'%';
+          if(pad.textContent!==caption)pad.textContent=caption;
+          break;
+        }
+      }
+    }
+    function frame(now){
+      if(!isOpen()){listeners.abort();return;}
+      const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;
+      if(!document.hidden){
+        step(dt);elapsed+=dt;
+        if(!isOpen())return;
+        const t=still?0:elapsed;
+        if(s.phase==='reel')submerged(a,s,t);
+        else{bank(a,habitat,t);shore(a,s,t);}
+      }
+      requestAnimationFrame(frame);
+    }
+    for(const target of [surface,pad]){
+      target.onpointerdown=e=>{
+        if(e.button!==0||pressed!==null)return;
+        e.preventDefault();target.setPointerCapture(e.pointerId);press(e.pointerId);
+      };
+      target.onpointerup=e=>release(e.pointerId);
+      target.onlostpointercapture=target.onpointercancel=e=>release(e.pointerId,true);
+      target.oncontextmenu=e=>e.preventDefault();
+    }
+    // Assistive activation without a preceding pointer event.
+    pad.onclick=e=>{if(!e.detail){press('click');release('click');}};
+    const keys=e=>{
+      if(!isOpen()||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
+      const id=e.key.toLowerCase();
+      if(!['c','y'].includes(id)&&!(e.target===pad&&[' ','enter'].includes(id)))return;
+      e.preventDefault();e.stopImmediatePropagation();
+      if(e.type==='keyup')release(id);
+      else if(!e.repeat)press(id);
+    };
+    const options={capture:true,signal:listeners.signal};
+    window.addEventListener('keydown',keys,options);
+    window.addEventListener('keyup',keys,options);
+    window.addEventListener('blur',()=>release(pressed,true),options);
+    ready();frame(last);
+    return true;
+  }
+  return {cast};
+})();
+
+;
 /* farm-materials.js */
 // Capture physical props only while building the playable scene. A picture in
 // a book or a second map being prepared for a flight has no tool targets.
@@ -212923,13 +213757,33 @@ window.FarmMaterials=(()=>{
       amount:size<.6?1:count,label:label.toLowerCase()===material?label:
         material[0].toUpperCase()+material.slice(1)+' '+label.toLowerCase()};
   }
+  function native(town,id,kind,base,options={}){
+    const tree=kind==='tree'||kind==='pine';
+    if(stone[kind]&&!options.label)return {...base,natural:true,material:base.label.split(' ')[0]};
+    if(!tree&&kind!=='rock')return base;
+    const item=options.local||(tree?FarmField.tree(town,id):FarmField.rock(town,id));
+    // Hand-placed fruit trees, palms and memorial stones keep their identity.
+    if(!options.local&&(options.material||tree&&options.label)){
+      return {...base,natural:true,hardwood:tree&&!['pine','cedar','palm','cypress'].includes(base.material)};
+    }
+    const work=tree?(item.hardwood?5:3):item.mohs;
+    return {...base,natural:true,hardwood:item.hardwood,color:item.color,
+      material:item.name,label:item.name,work:Math.max(1,Math.round(work*(options.size??1)))};
+  }
   const strength=q=>1+Number((q.blows||0)>=24)+Number((q.blows||0)>=80);
   // The first garden keeps its original permanent rock IDs and timed trees.
   function garden(t){
     const [kind,x,y]=t.id.split(':');
     if(kind==='bench')return profile('bench',+x,+y);
-    if(kind==='tree')return profile('tree',+x,+y,{material:+y<50?'pine':+x<0?'maple':'oak'});
-    if(kind==='rock')return profile('rock',+x,+y,{material:+x===128?'sandstone':+x<0?'limestone':'granite'});
+    const {trees,rocks}=FarmField.all('austin');
+    // Preserve the work for partially cut trees and the paired home's small
+    // rock, medium rock and boulder. Material follows the local exposures.
+    if(kind==='tree'||kind==='rock'){
+      const tree=kind==='tree';
+      const local=tree?trees[+y<50?3:+x<0?1:+x===214?2:0]:rocks[+x===128?1:+x<0?0:2];
+      const work=tree?(+y<50?3:+x<0?4:5):(+x===128?1:+x<0?2:5);
+      return {...native('austin',t.id,kind,profile(kind,+x,+y),{local}),work};
+    }
   }
   let current;
   function prop(kind,x,y,options={}){
@@ -212938,8 +213792,8 @@ window.FarmMaterials=(()=>{
     const id='prop:'+(options.key||[current.place,kind,x,y].join(':'));
     const known=current.all.get(id);
     if(known)return !known.gone;
-    const part=profile(kind,x,y,options),w=options.w||24,h=options.h||18;
-    const t={id,kind:'yard',resource:'prop',x,y,...part,block:options.block||kind,
+    const part=native(current.town,id,kind,profile(kind,x,y,options),options),w=options.w||24,h=options.h||18;
+    const t={id,place:current.place,kind:'yard',resource:'prop',x,y,...part,block:options.block||kind,
       hitbox:{x:x-w/2,y:y-h,w,h:h+2},target:options.target,gone:current.damage[id]===-1};
     current.all.set(id,t);
     return !t.gone;
@@ -212949,7 +213803,7 @@ window.FarmMaterials=(()=>{
   }
   function region(place){
     const all=new Map(),active={axe:[],pick:[]};
-    const record={place,all,damage:FarmLife.get('yard',{}).damage||{}};
+    const record={place,all,town:FarmBanks.placeTown(place),damage:FarmLife.get('yard',{}).damage||{}};
     function collect(fn){
       const old=current;current=record;
       try{return fn();}finally{current=old;}
@@ -212979,6 +213833,7 @@ window.FarmMaterials=(()=>{
   }
   // Aim for the nearest part of a wide object, including its back edge.
   function point(t,from){
+    if(t.resource==='bank')return FarmBanks.point(t,from);
     if(t.resource!=='prop')return t;
     const b=t.foot,half=Math.max(1,t.hitbox.w/2-2);
     const x=Math.max(t.x-half,Math.min(from.x,t.x+half));
@@ -213202,13 +214057,22 @@ window.FarmYardArt=(()=>{
       f([[10,13],[15,14],[19,11],[20,7],[17,4],[12,3],[8,5],[10,2],[16,1],[21,4],[22,9],[20,13],[16,16],[12,16]],metal);
       f([[9,4],[11,2],[16,1],[20,3],[22,7],[21,11],[19,13],[20,8],[18,5],[15,3]],white);
       line(14,14,17,13,sky);line(8,13,10,15,ruby,2);line(8,13,10,15,honey);
+    }else if(kind==='sword'){
+      line(2,21,8,15,ruby,3);line(2,21,8,15,honey);
+      f([[7,13],[18,2],[22,1],[21,6],[11,16]],metal);
+      f([[7,13],[18,2],[22,1],[10,14]],white);
+      line(10,13,20,3,sky);line(3,11,12,20,bark,3);line(3,10,13,20,gold,2);
+      e(8,15,2,2,teal);r(7,14,2,1,white);r(1,19,4,3,gold);
     }else if(kind==='line'){
-      line(2,20,8,13,bark,2);line(8,13,15,5,oak,2);line(15,5,20,2,oak);
-      line(2,20,8,13,honey);line(8,13,15,5,gold);line(15,5,20,2,gold);
-      r(20,3,1,9,metal);r(19,3,1,1,ruby);r(14,6,2,2,ruby);r(9,12,2,2,ruby);
-      e(9,17,3,3,slate);e(9,17,2,2,sky);r(9,16,2,2,metal);r(10,17,2,1,ink);
-      r(20,10,1,10,slate);e(20,14,2,3,red);r(18,14,5,2,white);r(19,16,3,1,ruby);
-      r(19,12,1,1,cream);r(17,20,3,1,metal);r(16,18,1,2,slate);
+      // Cork butt, bent cane, metal guides and a striped cork float.
+      line(2,20,8,11,bark,4);line(2,20,8,11,honey,2);line(1,19,6,12,gold);
+      line(7,12,13,5,oak,3);line(13,5,19,2,oak,2);
+      line(7,11,13,4,cream);line(13,4,19,1,gold);
+      for(const [x,y] of [[7,10],[11,6],[16,3]])r(x,y,3,2,ruby);
+      e(9,16,4,4,slate);e(9,16,3,3,sky);e(9,16,2,2,sea);r(8,15,2,1,white);
+      line(9,16,12,19,metal,2);r(12,18,2,3,ink);
+      r(19,3,1,13,slate);e(19,13,3,4,red);r(16,13,7,2,white);
+      r(18,10,2,1,cream);r(19,17,1,4,metal);r(17,20,3,1,slate);r(16,18,1,2,slate);
     }else if(kind==='seeds'){
       f([[6,2],[10,3],[13,2],[17,3],[15,7],[19,13],[20,19],[18,21],[6,21],[4,19],[5,13],[9,7]],oak);
       f([[6,2],[10,3],[13,2],[16,3],[14,7],[17,13],[18,18],[14,20],[6,20],[4,18],[6,12],[9,7]],honey);
@@ -213478,99 +214342,7 @@ window.FarmYardArt=(()=>{
     }
   }
 
-  // The float sinks when a fish takes it. The tip bends under the load,
-  // then rises with the catch. Only the fishing game changes the stage.
-  function draw(brush,n,d,kind,stage=0){
-    if(kind!=='fish')return;
-    const {r,e,f,line,box,fade}=FarmPlacesArt.kit(d.canvas);
-    const noise=FarmArt.noise;
-    fade(0,21,['#82c9da','#9cdbdb','#ffe2a4','#ffd28a']);
-    e(113,10,8,8,cream);
-    for(const x of [6,52,137]){
-      e(x,6,14,1,cream);e(x-4,4,6,2,cream);e(x+3,5,5,1,cream);
-    }
-    for(let j=0;j<2;j++){
-      const shore=[[0,24]];
-      for(let i=0;i<=17;i++)shore.push([i*10,7+j*5+noise(i,11+j)%6+Math.max(0,6-Math.abs(i-11)*3)]);
-      shore.push([161,24]);f(shore,j?'#458575':'#7ba99c');
-    }
-    for(let i=0;i<38;i++){
-      const x=noise(i,15)%160,h=4+noise(i,33)%11;
-      if(x>82&&x<129)continue;
-      f([[x-3,21],[x,21-h],[x+4,21]],i%2?pine:'#2e7060');
-    }
-    r(0,21,160,1,'#cfac62');
-    fade(22,55,['#8ed2c7','#66bcbe','#52adb7','#419cac','#398aa4','#347797']);
-    for(let i=0;i<90;i++){
-      const x=noise(i,6)%160+Math.sin(n/7+i)*2,y=22+noise(i,7)%33;
-      const reflection=Math.abs(x-113)<5+(y-22)*.22;
-      r(x,y,1+noise(i,29)%7,1,reflection?i%2?cream:'#ffd58a':i%2?'#87d7d0':'#358397');
-    }
-    // Planks and iron nails at the end of the dock.
-    e(15,49,29,4,sea);
-    for(const x of [6,29])box(x,44,5,8,oak,bark);
-    for(let i=0;i<5;i++){
-      const x=i*8-2;
-      box(x,34,9,13,honey,bark,gold);r(x+1,43,7,3,oak);
-      r(x+1,42,7,1,gold);r(x+3,40,1,1,bark);r(x+3+i%3,36,1,3,oak);
-    }
-    for(const x of [3,31]){
-      box(x,29,6,10,oak,bark);r(x+1,31,1,6,honey);r(x+1,30,4,2,gold);
-      r(x,34,6,1,cream);r(x,36,6,1,gold);
-    }
-    const bite=stage===2,caught=stage===3,wiggle=Math.round(Math.sin(n*.7));
-    const tipY=caught?3:bite?17+wiggle:10+wiggle;
-    const px=caught?83:89+(bite?wiggle*2:0),py=caught?16+wiggle:bite?42:37+wiggle;
-    for(const [x,y,u,v] of [[12,36,42,17],[42,17,63,tipY-2],[63,tipY-2,80,tipY]]){
-      line(x,y,u,v,ink,2);line(x,y,u,v,honey);
-    }
-    line(12,36,24,29,bark,3);line(12,36,24,29,red);
-    e(25,33,4,4,ink);e(25,33,3,3,metal);e(25,33,2,2,sky);r(25,33,2,1,ink);
-    line(80,tipY+1,px,py,slate);line(81,tipY+1,px+1,py,white);
-    if(!caught){
-      if(stage){
-        const x=px+Math.round(Math.sin(n/6)*6);
-        e(x,py+4,7,2,sea);f([[x+4,py+4],[x+10,py+1],[x+10,py+7]],sea);
-      }
-      for(let i=0;i<2;i++){
-        const rad=3+((n+7*i)%14),cy=py+1;
-        for(let j=0;j<28;j++){
-          const t=j*Math.PI/14;
-          if(j%7)r(px+Math.cos(t)*rad,cy+Math.sin(t)*rad/4,2,1,stage?white:foam);
-        }
-        if(stage===0)break;
-      }
-      e(px,py-1,3,3,ink);e(px,py-1,2,3,red);r(px-2,py-1,5,2,white);
-      if(bite){r(px-3,py,7,3,'#419cac');r(px-5,py,12,1,white);}
-      r(px,py-6,1,3,ruby);r(px-1,py-3,1,1,cream);
-      if(bite){
-        for(let i=0;i<8;i++){
-          const t=(n+i*3)%8;
-          r(px+(i%2?1:-1)*(4+t),py-4-Math.sin(t*.4)*(5+i),1,3,white);
-        }
-        box(px+6,13,6,13,gold,ruby,cream);box(px+6,27,6,6,gold,ruby,cream);
-      }
-    }else{
-      const x=px,y=py;
-      f([[x+1,y+11],[x+7,y+13],[x+13,y+11],[x+12,y+17],[x+14,y+22],[x+5,y+18]],ink);
-      f([[x+3,y+12],[x+7,y+15],[x+12,y+13],[x+11,y+18],[x+12,y+20],[x+6,y+17]],red);
-      e(x+1,y+7,6,8,ink);e(x+1,y+7,5,7,gold);e(x+3,y+7,3,6,'#f26b32');
-      e(x-2,y+8,2,4,cream);r(x-1,y+2,3,3,ink);r(x-1,y+2,1,1,white);
-      r(x-2,y+6,6,1,oak);r(x+1,y+8,4,2,ruby);r(x+2,y+8,2,1,honey);
-      for(const u of [-10,9,16]){const v=y+3+Math.round(Math.sin(n*.7+u)*4);r(x+u,v-2,1,5,white);r(x+u-2,v,5,1,cream);}
-      r(x-5,42,16,1,foam);r(x,45,8,1,sky);
-    }
-    for(const [x,y] of [[122,36],[132,43],[110,49],[61,44]]){
-      e(x,y+1,6,2,sea);e(x,y,6,2,leaf);e(x-1,y-1,5,1,lime);r(x-1,y,2,2,teal);
-      if(x===132){e(x,y-3,3,2,'#ef7890');r(x-2,y-5,2,2,'#ffb9b4');r(x,y-4,1,2,cream);}
-    }
-    for(let i=0;i<9;i++){
-      const x=138+i*3,y=54-noise(i,3)%18;
-      line(x,55,x-4+wiggle,y,pine,2);line(x,55,x-4+wiggle,y,lime);
-      if(i%3===2){r(x-5+wiggle,y-6,3,7,bark);r(x-5+wiggle,y-5,1,4,honey);}
-    }
-  }
-  return {icon,object,draw};
+  return {icon,object};
 })();
 
 ;
@@ -213592,6 +214364,7 @@ window.FarmYardMap=(()=>{
         hitbox:{x:x-w/2,y:y-h,w,h:h+3}};
       const state=FarmYard.visual(target)||{};
       if(state.removed)return state;
+      if(kind==='tree'||kind==='rock')target.label=FarmMaterials.garden(target).label;
       if(kind==='soil'&&typeof state.crop==='string'&&state.crop)target.label=state.crop[0].toUpperCase()+state.crop.slice(1);
       targets.push(target);
       return state;
@@ -213723,7 +214496,7 @@ window.FarmYardMap=(()=>{
         t.label=state.crop?FarmYard.crops[state.crop]||'Plant':t.pot?'Planter':'Garden soil';
         t.hitbox.y=state.stage==='ripe'?t.soilY-26:t.y-(t.soilY===52?25:16);
         t.hitbox.h=t.y-t.hitbox.y+1;
-        if(state.crop||t.soilY===t.y-1||t.pot)planted.push({t,state});
+        if(state.crop||state.watered||t.soilY===t.y-1||t.pot)planted.push({t,state});
       }
     }
     refresh();
@@ -213736,7 +214509,7 @@ window.FarmYardMap=(()=>{
         r(x-7,y-10,3,1,'#a7ce58');r(x+3,y-6,4,1,'#538841');
       }
       // Only show the edges of usable turf while looking for a place to dig.
-      if(FarmYard.selected==='pick'||FarmYard.selected==='hoe')for(const {x,y} of grass){
+      if(['pick','hoe','sickle','sword','can'].includes(FarmYard.selected))for(const {x,y} of grass){
         p.ellipse(x,y-6,8,4,'#4e863d8c');
         for(const dx of [-5,0,4]){
           r(x+dx,y-8,2,5,'#276341');r(x+dx-1,y-9,1,3,'#96d648');r(x+dx+2,y-7,1,2,'#fff1a7');
@@ -213750,6 +214523,12 @@ window.FarmYardMap=(()=>{
         const {x,y}=t;
         r(x-8,y-13,16,12,'#925233');r(x-9,y-12,18,10,'#b8794b');r(x-6,y-10,7,1,'#deb071');
         for(const dx of [-5,0,4])r(x+dx,y-6+dx%2,2,1,'#91563f');
+      }
+      const damp=FarmLife.get('yard',{}).damp;
+      if(damp)for(const t of [...grass,...untilled]){
+        if(!damp[t.id]||!FarmYard.visual(t).watered)continue;
+        r(t.x-9,t.y-13,18,13,t.resource==='turf'?'#195243b5':'#5c342ebd');
+        r(t.x-5,t.y-8,4,1,'#9adee4');r(t.x+3,t.y-5,3,1,'#8acfc5');
       }
       for(const {t,state} of planted){
         if(t.pot){
@@ -213765,7 +214544,9 @@ window.FarmYardMap=(()=>{
       }
     }
     return {refresh,paint,get targets(){
-      return FarmYard.selected==='hoe'?active.concat(untilled):FarmYard.selected==='pick'?active.concat(grass):active;
+      const k=FarmYard.selected;
+      if(k==='can'||k==='hoe')return active.concat(untilled,grass);
+      return ['pick','sickle','sword'].includes(k)?active.concat(grass):active;
     }};
   }
   return {make,garden};
@@ -213904,7 +214685,15 @@ window.FarmSharedYard=(()=>{
         const [item,count]=op.action==='cut'?
           ({tree:['wood',3],rock:['stone',2],grass:['grass',1]})[op.key.split(':')[0]]:
           [op.action.slice(8),1];
-        add(item,count);notice='+'+count+' '+item+'  ·  '+q.stuff[item]+' in the bag';
+        if(item==='wood'||item==='stone'){
+          const [,x,y]=op.key.split(':');
+          const t={id:op.key,x:+x,y:+y};
+          const profile=FarmMaterials.garden(t);
+          FarmForage.scatter(q,t,profile);
+          notice=profile.label+' · Walk near it to gather';
+        }else{
+          add(item,count);notice='+'+count+' '+item+'  ·  '+q.stuff[item]+' in the bag';
+        }
       }else continue;
       credited.add(op.tag);changed=true;
     }
@@ -214114,17 +214903,18 @@ window.FarmGlasses=(()=>{
 // sticking around to see the first green leaf works too.
 'use strict';
 window.FarmYard=(()=>{
-  const {get,show,scene,text,fine,canvas,animate}=FarmPage;
+  const {get,show,scene,fine}=FarmPage;
   const tools={
     phone:['Phone','Y · Open your phone'],
     axe:['Axe','Chop trees, benches and furniture'],pick:['Pickaxe','Break stone or strip a square of grass'],
-    hoe:['Hoe','Till exposed dirt'],
-    can:['Watering can','Water pots or dry soil · Refill at water'],
-    sickle:['Sickle','Cut grass or bring in a ripe crop'],line:['Fishing line','Cast at the pond'],
+    hoe:['Hoe','Till a square of dirt or turf'],
+    can:['Watering can','Water soil or pots · Face water to refill'],
+    sickle:['Scythe','Sweep grass or bring in a ripe crop'],line:['Fishing rod','Y · Cast or find water'],
+    sword:['Short sword','Y · Swing in front of you'],
     seeds:['Seeds','Y · Sow now. Tap the soil to choose a crop.'],card:['Contact card','Y · Add someone nearby to Contacts'],
     glasses:['They Live glasses','G · Show automated characters · Tap again to take off'],pack:['Backpack','Supplies and rest']
   };
-  const shortcuts={axe:'1',pick:'2',can:'3',sickle:'4',line:'5',seeds:'6',pack:'7',card:'8',phone:'9',hoe:'0',glasses:'G'};
+  const shortcuts={axe:'1',pick:'2',can:'3',sickle:'4',line:'5',seeds:'6',pack:'7',card:'8',phone:'9',hoe:'0',glasses:'G',sword:'J'};
   const crops={turnip:'Turnip',sunflower:'Sunflower',bean:'Bean',carrot:'Carrot',wild:'Wildflowers',pumpkin:'Pumpkin',tomato:'Tomato',
     corn:'Corn',soybean:'Soybean',rice:'Rice',wheat:'Wheat',strawberry:'Strawberry',pepper:'Pepper',
     pea:'Pea',millet:'Millet',cucumber:'Cucumber',cabbage:'Cabbage',potato:'Potato'};
@@ -214159,8 +214949,12 @@ window.FarmYard=(()=>{
     if(t.resource==='prop')return {removed:q.damage?.[t.id]===-1};
     const v=shared?shared[t.id]:q.plots?.[t.id];
     if(t.resource==='bench')return {built:shared?!!v?.built:!!q.built};
-    if(t.resource==='earth'||t.resource==='turf')return {};
-    if(!v||t.resource==='soil'&&!v.crop)return t.resource==='soil'?{stage:'bare'}:{};
+    if(['earth','turf','soil'].includes(t.resource)&&!v?.crop){
+      const wet=q.damp?.[t.id];
+      const watered=wet&&wet.day===clock()&&(!shared||wet.tag===(v?.tag||''));
+      return {...(t.resource==='soil'?{stage:'bare'}:{}),...(watered?{watered:true}:{})};
+    }
+    if(!v)return {};
     if(t.resource==='soil'){
       const ms=v.wet?Date.now()-v.wet:0;
       const duration=FarmSoils.season(t.id,v.crop).seconds*1000;
@@ -214217,12 +215011,6 @@ window.FarmYard=(()=>{
     water=document.createElement('small');buttons.can.append(water);stage.append(meter,belt);
     seeds=document.createElement('small');buttons.seeds.append(seeds);
     window.addEventListener('keydown',e=>{
-      if(visible&&modal.open&&modal.dataset.kind==='life-yard'&&!e.repeat&&
-          !e.altKey&&!e.ctrlKey&&!e.metaKey&&['y','c'].includes(e.key.toLowerCase())){
-        const pull=modal.querySelector('[data-choice=pull]');
-        if(pull){e.preventDefault();pull.click();}
-        return;
-      }
       if(!visible||!FarmGame.isOpen()||modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
       // Let the walking view consume a zoom reset without switching tools.
       if(e.defaultPrevented||e.isComposing||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
@@ -214245,6 +215033,12 @@ window.FarmYard=(()=>{
     last=key;meter.title=label;meter.setAttribute('aria-label',label);
     meter.textContent='⚡ '+q.energy+' / '+full;
     meter.classList.toggle('tired',q.energy<3);
+    if(selected==='can'){
+      const level=document.createElement('span');
+      level.className='water-level';level.textContent='Water '+q.water+'/'+capacity;
+      level.style.setProperty('--wet',100*q.water/capacity+'%');
+      meter.append(level);
+    }
     water.textContent=q.water;
     seeds.textContent=q.stuff.seeds;
     buttons.seeds.setAttribute('aria-label','Seeds · '+q.stuff.seeds+' left');
@@ -214343,6 +215137,7 @@ window.FarmYard=(()=>{
       fine(FarmIV.keys(FarmDay.time()).map(k=>'Key · '+k).join('   '))+
       fine(visual({id:'bench:94:130',resource:'bench'}).built?'There’s room for two on the bench.':'A bench for two takes 4 wood and 2 stone. Look for the boards by the house.'),[
       !FarmLife.visiting&&['Make, cook or sell',FarmKeepsakes.workshop,'workbench','$'+(state.farm?.coins??1000)+' in game money'],
+      ['Field notes',FarmForage.guide,'field-notes','Fish, trees and rocks'],
       !FarmLife.visiting&&['Things worth keeping',FarmKeepsakes.cabinet,'collection',FarmKeepsakes.collection().size+' collected'],
       FarmPage.group('Take a break',[
         q.stuff.smoked>0&&['Eat smoked fish',()=>eat('smoked'),'smoked','+6 energy'],
@@ -214396,8 +215191,8 @@ window.FarmYard=(()=>{
   }
   function help(){
     scene('Tools and planting','Tap a tool, then tap where you want to use it. Or switch tools with L and R, face your target and press Y or C. Tap the phone anytime to open it.',[
-      ['Plant something',()=>scene('A handful of seeds','Collect YHWH’s seeds. Look for grass tufts along city streets. Strip one with the pickaxe, then hoe the dirt. Tap a bed with Seeds to compare crops. Y repeats your choice. Water indoor pots and dry basins once. Elsewhere the rain takes care of it. Harvest with the sickle.',[['Back',()=>FarmNavigation.pop()||help()],away]),'plant'],
-      ['Gather or fish',()=>scene('What you can keep','Chop wood with the axe or break stone with the pickaxe. Tough pieces take more hits. You get stronger at 24 and 80 hits. The sickle cuts tall grass. Cast at the pond and pull when the float dips. You can always stop for a rest.',[['Back',()=>FarmNavigation.pop()||help()],away]),'gather'],
+      ['Plant something',()=>scene('A handful of seeds','Collect YHWH’s seeds. Look for grass tufts along city streets. Hoe a square, then water the soil before or after planting. A pickaxe levels an empty tilled square. Tap a bed with Seeds to compare crops. Y repeats your choice. Water indoor pots and dry basins once. Elsewhere the rain takes care of it. Harvest with the scythe.',[['Back',()=>FarmNavigation.pop()||help()],away]),'plant'],
+      ['Gather or fish',()=>scene('What you can keep','Chop wood with the axe or break stone with the pickaxe. Tough pieces take more hits. You get stronger at 24 and 80 hits. Walk near logs and stones to gather them. Use the rod to find water. Hold to cast, release, then tap when the float dives. Hold to lift the net and release to sink. You can always stop for a rest.',[['Back',()=>FarmNavigation.pop()||help()],away]),'gather'],
       ['Back to the bag',()=>FarmNavigation.pop()||pack(),'pack']],'yard');
   }
   function commit(q,cost,msg,start,action,repaint=false){
@@ -214435,22 +215230,27 @@ window.FarmYard=(()=>{
   }
   function needs(t){
     if(t?.resource==='prop')return t.tool;
-    if(t?.resource==='turf'||t?.resource==='grass'&&selected==='pick')return 'pick';
+    if(t?.resource==='bank')return selected==='line'?'line':'can';
+    if(t?.resource==='grass'&&['pick','sword'].includes(selected))return selected;
+    if(t?.resource==='turf')return ['hoe','can','sword','sickle'].includes(selected)?selected:'pick';
+    if(t?.resource==='earth'&&selected==='can')return 'can';
     if(t?.resource==='bench'&&selected==='axe'&&visual(t).built)return 'axe';
     if(t?.resource==='soil'){
       const v=visual(t);
+      if(v.stage==='bare'&&selected==='can')return 'can';
+      if(v.stage==='bare'&&selected==='pick'&&t.id.startsWith('plot:')&&!t.pot&&t.soilY===t.y-1)return 'pick';
       return v.stage==='bare'?'seeds':v.stage==='ripe'?'sickle':v.watered?undefined:'can';
     }
     return {earth:'hoe',tree:'axe',grass:'sickle',rock:'pick',well:'can',pond:selected==='line'?'line':'can'}[t?.resource];
   }
   function action(t){
     if(t.resource==='bin')return 'Open';
-    if(t.resource==='turf'||t.resource==='grass'&&selected==='pick')return 'Clear';
+    if(['turf','grass','soil'].includes(t.resource)&&selected==='pick')return 'Clear';
     if(t.resource==='bench')return visual(t).built?selected==='axe'?'Chop':'Sit':'Build';
     const tool=needs(t);
     if(!tool||tool!==selected)return 'Check';
     return {hoe:'Till',axe:'Chop',pick:'Break',seeds:'Plant',line:'Fish',
-      sickle:t.resource==='grass'?'Cut':'Harvest',can:t.resource==='soil'?'Water':'Refill'}[tool];
+      sword:'Slash',sickle:t.resource==='soil'?'Harvest':'Cut',can:['soil','earth','turf'].includes(t.resource)?'Water':'Refill'}[tool];
   }
   // Most gardens get enough water between visits. Old, unwatered outdoor
   // saves get a start time once. Paired beds queue a free, replay-safe shower.
@@ -214480,8 +215280,10 @@ window.FarmYard=(()=>{
     }
     bag.stuff.seeds--;bag.sowing=crop;selected='seeds';
     const {dry,seconds}=FarmSoils.season(t.id,crop);
-    if(!start)bag.plots[t.id]=dry?{crop}:{crop,wet:Date.now(),day:clock()};
-    const ok=commit(bag,1,crops[crop]+(dry?' · Water once.':' · Ready in '+seconds+'s'),start,crop);
+    const needsWater=dry&&!visual(t).watered;
+    if(bag.damp?.[t.id]){bag.damp={...bag.damp};delete bag.damp[t.id];}
+    if(!start)bag.plots[t.id]=needsWater?{crop}:{crop,wet:Date.now(),day:clock()};
+    const ok=commit(bag,1,crops[crop]+(needsWater?' · Water once.':' · Ready in '+seconds+'s'),start,crop);
     if(start&&ok)rain();
     return ok;
   }
@@ -214516,6 +215318,10 @@ window.FarmYard=(()=>{
       if(bench)q.built=false;
       else q.plots[key]={cut:Date.now(),day:clock()};
     }
+    if(profile.natural){
+      FarmForage.scatter(q,t,profile);
+      return commit(q,1,profile.label+' · '+(drop==='wood'?(profile.hardwood?'Hardwood':'Wood'):'Stone')+up,null,null,prop);
+    }
     supply(q,drop,amount);
     return commit(q,1,profile.label+' · +'+amount+' '+names[drop]+up,null,null,prop);
   }
@@ -214524,12 +215330,29 @@ window.FarmYard=(()=>{
     const tool=needs(t);
     if(tool&&tool!==selected)return say('Choose '+tools[tool][0]+', then tap again.');
     const q=read(),v=visual(t),id=t.id,start=!personal(id)&&window.FarmSharedYard?.begin(id);
+    if(selected==='can'&&['soil','earth','turf'].includes(t.resource)&&!v.crop){
+      if(v.watered)return say('The soil is already wet.');
+      if(!q.water)return say('Empty can · Face water and press Y.');
+      // The shared server only stores planted beds. Tie a pre-soak to the
+      // predecessor so a different harvest cannot reuse yesterday’s water.
+      q.damp={...q.damp,[id]:{day:clock(),tag:start?.prior||''}};
+      q.water--;
+      return commit(q,1,'Watered · '+q.water+' / '+capacity);
+    }
     switch(t.resource){
       case 'bin':return storage();
       case 'prop':case 'rock':case 'tree':return strike(t,q,start);
       case 'turf':
         if(!personal(id)||q.plots[id])return;
+        if(selected==='hoe'){
+          q.plots[id]={tilled:true};
+          return commit(q,1,FarmSoils.climate(id).soil+' · Ready to plant');
+        }
         q.plots[id]={cleared:true};
+        if(selected==='sickle'||selected==='sword'){
+          supply(q,'grass',1);
+          return commit(q,0,'+1 Grass');
+        }
         return commit(q,1,FarmSoils.climate(id).soil+' · Hoe the dirt.');
       case 'earth':
         if(!personal(id)||q.plots[id]&&!q.plots[id].cleared)return;
@@ -214542,14 +215365,18 @@ window.FarmYard=(()=>{
           q.plots[square]={cleared:true};
           return commit(q,1,FarmSoils.climate(square).soil+' · Hoe the dirt.');
         }
-        if(start)return commit(q,1,'Gathering grass…',start,'cut');
+        if(start)return commit(q,0,'Gathering grass…',start,'cut');
         q.plots[id]={cut:Date.now(),day:clock()};supply(q,'grass',1);
-        return commit(q,1,'+1 Grass   ·   '+q.stuff.grass+' in the bag');
+        return commit(q,0,'+1 Grass   ·   '+q.stuff.grass+' in the bag');
       case 'well':return refill();
-      case 'pond':
-        if(selected==='line')return cast();
+      case 'pond':case 'bank':
+        if(selected==='line')return cast(t);
         return refill();
       case 'soil':
+        if(selected==='pick'&&v.stage==='bare'){
+          q.plots[id]={cleared:true};
+          return commit(q,1,'Soil leveled');
+        }
         if(v.stage==='bare'&&!q.stuff.seeds)return scene('Out of seeds','Call the black cloud. Walk over a falling seed or tap it to collect it.',[
           ['Call YHWH',()=>{closeModal();FarmGame.summonYahweh();},'summon'],
           away],'yard');
@@ -214568,10 +215395,10 @@ window.FarmYard=(()=>{
           return root;
         }
         if(v.stage==='ripe'){
-          if(start)return commit(q,1,'Gathering '+v.crop+'…',start,'harvest:'+v.crop);
+          if(start)return commit(q,0,'Gathering '+v.crop+'…',start,'harvest:'+v.crop);
           supply(q,v.crop,1);
           if(personal(id))q.plots[id]={tilled:true};else delete q.plots[id];
-          return commit(q,1,'+1 '+crops[v.crop]+'   ·   Ready to plant again');
+          return commit(q,0,'+1 '+crops[v.crop]+'   ·   Ready to plant again');
         }
         if(v.watered){
           const bed=start?FarmSharedYard.garden()[id]:q.plots[id];
@@ -214597,34 +215424,20 @@ window.FarmYard=(()=>{
   }
   function refill(){
     selected='can';const q=read();q.water=capacity;
-    commit(q,0,'Watering can full   ·   '+capacity+' / '+capacity);
+    return commit(q,0,'Watering can full   ·   '+capacity+' / '+capacity);
   }
-  function cast(){
-    if(!read().energy)return scene('Beside the pond','Your hands are tired.',[['Take a breather',rest,'rest'],away],'yard');
-    let phase=0;
-    const root=show('At the pond',canvas(160,55,'A striped float resting on the water')+
-      '<p role="status">Wait for the float to dip…</p>',[['Pull the line',pull,'pull'],away],'yard');
-    const line=root.querySelector('p');
-    const active=()=>root.isConnected&&modal.open;
-    animate(root,(b,n,d)=>FarmYardArt.draw(b,n,d,'fish',phase),115);
-    const wait=1350+Math.floor(Math.random()*900);
-    setTimeout(()=>{if(active()){phase=1;line.textContent='A ripple. Hold still…';}},wait);
-    setTimeout(()=>{if(active()){
-      phase=2;line.textContent='It’s under! Pull now!';
-      root.querySelector('[data-choice=pull]').classList.add('chosen');
-    }},wait+950);
-    setTimeout(()=>{if(active()&&phase===2)miss('The float pops back up.');},wait+4400);
-    function miss(line){scene('A silver flash',line,[['Cast again',cast,'again'],away],'yard');}
-    function pull(){
-      if(!active())return;
-      if(phase!==2)return miss('Too soon. A little ring of water widens around the hook.');
-      const q=read();supply(q,'fish',1);
-      if(commit(q,1,'+1 Fish')){
-        const done=show('A sunfish',canvas(160,55,'A bright little sunfish on the line')+text('A whole sunset in the palm of your hand.'),[
-          ['Cast again',cast,'again'],['Head back',()=>closeModal(),'done']],'yard');
-        animate(done,(b,n,d)=>FarmYardArt.draw(b,n,d,'fish',3),120);
-      }
-    }
+  function cast(t){
+    if(!read().energy)return scene('Gone fishing','Your hands are tired.',[['Take a breather',rest,'rest'],away],'yard');
+    const townId=t.townId||'austin',habitat=t.habitat||'fresh';
+    const town=townId==='bodega'?'Bodega Bay':FarmTowns.all.find(c=>c.id===townId)?.name||t.label;
+    const label=(t.label==='Park pond'||t.label==='The pond'||t.label==='Seawater'||t.label==='Tidal water'?town:t.label)+
+      ' · '+({fresh:'Fresh water',tidal:'Tidal water',salt:'Salt water'})[habitat];
+    return FarmAngling.cast({townId,habitat,label},name=>{
+      const q=read();
+      supply(q,'fish',1);
+      FarmForage.record(q,town+' · '+habitat,name,1);
+      return commit(q,1,'+1 '+name);
+    });
   }
   return {crops,read,mount,pour,use,rain,hud,preference,refresh,visual,pack,snack,cycle,needs,action,choose,addSeeds,
     seedPacket,seedLabel:count=>seedPacket(count).label,
@@ -228844,28 +229657,20 @@ window.FarmJunction=(()=>{
     }
     function tree(x,y){
       const kind=garden==='fir'?'pine':'tree';
-      // Keep the palm trunk, willow fronds and winter snow with the tree.
-      if(window.FarmMaterials?.prop(kind,x,y,{block:'tree',w:32,h:45,label:garden==='palm'?'Palm':undefined})===false)return;
-      if(garden==='palm'){
-        e(x,y,12,3,'#46623885');
-        for(let j=0;j<30;j++){
-          const u=x+Math.round(4*Math.sin(j/9));
-          r(u-2,y-j,5,1,oak);r(u-2,y-j,j%4?1:4,1,'#db9452');
-        }
-        for(let i=-3;i<=3;i++)for(let j=0;j<14;j++){
-          const u=x+i*j*.52,v=y-29-j*(2.3-Math.abs(i)*.43)+j*j*.10;
-          r(u-2,v,4,5,'#1c6247');r(u-2,v,3,2,i%2?'#7fbb34':'#4c9d46');
-          if(j%3)r(u-2,v,2,1,'#c2dc5e');
-        }
-        for(let i=-1;i<2;i++)e(x+i*3,y-27+i%2,2,2,oak);
-      }else{
-        stamp(kind,x,y,x%3);
-        if(ice)for(let i=0;i<4;i++)e(x-1,y-39+i*8,3+2*i,2,'#ecfaff');
-        if(garden==='willow'&&!(ice&&c.id==='pyongyang'))for(let j=-16;j<19;j+=3){
-          const n=noise(j,x)%12;
-          r(x+j,y-26,1,n+9,'#285c4b');r(x+j+1,y-28,1,n+9,'#9bc73f');
-        }
+      if(garden!=='palm'||noise(x,y)%3||y<87)return FarmFieldArt.tree(a,FarmField.tree(c.id,x+':'+y),x,y,kind,ice);
+      // Preserve a few of the planted palms on the older streets.
+      if(window.FarmMaterials?.prop(kind,x,y,{block:'tree',w:32,h:45,label:'Palm'})===false)return;
+      e(x,y,12,3,'#46623885');
+      for(let j=0;j<30;j++){
+        const u=x+Math.round(4*Math.sin(j/9));
+        r(u-2,y-j,5,1,oak);r(u-2,y-j,j%4?1:4,1,'#db9452');
       }
+      for(let i=-3;i<=3;i++)for(let j=0;j<14;j++){
+        const u=x+i*j*.52,v=y-29-j*(2.3-Math.abs(i)*.43)+j*j*.10;
+        r(u-2,v,4,5,'#1c6247');r(u-2,v,3,2,i%2?'#7fbb34':'#4c9d46');
+        if(j%3)r(u-2,v,2,1,'#c2dc5e');
+      }
+      for(let i=-1;i<2;i++)e(x+i*3,y-27+i%2,2,2,oak);
     }
     for(let x=-7;x<w+8;x+=23){
       if(!exits.some(e=>e.dy<0&&Math.abs(e.x-x)<45))tree(x+noise(x,4)%6,79+noise(x,2)%8);
@@ -229130,7 +229935,7 @@ window.FarmJunction=(()=>{
         if(j%4===0)r(u,top+8+noise(j,y)%(base-top-9),4,1,'#ffffeba9');
       }
       pools.push([x,y-53]);
-      blocks.push({key:'shore',x:x-48,y:y-77,w:96,h:38});
+      blocks.push({key:'shore',site:id,habitat:FarmBanks.coast[id]?.[0]||id,x:x-48,y:y-77,w:96,h:38});
       if(river){
         for(const dx of [-46,45])tree(x+dx,y-76);
         if(id==='london-river'||id==='paris-river'){
@@ -229408,7 +230213,25 @@ window.FarmJunction=(()=>{
     // Rotate the landmarks in each park by city. Sparse districts have
     // distinct walks rather than rows of the same market stall or pond.
     const offset=noise(c.id.charCodeAt(0),c.id.length)%9;
+    // One public fishing spot per local habitat. Wilmington has no vacant
+    // blocks, so the freshwater pool fits in the lawn south of the last road.
+    const available=['fresh','salt','tidal'].filter(k=>FarmFish.list(c.id,k).length&&
+      (k==='fresh'||!blocks.some(b=>b.habitat===k)));
+    const sitesByWater=slots.concat([{x:103,y:h+3},{x:241,y:h+3},{x:517,y:h+3}]);
+    const samples=FarmField.all(c.id).rocks;
+    for(const [i,kind] of available.entries()){
+      const {x,y}=sitesByWater[i];
+      if(kind==='fresh')water(x,y-49);
+      else waterfront(x,y,kind);
+      if(i)continue;
+      const row=y-17;
+      samples.forEach((local,j)=>{
+        const u=x+Math.round((j-(samples.length-1)/2)*21);
+        FarmFieldArt.rock(a,blocks,local,u,row);
+      });
+    }
     for(const [i,{x,y}] of slots.entries()){
+      if(i<available.length)continue;
       const mode=(i+offset)%9;
       if(mode===0){
         if(ice)winterRink(x,y);

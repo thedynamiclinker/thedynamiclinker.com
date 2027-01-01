@@ -4321,7 +4321,9 @@ dialog[data-kind=life-paw]{
 .belt-latch[aria-expanded=false]::after{transform:rotate(180deg)}
 .yard-belt.folded{left:auto;right:8px;transform:none}
 .yard-belt.folded button[data-tool]:is([aria-pressed=false],[data-tool=glasses]){display:none}
-.yard-meter{position:absolute;top:7px;right:7px;background:#2a4035ec;color:#ffef99;box-shadow:inset 0 0 0 1px #c9e498;border:2px solid #4b392a;padding:2px 7px 4px;font:400 18px/1 'Ancestral Pixel',serif;pointer-events:none}
+/* Stack gauges under the date. The opposite corner belongs to zoom, mail and room controls. */
+.farm-era[aria-pressed=true]~.yard-meter{top:59px}
+.yard-meter{position:absolute;top:44px;left:7px;background:#2a4035ec;color:#ffef99;box-shadow:inset 0 0 0 1px #c9e498;border:2px solid #4b392a;padding:2px 4px 4px;font:400 18px/1 'Ancestral Pixel',serif;pointer-events:none}
 .yard-meter.tired{background:#813c23}
 .yard-open .farm-context{bottom:calc(var(--belt-offset) + var(--belt-lines) * (var(--belt-cell) + 1px) + 17px)}
 @media(orientation:portrait) and (max-height:690px){
@@ -4384,6 +4386,44 @@ b.calling-face{display:grid;place-items:center;font:64px 'Ancestral Pixel',serif
 .yard-varieties{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:6px;margin-top:9px}
 .yard-varieties .life-option{min-height:54px;padding:6px 8px;line-height:1.15}
 .yard-varieties small{font-size:14px}
+.yard-counts.field-records{grid-template-columns:1fr}
+.field-records b{margin-left:8px}
+.yard-meter .water-level{display:block;color:#e5fbff;margin-top:3px}
+.yard-meter .water-level::after{content:'';display:block;height:6px;margin:3px 0 1px;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(20% - 1px),#233545 calc(20% - 1px),#233545 20%),linear-gradient(to right,#56dfff var(--wet),#22304a var(--wet));border:1px solid #cbefff}
+
+@media(orientation:portrait),(min-height:541px){
+ #farm-game.at-crossroads .yard-open:has(.yard-meter:not([hidden])) .farm-context{
+   right:54px;max-width:min(55%,calc(100% - 163px))
+ }
+}
+
+/* farm-angling.css */
+/* Keep the same thumb position from casting through landing. */
+#modal .angling {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;
+  align-items:stretch;text-align:center;
+}
+#modal .angling canvas {
+  grid-column:1/-1;width:min(100%,84vh,480px);margin:3px auto 2px;
+  touch-action:none;user-select:none;-webkit-touch-callout:none;
+}
+#modal .angling [role=status] {
+  display:grid;place-items:center;grid-column:1/-1;
+  min-height:2.6em;line-height:1.25;margin:0;
+}
+#modal .angling [data-choice=angle] {
+  text-align:center;touch-action:none;user-select:none;-webkit-touch-callout:none;
+  background:#245754;color:#fff4c9;border-color:#243b43;
+  box-shadow:inset 0 2px #74a88a;min-height:52px;
+}
+#modal .angling[data-phase=bite] [data-choice=angle] {background:#a42e2e;box-shadow:inset 0 2px #ffbe6a}
+#modal .angling [data-choice=angle][aria-pressed=true] {background:#173d40;box-shadow:inset 0 3px #142933}
+@media(max-height:460px){
+  #modal .angling{gap:4px}
+  #modal .angling canvas{width:min(100%,68vh)}
+  #modal .angling [role=status]{min-height:1.3em}
+  #modal .angling [data-choice=angle]{min-height:42px}
+}
 
 /* farm-dialogue.css */
 /* A small carved frame for conversations. Leave games, maps, forms and
