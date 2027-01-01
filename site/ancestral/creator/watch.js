@@ -3,7 +3,8 @@ const player=document.querySelector('video');
 const options=[...document.querySelectorAll('nav a')];
 function select(autoplay=false){
   const current=new URLSearchParams(location.search).get('film');
-  const pick=options.find(a=>new URL(a.href).searchParams.get('film')===current)||options[1];
+  const pick=options.find(a=>new URL(a.href).searchParams.get('film')===current)||
+    options.find(a=>a.dataset.film==='Chandelier-Yahweh-V2');
   const version=pick.dataset.film.endsWith('-V2')?2:1;
   const title=pick.parentNode.getAttribute('aria-label')+' · V'+version;
   const revision=pick.dataset.revision||version+3;

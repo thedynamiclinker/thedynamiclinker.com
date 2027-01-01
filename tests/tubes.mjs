@@ -13,13 +13,15 @@ for (const [version, name, type] of [
   ['v2', 'Chandelier-Reanimated.webm', 'video/webm'],
   ['v2', 'Take-Me-to-Church-Reanimated.mp4', 'video/mp4'],
   ['v6', 'Bound-2-Yahweh.mp4', 'video/mp4'],
+  ['v7', '100-Years-Yahweh.mp4', 'video/mp4'],
+  ['v7', 'Milk-and-Honey-Yahweh.mp4', 'video/mp4'],
   ['v4', 'Chandelier-Yahweh.mp4', 'video/mp4'],
   ['v5', 'Chandelier-Yahweh-V2.mp4', 'video/mp4'],
   ['v5', 'Take-Me-to-Church-Yahweh-V2.mp4', 'video/mp4'],
   ['v4', 'Take-Me-to-Church-Yahweh.mp4', 'video/mp4'],
   ['v3', 'Chandelier-Starlight.mp4', 'video/mp4']
 ]) {
-  const inCreator = ['v4', 'v5', 'v6'].includes(version);
+  const inCreator = ['v4', 'v5', 'v6', 'v7'].includes(version);
   const path = '/ancestral/tubes/' + version + '/' + name;
   test(name + ' only offers opt-in attachments for Creator', async () => {
     const preview = {async fetch(request) {
@@ -47,9 +49,28 @@ for (const [version, name, type] of [
     const res = await get();
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), type);
-    const bytes = Buffer.from(await res.arrayBuffer());
-    assert.equal(bytes.length, Number(res.headers.get('content-length')));
-    assert.equal(res.headers.get('etag'), '"' + createHash('sha256').update(bytes).digest('hex') + '"');
+    // Hash the stream and keep just the bytes needed for the seek checks.
+    const size = Number(res.headers.get('content-length'));
+    const ranges = ['0-0', '-32', (size - 100) + '-'];
+    if (size > 10485765) ranges.push('10485750-10485765');
+    const samples = ranges.map(range => {
+      const [first,last] = range.split('-');
+      const start = first ? Number(first) : size - Number(last);
+      const end = first && last ? Number(last) : size - 1;
+      return {range,start,end,expected:Buffer.alloc(end - start + 1)};
+    });
+    const digest = createHash('sha256');
+    let offset = 0;
+    for await (const chunk of res.body) {
+      digest.update(chunk);
+      for (const {start,end,expected} of samples) {
+        const lo = Math.max(start,offset), hi = Math.min(end + 1,offset + chunk.length);
+        if (lo < hi) expected.set(chunk.subarray(lo - offset,hi - offset),lo - start);
+      }
+      offset += chunk.length;
+    }
+    assert.equal(offset,size);
+    assert.equal(res.headers.get('etag'), '"' + digest.digest('hex') + '"');
     if (inCreator) {
       assert.equal(res.headers.get('access-control-allow-origin'), '*');
       const cors = await get({'Access-Control-Request-Headers':'range'}, 'OPTIONS');
@@ -64,6 +85,8 @@ for (const [version, name, type] of [
         '82938902d9b0c3564592dab27c183fcf1ea9c04424eba62febef6861f6b7bb90';
       assert.equal(res.headers.get('etag'), '"'+original+'"');
     }
+    if (version === 'v6')
+      assert.equal(res.headers.get('etag'), '"cc9f8e966b7551d58cd7d6748f3f97f61d9781cb0df6cec2c21f908bf2552cf0"');
     if (version === 'v3') {
       const old = '"3c7bde6ae94da1efa24acae20b1549584bbd66edcae7da82cfd4bd7be6033456"';
       const fresh = await get({Range:'bytes=1-3', 'If-Range':old});
@@ -81,26 +104,26 @@ for (const [version, name, type] of [
     }
     const head = await get({}, 'HEAD');
     assert.equal(head.body, null);
-    assert.equal(Number(head.headers.get('content-length')), bytes.length);
-    for (const range of ['0-0', '10485750-10485765', '-32', (bytes.length - 100) + '-']) {
+    assert.equal(Number(head.headers.get('content-length')), size);
+    for (const {range,start,end,expected} of samples) {
       const part = await get({Range:'bytes=' + range});
-      const [first,last] = range.split('-');
-      const start = first ? Number(first) : bytes.length - Number(last);
-      const end = first && last ? Number(last) : bytes.length - 1;
       assert.equal(part.status, 206);
       if (inCreator)
         assert.equal(part.headers.get('access-control-allow-origin'), '*');
-      assert.equal(part.headers.get('content-range'), 'bytes ' + start + '-' + end + '/' + bytes.length);
-      assert.deepEqual(Buffer.from(await part.arrayBuffer()), bytes.subarray(start, end + 1));
+      assert.equal(part.headers.get('content-range'), 'bytes ' + start + '-' + end + '/' + size);
+      assert.deepEqual(Buffer.from(await part.arrayBuffer()), expected);
     }
-    assert.equal((await get({Range:'bytes=' + bytes.length + '-'})).status, 416);
+    assert.equal((await get({Range:'bytes=' + size + '-'})).status, 416);
     assert.equal((await get({}, 'POST')).status, 405);
   });
 }
 
-test('the public Worker routes Bound 2 and hides its backing blocks', async () => {
-  const root = 'https://thedynamiclinker.com/ancestral/tubes/v6/';
-  const file = 'Bound-2-Yahweh.mp4';
+for (const [revision, file] of [
+  ['v6', 'Bound-2-Yahweh.mp4'],
+  ['v7', '100-Years-Yahweh.mp4'],
+  ['v7', 'Milk-and-Honey-Yahweh.mp4']
+]) test('the public Worker routes ' + file + ' and hides its backing blocks', async () => {
+  const root = 'https://thedynamiclinker.com/ancestral/tubes/' + revision + '/';
   const read = (name, method = 'HEAD') => worker.fetch(new Request(root + name, {method}), {});
   for (const other of [file + '.part0', 'other.mp4', 'Chandelier-Yahweh-V2.mp4'])
     assert.equal((await read(other)).status, 404);
