@@ -479,12 +479,18 @@ function helpContent(){
  <p>${g('You can show someone this.','If it’s hard to find the words, show someone this message.')}</p><blockquote>“I’m having a hard time. Can you stay with me and help me tell my doctor today?”</blockquote></article>
  ${arRow(article('stroke-signs'))}${arRow(article('rough-day'))}${peRow(person('novant'))}`;
 }
-const version='1.2.3';
+const version='1.2.4';
 function wardCredits(){
  return `<section class="ward-credits" aria-labelledby="company">
  <header><b>About us</b>
  <h1 id="company">Wilkes and Son <span>Stroke Materials</span></h1>
  <p>Resources for stroking and what to do after.</p></header>
+ <figure class="company-cane">
+ <img src="./icon-192.png" width="96" height="96" alt="A red walking cane with three blue drops flying off the handle">
+ <figcaption><p>${g('We chose a sweating cane for our logo to show how hard physical therapy can be and what happens after a stroke.', 'Our logo, a perspiring walking cane, symbolizes the demands of physical therapy and the process of recovery following a stroke.')}</p>
+ <p><strong>Those are drops of sweat.</strong></p>
+ <p><i>We’re not taking questions.</i></p></figcaption>
+ </figure>
  <h2>With the help of our lovely assistants</h2>
  <ul role="list">
  <li><strong>Anita Handy, RN</strong> <span>Head of Stroke</span></li>

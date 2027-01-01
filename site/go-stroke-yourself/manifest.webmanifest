@@ -3,8 +3,8 @@
   "background_color": "#fff7e5", "theme_color": "#fff7e5", "display": "standalone",
   "scope": "./", "start_url": "./",
   "icons": [
-    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "./icon-1024.png", "sizes": "1024x1024", "type": "image/png" }
+    { "src": "./icon-192.png?cane=1", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png?cane=1", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon-1024.png?cane=1", "sizes": "1024x1024", "type": "image/png" }
   ]
 }

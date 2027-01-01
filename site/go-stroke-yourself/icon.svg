@@ -1,12 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">A red walking cane working up a sweat</title>
 <path fill="#ffbf32" d="M0 0h512v512H0z"/>
-<circle fill="#ed522b" cx="256" cy="256" r="180"/>
-<g stroke="#182620" stroke-width="17" stroke-linejoin="round" stroke-linecap="round" transform="rotate(16 256 256)">
-<path d="M256 318v98m-62-2h124" fill="none"/>
-<path d="M141 204v30a115 115 0 0 0 230 0v-30" stroke="#fff7df" stroke-width="40" fill="none"/>
-<path d="M141 204v30a115 115 0 0 0 230 0v-30" fill="none"/>
-<rect x="176" y="83" width="160" height="227" rx="72" fill="#fdf6dc"/>
-<path d="M180 156h42m-42 40h42m112-40h-42m42 40h-42M225 244q31 33 62 0" fill="none"/>
-</g>
-<path fill="#fff7df" stroke="#182620" stroke-width="9" d="m134 70 26 98-41-15-10 46-41-102 44 14zM438 180l-53 74 44-6 1 45 52-90-42 8z"/>
-</svg>
+<g transform="translate(256 256) scale(.333) translate(-640 -628)" stroke="#12261e" stroke-linecap="round" stroke-linejoin="round">
+  <path fill="#f54c22" stroke-width="33" d="M281 1032 500 440Q448 418 502 330C634 112 928 227 902 452C893 571 757 566 771 470C793 333 655 330 614 439L401 1061Z"/>
+  <path fill="#fff7df" stroke="none" d="M535 340C566 278 648 235 702 241C743 245 741 286 707 286C641 285 602 314 561 359C542 379 522 365 535 340Z"/>
+  <path fill="#12261e" stroke-width="20" d="M288 1004Q350 1042 415 1036Q426 1037 427 1060L435 1160C440 1240 173 1200 219 1122L266 1014Q273 1000 288 1004Z"/>
+  <path stroke="#fff7df" fill="none" stroke-width="23" d="m289 1057-39 75m90-60-20 84m77-79 2 84"/>
+  <path fill="#36bef4" stroke-width="26" d="M813 196C817 114 898 25 964 57C1018 84 994 152 932 155C882 157 848 164 813 196ZM915 283C965 198 1093 147 1142 220C1192 299 1097 363 1029 320C980 290 957 274 915 283ZM960 398C1034 380 1142 442 1091 511C1060 552 1009 512 1001 476Q987 419 960 398Z"/>
+  <path stroke="none" fill="#fff7df" d="M900 126Q947 105 952 83C987 100 956 139 900 126M1046 271Q1100 274 1105 230C1146 257 1108 324 1046 271M1032 469Q1066 485 1073 449C1100 486 1058 523 1032 469"/>
+</g></svg>
