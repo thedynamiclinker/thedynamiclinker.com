@@ -601,3 +601,77 @@
 
   .showcase-system-pair .code-emblem { grid-row: 1; }
 }
+
+/* Standalone products sit outside the organization directory. */
+@font-face {
+  font-family: "Stroke Display";
+  src: url("/go-stroke-yourself/anton.woff2") format("woff2");
+  font-display: swap;
+}
+
+.enterprise-home .enterprise-products {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 2vw, 1.5rem);
+  padding-block: 1rem clamp(2rem, 4vw, 3.5rem);
+  text-align: left;
+}
+
+.enterprise-home .enterprise-products > aside { padding: 0; }
+
+.enterprise-home .enterprise-products > aside > a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-items: stretch;
+  height: 100%;
+  text-decoration: none;
+}
+
+.enterprise-home .enterprise-products > aside > a:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 4px;
+}
+
+.enterprise-home .enterprise-products > aside img {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 2;
+}
+
+.enterprise-home .enterprise-products > aside > a > span {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: .8rem;
+  padding: clamp(1.2rem, 2.65vw, 2.25rem);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.stroke-shelf a {
+  color: #182620;
+  background: #fff8e6;
+  border: 3px solid #182620;
+  box-shadow: 0 4px #10272733;
+  font: 500 1.125rem/1.45 var(--sans);
+}
+
+.stroke-shelf img {
+  object-fit: contain;
+  background: #ffbf32;
+}
+
+.stroke-shelf strong {
+  font: 400 clamp(2rem, 3.75vw, 2.9rem)/1.16 "Stroke Display", var(--sans);
+  text-wrap: balance;
+}
+
+.stroke-shelf b { color: #006354; font-weight: 750; }
+.stroke-shelf a:is(:hover, :focus-visible) b { text-decoration: underline; }
+
+@media (max-width: 48rem) {
+  .enterprise-home .enterprise-products { grid-template-columns: minmax(0, 1fr); }
+}
