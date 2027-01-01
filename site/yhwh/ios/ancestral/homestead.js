@@ -51707,6 +51707,22 @@ window.FarmSixCoda=(()=>{
   // bars at these turnarounds to fit the party, preserving the final chord
   // and its two seconds of decay. Source and camera both run at 120 bpm.
   const turns={20:12,22:14,24:14,26:14,28:18,30:12,32:20,34:16,36:28,38:20};
+  // A second chain catches between the pulls on Gift's recording. Reuse
+  // short runs of links from the quiet opening, tightening the spacing
+  // as the smoke coils. [cue time, sample time, speed, gain]
+  const links=[
+    [.296,1.654,1.12,.45],[.674,.52,.91,.42],
+    [1.815,.12,1.08,.46],[2.29,1.894,.92,.42],
+    [3.425,.52,1.15,.56],[3.686,.12,.89,.4],
+    [4.828,1.654,.94,.52],[5.253,.52,1.1,.56],
+    [6.104,1.894,1.16,.55],[6.43,.12,.9,.44],
+    [7.284,.52,.93,.56],[8.654,1.654,1.09,.53],
+    [9.724,.12,.9,.54],[10.206,1.894,1.1,.55],
+    [10.726,1.654,.94,.6],[11.306,.12,1.13,.56],
+    [11.748,.52,.9,.64],[12.098,1.894,1.08,.62],
+    [12.429,.12,1.15,.56],[12.726,1.654,.98,.54],
+    [13.002,1.894,1.12,.52],[13.229,.52,1.18,.48]
+  ];
   function create(ctx){
     const bank=new Map();
     let active;
@@ -51742,17 +51758,18 @@ window.FarmSixCoda=(()=>{
       active={key,start,span,bus,sources};
       bus.gain.value=key==='mowing' ? .64 : .76;
       bus.connect(ctx.destination);
-      function part(begin,end,offset,fadeIn,fadeOut){
+      function part(begin,end,offset,fadeIn,fadeOut,level=1,rate=1){
         const from=Math.max(begin,age);
         if(from+.003>=end)return;
         const src=ctx.createBufferSource(),amp=ctx.createGain(),gain=amp.gain;
         src.buffer=buffer;src.connect(amp);amp.connect(bus);
+        src.playbackRate.value=rate;
         const t=start+from,stop=start+end;
         gain.setValueAtTime(0,t);
-        gain.linearRampToValueAtTime(1,Math.min(stop-.002,Math.max(t+.005,start+begin+fadeIn)));
-        gain.setValueAtTime(1,Math.min(stop-.002,Math.max(t+.006,stop-fadeOut)));
+        gain.linearRampToValueAtTime(level,Math.min(stop-.002,Math.max(t+.005,start+begin+fadeIn)));
+        gain.setValueAtTime(level,Math.min(stop-.002,Math.max(t+.006,stop-fadeOut)));
         gain.linearRampToValueAtTime(0,stop);
-        src.start(t,from+offset,end-from);
+        src.start(t,begin+offset+(from-begin)*rate,(end-from)*rate);
         sources.push(src);
       }
       const turn=key==='celebrate'&&turns[span];
@@ -51765,6 +51782,9 @@ window.FarmSixCoda=(()=>{
         // at 78 percent instead of running the entire sample at high pitch.
         const offset=key==='mowing' ? .78*Math.max(0,8-span):0;
         part(0,span,offset,offset ? .05 : .005,offset ? .09 : .024);
+        if(key==='gift')for(const [at,sample,rate,level] of links){
+          part(at,Math.min(span,at+.27/rate),sample-at,.007,.042,level,rate);
+        }
       }
     }
     return {sync,stop};
@@ -68399,8 +68419,8 @@ window.FarmSixGift=(()=>{
     const at=(l,r)=>ramp(t,l,r),grow=at(.25,5.6),awake=at(1.2,3.25);
     const turn=at(4.2,10.75),tight=at(10.38,13.92),crush=at(13.53,14.04);
     const after=at(14.04,15.38),day=at(14.04,15.38)*.15;
-    // Hold the wide shot as the back coils climb above the wing. Push in
-    // only after both shoulders are in the grip, tracking his eyes.
+    // Once both shoulders are caught, ease away until the flash. Keep the
+    // surrounding banks in the foreground as the winged figure recedes.
     const mass=at(4.52,8.8),reach=at(7.08,10.98);
     const tall=h/u,broad=w/u;
     const cut=at(10.96,13.08),release=at(14.02,14.48);
@@ -68432,7 +68452,9 @@ window.FarmSixGift=(()=>{
     const tail=at(7.8,11.45)*.065+cut*.058;
     const approach=at(4.35,5.95)*.044;
     const wide=-.066+approach-.099*at(5.87,8.16)+.026*reach;
-    const close=mix(wide,.93,cut);
+    // The Regent's projected scale is proportional to 1 + 4 * close.
+    const retreat=at(10.96,13.96),size=1-.24*retreat;
+    const close=((1+4*wide)*size-1)/4;
     const drift=-u*.072*at(4.24,6.8)*(1-reach);
     // Hard pull, two attempts at breaking free, then one last recoil.
     // The grip follows the chest with a short lag. His head pulls against it.
@@ -68444,13 +68466,13 @@ window.FarmSixGift=(()=>{
       .034*pull(11.77,12.04,12.79)-.036*pull(13.12,13.45,14.05);
     const shot={t:3.4+t*.7,late:true,hp:1,total:1012,struggle,
       orbit:roll*(1-cut)+struggle*(.38-.18*cut),tilt:-.085*turn+.08*cut+tug*.81,
-      close,focusY:110+330*(1-cut)/(1+5.1*cut),still,
+      close,focusY:440,still,
       expression:'caught',expressionAmount:at(6.1,13.98),constrict:tight,fall:0};
     // Match the Regent projection and its heave. Keep the lip of
     // the collar just below the jaw in both tall and wide viewports.
     const lens=min(broad*.95,tall*.678)*(1+4*close)/1448;
     const throat=tall*(-.055+.028*close)+lens*
-      (242-shot.focusY-67*sin(shot.t*T/4.96)*(1-close)**2)-.115*cut+.031*at(12.34,13.62);
+      (242-shot.focusY-67*sin(shot.t*T/4.96)*(1-close)**2)+.012*retreat;
     const phase=t*.65+1.8,shock=at(13.96,14.045)*(1-at(14.04,14.36));
     const particles=[];
     function push(x,y,z,r,k,spin,alpha,stretch){
@@ -68479,7 +68501,7 @@ window.FarmSixGift=(()=>{
       // rises over the far shoulder, curls back and cinches at the neck.
       const angle=s*PI*3.8+.35*sin(s*T)-roll*s+.49*tight*s;
       const neck=ramp(s,.53,.89);
-      const radius=mix(edge+.057*sin(PI*s),.136+.133*cut,neck);
+      const radius=mix(edge+.057*sin(PI*s),.136*size,neck);
       const depth=-sin(angle);
       const height=mix(.19-.48*s+(.12+.15*(tall-1))*sin(angle*.65),throat+tug*.7,neck);
       const b=height+depth*(.022+.18*(1-neck))+.038*sin(3*angle+t*.6)*(1-.74*neck);
@@ -68506,7 +68528,7 @@ window.FarmSixGift=(()=>{
         const end=ramp(q,.744,.927);
         const billow=.83+.15*sin(q*19+phase)+.085*cos(q*34-t);
         const body=.039+.068*grow+.054*head+.034*sin(PI*q)+
-          mass*(.163+.047*cut)*billow*(1-end)-end*(.052+.054*head-.075*cut);
+          mass*(.163+.047*cut)*billow*(1-end)-end*(.052+.054*head+.013*retreat);
         for(let j=0;j<sections;j++){
           const k=i*17+j*2001,a=seed(k+18),b=seed(k+7),l=seed(k+8);
           const angle=i*2.39996+t*(.32+.34*l)+j*1.77;
@@ -68519,13 +68541,13 @@ window.FarmSixGift=(()=>{
           const angleOut=k*1.71;
           const dispersal=after*(.67+.54*l);
           const dissolve=1-ramp(after,.04+.21*b,.7+.28*b);
-          const zoom=(1+.17*cut)*(1-.28*crush*(1-after));
+          const zoom=(1+.17*cut*(1-end))*(1-.28*crush*(1-after));
           const px=(x+dx)*zoom+dispersal*cos(angleOut),pz=z+dz*(1-.63*mass)+after*(b-.3);
           // The bottom coil grows towards the lens, leaving the face
           // visible in the gap between the receding and approaching banks.
           const near=ramp(pz,-.07,0)*mass;
-          const joint=throat+tug*.82-.052-.024*cut;
-          const low=mix(.09+.34*cut,joint,end)+.58*r;
+          const joint=throat+tug*.82-.052*size;
+          const low=mix(.09,joint,end)+.58*r;
           const offset=near*ramp(.36+.11*cut-abs(px),0,.22);
           const py=mix(y+dy,max(low+dy*.29,y+dy),offset)+dispersal*sin(angleOut)-after*.23;
           push(px,py,
