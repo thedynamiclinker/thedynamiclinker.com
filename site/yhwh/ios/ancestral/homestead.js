@@ -21811,6 +21811,7 @@ window.FarmTubes=(()=>{
   // One ordered catalog for the gallery, the player and both download lists.
   const editionsOf=source=>window.FarmCreator.catalog.get(source)||[];
   const latest=source=>editionsOf(source).at(-1);
+  const editionLabel=(version,creator)=>(creator?'Version ':'16-bit V')+version;
   const allFilms=()=>[...window.FarmCreator.catalog.values()].flat();
   const downloadTracks=records=>{
     const songs=Object.values(records),keys=new Set(songs.map(t=>t.source));
@@ -22096,13 +22097,13 @@ window.FarmTubes=(()=>{
           return file.source===track.source&&(!format||file.name.toLowerCase().endsWith('.'+format));
         });
         if(!rows.length){
-          status.textContent='No download saved by Tubes. Files you added yourself stay on your device.';
+          status.textContent='No saved download found. Files you added yourself stay on your device.';
           keep.textContent='Close';return;
         }
-        status.textContent='The song stays in your playlist and Favorites.';
+        status.textContent=format==='film'?'The film stays in Creator.':'The song stays in your playlist and Favorites.';
         for(const file of rows){
           const cut=cuts.find(c=>c.source===file.source);
-          const label=cut?(animatedCopy(cut,[file])?'16-bit V'+cut.version:'Previous 16-bit'):
+          const label=cut?(animatedCopy(cut,[file])?editionLabel(cut.version,format==='film'):'Previous 16-bit'):
             (/\.mp3$/i.test(file.name)?'Audio':'Original video');
           const remove=document.createElement('button');
           remove.type='button';remove.className='tube-remove';
@@ -22139,7 +22140,7 @@ window.FarmTubes=(()=>{
         previous?.remove();
         const cut=latest(track.source);
         if(!cut)return null;
-        const link=downloadLink(cut,track.title);
+        const link=downloadLink(cut,'16-bit '+track.title);
         link.className='tube-animated';
         link.innerHTML=arrow+'<span>16-bit</span>';
         return link;
@@ -22444,7 +22445,7 @@ window.FarmTubes=(()=>{
     // host for an attachment there, leaving the immutable player URL alone.
     link.href=cut.url+(new URL(cut.url).origin===location.origin?'':'?download=1');
     link.download=cut.name;
-    link.title='Download 16-bit '+title+' · Version '+cut.version;
+    link.title='Download '+title+' · Version '+cut.version;
     link.setAttribute('aria-label',link.title);
     link.innerHTML=arrow;
     return link;
@@ -22470,7 +22471,7 @@ window.FarmTubes=(()=>{
     for(const track of records){
       function add(format,version){
         if(!recording(track,format,movies,version))return;
-        const name=track.title+(version?' · 16-bit V'+version:format==='mp3'?' · Audio':'');
+        const name=track.title+(version?' · '+editionLabel(version,track.filmOnly):format==='mp3'?' · Audio':'');
         rows.push({key:track.source+'-'+format+(version||''),name,track,format,version});
       }
       if(!track.filmOnly)add('mp4');
@@ -245710,6 +245711,10 @@ window.FarmVideos=(()=>{
 'use strict';
 window.FarmCreator=(()=>{
   const works=[
+    {id:'100-years',title:'100 Years',artist:'YHWH & Abraham',length:'1:42',source:'YHWH_SHORT2',
+      cuts:['https://ld0.org/ancestral/tubes/v7/100-Years-Yahweh.mp4']},
+    {id:'milk-honey',title:'Milk & Honey',artist:'YHWH & Abraham',length:'1:33',source:'YHWH_SHORT1',
+      cuts:['https://ld0.org/ancestral/tubes/v7/Milk-and-Honey-Yahweh.mp4']},
     {id:'bound-2',title:'Bound 2',artist:'Kanye West',length:'4:13',source:'BBAtAM7vtgc',
       cuts:['https://ld0.org/ancestral/tubes/v6/Bound-2-Yahweh.mp4']},
     {id:'chandelier',title:'Chandelier',artist:'Sia',length:'3:51',source:'2vjPBrBU-TM',
@@ -245723,6 +245728,8 @@ window.FarmCreator=(()=>{
         'https://ld0.org/ancestral/tubes/v5/Take-Me-to-Church-Yahweh-V2.mp4'
       ]}
   ];
+  const singles=works.filter(work=>work.cuts.length===1);
+  const editions=works.filter(work=>work.cuts.length>1);
   // Append releases in order. The last cut is the one offered in Tubes.
   const catalog=new Map(works.map(work=>[work.source,work.cuts.map((url,i)=>({
     source:'pixel-'+work.id+(i?'-v'+(i+1):''),name:url.split('/').pop(),format:'mp4',version:i+1,url
@@ -245780,9 +245787,10 @@ window.FarmCreator=(()=>{
         const version=i+1;
         return '<div class="creator-tile"><button type="button" class="creator-cut" data-work="'+work.id+'" data-version="'+version+
           '" aria-label="'+work.title+' · Version '+version+'">'+
-          '<span class="creator-still"><img src="'+poster(work,version)+'" alt=""><time>'+work.length+'</time></span>'+
-          (single?'<span class="creator-title">'+label+'</span>':'')+
-          '<span class="creator-caption">Version '+version+'</span></button></div>';
+          '<span class="creator-still"><img src="'+poster(work,version)+'" alt="">'+
+            (single?'<span class="creator-version">V'+version+'</span>':'')+'<time>'+work.length+'</time></span>'+
+          '<span class="creator-caption">'+(single?'<span class="creator-title">'+label+'</span>':'Version '+version)+
+          '</span></button></div>';
       }).join('')+'</section>';
   }
   function open(){
@@ -245791,8 +245799,8 @@ window.FarmCreator=(()=>{
       '<div class="creator-show" hidden><div class="creator-slot"></div>'+
         '<div class="creator-error" role="alert" hidden>Couldn’t load this film.<button type="button">Try again</button></div>'+
         '<div class="creator-bar"><span></span><div role="group" aria-label="Switch versions at this point"></div></div></div>'+
-      '<div class="creator-shelf">'+section(works[0])+'<div class="creator-archive">'+
-        works.slice(1).map(section).join('')+'</div></div></div>',[],'creator');
+      '<div class="creator-shelf"><div class="creator-premieres">'+singles.map(section).join('')+'</div>'+
+        '<div class="creator-archive">'+editions.map(section).join('')+'</div></div></div>',[],'creator');
     const find=s=>box.querySelector(s);
     const banner=find('.creator-banner'),show=find('.creator-show'),slot=find('.creator-slot');
     const tabs=find('.creator-bar div'),error=find('.creator-error');
@@ -245801,7 +245809,7 @@ window.FarmCreator=(()=>{
     let session;
     function stage(playing){
       banner.hidden=playing;show.hidden=!playing;
-      banner.parentElement.classList.toggle('creator-featured',!playing&&works[0].cuts.length===1);
+      banner.parentElement.classList.toggle('creator-featured',!playing&&singles.length>0);
     }
     stage(false);dusk(find('canvas'));
     const api=FarmTubes.creator,native=!!window.TubeFiles?.request,controls=new Map();
