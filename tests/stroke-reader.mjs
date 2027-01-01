@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readdirSync, readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 
 const source = ["data.js", "app.js"].map(name =>
@@ -138,7 +138,7 @@ test("swearing starts on, is independent of Grug and never edits personal notes"
   const swears = /\b(?:dumbass|assholes?|ass|fuck\w*|shit|goddamn|damn|bitch|dick|hell)\b/i;
   for (const simple of [true,false]) {
     assert.equal(r.state.simple,simple);
-    for(const path of ["home","article/rewire"])assert.match(r.visit(path),/Your dumbass brain still learns/);
+    for(const path of ["home","article/rewire"])assert.match(r.visit(path),/Your brain still learns, dumb ass\./);
     await r.click("swear");
     assert.equal(reader(storage).state.swear,false);
     for (const path of routes) assert.doesNotMatch(r.visit(path)+r.nodes.nav.innerHTML,swears,path);
@@ -159,7 +159,7 @@ test("swearing starts on, is independent of Grug and never edits personal notes"
 test("the serious page is opt-in and an explicit request opens help directly",async () => {
   const storage=new Map(), r=reader(storage);
   const off=r.visit("help");
-  assert.match(off,/unless you were asking for it/);
+  assert.match(off,/What the fuck\? I mean Christ, why would we do that to you unless you were asking for it/);
   assert.doesNotMatch(off,/checked|tel:|sms:|suicide/i);
   assert.match(r.setHelp(true),/href="tel:911"/);
   assert.equal(reader(storage).state.showHelp,true);
@@ -249,12 +249,13 @@ test("Listen ignores old voice choices and keeps other preferences",async()=>{
     assert.match(r.nodes.tools.innerHTML,/data-act="listen"/);
     r.visit("home");
     r.nodes.page.querySelector=()=>({innerText:"Go Stroke Yourself"});
+    r.nodes.page.querySelectorAll=()=>[];
     assert.equal(runInNewContext("readingList()[0].file",r.sandbox),"him-home.mp3");
     assert.equal(runInNewContext('browserVoice([{name:"Daniel",lang:"en-US",default:true},{name:"Samantha",lang:"en-US"}],false).name',r.sandbox),"Samantha");
   }
 });
 
-test("one narrator, with recordings only when the wording matches",async()=>{
+test("one narrator, uncensored recordings and alternate text read on device",async()=>{
   const r=reader();
   r.visit("revue");
   r.nodes.page.querySelector=selector=>({
@@ -263,7 +264,7 @@ test("one narrator, with recordings only when the wording matches",async()=>{
   const files=()=>Array.from(runInNewContext("readingList()",r.sandbox),part=>part.file);
   assert.deepEqual(files(),["revue","stage","shirt","off","on"].map(part=>"him-"+part+".mp3"));
   await r.click("swear");
-  assert.equal(files()[3],"");
+  assert.equal(files()[3],"him-off.mp3");
   await r.click("simple");
   assert.ok(files().every(file=>!file));
   await r.click("simple");
@@ -276,9 +277,9 @@ test("offline reader preloads just the woman’s performance and serves valid au
   let audio;
   const ctx={self:{registration:{scope},addEventListener(){}},URL,Response,
     caches:{open:async()=>({match:async()=>new Response(audio)})}};
-  const {files,cachedResponse}=runInNewContext(sw+"\n;({files,cachedResponse})",ctx);
+  const {recordings:files,cachedResponse}=runInNewContext(sw+"\n;({recordings,cachedResponse})",ctx);
   const names=files.filter(n=>n.endsWith(".mp3"));
-  assert.equal(new Set(names).size,8);
+  assert.deepEqual(names.sort().join(","),readdirSync(new URL("../site/go-stroke-yourself/",import.meta.url)).filter(name=>name.endsWith(".mp3")).sort().join(","));
   for(const name of names){
     assert.match(name,/^him-/);
     audio=readFileSync(new URL("../site/go-stroke-yourself/"+name,import.meta.url));

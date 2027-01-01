@@ -1,7 +1,7 @@
 import Stripe from 'stripe';
 import {currentUser, publicOrigin} from './auth.mjs';
 
-const PRICES = [10000, 5000, 2500, 1250]; // USD cents per month
+const PRICES = [10000, 5000, 2500, 2000]; // USD cents per month
 const PLAN = 'A Nice Big Stroke';
 const CLOSED = new Set(['canceled', 'incomplete_expired']);
 const EVENTS = new Set([
@@ -32,15 +32,18 @@ const supportLinks = new Map([
   [10000, 'https://buy.stripe.com/7sY28rbNF43Xe1HfsEew800'],
   [ 5000, 'https://buy.stripe.com/dRm8wPg3V7g93n3eoAew801'],
   [ 2500, 'https://buy.stripe.com/dRmeVdeZR7g9bTza8kew802'],
-  [ 1250, 'https://buy.stripe.com/4gM5kDg3VeIB3n380cew803']
+  [ 2000, 'https://buy.stripe.com/6oU9AT191dEx9Lra8kew804']
 ]);
 const supportPortal = 'https://billing.stripe.com/p/login/7sY28rbNF43Xe1HfsEew800';
 export const hostedSupport = env => env.GSY_SUPPORT === 'live-links' && !env.STRIPE_SECRET_KEY;
 async function readStage(request) {
   const body = await request.json().catch(() => null);
-  if (!Number.isInteger(body?.stage) || !PRICES[body.stage] || Object.keys(body).length !== 1)
-    return null;
-  return body.stage;
+  const stage = body?.stage;
+  if (!Number.isInteger(stage) || !PRICES[stage]) return null;
+  // Phones with the previous price must never open a more expensive checkout.
+  // A client can confirm the displayed amount but cannot set the charge.
+  if (Object.keys(body).length === 1 && stage !== 3) return stage;
+  return Object.keys(body).length === 2 && body.expectedCents === PRICES[stage] ? stage : null;
 }
 
 // A fresh opaque customer per account. Never search Stripe by email, accept
@@ -80,8 +83,9 @@ async function stateOf(stripe, row) {
       sub.metadata?.gsy_account !== row.account_ref ||
       sub.items?.data?.length !== 1 || item.quantity !== 1 ||
       price?.currency !== 'usd' || price.recurring?.interval !== 'month' ||
-      price.recurring.interval_count !== 1 || !PRICES.includes(amount) ||
-      PRICES[Number(sub.metadata.gsy_stage)] !== amount) {
+      price.recurring.interval_count !== 1 ||
+      !(PRICES[Number(sub.metadata.gsy_stage)] === amount && PRICES.includes(amount) ||
+        (sub.metadata.gsy_stage === '3' && amount === 1250))) {
     return {...free, status: 'review'};
   }
   const cancelAt = sub.cancel_at ?? (sub.cancel_at_period_end ? item.current_period_end : null);
@@ -150,9 +154,9 @@ async function checkout(db, stripe, row, stage, returnURL) {
     const s = await getSession(db, stripe, row, returnURL);
     if (s.livemode !== !!row.live || id(s.customer) !== row.customer || s.mode !== 'subscription' ||
         s.metadata?.gsy_account !== row.account_ref) throw new Error('Session mismatch');
-    if (s.status === 'open' && row.stage === stage) {
+    if (s.status === 'open' && row.stage === stage && s.amount_subtotal === PRICES[stage]) {
       if (!hosted(s.url, 'checkout.stripe.com') ||
-          s.currency !== 'usd' || s.amount_subtotal !== PRICES[stage]) throw new Error('Checkout mismatch');
+          s.currency !== 'usd') throw new Error('Checkout mismatch');
       return reply({url: s.url});
     }
     if (s.status === 'open') {

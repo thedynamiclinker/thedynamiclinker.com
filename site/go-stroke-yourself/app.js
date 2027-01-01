@@ -21,7 +21,7 @@ const persist=()=>write('state',state);
 const tone=(original,clean)=>state.swear?original:clean;
 // Edit only app copy. Leave notes, destinations, email drafts and stored text untouched.
 const cleanPhrases=[
- ['Your dumbass brain','Your brain'],['asshole','guy'],['gives you hell','gives you trouble'],
+ ['Your brain still learns, dumb ass.','Your brain still learns.'],['asshole','guy'],['gives you hell','gives you trouble'],
  ['give you hell','give you trouble'],['give the neighbors hell','keep an eye on the neighbors'],
  ['one damn step','one step'],['That damn zipper','That stubborn zipper'],
  ['How the hell','How'],['how the hell','how'],['Hell if I know','Beats me'],
@@ -79,7 +79,7 @@ function drawing(kind){
 const btn=(label,act,css='',more='')=>`<button type="button" class="btn ${css}" data-act="${esc(act)}" ${more}>${label}</button>`;
 const go=(label,path,css='')=>`<a class="btn ${css}" href="#${esc(path)}">${label}</a>`;
 const ext=(label,url,css='')=>safeURL(url)?`<a href="${safeURL(url)}" class="btn ${css}" rel="noreferrer noopener" target="_blank">${label} ${ico('expand')}</a>`:'';
-const row=(path,title,sub='',top='',accent='')=>`<a class="row ${accent}" href="#${esc(path)}"><div>${top?`<small>${esc(top)}</small>`:''}<strong>${esc(title)}</strong>${sub?`<span>${esc(sub)}</span>`:''}</div>${ico('next')}</a>`;
+const row=(path,title,sub='',top='',accent='',aside='')=>`<a class="row ${accent}" href="#${esc(path)}"><div>${top?`<small>${esc(top)}</small>`:''}<strong>${esc(title)}</strong>${aside?`<em class="aside">${esc(aside)}</em>`:''}${sub?`<span>${esc(sub)}</span>`:''}</div>${ico('next')}</a>`;
 const head=(kicker,title,intro='')=>`<div class="title"><span class="tag">${esc(kicker)}</span><h1>${esc(title)}</h1>${para(intro)}</div>`;
 const chip=(path,label,on)=>go(esc(label),path,'chip'+(on?' selected':''));
 const grid=content=>`<div class="list">${content}</div>`;
@@ -134,7 +134,7 @@ function home(){
  const first=article('rewire');
  return '<p class="motto"><i>Making the inevitability of death a little funnier since 2027.</i></p>'+poster()+`<div class="greet"><h2>${g('What sounds good?','Where to start')}</h2></div>
  <div class="tiles">
- ${choose(g('Have a laugh','Comedy'),g('Dick jokes. Doctors. Carlin.','George Carlin and a few of our own.'),'laugh','laughs','yellow')}
+ ${choose(g('Strokes and jokes','Comedy'),g('You’ll die laughing.','George Carlin and a few of our own.'),'laugh','laughs','yellow')}
  ${choose(g('Get back to it','Back in action'),'The refractory period.','try','steps','sky')}
  ${choose(g('Find a study','Clinical studies'),g('Who’s looking for people?','Openings here and from home.'),'live/trials','chat','mint')}
  ${choose(g('Read up','The brain & body'),g('Brains, sex and other moving parts.','Neuroplasticity, sex and sleep.'),'read','brain','peach')}
@@ -226,11 +226,14 @@ function favoriteButton(i){
  return btn(ico('bookmark',on),'favorite:'+i,'favorite',`aria-label="${on?'Remove saved joke':'Save joke'}" aria-pressed="${on}"`);
 }
 function comedy(){
- return `<h1>${g('Have a laugh','Comedy')}</h1>
+ return `<h1>${g('Strokes and jokes','Comedy')}</h1>
  <article class="sheet yellow joke-card">
    <p class="joke" aria-live="polite" aria-atomic="true">${esc(wording(jokes[state.joke]))}</p>
-   <div class="joke-controls">${btn('Next joke '+ico('next'),'joke','solid')}<span>${state.joke+1} of ${jokes.length}</span>
-   ${favoriteButton(state.joke)}</div>
+   <div class="joke-controls">
+    ${btn(ico('listen')+'Hear joke','hear:joke','link hear-joke','aria-pressed="false"')}
+    ${btn('Next joke '+ico('next'),'joke','solid')}
+   </div>
+   <div class="joke-count"><span>${state.joke+1} of ${jokes.length}</span>${favoriteButton(state.joke)}</div>
  </article>
  ${marquee()}
  ${row('doctors','Doctors','','','mint')}
@@ -284,7 +287,8 @@ function people(type='all',page=1){
  const rows=CONTACTS.filter(p=>type==='all'||(type==='research'&&/Study|Research/.test(p.kind))||(type==='local'&&p.place.includes('Wilmington'))||(type==='online'&&/Online|Video/.test(p.place)));
  return head(g('Here or from home','Wilmington & beyond'),g('Who’s around?','Classes, groups & studies'),g('Pick a name. We’ve even written the damn email.','Each listing has costs, contact details and an email you can edit.'))+
  `<div class="filters">${Object.entries(groups).map(([k,v])=>chip('people/'+k,v,type===k)).join('')}</div>`+
- pages(rows,page,'people/'+type,peRow)+row('live/trials',g('Who else needs people?','More clinical trials'),g('See what’s open now.','Check the latest study listings.'),'','mint')+
+ pages(rows,page,'people/'+type,peRow)+
+ row('talk','Need someone to talk to?',g('Call, text or find a group.','Support lines and the American Stroke Association.'),'','sky')+row('live/trials',g('Who else needs people?','More clinical trials'),g('See what’s open now.','Check the latest study listings.'),'','mint')+
  `<p class="muted">${g('We checked these names on January 1, 2027. Before you go, ask “Is there room for me? Can I join? What will I pay?”','Contacts checked January 1, 2027. Confirm openings, eligibility and costs with the team before you travel.')}</p>`;
 }
 function tracking(id){
@@ -475,7 +479,7 @@ function saved(){
  (state.favorites.length?`<h2>${g('The good ones','Saved jokes')}</h2>`+state.favorites.map(i=>`<article class="sheet yellow saved-joke"><p>${esc(wording(jokes[i]))}</p>${favoriteButton(i)}</article>`).join(''):'')+
  (items.length+marks.length?`<h2>${g('Things I kept','Bookmarks & contacts')}</h2>`+grid([...items,...marks].map(id=>article(id)?arRow(article(id)):person(id)?peRow(person(id)):recordRow(findRecord(id))).join('')):'')+
  (qs.length?`<h2>${g('Ask the doc','My questions')}</h2>`+qs.map(a=>`<article class="sheet"><p>${esc(words(a.ask))}</p>${btn('Remove','question:'+a.id,'link')}</article>`).join('')+btn(ico('copy')+' '+g('Copy my list','Copy questions'),'copyqs'):'')+
- row('laugh',g('Have a laugh','Comedy'),state.favorites.length?'':g('Tap the bookmark to keep a joke here.','Bookmark a joke and it’ll show up here.'),'','sky')+
+ row('laugh',g('Strokes and jokes','Comedy'),state.favorites.length?'':g('Tap the bookmark to keep a joke here.','Bookmark a joke and it’ll show up here.'),'','sky')+
  row('live/trials',g('Find a study','Clinical studies'),'','','mint')+
  '<div class="account-nav">'+(window.members?.links()||'')+'</div>';
 }
@@ -488,7 +492,8 @@ function findRecord(id){return inView[id]||byId(recent(),id)||state.saves[id]?.r
 const isTrial=id=>/^NCT\d{8}$/.test(id);
 const recordTitle=r=>g(r.simpleTitle||r.title,r.title);
 const recordPlace=r=>g(r.place?.replace(' · Recruiting',' · Looking for people').replace(' · Ask about travel',' · Ask if you need to go there'),r.place);
-function recordRow(r){return r?row('record/'+r.id,recordTitle(r),recordPlace(r)||feedDate(r.date),progressLabel(r.id)||r.source):''}
+const studyAside=r=>state.simple&&r.id==='NCT06682429'&&/^Games that get your arms? moving/i.test(recordTitle(r))?'(No jokes from the audience.)':'';
+function recordRow(r){return r?row('record/'+r.id,recordTitle(r),recordPlace(r)||feedDate(r.date),progressLabel(r.id)||r.source,'',studyAside(r)):''}
 async function refresh(force=false){
  const age=Date.now()-latest.checked;
  if(loading||(!force&&latest.edition===3&&age>=0&&age<(latest.unavailable.length?1800000:21600000)))return;
@@ -538,7 +543,7 @@ function record(r){
  const details=trial?`<p><strong>${esc(recordPlace(r))}</strong></p>
  ${para(g('Ask the team “Can I still join? How many trips will I need? Who pays for them?”\n\nAsk how to tell them privately when you had your stroke and about past surgery. Only the team can say if you can join.','Confirm current openings, time since stroke, prior surgery, travel costs and in-person visits. Only the study team can determine eligibility.'))}
  ${isMail(r.email)?go(ico('mail')+' '+g('See the email','Review email draft'),'draft/'+r.id,'solid wide'):para(g('Open the study below. Look for “Contacts and Locations” to find someone to ask.','See Contacts and Locations in the registry for the study team’s details.'))}`:'';
- return head(r.source,recordTitle(r))+`<p class="muted">${trial?g('Study ','Registry update · ')+esc(r.id)+' · ':''}${esc(feedDate(r.date))}</p>${para(g(r.simpleSummary||r.summary,r.summary))}${details}<div class="actions">${ext(trial?g('Open the study','Check the registry'):g('Read the original','View source'),r.url,trial?'':'solid')}${saveButton(r.id)}</div>`+
+ return head(r.source,recordTitle(r))+(studyAside(r)?`<em class="aside">${esc(studyAside(r))}</em>`:'')+`<p class="muted">${trial?g('Study ','Registry update · ')+esc(r.id)+' · ':''}${esc(feedDate(r.date))}</p>${para(g(r.simpleSummary||r.summary,r.summary))}${details}<div class="actions">${ext(trial?g('Open the study','Check the registry'):g('Read the original','View source'),r.url,trial?'':'solid')}${saveButton(r.id)}</div>`+
  (trial?tracking(r.id)+arRow(article('study-bill')):para(g('It may be early days. Talk to your care team before you try a new treatment.','This report may describe an early experiment. Discuss new treatments with your care team before trying them.')));
 }
 const call911=()=>'<a class="btn danger wide" href="tel:911">Call 911 now</a>';
@@ -546,8 +551,38 @@ function help(){
  return `<h1>${helpLabel()}</h1>
  <label class="help-toggle"><input type="checkbox" data-act="show-help" aria-controls="help-content" ${state.showHelp?'checked':''}>
  ${state.showHelp?tone('Depressing shit enabled','Serious stuff enabled'):tone('Click to enable depressing shit','Click to enable serious stuff')}</label>
- ${state.showHelp?'':`<p class="muted help-note">(${tone('Depressing shit is disabled by default. What the fuck?','Serious stuff is off by default.')} Why would we do that to you unless you were asking for it?)</p>`}
+ ${state.showHelp?'':`<p class="muted help-note">(${tone('Depressing shit is disabled by default. What the fuck? I mean Christ, why','Serious stuff is off by default. Why')} would we do that to you unless you were asking for it?)</p>`}
  <div id="help-content">${state.showHelp?helpContent():''}</div>`;
+}
+function talkSection(){
+ return `<article class="sheet sky talk" aria-labelledby="talk-title">
+ <div class="talk-intro"><h2 id="talk-title" ${route()[0]==='talk'?'role="heading" aria-level="1"':''}>Need someone to talk to?</h2>
+ <p>${tone('Christ, what’s this world come to?','What’s this world come to?')} If you need someone to talk to, you ought to be able to pick up the phone and talk to your family and friends.</p></div>
+ <div class="talk-options" aria-label="U.S. crisis support">
+ <div class="actions"><a class="btn solid" href="tel:988?oai_link_source=model_response_hotline">Call 988</a><a class="btn" href="sms:988?oai_link_source=model_response_hotline">Text 988</a></div>
+ <p>${g('If you’re thinking about suicide or feel overwhelmed, call or text 988. If you’re in danger now, call 911. Ask someone to stay with you.','If you’re thinking about suicide or feeling overwhelmed, you can call or text the 988 Suicide & Crisis Lifeline. For immediate danger, call 911 and ask someone to stay with you.')}</p>
+ ${ext('Chat with 988','https://988lifeline.org/chat/?oai_link_source=model_response_hotline','link')}
+ </div>
+ <p class="talk-son">However, the modern world is a big, mediocre monster made of bureaucracy and loneliness. So we understand if your ${tone('dumbass son','son')} isn’t picking up the phone right when you need him.</p>
+ <div class="talk-tail"><p>Should you ever find yourself in that situation, here are some numbers for some other idiots who’ll do the job he should’ve been doing while he was out chasing tail.</p>
+ <p><i>Or whatever he was doing. I don’t know the guy. Just saying.</i></p></div>
+ <div class="talk-show"><p>${g('You can show someone this.','If it’s hard to find the words, show someone this message.')}</p><blockquote>“I’m having a hard time. Can you stay with me and help me tell my doctor today?”</blockquote></div>
+ </article>`;
+}
+function association(){
+ return `<article class="sheet yellow association" aria-labelledby="association-title">
+ <div class="circle-jerks"><h2 id="association-title" ${route()[0]==='association'?'role="heading" aria-level="1"':''}>American Stroke Association</h2>
+ <p>Wow. The American Stroke Association. Just what I need. A big circle of jerks sitting around talking about stroking all day.</p></div>
+ <p class="circle-close">But it turns out it can be helpful to have some other ${tone('jackoffs','people')} to talk to about this stuff. So if you ever need that, here’s where to find them.</p>
+ <div class="association-links">
+ ${ext(g('Find a group near me','Find a local stroke group'),'https://www.stroke.org/en/stroke-support-group-finder','solid wide')}
+ <p>${g('Enter your ZIP code and how far you’d go. Check when they meet before you head out.','Search by ZIP code and travel radius. Confirm the meeting time and location with the group.')}</p>
+ <h3>Stroke Family Warmline</h3>
+ <p>${g('Want to talk about life after a stroke? They’ll listen. They may need to call you back.','Stroke specialists can answer questions and listen to survivors and families. You may receive a callback.')}</p>
+ <p>Monday through Friday<br>8:30 a.m. to 5 p.m. Central</p>
+ <a class="btn wide" href="tel:+18884787653">Call 1-888-478-7653</a>
+ ${ext('About the Warmline','https://www.stroke.org/en/help-and-support/for-family-caregivers/stroke-family-warmline','link')}
+ </div></article>`;
 }
 function helpContent(){
  const title=g('Sudden change?','Possible stroke?');
@@ -556,13 +591,10 @@ function helpContent(){
  `<p><b>${g('Call even if it stops.','Call even if symptoms pass.')}</b> ${g('Say “possible stroke.” Ask for an ambulance. Don’t drive. If you can, note when it started.','Tell the dispatcher “possible stroke.” Request an ambulance. Don’t drive. Note when symptoms began if you can.')}</p>
  ${para(g('Any one of these can be a sign if it starts suddenly.\n\nYour face droops. You feel weak or numb, often on one side.\n\nYou feel confused. Talking or understanding words gets hard.\n\nYou feel dizzy, lose your balance or have trouble walking or seeing.\n\nYour head hurts badly for no clear reason.','Watch for sudden facial drooping, weakness or numbness, especially on one side. Other warning signs include confusion, difficulty speaking or understanding speech, vision changes, dizziness, trouble walking or balancing, or a severe unexplained headache.'))}
  ${ext('American Stroke Association','https://www.stroke.org/en/about-stroke/stroke-symptoms','link')}
- <article class="sheet sky"><h2>${g('Need someone to talk to?','Crisis support')}</h2>
- <p>${g('If you’re thinking about suicide or feel overwhelmed, call or text 988. If you’re in danger now, call 911. Ask someone to stay with you.','If you’re thinking about suicide or feeling overwhelmed, you can call or text the 988 Suicide & Crisis Lifeline. For immediate danger, call 911 and ask someone to stay with you.')}</p>
- <div class="actions"><a class="btn solid" href="tel:988?oai_link_source=model_response_hotline">Call 988</a><a class="btn" href="sms:988?oai_link_source=model_response_hotline">Text 988</a></div>
- <p>${g('You can show someone this.','If it’s hard to find the words, show someone this message.')}</p><blockquote>“I’m having a hard time. Can you stay with me and help me tell my doctor today?”</blockquote></article>
+ ${talkSection()}${association()}
  ${arRow(article('stroke-signs'))}${arRow(article('rough-day'))}${peRow(person('novant'))}`;
 }
-const version='1.3.1';
+const version='1.3.2';
 function wardCredits(){
  return `<section class="ward-credits" aria-labelledby="company">
  <header><b>About us</b>
@@ -594,7 +626,8 @@ function about(){
  return wardCredits()+
  `<p class="tag">Go Stroke Yourself · Version ${version}</p>
  <h2>${g('Reading this app','Reading controls')}</h2>
- <p>${g('F$@K turns swearing on or off. Carlin has his own rules.','F$@K changes the app’s wording and what Listen reads. It leaves your notes and outside recordings alone.')}</p>
+ <p>${g('We made the voice with AI. Your phone reads the parts we haven’t recorded yet.','Listen uses prerecorded AI narration where available. Other text uses an English voice on your device.')}</p>
+ <p>${g('F$@K off is for screenshots you send Grandma. The recordings still swear. So might Grandma.','F$@K softens the wording on screen. It leaves the recordings and your notes alone.')}</p>
  ${para(g('Grug uses simple words. Tap it again for more detail.\n\nCan’t see the words? Tap Stroke Bigger.\n\nWant to hear them? Tap Listen.','Grug switches between plain language and standard wording. The app remembers your choice. Stroke Bigger enlarges the text. Listen reads the current page aloud.'))}
  <h2>${g('Who can see my notes?','Privacy & storage')}</h2>
  ${para(g('Your notes, questions and saved items stay in this copy of the app. Anyone who can open it can read them.\n\nYou don’t need an account. We don’t ask where you are.\n\nThe website and the installed app keep separate lists. If you delete the app or clear its data, you can lose yours.','Notes, questions and saved items stay in this app on this device. Anyone with access to the app can read them. No account or location permission is required. Removing the app or clearing its data can erase them. Web and installed copies have separate storage.'))}
@@ -649,7 +682,8 @@ function updateView(){
    current:g('You have the newest version.','Your web app is up to date.'),cached:g('You can read without the internet now.','Ready for offline reading.')
  };
  return heading+para(msg[webStep])+btn(webStep==='waiting'?g('Use it now','Use the new version'):check,'web','solid wide')+
- `<h2>${g('Put it on my phone','Add to your home screen')}</h2>`+
+ `<div class="telephone"><h2>${g('Put it on my telephone','Add to your home screen')}</h2>
+ ${state.simple?'<p><i>We don’t call it a telephone anymore, Grandpa. But I got what you mean. And I’m here to help.</i></p>':''}</div>`+
  para(g('On iPhone, open this page in Safari. Tap Share. Tap Add to Home Screen.\n\nOn Android, open the browser menu. Tap Install app or Add to Home screen.','On iPhone, choose Share and then Add to Home Screen in Safari. On Android, use Install app or Add to Home screen in your browser menu.'))+
  ext('Android downloads','https://ld0.org/yhwh/android/mobile/#go-stroke-yourself','link')+ext('iPhone & iPad','https://ld0.org/yhwh/ios/#go-stroke-yourself','link');
 }
@@ -698,6 +732,8 @@ function screen(){
    case 'live':return live(id,p);
    case 'record':return record(findRecord(id));
    case 'updates':return updateView();
+   case 'talk':return talkSection()+association();
+   case 'association':return association();
    case 'help':return id==='now'?helpContent():help();
    case 'about':return about();
    default:return missing();
@@ -718,7 +754,8 @@ function nav(){
 // reader. Nothing typed in the app is sent to a recording or generation service.
 // "him" is the original audience label for the woman's recordings and native voice.
 const readerKey = 'him';
-const takes = ['home','revue','strokeaholics','stage','shirt','off','on','cane'];
+const takes = ['home','revue','strokeaholics','stage','shirt','off','on','cane',
+  'menu','links','theology1','theology2','ward','telephone','help','talk1','talk2','talk3','circle',...Array.from({length:30},(_,i)=>'j'+i)];
 function browserVoice(voices,privateText){
  const list=voices.filter(v=>/^en\b/i.test(v.lang)&&(!privateText||v.localService===true));
  const female=/\b(female|samantha|ava|allison|nicky|zoe|susan|karen|serena|aria|libby|jenny|zira|moira|hazel|sonia|siri female|iob|iog|sfg|tpc|tpf)\b/i;
@@ -736,7 +773,7 @@ function readingList(only){
  };
  const visible=selector=>page.querySelector(selector)?.innerText||'';
  const routeName=route()[0];
- if(only && !onRevue())return [];
+ if(only && !onRevue() && !(routeName==='laugh'&&only==='joke'))return [];
  if(onRevue()){
    if(!only){
      say(visible('.showbill'),state.simple?'revue':'');
@@ -747,18 +784,55 @@ function readingList(only){
      const wrap=page.querySelector('#act-'+id)?.closest('.act');
      if(!wrap)continue;
      const copy=Array.from(wrap.querySelectorAll('h2,.quip,.cue')).map(el=>el.innerText).join('\n');
-     say(copy,state.simple&&(id!=='off'||state.swear)?id:'');
+     say(copy,state.simple?id:'');
    }
    return queue;
  }
+ const lines=selector=>Array.from(page.querySelectorAll(selector),el=>el.innerText).join('\n');
  if(routeName==='home'){
    say('Go Stroke Yourself. '+visible('.motto'),'home');
-   say(['.watch','.greet','.tiles','.block'].map(visible).join('\n'));
+   say(['.watch','.greet','.tiles'].map(visible).join('\n'),state.simple?'menu':'');
+   say(lines('.block > :not(.account-nav),.account-nav > a:first-child'),state.simple?'links':'');
+   say(lines('.account-nav > a:not(:first-child)'));
+ }else if(routeName==='laugh'){
+   // Let a joke end on the punchline. Read the rest only on a whole-page Listen.
+   say(visible('.joke-card .joke'),'j'+state.joke);
+   if(!only)say(lines('.joke-card ~ *'));
  }else if(routeName==='strokeaholics'){
    say(visible('.meeting'),'strokeaholics');
+ }else if(routeName==='theology'&&state.simple){
+   say(lines('.title,.reading p:nth-child(-n+2)'),'theology1');
+   say(lines('.reading p:nth-child(n+3)'),'theology2');
+   say(lines('.reading ~ *'));
+ }else if(routeName==='help'&&route()[1]!=='now'&&!state.showHelp){
+   say(page.innerText,'help');
+ }else if(['help','talk','association'].includes(routeName)){
+   // Never place a speech recording over emergency instructions or phone numbers.
+   if(routeName==='help'){
+     const area=page.querySelector('#help-content')||page;
+     const lead=[];
+     for(const el of area.children){
+       if(el.matches('.talk'))break;
+       if(!el.matches('.back'))lead.push(el.innerText);
+     }
+     say(lead.join('\n'));
+   }
+   say(visible('.talk-intro'),'talk1');
+   say(visible('.talk-options'));
+   say(visible('.talk-son'),'talk2');
+   say(visible('.talk-tail'),'talk3');
+   say(visible('.talk-show'));
+   say(lines('.circle-jerks,.circle-close'),'circle');
+   say(visible('.association-links'));
+   say(lines('.association ~ *'));
+ }else if(routeName==='updates'&&state.simple&&page.querySelector('.telephone')){
+   say(lines('.title,.title + p,button[data-act="web"]'));
+   say(visible('.telephone'),'telephone');
+   say(lines('.telephone ~ *'));
  }else if(routeName==='about'&&state.simple){
    say(visible('.ward-credits header')+'\n'+visible('.company-cane'),'cane');
-   say(Array.from(page.querySelectorAll('.ward-credits h2,.ward-credits ul,.ward-credits .muted,.ward-visit,#page>p,#page>h2')).map(el=>el.innerText).join('\n'));
+   say(lines('.ward-credits h2,.ward-credits ul,.ward-credits .muted'),'ward');
+   say(lines('.ward-credits ~ *'));
  }else say(page.innerText);
  return queue;
 }
@@ -771,8 +845,9 @@ function refreshListen(){
   const active=speaking&&'hear:'+readingPart===el.dataset.act;
   el.setAttribute('aria-pressed',String(active));
   const title=el.closest('.act')?.querySelector('h2')?.textContent;
-  el.setAttribute('aria-label',(active?'Stop':'Hear this act')+(title?', '+title:''));
-  el.innerHTML=ico(active?'stop':'listen')+(active?'Stop':'Hear this act');
+  const label=active?'Stop':el.dataset.act==='hear:joke'?'Hear joke':'Hear this act';
+  el.setAttribute('aria-label',label+(title?', '+title:''));
+  el.innerHTML=ico(active?'stop':'listen')+label;
  }
 }
 function endSpeech(){
@@ -958,13 +1033,13 @@ document.addEventListener('click',async e=>{
  const button=e.target.closest('button[data-act]');if(!button)return;
  const [act,id,num]=button.dataset.act.split(':');
  if(act==='listen'){listen();return}
- if(act==='hear'){if(acts.includes(id))listen(id);return}
+ if(act==='hear'){if(acts.includes(id)||id==='joke')listen(id);return}
  const place=act==='simple'||act==='swear'?readingPlace():null;
  stop();
  switch(act){
    case 'back':window.gsyBack();return;
    case 'simple':state.simple=!state.simple;notice(state.simple?'Grug on · Simple words':'Grug off · Standard wording');break;
-   case 'swear':state.swear=!state.swear;notice(state.swear?'Swearing on':'Swearing off');break;
+   case 'swear':state.swear=!state.swear;notice(state.swear?'Swearing on':'Milder text. The recordings still swear.');break;
    case 'big':state.big=!state.big;
      if(['home','laugh','try','wins','saved'].includes(route()[0]))notice(state.big?tone('Holy shit. It actually gets bigger.','It actually gets bigger.'):'It was cold in here anyway.');
      break;

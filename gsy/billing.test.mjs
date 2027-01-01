@@ -89,7 +89,7 @@ test('free by default, including without keys. Reject cross-site or unauthentica
   assert.equal((await call('portal')).status,405);
   assert.equal((await call('portal',{})).status,409);
   assert.equal((await (await call('status?paid=true')).json()).plan,'free');
-  for (const data of [null, {}, {stage:'2'}, {stage:4}, {stage:-1}, {stage:0.1}, {stage:0, amount:1}])
+  for (const data of [null, {}, {stage:'2'}, {stage:4}, {stage:-1}, {stage:0.1}, {stage:0, amount:1}, {stage:3}, {stage:3,expectedCents:1250}, {stage:3,expectedCents:2000,extra:1}])
     assert.equal((await call('checkout',data)).status,400);
   delete env.STRIPE_SECRET_KEY;
   const status = await (await call('status')).json();
@@ -107,12 +107,12 @@ test('only one open monthly Checkout, including double clicks, retries, and swit
   assert.equal(customers.size,1);
   assert.equal(sessions.length,1);
   for (const stage of [0,1,2,3]) {
-    const result = await call('checkout',{stage});
+    const result = await call('checkout',{stage,expectedCents:[10000,5000,2500,2000][stage]});
     assert.equal(result.status,200);
     assert.equal((await result.json()).url,sessions[stage].url);
     assert.equal(sessions.filter(s => s.status === 'open').length,1);
   }
-  assert.deepEqual(sessions.map(s => s.amount_subtotal),[10000,5000,2500,1250]);
+  assert.deepEqual(sessions.map(s => s.amount_subtotal),[10000,5000,2500,2000]);
   assert.equal(sessions.length,4);
   for (const {body, key} of calls.filter(c => c.pathname === '/v1/checkout/sessions')) {
     assert.equal(body.mode,'subscription');
@@ -131,7 +131,7 @@ test('only one open monthly Checkout, including double clicks, retries, and swit
 test('paid status requires current account, active plan and settled charge, even with no webhook', async t => {
   const {call, sessions, subscriptions, payments, env, calls} = setup(t);
   delete env.STRIPE_WEBHOOK_SECRET;
-  await call('checkout',{stage:3});
+  await call('checkout',{stage:3,expectedCents:2000});
   const session = sessions[0];
   const state = async () => (await call('status')).json();
   session.status = 'complete';
@@ -151,9 +151,12 @@ test('paid status requires current account, active plan and settled charge, even
   payments.push({payment:{payment_intent:{latest_charge:charge}}});
   const paid = await state();
   assert.equal(paid.paid,true);
-  assert.equal(paid.amount,1250);
+  assert.equal(paid.amount,1250); // Subscribers keep the terms they chose.
+  sub.items.data[0].price.unit_amount = invoice.amount_paid = 2000;
+  assert.equal((await state()).amount,2000);
+  assert.equal((await state()).paid,true);
   assert.equal(paid.cancelAt,sub.items.data[0].current_period_end);
-  assert.equal((await call('checkout',{stage:3})).status,409);
+  assert.equal((await call('checkout',{stage:3,expectedCents:2000})).status,409);
   assert.equal((await (await call('status',undefined,'b')).json()).paid,false);
   assert.equal((await call('portal',{customer:session.customer},'b')).status,409);
   assert.equal((await call('portal',{customer:'cus_other'})).status,200);
@@ -201,16 +204,16 @@ test('live Payment Links require an explicit switch, a signed-in user and one of
   delete env.STRIPE_SECRET_KEY;
   const status = await (await call('status')).json();
   assert.ok(status.hosted && status.live && status.ready && !status.paid);
-  const ids = ['7sY28rbNF43Xe1HfsEew800','dRm8wPg3V7g93n3eoAew801','dRmeVdeZR7g9bTza8kew802','4gM5kDg3VeIB3n380cew803'];
+  const ids = ['7sY28rbNF43Xe1HfsEew800','dRm8wPg3V7g93n3eoAew801','dRmeVdeZR7g9bTza8kew802','6oU9AT191dEx9Lra8kew804'];
   for (const [stage,id] of ids.entries()) {
-    const result = await call('checkout',{stage});
+    const result = await call('checkout',{stage,expectedCents:[10000,5000,2500,2000][stage]});
     assert.equal(result.status,200);
     assert.equal((await result.json()).url,'https://buy.stripe.com/'+id);
     assert.match(result.headers.get('cache-control'),/no-store/);
   }
   assert.equal((await (await call('portal',{})).json()).url,'https://billing.stripe.com/p/login/7sY28rbNF43Xe1HfsEew800');
   assert.equal((await (await call('status?paid=true')).json()).paid,false);
-  for (const data of [null, {}, {stage:'2'}, {stage:4}, {stage:-1}, {stage:0.1}, {stage:0, amount:1}])
+  for (const data of [null, {}, {stage:'2'}, {stage:4}, {stage:-1}, {stage:0.1}, {stage:0, amount:1}, {stage:3}, {stage:3,expectedCents:1250}, {stage:3,expectedCents:2000,extra:1}])
     assert.equal((await call('checkout',data)).status,400);
   assert.equal((await call('checkout',{stage:1},'c')).status,401);
   assert.equal((await call('portal',{},'a','https://elsewhere.invalid')).status,403);

@@ -6,7 +6,8 @@ const android = window.AndroidAccount, apple = window.webkit?.messageHandlers?.g
 const inApp = !!(android || apple);
 const here = hosted || inApp;
 const pages = ['account','plans','billing','register','login','password'];
-const prices = ['$100', '$50', '$25', '$12.50'];
+const monthlyCents = [10000, 5000, 2500, 2000];
+const prices = monthlyCents.map(amount => '$' + amount / 100);
 const supportPortal = 'https://billing.stripe.com/p/login/7sY28rbNF43Xe1HfsEew800';
 const offers = ['Negotiate', 'Haggle', 'Play hardball'];
 let user = null, bill = null, ready = !here, offline = false, pending = false, sequence = 0;
@@ -23,13 +24,13 @@ const handoff = (text, hash, css = 'solid') => ext(text, site + '/#' + hash, css
 function navBar() {
   const bar = $('members');
   if (!bar || !hosted) return;
-  bar.innerHTML = `<div class="bar"><a href="#home" class="wordmark"><img alt="" width="34" height="34" src="./icon-192.png"><span>Go Stroke Yourself</span></a>
+  bar.innerHTML = `<div class="bar"><a href="#home" class="wordmark" aria-label="Go Stroke Yourself, home"><img alt="" width="34" height="34" src="./icon-192.png"><span>Go Stroke Yourself</span></a>
     <a href="#plans">Plans</a><a class="account-link" href="#account">${user ? 'Account' : 'Log in'}</a></div>`;
 }
 function reminder() {
   const box = $('tease');
   if (!box) return;
-  if (!user || read('tease', '') !== user.id || ['help','password','billing'].includes(route()[0])) {
+  if (!user || read('tease', '') !== user.id || ['help','talk','association','password','billing'].includes(route()[0])) {
     box.hidden = true;
     box.textContent = '';
     return;
@@ -95,7 +96,7 @@ function statusPanel() {
     ${action('portal','Manage or cancel in Stripe','solid wide')}</section>`;
   const test = bill.ready && !bill.live ? '<p><b>Stripe test mode. No real charges.</b></p>' : '';
   const cancel = bill.cancelAt ? 'Ends ' + dayLabel(bill.cancelAt*1000) + '.' : 'Renews monthly until you cancel.';
-  const amount = bill.paid ? prices[[10000,5000,2500,1250].indexOf(bill.amount)] : '';
+  const amount = bill.paid ? '$' + (bill.amount / 100).toFixed(bill.amount % 100 ? 2 : 0) : '';
   const current = bill.paid
     ? `<strong>A Nice Big Stroke</strong><p>${amount} a month. ${cancel}</p><p>Thanks for helping pay for this. Seriously.</p>`
     : bill.status === 'free' ? '<strong>Just a Little Stroke · Free</strong>' : '<strong>Check your subscription in Stripe.</strong><p>You still have the whole app.</p>';
@@ -104,7 +105,7 @@ function statusPanel() {
     ${bill.status === 'free'?go('See both plans','plans','link'):''}</section>`;
 }
 function pricesPage() {
-  const breaking = tone('Ah, you’re breaking my balls, man. You’re breaking my balls.', 'Ah, you’re killing me, man. You’re killing me.');
+  const breaking = tone('You’re breaking my balls, man.', 'You’re killing me, man.');
   const offer = stage < 3 ? action('haggle',offers[stage], 'wide negotiate') : `<p class="punch" tabindex="-1">${breaking}</p>`;
   let pay;
   if (!here) pay = handoff('Keep this price on the website','plans/'+stage,'solid wide');
@@ -119,10 +120,13 @@ function pricesPage() {
     ${freePlan()}
     <section class="sheet yellow paid"><h2>A Nice Big Stroke</h2>
       <div class="offer" aria-live="polite" aria-atomic="true"><p class="price"><strong>${prices[stage]}</strong> a month</p>${offer}</div>
-      <p>${tone('We’re not going to bullshit you with that $9.99 nonsense.', 'We’ll spare you the $9.99 nonsense.')}</p>
-      <p>I made this for my dad. Then I figured I might as well put in a button so you could buy ${tone('shit','stuff')}.</p>
-      <p>To be honest, we don’t really know what we’re selling yet. Maybe you’ve got some ideas.</p>
-      <p>So you stroke us and we’ll stroke you too. How’s that sound?</p>
+      ${stage===3?`<div class="last-offer">
+        <p>${tone('We’re not gonna pull that $19.99 bullshit on you.', 'We’ll spare you the $19.99 nonsense.')} <strong>$20.</strong> A nice round number that isn’t trying to trick you.</p>
+        <p>To be honest, we’re not even sure what we sell yet.</p>
+        <p>We’re still hooking up the pipes between our bank account and all you lovely people in need of our highly esteemed services.</p>
+        <p>So far it’s mostly two guys holding their tools and asking each other, “Is it supposed to bend like that?”</p>
+      </div>`:`<p>I made this for my dad. Then I figured I might as well put in a button so you could buy ${tone('shit','stuff')}.</p>
+      <p>So you stroke us and we’ll stroke you too. How’s that sound?</p>`}
       <hr>
       <p><b>${prices[stage]} USD every month until you cancel.</b> Same app. No extras. You’re helping us keep it going. Cancel through Stripe.</p>
       ${bill?.hosted ? '<p>Stripe handles monthly support separately. Your app account stays free. Already paying? Check Stripe before starting another subscription.</p>' : ''}
@@ -320,7 +324,7 @@ document.addEventListener('click', async event => {
       return;
     }
     const checkout = key === 'checkout';
-    const result = await api('billing/'+key, checkout ? {stage} : {});
+    const result = await api('billing/'+key, checkout ? {stage, expectedCents:monthlyCents[stage]} : {});
     const destination = new URL(result.url);
     const allowed = checkout ? (bill?.hosted ? 'https://buy.stripe.com' : 'https://checkout.stripe.com') : 'https://billing.stripe.com';
     if (destination.origin !== allowed || destination.username || destination.password) throw Error('billing');

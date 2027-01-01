@@ -3,7 +3,7 @@
 #members:not(:empty)+#tools{padding-top:0}
 #members .bar{justify-content:space-between;max-width:1100px;gap:clamp(12px,3vw,32px);min-height:56px}
 #members a{font-size:clamp(17px,.94rem,24px);font-weight:700;min-height:48px;line-height:1.1;display:inline-flex;align-items:center}
-#members .wordmark{margin-right:auto;gap:10px;letter-spacing:-.025em}
+#members .wordmark{min-width:44px;margin-right:auto;gap:10px;letter-spacing:-.025em}
 #members img{border-radius:8px;flex:none}
 #members .account-link{color:var(--gold)}
 #members a:hover,#members a:focus-visible{text-decoration:underline;text-underline-offset:4px}

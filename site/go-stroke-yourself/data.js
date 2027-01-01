@@ -3,7 +3,7 @@ const ARTICLES = [
   {
     "id": "rewire",
     "category": "Brain",
-    "title": "Your dumbass brain still learns",
+    "title": "Your brain still learns, dumb ass.",
     "dek": [
       "What a stick shift has to do with it.",
       "How practice can change the way your brain works."
