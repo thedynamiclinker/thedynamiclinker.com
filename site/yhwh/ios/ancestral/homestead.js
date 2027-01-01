@@ -7221,7 +7221,7 @@ window.FarmDay=(()=>{
       (!data.visiting?'<button type="button" class="btn small" id="life-save">Save / load game</button>':'')+
       '<button type="button" class="btn small" id="life-phone">'+'My phone'+'</button><button type="button" class="btn small" id="life-map">Briarwood Road</button><button type="button" class="btn small" id="life-later">Spend time</button>'+
       (!data.visiting?'<button type="button" class="btn small" id="life-outlet">Panera · a table with an outlet<small>Laptop and Terminal</small></button>':'')+
-      '<button type="button" class="btn small" id="life-season">Calendar</button><button type="button" class="btn small" id="life-score">♫ Music</button>'+
+      '<button type="button" class="btn small" id="life-season">Calendar</button><button type="button" class="btn small" id="life-score">▶ Tubes</button>'+
       (starter?'<button type="button" class="btn" id="life-player">'+(inStory?'Back to my own farm':'Jason, Ramya or Mei')+'</button>':'')+
       (!inStory&&!data.visiting&&data.role==='jason'&&(!people.luna||!people.mei||!people.ramya||FarmLife.get('storyFamily'))?'<button type="button" class="btn" id="life-story">'+(FarmLife.get('storyFamily')?'Use only my own household':'Play with the story family')+'</button>':'')+
       (data.visiting?'<button type="button" class="btn" id="farm-return-home">Return to my farm</button>':
@@ -21186,7 +21186,7 @@ window.FarmGrug=(()=>{
 /* farm-records.js */
 /* YHWH El's static music shelf. See new-human-shell/yhwh-el 521d2a00
    etc/default/{levels,songs}.json. No search terms or photos leave the device.
-   Only an explicit play request contacts the selected recording's host. */
+   Only an explicit play or download request contacts the selected recording's host. */
 'use strict';
 window.FarmRecords=(()=>{
   const entries=[
@@ -21257,18 +21257,29 @@ window.FarmRecords=(()=>{
     };
     img.src=data;
   }
+  // One offline atlas, four columns in catalog order. Each tile was
+  // illustrated from its video thumbnail, or a frame from Astounding.
+  let sleeves;
   function art(canvas,track){
-    const i=track.index,ink='#131329',gold='#fff0ae';
-    const [light,shade]=[['#ff9183','#aa3657'],['#ffd067','#d77340'],['#b5eeba','#2f8279'],
-      ['#efb8ff','#7d4da2'],['#94e1f8','#33719c']][i%5];
-    const {rect:r,ellipse:e}=FarmArt.brush(canvas.getContext('2d'));
-    r(0,0,144,96,shade);
-    for(let x=-96;x<144;x+=24)for(let y=0;y<96;y+=4)r(x+y,y,12,4,light);
-    e(75,51,40,40,shade);e(72,48,40,40,ink);
-    for(let radius=35;radius>=20;radius-=6){e(72,48,radius,radius,'#35354e');e(72,48,radius-2,radius-2,ink);}
-    e(72,48,16,16,light);e(72,48,6,6,ink);
-    for(const [x,y] of [[41,17],[108,70]]){r(x-5,y,12,2,gold);r(x,y-5,2,12,gold);}
-    custom(canvas,track.id);
+    if(!sleeves){
+      const sheet=new Image();
+      sleeves=new Promise(resolve=>{
+        sheet.onload=()=>resolve(sheet);
+        sheet.onerror=()=>resolve(null);
+        sheet.src='art/tubes.webp';
+      });
+    }
+    canvas.width=canvas.height=112;
+    const d=canvas.getContext('2d');
+    d.fillStyle='#26233f';d.fillRect(0,0,112,112);
+    sleeves.then(sheet=>{
+      if(sheet){
+        const i=track.index;
+        d.drawImage(sheet,(i%4)*112,Math.floor(i/4)*112,112,112,0,0,112,112);
+        canvas.dataset.art=track.source;
+      }
+      custom(canvas,track.id);
+    });
   }
   // Source bytes stay in memory. Only the tiny sleeve is kept on this device.
   function covers(root,current,refresh){
@@ -21353,7 +21364,7 @@ window.FarmRecords=(()=>{
       stage.replaceChildren();pane.hidden=true;delete pane.dataset.score;
       if(root.isConnected&&modal.open)back(replacing);
     }
-    pane.querySelector('button').onclick=()=>done();
+    pane.querySelector('button:not(.tube-save)').onclick=()=>done();
     original.href=movieTrack?movie:'https://www.youtube.com/watch?v='+track.source+'&t='+track.start+'s';
     original.title=movieTrack?'Open video':'Open YouTube';
     original.setAttribute('aria-label',original.title);
@@ -21383,6 +21394,272 @@ window.FarmRecords=(()=>{
     return done;
   }
   return {catalog,art,custom,covers,pixelate,play};
+})();
+
+;
+/* farm-tubes.js */
+/* Only the native host owns file grants and staging. The game sees
+   display names, opaque folder keys and the running transfer's progress. */
+'use strict';
+window.FarmTubes=(()=>{
+  // Match the order in thedynamiclinker/exec bin/fixnames, including ASCII tr.
+  function fixNames(value){
+    return value.replace(/[A-Z]/g,c=>c.toLowerCase()).replace(/[_ ()]/g,'-')
+      .replace(/-+/g,'-').replace(/-$/,'').replace(/[!,;‘’]/g,'').replace(/\.txt$/,'')
+      .replace(/-\./g,'.').replace(/\.-/g,'-').replace(/\.+/g,'.').replace(/&/g,'-and-')
+      .replace(/[\[\]']/g,'').replace(/[“”]/g,'"').replace(/^-/,'').replace(/\+/g,'-')
+      .replace(/[#"：:｜]/g,'').replace(/⧸/g,'-').replace(/-+/g,'-').replace(/[?＂]/g,'').replace('？','');
+  }
+  function filename(value,format,fix){
+    let stem=value.trim().replace(/\.(mp3|mp4)$/i,'');
+    if(fix)stem=fixNames(stem);
+    stem=stem.replace(/[\x00-\x1f\x7f/\\:*?"<>|\u202a-\u202e\u2066-\u2069]/g,'-');
+    if(fix)stem=stem.replace(/-+/g,'-');
+    const utf8=new TextEncoder();
+    let bytes=0,out='';
+    for(const c of stem){
+      bytes+=utf8.encode(c).length;
+      if(bytes>180)break;
+      out+=c;
+    }
+    return (out.replace(/^[.\s-]+|[.\s-]+$/g,'')||'download')+'.'+format;
+  }
+  let sequence=0;
+  function request(op,fields={}){
+    const id='tube-'+(++sequence);
+    return new Promise((resolve,reject)=>{
+      function finish(){
+        clearTimeout(timeout);
+        window.removeEventListener('tubes-reply',receive);
+      }
+      function receive({detail}){
+        if(detail?.id!==id)return;
+        finish();
+        if(detail.error)reject(Error(detail.error));else resolve(detail);
+      }
+      const timeout=setTimeout(()=>{
+        finish();reject(Error('No response. Try again.'));
+      },op==='pick'?300000:20000);
+      window.addEventListener('tubes-reply',receive);
+      try{window.TubeFiles.request(JSON.stringify({op,id,...fields}));}
+      catch{finish();reject(Error('Downloads are unavailable on this device.'));}
+    });
+  }
+  const folderKey='ancestral.tubes.destination.v1';
+  const downloads={key:'downloads',label:'Downloads'};
+  function savedFolder(){
+    try{
+      const f=JSON.parse(localStorage.getItem(folderKey));
+      if(f&&typeof f.label==='string'&&typeof f.key==='string')return f;
+    }catch{}
+    return downloads;
+  }
+  const arrow='<svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">'+
+    '<path d="M7 1h4v7h4v2h-2v2h-2v2H7v-2H5v-2H3V8h4zM1 12h2v3h12v-3h2v5H1z"/></svg>';
+  const folderIcon='<svg viewBox="0 0 20 16" aria-hidden="true" shape-rendering="crispEdges">'+
+    '<path fill="#da8044" d="M1 1h7v2h10v12H1z"/><path fill="#ffdf7c" d="M1 2h6v2h11v2H1z"/>'+
+    '<path fill="#fff5c5" d="M3 5h13v4H3z"/><path fill="#f5b352" d="M2 7h17v3h-1v4H2z"/></svg>';
+  function attach(root,records){
+    if(!window.TubeFiles?.request)return {button:()=>null,back:()=>false,dispose(){}};
+    const panel=document.createElement('section'),banner=document.createElement('button');
+    panel.className='tube-sheet';panel.hidden=true;
+    banner.type='button';banner.className='tube-transfer';banner.hidden=true;
+    root.append(panel);root.querySelector('.mix-find').before(banner);
+    const find=s=>panel.querySelector(s);
+    let page='',item,format,original,clean,folder,trigger,scroll,path=[],browse=true;
+    let generation=0,poll,disposed=false,state={},pending=false,revision=0;
+    const active=()=>!disposed&&root.isConnected&&modal.open;
+    const currentTrack=()=>Object.values(records).find(t=>t.source===state.source);
+    function button(){
+      const b=document.createElement('button');
+      b.type='button';b.className='tube-save';b.innerHTML=arrow;
+      return b;
+    }
+    function bind(b,track){
+      b.hidden=track.source==='astounding';
+      b.title='Download '+track.title;
+      b.setAttribute('aria-label',b.title);
+      b.onclick=()=>open(track,b);
+    }
+    function open(track,b){
+      if(!track||track.source==='astounding'||pending)return;
+      item=track;trigger=b;scroll=modal.scrollTop;
+      original=track.where.split(' · ')[0]+' - '+track.title;
+      folder=savedFolder();format='';clean=true;path=[];
+      root.classList.add('tube-open');
+      panel.hidden=false;
+      if(state.busy)showTransfer();else choose();
+    }
+    function close(){
+      page='';generation++;
+      root.classList.remove('tube-open');panel.hidden=true;panel.replaceChildren();
+      modal.scrollTop=scroll;
+      trigger?.focus({preventScroll:true});
+    }
+    function back(){
+      if(!page)return false;
+      if(page==='folders'){
+        if(path.length){path.pop();folders();}
+        else confirm();
+      }else if(page==='confirm')choose();
+      else close();
+      return true;
+    }
+    function draw(next,inner){
+      generation++;page=next;
+      panel.innerHTML='<div class="tube-heading"><canvas aria-hidden="true"></canvas><div><b></b><small></small></div></div>'+
+        inner+'<div role="status" class="tube-message"></div>';
+      FarmRecords.art(find('canvas'),item);
+      find('b').textContent=item.title;find('small').textContent=item.where;
+      modal.scrollTop=0;
+    }
+    function message(text){
+      const box=find('.tube-message');
+      if(!box)return;
+      box.textContent=text;
+      if(/YTDL/.test(text)&&window.NativeCapabilities?.openSuiteUpdates){
+        const b=document.createElement('button');b.type='button';b.textContent='Update All';
+        b.onclick=()=>window.NativeCapabilities.openSuiteUpdates();box.append(b);
+      }
+    }
+    function choose(){
+      draw('choose','<h3>Audio or video?</h3><div class="tube-pair">'+
+        '<button type="button" data-format="mp3"><span>Audio</span> MP3</button>'+
+        '<button type="button" data-format="mp4"><span>Video</span> MP4</button></div>');
+      for(const b of panel.querySelectorAll('[data-format]'))b.onclick=()=>{
+        format=b.dataset.format;confirm();
+      };
+    }
+    function confirm(){
+      draw('confirm','<div class="tube-name"><label for="tube-file">File name</label>'+
+        '<label><input type="checkbox" class="tube-fix"> Fix names</label></div>'+
+        '<input type="text" id="tube-file" maxlength="250" autocomplete="off" autocapitalize="off" spellcheck="false">'+
+        '<output class="tube-preview" for="tube-file"></output>'+
+        '<button class="tube-destination" type="button">'+folderIcon+'<span></span><small>Change</small></button>'+
+        '<button class="tube-start tube-action" type="button">'+arrow+' Download '+format.toUpperCase()+'</button>');
+      const field=find('#tube-file'),fix=find('.tube-fix'),save=find('.tube-start');
+      field.value=original;fix.checked=clean;
+      const preview=()=>{
+        original=field.value;clean=fix.checked;
+        find('output').textContent=filename(original,format,clean);
+      };
+      field.oninput=fix.onchange=preview;preview();
+      field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();field.blur();}};
+      find('.tube-destination span').textContent=folder.label;
+      find('.tube-destination').onclick=()=>{path=[];folders();};
+      save.onclick=async()=>{
+        if(pending)return;
+        const token=generation;
+        pending=true;save.disabled=true;revision++;
+        message('Preparing…');
+        try{
+          const answer=await request('start',{source:item.source,format,name:filename(original,format,clean),folder:folder.key});
+          if(!active())return;
+          state=answer.state;
+          if(generation===token)showTransfer();
+          update();
+        }catch(e){if(active()&&token===generation)message(e.message);}
+        finally{pending=false;save.disabled=false;}
+      };
+    }
+    async function folders(){
+      const here=path.at(-1);
+      draw('folders','<h3>Save to</h3><div class="tube-path"></div><div class="tube-folders"></div>'+
+        (here?'<div class="tube-pair"><button type="button" class="tube-once">Use once</button>'+
+          '<button type="button" class="tube-default tube-action">Set default</button></div>':
+          '<button type="button" class="tube-pick">'+folderIcon+' Choose another folder…</button>'));
+      const box=find('.tube-folders'),token=generation;
+      const current=()=>active()&&token===generation;
+      const openFolder=f=>{path.push(f);folders();};
+      find('.tube-path').textContent=here?path.map(f=>f.label).join(' / '):'On this device';
+      if(here){
+        find('.tube-once').onclick=()=>{folder=here;confirm();};
+        find('.tube-default').onclick=()=>{
+          try{localStorage.setItem(folderKey,JSON.stringify(here));}
+          catch{message('Could not remember this folder. Try Use once.');return;}
+          folder=here;confirm();message('Default folder saved.');
+        };
+      }else{
+        const pick=find('.tube-pick');
+        pick.onclick=async()=>{
+          pick.disabled=true;
+          try{
+            const f=await request('pick');
+            if(current()&&f.folder)openFolder(f.folder);
+          }catch(e){if(current())message(e.message);}
+          finally{pick.disabled=false;}
+        };
+      }
+      box.textContent='Reading folders…';
+      try{
+        const data=here?(!browse||here.key==='downloads'?{folders:[]}:
+          await request('children',{folder:here.key})):await request('folders');
+        if(!current())return;
+        if(!here)browse=data.browse!==false;
+        const saved=savedFolder();
+        let entries=data.folders;
+        if(!here)entries=[...new Map([downloads,saved,...entries].map(f=>[f.key,f])).values()];
+        box.replaceChildren();
+        for(const f of entries){
+          const b=document.createElement('button');
+          b.type='button';b.innerHTML=folderIcon+'<span></span>'+
+            (f.key===saved.key?'<small>Default</small>':'')+'<span aria-hidden="true">›</span>';
+          b.querySelector('span').textContent=f.label;
+          b.onclick=()=>openFolder(f);box.append(b);
+        }
+        if(!entries.length)box.textContent='Save in this folder';
+      }catch(e){
+        if(!current())return;
+        box.textContent='';message(e.message);
+        if(here){find('.tube-once').disabled=true;find('.tube-default').disabled=true;}
+      }
+    }
+    function showTransfer(){
+      item=currentTrack()||item;
+      draw('transfer','<h3 class="tube-status"></h3><progress max="100"></progress>'+
+        '<div class="tube-filename"></div><button type="button" class="tube-end"></button>');
+      find('.tube-end').onclick=async()=>{
+        if(!state.busy){close();return;}
+        revision++;
+        try{state=(await request('cancel')).state;update();}
+        catch(e){message(e.message);poll=setTimeout(check,1200);}
+      };
+      paint();
+    }
+    function paint(){
+      if(page!=='transfer')return;
+      const meter=find('progress');
+      meter.hidden=!state.busy;
+      if(state.percent>=0)meter.value=state.percent;else meter.removeAttribute('value');
+      find('.tube-status').textContent=state.done?'Saved':state.message||'Preparing…';
+      find('.tube-filename').textContent=state.name||'';
+      find('.tube-end').textContent=state.busy?'Cancel download':'Done';
+    }
+    function update(){
+      if(!active())return;
+      clearTimeout(poll);
+      paint();
+      banner.hidden=!state.busy;
+      if(state.busy){
+        banner.textContent=state.message||'Preparing…';
+        banner.onclick=()=>open(currentTrack(),banner);
+        poll=setTimeout(check,650);
+      }
+    }
+    async function check(){
+      if(!active()||pending)return;
+      const rev=revision;
+      try{
+        const next=(await request('state')).state;
+        if(!active()||pending||rev!==revision)return;
+        if(state.busy&&!next.busy&&page!=='transfer')toast(next.done?'Saved '+next.name:next.message);
+        state=next;update();
+      }catch(e){if(state.busy&&active())poll=setTimeout(check,2000);}
+    }
+    check();
+    return {button,bind,back,dispose(){disposed=true;clearTimeout(poll);}};
+  }
+  return {attach,fixNames,filename};
 })();
 
 ;
@@ -22867,14 +23144,15 @@ window.FarmScore=(()=>{
     for(let i=0;i<48*p.meter;i++)points.push(points.at(-1)+beatLength(p,i));
     return points;
   }
-  function listen(){
+  function listen(start){
+    const fromPhone=start==='library';
     const ids=Object.keys(pieces);
     const records=FarmRecords.catalog,collection={...pieces,...records};
     const elIds=Object.keys(records),allIds=[...ids,...elIds];
     const liked=FarmLife.get('scoreLikes',[]);
     const hearts=new Set(Array.isArray(liked)?liked.filter(id=>allIds.includes(id)):[]);
     let current=pieces[route()]||pieces.road,points=timeline(current),hold=0;
-    let favorites=false,elOnly=false,queue=ids,library=false,moving=false,repeat=false,endRecord=null,recordId=null;
+    let favorites=false,queue=ids,library=false,moving=false,repeat=false,endRecord=null,recordId=null;
     const icon={
       play:'M6 3v18l15-9Z',pause:'M5 4h5v16H5zm9 0h5v16h-5z',
       prev:'M4 4h3v16H4zm16 0L7 12l13 8Z',next:'M20 4h-3v16h3zM4 4l13 8-13 8Z',
@@ -22894,8 +23172,8 @@ window.FarmScore=(()=>{
     }
     const button=(action,label,shape,caption='')=>'<button type="button" data-choice="score-'+action+
       '" aria-label="'+label+'" title="'+label+'">'+glyph(shape)+caption+'</button>';
-    const root=FarmPage.show('Music',
-      '<div class="mix"><div class="mix-find">'+glyph('search')+
+    const root=FarmPage.show('Tubes',
+      '<div class="mix"><div class="mix-quote">“The internet is a series of tubes.”</div><div class="mix-find">'+glyph('search')+
       '<input type="search" enterkeyhint="search" autocapitalize="off" autocomplete="off" aria-label="Find music by title or place" placeholder="Song or artist">'+
       '<button type="button" class="mix-cover" aria-label="Edit cover">Cover</button></div>'+
       '<div class="mix-photo" hidden><input type="file" accept="image/*" hidden>'+
@@ -22912,13 +23190,13 @@ window.FarmScore=(()=>{
       button('auto','Follow the world','world','Follow world')+'</div>'+
       '<div class="mix-status"></div></section>'+
       '<section class="mix-library" hidden>'+
-      '<div class="mix-filters">'+button('all','All tracks','list','All')+
-       button('el','YHWH El songs','notes','YHWH El')+button('liked','Favorites','heart','Favorites')+'</div>'+
+      '<div class="mix-filters">'+button('all','All','notes','All')+
+       button('liked','Favorites','heart','Favorites')+'</div>'+
        '<section class="mix-record" hidden><div class="mix-stage"></div>'+
         '<div class="mix-playing"><div aria-live="polite"><h3></h3><p></p></div>'+
         '<a target="_blank" rel="noopener" aria-label="Open original recording">'+
           '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H5v14h14v-7M11 13 20 4m-7 0h7v7" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>'+
-        '<button type="button" aria-label="Close video" title="Close video">'+
+        '<button type="button" class="mix-stop" aria-label="Close video" title="Close video">'+
           '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5" stroke="currentColor" stroke-width="3"/></svg></button></div>'+
        '</section><div class="mix-list"></div>'+
        '<div class="mix-bar">'+button('back','Back to player','back')+
@@ -22931,6 +23209,9 @@ window.FarmScore=(()=>{
     const label=(key,title)=>{choice(key).title=title;choice(key).setAttribute('aria-label',title);};
     const pressed=(key,value)=>choice(key).setAttribute('aria-pressed',String(value));
     const player=find('.mix-player'),shelf=find('.mix-library');
+    const downloads=FarmTubes.attach(find('.mix'),records);
+    const playingDownload=downloads.button();
+    if(playingDownload)find('.mix-playing a').before(playingDownload);
     const position=()=>{
       if(!performanceBus||performanceBus.piece!==current)return hold;
       const {next,index,wrapAt}=performanceBus;
@@ -23009,34 +23290,34 @@ window.FarmScore=(()=>{
       if(!show)endRecord?.();
       library=show;player.hidden=show;shelf.hidden=!show;
       find('.mix-cover').hidden=show;find('.mix-photo').hidden=true;
-      document.getElementById('modal-title').textContent=show?'Library':'Music';
       modal.scrollTop=0;
-      if(!keep){search.value='';favorites=false;elOnly=false;}
+      if(!keep){search.value='';favorites=false;}
       if(show){tracks();list.scrollTop=0;}
       else list.replaceChildren();
     }
     const screens=[];
     function remember(){
-      screens.push({library,favorites,elOnly,q:search.value,y:list.scrollTop});
+      screens.push({library,favorites,q:search.value,y:list.scrollTop});
       if(screens.length>48)screens.shift();
     }
     function up(){
+      if(downloads.back())return true;
       if(endRecord){endRecord();return true;}
       const cover=find('.mix-photo');
       if(!cover.hidden){cover.hidden=true;return true;}
       const prior=screens.pop();
-      if(!prior&&!library)return false;
+      if(!prior&&(!library||fromPhone))return false;
       if(!prior){libraryMode(false);return true;}
-      ({favorites,elOnly}=prior);search.value=prior.q;
+      favorites=prior.favorites;search.value=prior.q;
       libraryMode(prior.library,true);list.scrollTop=prior.y;return true;
     }
     FarmNavigation.onBack(up,root);
     set('list',()=>{remember();libraryMode(true);});
-    label('back','Back');set('back',up);
+    label('back','Back');set('back',()=>{if(!up())handleBack();});
     set('now',()=>{remember();libraryMode(false);});
-    for(const filter of ['all','liked','el'])set(filter,()=>{
-      if(favorites!==(filter==='liked')||elOnly!==(filter==='el'))remember();
-      favorites=filter==='liked';elOnly=filter==='el';tracks();list.scrollTop=0;
+    for(const filter of ['all','liked'])set(filter,()=>{
+      if(favorites!==(filter==='liked'))remember();
+      favorites=filter==='liked';tracks();list.scrollTop=0;
     });
     // Keep album art while browsing and searching. The whole cache leaves
     // with this sheet, including every offscreen row.
@@ -23048,6 +23329,7 @@ window.FarmScore=(()=>{
       // Keep the Library, its scroll position and the current filter mounted.
       endRecord?.(true);
       recordId=id;
+      if(playingDownload)downloads.bind(playingDownload,records[id]);
       shelf.classList.add('mix-live');
       modal.scrollTop=0;
       const row=cache.get(id)?.firstChild;
@@ -23076,6 +23358,10 @@ window.FarmScore=(()=>{
         remember();libraryMode(false);select(id);
       };
       row.lastChild.onclick=()=>favorite(id);
+      if(source&&source!=='astounding'){
+        const save=downloads.button();
+        if(save){downloads.bind(save,records[id]);row.lastChild.before(save);row.classList.add('mix-saveable');}
+      }
       const cover=row.querySelector('canvas');
       if(source)FarmRecords.art(cover,records[id]);
       else{sleeve(cover,id);FarmRecords.custom(cover,id);}
@@ -23085,7 +23371,8 @@ window.FarmScore=(()=>{
     const clean=value=>value.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
     function tracks(){
       const query=clean(search.value),terms=query.split(' ');
-      const rows=(elOnly?elIds:allIds).filter(id=>{
+      // Keep game music searchable and preserve previously saved favorites.
+      const rows=(favorites||query?allIds:elIds).filter(id=>{
         const {title,where,voices}=collection[id];
         const words=clean([title,where,...voices].join(' '));
         return (!favorites||hearts.has(id))&&terms.every(term=>words.includes(term));
@@ -23095,7 +23382,7 @@ window.FarmScore=(()=>{
           clean(collection[id].where).startsWith(query)?2:3;
         rows.sort((a,b)=>rank(a)-rank(b));
       }
-      pressed('all',!favorites&&!elOnly);pressed('el',elOnly);pressed('liked',favorites);
+      pressed('all',!favorites);pressed('liked',favorites);
       const at=list.scrollTop;
       list.replaceChildren();
       for(const id of rows){
@@ -23133,8 +23420,9 @@ window.FarmScore=(()=>{
       player.append(song);
     }
     render();
+    if(fromPhone)libraryMode(true);
     function tick(){
-      if(!root.isConnected||!modal.open){releaseCovers();endRecord?.();return;}
+      if(!root.isConnected||!modal.open){downloads.dispose();releaseCovers();endRecord?.();return;}
       const song=performanceBus;
       if(!moving&&song&&song.piece===current){
         if(song.wrapAt&&ac.currentTime>=song.wrapAt){
@@ -44412,7 +44700,7 @@ window.FarmDevices=(()=>{
     phone:['Landline','#447557'],album:['Solomon','#bb6555'],music:['Music','#973f66'],research:['Research','#715094'],
     loom:['Wraps','#307f77'],words:['Words','#8a546c'],kitchen:['Kitchen','#a94b49'],reading:['Reading','#754975'],news:['News','#ac313d'],
     proofs:['Margins','#336396'],work:['Workshop','#a76337'],thoughts:['Bunny','#805675'],art:['Gallery','#8e4857'],
-    people:['People','#b06554'],score:['Music','#b36d23'],lab:['With Lulu','#2d7974'],time:['Years','#644260'],friends:['Company','#497a97'],calendar:['Today','#895837'],shelf:['Books','#576b50']
+    people:['People','#b06554'],score:['Tubes','#b3293b'],lab:['With Lulu','#2d7974'],time:['Years','#644260'],friends:['Company','#497a97'],calendar:['Today','#895837'],shelf:['Books','#576b50']
   };
   const screens={
     jason:['family','photos','calendar','map','notes','journal','memory','shelf','desk','pocket','phone','lab','people','score'],
@@ -44504,8 +44792,13 @@ window.FarmDevices=(()=>{
     const color=apps[id][1];
     r(2,1,14,16,'#172336');r(1,3,16,12,'#172336');r(2,1,14,15,color);r(1,3,16,11,color);
     r(3,1,12,1,'#ffffff66');r(3,15,12,1,'#00000030');
-    const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
-    if(id==='email'){
+    const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
+    if(id==='score'){
+      // A stepped red television, lit along the top edge.
+      r(1,3,16,11,'#e43645');r(2,2,14,12,'#eb3546');r(3,2,12,1,'#ff7463');
+      r(3,13,12,1,'#d7233b');r(2,14,14,1,'#991f39');
+      [2,4,6,7,6,4,2].forEach((width,i)=>r(6,5+i,width,1,'#fffbe7'));
+    }else if(id==='email'){
       r(3,5,3,8,'#4285f4');r(12,5,3,8,'#34a853');
       for(let x=0;x<6;x++){
         const y=4+Math.floor(x*.8);
@@ -44962,7 +45255,7 @@ window.FarmDevices=(()=>{
     const actions={cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),telepathy:()=>FarmTelepathy.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,sms:()=>FarmSMS.open(),what:()=>FarmWhat.open(),email:()=>FarmEmail.open(),messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       switch:()=>open('switch'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
-      walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
+      walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score','library'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
     // Only offer Wobot the apps present on this phone. Opening one still uses
     // its normal screen, permissions and Back stack. No borrowed phones.
@@ -45007,7 +45300,7 @@ window.FarmDevices=(()=>{
       group('Out of the apartment',[
         group('Call someone',[['People','people','people'],window.FarmRollCall?.entry?.(),window.FarmWires?.entry?.()]),
         group('Take a walk',[['Walks',map,'walks'],window.FarmAlong?.entry?.(),window.FarmDayOff?.entry?.()]),
-        group('Above the music room',[['On three','on-three','lift','My place above the music room'],['Music','score']])]),
+        group('Above the music room',[['On three','on-three','lift','My place above the music room'],['Tubes','score']])]),
       group('Back at the house',[
         group('Through the kitchen window',[
           ['The kitchen window','afternoon','afternoon'],['Things I recognize','growing']]),
@@ -45026,7 +45319,7 @@ window.FarmDevices=(()=>{
       (wall?canvas(126,62,wall+' bunnies on Ramya’s home screen'):'')+
       '<div class="pocket-bar"></div></div>',[],'phone');
     if(wall)bunnies(root,wall);
-    const shortcuts={people:()=>open('people'),score:()=>open('score'),lab:()=>open('lab'),family:()=>family(id),notes:()=>notes(id),album:()=>cat(),music:()=>music(id),research:()=>research(),
+    const shortcuts={people:()=>open('people'),score:()=>open('score','library'),lab:()=>open('lab'),family:()=>family(id),notes:()=>notes(id),album:()=>cat(),music:()=>music(id),research:()=>research(),
       reading,proofs:margins,thoughts:wallpaper,calendar:calendar,photos:photos,walkies:()=>FarmRamyaApp.open(()=>drawer(id)),pocket:()=>FarmDesk.open('little',()=>drawer(id),null,id),
       desk:()=>open('company'),shelf:()=>open('library'),memory:()=>open('elsewhen'),work:()=>open('workshop'),
       kitchen:()=>open('fridge'),loom:()=>open('wraps'),map:map,phone:()=>FarmLife.visiting?FarmDay.showClock():Homestead.phone(),
