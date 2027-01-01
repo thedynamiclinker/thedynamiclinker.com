@@ -3,6 +3,7 @@
 const block = 10 * 1024 * 1024;
 const base = "/ancestral/tubes/v2/";
 const films = new Map([
+  ["/ancestral/tubes/v6/Bound-2-Yahweh.mp4", [187858481, "video/mp4", "cc9f8e966b7551d58cd7d6748f3f97f61d9781cb0df6cec2c21f908bf2552cf0"]],
   ["/ancestral/tubes/v5/Chandelier-Yahweh-V2.mp4", [247832995, "video/mp4", "5ae49441ec45f9aaeceec161e5f8b13a0fb8a129843f155a5724bfe7594f8380"]],
   ["/ancestral/tubes/v5/Take-Me-to-Church-Yahweh-V2.mp4", [115424940, "video/mp4", "59531ad0f2f5b358a4a25f7f872b3b448330422e3ca7d9bc697e737a1e0d2065"]],
   ["/ancestral/tubes/v4/Take-Me-to-Church-Yahweh.mp4", [50870485, "video/mp4", "82938902d9b0c3564592dab27c183fcf1ea9c04424eba62febef6861f6b7bb90"]],
@@ -15,8 +16,8 @@ const films = new Map([
 export async function tubeDownload(request, assets, path) {
   const film = films.get(path);
   if (!film) return new Response(null, {status: 404});
-  // Only the four immutable public files play inside Creator.
-  const creator = path.startsWith("/ancestral/tubes/v4/") || path.startsWith("/ancestral/tubes/v5/");
+  // Only registered, immutable Creator films support embedded playback and saving.
+  const creator = /^\/ancestral\/tubes\/v[4-6]\//.test(path);
   const access = creator ? {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Expose-Headers": "Content-Range, Accept-Ranges, ETag"

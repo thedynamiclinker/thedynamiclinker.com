@@ -6,14 +6,15 @@ function select(autoplay=false){
   const pick=options.find(a=>new URL(a.href).searchParams.get('film')===current)||options[1];
   const version=pick.dataset.film.endsWith('-V2')?2:1;
   const title=pick.parentNode.getAttribute('aria-label')+' · V'+version;
-  const path='../tubes/v'+(version+3)+'/'+pick.dataset.film+'.mp4';
+  const revision=pick.dataset.revision||version+3;
+  const path='../tubes/v'+revision+'/'+pick.dataset.film+'.mp4';
   for(const a of options){
     if(a===pick)a.setAttribute('aria-current','true');
     else a.removeAttribute('aria-current');
   }
   document.title=title+' · Creator';
   document.querySelector('h1').textContent=title;
-  document.querySelector('#save').href=path;
+  document.querySelector('#save').href=path+'?download=1';
   player.poster=pick.querySelector('img').src;
   if(player.getAttribute('src')!==path)player.src=path;
   if(autoplay){
