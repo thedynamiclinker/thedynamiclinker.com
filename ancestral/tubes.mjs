@@ -38,6 +38,9 @@ export async function tubeDownload(request, assets, path) {
     "X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff",
     "Cache-Control": "public, max-age=31536000, immutable, no-transform"
   });
+  // Browsers can ignore the download attribute on cross-origin links from ancestral.run.
+  if (creator && new URL(request.url).searchParams.get("download") === "1")
+    headers.set("Content-Disposition", 'attachment; filename="' + path.split("/").pop() + '"');
   const range = /^bytes=(\d*)-(\d*)$/i.exec(request.headers.get("Range") || "");
   const validator = request.headers.get("If-Range");
   let start = 0, end = size - 1, status = 200;

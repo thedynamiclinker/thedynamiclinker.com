@@ -17,8 +17,29 @@ for (const [version, name, type] of [
   ['v4', 'Take-Me-to-Church-Yahweh.mp4', 'video/mp4'],
   ['v3', 'Chandelier-Starlight.mp4', 'video/mp4']
 ]) {
+  const path = '/ancestral/tubes/' + version + '/' + name;
+  test(name + ' only offers opt-in attachments for Creator', async () => {
+    const preview = {async fetch(request) {
+      assert.equal(request.url, 'https://ld0.org' + path + '.part0');
+      return new Response('abc');
+    }};
+    const read = (query, method = 'HEAD') => tubeDownload(new Request('https://ld0.org' + path + query,
+      {method, headers: {Origin: 'https://ancestral.run', Range: 'bytes=0-1'}}), preview, path);
+    const expected = version === 'v4' || version === 'v5' ? 'attachment; filename="' + name + '"' : null;
+    const play = await read('');
+    assert.equal(play.headers.get('content-disposition'), null);
+    assert.equal((await read('?download=0')).headers.get('content-disposition'), null);
+    const head = await read('?download=1');
+    assert.equal(head.status, 200);
+    assert.equal(head.headers.get('content-disposition'), expected);
+    assert.equal(head.headers.get('content-length'), play.headers.get('content-length'));
+    const part = await read('?download=1', 'GET');
+    assert.equal(part.status, 206);
+    assert.equal(part.headers.get('content-disposition'), expected);
+    assert.equal(part.headers.get('etag'), play.headers.get('etag'));
+    assert.equal(await part.text(), 'ab');
+  });
   test(name + ' serves a single exact film and byte ranges', async () => {
-    const path = '/ancestral/tubes/' + version + '/' + name;
     const get = (headers, method = 'GET') => tubeDownload(new Request('https://ld0.org' + path, {headers, method}), assets, path);
     const res = await get();
     assert.equal(res.status, 200);
