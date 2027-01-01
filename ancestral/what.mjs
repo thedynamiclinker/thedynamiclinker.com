@@ -10,6 +10,7 @@ const pageSize=28;
 const schema=`
  CREATE TABLE IF NOT EXISTS what_settings (account TEXT PRIMARY KEY, receipts INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS what_rooms (id TEXT PRIMARY KEY, title TEXT NOT NULL, latest INTEGER);
+ CREATE TABLE IF NOT EXISTS what_pictures (room TEXT PRIMARY KEY, version TEXT NOT NULL, content TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS what_members (room TEXT, account TEXT, PRIMARY KEY(room,account));
  CREATE INDEX IF NOT EXISTS what_person ON what_members(account,room);
  CREATE TABLE IF NOT EXISTS what_messages (
@@ -95,7 +96,7 @@ export async function what(family,book,me,role,account,roles,data){
   if(op==='what-list'){
     const pending=query(`SELECT m.id,m.room,m.sender,m.body,m.at FROM what_receipts r
       JOIN what_messages m ON m.id=r.message WHERE r.account=? AND r.delivered IS NULL ORDER BY r.message LIMIT ?`,self,pageSize);
-    const threads=query(`SELECT c.id,c.title,m.sender,substr(m.body,1,120) AS preview,m.at,m.id AS latest,${status},
+    const threads=query(`SELECT c.id,c.title,(SELECT version FROM what_pictures WHERE room=c.id) AS picture,m.sender,substr(m.body,1,120) AS preview,m.at,m.id AS latest,${status},
       (SELECT count(*) FROM what_receipts r JOIN what_messages x ON x.id=r.message WHERE r.account=? AND r.seen IS NULL AND x.room=c.id) AS unread,
       (SELECT group_concat(account) FROM what_members WHERE room=c.id) AS ids
       FROM what_members u JOIN what_rooms c ON c.id=u.room JOIN what_messages m ON m.id=c.latest
@@ -112,6 +113,23 @@ export async function what(family,book,me,role,account,roles,data){
   const existing=one('SELECT title FROM what_rooms WHERE id=?',room);
   const ids=existing?members(room):group?[...new Set([self,...data.participants])]:dm?[self,peer.id]:[];
   if(!ids.includes(self)||!existing&&!dm&&!group)return fail('Chat unavailable.',403);
+  // Check membership above for reads as well as edits. A picture never
+  // becomes a message or a public URL. Polls carry only its revision.
+  if(op==='what-picture'){
+    if(!existing?.title||!room.startsWith('g.'))return fail('Choose a group chat.',403);
+    if(data.picture===undefined)
+      return reply(one('SELECT version,content FROM what_pictures WHERE room=?',room)||{version:null,content:null});
+    if(data.picture===null){
+      sql.exec('DELETE FROM what_pictures WHERE room=?',room);
+      return reply({version:null});
+    }
+    if(typeof data.picture!=='string'||data.picture.length>4300||
+        !/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(data.picture))
+      return fail('Choose a small group photo.');
+    const version=crypto.randomUUID();
+    sql.exec('INSERT OR REPLACE INTO what_pictures VALUES (?,?,?)',room,version,data.picture);
+    return reply({version});
+  }
   if(op==='what-media'){
     if(!existing||!Number.isSafeInteger(data.message))return fail('Choose an attachment.');
     const file=one('SELECT content FROM what_media f JOIN what_messages m ON m.id=f.message WHERE m.room=? AND m.id=?',room,data.message);
@@ -129,7 +147,8 @@ export async function what(family,book,me,role,account,roles,data){
       WHERE m.room=? AND m.id<? ORDER BY m.id DESC LIMIT ?`,self,self,room,before,pageSize+1);
     const typing=(family.whatTyping??=new Map());
     if(data.typing===true)typing.set(self,{room,until:now+4000});
-    return reply({room,ids,title:existing?.title||'',messages:messages.slice(0,pageSize).reverse(),more:messages.length>pageSize,
+    const picture=existing?.title?one('SELECT version FROM what_pictures WHERE room=?',room)?.version:null;
+    return reply({room,ids,title:existing?.title||'',picture:picture||null,messages:messages.slice(0,pageSize).reverse(),more:messages.length>pageSize,
       typing:ids.filter(id=>id!==self&&typing.get(id)?.room===room&&typing.get(id).until>now)});
   }
   if(op!=='what-send')return fail('Unknown What? action.');
