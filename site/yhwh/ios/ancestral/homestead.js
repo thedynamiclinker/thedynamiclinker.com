@@ -115,6 +115,32 @@ window.FarmPeople=(()=>{
       study:{city:'christchurch',place:'Christchurch, New Zealand',school:'University of Canterbury',major:'Civil engineering',
         start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},
     ramya:{first:'Ramya',family:'Kottapalli',born:20010522,home:texas,from:'Hyderabad, India',lived:['New York, NY','Hyderabad, India','Waterloo, ON','Seattle, WA'],work:['Aicadium · Remote from Seattle'],parents:['satish','roopa'],partners:['jason','mei'],
+      pronouns:'She/Her',headline:'COO of LD',affiliation:['LD','University of Waterloo'],
+      region:'Austin, Texas Metropolitan Area',connections:161,mutual:'Makoto, Victor and 51 others',
+      highlights:['Ramya and Jason both work at LD. They started in the same month.'],
+      about:'The embedding of the empty string.',
+      followers:168,activity:['Ramya has no recent posts.'],
+      jobs:[
+        ['COO','LD','Jul 2024 – Present · Austin, Texas · Hybrid','I like computer.'],
+        ['Senior Generative AI Engineer','Aicadium · Full-time','Apr 2024 – Jul 2024 · Remote from Seattle'],
+        ['Generative AI Engineer','Aicadium · Full-time','Sep 2023 – Apr 2024'],
+        ['Data Scientist','Aicadium · Full-time','Nov 2022 – Aug 2023'],
+        ['Deep Learning Developer Co-op','DarwinAI · Co-op','Sep 2021 – Dec 2021 · Waterloo, Ontario, Canada'],
+        ['Deep Learning Developer','DarwinAI · Co-op','Jan 2021 – Apr 2021'],
+        ['Data Analyst','Ideabytes Inc · Co-op','May 2019 – Aug 2019']
+      ],
+      education:[
+        ['University of Waterloo','Bachelor of Computer Science, Honours','Sep 2018 – Oct 2022','Computer science · Bioinformatics Specialization'],
+        ['VelocIITy Junior College','High School · Grades 10 to 12','2016 – 2018']
+      ],
+      skillCount:23,skills:[
+        ['Machine Learning','Passed LinkedIn Skill Assessment','Endorsed by Michael I Chen and one other mutual connection · 2 endorsements from Aicadium colleagues'],
+        ['Artificial Intelligence (AI)','2 endorsements','Endorsed by Michael I Chen and one other mutual connection · 2 endorsements from Aicadium colleagues']
+      ],
+      honorCount:5,honors:[
+        ['Term Dean’s Honours List','University of Waterloo','Aug 2020'],
+        ['Term Dean’s Honours List','University of Waterloo','Apr 2020']
+      ],
       study:{city:'waterloo',school:'University of Waterloo',major:'Computer science',
         start:2019,end:2022,termMonth:5,termDay:22}},
     rob:{first:'Rob',family:'Wilkes',spouse:'samia'},
@@ -177,12 +203,79 @@ window.FarmPeople=(()=>{
     'monique-sullivan':{first:'Monique',family:'Sullivan',site:'canadianpenpal.wordpress.com',portraitLook:{hair:8,hairColor:'#724b36',hat:3,hatColor:'#b94645',expression:0,shirtColor:'#45694b'}},
     'chris-topher':{first:'Chris',family:'Topher',birthday:[5,1],portraitSex:'Male',portraitLook:{hair:2,hairColor:'#634a38',faceShape:2,facial:1,expression:0}},
     'michael-snyder':{first:'Michael Richard',family:'Snyder',birthday:[6,14],spouse:'Naomi Littlewood',portraitSex:'Male',portraitLook:{hair:0,facial:13,hairColor:'#a2a09c',faceShape:3,expression:3,shirtColor:'#343846'}},
-    'yury-kiselev':{first:'Yury',family:'Kiselev',birthday:[10,28],school:'UC San Diego',work:['Digital creator','UC San Diego'],portraitSex:'Male',portraitLook:{hair:3,hairColor:'#866a50',eyes:'#687a91',faceShape:2,expression:0,shirtColor:'#476785'}},
+    'yury-kiselev':{first:'Yury',family:'Kiselev',searchNames:['Yuri Kisilev'],birthday:[10,28],school:'UC San Diego',
+      work:['Digital creator','UC San Diego'],portraitSex:'Male',
+      portraitLook:{hair:3,hairColor:'#e6c77e',eyes:'#687a91',eyeShape:8,brows:3,faceShape:3,noseShape:2,
+        expression:1,broadShoulders:true,shirt:3,shirtColor:'#476785',background:'#93b8ad'}},
     'cleo-german':{first:'Cleo',family:'German',birthday:[12,7],spouse:'GoGo Divine',portraitLook:{hair:7,hairColor:'#2b2427',faceShape:5,eyeShape:2,expression:3,shirtColor:'#303033'}},
     'jeff-canady':{first:'Jeff',family:'Canady',spouse:'Mary Wideburg Canady',relatives:['Sheila Canady Wilkes'],portraitSex:'Male',portraitLook:{hair:1,hairColor:'#97866f',faceShape:3,expression:0,visualAge:60}},
     'breezy-meyer':{first:'Breezy',family:'Meyer',born:19951026,work:['Step By Step Montessori Schools'],languages:['English'],portraitLook:{hair:20,hairColor:'#cfbd87',faceShape:2,expression:0,skin:'#f5d3b6',eyes:'#83977d'}},
-    'jeffery-camalick':{first:'Jeffery',family:'Camalick',birthday:[10,24],status:'Engaged to Meghan Behring',school:'Regis University',work:['Inner Exodus Meditation and Coaching'],portraitSex:'Male',portraitLook:{hair:2,hairColor:'#68574b',hat:2,hatColor:'#575b4d',facial:1,expression:0}}
-
+    'jeffery-camalick':{first:'Jeffery',family:'Camalick',birthday:[10,24],status:'Engaged to Meghan Behring',school:'Regis University',work:['Inner Exodus Meditation and Coaching'],portraitSex:'Male',portraitLook:{hair:2,hairColor:'#68574b',hat:2,hatColor:'#575b4d',facial:1,expression:0}},
+    'homa-karimabadi':{
+      first:'Homa',family:'Karimabadi',home:{place:'Del Mar, California, United States'},
+      portraitSex:'Male',portraitLook:{skin:'#be805f',hair:0,hairColor:'#342528',eyes:'#482b22',
+        faceShape:2,highCrown:true,brows:7,eyeShape:7,noseShape:5,expression:1,visualAge:52,
+        shirt:1,shirtColor:'#aecdf1',background:'#26303b'},
+      headline:'Founder and CEO at HybridMind, LLC',
+      affiliation:['Analytics Ventures','University of California, Berkeley'],
+      connections:'500+',mutual:'Yashar, David and 42 others',
+      highlights:['Homa and Jason worked together at Analytics Ventures and Praxis Solutions, Inc. Their time at Analytics Ventures overlapped from April 2018 to January 2020.'],
+      about:'Dr. Karimabadi has spent over 20 years developing algorithms for supercomputers, healthcare analytics, medical imaging and financial markets. He has published more than 100 scientific articles on topics including space plasmas, cosmology, numerical methods and machine learning. Intel used his code to benchmark a new chip, and he has helped government agencies design and deploy supercomputers.',
+      followers:888,activity:[
+        '“I already use AI agents to help manage my rapidly growing library of wildlife photographs.”',
+        '“I hope one of your focus areas is solving pdes to address the challenges of extreme multiscale problems that require exascale and beyond.”',
+        '“excellent. so proud of curemetrix team”'
+      ],
+      jobs:[
+        ['Co-Founder & Chief Scientist','Analytics Ventures','Jan 2017 – Present · San Diego County, CA'],
+        ['President','AI Lab for Analytics Ventures','May 2019 – Present · San Diego County, CA'],
+        ['Co-Founder + Algorithm Scientist','CureMetrix','Mar 2014 – Present · San Diego County, CA'],
+        ['Chief Science Officer','AlphaTrAI · Full-time','Jan 2020 – Jan 2021 · San Diego, CA'],
+        ['Simulations Group Leader','UC San Diego · Department of Electrical and Computer Engineering','Jan 1990 – Apr 2014']
+      ],
+      education:[
+        ['University of California, Berkeley','B.S., Theoretical and Mathematical Physics'],
+        ['University of Maryland','Ph.D., Plasma Astrophysics']
+      ],
+      skillCount:39,skills:[['Simulation','1 endorsement'],['Public Speaking','6 endorsements']]
+    },
+    'hudson-cooper':{
+      first:'Hudson',family:'Cooper',pronouns:'He/Him',home:{place:'Los Angeles, California, United States'},
+      portraitSex:'Male',portraitLook:{skin:'#edbfa7',hair:9,hairColor:'#997152',eyes:'#66707a',
+        facial:1,faceShape:2,eyeShape:10,expression:3,shirt:14,shirtColor:'#292933',background:'#688052'},
+      headline:'Principal Applied Scientist at Microsoft Research',
+      affiliation:['Microsoft',"King's College London"],connections:263,mutual:'Yashar, Ramya and 65 others',
+      highlights:['Hudson and Jason worked together at Praxis Solutions, Inc and Aicadium. Their time at Praxis overlapped from March 2021 to July 2023.'],
+      about:'My research interests in GenAI include parameter-efficient fine-tuning, interpretable and introspectable models, efficient augmentation of models with domain-specific knowledge, and safely interfacing software 1.0 and 2.0 for mission-critical applications.',
+      followers:277,activity:['Hudson has no recent posts.'],
+      jobs:[
+        ['Principal Applied Scientist','Microsoft · Full-time','May 2024 – Present · Redmond, WA · Remote',
+          'Currently working on Guidance, an open source library that enables efficiently controlling LLMs via constrained decoding.'],
+        ['Principal Generative A.I. Engineer','Aicadium · Full-time','Oct 2023 – May 2024 · San Diego, CA · Remote'],
+        ['Director of AI','AlphaTrAI · Full-time','Mar 2021 – Sep 2023 · San Diego, CA'],
+        ['Algorithm Scientist','AV Lab, Inc. · Full-time','Feb 2019 – Feb 2021 · San Diego, CA'],
+        ['AI Research Intern','AV Lab, Inc. · Full-time','Nov 2018 – Feb 2019 · San Diego, CA'],
+        ['Volunteer Researcher','Chiba lab (Temporal Dynamics of Learning Center)','Jun 2018 – Feb 2019 · San Diego, CA'],
+        ['Undergraduate Student Researcher','Machine Learning, Perception, and Cognition Lab','Jun 2017 – Jun 2018 · UCSD',
+          "Student researcher in Zhuowen Tu's lab."],
+        ['Undergraduate Student Researcher','Pediatric Diabetes Research Center','Jan 2016 – Mar 2017 · UCSD',
+          'Data analyst examining genetic risk factors and causes of type 1 diabetes.'],
+        ['Bus Driver','UCSD Transportation Services','Jul 2016 – Feb 2017 · UCSD']
+      ],
+      education:[
+        ["King's College London",'M.Sc., Complex Systems Modelling','2019 – 2020','Graduated with distinction.'],
+        ['UC San Diego','B.S., Statistics / Machine Learning','2014 – 2018','Probability and statistics with a specialization in machine learning.']
+      ],
+      skillCount:9,skills:[
+        ['Machine Learning','Passed LinkedIn Skill Assessment','Endorsed by Michael I Chen and three colleagues at UC San Diego.'],
+        ['Statistics','6 endorsements','Endorsed by Michael I Chen and three colleagues at UC San Diego.']
+      ],
+      honors:[
+        ['M.Sc. Complex Systems Modelling Prize',"King's College London",'Oct 2020','Best overall performance in cohort'],
+        ['Phi Beta Kappa Honors Society Member','Phi Beta Kappa Sigma Chapter','Jun 2018 · UC San Diego'],
+        ['Cum Laude Honors','UC San Diego Revelle College Honors','Jun 2018']
+      ]
+    }
   };
   const profile=id=>profiles[id]||album[id];
   const facesIds=Object.freeze([...Object.keys(profiles),...Object.keys(album)]);
@@ -415,6 +508,7 @@ function normalize(raw,legacy=0){
   if(raw.groomed===true)v.groomed=true;
   if(raw.smoothSkin===true)v.smoothSkin=true;
   if(raw.highCrown===true)v.highCrown=true;
+  if(raw.broadShoulders===true)v.broadShoulders=true;
   if(raw.suspenders===true)v.suspenders=true;
   if(raw.pendant==='chai')v.pendant='chai';
   if(Number.isInteger(raw.visualAge)&&raw.visualAge>=0&&raw.visualAge<=130)return setVisualAge(v,raw.visualAge);
@@ -583,10 +677,12 @@ function renderSprite(a,years,rear=false){
  const armR=a.shirt===15?P(33,34,37,37,38,46,37,50,33,49,32,40):P(35,34,39,37,40,46,38,50,33,49,32,40);
  shape(armL,s,(x,y,p)=>x<12?p.l:y>=46?p.d:p.m);shape(armR,s,(x,y,p)=>x>36?p.d:p.m);
  const fitted=a.shirt===15,long=fitted||[3,5,7,10,11,14].includes(a.shirt);
- const sleeveL=fitted?P(15,33,12,35,10,39,10,46,15,46,17,36):P(13,33,10,35,8,39,9,long?46:41,15,long?46:42,17,36);
- const sleeveR=fitted?P(33,33,36,35,38,39,38,46,33,46,31,36):P(35,33,38,35,40,39,39,long?46:41,33,long?46:42,31,36);
+ const wide=a.broadShoulders?2:0;
+ const sleeveL=fitted?P(15,33,12,35,10,39,10,46,15,46,17,36):P(13,33-wide,10-wide,35-wide,8-wide,39,9,long?46:41,15,long?46:42,17,36);
+ const sleeveR=fitted?P(33,33,36,35,38,39,38,46,33,46,31,36):P(35,33-wide,38+wide,35-wide,40+wide,39,39,long?46:41,33,long?46:42,31,36);
  if(a.shirt!==12){shape(sleeveL,shirt,(x,y,p)=>x<12?p.d:y===36?p.l:p.m);shape(sleeveR,shirt,(x,y,p)=>x>36?p.d:y===36?p.l:p.m)}
- const torso=a.pear?P(17,32,31,32,34,37,37,47,36,51,12,51,11,47,14,37):
+ const torso=a.broadShoulders?P(16,30,32,30,38,35,34,48,32,51,16,51,14,48,10,35):
+  a.pear?P(17,32,31,32,34,37,37,47,36,51,12,51,11,47,14,37):
   fitted?P(18,32,30,32,34,36,32,46,33,50,15,50,16,46,14,36):P(17,32,31,32,35,36,34,48,32,51,16,51,14,48,13,36);
  shape(torso,shirt,(x,y,p)=>x<17||x>31||y>=48?p.d:(x<=20&&y<=40?p.l:p.m));
  shape(P(20,29,28,29,29,34,26,37,22,37,19,34),s,(x,y,p)=>y>32?p.d:p.m);
@@ -247851,6 +247947,65 @@ window.FarmSunrise=(()=>{
 'use strict';
 window.FarmAlbumPortraits=(()=>{
   const prints={
+    // Hudson and the bronze statue in his profile photograph.
+    'hudson-cooper':{colors:{
+      0:'#272330',1:'#3b353c',2:'#564d50',3:'#726565',4:'#998577',5:'#b59f86',
+      6:'#dec9a0',7:'#f6e5c7',8:'#6a8480',9:'#95b0a1','.':'#243537','-':'#334b3a',
+      '=':'#4c6e43','+':'#779a51','*':'#b2bd64',k:'#34222b',h:'#58342d',d:'#784a37',
+      t:'#9c6a4f',u:'#b58b62',v:'#d5a777',z:'#f5c98b',P:'#995448',S:'#c0795a',
+      m:'#e7a089',s:'#f4b89c',a:'#ffceb1',g:'#ffe8c8',c:'#f49383',n:'#6c89a1',
+      i:'#344d65',w:'#fffaf1',o:'#802e3f',j:'#c46364',A:'#171622',B:'#222233',
+      C:'#363548',D:'#505061',E:'#797580'
+    },rows:[
+      '--=++==.---=------=++=---=+=-.-=====--=+=======-',
+      '-=++++=...-==..-=====-.--=---.---===++==-===+=--',
+      '--=+=-..000000....----=-.--===-...-==--.-----..-',
+      '=-==..0034554300..--..==-...--..-==---.-=======-',
+      '+=-..0356676544300...-==--...--==+==---=+++=----',
+      '=-..036755655443320.-=-.---..-==---kkkkkk----.==',
+      '-..04654534565442310-=..---..---kkdtuuttuhkk-.--',
+      '..046534555344324210.-=--..-.kkhtuvuvvuttuttuukk',
+      '..0545654433455333210.=---..kdtuuvutuutdhtuvuutk',
+      '.04655433445544432210.-...kdtvzuutduvutddttvvtuk',
+      '.05443333455433332310....-kdtuuttdtuvvtdSutdtutk',
+      '.04333333445433332210.---ktvutdhdtuvtdutSdtutdtk',
+      '.03212343211123332210..-kduutdhuuvttdasdSmhdttuk',
+      '.02100453100012233110..khuthhutuvtdsaagtSashtuut',
+      '.03422563234432221110..kttdhdtvudssaaadtSaamdtut',
+      '-02211552006100212000.kdtthdtuudmsaaastdhhhdSutu',
+      '.022235530122322104410ktuuttutmsaaasahhdsaasmhut',
+      '.032145542233321035220httuvtdhhddsmsamaaaaaashtt',
+      '.021356443454321142110htuuthmssssamaamkkkkkaamdt',
+      '.011476322343322022310hdtttmmaaaaasaawkwkwasashu',
+      '-011201122333322023510kdtthmskkkkassasniissssmht',
+      '-01233234332222101320.khttSswkwkwssagasaaaacsshk',
+      '=.12221111233221000..-kdtumssniissmsggsaaaccasmk',
+      '=-0124433323222110..-=hdttSmssaaasSmmSaaaaaaamdk',
+      '--0011122222211110.-==khdtSmmccaaaasaaaaaaoaasdk',
+      '.-0123443222111210.-==khdtdSscaaaasaasssoosaamdk',
+      '..01243322111123310.+*khhtuSssaaaoaooooojaaasPdk',
+      '--012322111122233310.=dhtttuSsaasoojjjjssaasPhdk',
+      '=--001111122222345510.tthhutmSssaaaaaaaasssPhhdk',
+      '++..100012222234533310utddhduSmsssaagaaasmPhhmhk',
+      '==.0453221233443234554thttuhtPhmmssaaaasmPhtsmhk',
+      '-.04554321234532134223dhdtthhkPPPmssssSPPtmssshk',
+      '.034345533453321244345khdtdthkmSSPPPPPhhmsssaahk',
+      '0332254455521231433244.khudhhkmmSSPhSmmssaaaaaak',
+      '3245123450011314323343=ktttdkdhmmmmmssaaaaaaaask',
+      '2244301211012143334543-huthdkhhkmmmsaaaaaaaaaakA',
+      '33343210010014324553320hhhkdCBAAkmssaaaaaggaskBA',
+      '345343210001345455344320CCDCBAAAAksmaaaaaaaskABA',
+      '4532343100134533333345430CCCBBCAAAkkkkmmsskkABBC',
+      '34323342013443323345445320BCAAABBAAAAAkkkkABBCDC',
+      '543433431343223345435432420ABCCBBBAAAAAAAAAABCDC',
+      '233332231432344332345534220BCCEDCBBAAAAAAAABCDCB',
+      '323344343333432234554333420BBCCEDCCBAAAAAABCDECB',
+      '3323344323343233534332328430ABBCCEDCCBAAABCDECBB',
+      '3244443233233344332333334840BBABBCEDCBAABCDECBBB',
+      '43333223332344332443323433210BCBBBCEDCABCDECBBCC',
+      '33433333233332345484332342220BCCCBBBEDCDECBBCCDB',
+      '44543323333233243389832323210ABBBBBBCEDECBBCDCCB'
+    ]},
     'abbey':{colors:{
       k:'#2e1f2b',o:'#6d3841',j:'#aa4a52',b:'#e17c74',w:'#fffbef','.':'#31232a',
       '-':'#201c26','=':'#402d2d',P:'#ad6554',S:'#dc9171',m:'#efac8a',s:'#fcc4a2',
@@ -248209,8 +248364,10 @@ window.FarmFaces=(()=>{
       education:j.education,study:j.study,interests:j.interests}:profile(id);
   }
   const label=id=>valid(id)?(id==='brian'?entry(id).full:id==='cynthia-clegg'?name(entry(id)):short(entry(id))):id;
-  const featured=Object.freeze(['jason',archive,'ramya','mei','luna','robert-young','susie','mark','scott','sheila','helen',
-    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod','gpt','yhwh']);
+  const colleagues=['hudson-cooper','yury-kiselev','homa-karimabadi','robert-young'];
+  const featured=Object.freeze(['jason','mei','ramya','luna','susie','mark','scott','sheila','helen',
+    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod',
+    ...colleagues,archive,'gpt','yhwh']);
   // Only confirmed family links. Never group people by a matching surname.
   function pages(){
     const first=featured.filter(valid);
@@ -248303,13 +248460,13 @@ window.FarmFaces=(()=>{
         d.fillStyle='#91a4b2';d.beginPath();d.arc(24,16,8,0,Math.PI*2);d.fill();
         d.beginPath();d.ellipse(24,38,15,11,0,0,Math.PI*2);d.fill();return c.toDataURL();
       }
+      const album=FarmAlbumPortraits.image(id);
+      if(album)return album;
       if(p0.portraitLook){
         const sex=p0.portraitSex||'Female',look={...AvatarMaker.preset(5,sex),hat:0,glasses:0,
           background:'#b0c1c6',...p0.portraitLook};
         return AvatarMaker.image(look,'portrait');
       }
-      const album=FarmAlbumPortraits.image(id);
-      if(album)return album;
       if(id==='gpt'||id==='yhwh'){
         const c=document.createElement('canvas');c.width=c.height=48;
         FarmSixArt.portrait(c.getContext('2d'),id,0,0);
@@ -248325,7 +248482,28 @@ window.FarmFaces=(()=>{
     };
   }
   function cover(canvas,id){
+    if(id==='ramya'){
+      // Her LD cover is a miniature man page.
+      canvas.width=522;canvas.height=162;
+      const d=canvas.getContext('2d');
+      d.fillStyle='#2c3235';d.fillRect(0,0,522,162);
+      d.font='bold 12px monospace';
+      const line=(x,y,s,color='#f3f2e9')=>{d.fillStyle=color;d.fillText(s,x,y);};
+      line(9,17,'LD.SO(8)');line(170,17,"Linux Programmer’s Manual");line(455,17,'LD.SO(8)');
+      line(9,41,'NAME','#8cbed8');
+      line(35,57,'ld.so, ld-linux.so - dynamic linker/loader');
+      line(9,81,'SYNOPSIS','#8cbed8');
+      line(35,97,'/lib/ld-linux.so.* [OPTIONS] [PROGRAM [ARGUMENTS]]');
+      line(9,121,'DESCRIPTION','#8cbed8');
+      line(190,139,'Find and load shared objects, then');
+      line(190,154,'prepare the program to run.');
+      return;
+    }
     const a=FarmPlacesArt.kit(canvas),{r,e,w,h}=a;
+    if(id==='homa-karimabadi'||id==='hudson-cooper'){
+      r(0,0,w,h,'#bed4d3');r(0,0,120,h,'#d9e6e6');e(34,27,75,76,'#9eb4b7');
+      return;
+    }
     if(id==='robert-young'){
       // A ripple of clouds like the cover above his profile photograph.
       a.fade(0,h,['#ded9cf','#b9c6d1','#849db4','#54718e','#395c79']);
@@ -248358,46 +248536,55 @@ window.FarmFaces=(()=>{
     }
     const line=(title,value)=>value?'<div class="faces-fact"><b>'+esc(title)+'</b><span>'+esc(String(value))+'</span></div>':'';
     if(p.headline){
+      const paragraphs=lines=>(lines||[]).map(s=>'<div>'+esc(s)+'</div>');
       const item=([role,org,when,description,skill])=>'<div class="faces-position"><strong>'+esc(role)+
-        '</strong><div>'+esc(org)+'</div><small>'+esc(when)+'</small>'+
+        '</strong><div>'+esc(org)+'</div>'+(when?'<small>'+esc(when)+'</small>':'')+
         (description?'<p>'+esc(description)+'</p>':'')+(skill?'<small>'+esc(skill)+'</small>':'')+'</div>';
-      const summary='<div class="faces-intro">'+esc(p.headline)+'<small>'+esc(p.affiliation.join(' · '))+
-        '</small><small>'+esc(p.home.place)+'</small></div>';
-      group('About',[line('Pronouns',p.pronouns),line('Mobile',knownNumber(id)),
-        '<div>'+esc(p.about)+'</div>']);
-      group('Services',['<div class="faces-services">'+p.services.map(s=>'<span>'+esc(s)+'</span>').join('')+'</div>']);
+      const selected=(title,rows=[],count)=>group(title,[
+        count>rows.length&&'<small>'+rows.length+' of '+count+' shown</small>',...rows.map(item)]);
+      groups.push('<div class="faces-intro">'+esc(p.headline)+'<small>'+esc(p.affiliation.join(' · '))+
+        '</small><small>'+esc(p.region||p.home.place)+'</small>'+
+        (p.connections?'<small>'+esc(String(p.connections))+' connections</small>':'')+
+        (p.mutual?'<small>Mutual connections with Jason · '+esc(p.mutual)+'</small>':'')+'</div>');
+      group('Highlights',paragraphs(p.highlights));
+      group('About',[line('Pronouns',p.pronouns),line('Mobile',knownNumber(id)),...paragraphs([p.about])]);
+      group('Activity',[p.followers&&'<small>'+p.followers+' followers</small>',...paragraphs(p.activity)]);
+      if(p.services)group('Services',['<div class="faces-services">'+p.services.map(s=>'<span>'+esc(s)+'</span>').join('')+'</div>']);
       group('Experience',p.jobs.map(item));
       group('Education',p.education.map(item));
-      group('Volunteering',p.volunteering.map(item));
-      return summary+groups.join('');
+      selected('Skills',p.skills,p.skillCount);
+      selected('Honors & awards',p.honors,p.honorCount);
+      group('Volunteering',(p.volunteering||[]).map(item));
     }
-    group('About',[
+    group(p.headline?'Personal':'About',[
       line('Full name',p.full||p.called&&name(p)),line('Also known as',p.aliases?.join(', ')),
       line('Former name',p.formerly&&p.first+' '+p.formerly),line('Birthday',birthday(p)),
-      line('Died',date(p.died)),line(p.died?'Lived in':'Lives in',p.home?.place),
-      line('From',p.from),line('Lived in',p.lived?.join(' · ')),line('Status',p.status),line('Phone',id===archive?'':id==='luna'?'Mommy’s number':knownNumber(id)),
+      line('Died',date(p.died)),line(p.died?'Lived in':'Lives in',(!p.headline||p.region)&&p.home?.place),
+      line('From',p.from),line('Lived in',p.lived?.join(' · ')),line('Status',p.status),line('Phone',id===archive||p.headline?'':id==='luna'?'Mommy’s number':knownNumber(id)),
       id==='ramya'&&'<div class="faces-fact"><b>Marital status</b><button type="button" class="faces-ink" data-marital aria-expanded="false" aria-label="Reveal marital status"></button></div>',
       line('Interests',[...p.interests||[],p.study?.interest].filter(Boolean).join(', ')),
       line('Gender',p.gender),line('Speaks',p.languages?.join(', ')),
       line('Personality',p.personality),line('Website',p.site),line('Instagram',p.instagram&&'@'+p.instagram)
     ]);
-    const timeline=([title,from,to],estimated=false)=>{
-      const dates=[date(from),date(to)].filter(Boolean).join(' – ');
-      return '<div class="faces-entry">'+esc(title)+(dates?'<small>'+esc((estimated?'Approx. ':'')+dates)+'</small>':'')+'</div>';
-    };
-    const schools=new Map((p.education||[]).map(row=>[row[0],row]));
-    for(const school of [p.highSchool,p.school])if(school&&!schools.has(school))schools.set(school,[school]);
-    const s=p.study;
-    if(s?.school)schools.set(s.school,[s.school,s.start,s.end]);
-    const classes=[];
-    for(const [school,row] of schools){
-      classes.push(timeline(row,s?.school===school&&s.estimated));
-      if(s?.school===school)classes.push(line('Major',s.major));
+    if(!p.headline){
+      const timeline=([title,from,to],estimated=false)=>{
+        const dates=[date(from),date(to)].filter(Boolean).join(' – ');
+        return '<div class="faces-entry">'+esc(title)+(dates?'<small>'+esc((estimated?'Approx. ':'')+dates)+'</small>':'')+'</div>';
+      };
+      const schools=new Map((p.education||[]).map(row=>[row[0],row]));
+      for(const school of [p.highSchool,p.school])if(school&&!schools.has(school))schools.set(school,[school]);
+      const s=p.study;
+      if(s?.school)schools.set(s.school,[s.school,s.start,s.end]);
+      const classes=[];
+      for(const [school,row] of schools){
+        classes.push(timeline(row,s?.school===school&&s.estimated));
+        if(s?.school===school)classes.push(line('Major',s.major));
+      }
+      if(p.major&&p.major!==s?.major)classes.push(line('Major',p.major));
+      group('Education',[...classes,line('Cohort',p.cohort)]);
+      group('Profile affiliation',(p.affiliation||[]).map(a=>timeline([a])));
+      group('Work',[...(p.work||[]).map(w=>timeline([w])),...(p.jobs||[]).map(job=>timeline(job))]);
     }
-    if(p.major&&p.major!==s?.major)classes.push(line('Major',p.major));
-    group('Education',[...classes,line('Cohort',p.cohort)]);
-    group('Profile affiliation',(p.affiliation||[]).map(a=>timeline([a])));
-    group('Work',[...(p.work||[]).map(w=>timeline([w])),...(p.jobs||[]).map(job=>timeline(job))]);
     const links=[];
     const link=(role,other)=>{
       if(!other)return;
@@ -248430,7 +248617,8 @@ window.FarmFaces=(()=>{
     const index=new Map(all.map(id=>{
       const p=entry(id);
       const keys=[id==='yhwh'?'Yahweh':null,id===archive?'2017 old dead skull doot trumpet Mr Skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,p.affiliation,
-        id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets,p.headline,p.services,p.volunteering];
+        id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets,p.headline,
+        p.searchNames,p.region,p.services,p.volunteering,p.skills,p.honors,p.about];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
     let query='',selected='',page=0;
@@ -248465,11 +248653,13 @@ window.FarmFaces=(()=>{
         const words=norm(query).split(/\s+/);
         const matched=(norm(query)?all:groups[page]).filter(id=>words.every(w=>index.get(id).includes(w)));
         shell.querySelectorAll('[data-face-page]').forEach((b,i)=>b.setAttribute('aria-pressed',String(!norm(query)&&page===i)));
+        list.classList.toggle('faces-primary',page===0&&!norm(query));
         list.innerHTML=matched.map(id=>{
           const action=switching?' aria-label="'+escAttr((id===current?'Playing as ':'Switch to ')+label(id))+'"'+
             (id===current?' aria-current="true"':''):'';
           const era=switching?'':id===archive?'<small>2017</small>':id==='jason'?'<small>Now</small>':'';
-          return '<button type="button" data-person="'+escAttr(id)+'"'+action+'>'+image(id)+
+          const size=colleagues.includes(id)?' class="faces-colleague"':'';
+          return '<button type="button" data-person="'+escAttr(id)+'"'+size+action+'>'+image(id)+
             '<span>'+esc(label(id))+'</span>'+era+'</button>';
         }).join('')||'<div role="status">No matches. Try a different name.</div>';
       };
@@ -248501,13 +248691,11 @@ window.FarmFaces=(()=>{
             target===FarmLife.role?'Return to myself':'Switch to '+label(id);
           button.disabled=target===current;
           button.onclick=()=>play(target);
-          profilePage.querySelector('.faces-banner').append(button);
+          profilePage.querySelector(p.headline?'.faces-intro':'.faces-banner').append(button);
         }
       }
       if(id==='robert-young'){
         const intro=profilePage.querySelector('.faces-intro');
-        const switchTo=profilePage.querySelector('[data-switch-to]');
-        if(switchTo)intro.append(switchTo);
         FarmRobert.visit(intro);
         // Anyone can read the professional profile. A previous local card
         // can still provide the owner's personal copy of the portrait.
