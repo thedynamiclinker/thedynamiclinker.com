@@ -11,6 +11,8 @@ const assets = {async fetch(request) {
 for (const [version, name, type] of [
   ['v2', 'Chandelier-Reanimated.webm', 'video/webm'],
   ['v2', 'Take-Me-to-Church-Reanimated.mp4', 'video/mp4'],
+  ['v4', 'Chandelier-Yahweh.mp4', 'video/mp4'],
+  ['v4', 'Take-Me-to-Church-Yahweh.mp4', 'video/mp4'],
   ['v3', 'Chandelier-Starlight.mp4', 'video/mp4']
 ]) {
   test(name + ' serves a single exact film and byte ranges', async () => {
@@ -29,6 +31,13 @@ for (const [version, name, type] of [
       const hash = createHash('sha256');
       for await (const chunk of fresh.body) hash.update(chunk);
       assert.equal(hash.digest('hex'), '768abedd73966098bfce64ce4474e7341a1e1baa741288c6e6891583c28f1617');
+    }
+    if (version === 'v4') {
+      const fresh = await get({Range:'bytes=1-3', 'If-Range':'"previous-cut"'});
+      assert.equal(fresh.status, 200);
+      const hash = createHash('sha256');
+      for await (const chunk of fresh.body) hash.update(chunk);
+      assert.equal(hash.digest('hex'), res.headers.get('etag').slice(1, -1));
     }
     const head = await get({}, 'HEAD');
     assert.equal(head.body, null);
