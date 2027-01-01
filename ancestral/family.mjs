@@ -1,7 +1,7 @@
 // Fixed household, distinct from every user-created two-player porch.
 // A pinned installation is grandfathered in. New organizer installations
 // must verify one of the two reserved addresses through the sign-in service.
-import {what} from './what.mjs';
+import {what,whatAlert,unregisterWhat} from './what.mjs';
 import {telepathy,telepathyHint} from './telepathy.mjs';
 import {familyIdeas} from './family-ideas.mjs';
 import {faces} from './faces.mjs';
@@ -64,8 +64,8 @@ function visitUntil(online,until,now,role,p,data){
   return until>now+35*hour?until:now+36*hour;
 }
 export class Family {
-  constructor(db,env,position,digest,steps,ctx){
-    this.env=env;this.ctx=ctx;
+  constructor(db,env,position,digest,steps,ctx,push){
+    this.env=env;this.ctx=ctx;this.push=push;
     this.texts=new SignInTexts();
     this.steps=steps;
     this.foos=steps.foos;
@@ -101,6 +101,9 @@ export class Family {
   }
   disconnect(role){
     this.foos.observe(role,null);this.steps.drop(role);leave(this.online,role);
+  }
+  async unregisterBells(device){
+    await Promise.all([this.foos.unregister(device),unregisterWhat(this,device)]);
   }
   player(book,device){
     if(this.isOwner(book,device))return 'jason';
@@ -185,6 +188,7 @@ export class Family {
     const people=roster.filter(k=>k!=='jason');
     const linked=k=>roster.includes(k);
     const accountId=as?this.gameCard(book,member,as).account:null;
+    if(op==='what-alert')return whatAlert(this,book,data,member);
     if(['foosball-alert','foosball-bell','foosball-bell-key'].includes(op))
       return this.foos.alerts(data,member,d=>this.gameCard(book,d));
     const play=()=>ok({as,id:book.id,other:as==='jason'?(linked('luna')?'luna':linked('ramya')?'ramya':'mei'):roster.find(k=>k!==as)||'jason',
@@ -211,7 +215,7 @@ export class Family {
       const person=accountId||await this.db.get('trust:device:'+member);
       if(!person)return err('This installation is already signed out.',403);
       await trust.signOut(person,member,as);
-      await this.foos.unregister(member);
+      await this.unregisterBells(member);
       if(!as)return ok({left:true});
       const s=book.seats[as];s.devices=s.devices.filter(d=>d!==member);
       if(this.online[as]?.device===member)this.disconnect(as);

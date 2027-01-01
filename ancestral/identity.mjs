@@ -455,7 +455,7 @@ export async function identity(family,book,data,member){
     if(data.ifContactRevision!==contactRevision)return error('The contact changed. Open Invite again.',409);
     const {platform}=root.devices[member];
     return admit(row,member,method,platform,true,{role:row.role},async()=>{
-      await family.foos.unregister(member);
+      await family.unregisterBells(member);
       family.texts.stop(member);
       if(family.online.jason?.device===member)family.disconnect('jason');
       endMeetings(member);
@@ -493,7 +493,7 @@ export async function identity(family,book,data,member){
     }
     if(!device||device===family.owner)return error('That device cannot be disconnected here.',409);
     const role=family.player(book,device);
-    await family.foos.unregister(device);
+    await family.unregisterBells(device);
     for(const row of all())row.requests=row.requests.filter(q=>q.device!==device);
     endMeetings(device);
     family.texts.stop(device);
@@ -635,7 +635,7 @@ export async function identity(family,book,data,member){
     invalidate(role,field,contactAddress(value));
     const devices=players[role]?.devices||{};
     for(const [id,method] of Object.entries(devices))if(method===field){
-      await family.foos.unregister(id);
+      await family.unregisterBells(id);
       if(family.online[role]?.device===id)family.disconnect(role);
       delete devices[id];
       delete players[role].deviceInfo?.[id];

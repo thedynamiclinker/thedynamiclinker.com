@@ -33,6 +33,78 @@ const schema=`
  CREATE INDEX IF NOT EXISTS what_pending ON what_receipts(account,delivered,message);
  CREATE INDEX IF NOT EXISTS what_unread ON what_receipts(account,seen,message);
 `;
+async function mailbox(family,book,role,account){
+  const generation=account.startsWith('legacy-')?(book.seats[role]?.mailId||book.id):account;
+  return (await family.digest('what:v1:'+book.id+':'+role+':'+generation)).slice(0,32);
+}
+function database(family){
+  const sql=family.db.sql;
+  if(!family.whatReady){sql.exec(schema);family.whatReady=true;}
+  return sql;
+}
+// Delivery is shared across devices. Each phone needs the unread IDs even
+// after another device has confirmed delivery. Only recipients have receipts.
+function unreadIds(sql,self){
+  return sql.exec(`SELECT message FROM what_receipts WHERE account=? AND seen IS NULL
+    ORDER BY message DESC LIMIT 512`,self).toArray().map(r=>r.message).reverse();
+}
+export async function unregisterWhat(family,device,expected){
+  const db=family.db,key='what:bell:'+device,sub=await db.get(key);
+  if(!sub||expected&&expected!==sub.token)return;
+  const index='what:endpoint:'+sub.id;
+  if(await db.get(index)===device)await db.delete(index);
+  await db.delete('what:read:'+sub.token);
+  await db.delete(key);
+}
+// The service worker holds an alert-only capability, never the player's key.
+// Recheck the original installation and assignment on every wake, even if
+// the browser is offline when its owner revokes the device.
+export async function whatAlert(family,book,data,token){
+  const denied=()=>fail('Reconnect What? notifications.',403);
+  if(data.id!==book.id)return denied();
+  const device=await family.db.get('what:read:'+token);
+  if(!device)return denied();
+  const sub=await family.db.get('what:bell:'+device);
+  if(!sub||sub.token!==token)return denied();
+  const card=family.gameCard(book,device);
+  if(!card||sub.self!==await mailbox(family,book,card.role,card.account)){
+    await unregisterWhat(family,device,token);
+    return denied();
+  }
+  return reply({unreadIds:unreadIds(database(family),sub.self)});
+}
+async function bell(family,device,self,data,latest){
+  const {push,db}=family;
+  if(data.endpoint===null){
+    await unregisterWhat(family,device);
+    return reply({alertKey:null,latest});
+  }
+  if(!push.pushAddress(data.endpoint))return fail('Check this browser’s notification subscription.');
+  if(data.public!==(await (await push.key()).json()).public)
+    return fail('The browser notification key changed. Reconnect notifications.',409);
+  const alertKey=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
+  const token=await family.digest(alertKey),endpoint=new URL(data.endpoint).href,id=await family.digest(endpoint);
+  const previous=await db.get('what:endpoint:'+id);
+  if(previous&&previous!==device)await unregisterWhat(family,previous);
+  await unregisterWhat(family,device);
+  await db.put('what:bell:'+device,{endpoint,id,token,self});
+  await db.put('what:read:'+token,device);
+  await db.put('what:endpoint:'+id,device);
+  return reply({alertKey,latest});
+}
+// Use the same empty Web Push wake as family mail. The browser fetches its
+// unread IDs from this service. Never send chat data to the push provider.
+function wake(family,book,users,ids,self){
+  const targets=users.filter(u=>u.id!==self&&ids.includes(u.id)).flatMap(u=>
+    family.gameDevices(book,u.role).filter(c=>c.account===u.account).map(c=>({device:c.device,id:u.id})));
+  family.ctx.waitUntil(Promise.allSettled(targets.map(async({device,id})=>{
+    const sub=await family.db.get('what:bell:'+device);
+    if(!sub||sub.self!==id)return;
+    const code=await family.push.wake(sub.endpoint);
+    if(code===404||code===410)
+      await family.ctx.blockConcurrencyWhile(()=>unregisterWhat(family,device,sub.token));
+  })));
+}
 export async function what(family,book,me,role,account,roles,data){
   const {op,nonce,body}=data,now=Date.now();
   if(!account||!me||typeof data.accountId!=='string'||data.accountId!==account||data.as!==role)
@@ -43,8 +115,7 @@ export async function what(family,book,me,role,account,roles,data){
   for(const r of roles){
     const accounts=new Set(family.gameDevices(book,r).map(x=>x.account).filter(Boolean));
     for(const key of accounts){
-      const generation=key.startsWith('legacy-')?(book.seats[r]?.mailId||book.id):key;
-      const id=(await family.digest('what:v1:'+book.id+':'+r+':'+generation)).slice(0,32);
+      const id=await mailbox(family,book,r,key);
       const name=book.identities?.[r]?.name||book.players?.[r]?.profile?.name||r[0].toUpperCase()+r.slice(1);
       users.push({id,role:r,name,account:key});
     }
@@ -52,10 +123,12 @@ export async function what(family,book,me,role,account,roles,data){
   const actor=users.find(u=>u.role===role&&u.account===account);
   if(!actor)return fail('Sign in to What? again.',403);
   const self=actor.id,people=users.filter(u=>u.id!==self).map(({id,role,name})=>({id,role,name}));
-  const sql=family.db.sql;
-  if(!family.whatReady){sql.exec(schema);family.whatReady=true;}
+  const sql=database(family);
   const query=(s,...params)=>sql.exec(s,...params).toArray();
   const one=(...args)=>query(...args)[0];
+  if(op==='what-bell-key')return family.push.key();
+  if(op==='what-bell')return bell(family,me,self,data,
+    one('SELECT max(message) AS latest FROM what_receipts WHERE account=?',self).latest||0);
   const receipts=one('SELECT receipts FROM what_settings WHERE account=?',self)?.receipts!==0;
   if(op==='what-settings'){
     if(typeof data.receipts!=='boolean')return fail('Choose a read receipt setting.');
@@ -103,13 +176,14 @@ export async function what(family,book,me,role,account,roles,data){
   if(op==='what-list'){
     const pending=query(`SELECT m.id,m.room,m.sender,m.body,m.at FROM what_receipts r
       JOIN what_messages m ON m.id=r.message WHERE r.account=? AND r.delivered IS NULL ORDER BY r.message LIMIT ?`,self,pageSize);
+    if(data.alertsOnly===true)return reply({self,unreadIds:unreadIds(sql,self),pending,threads:[]});
     const threads=query(`SELECT c.id,c.title,(SELECT version FROM what_pictures WHERE room=c.id) AS picture,m.sender,substr(m.body,1,120) AS preview,m.at,m.id AS latest,${status},
       (SELECT count(*) FROM what_receipts r JOIN what_messages x ON x.id=r.message WHERE r.account=? AND r.seen IS NULL AND x.room=c.id) AS unread,
       (SELECT group_concat(account) FROM what_members WHERE room=c.id) AS ids
       FROM what_members u JOIN what_rooms c ON c.id=u.room JOIN what_messages m ON m.id=c.latest
       WHERE u.account=? ORDER BY m.id DESC LIMIT 100`,self,self,self);
     for(const t of threads)t.ids=t.ids.split(',');
-    return reply({self,people,threads,pending,receipts});
+    return reply({self,people,threads,pending,unreadIds:unreadIds(sql,self),receipts});
   }
   const peer=people.find(p=>p.id===data.peer);
   const dm=peer?[self,peer.id].sort().join('.'):null;
@@ -168,6 +242,7 @@ export async function what(family,book,me,role,account,roles,data){
     if(data.typing===true)typing.set(self,{room,until:now+4000});
     const picture=existing?.title?one('SELECT version FROM what_pictures WHERE room=?',room)?.version:null;
     return reply({room,ids,title:existing?.title||'',picture:picture||null,messages:messages.slice(0,pageSize).reverse(),more:messages.length>pageSize,
+      unreadIds:unreadIds(sql,self),
       typing:ids.filter(id=>id!==self&&typing.get(id)?.room===room&&typing.get(id).until>now)});
   }
   if(op!=='what-send')return fail('Unknown What? action.');
@@ -234,5 +309,6 @@ export async function what(family,book,me,role,account,roles,data){
     return id;
   });
   family.whatTyping?.delete(self);
+  wake(family,book,users,ids,self);
   return reply({room,id,at:now});
 }

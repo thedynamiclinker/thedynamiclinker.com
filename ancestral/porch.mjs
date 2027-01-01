@@ -118,7 +118,7 @@ export class AncestralPorch {
     const mail=(path,body)=>env.ANCESTRAL_PORCH.getByName('mail:v1').fetch('https://porch.local/'+path,{
       method:'POST',body:JSON.stringify(body)
     });
-    this.foos=this.steps.foos=new Foosball(ctx,this.steps,{
+    const push={
       pushAddress,digest,key:()=>mail('mail',{op:'mail-key'}),
       targets:async role=>{
         if(this.room)return this.gameCards().filter(c=>c.role===role);
@@ -127,8 +127,9 @@ export class AncestralPorch {
       },
       wake:async(endpoint,legacy)=>legacy&&this.room?.push?ring(endpoint,this.room.push):
         (await mail('foos-wake',{endpoint})).status
-    });
-    this.family=new Family(ctx.storage,env,position,digest,this.steps,ctx);
+    };
+    this.foos=this.steps.foos=new Foosball(ctx,this.steps,push);
+    this.family=new Family(ctx.storage,env,position,digest,this.steps,ctx,push);
     this.ctx=ctx;
     this.db=ctx.storage;
     this.here={};

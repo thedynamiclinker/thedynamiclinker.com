@@ -9,9 +9,10 @@ import {porch, AncestralPorch as Porch} from "./ancestral/porch.mjs";
 // bearer key, phone number or invitation code into this file.
 const organizerFingerprint = "e482db7d49322bc204972267f05b24326d93e4f97009d6cbbff41f83381618c5";
 // Keep the room and the public request handler on the same server settings.
-// Only the handler needs the binding for looking up other rooms.
+// Family notifications use the internal mailbox service for push delivery.
 function porchConfig(env) {
   return {
+    ANCESTRAL_PORCH: env.ANCESTRAL_PORCH,
     ANCESTRAL_STRIPE_KEY: env.ANCESTRAL_STRIPE_KEY,
     SIGN_IN_EMAIL: env.SIGN_IN_EMAIL,
     RESEND_API_KEY: env.RESEND_API_KEY,
@@ -172,7 +173,7 @@ export default {
       // so live positions and table frames stay on the same player's socket.
       // Wrapping a 101 response below would detach that socket.
       if (url.pathname === "/yhwh/ios/ancestral/api/together") {
-        return porch(request, {...porchConfig(env), ANCESTRAL_PORCH: env.ANCESTRAL_PORCH});
+        return porch(request, porchConfig(env));
       }
       if (url.pathname.startsWith("/yhwh/ios/family/")) {
         return familyRelease(request, env.FAMILY_IOS);
