@@ -22,7 +22,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
-      GSY_HOST: stroke.thedynamiclinker.com
       WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -51,7 +50,6 @@ jobs:
         run: node gsy/deploy.mjs build
       - name: Publish only the dedicated Worker, database and domain
         env:
-          GSY_CLOUDFLARE_API_TOKEN: ${{ secrets.GSY_CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ALIAS_API_TOKEN: ${{ secrets.CLOUDFLARE_ALIAS_API_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           GSY_STRIPE_PORTAL_CONFIGURATION: ${{ secrets.GSY_STRIPE_PORTAL_CONFIGURATION }}
@@ -60,3 +58,9 @@ jobs:
         run: node gsy/deploy.mjs publish
       - name: Verify the live website and public API
         run: node gsy/deploy.mjs verify
+      - name: Connect the registered domain to the same app when its zone is available
+        env:
+          GSY_CLOUDFLARE_API_TOKEN: ${{ secrets.GSY_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ALIAS_API_TOKEN: ${{ secrets.CLOUDFLARE_ALIAS_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node gsy/deploy.mjs domain

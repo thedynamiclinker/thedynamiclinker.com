@@ -7,12 +7,12 @@ import {fileURLToPath} from 'node:url';
 import {setTimeout as sleep} from 'node:timers/promises';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
-const host = process.env.GSY_HOST === 'stroke.thedynamiclinker.com'
-  ? 'stroke.thedynamiclinker.com' : 'gostrokeyourself.com';
+const gateway = process.argv[2] === 'domain';
+const host = gateway ? 'gostrokeyourself.com' : 'stroke.thedynamiclinker.com';
 const zoneName = host === 'stroke.thedynamiclinker.com' ? 'thedynamiclinker.com' : host;
-const name = 'go-stroke-yourself';
+const name = gateway ? 'go-stroke-yourself-domain' : 'go-stroke-yourself';
 const out = '.web/public';
-const config = '.web/wrangler.json';
+const config = gateway ? '.web/domain.json' : '.web/wrangler.json';
 const revision = process.env.GSY_REVISION || 'local';
 const migrations = ['schema.sql', 'billing.sql'];
 const read = path => readFileSync(path, 'utf8');
@@ -94,12 +94,25 @@ async function target() {
       return {api,token,account,zone,attached:domains.length>0};
     } catch (e) { console.warn(e.message); }
   }
+  if (gateway && !process.env.GSY_CLOUDFLARE_API_TOKEN) return null;
   throw new Error('No configured token has access to the active '+host+' zone and Worker. Check GSY_CLOUDFLARE_API_TOKEN (Zone Read, Workers Scripts Write, and domain permissions).');
 }
 
 async function publish() {
   check(/^[a-f0-9]{40}$/.test(revision) && JSON.parse(read(out+'/gsy-source.json')).commit===revision, 'Build the exact source revision before publishing.');
-  const {api,token,account,zone,attached} = await target();
+  const chosen = await target();
+  if (!chosen) {
+    console.warn('::warning::The registrar account has not granted access to gostrokeyourself.com. Primary site remains online.');
+    return false;
+  }
+  const {api,token,account,zone,attached} = chosen;
+  if (gateway) {
+    writeFileSync(config, JSON.stringify({
+      name, main:'../domain.mjs', compatibility_date:'2026-12-01', vars:{PUBLIC_HOST:host},
+      workers_dev:false,preview_urls:false,
+      ratelimits:[{name:'GSY_LIMIT',namespace_id:'70970',simple:{limit:12,period:60}}]
+    }));
+  }
   check(JSON.parse(read(config)).vars.PUBLIC_HOST===host, 'Host changed after build.');
   const run = (...args) => execFileSync('wrangler', [...args,'--config',config], {
     stdio:'inherit', env:{PATH:process.env.PATH, HOME:process.env.HOME, CI:'true',
@@ -109,7 +122,7 @@ async function publish() {
   try {
     const secrets = {};
     for (const key of ['STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','STRIPE_PORTAL_CONFIGURATION']) {
-      if (process.env['GSY_'+key]) secrets[key] = process.env['GSY_'+key];
+      if (!gateway && process.env['GSY_'+key]) secrets[key] = process.env['GSY_'+key];
     }
     const args = ['deploy','--keep-vars','--message','Go Stroke Yourself '+revision];
     if (Object.keys(secrets).length) {
@@ -125,6 +138,7 @@ async function publish() {
     origins:[{hostname:host,zone_id:zone.id}], override_scope:false,
     override_existing_origin:false, override_existing_dns_record:false
   });
+  return true;
 }
 
 async function verify() {
@@ -150,6 +164,7 @@ async function verify() {
 }
 
 switch (process.argv[2]) {
+  case 'domain': if (await publish()) await verify(); break;
   case 'build': await build(); break;
   case 'publish': await publish(); break;
   case 'verify': await verify(); break;

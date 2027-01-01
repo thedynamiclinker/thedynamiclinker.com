@@ -206,7 +206,8 @@ async function webhook(request, env, stripe, live) {
 
 export async function billing(request, env) {
   const ORIGIN = publicOrigin(env);
-  const returnURL = ORIGIN + '/#billing';
+  const returnURL = request.headers.get('X-GSY-Public-Host') === 'gostrokeyourself.com'
+    ? 'https://gostrokeyourself.com/#billing' : ORIGIN + '/#billing';
   const url = new URL(request.url);
   const action = url.pathname.slice('/api/billing/'.length);
   if (url.origin !== ORIGIN || !['status', 'checkout', 'portal', 'webhook'].includes(action))
