@@ -39,6 +39,15 @@ test('bind the token to the body, object, and precondition, never overwrite an I
   });
   assert.equal(resp.status,201);
 });
+test('BTS House accepts only the authenticated run’s family package and manifest', async () => {
+  const ipa = key.replace('optimal', 'bts-house');
+  for (const path of [ipa,ipa.replace('app.ipa','manifest.plist')]) {
+    const bucket = {put:async name=>{assert.equal(name,path);return {};}};
+    assert.equal((await put(upload(path),bucket,token())).status,201);
+    assert.equal((await put(upload(path),bucket,token({run_id:'45'}))).status,403);
+  }
+  assert.equal((await put(upload(ipa.replace('bts-house','btshouse')),{},token())).status,400);
+});
 test('compare-and-swap the catalog',async () => {
   const path = key.slice(0,33)+'releases.json';
   const bucket = {get:async()=>({arrayBuffer:async()=>Buffer.from('old'),etag:'correct'}),

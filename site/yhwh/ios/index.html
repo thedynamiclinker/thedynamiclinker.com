@@ -30,6 +30,7 @@
     #family-status { color: var(--root-muted); line-height: 1.5; margin: .75rem 0 1.5rem; }
     article + article { border-block-start: 0; }
     .native { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .85rem; margin-block: 1rem; }
+    .native[hidden] { display: none; }
     .family-install { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 44px; padding: .45rem .9rem; border: 1px solid currentColor; border-radius: .4rem; color: var(--root-accent); font-weight: 650; text-decoration: none; }
     .family-install:is(:hover, :focus-visible) { text-decoration: underline; }
     details { margin-block: .85rem; }
@@ -46,7 +47,7 @@
     .native small { color: var(--root-muted); }
     .dos-title { font-size: clamp(1.65rem, 5vw, 2.2rem); }
   </style>
-  <script defer src="/yhwh/ios/family-install.js?v=family-5"></script>
+  <script defer src="/yhwh/ios/family-install.js?v=family-6"></script>
 </head>
 <body>
   <header class="masthead">
@@ -80,7 +81,7 @@
         <button id="update-review" hidden>Review all builds</button>
       </div>
       <p id="update-note">Confirm each app in iOS. Skip any you don’t want.</p>
-      <p><a href="#abc-house">ABC House</a> and <a href="#bts-house">BTS House</a> check for updates when you open them online. Close and reopen the game to use a downloaded update.</p>
+      <p>The <a href="#abc-house">ABC House</a> and <a href="#bts-house">BTS House</a> web apps check for updates when you open them online. Close and reopen the game to use a downloaded update.</p>
     </section>
     <article aria-labelledby="yhwh-mobile-title">
       <a class="app" href="https://github.com/new-human-shell/yhwh-mobile">
@@ -302,9 +303,17 @@
         <h2 id="bts-house-title">BTS House</h2>
         <span class="action">Open <span aria-hidden="true">→</span></span>
       </a>
-      <p>Play Angry BTS, practice Hangul and match photocards. No family invite needed.</p>
-      <p class="install">Open BTS House in Safari and choose <strong>Share → Add to Home Screen</strong>. Open the new icon online once to save the games for offline play.</p>
-      <p>Updates download automatically while you play online. Close and reopen BTS House to use a downloaded update.</p>
+      <p>Play Angry BTS, practice Hangul and match photocards.</p>
+      <div class="native" data-signed-only hidden>
+        <a class="family-install" data-app="bts-house" aria-describedby="bts-house-status" href="todo/">Install BTS House</a>
+        <small id="bts-house-status" data-install-status="bts-house"></small>
+      </div>
+      <p class="install">The web app needs no invite. In Safari, open BTS House and choose <strong>Share → Add to Home Screen</strong>. Open the new icon online once to save the games for offline play.</p>
+      <p>Web updates download automatically. Close and reopen the web app to use a downloaded update.</p>
+      <details><summary>Personal signing</summary>
+      <p><a class="project" href="/yhwh/ios/BTSHouse-unsigned.ipa" download>Download BTS House for iPhone and iPad (.ipa)</a> · Requires signing. iOS 16.4 or newer.</p>
+      <p>Install the latest build with your own Apple ID using <a class="project" href="sidestore://install?url=https%3A%2F%2Fld0.org%2Fyhwh%2Fios%2FBTSHouse-unsigned.ipa">SideStore</a> or <a class="project" href="altstore-classic://install?url=https%3A%2F%2Fld0.org%2Fyhwh%2Fios%2FBTSHouse-unsigned.ipa">AltStore Classic</a>.</p>
+      </details>
     </article>
     <article aria-labelledby="dos-loom-title">
       <a class="app" href="/yhwh/ios/dos/">

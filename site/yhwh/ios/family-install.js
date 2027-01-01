@@ -243,8 +243,12 @@
     for (const { link, slug, status, label, fallback } of installs) {
       const release = releases[slug];
       const expiry = releaseExpiry(release);
+      const available = expiry > Date.now();
+      // Keep the web app usable while its native edition awaits signing.
+      const signedOnly = link.closest?.('[data-signed-only]');
+      if (signedOnly) signedOnly.hidden = !available;
       let message;
-      if (expiry > Date.now()) {
+      if (available) {
         const manifest = `https://ld0.org${base}${slug}/${release.build}/manifest.plist`;
         link.href = 'itms-services://?action=download-manifest&url=' + encodeURIComponent(manifest);
         link.textContent = label;

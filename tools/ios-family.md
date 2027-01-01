@@ -2,11 +2,11 @@
 
 [COO installs](https://ld0.org/yhwh/ios/) · [Maintainer controls](https://ld0.org/yhwh/ios/todo/#setup) · [Builds](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml)
 
-The personal YHWH Health journal keeps its own Apple identity, profiles, invite, Worker and release pipeline. The other 13 apps use one dedicated Apple Distribution identity on the approved family team. No App Store submission is involved.
+The personal YHWH Health journal keeps its own Apple identity, profiles, invite, Worker and release pipeline. The other 14 apps use one dedicated Apple Distribution identity on the approved family team. No App Store submission is involved.
 
 ## Release from any device
 
-Push the app change. The app's hosted build publishes a device archive. The hub queues signing when it imports an archive and also checks all 13 sources every six hours. For immediate pickup open [COO family iOS](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml) and choose **Run workflow** on master. You can close the tab.
+Push the app change. The app's hosted build publishes a device archive. The hub queues signing when it imports an archive and also checks all 14 sources every six hours. For immediate pickup open [COO family iOS](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml) and choose **Run workflow** on master. You can close the tab.
 
 Open the existing family invite once in Safari on an enabled iPhone or iPad. Tap **Install** beside the app. On future visits use [COO](https://ld0.org/yhwh/ios/) and **Check again**. The journal invite is independent. If the family invite is lost, an authorized maintainer can locate the folder containing the active multi-app releases.json in the hub's private FAMILY_IOS R2 bucket and append that folder's 32-character name to `https://ld0.org/yhwh/ios/#family=`. Anyone with the link can download packages that contain registered device identifiers. Keep it private.
 
@@ -27,9 +27,9 @@ The distribution P12, password, family invite and initial validated profiles alr
 
 ## What runs in the cloud
 
-The publisher accepts GitHub's hosted master workflow identity. Only its `coo-ios` signing job can request a five-minute Apple token. The team key stays in Cloudflare. The job checks all 13 device archives, app identifiers, extension versions and profile entitlements. A hosted Mac signs embedded code first, exports with Xcode Release Testing and validates the result. Renewal starts 14 days before expiry using the same distribution key. Nothing revokes a certificate.
+The publisher accepts GitHub's hosted master workflow identity. Only its `coo-ios` signing job can request a five-minute Apple token. The team key stays in Cloudflare. The job checks all 14 device archives, app identifiers, extension versions and profile entitlements. A hosted Mac signs embedded code first, exports with Xcode Release Testing and validates the result. Renewal starts 14 days before expiry using the same distribution key. Nothing revokes a certificate.
 
-Initial profile secrets and `COO_READY_APPS` cover existing releases when Apple provisioning is unavailable. Fresh Apple profiles are selected independently of that list. A stale device list cannot replace newer profiles. Verified packages stay live if an update fails. Each live manifest, package digest and byte-range response must match before the catalog advances. The signing job reports the verified count, and the coverage job fails if any of the 13 are missing. The repository variable `COO_FAMILY_ENABLED` pauses signing and scheduled checks when set to `false`.
+Initial profile secrets and `COO_READY_APPS` cover existing releases when Apple provisioning is unavailable. Fresh Apple profiles are selected independently of that list. A stale device list cannot replace newer profiles. Verified packages stay live if an update fails. Each live manifest, package digest and byte-range response must match before the catalog advances. The signing job reports the verified count, and the coverage job fails if any of the 14 are missing. The repository variable `COO_FAMILY_ENABLED` pauses signing and scheduled checks when set to `false`.
 
 ## Target inventory
 
@@ -39,6 +39,7 @@ Initial profile secrets and `COO_READY_APPS` cover existing releases when Apple 
 | tabulate | Hub `native/tabulate/ios` and `site/yhwh/ios/tabulate` | org.ld0.tabulate |
 | touchris-2 | Hub: `site/yhwh/ios/TouchRis2-Xcode.zip`, scheme TouchRis2 | org.ld0.lanternduel |
 | ancestral | `new-human-shell/ancestral`, ios/Ancestral.xcodeproj, scheme Ancestral | org.rootenterprise.ancestral |
+| bts-house | Hub `native/bts-house/ios` and `site/yhwh/ios/BTSHouse-unsigned.ipa` | org.rootenterprise.btshouse |
 | yhwh-mobile | `new-human-shell/yhwh-mobile` | org.rootenterprise.yhwhmobile |
 | yhwh-health | `yhwhs-sacred-landfill/yhwh-health` | org.ld0.yhwh-health |
 | yhwh-helth | `new-human-shell/yhwh-helth` | org.ld0.yhwh.helth |
@@ -49,6 +50,8 @@ Initial profile secrets and `COO_READY_APPS` cover existing releases when Apple 
 | nostalgia | `notarealdeveloper/nostalgia` | org.rootenterprise.nostalgia |
 | optimal | `new-human-shell/optimal` | com.thedynamiclinker.optimal |
 | dos-loom | `notarealdeveloper/loom`, ios/DOS.xcodeproj, scheme DOS | org.ld0.dos |
+
+BTS House uses one app target with no extensions. The family workflow picks up `BTSHouse-unsigned.ipa` after promotion. It can sign BTS House when the existing Apple team can provision the app or when an approved fallback profile is available in `COO_PROFILE_BTS_HOUSE` and `bts-house` is listed in `COO_READY_APPS`. [The web app](https://ld0.org/bts-house/) works independently.
 
 The journal has its own signing workflow in the private app repository.
 Register `dev.rskottap.yhwhhealth.share` for RecipeShare and

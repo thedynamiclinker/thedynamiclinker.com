@@ -5,6 +5,7 @@ on:
     branches: [master]
     paths:
       - .github/workflows/bts-house-ios.yml
+      - releases/android/bts-house/release.json
       - native/bts-house/ios/**
       - site/bts-house/**
       - site/abc-house/catalog.js

@@ -36,8 +36,15 @@ with sync_playwright() as p:
         assert abc.is_visible() and abc.get_attribute('href')=='/abc-house/'
         assert 'ABC House' in abc.inner_text()
         house=page.locator('#bts-house a.app')
+        native_house=page.locator('#bts-house .family-install')
         assert house.is_visible() and house.get_attribute('href')=='/bts-house/'
+        assert native_house.is_hidden()
         assert 'BTS House' in house.inner_text()
+        download='/yhwh/ios/BTSHouse-unsigned.ipa'
+        assert page.locator('#bts-house a[download]').get_attribute('href')==download
+        for scheme in ('sidestore', 'altstore-classic'):
+            link=page.locator(f'#bts-house a[href^="{scheme}:"]').get_attribute('href')
+            assert unquote(link)==scheme+'://install?url=https://ld0.org'+download
         assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth"),width
         page.goto(base+'todo/')
         assert page.locator('#run').get_attribute('href').endswith('/actions/workflows/coo-family.yml')
@@ -56,7 +63,8 @@ with sync_playwright() as p:
             link=page.locator(f'a[data-app="{slug}"]')
             assert link.inner_text()=='Signing help'
             assert link.get_attribute('href')=='todo/#extensions'
-        for slug in ('wobot', 'tabulate', 'touchris-2'):
+        assert native_house.is_visible()
+        for slug in ('wobot', 'tabulate', 'touchris-2', 'bts-house'):
             link=page.locator(f'a[data-app="{slug}"]')
             assert unquote(link.get_attribute('href')).endswith('/'+slug+'/22-r1/manifest.plist')
         # Capture the original installer handoff without invoking a real device installer.
@@ -80,13 +88,14 @@ with sync_playwright() as p:
         for i,slug in enumerate(available,1):
             assert page.locator('#update-progress').inner_text()==f'App {i} of {len(available)}'
             assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth"),width
-            if slug=='wobot':
-                assert page.locator('#update-name').inner_text()=='Wobot'
+            if slug in ('wobot','bts-house'):
+                assert page.locator('#update-name').inner_text()==('Wobot' if slug=='wobot' else 'BTS House')
                 page.locator('#update-next').click()
                 page.locator('#update-back').click()
                 assert page.locator('#update-next').inner_text()=='Retry'
             page.locator('#update-skip').click()
-        assert page.evaluate('window.requests')==[page.locator('a[data-app="wobot"]').get_attribute('href')]
+        assert page.evaluate('window.requests')==[
+            page.locator(f'a[data-app="{slug}"]').get_attribute('href') for slug in ('wobot','bts-house')]
         assert page.locator('#update-next').is_hidden()
         toggle.click()
         pending.clear()
@@ -102,7 +111,7 @@ with sync_playwright() as p:
         page.locator('a[href^="itms-services:"]').first.wait_for()
         assert page.locator('a[href^="itms-services:"]').count()==len(slugs)
         toggle.click()
-        assert page.locator('#update-progress').inner_text()==f'App 1 of {len(slugs)-1}'
+        assert page.locator('#update-progress').inner_text()==f'App 1 of {len(slugs)-2}'
         page.locator('#update-review').click()
         assert page.locator('#update-progress').inner_text()==f'App 1 of {len(slugs)}'
         builds['wobot']='23-r1'
@@ -112,6 +121,22 @@ with sync_playwright() as p:
         assert page.locator('#update-progress').inner_text()=='App 1 of 1'
         assert page.locator('#update-name').inner_text()=='Wobot'
         assert page.locator('#update-next').inner_text()=='Install'
+        assert native_house.is_hidden() and house.is_visible()
+        # A new signed build should rejoin the queue even after the last
+        # requested version expired. Removing it must leave web play available.
+        expired.remove('bts-house')
+        builds['bts-house']='24-r1'
+        page.locator('#recheck').click()
+        page.locator('a[data-app="bts-house"][href*="24-r1"]').wait_for()
+        page.locator('#update-skip').click()
+        assert page.locator('#update-name').inner_text()=='BTS House'
+        assert page.locator('#update-next').inner_text()=='Install'
+        pending.add('bts-house')
+        page.locator('#recheck').click()
+        native_house.wait_for(state='hidden')
+        assert page.locator('#update-progress').inner_text()=='App 1 of 1'
+        assert house.is_visible() and house.get_attribute('href')=='/bts-house/'
+        pending.clear()
         builds.clear()
         expired.clear()
         assert not errors, errors

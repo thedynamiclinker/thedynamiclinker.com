@@ -296,14 +296,24 @@ class Delivery(unittest.TestCase):
                         sources.inspect("optimal", self.file)
 
     def test_swiftui_owns_its_window_group(self):
-        with archive_for("we-board") as (_, fixture, _), zipfile.ZipFile(fixture) as src:
-            with zipfile.ZipFile(self.file, "w") as z:
-                for name in src.namelist():
-                    data = src.read(name)
-                    if name.endswith("Info.plist"):
-                        data = plistlib.dumps(dict(plistlib.loads(data), DTSDKName="iphoneos27.1"))
-                    z.writestr(name, data)
-            self.assertEqual(sources.inspect("we-board", self.file), 1)
+        for slug, extensions in [("we-board", 1), ("bts-house", 0)]:
+            with self.subTest(slug=slug), archive_for(slug) as (_, fixture, _), zipfile.ZipFile(fixture) as src:
+                with zipfile.ZipFile(self.file, "w") as z:
+                    for name in src.namelist():
+                        data = src.read(name)
+                        if name.endswith("Info.plist"):
+                            data = plistlib.dumps(dict(plistlib.loads(data), DTSDKName="iphoneos27.1"))
+                        z.writestr(name, data)
+                self.assertEqual(sources.inspect(slug, self.file), extensions)
+
+    def test_bts_house_consumes_the_promoted_device_archive(self):
+        with archive_for("bts-house") as (folder, fixture, _), patch.object(sources, "CATALOG", folder):
+            source = fixture.rename(folder / "BTSHouse-unsigned.ipa")
+            expected = r.digest(source.read_bytes())
+            self.assertEqual(sources.fetch("bts-house", self.file), expected)
+            self.assertEqual(sources.inspect("bts-house", self.file), 0)
+            with self.assertRaisesRegex(ValueError, "Wrong bundle"):
+                sources.inspect("ancestral", self.file)
 
     def test_mismatched_extension_version_is_rejected_before_signing(self):
         main, ext = r.bundle_ids("we-board")
@@ -321,7 +331,8 @@ class Delivery(unittest.TestCase):
         ancestral_archive(legacy, None)
         self.obj.stage("ancestral", legacy, self.expiry, "source", r.digest(b"fixture"), self.tmp.name)
         self.obj.commit()
-        ready = [s for s in r.APPS if len(r.bundle_ids(s)) == 1 or s == "wobot"]
+        # Existing installations can renew before the first BTS House profile arrives.
+        ready = [s for s in r.APPS if s != "bts-house" and (len(r.bundle_ids(s)) == 1 or s == "wobot")]
         self.assertEqual(len(ready), 10)
         env = dict(COO_FAMILY_P12=encode(b"test"), COO_FAMILY_PASSWORD="fixture", COO_FAMILY_INVITE=self.invite,
                    GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="1", RUNNER_TEMP=self.tmp.name,
@@ -348,6 +359,7 @@ class Delivery(unittest.TestCase):
                 self.assertTrue(r.run(Path(self.tmp.name)))
             self.assertEqual(output.read_text(), "current=10\n")
             current = json.loads(self.store.data[self.obj.key])
+            self.assertNotIn("bts-house", current["apps"])
             updates = r.AncestralUpdates(self.obj)
             self.assertEqual(current["apps"]["ancestral"]["build"], "123-r1")
             updates.recheck("ancestral", current["apps"]["ancestral"])
@@ -365,14 +377,15 @@ class Delivery(unittest.TestCase):
             env.update(GITHUB_RUN_ID="124", COO_REFRESH_ASSIGNMENTS="true")
             with patch.dict(os.environ, env, clear=True):
                 self.assertTrue(r.run(Path(self.tmp.name)))
-            self.assertEqual(output.read_text().splitlines()[-1], "current=13")
-            self.assertEqual(cloud.profiles.call_count, 13)
+            self.assertEqual(output.read_text().splitlines()[-1], "current=14")
+            self.assertEqual(cloud.profiles.call_count, 14)
+            self.assertIn("bts-house", json.loads(self.store.data[self.obj.key])["apps"])
             self.assertTrue(all(c.kwargs["refresh"] for c in cloud.profiles.call_args_list))
             # Losing Apple access must never roll back to the old list of devices.
             connect.side_effect = r.ProvisionError("temporary")
             with patch.dict(os.environ, env, clear=True):
                 self.assertTrue(r.run(Path(self.tmp.name)))
-            self.assertEqual(output.read_text().splitlines()[-1], "current=13")
+            self.assertEqual(output.read_text().splitlines()[-1], "current=14")
             with patch.dict(os.environ, env, clear=True), patch.object(r, "receive", return_value=dict.fromkeys(r.APPS, "v2")):
                 self.assertFalse(r.run(Path(self.tmp.name)))
             self.assertEqual(output.read_text().splitlines()[-1], "current=0")

@@ -18,6 +18,7 @@ MANIFEST = runpy.run_path(str(ROOT / "tools/ios-family-manifest.py"))
 BUNDLES = MANIFEST["BUNDLE_IDS"]
 LOCAL = {
     "wobot": "Wobot",
+    "bts-house": "BTSHouse",
     "ancestral": "Ancestral", "dos-loom": "DOS", "tabulate": "Tabulate",
     "touchris-2": "TouchRis2", "nostalgia": "nostalgia", "yhwh-helth": "yhwh-helth",
 }

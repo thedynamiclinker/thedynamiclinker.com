@@ -74,7 +74,7 @@ test("no public or shared install if the journal invite or signed release is unu
 
 const apps = [
   "wobot", "tabulate",
-  "touchris-2", "ancestral", "dos-loom", "yhwh-mobile", "yhwh-helth", "yhwh-journal", "yhwh-health",
+  "touchris-2", "ancestral", "bts-house", "dos-loom", "yhwh-mobile", "yhwh-helth", "yhwh-journal", "yhwh-health",
   "yhwh-weather", "yhwh-cloud", "we-board", "nostalgia", "optimal",
 ];
 
@@ -83,17 +83,19 @@ test("ABC House and BTS House open independently and each native app has install
   const ios = read("site/yhwh/ios/index.html");
   const validator = read("tools/ios-family-manifest.py");
   const cards = Array.from(ios.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/g), match => match[1]);
-  const houses = ["abc-house", "bts-house"];
-  assert.equal(cards.length, apps.length + houses.length);
+  assert.equal(cards.length, apps.length + 1);
   const web = cards.filter(html => !html.includes('class="family-install"'));
-  assert.equal(web.length, houses.length);
-  for (const id of houses) {
-    const card = web.find(html => html.includes('class="app" href="/' + id + '/"'));
-    assert.ok(card, id + " opens independently");
-    assert.ok(card.includes('src="/' + id + '/icon-192.png"'));
-    assert.match(card, /Share → Add to Home Screen/);
-    assert.doesNotMatch(card, /data-app=|itms-services:|\.ipa\b/);
-  }
+  assert.equal(web.length, 1);
+  assert.ok(web[0].includes('class="app" href="/abc-house/"'));
+  assert.ok(web[0].includes('src="/abc-house/icon-192.png"'));
+  assert.match(web[0], /Share → Add to Home Screen/);
+  assert.doesNotMatch(web[0], /data-app=|itms-services:|\.ipa\b/);
+  const bts = cards.find(html => html.includes('data-app="bts-house"'));
+  assert.match(bts, /class="app" href="\/bts-house\/"/);
+  assert.match(bts, /src="\/bts-house\/icon-192\.png"/);
+  assert.match(bts, /Share → Add to Home Screen/);
+  assert.match(bts, /data-signed-only hidden>\s*<a class="family-install" data-app="bts-house"/);
+  assert.match(validator, /"bts-house": "org\.rootenterprise\.btshouse"/);
   for (const app of apps) {
     const card = cards.find(html => html.includes('class="family-install" data-app="' + app + '"'));
     assert.ok(card, app + " has an install card");
