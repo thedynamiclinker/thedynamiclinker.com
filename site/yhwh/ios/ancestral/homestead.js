@@ -178903,7 +178903,7 @@ window.ABCBuild=(()=>{
     card.onclick=()=>{fromShelf=false;browse(true);};
     shelf.querySelector('.abc-shelf-title button').onclick=()=>browse(false);
     shelf.onkeydown=e=>{
-      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();browse(false);}
+      if(e.key==='Escape'&&!ABCHouse.bts()){e.preventDefault();e.stopPropagation();browse(false);}
     };
     // Tabbing visits the blocks first. Keyboard selection moves to the matching outline.
     let selected=null,drag=null,count=0;
@@ -180431,7 +180431,7 @@ window.ABCCats=(()=>{
       present();
     }
     function action(id){
-      if(id==='back'||id==='previous')return back();
+      if(id==='back'||id==='previous')return bts?ABCHouse.back():back();
       if(id==='settings')return sheet('settings');
       if(id==='album'){
         const fresh=s.won&&arrives(countRegular())===reached();
@@ -181661,6 +181661,9 @@ window.ABCPlay=(()=>{
   }
 
   let closeMath=null;
+  // Count In returns directly to the yard. Keep each writing pad's strokes
+  // with the current book in memory, separate from the save and other players.
+  const pads=new WeakMap();
   function mathBack(){
     if(!closeMath)return false;
     closeMath();return true;
@@ -181668,6 +181671,8 @@ window.ABCPlay=(()=>{
   function numberRoom(initial,goal,book,save,award,say){
     if(closeMath)return;
     const concert=ABCHouse.bts(),pieces=concert?'photos':'blocks';
+    const drafts=concert?(pads.get(book)||{}):null;
+    if(concert)pads.set(book,drafts);
     const house=document.getElementById('abc-house'),focus=document.activeElement;
     // In standalone mode Escape only closes activities, never the yard.
     const fromYard=house.dataset.page==='yard';
@@ -181677,11 +181682,10 @@ window.ABCPlay=(()=>{
     const room=document.createElement('section');
     room.id='abc-math';room.setAttribute('role','dialog');room.setAttribute('aria-label',concert?'Count In':'Number friends');
     room.setAttribute('aria-modal','true');
-    // Multiple Escapes must each unwind a single view, even if the native
-    // dialog would otherwise dismiss itself on the second cancellation.
+    // Route Escape through the same house navigation as the arrow and Android.
     room.onkeydown=e=>{
       if(e.key==='Escape'&&!e.defaultPrevented&&!e.isComposing){
-        e.preventDefault();e.stopPropagation();mathBack();
+        e.preventDefault();e.stopPropagation();ABCHouse.back();
       }
     };
     house.append(room);
@@ -181693,6 +181697,9 @@ window.ABCPlay=(()=>{
     const roundKey=()=>mode==='quiz'?'numbers':mode;
     const current=()=>book.rounds[roundKey()]||0;
 
+    function keepPad(){
+      if(drafts&&writing())drafts[mode]={friend,result,task:dispose.draft()};
+    }
     closeMath=force=>{
       if(!force&&dispose?.back?.())return;
       if(!force&&pick!==null){pick=null;render();return;}
@@ -181700,21 +181707,23 @@ window.ABCPlay=(()=>{
         ({mode,friend,first,second,pick,result,task,misses}=tabs.pop());
         render();return;
       }
-      dispose?.();ABCHouse.stop();closeMath=null;room.remove();
+      keepPad();dispose?.();ABCHouse.stop();closeMath=null;room.remove();
       for(const c of siblings)c.inert=false;
       if(fromYard)house.dataset.page='yard';
       focus?.focus({preventScroll:true});
     };
     function switchMode(next,advance=false){
       if(next===mode&&!advance&&pick===null)return;
-      if(initial!=='quiz'&&mode&&next!==mode){
+      if(concert)keepPad();
+      else if(initial!=='quiz'&&mode&&next!==mode){
         if(tabs.length===64)tabs.shift();
         if(writing())task=dispose.draft?.()||task;
         tabs.push({mode,friend,first,second,pick,result,task,misses});
       }
       const sameFriend=writing();
       mode=next;result=false;pick=null;misses=0;task=null;
-      if(writing()&&!sameFriend)friend=(current()+1)%11;
+      if(writing()&&drafts?.[mode])({friend,result,task}=drafts[mode]);
+      else if(writing()&&!sameFriend)friend=(current()+1)%11;
       if(['quiz','plus','times'].includes(mode))task=question(mode,current());
       render();
     }
@@ -181723,7 +181732,7 @@ window.ABCPlay=(()=>{
       room.replaceChildren();room.dataset.mode=mode;
       const head=document.createElement('div');
       head.className='an-head';room.append(head);
-      const exit=button(head,'Back',mathBack);
+      const exit=button(head,'Back',ABCHouse.back);
       exit.innerHTML='<svg aria-hidden="true" viewBox="0 0 30 30"><path d="M13 6 4 15l9 9M5 15h21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       // Numbers opens straight into the quiz. Switching the operation is
       // a filter within that activity, so Back still goes to the yard.
@@ -183016,7 +183025,19 @@ window.AngryStage=(()=>{
     ['Stage fright',4,[410,[HOPE],JIN],[560,[[G,S,W],G],SUGA],[712,[[W,G,S,HOPE],W],SUGA]],
     ['The drop',4,[430,[G],JIMIN],[576,[V,[W,G,S],JK],JIMIN],[722,[G],V]],
     ['Backstage',5,[390,[[G,W,W,SUGA]],A],[535,[W,JIN],RM],[684,[V,[G,S,W,HOPE]],A]],
-    ['Seven solos',7,[405,[JIMIN,[G,W,W,RM]],V],[555,[JIN],JK],[705,[[W,S,W,HOPE],G],SUGA]]
+    ['Seven solos',7,[405,[JIMIN,[G,W,W,RM]],V],[555,[JIN],JK],[705,[[W,S,W,HOPE],G],SUGA]],
+    ['Stereo',2,[386,[[G,W,W,JIN]],V],[525,[],A],[664,[[W,G,W,JK]],HOPE]],
+    ['Front row',2,[321,[],JIMIN],[417,[],A],[532,[[G,G,S,HOPE],W],JIN],[647,[],A],[743,[],SUGA]],
+    ['Night shift',2,[310,[],JK],[443,[[S,G,W,HOPE]],null],[582,[[G,G,S,A]],'bridge'],[721,[[G,S,W,SUGA]],null]],
+    ['Silent disco',2,[361,[[S,G,W,JIN]],A],[537,[G,[S,W,G,JIMIN]],HOPE],[713,[[W,G,S,RM]],A]],
+    ['Skybridge',2,[393,[JIN,[W,G,W,JK]],null],[536,[G,[G,G,W,A]],'bridge'],[679,[SUGA,[G,W,W,V]],null]],
+    ['Bass drop',2,[364,[[G,G,S],JIN],A],[536,[[W,S,W,V]],JK],[708,[[W,G,S,A],[G,W,W,HOPE]],RM]],
+    ['Trapdoor',3,[379,[[W,G,S,A]],JIMIN],[541,[[G,W,W,SUGA],G],V],[703,[],JK]],
+    ['Headliner',3,[339,[],JIMIN],[475,[[W,S,G,A],JIN],JK],[620,[[S,W,G,RM],[G,G,S,V]],SUGA],[753,[],HOPE]],
+    ['Blackout',3,[358,[[G,S,W,HOPE],G],V],[538,[[W,G,S,JK],[G,W,W,SUGA]],A],[718,[[S,G,W,RM],G],JIMIN]],
+    ['B-sides',4,[350,[[W,G,S,JIN],G],SUGA],[531,[W],A],[712,[[G,W,S,JIN],G],SUGA]],
+    ['Key change',4,[357,[[G,S,W,JK],G],SUGA],[544,[],V],[716,[[S,G,W,JIMIN],W],JIN]],
+    ['Curtain call',4,[345,[[G,W,S,JIN],G],SUGA],[530,[[W,G,W,RM],[W,W,S,V]],HOPE],[715,[[W,S,G,JIMIN],W],JK]]
   ];
   // density, friction, restitution, energy required to fracture
   const materials={
@@ -183066,6 +183087,11 @@ window.AngryStage=(()=>{
     const ra=arm(a),rb=arm(b),closing=Math.max(0,speed(b,rb)-speed(a,ra));
     const inverse=a.inverseMass+b.inverseMass+ra*ra*a.inverseInertia+rb*rb*b.inverseInertia;
     return {a,b,x:p.x,y:p.y,closing,energy:.5*closing*closing/inverse};
+  }
+  // Family Fling remaps each prop to its one matching thrower. In the
+  // concert game that pairing is a fear, and anyone else can help.
+  function hitsNeeded(target,member){
+    return target.member===member&&!target.wear?2:1;
   }
   function create(index,fx=()=>{},roster){
     const engine=Engine.create({positionIterations:12,velocityIterations:9});
@@ -183127,19 +183153,29 @@ window.AngryStage=(()=>{
     }
     // A pressure front travels outwards. Resonant targets answer one
     // another, but nearby scenery takes a mass-dependent impulse and torque.
-    function wave(kind,p,range,strength){
+    function wave(kind,p,range,strength,member=ball.member){
       waves.push({x:p.x,y:p.y,range,strength,r:0,touched:new Set()});
-      fx(kind,p,ball.member,{range});
+      fx(kind,p,member,{range});
     }
     function breakItem(b){
       remove(b);
       if(b.label==='target'){
-        hit=true;cleared=age;wave('target',b.position,180,420);
+        hit=true;cleared=age;wave('target',b.position,180,420,b.member);
       }else if(b.label===A)wave(A,b.position,210,1650);
       else{
         fx(b.label,b.position,undefined,{vx:b.velocity.x*60,vy:b.velocity.y*60,fragment:!!b.life});
         if(!b.life&&b.label!==G&&items.length<42)split(b);
       }
+    }
+    function strikeTarget(b){
+      // A wave, its debris and the landing can all hit the same target.
+      // Count them once, so even a chain reaction cannot skip a fear hit.
+      if(b.lastHit===shots)return;
+      b.lastHit=shots;
+      if(!roster&&hitsNeeded(b,ball.member)===2){
+        b.wear=.5;
+        fx('resist',b.position,b.member);
+      }else breakItem(b);
     }
     function strain(b,energy){
       if(b.label==='target'||!materials[b.label])return;
@@ -183158,7 +183194,10 @@ window.AngryStage=(()=>{
           if(d>w.r||d>=w.range)continue;
           w.touched.add(b);
           const power=1-d/w.range;
-          if(b.label==='target'&&ball.member===b.member&&power>.16){breakItem(b);continue;}
+          if(b.label==='target'&&(!roster||ball.member===b.member)&&power>.16){
+            strikeTarget(b);
+            if(!items.includes(b))continue;
+          }
           const impulse=w.strength*power,delta=Math.min(620,impulse*b.inverseMass)/60;
           const x=dx/d*delta,y=dy/d*delta;
           Body.setVelocity(b,{x:b.velocity.x+x,y:b.velocity.y+y});
@@ -183187,8 +183226,8 @@ window.AngryStage=(()=>{
           if(!items.includes(item))continue;
           if(item.label!=='target'){strain(item,energy);continue;}
           const direct=a===ball||b===ball;
-          if(item.member===ball.member){
-            if(direct||energy>66500)breakItem(item);
+          if(!roster||item.member===ball.member){
+            if(direct||energy>66500)strikeTarget(item);
           }else if(direct)fx('wrong',item.position,item.member);
         }
       }
@@ -183247,7 +183286,7 @@ window.AngryStage=(()=>{
     return {items,targets,launch,amplify,tick,get ball(){return ball;},get shots(){return shots;},
       get contact(){return contact;},get age(){return age;},get amplified(){return burst;}};
   }
-  return {levels,start,aim,at,limit,dt,create,pouch,guide,spring,reach,radius};
+  return {levels,start,aim,at,limit,dt,create,pouch,guide,spring,reach,radius,hitsNeeded};
 })();
 
 ;
@@ -183293,7 +183332,9 @@ window.AngryBTS=(()=>{
   function mount(host,book,save,theme=concert){
     const {names,props,colors,ids,targetArt,key:saveKey,house}=theme;
     const portrait=(i,src,ready)=>src?concert.portrait(i,src,ready):theme.portrait(i,null,ready);
-    const titleAt=i=>theme.stages?.[i]??E.levels[i][0];
+    const band=theme===concert;
+    const levels=band?E.levels:E.levels.slice(0,theme.stages.length);
+    const titleAt=i=>theme.stages?.[i]??levels[i][0];
     const root=document.createElement('div');root.id='abc-angry';root.dataset.game=saveKey;
     root.innerHTML=`<div class="ab-game"><div class="ab-top">
       <button data-ab="back" aria-label="Back to ${house}">${icon('back')}</button>
@@ -183323,9 +183364,9 @@ window.AngryBTS=(()=>{
       return null;
     });
     const old=book[saveKey];
-    const best=E.levels.map((_,i)=>Number.isSafeInteger(old?.best?.[i])&&old.best[i]>0?old.best[i]:0);
-    let level=Number.isInteger(old?.stage)&&E.levels[old.stage]?old.stage:0;
-    let sound=old?.sound!==false,stage,id,drag,v,raf,last,debt=0,editor,screen,focus,won,wrong,combo;
+    const best=levels.map((_,i)=>Number.isSafeInteger(old?.best?.[i])&&old.best[i]>0?old.best[i]:0);
+    let level=Number.isInteger(old?.stage)&&levels[old.stage]?old.stage:0;
+    let sound=old?.sound!==false,stage,id,drag,v,raf,last,debt=0,editor,screen,focus,won,wrong,combo,resisted;
     const persist=()=>{book[saveKey]={stage:level,best,sound};save();};
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const particles=[],trail=[];
@@ -183334,8 +183375,8 @@ window.AngryBTS=(()=>{
     const soundtrack=makeSoundtrack(root,owner,sound);
     const view={zoom:0,x:0,kick:0,slow:0,previous:[]};
     const render=()=>film?drawFilm():art.draw(stage,id,v,particles,trail,view);
-    // Only the final member can clear a stage. Keep poses of that shot in
-    // memory, never bitmaps, another simulation or a second ticket award.
+    // Keep poses only for shots that can win. Replaying never runs a
+    // second simulation or awards more tickets.
     let film,poses=[],recording=false;
     function capture(){
       const {age,items,ball}=stage;
@@ -183387,32 +183428,47 @@ window.AngryBTS=(()=>{
       b.setAttribute('aria-pressed',String(sound));b.innerHTML=icon(sound?'sound':'mute');
     }
     function status(){
-      const n=stage.targets().length;
+      const targets=stage.targets(),n=targets.length;
       game.classList.toggle('ab-flight',!!stage.ball);
       count.textContent=stage.shots+' shot'+(stage.shots===1?'':'s')+' · '+n+' left';
       team.querySelectorAll('button').forEach((b,i)=>{
         b.setAttribute('aria-pressed',String(i===id));
-        b.classList.toggle('ab-live',stage.targets().some(t=>t.member===i));
+        const active=targets.some(t=>t.member===i&&(!band||E.hitsNeeded(t,i)===2));
+        b.classList.toggle('ab-live',!band&&active);
+        b.classList.toggle('ab-fear',band&&active);
         b.setAttribute('aria-disabled',String(!!stage.ball));
       });
+    }
+    function primary(i){
+      const targets=stage.targets();
+      // Keep keyboard aim and the mission card on the same live prop.
+      return (band&&targets.find(t=>E.hitsNeeded(t,i)===2))||
+        targets.find(t=>t.member===i)||targets[0];
     }
     function choose(i,feedback=''){
       if(stage.ball||won)return;
       id=i;v=drag=null;status();
       const mission=$('.ab-mission');
-      mission.firstChild.innerHTML='<span>→</span>'+targetArt(id);
+      const target=primary(i),prop=band?target.member:id;
+      mission.firstChild.innerHTML='<span>→</span>'+targetArt(prop);
       mission.firstChild.prepend(portrait(id,faces[id]));
-      mission.querySelector('b').textContent=names[id]+' vs. '+props[id];
-      const par=E.levels[level][1];
+      mission.querySelector('b').textContent=names[id]+' vs. '+props[prop];
+      const par=levels[level][1];
       mission.lastChild.textContent='★★★  in '+par+' shot'+(par===1?'':'s');
-      const match=stage.targets().some(t=>t.member===i);
-      tip.textContent=feedback||(match?'Pull back and release, or tap the target.':
-        names[id]+' clears '+props[id].toLowerCase()+'. Pick a lit portrait to score.');
+      let hint='Pull back and release, or tap the target.';
+      if(band){
+        hint=E.hitsNeeded(target,id)===2?
+          names[id]+' needs 2 hits to beat his fear. Switch for 1.':
+          'One hit! Tap a prop or pull back and release.';
+      }else if(target.member!==i){
+        hint=names[id]+' clears '+props[id].toLowerCase()+'. Pick a lit portrait to score.';
+      }
+      tip.textContent=feedback||hint;
       render();
     }
     for(const [i,name] of names.entries()){
       const b=document.createElement('button');
-      b.style.setProperty('--member',colors[i]);b.setAttribute('aria-label',name+' · '+props[i]);
+      b.style.setProperty('--member',colors[i]);b.setAttribute('aria-label',name+(band?' · Needs two hits on ':' · ')+props[i]);
       b.dataset.member=ids[i];
       b.innerHTML='<span>'+targetArt(i)+'</span><b>'+name+'</b>';
       b.firstChild.prepend(images[i]);
@@ -183431,6 +183487,11 @@ window.AngryBTS=(()=>{
     };
     function effect(kind,{x,y},member,{strength=1,range,vx=0,vy=0,fragment=false}={}){
       if(kind==='wrong'){wrong=member;return;}
+      if(kind==='resist'){
+        resisted=true;status();
+        tip.textContent=props[member]+' held up! One more hit.';
+        return;
+      }
       if(kind==='miss'||kind==='hit')return;
       const goal=kind==='target',contact=kind==='bounce'||kind==='thud';
       foley.play(kind,fragment ? .34 : strength);
@@ -183468,8 +183529,8 @@ window.AngryBTS=(()=>{
       screen='';focus?.focus?.({preventScroll:true});last=0;render();
     }
     function pickLevel(){
-      show('levels','<section class="ab-card"><div class="ab-heading">Choose stage<button data-ab="close">Back</button></div>'+
-        '<div class="ab-list">'+E.levels.map((_,i)=>'<button data-level="'+i+'" aria-label="'+(i+1)+' · '+titleAt(i)+
+      show('levels','<section class="ab-card"><div class="ab-heading">Choose stage<button data-ab="close">Done</button></div>'+
+        '<div class="ab-list">'+levels.map((_,i)=>'<button data-level="'+i+'" aria-label="'+(i+1)+' · '+titleAt(i)+
         '" aria-current="'+(i===level)+'">'+(i+1)+'<small>'+('★'.repeat(stars(best[i],i))||'·')+'</small></button>').join('')+
         '</div><div>Fewer shots earn more stars.</div></section>');
     }
@@ -183479,7 +183540,7 @@ window.AngryBTS=(()=>{
       best[level]=first?stage.shots:Math.min(best[level],stage.shots);
       if(first)book.tickets+=3;
       const next=level+1;
-      book[saveKey]={stage:next<E.levels.length?next:level,best,sound};save();
+      book[saveKey]={stage:next<levels.length?next:level,best,sound};save();
       foley.play('win');
       show('won',`<section class="ab-card ab-win">
         <div class="ab-stars">${'★'.repeat(score)}<span>${'★'.repeat(3-score)}</span></div>
@@ -183487,7 +183548,7 @@ window.AngryBTS=(()=>{
         <div>${stage.shots} shot${stage.shots===1?'':'s'} · Best ${best[level]}${first?' · +3 tickets':''}</div>
         <button data-ab="slow">▷ Watch in slow motion</button>
         <div><button data-ab="back">${house}</button><button data-ab="reset">Replay</button>
-        <button data-ab="next">${next===E.levels.length?'Stages':'Next stage'}</button></div></section>
+        <button data-ab="next">${next===levels.length?'Stages':'Next stage'}</button></div></section>
         <div class="ab-film"><button data-ab="toggle">Pause</button><b>½×</b>
         <input type="range" min="0" value="0" aria-label="Winning shot position">
         <button data-ab="done">Done</button></div>`);
@@ -183504,9 +183565,9 @@ window.AngryBTS=(()=>{
       if(stage.ball){
         if(stage.amplify()&&!combo)tip.textContent='Sound wave!';
       }else if(velocity&&stage.launch(id,velocity)){
-        status();wrong=null;combo=0;last=debt=0;tip.textContent='Tap midair for a sound wave!';
+        status();wrong=null;resisted=false;combo=0;last=debt=0;tip.textContent='Tap midair for a sound wave!';
         view.x=E.start.x;view.previous=guideEnabled()?[]:null;view.zoom=view.slow=view.kick=0;
-        poses=[];recording=stage.targets().every(b=>b.member===id);
+        poses=[];recording=stage.targets().every(b=>band?E.hitsNeeded(b,id)===1:b.member===id);
         if(recording)capture();
         foley.play('fire',.25+.75*Math.hypot(velocity.x,velocity.y)/E.reach);
       }
@@ -183553,8 +183614,11 @@ window.AngryBTS=(()=>{
         trail.length=0;
         const remaining=stage.targets();
         if(!remaining.length)return victory();
-        const next=remaining.some(t=>t.member===id)?id:remaining[0].member;
-        choose(combo?next:id,combo?'':wrong!=null?'Try '+names[wrong]+' for '+props[wrong].toLowerCase()+'.':'Aim again. Tap in flight to hit nearby props.');
+        const next=!band&&combo&&!remaining.some(t=>t.member===id)?remaining[0].member:id;
+        let hint='';
+        if(resisted)hint=props[id]+' resisted. Hit it once more with anyone!';
+        else if(!combo)hint=wrong!=null?'Try '+names[wrong]+' for '+props[wrong].toLowerCase()+'.':'Aim again. Tap in flight to hit nearby props.';
+        choose(next,hint);
       }
     }
     function frame(t){
@@ -183606,10 +183670,10 @@ window.AngryBTS=(()=>{
       if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','Enter'].includes(code))return;
       e.stopPropagation();e.preventDefault();
       if(e.repeat&&[' ','Enter'].includes(code))return;
-      if(code===' '||code==='Enter')return fire(v||E.aim(stage.targets().find(b=>b.member===id)?.position||stage.targets()[0]?.position||E.start));
+      if(code===' '||code==='Enter')return fire(v||E.aim(primary(id)?.position||E.start));
       if(stage.ball)return;
       view.zoom=0;
-      const a=v||E.aim(stage.targets()[0].position);
+      const a=v||E.aim(primary(id).position);
       v=E.limit(Math.max(25,a.x+(code==='ArrowRight'?12:code==='ArrowLeft'?-12:0)),a.y+(code==='ArrowUp'?-12:code==='ArrowDown'?12:0));
       render();
     };
@@ -183622,7 +183686,7 @@ window.AngryBTS=(()=>{
         case 'done':endFilm();break;
         case 'back':ABCHouse.back();break;
         case 'reset':begin(level);break;
-        case 'next':if(level+1<E.levels.length)begin(level+1);else{hide();pickLevel();}break;
+        case 'next':if(level+1<levels.length)begin(level+1);else{hide();pickLevel();}break;
         case 'levels':pickLevel();break;
         case 'music':show('music','');break;
         case 'photos':show('photos','');break;
@@ -184089,9 +184153,11 @@ window.AngryBTS=(()=>{
       if(cache.size>=96)cache.delete(cache.keys().next().value);
       cache.set(key,canvas);
     }
-    if(target&&selected){
+    const band=theme===concert;
+    const tough=target&&band&&selected&&!item.wear;
+    if(target&&(band||selected)){
       c.beginPath();c.arc(0,0,37,0,Math.PI*2);
-      c.fillStyle='#ffde5fb0';c.fill();
+      c.fillStyle=tough?'#f04570':'#ffde5fb0';c.fill();
       c.lineWidth=4;c.strokeStyle='#fffef1';c.stroke();
     }
     c.rotate(angle);
@@ -184099,6 +184165,13 @@ window.AngryBTS=(()=>{
     if(target&&(icon instanceof HTMLCanvasElement||icon?.complete&&icon.naturalWidth)){
       c.rotate(-angle);
       c.drawImage(icon,-23,-23,46,46);
+      if(band&&(tough||item.wear)){
+        c.beginPath();c.arc(23,-23,16,0,Math.PI*2);
+        c.fillStyle=tough?'#ad184d':'#362058';c.fill();
+        c.lineWidth=2.5;c.strokeStyle='#fff';c.stroke();
+        c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';
+        c.font='bold 24px sans-serif';c.fillText(tough?'2':'1',23,-22);
+      }
     }
   }
 
@@ -184275,7 +184348,7 @@ window.AngryBTS=(()=>{
     function open(panel,unmute){
       const picker=concert?(selected?'<button data-clear>Forget saved playlist</button>':''):'<button data-find>Find on phone</button><button data-pick>Choose files</button>'+
         '<button data-clear>Forget selection</button><input type="file" accept="audio/*" multiple hidden>';
-      panel.innerHTML='<section class="ab-card ab-music"><div class="ab-heading">Soundtrack<button data-ab="close">Back</button></div>'+
+      panel.innerHTML='<section class="ab-card ab-music"><div class="ab-heading">Soundtrack<button data-ab="close">Done</button></div>'+
         '<p role="status"></p><div class="ab-tracks"></div><button data-play></button><button data-skip>Next song</button>'+
         picker+'</section>';
       const find=s=>panel.querySelector(s);
@@ -185230,7 +185303,7 @@ window.ABCPorch=(()=>{
     const trail=[];
     let returning=false;
     function remember(restore){
-      if(returning)return;
+      if(returning||ABCHouse.bts())return;
       if(trail.length===64)trail.shift();
       trail.push(restore);
     }
@@ -185335,7 +185408,8 @@ window.ABCPorch=(()=>{
       d.dataset.page=front?'yard':classic?'classic':'studio';
       d.dataset.activity=key;
       $('exit').innerHTML=outIcon+(front?'<b>Back</b>':'');
-      $('exit').setAttribute('aria-label',front&&!window.ABCStandalone?'Back to Ancestral':'Back');
+      $('exit').setAttribute('aria-label',front&&!window.ABCStandalone?'Back to Ancestral':
+        !front&&ABCHouse.bts()?'Back to BTS House':'Back');
       yard.hidden=!front;
       newGame.hidden=front||classic;
       if(front){
@@ -187345,7 +187419,7 @@ window.ABCFamily=(()=>{
     house.addEventListener('pointerdown',quiet,true);
     overlay=document.createElement('dialog');
     overlay.id='abc-family';overlay.setAttribute('aria-label','Play with family');
-    overlay.oncancel=e=>{e.preventDefault();back();};
+    overlay.oncancel=e=>{e.preventDefault();ABCHouse.back();};
     overlay.onclick=e=>{if(e.target===overlay)back();};
     document.body.append(overlay);
   }
@@ -187582,7 +187656,7 @@ window.ABCTicketShop=(()=>{
     }
     function back(){
       if(!shop.open)return false;
-      if(shop.querySelector('.ts-preview'))shelf();
+      if(!ABCHouse.bts()&&shop.querySelector('.ts-preview'))shelf();
       else close();
       return true;
     }
@@ -187677,7 +187751,7 @@ window.ABCTicketShop=(()=>{
       const actions=document.createElement('div');
       actions.className='ts-actions';detail.append(actions);
       const cancel=document.createElement('button');
-      cancel.textContent=enough?'No thanks':'Back';cancel.onclick=()=>shelf();
+      cancel.textContent=enough?'No thanks':ABCHouse.bts()?'Shop':'Back';cancel.onclick=()=>shelf();
       actions.append(cancel);
       if(enough){
         const buy=document.createElement('button');
@@ -187791,7 +187865,7 @@ window.ABCScripts=(()=>{
     names=Object.keys(samples).filter(name=>!api.korean||name!=='Hanzi');
     panel=document.createElement('dialog');panel.id='abc-writing';
     panel.setAttribute('aria-labelledby','as-title');
-    panel.oncancel=e=>{e.preventDefault();back();};
+    panel.oncancel=e=>{e.preventDefault();ABCHouse.back();};
     panel.onclick=e=>{if(e.target===panel)back();};
     document.body.append(panel);
     menu();panel.showModal();
@@ -187802,7 +187876,7 @@ window.ABCScripts=(()=>{
       '<h2 id="as-title"></h2><button id="as-close" aria-label="Close">×</button></header></section>';
     $('title').textContent=title;
     if(api.korean)$('title').prepend(BTSHouse.face(0,96));
-    $('back').onclick=back;$('close').onclick=finish;
+    $('back').onclick=ABCHouse.back;$('close').onclick=finish;
     return panel.firstElementChild;
   }
   function menu(){
@@ -188413,6 +188487,7 @@ window.ABCHouse=(()=>{
   // A tab, picker, or quiz can all lead to the very same drawing. Record
   // the actual way in, including the scroll position of the long decks.
   function rememberTrace({reopen,enter}={}){
+    if(bts())return;
     const section=book.section,which=deck,index=card;
     const finished=won&&{key:pageKey(),ink:pen.getImageData(0,0,side,side)};
     const picks=$('library').querySelector('.abc-picks');
@@ -188559,11 +188634,22 @@ window.ABCHouse=(()=>{
     });
     if(which===deck)tiles.children[card].scrollIntoView({block:'nearest'});
   }
+  function closeActivities(){
+    window.ABCScripts?.close();window.ABCPlay?.closeMath();window.ABCCats?.close();window.ABCCatSudoku?.close();
+  }
   function back(){
     if(suspended)return false;
     if(dialog?.open&&owner!==player()){close();return true;}
-    if(window.ABCDuel?.back()||shop?.back()||window.ABCScripts?.back()||window.ABCFamily?.back()||
-       window.ABCPlay?.mathBack()||window.ABCCats?.back()||window.ABCCatSudoku?.back())return true;
+    if(window.ABCDuel?.back()||shop?.back())return true;
+    // BTS activities may open over another lesson or directly over the yard.
+    // Leave them together, keeping the current shelf and the player's book.
+    if(dialog?.open&&bts()&&(dialog.dataset.page!=='yard'||$('cats')||$('sudoku'))){
+      cancelStroke();closeActivities();
+      if(!$('library').hidden)hideShelf();
+      porch.home();return true;
+    }
+    if(window.ABCScripts?.back()||window.ABCFamily?.back()||window.ABCPlay?.mathBack()||
+       window.ABCCats?.back()||window.ABCCatSudoku?.back())return true;
     if(!dialog?.open)return false;
     cancelStroke();
     if(dialog.dataset.page==='classic'&&!$('play').hidden&&$('play').querySelector('[data-game]:not([hidden])')?.back?.())return true;
@@ -188578,7 +188664,7 @@ window.ABCHouse=(()=>{
     cancelStroke();
     if(suspended)modal.removeEventListener('close',abandon);
     suspended=false;
-    window.ABCScripts?.close();window.ABCPlay?.closeMath();window.ABCCats?.close();window.ABCCatSudoku?.close();
+    closeActivities();
     porch.leave();shop.leave();dialog.close();
     if(FarmGame.isOpen())FarmGame.pause(false);
     savedFocus?.focus?.({preventScroll:true});
