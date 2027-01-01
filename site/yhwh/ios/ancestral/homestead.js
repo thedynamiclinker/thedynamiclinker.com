@@ -247,8 +247,8 @@ window.FarmPeople=(()=>{
     'michael-snyder':{first:'Michael Richard',family:'Snyder',birthday:[6,14],spouse:'Naomi Littlewood',portraitSex:'Male',portraitLook:{hair:0,facial:13,hairColor:'#a2a09c',faceShape:3,expression:3,shirtColor:'#343846'}},
     'yury-kiselev':{first:'Yury',family:'Kiselev',searchNames:['Yuri Kisilev','Yuri Kissel','Yuri Kiselev'],birthday:[10,28],school:'UC San Diego',
       work:['Digital creator','UC San Diego'],portraitSex:'Male',
-      portraitLook:{hair:3,hairColor:'#e6c77e',eyes:'#687a91',eyeShape:8,brows:3,faceShape:3,noseShape:2,
-        expression:1,broadShoulders:true,shirt:3,shirtColor:'#476785',background:'#93b8ad'},
+      portraitLook:{hair:26,groomed:true,hairColor:'#c49a61',eyes:'#50738e',eyeShape:8,brows:6,faceShape:5,noseShape:2,
+        expression:1,shirt:1,shirtColor:'#292937',background:'#99b8ad'},
       pronouns:'He/Him',headline:'Applied Scientist',affiliation:['UCSD'],region:'Vancouver, British Columbia, Canada',
       connections:485,mutual:'Yashar, David and 55 others',
       highlights:['Yury and Jason worked together at Praxis Solutions, Inc from February 2020 to July 2023.'],
@@ -337,8 +337,8 @@ window.FarmPeople=(()=>{
     },
     'hudson-cooper':{
       first:'Hudson',family:'Cooper',pronouns:'He/Him',home:{place:'Los Angeles, California, United States'},
-      portraitSex:'Male',portraitLook:{skin:'#edbfa7',hair:9,hairColor:'#997152',eyes:'#66707a',
-        facial:1,faceShape:2,eyeShape:10,expression:3,shirt:14,shirtColor:'#292933',background:'#688052'},
+      portraitSex:'Male',portraitLook:{skin:'#edbfa7',hair:9,looseLocks:true,hairColor:'#986945',eyes:'#66707a',
+        faceShape:2,eyeShape:7,brows:6,expression:3,shirt:5,shirtColor:'#292933',background:'#799568'},
       headline:'Principal Applied Scientist at Microsoft Research',
       affiliation:['Microsoft',"King's College London"],connections:263,mutual:'Yashar, Ramya and 65 others',
       highlights:['Hudson and Jason worked together at Praxis Solutions, Inc and Aicadium. Their time at Praxis overlapped from March 2021 to July 2023.'],
@@ -375,9 +375,9 @@ window.FarmPeople=(()=>{
     'dimitry-fisher':{
       first:'Dimitry',family:'Fisher',searchNames:['Dimitri Fisher'],
       home:{place:'San Diego County, California, United States'},
-      portraitSex:'Male',portraitLook:{skin:'#dea589',hair:25,hairColor:'#382825',eyes:'#514030',
-        glasses:2,glassesColor:'#3b3636',eyeShape:7,faceShape:2,noseShape:2,brows:1,expression:3,
-        shirt:1,shirtColor:'#657fb9',background:'#d6b59a'},
+      portraitSex:'Male',portraitLook:{skin:'#dfa88d',hair:25,highCrown:true,silverTemples:true,hairColor:'#41312d',eyes:'#514030',
+        glasses:9,glassesColor:'#413838',eyeShape:7,faceShape:2,noseShape:3,brows:6,expression:3,
+        visualAge:46,shirt:1,shirtColor:'#657fb9',background:'#d6b59a'},
       headline:'SVP of Data Science and AI at Aicadium',
       affiliation:['Aicadium','Weizmann Institute of Science'],connections:'500+',mutual:'Yashar, Ramya and 94 others',
       highlights:['Dimitry and Jason worked together at Analytics Ventures and Aicadium. Their time at Analytics Ventures overlapped from April 2018 to January 2020.'],
@@ -672,6 +672,8 @@ function normalize(raw,legacy=0){
   if(raw.groomed===true)v.groomed=true;
   if(raw.smoothSkin===true)v.smoothSkin=true;
   if(raw.highCrown===true)v.highCrown=true;
+  if(raw.silverTemples===true)v.silverTemples=true;
+  if(raw.looseLocks===true)v.looseLocks=true;
   if(raw.broadShoulders===true)v.broadShoulders=true;
   if(raw.suspenders===true)v.suspenders=true;
   if(raw.pendant==='chai')v.pendant='chai';
@@ -790,6 +792,9 @@ const foreHair={
 // A shorter edge to the swept-back style, with the same part and hairline.
 const neatSweep=[P(13,23,11,19,11,15,14,9,14,7,17,7,20,5,25,5,29,6,33,5,35,7,
   35,9,37,13,37,19,36,22,34,23,33,17,31,13,27,11,20,12,17,14,15,18,14,23)];
+// A higher, rounder hairline for a ponytail pulled straight back.
+const highSweep=[P(12,22,10,17,11,12,14,8,19,5,24,4,30,5,34,8,37,13,37,18,36,22,
+  34,21,33,15,31,11,28,9,24,8,20,9,17,11,15,15,14,21)];
 function renderSprite(a,years,rear=false){
  const c=canvas(W,H),r=renderer(c),{rect,shape,flat,pix,paint,union}=r;
  const s=pal(a.skin),h=pal(a.hairColor),shirt=pal(a.shirtColor),pants=pal(a.pantsColor),shoes=pal(a.shoeColor),hat=pal(a.hatColor),glass=pal(a.glassesColor);
@@ -1174,7 +1179,8 @@ function renderSprite(a,years,rear=false){
  // Forelocks. Carefully distinct silhouettes, individual strand accents.
  if(a.hair&&foreHair[a.hair]){
   const swept=a.hair===24||a.hair===25||a.hair===20;
-  paint(union(tucked?neatSweep:foreHair[a.hair]),h,swept?(x,y,p)=>x>=32?p.d:p.m:hairTone);
+  const hairline=tucked?neatSweep:a.hair===25&&a.highCrown?highSweep:foreHair[a.hair];
+  paint(union(hairline),h,swept?(x,y,p)=>x>=32?p.d:p.m:hairTone);
   const strand=mix(h.m,h.l,.62);
   if(swept){
    const sheen=mix(h.m,'#9387a9',.32),rim=mix(h.m,'#bc9ba8',.48);
@@ -1185,6 +1191,16 @@ function renderSprite(a,years,rear=false){
     rect(26,6,1,3,h.o);pix(25,9,h.o);
     rect(10,17,1,5,sheen);rect(13,16,1,4,h.d);rect(36,17,1,5,sheen);
     rect(14,25,1,3,sheen);pix(15,28,h.o);
+   }else if(a.hair===25&&a.highCrown){
+    rect(19,6,4,1,rim);rect(16,8,3,1,sheen);rect(28,6,2,1,sheen);
+    if(a.silverTemples){
+     const ash=mix(h.m,'#d4d6db',.48),silver=mix(h.m,'#efece4',.7);
+     for(const x of [12,35]){
+      const step=x<24?1:-1;
+      rect(x,14,1,6,ash);rect(x+step,12,1,4,silver);
+      rect(x+2*step,10,1,3,ash);rect(x+3*step,9,1,2,silver);
+     }
+    }
    }else if(a.hair===25){
     flat(P(11,16,12,10,18,6,24,5,17,9),sheen);
     flat(P(27,5,32,7,36,14,31,9),sheen);
@@ -1212,6 +1228,14 @@ function renderSprite(a,years,rear=false){
   }
   if(a.hair===12){for(let y=25;y<36;y+=3){rect(12,y,2,1,h.l);rect(33,y,2,1,h.l)}pix(11,36,'#d6955b');pix(35,36,'#d6955b')}
   if(a.hair===13){for(let y=24;y<39;y+=4){pix(12,y,h.l);pix(34,y,h.l);pix(15,y+1,h.d);pix(32,y+1,h.d)}}
+  if(a.hair===9&&a.looseLocks){
+   // Two stray waves across the part and a glint along each shoulder.
+   flat(P(19,8,22,7,25,10,25,15,23,19,23,13),h.d);
+   flat(P(21,7,23,7,26,10,27,15,25,13,24,10),h.l);
+   rect(19,8,3,1,h.h);rect(22,9,2,1,h.l);rect(24,11,1,4,h.m);
+   rect(13,14,1,7,h.l);rect(12,21,1,5,h.d);rect(10,27,1,6,h.l);
+   rect(34,15,1,5,h.l);rect(35,20,1,3,strand);rect(33,28,1,5,h.l);
+  }
   if(a.hair===20){
    const sheen=mix(h.m,'#948194',.38),gloss=mix(h.m,'#c6a8a3',.54);
    flat(P(11,16,12,11,16,7,21,6,16,10),sheen);
@@ -212417,6 +212441,47 @@ window.FarmCards=(()=>{
     }
     field.oninput=render;render();
   }
+  // Email needs only the addresses on the Humans tab. Never search the
+  // device phone book, send mail data to the family service or cache grants.
+  async function joinedEmails(){
+    const session=()=>FarmJoin.current()?.key||localStorage.getItem('ancestral.family-device.v1');
+    const book=bookKey(),seat=FarmFamilyKeys.seat(),key=session();
+    if(!book||!seat||seat!==FarmLife.role||!key)return [];
+    async function read(op){
+      if(!navigator.onLine)return;
+      let timer;
+      try{
+        return await Promise.race([FarmJoin.identity(op),new Promise(done=>{timer=setTimeout(done,3000);})]);
+      }catch{return null;}finally{clearTimeout(timer);}
+    }
+    const [access,solo]=await Promise.all([read('identity-list'),!FarmTogether.familyActive()&&read('family-me')]);
+    if(book!==bookKey()||seat!==FarmFamilyKeys.seat()||seat!==FarmLife.role||key!==session())return [];
+    const snapshot=!FarmTogether.familyActive()&&solo?.as===seat&&Array.isArray(solo.roster);
+    const roster=new Set(snapshot?solo.roster:FarmTogether.members());
+    roster.delete(seat);
+    const assigned=new Map(),cast=new Map(),emails=new Set();
+    function add(value){
+      const email=FarmTrust.contact(value);
+      if(email?.includes('@'))emails.add(email.toLowerCase());
+    }
+    for(const row of Array.isArray(access?.assignments)?access.assignments:[]){
+      if(roster.has(row?.role))assigned.set(row.role,row);
+    }
+    for(const role of roster){
+      const row=assigned.get(role);
+      const id=row?.castId||(snapshot?solo.profiles?.[role]?.castId:FarmJoin.castId(role));
+      if(id)cast.set(id,role);
+      if(row)add(row.email);
+    }
+    const links=FarmInvites.associations();
+    for(const c of FarmContactImport.list()){
+      const link=c.character?'character:'+c.character:'person:'+c.id;
+      const role=roster.has(c.character)?c.character:cast.get(c.character)||links.get(link)?.role;
+      // An edited or removed address in Contacts supersedes the older local copy.
+      if(roster.has(role)&&!assigned.has(role))add(c.email);
+    }
+    return [...emails];
+  }
   // Character IDs decide who has joined. Name matches only suggest a
   // destination and never change the player roster. No raw phonebook rows
   // become game people. Old private cards remain in Saved numbers.
@@ -212665,7 +212730,7 @@ window.FarmCards=(()=>{
     ],'cards');
   }
   FarmLife.register({contacts:book,voicemail});
-  return {bookKey,ownsHousehold,clubNumber:()=>links().get('sip-club')?.phone||'',
+  return {bookKey,ownsHousehold,joinedEmails,clubNumber:()=>links().get('sip-club')?.phone||'',
     people:(known=false)=>list(known).filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>({key:c.key,name:c.name,year:c.year,date:c.date,place:c.place,face:c.face?face(c):''})),
     characterKey:p=>character(keyOf(p)),book,savedContacts,privateContacts,privatePages,exchange,kite,receive,receiveContact,check,voicemail,identities,allowedPhoto};
 })();
@@ -242834,7 +242899,7 @@ window.FarmEmail=(()=>{
     return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):
       d.toLocaleDateString([],{month:'short',day:'numeric'});
   }
-  function open(person){
+  function open(person,alert=false){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(!FarmFamilyKeys.authorized()||FarmLife.visiting)return toast('Open Email on your own phone.');
     const {words}=FarmGrug;
@@ -242842,14 +242907,17 @@ window.FarmEmail=(()=>{
     const root=FarmPage.show('Email','<div class="em-app"></div>',[],'email');
     const box=root.querySelector('.em-app'),state=current={box,owner:owner(),session:session(),previous:null};
     const ready=()=>active()&&current===state;
-    let version=0,note,account={},folder='INBOX',rows=[],end=0,filter='',search='',shortcut=person?.email||'';
+    let version=0,note,account={},shortcut=person?.email||'';
+    let world=alert?'old':'new',folder=alert?'INBOX':'',rows=[],end=0,cursors,people=[],loaded=false;
+    let filter='',search='',scroll=0;
     FarmNavigation.onBack(back,box);
     root.closest('form')?.addEventListener('farm-resume',()=>{if(!ready())closeModal();});
 
     function screen(previous){
       ++version;
       box.replaceChildren();
-      box.classList.remove('em-settings');
+      box.classList.remove('em-inbox');
+      box.scrollTop=0;
       state.previous=previous;
       note=node(box,'div','em-note');
       note.setAttribute('role','status');
@@ -242922,7 +242990,6 @@ window.FarmEmail=(()=>{
     }
     function setup(){
       screen(null);
-      box.classList.add('em-settings');
       node(box,'h3','',words('Add email','Connect your mailbox'));
       const select=node(box,'select');
       select.setAttribute('aria-label','Email provider');
@@ -242977,7 +243044,6 @@ window.FarmEmail=(()=>{
     }
     function settings(){
       screen(account.address?()=>inbox():null);
-      box.classList.add('em-settings');
       node(box,'h3','',account.address||words('My email','Email account'));
       if(typeof account.alerts==='boolean'){
         node(box,'p','em-info',words('Check mail now and then. Hide names and words.',
@@ -242987,7 +243053,7 @@ window.FarmEmail=(()=>{
       node(box,'p','em-info',words('Sign out? Phone forgets login and deletes draft. Mail stays with provider.',
         'Disconnecting removes your saved login and local draft from this phone. Your mailbox stays with your provider.'));
       button(box,words('Sign out','Disconnect'),e=>action('disconnect',{},()=>{
-        account={};rows=[];folder='INBOX';filter=search='';setup();
+        account={};reset('new');setup();
       },words('Signing out…','Disconnecting…'),e.currentTarget),'em-danger');
     }
     function alertButton(parent,css){
@@ -243005,84 +243071,148 @@ window.FarmEmail=(()=>{
       }
       paint();
     }
+    function reset(next,destination=''){
+      world=next;folder=destination;rows=[];end=0;cursors=undefined;people=[];loaded=false;
+      filter=search='';scroll=0;
+    }
     function folders(previous,move){
       screen(previous);
       node(box,'h3','',move?'Move to':'Folders');
       const list=node(box,'div','em-folders');
+      if(!move)button(list,'All mail',()=>{reset(world);inbox(true);});
       action('folders',{},result=>{
         for(const destination of ['INBOX',...result.folders]){
-          if(move&&destination===folder)continue;
+          if(move&&destination===move.folder)continue;
           button(list,destination==='INBOX'?'Inbox':destination,e=>{
             if(move)return action('move',{...pointer(move),destination},()=>{
-              rows=rows.filter(row=>row.uid!==move.uid);inbox();
+              rows=rows.filter(row=>!same(row,move));inbox();
             },'Moving…',e.currentTarget);
-            folder=destination;rows=[];filter=search='';inbox(true);
+            reset(world,destination);inbox(true);
           });
         }
       },'Checking folders…');
     }
-    const pointer=m=>({folder,uid:m.uid,valid:m.valid});
+    // UID and UIDVALIDITY are meaningful only inside the original folder.
+    const pointer=m=>({folder:m.folder||folder,uid:m.uid,valid:m.valid});
+    const same=(a,b)=>a.folder===b.folder&&a.valid===b.valid&&a.uid===b.uid;
     function flag(m,star,refresh,target){
       const key=star?'star':'seen',value=!m[key];
       action('flag',{...pointer(m),star,value},()=>{
         m[key]=value;
-        const row=rows.find(r=>r.uid===m.uid);
+        const row=rows.find(r=>same(r,m));
         if(row)row[key]=value;
         refresh();
       },'',target);
     }
     function starButton(parent,m,refresh){
-      const b=button(parent,m.star?'★':'☆',e=>flag(m,true,refresh,e.currentTarget),'em-star');
+      const b=button(parent,'',e=>flag(m,true,refresh,e.currentTarget),'em-star');
       b.setAttribute('aria-label',m.star?'Unstar':'Star');
       b.setAttribute('aria-pressed',m.star?'true':'false');
     }
     function inbox(refresh=false){
-      screen(folder==='INBOX'?null:()=>{folder='INBOX';rows=[];search=filter='';inbox(true);});
-      const tools=line(box);
-      button(tools,folder==='INBOX'?'Inbox ▾':folder+' ▾',()=>folders(()=>inbox()),'em-folder');
-      button(tools,'Refresh',()=>inbox(true));
-      button(tools,'Compose',()=>compose({},()=>inbox()),'em-main');
-      const profile=line(box);
-      button(profile,account.address,settings,'em-account');
-      if(typeof account.alerts==='boolean')alertButton(profile,'');
-      if(account.draft)button(profile,'Draft',e=>action('draft',{},draft=>compose({...draft,saved:true},()=>inbox()),'',e.currentTarget));
-      const query=input(box,'Search',search,'From, to or subject','search');
-      const filters=line(box);
-      for(const [value,name] of [['','All'],['unread','Unread'],['starred','Starred']]){
-        const b=button(filters,name,()=>{
-          filter=value;for(const el of filters.children)el.setAttribute('aria-pressed',String(el===b));render();
+      screen(folder?()=>{reset(world);inbox(true);}:null);
+      box.classList.add('em-inbox');
+      const tabs=node(box,'div','em-tabs');
+      tabs.setAttribute('role','tablist');
+      tabs.setAttribute('aria-label','Email');
+      for(const [key,name] of [['new','New World'],['old','Old World']]){
+        const tab=button(tabs,name,()=>{
+          if(world===key)return;
+          reset(key);inbox(true);box.querySelector('#em-'+key).focus({preventScroll:true});
         });
-        b.setAttribute('aria-pressed',String(filter===value));
+        tab.id='em-'+key;
+        tab.setAttribute('role','tab');
+        tab.setAttribute('aria-controls','em-messages');
+        tab.setAttribute('aria-selected',String(world===key));
+        tab.tabIndex=world===key?0:-1;
+        tab.onkeydown=e=>{
+          if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+          e.preventDefault();
+          const next=e.key==='Home'?'new':e.key==='End'?'old':world==='new'?'old':'new';
+          if(world!==next)box.querySelector('#em-'+next).click();
+        };
       }
+      const tools=node(box,'div','em-tools');
+      button(tools,(folder==='INBOX'?'Inbox':folder||'All mail')+' ▾',()=>folders(()=>inbox()),'em-folder');
+      const reload=button(tools,'Refresh',()=>inbox(true));
+      button(tools,'Compose',()=>compose({},()=>inbox()),'em-main');
+      const find=node(box,'div','em-find');
+      const query=node(find,'input');
+      query.type='search';query.value=search;query.placeholder='Search mail';query.autocomplete='off';
+      query.setAttribute('aria-label','Search from, to or subject');
+      const filters=node(find,'select');
+      filters.setAttribute('aria-label','Show messages');
+      for(const [value,name] of [['','All'],['unread','Unread'],['starred','Starred']])
+        node(filters,'option','',name).value=value;
+      filters.value=filter;
       const list=node(box,'div','em-list');
-      query.oninput=()=>{search=query.value;render();};
+      list.id='em-messages';
+      list.setAttribute('role','tabpanel');
+      list.setAttribute('aria-labelledby','em-'+world);
+      list.onscroll=()=>{if(list.isConnected)scroll=list.scrollTop;};
+      const profile=node(box,'div','em-profile');
+      button(profile,account.address,settings,'em-account');
+      if(account.draft)button(profile,'Draft',e=>action('draft',{},draft=>compose({...draft,saved:true},()=>inbox()),'',e.currentTarget));
+      if(typeof account.alerts==='boolean')alertButton(profile,'em-alert');
+      query.oninput=()=>{search=query.value;scroll=0;render();};
+      filters.onchange=()=>{filter=filters.value;scroll=0;render();};
       function render(){
         list.replaceChildren();
         const visible=rows.filter(m=>(filter==='unread'?!m.seen:filter==='starred'?m.star:true)&&
           (m.from+' '+m.to+' '+m.subject).toLowerCase().includes(search.trim().toLowerCase()));
         for(const m of visible){
-          const item=node(list,'div','em-row'+(m.seen?'':' em-new'));
+          const sent=(m.fromAddress||m.from||'').toLowerCase()===account.address.toLowerCase();
+          const item=node(list,'div','em-row'+(m.seen?'':' em-new')+(sent?' em-sent':''));
           const select=button(item,'',e=>action('message',pointer(m),message=>{
             m.seen=message.seen;reader(message);
           },'Opening…',e.currentTarget),'em-message');
-          const name=m.from?.includes(account.address)&&m.to?'To '+m.to:m.from||'Unknown sender';
-          node(select,'span','em-initial',name.replace(/^["' ]+/,'').slice(0,1).toUpperCase());
+          const name=sent?'To '+(m.to||'undisclosed recipients'):m.fromName||m.from||'Unknown sender';
+          node(select,'span','em-envelope').setAttribute('aria-hidden','true');
           node(select,'strong','',name);
           node(select,'time','',when(m.date));
           node(select,'span','em-subject',m.subject||'(No subject)');
+          if(!m.seen)select.setAttribute('aria-label','Unread, '+name+', '+(m.subject||'No subject'));
           starButton(item,m,render);
         }
-        if(!visible.length)node(list,'p','em-info',rows.length?'No matching messages on this page.':'This folder is empty.');
-        if(end>0)button(list,'Older messages',e=>load(end,e.currentTarget),'em-wide');
+        if(!visible.length&&loaded){
+          const empty=node(list,'div','em-empty');
+          if(search||filter)node(empty,'p','','No matches on this page.');
+          else if(world==='new'){
+            node(empty,'strong','',end?'No recent mail here.':'No mail here yet.');
+            node(empty,'p','','Mail you send here, replies and mail from your Ancestral contacts show up here.');
+          }else node(empty,'p','','No mail here yet.');
+        }
+        if(end>0)button(list,'Older messages',()=>load(end),'em-wide').disabled=loading;
+        list.scrollTop=scroll;
       }
-      function load(before,target){
-        action('list',{folder,end:before},result=>{
-          rows=before?rows.concat(result.rows.filter(m=>!rows.some(old=>old.uid===m.uid))):result.rows;
-          end=result.end;render();
-        },'Checking mail…',target);
+      let loading=false;
+      async function load(before){
+        if(loading)return;
+        loading=true;
+        const page=version;
+        reload.disabled=true;
+        const older=list.querySelector('.em-wide');
+        if(older)older.disabled=true;
+        if(!before&&world==='new'){
+          note.textContent='Checking mail…';
+          const emails=await FarmCards.joinedEmails().catch(()=>[]);
+          if(!ready()||page!==version)return;
+          people=emails.filter(address=>address!==account.address.toLowerCase());
+        }
+        const data={folder,world,end:before,cursors:before?cursors:undefined};
+        if(world==='new')data.contacts=people;
+        await action('list',data,result=>{
+          rows=before?rows.concat(result.rows.filter(m=>!rows.some(old=>same(old,m)))):result.rows;
+          if(result.cursors)rows.sort((a,b)=>b.date-a.date);
+          end=result.end;cursors=result.cursors;loaded=true;render();
+        },'Checking mail…');
+        loading=false;
+        reload.disabled=false;
+        const more=list.querySelector('.em-wide');
+        if(more)more.disabled=false;
       }
-      if(!refresh||rows.length)render();
-      if(refresh)load();
+      if(loaded)render();
+      if(refresh||!loaded){scroll=0;load();}
     }
     function reader(m){
       screen(()=>inbox());
@@ -243151,7 +243281,7 @@ window.FarmEmail=(()=>{
         if(!data.to&&!data.cc&&!data.bcc){note.textContent='Add a recipient.';to.focus();return;}
         action('send',{...data,file:file?.id},()=>{
           if(seed.saved)account.draft=false;
-          inbox(!rows.length);toast('Email sent.');
+          reset('new');inbox(true);toast('Email sent.');
         },'Sending…',e.currentTarget);
       },'em-main');
       button(bar,account.draft&&!seed.saved?'Replace draft':'Save draft',e=>{
@@ -243170,14 +243300,14 @@ window.FarmEmail=(()=>{
   function openAlert(){
     if(!FarmFamilyKeys.authorized()||FarmLife.visiting||window.FarmNameless?.active)return;
     if(modal.open&&modal.dataset.kind!=='life-phone'){
-      if(active()&&current.box.querySelector('.em-list'))return open();
+      if(active()&&current.box.querySelector('.em-list'))return open(null,true);
       const seat=owner(),key=session();
       modal.addEventListener('close',()=>{
         if(!modal.open&&seat===owner()&&key===session())openAlert();
       },{once:true});
       return;
     }
-    open();
+    open(null,true);
   }
   return {open,receive,active,back,openAlert};
 })();
@@ -252624,13 +252754,7 @@ window.FarmAlbumPortraits=(()=>{
     const look=looks[id];
     return {...AvatarMaker.preset(5,look.sex),hat:0,facial:0,detail:0,background:'#a9bbb7',...look};
   }
-  const referencePortraits={
-    'hudson-cooper':'art/faces-hudson-cooper.png',
-    'yury-kiselev':'art/faces-yury-kiselev.png',
-    'dimitry-fisher':'art/faces-dimitry-fisher.png'
-  };
   function image(id){
-    if(Object.hasOwn(referencePortraits,id))return referencePortraits[id];
     if(Object.hasOwn(looks,id)){
       if(!cache.has(id)){
         cache.set(id,AvatarMaker.image(appearance(id),'portrait'));
@@ -252785,14 +252909,14 @@ window.FarmFaces=(()=>{
       }
       const album=FarmAlbumPortraits.image(id);
       if(album)return album;
-      if(p0.portraitLook){
-        const sex=p0.portraitSex||'Female',look={...AvatarMaker.preset(5,sex),hat:0,glasses:0,
-          background:'#b0c1c6',...p0.portraitLook};
-        return AvatarMaker.image(look,'portrait');
-      }
       if(id==='yhwh'){
         const c=document.createElement('canvas');c.width=c.height=48;
-        FarmSixArt.portrait(c.getContext('2d'),id,0,0);
+        // Build height into the same still smoke, leaving sky around the tips.
+        const d=c.getContext('2d');
+        d.translate(24,24);d.scale(1,1.5);
+        FarmWeather.drawCloud(d,0,0,46,0,true);
+        d.globalCompositeOperation='source-atop';
+        d.fillStyle='rgba(0,0,0,.22)';d.fillRect(-24,-16,48,32);
         return c.toDataURL();
       }
       const p=actor(id);
