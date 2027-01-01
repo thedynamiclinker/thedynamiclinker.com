@@ -181621,15 +181621,15 @@ window.ABCPlay=(()=>{
     };
   }
 
-  // Start with small sets, then combine them and introduce equal rows.
-  // Free play stays separate so a tap during a question never changes it.
+  // Alternate from the first pair of questions so even a short round
+  // includes both operations. Each practice mode has its own progress.
   const addition=[[1,1],[1,2],[2,1],[2,2],[3,1],[3,2],[4,1],[2,3],[1,4],[3,3],[5,1],[4,3],[4,4],[5,4],[5,5]];
   const products=[[2,2],[3,2],[2,3],[4,2],[3,3],[5,2],[4,3],[6,4],[4,4],[5,3],[3,5],[5,5]];
   function question(mode,index){
     const mixed=mode==='quiz';
-    const times=mixed?index>=4&&index%2===0:mode==='times';
+    const times=mixed?index%2===1:mode==='times';
     const sequence=times?products:addition;
-    const step=!mixed||index<4?index:times?(index-4)/2:4+(index-5)/2;
+    const step=mixed?Math.floor(index/2):index;
     let pair=sequence[step];
     if(!pair){
       const random=limit=>1+Math.floor(Math.random()*limit);
@@ -181689,7 +181689,7 @@ window.ABCPlay=(()=>{
     };
     function switchMode(next,advance=false){
       if(next===mode&&!advance&&pick===null)return;
-      if(mode&&next!==mode){
+      if(initial!=='quiz'&&mode&&next!==mode){
         if(tabs.length===64)tabs.shift();
         if(writing())task=dispose.draft?.()||task;
         tabs.push({mode,friend,first,second,pick,result,task,misses});
@@ -181707,8 +181707,20 @@ window.ABCPlay=(()=>{
       head.className='an-head';room.append(head);
       const exit=button(head,'Back',mathBack);
       exit.innerHTML='<svg aria-hidden="true" viewBox="0 0 30 30"><path d="M13 6 4 15l9 9M5 15h21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      // The ABC House Numbers tile goes straight into a single activity.
-      if(initial!=='quiz')toolbar(head,switchMode,mode);
+      // Numbers opens straight into the quiz. Switching the operation is
+      // a filter within that activity, so Back still goes to the yard.
+      if(initial==='quiz'){
+        const bar=document.createElement('div');
+        bar.className='an-tools an-operations';
+        bar.setAttribute('role','group');bar.setAttribute('aria-label','Practice');
+        for(const [id,symbol,label] of [['plus','+','Add'],['times','×','Multiply'],['quiz','','Both']]){
+          const b=button(bar,label,()=>{if(!busy)switchMode(id);});
+          b.dataset.operation=id;b.setAttribute('aria-pressed',String(id===mode));
+          if(symbol)b.innerHTML='<b aria-hidden="true">'+symbol+'</b>';
+          b.append(label);
+        }
+        head.append(bar);
+      }else toolbar(head,switchMode,mode);
       const stage=document.createElement('div');
       stage.className='an-stage';stage.setAttribute('aria-live','polite');
       room.append(stage);
@@ -184976,7 +184988,7 @@ window.ABCPorch=(()=>{
     garden:['Grow',null,'susie','Tap the flowers to water them. If you see a cloud, tap it to water both.'],
     find:['Listen',2,'wave','Listen for the word. Can you find its picture?'],
     puppies:['Puppies',null,'wave','Listen to the question. Tap a picture to hear more about it.'],
-    dress:['Dress up',null,'pig','Tap the clothes to try them on!']
+    dress:['Dress Luna',null,'pig','Tap the clothes to try them on!']
   };
   // ABC recordings use the alternate captions in the third field.
   const movie=['Can you find me a movie about a pig?'];
@@ -185652,17 +185664,33 @@ window.ABCDressing=(()=>{
       }
       return item(k,i);
     }
-    // The invitation is optional. Every swatch still works at any time.
+    // Opening Luna's wardrobe always starts in free play. Only the next
+    // optional challenge is saved, never a requirement to finish one.
     const costumes=[[3,7],[4,4],[6,5],[7,3],[1,6],[5,2],[2,1],[0,4]];
-    let clue,target,solved=false;
+    const outfits=['strawberry dress','overalls','rainbow outfit','astronaut suit',
+      'bumblebee outfit','ballerina outfit','dinosaur suit','sailor outfit'];
+    let clue,leaveMatch,target,solved=false;
     function missing(){
       const look=choices();
       return ['clothes','extra'].find(k=>look[k]!==target[k]);
     }
     function describe(){
+      if(!bts){
+        if(missing()==='clothes')return 'Tap the '+outfits[target.clothes]+'.';
+        return 'Tap the '+options.extra[target.extra].toLowerCase()+'.';
+      }
       return 'Can you match both pictures? '+options.clothes[target.clothes]+' and '+options.extra[target.extra].toLowerCase()+'!';
     }
     function paintClue(){
+      if(!bts){
+        leaveMatch.hidden=!target;
+        const k=target&&!solved&&missing();
+        const label=!target?'Match an outfit':solved?'Next outfit':describe();
+        const picture=!target?svg(star,'-13 -13 26 26'):solved?done:item(k,target[k]);
+        clue.setAttribute('aria-label',label);
+        clue.innerHTML='<span>'+picture+'</span>'+label;
+        return;
+      }
       clue.setAttribute('aria-label',solved?'Next outfit':describe());
       const look=choices();
       clue.innerHTML=(solved?'Next →':'<i class="abc-speaker"></i>')+
@@ -185677,7 +185705,20 @@ window.ABCDressing=(()=>{
         index=(index+1)%costumes.length;
       }while(!missing());
       target.next=index;
-      paintClue();api.speak(describe());
+      paintClue();
+      if(!bts)show(missing());
+      api.speak(describe());
+    }
+    function freePlay(){
+      target=null;solved=false;
+      api.stop();paintClue();markSelection();
+    }
+    function hint(){
+      if(solved)return ABCFamily.point(clue);
+      const k=missing();
+      show(k);
+      ABCFamily.point(items.children[target[k]]);
+      api.speak(bts?'Try '+options[k][target[k]]+'!':describe());
     }
     function wave(){
       if(bts)return;
@@ -185692,7 +185733,11 @@ window.ABCDressing=(()=>{
     }
     function markSelection(){
       const chosen=bts&&current==='style'?member():choices()[current];
-      [...items.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===chosen)));
+      const k=!bts&&target&&!solved&&missing();
+      [...items.children].forEach((b,i)=>{
+        b.setAttribute('aria-pressed',String(i===chosen));
+        b.classList.toggle('dress-target',k===current&&target[k]===i);
+      });
     }
     function show(k){
       current=k;
@@ -185722,10 +185767,14 @@ window.ABCDressing=(()=>{
       labelRestore();
       paintDoll();
       wave();markSelection();
-      if(four&&!solved){
+      if(target&&!solved){
         if(!missing()){
           solved=true;book.costume=target.next;api.reward();
-          line='Both pictures match! Tap Next for another outfit.';
+          line=bts?'Both pictures match! Tap Next for another outfit.':'You dressed Luna! You earned three tickets!';
+        }else if(!bts){
+          // Open Extras for the child as soon as the outfit is on.
+          show(missing());
+          line=describe();
         }
         paintClue();
       }
@@ -185761,12 +185810,7 @@ window.ABCDressing=(()=>{
       change({...choices(),style},BTSHouse.names[style]);
     };
     host.hint=()=>{
-      if(four){
-        if(solved)return ABCFamily.point(clue);
-        const k=missing();
-        show(k);ABCFamily.point(items.children[target[k]]);
-        return api.speak('Try '+options[k][target[k]]+'!');
-      }
+      if(target)return hint();
       const now=bts&&current==='style'?member():choices()[current];
       const next=(now+1)%options[current].length;
       ABCFamily.point(items.children[next]);
@@ -185775,10 +185819,25 @@ window.ABCDressing=(()=>{
     paintDoll();show(current);
     if(four){
       root.classList.add('dress-missions');
-      clue=document.createElement('button');clue.type='button';clue.className='dress-clue';
-      root.firstElementChild.prepend(clue);
-      clue.onclick=()=>solved?nextClue():api.speak(describe());
-      nextClue();
+      const panel=document.createElement('div');
+      panel.className='dress-guide';
+      root.firstElementChild.prepend(panel);
+      clue=pick(panel,'Match an outfit','',()=>{
+        if(!target||solved)return nextClue();
+        if(bts)return api.speak(describe());
+        hint();
+      });
+      clue.className='dress-clue';
+      if(bts)nextClue();
+      else{
+        leaveMatch=pick(panel,'Stop matching','×',freePlay);
+        leaveMatch.className='dress-stop';
+        host.back=()=>{
+          if(!target)return false;
+          freePlay();return true;
+        };
+        paintClue();
+      }
     }
     return ()=>root.remove();
   }
