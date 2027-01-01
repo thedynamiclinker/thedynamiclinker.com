@@ -38,6 +38,10 @@ diagnose() {
     adb exec-out screencap -p > "$out/failure.png" || true
 }
 trap diagnose ERR
+# Keep the tablet's 1280 x 800 dp layout and use one pixel per dp on the
+# hosted software renderer. This test runs exclusively on a disposable AVD.
+adb shell wm size 1280x800
+adb shell wm density 160
 # Have the package manager commit the entire APK before testing its launcher.
 adb install --no-incremental "$tmp/test.apk"
 adb shell input keyevent KEYCODE_WAKEUP
@@ -57,12 +61,42 @@ for attempt in {1..45}; do
     sleep 1
     adb logcat -d -v brief -s ABCHouse:I AndroidRuntime:E chromium:E > "$out/startup.log"
     if grep -Fq 'Yard ready' "$out/startup.log"; then
-        # Layout is ready before the emulator's software GPU has necessarily
-        # posted the first yard frame. Give it time to finish painting the art.
-        sleep 8
-        adb exec-out screencap -p > "$out/yard.png"
+        # Verify the rendered WebView via Android, not only the JS layout.
+        # The first dump can precede WebView accessibility initialization.
+        capture() {
+            local screen=$1 label=$2
+            for retry in {1..6}; do
+                sleep 3
+                if timeout 20s adb shell uiautomator dump "/sdcard/$screen.xml" &&
+                   adb exec-out cat "/sdcard/$screen.xml" > "$out/$screen.xml" &&
+                   grep -qiE "$label" "$out/$screen.xml"; then
+                    sleep 3
+                    adb exec-out screencap -p > "$out/$screen.png"
+                    return 0
+                fi
+            done
+            echo "Android did not show $label" >&2
+            return 1
+        }
+        capture yard 'Page 2'
+        # Resolve the button in screen pixels for this device and tap it.
+        point=$(python3 - "$out/yard.xml" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+for node in ET.parse(sys.argv[1]).iter('node'):
+    if 'page 2' in (node.get('text', '') + node.get('content-desc', '')).lower():
+        x, y, right, bottom = map(int, re.findall(r'-?\d+', node.get('bounds')))
+        if right > x and bottom > y:
+            print((x + right) // 2, (y + bottom) // 2)
+            break
+else:
+    raise SystemExit('Missing Page 2 bounds')
+PY
+        )
+        read -r x y <<< "$point"
+        adb shell input tap "$x" "$y"
+        capture games 'Sudoku|Family Fling'
         adb shell pidof "$pkg"
-        echo 'ABC House reached the yard on first launch without internet permission.'
+        echo 'ABC House opened the yard and switched to Page 2 offline.'
         exit 0
     fi
 done
