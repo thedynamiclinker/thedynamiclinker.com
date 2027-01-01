@@ -64,7 +64,9 @@ async function papers() {
       [/neuroplastic/i,"how the brain adapts"]
     ].find(([pattern]) => pattern.test(title))?.[1] || "stroke rehab";
     const summary = kind+" about "+topic+". Check who took part and what changed for them.";
-    return [{id:"pmid-"+id,title,source:"PubMed · "+clean(p.journalTitle || "Europe PMC",100),
+    const simpleSummary = (kind === "A review of studies" ? "This looks at several studies on " : "This paper looks at ") +
+      topic+". Who took part? What got easier for them, if anything?";
+    return [{id:"pmid-"+id,title,simpleSummary,source:"PubMed · "+clean(p.journalTitle || "Europe PMC",100),
       url:"https://pubmed.ncbi.nlm.nih.gov/"+id+"/",date,summary}];
   });
 }
@@ -111,7 +113,7 @@ export async function strokeFeed(request) {
   const headers = {"Access-Control-Allow-Origin":"*", "X-Content-Type-Options":"nosniff", "X-Robots-Tag":"noindex"};
   if (request.method !== "GET") return new Response(null,{status:405,headers:{...headers,Allow:"GET"}});
   const cache = globalThis.caches?.default;
-  const key = new Request(new URL("/.stroke-feed-v2", request.url));
+  const key = new Request(new URL("/.stroke-feed-v3", request.url));
   const hit = await cache?.match(key).catch(()=>null);
   if (hit) return hit;
 

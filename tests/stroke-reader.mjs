@@ -1,0 +1,123 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+
+const source = ["data.js", "app.js"].map(name =>
+  readFileSync(new URL("../site/go-stroke-yourself/"+name, import.meta.url), "utf8")
+).join("\n");
+
+// Execute the shipped scripts and their event handlers. Keep the feed offline.
+function reader(storage = new Map()) {
+  const handlers = {}, location = {hash:""};
+  const addEventListener = (name, fn) => { handlers[name] = fn; };
+  const nodes = {page:{focus(){}}, tools:{}, nav:{}, notice:{}, memo:{id:"memo"}};
+  const document = {
+    addEventListener, getElementById:id=>nodes[id], querySelectorAll:()=>[],
+    documentElement:{classList:{toggle(){}}}
+  };
+  const sandbox = {
+    URL, AbortController, document, addEventListener, location, history:{replaceState(){}},
+    navigator:{clipboard:{writeText(text){sandbox.copied=text;}}},
+    localStorage:{getItem:k=>storage.get(k)??null, setItem:(k,v)=>storage.set(k,v)},
+    fetch:async()=>({ok:false}), setTimeout(){}, clearTimeout(){}, setInterval(){},
+    scrollY:0, scrollTo(){}
+  };
+  sandbox.window = sandbox;
+  const app = runInNewContext(source+"\n;({ARTICLES, CONTACTS, plans, statuses, state, esc, jokes})",sandbox);
+  function visit(path) {
+    location.hash = "#"+path;
+    handlers.hashchange();
+    return nodes.page.innerHTML;
+  }
+  async function click(act) {
+    assert.ok((nodes.tools.innerHTML+nodes.page.innerHTML).includes(`data-act="${act}"`), act);
+    const button = {dataset:{act}};
+    await handlers.click({target:{closest:selector=>selector==="a"?null:button}});
+    return nodes.page.innerHTML;
+  }
+  function type(value) {
+    nodes.memo.value = value;
+    handlers.input({target:nodes.memo});
+  }
+  return {...app, visit, click, type, nodes, sandbox};
+}
+
+test("each guide, contact and goal renders distinct copy in both modes", async () => {
+  const r = reader();
+  async function check(path, ...pairs) {
+    const simple = r.visit(path);
+    const standard = await r.click("simple");
+    for (const pair of pairs) {
+      assert.ok(Array.isArray(pair) && pair.length===2, path);
+      assert.notEqual(pair[0],pair[1],path);
+      for (const [i, value] of pair.entries()) {
+        assert.ok(typeof value==="string" && value.trim(),path);
+        for (const line of value.split(/\n+/))
+          assert.ok([simple,standard][i].includes(r.esc(line)),path+" missing "+line);
+      }
+    }
+    assert.equal(await r.click("simple"),simple,path);
+  }
+  for (const a of r.ARTICLES) {
+    assert.ok(Array.isArray(a.dek) && a.dek.length===2 && a.dek.every(s=>s.trim()),a.id);
+    assert.notEqual(a.dek[0],a.dek[1],a.id);
+    await check("article/"+a.id,a.title,a.ask,[a.simple,a.standard]);
+  }
+  for (const c of r.CONTACTS) await check("contact/"+c.id,c.headline,c.cost,[c.summary,c.details]);
+  for (const p of r.plans) await check("plan/"+p.id,p.title,p.what,p.how);
+});
+
+test("Grug defaults on and the saved list follows the reader across reloads", async () => {
+  const storage = new Map();
+  let r = reader(storage);
+  assert.equal(r.state.simple,true);
+  const a = r.ARTICLES[0], c = r.CONTACTS[0], p = r.plans[0];
+  r.visit("article/"+a.id);
+  await r.click("question:"+a.id);
+  await r.click("save:"+a.id);
+  r.visit("plan/"+p.id);
+  await r.click("goal:"+p.id);
+  r.visit("contact/"+c.id);
+  await r.click("mark:"+c.id+":1");
+  const check = async i => {
+    assert.equal(r.state.simple,i===0);
+    assert.equal(r.state.progress[c.id],"I wrote them");
+    for (const pair of [a.title,a.dek,a.ask,c.headline,p.title,r.statuses["I wrote them"]]) {
+      assert.ok(r.nodes.page.innerHTML.includes(r.esc(pair[i])),pair[i]);
+    }
+    await r.click("copyqs");
+    assert.equal(r.sandbox.copied,a.ask[i]);
+  };
+  r.visit("saved");
+  await check(0);
+  await r.click("simple");
+  await check(1);
+  r = reader(storage);
+  r.visit("saved");
+  await check(1);
+  await r.click("simple");
+  await check(0);
+  assert.equal(reader(storage).state.simple,true);
+});
+
+test("switching modes preserves typed text, the current joke and each email draft", async () => {
+  const r = reader();
+  const note = "I asked for help & tried <something>.";
+  r.visit("wins");
+  r.type(note);
+  assert.ok((await r.click("simple")).includes(r.esc(note)));
+  await r.click("win:4");
+  assert.ok((await r.click("simple")).includes(r.esc(note)));
+  assert.equal(r.state.log[0][1],note);
+  r.visit("laugh");
+  await r.click("joke");
+  const joke = r.esc(r.jokes[r.state.joke]);
+  assert.ok((await r.click("simple")).includes(joke));
+  for (const c of r.CONTACTS) {
+    const link = html => html.match(/href="(mailto:[^"]+)"/)?.[1];
+    const before = link(r.visit("draft/"+c.id));
+    assert.ok(before?.startsWith("mailto:"+c.email+"?"),c.id);
+    assert.equal(link(await r.click("simple")),before);
+  }
+});

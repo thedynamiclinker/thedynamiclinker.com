@@ -102,10 +102,32 @@ test("reader notes keep live contacts and expire when a registry record changes"
   const reviewed = explain(record);
   assert.match(reviewed.title,/games/);
   assert.match(reviewed.summary,/90-minute/);
+  assert.notEqual(reviewed.simpleTitle,reviewed.title);
+  assert.notEqual(reviewed.simpleSummary,reviewed.summary);
+  for (const detail of ["18–85","90–270","four visits","one MRI","90-minute"]) {
+    assert.ok(reviewed.simpleSummary.includes(detail),detail);
+  }
   for (const field of ["email","place","id","url","date"]) assert.equal(reviewed[field],record[field]);
   const fresh = {...record,date:"2027-02-04"};
   assert.deepEqual(explain(fresh),fresh);
-  assert.match(explain({id:"news-261209060232.htm",date:"2026-12-11"}).title,/24 hours/);
+  const other = {...record,id:"NCT00000000"};
+  assert.deepEqual(explain(other),other);
+  const news = explain({id:"news-261209060232.htm",date:"2026-12-11"});
+  assert.match(news.title,/24 hours/);
+  assert.match(news.simpleSummary,/614 .*24 hours.*90 days.*weeks or months later/);
+  const paper = explain({id:"pmid-43221747",date:"2026-12-01"});
+  assert.match(paper.simpleSummary,/six months.*30 minutes.*We can’t tell/);
+});
+
+test("both animal warnings keep the original news text", async () => {
+  const {explain} = await import("../stroke-highlights.mjs");
   const study={id:"news-other",title:"Study of stroke rehab",summary:"Researchers tested this in mice."};
-  assert.match(explain(study).title,/Animal research/);
+  const note=explain(study);
+  assert.match(note.title,/Animal research/);
+  assert.match(note.simpleTitle,/Tested in animals/);
+  for (const field of ["title","simpleTitle"]) assert.ok(note[field].endsWith(study.title));
+  for (const field of ["summary","simpleSummary"]) {
+    assert.match(note[field],/animals.*people/);
+    assert.ok(note[field].endsWith(study.summary));
+  }
 });
