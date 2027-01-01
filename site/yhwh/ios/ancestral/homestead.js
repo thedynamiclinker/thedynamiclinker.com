@@ -158,8 +158,7 @@ window.FarmPeople=(()=>{
         start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},
     ramya:{first:'Ramya',family:'Kottapalli',born:20010522,home:texas,from:'Hyderabad, India',lived:['New York, NY','Hyderabad, India','Waterloo, ON','Seattle, WA'],work:['Aicadium · Remote from Seattle'],parents:['satish','roopa'],livesWith:['mei','luna'],
       pronouns:'She/Her',headline:'COO of LD',affiliation:['LD','University of Waterloo'],
-      region:'Austin, Texas Metropolitan Area',connections:161,mutual:'Makoto, Victor and 51 others',
-      highlights:['Ramya and Jason both work at LD. They started in the same month.'],
+      region:'Austin, Texas Metropolitan Area',connections:161,
       about:'The embedding of the empty string.',
       followers:168,activity:['Ramya has no recent posts.'],
       jobs:[
@@ -176,8 +175,8 @@ window.FarmPeople=(()=>{
         ['VelocIITy Junior College','High School · Grades 10 to 12','2016 – 2018']
       ],
       skillCount:23,skills:[
-        ['Machine Learning','Passed LinkedIn Skill Assessment','Endorsed by Michael I Chen and one other mutual connection · 2 endorsements from Aicadium colleagues'],
-        ['Artificial Intelligence (AI)','2 endorsements','Endorsed by Michael I Chen and one other mutual connection · 2 endorsements from Aicadium colleagues']
+        ['Machine Learning','Passed LinkedIn Skill Assessment','Endorsed by Michael I Chen and one other person · 2 endorsements from Aicadium colleagues'],
+        ['Artificial Intelligence (AI)','2 endorsements','Endorsed by Michael I Chen and one other person · 2 endorsements from Aicadium colleagues']
       ],
       honorCount:5,honors:[
         ['Term Dean’s Honours List','University of Waterloo','Aug 2020'],
@@ -199,8 +198,8 @@ window.FarmPeople=(()=>{
     'robert-young':{
       first:'Robert',family:'Young',pronouns:'He/Him',
       home:{city:'carlsbad',place:'Carlsbad, California, United States'},
-      portraitSex:'Male',portraitLook:{skin:'#8e5036',hair:0,hairColor:'#271c1c',facial:3,expression:2,
-        faceShape:2,highCrown:true,brows:6,eyeShape:2,noseShape:3,eyes:'#38231d',hat:0,glasses:0,visualAge:45,
+      portraitSex:'Male',portraitLook:{skin:'#8e5036',hair:0,hairColor:'#271c1c',facial:3,groomed:true,expression:1,
+        faceShape:2,highCrown:true,brows:6,eyeShape:7,noseShape:3,eyes:'#38231d',hat:0,glasses:0,visualAge:45,
         shirt:5,shirtColor:'#253e61',pants:6,pantsColor:'#253e61',shoes:2,shoeColor:'#35252a',
         bandSuit:true,background:'#97b5cc'},
       headline:'Medical and Industrial AI Solutions Leader',
@@ -250,8 +249,7 @@ window.FarmPeople=(()=>{
       portraitLook:{hair:26,groomed:true,hairColor:'#c49a61',eyes:'#50738e',eyeShape:8,brows:6,faceShape:5,noseShape:2,
         expression:1,shirt:1,shirtColor:'#292937',background:'#99b8ad'},
       pronouns:'He/Him',headline:'Applied Scientist',affiliation:['UCSD'],region:'Vancouver, British Columbia, Canada',
-      connections:485,mutual:'Yashar, David and 55 others',
-      highlights:['Yury and Jason worked together at Praxis Solutions, Inc from February 2020 to July 2023.'],
+      connections:485,
       jobCount:8,jobs:[
         ['Senior Applied Scientist','Microsoft · Permanent Full-time','Jan 2026 – Present · 1 yr · Vancouver, British Columbia, Canada'],
         ['Data Scientist (AI/ML)','Praxis Solutions, Inc · Full-time','Feb 2020 – Jan 2026 · 6 yrs · Vancouver, British Columbia, Canada',
@@ -314,8 +312,7 @@ window.FarmPeople=(()=>{
         shirt:1,shirtColor:'#aecdf1',background:'#26303b'},
       headline:'Founder and CEO at HybridMind, LLC',
       affiliation:['Analytics Ventures','University of California, Berkeley'],
-      connections:'500+',mutual:'Yashar, David and 42 others',
-      highlights:['Homa and Jason worked together at Analytics Ventures and Praxis Solutions, Inc. Their time at Analytics Ventures overlapped from April 2018 to January 2020.'],
+      connections:'500+',
       about:'Dr. Karimabadi has spent over 20 years developing algorithms for supercomputers, healthcare analytics, medical imaging and financial markets. He has published more than 100 scientific articles on topics including space plasmas, cosmology, numerical methods and machine learning. Intel used his code to benchmark a new chip, and he has helped government agencies design and deploy supercomputers.',
       followers:888,activity:[
         '“I already use AI agents to help manage my rapidly growing library of wildlife photographs.”',
@@ -340,8 +337,7 @@ window.FarmPeople=(()=>{
       portraitSex:'Male',portraitLook:{skin:'#edbfa7',hair:9,looseLocks:true,hairColor:'#986945',eyes:'#66707a',
         faceShape:2,eyeShape:7,brows:6,expression:3,shirt:5,shirtColor:'#292933',background:'#799568'},
       headline:'Principal Applied Scientist at Microsoft Research',
-      affiliation:['Microsoft',"King's College London"],connections:263,mutual:'Yashar, Ramya and 65 others',
-      highlights:['Hudson and Jason worked together at Praxis Solutions, Inc and Aicadium. Their time at Praxis overlapped from March 2021 to July 2023.'],
+      affiliation:['Microsoft',"King's College London"],connections:263,
       about:'My research interests in GenAI include parameter-efficient fine-tuning, interpretable and introspectable models, efficient augmentation of models with domain-specific knowledge, and safely interfacing software 1.0 and 2.0 for mission-critical applications.',
       followers:277,activity:['Hudson has no recent posts.'],
       jobs:[
@@ -379,8 +375,7 @@ window.FarmPeople=(()=>{
         glasses:9,glassesColor:'#413838',eyeShape:7,faceShape:2,noseShape:3,brows:6,expression:3,
         visualAge:46,shirt:1,shirtColor:'#657fb9',background:'#d6b59a'},
       headline:'SVP of Data Science and AI at Aicadium',
-      affiliation:['Aicadium','Weizmann Institute of Science'],connections:'500+',mutual:'Yashar, Ramya and 94 others',
-      highlights:['Dimitry and Jason worked together at Analytics Ventures and Aicadium. Their time at Analytics Ventures overlapped from April 2018 to January 2020.'],
+      affiliation:['Aicadium','Weizmann Institute of Science'],connections:'500+',
       aboutPreview:'AI/ML leader and expert with 25+ years driving innovation and building production systems at the intersection of AI, physics, and neuroscience.',
       about:'AI/ML leader and expert with 25+ years driving innovation and building production systems at the intersection of AI, physics, and neuroscience. Proven track record building and scaling high-performance data science teams, delivering production AI systems for enterprise clients, and creating novel ML…',
       followers:642,activity:[
@@ -1129,20 +1124,22 @@ function renderSprite(a,years,rear=false){
   if(a.facial===1||a.facial===6){const heavy=a.facial===6;for(let y=26;y<34;y++)for(let x=16;x<33;x++)if(((x<20||x>28)||y>30)&&((x+y)%3===0||heavy&&(x+2*y)%3===1))pix(x,y,heavy?mix(a.hairColor,s.m,.38):stubble);if(heavy)moustache()}
   if([2,3,4,7,8,9,11,12].includes(a.facial))moustache();
   if(a.facial===3||a.facial===11)shape(P(21,31,27,31,28,34,24,a.facial===11?38:36,20,34),trim,tone);
-  if(a.facial===4||a.facial===7||a.facial===8||a.facial===9||a.facial===12){
+  const beard=[4,7,8,9,12].includes(a.facial);
+  if(beard){
    const k=a.facial,top=k===7?26:k===8?27:24,bottom=k===4?38:k===9?36:k===12?37:k===7?34:35;
    shape(P(15,top,18,top+1,19,29,22,31,26,31,29,29,31,top+1,34,top,34,32,30,bottom-2,27,bottom,21,bottom,17,bottom-2,15,31),trim,tone);
    rect(22,29,4,1,lip);rect(22,30,4,1,s.m);
-   if(a.groomed&&a.expression===1){
-    // Keep the moustache clear of a single, unbroken smile.
-    rect(20,28,9,1,mouthLine);rect(21,28,7,1,'#fff9ee');
-    rect(21,29,7,1,mouthLine);rect(22,29,5,1,'#f8ecda');
-    rect(22,30,5,1,lip);
-   }else if(a.expression===1){
+   if(!a.groomed&&a.expression===1){
     rect(20,29,9,1,trim.d);rect(21,29,7,1,'#fff4db');rect(22,30,5,1,'#f9dfbf');
     rect(23,31,3,1,lip);pix(20,28,trim.o);pix(28,28,trim.o);
    }
    if(k===8){rect(20,33,7,1,trim.d)}if(k===12){rect(21,35,6,1,trim.l)}
+  }
+  if(a.groomed&&a.expression===1&&(a.facial===3||beard)){
+   // Keep a trimmed moustache clear of the smile, including on goatees.
+   rect(20,28,9,1,mouthLine);rect(21,28,7,1,'#fff9ee');
+   rect(21,29,7,1,mouthLine);rect(22,29,5,1,'#f8ecda');
+   rect(22,30,5,1,lip);
   }
   if(a.facial===15){
    // Broken whiskers at the cheeks and above the lip, denser at the chin.
@@ -1603,8 +1600,9 @@ function image(raw,kind='portrait',legacy=0,recordedAge=null){
  }
  else if(full)d.drawImage(rendered.sprite,0,0);
  else{
-  const top=a.pendant==='chai'?2:0;
-  for(const layer of [rendered.backLayer,rendered.bodyLayer,rendered.head])d.drawImage(layer,4,top,40,40,0,0,40,40);
+  const close=kind==='closeup',size=close?38:40,top=close||a.pendant==='chai'?2:0;
+  for(const layer of [rendered.backLayer,rendered.bodyLayer,rendered.head])
+   d.drawImage(layer,(48-size)/2,top,size,size,0,0,40,40);
  }
  const uri=c.toDataURL('image/png');if(cache.size>500)cache.clear();cache.set(key,uri);return uri;
 }
@@ -21026,6 +21024,7 @@ window.FarmLife=(()=>{
     household=visiting?model.houseKey:role==='nameless'||['jason','mei','ramya','luna'].includes(role);
     const id=keyFor(profile,visiting);
     if(storage===id)return;
+    window.FarmMediaDock?.stop();
     window.FarmNavigation?.reset();
     storage=id;book={};
     try{const v=JSON.parse(localStorage.getItem(id));if(v&&typeof v==='object'&&!Array.isArray(v))book=v;}catch{}
@@ -21364,6 +21363,7 @@ window.FarmRecords=(()=>{
   // Never load third-party scripts into the game. Native apps show an isolated
   // WebView. Browser playback uses the official, visible cross-origin player.
   function play(root,track,back,onLocal){
+    FarmMediaDock.stop();
     const pane=root.querySelector('.mix-record'),movieTrack=track.source==='astounding';
     pane.hidden=false;pane.dataset.score='mute';
     pane.querySelector('h3').textContent=track.title;
@@ -21372,7 +21372,7 @@ window.FarmRecords=(()=>{
     const bridge=window.AncestralGPT;
     const native=!!(bridge?.playRecord&&bridge.recordFrame&&bridge.stopRecord);
     let frame,previous='',closed=false,stopLocal,streaming=false;
-    const stopped=()=>done(false,true);
+    const stopped=()=>done(false,'native');
     // UIKit/Android keep remote content isolated from the game's bridge.
     // Only send geometry when the visible video slot actually moves.
     function position(){
@@ -21389,20 +21389,20 @@ window.FarmRecords=(()=>{
       if(!stage.isConnected||!modal.open)done();
     });
     observer.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
-    function done(replacing=false,fromNative=false){
+    function done(replacing=false,reason='leave'){
       if(closed)return;
       closed=true;
       observer.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener('record-closed',stopped);
-      stopLocal?.();
-      if(native&&streaming&&!fromNative)bridge.stopRecord();
+      stopLocal?.(!replacing&&reason==='leave');
+      if(native&&streaming&&reason!=='native')bridge.stopRecord();
       const clip=stage.querySelector('video');
       if(clip){clip.pause();clip.removeAttribute('src');clip.load();}
       stage.replaceChildren();pane.hidden=true;delete pane.dataset.score;
       if(root.isConnected&&modal.open)back(replacing);
     }
-    pane.querySelector('.mix-stop').onclick=()=>done();
+    pane.querySelector('.mix-stop').onclick=()=>done(false,'stop');
     original.href=movieTrack?movie:'https://www.youtube.com/watch?v='+track.source+'&t='+track.start+'s';
     original.title='Open original recording';
     original.setAttribute('aria-label',original.title);
@@ -21410,7 +21410,7 @@ window.FarmRecords=(()=>{
     original.onclick=native?e=>{
       e.preventDefault();
       bridge.openRecord(track.source,track.start);
-      if(!streaming)done();
+      if(!streaming)done(false,'stop');
     }:null;
     function stream(){
       if(closed||streaming)return;
@@ -21573,9 +21573,11 @@ window.FarmTubes=(()=>{
       release?.();release=null;
       stage.replaceChildren();
     }
-    function stop(){
+    function stop(minimize=false){
       if(stopped)return;
       stopped=true;
+      // Hand off both the decoder and the native release callback together.
+      if(minimize&&FarmMediaDock.take(player,release)){player=null;release=null;}
       clear();
     }
     function remote(){
@@ -23082,6 +23084,7 @@ window.FarmScore=(()=>{
     muting=setTimeout(adjust,Math.ceil(duckEnd-performance.now())+5);
   }
   function route(){
+    if(window.FarmMediaDock?.playing)return '';
     if(document.querySelector('#abc-angry,#abc-house[open][data-edition=btsHouse]'))return '';
     const dialog=document.querySelector('#modal[open]');
     if(dialog){
@@ -23436,6 +23439,7 @@ window.FarmScore=(()=>{
       if(library)tracks();
     }
     function select(id,autoplay=true){
+      window.FarmMediaDock?.stop();
       preview=id;
       current=pieces[id]||pieces[route()]||pieces.road;
       points=timeline(current);hold=0;
@@ -193576,6 +193580,7 @@ window.FarmGame=(()=>{
     if(typeof cfg?.[name]==='function')cfg[name](arg);
   }
   function back(){
+    if(window.FarmMediaDock?.back())return true;
     if(stairFlight)return true;
     if(!playing||paused||document.querySelector('dialog[open]'))return false;
     if(FarmFollow.stop())return true;
@@ -240431,8 +240436,146 @@ window.FarmImages=(()=>{
 })();
 
 ;
+/* farm-media-dock.js */
+/* One local decoder follows the player. The header moves on each screen
+   change, but the media and its file handle stay in the same document. */
+'use strict';
+window.FarmMediaDock=(()=>{
+  let current=null;
+  const view=document.createElement('dialog'),dock=document.createElement('div');
+  view.id='mediaView';view.className='reel';view.setAttribute('aria-label','Now playing');
+  dock.id='mediaDock';dock.setAttribute('role','group');dock.setAttribute('aria-label','Now playing');
+  const button=(action,label,content)=>'<button type="button" data-dock="'+action+'" aria-label="'+label+'" title="'+label+'">'+content+'</button>';
+  const icon=path=>'<svg viewBox="0 0 20 16" width="20" height="16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">'+path+'</svg>';
+  dock.innerHTML=button('toggle','Pause',icon('<path class="dock-pause" d="M3 1h5v14H3zM12 1h5v14h-5z"/><path class="dock-play" d="M5 1h3v2h4v2h3v2h3v2h-3v2h-3v2H8v2H5z"/>'))+
+    button('expand','Show playback controls',icon('<path d="M0 7h2v7H0zM4 2h2v12H4zM8 5h2v9H8zM12 6h2v2h4V6h2v4h-2v2h-4v-2h-2z"/>'))+
+    '<div id="mediaControls" hidden><bdi></bdi>'+
+    '<div class="dock-time"><output></output><input aria-label="Playback position" type="range" min="0" step="0.05"><span></span></div>'+
+    '<div class="dock-actions">'+button('rewind','Back five seconds','−5')+button('forward','Forward five seconds','+5')+
+    button('restore','Open player','Open')+button('stop','Stop playback','Stop')+'</div></div>';
+  const at=id=>dock.querySelector('[data-dock='+id+']'),bar=dock.querySelector('#mediaControls');
+  const toggle=at('toggle'),expand=at('expand'),seek=bar.querySelector('input');
+  expand.setAttribute('aria-controls',bar.id);
+  function label(button,text){button.title=text;button.setAttribute('aria-label',text);}
+  function position(){
+    const box=dock.getBoundingClientRect(),bottom=Math.max(box.bottom,dock.closest('#farm-return')?.getBoundingClientRect().bottom||0);
+    bar.style.left=Math.max(6,Math.min(box.left,innerWidth-bar.offsetWidth-6))+'px';
+    bar.style.top=Math.max(4,Math.min(bottom+6,innerHeight-bar.offsetHeight-4))+'px';
+  }
+  function controls(open){
+    bar.hidden=!open;
+    expand.setAttribute('aria-expanded',String(open));
+    label(expand,open?'Hide playback controls':'Show playback controls');
+    if(open){progress();position();}
+  }
+  function progress(){
+    const {video}=current.movie;
+    const end=Number.isFinite(video.duration)?video.duration:0;
+    dock.style.setProperty('--played',(end?100*video.currentTime/end:0)+'%');
+    if(bar.hidden)return;
+    const title=video.getAttribute('aria-label');
+    const name=bar.querySelector('bdi');
+    if(name.textContent!==title)name.textContent=title;
+    seek.disabled=!end;seek.max=end;seek.value=video.currentTime;
+    bar.querySelector('output').value=FarmHomeMovies.stamp(video.currentTime);
+    bar.querySelector('span').textContent=FarmHomeMovies.stamp(end);
+  }
+  function transport(){
+    const {video}=current.movie;
+    dock.classList.toggle('paused',video.paused);
+    label(toggle,video.paused?'Play':'Pause');
+    progress();FarmScore.refresh();
+  }
+  // Dialog contents are replaced on navigation. Put the two buttons inside
+  // the live header so the modal's focus trap never makes them unreachable.
+  const allowed=()=>FarmFamilyKeys.authorized()||window.FarmNameless?.active;
+  function mount(){
+    if(!current)return;
+    if(!allowed()){stop();return;}
+    const anchor=modal.open?modalContent.querySelector('.dialog-head :is(.game-return,.admin-back,h2)'):
+      document.querySelector(FarmGame.isOpen()?'.farm-head .farm-brand':'#admin-back');
+    if(!anchor||anchor.nextElementSibling===dock)return;
+    controls(false);anchor.after(dock);
+  }
+  const navigation=new MutationObserver(mount);
+  function hide(){
+    if(view.open)view.close();
+    dock.hidden=false;
+    current.movie.theater(false);
+  }
+  function back(){
+    if(view.open){if(current.movie.video.ended)stop();else hide();return true;}
+    if(!bar.hidden){controls(false);return true;}
+    return false;
+  }
+  view.oncancel=e=>{e.preventDefault();back();};
+  toggle.onclick=()=>current.movie.toggle();
+  expand.onclick=()=>controls(bar.hidden);
+  at('restore').onclick=()=>{
+    controls(false);dock.hidden=true;
+    current.movie.theater(true);
+    view.showModal();
+  };
+  seek.oninput=()=>{current.movie.video.currentTime=Number(seek.value);progress();};
+  function skip(by){
+    const {video}=current.movie;
+    if(Number.isFinite(video.duration))video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+by));
+    progress();
+  }
+  at('rewind').onclick=()=>skip(-5);at('forward').onclick=()=>skip(5);
+  at('stop').onclick=()=>stop();
+  function detach(){
+    const session=current;
+    navigation.disconnect();session.listeners.abort();
+    controls(false);hide();dock.remove();
+    current=null;
+    return session;
+  }
+  function stop(){
+    if(!current)return;
+    const {movie,release}=detach();
+    movie.dispose();view.remove();view.replaceChildren();
+    release?.();FarmScore.refresh();
+  }
+  function take(movie,release){
+    if(!movie||movie.disposed)return false;
+    if(current?.movie===movie)return true;
+    const {video,panel}=movie;
+    if(video.paused||video.ended||video.error||!allowed())return false;
+    if(movie.owner!==FarmLife.keyFor(FarmLife.profile,FarmLife.visiting))return false;
+    stop();
+    const listeners=new AbortController(),options={signal:listeners.signal};
+    current={movie,release,listeners};
+    document.body.append(view);
+    view.append(panel);
+    movie.theater(false);
+    mount();transport();
+    navigation.observe(document.body,{attributes:true,attributeFilter:['class','data-invite-only']});
+    navigation.observe(modal,{attributes:true,attributeFilter:['open']});
+    navigation.observe(modalContent,{childList:true});
+    for(const event of ['play','pause','loadedmetadata'])video.addEventListener(event,transport,options);
+    video.addEventListener('timeupdate',progress,options);
+    video.addEventListener('ended',()=>{
+      // The Home movies queue may have already advanced on this same element.
+      if(video.ended&&!view.open)stop();
+    },options);
+    video.addEventListener('error',()=>{stop();toast('Could not play this file.');},options);
+    document.addEventListener('pointerdown',e=>{if(!bar.hidden&&!dock.contains(e.target))controls(false);},{...options,capture:true});
+    window.addEventListener('resize',()=>{if(!bar.hidden)position();},options);
+    return true;
+  }
+  function returnTo(movie,slot){
+    if(current?.movie!==movie)return;
+    detach();
+    slot.append(movie.panel);view.remove();
+    movie.theater(false);FarmScore.refresh();
+  }
+  return {take,returnTo,stop,back,owns:movie=>current?.movie===movie,get playing(){return !!current&&!current.movie.video.paused;}};
+})();
+
+;
 /* farm-home-movies.js */
-/* The visible movie owns one blob URL or a temporary Tubes stream.
+/* One local movie owns a blob URL or a temporary Tubes handle.
    Files stay outside the story, the family room and the offline cache. */
 'use strict';
 window.FarmHomeMovies=(()=>{
@@ -240472,9 +240615,30 @@ window.FarmHomeMovies=(()=>{
       const device=tab.dataset.reels==='device';
       tabs.forEach(b=>b.setAttribute('aria-pressed',String(b===tab)));
       panel.hidden=!device;shorts.hidden=device;
-      if(!device)movie?.pause();
-      else if(!movie)movie=setup(panel,()=>trail.push('picker'));
+      if(!device)FarmMediaDock.take(movie);
+      else if(!movie||movie.disposed)picker();
+      else FarmMediaDock.returnTo(movie,panel);
     }
+    function picker(){
+      const contents=document.createElement('div');
+      panel.replaceChildren(contents);
+      movie=setup(contents,()=>trail.push('picker'));
+    }
+    const watch=new MutationObserver(()=>{
+      if(panel.isConnected&&modal.open)return;
+      watch.disconnect();
+      if(movie&&!FarmMediaDock.take(movie))movie.dispose();
+    });
+    function observe(){
+      watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+    }
+    observe();
+    box.closest('#editor').addEventListener('farm-resume',()=>{
+      observe();
+      if(panel.hidden||!movie)return;
+      if(movie.disposed)picker();
+      else FarmMediaDock.returnTo(movie,panel);
+    });
     for(const tab of tabs)tab.onclick=()=>{
       if(tab.getAttribute('aria-pressed')==='true')return;
       trail.push(panel.hidden?'shorts':'device');
@@ -240487,7 +240651,10 @@ window.FarmHomeMovies=(()=>{
       }
       if(!trail.length)return false;
       const previous=trail.pop();
-      if(previous==='picker')movie.clear();
+      if(previous==='picker'){
+        if(FarmMediaDock.take(movie)||movie.disposed)picker();
+        else movie.clear();
+      }
       else{
         const tab=box.querySelector('[data-reels='+previous+']');
         select(tab);tab.focus({preventScroll:true});
@@ -240516,7 +240683,8 @@ window.FarmHomeMovies=(()=>{
   // The same decoder, transport and touch gestures serve the file picker and
   // an inline Tubes recording. Only the picker owns object URLs or a queue.
   function bindPlayer(panel,step,inline){
-    const audio=!!inline?.audio;
+    const audio=!!inline?.audio,owner=FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
+    let disposed=false;
     const find=selector=>panel.querySelector(selector),at=id=>find('[data-movie='+id+']');
     const player=find('.movie-player'),stage=find('.movie-stage'),video=find('video,audio');
     // Only Home movies has a pixel layer. Tubes shows the decoded frame from the start.
@@ -240542,7 +240710,7 @@ window.FarmHomeMovies=(()=>{
       cancelAnimationFrame(frame);
       if(intro&&video.currentTime>=.9)intro=false;
       canvas.hidden=!(pixels||intro)||video.readyState<2||!video.videoWidth;
-      if(canvas.hidden)return;
+      if(canvas.hidden||minimized)return;
       const scale=Math.min(1,128/Math.max(video.videoWidth,video.videoHeight));
       const w=Math.max(1,Math.round(video.videoWidth*scale)),h=Math.max(1,Math.round(video.videoHeight*scale));
       if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
@@ -240566,15 +240734,16 @@ window.FarmHomeMovies=(()=>{
       url='';
       if(canvas){cancelAnimationFrame(frame);canvas.hidden=true;}
     }
-    let hideTimer;
+    let hideTimer,minimized=false;
     function hideSoon(){
-      if(!inline)return;
+      if(!inline||minimized)return;
       clearTimeout(hideTimer);
       hideTimer=setTimeout(()=>{
         if(!video.paused&&!video.ended)player.classList.add('movie-clean');
       },2400);
     }
     function load(name,src){
+      if(!FarmMediaDock.owns(movie))FarmMediaDock.stop();
       release();
       find('.movie-title bdi').textContent=name;
       find('.movie-title small').textContent='';
@@ -240629,7 +240798,8 @@ window.FarmHomeMovies=(()=>{
     seek.oninput=()=>{video.currentTime=Number(seek.value);transport();};
     at('prev').onclick=()=>step(-1);at('next').onclick=()=>step(1);
     at('rewind').onclick=()=>jump(-1);at('forward').onclick=()=>jump(1);
-    at('toggle').onclick=()=>video.paused?play():video.pause();
+    const toggle=()=>video.paused?play():video.pause();
+    at('toggle').onclick=toggle;
     at('mute').onclick=()=>{video.muted=!video.muted;};
     at('speed').onclick=()=>{
       speed=(speed+1)%rates.length;video.playbackRate=rates[speed];at('speed').textContent=rates[speed]+'×';
@@ -240640,10 +240810,18 @@ window.FarmHomeMovies=(()=>{
         intro=false;pixels=!pixels;at('pixels').setAttribute('aria-pressed',String(pixels));draw();
       };
     }
-    at('size').onclick=()=>{
-      const wide=player.classList.toggle('reel-theater');
+    function theater(wide){
+      minimized=!wide&&FarmMediaDock.owns(movie);
+      clearTimeout(tap);tap=null;clearTimeout(hideTimer);
+      player.classList.toggle('reel-theater',wide);
       label(at('size'),wide?'Shrink':'Expand');
       player.classList.remove('movie-clean');
+      if(canvas)draw();
+      if(wide)hideSoon();
+    }
+    at('size').onclick=()=>{
+      if(FarmMediaDock.owns(movie))FarmMediaDock.back();
+      else theater(!player.classList.contains('reel-theater'));
     };
     // Some mobile players ignore element.volume. In that case route only the
     // local movie through a gain node, leaving system volume untouched.
@@ -240708,6 +240886,7 @@ window.FarmHomeMovies=(()=>{
     const hidden=()=>{if(document.hidden)video.pause();};
     document.addEventListener('visibilitychange',hidden);
     function dispose(){
+      disposed=true;
       document.removeEventListener('visibilitychange',hidden);
       clearTimeout(hideTimer);
       video.onloadedmetadata=video.onplaying=video.onerror=null;
@@ -240720,7 +240899,9 @@ window.FarmHomeMovies=(()=>{
       find('.movie-tools').addEventListener('pointerdown',()=>clearTimeout(hideTimer));
       find('.movie-tools').addEventListener('pointerup',hideSoon);
     }
-    return {load,release,dispose,pause:()=>video.pause()};
+    const movie={owner,panel,video,load,release,dispose,toggle,theater,pause:()=>video.pause(),
+      get disposed(){return disposed;}};
+    return movie;
   }
   function inline(stage,track,url,ready,failed){
     const panel=document.createElement('div'),options={audio:url.endsWith('.mp3'),track,ready,failed};
@@ -240779,14 +240960,12 @@ window.FarmHomeMovies=(()=>{
       });
       select(0);
     };
-    const watch=new MutationObserver(()=>{
-      if(panel.isConnected&&modal.open)return;
-      watch.disconnect();movie.dispose();files=[];
-    });
-    watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
-    return {pause:movie.pause,clear};
+    const dispose=movie.dispose;
+    movie.dispose=()=>{files=[];dispose();};
+    movie.clear=clear;
+    return movie;
   }
-  return {attach,inline};
+  return {attach,inline,stamp};
 })();
 
 ;
@@ -240981,6 +241160,7 @@ window.FarmVideos=(()=>{
     o.start();o.stop(now+.19);window.FarmScore?.duck?.(260);
   }
   function play(film,source,expanded=false){
+    FarmMediaDock.stop();
     const control=(id,label,glyph)=>'<button type="button" aria-label="'+label+'" title="'+label+'" data-v="'+id+'">'+glyph+'</button>';
     const root=FarmPage.show('Videos','<div class="reel reel-playing">'+
       control('back','Back','‹ Back')+'<div class="reel-head"><i></i><span>'+esc(film.title)+'</span>'+control('list','My videos','Videos')+'</div>'+
@@ -252962,8 +253142,8 @@ window.FarmFaceEdit=(()=>{
     full:'Full name',aliases:'Also known as',formerly:'Former name',birthday:'Birthday',died:'Died',
     home:'Lives in',from:'From',lived:'Lived in',status:'Status',interests:'Interests',gender:'Gender',
     languages:'Speaks',personality:'Personality',site:'Website',instagram:'Instagram',pronouns:'Pronouns',
-    affiliation:'Affiliation',region:'Region',connections:'Connections',mutual:'Mutual connections with Jason',
-    highlights:'Highlights',followers:'Followers',activity:'Activity',services:'Services',work:'Work',
+    affiliation:'Affiliation',region:'Region',connections:'Connections',
+    followers:'Followers',activity:'Activity',services:'Services',work:'Work',
     cohort:'Cohort',schoolYears:'School years',relatives:'Relatives',pets:'Pets',married:'Married',postCaption:'Post'
   };
   function editor({shell,id,defaults,record,people,look,photo,request,finish}){
@@ -253100,7 +253280,7 @@ window.FarmFaceEdit=(()=>{
       refresh();
     }
     const extra=panel(root,'More details');
-    for(const key of ['highlights','services','connections','mutual','followers','activity',...(defaults.postCaption?['postCaption']:[])])
+    for(const key of ['services','connections','followers','activity',...(defaults.postCaption?['postCaption']:[])])
       field(extra,key,undefined,['connections','followers'].includes(key)?0:3);
     if(defaults.featured){
       const select=add(add(extra,'label','Featured link'),'select');
@@ -253298,7 +253478,7 @@ window.FarmFaces=(()=>{
         return c.toDataURL();
       }
       const p=actor(id);
-      return AvatarMaker.image(p.appearance,'portrait',p.avatar,p.age);
+      return AvatarMaker.image(p.appearance,id==='robert-young'?'closeup':'portrait',p.avatar,p.age);
     }
     return id=>{
       if(id===archive)return FarmSunrise.image();
@@ -253445,10 +253625,10 @@ window.FarmFaces=(()=>{
       interests:[...p.interests||[],p.study?.interest].filter(Boolean).join(', '),
       home:p.home?.place,postCaption:p.post?.caption,work:p.work?.join('\n')};
     for(const k of ['native','pronouns','gender','status','personality','site','instagram','from','headline',
-      'about','region','connections','mutual','followers','featured','cohort'])f[k]=p[k];
+      'about','region','connections','followers','featured','cohort'])f[k]=p[k];
     for(const k of ['aliases','languages','pets','relatives'])f[k]=p[k]?.join(', ');
     for(const k of ['affiliation','lived'])f[k]=p[k]?.join(' · ');
-    for(const k of ['services','activity','highlights'])f[k]=p[k]?.join('\n');
+    for(const k of ['services','activity'])f[k]=p[k]?.join('\n');
     const sections={...p};
     if(p.professionalEducation){
       sections.education=p.professionalEducation;
@@ -253489,7 +253669,7 @@ window.FarmFaces=(()=>{
       const target='faces-'+(key||'text-'+index++);
       return esc(preview)+'<span class="faces-ellipsis">'+(/[.!?]$/.test(preview)?'':'…')+'</span>'+
         '<span id="'+target+'" hidden>'+esc(text.slice(preview.length))+'</span>'+
-        '<button type="button" class="faces-more" aria-controls="'+target+'" aria-expanded="false" '+
+        ' <button type="button" class="faces-more" aria-controls="'+target+'" aria-expanded="false" '+
         'data-subject="'+escAttr(label)+'" aria-label="More about '+escAttr(label)+'">More</button>';
     };
     function items(key){
@@ -253517,14 +253697,12 @@ window.FarmFaces=(()=>{
       group(FarmFaceEdit.sections[key],[count>size&&'<small>'+size+' of '+count+' shown</small>',...entries]);
     };
     const headline=p.headline||f.headline;
-    const intro=headline||f.region||f.connections||f.mutual;
+    const intro=headline||f.region||f.connections;
     if(intro){
       const small=value=>value?'<small>'+esc(value)+'</small>':'';
       groups.push('<div class="faces-intro">'+esc(f.headline)+small(f.affiliation)+small(f.region||(p.headline&&f.home))+
-        small(f.connections&&f.connections+' connections')+
-        small(f.mutual&&'Mutual connections with Jason · '+f.mutual)+'</div>');
+        small(f.connections&&f.connections+' connections')+'</div>');
     }
-    group('Highlights',paragraphs(f.highlights));
     const about=f.about&&'<div class="faces-copy">'+excerpt(f.about,p.aboutPreview,f.display,'bio')+'</div>';
     if(p.headline){
       group('About',[line('Pronouns',f.pronouns),line('Mobile',knownNumber(id)),
