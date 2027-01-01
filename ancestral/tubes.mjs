@@ -3,6 +3,7 @@
 const block = 10 * 1024 * 1024;
 const base = "/ancestral/tubes/v2/";
 const films = new Map([
+  ["/ancestral/tubes/v3/Chandelier-Starlight.mp4", [135676341, "video/mp4", "768abedd73966098bfce64ce4474e7341a1e1baa741288c6e6891583c28f1617"]],
   [base + "Chandelier-Reanimated.webm", [27514848, "video/webm", "3c7bde6ae94da1efa24acae20b1549584bbd66edcae7da82cfd4bd7be6033456"]],
   [base + "Take-Me-to-Church-Reanimated.mp4", [17110847, "video/mp4", "48f0c5fed9228d6d0c9cb643728d3cf550903dc63a13ebee1143db1f52771446"]]
 ]);
@@ -38,17 +39,22 @@ export async function tubeDownload(request, assets, path) {
 
   // Fetch only the blocks that overlap this request. Stream whole blocks
   // directly, trimming the boundary blocks for seeks or resumed downloads.
-  const pieces = [];
-  for (let i = Math.floor(start / block); i <= Math.floor(end / block); ++i) {
-    const offset = i * block;
+  // Keep only one asset response in flight. The HD films span more
+  // blocks than a Worker can keep open at once.
+  const firstBlock = Math.floor(start / block);
+  const lastBlock = Math.floor(end / block);
+  function fetchBlock(i) {
     const url = new URL(path + ".part" + i, request.url);
-    const part = await assets.fetch(new Request(url, {headers: {"Accept-Encoding": "identity"}}));
-    if (part.status !== 200) return new Response(null, {status: 503});
-    pieces.push({part, offset});
+    return assets.fetch(new Request(url, {headers: {"Accept-Encoding": "identity"}}));
   }
+  const firstPart = await fetchBlock(firstBlock);
+  if (firstPart.status !== 200) return new Response(null, {status: 503});
   const {readable, writable} = new FixedLengthStream(length);
   async function send() {
-    for (const {part, offset} of pieces) {
+    for (let i = firstBlock; i <= lastBlock; ++i) {
+      const part = i === firstBlock ? firstPart : await fetchBlock(i);
+      if (part.status !== 200) throw new Error("Missing video block");
+      const offset = i * block;
       const lo = Math.max(0, start - offset);
       const hi = Math.min(block, end + 1 - offset);
       if (!lo && hi === Math.min(block, size - offset)) {
