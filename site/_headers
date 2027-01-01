@@ -28,3 +28,15 @@
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-transform, no-cache
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+
+/bts-ideas/*
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-cache, no-transform
+  X-Content-Type-Options: nosniff
+
+/yhwh/ios/BTSIdeas-unsigned.ipa
+  Content-Type: application/octet-stream
+  Content-Disposition: attachment; filename="BTSIdeas-unsigned.ipa"
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-cache

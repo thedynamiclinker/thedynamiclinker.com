@@ -20,6 +20,7 @@ LOCAL = {
     "wobot": "Wobot",
     "ytdl": "YTDL",
     "bts-house": "BTSHouse",
+    "bts-ideas": "BTSIdeas",
     "ancestral": "Ancestral", "dos-loom": "DOS", "tabulate": "Tabulate",
     "touchris-2": "TouchRis2", "nostalgia": "nostalgia", "yhwh-helth": "yhwh-helth",
 }

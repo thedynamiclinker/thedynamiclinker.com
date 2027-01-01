@@ -39,8 +39,8 @@ test('bind the token to the body, object, and precondition, never overwrite an I
   });
   assert.equal(resp.status,201);
 });
-test('BTS House accepts only the authenticated run’s family package and manifest', async () => {
-  const ipa = key.replace('optimal', 'bts-house');
+for (const slug of ['bts-house', 'bts-ideas']) test(`${slug} accepts only the authenticated run’s family package and manifest`, async () => {
+  const ipa = key.replace('optimal', slug);
   for (const path of [ipa,ipa.replace('app.ipa','manifest.plist')]) {
     const bucket = {put:async name=>{assert.equal(name,path);return {};}};
     assert.equal((await put(upload(path),bucket,token())).status,201);
@@ -49,7 +49,7 @@ test('BTS House accepts only the authenticated run’s family package and manife
     assert.equal((await put(upload(path,hash('old')),bucket,token())).status,409);
     assert.equal((await put(upload(path.replace('44-r2','latest')),bucket,token())).status,400);
   }
-  assert.equal((await put(upload(ipa.replace('bts-house','btshouse')),{},token())).status,400);
+  assert.equal((await put(upload(ipa.replace(slug,slug.replace('-', ''))),{},token())).status,400);
 });
 test('YTDL permits its own family manifest and archive only', async () => {
   const ipa = key.replace('optimal', 'ytdl');

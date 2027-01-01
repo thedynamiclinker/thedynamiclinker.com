@@ -34,7 +34,8 @@ TEAM = 'com.apple.developer.team-identifier'
 APP_ID = 'application-identifier'
 SECURITY = '/usr/bin/security'
 CODESIGN = '/usr/bin/codesign'
-UPDATE_FILES = {'ancestral': 'AncestralUpdates.txt', 'bts-house': 'BTSHouseUpdates.txt'}
+UPDATE_FILES = {'ancestral': 'AncestralUpdates.txt', 'bts-house': 'BTSHouseUpdates.txt',
+                'bts-ideas': 'BTSIdeasUpdates.txt'}
 
 
 class SigningError(Exception):

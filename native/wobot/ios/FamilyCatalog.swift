@@ -34,6 +34,7 @@ final class FamilyCatalog: Sendable {
         App("touchris-2", "org.ld0.lanternduel", "TouchRis 2"),
         App("ancestral", "org.rootenterprise.ancestral", "Ancestral"),
         App("bts-house", "org.rootenterprise.btshouse", "BTS House"),
+        App("bts-ideas", "org.rootenterprise.btsideas", "BTS Ideas"),
         App("dos-loom", "org.ld0.dos", "DOS/Loom"),
         App("wobot", "org.ld0.wobot", "Wobot")
     ]

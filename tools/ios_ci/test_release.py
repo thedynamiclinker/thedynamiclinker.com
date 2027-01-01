@@ -327,7 +327,7 @@ class Delivery(unittest.TestCase):
                         sources.inspect("optimal", self.file)
 
     def test_swiftui_owns_its_window_group(self):
-        for slug, extensions in [("we-board", 1), ("bts-house", 0)]:
+        for slug, extensions in [("we-board", 1), ("bts-house", 0), ("bts-ideas", 0)]:
             with self.subTest(slug=slug), archive_for(slug) as (_, fixture, _), zipfile.ZipFile(fixture) as src:
                 with zipfile.ZipFile(self.file, "w") as z:
                     for name in src.namelist():
@@ -363,7 +363,7 @@ class Delivery(unittest.TestCase):
         self.obj.stage("ancestral", legacy, self.expiry, "source", r.digest(b"fixture"), self.tmp.name)
         self.obj.commit()
         # Existing installations can renew before the first BTS House profile arrives.
-        ready = [s for s in r.APPS if s != "bts-house" and (len(r.bundle_ids(s)) == 1 or s == "wobot")]
+        ready = [s for s in r.APPS if s not in {"bts-house", "bts-ideas"} and (len(r.bundle_ids(s)) == 1 or s == "wobot")]
         self.assertEqual(len(ready), 10)
         env = dict(COO_FAMILY_P12=encode(b"test"), COO_FAMILY_PASSWORD="fixture", COO_FAMILY_INVITE=self.invite,
                    GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="1", RUNNER_TEMP=self.tmp.name,
@@ -377,6 +377,9 @@ class Delivery(unittest.TestCase):
             if slug == "ancestral":
                 self.assertNotEqual(update_token, self.invite)
                 app_archive(target, update_token)
+            elif slug == "bts-ideas":
+                self.assertNotEqual(update_token, self.invite)
+                app_archive(target, update_token, "1.0.0", "1", slug)
             elif slug == "bts-house":
                 self.assertNotEqual(update_token, self.invite)
                 app_archive(target, update_token, "1.1", "4", slug)
@@ -394,6 +397,7 @@ class Delivery(unittest.TestCase):
             self.assertEqual(output.read_text(), "current=10\n")
             current = json.loads(self.store.data[self.obj.key])
             self.assertNotIn("bts-house", current["apps"])
+            self.assertNotIn("bts-ideas", current["apps"])
             updates = r.AppUpdates(self.obj, "ancestral")
             self.assertEqual(current["apps"]["ancestral"]["build"], "123-r1")
             updates.recheck("ancestral", current["apps"]["ancestral"])
@@ -411,10 +415,10 @@ class Delivery(unittest.TestCase):
             env.update(GITHUB_RUN_ID="124", COO_REFRESH_ASSIGNMENTS="true")
             with patch.dict(os.environ, env, clear=True):
                 self.assertTrue(r.run(Path(self.tmp.name)))
-            self.assertEqual(output.read_text().splitlines()[-1], "current=15")
-            self.assertEqual(cloud.profiles.call_count, 15)
+            self.assertEqual(output.read_text().splitlines()[-1], "current=16")
+            self.assertEqual(cloud.profiles.call_count, 16)
             published = r.Publisher(self.store, self.invite, "125-r1")
-            for slug in ("bts-house", "ancestral"):
+            for slug in ("bts-ideas", "bts-house", "ancestral"):
                 feed = r.AppUpdates(published, slug)
                 feed.recheck(slug, published.catalog["apps"][slug])
                 self.assertNotIn(feed.token, log.getvalue())
@@ -423,7 +427,7 @@ class Delivery(unittest.TestCase):
             connect.side_effect = r.ProvisionError("temporary")
             with patch.dict(os.environ, env, clear=True):
                 self.assertTrue(r.run(Path(self.tmp.name)))
-            self.assertEqual(output.read_text().splitlines()[-1], "current=15")
+            self.assertEqual(output.read_text().splitlines()[-1], "current=16")
             with patch.dict(os.environ, env, clear=True), patch.object(r, "receive", return_value=dict.fromkeys(r.APPS, "v2")):
                 self.assertFalse(r.run(Path(self.tmp.name)))
             self.assertEqual(output.read_text().splitlines()[-1], "current=0")

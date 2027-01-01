@@ -28,6 +28,7 @@ BUNDLE_IDS = {
     "optimal": "com.thedynamiclinker.optimal",
     "ancestral": "org.rootenterprise.ancestral",
     "bts-house": "org.rootenterprise.btshouse",
+    "bts-ideas": "org.rootenterprise.btsideas",
     "dos-loom": "org.ld0.dos",
     "touchris-2": "org.ld0.lanternduel",
 }

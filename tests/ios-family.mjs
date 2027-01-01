@@ -93,7 +93,7 @@ test("no public or shared install if the journal invite or signed release is unu
 
 const apps = [
   "wobot", "ytdl", "tabulate",
-  "touchris-2", "ancestral", "bts-house", "dos-loom", "yhwh-mobile", "yhwh-helth", "yhwh-journal", "yhwh-health",
+  "touchris-2", "ancestral", "bts-house", "bts-ideas", "dos-loom", "yhwh-mobile", "yhwh-helth", "yhwh-journal", "yhwh-health",
   "yhwh-weather", "yhwh-cloud", "we-board", "nostalgia", "optimal",
 ];
 
@@ -115,6 +115,10 @@ test("ABC House and BTS House open independently and each native app has install
   assert.match(bts, /Share → Add to Home Screen/);
   assert.match(bts, /data-signed-only hidden>\s*<a class="family-install" data-app="bts-house"/);
   assert.match(validator, /"bts-house": "org\.rootenterprise\.btshouse"/);
+  const ideas = cards.find(html => html.includes('data-app="bts-ideas"'));
+  assert.ok(ideas.includes('href="/bts-ideas/"'));
+  assert.ok(ideas.includes('/yhwh/ios/BTSIdeas-unsigned.ipa'));
+  assert.ok(validator.includes('"bts-ideas": "org.rootenterprise.btsideas"'));
   for (const app of apps) {
     const card = cards.find(html => html.includes('class="family-install" data-app="' + app + '"'));
     assert.ok(card, app + " has an install card");

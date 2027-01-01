@@ -13,6 +13,8 @@ import zipfile
 APPS = {
     "YTDL": ("ytdl-ios.yml", "ytdl-ios", "org.rootenterprise.ytdl",
              [".github/workflows/ytdl-ios.yml", "native/ytdl-ios"]),
+    "BTSIdeas": ("bts-ideas-ios.yml", "bts-ideas-ios", "org.rootenterprise.btsideas",
+                 [".github/workflows/bts-ideas-ios.yml", "native/bts-ideas/ios", "site/bts-ideas"]),
     "BTSHouse": ("bts-house-ios.yml", "bts-house-ios", "org.rootenterprise.btshouse",
                  [".github/workflows/bts-house-ios.yml", "native/bts-house/ios", "site/bts-house",
                   "site/abc-house/catalog.js", "site/abc-house/start.js", "site/abc-house/shell.css",
@@ -83,7 +85,7 @@ def publish(app):
             if path.is_file() and path.read_bytes() == ipa.read_bytes():
                 print(f"{app} is current")
                 return
-            if app in ("BTSHouse", "YTDL") and path.is_file():
+            if app in ("BTSHouse", "BTSIdeas", "YTDL") and path.is_file():
                 def build_number(file):
                     with zipfile.ZipFile(file) as archive:
                         return int(plistlib.loads(archive.read(f"Payload/{app}.app/Info.plist"))["CFBundleVersion"])

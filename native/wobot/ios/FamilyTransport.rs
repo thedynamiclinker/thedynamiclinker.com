@@ -37,6 +37,7 @@ const APPS: &[&str] = &[
     "com.thedynamiclinker.optimal",
     "org.rootenterprise.ancestral",
     "org.rootenterprise.btshouse",
+    "org.rootenterprise.btsideas",
     "org.ld0.dos",
     "org.ld0.lanternduel",
 ];

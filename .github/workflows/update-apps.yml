@@ -12,6 +12,7 @@ on:
           - Ancestral
           - ABC House
           - BTS House
+          - BTS Ideas
           - Health Journal
           - Health Original
           - Helth
@@ -52,6 +53,7 @@ jobs:
           extra=()
           case "$APP" in
             'ABC House')       jobs=(abc-house-apk) ;;
+            'BTS Ideas')       jobs=(bts-ideas-apk bts-ideas-ios) ;;
             'BTS House')       jobs=(bts-house-apk bts-house-ios) ;;
             Ancestral)         jobs=(public-android ancestral-ios-sync) ;;
             'Health Journal')  jobs=(journal-release) ;;
