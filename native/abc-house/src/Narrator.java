@@ -32,6 +32,12 @@ public final class Narrator {
         });
     }
 
+    @JavascriptInterface public void catHaptic() {
+        game.post(() -> {
+            if (active && !closed) game.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+        });
+    }
+
     @JavascriptInterface public void speakQuest(String speaker, String text) {
         if (speaker == null || text == null || text.length() > 500) return;
         game.post(() -> {

@@ -32,6 +32,9 @@ with sync_playwright() as p:
         assert page.locator('a[href^="itms-services:"]').count()==0
         assert page.locator('#update-all').is_hidden()
         assert page.locator('a.family-install[href="todo/"]').count()==len(slugs)+1
+        abc=page.locator('#abc-house a.app')
+        assert abc.is_visible() and abc.get_attribute('href')=='/abc-house/'
+        assert 'ABC House' in abc.inner_text()
         house=page.locator('#bts-house a.app')
         assert house.is_visible() and house.get_attribute('href')=='/bts-house/'
         assert 'BTS House' in house.inner_text()
@@ -66,7 +69,10 @@ with sync_playwright() as p:
         }""")
         toggle=page.locator('#update-all')
         toggle.click()
-        # The web game updates on launch, outside the signed app queue.
+        # Both web games update on launch, outside the signed app queue.
+        page.locator('#update-queue a[href="#abc-house"]').click()
+        assert page.url==base+'#abc-house'
+        assert abc.get_attribute('href')=='/abc-house/'
         page.locator('#update-queue a[href="#bts-house"]').click()
         assert page.url==base+'#bts-house'
         assert house.get_attribute('href')=='/bts-house/'

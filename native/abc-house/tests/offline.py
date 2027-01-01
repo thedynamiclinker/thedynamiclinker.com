@@ -86,6 +86,29 @@ with sync_playwright() as pw:
         page.tap('[data-visit=cats]')
         expect(page.locator('#abc-cats')).to_be_visible()
         back()
+        # A fresh install and a returning late-game player share the same offline assets.
+        page.evaluate('''() => {
+            const s = ABCCatEngine.create(88);
+            for(let i=0;i<5;i++){
+                const h = ABCCatEngine.hint(s);
+                ABCCatEngine.move(s,h.from,h.to);
+            }
+            const book = FarmLife.get('abcHouseFour',{});
+            book.kittens = {board:ABCCatEngine.save(s), fish:379};
+            FarmLife.set('abcHouseFour',book);
+        }''')
+        page.reload()
+        expect(yard).to_be_visible()
+        page.tap('[data-abc-page="2"]')
+        page.tap('[data-visit=cats]')
+        cats = page.locator('#abc-cats')
+        expect(cats.locator('.cs-shelves [data-perch]')).to_have_count(16)
+        expect(cats.locator('.cs-asleep')).to_have_count(4)
+        expect(cats.locator('.cs-chairs [data-coat="7"]')).to_have_count(1)
+        cats.locator('[data-cat=extra]').tap()
+        expect(cats.locator('[data-cat=buy]')).to_be_disabled()
+        back()
+        back()
         page.tap('[data-visit=sudoku]')
         expect(page.locator('#abc-sudoku [data-cell]')).to_have_count(81)
         switch = page.locator('#abc-sudoku [data-sud=symbols]')
