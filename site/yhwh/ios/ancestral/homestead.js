@@ -38664,7 +38664,7 @@ window.FarmElsewhere=(()=>{
   };
   // Each new region supplies its own map, cast and interactions. A missing
   // region cannot accidentally handle an unrelated household or town target.
-  const regions={carlsbad:'FarmCarlsbad',laJolla:'FarmLaJolla',seoul:'FarmSeoul',pyongyang:'FarmPyongyang',alumni:'FarmAlumni',carolinaCampus:'FarmCarolina',bodega:'FarmBodega',visits:'FarmVisits',wilmOuting:'FarmWilmingtonOutings',wilmSchools:'FarmWilmingtonSchools',teeter:'FarmTeeter',jarrodHouse:'FarmJarrod',endOfTime:'FarmEndOfTime',weHall:'FarmWeRegion',downtown:'FarmDowntown',pineValley:'FarmPineValley',monterey:'FarmMonterey',mall:'FarmMall',chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',sanDiego:'FarmSanDiego',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
+  const regions={carlsbad:'FarmCarlsbad',laJolla:'FarmLaJolla',seoul:'FarmSeoul',pyongyang:'FarmPyongyang',alumni:'FarmAlumni',carolinaCampus:'FarmCarolina',bodega:'FarmBodega',visits:'FarmVisits',wilmOuting:'FarmWilmingtonOutings',wilmSchools:'FarmWilmingtonSchools',nhrmc:'FarmHospital',teeter:'FarmTeeter',jarrodHouse:'FarmJarrod',endOfTime:'FarmEndOfTime',weHall:'FarmWeRegion',downtown:'FarmDowntown',pineValley:'FarmPineValley',monterey:'FarmMonterey',mall:'FarmMall',chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',sanDiego:'FarmSanDiego',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
   function region(id){
     if(typeof id!=='string')return null;
     for(const name of Object.values(regions)){
@@ -45541,6 +45541,7 @@ window.FarmHistoryDog=(()=>{
 window.FarmDevices=(()=>{
   const {group,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
+    goStrokeYourself:['Stroke','#ffbf32','Go Stroke Yourself'],onTimeGame:['On Time','#178c99'],
     historyDog:['history.dog','#194d41'],abcHouse:['ABC House','#ffd054'],btsHouse:['BTS House','#8549be'],btsIdeas:['BTS Ideas','#462576'],telepathy:['Telepathy','#44217c'],
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['YHWH','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],ideas:['Ideas','#98702f'],
@@ -45638,7 +45639,7 @@ window.FarmDevices=(()=>{
   }
   function iconCanvas(id,star=false){
     const icon=document.createElement('canvas');
-    icon.width=icon.height=['gpt','what','score','creator','abcHouse','switch','visit','telepathy','nature'].includes(id)?36:18;
+    icon.width=icon.height=['gpt','what','score','creator','abcHouse','switch','visit','telepathy','goStrokeYourself','onTimeGame','nature'].includes(id)?36:18;
     icon.setAttribute('aria-hidden','true');
     appIcon(icon,id,star);
     return icon;
@@ -45758,6 +45759,56 @@ window.FarmDevices=(()=>{
       heart(16,14,'#f8cdff','#e599ff','#ae58e7');
       r(24,6,2,6,'#fff5be');r(22,8,6,2,'#fff5be');
       r(10,22,1,5,'#cabcff');r(8,24,5,1,'#cabcff');
+      d.restore();
+    }else if(id==='onTimeGame'){
+      // Notched gray cartridge, brass contacts and a clock on the label.
+      d.save();d.scale(.5,.5);
+      const ink='#102446',ice='#eefbfc',gold='#ffbe42',sun='#fff494';
+      r(8,6,20,24,ink);r(6,8,24,22,ink);r(7,8,21,20,'#8792a9');
+      r(8,7,19,20,'#c3ccd6');r(8,7,18,1,ice);r(7,9,1,17,ice);
+      for(const x of [8,26])for(let y=10;y<15;y+=2)r(x,y,2,1,'#707f99');
+      r(10,9,16,15,ink);r(11,10,14,13,'#225793');r(11,10,14,5,'#2dc3c4');
+      r(11,19,14,4,'#1a3767');r(11,21,14,1,'#3167a5');
+      e(18,16,6,6,ink);e(18,16,5,5,gold);e(18,15,4,4,sun);
+      r(17,12,2,5,ink);r(19,16,2,1,ink);r(20,17,1,1,ink);r(17,15,2,2,'#aa571e');
+      r(10,26,16,4,ink);for(let x=11;x<26;x+=2){r(x,27,1,2,gold);r(x,27,1,1,sun);}
+      d.restore();
+    }else if(id==='goStrokeYourself'){
+      // The standalone app's grinning comedy mic, down to the two sparks.
+      d.save();d.scale(.5,.5);
+      const ink='#192920',light='#fff8df',shade='#e7c875';
+      e(18,17,12,12,'#ee502a');
+      const mic=[
+        '.......oooooo.......',
+        '......owwwwwwo......',
+        '.....owwwwwwwso.....',
+        '.....owwwwwwwso.....',
+        '.....oooowwoooo.....',
+        '.....owwwwwwwso.....',
+        '..oo.owwwwwwwso.oo..',
+        '.owo.oooowwoooo.owo.',
+        '.owo.owwwwwwwso.owo.',
+        '.owo.owowwwowso.owo.',
+        '.owo.owwooowwso.owo.',
+        '.owo.owwwwwwwso.owo.',
+        '..owo.owwwwwso.owo..',
+        '..owo..oooooo..owo..',
+        '...owo........owo...',
+        '....owoooooooowo....',
+        '.....owwwwwwwwo.....',
+        '......oooooooo......',
+        '........ooso........',
+        '........ooso........',
+        '.......oooooo.......',
+        '.....oowwwwwwoo.....',
+        '....oooooooooooo....'
+      ];
+      const colors={o:ink,w:light,s:shade};
+      mic.forEach((row,j)=>[...row].forEach((v,i)=>{
+        if(v!=='.')r(8+i+Math.round((16-j)/5),5+j,1,1,colors[v]);
+      }));
+      r(8,6,2,7,light);r(6,8,6,2,light);
+      r(30,13,1,5,light);r(28,15,5,1,light);
       d.restore();
     }else if(id==='btsIdeas'){
       // The standalone icon's speech bubble and spark, at phone scale.
@@ -45960,7 +46011,8 @@ window.FarmDevices=(()=>{
         if(id==='updates')alert=window.FarmUpdates?.ready();
         caption.data=apps[id][0]+(alert?' •':'');
         b.toggleAttribute('data-starred',star);
-        const label=id==='spacetime'?'Space Time · g subscript μν':apps[id][0];
+        const label=id==='spacetime'?'Space Time · g subscript μν':apps[id][2]||apps[id][0];
+        if(apps[id][2])b.title=label;
         b.setAttribute('aria-label',label+(alert?', new activity':'')+(star?', starred':''));
         if(id==='messages')FarmMessages.badge(b);
         if(id==='what')FarmWhat.badge(b);
@@ -46161,12 +46213,40 @@ window.FarmDevices=(()=>{
       FarmNavigation.replace();home();
     }
   });
+  // A personal in-game shortcut. Keep the standalone app's save in its own
+  // origin and follow its current release instead of bundling a second copy.
+  const strokeApp=(()=>{
+    const url='https://ld0.org/go-stroke-yourself/';
+    function allowed(){
+      const {profile,role}=FarmLife;
+      if(!profile||role==='luna'||FarmYears.future()||FarmTogether.tabletActive()||FarmFamilyKeys.seat()==='luna')return false;
+      const age=currentAge(profile);
+      return age===null||age>=18;
+    }
+    const installed=()=>FarmLife.get('goStrokeYourselfInstalled')===true&&allowed();
+    function install(){
+      return installed()||(allowed()&&FarmLife.merge({goStrokeYourselfInstalled:true}));
+    }
+    function open(){
+      if(!installed())return false;
+      if(window.AncestralNative?.openBook)AncestralNative.openBook(url);
+      else window.open(url,'_blank','noopener,noreferrer');
+      return true;
+    }
+    return {allowed,installed,install,open};
+  })();
   function quick(root,ids){
+    if(FarmABCTablets.installed())ids.push('abcHouse');
+    if(window.FarmCartridge?.owned())ids.push('onTimeGame');
+    if(strokeApp.installed())ids.push('goStrokeYourself');
     if(FarmBtsIdeas.installed())ids.push('btsIdeas');
     if(FarmTelepathy.installed())ids.push('telepathy');
     root.closest('form').addEventListener('farm-resume',()=>{
       // A suspended launcher may have missed an invitation or a family install.
-      if(FarmBtsIdeas.installed()!==ids.includes('btsIdeas')||
+      if(FarmABCTablets.installed()!==ids.includes('abcHouse')||
+        !!window.FarmCartridge?.owned()!==ids.includes('onTimeGame')||
+        strokeApp.installed()!==ids.includes('goStrokeYourself')||
+        FarmBtsIdeas.installed()!==ids.includes('btsIdeas')||
         FarmTelepathy.installed()!==ids.includes('telepathy')){FarmNavigation.replace();home();}
     });
     const actions={cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),telepathy:()=>FarmTelepathy.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
@@ -46174,10 +46254,12 @@ window.FarmDevices=(()=>{
       switch:()=>open('switch'),visit:()=>open('visit'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score','library'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
+    actions.onTimeGame=()=>FarmCartridge.play();
+    actions.goStrokeYourself=strokeApp.open;
     actions.nature=()=>FarmFieldGuides.open();
     // Only offer Wobot the apps present on this phone. Opening one still uses
     // its normal screen, permissions and Back stack. No borrowed phones.
-    actions.wobot=()=>FarmWobot.open(ids.filter(id=>id!=='wobot').map(id=>({id,name:apps[id][0],open:actions[id]})));
+    actions.wobot=()=>FarmWobot.open(ids.filter(id=>id!=='wobot').map(id=>({id,name:apps[id][2]||apps[id][0],open:actions[id]})));
     launcher(root,ids.map(id=>({id,click:actions[id],alert:
       (id==='calls'||id==='voicemail')&&FarmPocket.missed()||
       id==='messages'&&FarmIV.phone(FarmDay.time())})),'phone');
@@ -46206,8 +46288,8 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
-    if(window.FarmNameless?.active)return quick(root,['abcHouse','btsHouse','historyDog','system','updates','wobot','cloudflare','nature','spacetime','news','roads','field','dates','score','creator','images','videos','globe','flights','cars','camera']);
-    quick(root,['abcHouse','btsHouse','historyDog','invite','system','gpt','wobot','cloudflare','nature',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch','visit']:[]),'news','familyBook','camera','record','images','videos','creator','score','updates','notes','ideas',
+    if(window.FarmNameless?.active)return quick(root,['btsHouse','historyDog','system','updates','wobot','cloudflare','nature','spacetime','news','roads','field','dates','score','creator','images','videos','globe','flights','cars','camera']);
+    quick(root,['btsHouse','historyDog','invite','system','gpt','wobot','cloudflare','nature',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch','visit']:[]),'news','familyBook','camera','record','images','videos','creator','score','updates','notes','ideas',
       'dates','field','grep',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
@@ -46607,7 +46689,7 @@ window.FarmDevices=(()=>{
     return home(id);
   }
   FarmLife.register({phone,song:()=>music('mei'),borrow,family,journal,map,photos,cat,solomon,wallpaper,margins,research,calendar});
-  return {home,restorePhone,phoneBack,invitePage,inviteBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,iconCanvas,
+  return {home,strokeApp,restorePhone,phoneBack,invitePage,inviteBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,iconCanvas,
     get sortByColor(){return sortByColor();},
     set sortByColor(enabled){set('phoneSortByColor',enabled===true);}
   };
@@ -76589,7 +76671,7 @@ window.FarmSixWorld=(()=>{
     // Save identity comes from the encounter, not the order of the map icons.
     // Existing cartridges already identify the last battle as 10.
     const canYahweh=()=>window.FarmSixChurch?.canPlay()??FarmSpaceTime.allowed();
-    const homeLead=()=>window.FarmSixChurch?.active()&&canYahweh()?'yhwh':
+    const homeLead=()=>window.FarmOnTimeTrip?.active()?'jason':window.FarmSixChurch?.active()&&canYahweh()?'yhwh':
       ['jason','mei','ramya','jarrod','luna','gpt'].includes(FarmLife.role)?FarmLife.role:'jason';
     const outside=window.FarmSixOutside?.create({root,button,fx,score,rehearsal,checkpoint:()=>checkpoint()});
     const cast=()=>s.street?[homeLead()]:s.atCollege?[s.college.route||s.college.lead]:Object.keys(names).filter(id=>{
@@ -77680,7 +77762,7 @@ window.FarmSixQuest=(()=>{
   const saveKey='sixFeetApart',read=()=>FarmLife.get(saveKey,null);
   const reunited=()=>!!read()?.reunion||!!FarmLife.get('sixFeetApartManual',null)?.reunion||
     (FarmLife.get('sixFeetApartSavesV1',null)||[]).some(file=>file.state?.reunion);
-  const season=t=>FarmLife.role==='jason'&&FarmJarrod.christmas2026(t||FarmDay.time());
+  const season=t=>(window.FarmOnTimeTrip?.active()||FarmLife.role==='jason')&&FarmJarrod.christmas2026(t||FarmDay.time());
   const take='sixOpeningCalls';
   const canStart=t=>season(t)&&(!read()||!FarmLife.get(take,false));
   const cast=['jason','ramya','mei','luna','jarrod','gpt','cindy','yhwh','cloud','brian','molly','stokes','dante','mandi','judy','sarah','overton','deputy'];
@@ -77881,7 +77963,11 @@ window.FarmSixQuest=(()=>{
       window.removeEventListener('pagehide',close);
       cancelAnimationFrame(frame);field?.close();score.close();
     }
-    function quit(){close();closeModal();if(!origin?.())returnToList?.();}
+    function quit(){
+      close();closeModal();
+      if(!rehearsal&&!picking&&s.ended&&window.FarmOnTimeTrip?.finish())return;
+      if(!origin?.())returnToList?.();
+    }
     function leave(afterSave){
       if(picking)return quit();
       if(rehearsal)return confirmChange('Leave this scene?', 'This is a test. Your place here won’t be saved.',
@@ -79906,7 +79992,7 @@ window.FarmJarrod=(()=>{
   const ink='#202333',white='#fff7df',trim='#d4d7cd',red='#ba392e',siding='#2c3646';
   const noise=(x,y)=>FarmArt.noise(x,y,31);
   const end=['See you later',()=>closeModal(),'done'];
-  const asJason=()=>FarmLife.role==='jason'&&!FarmYears.future();
+  const asJason=()=>window.FarmOnTimeTrip?.active()||FarmLife.role==='jason'&&!FarmYears.future();
   function christmas2026(t){
     const date=FarmDogs.day(t);
     return date>=20261220&&date<=20270102;
@@ -80231,7 +80317,7 @@ window.FarmJarrod=(()=>{
   }
   function meet(p,t=FarmDay.time()){
     const isJarrod=p.id==='past:neighbor-jarrod';
-    if(isJarrod&&(['jason','ramya','mei','jarrod','luna','gpt'].includes(FarmLife.role)||window.FarmSixChurch?.active())){FarmSixQuest.open();return true;}
+    if(isJarrod&&(window.FarmOnTimeTrip?.active()||['jason','ramya','mei','jarrod','luna','gpt'].includes(FarmLife.role)||window.FarmSixChurch?.active())){FarmSixQuest.open();return true;}
     const holiday=christmas2026(t),gig=!holiday&&FarmWilmingtonMusic.showtime(t);
     if(gig?.live&&!isJarrod)return FarmPage.scene(p.name,'“He’s playing guitar on '+gig.name+' until ten. You can still catch them.”',[end]);
     const line=holiday&&!isJarrod?'He’s upstairs. I took him a cup of tea an hour ago. Bet it’s still there.':FarmPage.turn(p.id,isJarrod?[
@@ -80683,6 +80769,308 @@ window.FarmTeeter=(()=>{
       }};
   }
   return {has:id=>id==='teeter',make,locals:()=>[],use,snacks};
+})();
+
+;
+/* farm-hospital-art.js */
+/* New Hanover. The atrium looks out over the Cape Fear. */
+'use strict';
+window.FarmHospitalArt=(()=>{
+  const ink='#273046',navy='#214455',teal='#216463',jade='#379587',mint='#8dd6b6',sky='#83cfd3',
+    white='#fff9d7',ivory='#fae8ba',gold='#ffcc62',amber='#d68646',plum='#59364a',wood='#915339',
+    sea='#4ca9c1',rose='#e46159',shadow='#37425c42',wall='#f4d8ac';
+  // Eyeglasses, a bun, a pen behind one ear and a hospital lanyard.
+  function portrait(canvas,f){
+    const {r,e,line,box}=FarmPlacesArt.kit(canvas),hair=[plum,wood,'#66374a','#522739','#4c464a'][['lobby','heart','head','body','mind'].indexOf(f.id)];
+    const skin=f.id==='body'||f.id==='heart'?'#d7875e':'#ffbd86';
+    r(0,0,40,44,navy);r(2,2,36,40,f.color);r(2,28,36,14,amber);
+    for(let x=2;x<38;x+=4)r(x,28,2,14,'#ffc67d');
+    e(26,8,9,7,ink);e(26,7,7,5,hair);r(25,3,5,1,'#ffffff44');
+    e(19,18,14,14,ink);e(19,17,13,12,hair);
+    e(19,43,17,11,ink);e(19,43,15,10,teal);r(8,37,23,7,jade);
+    r(15,29,9,8,ink);r(16,30,7,6,'#d87c59');
+    for(const x of [7,31]){e(x,22,3,4,ink);e(x,22,2,3,skin);r(x-1,25,2,3,gold);}
+    e(19,22,11,12,ink);e(19,22,10,11,skin);e(17,22,8,10,'#ffffff19');
+    e(13,12,7,4,hair);e(24,10,6,4,hair);r(8,11,3,6,hair);
+    line(9,10,15,7,'#ffffff42',2);line(25,9,31,14,gold);
+    for(const x of [13,24]){
+      box(x-4,18,9,7,'#fff6d7',ink);r(x-4,18,9,2,plum);
+      r(x-1,20,3,4,ink);r(x-1,20,1,1,white);r(x-2,16,4,1,hair);
+      r(x-2,26,4,1,'#e76661');
+    }
+    r(17,20,3,1,ink);r(19,24,1,2,wood);r(16,28,7,1,plum);r(17,29,5,1,plum);r(18,29,3,1,rose);
+    for(const i of [-1,1]){line(19+i*7,33,19,42,white,2);line(19+i*8,34,19,43,navy);}
+    box(25,37,7,6,white,navy,gold);r(27,40,3,1,teal);
+  }
+  function room(f,t){
+    const w=300,h=214,targets=[],blocks=[],spawn={x:150,y:142,face:'up'};
+    const layer=document.createElement('canvas');layer.width=w;layer.height=h;
+    const a=FarmPlacesArt.kit(layer),{r,e,line,box,text}=a;
+    const accent=f.color,lobby=f.id==='lobby',title=lobby?'NEW HANOVER':f.name.toUpperCase();
+    const trimmed=(x,y,len)=>{r(x,y,len,7,wood);r(x,y,len,2,gold);r(x,y+2,len,2,amber);r(x,y+6,len,1,ink);};
+    // Inlaid floor, wayfinding stripe, brass grilles at both ends.
+    r(0,0,w,h,navy);
+    for(let j=0;j<11;j++)for(let i=0;i<16;i++){
+      const x=i*20,y=74+j*13;
+      r(x,y,20,13,'#bba480');r(x,y,19,12,(i+j)%2?'#e5d6aa':'#efdeb6');
+      r(x,y,19,1,'#fff2c8');r(x,y,1,11,'#fae6c2');
+      if((i*5+j*7)%11===3)r(x+3,y+3,7,1,'#bca78052');
+    }
+    for(const x of [0,292]){r(x,74,8,140,ink);r(x+1,74,5,140,teal);}
+    for(const x of [119,177]){r(x,73,4,138,teal);r(x+1,74,2,136,accent);}
+    r(6,75,288,8,shadow);
+    // Hardwood walls and high panes above reception.
+    r(0,0,w,74,wall);
+    for(let i=1;i<300;i+=8)r(i,3,1,68,'#e6bf8d');
+    for(const x of [9,201]){
+      box(x,7,90,47,ink,navy,gold);
+      for(let i=0;i<34;i++)r(x+2,10+i,86,1,(t.night?['#293757','#484879','#775779','#bc7d78']:['#69bbd4','#8dd9e4','#bde3d7','#ffe0a3'])[Math.floor(i/9)]);
+      e(x+65,20,6,6,white);if(t.night)e(x+62,18,5,5,'#484879');
+      for(let i=0;i<16;i++){
+        const u=x+2+i*5,y=31+FarmArt.noise(x,i)%9;
+        r(u,y,6,44-y,navy);r(u+1,y,3,44-y,'#ffffff20');
+        r(u+1,y+2,2,1,t.night?gold:sky);
+      }
+      r(x+2,43,86,9,t.night?navy:sea);
+      for(let i=0;i<23;i++)r(x+4+FarmArt.noise(i,x)%77,44+i%8,3+(i%3),1,i%2?mint:'#ffffff62');
+      for(let i=0;i<3;i++){const u=x+10+i*7,v=18+(i%2)*4;line(u,v,u+2,v+2,navy);line(u+2,v+2,u+4,v,navy);}
+      for(const u of [x+28,x+58]){r(u,9,4,43,ink);r(u+2,9,1,43,'#57929b');}
+      trimmed(x-2,53,94);
+    }
+    r(0,60,300,15,teal);
+    for(let x=0;x<300;x+=8){r(x,61,1,12,navy);r(x+1,61,1,12,jade);}
+    r(0,71,300,5,navy);trimmed(0,0,300);
+    // Lift enclosure, brass cladding and floor annunciator.
+    box(103,5,94,73,teal,ink,mint);
+    for(const x of [104,185]){
+      box(x,13,11,65,wood,ink,ivory);r(x+2,16,4,60,amber);r(x+2,18,1,54,gold);
+      box(x,28,11,16,gold,plum,white);r(x+2,31,7,9,white);r(x+5,30,1,11,amber);
+    }
+    box(116,22,68,57,ink,plum,accent);
+    for(const x of [120,151]){
+      r(x,26,30,48,'#64748a');r(x+2,26,26,48,'#a1adba');
+      r(x+3,27,2,46,'#d6d9ce');r(x+21,27,4,46,'#8496ab');
+      for(let j=0;j<26;j++)r(x+2+j,48-j/2,1,6,'#ffffff38');
+      r(x,72,29,2,navy);
+    }
+    box(134,33,32,12,ink,plum);text(150,36,'LIFT',gold);
+    box(110,5,80,15,navy,ink,gold);text(150,10,title,accent);
+    box(139,19,22,11,ink,wood);text(150,22,f.n,accent);
+    box(184,50,9,15,ink,plum,gold);e(188,55,2,2,gold);e(188,61,2,2,white);
+    r(118,76,64,4,ink);for(let x=119;x<181;x+=3)r(x,77,2,2,gold);
+    box(120,80,60,11,teal,navy,mint);text(150,83,'ELEVATOR',white);
+    function pot(x,y){
+      e(x+2,y,10,3,shadow);box(x-6,y-10,13,11,wood,ink);r(x-4,y-9,6,8,amber);box(x-8,y-12,17,5,amber,plum,ivory);
+      for(const i of [-1,1])for(let j=0;j<3;j++){
+        line(x,y-13,x+i*(10-j*4),y-16-j*5,teal,2);
+        e(x+i*(10-j*4),y-17-j*5,4,3,teal);r(x+i*(10-j*4)-2,y-19-j*5,5,2,j===1?mint:'#9ac972');
+      }
+    }
+    for(const x of [105,195])pot(x,85);
+    function plaque(x,y,str){
+      const n=Math.max(52,str.length*4+15);
+      box(x-n/2,y,n,14,navy,ink,accent);text(x,y+5,str.toUpperCase(),white);
+      for(const d of [-1,1])r(x+d*(n/2-4),y+6,2,2,gold);
+    }
+    function chairs(x,y){
+      r(x-3,y-5,61,10,shadow);
+      for(let j=0;j<3;j++){
+        const u=x+j*19;
+        r(u+1,y-3,2,6,ink);r(u+15,y-3,2,6,ink);
+        box(u,y-22,18,18,teal,navy,mint);
+        box(u+1,y-20,16,11,jade,teal,mint);box(u,y-10,18,9,jade,ink,sky);
+        r(u+2,y-8,14,4,mint);r(u-1,y-12,3,9,wood);r(u-1,y-12,3,2,gold);
+      }
+    }
+    // Rotating departments share the same room plan, including access to every counter.
+    plaque(52,38,f.left);
+    box(20,57,66,34,wood,ink,gold);box(23,60,60,29,navy,plum);
+    for(let j=0;j<2;j++){
+      for(let i=0;i<11;i++){
+        const x=26+i*5,y=73+13*j,h=5+FarmArt.noise(j+4,i)%6;
+        r(x,y-h,4,h,[accent,rose,mint,white,amber,sky][(i+j*3)%6]);r(x,y-h+2,4,1,white);
+      }
+      trimmed(21,73+j*13,64);
+    }
+    if(lobby)for(const [x,c] of [[20,rose],[29,sky],[12,gold]]){
+      line(x,42,23,66,plum);e(x,41,5,7,ink);e(x,41,4,6,c);r(x-2,37,2,3,white);
+    }
+    blocks.push({key:'shelf',x:17,y:78,w:71,h:14},{key:'reception',x:202,y:76,w:81,h:32});
+    // Desk and clerk. A smaller matching sprite also appears behind the desk.
+    const X=232;
+    plaque(X,33,f.desk);
+    const face=document.createElement('canvas');face.width=40;face.height=44;
+    portrait(face,f);
+    box(219,60,26,29,teal,ink,accent);
+    a.d.drawImage(face,4,1,31,42,X-10,53,20,28);
+    box(202,81,81,26,wood,plum,gold);box(206,85,73,19,teal,navy,accent);
+    for(let j=210;j<277;j+=5)r(j,87,1,15,jade);
+    trimmed(200,78,85);
+    box(247,62,23,14,ink,navy,white);r(250,64,17,9,teal);r(253,67,10,1,sky);r(253,70,7,1,mint);r(256,76,5,4,navy);
+    box(207,74,11,5,white,wood);r(209,76,6,1,rose);
+    plaque(240,87,lobby?'Welcome':f.desk);
+    if(f.id==='head'){
+      box(175,117,42,13,navy,ink,gold);text(192,121,'STROKE',white);
+      for(let i=0;i<4;i++)r(208+i,120+i,2,7-2*i,gold);
+    }
+    const left=f.extra.toUpperCase();
+    box(18,135,72,29,wood,plum,amber);box(21,137,66,25,ivory,navy,gold);
+    for(let i=0;i<3;i++){const x=27+i*18;box(x,140,14,18,[white,accent,mint][i],wood);r(x+3,144,8,2,rose);r(x+2,148,9,1,wood);r(x+2,151,7,1,wood);}
+    plaque(54,123,left);
+    blocks.push({key:'noticeboard',x:15,y:143,w:77,h:21},{key:'seat',x:211,y:157,w:60,h:18});
+    chairs(213,170);pot(285,171);pot(14,171);
+    for(const x of [105,195])blocks.push({key:'fern'+x,x:x-7,y:77,w:14,h:9});
+    if(!lobby){
+      box(211,130,58,12,navy,ink,accent);text(240,134,'WAITING',white);
+    }
+    // NHRMC compass rose and exit mat.
+    e(150,135,21,21,teal);e(150,135,20,20,accent);e(150,135,18,18,navy);
+    for(let i=0;i<4;i++){
+      const dx=[0,1,0,-1][i],dy=[-1,0,1,0][i];
+      a.f([[150+17*dx,135+17*dy],[150+4*dy,135-4*dx],[150-4*dy,135+4*dx]],i%2?accent:white);
+    }
+    e(150,135,4,4,wood);e(150,135,3,3,gold);
+    box(113,183,74,29,navy,ink,ivory);box(116,186,68,23,teal,accent);text(150,191,lobby?'EXIT':'LOBBY',white);
+    for(let j=0;j<4;j++)r(146+j,199+j,8-2*j,1,accent);
+    return {name:lobby?'New Hanover Regional Medical Center':'New Hanover · '+f.name,w,h,bounds:{x:8,y:79,w:284,h:130},
+      spawn,blocks,targets,spots:{},seats:[],paint(d,p,clock){
+        d.drawImage(layer,0,0);
+        if(!p||!Number.isFinite(clock))return;
+        const pulse=Math.floor(clock*1.6)%2;
+        p.rect(187,54,3,3,pulse?white:gold);
+        if(Math.floor(clock*4)%15===1)p.rect(X-7,65,13,2,'#ffbd86');
+        for(const start of [10,202]){
+          const x=start+Math.floor(clock*10)%74;
+          p.rect(x,45,5,1,'#fff8bcab');p.rect(x+7,49,2,1,'#fff8bcab');
+        }
+      }};
+  }
+  return {room,portrait};
+})();
+
+;
+/* farm-hospital.js */
+/* Wilmington's real hospital, with a fictional staff and a very unofficial directory. */
+'use strict';
+window.FarmHospital=(()=>{
+  const floors=[
+    {id:'lobby',n:'L',name:'Lobby',color:'#80dbbb',desk:'Information',left:'Gifts',extra:'Coffee',
+      directory:'Information · Gift shop · Way out',
+      line:'“Stroke? Take the elevator to Head. Ask for June at the desk on the right. If you get to Second Thoughts, you’ve gone too far.”',
+      side:'The get-well cards are sorted by how well you know the person. The last divider just says “We can sit here and say nothing.”',
+      aside:'Two mugs, one pot. The sign says “Free refills if you stay and keep somebody company.”'},
+    {id:'heart',n:'1',name:'Heart',color:'#ff9483',desk:'Cardiology',left:'Connection',extra:'Lost & found',
+      directory:'Cardiology · Connection · Vulnerability · Breakups & loss',
+      line:'“Cardiology is here. For palpitations that stop as soon as they text you back, try Connection.”',
+      side:'Vulnerability has a new check-in system. You have to go first.',
+      aside:'In the box under “Breakups & loss” are eleven hoodies, two toothbrushes and an entire record collection. Someone has come back for the dog.'},
+    {id:'head',n:'2',name:'Head',color:'#ffcc62',desk:'Stroke',left:'Neurology',extra:'Laikazo',
+      directory:'Neurology · Stroke · Laikázō',
+      side:'“Stroke is over at the desk on the right. June’s got something for your phone.”',
+      // λαικάζω, LSJ supplement. The extra department is an in-world joke.
+      aside:'Laikázō  ·  λαικάζω\n\nAncient Greek for giving head. The sign used to be in English, but the line went all the way down the stairs.'},
+    {id:'body',n:'3',name:'Body',color:'#9dd1ff',desk:'Internal Med',left:'Gym',extra:'Rear entry',
+      directory:'Internal medicine · Gym · Gluteus maximus',
+      line:'“Internal medicine. If it’s on the outside, just turn around a minute. We’ll think of something.”',
+      side:'The gym has a new personal trainer. So far he’s learned everybody’s name and forgotten to count a single rep.',
+      aside:'Gluteus Maximus has moved. Please use the rear entrance.'},
+    {id:'mind',n:'4',name:'Mind',color:'#cfafff',desk:'Psychiatry',left:'Second thoughts',extra:'Lost trains',
+      directory:'Psychiatry · Second thoughts · Lost trains of thought',
+      line:'“Looking for Second Thoughts? It’s on the left. Unless you’d rather go right.”',
+      side:'Your appointment was canceled. Then it was put back. Then they called to see if you were sure.',
+      aside:'The last train of thought left the station at 4:12. It’ll be back the moment you stop trying to remember where it went.'}
+  ];
+  const area=f=>f.id==='lobby'?'nhrmc':'nhrmc-'+f.id;
+  const find=id=>floors.find(f=>area(f)===id);
+  const has=id=>!!find(id);
+  const app=()=>FarmDevices.strokeApp;
+  const leave=['Step away',()=>closeModal(),'leave'];
+  function visible(f){
+    if(f.id!=='head'||app().allowed())return f;
+    return {...f,extra:'Word games',directory:'Neurology · Stroke · Word games',
+      aside:'The shortest word in the hospital is on the way out. It’s the little green sign that says “GO.”'};
+  }
+  function elevator(current){
+    const buttons=floors.map(visible).map(f=>{
+      const here=f.id===current.id;
+      return '<button type="button" data-floor="'+f.id+'"'+(here?' aria-current="location"':'')+'>'+
+        '<span class="nh-key">'+f.n+'</span><span class="nh-floor">'+f.name+'</span><span class="nh-depts">'+esc(f.directory)+'</span></button>';
+    });
+    const root=FarmPage.show('Elevator',
+      '<div class="nh-panel"><div class="nh-indicator"><span>NHRMC</span><output aria-live="polite"></output></div>'+
+      '<div class="nh-floors">'+buttons.slice(1).reverse().join('')+buttons[0]+'</div></div>',[],'nh-lift');
+    const screen=root.querySelector('output');
+    screen.textContent=current.n+'  '+current.name;
+    let moving=false;
+    for(const button of root.querySelectorAll('[data-floor]')){
+      button.onclick=()=>{
+        if(moving)return;
+        const f=floors.find(row=>row.id===button.dataset.floor);
+        if(f===current){closeModal();return;}
+        moving=true;
+        button.classList.add('nh-pushed');
+        screen.textContent=(floors.indexOf(f)>floors.indexOf(current)?'▲ ':'▼ ')+f.n+'  '+f.name;
+        const arrive=()=>{
+          if(!modal.open||!root.isConnected||FarmGame.inspect().area!==area(current))return;
+          FarmScore.chime();
+          FarmGame.visitPlace(area(f),'nhrmc-elevator');
+          FarmGame.note(f.id==='head'?'Head · Stroke desk on the right →':f.n+' · '+f.name,3);
+        };
+        if(matchMedia('(prefers-reduced-motion: reduce)').matches)arrive();
+        else setTimeout(arrive,460);
+      };
+    }
+  }
+  function desk(f,justInstalled=false,failed=false){
+    const stroke=f.id==='head',info=f.id==='lobby';
+    const allowed=stroke&&app().allowed(),ready=allowed&&app().installed();
+    const name=stroke?'June':info?'Evelyn':f.id==='heart'?'Kit':f.id==='body'?'Lou':'Pearl';
+    const title=stroke?'Stroke':info?'Information':f.name;
+    const line=!stroke?f.line:!allowed?'“Welcome to Stroke. The grown-ups can ask me about a little something for their phone.”':
+      justInstalled?'“There. Look for Stroke on your phone. And wash your hands.”':
+      ready?'“It’s still on your phone, honey. Did you come back for a second opinion or a second helping?”':
+      '“The last guy asked if his wife could do it for him. I said, ‘Sir, read the title.’”';
+    const offer=allowed?'<div class="nh-offer"><strong>Go Stroke Yourself</strong><span>'+
+      (ready?'On your Ancestral phone · Opens in your browser':'Recovery ideas, new studies and dirty jokes. Free on your Ancestral phone.')+'</span></div>':'';
+    const rows=[];
+    if(allowed)rows.push(ready?['Open Go Stroke Yourself',()=>app().open(),'stroke-open']:
+      ['Add to my phone',()=>{
+        if(!app().install()){desk(f,false,true);return;}
+        FarmScore.chime();
+        desk(f,true);
+      },'stroke-install']);
+    if(info)rows.push(['Take the elevator',()=>{closeModal();FarmGame.walkTo({kind:'look',id:'nhrmc-elevator'});},'take-lift']);
+    if(stroke&&!ready&&allowed)rows.push(['Maybe later',closeModal,'leave']);
+    else rows.push(leave);
+    const root=FarmPage.show(title,'<div class="nh-speaker"><canvas width="40" height="44" aria-hidden="true"></canvas><div><strong>'+name+' · '+f.desk+'</strong>'+FarmPage.text(line)+'</div></div>'+offer+
+      (failed?FarmPage.fine('Couldn’t save this right now. Please try again.'):''),
+      rows,'nh-desk');
+    FarmHospitalArt.portrait(root.querySelector('canvas'),f);
+    if(allowed)root.querySelector('.nh-offer').prepend(FarmDevices.iconCanvas('goStrokeYourself'));
+  }
+  function use(t){
+    const f=visible(find(t.ward));
+    if(t.id==='nhrmc-elevator')return elevator(floors.find(row=>row.id===f.id));
+    if(t.station==='desk')return desk(f);
+    const side=t.station==='left';
+    FarmPage.scene(t.label,side?f.side:f.aside,[
+      f.id==='head'&&side&&['Walk to Stroke',()=>{closeModal();FarmGame.walkTo({kind:'look',id:'nhrmc-stroke'});},'to-stroke'],leave]);
+  }
+  function make(id,time){
+    const f=visible(find(id)),lobby=id==='nhrmc';
+    const map=FarmHospitalArt.room(f,time);
+    const {targets}=map;
+    const look=(station,name,x,y,bounds,verb='Read')=>targets.push({kind:'look',ward:id,nhrmc:true,
+      station,id:'nhrmc-'+(station==='desk'&&f.id==='head'?'stroke':station),label:name,x,y,face:'down',verb,hitbox:bounds});
+    look('elevator','Elevator',150,93,{x:110,y:8,w:80,h:77},'Ride');
+    look('desk',f.desk+' · Front desk',240,117,{x:197,y:36,w:92,h:74},'Talk');
+    look('left',f.left,53,101,{x:11,y:31,w:84,h:61},'Visit');
+    look('extra',f.extra,63,174,{x:13,y:120,w:83,h:45});
+    targets.push({kind:'portal',id:'exit',label:lobby?'Wilmington streets':'Return to lobby',to:lobby?'crossroads':'nhrmc',
+      arriveAt:lobby?undefined:'nhrmc-elevator',arrival:map.spawn,dir:'down',x:150,y:202,hitbox:{x:113,y:185,w:74,h:28}});
+    return map;
+  }
+  return {has,make,use,locals:()=>[]};
 })();
 
 ;
@@ -93440,6 +93828,87 @@ window.FarmOnTime=(()=>{
 })();
 
 ;
+/* farm-on-time-trip.js */
+/* On Time borrows a part in a story, never a login, house key, or mailbox.
+   Keep the return address on the original player's own shelf, alongside the
+   cartridge saves. Closing a chapter for the night doesn't end the trip. */
+'use strict';
+window.FarmOnTimeTrip=(()=>{
+  const key='onTimeTrip',yard='neighbor-jarrod-yard';
+  const ticket=()=>FarmLife.get(key);
+  const active=()=>!!ticket();
+  const view=()=>active()?'jason':null;
+  let jason;
+  function player(){
+    if(!active())return;
+    return jason??={id:'on-time:jason',name:'Jason Wilkes',story:true,sex:'Male',age:40,
+      appearance:{...AvatarMaker.namedPreset('jason','Male'),hair:23,visualAge:40}};
+  }
+  function valid(p){
+    return p&&['inside','outside'].includes(p.scene)&&typeof p.map==='string'&&typeof p.label==='string'&&
+      [p.x,p.y].every(n=>Number.isFinite(n)&&Math.abs(n)<1000000)&&['up','down','left','right'].includes(p.face)&&
+      [3,5,8,15,28].includes(p.age)&&FarmTowns.all.some(c=>c.id===p.townId)&&
+      (p.preview===null||Number.isInteger(p.preview)&&p.preview>=0&&p.preview<1440)&&
+      (p.previewDate===null||typeof p.previewDate==='string'&&/^\d{4}-\d\d-\d\d$/.test(p.previewDate)&&FarmVoid.plan(p.previewDate));
+  }
+  function arrive(){
+    FarmFollow.end();
+    if(modal.open)closeModal();
+    FarmDay.restoreClock({previewDate:'2026-12-24',preview:16*60});
+    FarmGame.recast();
+    FarmGame.visitPlace(yard);
+    FarmGame.note('Wilmington  ·  December 24, 2026',4);
+    return true;
+  }
+  function leave(){
+    const p=ticket();
+    if(!p)return false;
+    const ok=valid(p);
+    if(!FarmLife.merge({[key]:null,age:ok?p.age:3}))return false;
+    FarmFollow.end();
+    if(modal.open)closeModal();
+    FarmDay.restoreClock(ok?p:{preview:null,previewDate:null});
+    FarmGame.recast();
+    // Restore through the game's existing room locks and collision checks.
+    if(ok&&p.house==='story:parents'&&FarmWilmingtonVisit.inside(p.map))FarmGame.visitParents();
+    if(ok&&FarmGame.standWhere(p))FarmGame.note('Back at '+p.label,4);
+    else{FarmGame.lane();FarmGame.note('That room has changed. Back on Homestead Lane.',5);}
+    return true;
+  }
+  function play(){
+    if(!FarmGame.isOpen())return false;
+    const p=ticket();
+    if(p){
+      if(!valid(p))return leave();
+      return FarmPage.show('On Time',FarmPage.text('Christmas Eve, 2026  ·  Jason Wilkes'),[
+        ['Return to '+p.label,leave,'on-time-return','Your own character, place and clock'],
+        ['Back to Jarrod’s door',arrive,'on-time-door'],
+        ['Stay here',closeModal,'on-time-stay']]);
+    }
+    const home={...FarmDay.position(),age:FarmYears.age(),townId:FarmTowns.key};
+    if(!valid(home)){toast('Finish this walk before opening On Time.');return false;}
+    if(!FarmLife.merge({[key]:home,age:3}))return false;
+    return arrive();
+  }
+  // The preview clock is shared by local profiles. Don't carry Christmas
+  // into another person's game if the player switches while away.
+  function switching(model){
+    if(active()&&FarmLife.keyFor(FarmLife.profile,FarmLife.visiting)!==FarmLife.keyFor(model.profile,model.visiting))
+      FarmDay.restoreClock({preview:null,previewDate:null});
+  }
+  function resume(){
+    if(!active())return;
+    if(!valid(ticket()))return leave();
+    if(!FarmJarrod.has(FarmGame.inspect().area)||!FarmJarrod.christmas2026(FarmDay.time()))arrive();
+  }
+  function finish(){
+    if(!active())return false;
+    return FarmLife.role==='jason'?FarmLife.merge({[key]:null}):leave();
+  }
+  return {active,view,player,play,switching,resume,finish};
+})();
+
+;
 /* farm-call-clock.js */
 /* A fictional call rotation in farm time. No patient data or real alerts.
    The same call has the same ending whichever way you enter the day.
@@ -97496,29 +97965,38 @@ window.FarmExchangeArt=(()=>{
   function street(a){
     const {w,h,r,box}=a;
     a.fade(0,125,[deep,denim,rose,amber]);skyline(a,w,86,true);
-    for(const [x,v,dx,c] of [[-4,-7,103,plum],[91,12,130,oak],[420,0,115,deep],[538,29,115,plum]]){
+    for(const [x,v,dx,c] of [[-4,-7,103,plum],[91,12,130,oak],[420,0,115,deep],[538,29,115,plum],[650,6,93,deep],[743,16,110,plum],[853,-7,176,deep]]){
       cityBlock(a,x,v,dx,126-v,c);
     }
     r(0,119,w,h-119,slate);
     for(let i=0;i<4;i++){
       const y=122+i*25;
       r(0,y,w,2,ink);
-      for(let j=-1;j<16;j++)box(j*46+i%2*23,y+1,46,27,'#736b88',slate,'#b8a7a6');
+      for(let j=-1;j*46<w;j++)box(j*46+i%2*23,y+1,46,27,'#736b88',slate,'#b8a7a6');
     }
     r(0,224,w,4,cream);r(0,229,w,29,ink);
-    for(let i=0;i<22;i++)r(7+i*31,251,16,3,gold);
+    for(let i=0;i*31<w;i++)r(7+i*31,251,16,3,gold);
     for(let i=0;i<240;i++){
       const x=noise(i,1)%w,y=138+noise(i,11)%84;
       r(x,y,2+noise(i,3)%11,1,i%3?'#c4e9fe66':'#48415eaa');
     }
     colonnade(a,314,123);
-    for(const x of [111,233,395,529]){
+    for(const x of [111,233,395,529,649,844]){
       box(x-3,58,6,67,marine,ink);box(x-6,112,12,14,marine);
       box(x-7,47,14,18,amber);box(x-9,42,18,7,ink);light(a,x,55);
     }
     // At the two lamps bracketing the exchange entrance.
     a.sign(226,65,'WALL ST',teal);
     a.sign(404,65,'BROAD ST',teal);
+    a.sign(819,56,'WALL ST',teal);
+    a.sign(748,h-28,'JUNCTION',teal);
+    a.sign(925,h-28,'UPTOWN',teal);
+    a.text(696,h-24,'EXCHANGE',cream);
+    a.text(800,h-24,'GAMESTOP',cream);
+    a.f([[825,h-22],[817,h-27],[817,h-17]],gold);
+    a.f([[671,h-22],[679,h-27],[679,h-17]],gold);
+    a.text(565,h-24,'GAMESTOP',cream);
+    a.f([[591,h-22],[583,h-27],[583,h-17]],gold);
   }
   function ticker(a,x,y,w){
     const {r,box}=a;
@@ -97624,6 +98102,9 @@ window.FarmExchangeArt=(()=>{
     const {box,r,e,table,line,sign}=a;
     switch(id){
       case 'cart':cartArt(a,x,y);break;
+      case 'gamestop':FarmGameStop.front(a,x,y,true);break;
+      case 'bull':FarmGameStop.bull(a,x,y);break;
+      case 'fearless':FarmGameStop.girl(a,x,y);break;
       case 'news':
         box(x-37,y-61,74,61,teal);box(x-32,y-55,64,34,ink);
         for(let j=0;j<4;j++)sheet(a,x-29+j*15,y-43,15,26);
@@ -97698,11 +98179,12 @@ window.FarmExchangeArt=(()=>{
     const layer=makeCanvas(w,h),a=kit(layer);
     if(place==='street')street(a);else if(place==='ferry')pier(a);else floors(a,place);
     for(const [key,,x,y] of objects)still(a,key,x,y);
-    a.sign(w/2,h-19,({office:'IHOP',street:'WEST',balcony:'FLOOR'})[place]||'STREET',place==='darkroom'?plum:teal);
+    const center=place==='street'?325:w/2;
+    a.sign(center,h-(place==='street'?28:19),({office:'IHOP',street:'WEST',balcony:'FLOOR'})[place]||'STREET',place==='darkroom'?plum:teal);
     const edges=({office:['DESK','EAST'],street:['COFFEE','PHOTO'],floor:['PASSES','BELL'],ferry:['PEN','IHOP']})[place];
     if(edges){
       for(const i of [0,1]){
-        const dir=i?1:-1,x=w/2+dir*56,y=234;
+        const dir=i?1:-1,x=center+dir*56,y=234;
         a.text(x,y,edges[i],cream);
         a.f([[x+dir*17,y-2],[x+dir*24,y+2],[x+dir*17,y+7]],gold);
       }
@@ -98045,6 +98527,465 @@ window.FarmExchangeFloor=(()=>{
 })();
 
 ;
+/* farm-cartridge.js */
+/* The same loose cartridge is on sale in both GameStops. Its save and
+   return address belong to the player who picked it up. */
+'use strict';
+window.FarmCartridge=(()=>{
+  const cost=21,cash=()=>state.farm?.coins??1000;
+  const owned=()=>FarmLife.get('onTimeCartridge')===true||FarmOnTimeTrip.active();
+  const play=()=>owned()&&FarmOnTimeTrip.play();
+  function buy(){
+    if(owned())return shop();
+    if(FarmLife.visiting)return toast('Come back on your own game to spend family money.');
+    if(cash()<cost)return toast('You need $'+(cost-cash())+' more.');
+    // Follow the workbench's shared purse + personal item transaction.
+    const before=state.farm;
+    if(!FarmOutings.persist(f=>{f.coins=(f.coins??1000)-cost;}))return;
+    if(!FarmLife.merge({onTimeCartridge:true})){
+      if(before)state.farm=before;else delete state.farm;
+      save();return;
+    }
+    shop();
+  }
+  function shop(){
+    const got=owned();
+    const shelf='<div class="ot-store"><button type="button" class="ot-flip" aria-label="Turn the cartridge over" aria-pressed="false">'+
+      '<canvas width="210" height="144" role="img" aria-label="On Time. Jarrod raises his sword in front of a golden clock above a snowy street."></canvas>'+
+      '<span>Turn it over</span></button><div class="ot-tag">'+
+      '<b>'+(got?'On your phone':'1 player · 16-bit')+'</b><span>Wallet &nbsp;$'+cash()+'</span></div></div>';
+    const root=FarmPage.show('On Time',shelf,[
+      got?['Play On Time',play,'on-time-play']:['Buy for $'+cost,buy,'on-time-buy','Adds On Time to your phone'],
+      [got?'Keep browsing':'Put it back',closeModal,'leave']
+    ],'cartridge');
+    const flip=root.querySelector('.ot-flip'),canvas=flip.querySelector('canvas');
+    const face=canvas.getAttribute('aria-label');
+    paint(canvas,false);
+    flip.onclick=()=>{
+      const back=flip.getAttribute('aria-pressed')==='false';
+      paint(canvas,back);
+      flip.setAttribute('aria-pressed',String(back));
+      flip.setAttribute('aria-label',back?'Show the front':'Turn the cartridge over');
+      flip.querySelector('span').textContent=back?'Show the front':'Turn it over';
+      canvas.setAttribute('aria-label',back?'N days ago. Isla Vista, December 10, 2016, 11:33 PM.':face);
+    };
+    return root;
+  }
+  const ink='#191533',night='#252044',milk='#fffbda',gold='#ffca58',rust='#b55027',wine='#72244b';
+  function paint(canvas,back){
+    const a=FarmPlacesArt.kit(canvas),{d,r,f,e,text,box,line}=a;
+    const dark='#48485e',mid='#9899aa',stone='#bcbeca',light='#e7e6ed';
+    d.clearRect(0,0,210,144);
+    // Stepped shell, recessed label well, finger ribs, security screws.
+    for(const [j,c] of [[0,ink],[2,dark],[4,light],[6,stone]]){
+      r(5+j,9+j,200-j*2,131-j*2,c);r(9+j,5+j,192-j*2,135-j*2,c);
+    }
+    r(7,11,2,125,mid);r(200,12,3,125,'#747586');r(10,133,190,4,mid);
+    for(const x of [10,182]){
+      box(x,16,18,91,mid,dark,light);
+      for(let y=18;y<105;y+=8){
+        r(x,y,18,5,stone);r(x,y,18,1,light);r(x,y+6,18,1,'#727588');
+      }
+      for(const [s,c] of [[6,light],[5,dark],[3,'#77778b'],[2,mid]])e(x+9,119,s,s,c);
+      line(x+8,120,x+10,118,dark);
+    }
+    box(30,7,150,102,mid,light,dark);r(31,10,2,98,'#66677d');
+    box(33,8,144,98,night,dark,ink);
+    box(38,114,134,13,mid,light,dark);r(39,116,131,9,'#79798b');
+    r(41,119,127,6,'#555568');r(43,120,123,4,'#35354d');
+    f([[96,128],[114,128],[105,135]],light);f([[96,127],[114,127],[105,134]],dark);
+    if(back){
+      box(37,13,136,87,'#2a3046',ink,'#62677b');
+      text(105,19,'N DAYS AGO',gold,2);
+      // The postmark on the first outgoing envelope, in local time.
+      box(81,37,48,27,milk,ink,'#fffefa');
+      f([[82,38],[128,38],[105,56]],'#d6ae84');
+      f([[82,38],[128,38],[105,53]],'#ffedb2');
+      for(const x of [85,125])line(x,61,105,48,'#b79f82');
+      e(105,52,4,4,'#bc3145');r(103,50,4,1,'#ff9f78');
+      text(105,70,'ISLA VISTA',milk);text(105,79,'DEC 10 2016  -  11.33 PM',gold);
+      for(let i=0;i<84;i++)if(FarmArt.noise(i,12)%3)r(63+i,89,1,6,stone);
+      return;
+    }
+    d.save();d.beginPath();d.rect(35,10,140,86);d.clip();label(a);d.restore();
+    r(35,96,140,1,gold);text(57,99,'OT-121016','#afdeed');text(150,99,'1 PLAYER',milk);
+  }
+  // One little print run. All the coordinates here are label pixels.
+  function label(a){
+    const {r,e,f,line}=a,ice='#a3f4ff',teal='#2fbcc5',snow='#f3fff5';
+    for(const [i,c] of ['#12112e','#1d1948','#2b2c6d','#375291','#4787ad','#69bfbd','#ffd785'].entries())r(35,10+i*9,140,10,c);
+    const sparkle=(x,y,col)=>{r(x-2,y,5,1,col);r(x,y-2,1,5,col);r(x,y,1,1,snow);};
+    f([[35,60],[104,12],[83,34],[155,10],[87,56]],'#24618f');
+    f([[35,63],[98,23],[81,39],[126,17],[68,55]],'#258d9e');
+    for(let i=0;i<104;i++)r(35+FarmArt.noise(i,9)%140,11+FarmArt.noise(i,5)%56,1,1,i%3?ice:milk);
+    // 11:33 in Isla Vista. Gold minute ring with broken sections.
+    const cx=139,cy=47;
+    for(const [s,c] of [[34,'#ffd35230'],[32,rust],[31,gold],[30,milk],[29,'#3d2452'],[25,rust],[24,gold],[23,night],[22,'#1b3b63'],[20,'#246995']])e(cx,cy,s,s,c);
+    function radial(i,start,end,c,w=1){
+      const t=i*Math.PI/30,x=Math.sin(t),y=-Math.cos(t);
+      line(cx+start*x,cy+start*y,cx+end*x,cy+end*y,c,w);
+    }
+    for(let i=0;i<60;i++)radial(i,i%5?27:24,28,i%5?gold:milk,i%5?1:2);
+    for(let i=0;i<12;i++)radial(i*5,18,20,gold);
+    for(const [i,len] of [[57.75,15],[33,22]]){
+      radial(i,-4,len,ink,3);radial(i,-4,len,gold,2);radial(i,-4,len,milk);
+    }
+    e(cx,cy,3,3,rust);e(cx,cy,2,2,gold);
+    sparkle(157,22,milk);sparkle(137,16,snow);
+    for(let i=0;i<11;i++){
+      const x=37+i*15,h=51+FarmArt.noise(i,0)%21;
+      f([[x-18,83],[x,h],[x+21,83]],'#365382');
+      f([[x-9,h+14],[x,h],[x+10,h+13],[x+1,h+8],[x-3,h+12],[x-5,h+10]],ice);
+    }
+    e(99,94,100,19,'#c9ecff');e(74,98,57,13,'#799ecd');
+    // The light left on at Jarrod's.
+    for(const [x,y] of [[40,56],[65,61],[159,57],[170,46]]){
+      for(let j=0;j<3;j++){
+        f([[x-5-j*2,y+12+j*7],[x,y+j*6],[x+6+j*2,y+12+j*7]],'#163453');
+        f([[x-4,y+9+j*6],[x,y+j*6],[x+3,y+6+j*6],[x,y+4+j*6]],ice);
+      }
+    }
+    r(42,68,25,13,night);r(56,62,3,8,wine);
+    f([[38,70],[50,60],[57,65],[63,65],[70,71]],wine);
+    line(38,70,50,60,snow,2);line(50,60,61,70,snow,2);line(57,65,64,65,snow,2);
+    for(const x of [45,49,60,63]){r(x,73,2,4,gold);r(x,73,2,1,milk);}
+    r(54,73,4,8,rust);r(55,74,2,7,gold);r(42,81,24,2,snow);
+    for(let j=0;j<4;j++)r(55-j*4,83+j*3,5,2,'#729bc1');
+    // The traveling party. Jason with a satchel and a wind-up brass robot.
+    e(81,91,15,2,'#516999');e(154,91,15,2,'#516999');
+    r(71,76,4,14,ink);r(80,76,4,14,ink);r(69,88,6,3,night);r(80,88,6,3,night);
+    f([[70,68],[83,69],[90,82],[65,82]],ink);f([[71,69],[81,69],[87,80],[68,80]],'#225bbc');
+    r(74,70,3,10,teal);r(70,68,12,3,ice);r(69,75,7,6,rust);line(70,76,81,69,gold);
+    e(77,61,8,8,ink);r(72,59,11,8,'#ffb16b');r(74,61,9,5,'#ffe3a3');
+    r(73,61,2,3,ink);r(79,61,2,3,ink);r(74,66,6,2,wine);r(71,58,12,2,'#623143');
+    r(152,70,4,11,night);e(154,69,2,2,rust);r(153,68,2,2,gold);
+    r(147,75,14,11,ink);r(149,76,11,8,gold);r(148,77,11,5,night);
+    r(150,78,2,3,ice);r(155,78,2,3,ice);r(151,84,8,5,rust);r(151,85,7,2,gold);
+    for(const x of [146,159]){r(x,83,4,5,rust);r(x,83,4,2,gold);r(x+(x===146?3:-2),89,4,2,ink);}
+    // Billowing scarf, coat, raised steel and a shock of copper hair.
+    f([[111,63],[121,56],[139,62],[149,58],[162,61],[144,64],[139,70],[116,69]],wine);
+    f([[117,60],[123,57],[139,62],[152,58],[143,64],[134,65]],'#ff713b');
+    f([[116,62],[131,69],[142,82],[153,86],[130,94],[113,88],[97,98],[86,95],[100,74]],ink);
+    f([[117,63],[131,74],[139,84],[146,86],[124,87],[113,80],[100,92],[96,91]],'#452450');
+    f([[106,64],[119,60],[129,81],[111,87],[97,78]],'#137e8c');
+    f([[106,63],[109,63],[109,78],[101,77]],ice);line(116,66,122,78,teal,3);
+    line(100,79,127,74,ink,4);line(100,79,127,74,rust,2);r(110,76,6,5,gold);r(112,77,3,3,rust);
+    f([[98,80],[113,82],[106,99],[88,99]],ink);f([[98,83],[107,84],[99,95],[92,95]],'#28476a');
+    f([[114,81],[124,79],[139,97],[117,98]],ink);line(124,84,132,94,'#354065',4);
+    f([[120,67],[130,61],[139,75],[130,79],[123,74]],ink);r(123,67,9,6,teal);r(121,66,9,2,ice);
+    f([[92,72],[101,64],[108,66],[102,77],[87,80]],ink);
+    f([[76,31],[83,36],[102,68],[98,72],[76,39]],ink);
+    f([[77,33],[83,38],[101,67],[98,70],[78,40]],snow);line(78,39,98,69,'#68bbda',2);
+    line(91,72,104,63,ink,4);line(91,72,104,63,gold,2);
+    r(97,70,7,6,wine);r(98,70,5,4,'#ffab5d');r(96,72,5,1,gold);
+    e(111,51,13,13,ink);e(111,53,11,10,'#e5804e');r(101,52,16,7,'#ffc184');r(104,58,11,4,'#ffdda0');
+    r(101,52,5,2,ink);r(104,53,2,4,ink);r(110,52,5,2,ink);r(110,53,2,4,ink);
+    r(107,59,4,1,wine);
+    f([[98,55],[97,47],[92,44],[101,43],[97,38],[106,39],[111,30],[114,38],[128,32],[122,41],[136,40],[124,48],[131,51],[119,59],[116,50],[109,46],[107,52],[104,48]],ink);
+    f([[98,52],[99,47],[96,45],[106,44],[100,40],[108,41],[111,34],[114,40],[125,35],[120,42],[132,41],[121,48],[127,51],[120,55],[117,49],[109,44],[106,49],[104,46]],'#cc313b');
+    f([[99,49],[102,45],[110,42],[111,37],[113,42],[122,38],[118,44],[127,43],[119,48],[111,44],[106,46]],'#ff7834');
+    r(103,44,6,1,'#ffd565');r(115,42,5,1,'#ffb437');
+    line(102,62,115,65,wine,4);line(104,62,119,63,'#ff593a',3);
+    sparkle(83,43,milk);sparkle(42,53,snow);sparkle(167,38,gold);
+    type(a);
+  }
+  function type({r,line}){
+    // Sloped slab capitals with hand-set serifs, pressed in gold foil.
+    const masks=['0eee0/e333e/e303e/e303e/e303e/e333e/0eee0','e003e/ee03e/efe3e/e3e3e/e33fe/e33ee/e303e',
+      'eeeee/e0e0e/00e00/00e00/00e00/00e00/0eee0','eee/0e0/0e0/0e0/0e0/0e0/eee',
+      'e000e/ee0ee/efefe/e3e3e/e303e/e303e/e303e','eeeee/e300e/e3000/eeee0/e3000/e300e/eeeee'];
+    const points=[];
+    let x=40;
+    masks.forEach((m,i)=>{
+      const rows=m.split('/');
+      rows.forEach((row,y)=>[...row].forEach((b,j)=>{
+        if(b==='e'||b==='f')points.push([x+j*2+Math.floor((6-y)/2),17+y*2,y]);
+      }));
+      x+=rows[0].length*2+(i===1?6:2);
+    });
+    for(const [x,y] of points)r(x-1,y,5,5,ink);
+    for(const [x,y] of points)r(x-1,y-1,4,4,wine);
+    for(const [x,y,t] of points)r(x,y,2,2,[milk,milk,'#ffe981',gold,'#ef842c',gold,milk][t]);
+    line(41,34,76,34,gold);line(88,34,100,34,gold);
+    r(44,36,18,1,rust);
+  }
+  return {owned,play,shop};
+})();
+
+;
+/* farm-gamestop.js */
+/* Two branches of the same game shop. The street in this version of
+   Manhattan keeps both bronze sculptures together, facing each other. */
+'use strict';
+window.FarmGameStop=(()=>{
+  const ink='#15162b',deep='#252444',blue='#39466b',steel='#7a89a8',mist='#bad5de',
+    white='#fff8dc',cream='#ffe3a4',gold='#ffbd53',red='#e83346',light='#ff6870',wine='#932348',
+    pool='#159299',mint='#7af6dd',violet='#8463dd';
+  function logo(a,x,y,s){
+    a.text(x-8*s,y,'GAME',white,s);
+    a.text(x+9*s,y,'STOP',light,s);
+  }
+  function pad(a,x,y){
+    const {r,e}=a;
+    for(const i of [-1,1]){
+      e(x+7*i,y+2,6,7,ink);e(x+7*i,y+2,5,6,mist);e(x+7*i,y,5,5,white);
+    }
+    r(x-7,y-5,14,10,white);r(x-8,y-3,2,7,deep);r(x-10,y-1,6,3,deep);
+    r(x-2,y+2,4,1,steel);e(x+6,y+1,1,1,red);e(x+9,y-1,1,1,pool);
+  }
+  function clock(a,x,y,s){
+    const {e,line,r}=a;
+    e(x,y,s+2,s+2,ink);e(x,y,s+1,s+1,gold);e(x,y,s,s,cream);e(x,y,s-1,s-1,white);
+    for(const i of [-1,1]){
+      r(x-1,y+i*(s-1),3,1,wine);r(x+i*(s-1),y-1,1,3,wine);
+    }
+    line(x,y,x,y-s+3,deep,2);line(x,y,x+s*.5,y+s*.25,deep,2);r(x,y,2,2,red);
+  }
+  // A row of illustrated boxes with little white price stickers.
+  function rack(a,x,y,n,seed){
+    const {r,box}=a;
+    box(x-2,y-17,n*8+4,19,ink,blue);
+    for(let i=0;i<n;i++){
+      const u=x+i*8,c=[red,violet,pool,blue,steel,gold][(i*5+seed)%6];
+      r(u,y-14,7,14,c);r(u,y-14,1,14,'#ffffff64');r(u+1,y-13,5,2,white);
+      r(u+1,y-9,4,5,deep);r(u+2,y-8,3,3,i%2?gold:mint);r(u+4,y-3,3,2,white);
+    }
+    r(x-3,y,n*8+6,3,steel);r(x-3,y,n*8+6,1,mist);
+  }
+  function ticker(a,x,y){
+    const {r,box,text,line}=a;
+    box(x-21,y-18,42,37,ink,steel,mist);text(x,y-14,'GME 2021',mint);
+    for(let i=-1;i<3;i++)r(x-18,y+3+i*5,36,1,deep);
+    const tape=[10,8,11,7,9,7,1,4,-5,6,1,-2,5];
+    for(let i=1;i<tape.length;i++)line(x-21+i*3,y+tape[i-1],x-18+i*3,y+tape[i],tape[i]>tape[i-1]?light:mint,2);
+  }
+  function front(a,x,y,ny=false,open=true){
+    const {box,r,f,text}=a;
+    box(x-85,y-97,170,98,blue,ink,mist);
+    for(let i=-4;i<5;i++)r(x+i*20,y-85,1,81,deep);
+    box(x-82,y-92,164,24,ink,deep,steel);
+    logo(a,x,y-87,3);
+    pad(a,x-65,y-80);pad(a,x+65,y-80);
+    r(x-84,y-68,168,4,wine);r(x-84,y-68,168,2,light);r(x-81,y-64,162,3,deep);
+    for(const i of [-1,1]){
+      const u=x+i*53;
+      box(u-27,y-61,54,54,ink,deep,steel);box(u-25,y-59,50,49,blue,ink,mint);
+      if(i===-1){
+        box(u-21,y-55,42,41,wine,ink,light);
+        clock(a,u,y-41,10);text(u,y-24,'ON TIME',white);
+      }else if(ny)ticker(a,u,y-34);
+      else{
+        rack(a,u-20,y-36,5,1);rack(a,u-20,y-15,5,4);
+      }
+      f([[u-24,y-56],[u-9,y-56],[u-24,y-24]],'#dafcff3b');
+      f([[u+21,y-11],[u+8,y-11],[u+21,y-40]],'#bdfaff24');
+      r(u-27,y-8,54,2,mist);r(u-27,y-6,54,3,deep);
+    }
+    box(x-23,y-61,46,61,ink,ink,steel);
+    for(const i of [-1,1]){
+      const u=x+i*10;
+      box(u-9,y-57,19,55,pool,steel,mint);
+      r(u-7,y-54,15,47,deep);r(u-7,y-54,15,24,blue);
+      f([[u-7,y-54],[u+7,y-54],[u-7,y-40]],'#9edbea55');
+      r(u-6*i,y-31,2,13,cream);r(u-8,y-10,16,3,steel);
+    }
+    if(open){box(x-14,y-55,28,12,wine,ink,light);text(x,y-52,'OPEN',white);}
+    r(x-24,y-2,48,3,steel);r(x-26,y+1,52,2,mist);
+  }
+
+  // A waxy dark patina in the recesses, worn to bright bronze at the tips.
+  const dark='#291c29',shadow='#5a3434',bronze='#965135',copper='#d88347',gleam='#ffc56a';
+  function plinth(a,x,y,width){
+    a.e(x,y-2,width/2+3,6,'#19122791');
+    a.box(x-width/2,y-10,width,10,blue,ink,mist);
+    a.r(x-width/2+3,y-11,width-6,3,steel);
+    a.r(x-11,y-6,22,4,bronze);a.r(x-11,y-6,22,2,gleam);
+  }
+  function bull(a,x,y){
+    const {d,f,e,r,line}=a;
+    plinth(a,x,y,110);
+    d.save();d.translate(x,y-11);
+    // Back pair of legs and a curling tail.
+    for(const dx of [-18,29]){
+      f([[dx-7,-37],[dx+1,-22],[dx-5,-4],[dx+2,-4],[dx+6,0],[dx-12,0],[dx-9,-18],[dx-19,-35]],dark);
+      line(dx-5,-29,dx,-20,shadow,3);
+    }
+    for(const [size,c] of [[6,dark],[3,copper]]){
+      const path=[[-39,-38],[-52,-52],[-49,-64],[-40,-68],[-38,-61],[-43,-55]];
+      for(let i=1;i<path.length;i++)line(...path[i-1],...path[i],c,size);
+    }
+    f([[-44,-58],[-48,-49],[-38,-54]],dark);
+    // Haunch, the line of the spine, front shoulder.
+    f([[-42,-30],[-39,-49],[-19,-50],[-4,-53],[6,-57],[21,-54],[37,-34],[16,-17],[-11,-15]],dark);
+    e(-30,-36,17,20,dark);e(-29,-37,15,17,bronze);
+    e(-7,-34,24,17,shadow);e(10,-36,21,22,dark);e(10,-36,19,20,bronze);
+    f([[-34,-50],[-16,-48],[-1,-52],[10,-56],[20,-52],[8,-48],[-15,-39],[-34,-43]],copper);
+    f([[-43,-41],[-40,-49],[-32,-53],[-25,-52],[-34,-48]],gleam);
+    f([[-44,-34],[-29,-40],[-16,-30],[-25,-23],[-38,-15],[-36,-4],[-29,-3],[-26,1],[-45,1],[-46,-17],[-39,-24]],dark);
+    f([[-43,-36],[-34,-42],[-24,-33],[-28,-27],[-41,-17],[-41,-5],[-44,-5],[-44,-17],[-39,-26]],bronze);
+    f([[-43,-37],[-38,-45],[-27,-38],[-37,-39],[-42,-26]],copper);
+    f([[0,-37],[18,-42],[29,-19],[16,-8],[14,-4],[21,1],[6,1],[5,-12],[9,-20],[2,-22]],dark);
+    f([[3,-42],[12,-45],[22,-21],[12,-10],[11,-5],[8,-5],[11,-21],[5,-26]],bronze);
+    f([[-7,-36],[-3,-49],[10,-55],[20,-51],[9,-50],[0,-41],[3,-29]],gleam);
+    f([[2,-39],[10,-47],[16,-44],[9,-40],[11,-28]],copper);
+    // Head turned into the charge, with the far horn seen over its brow.
+    f([[34,-40],[49,-44],[56,-57],[55,-37],[43,-31]],dark);
+    f([[37,-38],[50,-43],[55,-54],[52,-39],[41,-35]],gleam);
+    f([[15,-40],[29,-48],[45,-44],[51,-27],[57,-17],[52,-9],[36,-8],[19,-21]],dark);
+    f([[19,-38],[31,-46],[43,-42],[47,-26],[53,-17],[43,-12],[26,-23]],bronze);
+    f([[25,-40],[38,-44],[44,-39],[36,-38],[31,-36]],copper);
+    f([[33,-30],[46,-34],[43,-30],[38,-26]],dark);r(39,-31,3,2,cream);
+    f([[22,-31],[8,-36],[14,-28],[24,-26]],shadow);
+    f([[25,-34],[12,-46],[10,-59],[18,-48],[30,-43],[32,-36]],dark);
+    f([[27,-36],[14,-46],[11,-58],[19,-48],[30,-42]],gleam);
+    e(48,-17,11,8,dark);e(48,-18,9,6,copper);r(43,-22,9,2,gleam);
+    for(const j of [46,54])e(j,-18,1,2,dark);
+    d.restore();
+  }
+  function girl(a,x,y){
+    const {d,f,e,line,r}=a;
+    plinth(a,x,y,40);
+    d.save();d.translate(x,y-11);
+    for(const i of [-1,1]){
+      f([[i*3,-23],[i*8,-22],[i*12,-4],[i*14,0],[i*4,0],[i*4,-3],[i*7,-5]],dark);
+      line(i*5,-18,i*9,-5,copper,2);
+      f([[i*4,-39],[i*15,-32],[i*8,-23],[i*4,-24],[i*9,-32],[0,-35]],dark);
+      line(i*6,-38,i*12,-32,copper,2);line(i*12,-31,i*7,-25,bronze,2);
+    }
+    f([[-7,-37],[-2,-43],[7,-38],[6,-25],[13,-17],[5,-16],[-11,-18],[-6,-28]],dark);
+    f([[-6,-36],[-2,-41],[5,-38],[4,-28],[-4,-28]],bronze);
+    f([[-6,-36],[-3,-40],[3,-37],[-3,-36],[-4,-32]],gleam);
+    f([[-4,-26],[4,-26],[10,-19],[-8,-20]],bronze);
+    line(-3,-25,-6,-20,copper,2);line(1,-26,2,-21,copper,2);
+    e(-2,-47,8,8,dark);e(6,-52,3,3,shadow);e(10,-50,5,3,bronze);
+    f([[10,-53],[19,-47],[14,-47],[20,-42],[11,-45],[7,-50]],shadow);
+    r(9,-53,5,2,copper);e(-3,-47,6,6,bronze);
+    f([[-9,-50],[-12,-46],[-10,-46],[-9,-42],[-4,-41],[-3,-48]],copper);
+    f([[-10,-50],[-7,-54],[1,-55],[5,-52],[4,-45],[-2,-50]],shadow);
+    r(-7,-53,7,2,copper);r(-9,-49,3,2,dark);r(-10,-45,2,1,gleam);
+    d.restore();
+  }
+  function statue(id){
+    const {show,text,canvas}=FarmPage,b=id==='bull';
+    const room=show(b?'Charging Bull':'Fearless Girl',
+      canvas(204,91,'Two bronze figures. A girl with her hands on her hips stands nose to nose with a bull.')+
+      text(b?'They put him on Wall Street, pointed him at a video game store and expected the market to behave itself. In January 2021.':'The bull has had his head down for years. She’s still waiting for him to say it to her face.'),
+      [['Walk to GameStop',()=>{closeModal();FarmGame.walkTo({kind:'portal',id:'gamestop'});},'gamestop'],
+       ['Step away',closeModal,'leave']]);
+    const a=FarmPlacesArt.kit(room.querySelector('canvas'));
+    a.fade(0,91,[deep,blue,steel]);a.r(0,71,204,20,blue);
+    bull(a,73,84);girl(a,168,84);
+  }
+
+  function inside(a,ny){
+    const {r,box,e,f,text,w,h}=a,trim=ny?pool:violet;
+    r(0,0,w,h,ink);
+    for(let i=0;i<8;i++)for(let j=0;j*30<w;j++){
+      const u=j*30,v=88+i*20;
+      r(u,v,29,19,(i+j)%2?blue:'#475376');
+      r(u,v,29,1,'#ffffff26');r(u+2,v+2,10,1,'#ffffff14');
+    }
+    // Ribbed sales wall, ribbon of light and a hanging logo.
+    box(0,2,w,94,deep,ink,steel);
+    for(let y=7;y<94;y+=5)r(3,y,w-6,1,blue);
+    r(0,27,w,9,wine);r(0,27,w,3,light);r(0,31,w,2,red);
+    for(const x of [14,w-76]){
+      box(x,10,61,8,steel,ink);r(x+2,11,57,4,white);
+      f([[x+2,18],[x+56,18],[x+72,92],[x-12,92]],'#ffefda14');
+    }
+    box(27,4,166,34,ink,blue,mist);
+    logo(a,110,13,3);
+    pad(a,45,19);pad(a,175,19);
+    for(const x of [2,137]){
+      box(x,38,81,58,ink,blue,steel);
+      for(let i=0;i<3;i++)rack(a,x+5,54+i*19,9,i+(x%5));
+      r(x,94,81,5,ink);r(x,95,81,1,trim);
+    }
+    // A framed ticker at one branch, an unreasonably big clock at the other.
+    box(83,42,54,53,trim,ink,steel);
+    box(87,46,46,45,deep,ink,blue);
+    if(ny)ticker(a,110,68);else clock(a,110,68,16);
+    box(83,90,54,11,ink,deep);
+    text(110,93,ny?'WALL ST':'PLAZA',mint);
+    // Register, glass counter and trade-in stack.
+    e(50,135,45,8,'#14122899');
+    box(9,102,81,35,deep,ink,steel);
+    box(6,99,87,12,steel,ink,mist);
+    box(14,115,71,17,wine,ink,light);
+    text(50,121,'CHECKOUT',white);
+    box(16,95,38,9,deep,ink,mist);
+    box(19,76,32,20,deep,ink,steel);
+    box(22,79,26,13,ink,blue,mist);text(35,83,'PLAY',mint);
+    for(let j=0;j<3;j++)box(61+(j%2)*3,99-5*j,21,6,[violet,pool,red][j],ink,white);
+    // Featured shelf, with one cart playing on the store's demo CRT.
+    e(170,136,44,8,'#14122899');
+    box(129,73,82,62,trim,ink,mint);
+    box(133,77,74,34,deep,ink,steel);
+    rack(a,138,129,8,4);
+    box(143,62,54,36,blue,ink,steel);
+    box(146,65,48,30,ink,deep,mist);
+    clock(a,170,80,9);
+    box(133,96,74,18,wine,ink,light);text(170,100,'ON TIME',white,2);
+    // Sloped cases along both walls leave a broad, clear aisle to the door.
+    for(const x of [6,173]){
+      e(x+21,204,22,6,'#14122899');
+      box(x,160,41,44,deep,ink,steel);
+      rack(a,x+5,178,4,2);rack(a,x+5,198,4,3);
+    }
+    box(60,202,100,35,ink,deep,blue);
+    r(64,206,92,2,red);r(64,232,92,2,red);
+    text(110,213,ny?'WALL STREET':'MALL',white);
+    f([[105,222],[115,222],[110,228]],gold);
+  }
+  function make(id){
+    const ny=id==='exchange-gamestop',w=220,h=238,spawn={x:110,y:177,face:'up'};
+    const canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
+    inside(FarmPlacesArt.kit(canvas),ny);
+    const targets=[{kind:'portal',id:'exit',dir:'down',x:110,y:219,arrival:spawn,
+      to:ny?'exchange-street':'food-plaza',label:ny?'Back to Wall Street':'Back to Garden Plaza · Food court',
+      hitbox:{x:59,y:201,w:102,h:37}}];
+    function look(id,label,x,y,bx,by,w,h){
+      targets.push({kind:'look',id,label,x,y,dir:'up',gameStop:true,mall:!ny,exchange:ny,hitbox:{x:bx,y:by,w,h}});
+    }
+    look('counter','GameStop checkout · On Time',50,147,6,38,77,100);
+    look('shelf','On Time · Cartridge shelf',170,147,137,38,77,100);
+    look('frame',ny?'January 2021, framed':'The lunch clock',110,111,83,42,54,60);
+    const blocks=[
+      {key:'counter',x:6,y:99,w:87,h:38},{key:'shelf',x:129,y:96,w:82,h:39},
+      {key:'left',x:6,y:160,w:41,h:44},{key:'right',x:173,y:160,w:41,h:44}
+    ];
+    const moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return {name:ny?'GameStop · Wall Street':'GameStop · Independence Mall',w,h,targets,blocks,
+      seats:[{x:93,y:149,face:'down',fixed:true}],spawn,spots:{},bounds:{x:9,y:102,w:w-18,h:125},
+      paint(d,p,n){
+        d.drawImage(canvas,0,0);
+        if(!moving)return;
+        for(let i=0;i<6;i++)p.rect(149,68+((i+Math.floor(n*16))%24),42,1,'#d5fff928');
+        p.rect(47,97,3,2,Math.floor(n*2)%2?mint:pool);
+      }};
+  }
+  function locals(id,local){
+    const ny=id==='exchange-gamestop';
+    return [{...local(id+'-clerk',ny?'Dee':'Kit',ny?29:24,ny?'Female':'Male',ny?5:2,
+      {shirtColor:'#d02c39',glasses:ny?1:0,facial:0}),mall:!ny,exchange:ny?'gamestop':'',gameStop:true}];
+  }
+  function offer(title,line){
+    return FarmPage.scene(title,line,[['See On Time',()=>FarmCartridge.shop(),'shop'],['Keep browsing',closeModal,'leave']]);
+  }
+  function meet(p){
+    return offer(p.name,p.mall?'“If you hear a beeping sound, that’s my lunch. Or the game. Either way, you’ve got about thirty seconds.”':
+      '“Guy came in and asked how many shares I had left. I told him it was a single-player game.”');
+  }
+  function use(o){
+    if(o.id==='frame')return o.mall?
+      offer('The lunch clock','It runs five minutes fast. It’s the only way Kit can make it back from the food court on time.'):
+      offer('January 2021','The chart goes straight up, then straight down. There’s a little note on the glass. “Still only worth $3.50 in store credit.”');
+    return FarmCartridge.shop();
+  }
+  return {front,bull,girl,statue,make,locals,meet,use};
+})();
+
+;
 /* farm-exchange.js */
 /* A breakfast check with an older career on the back. The places,
    people, paper trials and photos are inventions around the bell. */
@@ -98061,7 +99002,7 @@ window.FarmExchange=(()=>{
   const draw=(root,f,delay)=>animate(root,(_,n,d)=>f(kit(d.canvas),n),
     matchMedia('(prefers-reduced-motion: reduce)').matches?0:delay);
   const inside=k=>'exchange-'+k;
-  const has=k=>typeof k==='string'&&k.startsWith('exchange-')&&Object.hasOwn(rooms,k.slice(9));
+  const has=k=>k==='exchange-gamestop'||typeof k==='string'&&k.startsWith('exchange-')&&Object.hasOwn(rooms,k.slice(9));
   const dest=k=>Object.hasOwn(rooms,k)?inside(k):k;
   const cast={
     west:['Jason · before dawn',34,'Male','jason',{shirtColor:'#324762',facial:8}],
@@ -98078,13 +99019,15 @@ window.FarmExchange=(()=>{
       ['street','First flight east',338,115,74,106,'street'],
       ['archive','The other monitor',62,214,84,61],['invitation','In the pigeonhole',338,214,73,47]
     ]],
-    street:['Lower Manhattan · before nine',650,'office',['ken','mo'],[
+    street:['Wall Street · Lower Manhattan',1030,'office',['ken','mo'],[
       ['cart','Ken’s cart · Wall Street',65,147,99,75],['news','Mo’s early edition',175,135,77,93],
       ['floor','The exchange · Broad Street',314,126,140,110,'floor'],
       ['darkroom','One hour photo',469,124,99,107,'darkroom'],
       ['ferry','Whitehall Terminal',589,123,85,107,'ferry'],
       ['taxi','Cab to the ticker tape',126,226,118,48,'trading'],
-      ['steam','Steam from a grate',535,227,68,24]
+      ['steam','Steam from a grate',535,227,68,24],
+      ['bull','Charging Bull',718,149,124,82],['fearless','Fearless Girl',813,149,44,68],
+      ['gamestop','GameStop · On Time',937,127,170,100,'exchange-gamestop']
     ]],
     floor:['The paper exchange',424,'street',['bev','parker'],[
       ['visitor','Bev’s visitor passes',66,112,74,55],['tickets','Parker’s practice orders',212,116,108,78],
@@ -98108,13 +99051,19 @@ window.FarmExchange=(()=>{
     ]]
   };
   function make(id,t){
+    if(id==='exchange-gamestop')return FarmGameStop.make(id);
     const k=id.slice(9),[name,w,next,people,objects]=rooms[k],h=258,targets=[],blocks=[];
     const exit=next==='ihop'?'Coffee at IHOP':rooms[next][0];
     function portal(key,label,x,y,to,hitbox,up){
       targets.push({kind:'portal',id:key,label,x,y,to:dest(to),dir:up?'up':'down',
         arrival:{x,y:y+(up?18:-23)},hitbox});
     }
-    portal('exit',exit,w/2,237,next,{x:w/2-33,y:226,w:66,h:24},false);
+    const west=k==='street'?325:w/2;
+    portal('exit',exit,west,237,next,{x:west-33,y:226,w:66,h:24},false);
+    if(k==='street'){
+      portal('junction','New York streets',748,237,'crossroads',{x:723,y:226,w:50,h:25},false);
+      portal('manhattan','Uptown · Manhattan',925,237,'newyork-street',{x:886,y:226,w:78,h:25},false);
+    }
     for(const [id,label,x,y,dx,dy,to] of objects){
       const hitbox={x:x-dx/2,y:y-dy,w:dx,h:dy};
       blocks.push({key:id,x:x-dx/2,y:y-Math.min(24,dy),w:dx,h:Math.min(24,dy)});
@@ -98127,9 +99076,10 @@ window.FarmExchange=(()=>{
       return {x,y,path:[{x,y},{x:to,y:y+7}]};
     });
     return {name,w,h,blocks,targets,seats,spots:{},bounds:{x:9,y:k==='street'?120:100,w:w-18,h:k==='street'?128:148},
-      spawn:targets[0].arrival,paint:A.make(k,w,h,objects,read,away)};
+      spawn:k==='street'?{x:748,y:197,face:'up'}:targets[0].arrival,paint:A.make(k,w,h,objects,read,away)};
   }
   function locals(id,t,local){
+    if(id==='exchange-gamestop')return FarmGameStop.locals(id,local);
     const k=id.slice(9);
     return rooms[k][3].map(key=>({...local('exchange-'+key,...cast[key]),exchange:key}));
   }
@@ -98169,6 +99119,7 @@ window.FarmExchange=(()=>{
       ['Down to the cart',inside('street'),'cart'],back]);
   }
   function meet(p){
+    if(p.gameStop)return FarmGameStop.meet(p);
     const s=read(),k=p.exchange,bell=away().rang;
     const words={
       west:s.note?'I used to put a little star next to a good result. Tonight I put a star next to the second envelope.':
@@ -98319,11 +99270,13 @@ window.FarmExchange=(()=>{
     if(p)A.photo(kit(root.querySelector('canvas')),p);
   }
   function use(target){
+    if(target.gameStop)return FarmGameStop.use(target);
     const key=typeof target==='string'?target:target.id;
     const call={terminal:F.terminal,result:F.verdict,archive:old('ticker'),
       invitation:()=>scene('An envelope with my name on it','A drawing of the exchange on Broad Street. Six columns, five strips of deep shadow.',[
         ['The old visitor passes',old('name-tag'),'old'],['The flight east',inside('street'),'street'],back]),
-      cart,news,steam:()=>scene('Broad Street','The steam smells like the inside of a pencil sharpener. '+(raining()?'The cobblestones shine with rain. ':'')+'Everybody disappears up to the knee.',[
+      cart,news,bull:()=>FarmGameStop.statue('bull'),fearless:()=>FarmGameStop.statue('fearless'),
+      steam:()=>scene('Broad Street','The steam smells like the inside of a pencil sharpener. '+(raining()?'The cobblestones shine with rain. ':'')+'Everybody disappears up to the knee.',[
         ['Follow a pair of blue shoes',inside('floor'),'shoes'],['Cross to the cart',cart,'cart'],back]),
       visitor:old('name-tag'),tickets:stacks,ticker:old('ticker'),next:stacks,camera,ring:bellMenu,prints:strip,
       rail:()=>scene('At the railing',away().rang?'A small half moon where somebody gripped the rail. My thumbnail fits exactly.':
@@ -177078,7 +178031,8 @@ window.FarmMall=(()=>{
   wing('food-plaza',[
     ['cookie','COOKIE CAKE','The Really Big Cookie Cake Company'],
     ['games','ARCADE','Last Quarter Arcade'],
-    ['books','BOOKS','Paperback Island']
+    ['books','BOOKS','Paperback Island'],
+    ['gamestop','GAMESTOP','GameStop']
   ]);
   // The arcade keeps its route and saved map pin as the tenant changes.
   const withTilt={...stores,games:{...stores.games,sign:'TILT',name:'Tilt',tilt:true}};
@@ -177096,6 +178050,7 @@ window.FarmMall=(()=>{
   function make(id,t){
     if(id==='food-mall')return FarmMallFront.make(t);
     if(id==='food-court')return FarmCourt.make(t);
+    if(id==='food-gamestop')return FarmGameStop.make(id);
     if(id==='food-games'&&FarmTilt.era(t))return FarmTilt.make(t);
     return (shop(id)?FarmMallShops:FarmMallWings).make(id,t);
   }
@@ -177103,10 +178058,11 @@ window.FarmMall=(()=>{
     if(id==='food-mall')return FarmMallFront.locals(t,local);
     if(!open(t))return [];
     if(id==='food-court')return FarmCourt.locals(t,local);
+    if(id==='food-gamestop')return FarmGameStop.locals(id,local);
     if(id==='food-games'&&FarmTilt.era(t))return FarmTilt.locals(t,local);
     return (shop(id)?FarmMallShops:FarmMallWings).locals(id,t,local);
   }
-  const handler=o=>o.tilt?FarmTilt:o.wing?FarmMallWings:o.store?FarmMallShops:o.court?FarmCourt:FarmMallFront;
+  const handler=o=>o.gameStop?FarmGameStop:o.tilt?FarmTilt:o.wing?FarmMallWings:o.store?FarmMallShops:o.court?FarmCourt:FarmMallFront;
   const meet=(p,t)=>handler(p).meet(p,t),use=(o,t)=>handler(o).use(o,t);
   function places(make,t){
     const shops=directory(t);
@@ -177115,7 +178071,7 @@ window.FarmMall=(()=>{
         make(id,name,'street',name,'mall shopping Wilmington'),
         ...Object.entries(shops).filter(([,s])=>s.wing===id).map(([k,s])=>
           make('food-'+k,s.sign,'flat',s.name,'Independence Mall Wilmington '+name+' '+k+
-            (k==='pink'?' lingerie ribbons pajamas':k==='games'?' arcade video games':'')))
+            (k==='gamestop'?' Game Stop video games On Time cartridge food court':k==='pink'?' lingerie ribbons pajamas':k==='games'?' arcade video games':'')))
       ]),
       make('food-court','Food court','diner','Independence Mall · Food court','Wilmington Italian Eat pizza Orange Julius Sarku Japan teriyaki café sweet tea')];
   }
@@ -177499,7 +178455,7 @@ window.FarmMallWings=(()=>{
       trim:'#943946',bands:'#ffad65',stone:'#e9b183',light:'#ffe4a4',tile:'#bb6b57',dark:'#894039',host:'Hugh',line:'The little brass band is supposed to come out on the hour. There’s a button round the back for impatient people.'},
     'food-gallery':{name:'Neon Gallery',stop:'The photo booth',keys:['twist','pink','music'],
       trim:violet,bands:'#ef84b2',stone:'#b4b2d1',light:'#f1dddb',tile:'#9083b8',dark:'#53487b',host:'June',line:'Four pictures. In the first one I’m always blinking. In the last one I’m trying not to blink.'},
-    'food-plaza':{name:'Garden Plaza',stop:'Indoor koi pond',keys:['cookie','games','books'],
+    'food-plaza':{name:'Garden Plaza',stop:'Indoor koi pond',keys:['cookie','games','books','gamestop'],
       trim:'#296350',bands:'#acd55e',stone:'#d4cb90',light:'#fff0b3',tile:'#a7b66c',dark:'#556752',host:'Al',line:'The big orange one likes to hide under the lily pad. Watch what happens when you take out the food.'}
   };
   const route=['food-mall',...Object.keys(wings),'food-court'];
@@ -177513,14 +178469,14 @@ window.FarmMallWings=(()=>{
     const shopsX=wing.keys.map((_,j)=>150+j*262),W=shopsX.at(-1)+150;
     const surface=Object.assign(document.createElement('canvas'),{width:W,height:H});
     const a=FarmPlacesArt.kit(surface);
-    const back=route[i-1],next=route[i+1],main=i%2?280:544,side=W-main;
+    const back=route[i-1],next=route[i+1],main=i%2?280:544,side=id==='food-plaza'?W-280:W-main;
     const open=FarmMall.open(t),shops=FarmMall.directory(t);
     const paintTilt=id==='food-plaza'&&shops.games.tilt&&FarmTiltArt.front(FarmTilt.state(t));
     hall(a,wing,t,i);
     for(const [index,key] of wing.keys.entries()){
       const x=shopsX[index],item=shops[key],to='food-'+key;
       if(!item.tilt){
-        shop(a,x,key,item.sign);
+        shop(a,x,key,item.sign,open);
         if(!open)shutter(a,x);
       }
       // Keep the same return point and walking directions when the door
@@ -177836,7 +178792,8 @@ window.FarmMallWings=(()=>{
     a.f([[x-13,y-9],[x-6,y-3],[x,y-12],[x+6,y-3],[x+13,y-9],[x+9,y+2],[x-9,y+2]],gold);
     a.r(x-9,y+3,18,2,cream);a.e(x,y-3,2,2,red);
   }
-  function shop(a,x,key,title){
+  function shop(a,x,key,title,open){
+    if(key==='gamestop')return FarmGameStop.front(a,x,141,false,open);
     const {r,box,e,line,f}=a;
     const [base,trim,wall]=themes[key];
     box(x-87,45,174,96,base,ink,trim);
@@ -195140,6 +196097,7 @@ window.ABCHouse=(()=>{
     if(dialog?.open)return;
     if(suspended)close();
     edition=app==='btsHouse'?'btsHouse':'abcHouse';
+    if(!bts())window.FarmABCTablets?.beforePlay();
     if(!dialog)build();
     savedFocus=document.activeElement;
     return start();
@@ -195522,15 +196480,52 @@ window.FarmABCTablets=(()=>{
       for(const [,x,y] of spots)sprites.push({y,draw:()=>room==='parents'?d.drawImage(stamp||(stamp=makeStamp()),x-11,y-15,23,16):draw(d,p,x,y,clock)});
     };
   }
+  // Older saves predate the install choice. Keep existing lessons and shortcuts.
+  // Playing at the school, on a shared tablet or in a duel mustn't add an app.
+  function installed(){
+    if(FarmLife.role==='luna'||FarmTogether.tabletActive())return true;
+    const {get}=FarmLife;
+    return get('abcHouseInstalled')??!!(get('abcHouse')||get('abcHouseFour')||get('abcHouseAge')||
+      ['phonePins','appStars.phone'].some(k=>Array.isArray(get(k))&&get(k).includes('abcHouse')));
+  }
+  function beforePlay(){
+    if(FarmLife.get('abcHouseInstalled')==null)FarmLife.set('abcHouseInstalled',installed());
+  }
+  const install=()=>installed()||FarmLife.merge({abcHouseInstalled:true});
+  function play(){
+    if(installed())return window.ABCHouse.open();
+    const {show,canvas,animate,text}=FarmPage;
+    const leave=()=>FarmNavigation.pop()||closeModal();
+    const root=show('ABC House',canvas(144,48,'The yellow ABC tablet on a desk beside a stack of books')+
+      text('Trace letters, count and match. Your progress goes with you.'),[
+      ['Play here',()=>{leave();window.ABCHouse.open();},'abc-play'],
+      ['Add to my phone',()=>{if(install()){leave();toast('ABC House added to your phone.');}},'abc-install','Free · Play anywhere, even offline']
+    ],'abc-tablet');
+    animate(root,(p,n,d)=>{
+      const {rect:r,ellipse:e}=p;
+      r(0,0,144,48,'#8accc1');r(0,30,144,3,'#9c5d42');r(0,33,144,15,'#e3ac68');
+      for(let x=0;x<144;x+=12)r(x,0,2,30,'#70b8b3');
+      e(26,38,17,2,'#ab714c');e(115,38,10,2,'#ab714c');
+      ['#b64251','#425786',sun].forEach((color,i)=>{
+        const x=13+i*2,y=33-i*6;
+        r(x,y,24,6,ink);r(x+1,y+1,22,4,color);r(x+4,y+2,19,2,cream);
+      });
+      r(115,18,2,14,'#2d6e56');e(111,22,5,3,'#458457');e(120,17,5,3,'#397357');
+      r(109,28,14,10,ink);r(110,29,12,8,'#d45a46');r(108,28,16,3,'#ff9872');
+      draw(d,p,72,39,n/6);
+    },160);
+  }
+  const caption=()=>installed()?'Trace, count and match':'Play or add to phone';
   function entry(){
-    return ['ABC House',()=>window.ABCHouse.open(),'abc-house','Trace, count and match'];
+    return ['ABC House',play,'abc-house',caption()];
   }
   function markEntry(root){
-    const icon=makeStamp();
+    const icon=makeStamp(),button=root.querySelector('[data-choice=abc-house]');
     icon.setAttribute('aria-hidden','true');
-    root.querySelector('[data-choice=abc-house]').prepend(icon);
+    button.prepend(icon);
+    root.closest('form').addEventListener('farm-resume',()=>{button.querySelector('small').textContent=caption();});
   }
-  return {place,makeStamp,entry,markEntry};
+  return {place,makeStamp,entry,markEntry,installed,install,beforePlay,play};
 })();
 
 ;
@@ -197990,6 +198985,7 @@ window.FarmGame=(()=>{
     if(!ui)build();
     seedBags=[];
     actorSprites.clear();cfg=options;model={visiting:!!options.visiting,houseKey:!!options.houseKey,profile:options.profile||{id:'self',name:'You'},houses:sortedHouses(options.houses)};
+    window.FarmOnTimeTrip?.switching(model);
     FarmLife.start(model);
     FarmYard.mount();
     time=FarmNight.timeFor(model);
@@ -198019,6 +199015,7 @@ window.FarmGame=(()=>{
     paint();schedule();
     // A linked profile can finish opening after the browser load event.
     window.FarmUpdates?.restore();
+    window.FarmOnTimeTrip?.resume();
     FarmKin.welcome(ui.stage);
     ABCHouse.shortcut(ui.head);
     ui.canvas.focus({preventScroll:true});
@@ -198108,6 +199105,7 @@ window.FarmGame=(()=>{
   function refresh(data={}){
     if(!model||model.visiting)return;
     if(data.profile)model.profile=data.profile;
+    window.FarmOnTimeTrip?.switching(model);
     FarmLife.start(model);
     castHouses(data.houses?sortedHouses(data.houses):model.alone);
     time=FarmNight.timeFor(model);
@@ -199338,7 +200336,7 @@ window.FarmGame=(()=>{
     if(t.kind==='seeds')return pickSeeds(t);
     if(t.abcTablet){
       FarmFollow.stop();clearInput();
-      return window.ABCHouse.open();
+      return FarmABCTablets.play();
     }
     if(FarmHands.busy)return;
     if(t.snapshot)return FarmElsewhere.talk({id:t.id,person:t.snapshot},time);
@@ -199437,7 +200435,7 @@ window.FarmGame=(()=>{
   }
   function updateHud(){
     if(!ui||!model)return;
-    const transformed=!cartridge&&window.FarmSixChurch?.form();
+    const transformed=!cartridge&&!window.FarmOnTimeTrip?.active()&&window.FarmSixChurch?.form();
     const showSigns=!!map?.pyongyangStep&&!cartridge;
     if(ui.translate.hidden===showSigns)ui.translate.hidden=!showSigns;
     ui.lookAround.hidden=!!cartridge||!['parents','parents-loft','parents-up'].includes(area);
@@ -200265,7 +201263,7 @@ window.FarmGame=(()=>{
     if(self&&map?.drawSelf?.(d,p,actor,animTime))return;
     if(person.weKeeper)return FarmSixChurch.keeper(d,p,actor);
     if(person.meeting==='gpt'||person.meeting==='yhwh')return FarmSixChurch.player(d,actor,animTime,person.meeting);
-    const form=self&&window.FarmSixChurch?.form();
+    const form=self&&!window.FarmOnTimeTrip?.active()&&window.FarmSixChurch?.form();
     if(form==='yhwh'||form==='gpt'){
       if(!sitting&&!FarmHands.busy)return FarmSixChurch.player(d,actor,animTime,form);
     }else if(form)person=FarmSixChurch.actor(form,time);
@@ -200465,7 +201463,7 @@ window.FarmGame=(()=>{
     if(stairFlight){
       ui.labels.hidden=true;ui.prompt.textContent='';
       ui.place.textContent=stairFlight.target.id==='loft'?'Loft stairs':'Main stairs';
-      const traveler=FarmSixChange.dress(FarmYears.player(model.profile,area));
+      const traveler=window.FarmOnTimeTrip?.player()||FarmSixChange.dress(FarmYears.player(model.profile,area));
       return stairFlight.paint(ui.d,width,height,(d,p,pose)=>{
         if(pose.face!=='down')FarmHands.draw(d,p,pose,clock,traveler.appearance);
         character(d,p,traveler,pose,true);
@@ -200534,9 +201532,9 @@ window.FarmGame=(()=>{
     if(!squareMile)FarmClimate.paint(p,area||scene,time,clock,player,camera,width,height);
     const self=sitting?.asleep?{...player,id:model.profile.id,seat:1,asleep:true,role:'jason'}:
       sitting?.id==='wilm-tent'?{...player,role:'luna',seat:0,asleep:true}:player;
-    const traveler=FarmSixChange.dress(FarmYears.player(model.profile,area));
+    const traveler=window.FarmOnTimeTrip?.player()||FarmSixChange.dress(FarmYears.player(model.profile,area));
     const sky=weather.prepare({d,p,area:area||scene,map,camera,width,height,clock,time,day:sharedDay(),dropSeeds,
-      role:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),player,profile:traveler,actors:visible});
+      role:window.FarmOnTimeTrip?.view()||window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),player,profile:traveler,actors:visible});
     prayer=sky?.prayer;
     if(prayer?.target===player&&(sitting||FarmHands.busy))prayer=null;
     if(!embracing?.has(player))sprites.push({y:player.y,draw:()=>{
@@ -200618,7 +201616,7 @@ window.FarmGame=(()=>{
   }
   function inspect(){
     const entry=t=>t?{kind:t.kind,id:t.id,label:destinationName(t),to:t.to,x:t.x,y:t.y,...(t.kind==='yard'?{resource:t.resource,...(t.habitat?{habitat:t.habitat,townId:t.townId}:{}),...(t.material?{material:t.material,work:t.work,tool:t.tool,drop:t.drop,amount:t.amount}:{})}:{}),...(t.kind==='person'?{face:t.face,walking:t.walking,stride:t.stride,child:t.child,species:t.species,bed:!!t.bed,asleep:!!t.asleep,trip:!!t.trip,activity:t.task?.title,role:t.role,pair:!!t.task?.pair,partner:t.task?.other,lean:t.lean,carried:!!t.carried}:{})}:null;
-    return {scene,area,houseId,stairs:stairFlight?.inspect(),place:map?.name||currentHouse?.name||(scene==='outside'?'Homestead Lane':'The house'),yearAge:FarmYears.age(),viewpoint:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),visiting:model.visiting,role:FarmDay.role(model.profile),sitting:sitting?.kind,asleep:!!sitting?.asleep,time:{...time},player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:visibleActors().map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),walk:window.FarmAlongRoad?.inspect(),camera:{...camera,w:width,h:height},width,height};
+    return {scene,area,houseId,stairs:stairFlight?.inspect(),place:map?.name||currentHouse?.name||(scene==='outside'?'Homestead Lane':'The house'),yearAge:FarmYears.age(),viewpoint:window.FarmOnTimeTrip?.view()||window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),visiting:model.visiting,role:FarmDay.role(model.profile),sitting:sitting?.kind,asleep:!!sitting?.asleep,time:{...time},player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:visibleActors().map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),walk:window.FarmAlongRoad?.inspect(),camera:{...camera,w:width,h:height},width,height};
   }
   function roomPlan(canvas){
     if(!map?.w||!map.h||map.w*map.h>4000000)return false;
@@ -201495,6 +202493,7 @@ window.FarmOverworld=(()=>{
       home&&make('parents-loft','Loft','attic',parentsName+' · loft','guest bedroom',wing(true,'loft')),
       home&&make('parents-yard','Patio','garden',parentsName+' · backyard','kayaks garage',wing(true,'patio')),
       make('neighborhood','East road','path','Briarwood Road','neighborhood neighbourhood dog gate'),
+      make('nhrmc','Hospital','hospital','New Hanover Regional Medical Center','Wilmington Novant Health NHRMC New Hanover County hospital 2131 South 17th Street neurology stroke'),
       make('wrightsville','Wrightsville','port','Wrightsville Beach','Wilmington ocean sea sand pier beach'),
       time.year+age-3>=2023&&make('food-gi','Dr. Judy','hospital','Judy · Gastroenterology','Wilmington downtown private practice doctor clinic GI MD'),
       make('food-downtown','Downtown','street','Downtown Wilmington · Market Street','North Carolina Cotton Exchange Thalian Hall theatre books'),
@@ -201693,7 +202692,8 @@ window.FarmOverworld=(()=>{
       make('newyork-street','Manhattan','city','Manhattan · New York','deli JFK'),
       make('newyork-home','Upstairs','flat','New York · Upstairs','apartment'),
       make('exchange-office','Night shift','radio','San Diego · night shift','office courier'),
-      make('exchange-street','Manhattan','city','Lower Manhattan · before nine','New York'),
+      make('exchange-street','Wall Street','city','Wall Street · Lower Manhattan','New York Charging Bull Fearless Girl GameStop before nine'),
+      make('exchange-gamestop','GameStop','shop','GameStop · Wall Street','New York Game Stop On Time cartridge video games'),
       make('trading','Old photo','photo','New York · before the bell','trading floor'),
       make('exchange-floor','Exchange','school','The paper exchange','trading'),
       make('exchange-balcony','Balcony','flat','Above the floor'),
@@ -231224,10 +232224,12 @@ window.FarmAbroadArt=(()=>{
     box(301,107,82,22,teal);box(309,110,66,16,ink);
     for(let i=0;i<4;i++)r(310,117+3*i,64,1,slate);
     for(const x of [304,379]){r(x,87,4,38,ink);e(x+2,87,5,5,cream);e(x+2,85,5,3,moss);}
-    box(308,94,71,15,ink);text(344,99,'WALL STREET');
+    box(308,94,71,15,ink);text(344,99,'EXCHANGE');
     lamp(a,t,26,133);
     m.door('home','newyork-home','Up the stoop',211,136,'up',50,60);
-    m.door('exchange','trading','Subway · Wall Street',342,136,'up',79,53);
+    m.door('exchange','trading','Subway · The trading floor',342,136,'up',79,53);
+    sign(250,214,'WALL STREET',teal);
+    m.door('exchange-street','exchange-street','Wall Street · Charging Bull and GameStop',250,224,'down',72,28);
     m.prop('empire','Empire State Building',78,139,68,110);
     m.prop('deli','Corner deli',139,139,38,58);
   }
@@ -235256,6 +236258,83 @@ window.FarmJunction=(()=>{
         grove(x,y-8);stamp('fence',x-31,y-21);stamp('fence',x+31,y-21);
       }
     }
+    // South 17th Street. A recessed glass entrance, two brick wings and
+    // the blue H above the tower keep the front door visible at map scale.
+    function hospital(x,y){
+      d.save();d.translate(x,y);
+      const stone='#e0b28f',brick='#b96550',shade='#824456',glass='#3f92aa';
+      e(1,-7,56,8,'#34434566');
+      // Roof plant, radio mast and the upper floors of the inpatient tower.
+      box(-21,-85,25,9,'#9ca8a6',ink,milk);
+      for(let u=-18;u<1;u+=3)r(u,-82,2,3,navy);
+      box(11,-82,12,5,stone,ink,milk);
+      r(18,-92,1,11,ink);r(15,-89,7,1,ink);r(17,-94,3,3,'#e84945');
+      box(-33,-78,67,58,brick,ink,milk);
+      r(-32,-73,3,42,stone);r(28,-73,5,41,shade);
+      box(-35,-79,71,6,stone,ink,milk);
+      function windowRow(u,v,n){
+        r(u-1,v-1,n*8+1,9,shade);
+        for(let i=0;i<n;i++){
+          const lit=night&&noise(u+i,v)%3!==0,dx=u+i*8;
+          r(dx,v,7,7,navy);r(dx+1,v+1,5,5,lit?sun:night?'#27557a':glass);
+          r(dx+1,v+1,5,1,lit?milk:'#92d4d4');
+          r(dx+2,v+2,1,3,lit?'#ef924f':'#67c5cf');
+          r(dx+3,v+1,1,5,navy);
+        }
+        r(u-1,v+7,n*8+1,1,stone);
+      }
+      for(const v of [-70,-59,-48])windowRow(-27,v,7);
+      // A projecting blue-glass stairwell and its illuminated wayfinding sign.
+      box(-10,-82,21,48,navy,ink,milk);
+      for(let v=-60;v<-36;v+=6){
+        r(-8,v,17,5,glass);r(-7,v,3,5,'#95e1df');r(4,v,2,5,'#76c7d6');r(0,v,1,5,navy);
+      }
+      box(-11,-82,23,21,'#206b9b',ink,'#a4e4fa');
+      box(-9,-80,19,17,'#265999',milk);
+      for(const u of [-6,3])r(u,-77,4,11,'#fffef0');
+      r(-3,-73,7,3,'#fffef0');
+      for(const u of [-52,23]){
+        box(u,-54,30,44,brick,ink,milk);
+        box(u-1,-56,32,5,stone,ink,milk);
+        r(u+25,-51,4,40,shade);
+        for(const v of [-48,-37,-26])windowRow(u+3,v,3);
+        r(u+1,-17,28,6,stone);
+      }
+      // Portico, automatic doors, lamps and two planters.
+      box(-24,-32,49,26,navy,ink);
+      for(let u=-18;u<18;u+=9){
+        r(u,-21,8,13,night?'#f0b263':glass);
+        r(u+1,-19,2,9,night?milk:'#92e1df');
+        r(u,-15,8,1,milk);
+      }
+      r(-12,-7,25,2,'#e8c299');r(-13,-5,27,2,'#997370');
+      for(const side of [-1,1]){
+        box(side*21-2,-23,5,17,stone,ink,milk);
+        r(side*21-1,-21,1,13,milk);
+        r(side*15-2,-23,5,2,'#fffad3');
+        lamps.push([x+side*15,y-22]);
+        const u=side*30;
+        box(u-5,-10,11,5,brick,ink,milk);
+        e(u,-13,6,4,'#1a6048');e(u-1,-15,4,3,'#65a548');
+        for(const dx of [-3,0,3])r(u+dx,-14+dx%2,2,2,dx?milk:sun);
+      }
+      box(-47,-38,95,16,'#ede2c4',ink,milk);
+      box(-45,-36,91,12,'#52345e',ink,'#915e91');
+      signs.push({x,y:y-33,name:'NEW HANOVER HOSPITAL'});
+      r(-1,-21,2,13,navy);r(-3,-14,1,3,milk);r(2,-14,1,3,milk);
+      // Ambulance at the curb with a pair of rooftop beacons.
+      e(-41,-5,17,3,'#34533f88');
+      box(-56,-23,21,17,'#f4f6e6',ink,'#fff');
+      f([[-36,-20],[-30,-20],[-26,-15],[-24,-14],[-24,-6],[-36,-6]],ink);
+      f([[-35,-19],[-31,-19],[-27,-14],[-25,-13],[-25,-7],[-35,-7]],milk);
+      r(-55,-12,30,3,'#d54139');r(-51,-20,10,6,navy);
+      r(-50,-19,8,2,glass);r(-46,-20,1,6,milk);
+      r(-34,-18,4,5,navy);r(-30,-15,2,2,glass);
+      r(-37,-22,2,14,ink);r(-26,-12,2,2,sun);
+      for(const u of [-51,-31]){e(u,-7,3,3,ink);e(u,-7,1,1,milk);}
+      box(-45,-26,9,4,'#387acc',ink);r(-43,-25,3,2,'#fc5852');
+      d.restore();
+    }
     const clocks=[];
     for(const [i,site] of sites.entries()){
       const {x,y,name}=site;
@@ -235266,6 +236345,7 @@ window.FarmJunction=(()=>{
         FarmPyongyangArt.palace(a,0,0,FarmDogs.day(t));d.restore();
         plaque(x,y-11,name,navy);continue;
       }
+      if(kind==='hospital'){hospital(x,y);continue;}
       if(kind==='teeter'){FarmLongLeaf.front(a,x,y,t);continue;}
       if(kind==='school'){school(site);continue;}
       if(kind==='jarrod'||kind==='parents'){
@@ -235395,8 +236475,7 @@ window.FarmJunction=(()=>{
     // Rotate the landmarks in each park by city. Sparse districts have
     // distinct walks rather than rows of the same market stall or pond.
     const offset=noise(c.id.charCodeAt(0),c.id.length)%9;
-    // One public fishing spot per local habitat. Wilmington has no vacant
-    // blocks, so the freshwater pool fits in the lawn south of the last road.
+    // On full blocks the freshwater pool fits in the lawn south of the last road.
     const available=['fresh','salt','tidal'].filter(k=>FarmFish.list(c.id,k).length&&
       (k==='fresh'||!blocks.some(b=>b.habitat===k)));
     const sitesByWater=slots.concat([{x:103,y:h+3},{x:241,y:h+3},{x:517,y:h+3}]);
@@ -235511,7 +236590,7 @@ window.FarmTownCoordinates={
   boone:{airport:[35.214,-80.943],boone:[36.214,-81.682],'boone-walker':[36.213,-81.684],'boone-garwood':[36.212,-81.682]},
   charlotte:{airport:[35.214,-80.943],oakhurst:[35.191,-80.780],carolina:[34.925,-80.743]},
   wilmington:{wrightsville:[34.209,-77.796],airport:[34.271,-77.903],'food-downtown':[34.236,-77.948],'food-riverwalk':[34.236,-77.952],
-    teeter:[34.19669,-77.89051],'food-mall':[34.213,-77.906],'food-pine-valley':[34.176,-77.894],'food-row':[34.207,-77.887],
+    nhrmc:[34.203,-77.926],teeter:[34.19669,-77.89051],'food-mall':[34.213,-77.906],'food-pine-valley':[34.176,-77.894],'food-row':[34.207,-77.887],
     'winter-park':[34.212,-77.882],'roland-grise':[34.206,-77.890],hoggard:[34.201,-77.893]},
   losangeles:{airport:[33.943,-118.407],'losangeles-street':[34.118,-118.300],'losangeles-monterey':[34.062,-118.134],'losangeles-elac':[34.041,-118.149]},
   seattle:{airport:[47.450,-122.311],'seattle-street':[47.609,-122.342]},
@@ -235556,6 +236635,7 @@ window.FarmTownStreets=(()=>{
       ['parents','MARK AND SUSIE','parents'],['neighbor-jarrod-yard','JARROD','jarrod'],
       ['neighbor-gage','GAGE','porch'],['neighbor-nash','NASH','lodge'],['neighbor-scott','SCOTT','porch'],
       ['wrightsville','WRIGHTSVILLE','water'],['food-riverwalk','RIVERWALK','water'],['food-downtown','DOWNTOWN','walk'],
+      ['nhrmc','NEW HANOVER HOSPITAL','hospital'],
       ['teeter','HARRIS TEETER','teeter'],['food-mall','INDEPENDENCE MALL','deco'],['food-pine-valley','PINE VALLEY LIBRARY','college'],
       ['winter-park','WINTER PARK','school'],['roland-grise','ROLAND-GRISE','school'],['hoggard','HOGGARD','school'],
       ['food-star','YELLOW STAR','cafe'],['food-crown','THE CROWN','market'],['food-fries','GOLDEN FRIES','mercado']],
@@ -235652,7 +236732,9 @@ window.FarmTownStreets=(()=>{
     });
     const mapped=sites.filter(s=>s.east!=null),local=sites.filter(s=>s.east==null).sort((a,b)=>Number(b.home)-Number(a.home)||Number(a.kind==='walk')-Number(b.kind==='walk'));
     const nx=sites.length>6?5:4;
-    let ny=sites.length>6?4:3;
+    // The public map and the unmarked house lots must all fit. Wilmington
+    // filled its fourth row before the medical center joined the map.
+    let ny=Math.max(sites.length>6?4:3,Math.ceil(sites.length/nx));
     if(!project(mapped,nx,ny)){
       // Additional addresses in a later edition can require another block.
       ny++;
@@ -235703,7 +236785,7 @@ window.FarmTownStreets=(()=>{
     const traffic=c.id==='wilmington'&&FarmWilmingtonCars.street(t,w,spawn.y);
     const korea=c.id==='pyongyang';
     const targets=sites.map(({x,y,id,name,kind,to})=>{
-      const airport=id==='airport',walk=['walk','water','park'].includes(kind),wide=kind==='teeter'?56:kind==='jarrod'||kind==='parents'?60:airport?33:47;
+      const airport=id==='airport',walk=['walk','water','park'].includes(kind),wide=kind==='teeter'||kind==='hospital'?56:kind==='jarrod'||kind==='parents'?60:airport?33:47;
       const label=airport?(korea?'평양국제비행장':c.id==='boone'?'Charlotte airport bus':'Airport · '+c.code):name;
       if(!walk)blocks.push({key:id,x:x-wide,y:y-(airport?44:68),w:wide*2,h:airport?37:61});
       const doorX=kind==='jarrod'?x-21:x;
@@ -235818,11 +236900,11 @@ window.FarmTowns=(()=>{
   const route=(from,to)=>journeys.get(from)?.get(to)||[];
   const known={
     austin:/^(outside|rabbit|upstairs|yard|town|panera|school|heb|bbq|ihop|cowboys|jing-.*|call-.*|laptop-outlet|bus)$/,
-    wilmington:/^(teeter|parents.*|neighbor.*|food-.*|family-nc|winter-park|roland-grise|hoggard|wrightsville|cfcc)$/,
+    wilmington:/^(nhrmc(?:-heart|-head|-body|-mind)?|teeter|parents.*|neighbor.*|food-.*|family-nc|winter-park|roland-grise|hoggard|wrightsville|cfcc)$/,
     charlotte:/^(briar.*|oakhurst|grandma|carolina)$/,
     santabarbara:/^(iv-.*|cep-.*|santabarbara|isla-vista|garden|campus-(courtyard|office|class|meeting|dig|tide))$/,
     edmonton:/^(ualberta.*|edmonton|campus-(snow|rink|shelves|glass|window))$/,
-    losangeles:/^losangeles-/,seattle:/^seattle-/,waterloo:/^waterloo-/,newyork:/^(newyork-|trading$|exchange-(street|floor|balcony|darkroom|ferry)$)/,
+    losangeles:/^losangeles-/,seattle:/^seattle-/,waterloo:/^waterloo-/,newyork:/^(newyork-|trading$|exchange-(street|floor|balcony|darkroom|ferry|gamestop)$)/,
     pyongyang:/^pyongyang-/,seoul:/^seoul-/,fujian:/^fujian-/,shanghai:/^shanghai-/,changchun:/^changchun-/,yunnan:/^yunnan-/,
     london:/^london-/,paris:/^paris-/,hyderabad:/^hyderabad-/,beijing:/^beijing-/,
     boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*|safari-park)$/,sandiego:/^(san-diego-|exchange-office$)/,
@@ -235873,6 +236955,7 @@ window.FarmTowns=(()=>{
   paths('neighbor-jarrod','neighbor-jarrod-up');
   paths('food-row','food-star food-fries food-crown food-mall food-downtown food-pine-valley');
   paths('food-downtown','food-riverwalk food-gi cfcc');
+  paths('nhrmc','nhrmc-heart:nhrmc-elevator nhrmc-head:nhrmc-elevator nhrmc-body:nhrmc-elevator nhrmc-mind:nhrmc-elevator');
   for(let i=1;i<FarmMall.route.length;i++)paths(FarmMall.route[i-1],FarmMall.route[i]);
   for(const [key,s] of Object.entries(FarmMall.stores))paths(s.wing,'food-'+key);
   paths('neighbor-gage','neighbor-campbell');
@@ -235880,6 +236963,7 @@ window.FarmTowns=(()=>{
   paths('neighbor-cutting','neighbor-shed neighbor-oven neighbor-glass neighbor-stairs');
   paths('grandma','oakhurst:album briar-pasture');
   paths('newyork-street','trading:exchange exchange-street');
+  paths('exchange-street','exchange-gamestop:gamestop');
   paths('losangeles-street','losangeles-monterey');
   paths('losangeles-monterey','losangeles-elac');
   paths('fujian-village','fujian-home');
@@ -235915,7 +236999,7 @@ window.FarmTowns=(()=>{
   paths('san-diego-zoo','san-diego-friends');
   paths('escondido','escondido-house');
   paths('escondido-house','escondido-low');
-  const routable=k=>k==='wrightsville'||k==='teeter'||k==='neighbor-street'||parent.has(k)||window.FarmSchoolDays?.ids.includes(k)||
+  const routable=k=>k==='nhrmc'||k==='wrightsville'||k==='teeter'||k==='neighbor-street'||parent.has(k)||window.FarmSchoolDays?.ids.includes(k)||
     all.some(c=>c.left===k||c.right===k)||k==='parents';
   let guiding='',stop='',steps=[];
   function guide(id,place='',title=''){
@@ -235949,6 +237033,7 @@ window.FarmTowns=(()=>{
       const direct=toward(stop);
       if(direct)return direct;
     }
+    if(k.startsWith('nhrmc-'))return byId('nhrmc-elevator');
     if(k==='airport')return byId('exit');
     if(k==='town-walk')return byId(local&&stop==='airport'?'exit':'town');
     if(k==='crossroads'){
@@ -238031,7 +239116,8 @@ window.FarmTogether=(()=>{
     if(!FarmTowns.routable(key)||['bus','laptop-outlet','family-nc'].includes(key))return;
     const city=FarmTowns.cityFor(key);
     if(!city)return;
-    const label=({'iv-street':'Isla Vista','iv-plaza':'Bagel Cafe','iv-beehive':'The Beehive',
+    const label=({nhrmc:'New Hanover Regional Medical Center','nhrmc-head':'New Hanover · Head','nhrmc-heart':'New Hanover · Heart',
+      'nhrmc-mind':'New Hanover · Mind','nhrmc-body':'New Hanover · Body','iv-street':'Isla Vista','iv-plaza':'Bagel Cafe','iv-beehive':'The Beehive',
       'cep-court':'UCSB · Psychology','cherokee-lisa':'Chicken Lisa’s','neighbor-scott':'Scott and Sheila’s',
       'neighbor-nash':'Nash and Taylor’s','boone-walker':'Walker Hall',ualberta:'University of Alberta',
       town:'Pflugerville',school:'Preschool',yard:'The backyard',upstairs:'Home · Upstairs'})[key]||place(key);
@@ -239492,7 +240578,7 @@ window.FarmKin=(()=>{
       localStorage.setItem('ancestral.chosen.v1','1');
     }catch{return toast('Couldn’t save your place.');}
     Homestead.leaveAccount();Homestead.open();
-    if(id&&!FarmGame.inspect().asleep&&FarmGame.inspect().sitting!=='bed'){
+    if(id&&!window.FarmOnTimeTrip?.active()&&!FarmGame.inspect().asleep&&FarmGame.inspect().sitting!=='bed'){
       if(FarmTowns.vacation(FarmDay.time()))FarmGame.visitParents();
       else FarmGame.goHome();
     }
@@ -254683,6 +255769,7 @@ window.FarmSpaceAtlas=(()=>{
   const landmarks=[
     ['neighbor-jarrod-yard','Jarrod’s house','Wilmington','house'],
     ['neighbor-scott','Pine Street','Wilmington','cottage'],
+    ['nhrmc','New Hanover Regional Medical Center','Wilmington · Hospital','hospital'],
     ['food-pine-valley','Pine Valley Library','Wilmington','library'],
     ['food-riverwalk','Riverwalk','Downtown Wilmington','boat'],
     ['briarwood','Briarwood Farm','Waxhaw · Helen’s farmhouse','barn'],
