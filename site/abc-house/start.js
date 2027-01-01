@@ -148,7 +148,8 @@ window.ABCStandalone=true;
     const stage=['abc-angry.css','abc-matter.js','abc-angry-engine.js','abc-angry.js'];
     if(bts&&stage.every(key=>files[key]))modules.push(...stage);
     const sudoku=['abc-sudoku.css','abc-sudoku-engine.js','abc-sudoku.js'];
-    if(bts&&sudoku.every(key=>files[key]))modules.push(...sudoku);
+    // The Android catalog already includes Sudoku. Both web editions load it here.
+    if(sudoku.every(key=>files[key]))modules.push(...sudoku.filter(key=>!modules.includes(key)));
     await Promise.all(modules.filter(key=>files[key]).map(key=>load(key,files[key])));
     resume.onclick=openHouse;
     openHouse();

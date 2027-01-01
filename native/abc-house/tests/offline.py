@@ -88,6 +88,16 @@ with sync_playwright() as pw:
         back()
         page.tap('[data-visit=sudoku]')
         expect(page.locator('#abc-sudoku [data-cell]')).to_have_count(81)
+        switch = page.locator('#abc-sudoku [data-sud=symbols]')
+        keys = page.locator('#abc-sudoku [data-color]')
+        for mode in ('color', 'plain', 'cats'):
+            switch.tap()
+            expect(page.locator('#abc-sudoku')).to_have_attribute('data-symbols', mode)
+            if mode == 'cats':
+                expect(keys.locator('.sud-face')).to_have_count(9)
+            else:
+                expect(keys.locator('.sud-digit')).to_have_text(list('123456789'))
+                expect(keys.locator('.sud-color')).to_have_count(9 if mode == 'color' else 0)
         back()
         page.tap('[data-visit=fling]')
         expect(page.locator('#abc-angry[data-game=fling] .ab-canvas')).to_be_visible()

@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.ld0.abchouse" android:versionCode="4" android:versionName="1.1.1">
+    package="org.ld0.abchouse" android:versionCode="5" android:versionName="1.2.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <queries>
         <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
