@@ -24,6 +24,7 @@
 #modal .faces-app button:where(:hover,:focus-visible){background:#e1f4ff;outline:2px solid #2479c0;outline-offset:-2px}
 #modal .faces-app button:active{transform:translateY(1px)}
 #modal .faces-app img{image-rendering:pixelated;display:block;width:60px;height:60px;border-radius:50%;background:#cdeaff;box-shadow:0 0 0 1px #b6cfe1}
+#modal .faces-app img.faces-wobot,#st .st-icon img.faces-wobot{image-rendering:auto}
 #modal .faces-app :is(nav,.faces-search){position:sticky;top:0;z-index:2;display:flex;gap:7px;justify-content:space-between;padding:7px 9px;background:#e8f3fc}
 #modal .faces-app input{display:block;min-width:0;width:100%;border-radius:24px;padding:9px 15px;min-height:44px;color:var(--face-ink);background:#fff;border:1px solid #83adcf;font:16px/1.25 system-ui,sans-serif}
 #modal .faces-list{display:grid;gap:7px;padding:4px 9px 14px;grid-template-columns:repeat(auto-fit,minmax(min(90px,30%),1fr))}
@@ -53,13 +54,6 @@ body.farm-active #modal[data-kind=life-faces] .little-life .faces-app :is(button
   font-family:system-ui,sans-serif;
 }
 body.farm-active #modal[data-kind=life-faces] .faces-app h4{font-size:22px}
-.faces-app article .faces-fact button.faces-ink {
-  display:block;width:100%;min-height:36px;min-width:0;border:0;border-radius:2px;
-  background:#09090b;color:white;padding:7px 9px;box-shadow:none;
-  overflow-wrap:anywhere;line-height:1.3;text-align:left;white-space:normal;
-}
-.faces-app article .faces-fact button.faces-ink[aria-expanded=true] {background:#d9edff;color:#163b59}
-.faces-app article .faces-fact button.faces-ink:focus-visible {outline:3px solid #377dca}
 
 #modal .faces-pages{display:flex;gap:6px;padding:3px 9px 9px;background:#e8f3fc}
 #modal .faces-pages button{flex:1;justify-content:center;white-space:nowrap;padding-inline:2px}
@@ -73,6 +67,7 @@ body.farm-active #modal[data-kind=life-faces] .faces-app h4{font-size:22px}
 #modal .faces-app :is(.faces-banner,.faces-intro) button[data-switch-to]:disabled{background:#e6e0fb;color:#3e2867;border-color:#d3c9ec;opacity:1;box-shadow:none}
 
 #modal .faces-app .faces-intro{padding:0 15px 13px;background:white;font-weight:600;line-height:1.38}
+#modal .faces-app section + .faces-intro{padding-top:12px}
 #modal .faces-app .faces-intro small{font-size:14px;font-weight:400}
 #modal .faces-app .faces-intro button{display:flex;justify-content:center;margin-top:9px;background:#eff7fe}
 #modal .faces-app .faces-intro summary{padding:13px 0 7px;cursor:pointer;color:var(--face-blue);font-size:15px}
