@@ -2,3 +2,5 @@
 yhwh/ios/Ancestral-Xcode.zip
 yhwh/ios/Ancestral-unsigned.ipa
 yhwh/ios/Wobot-unsigned.ipa
+# The COO workflow privately signs and serves YTDL.
+yhwh/ios/YTDL-unsigned.ipa
