@@ -40,7 +40,7 @@ export async function porch(request, env) {
     }
     if(size>6144&&!raw.includes('"what-send"'))return fail('Too long.',413);
     data=JSON.parse(raw+decoder.decode());
-    // Only a bounded photo or voice note may exceed the ordinary envelope.
+    // Only a bounded photo, voice note or video part may exceed the ordinary envelope.
     if(size>6144&&(data?.op!=='what-send'||data.family!==true||data.air||
       typeof data.media!=='string'||data.media.length>160000||size-data.media.length>6144))return fail('Too long.',413);
   } catch {return fail('Incomplete letter.');}

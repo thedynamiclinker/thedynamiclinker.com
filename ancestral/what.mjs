@@ -1,6 +1,7 @@
 // Private chat uses the authenticated account assignment. A character name,
 // imported address, device token from a previous assignment or room ID alone
 // cannot open a conversation. The family Durable Object serializes requests.
+import {previewFor} from './what-preview.mjs';
 import {contactAddress, sameAddress, reserved} from './identity.mjs';
 const reply=(x,status=200)=>Response.json(x,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const fail=(error,status=400)=>reply({error},status);
@@ -20,6 +21,12 @@ const schema=`
  CREATE INDEX IF NOT EXISTS what_thread ON what_messages(room,id);
  CREATE INDEX IF NOT EXISTS what_throttle ON what_messages(sender,at);
  CREATE TABLE IF NOT EXISTS what_media (message INTEGER PRIMARY KEY, kind TEXT NOT NULL, content TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS what_video (
+   sender TEXT, nonce TEXT, room TEXT, part INTEGER, parts INTEGER, content TEXT NOT NULL,
+   at INTEGER, message INTEGER, PRIMARY KEY(sender,nonce,part)
+ );
+ CREATE INDEX IF NOT EXISTS what_clip ON what_video(message,part);
+ CREATE INDEX IF NOT EXISTS what_staging ON what_video(at) WHERE message IS NULL;
  CREATE TABLE IF NOT EXISTS what_receipts (
    message INTEGER, account TEXT, delivered INTEGER, seen INTEGER, shared INTEGER, PRIMARY KEY(message,account)
  );
@@ -130,10 +137,22 @@ export async function what(family,book,me,role,account,roles,data){
     sql.exec('INSERT OR REPLACE INTO what_pictures VALUES (?,?,?)',room,version,data.picture);
     return reply({version});
   }
+  if(op==='what-preview'){
+    if(!existing||!Number.isSafeInteger(data.message))return fail('Choose a message.');
+    const row=one('SELECT body FROM what_messages WHERE room=? AND id=?',room,data.message);
+    if(!row)return fail('Message unavailable.',404);
+    // Run the network portion after releasing the family object's write lock.
+    return async()=>reply(await previewFor(family,self,row.body));
+  }
   if(op==='what-media'){
     if(!existing||!Number.isSafeInteger(data.message))return fail('Choose an attachment.');
-    const file=one('SELECT content FROM what_media f JOIN what_messages m ON m.id=f.message WHERE m.room=? AND m.id=?',room,data.message);
-    return file?reply(file):fail('Attachment unavailable.',404);
+    const file=one('SELECT f.kind,f.content FROM what_media f JOIN what_messages m ON m.id=f.message WHERE m.room=? AND m.id=?',room,data.message);
+    if(!file)return fail('Attachment unavailable.',404);
+    if(file.kind!=='video'||data.preview===true)return reply({content:file.content||null});
+    const part=data.part??0;
+    if(!Number.isInteger(part)||part<0||part>=75)return fail('Invalid part.');
+    const piece=one('SELECT content,part,parts FROM what_video WHERE message=? AND part=?',data.message,part);
+    return piece?reply(piece):fail('Part unavailable.',404);
   }
   if(op==='what-thread'){
     const before=data.before??Number.MAX_SAFE_INTEGER;
@@ -159,8 +178,35 @@ export async function what(family,book,me,role,account,roles,data){
   if(quote!==null&&(!Number.isSafeInteger(quote)||!one('SELECT 1 FROM what_messages WHERE id=? AND room=?',quote,room)))
     return fail('Choose a message in this chat.');
   const media=data.media;
+  const {part,parts}=data;
   let kind;
-  if(media!==undefined){
+  if(parts!==undefined||part!==undefined){
+    if(!Number.isInteger(parts)||parts<1||parts>75)return fail('Choose a video up to 8 MB.');
+    if(part!==undefined){
+      // Orphaned uploads stay private, expire on subsequent uploads and
+      // are bounded per sender. Retrying an identical part is idempotent.
+      if(!Number.isInteger(part)||part<0||part>=parts||typeof media!=='string'||!media.length||
+          media.length>150000||(part+1<parts&&media.length!==150000)||
+          (part===0&&!/^data:video\/(?:(?:mp4|quicktime);base64,AAAA|webm;base64,GkXf)/.test(media))||
+          !/^[A-Za-z0-9+/]+={0,2}$/.test(part?media:media.slice(media.indexOf(',')+1)))return fail('Unsupported video.');
+      const old=one('SELECT room,parts,content FROM what_video WHERE sender=? AND nonce=? AND part=?',self,nonce,part);
+      if(old){
+        if(old.room!==room||old.parts!==parts||old.content!==media)return fail('Video number already used.',409);
+        return reply({part});
+      }
+      if(one('SELECT 1 FROM what_messages WHERE sender=? AND nonce=?',self,nonce))return fail('Message number already used.',409);
+      sql.exec('DELETE FROM what_video WHERE message IS NULL AND at<?',now-30*60000);
+      if(one('SELECT count(*) AS n FROM what_video WHERE sender=? AND message IS NULL',self).n>=150)
+        return fail('Wait for the current uploads to finish.',429);
+      sql.exec('INSERT INTO what_video VALUES (?,?,?,?,?,?,?,NULL)',self,nonce,room,part,parts,media,now);
+      return reply({part});
+    }
+    if(media!==undefined&&(typeof media!=='string'||media.length>45000||!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(media)))
+      return fail('Invalid video preview.');
+    const clip=one('SELECT count(*) AS n,sum(length(content)) AS size FROM what_video WHERE sender=? AND nonce=? AND room=? AND parts=?',self,nonce,room,parts);
+    if(clip.n!==parts||clip.size>11184850)return fail('Incomplete or oversized video.');
+    kind='video';
+  }else if(media!==undefined){
     if(typeof media!=='string'||media.length>160000||!/^data:(?:image\/jpeg|audio\/(?:mp4|webm));base64,[a-zA-Z0-9+/]+={0,2}$/.test(media))
       return fail('Choose a smaller photo or voice message.');
     if(!/^(?:data:image\/jpeg;base64,\/9j\/|data:audio\/webm;base64,GkXf|data:audio\/mp4;base64,AAAA)/.test(media))return fail('Unsupported attachment.');
@@ -168,7 +214,9 @@ export async function what(family,book,me,role,account,roles,data){
   }
   const previous=one('SELECT * FROM what_messages WHERE sender=? AND nonce=?',self,nonce);
   if(previous){
-    if(previous.room!==room||previous.body!==body||previous.quote!==quote||one('SELECT content FROM what_media WHERE message=?',previous.id)?.content!==media)return fail('Message number already used.',409);
+    const old=one('SELECT kind,content FROM what_media WHERE message=?',previous.id);
+    if(previous.room!==room||previous.body!==body||previous.quote!==quote||old?.kind!==kind||
+       old?.content!==(kind==='video'?media||'':media))return fail('Message number already used.',409);
     return reply({room,id:previous.id,at:previous.at});
   }
   if(one('SELECT count(*) AS n FROM what_messages WHERE sender=? AND at>?',self,now-60000).n>=100)return fail('Please wait before sending again.',429);
@@ -179,7 +227,8 @@ export async function what(family,book,me,role,account,roles,data){
       for(const id of ids)sql.exec('INSERT INTO what_members VALUES (?,?)',room,id);
     }
     const {id}=one('INSERT INTO what_messages(room,sender,nonce,body,at,quote) VALUES(?,?,?,?,?,?) RETURNING id',room,self,nonce,body,now,quote);
-    if(media)sql.exec('INSERT INTO what_media VALUES (?,?,?)',id,kind,media);
+    if(kind)sql.exec('INSERT INTO what_media VALUES (?,?,?)',id,kind,media||'');
+    if(kind==='video')sql.exec('UPDATE what_video SET message=? WHERE sender=? AND nonce=? AND room=? AND parts=?',id,self,nonce,room,parts);
     sql.exec('INSERT INTO what_receipts(message,account) SELECT ?,account FROM what_members WHERE room=? AND account<>?',id,room,self);
     sql.exec('UPDATE what_rooms SET latest=? WHERE id=?',id,room);
     return id;

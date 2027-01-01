@@ -94,9 +94,70 @@ test('What? uses authenticated accounts, durable conversations and per-recipient
   await api(2,'media',{room:group.room,message:pic.id},404);
   await api(0,'send',{room,nonce:'7'.repeat(24),body:'x',media:'data:text/html;base64,YWJj'},400);
   await api(0,'list',{media},413);
+  const upload={room,nonce:'8'.repeat(24),body:'Video',parts:2};
+  const head='data:video/mp4;base64,AAAA'.padEnd(150000,'A'),tail='AA==';
+  await api(0,'send',{...upload,part:0,media:'data:text/html;base64,AAAA'},400);
+  await api(0,'send',{...upload,part:0,media:head});
+  await api(0,'send',{...upload,part:0,media:head});
+  await api(0,'send',{...upload,media:jpeg},400);
+  assert.equal((await api(1,'thread',{room})).messages.at(-1).id,pic.id);
+  await api(0,'send',{...upload,part:1,media:tail});
+  await api(0,'send',{...upload,part:1,media:'BB=='},409);
+  const clip=await api(0,'send',{...upload,media:jpeg});
+  await restart();
+  assert.deepEqual(await api(0,'send',{...upload,media:jpeg}),clip);
+  assert.equal((await api(1,'thread',{room})).messages.at(-1).media,'video');
+  const video={room,message:clip.id};
+  assert.deepEqual(await api(1,'media',{...video,preview:true}),{content:jpeg});
+  assert.equal((await api(1,'media',video)).content,head);
+  assert.deepEqual(await api(1,'media',{...video,part:1}),{content:tail,part:1,parts:2});
+  await api(2,'media',video,403);
+  await api(2,'media',{...video,room:group.room},404);
+  await api(1,'preview',{...video,url:'https://example.org'});
+  await api(2,'preview',video,403);
+  await api(2,'preview',{...video,room:group.room},404);
+  const site=await api(0,'send',{room,nonce:'9'.repeat(24),body:'Read https://example.org/story#about.'});
+  const urls=[],original=globalThis.fetch;
+  try{
+    globalThis.fetch=async(url,opts)=>{
+      urls.push(url);assert.equal(opts.redirect,'manual');
+      assert.equal(opts.headers.Cookie,undefined);
+      if(url==='https://example.org/story')return new Response(null,{status:302,headers:{location:'/news/story'}});
+      if(url.endsWith('.jpg'))return new Response(Uint8Array.of(255,216,255,0,0,0),{headers:{'Content-Type':'image/jpeg'}});
+      return new Response(`<head><title>Fallback</title>
+        <meta content="Cats &amp; dogs" property="og:title">
+        <meta property='og:site_name' content='News'>
+        <meta content='https://127.0.0.1/private' property='og:image:secure_url'>
+        <meta property='og:image' content='cover.jpg'></head>`,{headers:{'Content-Type':'text/html; charset=utf-8'}});
+    };
+    for(const account of [0,1]){
+      const card=await api(account,'preview',{room,message:site.id,url:'https://other.com'});
+      assert.deepEqual(card,{site:'News',title:'Cats & dogs',image:'data:image/jpeg;base64,/9j/AAAA'});
+    }
+    assert.deepEqual(urls,['https://example.org/story','https://example.org/news/story','https://example.org/news/cover.jpg']);
+  }finally{globalThis.fetch=original;}
   players.mei.account='c'.repeat(32);
   await api(1,'thread',{room},403);
   assert.equal((await api(1,'list')).threads.length,0);
   await api(0,'send',{room,nonce:'f'.repeat(24),body:'no'},409);
   db.close();
+});
+
+test('What? preview limits URLs, redirects and remote bytes',async()=>{
+  const {previewFor}=await import('../ancestral/what-preview.mjs');
+  const original=globalThis.fetch,requests=[];
+  try{
+    globalThis.fetch=async(url)=>{
+      requests.push(url);
+      if(url.endsWith('redirect'))return new Response(null,{status:302,headers:{location:'https://[::1]/'}});
+      if(url.endsWith('large'))return new Response(new Uint8Array(200000),{headers:{'Content-Type':'image/webp'}});
+      return new Response('<title>Safe title</title><meta name="twitter:image" content="/large">',{headers:{'Content-Type':'text/html'}});
+    };
+    for(const link of ['https://127.0.0.1/a','https://0x7f000001/','https://me:pass@example.org','https://example.org:8080/',
+        'https://localhost','https://[::1]/','https://machine.local','https://example.internal','file:///etc/hosts','https://example.org/redirect']){
+      assert.deepEqual(await previewFor({},'caller',link),{});
+    }
+    assert.deepEqual(requests,['https://example.org/redirect']);
+    assert.deepEqual(await previewFor({},'caller','www.example.org/'),{title:'Safe title',site:''});
+  }finally{globalThis.fetch=original;}
 });
