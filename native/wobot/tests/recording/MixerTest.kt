@@ -57,6 +57,11 @@ fun main() {
         val t = now() + 20_000
         RecordingAudio.microphone(mic, 1920, t)
         checkFrame(t, 27_000)
+        val withApp = RecordingAudio.mix(t)
+        RecordingAudio.addPlayback(withApp, shortArrayOf(5000, 1000, 32767, 32767, -6000, -4000), 4)
+        check(withApp[0].toInt() == 28_800) // both voices + audible playback
+        check(withApp[1].toInt() == 32_767) // loud input never wraps negative
+        check(withApp[2].toInt() == 27_000) // no stale samples on a short read
         checkFrame(t + 20_000, 15_000)
         RecordingAudio.cancel(owner)
         RecordingAudio.startVoice(owner, "a")
@@ -65,5 +70,5 @@ fun main() {
         RecordingAudio.stop()
     }
     checkFrame(now(), 0)
-    println("PASS mic ownership, silence, ring rollover, split stereo PCM, resampling, overlap and interruption")
+    println("PASS mic ownership, silence, ring rollover, split stereo PCM, app playback, resampling, overlap and interruption")
 }

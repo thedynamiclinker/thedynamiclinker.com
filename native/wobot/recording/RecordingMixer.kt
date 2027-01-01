@@ -78,10 +78,7 @@ internal class RecordingMixer(
                 closePlayback()
                 status(unavailable)
             } else {
-                for (i in 0 until count / 2) {
-                    val app = (stereo[2 * i].toInt() + stereo[2 * i + 1]) * 3 / 10
-                    mixed[i] = (mixed[i] + app).coerceIn(-32768, 32767).toShort()
-                }
+                RecordingAudio.addPlayback(mixed, stereo, count)
             }
         }
         output.audio(mixed, nextUs - 20_000)

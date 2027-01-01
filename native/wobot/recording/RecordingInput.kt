@@ -38,7 +38,9 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
     }
 
     fun accept(data: ByteBuffer, bytes: Int) {
-        if (!enabled || bytes !in 960..data.remaining() || bytes % 960 != 0 || !allowed()) return
+        // syncMicrophone sets enabled on mute, pause, disconnect or a change
+        // in permissions. Keep binder calls off WebRTC’s real-time audio thread.
+        if (!enabled || bytes !in 960..data.remaining() || bytes % 960 != 0) return
         val time = commandTimeUs()
         RecordingAudio.microphone(data, bytes, time)
         active?.offer(data, bytes, time)
@@ -99,10 +101,7 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
                     if (closed) return
                     Model(path.absolutePath).use { model ->
                         if (closed) return
-                        Recognizer(model, 16000f).use { decoder ->
-                            decoder.setWords(true)
-                            decode(decoder)
-                        }
+                        decode(model)
                     }
                 }
             } catch (_: Exception) {
@@ -115,7 +114,10 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
             }
         }
 
-        private fun decode(decoder: Recognizer) {
+        private fun decode(model: Model) {
+            // Include similar-sounding alternatives so a question or negation
+            // needn't be forced into the closest start/stop command.
+            val grammar = app.assets.open("recording-phrases.json").bufferedReader().use { it.readText() }
             val detector = speechDetector()
             val main = Handler(Looper.getMainLooper())
             var turn = -1L
@@ -123,6 +125,9 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
             var count = 0
             var quiet = 0
             var voiced = 0
+            // Keep 180 ms before the first voiced frame so quiet consonants survive.
+            val lead = ShortArray(18 * 160)
+            var head = 0
             // Reject long utterances in full. Never recognize just their tail.
             val utterance = ShortArray(16_000 * 5)
             try {
@@ -131,6 +136,8 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
                     if (audio.generation != generation || closed) continue
                     if (turn != audio.generation || audio.time - previous > 180_000) {
                         turn = audio.generation
+                        lead.fill(0)
+                        head = 0
                         count = 0
                         quiet = 0
                         voiced = 0
@@ -144,15 +151,30 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
                         quiet = 0
                         voiced++
                     } else quiet++
-                    if (count == 0 && !speech) continue
+                    if (count == 0) {
+                        if (!speech) {
+                            frame.copyInto(lead, head)
+                            head = (head + frame.size) % lead.size
+                            continue
+                        }
+                        lead.copyInto(utterance, 0, head)
+                        lead.copyInto(utterance, lead.size - head, 0, head)
+                        count = lead.size
+                        lead.fill(0)
+                        head = 0
+                    }
                     if (count + frame.size <= utterance.size) frame.copyInto(utterance, count)
                     count = min(count + frame.size, utterance.size + 1)
                     if (quiet < 43) continue
                     if (voiced >= 23 && count <= utterance.size && commandTimeUs() - audio.time < 1_200_000 &&
                         audio.generation == generation && !closed) {
-                        decoder.reset()
-                        decoder.acceptWaveForm(utterance, count)
-                        val start = finalRequest(decoder.finalResult)
+                        // Reuse the model. A fresh recognizer starts word timestamps at
+                        // zero for each clip, including after microphone interruptions.
+                        val start = Recognizer(model, 16000f, grammar).use { decoder ->
+                            decoder.setWords(true)
+                            decoder.acceptWaveForm(utterance, count)
+                            finalRequest(decoder.finalResult, count / 16000.0)
+                        }
                         if (start != null) main.post {
                             if (!closed && active === this && enabled && allowed() &&
                                 generation == audio.generation && commandTimeUs() - audio.time < 1_700_000) {
@@ -167,6 +189,7 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
                 }
             } finally {
                 utterance.fill(0)
+                lead.fill(0)
                 detector?.close()
             }
         }
@@ -175,15 +198,28 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
     private companion object {
         val decoderLock = Any()
 
-        fun finalRequest(result: String): Boolean? {
+        fun finalRequest(result: String, seconds: Double): Boolean? {
             val finished = JSONObject(result)
             val words = finished.optJSONArray("result") ?: return null
-            if (words.length() !in 2..5) return null
-            val text = finished.optString("text").removePrefix("robot ").removePrefix("whoa but ")
+            if (words.length() !in 2..8) return null
+            // Refuse a recognized substring when the speaker said more than the
+            // command. The clip has 180 ms of lead-in and 430 ms of trailing quiet.
+            val onset = words.optJSONObject(0)?.optDouble("start") ?: return null
+            val end = words.optJSONObject(words.length() - 1)?.optDouble("end") ?: return null
+            if (onset !in 0.0..0.32 || seconds - end !in 0.12..0.50) return null
+            // The model recognizes the custom name as "robot" or "whoa but".
+            val raw = finished.optString("text")
+            val text = when {
+                raw.startsWith("robot ") -> raw.removePrefix("robot ")
+                raw.startsWith("whoa but ") -> raw.removePrefix("whoa but ")
+                else -> raw
+            }
             val request = recordingCommand(text) ?: return null
             val required = text.split(' ').size
-            for (i in words.length() - required until words.length()) {
-                if (words.optJSONObject(i)?.optDouble("conf", 0.0)?.let { it >= 0.68 } != true) return null
+            for (i in 0 until words.length()) {
+                val threshold = if (i < words.length() - required) 0.60 else 0.65
+                val confidence = words.optJSONObject(i)?.optDouble("conf", 0.0) ?: return null
+                if (confidence !in threshold..1.0) return null
             }
             return request
         }

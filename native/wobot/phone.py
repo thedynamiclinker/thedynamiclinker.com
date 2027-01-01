@@ -36,8 +36,8 @@ for module in ('app', 'wear'):
     gradle = android / module / 'build.gradle.kts'
     edit(gradle, 'applicationId = "io.github.colonelpanic8.freefall"', 'applicationId = "org.ld0.wobot"')
     edit(gradle, 'applicationIdSuffix = ".debug"', '// Wobot service resolves its manager by package name')
-    edit(gradle, '?: 3001', '?: 7')
-    edit(gradle, '?: "0.28.0-dev"', '?: "0.4.0"')
+    edit(gradle, '?: 3001', '?: 8')
+    edit(gradle, '?: "0.28.0-dev"', '?: "0.4.1"')
     # Keep code identifiers, protocol strings, action IDs and class references intact.
     for path in (android/module/'src').rglob('*.kt'):
         s = path.read_text()
@@ -52,7 +52,7 @@ for module in ('app', 'wear'):
     shutil.copy(root/'LICENSE', licenses/'Freefall.txt')
     for name, folder in [('Shizuku','Shizuku'),('Shizuku-API','Shizuku/api')]:
         shutil.copy(root.parent/folder/'LICENSE', licenses/(name+'.txt'))
-    (licenses/'Wobot.txt').write_text('Wobot 0.4.0 · LD, 2026\nModified Freefall, Shizuku and Shizuku-API. Combined phone service, consent, launch, voice, screen recording, Ancestral and interface changes.\nhttps://github.com/thedynamiclinker/thedynamiclinker.com/tree/master/native/wobot')
+    (licenses/'Wobot.txt').write_text('Wobot 0.4.1 · LD, 2026\nModified Freefall, Shizuku and Shizuku-API. Combined phone service, consent, launch, voice, screen recording, Ancestral and interface changes.\nhttps://github.com/thedynamiclinker/thedynamiclinker.com/tree/master/native/wobot')
 gradle = android/'app/build.gradle.kts'
 edit(gradle, '    implementation(libs.shizuku.api)\n    implementation(libs.shizuku.provider)', '')
 edit(gradle, '    packaging {', '''    packaging {

@@ -77,15 +77,21 @@ internal object RecordingControl {
         }
         val manager = context.getSystemService(NotificationManager::class.java)
         try {
-            if (manager?.areNotificationsEnabled() != true) {
+            if (manager?.areNotificationsEnabled() != true ||
+                (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE)
+            ) {
                 Toast.makeText(context, "Open Wobot and tap REC to choose your screen.", Toast.LENGTH_LONG).show()
                 mutable.value = existing
                 return
             }
+            // A notification launched over another app must return to that
+            // app when the picker closes. Reopening the dashboard pauses voice.
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
             val tap = PendingIntent.getActivity(context, REVIEW, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             manager.notify(REVIEW, notification(context).setContentTitle("Record screen?")
                 .setContentText("Tap to choose what Android shares with Wobot.")
                 .setAutoCancel(true).setContentIntent(tap).build())
+            Toast.makeText(context, "Tap Wobot’s notification to choose what to record.", Toast.LENGTH_LONG).show()
             main.postDelayed({
                 if (serial == attempt && state.value.phase == "consent" && (context.applicationContext as? FreefallApplication)?.visibleDashboards == 0) {
                     consent(context, Activity.RESULT_CANCELED, null)

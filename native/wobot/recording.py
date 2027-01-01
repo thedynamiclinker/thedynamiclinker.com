@@ -15,7 +15,11 @@ def install_recording(main):
     edit(manifest, permission, permission + '''
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />''')
     edit(manifest, '    </application>', '''
-        <activity android:name=".recording.RecordingConsentActivity" android:exported="false" />
+        <activity
+            android:name=".recording.RecordingConsentActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="" />
         <service
             android:name=".recording.RecordingService"
             android:exported="false"

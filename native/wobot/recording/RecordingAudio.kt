@@ -16,6 +16,15 @@ internal object RecordingAudio {
     fun stop() { active = null }
     fun mix(nowUs: Long): ShortArray = active?.read(tick(nowUs)) ?: ShortArray(FRAME)
 
+    /** Playback is stereo. Leave headroom for the two voices and ignore the
+     * unused end of the buffer after a short nonblocking read. */
+    fun addPlayback(mono: ShortArray, stereo: ShortArray, count: Int) {
+        for (i in 0 until min(mono.size, min(stereo.size, count) / 2)) {
+            val app = (stereo[2 * i].toInt() + stereo[2 * i + 1]) * 3 / 10
+            mono[i] = (mono[i] + app).coerceIn(-32768, 32767).toShort()
+        }
+    }
+
     fun microphone(input: ByteBuffer, bytes: Int, time: Long) {
         active?.write(input, bytes, tick(time))
     }
@@ -161,8 +170,10 @@ internal object RecordingAudio {
 
 // Deliberately match the whole request. Quoted instructions, negations,
 // questions, partial recognition and assistant messages are never commands.
-private val requestPhrase = Regex("""(?:wobot[\s,]+)?(start|stop)\s+(?:screen\s+)?recording[.!]?""",
-    RegexOption.IGNORE_CASE)
+private val requestPhrase = Regex(
+    """(?:wobot[\s,]+)?(?:please\s+)?(start|stop)\s+(?:(?:(?:a|the)\s+)?(?:screen\s+)?recording|recording\s+my\s+screen)(?:\s+now)?[.!]?""",
+    RegexOption.IGNORE_CASE,
+)
 
 internal fun recordingCommand(text: String?): Boolean? {
     if (text == null || text.length > 96) return null

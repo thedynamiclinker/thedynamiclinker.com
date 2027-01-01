@@ -85,13 +85,13 @@ class RecordingConsentActivity : ComponentActivity() {
                         Column(Modifier.widthIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text("Record your screen?", style = MaterialTheme.typography.headlineSmall)
                             Text("Android will ask what to capture. A full screen recording can include private messages and notifications.")
-                            Text("The video includes Wobot’s spoken replies and your voice when Wobot is listening. Muting Wobot’s mic or leaving the session stops recording your voice.")
+                            Text("Your voice is included while Wobot listens. Return to the app you’re controlling to keep talking. Mute Wobot’s mic or end the session to leave your voice out.")
                             if (Build.VERSION.SDK_INT >= 29) {
                                 Text("Android 10 and later can also record audio from apps that allow it, even outside a session. You can decline audio permission and still record video.")
                             } else {
                                 Text("Recording other apps’ audio requires Android 10 or later.")
                             }
-                            Text("Tap Stop in Wobot or use the recording notification to save the video on this phone.")
+                            Text("Say “Stop recording” while Wobot is listening, tap Stop in Wobot or use the notification to save the video here.")
                             Button(
                                 onClick = ::review,
                                 enabled = !waiting,

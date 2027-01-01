@@ -63,7 +63,7 @@ internal fun RecordingStatus(grug: Boolean) {
     val title = when (state.phase) {
         "consent" -> "Tap REC to review screen recording."
         "starting" -> "Starting recording…"
-        "recording" -> if (grug) "Wobot filming. Tap Stop to save." else "Recording screen · Tap Stop to save."
+        "recording" -> if (grug) "Wobot filming. Say “Stop recording” or tap Stop." else "Recording screen · Say “Stop recording” or tap Stop to save."
         "saving" -> "Saving recording…"
         else -> ""
     }

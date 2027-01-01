@@ -74,9 +74,11 @@ With Android SDK and AndroidX Core classes on the compile path, run the timing a
 ```sh
 out=$(mktemp -d)
 kotlinc -cp "$ANDROID_JAR:$CORE_JAR" recording/RecordingAudio.kt recording/RecordingWriter.kt tests/recording/*.kt -d "$out"
-for test in ClockTestKt MixerTestKt; do
+for test in ClockTestKt MixerTestKt CommandTestKt; do
     kotlin -cp "$out" "io.github.colonelpanic8.freefall.recording.$test"
 done
 ```
+
+The opt-in [recording-test] build on the hosted emulator exercises Android’s picker, cancellation, a short recording, stop and local MP4 track verification on a fresh, signed-out device.
 
 On a phone, cancel Android’s picker once and check that no movie appears. Then start a full screen recording during a call with Wobot. Ask it to open a media player, play a capture-enabled clip, interrupt a spoken reply, briefly mute and unmute Wobot, and stop the recording. Check the local movie for both voices, the muted interval, playback and timing. Test a second recording stopped by Android and confirm the call stays usable.

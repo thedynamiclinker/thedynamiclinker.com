@@ -18,6 +18,7 @@ def install_recording_audio(main):
     (src / 'recording').mkdir(exist_ok=True)
     for name in ('RecordingAudio.kt', 'RecordingInput.kt'):
         shutil.copy(HERE / 'recording' / name, src / 'recording' / name)
+    shutil.copy(HERE / 'recording/recording-phrases.json', main / 'assets')
     # JNA binds by name. Wobot currently keeps R8 off for WebRTC.
     with (main.parents[1] / 'proguard-rules.pro').open('a') as rules:
         rules.write('\n-keep class org.vosk.** { *; }\n-keep class com.sun.jna.** { *; }\n')
