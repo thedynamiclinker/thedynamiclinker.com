@@ -22047,7 +22047,7 @@ window.FarmScore=(()=>{
     muting=setTimeout(adjust,Math.ceil(duckEnd-performance.now())+5);
   }
   function route(){
-    if(document.querySelector('#abc-angry'))return '';
+    if(document.querySelector('#abc-angry,#abc-house[open][data-edition=btsHouse]'))return '';
     const dialog=document.querySelector('#modal[open]');
     if(dialog){
       const tag=dialog.querySelector('[data-score]')?.dataset.score;
@@ -180329,7 +180329,8 @@ window.ABCCats=(()=>{
     const start=old.board?E.restore(old.board):E.create(ABCHouse.age()===4?2:1);
     let s=start,selected=null,guide=null,feedback='',screen='',focus=null;
     const dressed=()=>s.advanced&&!bts;
-    const prefs={music:old.music===true,haptics:old.haptics===true,pixel:old.pixel!==false,switch:old.switch!==false,sound:old.sound!==false,
+    const houseMusic=bts&&ABCHouse.music();
+    const prefs={music:houseMusic?houseMusic.on():old.music===true,haptics:old.haptics===true,pixel:old.pixel!==false,switch:old.switch!==false,sound:old.sound!==false,
       marks:old.marks===true,zh:old.zh===true,room:rooms[old.room]?Number(old.room):0};
     // Keep the original preference key in ABC saves. BTS has a separate book.
     const t=str=>prefs.zh&&(bts?korean:languages)[str]||str;
@@ -180351,7 +180352,7 @@ window.ABCCats=(()=>{
     // A quiet, locally synthesized music box, independent of tap sounds.
     let timer=0,beat=0,bus;
     function music(){
-      if(!prefs.music||document.hidden||!root.isConnected){
+      if(houseMusic||!prefs.music||document.hidden||!root.isConnected){
         clearInterval(timer);timer=0;
         if(bus){bus.disconnect();bus=null;}
         return;
@@ -180930,7 +180931,7 @@ window.ABCCats=(()=>{
       else if(id==='language')prefs.zh=!prefs.zh;
       else if(['sound','music','haptics','switch','marks'].includes(id)){
         prefs[id]=!prefs[id];
-        if(id==='music')music();
+        if(id==='music'){if(houseMusic){houseMusic.toggle();prefs.music=houseMusic.on();}else music();}
         if(id==='haptics')vibrate();
       }
       else if(/^room[0-4]$/.test(id))prefs.room=+id.at(-1);
@@ -181240,6 +181241,11 @@ window.ABCCatSudoku=(()=>{
     const previous=[...dialog.children].filter(c=>!c.inert);
     previous.forEach(c=>c.inert=true);
     dialog.append(root);
+    if(band&&ABCHouse.music()){
+      const music=dialog.querySelector('#abc-bts-music').cloneNode(true);
+      music.removeAttribute('id');music.onclick=ABCHouse.music().toggle;
+      $('.sud-tools').append(music);
+    }
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     function tile(parent,type,id,label){
       const b=document.createElement('button');b.type='button';b.dataset[type]=id;
@@ -183881,7 +183887,9 @@ window.AngryBTS=(()=>{
     const particles=[],trail=[];
     const foley=makeFoley();
     window.FarmScore?.refresh?.();
-    const soundtrack=makeSoundtrack(root,owner,sound);
+    // BTS House owns the player. A stage borrows its controls for this visit.
+    const shared=band&&ABCHouse.music();
+    const soundtrack=shared||makeSoundtrack(root,owner,sound);
     const view={zoom:0,x:0,kick:0,slow:0,previous:[]};
     const render=()=>film?drawFilm():art.draw(stage,id,v,particles,trail,view);
     // Keep poses only for shots that can win. Replaying never runs a
@@ -184219,7 +184227,8 @@ window.AngryBTS=(()=>{
         return false;
       },
       destroy(){
-        observer.disconnect();cancelAnimationFrame(raf);editor?.destroy();foley.destroy();soundtrack.destroy();
+        observer.disconnect();cancelAnimationFrame(raf);editor?.destroy();foley.destroy();
+        if(shared)shared.mute(false);else soundtrack.destroy();
         document.removeEventListener('visibilitychange',cancel);root.remove();
         window.FarmScore?.refresh?.();
       }
@@ -184684,9 +184693,29 @@ window.AngryBTS=(()=>{
     }
   }
 
-  // One player across stages and replays. The offline edition and Ancestral
-  // both serve the same immutable recordings from one installed package.
-  function scoreURL(index){return 'bts-score/'+index+'.mp3';}
+  // The two native shells each cache verified tracks through a local media
+  // route. Web editions use the same-origin Cloudflare path and their worker.
+  const webScore=['ld0.org','thedynamiclinker.com'].includes(location.hostname);
+  const firstSong=2; // IDOL opens on the beat.
+  function scoreURL(index){
+    return (webScore?'/bts-house/score/v1/':'bts-score/')+index+'.mp3';
+  }
+  const preference=owner=>'bts-house.music.'+owner;
+  function musicOn(owner){
+    try{return localStorage.getItem(preference(owner))!=='off';}catch{return true;}
+  }
+  let warm,primed=false;
+  function preload(i){
+    if(document.hidden||navigator.connection?.saveData||warm?.getAttribute('src')===scoreURL(i))return;
+    warm??=new Audio();
+    warm.preload='auto';
+    warm.src=scoreURL(i);
+    warm.onerror=()=>{warm=null;};
+  }
+  function seoul(){
+    if(primed||document.hidden||!musicOn(FarmLife.keyFor(FarmLife.profile,FarmLife.visiting)))return;
+    primed=true;preload(firstSong);
+  }
   const setList=['Butter','Dynamite','IDOL','Boy With Luv (feat. Halsey)','Blood Sweat & Tears','Permission to Dance'];
   const songKeys=['butter','dynamite','idol','boy-with-luv','blood-sweat-and-tears','permission-to-dance'];
   function localSongs(owner,tracks){
@@ -184707,17 +184736,23 @@ window.AngryBTS=(()=>{
       };
     });
   }
-  function makeSoundtrack(root,owner,enabled){
-    const button=root.querySelector('[data-ab=music]');
+  function makeSoundtrack(root,owner,enabled=true,concert=false){
     const audio=document.createElement('audio');
-    audio.hidden=true;audio.volume=.32;audio.preload='none';
+    audio.hidden=true;audio.volume=concert ? .24 : .32;
+    audio.preload=concert&&musicOn(owner)?'auto':'none';
     root.append(audio);
-    const concert=root.dataset.game==='angry';
     const native=window.AncestralNative;
-    const bundled=concert&&((window.ABCStandalone&&location.origin==='https://appassets.androidplatform.net')||
-      native?.hasBtsSoundtrack?.()===true);
+    const controls=root.querySelector('#abc-bts-music');
+    let duckTimer,quietUntil=0;
+    function duck(ms){
+      if(!concert||closed)return;
+      quietUntil=Math.max(quietUntil,performance.now()+ms);
+      audio.volume=.045;
+      clearTimeout(duckTimer);
+      duckTimer=setTimeout(()=>{audio.volume=.24;},quietUntil-performance.now());
+    }
     function access(){
-      if(bundled)return null;
+      if(concert)return null;
       try{
         if(native?.platform!=='ios'&&native?.appPermissions){
           const rows=JSON.parse(native.appPermissions());
@@ -184728,12 +184763,22 @@ window.AngryBTS=(()=>{
       return null;
     }
     const current=()=>root.isConnected&&owner===FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
-    let grant=access(),tracks=[],index=0,selected=false,paused=false,away=false,closed=false;
+    let grant=access(),tracks=[],index=0,selected=false,paused=concert&&!musicOn(owner),away=false,closed=false;
     let url='',retry=false,revision=0,note='',failed=new Set();
     function render(){
       const playing=!!url&&!audio.paused;
-      button.classList.toggle('ab-playing',playing);
-      button.title=playing?'Playing · '+tracks[index].title:concert?'Soundtrack':url?'Music':'Add music';
+      if(concert){
+        for(const b of root.querySelectorAll('[data-bts-music]')){
+          b.setAttribute('aria-pressed',String(!paused&&!!url));
+          b.setAttribute('aria-label',!url?'Retry BTS music':paused||retry?'Play BTS music':'Mute BTS music');
+          b.title=b.getAttribute('aria-label')+(url?' · '+tracks[index].title:'');
+        }
+      }
+      const button=root.querySelector('[data-ab=music]');
+      if(button){
+        button.classList.toggle('ab-playing',playing);
+        button.title=playing?'Playing · '+tracks[index].title:concert?'Soundtrack':url?'Music':'Add music';
+      }
       const card=root.querySelector('.ab-music');
       if(!card)return;
       const title=tracks[index]?.title;
@@ -184741,11 +184786,11 @@ window.AngryBTS=(()=>{
         audio.readyState<2?'Loading':'♪';
       const count=concert?' · '+(index+1)+' / '+tracks.length:'';
       card.querySelector('[role=status]').textContent=note||(!url?
-        (concert?'The soundtrack comes with BTS House Offline on Android.':'Choose up to six MP3s. They stay on this device.'):
+        (concert?'Connect to download the soundtrack.':'Choose up to six MP3s. They stay on this device.'):
         state+' · '+title+count);
       const toggle=card.querySelector('[data-play]');
-      toggle.textContent=bundled&&!url?'Try again':playing?'Pause music':'Play music';
-      toggle.hidden=!bundled&&!url;
+      toggle.textContent=concert&&!url?'Try again':playing?'Pause music':'Play music';
+      toggle.hidden=!concert&&!url;
       card.querySelector('[data-skip]').hidden=!url||tracks.length-failed.size<2;
       if(!concert){
         card.querySelector('[data-find]').hidden=!grant||selected||!!url;
@@ -184761,7 +184806,7 @@ window.AngryBTS=(()=>{
           row.type='button';row.dataset.track=i;
           list.append(row);
         }
-        row.hidden=!bundled&&failed.has(i);
+        row.hidden=!concert&&failed.has(i);
         row.textContent=track.title;
         row.setAttribute('aria-current',String(!!url&&index===i));
       });
@@ -184779,7 +184824,7 @@ window.AngryBTS=(()=>{
       if(closed||!current()||!enabled||paused||away||document.hidden||!url){
         audio.pause();render();return;
       }
-      if(!audio.paused)return;
+      if(!audio.paused){render();return;}
       const attempt=++revision;
       retry=false;
       audio.play().catch(error=>{
@@ -184793,7 +184838,7 @@ window.AngryBTS=(()=>{
       unload();index=i;
       const track=tracks[i];
       if(track){
-        url=bundled?scoreURL(i):track.blob?URL.createObjectURL(track.blob):'angry-bts/'+i+'.mp3';
+        url=concert?scoreURL(i):track.blob?URL.createObjectURL(track.blob):'angry-bts/'+i+'.mp3';
         audio.src=url;
       }
       sync();render();
@@ -184802,8 +184847,7 @@ window.AngryBTS=(()=>{
       if(!tracks.length||closed||!current()||!url)return;
       if(failed.size===tracks.length){
         unload();
-        note=bundled?'Soundtrack unavailable. Tap Try again.':
-          concert?'The soundtrack comes with BTS House Offline on Android.':
+        note=concert?'Connect to download music, then tap Try again.':
           selected?'Couldn’t play these files. Choose audio again.':'No matching downloads found. Tap Choose files and select the MP3s together.';
         render();return;
       }
@@ -184816,19 +184860,25 @@ window.AngryBTS=(()=>{
       if(!url||!audio.error)return;
       failed.add(index);next();
     };
-    audio.onplaying=audio.onpause=render;
+    audio.onpause=render;
+    audio.onplaying=()=>{
+      retry=false;render();
+      // Wait for playback before competing for bandwidth. Preload at most one
+      // track ahead, and never start a background playlist while muted.
+      if(concert&&!paused&&enabled&&current())preload((index+1)%tracks.length);
+    };
     function use(files){
       if(closed||!current())return;
       selected=!!files?.length;
-      tracks=selected?files:(bundled||grant?.allowed)?setList.map(title=>({title})):[];
-      failed.clear();note='';play(0);
+      tracks=selected?files:(concert||grant?.allowed)?setList.map(title=>({title})):[];
+      failed.clear();note='';play(concert?firstSong:0);
     }
     let changed=false;
     // Start within the tap that opened the game. Never wait for storage or
     // let a previous manual selection take priority over this soundtrack.
     const playlist=concert?owner:'fling:'+owner;
     const savedKey='angry-bts.songs.'+playlist;
-    if(bundled)use(null);
+    if(concert)use(null);
     else{
       let saved=false;
       try{saved=localStorage.getItem(savedKey)==='1';}catch{}
@@ -184854,8 +184904,18 @@ window.AngryBTS=(()=>{
       if(grant?.allowed!==previous?.allowed){changed=true;use(null);}
       else render();
     }
+    function pause(value){
+      paused=value;
+      if(concert)try{localStorage.setItem(preference(owner),paused?'off':'on');}catch{}
+    }
+    function toggle(){
+      if(!url){pause(false);use(null);}
+      else pause(!paused&&!retry);
+      sync();render();
+    }
+    if(controls)controls.onclick=toggle;
     function open(panel,unmute){
-      const picker=concert?(selected?'<button data-clear>Forget saved playlist</button>':''):'<button data-find>Find on phone</button><button data-pick>Choose files</button>'+
+      const picker=concert?'':'<button data-find>Find on phone</button><button data-pick>Choose files</button>'+
         '<button data-clear>Forget selection</button><input type="file" accept="audio/*" multiple hidden>';
       panel.innerHTML='<section class="ab-card ab-music"><div class="ab-heading">Soundtrack<button data-ab="close">Done</button></div>'+
         '<p role="status"></p><div class="ab-tracks"></div><button data-play></button><button data-skip>Next song</button>'+
@@ -184866,21 +184926,21 @@ window.AngryBTS=(()=>{
         if(!row)return;
         const chosen=+row.dataset.track;
         if(concert){failed.delete(chosen);note='';}
-        paused=false;play(chosen);
+        pause(false);play(chosen);
         if(!enabled)unmute();
       };
       find('[data-play]').onclick=()=>{
-        if(bundled&&!url){paused=false;use(null);}
-        else paused=!audio.paused;
-        if(!paused&&!enabled)unmute();
-        sync();render();
+        if(concert){
+          if(!enabled){pause(false);unmute();if(!url)use(null);}
+          else toggle();
+        }else{
+          paused=!audio.paused;
+          if(!paused&&!enabled)unmute();
+          sync();render();
+        }
       };
-      find('[data-skip]').onclick=()=>{paused=false;next();if(!enabled)unmute();};
-      if(concert){
-        const clear=find('[data-clear]');
-        if(clear)clear.onclick=()=>{clear.remove();replace([]);};
-        render();return;
-      }
+      find('[data-skip]').onclick=()=>{pause(false);next();if(!enabled)unmute();};
+      if(concert){render();return;}
       find('[data-find]').onclick=()=>{
         grant=access();
         if(grant?.allowed){changed=true;use(null);}
@@ -184912,7 +184972,7 @@ window.AngryBTS=(()=>{
       render();
     }
     function gesture(e){
-      if(retry&&!e.target.closest?.('[data-play],[data-ab=sound],[data-skip]'))sync();
+      if((retry||audio.paused)&&!paused&&enabled&&!e.target.closest?.('[data-play],[data-ab=sound],[data-skip],[data-bts-music],[data-track]'))sync();
     }
     function visibility(event){
       if(event.type==='pagehide')away=true;
@@ -184924,9 +184984,17 @@ window.AngryBTS=(()=>{
     document.addEventListener('visibilitychange',visibility);
     window.addEventListener('pagehide',visibility);
     window.addEventListener('pageshow',visibility);
-    if(!bundled)window.addEventListener('ancestral-permissions',granted);
-    return {open,mute(on){enabled=!on;sync();},destroy(){
-      closed=true;
+    if(!concert)window.addEventListener('ancestral-permissions',granted);
+    function online(){
+      if(!paused&&current()&&failed.size){failed.clear();if(!url)use(null);}
+    }
+    if(concert)window.addEventListener('online',online);
+    return {open,duck,toggle,render,on:()=>!paused,resume:sync,mute(on){enabled=!on;sync();render();},destroy(){
+      closed=true;clearTimeout(duckTimer);
+      if(controls)controls.onclick=null;
+      window.removeEventListener('online',online);
+      root.removeEventListener('pointerup',gesture,true);
+      root.removeEventListener('keydown',gesture,true);
       document.removeEventListener('visibilitychange',visibility);
       window.removeEventListener('pagehide',visibility);
       window.removeEventListener('pageshow',visibility);
@@ -185339,7 +185407,7 @@ window.AngryBTS=(()=>{
       destroy(){release();card.remove()}
     };
   }
-  return {mount,tile};
+  return {mount,tile,scoreURL,seoul,titles:Object.freeze(setList),houseMusic:(root,owner)=>makeSoundtrack(root,owner,true,true)};
 })();
 
 ;
@@ -187152,6 +187220,7 @@ window.ABCMusic=(()=>{
       if(!mixer)return;
       const time=ctx.currentTime,hz=notes[n][2],night=data.night;
       window.FarmScore?.duck(750);
+      if(bts)ABCHouse.music()?.duck(900);
       for(const [multiple,volume,duration] of night?[[1,.13,.91],[2.01,.055,.6],[4.01,.016,.19]]:[[1,.135,.43],[2,.03,.29]]){
         const osc=ctx.createOscillator(),amp=ctx.createGain();
         osc.frequency.setValueAtTime(hz*multiple*(night?1:.936),time);
@@ -188583,6 +188652,7 @@ window.ABCHouse=(()=>{
     stop();
     if(!dialog?.open||document.hidden||!text)return;
     const line=String(text).slice(0,500);
+    music?.duck(Math.min(9500,500+line.length*70));
     if(line==='How many carrots did you add?')return say(['family-voice','added']);
     if(everly.has(line))return say(['everly',everly.get(line)]);
     try{
@@ -188642,6 +188712,7 @@ window.ABCHouse=(()=>{
         if(language==='korean'||language==='korean-en'||language==='speech'){
           const locale=language==='korean'?'ko-KR':'en-US';
           if(!window.ABCKorean){speak(word);return;}
+          music?.duck(Math.min(8000,700+word.length*110));
           const ok=await ABCKorean.speak(word,locale);
           if(id!==turn)return;
           if(!ok&&bts()&&dialog.dataset.activity==='trace'&&language!=='speech')
@@ -188654,6 +188725,7 @@ window.ABCHouse=(()=>{
         const bytes=Uint8Array.from(atob(clips[word]),c=>c.charCodeAt(0));
         const buffer=await audio.decodeAudioData(bytes.buffer);
         if(id!==turn)return;
+        music?.duck(buffer.duration*1000+300);
         window.FarmScore?.duck(buffer.duration*1000+300);
         const src=voice=audio.createBufferSource();
         src.buffer=buffer;src.connect(audio.destination);
@@ -188672,6 +188744,7 @@ window.ABCHouse=(()=>{
   const english=()=>['english',current()[1]],chinese=()=>['mandarin',current()[2]];
   function readLetter(index,row,prompt=false){
     stop();
+    music?.duck(1600);
     ABCAlphabet.speak(index,row,()=>{
       if(window.AncestralNative?.speakQuest)speak(ABCAlphabet.fallback(index,row));
       else if(!prompt)$('message').textContent='No voice installed';
@@ -189166,7 +189239,7 @@ window.ABCHouse=(()=>{
     close();return true;
   }
   // Signing out must never play backwards through a child's activities.
-  let suspended=false;
+  let suspended=false,music;
   function close(){
     window.ABCDuel?.close();
     if(!dialog?.open&&!suspended)return;
@@ -189174,13 +189247,15 @@ window.ABCHouse=(()=>{
     if(suspended)modal.removeEventListener('close',abandon);
     suspended=false;
     closeActivities();
+    music?.destroy();music=null;
     porch.leave();shop.leave();dialog.close();
+    if(bts())window.FarmScore?.refresh?.();
     if(FarmGame.isOpen())FarmGame.pause(false);
     savedFocus?.focus?.({preventScroll:true});
   }
   function abandon(){if(!modal.open)close();}
   function alerts(pane){
-    suspended=true;stop();
+    suspended=true;stop();music?.mute(true);
     pane.close();dialog.close();
     modal.addEventListener('close',abandon);
     FarmFoosball.settings(()=>{
@@ -189188,7 +189263,7 @@ window.ABCHouse=(()=>{
       modal.removeEventListener('close',abandon);
       suspended=false;
       if(!FarmNavigation.pop())closeModal();
-      dialog.showModal();pane.showModal();
+      dialog.showModal();pane.showModal();music?.mute(false);
       pane.querySelector('[data-race=alerts]').focus({preventScroll:true});
       return true;
     });
@@ -189199,6 +189274,12 @@ window.ABCHouse=(()=>{
     dialog.innerHTML=`
       <div class="abc-top">
         <button id="abc-exit" aria-label="Return to Ancestral"><i class="abc-left"></i></button>
+        <button id="abc-bts-music" data-bts-music hidden aria-label="Mute BTS music">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 17V5l11-2v12M9 9l11-2M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/>
+            <path class="bts-off" d="M3 3l18 18"/>
+          </svg>
+        </button>
         <div id="abc-ages" role="group" aria-label="Choose an age">
           <button data-age="3">Age 3</button><button data-age="4">Age 4</button>
         </div>
@@ -189413,6 +189494,11 @@ window.ABCHouse=(()=>{
     FarmGame.pause(true);
     porch.start(book);
     if(!dialog.open)dialog.showModal();
+    if(bts()&&!music&&window.AngryBTS?.houseMusic){
+      music=AngryBTS.houseMusic(dialog,owner);
+      window.FarmScore?.refresh?.();
+    }
+    $('bts-music').hidden=!music;
     mask=null;
     const fonts=new Set(['Ancestral Practice','Ancestral Traditional',...ABCAlphabet.decks.map(d=>d[3])]);
     if(bts())fonts.add('Ancestral Hangul');
@@ -189658,7 +189744,7 @@ window.ABCHouse=(()=>{
     };
     return dispose;
   }
-  return {open,back,close,alerts,shortcut,say,stop,speak,writeNumber,age:()=>level,bts,traditional:()=>!!book?.traditional};
+  return {open,back,close,alerts,shortcut,say,stop,speak,writeNumber,age:()=>level,bts,music:()=>music,traditional:()=>!!book?.traditional};
 })();
 
 ;
@@ -217359,8 +217445,8 @@ window.FarmSeoulShow=(()=>{
     output.imageSmoothingEnabled=false;
     output.drawImage(frame,0,0,canvas.width,canvas.height);
   }
-  // Use the same on-device recordings as Angry BTS. The stadium owns
-  // only its own imports. Never write to the game's playlist or cloud save.
+  // Use the same cached tracks as Angry BTS. The stadium owns only its
+  // own imports. Never write to the game's playlist or cloud save.
   function concertMusic(host,changed){
     const profile=()=>FarmLife.profile&&FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
     const owner=profile(),key='seoul:'+owner;
@@ -217368,19 +217454,11 @@ window.FarmSeoulShow=(()=>{
       '<button type="button" disabled>Add songs</button><input type="file" accept="audio/*" multiple hidden>'+
       '<audio hidden preload="none"></audio><small role="status"></small>';
     const [menu,add,input,player,status]=host.children;
-    const tracks=[],failed=new Set();
-    let saved=[],index=0,src='',revision=0,closed=false,wanted=false,live=false;
+    const tracks=window.AngryBTS.titles.map((title,i)=>({title,path:window.AngryBTS.scoreURL(i)}));
+    const opener=2,failed=new Set(); // IDOL, also preloaded on arrival in Seoul.
+    let saved=[],index=opener,src='',revision=0,closed=false,wanted=false,live=false;
     const current=()=>!closed&&host.isConnected&&owner===profile();
     const notify=()=>queueMicrotask(()=>{if(current())changed();});
-    const native=window.AncestralNative;
-    function useTracks(folder){
-      ['Butter','Dynamite','IDOL','Boy With Luv (feat. Halsey)','Blood Sweat & Tears','Permission to Dance']
-        .forEach((title,i)=>tracks.push({title,path:folder+'/'+i+'.mp3'}));
-    }
-    try{
-      if(native?.hasBtsSoundtrack?.()===true)useTracks('bts-score');
-    }catch{/* A detached native bridge still allows local imports. */}
-
     function storage(files){
       return new Promise((resolve,reject)=>{
         const open=indexedDB.open('angry-bts.soundtrack',1);
@@ -217416,10 +217494,13 @@ window.FarmSeoulShow=(()=>{
     function play(){
       if(!current()||document.hidden)return;
       wanted=true;
+      if(failed.size===tracks.length){
+        failed.clear();index=opener;render();
+      }
       const song=tracks[index];
-      if(!song)return; // The first gesture may precede IndexedDB restoration.
       if(!src){
         src=song.path||URL.createObjectURL(song.blob);
+        if(song.path)status.textContent='Loading '+song.title+'…';
         player.src=src;
       }
       const attempt=++revision;
@@ -217443,29 +217524,20 @@ window.FarmSeoulShow=(()=>{
         i=(i+1)%tracks.length;
         if(!failed.has(tracks[i]))return choose(i);
       }while(i!==index);
-      release();wanted=false;failed.clear();
-      status.textContent='Couldn’t play these songs. Try adding an MP3.';
+      // Keep the silent stage running and all titles selectable for retry.
+      release();
+      status.textContent='Music unavailable. Choose a song to retry or add one from this device.';
       notify();
     }
     player.onended=next;
     player.onerror=()=>{
       if(!src||!player.error||!current())return;
-      // A numbered download may be absent even with a media grant.
-      // Drop unavailable device routes without deleting any saved files.
-      if(tracks[index]?.path){
-        release();tracks.splice(index,1);
-        if(index>=tracks.length)index=0;
-        render();
-        if(!tracks.length)status.textContent='No local tracks found. Add songs to play music.';
-        else if(wanted)play();
-        return;
-      }
       failed.add(tracks[index]);
       if(wanted)next();else release();
     };
     player.onplaying=()=>{
       if(!current()||!wanted||document.hidden){pause();return;}
-      if(status.textContent==='Tap Play to start the music.')status.textContent='';
+      if(status.textContent==='Tap Play to start the music.'||status.textContent.startsWith('Loading '))status.textContent='';
       live=true;notify();
     };
     player.onpause=()=>{if(player.paused){live=false;notify();}};
@@ -217475,7 +217547,7 @@ window.FarmSeoulShow=(()=>{
       tracks.splice(base,saved.length,...files);
       saved=files;failed.clear();
       wanted=startPlaying&&tracks.length>0;
-      choose(files.length?base+start:0);
+      choose(files.length?base+start:opener);
       add.disabled=true;
       status.textContent='Saving on this device…';
       storage(files).then(()=>{
@@ -217510,29 +217582,23 @@ window.FarmSeoulShow=(()=>{
       update([...songs.values()],[...songs.keys()].indexOf(first),true);
     };
     const valid=list=>Array.isArray(list)?list.filter(t=>typeof t?.title==='string'&&t.blob instanceof Blob&&t.blob.size):[];
-    if(tracks.length)render();
+    render();
     storage().catch(()=>[]).then(([angry,local])=>{
       if(!current())return;
       saved=valid(local);
       tracks.push(...valid(angry),...saved);
-      // The Android bridge can open only Angry BTS's six named downloads.
-      // Reuse an existing grant, never prompt or scan the user's library.
-      if(!tracks.length&&native?.hasBtsSoundtrack&&native.appPermissions){
-        try{
-          const grants=JSON.parse(native.appPermissions());
-          if((grants.music||grants.media)==='allowed')useTracks('angry-bts');
-        }catch{/* No bridge access. Keep the file picker available. */}
-      }
       add.disabled=false;
-      if(!tracks.length)status.textContent='Add music from this device. Songs stay here.';
       render();
-      if(wanted&&!src)play();
+      if(wanted&&!src&&failed.size<tracks.length){
+        status.textContent='';
+        choose(tracks.findIndex(track=>!failed.has(track)));
+      }
     });
     function hide(){if(document.hidden)pause();}
     document.addEventListener('visibilitychange',hide);
     window.addEventListener('pagehide',pause);
     return {play,pause,get time(){return player.currentTime||0;},get playing(){return live&&!player.paused;},
-      get loaded(){return tracks.length>0;},
+      get running(){return wanted;},
       destroy(){
         closed=true;wanted=false;
         document.removeEventListener('visibilitychange',hide);
@@ -217578,11 +217644,8 @@ window.FarmSeoulShow=(()=>{
       }
       raf=requestAnimationFrame(tick);
     }
-    let hadTracks=false;
     function sync(){
-      if(music.loaded)running=music.playing;
-      else if(hadTracks)running=true;
-      hadTracks=music.loaded;
+      running=music.running;
       play.textContent=running?'Pause':'Play';
       cancelAnimationFrame(raf);
       last=performance.now();
@@ -228060,6 +228123,7 @@ window.FarmTowns=(()=>{
   const cityFor=k=>window.FarmWeRegion?.has(k||'')?k.slice(3):Object.keys(known).find(id=>known[id].test(k||'outside'))||'';
   function report(k){
     document.getElementById('farm-game')?.classList.toggle('at-crossroads',k==='crossroads'||k==='town-walk');
+    if((has(k)?here().id:cityFor(k))==='seoul')window.AngryBTS?.seoul();
     if(has(k))return;
     const key=cityFor(k);
     if(key)set(key);
