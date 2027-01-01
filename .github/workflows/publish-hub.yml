@@ -11,6 +11,7 @@ on:
       - 'touchris/**'
       - worker.mjs
       - stroke-feed.mjs
+      - stroke-highlights.mjs
       - ios-family.mjs
       - wrangler.jsonc
 permissions:

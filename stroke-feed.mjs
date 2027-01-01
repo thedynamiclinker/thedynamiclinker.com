@@ -1,3 +1,5 @@
+import {explain} from "./stroke-highlights.mjs";
+
 // The same public feed for every reader. No account, location or search parameters.
 const sources = [
   ["https://newsroom.heart.org/cats/stroke_news.xml", "American Heart Association"],
@@ -109,7 +111,7 @@ export async function strokeFeed(request) {
   const headers = {"Access-Control-Allow-Origin":"*", "X-Content-Type-Options":"nosniff", "X-Robots-Tag":"noindex"};
   if (request.method !== "GET") return new Response(null,{status:405,headers:{...headers,Allow:"GET"}});
   const cache = globalThis.caches?.default;
-  const key = new Request(new URL("/.stroke-feed-v1", request.url));
+  const key = new Request(new URL("/.stroke-feed-v2", request.url));
   const hit = await cache?.match(key).catch(()=>null);
   if (hit) return hit;
 
@@ -124,7 +126,7 @@ export async function strokeFeed(request) {
   const results = unique(research.sort(newest)).slice(0,10);
   const studies = unique([...local.slice(0,7),...remote,...local.slice(7)]).slice(0,10);
   headers["Cache-Control"] = "public, max-age=" + (unavailable.size ? 300 : 21600);
-  const response = Response.json({updated:new Date().toISOString(),news,papers:results,trials:studies,unavailable:[...unavailable]},{headers});
+  const response = Response.json({updated:new Date().toISOString(),news:news.map(explain),papers:results.map(explain),trials:studies.map(explain),unavailable:[...unavailable]},{headers});
   await cache?.put(key,response.clone()).catch(()=>{});
   return response;
 }

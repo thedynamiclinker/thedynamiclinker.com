@@ -95,3 +95,17 @@ test("failed sources leave usable sections and retry sooner",async t => {
   assert.deepEqual(data.papers,[]);
   assert.ok(data.trials.length);
 });
+
+test("reader notes keep live contacts and expire when a registry record changes", async () => {
+  const {explain} = await import("../stroke-highlights.mjs");
+  const record = {id:"NCT06682429", date:"2026-12-09", title:"Current registry title", email:"new@example.org", url:"https://clinicaltrials.gov/study/NCT06682429",place:"Chapel Hill"};
+  const reviewed = explain(record);
+  assert.match(reviewed.title,/games/);
+  assert.match(reviewed.summary,/90-minute/);
+  for (const field of ["email","place","id","url","date"]) assert.equal(reviewed[field],record[field]);
+  const fresh = {...record,date:"2027-02-04"};
+  assert.deepEqual(explain(fresh),fresh);
+  assert.match(explain({id:"news-261209060232.htm",date:"2026-12-11"}).title,/24 hours/);
+  const study={id:"news-other",title:"Study of stroke rehab",summary:"Researchers tested this in mice."};
+  assert.match(explain(study).title,/Animal research/);
+});
