@@ -217018,6 +217018,927 @@ window.FarmAsia=(()=>{
 })();
 
 ;
+/* farm-seoul-show.js */
+/* The ARIRANG-inspired fan show uses the house's original instrument friends.
+   The concourse screen shares its renderer, but never starts audio. */
+'use strict';
+window.FarmSeoulShow=(()=>{
+  // Reuse the distant tiers and their transparent light mask between frames.
+  // Each new viewing angle gets a different horizon, stage and seating plan.
+  const concertSeats=new WeakMap();
+  function concertFrame(canvas,seconds,view,still){
+    const t=still?0:seconds,close=view===1,upper=view===2;
+    const {sin,cos,round,abs,PI}=Math,tau=PI*2;
+    const mid=240,cy=close?192:upper?177:174,rx=close?188:upper?71:116,
+      ry=close?34:upper?30:22,roof=close?93:upper?48:68;
+    const night='#0c0824',white='#fffbed';
+    // Violet ocean, scarlet, midnight blue, golden finale.
+    const acts=[
+      ['#af5eff','#ff72c8','#72dfff','#482371'],
+      ['#ff425f','#ffb44d','#ffd7b0','#691d48'],
+      ['#4e99ff','#43f3df','#ceb7ff','#113779'],
+      ['#ff79b9','#ffce72','#fff1c8','#742254']
+    ];
+    const act=Math.floor(t/16)%acts.length;
+    const [lamp,petal,ice,shadow]=acts[act];
+    const layer=()=>Object.assign(document.createElement('canvas'),{width:480,height:300});
+    let cache=concertSeats.get(canvas);
+    if(!cache||cache.view!==view){
+      cache={view,base:layer(),lights:layer(),wave:layer(),frame:layer()};
+      concertSeats.set(canvas,cache);
+    }
+    const {base,lights,wave,frame}=cache;
+    let c=frame.getContext('2d');
+    const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(round(x),round(y),w,h);};
+    function oval(x,y,w,h,col){
+      c.fillStyle=col;c.beginPath();c.ellipse(x,y,w,h,0,0,tau);c.fill();
+    }
+    function line(x,y,u,v,col,w=1){
+      c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();
+    }
+    function shape(col,...a){
+      c.fillStyle=col;c.beginPath();c.moveTo(a[0],a[1]);
+      for(let i=2;i<a.length;i+=2)c.lineTo(a[i],a[i+1]);
+      c.closePath();c.fill();
+    }
+    function fade(top,bottom,...cols){
+      const g=c.createLinearGradient(0,top,0,bottom);
+      cols.forEach((col,i)=>g.addColorStop(i/(cols.length-1),col));
+      return g;
+    }
+    function glow(x,y,size,col){
+      const g=c.createRadialGradient(x,y,0,x,y,size);
+      g.addColorStop(0,col+'bf');g.addColorStop(.35,col+'48');g.addColorStop(1,col+'00');
+      rect(x-size,y-size,size*2,size*2,g);
+    }
+    function star(x,y,size,col){
+      glow(x,y,size*2,col);
+      shape(white,x-size,y,x-1,y-1,x,y-size*1.5,x+1,y-1,x+size,y,x+1,y+1,x,y+size*1.5,x-1,y+1);
+    }
+    function type(word,x,y,s,col){
+      // Five rows, three pixels wide apart from M and W.
+      const letters={B:'e9f9e',T:'72222',S:'74717',A:'69f99',R:'e9ea9',I:'72227',
+        N:'9db99',G:'78b97',Y:'55222',M:'9f999'};
+      const width=word==='BTS'?12:word==='ARMY'?18:33;
+      let pen=x-width*s/2;
+      for(const ch of word){
+        const n='TSIY'.includes(ch)?3:4;
+        for(let j=0;j<5;j++)for(let k=0;k<n;k++)
+          if(parseInt(letters[ch][j],16)&(1<<(n-1-k)))rect(pen+s*k,y+j*s,s,s,col);
+        pen+=(n+1)*s;
+      }
+    }
+    let seed=17;
+    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    const bow=x=>((x-mid)/240)**2;
+    if(!cache.ready){
+      c=base.getContext('2d');
+      rect(0,0,480,300,fade(0,roof,night,'#301858','#c158a4'));
+      for(let i=0;i<185;i++)rect(random()*480,random()*roof,1,1,i%7?'#9991dd':white);
+      const mx=upper?406:408,my=roof*.31;
+      glow(mx,my,26,'#ffbbdf');oval(mx,my,9,9,'#fff2d5');
+      oval(mx-3,my-3,8,8,'#412369');
+      for(let i=0;i<96;i++){
+        const x=i*5,b=roof-6-16*bow(x)-random()*14;
+        rect(x,b,6,32,'#2d194b');
+        for(let j=2;j<16;j+=3)if(random()<.48)rect(x+2,b+j,2,1,'#ffac9c');
+      }
+      const top=roof-43;
+      rect(76,top,1,39,white);rect(74,top+13,5,19,'#a769cf');
+      rect(71,top+10,11,6,night);rect(70,top+11,13,2,'#ff80bc');
+      rect(76,top,1,4,'#f86870');
+      const mask=lights.getContext('2d');
+      // Counter-raked upper and lower sections, separated by ribbon screens.
+      const levels=upper?3:2,height=(cy-21-roof)/levels;
+      for(let x=0;x<480;x++){
+        const y=roof-20*bow(x);
+        rect(x,y-4,1,310,night);
+        rect(x,y-4,1,1,'#bf7cff');rect(x,y-2,1,1,'#552585');
+        if(x%9<4)rect(x,y-3,1,1,'#e6dfff');
+        for(let j=0;j<levels;j++){
+          const z=y+height*(j+1)+j*6*bow(x);
+          rect(x,z-6,1,4,'#291840');rect(x,z-6,1,1,'#7954b2');
+          rect(x,z-4,1,1,x%27<22?'#f199e6':'#764485');
+          if(x%45<8)rect(x,z-11,1,5,'#37255a');
+          if(x%45<6)rect(x,z-10,1,4,night);
+        }
+      }
+      function lightsAt(x,y,w){
+        const strength=random();
+        rect(x,y,w,1,strength<.42?'#7740b4':strength<.92?'#af77fa':'#eee2ff');
+        mask.fillStyle=strength<.35?'#fff8':'#fff';
+        mask.fillRect(round(x),round(y),w,1);
+      }
+      for(let j=0;j<levels;j++){
+        for(let y=1;y<height-7;y+=2){
+          for(let x=random();x<480;x+=1.6+random()*1.9){
+            const z=roof+(j*6-20)*bow(x)+height*j+y;
+            if((x+bow(x)*y)%45<3||x%45<8&&y>height-12)continue;
+            lightsAt(x,z+random(),1);
+          }
+        }
+      }
+      for(let y=cy-19;y<300;y+=3+Math.max(0,(y-cy)/30)){
+        const size=y<cy?1:y<cy+42?2:3;
+        for(let x=random()*6;x<480;x+=size*2+random()*3){
+          const z=y+random()*4;
+          rect(x-size,z,size*2,4,'#211538');rect(x-size,z+2,size*2,4,night);
+          lightsAt(x+size,z-random()*3,size);
+        }
+      }
+      cache.ready=true;
+      c=frame.getContext('2d');
+    }
+    c.drawImage(base,0,0);
+    // One continuous moving gradient across the light mask, independent of crowd size.
+    const w=wave.getContext('2d');
+    w.globalCompositeOperation='copy';w.drawImage(lights,0,0);
+    w.globalCompositeOperation='source-in';
+    const g=w.createLinearGradient(-165,0,622,act%2?170:-90);
+    for(let i=-8;i<=24;i++){
+      const offset=(i+t*1.65%8)/24;
+      if(offset>=0&&offset<=1)g.addColorStop(offset,[lamp,lamp,petal,white,ice,lamp,shadow,lamp][(i+8)%8]);
+    }
+    w.fillStyle=g;w.fillRect(0,0,480,300);c.drawImage(wave,0,0);
+    for(let i=0;i<48;i++){
+      const z=t*.57+i*3.143+i*i*.014,f=z%1;
+      const x=24+((i*73+Math.floor(z)*93)%435);
+      const y=roof-11+(i*31%Math.max(16,cy-roof+57));
+      if(f<.32)star(x,y,sin(PI*f/.32)*3,ice);
+    }
+    function burst(x,y,time,col){
+      const a=time%6;
+      if(a>2)return;
+      c.globalAlpha=Math.min(1,2-a);
+      const r=(1-Math.exp(-2.2*a))*33;
+      for(let i=0;i<26;i++){
+        const u=cos(i*tau/26),v=sin(i*tau/26),d=r*(i%3?.86:1.1);
+        line(x+u*d,y+v*d+7*a*a,x+u*d*.84,y+v*d*.84+6*a*a,i%2?col:white);
+      }
+      c.globalAlpha=1;
+    }
+    if(act===3||t%16>11){
+      burst(82,34,t+.5,petal);burst(393,42,t-1,ice);
+      burst(336,27,t+2.9,petal);
+    }
+    for(const side of [-1,1]){
+      const x=mid+side*(rx*.73);
+      for(let i=0;i<5;i++){
+        const u=x+side*(45+i*29+sin(t*.83+i*.6)*45);
+        shape(i%2?ice+'28':lamp+'44',x,cy,x+2,cy,u+13,-1,u-13,-1);
+        line(x,cy,u,-1,i%2?ice+'99':petal+'8a');
+      }
+    }
+    glow(mid,cy-5,144,lamp);
+    // Four diagonal runways with luminous leading edges.
+    function deck(points,depth){
+      const lower=points.map((n,i)=>i%2?n+depth:n);
+      shape(night,...lower);shape(lamp,...points.map((n,i)=>i%2?n+3:n));
+      shape('#281b46',...points);c.strokeStyle=ice;c.lineWidth=1;c.stroke();
+    }
+    for(const side of [-1,1])for(const end of [-1,1]){
+      const x=mid+side*rx*.48,y=cy+end*ry*.54;
+      const u=mid+side*(upper?163:close?301:219),v=cy+end*(upper?82:close?74:60)*(end<0?.7:1);
+      const d=upper?9:17;
+      deck([x-d,y,u-d,v,u+d,v,x+d,y],5);
+      line(x,y,u,v,petal+'88',2);
+      for(let i=0;i<10;i++){
+        const a=(i+t*1.4)%10/10;
+        rect(x+(u-x)*a-d*.7,y+(v-y)*a,d*1.4,1,ice+'94');
+      }
+      deck([u-d*1.5,v,u-d,v-5,u+d,v-5,u+d*1.5,v,u+d,v+5,u-d,v+5],5);
+      if(end===1)star(u,v,3,petal);
+    }
+    const boardY=close?7:upper?36:23,bw=close?272:upper?108:184,bh=close?76:upper?45:68;
+    const lo=boardY+bh;
+    for(const s of [-1,1]){
+      for(const offset of [0,10]){
+        const x=mid+s*(bw/2-4-offset);
+        rect(x-3,lo-8,7,cy-lo+10,night);
+        rect(x-2,lo-8,1,cy-lo+10,lamp);
+        for(let y=lo;y<cy;y+=8)line(x-2,y,x+3,y+5,ice+'86');
+      }
+    }
+    const pad=(ratio,y)=>[mid-rx*ratio,y,mid-.72*rx*ratio,y-ry*ratio,mid+.72*rx*ratio,y-ry*ratio,
+      mid+rx*ratio,y,mid+.72*rx*ratio,y+ry*ratio,mid-.72*rx*ratio,y+ry*ratio];
+    deck(pad(1,cy),upper?8:13);
+    shape(fade(cy-ry,cy+ry,shadow,'#7a538f','#251d48'),...pad(.95,cy));
+    for(let j=0;j<4;j++){
+      const d=(j+t%1)/4;
+      c.beginPath();c.ellipse(mid,cy,rx*d,ry*d,0,0,tau);c.strokeStyle=petal+'8a';c.stroke();
+    }
+    for(let i=-5;i<=5;i++)rect(mid+rx*i*.12-3,cy+ry+5,6,2,i%2?petal:ice);
+    // Hanging displays evoke a mountain landscape in changing light.
+    const left=mid-bw/2;
+    rect(left-3,boardY-4,bw+6,bh+10,night);
+    rect(left-1,boardY-2,bw+2,bh+3,lamp);
+    rect(left,boardY,bw,bh,fade(boardY,lo,night,shadow,petal));
+    glow(mid,boardY+bh*.46,bh*.81,lamp);
+    oval(mid,boardY+bh*.55,bh*.48,bh*.48,petal);
+    for(let j=0;j<3;j++)for(let x=0;x<bw;x+=2){
+      const y=lo-bh*(.42-j*.115+.12*sin((x+t*2)*.08+j)+.04*sin(x*.23+j));
+      rect(left+x,y,2,Math.ceil(lo-y),[shadow,lamp,night][j]);
+    }
+    for(let i=0;i<16;i++){
+      const x=left+5+(i*37+t*2)%(bw-10);
+      rect(x,boardY+3+(i*13)%(bh*.43),1,1,white);
+    }
+    const s=upper?4:close?8:7;
+    type('BTS',mid+1,boardY+bh*.14+2,s,night);
+    type('BTS',mid,boardY+bh*.14,s,white);
+    const size=upper?1:2;
+    rect(mid-size*18,lo-size*8,36*size,8*size,night);
+    type('ARIRANG',mid,lo-size*7,size,white);
+    for(let i=0;i<7;i++){
+      const x=mid+(i-3)*bw*.14,u=x+sin(t*1.8+i)*rx*.35;
+      shape(fade(lo,cy,ice+'66',lamp+'11'),x-2,lo+4,x+2,lo+4,u+rx*.12,cy,u-rx*.12,cy);
+      rect(x-3,lo+2,6,2,white);glow(x,lo+3,8,ice);
+    }
+    // The seven instrument friends change formation together on the downbeat.
+    const pigments=['#84ffe1','#ff80ba','#86ccff','#ffa255','#ffd274','#ad82ff','#ff8c7c'];
+    function friend(i,x,y,size){
+      const beat=sin(t*5+i*.65),b=abs(beat),col=pigments[i];
+      oval(x,y,size*9,size*2,night+'ac');
+      c.save();c.translate(x,y-size*(10+b*5));c.scale(size,size);
+      c.rotate(beat*.15);
+      for(const d of [-1,1]){
+        rect(4*d-2,8+(d*beat>0?1:0),4,3,white);
+        oval(9*d,-1-d*beat*6,2,2,white);
+      }
+      oval(0,0,10,10,night);oval(0,0,9,9,col);
+      if(i===0){
+        rect(-7,-10,14,2,white);
+        for(const dx of [-10,7])rect(dx,-4,3,7,'#aa75ff');
+      }else if(i===1){
+        for(const dx of [-7,7])for(const dy of [-6,6])oval(dx,dy,2,2,'#ffda86');
+      }else if(i===2){
+        rect(-9,-7,18,13,col);rect(-8,4,16,4,white);
+        for(let k=-6;k<7;k+=3)rect(k,4,1,2,night);
+      }else if(i===3){
+        rect(-9,-7,18,13,col);oval(0,-7,9,2,white);
+        for(const dir of [-1,1]){
+          rect(dir*6,-12,1,5,'#ffcb81');oval(dir*6,-12,2,2,white);
+        }
+      }else if(i===4){
+        oval(0,-9,2,2,'#fff6cb');rect(-10,5,20,2,white);
+      }else if(i===5){
+        oval(0,0,10,10,night);oval(0,0,7,7,col);
+        rect(-7,-6,3,1,white);rect(5,5,3,1,white);
+      }else{
+        for(let k=-4;k<=4;k+=4)rect(k,-7,1,4,shadow);
+        rect(-7,-6,14,1,shadow);rect(-2,7,4,4,white);
+      }
+      rect(-4,-2,2,3,night);rect(2,-2,2,3,night);rect(-1,2,2,b>.55?2:1,night);
+      c.restore();
+    }
+    const step=t%16,formation=(1-cos(Math.min(step,16-step,4)*PI/4))*.5;
+    const spin=Math.min(1,Math.max(0,(step-4)/8));
+    const cast=pigments.map((_,i)=>{
+      const dx=(i-3)*.254,theta=(i-3)*tau/7+tau*spin*spin*(3-2*spin);
+      const x=mid+rx*((1-formation)*dx+formation*sin(theta)*.72+.023*sin(t*3));
+      const y=cy+ry*((1-formation)*(.57-abs(dx)*.8)+formation*cos(theta)*.78);
+      return {i,x,y};
+    });
+    for(const {i,x,y} of cast.sort((a,b)=>a.y-b.y))
+      friend(i,x,y,rx*.01*(1+(y-cy)/ry*.15-formation*.14));
+    // Fan-level detail. The wrist, matte grip and globe swing as one.
+    function stick(x,y,r,angle,col){
+      c.save();c.translate(x,y);c.rotate(angle);c.scale(r,r);
+      rect(-3,-3,6,20,night);rect(-2,-2,1,18,'#79539a');
+      rect(-4,-5,8,2,night);rect(-1,0,2,2,'#d2aeff');
+      if(r>1)glow(0,-12,18,col);
+      oval(0,-12,7,7,white);oval(0,-12,6.3,6.3,col);
+      oval(0,-12,5.5,5.5,'#ffffff57');
+      shape(shadow,-2.8,-16,-.3,-14.6,-.3,-9.4,-2.8,-8);
+      shape(shadow,2.8,-16,.3,-14.6,.3,-9.4,2.8,-8);
+      rect(-5,-15,1,3,white);rect(2,-19,3,1,night);rect(3,-20,1,1,'#ff405a');
+      rect(-3,5,7,5,'#a65c9e');rect(-3,5,7,1,petal);
+      c.restore();
+    }
+    function fan(x,y,r,i){
+      const bob=sin(t*3+i*.7),dir=i%2?1:-1;
+      const h=y+bob*r;
+      oval(x,h+14*r,11*r,10*r,night);oval(x,h,7*r,7*r,lamp);
+      oval(x,h+1,7*r,7*r,night);
+      rect(x-6*r,h+1,round(12*r),round(9*r),night);
+      if(i%5===0)for(const d of [-1,1])oval(x+6*d*r,h-5*r,3*r,3*r,night);
+      line(x+7*dir*r,h+11*r,x+11*dir*r,h-r*3,night,r*4);
+      // Transparent crossbody bags catch the lights from the stage.
+      if(r>1){
+        line(x+dir*r*5,h+6*r,x-dir*r*5,h+13*r,'#d3c2ff9c',r*.7);
+        const u=x-dir*r*5-4*r,v=h+12*r;
+        rect(u,v,8*r,6*r,'#93d5ff49');rect(u+r,v+r,3*r,4*r,petal);
+        c.strokeStyle='#ebe5ffba';c.lineWidth=1;c.strokeRect(u,v,8*r,6*r);
+      }
+      stick(x+11*dir*r,h-r*5,r*.53,dir*.28+bob*.5,i%3?lamp:ice);
+    }
+    for(let i=0;i<40;i++)fan(i*12,upper?269:244+7*sin(i*8),.86,i);
+    for(let i=0;i<19;i++)fan(i*27,upper?289:264+7*cos(i*7),1.7,i);
+    if(!upper){
+      for(let i=0;i<8;i++)fan(i*67,291+sin(i*4)*8,3.4,i);
+      const sway=sin(t*2)*.2;
+      c.save();c.translate(152,258+5*sin(t*3));c.rotate(sway*.5);
+      rect(-30,-11,60,22,night);rect(-29,-10,58,20,'#ffd6f5');
+      type('ARMY',-6,-5,2,shadow);
+      shape('#d72a85',13,-3,16,-6,19,-4,22,-6,25,-3,19,5);
+      c.restore();
+      for(const side of [-1,1]){
+        const x=mid+side*192;
+        line(x+side*20,301,x,271,night,18);
+        stick(x,250,3,side*.23+sway*1.5,side===1?petal:lamp);
+      }
+    }
+    if(act===3||t%16>12){
+      for(let i=0;i<85;i++){
+        const a=i*37+t*1.6;
+        const x=mid+sin(i*21)*205+cos(a)*15,y=(t*(26+i%11)+i*61)%310;
+        line(x,y,x+cos(a)*4,y+sin(a)*3,i%3?ice:petal,1.7);
+      }
+    }
+    const output=canvas.getContext('2d');
+    output.imageSmoothingEnabled=false;
+    output.drawImage(frame,0,0,canvas.width,canvas.height);
+  }
+  // Use the same on-device recordings as Angry BTS. The stadium owns
+  // only its own imports. Never write to the game's playlist or cloud save.
+  function concertMusic(host,changed){
+    const profile=()=>FarmLife.profile&&FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
+    const owner=profile(),key='seoul:'+owner;
+    host.innerHTML='<select aria-label="Concert song" hidden></select>'+
+      '<button type="button" disabled>Add songs</button><input type="file" accept="audio/*" multiple hidden>'+
+      '<audio hidden preload="none"></audio><small role="status"></small>';
+    const [menu,add,input,player,status]=host.children;
+    const tracks=[],failed=new Set();
+    let saved=[],index=0,src='',revision=0,closed=false,wanted=false,live=false;
+    const current=()=>!closed&&host.isConnected&&owner===profile();
+    const notify=()=>queueMicrotask(()=>{if(current())changed();});
+    const native=window.AncestralNative;
+    function useTracks(folder){
+      ['Butter','Dynamite','IDOL','Boy With Luv (feat. Halsey)','Blood Sweat & Tears','Permission to Dance']
+        .forEach((title,i)=>tracks.push({title,path:folder+'/'+i+'.mp3'}));
+    }
+    try{
+      if(native?.hasBtsSoundtrack?.()===true)useTracks('bts-score');
+    }catch{/* A detached native bridge still allows local imports. */}
+
+    function storage(files){
+      return new Promise((resolve,reject)=>{
+        const open=indexedDB.open('angry-bts.soundtrack',1);
+        open.onupgradeneeded=()=>open.result.createObjectStore('songs');
+        open.onerror=open.onblocked=reject;
+        open.onsuccess=()=>{
+          const db=open.result;
+          try{
+            const tx=db.transaction('songs',files?'readwrite':'readonly'),songs=tx.objectStore('songs');
+            const requests=files?[files.length?songs.put(files,key):songs.delete(key)]:[songs.get(owner),songs.get(key)];
+            tx.oncomplete=()=>resolve(requests.map(r=>r.result));
+            tx.onabort=reject;
+          }catch(error){reject(error);}
+          finally{db.close();}
+        };
+      });
+    }
+    function render(){
+      menu.replaceChildren(...tracks.map(({title},i)=>new Option(title,String(i))));
+      if(saved.includes(tracks[index]))menu.add(new Option('Remove this song','remove'));
+      menu.hidden=!tracks.length;
+      menu.selectedIndex=index;
+      notify();
+    }
+    function release(){
+      ++revision;live=false;
+      player.pause();
+      if(!src)return;
+      player.removeAttribute('src');player.load();
+      if(src.startsWith('blob:'))URL.revokeObjectURL(src);
+      src='';
+    }
+    function play(){
+      if(!current()||document.hidden)return;
+      wanted=true;
+      const song=tracks[index];
+      if(!song)return; // The first gesture may precede IndexedDB restoration.
+      if(!src){
+        src=song.path||URL.createObjectURL(song.blob);
+        player.src=src;
+      }
+      const attempt=++revision;
+      player.play().catch(()=>{
+        if(!current()||attempt!==revision||player.error)return;
+        wanted=false;live=false;
+        status.textContent='Tap Play to start the music.';
+        notify();
+      });
+    }
+    function pause(){++revision;wanted=false;live=false;player.pause();notify();}
+    function choose(i){
+      release();index=i;
+      render();
+      if(wanted)play();
+    }
+    function next(){
+      if(!current()||!src||!wanted)return;
+      let i=index;
+      do{
+        i=(i+1)%tracks.length;
+        if(!failed.has(tracks[i]))return choose(i);
+      }while(i!==index);
+      release();wanted=false;failed.clear();
+      status.textContent='Couldn’t play these songs. Try adding an MP3.';
+      notify();
+    }
+    player.onended=next;
+    player.onerror=()=>{
+      if(!src||!player.error||!current())return;
+      // A numbered download may be absent even with a media grant.
+      // Drop unavailable device routes without deleting any saved files.
+      if(tracks[index]?.path){
+        release();tracks.splice(index,1);
+        if(index>=tracks.length)index=0;
+        render();
+        if(!tracks.length)status.textContent='No local tracks found. Add songs to play music.';
+        else if(wanted)play();
+        return;
+      }
+      failed.add(tracks[index]);
+      if(wanted)next();else release();
+    };
+    player.onplaying=()=>{
+      if(!current()||!wanted||document.hidden){pause();return;}
+      if(status.textContent==='Tap Play to start the music.')status.textContent='';
+      live=true;notify();
+    };
+    player.onpause=()=>{if(player.paused){live=false;notify();}};
+
+    function update(files,start,startPlaying){
+      const base=tracks.length-saved.length;
+      tracks.splice(base,saved.length,...files);
+      saved=files;failed.clear();
+      wanted=startPlaying&&tracks.length>0;
+      choose(files.length?base+start:0);
+      add.disabled=true;
+      status.textContent='Saving on this device…';
+      storage(files).then(()=>{
+        status.textContent=files.length?'Saved on this device.':'Removed from this device.';
+      },()=>{
+        status.textContent='Couldn’t save changes. They’ll last for this visit.';
+      }).finally(()=>{add.disabled=false;});
+    }
+    menu.onchange=()=>{
+      if(!current())return;
+      if(menu.value==='remove'){
+        if(add.disabled){menu.selectedIndex=index;return;}
+        const at=saved.indexOf(tracks[index]);
+        update(saved.filter((_,i)=>i!==at),Math.min(at,saved.length-2),wanted);
+      }else{
+        failed.clear();wanted=true;status.textContent='';
+        choose(menu.selectedIndex);
+      }
+    };
+    add.onclick=()=>input.click();
+    input.onchange=()=>{
+      if(!current())return;
+      const files=Array.from(input.files).filter(f=>f.size&&(!f.type||f.type.startsWith('audio/')));
+      input.value='';
+      if(!files.length){status.textContent='Choose a playable audio file.';return;}
+      const songs=new Map(saved.map(song=>[song.title,song]));
+      const first=files[0].name.replace(/\.[^.]+$/,'');
+      for(const file of files){
+        const title=file.name.replace(/\.[^.]+$/,'');
+        songs.set(title,{title,blob:file.slice(0,file.size,file.type)});
+      }
+      update([...songs.values()],[...songs.keys()].indexOf(first),true);
+    };
+    const valid=list=>Array.isArray(list)?list.filter(t=>typeof t?.title==='string'&&t.blob instanceof Blob&&t.blob.size):[];
+    if(tracks.length)render();
+    storage().catch(()=>[]).then(([angry,local])=>{
+      if(!current())return;
+      saved=valid(local);
+      tracks.push(...valid(angry),...saved);
+      // The Android bridge can open only Angry BTS's six named downloads.
+      // Reuse an existing grant, never prompt or scan the user's library.
+      if(!tracks.length&&native?.hasBtsSoundtrack&&native.appPermissions){
+        try{
+          const grants=JSON.parse(native.appPermissions());
+          if((grants.music||grants.media)==='allowed')useTracks('angry-bts');
+        }catch{/* No bridge access. Keep the file picker available. */}
+      }
+      add.disabled=false;
+      if(!tracks.length)status.textContent='Add music from this device. Songs stay here.';
+      render();
+      if(wanted&&!src)play();
+    });
+    function hide(){if(document.hidden)pause();}
+    document.addEventListener('visibilitychange',hide);
+    window.addEventListener('pagehide',pause);
+    return {play,pause,get time(){return player.currentTime||0;},get playing(){return live&&!player.paused;},
+      get loaded(){return tracks.length>0;},
+      destroy(){
+        closed=true;wanted=false;
+        document.removeEventListener('visibilitychange',hide);
+        window.removeEventListener('pagehide',pause);
+        player.onplaying=player.onpause=player.onended=player.onerror=null;
+        release();host.replaceChildren();
+      }};
+  }
+
+  function watch(angle=0){
+    const views=['Stadium','Floor','Upper deck'];
+    const root=FarmPage.show('BTS · Seoul',`
+      <div class="seoul-screen" data-score="mute">
+        <button type="button" data-concert="expand" aria-label="Expand show" aria-pressed="false">
+          <canvas width="960" height="600" role="img" aria-label="Seven instrument friends dance on a four-way stage in an ocean of ARMY Bombs"></canvas>
+          <span aria-hidden="true">⛶</span>
+        </button>
+        <div class="seoul-controls">
+          <div class="seoul-angles" role="group" aria-label="Camera angle">
+            ${views.map((label,i)=>'<button type="button" data-angle="'+i+'">'+label+'</button>').join('')}
+          </div>
+          <div class="seoul-music"></div>
+          <div class="seoul-transport">
+            <button type="button" data-concert="play">Pause</button>
+            <button type="button" data-concert="leave">Back to stands</button>
+          </div>
+        </div>
+      </div>`,[],'seoul-show');
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    const button=key=>root.querySelector('[data-concert="'+key+'"]');
+    const screen=root.querySelector('canvas'),expand=button('expand'),play=button('play');
+    const cameras=root.querySelectorAll('[data-angle]');
+    let elapsed=0,last=0,raf=0,running=true;
+    const music=concertMusic(root.querySelector('.seoul-music'),sync);
+    function paint(){
+      concertFrame(screen,elapsed,angle,motion.matches);
+    }
+    function tick(now){
+      if(!running||!root.isConnected||motion.matches)return;
+      if(now-last>=1000/24){
+        elapsed=music.playing?music.time:elapsed+Math.min((now-last)/1000,.1);
+        last=now;paint();
+      }
+      raf=requestAnimationFrame(tick);
+    }
+    let hadTracks=false;
+    function sync(){
+      if(music.loaded)running=music.playing;
+      else if(hadTracks)running=true;
+      hadTracks=music.loaded;
+      play.textContent=running?'Pause':'Play';
+      cancelAnimationFrame(raf);
+      last=performance.now();
+      if(running&&!motion.matches)raf=requestAnimationFrame(tick);
+    }
+    function view(i){
+      angle=i;
+      cameras.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+      paint();
+    }
+    cameras.forEach((b,n)=>b.onclick=()=>view(n));
+    function enlarge(on){
+      expand.setAttribute('aria-pressed',String(on));
+      expand.setAttribute('aria-label',on?'Show controls':'Expand show');
+      modal.scrollTop=modalContent.scrollTop=0;
+    }
+    expand.onclick=()=>enlarge(expand.getAttribute('aria-pressed')!=='true');
+    FarmNavigation.onBack(()=>{
+      if(expand.getAttribute('aria-pressed')!=='true')return false;
+      enlarge(false);return true;
+    },root);
+    play.onclick=()=>{
+      running=!running;
+      if(running)music.play();else music.pause();
+      sync();
+    };
+    button('leave').onclick=handleBack;
+    const changed=()=>{paint();sync();};
+    motion.addEventListener('change',changed);
+    const observer=new MutationObserver(()=>{
+      if(root.isConnected&&modal.open)return;
+      observer.disconnect();cancelAnimationFrame(raf);
+      motion.removeEventListener('change',changed);
+      music.destroy();
+    });
+    observer.observe(modal,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
+    view(angle);music.play();sync();
+  }
+  return {watch,frame:concertFrame};
+})();
+
+;
+/* farm-seoul-stadium.js */
+/* Seoul stadium. The front rail, food concourse and exit gallery share
+   one walkable map. The seating bowl is scenery, never 70,000 pathfinders. */
+'use strict';
+window.FarmSeoulStadium=(()=>{
+  const w=1120,h=422,mid=w/2,ink='#140e2e',grape='#382259',milk='#fff5df',
+    violet='#c49bff',gold='#ffd170',pink='#ff83bd',mint='#77f7e1',sky='#83d7ff';
+  const still=matchMedia('(prefers-reduced-motion: reduce)');
+  const canvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
+  const kit=c=>FarmPlacesArt.kit(c);
+  const tint=[violet,pink,sky,milk,gold,mint,'#efadff'];
+  function bag(p,x,y,c){
+    const r=p.rect;
+    for(let i=0;i<8;i++)r(x+6-i,y-16+i,2,1,'#aed5ff');
+    r(x-4,y-9,10,8,'#9cdeff66');r(x-3,y-8,4,5,c);r(x-2,y-7,2,2,ink);
+    r(x+2,y-6,2,4,'#f69fbb');r(x-5,y-10,12,1,milk);r(x-5,y-2,12,1,sky);
+    r(x-5,y-9,1,7,sky);r(x+6,y-9,1,7,milk);r(x+4,y-8,1,4,milk);
+  }
+  function stick(p,x,y,swing,c){
+    const r=p.rect,e=p.ellipse;
+    for(let j=0;j<10;j++)r(x+swing*j/9-1,y-j,3,2,'#100f24');
+    x+=swing;y-=12;
+    e(x,y,7,7,c+'32');e(x,y,5,5,ink);e(x,y,4,4,milk);e(x,y,3,3,c);
+    r(x-2,y-2,2,1,'#ffffff');r(x-1,y-1,1,3,'#fff8ff');r(x+1,y-1,1,3,'#fff8ff');
+    r(x-1,y-6,3,2,ink);r(x,y-6,2,1,'#ff4a69');
+  }
+  // Draw the nearby crowd on a small sprite sheet. Each bag holds a
+  // photocard. Stagger shoulders, hair, headbands, sleeve and light motion.
+  function fans(){
+    const sheet=canvas(40*8,42*18),d=sheet.getContext('2d'),p=FarmArt.brush(d);
+    const {rect:r,ellipse:e}=p;
+    for(let i=0;i<18;i++)for(let f=0;f<8;f++){
+      const skin=['#efaf80','#f8cfab','#b87151','#f6bb8b','#8d5545'][i%5],
+        hair=['#211631','#462636','#141427','#975579','#c6814d','#402047','#20132b'][i%7],
+        top=['#974edb','#2e214a','#fff3ee','#c485fd','#483a74','#d74a82','#376e90','#f38ab2'][i%8],
+        c=tint[i%7],wave=Math.round(Math.sin(Math.PI*f/4)*4);
+      d.save();d.translate(17+f*40,40+i*42);
+      e(0,-1,9,2,'#150a305e');
+      for(const leg of [-5,1]){
+        r(leg,-8,4,7,ink);r(leg,-2,5,2,milk);
+      }
+      d.translate(0,-(f===1||f===2?2:0));
+      r(-7,-22,14,13,hair);r(-7,-17,14,12,ink);r(-6,-16,12,10,top);
+      r(-7,-15,2,5,skin);r(5,-15,6,3,top);r(9,-18,3,5,skin);
+      e(0,-23,8,7,ink);e(0,-23,7,7,hair);
+      r(-6,-24,12,7,skin);r(-5,-17,10,2,skin);
+      for(const eye of [-4,2])r(eye,-22,2,2,ink);
+      r(-1,-18,3,1,'#ac4960');r(-6,-24,2,2,hair);r(-5+i%5,-25,4,3,hair);
+      if(i%3===0){e(-6,-28,3,3,hair);e(6,-28,3,3,hair);}
+      if(i%3===1)r(-8,-27,16,2,c);
+      if(i%3===2){r(-8,-23,2,8,hair);r(6,-23,2,8,hair);r(-7,-27,4,2,c);}
+      bag(p,-5,0,c);
+      stick(p,10,-16,wave,c);r(9,-17,3,3,skin);
+      d.restore();
+    }
+    return sheet;
+  }
+
+  function tiers(a){
+    const {r,line,box,text,e}=a,N=FarmArt.noise;
+    const lights=canvas(420*2,260),d=lights.getContext('2d');
+    // 20 sections per wing, 50 rows of 35. Bake at double resolution.
+    for(let section=0;section<20;section++)for(let row=0;row<50;row++){
+      const y=3+row*4+Math.floor(row/17)*13+Math.round(15*Math.sin(section*.15));
+      for(let seat=0;seat<35;seat++){
+        const n=N(section*35+seat,row);
+        d.fillStyle=['#4c3294','#9462e3','#b775ff','#fff2ff','#8344ed','#29205b','#5536ba'][n%7];
+        d.fillRect(section*42+seat+(row%2),y+n%3,n%8?1:2,2);
+      }
+    }
+    a.fade(0,183,['#0e0c28','#231646','#422768','#492458']);
+    for(let x=0;x<w;x+=32){
+      line(x,0,x+16,21,'#634880',2);line(x+16,21,x+32,0,'#634880',2);
+      r(x+12,18,10,4,milk);e(x+17,20,11,7,'#c889ff45');
+    }
+    r(0,23,w,1,violet);
+    for(let side=0;side<2;side++){
+      const x=side?w-420:0;
+      a.d.save();a.d.translate(side?w:0,26);a.d.scale(side?-1:1,1);
+      a.d.drawImage(lights,0,0,420,130);a.d.restore();
+      for(let j=0;j<5;j++){
+        const u=x+j*84+42;
+        for(let layer=0;layer<3;layer++){
+          const v=layer*40+31;
+          r(u-41,v,81,3,'#100e28');
+          r(u-41,v+1,81,1,layer===1?pink:violet);
+          box(u-8,v+2,16,9,ink,grape);text(u,v+4,''+(100*(3-layer)+side*5+j+1),milk);
+          for(let z=0;z<10;z++)r(u-41,v+4+z*3,3,2,z%3?grape:violet);
+        }
+        box(u-35,145,70,15,grape,ink,violet);
+        text(u,151,(side?'EAST ':'WEST ')+(side?11+j:5-j),milk);
+      }
+    }
+    r(0,160,w,40,ink);r(0,161,w,2,pink);
+    for(let x=0;x<w;x+=8)r(x,197,4,1,violet);
+  }
+
+  const labels={dog:'HOT DOGS',beer:'BEER',wc:'RESTROOMS',booth:'BTS HOUSE',stage:'ENCORE',pair:'ARMY BOMB'};
+  const paint={dog:['#b52f4e',gold],beer:['#995224','#ffe398'],wc:['#12536e',mint],
+    booth:['#7d3cd0',pink],stage:['#40318c',sky],pair:['#842961',violet]};
+  function shop(a,x,y,type){
+    const {r,box,text,e,line}=a,[base,trim]=paint[type];
+    box(x-35,y-49,70,49,base,ink,trim);box(x-31,y-32,62,28,ink,base);
+    if(type==='wc'){
+      for(const dx of [-16,16]){
+        box(x+dx-12,y-32,24,31,'#233357',ink,sky);
+        e(x+dx,y-24,3,3,milk);r(x+dx-3,y-20,7,7,milk);
+        if(dx<0)r(x+dx-5,y-16,11,4,milk);
+        for(const u of [-3,1])r(x+dx+u,y-13,3,6,milk);
+      }
+    }else{
+      // Attendant behind the striped counter.
+      e(x,y-22,7,7,'#401d39');r(x-5,y-23,11,9,'#f9bd95');
+      r(x-7,y-28,14,5,base);r(x-9,y-25,17,2,trim);
+      for(const u of [-3,2])r(x+u,y-21,2,2,ink);
+      r(x-7,y-14,15,6,milk);r(x-4,y-14,9,6,base);
+      for(const u of [x-20,x+20]){
+        if(type==='dog'){
+          for(const dy of [0,8]){
+            e(u,y-20+dy,8,4,'#ffba4a');r(u-8,y-21+dy,17,3,'#d83330');
+            for(let k=-6;k<7;k+=3)r(u+k,y-21+dy+(k%2),3,1,milk);
+          }
+        }else if(type==='beer'){
+          box(u-4,y-21,12,10,milk,trim);r(u-4,y-19,10,6,ink);
+          r(u-6,y-22,11,14,'#ffa72e');r(u-4,y-19,2,9,trim);
+          for(let k=-5;k<=4;k+=3)e(u+k,y-22,3,3,milk);
+        }else if(type==='pair')stick(FarmArt.brush(a.d),u,y-8,0,violet);
+        else if(type==='stage'){
+          for(let j=-1;j<=1;j++){r(u+5*j-1,y-16,3,6,base);e(u+5*j,y-17-j*3,3,3,tint[j+1]);}
+        }else{
+          box(u-7,y-26,14,17,violet,trim);r(u-4,y-22,9,3,milk);r(u-2,y-24,5,8,milk);
+        }
+      }
+      r(x-36,y-9,72,3,trim);
+      for(let j=-32;j<32;j+=8)r(x+j,y-6,4,5,trim);
+    }
+    box(x-38,y-55,76,18,base,ink,trim);
+    text(x,y-51,labels[type],milk,['booth','wc','pair'].includes(type)?1:2);
+    if(type==='wc'||type==='booth'||type==='pair')
+      text(x,y-44,type==='wc'?'WC':type==='booth'?'GIFT BOOTH':'PAIR HERE',trim);
+    for(let dx=-34;dx<36;dx+=8)r(x+dx,y-38,4,2,trim);
+    r(x-35,y,70,2,'#241335');
+  }
+
+  function make(){
+    const base=canvas(w,h),a=kit(base),{r,box,line,text}=a,screen=canvas(480,300),crowd=fans();
+    const targets=[],blocks=[],N=FarmArt.noise;
+    function look(id,action,label,x,y,width,height,angle){
+      targets.push({kind:'look',id,seoul:true,action,label,verb:label,x,y,angle,
+        hitbox:{x:x-width/2,y:y-height,w:width,h:height}});
+    }
+    function stand(id,type,x,y){
+      shop(a,x,y,type);
+      const name={booth:'BTS House',stage:'Play the encore',wc:'Restrooms',dog:'Hot dogs',beer:'Beer stand',pair:'Pair an ARMY Bomb'};
+      look(id,type,name[type],x,Math.max(202,y+5),76,y===190?68:61);
+      blocks.push({key:id,x:x-35,y:y-54,w:70,h:55});
+    }
+    tiers(a);
+    r(0,198,w,h-198,'#503366');
+    for(let y=198;y<h;y+=13){
+      r(0,y,w,1,'#362348');
+      for(let x=(y%2)*16;x<w;x+=32){
+        r(x,y,1,13,'#39254d');
+        if(N(x,y)%3===0)r(x+1,y+1,31,1,'#74548a');
+      }
+    }
+    for(let x=0;x<w;x+=28){
+      r(x,248,16,2,'#ad7bca');r(x,352,16,2,'#ad7bca');
+    }
+    for(const side of [-1,1]){
+      const x=mid+side*82;
+      box(x-51,227,102,16,grape,ink,violet);
+      text(x,233,side<0?'WEST   FOOD   WC':'WC   FOOD   EAST',milk);
+      for(let i=0;i<2;i++){
+        const u=x+side*(43-i*5);
+        line(u,231,u+3*side,234,pink);line(u+3*side,234,u,237,pink);
+      }
+    }
+    // A live relay above the main rail. At either end of the concourse,
+    // the lit stairs go straight to that view without a ticket queue.
+    box(mid-109,2,218,138,grape,ink,violet);
+    box(mid-99,14,198,124,ink,pink,milk);
+    text(mid,6,'SEOUL     ARIRANG     70 000 SEATS',milk);
+    box(mid-66,143,132,47,'#742bbb',ink,milk);
+    text(mid,154,'WATCH SHOW',milk,2);text(mid,175,'FLOOR   -   UPPER DECK',gold);
+    // Put the screen behind the nearer counters in tap order, even where
+    // their canopies cover the two bottom corners of the video board.
+    look('watch','watch','Watch the concert',mid,201,218,201,0);
+    stand('stage','stage',mid-113,190);
+    stand('booth','booth',mid+113,190);
+    for(const dir of [-1,1]){
+      const east=dir>0,side=east?'east':'west',x=mid+dir*339;
+      for(let i=0;i<9;i++)r(x-39-i,149+i*5,78+i*2,4,i%2?grape:'#714898');
+      box(x-45,143,90,21,ink,violet,milk);text(x,149,east?'UPPER DECK':'FLOOR',gold,2);
+      box(x-29,168,58,14,ink,violet);text(x,173,'WATCH SHOW',milk);
+      look('view-'+side,'watch',east?'Watch from the upper deck':'Watch from the floor',x,201,92,62,east?2:1);
+      stand('pair-'+side,'pair',mid+dir*501,190);
+    }
+    const stalls=[
+      ['wc-west','wc',62],['beer-west','beer',166],['dog-west','dog',270],
+      ['dog','dog',455],['wc','wc',560],['beer','beer',665],
+      ['wc-east','wc',850],['dog-east','dog',954],['beer-east','beer',1058]
+    ];
+    for(const [key,type,x] of stalls)stand(key,type,x,310);
+    for(const [x,label,to,caption] of [[458,'HAN RIVER','seoul-river','Han River'],
+      [560,'TOWN','crossroads','Seoul · town square'],[662,'AIRPORT','airport','Shuttle to ICN']]){
+      box(x-42,366,84,23,ink,violet,milk);
+      text(x,372,label,milk,2);
+      for(const dx of [-1,1])line(x,398,x+dx*5,393,mint,2);
+      targets.push({kind:'portal',id:to==='crossroads'?'exit':to,to,label:caption,dir:'down',x,y:388,
+        arrival:{x:mid,y:228,face:'up'},hitbox:{x:x-44,y:361,w:88,h:42}});
+    }
+    for(const x of [223,897]){
+      box(x-109,371,218,19,ink,grape,pink);
+      text(x,375,'EXIT   VIA   CENTER',violet,2);
+    }
+    r(0,h-14,w,14,ink);r(0,h-14,w,2,violet);
+    // Leave the central aisle clear. Other fans are passable, including
+    // those walking between stands. They never delay entry or occupy a tap.
+    const people=[];
+    for(let row=0;row<3;row++)for(let x=13;x<w-10;x+=21){
+      if(Math.abs(x-mid)<166||[59,221,899,1061].some(u=>Math.abs(u-x)<51))continue;
+      people.push([x+row*3,167+row*19]);
+    }
+    for(let x=15;x<w-10;x+=24){
+      if(Math.abs(x-mid)>160){
+        people.push([x,226+N(x,7)%17,9],[x,336+N(x,11)%14,11]);
+        if(Math.abs(x-223)>122&&Math.abs(x-897)>122)people.push([x,403+N(x,23)%8]);
+      }
+      if(Math.abs(x-mid)>55&&Math.abs(x-mid)<145)people.push([x,218+N(x,31)%5,3],[x,344+N(x,2)%8,3]);
+    }
+    for(const x of [374,746])for(let i=0;i<3;i++)for(let j=0;j<3;j++)
+      people.push([x-23+i*22,275+j*20]);
+    function gear(ctx,actor,seconds){
+      const brush=FarmArt.brush(ctx),x=Math.round(actor.x),y=Math.round(actor.y);
+      bag(brush,x-6,y-2,pink);
+      stick(brush,x+10,y-15,still.matches?0:Math.round(4*Math.sin(seconds*4)),tint[FarmLife.get('seoulLight',0)]||violet);
+    }
+    let last=-1;
+    return {w,h,viewWidth:300,name:'Seoul · BTS stadium',targets,blocks,spots:{},seats:[],accessories:gear,
+      bounds:{x:6,y:198,w:w-12,h:209},spawn:{x:mid,y:228,face:'up'},
+      paint(d,p,clock,time,sprites,player){
+        const t=still.matches?0:clock;
+        d.drawImage(base,0,0);
+        const stamp=Math.floor(t*8);
+        if(last!==stamp){
+          FarmSeoulShow.frame(screen,t,0,still.matches);
+          last=stamp;
+        }
+        d.drawImage(screen,mid-96,16,192,120);
+        for(let i=0;i<2;i++){
+          const edge=i?w-420:0;
+          for(let j=0;j<20;j++){
+            const u=edge+j*21;
+            const phase=(j+Math.floor(t*6)+10*i)%20;
+            if(phase<4)p.rect(u,25,20,112,phase===1?'#eeadff50':'#cd85ff25');
+            if(phase===1)for(let k=0;k<13;k++)p.rect(u+N(k,j)%19,33+N(j,k)%91,2,2,milk);
+          }
+        }
+        people.forEach(([x,y,step],i)=>{
+          const f=(Math.floor(t*5)+i)%8,left=x+(step?Math.round(step*Math.sin(t*.8+i)):0);
+          if(Math.abs(left-player.x)<18&&Math.abs(y-player.y)<24&&d.canvas.id==='farm-canvas')return;
+          sprites.push({y,draw:()=>d.drawImage(crowd,f*40,(N(i,73)%18)*42,40,42,left-17,y-40,40,42)});
+        });
+        // The room-plan canvas omits the player, including carried items.
+        if(d.canvas.id==='farm-canvas')sprites.push({y:player.y+.1,draw:()=>gear(d,player,t)});
+      }};
+  }
+
+  function visit(o){
+    const {show,text,fine,canvas:picture}=FarmPage;
+    const section=o.x<400?'West':o.x>720?'East':'Center';
+    const back=['Back to the stadium',closeModal,'leave'];
+    function take(item){
+      FarmLife.event('seoul-'+o.action,'At the concert in Seoul I picked up '+item+'.');
+      closeModal();toast('You got '+item+'.');
+    }
+    if(o.action==='pair'){
+      const root=show('Pair an ARMY Bomb',picture(222,64,'Your light stick and clear bag')+
+        text('Choose your light for the concourse. Inside, the whole section lights up together.'),[
+        ...['Purple','Pink','Blue'].map((c,i)=>[c,()=>{FarmLife.set('seoulLight',i);closeModal();},'pair-'+i]),back]);
+      const d=root.querySelector('canvas').getContext('2d'),p=FarmArt.brush(d);
+      d.scale(2,2);
+      for(let i=0;i<3;i++)stick(p,20+26*i,25,1,tint[i]);
+      bag(p,94,23,pink);return;
+    }
+    if(o.action==='wc'){
+      const root=show(section+' · Restrooms',picture(240,66,'Restroom stalls, mirrors and sinks')+
+        text('The last stall is open. You can still hear the crowd through the walls.'),[
+        ['Wash hands',()=>{root.querySelector('p').textContent='Hands washed. The crowd starts a wave as you head back out.';},'wash'],back]);
+      const {box,r,e}=kit(root.querySelector('canvas'));
+      r(0,0,240,66,'#84b8d7');r(0,52,240,14,'#41547a');
+      for(let x=4;x<118;x+=30){
+        box(x,4,28,49,'#23516a',ink,sky);r(x+21,29,4,3,milk);r(x+10,8,8,3,x===94?mint:pink);
+      }
+      for(let x=145;x<235;x+=34){
+        box(x-14,4,28,29,sky,ink,milk);r(x-10,8,3,16,milk);r(x-12,39,24,19,'#476282');
+        e(x,40,14,5,milk);e(x,40,9,3,sky);r(x-1,33,3,7,ink);
+      }
+      return;
+    }
+    const beer=o.action==='beer',age=FarmLife.profile?.age;
+    const adult=FarmLife.role!=='luna'&&(age==null?['jason','mei','ramya','mark','susie'].includes(FarmLife.role):age>=19);
+    const root=show(section+(beer?' · Beer stand':' · Hot dogs'),picture(216,70,beer?'Beer vendor':'Hot dog vendor')+
+      fine(beer?'Draft beer for adults · Cold water for everyone':'Hot off the grill · Pick your topping'),
+      beer?[adult&&['Draft beer',()=>take('a draft beer'),'draft'],['Cold water',()=>take('a cold water'),'water'],back]:
+        [['Mustard',()=>take('a hot dog with mustard'),'mustard'],['Ketchup',()=>take('a hot dog with ketchup'),'ketchup'],back]);
+    const a=kit(root.querySelector('canvas'));
+    a.d.scale(1.15,1.15);shop(a,94,57,o.action);
+  }
+  return {make,visit};
+})();
+
+;
 /* farm-seoul.js */
 /* The concert booth and the in-game phone open the same BTS House save. */
 'use strict';
@@ -217155,109 +218076,29 @@ window.FarmSeoul=(()=>{
       }};
   }
   function make(id,t){
-    const stage=id==='seoul-concert',w=280,h=247,canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
-    const a=FarmPlacesArt.kit(canvas),{box,r,e,text,line,fade}=a;
+    if(id==='seoul-concert')return FarmSeoulStadium.make();
+    const w=280,h=247,canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
+    const a=FarmPlacesArt.kit(canvas),{box,text}=a;
     const targets=[],blocks=[];
     function gate(to,label,x,y,dir='up',wide=58){
       targets.push({kind:'portal',id:to==='crossroads'?'exit':to,to,label,dir,x,y,arrival:{x,y:y+(dir==='up'?18:-20)},
         hitbox:{x:x-wide/2,y:y-(dir==='up'?34:11),w:wide,h:dir==='up'?36:26}});
     }
-    function look(key,label,x,y,width,height){
-      targets.push({kind:'look',seoul:true,id:key,label,verb:label,x,y,hitbox:{x:x-width/2,y:y-height,w:width,h:height}});
-    }
-    let motion;
-    if(!stage){
-      motion=river(a,t).animate;
-      gate('crossroads','Seoul · town square',140,180,'down',70);
-      gate('seoul-concert','BTS concert',140,128,'up',72);
-      box(108,173,64,14,blue,ink,gold);text(140,178,'SEOUL',cream);
-    }else{
-      fade(0,247,[ink,'#42245f','#65347a','#402758','#291b44']);
-      for(let i=0;i<170;i++)r(FarmArt.noise(i,4)%w,FarmArt.noise(i,1)%82,1,1,i%5?lilac:cream);
-      for(let y=103;y<247;y+=14)r(0,y,280,1,'#794481');
-      for(let x=-60;x<350;x+=25)line(140+(x-140)*.58,104,x,247,blue);
-      for(const x of [14,246]){
-        box(x,17,20,92,ink,plum,lilac);
-        for(let y=22;y<103;y+=16){line(x+2,y,x+17,y+13,lilac);line(x+2,y+13,x+17,y,lilac);}
-      }
-      box(32,10,216,14,blue,ink,lilac);
-      box(44,24,192,71,ink,lilac,rose);
-      text(140,29,'BTS',cream,4);text(140,53,'SEOUL',rose);
-      for(const x of [34,222]){
-        box(x,71,25,41,blue,ink,lilac);
-        for(const y of [81,100]){e(x+12,y,9,9,ink);e(x+12,y,5,5,plum);e(x+12,y,2,2,rose);}
-      }
-      box(57,92,166,23,plum,ink,lilac);text(140,99,'PLAY THE ENCORE',cream,2);
-      r(60,113,160,2,rose);
-      for(let j=0;j<4;j++)for(let i=0;i<9;i++){
-        const x=11+12*i+(j%2)*4,y=122+16*j;
-        r(x-5,y,10,10,blue);e(x,y,6,6,ink);r(x-5,y-1,10,2,colors[(j*3+i)%7]);
-      }
-      blocks.push({key:'crowd',x:0,y:116,w:117,h:67},{key:'gift',x:179,y:115,w:75,h:61});
-      box(180,121,72,52,plum,ink,lilac);box(187,136,58,31,ink,cream,rose);
-      for(let i=0;i<5;i++){
-        r(189+i*11,140,9,12,colors[i]);r(191+i*11,142,5,5,cream);
-        r(189+i*11,156,9,5,lilac);
-      }
-      box(175,113,82,24,'#8743b2',ink,cream);
-      text(216,117,'BTS HOUSE',cream,2);text(216,129,'GIFT BOOTH',gold);
-      box(195,164,43,12,ink,plum,rose);text(216,168,'BUY HERE',gold);
-      for(const [x,label] of [[49,'HAN RIVER'],[140,'TOWN'],[233,'AIRPORT']]){
-        box(x-32,221,64,19,blue,ink,lilac);text(x,228,label,cream);
-      }
-      gate('crossroads','Seoul · town square',140,231,'down');
-      gate('seoul-river','Han River',49,231,'down');
-      gate('airport','Shuttle to ICN',233,231,'down');
-      targets[targets.length-1].arrival={x:166,y:195,face:'up'};
-      look('booth','BTS House',216,184,86,76);
-      look('stage','Play the encore',140,120,160,105);
-      motion=(p,s)=>{
-        for(let i=0;i<7;i++){
-          const x=77+i*22,y=76+Math.round(Math.sin(s*4+i)*3),c=colors[i];
-          p.rect(x-7,13,14,7,c);
-          p.poly([[x-4,20],[x+4,20],[x+23+Math.sin(s+i)*10,91],[x-23+Math.sin(s+i)*10,91]],c+'22');
-          p.ellipse(x,90,10,2,plum);
-          p.rect(x-6,y+7,4,4,cream);p.rect(x+2,y+7,4,4,cream);
-          p.ellipse(x,y,10,10,ink);p.ellipse(x,y,9,9,c);
-          // The same seven instrument friends as in the house, in miniature.
-          if(i===0){
-            p.rect(x-7,y-9,14,2,cream);
-            for(const dx of [-10,7])p.rect(x+dx,y-4,3,7,lilac);
-          }else if(i===1){
-            for(const dx of [-7,7])for(const dy of [-6,6])p.ellipse(x+dx,y+dy,2,2,gold);
-          }else if(i===2){
-            p.rect(x-9,y-7,18,13,c);p.rect(x-8,y+5,16,3,cream);
-            for(let k=-6;k<7;k+=3)p.rect(x+k,y+5,1,2,ink);
-          }else if(i===3){
-            p.rect(x-9,y-7,18,13,c);p.ellipse(x,y-7,9,2,cream);
-            for(const dir of [-1,1]){
-              p.rect(x+dir*6,y-12,1,5,gold);p.ellipse(x+dir*6,y-12,2,2,cream);
-            }
-          }else if(i===4){
-            p.ellipse(x,y-9,2,2,gold);p.rect(x-10,y+5,20,2,cream);
-          }else if(i===5){
-            p.ellipse(x,y,10,10,'#131031');p.ellipse(x,y,7,7,c);
-            p.rect(x-7,y-6,3,1,cream);p.rect(x+5,y+5,3,1,cream);
-          }else{
-            for(let k=-4;k<=4;k+=4)p.rect(x+k,y-7,1,4,plum);
-            p.rect(x-7,y-6,14,1,plum);p.rect(x-2,y+7,4,4,lilac);
-          }
-          p.rect(x-4,y-2,2,3,ink);p.rect(x+2,y-2,2,3,ink);
-          p.rect(x-1,y+2,2,Math.sin(s*5+i)>0?2:1,ink);
-        }
-        for(let j=0;j<4;j++)for(let i=0;i<9;i++){
-          const x=15+12*i+(j%2)*4,y=115+16*j+Math.round(Math.sin(i+s*3)*3);
-          p.rect(x,y,1,8,cream);p.ellipse(x,y,2,2,colors[(i+j)%7]);
-        }
-        p.rect(199,159,33,2,Math.sin(s*3)>0?gold:cream);
-      };
-    }
-    return {w,h,name:stage?'Seoul · BTS concert':'Seoul · Han River',targets,blocks,spots:{},seats:[],
-      bounds:stage?{x:8,y:116,w:264,h:123}:{x:8,y:123,w:264,h:64},
-      spawn:stage?{x:144,y:192}:{x:140,y:153},
+    const motion=river(a,t).animate;
+    gate('crossroads','Seoul · town square',140,180,'down',70);
+    gate('seoul-concert','BTS concert',140,128,'up',72);
+    box(108,173,64,14,blue,ink,gold);text(140,178,'SEOUL',cream);
+    return {w,h,name:'Seoul · Han River',targets,blocks,spots:{},seats:[],
+      bounds:{x:8,y:123,w:264,h:64},spawn:{x:140,y:153},
       paint(d,p,clock){d.drawImage(canvas,0,0);motion(p,still.matches?1:clock);}};
   }
-  return {has,play,make,river,locals:()=>[],use:o=>o.id==='booth'?booth():encore()};
+  function use(o){
+    if(o.id==='booth')return booth();
+    if(o.id==='stage')return encore();
+    if(o.id==='watch'||o.action==='watch')return FarmSeoulShow.watch(o.angle);
+    return FarmSeoulStadium.visit(o);
+  }
+  return {has,play,make,river,locals:()=>[],use};
 })();
 
 ;
