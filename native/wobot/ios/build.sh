@@ -35,6 +35,7 @@ git -C "$upstream" checkout -q --detach FETCH_HEAD
 [[ "$(git -C "$upstream" rev-parse HEAD)" == "$revision" ]]
 # Fail closed if the local-only UI or provider lock is missing.
 python3 "$here/local.py" "$upstream"
+python3 "$here/typeonly.py" "$upstream"
 python3 "$here/prepare-local.py" "$upstream"
 icon="$upstream/iOS/App/Assets.xcassets/AppIcon.appiconset/Icon.png"
 if command -v resvg >/dev/null || brew install resvg; then
@@ -48,7 +49,7 @@ for scale in 1 2 3; do
         "$upstream/iOS/App/Assets.xcassets/LaunchMark.imageset/Art@${scale}x.png" >/dev/null
 done
 
-# Keep upstream's checked WebRTC archive, locked Rust graph and pinned CoreAI patch.
+# Keep upstream's locked Rust graph and pinned CoreAI patch.
 (cd "$upstream" && FLIGHT_FETCH_LOCKED=1 bash Tools/prepare.sh)
 stage="$upstream/build/TestFlight/src"
 xcodebuild -quiet -project "$stage/MobileDive.xcodeproj" -scheme MobileDive \

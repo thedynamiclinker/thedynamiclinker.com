@@ -42,6 +42,7 @@ f.span("import SafariServices", "enum SoloPhase")
 f.save()
 
 f = Swift("PhoneCall")
+f.sub("extension SoloAudio: VoiceInput {}")
 f.sub("account: GlideAccount, ")
 f.span("extension PhoneSession:")
 f.save()
@@ -255,6 +256,18 @@ f.save()
 f = Swift("FlightFault")
 f.sub("Skydive can’t hear you", "Wobot can’t hear you")
 f.sub("Skydive isn’t getting your screen", "Wobot isn’t getting your screen")
+f.sub("Look for a newer Mobile Dive in TestFlight.", "Open Tools and tap **Check for updates**.")
+f.span('        message: "Your screen or microphone stopped reaching OpenAI.",', "    static let guide =",
+       '''        message: "iOS stopped sharing with Wobot.",
+        steps: ["Tap **Start** again and choose **Share Entire Screen**.",
+                "For voice commands, turn on **Microphone** in the sharing panel."])
+
+''')
+f.span('        .session("Ended."), .microphone, .noMedia,', '\n}', '        .session("Ended."), .microphone, .noMedia]')
+f.save()
+
+f = Swift("PilotAction")
+f.sub('case .note: return "Skydive"', 'case .note: return "Wobot"')
 f.save()
 
 # Android's Grug control changes language and how much detail is visible.

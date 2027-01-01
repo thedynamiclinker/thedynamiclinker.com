@@ -1,5 +1,18 @@
 # Wobot
 
+## Wobot Local for iPhone
+
+Wobot uses [Mobile Dive 1.0 (45)](https://github.com/PallavAg/mobile-dive/tree/bef38f141ced1b81f2e3dc215d571140e64e5d50) to open apps, tap, scroll and type by voice. Speech and screen processing run on the iPhone. You need iOS 27 or later, at least 8 GB of memory and 9 GB of free storage for setup. No AI account is required.
+
+1. On your registered iPhone, open the private family invite in Safari. Tap **Install Wobot** on the [COO page](https://ld0.org/yhwh/ios/#wobot) and confirm in iOS. Use the same invite to update in place. Tap **Install Wobot** again or use **Update All**. **Tools → Check for updates** returns to this page.
+2. On trusted Wi-Fi, open Wobot and tap **Pair this iPhone**. Approve Wobot under **Settings → Privacy & Security → Developer Mode**. If prompted, restart, unlock, confirm and pair again.
+3. Tap **Check connection**. Allow Wobot’s local VPN for phone control. It can interrupt another VPN, so check yours afterward. Follow the prompts for Apple’s control files and the 2.6 GB model. Setup can take several minutes and may also download speech files. Apple may receive device identifiers to approve the control files.
+4. Tap **Start**, turn on **Microphone** and choose **Share Entire Screen**. Try “Open Calculator” and then “Go home.” For **Type only**, switch off **Mic on when start**, type your request and tap **Start**. Repeat the sharing step each session. Tap **End** in Wobot or use the iOS sharing indicator to stop.
+
+Watch each step. Wobot sees the entire shared screen, including notifications, and may tap the wrong control. Stop sharing before entering passwords or payment information. Wobot keeps no transcript or action history. Apps you control can still send messages and other data online.
+
+## Android and Wear OS
+
 Wobot combines the Android client from [Freefall 0.28.0](https://github.com/colonelpanic8/freefall/tree/cb284a88fc5c57250c62a48f1bab03c9db11e91e/android) with the [Shizuku 13.6 manager and server](https://github.com/RikkaApps/Shizuku/tree/b844bc491f1790c72328e1a8e5b2349f8978f0ea) and [Shizuku API 13.1.5](https://github.com/RikkaApps/Shizuku-API/tree/a27f6e4151ba7b39965ca47edb2bf0aeed7102e5). The phone needs one APK. Install the optional companion on a Wear OS watch separately.
 
 ## First start on Android
@@ -51,17 +64,17 @@ When the live microphone is on, talk over Wobot to stop the voice and continue t
 
 Under **Settings → Voice assistant → Choose voice**, tap a voice and **Listen** to preview it outside a session. Automatic prefers installed, higher-quality voices that match the speech engine’s language. The watch uses its own installed voices.
 
-On iPhone and iPad, choose **Read aloud** after an answer and tap **Voice** to change the reader. On iOS 17 and later, enable **Stop when I talk** to allow on-device speech detection during playback. It does not dictate a new question. You can always tap **Stop** or start editing without microphone access.
-
 Android and Wear OS use [WebRTC VAD](https://github.com/gkonovalov/android-vad) locally on the existing microphone stream. While speaking, Wobot holds back outgoing audio, checks for its own echo, and keeps up to 140 ms of microphone audio in memory for the start of an interruption. Muting or ending the session clears the buffer.
 
 ## Other devices
 
-On iPhone and iPad, type or dictate a question, optionally choose a screenshot and tap **Ask Wobot**. The answer can be read aloud. Cross-app control and Shizuku are Android features. The QR button sends a draft to another device. Anyone with the QR or link can read its text. The website removes the draft fragment from browser history and keeps it out of HTTP requests. Ancestral's phone also offers connected GPT and local game shortcuts. A deep link only proposes editable text.
+The website’s QR button sends a draft to another device. Anyone with the QR or link can read its text. The website removes the draft fragment from browser history and keeps it out of HTTP requests. Ancestral's phone also offers connected GPT and local game shortcuts. On Android a deep link only proposes editable text. On iPhone you can review a draft in Type only. Opening a link never starts a session.
 
 ## Release
 
-Run `bash native/wobot/build.sh` from the hub checkout on Linux with JDK 21 and the Android SDK. The script fetches exact revisions into a temporary workspace. The source patches in `manager.py` and `phone.py` preserve the two upstream Gradle toolchains, combine the AARs into one phone package and keep the companion on the same ID. A clean checkout is required for each transform. Build the iOS app with `bash native/wobot/ios/build.sh` on a Mac with Xcode. The hosted workflow builds without signing credentials, then signs on isolated jobs.
+For iPhone, run `bash native/wobot/ios/build.sh` from the hub checkout on a Mac with Xcode 27.3, Homebrew and rustup. The script fetches the pinned Mobile Dive source, applies `ios/local.py` to remove cloud providers, `ios/typeonly.py` for the mic switch and `ios/prepare-local.py` for the Wobot identity and removal of WebRTC, then runs the upstream preparation and builds the app. It checks the unsigned package for the local VPN and Control Center extensions and the bundled notices. The family workflow handles signing separately.
+
+Run `bash native/wobot/build.sh` from the hub checkout on Linux with JDK 21 and the Android SDK. The script fetches exact revisions into a temporary workspace. The source patches in `manager.py` and `phone.py` preserve the two upstream Gradle toolchains, combine the AARs into one phone package and keep the companion on the same ID. A clean checkout is required for each transform. The hosted workflow builds without signing credentials, then signs on isolated jobs.
 
 The fork uses its own identity, permission namespace, service name, configuration and artwork. Existing apps that target the official manager by package or signing identity may need the original Shizuku. The server recognizes compatible clients by metadata and independently checks authorization. The original licenses and change notices ship in the APK under assets/licenses. Open **No Wi-Fi? → Freefall & Shizuku licenses** to read them.
 
