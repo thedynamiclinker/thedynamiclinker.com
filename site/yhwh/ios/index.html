@@ -34,11 +34,19 @@
     .family-install:is(:hover, :focus-visible) { text-decoration: underline; }
     details { margin-block: .85rem; }
     summary { color: var(--root-muted); cursor: pointer; text-decoration: underline; text-underline-offset: .18em; }
-    #recheck { margin: -.5rem 0 1rem; border: 0; padding: 0; min-height: 44px; font: inherit; text-decoration: underline; text-underline-offset: .2em; background: none; color: var(--root-accent); cursor: pointer; }
+    .update-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; margin: 0 0 1rem; }
+    .update-actions button { border: 0; padding: 0; min-height: 44px; font: inherit; text-decoration: underline; text-underline-offset: .2em; background: none; color: var(--root-accent); cursor: pointer; }
+    .update-actions .primary { background: var(--root-accent); color: var(--root-bg); border-radius: .4rem; padding: .65rem 1rem; text-decoration: none; font-weight: 650; }
+    .update-actions button:disabled { opacity: .55; cursor: default; }
+    #update-queue { border-top: 1px solid var(--root-rule); padding-top: 1rem; margin-bottom: 1.5rem; }
+    #update-queue p { line-height: 1.45; color: var(--root-muted); margin: .5rem 0 .9rem; }
+    #update-current { display: flex; align-items: center; gap: .8rem; min-height: 3rem; font-size: 1.25rem; font-weight: 650; }
+    #update-icon { border-radius: 22%; flex: none; }
+    #update-next { min-width: 7rem; }
     .native small { color: var(--root-muted); }
     .dos-title { font-size: clamp(1.65rem, 5vw, 2.2rem); }
   </style>
-  <script defer src="/yhwh/ios/family-install.js?v=family-4"></script>
+  <script defer src="/yhwh/ios/family-install.js?v=family-5"></script>
 </head>
 <body>
   <header class="masthead">
@@ -55,8 +63,24 @@
       <h1>iOS apps</h1>
       <a class="todo" href="todo/">Install help</a>
     </div>
-    <p id="family-status" aria-live="polite">Open your private family link once in Safari on a registered iPhone or iPad. Then tap Install beside each app you want. The Health journal has its own invite.</p>
-    <button id="recheck" hidden>Check again</button>
+    <p id="family-status" aria-live="polite">Open your private family link once in Safari on a registered iPhone or iPad. Then use Update All or tap Install beside an app. The Health journal has its own invite.</p>
+    <div class="update-actions">
+      <button id="update-all" class="primary" aria-controls="update-queue" aria-expanded="false" hidden>Update All</button>
+      <button id="recheck" hidden>Check again</button>
+    </div>
+    <section id="update-queue" aria-label="Update All" hidden>
+      <div aria-live="polite" aria-atomic="true">
+        <small id="update-progress"></small>
+        <div id="update-current"><img id="update-icon" width="44" height="44" alt="" hidden><span id="update-name"></span></div>
+      </div>
+      <div class="update-actions">
+        <button class="primary" id="update-next">Install</button>
+        <button id="update-skip">Skip</button>
+        <button id="update-back">Back</button>
+        <button id="update-review" hidden>Review all builds</button>
+      </div>
+      <p id="update-note">Confirm each app in iOS. Skip any you don’t want.</p>
+    </section>
     <article aria-labelledby="yhwh-mobile-title">
       <a class="app" href="https://github.com/new-human-shell/yhwh-mobile">
         <img src="/yhwh/icons/ios-yhwh-mobile.png?v=ec82d6a2272e" width="64" height="64" alt="">

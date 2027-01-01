@@ -55,6 +55,101 @@
     return expiry;
   }
 
+  // Safari hands off one manifest per tap. A request is not proof of installation.
+  // Only remember build IDs here. Each publisher still owns its own invite and link.
+  function setupUpdates() {
+    const byId = name => document.getElementById('update-' + name);
+    const toggle = byId('all');
+    if (!toggle?.addEventListener) return () => {};
+    const panel = byId('queue');
+    const next = byId('next');
+    const back = byId('back');
+    const skip = byId('skip');
+    const review = byId('review');
+    const icon = byId('icon');
+    const ready = new Map();
+    const requested = new Map();
+    const key = slug => 'ld0.coo.requested.' + slug;
+    let queue = [];
+    let position = 0;
+
+    function wasRequested({ slug, build }) {
+      try { return localStorage.getItem(key(slug)) === build || requested.get(slug) === build; }
+      catch { return requested.get(slug) === build; }
+    }
+
+    function show() {
+      const item = queue[position];
+      byId('progress').textContent = item
+        ? `App ${position + 1} of ${queue.length}`
+        : `${ready.size} signed ${ready.size === 1 ? 'app' : 'apps'} available`;
+      byId('name').textContent = item ? item.name : queue.length ? 'Review complete' : 'All builds already requested';
+      icon.hidden = !item?.src;
+      if (item?.src) icon.src = item.src;
+      back.disabled = position === 0;
+      next.hidden = skip.hidden = !item;
+      review.hidden = !!item && queue.length === ready.size;
+      next.textContent = item && wasRequested(item) ? 'Retry' : 'Install';
+      if (item) next.setAttribute('aria-label', next.textContent + ' ' + item.name);
+      byId('note').textContent = item
+        ? 'New apps are included. Confirm each in iOS or tap Skip. Use Back to retry.'
+        : 'Check your Home Screen to confirm installation. This page remembers requests and shows new builds next time.';
+    }
+
+    function start(all = false) {
+      queue = [...ready.values()].filter(item => item.expires > Date.now() && (all || !wasRequested(item)));
+      position = 0;
+      show();
+    }
+
+    toggle.addEventListener('click', () => {
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute('aria-expanded', String(!panel.hidden));
+      toggle.textContent = panel.hidden ? 'Update All' : 'Close';
+      if (!panel.hidden) start();
+    });
+    review.addEventListener('click', () => start(true));
+    back.addEventListener('click', () => { if (position) position--; show(); });
+    skip.addEventListener('click', () => { if (queue[position]) position++; show(); });
+    next.addEventListener('click', () => {
+      const item = queue[position];
+      if (!item) return;
+      // Keep the original link's expiry check and the user's tap in the same event.
+      if (ready.get(item.slug) !== item) return start();
+      item.link.click();
+      if (queue[position] === item) position++;
+      show();
+    });
+
+    return (link, release) => {
+      const slug = link.dataset.app;
+      const expires = releaseExpiry(release);
+      if (expires > Date.now() && link.href.startsWith('itms-services:')) {
+        const previous = ready.get(slug);
+        if (previous?.build === release.build && previous.expires === expires) return;
+        const card = link.closest('article');
+        ready.set(slug, {
+          link, slug, build: release.build, expires,
+          name: card.querySelector('h2').textContent.trim(),
+          src: card.querySelector('.app img')?.src,
+        });
+        link.onclick = event => {
+          const item = ready.get(slug);
+          if (!item || event.defaultPrevented || item.expires <= Date.now()) return;
+          requested.set(slug, item.build);
+          try { localStorage.setItem(key(slug), item.build); } catch { /* This visit only. */ }
+        };
+      } else if (!ready.delete(slug)) return;
+      toggle.hidden = !ready.size;
+      if (!ready.size) {
+        panel.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.textContent = 'Update All';
+      } else if (!panel.hidden) start();
+    };
+  }
+  const updateQueue = setupUpdates();
+
   // The personal journal and the other family apps have separate publishers.
   // Never use a family catalog entry or an unsigned download for this install.
   function setupJournal(hasFamily) {
@@ -66,6 +161,7 @@
     let invite, expires, revision = 0;
     function disable(message) {
       link.removeAttribute('href');
+      updateQueue(link, null);
       link.setAttribute('aria-disabled', 'true');
       link.textContent = 'YHWH Health';
       status.textContent = message;
@@ -89,7 +185,11 @@
         try { invite = localStorage.getItem(key); } catch { /* Private browsing. */ }
       }
       if (!allowed || !/^[a-f0-9]{32}$/.test(invite)) return;
-      if (!hasFamily) announce('Your YHWH Health invite is separate from other family apps.');
+      if (!hasFamily) {
+        announce('Your YHWH Health invite is separate from other family apps.');
+        const retry = document.getElementById('recheck');
+        if (retry) retry.hidden = false;
+      }
       disable('Checking the private release…');
       const base = `https://yhwh-health-ios.rskottap.workers.dev/${invite}/`;
       try {
@@ -108,6 +208,7 @@
         link.removeAttribute('aria-disabled');
         link.textContent = 'Install YHWH Health';
         status.textContent = 'Ready for registered iPhones.';
+        updateQueue(link, release);
       } catch {
         if (current === revision) disable('Private release unavailable. Check the invite or try again later.');
       }
@@ -121,17 +222,19 @@
     window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
     window.addEventListener('hashchange', () => { if (location.hash.startsWith('#journal=')) refresh(); });
     refresh();
+    return refresh;
   }
 
   window.addEventListener('hashchange', () => {
     if (location.hash.startsWith('#family=')) location.reload();
   });
   const token = familyToken();
-  setupJournal(!!token);
+  const refreshJournal = setupJournal(!!token);
+  const retry = document.getElementById('recheck');
+  if (refreshJournal) retry?.addEventListener?.('click', refreshJournal);
   if (!token || !installs.length) return;
   const base = `/yhwh/ios/family/${token}/`;
   let releases = {};
-  const retry = document.getElementById('recheck');
   let checking = false;
 
   function render(unavailable = false) {
@@ -160,6 +263,7 @@
           message = `Waiting for Apple profiles for the app and its ${extension}. No action needed on this phone.`;
         } else message = 'Awaiting a signed build. See Install help.';
       }
+      updateQueue(link, release);
       if (status) status.textContent = message;
     }
     announce(unavailable

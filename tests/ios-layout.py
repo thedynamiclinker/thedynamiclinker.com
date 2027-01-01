@@ -7,11 +7,14 @@ root=Path('site')
 slugs=[s for s in re.findall(r'data-app="([^"]+)"',(root/'yhwh/ios/index.html').read_text()) if s!='yhwh-journal']
 paired={'yhwh-helth','yhwh-health','we-board'}
 pending=set()
+builds={}
+expired=set()
 def intercept(route):
     u=urlsplit(route.request.url)
     if u.netloc!='ld0.org':return route.abort()
     if u.path.endswith('releases.json'):
-        return route.fulfill(json={'apps':{s:{'build':'22-r1','expires':'2099-08-18T12:00:00Z'} for s in slugs if s not in pending}})
+        return route.fulfill(json={'apps':{s:{'build':builds.get(s,'22-r1'),
+            'expires':'2000-01-01T00:00:00Z' if s in expired else '2099-08-18T12:00:00Z'} for s in slugs if s not in pending}})
     p=root/u.path.lstrip('/')
     if p.is_dir():p=p/'index.html'
     if p.is_file():return route.fulfill(path=str(p))
@@ -27,6 +30,7 @@ with sync_playwright() as p:
         base='https://ld0.org/yhwh/ios/'
         page.goto(base)
         assert page.locator('a[href^="itms-services:"]').count()==0
+        assert page.locator('#update-all').is_hidden()
         assert page.locator('a.family-install[href="todo/"]').count()==len(slugs)+1
         page.goto(base+'todo/')
         assert page.locator('#run').get_attribute('href').endswith('/actions/workflows/coo-family.yml')
@@ -48,6 +52,29 @@ with sync_playwright() as p:
         for slug in ('wobot', 'tabulate', 'touchris-2'):
             link=page.locator(f'a[data-app="{slug}"]')
             assert unquote(link.get_attribute('href')).endswith('/'+slug+'/22-r1/manifest.plist')
+        # Capture the original installer handoff without invoking a real device installer.
+        page.evaluate("""() => {
+          window.requests = [];
+          document.addEventListener('click', event => {
+            const link = event.target.closest('a.family-install');
+            if (link) { event.preventDefault(); window.requests.push(link.href); }
+          });
+        }""")
+        toggle=page.locator('#update-all')
+        toggle.click()
+        available=[s for s in slugs if s not in paired]
+        for i,slug in enumerate(available,1):
+            assert page.locator('#update-progress').inner_text()==f'App {i} of {len(available)}'
+            assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth"),width
+            if slug=='wobot':
+                assert page.locator('#update-name').inner_text()=='Wobot'
+                page.locator('#update-next').click()
+                page.locator('#update-back').click()
+                assert page.locator('#update-next').inner_text()=='Retry'
+            page.locator('#update-skip').click()
+        assert page.evaluate('window.requests')==[page.locator('a[data-app="wobot"]').get_attribute('href')]
+        assert page.locator('#update-next').is_hidden()
+        toggle.click()
         pending.clear()
         page.locator('#recheck').click()
         page.locator('a[data-app="we-board"][href^="itms-services:"]').wait_for()
@@ -60,6 +87,19 @@ with sync_playwright() as p:
         page.reload()
         page.locator('a[href^="itms-services:"]').first.wait_for()
         assert page.locator('a[href^="itms-services:"]').count()==len(slugs)
+        toggle.click()
+        assert page.locator('#update-progress').inner_text()==f'App 1 of {len(slugs)-1}'
+        page.locator('#update-review').click()
+        assert page.locator('#update-progress').inner_text()==f'App 1 of {len(slugs)}'
+        builds['wobot']='23-r1'
+        expired.update(s for s in slugs if s!='wobot')
+        page.locator('#recheck').click()
+        page.locator('a[data-app="wobot"][href*="23-r1"]').wait_for()
+        assert page.locator('#update-progress').inner_text()=='App 1 of 1'
+        assert page.locator('#update-name').inner_text()=='Wobot'
+        assert page.locator('#update-next').inner_text()=='Install'
+        builds.clear()
+        expired.clear()
         assert not errors, errors
         print(width,'px, cloud controls and all private install URLs verified with test releases')
         c.close()
