@@ -253,6 +253,17 @@
         link.href = 'itms-services://?action=download-manifest&url=' + encodeURIComponent(manifest);
         link.textContent = label;
         message = 'Ready for registered devices.';
+        // Safari remembers requests, but can't tell whether iOS completed an install.
+        if (link.dataset.updateLabel) {
+          let previous;
+          try { previous = localStorage.getItem('ld0.coo.requested.' + slug); } catch { /* Optional. */ }
+          if (previous && previous !== release.build) {
+            link.textContent = link.dataset.updateLabel;
+            message = 'A new signed build is available.';
+          } else if (previous) {
+            message = 'You requested this build. Tap again to reinstall.';
+          }
+        }
         ready++;
       } else {
         link.href = fallback;

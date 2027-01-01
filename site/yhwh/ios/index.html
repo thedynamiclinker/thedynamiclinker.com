@@ -47,7 +47,7 @@
     .native small { color: var(--root-muted); }
     .dos-title { font-size: clamp(1.65rem, 5vw, 2.2rem); }
   </style>
-  <script defer src="/yhwh/ios/family-install.js?v=family-6"></script>
+  <script defer src="/yhwh/ios/family-install.js?v=family-7"></script>
 </head>
 <body>
   <header class="masthead">
@@ -225,16 +225,21 @@
       <a class="app" href="/wobot/">
         <img src="/wobot/icon.svg" width="64" height="64" alt="">
         <h2 id="wobot-title">Wobot</h2>
-        <span class="action">Open <span aria-hidden="true">→</span></span>
+        <span class="action">About <span aria-hidden="true">→</span></span>
       </a>
-      <p>Ask ChatGPT about a screenshot and hear what to tap. Share a draft with your Android phone by QR. Shizuku control is Android only.</p>
+      <p>Tap <strong>Start</strong> and tell Wobot what to do. It can open apps, tap and type. Speech and screen processing run on your iPhone without an AI account.</p>
+      <p>Requires iOS 27 or later, at least 8 GB of memory and 9 GB of free storage.</p>
       <div class="native">
-        <a class="family-install" data-app="wobot" aria-describedby="wobot-status" href="todo/">Install Wobot</a>
+        <a class="family-install" data-app="wobot" data-update-label="Update Wobot" aria-describedby="wobot-status" href="todo/">Install Wobot</a>
         <small id="wobot-status" data-install-status="wobot">Open your family invite to install.</small>
       </div>
-      <p class="install">Already use <a class="project" href="sidestore://install?url=https%3A%2F%2Fld0.org%2Fyhwh%2Fios%2FWobot-unsigned.ipa">SideStore</a> or <a class="project" href="altstore-classic://install?url=https%3A%2F%2Fld0.org%2Fyhwh%2Fios%2FWobot-unsigned.ipa">AltStore Classic</a>? Tap its name to install with your own Apple ID.</p>
-      <details><summary>Personal signing</summary>
-      <p><a class="project" href="/yhwh/ios/Wobot-unsigned.ipa" download>Download Wobot for iPhone and iPad (.ipa)</a> and add it under <strong>My Apps → +</strong>.</p>
+      <p>For updates, tap <strong>Tools → Check for updates</strong> in Wobot. In Safari, use the button above or <strong>Update All</strong>. Keep the app installed to preserve setup.</p>
+      <details><summary>First setup and voice controls</summary>
+        <p>On trusted Wi-Fi, open Wobot and tap <strong>Pair this iPhone</strong>. Approve Wobot under <strong>Settings → Privacy &amp; Security → Developer Mode</strong>. Return to Wobot, tap <strong>Check connection</strong> and allow the local VPN. It may interrupt another VPN. Follow the prompts to download the 2.6 GB model.</p>
+        <p>For voice, tap <strong>Start</strong>, turn on <strong>Microphone</strong> and choose <strong>Share Entire Screen</strong>. Try “Open Calculator.” Wobot can see notifications and can make mistakes. Watch each step. Tap <strong>End</strong> before entering passwords or payment details.</p>
+      </details>
+      <details><summary>Developer downloads</summary>
+        <p><a class="project" href="/yhwh/ios/Wobot-unsigned.ipa" download>Unsigned iPhone build (.ipa)</a> · Requires signing profiles for the app, its local VPN and its Control Center extension.</p>
       </details>
     </article>
     <article id="tabulate" aria-labelledby="tabulate-title">

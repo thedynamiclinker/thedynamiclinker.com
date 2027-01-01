@@ -16,8 +16,10 @@ const installer = readFileSync(new URL("../site/yhwh/ios/family-install.js", imp
 
 async function openCOO(hash, { saved = new Map(), origin = "https://ld0.org", release = build } = {}) {
   const location = new URL(origin + "/yhwh/ios/" + hash);
-  const elements = ["yhwh-journal", "ancestral"].map(app => ({
-    dataset: { app }, href: "todo/", addEventListener() {}, setAttribute() {},
+  const elements = ["yhwh-journal", "ancestral", "wobot"].map(app => ({
+    dataset: { app, updateLabel: app === "wobot" ? "Update Wobot" : "" },
+    textContent: app === "wobot" ? "Install Wobot" : app,
+    href: "todo/", addEventListener() {}, setAttribute() {},
     removeAttribute(name) { delete this[name]; },
   }));
   const calls = [];
@@ -33,13 +35,30 @@ async function openCOO(hash, { saved = new Map(), origin = "https://ld0.org", re
     async fetch(url, options) {
       calls.push({ url, options });
       const item = url.startsWith(privateBase) ? release : { ...build, build: "55-r5" };
-      const apps = { "yhwh-journal": item, ancestral: build };
+      const apps = { "yhwh-journal": item, ancestral: build, wobot: build };
       return { ok: !!item, json: async () => ({ apps }) };
     },
   });
   await new Promise(resolve => setImmediate(resolve));
-  return { hash: location.hash, calls, links: elements.map(e => decodeURIComponent(e.href || "")) };
+  return { hash: location.hash, calls, labels: elements.map(e => e.textContent),
+    links: elements.map(e => decodeURIComponent(e.href || "")) };
 }
+
+test("Wobot uses the current signed family manifest for installs and updates", async () => {
+  const saved = new Map();
+  const guest = await openCOO("#wobot", { saved });
+  assert.equal(guest.links[2], "todo/");
+  const first = await openCOO("#family=" + invite, { saved });
+  assert.equal(first.labels[2], "Install Wobot");
+  const target = "itms-services://?action=download-manifest&url=https://ld0.org" + prefix + invite + "/wobot/19-r1/manifest.plist";
+  assert.equal(first.links[2], target);
+  saved.set("ld0.coo.requested.wobot", "18-r1");
+  const next = await openCOO("#wobot", { saved });
+  assert.equal(next.labels[2], "Update Wobot");
+  assert.equal(next.links[2], target);
+  saved.set("ld0.coo.requested.wobot", build.build);
+  assert.equal((await openCOO("#wobot", { saved })).labels[2], "Install Wobot");
+});
 
 test("a journal invite is scrubbed, remembered and isolated from the family catalog", async () => {
   const saved = new Map([["ld0.coo.family", invite]]);

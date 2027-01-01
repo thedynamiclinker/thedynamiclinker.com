@@ -34,7 +34,7 @@
         <button type="button" id="clear" data-normal="Clear draft" hidden>Clear</button>
       </div>
       <div id="status" role="status"></div>
-      <p id="help" data-normal="Review the task in the app before starting. Anyone with the link or QR code can read your draft.">Check words in app. Then start. Anyone with link or QR can read words.</p>
+      <p id="help" data-normal="On iPhone, open Wobot, tap Start and say your request. On Android, review the draft before starting. Anyone with the link or QR code can read your draft.">iPhone? Open Wobot. Tap Start and talk. Android? Check words, then start. Anyone with link or QR can read words.</p>
     </section>
 
     <nav aria-label="Downloads">
@@ -43,12 +43,23 @@
         <span>Android</span><span data-normal="Download APK ↓">Get APK ↓</span>
       </a>
       <a class="download" id="apple" href="https://ld0.org/yhwh/ios/#wobot">
-        <span>iPhone &amp; iPad</span><span data-normal="COO installs →">Install →</span>
+        <span>iPhone</span><span data-normal="Install or update →">Install or update →</span>
       </a>
       <a class="download" href="/yhwh/android/wobot-wear.apk" download="wobot-wear.apk">
         <span>Wear OS</span><span data-normal="Watch APK ↓">Watch APK ↓</span>
       </a>
     </nav>
+
+    <details id="iphone">
+      <summary data-normal="iPhone setup and voice controls">First time on iPhone?</summary>
+      <p>You need iOS 27 or later, at least 8 GB of memory and 9 GB of free storage. Open your family invite in Safari and tap <strong>Install Wobot</strong>. Use the same invite for updates.</p>
+      <ol>
+        <li>On trusted Wi-Fi, tap <strong>Pair this iPhone</strong>. Approve Wobot in <strong>Settings → Privacy &amp; Security → Developer Mode</strong>.</li>
+        <li>Return to Wobot. Tap <strong>Check connection</strong> and allow its local VPN. This may interrupt another VPN. Follow the prompts to download the 2.6 GB model.</li>
+        <li>Tap <strong>Start</strong>, turn on <strong>Microphone</strong> and choose <strong>Share Entire Screen</strong>. Say “Open Calculator.” iOS asks you to share each time.</li>
+      </ol>
+      <p>Watch each step. Wobot can see notifications and can make mistakes. Tap <strong>End</strong> to stop sharing before you enter passwords or payment details.</p>
+    </details>
 
     <details id="setup">
       <summary data-normal="Android setup and Wi-Fi">First time on Android?</summary>
@@ -66,7 +77,7 @@
     <details>
       <summary data-normal="How does this work?">What Wobot do?</summary>
       <p data-normal="On Android, Wobot combines Freefall and Shizuku. Start a Skydive session to share your screen with OpenAI, speak or type a request and let Wobot act. End the session to stop sharing.">Wobot see Android screen. You talk or type. Wobot can tap. Start shares screen with OpenAI. End stops sharing.</p>
-      <p data-normal="On iPhone and iPad, choose a screenshot in the app and ask ChatGPT for spoken or written instructions.">iPhone or iPad? Show Wobot screenshot. Wobot tell where to tap.</p>
+      <p data-normal="On iPhone, Wobot uses Mobile Dive to process speech and the shared screen on your phone. It can open apps, tap and type without an AI account. Apps you use may still send data online.">iPhone? Wobot listens, looks, taps and types on your phone. No AI account. Other apps can still send data online.</p>
       <a href="https://github.com/thedynamiclinker/thedynamiclinker.com/tree/master/native/wobot" data-normal="Source code">Code</a>
     </details>
     <noscript>Enable JavaScript to prepare a draft, or use the downloads above.</noscript>
