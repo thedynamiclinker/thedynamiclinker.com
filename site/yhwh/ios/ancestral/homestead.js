@@ -231031,7 +231031,7 @@ window.FarmTogether=(()=>{
     return api(op,fields);
   }
   function familyLeave(send=true){
-    window.AncestralMail?.whatConfigure?.('','');
+    window.AncestralMail?.whatConfigure?.('','',0);
     FarmFollow.end('',false);
     if(!state?.family)return;
     window.FarmFoosball?.reset();
@@ -231052,7 +231052,7 @@ window.FarmTogether=(()=>{
     window.FarmDirectory?.refresh();
   }
   function forgetFamily(){
-    window.AncestralMail?.whatConfigure?.('','');
+    window.AncestralMail?.whatConfigure?.('','',0);
     const id=state?.family?state.cacheId:savedView();
     if(state?.family)familyLeave(false);
     if(!id)return;
@@ -238921,16 +238921,18 @@ window.FarmSMS=(()=>{
     const {words}=FarmGrug;
     panel.replaceChildren();
     if(!android()){
-      panel.textContent=apple()?words('Write here. Old texts stay in Messages.','Compose here and read your inbox in Messages.'):
+      panel.textContent=apple()?words('Write here. Messages shows texts and alerts.','Compose here. Messages handles incoming texts and alerts.'):
         words('Send with your text app.','This browser opens your messaging app to send a text.');
       return;
     }
+    if(g.roleHeld&&g.alerts===false&&native.smsSettings)
+      panel.append(button('carrier-link',words('Allow text alerts','Allow SMS alerts in Settings'),()=>native.smsSettings()));
     if(!g.read)panel.append(button('carrier-link',words('Show old texts','Show phone history'),()=>native.requestSms('read')));
     if(!g.send)panel.append(button('carrier-link',words('Let app send texts','Allow sending'),()=>native.requestSms('send')));
     if(g.roleAvailable&&!g.roleHeld&&native.requestSmsRole){
       const detail=node('details','');
       detail.append(node('summary','',words('Main text app','Default SMS app')),
-        node('small','',words('Get text alerts even with game closed. Use another app for photos, group texts and RCS.',
+        node('small','',words('Get pixel alerts even with game closed. Use another app for photos, group texts and RCS.',
           'Receive SMS notifications even when Ancestral is closed. Photo and group MMS and RCS need a compatible app.')),
         button('carrier-link',words('Use Ancestral for texts','Make Ancestral my SMS app'),()=>native.requestSmsRole()));
       panel.append(detail);
@@ -239244,7 +239246,7 @@ window.FarmEmail=(()=>{
     function external(){
       screen(null);
       if(ios){
-        node(box,'p','em-info',words('Write here. Read mail in Mail.','Use your Mail account to compose, attach files and send here. Your inbox stays in Mail.'));
+        node(box,'p','em-info',words('Write here. Mail shows letters and alerts.','Use your Mail account to compose, attach files and send here. Mail handles your inbox and notifications.'));
         const to=input(box,'To',shortcut,'Optional');
         const show=contacts(box,to),bar=line(box);
         button(bar,'Contacts',show);
@@ -239313,11 +239315,31 @@ window.FarmEmail=(()=>{
       screen(account.address?()=>inbox():null);
       box.classList.add('em-settings');
       node(box,'h3','',account.address||words('My email','Email account'));
+      if(typeof account.alerts==='boolean'){
+        node(box,'p','em-info',words('Check mail now and then. Hide names and words.',
+          'Check for new email periodically, even when the game is closed. Alerts hide names and message text.'));
+        alertButton(box,'em-wide');
+      }
       node(box,'p','em-info',words('Sign out? Phone forgets login and deletes draft. Mail stays with provider.',
         'Disconnecting removes your saved login and local draft from this phone. Your mailbox stays with your provider.'));
       button(box,words('Sign out','Disconnect'),e=>action('disconnect',{},()=>{
         account={};rows=[];folder='INBOX';filter=search='';setup();
       },words('Signing out…','Disconnecting…'),e.currentTarget),'em-danger');
+    }
+    function alertButton(parent,css){
+      const toggle=button(parent,'',e=>{
+        if(!e.isTrusted||!ready())return;
+        action('alerts',{enabled:!account.alerts},value=>{
+          account.alerts=value.alerts;
+          paint();
+          toast(account.alerts?words('Mail alerts on.','Email alerts on. Your phone checks periodically.'):words('Mail alerts off.','Email alerts off.'));
+        },account.alerts?'':'Checking inbox…',toggle);
+      },css);
+      function paint(){
+        toggle.textContent=account.alerts?'Turn off alerts':'Notify my phone';
+        toggle.setAttribute('aria-pressed',String(account.alerts));
+      }
+      paint();
     }
     function folders(previous,move){
       screen(previous);
@@ -239358,6 +239380,7 @@ window.FarmEmail=(()=>{
       button(tools,'Compose',()=>compose({},()=>inbox()),'em-main');
       const profile=line(box);
       button(profile,account.address,settings,'em-account');
+      if(typeof account.alerts==='boolean')alertButton(profile,'');
       if(account.draft)button(profile,'Draft',e=>action('draft',{},draft=>compose({...draft,saved:true},()=>inbox()),'',e.currentTarget));
       const query=input(box,'Search',search,'From, to or subject','search');
       const filters=line(box);
@@ -239480,7 +239503,19 @@ window.FarmEmail=(()=>{
     }
     start();
   }
-  return {open,receive,active,back};
+  function openAlert(){
+    if(!FarmFamilyKeys.authorized()||FarmLife.visiting||window.FarmNameless?.active)return;
+    if(modal.open&&modal.dataset.kind!=='life-phone'){
+      if(active()&&current.box.querySelector('.em-list'))return open();
+      const seat=owner(),key=session();
+      modal.addEventListener('close',()=>{
+        if(!modal.open&&seat===owner()&&key===session())openAlert();
+      },{once:true});
+      return;
+    }
+    open();
+  }
+  return {open,receive,active,back,openAlert};
 })();
 
 ;
@@ -239661,12 +239696,16 @@ window.FarmWhat=(()=>{
     mark.className='message-badge';mark.textContent=String(count);
     button.append(mark);
   }
+  const latestIncoming=list=>list.threads.reduce((n,t)=>
+    t.unread>0&&t.sender!==list.self?Math.max(n,t.latest):n,0);
   async function delivered(list){
     const id=key();
     owner=id;unread=list.threads.reduce((n,t)=>n+t.unread,0);
     badge(document.querySelector('.pocket-main [data-app=what]'));
+    // The message has arrived even if returning its receipt needs a retry.
+    notify?.whatRefresh?.(id,list.self,latestIncoming(list),unread>0,
+      !!(modal.open&&document.querySelector('#wt .wt-list'))&&!document.hidden);
     if(list.pending.length)await api('ack',{ids:list.pending.map(m=>m.id)});
-    if(id===key())notify?.whatRefresh?.(id,list.self,Math.max(0,...list.threads.map(t=>t.latest)),unread>0);
   }
   async function sync(){
     const id=key();
@@ -239679,13 +239718,37 @@ window.FarmWhat=(()=>{
     }catch{/* The inbox reports errors when opened. */}
     finally{pending=false;}
   }
+  const apple=()=>window.AncestralNative?.platform==='ios';
+  function refreshAlerts(){
+    const a=document.querySelector('#wt-alert'),quick=document.querySelector('#wt-notify');
+    if(!a&&!quick)return;
+    const enabled=notify.whatEnabled(key());
+    if(quick)quick.hidden=enabled;
+    if(a)a.checked=enabled;
+    const fast=document.querySelector('#wt-fast');
+    if(fast){
+      fast.disabled=!enabled;
+      fast.checked=enabled&&notify.whatFastEnabled(key());
+    }
+  }
+  function configureAlerts(on,data){
+    if(!data||!key())return;
+    notify.whatConfigure(on?key():'',on?data.self:'',on?latestIncoming(data):0);
+  }
   window.addEventListener('ancestral-what-alerts',()=>{
-    const control=document.querySelector('#wt-alert');
-    if(control)control.checked=notify.whatEnabled(key());
+    refreshAlerts();
+    if(document.querySelector('#wt-alert,#wt-notify')&&!notify.whatEnabled(key())&&asking){
+      toast(apple()?words('Allow alerts and background checks in Settings.','Allow notifications and Background App Refresh for Ancestral in Settings.'):
+        words('Allow What? alerts in Settings.','Check the notification permission for Ancestral and What? in Settings.'));
+    }
+    asking=false;
   });
+  let asking=false;
   function open(person){
     if(!key()||FarmLife.visiting||window.FarmNameless?.active)return FarmPage.show('What?',FarmPage.text('Sign in to your Ancestral account to start chatting.'),[['Sign in',()=>FarmFamilyKeys.open()]]);
-    const {$,warn,alive,poll}=page('What?','<header><strong>Chats</strong>'+button('settings','Settings')+button('new','＋ New chat')+'</header><input type="search" placeholder="Search chats" aria-label="Search chats"><div class="wt-list">Connecting…</div>');
+    const {$,warn,alive,poll}=page('What?','<header><strong>Chats</strong>'+button('settings','Settings')+button('new','＋ New chat')+'</header><input type="search" placeholder="Search chats" aria-label="Search chats">'+
+      (notify?.whatConfigure?'<button type="button" id="wt-notify" hidden>Notify my phone</button>':'')+
+      '<div class="wt-list">Connecting…</div>');
     let data,selected=person;
     const picture=pictures();
     const box=$('.wt-list'),search=$('input');
@@ -239706,32 +239769,52 @@ window.FarmWhat=(()=>{
     search.oninput=paint;
     $('#wt-new').onclick=()=>data&&picker(data);
     $('#wt-settings').onclick=()=>data&&settings(data);
+    const bell=$('#wt-notify');
+    if(bell)bell.onclick=e=>{
+      if(!alive()||!e.isTrusted||!data||asking)return;
+      asking=true;configureAlerts(true,data);
+    };
     poll(async()=>{
       const list=await api('list');
       if(!alive())return;
-      warn('');data=list;paint();
+      warn('');if(!data)refreshAlerts();data=list;paint();
       await delivered(list);
       if(!alive())return;
       if(selected){const p=selected;selected=null;await match(data,p,alive,warn);}
     },2600);
   }
   function settings(data){
-    const {$,warn}=page('What? settings','<section class="wt-options">'+
+    const {$,warn,alive}=page('What? settings','<section class="wt-options">'+
       '<div class="wt-self">'+character(data,data.self)+'<strong>'+esc(FarmLife.profile?.name||'You')+'</strong></div>'+
       '<label><input type="checkbox" id="wt-grug"><span>Grug<small></small></span></label>'+
       '<label><input type="checkbox" id="wt-read"><span></span></label>'+
-      (notify?.whatConfigure?'<label><input type="checkbox" id="wt-alert"><span></span></label>':'')+'</section>');
+      (notify?.whatConfigure?'<label><input type="checkbox" id="wt-alert"><span></span></label>' :'')+
+      (notify?.whatFast?'<label><input type="checkbox" id="wt-fast"><span></span></label>':'')+'</section>');
     function labels(){
       $('.wt-options small').textContent=words('Few words. Whole game.','Use simple wording throughout Ancestral.');
       $('#wt-read + span').textContent=words('Blue checks when I read','Read receipts for direct chats');
       const alert=$('#wt-alert + span');
       if(alert)alert.textContent=words('Tell me about new messages','Background notifications');
+      const fast=$('#wt-fast + span');
+      if(fast){
+        fast.textContent=words('Fast checks','Check messages more often');
+        const detail=document.createElement('small');
+        detail.textContent=words('Every 15 seconds. Uses more battery and data.',
+          'Check about every 15 seconds outside the game. Uses more battery and data. You can stop from the notification.');
+        fast.append(detail);
+      }
     }
     FarmGrug.bind($('#wt-grug'),labels);labels();
     const b=$('#wt-read');b.checked=data.receipts;
     b.onchange=async()=>{b.disabled=true;try{await api('settings',{receipts:b.checked});data.receipts=b.checked;}catch(e){b.checked=!b.checked;warn(e);}finally{b.disabled=false;}};
     const a=$('#wt-alert');
-    if(a){a.checked=notify.whatEnabled(key());a.onchange=()=>notify.whatConfigure(a.checked?key():'',a.checked?data.self:'');}
+    refreshAlerts();
+    if(a)a.onchange=e=>{
+      if(!e.isTrusted||!alive())return;
+      asking=a.checked;configureAlerts(a.checked,data);
+    };
+    const fast=$('#wt-fast');
+    if(fast)fast.onchange=e=>{if(e.isTrusted&&alive())notify.whatFast(key(),fast.checked);};
   }
   async function match(data,p,alive,warn){
     try{
@@ -240063,7 +240146,19 @@ window.FarmWhat=(()=>{
     };
     poll(async()=>{await refresh();await seen();},1600);
   }
-  return {open,badge,sync,openAlert:id=>{if(id===key()&&!modal.open)open();}};
+  function openAlert(id){
+    if(!id||id!==key()||FarmLife.visiting||window.FarmNameless?.active)return;
+    if(modal.open&&modal.dataset.kind!=='life-phone'){
+      if(document.querySelector('#wt'))return;
+      // Preserve a draft or another activity until the player closes it.
+      modal.addEventListener('close',()=>{if(!modal.open&&id===key())openAlert(id);},{once:true});
+      return;
+    }
+    open();
+  }
+  function resume(){refreshAlerts();next=0;sync();}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});
+  return {open,badge,sync,openAlert,resume};
 })();
 
 ;
@@ -240147,7 +240242,7 @@ window.FarmFamilyKeys=(()=>{
       return;
     }
     if(force)localStorage.setItem(blocked,'1');
-    window.AncestralMail?.whatConfigure?.('','');
+    window.AncestralMail?.whatConfigure?.('','',0);
     // Dismiss the previous player's activity before showing the sign-in screen.
     window.ABCHouse?.close();
     FarmGame.close();admitted=false;
@@ -248974,10 +249069,9 @@ window.FarmFaces=(()=>{
       education:j.education,study:j.study,interests:j.interests}:profile(id);
   }
   const label=id=>valid(id)?(id==='brian'?entry(id).full:id==='cynthia-clegg'?name(entry(id)):short(entry(id))):id;
-  const paired=['hudson-cooper','dimitry-fisher'];
   const featured=Object.freeze(['jason','mei','ramya','luna','susie','mark','scott','sheila','helen',
     'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod',
-    ...paired,'yury-kiselev','homa-karimabadi','robert-young',archive,'gpt','yhwh']);
+    'hudson-cooper','dimitry-fisher','yury-kiselev','homa-karimabadi','robert-young',archive,'gpt','yhwh']);
   // Only confirmed family links. Never group people by a matching surname.
   function pages(){
     const first=featured.filter(valid);
@@ -249375,8 +249469,7 @@ window.FarmFaces=(()=>{
           const action=switching?' aria-label="'+escAttr((id===current?'Playing as ':'Switch to ')+label(id))+'"'+
             (id===current?' aria-current="true"':''):'';
           const era=switching?'':id===archive?'<small>2017</small>':id==='jason'?'<small>Now</small>':'';
-          const size=paired.includes(id)?' class="faces-paired"':'';
-          return '<button type="button" data-person="'+escAttr(id)+'"'+size+action+'>'+image(id)+
+          return '<button type="button" data-person="'+escAttr(id)+'"'+action+'>'+image(id)+
             '<span>'+esc(label(id))+'</span>'+era+'</button>';
         }).join('')||'<div role="status">No matches. Try a different name.</div>';
       };

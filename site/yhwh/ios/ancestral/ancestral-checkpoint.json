@@ -1,4 +1,4 @@
 {
-  "version": "0.260.0",
-  "summary": "What? now uses your character portrait. Pick a group picture, tap photo previews, or save a chat as plain text. One Grug switch changes the wording across Ancestral."
+  "version": "0.261.1",
+  "summary": "Faces now fills each row from left to right with three equal columns. Only the last row can have empty spaces."
 }
