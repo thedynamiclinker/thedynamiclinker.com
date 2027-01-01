@@ -1,7 +1,7 @@
 // Public assets and fixed-town weather only. No household storage,
 // invitations, payments or live players.
 import {weather} from './weather.mjs';
-const file=/^\/(?:(?:app|homestead|browser-bridge|desktop)\.js|(?:handoff|homestead|desktop)\.css|manifest\.webmanifest|ancestral-checkpoint\.json|(?:apple-touch-icon|icon-192|icon-512)\.png|art\/[\w.-]+\.png|fonts\/[\w.-]+\.(?:woff2?|ttf|txt))$/;
+const file=/^\/(?:(?:app|homestead|browser-bridge|desktop)\.js|(?:handoff|homestead|desktop|farm-bts-ideas)\.css|manifest\.webmanifest|ancestral-checkpoint\.json|(?:apple-touch-icon|icon-192|icon-512)\.png|art\/[\w.-]+\.png|fonts\/[\w.-]+\.(?:woff2?|ttf|txt))$/;
 const gameMedia=/^\/(?:six-music\/[a-z-]+\.opus|art\/(?:abc|pup|puppy-love|manila-folder|six|side-b|sunrise)-[\w-]+\.webp)$/;
 const historyDog=/^\/art\/(?:dog-[a-z-]+|dynasty-[0-8])\.webp$/;
 const security={
@@ -12,11 +12,33 @@ const security={
   'X-Content-Type-Options':'nosniff',
   'X-Robots-Tag':'noindex, nofollow'
 };
+// The public game requests the same six tracks as the native media bridge.
+// Resolve only literal soundtrack URLs. Do not forward player headers, URLs
+// or credentials. A single byte range supports mobile seeking.
+async function soundtrack(request,index){
+  const headers=new Headers();
+  const range=request.headers.get('Range');
+  if(range&&/^bytes=(?:\d{1,10}-\d{0,10}|-\d{1,10})$/.test(range))headers.set('Range',range);
+  const res=await fetch('https://ld0.org/bts-house/score/v1/'+index+'.mp3',{
+    method:request.method,redirect:'error',headers
+  });
+  if(res.status===416)return new Response(null,{status:416});
+  if(![200,206].includes(res.status)||!/^audio\/mpeg(?:;|$)/i.test(res.headers.get('Content-Type')||''))
+    return new Response(null,{status:502});
+  const out=new Headers(security);
+  out.set('Content-Type','audio/mpeg');
+  out.set('Cache-Control','public, max-age=86400');
+  for(const field of ['Content-Length','Content-Range','Accept-Ranges','ETag'])
+    if(res.headers.has(field))out.set(field,res.headers.get(field));
+  return new Response(request.method==='HEAD'?null:res.body,{status:res.status,headers:out});
+}
 export async function explore(request,assets) {
   const url=new URL(request.url);
   if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
   if(url.protocol!=='https:')return Response.redirect('https://ancestral.run/',308);
   let path=url.pathname;
+  const music=!url.search&&/^\/bts-score\/([0-5])\.mp3$/.exec(path);
+  if(music)return soundtrack(request,music[1]);
   if(request.method==='GET'&&!url.search&&/^\/weather\/[a-z]{3,16}$/.test(path)){
     return weather(new Request('https://ancestral.run'+path));
   }

@@ -10,7 +10,7 @@ test('the public host isolates compiled assets from private services',async()=>{
     return new Response('static',{headers:{'Set-Cookie':'omitted','Content-Type':'text/javascript'}});
   }};
   const read=(path,method='GET')=>worker.fetch(new Request(host+path,{method,headers:{Cookie:'omit',Authorization:'omit'}}),{ASSETS});
-  for(const path of ['/', '/app.js','/homestead.js','/homestead.css','/fonts/Ancestral-Han.woff','/art/seed.png',
+  for(const path of ['/', '/app.js','/homestead.js','/homestead.css','/farm-bts-ideas.css','/fonts/Ancestral-Han.woff','/art/seed.png',
     '/ancestral-checkpoint.json','/desktop.js','/desktop.css','/art/abc-yard.webp','/six-music/robo.opus',
     '/art/dog-petie.webp','/art/dog-briarwood-farm.webp','/art/dynasty-0.webp','/art/dynasty-8.webp']){
     const res=await read(path+'?discard=this');
@@ -95,5 +95,29 @@ test('Ancestral archives stream the same revision as the hub with no redirect',a
   }
   ASSETS.fetch=async()=>Response.json({commit:'master'});
   assert.equal((await worker.fetch(new Request(host+'/yhwh/ios/Ancestral-unsigned.ipa'),{ASSETS})).status,503);
+  assert.equal(seen.length,6);
+});
+
+test('public Seoul booth loads only the six concert tracks, with no player information',async t=>{
+  const seen=[];
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    seen.push(url);
+    assert.deepEqual([...init.headers],[['range','bytes=2-3']]);
+    assert.equal(init.redirect,'error');
+    return new Response('cd',{status:206,headers:{
+      'Set-Cookie':'discard','Content-Type':'audio/mpeg','Content-Range':'bytes 2-3/8'}});
+  });
+  const get=path=>worker.fetch(new Request('https://ancestral.run/'+path,{headers:{
+    Cookie:'omit',Authorization:'omit',Range:'bytes=2-3',Referer:'https://ancestral.run/'}}),{});
+  for(let i=0;i<6;i++){
+    const res=await get('bts-score/'+i+'.mp3');
+    assert.equal(res.status,206);
+    assert.equal(seen.at(-1),'https://ld0.org/bts-house/score/v1/'+i+'.mp3');
+    assert.equal(res.headers.get('Content-Range'),'bytes 2-3/8');
+    assert.equal(res.headers.get('Set-Cookie'),null);
+    assert.equal(await res.text(),'cd');
+  }
+  for(const other of ['bts-score/6.mp3','bts-score/1.mp3?query=data','bts-score/test.mp3','farm-bts-ideas-host.js','farm-family-ideas.js'])
+    assert.equal((await get(other)).status,404);
   assert.equal(seen.length,6);
 });
