@@ -10,6 +10,12 @@ Push the app change. The app's hosted build publishes a device archive. The hub 
 
 Open the existing family invite once in Safari on an enabled iPhone or iPad. Tap **Install** beside the app. On future visits use [COO](https://ld0.org/yhwh/ios/) and **Check again**. The journal invite is independent. If the family invite is lost, an authorized maintainer can locate the folder containing the active multi-app releases.json in the hub's private FAMILY_IOS R2 bucket and append that folder's 32-character name to `https://ld0.org/yhwh/ios/#family=`. Anyone with the link can download packages that contain registered device identifiers. Keep it private.
 
+### Standalone BTS House updates
+
+Open the family invite in Safari on a registered device and tap **Install BTS House**. The app checks for updates on launch and when returning to the foreground after five minutes. Choose **Install Update** and confirm in iOS. If you tap **Later**, the next launch can offer that release again. The existing app stays playable offline. Keep it installed to preserve its local data.
+
+Each new device archive triggers signing. The signer adds a BTS House-only token to `BTSHouseUpdates.txt` in the private package, verifies it after export and publishes a separate feed. The signed build and profile must match the family release. The app checks the build number and the embedded profile, so it can offer a renewed profile even if the game version stays the same. The family invite stays out of the package. Automatic annual renewal requires the Apple team connection below.
+
 ### Ancestral updates
 
 Install the first update-enabled build from COO over the existing app. Later, open **Updates** in Ancestral and confirm installation in iOS. Use COO again if the app cannot reach its private update feed.

@@ -34,7 +34,7 @@ TEAM = 'com.apple.developer.team-identifier'
 APP_ID = 'application-identifier'
 SECURITY = '/usr/bin/security'
 CODESIGN = '/usr/bin/codesign'
-UPDATE_FILE = 'AncestralUpdates.txt'
+UPDATE_FILES = {'ancestral': 'AncestralUpdates.txt', 'bts-house': 'BTSHouseUpdates.txt'}
 
 
 class SigningError(Exception):
@@ -138,19 +138,19 @@ def configure_controls(bundles, entitlements):
 
 
 def update_file(app, slug, token, *, exported=False):
-    """Only the hosted signer may add the Ancestral-only update capability."""
-    if slug != 'ancestral':
+    """Only the hosted signer may add an app-specific update token."""
+    if slug not in UPDATE_FILES:
         require(token is None, 'Unexpected update configuration for this app.')
         return
     require(isinstance(token, str) and re.fullmatch('[a-f0-9]{32}', token),
-            'Missing or invalid Ancestral update configuration.')
-    path = app / UPDATE_FILE
+            'Missing or invalid private update configuration.')
+    path = app / UPDATE_FILES[slug]
     data = token.encode('ascii')
     if exported:
         require(not path.is_symlink() and path.is_file() and path.read_bytes() == data,
-                'Xcode changed the Ancestral update configuration.')
+                'Xcode changed the private update configuration.')
     else:
-        require(not path.exists(), 'Unsigned archive contains an Ancestral update configuration.')
+        require(not path.exists(), 'Unsigned archive contains a private update configuration.')
         with path.open('xb') as f:
             f.write(data)
 

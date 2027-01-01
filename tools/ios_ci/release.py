@@ -17,7 +17,7 @@ from urllib.error import HTTPError
 
 from family_apple import _decode_profile
 from provision import connect, ProvisionError
-from family_sign import sign, SigningError, MANIFEST, UPDATE_FILE, bundle_ids
+from family_sign import sign, SigningError, MANIFEST, UPDATE_FILES, bundle_ids
 from sources import APPS, BUNDLES, receive
 from storage import LIVE, R2, request
 
@@ -161,54 +161,59 @@ class Publisher:
             raise ValueError("Check the live catalog")
 
 
-def ancestral_version(ipa, token=None):
+def app_version(slug, ipa, token=None):
     with ZipFile(ipa) as package:
         main, = [n for n in package.namelist() if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", n)]
         info = plistlib.loads(package.read(main))
-        if token and package.read(main.removesuffix("Info.plist") + UPDATE_FILE) != token.encode("ascii"):
-            raise ValueError("Wrong Ancestral update configuration")
+        if token and package.read(main.removesuffix("Info.plist") + UPDATE_FILES[slug]) != token.encode("ascii"):
+            raise ValueError("Wrong private update configuration")
     version, code = info["CFBundleShortVersionString"], info["CFBundleVersion"]
-    if (info["CFBundleIdentifier"] != BUNDLES["ancestral"] or
-            not re.fullmatch(r"[0-9]+(?:\.[0-9]+){2}", version) or not re.fullmatch("[1-9][0-9]*", code)):
-        raise ValueError("Invalid Ancestral update version")
+    pattern = r"[0-9]+(?:\.[0-9]+){1,2}" if slug == "bts-house" else r"[0-9]+(?:\.[0-9]+){2}"
+    if (info["CFBundleIdentifier"] != BUNDLES[slug] or
+            not re.fullmatch(pattern, version) or not re.fullmatch("[1-9][0-9]*", code)):
+        raise ValueError("Invalid app update version")
     return {"version": version, "code": code}
 
 
-class AncestralUpdates(Publisher):
+class AppUpdates(Publisher):
     """Publish the same signed IPA under an independent, app-only capability."""
-    def __init__(self, family):
+    def __init__(self, family, slug):
+        if slug not in UPDATE_FILES:
+            raise ValueError("App does not support private updates")
         self.family = family
-        self.token = hmac.digest(bytes.fromhex(family.prefix[:-1]),
-                                 b"ld0.org/ios/org.rootenterprise.ancestral/updates/v1", "sha256")[:16].hex()
+        self.slug = slug
+        # Keep the original Ancestral derivation stable for installed clients.
+        scope = f"ld0.org/ios/{BUNDLES[slug]}/updates/v1".encode("ascii")
+        self.token = hmac.digest(bytes.fromhex(family.prefix[:-1]), scope, "sha256")[:16].hex()
         if self.token + "/" == family.prefix:
-            raise ValueError("Invalid Ancestral update scope")
+            raise ValueError("Invalid app update scope")
         super().__init__(family.bucket, self.token, family.build)
-        if set(self.catalog) != {"apps"} or set(self.catalog["apps"]) - {"ancestral"}:
-            raise ValueError("Unexpected Ancestral update catalog")
+        if set(self.catalog) != {"apps"} or set(self.catalog["apps"]) - {slug}:
+            raise ValueError("Unexpected app update catalog")
 
     def recheck(self, slug, entry):
-        if slug != "ancestral" or slug not in self.catalog["apps"]:
-            raise ValueError("Missing Ancestral update feed")
+        if slug != self.slug or slug not in self.catalog["apps"]:
+            raise ValueError("Missing app update feed")
         payload = super().recheck(slug, entry)
-        if self.catalog["apps"][slug] != {**entry, **ancestral_version(BytesIO(payload), self.token)}:
-            raise ValueError("Ancestral update feed differs from the verified family release")
+        if self.catalog["apps"][slug] != {**entry, **app_version(slug, BytesIO(payload), self.token)}:
+            raise ValueError("Update feed differs from the verified family release")
 
     def stage(self, slug, ipa, expiry, source, profiles, folder):
-        if slug != "ancestral":
-            raise ValueError("Ancestral updates only")
-        candidate = ancestral_version(ipa, self.token)
+        if slug != self.slug:
+            raise ValueError("Wrong app for this feed")
+        candidate = app_version(slug, ipa, self.token)
         previous = self.catalog["apps"].get(slug)
         family = self.family.catalog["apps"].get(slug)
         # The family catalog has no version fields. On migration or after an
         # interrupted catalog write, compare the previous signed package too.
         prior = [previous] if previous else []
         if family and (not previous or family["sha256"] != previous["sha256"]):
-            prior.append({**family, **ancestral_version(BytesIO(self.family.recheck(slug, family)))})
+            prior.append({**family, **app_version(slug, BytesIO(self.family.recheck(slug, family)))})
         for old in prior:
             if (tuple(map(int, candidate["version"].split("."))) < tuple(map(int, old["version"].split(".")))
                     or int(candidate["code"]) < int(old["code"])
                     or (candidate["code"] == old["code"] and source != old["source"])):
-                raise ValueError("Refusing to roll back Ancestral or reuse its build number")
+                raise ValueError("Refusing to roll back an app or reuse its build number")
         super().stage(slug, ipa, expiry, source, profiles, folder)
         self.catalog["apps"][slug].update(candidate)
 
@@ -240,14 +245,14 @@ def run(folder):
     refresh = os.environ.get("COO_REFRESH_ASSIGNMENTS") == "true"
     success = set()
     changed = 0
-    pending_updates = None
+    pending_updates = []
     for slug in APPS:
         if slug not in inputs:
             continue
 
         phase = "profile selection"
         try:
-            updates = AncestralUpdates(publisher) if slug == "ancestral" else None
+            updates = AppUpdates(publisher, slug) if slug in UPDATE_FILES else None
             previous = publisher.catalog["apps"].get(slug)
             profiles = None
             cached = True
@@ -309,7 +314,7 @@ def run(folder):
                 updates.stage(slug, ipa, expiry, inputs[slug], fingerprint, folder)
             publisher.stage(slug, ipa, expiry, inputs[slug], fingerprint, folder)
             if updates:
-                pending_updates = updates
+                pending_updates.append(updates)
             print(f"{slug} signed and checked on ld0.org", flush=True)
             if datetime.fromisoformat(expiry) < datetime.now(timezone.utc) + timedelta(days=14):
                 print(f"::warning::{slug} signing expires soon. Check the Apple team key and available distribution slots.")
@@ -322,9 +327,16 @@ def run(folder):
     success.difference_update(publisher.check_coverage() or [])
     if changed:
         publisher.commit()
-        if pending_updates:
-            pending_updates.commit()
-            print("Verified and published the private Ancestral update feed on ld0.org.")
+        failed = []
+        for feed in pending_updates:
+            try:
+                feed.commit()
+                print(f"Verified and published the private {feed.slug} update feed on ld0.org.")
+            except Exception as error:
+                failed.append(feed.slug)
+                print(f"::error::{feed.slug} update feed failed ({type(error).__name__})")
+        if failed:
+            raise ValueError("One or more private feeds could not be published")
     # Only report a count after the live catalog and the packages have been checked.
     # The separate coverage job requires all family apps, even if every ready app succeeded.
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:

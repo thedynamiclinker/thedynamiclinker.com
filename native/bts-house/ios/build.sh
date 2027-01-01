@@ -15,9 +15,12 @@ for size in 60@2x:120 60@3x:180 76:76 76@2x:152 83@2x:167; do
     sips -s format png -Z "${size#*:}" site/bts-house/icon-512.png \
         --out "$app/Icon${size%:*}.png" >/dev/null
 done
+xcrun --sdk macosx swiftc -target "$(uname -m)-apple-macosx14.0" -parse-as-library -swift-version 5 \
+    "$src/HouseUpdate.swift" "$src/CheckUpdates.swift" -o "$work/check-updates"
+"$work/check-updates"
 xcrun --sdk iphoneos swiftc -parse-as-library -swift-version 5 -Osize \
     -target arm64-apple-ios16.4 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" \
-    "$src/BTSHouse.swift" -o "$app/BTSHouse"
+    "$src/BTSHouse.swift" "$src/HouseUpdate.swift" -o "$app/BTSHouse"
 test "$(lipo -archs "$app/BTSHouse")" = arm64
 (cd "$work" && zip -q -X -r BTSHouse-unsigned.ipa Payload)
 ipa="$work/BTSHouse-unsigned.ipa"

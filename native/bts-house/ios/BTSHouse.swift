@@ -4,7 +4,53 @@ import WebKit
 @main
 struct BTSHouse: App {
     var body: some Scene {
-        WindowGroup { HouseView() }
+        WindowGroup { GameScreen() }
+    }
+}
+
+private struct GameScreen: View {
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.openURL) private var openURL
+    @State private var update: HouseUpdate?
+    @State private var lastCheck = Date.distantPast
+    @State private var dismissed: String?
+    @State private var failed = false
+
+    var body: some View {
+        HouseView()
+            .task(id: phase) {
+                guard phase == .active, Date().timeIntervalSince(lastCheck) > 300 else { return }
+                if let current = update, current.expiry <= Date() { update = nil }
+                let available = await HouseUpdate.check()
+                guard !Task.isCancelled else { return }
+                lastCheck = Date()
+                if let available, available.build != dismissed { update = available }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let offer = update {
+                    HStack {
+                        Text(offer.renewal ? "Renew BTS House" : "BTS House \(offer.version)")
+                            .font(.subheadline.bold())
+                        Spacer()
+                        Button("Later") {
+                            dismissed = offer.build
+                            update = nil
+                        }.frame(minHeight: 44)
+                        Button("Install Update") {
+                            guard offer.expiry > Date() else { update = nil; failed = true; return }
+                            openURL(offer.install) { accepted in failed = !accepted }
+                        }.buttonStyle(.borderedProminent).controlSize(.large)
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 4)
+                    .background(.regularMaterial)
+                }
+            }
+            .alert("Couldn’t open the installer", isPresented: $failed) {
+                Button("Open Downloads") { openURL(URL(string: "https://ld0.org/yhwh/ios/#bts-house")!) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Open your private family link in Safari and choose BTS House. Keep the current app installed to preserve your progress.")
+            }
     }
 }
 

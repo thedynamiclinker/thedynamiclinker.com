@@ -45,15 +45,15 @@ def encode(value):
     return base64.b64encode(value).decode()
 
 
-def ancestral_archive(path, token, version="0.243.0", code="341"):
+def app_archive(path, token, version="0.243.0", code="341", slug="ancestral"):
     with zipfile.ZipFile(path, "w") as package:
-        root = "Payload/Ancestral.app/"
+        root = "Payload/Example.app/"
         package.writestr(root + "Info.plist", plistlib.dumps({
-            "CFBundleIdentifier": r.BUNDLES["ancestral"],
+            "CFBundleIdentifier": r.BUNDLES[slug],
             "CFBundleVersion": code, "CFBundleShortVersionString": version,
         }))
         if token:
-            package.writestr(root + r.UPDATE_FILE, token.encode("ascii"))
+            package.writestr(root + r.UPDATE_FILES[slug], token.encode("ascii"))
 
 
 class DeviceCoverage(unittest.TestCase):
@@ -99,12 +99,12 @@ class Delivery(unittest.TestCase):
         self.obj.stage(slug, self.file, self.expiry, "source", "profiles", self.tmp.name)
 
     def test_ancestral_feed_is_private_and_matches_the_signed_family_build(self):
-        feed = r.AncestralUpdates(self.obj)
+        feed = r.AppUpdates(self.obj, "ancestral")
         self.assertRegex(feed.token, "^[a-f0-9]{32}$")
         self.assertNotEqual(feed.token, self.invite)
-        self.assertNotEqual(feed.token, r.AncestralUpdates(r.Publisher(self.store, "a"*32, "1-r1")).token)
+        self.assertNotEqual(feed.token, r.AppUpdates(r.Publisher(self.store, "a"*32, "1-r1"), "ancestral").token)
         self.stage("optimal")
-        ancestral_archive(self.file, feed.token)
+        app_archive(self.file, feed.token)
         with self.assertRaises(ValueError):
             feed.stage("optimal", self.file, self.expiry, "source", "profiles", self.tmp.name)
         feed.stage("ancestral", self.file, self.expiry, "source", "profiles", self.tmp.name)
@@ -126,7 +126,7 @@ class Delivery(unittest.TestCase):
         for key, data in self.store.data.items():
             if key.startswith(feed.prefix):
                 self.assertNotIn(self.invite.encode(), data)
-        again = r.AncestralUpdates(r.Publisher(self.store, self.invite, "2-r1"))
+        again = r.AppUpdates(r.Publisher(self.store, self.invite, "2-r1"), "ancestral")
         self.assertEqual(again.token, feed.token)
         again.recheck("ancestral", entry)
         again.catalog["apps"]["ancestral"]["code"] = "342"
@@ -134,24 +134,55 @@ class Delivery(unittest.TestCase):
             again.recheck("ancestral", entry)
         self.store.data[feed.key] = self.store.read(self.obj.key)
         with self.assertRaises(ValueError):
-            r.AncestralUpdates(self.obj)
+            r.AppUpdates(self.obj, "ancestral")
+
+    def test_bts_house_has_its_own_feed_and_migrates_from_the_two_part_version(self):
+        slug = "bts-house"
+        app_archive(self.file, None, "1.1", "3", slug)
+        self.stage(slug)
+        self.obj.commit()
+        family = r.Publisher(self.store, self.invite, "2-r1")
+        feed = r.AppUpdates(family, slug)
+        other = r.AppUpdates(family, "ancestral")
+        self.assertNotIn(feed.token, {self.invite, other.token})
+        with self.assertRaises(ValueError):
+            r.AppUpdates(family, "wobot")
+        with self.assertRaises(ValueError):
+            feed.stage("ancestral", self.file, self.expiry, "new", "profiles", self.tmp.name)
+        app_archive(self.file, other.token, "1.1", "4", slug)
+        with self.assertRaisesRegex(ValueError, "configuration"):
+            feed.stage(slug, self.file, self.expiry, "new", "profiles", self.tmp.name)
+        for version, code in [("1.0.9", "4"), ("1.2", "2"), ("1.1", "3"), ("1.1.0.1", "4")]:
+            app_archive(self.file, feed.token, version, code, slug)
+            with self.assertRaises(ValueError):
+                feed.stage(slug, self.file, self.expiry, "new", "profiles", self.tmp.name)
+        app_archive(self.file, feed.token, "1.1.1", "4", slug)
+        for target in (feed, family):
+            target.stage(slug, self.file, self.expiry, "new", "profiles", self.tmp.name)
+        family.commit()
+        feed.commit()
+        feed.recheck(slug, family.catalog["apps"][slug])
+        self.assertEqual(set(feed.catalog["apps"]), {slug})
+        self.assertIsNone(self.store.read(other.key))
+        self.assertNotIn(self.invite.encode(), self.file.read_bytes())
+        self.assertNotIn(other.token.encode(), self.file.read_bytes())
 
     def test_ancestral_migration_rejects_rollback_and_bad_delivery(self):
-        ancestral_archive(self.file, None)
+        app_archive(self.file, None)
         self.stage()
         self.obj.commit()
         self.obj = r.Publisher(self.store, self.invite, "2-r1")
-        feed = r.AncestralUpdates(self.obj)
+        feed = r.AppUpdates(self.obj, "ancestral")
         with self.assertRaises(ValueError):
             feed.recheck("ancestral", self.obj.catalog["apps"]["ancestral"])
         for version, code in [("0.242.9", "342"), ("0.243.1", "340"), ("0.243.1", "341")]:
-            ancestral_archive(self.file, feed.token, version, code)
+            app_archive(self.file, feed.token, version, code)
             with self.assertRaisesRegex(ValueError, "roll back"):
                 feed.stage("ancestral", self.file, self.expiry, "new", "profiles", self.tmp.name)
-        ancestral_archive(self.file, "a"*32)
+        app_archive(self.file, "a"*32)
         with self.assertRaisesRegex(ValueError, "configuration"):
             feed.stage("ancestral", self.file, self.expiry, "source", "profiles", self.tmp.name)
-        ancestral_archive(self.file, feed.token)
+        app_archive(self.file, feed.token)
         self.fetch.side_effect = lambda url, **kw: (b"bad" if feed.prefix in url and kw.get("headers")
                                                     else self.store.fetch(url, **kw))
         with self.assertRaisesRegex(ValueError, "byte ranges"):
@@ -328,7 +359,7 @@ class Delivery(unittest.TestCase):
         # Bootstrap an already current Ancestral installation issued before
         # the dedicated update feed. Its public archive has not changed.
         legacy = Path(self.tmp.name) / "legacy.ipa"
-        ancestral_archive(legacy, None)
+        app_archive(legacy, None)
         self.obj.stage("ancestral", legacy, self.expiry, "source", r.digest(b"fixture"), self.tmp.name)
         self.obj.commit()
         # Existing installations can renew before the first BTS House profile arrives.
@@ -345,7 +376,10 @@ class Delivery(unittest.TestCase):
             self.assertEqual(source.parent, Path(self.tmp.name) / "unsigned-inputs")
             if slug == "ancestral":
                 self.assertNotEqual(update_token, self.invite)
-                ancestral_archive(target, update_token)
+                app_archive(target, update_token)
+            elif slug == "bts-house":
+                self.assertNotEqual(update_token, self.invite)
+                app_archive(target, update_token, "1.1", "4", slug)
             else:
                 self.assertIsNone(update_token)
                 target.write_bytes(self.file.read_bytes())
@@ -360,7 +394,7 @@ class Delivery(unittest.TestCase):
             self.assertEqual(output.read_text(), "current=10\n")
             current = json.loads(self.store.data[self.obj.key])
             self.assertNotIn("bts-house", current["apps"])
-            updates = r.AncestralUpdates(self.obj)
+            updates = r.AppUpdates(self.obj, "ancestral")
             self.assertEqual(current["apps"]["ancestral"]["build"], "123-r1")
             updates.recheck("ancestral", current["apps"]["ancestral"])
             del current["apps"]["optimal"]
@@ -379,7 +413,11 @@ class Delivery(unittest.TestCase):
                 self.assertTrue(r.run(Path(self.tmp.name)))
             self.assertEqual(output.read_text().splitlines()[-1], "current=14")
             self.assertEqual(cloud.profiles.call_count, 14)
-            self.assertIn("bts-house", json.loads(self.store.data[self.obj.key])["apps"])
+            published = r.Publisher(self.store, self.invite, "125-r1")
+            for slug in ("bts-house", "ancestral"):
+                feed = r.AppUpdates(published, slug)
+                feed.recheck(slug, published.catalog["apps"][slug])
+                self.assertNotIn(feed.token, log.getvalue())
             self.assertTrue(all(c.kwargs["refresh"] for c in cloud.profiles.call_args_list))
             # Losing Apple access must never roll back to the old list of devices.
             connect.side_effect = r.ProvisionError("temporary")
@@ -390,7 +428,7 @@ class Delivery(unittest.TestCase):
                 self.assertFalse(r.run(Path(self.tmp.name)))
             self.assertEqual(output.read_text().splitlines()[-1], "current=0")
             self.assertNotIn(self.invite, log.getvalue())
-            self.assertNotIn(r.AncestralUpdates(self.obj).token, log.getvalue())
+            self.assertNotIn(r.AppUpdates(self.obj, "ancestral").token, log.getvalue())
 
     def test_preserve_previous_and_reject_race(self):
         self.stage()
