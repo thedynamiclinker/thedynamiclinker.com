@@ -24,7 +24,6 @@ const article=id=>byId(ARTICLES,id);
 const person=id=>byId(CONTACTS,id);
 const paths={
   home:'M3 11 12 3l9 8v10h-6v-7H9v7H3Z', bookmark:'M6 3h12v18l-6-4-6 4Z',
-  heart:'M12 21 3.5 12A5.6 5.6 0 0 1 12 4.8 5.6 5.6 0 0 1 20.5 12Z',
   help:'M22 12a10 10 0 1 0-20 0 10 10 0 0 0 20 0ZM9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17h.01',
   update:'M20.5 10a8.6 8.6 0 0 0-15-4L3 9m0-6v6h6m-5.5 5a8.6 8.6 0 0 0 15 4l2.5-3m0 6v-6h-6',
   arrow:'M4 12h16m-7-7 7 7-7 7',next:'m9 5 7 7-7 7',back:'m15 5-7 7 7 7',
@@ -108,7 +107,7 @@ function poster(){
   </section>`;
 }
 function home(){
-  return '<p class="motto"><i>Making the inevitability of death a little funnier since 2027.</i></p>'+poster()+`<div class="greet"><h2>Hey, Dad.</h2><a class="letter" href="#letter">${ico('mail')} A note for you</a></div>
+  return '<p class="motto"><i>Making the inevitability of death a little funnier since 2027.</i></p>'+poster()+`<div class="greet"><h2>What sounds good?</h2></div>
     <div class="tiles">
     ${choose('Try one thing','Start with what you miss','try','steps','sky')}
     ${choose('Find people','Local help & trials','people','chat','mint')}
@@ -119,17 +118,6 @@ function home(){
     ${row('article/rewire','Your brain still learns','A quick read about neuroplasticity.','Start here')}
     ${row('theology','Theological Questions','For when a higher power strokes you.')}
     ${go('About this app & photo credits','about','link')}</div>`;
-}
-function letter(){
- return head('A note from your son','Hey, Dad.')+`<article class="sheet handwritten">
-   <p>Remember how Mom and I went to see George Carlin in Roanoke, your old college town?</p>
-   <p>All these years later I finally figured out what to do with that one minute of his act.</p>
-   <p>I made you an app called <b>Go Stroke Yourself</b>. If you hate the name, you should’ve raised me better.</p>
-   <p>I know you’d rather be out doing something than reading about doing something. So I put some people in here who might help you get back to the things you miss. I even wrote the damn emails.</p>
-   <p>And if all we do today is sit here and laugh at George, that’s a pretty good day with my dad.</p>
-   <p>You don’t have to be cheerful for me. I love you on the shitty days, too.</p>
-   <p><strong>Love you, Dad. ${ico('heart',true)}</strong></p>
-   </article>${go('Let’s find something fun '+ico('arrow'),'try','solid wide')}`;
 }
 function theology(){
  return head('An official statement','Theological Questions')+`<div class="reading">
@@ -324,7 +312,7 @@ function help(){
  ${go('About this app & privacy','about')}`;
 }
 function about(){
- return head('Version 1.0.0','Go Stroke Yourself','For Dad, with love and a questionable sense of humor.')+
+ return head('Version 1.0.1','Go Stroke Yourself')+
  `<h2>What stays here</h2>
  <p>Notes, questions and saved items stay in this app on this device. No account or location permission. Removing the app or clearing its data can erase them. Web and installed copies have separate storage.</p>
  <p>The app requests a shared public feed from LD0 and checks for app updates. Links open other sites or apps. Your device’s reading voice may use a network. Only use Listen for words you’re comfortable hearing aloud.</p>
@@ -335,7 +323,7 @@ function about(){
 }
 const ios=window.webkit?.messageHandlers;
 const native=window.AndroidUpdates||ios?.gsyUpdates;
-let upd={step:'checking',current:'1.0.0',next:''},sw=null,webStep='idle';
+let upd={step:'checking',current:'1.0.1',next:''},sw=null,webStep='idle';
 const updateMessages={
  checking:'Checking the download page…',current:'You’re up to date.',ready:'Your update is ready. Your notes stay put.',
  permission:'Just once, let this app install its updates. Turn on “Allow from this source,” then come back here.',
@@ -378,6 +366,8 @@ async function setupWeb(){
 
 
 function route(){
+ // Retired bookmarks open the home screen.
+ if(location.hash==='#letter')return ['home'];
  try{return (location.hash.slice(1)||'home').split('/').map(decodeURIComponent)}catch{return ['home']}
 }
 function missing(){return head('No longer in this list','Let’s try the latest')+go('Open the feed','live/news','solid')}
@@ -385,7 +375,6 @@ function screen(){
  const [k,id,p]=route();
  switch(k){
    case 'home':return home();
-   case 'letter':return letter();
    case 'laugh':return comedy();
    case 'theology':return theology();
    case 'try':return ideas();

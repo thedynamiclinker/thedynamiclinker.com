@@ -23,9 +23,9 @@ a:active,button:active{filter:brightness(.94);transform:translateY(1px)}
 #tools,nav{background:var(--cream);z-index:3}
 #tools{position:sticky;top:0;padding-top:env(safe-area-inset-top)}
 .bar,main{max-width:var(--width);margin:auto;padding:0 var(--s)}
-.bar,.actions,.filters,.refresh,.pager,.greet,.btn,.letter{display:flex;align-items:center;gap:10px}
+.bar,.actions,.filters,.refresh,.pager,.greet,.btn{display:flex;align-items:center;gap:10px}
 #tools .bar{justify-content:space-between;gap:6px;padding-block:10px}
-.btn,.letter{border-radius:14px;justify-content:center;min-height:54px;line-height:1.13;font-weight:700;padding:11px 16px;background:var(--paper);border:2px solid var(--ink);text-align:center}
+.btn{border-radius:14px;justify-content:center;min-height:54px;line-height:1.13;font-weight:700;padding:11px 16px;background:var(--paper);border:2px solid var(--ink);text-align:center}
 .tool{padding:4px clamp(5px,2vw,14px);font-size:clamp(17px,4.9vw,21px);gap:5px;white-space:nowrap;min-height:52px;line-height:1;flex:1}
 .tool:first-child{flex:1.05}
 .tool.size{flex:1.21;font-size:clamp(16px,4.6vw,19px);text-align:left}
@@ -64,8 +64,6 @@ main{padding-bottom:12px}
 .watch>.i{color:var(--gold)}
 .greet{justify-content:space-between;margin:18px 0 10px;flex-wrap:wrap;gap:4px}
 .greet h2{margin:0;font-size:1.55rem;letter-spacing:-.045em}
-.letter{border:none;font-size:.94rem;padding:0;gap:7px;min-height:46px;color:#095948;background:none}
-.letter .i{transform:rotate(-10deg)}
 .tiles{display:grid;gap:13px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .tile,.row,.sheet{border:2px solid var(--ink);border-radius:17px;background:var(--paper);overflow-wrap:anywhere}
 .tile,.row{box-shadow:0 3px 0 var(--ink)}
@@ -131,7 +129,6 @@ textarea{width:100%;border-radius:14px;padding:12px;background:var(--paper);bord
  .switch{width:29px}.switch i{height:14px;width:14px}
  .watch>.i{display:none}.watch{gap:10px}
  .greet h2{font-size:1.28rem}
- .letter{font-size:.86rem;gap:4px}
  .tiles{gap:10px}
  .tile{padding:10px;min-height:141px}
  .tile strong{font-size:1rem}
