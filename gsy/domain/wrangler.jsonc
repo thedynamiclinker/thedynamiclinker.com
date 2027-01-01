@@ -1,0 +1,23 @@
+{
+  "name": "go-stroke-yourself-domain",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "gostrokeyourself.com",
+      "custom_domain": true
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "GSY_LIMIT",
+      "namespace_id": "70970",
+      "simple": {
+        "limit": 12,
+        "period": 60
+      }
+    }
+  ]
+}

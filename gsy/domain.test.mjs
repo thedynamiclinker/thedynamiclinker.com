@@ -25,3 +25,15 @@ test('domain pins the upstream, checks Origin and sends only the app session on 
   assert.equal(requests[1].url.origin,origin);
   assert.equal(requests[1].options.headers.get('Cookie'),null);
 });
+
+test('standalone deployment covers only the registered address and shares the tested Worker', async () => {
+  const {readFileSync}=await import('node:fs');
+  const root=new URL('./domain/',import.meta.url);
+  const settings=JSON.parse(readFileSync(new URL('wrangler.jsonc',root),'utf8'));
+  assert.deepEqual(settings.routes,[{pattern:'gostrokeyourself.com',custom_domain:true}]);
+  assert.equal(settings.workers_dev,false);
+  assert.equal(settings.preview_urls,false);
+  assert.equal(settings.ratelimits[0].name,'GSY_LIMIT');
+  assert.equal((await import(new URL(settings.main,root))).default,site);
+  assert.equal((await site.fetch(new Request('https://wrong.example/'),{})).status,404);
+});
