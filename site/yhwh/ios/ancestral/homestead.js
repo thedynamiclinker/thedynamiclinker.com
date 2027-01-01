@@ -21560,7 +21560,7 @@ window.FarmTubes=(()=>{
       }
       const timeout=setTimeout(()=>{
         finish();reject(Error('No response. Try again.'));
-      },op==='pick'?300000:20000);
+      },op==='pick'||op==='pickVideos'?300000:20000);
       window.addEventListener('tubes-reply',receive);
       try{window.TubeFiles.request(JSON.stringify({op,id,...fields}));}
       catch{finish();reject(Error('Downloads are unavailable on this device.'));}
@@ -21942,7 +21942,13 @@ window.FarmTubes=(()=>{
       disposed=true;clearTimeout(poll);document.removeEventListener('visibilitychange',scan);
     }};
   }
-  return {attach,fixNames,filename,matchMovie,replay};
+  // Position updates are one-way. Never keep a reply handler alive during sleep.
+  function soundtrack(op,fields){
+    try{window.TubeFiles.request(JSON.stringify({op,id:'tube-'+(++sequence),...fields}));}catch{}
+  }
+  const pickVideos=()=>request('pickVideos');
+  const releaseVideo=url=>request('release',{url}).catch(()=>{});
+  return {attach,fixNames,filename,matchMovie,replay,pickVideos,releaseVideo,soundtrack};
 })();
 
 ;
@@ -233474,10 +233480,46 @@ window.FarmTogether=(()=>{
     if(code!==200)throw Object.assign(Error(body?.error||'Check your connection.'),{code});
     return body;
   }
+  // Keep a clip inside the same per-request limits as a photo. Every part
+  // requires a live, unchanged account, and the message appears only once.
+  const videoChunk=150000,maxParts=75;
+  async function videoParts(first,total,request){
+    const results=[];
+    let next=first;
+    async function transfer(){
+      while(next<total){
+        const index=next++;
+        try{results[index]=await request(index);}
+        catch(e){next=total;throw e;}
+      }
+    }
+    await Promise.all([transfer(),transfer(),transfer()]);
+    return results;
+  }
   function what(op,fields={}){
-    if(!familyActive()||!state.accountId||FarmLife.visiting||!/^what-(list|lookup|send|ack|thread|settings|media|picture)$/.test(op))
+    if(!familyActive()||!state.accountId||FarmLife.visiting||!/^what-(list|lookup|send|ack|thread|settings|media|picture|preview)$/.test(op))
       throw Error('Sign in with your own Ancestral account to use What?');
-    return api(op,fields);
+    const session=state;
+    function send(payload){
+      if(state!==session||!familyActive()||FarmLife.visiting)throw Error('Reopen this chat.');
+      return api(op,payload,session);
+    }
+    if(op==='what-send'&&fields.media?.startsWith('data:video/')){
+      const {media,poster,...rest}=fields,parts=Math.ceil(media.length/videoChunk);
+      if(parts>maxParts)throw Error('Choose a video up to 8 MB.');
+      return videoParts(0,parts,part=>send({...rest,parts,part,media:media.slice(part*videoChunk,(part+1)*videoChunk)}))
+        .then(()=>send({...rest,parts,media:poster||undefined}));
+    }
+    if(op==='what-media'&&!fields.preview)return send(fields).then(async first=>{
+      if(!first.parts)return first;
+      if(!Number.isInteger(first.parts)||first.parts<1||first.parts>maxParts)throw Error('Invalid clip.');
+      const data=await videoParts(1,first.parts,part=>send({...fields,part}));
+      data[0]=first;
+      if(data.some((d,i)=>d.part!==i||d.parts!==first.parts||typeof d.content!=='string'||!d.content.length||d.content.length>videoChunk||i+1<first.parts&&d.content.length!==videoChunk))
+        throw Error('This video didn’t finish loading.');
+      return {content:data.map(d=>d.content).join('')};
+    });
+    return send(fields);
   }
   function familyLeave(send=true){
     window.AncestralMail?.whatConfigure?.('','',0);
@@ -240811,6 +240853,90 @@ window.FarmMediaDock=(()=>{
 })();
 
 ;
+/* farm-soundtrack.js */
+/* Only the local player's decoder participates. WebView can be suspended
+   with the screen off, so the OS needs a live file handle before we leave. */
+'use strict';
+window.FarmSoundtrack=(()=>{
+  let selection;
+  window.addEventListener('soundtrack-picked',({detail})=>{selection=detail;});
+  function picked(files){
+    const batch=selection;selection=null;
+    return Array.from(files,(file,i)=>{
+      const record=batch?.files?.[i];
+      const match=record&&record.name===file.name&&(record.size<0||record.size===file.size);
+      return {file,name:file.name,handle:match?'picked:'+batch.batch+':'+i:null};
+    }).filter(({file})=>file.type.startsWith('video/')||!file.type);
+  }
+  const isLocal=url=>/^\/tube-movies\/[a-f0-9-]{36}\.(mp[34]|mov|m4v|webm)$/i.test(url)||/^picked:[a-f0-9-]{36}:\d+$/i.test(url);
+  function bind(movie,{url,title,play,volume,end}){
+    const {video}=movie;
+    const native=!!window.TubeFiles?.request;
+    const listeners=new AbortController(),opt={signal:listeners.signal};
+    const token=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
+    let last=-Infinity,suspended=false,pending,armed=false;
+    const valid=detail=>detail?.token===token&&detail.url===url;
+    function sync(event){
+      if(!native||!isLocal(url)||document.hidden||suspended||video.error||!video.readyState)return;
+      if(event?.type==='timeupdate'&&performance.now()-last<750)return;
+      if(!armed&&video.paused)return;
+      last=performance.now();
+      armed=true;
+      FarmTubes.soundtrack('soundtrack',{token,url,title:title.slice(0,180),
+        playing:!video.paused&&!video.ended,position:video.currentTime,rate:video.playbackRate,
+        volume:video.muted?0:volume()});
+    }
+    function restore(){
+      if(!pending||document.hidden)return;
+      const result=pending;pending=null;suspended=false;
+      if(result.stopped&&FarmMediaDock.owns(movie)){FarmMediaDock.stop();return;}
+      if(Number.isFinite(result.position))video.currentTime=Math.max(0,Math.min(result.position,video.duration||Infinity));
+      if(result.ended){
+        video.pause();
+        if(!end()&&FarmMediaDock.owns(movie))FarmMediaDock.stop();
+      }else if(result.playing)play();
+      else video.pause();
+      if(result.error)toast('Could not continue playback in the background.');
+    }
+    if(native){
+      for(const type of ['playing','pause','seeked','timeupdate','volumechange','ratechange','ended'])
+        video.addEventListener(type,sync,opt);
+      window.addEventListener('soundtrack-pause',({detail})=>{
+        if(!valid(detail))return;
+        suspended=true;pending=null;video.pause();
+      },opt);
+      window.addEventListener('soundtrack-state',({detail})=>{
+        if(!valid(detail))return;
+        pending=detail;restore();
+      },opt);
+      document.addEventListener('visibilitychange',()=>{
+        if(document.hidden)video.pause();
+        else restore();
+      },opt);
+    }
+    // Browser and Linux use the selected File directly. The browser controls
+    // whether its page can run in the background.
+    const session=!native&&navigator.mediaSession;
+    if(session){
+      try{session.metadata=new MediaMetadata({title});}catch{}
+      for(const [name,action] of Object.entries({play,pause:()=>video.pause(),
+        seekto:({seekTime})=>{if(Number.isFinite(seekTime))video.currentTime=seekTime;}})){
+        try{session.setActionHandler(name,action);}catch{}
+      }
+    }
+    return {sync,dispose(){
+      listeners.abort();
+      if(armed)FarmTubes.soundtrack('soundtrackStop',{token,url});
+      if(session){
+        session.metadata=null;
+        for(const name of ['play','pause','seekto'])try{session.setActionHandler(name,null);}catch{}
+      }
+    }};
+  }
+  return {picked,bind,isLocal};
+})();
+
+;
 /* farm-home-movies.js */
 /* One local movie owns a blob URL or a temporary Tubes handle.
    Files stay outside the story, the family room and the offline cache. */
@@ -240928,7 +241054,7 @@ window.FarmHomeMovies=(()=>{
     const canvas=inline?null:find('.movie-stage canvas'),ctx=canvas?.getContext('2d'),message=find('.movie-status');
     const seek=find('.reel-bar input'),hint=find('.movie-stage output');
     const rates=[1,1.25,1.5,2,.5,.75];
-    let url='',speed=0,pixels=false,intro=false,frame,fade,tap,drag,level=1;
+    let soundtrack,url='',speed=0,pixels=false,intro=false,frame,fade,tap,drag,level=1;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const label=(button,name,text=name)=>{button.textContent=text;button.setAttribute('aria-label',name);};
     function show(line){
@@ -240966,8 +241092,9 @@ window.FarmHomeMovies=(()=>{
     function release(){
       clearTimeout(tap);tap=null;clearTimeout(fade);hint.hidden=true;
       if(!url)return;
+      soundtrack?.dispose();soundtrack=null;
       video.pause();video.removeAttribute('src');video.load();
-      if(!inline)URL.revokeObjectURL(url);
+      if(url.startsWith('blob:'))URL.revokeObjectURL(url);
       url='';
       if(canvas){cancelAnimationFrame(frame);canvas.hidden=true;}
     }
@@ -240979,7 +241106,7 @@ window.FarmHomeMovies=(()=>{
         if(!video.paused&&!video.ended)player.classList.add('movie-clean');
       },2400);
     }
-    function load(name,src){
+    function load(name,src,handle=src){
       if(!FarmMediaDock.owns(movie))FarmMediaDock.stop();
       release();
       find('.movie-title bdi').textContent=name;
@@ -240989,6 +241116,7 @@ window.FarmHomeMovies=(()=>{
       if(message)message.textContent='';
       intro=!!canvas&&!pixels&&!reduced.matches;
       video.src=url=src;
+      soundtrack=FarmSoundtrack.bind(movie,{url:handle,title:name,play,volume,end:()=>step?.(1,true)});
       video.playbackRate=rates[speed];transport();play();
     }
     video.onloadedmetadata=()=>{
@@ -241087,6 +241215,7 @@ window.FarmHomeMovies=(()=>{
         if(mixer.state==='suspended')mixer.resume().catch(()=>show('Use volume buttons'));
       }
       video.muted=false;
+      soundtrack?.sync();
       show('Volume '+Math.round(value*100)+'%');
     }
     stage.onpointerdown=e=>{
@@ -241120,11 +241249,8 @@ window.FarmHomeMovies=(()=>{
         else video.pause();
       },265);
     };
-    const hidden=()=>{if(document.hidden)video.pause();};
-    document.addEventListener('visibilitychange',hidden);
     function dispose(){
       disposed=true;
-      document.removeEventListener('visibilitychange',hidden);
       clearTimeout(hideTimer);
       video.onloadedmetadata=video.onplaying=video.onerror=null;
       release();
@@ -241162,31 +241288,47 @@ window.FarmHomeMovies=(()=>{
     television(find('.movie-empty canvas'));
     let files=[],index=0;
     const movie=bindPlayer(panel,(by,ended)=>{
-      if(!ended||index+1<files.length)select(index+by);
+      if(ended&&index+1>=files.length)return false;
+      select(index+by);return true;
     });
     function select(n){
       index=(n+files.length)%files.length;
       const file=files[index];
       queue.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',String(i===index)));
-      movie.load(file.name,URL.createObjectURL(file));
+      movie.load(file.name,file.url||URL.createObjectURL(file.file),file.handle||file.url);
     }
     function chooseLabel(text){
       const b=at('choose');b.textContent=text;b.setAttribute('aria-label',text);
     }
+    function releaseFiles(items){
+      for(const item of items)if(item.url)FarmTubes.releaseVideo(item.url);
+    }
     function clear(){
-      movie.release();files=[];queue.replaceChildren();player.hidden=true;
+      movie.release();releaseFiles(files);files=[];queue.replaceChildren();player.hidden=true;
       find('.movie-title bdi').textContent=find('.movie-title small').textContent=message.textContent='';
       find('.movie-empty').hidden=find('.movie-private').hidden=false;
       chooseLabel('Choose videos');
       at('choose').focus({preventScroll:true});
     }
-    at('choose').onclick=()=>{movie.pause();picker.click();};
+    at('choose').onclick=async()=>{
+      movie.pause();
+      if(window.AncestralNative?.platform!=='ios'||!window.TubeFiles?.request){picker.click();return;}
+      try{
+        const {files=[]}=await FarmTubes.pickVideos();
+        const chosen=files.filter(item=>typeof item.name==='string'&&FarmSoundtrack.isLocal(item.url));
+        if(!panel.isConnected||movie.disposed)releaseFiles(chosen);
+        else if(chosen.length)accept(chosen);
+      }catch(e){message.textContent=e.message;}
+    };
     picker.onchange=()=>{
-      const chosen=Array.from(picker.files).filter(file=>file.type.startsWith('video/')||!file.type);
+      const chosen=FarmSoundtrack.picked(picker.files);
       picker.value='';
       if(!chosen.length){message.textContent='Choose a video file.';return;}
+      accept(chosen);
+    };
+    function accept(chosen){
       if(player.hidden)enterPlayer();
-      files=chosen;
+      movie.release();releaseFiles(files);files=chosen;
       find('.movie-empty').hidden=find('.movie-private').hidden=true;player.hidden=false;
       chooseLabel('Choose other videos');
       queue.replaceChildren();
@@ -241198,7 +241340,7 @@ window.FarmHomeMovies=(()=>{
       select(0);
     };
     const dispose=movie.dispose;
-    movie.dispose=()=>{files=[];dispose();};
+    movie.dispose=()=>{dispose();releaseFiles(files);files=[];};
     movie.clear=clear;
     return movie;
   }
@@ -243975,9 +244117,155 @@ window.FarmWhatVoice=(()=>{
       fail(s,e.name==='NotAllowedError'?'Allow microphone access to record a voice note.':'Microphone unavailable. Try again.');
     }
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden)return;
+    cancel();
+    for(const clip of document.querySelectorAll('#wt .wt-media :is(audio,video)'))clip.pause();
+  });
   window.addEventListener('pagehide',cancel);
-  return Object.freeze({record,waiting,cancel});
+  // Keep each note in its original bubble. The browser's full-size media
+  // controls don't fit a narrow chat alongside the sender and timestamp.
+  const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+  function player(box,kind,content,warn){
+    const video=kind==='video',name=video?'video':kind==='voice'?'voice note':'audio';
+    const type=/^data:(audio\/(?:webm|mp4|mpeg|ogg|wav)|video\/(?:webm|mp4|quicktime));base64,/i.exec(content)?.[1];
+    if(!type||type.startsWith('video')!==video)throw Error('Invalid '+name+'.');
+    // Avoid a temporary array of millions of JS strings on older WebViews.
+    const encoded=content.slice(content.indexOf(',')+1);
+    let bytes;
+    if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(encoded);
+    else{
+      const binary=atob(encoded);bytes=new Uint8Array(binary.length);
+      for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    }
+    const clip=document.createElement(video?'video':'audio');
+    clip.playsInline=true;clip.preload='auto';clip.setAttribute('aria-label',name);
+    const glyph=video?'M4 0h3v2h4v2h4v2h4v4h-4v2h-4v2H7v2H4z':
+      'M0 5h3V3h2V1h3v14H5v-2H3v-2H0zM10 4h2v2h2v4h-2v2h-2v-2h2V6h-2zM13 0h2v2h2v2h2v8h-2v2h-2v2h-2v-2h2v-2h2V4h-2V2h-2z';
+    box.innerHTML='<div class="wt-transport"><button type="button" class="wt-play">'+
+      '<svg viewBox="0 0 20 16" width="22" height="18" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">'+
+      '<path d="'+glyph+'"/><path d="M3 0h5v16H3zM12 0h5v16h-5z"/></svg></button>'+
+      '<div class="wt-time"><input type="range" min="0" max="0" value="0" step=".05" disabled></div>'+
+      '<output>–:––</output></div>';
+    box.prepend(clip);
+    const button=box.querySelector('.wt-play'),seek=box.querySelector('input'),time=box.querySelector('output');
+    seek.setAttribute('aria-label','Seek '+name);
+    let probing=false;
+    function update(){
+      const end=clip.duration,now=clip.currentTime,valid=Number.isFinite(end)&&end>0;
+      button.setAttribute('aria-label',(clip.paused?'Play ':'Pause ')+name);
+      box.classList.toggle('running',!clip.paused);
+      if(!valid||probing||clip.error)return;
+      seek.disabled=false;seek.max=end;seek.value=now;
+      seek.style.setProperty('--at',100*now/end+'%');
+      seek.setAttribute('aria-valuetext',clock(now)+' of '+clock(end));
+      time.value=clock((now>.1||!clip.paused)&&!clip.ended?now:Math.max(1,Math.round(end)));
+    }
+    // Some microphone WebMs lack the final duration header. A seek to
+    // the end of this local blob lets the decoder resolve its time range.
+    clip.onloadedmetadata=()=>{
+      if(clip.duration===Infinity&&clip.paused){probing=true;clip.currentTime=1e9;}
+      else{
+        // iOS may wait for a seek before painting a local video poster.
+        if(video&&clip.paused&&clip.duration>.1)clip.currentTime=.05;
+        update();
+      }
+    };
+    clip.onseeked=()=>{
+      if(probing){probing=false;clip.currentTime=0;}
+      update();
+    };
+    clip.ondurationchange=clip.ontimeupdate=clip.onplay=clip.onpause=clip.onended=update;
+    clip.onerror=()=>{button.disabled=seek.disabled=true;time.value='Error';};
+    seek.oninput=()=>{clip.currentTime=Number(seek.value);update();};
+    box.onclick=e=>{
+      if(e.target.closest('.wt-time')||button.disabled)return;
+      if(!clip.paused)return clip.pause();
+      for(const other of document.querySelectorAll('#wt .wt-media :is(audio,video)'))if(other!==clip)other.pause();
+      if(probing||clip.ended){probing=false;clip.currentTime=0;}
+      clip.play().catch(error=>{if(error.name!=='AbortError')warn('Could not play this '+name+'.');});
+    };
+    clip.src=URL.createObjectURL(new Blob([bytes],{type}));
+    update();
+    return ()=>{
+      clip.pause();URL.revokeObjectURL(clip.src);clip.removeAttribute('src');clip.load();
+      box.onclick=null;box.replaceChildren();
+    };
+  }
+  return Object.freeze({record,waiting,cancel,player});
+})();
+
+;
+/* farm-link-preview.js */
+/* Only What? attaches a card. A visible message asks for its own preview by
+   ID. No URL, referrer, cookies or image requests go to an outside site here. */
+'use strict';
+window.FarmLinkPreview=(()=>{
+  function link(raw){
+    if(raw.length>2048||raw.includes('\\'))return;
+    try{
+      const u=new URL(raw.replace(/^http:\/\//i,'https://').replace(/^www\./i,'https://www.'));
+      if(u.protocol!=='https:'||u.username||u.password||u.port||u.href.length>2048||
+         !/^(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]*$/.test(u.hostname)||
+         /(?:^|\.)(?:local|internal|lan|localhost|home|arpa|onion)$/.test(u.hostname))return;
+      return u;
+    }catch{}
+  }
+  function anchor(u){
+    const a=document.createElement('a');
+    a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';
+    a.onclick=e=>{
+      if(!window.PorchNative?.openWhatLink)return;
+      e.preventDefault();
+      if(e.isTrusted)PorchNative.openWhatLink(u.href);
+    };
+    return a;
+  }
+  function attach(box,body,alive,room){
+    const matches=body.matchAll(/\b(?:https?:\/\/|www\.)[^\s<>"'\x60]+/gi);
+    let first,until=0;
+    const text=document.createDocumentFragment();
+    for(const match of matches){
+      const raw=match[0].replace(/[.,;:!?\]})。，、！？）]+$/u,'');
+      const u=link(raw);
+      if(!u)continue;
+      if(!first)first={u,raw};
+      const a=anchor(u);a.textContent=raw;
+      text.append(body.slice(until,match.index),a);
+      until=match.index+raw.length;
+    }
+    if(!first)return;
+    const {u,raw}=first;
+    const alone=body.trim()===raw;
+    text.append(body.slice(until));
+    box.replaceChildren();
+    if(!alone)box.append(text);
+    const card=anchor(u),art=document.createElement('span'),info=document.createElement('span');
+    card.className='wt-link';card.dir='ltr';
+    const headline=document.createElement('bdi'),site=document.createElement('small');
+    headline.textContent=u.pathname==='/'&&!u.search?u.hostname:u.pathname.slice(1)+u.search;
+    site.textContent=u.hostname;info.append(headline,site);art.className='wt-link-art';
+    card.append(art,info);box.append(card);
+    const message=Number(box.closest('article').dataset.id);
+    if(!Number.isSafeInteger(message)||!room)return;
+    const watch=new IntersectionObserver(async entries=>{
+      if(!entries.some(e=>e.isIntersecting)||!alive())return;
+      watch.disconnect();
+      try{
+        const preview=await FarmTogether.what('what-preview',{room,message});
+        if(!alive()||!card.isConnected)return;
+        if(preview.title)headline.textContent=preview.title;
+        if(preview.site&&preview.site.toLowerCase()!==u.hostname)
+          site.textContent=u.hostname+' · '+preview.site;
+        if(/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/]+=*$/i.test(preview.image)){
+          const img=new Image();img.alt='';img.decoding='async';
+          img.onload=()=>art.replaceChildren(img);img.src=preview.image;
+        }
+      }catch{} // The original destination remains available offline.
+    },{root:box.closest('.wt-log'),rootMargin:'100px'});
+    watch.observe(card);
+  }
+  return {attach};
 })();
 
 ;
@@ -244245,6 +244533,46 @@ window.FarmWhat=(()=>{
       throw Error('Choose a smaller photo.');
     }finally{img.close();}
   }
+  // A recipient can see the first frame without fetching the whole video.
+  // Some phones can send formats their own web view can't decode.
+  async function videoFile(file){
+    if(!file.size)throw Error('This video is empty.');
+    if(file.size>8*1024*1024)throw Error('Choose a shorter video. The limit is 8 MB.');
+    const type=file.type||({mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime'})[file.name.split('.').pop().toLowerCase()];
+    if(!/^video\/(mp4|webm|quicktime)$/.test(type))throw Error('Choose an MP4, WebM or MOV video.');
+    const result=new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result);
+      reader.onerror=()=>reject(Error('Could not read this video.'));
+      reader.readAsDataURL(file.slice(0,file.size,type));
+    });
+    const preview=new Promise(resolve=>{
+      const v=document.createElement('video');
+      v.muted=v.playsInline=true;v.preload='auto';
+      const done=poster=>{
+        clearTimeout(timeout);v.onerror=v.onloadeddata=v.onseeked=null;
+        URL.revokeObjectURL(v.src);v.removeAttribute('src');v.load();resolve(poster);
+      };
+      const timeout=setTimeout(()=>done(),3500);
+      v.onerror=()=>done();
+      const draw=()=>{
+        try{
+          const c=document.createElement('canvas'),ratio=Math.min(1,360/Math.max(v.videoWidth,v.videoHeight));
+          c.width=Math.max(1,Math.round(v.videoWidth*ratio));c.height=Math.max(1,Math.round(v.videoHeight*ratio));
+          c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+          for(const quality of [.78,.55,.35]){
+            const uri=c.toDataURL('image/jpeg',quality);
+            if(uri.startsWith('data:image/jpeg;')&&uri.length<=45000)return done(uri);
+          }
+        }catch{}
+        done();
+      };
+      v.onloadeddata=()=>{if(v.duration>.3){v.onseeked=draw;v.currentTime=.25;}else draw();};
+      v.src=URL.createObjectURL(file);
+    });
+    const [content,poster]=await Promise.all([result,preview]);
+    return {content,poster};
+  }
   // One UTF-8 line per message. Escape separators, literal backslashes and
   // leading spreadsheet operators so a message never becomes a formula.
   function tsvCell(value){
@@ -244309,10 +244637,10 @@ window.FarmWhat=(()=>{
           button('group-photo','Group photo')+button('remove-photo','Remove photo'):'')+
         button('export','Export chat')+button('options','Settings')+'</div>'+
       '<div class="wt-log" role="log"></div><div class="wt-quote" hidden></div>'+
-      '<div class="wt-compose"><input hidden type="file" accept="image/*">'+button('photo','＋')+
+      '<div class="wt-compose"><input hidden type="file" accept="image/*,video/mp4,video/webm,video/quicktime">'+button('photo','＋')+
       '<textarea rows="1" maxlength="4096" aria-label="Message" placeholder="Message"></textarea>'+button('voice','Mic')+button('send','Send')+'</div>');
     const log=$('.wt-log'),msg=$('textarea'),send=$('#wt-send'),voice=$('#wt-voice'),file=$('.wt-compose [type=file]'),bar=$('.wt-quote');
-    let rows=[],quote=null,media=null,sentPhoto=null,more=false,sending=false,typing=0,lastAttempt,revision=0;
+    let rows=[],quote=null,media=null,poster,sentMedia=null,more=false,sending=false,typing=0,lastAttempt,revision=0;
     const menu=$('#wt-menu'),actions=$('#wt-actions'),save=$('#wt-export'),picture=pictures();
     const choose=$('#wt-group-photo'),remove=$('#wt-remove-photo'),pick=$('#wt-group-file');
     let version,pendingPhoto=null,editing=false;
@@ -244373,18 +244701,30 @@ window.FarmWhat=(()=>{
       finally{editing=choose.disabled=remove.disabled=send.disabled=false;}
     }
     resume(labels);
+    const mediaName=()=>media.startsWith('data:image')?'Photo':media.startsWith('data:video')?'Video':'Voice note';
     function draft(){
       bar.hidden=!quote&&!media;
-      bar.textContent=[quote?.body.slice(0,50),media&&(media.startsWith('data:image')?'Photo':'Voice note'),'×'].filter(Boolean).join(' · ');
-      if(media?.startsWith('data:image')){
-        const preview=new Image();preview.alt='';preview.src=media;bar.prepend(preview);
+      bar.textContent=[quote?.body.slice(0,50),media&&mediaName(),'×'].filter(Boolean).join(' · ');
+      if(poster||media?.startsWith('data:image')){
+        const preview=new Image();preview.alt='';preview.src=poster||media;bar.prepend(preview);
       }
-      bar.onclick=()=>{quote=media=null;draft();};
+      bar.onclick=()=>{quote=media=null;poster=undefined;draft();};
     }
-    const attach=uri=>{if(alive()&&!sending){media=uri;draft();warn('');}};
-    $('#wt-photo').ariaLabel='Attach a photo';
+    const attach=(uri,still)=>{if(alive()&&!sending){media=uri;poster=still;draft();warn('');}};
+    $('#wt-photo').ariaLabel='Attach a photo or video';
     $('#wt-photo').onclick=()=>file.click();
-    file.onchange=async()=>{try{if(file.files[0])attach(await photo(file.files[0]));}catch(e){warn(e);}file.value='';};
+    file.onchange=async()=>{
+      const chosen=file.files[0];file.value='';
+      if(!chosen||sending||editing)return;
+      editing=send.disabled=voice.disabled=$('#wt-photo').disabled=true;
+      try{
+        if(chosen.type.startsWith('video/')||!chosen.type&&/\.(mp4|webm|mov)$/i.test(chosen.name)){
+          warn('Preparing video…');
+          const {content,poster}=await videoFile(chosen);attach(content,poster);
+        }else attach(await photo(chosen));
+      }catch(e){warn(e);}
+      finally{editing=send.disabled=voice.disabled=$('#wt-photo').disabled=false;}
+    };
     voice.onclick=()=>FarmWhatVoice.record({button:voice,valid:alive,ready:attach,warn});
     msg.oninput=()=>typing=Date.now();
     msg.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send.click();}};
@@ -244404,38 +244744,66 @@ window.FarmWhat=(()=>{
       }catch(e){warn(e);}finally{reading=false;}
     }
     log.onscroll=seen;
-    // Keep media in this chat only. Fetch a photo once when its bubble
-    // comes into view, even across polls and pages of older messages.
+    // Fetch attachments when visible, only once per bubble across polls.
+    // The previous screen can stay on the navigation stack. Release media
+    // handles as soon as the chat is covered, and remount on return.
+    const clips=new Map();
     const previews=new IntersectionObserver(entries=>{
       for(const {target:b,isIntersecting} of entries)
-        if(isIntersecting&&alive()&&b.dataset.preview)loadMedia(b,{media:'photo',id:+b.dataset.preview});
+        if(isIntersecting&&alive()&&b.dataset.preview)loadMedia(b,{media:b.dataset.kind,id:+b.dataset.preview});
     },{root:log});
-    async function loadMedia(b,m,local){
+    const watch=new MutationObserver(()=>{
+      if(alive())return;
+      watch.disconnect();
+      for(const [box,release] of clips){
+        release();
+        box.dataset.preview=box.closest('article').dataset.id;
+        previews.observe(box);
+      }
+      clips.clear();
+    });
+    const observe=()=>watch.observe(modal,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
+    observe();resume(observe);
+    async function loadMedia(b,m,local,play=false){
+      if(b.disabled)return;
       previews.unobserve(b);delete b.dataset.preview;
       b.disabled=true;
       try{
-        const content=local||(await api('media',{room:target.room,message:m.id})).content;
+        const preview=m.media==='video'&&!local&&!play;
+        const content=local||(await api('media',{room:target.room,message:m.id,preview:preview||undefined})).content;
         if(!alive()||!b.isConnected){
           // A photo viewer or settings sheet may have covered the thread.
-          if(m.media==='photo'){b.dataset.preview=m.id;previews.observe(b);}
+          b.dataset.preview=m.id;previews.observe(b);
           return;
         }
-        if(m.media==='photo'){
+        if(preview&&!/^data:video\//.test(content)){
+          b.innerHTML='<button type="button" aria-label="Play video" class="wt-poster"></button>';
+          const start=b.firstChild;
+          if(/^data:image\/jpeg;base64,/.test(content)){
+            const img=new Image();img.alt='';img.src=content;start.append(img);
+          }
+          start.onclick=e=>{
+            e.stopPropagation();
+            start.disabled=true;start.textContent='Loading…';
+            loadMedia(b,m,null,true);
+          };
+        }else if(m.media==='photo'){
           if(!/^data:image\/(jpeg|png|webp);base64,/i.test(content))throw Error('Invalid photo.');
           const img=new Image();img.alt='Photo';img.src=content;
           await img.decode();
           b.replaceChildren(img);b.setAttribute('aria-label','View photo');
           b.onclick=()=>{if(alive())showPicture('Photo',img.src);};
         }else{
-          const audio=document.createElement('audio');audio.controls=true;
-          const bytes=Uint8Array.from(atob(content.split(',')[1]),c=>c.charCodeAt(0));
-          audio.src=URL.createObjectURL(new Blob([bytes],{type:content.slice(5,content.indexOf(';'))}));
-          audio.onloadeddata=()=>URL.revokeObjectURL(audio.src);
-          b.replaceWith(audio);audio.play().catch(()=>{});
+          clips.set(b,FarmWhatVoice.player(b,m.media,content,warn));
+          if(play&&!document.hidden)b.querySelector('.wt-play').click();
         }
       }catch(e){
         if(m.media==='photo')b.textContent='Retry photo';
-        else warn(e);
+        else{
+          b.innerHTML='<button type="button">Retry</button>';
+          b.firstChild.onclick=event=>{event.stopPropagation();loadMedia(b,m,null,true);};
+          warn(e);
+        }
       }finally{b.disabled=false;}
     }
     function draw(older=false,own=false){
@@ -244453,22 +244821,27 @@ window.FarmWhat=(()=>{
           el=document.createElement('article');el.dataset.id=m.id;
           if(m.sender===data.self)el.className='mine';
           else if(!m.seen)el.dataset.unread=m.id;
+          const photo=m.media==='photo';
+          const caption=(m.media==='voice'&&m.body==='Voice note')||(m.media==='video'&&m.body==='Video')||
+            (m.media==='audio'&&m.body==='Audio')?'':m.body;
           el.innerHTML=(group?'<strong class="wt-author">'+character(data,m.sender)+esc(name(data,m.sender))+'</strong>':'')+
             (m.quote?'<blockquote>'+esc(name(data,m.author)+' · '+m.excerpt)+'</blockquote>':'')+
-            (m.media?'<button type="button">'+(m.media==='photo'?'View photo':'Play voice note')+'</button>':'')+
-            '<div dir="auto">'+esc(m.body)+'</div><footer></footer>';
+            (photo?'<button type="button" class="wt-thumb">View photo</button>':
+              m.media?'<div class="wt-media">Loading…</div>':'')+
+            '<div class="wt-body" dir="auto">'+esc(caption)+'</div><footer></footer>';
           if(after)after.after(el);else log.prepend(el);
-          const b=el.querySelector(':scope > button');
-          if(b)b.onclick=()=>loadMedia(b,m);
-          if(m.media==='photo'){
-            b.className='wt-thumb';
-            if(sentPhoto?.id===m.id&&m.sender===data.self){
-              loadMedia(b,m,sentPhoto.content);sentPhoto=null;
+          if(caption)window.FarmLinkPreview?.attach(el.querySelector('.wt-body'),caption,alive,target.room);
+          if(m.media){
+            const b=el.querySelector(':scope > .wt-thumb,:scope > .wt-media');
+            b.dataset.kind=m.media;
+            if(photo)b.onclick=()=>loadMedia(b,m);
+            if(sentMedia?.id===m.id&&m.sender===data.self){
+              loadMedia(b,m,sentMedia.content);sentMedia=null;
             }else{
               b.dataset.preview=m.id;previews.observe(b);
             }
           }
-          el.onclick=e=>{if(!sending&&!e.target.closest('button,audio')){quote=m;draft();msg.focus();}};
+          el.onclick=e=>{if(!sending&&!e.target.closest('button,a,input,audio,video,.wt-media')){quote=m;draft();msg.focus();}};
         }
         el.querySelector('footer').innerHTML=stamp(m.at)+status(m.status);
         after=el;
@@ -244491,15 +244864,17 @@ window.FarmWhat=(()=>{
     }
     send.onclick=async()=>{
       if(sending||editing||!alive()||(!msg.value.trim()&&!media))return;
-      const body=msg.value.trim()||(media.startsWith('data:image')?'Photo':'Voice note');
-      const fields={...target,body,quote:quote?.id,media:media||undefined},fingerprint=JSON.stringify(fields);
-      if(lastAttempt?.fingerprint!==fingerprint)lastAttempt={fingerprint,nonce:nonce()};
+      const body=msg.value.trim()||mediaName();
+      const fields={...target,body,quote:quote?.id,media:media||undefined,poster};
+      const fingerprint=JSON.stringify({...fields,media:undefined,poster:undefined});
+      if(lastAttempt?.fingerprint!==fingerprint||lastAttempt.media!==media)
+        lastAttempt={fingerprint,media,nonce:nonce()};
       sending=send.disabled=msg.disabled=true;send.textContent='…';revision++;warn('');
       try{
         const result=await api('send',{...fields,nonce:lastAttempt.nonce});
         if(!alive())return;
-        if(fields.media?.startsWith('data:image'))sentPhoto={id:result.id,content:fields.media};
-        target={room:result.room};lastAttempt=null;quote=media=null;typing=0;msg.value='';draft();
+        if(fields.media)sentMedia={id:result.id,content:fields.media};
+        target={room:result.room};lastAttempt=null;quote=media=null;poster=undefined;typing=0;msg.value='';draft();
         if(pendingPhoto){
           const src=pendingPhoto;pendingPhoto=null;
           try{
