@@ -1,6 +1,6 @@
 // Runs from this directory. Only .web/public is uploaded as static content.
 import {execFileSync} from 'node:child_process';
-import {copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, lstatSync, writeFileSync} from 'node:fs';
+import {readdirSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, lstatSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -52,6 +52,21 @@ async function build() {
   copyFileSync('node_modules/zxcvbn/dist/zxcvbn.js', out+'/strength.js');
   copyFileSync('node_modules/zxcvbn/LICENSE.txt', out+'/strength-LICENSE.txt');
   writeFileSync(out+'/gsy-source.json', JSON.stringify({commit:revision}));
+  // The short link is often opened while another tab still controls the
+  // offline cache. Give this entry point fresh asset paths on the same
+  // origin, keeping accounts, notes, the install manifest and SW shared.
+  const live = out+'/live';
+  mkdirSync(live);
+  for (const file of readdirSync(out)) {
+    if (/^[\w.-]+\.(?:css|js|woff2|jpg|png|webp|svg|mp3)$/.test(file) && file !== 'sw.js')
+      copyFileSync(out+'/'+file, live+'/'+file);
+  }
+  const html = read(index).replace('href="./manifest.webmanifest"', 'href="/manifest.webmanifest"');
+  const app = read(live+'/app.js').replace("serviceWorker.register('./sw.js'", "serviceWorker.register('/sw.js'");
+  check(html.includes('href="/manifest.webmanifest"') && app.includes("serviceWorker.register('/sw.js'"),
+    'The live link must share the main install and offline scope.');
+  writeFileSync(live+'/index.html', html);
+  writeFileSync(live+'/app.js', app);
   // Web-only updates must also invalidate the shell cached by the shared app.
   const sw = read(out+'/sw.js');
   const tagged = sw.replace(/name=prefix\+'([^']+)'/, "name=prefix+'$1-web-"+revision+"'");
@@ -182,6 +197,9 @@ async function verify() {
       const [home,api] = await Promise.all([get('/'), get('/api/config')]);
       check(home.ok && (await home.text()).includes('Go Stroke Yourself'), 'Missing website.');
       check(api.ok && (await api.json()).accounts === true, 'Public API check failed.');
+      const [liveHome, liveApp] = await Promise.all([get('/live/'),get('/live/app.js')]);
+      check(liveHome.ok && (await liveHome.text()).includes('href="/manifest.webmanifest"') &&
+        liveApp.ok && (await liveApp.text()).includes("serviceWorker.register('/sw.js'"), 'Live link verification failed.');
       const me = await get('/api/account/me');
       check(me.ok && (await me.json()).user === null && me.headers.get('cache-control')?.includes('no-store'), 'Account endpoint failed.');
       const [member, strength] = await Promise.all([get('/account.js'),get('/strength.js')]);
