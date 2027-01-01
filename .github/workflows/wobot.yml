@@ -16,11 +16,12 @@ permissions:
   contents: read
 concurrency:
   # A check must never replace a queued release. Keep one writer per branch.
-  group: wobot-mobile-${{ github.ref }}${{ (inputs.build_only || contains(github.event.head_commit.message, '[build-only]')) && '-checks' || '' }}
+  group: wobot-mobile-${{ github.ref }}${{ (inputs.build_only || contains(github.event.head_commit.message, '[build-only]')) && '-checks' || contains(github.event.head_commit.message, '[ios-only]') && '-ios' || '' }}
   queue: max
   cancel-in-progress: false
 jobs:
   android:
+    if: "!contains(github.event.head_commit.message, '[ios-only]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -48,8 +49,8 @@ jobs:
 
   ios:
     if: "!contains(github.event.head_commit.message, '[android-only]')"
-    runs-on: macos-15
-    timeout-minutes: 20
+    runs-on: xcode-27
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v6
         with:
@@ -58,7 +59,7 @@ jobs:
             native/wobot/ios
             native/tabulate/ios
             site/wobot
-      - name: Build Wobot for iPhone and iPad
+      - name: Build Wobot Local for iPhone
         run: bash native/wobot/ios/build.sh
       - uses: actions/upload-artifact@v4
         with:
