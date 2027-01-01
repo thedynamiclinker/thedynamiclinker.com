@@ -25,6 +25,7 @@ private struct Home: View {
     @State private var lastCheck = Date.distantPast
     @State private var dismissed: String?
     @State private var notice: Notice?
+    @State private var video: GuideVideo?
     @State private var state: LaunchState = .opening
     @State private var attempt = 0
     @State private var checking = false
@@ -72,7 +73,7 @@ private struct Home: View {
                 } else {
                     state = result
                 }
-            }, onCheck: { Task { await check(true) } }, onNotice: { notice = $0 })
+            }, onCheck: { Task { await check(true) } }, onNotice: { notice = $0 }, onVideo: { video = $0 })
             .id(attempt)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityHidden(state != .ready)
@@ -125,6 +126,19 @@ private struct Home: View {
                 ProgressView("Checking for an update…").padding()
             }
         }
+        .sheet(item: $video) { clip in
+            VStack(spacing: 0) {
+                HStack {
+                    Button("Close") { video = nil }.frame(minHeight: 48)
+                    Spacer()
+                    Button("Open YouTube") {
+                        video = nil
+                        openURL(clip.watch)
+                    }.frame(minHeight: 48)
+                }.font(.headline).padding(.horizontal).background(cream)
+                VideoView(clip: clip)
+            }
+        }
         .alert(item: $notice) { item in
             if let draft = item.draft {
                 return Alert(title: Text(item.title), message: Text(item.message), primaryButton: .default(Text("Copy Draft")) {
@@ -141,10 +155,54 @@ private struct Home: View {
     }
 }
 
+// A separate ephemeral WebView, without local files, scripts or any app bridges.
+private struct VideoView: UIViewRepresentable {
+    let clip: GuideVideo
+    func makeCoordinator() -> PlayerNavigation { PlayerNavigation() }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .nonPersistent()
+        config.allowsInlineMediaPlayback = true
+        config.allowsPictureInPictureMediaPlayback = false
+        config.mediaTypesRequiringUserActionForPlayback = []
+        let player = WKWebView(frame: .zero, configuration: config)
+        player.navigationDelegate = context.coordinator
+        var request = URLRequest(url: clip.embed)
+        if let bundle = Bundle.main.bundleIdentifier {
+            request.setValue("https://" + bundle.lowercased(), forHTTPHeaderField: "Referer")
+        }
+        player.load(request)
+        return player
+    }
+
+    func updateUIView(_ view: WKWebView, context: Context) {}
+    static func dismantleUIView(_ view: WKWebView, coordinator: PlayerNavigation) {
+        view.pauseAllMediaPlayback(completionHandler: nil)
+        view.stopLoading()
+        view.navigationDelegate = nil
+    }
+
+    final class PlayerNavigation: NSObject, WKNavigationDelegate {
+        func webView(_ view: WKWebView, decidePolicyFor action: WKNavigationAction,
+                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            guard let url = action.request.url, url.scheme == "https" else { decisionHandler(.cancel); return }
+            if action.targetFrame?.isMainFrame == false ||
+                (url.host == "www.youtube-nocookie.com" && url.path.hasPrefix("/embed/")) {
+                decisionHandler(.allow)
+            } else {
+                decisionHandler(.cancel)
+                if action.navigationType == .linkActivated { UIApplication.shared.open(url) }
+            }
+        }
+    }
+}
+
 private struct LocalView: UIViewRepresentable {
     let onState: (LaunchState) -> Void
     let onCheck: () -> Void
     let onNotice: (Notice) -> Void
+    let onVideo: (GuideVideo) -> Void
     func makeCoordinator() -> LocalAssets { LocalAssets(self) }
 
     func makeUIView(context: Context) -> WKWebView {
@@ -249,7 +307,7 @@ private final class AccountTransport: NSObject, URLSessionTaskDelegate, @uncheck
 }
 
 @MainActor private final class LocalAssets: NSObject, WKURLSchemeHandler, WKNavigationDelegate, WKScriptMessageHandler, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
-    static let handlers = ["gsyUpdates", "gsySpeech", "gsyAccount"]
+    static let handlers = ["gsyUpdates", "gsySpeech", "gsyAccount", "gsyVideo"]
     private var accountRequests: [Int: Task<Void, Never>] = [:]
     weak var web: WKWebView?
     private let speaker = AVSpeechSynthesizer()
@@ -365,6 +423,10 @@ private final class AccountTransport: NSObject, URLSessionTaskDelegate, @uncheck
         guard let web, message.webView === web, message.frameInfo.isMainFrame,
               let url = message.frameInfo.request.url, LocalFiles.name(url) == "index.html" else { return }
         switch message.name {
+        case "gsyVideo":
+            guard let payload = message.body as? [String: Any], let video = GuideVideo(payload) else { return }
+            stopReading()
+            callbacks.onVideo(video)
         case "gsyAccount":
             guard let input = message.body as? String else { return }
             receiveAccountRequest(input, from: message.frameInfo)

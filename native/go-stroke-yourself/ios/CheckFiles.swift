@@ -4,6 +4,21 @@ import Foundation
     static func main() throws {
         let root = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
         precondition(LocalFiles.name(LocalFiles.home) == "index.html")
+        let entry = try String(contentsOf: LocalFiles.file(LocalFiles.home, in: root)!, encoding: .utf8)
+        precondition(entry.contains("frame-src 'none'"))
+        let parents = GuideVideo(["id": "OxmiSRD0ZqU", "start": 1047])!
+        precondition(parents.embed.absoluteString.contains("/embed/OxmiSRD0ZqU?start=1047&end=1270&"))
+        precondition(parents.watch.absoluteString == "https://www.youtube.com/watch?v=OxmiSRD0ZqU&t=1047s")
+        for seconds in [0, 894, 86400] {
+            let video = GuideVideo(["id": "OxmiSRD0ZqU", "start": seconds])!
+            precondition(!video.embed.absoluteString.contains("&end="))
+        }
+        for value in [-1, 86401, 10.5, true, "0"] as [Any] {
+            precondition(GuideVideo(["id": "OxmiSRD0ZqU", "start": value]) == nil)
+        }
+        for id in ["short", "OxmiSRD0ZqU/", "OxmiSRD0ZqU\n", "?v=01234567"] {
+            precondition(GuideVideo(["id": id, "start": 0]) == nil)
+        }
         for name in ["index.html", "style.css", "app.js", "data.js", "icon-1024.png", "carlin.jpg"] {
             let url = URL(string: "gostrokeyourself://app/" + name)!
             let bytes = try Data(contentsOf: LocalFiles.file(url, in: root)!)

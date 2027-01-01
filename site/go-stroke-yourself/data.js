@@ -5,7 +5,7 @@ const ARTICLES = [
     "category": "Brain",
     "title": "Your brain still learns, dumb ass.",
     "dek": [
-      "What a stick shift has to do with it.",
+      "You never forget how to drive a stick.",
       "How practice can change the way your brain works."
     ],
     "simple": "Remember learning to drive a stick? Two feet. Three pedals. Some asshole honking behind you.\n\nEventually you could shift gears without thinking. You even had a finger to spare for the guy behind you.\n\nPractice changes the connections in your brain. That’s called neuroplasticity. Your brain can still do it after a stroke.\n\nHow much comes back depends in part on where the damage is and how bad it is. You can keep improving for months or years. One lousy week doesn’t tell you much.\n\nIf you can get your shirt on but the buttons give you hell, take that shirt to your therapist. Ask how to practice safely at home.",

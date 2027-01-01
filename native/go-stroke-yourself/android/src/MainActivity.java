@@ -38,6 +38,7 @@ public final class MainActivity extends Activity {
     private AppUpdates updates;
     private Speech speech;
     private Account account;
+    private Video video;
 
     static boolean isHome(String url) {
         return ENTRY.equals(url) || (url != null && url.startsWith(ENTRY + "#"));
@@ -73,9 +74,11 @@ public final class MainActivity extends Activity {
         updates = new AppUpdates(this, guide);
         speech = new Speech(this, guide);
         account = new Account(this, guide);
+        video = new Video(this, root, guide);
         guide.addJavascriptInterface(updates, "AndroidUpdates");
         guide.addJavascriptInterface(speech, "AndroidSpeech");
         guide.addJavascriptInterface(account, "AndroidAccount");
+        guide.addJavascriptInterface(video, "AndroidVideo");
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
@@ -250,6 +253,7 @@ public final class MainActivity extends Activity {
     }
 
     private void back() {
+        if (video.close()) return;
         guide.evaluateJavascript("Boolean(window.gsyBack && window.gsyBack())", handled -> {
             if (!isFinishing() && !isDestroyed() && !"true".equals(handled)) finish();
         });
@@ -268,17 +272,20 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onStop() {
+        video.close();
         speech.pause();
         super.onStop();
     }
 
     @Override protected void onDestroy() {
+        video.close();
         updates.close();
         speech.close();
         account.close();
         guide.removeJavascriptInterface("AndroidUpdates");
         guide.removeJavascriptInterface("AndroidSpeech");
         guide.removeJavascriptInterface("AndroidAccount");
+        guide.removeJavascriptInterface("AndroidVideo");
         ((FrameLayout)guide.getParent()).removeView(guide);
         guide.destroy();
         super.onDestroy();

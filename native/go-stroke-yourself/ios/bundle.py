@@ -20,6 +20,12 @@ def bundle(root, target):
     for name in ("index.html", "style.css", "app.js", "data.js", "carlin.jpg", "icon-1024.png"):
         if not (target / name).is_file():
             raise ValueError("Missing " + name)
+    # Only the separate, unprivileged player may load remote video.
+    entry = target / "index.html"
+    html, count = re.subn(r'frame-src [^;"]+', "frame-src 'none'", entry.read_text())
+    if count != 1:
+        raise ValueError("Expected one frame-src policy")
+    entry.write_text(html)
     data = (target / "icon-1024.png").read_bytes()
     if data[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack_from(">II", data, 16) != (1024, 1024):
         raise ValueError("Check the 1024 px app icon")

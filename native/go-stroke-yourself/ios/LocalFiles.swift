@@ -1,4 +1,25 @@
 import Foundation
+import CoreFoundation
+
+struct GuideVideo: Identifiable {
+    let id: String
+    let start: Int
+
+    init?(_ payload: [String: Any]) {
+        guard let id = payload["id"] as? String,
+              id.range(of: #"\A[A-Za-z0-9_-]{11}\z"#, options: .regularExpression) != nil,
+              let number = payload["start"] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+              let start = Int(exactly: number.doubleValue), (0...86400).contains(start) else { return nil }
+        self.id = id
+        self.start = start
+    }
+
+    var embed: URL {
+        let end = id == "OxmiSRD0ZqU" && start == 1047 ? "&end=1270" : ""
+        return URL(string: "https://www.youtube-nocookie.com/embed/\(id)?start=\(start)\(end)&playsinline=1&autoplay=1")!
+    }
+    var watch: URL { URL(string: "https://www.youtube.com/watch?v=\(id)&t=\(start)s")! }
+}
 
 enum LocalFiles {
     static let home = URL(string: "gostrokeyourself://app/index.html?native=ios")!

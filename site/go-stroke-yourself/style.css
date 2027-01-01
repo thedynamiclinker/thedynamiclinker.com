@@ -293,3 +293,64 @@ textarea{width:100%;border-radius:14px;padding:12px;background:var(--paper);bord
 
 .aside{display:block;font-size:.84rem;line-height:1.3;margin:.2em 0 .45em;color:#4d493e}
 @media(max-width:349px){nav a[href="#home"]{flex:.83}}
+
+/* Illustrated lower menu. Keep the whole row, including its picture, tappable. */
+.feature{gap:14px;padding:16px 14px;min-height:104px}
+.feature>div{flex:1;min-width:0}
+.feature .drawing{width:clamp(46px,13vw,64px);height:auto;flex:none}
+.feature.stick{background:#b9d6ff}
+.feature.friends{background:#d5c4fa}
+.feature.press{background:#c2e7b0}
+.feature.halo{background:#ffceb0}
+.feature.stick small{font-size:clamp(14px,3.8vw,.81rem);letter-spacing:.005em}
+.show-intro p:nth-child(3){color:var(--ink)}
+.show-intro p:last-child{font-size:1.22em}
+@media(max-width:380px){
+ .feature{padding:13px 10px;gap:8px}
+ .feature .drawing{width:43px}
+ .feature>.i{width:19px}
+}
+@media(max-width:425px){
+ .big .feature,.big .show-link{position:relative;flex-wrap:wrap}
+ .big .feature>div{flex:0 0 100%}
+ .big .feature>.i{position:absolute;right:15px;top:20px}
+ .big .feature .drawing{width:48px}
+}
+@media(min-width:950px) and (min-height:540px){
+ .block:has(.feature){grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ .block .feature,.block .group-link,.block .show-link{margin:0}
+}
+/* Tap anywhere on Carlin. The video page uses the whole screen in landscape. */
+.poster{display:block;position:relative}
+.poster:focus-within{outline:4px solid var(--teal);outline-offset:5px}
+main:has(.screening){max-width:1000px}
+.screening{background:var(--ink);color:var(--cream);overflow:hidden;border-radius:18px;box-shadow:0 4px var(--gold)}
+.film-heading{padding:18px}
+.screening .tag{color:var(--gold)}
+.screening h1{font-size:1.45rem;margin:4px 0 0}
+.screening iframe{width:100%;min-height:200px;aspect-ratio:16/9;display:block;border:0;background:#101411}
+.film-options{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:10px 14px;flex-wrap:wrap}
+.film-options .link{padding-inline:0;color:var(--cream);font-size:.91rem}
+.film-options .solid{background:var(--gold);color:var(--ink);min-width:90px}
+@media(max-height:760px) and (orientation:portrait){
+ body:has(.screening) :is(#members,#tease,.back){display:none}
+ .film-heading{padding:12px}
+ .film-options{gap:4px;padding:6px 10px}
+ .film-options .link{flex:1}
+}
+@media(max-height:890px) and (orientation:landscape){
+ body:has(.screening){padding:0;background:var(--ink)}
+ body:has(.screening) :is(#tools,#members,#nav,#tease,.film-heading,.back){display:none}
+ main:has(.screening){padding:0;max-width:none}
+ .screening{border-radius:0;box-shadow:none;display:grid;grid-template-rows:minmax(200px,1fr) auto;height:100vh;height:100dvh}
+ .screening iframe{height:100%;aspect-ratio:auto}
+ .film-options{padding:4px max(14px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+}
+
+.last-word{grid-column:1/-1;display:flex;gap:24px;align-items:center;padding:26px clamp(19px,4vw,39px);margin:4px 0 20px;border:2px solid var(--ink);border-radius:19px;background:#232b50;color:#fff8e3;box-shadow:0 4px var(--ink)}
+.last-word .bible{width:clamp(120px,20vw,188px);flex:none}
+.last-word strong{display:block;color:#ffda78;font-size:1.45rem;letter-spacing:-.035em;line-height:1.08;text-wrap:balance}
+.last-word p{margin:.55em 0;line-height:1.28}
+.last-word p:first-of-type{font-weight:700}
+.last-word span{display:inline-flex;max-width:100%;align-items:center;gap:8px;color:#ffda78;font-weight:bold;text-decoration:underline;text-underline-offset:.18em}
+@media(max-width:600px){.last-word{flex-direction:column;gap:14px;padding-block:20px;text-align:center}.last-word .bible{width:109px}}

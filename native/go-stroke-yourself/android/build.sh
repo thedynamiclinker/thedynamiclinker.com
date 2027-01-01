@@ -19,7 +19,7 @@ cp -R "$app/res/." "$tmp/res/"
 cp "$site/icon-512.png" "$tmp/res/drawable-nodpi/gsy.png"
 python3 - "$site" "$tmp/assets/go-stroke-yourself" <<'PY'
 from pathlib import Path
-import shutil, sys
+import re, shutil, sys
 source, target = map(Path, sys.argv[1:])
 for file in source.rglob('*'):
     if file.is_symlink():
@@ -31,6 +31,12 @@ for file in source.rglob('*'):
     out = target / file.relative_to(source)
     out.parent.mkdir(exist_ok=True, parents=True)
     shutil.copyfile(file, out)
+# Only the separate, unprivileged player may load remote video.
+entry = target / 'index.html'
+html, count = re.subn(r'frame-src [^;"]+', "frame-src 'none'", entry.read_text())
+if count != 1:
+    raise ValueError('Expected one frame-src policy')
+entry.write_text(html)
 PY
 for asset in index.html app.js data.js style.css icon-512.png carlin.jpg; do
     test -s "$tmp/assets/go-stroke-yourself/$asset" || {

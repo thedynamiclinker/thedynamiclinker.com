@@ -69,6 +69,10 @@ const paths={
 const ico=(key,filled=false)=>`<svg class="i" aria-hidden="true" viewBox="0 0 24 24" fill="${filled?'currentColor':'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg>`;
 function drawing(kind){
   const art={
+    stick:`<path fill="#fb7456" d="M17 38h30l10 11-4 6H10l-3-6z"/><path fill="#fff8e6" d="M25 25h12l3 18H22z"/><path d="M17 47h28"/><circle cx="31" cy="18" r="15" fill="#fff8e6"/><path d="M24 11v14m7-14v14m7-14v14M24 18h14" stroke-width="2.5"/><path d="m50 12 6-3m-5 10 9 1M11 15l-6-2"/>`,
+    friends:`<path fill="#ffb39e" d="M27 49v-8c0-16 30-15 32 0v8Z"/><circle fill="#fff5d3" cx="42" cy="20" r="12"/><path d="M39 23q4 4 7-1M34 16q7 1 9-5 2 6 10 6"/><path fill="#67bdad" d="M4 53v-9c1-18 34-18 35 0v9Z"/><circle fill="#ffdc8d" cx="21" cy="22" r="13"/><path d="M9 21q5-1 9-7 6 6 15 5M17 25q5 6 9 0m-12 14 7 5 7-5M44 5l3-3M55 9l6-2"/>`,
+    press:`<g transform="rotate(-7 30 30)"><path fill="#fff9ec" d="M6 5h45v12h8v29q0 7-7 7H13q-7 0-7-7Z"/><path d="M50 17v29q0 6 5 6M14 14h29m-29 6h29"/><path fill="#f16d4c" d="M14 27h13v16H14Z"/><path d="M34 28h9m-9 7h9m-9 7h9"/></g>`,
+    halo:`<ellipse fill="#ffd049" cx="30" cy="9" rx="21" ry="6"/><ellipse fill="#fff7df" cx="30" cy="9" rx="13" ry="2" stroke-width="1.5"/><path fill="#fff9ec" d="M13 51C-3 51 2 30 14 34c3-19 32-19 35 0 16-4 16 17 2 17Z"/><path d="M26 33c0-7 12-7 12 0 0 5-6 4-6 8m0 5h.1M6 23l-3-3m51 3 5-5"/>`,
     steps:`<path fill="#fff9eb" d="m17 13 13 2 2 10 21 9q9 2 7 13l-45 1Q9 42 13 32Z"/><path fill="#fb633e" d="M17 13q5 5 13 2l2 10-12 15-8-2Z"/><path d="M12 40q30 4 47-2M35 26l-4 5m10-2-4 5m10-3-4 5M3 16h8M2 23h7M1 31h5M18 52h32"/><path fill="#fff9eb" d="M47 5v14m-7-7h14"/>`,
     brain:`<path fill="#ff997d" d="M27 51c-9 0-13-6-13-11C2 37 3 23 11 20c-1-9 8-14 14-11 2-6 12-6 15 0 8-3 15 4 14 11 9 5 8 17-2 20-2 10-11 13-20 8Z"/><path d="M32 13v35M11 20q7 0 7 6m7-17q-5 7 0 11m15-11q5 4 0 10M14 40q0-9 10-9m28 9q-9 1-9-7m11-13q-6 0-6 5M32 27q6-5 10 0M32 44q-4-6-10-3M2 10l4 3m47-9-2 3M61 42l-3 4"/>`,
     chat:`<path fill="#ffbf32" d="M33 19q26-3 26 14 0 7-7 11l2 9-12-6q-16 1-20-11Z"/><path fill="#fffaf0" d="M4 21C4 0 46 0 46 20q0 16-21 16L12 45l2-11Q4 32 4 21Z"/><path d="M15 20h.5m9 0h.5m9 0h.5" stroke-width="5"/>`,
@@ -84,8 +88,48 @@ const head=(kicker,title,intro='')=>`<div class="title"><span class="tag">${esc(
 const chip=(path,label,on)=>go(esc(label),path,'chip'+(on?' selected':''));
 const grid=content=>`<div class="list">${content}</div>`;
 const choose=(title,copy,path,icon,clr)=>`<a class="tile ${clr}" href="#${path}"><div>${drawing(icon)}${ico('arrow')}</div><strong>${esc(title)}</strong><span>${esc(copy)}</span></a>`;
-const strokeClip='https://www.youtube.com/watch?v=g8BFRuKt6t0&t=532s';
-const carlinClip=(title,source,url)=>`<a class="row" target="_blank" rel="noopener noreferrer" href="${esc(url)}"><div><strong>${esc(title)}</strong><span>${esc(source)}</span></div>${ico('play',true)}</a>`;
+// Only the clips on the program can create a player. Load YouTube once the reader chooses one.
+const screenings = new Map([
+ ['stroke',['g8BFRuKt6t0',532,'People Refuse to Be Realistic']],
+ ['parents',['OxmiSRD0ZqU',1047,'Parents in Heaven',1270]],
+ ['bible',['n4AtS21fJhE',0,'Swearing on the Bible']],
+ ['again',['-ca-V_kiYN8',0,'Again!']],
+ ['death',['NEDNibWuM6Y',0,'The Death Experience']],
+ ['aging',['XB1fAMmpo-g',0,'Benefits of Aging']],
+ ['planet',['UTPlKwkryEk',0,'The Planet Is Fine']],
+ ['little',['Nk9h7r5NXew',0,'Little Things We Share']]
+]);
+function carlinClip(key,source){
+ const title=screenings.get(key)[2];
+ return `<a class="row" href="#watch/${key}"><div><strong>${esc(title)}</strong><span>${esc(source)}</span></div>${ico('play',true)}</a>`;
+}
+function nativeScreening(key){
+ const film=screenings.get(key);
+ if(!film)return false;
+ const [id,start]=film;
+ try{
+   if(window.AndroidVideo?.play)window.AndroidVideo.play(id,start);
+   else if(ios?.gsyVideo)ios.gsyVideo.postMessage({id,start});
+   else return false;
+   return true;
+ }catch{return false}
+}
+function screening(key){
+ const film=screenings.get(key);
+ if(!film)return missing();
+ const [id,start,title,end]=film;
+ const src='https://www.youtube-nocookie.com/embed/'+id+
+   '?autoplay=1&playsinline=1&rel=0'+(start?'&start='+start:'')+(end?'&end='+end:'');
+ const external='https://www.youtube.com/watch?v='+id+(start?'&t='+start+'s':'');
+ const time=start?' · '+Math.floor(start/60)+':'+String(start%60).padStart(2,'0'):'';
+ return `<article class="screening">
+ <div class="film-heading"><span class="tag">George Carlin${time}</span><h1>${esc(title)}</h1></div>
+ ${native?btn(ico('play',true)+' Play','film:'+key,'solid wide'):`<iframe src="${esc(src)}" title="${esc('George Carlin · '+title)}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`}
+ <div class="film-options">
+ ${ext(g('Open in YouTube','Watch on YouTube'),external,'link')}
+ ${btn('Done','back','solid')}</div>
+ </article>`;
+}
 // House material. Carlin's own routines are linked separately below.
 const jokes=[
   'They gave me a folder called “Life After a Stroke.” I thought, well, it’s usually a little guilt, some Kleenex, and then I put my pants back on and make a sandwich.',
@@ -121,14 +165,37 @@ const jokes=[
 ];
 if(state.day!==today){state.joke=state.day===undefined?0:(state.joke+1)%jokes.length;state.day=today;persist()}
 function poster(){
-  return `<section class="poster">
+  return `<a class="poster" href="#watch/stroke">
     <div class="bill"><div class="sun"></div><div class="dots"></div>
       <h1 aria-label="Go Stroke Yourself"><span>Go<span aria-hidden="true" class="speed"></span></span><span>Stroke</span><span>Yourself</span></h1>
       <img class="george" src="./carlin.jpg" alt="George Carlin pulling a face onstage in 2008">
       <svg class="sparks" aria-hidden="true" viewBox="0 0 400 226" fill="#182620"><path d="m203 15 3 12 12 3-12 3-3 12-3-12-12-3 12-3zM366 47l2 8 8 2-8 2-2 8-2-8-8-2 8-2z"/><path fill="none" stroke="#182620" stroke-linecap="round" stroke-width="4.5" d="m336 40 12-13m-4 21 14-5m-29-12 4-14"/></svg>
     </div>
-    <a class="watch" href="${esc(strokeClip)}" rel="noopener noreferrer" target="_blank"><b>${ico('play',true)}</b><span><strong>${g('Watch Carlin','Play Carlin’s bit')}</strong><span>It’s Bad for Ya! · 2008</span></span>${ico('expand')}</a>
-  </section>`;
+    <div class="watch"><b>${ico('play',true)}</b><span><strong>${g('Watch Carlin','Play Carlin’s bit')}</strong><span>It’s Bad for Ya! · 2008</span></span>${ico('next')}</div>
+  </a>`;
+}
+function feature(path,icon,title,copy,tag=''){
+ return `<a class="row feature ${icon}" href="#${path}">${drawing(icon)}<div>
+ ${tag?`<small>${esc(tag)}</small>`:''}<strong>${esc(title)}</strong><span>${esc(copy)}</span>
+ </div>${ico('next')}</a>`;
+}
+function lastWord(){
+ return `<a class="last-word" href="https://the-book-of-we.org/" target="_blank" rel="noopener noreferrer">
+ <svg class="bible" viewBox="0 0 150 116" aria-hidden="true" stroke="#16221d" stroke-width="3.25" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="#ffd064" d="M75 5v12M42 7l6 12M15 18l12 8M108 7l-6 12m33-1-12 8"/>
+  <path fill="#d6503d" d="m11 35 58 7h12l58-7 8 59-55 6q-17 16-34 0L3 94z"/>
+  <path fill="#ffcf74" d="M12 32q32-5 63 11 32-16 63-11l5 56q-43-5-68 10-24-15-68-10Z"/>
+  <path fill="#fff9dc" d="M17 27q34-7 58 11 24-18 58-11l6 54q-38-4-64 11-26-15-64-11z"/>
+  <path stroke="#b6a878" d="M75 40v48"/>
+  <path stroke="#ae342e" stroke-width="5" d="m43 36-1 21m-8-14 17 1"/>
+  <path stroke-width="2.7" d="M23 64q19-1 39 6M22 72q19-1 40 6m25-12q12-5 39-6M87 74q18-7 39-6"/>
+  <path stroke="#3558a9" d="M87 42q17-7 34-7M87 50q13-6 35-7M87 58q10-5 28-6"/>
+  <path fill="#ff6953" d="m98 79 12-2 4 34-7-5-6 7z"/>
+ </svg>
+ <div><strong>Uh-oh. None of that worked.</strong>
+ <p>Time to meet your maker?</p>
+ <p>We’ve got you covered. Come read the best Bible ever written, courtesy of the same people who brought you <i>Go Stroke Yourself</i>.</p>
+ <span>Read We The Nameless ${ico('expand')}</span></div></a>`;
 }
 function home(){
  const first=article('rewire');
@@ -137,15 +204,17 @@ function home(){
  ${choose(g('Strokes and jokes','Comedy'),g('You’ll die laughing.','George Carlin and a few of our own.'),'laugh','laughs','yellow')}
  ${choose(g('Get back to it','Back in action'),'The refractory period.','try','steps','sky')}
  ${choose(g('Find a study','Clinical studies'),g('Who’s looking for people?','Openings here and from home.'),'live/trials','chat','mint')}
- ${choose(g('Read up','The brain & body'),g('Brains, sex and other moving parts.','Neuroplasticity, sex and sleep.'),'read','brain','peach')}
+ ${choose(g('Good reads','The brain & body'),g('Brains, sex and other moving parts.','Neuroplasticity, sex and sleep.'),'read','brain','peach')}
  </div>
- <div class="block">${row('article/rewire',words(first.title),words(first.dek),g('Neuroplasticity','The refractory period'),'sky')}
- ${row('people',g('Who’s around?','People & places'),g('Wilmington and online.','Local groups, equipment and classes.'))}
- ${row('live/news',g('What’s new?', 'News & research'),g('What are they trying now?','Headlines, papers and studies.'))}
- ${row('theology','Theological Questions',g('Do your folks watch you from heaven?','For when a higher power strokes you.'))}
+ <div class="block">
+ ${feature('article/rewire','stick',words(first.title),words(first.dek),'Neuroplasticity')}
+ ${feature('people','friends',g('Find your people','People & places'),g('Groups and classes, here and online.','Local groups, equipment and classes.'))}
+ ${feature('live/news','press',g('Fresh research','News & research'),g('News, papers and new ideas.','Headlines, papers and studies.'))}
+ ${feature('theology','halo','Theological Questions',g('Do your folks watch you from heaven?','For when a higher power strokes you.'))}
  ${marquee()}
  <a class="row group-link" href="#strokeaholics">${chair()}<strong>Strokeaholics Anonymous</strong>${ico('next')}</a>
- <div class="account-nav">${go('About us','about','link')}${window.members?.hosted?'':window.members?.links()||''}</div></div>`;
+ <div class="account-nav">${go('About us','about','link')}${window.members?.hosted?'':window.members?.links()||''}</div></div>
+ ${lastWord()}`;
 }
 // The meeting has exactly one folding chair. No enrollment or mailing list.
 function chair(){
@@ -178,10 +247,9 @@ function theology(){
  <p>We’ve therefore included the following material to assist our users in the transition from the pre-stroke to the post-stroke period of life.</p>
  <p><i>We now yield the floor to Mr. Carlin.</i></p></div>
  <article class="sheet yellow"><small>It’s Bad for Ya! · 2008</small><h2>Parents in Heaven</h2>
- ${ext(ico('play',true)+' '+g('Watch Carlin','Play the excerpt'),'https://ld0.org/go-stroke-yourself/parents','solid wide')}
- ${ext(g('Start at 17:27 on YouTube','Full special at 17:27'),'https://www.youtube.com/watch?v=OxmiSRD0ZqU&t=1047s','link')}
+ ${go(ico('play',true)+' '+g('Watch Carlin','Play the excerpt'),'watch/parents','solid wide')}
  </article>
- ${carlinClip('Swearing on the Bible','Upside down, backwards, in Chinese Braille, with half the pages missing. · It’s Bad for Ya! · 2008','https://www.youtube.com/watch?v=n4AtS21fJhE')}
+ ${carlinClip('bible','Upside down, backwards, in Chinese Braille, with half the pages missing. · It’s Bad for Ya! · 2008')}
  ${go(g('More dick jokes','Back to comedy'),'laugh')}`;
 }
 
@@ -240,14 +308,14 @@ function comedy(){
  ${row('theology','Theological Questions','','','sky')}
  <h2>George Carlin</h2>
  <div class="list">
- ${carlinClip('People Refuse to Be Realistic','It’s Bad for Ya! · 2008',strokeClip)}
+ ${carlinClip('stroke','It’s Bad for Ya! · 2008')}
  <section class="sheet recordings"><h3>Death and Dying</h3>
  ${ext(ico('listen')+' On the Road · 1977','https://music.apple.com/us/song/death-and-dying/1109560757','link')}
- ${ext(ico('play',true)+' Again! · 1978','https://www.youtube.com/watch?v=-ca-V_kiYN8','link')}</section>
- ${carlinClip('The Death Experience','It’s Bad for Ya! · 2008','https://www.youtube.com/watch?v=NEDNibWuM6Y')}
- ${carlinClip('Benefits of Aging','It’s Bad for Ya! · 2008','https://www.youtube.com/watch?v=XB1fAMmpo-g')}
- ${carlinClip('The Planet Is Fine','Jammin’ in New York · 1992','https://www.youtube.com/watch?v=UTPlKwkryEk')}
- ${carlinClip('Little Things We Share','Jammin’ in New York · 1992','https://www.youtube.com/watch?v=Nk9h7r5NXew')}
+ ${go(ico('play',true)+' Again! · 1978','watch/again','link')}</section>
+ ${carlinClip('death','It’s Bad for Ya! · 2008')}
+ ${carlinClip('aging','It’s Bad for Ya! · 2008')}
+ ${carlinClip('planet','Jammin’ in New York · 1992')}
+ ${carlinClip('little','Jammin’ in New York · 1992')}
  </div>`;
 }
 
@@ -285,7 +353,7 @@ function readArticle(a){
 function people(type='all',page=1){
  const groups={all:'All',local:'Wilmington',online:g('From home','Online'),research:g('Studies','Research')};
  const rows=CONTACTS.filter(p=>type==='all'||(type==='research'&&/Study|Research/.test(p.kind))||(type==='local'&&p.place.includes('Wilmington'))||(type==='online'&&/Online|Video/.test(p.place)));
- return head(g('Here or from home','Wilmington & beyond'),g('Who’s around?','Classes, groups & studies'),g('Pick a name. We’ve even written the damn email.','Each listing has costs, contact details and an email you can edit.'))+
+ return head(g('Here or from home','Wilmington & beyond'),g('Find your people','Classes, groups & studies'),g('Pick a name. We’ve even written the damn email.','Each listing has costs, contact details and an email you can edit.'))+
  `<div class="filters">${Object.entries(groups).map(([k,v])=>chip('people/'+k,v,type===k)).join('')}</div>`+
  pages(rows,page,'people/'+type,peRow)+
  row('talk','Need someone to talk to?',g('Call, text or find a group.','Support lines and the American Stroke Association.'),'','sky')+row('live/trials',g('Who else needs people?','More clinical trials'),g('See what’s open now.','Check the latest study listings.'),'','mint')+
@@ -332,8 +400,8 @@ const plans=[
   how:['Take a picture of the tricky bit. Show it to your therapist. Ask “Can we practice this part together? How do I get back in?”','Bring a photo of the doorway or steps. Ask your therapist where to start practicing and what support you’ll need in both directions.']},
  {id:'shirt',read:'shirt',contact:'ncatp',
   title:['Learn how to strip again.','Learn how to strip again, in three acts.'],
-  what:['You used to get your pants off in two nanoseconds. So can a man with a wasp in his pants.','Anybody can get his pants off in two nanoseconds. All it takes is one well-placed wasp.'],
-  how:['Now you take your time. That’s hot. That’s foreplay.','Now you take your time. That’s called building anticipation. Welcome to the slow striptease.']},
+  what:['You used to get your pants off in two nanoseconds.','Getting your pants off used to take all of two nanoseconds.'],
+  how:['Now you take your time. That’s called foreplay.','These days you take your time. That’s called foreplay.']},
  {id:'hand',read:'mirror',contact:'tr2',
   title:['Use both hands','Get both hands working together'],
   what:['Can you hold the book but lose the page? Or turn the page but lose the book?','Choose a task that takes both hands, like holding a book open while you turn a page.'],
@@ -404,7 +472,7 @@ function revue(p=plans.find(x=>x.id==='shirt')){
  ];
  return `<section class="showbill" aria-labelledby="show-title">
  <header><span>The Slow Stroke Revue</span>${costume()}<h1 id="show-title">${esc(words(p.title))}</h1></header>
- <div class="show-intro">${para(words(p.what))}<p><b>${esc(words(p.how))}</b></p></div>
+ <div class="show-intro">${para(words(p.what))}<p><b>${esc(words(p.how))}</b></p><p>You know who likes foreplay?</p><p><b>The ladies.</b></p></div>
  </section>
  <div class="stage-note reading"><h2>${g('Pick any act.','Today’s set list')}</h2>
  <p>${g('Use a sturdy chair with back support. Keep your clothes in reach. Loose pants with a stretchy waist make great stagewear.','Sit in a stable, supportive chair. Lay out loose clothing within reach. An elastic waistband helps.')}</p>
@@ -594,7 +662,7 @@ function helpContent(){
  ${talkSection()}${association()}
  ${arRow(article('stroke-signs'))}${arRow(article('rough-day'))}${peRow(person('novant'))}`;
 }
-const version='1.3.2';
+const version='1.3.3';
 function wardCredits(){
  return `<section class="ward-credits" aria-labelledby="company">
  <header><b>About us</b>
@@ -635,7 +703,7 @@ function about(){
  <p>${g('If you sign up, we keep your email, a scrambled check for your password, and your plan. Stripe handles payments. Your notes stay here.', 'We keep your email address, a salted password hash, sign-in sessions and any subscription reference. We limit login attempts. Stripe handles payment details. Notes and bookmarks stay on your device.')}</p>
  <p>${g('Logging out leaves your notes here.','Anyone who uses this device can still see your saved items after you log out.')}</p>
  <h2>${g('What goes online?','Network connections')}</h2>
- ${para(g('The app goes online to check for news and updates. Links can open other apps or sites.\n\nListen reads the screen out loud. People nearby can hear it. Your device may go online to read it to you.','The app requests a shared public feed from LD0 and checks for updates. Links open other sites or apps. Your device’s reading voice may use a network. Only use Listen for words you’re comfortable hearing aloud.'))}
+ ${para(g('The app goes online to check for news and updates. Tap a video to load it from YouTube. Some links open other apps or sites.\n\nListen reads the screen out loud. People nearby can hear it. Your device may go online to read it to you.','The app requests a shared public feed from LD0 and checks for updates. Playing a video loads the YouTube player and sends YouTube a request. Other links open outside the app. Your device’s reading voice may use a network. Only use Listen for words you’re comfortable hearing aloud.'))}
  <h2>${g('Before you go','What to confirm')}</h2>
  ${para(g('We checked the guides on January 1, 2027. Ask if there’s still room and what it costs.\n\nThis app can’t tell what’s wrong or keep watch over you. Ask your care team what’s safe for you.','The built-in guides were compiled on January 1, 2027. Confirm fees and enrollment directly. Your care team can help decide what’s safe. This app provides information and can’t diagnose or monitor you.'))}
  <h2>${g('A word about health apps','On health apps')}</h2>${healthApps()}
@@ -716,6 +784,7 @@ function screen(){
      return window.members?.page(k,id)||home();
    case 'home':return home();
    case 'laugh':return comedy();
+   case 'watch':return screening(id);
    case 'doctors':return doctors();
    case 'theology':return theology();
    case 'strokeaholics':return strokeaholics();
@@ -755,7 +824,7 @@ function nav(){
 // "him" is the original audience label for the woman's recordings and native voice.
 const readerKey = 'him';
 const takes = ['home','revue','strokeaholics','stage','shirt','off','on','cane',
-  'menu','links','theology1','theology2','ward','telephone','help','talk1','talk2','talk3','circle',...Array.from({length:30},(_,i)=>'j'+i)];
+  'menu','links','theology1','theology2','ward','telephone','help','talk1','talk2','talk3','circle','book',...Array.from({length:30},(_,i)=>'j'+i)];
 function browserVoice(voices,privateText){
  const list=voices.filter(v=>/^en\b/i.test(v.lang)&&(!privateText||v.localService===true));
  const female=/\b(female|samantha|ava|allison|nicky|zoe|susan|karen|serena|aria|libby|jenny|zira|moira|hazel|sonia|siri female|iob|iog|sfg|tpc|tpf)\b/i;
@@ -794,6 +863,7 @@ function readingList(only){
    say(['.watch','.greet','.tiles'].map(visible).join('\n'),state.simple?'menu':'');
    say(lines('.block > :not(.account-nav),.account-nav > a:first-child'),state.simple?'links':'');
    say(lines('.account-nav > a:not(:first-child)'));
+   say(visible('.last-word'),'book');
  }else if(routeName==='laugh'){
    // Let a joke end on the punchline. Read the rest only on a whole-page Listen.
    say(visible('.joke-card .joke'),'j'+state.joke);
@@ -1026,6 +1096,10 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
  const link=e.target.closest('a');
  if(link){
+   if(link.getAttribute('href')?.startsWith('#watch/')){
+     stop();
+     if(nativeScreening(link.getAttribute('href').slice(7))){e.preventDefault();return}
+   }
    if(link.getAttribute('href')===location.hash){e.preventDefault();window.scrollTo(0,0)}
    if(!link.getAttribute('href').startsWith('#'))stop();
    return;
@@ -1038,6 +1112,7 @@ document.addEventListener('click',async e=>{
  stop();
  switch(act){
    case 'back':window.gsyBack();return;
+   case 'film':nativeScreening(id);return;
    case 'simple':state.simple=!state.simple;notice(state.simple?'Grug on · Simple words':'Grug off · Standard wording');break;
    case 'swear':state.swear=!state.swear;notice(state.swear?'Swearing on':'Milder text. The recordings still swear.');break;
    case 'big':state.big=!state.big;

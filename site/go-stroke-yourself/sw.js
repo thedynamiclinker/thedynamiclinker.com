@@ -1,11 +1,11 @@
 // Change the release tag for each shared app release. Cache only this app's public assets.
-const prefix='go-stroke-yourself-v', name=prefix+'1.3.2';
+const prefix='go-stroke-yourself-v', name=prefix+'1.3.3';
 const files=['./','index.html','app.js','account.js','account.css','data.js','style.css','manifest.webmanifest','atkinson.woff2','bold.woff2','anton.woff2','carlin.jpg','icon-180.png','icon-192.png','icon-512.png','icon-1024.png'];
 if(['stroke.thedynamiclinker.com','gostrokeyourself.com'].includes(new URL(self.registration.scope).hostname))files.push('strength.js');
 // Keep full recordings in Cache Storage. A player may ask for only a few bytes.
 const recordings=[];
 for(const part of ['home','revue','strokeaholics','stage','shirt','off','on','cane',
-      'menu','links','theology1','theology2','ward','telephone','help','talk1','talk2','talk3','circle',...Array.from({length:30},(_,i)=>'j'+i)]){
+      'menu','links','theology1','theology2','ward','telephone','help','talk1','talk2','talk3','circle','book',...Array.from({length:30},(_,i)=>'j'+i)]){
   recordings.push('him-'+part+'.mp3');
 }
 const allowed=new Set([...files,...recordings].map(path=>new URL(path,self.registration.scope).href));

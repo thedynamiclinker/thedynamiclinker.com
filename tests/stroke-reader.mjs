@@ -294,3 +294,34 @@ test("offline reader preloads just the woman’s performance and serves valid au
   assert.deepEqual(Buffer.from(await (await get("bytes=-45")).arrayBuffer()),audio.subarray(-45));
   assert.equal((await get("bytes="+audio.length+"-")).status,416);
 });
+
+test("Carlin stays on the program and only the chosen clip loads a player",()=>{
+  const r=reader();
+  const home=r.visit("home");
+  assert.match(home,/<a class="poster" href="#watch\/stroke">/);
+  assert.doesNotMatch(home,/<iframe/);
+  assert.match(r.visit("watch/stroke"),/youtube-nocookie\.com\/embed\/g8BFRuKt6t0\?[^"]*start=532"/);
+  const theology=r.visit("theology");
+  assert.match(theology,/href="#watch\/parents"/);
+  assert.doesNotMatch(theology,/<iframe/);
+  const film=r.visit("watch/parents");
+  assert.match(film,/youtube-nocookie\.com\/embed\/OxmiSRD0ZqU\?[^"]*start=1047&amp;end=1270"/);
+  assert.match(film,/www\.youtube\.com\/watch\?v=OxmiSRD0ZqU&amp;t=1047s/);
+  assert.match(film,/data-act="back"/);
+  for(const name of ["__proto__","constructor","other.invalid","OxmiSRD0ZqU"])
+    assert.doesNotMatch(r.visit("watch/"+name),/<iframe|data-act="film:/);
+});
+
+test("the last word on the home page is the book, even with simpler words off",async()=>{
+  const r=reader();
+  for (const home of [r.visit("home"),await r.click("simple")]) {
+    assert.ok(home.indexOf('href="#about"')>0);
+    assert.ok(home.indexOf('class="last-word"')>home.indexOf('href="#about"'));
+    assert.match(home,/href="https:\/\/the-book-of-we\.org\/"[^>]*>\s*<svg class="bible"/);
+    assert.match(home,/Uh-oh\. None of that worked\.[\s\S]*Time to meet your maker\?[\s\S]*Read We The Nameless [\s\S]*<\/span><\/div><\/a>\s*$/);
+    assert.doesNotMatch(home,/amazon\.com/i);
+  }
+  const revue=reader().visit("revue");
+  assert.match(revue.replace(/<\/?b>/g,""),/That’s called foreplay\.<\/p>\s*<p>You know who likes foreplay\?<\/p>\s*<p>The ladies\./);
+  assert.doesNotMatch(revue,/wasp in his pants|That’s hot/i);
+});
