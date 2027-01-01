@@ -4,6 +4,7 @@ import {sender} from './ancestral/identity.mjs';
 import {invitation, appLinks} from './ancestral/invitations.mjs';
 import {weather as cityWeather} from './ancestral/weather.mjs';
 import {airReturn} from './ancestral/air.mjs';
+import {whatFiles} from "./ancestral/what-files.mjs";
 import {porch, AncestralPorch as Porch} from "./ancestral/porch.mjs";
 // The family organizer registered this public fingerprint. Never put a
 // bearer key, phone number or invitation code into this file.
@@ -13,6 +14,7 @@ const organizerFingerprint = "e482db7d49322bc204972267f05b24326d93e4f97009d6cbbf
 function porchConfig(env) {
   return {
     ANCESTRAL_PORCH: env.ANCESTRAL_PORCH,
+    WHAT_MEDIA: env.WHAT_MEDIA,
     ANCESTRAL_STRIPE_KEY: env.ANCESTRAL_STRIPE_KEY,
     SIGN_IN_EMAIL: env.SIGN_IN_EMAIL,
     RESEND_API_KEY: env.RESEND_API_KEY,
@@ -172,6 +174,9 @@ export default {
       // authenticated POSTs here. Route the original Upgrade request as well
       // so live positions and table frames stay on the same player's socket.
       // Wrapping a 101 response below would detach that socket.
+      if (url.pathname.startsWith("/yhwh/ios/ancestral/api/what-files/")) {
+        return whatFiles(request, env);
+      }
       if (url.pathname === "/yhwh/ios/ancestral/api/together") {
         return porch(request, porchConfig(env));
       }

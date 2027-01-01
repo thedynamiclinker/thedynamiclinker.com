@@ -7,6 +7,7 @@ import {Family} from './family.mjs';
 import {Steps} from './steps.mjs';
 import {Foosball} from './foosball.mjs';
 import {syncYard} from './yard.mjs';
+import {transfer} from './what.mjs';
 const day = 86400000, lease = 8000;
 const secret = /^[0-9a-f]{64}$/;
 const names = ['jason', 'ramya', 'mei', 'luna'];
@@ -180,6 +181,9 @@ export class AncestralPorch {
     if(request.method==='GET'&&request.headers.get('Upgrade')?.toLowerCase()==='websocket')return this.steps.upgrade();
     const data=await request.json();
     const path=new URL(request.url).pathname;
+    // Public porch requests always use '/'. Only the byte route can call
+    // this private transfer RPC. Never dispatch it based on a supplied op.
+    if(path==='/what-files')return this.ctx.blockConcurrencyWhile(()=>transfer(this.family,data));
     if(path==='/mail-authority')return this.ctx.blockConcurrencyWhile(()=>this.family.mail(data.member,data.to));
     if(path==='/mail')return this.ctx.blockConcurrencyWhile(()=>this.mail.handle(data));
     // Internal call from an authenticated room. Reuse the mailbox VAPID

@@ -21,7 +21,7 @@
     { "pattern": "old.thedynamiclinker.com", "custom_domain": true }
   ],
   "send_email": [{ "name": "SIGN_IN_EMAIL", "allowed_sender_addresses": ["signin@ancestral.run"] }],
-  "r2_buckets": [{ "binding": "FAMILY_IOS" }],
+  "r2_buckets": [{ "binding": "FAMILY_IOS" }, { "binding": "WHAT_MEDIA" }],
   "durable_objects": {
     "bindings": [{ "name": "TOUCHRIS_ROOMS", "class_name": "TouchRisRooms" }, { "name": "ANCESTRAL_PORCH", "class_name": "AncestralPorch" }]
   },

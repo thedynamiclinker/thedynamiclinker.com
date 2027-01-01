@@ -3,6 +3,8 @@
 // cannot open a conversation. The family Durable Object serializes requests.
 import {previewFor} from './what-preview.mjs';
 import {contactAddress, sameAddress, reserved} from './identity.mjs';
+import {facesAdmin} from './faces.mjs';
+import {fileSchema,maxAttachmentBytes,startFile,cancelFile,downloadFile,stagedFile,completeFile,attachFile,fileAccess} from './what-files.mjs';
 const reply=(x,status=200)=>Response.json(x,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const fail=(error,status=400)=>reply({error},status);
 const token=s=>typeof s==='string'&&/^[a-f0-9]{24}$/.test(s);
@@ -39,8 +41,11 @@ async function mailbox(family,book,role,account){
 }
 function database(family){
   const sql=family.db.sql;
-  if(!family.whatReady){sql.exec(schema);family.whatReady=true;}
+  if(!family.whatReady){sql.exec(schema+fileSchema);family.whatReady=true;}
   return sql;
+}
+export async function transfer(family,data){
+  return fileAccess(family,await family.db.get('family'),database(family),mailbox,data);
 }
 // Delivery is shared across devices. Each phone needs the unread IDs even
 // after another device has confirmed delivery. Only recipients have receipts.
@@ -106,7 +111,7 @@ function wake(family,book,users,ids,self){
   })));
 }
 export async function what(family,book,me,role,account,roles,data){
-  const {op,nonce,body}=data,now=Date.now();
+  const {op,nonce}=data,now=Date.now();
   if(!account||!me||typeof data.accountId!=='string'||data.accountId!==account||data.as!==role)
     return fail('Reopen What? with your current account.',403);
   // Legacy installations and a newly assigned player can share a name.
@@ -126,6 +131,11 @@ export async function what(family,book,me,role,account,roles,data){
   const sql=database(family);
   const query=(s,...params)=>sql.exec(s,...params).toArray();
   const one=(...args)=>query(...args)[0];
+  const canUpload=()=>facesAdmin(family,book,me,role)&&!!family.env.WHAT_MEDIA;
+  if(op==='what-upload'||op==='what-cancel'||op==='what-send'&&data.upload!==undefined){
+    if(!canUpload())return fail('Large attachments are unavailable for this account.',403);
+    if(op==='what-cancel')return cancelFile(family,me,self,data.upload);
+  }
   if(op==='what-bell-key')return family.push.key();
   if(op==='what-bell')return bell(family,me,self,data,
     one('SELECT max(message) AS latest FROM what_receipts WHERE account=?',self).latest||0);
@@ -183,17 +193,20 @@ export async function what(family,book,me,role,account,roles,data){
       FROM what_members u JOIN what_rooms c ON c.id=u.room JOIN what_messages m ON m.id=c.latest
       WHERE u.account=? ORDER BY m.id DESC LIMIT 100`,self,self,self);
     for(const t of threads)t.ids=t.ids.split(',');
-    return reply({self,people,threads,pending,unreadIds:unreadIds(sql,self),receipts});
+    return reply({self,people,threads,pending,unreadIds:unreadIds(sql,self),receipts,
+      ...(canUpload()?{maxAttachmentBytes}:{})});
   }
   const peer=people.find(p=>p.id===data.peer);
   const dm=peer?[self,peer.id].sort().join('.'):null;
-  const group=op==='what-send'&&Array.isArray(data.participants);
-  if(op==='what-send'&&!token(nonce))return fail('Invalid message number.');
+  const sending=op==='what-send'||op==='what-upload';
+  const group=sending&&Array.isArray(data.participants);
+  if(sending&&!token(nonce))return fail('Invalid message number.');
   const room=group?'g.'+self+'.'+nonce:dm||data.room;
   if(typeof room!=='string'||room.length>80||data.peer&&!peer)return fail('Choose a current What? contact.',404);
   const existing=one('SELECT title FROM what_rooms WHERE id=?',room);
   const ids=existing?members(room):group?[...new Set([self,...data.participants])]:dm?[self,peer.id]:[];
   if(!ids.includes(self)||!existing&&!dm&&!group)return fail('Chat unavailable.',403);
+  if(op==='what-download')return downloadFile(family,me,self,room,data.message);
   // Check membership above for reads as well as edits. A picture never
   // becomes a message or a public URL. Polls carry only its revision.
   if(op==='what-picture'){
@@ -221,7 +234,7 @@ export async function what(family,book,me,role,account,roles,data){
   if(op==='what-media'){
     if(!existing||!Number.isSafeInteger(data.message))return fail('Choose an attachment.');
     const file=one('SELECT f.kind,f.content FROM what_media f JOIN what_messages m ON m.id=f.message WHERE m.room=? AND m.id=?',room,data.message);
-    if(!file)return fail('Attachment unavailable.',404);
+    if(!file||file.kind==='movie'||file.kind==='file')return fail('Attachment unavailable.',404);
     if(file.kind!=='video'||data.preview===true)return reply({content:file.content||null});
     const part=data.part??0;
     if(!Number.isInteger(part)||part<0||part>=75)return fail('Invalid part.');
@@ -232,10 +245,12 @@ export async function what(family,book,me,role,account,roles,data){
     const before=data.before??Number.MAX_SAFE_INTEGER;
     if(!Number.isSafeInteger(before)||before<=0)return fail('Invalid page.');
     const messages=query(`SELECT m.id,m.sender,m.at,m.body,m.nonce,${status},m.quote,(SELECT kind FROM what_media WHERE message=m.id) AS media,
+      f.name AS fileName,f.size AS fileSize,f.type AS fileType,
       substr(q.body,1,120) AS excerpt,q.sender AS author,r.seen,
       (SELECT max(delivered) FROM what_receipts WHERE message=m.id) AS deliveredAt,
       (SELECT max(shared) FROM what_receipts WHERE message=m.id) AS readAt
       FROM what_messages m LEFT JOIN what_messages q ON q.id=m.quote AND q.room=m.room
+      LEFT JOIN what_files f ON f.message=m.id
       LEFT JOIN what_receipts r ON r.message=m.id AND r.account=?
       WHERE m.room=? AND m.id<? ORDER BY m.id DESC LIMIT ?`,self,self,room,before,pageSize+1);
     const typing=(family.whatTyping??=new Map());
@@ -245,16 +260,25 @@ export async function what(family,book,me,role,account,roles,data){
       unreadIds:unreadIds(sql,self),
       typing:ids.filter(id=>id!==self&&typing.get(id)?.room===room&&typing.get(id).until>now)});
   }
-  if(op!=='what-send')return fail('Unknown What? action.');
-  if(!clean(body,4096)||new TextEncoder().encode(JSON.stringify(body)).length>4800)return fail('Shorten the message and try again.');
+  if(!sending)return fail('Unknown What? action.');
   if(group&&(!clean(data.title,48)||ids.length<3||ids.length>28))return fail('Name the group and choose at least two people.');
   if(ids.some(id=>!users.some(u=>u.id===id)))return fail('Someone in this chat is no longer linked. Start a new chat.',409);
+  if(op==='what-upload')return startFile(family,me,self,room,ids,data);
   const quote=data.quote??null;
   if(quote!==null&&(!Number.isSafeInteger(quote)||!one('SELECT 1 FROM what_messages WHERE id=? AND room=?',quote,room)))
     return fail('Choose a message in this chat.');
   const media=data.media;
   const {part,parts}=data;
-  let kind;
+  let kind,file,body=data.body;
+  const previous=one('SELECT * FROM what_messages WHERE sender=? AND nonce=?',self,nonce);
+  if(data.upload!==undefined){
+    if(media!==undefined||parts!==undefined||part!==undefined)return fail('Choose one attachment.');
+    file=await stagedFile(family,me,self,room,ids,data,previous);
+    if(file instanceof Response)return file;
+    kind=file.kind;
+    if(body===undefined||body==='')body=file.name;
+  }
+  if(!clean(body,4096)||new TextEncoder().encode(JSON.stringify(body)).length>4800)return fail('Shorten the message and try again.');
   if(parts!==undefined||part!==undefined){
     if(!Number.isInteger(parts)||parts<1||parts>75)return fail('Choose a video up to 8 MB.');
     if(part!==undefined){
@@ -269,7 +293,7 @@ export async function what(family,book,me,role,account,roles,data){
         if(old.room!==room||old.parts!==parts||old.content!==media)return fail('Video number already used.',409);
         return reply({part});
       }
-      if(one('SELECT 1 FROM what_messages WHERE sender=? AND nonce=?',self,nonce))return fail('Message number already used.',409);
+      if(previous)return fail('Message number already used.',409);
       sql.exec('DELETE FROM what_video WHERE message IS NULL AND at<?',now-30*60000);
       if(one('SELECT count(*) AS n FROM what_video WHERE sender=? AND message IS NULL',self).n>=150)
         return fail('Wait for the current uploads to finish.',429);
@@ -287,14 +311,17 @@ export async function what(family,book,me,role,account,roles,data){
     if(!/^(?:data:image\/jpeg;base64,\/9j\/|data:audio\/webm;base64,GkXf|data:audio\/mp4;base64,AAAA)/.test(media))return fail('Unsupported attachment.');
     kind=media.startsWith('data:image/')?'photo':'voice';
   }
-  const previous=one('SELECT * FROM what_messages WHERE sender=? AND nonce=?',self,nonce);
   if(previous){
     const old=one('SELECT kind,content FROM what_media WHERE message=?',previous.id);
     if(previous.room!==room||previous.body!==body||previous.quote!==quote||old?.kind!==kind||
-       old?.content!==(kind==='video'?media||'':media))return fail('Message number already used.',409);
+       old?.content!==(kind==='video'||file?media||'':media))return fail('Message number already used.',409);
     return reply({room,id:previous.id,at:previous.at});
   }
   if(one('SELECT count(*) AS n FROM what_messages WHERE sender=? AND at>?',self,now-60000).n>=100)return fail('Please wait before sending again.',429);
+  if(file){
+    const failure=await completeFile(family,file);
+    if(failure)return failure;
+  }
   // SQLite Durable Object writes in this synchronous turn commit together.
   const id=family.db.transactionSync(()=>{
     if(!existing){
@@ -303,6 +330,7 @@ export async function what(family,book,me,role,account,roles,data){
     }
     const {id}=one('INSERT INTO what_messages(room,sender,nonce,body,at,quote) VALUES(?,?,?,?,?,?) RETURNING id',room,self,nonce,body,now,quote);
     if(kind)sql.exec('INSERT INTO what_media VALUES (?,?,?)',id,kind,media||'');
+    if(file)attachFile(sql,id,file);
     if(kind==='video')sql.exec('UPDATE what_video SET message=? WHERE sender=? AND nonce=? AND room=? AND parts=?',id,self,nonce,room,parts);
     sql.exec('INSERT INTO what_receipts(message,account) SELECT ?,account FROM what_members WHERE room=? AND account<>?',id,room,self);
     sql.exec('UPDATE what_rooms SET latest=? WHERE id=?',id,room);

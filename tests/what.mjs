@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
 import {AncestralPorch,porch} from '../ancestral/porch.mjs';
+import {whatFiles} from '../ancestral/what-files.mjs';
 
 async function fixture(t){
   const db=new DatabaseSync(':memory:'),store=new Map(),mailStore=new Map(),tasks=[],wakes=[];
@@ -39,7 +40,7 @@ async function fixture(t){
     const response=await porch(new Request('https://test/',{method:'POST',headers:{'Content-Type':'application/json'},body}),env);
     const value=await response.json();assert.equal(response.status,expected,JSON.stringify(value));return value;
   };
-  return {db,api,id,keys,players,restart,drain,wakes};
+  return {db,api,id,keys,players,restart,drain,wakes,env};
 }
 
 test('What? uses authenticated accounts, durable conversations and per-recipient acknowledgements',async t=>{
@@ -264,4 +265,136 @@ test('What? preview limits URLs, redirects and remote bytes',async()=>{
     assert.deepEqual(requests,['https://example.org/redirect']);
     assert.deepEqual(await previewFor({},'caller','www.example.org/'),{title:'Safe title',site:''});
   }finally{globalThis.fetch=original;}
+});
+
+// Stream through the actual worker-to-family boundary with fake bucket storage.
+// Tests must never upload a user's files or contact a push provider.
+function fakeBucket(){
+  const staging=new Map(),stored=new Map();
+  return {
+    async createMultipartUpload(key){
+      const uploadId=crypto.randomUUID();
+      staging.set(key,{uploadId,parts:new Map()});
+      return {uploadId};
+    },
+    resumeMultipartUpload(key,id){
+      const row=staging.get(key);
+      assert.equal(id,row?.uploadId);
+      return {
+        async uploadPart(partNumber,body){
+          assert.ok(body instanceof ReadableStream);
+          row.parts.set(partNumber,new Uint8Array(await new Response(body).arrayBuffer()));
+          return {partNumber,etag:'tag'+partNumber};
+        },
+        async complete(parts){
+          const data=new Blob(parts.map(({partNumber,etag},i)=>{
+            assert.equal(partNumber,i+1);
+            assert.equal(etag,'tag'+partNumber);
+            return row.parts.get(partNumber);
+          }));
+          stored.set(key,data);staging.delete(key);
+          return {size:data.size};
+        },
+        async abort(){staging.delete(key);}
+      };
+    },
+    async delete(key){stored.delete(key);},
+    async head(key){return stored.get(key)||null;},
+    async get(key,{range}){
+      const data=stored.get(key);
+      if(!data)return null;
+      return {size:data.size,body:(range?data.slice(range.offset,range.offset+range.length):data).stream()};
+    }
+  };
+}
+
+test('What? streams admin files privately, posts once, supports ranges and keeps ordinary limits',async t=>{
+  const {db,api,env,players,restart,drain,wakes}=await fixture(t);
+  assert.equal((await api(0,'list')).maxAttachmentBytes,undefined);
+  env.WHAT_MEDIA=fakeBucket();
+  const {people,maxAttachmentBytes}=await api(0,'list');
+  assert.equal(maxAttachmentBytes,5*1024**3);
+  const [mei,ramya]=people.map(p=>p.id);
+  assert.equal((await api(1,'list')).maxAttachmentBytes,undefined);
+  const first={peer:mei,nonce:'1'.repeat(24)},size=8*1024**2+4;
+  const spec={...first,name:'第一部.mp4',type:'video/mp4',size};
+  const route=(path,method='GET',headers={},body)=>whatFiles(new Request('https://thedynamiclinker.com/yhwh/ios/ancestral/api/what-files/'+path,
+    {method,headers,body}),env);
+  const put=(token,n,body)=>route(token+'/'+n,'PUT',{'content-length':String(body.byteLength),'content-type':'application/octet-stream'},body);
+  const tail=Uint8Array.of(1,2,3,4);
+  await api(1,'upload',{...spec,peer:ramya},403);
+  await api(0,'upload',{...spec,size:maxAttachmentBytes+1},413);
+  await api(0,'upload',{...spec,name:'../bad'},400);
+  const huge=await api(0,'upload',{...spec,size:maxAttachmentBytes});
+  assert.equal(huge.parts,640);
+  await api(0,'cancel',{upload:huge.token});
+  assert.equal((await put(huge.token,0,tail)).status,403);
+  const start=await api(0,'upload',spec),{token,partSize,parts}=start;
+  assert.match(token,/^[0-9a-f]{64}$/);
+  assert.equal(parts,2);assert.equal(partSize,8*1024**2);
+  assert.deepEqual(await api(0,'upload',spec),start);
+  await api(0,'upload',{...spec,name:'other.mp4'},409);
+  const send={...first,upload:token};
+  await api(0,'send',{...send,peer:ramya},403);
+  await api(0,'send',send,409);
+  await api(0,'files',{token,part:0},404);
+  assert.equal((await route(token)).status,403);
+  const preflight=await route(token+'/0','OPTIONS');
+  assert.equal(preflight.status,204);
+  assert.equal(preflight.headers.get('access-control-allow-origin'),'*');
+  assert.equal((await put(token,2,tail)).status,400);
+  assert.equal((await put(token,0,tail)).status,400);
+  assert.equal((await put(token,1,tail)).status,200);
+  assert.equal((await put(token,1,tail)).status,200);
+  const key=(await api(1,'bell-key')).public;
+  await api(1,'bell',{public:key,endpoint:'https://web.push.apple.com/fixtures/test'});
+  await restart();
+  assert.equal((await put(token,0,new Uint8Array(partSize))).status,200);
+  assert.equal(wakes.length,0);
+  const message=await api(0,'send',send);
+  assert.deepEqual(await api(0,'send',send),message);
+  await drain();assert.equal(wakes.length,1);
+  assert.equal((await put(token,1,tail)).status,403);
+  const {room}=message,attachment={room,message:message.id};
+  const thread=await api(1,'thread',{room});
+  assert.deepEqual(thread.unreadIds,[message.id]);
+  assert.ok(!JSON.stringify(thread).includes(token));
+  assert.equal(thread.messages[0].media,'movie');
+  assert.equal(thread.messages[0].fileName,spec.name);
+  assert.equal(thread.messages[0].fileSize,size);
+  assert.equal(thread.messages[0].fileType,'video/mp4');
+  await api(2,'download',attachment,403);
+  const read=await api(1,'download',attachment);
+  assert.equal(read.size,size);
+  assert.match(read.token,/^[0-9a-f]{64}$/);
+  const head=await route(read.token,'HEAD');
+  assert.equal(head.status,200);
+  assert.equal(head.headers.get('content-length'),String(size));
+  assert.equal(head.headers.get('content-type'),'video/mp4');
+  assert.match(head.headers.get('content-disposition'),/^inline/);
+  const suffix=await route(read.token,'GET',{Range:'bytes=-4'});
+  assert.equal(suffix.status,206);
+  assert.equal(suffix.headers.get('content-range'),'bytes '+partSize+'-'+(size-1)+'/'+size);
+  assert.deepEqual(new Uint8Array(await suffix.arrayBuffer()),tail);
+  assert.equal((await route(read.token,'GET',{Range:'bytes='+size+'-'})).status,416);
+  assert.equal((await route(read.token,'GET',{Range:'bytes=0-0'})).headers.get('content-length'),'1');
+  assert.equal((await route(read.token,'GET',{Range:'bytes=1-0'})).status,416);
+  assert.equal((await put(read.token,1,tail)).status,403);
+  const second={room,nonce:'2'.repeat(24)},html=await api(0,'upload',{...second,name:'document.html',type:'text/html',size:4});
+  assert.equal((await put(html.token,0,tail)).status,200);
+  const doc=await api(0,'send',{...second,upload:html.token});
+  const file=await route((await api(1,'download',{room,message:doc.id})).token);
+  assert.equal(file.headers.get('content-type'),'application/octet-stream');
+  assert.match(file.headers.get('content-disposition'),/^attachment/);
+  assert.deepEqual(new Uint8Array(await file.arrayBuffer()),tail);
+  assert.equal((await api(1,'thread',{room})).messages.at(-1).media,'file');
+  const stale=await api(0,'upload',{...spec,nonce:'3'.repeat(24)});
+  db.exec('UPDATE what_uploads SET expires=0');
+  assert.equal((await put(stale.token,1,tail)).status,403);
+  const owner=await api(0,'download',attachment);
+  players.mei.account='c'.repeat(32);
+  assert.equal((await route(read.token)).status,403);
+  assert.equal((await route(owner.token,'HEAD')).status,200);
+  db.exec('UPDATE what_downloads SET expires=0');
+  assert.equal((await route(owner.token)).status,403);
 });
