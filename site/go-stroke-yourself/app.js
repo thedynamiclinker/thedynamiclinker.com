@@ -667,7 +667,7 @@ function helpContent(){
  ${talkSection()}${association()}
  ${arRow(article('stroke-signs'))}${arRow(article('rough-day'))}${peRow(person('novant'))}`;
 }
-const version='1.3.6';
+const version='1.3.7';
 function wardCredits(){
  return `<section class="ward-credits" aria-labelledby="company">
  <header><b>About us</b>

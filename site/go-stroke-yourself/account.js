@@ -23,9 +23,19 @@ const fieldError = () => '<p id="member-error" role="alert"></p>';
 const handoff = (text, hash, css = 'solid') => ext(text, site + '/#' + hash, css);
 function navBar() {
   const bar = $('members');
-  if (!bar || !hosted) return;
-  bar.innerHTML = `<div class="bar"><a href="#home" class="wordmark" aria-label="Go Stroke Yourself, home"><img alt="" width="34" height="34" src="./icon-192.png"><span>Go Stroke Yourself</span></a>
-    <a href="#plans">Plans</a><a class="account-link" href="#account">${user ? 'Account' : 'Log in'}</a></div>`;
+  if (!bar) return;
+  const [screen, next] = route();
+  const fromPlans = screen === 'plans' || (['login','register'].includes(screen) && next === 'plans');
+  const back = fromPlans ? '/plans' + (here ? '' : '/' + stage) : '';
+  const button = (path,label,style) => {
+    const hash = '#' + path + (path === 'account' ? '' : back);
+    const current = path === screen ? ' aria-current="page"' : '';
+    return `<a class="member-button ${style}" href="${here ? '' : site+'/'}${hash}"${current}>${label}</a>`;
+  };
+  const actions = user ? button('account','Account','primary') :
+    button('login','Log in','login') + button('register','Register','primary');
+  bar.innerHTML = `<div class="bar"><a href="#home" class="wordmark" aria-label="Go Stroke Yourself, home"><img alt="" width="38" height="38" src="./icon-192.png"><span>Go Stroke Yourself</span></a>
+    <a class="plans-link" href="#plans">Plans</a>${actions}</div>`;
 }
 function reminder() {
   const box = $('tease');
@@ -344,10 +354,11 @@ document.addEventListener('click', async event => {
   } finally { disable(false); }
 });
 function initialOffer() {
-  const match = /^#plans\/([0-3])$/.exec(location.hash);
+  // The static mirrors send the selected price along when sign-in opens on the website.
+  const match = /^#((?:(?:login|register)\/)?plans)\/([0-3])$/.exec(location.hash);
   if (match) {
-    setStage(Number(match[1]));
-    history.replaceState(history.state, '', '#plans');
+    setStage(Number(match[2]));
+    history.replaceState(history.state, '', '#' + match[1]);
   }
 }
 initialOffer();
