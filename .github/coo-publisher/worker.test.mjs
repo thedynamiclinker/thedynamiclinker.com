@@ -45,6 +45,9 @@ test('BTS House accepts only the authenticated run’s family package and manife
     const bucket = {put:async name=>{assert.equal(name,path);return {};}};
     assert.equal((await put(upload(path),bucket,token())).status,201);
     assert.equal((await put(upload(path),bucket,token({run_id:'45'}))).status,403);
+    assert.equal((await put(upload(path),bucket,token({run_attempt:'3'}))).status,403);
+    assert.equal((await put(upload(path,hash('old')),bucket,token())).status,409);
+    assert.equal((await put(upload(path.replace('44-r2','latest')),bucket,token())).status,400);
   }
   assert.equal((await put(upload(ipa.replace('bts-house','btshouse')),{},token())).status,400);
 });
