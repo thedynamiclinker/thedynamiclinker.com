@@ -3,6 +3,7 @@
 // All changes to assignments and devices run under the family object's lock.
 import {come,liveMeetings} from './come.mjs';
 import {portrait,address,Trust} from './trust.mjs';
+import {facesAdmin} from './faces.mjs';
 // The original four garden slots are part of the saved world format.
 const fixed=['jason','mei','ramya','luna'];
 // An optional public cast slug is a display association only. It never
@@ -613,6 +614,8 @@ export async function identity(family,book,data,member){
       (players[as]?.devices?.[member]===field&&!players[as]?.deviceInfo?.[member]?.approved||book.seats[as]?.devices?.includes(member));
     if(data.shareContact!==true||!owner&&(rootContact||!own))return conflict();
   }
+  // These two assignments also grant access to every Faces profile.
+  if(['mei','ramya'].includes(role)&&!facesAdmin(family,book,member,as))return forbidden();
   const from=as?(players[as]?.profile?.name||nameOf(as)):(await db.get('trust:profile:'+issuer))?.name||'Inviter';
   const card=row||{role,ref,profile:profile||players[role]?.profile,issuer,from,at:now,
     account:players[role]?.account||random(),requests:[]};

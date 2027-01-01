@@ -4,6 +4,7 @@
 import {what} from './what.mjs';
 import {telepathy,telepathyHint} from './telepathy.mjs';
 import {familyIdeas} from './family-ideas.mjs';
+import {faces} from './faces.mjs';
 import {syncYard} from './yard.mjs';
 import {arrive,leave} from './follow.mjs';
 import {mailCode} from './mail.mjs';
@@ -170,6 +171,10 @@ export class Family {
     const playersByRole=book.players||{};
     const as=this.player(book,member),child=as==='luna';
     if(op.startsWith('identity-'))return identity(this,book,data,member);
+    if(op==='faces'){
+      if(!stored&&owner)await this.db.put('family',book);
+      return faces(this,book,member,as,data);
+    }
     const guest=onDevice(playersByRole[as],member)?playersByRole[as]:null;
     const restricted=!!(guest||child);
     if(restricted&&op!=='telepathy'&&!op.startsWith('what-')&&!op.startsWith('foosball-')&&!['family-me','sync','take','send','answer'].includes(op))return err('This invitation is for play only.',403);
