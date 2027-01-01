@@ -11,6 +11,8 @@ import zipfile
 
 # These paths are the build inputs, so unrelated hub commits never discard an IPA.
 APPS = {
+    "YTDL": ("ytdl-ios.yml", "ytdl-ios", "org.rootenterprise.ytdl",
+             [".github/workflows/ytdl-ios.yml", "native/ytdl-ios"]),
     "BTSHouse": ("bts-house-ios.yml", "bts-house-ios", "org.rootenterprise.btshouse",
                  [".github/workflows/bts-house-ios.yml", "native/bts-house/ios", "site/bts-house",
                   "site/abc-house/catalog.js", "site/abc-house/start.js", "site/abc-house/shell.css",
@@ -81,12 +83,12 @@ def publish(app):
             if path.is_file() and path.read_bytes() == ipa.read_bytes():
                 print(f"{app} is current")
                 return
-            if app == "BTSHouse" and path.is_file():
+            if app in ("BTSHouse", "YTDL") and path.is_file():
                 def build_number(file):
                     with zipfile.ZipFile(file) as archive:
-                        return int(plistlib.loads(archive.read("Payload/BTSHouse.app/Info.plist"))["CFBundleVersion"])
+                        return int(plistlib.loads(archive.read(f"Payload/{app}.app/Info.plist"))["CFBundleVersion"])
                 if build_number(path) >= build_number(ipa):
-                    print("A newer or equal BTS House build is already published.")
+                    print(f"A newer or equal {app} build is already published.")
                     return
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(ipa.read_bytes())
