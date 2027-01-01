@@ -178513,6 +178513,26 @@ window.ABCBuild=(()=>{
     };
     const order=older?['Castle','Truck','Rocket','Train',austin,'Boat','House','Car','Barn',wilmington]:
       ['Boat','House','Truck','Rocket',austin,'Castle','Car','Barn',wilmington,'Train'];
+    if(ABCHouse.bts()){
+      // Give each set a photocard piece. Keep duplicate pieces interchangeable.
+      const headliners={
+        Boat:{'Pink pig':1},Castle:{'Brown door':5},Car:{'Purple wheel':6},
+        Barn:{'Pink pig':4,'Spotted cow':5},House:{'Brown door':0},
+        Truck:{'Green cargo':3},Rocket:{'Purple body':1},Train:{'Blue window':2},
+        [austin]:{'Red brick garage':0},[wilmington]:{Garage:4}
+      };
+      for(const [title,pieces] of Object.entries(kits)){
+        for(const piece of pieces){
+          const member=headliners[title][piece.name];
+          if(member==null)continue;
+          if(piece.shape==='pig'||piece.shape==='cow'){
+            piece.shape='box';piece.color=member===5?'plum':'rose';
+          }
+          piece.member=member;
+          piece.name=BTSHouse.names[member]+' '+(piece.shape==='disc'?'wheel':'photocard');
+        }
+      }
+    }
     return {kits,order};
   }
   function canvas(w,h){
@@ -178521,7 +178541,22 @@ window.ABCBuild=(()=>{
     c.getContext('2d').scale(scale,scale);
     return c;
   }
-  function paint(piece,guide=false,plain=false){
+  // A single inset print is used on the tray, the finished model and the shelf.
+  function printPhoto(canvas,piece,x=0,y=0){
+    const {member,w,h}=piece;
+    if(member==null)return;
+    canvas.dataset.head=BTSHouse.ids[member];
+    BTSHouse.photos().then(faces=>{
+      const ctx=canvas.getContext('2d'),side=Math.min(w,h)-6;
+      const cx=x+w/2,cy=y+h/2;
+      ctx.save();ctx.beginPath();ctx.arc(cx,cy,side/2,0,Math.PI*2);
+      ctx.fillStyle=BTSHouse.colors[member];ctx.fill();
+      ctx.strokeStyle=cream;ctx.lineWidth=1.7;ctx.stroke();ctx.clip();
+      ctx.drawImage(faces[member],cx-side/2,cy-side/2,side,side);
+      ctx.restore();
+    });
+  }
+  function paint(piece,guide=false,plain=false,partOfPicture=false){
     const {shape,w,h,color,detail}=piece,c=canvas(w,h),d=c.getContext('2d');
     const [light,face,edge]=colors[color],cx=w/2,cy=h/2;
     function gradient(top,bottom,y=0,height=h){
@@ -178783,11 +178818,15 @@ window.ABCBuild=(()=>{
       d.setLineDash([2.1,1.6]);
     }
     d.strokeStyle=guide?'#528398':edge;d.lineWidth=guide?1.1:1.35;d.stroke(shapePath);
+    if(!guide&&!partOfPicture)printPhoto(c,piece);
     return c;
   }
   function picture(pieces){
     const c=canvas(W,H),d=c.getContext('2d');
-    for(const p of pieces)d.drawImage(paint(p),p.x,p.y,p.w,p.h);
+    for(const p of pieces){
+      d.drawImage(paint(p,false,false,true),p.x,p.y,p.w,p.h);
+      printPhoto(c,p,p.x,p.y);
+    }
     return c;
   }
   function icon(){
@@ -178798,6 +178837,12 @@ window.ABCBuild=(()=>{
   function play(board,n,win,hint,choose,fromShelf){
     const older=ABCHouse.age()===4,{kits,order}=plans(older);
     const name=order[n%order.length],pieces=kits[name];
+    const sets=ABCHouse.bts()?{
+      Boat:'Super Tuna',Castle:'Winter Bear',Car:'GOLDEN',Barn:'Friends',
+      House:'Magic Shop',Truck:'Hope World',Rocket:'The Astronaut',Train:'Spring Day',
+      [austin]:'Indigo',[wilmington]:'FACE'
+    }:{};
+    const titleFor=model=>sets[model]||model;
     const shapeOnly=older||n>=order.length;
     const panel=board.parentElement;
     board.innerHTML=`
@@ -178819,10 +178864,10 @@ window.ABCBuild=(()=>{
     const [kit,shelf]=board.firstElementChild.children;
     const card=kit.querySelector('.abc-postcard'),dots=card.querySelector('.abc-dots');
     const mat=kit.querySelector('.abc-mat'),bin=kit.querySelector('.abc-bin');
-    card.firstElementChild.textContent=name;
-    card.classList.toggle('abc-long',name.length>8);
+    card.firstElementChild.textContent=titleFor(name);
+    card.classList.toggle('abc-long',titleFor(name).length>8);
     dots.before(picture(pieces));
-    mat.setAttribute('aria-label',name+' outlines');
+    mat.setAttribute('aria-label',titleFor(name)+' outlines');
     bin.dataset.pieces=String(pieces.length);
 
     // Keep the current mat intact when browsing or closing. Choosing a
@@ -178833,11 +178878,11 @@ window.ABCBuild=(()=>{
         for(const [title,kitPieces] of Object.entries(kits)){
           const b=document.createElement('button');
           b.type='button';b.dataset.model=title;
-          b.setAttribute('aria-label',title);
+          b.setAttribute('aria-label',titleFor(title));
           b.setAttribute('aria-current',String(title===name));
           const label=document.createElement('b'),size=document.createElement('small');
           size.textContent=kitPieces.length+' blocks';
-          label.textContent=title;label.append(size);
+          label.textContent=titleFor(title);label.append(size);
           b.append(picture(kitPieces),label);
           b.onclick=e=>{
             const keyboard=e.detail===0;
@@ -178863,7 +178908,7 @@ window.ABCBuild=(()=>{
     // Tabbing visits the blocks first. Keyboard selection moves to the matching outline.
     let selected=null,drag=null,count=0;
     const slots=[],buttons=[],startHint='Drag or tap a block';
-    const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motion=()=>!ABCHouse.bts()&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
     function button(parent,label,i){
       const el=document.createElement('button');
       el.type='button';el.setAttribute('aria-label',label);el.dataset.piece=String(i);
@@ -179729,7 +179774,31 @@ window.ABCCatArt=(()=>{
     }
     return a.toDataURL();
   }
-  return {sprite,airborne,icon,scene,names,labels,coats,portrait,head};
+  // Both games keep their original coat IDs (and therefore old puzzles).
+  // Match by color because Sudoku and Cutie Sort use different orders.
+  function lineup(colors){
+    const cast={
+      Red:[1],Orange:[2],Gold:[6],Green:[0],Blue:[3],Violet:[5],Mint:[4],
+      Pink:[0,1],Slate:[2,3],White:[4,5]
+    };
+    const tags={Orange:'Tangerine',Gold:'GOLDEN',Green:'Namjooning',Blue:'Blue Side',
+      Violet:'보라해',Pink:'Namjin',Slate:'SOPE',White:'Friends'};
+    const alias={Yellow:'Gold',Brown:'Mint',Black:'Slate'};
+    return colors.map(name=>{
+      const color=alias[name]||name,members=cast[color];
+      if(!members)return null; // Mystery cats keep their identities hidden.
+      return {members,label:members.map(i=>BTSHouse.names[i]).join(' + '),
+        tag:tags[color]||BTSHouse.tag(members[0])};
+    });
+  }
+  function badge(members,coat,size=96){
+    const badge=document.createElement('span');badge.className='cat-band';
+    badge.setAttribute('aria-hidden','true');
+    badge.style.backgroundColor=coat;
+    for(const i of members)badge.append(BTSHouse.face(i,size));
+    return badge;
+  }
+  return {sprite,airborne,icon,scene,names,labels,coats,portrait,head,lineup,badge};
 })();
 
 ;
@@ -179942,6 +180011,8 @@ window.ABCCats=(()=>{
   function open(dialog,book,save){
     if(active)return;
     const old=book.kittens||{},bts=ABCHouse.bts();
+    const band=bts?A.lineup(A.names):null;
+    const coatName=k=>band?.[k]?A.names[k]+' '+band[k].label:A.names[k];
     const start=old.board?E.restore(old.board):E.create(ABCHouse.age()===4?2:1);
     let s=start,selected=null,guide=null,feedback='',screen='',focus=null;
     const prefs={pixel:old.pixel!==false,switch:old.switch!==false,sound:old.sound!==false,
@@ -179952,6 +180023,7 @@ window.ABCCats=(()=>{
     const persist=()=>{book.kittens={...prefs,seasons,board:E.save(s)};save();};
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const root=document.createElement('div');root.id='abc-cats';root.dataset.game='cats';
+    if(bts)root.dataset.band='bts';
     root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');
     root.innerHTML='<canvas class="cs-wall" aria-hidden="true"></canvas><div class="cs-main">'+
       '<div class="cs-tools"></div><div class="cs-attic"></div><div class="cs-level"></div>'+
@@ -179971,6 +180043,21 @@ window.ABCCats=(()=>{
     const reached=()=>s.level+Number(s.won);
     const hasMonth=i=>!!(seasons & 1<<(i-1));
     const countRegular=()=>regular.filter((_,i)=>arrives(i+1)<=reached()).length;
+    // Album numbers are stable across sessions. Keep every print matched
+    // to the same member in the album, close-up and victory screen.
+    const guests={Mochi:4,Tangerine:2,Cheese:6,Blueberry:3,Matcha:0,'Purple Potato':5,
+      Moonbeam:1,Mooncake:1,Sunny:3,Sunflower:3,Clover:0,Mocha:4};
+    function photocard(container,i,seasonal){
+      if(!bts)return;
+      const name=(seasonal?limited:regular)[i-1],member=guests[name]??(i-1)%7;
+      const svg=container.querySelector('.cs-portrait'),card=document.createElement('span');
+      card.className='cs-photocard';
+      svg.replaceWith(card);
+      card.append(svg,A.badge([member],'#ffe5b9',container.classList.contains('cs-inspect')?256:96));
+      const title=container.querySelector('strong');
+      if(title)title.textContent=BTSHouse.names[member]+' · '+name;
+      return BTSHouse.names[member];
+    }
     function openAlbum(next='regular',reveal=0,returning=false){
       const wasOpen=screen==='album';
       if(!wasOpen)albumTabs.length=0;
@@ -179997,7 +180084,11 @@ window.ABCCats=(()=>{
         (seasonal?'<div class="cs-season">'+month(current)+' · '+t(hasMonth(current)?'Collected!':'Win a level this month')+'</div>':'')+
         '<div class="cs-pages" tabindex="0"></div><div class="cs-tabs">'+ribbon('regular','Regular')+ribbon('limited','Limited')+'</div></section>';
       const pages=$('.cs-pages');
-      const draw=card=>card.querySelector('.cs-photo').innerHTML=A.portrait(+card.dataset.card,seasonal);
+      const draw=card=>{
+        const photo=card.querySelector('.cs-photo'),i=+card.dataset.card;
+        photo.innerHTML=A.portrait(i,seasonal);
+        if(bts)card.setAttribute('aria-label',photocard(photo,i,seasonal)+' · '+list[i-1]);
+      };
       // Load artwork near the viewport only. All cards have a fixed footprint.
       if(window.IntersectionObserver)reader=new IntersectionObserver(entries=>{
         for(const entry of entries)if(entry.isIntersecting){
@@ -180033,6 +180124,7 @@ window.ABCCats=(()=>{
       detail.innerHTML='<div>'+button('close','Close',svg('close'))+A.portrait(i,seasonal)+
         '<strong>'+(seasonal?limited:regular)[i-1]+'</strong><span>'+
         (seasonal?new Date(2024,i-1,1).toLocaleString(root.lang,{month:'long'}):level(arrives(i)))+'</span></div>';
+      photocard(detail,i,seasonal);
       $('.cs-album').inert=true;
       panel.append(detail);detail.querySelector('button').focus({preventScroll:true});
     }
@@ -180056,6 +180148,7 @@ window.ABCCats=(()=>{
       // Every kitten with the same coat shares one decoded sprite.
       const img=new Image();img.alt='';img.draggable=false;
       img.src=kittenImage(prefs.pixel,k,blink);result.append(img);
+      if(band?.[k])result.append(A.badge(band[k].members,A.coats[k][1]));
       if(prefs.marks&&k!==10){const tag=document.createElement('b');tag.textContent=A.labels[k];result.append(tag);}
       return result;
     }
@@ -180068,7 +180161,8 @@ window.ABCCats=(()=>{
         button('album','Album',svg('album')+'<span>'+t('Album')+'</span>')+
         button('settings','Settings',svg('settings'));
       $('.cs-actions').innerHTML=[['undo','Undo'],['hint','Hint'],['extra','Perch'],['restart','Restart']]
-        .map(([id,name])=>button(id,name,(id==='hint'?ABCPorch.sprite('poopsie'):svg(id))+'<span>'+t(name)+'</span>')).join('');
+        .map(([id,name])=>button(id,name,(id==='hint'?(bts?'':ABCPorch.sprite('poopsie')):svg(id))+'<span>'+t(name)+'</span>')).join('');
+      if(bts)$('[data-cat=hint]').prepend(BTSHouse.face(2,80));
       scenery();
     }
     function houses(){
@@ -180098,7 +180192,7 @@ window.ABCCats=(()=>{
         const right=i>=orig&&!(s.extra&&i===s.rows.length-1);
         const b=document.createElement('button');b.type='button';b.dataset.perch=i;
         b.setAttribute('aria-label',(right?'Right ':'Left ')+(sides[+right].children.length+1)+', '+
-          (r.map((k,j)=>A.names[j<s.hidden[i]?10:k]).join(' ')||'empty'));
+          (r.map((k,j)=>coatName(j<s.hidden[i]?10:k)).join(' ')||'empty'));
         const group=document.createElement('span');group.className='cs-group';b.append(group);
         for(let j=0;j<r.length;j++)group.append(kitten(j<s.hidden[i]?10:r[j]));
         b.append(Object.assign(document.createElement('span'),{className:'cs-wood'}));
@@ -180125,6 +180219,10 @@ window.ABCCats=(()=>{
         stuck?(s.extra?'Undo to find another path':'Undo or add a perch'):blocked?'Try another perch':selected!==null?'Choose a matching color or an empty perch':
         s.level===8&&!s.moves?'Hidden cats wake up as you move':s.level<3?'Make a row of six':'');
       const prompt=$('.cs-prompt');prompt.textContent=t(msg);prompt.hidden=!msg||s.won;
+      if(bts&&msg==='Choose a matching color or an empty perch'){
+        const {tag}=band[s.rows[selected].at(-1)];
+        prompt.textContent=tag+' · '+(prefs.zh?'같은 색이나 빈 선반을 골라요':'Match or use an empty perch');
+      }
       for(const id of ['undo','hint','extra','restart']){
         const b=$('[data-cat='+id+']');
         b.disabled=s.won||(id==='undo'&&!E.canUndo(s))||(id==='extra'&&s.extra);
@@ -180168,11 +180266,14 @@ window.ABCCats=(()=>{
         const family=['jason','mei','ramya','susie','mark'];
         const helper=document.createElement('span');
         helper.className='af-sort';
-        helper.innerHTML=bts?BTSHouse.avatar((s.level-1)%8):ABCFamilyArt.portrait(family[(s.level-1)%family.length],'cheer');
+        if(bts)helper.append(BTSHouse.face((s.level-1)%7,144));
+        else helper.innerHTML=ABCFamilyArt.portrait(family[(s.level-1)%family.length],'cheer');
         const box=paper.querySelector('.cs-box');
         box.prepend(helper);
-        if(found||prize)box.insertAdjacentHTML('afterbegin','<span class="cs-cat">'+A.portrait(found||prize,!found)+'</span>');
-        else box.prepend(kitten(s.level%10));
+        if(found||prize){
+          box.insertAdjacentHTML('afterbegin','<span class="cs-cat">'+A.portrait(found||prize,!found)+'</span>');
+          photocard(box,found||prize,!found);
+        }else box.prepend(kitten(s.level%10));
         if(!reduced.matches){
           const confetti=document.createElement('div');confetti.className='cs-confetti';
           confetti.setAttribute('aria-hidden','true');
@@ -180209,7 +180310,9 @@ window.ABCCats=(()=>{
       if(held?.index===selected&&held.group.isConnected)return;
       if(held)for(const cat of held.group.children)cat.classList.remove('cs-raised');
       held=null;
-      if(selected===null||screen||reduced.matches)return;
+      // Keep photocards on the shelf. Use the static move path instead of
+      // replacing them with generic airborne sprites while selected.
+      if(bts||selected===null||screen||reduced.matches)return;
       const row=s.rows[selected],count=E.run(row);
       const group=$('[data-perch="'+selected+'"] .cs-group');
       const spots=seats(selected,row.length).slice(-count).reverse();
@@ -180380,7 +180483,7 @@ window.ABCCats=(()=>{
     const resize=new ResizeObserver(refresh);resize.observe(root);
     reduced.addEventListener('change',refresh);
     const blink=setInterval(()=>{
-      if(document.hidden||screen||flights.length||reduced.matches)return;
+      if(bts||document.hidden||screen||flights.length||reduced.matches)return;
       const cats=shelves.querySelectorAll('.cs-cat');
       if(!cats.length)return;
       const cat=cats[Math.floor(Math.random()*cats.length)];
@@ -180610,7 +180713,19 @@ window.ABCCatSudoku=(()=>{
   let active;
   function open(dialog,book,save){
     if(active)return;
-    const old=book.sudoku||{};
+    const old=book.sudoku||{},band=ABCHouse.bts()?ABCCatArt.lineup(names):null;
+    const label=i=>names[i]+' cat'+(band?', '+band[i].label:'');
+    const caption=v=>names[v-1]+(band?' · '+band[v-1].tag:' cat');
+    function catFace(v,style,small=false){
+      const art=portrait(v,style);
+      if(!band)return art;
+      // Decorate the clone, keeping the shared ABC artwork clean.
+      const wrapper=document.createElement('span');
+      wrapper.className='sud-face sud-band';
+      art.classList.remove('sud-face');
+      wrapper.append(art,ABCCatArt.badge(band[v-1].members,coats[v-1][1],small?32:112));
+      return wrapper;
+    }
     let game=restore(old),theme=valid(old.theme,3)?old.theme:0,tags=old.tags===true;
     let selected=-1,brush=0,pencil=false,overlay='',returnFocus;
     const won=()=>game.board.every((v,i)=>v===game.solution[i]);
@@ -180649,14 +180764,14 @@ window.ABCCatSudoku=(()=>{
       b.setAttribute('aria-label',label);$(parent).append(b);return b;
     }
     const cells=game.board.map((_,i)=>tile('.sud-board','cell',i,''));
-    const keys=names.map((name,i)=>tile('.sud-keys','color',i+1,name+' cat'));
+    const keys=names.map((name,i)=>tile('.sud-keys','color',i+1,label(i)));
     const styles=themes.map((name,i)=>{
       const b=tile('.sud-themes','theme',i,name);
-      b.append(portrait(2,i),name);return b;
+      b.append(catFace(2,i),name);return b;
     });
     const mascot=$('.sud-kitten');
     function face(b,v){
-      b.replaceChildren(portrait(v,theme));
+      b.replaceChildren(catFace(v,theme));
       if(tags){
         const label=document.createElement('small');label.textContent=letters[v-1];b.append(label);
       }
@@ -180665,7 +180780,7 @@ window.ABCCatSudoku=(()=>{
       root.dataset.theme=theme;
       styles.forEach((b,i)=>b.setAttribute('aria-pressed',String(theme===i)));
       keys.forEach((b,i)=>face(b,i+1));
-      mascot.querySelector('.sud-face')?.remove();mascot.prepend(portrait(2,theme));
+      mascot.querySelector('.sud-face')?.remove();mascot.prepend(catFace(2,theme));
     }
     function draw(status=''){
       const {board:values,notes,given}=game;
@@ -180687,7 +180802,7 @@ window.ABCCatSudoku=(()=>{
         const stamp=[theme,tags,v,notes[i]].join('/');
         if(b.dataset.stamp===stamp)return;
         b.dataset.stamp=stamp;
-        let desc=v?names[v-1]+' cat'+(given[i]?', clue':''):'empty';
+        let desc=v?label(v-1)+(given[i]?', clue':''):'empty';
         if(v)face(b,v);
         else{
           b.replaceChildren();
@@ -180695,8 +180810,8 @@ window.ABCCatSudoku=(()=>{
             const marks=document.createElement('span');marks.className='sud-marks';desc='notes';
             names.forEach((name,j)=>{
               if(notes[i]&(1<<j)){
-                const cat=portrait(j+1,theme);
-                cat.style.gridArea=(Math.floor(j/3)+1)+' / '+(j%3+1);marks.append(cat);desc+=', '+name;
+                const cat=catFace(j+1,theme,true);
+                cat.style.gridArea=(Math.floor(j/3)+1)+' / '+(j%3+1);marks.append(cat);desc+=', '+(band?label(j):name);
               }
             });
             b.append(marks);
@@ -180714,12 +180829,12 @@ window.ABCCatSudoku=(()=>{
       action('notes').disabled=action('hint').disabled=done;
       message.classList.toggle('warn',bad.size>0);
       message.textContent=done?'All 81 cats are home!':bad.size?'Matching cats in the red squares':status||
-        (brush?names[brush-1]+' cat · Tap a square':pencil?'Tap cats to jot down possibilities':
-          selected<0?'Tap a square, then a cat':given[selected]?names[chosen-1]+' cat · Fixed clue':
-          chosen?names[chosen-1]+' cat':'Choose a cat');
+        (brush?caption(brush)+' · Tap a square':pencil?'Tap cats to jot down possibilities':
+          selected<0?'Tap a square, then a cat':given[selected]?caption(chosen)+' · Fixed clue':
+          chosen?caption(chosen):'Choose a cat');
     }
     function animate(b){
-      if(reduced.matches)return;
+      if(band||reduced.matches)return;
       b.animate([{transform:'translateY(6%) scale(.72)'},{transform:'translateY(-12%) scale(1.09)'},{transform:'none'}],
         {duration:260,easing:'ease-out'});
     }
@@ -180778,6 +180893,7 @@ window.ABCCatSudoku=(()=>{
       if(kind==='help'){
         paper.innerHTML=heading('How to play')+
           '<p>Use each of the nine cats once in every row, column and 3 × 3 box.</p>'+
+          (band?'<p>Seven solo cats and two duos make nine. Black is SOPE (SUGA and j-hope). White is Friends (Jimin and V). Each duo counts as one cat.</p>':'')+
           '<p>Pick a square and a cat in either order. Cats on cream squares are clues. You can change the ones with a teal corner.</p>'+
           '<p>Use Notes to try several cats in a square. Hint places one cat or fixes a mistake.</p>'+
           button('tags','Color initials')+button('dismiss','Got it');
@@ -180791,7 +180907,7 @@ window.ABCCatSudoku=(()=>{
         paper.innerHTML=heading('All cats home!')+'<div class="sud-parade"></div>'+
           '<p>'+title(game.level)+' solved · +3 tickets</p>'+button('again','Play again')+button('dismiss','See my board');
         const parade=$('.sud-parade');
-        for(const v of game.board.slice(0,9))parade.append(portrait(v,theme));
+        for(const v of game.board.slice(0,9))parade.append(catFace(v,theme));
       }
       paper.scrollTop=0;paper.querySelector('button').focus({preventScroll:true});
     }
@@ -180844,7 +180960,7 @@ window.ABCCatSudoku=(()=>{
     };
     const resize=new ResizeObserver(()=>skyline($('.sud-sky')));resize.observe(root);
     const wink=setInterval(()=>{
-      if(document.hidden||overlay||reduced.matches||theme===2)return;
+      if(band||document.hidden||overlay||reduced.matches||theme===2)return;
       const image=mascot.querySelector('img');
       if(!image)return;
       const src=image.src;
@@ -180861,7 +180977,7 @@ window.ABCCatSudoku=(()=>{
     action('back').focus({preventScroll:true});
   }
   function back(){if(!active)return false;active();return true;}
-  return {open,back,close:()=>active?.(true)};
+  return {open,back,names,close:()=>active?.(true)};
 })();
 
 ;
@@ -181012,19 +181128,35 @@ window.ABCPuppies=(()=>{
           row(...Array(counts[name]).fill('paw')));break;
     }
   }
+  // Introduce all seven by name before asking younger players the solo clues.
+  function fanRound(n,four){
+    const solos=[
+      ['Whose album is a shade of blue?', 'RM named his album Indigo.'],
+      ['Who sings about a giant fish?', 'Jin sings Super Tuna!'],
+      ['Who also records as Agust D?', 'SUGA is Agust D.'],
+      ['Whose name hides inside Hope World?', 'Hope World is by j-hope!'],
+      ['Whose album is called FACE?', 'That’s Jimin’s FACE!'],
+      ['Who is five in Roman numerals?', 'V means five!'],
+      ['Who sings Seven?', 'Seven is by Jung Kook!']
+    ];
+    const i=n%7,name=BTSHouse.names[i];
+    const [question,fact]=!four&&Math.floor(n/7)%2===0?['Can you find '+name+'?',solos[i][1]]:solos[i];
+    const others=ABCPlay.shuffle(BTSHouse.names.slice(0,7).filter(m=>m!==name));
+    return [null,question,fact,name,...others.slice(0,four||n>=7?2:1)];
+  }
   function play(board,n,say,win,hint){
-    const four=ABCHouse.age()===4;
+    const four=ABCHouse.age()===4,concert=ABCHouse.bts();
     const step=n%(four?riddles.length:rounds.length+trail.length);
     const advanced=four||step>=rounds.length;
     const index=four||!advanced?step:step-rounds.length;
-    const challenge=advanced&&!four?trail[index]:null;
-    const [key,question,fact,correct,...others]=four?[null,...riddles[index]]:
+    const challenge=!concert&&advanced&&!four?trail[index]:null;
+    const [key,question,fact,correct,...others]=concert?fanRound(n,four):four?[null,...riddles[index]]:
       challenge?rounds.find(r=>r[0]===challenge[0]):rounds[index];
     const match=advanced&&(key==='moo'||key==='quack')?correct+' and sheep':correct;
     const answers=[match,...(challenge?challenge.slice(1):others)];
-    const ask=four?['speech',question]:['pup-voice',key];
-    const cheer=four?['speech',fact]:['pup-voice',key+'-answer'];
-    const count=four?'Riddle '+(index+1)+' of '+riddles.length:
+    const ask=concert||four?['speech',question]:['pup-voice',key];
+    const cheer=concert||four?['speech',fact]:['pup-voice',key+'-answer'];
+    const count=concert?'BTS · '+(n%7+1)+' / 7':four?'Riddle '+(index+1)+' of '+riddles.length:
       advanced?'Trail '+(index+1)+' of '+trail.length:(index+1)+' of '+rounds.length;
     let found=false,target,requests=0,misses=0;
     board.innerHTML='<button type="button" class="pup-question"><i class="abc-speaker" aria-hidden="true"></i><span></span></button><div class="pup-choices"></div>';
@@ -181050,7 +181182,13 @@ window.ABCPuppies=(()=>{
     for(const answer of ABCPlay.shuffle(answers)){
       const tile=document.createElement('button');
       tile.type='button';tile.setAttribute('aria-label',answer);
-      illustrate(tile,answer,advanced);
+      if(concert){
+        const member=BTSHouse.names.indexOf(answer);
+        tile.dataset.member=BTSHouse.ids[member];
+        const name=document.createElement('b');
+        name.textContent=answer;
+        tile.append(BTSHouse.face(member),name);
+      }else illustrate(tile,answer,advanced);
       if(answer===match)target=tile;
       tile.onclick=()=>{
         if(found)return prompt();
@@ -181058,7 +181196,7 @@ window.ABCPuppies=(()=>{
           tile.classList.add('pup-tried');
           if(++misses>=2)return help();
           hint("Let's look again!");
-          return four?prompt():say(['pup-voice','again'],ask);
+          return concert||four?prompt():say(['pup-voice','again'],ask);
         }
         found=true;
         tile.classList.remove('pup-guide');
@@ -181122,7 +181260,7 @@ window.ABCPlay=(()=>{
     b.onclick=click;parent.append(b);return b;
   }
   function hop(el){
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    if(ABCHouse.bts()||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     el.animate([{transform:'translateY(0)'},{transform:'translateY(-8px)'},{transform:'translateY(0)'}],{duration:300});
   }
   // Hints always leave the last move to the child. The mitten points at a
@@ -181146,8 +181284,36 @@ window.ABCPlay=(()=>{
     }
   }
   const digits='一二三四五六七八九十';
+  // BTS uses the same countable targets for tracing, sums and arrays.
+  // Three rappers, four singers, V for five and all seven in chant order.
+  const fanLines=[
+    'Zero cards in the album.', 'One leader · RM', 'Jung Kook · two bunny ears',
+    'Three on the rap line', 'Four on the vocal line', 'V is five in Roman numerals.',
+    'Six cards. One more for the set!', 'All seven · OT7', 'Two rows of four',
+    'Three rows of three', 'Two rows of five'
+  ];
+  const fanSets={2:[6,6],3:[0,2,3],4:[1,4,5,6],5:[5,0,1,2,3],6:[0,1,2,3,4,5]};
+  const fanMember=(n,i)=>fanSets[n]?.[i]??i%7;
+  function fanPhoto(i,size=90,x=5){
+    return '<g class="an-pc" transform="translate('+x+' '+x+') scale('+size/100+')" pointer-events="none">'+BTSHouse.avatar(i)+'</g>';
+  }
+  function fanTile(n,i){
+    const member=fanMember(n,i);
+    return '<rect x="3" y="3" width="94" height="94" rx="22" fill="'+BTSHouse.colors[member]+'" stroke="#543887" stroke-width="5"/>'+fanPhoto(member);
+  }
+  function fanCount(n){
+    const cols=[1,1,2,3,2,3,3,4,4,3,5][n]||5,rows=Math.max(1,Math.ceil(n/cols));
+    const units=Array.from({length:n},(_,i)=>{
+      const r=Math.floor(i/cols),offset=r===rows-1?(rows*cols-n)/2:0;
+      return '<g data-unit="'+(i+1)+'" transform="translate('+((i%cols+offset)*100)+' '+r*100+')">'+fanTile(n,i)+'</g>';
+    }).join('');
+    const zero='<ellipse cx="50" cy="50" rx="33" ry="43" fill="#f7ebff" stroke="#8553bf" stroke-width="9"/>';
+    return '<svg class="an-friend" aria-hidden="true" viewBox="0 0 '+cols*100+' '+rows*100+'">'+(units||zero)+'</svg>';
+  }
+
   // Count from the bottom, reading each row from left to right.
   function numberFriend(n){
+    if(window.ABCHouse?.bts())return fanCount(n);
     const svg=(w,h,body)=>`<svg class="an-friend" viewBox="0 0 ${w} ${h}" aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
     const ink='#311c32';
@@ -181339,7 +181505,7 @@ window.ABCPlay=(()=>{
         const border=k===10&&color===paint[10]?'#ed4656':'#24375042';
         cells+=`<g data-unit="${++count}" transform="translate(${i*32},0)">
           <rect width="29" height="29" rx="6" fill="${color}" stroke="${border}" stroke-width="2"/>
-          <path d="M5 6H22" stroke="white" opacity=".42" stroke-width="3" stroke-linecap="round"/></g>`;
+          <path d="M5 6H22" stroke="white" opacity=".42" stroke-width="3" stroke-linecap="round"/>${ABCHouse.bts()?fanPhoto(count===22?6:(count-1)%7,27,1):''}</g>`;
       }
       return `<g data-group="${r+1}" data-count="${count}" transform="translate(2 ${2+35*r})">${cells}</g>`;
     });
@@ -181352,6 +181518,10 @@ window.ABCPlay=(()=>{
     const seq=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
     function axis(n,index){
       const top=index===1,source=document.createElement('template');
+      if(ABCHouse.bts()){
+        const portraits=seq(n,i=>`<g data-axis-unit="${i+1}" transform="translate(${top?100*i:0} ${top?0:100*i})">${fanTile(n,i)}</g>`);
+        return `<g role="button" tabindex="0" data-operand="${index}" aria-label="${n} ${top?'across':'down'}" transform="${top?'translate(0 -137)':'translate(-137 0)'}">${portraits}</g>`;
+      }
       source.innerHTML=numberFriend(n);
       const units=[...source.content.querySelectorAll('[data-unit]')];
       // The face, crown and hair are drawn on top of the last block. Move
@@ -181390,6 +181560,7 @@ window.ABCPlay=(()=>{
           <g class="an-ink">
             <rect x="9" y="9" width="82" height="82" rx="11" fill="${['#4fdbc0','#70d5f8','#c8abff','#ffafba','#ffcf62'][r%5]}"/>
             <path d="M18 42V26Q18 18 26 18H64" stroke="white" opacity=".65" stroke-width="8"/>
+            ${solved&&ABCHouse.bts()?fanPhoto(k===22?6:(k-1)%7,80,10):''}
           </g>
           <circle class="an-dot" cx="50" cy="50" r="14" fill="#245267"/>
         </g>`;
@@ -181428,6 +181599,10 @@ window.ABCPlay=(()=>{
       }else{
         const k=Number(item.dataset.unit);
         count(k);hear(k);
+        if(ABCHouse.bts()){
+          const cue=host.parentElement.querySelector('.an-cue');
+          if(cue)cue.textContent=k===22?'22 · 兔兔 · Jung Kook':solved?'★  +3 tickets':'Tap the answer';
+        }
       }
     }
     host.onclick=e=>{
@@ -181474,6 +181649,7 @@ window.ABCPlay=(()=>{
   }
   function numberRoom(initial,goal,book,save,award,say){
     if(closeMath)return;
+    const concert=ABCHouse.bts(),pieces=concert?'photos':'blocks';
     const house=document.getElementById('abc-house'),focus=document.activeElement;
     // In standalone mode Escape only closes activities, never the yard.
     const fromYard=house.dataset.page==='yard';
@@ -181481,7 +181657,7 @@ window.ABCPlay=(()=>{
     const siblings=[...house.children].filter(c=>!c.inert);
     for(const c of siblings)c.inert=true;
     const room=document.createElement('section');
-    room.id='abc-math';room.setAttribute('role','dialog');room.setAttribute('aria-label','Number friends');
+    room.id='abc-math';room.setAttribute('role','dialog');room.setAttribute('aria-label',concert?'Count In':'Number friends');
     room.setAttribute('aria-modal','true');
     // Multiple Escapes must each unwind a single view, even if the native
     // dialog would otherwise dismiss itself on the second cancellation.
@@ -181494,7 +181670,7 @@ window.ABCPlay=(()=>{
     let mode,friend=goal,first=10,second=7,pick=null,result=false,busy=false,task,misses=0,dispose;
     const tabs=[];
     const hear=n=>say(...numberSounds(n,book.mathVoice));
-    const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced=()=>concert||matchMedia('(prefers-reduced-motion: reduce)').matches;
     const writing=()=>mode==='write'||mode==='hanzi';
     const roundKey=()=>mode==='quiz'?'numbers':mode;
     const current=()=>book.rounds[roundKey()]||0;
@@ -181568,7 +181744,7 @@ window.ABCPlay=(()=>{
       const choices=document.createElement('div');
       stage.append(choices);
       for(const [id,symbol,name] of [
-        ['meet',numberFriend(7),'Meet 0–10'],['carrots',art('carrot').outerHTML,'Count carrots'],
+        ['meet',numberFriend(7),'Meet 0–10'],concert?['carrots',numberFriend(2),'Count photos']:['carrots',art('carrot').outerHTML,'Count carrots'],
         ['sum','+','Make a sum'],['groups','×','Make groups'],['quiz','+ ×','Mixed quiz']
       ]){
         const b=button(choices,name,()=>{
@@ -181594,9 +181770,9 @@ window.ABCPlay=(()=>{
     }
     function lesson(stage){
       const {a,b,op,answer,choices}=task,times=op==='×';
-      const question=times?a+' rows of '+b+'. How many squares?':'How many blocks altogether?';
+      const question=times?a+' rows of '+b+'. How many squares?':'How many '+pieces+' altogether?';
       const spoken=times?smallWords[a]+' rows of '+smallWords[b]+'. How many squares?':
-        smallWords[a]+' plus '+smallWords[b]+'. How many blocks altogether?';
+        smallWords[a]+' plus '+smallWords[b]+'. How many '+pieces+' altogether?';
       const ask=()=>ABCHouse.speak(spoken+' Tap the answer.');
       stage.classList.add('an-problem',times?'an-multiply':'an-add');
       const questionBar=button(stage,result?'Hear the answer':'Hear the question',()=>result?hear(answer):ask());
@@ -181617,7 +181793,7 @@ window.ABCPlay=(()=>{
         scene.className='an-eq';
         for(const [index,n] of [a,b].entries()){
           if(index)scene.insertAdjacentHTML('beforeend','<b>+</b>');
-          const card=button(scene,'Count '+n+' blocks',e=>{
+          const card=button(scene,'Count '+n+' '+pieces,e=>{
             const block=e.target.closest('[data-unit]');
             const count=block?(index?a:0)+Number(block.dataset.unit):n;
             scene.querySelectorAll('[data-unit]').forEach((u,i)=>u.classList.toggle('an-dim',!!block&&i>=count));
@@ -181654,7 +181830,7 @@ window.ABCPlay=(()=>{
           if(busy||!stage.isConnected)return;
           if(n!==answer){
             option.classList.add('an-retry');hop(option);
-            const hint=times?'Count the squares.':'Count both friends’ blocks.';
+            const hint=times?'Count the squares.':concert?'Count both sets of photos.':'Count both friends’ blocks.';
             cue.textContent=hint+' Try again!';
             ABCHouse.speak(hint+' Try again!');
             if(++misses>=2)pointAt(actions.querySelector('[data-choice="'+answer+'"]'));
@@ -181698,7 +181874,7 @@ window.ABCPlay=(()=>{
       stage.classList.add('an-meet');
       const poster=document.createElement('div');
       poster.className='an-poster';stage.append(poster);
-      const face=button(poster,'Count the blocks',e=>{
+      const face=button(poster,'Count the '+pieces,e=>{
         const unit=e.target.closest('[data-unit]');
         const pos=unit?Number(unit.dataset.unit):friend;
         for(const u of face.querySelectorAll('[data-unit]'))u.classList.toggle('an-dim',Number(u.dataset.unit)>pos);
@@ -181712,7 +181888,7 @@ window.ABCPlay=(()=>{
       });
       title.className='an-name';title.innerHTML=numberLabel(friend);
       const line=document.createElement('strong');
-      line.textContent=lines[friend];stage.append(line);
+      line.textContent=(concert?fanLines:lines)[friend];stage.append(line);
       picker(stage);hop(face);
     }
     function arithmetic(stage){
@@ -181720,7 +181896,7 @@ window.ABCPlay=(()=>{
       stage.classList.add('an-sum');
       const instruction=document.createElement('strong');
       instruction.textContent=result?(op==='×'?b+' groups of '+a:a+' and '+b+' together'):
-        'Tap a friend to change it. Tap Join to see the answer.';
+        concert?'Tap a photo set to change it. Tap Join to see the answer.':'Tap a friend to change it. Tap Join to see the answer.';
       stage.append(instruction);
       const eq=document.createElement('div');
       eq.className='an-eq';stage.append(eq);
@@ -181777,11 +181953,12 @@ window.ABCPlay=(()=>{
         const display=document.createElement('div');
         display.className='an-display';stage.append(display);
         const clue=instruction.textContent;
-        const grid=button(display,'Count the blocks',e=>{
+        const grid=button(display,'Count the '+pieces,e=>{
           const block=e.target.closest('[data-unit]');
           const upto=block?Number(block.dataset.unit):answer;
           const name=numberName(upto);
-          instruction.textContent=block?upto+' · '+name.en+' · '+name.glyph+' · '+name.reading:clue;
+          instruction.textContent=concert&&upto===22?'22 · 兔兔 · Jung Kook':
+            block?upto+' · '+name.en+' · '+name.glyph+' · '+name.reading:clue;
           for(const u of grid.querySelectorAll('[data-unit]'))u.classList.toggle('an-dim',Number(u.dataset.unit)>upto);
           hear(upto);
           if(block&&!reduced())block.animate([{filter:'brightness(1.5)'},{filter:'brightness(1)'}],{duration:400});
@@ -181836,6 +182013,8 @@ window.ABCPlay=(()=>{
     }
   }
   function picnic(board,n,say,win,hint,book,save,turn,previous,award){
+    const concert=ABCHouse.bts();
+    const added=concert?'How many photos did you add?':'How many carrots did you add?';
     const [start,goal]=countingTask(n),ch=digits[goal-1],extra=goal-start;
     const framed=goal>5||start>0;
     let count=start,asking=false,done=false,misses=0,requests=0;
@@ -181858,21 +182037,21 @@ window.ABCPlay=(()=>{
       say(...words(digits[count],voice()));
     }
     const prompt=()=>{
-      if(asking)return ABCHouse.speak('How many carrots did you add?');
+      if(asking)return ABCHouse.speak(added);
       say(...words(ch,voice()));
     };
     function showCarrot(){
       pointAt(patch.querySelector('button:not(:disabled)'));
     }
-    const bunny=button(lawn,'Hear '+smallWords[goal]+' or rabbit',e=>{
+    const bunny=button(lawn,'Hear '+smallWords[goal]+(concert?'':' or rabbit'),e=>{
       hop(bunny);
-      if(e.target.closest('.ah-guest'))say(...words('兔',voice()));
+      if(!concert&&e.target.closest('.ah-guest'))say(...words('兔',voice()));
       else say(...numberSounds(goal,voice()));
       if(!done)showCarrot();
     });
     bunny.className='picnic-bunny';
     bunny.innerHTML=numberFriend(goal);
-    bunny.append(art('兔'));
+    if(!concert)bunny.append(art('兔'));
     const bubble=button(lawn,'Hear '+goal,()=>{
       if(!done&&!asking&&++requests>=2)showCarrot();
       prompt();
@@ -181883,13 +182062,13 @@ window.ABCPlay=(()=>{
     function equation(){
       const a=start||5;
       bubble.dataset.sum=a+' + '+(asking?'?':goal-a)+' = '+goal;
-      bubble.setAttribute('aria-label',asking?'How many carrots did you add?':'Hear '+goal+'. '+bubble.dataset.sum);
+      bubble.setAttribute('aria-label',asking?added:'Hear '+goal+'. '+bubble.dataset.sum);
     }
     function finish(){
       done=true;asking=false;
       clearHints(board);
       if(framed)equation();
-      bunny.lastElementChild.replaceWith(art('兔',true));
+      if(!concert)bunny.lastElementChild.replaceWith(art('兔',true));
       win(ch,voice());
     }
     function ask(){
@@ -181907,7 +182086,7 @@ window.ABCPlay=(()=>{
             pick.classList.add('ad-tried');
             if(++misses>=2)help();
             else{
-              hint('Count the new flowers!');
+              hint(concert?'Count the pink cards!':'Count the new flowers!');
               for(const flower of patch.querySelectorAll('[data-new]'))hop(flower);
               say(...words(digits[k-1],voice()));
             }
@@ -181923,18 +182102,18 @@ window.ABCPlay=(()=>{
       clearHints(board);requests=0;
       b.disabled=true;
       const carrot=b.firstChild;
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      if(!concert&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
         const from=b.getBoundingClientRect(),to=bunny.getBoundingClientRect();
         const x=to.left+to.width*.5-from.left-from.width*.5,y=to.top+to.height*.7-from.top-from.height*.5;
         const flight=carrot.animate([{transform:'scale(1)'},{transform:'translate('+x*.48+'px,'+(y*.65-24)+'px) rotate(24deg)'},{transform:'translate('+x+'px,'+y+'px) scale(.15)'}],{duration:360,easing:'ease-in-out'});
         flight.onfinish=()=>carrot.remove();
-      }else carrot.remove();
+      }else if(!concert)carrot.remove();
       b.dataset.picked=String(++count);
       const unit=bunny.querySelector('[data-unit="'+count+'"]');
-      if(unit&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      if(unit&&!concert&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
         unit.animate([{filter:'brightness(1)'},{filter:'brightness(1.75)'},{filter:'brightness(1)'}],{duration:530});
-      b.setAttribute('aria-label','Fed '+count);
-      b.append(art('花'));
+      b.setAttribute('aria-label',(concert?'Collected ':'Fed ')+count);
+      if(!concert)b.append(art('花'));
       if(start)b.dataset.new='';
       hop(bunny);
       if(count===goal&&!start)return finish();
@@ -181944,15 +182123,18 @@ window.ABCPlay=(()=>{
       say(...words(digits[count-1],voice()));
     }
     for(let i=0;i<goal;i++){
-      const b=button(patch,'Feed carrot '+(i+1),()=>feed(b));
+      const member=fanMember(goal,i);
+      const b=button(patch,(concert?'Collect '+BTSHouse.names[member]+' photo ':'Feed carrot ')+(i+1),()=>feed(b));
+      if(concert)b.append(BTSHouse.face(member));
       if(i<start){
         b.disabled=true;b.dataset.picked=i+1;
-        b.setAttribute('aria-label','Already fed '+(i+1));
-        b.append(art('花'));
-      }else b.append(art('carrot'));
+        b.setAttribute('aria-label',(concert?'Collected ':'Already fed ')+(i+1));
+        if(!concert)b.append(art('花'));
+      }else if(!concert)b.append(art('carrot'));
     }
     if(framed)for(let i=goal;i<10;i++)patch.append(document.createElement('i'));
     return {prompt,help,hint:start?start+' already. Make '+goal+'!':
+      concert?(goal===1?'Tap the photo!':goal>5?'5 + '+(goal-5)+' = '+goal:'Tap '+goal+' photos!'):
       goal===1?'Tap the carrot!':goal>5?'5 + '+(goal-5)+' = '+goal:'Tap '+goal+' carrots!'};
   }
   // Listen uses spoken vocabulary. Keep the ID mapping used by Twins, races
@@ -182008,15 +182190,22 @@ window.ABCPlay=(()=>{
     holder.innerHTML='<svg aria-hidden="true" class="ah-guest" viewBox="0 0 100 100" stroke="#694352" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">'+drawing[ch]+'</svg>';
     return holder.firstChild;
   }
+  // Alternate the fan chant with familiar Korean words on sticker cards.
+  // Jin's Moon and Super Tuna, Hobi's sunshine, Yoongi's cat, JK's bunny.
+  const stickerMembers={木:0,月:1,兔:6,日:3,鱼:1,狗:5,花:4,猫:2,山:0,鸟:4,牛:6,雨:5};
   function listen(board,n,say,win,hint,book,save,turn,previous){
     const concert=ABCHouse.bts(),older=four(),partner=concert?'korean':'mandarin';
-    const deck=concert||(!older&&n<12)?pictures:listenDeck;
-    const first=deck[(n-(deck===listenDeck&&!older?12:0))%deck.length];
+    const chant=concert&&n%2===0;
+    const deck=chant?pictures.slice(0,7):concert||(!older&&n<12)?pictures:listenDeck;
+    const offset=concert?Math.floor(n/2):n-(deck===listenDeck&&!older?12:0);
+    const first=deck[offset%deck.length];
     const length=older?(n<6?2:n<18?3:4):(n<12?1:n<24?2:3);
     const count=older||length===3?4:3;
     // The rain picture has a cloud too. Keep the two off the same board.
     const menu=previous||[first];
-    if(!previous)for(const ch of shuffle(deck.filter(i=>i!==first))){
+    if(chant&&!previous){
+      for(let i=1;i<count;i++)menu.push(deck[(offset+i)%7]);
+    }else if(!previous)for(const ch of shuffle(deck.filter(i=>i!==first))){
       if((ch==='云'&&menu.includes('雨'))||(ch==='雨'&&menu.includes('云')))continue;
       menu.push(ch);
       if(menu.length===count)break;
@@ -182027,7 +182216,7 @@ window.ABCPlay=(()=>{
     const index=()=>Math.min(step,length-1);
     const target=()=>menu[index()];
     const language=()=>book.language==='both'?((n+index())%2?partner:'english'):book.language;
-    const name=ch=>ch==='家'?'house':card(ch==='门'?'户':ch)[1];
+    const name=ch=>chant?BTSHouse.names[deck.indexOf(ch)]:ch==='家'?'house':card(ch==='门'?'户':ch)[1];
     const extra={点:'點',阳:'陽',台:'檯',爱:'愛',干:'幹',么:'麼',里:'裡',弯:'彎',谁:'誰',晒:'曬',们:'們',鳍:'鰭',顶:'頂',着:'著',会:'會',来:'來',轮:'輪',响:'響',进:'進',挥:'揮',个:'個',图:'圖',状:'狀',样:'樣',这:'這',试:'試'};
     const script=text=>book.traditional?Array.from(text,ch=>ABCTraditional[ch]||extra[ch]||ch).join(''):text;
     board.innerHTML='<div class="abc-languages" role="group" aria-label="Language"></div>'+
@@ -182043,7 +182232,7 @@ window.ABCPlay=(()=>{
       const [zh,pinyin,enClue,zhClue]=listenCards[ch];
       const puzzle=lang==='mandarin'?zhClue:enClue;
       const clue=older&&!concert&&!finished()&&!misses&&requests<3&&(step>0||n>=3)&&puzzle;
-      const text=clue||(lang==='english'?'Tap the '+name(ch)+'.':
+      const text=chant?(lang==='korean'?ABCKorean.chant[deck.indexOf(ch)]:'Find '+name(ch)+'.'):clue||(lang==='english'?'Tap the '+name(ch)+'.':
         lang==='korean'?card(ch)[0]:'点一下'+zh+'。');
       const progress=length===1?'':'<i class="ad-series" aria-hidden="true">'+menu.slice(0,length).map((_,i)=>
         '<b'+(i<step?' class="ad-check"':i===step?' class="ad-current"':'')+'>'+(i<step?'✓':i+1)+'</b>').join('')+'</i>';
@@ -182060,7 +182249,7 @@ window.ABCPlay=(()=>{
       hear.setAttribute('aria-label','Hear again. '+caption);
       hear.innerHTML='<i class="abc-speaker" aria-hidden="true"></i><strong lang="'+locale+'">'+caption+
         reading+'</strong>'+progress;
-      return [lang==='korean'?'korean':lang==='mandarin'?'listen-zh':'listen-en',text];
+      return [lang==='korean'?'korean':chant?'speech':lang==='mandarin'?'listen-zh':'listen-en',text];
     }
     function prompt(){
       const cue=update();
@@ -182104,21 +182293,53 @@ window.ABCPlay=(()=>{
         }
         turn();prompt();
       });
-      tiles.set(option,b);b.append(listenPicture(option));
+      tiles.set(option,b);
+      if(concert){
+        const member=chant?deck.indexOf(option):stickerMembers[option];
+        b.dataset.member=BTSHouse.ids[member];
+        b.append(BTSHouse.face(member));
+        if(chant){
+          const label=document.createElement('b'),hangul=document.createElement('small');
+          label.textContent=name(option);
+          hangul.lang='ko';hangul.textContent=ABCKorean.chant[member];
+          label.append(hangul);b.append(label);
+          b.setAttribute('aria-label',name(option)+' '+ABCKorean.chant[member]);
+        }else{
+          b.classList.add('fan-sticker');
+          b.append(listenPicture(option));
+        }
+      }else b.append(listenPicture(option));
     }
     // The success chime needs no spoken encore, especially in Mandarin.
     return {prompt,help,plan:menu,cheer:null,hint:'Tap one picture'};
   }
   function twins(board,n,say,win,hint,book,save,turn,previous){
     const pairs=Math.min(animals.length,four()?3+Math.floor(n/2):2+Math.floor(n/3));
-    const friends=shuffle(pairs<4?Array.from(animals):pictures.slice()).slice(0,pairs);
+    const concert=ABCHouse.bts();
+    const friends=shuffle(concert?[0,1,2,3,4,5,6]:pairs<4?Array.from(animals):pictures.slice()).slice(0,pairs);
+    const photo=(ch,happy=false)=>concert?BTSHouse.face(ch):art(ch,happy);
+    const speak=ch=>concert?say(['speech',BTSHouse.names[ch]],['korean',ABCKorean.chant[ch]]):say(...words(ch));
     const deck=previous||shuffle([...friends,...friends]);
     let open=[],matched=0,misses=0,guided=false;
     board.innerHTML='<div class="abc-doors"></div>';
     const doors=board.firstChild;
     doors.dataset.pairs=String(pairs);
+    if(concert){
+      const strip=document.createElement('div');
+      strip.className='fan-checklist';
+      for(const member of new Set(deck)){
+        const photo=BTSHouse.face(member);
+        photo.title=BTSHouse.names[member];strip.append(photo);
+      }
+      doors.before(strip);
+    }
     function close(b){
-      b.replaceChildren(art('door'));b.setAttribute('aria-label','Open door '+(b.index+1));b.className='';
+      if(concert){
+        b.textContent='BTS';
+        b.setAttribute('aria-label','Flip card '+(b.index+1));b.className='fan-back';
+      }else{
+        b.replaceChildren(art('door'));b.setAttribute('aria-label','Open door '+(b.index+1));b.className='';
+      }
     }
     function showPair(){
       const anchor=open[0]||doors.querySelector('button:not(.abc-match)');
@@ -182127,7 +182348,7 @@ window.ABCPlay=(()=>{
         if(deck[b.index]!==ch)continue;
         pointAt(b);
         if(open.includes(b))continue;
-        const peek=art(ch);
+        const peek=photo(ch);
         peek.classList.add('ad-peek');b.append(peek);
       }
       return ch;
@@ -182135,27 +182356,27 @@ window.ABCPlay=(()=>{
     function help(){
       if(matched===pairs){
         for(const b of doors.children)if(deck[b.index]===deck[0])hop(b);
-        return say(...words(deck[0]));
+        return speak(deck[0]);
       }
       guided=true;
       clearHints(board);
       hint('Find this pair!');
-      say(...words(showPair()));
+      speak(showPair());
     }
     function flip(b){
       const ch=deck[b.index];
-      if(b.classList.contains('abc-match'))return say(...words(ch));
+      if(b.classList.contains('abc-match'))return speak(ch);
       clearHints(board);
       // Leave two different animals visible until the child chooses to move on.
       if(open.length===2){open.forEach(close);open=[];}
       if(open[0]===b)return help();
-      b.replaceChildren(art(ch));b.setAttribute('aria-label',card(ch)[1]);b.className='abc-open';hop(b);
+      b.replaceChildren(photo(ch));b.setAttribute('aria-label',concert?BTSHouse.names[ch]:card(ch)[1]);b.className='abc-open';hop(b);
       open.push(b);
       if(open.length===2){
         if(deck[open[0].index]===ch){
-          for(const friend of open){friend.className='abc-match';friend.replaceChildren(art(ch,true));}
+          for(const friend of open){friend.className='abc-match';friend.replaceChildren(photo(ch,true));}
           open=[];matched++;misses=0;guided=false;
-          if(matched===pairs)return win(ch);
+          if(matched===pairs)return win(concert?undefined:ch);
           hint(pairs-matched===1?'One pair left!':(pairs-matched)+' pairs left!');
         }else{
           misses++;hint('Try two more!');
@@ -182164,15 +182385,15 @@ window.ABCPlay=(()=>{
         if(misses>=2||guided)return help();
       }else{
         turn();
-        hint('Find its twin!');
+        hint(concert?'Find the same member!':'Find its twin!');
         if(guided)showPair();
       }
-      say(...words(ch));
+      speak(ch);
     }
     deck.forEach((ch,i)=>{
       const b=button(doors,'',()=>flip(b));b.index=i;close(b);
     });
-    return {prompt:()=>{},help,plan:deck,hint:'Open two doors!'};
+    return {prompt:()=>{},help,plan:deck,hint:concert?'Flip two cards!':'Open two doors!'};
   }
   function teamBadge(foot){
     const badge=document.createElement('div');
@@ -182312,7 +182533,7 @@ window.ABCPlay=(()=>{
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room==='trace'));
     };
   }
-  return {attach,art,words,card,pictures,shuffle,replayIcon,numberFriend,numberRoom,mathBack,closeMath:()=>closeMath?.(true)};
+  return {attach,art,words,card,pictures,stickerMembers,shuffle,replayIcon,numberFriend,numberRoom,mathBack,closeMath:()=>closeMath?.(true)};
 })();
 
 ;
@@ -182485,6 +182706,8 @@ window.ABCKorean=(()=>{
     ['정호석','Jung','Ho','Seok'],['박지민','Park','Ji','Min'],['김태형','Kim','Tae','Hyung'],
     ['전정국','Jeon','Jung','Kook']
   ];
+  const chant=members.map(([name])=>name);
+  const matches=ch=>chant.flatMap((name,i)=>name.includes(ch)?[i]:[]);
   function syllables(){
     // One card per block. Keep all the examples when a name is shared.
     const spellings=new Map();
@@ -182593,66 +182816,108 @@ window.ABCKorean=(()=>{
     });
   }
   const notice=(lang='ko-KR')=>'Add a local '+(lang.startsWith('en')?'English':'Korean')+' voice';
-  return {decks,cards,word,prompts,context,example,speak,stop,finish,notice};
+  return {decks,cards,chant,matches,word,prompts,context,example,speak,stop,finish,notice};
 })();
 
 ;
 /* abc-band.js */
-/* Seven original little instruments for the seven fan teams. The name badge
-   is the team's name. The animated characters are musical objects. */
+/* One sticker sheet for portraits, photo cards and the Angry BTS lineup. */
 'use strict';
 window.BTSHouse=(()=>{
   const ids=['rm','jin','suga','hope','jimin','v','jk','ramya'];
   const names=['RM','Jin','SUGA','j-hope','Jimin','V','Jung Kook','Ramya'];
   const colors=['#71dfce','#ffc0d6','#84caff','#ffb24e','#ffe268','#c7a3ff','#fd917f'];
-  const friends={everly:0,mark:1,mena:2,luna:3,susie:4,wave:5,pig:6,hop:3};
+  const friends={everly:0,mark:1,mena:2,luna:3,susie:4,wave:5,pig:6,hop:3,poopsie:2,music:3,garden:5};
   const index=id=>typeof id==='number'?id:friends[id]??ids.indexOf(id);
   const name=id=>names[index(id)];
-  const instruments=['headphones','tambourine','piano','drum','bell','record','microphone'];
+  const tag=id=>['Namjoon','WWH','Agust D','Hobi','Mochi','Tae','Kookie'][index(id)];
+  // Room name, featured member and the spoken help for that activity.
+  const rooms={
+    trace:['Hangul',0,'Trace the gray lines. Try the syllables in a BTS name.'],
+    music:['OT7 Studio',3,'Tap the seven members to play a tune. Can you play it back?'],
+    picnic:['BTS Picnic',6,'Help the band pack for a picnic. Look for someone with bunny ears.'],
+    count:['Count In',1,'Count photocards, write numbers and try a sum.'],
+    build:['Tour Sets',0,'Build the set with the matching pieces.'],
+    twins:['Photo Pairs',4,'Flip two cards to match a member.'],
+    garden:['Spring Day',5,'Tap to water the flowers. Tap a cloud to water both.'],
+    find:['Fan Chant',2,'Listen for a name or a picture, then tap its card.'],
+    puppies:['Who’s Who',1,'Pick the BTS member who matches the clue.'],
+    dress:['Stage Looks',4,'Pick a member and try on an outfit for the show.'],
+    cats:['Cutie Sort',2,'Bring cats with matching faces together.'],
+    sudoku:['Cat Sudoku',5,'Fit all nine cats into every row, column and box.']
+  };
+  // Centre, square size and cut line in the original 1455 × 1536 sticker sheet.
+  // The sheet is arranged by row, not in the order of the member buttons.
+  const heads={
+    suga:[250,343,450,'M99 368 Q72 333 75 289 Q69 202 135 160 Q202 111 248 143 Q256 125 285 138 Q385 151 421 250 Q433 277 417 359 L404 410 Q396 435 363 440 Q341 496 319 511 L252 550 Q190 570 157 526 Q126 488 115 454 Q88 431 99 368Z'],
+    hope:[714,337,426,'M584 359 Q518 270 596 187 Q623 130 709 150 Q759 129 783 143 Q869 191 873 274 Q875 299 860 324 Q883 350 844 399 L816 409 Q803 469 771 498 Q699 554 653 529 Q584 471 585 411Z'],
+    v:[1134,334,450,'M973 351 Q945 265 999 178 Q1033 108 1171 125 Q1256 142 1291 210 Q1324 286 1281 386 L1251 428 L1224 425 L1200 477 L1143 528 Q1044 565 1021 530 Q968 422 973 351Z'],
+    jk:[496,780,436,'M347 822 Q300 730 336 669 Q367 593 459 582 Q558 558 618 609 Q687 660 668 767 L651 798 Q661 846 647 883 Q633 918 605 960 Q589 1019 444 936 Q425 927 406 876 Q365 868 347 822Z'],
+    rm:[846,774,448,'M693 785 L679 698 Q690 616 776 582 Q820 565 842 570 Q873 552 885 572 Q913 562 921 594 Q956 592 985 632 Q1027 698 1000 777 Q1025 797 987 853 Q976 877 955 870 Q945 916 924 930 L890 963 L851 984 L814 984 Q740 955 719 875 Q692 863 693 831 Q680 800 693 785Z'],
+    jimin:[243,1121,458,'M96 1100 Q58 1006 138 939 Q187 901 221 916 Q293 883 357 946 Q428 1008 382 1122 Q390 1177 346 1211 Q315 1319 218 1337 Q173 1339 128 1249 L112 1195 Q81 1178 96 1100Z'],
+    jin:[1129,1115,444,'M961 1120 Q934 1000 1029 941 Q1091 897 1119 928 Q1158 875 1248 951 Q1336 1033 1287 1169 L1256 1238 L1242 1239 Q1191 1321 1113 1324 Q1038 1306 1001 1224 Q956 1213 961 1120Z']
+  };
+  // Load only when BTS House opens. Keep small textures, never a player's photos.
+  let stickers;
+  async function loadStickers(){
+    const sheet=new Image(),frames={};
+    sheet.src='art/abc-angry.webp';
+    await sheet.decode();
+    for(const [key,[x,y,size,outline]] of Object.entries(heads)){
+      const face=document.createElement('canvas');
+      face.width=face.height=256;
+      const c=face.getContext('2d'),path=new Path2D(outline);
+      c.translate(128,128);c.scale(256/size,256/size);c.translate(-x,-y);
+      c.strokeStyle='#fff';c.lineWidth=16;c.lineJoin='round';c.stroke(path);
+      c.clip(path);c.imageSmoothingQuality='high';
+      c.drawImage(sheet,0,0);
+      face.dataset.head=key;
+      frames[key]=face;
+    }
+    return frames;
+  }
+  function photos(){
+    return stickers??=loadStickers().then(frames=>ids.slice(0,7).map(key=>frames[key]))
+      .catch(error=>{stickers=null;throw error;});
+  }
+  function face(i,size=256,ready){
+    const tile=document.createElement('canvas');
+    tile.width=tile.height=size;
+    tile.setAttribute('aria-hidden','true');
+    const c=tile.getContext('2d');
+    photos().then(frames=>{
+      c.imageSmoothingQuality='high';
+      c.drawImage(frames[i],0,0,size,size);
+      tile.dataset.head=ids[i];
+      ready?.();
+    },()=>{
+      c.fillStyle=colors[i];c.font='bold '+size*.18+'px sans-serif';c.textAlign='center';
+      c.fillText(names[i],size/2,size*.57,size*.95);
+      ready?.();
+    });
+    return tile;
+  }
+  let serial=0;
   function avatar(id,pose='wave'){
     const i=index(id);
     if(i===7)return ABCFamilyArt.portrait('ramya',pose);
     if(!names[i])return '';
-    const ink='#34254d',cream='#fff8da',gold='#ffcf4f',c=colors[i];
-    const path=(d,fill='none',sw=3,stroke=ink)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
-    const oval=(x,y,rx,ry,fill,stroke=ink,sw=3)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
-    const body=oval(60,61,40,37,c);
-    const art=[
-      body+path('M16 60C10 1 108 0 104 60','none',10)+path('M16 60C10 1 108 0 104 60','none',4,cream)+
-        oval(17,60,10,16,'#8861d6')+oval(103,60,10,16,'#8861d6'),
-      Array.from({length:8},(_,j)=>`<g transform="rotate(${j*45} 60 59)">${oval(60,18,10,7,gold)}</g>`).join('')+
-        oval(60,59,41,41,c)+oval(60,59,34,34,'#ffdae5','#b64571',2),
-      path('M18 40Q19 25 34 25H86Q102 25 102 41V82Q102 95 88 95H32Q18 95 18 82Z',c)+
-        path('M19 75H101V85Q101 96 90 96H30Q19 96 19 85Z',cream)+path('M32 75V95M46 75V95M60 75V95M74 75V95M88 75V95','none',2)+
-        path('M32 77V84M46 77V84M74 77V84M88 77V84','none',6),
-      path('M36 31 20 9M84 31 100 9','none',5)+oval(20,9,6,6,gold)+oval(100,9,6,6,gold)+
-        path('M18 36V83C18 106 102 106 102 83V36Z',c)+
-        oval(60,34,42,12,cream)+path('M19 81Q60 100 101 81','none',6,'#dc5e55')+
-        path('M22 79 31 88 40 84 50 94 60 86 70 94 80 84 89 88 98 79', 'none',2),
-      oval(60,24,10,11,cream)+oval(60,92,10,10,'#fd9b58')+
-        path('M24 57Q25 26 60 26Q95 26 96 57Q96 74 104 78Q113 93 93 93H27Q7 93 16 78Q24 74 24 57Z',c)+path('M18 81H102'),
-      oval(60,60,44,44,ink)+oval(60,60,39,39,ink,'#9379c4',1.5)+
-        path('M25 47Q31 31 47 26M95 73Q89 89 73 94','none',4,cream)+oval(60,60,30,30,c),
-      path('M43 76 48 100Q60 108 72 100L77 76Z','#9675e5')+oval(60,52,37,37,c)+
-        path('M34 28Q61 14 86 28M29 36Q61 21 91 36M44 22 49 33M55 18 57 31M66 18 65 31M77 22 74 33','none',2,'#bb5060')+
-        path('M53 95H67','none',4,cream)
-    ][i];
-    const up=pose==='cheer',eyes=up?path('M40 58Q45 49 50 58M70 58Q75 49 80 58'):
-      [45,75].map(x=>oval(x,56,4.2,6.3,ink,'none')+oval(x-1,54,1.5,2,cream,'none')).join('');
-    return `<svg class="ah-guest band-friend band-${ids[i]}" viewBox="0 0 120 120" role="img" aria-label="${names[i]} · ${instruments[i]}" stroke-linecap="round" stroke-linejoin="round">
-      <ellipse cx="60" cy="111" rx="39" ry="5" fill="#40205430"/>
-      <g class="band-hop">
-        ${path('M43 87V107M77 87V107','none',6)+oval(39,107,12,7,cream)+oval(81,107,12,7,cream)}
-        <g class="band-wave">${path('M89 72Q109 76 111 49','none',5)+oval(111,49,7,9,cream)}</g>
-        ${path(up?'M31 71Q12 76 9 49':'M29 69Q12 66 10 82','none',5)+oval(10,up?49:82,7,9,cream)}
-        ${art+eyes+path('M53 63Q60 67 67 63Q60 79 53 63Z','#ff7687',2.6)}
-        ${oval(36,65,6,3.5,'#ff608985','none')+oval(84,65,6,3.5,'#ff608985','none')}
-      </g></svg>`;
+    const key=ids[i],clip='ot7-'+(++serial),[x,y,size,outline]=heads[key];
+    return `<svg class="ah-guest band-friend band-${key}" viewBox="0 0 120 120" data-head="${key}" role="img" aria-label="${names[i]}">
+      <circle cx="60" cy="63" r="52" stroke="#49276a" stroke-width="4" fill="${colors[i]}"/>
+      <circle cx="60" cy="63" r="47" stroke="#fff9eb" stroke-dasharray="3 5" stroke-width="2" fill="none"/>
+      <g transform="translate(60 55) scale(${106/size}) translate(-${x} -${y})">
+        <defs><clipPath id="${clip}"><path d="${outline}"/></clipPath></defs>
+        <path d="${outline}" stroke="#fff" stroke-width="16" stroke-linejoin="round" fill="white"/>
+        <image width="1455" height="1536" clip-path="url(#${clip})" href="art/abc-angry.webp"/>
+      </g>
+      <path d="M98 71 Q99 86 113 87 Q100 89 98 103 Q96 89 83 87 Q96 85 98 71Z" fill="#fff7a8" stroke="#572d7b" stroke-width="2.5"/>
+    </svg>`;
   }
   function tile(){
-    return '<svg class="ah-guest" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 29Q9 19 22 16L73 6Q85 5 87 17L95 71Q96 83 85 85L30 94Q20 96 18 83Z" fill="#7646a8"/><rect x="13" y="14" width="73" height="73" rx="15" fill="#fff9da" stroke="#40255e" stroke-width="3"/><text x="50" y="69" font-size="56" font-family="Ancestral Hangul,sans-serif" fill="#874ab2" text-anchor="middle">한</text></svg>';
+    return avatar(0).replace('</svg>','<rect x="69" y="70" width="49" height="48" rx="11" fill="#fff9da" stroke="#482264" stroke-width="3"/><text x="94" y="106" font-size="35" font-family="Ancestral Hangul,sans-serif" fill="#7533a9" text-anchor="middle">한</text></svg>');
   }
-  return {ids,names,colors,index,name,avatar,tile};
+  return {ids,names,colors,index,name,avatar,tile,rooms,tag,photos,face};
 })();
 
 ;
@@ -182965,35 +183230,6 @@ window.AngryBTS=(()=>{
     levels:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
   };
   const icon=key=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+symbols[key]+'"/></svg>';
-  // Centre, square size and cut line in the original 1455 × 1536 sticker sheet.
-  // The sheet is arranged by row, not in the order of the member buttons.
-  const heads={
-    suga:[250,343,450,'M99 368 Q72 333 75 289 Q69 202 135 160 Q202 111 248 143 Q256 125 285 138 Q385 151 421 250 Q433 277 417 359 L404 410 Q396 435 363 440 Q341 496 319 511 L252 550 Q190 570 157 526 Q126 488 115 454 Q88 431 99 368Z'],
-    hope:[714,337,426,'M584 359 Q518 270 596 187 Q623 130 709 150 Q759 129 783 143 Q869 191 873 274 Q875 299 860 324 Q883 350 844 399 L816 409 Q803 469 771 498 Q699 554 653 529 Q584 471 585 411Z'],
-    v:[1134,334,450,'M973 351 Q945 265 999 178 Q1033 108 1171 125 Q1256 142 1291 210 Q1324 286 1281 386 L1251 428 L1224 425 L1200 477 L1143 528 Q1044 565 1021 530 Q968 422 973 351Z'],
-    jk:[496,780,436,'M347 822 Q300 730 336 669 Q367 593 459 582 Q558 558 618 609 Q687 660 668 767 L651 798 Q661 846 647 883 Q633 918 605 960 Q589 1019 444 936 Q425 927 406 876 Q365 868 347 822Z'],
-    rm:[846,774,448,'M693 785 L679 698 Q690 616 776 582 Q820 565 842 570 Q873 552 885 572 Q913 562 921 594 Q956 592 985 632 Q1027 698 1000 777 Q1025 797 987 853 Q976 877 955 870 Q945 916 924 930 L890 963 L851 984 L814 984 Q740 955 719 875 Q692 863 693 831 Q680 800 693 785Z'],
-    jimin:[243,1121,458,'M96 1100 Q58 1006 138 939 Q187 901 221 916 Q293 883 357 946 Q428 1008 382 1122 Q390 1177 346 1211 Q315 1319 218 1337 Q173 1339 128 1249 L112 1195 Q81 1178 96 1100Z'],
-    jin:[1129,1115,444,'M961 1120 Q934 1000 1029 941 Q1091 897 1119 928 Q1158 875 1248 951 Q1336 1033 1287 1169 L1256 1238 L1242 1239 Q1191 1321 1113 1324 Q1038 1306 1001 1224 Q956 1213 961 1120Z']
-  };
-  // Load only when BTS House opens. Keep small textures, never a player's photos.
-  let stickers;
-  async function loadStickers(){
-    const sheet=new Image(),frames={};
-    sheet.src='art/abc-angry.webp';
-    await sheet.decode();
-    for(const [key,[x,y,size,outline]] of Object.entries(heads)){
-      const face=document.createElement('canvas');
-      face.width=face.height=256;
-      const c=face.getContext('2d'),path=new Path2D(outline);
-      c.translate(128,128);c.scale(256/size,256/size);c.translate(-x,-y);
-      c.strokeStyle='#fff';c.lineWidth=16;c.lineJoin='round';c.stroke(path);
-      c.clip(path);c.imageSmoothingQuality='high';
-      c.drawImage(sheet,0,0);
-      frames[key]=face;
-    }
-    return frames;
-  }
   function portrait(i,src,ready){
     if(src){
       const img=new Image();
@@ -183002,22 +183238,7 @@ window.AngryBTS=(()=>{
       img.src=src;
       return img;
     }
-    const face=document.createElement('canvas'),key=BTSHouse.ids[i];
-    face.width=face.height=256;
-    face.setAttribute('aria-hidden','true');
-    stickers??=loadStickers();
-    stickers.then(frames=>{
-      face.getContext('2d').drawImage(frames[key],0,0);
-      face.dataset.head=key;
-      ready?.();
-    },()=>{
-      stickers=null;
-      const c=face.getContext('2d');
-      c.fillStyle=colors[i];c.font='bold 45px sans-serif';c.textAlign='center';
-      c.fillText(names[i],128,145,244);
-      ready?.();
-    });
-    return face;
+    return BTSHouse.face(i,256,ready);
   }
   function tile(button,paged){
     const i=BTSHouse.index('jk');
@@ -184500,6 +184721,8 @@ window.ABCDuel=(()=>{
       pane.oncancel=e=>{e.preventDefault();back();};
       document.body.append(pane);
     }
+    if(ABCHouse.bts()&&title==='Picture race')title='BTS Picture Race';
+    pane.classList.toggle('race-band',ABCHouse.bts());
     pane.setAttribute('aria-label',(ABCHouse.bts()?'BTS':'ABC')+' House · Picture race');
     if(!pane.open)pane.showModal();
     pane.innerHTML='<header><button data-race="back" aria-label="Back">‹</button><b>'+esc(title)+'</b></header><section></section>';
@@ -184671,6 +184894,7 @@ window.ABCDuel=(()=>{
     for(const i of q.choices){
       const b=button(row,'pick-'+i,'',()=>answer(q,i,b));
       b.setAttribute('aria-label',prompt(i)[0][1]);b.append(art(pictures[i]));
+      if(ABCHouse.bts())b.prepend(BTSHouse.face(ABCPlay.stickerMembers[pictures[i]],168));
     }
     message(root,q.side<0?'Tap the picture!':q.side===side?'You got a star!':opponent+' got a star!');
     listen(q.target);
@@ -184742,8 +184966,7 @@ window.ABCPorch=(()=>{
     puppies:['Puppies',null,'wave','Listen to the question. Tap a picture to hear more about it.'],
     dress:['Dress up',null,'pig','Tap the clothes to try them on!']
   };
-  // The band uses the original wording. A third field gives Piggy's caption
-  // when her recording uses a different word or spelling.
+  // ABC recordings use the alternate captions in the third field.
   const movie=['Can you find me a movie about a pig?'];
   const ideas=[
     ['Can you find something pink in your room?', 'cats'],
@@ -184834,6 +185057,17 @@ window.ABCPorch=(()=>{
     ['Pick three toys for your band. Who will sing? Who will keep the beat?', 'count'],
     ['Make up two dance moves. Can someone do them in the same order?', 'twins']
   ];
+  const fanIdeas=[
+    ['Jung Kook is our bunny. Make two bunny ears. Say “two, two” like 兔兔!', 'count'],
+    ['Find three Kims in one block. Look for 김 in Syllables.', 'trace'],
+    ['Find something purple for V. Say “I purple you!”', 'cats'],
+    ['Tap RM, Jin, SUGA, j-hope, Jimin, V and Jung Kook in order.', 'music'],
+    ['Try to get two Mochis. Can you find both Jimins?', 'twins'],
+    ['Make a stage big enough for all seven members.', 'build'],
+    ['Can you grow two flowers for Jimin and V?', 'garden'],
+    ['Listen for a cat. Who would you pick for the cat in BTS?', 'find'],
+    ['Pack a snack for seven. Did you save some for the bunny?', 'picnic']
+  ];
   const titles={trace:'Learn the Alphabet',garden:'How things grow',picnic:'Poopsie’s Picnic',find:'Listen',music:'Bird Band'};
   const symbol=(d)=>`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const outIcon=symbol('M14 7 5 16l9 9M6 16h21');
@@ -184853,6 +185087,18 @@ window.ABCPorch=(()=>{
     for(const n of [102,198]){
       c.beginPath();c.moveTo(n,10);c.lineTo(n,290);c.moveTo(10,n);c.lineTo(290,n);c.stroke();
     }
+    if(ABCHouse.bts()){
+      const lineup=ABCCatArt.lineup(ABCCatSudoku.names);
+      BTSHouse.photos().then(frames=>{
+        for(let i=0;i<9;i++){
+          const group=lineup[i].members,duo=group.length>1;
+          group.forEach((member,n)=>c.drawImage(frames[member],
+            96*(i%3)+(duo?8+33*n:13),96*Math.floor(i/3)+(duo?10+20*n:13),duo?64:82,duo?64:82));
+        }
+        tile.dataset.lineup='ot7';
+      },()=>{});
+      return tile;
+    }
     [0,null,1,2,3,null,null,4,5].forEach((coat,i)=>{
       if(coat!==null)c.drawImage(ABCCatArt.sprite(false,coat),0,0,160,140,13+i%3*96,18+Math.floor(i/3)*96,82,72);
     });
@@ -184860,7 +185106,10 @@ window.ABCPorch=(()=>{
   }
   function icon(key){
     const index=rooms[key][1];
-    if(key==='trace'&&window.ABCHouse?.bts())return BTSHouse.tile();
+    if(window.ABCHouse?.bts()&&key!=='count'){
+      if(key==='trace')return BTSHouse.tile();
+      return BTSHouse.avatar(BTSHouse.rooms[key][1]);
+    }
     if(key==='count')return ABCPlay.numberFriend(7);
     if(key==='puppies')return sprite('wave');
     return index===null?sprite(key==='cats'?'poopsie':key):sheet('icons',index,3);
@@ -184925,7 +185174,27 @@ window.ABCPorch=(()=>{
       <button type="button" aria-label="Hear this idea again"><i class="abc-speaker"></i> Again</button>
       <button type="button" aria-label="Next idea">${symbol('M11 7 20 16l-9 9M3 16h17')}</button>
       <button type="button" aria-label="Close idea">×</button>`;
-    function refresh(){doll.innerHTML=ABCDressing.portrait('luna');}
+    function refresh(){
+      doll.innerHTML=ABCHouse.bts()?BTSHouse.avatar(ABCDressing.member()):ABCDressing.portrait('luna');
+    }
+    // The two apps share a single dialog. Restore both rows of buttons
+    // on edition changes, including the row inside a running lesson.
+    const labels=new WeakMap();
+    function reskin(band){
+      for(const b of [...board.children,...$('rooms').children,...cast.querySelectorAll('[data-visit]')]){
+        const id=b.dataset.visit||b.dataset.room;
+        if(id==='sudoku'||!rooms[id])continue;
+        if(!labels.has(b))labels.set(b,[b.querySelector('b').innerHTML,b.getAttribute('aria-label')]);
+        const [label,aria]=labels.get(b);
+        const title=band?BTSHouse.rooms[id][0]:null;
+        b.querySelector('b').innerHTML=title||label;
+        b.setAttribute('aria-label',band?(id==='trace'?'Learn Hangul and the alphabet':title):aria);
+        if(id!=='dress')b.querySelector('span').innerHTML=
+          !band&&b.dataset.room==='count'?ABCPlay.art('carrot').outerHTML:icon(id);
+      }
+      kittens.replaceChildren();
+      board.querySelector('[data-visit=sudoku] span')?.replaceChildren();
+    }
     function clearTip(){
       clearTimeout(timer);caption.hidden=true;replay.remove();
       board.querySelector('.ah-idea')?.classList.remove('ah-idea');
@@ -184943,7 +185212,8 @@ window.ABCPorch=(()=>{
       cast.hidden=cats;kittens.hidden=!cats;
       if(cats&&!kittens.childElementCount){
         // Reuse Cutie Sort's art without moving its cached canvases into the yard.
-        for(const coat of [0,5,1,2,3,4]){
+        if(ABCHouse.bts())kittens.append(...BTSHouse.names.slice(0,7).map((_,i)=>BTSHouse.face(i,128)));
+        else for(const coat of [0,5,1,2,3,4]){
           const picture=ABCCatArt.sprite(false,coat);
           const cat=picture.cloneNode();
           cat.getContext('2d').drawImage(picture,0,0);
@@ -184957,16 +185227,14 @@ window.ABCPorch=(()=>{
     };
     function tip(line,target){
       clearTip();
-      if(ABCHouse.bts()&&line===rooms.picnic[3]){
-        line='Help '+BTSHouse.name('everly')+' and Poopsie pack a picnic.';
-        tools.speak(line);
-      }else tools.say(['directions',line]);
+      if(ABCHouse.bts())tools.speak(line);
+      else tools.say(['directions',line]);
       caption.textContent=line;caption.hidden=false;
       if(target)board.querySelector('[data-visit='+target+']')?.classList.add('ah-idea');
       timer=setTimeout(clearTip,7600);
     }
     function bounce(b){
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      if(!ABCHouse.bts()&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
         b.animate([{transform:'translateY(0)'},{transform:'translateY(-10%) rotate(-5deg)',offset:.38},{transform:'translateY(0)'}],{duration:380,easing:'ease-out'});
     }
     const pig=cast.querySelector('[data-host=pig]');
@@ -185016,11 +185284,12 @@ window.ABCPorch=(()=>{
       if(key==='angry')return;
       toolbar.insertBefore(together,toolbar.lastElementChild);
       together.innerHTML='<span>'+sprite('everly')+'</span><b>Play together</b>';
-      host=rooms[key][2];
-      const label=key==='trace'&&ABCHouse.bts()?'Hangul':rooms[key][0];
+      const band=ABCHouse.bts()?BTSHouse.rooms[key]:null;
+      host=band?band[1]:rooms[key][2];
+      const label=band?band[0]:rooms[key][0];
       guide.innerHTML='<span>'+sprite(host)+'</span><b>'+label+'</b><i class="abc-speaker"></i>';
       guide.setAttribute('aria-label','Hear how to play '+label);
-      guide.onclick=()=>{bounce(guide.firstChild);tip(rooms[key][3]);};
+      guide.onclick=()=>{bounce(guide.firstChild);tip(band?band[2]:rooms[key][3]);};
       ABCFamily.enter(key);
     }
     function home(){setPage('yard');}
@@ -185058,6 +185327,7 @@ window.ABCPorch=(()=>{
       const four=window.ABCHouse.age()===4;
       const band=ABCHouse.bts(),sign=porch.querySelector('.ah-sign');
       board.querySelector('[data-visit=angry], [data-visit=fling]')?.remove();
+      reskin(band);
       if(!band&&paged&&window.AngryBTS&&window.FamilyFling){
         const tile=document.createElement('button');
         tile.dataset.visit='fling';tile.type='button';
@@ -185076,20 +185346,7 @@ window.ABCPorch=(()=>{
       sign.querySelectorAll('span').forEach((b,i)=>b.textContent=(band?'BTS':'ABC')[i]);
       pig.setAttribute('aria-label',band?'Concert play ideas':'Piggy’s play ideas');
       pig.firstChild.innerHTML=sprite('pig');
-      cast.querySelector('[data-visit=puppies] span').innerHTML=sprite('wave');
-      for(const b of [board.querySelector('[data-visit=trace]'),d.querySelector('[data-room=trace]')]){
-        b.setAttribute('aria-label',band?'Learn Hangul and the alphabet':titles.trace);
-        b.querySelector('span').innerHTML=icon('trace');
-        b.querySelector('b').textContent=band?'Hangul':'ABC';
-      }
-      d.querySelector('[data-room=puppies] span').innerHTML=icon('puppies');
-      d.querySelector('[data-room=count] span').innerHTML=band?icon('count'):ABCPlay.art('carrot').outerHTML;
-      deck=four?missions:starters;
-      if(window.ABCHouse.bts()){
-        // Use a name the child can choose for the clapping game.
-        deck=(four?concertMissions:concertStarters).concat(deck.map(pair=>
-          pair===ideas[6]?['Clap the beats in your name!', 'music']:pair));
-      }
+      deck=band?fanIdeas.concat(four?concertMissions:concertStarters):four?missions:starters;
       book=saved;ABCDressing.use(book);focus=null;
       if(paged){
         pages.firstElementChild.textContent=band?'Kids':'Page 1';
@@ -185127,22 +185384,23 @@ window.ABCDressing=(()=>{
   const luna=original('luna'),susie=original('susie-older'),mark=original('mark');
   const skins=[luna.skin||'#f3be98','#ffe1c8','#f7d19f','#dca16e','#bf7d54','#9d5f45','#774533','#533434'];
   const dyes=[luna.hairColor||'#352630','#7e4335','#d76733','#f3c455','#e5dee2','#de4e84','#7c51b9','#257899'];
-  const options={
+  const swatches={
     clothes:['Strawberries','Overalls','Rainbow','Astronaut','Bumblebee','Ballerina','Dinosaur','Sailor'],
     extra:['No extras','Bow','Cat ears','Glasses','Daisy','Crown','Sprout','Stars'],
     style:['Pigtails','Bob','Buns','Curls','Long hair','Short hair','Braids','No hair'],
     dye:['Black','Brown','Orange','Blond','Silver','Pink','Purple','Blue'],
     skin:skins.map((_,i)=>'Skin tone '+(i+1))
   };
-  const tabs=Object.keys(options);
-  const labels=['Clothes','Extras','Hair','Colors','Skin'];
+  const tabs=Object.keys(swatches);
+  const tabLabels=['Clothes','Extras','Hair','Colors','Skin'];
   // Ignore unknown fields and out-of-range choices from older or imported saves.
   function choices(){
     return Object.fromEntries(tabs.map(k=>{
       const i=book.look?.[k];
-      return [k,Number.isInteger(i)&&i>=0&&i<options[k].length?i:0];
+      return [k,Number.isInteger(i)&&i>=0&&i<swatches[k].length?i:0];
     }));
   }
+  const member=()=>choices().style%7;
   function person(who,look){
     if(who==='mark')return {skin:mark.skin||'#df9f79',hair:mark.hairColor||'#59515a',style:8,clothes:8,extra:3,adult:true};
     if(who==='susie')return {skin:susie.skin||'#efb18e',hair:susie.hairColor||'#66423b',style:9,clothes:9,extra:0,adult:true};
@@ -185323,9 +185581,19 @@ window.ABCDressing=(()=>{
   function mount(host,api){
     use(api.book);
     const four=window.ABCHouse.age()===4,bts=window.ABCHouse.bts();
+    // Keep the same five saved indices. BTS uses the last three for member,
+    // stage lights and backdrop, independent of the portrait's appearance.
+    const labels=bts?['Outfit','Extras','Member','Lights','Set']:tabLabels;
+    const options=bts?{...swatches,
+      style:BTSHouse.names.slice(0,7),
+      dye:['Purple','Gold','Mint','Pink','Blue','Peach','Silver','White'],
+      skin:['Magic Shop','Spring Day','Blue & Grey','Sunset','Butter','Black Swan','Sea','Dawn']
+    }:swatches;
+    const lights=['#bf8dff','#ffd36b','#74ffdb','#ff98cd','#80caff','#ff996d','#c4d3e6','#fff'];
+    const sets=['#4b2887','#b75080','#295da7','#b74739','#a86b05','#17172b','#15665b','#563e67'];
     const resetName=bts?'Reset my outfit':'Reset to Luna';
     const root=document.createElement('div');
-    root.className='abc-dressing';
+    root.className=bts?'abc-dressing dress-tour':'abc-dressing';
     root.innerHTML=`<div class="dress-room">
       <div class="dress-stage">
         <button type="button" aria-label="Wave hello" class="dress-doll"></button>
@@ -185344,7 +185612,34 @@ window.ABCDressing=(()=>{
     host.replaceChildren(root);
     const find=name=>root.querySelector('.dress-'+name);
     const doll=find('doll'),items=find('items'),bar=find('tabs');
-    let current='clothes';
+    let current=bts?'style':'clothes';
+    function paintDoll(){
+      if(!bts){doll.innerHTML=portrait();return;}
+      const look=choices(),i=member(),stage=find('stage');
+      stage.style.setProperty('--spot',lights[look.dye]);
+      stage.style.setProperty('--set',sets[look.skin]);
+      const p=person('luna',{...look,skin:0});
+      const neck=path('M74 91V111Q84 122 94 111V91',p.skin,ink,2);
+      doll.innerHTML=svg(extras(p.clothes)+arms(p)+clothes(p.clothes)+neck);
+      doll.append(BTSHouse.face(i));
+      doll.insertAdjacentHTML('beforeend',svg(accessory(p.extra)));
+      doll.setAttribute('aria-label',BTSHouse.names[i]+' on stage. Tap for the next member.');
+      const badge=document.createElement('span');
+      badge.textContent=i===1&&p.clothes===3?'The Astronaut':i===2&&p.extra===2?'Meowgust D':BTSHouse.tag(i);
+      doll.append(badge);
+      const tab=bar.children[tabs.indexOf('style')];
+      tab.querySelector('canvas')?.remove();
+      tab.prepend(BTSHouse.face(i));
+    }
+    function preview(k,i){
+      if(!bts)return item(k,i);
+      if(k==='style')return '<span>'+(i===6?'JK':BTSHouse.names[i])+'</span>';
+      if(k==='dye'||k==='skin'){
+        const color=(k==='dye'?lights:sets)[i];
+        return svg(dot(32,32,26,color,ink,2)+move(32,32,1.45,k==='dye'?star:sparkle),'0 0 64 64');
+      }
+      return item(k,i);
+    }
     // The invitation is optional. Every swatch still works at any time.
     const costumes=[[3,7],[4,4],[6,5],[7,3],[1,6],[5,2],[2,1],[0,4]];
     let clue,target,solved=false;
@@ -185373,6 +185668,7 @@ window.ABCDressing=(()=>{
       paintClue();api.speak(describe());
     }
     function wave(){
+      if(bts)return;
       doll.classList.remove('waving');
       void doll.offsetWidth;
       doll.classList.add('waving');
@@ -185383,7 +185679,7 @@ window.ABCDressing=(()=>{
       b.onclick=fn;parent.append(b);return b;
     }
     function markSelection(){
-      const chosen=choices()[current];
+      const chosen=bts&&current==='style'?member():choices()[current];
       [...items.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===chosen)));
     }
     function show(k){
@@ -185391,9 +185687,15 @@ window.ABCDressing=(()=>{
       [...bar.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(tabs[i]===k)));
       items.setAttribute('aria-label',labels[tabs.indexOf(k)]);
       items.replaceChildren();
-      options[k].forEach((label,i)=>pick(items,label,item(k,i),()=>{
-        change({...choices(),[k]:i},k==='skin'?'':label);
-      }));
+      options[k].forEach((label,i)=>{
+        const choice=pick(items,label,preview(k,i),()=>{
+          change({...choices(),[k]:i},!bts&&k==='skin'?'':label);
+        });
+        if(bts&&k==='style'){
+          choice.className='dress-member';
+          choice.prepend(BTSHouse.face(i));
+        }
+      });
       markSelection();
     }
     const [restore,mix,finish]=find('actions').children;
@@ -185406,7 +185708,7 @@ window.ABCDressing=(()=>{
       if(undo)undoLooks.set(next,undo);
       book.look=next;
       labelRestore();
-      doll.innerHTML=portrait();
+      paintDoll();
       wave();markSelection();
       if(four&&!solved){
         if(!missing()){
@@ -185418,9 +185720,9 @@ window.ABCDressing=(()=>{
       api.save();api.refresh();api.pass();
       if(line)api.speak(line);
     }
-    const icons=[item('clothes',0),item('extra',5),item('style',0),
+    const icons=[item('clothes',bts?3:0),item('extra',5),bts?'':item('style',0),
       svg(dot(14,14,9,'#eb5f81',ink,1.6)+dot(28,14,9,gold,ink,1.6)+dot(21,27,9,'#41baaa',ink,1.6),'0 0 42 42'),
-      svg(head({...person('luna',choices()),style:7,extra:0}),'20 7 128 128')];
+      bts?preview('skin',0):svg(head({...person('luna',choices()),style:7,extra:0}),'20 7 128 128')];
     tabs.forEach((k,i)=>pick(bar,labels[i],icons[i]+'<span>'+labels[i]+'</span>',()=>{
       if(k!==current){
         const previous=current;
@@ -185441,7 +185743,11 @@ window.ABCDressing=(()=>{
       change({...now,clothes:roll('clothes'),extra:roll('extra')},'Surprise!',undoLooks.get(book.look)||now);
     };
     finish.onclick=()=>api.home();
-    doll.onclick=()=>{wave();api.speak('Hello!');};
+    doll.onclick=()=>{
+      if(!bts){wave();api.speak('Hello!');return;}
+      const style=(member()+1)%7;
+      change({...choices(),style},BTSHouse.names[style]);
+    };
     host.hint=()=>{
       if(four){
         if(solved)return ABCFamily.point(clue);
@@ -185449,11 +185755,12 @@ window.ABCDressing=(()=>{
         show(k);ABCFamily.point(items.children[target[k]]);
         return api.speak('Try '+options[k][target[k]]+'!');
       }
-      const next=(choices()[current]+1)%options[current].length;
+      const now=bts&&current==='style'?member():choices()[current];
+      const next=(now+1)%options[current].length;
       ABCFamily.point(items.children[next]);
       api.speak('Can you try '+options[current][next]+'?');
     };
-    doll.innerHTML=portrait();show(current);
+    paintDoll();show(current);
     if(four){
       root.classList.add('dress-missions');
       clue=document.createElement('button');clue.type='button';clue.className='dress-clue';
@@ -185463,7 +185770,7 @@ window.ABCDressing=(()=>{
     }
     return ()=>root.remove();
   }
-  return {use,portrait,lunaHead,mount};
+  return {use,portrait,lunaHead,mount,member};
 })();
 
 ;
@@ -185569,9 +185876,11 @@ window.ABCPicnic=(()=>{
 
   function mount(host,api){
     const bts=window.ABCHouse.bts();
-    const names=bts?Object.fromEntries(Object.keys(family).map(id=>[id,id==='poopsie'?'Poopsie':BTSHouse.name(id)])):family;
+    const members={everly:0,mark:1,mena:2,luna:3,susie:4,wave:5,poopsie:6};
+    const names=bts?Object.fromEntries(Object.entries(members).map(([id,i])=>[id,BTSHouse.names[i]])):family;
+    const ears=svg('<g fill="#fff9fe" stroke="#633d81" stroke-width="5"><ellipse cx="25" cy="47" rx="15" ry="42" transform="rotate(-12,25,47)"/><ellipse cx="75" cy="47" rx="15" ry="42" transform="rotate(12,75,47)"/></g><path stroke="#f8a4cb" stroke-width="13" d="M20 24L29 68M80 24L71 68"/>');
     const root=document.createElement('div');
-    root.className='pp-book';
+    root.className=bts?'pp-book pp-tour':'pp-book';
     root.innerHTML=`<div class="pp-scene"></div><div class="pp-story">
       ${button('voice','voice','Hear the story again',speak)}
       <div class="pp-text"><span role="status"></span><div class="pp-pages"></div></div>
@@ -185580,6 +185889,10 @@ window.ABCPicnic=(()=>{
     const $=sel=>root.querySelector(sel);
     const scene=$('.pp-scene'),message=$('.pp-text span'),next=$('.pp-next');
     function player(who,box,crowned=false){
+      if(bts){
+        const badge='<span class="pp-body pp-star" data-pp-member="'+members[who]+'"><b>'+names[who]+'</b>';
+        return wrap('actor',badge+(crowned?wrap('hat',hat):'')+'</span>',box);
+      }
       const pet=who==='poopsie'||who==='mena';
       const image=api.friend(who)+(crowned?wrap('hat',hat):'');
       return wrap('actor',wrap(pet?'body pp-pet':'body',image),box);
@@ -185598,13 +185911,15 @@ window.ABCPicnic=(()=>{
       const {page,picked}=state,{total,words,each,hide}=plan;
       switch(page){
         case 0:
-          if(ready())return `${cap(nums[total])} ${words}s! Let's find Poopsie.`;
+          if(ready())return `${cap(nums[total])} ${words}s! Let's find ${names.poopsie}.`;
+          if(!picked.length&&bts)return `Help RM and j-hope pick ${nums[total]} ${words}s for the picnic!`;
           if(!picked.length)return `Hi, I'm ${names.everly}! Let's pick ${nums[total]} ${words}s for our picnic.`;
           return `${cap(nums[picked.length])} in the basket. Pick ${nums[total-picked.length]} more!`;
         case 1:
-          if(ready())return `There you are, Poopsie! Behind the ${['basket','bush','stump'][hide]}!`;
+          if(ready())return `There you are, ${names.poopsie}! Behind the ${['basket','bush','stump'][hide]}!`;
+          if(!four()&&!state.round&&bts)return "Where’s Jung Kook? Look for bunny ears!";
           if(!four()&&!state.round)return "Where's Poopsie? Look for a striped tail!";
-          return [`Find Poopsie next to ${names.susie}, far from ${names.mark}.`,`Find Poopsie between ${names.susie} and ${names.mark}.`,`Find Poopsie next to ${names.mark}, far from ${names.susie}.`][hide];
+          return [`Find ${names.poopsie} next to ${names.susie}, far from ${names.mark}.`,`Find ${names.poopsie} between ${names.susie} and ${names.mark}.`,`Find ${names.poopsie} next to ${names.mark}, far from ${names.susie}.`][hide];
         case 2:
           if(ready())return `A ${marks[plan.pattern.at(-1)][0]}! ${names.mena}'s blanket is ready.`;
           return `${names.mena}'s blanket is missing a patch. What comes next?`;
@@ -185612,7 +185927,7 @@ window.ABCPicnic=(()=>{
           if(ready())return `${cap(nums[each])} ${words}${each===1?'':'s'} each! Everybody has the same.`;
           if(!stock())return 'Who has the fewest? Tap their plate to share.';
           return `Tap the plates. Give everyone the same number of ${words}s.`;
-        case 4:return wearing==='poopsie'?`Poopsie's wearing ${names.mark}'s hat! Tap a friend.`:'Tap a friend to pass the hat.';
+        case 4:return wearing==='poopsie'?`${names.poopsie}'s wearing ${names.mark}'s hat! Tap a friend.`:'Tap a friend to pass the hat.';
       }
     }
     function cluster(n,slots=n){
@@ -185642,10 +185957,10 @@ window.ABCPicnic=(()=>{
       const {hide}=plan;
       return player('susie',at(10,9,28,48))+player('mark',at(62,9,28,48),true)+
         [basket,shrub,stump].map((prop,i)=>{
-          const clue=i===hide&&(!four()||mistakes)?wrap('tail',tail):'';
+          const clue=i===hide&&(!four()||mistakes)?wrap('tail',bts?ears:tail):'';
           const pos=at(2+i*33,43,30,54);
           if(i===hide&&state.found)return wrap('found',player('poopsie'),pos);
-          return button('hider',i,'Look behind the '+['basket','bush','stump'][i]+(clue?', striped tail':''),wrap('hide-box',clue+wrap('place',prop)),pos);
+          return button('hider',i,'Look behind the '+['basket','bush','stump'][i]+(clue?(bts?', bunny ears':', striped tail'):''),wrap('hide-box',clue+wrap('place',prop)),pos);
         }).join('');
     }
     function blanket(){
@@ -185672,7 +185987,7 @@ window.ABCPicnic=(()=>{
         (stock()?wrap('tray',basket+cluster(stock())):wrap('balanced',ready()?svg('<path stroke="#fff9da" stroke-width="15" d="M20 46L44 72 82 26"/>'):'?'));
     }
     function finale(){
-      const cast=['susie','everly','mark','luna','poopsie','mena'];
+      const cast=bts?Object.keys(members):['susie','everly','mark','luna','poopsie','mena'];
       const dish=wrap('dish',cluster(plan.each));
       const feast=wrap('feast',juice+dish+(plan.guests.length===3?dish:basket)+dish+juice);
       return wrap('cloth','')+`<div class="pp-cast">${cast.map(n=>button('pal',n,'Give '+names[n]+' the hat',
@@ -185688,6 +186003,9 @@ window.ABCPicnic=(()=>{
     function paint(){
       scene.dataset.page=state.page;
       scene.innerHTML=meadow(state.page)+[pick,peek,blanket,share,finale][state.page]();
+      if(bts)for(const badge of scene.querySelectorAll('[data-pp-member]')){
+        badge.prepend(BTSHouse.face(Number(badge.dataset.ppMember)));
+      }
       layout();
       $('.pp-pages').innerHTML=repeat(5,i=>`<i class="${i<=state.page?'pp-read':''}"></i>`);
       next.hidden=!ready();
@@ -185747,7 +186065,7 @@ window.ABCPicnic=(()=>{
           if(i!==plan.hide){
             if(four()&&mistakes===0){mistakes++;paint();bounce($('.pp-tail'));}
             else bounce(b);
-            tell('Look for a tail behind the '+['basket','bush','stump'][plan.hide]+'.');return;
+            tell('Look for '+(bts?'bunny ears':'a tail')+' behind the '+['basket','bush','stump'][plan.hide]+'.');return;
           }
           state.found=true;break;
         case 2:
@@ -185782,13 +186100,21 @@ window.ABCPicnic=(()=>{
         case 4:
           from=$('.pp-hat').getBoundingClientRect();
           wearing=key;to='.pp-hat';
-          line={
+          line=bts?{
+            everly:"RM! Is that a hat or a tiny museum?",
+            mark:"One giant hat for Jin, The Astronaut!",
+            mena:"SUGA! Is that a hat or a cat bed?",
+            luna:"j-hope! Hope it fits!",
+            susie:"Jimin! Can a mochi wear a hat?",
+            wave:"V! I purple your hat!",
+            poopsie:"Jung Kook! Is there room for bunny ears?"
+          }[key]:{
             luna:`${names.luna}! Can you balance a sock on your head?`,
             mark:`${names.mark}! Where did you get that hat?`,
             susie:`${names.susie}! What else could be a hat?`,
             everly:`I'm ${names.everly}! Let's trade hats.`,
             poopsie:"Poopsie! Can you purr like a cat?",
-            mena:bts?`${names.mena}! Can you sing a song about a hat?`:"Mena! How would you put on a hat with a trunk?"
+            mena:"Mena! How would you put on a hat with a trunk?"
           }[key];
           break;
       }
@@ -185796,7 +186122,7 @@ window.ABCPicnic=(()=>{
       if(state.page!==4)save();
       paint();
       if(to)fly(drop||from,$(to));
-      if(state.page===1)bounce($('.pp-found'));
+      if(!bts&&state.page===1)bounce($('.pp-found'));
       if(ready()&&state.page!==4)bounce(next);
       if(keyboard){
         const target=ready()&&state.page!==4?next:scene.querySelector('[data-pick="'+key+'"]')||scene.querySelector('button');
@@ -185885,6 +186211,11 @@ window.ABCMusic=(()=>{
     ['Blue drop','G',392,'#5abffe','#3565bf','#9eeffe','M12 1C8 6 3 10 3 15C3 25 21 25 21 15C21 10 16 6 12 1Z'],
     ['Purple moon','A',440,'#c796ff','#8342b5','#f3c1ff','M14 2A10 10 0 1 0 22 16Q7 18 14 2Z']
   ];
+  // Keep the five existing notes and add two in the next octave for OT7.
+  const seven=birds.concat([
+    ['Mint diamond','High C',523.25,'#7ee5ec','#208889','#aeffff','M12 1L23 12L12 23L1 12Z'],
+    ['Pink flower','High D',587.33,'#ff91ca','#b3397b','#ffe0fa','M7 7C7 -1 17 -1 17 7C25 7 25 17 17 17C17 25 7 25 7 17C-1 17 -1 7 7 7Z']
+  ]);
   const crests=[
     'M28 31Q30 21 46 16Q56 13 59 3Q69 8 65 18L72 14Q73 24 67 28',
     'M46 25Q44 13 34 10C38 4 50 7 51 14Q56 2 66 9Q58 14 57 25',
@@ -185911,7 +186242,7 @@ window.ABCMusic=(()=>{
     night:'<path d="M15 2A10 10 0 1 0 22 15A10 10 0 0 1 15 2" fill="#fff1a5"/><path d="M19 5V9M17 7H21"/>'
   };
   const mark=name=>`<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none">${icons[name]}</svg>`;
-  const sign=n=>`<path d="${birds[n][6]}" fill="${birds[n][3]}" stroke="${birds[n][4]}" stroke-width="2" stroke-linejoin="round"/>`;
+  const sign=n=>`<path d="${seven[n][6]}" fill="${seven[n][3]}" stroke="${seven[n][4]}" stroke-width="2" stroke-linejoin="round"/>`;
   function bird(n){
     const [,,,body,shadow,light]=birds[n];
     return `<svg viewBox="0 0 100 108" aria-hidden="true" class="am-chick">
@@ -185972,17 +186303,17 @@ window.ABCMusic=(()=>{
   }
 
   const bounded=(x,max,fallback=0)=>Number.isInteger(x)&&x>=0&&x<=max?x:fallback;
-  function restore(data={}){
-    return {song:Array.isArray(data?.song)?data.song.slice(0,8).map(n=>bounded(n,4,null)):[],
+  function restore(data={},count){
+    return {song:Array.isArray(data?.song)?data.song.slice(0,8).map(n=>bounded(n,count-1,null)):[],
       tempo:bounded(data?.tempo,2,1),night:data?.night===true,
       echo:bounded(data?.echo,999),pattern:bounded(data?.pattern,999)};
   }
-  function riddle(mode,wins){
-    const pool=[0,1,2,3,4],pick=()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+  function riddle(mode,wins,count){
+    const pool=Array.from({length:count},(_,i)=>i),pick=()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0];
     const a=pick(),b=pick(),c=pick();
     if(mode==='echo'){
       const tune=[a,b];
-      while(tune.length<Math.min(8,2+Math.floor(wins/3)))tune.push(Math.floor(Math.random()*5));
+      while(tune.length<Math.min(8,2+Math.floor(wins/3)))tune.push(Math.floor(Math.random()*count));
       return tune;
     }
     // At least two full cycles precede the missing beat. The starting phase
@@ -185993,26 +186324,27 @@ window.ABCMusic=(()=>{
     return Array.from({length},(_,i)=>cycle[i%cycle.length]);
   }
   function mount(host,api){
-    const data=api.book.music=restore(api.book.music);
+    const bts=window.ABCHouse.bts(),notes=bts?seven:birds;
+    const data=api.book.music=restore(api.book.music,notes.length);
     const four=window.ABCHouse.age()===4;
     const scene=document.createElement('div');
-    scene.className='abc-music';
+    scene.className=bts?'abc-music am-concert':'abc-music';
     const control=(action,icon,label,extra='')=>`<button type="button" data-music="${action}" aria-label="${label}">${mark(icon)}${extra}</button>`;
     scene.innerHTML=`<div class="am-garden">
-      ${landscape()}
-      <div class="am-modes" role="group" aria-label="Bird games">
-        ${control('make','make','Make a song','Make')}${control('echo','echo','Echo the birds','Echo')}${control('pattern','pattern','What comes next?','Next?')}
+      ${bts?'':landscape()}
+      <div class="am-modes" role="group" aria-label="${bts?'OT7 Studio':'Bird games'}">
+        ${control('make','make','Make a song','Make')}${control('echo','echo',bts?'Echo the members':'Echo the birds','Echo')}${control('pattern','pattern','What comes next?','Next?')}
       </div>
       ${control('sun','day','Night bells')}
       ${control('hear','hear','Hear instructions','<span role="status"></span>')}
-      <div class="am-band" role="group" aria-label="Birds from low to high">
+      <div class="am-band" role="group" aria-label="${bts?'Fan chant order, low to high':'Birds from low to high'}">
         <svg class="am-twig" viewBox="0 0 560 88" preserveAspectRatio="none" aria-hidden="true">
           <path d="M23 32Q290 39 535 30C555 29 555 59 535 59Q324 72 23 63C8 63 7 32 23 32Z" stroke="#6f443e" stroke-width="4" fill="#bc6e54"/>
           <path d="M20 40Q286 45 537 37" stroke="#ffbe78" stroke-width="10" stroke-linecap="round"/>
           <path d="M42 53L110 55M253 52L296 52M400 50L468 49" stroke="#975947" stroke-width="4" stroke-linecap="round"/>
           ${sprig(15,8,.9,.85)}${sprig(545,6,-.9,.85)}
         </svg>
-        ${birds.map(([name,note],i)=>`<button type="button" data-bird="${i}" aria-label="${name} bird, ${note}">${bird(i)}${mark('make')}</button>`).join('')}
+        ${bts?notes.map(([name,note],i)=>`<button type="button" data-bird="${i}" aria-label="${BTSHouse.names[i]}, ${name}, ${note}"><b>${i===6?'JK':BTSHouse.names[i]}</b><svg aria-hidden="true" viewBox="0 0 24 24">${sign(i)}</svg></button>`).join(''):birds.map(([name,note],i)=>`<button type="button" data-bird="${i}" aria-label="${name} bird, ${note}">${bird(i)}${mark('make')}</button>`).join('')}
       </div>
       <div class="am-sheet">
         <div class="am-score" role="group" aria-label="Beats"></div>
@@ -186027,6 +186359,7 @@ window.ABCMusic=(()=>{
     const find=sel=>scene.querySelector(sel);
     const action=name=>find(`[data-music="${name}"]`);
     const band=Array.from(scene.querySelectorAll('[data-bird]'));
+    if(bts)band.forEach((pad,i)=>pad.prepend(BTSHouse.face(i)));
     const score=find('.am-score'),hint=find('[role="status"]');
     const undo=[],singers=[];
     const delays=[760,535,330],tempoNames=['Slow','Medium','Fast'];
@@ -186035,7 +186368,7 @@ window.ABCMusic=(()=>{
     const making=()=>mode==='make';
     const echo=()=>mode==='echo';
     const cue=()=>echo()?answer:prompt.length-1;
-    const demo=[0,2,3,4,3,2,1,0];
+    const demo=bts?[0,1,2,3,4,5,6,null]:[0,2,3,4,3,2,1,0];
     const empty=()=>!data.song.length;
     function song(){
       if(making())return empty()?demo:data.song;
@@ -186044,15 +186377,17 @@ window.ABCMusic=(()=>{
     function discovery(){
       if(echo())return 'You sang all '+prompt.length+' notes!';
       const period=prompt.length<7?2:3;
-      const colors=prompt.slice(0,period).map(n=>birds[n][0].split(' ')[0]).join(', ');
+      const colors=prompt.slice(0,period).map(n=>bts?BTSHouse.names[n]:birds[n][0].split(' ')[0]).join(', ');
       return colors+'! That repeats every '+period+' beats.';
     }
     function sentence(){
+      if(making()&&bts)return 'Play all seven in fan chant order, or make your own song. Tap a beat to change it.';
       if(making())return 'Tap the birds to make a song. Tap a beat to change it.';
       if(won)return discovery()+' Tap the arrow for another song.';
+      if(bts)return echo()?'Tap the members in the same order.':'Listen to the pattern. Who plays next?';
       return echo()?'Can you sing it back? Tap the birds in the same order.':'Listen to the pattern. Which bird sings next?';
     }
-    const message=()=>making()?data.song.length===8?'Tap a beat to change it':'Tap a bird to sing!':won?
+    const message=()=>making()?data.song.length===8?'Tap a beat to change it':bts?'Tap a member!':'Tap a bird to sing!':won?
       'You did it!':echo()?'Sing it back!':'Who sings next?';
     const describe=(button,name)=>button.setAttribute('aria-label',name);
     function paint(){
@@ -186089,7 +186424,7 @@ window.ABCMusic=(()=>{
         const hide=!making()&&!won&&(echo()?i>=answer&&data.echo>=(four?1:3)&&i!==beat:i===cue());
         const muted=echo()&&!won&&i>=answer&&!hide&&i!==beat;
         const glyph=hide?'?':n===undefined?'<i></i>':n===null?mark('rest'):`<svg aria-hidden="true" viewBox="0 0 24 24">${sign(n)}</svg>`;
-        const label=hide?'unknown':n===undefined?'empty':n===null?'rest':birds[n][0];
+        const label=hide?'unknown':n===undefined?'empty':n===null?'rest':bts?BTSHouse.names[n]:birds[n][0];
         item.innerHTML=glyph;
         item.classList.toggle('am-cursor',current&&!playing);
         item.classList.toggle('am-active',i===beat);
@@ -186119,7 +186454,7 @@ window.ABCMusic=(()=>{
       who.classList.add('am-sings');
       singers[n]=setTimeout(()=>who.classList.remove('am-sings'),Math.min(415,delays[data.tempo]-35));
       if(!mixer)return;
-      const time=ctx.currentTime,hz=birds[n][2],night=data.night;
+      const time=ctx.currentTime,hz=notes[n][2],night=data.night;
       window.FarmScore?.duck(750);
       for(const [multiple,volume,duration] of night?[[1,.13,.91],[2.01,.055,.6],[4.01,.016,.19]]:[[1,.135,.43],[2,.03,.29]]){
         const osc=ctx.createOscillator(),amp=ctx.createGain();
@@ -186176,7 +186511,7 @@ window.ABCMusic=(()=>{
       }else{
         // Age four starts with a three-note echo and a three-beat pattern.
         // Keep the first echo visible. Hear and Hint stay available forever.
-        prompt=riddle(mode,data[mode]+(four?(echo()?3:2):0));
+        prompt=riddle(mode,data[mode]+(four?(echo()?3:2):0),notes.length);
         api.speak(echo()?'Sing it back!':'Who sings next?');
         listen(1450);
       }
@@ -186204,8 +186539,8 @@ window.ABCMusic=(()=>{
       if(won){paint();return;}
       if(n!==prompt[cue()]){
         paint();show();
-        hint.textContent='Try the glowing bird';
-        api.speak('Try the '+birds[prompt[cue()]][0].toLowerCase()+'.');
+        hint.textContent=bts?'Try '+BTSHouse.names[prompt[cue()]]:'Try the glowing bird';
+        api.speak(bts?hint.textContent:'Try the '+birds[prompt[cue()]][0].toLowerCase()+'.');
         return;
       }
       api.pass();
@@ -186304,20 +186639,20 @@ window.ABCMusic=(()=>{
 'use strict';
 window.ABCGarden=(()=>{
   const colors=['pink','blue'];
-  const names=['Pink','Blue'];
+  const pairs=[[4,5],[0,3],[1,2],[6,4],[5,6],[1,0]];
   const nums=['zero','one','two','three','four','five','six','seven','eight'];
   const steps=n=>nums[n]+(n===1?' step':' steps');
   const svg=body=>`<svg viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`;
   const cloud=svg(`<path d="M22 57C-2 55-1 24 20 23C26-4 68-4 73 23C101 17 108 55 81 57Z" fill="#fff" stroke="#4b9dbc" stroke-width="4"/>
     <g fill="#2888b7"><ellipse cx="37" cy="28" rx="3" ry="5"/><ellipse cx="61" cy="28" rx="3" ry="5"/><path d="M42 36Q50 42 56 36Q51 52 42 36Z"/></g>
     <g fill="#429adf">${[21,49,77].map((x,i)=>`<path transform="translate(${x} ${i===1?73:62})" d="M0 0Q-15 20 0 21Q15 19 0 0"/>`).join('')}</g>`);
-  function face(i){
+  function face(i,bts){
     const a=i?'#5482d3':'#ec647c',b=i?'#93c7ff':'#ffb3c7';
     return svg(`<g stroke="${a}" stroke-width="2.8">${Array.from({length:9},(_,j)=>`<ellipse transform="rotate(${j*40} 50 50)" cx="50" cy="21" rx="14" ry="19" fill="${b}"/>`).join('')}</g>
       <circle cx="50" cy="50" r="29" fill="#ffdb64" stroke="#eb9740" stroke-width="3"/>
-      <g fill="#4d3831"><ellipse cx="40" cy="46" rx="3" ry="5"/><ellipse cx="60" cy="46" rx="3" ry="5"/>
+      ${bts?'':`<g fill="#4d3831"><ellipse cx="40" cy="46" rx="3" ry="5"/><ellipse cx="60" cy="46" rx="3" ry="5"/>
       <path d="M43 56Q50 60 57 56Q50 72 43 56Z"/></g>
-      <g fill="#ff9370"><circle cx="33" cy="55" r="4"/><circle cx="67" cy="55" r="4"/></g>`);
+      <g fill="#ff9370"><circle cx="33" cy="55" r="4"/><circle cx="67" cy="55" r="4"/></g>`}`);
   }
   function challenge(round){
     // Eventually make the most interesting case common. The shorter plant
@@ -186339,6 +186674,7 @@ window.ABCGarden=(()=>{
   // A new garden or a different player's save never inherits this Undo.
   const undoPlots=new WeakMap();
   function mount(el,api){
+    const bts=window.ABCHouse.bts(),names=['Pink','Blue'];
     const saved=api.book.garden;
     let round=Number.isSafeInteger(saved?.round)&&saved.round>=0?saved.round:0;
     let free=saved?.free===true;
@@ -186346,10 +186682,10 @@ window.ABCGarden=(()=>{
     let puzzle=free?saved.puzzle:saved,beforeReset=undoPlots.get(saved);
     const plot=Array.isArray(saved?.plot)&&saved.plot.length===2&&saved.plot.every(x=>Number.isInteger(x)&&x>=1&&x<=8)?saved.plot.slice():[1,1];
     let task,height,fresh,won=false,rained=false,line,again,answer;
-    el.innerHTML=`<div class="ah-garden">
-      <div class="ag-toolbar"><button data-grow="puzzle">Can you?</button><button data-grow="free">My garden</button></div>
+    el.innerHTML=`<div class="ah-garden${bts?' ag-spring':''}">
+      <div class="ag-toolbar"><button data-grow="puzzle">${bts?'Spring Day':'Can you?'}</button><button data-grow="free">My garden</button></div>
       <div class="ag-plants">${colors.map((c,i)=>`<button data-plant="${i}" class="ag-${c}">
-        <span class="ag-stalk"></span><span class="ag-head">${face(i)}</span>
+        <span class="ag-stalk"></span><span class="ag-head">${face(i,bts)}</span>
         <b class="ag-pot"></b><span class="ag-rain"></span></button>`).join('')}</div>
       <div class="ag-foot"><button data-grow="hear"><i class="abc-speaker"></i><span aria-live="polite"></span></button>
       <button data-grow="go"></button></div>
@@ -186374,7 +186710,13 @@ window.ABCGarden=(()=>{
         const n=height[i];
         p.style.setProperty('--ag-n',n);
         p.setAttribute('aria-label',names[i]+' flower, '+steps(n)+(allow&&!won&&(task.match||free)?', tap to water':''));
-        p.querySelector('.ag-pot').textContent=n;
+        const pot=p.querySelector('.ag-pot');
+        pot.textContent=n;
+        if(bts){
+          const label=document.createElement('small');
+          label.textContent=names[i];
+          pot.prepend(label);
+        }
         const stalk=p.querySelector('.ag-stalk');
         stalk.replaceChildren();
         for(let j=1;j<=n;j++){
@@ -186399,6 +186741,16 @@ window.ABCGarden=(()=>{
       return task.growth?'Which flower grew more in the rain?':'Which flower is taller now?';
     }
     function begin(restore=false){
+      if(bts){
+        // Start with the '95 and '94 lines. Keep each pair through the replay.
+        const pair=pairs[round%pairs.length];
+        plants.forEach((plant,i)=>{
+          names[i]=BTSHouse.names[pair[i]];
+          const head=plant.querySelector('.ag-head');
+          head.querySelector('canvas')?.remove();
+          head.append(BTSHouse.face(pair[i]));
+        });
+      }
       task=challenge(round);won=false;rained=false;again=[];fresh=[0,0];answer=-1;
       height=free?plot:task.start.slice();
       if(task.match){
@@ -186444,6 +186796,8 @@ window.ABCGarden=(()=>{
       if(!restoring)api.pass();
     }
     function finish(s){
+      if(bts&&round%pairs.length===0)s='The ’95 line! '+s;
+      if(bts&&round%pairs.length===1)s='The ’94 line! '+s;
       won=true;round++;paint();save();api.reward();say(s);api.pass();
     }
     function choose(i){
@@ -186854,9 +187208,13 @@ window.ABCFamily=(()=>{
     "added": "How many carrots did you add?"
 };
   const portrait=(id,pose='wave')=>ABCHouse.bts()?BTSHouse.avatar(id,pose):ABCFamilyArt.portrait(id,pose);
-  const line=id=>ABCHouse.bts()&&id==='picnic'?'Take turns packing the picnic. Can you tell the story together?':ideas[id];
+  function line(id){
+    if(!ABCHouse.bts())return ideas[id];
+    if(id==='added')return 'How many photocards did you add?';
+    return BTSHouse.rooms[id]?.[2]||ideas[id];
+  }
   const bands={trace:'rm',count:'jin',find:'suga',twins:'hope',puppies:'jimin',
-    build:'v',picnic:'jk',music:'ramya',garden:'jimin',dress:'v'};
+    build:'v',picnic:'jk',music:'hope',garden:'jimin',dress:'v'};
   let people=family,adults=Object.keys(people);
   let house,api,key,adult,button,overlay,tip,team=false,grown=false,fade;
   const cycles={abcHouse:0,btsHouse:0};
@@ -186882,7 +187240,7 @@ window.ABCFamily=(()=>{
     const turns=team&&!panel()?.setTeam;
     const child=turns&&!grown;
     const label=child?'Your turn':people[adult];
-    button.innerHTML='<span>'+(child?ABCDressing.portrait('luna'):portrait(adult))+'</span><b>'+label+'</b>';
+    button.innerHTML='<span>'+(child?ABCHouse.bts()?BTSHouse.avatar(ABCDressing.member()):ABCDressing.portrait('luna'):portrait(adult))+'</span><b>'+label+'</b>';
     button.setAttribute('aria-label',(turns?label+(grown?'’s turn':'')+'. ':'')+'Get help from '+people[adult]);
     button.classList.toggle('af-team',turns);
     button.classList.toggle('af-child',child);
@@ -186891,7 +187249,7 @@ window.ABCFamily=(()=>{
     people=ABCHouse.bts()?Object.fromEntries(BTSHouse.ids.map(id=>[id,BTSHouse.name(id)])):family;
     adults=Object.keys(people);
     key=id;adult=(ABCHouse.bts()?bands:original)[id];button.hidden=false;
-    if(key==='trace')adult=adults[cycles[house.dataset.edition]%adults.length];
+    if(key==='trace')adult=adults[cycles[house.dataset.edition]%(ABCHouse.bts()?7:adults.length)];
     showTurn();
   }
   function pass(){
@@ -187054,7 +187412,11 @@ window.ABCTicketShop=(()=>{
     {id:'five',name:'5 more minutes',cost:6,minutes:5,art:clock},
     {id:'ten',name:'10 more minutes',cost:12,minutes:10,art:clock}
   ];
-  const art=item=>item.art||ABCPorch.sheet('words',item.word,4,3);
+  // RM hosts the collection. Keep IDs, prices and the approval flow unchanged.
+  const member={bunny:6,kitten:2,bird:4,kite:1,ball:3,puppy:5};
+  const card=item=>ABCHouse.bts()&&!item.minutes;
+  const title=item=>card(item)?BTSHouse.names[member[item.id]]:item.name;
+  const art=item=>card(item)?BTSHouse.avatar(member[item.id]):item.art||ABCPorch.sheet('words',item.word,4,3);
   const ticket='<i class="ts-ticket" aria-hidden="true">★</i>';
   const handoff='Take this to your mommy and daddy and ask them if they approve the purchase.';
   const timeLeft=until=>Math.max(0,Math.ceil((until-Date.now())/1000));
@@ -187114,7 +187476,8 @@ window.ABCTicketShop=(()=>{
     shop.oncancel=e=>{e.preventDefault();back();};
     function frame(){
       stop();
-      shop.innerHTML=`<div class="ts-bar"><b>Ticket Shop</b>
+      shop.classList.toggle('ts-band',ABCHouse.bts());
+      shop.innerHTML=`<div class="ts-bar"><b>${ABCHouse.bts()?'Photo Shop':'Ticket Shop'}</b>
         <span aria-label="${book.tickets} tickets">${ticket} ${book.tickets}</span>
         <button aria-label="Back" class="ts-close">‹</button></div><div class="ts-body"></div>`;
       shop.querySelector('.ts-close').onclick=back;
@@ -187124,6 +187487,12 @@ window.ABCTicketShop=(()=>{
     function play(item){
       const toy=shop.querySelector('[data-play="'+item.id+'"]');
       if(!toy)return;
+      if(card(item)){
+        const i=member[item.id];
+        shop.querySelector('.ts-tip').textContent=title(item)+' · '+ABCKorean.chant[i]+' · '+BTSHouse.tag(i);
+        ABCHouse.say(['speech',title(item)],['korean',ABCKorean.chant[i]]);
+        return;
+      }
       if(item.clip)ABCHouse.say(['english',item.clip]);
       else speak(item.name);
       if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -187142,27 +187511,28 @@ window.ABCTicketShop=(()=>{
     }
     function shelf(newItem){
       const body=frame();
-      body.innerHTML=`<div class="ts-field" role="group" aria-label="My meadow">
-          <div class="ts-sun">${ABCPorch.sheet('words',3,4,3)}</div>
-          <div class="ts-child">${ABCDressing.portrait()}</div></div>
+      body.innerHTML=`<div class="ts-field" role="group" aria-label="${ABCHouse.bts()?'My BTS lineup':'My meadow'}">
+          <div class="ts-sun">${ABCHouse.bts()?'★':ABCPorch.sheet('words',3,4,3)}</div>
+          <div class="ts-child">${ABCHouse.bts()?BTSHouse.avatar(0):ABCDressing.portrait()}</div></div>
         <div class="ts-tip" role="status"></div>
         <div class="ts-grid"></div><div class="ts-time"></div>`;
       const [field,tip,grid,times]=body.children;
       tip.textContent=book.shop.owned.length?'Tap a friend or toy to play!':'Pick a friend or toy for your meadow!';
+      if(ABCHouse.bts())tip.textContent=book.shop.owned.length?'Tap a photocard to hear the name.':'Collect six photocards to join RM!';
       if(timeLeft(until))tick();
       for(const item of stock){
         const owned=book.shop.owned.includes(item.id);
         const b=document.createElement('button');
         b.dataset.item=item.id;
-        b.setAttribute('aria-label',owned?'Play with '+item.name:item.name+', '+item.cost+' tickets');
-        b.innerHTML=art(item)+'<b>'+item.name+'</b><span>'+(owned?'✓ Play':ticket+' '+item.cost)+'</span>';
+        b.setAttribute('aria-label',owned?'Play with '+title(item):title(item)+', '+item.cost+' tickets');
+        b.innerHTML=art(item)+'<b>'+title(item)+'</b><span>'+(owned?'✓ Play':ticket+' '+item.cost)+'</span>';
         if(item.minutes){
           b.dataset.time=item.minutes;b.disabled=!!timeLeft(until);times.append(b);
         }else grid.append(b);
         if(owned){
           b.className='ts-owned';
           const toy=document.createElement('button');
-          toy.dataset.play=item.id;toy.setAttribute('aria-label','Play with '+item.name);
+          toy.dataset.play=item.id;toy.setAttribute('aria-label','Play with '+title(item));
           toy.innerHTML=art(item);field.append(toy);
           toy.onclick=b.onclick=()=>play(item);
         }else b.onclick=()=>preview(item);
@@ -187175,12 +187545,12 @@ window.ABCTicketShop=(()=>{
       const detail=document.createElement('div');
       detail.className='ts-preview';
       body.append(detail);
-      detail.innerHTML=art(item)+`<b>${item.name}</b>
+      detail.innerHTML=art(item)+`<b>${title(item)}</b>
         <span class="ts-price">${ticket} ${item.cost} tickets</span>`;
       const message=document.createElement('p');
       const missing=item.cost-book.tickets;
       message.textContent=!enough?'Earn '+missing+' more ticket'+(missing===1?'':'s')+'!':
-        ask?handoff:'Add this to your meadow?';
+        ask?handoff:card(item)?'Add this photocard to your lineup?':'Add this to your meadow?';
       detail.append(message);
       let answer,field;
       if(ask){
@@ -187219,7 +187589,7 @@ window.ABCTicketShop=(()=>{
         actions.append(buy);
       }
       if(ask)ABCHouse.say(['directions',handoff]);
-      else speak(item.name+'. '+item.cost+' tickets. '+message.textContent);
+      else speak(title(item)+'. '+item.cost+' tickets. '+message.textContent);
     }
     open.onclick=()=>{
       if(!current()||shop.open||house.dataset.page!=='yard')return;
@@ -187318,6 +187688,7 @@ window.ABCScripts=(()=>{
     panel.innerHTML='<section><header><button id="as-back" aria-label="Back">‹</button>'+
       '<h2 id="as-title"></h2><button id="as-close" aria-label="Close">×</button></header></section>';
     $('title').textContent=title;
+    if(api.korean)$('title').prepend(BTSHouse.face(0,96));
     $('back').onclick=back;$('close').onclick=finish;
     return panel.firstElementChild;
   }
@@ -187402,6 +187773,10 @@ window.ABCScripts=(()=>{
       '<div id="as-choices"></div></div><footer><button id="as-draw">Trace it</button>'+
       '<strong role="status" id="as-result"></strong><button id="as-next">Next ›</button></footer>');
     draw($('shape'),deck,row[0]);
+    if(api.korean){
+      const members=deck===api.meaning[2]?ABCKorean.matches(row[0]):[];
+      $('title').firstChild.replaceWith(BTSHouse.face(members[0]??index%7,96));
+    }
     const caption=label(deck,row);
     $('clue').textContent=mixed?caption:name;
     const prompt=()=>{
@@ -187965,6 +188340,10 @@ window.ABCHouse=(()=>{
     const context=ko&&ABCKorean.context?.(current());
     $('example').hidden=!context;
     $('example').textContent=context||'';
+    if(context&&deck===2){
+      const photos=ABCKorean.matches(ch).map(i=>BTSHouse.face(i,88));
+      $('example').prepend(...photos);
+    }
     $('example').onclick=()=>{
       const word=ABCKorean.example?.(current());
       if(word)say(['korean',word]);
@@ -188055,6 +188434,12 @@ window.ABCHouse=(()=>{
       b.innerHTML='<span></span><small></small><em></em>';
       b.children[0].lang=lang(which);b.children[0].style.fontFamily=font(which);
       b.children[0].textContent=glyph(ch);b.children[1].textContent=en;b.children[2].textContent=sound()?'':zh;
+      if(bts()&&!sound()&&which===2){
+        const group=document.createElement('div');
+        group.className='ot7-syllable';
+        for(const member of ABCKorean.matches(ch))group.append(BTSHouse.face(member,80));
+        b.append(group);
+      }
       if(book.stamps.includes(ch))b.classList.add('done');
       b.onclick=()=>{rememberTrace();deck=which;show(i);};
       tiles.append(b);
