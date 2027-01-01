@@ -1,0 +1,77 @@
+"""Run the packaged ABC House with only the URLs available in Android's WebView."""
+import os
+import sys
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+assets = Path(sys.argv[1]).resolve()
+origin = 'https://appassets.androidplatform.net/'
+errors = []
+
+
+def respond(route):
+    url = route.request.url
+    path = (assets / urlsplit(url).path.lstrip('/')).resolve()
+    if url.startswith(origin) and path.is_relative_to(assets) and path.is_file():
+        route.fulfill(path=path)
+    else:
+        errors.append(url)
+        route.abort()
+
+
+def back():
+    assert page.evaluate('handleBack()')
+
+
+with sync_playwright() as pw:
+    with pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),
+                            args=['--autoplay-policy=no-user-gesture-required']) as browser:
+        page = browser.new_page(viewport={'width': 1280, 'height': 800}, is_mobile=True, has_touch=True)
+        page.set_default_timeout(10000)
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+        page.route('**/*', respond)
+        page.goto(origin + 'abc-house/index.html')
+        yard = page.locator('#abc-yard')
+        expect(yard).to_be_visible()
+        page.tap('#abc-hello')
+        page.wait_for_function('!!ABCSounds.everly?.welcome')
+        page.tap('button[data-age="4"]')
+        page.tap('[data-visit=trace]')
+        page.tap('#abc-cards')
+        back()
+        expect(page.locator('#abc-ink')).to_be_visible()
+        back()
+        expect(yard).to_be_visible()
+
+        page.tap('[data-abc-page="2"]')
+        page.tap('[data-visit=cats]')
+        expect(page.locator('#abc-cats')).to_be_visible()
+        back()
+        page.tap('[data-visit=sudoku]')
+        expect(page.locator('#abc-sudoku [data-cell]')).to_have_count(81)
+        back()
+        page.tap('[data-visit=fling]')
+        expect(page.locator('#abc-angry[data-game=fling] .ab-canvas')).to_be_visible()
+        page.tap('[data-ab=levels]')
+        expect(page.locator('.ab-panel')).to_be_visible()
+        back()
+        expect(page.locator('.ab-panel')).to_be_hidden()
+        back()
+        expect(yard).to_be_visible()
+
+        # A fresh JS context must recover the local save and handle Android Back.
+        page.set_viewport_size({'width': 390, 'height': 844})
+        page.reload()
+        expect(page.locator('button[data-age="4"]')).to_have_attribute('aria-pressed', 'true')
+        back()
+        expect(page.locator('#resume')).to_be_visible()
+        expect(page.locator('#ancestral')).to_be_hidden()
+        assert not page.evaluate('handleBack()')
+        page.tap('#resume')
+        expect(yard).to_be_visible()
+        assert not errors, errors
+
+print('PASS offline ABC House, voice pack, tracing, Cutie Sort, Cat Sudoku, Family Fling, save, Back and resume')
