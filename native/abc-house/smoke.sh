@@ -45,8 +45,12 @@ adb shell wm dismiss-keyguard
 user=$(adb shell am get-current-user | tr -d '\r')
 adb shell pm path --user "$user" "$pkg" | grep '^package:'
 intent=(-a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$pkg")
-adb shell cmd package resolve-activity --brief --user "$user" "${intent[@]}" | grep -F "$pkg/"
-adb shell am start -W --user "$user" "${intent[@]}"
+# Just like the home screen, launch the concrete component returned by
+# PackageManager. A package-only implicit start can require CATEGORY_DEFAULT.
+component=$(adb shell cmd package resolve-activity --brief --user "$user" "${intent[@]}" | tr -d '\r' | tail -n1)
+echo "Resolved launcher: $component"
+[[ "$component" == "$pkg/.MainActivity" || "$component" == "$pkg/$pkg.MainActivity" ]]
+adb shell am start -W --user "$user" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$component"
 
 # The activity reports readiness only after the WebView renders the yard and game buttons.
 for attempt in {1..45}; do
