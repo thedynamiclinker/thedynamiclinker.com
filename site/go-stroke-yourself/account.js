@@ -1,7 +1,10 @@
 (function membership() {
 'use strict';
 const site = 'https://stroke.thedynamiclinker.com';
-const here = [site, 'https://gostrokeyourself.com'].includes(location.origin);
+const hosted = [site, 'https://gostrokeyourself.com'].includes(location.origin);
+const android = window.AndroidAccount, apple = window.webkit?.messageHandlers?.gsyAccount;
+const inApp = !!(android || apple);
+const here = hosted || inApp;
 const pages = ['account','plans','billing','register','login','password'];
 const prices = ['$100', '$50', '$25', '$12.50'];
 const offers = ['Negotiate', 'Haggle', 'Play hardball'];
@@ -18,7 +21,7 @@ const fieldError = () => '<p id="member-error" role="alert"></p>';
 const handoff = (text, hash, css = 'solid') => ext(text, site + '/#' + hash, css);
 function navBar() {
   const bar = $('members');
-  if (!bar || !here) return;
+  if (!bar || !hosted) return;
   bar.innerHTML = `<div class="bar"><a href="#home" class="wordmark"><img alt="" width="34" height="34" src="./icon-192.png"><span>Go Stroke Yourself</span></a>
     <a href="#plans">Plans</a><a class="account-link" href="#account">${user ? 'Account' : 'Log in'}</a></div>`;
 }
@@ -148,7 +151,41 @@ function problem(code) {
   alert.textContent = message;
   alert.scrollIntoView({block:'nearest'});
 }
+// Native code owns the session cookie. The packaged page gets JSON only.
+let callId = 0, billingReturn = false;
+const requests = new Map();
+if (inApp) window.gsyAccountReply = (id, status, text) => {
+  const req = requests.get(id);
+  if (!req) return;
+  requests.delete(id);
+  clearTimeout(req.timeout);
+  try {
+    const data = JSON.parse(text);
+    if (status !== 200) throw Error(req.path.startsWith('billing/') ? status === 401 ? 'sign_in_required' : 'billing' : data.error);
+    req.resolve(data);
+  } catch (error) { req.reject(error); }
+};
+function deviceAPI(path, body) {
+  return new Promise((resolve, reject) => {
+    const id = ++callId;
+    const timeout = setTimeout(()=>{
+      requests.delete(id);
+      reject(Error('unavailable'));
+    }, 35000);
+    requests.set(id,{resolve,reject,path,timeout});
+    const input = JSON.stringify({id,path,body});
+    try {
+      if (android) android.request(input);
+      else apple.postMessage(input);
+    } catch (e) {
+      requests.delete(id);
+      clearTimeout(timeout);
+      reject(e);
+    }
+  });
+}
 async function api(path, body) {
+  if (inApp) return deviceAPI(path,body);
   const res = await fetch('/api/'+path, {
     credentials:'same-origin', redirect:'error', cache:'no-store',
     ...(body ? {method:'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {})
@@ -277,7 +314,15 @@ document.addEventListener('click', async event => {
     const result = await api('billing/'+key, checkout ? {stage} : {});
     const destination = new URL(result.url);
     if (destination.origin !== (checkout ? 'https://checkout.stripe.com' : 'https://billing.stripe.com')) throw Error('billing');
-    if (location.hash === initial) location.assign(destination.href);
+    if (location.hash !== initial) return;
+    if (inApp) {
+      // Both system browsers require a deliberate user tap to open an outside site.
+      const line = $('member-error');
+      if (!line) return;
+      line.innerHTML = ext(checkout?'Open Stripe checkout':'Open Stripe billing',destination.href,'solid wide');
+      line.querySelector('a').addEventListener('click',()=>{billingReturn=true;});
+      line.scrollIntoView({block:'nearest'});
+    } else location.assign(destination.href);
   } catch (error) {
     disable(false);
     if (error.message === 'sign_in_required' || error.message === 'billing') await refreshMember();
@@ -295,7 +340,14 @@ initialOffer();
 window.addEventListener('hashchange', initialOffer);
 window.addEventListener('pageshow',e=>{ if (e.persisted) refreshMember(); });
 window.addEventListener('online',()=>{ if (offline) refreshMember(); });
-window.members = {page, mount, restore, here,
+document.addEventListener('visibilitychange',()=>{
+  if (!document.hidden && billingReturn) {
+    billingReturn = false;
+    location.hash = 'billing';
+    refreshMember();
+  }
+});
+window.members = {page, mount, restore, hosted,
   links: () => go('Plans','plans','link') + (here ? go('Account','account','link') : handoff('Account','account','link'))
 };
 document.addEventListener('DOMContentLoaded',refreshMember);

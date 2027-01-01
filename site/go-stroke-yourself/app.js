@@ -142,7 +142,7 @@ function home(){
  ${row('people',g('Who’s around?','People & places'),g('Wilmington and online.','Local groups, equipment and classes.'))}
  ${row('live/news',g('What’s new?', 'News & research'),g('What are they trying now?','Headlines, papers and studies.'))}
  ${row('theology','Theological Questions',g('Do your folks watch you from heaven?','For when a higher power strokes you.'))}
- <div class="account-nav">${go('About us','about','link')}${window.members?.here?'':window.members?.links()||''}</div></div>`;
+ <div class="account-nav">${go('About us','about','link')}${window.members?.hosted?'':window.members?.links()||''}</div></div>`;
 }
 function theology(){
  return head(g('A word from us','An official statement'),'Theological Questions')+`<div class="reading">
@@ -388,7 +388,7 @@ async function refresh(force=false){
  if(route()[0]==='live')render(true);
  const signal=new AbortController(),timer=setTimeout(()=>signal.abort(),16000);
  try{
-   const result=await fetch(window.members?.here?'/api/go-stroke-yourself/feed':'https://ld0.org/api/go-stroke-yourself/feed',{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:signal.signal});
+   const result=await fetch(window.members?.hosted?'/api/go-stroke-yourself/feed':'https://ld0.org/api/go-stroke-yourself/feed',{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:signal.signal});
    if(!result.ok)throw Error();
    const data=await result.json();
    if(!Object.keys(sections).every(k=>Array.isArray(data[k]))||!Number.isFinite(Date.parse(data.updated)))throw Error();
@@ -454,7 +454,7 @@ function helpContent(){
  <p>${g('You can show someone this.','If it’s hard to find the words, show someone this message.')}</p><blockquote>“I’m having a hard time. Can you stay with me and help me tell my doctor today?”</blockquote></article>
  ${arRow(article('stroke-signs'))}${arRow(article('rough-day'))}${peRow(person('novant'))}`;
 }
-const version='1.2.0';
+const version='1.2.1';
 function wardCredits(){
  return `<section class="ward-credits" aria-labelledby="company">
  <header><b>About us</b>

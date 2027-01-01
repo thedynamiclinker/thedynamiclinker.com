@@ -6,6 +6,8 @@ on:
     paths:
       - native/go-stroke-yourself/android/**
       - site/go-stroke-yourself/**
+      - gsy/bundle-native.mjs
+      - gsy/package-lock.json
       - .github/scripts/go-stroke-yourself-release.py
       - .github/workflows/go-stroke-yourself-apk.yml
 permissions:
@@ -26,6 +28,13 @@ jobs:
           sparse-checkout: |
             /native/go-stroke-yourself/android/
             /site/go-stroke-yourself/
+            /gsy/bundle-native.mjs
+            /gsy/package.json
+            /gsy/package-lock.json
+      - name: Bundle the offline password checker
+        run: |
+          npm ci --prefix gsy --ignore-scripts --no-audit --no-fund
+          node gsy/bundle-native.mjs
       - name: Test and build without signing credentials
         run: |
           set -euo pipefail

@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 import WebKit
 import AVFoundation
@@ -164,6 +165,7 @@ private struct LocalView: UIViewRepresentable {
     func updateUIView(_ web: WKWebView, context: Context) { context.coordinator.startIfNeeded(web) }
 
     static func dismantleUIView(_ web: WKWebView, coordinator: LocalAssets) {
+        coordinator.cancelAccountRequests()
         coordinator.web = nil
         coordinator.speaker.stopSpeaking(at: .immediate)
         for name in LocalAssets.handlers { web.configuration.userContentController.removeScriptMessageHandler(forName: name) }
@@ -172,8 +174,83 @@ private struct LocalView: UIViewRepresentable {
     }
 }
 
+// Keep the server's Secure, HttpOnly __Host-gsy cookie in the native app's
+// persistent cookie store. WebKit receives only the JSON response, never headers.
+private final class AccountTransport: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private static let origin = "https://stroke.thedynamiclinker.com"
+    private static let session: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.httpCookieStorage = .shared
+        config.httpShouldSetCookies = true
+        config.urlCache = nil
+        config.urlCredentialStorage = nil
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.timeoutIntervalForRequest = 15
+        config.timeoutIntervalForResource = 25
+        return URLSession(configuration: config, delegate: AccountTransport(), delegateQueue: nil)
+    }()
+
+    // Do not forward authentication or a request body to any redirect target.
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+
+    static func makeRequest(_ input: [String: Any]) -> URLRequest? {
+        guard let path = input["path"] as? String else { return nil }
+        let post: Bool
+        switch path {
+        case "account/me", "billing/status":
+            post = false
+        case "account/register", "account/login", "account/password", "account/logout",
+             "billing/checkout", "billing/portal":
+            post = true
+        default: return nil
+        }
+        guard let url = URL(string: origin + "/api/" + path) else { return nil }
+        var request = URLRequest(url: url)
+        request.setValue(origin, forHTTPHeaderField: "Origin")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if post {
+            guard let body = input["body"] as? [String: Any],
+                  let data = try? JSONSerialization.data(withJSONObject: body, options: .withoutEscapingSlashes),
+                  data.count <= 16384 else { return nil }
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = data
+        } else if input["body"] != nil {
+            return nil
+        }
+        return request
+    }
+
+    static func send(_ request: URLRequest) async -> (Int, String) {
+        let failure = (503, #"{"error":"unavailable"}"#)
+        do {
+            let (bytes, response) = try await session.bytes(for: request)
+            defer { bytes.task.cancel() }
+            guard let http = response as? HTTPURLResponse, http.url == request.url,
+                  !(300...399).contains(http.statusCode),
+                  http.mimeType == "application/json", http.expectedContentLength <= 65536 else { return failure }
+            var data = Data()
+            for try await byte in bytes {
+                guard data.count < 65536, !Task.isCancelled else { return failure }
+                data.append(byte)
+            }
+            guard try JSONSerialization.jsonObject(with: data) is [String: Any],
+                  let json = String(data: data, encoding: .utf8) else { return failure }
+            return (http.statusCode, json)
+        } catch {
+            return failure
+        }
+    }
+}
+
 @MainActor private final class LocalAssets: NSObject, WKURLSchemeHandler, WKNavigationDelegate, WKScriptMessageHandler, AVSpeechSynthesizerDelegate {
-    static let handlers = ["gsyUpdates", "gsySpeech"]
+    static let handlers = ["gsyUpdates", "gsySpeech", "gsyAccount"]
+    private var accountRequests: [Int: Task<Void, Never>] = [:]
     weak var web: WKWebView?
     let speaker = AVSpeechSynthesizer()
     private var reading: AVSpeechUtterance?
@@ -212,6 +289,8 @@ private struct LocalView: UIViewRepresentable {
               let url = message.frameInfo.request.url, LocalFiles.name(url) == "index.html",
               let value = message.body as? String else { return }
         switch message.name {
+        case "gsyAccount":
+            receiveAccountRequest(value, from: message.frameInfo)
         case "gsyUpdates" where value == "check":
             callbacks.onCheck()
         case "gsySpeech":
@@ -224,6 +303,46 @@ private struct LocalView: UIViewRepresentable {
             reading = utterance
             speaker.speak(utterance)
         default: break
+        }
+    }
+
+    func cancelAccountRequests() {
+        for request in accountRequests.values { request.cancel() }
+        accountRequests.removeAll()
+    }
+
+    func webView(_ view: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        cancelAccountRequests()
+    }
+
+    private func receiveAccountRequest(_ value: String, from frame: WKFrameInfo) {
+        guard let current = web?.url, LocalFiles.name(current) == "index.html",
+              value.utf8.count <= 20480,
+              let object = try? JSONSerialization.jsonObject(with: Data(value.utf8)),
+              let input = object as? [String: Any], let number = input["id"] as? NSNumber,
+              CFGetTypeID(number) != CFBooleanGetTypeID(),
+              let id = Int(exactly: number.doubleValue), (1...9007199254740991).contains(id),
+              accountRequests[id] == nil else { return }
+
+        func reply(_ status: Int, _ json: String) {
+            guard let web = self.web, let url = web.url, LocalFiles.name(url) == "index.html" else { return }
+            web.callAsyncJavaScript("window.gsyAccountReply?.(requestID, httpStatus, jsonBody)",
+                arguments: ["requestID": id, "httpStatus": status, "jsonBody": json],
+                in: frame, in: .page, completionHandler: nil)
+        }
+        guard let request = AccountTransport.makeRequest(input) else {
+            reply(400, #"{"error":"invalid_request"}"#)
+            return
+        }
+        guard accountRequests.count < 6 else {
+            reply(429, #"{"error":"rate_limited"}"#)
+            return
+        }
+        accountRequests[id] = Task { @MainActor [weak self] in
+            let (status, json) = await AccountTransport.send(request)
+            guard !Task.isCancelled, let self else { return }
+            self.accountRequests[id] = nil
+            reply(status, json)
         }
     }
 
