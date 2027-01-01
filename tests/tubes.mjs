@@ -14,7 +14,9 @@ for (const [version, name, type] of [
   ['v2', 'Take-Me-to-Church-Reanimated.mp4', 'video/mp4'],
   ['v6', 'Bound-2-Yahweh.mp4', 'video/mp4'],
   ['v7', '100-Years-Yahweh.mp4', 'video/mp4'],
+  ['v15', '100-Years-Yahweh-V2.mp4', 'video/mp4'],
   ['v7', 'Milk-and-Honey-Yahweh.mp4', 'video/mp4'],
+  ['v15', 'Milk-and-Honey-Yahweh-V2.mp4', 'video/mp4'],
   ['v8', 'Elastic-Heart-Yahweh.mp4', 'video/mp4'],
   ['v11', 'Elastic-Heart-YHWH-Abraham-V2.mp4', 'video/mp4'],
   ['v14', 'My-Eyes.mp4', 'video/mp4'],
@@ -28,7 +30,7 @@ for (const [version, name, type] of [
   ['v4', 'Take-Me-to-Church-Yahweh.mp4', 'video/mp4'],
   ['v3', 'Chandelier-Starlight.mp4', 'video/mp4']
 ]) {
-  const inCreator = ['v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12', 'v14'].includes(version);
+  const inCreator = ['v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12', 'v14', 'v15'].includes(version);
   const path = '/ancestral/tubes/' + version + '/' + name;
   test(name + ' only offers opt-in attachments for Creator', async () => {
     const preview = {async fetch(request) {
@@ -128,7 +130,9 @@ for (const [version, name, type] of [
 for (const [revision, file] of [
   ['v6', 'Bound-2-Yahweh.mp4'],
   ['v7', '100-Years-Yahweh.mp4'],
+  ['v15', '100-Years-Yahweh-V2.mp4'],
   ['v7', 'Milk-and-Honey-Yahweh.mp4'],
+  ['v15', 'Milk-and-Honey-Yahweh-V2.mp4'],
   ['v8', 'Elastic-Heart-Yahweh.mp4'],
   ['v11', 'Elastic-Heart-YHWH-Abraham-V2.mp4'],
   ['v14', 'My-Eyes.mp4'],
@@ -170,6 +174,10 @@ for (const [revision, file] of [
     assert.equal(movie.headers.get('etag'), '"e850a0b6d4f049ebd0b8bb839623a686b58c84e4eb895016dcb96f8ecf743bbe"');
     assert.equal(movie.headers.get('content-length'), '204210610');
     assert.equal((await read('Elastic-Heart-Yahweh.mp4')).status, 404);
+  }
+  if (revision === 'v15') {
+    assert.equal((await read(file.replace('-V2', ''))).status, 404);
+    assert.equal((await read(file.replace('-V2', '-V3'))).status, 404);
   }
   if (revision === 'v7') {
     const original = file.startsWith('100-Years') ?
