@@ -132,7 +132,7 @@ test("switching modes preserves typed text, the current joke and each email draf
 test("swearing starts on, is independent of Grug and never edits personal notes",async () => {
   const storage = new Map(), r = reader(storage);
   assert.equal(r.state.swear,true);
-  const routes = ["home","saved","try","help","about","doctors","theology","people","read",
+  const routes = ["home","saved","try","revue","help","about","doctors","theology","people","read",
     ...r.plans.map(a=>"plan/"+a.id),...r.ARTICLES.map(a=>"article/"+a.id),
     ...r.CONTACTS.map(a=>"contact/"+a.id)];
   const swears = /\b(?:dumbass|assholes?|ass|fuck\w*|shit|goddamn|damn|bitch|dick|hell)\b/i;
@@ -217,4 +217,68 @@ test("Strokeaholics Anonymous opens from Home and stays a placeholder in every r
     assert.doesNotMatch(page,/<form|<input|mailto:|href=|data-member=/);
     await r.click(toggle);
   }
+});
+
+test("each act is optional, reversible, local and fresh each day, with old shirt saves intact",async()=>{
+  const storage=new Map(),r=reader(storage);
+  assert.match(r.visit("home"),/href="#revue"/);
+  assert.match(r.visit("plan/shirt"),/The Slow Stroke Revue/);
+  await r.click("goal:shirt");
+  await r.click("act:on");
+  await r.click("act:off");
+  await r.click("act:off");
+  await r.click("voice:her");
+  const next=reader(storage);
+  assert.match(next.visit("saved"),/href="#revue"/);
+  assert.match(next.visit("revue"),/Did that today/);
+  assert.equal(next.state.narrator,"her");
+  assert.deepEqual([...next.state.revue.marks],["on"]);
+  next.state.revue.day="1999-12-31";
+  assert.doesNotMatch(next.visit("revue"),/Did that today/);
+  await next.click("act:shirt");
+  assert.deepEqual([...next.state.revue.marks],["shirt"]);
+  assert.equal(next.state.goal,"shirt");
+});
+
+test("only the matching voice and the matching wording are recorded",async()=>{
+  const r=reader();
+  r.visit("revue");
+  r.nodes.page.querySelector=selector=>({
+    innerText:selector,closest:()=>({querySelectorAll:()=>[{innerText:selector}]})
+  });
+  const files=()=>Array.from(runInNewContext("readingList()",r.sandbox),part=>part.file);
+  assert.deepEqual(files(),["revue","stage","shirt","off","on"].map(part=>"him-"+part+".mp3"));
+  await r.click("voice:her");
+  assert.equal(files()[3],"her-off.mp3");
+  await r.click("swear");
+  assert.equal(files()[3],"");
+  await r.click("simple");
+  assert.ok(files().every(file=>!file));
+  await r.click("simple");
+  await r.click("voice:regular");
+  assert.ok(files().every(file=>!file));
+});
+
+test("offline reader preloads both performances and serves valid audio byte ranges",async()=>{
+  const sw=readFileSync(new URL("../site/go-stroke-yourself/sw.js",import.meta.url),"utf8");
+  const scope="https://stroke.thedynamiclinker.com/";
+  let audio;
+  const ctx={self:{registration:{scope},addEventListener(){}},URL,Response,
+    caches:{open:async()=>({match:async()=>new Response(audio)})}};
+  const {files,cachedResponse}=runInNewContext(sw+"\n;({files,cachedResponse})",ctx);
+  const names=files.filter(n=>n.endsWith(".mp3"));
+  assert.ok(names.length>=16);
+  for(const name of names){
+    assert.ok(names.includes(name.replace(/^him-/,"her-")));
+    audio=readFileSync(new URL("../site/go-stroke-yourself/"+name,import.meta.url));
+    assert.ok(audio.length>1024);
+  }
+  const url=new URL(names.at(-1),scope);
+  const get=range=>cachedResponse(new Request(url,{headers:{Range:range}}),url);
+  const start=await get("bytes=0-1");
+  assert.equal(start.status,206);
+  assert.equal(start.headers.get("Content-Range"),"bytes 0-1/"+audio.length);
+  assert.deepEqual(Buffer.from(await start.arrayBuffer()),audio.subarray(0,2));
+  assert.deepEqual(Buffer.from(await (await get("bytes=-45")).arrayBuffer()),audio.subarray(-45));
+  assert.equal((await get("bytes="+audio.length+"-")).status,416);
 });

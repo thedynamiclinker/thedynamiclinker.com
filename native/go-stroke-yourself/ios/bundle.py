@@ -6,7 +6,7 @@ import struct
 import sys
 
 ROOT = Path(__file__).resolve().parents[3] / "site/go-stroke-yourself"
-ASSET = re.compile(r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:html|js|css|json|webmanifest|webp|jpe?g|png|svg|woff2?|ttf|otf)")
+ASSET = re.compile(r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:html|js|css|json|webmanifest|webp|jpe?g|png|svg|woff2?|ttf|otf|mp3)")
 
 
 def bundle(root, target):

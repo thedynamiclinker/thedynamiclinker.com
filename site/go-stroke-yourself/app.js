@@ -142,6 +142,7 @@ function home(){
  ${row('people',g('Who’s around?','People & places'),g('Wilmington and online.','Local groups, equipment and classes.'))}
  ${row('live/news',g('What’s new?', 'News & research'),g('What are they trying now?','Headlines, papers and studies.'))}
  ${row('theology','Theological Questions',g('Do your folks watch you from heaven?','For when a higher power strokes you.'))}
+ ${marquee()}
  <a class="row group-link" href="#strokeaholics">${chair()}<strong>Strokeaholics Anonymous</strong>${ico('next')}</a>
  <div class="account-nav">${go('About us','about','link')}${window.members?.hosted?'':window.members?.links()||''}</div></div>`;
 }
@@ -230,6 +231,7 @@ function comedy(){
    <div class="joke-controls">${btn('Next joke '+ico('next'),'joke','solid')}<span>${state.joke+1} of ${jokes.length}</span>
    ${favoriteButton(state.joke)}</div>
  </article>
+ ${marquee()}
  ${row('doctors','Doctors','','','mint')}
  ${row('theology','Theological Questions','','','sky')}
  <h2>George Carlin</h2>
@@ -272,6 +274,7 @@ function readArticle(a){
  `<article class="reading">${para(g(a.simple,a.standard))}</article>
  ${a.id==='rewire'?row('live/trials',g('Find a study','Browse clinical studies'),g('Who’s looking for people?','Check locations and openings.'),'','mint')+row('contact/restore',g('Ask about study invitations','MUSC study registry'),g('Ask about getting a call if a study fits.','Ask MUSC how to sign up for study invitations.')):''}
  <div class="actions">${saveButton(a.id)}${ext(esc(a.source)+(a.date?' · '+a.date:''),a.url,'link')}</div>
+ ${a.id==='shirt'?marquee():''}
  <article class="sheet yellow"><small>${g('Ask the doc','A question for your doctor')}</small>${para(words(a.ask))}${qBtn(a.id)}</article>
  <h2>${g('More on this','Related reading')}</h2>${person(next)?peRow(person(next)):arRow(article(next))}`;
 }
@@ -323,9 +326,9 @@ const plans=[
   what:['What’s in the way? The door? That one step?','Walk your therapist through the route to your favorite spot outside, including the return trip.'],
   how:['Take a picture of the tricky bit. Show it to your therapist. Ask “Can we practice this part together? How do I get back in?”','Bring a photo of the doorway or steps. Ask your therapist where to start practicing and what support you’ll need in both directions.']},
  {id:'shirt',read:'shirt',contact:'ncatp',
-  title:['Get my shirt on','Get dressed on my own'],
-  what:['Grab a shirt you like. Where do you get stuck?','Think about which part of dressing is hardest on your shoulder or your grip.'],
-  how:['Take the shirt to your next visit. Point to the sleeve, button or zipper that gives you hell. Ask “Can you show me a safe way to do this?”','Bring that shirt to your next session. Ask your therapist to demonstrate a safe way to put it on and take it off, including any fasteners that give you trouble.']},
+  title:['Learn how to strip again.','Learn how to strip again, in three acts.'],
+  what:['You used to get your pants off in two nanoseconds. So can a man with a wasp in his pants.','Anybody can get his pants off in two nanoseconds. All it takes is one well-placed wasp.'],
+  how:['Now you take your time. That’s hot. That’s foreplay.','Now you take your time. That’s called building anticipation. Welcome to the slow striptease.']},
  {id:'hand',read:'mirror',contact:'tr2',
   title:['Use both hands','Get both hands working together'],
   what:['Can you hold the book but lose the page? Or turn the page but lose the book?','Choose a task that takes both hands, like holding a book open while you turn a page.'],
@@ -343,15 +346,94 @@ const plans=[
   what:['Ever get tired of being told to try harder?','Funny how everybody who tells you to get some rest is still in the room.'],
   how:['Put on a song. Or a bit of Carlin. If you keep feeling worn out or down, tell your care team.','Choose something you enjoy that takes little effort, like listening to music or stand-up. Talk to your care team about fatigue or low mood that persists.']}
 ];
+// Retain the shirt ID for existing bookmarks. Keep only today's choices on the device.
+function revueDate(){
+ const now=new Date();
+ return now.getFullYear()+'-'+(now.getMonth()+1)+'-'+now.getDate();
+}
+const onRevue=()=>['#revue','#plan/shirt'].includes(location.hash);
+const acts=['shirt','off','on'];
+let displayedDay='';
+function revueMarks(){
+ const record=state.revue;
+ return record?.day===revueDate() && Array.isArray(record.marks)?record.marks.filter(id=>acts.includes(id)):[];
+}
+function toggleAct(id){
+ if(!onRevue()||!acts.includes(id))return;
+ const marks=revueMarks();
+ state.revue={day:revueDate(),marks:marks.includes(id)?marks.filter(k=>k!==id):[...marks,id]};
+ persist();
+ render(true);
+}
+function newShow(){
+ if(onRevue()&&displayedDay!==revueDate()&&!document.hidden&&!speaking)render(true);
+}
+function costume(){
+ return `<svg class="costume" viewBox="0 0 110 105" aria-hidden="true" fill="none" stroke="#192620" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+ <g transform="rotate(12 55 50)">
+ <path fill="#fff3c5" d="M27 26h53l9 71H61L52 52 43 97H15Z"/>
+ <path fill="#77c2d7" d="M27 26h53l8 62H60L52 52 44 88H17Z"/>
+ <path d="M26 36h55M52 37v10q9 0 9-10M37 37q0 10-13 11m47-11q0 8 11 10M32 74l-1 5"/>
+ <circle fill="#192620" cx="53" cy="31" r="1"/>
+ <path fill="#ff5536" d="M54 9Q29-7 36 21q7 0 18-5 23 11 18-3 5-16-18-4Z"/><rect x="49" y="8" width="10" height="11" rx="3" fill="#ffbf32"/>
+ </g>
+ <path stroke="#ffdb71" stroke-width="3" d="M12 24h12m-6-6v12m71 32h15m-7-8v16M8 50h5m-2-3v6"/>
+ </svg>`;
+}
+function marquee(){
+ return `<a class="row show-link" href="#revue"><div><small>The Slow Stroke Revue</small><strong>Learn how to strip again</strong></div>${costume()}${ico('next')}</a>`;
+}
+function revue(p=plans.find(x=>x.id==='shirt')){
+ displayedDay=revueDate();
+ const marks=revueMarks(),saved=state.goal===p.id;
+ const program=[
+  {id:'shirt',title:'The opening number',quip:g('Undo one button. Let the crowd wonder whether you’ve got the budget for a second one.','Unbuttoning a shirt is easy to rush. Make the audience pay for the second button.'),
+   cue:g('Sit with a shirt on your lap. Undo one button, then do it back up.','With the shirt resting in your lap, practice unfastening and refastening one button from your seat.'),
+   line:'That’s all you get for free.'},
+  {id:'off',title:'Pants off',quip:tone('Put on a song. If the song ends before the pants come off, put on a longer fucking song.','Put on a song. If the song ends before the pants come off, try the extended version.'),
+   cue:g('Use your usual help to get the waistband past your hips. Stay seated. Slip your stronger leg out first, then your weaker leg.','Use your usual seated method and assistance to lower the waistband past your hips. Free the stronger leg first, then the affected leg.'),
+   line:'Somewhere, a saxophone just kicked in.'},
+  {id:'on',title:'Pants back on',quip:'After you’re done stroking with a friend or by yourself, it’s important to leave something to the imagination.',
+   cue:g('Sit with the pants in your lap. Weaker leg in first, then the stronger one. Get the same help with the waistband.','While seated, guide the affected leg into the pants first, then the stronger leg. Use your usual seated technique and help to bring the waistband back into place.'),
+   line:'And just like that, the mystery is back.'}
+ ];
+ return `<section class="showbill" aria-labelledby="show-title">
+ <header><span>The Slow Stroke Revue</span>${costume()}<h1 id="show-title">${esc(words(p.title))}</h1></header>
+ <div class="show-intro">${para(words(p.what))}<p><b>${esc(words(p.how))}</b></p></div>
+ </section>
+ <div class="stage-note reading"><h2>${g('Pick any act.','Today’s set list')}</h2>
+ <p>${g('Use a sturdy chair with back support. Keep your clothes in reach. Loose pants with a stretchy waist make great stagewear.','Sit in a stable, supportive chair. Lay out loose clothing within reach. An elastic waistband helps.')}</p>
+ <p>${g('Stay seated. Use the help you usually need. If pants aren’t safe in the chair, stick to the shirt. Stop if you hurt, feel dizzy or feel unsteady.','Stick to seated steps you can do safely with your usual assistance. If you need to stand or lean to manage pants, choose the shirt instead. Stop for pain, dizziness or loss of balance.')}</p>
+ </div>
+ <div class="playbill">${program.map(({id,title,quip,cue,line})=>{
+  const done=marks.includes(id);
+  return `<section class="sheet act${done?' played':''}" aria-labelledby="act-${id}">
+   <h2 id="act-${id}">${title}</h2><p class="quip">${esc(quip)}</p><p class="cue">${esc(cue)}</p>
+   ${btn(ico('listen')+'Hear this act','hear:'+id,'link hear-act',`aria-label="Hear this act, ${title}" aria-pressed="false"`)}
+   ${btn((done?ico('check'):'')+(done?'Did that today':'I did this'),'act:'+id,'wide '+(done?'mint':'solid'),`aria-pressed="${done}" aria-label="${title}, ${done?'done today, undo':'mark as done today'}"`)}
+   ${done?`<p class="after" role="status">${line}</p>`:''}
+  </section>`;
+ }).join('')}</div>
+ <p class="muted">${g('Skip anything. Tap again to undo. The list starts fresh each day on this device.','Each act is optional. Tap a checked act to undo it. Checkmarks reset daily and stay on this device.')}</p>
+ ${btn((saved?ico('check'):'')+(saved?g('In My stuff','Saved idea'):g('Keep this in My stuff','Save this routine')),'goal:shirt','wide',`aria-pressed="${saved}"`)}
+ <details class="sources"><summary>${g('Who came up with the dressing tips?','Sources for dressing techniques')}</summary>
+ ${ext('American Stroke Association',article('shirt').url,'link')}
+ ${ext('Kaiser Permanente · Getting dressed','https://healthy.kaiserpermanente.org/health-wellness/health-encyclopedia/he.hw223457','link')}
+ </details>
+ ${row('article/shirt',words(article('shirt').title),words(article('shirt').dek),'','sky')}
+ ${row('laugh',g('More jokes','Comedy'),'','','yellow')}`;
+}
+
 function ideas(){
  return `<h1>The refractory period</h1>
  <p>After a good stroke, it takes a while to get things working again.</p>
  <p>And that was ${tone('one hell of a','some')} stroke.</p>
  <h2>${g('What sounds good?','What would you like to do again?')}</h2>`+
- grid(plans.map(p=>row('plan/'+p.id,words(p.title),'',state.goal===p.id?g('My pick','Saved'):'')).join(''))+
+ marquee()+grid(plans.filter(p=>p.id!=='shirt').map(p=>row('plan/'+p.id,words(p.title),'',state.goal===p.id?g('My pick','Saved'):'')).join(''))+
  row('wins',g('Something else?','Something in mind?'),g('Jot it down.','Write it in your notes.'),'','yellow');
 }
 function planPage(p){
+ if(p.id==='shirt')return revue(p);
  const on=state.goal===p.id;
  return head(p.id==='hand'?'Hand jobs':'The refractory period',words(p.title),words(p.what))+`<section class="sheet sky"><small>${g('One idea','Worth a try')}</small>${para(words(p.how))}${btn((on?ico('check'):'')+(on?g('Clear my pick','Remove from Saved'):g('Keep this one','Save this idea')),'goal:'+p.id,'solid')}</section>`+
  grid((helpArticle(p.read)&&!state.showHelp?'':arRow(article(p.read)))+peRow(person(p.contact))+(p.id==='quiet'?row('laugh','George Carlin','','','yellow'):row('wins',g('Jot something down','Open my notes'))));
@@ -388,7 +470,7 @@ function saved(){
  return `<h1>${savedLabel()}</h1>`+
  (empty?healthApps():'')+
  row('wins',g('My notes','Notebook'),state.log.length?noteText(state.log[0]):g('Jokes, phone numbers, people who owe me money.','Names, numbers, anything worth remembering.'),'','yellow')+
- (plan?row('plan/'+plan.id,words(plan.title),'',g('My pick','Saved idea'),'sky'):'')+
+ (plan?row(plan.id==='shirt'?'revue':'plan/'+plan.id,words(plan.title),'',g('My pick','Saved idea'),'sky'):'')+
  (state.favorites.length?`<h2>${g('The good ones','Saved jokes')}</h2>`+state.favorites.map(i=>`<article class="sheet yellow saved-joke"><p>${esc(wording(jokes[i]))}</p>${favoriteButton(i)}</article>`).join(''):'')+
  (items.length+marks.length?`<h2>${g('Things I kept','Bookmarks & contacts')}</h2>`+grid([...items,...marks].map(id=>article(id)?arRow(article(id)):person(id)?peRow(person(id)):recordRow(findRecord(id))).join('')):'')+
  (qs.length?`<h2>${g('Ask the doc','My questions')}</h2>`+qs.map(a=>`<article class="sheet"><p>${esc(words(a.ask))}</p>${btn('Remove','question:'+a.id,'link')}</article>`).join('')+btn(ico('copy')+' '+g('Copy my list','Copy questions'),'copyqs'):'')+
@@ -479,7 +561,7 @@ function helpContent(){
  <p>${g('You can show someone this.','If it’s hard to find the words, show someone this message.')}</p><blockquote>“I’m having a hard time. Can you stay with me and help me tell my doctor today?”</blockquote></article>
  ${arRow(article('stroke-signs'))}${arRow(article('rough-day'))}${peRow(person('novant'))}`;
 }
-const version='1.2.4';
+const version='1.3.0';
 function wardCredits(){
  return `<section class="ward-credits" aria-labelledby="company">
  <header><b>About us</b>
@@ -511,6 +593,7 @@ function about(){
  return wardCredits()+
  `<p class="tag">Go Stroke Yourself · Version ${version}</p>
  <h2>${g('Reading this app','Reading controls')}</h2>
+ <p>${g('Pick For him for a woman’s voice. Pick For her for a man’s voice. Regular uses your usual reader. Tap Listen to start or stop.', 'For him and For her play recorded performances where available. Other text uses an English voice on your device. Regular uses the device reader throughout.')}</p>
  <p>${g('F$@K turns swearing on or off. Carlin has his own rules.','F$@K changes the app’s wording and what Listen reads. It leaves your notes and outside recordings alone.')}</p>
  ${para(g('Grug uses simple words. Tap it again for more detail.\n\nCan’t see the words? Tap Stroke Bigger.\n\nWant to hear them? Tap Listen.','Grug switches between plain language and standard wording. The app remembers your choice. Stroke Bigger enlarges the text. Listen reads the current page aloud.'))}
  <h2>${g('Who can see my notes?','Privacy & storage')}</h2>
@@ -603,6 +686,7 @@ function screen(){
    case 'theology':return theology();
    case 'strokeaholics':return strokeaholics();
    case 'try':return ideas();
+   case 'revue':return revue();
    case 'plan':return planPage(plans.find(p=>p.id===id)||plans[0]);
    case 'wins':return notebook();
    case 'read':return library(id,p);
@@ -625,37 +709,184 @@ function toolbar(){
  ${btn(`<span class="switch"><i></i></span>Grug`,'simple','tool',`aria-pressed="${state.simple}" aria-label="Grug, simpler words"`)}
  ${btn('<span class="switch"><i></i></span>F$@K','swear','tool',`aria-pressed="${state.swear}" aria-label="F$@K, swearing"`)}
  ${btn(ico(speaking?'stop':'listen',speaking)+(speaking?'Stop':'Listen'),'listen','tool',`aria-pressed="${speaking}"`)}
- ${btn(`<span>Stroke<br>${state.big?'Normal':'Bigger'}</span>`,'big','tool size',`aria-pressed="${state.big}"`)}</div>`;
+ ${btn(`<span>Stroke<br>${state.big?'Normal':'Bigger'}</span>`,'big','tool size',`aria-pressed="${state.big}"`)}</div>${voiceChoice()}`;
 }
 function nav(){
  $('nav').innerHTML=`<div class="bar">${[['home','Home','home'],['saved',savedLabel(),'bookmark'],['updates','Updates','update'],['help',helpLabel(),'help']].map(([path,label,ic])=>`<a href="#${path}" ${route()[0]===path?'aria-current="page"':''}>${ico(ic)}${label}${path==='updates'&&offer()?'<span class="badge" aria-label="New update"></span>':''}</a>`).join('')}</div>`;
 }
-function endSpeech(){speaking=false;toolbar()}
-window.gsySpeechEnd=endSpeech;
+// Public readings are packaged with the app. Other text goes only to the device
+// reader. Nothing typed in the app is sent to a recording or generation service.
+const narrators = ['him','her','regular'];
+const voiceRole = () => narrators.includes(state.narrator) ? state.narrator : 'him';
+const takes = ['home','revue','strokeaholics','stage','shirt','off','on','cane'];
+function voiceChoice(){
+ const choice = voiceRole();
+ const options = [['him','For him','Warm female voice'],['her','For her','Deep male voice'],['regular','Regular','Device voice']];
+ return `<div class="voice-bar" role="group" aria-label="Reading voice"><span>Voice</span>${options.map(([id,label,hint])=>
+  btn(label,'voice:'+id,'v-choice',`aria-pressed="${id===choice}" aria-label="${label}, ${hint}" title="${hint}"`)).join('')}</div>`;
+}
+function browserVoice(voices,role,privateText){
+ const list=voices.filter(v=>/^en\b/i.test(v.lang)&&(!privateText||v.localService===true));
+ if(role==='regular')return list.find(v=>v.default)||list.find(v=>v.localService)||list[0];
+ const female=/\b(female|samantha|ava|allison|nicky|zoe|susan|karen|serena|aria|libby|jenny|zira|moira|hazel|sonia|siri female|iob|iog|sfg|tpc|tpf)\b/i;
+ const male=/\b(male|daniel|oliver|guy|aaron|tom|alex|david|ryan|christopher|brian|james|fred|arthur|lee|rishi|iol|iom|tpd)\b/i;
+ const want=role==='him'?female:male,other=role==='him'?male:female;
+ const rank=v=>(want.test(v.name)?100:other.test(v.name)?-100:0)+
+   (/natural|premium|enhanced|neural/i.test(v.name)?12:0)+(v.localService?10:0)+(/en[-_]US/i.test(v.lang)?4:0)+(v.default?1:0);
+ return list.sort((a,b)=>rank(b)-rank(a))[0];
+}
+function readingList(only){
+ const page=$('page'),queue=[],role=voiceRole();
+ const clean=t=>String(t||'').replace(/^Back\s*/i,'').replace(/ *\n+ */g,'. ').replace(/([.?!])\./g,'$1').trim();
+ const say=(text,id)=>{
+   const line=clean(text);
+   if(line)queue.push({line,file:role!=='regular'&&takes.includes(id)?role+'-'+id+'.mp3':''});
+ };
+ const visible=selector=>page.querySelector(selector)?.innerText||'';
+ const routeName=route()[0];
+ if(only && !onRevue())return [];
+ if(onRevue()){
+   if(!only){
+     say(visible('.showbill'),state.simple?'revue':'');
+     say(visible('.stage-note'),state.simple?'stage':'');
+   }
+   for(const id of acts){
+     if(only&&id!==only)continue;
+     const wrap=page.querySelector('#act-'+id)?.closest('.act');
+     if(!wrap)continue;
+     const copy=Array.from(wrap.querySelectorAll('h2,.quip,.cue')).map(el=>el.innerText).join('\n');
+     say(copy,state.simple&&(id!=='off'||state.swear)?id:'');
+   }
+   return queue;
+ }
+ if(routeName==='home'){
+   say('Go Stroke Yourself. '+visible('.motto'),'home');
+   say(['.watch','.greet','.tiles','.block'].map(visible).join('\n'));
+ }else if(routeName==='strokeaholics'){
+   say(visible('.meeting'),'strokeaholics');
+ }else if(routeName==='about'&&state.simple){
+   say(visible('.ward-credits header')+'\n'+visible('.company-cane'),'cane');
+   say(Array.from(page.querySelectorAll('.ward-credits h2,.ward-credits ul,.ward-credits .muted,.ward-visit,#page>p,#page>h2')).map(el=>el.innerText).join('\n'));
+ }else say(page.innerText);
+ return queue;
+}
+let player=null,spoken=null,clipNumber=0,readingPart='',clipWatch;
+function voiceBarRefresh(){
+ const old=document.activeElement?.dataset.act;
+ toolbar();
+ if(old==='listen'||old?.startsWith('voice:'))document.querySelector?.('#tools [data-act="'+old+'"]')?.focus({preventScroll:true});
+ for(const el of document.querySelectorAll('button[data-act^="hear:"]')){
+  const active=speaking&&'hear:'+readingPart===el.dataset.act;
+  el.setAttribute('aria-pressed',String(active));
+  const title=el.closest('.act')?.querySelector('h2')?.textContent;
+  el.setAttribute('aria-label',(active?'Stop':'Hear this act')+(title?', '+title:''));
+  el.innerHTML=ico(active?'stop':'listen')+(active?'Stop':'Hear this act');
+ }
+}
+function endSpeech(){
+ clearTimeout(clipWatch);spoken=null;
+ window.gsySpeechEnd=window.gsyClipEnd=()=>{};
+ speaking=false;readingPart='';voiceBarRefresh();
+}
 function stop(){
  if(!speaking)return;
- readingToken++;
+ ++readingToken;
+ if(player){player.onended=player.onerror=null;player.pause();player.removeAttribute('src');player.load()}
+ endSpeech();
  window.AndroidSpeech?.stop();ios?.gsySpeech?.postMessage('');
- window.speechSynthesis?.cancel();endSpeech();
+ window.speechSynthesis?.cancel();
 }
-function listen(){
- if(speaking){stop();return}
- const text=$('page').innerText.replace(/^Back\s*/i,'').replace(/ *\n+ */g,'. ').replace(/[.?!]\./g,s=>s[0]);
- speaking=true;toolbar();
- if(window.AndroidSpeech){window.AndroidSpeech.speak(text);return}
- if(ios?.gsySpeech){ios.gsySpeech.postMessage(text);return}
- if(!window.speechSynthesis){endSpeech();notice(g('I can’t read out loud here. Try your phone’s screen reader.','Speech is unavailable in this browser. Try your device’s screen reader.'));return}
- const chunks=text.match(/.{1,140}(?:\s|$)|.{1,140}/g)||[],token=++readingToken;
- function speakNext(){
-   if(token!==readingToken)return;
-   if(!chunks.length){endSpeech();return}
-   const u=new SpeechSynthesisUtterance(chunks.shift());
-   u.lang='en-US';u.rate=.92;u.onend=speakNext;
-   u.onerror=()=>{if(token===readingToken){endSpeech();notice(g('Can’t read out loud. Check the voice settings.','Voice unavailable. Check your device’s speech settings.'))}};
-   window.speechSynthesis.speak(u);
+function listen(only=''){
+ if(speaking){
+   const halt=!only||only===readingPart;
+   stop();if(halt)return;
  }
- speakNext();
+ const queue=readingList(only);
+ if(!queue.length)return;
+ const token=++readingToken,role=voiceRole();
+ const sensitive=['account','register','login','billing','password','plans','saved','wins','draft','contact','record'].includes(route()[0]);
+ const valid=()=>token===readingToken&&speaking;
+ speaking=true;readingPart=only;voiceBarRefresh();
+ function unavailable(){
+   if(!valid())return;
+   endSpeech();
+   notice(g('Can’t read this part. Check your phone’s English voice.','Speech unavailable. Check your device’s English voice settings.'));
+ }
+ function speakText(text){
+   if(!valid())return;
+   try{
+     if(window.AndroidSpeech||ios?.gsySpeech){
+       const id=++clipNumber;
+       const identified=!!ios?.gsySpeech||!!window.AndroidSpeech?.speakWithId;
+       window.gsySpeechEnd=completed=>{
+         if(!valid()||id!==clipNumber||(identified&&id!==completed))return;
+         window.gsySpeechEnd=()=>{};next();
+       };
+       const choice=role==='regular'?'':role;
+       if(window.AndroidSpeech){
+         if(window.AndroidSpeech.speakWithId)window.AndroidSpeech.speakWithId(text,choice,id);
+         else if(window.AndroidSpeech.speakAs)window.AndroidSpeech.speakAs(text,choice);
+         else window.AndroidSpeech.speak(text);
+       }else ios.gsySpeech.postMessage({text,role:choice,id});
+       return;
+     }
+     const engine=window.speechSynthesis;
+     if(!engine)return unavailable();
+     const voices=engine.getVoices?.()||[];
+     const voice=browserVoice(voices,role,sensitive);
+     if(sensitive&&!voice)return unavailable();
+     const chunks=text.match(/.{1,145}(?:[.!?](?=\s|$)|\s+|$)|\S{1,145}/g)||[];
+     function speakNext(){
+       if(!valid())return;
+       const chunk=chunks.shift();
+       if(!chunk)return next();
+       const u=spoken=new SpeechSynthesisUtterance(chunk.trim());
+       if(voice)u.voice=voice;
+       u.lang=voice?.lang||'en-US';
+       u.rate=role==='her'?.88:role==='him'?.91:.94;
+       u.pitch=role==='her'?.83:role==='him'?.98:1;
+       u.onend=()=>{if(u===spoken)speakNext()};u.onerror=()=>{if(u===spoken)unavailable()};
+       try{engine.speak(u)}catch{unavailable()}
+     }
+     speakNext();
+   }catch{unavailable()}
+ }
+ function next(){
+   if(!valid())return;
+   const piece=queue.shift();
+   if(!piece)return endSpeech();
+   if(!piece.file)return speakText(piece.line);
+   const id=++clipNumber;
+   let settled=false;
+   function finish(ok){
+     if(settled||!valid()||id!==clipNumber)return;
+     settled=true;
+     clearTimeout(clipWatch);
+     if(player){player.onended=player.onerror=null;if(!ok)player.pause()}
+     if(ok)next();else speakText(piece.line);
+   }
+   try{
+     if(ios?.gsySpeech){
+       window.gsyClipEnd=(key,ok)=>{if(id===key)finish(ok)};
+       ios.gsySpeech.postMessage({clip:piece.file,id});
+       clipWatch=setTimeout(()=>finish(false),50000);
+     }else{
+       player=player||new Audio();
+       player.onended=()=>finish(true);
+       player.onerror=()=>finish(false);
+       player.src='./'+piece.file;
+       clipWatch=setTimeout(()=>finish(false),15000);
+       const play=player.play();
+       play?.then(()=>{if(!settled&&valid()&&id===clipNumber){
+         clearTimeout(clipWatch);
+         clipWatch=setTimeout(()=>finish(false),50000);
+       }}).catch(()=>finish(false));
+     }
+   }catch{finish(false)}
+ }
+ next();
 }
+
 // A different paragraph length should not send someone reading a question back into the story.
 const landmarks='#page .title,#page .reading,#page .sheet,#page .row,#page .tile,#page .actions,#page .filters,#page .pager,#page > h2,#memo';
 function readingPlace(){
@@ -736,6 +967,13 @@ document.addEventListener('click',async e=>{
  const button=e.target.closest('button[data-act]');if(!button)return;
  const [act,id,num]=button.dataset.act.split(':');
  if(act==='listen'){listen();return}
+ if(act==='hear'){if(acts.includes(id))listen(id);return}
+ if(act==='voice'&&narrators.includes(id)){
+   const wasPlaying=speaking,part=readingPart;
+   stop();state.narrator=id;persist();voiceBarRefresh();
+   if(wasPlaying)listen(part);
+   return;
+ }
  const place=act==='simple'||act==='swear'?readingPlace():null;
  stop();
  switch(act){
@@ -753,6 +991,7 @@ document.addEventListener('click',async e=>{
      notice(on?'Joke removed.':g('It’s in My stuff.','Joke saved.'));break;
    }
    case 'joke':state.joke=(state.joke+1)%jokes.length;break;
+   case 'act':return toggleAct(id);
    case 'goal':state.goal=state.goal===id?'':id;notice(state.goal?g('Your pick is in My stuff.','Added to Saved.'):g('Pick cleared.','Removed from Saved.'));break;
    case 'save':if(state.saves[id])delete state.saves[id];else{state.saves[id]={};keepRecord(id)}notice(state.saves[id]?g('It’s in My stuff.','Added to Saved.'):g('Taken off your list.','Removed from Saved.'));break;
    case 'mark':{
@@ -797,7 +1036,9 @@ window.AndroidUpdates?.check(false);
 window.addEventListener('online',()=>refresh());
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){stop();return}
+ newShow();
  refresh();window.AndroidUpdates?.check(false);
  if(sw)sw.update().catch(()=>{});
 });
+setInterval(newShow,60000);
 setInterval(()=>{if(!document.hidden)refresh()},1000*60*15);

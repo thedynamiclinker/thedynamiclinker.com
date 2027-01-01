@@ -248,3 +248,40 @@ textarea{width:100%;border-radius:14px;padding:12px;background:var(--paper);bord
 .company-cane p{margin:.52em 0 0}
 .company-cane p:last-child{margin-top:.09em}
 @container(min-width:24rem){.company-cane{display:flex;align-items:center;text-align:left;gap:24px;margin:0 26px}.company-cane img{flex:none}.company-cane figcaption,.company-cane p:first-child{margin-top:0}}
+
+/* A handbill for the slowest strip show in town. */
+.row.show-link,.showbill header{color:#fff7df;background:#482139}
+.row.show-link{display:flex;gap:8px;min-height:98px}
+.row.show-link small{color:#ffdc77;letter-spacing:.04em}
+.row.show-link .costume{width:clamp(42px,13vw,65px);margin-left:auto;flex:none}
+.show-link+.group-link{grid-column:auto}
+.showbill{isolation:isolate;border:2px solid var(--ink);border-radius:19px;overflow:hidden;background:var(--paper);box-shadow:0 4px var(--ink)}
+.showbill header{text-align:center;position:relative;padding:18px 12px 20px;isolation:isolate;background:radial-gradient(ellipse at top,#78344c 0,#472139 72%)}
+.showbill header:before,.showbill header:after{content:"";position:absolute;top:0;bottom:0;width:22%;z-index:-1;background:repeating-linear-gradient(80deg,#941e31 0,#dc453a 13px,#a32f34 20px,#772336 23px);clip-path:polygon(0 0,100% 0,68% 33%,23% 65%,37% 100%,0 100%);border-right:2px solid #ffbf32}
+.showbill header:before{left:0}
+.showbill header:after{right:0;transform:scaleX(-1)}
+.showbill header span{display:block;width:fit-content;max-width:90%;margin:auto;background:#ffdb71;color:var(--ink);border:2px solid var(--ink);border-radius:4px;padding:5px 12px;text-transform:uppercase;letter-spacing:.07em;font-weight:bold;font-size:.74rem;line-height:1.17}
+.showbill .costume{display:block;width:clamp(68px,21vw,99px);margin:8px auto}
+.showbill h1{margin:0 auto;max-width:81%;font:400 clamp(1.52rem,8.4vw,2.1rem)/1.13 Anton,Impact,sans-serif;letter-spacing:.01em;text-transform:uppercase;text-wrap:balance;text-shadow:1px 2px var(--ink)}
+.show-intro{padding:17px 20px 21px;line-height:1.26;font-size:1.1rem}
+.show-intro p{margin:0}
+.show-intro p+p{margin-top:.6em;color:var(--teal)}
+.stage-note p{margin:.5em 0}
+.playbill .act{box-shadow:0 3px var(--ink)}
+.act h2{margin-bottom:.45em}
+.act .quip{font:italic 1.08rem/1.3 Georgia,serif;color:#67203d;margin:.5em 0}
+.act.played{border-color:var(--teal);box-shadow:0 3px var(--teal)}
+.act .after{color:var(--teal);font-weight:bold;text-align:center}
+@media(max-width:369px){.row.show-link .costume{display:none}}
+
+/* The voice row stays within a thumb's reach of Listen. */
+#tools .bar{padding-bottom:4px}
+.voice-bar{display:flex;gap:3px;align-items:center;justify-content:flex-end;max-width:var(--width);margin:auto;padding:0 var(--s) 4px}
+.voice-bar>span{font-weight:bold;font-size:clamp(15px,3.8vw,18px);color:#415047;margin-right:6px}
+.voice-bar .v-choice{min-height:43px;font-size:clamp(16px,4.2vw,19px);border:1.5px solid transparent;background:transparent;padding:6px clamp(8px,2.4vw,16px);border-radius:12px}
+.voice-bar .v-choice[aria-pressed=true]{color:var(--paper);background:var(--teal);border-color:var(--ink)}
+.voice-bar .v-choice:not([aria-pressed=true]){text-decoration:underline;text-underline-offset:3px}
+.hear-act{min-height:48px;margin:-6px 0 8px;font-size:.94rem}
+:root{scroll-padding-top:128px}
+@media(max-width:365px){.voice-bar{justify-content:space-between}.voice-bar .v-choice{padding:6px 5px}.voice-bar>span{margin-right:1px}}
+@media(max-width:302px){.voice-bar>span{display:none}.voice-bar{flex-wrap:wrap}}

@@ -167,7 +167,7 @@ private struct LocalView: UIViewRepresentable {
     static func dismantleUIView(_ web: WKWebView, coordinator: LocalAssets) {
         coordinator.cancelAccountRequests()
         coordinator.web = nil
-        coordinator.speaker.stopSpeaking(at: .immediate)
+        coordinator.stopReading()
         for name in LocalAssets.handlers { web.configuration.userContentController.removeScriptMessageHandler(forName: name) }
         web.navigationDelegate = nil
         web.stopLoading()
@@ -248,12 +248,15 @@ private final class AccountTransport: NSObject, URLSessionTaskDelegate, @uncheck
     }
 }
 
-@MainActor private final class LocalAssets: NSObject, WKURLSchemeHandler, WKNavigationDelegate, WKScriptMessageHandler, AVSpeechSynthesizerDelegate {
+@MainActor private final class LocalAssets: NSObject, WKURLSchemeHandler, WKNavigationDelegate, WKScriptMessageHandler, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
     static let handlers = ["gsyUpdates", "gsySpeech", "gsyAccount"]
     private var accountRequests: [Int: Task<Void, Never>] = [:]
     weak var web: WKWebView?
-    let speaker = AVSpeechSynthesizer()
+    private let speaker = AVSpeechSynthesizer()
+    private var clip: AVAudioPlayer?
+    private var clipID = 0
     private var reading: AVSpeechUtterance?
+    private var readingID: Int?
     private let callbacks: LocalView
     private var started = false
     init(_ view: LocalView) {
@@ -264,18 +267,98 @@ private final class AccountTransport: NSObject, URLSessionTaskDelegate, @uncheck
             name: UIApplication.didEnterBackgroundNotification, object: nil)
     }
 
-    @objc private func suspendSpeech() {
-        guard reading != nil else { return }
+    func stopReading() {
         reading = nil
+        readingID = nil
         speaker.stopSpeaking(at: .immediate)
-        web?.evaluateJavaScript("window.gsySpeechEnd?.()", completionHandler: nil)
+        clip?.stop()
+        clip = nil
+    }
+
+    @objc private func suspendSpeech() {
+        guard reading != nil || clip != nil else { return }
+        if reading != nil { readingEnded() }
+        stopReading()
+    }
+
+    // AVAudioPlayer reads the app bundle directly. Media requests through a
+    // custom WebKit scheme are unreliable on older phones.
+    private func play(_ name: String, id: Int) {
+        clipID = id
+        guard name.range(of: #"\A(?:him|her)-[a-z0-9_-]{1,64}\.mp3\z"#, options: .regularExpression) != nil,
+              let url = URL(string: name, relativeTo: LocalFiles.home)?.absoluteURL,
+              let root = Bundle.main.resourceURL,
+              let file = LocalFiles.file(url, in: root),
+              let player = try? AVAudioPlayer(contentsOf: file) else {
+            clipEnded(false)
+            return
+        }
+        clip = player
+        player.delegate = self
+        if !player.play() { clipEnded(false) }
+    }
+
+    private func clipEnded(_ success: Bool) {
+        clip = nil
+        // Only an integer and a Boolean cross this boundary. The JS reader
+        // ignores callbacks from a clip that is no longer active.
+        web?.evaluateJavaScript("window.gsyClipEnd?.(\(clipID),\(success))", completionHandler: nil)
+    }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        Task { @MainActor [weak self] in
+            guard let self, self.clip === player else { return }
+            self.clipEnded(flag)
+        }
+    }
+
+    nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+        audioPlayerDidFinishPlaying(player, successfully: false)
+    }
+
+    private func narrate(_ text: String, role: String, id: Int? = nil) {
+        guard !text.isEmpty else { return }
+        let utterance = AVSpeechUtterance(string: String(text.prefix(16000)))
+        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+        utterance.rate = 0.45
+        if role == "him" || role == "her" {
+            let low = role == "her"
+            let gender: AVSpeechSynthesisVoiceGender = low ? .male : .female
+            // Pick the best installed English match. Leave novelty and
+            // user-recorded personal voices out of the automatic selection.
+            let voices = AVSpeechSynthesisVoice.speechVoices().filter { voice in
+                guard voice.language.hasPrefix("en-"), voice.gender == gender else { return false }
+                if #available(iOS 17.0, *) {
+                    return !voice.voiceTraits.contains(.isPersonalVoice) && !voice.voiceTraits.contains(.isNoveltyVoice)
+                }
+                return true
+            }
+            func score(_ voice: AVSpeechSynthesisVoice) -> Int {
+                let quality = voice.quality == .premium ? 4 : voice.quality == .enhanced ? 2 : 0
+                return quality + (voice.language == "en-US" ? 1 : 0)
+            }
+            if let match = voices.max(by: { score($0) < score($1) }) { utterance.voice = match }
+            utterance.pitchMultiplier = low ? 0.91 : 0.98
+            utterance.rate = low ? 0.425 : 0.44
+        }
+        reading = utterance
+        readingID = id
+        speaker.speak(utterance)
+    }
+
+    private func readingEnded() {
+        // A new narrator may be active by the time WebKit runs this callback.
+        // Keep the no-argument form for older requests.
+        let id = readingID.map { String($0) } ?? ""
+        reading = nil
+        readingID = nil
+        web?.evaluateJavaScript("window.gsySpeechEnd?.(\(id))", completionHandler: nil)
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         Task { @MainActor [weak self] in
             guard let self, self.reading === utterance else { return }
-            self.reading = nil
-            self.web?.evaluateJavaScript("window.gsySpeechEnd?.()", completionHandler: nil)
+            self.readingEnded()
         }
     }
 
@@ -286,22 +369,25 @@ private final class AccountTransport: NSObject, URLSessionTaskDelegate, @uncheck
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let web, message.webView === web, message.frameInfo.isMainFrame,
-              let url = message.frameInfo.request.url, LocalFiles.name(url) == "index.html",
-              let value = message.body as? String else { return }
+              let url = message.frameInfo.request.url, LocalFiles.name(url) == "index.html" else { return }
         switch message.name {
         case "gsyAccount":
-            receiveAccountRequest(value, from: message.frameInfo)
-        case "gsyUpdates" where value == "check":
+            guard let input = message.body as? String else { return }
+            receiveAccountRequest(input, from: message.frameInfo)
+        case "gsyUpdates" where (message.body as? String) == "check":
             callbacks.onCheck()
         case "gsySpeech":
-            reading = nil
-            speaker.stopSpeaking(at: .immediate)
-            guard !value.isEmpty else { return }
-            let utterance = AVSpeechUtterance(string: String(value.prefix(16000)))
-            utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
-            utterance.rate = 0.45
-            reading = utterance
-            speaker.speak(utterance)
+            stopReading()
+            if let value = message.body as? String {
+                narrate(value, role: "")
+            } else if let payload = message.body as? [String: Any] {
+                if let name = payload["clip"] as? String, let id = payload["id"] as? Int,
+                   (0...9007199254740991).contains(id) {
+                    play(name, id: id)
+                } else if let text = payload["text"] as? String {
+                    narrate(text, role: payload["role"] as? String ?? "", id: payload["id"] as? Int)
+                }
+            }
         default: break
         }
     }
@@ -313,6 +399,7 @@ private final class AccountTransport: NSObject, URLSessionTaskDelegate, @uncheck
 
     func webView(_ view: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         cancelAccountRequests()
+        stopReading()
     }
 
     private func receiveAccountRequest(_ value: String, from frame: WKFrameInfo) {

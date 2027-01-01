@@ -50,8 +50,8 @@ const ARTICLES = [
       "A spare key ring might help.",
       "What a spare key ring can do for a stubborn zipper."
     ],
-    "simple": "Can’t pinch that tiny bit of metal? Ask someone to put a key ring through the hole. Now you can hook a finger through it.\n\nBring a loose shirt to your therapist. Ask how to sit with support and get your weaker arm into the sleeve first.\n\nDon’t pull on a weak arm. Tell them if your shoulder hurts.",
-    "standard": "Some genius made the part you’re supposed to grab the smallest part of the jacket. Slip a key ring or a loop of cord through the zipper pull and you can hook a finger through it.\n\nFor a shirt, your occupational therapist may suggest sitting with support and putting your weaker arm through its sleeve first. Ask for a demonstration with your own clothes, especially if you have shoulder pain.\n\nAvoid pulling on the weaker arm, and ask anyone helping you to do the same.",
+    "simple": "Can’t pinch that tiny bit of metal? Ask someone to put a key ring through the hole. Now you can hook a finger through it.\n\nWant to put on a show? Sit with a shirt on your lap. Undo a button. Do it back up. Leave them wanting more.\n\nDon’t pull on a weak arm. Stop if your shoulder hurts.",
+    "standard": "Some genius made the part you’re supposed to grab the smallest part of the jacket. Slip a key ring or a loop of cord through the zipper pull and you can hook a finger through it.\n\nFor a fully clothed rehearsal, sit with a shirt on your lap and practice opening and closing a button. When dressing, start with the weaker arm. When undressing, start with the stronger one.\n\nAvoid pulling on the weaker arm, and ask anyone helping you to do the same.",
     "ask": [
       "Can you show me how to put on my own shirt and jacket safely?",
       "Could we try some ways to get dressed safely using clothes and supplies I already have?"

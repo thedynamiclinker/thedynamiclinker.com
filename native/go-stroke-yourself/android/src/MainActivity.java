@@ -23,6 +23,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import javax.net.ssl.HttpsURLConnection;
 
 /** One packaged page with local storage. Never expose the bridges to remote pages. */
@@ -93,6 +97,45 @@ public final class MainActivity extends Activity {
         if (path.endsWith(".woff")) return "font/woff";
         if (path.endsWith(".webmanifest")) return "application/manifest+json";
         return "text/plain";
+    }
+
+    // Chromium may probe the start of an MP3, then request the rest.
+    // Only short recordings in the app bundle can reach this method.
+    private static final Pattern RANGE = Pattern.compile("bytes=([0-9]{0,9})-([0-9]{0,9})");
+    private WebResourceResponse clip(String asset, String range) throws IOException {
+        byte[] bytes;
+        try (InputStream in = getAssets().open(asset)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[16384];
+            int n;
+            while ((n = in.read(buffer)) != -1) {
+                if (out.size() + n > 2 * 1024 * 1024) throw new IOException();
+                out.write(buffer, 0, n);
+            }
+            bytes = out.toByteArray();
+        }
+        int start = 0, end = bytes.length - 1;
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Accept-Ranges", "bytes");
+        Matcher m = RANGE.matcher(range == null ? "" : range);
+        boolean partial = m.matches() && !(m.group(1).isEmpty() && m.group(2).isEmpty());
+        if (partial) {
+            if (m.group(1).isEmpty()) {
+                start = Math.max(0, bytes.length - Integer.parseInt(m.group(2)));
+            } else {
+                start = Integer.parseInt(m.group(1));
+                if (!m.group(2).isEmpty()) end = Math.min(end, Integer.parseInt(m.group(2)));
+            }
+            if (start > end) {
+                headers.put("Content-Range", "bytes */" + bytes.length);
+                return new WebResourceResponse("audio/mpeg", null, 416, "Range Not Satisfiable",
+                        headers, new ByteArrayInputStream(new byte[0]));
+            }
+            headers.put("Content-Range", "bytes " + start + "-" + end + "/" + bytes.length);
+        }
+        headers.put("Content-Length", Integer.toString(end - start + 1));
+        return new WebResourceResponse("audio/mpeg", null, partial ? 206 : 200,
+                partial ? "Partial Content" : "OK", headers, new ByteArrayInputStream(bytes, start, end - start + 1));
     }
 
     // The page cannot supply arbitrary hosts, query parameters, headers or request bodies.
@@ -191,6 +234,8 @@ public final class MainActivity extends Activity {
                     if ("https".equals(uri.getScheme()) && HOST.equals(uri.getEncodedAuthority())
                             && path != null && path.matches("/go-stroke-yourself/[A-Za-z0-9_./-]+")
                             && !path.contains("..") && (!request.isForMainFrame() || isHome(uri.toString()))) {
+                        if (path.endsWith(".mp3"))
+                            return clip(path.substring(1), request.getRequestHeaders().get("Range"));
                         String type = mime(path);
                         return new WebResourceResponse(type, type.startsWith("text/") ? "UTF-8" : null,
                                 getAssets().open(path.substring(1)));

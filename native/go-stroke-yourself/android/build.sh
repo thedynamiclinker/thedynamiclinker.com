@@ -26,7 +26,7 @@ for file in source.rglob('*'):
         raise ValueError('Unexpected symbolic link')
     if not file.is_file() or file.suffix not in (
             '.js', '.html', '.css', '.json', '.woff', '.woff2', '.webmanifest',
-            '.svg', '.webp', '.png', '.txt', '.jpg', '.jpeg', '.mjs'):
+            '.svg', '.webp', '.png', '.txt', '.jpg', '.jpeg', '.mjs', '.mp3'):
         continue
     out = target / file.relative_to(source)
     out.parent.mkdir(exist_ok=True, parents=True)

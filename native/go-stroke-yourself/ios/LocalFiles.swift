@@ -6,7 +6,7 @@ enum LocalFiles {
         "html": "text/html", "js": "application/javascript", "css": "text/css",
         "json": "application/json", "webmanifest": "application/manifest+json",
         "png": "image/png", "webp": "image/webp", "svg": "image/svg+xml",
-        "jpg": "image/jpeg", "jpeg": "image/jpeg", "txt": "text/plain",
+        "jpg": "image/jpeg", "jpeg": "image/jpeg", "txt": "text/plain", "mp3": "audio/mpeg",
         "woff": "font/woff", "woff2": "font/woff2", "ttf": "font/ttf", "otf": "font/otf"
     ]
 
