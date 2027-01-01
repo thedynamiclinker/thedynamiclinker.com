@@ -6,6 +6,7 @@ import UIKit
 /// No pairing request, background trigger, web link or agent starts a run.
 @MainActor final class FamilyUpdates: ObservableObject {
     static private(set) var active = false
+    static var presented = false
     private let defaults = UserDefaults.standard
     private let receiptKey = "family.verified"
     private let quickKey = "family.quick"
@@ -234,7 +235,7 @@ struct FamilyUpdateView: View {
                     Text("Only apps already on this iPhone will update. Save your work first. Keep Wobot open on trusted Wi-Fi.")
                         .foregroundStyle(FlightPalette.detail)
                     if updater.running {
-                        if updater.total > 0 {
+                        if updater.total > 0 && updater.step > 0 {
                             ProgressView(value: Double(updater.step - 1), total: Double(updater.total))
                                 .tint(FlightPalette.good)
                             Text("App \(updater.step) of \(updater.total)").font(.subheadline.monospacedDigit())
@@ -285,7 +286,8 @@ struct FamilyUpdateView: View {
             .onChange(of: scene) { _, phase in
                 if phase == .background { updater.stop() }
             }
-            .onDisappear { updater.stop() }
+            .onAppear { FamilyUpdates.presented = true }
+            .onDisappear { FamilyUpdates.presented = false; updater.stop() }
     }
 
     private var pairing: some View {

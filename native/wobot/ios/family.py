@@ -27,6 +27,14 @@ cp "$repo/iOS/Native/FamilyTransport.rs" src/FamilyTransport.rs
 printf '\n#[path="FamilyTransport.rs"] mod family_transport;\n' >>src/lib.rs""")
 
 view = app / 'LiveView.swift'
+# Pairing from App updates must not automatically launch the voice setup
+# connection check or start its support download after the sheet closes.
+replace(view, '                pendingCheck = paired', '                pendingCheck = paired && sheet != .updates')
+replace(view, 'if setup.paired && !completedSetup { pendingCheck = true }',
+        'if setup.paired && !completedSetup && !updater.quick && sheet != .updates { pendingCheck = true }')
+replace(view, '                pendingCheck = true\n            }',
+        '                pendingCheck = sheet != .updates\n            }')
+
 replace(view, 'case settings, help, mind', 'case settings, help, mind, updates')
 replace(view, '    @State private var sheet: Panel?', '''    @State private var sheet: Panel?
     @StateObject private var updater = FamilyUpdates()
@@ -64,9 +72,11 @@ replace(view, '    private func pressed(_ action: CallRequest.Action) async {',
         '    private func pressed(_ action: CallRequest.Action) async {\n        guard sheet != .updates else { return }')
 # Voice commands and the updater must never share an active developer session.
 live = app / 'FlightLive.swift'
+replace(live, '        if let fault,fault.awaitsReturn,',
+        '        if !FamilyUpdates.presented,let fault,fault.awaitsReturn,')
 replace(live, '        let id=UUID(),route=RecoveryTunnel(),control=FlightDriver(),path=initialPath ?? FlightPath()',
         '        guard !FamilyUpdates.active else {return}\n        let id=UUID(),route=RecoveryTunnel(),control=FlightDriver(),path=initialPath ?? FlightPath()')
 replace(live, '        guard live.phase == .idle,!setup.busy,!setup.pairing else {return}',
-        '        guard !FamilyUpdates.active,live.phase == .idle,!setup.busy,!setup.pairing else {return}')
+        '        guard !FamilyUpdates.presented,!FamilyUpdates.active,live.phase == .idle,!setup.busy,!setup.pairing else {return}')
 replace(live, '            guard SpeechChoice.useMic,live.phase == .idle,',
-        '            guard !FamilyUpdates.active,SpeechChoice.useMic,live.phase == .idle,')
+        '            guard !FamilyUpdates.presented,!FamilyUpdates.active,SpeechChoice.useMic,live.phase == .idle,')

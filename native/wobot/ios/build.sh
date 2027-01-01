@@ -55,6 +55,13 @@ done
 
 # Keep upstream's locked Rust graph and pinned CoreAI patch.
 (cd "$upstream" && FLIGHT_FETCH_LOCKED=1 bash Tools/prepare.sh)
+# Run the same archive and version checks on the host with synthetic IPAs.
+# Use the prepared, locked engine. No signing material or device access.
+(
+    cd "$upstream/build/TestFlight/engine/RoamRun/RoamRunDevice"
+    cargo fetch --locked --target "$(rustc -vV | awk '/^host:/ {print $2}')"
+    cargo test --lib --locked --offline family_transport::tests
+)
 stage="$upstream/build/TestFlight/src"
 xcodebuild -quiet -project "$stage/MobileDive.xcodeproj" -scheme MobileDive \
     -destination 'generic/platform=iOS' -configuration Release \
