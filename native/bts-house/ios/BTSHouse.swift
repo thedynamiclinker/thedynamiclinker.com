@@ -126,21 +126,27 @@ private struct HouseView: UIViewRepresentable {
     private var opening: Task<Void, Never>?
     private var started = false
     private var retries = 0
+    private let soundtrack = HouseSoundtrack()
+    private var pending: [ObjectIdentifier:Task<Void,Never>] = [:]
     private let types = [
         "html": "text/html", "js": "application/javascript", "css": "text/css",
         "png": "image/png", "webp": "image/webp", "svg": "image/svg+xml",
-        "ttf": "font/ttf", "woff": "font/woff", "webmanifest": "application/manifest+json"
+        "ttf": "font/ttf", "woff": "font/woff", "webmanifest": "application/manifest+json", "mp3": "audio/mpeg"
     ]
 
     init(onState: @escaping (LaunchState) -> Void) { self.onState = onState }
 
     func cancel() {
+        for task in pending.values { task.cancel() }
+        pending.removeAll()
         opening?.cancel()
         opening = nil
     }
 
     private func complete(_ state: LaunchState, _ reason: String) {
-        cancel()
+        // The first track may still be loading when the menu becomes visible.
+        opening?.cancel()
+        opening = nil
         onState(state)
         #if targetEnvironment(simulator)
         if ProcessInfo.processInfo.arguments.contains("--check-launch") {
@@ -195,6 +201,24 @@ private struct HouseView: UIViewRepresentable {
             task.didFailWithError(URLError(.badURL))
             return
         }
+        if file.pathExtension == "mp3" {
+            guard task.request.httpMethod == "GET", url.query == nil, url.fragment == nil else {
+                task.didFailWithError(URLError(.badURL)); return
+            }
+            let key = ObjectIdentifier(task)
+            pending[key] = Task { @MainActor [weak self] in
+                guard let self else { return }
+                do {
+                    let bytes = try await self.soundtrack.track(file.lastPathComponent)
+                    guard self.pending.removeValue(forKey:key) != nil else { return }
+                    self.sendTrack(task,url,bytes)
+                } catch {
+                    guard self.pending.removeValue(forKey:key) != nil else { return }
+                    task.didFailWithError(error)
+                }
+            }
+            return
+        }
         guard let bytes = try? Data(contentsOf: file, options: .mappedIfSafe) else {
             task.didFailWithError(URLError(.fileDoesNotExist))
             return
@@ -205,7 +229,37 @@ private struct HouseView: UIViewRepresentable {
         task.didFinish()
     }
 
-    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {
+        pending.removeValue(forKey:ObjectIdentifier(task))?.cancel()
+    }
+
+    // WebKit probes the first two bytes, then seeks within the verified copy.
+    private func sendTrack(_ task: WKURLSchemeTask, _ url: URL, _ bytes: Data) {
+        var first = 0, last = bytes.count - 1
+        var status = 200
+        var headers = ["Content-Type":"audio/mpeg", "Accept-Ranges":"bytes", "Cache-Control":"no-store"]
+        if let range = task.request.value(forHTTPHeaderField:"Range"), range.hasPrefix("bytes=") {
+            let pair = range.dropFirst(6).split(separator:"-",omittingEmptySubsequences:false)
+            if pair.count == 2 {
+                if let offset = Int(pair[0]), offset >= 0 {
+                    first = offset
+                    last = min(last,Int(pair[1]) ?? last)
+                } else if pair[0].isEmpty, let tail = Int(pair[1]), tail > 0 {
+                    first = max(0,bytes.count - tail)
+                }
+                status = first <= last ? 206 : 416
+                headers["Content-Range"] = status == 206 ?
+                    "bytes \(first)-\(last)/\(bytes.count)" : "bytes */\(bytes.count)"
+            }
+        }
+        headers["Content-Length"] = String(status == 416 ? 0 : last - first + 1)
+        guard let response = HTTPURLResponse(url:url,statusCode:status,httpVersion:"HTTP/1.1",headerFields:headers) else {
+            task.didFailWithError(URLError(.badServerResponse)); return
+        }
+        task.didReceive(response)
+        if status != 416 { task.didReceive(bytes[first...last]) }
+        task.didFinish()
+    }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
