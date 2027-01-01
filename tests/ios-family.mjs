@@ -78,12 +78,18 @@ const apps = [
   "yhwh-weather", "yhwh-cloud", "we-board", "nostalgia", "optimal",
 ];
 
-test("listed iOS apps have install controls and signing identifiers", () => {
+test("BTS House opens independently and each native app has install controls and signing identifiers", () => {
   const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
   const ios = read("site/yhwh/ios/index.html");
   const validator = read("tools/ios-family-manifest.py");
   const cards = Array.from(ios.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/g), match => match[1]);
-  assert.equal(cards.length, apps.length);
+  assert.equal(cards.length, apps.length + 1);
+  const web = cards.filter(html => !html.includes('class="family-install"'));
+  assert.equal(web.length, 1);
+  assert.match(web[0], /class="app" href="\/bts-house\/"/);
+  assert.match(web[0], /src="\/bts-house\/icon-192\.png"/);
+  assert.match(web[0], /Share → Add to Home Screen/);
+  assert.doesNotMatch(web[0], /data-app=|itms-services:|\.ipa\b/);
   for (const app of apps) {
     const card = cards.find(html => html.includes('class="family-install" data-app="' + app + '"'));
     assert.ok(card, app + " has an install card");

@@ -32,6 +32,10 @@ with sync_playwright() as p:
         assert page.locator('a[href^="itms-services:"]').count()==0
         assert page.locator('#update-all').is_hidden()
         assert page.locator('a.family-install[href="todo/"]').count()==len(slugs)+1
+        house=page.locator('#bts-house a.app')
+        assert house.is_visible() and house.get_attribute('href')=='/bts-house/'
+        assert 'BTS House' in house.inner_text()
+        assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth"),width
         page.goto(base+'todo/')
         assert page.locator('#run').get_attribute('href').endswith('/actions/workflows/coo-family.yml')
         page.goto(base+'todo/#apple')
@@ -62,6 +66,10 @@ with sync_playwright() as p:
         }""")
         toggle=page.locator('#update-all')
         toggle.click()
+        # The web game updates on launch, outside the signed app queue.
+        page.locator('#update-queue a[href="#bts-house"]').click()
+        assert page.url==base+'#bts-house'
+        assert house.get_attribute('href')=='/bts-house/'
         available=[s for s in slugs if s not in paired]
         for i,slug in enumerate(available,1):
             assert page.locator('#update-progress').inner_text()==f'App {i} of {len(available)}'
