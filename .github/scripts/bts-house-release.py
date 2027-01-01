@@ -1,5 +1,6 @@
 """BTS House uses its original offline signature. Keep raw packages out of Git."""
 import base64
+import json
 import os
 from pathlib import Path
 import runpy
@@ -44,6 +45,88 @@ def transport(api, ns, folder):
     return record
 
 
+PACKAGE = 'org.rootenterprise.btshouse.offline'
+SIGNER = 'c319c3c9bffa8814620406a02d516d5e8ad9726391cacd156d31dd941d6da1c3'
+FIRST = '39e60a76724eccc98833c2ba3a2764930d48fe85d14d686b6ac4a1d7ea9759ac'
+LIMIT = 128 * 1024**2
+
+
+def validate(api, apk):
+    package, code = api['metadata'](apk)
+    check(package == PACKAGE and api['certificate'](apk) == SIGNER, 'Wrong BTS House identity')
+    digest = api['sha'](apk)
+    check(code > 2 or (code == 2 and digest == FIRST), 'Invalid release version')
+    return code, digest
+
+
+def live(api, folder, suffix=''):
+    results = []
+    for host in HOSTS:
+        apk = folder / 'live.apk'
+        status = api['output']('curl', '-sS', '--retry', '3', '--max-time', '90',
+                               '--max-filesize', str(LIMIT), '-H', 'Cache-Control: no-cache',
+                               '-o', apk, '-w', '%{http_code}', host + ROUTE + suffix)
+        check(status in ('200', '404'), 'Cannot check BTS House downloads')
+        results.append(None if status == '404' else validate(api, apk))
+    check(results[0] == results[1], 'BTS House mirrors disagree')
+    return results[0]
+
+
+def unpack(api, record, folder):
+    plan = json.loads((DIR / 'release.json').read_text())
+    envelope, apk = folder / 'package.cms', folder / 'bts-house.apk'
+    parts = sorted(DIR.glob('part-*.cms'))
+    check(parts and sum(p.stat().st_size for p in parts) <= LIMIT, 'Invalid envelope size')
+    with envelope.open('wb') as output:
+        for i, part in enumerate(parts):
+            check(not part.is_symlink() and part.name == f'part-{i:03d}.cms', 'Missing package part')
+            output.write(part.read_bytes())
+    check(api['sha'](envelope) == plan['envelope'], 'Corrupt package envelope')
+    # The packaged app is already signed. Only the dedicated transport key
+    # is needed here. Pass it via stdin and never execute release contents.
+    api['run']('openssl', 'cms', '-decrypt', '-binary', '-inform', 'DER', '-in', envelope,
+               '-inkey', '/dev/stdin', '-out', apk, input=record['key'].encode())
+    check(api['sha'](apk) == plan['sha256'], 'Corrupt release')
+    check(validate(api, apk) == (plan['code'], plan['sha256']), 'Unexpected version')
+    api['run'](api['tools']('zipalign'), '-c', '4', apk)
+    return apk, plan['code'], plan['sha256']
+
+
+def publish(api, ns, record, folder):
+    apk, code, digest = unpack(api, record, folder)
+    prior = api['get'](ns, APP + '-published')
+    current = live(api, folder)
+    if prior:
+        check(current and (current[0] > prior['code'] or current == (prior['code'], prior['sha256'])),
+              'Live version differs from publisher record')
+    if current is None:
+        runpy.run_path(str(Path(__file__).with_name('wobot-release.py')))['confirm_unclaimed'](APP)
+    if current != (code, digest):
+        check(not current or current[0] < code, 'Increase versionCode before publishing changes')
+        env = {key: os.environ[key] for key in ('PATH', 'HOME', 'GH_TOKEN')}
+        master = api['run']('gh', 'api', f'repos/{ROOT}/contents/{DIR}/release.json?ref=master',
+                            '--jq', '.content', env=env, stdout=subprocess.PIPE, timeout=45).stdout
+        if base64.b64decode(master) != (DIR / 'release.json').read_bytes():
+            print('Skipping superseded BTS House build')
+            return
+        env = {k: os.environ[k] for k in ('PATH', 'HOME', 'RUNNER_TEMP', 'ROOT_WRANGLER',
+                                         'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID',
+                                         'WRANGLER_SEND_METRICS', 'WRANGLER_HIDE_BANNER')}
+        api['run']('python3', 'publisher/bin/publish-apk', '--name', 'yhwh-apk-' + APP,
+                   '--', apk, HOSTS[1] + ROUTE, env=env)
+        for _ in range(18):
+            try:
+                if live(api, folder, '?release=' + digest) == (code, digest):
+                    break
+            except (ValueError, subprocess.CalledProcessError):
+                pass
+            time.sleep(5)
+        else:
+            raise RuntimeError('BTS House has not reached both mirrors')
+    api['put'](ns, APP + '-published', dict(code=code, signer=SIGNER, sha256=digest, sha=os.environ['GITHUB_SHA']))
+    print(f'Verified BTS House build {code} on both domains, SHA256 {digest}, signer {SIGNER}.')
+
+
 def main():
     check(os.environ['GITHUB_REPOSITORY'] == ROOT and os.environ['GITHUB_REF'] == 'refs/heads/master'
           and os.environ['GITHUB_EVENT_NAME'] in ('push', 'workflow_dispatch'), 'Expected a master release')
@@ -52,7 +135,10 @@ def main():
     with tempfile.TemporaryDirectory(dir=api['TEMP']) as tmp:
         ns = api['storage']()
         record = transport(api, ns, Path(tmp))
-        print('Transport public DER:', record['cert'])
+        if DIR.is_dir():
+            publish(api, ns, record, Path(tmp))
+        else:
+            print('Transport public DER:', record['cert'])
 
 
 if __name__ == '__main__':
