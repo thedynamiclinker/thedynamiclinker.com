@@ -64,6 +64,8 @@ def bundle_ids(slug, source_digest=None):
     require(slug in MANIFEST['BUNDLE_IDS'] and slug != 'yhwh-journal',
             'Only LD family apps can use this signer.')
     main = MANIFEST['BUNDLE_IDS'][slug]
+    if slug == 'ytdl':
+        return [main, MANIFEST['YTDL_SHARE']]
     if slug == 'wobot' and source_digest != MANIFEST['WOBOT_LEGACY']:
         return [main, *MANIFEST['WOBOT_EXTENSIONS']]
     return [main, main + EXTENSIONS[slug]] if slug in EXTENSIONS else [main]
@@ -163,6 +165,8 @@ def claims(slug, identifier, profile, leaf, team, devices, *, legacy=False):
             'The profile does not cover exactly the selected devices.')
     ent = {TEAM: team, APP_ID: allowed[APP_ID], 'get-task-allow': False}
     MANIFEST['validate_profile'](profile, ent, leaf, identifier)
+    if slug == 'ytdl':
+        ent[MANIFEST['KEYCHAIN']] = MANIFEST['ytdl_groups'](identifier, profile)
     if slug == 'wobot' and not legacy:
         try:
             ent.update(MANIFEST['wobot_claims'](identifier, profile))

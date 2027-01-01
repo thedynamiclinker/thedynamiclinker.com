@@ -24,6 +24,7 @@ use tokio::time::timeout;
 // catalog-provided identifier can expand this list.
 const APPS: &[&str] = &[
     "org.ld0.wobot",
+    "org.rootenterprise.ytdl",
     "org.ld0.tabulate",
     "org.rootenterprise.yhwhmobile",
     "org.ld0.yhwh-health",

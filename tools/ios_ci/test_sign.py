@@ -40,6 +40,8 @@ def device_app(archive, identifier, path='Payload/Example.app', platform='iPhone
                  CFBundleSupportedPlatforms=[platform], CFBundleVersion=version,
                  CFBundleName='Example', CFBundleShortVersionString='2.4',
                  CFBundlePackageType='XPC!' if path.endswith('.appex') else 'APPL')
+    if identifier == signer.MANIFEST['YTDL_SHARE']:
+        props['NSExtension'] = dict(NSExtensionPointIdentifier='com.apple.share-services')
     if identifier in signer.MANIFEST['WOBOT_EXTENSIONS']:
         props['NSExtension'] = dict(NSExtensionPointIdentifier=signer.MANIFEST['WOBOT_EXTENSIONS'][identifier])
     archive.writestr(path + '/Info.plist', plistlib.dumps(props))
@@ -96,8 +98,27 @@ class SignTests(unittest.TestCase):
         for slug in ['yhwh-journal', 'not-an-app']:
             with self.assertRaises(signer.SigningError):
                 signer.bundle_ids(slug)
-        self.assertEqual(14, len(set(signer.MANIFEST['BUNDLE_IDS']) - {'yhwh-journal'}))
+        self.assertEqual(15, len(set(signer.MANIFEST['BUNDLE_IDS']) - {'yhwh-journal'}))
         self.assertEqual(signer.bundle_ids('bts-house'), ['org.rootenterprise.btshouse'])
+
+    def test_ytdl_share_inbox_is_limited_to_its_two_ids(self):
+        m = signer.MANIFEST
+        with archive_for('ytdl') as (work, source, ids):
+            self.assertEqual(ids, ['org.rootenterprise.ytdl', 'org.rootenterprise.ytdl.share'])
+            self.assertEqual(sources.inspect('ytdl', source), 1)
+            signer.targets(signer.unpack(source, work / 'app'), ids)
+            main, child = ids
+            for identifier in ids:
+                p = profile(identifier, main, group=False)
+                groups = signer.claims('ytdl', identifier, p, b'cert', 'TESTTEAM00',
+                                       {'device1','device2'})[m['KEYCHAIN']]
+                self.assertEqual(groups, ['PREFIX0000.' + i for i in (ids if identifier == main else [child])])
+                p['Entitlements'][m['KEYCHAIN']] = ['PREFIX0000.unrelated']
+                with self.assertRaises(m['InvalidBuild']):
+                    m['ytdl_groups'](identifier, p)
+        with archive_for('ytdl', extension=False) as (_, source, _):
+            with self.assertRaises(ValueError):
+                sources.inspect('ytdl', source)
 
     def test_minimal_claims_for_every_target(self):
         for slug in set(signer.MANIFEST['BUNDLE_IDS']) - {'yhwh-journal'}:
@@ -111,7 +132,7 @@ class SignTests(unittest.TestCase):
                     self.assertEqual(identifier == ids[0] and slug in ('yhwh-helth', 'yhwh-health'),
                                      signer.HEALTH in ent)
                     self.assertNotIn('unrelated-capability', ent)
-                    self.assertEqual(slug == 'wobot' and not identifier.endswith('.route'),
+                    self.assertEqual(slug == 'ytdl' or (slug == 'wobot' and not identifier.endswith('.route')),
                                      'keychain-access-groups' in ent)
                     self.assertFalse(ent['get-task-allow'])
 

@@ -117,6 +117,16 @@ class AppleTest(unittest.TestCase):
             self.assertEqual(list(self.apple.profiles("wobot", main, source_digest=m["WOBOT_LEGACY"])), [main])
             create.assert_not_called()
 
+    def test_ytdl_provisions_share_without_manual_app_group_assignment(self):
+        self.apple.prepare()
+        ids = [mod.MANIFEST['YTDL'], mod.MANIFEST['YTDL_SHARE']]
+        self.rows["bundleIds"] = [{"id": i, "attributes": {"identifier": i, "platform": "IOS"}} for i in ids]
+        for i in ids:
+            self.rows[f"bundleIds/{i}/profiles"] = [self.profile(i)]
+        with patch.object(self.apple, "_create") as create:
+            self.assertEqual(list(self.apple.profiles("ytdl", ids[0])), ids)
+            create.assert_not_called()
+
     def test_create_matching_csr_only_if_needed(self):
         other = cert(rsa.generate_private_key(65537, 2048))
         self.rows["certificates"] = [other, cert(self.key, -1)]

@@ -29,6 +29,7 @@ final class FamilyCatalog: Sendable {
         App("we-board", "org.weboard.ime", "We Board"),
         App("nostalgia", "org.rootenterprise.nostalgia", "Nostalgia"),
         App("optimal", "com.thedynamiclinker.optimal", "Optimal"),
+        App("ytdl", "org.rootenterprise.ytdl", "YTDL"),
         App("tabulate", "org.ld0.tabulate", "Tabulate"),
         App("touchris-2", "org.ld0.lanternduel", "TouchRis 2"),
         App("ancestral", "org.rootenterprise.ancestral", "Ancestral"),

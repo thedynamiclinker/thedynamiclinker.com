@@ -411,8 +411,8 @@ class Delivery(unittest.TestCase):
             env.update(GITHUB_RUN_ID="124", COO_REFRESH_ASSIGNMENTS="true")
             with patch.dict(os.environ, env, clear=True):
                 self.assertTrue(r.run(Path(self.tmp.name)))
-            self.assertEqual(output.read_text().splitlines()[-1], "current=14")
-            self.assertEqual(cloud.profiles.call_count, 14)
+            self.assertEqual(output.read_text().splitlines()[-1], "current=15")
+            self.assertEqual(cloud.profiles.call_count, 15)
             published = r.Publisher(self.store, self.invite, "125-r1")
             for slug in ("bts-house", "ancestral"):
                 feed = r.AppUpdates(published, slug)
@@ -423,7 +423,7 @@ class Delivery(unittest.TestCase):
             connect.side_effect = r.ProvisionError("temporary")
             with patch.dict(os.environ, env, clear=True):
                 self.assertTrue(r.run(Path(self.tmp.name)))
-            self.assertEqual(output.read_text().splitlines()[-1], "current=14")
+            self.assertEqual(output.read_text().splitlines()[-1], "current=15")
             with patch.dict(os.environ, env, clear=True), patch.object(r, "receive", return_value=dict.fromkeys(r.APPS, "v2")):
                 self.assertFalse(r.run(Path(self.tmp.name)))
             self.assertEqual(output.read_text().splitlines()[-1], "current=0")

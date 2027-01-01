@@ -399,6 +399,8 @@ class Apple:
         if slug == "yhwh-journal" or slug not in BUNDLES or BUNDLES[slug] != bundle_id:
             raise ProvisionError("Only approved LD family bundle IDs can be provisioned.")
         targets = [bundle_id]
+        if slug == "ytdl":
+            targets.append(MANIFEST["YTDL_SHARE"])
         local = slug == "wobot" and source_digest != MANIFEST["WOBOT_LEGACY"]
         if local:
             # Network Extensions and managed capabilities must be approved on

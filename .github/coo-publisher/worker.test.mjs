@@ -51,6 +51,15 @@ test('BTS House accepts only the authenticated run’s family package and manife
   }
   assert.equal((await put(upload(ipa.replace('bts-house','btshouse')),{},token())).status,400);
 });
+test('YTDL permits its own family manifest and archive only', async () => {
+  const ipa = key.replace('optimal', 'ytdl');
+  const bucket = {put: async () => ({})};
+  for (const path of [ipa, ipa.replace('app.ipa','manifest.plist')]) {
+    assert.equal((await put(upload(path),bucket,token())).status,201);
+    assert.equal((await put(upload(path),bucket,token({run_id:'22'}))).status,403);
+  }
+  assert.equal((await put(upload(ipa.replace('ytdl','ytdl.share')),bucket,token())).status,400);
+});
 test('compare-and-swap the catalog',async () => {
   const path = key.slice(0,33)+'releases.json';
   const bucket = {get:async()=>({arrayBuffer:async()=>Buffer.from('old'),etag:'correct'}),
