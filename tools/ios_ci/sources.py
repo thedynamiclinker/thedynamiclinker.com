@@ -54,10 +54,14 @@ def fetch(slug, out):
         data = file.read_bytes()
     else:
         repo = GITHUB[slug]
-        api = f"https://api.github.com/repos/{repo}/releases/tags/ios-build"
-        req = urllib.request.Request(api, headers={"Accept": "application/vnd.github+json"})
-        with urllib.request.urlopen(req, timeout=35) as response:
-            release = json.load(response)
+        metadata = os.environ.get("COO_RELEASE_METADATA")
+        if metadata and (Path(metadata) / (slug + ".json")).is_file():
+            release = json.loads((Path(metadata) / (slug + ".json")).read_text())
+        else:
+            api = f"https://api.github.com/repos/{repo}/releases/tags/ios-build"
+            req = urllib.request.Request(api, headers={"Accept": "application/vnd.github+json"})
+            with urllib.request.urlopen(req, timeout=35) as response:
+                release = json.load(response)
         name = slug + "-unsigned.ipa"
         url = f"https://github.com/{repo}/releases/download/ios-build/{name}"
         asset, = [a for a in release["assets"] if a["name"] == name]
@@ -157,6 +161,9 @@ def receive(directory, digests):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--repositories"]:
+        print(json.dumps(GITHUB))
+        sys.exit(0)
     directory = Path(sys.argv[1])
     directory.mkdir(mode=0o700, parents=True, exist_ok=False)
     builds = collect(directory)

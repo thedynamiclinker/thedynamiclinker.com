@@ -50,9 +50,34 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/ios"
           "$RUNNER_TEMP/ios/bin/pip" install --only-binary=:all: 'cryptography==48.0.1'
           "$RUNNER_TEMP/ios/bin/python" -m unittest discover -s tools/ios_ci
+      # Use the job's existing read-only access for public release metadata.
+      # Anonymous API limits are shared across hosted runners.
+      - name: Read public iOS release metadata
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const fs = require('node:fs')
+            const path = require('node:path')
+            const {stdout} = await exec.getExecOutput('python3',
+              ['-I', 'tools/ios_ci/sources.py', '--repositories'], {silent: true})
+            const directory = path.join(process.env.RUNNER_TEMP, 'ios-releases')
+            fs.mkdirSync(directory, {mode: 0o700})
+            for (const [slug, project] of Object.entries(JSON.parse(stdout))) {
+              const [owner, repo] = project.split('/')
+              try {
+                const {data} = await github.rest.repos.getReleaseByTag({owner, repo, tag: 'ios-build'})
+                const assets = data.assets.filter(a => a.name === slug + '-unsigned.ipa')
+                fs.writeFileSync(path.join(directory, slug + '.json'),
+                  JSON.stringify({draft: data.draft, tag_name: data.tag_name, assets}), {flag: 'wx'})
+              } catch {
+                core.warning(slug + ' metadata unavailable. Retrying via the public API.')
+              }
+            }
       - name: Check native apps and extensions from the catalog
         id: inputs
         continue-on-error: true
+        env:
+          COO_RELEASE_METADATA: ${{ runner.temp }}/ios-releases
         run: python3 -I tools/ios_ci/sources.py "$RUNNER_TEMP/devices"
       - name: Verify the signer can open each physical device archive
         run: '"$RUNNER_TEMP/ios/bin/python" tools/ios_ci/check_targets.py "$RUNNER_TEMP/devices"'
