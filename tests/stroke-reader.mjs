@@ -227,11 +227,9 @@ test("each act is optional, reversible, local and fresh each day, with old shirt
   await r.click("act:on");
   await r.click("act:off");
   await r.click("act:off");
-  await r.click("voice:her");
   const next=reader(storage);
   assert.match(next.visit("saved"),/href="#revue"/);
   assert.match(next.visit("revue"),/Did that today/);
-  assert.equal(next.state.narrator,"her");
   assert.deepEqual([...next.state.revue.marks],["on"]);
   next.state.revue.day="1999-12-31";
   assert.doesNotMatch(next.visit("revue"),/Did that today/);
@@ -240,7 +238,23 @@ test("each act is optional, reversible, local and fresh each day, with old shirt
   assert.equal(next.state.goal,"shirt");
 });
 
-test("only the matching voice and the matching wording are recorded",async()=>{
+test("Listen ignores old voice choices and keeps other preferences",async()=>{
+  for (const narrator of ["regular","her","him",undefined]) {
+    const storage=new Map([["gsy.v1.state",JSON.stringify({narrator,big:true})]]);
+    const r=reader(storage);
+    r.visit("home");
+    assert.equal(r.state.narrator,undefined);
+    assert.equal(r.state.big,true);
+    assert.doesNotMatch(r.nodes.tools.innerHTML+r.visit("about"),/For him|For her|voice-bar|voice:|Regular uses/i);
+    assert.match(r.nodes.tools.innerHTML,/data-act="listen"/);
+    r.visit("home");
+    r.nodes.page.querySelector=()=>({innerText:"Go Stroke Yourself"});
+    assert.equal(runInNewContext("readingList()[0].file",r.sandbox),"him-home.mp3");
+    assert.equal(runInNewContext('browserVoice([{name:"Daniel",lang:"en-US",default:true},{name:"Samantha",lang:"en-US"}],false).name',r.sandbox),"Samantha");
+  }
+});
+
+test("one narrator, with recordings only when the wording matches",async()=>{
   const r=reader();
   r.visit("revue");
   r.nodes.page.querySelector=selector=>({
@@ -248,18 +262,15 @@ test("only the matching voice and the matching wording are recorded",async()=>{
   });
   const files=()=>Array.from(runInNewContext("readingList()",r.sandbox),part=>part.file);
   assert.deepEqual(files(),["revue","stage","shirt","off","on"].map(part=>"him-"+part+".mp3"));
-  await r.click("voice:her");
-  assert.equal(files()[3],"her-off.mp3");
   await r.click("swear");
   assert.equal(files()[3],"");
   await r.click("simple");
   assert.ok(files().every(file=>!file));
   await r.click("simple");
-  await r.click("voice:regular");
-  assert.ok(files().every(file=>!file));
+  assert.equal(files()[0],"him-revue.mp3");
 });
 
-test("offline reader preloads both performances and serves valid audio byte ranges",async()=>{
+test("offline reader preloads just the woman’s performance and serves valid audio byte ranges",async()=>{
   const sw=readFileSync(new URL("../site/go-stroke-yourself/sw.js",import.meta.url),"utf8");
   const scope="https://stroke.thedynamiclinker.com/";
   let audio;
@@ -267,9 +278,9 @@ test("offline reader preloads both performances and serves valid audio byte rang
     caches:{open:async()=>({match:async()=>new Response(audio)})}};
   const {files,cachedResponse}=runInNewContext(sw+"\n;({files,cachedResponse})",ctx);
   const names=files.filter(n=>n.endsWith(".mp3"));
-  assert.ok(names.length>=16);
+  assert.equal(new Set(names).size,8);
   for(const name of names){
-    assert.ok(names.includes(name.replace(/^him-/,"her-")));
+    assert.match(name,/^him-/);
     audio=readFileSync(new URL("../site/go-stroke-yourself/"+name,import.meta.url));
     assert.ok(audio.length>1024);
   }

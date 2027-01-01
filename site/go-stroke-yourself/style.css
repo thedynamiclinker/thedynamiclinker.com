@@ -274,14 +274,4 @@ textarea{width:100%;border-radius:14px;padding:12px;background:var(--paper);bord
 .act .after{color:var(--teal);font-weight:bold;text-align:center}
 @media(max-width:369px){.row.show-link .costume{display:none}}
 
-/* The voice row stays within a thumb's reach of Listen. */
-#tools .bar{padding-bottom:4px}
-.voice-bar{display:flex;gap:3px;align-items:center;justify-content:flex-end;max-width:var(--width);margin:auto;padding:0 var(--s) 4px}
-.voice-bar>span{font-weight:bold;font-size:clamp(15px,3.8vw,18px);color:#415047;margin-right:6px}
-.voice-bar .v-choice{min-height:43px;font-size:clamp(16px,4.2vw,19px);border:1.5px solid transparent;background:transparent;padding:6px clamp(8px,2.4vw,16px);border-radius:12px}
-.voice-bar .v-choice[aria-pressed=true]{color:var(--paper);background:var(--teal);border-color:var(--ink)}
-.voice-bar .v-choice:not([aria-pressed=true]){text-decoration:underline;text-underline-offset:3px}
 .hear-act{min-height:48px;margin:-6px 0 8px;font-size:.94rem}
-:root{scroll-padding-top:128px}
-@media(max-width:365px){.voice-bar{justify-content:space-between}.voice-bar .v-choice{padding:6px 5px}.voice-bar>span{margin-right:1px}}
-@media(max-width:302px){.voice-bar>span{display:none}.voice-bar{flex-wrap:wrap}}

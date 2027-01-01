@@ -285,7 +285,7 @@ private final class AccountTransport: NSObject, URLSessionTaskDelegate, @uncheck
     // custom WebKit scheme are unreliable on older phones.
     private func play(_ name: String, id: Int) {
         clipID = id
-        guard name.range(of: #"\A(?:him|her)-[a-z0-9_-]{1,64}\.mp3\z"#, options: .regularExpression) != nil,
+        guard name.range(of: #"\Ahim-[a-z0-9_-]{1,64}\.mp3\z"#, options: .regularExpression) != nil,
               let url = URL(string: name, relativeTo: LocalFiles.home)?.absoluteURL,
               let root = Bundle.main.resourceURL,
               let file = LocalFiles.file(url, in: root),
@@ -316,38 +316,32 @@ private final class AccountTransport: NSObject, URLSessionTaskDelegate, @uncheck
         audioPlayerDidFinishPlaying(player, successfully: false)
     }
 
-    private func narrate(_ text: String, role: String, id: Int? = nil) {
+    private func narrate(_ text: String, id: Int? = nil) {
         guard !text.isEmpty else { return }
         let utterance = AVSpeechUtterance(string: String(text.prefix(16000)))
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
-        utterance.rate = 0.45
-        if role == "him" || role == "her" {
-            let low = role == "her"
-            let gender: AVSpeechSynthesisVoiceGender = low ? .male : .female
-            // Pick the best installed English match. Leave novelty and
-            // user-recorded personal voices out of the automatic selection.
-            let voices = AVSpeechSynthesisVoice.speechVoices().filter { voice in
-                guard voice.language.hasPrefix("en-"), voice.gender == gender else { return false }
-                if #available(iOS 17.0, *) {
-                    return !voice.voiceTraits.contains(.isPersonalVoice) && !voice.voiceTraits.contains(.isNoveltyVoice)
-                }
-                return true
+        // Prefer an installed female voice. Keep the device reader available
+        // when the phone has no matching English voice.
+        let voices = AVSpeechSynthesisVoice.speechVoices().filter { voice in
+            guard voice.language.hasPrefix("en-"), voice.gender == .female else { return false }
+            if #available(iOS 17.0, *) {
+                return !voice.voiceTraits.contains(.isPersonalVoice) && !voice.voiceTraits.contains(.isNoveltyVoice)
             }
-            func score(_ voice: AVSpeechSynthesisVoice) -> Int {
-                let quality = voice.quality == .premium ? 4 : voice.quality == .enhanced ? 2 : 0
-                return quality + (voice.language == "en-US" ? 1 : 0)
-            }
-            if let match = voices.max(by: { score($0) < score($1) }) { utterance.voice = match }
-            utterance.pitchMultiplier = low ? 0.91 : 0.98
-            utterance.rate = low ? 0.425 : 0.44
+            return true
         }
+        func score(_ voice: AVSpeechSynthesisVoice) -> Int {
+            let quality = voice.quality == .premium ? 4 : voice.quality == .enhanced ? 2 : 0
+            return quality + (voice.language == "en-US" ? 1 : 0)
+        }
+        utterance.voice = voices.max(by: { score($0) < score($1) }) ?? AVSpeechSynthesisVoice(language: "en-US")
+        utterance.pitchMultiplier = 0.98
+        utterance.rate = 0.44
         reading = utterance
         readingID = id
         speaker.speak(utterance)
     }
 
     private func readingEnded() {
-        // A new narrator may be active by the time WebKit runs this callback.
+        // A new reading may be active by the time WebKit runs this callback.
         // Keep the no-argument form for older requests.
         let id = readingID.map { String($0) } ?? ""
         reading = nil
@@ -379,13 +373,13 @@ private final class AccountTransport: NSObject, URLSessionTaskDelegate, @uncheck
         case "gsySpeech":
             stopReading()
             if let value = message.body as? String {
-                narrate(value, role: "")
+                narrate(value)
             } else if let payload = message.body as? [String: Any] {
                 if let name = payload["clip"] as? String, let id = payload["id"] as? Int,
                    (0...9007199254740991).contains(id) {
                     play(name, id: id)
                 } else if let text = payload["text"] as? String {
-                    narrate(text, role: payload["role"] as? String ?? "", id: payload["id"] as? Int)
+                    narrate(text, id: payload["id"] as? Int)
                 }
             }
         default: break

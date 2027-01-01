@@ -1,12 +1,10 @@
 // Change the release tag for each shared app release. Cache only this app's public assets.
-const prefix='go-stroke-yourself-v', name=prefix+'1.3.0';
+const prefix='go-stroke-yourself-v', name=prefix+'1.3.1';
 const files=['./','index.html','app.js','account.js','account.css','data.js','style.css','manifest.webmanifest','atkinson.woff2','bold.woff2','anton.woff2','carlin.jpg','icon-180.png','icon-192.png','icon-512.png','icon-1024.png'];
 if(['stroke.thedynamiclinker.com','gostrokeyourself.com'].includes(new URL(self.registration.scope).hostname))files.push('strength.js');
 // Keep full recordings in Cache Storage. A player may ask for only a few bytes.
-for(const voice of ['him','her']){
-  for(const part of ['home','revue','strokeaholics','stage','shirt','off','on','cane']){
-    files.push(voice+'-'+part+'.mp3');
-  }
+for(const part of ['home','revue','strokeaholics','stage','shirt','off','on','cane']){
+  files.push('him-'+part+'.mp3');
 }
 const allowed=new Set(files.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{

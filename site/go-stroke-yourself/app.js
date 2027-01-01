@@ -14,6 +14,7 @@ function write(k, val){
 function notice(txt){clearTimeout(noticeTimer);$('notice').textContent=txt;$('notice').hidden=false;noticeTimer=setTimeout(()=>$('notice').hidden=true,3200)}
 const today=Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/86400000);
 const state = {simple:true, swear:true, big:false, showHelp:false, favorites:[], saves:{}, questions:{}, progress:{}, log:[], goal:'', joke:0, ...read('state',{})};
+delete state.narrator; // Discard the old picker setting without disturbing notes or preferences.
 const persist=()=>write('state',state);
 
 // Pick words at render time. URLs, saved IDs and progress keys stay the same.
@@ -561,7 +562,7 @@ function helpContent(){
  <p>${g('You can show someone this.','If it’s hard to find the words, show someone this message.')}</p><blockquote>“I’m having a hard time. Can you stay with me and help me tell my doctor today?”</blockquote></article>
  ${arRow(article('stroke-signs'))}${arRow(article('rough-day'))}${peRow(person('novant'))}`;
 }
-const version='1.3.0';
+const version='1.3.1';
 function wardCredits(){
  return `<section class="ward-credits" aria-labelledby="company">
  <header><b>About us</b>
@@ -593,7 +594,6 @@ function about(){
  return wardCredits()+
  `<p class="tag">Go Stroke Yourself · Version ${version}</p>
  <h2>${g('Reading this app','Reading controls')}</h2>
- <p>${g('Pick For him for a woman’s voice. Pick For her for a man’s voice. Regular uses your usual reader. Tap Listen to start or stop.', 'For him and For her play recorded performances where available. Other text uses an English voice on your device. Regular uses the device reader throughout.')}</p>
  <p>${g('F$@K turns swearing on or off. Carlin has his own rules.','F$@K changes the app’s wording and what Listen reads. It leaves your notes and outside recordings alone.')}</p>
  ${para(g('Grug uses simple words. Tap it again for more detail.\n\nCan’t see the words? Tap Stroke Bigger.\n\nWant to hear them? Tap Listen.','Grug switches between plain language and standard wording. The app remembers your choice. Stroke Bigger enlarges the text. Listen reads the current page aloud.'))}
  <h2>${g('Who can see my notes?','Privacy & storage')}</h2>
@@ -709,38 +709,30 @@ function toolbar(){
  ${btn(`<span class="switch"><i></i></span>Grug`,'simple','tool',`aria-pressed="${state.simple}" aria-label="Grug, simpler words"`)}
  ${btn('<span class="switch"><i></i></span>F$@K','swear','tool',`aria-pressed="${state.swear}" aria-label="F$@K, swearing"`)}
  ${btn(ico(speaking?'stop':'listen',speaking)+(speaking?'Stop':'Listen'),'listen','tool',`aria-pressed="${speaking}"`)}
- ${btn(`<span>Stroke<br>${state.big?'Normal':'Bigger'}</span>`,'big','tool size',`aria-pressed="${state.big}"`)}</div>${voiceChoice()}`;
+ ${btn(`<span>Stroke<br>${state.big?'Normal':'Bigger'}</span>`,'big','tool size',`aria-pressed="${state.big}"`)}</div>`;
 }
 function nav(){
  $('nav').innerHTML=`<div class="bar">${[['home','Home','home'],['saved',savedLabel(),'bookmark'],['updates','Updates','update'],['help',helpLabel(),'help']].map(([path,label,ic])=>`<a href="#${path}" ${route()[0]===path?'aria-current="page"':''}>${ico(ic)}${label}${path==='updates'&&offer()?'<span class="badge" aria-label="New update"></span>':''}</a>`).join('')}</div>`;
 }
 // Public readings are packaged with the app. Other text goes only to the device
 // reader. Nothing typed in the app is sent to a recording or generation service.
-const narrators = ['him','her','regular'];
-const voiceRole = () => narrators.includes(state.narrator) ? state.narrator : 'him';
+// "him" is the original audience label for the woman's recordings and native voice.
+const readerKey = 'him';
 const takes = ['home','revue','strokeaholics','stage','shirt','off','on','cane'];
-function voiceChoice(){
- const choice = voiceRole();
- const options = [['him','For him','Warm female voice'],['her','For her','Deep male voice'],['regular','Regular','Device voice']];
- return `<div class="voice-bar" role="group" aria-label="Reading voice"><span>Voice</span>${options.map(([id,label,hint])=>
-  btn(label,'voice:'+id,'v-choice',`aria-pressed="${id===choice}" aria-label="${label}, ${hint}" title="${hint}"`)).join('')}</div>`;
-}
-function browserVoice(voices,role,privateText){
+function browserVoice(voices,privateText){
  const list=voices.filter(v=>/^en\b/i.test(v.lang)&&(!privateText||v.localService===true));
- if(role==='regular')return list.find(v=>v.default)||list.find(v=>v.localService)||list[0];
  const female=/\b(female|samantha|ava|allison|nicky|zoe|susan|karen|serena|aria|libby|jenny|zira|moira|hazel|sonia|siri female|iob|iog|sfg|tpc|tpf)\b/i;
  const male=/\b(male|daniel|oliver|guy|aaron|tom|alex|david|ryan|christopher|brian|james|fred|arthur|lee|rishi|iol|iom|tpd)\b/i;
- const want=role==='him'?female:male,other=role==='him'?male:female;
- const rank=v=>(want.test(v.name)?100:other.test(v.name)?-100:0)+
+ const rank=v=>(female.test(v.name)?100:0)+
    (/natural|premium|enhanced|neural/i.test(v.name)?12:0)+(v.localService?10:0)+(/en[-_]US/i.test(v.lang)?4:0)+(v.default?1:0);
- return list.sort((a,b)=>rank(b)-rank(a))[0];
+ return list.filter(v=>!male.test(v.name)||female.test(v.name)).sort((a,b)=>rank(b)-rank(a))[0];
 }
 function readingList(only){
- const page=$('page'),queue=[],role=voiceRole();
+ const page=$('page'),queue=[];
  const clean=t=>String(t||'').replace(/^Back\s*/i,'').replace(/ *\n+ */g,'. ').replace(/([.?!])\./g,'$1').trim();
  const say=(text,id)=>{
    const line=clean(text);
-   if(line)queue.push({line,file:role!=='regular'&&takes.includes(id)?role+'-'+id+'.mp3':''});
+   if(line)queue.push({line,file:takes.includes(id)?readerKey+'-'+id+'.mp3':''});
  };
  const visible=selector=>page.querySelector(selector)?.innerText||'';
  const routeName=route()[0];
@@ -771,10 +763,10 @@ function readingList(only){
  return queue;
 }
 let player=null,spoken=null,clipNumber=0,readingPart='',clipWatch;
-function voiceBarRefresh(){
+function refreshListen(){
  const old=document.activeElement?.dataset.act;
  toolbar();
- if(old==='listen'||old?.startsWith('voice:'))document.querySelector?.('#tools [data-act="'+old+'"]')?.focus({preventScroll:true});
+ if(old==='listen')document.querySelector?.('#tools [data-act="'+old+'"]')?.focus({preventScroll:true});
  for(const el of document.querySelectorAll('button[data-act^="hear:"]')){
   const active=speaking&&'hear:'+readingPart===el.dataset.act;
   el.setAttribute('aria-pressed',String(active));
@@ -786,7 +778,7 @@ function voiceBarRefresh(){
 function endSpeech(){
  clearTimeout(clipWatch);spoken=null;
  window.gsySpeechEnd=window.gsyClipEnd=()=>{};
- speaking=false;readingPart='';voiceBarRefresh();
+ speaking=false;readingPart='';refreshListen();
 }
 function stop(){
  if(!speaking)return;
@@ -803,10 +795,10 @@ function listen(only=''){
  }
  const queue=readingList(only);
  if(!queue.length)return;
- const token=++readingToken,role=voiceRole();
+ const token=++readingToken;
  const sensitive=['account','register','login','billing','password','plans','saved','wins','draft','contact','record'].includes(route()[0]);
  const valid=()=>token===readingToken&&speaking;
- speaking=true;readingPart=only;voiceBarRefresh();
+ speaking=true;readingPart=only;refreshListen();
  function unavailable(){
    if(!valid())return;
    endSpeech();
@@ -822,19 +814,18 @@ function listen(only=''){
          if(!valid()||id!==clipNumber||(identified&&id!==completed))return;
          window.gsySpeechEnd=()=>{};next();
        };
-       const choice=role==='regular'?'':role;
        if(window.AndroidSpeech){
-         if(window.AndroidSpeech.speakWithId)window.AndroidSpeech.speakWithId(text,choice,id);
-         else if(window.AndroidSpeech.speakAs)window.AndroidSpeech.speakAs(text,choice);
+         if(window.AndroidSpeech.speakWithId)window.AndroidSpeech.speakWithId(text,readerKey,id);
+         else if(window.AndroidSpeech.speakAs)window.AndroidSpeech.speakAs(text,readerKey);
          else window.AndroidSpeech.speak(text);
-       }else ios.gsySpeech.postMessage({text,role:choice,id});
+       }else ios.gsySpeech.postMessage({text,role:readerKey,id});
        return;
      }
      const engine=window.speechSynthesis;
      if(!engine)return unavailable();
      const voices=engine.getVoices?.()||[];
-     const voice=browserVoice(voices,role,sensitive);
-     if(sensitive&&!voice)return unavailable();
+     const voice=browserVoice(voices,sensitive);
+     if(!voice&&(sensitive||voices.some(v=>/^en\b/i.test(v.lang))))return unavailable();
      const chunks=text.match(/.{1,145}(?:[.!?](?=\s|$)|\s+|$)|\S{1,145}/g)||[];
      function speakNext(){
        if(!valid())return;
@@ -843,8 +834,8 @@ function listen(only=''){
        const u=spoken=new SpeechSynthesisUtterance(chunk.trim());
        if(voice)u.voice=voice;
        u.lang=voice?.lang||'en-US';
-       u.rate=role==='her'?.88:role==='him'?.91:.94;
-       u.pitch=role==='her'?.83:role==='him'?.98:1;
+       u.rate=.91;
+       u.pitch=.98;
        u.onend=()=>{if(u===spoken)speakNext()};u.onerror=()=>{if(u===spoken)unavailable()};
        try{engine.speak(u)}catch{unavailable()}
      }
@@ -968,12 +959,6 @@ document.addEventListener('click',async e=>{
  const [act,id,num]=button.dataset.act.split(':');
  if(act==='listen'){listen();return}
  if(act==='hear'){if(acts.includes(id))listen(id);return}
- if(act==='voice'&&narrators.includes(id)){
-   const wasPlaying=speaking,part=readingPart;
-   stop();state.narrator=id;persist();voiceBarRefresh();
-   if(wasPlaying)listen(part);
-   return;
- }
  const place=act==='simple'||act==='swear'?readingPlace():null;
  stop();
  switch(act){

@@ -17,8 +17,8 @@ final class Speech {
     private final WebView view;
     private TextToSpeech engine;
     private boolean ready, closed;
-    private String pending, utterance, role;
-    private Voice regular;
+    private String pending, utterance;
+    private Voice defaultVoice;
     private int sequence;
     // One JS request can span several Android utterances. A legacy reader has no ID.
     private int requestId = -1;
@@ -32,16 +32,16 @@ final class Speech {
         speakAs(text, "");
     }
 
-    @JavascriptInterface public void speakAs(String text, String selectedRole) {
-        speakWithId(text, selectedRole, -1);
+    // Keep the old bridge signatures. A saved voice setting no longer changes the reader.
+    @JavascriptInterface public void speakAs(String text, String ignoredRole) {
+        speakWithId(text, ignoredRole, -1);
     }
 
-    @JavascriptInterface public void speakWithId(String text, String selectedRole, int id) {
+    @JavascriptInterface public void speakWithId(String text, String ignoredRole, int id) {
         host.runOnUiThread(() -> {
             if (closed || !MainActivity.isHome(view.getUrl())) return;
             stopCurrent();
             requestId = id;
-            role = "him".equals(selectedRole) || "her".equals(selectedRole) ? selectedRole : "";
             pending = text == null ? "" : text.trim();
             if (pending.isEmpty()) {
                 end(false);
@@ -59,9 +59,10 @@ final class Speech {
         host.runOnUiThread(this::stopCurrent);
     }
 
-    private static boolean localEnglish(Voice voice) {
+    private static boolean eligible(Voice voice) {
         return voice != null && !voice.isNetworkConnectionRequired()
                 && "en".equals(voice.getLocale().getLanguage())
+                && !MAN.matcher(voice.getName().toLowerCase(Locale.ROOT)).find()
                 && (voice.getFeatures() == null
                     || !voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED));
     }
@@ -75,36 +76,32 @@ final class Speech {
             "en-[a-z]{2}-x-(iol|iom|tpd|gbb|gbd|rjs|aub|aud|end|ene)-local|"
             + "(^|[-_ .])(male|man|m[0-9]*|daniel|aaron|tom|matthew)([-_ .]|$)");
 
-    private static String narrator(String name) {
-        String key = name.toLowerCase(Locale.ROOT);
-        if (WOMAN.matcher(key).find()) return "him";
-        if (MAN.matcher(key).find()) return "her";
-        return "";
+    private static boolean knownWoman(Voice voice) {
+        return WOMAN.matcher(voice.getName().toLowerCase(Locale.ROOT)).find();
     }
 
     private int score(Voice voice) {
-        if (role.isEmpty() && voice.equals(regular)) return 10000;
-        int score = voice.getQuality() + (Locale.US.equals(voice.getLocale()) ? 160 : 0);
-        if (!role.isEmpty()) {
-            String hint = narrator(voice.getName());
-            if (!hint.isEmpty()) score += role.equals(hint) ? 2000 : -2000;
-        }
-        return score + (voice.equals(regular) ? 1 : 0);
+        return voice.getQuality() + (Locale.US.equals(voice.getLocale()) ? 160 : 0)
+                + (voice.equals(defaultVoice) ? 1 : 0);
     }
 
     private void begin() {
         try {
             ArrayList<Voice> voices = new ArrayList<>();
             Set<Voice> options = engine.getVoices();
-            if (options != null) for (Voice v : options) if (localEnglish(v)) voices.add(v);
-            if (localEnglish(regular) && !voices.contains(regular)) voices.add(regular);
-            voices.sort((a, b) -> Integer.compare(score(b), score(a)));
+            if (options != null) for (Voice v : options) if (eligible(v)) voices.add(v);
+            if (eligible(defaultVoice) && !voices.contains(defaultVoice)) voices.add(defaultVoice);
+            // Try every recognized female voice before any unlabeled offline voice.
+            voices.sort((a, b) -> {
+                int priority = Boolean.compare(knownWoman(b), knownWoman(a));
+                return priority != 0 ? priority : Integer.compare(score(b), score(a));
+            });
             for (Voice v : voices) {
-                if (engine.setVoice(v) != TextToSpeech.SUCCESS || !localEnglish(engine.getVoice())) continue;
-                // Gentle changes still give the two modes different pacing on a one-voice device.
-                boolean low = "her".equals(role);
-                engine.setSpeechRate(role.isEmpty() ? 1f : low ? .90f : .93f);
-                engine.setPitch(role.isEmpty() ? 1f : low ? .90f : .98f);
+                if (engine.setVoice(v) != TextToSpeech.SUCCESS) continue;
+                Voice selected = engine.getVoice();
+                if (!eligible(selected) || (knownWoman(v) && !knownWoman(selected))) continue;
+                engine.setSpeechRate(.93f);
+                engine.setPitch(.98f);
                 next();
                 return;
             }
@@ -119,7 +116,7 @@ final class Speech {
         try {
             if (status == TextToSpeech.SUCCESS) {
                 engine.setLanguage(Locale.US);
-                regular = engine.getVoice();
+                defaultVoice = engine.getVoice();
                 ready = true;
             }
             if (ready) {
@@ -174,7 +171,7 @@ final class Speech {
         if (closed || !MainActivity.isHome(view.getUrl())) return;
         if (failed) Toast.makeText(host, "Couldn’t read aloud. Check your phone’s offline English voice.",
                 Toast.LENGTH_LONG).show();
-        // The narrator may change while this evaluation waits for the JS thread.
+        // A new request may start while this evaluation waits for the JS thread.
         String id = requestId < 0 ? "" : Integer.toString(requestId);
         view.evaluateJavascript("window.gsySpeechEnd?.(" + id + ")", null);
     }
