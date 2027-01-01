@@ -19,9 +19,12 @@ async function soundtrack(request,index){
   const headers=new Headers();
   const range=request.headers.get('Range');
   if(range&&/^bytes=(?:\d{1,10}-\d{0,10}|-\d{1,10})$/.test(range))headers.set('Range',range);
-  const res=await fetch('https://ld0.org/bts-house/score/v1/'+index+'.mp3',{
-    method:request.method,redirect:'error',headers
-  });
+  let res;
+  try{
+    res=await fetch('https://thedynamiclinker.com/bts-house/score/v1/'+index+'.mp3',{
+      method:request.method,redirect:'manual',headers
+    });
+  }catch{return new Response(null,{status:502});}
   if(res.status===416)return new Response(null,{status:416});
   if(![200,206].includes(res.status)||!/^audio\/mpeg(?:;|$)/i.test(res.headers.get('Content-Type')||''))
     return new Response(null,{status:502});

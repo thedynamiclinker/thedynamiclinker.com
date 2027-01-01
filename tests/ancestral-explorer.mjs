@@ -103,7 +103,7 @@ test('public Seoul booth loads only the six concert tracks, with no player infor
   t.mock.method(globalThis,'fetch',async(url,init)=>{
     seen.push(url);
     assert.deepEqual([...init.headers],[['range','bytes=2-3']]);
-    assert.equal(init.redirect,'error');
+    assert.equal(init.redirect,'manual');
     return new Response('cd',{status:206,headers:{
       'Set-Cookie':'discard','Content-Type':'audio/mpeg','Content-Range':'bytes 2-3/8'}});
   });
@@ -112,7 +112,7 @@ test('public Seoul booth loads only the six concert tracks, with no player infor
   for(let i=0;i<6;i++){
     const res=await get('bts-score/'+i+'.mp3');
     assert.equal(res.status,206);
-    assert.equal(seen.at(-1),'https://ld0.org/bts-house/score/v1/'+i+'.mp3');
+    assert.equal(seen.at(-1),'https://thedynamiclinker.com/bts-house/score/v1/'+i+'.mp3');
     assert.equal(res.headers.get('Content-Range'),'bytes 2-3/8');
     assert.equal(res.headers.get('Set-Cookie'),null);
     assert.equal(await res.text(),'cd');
