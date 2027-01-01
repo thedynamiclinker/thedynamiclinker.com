@@ -30,9 +30,10 @@ class CatalogTest(unittest.TestCase):
             prior = dict(legacy, additionalApps=extras[:count])
             self.assertEqual(len(catalog.previous_rows(prior)), 8 + count)
         self.assertEqual(len(catalog.previous_rows(self.data)), len(catalog.CONFIG))
-        self.assertEqual([r['url'].split('/')[-1] for r in extras[:8]],
+        self.assertEqual([r['url'].split('/')[-1] for r in extras[:10]],
                          ['yhwh-journal.apk', 'tabulate.apk', 'touchris-2.apk', 'loom.apk',
-                          'alarm.apk', 'yhwh-helth.apk', 'ytdl.apk', 'wobot.apk'])
+                          'alarm.apk', 'yhwh-helth.apk', 'ytdl.apk', 'wobot.apk',
+                          'abc-house.apk', 'bts-house.apk'])
 
     def test_append_future_apps_without_changing_schema_or_dropping_prior_rows(self):
         future = {name: dict(catalog.CONFIG['wobot'], file=name + '.apk', package='org.ld0.' + name)
@@ -127,18 +128,23 @@ class CatalogTest(unittest.TestCase):
                 self.assertIs(catalog.verify(app, digest, row, Path(tmp)), row)
                 download.assert_called_once()
 
-    def test_standalone_abc_house_download(self):
-        app = catalog.CONFIG['abc-house']
-        self.assertEqual(app['label'], 'ABC House')
-        self.assertEqual(app['package'], 'org.ld0.abchouse')
-        self.assertEqual(app['file'], 'abc-house.apk')
-        self.assertRegex(app['signer'], r'^[0-9a-f]{64}$')
-        self.assertIn(fixture(app), self.data['additionalApps'])
+    def test_standalone_house_downloads(self):
         page = catalog.render_page(self.rows)
-        self.assertEqual(page.count('download="abc-house.apk"'), 1)
-        tile = page.split('id="abc-house"', 1)[1].split('</a>', 1)[0]
-        self.assertIn('href="/yhwh/android/abc-house.apk"', tile)
-        self.assertIn(app['sha256'], tile)
+        for key, label, package in (('abc-house', 'ABC House', 'org.ld0.abchouse'),
+                                    ('bts-house', 'BTS House', 'org.rootenterprise.btshouse.offline')):
+            with self.subTest(key=key):
+                app = catalog.CONFIG[key]
+                self.assertEqual(app['label'], label)
+                self.assertEqual(app['package'], package)
+                self.assertEqual(app['file'], key + '.apk')
+                self.assertRegex(app['signer'], r'^[0-9a-f]{64}$')
+                self.assertIn(fixture(app), self.data['additionalApps'])
+                self.assertEqual(page.count(f'download="{key}.apk"'), 1)
+                tile = page.split(f'id="{key}"', 1)[1].split('</a>', 1)[0]
+                self.assertIn(f'href="/yhwh/android/{key}.apk"', tile)
+                self.assertIn(f'src="/{key}/icon-192.png"', tile)
+                self.assertIn(f'<strong>{label}<', tile)
+                self.assertIn(app['sha256'], tile)
 
     def test_single_current_ancestral_download(self):
         page = catalog.render_page(self.rows)
