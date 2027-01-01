@@ -195,4 +195,11 @@ jobs:
           status=0
           wait "$web" || status=1
           wait "$family" || status=1
+          # A bot push skips path triggers. Rebuild standalone games only
+          # when their shared assets changed in the release just promoted.
+          if ! git -C hub diff --quiet --no-renames "$parent" HEAD -- \
+              'site/yhwh/ios/ancestral/abc-*' 'site/yhwh/ios/ancestral/art/abc-*' \
+              'site/yhwh/ios/ancestral/art/pup-*' site/yhwh/ios/ancestral/{avatar.js,farm-age.js,farm-art.js,fonts}; then
+            dispatch bts-house-ios.yml || status=1
+          fi
           exit "$status"

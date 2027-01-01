@@ -1,0 +1,69 @@
+name: Build BTS House for iPhone and iPad
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/bts-house-ios.yml
+      - native/bts-house/ios/**
+      - site/bts-house/**
+      - site/abc-house/catalog.js
+      - site/abc-house/start.js
+      - site/abc-house/shell.css
+      - site/yhwh/ios/ancestral/abc-*
+      - site/yhwh/ios/ancestral/art/abc-*
+      - site/yhwh/ios/ancestral/art/pup-*
+      - site/yhwh/ios/ancestral/fonts/**
+      - site/yhwh/ios/ancestral/avatar.js
+      - site/yhwh/ios/ancestral/farm-age.js
+      - site/yhwh/ios/ancestral/farm-art.js
+permissions:
+  contents: read
+concurrency:
+  group: bts-house-ios
+  cancel-in-progress: false
+jobs:
+  device:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master' && !github.event.deleted
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /native/bts-house/ios/
+            /site/bts-house/
+            /site/abc-house/
+            /site/yhwh/ios/ancestral/abc-*
+            /site/yhwh/ios/ancestral/art/abc-*
+            /site/yhwh/ios/ancestral/art/pup-*
+            /site/yhwh/ios/ancestral/fonts/
+            /site/yhwh/ios/ancestral/avatar.js
+            /site/yhwh/ios/ancestral/farm-age.js
+            /site/yhwh/ios/ancestral/farm-art.js
+            /site/yhwh/ios/ancestral/coo-release.json
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify the game snapshot and build the unsigned device archive
+        run: bash native/bts-house/ios/build.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bts-house-ios
+          path: ${{ runner.temp }}/BTSHouse-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          overwrite: true
+  publish:
+    needs: device
+    if: "!contains(github.event.head_commit.message, '[build-only]')"
+    permissions:
+      contents: write
+      actions: write
+    uses: ./.github/workflows/ios-device-downloads.yml
+    with:
+      app: BTSHouse

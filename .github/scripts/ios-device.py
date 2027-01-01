@@ -11,6 +11,11 @@ import zipfile
 
 # These paths are the build inputs, so unrelated hub commits never discard an IPA.
 APPS = {
+    "BTSHouse": ("bts-house-ios.yml", "bts-house-ios", "org.rootenterprise.btshouse",
+                 [".github/workflows/bts-house-ios.yml", "native/bts-house/ios", "site/bts-house",
+                  "site/abc-house/catalog.js", "site/abc-house/start.js", "site/abc-house/shell.css",
+                  *["site/yhwh/ios/ancestral/" + name for name in
+                    ("abc-*", "art/abc-*", "art/pup-*", "fonts", "avatar.js", "farm-age.js", "farm-art.js")]]),
     "Wobot": ("wobot.yml", "wobot-ios", "org.ld0.wobot",
               ["native/wobot/ios", "native/tabulate/ios"]),
     "Tabulate": ("tabulate.yml", "tabulate-ios", "org.ld0.tabulate",
@@ -70,13 +75,19 @@ def publish(app):
             # A parallel release may have advanced master. Recheck source on every retry.
             output("git", "fetch", "--depth=1", "--filter=blob:none", "origin", "master")
             output("git", "checkout", "--detach", "FETCH_HEAD")
-            if any(output("git", "rev-parse", f"HEAD:{p}") !=
-                   output("git", "rev-parse", f"{source}:{p}") for p in sources):
+            if output("git", "diff", "--name-only", "--no-renames", source, "HEAD", "--", *sources):
                 print(f"Skipping superseded {app} build {source}")
                 return
             if path.is_file() and path.read_bytes() == ipa.read_bytes():
                 print(f"{app} is current")
                 return
+            if app == "BTSHouse" and path.is_file():
+                def build_number(file):
+                    with zipfile.ZipFile(file) as archive:
+                        return int(plistlib.loads(archive.read("Payload/BTSHouse.app/Info.plist"))["CFBundleVersion"])
+                if build_number(path) >= build_number(ipa):
+                    print("A newer or equal BTS House build is already published.")
+                    return
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(ipa.read_bytes())
             output("git", "add", "--", str(path))
