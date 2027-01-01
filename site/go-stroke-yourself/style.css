@@ -348,9 +348,11 @@ main:has(.screening){max-width:1000px}
 }
 
 .last-word{grid-column:1/-1;display:flex;gap:24px;align-items:center;padding:26px clamp(19px,4vw,39px);margin:4px 0 20px;border:2px solid var(--ink);border-radius:19px;background:#232b50;color:#fff8e3;box-shadow:0 4px var(--ink)}
-.last-word .bible{width:clamp(120px,20vw,188px);flex:none}
+.last-word .book-cover{display:grid;justify-items:center;gap:12px;flex:0 0 36%;text-align:center}
+.last-word h2{font-size:1.65rem;line-height:1.05;color:#ffda78;text-wrap:balance;margin:0}
+.last-word .bible{width:clamp(120px,20vw,188px);max-width:100%}
 .last-word strong{display:block;color:#ffda78;font-size:1.45rem;letter-spacing:-.035em;line-height:1.08;text-wrap:balance}
 .last-word p{margin:.55em 0;line-height:1.28}
 .last-word p:first-of-type{font-weight:700}
 .last-word span{display:inline-flex;max-width:100%;align-items:center;gap:8px;color:#ffda78;font-weight:bold;text-decoration:underline;text-underline-offset:.18em}
-@media(max-width:600px){.last-word{flex-direction:column;gap:14px;padding-block:20px;text-align:center}.last-word .bible{width:109px}}
+@media(max-width:660px){.last-word{flex-direction:column;gap:14px;padding-block:20px;text-align:center}.last-word .book-cover{flex-basis:auto}.last-word .bible{width:109px}}

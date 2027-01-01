@@ -317,8 +317,9 @@ test("the last word on the home page is the book, even with simpler words off",a
   for (const home of [r.visit("home"),await r.click("simple")]) {
     assert.ok(home.indexOf('href="#about"')>0);
     assert.ok(home.indexOf('class="last-word"')>home.indexOf('href="#about"'));
-    assert.match(home,/href="https:\/\/the-book-of-we\.org\/"[^>]*>\s*<svg class="bible"/);
-    assert.match(home,/Uh-oh\. None of that worked\.[\s\S]*Time to meet your maker\?[\s\S]*Read We The Nameless [\s\S]*<\/span><\/div><\/a>\s*$/);
+    assert.match(home,/href="https:\/\/the-book-of-we\.org\/"[^>]*>\s*<div class="book-cover"><h2>Christ, I’m dying!<\/h2>\s*<svg class="bible"/);
+    assert.match(home,/Uh-oh\. None of that worked\.[\s\S]*We’ve got you covered\.[\s\S]*Come read the Bible\. And the best translation and commentary ever written, courtesy of the team of experts here at <i>Go Stroke Yourself<\/i>\.[\s\S]*Read We The Nameless [\s\S]*<\/span><\/div><\/a>\s*$/);
+    assert.doesNotMatch(home,/Time to meet your maker|the best Bible ever written/i);
     assert.doesNotMatch(home,/amazon\.com/i);
   }
   const revue=reader().visit("revue");

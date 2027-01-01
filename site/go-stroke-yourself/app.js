@@ -181,6 +181,7 @@ function feature(path,icon,title,copy,tag=''){
 }
 function lastWord(){
  return `<a class="last-word" href="https://the-book-of-we.org/" target="_blank" rel="noopener noreferrer">
+ <div class="book-cover"><h2>Christ, I’m dying!</h2>
  <svg class="bible" viewBox="0 0 150 116" aria-hidden="true" stroke="#16221d" stroke-width="3.25" fill="none" stroke-linecap="round" stroke-linejoin="round">
   <path stroke="#ffd064" d="M75 5v12M42 7l6 12M15 18l12 8M108 7l-6 12m33-1-12 8"/>
   <path fill="#d6503d" d="m11 35 58 7h12l58-7 8 59-55 6q-17 16-34 0L3 94z"/>
@@ -191,10 +192,10 @@ function lastWord(){
   <path stroke-width="2.7" d="M23 64q19-1 39 6M22 72q19-1 40 6m25-12q12-5 39-6M87 74q18-7 39-6"/>
   <path stroke="#3558a9" d="M87 42q17-7 34-7M87 50q13-6 35-7M87 58q10-5 28-6"/>
   <path fill="#ff6953" d="m98 79 12-2 4 34-7-5-6 7z"/>
- </svg>
+ </svg></div>
  <div><strong>Uh-oh. None of that worked.</strong>
- <p>Time to meet your maker?</p>
- <p>We’ve got you covered. Come read the best Bible ever written, courtesy of the same people who brought you <i>Go Stroke Yourself</i>.</p>
+ <p>We’ve got you covered.</p>
+ <p>Come read the Bible. And the best translation and commentary ever written, courtesy of the team of experts here at <i>Go Stroke Yourself</i>.</p>
  <span>Read We The Nameless ${ico('expand')}</span></div></a>`;
 }
 function home(){
@@ -666,7 +667,7 @@ function helpContent(){
  ${talkSection()}${association()}
  ${arRow(article('stroke-signs'))}${arRow(article('rough-day'))}${peRow(person('novant'))}`;
 }
-const version='1.3.4';
+const version='1.3.5';
 function wardCredits(){
  return `<section class="ward-credits" aria-labelledby="company">
  <header><b>About us</b>
