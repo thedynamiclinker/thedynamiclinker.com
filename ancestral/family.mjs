@@ -2,6 +2,7 @@
 // A pinned installation is grandfathered in. New organizer installations
 // must verify one of the two reserved addresses through the sign-in service.
 import {what} from './what.mjs';
+import {telepathy,telepathyHint} from './telepathy.mjs';
 import {familyIdeas} from './family-ideas.mjs';
 import {syncYard} from './yard.mjs';
 import {arrive,leave} from './follow.mjs';
@@ -171,7 +172,7 @@ export class Family {
     if(op.startsWith('identity-'))return identity(this,book,data,member);
     const guest=onDevice(playersByRole[as],member)?playersByRole[as]:null;
     const restricted=!!(guest||child);
-    if(restricted&&!op.startsWith('what-')&&!op.startsWith('foosball-')&&!['family-me','sync','take','send','answer'].includes(op))return err('This invitation is for play only.',403);
+    if(restricted&&op!=='telepathy'&&!op.startsWith('what-')&&!op.startsWith('foosball-')&&!['family-me','sync','take','send','answer'].includes(op))return err('This invitation is for play only.',403);
     const seats=['jason',...guests.filter(k=>book.seats[k]?.devices.length),...(tablet?['luna']:[])];
     const roster=[...new Set([...seats,...Object.keys(playersByRole)])];
     const manageable=owner?{removable:[...Object.keys(playersByRole),...(tablet?['luna']:[])]}:{};
@@ -214,6 +215,10 @@ export class Family {
     }
     if(!as)return err('This device has no family key.',403);
     if(op==='family-me')return save(play());
+    if(op==='telepathy'){
+      if(!stored)await this.db.put('family',book);
+      return telepathy(this,book,as,accountId,roster,data,now);
+    }
     if(op==='family-ideas'){
       // Only the full household keys reach this branch. An authenticated
       // play-only installation above cannot inherit a seat's private data.
@@ -321,6 +326,7 @@ export class Family {
     const result=ok({state:'together',...trail,motion,as,other,now,visitors,seq:book.seq,...letters,world:1,yard:yard.reply,
       wilmingtonStay:until>now,wilmingtonResident,
       people,roster,profiles,...manageable,foos:this.foos.view(as,accountId),
+      telepathy:await telepathyHint(this,book,as,accountId,now),
       presence:visitors[other]||null,presenceMs:visitors[other]?.ms||0});
     return changed||yard.changed?save(result):result;
   }
