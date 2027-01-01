@@ -22,6 +22,7 @@ on:
       - Send approved packages to LD
       - Publish loom APK
       - Publish Touchris 2 APK
+      - Publish ABC House APK
       - Publish YTDL APK
       - Wobot mobile builds
       - Tabulate mobile builds

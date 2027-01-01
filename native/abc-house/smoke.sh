@@ -57,7 +57,9 @@ for attempt in {1..45}; do
     sleep 1
     adb logcat -d -v brief -s ABCHouse:I AndroidRuntime:E chromium:E > "$out/startup.log"
     if grep -Fq 'Yard ready' "$out/startup.log"; then
-        sleep 1
+        # Layout is ready before the emulator's software GPU has necessarily
+        # posted the first yard frame. Give it time to finish painting the art.
+        sleep 8
         adb exec-out screencap -p > "$out/yard.png"
         adb shell pidof "$pkg"
         echo 'ABC House reached the yard on first launch without internet permission.'

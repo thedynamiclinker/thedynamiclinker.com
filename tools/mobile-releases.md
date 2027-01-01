@@ -5,6 +5,7 @@ Push the change to the app’s default branch. Hosted builds and Cloudflare hand
 | Task | Hosted control | Check |
 | --- | --- | --- |
 | Update Ancestral | [Update apps](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/update-apps.yml) → Ancestral | Check the [public walk](https://ancestral.run/), [family entrance](https://ld0.org/ancestral/), Android checkpoint and private install |
+| Update ABC House | [Standalone Android build](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/abc-house-apk.yml) · [Release instructions](../native/abc-house/README.md) | [ABC House APK](https://ld0.org/yhwh/android/abc-house.apk) and [CEO](https://ld0.org/yhwh/android/mobile/#abc-house) |
 | Update Wobot | [Mobile builds](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/wobot.yml) · Clear **Build without signing or publishing** to release | [Phone APK](https://ld0.org/yhwh/android/wobot.apk), [Wear OS APK](https://ld0.org/yhwh/android/wobot-wear.apk) and [COO](https://ld0.org/yhwh/ios/#wobot) |
 | Sign the 13 family apps | [COO family iOS](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml) | [COO](https://ld0.org/yhwh/ios/) → Check again |
 | Publish updated public APKs | [Public releases](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/public-android.yml) | [CEO downloads](https://ld0.org/yhwh/android/mobile/) |

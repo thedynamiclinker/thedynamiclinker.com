@@ -124,5 +124,14 @@
     "code": 1,
     "signer": "d5f73f8508b042007fb47d5a365c29b6238d7eb0858c9df10cdbfb22bd82f220",
     "sha256": "8c36f9b1fb1c127fb94216f8048b2da19f5ce9b7d48ae37e25775ccb2cce51a3"
+  },
+  "abc-house": {
+    "label": "ABC House",
+    "file": "abc-house.apk",
+    "package": "org.ld0.abchouse",
+    "version": "1.0.0",
+    "code": 1,
+    "signer": "aa6fbc15335605cea56312899fb9e4eaa1e50ab2741f06d69715ccff044499c8",
+    "sha256": "c103dbf69c7a48c129acbbe98f676afdc90ca53b293ae62cad95ff718e91ea46"
   }
 }

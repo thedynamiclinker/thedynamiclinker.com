@@ -127,6 +127,19 @@ class CatalogTest(unittest.TestCase):
                 self.assertIs(catalog.verify(app, digest, row, Path(tmp)), row)
                 download.assert_called_once()
 
+    def test_standalone_abc_house_download(self):
+        app = catalog.CONFIG['abc-house']
+        self.assertEqual(app['label'], 'ABC House')
+        self.assertEqual(app['package'], 'org.ld0.abchouse')
+        self.assertEqual(app['file'], 'abc-house.apk')
+        self.assertRegex(app['signer'], r'^[0-9a-f]{64}$')
+        self.assertIn(fixture(app), self.data['additionalApps'])
+        page = catalog.render_page(self.rows)
+        self.assertEqual(page.count('download="abc-house.apk"'), 1)
+        tile = page.split('id="abc-house"', 1)[1].split('</a>', 1)[0]
+        self.assertIn('href="/yhwh/android/abc-house.apk"', tile)
+        self.assertIn(app['sha256'], tile)
+
     def test_single_current_ancestral_download(self):
         page = catalog.render_page(self.rows)
         self.assertEqual(page.count('download="ancestral.apk"'), 1)
