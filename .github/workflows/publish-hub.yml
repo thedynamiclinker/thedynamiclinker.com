@@ -10,6 +10,7 @@ on:
       - '.github/workflows/publish-hub.yml'
       - 'touchris/**'
       - worker.mjs
+      - stroke-feed.mjs
       - ios-family.mjs
       - wrangler.jsonc
 permissions:
@@ -35,7 +36,7 @@ jobs:
       - name: Check sign-in, invitations, flights and book orders with fixtures
         run: |
           node --test tests/identity.mjs tests/signin-texts.mjs tests/ancestral-invitations.mjs tests/ancestral-explorer.mjs \
-            tests/air.mjs tests/access.mjs tests/porch.mjs tests/books.mjs
+            tests/air.mjs tests/access.mjs tests/porch.mjs tests/books.mjs tests/stroke-feed.mjs
       - name: Export committed assets
         run: |
           set -euo pipefail

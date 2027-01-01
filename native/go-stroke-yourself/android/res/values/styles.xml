@@ -1,0 +1,11 @@
+<resources>
+    <color name="gold">#ffbf32</color>
+    <style name="GoStrokeYourself" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/gold</item>
+        <item name="android:statusBarColor">@color/gold</item>
+        <item name="android:navigationBarColor">@color/gold</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorAccent">#162027</item>
+    </style>
+</resources>

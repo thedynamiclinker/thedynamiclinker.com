@@ -68,7 +68,7 @@ def archive_for(slug, *, extension=True, platform='iPhoneOS', extra=None):
 class SignTests(unittest.TestCase):
     def test_private_update_files_are_separate_and_sealed_at_export(self):
         token = 'abcd' * 8
-        for slug in ('ancestral', 'bts-house', 'bts-ideas'):
+        for slug in ('ancestral', 'bts-house', 'bts-ideas', 'go-stroke-yourself'):
             with archive_for(slug) as (work, source, ids):
                 app = signer.unpack(source, work / 'payload')
                 signer.targets(app, ids)
@@ -98,8 +98,9 @@ class SignTests(unittest.TestCase):
         for slug in ['yhwh-journal', 'not-an-app']:
             with self.assertRaises(signer.SigningError):
                 signer.bundle_ids(slug)
-        self.assertEqual(16, len(set(signer.MANIFEST['BUNDLE_IDS']) - {'yhwh-journal'}))
+        self.assertEqual(17, len(set(signer.MANIFEST['BUNDLE_IDS']) - {'yhwh-journal'}))
         self.assertEqual(signer.bundle_ids('bts-ideas'), ['org.rootenterprise.btsideas'])
+        self.assertEqual(signer.bundle_ids('go-stroke-yourself'), ['org.rootenterprise.gostrokeyourself'])
         self.assertEqual(signer.bundle_ids('bts-house'), ['org.rootenterprise.btshouse'])
 
     def test_ytdl_share_inbox_is_limited_to_its_two_ids(self):

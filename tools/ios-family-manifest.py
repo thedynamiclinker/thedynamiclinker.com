@@ -29,6 +29,7 @@ BUNDLE_IDS = {
     "ancestral": "org.rootenterprise.ancestral",
     "bts-house": "org.rootenterprise.btshouse",
     "bts-ideas": "org.rootenterprise.btsideas",
+    "go-stroke-yourself": "org.rootenterprise.gostrokeyourself",
     "dos-loom": "org.ld0.dos",
     "touchris-2": "org.ld0.lanternduel",
 }

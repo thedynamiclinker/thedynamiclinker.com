@@ -1,0 +1,10 @@
+{
+  "name": "Go Stroke Yourself", "short_name": "Go Stroke Yourself", "lang": "en",
+  "background_color": "#fff7e5", "theme_color": "#fff7e5", "display": "standalone",
+  "scope": "./", "start_url": "./",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon-1024.png", "sizes": "1024x1024", "type": "image/png" }
+  ]
+}

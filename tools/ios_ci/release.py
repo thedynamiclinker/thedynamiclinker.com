@@ -281,7 +281,7 @@ def run(folder):
                         success.add(slug)
                         continue
                 if slug not in ready or not values[slug]:
-                    help_section = "apple" if slug in ("bts-house", "bts-ideas", "ytdl") else "extensions"
+                    help_section = "apple" if slug in ("bts-house", "bts-ideas", "go-stroke-yourself", "ytdl") else "extensions"
                     print(f"::warning::{slug} needs an Apple profile. See https://ld0.org/yhwh/ios/todo/#{help_section}")
                     continue
                 profiles = profiles_for(slug, values[slug], inputs[slug])

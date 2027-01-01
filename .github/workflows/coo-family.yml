@@ -180,6 +180,7 @@ jobs:
           COO_PROFILE_TOUCHRIS_2: ${{ secrets.COO_PROFILE_TOUCHRIS_2 }}
           COO_PROFILE_ANCESTRAL: ${{ secrets.COO_PROFILE_ANCESTRAL }}
           COO_PROFILE_BTS_IDEAS: ${{ secrets.COO_PROFILE_BTS_IDEAS }}
+          COO_PROFILE_GO_STROKE_YOURSELF: ${{ secrets.COO_PROFILE_GO_STROKE_YOURSELF }}
           COO_PROFILE_BTS_HOUSE: ${{ secrets.COO_PROFILE_BTS_HOUSE }}
           COO_PROFILE_DOS_LOOM: ${{ secrets.COO_PROFILE_DOS_LOOM }}
         run: python3 tools/ios_ci/release.py
@@ -189,15 +190,15 @@ jobs:
     runs-on: ubuntu-24.04
     permissions: {}
     steps:
-      - name: Require live delivery of all 16 family apps
+      - name: Require live delivery of all 17 family apps
         env:
           CURRENT: ${{ needs.sign.outputs.current }}
         run: |
-          if [[ "$CURRENT" != 16 ]]; then
-            echo "::error::Only ${CURRENT:-0}/16 apps are current. See the pending profiles in the signing job."
+          if [[ "$CURRENT" != 17 ]]; then
+            echo "::error::Only ${CURRENT:-0}/17 apps are current. See the pending profiles in the signing job."
             exit 1
           fi
-          echo "16/16 family apps verified on ld0.org."
+          echo "17/17 family apps verified on ld0.org."
 
   inputs:
     needs: verify

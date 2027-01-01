@@ -5,7 +5,7 @@ const jwks = createRemoteJWKSet(new URL(issuer + '/.well-known/jwks'));
 const repo = 'thedynamiclinker/thedynamiclinker.com';
 const ref = 'refs/heads/master';
 const route = 'https://thedynamiclinker.com/api/coo-publish/';
-const pattern = /^[0-9a-f]{32}\/(?:releases\.json|(?:wobot|ytdl|tabulate|touchris-2|ancestral|bts-house|bts-ideas|dos-loom|yhwh-mobile|yhwh-helth|yhwh-health|yhwh-weather|yhwh-cloud|we-board|nostalgia|optimal)\/([1-9]\d*-r[1-9]\d*)\/(?:manifest\.plist|app\.ipa))$/;
+const pattern = /^[0-9a-f]{32}\/(?:releases\.json|(?:wobot|ytdl|tabulate|touchris-2|ancestral|bts-house|bts-ideas|go-stroke-yourself|dos-loom|yhwh-mobile|yhwh-helth|yhwh-health|yhwh-weather|yhwh-cloud|we-board|nostalgia|optimal)\/([1-9]\d*-r[1-9]\d*)\/(?:manifest\.plist|app\.ipa))$/;
 const digest = /^[a-f0-9]{64}$/;
 const reply = status => new Response(null, {status, headers: {'Cache-Control':'no-store'}});
 async function hash(input) {

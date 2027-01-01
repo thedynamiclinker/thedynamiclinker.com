@@ -39,7 +39,7 @@ test('bind the token to the body, object, and precondition, never overwrite an I
   });
   assert.equal(resp.status,201);
 });
-for (const slug of ['bts-house', 'bts-ideas']) test(`${slug} accepts only the authenticated run’s family package and manifest`, async () => {
+for (const slug of ['bts-house', 'bts-ideas', 'go-stroke-yourself']) test(`${slug} accepts only the authenticated run’s family package and manifest`, async () => {
   const ipa = key.replace('optimal', slug);
   for (const path of [ipa,ipa.replace('app.ipa','manifest.plist')]) {
     const bucket = {put:async name=>{assert.equal(name,path);return {};}};

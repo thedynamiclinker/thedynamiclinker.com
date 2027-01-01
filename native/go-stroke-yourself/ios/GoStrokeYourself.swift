@@ -1,0 +1,302 @@
+import SwiftUI
+import WebKit
+import AVFoundation
+
+@main
+struct GoStrokeYourself: App {
+    var body: some Scene { WindowGroup { Home() } }
+}
+
+private struct Notice: Identifiable {
+    let id = UUID()
+    let title: String
+    let message: String
+    var downloads = false
+    var draft: String?
+}
+
+private enum LaunchState { case opening, ready, failed }
+
+private struct Home: View {
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.openURL) private var openURL
+    @State private var update: AppUpdate?
+    @State private var lastCheck = Date.distantPast
+    @State private var dismissed: String?
+    @State private var notice: Notice?
+    @State private var state: LaunchState = .opening
+    @State private var attempt = 0
+    @State private var checking = false
+    @State private var requested = false
+    private let cream = Color(red: 1, green: 0.969, blue: 0.898)
+
+    @MainActor private func check(_ manual: Bool) async {
+        if manual { requested = true }
+        guard !checking, manual || Date().timeIntervalSince(lastCheck) > 300 else { return }
+        checking = true
+        defer { checking = false; requested = false }
+        if let current = update, current.expiry <= Date() { update = nil }
+        do {
+            let result = try await AppUpdate.check()
+            guard !Task.isCancelled else { return }
+            lastCheck = Date()
+            if let offer = result {
+                if requested || offer.build != dismissed {
+                    update = offer
+                    UIAccessibility.post(notification: .announcement, argument: "App update available")
+                }
+            } else {
+                update = nil
+                if requested { notice = Notice(title: "You’re up to date", message: "You have the latest app.") }
+            }
+        } catch AppUpdate.Problem.personalSigning {
+            if requested {
+                notice = Notice(title: "Personal signing", message: "Use the same signing app to install the latest download over this copy. Keep what you saved by leaving this app installed.", downloads: true)
+            }
+        } catch {
+            if requested {
+                notice = Notice(title: "Couldn’t check just now", message: "Try again when you’re online. Your saved items are still here.")
+            }
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            cream.ignoresSafeArea()
+            LocalView(onState: { [attempt] result in
+                guard self.attempt == attempt else { return }
+                if result == .failed && attempt == 0 {
+                    self.attempt += 1
+                    state = .opening
+                } else {
+                    state = result
+                }
+            }, onCheck: { Task { await check(true) } }, onNotice: { notice = $0 })
+            .id(attempt)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityHidden(state != .ready)
+            if state != .ready {
+                cream.ignoresSafeArea()
+                VStack(spacing: 18) {
+                    Text("Go Stroke Yourself").font(.largeTitle.bold())
+                    if state == .opening {
+                        ProgressView("Opening…")
+                    } else {
+                        Text("Something got stuck.")
+                        Button("Try Again") {
+                            state = .opening
+                            attempt += 1
+                        }.buttonStyle(.borderedProminent).controlSize(.large)
+                    }
+                }.foregroundStyle(.black).multilineTextAlignment(.center).padding()
+            }
+        }
+        .preferredColorScheme(.light)
+        .task(id: phase) {
+            if phase == .active { await check(false) }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let offer = update {
+                VStack(spacing: 2) {
+                    Text(offer.renewal ? "Renew this app" : "Update available · \(offer.version)")
+                        .font(.headline)
+                    HStack(spacing: 24) {
+                        Button("Later") {
+                            dismissed = offer.build
+                            update = nil
+                        }.frame(minHeight: 48)
+                        Button("Install Update") {
+                            guard offer.expiry > Date() else {
+                                update = nil
+                                Task { await check(true) }
+                                return
+                            }
+                            openURL(offer.install) { success in
+                                if !success {
+                                    notice = Notice(title: "Couldn’t open the installer", message: "Use your private family link in Safari and choose Go Stroke Yourself. Keep the current app installed.", downloads: true)
+                                }
+                            }
+                        }.buttonStyle(.borderedProminent).controlSize(.large)
+                    }
+                }.padding(.horizontal, 12).padding(.vertical, 6)
+                 .frame(maxWidth: .infinity).background(.regularMaterial)
+            } else if requested && checking {
+                ProgressView("Checking for an update…").padding()
+            }
+        }
+        .alert(item: $notice) { item in
+            if let draft = item.draft {
+                return Alert(title: Text(item.title), message: Text(item.message), primaryButton: .default(Text("Copy Draft")) {
+                    UIPasteboard.general.string = draft
+                }, secondaryButton: .cancel())
+            }
+            if item.downloads {
+                return Alert(title: Text(item.title), message: Text(item.message), primaryButton: .default(Text("Open Downloads")) {
+                    openURL(URL(string: "https://ld0.org/yhwh/ios/#go-stroke-yourself")!)
+                }, secondaryButton: .cancel())
+            }
+            return Alert(title: Text(item.title), message: Text(item.message), dismissButton: .default(Text("OK")))
+        }
+    }
+}
+
+private struct LocalView: UIViewRepresentable {
+    let onState: (LaunchState) -> Void
+    let onCheck: () -> Void
+    let onNotice: (Notice) -> Void
+    func makeCoordinator() -> LocalAssets { LocalAssets(self) }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()
+        config.setURLSchemeHandler(context.coordinator, forURLScheme: LocalFiles.home.scheme!)
+        for name in LocalAssets.handlers { config.userContentController.add(context.coordinator, name: name) }
+        let web = WKWebView(frame: .zero, configuration: config)
+        web.navigationDelegate = context.coordinator
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        context.coordinator.web = web
+        let back = UIScreenEdgePanGestureRecognizer(target: context.coordinator, action: #selector(LocalAssets.back(_:)))
+        back.edges = .left
+        web.addGestureRecognizer(back)
+        return web
+    }
+
+    func updateUIView(_ web: WKWebView, context: Context) { context.coordinator.startIfNeeded(web) }
+
+    static func dismantleUIView(_ web: WKWebView, coordinator: LocalAssets) {
+        coordinator.web = nil
+        coordinator.speaker.stopSpeaking(at: .immediate)
+        for name in LocalAssets.handlers { web.configuration.userContentController.removeScriptMessageHandler(forName: name) }
+        web.navigationDelegate = nil
+        web.stopLoading()
+    }
+}
+
+@MainActor private final class LocalAssets: NSObject, WKURLSchemeHandler, WKNavigationDelegate, WKScriptMessageHandler, AVSpeechSynthesizerDelegate {
+    static let handlers = ["gsyUpdates", "gsySpeech"]
+    weak var web: WKWebView?
+    let speaker = AVSpeechSynthesizer()
+    private var reading: AVSpeechUtterance?
+    private let callbacks: LocalView
+    private var started = false
+    init(_ view: LocalView) {
+        callbacks = view
+        super.init()
+        speaker.delegate = self
+        NotificationCenter.default.addObserver(self, selector: #selector(suspendSpeech),
+            name: UIApplication.didEnterBackgroundNotification, object: nil)
+    }
+
+    @objc private func suspendSpeech() {
+        guard reading != nil else { return }
+        reading = nil
+        speaker.stopSpeaking(at: .immediate)
+        web?.evaluateJavaScript("window.gsySpeechEnd?.()", completionHandler: nil)
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor [weak self] in
+            guard let self, self.reading === utterance else { return }
+            self.reading = nil
+            self.web?.evaluateJavaScript("window.gsySpeechEnd?.()", completionHandler: nil)
+        }
+    }
+
+    @objc func back(_ pan: UIScreenEdgePanGestureRecognizer) {
+        guard let web, pan.state == .ended, pan.translation(in: web).x > 55 else { return }
+        web.evaluateJavaScript("if (typeof window.gsyBack === 'function') window.gsyBack(); else history.back()", completionHandler: nil)
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let web, message.webView === web, message.frameInfo.isMainFrame,
+              let url = message.frameInfo.request.url, LocalFiles.name(url) == "index.html",
+              let value = message.body as? String else { return }
+        switch message.name {
+        case "gsyUpdates" where value == "check":
+            callbacks.onCheck()
+        case "gsySpeech":
+            reading = nil
+            speaker.stopSpeaking(at: .immediate)
+            guard !value.isEmpty else { return }
+            let utterance = AVSpeechUtterance(string: String(value.prefix(16000)))
+            utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+            utterance.rate = 0.45
+            reading = utterance
+            speaker.speak(utterance)
+        default: break
+        }
+    }
+
+    func startIfNeeded(_ view: WKWebView) {
+        guard !started else { return }
+        started = true
+        view.load(URLRequest(url: LocalFiles.home))
+    }
+
+    func webView(_ view: WKWebView, start task: WKURLSchemeTask) {
+        guard task.request.httpMethod == "GET",
+              let url = task.request.url,
+              let root = Bundle.main.resourceURL,
+              let file = LocalFiles.file(url, in: root),
+              let mime = LocalFiles.types[file.pathExtension],
+              let data = try? Data(contentsOf: file, options: .mappedIfSafe) else {
+            task.didFailWithError(URLError(.fileDoesNotExist))
+            return
+        }
+        let charset = ["html", "js", "css", "json", "webmanifest", "svg", "txt"].contains(file.pathExtension) ? "utf-8" : nil
+        task.didReceive(URLResponse(url: url, mimeType: mime, expectedContentLength: data.count, textEncodingName: charset))
+        task.didReceive(data)
+        task.didFinish()
+    }
+
+    func webView(_ view: WKWebView, stop task: WKURLSchemeTask) {}
+
+    func webView(_ view: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let url = action.request.url else { decisionHandler(.cancel); return }
+        if action.targetFrame?.isMainFrame == true && LocalFiles.name(url) == "index.html" {
+            decisionHandler(.allow)
+            return
+        }
+        decisionHandler(.cancel)
+        let destination = LocalFiles.handoff(url)
+        guard action.navigationType == .linkActivated, action.sourceFrame.isMainFrame,
+              LocalFiles.external(destination) else { return }
+        UIApplication.shared.open(destination, options: [:]) { [weak self] ok in
+            guard !ok, let self else { return }
+            if url.scheme == "mailto", let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+                let values = (parts.queryItems ?? []).compactMap { $0.value }
+                let draft = ([parts.path] + values).joined(separator: "\n\n")
+                self.callbacks.onNotice(Notice(title: "Couldn’t open email", message: "Copy the draft, then paste it into your email app. Nothing was sent.", draft: draft))
+            } else {
+                self.callbacks.onNotice(Notice(title: "Couldn’t open the link", message: "Check that this device has an app for that link."))
+            }
+        }
+    }
+
+    func webView(_ view: WKWebView, didFinish navigation: WKNavigation!) {
+        let ready = """
+          document.body.innerText.length > 40 &&
+          [...document.querySelectorAll('a,button,summary')].some(el => el.getBoundingClientRect().width > 0)
+        """
+        view.evaluateJavaScript(ready) { [weak self] result, _ in
+            guard let self, self.web != nil else { return }
+            let success = (result as? Bool) == true
+            self.callbacks.onState(success ? .ready : .failed)
+            #if targetEnvironment(simulator)
+            if success, ProcessInfo.processInfo.arguments.contains("--check-launch") {
+                let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                try? "ready".write(to: folder.appendingPathComponent("launch.txt"), atomically: true, encoding: .utf8)
+            }
+            #endif
+        }
+    }
+
+    func webView(_ view: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        if (error as NSError).code != NSURLErrorCancelled { callbacks.onState(.failed) }
+    }
+    func webView(_ view: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        if (error as NSError).code != NSURLErrorCancelled { callbacks.onState(.failed) }
+    }
+    func webViewWebContentProcessDidTerminate(_ view: WKWebView) { callbacks.onState(.failed) }
+}

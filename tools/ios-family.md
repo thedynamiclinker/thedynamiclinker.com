@@ -2,11 +2,11 @@
 
 [COO installs](https://ld0.org/yhwh/ios/) · [Maintainer controls](https://ld0.org/yhwh/ios/todo/#setup) · [Builds](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml)
 
-The personal YHWH Health journal keeps its own Apple identity, profiles, invite, Worker and release pipeline. The other 16 apps use one dedicated Apple Distribution identity on the approved family team. No App Store submission is involved.
+The personal YHWH Health journal keeps its own Apple identity, profiles, invite, Worker and release pipeline. The other 17 apps use one dedicated Apple Distribution identity on the approved family team. No App Store submission is involved.
 
 ## Release from any device
 
-Push the app change. The app's hosted build publishes a device archive. The hub queues signing when it imports an archive and also checks all 16 sources every six hours. For immediate pickup open [COO family iOS](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml) and choose **Run workflow** on master. You can close the tab.
+Push the app change. The app's hosted build publishes a device archive. The hub queues signing when it imports an archive and also checks all 17 sources every six hours. For immediate pickup open [COO family iOS](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml) and choose **Run workflow** on master. You can close the tab.
 
 Open the existing family invite once in Safari on an enabled iPhone or iPad. Tap **Install** beside the app. On future visits use [COO](https://ld0.org/yhwh/ios/) and **Check again**. The journal invite is independent. If the family invite is lost, an authorized maintainer can locate the folder containing the active multi-app releases.json in the hub's private FAMILY_IOS R2 bucket and append that folder's 32-character name to `https://ld0.org/yhwh/ios/#family=`. Anyone with the link can download packages that contain registered device identifiers. Keep it private.
 
@@ -32,6 +32,10 @@ Each new device archive triggers signing. The signer adds a BTS House-only token
 
 Open [BTS Ideas](https://ld0.org/bts-ideas/) in Safari or use the [COO page](https://ld0.org/yhwh/ios/#bts-ideas) for the native iPhone and iPad app. The hosted Mac packages the guide, its sources and puzzle from `site/bts-ideas` into `BTSIdeas-unsigned.ipa` for personal signing. The family publisher signs a separate copy when Apple provisioning succeeds, with an optional fallback profile in `COO_PROFILE_BTS_IDEAS` for an approved `COO_READY_APPS` entry. The family copy checks an app-specific feed using `BTSIdeasUpdates.txt`. Opening source links requires a connection. The guide works offline.
 
+### Go Stroke Yourself updates
+
+The [web app](https://ld0.org/go-stroke-yourself/) works without an invite. For native iPhone and iPad installs, use [COO](https://ld0.org/yhwh/ios/#go-stroke-yourself) on a registered device with the family invite. The hosted Mac bundles the web files for offline use and promotes a device archive for personal signing. Family signing adds an app-only token in `GoStrokeYourselfUpdates.txt` to the private package. The app checks for updates on launch and when you return after five minutes. Tap **Install Update** and confirm in iOS. You can also check inside the app. Install over the current copy to keep what you saved. Wobot's current 17-item catalog does not manage this app.
+
 ### Ancestral updates
 
 Install the first update-enabled build from COO over the existing app. Later, open **Updates** in Ancestral and confirm installation in iOS. Use COO again if the app cannot reach its private update feed.
@@ -49,9 +53,9 @@ The distribution P12, password, family invite and initial validated profiles alr
 
 ## What runs in the cloud
 
-The publisher accepts GitHub's hosted master workflow identity. Only its `coo-ios` signing job can request a five-minute Apple token. The team key stays in Cloudflare. The job checks all 16 device archives, app identifiers, extension versions and profile entitlements. A hosted Mac signs embedded code first, exports with Xcode Release Testing and validates the result. Renewal starts 14 days before expiry using the same distribution key. Nothing revokes a certificate.
+The publisher accepts GitHub's hosted master workflow identity. Only its `coo-ios` signing job can request a five-minute Apple token. The team key stays in Cloudflare. The job checks all 17 device archives, app identifiers, extension versions and profile entitlements. A hosted Mac signs embedded code first, exports with Xcode Release Testing and validates the result. Renewal starts 14 days before expiry using the same distribution key. Nothing revokes a certificate.
 
-Initial profile secrets and `COO_READY_APPS` cover existing releases when Apple provisioning is unavailable. Fresh Apple profiles are selected independently of that list. A stale device list cannot replace newer profiles. Verified packages stay live if an update fails. Each live manifest, package digest and byte-range response must match before the catalog advances. The signing job reports the verified count, and the coverage job fails if any of the 16 are missing. The repository variable `COO_FAMILY_ENABLED` pauses signing and scheduled checks when set to `false`.
+Initial profile secrets and `COO_READY_APPS` cover existing releases when Apple provisioning is unavailable. Fresh Apple profiles are selected independently of that list. A stale device list cannot replace newer profiles. Verified packages stay live if an update fails. Each live manifest, package digest and byte-range response must match before the catalog advances. The signing job reports the verified count, and the coverage job fails if any of the 17 are missing. The repository variable `COO_FAMILY_ENABLED` pauses signing and scheduled checks when set to `false`.
 
 ## Target inventory
 
@@ -63,6 +67,7 @@ Initial profile secrets and `COO_READY_APPS` cover existing releases when Apple 
 | touchris-2 | Hub: `site/yhwh/ios/TouchRis2-Xcode.zip`, scheme TouchRis2 | org.ld0.lanternduel |
 | ancestral | `new-human-shell/ancestral`, ios/Ancestral.xcodeproj, scheme Ancestral | org.rootenterprise.ancestral |
 | bts-ideas | Hub `native/bts-ideas/ios` and `site/yhwh/ios/BTSIdeas-unsigned.ipa` | org.rootenterprise.btsideas |
+| go-stroke-yourself | Hub `native/go-stroke-yourself/ios` and `site/yhwh/ios/GoStrokeYourself-unsigned.ipa` | org.rootenterprise.gostrokeyourself |
 | bts-house | Hub `native/bts-house/ios` and `site/yhwh/ios/BTSHouse-unsigned.ipa` | org.rootenterprise.btshouse |
 | yhwh-mobile | `new-human-shell/yhwh-mobile` | org.rootenterprise.yhwhmobile |
 | yhwh-health | `yhwhs-sacred-landfill/yhwh-health` | org.ld0.yhwh-health |

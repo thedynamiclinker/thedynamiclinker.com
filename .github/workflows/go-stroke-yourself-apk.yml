@@ -1,0 +1,107 @@
+name: Publish Go Stroke Yourself APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - native/go-stroke-yourself/android/**
+      - site/go-stroke-yourself/**
+      - .github/scripts/go-stroke-yourself-release.py
+      - .github/workflows/go-stroke-yourself-apk.yml
+permissions:
+  contents: read
+concurrency:
+  group: go-stroke-yourself-apk
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'thedynamiclinker/thedynamiclinker.com' && github.ref == 'refs/heads/master' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /native/go-stroke-yourself/android/
+            /site/go-stroke-yourself/
+      - name: Test and build without signing credentials
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" || ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"
+          fi
+          export OUTPUT_APK="$RUNNER_TEMP/go-stroke-yourself-unsigned.apk"
+          bash native/go-stroke-yourself/android/build.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: go-stroke-yourself-unsigned-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/go-stroke-yourself-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/android-previews.py
+            /.github/scripts/go-stroke-yourself-release.py
+            /.github/scripts/wobot-release.py
+            /.github/android-suite/baseline.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: go-stroke-yourself-unsigned-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/input
+          digest-mismatch: error
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: thedynamiclinker/the-third-mountain
+          ref: 2f4db333cf60380e0e7a0229b8f0b852d4b2b65f
+          path: publisher
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /bin/publish-apk
+            /lib/cloudflare/apk-download.mjs
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify the pinned publisher and prepare release tools
+        run: |
+          set -euo pipefail
+          echo 'd293f4bf6d46201b5087af2d7f6f4acfead2b4f8abdb28019818c3e0368c8070  publisher/bin/publish-apk' | sha256sum -c -
+          echo 'd40ce1ea3245078969412764a4360fb8100a74028b5260bfc2b7d42159eacf79  publisher/lib/cloudflare/apk-download.mjs' | sha256sum -c -
+          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          fi
+          npm install --prefer-offline --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund wrangler@4.174.0
+      - name: Verify the Go Stroke Yourself identity, sign and check both mirrors
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+          WRANGLER_HIDE_BANNER: 'true'
+        run: |
+          set -euo pipefail
+          export ROOT_WRANGLER="$RUNNER_TEMP/cli/node_modules/.bin/wrangler"
+          python3 -I .github/scripts/go-stroke-yourself-release.py
+      - name: Publish the non-secret catalog receipt
+        if: steps.release.outputs.receipt != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ steps.release.outputs.receipt }}
+          path: ${{ runner.temp }}/go-stroke-yourself.json
+          if-no-files-found: error
+          retention-days: 14

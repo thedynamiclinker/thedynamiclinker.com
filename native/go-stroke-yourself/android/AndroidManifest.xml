@@ -1,0 +1,24 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.ld0.gostrokeyourself" android:versionCode="1" android:versionName="1.0.0">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
+    </queries>
+    <application android:label="Go Stroke Yourself" android:icon="@mipmap/launcher" android:roundIcon="@mipmap/launcher"
+        android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@style/GoStrokeYourself">
+        <provider android:name=".UpdateFile" android:authorities="org.ld0.gostrokeyourself.update"
+            android:exported="false" android:grantUriPermissions="true"/>
+        <activity android:name=".MainActivity" android:exported="true"
+            android:enableOnBackInvokedCallback="true" android:windowSoftInputMode="adjustResize"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

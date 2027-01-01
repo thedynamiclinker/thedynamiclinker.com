@@ -35,7 +35,7 @@ APP_ID = 'application-identifier'
 SECURITY = '/usr/bin/security'
 CODESIGN = '/usr/bin/codesign'
 UPDATE_FILES = {'ancestral': 'AncestralUpdates.txt', 'bts-house': 'BTSHouseUpdates.txt',
-                'bts-ideas': 'BTSIdeasUpdates.txt'}
+                'bts-ideas': 'BTSIdeasUpdates.txt', 'go-stroke-yourself': 'GoStrokeYourselfUpdates.txt'}
 
 
 class SigningError(Exception):

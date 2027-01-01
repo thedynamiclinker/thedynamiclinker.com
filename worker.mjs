@@ -1,3 +1,4 @@
+import {strokeFeed} from "./stroke-feed.mjs";
 import {tubeDownload} from "./ancestral/tubes.mjs";
 import {explore} from './ancestral/explorer.mjs';
 import {sender} from './ancestral/identity.mjs';
@@ -138,6 +139,7 @@ export default {
     const url = new URL(request.url);
     if (url.hostname === "ancestral.run") return explore(request,env.ASSETS);
     if (url.hostname === home) {
+      if (url.pathname === "/api/go-stroke-yourself/feed") return strokeFeed(request);
       if (/^\/ancestral\/tubes\/v(?:[2-9]|[1-9]\d+)\//.test(url.pathname))
         return tubeDownload(request, env.ASSETS, url.pathname);
       if (ancestralArchives.has(url.pathname)) return ancestralDownload(request, env.ASSETS, url.pathname);
