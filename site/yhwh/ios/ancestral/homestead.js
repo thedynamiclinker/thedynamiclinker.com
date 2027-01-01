@@ -21559,7 +21559,7 @@ window.FarmTubes=(()=>{
       }
       const timeout=setTimeout(()=>{
         finish();reject(Error('No response. Try again.'));
-      },op==='pick'||op==='pickVideos'?300000:20000);
+      },op==='pick'||op==='pickVideos'||op==='addVideoFolder'?300000:20000);
       window.addEventListener('tubes-reply',receive);
       try{window.TubeFiles.request(JSON.stringify({op,id,...fields}));}
       catch{finish();reject(Error('Downloads are unavailable on this device.'));}
@@ -21946,9 +21946,43 @@ window.FarmTubes=(()=>{
   function soundtrack(op,fields){
     try{window.TubeFiles.request(JSON.stringify({op,id:'tube-'+(++sequence),...fields}));}catch{}
   }
+  // Inventory keys are row numbers, never playback capabilities. Resolve a
+  // fresh one-use handle on tap and never fall back to a network stream.
+  function recording(track,format,movies){
+    return format==='film'?animatedCopy(films.get(track.source),movies):matchMovie(track,movies,format);
+  }
+  async function downloads(){
+    if(!window.TubeFiles?.request)return [];
+    const records=Object.values(FarmRecords.catalog);
+    const sources=[...new Set([...records.map(t=>t.source),...[...films.values()].map(f=>f.source)])];
+    const {movies}=await request('inventory',{sources});
+    const rows=[];
+    for(const track of records){
+      for(const format of ['mp4','film','mp3']){
+        const file=recording(track,format,movies);
+        if(!file)continue;
+        const label=track.title+(format==='film'?' · 16-bit':format==='mp3'?' · Audio':'');
+        rows.push({key:track.source+'-'+format,name:label,track,format});
+      }
+    }
+    return rows;
+  }
+  async function openDownload({track,format}){
+    const source=format==='film'?films.get(track.source).source:track.source;
+    const file=recording(track,format,(await request('movies',{source})).movies);
+    if(!file)throw Error('Download unavailable. Check Tubes.');
+    return request('play',{key:file.key});
+  }
+  const videos={
+    downloads,openDownload,
+    folders:async()=>(await request('videoFolders')).folders||[],
+    add:()=>request('addVideoFolder'),
+    remove:folder=>request('removeVideoFolder',{folder}),
+    open:key=>request('openVideo',{key})
+  };
   const pickVideos=()=>request('pickVideos');
   const releaseVideo=url=>request('release',{url}).catch(()=>{});
-  return {attach,fixNames,filename,matchMovie,replay,pickVideos,releaseVideo,soundtrack};
+  return {videos,attach,fixNames,filename,matchMovie,replay,pickVideos,releaseVideo,soundtrack};
 })();
 
 ;
@@ -242132,7 +242166,7 @@ window.FarmSoundtrack=(()=>{
       return {file,name:file.name,handle:match?'picked:'+batch.batch+':'+i:null};
     }).filter(({file})=>file.type.startsWith('video/')||!file.type);
   }
-  const isLocal=url=>/^\/tube-movies\/[a-f0-9-]{36}\.(mp[34]|mov|m4v|webm)$/i.test(url)||/^picked:[a-f0-9-]{36}:\d+$/i.test(url);
+  const isLocal=url=>/^\/tube-movies\/[a-f0-9-]{36}\.(mp[34]|mov|m4v|webm|mkv|3gpp?)$/i.test(url)||/^picked:[a-f0-9-]{36}:\d+$/i.test(url);
   function bind(movie,{url,title,play,volume,end}){
     const {video}=movie;
     const native=!!window.TubeFiles?.request;
@@ -242202,8 +242236,8 @@ window.FarmSoundtrack=(()=>{
 
 ;
 /* farm-home-movies.js */
-/* One local movie owns a blob URL or a temporary Tubes handle.
-   Files stay outside the story, the family room and the offline cache. */
+/* Tubes, Videos and the small player keep one decoder through rotation and
+   navigation. The caller owns the selection, the player owns its URL. */
 'use strict';
 window.FarmHomeMovies=(()=>{
   const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
@@ -242212,543 +242246,545 @@ window.FarmHomeMovies=(()=>{
     const s=Number.isFinite(t)?Math.floor(t):0;
     return (s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60);
   }
-  function television(canvas){
-    const {box,line,r,e,f,fade,stamp}=FarmPlacesArt.kit(canvas);
-    const rim='#271f31',glow='#ffc178';
-    fade(0,76,['#201e34','#332c49','#52405e','#946075','#e79369']);
-    for(let i=0;i<33;i++)r(FarmArt.noise(i,8)%160,FarmArt.noise(i,11)%42,1,1,'#ffe8bc');
-    for(const x of [6,17,29,130,151])stamp('pine',x,71);
-    r(0,68,160,12,rim);e(80,70,57,4,'#171722');
-    for(const side of [-1,1]){
-      line(80,14,80+side*16,3,'#c1c4c8');r(79+side*16,2,3,3,glow);
-      r(76+side*35,64,9,7,'#82483b');
-    }
-    box(29,13,102,54,'#c16542',rim,glow);box(32,16,96,48,'#603947',rim);
-    box(34,18,77,44,'#171a31',rim);
-    for(const [j,c] of ['#57558c','#c77585','#ffad66','#fad993'].entries())r(37,21+j*8,71,9,c);
-    e(70,39,9,9,'#fff3b8');
-    f([[37,54],[37,39],[56,31],[84,51],[108,36],[108,59],[37,59]],'#495079');
-    f([[37,52],[55,46],[72,53],[92,39],[108,46],[108,59],[37,59]],'#214153');
-    for(let y=23;y<59;y+=3)r(37,y,71,1,'#321e371c');
-    for(const y of [26,39]){e(119,y,5,5,rim);e(119,y,4,4,'#e0b275');line(119,y,121,y-3,rim);}
-    for(let y=49;y<59;y+=3)r(114,y,11,1,rim);
-    r(123,60,2,2,'#9de18c');
+  const paths={
+    play:'M7 4v16l13-8z',pause:'M6 4h4v16H6zM14 4h4v16h-4z',
+    prev:'M5 4h2.5v16H5zM19 4 8 12l11 8z',next:'M16.5 4H19v16h-2.5zM5 4l11 8-11 8z',
+    back:'M20 12H4m7-7-7 7 7 7',
+    size:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',
+    shrink:'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5',
+    sound:'M3 9h4l5-4v14l-5-4H3zm13-1q4 4 0 8m3-11q7 7 0 14',
+    silent:'M3 9h4l5-4v14l-5-4H3zm13 1 5 5m-5 0 5-5'
+  };
+  function icon(id){
+    const solid=['play','pause','prev','next'].includes(id);
+    const jump=id==='rewind'||id==='forward';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="'+(solid?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+
+      (solid?0:2)+'" stroke-linecap="round" stroke-linejoin="round">'+
+      (jump?'<path '+(id==='forward'?'transform="translate(24 0) scale(-1 1)" ':'')+'d="M9 2 5 6l4 4M6 6h7a8 8 0 1 1-8 9"/>'+
+        '<path stroke-width="1.65" d="M15 10h-4l-.3 3q4.5-1.2 4.5 1.9 0 3.2-4.6 1.8"/>':
+        '<path d="'+paths[id]+'"/>')+'</svg>';
   }
-  function attach(box,trail){
-    const panel=box.querySelector('.reel-device'),shorts=box.querySelector('.reel-shorts');
-    const tabs=box.querySelectorAll('[data-reels]');
-    let movie;
-    function select(tab){
-      const device=tab.dataset.reels==='device';
-      tabs.forEach(b=>b.setAttribute('aria-pressed',String(b===tab)));
-      panel.hidden=!device;shorts.hidden=device;
-      if(!device)FarmMediaDock.take(movie);
-      else if(!movie||movie.disposed)picker();
-      else FarmMediaDock.returnTo(movie,panel);
-    }
-    function picker(){
-      const contents=document.createElement('div');
-      panel.replaceChildren(contents);
-      movie=setup(contents,()=>trail.push('picker'));
-    }
-    const watch=new MutationObserver(()=>{
-      if(panel.isConnected&&modal.open)return;
-      watch.disconnect();
-      if(movie&&!FarmMediaDock.take(movie))movie.dispose();
-    });
-    function observe(){
-      watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
-    }
-    observe();
-    box.closest('#editor').addEventListener('farm-resume',()=>{
-      observe();
-      if(panel.hidden||!movie)return;
-      if(movie.disposed)picker();
-      else FarmMediaDock.returnTo(movie,panel);
-    });
-    for(const tab of tabs)tab.onclick=()=>{
-      if(tab.getAttribute('aria-pressed')==='true')return;
-      trail.push(panel.hidden?'shorts':'device');
-      select(tab);
-    };
-    FarmNavigation.onBack(()=>{
-      if(panel.querySelector('.reel-theater')){
-        panel.querySelector('[data-movie=size]').click();
-        return true;
-      }
-      if(!trail.length)return false;
-      const previous=trail.pop();
-      if(previous==='picker'){
-        if(FarmMediaDock.take(movie)||movie.disposed)picker();
-        else movie.clear();
-      }
-      else{
-        const tab=box.querySelector('[data-reels='+previous+']');
-        select(tab);tab.focus({preventScroll:true});
-      }
-      return true;
-    },box);
+  function playerMarkup(audio){
+    const button=(id,label,mark=icon(id))=>'<button type="button" data-movie="'+id+'" aria-label="'+label+'" title="'+label+'">'+mark+'</button>';
+    return '<div class="movie-player"><div class="movie-stage">'+
+      (audio?'<audio preload="auto"></audio><canvas class="tube-art" aria-hidden="true"></canvas>':
+        '<video playsinline preload="metadata"></video>')+
+      '<output hidden></output></div>'+
+      '<div class="movie-tools">'+
+        '<div class="movie-corners">'+button('back','Back')+
+          '<bdi class="movie-title"></bdi>'+button('prev','Previous video')+button('next','Next video')+
+          button('speed','Playback speed','1×')+button('volume','Video volume',icon('sound'))+'</div>'+
+        '<div class="movie-volume" hidden>'+button('mute','Mute',icon('silent'))+
+          '<input type="range" aria-label="Volume" min="0" max="100" value="100">'+button('reset','Reset volume','100%')+'</div>'+
+        '<div class="movie-strip">'+button('toggle','Play',icon('play'))+button('rewind','Back five seconds')+button('forward','Forward five seconds')+
+          '<input aria-label="Playback position" type="range" min="0" max="0" step="0.05" value="0">'+
+          '<div class="movie-clock"><output>0:00</output> / <span>0:00</span></div>'+button('size','Expand')+
+        '</div></div></div>';
   }
-  const skipSeconds=inline=>inline&&!inline.audio?5:10;
-  function playerMarkup(inline){
-    const skip=skipSeconds(inline),duration=skip===5?'five seconds':'ten seconds';
-    const button=(id,label,mark=label)=>'<button type="button" data-movie="'+id+'" aria-label="'+label+'">'+mark+'</button>';
-    return '<div class="movie-player">'+button('back','Back','‹ Back')+
-        '<div class="movie-title"><bdi></bdi><small></small></div>'+
-        '<div class="movie-stage">'+
-        (inline?.audio?'<audio preload="auto"></audio><canvas class="tube-art" aria-hidden="true"></canvas>':
-          '<video playsinline preload="metadata" aria-label="Home movie"></video>')+
-        (inline?'':'<canvas aria-hidden="true" hidden></canvas>')+
-        '<output hidden></output></div>'+
-        '<div class="movie-tools">'+
-        '<div class="reel-bar"><output>0:00</output><input aria-label="Playback position" type="range" min="0" max="0" step="0.05" value="0"><span>0:00</span></div>'+
-        '<div class="reel-buttons">'+button('prev','Previous video','❙◀')+button('rewind','Back '+duration,'−'+skip)+
-        button('toggle','Play','▶')+button('forward','Forward '+duration,'+'+skip)+button('next','Next video','▶❙')+'</div>'+
-        '<div class="reel-buttons">'+(inline?'':button('pixels','Pixel view','Pixels'))+button('speed','Playback speed','1×')+
-        button('mute','Mute')+button('size','Expand')+'</div></div></div>';
-  }
-  // The same decoder, transport and touch gestures serve the file picker and
-  // an inline Tubes recording. Only the picker owns object URLs or a queue.
-  function bindPlayer(panel,step,inline){
-    const audio=!!inline?.audio,owner=FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
-    let disposed=false;
+  function create(slot,{audio=false,track,step,ready,failed}){
+    const panel=document.createElement('div');
+    panel.className='reel '+(track?'tube-local':'movie-session');
+    panel.innerHTML=playerMarkup(audio);
+    slot.append(panel);
+    const owner=FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
     const find=selector=>panel.querySelector(selector),at=id=>find('[data-movie='+id+']');
     const player=find('.movie-player'),stage=find('.movie-stage'),video=find('video,audio');
-    // Only Home movies has a pixel layer. Tubes shows the decoded frame from the start.
-    const canvas=inline?null:find('.movie-stage canvas'),ctx=canvas?.getContext('2d'),message=find('.movie-status');
-    const seek=find('.reel-bar input'),hint=find('.movie-stage output');
+    const seek=find('.movie-strip input'),hint=find('.movie-stage output'),tools=find('.movie-tools');
+    const levels=find('.movie-volume'),slider=levels.querySelector('input');
     const rates=[1,1.25,1.5,2,.5,.75];
-    let soundtrack,url='',speed=0,pixels=false,intro=false,frame,fade,tap,drag,level=1;
-    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    const label=(button,name,text=name)=>{button.textContent=text;button.setAttribute('aria-label',name);};
-    function show(line){
-      clearTimeout(fade);hint.textContent=line;hint.hidden=false;
-      fade=setTimeout(()=>hint.hidden=true,950);
+    let disposed=false,soundtrack,url='',speed=0,fade,tap,drag,level=1,hideTimer,minimized=false;
+    const label=(id,text,glyph)=>{
+      const b=at(id);
+      if(b.title!==text){b.title=text;b.setAttribute('aria-label',text);b.innerHTML=icon(glyph);}
+    };
+    function show(line,side=''){
+      clearTimeout(fade);hint.textContent=line;hint.dataset.side=side;hint.hidden=false;
+      fade=setTimeout(()=>hint.hidden=true,900);
     }
     function transport(){
-      video.paused?label(at('toggle'),'Play','▶'):label(at('toggle'),'Pause','Ⅱ');
-      label(at('mute'),video.muted?'Unmute':'Mute');
+      video.paused?label('toggle','Play','play'):label('toggle','Pause','pause');
+      video.muted?label('volume','Video muted','silent'):label('volume','Video volume','sound');
+      video.muted?label('mute','Unmute','sound'):label('mute','Mute','silent');
+      slider.value=Math.round(volume()*100);
+      slider.style.setProperty('--played',slider.value+'%');
       seek.value=video.currentTime;
-      find('.reel-bar output').value=stamp(video.currentTime);
+      seek.style.setProperty('--played',(seek.disabled?0:100*video.currentTime/video.duration)+'%');
+      const elapsed=stamp(video.currentTime);
+      find('.movie-clock output').value=elapsed;
+      seek.setAttribute('aria-valuetext',elapsed+' of '+stamp(video.duration));
     }
-    // Begin as a tiny moving sprite, then let the original video through.
-    // Once revealed, the device decoder paints directly with no frame copies.
-    function draw(){
-      cancelAnimationFrame(frame);
-      if(intro&&video.currentTime>=.9)intro=false;
-      canvas.hidden=!(pixels||intro)||video.readyState<2||!video.videoWidth;
-      if(canvas.hidden||minimized)return;
-      const scale=Math.min(1,128/Math.max(video.videoWidth,video.videoHeight));
-      const w=Math.max(1,Math.round(video.videoWidth*scale)),h=Math.max(1,Math.round(video.videoHeight*scale));
-      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-      ctx.drawImage(video,0,0,w,h);
-      if(!video.paused)frame=requestAnimationFrame(draw);
+    function controls(visible){
+      clearTimeout(hideTimer);
+      if(!visible)levels.hidden=true;
+      player.classList.toggle('movie-clean',!visible);
+      if(visible&&!minimized&&!video.paused&&!video.ended&&!drag)
+        hideTimer=setTimeout(()=>{if(!tools.querySelector(':focus-visible'))controls(false);},2750);
     }
     function play(){
       const source=url;
       video.play().catch(error=>{
         if(source!==url||video.error||error.name==='AbortError')return;
-        if(inline&&error.name!=='NotAllowedError'){inline.failed();return;}
-        if(inline){inline.ready();show('Tap Play to start.');}
-        else message.textContent='Tap Play to start.';
+        if(error.name!=='NotAllowedError'){failed();return;}
+        ready?.();show('Tap Play to start.');
       });
     }
     function release(){
-      clearTimeout(tap);tap=null;clearTimeout(fade);hint.hidden=true;
+      clearTimeout(tap);tap=null;clearTimeout(fade);clearTimeout(hideTimer);hint.hidden=true;
       if(!url)return;
       soundtrack?.dispose();soundtrack=null;
       video.pause();video.removeAttribute('src');video.load();
       if(url.startsWith('blob:'))URL.revokeObjectURL(url);
       url='';
-      if(canvas){cancelAnimationFrame(frame);canvas.hidden=true;}
-    }
-    let hideTimer,minimized=false;
-    function hideSoon(){
-      if(!inline||minimized)return;
-      clearTimeout(hideTimer);
-      hideTimer=setTimeout(()=>{
-        if(!video.paused&&!video.ended)player.classList.add('movie-clean');
-      },2400);
     }
     function load(name,src,handle=src){
       if(!FarmMediaDock.owns(movie))FarmMediaDock.stop();
       release();
-      find('.movie-title bdi').textContent=name;
-      find('.movie-title small').textContent='';
+      find('.movie-title').textContent=name;
       video.setAttribute('aria-label',name);
-      seek.max=0;seek.disabled=true;find('.reel-bar span').textContent='0:00';
-      if(message)message.textContent='';
-      intro=!!canvas&&!pixels&&!reduced.matches;
+      seek.max=0;seek.disabled=true;find('.movie-clock span').textContent='0:00';
       video.src=url=src;
       soundtrack=FarmSoundtrack.bind(movie,{url:handle,title:name,play,volume,end:()=>step?.(1,true)});
       video.playbackRate=rates[speed];transport();play();
     }
     video.onloadedmetadata=()=>{
-      if(!audio&&!video.videoWidth){
-        video.pause();
-        if(inline)inline.failed();
-        else message.textContent='No picture in this file. Try another video.';
-        return;
-      }
-      if(inline&&inline.track.start>0&&inline.track.start<video.duration)video.currentTime=inline.track.start;
-      if(!audio)find('.movie-title small').textContent=video.videoWidth+' × '+video.videoHeight;
+      if(!audio&&!video.videoWidth){video.pause();failed();return;}
+      player.classList.toggle('movie-tall',!audio&&video.videoHeight>video.videoWidth);
+      if(track?.start>0&&track.start<video.duration)video.currentTime=track.start;
       video.playbackRate=rates[speed];
     };
     video.ondurationchange=()=>{
       const end=video.duration;
       seek.disabled=!Number.isFinite(end)||end<=0;
-      seek.max=seek.disabled?0:end;find('.reel-bar span').textContent=stamp(end);
+      seek.max=seek.disabled?0:end;find('.movie-clock span').textContent=stamp(end);
     };
-    video.onplaying=()=>{
-      if(!url)return;
-      if(inline){inline.ready();hideSoon();}
-      else message.textContent='';
-      transport();if(canvas)draw();
-    };
+    video.onplaying=()=>{if(url){ready?.();controls(true);transport();}};
     video.onplay=()=>{player.dataset.score='mute';};
     video.ontimeupdate=video.onvolumechange=transport;
-    if(canvas)video.onseeked=video.onloadeddata=draw;
-    video.onpause=()=>{delete player.dataset.score;cancelAnimationFrame(frame);player.classList.remove('movie-clean');transport();};
+    video.onpause=()=>{delete player.dataset.score;controls(true);transport();};
     video.onended=()=>step?.(1,true);
-    video.onerror=()=>{
-      if(!url)return;
-      if(inline){inline.failed();return;}
-      message.textContent='This device can’t play that file. Try another video.';
-      intro=false;canvas.hidden=true;transport();
-      if(player.classList.contains('reel-theater'))at('size').click();
-    };
+    video.onerror=()=>{if(url)failed();};
     at('back').onclick=()=>handleBack();
     function jump(direction){
       if(seek.disabled)return;
-      const by=direction*skipSeconds(inline);
+      const by=direction*5;
       video.currentTime=clamp(video.currentTime+by,0,video.duration);
-      show((by>0?'+':'')+by+' s');
+      show((by>0?'+':'')+by+' s',by>0?'right':'left');
+      transport();
     }
     seek.oninput=()=>{video.currentTime=Number(seek.value);transport();};
+    at('prev').hidden=at('next').hidden=!step;
     at('prev').onclick=()=>step(-1);at('next').onclick=()=>step(1);
     at('rewind').onclick=()=>jump(-1);at('forward').onclick=()=>jump(1);
     const toggle=()=>video.paused?play():video.pause();
     at('toggle').onclick=toggle;
-    at('mute').onclick=()=>{video.muted=!video.muted;};
+    at('volume').onclick=()=>{levels.hidden=!levels.hidden;};
+    at('mute').onclick=()=>{
+      if(video.muted&&(gain?gain.gain.value:video.volume)===0)adjustVolume(1);
+      else video.muted=!video.muted;
+      transport();
+    };
+    at('reset').onclick=()=>adjustVolume(1);
+    slider.oninput=()=>adjustVolume(Number(slider.value)/100);
     at('speed').onclick=()=>{
       speed=(speed+1)%rates.length;video.playbackRate=rates[speed];at('speed').textContent=rates[speed]+'×';
     };
-    if(canvas){
-      at('pixels').setAttribute('aria-pressed','false');
-      at('pixels').onclick=()=>{
-        intro=false;pixels=!pixels;at('pixels').setAttribute('aria-pressed',String(pixels));draw();
-      };
-    }
     function theater(wide){
       minimized=!wide&&FarmMediaDock.owns(movie);
-      clearTimeout(tap);tap=null;clearTimeout(hideTimer);
+      clearTimeout(tap);tap=null;levels.hidden=true;
       player.classList.toggle('reel-theater',wide);
-      label(at('size'),wide?'Shrink':'Expand');
-      player.classList.remove('movie-clean');
-      if(canvas)draw();
-      if(wide)hideSoon();
+      wide?label('size','Shrink','shrink'):label('size','Expand','size');
+      controls(true);
     }
     at('size').onclick=()=>{
       if(FarmMediaDock.owns(movie))FarmMediaDock.back();
       else theater(!player.classList.contains('reel-theater'));
     };
-    // Some mobile players ignore element.volume. In that case route only the
-    // local movie through a gain node, leaving system volume untouched.
-    let mixer,gain;
-    function volume(){
-      if(inline&&!audio&&video.muted)return 0;
-      return gain?gain.gain.value:video.volume;
+    // Keep the element mounted. Expanding on a phone turn is temporary,
+    // whereas an explicit fullscreen choice survives rotation.
+    const landscape=matchMedia('(orientation: landscape) and (pointer: coarse) and (min-width: 500px)');
+    let autoWide=false;
+    function rotate(){
+      if(minimized||audio||!panel.isConnected||!player.offsetWidth)return;
+      if(landscape.matches&&!player.classList.contains('reel-theater')){
+        autoWide=true;theater(true);
+      }else if(!landscape.matches&&autoWide){autoWide=false;theater(false);}
     }
+    landscape.addEventListener('change',rotate);
+    at('size').addEventListener('click',()=>{autoWide=false;});
+    let mixer,gain;
+    function volume(){return video.muted?0:gain?gain.gain.value:video.volume;}
     function adjustVolume(value){
-      if(value===0){video.muted=true;show('Volume 0%');return;}
       if(!gain){
         try{video.volume=value;}catch{}
         if(Math.abs(video.volume-value)>.001){
-          if(!inline||audio){show('Use volume buttons');return;}
           try{
             mixer??=new (window.AudioContext||window.webkitAudioContext)();
             const node=mixer.createGain();
-            node.connect(mixer.destination);
-            mixer.createMediaElementSource(video).connect(node);
+            node.connect(mixer.destination);mixer.createMediaElementSource(video).connect(node);
             gain=node;
-          }catch{show('Use volume buttons');return;}
+          }catch{transport();show('Use volume buttons');return;}
         }
       }
       if(gain){
         gain.gain.value=value;
         if(mixer.state==='suspended')mixer.resume().catch(()=>show('Use volume buttons'));
       }
-      video.muted=false;
-      soundtrack?.sync();
-      show('Volume '+Math.round(value*100)+'%');
+      video.muted=value===0;
+      soundtrack?.sync();transport();
+      show('Volume '+Math.round(value*100)+'%','right');
     }
     stage.onpointerdown=e=>{
       if(!e.isPrimary||e.button!==0)return;
       const bounds=stage.getBoundingClientRect(),left=e.clientX<bounds.left+bounds.width/2;
       drag={id:e.pointerId,y:e.clientY,x:e.clientX,left,start:left?level:volume()};
-      stage.setPointerCapture(e.pointerId);
+      clearTimeout(hideTimer);stage.setPointerCapture(e.pointerId);
     };
     stage.onpointermove=e=>{
       if(drag?.id!==e.pointerId)return;
       const delta=drag.y-e.clientY;
-      if(!drag.moved&&Math.abs(delta)<10)return;
-      drag.moved=true;
+      if(!drag.moved&&(Math.abs(delta)<9||Math.abs(delta)<Math.abs(e.clientX-drag.x)))return;
+      drag.moved=true;levels.hidden=true;
       const value=drag.start+delta/(stage.clientHeight*.75);
       if(drag.left){
         level=clamp(value,.15,1.5);video.style.filter='brightness('+level+')';
-        if(canvas)canvas.style.filter=video.style.filter;
-        show('Brightness '+Math.round(level*100)+'%');
+        show('Brightness '+Math.round(level*100)+'%','left');
       }else adjustVolume(clamp(value,0,1));
     };
-    stage.onpointercancel=()=>{drag=null;};
+    stage.onpointercancel=()=>{drag=null;controls(!player.classList.contains('movie-clean'));};
     stage.onpointerup=e=>{
       if(drag?.id!==e.pointerId)return;
       const last=drag;drag=null;
-      if(last.moved||Math.abs(e.clientX-last.x)>12)return;
-      if(tap){clearTimeout(tap);tap=null;jump(last.left?-1:1);return;}
-      if(video.paused){play();return;}
+      const visible=!player.classList.contains('movie-clean');
+      if(last.moved||Math.abs(e.clientX-last.x)>12){controls(visible);return;}
+      if(!levels.hidden){levels.hidden=true;controls(true);return;}
+      if(tap){clearTimeout(tap);tap=null;jump(last.left?-1:1);controls(visible);return;}
       tap=setTimeout(()=>{
         tap=null;
-        if(inline||player.classList.contains('reel-theater')){player.classList.toggle('movie-clean');hideSoon();}
-        else video.pause();
+        if(video.paused)play();else controls(!visible);
       },265);
     };
+    tools.onpointerdown=()=>clearTimeout(hideTimer);
+    tools.onpointerup=tools.onpointercancel=()=>controls(true);
+    tools.onfocusout=()=>{if(!player.classList.contains('movie-clean'))controls(true);};
+    player.tabIndex=0;
+    player.addEventListener('keydown',e=>{
+      controls(true);
+      if(e.target!==player)return;
+      if(e.key===' ')toggle();
+      else if(e.key==='ArrowRight'||e.key==='ArrowLeft')jump(e.key==='ArrowRight'?1:-1);
+      else return;
+      e.preventDefault();e.stopPropagation();
+    });
     function dispose(){
-      disposed=true;
-      clearTimeout(hideTimer);
-      video.onloadedmetadata=video.onplaying=video.onerror=null;
-      release();
-      mixer?.close().catch(()=>{});
+      if(disposed)return;
+      disposed=true;landscape.removeEventListener('change',rotate);
+      video.onloadedmetadata=video.onplaying=video.onerror=video.onpause=video.onended=null;
+      release();mixer?.close().catch(()=>{});
     }
-    if(inline){
-      at('prev').hidden=at('next').hidden=true;
-      if(audio)FarmRecords.art(find('.tube-art'),inline.track);
-      find('.movie-tools').addEventListener('pointerdown',()=>clearTimeout(hideTimer));
-      find('.movie-tools').addEventListener('pointerup',hideSoon);
-    }
+    if(audio)FarmRecords.art(find('.tube-art'),track);
     const movie={owner,panel,video,load,release,dispose,toggle,theater,pause:()=>video.pause(),
       get disposed(){return disposed;}};
     return movie;
   }
   function inline(stage,track,url,ready,failed){
-    const panel=document.createElement('div'),options={audio:url.endsWith('.mp3'),track,ready,failed};
-    panel.className='reel tube-local';
-    panel.innerHTML=playerMarkup(options);
-    stage.append(panel);
-    const movie=bindPlayer(panel,null,options);
+    const movie=create(stage,{audio:url.endsWith('.mp3'),track,ready,failed});
     movie.load(track.title,url);
     return movie;
   }
-  function setup(panel,enterPlayer){
-    panel.innerHTML='<input type="file" multiple accept="video/*" aria-label="Choose videos" hidden>'+
-      '<div class="movie-empty"><canvas width="160" height="80" aria-hidden="true"></canvas></div>'+
-      playerMarkup()+'<p class="movie-status" role="status"></p>'+
-      '<button type="button" data-movie="choose" aria-label="Choose videos">Choose videos</button>'+
-      '<p class="movie-private">Choose one or more videos. They stay on this device.</p>'+
-      '<div class="movie-queue"></div>';
-    const find=selector=>panel.querySelector(selector),at=id=>find('[data-movie='+id+']');
-    const picker=find('input'),player=find('.movie-player'),queue=find('.movie-queue'),message=find('.movie-status');
-    player.hidden=true;
-    television(find('.movie-empty canvas'));
-    let files=[],index=0;
-    const movie=bindPlayer(panel,(by,ended)=>{
-      if(ended&&index+1>=files.length)return false;
-      select(index+by);return true;
-    });
-    function select(n){
-      index=(n+files.length)%files.length;
-      const file=files[index];
-      queue.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',String(i===index)));
-      movie.load(file.name,file.url||URL.createObjectURL(file.file),file.handle||file.url);
-    }
-    function chooseLabel(text){
-      const b=at('choose');b.textContent=text;b.setAttribute('aria-label',text);
-    }
-    function releaseFiles(items){
-      for(const item of items)if(item.url)FarmTubes.releaseVideo(item.url);
-    }
-    function clear(){
-      movie.release();releaseFiles(files);files=[];queue.replaceChildren();player.hidden=true;
-      find('.movie-title bdi').textContent=find('.movie-title small').textContent=message.textContent='';
-      find('.movie-empty').hidden=find('.movie-private').hidden=false;
-      chooseLabel('Choose videos');
-      at('choose').focus({preventScroll:true});
-    }
-    at('choose').onclick=async()=>{
-      movie.pause();
-      if(window.AncestralNative?.platform!=='ios'||!window.TubeFiles?.request){picker.click();return;}
-      try{
-        const {files=[]}=await FarmTubes.pickVideos();
-        const chosen=files.filter(item=>typeof item.name==='string'&&FarmSoundtrack.isLocal(item.url));
-        if(!panel.isConnected||movie.disposed)releaseFiles(chosen);
-        else if(chosen.length)accept(chosen);
-      }catch(e){message.textContent=e.message;}
-    };
-    picker.onchange=()=>{
-      const chosen=FarmSoundtrack.picked(picker.files);
-      picker.value='';
-      if(!chosen.length){message.textContent='Choose a video file.';return;}
-      accept(chosen);
-    };
-    function accept(chosen){
-      if(player.hidden)enterPlayer();
-      movie.release();releaseFiles(files);files=chosen;
-      find('.movie-empty').hidden=find('.movie-private').hidden=true;player.hidden=false;
-      chooseLabel('Choose other videos');
-      queue.replaceChildren();
-      at('prev').hidden=at('next').hidden=files.length<2;
-      if(files.length>1)files.forEach((file,i)=>{
-        const row=document.createElement('button');row.type='button';
-        row.textContent=(i+1)+'  '+file.name;row.onclick=()=>select(i);queue.append(row);
-      });
-      select(0);
-    };
-    const dispose=movie.dispose;
-    movie.dispose=()=>{dispose();releaseFiles(files);files=[];};
-    movie.clear=clear;
-    return movie;
-  }
-  return {attach,inline,stamp};
+  return {create,inline,stamp};
 })();
 
 ;
 /* farm-videos.js */
-/* Each reel is a deterministic pixel scene. The player owns only the time
-   cursor and transport controls. A library entry is an ID, never a URL. */
+/* Local libraries use the device's folder grants. Never save a path, a
+   selection or a download list in the player's family or world data. */
 'use strict';
 window.FarmVideos=(()=>{
-  const ink='#262039',foam='#fffbde',yellow='#ffdc68',peach='#ff9345',rust='#ab4731',
-    berry='#ef4364',teal='#14626c',blue='#4baed1',leaf='#528c49';
-  const shorts=[
-    {id:'supper',title:'Exact change',length:14,make:supper,tune:[0,4,7,12,11,7,4,2]},
-    {id:'mail',title:'Air mail by sea',length:16,make:mail,tune:[0,5,9,12,9,5,2,7]},
-    {id:'cloud',title:'A slight chance of dog',length:18,make:cloud,tune:[12,11,9,7,5,4,2,0]}
-  ];
-  function background(a,draw){
-    const canvas=document.createElement('canvas');canvas.width=a.w;canvas.height=a.h;
-    draw(FarmPlacesArt.kit(canvas));
-    return ()=>a.d.drawImage(canvas,0,0);
-  }
-  function supper(a){
-    const {r,e,f,line}=a;
-    const bg=background(a,({r,box,horizon,text,stamp})=>{
-      horizon(60,true);
-      r(0,60,160,30,'#685370');
-      for(let i=0;i<14;i++)r(i*13,60,1,32,'#493657');
-      for(let y=66;y<90;y+=7)r(0,y,160,1,'#493657');
-      for(let x=0;x<155;x+=35)stamp('pine',x,57);
-      box(103,12,41,56,'#ab2d48',ink,berry);box(106,15,35,44,berry);
-      box(109,17,29,9,teal,ink,blue);text(123,19,'FISH',foam);
-      box(109,27,29,22,'#c1fff0',ink,foam);
-      for(const y of [30,40]){
-        r(110,y+6,27,1,teal);
-        for(const x of [112,121,130]){
-          r(x,y,5,5,teal);r(x+1,y+1,3,3,peach);r(x,y,5,1,ink);
+  // Store only the directories the user picked. Read their contents anew each time.
+  const browserFolders=(()=>{
+    const roots=new Map();
+    let ready;
+    function store(db,action){
+      return new Promise((resolve,reject)=>{
+        const tx=db.transaction('roots','readwrite');
+        tx.onabort=()=>reject(tx.error);
+        const request=action(tx.objectStore('roots'));
+        tx.oncomplete=()=>resolve(request.result);
+      });
+    }
+    function load(){
+      return ready??=new Promise((resolve,reject)=>{
+        const open=indexedDB.open('ancestral.video-folders',1);
+        open.onupgradeneeded=()=>open.result.createObjectStore('roots',{keyPath:'key'});
+        open.onerror=()=>reject(open.error);
+        open.onsuccess=()=>resolve(open.result);
+      }).then(async db=>{
+        for(const row of await store(db,s=>s.getAll()))roots.set(row.key,row);
+        return db;
+      }).catch(()=>null); // A private window may allow only this session.
+    }
+    async function scan({key,handle}){
+      const row={key,label:handle.name,files:[]};
+      async function visit(dir,path){
+        try{
+          for await(const entry of dir.values()){
+            if(entry.kind==='directory')await visit(entry,path+entry.name+'/');
+            else if(/\.(mp4|m4v|mov|webm|mkv|ogv|avi|3gpp?|mpeg|mpg|wmv|ts|m2ts)$/i.test(entry.name)){
+              row.files.push({key:path+entry.name,name:entry.name,handle:entry});
+            }
+          }
+        }catch{row.unavailable=true;}
+      }
+      await visit(handle,key+'/');
+      return row;
+    }
+    return {
+      async add(){
+        let handle;
+        try{handle=await window.showDirectoryPicker({mode:'read'});}
+        catch(e){if(e.name==='AbortError')return null;throw e;}
+        const db=await load();
+        let key=crypto.randomUUID();
+        for(const root of roots.values()){
+          if(await handle.isSameEntry(root.handle).catch(()=>false)){key=root.key;break;}
         }
-      }
-      box(111,51,13,6,ink);r(130,52,4,2,yellow);
-      box(111,60,25,7,ink,rust);
-      stamp('bin',8,72);stamp('bin',24,70,1);
-    });
-    return s=>{
-      bg();
-      const x=Math.round(19+65*Math.min(1,s/4)),b=Math.min(1,Math.max(0,(s-10)/1.4));
-      const y=65+(s<4?Math.sin(s*12):0);
-      // Solomon's tail curls into a question mark when the fish escapes.
-      e(x,y+4,14,3,'#392c52');
-      line(x-6,y-3,x-15,y-7,peach,3);line(x-15,y-7,x-15,y-12-b*6,peach,3);
-      r(x-14,y-12-b*6,5,3,foam);
-      e(x,y-4,10,7,rust);e(x,y-5,9,6,peach);
-      for(const i of [-6,4]){r(x+i,y-2,4,7,rust);r(x+i,y+3,4,2,foam);}
-      const u=x+6,v=y-13-b*3;
-      e(u,v,9,7,peach);
-      for(const j of [-1,1]){
-        f([[u+j*8,v],[u+j*8,v-12],[u+j,v-5]],peach);
-        r(u+j*4,v-2,2,3,ink);
-      }
-      r(u-2,v+2,6,2,foam);r(u,v+1,2,1,rust);r(u-3,v-6,2,3,rust);
-      if(s>=4&&s<6){
-        const t=(s-4)*.5,px=94+24*t,py=64-11*t-12*Math.sin(t*Math.PI);
-        e(px,py,3,3,rust);e(px,py-1,2,2,yellow);r(px,py-2,1,2,foam);
-      }
-      if(s>=6&&s<7.5)r(105,15,36,12,Math.floor(s*5)%2?'#ffc57377':'#ee387150');
-      if(s>=7.5){
-        const k=s-7.5,px=124-23*k,py=62-33*Math.min(1,k*.7)-5*Math.sin(k*4);
-        e(px,py,7,4,blue);r(px-5,py-2,2,2,ink);r(px-1,py+1,6,1,foam);
-        f([[px+4,py],[px+11,py-5],[px+11,py+4]],blue);
-        for(let i=0;i<3;i++)e(px+12+i*6,py-1-i*3,1,1,foam);
-      }
-      if(b>0)a.text(x+7,24,'?',yellow,2);
-    };
-  }
-  function mail(a){
-    const {r,e,f,line}=a;
-    const bg=background(a,({horizon,r})=>{
-      horizon(65,false);
-      r(0,53,160,37,'#388cb2');r(0,53,160,3,'#60c5cc');
-      for(let i=0;i<86;i++)r(FarmArt.noise(i,8)%160,56+FarmArt.noise(i,4)%34,2+i%9,1,i%2?'#69c4ce':teal);
-    });
-    return s=>{
-      bg();
-      const k=Math.max(0,(s-5)*.1),x=11+75*Math.min(1,s*.2)+k*39;
-      const y=s<5?26+32*s/5-15*Math.sin(s*1.2):60+Math.sin(s*3);
-      const u=s<5?x:86+39*k,up=Math.max(0,Math.sin((s-5)/11*Math.PI));
-      if(s>5){
-        const v=90-27*up;
-        e(u-4,v+5,29,15,ink);e(u-4,v+3,28,15,teal);
-        e(u-27,v-4,9,4,teal);e(u-31,v-10,8,3,teal);r(u+12,v-2,3,3,ink);
-        r(u+15,v+3,7,1,foam);
-        for(let i=0;i<35;i++)r(u-40+i*2,v+6+Math.sin(i+s*5)*2,4,2,i%2?blue:foam);
-        const lift=Math.max(0,Math.sin((s-7)/6*Math.PI));
-        if(s>7&&s<13){
-          for(let i=0;i<3;i++)line(u-8+i*2,v-8,u-5+i*2,v-8-37*lift,i===1?foam:'#b6f6ff',2);
-          for(let i=-16;i<=16;i+=2)e(u-5+i*lift,v-8-37*lift+i*i*.04,2,2,foam);
-        }
-      }
-      const py=y-(s>7&&s<13?47*Math.sin((s-7)/6*Math.PI):0);
-      f([[x-11,py-6],[x+14,py-1],[x-5,py+5],[x,py]],ink);
-      f([[x-11,py-7],[x+14,py-2],[x-5,py+3],[x,py-1]],foam);
-      f([[x-5,py+3],[x+14,py-2],[x,py-2]],'#e8a96a');
-      r(x-3,py-4,3,2,berry);
-    };
-  }
-  function cloud(a){
-    const {r,e,f,line}=a;
-    const bg=background(a,({horizon,r,stamp,flowers})=>{
-      horizon(64,false);r(0,64,160,26,'#7ebe4e');
-      for(const x of [5,34,132,153])stamp('tree',x,72,1);
-      for(const x of [24,70,116,158])stamp('fence',x,81);
-      flowers(3,89,40);
-    });
-    return s=>{
-      bg();
-      const x=80+40*Math.sin(s*.5),y=27+6*Math.cos(s*1.3);
-      e(x,77,20,3,'#36755290');
-      const show=s>4&&s<15;
-      if(show){
-        f([[x-20,y],[x-15,y-20],[x-5,y-11],[x+16,y-20],[x+19,y]],peach);
-        const b=x+21+5*Math.sin(s*12);
-        line(x+14,y,b,y-9,peach,4);e(b,y-9,7,6,foam);
-      }
-      for(const [dx,dy,radius] of [[-19,2,8],[-10,-3,11],[0,-7,13],[10,-2,10],[18,2,7],[0,3,16]]){
-        e(x+dx,y+dy,radius,radius-3,'#f3c697');e(x+dx,y+dy-2,radius,radius-3,foam);
-      }
-      if(show){
-        for(const i of [-1,1]){e(x+i*6,y-3,2,2,ink);r(x+i*6,y-4,1,1,foam);r(x+10*i,y+1,3,1,peach);}
-        e(x,y+1,3,2,ink);r(x-1,y+3,3,4,berry);
-        for(let i=0;i<12;i++){
-          const px=x-16+i*3,py=y+18+Math.floor((s*27+i*17)%35);
-          if(py>74)continue;
-          if(i%4){r(px,py,1,3,blue);r(px-1,py+2,2,1,foam);}
-          else{r(px-2,py,5,2,foam);r(px-3,py-1,2,4,foam);r(px+2,py-1,2,4,foam);}
-        }
+        const row={key,handle};
+        roots.set(key,row);
+        if(db)await store(db,s=>s.put(row)).catch(()=>{});
+        return {key,label:handle.name};
+      },
+      async remove(key){
+        const db=await load();
+        if(db)await store(db,s=>s.delete(key));
+        roots.delete(key);
+      },
+      async list(){
+        await load();
+        return Promise.all(Array.from(roots.values(),scan));
       }
     };
+  })();
+  function open(){
+    const box=FarmPage.show('Videos','<div class="reel video-library">'+
+      '<div class="reel-tabs" role="group" aria-label="Video source">'+
+        '<button type="button" aria-pressed="true" data-reels="downloads">Downloads</button>'+
+        '<button type="button" aria-pressed="false" data-reels="device">Local</button></div>'+
+      '<div class="video-slot" hidden></div>'+
+      '<div class="video-shelf">'+
+        '<div class="video-actions" hidden><input type="file" multiple accept="video/*" hidden>'+
+          '<button type="button" data-movie="choose">Open videos</button>'+
+          '<button type="button" data-movie="folder">Add folder</button></div>'+
+        '<p class="movie-status" role="status"></p><div class="movie-queue"></div>'+
+        '<div class="video-list"></div></div></div>',[],'videos');
+    const find=s=>box.querySelector(s),tabs=box.querySelectorAll('[data-reels]');
+    const slot=find('.video-slot'),shelf=find('.video-shelf'),list=find('.video-list'),queue=find('.movie-queue');
+    const actions=find('.video-actions'),picker=find('input'),message=find('.movie-status');
+    const native=!!window.TubeFiles?.request,api=FarmTubes.videos;
+    const folders=native?{...api,list:api.folders}:browserFolders;
+    const trail=[],scroll={downloads:0,device:0};
+    let tab='downloads',signature='',revision=0,timer,session,events;
+    const active=()=>modal.open&&box.isConnected;
+    const report=error=>{if(active())message.textContent=error.message||'Could not open this video.';};
+    function button(text,click){
+      const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=click;
+      return b;
+    }
+    function mark(){
+      for(const b of shelf.querySelectorAll('[data-video]'))
+        b.setAttribute('aria-current',String(b.dataset.video===session?.current&&!session.movie.disposed));
+    }
+    function row(item,click){
+      const b=button('',click);b.className='video-row';b.dataset.video=item.key;
+      const title=document.createElement('bdi');title.textContent=item.name;
+      if(item.track){
+        const cover=document.createElement('canvas');
+        cover.width=144;cover.height=96;cover.setAttribute('aria-hidden','true');
+        FarmRecords.art(cover,item.track);
+        const artist=document.createElement('small');artist.textContent=item.track.where;
+        title.append(artist);b.append(cover);
+      }
+      b.append(title);
+      return b;
+    }
+    function notice(text){
+      const p=document.createElement('p');p.textContent=text;list.append(p);
+    }
+    async function refresh(){
+      clearTimeout(timer);
+      if(!active()||document.hidden)return;
+      const generation=++revision,local=tab==='device';
+      const current=()=>generation===revision&&active();
+      let next=0;
+      try{
+        if(local&&!native&&!window.showDirectoryPicker){
+          list.replaceChildren();notice('Open one or more videos from this device.');return;
+        }
+        const rows=local?await folders.list():await api.downloads();
+        if(!current())return;
+        if(local&&rows.length)next=8000;
+        if(!local&&native)next=15000;
+        const summary=JSON.stringify(rows,(k,v)=>k==='handle'||k==='track'?undefined:v);
+        if(summary===signature)return;
+        const at=signature?shelf.scrollTop:scroll[tab];
+        signature=summary;
+        list.replaceChildren();
+        if(!rows.length)notice(local?'New videos in folders you add will show up here.':
+          native?'Download a video in Tubes to see it here.':'Open videos from this device in Local.');
+        if(local){
+          for(const folder of rows){
+            const header=document.createElement('div');header.className='video-folder';
+            const title=document.createElement('bdi');title.textContent=folder.label;
+            const remove=button('Remove',async()=>{
+              try{
+                await folders.remove(folder.key);
+                if(tab==='device'&&active())refresh();
+              }catch(e){report(e);}
+            });
+            remove.setAttribute('aria-label','Remove folder '+folder.label);
+            header.append(title,remove);list.append(header);
+            if(folder.unavailable)notice('Add this folder again to allow access.');
+            else if(!folder.files.length)notice('No videos yet.');
+            folder.files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+            for(const file of folder.files)list.append(row(file,()=>start([file])));
+          }
+        }else for(const item of rows)list.append(row(item,()=>start([item])));
+        mark();shelf.scrollTop=at;
+      }catch(e){if(current()){report(e);next=15000;}}
+      finally{if(current()&&next)timer=setTimeout(refresh,next);}
+    }
+    function closePlayer(keepPlaying){
+      if(!session)return;
+      const {movie}=session;
+      if(!(keepPlaying&&FarmMediaDock.take(movie))){
+        if(FarmMediaDock.owns(movie))FarmMediaDock.stop();
+        else movie.dispose();
+      }
+      session=null;slot.replaceChildren();slot.hidden=true;queue.replaceChildren();mark();
+    }
+    function start(items){
+      closePlayer(false);FarmMediaDock.stop();
+      slot.hidden=false;message.textContent='';
+      const first=items[0],batch=items.length>1;
+      let index=0,request=0,lease='';
+      function failed(){
+        if(FarmMediaDock.owns(movie)){FarmMediaDock.stop();return;}
+        if(session?.movie!==movie)return;
+        movie.theater(false);
+        message.textContent='This device can’t play that file. Try another video.';
+        shelf.scrollTop=0;
+      }
+      function step(by,ended){
+        if(ended&&index+1>=items.length)return false;
+        select((index+by+items.length)%items.length);return true;
+      }
+      const movie=FarmHomeMovies.create(slot,{audio:first.format==='mp3',track:first.track,step:batch?step:null,failed});
+      const state=session={tab,movie};
+      const dispose=movie.dispose;
+      movie.dispose=()=>{
+        if(movie.disposed)return;
+        request++;dispose();
+        if(lease)FarmTubes.releaseVideo(lease);
+        for(const item of items)if(item.url)FarmTubes.releaseVideo(item.url);
+      };
+      async function select(n){
+        const item=items[index=n],ticket=++request;
+        if(state===session){
+          state.current=item.key;mark();message.textContent='';
+        }
+        try{
+          let url=item.url,handle=item.handle;
+          if(item.file)url=URL.createObjectURL(item.file);
+          else if(item.handle?.getFile){
+            const file=await item.handle.getFile();
+            if(ticket!==request)return;
+            url=URL.createObjectURL(file);handle=null;
+          }else if(!url){
+            const result=await (item.track?api.openDownload(item):api.open(item.key));
+            url=result.url;
+            if(!FarmSoundtrack.isLocal(url)||!url.startsWith('/tube-movies/'))throw Error('Video unavailable.');
+            if(ticket!==request){FarmTubes.releaseVideo(url);return;}
+            lease=url;
+          }
+          movie.load(item.name,url,handle||url);
+        }catch(e){
+          if(ticket!==request)return;
+          if(session===state){closePlayer(false);report(e);refresh();}
+        }
+      }
+      if(batch)items.forEach((item,i)=>queue.append(row(item,()=>select(i))));
+      select(0);
+    }
+    function accept(chosen){
+      if(!active()||tab!=='device'){
+        for(const item of chosen)if(item.url)FarmTubes.releaseVideo(item.url);
+        return;
+      }
+      if(!chosen.length){message.textContent='Choose a video file.';return;}
+      chosen.forEach((item,i)=>item.key='picked-'+i);
+      start(chosen);shelf.scrollTop=0;
+    }
+    find('[data-movie=choose]').onclick=async()=>{
+      if(window.AncestralNative?.platform!=='ios'||!native){picker.click();return;}
+      try{
+        const {files,cancelled}=await FarmTubes.pickVideos();
+        if(!cancelled&&files)accept(files.filter(item=>typeof item.name==='string'&&FarmSoundtrack.isLocal(item.url)));
+      }catch(e){report(e);}
+    };
+    picker.onchange=()=>{accept(FarmSoundtrack.picked(picker.files));picker.value='';};
+    const add=find('[data-movie=folder]');
+    add.hidden=!native&&!window.showDirectoryPicker;
+    add.onclick=async()=>{
+      try{
+        const result=await folders.add();
+        if(active()&&tab==='device'&&result&&!result.cancelled){
+          message.textContent='';signature='';scroll.device=0;refresh();
+        }
+      }catch(e){report(e);}
+    };
+    function selectTab(name){
+      scroll[tab]=shelf.scrollTop;
+      tab=name;
+      for(const b of tabs)b.setAttribute('aria-pressed',String(b.dataset.reels===tab));
+      if(session?.movie.disposed)closePlayer(false);
+      if(session&&!session.movie.video.hasAttribute('src'))closePlayer(false);
+      if(session){
+        if(session.tab===tab)FarmMediaDock.returnTo(session.movie,slot);
+        else FarmMediaDock.take(session.movie);
+      }
+      slot.hidden=session?.tab!==tab;queue.hidden=actions.hidden=tab!=='device';
+      signature='';message.textContent='';list.replaceChildren();refresh();
+    }
+    for(const b of tabs)b.onclick=()=>{
+      if(tab===b.dataset.reels){refresh();return;}
+      trail.push(tab);selectTab(b.dataset.reels);
+    };
+    FarmNavigation.onBack(()=>{
+      if(slot.querySelector('.reel-theater')){slot.querySelector('[data-movie=size]').click();return true;}
+      if(session?.tab===tab){closePlayer(true);return true;}
+      if(!trail.length)return false;
+      selectTab(trail.pop());find('[data-reels='+tab+']').focus({preventScroll:true});return true;
+    },box);
+    const watch=new MutationObserver(()=>{
+      if(active())return;
+      watch.disconnect();events.abort();clearTimeout(timer);revision++;
+      closePlayer(true);
+    });
+    function observe(){
+      events?.abort();events=new AbortController();
+      watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+      document.addEventListener('visibilitychange',refresh,{signal:events.signal});
+      window.addEventListener('focus',refresh,{signal:events.signal});
+      refresh();
+    }
+    box.closest('#editor').addEventListener('farm-resume',observe);
+    observe();
   }
+
+  // Town walk keepsakes remain accessible at the place they came from.
   const stamp=s=>'0:'+String(Math.floor(s)).padStart(2,'0');
   const library=()=>{
     const saved=FarmLife.get('reels',[]);
-    return new Set(['supper',...(Array.isArray(saved)?saved:[])]);
+    return new Set(Array.isArray(saved)?saved:[]);
   };
   function collect(id){
     const have=library();have.add(id);
@@ -242768,31 +242804,12 @@ window.FarmVideos=(()=>{
     }};
   }
   function offer(c){
-    if(library().has(c.id))return;
-    return ['Save and watch the video',()=>{if(collect(c.id))play(reel(c));},'walk-video','“I filmed this place twice. Watch the light change.”'];
+    const known=library().has(c.id);
+    return [known?'Watch the video':'Save and watch the video',()=>{if(known||collect(c.id))play(reel(c));},'walk-video','“I filmed this place twice. Watch the light change.”'];
   }
-  const films=()=>[...shorts,...FarmTowns.all.map(reel)].filter(v=>library().has(v.id));
-  function open(trail=[]){
-    const rows=films(),more=shorts.filter(v=>!library().has(v.id));
-    const row=(v,owned)=>'<button type="button" data-film="'+v.id+'"><canvas width="160" height="90" aria-hidden="true"></canvas><span>'+
-      esc(v.title)+'<small>'+stamp(v.length)+' · '+(owned?'Play':'Save and play')+'</small></span><strong aria-hidden="true">▶</strong></button>';
-    const box=FarmPage.show('Videos','<div class="reel">'+
-      '<div class="reel-tabs" role="group" aria-label="Video source"><button type="button" aria-pressed="true" data-reels="shorts">Pixel shorts</button>'+
-      '<button type="button" aria-pressed="false" data-reels="device">Home movies</button></div>'+
-      '<div class="reel-shorts"><div class="reel-head"><i></i>My videos · '+rows.length+'</div>'+
-      rows.map(v=>row(v,true)).join('')+(more.length?'<div class="reel-head">More to watch</div>'+more.map(v=>row(v,false)).join(''):'')+
-      '<p>Find more videos at sparkling spots on airport paths.</p></div><div class="reel-device" hidden></div></div>',[],'videos');
-    FarmHomeMovies.attach(box,trail);
-    for(const film of [...rows,...more]){
-      const button=box.querySelector('[data-film="'+film.id+'"]');
-      film.make(FarmPlacesArt.kit(button.querySelector('canvas')))(film===shorts[0]?9.4:8);
-      button.onclick=()=>{
-        if(!library().has(film.id)&&!collect(film.id))return;
-        // The local movie is released as soon as its player leaves the DOM.
-        // Preserve tab visits, never a file handle or a stale playback step.
-        play(film,{trail:trail.filter(k=>k!=='picker'),id:film.id,top:modal.scrollTop});
-      };
-    }
+  function films(){
+    const saved=library();
+    return FarmTowns.all.filter(c=>saved.has(c.id)).map(reel);
   }
   let audio;
   function chime(note){
@@ -242802,11 +242819,11 @@ window.FarmVideos=(()=>{
     gain.gain.setValueAtTime(.04,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.18);
     o.start();o.stop(now+.19);window.FarmScore?.duck?.(260);
   }
-  function play(film,source,expanded=false){
+  function play(film,expanded=false){
     FarmMediaDock.stop();
     const control=(id,label,glyph)=>'<button type="button" aria-label="'+label+'" title="'+label+'" data-v="'+id+'">'+glyph+'</button>';
     const root=FarmPage.show('Videos','<div class="reel reel-playing">'+
-      control('back','Back','‹ Back')+'<div class="reel-head"><i></i><span>'+esc(film.title)+'</span>'+control('list','My videos','Videos')+'</div>'+
+      control('back','Back','‹ Back')+'<div class="reel-head"><i></i><span>'+esc(film.title)+'</span></div>'+
       '<button type="button" class="reel-image" aria-label="Play or pause video"><canvas width="160" height="90"></canvas></button>'+
       '<div class="reel-bar"><output>0:00</output><input type="range" min="0" max="'+film.length+'" step="0.1" value="0" aria-label="Playback position"><span>'+stamp(film.length)+'</span></div>'+
       '<div class="reel-buttons">'+control('prev','Previous video','❙◀')+control('rewind','Back five seconds','−5')+
@@ -242821,7 +242838,7 @@ window.FarmVideos=(()=>{
     function paint(){
       draw(position);elapsed.value=stamp(position);slider.value=position;
       const step=Math.floor(position*3);
-      if(sound&&playing&&step!==beat)chime((film.tune||shorts[1].tune)[step%8]);
+      if(sound&&playing&&step!==beat)chime([0,4,7,12,11,7,4,2][step%8]);
       beat=step;
       at('toggle').textContent=playing?'Ⅱ':'▶';
       const label=playing?'Pause':'Play';
@@ -242870,23 +242887,14 @@ window.FarmVideos=(()=>{
       }catch{toast('Sound unavailable.');}
     };
     const wide=()=>root.querySelector('.reel').classList.contains('reel-large');
-    function list(){
-      open(source?.trail);
-      if(source){
-        modal.scrollTop=source.top;
-        modal.querySelector('[data-film="'+source.id+'"]')?.focus({preventScroll:true});
-      }
-    }
     FarmNavigation.onBack(()=>{
       if(wide())at('size').click();
-      else if(source)list();
       else return false; // A movie collected while walking returns to its scene.
       return true;
     },root);
-    at('prev').onclick=()=>play(rows[(index+rows.length-1)%rows.length],source,wide());
-    at('next').onclick=()=>play(rows[(index+1)%rows.length],source,wide());
+    at('prev').onclick=()=>play(rows[(index+rows.length-1)%rows.length],wide());
+    at('next').onclick=()=>play(rows[(index+1)%rows.length],wide());
     at('back').onclick=()=>handleBack();
-    at('list').onclick=list;
     if(expanded)at('size').click();
     tick();
   }
