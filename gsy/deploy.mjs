@@ -98,7 +98,8 @@ async function target() {
     // have Custom Domains access without listing all zones. Ask Workers to
     // validate the exact zone name under its own permissions, like Wrangler.
     // Never move a domain, replace a record, or deploy an extra account DB.
-    const token = process.env.CLOUDFLARE_ALIAS_API_TOKEN;
+    // Same credential selection as the LD0 alias workflow.
+    const token = process.env.CLOUDFLARE_ALIAS_API_TOKEN || process.env.CLOUDFLARE_API_TOKEN;
     if (!token) return null;
     const account = '2ee45c470cb2be89e84790986ab373a5'; // wrangler.aliases.jsonc
     const api = (path,method,body) => cloud(token,'/accounts/'+account+path,method,body);
