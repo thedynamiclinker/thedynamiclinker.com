@@ -142,7 +142,7 @@ function home(){
  ${row('people',g('Who’s around?','People & places'),g('Wilmington and online.','Local groups, equipment and classes.'))}
  ${row('live/news',g('What’s new?', 'News & research'),g('What are they trying now?','Headlines, papers and studies.'))}
  ${row('theology','Theological Questions',g('Do your folks watch you from heaven?','For when a higher power strokes you.'))}
- ${go(g('About the app & photo','About this app & photo credits'),'about','link')}</div>`;
+ ${go('About us','about','link')}</div>`;
 }
 function theology(){
  return head(g('A word from us','An official statement'),'Theological Questions')+`<div class="reading">
@@ -453,10 +453,32 @@ function helpContent(){
  <p>${g('You can show someone this.','If it’s hard to find the words, show someone this message.')}</p><blockquote>“I’m having a hard time. Can you stay with me and help me tell my doctor today?”</blockquote></article>
  ${arRow(article('stroke-signs'))}${arRow(article('rough-day'))}${peRow(person('novant'))}`;
 }
-const version='1.1.1';
+const version='1.1.2';
+function wardCredits(){
+ return `<section class="ward-credits" aria-labelledby="company">
+ <header><b>About us</b>
+ <h1 id="company">Wilkes and Son <span>Stroke Materials</span></h1>
+ <p>Resources for stroking and what to do after.</p></header>
+ <h2>With the help of our lovely assistants</h2>
+ <ul role="list">
+ <li><strong>Anita Handy, RN</strong> <span>Head of Stroke</span></li>
+ <li>Ophelia Cox</li><li>Mona Little</li><li>Jackie Offerman</li>
+ <li>Anita Johnson</li><li>Rhoda Dickson</li><li>Felicia Goodhead</li>
+ </ul>
+ <p class="muted">${g('These nurses are characters in our game, Ancestral.','The nurses are the fictional staff of the Stroke Ward in Ancestral.')}</p>
+ </section>
+ <section class="sheet mint ward-visit">
+ <h2>Visit the Stroke Ward</h2>
+ <p>${g('Open Ancestral and go to Wilmington. Find New Hanover Regional Medical Center. Take the elevator to Head. Follow the signs for Stroke.','In Ancestral, visit New Hanover Regional Medical Center in Wilmington, North Carolina. Take the elevator to Head and follow the signs for Stroke.')}</p>
+ ${ext('Download Ancestral','https://ld0.org/ancestral/about/','solid wide')}
+ ${ext('Play in your browser','https://ancestral.run/','link')}
+ <p><small>Coming soon</small><br>${g('Go to any hospital in Ancestral to visit the Stroke Ward.','Visit the Stroke Ward at any hospital in Ancestral.')}</p>
+ </section>`;
+}
 function about(){
- return head('Version '+version,'Go Stroke Yourself')+
- `<h2>${g('Reading this app','Reading controls')}</h2>
+ return wardCredits()+
+ `<p class="tag">Go Stroke Yourself · Version ${version}</p>
+ <h2>${g('Reading this app','Reading controls')}</h2>
  <p>${g('F$@K turns swearing on or off. Carlin has his own rules.','F$@K changes the app’s wording and what Listen reads. It leaves your notes and outside recordings alone.')}</p>
  ${para(g('Grug uses simple words. Tap it again for more detail.\n\nCan’t see the words? Tap Stroke Bigger.\n\nWant to hear them? Tap Listen.','Grug switches between plain language and standard wording. The app remembers your choice. Stroke Bigger enlarges the text. Listen reads the current page aloud.'))}
  <h2>${g('Who can see my notes?','Privacy & storage')}</h2>

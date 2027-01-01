@@ -183,3 +183,25 @@ test("bookmarks preserve jokes, unrelated material is gone, and study links work
   assert.match(r.visit("live/trials"),/#people\/research/);
   assert.match(r.visit("article/rewire"),/#contact\/restore/);
 });
+
+test("About us credits the fictional ward and points to public Ancestral downloads",async () => {
+  const r=reader();
+  for (const mode of ["simple","swear","simple","swear"]) {
+    assert.match(r.visit("home"),/href="#about">About us</);
+    const page=r.visit("about"), text=page.replace(/<[^>]+>/g,"");
+    assert.match(text,/Wilkes and Son Stroke Materials/);
+    assert.match(text,/Resources for stroking and what to do after\./);
+    assert.match(text,/With the help of our lovely assistants/);
+    for(const name of ["Anita Handy, RN Head of Stroke","Ophelia Cox","Mona Little",
+      "Jackie Offerman","Anita Johnson","Rhoda Dickson","Felicia Goodhead"]) {
+      assert.equal(text.split(name).length,2,name);
+    }
+    assert.match(text,/Visit the Stroke Ward/);
+    assert.match(text,/New Hanover Regional Medical Center.*elevator to Head.*signs for Stroke/i);
+    assert.match(text,/Coming soon.*any hospital/i);
+    assert.match(page,/href="https:\/\/ld0.org\/ancestral\/about\/"/);
+    assert.match(page,/href="https:\/\/ancestral.run\/"/);
+    assert.doesNotMatch(page,/#letter|mailto:|\/yhwh\//);
+    await r.click(mode);
+  }
+});

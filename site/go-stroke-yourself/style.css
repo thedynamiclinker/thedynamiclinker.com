@@ -213,3 +213,19 @@ textarea{width:100%;border-radius:14px;padding:12px;background:var(--paper);bord
 @media(min-width:600px){
  #tools .tool{padding-inline:6px;font-size:clamp(18px,3vw,21px)}
 }
+
+/* The family firm's letterhead and the cast of Ancestral. */
+.ward-credits{container-type:inline-size;border:2px solid var(--ink);border-radius:17px;box-shadow:0 3px var(--ink);text-align:center;background:var(--paper)}
+.ward-credits header{padding:13px 12px 15px;border-radius:15px 15px 0 0;border-bottom:2px solid var(--ink);background:var(--gold)}
+.ward-credits header b{display:flex;align-items:center;justify-content:center;gap:12px;font-size:.83rem;letter-spacing:.12em;text-transform:uppercase}
+.ward-credits header b::before,.ward-credits header b::after{content:"";width:13%;border-block:2px solid;height:3px}
+.ward-credits h1{font:400 clamp(1.45rem,11cqw,3.15rem)/1.12 Anton,Impact,sans-serif;letter-spacing:-.015em;text-transform:uppercase;text-shadow:2px 2px #ffefba;margin:8px 0 10px}
+.ward-credits h1 span{display:block;color:#982717}
+.ward-credits header p{margin:0;font:italic 1.04rem/1.22 Georgia,serif;text-wrap:balance}
+.ward-credits h2{font-size:1.18rem;text-wrap:balance;margin:18px 14px 10px}
+.ward-credits ul{list-style:none;padding:0 14px;margin:0;display:grid;gap:5px;line-height:1.22}
+.ward-credits li:first-child{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px 12px;padding:10px 0;margin-bottom:4px;border-block:1px solid var(--line)}
+.ward-credits li span{font-weight:700;color:var(--teal)}
+.ward-credits .muted{margin:13px 14px 15px;text-wrap:balance}
+@container (min-width:22rem){.ward-credits ul{grid-template-columns:1fr 1fr;gap:9px 14px}}
+.ward-visit p:last-child{border-top:1px solid var(--teal);margin-top:6px;padding-top:8px}
