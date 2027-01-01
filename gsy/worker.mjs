@@ -1,7 +1,7 @@
 import {database} from './storage.mjs';
 export {GsyStore} from './storage.mjs';
 import {auth, publicOrigin} from './auth.mjs';
-import {billing} from './billing.mjs';
+import {billing, hostedSupport} from './billing.mjs';
 import {strokeFeed} from '../stroke-feed.mjs';
 
 const reply = (data, status = 200) => Response.json(data, {
@@ -18,7 +18,8 @@ export default {
       try {
         await env.DB.prepare('SELECT 1 FROM users LEFT JOIN gsy_billing ON 0 LIMIT 1').first();
         return reply({app:'Go Stroke Yourself',accounts:true,
-          billing:/^(sk|rk)_(live|test)_/.test(env.STRIPE_SECRET_KEY || '')});
+          billing:hostedSupport(env) || /^(sk|rk)_(live|test)_/.test(env.STRIPE_SECRET_KEY || ''),
+          hostedSupport:hostedSupport(env)});
       } catch { return reply({error:'unavailable'}, 503); }
     }
     if (pathname.startsWith('/api/account/')) return auth(request, env);

@@ -25,6 +25,24 @@ const account = (db, userId, live) => db.prepare(
   'SELECT * FROM gsy_billing WHERE user_id=? AND live=?'
 ).bind(userId, live).first();
 
+// These are public Payment Links for the same product. No free account
+// identifiers, notes or email addresses go to Stripe. Only enable this
+// explicit mode where the owner has approved real recurring subscriptions.
+const supportLinks = new Map([
+  [10000, 'https://buy.stripe.com/7sY28rbNF43Xe1HfsEew800'],
+  [ 5000, 'https://buy.stripe.com/dRm8wPg3V7g93n3eoAew801'],
+  [ 2500, 'https://buy.stripe.com/dRmeVdeZR7g9bTza8kew802'],
+  [ 1250, 'https://buy.stripe.com/4gM5kDg3VeIB3n380cew803']
+]);
+const supportPortal = 'https://billing.stripe.com/p/login/7sY28rbNF43Xe1HfsEew800';
+export const hostedSupport = env => env.GSY_SUPPORT === 'live-links' && !env.STRIPE_SECRET_KEY;
+async function readStage(request) {
+  const body = await request.json().catch(() => null);
+  if (!Number.isInteger(body?.stage) || !PRICES[body.stage] || Object.keys(body).length !== 1)
+    return null;
+  return body.stage;
+}
+
 // A fresh opaque customer per account. Never search Stripe by email, accept
 // caller-supplied customer IDs, or reuse customers from other applications.
 async function customerFor(db, stripe, userId, live) {
@@ -203,6 +221,15 @@ export async function billing(request, env) {
     const user = action === 'webhook' ? null : await currentUser(request, env);
     if (!user && action !== 'webhook') return error(401, 'Sign in first.');
     const mode = env.STRIPE_SECRET_KEY?.match(/^(?:sk|rk)_(test|live)_/)?.[1];
+    if (hostedSupport(env) && action !== 'webhook') {
+      // A checkout visit cannot establish payment or ownership of a Stripe account.
+      if (action === 'status') return reply({...free, ready:true, live:true, hosted:true,
+        canManage:true, webhookReady:false});
+      if (action === 'portal') return reply({url:supportPortal});
+      const stage = await readStage(request);
+      return stage === null ? error(400, 'Choose one of the four monthly prices.')
+        : reply({url:supportLinks.get(PRICES[stage])});
+    }
     const ready = !!mode && !!env.DB;
     const flags = {ready, webhookReady: !!env.STRIPE_WEBHOOK_SECRET, live: mode === 'live'};
     if (!ready) return action === 'status'
@@ -214,11 +241,11 @@ export async function billing(request, env) {
     const live = Number(flags.live);
     if (action === 'webhook') return await webhook(request, env, stripe, live);
     if (action === 'checkout') {
-      const body = await request.json().catch(() => null);
-      if (!Number.isInteger(body?.stage) || !PRICES[body.stage] || Object.keys(body).length !== 1)
+      const stage = await readStage(request);
+      if (stage === null)
         return error(400, 'Choose one of the four monthly prices.');
       const row = await customerFor(env.DB, stripe, user.id, live);
-      return await checkout(env.DB, stripe, row, body.stage, returnURL);
+      return await checkout(env.DB, stripe, row, stage, returnURL);
     }
     const row = await account(env.DB, user.id, live);
     if (action === 'status')

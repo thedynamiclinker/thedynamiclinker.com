@@ -192,3 +192,28 @@ test('verify raw signed webhooks, ignore replay and unrelated customers, flag ri
     data:{object:{object:'dispute',charge:'ch_1'}}})).status,200);
   assert.equal(rows()[1].review,1);
 });
+
+test('live Payment Links require an explicit switch, a signed-in user and one of four stages', async t => {
+  const {env, call, calls, event} = setup(t);
+  env.GSY_SUPPORT = 'live-links';
+  // A test key, even with the switch on, must never enter the live path.
+  assert.equal((await (await call('status')).json()).live, false);
+  delete env.STRIPE_SECRET_KEY;
+  const status = await (await call('status')).json();
+  assert.ok(status.hosted && status.live && status.ready && !status.paid);
+  const ids = ['7sY28rbNF43Xe1HfsEew800','dRm8wPg3V7g93n3eoAew801','dRmeVdeZR7g9bTza8kew802','4gM5kDg3VeIB3n380cew803'];
+  for (const [stage,id] of ids.entries()) {
+    const result = await call('checkout',{stage});
+    assert.equal(result.status,200);
+    assert.equal((await result.json()).url,'https://buy.stripe.com/'+id);
+    assert.match(result.headers.get('cache-control'),/no-store/);
+  }
+  assert.equal((await (await call('portal',{})).json()).url,'https://billing.stripe.com/p/login/7sY28rbNF43Xe1HfsEew800');
+  assert.equal((await (await call('status?paid=true')).json()).paid,false);
+  for (const data of [null, {}, {stage:'2'}, {stage:4}, {stage:-1}, {stage:0.1}, {stage:0, amount:1}])
+    assert.equal((await call('checkout',data)).status,400);
+  assert.equal((await call('checkout',{stage:1},'c')).status,401);
+  assert.equal((await call('portal',{},'a','https://elsewhere.invalid')).status,403);
+  assert.equal((await event({})).status,503);
+  assert.equal(calls.length,0);
+});

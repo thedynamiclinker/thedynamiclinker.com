@@ -7,6 +7,7 @@ const inApp = !!(android || apple);
 const here = hosted || inApp;
 const pages = ['account','plans','billing','register','login','password'];
 const prices = ['$100', '$50', '$25', '$12.50'];
+const supportPortal = 'https://billing.stripe.com/p/login/7sY28rbNF43Xe1HfsEew800';
 const offers = ['Negotiate', 'Haggle', 'Play hardball'];
 let user = null, bill = null, ready = !here, offline = false, pending = false, sequence = 0;
 let stage = 0, lastHash = '', timer;
@@ -74,11 +75,11 @@ function authForm(op, next) {
       ${change?go('Cancel','account','link'):join?go('Already signed up? Log in','login'+extra,'link'):go('New here? Sign up free','register'+extra,'link')}
     </form>
     ${change ? '<p>Changing your password signs you out everywhere else.</p>' :
-      `<p class="muted">${g('Your notes stay on this device. An account is for your plan. You can use the whole app without one.', 'Accounts store your email, a password hash and your plan. Saved items and notes stay on this device. You can use the app without registering.')}</p>
+      `<p class="muted">${g('Your notes stay on this device. You can use the whole app for free without signing up.', 'Accounts store your email and a password hash. Saved items and notes stay on this device. You can use the app without registering.')}</p>
       ${go('Keep going without an account','home','link')}`}`;
 }
 function freePlan() {
-  const hasFree = user && bill?.status === 'free';
+  const hasFree = user && !bill?.hosted && bill?.status === 'free';
   const btn = !here ? handoff('Sign up free','register','paper') : !user ? go('Sign up free','register') : '';
   return `<section class="sheet mint free"><h2>Just a Little Stroke</h2><strong>Free${hasFree?' · Your plan':''}</strong>
     <p>${g('You get the whole thing.','All the jokes, articles, studies and tools are included.')}</p>
@@ -86,6 +87,12 @@ function freePlan() {
 }
 function statusPanel() {
   if (!bill) return `<p role="status">We couldn’t check your plan. Your stuff’s still here.</p>${action('retry','Try again')}`;
+  if (bill.hosted) return `<section class="sheet mint"><strong>Just a Little Stroke · Free app</strong>
+    <p>Your account is free, even if you support us.</p>
+    ${go('See both plans','plans','link')}</section>
+    <section class="sheet yellow"><h2>A Nice Big Stroke</h2>
+    <p>${g('Already paying? Stripe keeps track of that. Use the email you paid with to see your receipts, change your card or cancel.', 'Monthly support is billed separately by Stripe. Sign in with your checkout email to manage your subscription, see invoices or cancel.')}</p>
+    ${action('portal','Manage or cancel in Stripe','solid wide')}</section>`;
   const test = bill.ready && !bill.live ? '<p><b>Stripe test mode. No real charges.</b></p>' : '';
   const cancel = bill.cancelAt ? 'Ends ' + dayLabel(bill.cancelAt*1000) + '.' : 'Renews monthly until you cancel.';
   const amount = bill.paid ? prices[[10000,5000,2500,1250].indexOf(bill.amount)] : '';
@@ -117,8 +124,10 @@ function pricesPage() {
       <p>To be honest, we don’t really know what we’re selling yet. Maybe you’ve got some ideas.</p>
       <p>So you stroke us and we’ll stroke you too. How’s that sound?</p>
       <hr>
-      <p><b>${prices[stage]} USD every month until you cancel.</b> Same app. No extras. You’re helping us keep it going. Cancel in Account.</p>
+      <p><b>${prices[stage]} USD every month until you cancel.</b> Same app. No extras. You’re helping us keep it going. Cancel through Stripe.</p>
+      ${bill?.hosted ? '<p>Stripe handles monthly support separately. Your app account stays free. Already paying? Check Stripe before starting another subscription.</p>' : ''}
       ${pay}${fieldError()}
+      ${here && (bill?.hosted || !user) ? ext('Already paying? Manage or cancel',supportPortal,'link') : ''}
     </section></div>`;
 }
 function page(k, next) {
@@ -313,7 +322,8 @@ document.addEventListener('click', async event => {
     const checkout = key === 'checkout';
     const result = await api('billing/'+key, checkout ? {stage} : {});
     const destination = new URL(result.url);
-    if (destination.origin !== (checkout ? 'https://checkout.stripe.com' : 'https://billing.stripe.com')) throw Error('billing');
+    const allowed = checkout ? (bill?.hosted ? 'https://buy.stripe.com' : 'https://checkout.stripe.com') : 'https://billing.stripe.com';
+    if (destination.origin !== allowed || destination.username || destination.password) throw Error('billing');
     if (location.hash !== initial) return;
     if (inApp) {
       // Both system browsers require a deliberate user tap to open an outside site.

@@ -22,7 +22,7 @@ function configure() {
   writeFileSync(config, JSON.stringify({
     name, main: '../worker.mjs', compatibility_date: '2026-12-01',
     compatibility_flags: ['nodejs_compat'], limits: {cpu_ms: 5000},
-    vars: {PUBLIC_HOST:host}, workers_dev: false, preview_urls: false,
+    vars: {PUBLIC_HOST:host, GSY_SUPPORT:'live-links'}, workers_dev: false, preview_urls: false,
     assets: {directory: './public', binding: 'ASSETS', run_worker_first: ['/api', '/api/*']},
     durable_objects: {bindings:[{name:'GSY_STORE', class_name:'GsyStore'}]},
     migrations: [{tag:'v1',new_sqlite_classes:['GsyStore']}],

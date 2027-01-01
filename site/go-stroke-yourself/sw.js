@@ -1,5 +1,5 @@
 // Change the release tag for each shared app release. Cache only this app's public assets.
-const prefix='go-stroke-yourself-v', name=prefix+'1.2.1';
+const prefix='go-stroke-yourself-v', name=prefix+'1.2.2';
 const files=['./','index.html','app.js','account.js','account.css','data.js','style.css','manifest.webmanifest','atkinson.woff2','bold.woff2','anton.woff2','carlin.jpg','icon-180.png','icon-192.png','icon-512.png','icon-1024.png'];
 if(['stroke.thedynamiclinker.com','gostrokeyourself.com'].includes(new URL(self.registration.scope).hostname))files.push('strength.js');
 const allowed=new Set(files.map(path=>new URL(path,self.registration.scope).href));
