@@ -142,7 +142,7 @@ function home(){
  ${row('people',g('Who’s around?','People & places'),g('Wilmington and online.','Local groups, equipment and classes.'))}
  ${row('live/news',g('What’s new?', 'News & research'),g('What are they trying now?','Headlines, papers and studies.'))}
  ${row('theology','Theological Questions',g('Do your folks watch you from heaven?','For when a higher power strokes you.'))}
- ${go('About us','about','link')}</div>`;
+ <div class="account-nav">${go('About us','about','link')}${window.members?.here?'':window.members?.links()||''}</div></div>`;
 }
 function theology(){
  return head(g('A word from us','An official statement'),'Theological Questions')+`<div class="reading">
@@ -154,7 +154,7 @@ function theology(){
  ${ext(ico('play',true)+' '+g('Watch Carlin','Play the excerpt'),'https://ld0.org/go-stroke-yourself/parents','solid wide')}
  ${ext(g('Start at 17:27 on YouTube','Full special at 17:27'),'https://www.youtube.com/watch?v=OxmiSRD0ZqU&t=1047s','link')}
  </article>
- ${carlinClip('Swearing on the Bible','It’s Bad for Ya! · 2008','https://www.youtube.com/watch?v=n4AtS21fJhE')}
+ ${carlinClip('Swearing on the Bible','Upside down, backwards, in Chinese Braille, with half the pages missing. · It’s Bad for Ya! · 2008','https://www.youtube.com/watch?v=n4AtS21fJhE')}
  ${go(g('More dick jokes','Back to comedy'),'laugh')}`;
 }
 
@@ -368,7 +368,8 @@ function saved(){
  (items.length+marks.length?`<h2>${g('Things I kept','Bookmarks & contacts')}</h2>`+grid([...items,...marks].map(id=>article(id)?arRow(article(id)):person(id)?peRow(person(id)):recordRow(findRecord(id))).join('')):'')+
  (qs.length?`<h2>${g('Ask the doc','My questions')}</h2>`+qs.map(a=>`<article class="sheet"><p>${esc(words(a.ask))}</p>${btn('Remove','question:'+a.id,'link')}</article>`).join('')+btn(ico('copy')+' '+g('Copy my list','Copy questions'),'copyqs'):'')+
  row('laugh',g('Have a laugh','Comedy'),state.favorites.length?'':g('Tap the bookmark to keep a joke here.','Bookmark a joke and it’ll show up here.'),'','sky')+
- row('live/trials',g('Find a study','Clinical studies'),'','','mint');
+ row('live/trials',g('Find a study','Clinical studies'),'','','mint')+
+ '<div class="account-nav">'+(window.members?.links()||'')+'</div>';
 }
 /* Refresh each public section independently. Never submit local state or search terms. */
 const sections={news:['News','News'],papers:['What they found','Research papers'],trials:['Can I join?','Clinical trials']};
@@ -387,7 +388,7 @@ async function refresh(force=false){
  if(route()[0]==='live')render(true);
  const signal=new AbortController(),timer=setTimeout(()=>signal.abort(),16000);
  try{
-   const result=await fetch('https://ld0.org/api/go-stroke-yourself/feed',{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:signal.signal});
+   const result=await fetch(window.members?.here?'/api/go-stroke-yourself/feed':'https://ld0.org/api/go-stroke-yourself/feed',{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:signal.signal});
    if(!result.ok)throw Error();
    const data=await result.json();
    if(!Object.keys(sections).every(k=>Array.isArray(data[k]))||!Number.isFinite(Date.parse(data.updated)))throw Error();
@@ -453,7 +454,7 @@ function helpContent(){
  <p>${g('You can show someone this.','If it’s hard to find the words, show someone this message.')}</p><blockquote>“I’m having a hard time. Can you stay with me and help me tell my doctor today?”</blockquote></article>
  ${arRow(article('stroke-signs'))}${arRow(article('rough-day'))}${peRow(person('novant'))}`;
 }
-const version='1.1.2';
+const version='1.2.0';
 function wardCredits(){
  return `<section class="ward-credits" aria-labelledby="company">
  <header><b>About us</b>
@@ -483,6 +484,9 @@ function about(){
  ${para(g('Grug uses simple words. Tap it again for more detail.\n\nCan’t see the words? Tap Stroke Bigger.\n\nWant to hear them? Tap Listen.','Grug switches between plain language and standard wording. The app remembers your choice. Stroke Bigger enlarges the text. Listen reads the current page aloud.'))}
  <h2>${g('Who can see my notes?','Privacy & storage')}</h2>
  ${para(g('Your notes, questions and saved items stay in this copy of the app. Anyone who can open it can read them.\n\nYou don’t need an account. We don’t ask where you are.\n\nThe website and the installed app keep separate lists. If you delete the app or clear its data, you can lose yours.','Notes, questions and saved items stay in this app on this device. Anyone with access to the app can read them. No account or location permission is required. Removing the app or clearing its data can erase them. Web and installed copies have separate storage.'))}
+ <h2>${g('Accounts and money','Optional accounts & billing')}</h2>
+ <p>${g('If you sign up, we keep your email, a scrambled check for your password, and your plan. Stripe handles payments. Your notes stay here.', 'We keep your email address, a salted password hash, sign-in sessions and any subscription reference. We limit login attempts. Stripe handles payment details. Notes and bookmarks stay on your device.')}</p>
+ <p>${g('Logging out leaves your notes here.','Anyone who uses this device can still see your saved items after you log out.')}</p>
  <h2>${g('What goes online?','Network connections')}</h2>
  ${para(g('The app goes online to check for news and updates. Links can open other apps or sites.\n\nListen reads the screen out loud. People nearby can hear it. Your device may go online to read it to you.','The app requests a shared public feed from LD0 and checks for updates. Links open other sites or apps. Your device’s reading voice may use a network. Only use Listen for words you’re comfortable hearing aloud.'))}
  <h2>${g('Before you go','What to confirm')}</h2>
@@ -560,6 +564,8 @@ function missing(){return head(g('This item is gone','No longer listed'),g('Try 
 function screen(){
  const [k,id,p]=route();
  switch(k){
+   case 'account':case 'password':case 'register':case 'login':case 'plans':case 'billing':
+     return window.members?.page(k,id)||home();
    case 'home':return home();
    case 'laugh':return comedy();
    case 'doctors':return doctors();
@@ -638,8 +644,11 @@ function render(keep=false,scroll=0,place){
  const y=keep?window.scrollY:scroll;
  const active=document.activeElement?.dataset.act;
  document.documentElement.classList.toggle('big',state.big);
+ const previousForm=keep?$('auth-form'):null;
  toolbar();nav();
  $('page').innerHTML=(route()[0]==='home'?'':btn(ico('back')+' Back','back','link back'))+screen();
+ window.members?.mount();
+ if(previousForm)window.members?.restore(previousForm);
  if(!keep)$('page').focus({preventScroll:true});
  else if(active) Array.from(document.querySelectorAll('[data-act]')).find(el=>el.dataset.act===active)?.focus({preventScroll:true});
  const anchor=place&&document.querySelectorAll(landmarks)[place.index];

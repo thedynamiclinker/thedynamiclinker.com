@@ -136,6 +136,10 @@ async function verify() {
       const [home,api] = await Promise.all([get('/'), get('/api/config')]);
       check(home.ok && (await home.text()).includes('Go Stroke Yourself'), 'Missing website.');
       check(api.ok && (await api.json()).accounts === true, 'Public API check failed.');
+      const me = await get('/api/account/me');
+      check(me.ok && (await me.json()).user === null && me.headers.get('cache-control')?.includes('no-store'), 'Account endpoint failed.');
+      const [member, strength] = await Promise.all([get('/account.js'),get('/strength.js')]);
+      check(member.ok && strength.ok && (await member.text()).includes('Just a Little Stroke'), 'Missing sign-in or plan UI.');
       console.log('Verified https://'+host+'/ and its public API at '+revision);
       return;
     } catch (error) {
