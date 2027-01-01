@@ -1,4 +1,4 @@
-name: Publish gostrokeyourself.com
+name: Publish Go Stroke Yourself website
 on:
   workflow_dispatch:
   push:
@@ -49,11 +49,12 @@ jobs:
         run: node --test gsy/*.test.mjs
       - name: Prepare public assets, test both schemas and bundle without credentials
         run: node gsy/deploy.mjs build
-      - name: Publish only the dedicated Worker, database and apex domain
+      - name: Publish only the dedicated Worker, database and domain
         env:
           GSY_CLOUDFLARE_API_TOKEN: ${{ secrets.GSY_CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ALIAS_API_TOKEN: ${{ secrets.CLOUDFLARE_ALIAS_API_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GSY_STRIPE_PORTAL_CONFIGURATION: ${{ secrets.GSY_STRIPE_PORTAL_CONFIGURATION }}
           GSY_STRIPE_SECRET_KEY: ${{ secrets.GSY_STRIPE_SECRET_KEY }}
           GSY_STRIPE_WEBHOOK_SECRET: ${{ secrets.GSY_STRIPE_WEBHOOK_SECRET }}
         run: node gsy/deploy.mjs publish

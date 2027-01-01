@@ -1,3 +1,5 @@
+import {database} from './storage.mjs';
+export {GsyStore} from './storage.mjs';
 import {auth, publicOrigin} from './auth.mjs';
 import {billing} from './billing.mjs';
 import {strokeFeed} from '../stroke-feed.mjs';
@@ -11,6 +13,7 @@ export default {
     if (pathname !== '/api' && !pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (origin !== publicOrigin(env)) return reply({error:'unknown_host'}, 404);
     if (pathname === '/api/go-stroke-yourself/feed') return strokeFeed(request);
+    if (env.GSY_STORE) env = {...env, DB: database(env.GSY_STORE)};
     if (pathname === '/api/config' && request.method === 'GET') {
       try {
         await env.DB.prepare('SELECT 1 FROM users LEFT JOIN gsy_billing ON 0 LIMIT 1').first();

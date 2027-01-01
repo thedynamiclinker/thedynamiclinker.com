@@ -18,13 +18,15 @@ const migrations = ['schema.sql', 'billing.sql'];
 const read = path => readFileSync(path, 'utf8');
 const check = (ok, msg) => { if (!ok) throw new Error(msg); };
 
-function configure(uuid) {
+function configure() {
   writeFileSync(config, JSON.stringify({
     name, main: '../worker.mjs', compatibility_date: '2026-12-01',
     compatibility_flags: ['nodejs_compat'], limits: {cpu_ms: 5000},
     vars: {PUBLIC_HOST:host}, workers_dev: false, preview_urls: false,
     assets: {directory: './public', binding: 'ASSETS', run_worker_first: ['/api', '/api/*']},
-    d1_databases: [{binding:'DB', database_name:name, database_id:uuid}]
+    durable_objects: {bindings:[{name:'GSY_STORE', class_name:'GsyStore'}]},
+    migrations: [{tag:'v1',new_sqlite_classes:['GsyStore']}],
+    rules: [{type:'Text',globs:['**/*.sql'],fallthrough:true}]
   }, null, 2));
 }
 
@@ -55,7 +57,7 @@ async function build() {
   const tagged = sw.replace(/name=prefix\+'([^']+)'/, "name=prefix+'$1-web-"+revision+"'");
   check(tagged !== sw, 'Check the new service worker cache version format.');
   writeFileSync(out+'/sw.js', tagged);
-  configure('00000000-0000-0000-0000-000000000000');
+  configure();
   execFileSync('wrangler', ['deploy','--dry-run','--config',config], {stdio:'inherit'});
 }
 
@@ -84,35 +86,29 @@ async function target() {
       const zone = zones[0], account = zone.account.id;
       check([account,zone.id].every(id=>/^[a-f0-9]{32}$/.test(id)), 'Invalid zone metadata.');
       const api = (path,method,body) => cloud(token, '/accounts/'+account+path, method, body);
-      const [domains, services, dbs] = await Promise.all([
-        api('/workers/domains?hostname='+host), api('/workers/domains?service='+name),
-        api('/d1/database?name='+name)
+      const [domains, services] = await Promise.all([
+        api('/workers/domains?hostname='+host), api('/workers/domains?service='+name)
       ]);
       check([...domains,...services].every(d=>d.hostname===host && d.service===name && d.zone_id===zone.id),
         'Conflicting Worker assignment. No custom domains will be moved.');
-      const matches = dbs.filter(db=>db.name===name);
-      check(matches.length<=1, 'Ambiguous D1 database.');
-      return {api,token,account,zone,attached:domains.length>0,database:matches[0]};
+      return {api,token,account,zone,attached:domains.length>0};
     } catch (e) { console.warn(e.message); }
   }
-  throw new Error('No configured token has access to the active '+host+' zone, Worker and D1. Check GSY_CLOUDFLARE_API_TOKEN (Zone Read, Workers Scripts Write, D1 Write and domain permissions).');
+  throw new Error('No configured token has access to the active '+host+' zone and Worker. Check GSY_CLOUDFLARE_API_TOKEN (Zone Read, Workers Scripts Write, and domain permissions).');
 }
 
 async function publish() {
   check(/^[a-f0-9]{40}$/.test(revision) && JSON.parse(read(out+'/gsy-source.json')).commit===revision, 'Build the exact source revision before publishing.');
-  const {api,token,account,zone,attached,database} = await target();
-  const db = database || await api('/d1/database','POST',{name});
-  check(db.name===name && /^[0-9a-f-]{36}$/.test(db.uuid), 'Unexpected database.');
-  configure(db.uuid);
+  const {api,token,account,zone,attached} = await target();
+  check(JSON.parse(read(config)).vars.PUBLIC_HOST===host, 'Host changed after build.');
   const run = (...args) => execFileSync('wrangler', [...args,'--config',config], {
     stdio:'inherit', env:{PATH:process.env.PATH, HOME:process.env.HOME, CI:'true',
       WRANGLER_SEND_METRICS:'false', CLOUDFLARE_ACCOUNT_ID:account, CLOUDFLARE_API_TOKEN:token}
   });
-  for (const file of migrations) run('d1','execute','DB','--remote','--yes','--file',file);
   const dir = mkdtempSync(join(tmpdir(),'gsy-'));
   try {
     const secrets = {};
-    for (const key of ['STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET']) {
+    for (const key of ['STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','STRIPE_PORTAL_CONFIGURATION']) {
       if (process.env['GSY_'+key]) secrets[key] = process.env['GSY_'+key];
     }
     const args = ['deploy','--keep-vars','--message','Go Stroke Yourself '+revision];
