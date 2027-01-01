@@ -64,32 +64,33 @@ def archive_for(slug, *, extension=True, platform='iPhoneOS', extra=None):
 
 
 class SignTests(unittest.TestCase):
-    def test_private_update_file_is_ancestral_only_and_sealed_at_export(self):
+    def test_private_update_files_are_separate_and_sealed_at_export(self):
         token = 'abcd' * 8
-        with archive_for('ancestral') as (work, source, ids):
-            app = signer.unpack(source, work / 'payload')
-            signer.targets(app, ids)
-            config = app / signer.UPDATE_FILE
-            for invalid in (None, '', token.upper(), token + '\n'):
+        for slug in ('ancestral', 'bts-house'):
+            with archive_for(slug) as (work, source, ids):
+                app = signer.unpack(source, work / 'payload')
+                signer.targets(app, ids)
+                config = app / signer.UPDATE_FILES[slug]
+                for invalid in (None, '', token.upper(), token + '\n'):
+                    with self.assertRaises(signer.SigningError):
+                        signer.update_file(app, slug, invalid)
                 with self.assertRaises(signer.SigningError):
-                    signer.update_file(app, 'ancestral', invalid)
-            with self.assertRaises(signer.SigningError):
-                signer.update_file(app, 'optimal', token)
-            signer.update_file(app, 'optimal', None)
-            self.assertFalse(config.exists())
-            signer.update_file(app, 'ancestral', token)
-            self.assertEqual(config.read_bytes(), token.encode('ascii'))
-            signer.update_file(app, 'ancestral', token, exported=True)
-            with zipfile.ZipFile(source) as original:
-                self.assertNotIn('Payload/Example.app/' + signer.UPDATE_FILE, original.namelist())
-            with self.assertRaises(signer.SigningError):
-                signer.update_file(app, 'ancestral', token)
-            config.write_text('0' * 32)
-            with self.assertRaises(signer.SigningError):
-                signer.update_file(app, 'ancestral', token, exported=True)
-            config.unlink()
-            with self.assertRaises(signer.SigningError):
-                signer.update_file(app, 'ancestral', token, exported=True)
+                    signer.update_file(app, 'optimal', token)
+                signer.update_file(app, 'optimal', None)
+                self.assertFalse(config.exists())
+                signer.update_file(app, slug, token)
+                self.assertEqual(config.read_bytes(), token.encode('ascii'))
+                signer.update_file(app, slug, token, exported=True)
+                with zipfile.ZipFile(source) as original:
+                    self.assertNotIn('Payload/Example.app/' + signer.UPDATE_FILES[slug], original.namelist())
+                with self.assertRaises(signer.SigningError):
+                    signer.update_file(app, slug, token)
+                config.write_text('0' * 32)
+                with self.assertRaises(signer.SigningError):
+                    signer.update_file(app, slug, token, exported=True)
+                config.unlink()
+                with self.assertRaises(signer.SigningError):
+                    signer.update_file(app, slug, token, exported=True)
 
     def test_family_only(self):
         for slug in ['yhwh-journal', 'not-an-app']:
