@@ -184081,8 +184081,9 @@ window.AngryBTS=(()=>{
     }
   }
 
-  // The player belongs to this visit, not to a stage or a replay. The six
-  // Android routes match AngryBtsMusic.TRACKS. A hand-picked set takes priority.
+  // One player across stages and replays. The offline edition and Ancestral
+  // both serve the same immutable recordings from one installed package.
+  function scoreURL(index){return 'bts-score/'+index+'.mp3';}
   const setList=['Butter','Dynamite','IDOL','Boy With Luv (feat. Halsey)','Blood Sweat & Tears','Permission to Dance'];
   const songKeys=['butter','dynamite','idol','boy-with-luv','blood-sweat-and-tears','permission-to-dance'];
   function localSongs(owner,tracks){
@@ -184108,8 +184109,12 @@ window.AngryBTS=(()=>{
     const audio=document.createElement('audio');
     audio.hidden=true;audio.volume=.32;audio.preload='none';
     root.append(audio);
+    const concert=root.dataset.game==='angry';
     const native=window.AncestralNative;
+    const bundled=concert&&((window.ABCStandalone&&location.origin==='https://appassets.androidplatform.net')||
+      native?.hasBtsSoundtrack?.()===true);
     function access(){
+      if(bundled)return null;
       try{
         if(native?.platform!=='ios'&&native?.appPermissions){
           const rows=JSON.parse(native.appPermissions());
@@ -184125,24 +184130,25 @@ window.AngryBTS=(()=>{
     function render(){
       const playing=!!url&&!audio.paused;
       button.classList.toggle('ab-playing',playing);
-      const concert=root.dataset.game==='angry';
-      button.classList.toggle('ab-add-songs',concert&&!url);
-      button.title=!url?'Add music':playing?'Playing · '+tracks[index].title:'Soundtrack';
+      button.title=playing?'Playing · '+tracks[index].title:concert?'Soundtrack':url?'Music':'Add music';
       const card=root.querySelector('.ab-music');
       if(!card)return;
       const title=tracks[index]?.title;
-      const empty=concert&&grant?'Tap Find on phone to look for the six BTS songs, or choose the MP3s yourself.':
-        'Choose up to six MP3s. They stay on this device.';
-      const count=concert&&selected?' · '+(tracks.length-failed.size)+' of '+setList.length+' songs':'';
-      card.querySelector('[role=status]').textContent=note||(!url?empty:
-        (!enabled?'Sound off · ':paused?'Paused · ':retry?'Tap to play · ':'♪ ')+title+count);
+      const state=!enabled?'Sound off':paused?'Paused':retry?'Tap to play':
+        audio.readyState<2?'Loading':'♪';
+      const count=concert?' · '+(index+1)+' / '+tracks.length:'';
+      card.querySelector('[role=status]').textContent=note||(!url?
+        (concert?'The soundtrack comes with BTS House Offline on Android.':'Choose up to six MP3s. They stay on this device.'):
+        state+' · '+title+count);
       const toggle=card.querySelector('[data-play]');
-      toggle.textContent=playing?'Pause music':'Play music';
-      toggle.hidden=!url;
+      toggle.textContent=bundled&&!url?'Try again':playing?'Pause music':'Play music';
+      toggle.hidden=!bundled&&!url;
       card.querySelector('[data-skip]').hidden=!url||tracks.length-failed.size<2;
-      card.querySelector('[data-find]').hidden=!grant||selected||!!url;
-      card.querySelector('[data-clear]').hidden=!selected;
-      card.querySelector('[data-pick]').textContent=selected?'Add songs':'Choose files';
+      if(!concert){
+        card.querySelector('[data-find]').hidden=!grant||selected||!!url;
+        card.querySelector('[data-clear]').hidden=!selected;
+        card.querySelector('[data-pick]').textContent=selected?'Add songs':'Choose files';
+      }
       const list=card.querySelector('.ab-tracks');
       while(list.children.length>tracks.length)list.lastElementChild.remove();
       tracks.forEach((track,i)=>{
@@ -184152,9 +184158,9 @@ window.AngryBTS=(()=>{
           row.type='button';row.dataset.track=i;
           list.append(row);
         }
-        row.hidden=failed.has(i);
+        row.hidden=!bundled&&failed.has(i);
         row.textContent=track.title;
-        row.setAttribute('aria-current',String(index===i));
+        row.setAttribute('aria-current',String(!!url&&index===i));
       });
     }
     function unload(){
@@ -184184,7 +184190,7 @@ window.AngryBTS=(()=>{
       unload();index=i;
       const track=tracks[i];
       if(track){
-        url=track.blob?URL.createObjectURL(track.blob):'angry-bts/'+i+'.mp3';
+        url=bundled?scoreURL(i):track.blob?URL.createObjectURL(track.blob):'angry-bts/'+i+'.mp3';
         audio.src=url;
       }
       sync();render();
@@ -184193,7 +184199,9 @@ window.AngryBTS=(()=>{
       if(!tracks.length||closed||!current()||!url)return;
       if(failed.size===tracks.length){
         unload();
-        note=selected?'Couldn’t play these files. Choose audio again.':'No matching downloads found. Tap Choose files and select the MP3s together.';
+        note=bundled?'Soundtrack unavailable. Tap Try again.':
+          concert?'The soundtrack comes with BTS House Offline on Android.':
+          selected?'Couldn’t play these files. Choose audio again.':'No matching downloads found. Tap Choose files and select the MP3s together.';
         render();return;
       }
       let i=index;
@@ -184209,17 +184217,21 @@ window.AngryBTS=(()=>{
     function use(files){
       if(closed||!current())return;
       selected=!!files?.length;
-      tracks=selected?files:grant?.allowed?setList.map(title=>({title})):[];
+      tracks=selected?files:(bundled||grant?.allowed)?setList.map(title=>({title})):[];
       failed.clear();note='';play(0);
     }
     let changed=false;
-    // Start the phone's first track in the tap that opened the game.
-    let saved=false;
-    const playlist=root.dataset.game==='fling'?'fling:'+owner:owner;
+    // Start within the tap that opened the game. Never wait for storage or
+    // let a previous manual selection take priority over this soundtrack.
+    const playlist=concert?owner:'fling:'+owner;
     const savedKey='angry-bts.songs.'+playlist;
-    try{saved=localStorage.getItem(savedKey)==='1';}catch{}
-    if(grant?.allowed&&!saved)use(null);
-    else localSongs(playlist).catch(()=>null).then(files=>{if(!changed)use(files);});
+    if(bundled)use(null);
+    else{
+      let saved=false;
+      try{saved=localStorage.getItem(savedKey)==='1';}catch{}
+      if(grant?.allowed&&!saved)use(null);
+      else localSongs(playlist).catch(()=>null).then(files=>{if(!changed)use(files);});
+    }
     async function replace(files){
       changed=true;paused=false;use(files);
       try{
@@ -184240,28 +184252,37 @@ window.AngryBTS=(()=>{
       else render();
     }
     function open(panel,unmute){
+      const picker=concert?(selected?'<button data-clear>Forget saved playlist</button>':''):'<button data-find>Find on phone</button><button data-pick>Choose files</button>'+
+        '<button data-clear>Forget selection</button><input type="file" accept="audio/*" multiple hidden>';
       panel.innerHTML='<section class="ab-card ab-music"><div class="ab-heading">Soundtrack<button data-ab="close">Back</button></div>'+
         '<p role="status"></p><div class="ab-tracks"></div><button data-play></button><button data-skip>Next song</button>'+
-        '<button data-find>Find on phone</button><button data-pick>Choose files</button>'+
-        '<button data-clear>Forget selection</button><input type="file" accept="audio/*" multiple hidden></section>';
+        picker+'</section>';
       const find=s=>panel.querySelector(s);
       find('.ab-tracks').onclick=e=>{
         const row=e.target.closest('[data-track]');
         if(!row)return;
-        paused=false;play(+row.dataset.track);
+        const chosen=+row.dataset.track;
+        if(concert){failed.delete(chosen);note='';}
+        paused=false;play(chosen);
         if(!enabled)unmute();
       };
+      find('[data-play]').onclick=()=>{
+        if(bundled&&!url){paused=false;use(null);}
+        else paused=!audio.paused;
+        if(!paused&&!enabled)unmute();
+        sync();render();
+      };
+      find('[data-skip]').onclick=()=>{paused=false;next();if(!enabled)unmute();};
+      if(concert){
+        const clear=find('[data-clear]');
+        if(clear)clear.onclick=()=>{clear.remove();replace([]);};
+        render();return;
+      }
       find('[data-find]').onclick=()=>{
         grant=access();
         if(grant?.allowed){changed=true;use(null);}
         else if(grant)native.requestAppPermission(grant.key);
       };
-      find('[data-play]').onclick=()=>{
-        paused=!audio.paused;
-        if(!paused&&!enabled)unmute();
-        sync();render();
-      };
-      find('[data-skip]').onclick=()=>{paused=false;next();};
       find('[data-clear]').onclick=()=>replace([]);
       const input=find('input');
       find('[data-pick]').onclick=()=>input.click();
@@ -184300,7 +184321,7 @@ window.AngryBTS=(()=>{
     document.addEventListener('visibilitychange',visibility);
     window.addEventListener('pagehide',visibility);
     window.addEventListener('pageshow',visibility);
-    window.addEventListener('ancestral-permissions',granted);
+    if(!bundled)window.addEventListener('ancestral-permissions',granted);
     return {open,mute(on){enabled=!on;sync();},destroy(){
       closed=true;
       document.removeEventListener('visibilitychange',visibility);
@@ -230521,7 +230542,8 @@ window.FarmUpdates=(()=>{
     return !!entry&&!entry.value&&!modal.querySelector('[aria-busy]')&&!location.hash&&!location.search;
   }
   let current=document.querySelector('meta[name="ancestral-version"]')?.content||'',next='';
-  const ready=()=>['ready','permission','ipa','web','linux','refresh','metered'].includes(step);
+  const installable=()=>step==='ready'||(ios?step==='requested':step==='permission');
+  const ready=()=>installable()||step==='family'&&!!next||['web','linux','refresh','metered'].includes(step);
   const busy=()=>['checking','downloading','applying'].includes(step);
   const visible=()=>modal.open&&modal.dataset.kind==='life-updates';
   const status={
@@ -230530,12 +230552,13 @@ window.FarmUpdates=(()=>{
     checking:'Looking for an update…',
     publishing:'A release is going live. You can keep playing while it finishes.',
     downloading:'Downloading and checking the update…',
-    applying:'Switching to the new version…',
+    applying:ios?'Checking the update before installation…':'Switching to the new version…',
     current:'You’re up to date.',
-    ready:'Ready to install. Android will ask you to confirm.',
+    ready:ios?'Ready to install. iOS will ask you to confirm.':'Ready to install. Android will ask you to confirm.',
+    requested:'Tap Install when iOS asks you to confirm. If the prompt didn’t appear, try again.',
+    family:'Open family installs in Safari and choose Ancestral to update this device.',
     permission:'Allow installs from Ancestral in Android settings. Then come back to install the update.',
     metered:'Download now or wait for Wi-Fi. Data charges may apply.',
-    ipa:'This saves a file to Files. You’ll need to sign it before you can install the update.',
     web:guest?'A new version is ready.':'Refresh now or get the update next time you open Ancestral.',
     refresh:'Another window updated Ancestral. Refresh here when you’re ready.',
     failed:'Couldn’t verify an update. You can keep playing this version.',
@@ -230546,7 +230569,7 @@ window.FarmUpdates=(()=>{
     const edition=guest?'Ancestral · Nameless':linux?'Linux':web?'Home Screen & web':ios?'iPhone & iPad':android?'Android':'Local build';
     const info=guest?'Updating keeps your robe and location. Other changes to this world reset.':
       linux?'Your saved game stays on this computer when you update.':web?'Refreshing keeps your saved game.':
-      ios?'Ancestral checks for updates automatically.':
+      ios?'Ancestral checks automatically. Update in place to keep your sign-in and saved game.':
       android?'Ancestral checks automatically. Android may restart the app after an update.':'';
     show(guest?'Update All':'Updates',text(edition+(current?' · '+current:'')+(next?' → '+next:''))+
       '<div role="status">'+text(status[step])+'</div>'+fine(info),[
@@ -230554,7 +230577,8 @@ window.FarmUpdates=(()=>{
         (step==='web'||step==='refresh')&&[guest?'Update now':'Refresh now',apply,'apply-update'],
         step==='permission'&&['Allow installs',install,'allow-update'],
         step==='ready'&&['Install update',install,'install-update'],
-        step==='ipa'&&['Save unsigned IPA',()=>check(true),'save-ipa'],
+        step==='requested'&&['Try again',install,'install-update'],
+        (step==='requested'||step==='family')&&['Open family installs',familyInstalls,'family-update'],
         step==='metered'&&['Download now',()=>check(true),'download-update'],
         !busy()&&step!=='local'&&step!=='refresh'&&['Check again',()=>check(),'check-update'],
         ['Keep playing',closeModal,'later']
@@ -230579,11 +230603,19 @@ window.FarmUpdates=(()=>{
       toast(guest?'New version available. Open Update All on your phone.':'An update is available. Open Updates on your in-game phone.');
     }
   }
+  function familyInstalls(){
+    if(!ios||!['requested','family'].includes(step))return;
+    rememberSpot();
+    try{ios.postMessage({op:'release',args:['family']});}catch{reply('failed');}
+  }
   function install(){
-    if(!['ready','permission'].includes(step))return;
+    if(!installable())return;
     rememberSpot();
     reply('applying',current,next);
-    try{android.install();}catch{reply('failed');}
+    try{
+      if(ios)ios.postMessage({op:'release',args:['install']});
+      else android.install();
+    }catch{reply('failed');}
   }
   function staged(worker,refreshNow){
     if(!worker)return reply('current');
@@ -230629,12 +230661,11 @@ window.FarmUpdates=(()=>{
   function check(download=false,retry=false,refreshNow=false){
     if(busy()||step==='refresh')return;
     rollouts=retry?rollouts+1:0;
-    if(ios&&download)rememberSpot();
     last=Date.now();
     reply(download?'downloading':'checking',current,download?next:'');
     try{
       if(android)android.check(download);
-      else if(ios)ios.postMessage({op:'release',args:[download?'download':'check']});
+      else if(ios)ios.postMessage({op:'release',args:['check']});
       else if(linux||guest)checkpointCheck().catch(()=>reply('failed'));
       else if(web){
         const request=webRequest={refreshNow};
@@ -230765,10 +230796,11 @@ window.FarmUpdates=(()=>{
     if(!ready())return open();
     render();
     if(step==='web'||step==='refresh')apply();
-    else if(step==='ready'||step==='permission')install();
-    else if(step==='ipa'||step==='metered')check(true);
+    else if(step==='metered')check(true);
+    else if(step==='family')familyInstalls();
+    else if(installable())install();
   }
-  return {open,reply,resume,ready,quick,restore,action:()=>({ipa:'Save unsigned IPA',metered:'Download update',permission:'Allow installs'})[step]||(ready()?'Update now':'Check for updates')};
+  return {open,reply,resume,ready,quick,restore,action:()=>({requested:'Try again',family:'Open family installs',metered:'Download update',permission:'Allow installs'})[step]||(ready()?ios?'Install update':'Update now':'Check for updates')};
 })();
 
 ;
@@ -234599,7 +234631,8 @@ window.FarmJoin=(()=>{
         if(raw===null)return null;
         if(raw)cache.set(k,raw);
         else{
-          const old=JSON.parse(localStorage.getItem(k));
+          let old;
+          try{old=JSON.parse(localStorage.getItem(k));}catch{}
           if(valid(old))write(k,old);
           else cache.set(k,'');
         }
@@ -234619,6 +234652,16 @@ window.FarmJoin=(()=>{
   const shown=root=>root?.isConnected&&modal.open;
   let cards={},opening=false,retry,poll,panel;
   const platform=()=>window.AncestralNative?.platform==='ios'?'ios':vault?'android':'browser';
+  function ready(signedOut){
+    if(!vault||platform()!=='ios')return true;
+    const session=current(),request=read(pending);
+    // Empty slots are cached. An interrupted Keychain read is not.
+    if(!cache.has(slot)||!cache.has(pending))return false;
+    // A relaunch can interrupt entry between saving the approved session
+    // and clearing its request. Never replay it or take over another device.
+    if(!signedOut&&session?.identity&&session.key===request?.key&&!request.handoff)write(pending,null);
+    return true;
+  }
   function portraits(src){
     if(!src)return;
     cards=src;
@@ -234712,6 +234755,7 @@ window.FarmJoin=(()=>{
       if(shown(panel)&&!document.hidden)check(panel);
       return;
     }
+    if(!FarmFamilyKeys.authorized())return;
     const c=current();
     if(!c||c.paused&&!c.identity||opening||document.hidden||FarmTogether.familyActive())return;
     if(FarmLife.visiting){retry=setTimeout(resume,30000);return;}
@@ -234868,6 +234912,7 @@ window.FarmJoin=(()=>{
   const manual=result=>result?.relay||result?.delivery==='sponsor';
   function signIn(){
     if(window.FarmNameless?.active||FarmLife.visiting)return;
+    if(FarmFamilyKeys.restoring())return;
     if(FarmFamilyKeys.authorized()&&FarmTogether.active())return FarmFamilyKeys.open();
     if(waiting())return wait();
     const first=!FarmFamilyKeys.authorized();
@@ -235089,12 +235134,13 @@ window.FarmJoin=(()=>{
     clearTimeout(poll);
     const active=()=>shown(root)&&read(pending)?.key===c.key&&!root.hasAttribute('aria-busy');
     const status=root.querySelector('.porch-hint');
-    let expired=false;
+    let expired=false,unconfirmed=false;
     // Cancellation stays responsive even while a background poll is in flight.
     root.dataset.checking='true';
     try{
       const result=await request('identity-check',c.key,{version});
       if(!active())return;
+      unconfirmed=result.waiting&&!result.done;
       if(result.done){
         if(result.group!=='home'||!/^(jason|mei|ramya|luna|p[a-f0-9]{12})$/.test(result.role))throw Error('Check your invitation.');
         await act(root,()=>enter({key:c.key,group:result.group,role:result.role,identity:true},true));
@@ -235120,15 +235166,15 @@ window.FarmJoin=(()=>{
         write(pending,null);panel=null;
         return FarmCome.join('', 'This invitation ended. Ask for a new one.');
       }
-      if(c.relay||!c.come&&!c.handoff&&!c.code&&(e.code===503||!c.sent&&e.code===410))return failed(c,c.pairOnly?'Couldn’t start pairing. Try again.':unavailable(c.email),root.signInContact);
+      if(c.relay||!c.come&&!c.handoff&&!c.code&&!c.sent&&e.code===410)return failed(c,c.pairOnly?'Couldn’t start pairing. Try again.':unavailable(c.email),root.signInContact);
       expired=e.code===410;
       status.textContent=e.message||'Please try again.';
     }finally{delete root.dataset.checking;}
     if(!active())return;
-    // Check once upon returning even after the deadline. A confirmation
-    // made in time still works if the game was closed until the next day.
+    // A deadline applies to unapproved requests only. An offline check or
+    // interrupted family connection cannot invalidate an approved device.
     const left=c.until-Date.now();
-    if(!expired&&left>0)poll=setTimeout(()=>check(root),Math.min(left,2500));
+    if(!expired&&(!unconfirmed||left>0))poll=setTimeout(()=>check(root),left>0?Math.min(left,2500):5000);
     else{
       panel=null;
       const expired=sheet('Sign-in expired',text('Start again for a new code or link.'),[
@@ -235143,7 +235189,7 @@ window.FarmJoin=(()=>{
   window.addEventListener('online',resume);
   window.addEventListener('pageshow',resume);
   document.addEventListener('visibilitychange',resume);
-  return {identity,signIn,help,handoff,meet,waiting,resume,reconnect,current,actor,castId:role=>cards[role]?.castId||(role===current()?.role?current()?.card?.castId:undefined),portraits,pause,logout,forget};
+  return {identity,signIn,help,handoff,meet,ready,waiting,resume,reconnect,current,actor,castId:role=>cards[role]?.castId||(role===current()?.role?current()?.card?.castId:undefined),portraits,pause,logout,forget};
 })();
 
 ;
@@ -237441,8 +237487,9 @@ window.FarmFamilyKeys=(()=>{
   // cannot admit a new player. Only cache an account after trust-me succeeds.
   const trustSlot='ancestral.trusted-player.v1',deviceSlot='ancestral.family-device.v1';
   const validKey=key=>/^[0-9a-f]{64}$/.test(key);
-  let admitted=false,initialized=false;
+  let admitted=false,initialized=false,restoreTimer;
   const authorized=()=>admitted;
+  const restoring=()=>restoreTimer!==undefined;
   function unlock(){
     admitted=true;
     localStorage.removeItem(blocked);
@@ -237480,7 +237527,9 @@ window.FarmFamilyKeys=(()=>{
     const old=localStorage.getItem(deviceSlot);
     if(validKey(old)||!vault?.playerRead)return;
     try{
-      const record=JSON.parse(vault.playerRead('legacy')||'null');
+      const raw=vault.playerRead('legacy');
+      if(raw===null&&window.AncestralNative?.platform==='ios')return false;
+      const record=JSON.parse(raw||'null');
       if(!validKey(record?.key))return;
       localStorage.setItem(deviceSlot,record.key);
       localStorage.setItem(trustSlot,record.key.slice(0,16)+'.'+record.as);
@@ -237546,8 +237595,20 @@ window.FarmFamilyKeys=(()=>{
     if(profile)FarmGame.goHome();
   }
   function start(){
-    recoverLegacy();
-    if(FarmJoin.waiting()||localStorage.getItem(blocked)){signIn();return false;}
+    const signedOut=!!localStorage.getItem(blocked);
+    if(!FarmJoin.ready(signedOut)||recoverLegacy()===false){
+      if(!restoring()){
+        sheet('Restoring sign-in',text('Unlock your device to open Ancestral.'),[
+          ['Try again',resumeSignIn,'identity-retry']]);
+        modal.querySelector('.close').hidden=true;
+      }
+      clearTimeout(restoreTimer);
+      restoreTimer=setTimeout(resumeSignIn,2500);
+      return false;
+    }
+    clearTimeout(restoreTimer);
+    restoreTimer=undefined;
+    if(FarmJoin.waiting()||signedOut){signIn();return false;}
     const session=FarmJoin.current();
     if(session&&!session.paused){
       if(session.card)FarmJoin.portraits({[session.role]:session.card});
@@ -237571,6 +237632,12 @@ window.FarmFamilyKeys=(()=>{
     }).catch(()=>{});
     return false;
   }
+  function resumeSignIn(){
+    if(restoring()){
+      if(!document.hidden&&start())FarmJoin.resume();
+    }else if(FarmJoin.waiting())FarmJoin.resume();
+  }
+  document.addEventListener('visibilitychange',()=>{if(restoring())resumeSignIn();});
   function play(page,take=false){
     act(page,async()=>{
       const info=await api('family-me');
@@ -237747,7 +237814,7 @@ window.FarmFamilyKeys=(()=>{
   }
   window.addEventListener('load',invitation,{once:true});
   window.addEventListener('hashchange',invitation);
-  return {start,authorized,seat,switchAdmin,unlock,testBack,remember,signedOut,open,invitePerson:FarmInvites.contact};
+  return {start,authorized,restoring,resumeSignIn,seat,switchAdmin,unlock,testBack,remember,signedOut,open,invitePerson:FarmInvites.contact};
 })();
 
 ;
