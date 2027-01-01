@@ -1,3 +1,4 @@
+import {tubeDownload} from "./ancestral/tubes.mjs";
 import {explore} from './ancestral/explorer.mjs';
 import {sender} from './ancestral/identity.mjs';
 import {invitation, appLinks} from './ancestral/invitations.mjs';
@@ -134,6 +135,7 @@ export default {
     const url = new URL(request.url);
     if (url.hostname === "ancestral.run") return explore(request,env.ASSETS);
     if (url.hostname === home) {
+      if (url.pathname.startsWith("/ancestral/tubes/v2/")) return tubeDownload(request, env.ASSETS, url.pathname);
       if (ancestralArchives.has(url.pathname)) return ancestralDownload(request, env.ASSETS, url.pathname);
       // The Android catalog owns /yhwh/android/mobile/* on a separate Worker.
       // Configuration check only. No contact lookup, test messages, provider
