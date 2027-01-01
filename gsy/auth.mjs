@@ -1,7 +1,11 @@
 import { Buffer } from 'node:buffer';
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 
-const ORIGIN = 'https://gostrokeyourself.com';
+// Fixed hosts only. One database, one deployment, no cross-origin requests.
+export function publicOrigin(env) {
+  return env.PUBLIC_HOST === 'stroke.thedynamiclinker.com'
+    ? 'https://stroke.thedynamiclinker.com' : 'https://gostrokeyourself.com';
+}
 const COOKIE = '__Host-gsy';
 const lifetime = 90 * 86400;
 const windowSeconds = 15 * 60;
@@ -24,7 +28,8 @@ const cookie = token => ({
 });
 
 // No alternate hosts, CORS or cross-site mutations. GET fetches may omit Origin.
-function trusted(request) {
+function trusted(request, env) {
+  const ORIGIN = publicOrigin(env);
   const origin = request.headers.get('Origin');
   const site = request.headers.get('Sec-Fetch-Site');
   return new URL(request.url).origin === ORIGIN &&
@@ -41,7 +46,7 @@ function sessionHash(request) {
 }
 
 export async function currentUser(request, env) {
-  if (!trusted(request)) return null;
+  if (!trusted(request, env)) return null;
   const key = sessionHash(request);
   if (!key) return null;
   return sql(env.DB, `SELECT u.id, u.email FROM users u JOIN auth_sessions s ON u.id = s.user_id
@@ -174,7 +179,7 @@ async function handle(request, env) {
   if (!action) return fail('not_found', 404);
   const method = action === 'me' ? 'GET' : 'POST';
   if (request.method !== method) return fail('method_not_allowed', 405, { Allow: method });
-  if (!trusted(request)) return fail('forbidden', 403);
+  if (!trusted(request, env)) return fail('forbidden', 403);
   if (action === 'me') return reply({ user: await currentUser(request, env) });
   const db = env.DB;
   if (action === 'logout') {

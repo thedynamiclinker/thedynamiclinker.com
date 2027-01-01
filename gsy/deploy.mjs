@@ -7,7 +7,9 @@ import {fileURLToPath} from 'node:url';
 import {setTimeout as sleep} from 'node:timers/promises';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
-const host = 'gostrokeyourself.com';
+const host = process.env.GSY_HOST === 'stroke.thedynamiclinker.com'
+  ? 'stroke.thedynamiclinker.com' : 'gostrokeyourself.com';
+const zoneName = host === 'stroke.thedynamiclinker.com' ? 'thedynamiclinker.com' : host;
 const name = 'go-stroke-yourself';
 const out = '.web/public';
 const config = '.web/wrangler.json';
@@ -20,7 +22,7 @@ function configure(uuid) {
   writeFileSync(config, JSON.stringify({
     name, main: '../worker.mjs', compatibility_date: '2026-12-01',
     compatibility_flags: ['nodejs_compat'], limits: {cpu_ms: 5000},
-    workers_dev: false, preview_urls: false,
+    vars: {PUBLIC_HOST:host}, workers_dev: false, preview_urls: false,
     assets: {directory: './public', binding: 'ASSETS', run_worker_first: ['/api', '/api/*']},
     d1_databases: [{binding:'DB', database_name:name, database_id:uuid}]
   }, null, 2));
@@ -43,6 +45,7 @@ async function build() {
   const index = out+'/index.html';
   writeFileSync(index, read(index)
     .replace('<meta name="robots" content="noindex,nofollow,noarchive">', '<meta name="description" content="Life after a stroke. A few laughs, a little George Carlin, and a look at what people are trying now."><link rel="canonical" href="https://gostrokeyourself.com/">')
+    .replace('https://gostrokeyourself.com/', 'https://'+host+'/')
     .replace('<script src="./app.js"', '<script src="./strength.js" defer></script>\n<script src="./app.js"'));
   copyFileSync('node_modules/zxcvbn/dist/zxcvbn.js', out+'/strength.js');
   copyFileSync('node_modules/zxcvbn/LICENSE.txt', out+'/strength-LICENSE.txt');
@@ -76,8 +79,8 @@ async function target() {
     process.env.CLOUDFLARE_ALIAS_API_TOKEN, process.env.CLOUDFLARE_API_TOKEN].filter(Boolean));
   for (const token of candidates) {
     try {
-      const zones = await cloud(token, '/zones?status=active&name='+host);
-      if (zones.length !== 1 || zones[0].name !== host || zones[0].status !== 'active') continue;
+      const zones = await cloud(token, '/zones?status=active&name='+zoneName);
+      if (zones.length !== 1 || zones[0].name !== zoneName || zones[0].status !== 'active') continue;
       const zone = zones[0], account = zone.account.id;
       check([account,zone.id].every(id=>/^[a-f0-9]{32}$/.test(id)), 'Invalid zone metadata.');
       const api = (path,method,body) => cloud(token, '/accounts/'+account+path, method, body);

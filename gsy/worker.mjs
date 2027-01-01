@@ -1,4 +1,4 @@
-import {auth} from './auth.mjs';
+import {auth, publicOrigin} from './auth.mjs';
 import {billing} from './billing.mjs';
 import {strokeFeed} from '../stroke-feed.mjs';
 
@@ -9,7 +9,7 @@ export default {
   async fetch(request, env) {
     const {pathname, origin} = new URL(request.url);
     if (pathname !== '/api' && !pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
-    if (origin !== 'https://gostrokeyourself.com') return reply({error:'unknown_host'}, 404);
+    if (origin !== publicOrigin(env)) return reply({error:'unknown_host'}, 404);
     if (pathname === '/api/go-stroke-yourself/feed') return strokeFeed(request);
     if (pathname === '/api/config' && request.method === 'GET') {
       try {

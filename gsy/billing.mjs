@@ -1,8 +1,6 @@
 import Stripe from 'stripe';
-import {currentUser} from './auth.mjs';
+import {currentUser, publicOrigin} from './auth.mjs';
 
-const ORIGIN = 'https://gostrokeyourself.com';
-const RETURN_URL = ORIGIN + '/#billing';
 const PRICES = [10000, 5000, 2500, 1250]; // USD cents per month
 const PLAN = 'A Nice Big Stroke';
 const CLOSED = new Set(['canceled', 'incomplete_expired']);
@@ -92,14 +90,14 @@ async function stateOf(stripe, row) {
 
 // Persist the operation *before* talking to Stripe. Even after a process crash,
 // every tab retries the same parameters and the same Stripe idempotency key.
-async function getSession(db, stripe, row) {
+async function getSession(db, stripe, row, returnURL) {
   if (row.session_id) return stripe.checkout.sessions.retrieve(row.session_id);
   const metadata = {gsy_account: row.account_ref, gsy_stage: String(row.stage)};
   const amount = PRICES[row.stage];
   const session = await stripe.checkout.sessions.create({
     mode: 'subscription', customer: row.customer,
     integration_identifier: 'gsy_monthly_' + row.attempt.slice(-8),
-    success_url: RETURN_URL, cancel_url: RETURN_URL,
+    success_url: returnURL, cancel_url: returnURL,
     adaptive_pricing: {enabled: false},
     line_items: [{quantity: 1, price_data: {
       currency: 'usd', unit_amount: amount, recurring: {interval: 'month'},
@@ -117,7 +115,7 @@ function hosted(url, hostname) {
   return typeof url === 'string' && new URL(url).origin === 'https://' + hostname;
 }
 
-async function checkout(db, stripe, row, stage) {
+async function checkout(db, stripe, row, stage, returnURL) {
   const busy = () => error(409, 'A payment is already in progress. Check Billing before trying again.');
   // One pass for a previous session and one for the new offer.
   for (let pass = 0; pass < 2; pass++) {
@@ -131,7 +129,7 @@ async function checkout(db, stripe, row, stage) {
       ).bind(crypto.randomUUID() + '-' + suffix, stage, row.account_ref).first();
       if (!row) return busy();
     }
-    const s = await getSession(db, stripe, row);
+    const s = await getSession(db, stripe, row, returnURL);
     if (s.livemode !== !!row.live || id(s.customer) !== row.customer || s.mode !== 'subscription' ||
         s.metadata?.gsy_account !== row.account_ref) throw new Error('Session mismatch');
     if (s.status === 'open' && row.stage === stage) {
@@ -189,6 +187,8 @@ async function webhook(request, env, stripe, live) {
 }
 
 export async function billing(request, env) {
+  const ORIGIN = publicOrigin(env);
+  const returnURL = ORIGIN + '/#billing';
   const url = new URL(request.url);
   const action = url.pathname.slice('/api/billing/'.length);
   if (url.origin !== ORIGIN || !['status', 'checkout', 'portal', 'webhook'].includes(action))
@@ -218,14 +218,14 @@ export async function billing(request, env) {
       if (!Number.isInteger(body?.stage) || !PRICES[body.stage] || Object.keys(body).length !== 1)
         return error(400, 'Choose one of the four monthly prices.');
       const row = await customerFor(env.DB, stripe, user.id, live);
-      return await checkout(env.DB, stripe, row, body.stage);
+      return await checkout(env.DB, stripe, row, body.stage, returnURL);
     }
     const row = await account(env.DB, user.id, live);
     if (action === 'status')
       return reply({...await stateOf(stripe, row), ...flags, canManage: !!row?.customer});
     if (!row?.customer) return error(409, 'There’s no billing account yet.');
     const session = await stripe.billingPortal.sessions.create({
-      customer: row.customer, return_url: RETURN_URL,
+      customer: row.customer, return_url: returnURL,
       ...(env.STRIPE_PORTAL_CONFIGURATION ? {configuration: env.STRIPE_PORTAL_CONFIGURATION} : {})
     });
     if (!hosted(session.url, 'billing.stripe.com')) throw new Error('Invalid portal');
