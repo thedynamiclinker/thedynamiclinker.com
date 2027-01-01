@@ -94,7 +94,11 @@ async function ancestralDownload(request, assets, path) {
   }
 }
 
-const rangedVideos = new Set(["/img/astounding.mp4", "/img/yhwh-and-el.mp4"]);
+const rangedVideos = new Set([
+  "/img/astounding.mp4", "/img/yhwh-and-el.mp4",
+  "/ancestral/tubes/v1/chandelier-reanimated.mp4",
+  "/ancestral/tubes/v1/take-me-to-church-reanimated.mp4"
+]);
 
 async function videoResponse(request, asset) {
   const headers = new Headers(asset.headers);
