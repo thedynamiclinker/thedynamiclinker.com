@@ -189940,6 +189940,7 @@ window.ABCDuel=(()=>{
     const root=shell('Picture race');
     const face=portrait(who);face.classList.add('race-face');root.append(face);
     const hello=ABCHouse.bts()?'Let’s play with '+friend(who)+'!':
+      FarmLife.role==='luna'&&who==='Everly'?'Hi Luna! Let’s play!':
       (FarmLife.role==='luna'?'Hi Luna! ':'Hi! ')+'I’m '+who+'. Let’s play!';
     message(root,hello);
     ABCHouse.speak(hello);
@@ -193340,7 +193341,7 @@ window.ABCHouse=(()=>{
   let audio,turn=0,voice,resetGames,porch,shop,spoken,nativeSpeech=false;
   const everly=new Map([
     ["Hi, I'm Everly! Let's pick two apples for our picnic.",'picnic'],
-    ['Hi Luna! I’m Everly. Let’s play!','luna'],
+    ['Hi Luna! Let’s play!','luna'],
     ['Hi! I’m Everly. Let’s play!','play']
   ]);
   // Fixed greetings are packaged, variable prompts use an installed local voice.
