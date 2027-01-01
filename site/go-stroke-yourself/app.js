@@ -624,7 +624,7 @@ function help(){
  return `<h1>${helpLabel()}</h1>
  <label class="help-toggle"><input type="checkbox" data-act="show-help" aria-controls="help-content" ${state.showHelp?'checked':''}>
  ${state.showHelp?tone('Depressing shit enabled','Serious stuff enabled'):tone('Click to enable depressing shit','Click to enable serious stuff')}</label>
- ${state.showHelp?'':`<p class="muted help-note">(${tone('Depressing shit is disabled by default. What the fuck? I mean Christ, why','Serious stuff is off by default. Why')} would we do that to you unless you were asking for it?)</p>`}
+ ${state.showHelp?'':`<p class="muted help-note">(${tone('Depressing shit is disabled by default. I mean Christ, why','Serious stuff is off by default. Why')} would we do that to you unless you were asking for it?)</p>`}
  <div id="help-content">${state.showHelp?helpContent():''}</div>`;
 }
 function talkSection(){
@@ -667,7 +667,7 @@ function helpContent(){
  ${talkSection()}${association()}
  ${arRow(article('stroke-signs'))}${arRow(article('rough-day'))}${peRow(person('novant'))}`;
 }
-const version='1.3.5';
+const version='1.3.6';
 function wardCredits(){
  return `<section class="ward-credits" aria-labelledby="company">
  <header><b>About us</b>

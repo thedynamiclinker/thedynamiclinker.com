@@ -159,7 +159,7 @@ test("swearing starts on, is independent of Grug and never edits personal notes"
 test("the serious page is opt-in and an explicit request opens help directly",async () => {
   const storage=new Map(), r=reader(storage);
   const off=r.visit("help");
-  assert.match(off,/What the fuck\? I mean Christ, why would we do that to you unless you were asking for it/);
+  assert.match(off,/Depressing shit is disabled by default\. I mean Christ, why would we do that to you unless you were asking for it\?/);
   assert.doesNotMatch(off,/checked|tel:|sms:|suicide/i);
   assert.match(r.setHelp(true),/href="tel:911"/);
   assert.equal(reader(storage).state.showHelp,true);
