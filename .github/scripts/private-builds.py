@@ -20,8 +20,8 @@ IOS = {'helth.ipa': ('yhwh-helth-unsigned.ipa', 'org.ld0.yhwh.helth'),
        'nostalgia.ipa': ('nostalgia-unsigned.ipa', 'org.rootenterprise.nostalgia'),
        'loom.ipa': ('DOS-unsigned.ipa', 'org.ld0.dos')}
 RECEIPT = Path('.github/private-ios.json')
-SIGNER_REV = 'dc497257c5f63a73a0391b8e9075d94d6ae68d5d'
-SIGNER_SHA = '50506610b67480c2fd8d56b69a7d2127789be5fdfa673ce57497dce64a8735a9'
+SIGNER_REV = '8d160d6f8b6412e9e67da947a419f540c8205972'
+SIGNER_SHA = 'a8cb2e9bd7df66ec5f611090138e6eaa9285c1ca2c77db1cb6331deea7593caa'
 
 
 def source(name):
