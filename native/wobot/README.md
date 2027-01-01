@@ -24,11 +24,17 @@ Wobot combines the Android client from [Freefall 0.28.0](https://github.com/colo
 
 Wireless debugging is used at startup. Binder can keep working without a Wi-Fi connection. Use **Test hands** after switching to cellular to check your phone. Skydive needs internet. A reboot or vendor power management can stop the local service. If the service stops off Wi-Fi, USB and root are the other supported startup paths. Wobot does not open a network ADB listener or change debugging policy.
 
-## Opening apps and handling a paused step
+## Pause and resume on Android
+
+Say **“Pause”** by itself while Wobot is listening on your phone, type it, or tap **Pause** in Wobot. Look for **You paused Wobot**. Wobot stops sharing your mic and screen and stops issuing phone actions. A tap already sent may finish. A separate screen recording keeps running. Voice recognition can miss words, especially if you speak over a reply. Use the button if you don't see the pause.
+
+Tap **Resume** in Wobot. The mic is off while paused, so saying “resume” won't wake it up. Resume keeps the same live chat, asks Wobot to check the screen and continue unfinished work, and waits for a fresh screen before allowing new phone input. A timeout or lost connection can still end the chat.
+
+## Opening apps and handling a blocked step
 
 **CEO downloads** opens the Android app list in your browser. **Update All** opens YHWH Cloud, or takes you to its download if you need it. Both work without starting a voice session. With the composer available, type or dictate “Open the CEO page”, “Install ABC House” or “Open https://ld0.org”. Wobot opens an exact shortcut locally when idle or waiting for you. Android and the browser handle installation and any required approvals. In live chat ask Wobot for the link as usual.
 
-If you see **Your turn**, Wobot has stopped sending screen and microphone data to the assistant and discarded the old commands. Review the screen yourself. For an install, follow Android’s prompt. Open Wobot and tap **New chat** or send a new request. Wobot never replays the old request. After 10 idle minutes the session ends. An independent screen recording continues until you stop it.
+**Your turn** means the previous chat stopped. A safety block, a request for confirmation or a protected screen can cause this. The last reply and action list stay visible for review. Wobot stops sharing the screen and microphone and discards the old commands. Review the screen yourself. For an install, follow Android’s prompt. Open Wobot and tap **New chat** or send a new request. Wobot never replays the old request. After 10 idle minutes the session ends. An independent screen recording continues until you stop it.
 
 ## Saving a diagnostic history
 
@@ -60,7 +66,7 @@ The recorder mixes the authorized WebRTC mic buffer before voice interruption fi
 
 ## Spoken replies
 
-When the live microphone is on, talk over Wobot to stop the voice and continue the same conversation. Typing a follow-up or starting dictation also stops playback. The existing **Interrupt** button still cancels the current work and starts a fresh conversation. **End** closes the session.
+When the live microphone is on, talk over Wobot to stop the voice and continue the same conversation. Typing a follow-up or starting dictation also stops playback. **Stop and start a new chat** cancels the work and resets the conversation. An **Interrupt** action on other controls also resets the chat. **End** closes the session.
 
 Under **Settings → Voice assistant → Choose voice**, tap a voice and **Listen** to preview it outside a session. Automatic prefers installed, higher-quality voices that match the speech engine’s language. The watch uses its own installed voices.
 

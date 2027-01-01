@@ -19,7 +19,13 @@ private fun commandTimeUs() = System.nanoTime() / 1_000
 
 /** One tap on an authorized live phone session. The gating policy stays in
  * AndroidSkydiveSession. The input channel has no access to assistant output. */
-internal class RecordingInput(context: Context, private val allowed: () -> Boolean) {
+internal class RecordingInput(
+    context: Context,
+    private val onPauseWork: () -> Unit,
+    private val allowed: () -> Boolean,
+) {
+    private enum class Request { PAUSE_WORK, START_RECORDING, STOP_RECORDING }
+
     private val app = context.applicationContext
     @Volatile private var active: Commands? = null
     @Volatile private var enabled = false
@@ -176,15 +182,19 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
                         audio.generation == generation && !closed) {
                         // Reuse the model. A fresh recognizer starts word timestamps at
                         // zero for each clip, including after microphone interruptions.
-                        val start = Recognizer(model, 16000f, grammar).use { decoder ->
+                        val request = Recognizer(model, 16000f, grammar).use { decoder ->
                             decoder.setWords(true)
                             decoder.acceptWaveForm(utterance, count)
                             finalRequest(decoder.finalResult, count / 16000.0)
                         }
-                        if (start != null) main.post {
+                        if (request != null) main.post {
                             if (!closed && active === this && enabled && allowed() &&
                                 generation == audio.generation && commandTimeUs() - audio.time < 1_700_000) {
-                                RecordingControl.request(app, start)
+                                when (request) {
+                                    Request.PAUSE_WORK -> onPauseWork()
+                                    Request.START_RECORDING -> RecordingControl.request(app, true)
+                                    Request.STOP_RECORDING -> RecordingControl.request(app, false)
+                                }
                             }
                         }
                     }
@@ -340,10 +350,10 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
     private companion object {
         val decoderLock = Any()
 
-        fun finalRequest(result: String, seconds: Double): Boolean? {
+        private fun finalRequest(result: String, seconds: Double): Request? {
             val finished = JSONObject(result)
             val words = finished.optJSONArray("result") ?: return null
-            if (words.length() !in 2..8) return null
+            if (words.length() !in 1..8) return null
             // Refuse a recognized substring when the speaker said more than the
             // command. The clip has 180 ms of lead-in and 430 ms of trailing quiet.
             val onset = words.optJSONObject(0)?.optDouble("start") ?: return null
@@ -356,10 +366,22 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
                 raw.startsWith("whoa but ") -> raw.removePrefix("whoa but ")
                 else -> raw
             }
-            val request = recordingCommand(text) ?: return null
+            val request = when {
+                pauseCommand(text) -> Request.PAUSE_WORK
+                words.length() < 2 -> return null
+                else -> when (recordingCommand(text)) {
+                    true -> Request.START_RECORDING
+                    false -> Request.STOP_RECORDING
+                    null -> return null
+                }
+            }
             val required = text.split(' ').size
             for (i in 0 until words.length()) {
-                val threshold = if (i < words.length() - required) 0.60 else 0.65
+                val threshold = when {
+                    i < words.length() - required -> 0.60
+                    request == Request.PAUSE_WORK -> 0.85
+                    else -> 0.65
+                }
                 val confidence = words.optJSONObject(i)?.optDouble("conf", 0.0) ?: return null
                 if (confidence !in threshold..1.0) return null
             }

@@ -21,14 +21,15 @@ sed -i "s/29.0.13113456/29.0.14206865/g" "$work/Shizuku/build.gradle"
 python3 "$home/phone.py" "$work/Freefall"
 python3 "$home/recording_audio.py" "$work/Freefall/android/app/src/main/assets"
 export WOBOT_DIR="$work/Shizuku/out/wobot"
-export FREEFALL_VERSION_CODE=10 FREEFALL_VERSION_NAME=0.5.1
+export FREEFALL_VERSION_CODE=11 FREEFALL_VERSION_NAME=0.5.2
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 "$sdk" "platforms;android-36" "build-tools;36.0.0" "cmake;3.31.6" "ndk;29.0.14206865" "platforms;android-37.1" "build-tools;37.0.0"
 cd "$work/Shizuku"
 bash gradlew --no-daemon --max-workers=3 :manager:exportWobot
 test -s "$WOBOT_DIR/wobot.gradle"
 cd "$work/Freefall/android"
-bash gradlew --no-daemon --no-configuration-cache --max-workers=3 :app:assembleRelease :wear:assembleRelease
+bash gradlew --no-daemon --no-configuration-cache --max-workers=3 :app:assembleRelease :wear:assembleRelease \
+    :app:testReleaseUnitTest --tests '*SkydiveAgentTest'
 cp app/build/outputs/apk/release/app-release-unsigned.apk "$home/Wobot.apk"
 cp wear/build/outputs/apk/release/wear-release-unsigned.apk "$home/Wobot-Wear.apk"
 "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$home/Wobot.apk" | grep -E '^package:|^launchable-activity:'

@@ -1,0 +1,578 @@
+diff --git a/android/app/src/main/java/io/github/colonelpanic8/freefall/FreefallController.kt b/android/app/src/main/java/io/github/colonelpanic8/freefall/FreefallController.kt
+index 101e7a5..c2d43bb 100644
+--- a/android/app/src/main/java/io/github/colonelpanic8/freefall/FreefallController.kt
++++ b/android/app/src/main/java/io/github/colonelpanic8/freefall/FreefallController.kt
+@@ -129,4 +129,5 @@ data class SessionUiState(
+     val effects: Int = 0,
+     val micMuted: Boolean = false,
++    val workPaused: Boolean = false,
+     val speaking: Boolean = false,
+     val lastResult: SessionResult? = null,
+@@ -136,6 +137,7 @@ data class SessionUiState(
+     val detached get() = virtualDisplay || tvName != null
+     val active get() = lifecycle == SessionLifecycle.STARTING || lifecycle == SessionLifecycle.RUNNING
++    val canPause get() = lifecycle == SessionLifecycle.RUNNING && !workPaused && phase != SessionPhase.HANDOFF
+     val canInterrupt get() =
+-        lifecycle == SessionLifecycle.RUNNING && phase != SessionPhase.HANDOFF &&
++        canPause &&
+             (speaking || phase == SessionPhase.ACTING || phase == SessionPhase.THINKING)
+ }
+@@ -378,4 +380,5 @@ class FreefallController(
+         val attempt = current ?: return false
+         if (!mutableSession.value.active) return false
++        if (mutableSession.value.workPaused) return true
+         if (text.isNotBlank()) {
+             silenceReply()
+@@ -488,4 +491,5 @@ class FreefallController(
+                                         lifecycle = if (starting) SessionLifecycle.STARTING else SessionLifecycle.RUNNING,
+                                         phase = progress.phase,
++                                        workPaused = session.workPaused && progress.phase != SessionPhase.HANDOFF && !starting,
+                                         statusLine = progress.statusLine,
+                                         latestReply = progress.latestReply,
+@@ -579,4 +583,27 @@ class FreefallController(
+     }
+ 
++    fun pauseCurrentWork() {
++        val attempt = current ?: return
++        if (!owns(attempt) || !mutableSession.value.canPause) return
++        if (attempt.session?.setWorkPaused(true) != true) return
++        mutableSession.value = mutableSession.value.copy(workPaused = true)
++        AppLog.i(TAG, "User paused the live chat")
++        Toast.makeText(app, "Paused. Open Wobot and tap Resume.", Toast.LENGTH_SHORT).show()
++    }
++
++    fun resumeCurrentWork(): Boolean {
++        val attempt = current ?: return false
++        val agent = attempt.agent ?: return false
++        val state = mutableSession.value
++        if (!owns(attempt) || !state.workPaused || state.phase == SessionPhase.HANDOFF) return false
++        if (attempt.session?.setWorkPaused(false) != true) return false
++        mutableSession.value = mutableSession.value.copy(workPaused = false)
++        // The normal follow-up barrier rejects stale commands through input.accepted.
++        agent.sendFollowUp("I tapped Resume. Check the current screen first. Continue only unfinished work, " +
++            "without repeating completed actions. If nothing is pending, wait for me.")
++        AppLog.i(TAG, "User resumed the live chat")
++        return true
++    }
++
+     fun startFreshAfterHandoff(): Boolean {
+         val attempt = current ?: return false
+@@ -586,5 +613,5 @@ class FreefallController(
+     fun interruptCurrentOutput() {
+         val attempt = current ?: return
+-        if (!owns(attempt) || mutableSession.value.lifecycle == SessionLifecycle.STARTING) return
++        if (!owns(attempt) || !mutableSession.value.canInterrupt) return
+         silenceReply()
+         attempt.agent?.interruptCurrentWork()
+@@ -745,5 +772,6 @@ class FreefallController(
+ 
+     fun wantsWakeLock(): Boolean =
+-        mutableSession.value.active && mutableSession.value.detached && mutableSession.value.phase != SessionPhase.HANDOFF
++        mutableSession.value.active && mutableSession.value.detached && !mutableSession.value.workPaused &&
++            mutableSession.value.phase != SessionPhase.HANDOFF
+ 
+     fun notificationSnapshot(): NotificationSnapshot {
+@@ -751,5 +779,8 @@ class FreefallController(
+         val virtual = state.virtualDisplay
+         if (state.phase == SessionPhase.HANDOFF) {
+-            return NotificationSnapshot("Wobot paused · Your turn", state.statusLine, true, true, false)
++            return NotificationSnapshot("Wobot stopped · Your turn", state.statusLine, true, true, false)
++        }
++        if (state.workPaused) {
++            return NotificationSnapshot("Wobot paused", "Open Wobot and tap Resume to continue this chat.", true, true, false)
+         }
+         val paused = !state.detached && backgroundSince.value == null
+@@ -954,4 +985,5 @@ class FreefallController(
+                 app.startActivity(intent)
+             },
++            onPauseRequested = { if (owns(attempt)) pauseCurrentWork() },
+             onEndRequested = { if (owns(attempt)) endSession() },
+             onMuteChanged = { muted ->
+@@ -977,5 +1009,5 @@ class FreefallController(
+             onPreviewFrame = { frame ->
+                 scope.launch {
+-                    if (owns(attempt)) mutableVirtualPreview.value = frame
++                    if (owns(attempt)) mutableVirtualPreview.value = frame.takeUnless { mutableSession.value.workPaused }
+                 }
+             },
+diff --git a/android/app/src/main/java/io/github/colonelpanic8/freefall/MainActivity.kt b/android/app/src/main/java/io/github/colonelpanic8/freefall/MainActivity.kt
+index 10a2618..ad12319 100644
+--- a/android/app/src/main/java/io/github/colonelpanic8/freefall/MainActivity.kt
++++ b/android/app/src/main/java/io/github/colonelpanic8/freefall/MainActivity.kt
+@@ -212,9 +212,12 @@ open class MainActivity : ComponentActivity() {
+                     onDictate = { controller.silenceReply(); launchDictation() },
+                     onUserTyping = controller::silenceReply,
+-                    onResume = { newChat ->
++                    onPauseWork = controller::pauseCurrentWork,
++                    onResume = { newChat, paused ->
+                         val current = controller.sessionState.value
+                         if (newChat) {
+                             if (controller.startFreshAfterHandoff() && !current.detached) returnToSharedApp()
+-                        } else if (current.phase != SessionPhase.HANDOFF) returnToSharedApp()
++                        } else if (paused) {
++                            if (controller.resumeCurrentWork() && !current.detached) returnToSharedApp()
++                        } else if (!current.workPaused && current.phase != SessionPhase.HANDOFF) returnToSharedApp()
+                     },
+                     onInterrupt = controller::interruptCurrentOutput,
+@@ -310,4 +313,9 @@ open class MainActivity : ComponentActivity() {
+     private fun submit(text: String?) {
+         val state = freefall.controller.sessionState.value
++        if (io.github.colonelpanic8.freefall.recording.pauseCommand(text)) {
++            if (state.canPause) freefall.controller.pauseCurrentWork()
++            else Toast.makeText(this, if (state.workPaused) "Already paused." else "No live chat to pause.", Toast.LENGTH_SHORT).show()
++            return
++        }
+         // A live agent may still be working in the background. The local route
+         // is only for idle/parked sessions, never a remote command or draft.
+diff --git a/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/AndroidSkydiveSession.kt b/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/AndroidSkydiveSession.kt
+index 84856c7..b7ebe49 100644
+--- a/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/AndroidSkydiveSession.kt
++++ b/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/AndroidSkydiveSession.kt
+@@ -97,4 +97,5 @@ internal class AndroidSkydiveSession(
+     private val unavailable: () -> String?,
+     private val onOpenApp: (openSettings: Boolean) -> Unit = {},
++    private val onPauseRequested: () -> Unit = {},
+     private val onEndRequested: () -> Unit = {},
+     private val onMuteChanged: (Boolean) -> Unit = {},
+@@ -138,5 +139,5 @@ internal class AndroidSkydiveSession(
+     }
+ 
+-    private val recordingInput = io.github.colonelpanic8.freefall.recording.RecordingInput(app) {
++    private val recordingInput = io.github.colonelpanic8.freefall.recording.RecordingInput(app, onPauseRequested) {
+         microphoneAuthorized() && watch == null && ::peer.isInitialized && peer.connected
+     }
+@@ -145,5 +146,5 @@ internal class AndroidSkydiveSession(
+ 
+     private fun microphoneAuthorized() =
+-        !connecting && !stopped && microphoneProblem == null && (isDetached || backgroundSince.value != null)
++        !workPaused && !connecting && !stopped && microphoneProblem == null && (isDetached || backgroundSince.value != null)
+ 
+     @Volatile private var stopped = false
+@@ -172,4 +173,34 @@ internal class AndroidSkydiveSession(
+     @Volatile private var cursor: ScreenPoint? = null
+ 
++    // null suspends the capture loop. Each resume invalidates the previous
++    // token, even if the user never opened the dashboard on a detached route.
++    private val resumedAt = MutableStateFlow<Long?>(0L)
++    override val workPaused get() = resumedAt.value == null
++
++    private fun captureToken(): Long? {
++        val resume = resumedAt.value ?: return null
++        val visible = if (isDetached) detachedSince else backgroundSince.value ?: return null
++        return maxOf(visible, resume)
++    }
++
++    // Main thread only. Preserve the peer, the mic preference and the chat.
++    fun setWorkPaused(pause: Boolean): Boolean {
++        if (stopped || connecting || agentPhase == SessionPhase.HANDOFF || pause == workPaused) return false
++        if (pause) {
++            resumedAt.value = null
++            frameFor = null
++            sentGeneration = -1L
++            tts.stop()
++            syncMicrophone()
++            watch?.clear()
++            hideOverlays()
++            onPreviewFrame(null)
++        } else {
++            // updateStream reopens the mic only after the next valid frame.
++            resumedAt.value = SystemClock.uptimeMillis()
++        }
++        return true
++    }
++
+     @Volatile private var frameFor: Long? = null
+ 
+@@ -180,8 +211,8 @@ internal class AndroidSkydiveSession(
+     override val visibleSinceMillis: Long?
+         get() {
+-            val since = if (isDetached) detachedSince else backgroundSince.value
++            val since = captureToken()
+             return since?.takeIf { it == frameFor }?.let { maxOf(it, resizedAt) }
+         }
+-    override val pausedByUser get() = !isDetached && backgroundSince.value == null
++    override val pausedByUser get() = workPaused || (!isDetached && backgroundSince.value == null)
+ 
+     override fun captureMillis(ntpMillis: Long) = MediaClock.process.uptimeMillis(ntpMillis)
+@@ -190,4 +221,5 @@ internal class AndroidSkydiveSession(
+         get() =
+             when {
++                workPaused -> "Wobot is paused"
+                 television -> "drawings cannot be shown on the TV"
+                 isDetached -> "Wobot is running on a virtual display"
+@@ -233,5 +265,5 @@ internal class AndroidSkydiveSession(
+ 
+     fun toggleMute() {
+-        if (stopped || silent != null || agentPhase == SessionPhase.HANDOFF) return
++        if (stopped || workPaused || silent != null || agentPhase == SessionPhase.HANDOFF) return
+         userMuted = !userMuted
+         syncMicrophone()
+@@ -282,5 +314,5 @@ internal class AndroidSkydiveSession(
+ 
+     private fun speakIfEnabled(text: String) {
+-        if (!connecting && !stopped && shouldSpeakReply()) tts.speak(text)
++        if (!workPaused && !connecting && !stopped && shouldSpeakReply()) tts.speak(text)
+     }
+ 
+@@ -345,4 +377,6 @@ internal class AndroidSkydiveSession(
+ 
+     override suspend fun reconnect(): SkydiveDisplay {
++        // The previous stream has joined. A fresh connection owns a fresh gate.
++        resumedAt.value = 0L
+         tts.stop()
+         hideOverlays()
+@@ -468,10 +502,7 @@ internal class AndroidSkydiveSession(
+             try {
+                 while (isActive) {
+-                    val background =
+-                        if (isDetached) {
+-                            detachedSince
+-                        } else {
+-                            backgroundSince.value ?: backgroundSince.filterNotNull().first()
+-                        }
++                    if (workPaused) resumedAt.filterNotNull().first()
++                    if (!isDetached && backgroundSince.value == null) backgroundSince.filterNotNull().first()
++                    val background = captureToken() ?: continue
+                     val generation = inputGeneration
+                     val started = SystemClock.elapsedRealtime()
+@@ -506,4 +537,5 @@ internal class AndroidSkydiveSession(
+                     frame.use {
+                         currentCoroutineContext().ensureActive()
++                        if (captureToken() != background) return@use
+                         checkScreen()
+                         if (it.display != display) {
+@@ -512,5 +544,5 @@ internal class AndroidSkydiveSession(
+                             video = ScreenVideo(display, placeText)
+                         }
+-                        val currentToken = if (isDetached) detachedSince else backgroundSince.value
++                        val currentToken = captureToken()
+                         if (currentToken == background && inputGeneration == generation && generation % 2L == 0L) {
+                             val stamp = it.stamp
+@@ -609,5 +641,5 @@ internal class AndroidSkydiveSession(
+         (problem ?: warning)?.let { AppLog.w("FreefallSession", it) }
+         withContext(Dispatchers.Main.immediate) {
+-            val currentToken = if (isDetached) detachedSince else backgroundSince.value
++            val currentToken = captureToken()
+             if (currentToken != background) return@withContext
+             frameFor = background
+diff --git a/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/SkydiveAgent.kt b/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/SkydiveAgent.kt
+index 1b1e331..70c77b2 100644
+--- a/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/SkydiveAgent.kt
++++ b/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/SkydiveAgent.kt
+@@ -83,4 +83,5 @@ internal enum class Refusal(
+     val message: String,
+ ) {
++    WORK_PAUSED("the user paused Wobot"),
+     SCREEN_CONTROL_PAUSED("Wobot is open, so screen control is paused"),
+     SCREEN_CHANGED_LOOK_AGAIN("the screen changed after Skydive chose it"),
+@@ -91,5 +92,5 @@ internal enum class Refusal(
+     ;
+ 
+-    val code = name.lowercase()
++    val code get() = if (this == WORK_PAUSED) "screen_control_paused" else name.lowercase()
+ }
+ 
+@@ -306,9 +307,11 @@ class SkydiveAgent(
+             refusals.merge(code, 1, Int::plus)
+             val summary = reason.notice
+-            steps += PhoneActionStep(steps.size + 1, code, summary, "paused")
++            val status = if (code == "safety_blocked") "blocked" else "your turn"
++            steps += PhoneActionStep(steps.size + 1, code, summary, status)
+             log(LogLevel.WARNING, "Manual handoff: $code effects=$effects. No automatic retry.")
+-            latestReply = null
+-            progress(SessionPhase.HANDOFF, "$summary Sharing and mic paused. Review the screen yourself. " +
+-                "Choose New chat or send a new request when ready. Earlier actions were not undone.")
++            // The previous reply stays visible here only. runExchanges clears
++            // it before opening a new peer, without replaying the old task.
++            progress(SessionPhase.HANDOFF, "$summary This chat stopped. Screen sharing and mic are off. " +
++                "Earlier actions still count. Check the screen, then start a new chat when ready.")
+             session.pauseForUser(summary)
+             val ready = withTimeoutOrNull(600_000L) { resume.await() } != null
+@@ -479,4 +482,5 @@ class SkydiveAgent(
+ 
+             "computer.label.updated" -> {
++                if (session.workPaused) return null
+                 val text = event.displayText() ?: event.obj("label")?.displayText()
+                 if (text != null) serviceLabels++
+@@ -546,4 +550,8 @@ class SkydiveAgent(
+             var succeeded = false
+             val type = command.str("type").orEmpty()
++            // A voluntary hold must never swallow a request for confirmation.
++            if (session.workPaused && type == "computer.confirm") {
++                throw ManualHandoff("confirmation_required", "This step needs your confirmation.")
++            }
+             val needsFrame = type in POINTER_COMMANDS || commands.isLocalGesture(command)
+             val ready = !needsFrame || (fresh && previousEffects == effects)
+@@ -551,5 +559,7 @@ class SkydiveAgent(
+             val current =
+                 when {
+-                    type == "computer.stop" || type == "computer.hangup" -> true
++                    type == "computer.stop" -> true
++                    session.workPaused -> false
++                    type == "computer.hangup" -> true
+                     drawing -> visibleSince != null || command.displayText() != null || session.overlayProblem == null
+                     else -> !broken && ready && !stale
+@@ -634,5 +644,6 @@ class SkydiveAgent(
+                 if (drawing) skippedDrawings++
+                 refusal = refusal(stale || !ready)
+-                if (!broken) refused(type, refusal)
++                if (session.workPaused) commands.releaseModifiers()
++                if (!broken && !session.workPaused) refused(type, refusal)
+             }
+             if (!succeeded) {
+@@ -686,4 +697,5 @@ class SkydiveAgent(
+     private fun refusal(stale: Boolean): Refusal =
+         when {
++            session.workPaused -> Refusal.WORK_PAUSED
+             session.pausedByUser -> Refusal.SCREEN_CONTROL_PAUSED
+             checking -> Refusal.SAFETY_CHECK_PENDING
+@@ -736,5 +748,6 @@ class SkydiveAgent(
+         try {
+             fun current() =
+-                !isStopped && !interrupted && rev == revision && visibleSince != null && session.visibleSinceMillis == visibleSince
++                !isStopped && !interrupted && !session.workPaused && rev == revision &&
++                    visibleSince != null && session.visibleSinceMillis == visibleSince
+             if (!current()) {
+                 status = "not_dispatched"
+diff --git a/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/SkydivePrompts.kt b/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/SkydivePrompts.kt
+index f80ed21..498e88e 100644
+--- a/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/SkydivePrompts.kt
++++ b/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/SkydivePrompts.kt
+@@ -9,5 +9,7 @@ object SkydivePrompts {
+             "any action. Do what the user asks on the phone, answer their questions, then wait for " +
+             "the next request. The session stays open until the user ends it. Use hangup only when " +
+-            "the user asks you to end the session. " +
++            "the user asks you to end the session. If the user asks you to pause your work, " +
++            "stop the current turn and wait for them to resume. Keep the conversation open. " +
++            "A request to pause music or a video is about that media. " +
+             "A left click is a tap, a right click is a long press, and dragging swipes. Escape goes " +
+             "back. The Home key or the show_desktop hotkey goes to the launcher. " +
+diff --git a/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/SkydiveSession.kt b/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/SkydiveSession.kt
+index 851800f..a9ba3f4 100644
+--- a/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/SkydiveSession.kt
++++ b/android/app/src/main/java/io/github/colonelpanic8/freefall/skydive/SkydiveSession.kt
+@@ -75,5 +75,8 @@ interface SkydiveSession {
+     val visibleSinceMillis: Long? get() = 0L
+ 
+-    /** Whether the user has Wobot open over the app being controlled. */
++    /** Explicit user hold, independent of the dashboard's temporary pause. */
++    val workPaused: Boolean get() = false
++
++    /** Whether screen input is currently suspended by the user. */
+     val pausedByUser: Boolean get() = false
+ 
+diff --git a/android/app/src/main/java/io/github/colonelpanic8/freefall/ui/FreefallApp.kt b/android/app/src/main/java/io/github/colonelpanic8/freefall/ui/FreefallApp.kt
+index 8891274..40856f0 100644
+--- a/android/app/src/main/java/io/github/colonelpanic8/freefall/ui/FreefallApp.kt
++++ b/android/app/src/main/java/io/github/colonelpanic8/freefall/ui/FreefallApp.kt
+@@ -155,5 +155,6 @@ internal fun FreefallApp(
+     onStartVoiceAssistant: () -> Unit,
+     onDictate: () -> Unit,
+-    onResume: (Boolean) -> Unit,
++    onPauseWork: () -> Unit,
++    onResume: (Boolean, Boolean) -> Unit,
+     onInterrupt: () -> Unit,
+     onUserTyping: () -> Unit,
+@@ -290,4 +291,7 @@ internal fun FreefallApp(
+                         )
+                     }
++                    if (session.canInterrupt) {
++                        TextButton(onClick = onInterrupt) { Text("Stop and start a new chat") }
++                    }
+                     if (!session.active || session.phase == SessionPhase.HANDOFF) {
+                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+@@ -313,5 +317,5 @@ internal fun FreefallApp(
+                     if (session.active) {
+                         val extra = LocalFreefallColors.current
+-                        val canInterrupt = session.canInterrupt
++                        val showPause = session.canPause
+                         Row(
+                             modifier = Modifier.fillMaxWidth(),
+@@ -327,5 +331,5 @@ internal fun FreefallApp(
+                                 Spacer(Modifier.width(8.dp))
+                                 Text(
+-                                    text = if (canInterrupt && !session.detached) "End" else "End Wobot",
++                                    text = if (showPause && !session.detached) "End" else "End Wobot",
+                                     style = MaterialTheme.typography.labelLarge,
+                                     maxLines = 1,
+@@ -333,7 +337,7 @@ internal fun FreefallApp(
+                                 )
+                             }
+-                            if (canInterrupt) {
++                            if (showPause) {
+                                 OutlinedButton(
+-                                    onClick = onInterrupt,
++                                    onClick = onPauseWork,
+                                     modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                                     shape = CircleShape,
+@@ -341,5 +345,5 @@ internal fun FreefallApp(
+                                 ) {
+                                     Text(
+-                                        text = "Interrupt",
++                                        text = "Pause",
+                                         style = MaterialTheme.typography.labelLarge,
+                                         maxLines = 1,
+@@ -348,7 +352,7 @@ internal fun FreefallApp(
+                                 }
+                             }
+-                            if (!session.detached || session.phase == SessionPhase.HANDOFF) {
++                            if (!session.detached || session.workPaused || session.phase == SessionPhase.HANDOFF) {
+                                 Button(
+-                                    onClick = { onResume(session.phase == SessionPhase.HANDOFF) },
++                                    onClick = { onResume(session.phase == SessionPhase.HANDOFF, session.workPaused) },
+                                     modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                                     shape = CircleShape,
+@@ -407,5 +411,5 @@ internal fun FreefallApp(
+                     }
+ 
+-                    if (session.active || ready) {
++                    if (!session.workPaused && (session.active || ready)) {
+                         ComposerBar(
+                             draft = draft,
+@@ -495,5 +499,5 @@ private fun FreefallTopBar(
+         ) {
+             if (session.active) {
+-                val activeVirtual = session.detached && session.phase != SessionPhase.CONNECTING && session.phase != SessionPhase.HANDOFF
++                val activeVirtual = session.detached && !session.workPaused && session.phase != SessionPhase.CONNECTING && session.phase != SessionPhase.HANDOFF
+                 Surface(
+                     shape = CircleShape,
+@@ -520,4 +524,5 @@ private fun FreefallTopBar(
+                                     session.phase == SessionPhase.CONNECTING -> "Connecting"
+                                     session.phase == SessionPhase.HANDOFF -> "Your turn"
++                                    session.workPaused -> "Paused"
+                                     session.speaking -> "Speaking"
+                                     session.assistantMode -> "Assistant"
+@@ -947,4 +952,5 @@ private fun ActiveSessionContent(
+                     when {
+                         session.phase == SessionPhase.HANDOFF -> "Your turn"
++                        session.workPaused -> "You paused Wobot"
+                         session.phase == SessionPhase.CONNECTING -> "Connecting…"
+                         session.micIssue != null -> wobotLabel("Microphone unavailable", "Mic off")
+@@ -960,4 +966,5 @@ private fun ActiveSessionContent(
+                 text =
+                     when {
++                        session.workPaused -> "Screen sharing, mic and phone actions are paused. Tap Resume to keep going in this chat."
+                         session.phase == SessionPhase.HANDOFF -> session.statusLine +
+                             if (session.virtualDisplay) " For an app on the second screen, open it on your main screen." else ""
+@@ -1004,5 +1011,5 @@ private fun ActiveSessionContent(
+     }
+ 
+-    if (session.detached && session.phase != SessionPhase.HANDOFF) {
++    if (session.detached && !session.workPaused && session.phase != SessionPhase.HANDOFF) {
+         VirtualDisplayPreviewCard(
+             preview = virtualPreview,
+@@ -1025,5 +1032,5 @@ private fun ActiveSessionContent(
+ 
+     session.latestReply?.takeIf { it.isNotBlank() }?.let { reply ->
+-        ReplyCard(reply = reply, label = wobotLabel("LATEST REPLY", "WOBOT SAID"))
++        ReplyCard(reply = reply, label = if (session.phase == SessionPhase.HANDOFF) "LAST REPLY BEFORE STOP" else wobotLabel("LATEST REPLY", "WOBOT SAID"))
+     }
+ 
+diff --git a/android/app/src/main/java/io/github/colonelpanic8/freefall/watch/WatchSessions.kt b/android/app/src/main/java/io/github/colonelpanic8/freefall/watch/WatchSessions.kt
+index ae648ee..0010186 100644
+--- a/android/app/src/main/java/io/github/colonelpanic8/freefall/watch/WatchSessions.kt
++++ b/android/app/src/main/java/io/github/colonelpanic8/freefall/watch/WatchSessions.kt
+@@ -10,4 +10,5 @@ internal fun SessionUiState.toWatchSession(setup: String? = null): WatchSession
+         when {
+             !active -> WatchSession.Phase.IDLE
++            workPaused -> WatchSession.Phase.LISTENING
+             phase == SessionPhase.CONNECTING -> WatchSession.Phase.CONNECTING
+             phase == SessionPhase.ACTING || phase == SessionPhase.THINKING -> WatchSession.Phase.WORKING
+@@ -19,4 +20,5 @@ internal fun SessionUiState.toWatchSession(setup: String? = null): WatchSession
+             when {
+                 !active -> null
++                workPaused -> "Paused · Resume on phone"
+                 watchPhase == WatchSession.Phase.LISTENING && phase != SessionPhase.SERVICE_ERROR -> phase.notice
+                 else -> statusLine.ifBlank { null }
+@@ -25,7 +27,7 @@ internal fun SessionUiState.toWatchSession(setup: String? = null): WatchSession
+         replyId = repliedAt,
+         problem = if (active) micIssue else setup ?: errorBanner,
+-        hearsWatch = active && fromWatch && phase != SessionPhase.HANDOFF,
++        hearsWatch = active && !workPaused && fromWatch && phase != SessionPhase.HANDOFF,
+         canInterrupt = canInterrupt,
+-        hasScreen = active && detached && phase != SessionPhase.HANDOFF && watchPhase != WatchSession.Phase.CONNECTING,
++        hasScreen = active && !workPaused && detached && phase != SessionPhase.HANDOFF && watchPhase != WatchSession.Phase.CONNECTING,
+     )
+ }
+diff --git a/android/app/src/test/java/io/github/colonelpanic8/freefall/skydive/SkydiveAgentTest.kt b/android/app/src/test/java/io/github/colonelpanic8/freefall/skydive/SkydiveAgentTest.kt
+index b48896e..ec885d0 100644
+--- a/android/app/src/test/java/io/github/colonelpanic8/freefall/skydive/SkydiveAgentTest.kt
++++ b/android/app/src/test/java/io/github/colonelpanic8/freefall/skydive/SkydiveAgentTest.kt
+@@ -687,4 +687,71 @@ class SkydiveAgentTest {
+     }
+ 
++    @Test
++    fun `user pause holds the same chat and refuses late inputs including a retry`() =
++        runTest {
++            val firstChannel = peer.events
++            val result = async { agent.run("Look at the screen") {} }
++            runCurrent()
++            peer.onShowInput = { peer.workPaused = true }
++            peer.batch(tap)
++            peer.batch(ready("late", """"type":"computer.click""""))
++            peer.batch(done)
++            runCurrent()
++            assertTrue(peer.inputs.isEmpty())
++            assertFalse(result.isCompleted)
++            assertEquals(0, peer.reconnections)
++            assertEquals(0, peer.pauses)
++            assertFalse(agent.startFresh())
++            peer.onShowInput = {}
++            peer.workPaused = false
++            peer.visibleSinceMillis = 1_100L
++            peer.uptimeMillis = 2_000L
++            agent.sendFollowUp("Resume")
++            runCurrent()
++            val request = peer.sent.single { it.str("type") == "input.text.append" }
++            peer.batch(ready("early", """"type":"computer.click""""))
++            peer.event("""{"type":"input.accepted","client_event_id":${request["event_id"]}}""")
++            peer.batch(ready("late", """"type":"computer.click""""))
++            peer.batch(ready("stale", """"type":"computer.click"""", NTP + 900))
++            peer.batch(ready("fresh", """"type":"computer.click"""", NTP + 1_500))
++            peer.batch(ready("end", """"type":"computer.hangup""""))
++            assertEquals(SessionOutcome.COMPLETED, result.await().outcome)
++            assertTrue(firstChannel === peer.events)
++            assertEquals(1, peer.inputs.size)
++            assertEquals(List(6) { "failed" } + listOf("succeeded", "succeeded"), peer.statuses())
++        }
++
++    @Test
++    fun `a safety block overrides a voluntary pause and never replays work`() =
++        runTest {
++            val updates = mutableListOf<SessionProgress>()
++            peer.event("""{"type":"computer.label.updated","text":"I opened the page"}""")
++            val result = async { agent.run("Open the page") { updates += it } }
++            runCurrent()
++            peer.workPaused = true
++            peer.event("""{"type":"computer.safety.finished","outcome":"blocked"}""")
++            peer.batch(tap)
++            runCurrent()
++            assertEquals(SessionPhase.HANDOFF, updates.last().phase)
++            assertEquals("blocked", updates.last().steps.last().status)
++            assertEquals("I opened the page", updates.last().latestReply)
++            assertEquals(1, peer.pauses)
++            assertEquals(0, peer.reconnections)
++            assertTrue(peer.inputs.isEmpty())
++            assertTrue(peer.sent.isEmpty())
++            agent.cancel()
++            result.await()
++        }
++
++    @Test
++    fun `only standalone pause requests are local`() {
++        for (text in listOf("Pause", "pause.", "Please pause", "Wobot, pause!", "pause, please")) {
++            assertTrue(io.github.colonelpanic8.freefall.recording.pauseCommand(text))
++        }
++        for (text in listOf(null, "pause?", "don't pause", "pause the video", "I say pause", "pause recording", "resume")) {
++            assertFalse(io.github.colonelpanic8.freefall.recording.pauseCommand(text))
++        }
++    }
++
+     private fun ready(
+         id: String,
+@@ -705,4 +772,5 @@ class SkydiveAgentTest {
+         override var frameAfterInput = true
+         override var pausedByUser = false
++        override var workPaused = false
+         override var events = Channel<String>(Channel.UNLIMITED)
+         var reconnections = 0

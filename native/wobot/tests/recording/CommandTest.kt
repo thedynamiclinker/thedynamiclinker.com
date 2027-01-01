@@ -15,5 +15,14 @@ fun main() {
         "Start voice recording", "Wobot would say start recording", "do not start screen recording",
         "stop recording the dog", "“start recording”", "robot start recording", "stop reviewing",
     )) check(recordingCommand(message) == null)
-    println("PASS explicit recording commands and rejection of other text")
+    for (message in listOf("pause", "Pause.", " Wobot, pause! ", "Please pause", "pause, please")) {
+        check(pauseCommand(message))
+        check(recordingCommand(message) == null)
+    }
+    for (message in listOf(
+        null, "", "pause?", "unpause", "don't pause", "please don't pause", "pause the video",
+        "pause recording", "pause the music", "I often say pause", "say pause", "“pause”",
+        "stop recording", "pause and resume", "start recording", "resume",
+    )) check(!pauseCommand(message))
+    println("PASS explicit pause and recording commands and rejection of other text")
 }

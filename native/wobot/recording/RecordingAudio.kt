@@ -180,3 +180,13 @@ internal fun recordingCommand(text: String?): Boolean? {
     val phrase = requestPhrase.matchEntire(text.trim()) ?: return null
     return phrase.groupValues[1].equals("start", ignoreCase = true)
 }
+
+// Pause affects Wobot itself. "Pause the video" and "pause recording" are
+// different requests, and a question or a quote must not latch a pause.
+private val pausePhrase = Regex(
+    """(?:wobot[\s,]+)?(?:please\s+)?pause(?:[\s,]+please)?[.!]?""",
+    RegexOption.IGNORE_CASE,
+)
+
+internal fun pauseCommand(text: String?): Boolean =
+    text != null && text.length <= 64 && pausePhrase.matches(text.trim())
