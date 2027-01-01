@@ -63,7 +63,7 @@ with sync_playwright() as p:
             link=page.locator(f'a[data-app="{slug}"]')
             assert link.inner_text()=='Signing help'
             assert link.get_attribute('href')=='todo/#extensions'
-        assert native_house.is_visible()
+        assert native_house.is_visible() and native_house.inner_text()=='Install BTS House'
         for slug in ('wobot', 'tabulate', 'touchris-2', 'bts-house'):
             link=page.locator(f'a[data-app="{slug}"]')
             assert unquote(link.get_attribute('href')).endswith('/'+slug+'/22-r1/manifest.plist')
@@ -128,6 +128,7 @@ with sync_playwright() as p:
         builds['bts-house']='24-r1'
         page.locator('#recheck').click()
         page.locator('a[data-app="bts-house"][href*="24-r1"]').wait_for()
+        assert native_house.inner_text()=='Update BTS House'
         page.locator('#update-skip').click()
         assert page.locator('#update-name').inner_text()=='BTS House'
         assert page.locator('#update-next').inner_text()=='Install'
