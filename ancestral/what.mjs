@@ -10,6 +10,9 @@ const fail=(error,status=400)=>reply({error},status);
 const token=s=>typeof s==='string'&&/^[a-f0-9]{24}$/.test(s);
 const clean=(s,n)=>typeof s==='string'&&!!s.trim()&&s.length<=n&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(s);
 const pageSize=28;
+// Accept whole emoji sequences (flags, skin tones, joined families) and
+// single pictographs with or without the emoji presentation selector.
+const singleEmoji=/^(?!\p{Emoji_Modifier})(?:\p{RGI_Emoji}|[\p{Emoji}&&\p{Extended_Pictographic}]\uFE0F?)$/v;
 const schema=`
  CREATE TABLE IF NOT EXISTS what_settings (account TEXT PRIMARY KEY, receipts INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS what_rooms (id TEXT PRIMARY KEY, title TEXT NOT NULL, latest INTEGER);
@@ -22,6 +25,9 @@ const schema=`
  );
  CREATE INDEX IF NOT EXISTS what_thread ON what_messages(room,id);
  CREATE INDEX IF NOT EXISTS what_throttle ON what_messages(sender,at);
+ CREATE TABLE IF NOT EXISTS what_reactions (
+   message INTEGER NOT NULL, account TEXT NOT NULL, emoji TEXT NOT NULL, PRIMARY KEY(message,account)
+ );
  CREATE TABLE IF NOT EXISTS what_media (message INTEGER PRIMARY KEY, kind TEXT NOT NULL, content TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS what_video (
    sender TEXT, nonce TEXT, room TEXT, part INTEGER, parts INTEGER, content TEXT NOT NULL,
@@ -224,6 +230,16 @@ export async function what(family,book,me,role,account,roles,data){
     sql.exec('INSERT OR REPLACE INTO what_pictures VALUES (?,?,?)',room,version,data.picture);
     return reply({version});
   }
+  if(op==='what-react'){
+    const {message,emoji}=data;
+    if(!existing||!Number.isSafeInteger(message)||message<1)return fail('Choose a message.');
+    if(typeof emoji!=='string'||emoji.length>32||emoji!==''&&!singleEmoji.test(emoji))return fail('Choose one emoji.');
+    if(!one('SELECT 1 FROM what_messages WHERE room=? AND id=?',room,message))return fail('Message unavailable.',404);
+    // Set or clear explicitly so a retry cannot toggle the reaction back.
+    if(emoji)sql.exec('INSERT OR REPLACE INTO what_reactions(message,account,emoji) VALUES (?,?,?)',message,self,emoji);
+    else sql.exec('DELETE FROM what_reactions WHERE message=? AND account=?',message,self);
+    return reply({reactions:query('SELECT account AS sender,emoji FROM what_reactions WHERE message=? ORDER BY account',message)});
+  }
   if(op==='what-preview'){
     if(!existing||!Number.isSafeInteger(data.message))return fail('Choose a message.');
     const row=one('SELECT body FROM what_messages WHERE room=? AND id=?',room,data.message);
@@ -242,7 +258,9 @@ export async function what(family,book,me,role,account,roles,data){
     return piece?reply(piece):fail('Part unavailable.',404);
   }
   if(op==='what-thread'){
-    const before=data.before??Number.MAX_SAFE_INTEGER;
+    const before=data.before??Number.MAX_SAFE_INTEGER,watch=data.watch??[];
+    if(!Array.isArray(watch)||watch.length>pageSize||watch.some(id=>!Number.isSafeInteger(id)||id<1))
+      return fail('Check message numbers.');
     if(!Number.isSafeInteger(before)||before<=0)return fail('Invalid page.');
     const messages=query(`SELECT m.id,m.sender,m.at,m.body,m.nonce,${status},m.quote,(SELECT kind FROM what_media WHERE message=m.id) AS media,
       f.name AS fileName,f.size AS fileSize,f.type AS fileType,
@@ -253,12 +271,37 @@ export async function what(family,book,me,role,account,roles,data){
       LEFT JOIN what_files f ON f.message=m.id
       LEFT JOIN what_receipts r ON r.message=m.id AND r.account=?
       WHERE m.room=? AND m.id<? ORDER BY m.id DESC LIMIT ?`,self,self,room,before,pageSize+1);
+    // Refresh older visible bubbles without fetching their text or media.
+    // Scope all caller-supplied IDs to this chat, including empty reactions.
+    const page=messages.slice(0,pageSize).reverse(),wanted=[...new Set([...page.map(m=>m.id),...watch])];
+    const reactions=new Map();
+    if(wanted.length){
+      const rows=query(`SELECT m.id,r.account,r.emoji FROM what_messages m LEFT JOIN what_reactions r ON r.message=m.id
+        WHERE m.room=? AND m.id IN (${wanted.map(()=>'?').join(',')}) ORDER BY m.id,r.account`,room,...wanted);
+      for(const {id,account,emoji} of rows){
+        if(!reactions.has(id))reactions.set(id,[]);
+        if(account)reactions.get(id).push({sender:account,emoji});
+      }
+    }
+    for(const m of page){
+      m.reactions=reactions.get(m.id);
+      reactions.delete(m.id);
+    }
+    const watched=Array.from(reactions,([id,reactions])=>({id,reactions}));
     const typing=(family.whatTyping??=new Map());
     if(data.typing===true)typing.set(self,{room,until:now+4000});
     const picture=existing?.title?one('SELECT version FROM what_pictures WHERE room=?',room)?.version:null;
-    return reply({room,ids,title:existing?.title||'',picture:picture||null,messages:messages.slice(0,pageSize).reverse(),more:messages.length>pageSize,
+    const packet={room,ids,title:existing?.title||'',picture:picture||null,messages:page,more:messages.length>pageSize,watched,
       unreadIds:unreadIds(sql,self),
-      typing:ids.filter(id=>id!==self&&typing.get(id)?.room===room&&typing.get(id).until>now)});
+      typing:ids.filter(id=>id!==self&&typing.get(id)?.room===room&&typing.get(id).until>now)};
+    // A full group reacting to long messages can exceed the native 256 KiB
+    // reply limit. Keep the newest half and paginate the rest as usual.
+    if(ids.length>8&&page.length>pageSize/2&&new TextEncoder().encode(JSON.stringify(packet)).length>262144){
+      for(const {id,reactions} of page.slice(0,-pageSize/2))if(watch.includes(id))watched.push({id,reactions});
+      packet.messages=page.slice(-pageSize/2);
+      packet.more=true;
+    }
+    return reply(packet);
   }
   if(!sending)return fail('Unknown What? action.');
   if(group&&(!clean(data.title,48)||ids.length<3||ids.length>28))return fail('Name the group and choose at least two people.');

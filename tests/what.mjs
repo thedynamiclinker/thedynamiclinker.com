@@ -188,6 +188,91 @@ test('What? uses authenticated accounts, durable conversations and per-recipient
   await api(0,'send',{room,nonce:'f'.repeat(24),body:'no'},409);
 });
 
+test('What? reactions belong to one chat member, survive restarts and never send a message or alert',async t=>{
+  const {api,restart,drain,wakes,players}=await fixture(t);
+  const {self,people}=await api(0,'list'),[mei,ramya]=people.map(p=>p.id);
+  const direct=await api(0,'send',{peer:mei,body:'Hello',nonce:'1'.repeat(24)});
+  const group=await api(0,'send',{participants:[mei,ramya],title:'Group',body:'Photo',
+    media:'data:image/jpeg;base64,/9j/YWFh',nonce:'2'.repeat(24)});
+  const target={room:group.room,message:group.id};
+  const key=await api(1,'bell-key');
+  await api(1,'bell',{public:key.public,endpoint:'https://web.push.apple.com/fixtures/reactions'});
+  const inbox=await api(1,'list');
+  const react=async(i,emoji)=>(await api(i,'react',{...target,emoji})).reactions;
+  const thread=()=>api(2,'thread',{room:group.room});
+  assert.deepEqual((await thread()).messages[0].reactions,[]);
+  for(const emoji of ['👍','❤','❤️','👍🏾','👨‍👨‍👧‍👦','🇨🇳','1️⃣']){
+    const expected=[{sender:self,emoji}];
+    assert.deepEqual(await react(0,emoji),expected);
+    assert.deepEqual(await react(0,emoji),expected);
+  }
+  const {reactions}=await api(1,'react',{...target,sender:self,emoji:'👍'});
+  assert.deepEqual(reactions.find(r=>r.sender===mei),{sender:mei,emoji:'👍'});
+  assert.equal((await react(2,'👍')).length,3);
+  await api(3,'react',{...target,emoji:'👍'},403);
+  await api(1,'react',{...target,emoji:'👍',accountId:'jason'},403);
+  await api(1,'react',{...target,emoji:'👍',message:direct.id},404);
+  await api(1,'react',{...target,emoji:'👍',message:-1},400);
+  for(const emoji of [null,7,'a','2','😃😃','👨‍','👍\n','x'.repeat(33),'🏽']){
+    await api(1,'react',{...target,emoji},400);
+  }
+  await restart();
+  assert.equal((await thread()).messages[0].reactions.length,3);
+  assert.equal((await react(1,'')).length,2);
+  assert.equal((await react(1,'')).length,2);
+  assert.deepEqual(await react(0,''),[{sender:ramya,emoji:'👍'}]);
+  assert.deepEqual((await thread()).messages[0].reactions,[{sender:ramya,emoji:'👍'}]);
+  await drain();
+  assert.equal(wakes.length,0);
+  assert.deepEqual(await api(1,'list'),inbox);
+  assert.deepEqual((await api(1,'thread',{room:direct.room})).messages[0].reactions,[]);
+  players.mei.account='c'.repeat(32);
+  await api(1,'react',{...target,emoji:'❤️'},403);
+});
+
+test('What? watches older reactions without revealing messages from other conversations',async t=>{
+  const {api,db}=await fixture(t);
+  const {self,people}=await api(0,'list'),[mei,ramya]=people.map(p=>p.id);
+  const hidden=await api(0,'send',{peer:ramya,body:'Private',nonce:'1'.repeat(24)});
+  await api(2,'react',{room:hidden.room,message:hidden.id,emoji:'👍'});
+  const {room,id}=await api(0,'send',{peer:mei,body:'Hello',nonce:'2'.repeat(24)});
+  const add=db.prepare('INSERT INTO what_messages(room,sender,nonce,body,at) VALUES(?,?,?,?,?)');
+  for(let i=0;i<28;i++)add.run(room,self,String(i).padStart(24,'0'),'text',1);
+  const poll=()=>api(1,'thread',{room,watch:[id,id,hidden.id]});
+  const reactions=[{sender:mei,emoji:'🎉'}];
+  await api(1,'react',{room,message:id,emoji:'🎉'});
+  const latest=await poll();
+  assert.equal(latest.messages.length,28);
+  assert.ok(latest.more);
+  assert.deepEqual(latest.watched,[{id,reactions}]);
+  const old=await api(0,'thread',{room,before:latest.messages[0].id});
+  assert.deepEqual(old.messages[0].reactions,reactions);
+  await api(1,'react',{room,message:id,emoji:''});
+  assert.deepEqual((await poll()).watched,[{id,reactions:[]}]);
+  for(const watch of [String(id),[0],[1.5],Array(29).fill(id)])
+    await api(1,'thread',{room,watch},400);
+});
+
+test('What? paginates heavily reacted groups within the native reply limit',async t=>{
+  const {api,db}=await fixture(t);
+  const {self,people}=await api(0,'list'),[mei,ramya]=people.map(p=>p.id);
+  const {room}=await api(0,'send',{participants:[mei,ramya],title:'Group',body:'Hello',nonce:'1'.repeat(24)});
+  const join=db.prepare('INSERT INTO what_members VALUES (?,?)');
+  for(let i=0;i<25;i++)join.run(room,String(i).padStart(32,'0'));
+  const add=db.prepare('INSERT INTO what_messages(room,sender,nonce,body,at) VALUES(?,?,?,?,?)');
+  const ids=Array.from({length:56},(_,i)=>add.run(room,self,String(i).padStart(24,'0'),'好'.repeat(1599),1).lastInsertRowid);
+  db.prepare(`INSERT INTO what_reactions SELECT m.id,u.account,? FROM what_messages m
+    JOIN what_members u ON u.room=m.room WHERE m.room=?`).run('👩🏾‍❤️‍💋‍👨🏻',room);
+  const watch=ids.slice(1,29);
+  const result=await api(1,'thread',{room,watch});
+  assert.ok(Buffer.byteLength(JSON.stringify(result))<=262144);
+  assert.ok(result.more);
+  assert.equal(result.messages.at(-1).id,ids.at(-1));
+  assert.deepEqual(result.watched.map(x=>x.id),watch);
+  const before=result.messages[0].id;
+  assert.equal((await api(1,'thread',{room,before})).messages.at(-1).id,before-1);
+});
+
 test('What? wakes each subscribed recipient once per message and scopes each alert key to its installation',async t=>{
   const {api,keys,players,restart,drain,wakes}=await fixture(t);
   const [mei,ramya]=(await api(0,'list')).people.map(p=>p.id);
