@@ -50,6 +50,12 @@ with sync_playwright() as pw:
             quiz.locator('[data-operation=plus]').tap()
             expect(quiz.locator('.an-eq > b')).to_have_text('+')
             quiz.locator('[data-operation=times]').tap()
+            grid = quiz.locator('.an-product')
+            for square, total in [(1, 1), (2, 2), (4, 3), (1, 3), (3, 4)]:
+                grid.locator(f'[data-unit="{square}"]').tap()
+                expect(grid.locator('text')).to_have_text(str(total))
+                expect(grid.locator('.an-counted')).to_have_count(total)
+                expect(grid.locator(f'[data-unit="{square}"].an-counted')).to_have_count(1)
             quiz.locator('[data-choice="4"]').tap()
             expect(quiz.locator('[data-result="4"]')).to_be_visible()
             back()
