@@ -21225,12 +21225,13 @@ window.FarmGrug=(()=>{
    Only an explicit play or download request contacts the selected recording's host. */
 'use strict';
 window.FarmRecords=(()=>{
+  // Keep the original keys for saved hearts and custom covers.
   const entries=[
-    ["dawkins","Dust in the Wind","Kansas · Dawkins","tH2w6Oxx0kQ"],
-    ["nietzsche","O Fortuna","Carl Orff · Nietzsche","GXFSK0ogeg4"],
-    ["samuel","Hallelujah","John Cale · Samuel","vEOZLQ3d1FI"],
-    ["genesis","Take Me to Church","Hozier · Genesis","PVjiKRfKpPI"],
-    ["exodus","When You Believe","Song of the Sea · Exodus","NieC8KA0EvI",140],
+    ["dawkins","Dust in the Wind","Kansas","tH2w6Oxx0kQ"],
+    ["nietzsche","O Fortuna","Carl Orff","GXFSK0ogeg4"],
+    ["samuel","Hallelujah","John Cale","vEOZLQ3d1FI"],
+    ["genesis","Take Me to Church","Hozier","PVjiKRfKpPI"],
+    ["exodus","When You Believe","Michelle Pfeiffer & Sally Dworsky","NieC8KA0EvI",140],
     ["chandelier","Chandelier","Sia","2vjPBrBU-TM"],
     ["alive","Alive","Sia","t2NgsJrrAyM"],
     ["bird-set-free","Bird Set Free","Sia","KrT_0J6m6y8"],
@@ -21246,7 +21247,7 @@ window.FarmRecords=(()=>{
     ["trouble","Trouble","Cat Stevens","R2O3Se5024s"],
     ["dont-be-shy","Don’t Be Shy","Cat Stevens","TyEgdgm3vBI"],
     ["for-the-damaged-coda","For the Damaged Coda","Blonde Redhead","5SSdvNcAagI"],
-    ["spread-sheet-music","Astounding","YHWH · Spread Sheet Music","astounding"],
+    ["spread-sheet-music","Astounding","YHWH","astounding"],
     ["sabaton-night-witches","Night Witches","Sabaton","jcemHIqmkYI"],
     ["sabaton-ghost-division","Ghost Division","Sabaton","ICfzQVh3lvs"],
     ["sabaton-great-war","Great War","Sabaton","HkbG39-T4H0"],
@@ -21257,7 +21258,7 @@ window.FarmRecords=(()=>{
   ];
   const catalog=Object.fromEntries(entries.map(([key,title,where,source,start=0],i)=>{
     const id='el-'+key;
-    return [id,{id,title,where,source,start,index:i,voices:['YHWH','El',source==='astounding'?'video':'YouTube']}];
+    return [id,{id,title,where,source,start,index:i}];
   }));
   const movie='https://raw.githubusercontent.com/new-human-shell/yhwh-el/521d2a00725f71b4e46d2e853aa1070aee309704/share/yhwh/assets/songs/spread-sheet-music.mp4';
 
@@ -21362,7 +21363,7 @@ window.FarmRecords=(()=>{
   }
   // Never load third-party scripts into the game. Native apps show an isolated
   // WebView. Browser playback uses the official, visible cross-origin player.
-  function play(root,track,back){
+  function play(root,track,back,onLocal){
     const pane=root.querySelector('.mix-record'),movieTrack=track.source==='astounding';
     pane.hidden=false;pane.dataset.score='mute';
     pane.querySelector('h3').textContent=track.title;
@@ -21403,7 +21404,7 @@ window.FarmRecords=(()=>{
     }
     pane.querySelector('.mix-stop').onclick=()=>done();
     original.href=movieTrack?movie:'https://www.youtube.com/watch?v='+track.source+'&t='+track.start+'s';
-    original.title=movieTrack?'Open video':'Open YouTube';
+    original.title='Open original recording';
     original.setAttribute('aria-label',original.title);
     original.hidden=native&&!bridge.openRecord;
     original.onclick=native?e=>{
@@ -21422,11 +21423,11 @@ window.FarmRecords=(()=>{
         if(movieTrack){
           const v=document.createElement('video');
           v.playsInline=true;v.controls=true;v.src=movie;
-          v.onerror=()=>{if(v.isConnected)toast('Could not stream the video. Try Open video.');};
+          v.onerror=()=>{if(v.isConnected)toast('Could not stream the video. Try Open original recording.');};
           stage.append(v);v.play().catch(()=>{});
         }else{
           const f=document.createElement('iframe');
-          f.title=track.title+' · YouTube';f.referrerPolicy='strict-origin-when-cross-origin';
+          f.title=track.title;f.referrerPolicy='strict-origin-when-cross-origin';
           f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
           f.sandbox='allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox';
           f.src='https://www.youtube-nocookie.com/embed/'+track.source+'?playsinline=1&autoplay=1&start='+track.start;
@@ -21434,7 +21435,7 @@ window.FarmRecords=(()=>{
         }
       }
     }
-    if(!movieTrack&&window.TubeFiles?.request)stopLocal=FarmTubes.replay(stage,track,stream);
+    if(window.TubeFiles?.request)stopLocal=FarmTubes.replay(stage,track,stream,onLocal);
     else stream();
     return done;
   }
@@ -21473,10 +21474,12 @@ window.FarmTubes=(()=>{
   // Tubes remembered IDs. Never use a filename as a path or ask YouTube.
   function matchMovie(track,movies,format='mp4'){
     const {source,title,where}=track;
-    if(!/^[\w-]{11}$/.test(source)||!Array.isArray(movies)||!['mp4','mp3'].includes(format))return null;
-    const artist=where.split(' · ')[0],original=artist+' - '+title;
-    const names=[false,true].map(fix=>filename(original,format,fix).slice(0,-4).toLowerCase());
-    const fixedId=fixNames(source).replace(/^-|-$/g,'');
+    if((source!=='astounding'&&!/^[\w-]{11}$/.test(source))||!Array.isArray(movies)||!['mp4','mp3'].includes(format))return null;
+    const artist=where.split(' · ')[0],credits=[artist];
+    // Recognize files saved under the old credit without showing it in Tubes.
+    if(source==='NieC8KA0EvI')credits.push('Song of the Sea');
+    const names=credits.flatMap(by=>[false,true].map(fix=>filename(by+' - '+title,format,fix).slice(0,-4).toLowerCase()));
+    const hasId=source!=='astounding',fixedId=hasId?fixNames(source).replace(/^-|-$/g,''):'';
     const words=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’‘]/g,'')
       .replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
     const song=words(title),by=words(artist),parts=song.split(' ');
@@ -21484,7 +21487,7 @@ window.FarmTubes=(()=>{
     function score(stem){
       const tagged=stem.match(/\[([\w-]{11})\]/);
       if(tagged)return tagged[1]===source?120:0;
-      if(stem.split(/[^\w-]+/).includes(source)||stem.endsWith('-'+source))return 120;
+      if(hasId&&(stem.split(/[^\w-]+/).includes(source)||stem.endsWith('-'+source)))return 120;
       if(names.includes(stem.toLowerCase()))return 110;
       // fixnames drops brackets, folds case and turns underscores into dashes.
       if(fixedId.length>=8&&(stem===fixedId||stem.endsWith('-'+fixedId)))return 105;
@@ -21561,7 +21564,7 @@ window.FarmTubes=(()=>{
   }
   // No network request while looking for a local copy. A slow file provider
   // must not block streaming or take over a newer selection when it replies.
-  function replay(stage,track,stream){
+  function replay(stage,track,stream,onLocal){
     let stopped=false,player,timer,release,choices=[];
     const active=()=>!stopped&&stage.isConnected&&modal.open;
     function clear(){
@@ -21577,7 +21580,7 @@ window.FarmTubes=(()=>{
     }
     function remote(){
       if(!active())return;
-      stop();stream();
+      stop();onLocal?.(track.source,false);stream();
     }
     async function next(){
       if(!active())return;
@@ -21593,7 +21596,10 @@ window.FarmTubes=(()=>{
         release=revoke;
         clearTimeout(timer);
         timer=setTimeout(next,3500);
-        player=FarmHomeMovies.inline(stage,track,url,()=>clearTimeout(timer),next);
+        player=FarmHomeMovies.inline(stage,track,url,()=>{
+          clearTimeout(timer);
+          if(active())onLocal?.(track.source,true);
+        },next);
       }catch{next();}
     }
     timer=setTimeout(remote,1800);
@@ -21620,19 +21626,47 @@ window.FarmTubes=(()=>{
     let generation=0,poll,disposed=false,state={},pending=false,revision=0;
     const active=()=>!disposed&&root.isConnected&&modal.open;
     const currentTrack=()=>Object.values(records).find(t=>t.source===state.source);
+    // Rows can be detached by search or Favorites. Keep them and the reused
+    // player button in sync without redrawing the list or moving its scroll.
+    const buttons=new Map(),local=new Set();
+    let scanning;
+    function setLocal(source,saved){
+      scanning?.delete(source);
+      if(saved)local.add(source);else local.delete(source);
+      for(const [b,id] of buttons)if(id===source)b.hidden=saved;
+    }
+    async function scan(){
+      if(!active()||document.hidden||root.querySelector('.mix-library').hidden)return;
+      // One metadata scan for the shelf. A more recent play or save wins
+      // over the initial snapshot, even if a Files provider is slow.
+      const pendingSources=scanning=new Set(Object.values(records).map(t=>t.source));
+      try{
+        const {movies}=await request('inventory',{sources:[...pendingSources]});
+        if(!Array.isArray(movies))return;
+        for(const track of Object.values(records)){
+          if(!active()||scanning!==pendingSources)return;
+          if(!pendingSources.has(track.source))continue;
+          setLocal(track.source,!!(matchMovie(track,movies,'mp4')||matchMovie(track,movies,'mp3')));
+          if(movies.length>100)await new Promise(resolve=>requestAnimationFrame(resolve));
+        }
+      }catch{/* Leave downloads available if the file provider is unavailable. */}
+      finally{if(scanning===pendingSources)scanning=null;}
+    }
+    document.addEventListener('visibilitychange',scan);
     function button(){
       const b=document.createElement('button');
       b.type='button';b.className='tube-save';b.innerHTML=arrow;
       return b;
     }
     function bind(b,track){
-      b.hidden=track.source==='astounding';
+      buttons.set(b,track.source);
+      b.hidden=local.has(track.source);
       b.title='Download '+track.title;
       b.setAttribute('aria-label',b.title);
       b.onclick=()=>open(track,b);
     }
     function open(track,b){
-      if(!track||track.source==='astounding'||pending)return;
+      if(!track||pending)return;
       item=track;trigger=b;scroll=modal.scrollTop;
       original=track.where.split(' · ')[0]+' - '+track.title;
       format='';path=[];
@@ -21706,6 +21740,7 @@ window.FarmTubes=(()=>{
           const answer=await request('start',{source:item.source,format,name:filename(original,format,true),folder:folder.key});
           if(!active())return;
           state=answer.state;
+          if(state.done)setLocal(state.source,true);
           if(generation===token)showTransfer();
           update();
         }catch(e){if(active()&&token===generation)message(e.message);}
@@ -21802,12 +21837,15 @@ window.FarmTubes=(()=>{
       try{
         const next=(await request('state')).state;
         if(!active()||pending||rev!==revision)return;
+        if(state.busy&&next.done)setLocal(next.source,true);
         if(state.busy&&!next.busy&&page!=='transfer')toast(next.done?'Saved '+next.name:next.message);
         state=next;update();
       }catch(e){if(state.busy&&active())poll=setTimeout(check,2000);}
     }
     check();
-    return {button,bind,back,dispose(){disposed=true;clearTimeout(poll);}};
+    return {button,bind,back,scan,setLocal,dispose(){
+      disposed=true;clearTimeout(poll);document.removeEventListener('visibilitychange',scan);
+    }};
   }
   return {attach,fixNames,filename,matchMovie,replay};
 })();
@@ -23442,7 +23480,7 @@ window.FarmScore=(()=>{
       find('.mix-cover').hidden=show;find('.mix-photo').hidden=true;
       modal.scrollTop=0;
       if(!keep){search.value='';favorites=false;}
-      if(show){tracks();list.scrollTop=0;}
+      if(show){tracks();list.scrollTop=0;downloads.scan?.();}
       else list.replaceChildren();
     }
     const screens=[];
@@ -23494,7 +23532,7 @@ window.FarmScore=(()=>{
         shelf.classList.remove('mix-live');
         cache.get(current.id)?.firstChild.setAttribute('aria-current','true');
         sync(true);
-      });
+      },downloads.setLocal);
       sync();
     }
     function trackRow(id){
@@ -23502,7 +23540,7 @@ window.FarmScore=(()=>{
       const {title,where,source}=collection[id],row=document.createElement('div');
       row.className='mix-row';
       row.innerHTML='<button type="button" class="mix-cue" data-choice="'+(source?'record-':'cue-')+id+'">'+
-        '<canvas width="144" height="96" aria-hidden="true"></canvas><span><b>'+esc(title)+'</b><small>'+esc(where)+(source?(source==='astounding'?' · Video':' · YouTube'):'')+
+        '<canvas width="144" height="96" aria-hidden="true"></canvas><span><b>'+esc(title)+'</b><small>'+esc(where)+
         '</small></span></button><button type="button" class="mix-like"></button>';
       row.firstChild.onclick=()=>{
         if(source){record(id);return;}
@@ -23510,9 +23548,9 @@ window.FarmScore=(()=>{
         remember();libraryMode(false);select(id);
       };
       row.lastChild.onclick=()=>favorite(id);
-      if(source&&source!=='astounding'){
+      if(source){
         const save=downloads.button();
-        if(save){downloads.bind(save,records[id]);row.lastChild.before(save);row.classList.add('mix-saveable');}
+        if(save){downloads.bind(save,records[id]);row.lastChild.before(save);}
       }
       const cover=row.querySelector('canvas');
       if(source)FarmRecords.art(cover,records[id]);
@@ -23525,7 +23563,7 @@ window.FarmScore=(()=>{
       const query=clean(search.value),terms=query.split(' ');
       // Keep game music searchable and preserve previously saved favorites.
       const rows=(favorites||query?allIds:elIds).filter(id=>{
-        const {title,where,voices}=collection[id];
+        const {title,where,voices=[]}=collection[id];
         const words=clean([title,where,...voices].join(' '));
         return (!favorites||hearts.has(id))&&terms.every(term=>words.includes(term));
       });
@@ -44843,7 +44881,7 @@ window.FarmDevices=(()=>{
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['YHWH','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],wobot:['Wobot','#193137'],record:['Record','#a43f4b'],
-    fish:['Fish','#177eac'],trees:['Trees','#a5dcf6'],rocks:['Rocks','#dc9d58'],
+    nature:['Nature','#78d9e1'],fish:['Fish','#177eac'],trees:['Trees','#a5dcf6'],rocks:['Rocks','#dc9d58'],
     cloudflare:['Cloudflare','#183957'],
     updates:[window.FarmNameless?.active?'Update All':'Updates','#357ac1'],videos:['Videos','#ca612d'],images:['Images','#537bc3'],invite:['Invite','#257763'],
     globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],grep:['grep','#12635f'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
@@ -45018,7 +45056,7 @@ window.FarmDevices=(()=>{
       d.restore();
     }else if(id==='historyDog'){
       FarmHistoryArt.icon(d);
-    }else if(['fish','trees','rocks'].includes(id)){
+    }else if(id==='nature'||FarmFieldGuides.ids.includes(id)){
       FarmFieldIcons.draw(id,d,el.width);
     }else if(id==='cloudflare'){
       // Sun over a two-tone cloud and a short terminal prompt.
@@ -45212,7 +45250,10 @@ window.FarmDevices=(()=>{
       matchMedia('(pointer: fine)').matches?'Hold or press F to star an app':'Hold an app to star it';
     root.querySelector('.pocket-status').after(grid,hint);
     const key='appStars.'+slot,stored=get(key,[]),stars=new Set(Array.isArray(stored)?stored:[]);
-    if(slot==='phone'&&stars.delete('projects'))stars.add('ideas');
+    if(slot==='phone'){
+      if(stars.delete('projects'))stars.add('ideas');
+      for(const id of FarmFieldGuides.ids)if(stars.delete(id))stars.add('nature');
+    }
     if(slot==='drawer.ramya'&&stars.delete('news'))stars.add('reading');
     let byColor=slot==='phone'&&sortByColor();
     const icons=entries.map(({id,click,choice,note,alert})=>{
@@ -45223,7 +45264,7 @@ window.FarmDevices=(()=>{
       if(note)b.title=note;
       b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Delete':'F');
       b.onclick=slot==='phone'?()=>launch(id,click,grid,b):click;
-      icon.width=icon.height=['gpt','what','score','abcHouse','switch','telepathy','fish','trees','rocks'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
+      icon.width=icon.height=['gpt','what','score','abcHouse','switch','telepathy','nature'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
       const caption=document.createTextNode('');
       b.append(icon,caption);
       function draw(){
@@ -45288,6 +45329,12 @@ window.FarmDevices=(()=>{
     if(slots.includes('inbox'))slots[slots.indexOf('inbox')]=slots.includes('messages')?null:'messages';
     // Prefer a separately pinned Ideas tile when upgrading a phone with both.
     if(slots.includes('projects'))slots[slots.indexOf('projects')]=slots.includes('ideas')?null:'ideas';
+    // Keep an existing Nature pin or reuse the first guide's slot. Other
+    // guide slots become empty without moving the player's remaining pins.
+    if(!slots.includes('nature')){
+      const guide=slots.findIndex(id=>FarmFieldGuides.ids.includes(id));
+      if(guide!==-1)slots[guide]='nature';
+    }
     const pins=slots.map((id,i)=>buttons.has(id)&&slots.indexOf(id)===i?id:null);
     let filling=-1;
     function chooseSlot(index){
@@ -45440,7 +45487,7 @@ window.FarmDevices=(()=>{
       switch:()=>open('switch'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score','library'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
-    for(const id of ['fish','trees','rocks'])actions[id]=()=>FarmFieldGuides.open(id);
+    actions.nature=()=>FarmFieldGuides.open();
     // Only offer Wobot the apps present on this phone. Opening one still uses
     // its normal screen, permissions and Back stack. No borrowed phones.
     actions.wobot=()=>FarmWobot.open(ids.filter(id=>id!=='wobot').map(id=>({id,name:apps[id][0],open:actions[id]})));
@@ -45472,8 +45519,8 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
-    if(window.FarmNameless?.active)return quick(root,['abcHouse','btsHouse','historyDog','system','updates','wobot','cloudflare','fish','trees','rocks','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
-    quick(root,['abcHouse','btsHouse','historyDog','invite','system','gpt','wobot','cloudflare','fish','trees','rocks',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas',
+    if(window.FarmNameless?.active)return quick(root,['abcHouse','btsHouse','historyDog','system','updates','wobot','cloudflare','nature','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
+    quick(root,['abcHouse','btsHouse','historyDog','invite','system','gpt','wobot','cloudflare','nature',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas',
       'dates','field','grep',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
@@ -238146,6 +238193,39 @@ window.FarmWobot=(()=>{
 'use strict';
 window.FarmFieldIcons=(()=>{
   const ink='#20223b',cream='#fff6ce';
+  const nature={
+    colors:{x:ink,y:'#ffcf49',o:'#ff943d',w:cream,h:'#fff',i:'#bdeafa',
+      m:'#7189af',s:'#40567d',d:'#164139',g:'#278450',l:'#87d451',
+      t:'#cf7d3c',a:'#41cace',b:'#2685b1',f:'#17618c'},
+    rows:[
+      '............................',
+      '....wwww...........xx.......',
+      '...wyyyyw.........xhhx......',
+      '..wyyyyyyw.......xhhihx.....',
+      '..wyyyyyyw......xhhhiihx....',
+      '..wyyyyyyw.....xhhhhiihhx...',
+      '...oyyyyo.....xhhmhiisiihx..',
+      '....oooo.....xhmmsmmissmihx.',
+      '......x.....xmmmsmmmsssssmhx',
+      '.....xlx...xmmmsmmmsmssssssx',
+      '....xlgdx.xmmmsmmmssmmsssssx',
+      '...xlggddxmmmsmmmssssmsssssx',
+      '..xllggdddxmmmmmssssssmssssx',
+      '....xggdxmmmssmsssssssssdddx',
+      '...xlggddxmsmssssssdddddgggx',
+      '..xllggdddxssssddddggggglllx',
+      '.xllgggddddxdddggglllllldddx',
+      '...xlggddxggllllldddddddaaax',
+      '..xlgggdddxdddddaiiiiaaabbax',
+      '.xllgggddddxaaaaaaabbbbbbwwx',
+      'xllgggddddddxbbwwbbbbbiiibbx',
+      'xxxxxxtxxxxxbbbbbbbfbbbbbbfx',
+      'xllllxtxlllggdffbbbbbbfffffx',
+      'xgggggggllllllgddfffiiiffffx',
+      'xdddddddgggggggggddffffffffx',
+      '.xxxxxxxxxxxxxxxxxxxxxxxxxx.'
+    ]
+  };
   const fish={
     colors:{x:ink,d:'#9d3440',r:'#ee5031',o:'#ff8a2e',y:'#ffcc51',w:cream,
       b:'#8ae6fd',a:'#245a89',h:'#fff'},
@@ -238243,7 +238323,7 @@ window.FarmFieldIcons=(()=>{
       '..xxxxx......xxxx...........'
     ]
   };
-  const guides={fish,trees,rocks};
+  const guides={nature,fish,trees,rocks};
   function draw(id,d,size=d.canvas.width){
     const {rows,colors}=guides[id];
     d.save();
@@ -238672,7 +238752,8 @@ window.FarmFieldSources={
 // Three local reading apps share a reader and use the same specimens as play.
 'use strict';
 window.FarmFieldGuides=(()=>{
-  const titles={fish:'Fish',trees:'Trees',rocks:'Rocks'};
+  const titles={fish:'Fish',rocks:'Rocks',trees:'Trees'};
+  const ids=Object.keys(titles);
   const examples={fish:'Bluegill, Thames…',trees:'Redwood, oak…',rocks:'Chalk, granite…'};
   const places={
     austin:'Austin & Pflugerville, TX',santabarbara:'Santa Barbara & Isla Vista, CA',
@@ -238727,7 +238808,29 @@ window.FarmFieldGuides=(()=>{
     }
     return refs;
   }
-  function open(app){
+  function icon(app){
+    const canvas=el('canvas');
+    canvas.width=canvas.height=36;canvas.setAttribute('aria-hidden','true');
+    FarmDevices.appIcon(canvas,app);
+    return canvas;
+  }
+  function open(){
+    showModal('Nature','farm-guide','<div id="nature-guides"></div>',()=>{});
+    modal.querySelector('#modal-title').prepend(icon('nature'));
+    const grid=modal.querySelector('#nature-guides');
+    for(const id of ids){
+      const tile=el('button');
+      tile.type='button';tile.dataset.app=id;
+      tile.append(icon(id),titles[id]);
+      tile.onclick=()=>{
+        // Touch browsers may leave focus on the page instead of the button.
+        tile.focus({preventScroll:true});
+        openGuide(id);
+      };
+      grid.append(tile);
+    }
+  }
+  function openGuide(app){
     const notes=FarmFieldReading[app],links=FarmFieldSources[app];
     const ids=Object.keys(notes).filter(id=>id!=='intro');
     const current=local(),home=ids.includes(current)?current:'austin';
@@ -238753,9 +238856,7 @@ window.FarmFieldGuides=(()=>{
     toggle.innerHTML='<input type="checkbox" id="field-grug"> Grug';
     const grug=toggle.firstElementChild;
     title.after(toggle);
-    const icon=el('canvas');
-    icon.width=icon.height=36;icon.setAttribute('aria-hidden','true');
-    FarmDevices.appIcon(icon,app);title.prepend(icon);
+    title.prepend(icon(app));
     const short={...Object.fromEntries(FarmTowns.all.map(t=>[t.id,t.name])),pyongyang:'Pyongyang',
       'alumni-gw':'Washington, DC','alumni-miami':'Coral Gables','alumni-hopkins':'Baltimore'};
     for(const id of ids)place.add(new Option(short[id]||labels[id].split(' · ')[0],id));
@@ -238844,7 +238945,7 @@ window.FarmFieldGuides=(()=>{
     });
     render();
   }
-  return {open};
+  return {open,ids};
 })();
 
 ;
