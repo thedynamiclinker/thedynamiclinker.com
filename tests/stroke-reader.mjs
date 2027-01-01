@@ -205,3 +205,16 @@ test("About us credits the fictional ward and points to public Ancestral downloa
     await r.click(mode);
   }
 });
+
+test("Strokeaholics Anonymous opens from Home and stays a placeholder in every reading mode",async () => {
+  const r=reader();
+  for (const toggle of ["simple","swear","simple","swear"]) {
+    assert.match(r.visit("home"),/href="#strokeaholics"/);
+    const page=r.visit("strokeaholics");
+    assert.match(page.replace(/<[^>]+>/g,""),/Strokeaholics Anonymous/);
+    assert.match(page,/Okay, look, this isn’t a group yet, but I feel like it sort of should be\./);
+    assert.match(page,/Fill in the details here later\./);
+    assert.doesNotMatch(page,/<form|<input|mailto:|href=|data-member=/);
+    await r.click(toggle);
+  }
+});

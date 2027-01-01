@@ -142,7 +142,32 @@ function home(){
  ${row('people',g('Who’s around?','People & places'),g('Wilmington and online.','Local groups, equipment and classes.'))}
  ${row('live/news',g('What’s new?', 'News & research'),g('What are they trying now?','Headlines, papers and studies.'))}
  ${row('theology','Theological Questions',g('Do your folks watch you from heaven?','For when a higher power strokes you.'))}
+ <a class="row group-link" href="#strokeaholics">${chair()}<strong>Strokeaholics Anonymous</strong>${ico('next')}</a>
  <div class="account-nav">${go('About us','about','link')}${window.members?.hosted?'':window.members?.links()||''}</div></div>`;
+}
+// The meeting has exactly one folding chair. No enrollment or mailing list.
+function chair(){
+ return `<svg class="chair" viewBox="0 0 152 126" aria-hidden="true" fill="none">
+ <ellipse cx="76" cy="112" rx="67" ry="8" fill="#192620" opacity=".14"/>
+ <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M85 59l-23 50m-9-53-23 51M48 25l9 37 29 48" stroke-width="7"/>
+ <path d="M32 26Q29 13 41 12l50-4q11-1 14 11l9 45 15 46M31 24l11 40 43 46M109 58l-47 52" stroke-width="7"/>
+ <path fill="#177864" stroke-width="4" d="M29 22q-1-7 6-8L89 9q9-1 11 7l3 14q1 7-7 8l-53 5q-9 1-11-6Z"/>
+ <path stroke="#8de1bc" stroke-width="3" d="M37 24l48-5"/>
+ <path stroke-width="4" fill="#13816c" d="M39 58l68-5 19 17v7l-70 4q-6 0-9-4l-9-12Z"/>
+ <path stroke-width="4" fill="#a2e7c5" d="M40 57l64-5q4 0 6 2l16 16-72 4-15-12q-3-4 1-5Z"/>
+ <path fill="#fffdf5" stroke-width="3" d="M65 41h21l-3 22q-7 3-15 0Z"/>
+ <path fill="#ef5831" stroke-width="2.5" d="M65 47h21l-1 10H66Z"/>
+ <path fill="#fffdf5" stroke-width="3" d="M61 37h28v6H61Z"/>
+ <path stroke-width="3" d="M71 31c4-5-5-6-1-12m10 10c4-5-5-7-1-12M13 56h10m-5-5v10m111-25h12m-6-6v12"/>
+ </g></svg>`;
+}
+function strokeaholics(){
+ return `<article class="meeting sheet" aria-labelledby="meeting-name">
+  <header>${chair()}<h1 id="meeting-name">Strokeaholics <span>Anonymous</span></h1></header>
+  <p>Okay, look, this isn’t a group yet, but I feel like it sort of should be.</p>
+  <p><i>Fill in the details here later.</i></p>
+ </article>`;
 }
 function theology(){
  return head(g('A word from us','An official statement'),'Theological Questions')+`<div class="reading">
@@ -454,7 +479,7 @@ function helpContent(){
  <p>${g('You can show someone this.','If it’s hard to find the words, show someone this message.')}</p><blockquote>“I’m having a hard time. Can you stay with me and help me tell my doctor today?”</blockquote></article>
  ${arRow(article('stroke-signs'))}${arRow(article('rough-day'))}${peRow(person('novant'))}`;
 }
-const version='1.2.2';
+const version='1.2.3';
 function wardCredits(){
  return `<section class="ward-credits" aria-labelledby="company">
  <header><b>About us</b>
@@ -570,6 +595,7 @@ function screen(){
    case 'laugh':return comedy();
    case 'doctors':return doctors();
    case 'theology':return theology();
+   case 'strokeaholics':return strokeaholics();
    case 'try':return ideas();
    case 'plan':return planPage(plans.find(p=>p.id===id)||plans[0]);
    case 'wins':return notebook();
