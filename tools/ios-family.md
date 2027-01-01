@@ -10,6 +10,18 @@ Push the app change. The app's hosted build publishes a device archive. The hub 
 
 Open the existing family invite once in Safari on an enabled iPhone or iPad. Tap **Install** beside the app. On future visits use [COO](https://ld0.org/yhwh/ios/) and **Check again**. The journal invite is independent. If the family invite is lost, an authorized maintainer can locate the folder containing the active multi-app releases.json in the hub's private FAMILY_IOS R2 bucket and append that folder's 32-character name to `https://ld0.org/yhwh/ios/#family=`. Anyone with the link can download packages that contain registered device identifiers. Keep it private.
 
+### Update All on an iPhone
+
+Install Wobot 1.1 or later from [COO setup](https://ld0.org/yhwh/ios/#setup-updates) in Safari on an enrolled iPhone with iOS 27 or later. Install over the existing copy. On this page, copy the family invite and open Wobot. Go to **App updates → Paste**. Optionally paste the Health journal invite under **Private invites** too. Treat the clipboard as private. Invites use separate device-only Keychain entries. Remove a link under **Private invites** to disconnect its publisher.
+
+On trusted Wi-Fi, pair once if needed. Approve Wobot in **Settings → Privacy & Security → Developer Mode**. Tap **Update All**, let iOS add the local VPN and keep Wobot open. Pairing grants developer access to this phone. The local VPN may disconnect another VPN. Updates work independently of voice, screen sharing and the AI download.
+
+After that, tap **Update All** on Wobot’s main screen. The button beside it opens settings and results. The website only opens the panel. **Review individually** keeps the Safari install flow for new apps, iPad and recovery.
+
+The updater checks only the 15 catalog IDs below, ignores offloaded placeholders and upgrades in place. First use can refresh equal versions once because different signed packages can share a build number. Later checks use verified per-app receipts. Each publisher must supply an unexpired catalog entry, an exact manifest and the signed package’s SHA-256. The app checks the installed target again immediately before each upgrade. iOS enforces signing and provisioning. A failure for one app leaves the others eligible. **Stop** prevents further work, though iOS may finish a request already accepted. Wobot goes last and can close during replacement. Reopen it to check the installed build.
+
+New app IDs must also be added to the allowlists in `native/wobot/ios/FamilyCatalog.swift` and `FamilyTransport.rs`. The hosted Mac runs offline Swift catalog tests before compiling the pinned on-device client. Use a registered test phone for a full release check. Make two older family apps available with saved data, leave a third uninstalled, update twice, verify the two builds and their data and confirm that the second pass skips them. Also test a missing journal invite and Wobot’s own update.
+
 ### Standalone BTS House updates
 
 Open the family invite in Safari on a registered device and tap **Install BTS House**. The app checks for updates on launch and when returning to the foreground after five minutes. Choose **Install Update** and confirm in iOS. If you tap **Later**, the next launch can offer that release again. The existing app stays playable offline. Keep it installed to preserve its local data.

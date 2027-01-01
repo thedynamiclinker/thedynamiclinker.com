@@ -11,6 +11,9 @@ builds={}
 expired=set()
 def intercept(route):
     u=urlsplit(route.request.url)
+    if u.netloc=='yhwh-health-ios.rskottap.workers.dev' and u.path.endswith('/releases.json'):
+        return route.fulfill(headers={'Access-Control-Allow-Origin':'https://ld0.org'},
+          json={'apps':{'yhwh-journal':{'build':'5-r2','expires':'2099-08-18T12:00:00Z'}}})
     if u.netloc!='ld0.org':return route.abort()
     if u.path.endswith('releases.json'):
         return route.fulfill(json={'apps':{s:{'build':builds.get(s,'22-r1'),
@@ -24,6 +27,7 @@ with sync_playwright() as p:
     for width in [320,393,720,1280]:
         c=b.new_context(viewport={'width':width,'height':900})
         c.route('**/*',intercept)
+        c.grant_permissions(['clipboard-read','clipboard-write'], origin='https://ld0.org')
         page=c.new_page()
         errors=[]
         page.on('pageerror', lambda e:errors.append(str(e)))
@@ -31,6 +35,8 @@ with sync_playwright() as p:
         page.goto(base)
         assert page.locator('a[href^="itms-services:"]').count()==0
         assert page.locator('#update-all').is_hidden()
+        assert page.locator('#get-wobot').is_hidden() and page.locator('#invite-copy').is_hidden()
+        assert page.locator('#open-wobot').get_attribute('href')=='wobot://updates'
         assert page.locator('a.family-install[href="todo/"]').count()==len(slugs)+1
         abc=page.locator('#abc-house a.app')
         assert abc.is_visible() and abc.get_attribute('href')=='/abc-house/'
@@ -75,6 +81,19 @@ with sync_playwright() as p:
             if (link) { event.preventDefault(); window.requests.push(link.href); }
           });
         }""")
+        # Setup never sends an invite through an app URL or copies it on page load.
+        page.goto(base+'#setup-updates')
+        page.locator('#update-guide[open]').wait_for()
+        assert page.locator('#copy-family').is_visible() and page.locator('#copy-journal').is_hidden()
+        assert page.locator('#open-wobot').get_attribute('href')=='wobot://updates'
+        assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth"),width
+        page.evaluate("navigator.clipboard.writeText('untouched')")
+        page.evaluate("document.querySelector('#copy-family').click()")
+        assert page.evaluate("navigator.clipboard.readText()")=='untouched'
+        page.locator('#copy-family').click()
+        assert page.evaluate("navigator.clipboard.readText()")==base+'#family='+'abcdef12'*4
+        assert page.evaluate('window.requests')==[]
+        page.locator('#update-guide summary').click()
         toggle=page.locator('#update-all')
         toggle.click()
         # Both web games update on launch, outside the signed app queue.
@@ -140,6 +159,16 @@ with sync_playwright() as p:
         pending.clear()
         builds.clear()
         expired.clear()
+        page.evaluate('document.addEventListener("click", event => { if (event.target.closest("a.family-install")) {event.preventDefault(); window.requestedWobot = event.target.href;} })')
+        page.locator('#get-wobot').click()
+        assert page.evaluate('window.requestedWobot')==page.locator('a[data-app="wobot"]').get_attribute('href')
+        page.goto(base+'#journal='+'abcdef45'*4)
+        page.locator('a[data-app="yhwh-journal"][href^="itms-services:"]').wait_for()
+        page.goto(base+'#setup-updates')
+        page.locator('#copy-journal').click()
+        assert page.evaluate("navigator.clipboard.readText()")==base+'#journal='+'abcdef45'*4
+        assert 'abcdef45' not in page.locator('#setup-updates').inner_html()
+        assert page.locator('#open-wobot').get_attribute('href')=='wobot://updates'
         assert not errors, errors
         print(width,'px, cloud controls and all private install URLs verified with test releases')
         c.close()

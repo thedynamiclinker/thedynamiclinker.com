@@ -105,7 +105,7 @@
     toggle.addEventListener('click', () => {
       panel.hidden = !panel.hidden;
       toggle.setAttribute('aria-expanded', String(!panel.hidden));
-      toggle.textContent = panel.hidden ? 'Update All' : 'Close';
+      toggle.textContent = panel.hidden ? 'Review individually' : 'Close';
       if (!panel.hidden) start();
     });
     review.addEventListener('click', () => start(true));
@@ -144,11 +144,61 @@
       if (!ready.size) {
         panel.hidden = true;
         toggle.setAttribute('aria-expanded', 'false');
-        toggle.textContent = 'Update All';
+        toggle.textContent = 'Review individually';
       } else if (!panel.hidden) start();
     };
   }
   const updateQueue = setupUpdates();
+
+  // The web page cannot see installed versions. Let iOS open the native panel
+  // without putting credentials or commands in a custom URL. Transfer an invite
+  // only on the owner's explicit copy action after this publisher responded.
+  function setupWobot() {
+    const element = id => document.getElementById(id);
+    const install = element('get-wobot');
+    if (!install?.addEventListener || location.origin !== 'https://ld0.org' ||
+        location.pathname !== '/yhwh/ios/' || window.top !== window) return () => {};
+    const help = () => {
+      if (location.hash === '#setup-updates') element('update-guide').open = true;
+    };
+    help();
+    window.addEventListener('hashchange', help);
+    const wobot = installs.find(row => row.slug === 'wobot')?.link;
+    install.addEventListener('click', () => {
+      if (!install.hidden && wobot?.href.startsWith('itms-services:')) wobot.click();
+    });
+    const result = element('copy-result');
+    const sources = new Map();
+    for (const key of ['family', 'journal']) {
+      element('copy-' + key).addEventListener('click', async event => {
+        const source = sources.get(key);
+        if (!event.isTrusted || !source) return;
+        if (source.until <= Date.now()) {
+          result.textContent = 'Check again for a current signed release.';
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText('https://ld0.org/yhwh/ios/#' + key + '=' + source.invite);
+          result.textContent = 'Private invite copied. Open Wobot and tap Paste in App updates.';
+        } catch {
+          result.textContent = 'Copy your original private invite instead, then paste it in Wobot.';
+        }
+      });
+    }
+    return (key, invite, until) => {
+      if (key === 'family') {
+        install.hidden = !wobot?.href.startsWith('itms-services:');
+        element('find-wobot').hidden = !install.hidden;
+        install.textContent = wobot?.textContent || 'Install Wobot';
+      }
+      if (/^[a-f0-9]{32}$/.test(invite) && until > Date.now()) sources.set(key, {invite, until});
+      else sources.delete(key);
+      element('copy-' + key).hidden = !sources.has(key);
+      element('invite-copy').hidden = !sources.size;
+      result.textContent = sources.size ? '' : 'Open your original invite in Safari to enable copying.';
+    };
+  }
+  const setInvite = setupWobot();
 
   // The personal journal and the other family apps have separate publishers.
   // Never use a family catalog entry or an unsigned download for this install.
@@ -160,6 +210,7 @@
     const allowed = location.origin === 'https://ld0.org' && location.pathname === '/yhwh/ios/';
     let invite, expires, revision = 0;
     function disable(message) {
+      setInvite('journal', null, 0);
       link.removeAttribute('href');
       updateQueue(link, null);
       link.setAttribute('aria-disabled', 'true');
@@ -209,6 +260,7 @@
         link.textContent = 'Install YHWH Health';
         status.textContent = 'Ready for registered iPhones.';
         updateQueue(link, release);
+        setInvite('journal', invite, expires);
       } catch {
         if (current === revision) disable('Private release unavailable. Check the invite or try again later.');
       }
@@ -238,7 +290,7 @@
   let checking = false;
 
   function render(unavailable = false) {
-    let ready = 0;
+    let ready = 0, until = 0;
     const waiting = [];
     for (const { link, slug, status, label, fallback } of installs) {
       const release = releases[slug];
@@ -264,6 +316,7 @@
             message = 'You requested this build. Tap again to reinstall.';
           }
         }
+        until = Math.max(until, expiry);
         ready++;
       } else {
         link.href = fallback;
@@ -281,6 +334,7 @@
       updateQueue(link, release);
       if (status) status.textContent = message;
     }
+    setInvite('family', token, until);
     announce(unavailable
       ? 'The family release list is unavailable. See Install help or try again later.'
       : `${ready} of ${installs.length} family apps ready for registered devices.` +

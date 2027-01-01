@@ -36,9 +36,18 @@
     details { margin-block: .85rem; }
     summary { color: var(--root-muted); cursor: pointer; text-decoration: underline; text-underline-offset: .18em; }
     .update-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; margin: 0 0 1rem; }
-    .update-actions button { border: 0; padding: 0; min-height: 44px; font: inherit; text-decoration: underline; text-underline-offset: .2em; background: none; color: var(--root-accent); cursor: pointer; }
+    .update-actions button, .update-actions a { border: 0; padding: 0; min-height: 44px; font: inherit; text-decoration: underline; text-underline-offset: .2em; background: none; color: var(--root-accent); cursor: pointer; }
     .update-actions .primary { background: var(--root-accent); color: var(--root-bg); border-radius: .4rem; padding: .65rem 1rem; text-decoration: none; font-weight: 650; }
     .update-actions button:disabled { opacity: .55; cursor: default; }
+    #setup-updates { margin: 0 0 1.25rem; padding: 1.1rem; border: 1px solid var(--root-rule); border-radius: .8rem; scroll-margin-top: 6rem; }
+    #setup-updates h2 { margin: 0; font-size: 1.5rem; }
+    #setup-updates p, #setup-updates li { line-height: 1.5; margin: .6rem 0; }
+    #setup-updates ol { padding-inline-start: 1.3rem; }
+    #setup-updates .update-actions { margin: .4rem 0 0; }
+    #setup-updates details { margin-bottom: 0; }
+    #setup-updates :is(small, p) { color: var(--root-muted); }
+    #setup-updates [hidden] { display: none; }
+    .update-actions a { display: inline-flex; align-items: center; box-sizing: border-box; }
     #update-queue { border-top: 1px solid var(--root-rule); padding-top: 1rem; margin-bottom: 1.5rem; }
     #update-queue p { line-height: 1.45; color: var(--root-muted); margin: .5rem 0 .9rem; }
     #update-current { display: flex; align-items: center; gap: .8rem; min-height: 3rem; font-size: 1.25rem; font-weight: 650; }
@@ -47,7 +56,7 @@
     .native small { color: var(--root-muted); }
     .dos-title { font-size: clamp(1.65rem, 5vw, 2.2rem); }
   </style>
-  <script defer src="/yhwh/ios/family-install.js?v=family-7"></script>
+  <script defer src="/yhwh/ios/family-install.js?v=family-8"></script>
 </head>
 <body>
   <header class="masthead">
@@ -64,12 +73,38 @@
       <h1>iOS apps</h1>
       <a class="todo" href="todo/">Install help</a>
     </div>
-    <p id="family-status" aria-live="polite">For native apps, open your private family link once in Safari on a registered iPhone or iPad. Then use Update All or tap Install beside an app. The Health journal has its own invite.</p>
+    <p id="family-status" aria-live="polite">For native apps, open your private family link once in Safari on a registered iPhone or iPad. Install Wobot once for Update All on iPhone, or tap Install beside an app. The Health journal has its own invite.</p>
+    <section id="setup-updates" aria-labelledby="updater-title">
+      <h2 id="updater-title">Update All on iPhone</h2>
+      <p>Wobot updates only the apps you have. After setup, open Wobot on Wi-Fi and tap <strong>Update All</strong>. Requires iOS 27 or later.</p>
+      <div class="update-actions">
+        <a id="open-wobot" class="primary" href="wobot://updates">Open Wobot</a>
+        <button id="get-wobot" hidden>Install Wobot</button>
+        <a id="find-wobot" href="#wobot">Get Wobot</a>
+      </div>
+      <details id="update-guide">
+        <summary>Set up Update All</summary>
+        <div id="invite-copy" hidden>
+          <small>These links allow private downloads. Copy only on your own device and paste only in Wobot. Your clipboard may sync to other devices.</small>
+          <div class="update-actions">
+            <button id="copy-family" hidden>Copy family invite</button>
+            <button id="copy-journal" hidden>Copy journal invite</button>
+          </div>
+        </div>
+        <small id="copy-result" role="status">Open your original invite in Safari to enable copying.</small>
+        <ol>
+          <li>Use Safari to install or update Wobot to 1.1 or later. Keep your apps installed.</li>
+          <li>Tap <strong>Copy family invite</strong>, then <strong>Open Wobot → Paste</strong>. To include the Health journal, repeat with its invite under <strong>Private invites</strong>.</li>
+          <li>On trusted Wi-Fi, tap <strong>Pair this iPhone</strong> if needed. Approve Wobot in <strong>Settings → Privacy &amp; Security → Developer Mode</strong>. Return to Wobot and tap <strong>Update All</strong>. Allow the local VPN and keep Wobot open.</li>
+        </ol>
+        <p>Pairing gives Wobot developer access to this phone. Its local VPN can interrupt another VPN. Updates work without voice setup, AI downloads or screen sharing.</p>
+      </details>
+    </section>
     <div class="update-actions">
-      <button id="update-all" class="primary" aria-controls="update-queue" aria-expanded="false" hidden>Update All</button>
+      <button id="update-all" aria-controls="update-queue" aria-expanded="false" hidden>Review individually</button>
       <button id="recheck" hidden>Check again</button>
     </div>
-    <section id="update-queue" aria-label="Update All" hidden>
+    <section id="update-queue" aria-label="Individual installs" hidden>
       <div aria-live="polite" aria-atomic="true">
         <small id="update-progress"></small>
         <div id="update-current"><img id="update-icon" width="44" height="44" alt="" hidden><span id="update-name"></span></div>
@@ -233,7 +268,7 @@
         <a class="family-install" data-app="wobot" data-update-label="Update Wobot" aria-describedby="wobot-status" href="todo/">Install Wobot</a>
         <small id="wobot-status" data-install-status="wobot">Open your family invite to install.</small>
       </div>
-      <p>For updates, tap <strong>Tools → Check for updates</strong> in Wobot. In Safari, use the button above or <strong>Update All</strong>. Keep the app installed to preserve setup.</p>
+      <p>Use <a href="#setup-updates">App updates</a> for the whole family of apps. To update just Wobot, use the button above. Keep Wobot installed to preserve setup.</p>
       <details><summary>First setup and voice controls</summary>
         <p>On trusted Wi-Fi, open Wobot and tap <strong>Pair this iPhone</strong>. Approve Wobot under <strong>Settings → Privacy &amp; Security → Developer Mode</strong>. Return to Wobot, tap <strong>Check connection</strong> and allow the local VPN. It may interrupt another VPN. Follow the prompts to download the 2.6 GB model.</p>
         <p>For voice, tap <strong>Start</strong>, turn on <strong>Microphone</strong> and choose <strong>Share Entire Screen</strong>. Try “Open Calculator.” To type instead, turn off the mic in Wobot and enter your request before you tap <strong>Start</strong>.</p>
