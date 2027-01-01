@@ -20,6 +20,7 @@ for (const [version, name, type] of [
   ['v8', 'Elastic-Heart-Yahweh.mp4', 'video/mp4'],
   ['v11', 'Elastic-Heart-YHWH-Abraham-V2.mp4', 'video/mp4'],
   ['v14', 'My-Eyes.mp4', 'video/mp4'],
+  ['v18', 'My-Eyes-V2.mp4', 'video/mp4'],
   ['v12', 'Chandelier-Yahweh-V3.mp4', 'video/mp4'],
   ['v12', 'Take-Me-to-Church-Yahweh-V3.mp4', 'video/mp4'],
   ['v9', 'From-Gods-Perspective-YHWH.mp4', 'video/mp4'],
@@ -30,7 +31,7 @@ for (const [version, name, type] of [
   ['v4', 'Take-Me-to-Church-Yahweh.mp4', 'video/mp4'],
   ['v3', 'Chandelier-Starlight.mp4', 'video/mp4']
 ]) {
-  const inCreator = ['v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12', 'v14', 'v15'].includes(version);
+  const inCreator = ['v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12', 'v14', 'v15', 'v18'].includes(version);
   const path = '/ancestral/tubes/' + version + '/' + name;
   test(name + ' only offers opt-in attachments for Creator', async () => {
     const preview = {async fetch(request) {
@@ -136,6 +137,7 @@ for (const [revision, file] of [
   ['v8', 'Elastic-Heart-Yahweh.mp4'],
   ['v11', 'Elastic-Heart-YHWH-Abraham-V2.mp4'],
   ['v14', 'My-Eyes.mp4'],
+  ['v18', 'My-Eyes-V2.mp4'],
   ['v12', 'Chandelier-Yahweh-V3.mp4'],
   ['v12', 'Take-Me-to-Church-Yahweh-V3.mp4'],
   ['v9', 'From-Gods-Perspective-YHWH.mp4'],
@@ -150,6 +152,11 @@ for (const [revision, file] of [
       assert.equal((await read(other)).status, 404);
   }
   const movie = await read(file);
+  if (revision === 'v18') {
+    assert.equal(movie.headers.get('etag'), '"f6c70b1169a4b548fd973d4620991a73edebff47d41bd2e4ff2a2c212aba161e"');
+    assert.equal(movie.headers.get('content-length'), '161135484');
+    assert.equal((await read('My-Eyes.mp4')).status, 404);
+  }
   if (revision === 'v14') {
     assert.equal(movie.headers.get('etag'), '"a32c6ee5815da74ca9041708b26ca050bbfadcd48206e5ae0964d52f28aa59bd"');
     assert.equal(movie.headers.get('content-length'), '147043447');
