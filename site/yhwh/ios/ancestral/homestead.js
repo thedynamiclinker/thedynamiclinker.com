@@ -21346,7 +21346,7 @@ window.FarmRecords=(()=>{
     const stage=pane.querySelector('.mix-stage'),original=pane.querySelector('a');
     const bridge=window.AncestralGPT;
     const native=!!(bridge?.playRecord&&bridge.recordFrame&&bridge.stopRecord);
-    let frame,previous='',closed=false;
+    let frame,previous='',closed=false,stopLocal,streaming=false;
     const stopped=()=>done(false,true);
     // UIKit/Android keep remote content isolated from the game's bridge.
     // Only send geometry when the visible video slot actually moves.
@@ -21370,39 +21370,48 @@ window.FarmRecords=(()=>{
       observer.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener('record-closed',stopped);
-      if(native&&!fromNative)bridge.stopRecord();
+      stopLocal?.();
+      if(native&&streaming&&!fromNative)bridge.stopRecord();
       const clip=stage.querySelector('video');
       if(clip){clip.pause();clip.removeAttribute('src');clip.load();}
       stage.replaceChildren();pane.hidden=true;delete pane.dataset.score;
       if(root.isConnected&&modal.open)back(replacing);
     }
-    pane.querySelector('button:not(.tube-save)').onclick=()=>done();
+    pane.querySelector('.mix-stop').onclick=()=>done();
     original.href=movieTrack?movie:'https://www.youtube.com/watch?v='+track.source+'&t='+track.start+'s';
     original.title=movieTrack?'Open video':'Open YouTube';
     original.setAttribute('aria-label',original.title);
-    if(native){
-      original.hidden=!bridge.openRecord;
-      original.onclick=e=>{e.preventDefault();bridge.openRecord(track.source,track.start);};
-      window.addEventListener('record-closed',stopped,{once:true});
-      try{bridge.playRecord(track.source,track.start);position();}
-      catch{queueMicrotask(()=>done());toast('Could not open the player.');}
-    }else{
-      original.hidden=false;
-      original.onclick=null;
-      if(movieTrack){
-        const v=document.createElement('video');
-        v.playsInline=true;v.controls=true;v.src=movie;
-        v.onerror=()=>{if(v.isConnected)toast('Could not stream the video. Try Open video.');};
-        stage.append(v);v.play().catch(()=>{});
+    original.hidden=native&&!bridge.openRecord;
+    original.onclick=native?e=>{
+      e.preventDefault();
+      bridge.openRecord(track.source,track.start);
+      if(!streaming)done();
+    }:null;
+    function stream(){
+      if(closed||streaming)return;
+      streaming=true;
+      if(native){
+        window.addEventListener('record-closed',stopped,{once:true});
+        try{bridge.playRecord(track.source,track.start);position();}
+        catch{queueMicrotask(()=>done());toast('Could not open the player.');}
       }else{
-        const f=document.createElement('iframe');
-        f.title=track.title+' · YouTube';f.referrerPolicy='strict-origin-when-cross-origin';
-        f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
-        f.sandbox='allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox';
-        f.src='https://www.youtube-nocookie.com/embed/'+track.source+'?playsinline=1&autoplay=1&start='+track.start;
-        stage.append(f);
+        if(movieTrack){
+          const v=document.createElement('video');
+          v.playsInline=true;v.controls=true;v.src=movie;
+          v.onerror=()=>{if(v.isConnected)toast('Could not stream the video. Try Open video.');};
+          stage.append(v);v.play().catch(()=>{});
+        }else{
+          const f=document.createElement('iframe');
+          f.title=track.title+' · YouTube';f.referrerPolicy='strict-origin-when-cross-origin';
+          f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
+          f.sandbox='allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox';
+          f.src='https://www.youtube-nocookie.com/embed/'+track.source+'?playsinline=1&autoplay=1&start='+track.start;
+          stage.append(f);
+        }
       }
     }
+    if(!movieTrack&&window.TubeFiles?.request)stopLocal=FarmTubes.replay(stage,track,stream);
+    else stream();
     return done;
   }
   return {catalog,art,custom,covers,pixelate,play};
@@ -21436,6 +21445,61 @@ window.FarmTubes=(()=>{
     }
     return (out.replace(/^[.\s-]+|[.\s-]+$/g,'')||'download')+'.'+format;
   }
+  // Resolve from local metadata only, including older downloads made before
+  // Tubes remembered IDs. Never use a filename as a path or ask YouTube.
+  function matchMovie(track,movies,format='mp4'){
+    const {source,title,where}=track;
+    if(!/^[\w-]{11}$/.test(source)||!Array.isArray(movies)||!['mp4','mp3'].includes(format))return null;
+    const artist=where.split(' · ')[0],original=artist+' - '+title;
+    const names=[false,true].map(fix=>filename(original,format,fix).slice(0,-4).toLowerCase());
+    const fixedId=fixNames(source).replace(/^-|-$/g,'');
+    const words=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’‘]/g,'')
+      .replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+    const song=words(title),by=words(artist),parts=song.split(' ');
+    const has=(s,term)=>term&&(' '+s+' ').includes(' '+term+' ');
+    function score(stem){
+      const tagged=stem.match(/\[([\w-]{11})\]/);
+      if(tagged)return tagged[1]===source?120:0;
+      if(stem.split(/[^\w-]+/).includes(source)||stem.endsWith('-'+source))return 120;
+      if(names.includes(stem.toLowerCase()))return 110;
+      // fixnames drops brackets, folds case and turns underscores into dashes.
+      if(fixedId.length>=8&&(stem===fixedId||stem.endsWith('-'+fixedId)))return 105;
+      // A different ID can survive even after the brackets are stripped.
+      const tail=stem.match(/(?:^|[\s(-])([\w-]{11})\)?$/)?.[1];
+      if(tail&&/[a-z]/i.test(tail)&&/\d/.test(tail))return 0;
+      const text=words(stem).replace(/\b(?:official(?: music)? video|official audio|music video|lyric video|lyrics?|hd|uhd|4k|\d{3,4}p)\b/g,' ')
+        .replace(/ +/g,' ').trim();
+      if(!song||!by)return 0;
+      if(text===by+' '+song||text===song+' '+by)return 95;
+      if(has(text,by)){
+        const rest=(' '+text+' ').replace(' '+by+' ',' ').trim();
+        if(has(rest,song))return 88;
+        // A truncated title or one missing a word still needs the artist
+        // and most of a multi-word title, including its beginning or end.
+        if(parts.length>=4&&(has(rest,parts[0])||has(rest,parts.at(-1)))&&
+           parts.filter(word=>has(rest,word)).length>=parts.length*.75)return 78;
+      }
+      return text===song&&song.replace(/ /g,'').length>=9?75:0;
+    }
+    let best=null,high=0,next=0;
+    for(const file of movies){
+      if(!file?.key||typeof file.name!=='string'||/^[.]|[/\\]/.test(file.name)||
+         !file.name.toLowerCase().endsWith('.'+format))continue;
+      if(file.source){
+        if(file.source===source)return file;
+        continue;
+      }
+      const base=file.name.slice(0,-4);
+      const stem=names.includes(base.toLowerCase())?base:base.replace(/\s*\(\d{1,3}\)$/,'');
+      if(/\.(?:part|tmp|temp|f\d+)$/i.test(stem))continue;
+      const value=score(stem);
+      if(value>high){next=high;high=value;best=file;}
+      else if(value>next)next=value;
+    }
+    // An exact name or ID can have duplicate copies. Don't guess between
+    // two different recordings whose only evidence is similar wording.
+    return high>=105||high-next>=8?best:null;
+  }
   let sequence=0;
   function request(op,fields={}){
     const id='tube-'+(++sequence);
@@ -21457,14 +21521,64 @@ window.FarmTubes=(()=>{
       catch{finish();reject(Error('Downloads are unavailable on this device.'));}
     });
   }
-  const folderKey='ancestral.tubes.destination.v1';
-  const downloads={key:'downloads',label:'Downloads'};
-  function savedFolder(){
+  // Keep the two destinations independent. An old, shared Downloads default
+  // must not silently redirect new songs or videos.
+  const folderKey=format=>'ancestral.tubes.destination.v2.'+format;
+  const standard={
+    mp3:{key:'music',label:'Music/Ancestral'},
+    mp4:{key:'movies',label:'Movies/Ancestral'}
+  };
+  function savedFolder(format){
     try{
-      const f=JSON.parse(localStorage.getItem(folderKey));
+      const f=JSON.parse(localStorage.getItem(folderKey(format)));
       if(f&&typeof f.label==='string'&&typeof f.key==='string')return f;
     }catch{}
-    return downloads;
+    return standard[format];
+  }
+  // No network request while looking for a local copy. A slow file provider
+  // must not block streaming or take over a newer selection when it replies.
+  function replay(stage,track,stream){
+    let stopped=false,player,timer,release,choices=[];
+    const active=()=>!stopped&&stage.isConnected&&modal.open;
+    function clear(){
+      clearTimeout(timer);
+      player?.dispose();player=null;
+      release?.();release=null;
+      stage.replaceChildren();
+    }
+    function stop(){
+      if(stopped)return;
+      stopped=true;
+      clear();
+    }
+    function remote(){
+      if(!active())return;
+      stop();stream();
+    }
+    async function next(){
+      if(!active())return;
+      clear();
+      const file=choices.shift();
+      if(!file){remote();return;}
+      timer=setTimeout(remote,1500);
+      try{
+        const {url}=await request('play',{key:file.key});
+        if(!/^\/tube-movies\/[a-f0-9-]{36}\.mp[34]$/i.test(url))throw Error('Invalid media handle');
+        const revoke=()=>request('release',{url}).catch(()=>{});
+        if(!active()){revoke();return;}
+        release=revoke;
+        clearTimeout(timer);
+        timer=setTimeout(next,3500);
+        player=FarmHomeMovies.inline(stage,track,url,()=>clearTimeout(timer),next);
+      }catch{next();}
+    }
+    timer=setTimeout(remote,1800);
+    request('movies',{source:track.source}).then(({movies})=>{
+      if(!active())return;
+      choices=['mp4','mp3'].map(format=>matchMovie(track,movies,format)).filter(Boolean);
+      next();
+    }).catch(remote);
+    return stop;
   }
   const arrow='<svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">'+
     '<path d="M7 1h4v7h4v2h-2v2h-2v2H7v-2H5v-2H3V8h4zM1 12h2v3h12v-3h2v5H1z"/></svg>';
@@ -21478,7 +21592,7 @@ window.FarmTubes=(()=>{
     banner.type='button';banner.className='tube-transfer';banner.hidden=true;
     root.append(panel);root.querySelector('.mix-find').before(banner);
     const find=s=>panel.querySelector(s);
-    let page='',item,format,original,clean,folder,trigger,scroll,path=[],browse=true;
+    let page='',item,format,original,folder,trigger,scroll,path=[],browse=true;
     let generation=0,poll,disposed=false,state={},pending=false,revision=0;
     const active=()=>!disposed&&root.isConnected&&modal.open;
     const currentTrack=()=>Object.values(records).find(t=>t.source===state.source);
@@ -21497,7 +21611,7 @@ window.FarmTubes=(()=>{
       if(!track||track.source==='astounding'||pending)return;
       item=track;trigger=b;scroll=modal.scrollTop;
       original=track.where.split(' · ')[0]+' - '+track.title;
-      folder=savedFolder();format='';clean=true;path=[];
+      format='';path=[];
       root.classList.add('tube-open');
       panel.hidden=false;
       if(state.busy)showTransfer();else choose();
@@ -21539,23 +21653,23 @@ window.FarmTubes=(()=>{
         '<button type="button" data-format="mp3"><span>Audio</span> MP3</button>'+
         '<button type="button" data-format="mp4"><span>Video</span> MP4</button></div>');
       for(const b of panel.querySelectorAll('[data-format]'))b.onclick=()=>{
-        format=b.dataset.format;confirm();
+        format=b.dataset.format;folder=savedFolder(format);confirm();
       };
     }
     function confirm(){
       draw('confirm','<div class="tube-name"><label for="tube-file">File name</label>'+
-        '<label><input type="checkbox" class="tube-fix"> Fix names</label></div>'+
+        '<small>Fix names on</small></div>'+
         '<input type="text" id="tube-file" maxlength="250" autocomplete="off" autocapitalize="off" spellcheck="false">'+
         '<output class="tube-preview" for="tube-file"></output>'+
         '<button class="tube-destination" type="button">'+folderIcon+'<span></span><small>Change</small></button>'+
         '<button class="tube-start tube-action" type="button">'+arrow+' Download '+format.toUpperCase()+'</button>');
-      const field=find('#tube-file'),fix=find('.tube-fix'),save=find('.tube-start');
-      field.value=original;fix.checked=clean;
+      const field=find('#tube-file'),save=find('.tube-start');
+      field.value=original;
       const preview=()=>{
-        original=field.value;clean=fix.checked;
-        find('output').textContent=filename(original,format,clean);
+        original=field.value;
+        find('output').textContent=filename(original,format,true);
       };
-      field.oninput=fix.onchange=preview;preview();
+      field.oninput=preview;preview();
       field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();field.blur();}};
       find('.tube-destination span').textContent=folder.label;
       find('.tube-destination').onclick=()=>{path=[];folders();};
@@ -21565,7 +21679,7 @@ window.FarmTubes=(()=>{
         pending=true;save.disabled=true;revision++;
         message('Preparing…');
         try{
-          const answer=await request('start',{source:item.source,format,name:filename(original,format,clean),folder:folder.key});
+          const answer=await request('start',{source:item.source,format,name:filename(original,format,true),folder:folder.key});
           if(!active())return;
           state=answer.state;
           if(generation===token)showTransfer();
@@ -21587,7 +21701,7 @@ window.FarmTubes=(()=>{
       if(here){
         find('.tube-once').onclick=()=>{folder=here;confirm();};
         find('.tube-default').onclick=()=>{
-          try{localStorage.setItem(folderKey,JSON.stringify(here));}
+          try{localStorage.setItem(folderKey(format),JSON.stringify(here));}
           catch{message('Could not remember this folder. Try Use once.');return;}
           folder=here;confirm();message('Default folder saved.');
         };
@@ -21604,13 +21718,13 @@ window.FarmTubes=(()=>{
       }
       box.textContent='Reading folders…';
       try{
-        const data=here?(!browse||here.key==='downloads'?{folders:[]}:
+        const data=here?(!browse||here.key==='downloads'||here.key===standard[format].key?{folders:[]}:
           await request('children',{folder:here.key})):await request('folders');
         if(!current())return;
         if(!here)browse=data.browse!==false;
-        const saved=savedFolder();
+        const saved=savedFolder(format);
         let entries=data.folders;
-        if(!here)entries=[...new Map([downloads,saved,...entries].map(f=>[f.key,f])).values()];
+        if(!here)entries=[...new Map([standard[format],saved,...entries].map(f=>[f.key,f])).values()];
         box.replaceChildren();
         for(const f of entries){
           const b=document.createElement('button');
@@ -21671,7 +21785,7 @@ window.FarmTubes=(()=>{
     check();
     return {button,bind,back,dispose(){disposed=true;clearTimeout(poll);}};
   }
-  return {attach,fixNames,filename};
+  return {attach,fixNames,filename,matchMovie,replay};
 })();
 
 ;
@@ -23314,6 +23428,8 @@ window.FarmScore=(()=>{
     }
     function up(){
       if(downloads.back())return true;
+      const shrink=find('.mix-stage .reel-theater [data-movie=size]');
+      if(shrink){shrink.click();return true;}
       if(endRecord){endRecord();return true;}
       const cover=find('.mix-photo');
       if(!cover.hidden){cover.hidden=true;return true;}
@@ -23336,7 +23452,7 @@ window.FarmScore=(()=>{
     const cache=new Map();
     const releaseCovers=FarmRecords.covers(root,()=>current.id,id=>{cache.delete(id);render();});
     function record(id){
-      if(recordId===id)return;
+      // A second tap is a restart. Check again in case a download just finished.
       search.blur();
       // Keep the Library, its scroll position and the current filter mounted.
       endRecord?.(true);
@@ -240133,8 +240249,8 @@ window.FarmImages=(()=>{
 
 ;
 /* farm-home-movies.js */
-/* Only the visible movie has a blob URL. Files stay in the open viewer,
-   outside the story, the family room and the offline cache. */
+/* The visible movie owns one blob URL or a temporary Tubes stream.
+   Files stay outside the story, the family room and the offline cache. */
 'use strict';
 window.FarmHomeMovies=(()=>{
   const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
@@ -240196,31 +240312,32 @@ window.FarmHomeMovies=(()=>{
       return true;
     },box);
   }
-  function setup(panel,enterPlayer){
+  function playerMarkup(audio=false){
     const button=(id,label,mark=label)=>'<button type="button" data-movie="'+id+'" aria-label="'+label+'">'+mark+'</button>';
-    panel.innerHTML='<input type="file" multiple accept="video/*" aria-label="Choose videos" hidden>'+
-      '<div class="movie-empty"><canvas width="160" height="80" aria-hidden="true"></canvas></div>'+
-      '<div class="movie-player" hidden>'+button('back','Back','‹ Back')+
+    return '<div class="movie-player">'+button('back','Back','‹ Back')+
         '<div class="movie-title"><bdi></bdi><small></small></div>'+
-        '<div class="movie-stage"><video playsinline preload="metadata" aria-label="Home movie"></video>'+
-        '<canvas aria-hidden="true" hidden></canvas><output hidden></output></div>'+
+        '<div class="movie-stage">'+
+        (audio?'<audio preload="auto"></audio>':'<video playsinline preload="metadata" aria-label="Home movie"></video>')+
+        '<canvas aria-hidden="true" hidden></canvas>'+(audio?'<canvas class="tube-art" aria-hidden="true"></canvas>':'')+
+        '<output hidden></output></div>'+
         '<div class="movie-tools">'+
         '<div class="reel-bar"><output>0:00</output><input aria-label="Playback position" type="range" min="0" max="0" step="0.05" value="0"><span>0:00</span></div>'+
         '<div class="reel-buttons">'+button('prev','Previous video','❙◀')+button('rewind','Back ten seconds','−10')+
         button('toggle','Play','▶')+button('forward','Forward ten seconds','+10')+button('next','Next video','▶❙')+'</div>'+
         '<div class="reel-buttons">'+button('pixels','Pixel view','Pixels')+button('speed','Playback speed','1×')+
-        button('mute','Mute')+button('size','Expand')+'</div></div></div>'+
-      '<p class="movie-status" role="status"></p>'+button('choose','Choose videos')+
-      '<p class="movie-private">Choose one or more videos. They stay on this device.</p>'+
-      '<div class="movie-queue"></div>';
+        button('mute','Mute')+button('size','Expand')+'</div></div></div>';
+  }
+  // The same decoder, transport and touch gestures serve the file picker and
+  // an inline Tubes recording. Only the picker owns object URLs or a queue.
+  function bindPlayer(panel,step,inline){
+    const audio=!!inline?.audio;
     const find=selector=>panel.querySelector(selector),at=id=>find('[data-movie='+id+']');
-    const picker=find('input'),player=find('.movie-player'),stage=find('.movie-stage'),video=find('video');
+    const player=find('.movie-player'),stage=find('.movie-stage'),video=find('video,audio');
     const canvas=find('.movie-stage canvas'),ctx=canvas.getContext('2d'),message=find('.movie-status');
-    const seek=find('.reel-bar input'),hint=find('.movie-stage output'),queue=find('.movie-queue');
+    const seek=find('.reel-bar input'),hint=find('.movie-stage output');
     const rates=[1,1.25,1.5,2,.5,.75];
-    let files=[],index=0,url='',speed=0,pixels=false,intro=false,frame,fade,tap,drag,level=1;
+    let url='',speed=0,pixels=false,intro=false,frame,fade,tap,drag,level=1;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    television(find('.movie-empty canvas'));
     const label=(button,name,text=name)=>{button.textContent=text;button.setAttribute('aria-label',name);};
     function show(line){
       clearTimeout(fade);hint.textContent=line;hint.hidden=false;
@@ -240235,6 +240352,7 @@ window.FarmHomeMovies=(()=>{
     // Begin as a tiny moving sprite, then let the original video through.
     // Once revealed, the device decoder paints directly with no frame copies.
     function draw(){
+      if(audio)return;
       cancelAnimationFrame(frame);
       if(intro&&video.currentTime>=.9)intro=false;
       canvas.hidden=!(pixels||intro)||video.readyState<2||!video.videoWidth;
@@ -240248,30 +240366,47 @@ window.FarmHomeMovies=(()=>{
     function play(){
       const source=url;
       video.play().catch(error=>{
-        if(source===url&&!video.error&&error.name!=='AbortError')message.textContent='Tap Play to start.';
+        if(source!==url||video.error||error.name==='AbortError')return;
+        if(inline&&error.name!=='NotAllowedError'){inline.failed();return;}
+        if(inline){inline.ready();show('Tap Play to start.');}
+        else message.textContent='Tap Play to start.';
       });
     }
     function release(){
       clearTimeout(tap);tap=null;clearTimeout(fade);hint.hidden=true;
       if(!url)return;
       video.pause();video.removeAttribute('src');video.load();
-      URL.revokeObjectURL(url);url='';cancelAnimationFrame(frame);canvas.hidden=true;
+      if(!inline)URL.revokeObjectURL(url);
+      url='';cancelAnimationFrame(frame);canvas.hidden=true;
     }
-    function select(n){
+    let hideTimer;
+    function hideSoon(){
+      if(!inline)return;
+      clearTimeout(hideTimer);
+      hideTimer=setTimeout(()=>{
+        if(!video.paused&&!video.ended)player.classList.add('movie-clean');
+      },2400);
+    }
+    function load(name,src){
       release();
-      index=(n+files.length)%files.length;
-      const file=files[index];
-      queue.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',String(i===index)));
-      find('.movie-title bdi').textContent=file.name;
+      find('.movie-title bdi').textContent=name;
       find('.movie-title small').textContent='';
+      video.setAttribute('aria-label',name);
       seek.max=0;seek.disabled=true;find('.reel-bar span').textContent='0:00';
-      message.textContent='';intro=!pixels&&!reduced.matches;
-      video.src=url=URL.createObjectURL(file);
+      if(message)message.textContent='';
+      intro=!pixels&&!reduced.matches;
+      video.src=url=src;
       video.playbackRate=rates[speed];transport();play();
     }
     video.onloadedmetadata=()=>{
-      if(!video.videoWidth){video.pause();message.textContent='No picture in this file. Try another video.';return;}
-      find('.movie-title small').textContent=video.videoWidth+' × '+video.videoHeight;
+      if(!audio&&!video.videoWidth){
+        video.pause();
+        if(inline)inline.failed();
+        else message.textContent='No picture in this file. Try another video.';
+        return;
+      }
+      if(inline&&inline.track.start>0&&inline.track.start<video.duration)video.currentTime=inline.track.start;
+      if(!audio)find('.movie-title small').textContent=video.videoWidth+' × '+video.videoHeight;
       video.playbackRate=rates[speed];
     };
     video.ondurationchange=()=>{
@@ -240279,50 +240414,32 @@ window.FarmHomeMovies=(()=>{
       seek.disabled=!Number.isFinite(end)||end<=0;
       seek.max=seek.disabled?0:end;find('.reel-bar span').textContent=stamp(end);
     };
-    video.onplaying=()=>{message.textContent='';transport();draw();};
+    video.onplaying=()=>{
+      if(!url)return;
+      if(inline){inline.ready();hideSoon();}
+      else message.textContent='';
+      transport();draw();
+    };
     video.onplay=()=>{player.dataset.score='mute';};
     video.ontimeupdate=video.onvolumechange=transport;
     video.onseeked=video.onloadeddata=draw;
     video.onpause=()=>{delete player.dataset.score;cancelAnimationFrame(frame);player.classList.remove('movie-clean');transport();};
-    video.onended=()=>{if(index+1<files.length)select(index+1);};
+    video.onended=()=>step?.(1,true);
     video.onerror=()=>{
       if(!url)return;
+      if(inline){inline.failed();return;}
       message.textContent='This device can’t play that file. Try another video.';
       intro=false;canvas.hidden=true;transport();
       if(player.classList.contains('reel-theater'))at('size').click();
     };
     at('back').onclick=()=>handleBack();
-    function clear(){
-      release();files=[];queue.replaceChildren();player.hidden=true;
-      find('.movie-title bdi').textContent=find('.movie-title small').textContent=message.textContent='';
-      find('.movie-empty').hidden=find('.movie-private').hidden=false;
-      label(at('choose'),'Choose videos');
-      at('choose').focus({preventScroll:true});
-    }
-    at('choose').onclick=()=>{video.pause();picker.click();};
-    picker.onchange=()=>{
-      const chosen=Array.from(picker.files).filter(file=>file.type.startsWith('video/')||!file.type);
-      picker.value='';
-      if(!chosen.length){message.textContent='Choose a video file.';return;}
-      if(player.hidden)enterPlayer();
-      files=chosen;
-      find('.movie-empty').hidden=find('.movie-private').hidden=true;player.hidden=false;
-      label(at('choose'),'Choose other videos');
-      queue.replaceChildren();
-      at('prev').hidden=at('next').hidden=files.length<2;
-      if(files.length>1)files.forEach((file,i)=>{
-        const row=document.createElement('button');row.type='button';
-        row.textContent=(i+1)+'  '+file.name;row.onclick=()=>select(i);queue.append(row);
-      });
-      select(0);
-    };
     function jump(by){
       if(seek.disabled)return;
       video.currentTime=clamp(video.currentTime+by,0,video.duration);
       show((by>0?'+':'')+by+' s');
     }
     seek.oninput=()=>{video.currentTime=Number(seek.value);transport();};
-    at('prev').onclick=()=>select(index-1);at('next').onclick=()=>select(index+1);
+    at('prev').onclick=()=>step(-1);at('next').onclick=()=>step(1);
     at('rewind').onclick=()=>jump(-10);at('forward').onclick=()=>jump(10);
     at('toggle').onclick=()=>video.paused?play():video.pause();
     at('mute').onclick=()=>{video.muted=!video.muted;};
@@ -240371,21 +240488,92 @@ window.FarmHomeMovies=(()=>{
       if(video.paused){play();return;}
       tap=setTimeout(()=>{
         tap=null;
-        if(player.classList.contains('reel-theater'))player.classList.toggle('movie-clean');
+        if(inline||player.classList.contains('reel-theater')){player.classList.toggle('movie-clean');hideSoon();}
         else video.pause();
       },265);
     };
     const hidden=()=>{if(document.hidden)video.pause();};
     document.addEventListener('visibilitychange',hidden);
+    function dispose(){
+      document.removeEventListener('visibilitychange',hidden);
+      clearTimeout(hideTimer);
+      video.onloadedmetadata=video.onplaying=video.onerror=null;
+      release();
+    }
+    if(inline){
+      at('prev').hidden=at('next').hidden=true;
+      at('pixels').hidden=audio;
+      if(audio)FarmRecords.art(find('.tube-art'),inline.track);
+      find('.movie-tools').addEventListener('pointerdown',()=>clearTimeout(hideTimer));
+      find('.movie-tools').addEventListener('pointerup',hideSoon);
+    }
+    return {load,release,dispose,pause:()=>video.pause()};
+  }
+  function inline(stage,track,url,ready,failed){
+    const panel=document.createElement('div'),audio=url.endsWith('.mp3');
+    panel.className='reel tube-local';
+    panel.innerHTML=playerMarkup(audio);
+    stage.append(panel);
+    const movie=bindPlayer(panel,null,{audio,track,ready,failed});
+    movie.load(track.title,url);
+    return movie;
+  }
+  function setup(panel,enterPlayer){
+    panel.innerHTML='<input type="file" multiple accept="video/*" aria-label="Choose videos" hidden>'+
+      '<div class="movie-empty"><canvas width="160" height="80" aria-hidden="true"></canvas></div>'+
+      playerMarkup()+'<p class="movie-status" role="status"></p>'+
+      '<button type="button" data-movie="choose" aria-label="Choose videos">Choose videos</button>'+
+      '<p class="movie-private">Choose one or more videos. They stay on this device.</p>'+
+      '<div class="movie-queue"></div>';
+    const find=selector=>panel.querySelector(selector),at=id=>find('[data-movie='+id+']');
+    const picker=find('input'),player=find('.movie-player'),queue=find('.movie-queue'),message=find('.movie-status');
+    player.hidden=true;
+    television(find('.movie-empty canvas'));
+    let files=[],index=0;
+    const movie=bindPlayer(panel,(by,ended)=>{
+      if(!ended||index+1<files.length)select(index+by);
+    });
+    function select(n){
+      index=(n+files.length)%files.length;
+      const file=files[index];
+      queue.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',String(i===index)));
+      movie.load(file.name,URL.createObjectURL(file));
+    }
+    function chooseLabel(text){
+      const b=at('choose');b.textContent=text;b.setAttribute('aria-label',text);
+    }
+    function clear(){
+      movie.release();files=[];queue.replaceChildren();player.hidden=true;
+      find('.movie-title bdi').textContent=find('.movie-title small').textContent=message.textContent='';
+      find('.movie-empty').hidden=find('.movie-private').hidden=false;
+      chooseLabel('Choose videos');
+      at('choose').focus({preventScroll:true});
+    }
+    at('choose').onclick=()=>{movie.pause();picker.click();};
+    picker.onchange=()=>{
+      const chosen=Array.from(picker.files).filter(file=>file.type.startsWith('video/')||!file.type);
+      picker.value='';
+      if(!chosen.length){message.textContent='Choose a video file.';return;}
+      if(player.hidden)enterPlayer();
+      files=chosen;
+      find('.movie-empty').hidden=find('.movie-private').hidden=true;player.hidden=false;
+      chooseLabel('Choose other videos');
+      queue.replaceChildren();
+      at('prev').hidden=at('next').hidden=files.length<2;
+      if(files.length>1)files.forEach((file,i)=>{
+        const row=document.createElement('button');row.type='button';
+        row.textContent=(i+1)+'  '+file.name;row.onclick=()=>select(i);queue.append(row);
+      });
+      select(0);
+    };
     const watch=new MutationObserver(()=>{
       if(panel.isConnected&&modal.open)return;
-      watch.disconnect();document.removeEventListener('visibilitychange',hidden);
-      release();files=[];
+      watch.disconnect();movie.dispose();files=[];
     });
     watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
-    return {pause:()=>video.pause(),clear};
+    return {pause:movie.pause,clear};
   }
-  return {attach};
+  return {attach,inline};
 })();
 
 ;
