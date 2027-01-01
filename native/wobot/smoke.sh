@@ -292,3 +292,17 @@ ui 'OK' tap
 ui 'Hands off|Wobot is not running'
 capture 09-stopped
 echo 'Wobot passed launch, recording review and cancellation, Grug, USB start, Wi-Fi loss, draft, Back and Stop.' | tee "$out/result.txt"
+
+# The release should still offer history after Android kills the old process.
+adb shell am force-stop "$pkg"
+adb shell am start -W -n "$pkg/io.github.colonelpanic8.freefall.MainActivity"
+ui 'Grug'
+adb shell input swipe 540 1660 540 380 400
+ui 'CEO downloads'
+ui 'Update All'
+ui 'Log .*Request and voice snippets on' tap
+ui 'Share all'
+ui 'Save request snippets'
+ui 'Recent entries.*'
+capture 10-history
+echo 'Verified dashboard shortcuts and history after process restart.' | tee -a "$out/result.txt"

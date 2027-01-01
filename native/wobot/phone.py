@@ -1,11 +1,12 @@
 """Apply Wobot's source fork to a clean checkout of the pinned Freefall revision."""
-import json, re, shutil, sys
+import json, re, shutil, subprocess, sys
 from launcher import install_launcher
 from voice import install_voice
 from ancestral import install_ancestral
 from recording import install_recording
 from recording_audio import install_recording_audio
 from recording_ui import install_recording_ui
+from diagnostics_ui import install_diagnostics_ui
 from interruptions import install_interruptions
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -36,8 +37,8 @@ for module in ('app', 'wear'):
     gradle = android / module / 'build.gradle.kts'
     edit(gradle, 'applicationId = "io.github.colonelpanic8.freefall"', 'applicationId = "org.ld0.wobot"')
     edit(gradle, 'applicationIdSuffix = ".debug"', '// Wobot service resolves its manager by package name')
-    edit(gradle, '?: 3001', '?: 8')
-    edit(gradle, '?: "0.28.0-dev"', '?: "0.4.1"')
+    edit(gradle, '?: 3001', '?: 9')
+    edit(gradle, '?: "0.28.0-dev"', '?: "0.5.0"')
     # Keep code identifiers, protocol strings, action IDs and class references intact.
     for path in (android/module/'src').rglob('*.kt'):
         s = path.read_text()
@@ -52,7 +53,7 @@ for module in ('app', 'wear'):
     shutil.copy(root/'LICENSE', licenses/'Freefall.txt')
     for name, folder in [('Shizuku','Shizuku'),('Shizuku-API','Shizuku/api')]:
         shutil.copy(root.parent/folder/'LICENSE', licenses/(name+'.txt'))
-    (licenses/'Wobot.txt').write_text('Wobot 0.4.1 · LD, 2026\nModified Freefall, Shizuku and Shizuku-API. Combined phone service, consent, launch, voice, screen recording, Ancestral and interface changes.\nhttps://github.com/thedynamiclinker/thedynamiclinker.com/tree/master/native/wobot')
+    (licenses/'Wobot.txt').write_text('Wobot 0.5.0 · LD, 2026\nModified Freefall, Shizuku and Shizuku-API. Combined phone service, consent, launch, voice, screen recording, Ancestral, diagnostics and session recovery changes.\nhttps://github.com/thedynamiclinker/thedynamiclinker.com/tree/master/native/wobot')
 gradle = android/'app/build.gradle.kts'
 edit(gradle, '    implementation(libs.shizuku.api)\n    implementation(libs.shizuku.provider)', '')
 edit(gradle, '    packaging {', '''    packaging {
@@ -183,3 +184,10 @@ install_ancestral(main)
 install_recording(main)
 install_recording_audio(main)
 install_recording_ui(main)
+
+# Keep the runtime and its regression tests in sync with the pinned revision.
+subprocess.run(['git', 'apply', str(here / 'session.patch')], cwd=root, check=True)
+for path in (here / 'diagnostics').glob('*.java'):
+    shutil.copy(path, src / 'data' / path.name)
+shutil.copy(here / 'LinkRequests.kt', src)
+install_diagnostics_ui(main)

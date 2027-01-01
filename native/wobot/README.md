@@ -11,6 +11,20 @@ Wobot combines the Android client from [Freefall 0.28.0](https://github.com/colo
 
 Wireless debugging is used at startup. Binder can keep working without a Wi-Fi connection. Use **Test hands** after switching to cellular to check your phone. Skydive needs internet. A reboot or vendor power management can stop the local service. If the service stops off Wi-Fi, USB and root are the other supported startup paths. Wobot does not open a network ADB listener or change debugging policy.
 
+## Opening apps and handling a paused step
+
+**CEO downloads** opens the Android app list in your browser. **Update All** opens YHWH Cloud, or takes you to its download if you need it. Both work without starting a voice session. With the composer available, type or dictate “Open the CEO page”, “Install ABC House” or “Open https://ld0.org”. Wobot opens an exact shortcut locally when idle or waiting for you. Android and the browser handle installation and any required approvals. In live chat ask Wobot for the link as usual.
+
+If you see **Your turn**, Wobot has stopped sending screen and microphone data to the assistant and discarded the old commands. Review the screen yourself. For an install, follow Android’s prompt. Open Wobot and tap **New chat** or send a new request. Wobot never replays the old request. After 10 idle minutes the session ends. An independent screen recording continues until you stop it.
+
+## Saving a diagnostic history
+
+Open **Settings → Log → History**. **Share all** attaches the retained history as text, or a ZIP above 15 MiB. **Save** writes a text file to a folder you pick. **Live** shows the current process only. End a running chat before exporting. You can also export at **Your turn**.
+
+History is private to this installation and survives restarts and upgrades. The oldest segment rotates out at 64 MiB. Records include UTC time, app version, session and request IDs when known, steps, permission results, errors and crash diagnostics. On Android 11 and later the next launch also checks Android’s last process exit reason.
+
+**Save request snippets** starts on. It keeps short submitted excerpts and approximate English transcripts from the already active phone microphone. Recognition can miss or mishear words. The diagnostic log saves no audio, video or screenshots. Common secrets are filtered but personal details can remain. Review the file before sharing it. Turn off snippets to stop saving request text, and use **Clear** to delete saved history. Sharing is manual.
+
 ## In Ancestral
 
 With Wobot for Android 0.3.0 or newer installed, phone control runs in the
@@ -66,6 +80,20 @@ done
 ```
 
 For a device check, start a long spoken reply, let it play on speaker, then interrupt with a short follow-up. Check that the first word arrives, the old reply stays quiet, and the next one plays. Repeat with a headset and the watch. Mute the microphone and check that speech no longer interrupts playback. Test typing and dictation separately.
+
+## Session and journal checks
+
+The overlay updates the pinned Android session tests. After preparing the project, run `bash gradlew :app:testReleaseUnitTest --tests "*SkydiveAgentTest" --tests "*SkydiveCommandsTest"` from the prepared Android directory. These tests exercise blocks, handoff, new submissions, expired waits, protected screens and stale commands with a fake peer.
+
+From this directory, test storage and link resolution offline.
+
+```sh
+out=$(mktemp -d)
+javac -d "$out" diagnostics/JournalStore.java tests/diagnostics/JournalStoreTest.java
+java -cp "$out" io.github.colonelpanic8.freefall.data.JournalStoreTest
+kotlinc LinkRequests.kt tests/diagnostics/LinksTest.kt -d "$out"
+kotlin -cp "$out" io.github.colonelpanic8.freefall.LinksTestKt
+```
 
 ## Recording checks
 

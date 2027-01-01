@@ -51,7 +51,8 @@ class RecordingConsentActivity : ComponentActivity() {
         if (result.resultCode == RESULT_OK && result.data != null) complete(result.data) else complete(null)
     }
     private val playbackPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        // Declining audio access still allows video. Never ask again in this request.
+        io.github.colonelpanic8.freefall.data.AppLog.i("Permission", "Recording audio granted=$it")
+        if (!it) android.widget.Toast.makeText(this, "Recording video without app audio. Allow Microphone in Android settings for sound.", android.widget.Toast.LENGTH_LONG).show()
         askAndroid()
     }
 

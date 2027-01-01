@@ -3,6 +3,7 @@ package io.github.colonelpanic8.freefall.recording
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import io.github.colonelpanic8.freefall.data.WobotJournal
 import io.github.colonelpanic8.freefall.speech.speechDetector
 import org.json.JSONObject
 import org.vosk.Model
@@ -47,6 +48,7 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
     }
 
     private class Audio(val generation: Long, val time: Long, val pcm: ShortArray)
+    private class Piece(val token: Long, val generation: Long, val pcm: ShortArray, val last: Boolean)
 
     private inner class Commands : Runnable {
         private val queue = ArrayBlockingQueue<Audio>(240)
@@ -105,10 +107,9 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
                     }
                 }
             } catch (_: Exception) {
-                // An unavailable native decoder must not affect live calls or
-                // typed requests. Never put captured speech into a crash log.
+                WobotJournal.log("WARNING", "Voice", "Local voice commands and transcripts unavailable")
             } catch (_: LinkageError) {
-                // Device ABI unsupported. Keep the explicit controls working.
+                WobotJournal.log("WARNING", "Voice", "Local speech library unavailable on this device")
             } finally {
                 shutdown()
             }
@@ -130,11 +131,13 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
             var head = 0
             // Reject long utterances in full. Never recognize just their tail.
             val utterance = ShortArray(16_000 * 5)
+            val notes = VoiceNotes(model, main)
             try {
                 while (!closed) {
                     val audio = queue.poll(100, TimeUnit.MILLISECONDS) ?: continue
                     if (audio.generation != generation || closed) continue
                     if (turn != audio.generation || audio.time - previous > 180_000) {
+                        notes.discard()
                         turn = audio.generation
                         lead.fill(0)
                         head = 0
@@ -165,6 +168,9 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
                     }
                     if (count + frame.size <= utterance.size) frame.copyInto(utterance, count)
                     count = min(count + frame.size, utterance.size + 1)
+                    // Energy alone is too weak a signal for taking notes. Keep the
+                    // original command recognizer independent of the journal.
+                    if (detector != null) notes.accept(audio, voiced, quiet, utterance, count)
                     if (quiet < 43) continue
                     if (voiced >= 23 && count <= utterance.size && commandTimeUs() - audio.time < 1_200_000 &&
                         audio.generation == generation && !closed) {
@@ -188,9 +194,145 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
                     voiced = 0
                 }
             } finally {
+                notes.close()
                 utterance.fill(0)
                 lead.fill(0)
                 detector?.close()
+            }
+        }
+
+        // This decoder never issues commands. Feed it only VAD-confirmed speech
+        // from the live phone mic. Vosk permits independent recognizers to share
+        // one model. The model must outlive both recognizers.
+        private inner class VoiceNotes(private val model: Model, private val main: Handler) : Runnable {
+            private val pieces = ArrayBlockingQueue<Piece>(6)
+            private val buffer = ShortArray(320 * 16) // 320 ms, off the WebRTC thread
+            private var used = 0
+            private var worker: Thread? = null
+            @Volatile private var stopped = false
+            @Volatile private var token = 0L
+
+            fun discard() {
+                token = 0L
+                used = 0
+                buffer.fill(0)
+                while (true) {
+                    val part = pieces.poll() ?: break
+                    part.pcm.fill(0)
+                }
+            }
+
+            fun accept(audio: Audio, voiced: Int, quiet: Int, utterance: ShortArray, count: Int) {
+                if (stopped) return
+                try {
+                    if (voiced == 23 && quiet == 0) {
+                        // Same 230 ms speech threshold as recording commands.
+                        // Reject stale or interrupted speech. Sparse noise before
+                        // the first word can push the lead-in beyond one second.
+                        discard()
+                        if (count > utterance.size || commandTimeUs() - audio.time > 600_000 ||
+                            closed || !enabled || generation != audio.generation ||
+                            !WobotJournal.requestTextEnabled()) return
+                        token = WobotJournal.beginVoiceRequest()
+                        if (token == 0L) return
+                        if (worker == null) worker = Thread(this, "Wobot-voice-notes").apply {
+                            isDaemon = true
+                            start()
+                        }
+                        offer(audio, utterance.copyOfRange(maxOf(0, count - 16_000), count), false)
+                    } else if (token != 0L && voiced >= 23) {
+                        audio.pcm.copyInto(buffer, used)
+                        used += audio.pcm.size
+                        if (used == buffer.size || quiet >= 43) {
+                            offer(audio, buffer.copyOf(used), quiet >= 43)
+                            used = 0
+                            buffer.fill(0)
+                        }
+                    }
+                } catch (_: Exception) {
+                    stopped = true
+                    discard()
+                } catch (_: LinkageError) {
+                    stopped = true
+                    discard()
+                }
+            }
+
+            private fun offer(audio: Audio, pcm: ShortArray, last: Boolean) {
+                // No backpressure on commands. Drop an entire unfinished note
+                // rather than splicing words from opposite sides of a gap.
+                if (!current(token, audio.generation) ||
+                    !pieces.offer(Piece(token, audio.generation, pcm, last))) {
+                    pcm.fill(0)
+                    discard()
+                }
+            }
+
+            private fun current(id: Long, turn: Long) =
+                !closed && !stopped && enabled && active === this@Commands &&
+                    turn == generation && id != 0L && id == token && WobotJournal.voiceRequestActive(id)
+
+            override fun run() {
+                var decoder: Recognizer? = null
+                var id = 0L
+                var turn = 0L
+                var samples = 0
+                try {
+                    android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+                    while (!closed && !stopped) {
+                        val part = pieces.poll(100, TimeUnit.MILLISECONDS)
+                        val previous = decoder
+                        if (previous != null && !current(id, turn)) {
+                            decoder = null
+                            previous.close()
+                        }
+                        if (part == null) continue
+                        try {
+                            if (!current(part.token, part.generation)) continue
+                            val recognizer = decoder ?: Recognizer(model, 16_000f).also {
+                                decoder = it
+                                id = part.token
+                                turn = part.generation
+                                samples = 0
+                            }
+                            samples += part.pcm.size
+                            val endpoint = recognizer.acceptWaveForm(part.pcm, part.pcm.size)
+                            // Limit decoder history even if there is no pause.
+                            if (endpoint || part.last || samples >= 8 * 16_000) {
+                                val words = JSONObject(recognizer.finalResult).optString("text").trim()
+                                decoder = null
+                                recognizer.close()
+                                if (words.isNotEmpty() && current(part.token, part.generation)) {
+                                    val request = part.token
+                                    val epoch = part.generation
+                                    main.post {
+                                        runCatching {
+                                            if (current(request, epoch) && allowed()) {
+                                                WobotJournal.finishVoiceRequest(request, words)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } finally {
+                            part.pcm.fill(0)
+                        }
+                    }
+                } catch (_: Exception) {
+                    WobotJournal.log("WARNING", "Voice", "Local transcription stopped. Recording commands still enabled.")
+                } catch (_: LinkageError) {
+                    WobotJournal.log("WARNING", "Voice", "Local transcription unsupported")
+                } finally {
+                    stopped = true
+                    runCatching { decoder?.close() }
+                }
+            }
+
+            fun close() {
+                stopped = true
+                discard()
+                // Wait only on the commands worker, never on the UI or audio callback.
+                worker?.join()
             }
         }
     }
@@ -225,7 +367,7 @@ internal class RecordingInput(context: Context, private val allowed: () -> Boole
         }
 
         // Vosk requires a filesystem path. Unpack the signed, pinned model once
-        // into private non-backed-up storage. Audio and words never touch disk.
+        // into private non-backed-up storage. Notes never persist any audio.
         fun modelDirectory(context: Context): File {
             val model = "vosk-model-small-en-us-0.15"
             val destination = File(context.noBackupFilesDir, model)

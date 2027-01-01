@@ -14,6 +14,7 @@ import android.os.Looper
 import android.widget.Toast
 import io.github.colonelpanic8.freefall.FreefallApplication
 import io.github.colonelpanic8.freefall.R
+import io.github.colonelpanic8.freefall.data.AppLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -53,6 +54,7 @@ internal object RecordingControl {
             return
         }
         val existing = state.value
+        AppLog.i("Recording", "Request start=$start phase=${existing.phase}")
         if (!start) {
             when (existing.phase) {
                 "consent" -> consent(context, Activity.RESULT_CANCELED, null)
@@ -81,7 +83,8 @@ internal object RecordingControl {
                 (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE)
             ) {
                 Toast.makeText(context, "Open Wobot and tap REC to choose your screen.", Toast.LENGTH_LONG).show()
-                mutable.value = existing
+                AppLog.w("Recording", "Notifications off. Open Wobot to request screen capture.")
+                mutable.value = existing.copy(message = "Notifications off. Tap REC here or allow notifications in Android settings.")
                 return
             }
             // A notification launched over another app must return to that
@@ -105,6 +108,7 @@ internal object RecordingControl {
     fun consent(context: Context, resultCode: Int, data: Intent?) {
         if (state.value.phase != "consent") return
         context.getSystemService(NotificationManager::class.java)?.cancel(REVIEW)
+        AppLog.i("Recording", "Screen capture granted=${resultCode == Activity.RESULT_OK && data != null}")
         if (resultCode != Activity.RESULT_OK || data == null) {
             mutable.value = state.value.copy(phase = "idle", message = "")
             return
@@ -120,12 +124,16 @@ internal object RecordingControl {
 
     fun attach(service: RecordingService, id: Long): Boolean {
         if (id != serial || current != null || state.value.phase !in setOf("starting", "saving")) return false
+        AppLog.i("Recording", "Recorder attached")
         current = service
         return true
     }
 
     fun recording(service: RecordingService, message: String) {
         if (current === service && state.value.phase != "saving") {
+            if (state.value.phase != "recording" || message != state.value.message) {
+                AppLog.i("Recording", message.ifBlank { "Recording started" })
+            }
             mutable.value = state.value.copy(phase = "recording", message = message)
         }
     }
@@ -136,6 +144,7 @@ internal object RecordingControl {
 
     fun complete(service: RecordingService, uri: Uri?, message: String) {
         if (current !== service) return
+        AppLog.i("Recording", "Finished saved=${uri != null} $message")
         current = null
         mutable.value = RecordingState(message = message, clip = uri ?: state.value.clip)
     }

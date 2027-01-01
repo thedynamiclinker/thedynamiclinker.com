@@ -58,7 +58,14 @@ internal fun WobotOptions(grug: Boolean, change: (Boolean) -> Unit, open: () -> 
                             else "Wireless pairing requires Wi-Fi. Once started, the service uses Android Binder. Skydive can use mobile data.")
                         Text(if (grug) "Phone kill tools? Try USB debugging with trusted computer, or use root if phone already rooted. After reboot, start again."
                             else "Some phones stop the service on disconnect. Use the manager’s USB start command on a trusted computer, or root on a rooted device. Start again after reboot.")
-                        TextButton(onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) } }) {
+                        TextButton(onClick = {
+                            try {
+                                context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                            } catch (error: RuntimeException) {
+                                io.github.colonelpanic8.freefall.data.AppLog.w("Permission", "Developer settings unavailable", error)
+                                android.widget.Toast.makeText(context, "Open Android Settings → System → Developer options.", android.widget.Toast.LENGTH_LONG).show()
+                            }
+                        }) {
                             Text("Developer options")
                         }
                         TextButton(onClick = { licenses = true }) { Text("Freefall & Shizuku licenses") }
