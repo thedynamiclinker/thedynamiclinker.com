@@ -139,6 +139,11 @@ export default {
     const url = new URL(request.url);
     if (url.hostname === "ancestral.run") return explore(request,env.ASSETS);
     if (url.hostname === home) {
+      // Easy to read over the phone. Keep the app's own origin and session.
+      if ((url.pathname === "/dad" || url.pathname === "/dad/") &&
+          (request.method === "GET" || request.method === "HEAD")) {
+        return Response.redirect("https://stroke.thedynamiclinker.com/", 302);
+      }
       if (url.pathname === "/api/go-stroke-yourself/feed") return strokeFeed(request);
       if (/^\/ancestral\/tubes\/v(?:[2-9]|[1-9]\d+)\//.test(url.pathname))
         return tubeDownload(request, env.ASSETS, url.pathname);
