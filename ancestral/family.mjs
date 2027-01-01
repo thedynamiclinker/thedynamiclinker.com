@@ -2,6 +2,7 @@
 // A pinned installation is grandfathered in. New organizer installations
 // must verify one of the two reserved addresses through the sign-in service.
 import {what} from './what.mjs';
+import {familyIdeas} from './family-ideas.mjs';
 import {syncYard} from './yard.mjs';
 import {arrive,leave} from './follow.mjs';
 import {mailCode} from './mail.mjs';
@@ -157,7 +158,8 @@ export class Family {
   }
   async handle(data,member){
     const now=Date.now(),{op,role,session}=data;
-    const book=await this.db.get('family')||{id:rand(),seats:{},pending:{},letters:[],seq:0,last:{}};
+    const stored=await this.db.get('family');
+    const book=stored||{id:rand(),seats:{},pending:{},letters:[],seq:0,last:{}};
     const ready=!!this.ownerDevices(book).length||sender(this.env,'email')||sender(this.env,'sms');
     if(op==='family-ready')return ok({ready,fingerprint:member});
     if(!ready)return err('Ancestral needs a configured sign-in sender. Contact the organizer.',503);
@@ -212,6 +214,12 @@ export class Family {
     }
     if(!as)return err('This device has no family key.',403);
     if(op==='family-me')return save(play());
+    if(op==='family-ideas'){
+      // Only the full household keys reach this branch. An authenticated
+      // play-only installation above cannot inherit a seat's private data.
+      if(!stored)await this.db.put('family',book);
+      return familyIdeas(this,book,member,as,accountId,data);
+    }
     if(op.startsWith('family-')){
       if(!owner)return err('Only the family organizer can assign characters.',403);
       if(op==='family-list')return admin();

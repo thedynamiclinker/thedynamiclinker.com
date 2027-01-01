@@ -142,5 +142,14 @@
     "code": 2,
     "signer": "c319c3c9bffa8814620406a02d516d5e8ad9726391cacd156d31dd941d6da1c3",
     "sha256": "39e60a76724eccc98833c2ba3a2764930d48fe85d14d686b6ac4a1d7ea9759ac"
+  },
+  "bts-ideas": {
+    "label": "BTS Ideas",
+    "file": "bts-ideas.apk",
+    "package": "org.ld0.btsideas",
+    "version": "1.0.0",
+    "code": 1,
+    "signer": "978d71e24a486de40fbb17d73e82b807de3fcbd951ba08e023882b57136e6331",
+    "sha256": "c2f0154d641020be17900040b1acc63ba4f80e6b6f75600b78d3779892900c5f"
   }
 }
