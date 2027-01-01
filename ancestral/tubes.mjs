@@ -3,6 +3,8 @@
 const block = 10 * 1024 * 1024;
 const base = "/ancestral/tubes/v2/";
 const films = new Map([
+  ["/ancestral/tubes/v5/Chandelier-Yahweh-V2.mp4", [247832995, "video/mp4", "5ae49441ec45f9aaeceec161e5f8b13a0fb8a129843f155a5724bfe7594f8380"]],
+  ["/ancestral/tubes/v5/Take-Me-to-Church-Yahweh-V2.mp4", [115424940, "video/mp4", "59531ad0f2f5b358a4a25f7f872b3b448330422e3ca7d9bc697e737a1e0d2065"]],
   ["/ancestral/tubes/v4/Take-Me-to-Church-Yahweh.mp4", [50870485, "video/mp4", "82938902d9b0c3564592dab27c183fcf1ea9c04424eba62febef6861f6b7bb90"]],
   ["/ancestral/tubes/v4/Chandelier-Yahweh.mp4", [193535684, "video/mp4", "27a92bb800b18796a7c5d930d7eba17338a1823293f154f7b2812ff87f0e0feb"]],
   ["/ancestral/tubes/v3/Chandelier-Starlight.mp4", [135676341, "video/mp4", "768abedd73966098bfce64ce4474e7341a1e1baa741288c6e6891583c28f1617"]],
@@ -13,12 +15,25 @@ const films = new Map([
 export async function tubeDownload(request, assets, path) {
   const film = films.get(path);
   if (!film) return new Response(null, {status: 404});
+  // Only the four immutable public files play inside Creator.
+  const creator = path.startsWith("/ancestral/tubes/v4/") || path.startsWith("/ancestral/tubes/v5/");
+  const access = creator ? {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Expose-Headers": "Content-Range, Accept-Ranges, ETag"
+  } : {};
+  if (creator && request.method === "OPTIONS") {
+    return new Response(null, {status: 204, headers: {
+      ...access, "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+      "Access-Control-Allow-Headers": "Range, If-Range", "Access-Control-Max-Age": "86400"
+    }});
+  }
   if (!["GET", "HEAD"].includes(request.method))
-    return new Response(null, {status: 405, headers: {Allow: "GET, HEAD"}});
+    return new Response(null, {status: 405, headers: {Allow: creator ? "GET, HEAD, OPTIONS" : "GET, HEAD"}});
 
   const [size, type, digest] = film;
   const etag = '"' + digest + '"';
   const headers = new Headers({
+    ...access,
     "Content-Type": type, "Accept-Ranges": "bytes", "ETag": etag,
     "X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff",
     "Cache-Control": "public, max-age=31536000, immutable, no-transform"
@@ -31,7 +46,7 @@ export async function tubeDownload(request, assets, path) {
     start = first ? Number(first) : Math.max(0, size - Number(last));
     if (first && last) end = Math.min(end, Number(last));
     if (start > end)
-      return new Response(null, {status: 416, headers: {"Content-Range": "bytes */" + size}});
+      return new Response(null, {status: 416, headers: {...access, "Content-Range": "bytes */" + size}});
     status = 206;
     headers.set("Content-Range", "bytes " + start + "-" + end + "/" + size);
   }

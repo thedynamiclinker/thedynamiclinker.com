@@ -12,6 +12,8 @@ for (const [version, name, type] of [
   ['v2', 'Chandelier-Reanimated.webm', 'video/webm'],
   ['v2', 'Take-Me-to-Church-Reanimated.mp4', 'video/mp4'],
   ['v4', 'Chandelier-Yahweh.mp4', 'video/mp4'],
+  ['v5', 'Chandelier-Yahweh-V2.mp4', 'video/mp4'],
+  ['v5', 'Take-Me-to-Church-Yahweh-V2.mp4', 'video/mp4'],
   ['v4', 'Take-Me-to-Church-Yahweh.mp4', 'video/mp4'],
   ['v3', 'Chandelier-Starlight.mp4', 'video/mp4']
 ]) {
@@ -24,6 +26,20 @@ for (const [version, name, type] of [
     const bytes = Buffer.from(await res.arrayBuffer());
     assert.equal(bytes.length, Number(res.headers.get('content-length')));
     assert.equal(res.headers.get('etag'), '"' + createHash('sha256').update(bytes).digest('hex') + '"');
+    if (version === 'v4' || version === 'v5') {
+      assert.equal(res.headers.get('access-control-allow-origin'), '*');
+      const cors = await get({'Access-Control-Request-Headers':'range'}, 'OPTIONS');
+      assert.equal(cors.status,204);
+      assert.match(cors.headers.get('access-control-allow-headers'), /Range/);
+      assert.equal(cors.headers.get('access-control-allow-credentials'),null);
+    }
+    if (version === 'v4') {
+      // These are the two first editions. Keep their contents and URLs immutable.
+      const original = name.startsWith('Chandelier') ?
+        '27a92bb800b18796a7c5d930d7eba17338a1823293f154f7b2812ff87f0e0feb' :
+        '82938902d9b0c3564592dab27c183fcf1ea9c04424eba62febef6861f6b7bb90';
+      assert.equal(res.headers.get('etag'), '"'+original+'"');
+    }
     if (version === 'v3') {
       const old = '"3c7bde6ae94da1efa24acae20b1549584bbd66edcae7da82cfd4bd7be6033456"';
       const fresh = await get({Range:'bytes=1-3', 'If-Range':old});
@@ -48,6 +64,8 @@ for (const [version, name, type] of [
       const start = first ? Number(first) : bytes.length - Number(last);
       const end = first && last ? Number(last) : bytes.length - 1;
       assert.equal(part.status, 206);
+      if (version === 'v4' || version === 'v5')
+        assert.equal(part.headers.get('access-control-allow-origin'), '*');
       assert.equal(part.headers.get('content-range'), 'bytes ' + start + '-' + end + '/' + bytes.length);
       assert.deepEqual(Buffer.from(await part.arrayBuffer()), bytes.subarray(start, end + 1));
     }
