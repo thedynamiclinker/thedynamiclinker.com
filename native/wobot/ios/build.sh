@@ -37,6 +37,10 @@ git -C "$upstream" checkout -q --detach FETCH_HEAD
 python3 "$here/local.py" "$upstream"
 python3 "$here/typeonly.py" "$upstream"
 python3 "$here/prepare-local.py" "$upstream"
+python3 "$here/family.py" "$upstream"
+MACOSX_DEPLOYMENT_TARGET=14.0 xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library "$here/FamilyAccess.swift" "$here/FamilyCatalog.swift" \
+    "$here/FamilyCatalogTests.swift" -o "$work/family-tests"
+"$work/family-tests"
 icon="$upstream/iOS/App/Assets.xcassets/AppIcon.appiconset/Icon.png"
 if command -v resvg >/dev/null || brew install resvg; then
     resvg --width 1024 --background '#20282a' "$here/../../../site/wobot/icon.svg" "$icon"

@@ -7,7 +7,7 @@ import sys
 BUNDLE = "org.ld0.wobot"
 # Public Apple App ID prefix. The unsigned Xcode job cannot infer it from signing.
 GROUP = "BZA6CQQ28U." + BUNDLE + ".Controls"
-VERSION, BUILD = "1.0.1", "46"
+VERSION, BUILD = "1.1.0", "47"
 ORIGIN = "io.github.pallavag.skydive.live"
 
 
