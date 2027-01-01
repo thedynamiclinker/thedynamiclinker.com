@@ -80779,8 +80779,127 @@ window.FarmHospitalArt=(()=>{
   const ink='#273046',navy='#214455',teal='#216463',jade='#379587',mint='#8dd6b6',sky='#83cfd3',
     white='#fff9d7',ivory='#fae8ba',gold='#ffcc62',amber='#d68646',plum='#59364a',wood='#915339',
     sea='#4ca9c1',rose='#e46159',shadow='#37425c42',wall='#f4d8ac';
+  // Ward ID photos double as tiny figures at each station. Keep the eyes
+  // on the same row and the silhouette inside the 31-pixel desk crop.
+  function wardPhoto(canvas,i){
+    const {r,e,line,box,f}=FarmPlacesArt.kit(canvas);
+    const [back,skin,shade,hair,sheen,scrubs,trim]=[
+      [gold,'#ffbd86','#d87c59','#66374a','#b0666a','#fcffff',navy], // Anita Handy
+      [mint,'#ae6049','#763847','#412538','#784550','#4ba99a',teal], // Ophelia
+      ['#a6d8e7','#ffce9c','#df835b','#985042','#e68a55','#6563b4','#413c7b'], // Mona
+      ['#ffc880','#d4875b','#ac544b','#293041','#51587b','#3987bd','#244a79'], // Jackie
+      ['#fac2a5','#935244','#5b3040','#adc2cf','#fbf5dc','#247786',navy], // Anita Johnson
+      ['#abbce6','#f3bd84','#ba6d56','#b97b44','#ffe693','#ae4463','#753859'], // Rhoda
+      ['#edbcdf','#d58558','#a3483f','#3e2a41','#80506a','#4774ab','#324070'] // Felicia
+    ][i];
+    r(0,0,40,44,navy);r(2,2,36,40,back);r(2,28,36,14,'#69364642');
+    for(let x=2;x<38;x+=4)r(x,28,2,14,'#fff6bc42');
+    function lock(x,y,w,h){
+      e(x,y,w,h,ink);e(x,y,w-1,h-1,hair);
+    }
+    if(i===0){
+      lock(26,8,8,7);line(23,4,28,4,sheen);r(28,5,2,1,sheen);
+    }else if(i===1){
+      lock(19,10,10,9);
+      for(const [x,y] of [[12,8],[17,6],[21,6],[26,8],[9,12],[28,12]]){
+        e(x,y,4,4,hair);r(x-2,y-2,3,2,sheen);
+      }
+    }else if(i===2){
+      // Turned-out ends of an auburn bob.
+      for(const x of [9,29])lock(x,24,5,10);
+    }else if(i===4){
+      lock(10,15,6,7);lock(27,10,6,6);
+    }else if(i===5){
+      lock(10,10,6,6);lock(28,11,5,6);
+    }else if(i===6){
+      lock(30,21,5,12);lock(29,11,5,6);
+      r(31,7,3,3,rose);r(31,11,4,3,rose);
+    }
+    lock(19,17,i===3?13:14,13);
+    e(19,43,17,11,ink);e(19,43,15,10,trim);e(19,44,14,10,scrubs);
+    r(15,29,9,8,ink);r(16,30,7,6,shade);
+    f([[13,34],[26,34],[19,41]],trim);f([[16,34],[23,34],[19,38]],skin);
+    for(const x of [7,31]){
+      e(x,22,3,4,ink);e(x,22,2,3,skin);r(x-1,25,2,i===1?4:2,i===4?white:gold);
+    }
+    const width=i===2||i===4?11:10,chin=i===3?10:11;
+    e(19,22,width+1,chin+1,ink);e(19,22,width,chin,shade);
+    e(19,21,width,chin,skin);e(17,21,width-2,chin-1,'#ffffff11');
+    switch(i){
+      case 0:
+        e(13,12,7,4,hair);e(24,10,6,4,hair);r(8,11,3,6,hair);
+        line(9,10,15,7,sheen,2);line(25,9,31,14,gold);r(30,13,2,1,white);
+        break;
+      case 1:
+        e(19,11,11,4,hair);
+        for(let j=0;j<5;j++)e(10+j*4,13-j%2,2,3,hair);
+        line(10,10,16,8,gold);r(16,8,7,1,gold);line(23,8,28,10,gold);
+        break;
+      case 2:
+        e(19,11,11,5,hair);r(8,13,3,9,hair);r(28,13,3,9,hair);
+        r(11,12,15,4,hair);r(12,10,3,4,sheen);r(16,9,2,4,sheen);
+        line(26,11,28,15,white);r(26,13,3,1,gold);
+        break;
+      case 3:
+        e(14,10,8,5,hair);f([[8,11],[11,19],[26,8]],hair);
+        line(9,12,14,9,sheen,2);line(15,11,19,8,sheen);
+        line(26,10,29,17,sheen);r(29,16,2,3,sheen);
+        break;
+      case 4:
+        e(23,10,9,5,hair);e(12,10,6,5,hair);
+        e(10,14,4,4,hair);e(17,12,5,4,hair);
+        line(8,11,12,8,sheen,2);line(14,11,20,7,sheen,2);r(22,6,4,2,sheen);
+        break;
+      case 5:
+        e(24,11,8,5,hair);e(13,10,7,4,hair);line(12,9,8,17,hair,3);
+        line(18,8,24,11,sheen,3);line(14,7,9,10,sheen,2);r(25,12,4,2,sheen);
+        break;
+      case 6:
+        e(17,9,10,5,hair);e(11,13,5,4,hair);r(8,14,2,7,hair);
+        f([[19,8],[25,12],[30,21],[30,10]],hair);
+        line(10,12,16,7,sheen,2);line(11,14,16,10,sheen);
+        break;
+    }
+    const frames=i===0||i===4||i===5;
+    for(const x of [13,25]){
+      const sign=x<19?-1:1,eye=x-sign;
+      if(frames){
+        box(x-4,18,9,7,'#fff6d7',i===5?'#882e50':ink);
+        r(x-4,18,9,2,i===5?'#b73550':plum);
+        if(i===5)r(x+sign*4-1,17,3,2,plum);
+      }else{
+        r(x-2,20,5,4,'#fff5d6');r(x-2,19,5,1,ink);r(x+sign*3,19,1,2,ink);
+      }
+      r(eye-1,20,3,4,ink);r(eye-1,20,1,2,white);
+      line(x-2,16+(i===3&&x<19?-1:0),x+2,16,i===4?white:hair);
+      if(i===4){r(x-2,26,4,1,shade);r(x+sign*4,24,1,1,shade);}
+      else if(i===2){r(x-2,25,1,1,shade);r(x,26,1,1,shade);r(x+2,25,1,1,shade);}
+      else r(x-2,25,4,1,'#e756605f');
+    }
+    if(frames)r(17,20,5,1,ink);
+    r(19,24,1,2,shade);r(18,26,2,1,shade);
+    r(16,28,7,1,i===0?plum:'#703044');
+    if(i===1||i===5){r(16,29,7,1,white);r(17,30,5,1,'#842d4c');}
+    else if(i>0){r(22,27,1,1,plum);r(16,27,1,1,plum);r(17,29,5,1,'#ec7963');}
+    else r(17,29,5,1,'#dc7561');
+    // White jacket and brass nameplate for the charge nurse.
+    for(const sign of [-1,1]){
+      line(19+sign*7,33,19,42,i===0?navy:white,2);
+      line(19+sign*8,34,19,43,trim);
+    }
+    if(i===0){
+      r(8,37,2,4,navy);r(8,37,2,1,gold);r(7,41,6,1,navy);
+      box(24,37,9,5,gold,navy,white);r(26,39,5,1,wood);
+    }else{
+      box(25,37,7,6,white,navy,gold);r(27,40,3,1,teal);
+      if(i===3||i===6){
+        r(10,34,1,5,ink);line(10,39,14,41,ink);e(14,41,2,2,ink);e(14,41,1,1,white);
+      }
+    }
+  }
   // Eyeglasses, a bun, a pen behind one ear and a hospital lanyard.
-  function portrait(canvas,f){
+  function portrait(canvas,f,nurseIndex=0){
+    if(f.id==='head')return wardPhoto(canvas,nurseIndex);
     const {r,e,line,box}=FarmPlacesArt.kit(canvas),hair=[plum,wood,'#66374a','#522739','#4c464a'][['lobby','heart','head','body','mind'].indexOf(f.id)];
     const skin=f.id==='body'||f.id==='heart'?'#d7875e':'#ffbd86';
     r(0,0,40,44,navy);r(2,2,36,40,f.color);r(2,28,36,14,amber);
@@ -80908,7 +81027,9 @@ window.FarmHospitalArt=(()=>{
     trimmed(200,78,85);
     box(247,62,23,14,ink,navy,white);r(250,64,17,9,teal);r(253,67,10,1,sky);r(253,70,7,1,mint);r(256,76,5,4,navy);
     box(207,74,11,5,white,wood);r(209,76,6,1,rose);
-    plaque(240,87,lobby?'Welcome':f.desk);
+    // Leave a blank cell at each end so the brass studs clear the wide N's.
+    const deskName=f.id==='head'?(f.extra==='Word games'?'Anita':' Anita Handy '):f.desk;
+    plaque(240,87,lobby?'Welcome':deskName);
     if(f.id==='head'){
       box(175,117,42,13,navy,ink,gold);text(192,121,'STROKE',white);
       for(let i=0;i<4;i++)r(208+i,120+i,2,7-2*i,gold);
@@ -80921,7 +81042,8 @@ window.FarmHospitalArt=(()=>{
     chairs(213,170);pot(285,171);pot(14,171);
     for(const x of [105,195])blocks.push({key:'fern'+x,x:x-7,y:77,w:14,h:9});
     if(!lobby){
-      box(211,130,58,12,navy,ink,accent);text(240,134,'WAITING',white);
+      box(211,130,58,12,navy,ink,accent);text(240,134,f.id==='head'?'ON DUTY':'WAITING',white);
+      if(f.id==='head')for(let i=0;i<4;i++)r(260+i,132+i,2,7-i*2,gold);
     }
     // NHRMC compass rose and exit mat.
     e(150,135,21,21,teal);e(150,135,20,20,accent);e(150,135,18,18,navy);
@@ -80949,6 +81071,88 @@ window.FarmHospitalArt=(()=>{
 })();
 
 ;
+/* farm-stroke-ward.js */
+/* East end of Head. Extend the hall in place so old saves, the elevator
+   and the route to the street all keep their original coordinates. */
+'use strict';
+window.FarmStrokeWard=(()=>{
+  const ink='#273046',navy='#214455',teal='#216463',mint='#8dd6b6',cream='#fff9d7',
+    gold='#ffcc62',wood='#915339',amber='#d68646',rose='#e46159',shadow='#37425c42';
+  function extend(map,f,time,names,add){
+    const start=map.w,spacing=90,width=spacing*(names.length-1)+8,layer=document.createElement('canvas');
+    layer.width=width;layer.height=map.h;
+    const {d,r,box,e,line,text}=FarmPlacesArt.kit(layer);
+    r(0,0,width,75,'#f4d8ac');r(0,0,width,6,wood);r(0,1,width,2,gold);
+    r(0,54,width,21,teal);r(0,55,width,3,mint);r(0,71,width,4,navy);
+    for(let j=0;j<11;j++)for(let x=0;x<width;x+=20){
+      const y=74+13*j;
+      r(x,y,20,13,'#bba480');r(x,y,19,12,(x/20+j)%2?'#efdeb6':'#e5d6aa');r(x,y,19,1,cream);
+    }
+    // Keep a clear corridor and a continuous stripe back to the lift.
+    r(0,134,width,19,teal);r(0,136,width,15,mint);r(0,138,width,11,'#e1eac3');
+    r(width-8,0,8,214,navy);
+    for(let i=1;i<names.length;i++){
+      const x=(i-1)*spacing+45,c=[null,mint,'#aba0e7','#86c3ff','#ffac73','#fa90a8','#caa7df'][i];
+      const dusk=time.night||i===2;
+      box(x-39,9,78,49,navy,ink,gold);
+      for(let j=0;j<4;j++)r(x-37,11+j*11,74,11,(dusk?['#323363','#444d80','#645c96','#a88392']:['#73c3d9','#9fdde6','#bfedf2','#ffebbe'])[j]);
+      e(x+21,23,7,7,cream);if(dusk)e(x+18,21,6,6,'#444d80');
+      for(let j=0;j<12;j++){
+        const u=x-36+j*6,h=4+FarmArt.noise(u,i)%13;
+        r(u,53-h,6,h,navy);r(u+1,55-h,2,2,dusk?gold:mint);
+      }
+      for(const k of [-1,1]){
+        r(x+24*k,10,3,45,ink);r(x+24*k,10,1,45,cream);
+        r(x+35*k-2,11,5,43,c);r(x+35*k-2,31,5,2,wood);
+      }
+      box(x-23,13,46,13,navy,ink,c);text(x,17,'WARD 2'+String.fromCharCode(64+i),cream);
+      box(x-10,55,22,30,teal,ink,c);
+      const face=document.createElement('canvas');face.width=40;face.height=44;
+      FarmHospitalArt.portrait(face,f,i);
+      d.drawImage(face,4,1,31,42,x-10,50,21,29);
+      // Paperwork and the little objects that identify each workstation.
+      box(x-29,66,13,13,cream,wood);r(x-26,65,7,4,ink);
+      for(let j=0;j<3;j++)r(x-26,71+j*3,7,1,teal);
+      if(i===1||i===6){
+        box(x+15,61,18,14,navy,ink,cream);r(x+18,65,10,1,mint);r(x+18,68,7,1,mint);r(x+22,74,4,5,ink);
+      }else if(i===2){
+        for(const u of [x+14,x+26]){box(u+6,70,5,6,navy,ink);box(u,68,8,11,cream,ink,c);r(u+2,65,2,2,cream);}
+      }else if(i===3){
+        box(x+20,65,8,7,teal,ink,cream);box(x+14,69,20,10,rose,ink,gold);r(x+22,73,4,3,cream);
+      }else if(i===4){
+        box(x+17,61,14,18,teal,wood,gold);e(x+24,70,4,4,gold);for(const u of [20,28])e(x+u,68,2,3,amber);
+        r(x+23,71,3,2,ink);
+      }else{
+        box(x+15,63,18,16,navy,ink,cream);e(x+21,72,4,4,ink);e(x+21,72,2,2,c);
+        line(x+30,64,x+34,54,ink);r(x+27,68,4,2,gold);
+      }
+      r(x-38,104,79,6,shadow);box(x-38,80,76,27,wood,ink,amber);
+      box(x-36,85,72,18,navy,ink,c);text(x,92,names[i].toUpperCase(),cream);
+      box(x-40,77,80,7,amber,wood,gold);
+      map.blocks.push({key:'ward-desk-'+i,x:start+x-38,y:78,w:76,h:29});
+      add(i,start+x);
+      for(let j=0;j<4;j++)r(x-23+j,143-j,2,1+j*2,teal);
+      text(x+2,141,i%2?'LIFT':'STROKE',navy);
+      // Pairs of chairs under the opposite rail.
+      const pair=x-23;
+      for(const u of [pair,pair+24]){
+        r(u,196,23,6,shadow);box(u,173,20,23,teal,ink,c);box(u,186,20,10,c,ink,cream);
+        for(const b of [u-1,u+16])box(b,182,5,17,wood,ink,gold);
+      }
+      map.blocks.push({key:'ward-chairs-'+i,x:start+pair-1,y:177,w:46,h:22});
+    }
+    const base=map.paint;
+    map.w+=width;map.bounds.w+=width;
+    map.paint=(ctx,p,clock)=>{
+      base(ctx,p,clock);ctx.drawImage(layer,start,0);
+      const art=FarmArt.brush(ctx);
+      art.rect(292,134,8,19,teal);art.rect(292,136,8,15,mint);art.rect(292,138,8,11,'#e1eac3');
+    };
+  }
+  return {extend};
+})();
+
+;
 /* farm-hospital.js */
 /* Wilmington's real hospital, with a fictional staff and a very unofficial directory. */
 'use strict';
@@ -80956,7 +81160,7 @@ window.FarmHospital=(()=>{
   const floors=[
     {id:'lobby',n:'L',name:'Lobby',color:'#80dbbb',desk:'Information',left:'Gifts',extra:'Coffee',
       directory:'Information · Gift shop · Way out',
-      line:'“Stroke? Take the elevator to Head. Ask for June at the desk on the right. If you get to Second Thoughts, you’ve gone too far.”',
+      line:'“Stroke? Take the elevator to Head. Ask for Anita at the desk on the right. If you get to Second Thoughts, you’ve gone too far.”',
       side:'The get-well cards are sorted by how well you know the person. The last divider just says “We can sit here and say nothing.”',
       aside:'Two mugs, one pot. The sign says “Free refills if you stay and keep somebody company.”'},
     {id:'heart',n:'1',name:'Heart',color:'#ff9483',desk:'Cardiology',left:'Connection',extra:'Lost & found',
@@ -80966,7 +81170,7 @@ window.FarmHospital=(()=>{
       aside:'In the box under “Breakups & loss” are eleven hoodies, two toothbrushes and an entire record collection. Someone has come back for the dog.'},
     {id:'head',n:'2',name:'Head',color:'#ffcc62',desk:'Stroke',left:'Neurology',extra:'Laikazo',
       directory:'Neurology · Stroke · Laikázō',
-      side:'“Stroke is over at the desk on the right. June’s got something for your phone.”',
+      side:'“Stroke is over at the desk on the right. Anita’s got something for your phone.”',
       // λαικάζω, LSJ supplement. The extra department is an in-world joke.
       aside:'Laikázō  ·  λαικάζω\n\nAncient Greek for giving head. The sign used to be in English, but the line went all the way down the stairs.'},
     {id:'body',n:'3',name:'Body',color:'#9dd1ff',desk:'Internal Med',left:'Gym',extra:'Rear entry',
@@ -80985,7 +81189,69 @@ window.FarmHospital=(()=>{
   const has=id=>!!find(id);
   const app=()=>FarmDevices.strokeApp;
   const leave=['Step away',()=>closeModal(),'leave'];
+  // This is the fictional ward in Ancestral. Everyone takes the job seriously.
+  const nurses=[
+    {name:'Anita Handy',role:'Head of Stroke',
+      line:'I’ve put the reading, the research and the people you can call in one place. Would you like Go Stroke Yourself on your phone?',
+      ask:'Sorry, your name again?',
+      reply:'Anita Handy. There are two Anitas on this ward. If you ask for me by my first name, you may get a Johnson.'},
+    {name:'Ophelia Cox',role:'Admissions',
+      line:'When you fill this in, put down what you’d like us to call you. You’d be surprised how few people want their full name read out over the loudspeaker.',
+      ask:'Even the staff?',
+      reply:'Especially the staff. My mother, on the other hand, insists on the full Ophelia.'},
+    {name:'Mona Little',role:'Night shift',
+      line:'If you’re awake at three in the morning and you want some company, ring. Being awake at three in the morning is what they pay me for.',
+      ask:'What if I just feel like complaining?',
+      reply:'Oh, good. I’ll bring two chairs. I’ve got a few things of my own.'},
+    {name:'Jackie Offerman',role:'Workshop',
+      line:'A man brought in a toolbox last week. He and his son spent all afternoon taking that chair apart and putting it back together.',
+      ask:'What was wrong with the chair?',
+      reply:'Nothing. They’re coming back Thursday to do the other one.'},
+    {name:'Anita Johnson',role:'Family visits',
+      line:'When a family asks me what to bring, I tell them to bring the dog. Then I have to explain that the hospital and I disagree on this point.',
+      ask:'Are you the Anita in charge?',
+      reply:'You want a Handy. I’m a Johnson. Happens all the time.'},
+    {name:'Rhoda Dickson',role:'Transport',
+      line:'The ride home is on me. The music is up to you. The last gentleman picked a song so long we had to go around the block twice.',
+      ask:'Which song?',
+      reply:'Free Bird. We were in his driveway when the guitar solo started. He looked at me and said, “Keep going.”'},
+    {name:'Felicia Goodhead',role:'Discharge',
+      line:'Before you go, tell me one thing you’ve been looking forward to doing at home. I’ll give you a minute.',
+      ask:'What do people usually say?',
+      reply:'Their own bed, mostly. One gentleman said his wife. She was standing right there. Very good answer.'}
+  ];
+  const nurseName=i=>app().allowed()?nurses[i].name:nurses[i].name.split(' ')[0]+(i===0?' H.':i===4?' J.':'');
+  const stationId=i=>i?'nhrmc-nurse-'+i:'nhrmc-stroke';
+  const team=['Who’s on duty?',()=>roster(),'ward-team'];
+  function roster(){
+    const badges=nurses.map((n,i)=>'<button type="button" data-ward-nurse="'+i+'">'+
+      '<canvas width="40" height="44" aria-hidden="true"></canvas><span>'+esc(nurseName(i))+
+      '<small>'+esc(n.role)+'</small></span><b aria-hidden="true">›</b></button>').join('');
+    const root=FarmPage.show('Stroke Ward','<div class="nh-roll"><div>ON DUTY &nbsp; · &nbsp; HEAD &nbsp; / &nbsp; 2</div>'+badges+'</div>',[leave],'nh-roll');
+    for(const button of root.querySelectorAll('[data-ward-nurse]')){
+      const i=Number(button.dataset.wardNurse);
+      FarmHospitalArt.portrait(button.querySelector('canvas'),find('nhrmc-head'),i);
+      button.onclick=()=>{
+        closeModal();
+        FarmGame.walkTo({kind:'look',id:stationId(i)});
+      };
+    }
+  }
+  function badge(i,line){
+    return '<div class="nh-speaker"><canvas width="40" height="44" aria-hidden="true"></canvas><div>'+
+      '<strong class="nh-id">'+esc(nurseName(i))+', RN</strong><span class="nh-role">'+esc(nurses[i].role)+'</span></div></div>'+
+      '<p class="nh-quote">“'+esc(line)+'”</p>';
+  }
+  function talk(i,reply=false){
+    if(!i&&!reply)return desk(visible(find('nhrmc-head')));
+    const n=nurses[i],adult=app().allowed();
+    const rows=[reply?['Back to the desk',()=>talk(i),'ward-back']:
+      (adult||![1,4].includes(i))&&[n.ask,()=>talk(i,true),'ward-ask'],team,leave];
+    const root=FarmPage.show('Stroke Ward',badge(i,reply?n.reply:n.line),rows,'nh-desk');
+    FarmHospitalArt.portrait(root.querySelector('canvas'),find('nhrmc-head'),i);
+  }
   function visible(f){
+    if(f.id==='lobby'&&app().allowed())return {...f,line:f.line.replace('Ask for Anita','Ask for Anita Handy, Head of Stroke')};
     if(f.id!=='head'||app().allowed())return f;
     return {...f,extra:'Word games',directory:'Neurology · Stroke · Word games',
       aside:'The shortest word in the hospital is on the way out. It’s the little green sign that says “GO.”'};
@@ -81024,12 +81290,12 @@ window.FarmHospital=(()=>{
   function desk(f,justInstalled=false,failed=false){
     const stroke=f.id==='head',info=f.id==='lobby';
     const allowed=stroke&&app().allowed(),ready=allowed&&app().installed();
-    const name=stroke?'June':info?'Evelyn':f.id==='heart'?'Kit':f.id==='body'?'Lou':'Pearl';
-    const title=stroke?'Stroke':info?'Information':f.name;
-    const line=!stroke?f.line:!allowed?'“Welcome to Stroke. The grown-ups can ask me about a little something for their phone.”':
-      justInstalled?'“There. Look for Stroke on your phone. And wash your hands.”':
-      ready?'“It’s still on your phone, honey. Did you come back for a second opinion or a second helping?”':
-      '“The last guy asked if his wife could do it for him. I said, ‘Sir, read the title.’”';
+    const name=info?'Evelyn':f.id==='heart'?'Kit':f.id==='body'?'Lou':'Pearl';
+    const title=stroke?'Stroke Ward':info?'Information':f.name;
+    const line=!stroke?f.line:!allowed?'Welcome to Stroke. I’m Anita. Would you like to meet the other nurses?':
+      justInstalled?'All set. Look for Stroke on your phone. If you need anything else, I’m right here.':
+      ready?'You still have Go Stroke Yourself on your phone. Would you like me to open it for you?':
+      nurses[0].line;
     const offer=allowed?'<div class="nh-offer"><strong>Go Stroke Yourself</strong><span>'+
       (ready?'On your Ancestral phone · Opens in your browser':'Recovery ideas, new studies and dirty jokes. Free on your Ancestral phone.')+'</span></div>':'';
     const rows=[];
@@ -81039,10 +81305,12 @@ window.FarmHospital=(()=>{
         FarmScore.chime();
         desk(f,true);
       },'stroke-install']);
+    if(allowed)rows.push([nurses[0].ask,()=>talk(0,true),'ward-ask']);
+    if(stroke)rows.push(team);
     if(info)rows.push(['Take the elevator',()=>{closeModal();FarmGame.walkTo({kind:'look',id:'nhrmc-elevator'});},'take-lift']);
-    if(stroke&&!ready&&allowed)rows.push(['Maybe later',closeModal,'leave']);
-    else rows.push(leave);
-    const root=FarmPage.show(title,'<div class="nh-speaker"><canvas width="40" height="44" aria-hidden="true"></canvas><div><strong>'+name+' · '+f.desk+'</strong>'+FarmPage.text(line)+'</div></div>'+offer+
+    rows.push(leave);
+    const speaker=stroke?badge(0,line):'<div class="nh-speaker"><canvas width="40" height="44" aria-hidden="true"></canvas><div><strong>'+name+' · '+f.desk+'</strong>'+FarmPage.text(line)+'</div></div>';
+    const root=FarmPage.show(title,speaker+offer+
       (failed?FarmPage.fine('Couldn’t save this right now. Please try again.'):''),
       rows,'nh-desk');
     FarmHospitalArt.portrait(root.querySelector('canvas'),f);
@@ -81052,6 +81320,8 @@ window.FarmHospital=(()=>{
     const f=visible(find(t.ward));
     if(t.id==='nhrmc-elevator')return elevator(floors.find(row=>row.id===f.id));
     if(t.station==='desk')return desk(f);
+    if(t.station==='team')return roster();
+    if(t.station==='nurse')return talk(t.nurse);
     const side=t.station==='left';
     FarmPage.scene(t.label,side?f.side:f.aside,[
       f.id==='head'&&side&&['Walk to Stroke',()=>{closeModal();FarmGame.walkTo({kind:'look',id:'nhrmc-stroke'});},'to-stroke'],leave]);
@@ -81063,11 +81333,20 @@ window.FarmHospital=(()=>{
     const look=(station,name,x,y,bounds,verb='Read')=>targets.push({kind:'look',ward:id,nhrmc:true,
       station,id:'nhrmc-'+(station==='desk'&&f.id==='head'?'stroke':station),label:name,x,y,face:'down',verb,hitbox:bounds});
     look('elevator','Elevator',150,93,{x:110,y:8,w:80,h:77},'Ride');
-    look('desk',f.desk+' · Front desk',240,117,{x:197,y:36,w:92,h:74},'Talk');
+    look('desk',f.id==='head'?'Stroke · '+nurseName(0):f.desk+' · Front desk',240,117,{x:197,y:36,w:92,h:74},'Talk');
     look('left',f.left,53,101,{x:11,y:31,w:84,h:61},'Visit');
     look('extra',f.extra,63,174,{x:13,y:120,w:83,h:45});
     targets.push({kind:'portal',id:'exit',label:lobby?'Wilmington streets':'Return to lobby',to:lobby?'crossroads':'nhrmc',
       arriveAt:lobby?undefined:'nhrmc-elevator',arrival:map.spawn,dir:'down',x:150,y:202,hitbox:{x:113,y:185,w:74,h:28}});
+    if(f.id==='head'){
+      look('team','Stroke Ward · On duty',245,177,{x:209,y:126,w:64,h:47});
+      const labels=nurses.map((_,i)=>nurseName(i));
+      FarmStrokeWard.extend(map,f,time,labels,(i,x)=>{
+        targets.push({kind:'look',ward:id,nhrmc:true,station:'nurse',nurse:i,id:stationId(i),
+          label:labels[i]+' · '+nurses[i].role,x,y:117,face:'down',verb:'Talk',
+          hitbox:{x:x-39,y:25,w:78,h:83}});
+      });
+    }
     return map;
   }
   return {has,make,use,locals:()=>[]};
