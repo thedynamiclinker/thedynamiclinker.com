@@ -527,12 +527,16 @@ function notebook(){
 }
 const savedLabel=()=>g('My stuff','Saved');
 function healthApps(){
- if(!state.swear)return `<div class="health-apps"><p>Every health app talks to you like you’re a baby. Especially the ones about strokes.</p>
- <p><strong>You’re not a baby. You’re older than the doctor.</strong></p>
- <p>Life does come full circle, though. At both ends we go through a lot of diapers and can’t talk real good.</p></div>`;
- return `<div class="health-apps"><p>Every goddamn health app talks to you like you’re a baby. Especially the ones about strokes.</p>
- <p><strong>You’re not a baby. You’re old as fuck.</strong></p>
- <p>Life does come full circle, though. At both ends we shit our pants and can’t talk real good.</p></div>`;
+ return `<div class="health-apps">
+ <p>${tone('Every goddamn health app','Every health app')} talks to you like you’re a baby. Especially the ones about strokes.</p>
+ <p>Here at Go Stroke Yourself, we do things differently.</p>
+ <p>We don’t treat you like a baby.</p>
+ <p><strong>You’re not a baby. ${tone('You’re old as fuck.','You’re older than the doctor.')}</strong></p>
+ <p>Life does come full circle, though.</p>
+ <p>At both ends we ${tone('shit our pants','go through a lot of diapers')} and can’t talk real good.</p>
+ <p>And a little bit before that (or after that (you know what I mean?)), we might need a little bit of help getting our pants on.</p>
+ <p>That’s called the circle of life.</p>
+ </div>`;
 }
 function saved(){
  const qs=Object.keys(state.questions).map(article).filter(Boolean);
@@ -662,7 +666,7 @@ function helpContent(){
  ${talkSection()}${association()}
  ${arRow(article('stroke-signs'))}${arRow(article('rough-day'))}${peRow(person('novant'))}`;
 }
-const version='1.3.3';
+const version='1.3.4';
 function wardCredits(){
  return `<section class="ward-credits" aria-labelledby="company">
  <header><b>About us</b>
