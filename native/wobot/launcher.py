@@ -32,6 +32,8 @@ def vector(adaptive):
 
 
 def install_launcher(res, phone):
+    # Keep the resource ID used by the phone service, recorder and watch.
+    copyfile(Path(__file__).with_name('ic_stat_wobot.xml'), res / 'drawable/ic_stat_freefall.xml')
     (res / 'drawable/ic_launcher_foreground.xml').write_text(vector(adaptive=True))
     background = res / 'drawable/ic_launcher_background.xml'
     background.write_text(background.read_text().replace('#F8FAFD', BACKGROUND))

@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <group android:rotation="-6" android:pivotX="12" android:pivotY="12">
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M11 7V4H13V7Z M12 0.5a2 2 0 1 1 0 4a2 2 0 1 1 0 -4Z"/>
+        <!-- Android tints the entire silhouette. Leave the visor transparent. -->
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+            android:pathData="M5 6H19V7.5H21.5V10H23V16H21.5V18.5H19V20H12L7 23V20H5V18.5H2.5V16H1V10H2.5V7.5H5Z
+                              M8 8.5H16A4.5 4.5 0 0 1 16 17.5H8A4.5 4.5 0 0 1 8 8.5Z"/>
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round"
+            android:pathData="M9 12v2M15 12v2"/>
+    </group>
+</vector>
