@@ -3,16 +3,13 @@ const ARTICLES = [
   {
     "id": "rewire",
     "category": "Brain",
-    "title": [
-      "Your brain still learns",
-      "How practice changes the brain"
-    ],
+    "title": "Your dumbass brain still learns",
     "dek": [
-      "One slow week can’t tell you how far you’ll get.",
-      "What neuroplasticity means for recovery after a stroke."
+      "What a stick shift has to do with it.",
+      "How practice can change the way your brain works."
     ],
-    "simple": "Two feet. Three pedals. Some asshole honking behind you.\n\nRemember learning to drive a stick shift? With practice, your brain learned to put those moves together. It can still learn after a stroke.\n\nWhich part of your brain was hurt? How badly? Both affect how much comes back. You may keep improving for months or years.\n\nMiss getting dressed on your own? Ask your therapist to show you a safe way to practice with one button.",
-    "standard": "When you learned to drive a stick shift, you eventually stopped thinking about the clutch every time you changed gears. Your brain can still make and adjust connections as you practice after a stroke. That ability is called neuroplasticity.\n\nThe location and extent of the injury affect how much you can regain. Improvement can continue for months or years, and one slow week tells you very little about your longer-term prospects.\n\nAsk your therapist to break a favorite activity into skills you can safely practice at home. You may relearn a familiar movement or find another way to do it. Getting your own shirt buttoned counts either way.",
+    "simple": "Remember learning to drive a stick? Two feet. Three pedals. Some asshole honking behind you.\n\nEventually you could shift gears without thinking. You even had a finger to spare for the guy behind you.\n\nPractice changes the connections in your brain. That’s called neuroplasticity. Your brain can still do it after a stroke.\n\nHow much comes back depends in part on where the damage is and how bad it is. You can keep improving for months or years. One lousy week doesn’t tell you much.\n\nIf you can get your shirt on but the buttons give you hell, take that shirt to your therapist. Ask how to practice safely at home.",
+    "standard": "Remember stalling on a hill with some asshole leaning on his horn behind you? Eventually you could work the clutch without a second thought and spare a finger for the guy behind you.\n\nAs you practice, your brain can form new connections and adjust old ones. That’s neuroplasticity. It still happens after a stroke.\n\nHow much you regain depends in part on the location and extent of the injury. Improvement can continue for months or years. One lousy week tells you very little about the next six months.\n\nTake a shirt you like to your therapist and show them which button gives you trouble. Ask how to practice that part safely at home. You might get the old movement back or learn a different way to do it. Either way, the shirt’s buttoned.",
     "ask": [
       "What’s one small part I can practice safely at home? How will I know it helps?",
       "Could you show me how to practice part of this task safely at home and how to measure my progress?"
@@ -26,14 +23,14 @@ const ARTICLES = [
     "category": "Daily life",
     "title": [
       "I want my porch back",
-      "Making a rehab plan for a favorite spot"
+      "Getting back out on the porch"
     ],
     "dek": [
-      "Show your therapist the step that’s in the way.",
-      "A specific destination gives you and your therapists a goal to work toward."
+      "The neighbors have gone unsupervised long enough.",
+      "A photo of your front step can save a lot of explaining."
     ],
-    "simple": "“I want to sit on my porch and give the neighbors hell.”\n\nThere. That’s a good goal for rehab.\n\nWhere do you get stuck? Getting up? Opening the door? That one step? Show your therapist a photo.\n\nBefore you try it at home, ask them to show you how. Find out who or what you’ll need, when to stop and how to get back in.",
-    "standard": "“I want to sit on the porch and give the neighbors hell” gives your therapists a lot to work with. The 2026 stroke rehab guidelines encourage making time for the social activities you enjoy.\n\nA photo of the doorway can help your physical therapist plan how to work on movement and balance. An occupational therapist can suggest changes to the setup.\n\nBefore you try the trip at home, agree on where to practice, what equipment or assistance you’ll need and when to stop. Include the trip back inside.",
+    "simple": "What’s in the way? Getting up? Opening the door? That one damn step?\n\nShow your therapist a photo. Before you try it at home, ask them to show you how. Find out who or what you’ll need, when to stop and how to get back in.",
+    "standard": "“I want to sit on the porch and give the neighbors hell” is a perfectly reasonable thing to tell your therapist. The 2026 stroke rehab guidelines encourage making time for the social activities you enjoy.\n\nA photo of the doorway can help your physical therapist plan how to work on movement and balance. An occupational therapist can suggest changes to the setup.\n\nBefore you try it at home, work out how to get there and back, where to practice, what help or equipment you’ll need and when to stop.",
     "ask": [
       "Can you show me how to get there and back safely? Who can help?",
       "Can we plan a safe route both ways and work out what equipment or assistance I’ll need?"
@@ -47,14 +44,14 @@ const ARTICLES = [
     "category": "Daily life",
     "title": [
       "That damn zipper",
-      "Getting dressed with one hand"
+      "Getting a jacket on with one hand"
     ],
     "dek": [
       "A spare key ring might help.",
-      "Changing the grip on a zipper can make a jacket easier to manage."
+      "What a spare key ring can do for a stubborn zipper."
     ],
     "simple": "Can’t pinch that tiny bit of metal? Ask someone to put a key ring through the hole. Now you can hook a finger through it.\n\nBring a loose shirt to your therapist. Ask how to sit with support and get your weaker arm into the sleeve first.\n\nDon’t pull on a weak arm. Tell them if your shoulder hurts.",
-    "standard": "A zipper can be the only thing standing between you and a perfectly good day out. A key ring or cord loop on the pull lets you use a finger instead of pinching the tab.\n\nFor a shirt, your occupational therapist may suggest sitting with support and putting your weaker arm through its sleeve first. Ask for a demonstration with your own clothes, especially if you have shoulder pain.\n\nAvoid pulling on the weaker arm, and ask anyone helping you to do the same.",
+    "standard": "Some genius made the part you’re supposed to grab the smallest part of the jacket. Slip a key ring or a loop of cord through the zipper pull and you can hook a finger through it.\n\nFor a shirt, your occupational therapist may suggest sitting with support and putting your weaker arm through its sleeve first. Ask for a demonstration with your own clothes, especially if you have shoulder pain.\n\nAvoid pulling on the weaker arm, and ask anyone helping you to do the same.",
     "ask": [
       "Can you show me how to put on my own shirt and jacket safely?",
       "Could we try some ways to get dressed safely using clothes and supplies I already have?"
@@ -93,10 +90,10 @@ const ARTICLES = [
     ],
     "dek": [
       "A mirror can make your other hand look like it’s moving.",
-      "Researchers tested whether adding a mirror to rehab improves arm and hand movement."
+      "Can watching one hand move help you use the other?"
     ],
-    "simple": "Picture a mirror between your hands.\n\nOpen the hand that moves more easily. Look in the mirror. Which hand looks like it just opened?\n\nThat’s the trick. It’s called mirror therapy.\n\nAcross 18 studies, people gained a little more arm and hand movement on average. We still have more to learn. Before you buy a kit, ask your therapist to try it with you.",
-    "standard": "In mirror therapy you watch the reflection of your less affected hand as you move it. It looks as though your other hand is moving. Researchers are still working out how that illusion might help.\n\nA review of 18 trials involving 633 stroke survivors found modest average gains in arm and hand function. Most trials had limitations, so the benefit for any particular movement is still uncertain.\n\nBefore buying a kit, ask your therapist about a supervised trial alongside your usual rehab. Pick a task you can use to judge any change.",
+    "simple": "In mirror therapy, a mirror sits between your hands. You open the hand that moves more easily. In the mirror it looks like your other hand opened.\n\nAcross 18 studies, people gained a little more arm and hand movement on average. It’s hard to say how much it’ll help you. Before you buy a kit, ask your therapist to try it with you.",
+    "standard": "In mirror therapy you watch the reflection of your less affected hand as you move it. It looks as though your other hand is moving. Researchers are still working out how that illusion might help.\n\nA review of 18 trials involving 633 stroke survivors found modest average gains in arm and hand function. Most trials had limitations, so the benefit for any particular movement is still uncertain.\n\nBefore you buy a kit, ask your therapist to try it with you during your usual rehab. Pick something you do every day, like turning a key, and see if it gets easier.",
     "ask": [
       "Can we try a mirror together and see if it helps me use my hand?",
       "Could we add mirror therapy to my usual rehab and track whether it improves a task that matters to me?"
@@ -110,14 +107,14 @@ const ARTICLES = [
     "category": "Daily life",
     "title": [
       "Wiped out by breakfast?",
-      "Why everyday tasks can be exhausting"
+      "Too tired for company?"
     ],
     "dek": [
       "Even getting dressed can wear you out.",
-      "Post-stroke fatigue can have several causes worth checking."
+      "Sleep, mood and medication can all play a part in fatigue after a stroke."
     ],
     "simple": "You got dressed. You tidied up for company. Now you’re too tired for the company.\n\nLet the dust wait. It has no plans.\n\nWhen do you feel best? Save some of that time for things you like.\n\nTell your doctor what wears you out and when. Sleep, mood and medicines can all play a part. Ask what might help before changing any medicine.",
-    "standard": "After a stroke, getting dressed, walking or following a conversation can take enough concentration to leave you exhausted. If you’re too tired to enjoy a visit by the time the house is tidy, it’s a good day to let the dust wait.\n\nNotice when you have the most energy and reserve some of it for things you enjoy. At your next visit, give your clinician a specific example of what tires you out and when.\n\nPoor sleep, depression and medication side effects can all contribute to fatigue. Ask about treatable causes before changing any medicines.",
+    "standard": "After a stroke, getting dressed, walking or following a conversation can take enough concentration to leave you exhausted. If you’re too tired to enjoy a visit by the time the house is tidy, let the dust wait. It has no plans.\n\nIf mornings are better, invite people over for coffee. Tell your doctor what wears you out and when. Give them an example.\n\nPoor sleep, depression and medication side effects can all contribute to fatigue. Ask about treatable causes before changing any medicines.",
     "ask": [
       "Could my sleep, my mood or my pills be making me this tired?",
       "Can we review my sleep, mood and medications for possible causes of this fatigue?"
@@ -134,11 +131,11 @@ const ARTICLES = [
       "Sex and intimacy after a stroke"
     ],
     "dek": [
-      "It’s your appointment. Ask what you want to know.",
-      "Talk through safety, changes in desire and medication side effects."
+      "When’s it safe? Could my pills get in the way?",
+      "When is it safe, and could my medication be getting in the way?"
     ],
-    "simple": "If your doctor can ask about your bowels, you can ask about sex. Fair’s fair.\n\nAsk when it’s safe to start again. Too tired? Lost interest? Is it hard to get hard?\n\nSome medicines can play a part. Keep taking them as prescribed. Ask your doctor before changing anything.\n\nAsk your partner what feels good. Pick a time when you’re both rested. A kiss and a dirty joke can be the whole evening if you both want.",
-    "standard": "Your doctor can ask about your bowel movements. You’re entitled to ask about your sex life. Before resuming sex, talk about when it’s safe for you and any changes in sensation, energy, confidence or desire.\n\nSome blood pressure medicines and antidepressants can affect desire or erections. Keep taking them as prescribed while you and your clinician review possible side effects, interactions and alternatives.\n\nAsk your partner what feels good and what worries them. If fatigue is an issue, plan time together when you’re both rested. There’s no required finish line.",
+    "simple": "If your doctor can ask about your bowels, you can ask about sex. Fair’s fair.\n\nAsk your doctor when it’s safe to start again. Too tired? Lost interest? Is it hard to get hard?\n\nSome medicines can play a part. Keep taking them as prescribed. Ask your doctor before changing anything.\n\nAsk your partner what feels good. Pick a time when you’re both rested. If you both decide you’d rather take a nap, you’re already in bed.",
+    "standard": "Your doctor can ask about your bowel movements. Fair enough. Now it’s your turn. Before resuming sex, talk about when it’s safe for you and any changes in sensation, energy, confidence or desire.\n\nSome blood pressure medicines and antidepressants can affect desire or erections. Keep taking them as prescribed while you and your clinician review possible side effects, interactions and alternatives.\n\nAsk your partner what feels good and what worries them. If fatigue is an issue, plan time together when you’re both rested. If you both decide on a nap instead, you’re already in bed.",
     "ask": [
       "When can I have sex safely? Could my pills make me lose interest or have trouble getting hard?",
       "When is it safe for me to resume sex, and could any of my medications affect desire or erections?"
@@ -151,15 +148,15 @@ const ARTICLES = [
     "id": "company",
     "category": "Mood",
     "title": [
-      "Meet people who get it",
-      "Finding a stroke support group"
+      "Who else has had a stroke?",
+      "Finding a stroke group you actually like"
     ],
     "dek": [
       "You can just listen the first time.",
-      "Find a nearby or online group that welcomes you and your family."
+      "You can sit in on a meeting before you decide."
     ],
-    "simple": "“How the hell do you get a fitted sheet on?”\n\nThat’s enough to start a conversation. Someone else in the room may have figured it out.\n\nOpen the group finder below. Enter your ZIP code and how far you’d go.\n\nAsk when they meet, what it costs and if you can get in easily. Can you bring someone? Just listen? Join by video?\n\nCheck any medical tips with your own care team first.",
-    "standard": "A support group can help with anything from getting a fitted sheet on the bed to adjusting to life after a stroke. Some groups welcome family members and care partners. You can ask to sit in and listen before deciding whether to join.\n\nEnter your ZIP code and travel distance in the group finder. Confirm the schedule, accessibility and cost before you go, and ask whether you can join by video.\n\nIf someone suggests a treatment, check with your own care team before trying it.",
+    "simple": "“I got three corners of the fitted sheet on. While I was doing the fourth, the first one came off. How the hell do you do it?”\n\nSomeone in a stroke group may have figured it out.\n\nOpen the group finder below. Enter your ZIP code and how far you’d go.\n\nAsk when they meet, what it costs and if you can get in easily. Can you bring someone? Just listen? Join by video?\n\nCheck any medical tips with your own care team first.",
+    "standard": "Maybe you want to talk about what changed after the stroke. Maybe you just want to know how the hell to get the fourth corner of a fitted sheet on without losing the first one. Either way, it helps to ask somebody who’s been there.\n\nSome groups welcome family members and care partners. Ask if you can bring someone and just listen the first time.\n\nEnter your ZIP code and travel distance in the group finder. Confirm the schedule, accessibility and cost before you go, and ask whether you can join by video.\n\nIf someone suggests a treatment, check with your own care team before trying it.",
     "ask": [
       "Is there a group where I can bring someone and just listen? Can we go online?",
       "Can you recommend a local or online stroke group where a family member and I could sit in on a meeting?"

@@ -40,7 +40,11 @@ function reader(storage = new Map()) {
     nodes.memo.value = value;
     handlers.input({target:nodes.memo});
   }
-  return {...app, visit, click, type, nodes, sandbox};
+  function setHelp(checked) {
+    handlers.change({target:{dataset:{act:"show-help"},checked}});
+    return nodes.page.innerHTML;
+  }
+  return {...app, visit, click, type, nodes, sandbox, setHelp};
 }
 
 test("each guide, contact and goal renders distinct copy in both modes", async () => {
@@ -62,7 +66,9 @@ test("each guide, contact and goal renders distinct copy in both modes", async (
   for (const a of r.ARTICLES) {
     assert.ok(Array.isArray(a.dek) && a.dek.length===2 && a.dek.every(s=>s.trim()),a.id);
     assert.notEqual(a.dek[0],a.dek[1],a.id);
-    await check("article/"+a.id,a.title,a.ask,[a.simple,a.standard]);
+    // This one headline follows F$@K in both reading modes.
+    const titles = a.id==="rewire" ? [] : [a.title];
+    await check("article/"+a.id,...titles,a.ask,[a.simple,a.standard]);
   }
   for (const c of r.CONTACTS) await check("contact/"+c.id,c.headline,c.cost,[c.summary,c.details]);
   for (const p of r.plans) await check("plan/"+p.id,p.title,p.what,p.how);
@@ -84,7 +90,8 @@ test("Grug defaults on and the saved list follows the reader across reloads", as
     assert.equal(r.state.simple,i===0);
     assert.equal(r.state.progress[c.id],"I wrote them");
     for (const pair of [a.title,a.dek,a.ask,c.headline,p.title,r.statuses["I wrote them"]]) {
-      assert.ok(r.nodes.page.innerHTML.includes(r.esc(pair[i])),pair[i]);
+      const expected = Array.isArray(pair) ? pair[i] : pair;
+      assert.ok(r.nodes.page.innerHTML.includes(r.esc(expected)),expected);
     }
     await r.click("copyqs");
     assert.equal(r.sandbox.copied,a.ask[i]);
@@ -120,4 +127,59 @@ test("switching modes preserves typed text, the current joke and each email draf
     assert.ok(before?.startsWith("mailto:"+c.email+"?"),c.id);
     assert.equal(link(await r.click("simple")),before);
   }
+});
+
+test("swearing starts on, is independent of Grug and never edits personal notes",async () => {
+  const storage = new Map(), r = reader(storage);
+  assert.equal(r.state.swear,true);
+  const routes = ["home","saved","try","help","about","doctors","theology","people","read",
+    ...r.plans.map(a=>"plan/"+a.id),...r.ARTICLES.map(a=>"article/"+a.id),
+    ...r.CONTACTS.map(a=>"contact/"+a.id)];
+  const swears = /\b(?:dumbass|assholes?|ass|fuck\w*|shit|goddamn|damn|bitch|dick|hell)\b/i;
+  for (const simple of [true,false]) {
+    assert.equal(r.state.simple,simple);
+    for(const path of ["home","article/rewire"])assert.match(r.visit(path),/Your dumbass brain still learns/);
+    await r.click("swear");
+    assert.equal(reader(storage).state.swear,false);
+    for (const path of routes) assert.doesNotMatch(r.visit(path)+r.nodes.nav.innerHTML,swears,path);
+    assert.match(r.visit("article/rewire"),/Your brain still learns/);
+    for (let i=0;i<r.jokes.length;i++) {
+      r.state.joke=i;
+      assert.doesNotMatch(r.visit("laugh"),swears);
+    }
+    await r.click("swear");
+    await r.click("simple");
+  }
+  r.visit("wins");
+  r.type("My own damn note");
+  await r.click("win:4");
+  assert.match(await r.click("swear"),/My own damn note/);
+});
+
+test("the serious page is opt-in and an explicit request opens help directly",async () => {
+  const storage=new Map(), r=reader(storage);
+  const off=r.visit("help");
+  assert.match(off,/unless you were asking for it/);
+  assert.doesNotMatch(off,/checked|tel:|sms:|suicide/i);
+  assert.match(r.setHelp(true),/href="tel:911"/);
+  assert.equal(reader(storage).state.showHelp,true);
+  await r.click("simple");
+  assert.match(r.nodes.page.innerHTML,/href="sms:/);
+  assert.doesNotMatch(r.setHelp(false),/tel:|sms:/);
+  assert.match(r.visit("article/rough-day"),/#help\/now/);
+  assert.match(r.visit("help/now"),/href="tel:911"/);
+  assert.equal(reader(storage).state.showHelp,false);
+});
+
+test("bookmarks preserve jokes, unrelated material is gone, and study links work offline",async () => {
+  const storage=new Map(), r=reader(storage);
+  assert.match(r.visit("laugh"),/Life After a Stroke.*put my pants back on and make a sandwich/);
+  await r.click("favorite:0");
+  assert.match(reader(storage).visit("saved"),/Life After a Stroke/);
+  assert.doesNotMatch(await r.click("simple"),/dirty thirty|stroke of genius|airline announcements/i);
+  assert.match(r.visit("theology"),/Inc\.©®™/);
+  assert.match(r.visit("theology"),/Swearing on the Bible/);
+  assert.match(r.visit("home"),/#live\/trials/);
+  assert.match(r.visit("live/trials"),/#people\/research/);
+  assert.match(r.visit("article/rewire"),/#contact\/restore/);
 });

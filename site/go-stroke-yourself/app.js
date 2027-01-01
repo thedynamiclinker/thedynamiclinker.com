@@ -13,14 +13,32 @@ function write(k, val){
 }
 function notice(txt){clearTimeout(noticeTimer);$('notice').textContent=txt;$('notice').hidden=false;noticeTimer=setTimeout(()=>$('notice').hidden=true,3200)}
 const today=Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/86400000);
-const state = {simple:true, big:false, saves:{}, questions:{}, progress:{}, log:[], goal:'', joke:0, ...read('state',{})};
+const state = {simple:true, swear:true, big:false, showHelp:false, favorites:[], saves:{}, questions:{}, progress:{}, log:[], goal:'', joke:0, ...read('state',{})};
 const persist=()=>write('state',state);
 
 // Pick words at render time. URLs, saved IDs and progress keys stay the same.
-const g=(simple,standard)=>state.simple?simple:standard;
-const words=pair=>Array.isArray(pair)?g(...pair):pair;
+const tone=(original,clean)=>state.swear?original:clean;
+// Edit only app copy. Leave notes, destinations, email drafts and stored text untouched.
+const cleanPhrases=[
+ ['Your dumbass brain','Your brain'],['asshole','guy'],['gives you hell','gives you trouble'],
+ ['give you hell','give you trouble'],['give the neighbors hell','keep an eye on the neighbors'],
+ ['one damn step','one step'],['That damn zipper','That stubborn zipper'],
+ ['How the hell','How'],['how the hell','how'],['Hell if I know','Beats me'],
+ ['a pain in the ass','a pain in the neck'],['the hell alone','alone'],
+ ['the damn email','the email'],['Dick jokes','Jokes'],['More dick jokes','More jokes'],
+ ['Jesus Christ, you','You'],['the damn thing','the thing'],['my damn self','myself'],
+ ['fucked up','crooked'],['Hell, I’ve','I’ve'],['his own goddamn bed','his own bed']
+];
+function wording(text){
+ if(state.swear||typeof text!=='string')return text;
+ for(const [original,clean] of cleanPhrases)text=text.replaceAll(original,clean);
+ return text;
+}
+const g=(simple,standard)=>wording(state.simple?simple:standard);
+const words=pair=>Array.isArray(pair)?g(...pair):wording(pair);
+const helpLabel=()=>tone('Depressing Shit','Serious Stuff');
 const categories={
- All:['All','All'],Brain:['My brain','Brain & recovery'],'Daily life':['My day','Daily life'],
+ All:['All','All'],Brain:['My brain','Brain & learning'],'Daily life':['My day','Daily life'],
  Research:['What they tested','Research'],Money:['What I pay','Costs & coverage'],Mood:['How I feel','Mood & support']
 };
 const kinds={
@@ -42,7 +60,6 @@ const paths={
   arrow:'M4 12h16m-7-7 7 7-7 7',next:'m9 5 7 7-7 7',back:'m15 5-7 7 7 7',
   listen:'M2 9h4l6-5v16l-6-5H2ZM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14',
   play:'M7 4v16l13-8Z',stop:'M5 5h14v14H5Z',check:'m4 12 5 5L20 6',expand:'M7 17 17 7M8 7h9v9',
-  type:'M1.5 19 7 5l5.5 14M4 14h6m5-5h7m-3.5-3.5v7',
   mail:'M2 5h20v14H2Zm0 1 10 8L22 6',copy:'M9 9h12v12H9ZM4 15H3V3h12v1',
   plus:'M12 4v16M4 12h16', book:'M2 5q5-2 10 1 5-3 10-1v15q-5-2-10 0-5-2-10 0Zm10 1v14',
   pin:'M12 22S4 14 4 9a8 8 0 0 1 16 0c0 5-8 13-8 13Zm3-13a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
@@ -66,18 +83,11 @@ const head=(kicker,title,intro='')=>`<div class="title"><span class="tag">${esc(
 const chip=(path,label,on)=>go(esc(label),path,'chip'+(on?' selected':''));
 const grid=content=>`<div class="list">${content}</div>`;
 const choose=(title,copy,path,icon,clr)=>`<a class="tile ${clr}" href="#${path}"><div>${drawing(icon)}${ico('arrow')}</div><strong>${esc(title)}</strong><span>${esc(copy)}</span></a>`;
-const clips=[
-  ['The full special at 14:54','It’s Bad for Ya! · 2008','https://www.youtube.com/watch?v=OxmiSRD0ZqU&t=894s'],
-  ['Just the audio','People Refuse to Be Realistic','https://www.youtube.com/watch?v=fbkumw8ywHI'],
-  ['Carlin’s official clip','The stroke bit starts at 8:52','https://www.youtube.com/watch?v=g8BFRuKt6t0&t=532s'],
-  ['Stuff','George Carlin · 1984','https://www.youtube.com/watch?v=4rhVQCzF3r0'],
-  ['Cars and Driving','George Carlin · 1984','https://www.youtube.com/watch?v=j1i8KVIZf1s'],
-  ['Airline Announcements','George Carlin · 1992','https://www.youtube.com/watch?v=G1kK-_o_-tY'],
-  ['Little Things We Share','George Carlin · 1992','https://www.youtube.com/watch?v=Nk9h7r5NXew']
-];
+const strokeClip='https://www.youtube.com/watch?v=g8BFRuKt6t0&t=532s';
+const carlinClip=(title,source,url)=>`<a class="row" target="_blank" rel="noopener noreferrer" href="${esc(url)}"><div><strong>${esc(title)}</strong><span>${esc(source)}</span></div>${ico('play',true)}</a>`;
 // House material. Carlin's own routines are linked separately below.
 const jokes=[
-  'They gave me a folder called “Life After Stroke.” I thought, well, there’s usually a little guilt, some Kleenex, and then I make a sandwich.',
+  'They gave me a folder called “Life After a Stroke.” I thought, well, it’s usually a little guilt, some Kleenex, and then I put my pants back on and make a sandwich.',
   'My son put a button on here that says “Stroke Bigger.” First time in my life a pop-up like that actually delivered.',
   'The nurse said, “Do you have any trouble dressing after a stroke?” I said, “Usually I just zip up and go back to work.”',
   'My wife caught me Googling “how many strokes is too many.” We were both relieved when she saw I was on the Mayo Clinic website.',
@@ -116,40 +126,98 @@ function poster(){
       <img class="george" src="./carlin.jpg" alt="George Carlin pulling a face onstage in 2008">
       <svg class="sparks" aria-hidden="true" viewBox="0 0 400 226" fill="#182620"><path d="m203 15 3 12 12 3-12 3-3 12-3-12-12-3 12-3zM366 47l2 8 8 2-8 2-2 8-2-8-8-2 8-2z"/><path fill="none" stroke="#182620" stroke-linecap="round" stroke-width="4.5" d="m336 40 12-13m-4 21 14-5m-29-12 4-14"/></svg>
     </div>
-    <a class="watch" href="${esc(clips[2][2])}" rel="noopener noreferrer" target="_blank"><b>${ico('play',true)}</b><span><strong>${g('Watch Carlin','Play Carlin’s bit')}</strong><span>It’s Bad for Ya! · 2008</span></span>${ico('expand')}</a>
+    <a class="watch" href="${esc(strokeClip)}" rel="noopener noreferrer" target="_blank"><b>${ico('play',true)}</b><span><strong>${g('Watch Carlin','Play Carlin’s bit')}</strong><span>It’s Bad for Ya! · 2008</span></span>${ico('expand')}</a>
   </section>`;
 }
 function home(){
  const first=article('rewire');
  return '<p class="motto"><i>Making the inevitability of death a little funnier since 2027.</i></p>'+poster()+`<div class="greet"><h2>${g('What sounds good?','Where to start')}</h2></div>
  <div class="tiles">
- ${choose(g('Try one thing','Set a goal'),g('Zip a jacket. Sit on the porch.','Choose a rehab activity.'),'try','steps','sky')}
- ${choose(g('Find help','Find support'),g('Who can I ask? What will it cost?','Classes, groups and studies.'),'people','chat','mint')}
- ${choose(g('Read up','Guides'),g('Why am I so tired? What about sex?','Daily life, fatigue and sex.'),'read','brain','peach')}
- ${choose(g('Get a laugh','Comedy'),g('Dick jokes and George Carlin.','Dick jokes and Carlin clips.'),'laugh','laughs','yellow')}
+ ${choose(g('Have a laugh','Comedy'),g('Dick jokes. Doctors. Carlin.','George Carlin and a few of our own.'),'laugh','laughs','yellow')}
+ ${choose(g('Get back to it','Back in action'),'The refractory period.','try','steps','sky')}
+ ${choose(g('Find a study','Clinical studies'),g('Who’s looking for people?','Openings here and from home.'),'live/trials','chat','mint')}
+ ${choose(g('Read up','The brain & body'),g('Brains, sex and other moving parts.','Neuroplasticity, sex and sleep.'),'read','brain','peach')}
  </div>
- <div class="block">${row('live/news',g('What’s new?', 'News & research'),g('See what people are trying now.','Recent headlines, papers and clinical trials.'),'', 'paper')}
- ${row('article/rewire',words(first.title),words(first.dek),g('Start here','Featured guide'))}
+ <div class="block">${row('article/rewire',words(first.title),words(first.dek),g('Neuroplasticity','The refractory period'),'sky')}
+ ${row('people',g('Who’s around?','People & places'),g('Wilmington and online.','Local groups, equipment and classes.'))}
+ ${row('live/news',g('What’s new?', 'News & research'),g('What are they trying now?','Headlines, papers and studies.'))}
  ${row('theology','Theological Questions',g('Do your folks watch you from heaven?','For when a higher power strokes you.'))}
  ${go(g('About the app & photo','About this app & photo credits'),'about','link')}</div>`;
 }
 function theology(){
  return head(g('A word from us','An official statement'),'Theological Questions')+`<div class="reading">
- <p>The founders of <strong>Go Stroke Yourself, Inc. © ® ™</strong> do not in any way endorse any particular theological opinion.</p>
+ <p>The founders of <strong>Go Stroke Yourself, <span class="company-marks">Inc.©®™</span></strong> do not in any way endorse any particular theological opinion.</p>
  <p>We do, however, recognize that when you’re stroking yourself, or getting stroked by a Higher Power, certain questions of life and death can come up.</p>
  <p>We’ve therefore included the following material to assist our users in the transition from the pre-stroke to the post-stroke period of life.</p>
  <p><i>We now yield the floor to Mr. Carlin.</i></p></div>
  <article class="sheet yellow"><small>It’s Bad for Ya! · 2008</small><h2>Parents in Heaven</h2>
  ${ext(ico('play',true)+' '+g('Watch Carlin','Play the excerpt'),'https://ld0.org/go-stroke-yourself/parents','solid wide')}
  ${ext(g('Start at 17:27 on YouTube','Full special at 17:27'),'https://www.youtube.com/watch?v=OxmiSRD0ZqU&t=1047s','link')}
- </article>${go(g('More dick jokes','Back to comedy'),'laugh')}`;
+ </article>
+ ${carlinClip('Swearing on the Bible','It’s Bad for Ya! · 2008','https://www.youtube.com/watch?v=n4AtS21fJhE')}
+ ${go(g('More dick jokes','Back to comedy'),'laugh')}`;
 }
 
 
+function doctors(){
+ return `<h1>Doctors</h1>
+ <figure class="sheet yellow">
+   <blockquote class="joke">“God heals, and the Doctor takes the Fees.”</blockquote>
+   <figcaption>Benjamin Franklin, <cite>Poor Richard</cite>, 1736</figcaption>
+ </figure>
+ <dl class="definitions">
+   <dt>Idiopathic</dt>
+   <dd>When you don’t know ${tone("what the fuck","what")} is causing it, you go to the doctor. When he doesn’t know either, it’s idiopathic.</dd>
+   <dt>Alcohol</dt>
+   <dd>A historically important medicine known for bringing families together and making you more comfortable with the inevitability of death. And with far less pleasant things. Like having the family together.</dd>
+ </dl>
+ <hr>
+ <h2>London, late 1700s</h2>
+ <p>If you fell in the Thames, they might try to revive you by blowing tobacco smoke up your ${tone('ass','backside')}.</p>
+ <p>The Royal Humane Society kept kits along the river. In case you’d left yours at home.</p>
+ <h2>Hay fever, 1886</h2>
+ <p>One doctor recommended cocaine. Another warned that if you kept using it, your nose could swell shut for good.</p>
+ <p>That ought to keep the pollen out.</p>
+ <h2>Prohibition, 1925</h2>
+ <p>A doctor in Massachusetts prescribed whiskey. In Latin.</p>
+ <p>When I say I miss the old family doctor, that’s the ${tone('son of a bitch','guy')} I’m talking about.</p>
+ <h2>Asthma, 1940s</h2>
+ <p>They sold cigarettes for asthma. The medicine could open up your airways. The smoke irritated them.</p>
+ <p>A prescription that refills itself.</p>
+ <details class="sources"><summary>Sources</summary>
+ ${ext('The Papers of Benjamin Franklin','https://franklinpapers.org/letter/2/136a','link')}
+ ${ext('Idiopathic · National Cancer Institute','https://www.cancer.gov/publications/dictionaries/cancer-terms/def/idiopathic','link')}
+ ${ext('Smoke enemas and asthma cigarettes · Wellcome Collection','https://wellcomecollection.org/stories/a-medical-history-of-smoking--from-cure-to-killer','link')}
+ ${ext('Cocaine in Hay Fever · JAMA','https://jamanetwork.com/journals/jama/article-abstract/424174','link')}
+ ${ext('The whiskey prescription · The Mob Museum','https://prohibition.themobmuseum.org/the-history/the-prohibition-underworld/alcohol-as-medicine-and-poison/','link')}
+ ${ext('Asthmador cigarettes · Smithsonian','https://www.si.edu/object/dr-r-schiffmanns-asthmador-cigarettes:nmah_719929','link')}
+ </details>`;
+}
+
+function favoriteButton(i){
+ const on=state.favorites.includes(i);
+ return btn(ico('bookmark',on),'favorite:'+i,'favorite',`aria-label="${on?'Remove saved joke':'Save joke'}" aria-pressed="${on}"`);
+}
 function comedy(){
- const watch=i=>`<a class="row" target="_blank" rel="noopener noreferrer" href="${esc(clips[i][2])}"><div><strong>${clips[i][0]}</strong><span>${clips[i][1]}</span></div>${ico('play',true)}</a>`;
- return head(g('Pick a joke or a clip','The dirty thirty'),g('Get a laugh','Comedy'))+`<article class="sheet yellow"><span class="tag">${g('Joke','Stroke of genius')} · ${state.joke+1} / ${jokes.length}</span><p class="joke">${esc(jokes[state.joke])}</p>${btn(g('Next joke','Stroke again')+' '+ico('update'),'joke','solid')}</article>
- ${row('theology','Theological Questions',g('Can Mom see what I’m doing?','George Carlin on parents in heaven.'),'', 'sky')}<h2>George Carlin</h2>${grid([0,1,2,3,4,5,6].map(watch).join(''))}<p class="muted">${g('These open on YouTube. Start at 14:54 for the stroke bit. The jokes above are ours.','The clips open on YouTube. The stroke routine starts at 14:54 in the full special. The jokes up top are ours to answer for.')}</p>`;
+ return `<h1>${g('Have a laugh','Comedy')}</h1>
+ <article class="sheet yellow joke-card">
+   <p class="joke" aria-live="polite" aria-atomic="true">${esc(wording(jokes[state.joke]))}</p>
+   <div class="joke-controls">${btn('Next joke '+ico('next'),'joke','solid')}<span>${state.joke+1} of ${jokes.length}</span>
+   ${favoriteButton(state.joke)}</div>
+ </article>
+ ${row('doctors','Doctors','','','mint')}
+ ${row('theology','Theological Questions','','','sky')}
+ <h2>George Carlin</h2>
+ <div class="list">
+ ${carlinClip('People Refuse to Be Realistic','It’s Bad for Ya! · 2008',strokeClip)}
+ <section class="sheet recordings"><h3>Death and Dying</h3>
+ ${ext(ico('listen')+' On the Road · 1977','https://music.apple.com/us/song/death-and-dying/1109560757','link')}
+ ${ext(ico('play',true)+' Again! · 1978','https://www.youtube.com/watch?v=-ca-V_kiYN8','link')}</section>
+ ${carlinClip('The Death Experience','It’s Bad for Ya! · 2008','https://www.youtube.com/watch?v=NEDNibWuM6Y')}
+ ${carlinClip('Benefits of Aging','It’s Bad for Ya! · 2008','https://www.youtube.com/watch?v=XB1fAMmpo-g')}
+ ${carlinClip('The Planet Is Fine','Jammin’ in New York · 1992','https://www.youtube.com/watch?v=UTPlKwkryEk')}
+ ${carlinClip('Little Things We Share','Jammin’ in New York · 1992','https://www.youtube.com/watch?v=Nk9h7r5NXew')}
+ </div>`;
 }
 
 function pages(items,number,base,renderItem){
@@ -157,6 +225,7 @@ function pages(items,number,base,renderItem){
  return grid(items.slice((p-1)*5,p*5).map(renderItem).join(''))+(n>1?`<div class="pager">${p>1?go(ico('back')+' Prev',base+'/'+(p-1)):'<span></span>'}<b>${p} / ${n}</b>${p<n?go('Next '+ico('next'),base+'/'+(p+1),'solid'):'<span></span>'}</div>`:'');
 }
 const arRow=a=>row('article/'+a.id,words(a.title),words(a.dek),words(categories[a.category]));
+const helpArticle=id=>id==='stroke-signs'||id==='rough-day';
 const peRow=p=>row('contact/'+p.id,words(p.headline),p.name+' · '+p.place,progressLabel(p.id)||words(kinds[p.kind]));
 function saveButton(id){
  const on=!!state.saves[id];
@@ -164,8 +233,8 @@ function saveButton(id){
 }
 const qBtn=id=>btn(ico(state.questions[id]?'check':'plus')+(state.questions[id]?g('On my list','Question saved'):g('Keep this question','Save for my visit')),'question:'+id,'',`aria-pressed="${!!state.questions[id]}"`);
 function library(cat='All',page=1){
- const set=ARTICLES.filter(a=>cat==='All'||a.category===cat);
- return head(g('Pick a topic','Life after stroke'),g('What’s on your mind?','Recovery guides'),g('Pick a topic. At the end of each story, you can save a question to ask your doctor.','Each guide includes a source and a question you can save for your next appointment.'))+
+ const set=ARTICLES.filter(a=>!helpArticle(a.id)&&(cat==='All'||a.category===cat));
+ return head('The refractory period',g('What do you want to know?','Life after a stroke'))+
  row('live/news',g('What’s new?','News & research'),g('See what people are trying.','Headlines, papers and clinical trials.'),'', 'sky')+
  `<div class="filters">${Object.entries(categories).map(([c,label])=>chip('read/'+encodeURIComponent(c),words(label),c===cat)).join('')}</div>`+
  pages(set,page,'read/'+encodeURIComponent(cat),arRow);
@@ -174,16 +243,17 @@ const moreLike={rewire:'porch',porch:'baseball',shirt:'ncatp','rough-day':'ewell
 function readArticle(a){
  const next=moreLike[a.id];
  return head(words(categories[a.category]),words(a.title))+
- (a.id==='stroke-signs'?call911():a.id==='rough-day'?go('Get help now','help','danger wide'):'')+
+ (a.id==='stroke-signs'?call911():a.id==='rough-day'?go('Get help now','help/now','danger wide'):'')+
  `<article class="reading">${para(g(a.simple,a.standard))}</article>
+ ${a.id==='rewire'?row('live/trials',g('Find a study','Browse clinical studies'),g('Who’s looking for people?','Check locations and openings.'),'','mint')+row('contact/restore',g('Ask about study invitations','MUSC study registry'),g('Ask about getting a call if a study fits.','Ask MUSC how to sign up for study invitations.')):''}
  <div class="actions">${saveButton(a.id)}${ext(esc(a.source)+(a.date?' · '+a.date:''),a.url,'link')}</div>
- <article class="sheet yellow"><small>${g('I can ask','Question for my next visit')}</small>${para(words(a.ask))}${qBtn(a.id)}</article>
- <h2>${g('Try this next','Related reading & support')}</h2>${person(next)?peRow(person(next)):arRow(article(next))}`;
+ <article class="sheet yellow"><small>${g('Ask the doc','A question for your doctor')}</small>${para(words(a.ask))}${qBtn(a.id)}</article>
+ <h2>${g('More on this','Related reading')}</h2>${person(next)?peRow(person(next)):arRow(article(next))}`;
 }
 function people(type='all',page=1){
  const groups={all:'All',local:'Wilmington',online:g('From home','Online'),research:g('Studies','Research')};
  const rows=CONTACTS.filter(p=>type==='all'||(type==='research'&&/Study|Research/.test(p.kind))||(type==='local'&&p.place.includes('Wilmington'))||(type==='online'&&/Online|Video/.test(p.place)));
- return head(g('Here or from home','Wilmington & beyond'),g('Who can help?','Groups, services & studies'),g('Tap a name to see the cost. We wrote an email you can use. You decide whether to send it.','Compare programs, costs and participation requirements. You can review a draft before opening your email app.'))+
+ return head(g('Here or from home','Wilmington & beyond'),g('Who’s around?','Classes, groups & studies'),g('Pick a name. We’ve even written the damn email.','Each listing has costs, contact details and an email you can edit.'))+
  `<div class="filters">${Object.entries(groups).map(([k,v])=>chip('people/'+k,v,type===k)).join('')}</div>`+
  pages(rows,page,'people/'+type,peRow)+row('live/trials',g('Who else needs people?','More clinical trials'),g('See what’s open now.','Check the latest study listings.'),'','mint')+
  `<p class="muted">${g('We checked these names on January 1, 2027. Before you go, ask “Is there room for me? Can I join? What will I pay?”','Contacts checked January 1, 2027. Confirm openings, eligibility and costs with the team before you travel.')}</p>`;
@@ -191,7 +261,7 @@ function people(type='all',page=1){
 function tracking(id){
  const prev=state.progress[id]||'';
  return `<section class="sheet"><h2>${g('Where I left off','Contact history')}</h2>
- <p>${g('Tap one to remember it. Tap again to clear it. This stays here.','Choose a status for your records. Select it again to clear it. The team won’t be notified.')}</p>
+ <p>${g('Just for you. Tap again to clear it.','For your records only. Tap again to clear.')}</p>
  <div class="filters">${Object.entries(statuses).map(([s,label],i)=>btn(words(label),'mark:'+id+':'+i,'chip '+(prev===s?'selected':''),`aria-pressed="${prev===s}"`)).join('')}</div></section>`;
 }
 function showContact(p){
@@ -224,7 +294,7 @@ function draft(p){
 // Each goal has the same destination and saved ID in both modes.
 const plans=[
  {id:'porch',read:'porch',contact:'baseball',
-  title:['Sit on my porch','Get outside safely'],
+  title:['Sit on the porch','Get back out on the porch'],
   what:['What’s in the way? The door? That one step?','Walk your therapist through the route to your favorite spot outside, including the return trip.'],
   how:['Take a picture of the tricky bit. Show it to your therapist. Ask “Can we practice this part together? How do I get back in?”','Bring a photo of the doorway or steps. Ask your therapist where to start practicing and what support you’ll need in both directions.']},
  {id:'shirt',read:'shirt',contact:'ncatp',
@@ -232,7 +302,7 @@ const plans=[
   what:['Grab a shirt you like. Where do you get stuck?','Think about which part of dressing is hardest on your shoulder or your grip.'],
   how:['Take the shirt to your next visit. Point to the sleeve, button or zipper that gives you hell. Ask “Can you show me a safe way to do this?”','Bring that shirt to your next session. Ask your therapist to demonstrate a safe way to put it on and take it off, including any fasteners that give you trouble.']},
  {id:'hand',read:'mirror',contact:'tr2',
-  title:['Use this hand','Make a hand task easier'],
+  title:['Use both hands','Get both hands working together'],
   what:['Can you hold the book but lose the page? Or turn the page but lose the book?','Choose a task that takes both hands, like holding a book open while you turn a page.'],
   how:['Bring the book. Show your therapist the part that’s hard. Ask “Can we try it together?”','Use the actual book or tool at your next session. Ask your therapist how to practice the difficult part safely.']},
  {id:'group',read:'energy',contact:'neurofit',
@@ -242,49 +312,63 @@ const plans=[
  {id:'friends',read:'company',contact:'novant',
   title:['See a friend','Plan a short outing'],
   what:['Coffee sounds good. Four hours out of the house doesn’t.','Decide how long you’d like to be out and who can help with the trip.'],
-  how:['Ask a friend “Can we go for coffee? And can you take me home as soon as I’m tired?”','Agree on a ride both ways and a way to cut the visit short. A quick coffee with a friend counts.']},
+  how:['Ask a friend “Can we go for coffee? And can you take me home as soon as I’m tired?”','Line up a ride both ways. Pick a friend you can tell to go home without spending the next hour explaining why.']},
  {id:'quiet',read:'rough-day',contact:'ewell',
-  title:['I need a break','Make time for a rest'],
-  what:['Ever get tired of being told to try harder?','On a low-energy day, it’s reasonable to plan a break.'],
+  title:['Be left the hell alone','Take the afternoon off'],
+  what:['Ever get tired of being told to try harder?','Funny how everybody who tells you to get some rest is still in the room.'],
   how:['Put on a song. Or a bit of Carlin. If you keep feeling worn out or down, tell your care team.','Choose something you enjoy that takes little effort, like listening to music or stand-up. Talk to your care team about fatigue or low mood that persists.']}
 ];
 function ideas(){
- return head(g('One thing at a time','Everyday goals'),g('What do you miss?','Choose a recovery goal'),g('Pick something you give a damn about.','Start with an activity you’d like to work on with your rehab team.'))+
- grid(plans.map(p=>row('plan/'+p.id,words(p.title),'',state.goal===p.id?g('My pick','Current goal'):'')).join(''))+
- row('wins',g('Something else?','Have another goal?'),g('Jot it down here.','Write it in your notebook.'),'','yellow');
+ return `<h1>The refractory period</h1>
+ <p>After a good stroke, it takes a while to get things working again.</p>
+ <p>And that was ${tone('one hell of a','some')} stroke.</p>
+ <h2>${g('What sounds good?','What would you like to do again?')}</h2>`+
+ grid(plans.map(p=>row('plan/'+p.id,words(p.title),'',state.goal===p.id?g('My pick','Saved'):'')).join(''))+
+ row('wins',g('Something else?','Something in mind?'),g('Jot it down.','Write it in your notes.'),'','yellow');
 }
 function planPage(p){
  const on=state.goal===p.id;
- return head(p.id==='hand'?'Hand jobs':g('One thing to try','Recovery goal'),words(p.title),words(p.what))+`<section class="sheet sky"><small>${g('Start here','A first step')}</small>${para(words(p.how))}${btn((on?ico('check'):'')+(on?g('Clear my pick','Remove goal'):g('Pick this one','Set as my goal')),'goal:'+p.id,'solid')}</section>`+
- grid(arRow(article(p.read))+peRow(person(p.contact))+row('wins',g('How did it go?','Record your progress'),g('A few words will do.','Add a note to your notebook.')));
+ return head(p.id==='hand'?'Hand jobs':'The refractory period',words(p.title),words(p.what))+`<section class="sheet sky"><small>${g('One idea','Worth a try')}</small>${para(words(p.how))}${btn((on?ico('check'):'')+(on?g('Clear my pick','Remove from Saved'):g('Keep this one','Save this idea')),'goal:'+p.id,'solid')}</section>`+
+ grid((helpArticle(p.read)&&!state.showHelp?'':arRow(article(p.read)))+peRow(person(p.contact))+(p.id==='quiet'?row('laugh','George Carlin','','','yellow'):row('wins',g('Jot something down','Open my notes'))));
 }
 const wins=[
  ['I asked for help','I reached out for support'],['I tried something','I tried an activity'],
  ['I got a laugh','I had a good laugh'],['I took a break','I made time to rest']
 ];
-// Store the action ID for quick entries. Older notes and anything typed stay verbatim.
+// Keep the wording of quick entries saved with older versions.
 const noteText=entry=>entry[2]!==undefined&&wins[entry[2]]?words(wins[entry[2]]):entry[1];
 let memo=read('memo','');
 function notebook(){
- return head(g('Just for me','Personal notes'),g('How did today go?','My notebook'),g('Tap one to keep it. A rough day counts, too.','Record an activity or add a note in your own words.'))+`<div class="filters">${wins.map((pair,i)=>btn(ico('plus')+words(pair),'win:'+i)).join('')}</div>
- <label for="memo">${g('Or write it here','Add a note')}</label>
- <textarea rows="3" maxlength="450" id="memo" placeholder="${g('Today I…','What would you like to remember?')}">${esc(memo)}</textarea>
- ${btn(g('Keep my note','Save note'),'win:4','solid wide')}<p class="muted">${g('Your notes stay here. If you clear the app’s data, you lose them.','Notes are stored on this device only. Clearing app data will erase them.')}</p>
- ${state.log.length?`<h2>${g('Past days','Previous entries')}</h2>`:''}
+ return `<h1>${g('My notes','Notebook')}</h1>
+ <label for="memo">${g('What do you want to remember?','Write a note')}</label>
+ <textarea rows="3" maxlength="450" id="memo" placeholder="${g('Somebody owes me twenty bucks…','Names, dates, jokes, whatever…')}">${esc(memo)}</textarea>
+ ${btn(g('Keep it','Save note'),'win:4','solid wide')}<p class="muted">${g('Only on this device. Clear the app’s data and the notes go too.','Notes stay on this device. Clearing app data will erase them.')}</p>
  ${state.log.map(entry=>`<article class="sheet paper"><small>${dayLabel(entry[0])}</small>${para(noteText(entry))}${btn(g('Remove','Delete entry'),'delete:'+entry[0],'link')}</article>`).join('')}`;
 }
 const savedLabel=()=>g('My stuff','Saved');
+function healthApps(){
+ if(!state.swear)return `<div class="health-apps"><p>Every health app talks to you like you’re a baby. Especially the ones about strokes.</p>
+ <p><strong>You’re not a baby. You’re older than the doctor.</strong></p>
+ <p>Life does come full circle, though. At both ends we go through a lot of diapers and can’t talk real good.</p></div>`;
+ return `<div class="health-apps"><p>Every goddamn health app talks to you like you’re a baby. Especially the ones about strokes.</p>
+ <p><strong>You’re not a baby. You’re old as fuck.</strong></p>
+ <p>Life does come full circle, though. At both ends we shit our pants and can’t talk real good.</p></div>`;
+}
 function saved(){
  const qs=Object.keys(state.questions).map(article).filter(Boolean);
  const items=Object.keys(state.saves).reverse();
  const marks=Object.keys(state.progress).filter(id=>!state.saves[id]);
  const plan=plans.find(p=>p.id===state.goal);
- return head(g('Just for me','On this device'),savedLabel())+(plan?row('plan/'+plan.id,words(plan.title),'',g('My pick','Current goal'),'sky'):'')+
- row('wins',g('My notes','My notebook'),state.log.length?noteText(state.log[0]):g('What went well? What was hard?','Record a goal, an activity or a difficult day.'),'', 'yellow')+
- `<h2>${g('Things to ask','Questions for my visit')}</h2>${qs.length?qs.map(a=>`<article class="sheet"><p>${esc(words(a.ask))}</p>${btn('Remove','question:'+a.id,'link')}</article>`).join('')+btn(ico('copy')+' '+g('Copy my list','Copy questions'),'copyqs') : row('read',g('What do I want to ask?','Prepare for a visit'),g('At the end of a guide, tap “Keep this question.”','Save the question at the end of any guide to add it here.'))}
- <h2>${g('People and things I saved','Bookmarks & contacts')}</h2>`+
- (items.length+marks.length?grid([...items,...marks].map(id=>article(id)?arRow(article(id)):person(id)?peRow(person(id)):recordRow(findRecord(id))).join('')):row('people',g('Find someone to ask','Browse contacts'),g('Save a name, story or study. It’ll show up here.','Saved contacts, articles and studies will appear here.')))+
- `<p class="muted">${g('Your list stays here. Checking a name won’t send anyone a message.','Your list is stored on this device. Changing a contact’s status doesn’t notify them.')}</p>`;
+ const empty=!plan&&!items.length&&!marks.length&&!qs.length&&!state.favorites.length&&!state.log.length;
+ return `<h1>${savedLabel()}</h1>`+
+ (empty?healthApps():'')+
+ row('wins',g('My notes','Notebook'),state.log.length?noteText(state.log[0]):g('Jokes, phone numbers, people who owe me money.','Names, numbers, anything worth remembering.'),'','yellow')+
+ (plan?row('plan/'+plan.id,words(plan.title),'',g('My pick','Saved idea'),'sky'):'')+
+ (state.favorites.length?`<h2>${g('The good ones','Saved jokes')}</h2>`+state.favorites.map(i=>`<article class="sheet yellow saved-joke"><p>${esc(wording(jokes[i]))}</p>${favoriteButton(i)}</article>`).join(''):'')+
+ (items.length+marks.length?`<h2>${g('Things I kept','Bookmarks & contacts')}</h2>`+grid([...items,...marks].map(id=>article(id)?arRow(article(id)):person(id)?peRow(person(id)):recordRow(findRecord(id))).join('')):'')+
+ (qs.length?`<h2>${g('Ask the doc','My questions')}</h2>`+qs.map(a=>`<article class="sheet"><p>${esc(words(a.ask))}</p>${btn('Remove','question:'+a.id,'link')}</article>`).join('')+btn(ico('copy')+' '+g('Copy my list','Copy questions'),'copyqs'):'')+
+ row('laugh',g('Have a laugh','Comedy'),state.favorites.length?'':g('Tap the bookmark to keep a joke here.','Bookmark a joke and it’ll show up here.'),'','sky')+
+ row('live/trials',g('Find a study','Clinical studies'),'','','mint');
 }
 /* Refresh each public section independently. Never submit local state or search terms. */
 const sections={news:['News','News'],papers:['What they found','Research papers'],trials:['Can I join?','Clinical trials']};
@@ -327,15 +411,16 @@ function live(section='news',page=1){
  const stamp=at?g('Last check ','Last updated ')+dayLabel(at)+' at '+new Date(at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'.':'';
  const fallback={news:['wrist','rewire','company'],papers:['dopamine','mirror','focus'],trials:['ewell','tr2','pc3','restoration']};
  const intro={
-   news:g('Saw a headline that sounds promising? Show it to your care team before you try anything.','Recent reporting on stroke recovery. Discuss any treatment changes with your care team.'),
-   papers:g('Who tried it? Did it help them do something they cared about?','Research on stroke rehabilitation. Look at who took part and how the team measured the results.'),
+   news:g('Did it work on a guy or a mouse? Worth checking. Ask your doctor before you try it.','Look for who they tested it on and what actually changed. Talk with your doctor before trying a new treatment.'),
+   papers:g('Who tried it? Did it help them do something they cared about?','Did it help someone use a hand or just move a number on a chart? Look at what the researchers measured.'),
    trials:g('Some teams are in the Carolinas. Some let you do part at home. Ask “Is there room? How often would I have to come in?”','These studies have Carolina sites or may offer remote visits in the U.S. Confirm enrollment and travel requirements with the team.')
  };
- return head(g('What’s new?', 'News & research'),words(sections[section]),intro[section])+
+ return head('The refractory period',words(sections[section]),intro[section])+
  `<div class="filters">${Object.entries(sections).map(([k,t])=>chip('live/'+k,words(t),k===section)).join('')}</div>
  <div class="refresh"><span role="status" class="muted">${esc([loading?g('Looking…','Checking sources…'):issue?g('Some sites didn’t answer.','Some sources couldn’t update.'):'',stamp].filter(Boolean).join(' '))}</span>${btn(ico('update')+' '+g('Check now','Refresh'),'refresh','link',loading?'disabled':'')}</div>`+
+ (section==='trials'?row('people/research',g('Talk to a study team','Study contacts'),g('Costs, travel and an email you can use.','Study details, costs and draft emails.'),'','mint'):'')+
  (rows.length?pages(rows,page,'live/'+section,recordRow):`<h2>${g('You can read these offline','From the built-in guide')}</h2>${!loading&&!issue?para(g('Nothing came up this time.','No results matched on this check.')):''}${grid(fallback[section].map(id=>article(id)?arRow(article(id)):peRow(person(id))).join(''))}`)+
- `<p class="muted">${g('We check when you open the app and every six hours after that. Saved copies can get old.','The feed refreshes on launch and every six hours while open. Saved copies may be out of date.')}</p>${go(g('Read more','All recovery guides'),'read')}`;
+ `<p class="muted">${g('We check when you open the app and every six hours after that. Saved copies can get old.','The feed refreshes on launch and every six hours while open. Saved copies may be out of date.')}</p>${go(g('Read more','All guides'),'read')}`;
 }
 function record(r){
  if(!r)return missing();
@@ -349,7 +434,16 @@ function record(r){
 }
 const call911=()=>'<a class="btn danger wide" href="tel:911">Call 911 now</a>';
 function help(){
- return head(g('U.S. help','Emergency help in the U.S.'),g('Sudden change?','Possible stroke?'))+call911()+
+ return `<h1>${helpLabel()}</h1>
+ <label class="help-toggle"><input type="checkbox" data-act="show-help" aria-controls="help-content" ${state.showHelp?'checked':''}>
+ ${state.showHelp?tone('Depressing shit enabled','Serious stuff enabled'):tone('Click to enable depressing shit','Click to enable serious stuff')}</label>
+ ${state.showHelp?'':`<p class="muted help-note">(${tone('Depressing shit is disabled by default. What the fuck?','Serious stuff is off by default.')} Why would we do that to you unless you were asking for it?)</p>`}
+ <div id="help-content">${state.showHelp?helpContent():''}</div>`;
+}
+function helpContent(){
+ const title=g('Sudden change?','Possible stroke?');
+ const region=g('U.S. help','Emergency help in the U.S.');
+ return (route()[1]==='now'?head(region,title):`<h2>${title} (${region})</h2>`)+call911()+
  `<p><b>${g('Call even if it stops.','Call even if symptoms pass.')}</b> ${g('Say “possible stroke.” Ask for an ambulance. Don’t drive. If you can, note when it started.','Tell the dispatcher “possible stroke.” Request an ambulance. Don’t drive. Note when symptoms began if you can.')}</p>
  ${para(g('Any one of these can be a sign if it starts suddenly.\n\nYour face droops. You feel weak or numb, often on one side.\n\nYou feel confused. Talking or understanding words gets hard.\n\nYou feel dizzy, lose your balance or have trouble walking or seeing.\n\nYour head hurts badly for no clear reason.','Watch for sudden facial drooping, weakness or numbness, especially on one side. Other warning signs include confusion, difficulty speaking or understanding speech, vision changes, dizziness, trouble walking or balancing, or a severe unexplained headache.'))}
  ${ext('American Stroke Association','https://www.stroke.org/en/about-stroke/stroke-symptoms','link')}
@@ -357,20 +451,21 @@ function help(){
  <p>${g('If you’re thinking about suicide or feel overwhelmed, call or text 988. If you’re in danger now, call 911. Ask someone to stay with you.','If you’re thinking about suicide or feeling overwhelmed, you can call or text the 988 Suicide & Crisis Lifeline. For immediate danger, call 911 and ask someone to stay with you.')}</p>
  <div class="actions"><a class="btn solid" href="tel:988?oai_link_source=model_response_hotline">Call 988</a><a class="btn" href="sms:988?oai_link_source=model_response_hotline">Text 988</a></div>
  <p>${g('You can show someone this.','If it’s hard to find the words, show someone this message.')}</p><blockquote>“I’m having a hard time. Can you stay with me and help me tell my doctor today?”</blockquote></article>
- ${arRow(article('rough-day'))}${peRow(person('novant'))}
- <h2>${g('Reading this app','Reading controls')}</h2>
- ${para(g('Grug uses simple words. Tap it again for more detail.\n\nCan’t see the words? Tap Stroke Bigger.\n\nWant to hear them? Tap Listen.','Grug switches between plain language and standard wording. The app remembers your choice. Stroke Bigger enlarges the text. Listen reads the current page aloud.'))}
- ${go(g('Who can see my notes?','About this app & privacy'),'about')}`;
+ ${arRow(article('stroke-signs'))}${arRow(article('rough-day'))}${peRow(person('novant'))}`;
 }
-const version='1.1.0';
+const version='1.1.1';
 function about(){
  return head('Version '+version,'Go Stroke Yourself')+
- `<h2>${g('Who can see my notes?','Privacy & storage')}</h2>
+ `<h2>${g('Reading this app','Reading controls')}</h2>
+ <p>${g('F$@K turns swearing on or off. Carlin has his own rules.','F$@K changes the app’s wording and what Listen reads. It leaves your notes and outside recordings alone.')}</p>
+ ${para(g('Grug uses simple words. Tap it again for more detail.\n\nCan’t see the words? Tap Stroke Bigger.\n\nWant to hear them? Tap Listen.','Grug switches between plain language and standard wording. The app remembers your choice. Stroke Bigger enlarges the text. Listen reads the current page aloud.'))}
+ <h2>${g('Who can see my notes?','Privacy & storage')}</h2>
  ${para(g('Your notes, questions and saved items stay in this copy of the app. Anyone who can open it can read them.\n\nYou don’t need an account. We don’t ask where you are.\n\nThe website and the installed app keep separate lists. If you delete the app or clear its data, you can lose yours.','Notes, questions and saved items stay in this app on this device. Anyone with access to the app can read them. No account or location permission is required. Removing the app or clearing its data can erase them. Web and installed copies have separate storage.'))}
  <h2>${g('What goes online?','Network connections')}</h2>
  ${para(g('The app goes online to check for news and updates. Links can open other apps or sites.\n\nListen reads the screen out loud. People nearby can hear it. Your device may go online to read it to you.','The app requests a shared public feed from LD0 and checks for updates. Links open other sites or apps. Your device’s reading voice may use a network. Only use Listen for words you’re comfortable hearing aloud.'))}
  <h2>${g('Before you go','What to confirm')}</h2>
  ${para(g('We checked the guides on January 1, 2027. Ask if there’s still room and what it costs.\n\nThis app can’t tell what’s wrong or keep watch over you. Ask your care team what’s safe for you.','The built-in guides were compiled on January 1, 2027. Confirm fees and enrollment directly. Your care team can help decide what’s safe. This app provides information and can’t diagnose or monitor you.'))}
+ <h2>${g('A word about health apps','On health apps')}</h2>${healthApps()}
  <h2>${g('The photo and the letters','Photo & type credits')}</h2><p>“Carlin Does Trenton” by Bonnie, April 2008. Cropped and shown in black and white. Image and its treatment licensed under CC BY-SA 2.0. No endorsement implied.</p>
  <div class="actions">${ext('Original photo','https://commons.wikimedia.org/wiki/File:Carlin_does_Trenton.jpg','link')}${ext('CC BY-SA 2.0','https://creativecommons.org/licenses/by-sa/2.0/','link')}</div>
  <p>Atkinson Hyperlegible and Anton, bundled under the SIL Open Font License.</p>${go(g('Look for an update','Check for updates'),'updates','solid')}`;
@@ -445,6 +540,7 @@ function screen(){
  switch(k){
    case 'home':return home();
    case 'laugh':return comedy();
+   case 'doctors':return doctors();
    case 'theology':return theology();
    case 'try':return ideas();
    case 'plan':return planPage(plans.find(p=>p.id===id)||plans[0]);
@@ -458,7 +554,7 @@ function screen(){
    case 'live':return live(id,p);
    case 'record':return record(findRecord(id));
    case 'updates':return updateView();
-   case 'help':return help();
+   case 'help':return id==='now'?helpContent():help();
    case 'about':return about();
    default:return missing();
  }
@@ -467,11 +563,12 @@ let speaking=false,readingToken=0;
 function toolbar(){
  $('tools').innerHTML=`<div class="bar">
  ${btn(`<span class="switch"><i></i></span>Grug`,'simple','tool',`aria-pressed="${state.simple}" aria-label="Grug, simpler words"`)}
+ ${btn('<span class="switch"><i></i></span>F$@K','swear','tool',`aria-pressed="${state.swear}" aria-label="F$@K, swearing"`)}
  ${btn(ico(speaking?'stop':'listen',speaking)+(speaking?'Stop':'Listen'),'listen','tool',`aria-pressed="${speaking}"`)}
- ${btn(ico('type')+`<span>Stroke<br>${state.big?'Normal':'Bigger'}</span>`,'big','tool size',`aria-pressed="${state.big}"`)}</div>`;
+ ${btn(`<span>Stroke<br>${state.big?'Normal':'Bigger'}</span>`,'big','tool size',`aria-pressed="${state.big}"`)}</div>`;
 }
 function nav(){
- $('nav').innerHTML=`<div class="bar">${[['home','Home','home'],['saved',savedLabel(),'bookmark'],['updates','Updates','update'],['help','Help','help']].map(([path,label,ic])=>`<a href="#${path}" ${route()[0]===path?'aria-current="page"':''}>${ico(ic)}${label}${path==='updates'&&offer()?'<span class="badge" aria-label="New update"></span>':''}</a>`).join('')}</div>`;
+ $('nav').innerHTML=`<div class="bar">${[['home','Home','home'],['saved',savedLabel(),'bookmark'],['updates','Updates','update'],['help',helpLabel(),'help']].map(([path,label,ic])=>`<a href="#${path}" ${route()[0]===path?'aria-current="page"':''}>${ico(ic)}${label}${path==='updates'&&offer()?'<span class="badge" aria-label="New update"></span>':''}</a>`).join('')}</div>`;
 }
 function endSpeech(){speaking=false;toolbar()}
 window.gsySpeechEnd=endSpeech;
@@ -560,6 +657,12 @@ function keepRecord(id){
  if(r)state.saves[id]={record:r};
 }
 document.addEventListener('input',e=>{if(e.target.id==='memo'){memo=e.target.value;write('memo',memo)}});
+document.addEventListener('change',e=>{
+ if(e.target.dataset.act!=='show-help')return;
+ stop();
+ state.showHelp=e.target.checked;
+ persist();render(true);
+});
 document.addEventListener('click',async e=>{
  const link=e.target.closest('a');
  if(link){
@@ -570,16 +673,24 @@ document.addEventListener('click',async e=>{
  const button=e.target.closest('button[data-act]');if(!button)return;
  const [act,id,num]=button.dataset.act.split(':');
  if(act==='listen'){listen();return}
- const place=act==='simple'?readingPlace():null;
+ const place=act==='simple'||act==='swear'?readingPlace():null;
  stop();
  switch(act){
    case 'back':window.gsyBack();return;
    case 'simple':state.simple=!state.simple;notice(state.simple?'Grug on · Simple words':'Grug off · Standard wording');break;
+   case 'swear':state.swear=!state.swear;notice(state.swear?'Swearing on':'Swearing off');break;
    case 'big':state.big=!state.big;
-     if(['home','laugh','try','wins','saved'].includes(route()[0]))notice(state.big?'Holy shit. It actually gets bigger.':'It was cold in here anyway.');
+     if(['home','laugh','try','wins','saved'].includes(route()[0]))notice(state.big?tone('Holy shit. It actually gets bigger.','It actually gets bigger.'):'It was cold in here anyway.');
      break;
+   case 'favorite':{
+     const i=Number(id);
+     if(!jokes[i])return;
+     const on=state.favorites.includes(i);
+     state.favorites=on?state.favorites.filter(n=>n!==i):[i,...state.favorites];
+     notice(on?'Joke removed.':g('It’s in My stuff.','Joke saved.'));break;
+   }
    case 'joke':state.joke=(state.joke+1)%jokes.length;break;
-   case 'goal':state.goal=state.goal===id?'':id;notice(state.goal?g('Your pick is in My stuff.','Goal added to Saved.'):g('Pick cleared.','Goal removed.'));break;
+   case 'goal':state.goal=state.goal===id?'':id;notice(state.goal?g('Your pick is in My stuff.','Added to Saved.'):g('Pick cleared.','Removed from Saved.'));break;
    case 'save':if(state.saves[id])delete state.saves[id];else{state.saves[id]={};keepRecord(id)}notice(state.saves[id]?g('It’s in My stuff.','Added to Saved.'):g('Taken off your list.','Removed from Saved.'));break;
    case 'mark':{
      const selection=Object.keys(statuses)[num];
@@ -592,10 +703,9 @@ document.addEventListener('click',async e=>{
    case 'copy':return copyText(draftFor(id).subject+'\n\n'+draftFor(id).body);
    case 'copyqs':return copyText(Object.keys(state.questions).map(article).filter(Boolean).map(a=>words(a.ask)).join('\n\n'));
    case 'win':{
-     const message=id==='4'?$('memo').value.trim():button.textContent.trim();
-     if(!message){$('memo').focus();notice(g('Write a note or tap a choice above.','Enter a note or select an activity.'));return}
-     if(id==='4'){state.log.unshift([Date.now(),message]);memo='';write('memo',memo)}
-     else state.log.unshift([Date.now(),message,Number(id)]);
+     const message=$('memo').value.trim();
+     if(!message){$('memo').focus();notice(g('Write something first.','Enter a note first.'));return}
+     state.log.unshift([Date.now(),message]);memo='';write('memo',memo);
      notice(g('It’s in your notes.','Notebook entry saved.'));break;
    }
    case 'delete':{

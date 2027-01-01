@@ -28,8 +28,8 @@ a:active,button:active{filter:brightness(.94);transform:translateY(1px)}
 .btn{border-radius:14px;justify-content:center;min-height:54px;line-height:1.13;font-weight:700;padding:11px 16px;background:var(--paper);border:2px solid var(--ink);text-align:center}
 .tool{padding:4px clamp(5px,2vw,14px);font-size:clamp(17px,4.9vw,21px);gap:5px;white-space:nowrap;min-height:52px;line-height:1;flex:1}
 .tool:first-child{flex:1.05}
-.tool.size{flex:1.21;font-size:clamp(16px,4.6vw,19px);text-align:left}
-.tool.size .i{width:1.58em;height:1.58em}
+.company-marks{white-space:nowrap}
+.tool.size{flex:1;font-size:clamp(16px,4.6vw,19px)}
 .switch{flex:none;display:flex;align-items:center;padding:3px;background:#66716a;width:34px;border-radius:20px}
 .switch i{display:block;width:16px;height:16px;background:white;border-radius:100%}
 [aria-pressed="true"] .switch{justify-content:flex-end;background:var(--teal)}
@@ -38,6 +38,7 @@ nav{position:fixed;bottom:0;left:0;width:100%;border-top:2px solid var(--ink);pa
 nav .bar{gap:1px;padding:5px 6px}
 nav a{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-height:60px;font-size:clamp(16px,4vw,19px);font-weight:700;line-height:1.1;border-radius:12px;position:relative}
 nav a .i{width:25px;height:25px}
+nav a[href="#help"]{flex:1.53;padding-inline:6px;text-align:center;text-wrap:balance}
 nav [aria-current]{background:var(--ink);color:var(--cream)}
 nav [aria-current] .i{color:var(--gold)}
 .badge{width:15px;height:15px;position:absolute;top:0;right:20%;border:2px solid var(--cream);background:var(--orange);border-radius:100%}
@@ -85,6 +86,20 @@ main p,.row span{white-space:normal}
 .sheet .tag,.sheet small,.row small,.tag{font-size:.81rem;font-weight:700;letter-spacing:.035em;line-height:1.16;text-transform:uppercase;color:#194f42}
 .address{overflow-wrap:anywhere}
 .joke{font-size:1.32rem;line-height:1.23}
+.joke-card{margin:14px 0 18px}
+.joke-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.joke-controls span{font-size:.86rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.recordings{margin:14px 0;padding-block:14px 6px;box-shadow:0 2px 0 var(--ink)}
+.recordings h3{margin:0 0 4px;font-size:1.12rem;letter-spacing:-.025em}
+.recordings .link{font-weight:400;font-size:.95rem}
+figcaption{margin-top:12px;font-size:.85rem}
+.definitions dt{font-weight:700;font-size:1.29rem;letter-spacing:-.04em}
+.definitions dd{margin:4px 0 18px}
+.sources summary{padding:14px 0;color:var(--teal);font-weight:700;cursor:pointer}
+.sources .link{font-size:.9rem}
+.help-toggle{display:flex;text-wrap:balance;align-items:center;gap:14px;padding:14px;margin-top:16px;min-height:60px;line-height:1.2;border:2px solid var(--ink);border-radius:14px;background:var(--paper);cursor:pointer}
+.help-toggle input{width:1.35rem;height:1.35rem;margin:0;flex:none;accent-color:var(--teal);cursor:pointer}
+.help-note{max-width:40ch;font-size:.84rem;line-height:1.4}
 .title{margin:8px 0 20px}
 .title .tag{font-size:.85rem}
 .solid,.selected{background:var(--ink);color:var(--cream)}
@@ -174,4 +189,27 @@ textarea{width:100%;border-radius:14px;padding:12px;background:var(--paper);bord
  .tile span{text-wrap:pretty}
  .tile .drawing{height:2.1rem}
  .block{margin-top:16px}
+}
+.btn.favorite{width:48px;min-height:48px;padding:0;border-color:transparent;background:transparent}
+.favorite[aria-pressed="true"]{background:var(--ink);color:var(--gold)}
+.saved-joke{display:flex;align-items:flex-start;gap:8px}
+.saved-joke .favorite{flex:none}
+.saved-joke p{margin:0}
+.health-apps p{margin:.6em 0}
+@media(max-width:369px){
+ .joke-controls{gap:4px}
+ .joke-controls .solid{padding-inline:10px}
+ .joke-controls .solid .i{display:none}
+}
+
+@media(max-width:599px){
+ #tools .bar{gap:5px}
+ #tools .tool{padding-inline:2px;font-size:clamp(16px,4.4vw,20px);flex:1}
+ #tools .tool:not(.size){flex-direction:column;gap:3px}
+ #tools .tool .i{height:20px;width:20px}
+ #tools .switch{height:17px;width:32px}
+ #tools .switch i{height:12px;width:12px}
+}
+@media(min-width:600px){
+ #tools .tool{padding-inline:6px;font-size:clamp(18px,3vw,21px)}
 }
