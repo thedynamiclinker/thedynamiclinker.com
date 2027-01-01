@@ -17,13 +17,14 @@ for (const [version, name, type] of [
   ['v7', 'Milk-and-Honey-Yahweh.mp4', 'video/mp4'],
   ['v8', 'Elastic-Heart-Yahweh.mp4', 'video/mp4'],
   ['v9', 'From-Gods-Perspective-YHWH.mp4', 'video/mp4'],
+  ['v10', 'I-Drink-Your-Milkshake-YHWH.mp4', 'video/mp4'],
   ['v4', 'Chandelier-Yahweh.mp4', 'video/mp4'],
   ['v5', 'Chandelier-Yahweh-V2.mp4', 'video/mp4'],
   ['v5', 'Take-Me-to-Church-Yahweh-V2.mp4', 'video/mp4'],
   ['v4', 'Take-Me-to-Church-Yahweh.mp4', 'video/mp4'],
   ['v3', 'Chandelier-Starlight.mp4', 'video/mp4']
 ]) {
-  const inCreator = ['v4', 'v5', 'v6', 'v7', 'v8', 'v9'].includes(version);
+  const inCreator = ['v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10'].includes(version);
   const path = '/ancestral/tubes/' + version + '/' + name;
   test(name + ' only offers opt-in attachments for Creator', async () => {
     const preview = {async fetch(request) {
@@ -125,7 +126,8 @@ for (const [revision, file] of [
   ['v7', '100-Years-Yahweh.mp4'],
   ['v7', 'Milk-and-Honey-Yahweh.mp4'],
   ['v8', 'Elastic-Heart-Yahweh.mp4'],
-  ['v9', 'From-Gods-Perspective-YHWH.mp4']
+  ['v9', 'From-Gods-Perspective-YHWH.mp4'],
+  ['v10', 'I-Drink-Your-Milkshake-YHWH.mp4']
 ]) test('the public Worker routes ' + file + ' and hides its backing blocks', async () => {
   const root = 'https://thedynamiclinker.com/ancestral/tubes/' + revision + '/';
   const read = (name, method = 'HEAD') => worker.fetch(new Request(root + name, {method}), {});
@@ -136,6 +138,11 @@ for (const [revision, file] of [
       assert.equal((await read(other)).status, 404);
   }
   const movie = await read(file);
+  if (revision === 'v10') {
+    assert.equal(movie.headers.get('etag'), '"c4413a652071794411095e2fa628d60948dcf6286301476570048276a325fa68"');
+    assert.equal(movie.headers.get('content-length'), '55746533');
+    assert.equal((await read('From-Gods-Perspective-YHWH.mp4')).status, 404);
+  }
   if (revision === 'v9') {
     assert.equal(movie.headers.get('etag'), '"e850a0b6d4f049ebd0b8bb839623a686b58c84e4eb895016dcb96f8ecf743bbe"');
     assert.equal(movie.headers.get('content-length'), '204210610');

@@ -138,7 +138,7 @@ export default {
     const url = new URL(request.url);
     if (url.hostname === "ancestral.run") return explore(request,env.ASSETS);
     if (url.hostname === home) {
-      if (/^\/ancestral\/tubes\/v[2-9]\//.test(url.pathname))
+      if (/^\/ancestral\/tubes\/v(?:[2-9]|10)\//.test(url.pathname))
         return tubeDownload(request, env.ASSETS, url.pathname);
       if (ancestralArchives.has(url.pathname)) return ancestralDownload(request, env.ASSETS, url.pathname);
       // The Android catalog owns /yhwh/android/mobile/* on a separate Worker.
