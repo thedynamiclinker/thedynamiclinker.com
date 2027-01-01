@@ -182762,7 +182762,7 @@ window.AngryStage=(()=>{
     const inverse=a.inverseMass+b.inverseMass+ra*ra*a.inverseInertia+rb*rb*b.inverseInertia;
     return {a,b,x:p.x,y:p.y,closing,energy:.5*closing*closing/inverse};
   }
-  function create(index,fx=()=>{}){
+  function create(index,fx=()=>{},roster){
     const engine=Engine.create({positionIterations:12,velocityIterations:9});
     engine.gravity.scale=gravity/1e6;
     const world=engine.world,items=[],hits=[],waves=[];
@@ -182783,7 +182783,7 @@ window.AngryStage=(()=>{
     }
     function prize(x,y,id){
       if(id===A)piece(x,-y-31,54,62,A);
-      else piece(x,-y-29,58,58,'target',id);
+      else piece(x,-y-29,58,58,'target',roster?.[id]??id);
     }
     for(const [x,floors,roof] of levels[index].slice(2)){
       let base=0;
@@ -182947,8 +182947,8 @@ window.AngryStage=(()=>{
 
 ;
 /* abc-angry.js */
-/* A concert puzzle for BTS House. Local player thumbnails never go into
-   the portable save or the shared concert. */
+/* Shared stage for Angry BTS and Family Fling. Only scores and sound
+   preferences travel with the save. Player thumbnails stay on this device. */
 'use strict';
 window.AngryBTS=(()=>{
   const E=AngryStage;
@@ -183027,16 +183027,21 @@ window.AngryBTS=(()=>{
   }
   const url=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   const stars=(n,i)=>!n?0:n<=E.levels[i][1]?3:n<=E.levels[i][1]+2?2:1;
-  function mount(host,book,save){
-    const root=document.createElement('div');root.id='abc-angry';
+  const concert={names,props,colors,ids:BTSHouse.ids,portrait,targetArt,
+    key:'angry',photoKey:'angry-bts',house:'BTS House',title:'Angry <em>BTS</em>',scene:'Concert'};
+  function mount(host,book,save,theme=concert){
+    const {names,props,colors,ids,targetArt,key:saveKey,house}=theme;
+    const portrait=(i,src,ready)=>src?concert.portrait(i,src,ready):theme.portrait(i,null,ready);
+    const titleAt=i=>theme.stages?.[i]??E.levels[i][0];
+    const root=document.createElement('div');root.id='abc-angry';root.dataset.game=saveKey;
     root.innerHTML=`<div class="ab-game"><div class="ab-top">
-      <button data-ab="back" aria-label="Back to BTS House">${icon('back')}</button>
-      <strong>Angry <em>BTS</em></strong>
+      <button data-ab="back" aria-label="Back to ${house}">${icon('back')}</button>
+      <strong>${theme.title}</strong>
       <button data-ab="photos" aria-label="Player photos">${icon('photos')}<span>Photos</span></button>
       <button data-ab="music" aria-label="Soundtrack" aria-haspopup="dialog">${icon('music')}</button>
       <button data-ab="sound" aria-label="Sound"></button>
       <button data-ab="reset" aria-label="Restart stage">${icon('reset')}</button></div>
-      <div class="ab-field"><canvas class="ab-canvas" tabindex="0" aria-label="Concert stage. Pull back on the launcher, or tap a target. Arrow keys aim, Space fires or sends a sound wave."></canvas>
+      <div class="ab-field"><canvas class="ab-canvas" tabindex="0" aria-label="${theme.scene} stage. Pull back on the launcher, or tap a target. Arrow keys aim, Space fires or sends a sound wave."></canvas>
       <div class="ab-score">
         <button data-ab="levels" aria-label="Choose stage">${icon('levels')}<span></span></button>
         <span class="ab-count"></span></div>
@@ -183048,7 +183053,7 @@ window.AngryBTS=(()=>{
     const $=s=>root.querySelector(s),game=$('.ab-game'),panel=$('.ab-panel'),team=$('.ab-team');
     const canvas=$('.ab-canvas'),tip=$('.ab-tip'),count=$('.ab-count');
     const owner=FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
-    const photoKey=i=>'angry-bts.photo.v1.'+owner+'.'+i;
+    const photoKey=i=>theme.photoKey+'.photo.v1.'+owner+'.'+i;
     const faces=names.map((_,i)=>{
       try{
         const src=localStorage.getItem(photoKey(i));
@@ -183056,11 +183061,11 @@ window.AngryBTS=(()=>{
       }catch{}
       return null;
     });
-    const old=book.angry;
+    const old=book[saveKey];
     const best=E.levels.map((_,i)=>Number.isSafeInteger(old?.best?.[i])&&old.best[i]>0?old.best[i]:0);
     let level=Number.isInteger(old?.stage)&&E.levels[old.stage]?old.stage:0;
     let sound=old?.sound!==false,stage,id,drag,v,raf,last,debt=0,editor,screen,focus,won,wrong,combo;
-    const persist=()=>{book.angry={stage:level,best,sound};save();};
+    const persist=()=>{book[saveKey]={stage:level,best,sound};save();};
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const particles=[],trail=[];
     const foley=makeFoley();
@@ -183113,8 +183118,8 @@ window.AngryBTS=(()=>{
     }
     // Use the same texture for the member button, launch and slow-motion replay.
     const images=faces.map((src,i)=>portrait(i,src,redraw));
-    const targets=names.map((_,i)=>image(url(targetArt(i))));
-    const art=painter(canvas,images,targets);
+    const targets=names.map((_,i)=>theme.texture?.(i,redraw)??image(url(targetArt(i))));
+    const art=painter(canvas,images,targets,theme);
     function soundButton(){
       foley.mute(!sound);soundtrack.mute(!sound);
       const b=$('[data-ab=sound]');
@@ -183147,7 +183152,7 @@ window.AngryBTS=(()=>{
     for(const [i,name] of names.entries()){
       const b=document.createElement('button');
       b.style.setProperty('--member',colors[i]);b.setAttribute('aria-label',name+' · '+props[i]);
-      b.dataset.member=BTSHouse.ids[i];
+      b.dataset.member=ids[i];
       b.innerHTML='<span>'+targetArt(i)+'</span><b>'+name+'</b>';
       b.firstChild.prepend(images[i]);
       b.onclick=()=>{if(!stage.ball){choose(i);foley.play('pick');}};
@@ -183193,7 +183198,7 @@ window.AngryBTS=(()=>{
       game.inert=true;panel.hidden=false;panel.innerHTML=html;
       panel.setAttribute('aria-label',({music:'Soundtrack',photos:'Player photos',levels:'Choose stage',won:'Stage clear'})[key]);
       if(key==='music')soundtrack.open(panel,()=>{sound=true;soundButton();persist();});
-      if(key==='photos')editor=portraitEditor(panel,{names,faces,apply:photo,close:hide});
+      if(key==='photos')editor=portraitEditor(panel,{names,faces,portrait,apply:photo,close:hide});
       (panel.querySelector('[data-ab=next]')||panel.querySelector('button'))?.focus({preventScroll:true});
     }
     function hide(){
@@ -183203,7 +183208,7 @@ window.AngryBTS=(()=>{
     }
     function pickLevel(){
       show('levels','<section class="ab-card"><div class="ab-heading">Choose stage<button data-ab="close">Back</button></div>'+
-        '<div class="ab-list">'+E.levels.map(([name],i)=>'<button data-level="'+i+'" aria-label="'+(i+1)+' · '+name+
+        '<div class="ab-list">'+E.levels.map((_,i)=>'<button data-level="'+i+'" aria-label="'+(i+1)+' · '+titleAt(i)+
         '" aria-current="'+(i===level)+'">'+(i+1)+'<small>'+('★'.repeat(stars(best[i],i))||'·')+'</small></button>').join('')+
         '</div><div>Fewer shots earn more stars.</div></section>');
     }
@@ -183213,14 +183218,14 @@ window.AngryBTS=(()=>{
       best[level]=first?stage.shots:Math.min(best[level],stage.shots);
       if(first)book.tickets+=3;
       const next=level+1;
-      book.angry={stage:next<E.levels.length?next:level,best,sound};save();
+      book[saveKey]={stage:next<E.levels.length?next:level,best,sound};save();
       foley.play('win');
       show('won',`<section class="ab-card ab-win">
         <div class="ab-stars">${'★'.repeat(score)}<span>${'★'.repeat(3-score)}</span></div>
-        <strong>${E.levels[level][0]} cleared!</strong>
+        <strong>${titleAt(level)} cleared!</strong>
         <div>${stage.shots} shot${stage.shots===1?'':'s'} · Best ${best[level]}${first?' · +3 tickets':''}</div>
         <button data-ab="slow">▷ Watch in slow motion</button>
-        <div><button data-ab="back">BTS House</button><button data-ab="reset">Replay</button>
+        <div><button data-ab="back">${house}</button><button data-ab="reset">Replay</button>
         <button data-ab="next">${next===E.levels.length?'Stages':'Next stage'}</button></div></section>
         <div class="ab-film"><button data-ab="toggle">Pause</button><b>½×</b>
         <input type="range" min="0" value="0" aria-label="Winning shot position">
@@ -183230,8 +183235,8 @@ window.AngryBTS=(()=>{
       if(screen)hide();
       poses=[];
       Object.assign(view,{zoom:0,x:0,kick:0,slow:0,previous:[]});
-      won=false;stage=E.create(i,effect);level=i;particles.length=trail.length=0;
-      $('[data-ab=levels] span').textContent=(level+1)+' · '+E.levels[level][0];
+      won=false;stage=E.create(i,effect,theme.roster?.(i));level=i;particles.length=trail.length=0;
+      $('[data-ab=levels] span').textContent=(level+1)+' · '+titleAt(level);
       art.resize(level);choose(stage.targets()[0].member);persist();
     }
     function fire(velocity){
@@ -183666,11 +183671,12 @@ window.AngryBTS=(()=>{
 
   // Bake the bevels and surface textures at 3x. Bodies only need a new sprite
   // for a change of material, size or damage. Icons always face the player.
-  function paintProp(c,item,selected,icon){
+  function paintProp(c,item,selected,icon,theme,blocks){
     const {w,h,angle=0,label,member}=item,target=label==='target';
+    const brick=blocks&&!target&&label!=='speaker';
     const damage=Math.ceil(Math.min(1,item.wear||0)*4);
     const variant=label==='wood'||label==='stone'?Math.abs(item.id|0)%3:0;
-    const cache=paintProp.cache??=new Map(),key=[label,w,h,member,damage,variant].join('/');
+    const cache=paintProp.cache??=new Map(),key=[target?theme.key:brick?'brick':'',label,w,h,member,damage,variant].join('/');
     const pad=4,sw=w+2*pad,sh=h+2*pad;
     let canvas=cache.get(key);
     if(!canvas){
@@ -183713,7 +183719,7 @@ window.AngryBTS=(()=>{
         box(1.3,1.3,w-4.8,h-4.8,r-1.2,null,grad(0,0,5,h,'#fffbd7e6','#fff7','#24123044'),1.5);
       }
       if(target){
-        const tint=colors[member],x=w/2,y=h/2;
+        const tint=theme.colors[member],x=w/2,y=h/2;
         shell(11,ink,'#4d395b',tint);
         box(1,1,w-4,h-4,10,grad(0,0,w/2,h,'#fff9','#fff0','#fff0','#48104462'));
         box(2,2,w-6,h-6,9,null,grad(0,0,12,h,white,'#fff4','#59165444'),1.8);
@@ -183733,6 +183739,23 @@ window.AngryBTS=(()=>{
         disk(x,y,15,shade(g.createRadialGradient(x,y,2,x,y,16),'#100c1e','#493a6b','#8c6bac','#3a2850'),'#9560d4',2);
         disk(x,y,7.5,grad(x-4,y-7,x+4,y+7,'#c5a3ec','#514166','#1e1533'),ink,1.8);
         for(const u of [5,w-7])for(const v of [5,h-7])screw(u,v,1.7);
+      }else if(brick){
+        // Studs sit above each body. Fragments keep the same material color.
+        const [light,mid,dark]=glass?['#7ff8ff','#13aae6','#10589e']:
+          wood?['#ff9680','#ef3948','#9e1537']:['#fff393','#ffc22a','#ca6409'];
+        const count=Math.max(1,Math.round(w/21)),pitch=w/count;
+        for(let j=0;j<count;j++){
+          const x=pitch*(j+.5);
+          box(x-6,-3,12,6,1.8,grad(x-6,0,x+6,0,mid,light,mid,dark),ink,1.5);
+          box(x-5,-2.5,10,1.5,.7,light);
+        }
+        shell(2.7,ink,dark,grad(0,0,0,h,light,mid,mid));
+        line([3,3,w-5,3],white,1.2);
+        line([w-4,4,w-4,h-5],dark,1.5);
+        for(let y=24;y<h-8;y+=24){
+          line([.5,y,w-1,y],dark,1.7);
+          line([2,y+1.4,w-4,y+1.4],light,1);
+        }
       }else{
         const tall=h>w,L=Math.max(w,h),H=Math.min(w,h);
         if(wood)shell(3,'#592836','#834124',grad(0,0,tall?w:0,tall?0:h,'#ffd991','#f4a44e','#bf5829'));
@@ -183812,7 +183835,7 @@ window.AngryBTS=(()=>{
     }
     c.rotate(angle);
     c.drawImage(canvas,-sw/2,-sh/2,sw,sh);
-    if(target&&icon?.complete&&icon.naturalWidth){
+    if(target&&(icon instanceof HTMLCanvasElement||icon?.complete&&icon.naturalWidth)){
       c.rotate(-angle);
       c.drawImage(icon,-23,-23,46,46);
     }
@@ -183947,14 +183970,15 @@ window.AngryBTS=(()=>{
     let changed=false;
     // Start the phone's first track in the tap that opened the game.
     let saved=false;
-    const savedKey='angry-bts.songs.'+owner;
+    const playlist=root.dataset.game==='fling'?'fling:'+owner:owner;
+    const savedKey='angry-bts.songs.'+playlist;
     try{saved=localStorage.getItem(savedKey)==='1';}catch{}
     if(grant?.allowed&&!saved)use(null);
-    else localSongs(owner).catch(()=>null).then(files=>{if(!changed)use(files);});
+    else localSongs(playlist).catch(()=>null).then(files=>{if(!changed)use(files);});
     async function replace(files){
       changed=true;paused=false;use(files);
       try{
-        await localSongs(owner,files);
+        await localSongs(playlist,files);
         if(files.length)localStorage.setItem(savedKey,'1');
         else localStorage.removeItem(savedKey);
       }
@@ -184142,7 +184166,9 @@ window.AngryBTS=(()=>{
 
   // Cache the skyline, the texture atlas and the parts of the launcher that
   // don't flex. Only changes of the camera or actors require a new frame.
-  function painter(canvas,images,targets){
+  function painter(canvas,images,targets,theme){
+    const {colors}=theme;
+    let blocks=false;
     const c=canvas.getContext('2d'),bg=document.createElement('canvas');
     const ink='#22142b',milk='#fff8ea';
     let scale,ground,offset,unit,origin,base,height,plate,ceiling;
@@ -184153,6 +184179,7 @@ window.AngryBTS=(()=>{
       const key=[w,h,d,level].join('/');
       if(plate===key)return;
       plate=key;
+      blocks=!!theme.brickStages?.includes(level);
       canvas.width=bg.width=Math.round(w*d);canvas.height=bg.height=Math.round(h*d);
       unit=Math.min(canvas.width/800,canvas.height/(level===5||level===9?492:404));
       height=bg.height/unit;
@@ -184197,9 +184224,9 @@ window.AngryBTS=(()=>{
       g.addColorStop(0,'#170e2fe8');g.addColorStop(1,'#3d153100');
       c.globalAlpha=fade;dot(0,0,1,g);c.restore();
     }
-    function note(x,y,i,angle){
+    function note(x,y,i,angle,pose){
       c.save();c.translate(x,y);
-      const r=E.radius,img=images[i];
+      const r=E.radius,img=images[i][pose]||images[i];
       if(img instanceof HTMLCanvasElement){
         // Leave the cutout silhouette visible as the head spins.
         const half=r+5;
@@ -184258,7 +184285,7 @@ window.AngryBTS=(()=>{
       prong(1);elastic(1);
       prong(-1);elastic(-1);
       if(loaded){
-        note(socket.x-x,socket.y,id,0);
+        note(socket.x-x,socket.y,id,0,ball||v?'aim':'rest');
         c.beginPath();c.arc(socket.x-x,socket.y,29,Math.PI*.78,Math.PI*1.22);
         finish(null,ink,10);finish(null,'#ad5440',5);
       }else rect(socket.x-x-11,socket.y-7,22,16,5,'#a4503d',ink,3);
@@ -184304,7 +184331,7 @@ window.AngryBTS=(()=>{
       for(const item of stage.items){
         c.save();c.translate(item.position.x,item.position.y);
         if(item.life)c.globalAlpha=Math.min(1,item.life*4);
-        paintProp(c,item,item.member===id,targets[item.member]);c.restore();
+        paintProp(c,item,item.member===id,targets[item.member],theme,blocks);c.restore();
       }
       if(v&&guideEnabled()){
         for(const p of view.previous||[])dot(p.x,p.y,3,'#fff8','#3a1b426b',1);
@@ -184325,7 +184352,7 @@ window.AngryBTS=(()=>{
           c.globalAlpha=.64*k;dot(p.x,p.y,2+10*k,colors[id],milk,1.5);
         }
         c.globalAlpha=1;
-        note(x,y,id,ball.angle);
+        note(x,y,id,ball.angle,'flight');
         // A shot above the visible field still has a readable horizontal position.
         const top=ceiling+(height-180)*(1-1/z)+36;
         if(y<top-E.radius){
@@ -184340,7 +184367,7 @@ window.AngryBTS=(()=>{
   }
 
   // Only the square thumbnail leaves the editor. The source photo stays in memory.
-  function portraitEditor(panel,{names,faces,apply,close}){
+  function portraitEditor(panel,{names,faces,portrait,apply,close}){
     const card=document.createElement('section');
     card.className='ab-photos';
     panel.append(card);
@@ -184910,7 +184937,7 @@ window.ABCPorch=(()=>{
         const key=b.dataset.visit;
         // Keep the same Angry BTS tile and save on either shelf.
         if(ABCHouse.bts())b.hidden=key!=='angry'&&(key==='sudoku')!==cats;
-        else b.hidden=puzzles.includes(key)!==cats;
+        else b.hidden=(puzzles.includes(key)||key==='fling')!==cats;
       }
       board.classList.toggle('ah-puzzles',cats);
       cast.hidden=cats;kittens.hidden=!cats;
@@ -185006,9 +185033,9 @@ window.ABCPorch=(()=>{
     }
     function visit(key){
       focus=yard.querySelector('[data-visit="'+key+'"]');
-      if(key==='angry'&&ABCHouse.bts()){
-        setPage(key);
-        const stage=AngryBTS.mount(newGame,book,tools.save);
+      if((key==='angry'&&ABCHouse.bts())||(key==='fling'&&!ABCHouse.bts())){
+        setPage('angry');
+        const stage=AngryBTS.mount(newGame,book,tools.save,key==='fling'?FamilyFling:undefined);
         cleanup=stage.destroy;
         newGame.back=stage.back;
         return;
@@ -185030,7 +185057,14 @@ window.ABCPorch=(()=>{
     return {greet(){bounce(together.firstChild);},start(saved){
       const four=window.ABCHouse.age()===4;
       const band=ABCHouse.bts(),sign=porch.querySelector('.ah-sign');
-      board.querySelector('[data-visit=angry]')?.remove();
+      board.querySelector('[data-visit=angry], [data-visit=fling]')?.remove();
+      if(!band&&paged&&window.AngryBTS&&window.FamilyFling){
+        const tile=document.createElement('button');
+        tile.dataset.visit='fling';tile.type='button';
+        FamilyFling.tile(tile);
+        tile.onclick=()=>visit('fling');
+        board.append(tile);
+      }
       if(band&&window.AngryBTS){
         const tile=document.createElement('button');
         tile.dataset.visit='angry';tile.type='button';tile.setAttribute('aria-label','Angry BTS');
@@ -185123,7 +185157,7 @@ window.ABCDressing=(()=>{
   const group=(t,art)=>`<g transform="${t}">${art}</g>`;
   const mirror=art=>art+group('translate(168 0) scale(-1 1)',art);
   const move=(x,y,s,art)=>group(`translate(${x} ${y}) scale(${s})`,art);
-  const svg=(art,box='0 0 168 216')=>`<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="${box}" width="100%" height="100%" stroke-linejoin="round" stroke-linecap="round">${art}</svg>`;
+  const svg=(art,box='0 0 168 216',side='100%')=>`<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="${box}" width="${side}" height="${side}" stroke-linejoin="round" stroke-linecap="round">${art}</svg>`;
   const star=path('M0-10 3-4 10-3 5 2 6 9 0 6-6 9-5 2-10-3-3-4Z',gold,'#a84d39',1.5);
   const sparkle=path('M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10',light);
   function flower(x,y,size,c=light){
@@ -185183,13 +185217,13 @@ window.ABCDressing=(()=>{
     return path(line+top,h,ink)+path('M49 39Q55 30 65 28M72 26L77 25','none','#fff3',5)
       +(n===8||n===9?mirror(path('M39 59Q39 45 47 38M43 62L47 51','none','#ded4cc',3)):'');
   }
-  function head(p){
+  function head(p,cheer=false){
     const {skin:s,adult:a,style:n}=p;
     const ears=mirror(oval(39,78,11,12,s,ink)+path('M34 77Q37 74 40 81','none','#9c483e88',3)
       +(n===9?dot(35,89,4,gold,ink,1.7):''));
     const face=path('M38 66C39 6 129 6 130 66C130 83 137 108 84 111C31 108 38 83 38 66Z',s,ink)
       +([0,2,6].includes(n)?path('M41 59Q46 33 76 33Q108 28 126 53Q112 51 109 46Q69 61 53 52Q48 62 41 64','#72253926'):'');
-    const eye=oval(63,74,8,10,ink)+oval(64,79,4.7,3.9,'#844539')+dot(65,70,3,'white')+dot(60,76,1.4,light);
+    const eye=cheer?path('M55 76Q63 65 71 76','none',ink,4):oval(63,74,8,10,ink)+oval(64,79,4.7,3.9,'#844539')+dot(65,70,3,'white')+dot(60,76,1.4,light);
     const brows=path('M55 60Q60 55 67 58','none',p.hair,n===8?4:2.8);
     const cheeks=oval(51,86,8,4.6,a?'#e9556444':'#ff697e88')+
       (a?path('M46 80L43 82M48 84L45 87','none','#913f3f88',1.8):dot(49,85,1.5,'#ffe1c6'));
@@ -185256,6 +185290,10 @@ window.ABCDressing=(()=>{
   function extras(n){
     return n===4?mirror(oval(47,126,21,16,'#dcfaff',ink)):n===6?
       path('M54 155Q34 182 9 163L12 177 24 177 24 186 35 183 40 190Q60 187 72 167','#7ecf70',ink):'';
+  }
+  function lunaHead(pose){
+    const p=person('luna',choices());
+    return svg(backHair(p)+head(p,pose==='cheer'),'0 -19 168 168',256);
   }
   function portrait(who='luna'){
     const p=person(who,choices());
@@ -185425,7 +185463,7 @@ window.ABCDressing=(()=>{
     }
     return ()=>root.remove();
   }
-  return {use,portrait,mount};
+  return {use,portrait,lunaHead,mount};
 })();
 
 ;
@@ -186619,16 +186657,177 @@ window.ABCFamilyArt=(()=>{
       line('M177 81L180 73M186 91L193 86','#fff4a4',5);
     return arm+animate('hand',palm)+animate('spark',gesture);
   }
-  function portrait(who,pose='wave'){
+  function portrait(who,pose='wave',headOnly=false){
     const id=typeof who==='string'&&Object.hasOwn(family,who)?who:'jason';
     if(!['wave','cheer','hint'].includes(pose))pose='wave';
     const [skin,hair,eyes,frames,shirt]=family[id],person={id,pose,skin,hair,eyes,frames,shirt};
+    if(headOnly)return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 -12 186 186" width="256" height="256" stroke-linecap="round" stroke-linejoin="round">${hairBack(person)+face(person)}</svg>`;
     // Mei lifts the opposite hand, leaving her low ponytail visible.
     const bust=hairBack(person)+body(person)+animate('face',face(person));
     const art=id==='mei'?group('translate(10 0)',bust+flip(hand(person))):bust+hand(person);
     return `<svg class="abcf-art abcf-${pose}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 200 200" width="100%" height="100%" stroke-linecap="round" stroke-linejoin="round">${art}</svg>`;
   }
   return {portrait};
+})();
+
+;
+/* abc-angry-family.js */
+/* Family Fling uses the concert game's twelve layouts, par values and solver.
+   Only the cast, illustrations and the names on the stage buttons change. */
+'use strict';
+window.FamilyFling=(()=>{
+  const ids=['jason','mei','ramya','luna','susie','mark','moon','sun'];
+  const names=['Daddy','Mommy','Ramya','Luna','Grandma','Grandpa','Moon','Sun'];
+  const colors=['#7fe4c2','#ffaf61','#cc9aff','#ff86bc','#ff776d','#7cbaff','#c8deff','#ffe35a'];
+  const pig='Piggy',dog='Blue dog',pepper='Pepper shaker';
+  const props=[pig,dog,pepper,pig,pepper,dog,dog,pig];
+  const stages=['Piggyback','Double trouble','Fetch!','Pass the pepper','Sunny side up',
+    'Top shelf','Puppy pile','Moon bridge','Hide and seek','High noon','Family picnic','Block party'];
+  const brickStages=[0,3,5,7,9,11];
+  // One-to-one within a stage, so matching, chain reactions and par still agree.
+  // The Moon trades places with Luna on the bridge and with Mommy at the picnic.
+  const roster=level=>[0,level===10?6:1,2,7,4,5,level===7?6:3];
+
+  // Cut the actual two yard pictures at the chin. Inline SVG can reference
+  // local images. Canvas needs the source directly, with the same cut line.
+  const faces={
+    [pig]:['abc-pig',1428,1536,321,133,743,
+      'M760 271C750 120 962 115 840 309L881 335C954 146 1106 280 953 399Q1109 619 947 797C827 899 640 855 545 781Q434 688 525 525C225 376 355 197 503 213Q650 226 760 271Z'],
+    [dog]:['abc-wave',1088,1536,266,75,720,
+      'M348 374Q353 343 532 118Q559 91 555 138L561 292L600 304Q744 96 773 102Q787 100 789 315L786 357L800 474C930 459 892 504 869 586Q857 699 811 724Q676 803 424 744Q352 728 351 644L339 432Q334 403 348 374Z']
+  };
+  const shaker=`<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 64 64" width="192" height="192">
+    <g stroke="#2d2340" stroke-width="3" stroke-linejoin="round">
+      <path fill="#d9f6ff" d="M17 19H47L54 53Q55 61 47 61H17Q9 61 10 53Z"/>
+      <path fill="#563931" d="M17 31Q23 35 32 32L47 29L51 54Q51 57 47 57H17Q13 57 13 54Z"/>
+      <path fill="#adbace" d="M14 22V16Q15 3 32 3T50 16V22Z"/>
+      <path fill="#f7fbff" d="M14 15Q32 18 50 15V22H14Z"/>
+    </g>
+    <path fill="#2c2333" d="M21 10h5v3h-5zm9-3h5v3h-5zm9 3h5v3h-5z"/>
+    <path stroke="#fff" opacity=".7" stroke-width="3" stroke-linecap="round" d="M21 27L17 48"/>
+    <path stroke="#ffc384" stroke-width="3" stroke-linecap="round" d="M22 40h.1M43 35h.1M23 51h.1M45 48h.1M38 53h.1"/>
+    <path d="M29 51V37H34C41 37 41 45 34 45H30" fill="none" stroke="#fff8d7" stroke-width="4" stroke-linejoin="round"/>
+  </svg>`;
+  let serial=0;
+  function targetArt(i){
+    if(props[i]===pepper)return shaker;
+    const [file,w,h,x,y,size,path]=faces[props[i]],clip='fling-face-'+(++serial);
+    return `<svg aria-hidden="true" viewBox="${x} ${y} ${size} ${size}">
+      <defs><clipPath id="${clip}"><path d="${path}"/></clipPath></defs>
+      <image href="art/${file}.webp" width="${w}" height="${h}" clip-path="url(#${clip})"/></svg>`;
+  }
+  function square(){
+    const card=document.createElement('canvas');
+    card.width=card.height=256;card.setAttribute('aria-hidden','true');
+    return card;
+  }
+  function texture(i,ready){
+    if(props[i]===pepper)return null; // The shaker is self-contained SVG.
+    const [file,w,h,x,y,size,path]=faces[props[i]];
+    const card=square(),c=card.getContext('2d'),img=new Image();
+    img.onload=()=>{
+      c.scale(256/size,256/size);c.translate(-x,-y);
+      c.clip(new Path2D(path));c.imageSmoothingQuality='high';
+      c.drawImage(img,0,0,w,h);ready();
+    };
+    img.src='art/'+file+'.webp';
+    return card;
+  }
+
+  const worlds=new Map();
+  // Bake a lit disk once. Broad lunar maria and rayed impact craters are
+  // large enough to survive reduction to the launcher's 54-pixel diameter.
+  function world(sun){
+    if(worlds.has(sun))return worlds.get(sun);
+    const card=square(),c=card.getContext('2d'),r=107,tau=2*Math.PI;
+    let seed=321;
+    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    function oval(x,y,a,b,color,angle=0){
+      c.fillStyle=color;c.beginPath();c.ellipse(x,y,a,b,angle,0,tau);c.fill();
+    }
+    function glow(radius,...colors){
+      const g=c.createRadialGradient(0,0,0,0,0,radius);
+      colors.forEach((col,j)=>g.addColorStop(j/(colors.length-1),col));
+      oval(0,0,radius,radius,g);
+    }
+    c.translate(128,128);
+    glow(128,'#fff','#fff','#fff',sun?'#ffb516':'#b8dbff','#ffffff00');
+    if(sun)for(let j=0;j<340;j++){
+      c.rotate(tau/340);
+      oval(0,-105,1+rand()*3,4+rand()**3*17,'#ff9c2850',rand()*.7);
+    }
+    c.beginPath();c.arc(0,0,r,0,tau);c.clip();
+    if(sun){
+      glow(r,'#fff7a8','#ffdc50','#ffa320','#ed500b');
+      for(let j=0;j<14000;j++){
+        const x=rand()*216-108,y=rand()*216-108;
+        oval(x,y,.5+rand()*2,.4+rand()*2,rand()>.5?'#fffec146':'#db300e35',Math.atan2(x,-y));
+      }
+      for(const [x,y] of [[-58,25],[-50,20],[36,-42],[39,-36],[63,41]]){
+        oval(x,y,5,3,'#d756155e',-.45);oval(x,y,2.6,1.8,'#83270caa',-.45);
+      }
+    }else{
+      glow(r,'#f8f6e7','#dbdbd5','#cccdd1','#a3a8b2','#737a8d');
+      for(const [x,y,w,h,a] of [[-62,-8,32,46,-.4],[-29,-44,34,29,0],[-46,26,20,13,.7],
+        [-17,8,20,15,.3],[27,-38,21,21,0],[48,-7,24,18,.4],[79,4,13,19,-.6],[84,-34,9,15,.5]]){
+        oval(x,y,w,h,'#45495b75',a);
+        for(let j=0;j<170;j++){
+          const t=rand()*tau,d=Math.sqrt(rand())*1.1;
+          oval(x+Math.cos(t)*w*d,y+Math.sin(t)*h*d,2+rand()*5,2+rand()*4,'#44475a24');
+        }
+      }
+      for(let j=0;j<4800;j++){
+        const x=rand()*216-108,y=rand()*216-108,z=.3+rand()**5*4;
+        oval(x,y,z,z,rand()>.55?'#30394a24':'#fffdeb41');
+      }
+      for(const [x,y,z] of [[-13,64,7],[-37,-12,6],[19,21,4],[56,51,3]]){
+        c.save();c.translate(x,y);
+        for(let j=0;j<17;j++){
+          c.rotate(rand()*tau);
+          oval(0,z*3,.3+rand(),z*(2+rand()*4),'#fffcea67');
+        }
+        oval(0,0,z,z,'#fffdef');oval(.5,.3,z*.65,z*.66,'#696b7c');c.restore();
+      }
+    }
+    worlds.set(sun,card);
+    return card;
+  }
+
+  function portrait(i,src,ready){
+    const key=ids[i],card=square();
+    if(key==='moon'||key==='sun'){
+      card.getContext('2d').drawImage(world(key==='sun'),0,0);
+      card.dataset.head=key;
+      return card;
+    }
+    // The same expression change plays back in a paused winning shot.
+    function draw(pose,slot){
+      const art=key==='luna'?ABCDressing.lunaHead(pose):ABCFamilyArt.portrait(key,pose,true);
+      const img=new Image();
+      img.onload=()=>{
+        const frame=slot?square():card;
+        frame.getContext('2d').drawImage(img,0,0,256,256);
+        if(slot)card[slot]=frame;
+        else card.dataset.head=key;
+        ready?.();
+      };
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(art);
+    }
+    draw('wave');
+    if(ready){
+      if(key!=='luna')draw('hint','aim');
+      draw('cheer','flight');
+    }
+    return card;
+  }
+  function tile(button){
+    button.setAttribute('aria-label','Family Fling');
+    button.innerHTML='<span>'+targetArt(0)+'</span><b>Family Fling</b>';
+    button.firstChild.prepend(portrait(0));
+  }
+  return {key:'fling',photoKey:'family-fling',house:'ABC House',scene:'Family',
+    title:'Family <em>Fling</em>',names,ids,props,colors,stages,brickStages,
+    roster,portrait,targetArt,texture,tile};
 })();
 
 ;
@@ -188098,6 +188297,7 @@ window.ABCHouse=(()=>{
     book.kittens=saved?.kittens;
     for(const part of ['look','music','picnic','garden','idea','costume','sudoku'])book[part]=saved?.[part];
     if(bts())book.angry=saved?.angry;
+    else book.fling=saved?.fling;
     book.rounds={};
     const rounds=['count','find','twins','build','puppies','numbers','write','hanzi','plus','times'];
     for(const id of rounds){
@@ -213956,7 +214156,7 @@ window.FarmKit=(()=>{
       !window.FarmNameless?.active&&action('Message history',()=>FarmMail.open(),'mail','mail'));
     switcher(panel,'text','Dialogue speed','speech',['slow','quick','instant']);
     beltRows(panel);
-    if(canGuide())switcher(panel,'angryGuide','Angry BTS · Aim guide','aim',choices.angryGuide);
+    if(canGuide())switcher(panel,'angryGuide','Angry BTS & Family Fling · Aim guide','aim',choices.angryGuide);
     if(window.FarmSixChurch&&(FarmSixChurch.canPlay()||FarmSixChurch.tally()))
       panel.append(action('We the Nameless · '+FarmSixChurch.tally()+' / 10',FarmSixChurch.open,'we-books','journal'));
     switcher(panel,'glasses','They Live glasses','glasses',choices.glasses);

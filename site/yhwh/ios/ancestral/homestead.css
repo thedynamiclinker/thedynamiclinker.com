@@ -9420,6 +9420,27 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
 }
 #abc-angry .ab-photo-grid button:first-child{overflow-wrap:anywhere}
 
+/* Eight reusable launchers. Keep full names legible on narrow phones. */
+#abc-angry[data-game=fling] .ab-team{grid-template-columns:repeat(8,minmax(0,1fr))}
+#abc-angry[data-game=fling] .ab-team button{min-width:0;font-size:clamp(10px,2vw,16px)}
+#abc-angry[data-game=fling] .ab-mission svg{padding:3px}
+#abc-angry[data-game=fling] .ab-photo-grid>div{width:calc(25% - 5px)}
+@media(max-width:539px){
+  #abc-angry[data-game=fling] .ab-team{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 5px}
+  #abc-angry[data-game=fling] .ab-team button{flex-direction:column;gap:2px;padding:2px 0 4px;font-size:clamp(11px,3.2vw,14px)}
+  #abc-angry[data-game=fling] .ab-team span{width:min(10.5vw,6vh)}
+  #abc-angry[data-game=fling] .ab-team b{max-width:100%}
+  #abc-angry[data-game=fling] .ab-top button span{display:none}
+}
+@media(max-height:520px) and (min-width:540px){
+  #abc-angry[data-game=fling] .ab-team button{flex-direction:column;gap:1px;font-size:clamp(10px,1.6vw,13px);padding-block:1px 3px}
+  #abc-angry[data-game=fling] .ab-team b{max-width:100%}
+  #abc-angry[data-game=fling] .ab-team span{width:min(50%,8.5vh)}
+}
+@media(max-height:450px) and (min-width:450px){
+  #abc-angry[data-game=fling] .ab-photo-grid>div{width:calc(12.5% - 6px)}
+}
+
 /* abc-duel.css */
 #abc-duel{padding:0;width:min(94vw,545px);max-width:none;max-height:95dvh;background:#ffefc7;border:4px solid #302744;border-radius:13px;font:clamp(22px,4.8vmin,30px)/1.05 var(--farm-pixel);color:#312744;text-align:center;overscroll-behavior:contain}
 #abc-duel::backdrop{background:#182337b5}
@@ -9532,6 +9553,13 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
 #abc-choices.ah-puzzles{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);align-self:center;height:min(100%,65cqw)}
 #abc-choices.ah-puzzles button{grid-column:auto}
 #abc-choices.ah-puzzles b{font-size:clamp(15px,5.8cqw,38px)}
+#abc-choices.ah-puzzles:has([data-visit=fling]){
+  grid-template-columns:repeat(3,minmax(0,1fr));height:min(100%,47cqw)
+}
+#abc-choices.ah-puzzles:has([data-visit=fling]) b{font-size:clamp(10px,4.05cqw,28px)}
+#abc-house #abc-choices [data-visit=fling]{--face:#8de8dc;--base:#439e97;--ink:#1a505c}
+#abc-choices [data-visit=fling] canvas{width:78%;height:80%;left:-3%;bottom:1%;transform:rotate(-16deg)}
+#abc-choices [data-visit=fling] svg{width:53%;height:56%;left:49%;top:-2%;transform:rotate(12deg)}
 #abc-choices canvas{position:absolute;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 1px #542d211b)}
 #abc-house #abc-choices [data-visit=sudoku]{--face:#d6c7ff;--base:#a184d5;--ink:#593d86}
 #abc-house #abc-choices button{--face:#ffde9a;--base:#df9b57;--ink:#753f22;position:relative;padding:5% 3% 6%;gap:3%;display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:100%;min-height:0;align-content:center;justify-items:center;background:linear-gradient(180deg,#fff9,#fffb 12%,#ffffff05 80%),var(--face);color:var(--ink);border:clamp(3px,.84cqmin,7px) solid #fffcf0;border-radius:clamp(17px,5cqmin,52px);box-shadow:0 clamp(4px,1.2cqmin,9px) var(--base),0 7px 13px #673d254d,inset 0 -3px #99644114;transition:transform .14s ease-out}
