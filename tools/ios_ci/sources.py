@@ -18,6 +18,7 @@ MANIFEST = runpy.run_path(str(ROOT / "tools/ios-family-manifest.py"))
 BUNDLES = MANIFEST["BUNDLE_IDS"]
 LOCAL = {
     "wobot": "Wobot",
+    "ytdl": "YTDL",
     "bts-house": "BTSHouse",
     "ancestral": "Ancestral", "dos-loom": "DOS", "tabulate": "Tabulate",
     "touchris-2": "TouchRis2", "nostalgia": "nostalgia", "yhwh-helth": "yhwh-helth",
@@ -91,6 +92,9 @@ def inspect(slug, path):
                     and info.get("NSExtension", {}).get("NSExtensionPointIdentifier")
                     != MANIFEST["WOBOT_EXTENSIONS"][identifier]):
                 raise ValueError("Incorrect Wobot extension point")
+            if (identifier == MANIFEST["YTDL_SHARE"] and info.get("NSExtension", {}).get(
+                    "NSExtensionPointIdentifier") != "com.apple.share-services"):
+                raise ValueError("Incorrect YTDL extension point")
             binary = p[:-len("Info.plist")] + info["CFBundleExecutable"]
             if z.getinfo(binary).file_size == 0 or info.get("CFBundleSupportedPlatforms") != ["iPhoneOS"]:
                 raise ValueError("Expected a physical iOS target")
@@ -103,7 +107,7 @@ def inspect(slug, path):
         if identity(main) != BUNDLES[slug] or z.testzip():
             raise ValueError("Wrong bundle or corrupt archive")
         extensions = [identity(n) for n in names if n.endswith(".appex/Info.plist")]
-        expected = {"we-board": ".keyboard", "yhwh-helth": ".share", "yhwh-health": ".widget"}
+        expected = {"ytdl": ".share", "we-board": ".keyboard", "yhwh-helth": ".share", "yhwh-health": ".widget"}
         required = [BUNDLES[slug] + expected[slug]] if slug in expected else []
         if slug == "wobot" and hashlib.sha256(path.read_bytes()).hexdigest() != MANIFEST["WOBOT_LEGACY"]:
             required = sorted(MANIFEST["WOBOT_EXTENSIONS"])

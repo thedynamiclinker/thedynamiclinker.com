@@ -64,7 +64,7 @@ jobs:
             Nostalgia|'DOS Loom') jobs=(private-android) ;;
             Wobot)             jobs=(wobot); extra=(-f "inputs[build_only]=false") ;;
             Tabulate)          jobs=(tabulate) ;;
-            YTDL)              jobs=(ytdl-apk) ;;
+            YTDL)              jobs=(ytdl-apk ytdl-ios) ;;
             'TouchRis 2')      jobs=(touchris-2-apk touchris-ios-native) ;;
             'Android catalog') jobs=(android-suite-index) ;;
             'Family iOS')      jobs=(coo-family) ;;

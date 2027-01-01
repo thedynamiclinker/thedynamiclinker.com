@@ -2,11 +2,11 @@
 
 [COO installs](https://ld0.org/yhwh/ios/) · [Maintainer controls](https://ld0.org/yhwh/ios/todo/#setup) · [Builds](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml)
 
-The personal YHWH Health journal keeps its own Apple identity, profiles, invite, Worker and release pipeline. The other 14 apps use one dedicated Apple Distribution identity on the approved family team. No App Store submission is involved.
+The personal YHWH Health journal keeps its own Apple identity, profiles, invite, Worker and release pipeline. The other 15 apps use one dedicated Apple Distribution identity on the approved family team. No App Store submission is involved.
 
 ## Release from any device
 
-Push the app change. The app's hosted build publishes a device archive. The hub queues signing when it imports an archive and also checks all 14 sources every six hours. For immediate pickup open [COO family iOS](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml) and choose **Run workflow** on master. You can close the tab.
+Push the app change. The app's hosted build publishes a device archive. The hub queues signing when it imports an archive and also checks all 15 sources every six hours. For immediate pickup open [COO family iOS](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml) and choose **Run workflow** on master. You can close the tab.
 
 Open the existing family invite once in Safari on an enabled iPhone or iPad. Tap **Install** beside the app. On future visits use [COO](https://ld0.org/yhwh/ios/) and **Check again**. The journal invite is independent. If the family invite is lost, an authorized maintainer can locate the folder containing the active multi-app releases.json in the hub's private FAMILY_IOS R2 bucket and append that folder's 32-character name to `https://ld0.org/yhwh/ios/#family=`. Anyone with the link can download packages that contain registered device identifiers. Keep it private.
 
@@ -18,7 +18,7 @@ On trusted Wi-Fi, pair once if needed. Approve Wobot in **Settings → Privacy &
 
 After that, tap **Update All** on Wobot’s main screen. The button beside it opens settings and results. The website only opens the panel. **Review individually** keeps the Safari install flow for new apps, iPad and recovery.
 
-The updater checks only the 15 catalog IDs below, ignores offloaded placeholders and upgrades in place. First use can refresh equal versions once because different signed packages can share a build number. Later checks use verified per-app receipts. Each publisher must supply an unexpired catalog entry, an exact manifest and the signed package’s SHA-256. The app checks the installed target again immediately before each upgrade. iOS enforces signing and provisioning. A failure for one app leaves the others eligible. **Stop** prevents further work, though iOS may finish a request already accepted. Wobot goes last and can close during replacement. Reopen it to check the installed build.
+The updater checks only the 16 catalog IDs below, ignores offloaded placeholders and upgrades in place. First use can refresh equal versions once because different signed packages can share a build number. Later checks use verified per-app receipts. Each publisher must supply an unexpired catalog entry, an exact manifest and the signed package’s SHA-256. The app checks the installed target again immediately before each upgrade. iOS enforces signing and provisioning. A failure for one app leaves the others eligible. **Stop** prevents further work, though iOS may finish a request already accepted. Wobot goes last and can close during replacement. Reopen it to check the installed build.
 
 New app IDs must also be added to the allowlists in `native/wobot/ios/FamilyCatalog.swift` and `FamilyTransport.rs`. The hosted Mac runs offline Swift catalog tests before compiling the pinned on-device client. Use a registered test phone for a full release check. Make two older family apps available with saved data, leave a third uninstalled, update twice, verify the two builds and their data and confirm that the second pass skips them. Also test a missing journal invite and Wobot’s own update.
 
@@ -45,15 +45,16 @@ The distribution P12, password, family invite and initial validated profiles alr
 
 ## What runs in the cloud
 
-The publisher accepts GitHub's hosted master workflow identity. Only its `coo-ios` signing job can request a five-minute Apple token. The team key stays in Cloudflare. The job checks all 14 device archives, app identifiers, extension versions and profile entitlements. A hosted Mac signs embedded code first, exports with Xcode Release Testing and validates the result. Renewal starts 14 days before expiry using the same distribution key. Nothing revokes a certificate.
+The publisher accepts GitHub's hosted master workflow identity. Only its `coo-ios` signing job can request a five-minute Apple token. The team key stays in Cloudflare. The job checks all 15 device archives, app identifiers, extension versions and profile entitlements. A hosted Mac signs embedded code first, exports with Xcode Release Testing and validates the result. Renewal starts 14 days before expiry using the same distribution key. Nothing revokes a certificate.
 
-Initial profile secrets and `COO_READY_APPS` cover existing releases when Apple provisioning is unavailable. Fresh Apple profiles are selected independently of that list. A stale device list cannot replace newer profiles. Verified packages stay live if an update fails. Each live manifest, package digest and byte-range response must match before the catalog advances. The signing job reports the verified count, and the coverage job fails if any of the 14 are missing. The repository variable `COO_FAMILY_ENABLED` pauses signing and scheduled checks when set to `false`.
+Initial profile secrets and `COO_READY_APPS` cover existing releases when Apple provisioning is unavailable. Fresh Apple profiles are selected independently of that list. A stale device list cannot replace newer profiles. Verified packages stay live if an update fails. Each live manifest, package digest and byte-range response must match before the catalog advances. The signing job reports the verified count, and the coverage job fails if any of the 15 are missing. The repository variable `COO_FAMILY_ENABLED` pauses signing and scheduled checks when set to `false`.
 
 ## Target inventory
 
 | App key | Xcode project or source | Bundle ID |
 | --- | --- | --- |
 | wobot | Hub `native/wobot/ios` | org.ld0.wobot |
+| ytdl | Hub `native/ytdl-ios` and its Share extension | org.rootenterprise.ytdl |
 | tabulate | Hub `native/tabulate/ios` and `site/yhwh/ios/tabulate` | org.ld0.tabulate |
 | touchris-2 | Hub: `site/yhwh/ios/TouchRis2-Xcode.zip`, scheme TouchRis2 | org.ld0.lanternduel |
 | ancestral | `new-human-shell/ancestral`, ios/Ancestral.xcodeproj, scheme Ancestral | org.rootenterprise.ancestral |
@@ -68,6 +69,10 @@ Initial profile secrets and `COO_READY_APPS` cover existing releases when Apple 
 | nostalgia | `notarealdeveloper/nostalgia` | org.rootenterprise.nostalgia |
 | optimal | `new-human-shell/optimal` | com.thedynamiclinker.optimal |
 | dos-loom | `notarealdeveloper/loom`, ios/DOS.xcodeproj, scheme DOS | org.ld0.dos |
+
+YTDL uses the app and `org.rootenterprise.ytdl.share`. The extension saves one link in its own keychain group. The signer gives YTDL access to that group and checks the exported entitlements. Both profiles use the registered family devices. [Install YTDL](https://ld0.org/yhwh/ios/#ytdl) from Safari and use Update All for future builds.
+
+The YTDL build uses the same pinned yt-dlp, EJS and certifi wheels as Android, CPython 3.13 from BeeWare and Apple’s JavaScriptCore. Video prefers a file with sound. Best video can combine Apple-compatible tracks in AVFoundation. MP3 uses [LAME 3.100](https://lame.sourceforge.io/) under LGPL-2.0-or-later. The archive includes the LAME notices. Its build script, source location and checksum are in `native/ytdl-ios/MP3/build.sh`. Use `bash native/ytdl-ios/build.sh` to rebuild and relink on a Mac with Xcode, Python 3.13 and an iPhone simulator. Release builds use the hosted workflow. Test fixtures use local synthetic data.
 
 BTS House uses one app target with no extensions. The family workflow picks up `BTSHouse-unsigned.ipa` after promotion. It can sign BTS House when the existing Apple team can provision the app or when an approved fallback profile is available in `COO_PROFILE_BTS_HOUSE` and `bts-house` is listed in `COO_READY_APPS`. [The web app](https://ld0.org/bts-house/) works independently.
 

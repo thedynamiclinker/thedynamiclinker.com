@@ -60,7 +60,9 @@ import CryptoKit
                         String(repeating: " ", count: 260) + familyInvite] {
             precondition(FamilyAccess.parse(invalid) == nil)
         }
-        precondition(Set(FamilyCatalog.bundleIDs).count == 15)
+        precondition(Set(FamilyCatalog.bundleIDs).count == 16)
+        precondition(FamilyCatalog.bundleIDs.contains("org.rootenterprise.ytdl"))
+        precondition(!FamilyCatalog.bundleIDs.contains("org.rootenterprise.ytdl.share"))
         let irrelevant = await fixture([:]).plan(installed: ["other.unrelated": "1"], receipts: [:])
         precondition(irrelevant.updates.isEmpty && irrelevant.failures.isEmpty)
         let invalid = await fixture([:], familyKey: "bad/../invite", journalKey: nil)

@@ -92,7 +92,7 @@ test("no public or shared install if the journal invite or signed release is unu
 });
 
 const apps = [
-  "wobot", "tabulate",
+  "wobot", "ytdl", "tabulate",
   "touchris-2", "ancestral", "bts-house", "dos-loom", "yhwh-mobile", "yhwh-helth", "yhwh-journal", "yhwh-health",
   "yhwh-weather", "yhwh-cloud", "we-board", "nostalgia", "optimal",
 ];

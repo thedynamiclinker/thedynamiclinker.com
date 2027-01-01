@@ -15,6 +15,7 @@ from zipfile import is_zipfile
 
 BUNDLE_IDS = {
     "wobot": "org.ld0.wobot",
+    "ytdl": "org.rootenterprise.ytdl",
     "tabulate": "org.ld0.tabulate",
     "yhwh-mobile": "org.rootenterprise.yhwhmobile",
     "yhwh-health": "org.ld0.yhwh-health",
@@ -35,6 +36,8 @@ DISTRIBUTION_SIGNER = (
 )
 # The only reviewed single-target Wobot input (0.2.2 build 4).
 WOBOT_LEGACY = "8ffd556309abd061a67bd1c02c0c43238b968b52cb819fa1a4a29e2b7f866b74"
+YTDL = BUNDLE_IDS["ytdl"]
+YTDL_SHARE = YTDL + ".share"
 WOBOT = BUNDLE_IDS["wobot"]
 ROUTE = WOBOT + ".route"
 CONTROLS = WOBOT + ".Controls"
@@ -50,6 +53,21 @@ KEYCHAIN = "keychain-access-groups"
 
 class InvalidBuild(Exception):
     pass
+
+
+def ytdl_groups(identifier, profile):
+    # The share extension writes to its own keychain. The app can only
+    # read that one additional group, with its own private group first.
+    app_id = profile["Entitlements"]["application-identifier"]
+    prefix, _, bundle = app_id.partition(".")
+    if (identifier not in (YTDL, YTDL_SHARE) or bundle != identifier or not prefix
+            or prefix not in profile["ApplicationIdentifierPrefix"]):
+        raise InvalidBuild("YTDL requires explicit app and extension identifiers.")
+    groups = [app_id, app_id + ".share"] if identifier == YTDL else [app_id]
+    allowed = profile["Entitlements"].get(KEYCHAIN)
+    if not isinstance(allowed, list) or any(g not in allowed and prefix + ".*" not in allowed for g in groups):
+        raise InvalidBuild("The YTDL profile does not permit its share inbox.")
+    return groups
 
 
 def wobot_claims(identifier, profile):
@@ -189,10 +207,18 @@ def make_manifest(slug, ipa, url, work):
         if (set(profile["ProvisionedDevices"]) - set(ext_profile["ProvisionedDevices"])
                 or signed["com.apple.developer.team-identifier"] != ext_signed["com.apple.developer.team-identifier"]):
             raise InvalidBuild("The extension does not cover the app team and family devices.")
+        if slug == "ytdl":
+            if (identifier != YTDL_SHARE or ext_info.get("NSExtension", {}).get("NSExtensionPointIdentifier")
+                    != "com.apple.share-services" or signed.get(KEYCHAIN) != ytdl_groups(YTDL, profile)
+                    or ext_signed.get(KEYCHAIN) != ytdl_groups(identifier, ext_profile)
+                    or signed[KEYCHAIN][-1] != ext_signed[KEYCHAIN][0]):
+                raise InvalidBuild("YTDL requires its dedicated signed Share inbox.")
         group = required.get(identifier)
         if group and any(group not in ent.get("com.apple.security.application-groups", [])
                          for ent in (signed, ext_signed, profile["Entitlements"], ext_profile["Entitlements"])):
             raise InvalidBuild("The app and extension must share their application group.")
+    if slug == "ytdl" and extensions != {YTDL_SHARE}:
+        raise InvalidBuild("The YTDL share extension is missing.")
     if slug == "wobot" and extensions != (set(WOBOT_EXTENSIONS) if local else set()):
         raise InvalidBuild("Unexpected Wobot extension set.")
     if slug == "yhwh-health" and not required.keys() <= extensions:

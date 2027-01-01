@@ -149,6 +149,7 @@ jobs:
           COO_PROFILE_WE_BOARD: ${{ secrets.COO_PROFILE_WE_BOARD }}
           COO_PROFILE_NOSTALGIA: ${{ secrets.COO_PROFILE_NOSTALGIA }}
           COO_PROFILE_OPTIMAL: ${{ secrets.COO_PROFILE_OPTIMAL }}
+          COO_PROFILE_YTDL: ${{ secrets.COO_PROFILE_YTDL }}
           COO_PROFILE_WOBOT: ${{ secrets.COO_PROFILE_WOBOT }}
           COO_PROFILE_TABULATE: ${{ secrets.COO_PROFILE_TABULATE }}
           COO_PROFILE_TOUCHRIS_2: ${{ secrets.COO_PROFILE_TOUCHRIS_2 }}
@@ -162,15 +163,15 @@ jobs:
     runs-on: ubuntu-24.04
     permissions: {}
     steps:
-      - name: Require live delivery of all 14 family apps
+      - name: Require live delivery of all 15 family apps
         env:
           CURRENT: ${{ needs.sign.outputs.current }}
         run: |
-          if [[ "$CURRENT" != 14 ]]; then
-            echo "::error::Only ${CURRENT:-0}/14 apps are current. See the pending profiles in the signing job."
+          if [[ "$CURRENT" != 15 ]]; then
+            echo "::error::Only ${CURRENT:-0}/15 apps are current. See the pending profiles in the signing job."
             exit 1
           fi
-          echo "14/14 family apps verified on ld0.org."
+          echo "15/15 family apps verified on ld0.org."
 
   inputs:
     needs: verify

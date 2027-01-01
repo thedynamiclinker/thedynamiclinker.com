@@ -70,9 +70,11 @@ with sync_playwright() as p:
             assert link.inner_text()=='Signing help'
             assert link.get_attribute('href')=='todo/#extensions'
         assert native_house.is_visible() and native_house.inner_text()=='Install BTS House'
-        for slug in ('wobot', 'tabulate', 'touchris-2', 'bts-house'):
+        for slug in ('wobot', 'ytdl', 'tabulate', 'touchris-2', 'bts-house'):
             link=page.locator(f'a[data-app="{slug}"]')
             assert unquote(link.get_attribute('href')).endswith('/'+slug+'/22-r1/manifest.plist')
+        assert page.locator('#ytdl .family-install').inner_text()=='Install YTDL'
+        assert page.locator('#ytdl a[href*="unsigned"]').count()==0
         # Capture the original installer handoff without invoking a real device installer.
         page.evaluate("""() => {
           window.requests = [];
