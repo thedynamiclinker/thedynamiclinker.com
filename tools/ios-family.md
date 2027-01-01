@@ -8,7 +8,13 @@ The personal YHWH Health journal keeps its own Apple identity, profiles, invite,
 
 Push the app change. The app's hosted build publishes a device archive. The hub queues signing when it imports an archive and also checks all 13 sources every six hours. For immediate pickup open [COO family iOS](https://github.com/thedynamiclinker/thedynamiclinker.com/actions/workflows/coo-family.yml) and choose **Run workflow** on master. You can close the tab.
 
-Open the existing family invite once in Safari on an enabled iPhone or iPad. Tap **Install** beside the app. On future visits use [COO](https://ld0.org/yhwh/ios/) and **Check again**. The journal invite is independent. If the family invite is lost, an authorized maintainer can locate the folder containing the active releases.json in the hub's private FAMILY_IOS R2 bucket and append that folder's 32-character name to `https://ld0.org/yhwh/ios/#family=`. Anyone with the link can download packages that contain registered device identifiers. Keep it private.
+Open the existing family invite once in Safari on an enabled iPhone or iPad. Tap **Install** beside the app. On future visits use [COO](https://ld0.org/yhwh/ios/) and **Check again**. The journal invite is independent. If the family invite is lost, an authorized maintainer can locate the folder containing the active multi-app releases.json in the hub's private FAMILY_IOS R2 bucket and append that folder's 32-character name to `https://ld0.org/yhwh/ios/#family=`. Anyone with the link can download packages that contain registered device identifiers. Keep it private.
+
+### Ancestral updates
+
+Install the first update-enabled build from COO over the existing app. Later, open **Updates** in Ancestral and confirm installation in iOS. Use COO again if the app cannot reach its private update feed.
+
+The hosted signer derives an Ancestral-only key from the family invite using HMAC-SHA256. It adds only that key to `AncestralUpdates.txt` in the private app before signing and verifies it after export. The separate feed contains the same signed package, its own manifest and an Ancestral-only catalog with the signed version and build number. Keep both links private. If the invite changes, install the next build through the new family invite. Changing the invite alone leaves previously issued downloads in storage.
 
 ## Connect Apple once
 

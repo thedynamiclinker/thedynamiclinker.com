@@ -45,6 +45,17 @@ def encode(value):
     return base64.b64encode(value).decode()
 
 
+def ancestral_archive(path, token, version="0.243.0", code="341"):
+    with zipfile.ZipFile(path, "w") as package:
+        root = "Payload/Ancestral.app/"
+        package.writestr(root + "Info.plist", plistlib.dumps({
+            "CFBundleIdentifier": r.BUNDLES["ancestral"],
+            "CFBundleVersion": code, "CFBundleShortVersionString": version,
+        }))
+        if token:
+            package.writestr(root + r.UPDATE_FILE, token.encode("ascii"))
+
+
 class DeviceCoverage(unittest.TestCase):
     def test_only_the_signed_main_profile_selects_the_family(self):
         data = io.BytesIO()
@@ -86,6 +97,68 @@ class Delivery(unittest.TestCase):
 
     def stage(self, slug="ancestral"):
         self.obj.stage(slug, self.file, self.expiry, "source", "profiles", self.tmp.name)
+
+    def test_ancestral_feed_is_private_and_matches_the_signed_family_build(self):
+        feed = r.AncestralUpdates(self.obj)
+        self.assertRegex(feed.token, "^[a-f0-9]{32}$")
+        self.assertNotEqual(feed.token, self.invite)
+        self.assertNotEqual(feed.token, r.AncestralUpdates(r.Publisher(self.store, "a"*32, "1-r1")).token)
+        self.stage("optimal")
+        ancestral_archive(self.file, feed.token)
+        with self.assertRaises(ValueError):
+            feed.stage("optimal", self.file, self.expiry, "source", "profiles", self.tmp.name)
+        feed.stage("ancestral", self.file, self.expiry, "source", "profiles", self.tmp.name)
+        self.stage()
+        self.assertIsNone(self.store.read(feed.key))
+        self.obj.commit()
+        feed.commit()
+        entry = self.obj.catalog["apps"]["ancestral"]
+        self.assertNotIn("version", entry)
+        self.assertNotIn("code", entry)
+        self.assertEqual(json.loads(self.store.read(feed.key)), {
+            "apps": {"ancestral": dict(entry, version="0.243.0", code="341")}})
+        path = "ancestral/1-r1/"
+        for publisher in (self.obj, feed):
+            root = publisher.prefix + path
+            item, = plistlib.loads(self.store.read(root + "manifest.plist"))["items"]
+            self.assertEqual(item["assets"][0]["url"], r.LIVE + root + "app.ipa")
+            self.assertEqual(self.store.read(root + "app.ipa"), self.file.read_bytes())
+        for key, data in self.store.data.items():
+            if key.startswith(feed.prefix):
+                self.assertNotIn(self.invite.encode(), data)
+        again = r.AncestralUpdates(r.Publisher(self.store, self.invite, "2-r1"))
+        self.assertEqual(again.token, feed.token)
+        again.recheck("ancestral", entry)
+        again.catalog["apps"]["ancestral"]["code"] = "342"
+        with self.assertRaises(ValueError):
+            again.recheck("ancestral", entry)
+        self.store.data[feed.key] = self.store.read(self.obj.key)
+        with self.assertRaises(ValueError):
+            r.AncestralUpdates(self.obj)
+
+    def test_ancestral_migration_rejects_rollback_and_bad_delivery(self):
+        ancestral_archive(self.file, None)
+        self.stage()
+        self.obj.commit()
+        self.obj = r.Publisher(self.store, self.invite, "2-r1")
+        feed = r.AncestralUpdates(self.obj)
+        with self.assertRaises(ValueError):
+            feed.recheck("ancestral", self.obj.catalog["apps"]["ancestral"])
+        for version, code in [("0.242.9", "342"), ("0.243.1", "340"), ("0.243.1", "341")]:
+            ancestral_archive(self.file, feed.token, version, code)
+            with self.assertRaisesRegex(ValueError, "roll back"):
+                feed.stage("ancestral", self.file, self.expiry, "new", "profiles", self.tmp.name)
+        ancestral_archive(self.file, "a"*32)
+        with self.assertRaisesRegex(ValueError, "configuration"):
+            feed.stage("ancestral", self.file, self.expiry, "source", "profiles", self.tmp.name)
+        ancestral_archive(self.file, feed.token)
+        self.fetch.side_effect = lambda url, **kw: (b"bad" if feed.prefix in url and kw.get("headers")
+                                                    else self.store.fetch(url, **kw))
+        with self.assertRaisesRegex(ValueError, "byte ranges"):
+            feed.stage("ancestral", self.file, self.expiry, "source", "profiles", self.tmp.name)
+        self.assertIsNone(self.store.read(feed.key))
+        self.assertEqual(feed.catalog["apps"], {})
+        self.assertEqual(self.store.read(self.obj.key), self.obj.initial)
 
     def test_all_apps_and_extension_profile_decoding(self):
         for slug in r.APPS:
@@ -191,6 +264,12 @@ class Delivery(unittest.TestCase):
 
     def test_signing_and_full_catalog_coverage_are_distinct(self):
         output = Path(self.tmp.name) / "out"
+        # Bootstrap an already current Ancestral installation issued before
+        # the dedicated update feed. Its public archive has not changed.
+        legacy = Path(self.tmp.name) / "legacy.ipa"
+        ancestral_archive(legacy, None)
+        self.obj.stage("ancestral", legacy, self.expiry, "source", r.digest(b"fixture"), self.tmp.name)
+        self.obj.commit()
         ready = [s for s in r.APPS if len(r.bundle_ids(s)) == 1]
         self.assertEqual(len(ready), 10)
         env = dict(COO_FAMILY_P12=encode(b"test"), COO_FAMILY_PASSWORD="fixture", COO_FAMILY_INVITE=self.invite,
@@ -200,19 +279,27 @@ class Delivery(unittest.TestCase):
             payload = json.dumps({r.BUNDLES[s]: encode(b"fixture")}).encode()
             env["COO_PROFILE_" + s.upper().replace("-", "_")] = encode(gzip.compress(payload))
 
-        def sign(slug, source, target, *args):
+        def sign(slug, source, target, *args, update_token):
             self.assertEqual(source.parent, Path(self.tmp.name) / "unsigned-inputs")
-            target.write_bytes(self.file.read_bytes())
+            if slug == "ancestral":
+                self.assertNotEqual(update_token, self.invite)
+                ancestral_archive(target, update_token)
+            else:
+                self.assertIsNone(update_token)
+                target.write_bytes(self.file.read_bytes())
             return self.expiry
 
         with patch.object(r, "connect", side_effect=r.ProvisionError("absent")) as connect, \
                 patch.object(r, "R2", return_value=self.store), patch.object(r, "sign", side_effect=sign), \
                 patch.object(r, "receive", return_value=dict.fromkeys(r.APPS, "source")), \
-                redirect_stdout(io.StringIO()):
+                redirect_stdout(io.StringIO()) as log:
             with patch.dict(os.environ, env, clear=True):
                 self.assertTrue(r.run(Path(self.tmp.name)))
             self.assertEqual(output.read_text(), "current=10\n")
             current = json.loads(self.store.data[self.obj.key])
+            updates = r.AncestralUpdates(self.obj)
+            self.assertEqual(current["apps"]["ancestral"]["build"], "123-r1")
+            updates.recheck("ancestral", current["apps"]["ancestral"])
             del current["apps"]["optimal"]
             self.store.data[self.obj.key] = json.dumps(current).encode()
             env["COO_PROFILE_OPTIMAL"] = ""
@@ -238,6 +325,8 @@ class Delivery(unittest.TestCase):
             with patch.dict(os.environ, env, clear=True), patch.object(r, "receive", return_value=dict.fromkeys(r.APPS, "v2")):
                 self.assertFalse(r.run(Path(self.tmp.name)))
             self.assertEqual(output.read_text().splitlines()[-1], "current=0")
+            self.assertNotIn(self.invite, log.getvalue())
+            self.assertNotIn(r.AncestralUpdates(self.obj).token, log.getvalue())
 
     def test_preserve_previous_and_reject_race(self):
         self.stage()

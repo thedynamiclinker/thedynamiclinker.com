@@ -33,6 +33,7 @@ TEAM = 'com.apple.developer.team-identifier'
 APP_ID = 'application-identifier'
 SECURITY = '/usr/bin/security'
 CODESIGN = '/usr/bin/codesign'
+UPDATE_FILE = 'AncestralUpdates.txt'
 
 
 class SigningError(Exception):
@@ -109,6 +110,24 @@ def targets(app, ids):
         (path / exe).chmod(0o755)
         bundles[identifier] = path
     return bundles
+
+
+def update_file(app, slug, token, *, exported=False):
+    """Only the hosted signer may add the Ancestral-only update capability."""
+    if slug != 'ancestral':
+        require(token is None, 'Unexpected update configuration for this app.')
+        return
+    require(isinstance(token, str) and re.fullmatch('[a-f0-9]{32}', token),
+            'Missing or invalid Ancestral update configuration.')
+    path = app / UPDATE_FILE
+    data = token.encode('ascii')
+    if exported:
+        require(not path.is_symlink() and path.is_file() and path.read_bytes() == data,
+                'Xcode changed the Ancestral update configuration.')
+    else:
+        require(not path.exists(), 'Unsigned archive contains an Ancestral update configuration.')
+        with path.open('xb') as f:
+            f.write(data)
 
 
 def claims(slug, identifier, profile, leaf, team, devices):
@@ -200,7 +219,8 @@ def export(work, archive, identity, team, uuids):
 
 
 def sign(slug: str, source: Path, destination: Path, p12: bytes, password: str,
-         profiles: dict[str, bytes], devices: set[str] | None = None) -> str:
+         profiles: dict[str, bytes], devices: set[str] | None = None, *,
+         update_token: str | None = None) -> str:
     """Write a verified ad hoc IPA and return the earliest profile/certificate expiry."""
     ids = bundle_ids(slug)
     require(sys.platform == 'darwin' and os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted',
@@ -219,6 +239,7 @@ def sign(slug: str, source: Path, destination: Path, p12: bytes, password: str,
         archive = work / 'Family.xcarchive'
         app = unpack(source, archive / 'Products/Applications')
         bundles = targets(app, ids)
+        update_file(app, slug, update_token)
         installed = Path.home() / 'Library/Developer/Xcode/UserData/Provisioning Profiles'
         installed.mkdir(parents=True, exist_ok=True)
         entitlements, uuids = {}, {}
@@ -246,6 +267,7 @@ def sign(slug: str, source: Path, destination: Path, p12: bytes, password: str,
         # before it may leave this runner. The publisher supplies the real package URL.
         MANIFEST['make_manifest'](slug, ipa, 'https://ld0.org/app.ipa', work)
         exported, = (work / 'unpacked/Payload').glob('*.app')
+        update_file(exported, slug, update_token, exported=True)
         for i, (identifier, target) in enumerate(bundles.items()):
             path = exported / target.relative_to(app)
             prefix = work / f'exported-{i}-'
