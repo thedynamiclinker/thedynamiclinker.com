@@ -4,10 +4,9 @@ import AppKit
 let folder = URL(fileURLWithPath: CommandLine.arguments[1])
 let sizes = ["60@2x":120, "60@3x":180, "76":76, "76@2x":152, "83@2x":167]
 for (name, size) in sizes {
-    let image = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size,
-        bitsPerSample: 8, samplesPerPixel: 3, hasAlpha: false, isPlanar: false,
-        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-    let ctx = NSGraphicsContext(bitmapImageRep: image)!.cgContext
+    guard let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8,
+        bytesPerRow: 4 * size, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { fatalError("No icon context") }
     let unit = CGFloat(size) / 108
     ctx.translateBy(x: 0, y: CGFloat(size))
     ctx.scaleBy(x: unit, y: -unit)
@@ -24,6 +23,7 @@ for (name, size) in sizes {
     }
     ctx.setFillColor(CGColor(red: 39/255, green: 105/255, blue: 87/255, alpha: 1))
     ctx.fill(CGRect(x: 36, y: 77, width: 36, height: 5))
-    try image.representation(using: .png, properties: [:])!.write(
+    guard let pixels = ctx.makeImage() else { fatalError("No icon pixels") }
+    try NSBitmapImageRep(cgImage: pixels).representation(using: .png, properties: [:])!.write(
         to: folder.appendingPathComponent("Icon" + name + ".png"))
 }

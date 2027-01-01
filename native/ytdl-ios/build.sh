@@ -45,6 +45,7 @@ build_app() {
 
 device="$work/Payload/YTDL.app"
 build_app iphoneos arm64-apple-ios17.0 "$device"
+PYTHONPATH="$device/app" python3 -BS "$src/Runtime/test_engine.py"
 test "$(lipo -archs "$device/YTDL")" = arm64
 test "$(lipo -archs "$device/PlugIns/YTDLShare.appex/YTDLShare")" = arm64
 (cd "$work" && zip -q -X -r YTDL-unsigned.ipa Payload)
