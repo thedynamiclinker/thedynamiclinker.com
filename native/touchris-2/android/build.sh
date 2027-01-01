@@ -11,6 +11,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp"/{classes,dex,assets/game,res/drawable-nodpi} "$(dirname "$dest")"
 cp -R "$web/." "$tmp/assets/game/"
+cp -R "$src/res/." "$tmp/res/"
 cp "$web/icon-192.png" "$tmp/res/drawable-nodpi/lantern.png"
 "$BUILD_TOOLS/aapt2" compile --dir "$tmp/res" -o "$tmp/res.zip"
 "$BUILD_TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest "$src/AndroidManifest.xml" \

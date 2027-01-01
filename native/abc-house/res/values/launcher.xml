@@ -1,0 +1,5 @@
+<resources>
+    <!-- Phones keep the original artwork and framing. -->
+    <item name="launcher" type="mipmap">@mipmap/abc_house</item>
+    <color name="launcher_backdrop">#51C5E6</color>
+</resources>

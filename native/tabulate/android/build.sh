@@ -18,6 +18,8 @@ cp -R android/res/. "$tmp/res/"
 icon="$web/apple-touch-icon.png"
 [[ -f "$icon" ]] || icon="$web/icon.png"
 cp "$icon" "$tmp/res/mipmap-xxxhdpi/tabulate.png"
+mkdir -p "$tmp/res/drawable-nodpi"
+cp "$web/icon.png" "$tmp/res/drawable-nodpi/tabulate_tablet.png"
 "$tools/aapt2" compile --dir "$tmp/res" -o "$tmp/res.zip"
 "$tools/aapt2" link --manifest android/AndroidManifest.xml -I "$platform" \
     -A "$web" -o "$tmp/base.apk" "$tmp/res.zip"

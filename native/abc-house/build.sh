@@ -17,6 +17,8 @@ node "$app/bundle.mjs" "$tmp/assets"
 test -s "$tmp/assets/abc-house/index.html"
 cp -R "$app/res/." "$tmp/res/"
 cp site/abc-house/icon-192.png "$tmp/res/mipmap-xxxhdpi/abc_house.png"
+mkdir -p "$tmp/res/drawable-nodpi"
+cp site/abc-house/icon-512.png "$tmp/res/drawable-nodpi/house_tablet.png"
 "$tools/aapt2" compile --dir "$tmp/res" -o "$tmp/res.zip"
 "$tools/aapt2" link -I "$platform" --manifest "$app/AndroidManifest.xml" \
     -A "$tmp/assets" -o "$tmp/base.apk" "$tmp/res.zip"

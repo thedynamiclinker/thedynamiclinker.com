@@ -1,0 +1,5 @@
+<resources>
+    <!-- Phones keep the original artwork and framing. -->
+    <item name="launcher" type="mipmap">@drawable/lantern</item>
+    <color name="launcher_backdrop">#010145</color>
+</resources>

@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.ld0.tabulate" android:versionCode="17" android:versionName="1.9.0">
+    package="org.ld0.tabulate" android:versionCode="18" android:versionName="1.9.1">
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.INTERNET"/>
@@ -12,7 +12,7 @@
             <data android:mimeType="audio/*"/>
         </intent>
     </queries>
-    <application android:label="Tabulate" android:icon="@mipmap/tabulate"
+    <application android:label="Tabulate" android:icon="@mipmap/launcher"
         android:allowBackup="false" android:usesCleartextTraffic="false"
         android:theme="@style/Tabulate">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"

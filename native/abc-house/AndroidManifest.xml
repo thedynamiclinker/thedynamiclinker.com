@@ -1,10 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.ld0.abchouse" android:versionCode="1" android:versionName="1.0.0">
+    package="org.ld0.abchouse" android:versionCode="2" android:versionName="1.0.1">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <queries>
         <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
     </queries>
-    <application android:label="ABC House" android:icon="@mipmap/abc_house"
+    <application android:label="ABC House" android:icon="@mipmap/launcher"
         android:allowBackup="false" android:usesCleartextTraffic="false"
         android:theme="@style/ABCHouse">
         <activity android:name=".MainActivity" android:exported="true"

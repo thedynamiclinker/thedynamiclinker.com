@@ -1,0 +1,5 @@
+<resources>
+    <!-- Phones keep the original artwork and framing. -->
+    <item name="launcher" type="mipmap">@mipmap/tabulate</item>
+    <color name="launcher_backdrop">#202E2B</color>
+</resources>
