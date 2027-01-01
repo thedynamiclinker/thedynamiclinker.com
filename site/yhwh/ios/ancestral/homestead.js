@@ -199,7 +199,7 @@ window.FarmPeople=(()=>{
       first:'Robert',family:'Young',pronouns:'He/Him',
       home:{city:'carlsbad',place:'Carlsbad, California, United States'},
       portraitSex:'Male',portraitLook:{skin:'#8e5036',hair:0,hairColor:'#271c1c',facial:3,groomed:true,expression:1,
-        faceShape:2,highCrown:true,brows:6,eyeShape:7,noseShape:3,eyes:'#38231d',hat:0,glasses:0,visualAge:45,
+        faceShape:2,highCrown:true,roundedCrown:true,brows:6,eyeShape:7,noseShape:3,eyes:'#38231d',hat:0,glasses:0,visualAge:45,
         shirt:5,shirtColor:'#253e61',pants:6,pantsColor:'#253e61',shoes:2,shoeColor:'#35252a',
         bandSuit:true,background:'#97b5cc'},
       headline:'Medical and Industrial AI Solutions Leader',
@@ -667,6 +667,7 @@ function normalize(raw,legacy=0){
   if(raw.groomed===true)v.groomed=true;
   if(raw.smoothSkin===true)v.smoothSkin=true;
   if(raw.highCrown===true)v.highCrown=true;
+  if(raw.roundedCrown===true)v.roundedCrown=true;
   if(raw.silverTemples===true)v.silverTemples=true;
   if(raw.looseLocks===true)v.looseLocks=true;
   if(raw.broadShoulders===true)v.broadShoulders=true;
@@ -946,9 +947,11 @@ function renderSprite(a,years,rear=false){
  // Head silhouette, ears, richly shaded face, eyes and facial expression.
  // Original face shapes with independent, unlabeled physical features.
  const natural=female||young?1:2,faceKind=a.faceShape||natural;
+ // Round the upper corners without moving the top row or the temples.
+ const highCrown=a.roundedCrown?[15,12,17,9,21,7,27,7,31,9,33,12]:[17,10,21,7,27,7,31,10];
  const faces=[null,
  P(16,12,22,10,28,10,33,13,35,19,35,26,32,31,28,34,20,34,16,31,13,26,13,19,14,15),
- a.highCrown?P(17,10,21,7,27,7,31,10,34,14,35,19,34,27,31,32,27,35,22,35,18,32,14,27,13,19,14,14):
+ a.highCrown?P(...highCrown,34,14,35,19,34,27,31,32,27,35,22,35,18,32,14,27,13,19,14,14):
  P(17,11,23,9,29,10,33,14,35,19,34,27,31,32,27,35,22,35,18,32,14,27,13,19,14,15),
  P(16,11,22,9,29,9,34,13,35,19,35,28,32,33,28,34,20,34,16,32,13,28,13,19,14,15),
  P(15,12,21,9,29,9,34,12,36,19,34,26,30,31,26,34,23,35,19,32,14,27,12,19,13,15),
@@ -21473,17 +21476,18 @@ window.FarmTubes=(()=>{
   // These are two separate films. Only a known catalog recording can
   // offer a second edition. No filter or canvas is involved in playback.
   const films=new Map([
-    ['2vjPBrBU-TM',{source:'pixel-chandelier',name:'Chandelier-Reanimated.webm',format:'webm'}],
+    ['2vjPBrBU-TM',{source:'pixel-chandelier',name:'Chandelier-Starlight.mp4',format:'mp4'}],
     ['PVjiKRfKpPI',{source:'pixel-church',name:'Take-Me-to-Church-Reanimated.mp4',format:'mp4'}]
   ]);
   function animatedCopy(film,movies){
     if(!film||!Array.isArray(movies))return null;
-    return movies.find(file=>{
+    const candidates=movies.filter(file=>{
       if(!file?.key||typeof file.name!=='string'||/^[.]|[/\\]/.test(file.name))return false;
       const name=file.name.toLowerCase().replace(/\s*\(\d+\)(?=\.[a-z0-9]+$)/,'');
       if(file.source&&file.source!==film.source)return false;
-      return name===film.name.toLowerCase()||(file.source===film.source&&name.endsWith('.'+film.format));
-    })||null;
+      return !file.stale&&name===film.name.toLowerCase();
+    });
+    return candidates.find(f=>f.removable)||candidates[0]||null;
   }
   // Resolve from local metadata only, including older downloads made before
   // Tubes remembered IDs. Never use a filename as a path or ask YouTube.
@@ -21528,7 +21532,7 @@ window.FarmTubes=(()=>{
     for(const file of movies){
       if(!file?.key||typeof file.name!=='string'||/^[.]|[/\\]/.test(file.name)||
          !file.name.toLowerCase().endsWith('.'+format))continue;
-      if(film&&animatedCopy(film,[file]))continue;
+      if(file.stale||(film&&animatedCopy(film,[file])))continue;
       if(file.source){
         if(file.source===source)return file;
         continue;
@@ -21584,7 +21588,7 @@ window.FarmTubes=(()=>{
   function replay(stage,track,stream,onLocal){
     const film=films.get(track.source);
     let animated=!!film&&!!track.animated;
-    let stopped=false,player,timer,release,choices=[],attempt=0;
+    let stopped=false,player,timer,release,choices=[],attempt=0,retried=false;
     const active=()=>!stopped&&stage.isConnected&&modal.open;
     function clear(){
       attempt++;clearTimeout(timer);
@@ -21603,11 +21607,19 @@ window.FarmTubes=(()=>{
       if(!active())return;
       if(animated){
         clear();
+        // The provider may have revoked a one-use handle or returned an
+        // incomplete scan. Get a fresh handle once before offering a repair.
+        if(!retried){retried=true;lookup();return;}
         onLocal?.(film.source,false);
-        stage.innerHTML='<div class="tube-versions" role="status"><b>16-bit video unavailable</b>'+
-          '<small>Download it again or play the original.</small>'+
-          '<button type="button" data-version="original">Play original</button></div>';
-        stage.querySelector('button').onclick=()=>{
+        stage.innerHTML='<div class="tube-versions" role="status"><b>Couldn’t open the 16-bit video</b><div>'+
+          '<button type="button" data-version="repair">Download again</button>'+
+          '<button type="button" data-version="original">Play original</button></div></div>';
+        stage.querySelector('[data-version=repair]').onclick=()=>{
+          if(!active())return;
+          onLocal?.(film.source,false);
+          stage.closest('.mix-record').querySelector('.tube-animated').click();
+        };
+        stage.querySelector('[data-version=original]').onclick=()=>{
           if(!active())return;
           clear();animated=false;lookup(true);
         };
@@ -21621,7 +21633,7 @@ window.FarmTubes=(()=>{
       const file=choices.shift();
       if(!file){remote();return;}
       const token=attempt;
-      timer=setTimeout(remote,1500);
+      if(!animated)timer=setTimeout(remote,1500);
       try{
         const {url}=await request('play',{key:file.key});
         const handle=typeof url==='string'&&url.match(/^\/tube-movies\/[a-f0-9-]{36}\.([a-z0-9]+)$/i);
@@ -21632,22 +21644,25 @@ window.FarmTubes=(()=>{
         const format=handle[1].toLowerCase();
         if(animated?format!==film.format:!/^mp[34]$/.test(format))throw Error('Unexpected media format');
         clearTimeout(timer);
-        timer=setTimeout(next,3500);
+        timer=setTimeout(next,animated?20000:3500);
         player=FarmHomeMovies.inline(stage,track,url,()=>{
           if(attempt!==token)return;
           clearTimeout(timer);
           if(active())onLocal?.(animated?film.source:track.source,!film||animated||file.name.toLowerCase().endsWith('.mp4'));
         },()=>{if(attempt===token)next();});
+        player.video.dataset.tubeCopy=copyId(animated?film.source:track.source,file.name);
       }catch{if(attempt===token)next();}
     }
     function lookup(forceOriginal=false){
       const token=attempt;
-      timer=setTimeout(remote,1800);
+      // For a two-edition track, wait for the bounded bridge reply. A slow
+      // scan must never silently choose the original or report a bad file.
+      if(!film)timer=setTimeout(remote,1800);
       request('movies',{source:animated?film.source:track.source}).then(({movies})=>{
         if(!active()||token!==attempt)return;
         clearTimeout(timer);
         const special=animatedCopy(film,movies);
-        if(film&&!forceOriginal)onLocal?.(film.source,!!special);
+        if(film&&!forceOriginal&&(!animated||special))onLocal?.(film.source,!!special);
         const original=(special||forceOriginal?['mp4']:['mp4','mp3']).map(format=>matchMovie(track,movies,format)).filter(Boolean);
         function play(useFilm){
           if(!active())return;
@@ -21665,6 +21680,101 @@ window.FarmTubes=(()=>{
     }
     lookup();
     return stop;
+  }
+  const copyId=(source,name)=>source+'/'+name;
+  // Keep ordinary taps and list scrolling intact. A hold only opens the
+  // chooser. Deletion always requires a separate, explicit tap.
+  function hold(button,open){
+    let timer,point,suppress=false;
+    function cancel(){clearTimeout(timer);point=null;}
+    function show(){
+      cancel();
+      if(suppress||!button.isConnected||!modal.open)return;
+      suppress=true;open();
+    }
+    button.addEventListener('pointerdown',e=>{
+      cancel();suppress=false;
+      if(!e.isPrimary||e.button!==0)return;
+      point=e;timer=setTimeout(show,550);
+    });
+    button.addEventListener('pointermove',e=>{
+      if(point&&Math.hypot(e.clientX-point.clientX,e.clientY-point.clientY)>10)cancel();
+    });
+    for(const name of ['pointerup','pointercancel','pointerleave','lostpointercapture'])button.addEventListener(name,cancel);
+    button.addEventListener('contextmenu',e=>{e.preventDefault();show();});
+    button.addEventListener('click',e=>{
+      if(suppress&&e.detail){e.preventDefault();e.stopImmediatePropagation();}
+      suppress=false;
+    },true);
+    button.setAttribute('aria-haspopup','dialog');
+  }
+  function dismiss(root){
+    const box=root.querySelector('dialog.tube-manage');
+    if(!box)return false;
+    box.close();box.remove();return true;
+  }
+  function manage(root,button,track,format,removed){
+    hold(button,async()=>{
+      if(root.querySelector('.tube-manage'))return;
+      const film=films.get(track.source),scope=format==='film'||format==='editions'?film.source:track.source;
+      const box=document.createElement('dialog');
+      box.className='tube-manage';box.setAttribute('aria-label','Remove download');
+      box.innerHTML='<b></b><small role="status">Checking downloads…</small><div></div>'+
+        '<button type="button" class="tube-keep" autofocus>Cancel</button>';
+      const status=box.querySelector('small'),actions=box.querySelector('div'),keep=box.querySelector('button');
+      box.querySelector('b').textContent=track.title;
+      // Some WebViews send the touchend click to whatever appeared under
+      // the finger during the hold. Only a new press may confirm or cancel.
+      let pressed;
+      box.addEventListener('pointerdown',e=>{pressed=e.target.closest('button');},true);
+      box.addEventListener('pointercancel',()=>{pressed=null;},true);
+      box.addEventListener('click',e=>{
+        if(e.detail&&pressed!==e.target.closest('button')){
+          e.preventDefault();e.stopImmediatePropagation();
+        }
+        pressed=null;
+      },true);
+      keep.onclick=()=>dismiss(root);
+      box.oncancel=e=>{e.preventDefault();dismiss(root);};
+      root.append(box);box.showModal();
+      try{
+        const {movies}=await request('movies',{source:scope});
+        if(!box.open||!box.isConnected||!modal.open)return;
+        const rows=(movies||[]).filter(file=>{
+          if(!file.removable||!file.key||!file.source||!file.name)return false;
+          if(file.source===film?.source)return !format||format==='editions'||format==='film'&&!!animatedCopy(film,[file]);
+          return file.source===track.source&&(!format||file.name.toLowerCase().endsWith('.'+format));
+        });
+        if(!rows.length){
+          status.textContent='No download saved by Tubes. Files you added yourself stay on your device.';
+          keep.textContent='Close';return;
+        }
+        status.textContent='The song stays in your playlist and Favorites.';
+        for(const file of rows){
+          const version=file.source===film?.source?(animatedCopy(film,[file])?'16-bit':'Previous 16-bit'):
+            (/\.mp3$/i.test(file.name)?'Audio':'Original video');
+          const remove=document.createElement('button');
+          remove.type='button';remove.className='tube-remove';
+          remove.innerHTML='<span></span><small></small>';
+          remove.firstChild.textContent='Remove download · '+version;
+          remove.lastChild.textContent=file.name;
+          remove.onclick=async()=>{
+            for(const b of box.querySelectorAll('button'))b.disabled=true;
+            try{
+              const result=await request('removeTubeDownload',{key:file.key,source:file.source});
+              if(!result.removed)throw Error('Couldn’t remove this download.');
+            }catch(e){
+              actions.replaceChildren();status.textContent=e.message;keep.disabled=false;keep.textContent='Close';return;
+            }
+            const id=copyId(file.source,file.name);
+            if(document.querySelector('#mediaView video')?.dataset.tubeCopy===id)FarmMediaDock.stop();
+            if(box.isConnected)dismiss(root);
+            if(root.isConnected&&modal.open)removed(file,id);
+          };
+          actions.append(remove);
+        }
+      }catch(e){status.textContent=e.message;keep.textContent='Close';}
+    });
   }
   const arrow='<svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">'+
     '<path d="M7 1h4v7h4v2h-2v2h-2v2H7v-2H5v-2H3V8h4zM1 12h2v3h12v-3h2v5H1z"/></svg>';
@@ -21693,6 +21803,13 @@ window.FarmTubes=(()=>{
       b.setAttribute('aria-label',b.title);
       b.innerHTML=(saved?playIcon:arrow)+'<span>16-bit</span>';
     }
+    function bindManage(b,track,format){
+      manage(root,b,track,format,(file,id)=>{
+        if(root.querySelector('.mix-stage video')?.dataset.tubeCopy===id)root.querySelector('.mix-stop').click();
+        if(!file.stale)setLocal(file.source,false);
+        scan();
+      });
+    }
     function alternate(track,play,previous){
       if(previous){editions.delete(previous);previous.remove();}
       const film=films.get(track.source);
@@ -21700,6 +21817,7 @@ window.FarmTubes=(()=>{
       const b=document.createElement('button');
       b.type='button';b.className='tube-animated';
       editions.set(b,{track,film});labelEdition(b,track,film);
+      bindManage(b,track,'editions');
       b.onclick=()=>{
         if(local.has(film.source)){play();return;}
         if(state.busy){open(currentTrack()||track,b);return;}
@@ -21769,6 +21887,7 @@ window.FarmTubes=(()=>{
       trigger?.focus({preventScroll:true});
     }
     function back(){
+      if(dismiss(root))return true;
       if(!page)return false;
       if(page==='folders'){
         if(path.length){path.pop();folders();}
@@ -21899,7 +22018,13 @@ window.FarmTubes=(()=>{
       draw('transfer','<h3 class="tube-status"></h3><progress max="100"></progress>'+
         '<div class="tube-filename"></div><button type="button" class="tube-end"></button>');
       find('.tube-end').onclick=async()=>{
-        if(!state.busy){close();return;}
+        if(!state.busy){
+          const repaired=state.done&&root.querySelector('.mix-stage [data-version=repair]')&&
+            root.querySelector('.mix-playing .tube-animated');
+          close();
+          if(repaired&&editions.get(repaired)?.film.source===state.source)repaired.click();
+          return;
+        }
         revision++;
         try{state=(await request('cancel')).state;update();}
         catch(e){message(e.message);poll=setTimeout(check,1200);}
@@ -21938,7 +22063,8 @@ window.FarmTubes=(()=>{
       }catch(e){if(state.busy&&active())poll=setTimeout(check,2000);}
     }
     check();
-    return {button,alternate,bind,back,scan,setLocal,dispose(){
+    return {button,alternate,bind,bindManage,back,scan,setLocal,dispose(){
+      dismiss(root);
       disposed=true;clearTimeout(poll);document.removeEventListener('visibilitychange',scan);
     }};
   }
@@ -21969,12 +22095,15 @@ window.FarmTubes=(()=>{
   }
   async function openDownload({track,format}){
     const source=format==='film'?films.get(track.source).source:track.source;
-    const file=recording(track,format,(await request('movies',{source})).movies);
-    if(!file)throw Error('Download unavailable. Check Tubes.');
-    return request('play',{key:file.key});
+    async function resolve(){
+      const file=recording(track,format,(await request('movies',{source})).movies);
+      if(!file)throw Error('Download unavailable. Check Tubes.');
+      return {...await request('play',{key:file.key}),copyId:copyId(source,file.name)};
+    }
+    return format==='film'?resolve().catch(resolve):resolve();
   }
   const videos={
-    downloads,openDownload,
+    downloads,openDownload,manage,dismiss,
     folders:async()=>(await request('videoFolders')).folders||[],
     add:()=>request('addVideoFolder'),
     remove:folder=>request('removeVideoFolder',{folder}),
@@ -23694,6 +23823,7 @@ window.FarmScore=(()=>{
         const save=downloads.button();
         if(save){
           downloads.bind(save,records[id]);row.lastChild.before(save);
+          downloads.bindManage(row.firstChild,records[id]);
           const alternate=downloads.alternate(records[id],()=>record(id,true));
           if(alternate)row.lastChild.before(alternate);
         }
@@ -51652,7 +51782,7 @@ window.FarmSixSynth=(()=>{
   }
 
   // Short harmonic tables keep the pulse colours bright without the hard
-  // upper edges of a raw square oscillator. All sources are generated here.
+  // upper edges of a raw square oscillator. The caller uses two short samples below.
   const partials={
     reed:[1,.13,.37,.04,.16],pulse:[1,.53,.15,.07,.18,.08,.04],
     guitar:[1,.52,.33,.08,.14,.10],brass:[1,.66,.45,.34,.19,.14,.06],
@@ -51809,6 +51939,7 @@ window.FarmSixSynth=(()=>{
   function stop(){
     stopJam();
     stopInvocation();
+    stopCaller();
     wanted='';
     if(!band)return;
     const {timer,bus}=band;band=null;
@@ -52084,24 +52215,7 @@ window.FarmSixSynth=(()=>{
         for(const n of [34,41,46])fx('brass',n,.72,.22,n-1,1.37);
         dust(out,at+1.38,.42,385,.77);break;
       case 'scoff':
-      case 'cackle':{
-        // A pitched breath through the telephone. Two resonances shape the
-        // open vowel, with a longer exhale and a falling pitch on the last one.
-        const voice=ctx.createGain();voice.gain.value=.94;
-        for(const [center,q] of [[760,4.2],[1190,7.4]]){
-          const vowel=ctx.createBiquadFilter();
-          vowel.type='bandpass';vowel.frequency.value=center;vowel.Q.value=q;
-          voice.connect(vowel);vowel.connect(out);
-        }
-        const laugh=key==='scoff'?[[0,44,.15]]:
-          [[0,50,.12],[.18,53,.11],[.36,51,.11],[.545,48,.13],[.76,46,.31]];
-        for(const [delay,n,len] of laugh){
-          dust(voice,at+delay,len*.83,1100,.85);
-          tone(voice,'sawtooth',n,at+delay+.027,len,.65,n-7);
-          tone(out,'sine',n,at+delay+.033,len,.13,n-7);
-        }
-        break;
-      }
+      case 'cackle':playCaller(key,at);break;
       case 'scratch':
         // Needle grit over a quick rewind, push and final drag to a halt.
         for(const [wait,len,from,to] of [[0,.105,82,55],[.115,.082,58,81],[.207,.17,78,34]]){
@@ -52133,11 +52247,43 @@ window.FarmSixSynth=(()=>{
         }
     }
   }
+  // One original, nonverbal baritone take, cut at the breaths. The first
+  // scoff and the five-beat laugh follow separate taps on the dialogue.
+  // 12 kHz mono G.711 µ-law keeps the telephone texture and decodes on
+  // the cue itself, even offline or inside a WebView with no Opus codec.
+  let caller;
+  function stopCaller(){
+    if(!caller)return;
+    const {src,amp}=caller;
+    caller=null;
+    amp.gain.setTargetAtTime(0,ctx.currentTime,.003);
+    src.stop(ctx.currentTime+.018);
+  }
+  function playCaller(key,at){
+    stopCaller();
+    const raw=atob(callerSamples[key]);
+    const buf=ctx.createBuffer(1,raw.length,12000),data=buf.getChannelData(0);
+    for(let i=0;i<data.length;i++){
+      const code=raw.charCodeAt(i)^255;
+      const magnitude=(((code&15)*8+132)<<((code>>4)&7))-132;
+      data[i]=(code&128?-magnitude:magnitude)/32768;
+    }
+    const src=ctx.createBufferSource(),amp=ctx.createGain();
+    caller={src,amp};
+    src.buffer=buf;amp.gain.value=.68;
+    src.connect(amp);amp.connect(out);
+    src.onended=()=>{if(caller?.src===src)caller=null;};
+    src.start(at);
+  }
   function close(){
     stop();
     if(ctx&&ctx.state!=='closed')ctx.close()?.catch(()=>{});
     ctx=out=noise=waves=null;
   }
+  const callerSamples={
+    scoff:'//////9+fn19/vz7+fn8/3hxc3n68PL6e3Jwc3b57Onp9m5oY2Vy7uTj4/B5bF1heunZ3nlzaGBfWF7x3dvf4OHk7m1kYm12XVpl8dne/XJka/p693l14unucFlgavni4tzY397jcWRiW1ddaWJl8H1749/Z2N3k9v9rWVVbXm177tXR0dloUU9QWl5p6uXc3O30c2fg0tLP3HBdUUpIUGfpzM7b2PpaWU5V3tPP3mXx3/RnU1bm1dbjcXng6VZKR1Tu5dvNzM7ZemRRSk5l5t5rXHXk1N9ueeLP0G9PS1VyZ1x24tHK1eDtZV5cW2FcbexpaOjc3PtbbNXP2fxl7epZSENM9tHPzc3Q3VxOVWDu63zS0HtXR0zi3ubk79XXXlJLTurW19r0fODkdmpecNzmd3xw7dp8Y11QV2X51dLh+V9XXGB51c7W2exsYk5NXuTO1/Nwe+tlTktT38zbdG7p1dn7dfv3bVZQWn7f0M7eZExCR13Zwb/H0XBNREBL3MS+x+RWS0pLV/DXz9hmUU1Pd9XMydVuXFpYZuXVx8fmVEhJXfHl1tbe91VIS1p+297l5W5gaejSz9ryX1ZVX+3n3dje5WdUVFRcb/zu3tzc3e9oYGbw393a3fhdV1tu4d7tbVhRUldv3tDM0OFmVlJe6Nre3uHn521dXl5p8HNfXFdl9nR27N3S0dni6/FzbXBv8PlgYV5hal5hdend525gX2ry7efZ1+Px7HZnZ2vg1eNtWVNaXl/u2tHN1eZsVE1Tbt3V3eXe7FxOTVV+2M7T4PheWFhcfuXk7G1YUlJY9dLKydV7X1daZGZ4dHXq6ezk4uJ8VE5MTFp12s3U3+9+6uv35tzSzM7R2PliXFFLR0dV5NfjYVvt2+lybu/W0s/HxcXNblNOSktNWNzP2m9NSE1SY+PY087N2GlMQ0ZPXF1YX+7c4f1dTk5bbm9oZWx++2deZfTSy8vQ6l1UTljo1dHY5t7W19rXyr6+yd5iY+Pd2c/Owry9wNDw8NzZ4NjPx8PL0NtdSDs1NDEuLCwuMzg5OTo+S+3KwLy8wMznXlFPU1RNQjw7Ozo7PURTaebIu7OwsbGxsLC0t7i3tLW4vcjQ43zx2Ma9uLW3u8PKx8a/vb65s7GytsZAJBkWFxoeICQnJiIhJTbRr6Ken6Orrq6wutJWQDkvKSQiIiMjIiYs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x3NOTUhNaP/5+1ZKTk9X6t/Xzd7t4tzFv85jRD9Mat/QztluSj5BWdLCyN1eTU5e5crAxt1YQz5FSlzZ0dDuUkpJWOnOw8XIzNvlXk1QV+/V5nRlV1ZRT1zsz8jO4mxdX1xfetjHydp0WVpaUVJ01c/P3fzwfmxnW2je09LdX09OTlnw1s/ZXEZFWt/Jw8vV81FLT2Hb0+NoUEtOWW/k2dje92Rhce3o631eV1lcfN3d2trq/mZdeOPa1d3n6XlqbGpsc25udXh+e3vy7On4cPvr5ub1c29ucnNudX76fm5kYmh27ePf4On1e3v7/Pzz8P1nVk9QXPze2Nrd4/ByZ2n53tfa53dlXVtaW2Bqc3RtaWp19erl4Nza2t3h5+zyfnFraGpubmlhXV1haW5wb3T56uLe3d3e4urw8/lwX1hXW2Nw+Onh4Ol4ZWR15drY29/m92pdWVthZ2ZgX2Zzfnp2++fb1dXY3OLs+H59fndtZF5cW1pbXmd77+3x9fPv7ezn3trZ3Od9aF1YVFVaaPbo6/1ubXX05tzX1dba4Ov+al5WUFBWXm/593ptbHvq3dbRz9DV3vRrYV9fYF9eXFlYWV5od/Lm3tvc4ujo4t/h6vh7dGxkX19kZ2ZhX2Bmbn7w5+Dd3dzb2t3qcmFdX2hwdHFua2diYGd46t7b29ze4uv3fn7/enFqY15bWltfaHb37ejk4d7d3d7h6PN5bmxsbGxqaGRgXl5gZ3H57enl4N3c3/BwbHX47/L7fn52amFeYW716+rt7+zp6ezv8fL1/nJqaGlramdmanT9+Pj48+zn4uDh5/RyaWZmaG589fV8bmlqcPzt5uPm73BgXF9r+Orn6u/8b2VhZ37l3Nve6flyamlte/Dr7nxpYV9iZ2/86uDd3+n2fX38+Pb19fxyZ2BgZWtxevz5/Ht5+Ong3uLteWdeXmV28+/6dnFzdnd+8uff3+Xs7/T+b2dkZ2x0enx8enZwbnJ99u7r6Ojt+Xh2fPn2+Pv6+351b293/vt9dHBxdHZ6+/LxfWleXWNu/e7n4N3d4erw8u/t7vP6em1kXl1fZ3B+8+7u9f5++e/t7u7t6+37b2lqbW5tbXB8+v12b3X36uXn7PP5/Hx4evny93FhWlpfbPzt6Obn7fp1cv7r4N3f5u7+bmVgX2Rrdf76+v56dXb/8urm5unu93tycXn79/10bWprbG1we/bw9P94ffXs6ejq7PL9c2piXl9janT99fLx8PHx8O7q5uTm7Ph5cG1raWdobG9wbm1wefnx7evo5ubo7fT6+vf2+npvamhoaGhpbHL/9vHw7u3t7/T28e3s7vl0amViYWNpcfzy8ff9/fjy7uzo5OLl6vR5bGdlZmhqbXJ5enVwcHrz6eXk5ejq7vX/d3JwcG9tamhpbHB3fPz07enq7vX49fP2/nl2eHl3dXNxb25ubW1ucnv58e3s6ujm5unt8vb6/3lzb21samhmZWhtdf707Ofk5ejr7e7y+nt0cnBubGppampscHr37uzs7vHy8vDv7/Dz9/15cGxoZWRlaG10eXz+9ezm4+Pk5ejs9Xx0cnV3c21oZGJkZ2x39+zo5+nr7O3v8fT2+Pt7cWtnZmhrb3Z8/vv49PDv7/Dx8fT5/3t7e3l2dHV3eHh3eHt+/f39+/j19Pb6/f99e3h0cnR4fvz6+/3+fv/9+fXy9Pt8d3h8//79/Pr5+v58ent8fHp5e3x8e3z//f59e33//v79+/j4+315eHt+/fr49/p9dXJ0e/35+Pn9e3l7/vn4+/97eXh6ffv49/r+fHt8fX19fv7/fXp6fP/9/fz7+vr8/f7+/f7/fXt6ent7e3x8e3p6fP79/f38+ff29vf4+/96d3h7fX59fHt6ent9/fr3+Pv+fn5+fn7//v99e3p7fH1+fX1+/v39/f39/f7+/v79/n59fHx9fv//////fn5+//7+/v9+fn5+fv///v7+/35+fv//fn7//v7//////35+fn7///9+fn7/////////////////////////////////////////////////////////////',
+    cackle:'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WENevLG+29TBusVJOEBpYEI5PeC9vMPZ0sDKW0M/R1E/MDJOzczVyb7B2VFDRlvo5dO/vMLeSz5ARkZHTWjXycXGy8vI0nhdbd/iYEtHT1xWTE71z9dfSUxp1c/h5dPL1nBcWFdMSE9k2MfIzs3S7FA/Pl6/tLS3uLvQRzUxOERRaOfYzc/3UExTYOPMw7+/yXtKPTg5QExd4szGyt9mW1pdcNzLxcTJ4VtOSEA+PUjix8jO0NXkX0xPfNPKx8TFze5OREVMTk1Ubezk3dXQzc3Z+fLvbF9ibG5lXFRTXGtsaGz/5N3d0cfH0e9iVlBPVF/s19j2V0tIR0dLWtzDvLzBydPnZlNOT1x++WNZVk5HRU1t2szCvr7AytxrVk1KSExa/eN3UUhKW2915Mq9u8LU6PB2WUpIVGldT1Xz2OlYSkptz8nKycXEyd1XSk5faltVZPD+XlZUWV1cYe3Tz9XZ1tr4X1laaPDt8+zi621bVFdgeurm39rd9GxqduXW0M/LzfdKPj1AS1z71sjDyuhXUV7t18zIyMrXXkpFQ0RKWu3c2dzc33xhW1/52tDOzczS6llKSEpNUl5z8t/b6m5q9NrS09PQzs7gV0ZARU9ke3vv29TdaFVaednMy9DZ3ONiTk9aZW5uY2Bt8ODc2NLZ+mJbU05TXWp94dLP1+h8b3J2a2h17N/kb1pXXnD8/nzo0svP/VNNUFtdVlzmzcrQ3evw+mdaWWft4OT5ZVtVUlNcdeLSy8nN2fhcT01PWGrm19Xga1lYYHb16dzU0tv5Y15jYV5gcubb19ba8llLSEpQXfPWzMrL0d70cGVdYfjc2N35YFZRTkxOXOvTztDW3eZ+YFlcb+3q8//78PB8bW366u1zZmhwc21qb/nm39/j8GhaWWnl2drc3eV1V0pHTmzc1NPRz9PmYlVYa+nk6+/t+WVUTk9YaPTe1dDR2OD1aF1ebPXp6O92Zl9dXV9q9+Lb2uL+a2lkXFpo5NfX293d5m9YUFds7u35+e7wcWBfb+PX2N7k6ftnXFpfa3zy6+n2aV1dZGtv/eDTz9bmeGtpZ2JfZ/Xg5HxfWFNSVV/u1c3MzM/X425YUVVjevz++npkVk5OV2/g0srHyMzV8FtPTlJXX3rl4PlgV1leau/dz8rM1/BpXlpUUVhl/+/u7fJkU1Je99vSzcnK0OVfT05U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2srFxs3ec1pPTE1a99rY4nhqa19WVGXf1dLNx8fN2e1kT0RAR1Rs59rSzs/afl9cX2zn19TV0tP9Sj0+TGv8eNvEvstqT1VtcFxm1cjPelpbXVJKSlX02NXVz8zR6WVcXWJnY19gdtzO1GNISVleUFDwyMDI33Dv42pOUe/Pz+Bye+X3T0RJX/J4ae/SzNZwXWvv+GVm487M1OlybWlbTkpPZ+Tb3N/k5/djV1t04NfRztL1TkNETlldatjEv8PN2NngXUY/R1ptanLf0dX4VU5Xavfi1s/Ozth1T0hHTFhy4NHKydDmbFxXV1153NHP1OJjT0tLTVNj6NXNzM7W5XFcUU1NVWnv4NjPzc/deF9dYm386NvT1O5USEdKTlj/1cnFydh7X1xdXmF34NjdeVlQUFFTWGjezcjJzNLfel1UUlZcZ3ru6/xoYWj/7Orq4tva53BjY2dgVlNf5tbZ4uTe4HpcW3Lk4+vn3uR0XVhZXGJt9+Pa2Nzl7PL/e3NhV1deZGBebt/R0d7z8un2ZF1s597raFxcXFpaZevX0tLT1+VoVlFWXmv549zc5m9bVFRZY3zfz8nIzuRnWVRPTVNq3dLT2uLwZlZRVmXw3trY1tt4V1FXZXT34tTO0Nx9YVtYV1deeeHb3eTv/Hl2dHB49/ZzaGhufH51dnx5bmlx7uLg49/Y2f5XUFhfX2Fz39PU5HFoYVdQU2fi08/T2OB1WFBRVFlo49HO0t3ub11RTldv49jS0NPc8WVaVlZcaPfm5u7z9XptbXzt6/Du6erw/XtvXVBOVmJx7trNycrQ4fH4cWJfa/vu83NnYVxVUVVfbvfg2Nfa4/pvaWVo/ujsfHJ+e2lgZG797u3r49/k+G5rcXl0amRoeerh6GpUVGR3Zlxl69ja6Ozaz9Pnbm76d11TV27r82507OXsfXP24+Lo5d/c3+5xam1vbmxwffr+b2pw/vDm3+Lm6fRvZWNnb/br7fpkUElLU11fZurTzc/a4d7geVxZX2x7/n76fmtcUk9RW37Xzs/T1dnoYE9OV2t4eunZ1tvk6+be3+Hb09DX525bUEpHSlh1697Y1NjsYFNQUlBRW3zd1dLQz9HZ72ZgbvLt6+LZ09fl8N7W0s/P1djdc1ZMRkZJTE1RWmNnaGNdYPri2s/KyMjL1etxYFdTUlFVX2ZhZFxOTE9OSkpQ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/erc2Nzqem1tffP9b250en1wZWZ+59/g5ers+Gxnd+vnfVhLS1Z35NnOycvWdVNOT1JWZOLT1OVqXmJteO/bz83W/VxSTUpNW+fPzM3Q1Nv7WU1MUF1u9uHW09ji/G1ucGhjZWdnaW185tvb4/F9dm1lYmdtdvnu7fduZmlwevXo4d/g5+nk5P1bTk1SXnbj0svM1/dfVlNVXf7az9LlZ1lWVVhl59PO0+hlWVVWXf7c1NnyYl5lbXb35drZ62JYW2Z3/PHk3+tuYGJ07efm4+X3ZltaXGF35NjU1d58XVVTVmH74dzc4/R4/O3q7ftqXVhXWWTu2NDQ1t7tdWBYWGB96uXm6fNuX1xhd+ni5ez4b2Zlbfjl4Ofv8/xuZGFlZmJhbenb2d7j5+5zYVxfbvXw/Xr++v7/9OXc2+P1dmpfWVZZY3Tw493b3OHycGhiXl5mefDu8/v+fXVtb/rp4+Pk6PBxX1lZX2p+6t7Z2NzpfmhdWlxldvXv6+Xj5u31+v57eXp9e3BiWlddcOjb1tTW3vlhW11jaGlu+evt/Xf66+bp7vHy/mleXWNtevfq4N7i7nltaWZiZnPw5+fvfnJubnf69fPu7fN1aWZsfPDs7Ozu9XpwcXl8dW5x/PT9cm91fvny7Obj6PD28/ZuW1JSW2/q3dbR095vW1ldYGNt7Nzc7WpkdOzo7fLu7f1jWVpmfPXu5t7e5vxxdHpya2x4/Xpzefjv7u3t7/V5amVre/Hs8Pz89v14eX778OrtfmxoaWppanbq3t3k7fR+bWZndOzk9V9VVV927N/X0NLfbFhUV1pfdeLY2OdsX2Ntevbn3d3qbV5dYGBk+97Y2uTw/XhrYmFpefX1+vft5ePp7vP+c2lfW1xmfuvi3dzf7WxfX2JlaW51fv5+/f9zbG55+O/s7fH8dnd+/nNiWVdcaPjg19HT3PZgVlRYYfje1tXb7XJqa3X05dvY3O9taGlw9eHX09be73dqZWhu++ni4+jw+/36/nRtbW1nX15lc3x4c3N0aV9eY2ZpbW9wbmZgXltYWl5kaG56+vn6/Pv6blxVUU9QVV5939nZ3eT1al5cYnjk2NTV2+Hj4d7Y0c3Lztbg7f325NrU09fd3+bx+/f3fnd49N/Y19rkY1JRVV3y2dTY8lxUV2Bv79/d3NbU1tbW1NTX1s/N0edLMSgkJSgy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zsvN2PdcUU5QWWV869/c3eDg3t/wZllVV1xr7dvV1dri7350bmhkYF5dXmvt2tPT2eZ6ZFxZWl5nbnR79Ofd2trf7WtXTkxPWnXg1tLU2uDr/WxiXVlWWF1u59fQ0NfkcF1YW2RscHv37+ng29jc7WpdWVZWWmfx3trZ2dvg7H5sY15aVFNc/NvQzs7S32xUTUxPWWzm1tDT2+b2cmZfXV5fXl5ic+fY0M/T3PNhVVBTXGv36eXn6+vo5eXp92xeWVldafTg2tre635vbGxtcHBtaWZocPnp39va3utyYFpYW2V66+De4ev5e3h2dnp8enNua2lqcfjo4d/j7P5sYl9jb/ju7e3t9Hxydfru7vl2bGVfYXTn3d3l92xhYGr45N7g7nBjX2Jv7+Lg6f9oXl1jeOje3+h+aWJkb/Tn4ePsemtqbnn8+Pl7bWltfe/q6ert9HxvamlqamtwfvDp5ODg5fNtYF1dYGhx+urf3Nzg6vxtZF5dYGp4+O7o5eXp8Pt9enBnYWFmbXzu4tzc4u1+bWNeXmRte/jv6OLf3+HpfmRYUlBWZOzYz87R3PdhV1VZX2367Onr8PLv6ufo73tpXllZXXDl19LU2ultXFdZXmp59u7r6+rp5+js93NnYF1eYm736OHf4un1dWljZGx98u3q6u30/H7//XtvaGRkaHTx5d7d4ex6aWJiZm159+7t8PP09/51bmtscXv27uvr7O/6d29ubnBydXVwa2p37N/c3N7pe2VdXF9ocvrt6ezz+/v49fj/d3Bta2569e7t7vD0/Hlzb25ubm92+u3m4+bufW5oZ2pyffv8e3JvdvPl397k8W5fWlpgc+zi4OLo8X56/vj9cGVfYGZz7t/b3OP1bmRiZGlwev769e/r6Ojt+3BpZmZqcf3w6+rq7fP8e3h3dXFsZF9keefc19fc621dWVpfan3u6ens8fPx7+/3d2lgXl9p/ung3uHq+3Bram52fX57d3R2/e/o5ufr+G1gXF1jb/Xk3Nre6ftyamVkZ251dXBwePnt5t/e4e11ZV5dYGp+7Obl6O30+n52cGxqaWpve/Ts6Ofo7PZ3bGdmZ2169Ozp6e3y/HhvbW5yeHx+/3tycf7s5ubp7fpxaWZpcn779/Py9v1+/fn5/Xt1cG1tcHv48vHx9Pj7/Pz9fnlzcHX+8uzs8XpqYl9kcu/k3+Hn73xuamxxdnVxcHR89+zl4uXvdmhhYGNrfe3m5OXq83txbm5ubnBydHn98+3q6+/2+350bGlpa2978+nl5enxe21nZmhtefnx7u3t7vD0+npwa2lqbXP+8Ovq6+72e3BtbXB2ffr29ff6/Pz9/316dW9tbXT26eTk5+38cWppamxsbGxue/Dm4N7g6f1qYF5ianf06+rt9f59/vr3+P14b2trcP/w6ujr8nxva2ptdf/49fT19vb3+Pt+enVxcHF1e/z28vH0+P18eXZ3eHp9/fn4+v1+fX5+fn5+fHl4eX779/X19vp8dnJydXn++PTz9vt+enh3eHt9/v38/P39/Pv8/f9+fHx9fX15dXV6/PXx7/D1/ndycXR4fP77+/1+ff/8+vv9fXl3dnl9+/j3+Pr9fnx8e3x7e3t8fv37+fn6/P98enl5e3x+/v38+/v7/P5+fHp5ent9/vz7+/v8/f7+/358enh4en38+ff3+v18enh5e33+/f39/f39/f7/fnx8fHx9//79/f39/n5+fX1+fn5+fX1+//38/Pz9/318fH1+fv/+/v7//37//////35+fn5+///+/v///35+fn7/////////////////////////////////////'
+  };
   return {unlock,play,stop,effect,stopJam,close};
 })();
 
@@ -66236,14 +66382,17 @@ window.FarmSixRegent=(()=>{
   const unit=v=>mul(v,1/(hypot(...v)||1));
   const cross=([x,y,z],[i,j,k])=>[y*k-z*j,z*i-x*k,x*j-y*i];
   const identity=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
-  // Shared knuckles in the bind pose. Each phalanx follows the one before it.
+  // The knuckles arch across the palm. Digit 0 is the opposing thumb,
+  // digit 1 the pointing finger. The little finger starts lower and curls first.
   const fingers=[
-    [[446,239,281],[418,232,306],[395,211,324],[384,197,327]],
-    [[449,212,271],[434,181,284],[418,156,300],[402,144,310]],
-    [[468,199,262],[467,155,270],[448,125,288],[430,107,309]],
-    [[488,198,257],[496,151,263],[489,116,279],[481,97,295]],
-    [[501,216,252],[520,186,258],[521,156,274],[513,136,289]]
+    [[449,258,269],[424,236,291],[407,215,308],[396,195,320]],
+    [[442,202,272],[442,164,273],[442,141,274],[442,122,276]],
+    [[463,197,268],[463,154,269],[463,128,270],[463,107,272]],
+    [[484,200,263],[484,160,264],[484,136,265],[484,116,267]],
+    [[503,210,258],[503,179,259],[503,161,260],[503,144,262]]
   ];
+  const restBend=[.68,1,.48],fistBend=[1.4,1.54,.91];
+  const oppose=[.49,.54,.24],thumbBend=[.07,.48,.34];
   function transform(m,[x,y,z],w=1){
     return [0,1,2].map(i=>m[i]*x+m[i+4]*y+m[i+8]*z+m[i+12]*w);
   }
@@ -66437,7 +66586,30 @@ window.FarmSixRegent=(()=>{
       const a=j*PI/4;
       pipe([0,365,-150],[sin(a)*39,365+cos(a)*39,-150],6,1,gold,5);
     }
-    // Sculpted upper arm, elbow, cuff, articulated wrist and individual digits.
+    // Shape the pads and knuckles in the mesh. A single skin tone with
+    // warm occlusion at the folds keeps the fingers lit like the palm.
+    const palmSkin=material(0xe1a282,.034),foldSkin=material(0x934434,.025);
+    const handTint=k=>mix(palmSkin,foldSkin,clamp(k));
+    const roundBox=t=>Math.sign(t)*pow(abs(t),.68);
+    function nail(p,along,out,r){
+      const axis=unit(along),across=unit(cross(axis,out)),normal=cross(across,axis);
+      patch(6,3,(u,v)=>{
+        const x=u*2-1,y=v*2-1;
+        const a=mul(across,r*.69*x*(1-.13*y*y));
+        const b=mul(axis,r*(.87-.19*x*x)*y);
+        const h=r*(1.064-.18*x*x-.094*y*y);
+        return [add(add(p,b),add(a,mul(normal,h))),material(v===1?0xffd1b5:0xe9af9b,.09)];
+      });
+    }
+    // Cross sections run from the wrist to the valleys between the fingers.
+    // The flared thumb side is fuller and sits closer to the party.
+    const palmRows=[
+      [457,300,226,30,26],[465,285,244,33,26],[468,272,254,35,24],
+      [468,260,260,38,22],[468,246,263,41,20],[470,238,264,41,18],
+      [470,234,264,41,17],[471,230,265,41,18],
+      [471,222,265,41,18],[472,217,265,41,17],[472,211,265,41,18],
+      [472,200,265,40,14],[472,195,265,38,10],[472,193,265,33,.2]
+    ];
     for(const s of [-1,1]){
       const side=([x,y,z])=>[s*x,y,z];
       const shoulder=side([206,311,4]),elbow=side([355,425,75]),wrist=side([461,285,241]);
@@ -66494,25 +66666,50 @@ window.FarmSixRegent=(()=>{
         const u=add(fore(.47),mul(offset,79)),v=add(fore(.76),mul(offset,65));
         pipe(u,v,3,3,brass,6);ball(mix(u,v,.5),[8,11,9],gold,7,5);
       }
-      pipe(fore(.865),fore(1.074),51,45,linen,20);
-      pipe(fore(1.045),fore(1.068),47,47,brass,16);
+      pipe(fore(.865),fore(1.074),51,41,linen,20);
+      pipe(fore(1.045),fore(1.068),44,43,brass,16);
+      pipe(fore(1.074),fore(1.045),41,24,ink,20);
+      // The wrist emerging from the cuff belongs to the forearm so it
+      // remains covered when the raised handset turns the palm sideways.
+      const bridge=[[.98,24,.62],[1.04,24,.52],[1.066,20,.47],[1.082,11,.43],[1.09,.1,.42]];
+      patch(12,bridge.length-1,(u,v,i,j)=>{
+        const [t,r,tint]=bridge[j],x=r*sin(u*TAU),y=r*cos(u*TAU);
+        const tangent=side([.8*x+.4*y,.6*x-.54*y,-.74*y]);
+        return [add(fore(t),tangent),handTint(tint)];
+      });
       part('hand'+s);
-      ball(wrist,[38,40,35],skin);
-      ball(side([471,235,268]),[42,66,36],skin,16,12,(p,a)=>[p,painted(skin,.83*smooth(cos(a))),[p[0]*.993,p[1]]]);
-      for(let f=0;f<fingers.length;f++){
-        part('finger'+s+'.'+f);
-        let radius=f===4?10:14;
-        const line=fingers[f].map(side);
+      patch(32,palmRows.length-1,(u,v,i,j)=>{
+        const [cx,y,z,w,h]=palmRows[j],a=TAU*(u+.25),l=roundBox(sin(a)),d=roundBox(cos(a));
+        const ridge=cos((cx+w*l-463)*TAU/20.5),knuckle=smooth((240-y)/44);
+        const mound=gauss(l+.68,y-248,.46,25),heel=gauss(l-.68,y-246,.42,28);
+        const roll=knuckle*(1.5*ridge-1.2)+smooth((273-y)/36)*l*8;
+        const crease=gauss(l,y-234,.78,3)+gauss(l,y-217,.59,4);
+        const pad=d>0?15*mound+5*heel-3*gauss(l,y-234,.45,16)-.9*crease:0;
+        const height=y+knuckle*(13*l*l+4*l-1.7*ridge)+smooth(d)*7*l*gauss(l,y-234,1,18);
+        const shade=.14+.105*knuckle*(1-ridge)+.08*gauss(l+.08,y-234,.35,19)+.19*max(d,0)*crease;
+        return [side([cx+w*l,height,z+d*(h+pad)-roll]),handTint(shade)];
+      });
+      fingers.forEach((line,f)=>{
+        const thumb=f===0,baseRadius=[12,10.2,10.6,9.9,8.6][f];
         for(let i=0;i<3;i++){
-          if(i)part('finger'+s+'.'+f+'.'+i);
-          const start=line[i],end=line[i+1];
-          const next=radius*.87;
-          ball(start,[radius,radius,radius],skin,7,4);
-          pipe(start,end,radius,next,skin,8);radius=next;
+          part('finger'+s+'.'+f+(i?'.'+i:''));
+          const a=line[i],b=line[i+1],axis=unit(sub(b,a));
+          const across=unit(cross(axis,thumb?[.75,0,.66]:[.19,0,1])),inside=cross(across,axis);
+          const r=baseRadius*(1-i*.091),tip=i===2,web=thumb&&!i;
+          // Round the far end around the joint pivot. The following segment
+          // tucks under this lip at every angle, including a closed fist.
+          const cap=r/hypot(...sub(b,a));
+          const rings=[[-.18,.68,.25],[0,.97,.18],[.21,1,.11],[.62,.89,.15],[.86,.92,.18],
+            [1,.92,.19],[1+.54*cap,.71,.12],[1+.88*cap,0,.1]];
+          patch(10,rings.length-1,(u,v,k,j)=>{
+            const [t,width,shade]=rings[j],x=roundBox(sin(u*TAU)),z=roundBox(cos(u*TAU));
+            const size=r*width*(web?1.44-.45*t:1);
+            const p=add(mix(a,b,t),add(mul(across,x*size),mul(inside,z*size*(tip?1:1.09))));
+            return [side(p),handTint(shade+(z>0&&j===1?.16:0))];
+          });
+          if(tip)nail(side(add(b,mul(axis,-r*.3))),side(axis),side(mul(inside,-1)),r*.96);
         }
-        ball(line[3],[radius,radius,radius],skin,7,4);
-        ball(add(mix(line[2],line[3],.72),[s*1,0,radius*.77]),[radius*.65,radius*.83,2],material(0xf3b5a4,.2),6,4);
-      }
+      });
     }
 
     // This grip wraps around the handset, unlike the open casting hand.
@@ -66539,31 +66736,46 @@ window.FarmSixRegent=(()=>{
     pipe([1,19,34],[1,37,34],2,2,gold);
     pipe([1,42,34],[1,52,34],2,2,gold);
     ball([-8,-19,-16],[2,3.5,3.5],opal,8,5);
-    ball([-36,113,1],[25,33,27],skin);
-    ball([-29,68,-1],[22,53,32],skin,16,10);
-    // Pads turn the corner at the near edge. The thumb opposes them on
-    // the far side. Each fingertip stays outside the phone's solid body.
+    // The back of the telephone hand slopes from the cuff toward a row of
+    // knuckles. The index rests above the others, clear of the camera lenses.
+    const gripRows=[
+      [-36,137,2,0,0],[-36,133,2,13,18],[-36,125,0,20,25],[-36,114,0,23,28],
+      [-35,99,-3,22,31],
+      [-31,84,-6,20,34],[-30,77,-6,18,33],[-29,69,-7,19,35],
+      [-29,59,-7,18,32],[-29,53,-6,18,32],[-29,47,-4,17,29],
+      [-30,43,-3,17,29],[-30,35,1,15,24],[-30,29,6,12,16],[-30,25,9,0,0]
+    ];
+    patch(22,gripRows.length-1,(u,v,i,j)=>{
+      const [x,y,z,w,h]=gripRows[j],a=TAU*(u+.25),l=roundBox(sin(a)),d=roundBox(cos(a));
+      const ridge=.5+.5*cos(TAU*(y+7*l-36)/18);
+      const raised=4*ridge*smooth((l+.85)/1.4)*smooth((113-y)/40)*smooth((y-25)/10);
+      return [[x+d*(d<0?w+raised:w),y-4*l*min(1,h/20),z+l*h],handTint(.1+.17*(1-ridge)+.19*(1-v))];
+    });
+    // Flatten the pads against the two edges. A single swept mesh per
+    // finger keeps the knuckles and nail beds continuous in the close-up.
     for(let i=0;i<5;i++){
-      const y=[23,43,62,80][i],r=[10.1,10.5,9.7,8.8,11][i];
-      const lift=[-5,-2,2,6][i],tip=[7,11,8,3][i];
-      const points=i===4?[[-28,90,-14],[-21,74,-35],[-7,59,-43],[8,48,-38]]:
-        [[-34,y+21,6],[-29,y+1,32],[-9,y-3+lift,42],[tip,y+lift,39]];
-      // Sweep a taper along the finger. Shared normals across the joints
-      // keep the knuckles round in a tight shot of the phone.
+      const thumb=i===4,y=[29,49,67,83][i],r=[9.3,9.8,9.2,8.1,11][i];
+      const lift=[-8,-2,-1,.5][i],tip=[6,11,8,3][i];
+      const points=thumb?[[-28,96,-13],[-24,76,-36],[-10,60,-44],[8,49,-40]]:
+        [[-35,y+8,7],[-32,y+lift*.4,30],[-12,y-3+lift,43],[tip,y+lift,41.4]];
       const curve=t=>{
+        if(t>3)return mix(points[2],points[3],t-2);
         const j=min(2,Math.floor(t)),v=t-j;
         const a=points[max(0,j-1)],b=points[j],c=points[j+1],d=points[min(3,j+2)];
         return add(mix(b,c,smooth(v)),mul(sub(mul(sub(c,a),1-v),mul(sub(d,b),v)),v*(1-v)*.5));
       };
-      patch(12,19,(u,v)=>{
-        const t=v*3,p=curve(t);
-        const axis=unit(sub(curve(min(3,t+.02)),curve(max(0,t-.02))));
-        const along=unit(cross(axis,[0,1,0])),out=cross(along,axis);
-        const tube=add(mul(out,cos(TAU*u)),mul(along,sin(TAU*u)));
-        return [add(p,mul(tube,r*(1-.26*v+.052*cos(TAU*t)))),skin];
+      const axis=unit(sub(points[3],points[2]));
+      patch(12,21,(u,v,a,j)=>{
+        const t=j/6,p=curve(min(t,3));
+        const tangent=unit(sub(curve(t+.02),curve(max(0,t-.02))));
+        const along=unit(cross(tangent,[0,1,0])),out=cross(along,tangent);
+        const tube=add(mul(out,roundBox(cos(TAU*u))),mul(along,roundBox(sin(TAU*u))));
+        const cap=max(0,t-3)*PI,crease=cos(TAU*t);
+        const width=r*(1-.28*v+.076*crease)*cos(cap);
+        const point=add(add(p,mul(tube,width)),mul(axis,.75*r*sin(cap)));
+        return [point,handTint(.18-.085*crease+.25*max(0,1-t))];
       });
-      ball(points[3],[r*.78,r*.75,r*.76],skin,10,6);
-      if(i!==4)ball([tip-3,y+lift,45],[6,4.7,1.7],material(0xedaa97,.1),9,5);
+      nail(add(points[3],mul(axis,-.41*r)),axis,[0,0,thumb?-1:1],r*.845);
     }
 
     part('waist');
@@ -66678,12 +66890,12 @@ window.FarmSixRegent=(()=>{
     uniform mat4 bone;
     uniform vec4 screen;
     uniform float distanceToEye;
-    uniform mediump vec4 expression,affect;
+    uniform mediump vec4 expression,eyes,mouth;
     uniform mediump float portrait;
     varying vec3 rgb,N,eye;
     varying vec4 uv,inset;
     void main(){
-      vec3 point=position;
+      vec3 point=position,relief=vec3(0.);
       inset=vec4(0.);
       uv=surface;
       if(portrait!=0.){
@@ -66695,42 +66907,62 @@ window.FarmSixRegent=(()=>{
           uv.zw=vec2((543.+local.x*1.17)/1086.,y*.765/1448.);
         }
         if(point.z>27.&&x<57.){
-          float glare=affect.x, grin=affect.y, glance=affect.z, speak=affect.w;
           float blink=expression.x, scowl=expression.y, jaw=expression.z;
+          float smile=side<0.?mouth.x:mouth.y, press=mouth.z, sneer=mouth.w;
           float corner=x-26.4;
           float socket=1.-smoothstep(6.,15.,abs(corner));
           float top=99.7+.022*corner*corner+.069*corner;
           float bottom=106.4-.013*corner*corner;
           float opening=max(.5,bottom-top);
           float lid=clamp((bottom-y)/opening,0.,1.);
-          float brow=(1.-smoothstep(9.,24.,abs(x-26.)))*(1.-smoothstep(2.,12.,abs(y-88.+.17*corner)));
-          float tension=brow*(scowl*(.57-corner*.055)+side*expression.w-.84*glance);
-          float pinch=blink+.26*glare+.19*grin+.14*speak;
-          float crease=1.-smoothstep(4.,12.,abs(y-103.));
-          float shut=socket*crease*pinch;
-          float gaze=-6.6*glance-2.7*grin+1.6*glare;
+          // The inner brow gathers toward the nose. A separate outer arch
+          // carries the raised eyebrow into the horizontal forehead folds.
+          float brow=(1.-smoothstep(9.,24.,abs(corner)))*(1.-smoothstep(2.,13.,abs(y-88.+.17*corner)));
+          float arch=smoothstep(-13.,7.,corner);
+          float tension=brow*(scowl*(.63-corner*.048)-eyes.z*(.52+.54*arch)-side*expression.w*(.7+.47*arch));
+          float forehead=(1.-smoothstep(24.,49.,x))*(1.-smoothstep(5.,19.,abs(y-70.)));
+          // The upper lid follows the pupil on the way down. The lower
+          // one bunches up on the smiling side. A blink closes what remains.
+          float squeeze=clamp(eyes.w+.17*max(smile,0.)+.075*sneer,0.,.68);
+          float crease=socket*(1.-smoothstep(4.,12.,abs(y-103.)));
+          float pinch=mix(squeeze,1.,blink);
+          float follow=eyes.y*(1.-pinch)*(.12+.51*lid);
+          float squint=crease*(opening*pinch*(lid-mix(.41,.17,blink))+follow);
+          float cheek=(1.-smoothstep(6.,24.,abs(x-35.)))*(1.-smoothstep(6.,23.,abs(y-129.)));
+          float bunch=max(0.,smile)*.88+.36*sneer+.21*squeeze;
+          float fold=(1.-smoothstep(1.,6.,abs(x-17.-(y-145.)*.44)))*(1.-smoothstep(6.,17.,abs(y-154.)));
+          float nose=(1.-smoothstep(2.,10.,abs(x-11.)))*(1.-smoothstep(3.,13.,abs(y-144.)));
           float seam=y-(170.3-.025*x-.0028*x*x+.018*local.x);
           float lip=1.-smoothstep(9.,26.,x);
           float cornerPull=(1.-smoothstep(4.,21.,abs(x-22.)))*(1.-smoothstep(4.,19.,abs(seam)));
           float mandible=smoothstep(169.,182.,y)*(1.-smoothstep(27.,61.,x));
-          float smile=grin*(.68-side*.39);
           float gape=jaw*smoothstep(-.92,.92,seam)*lip;
-          point.y+=shut*opening*(lid-.17)+tension*3.31+gape*8.1+mandible*jaw*3.5+
-                   cornerPull*(scowl*1.65-smile*5.8-speak*2.6);
-          point.x-=side*(tension*1.6+cornerPull*(scowl*.8-smile*2.2));
-          point.z+=shut+1.4*tension-gape*2.-mandible*jaw*2.3+cornerPull*smile*2.;
+          float pout=lip*(1.-smoothstep(3.,10.,abs(seam)));
+          float curl=sneer*(1.-smoothstep(6.,20.,abs(x-10.)))*(1.-smoothstep(3.,13.,abs(seam+3.)));
+          point.y+=squint+3.55*tension-forehead*(eyes.z+side*smoothstep(0.,18.,x)*expression.w)*1.46
+                   -cheek*bunch*3.25-nose*(1.3*sneer+.65*bunch)-fold*bunch*2.
+                   +gape*7.7+mandible*jaw*3.7-cornerPull*smile*6.05
+                   -pout*press*clamp(seam*.35,-1.35,1.35)-curl*1.45;
+          point.x+=side*(-tension*1.8+cornerPull*(smile*3.25-press*.8)+cheek*bunch*1.1
+                   +fold*bunch*1.75+nose*(sneer+.4*bunch));
+          point.z+=crease*pinch+tension*1.48+cheek*bunch*3.55-fold*bunch*1.25
+                   -gape*2.-mandible*(jaw*2.3-press*1.45)+cornerPull*smile*1.4+pout*press;
+          // Bring the key light around the rising cheek and into the crease.
+          relief=vec3(side*(x-35.)*.014,y*.014-1.806,0.)*cheek*bunch;
+          relief.y+=.12*tension-.13*crease*squeeze;
           if(portrait>0.&&abs(corner)<16.&&y>94.&&y<112.){
-            // Project the cornea under independently moving lids. Only the
-            // exposed part of the globe follows the gaze.
-            inset.xy=vec2(454.5,56.5)+4.*vec2(side*corner-gaze,point.y-102.45+glare*.8);
-            inset.z=smoothstep(-.5,1.1,min(y-top,bottom-y))*(1.-smoothstep(9.,13.,abs(corner)));
-            inset.z*=min(1.,.22+abs(gaze)*.58+blink+.22*speak);
-            inset.w=(.68+.18*(1.-lid))*(1.-.85*blink);
+            // The iris stays the same size under the lids as they narrow.
+            // Darken the upper edge under the eyelashes and the tear ducts.
+            vec2 iris=vec2(side*corner-eyes.x,point.y-102.65-eyes.y);
+            inset.xy=vec2(454.5,56.5)+4.*iris;
+            inset.z=smoothstep(-.44,1.12,min(y-top,bottom-y))*(1.-smoothstep(8.5,12.9,abs(corner)));
+            inset.z*=min(1.,.22+length(eyes.xy)*.76+blink+.26*squeeze);
+            inset.w=(.76-.23*lid-.19*smoothstep(5.,12.,abs(corner)))*(1.-.83*blink);
           }
           if(portrait>0.&&abs(seam)<3.&&x<26.){
             inset.xy=vec2(454.5+local.x*2.1,182.5+32.*clamp(seam,-1.,1.));
             inset.z=(1.-smoothstep(.43,1.45,abs(seam)))*smoothstep(.02,.46,jaw)*smoothstep(0.,.45,lip);
-            inset.w=.86+.14*speak;
+            inset.w=.66+.26*jaw;
           }
         }
       }
@@ -66739,14 +66971,14 @@ window.FarmSixRegent=(()=>{
       float w=eye.z;
       gl_Position=vec4(p.xy*screen.xy*distanceToEye+screen.zw*w,1.16*w-1296.,w);
       rgb=albedo;
-      N=mat3(bone)*normal;
+      N=mat3(bone)*(normal+relief);
     }`;
   const frag=`
     precision mediump float;
     uniform sampler2D costume;
     uniform vec3 light;
     uniform float heat, painted, pulse, portrait;
-    uniform vec4 affect;
+    uniform vec2 affect;
     varying vec3 rgb,N,eye;
     varying vec4 uv,inset;
     void main(){
@@ -66765,7 +66997,7 @@ window.FarmSixRegent=(()=>{
       vec3 fill=vec3(.44,.36,.5)+sun*lambert*.68+moon*dusk*.48;
       vec3 color=col*mix(fill,vec3(.97)+lambert*.13,ink*.85);
       if(portrait>0.){
-        float shade=.72*affect.x+.78*affect.y+.27*affect.w;
+        float shade=.72*affect.x+.78*affect.y;
         vec3 keyDir=normalize(mix(light,vec3(-.69,.54,.37),affect.y));
         vec3 key=mix(vec3(1.,.92,.87),vec3(1.,.65,.36),affect.y);
         vec3 soft=mix(vec3(.71,.68,.74),vec3(.29,.2,.27),shade);
@@ -66801,7 +67033,7 @@ window.FarmSixRegent=(()=>{
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     const loc=name=>gl.getUniformLocation(program,name);
-    const u=Object.fromEntries(['bone','screen','distanceToEye','heat','painted','light','pulse','expression','affect','portrait'].map(k=>[k,loc(k)]));
+    const u=Object.fromEntries(['bone','screen','distanceToEye','heat','painted','light','pulse','expression','affect','eyes','mouth','portrait'].map(k=>[k,loc(k)]));
     const {vertices,indices,joints}=geometry();
     function buffer(type,data){
       gl.bindBuffer(type,gl.createBuffer());gl.bufferData(type,data,gl.STATIC_DRAW);
@@ -66854,7 +67086,9 @@ window.FarmSixRegent=(()=>{
           if(face)gl.bindTexture(gl.TEXTURE_2D,atlas);
           gl.uniform1f(u.portrait,face?1:-1);
           gl.uniform4fv(u.expression,state.expression);
-          gl.uniform4fv(u.affect,state.affect);
+          gl.uniform2fv(u.affect,state.affect);
+          gl.uniform4fv(u.eyes,state.eyes);
+          gl.uniform4fv(u.mouth,state.mouth);
         }
         gl.uniformMatrix4fv(u.bone,false,pose[joint.id]);
         gl.drawElements(gl.TRIANGLES,joint.count,gl.UNSIGNED_SHORT,joint.start*2);
@@ -66883,12 +67117,13 @@ window.FarmSixRegent=(()=>{
     m.splice(12,3,...sub(A,transform(m,a,0)));
     return m;
   }
-  function liftPhone(pose,p){
+  function liftPhone(pose,p,skull){
     // Drive the receiver from the ear so a nod cannot separate the two.
     // Solve the two arm segments in world space, bending toward the camera.
     const out=1-clamp(p);
-    const phone=pose.receiver=rotate(pose.head,[0,0,0],.36-.64*out,.39+.74*out,-.035-.18*out,
-      [-95-118*out-34*sin(PI*p),106+248*out,4+174*out+103*sin(PI*p)]);
+    const earShift=mul(sub([-79,110,4],hinge),headSize-1);
+    const phone=pose.receiver=rotate(skull,[0,0,0],.36-.64*out,.39+.74*out,-.035-.18*out,
+      add(earShift,[-95-118*out-34*sin(PI*p),106+248*out,4+174*out+103*sin(PI*p)]));
     const a=[-206,311,4],b=[-355,425,75],c=[-461,285,241];
     const A=transform(pose.body,a),C=transform(phone,[-36,122,1]);
     const fore=hypot(...sub(c,b)),upper=hypot(...sub(a,b)),d=hypot(...sub(C,A));
@@ -66899,10 +67134,95 @@ window.FarmSixRegent=(()=>{
     pose['arm-1']=aim(a,b,A,B);
     pose['fore-1']=aim(b,c,B,C);
   }
+  // All times below are positions in the shot, not a free-running animation.
+  // Gaze leads the turn. The mouth arrives last and holds through the cut.
+  const headSize=1.055,hinge=[0,168,0];
+  function facePose({t,breath,phase,grip,heat,spell,blow,beat,draw,recoil,
+                        look,progress,entranceAge,quick,wind,strike,watch,still}){
+    const p=still?0:clamp(progress);
+    const ramp=(a,b)=>smooth((p-a)/(b-a));
+    const glance=ramp(.06,.34),turn=ramp(.16,.71),brow=ramp(.23,.63),finish=ramp(.4,.84);
+    const blinkAt=dt=>smooth(dt/.073)*(1-smooth((dt-.089)/.133));
+    const tick=t%11.7;
+    const idle=max(blinkAt(tick-2.75),blinkAt(tick-7.95),blinkAt(tick-11.14));
+    const attack=quick?max(wind,strike):0,force=blow+beat;
+    const anger=grip*.76+attack*.48+force*.36;
+    let blink=idle*(1-max(turn,grip,attack)),scowl=.09+.08*breath+.17*heat+.22*spell+anger;
+    let jaw=.08*spell+.16*recoil,arch=0,asym=.045+.04*sin(t*1.29);
+    let x=0,y=.3+.25*breath,wrinkle=.08*heat+.08*spell+.25*anger;
+    let left=-.23*anger,right=left,press=.67*anger,sneer=.31*force;
+    let pitch=-.028+.047*sin(phase+.41)+.078*spell-.09*grip-.14*blow-.12*beat+.19*recoil;
+    let yaw=.046*sin(t*.91)-.18*draw+.28*blow,roll=.026*cos(t*1.37)-.046*spell-.085*grip;
+    let dark=.28*anger,amber=0;
+    if(!still&&entranceAge!=null){
+      // Down over the party, chin back as the eyes meet the camera,
+      // then one corner catches. Use the downbeat, even after a seek.
+      const at=(a,b)=>smooth((entranceAge-a)/(b-a));
+      const lower=at(5.9,6.6)*(1-at(7.02,7.77));
+      const catchEye=at(6.86,7.18)*(1-at(7.86,8.56));
+      const smile=at(7.22,7.76)*(1-at(8.16,8.95));
+      blink=idle*(1-at(6.25,6.6)+at(8.41,8.85));
+      y+=3.1*lower-1.38*catchEye;x-=1.87*lower;
+      pitch+=-.235*lower+.059*catchEye;roll+=.102*lower-.049*smile;yaw-=.095*lower;
+      jaw+=.23*lower;arch+=.48*catchEye;asym+=.68*smile;
+      left+=.87*smile;right+=.22*smile;wrinkle+=.21*smile;amber=.32*smile;
+    }else if(look==='appraise'){
+      // Watch the object form below the hands. Return the eyes before
+      // the chin comes back up, as in the three-quarter reference.
+      blink=max(blink,blinkAt((p-.48)*1.74));
+      x-=2.3*glance-2.9*ramp(.57,.83);y+=3.2*glance-4.5*ramp(.58,.82);
+      pitch-=.205*turn-.096*ramp(.72,1);roll+=.11*turn;yaw-=.093*turn;
+      arch+=.41*brow;asym+=.56*brow;left+=.55*finish;press+=.32*finish;
+    }else if(look==='smirk'||look==='sneer'){
+      const curled=look==='sneer',s=curled?-1:1;
+      x-=s*(3.65*glance-1.35*ramp(.6,.85));y+=1.28*glance-2.54*ramp(.35,.69);
+      pitch-=.153*turn;yaw+=s*.26*turn;roll+=s*.068*turn;
+      scowl+=.23*brow;asym+=.78*s*brow;arch+=.27*brow;
+      wrinkle+=.15*finish;amber=curled?.39*finish:.91*finish;
+      left+=curled?.21*finish:finish;right+=curled?.94*finish:.33*finish;
+      sneer+=curled?.8*finish:.16*finish;
+      jaw+=curled?.53*finish:.085*finish;
+    }else if(look==='glare'||look==='command'){
+      const order=look==='command';
+      x+=(order?-1.7:1.6)*glance;y+=1.54*glance-3.1*ramp(.31,.62);
+      pitch-=(order?.13:.203)*turn;yaw+=(order?.13:-.21)*turn;roll-=.075*turn;
+      scowl+=(order?.68:1.07)*brow;wrinkle+=.29*brow;asym-=.18*brow;
+      dark+=(order?.42:.96)*finish;
+      if(order){
+        jaw+=.94*ramp(.38,.67)-.66*ramp(.72,.94);sneer+=.71*finish;
+        left+=.31*finish;right+=.19*finish;
+      }else{
+        press+=.92*finish;left-=.45*finish;right-=.39*finish;
+      }
+    }else if(look==='sideEye'||look==='disdain'){
+      const aside=look==='sideEye';
+      x+=(aside?-5.4:3.35)*glance;y+=aside?.45*glance:2.32*glance;
+      pitch+=(aside?-.106:.068)*turn;yaw+=(aside?.165:-.13)*turn;roll-=.064*turn;
+      arch+=(aside?.46:.16)*brow;asym+=(aside?.57:-.53)*brow;
+      scowl+=.32*finish;wrinkle+=.13*finish;press+=.65*finish;
+      left+=(aside?.23:-.27)*finish;right+=(aside?-.16:.49)*finish;
+    }
+    // As the party steps up, settle the eyes on the active fighter.
+    // A connected hit interrupts the look, a feint just lets it decay.
+    y+=2.45*watch;pitch-=.132*watch;roll+=.043*watch;
+    asym+=.37*watch;press+=.29*watch;
+    // Ordinary attacks and the phase break stay readable in the wide shot.
+    // Hits briefly interrupt the expression. No reaction to hitting a summon.
+    y+=1.73*wind*(quick?1:0)-1.3*grip-.93*force;
+    x+=quick?(quick==='status'?2.6:-1.7)*wind:0;
+    pitch-=.083*attack;
+    scowl+=.52*recoil;wrinkle+=.41*recoil;sneer+=.53*recoil;
+    return {
+      rotation:[pitch,yaw,roll],
+      expression:[max(blink,recoil),min(1.45,scowl),clamp(jaw),asym],
+      eyes:[x,y,arch,wrinkle],mouth:[left,right,clamp(press),sneer],
+      affect:[clamp(dark),amber]
+    };
+  }
   // All motion is evaluated from the battle clock. A paused or replayed
   // attack always has the same camera, points of contact and lighting.
   function animate(w,h,{t=0,late=false,hp=1,total=1,shot,fall=0,orbit=0,tilt=0,
-                         close=0,focusY=527-427*close,cast=0,still=false,entrance=false,ascend=1,
+                         close=0,focusY=527-427*close,cast=0,still=false,entranceAge,ascend=1,
                          expression:look,expressionAmount=0,phone=0}){
     if(still)t=0;
     const q=shot?.p||0,foe=shot?.enemy,kind=foe?shot.threat?.kind:'';
@@ -66915,7 +67235,8 @@ window.FarmSixRegent=(()=>{
     // throw the hours out in a ring, settling behind the white feathers.
     const rise=still?1:ascend,grip=1-smooth((rise-.17)/.23);
     const unfurl=smooth((rise-.21)/.38)*(1-smooth((rise-.63)/.37));
-    const recoil=!still&&!foe&&shot?.hit&&(!shot.target||shot.target==='boss')?pulseAt(.5,.59,.97):0;
+    const recoil=!still&&!foe&&shot?.hit&&(!shot.target||shot.target==='boss'||shot.splash)?pulseAt(.5,.59,.97):0;
+    const watch=!still&&shot&&!foe?cue(.03,.33)*(1-cue(.45,.87))*(1-recoil):0;
     const magic=kind==='magic'||kind==='status',spell=still?0:magic?(wind+strike*.74)*(kind==='status'?.64:1):cast;
     const rage=late?smooth((.55-hp/max(1,total))/.42):0;
     const heat=(late?.52:0)+rage*.48;
@@ -66938,22 +67259,14 @@ window.FarmSixRegent=(()=>{
     const torso=pose.body=rotate(root,[0,536,0],.036*breath+.207*blow-.08*draw-.11*fold+.2*beat-.18*recoil+.065*heat,
       -.024*sin(phase-.7)+.39*draw+.19*blow-.22*fold+.26*beat,.012*breath+.09*blow,[0,-breath*7,11*sin(phase+.4)]);
     pose.neck=torso;
-    const glare=entrance?smooth((close-.55)/.38):grip;
-    const blinkAt=start=>{
-      const dt=t%11.7-start;
-      return smooth(dt/.072)*(1-smooth((dt-.085)/.135));
-    };
-    const blink=max(blinkAt(2.75),blinkAt(7.95),blinkAt(11.14));
-    const amount=clamp(expressionAmount);
-    const affect=['glare','smirk','sideEye','command'].map(name=>look===name?amount:0);
-    const [frown,smirk,sideEye,command]=affect;
-    const expression=[max(recoil,blink*(1-max(glare,amount))),
-      .09+.09*breath+.14*heat+.25*max(spell,glare)+.29*blow+.38*beat+.94*frown+.61*command+.31*smirk,
-      clamp(.12*spell+.21*recoil+.95*command),.04+.05*sin(t*1.29)+grip*.22+.32*smirk-.47*sideEye-.22*command];
-    pose.head=rotate(torso,[0,195,0],-.028+.047*sin(phase+.41)+.078*spell-.08*glare-.14*blow-.12*beat+.19*recoil-
-      .26*frown-.15*smirk-.14*sideEye-.12*command,
-      .046*sin(t*.91)-.18*draw+.28*blow-.21*frown+.26*smirk+.12*sideEye+.13*command,
-      .026*cos(t*1.37)-.046*spell-.085*grip-.07*frown+.05*smirk-.08*command);
+    const face=facePose({t,breath,phase,grip,heat,spell,blow,beat,draw,recoil,
+      look,progress:expressionAmount,entranceAge,quick:kind,wind,strike,watch,still});
+    const skull=rotate(torso,[0,195,0],...face.rotation);
+    // Scale around the jaw hinge. Preserve the phone and hand size by
+    // moving their attachment with the ear in the original rigid frame.
+    const head=pose.head=skull.slice();
+    for(let i=0;i<12;i++)head[i]*=headSize;
+    head.splice(12,3,...sub(transform(skull,hinge),transform(head,hinge,0)));
     for(const s of [-1,1]){
       const lead=s<0?1:0;
       const lag=phase-.36*s;
@@ -66972,17 +67285,25 @@ window.FarmSixRegent=(()=>{
         s*(.15*sin(t*1.63+s)+.23*spell+.24*sweep),
         s*(.17*cos(lag)+.04-.23*raise-.38*ready+.07*heat+.47*point+.25*(fold-beat)));
       const palm=pose['hand'+s]=rotate(fore,wrist,
-        .14*sin(lag)-.26*spell+.36*sweep,
-        s*(.18*sin(lag+.7)-.17*spell+.21*ready),s*(.18*cos(lag+.2)+.07*heat+.49*raise));
+        .14+.12*sin(lag)-.12*spell+.36*sweep,
+        s*(.08*sin(lag+.7)-.17*spell+.21*ready),s*(.12*cos(lag+.2)+.07*heat+.44*raise));
+      const fist=clamp(ready+.97*sweep+grip+.48*fold);
+      const aimFinger=clamp(reach*(wind+.98*strike));
       fingers.forEach((bones,f)=>{
         const id='finger'+s+'.'+f;
-        const clench=ready+.78*sweep+.68*grip+.4*fold+.83*reach*(f===1?0:spell);
-        const curl=.16+.15*sin(lag+f*.52)+.62*clench+.15*heat-.17*spell;
-        const [x,y,z]=bones[0];
-        let parent=pose[id]=rotate(palm,[s*x,y,z],-curl*(f?.91:.4),s*curl*(f?.12:.8),s*(f-2)*(.015+.063*spell));
-        for(let i=1;i<3;i++){
-          const [x,y,z]=bones[i],flex=(.075+.075*sin(lag+f*.52-i*.28)+clench*(i===1?.92:.54));
-          parent=pose[id+'.'+i]=rotate(parent,[s*x,y,z],-(f?flex:.19*flex),f?0:s*.42*flex,0);
+        const close=max(fist,f===1?0:aimFinger*.92);
+        const open=clamp(spell+(f===1?aimFinger:0));
+        const rest=(1-open)*(1-close),relax=(.18+.066*f+.04*sin(lag)+.09*heat)*rest;
+        const spread=(.077*rest+.21*open)*(1-close);
+        let parent=palm;
+        for(let i=0;i<3;i++){
+          const [x,y,z]=bones[i];
+          const bend=relax*restBend[i]+close*fistBend[i];
+          const spreadAngle=i===0?(f-2.32)*(spread-.035*close):0;
+          const pivot=[s*x,y,z];
+          parent=pose[id+(i?'.'+i:'')]=f?
+            rotate(parent,pivot,-bend,-s*.02*bend,s*spreadAngle):
+            rotate(parent,pivot,-.12*close,s*(oppose[i]*close+.08*rest),s*(thumbBend[i]*close-.095*open));
         }
       });
       for(let j=0;j<3;j++){
@@ -66992,7 +67313,7 @@ window.FarmSixRegent=(()=>{
           s*(.144*sin(at+.62)+.097-spell*(.29+.091*j)-.09*heat+.17*blow+.14*fold-.18*beat-.23*unfurl));
       }
     }
-    if(phone>0)liftPhone(pose,phone);
+    if(phone>0)liftPhone(pose,phone,skull);
     const stroke=phase+1.32;
     pose.spine=pose.pinion=rotate(torso,[-125,319,-119],.11*sin(stroke),-.14+.26*cos(stroke)-.24*spell+.44*beat,
       .24*sin(stroke)+.21*spell+.15*heat-.26*blow+.56*fold-.71*beat+.25*unfurl);
@@ -67008,7 +67329,7 @@ window.FarmSixRegent=(()=>{
       const offset=[sin(a)*radius,75+275*release-cos(a)*radius*.96,-271+sin(a*2+t*.8)*94+rage*119];
       pose['hour'+j]=rotate(root,[0,0,0],.15*cos(a)-blow,.7*sin(t*1.7+j),a+spell*.85+rage*.39+PI*(1-release),offset);
     }
-    return {pose,expression,affect,t,scale,x:w*.5,y:h*(.405+.028*close),eye:3660-625*close,heat,pulse:spell*.8+recoil+.32*blow};
+    return {pose,...face,t,scale,x:w*.5,y:h*(.405+.028*close),eye:3660-625*close,heat,pulse:spell*.8+recoil+.32*blow};
   }
   let engine,unavailable=false;
   function prepare(){
@@ -67263,6 +67584,10 @@ window.FarmSixAscension=(()=>{
         c.save();c.globalCompositeOperation='lighter';
         corona(c,...project('crown',[0,-117,-206]),late,options.flare);
         const power=options.cast||0;
+        const [ex,ey,ek]=project('head',[0,103,84]);
+        // Keep the hand lights at the hand, even when the lens is close
+        // enough that their outer sparks would otherwise cross his pupils.
+        const clear=(x,y)=>ease((hypot(x-ex,(y-ey)*.88)/ek-61)/43);
         const key=options.shot?.enemy&&options.shot.threat.key;
         for(const s of [-1,1]){
           if(s===-1&&options.phone>0)continue;
@@ -67270,16 +67595,23 @@ window.FarmSixAscension=(()=>{
           const lit=key==='fork'?s<0:key==='curfew'?s>0:true;
           const r=scale*(44+95*power*lit+11*cos(3*t+s));
           const light=late?'#ff552e':'#63c2ff';
-          glow(c,ax,ay,r,light+'9a');star(c,ax,ay,r*.23,white);
+          const size=min(r,max(1,hypot(ax-ex,ay-ey)-ek*42));
+          glow(c,ax,ay,size,light+'9a');star(c,ax,ay,size*.23,white);
           if(lit&&power>.06)for(let i=0;i<9;i++){
             const a=i*2.4+t*3,b=r*(1.29-.075*i);
-            star(c,ax+cos(a)*b,ay+sin(a)*b*.72,r*.075,i%2?gold:ice);
+            const x=ax+cos(a)*b,y=ay+sin(a)*b*.72;
+            star(c,x,y,r*.075*clear(x,y),i%2?gold:ice);
           }
         }
         c.restore();
       }
       c.restore();return model;
     }
+    // Each projected object gets a matching reaction. The two shots of
+    // Chain of Custody have different targets, the shipment and the caller.
+    const looks={proxy:'appraise',idf:'command',mossad:'sideEye',theft:'sneer',
+      goyslop:'disdain',chains:'appraise',bailiff:'disdain',typesetter:'appraise',
+      necromancy:'smirk',samson:'glare'};
     function drawCast(c,w,h,key,p,scene){
       const samson=key==='samson';
       const q=samson?sat((p-.68)/.07):sat(p/.23);
@@ -67308,19 +67640,22 @@ window.FarmSixAscension=(()=>{
       // invocation banner even in short landscape.
       const headroom=sat((420-h)/200),frame=samson||reduced?1:ease(q/.38);
       opts.focusY=100+(427-(182+164*headroom)*frame)/(1+4*opts.close);
-      // Only the indicated shots break the neutral expression. The camera
-      // holds through the change in gaze before cutting to the target.
-      const phone=key==='chains'&&p>=.55,beat=phone?ease((p-.55)/.106):push;
-      const expression=phone?'sideEye':samson?'glare':
-        key==='necromancy'?'smirk':key==='idf'?'command':key==='mossad'?'sideEye':null;
+      const phone=key==='chains'&&p>=.55;
+      // Keep the acting clock linear, separate from camera easing. Each
+      // face has its own eye, head and lip tracks inside this interval.
+      const progress=phone?sat((p-.55)/.124):samson?sat((p-.71)/.04):q;
+      const beat=phone?ease((p-.55)/.106):push;
+      const expression=phone?'sideEye':looks[key];
       if(expression&&!reduced&&(!samson||p>=.71)){
         const dramatic=samson||phone||key==='necromancy';
         opts.expression=expression;
         if(!dramatic){
-          opts.close+=.255*beat;opts.focusY+=(156-opts.focusY)*beat;
+          const portrait=key==='theft'||key==='idf'||key==='mossad';
+          opts.close+=(portrait?.4:.225)*beat;
+          opts.focusY+=((portrait?143:161)-opts.focusY)*beat;
           opts.orbit*=1-.54*beat;opts.flare*=1-.99*beat;
         }
-        opts.expressionAmount=phone?ease((p-.573)/.071):ease((beat-.18)/.65);
+        opts.expressionAmount=progress;
         if(dramatic){
           opts.close=phone?.74+.52*beat:samson?.69+.68*beat:opts.close+.73*beat;
           opts.focusY=phone||samson?103:opts.focusY+(101-opts.focusY)*beat;
@@ -67483,7 +67818,7 @@ window.FarmSixAscension=(()=>{
       const push=ease((age-6.46)/1.09),pull=ease((age-7.88)/1.23);
       const lift=ease((age-5.35)/1.35)*(1-ease((age-7.95)/1.16));
       const camera={
-        entrance:true,cast:lift,
+        entranceAge:age,cast:lift,
         tilt:-.23*(1-rise)-.04*lift,
         close:(.09+.91*push)*(1-pull),
         // Compensate for the changing magnification on the pullback.
@@ -67535,7 +67870,7 @@ window.FarmSixAscension=(()=>{
       for(let i=-10;i<=10;i++)line(c,w/2+12*i,horizon,w/2+54*i,h,'#292448');
       for(let j=0;j<7;j++)rect(c,0,horizon+j*j*2,w,1,'#292448');
     }
-    function overture(d,time,mode,age,clue,elapsed){
+    function overture(d,time,mode,age,clue,elapsed,chuckle=0){
       frame(d,(c,w,h)=>{
         const t=reduced?0:time,cx=w/2,cy=h*.416,u=min(w,h),r=u*.29;
         if(mode==='mask'&&!reduced){
@@ -67561,7 +67896,7 @@ window.FarmSixAscension=(()=>{
             c.save();c.beginPath();c.arc(cx,cy,r-4,0,TAU);c.clip();
             rect(c,cx-r,cy-r,2*r,2*r,blend(c.createLinearGradient(0,cy-r,0,cy+r),'#09086b','#1313bd','#0d106b'));
             const size=r*(k===6?1.93+.32*opening:1.75);
-            FarmSixVisitor.cowl(c,cx+r*(k===6?.1:.25),cy+r*.1+sin(t*1.7)*r*.02,size,t,k===6&&opening>.36);
+            FarmSixVisitor.cowl(c,cx+r*(k===6?.1:.25),cy+r*(.1+.02*sin(t*1.7)-(reduced?0:.036*chuckle)),size,t,k===6&&opening>.36);
             c.restore();
             const spark=k===6?1-opening:1;
             const x=cx-r*(.38+.28*spark),y=cy+r*(.29+.04*sin(t*2.3))*spark,radius=r*(.15+.015*cos(t*4));
@@ -68092,7 +68427,10 @@ window.FarmSixAscension=(()=>{
         c.restore();
         if(spell&&!quick&&!reduced&&effect)effect.draw(c,w,h,shot.threat.key,p,ready('heavens')?art.heavens:null,casting?castFrame:undefined,subject);
         if(spell){
-          banner(c,w,24,shot.threat.name);
+          // In a short arena the top of the idle stroke passes directly
+          // under a centred title. Keep quick moves in the spare side lane.
+          if(quick&&h<310&&w>=310)banner(c,min(w*.44,236),20,shot.threat.name,17);
+          else banner(c,w,24,shot.threat.name);
         }else if(hp&&!scene.enemyBars){
           const len=min(w-18,365),left=cx-len/2;
           rect(c,left,6,len,23,'#0c0a25eb');label(c,scene.targetName||'Netanyahu',left+49,18,17,white,90);
@@ -70945,13 +71283,14 @@ window.FarmSixInvocations=(()=>{
       if(p<.75){
         const power=ramp(.68,.735);
         cast();
-        at(0,6,1,p*7);
+        at(0,6+42*power,1,p*7);
         oval(0,0,239+power*51,239+power*51,null,amber,4);
         dial(238+power*51,60,ivory,11);
         end();
         debris(p*5,amber);
-        glow(0,217,126+power*150,amber,.36*power);
-        flare(0,221,power*287,ivory);
+        const flash=221+power*min(92,Y*.21);
+        glow(0,flash,126+power*126,amber,.32*power);
+        flare(0,flash,power*247,ivory);
         // Leave the eyes clear as the ring discharges.
         at(0,184);lightning(power**3*347,10,'#de88ff');end();
         return;
@@ -71372,11 +71711,17 @@ window.FarmSixInvocations=(()=>{
       stars(.5*t);
       cast();
       if(key==='necromancy'){
-        at(0,185,.66);forge.portal(c,X,Y,t);end();
+        at(0,min(262,Y*.64),.52);forge.portal(c,X,Y,t);end();
         return;
       }
-      const rise=ramp(.057,.21),zoom=.17+.67*rise+.62*ramp(.198,.23);
-      const x=sin(t*PI)*118*(warm?1:-1),y=(1-rise)*Y*.46+(key==='idf'?145:92);
+      // Keep the moving props below the eyes and lips. Only let the
+      // lens and book wipe over the face in the last frames of the cut.
+      const rise=ramp(.057,.21),wipe=ramp(.208,.23);
+      const coins=key==='theft',jets=key==='idf',tall=key==='mossad'||key==='typesetter';
+      const zoom=coins?.14+.32*rise+.22*wipe:jets?.16+.56*rise+.39*wipe:
+        tall?.17+.52*rise+.68*wipe:.17+.67*rise+.62*ramp(.198,.23);
+      const lift=coins?min(.62*Y,274):jets?min(.61*Y,248):tall?min(.49*Y,193):92;
+      const x=sin(t*PI)*118*(warm?1:-1),y=(1-rise)*Y*.46+lift-(tall?91*wipe:0);
       at(x,y,zoom);
       glow(0,0,302,tint,.74);
       if(key==='association')sets.optic(c,X/zoom,Y/zoom,t);
@@ -72349,6 +72694,20 @@ window.FarmSixNameless=(()=>{
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     let cinema,clue=0,cueTime=0,entranceTime=0,mode,walk,now=0,closed=false,near=null,photo=outside.print(),duet,battle,at=0;
     let dx=0,dy=0,keys=new Map(),speaker='',next,clock=0,beat,laughter=-10;
+    // Small, uneven shoulder lifts under the cowl, timed to the two
+    // sampled breaths. The first line can be held as long as the player likes.
+    const laughPeaks={scoff:[.105],cackle:[.111,.323,.525,.687,.973]};
+    let chuckleAt=-10,chucklePeaks=[];
+    function chuckle(){
+      const dt=now-chuckleAt;
+      if(reduced||dt>1.35)return 0;
+      let lift=0;
+      for(const peak of chucklePeaks){
+        const offset=dt-peak;
+        lift+=Math.exp(-((offset/(offset<0?.057:peak>.95?.17:.094))**2));
+      }
+      return lift;
+    }
     s.step??=0;
     const day=()=>s.duet?.day||'Wednesday';
     const routes=Array.from({length:bridges.length+1},(_,i)=>bridges.slice(0,i).flat());
@@ -72393,7 +72752,9 @@ window.FarmSixNameless=(()=>{
         // share the same scene clock, which stops when a menu is open.
         const speak=()=>{
           beat=null;box.style.visibility='';speaker=who;
-          if(action==='scoff'||action==='cackle')fx(action);
+          if(action==='scoff'||action==='cackle'){
+            chuckleAt=now;chucklePeaks=laughPeaks[action];fx(action);
+          }
           if(action==='laugh'&&now-laughter>2.35){laughter=now;fx('note',67);}
         };
         if(pause){
@@ -72742,7 +73103,7 @@ window.FarmSixNameless=(()=>{
             if(entranceTime>=(reduced ? .65 : 9.11))title();
           }
         }
-        cinema.overture(d,t,mode,entranceTime,clue,now-cueTime);
+        cinema.overture(d,t,mode,entranceTime,clue,now-cueTime,chuckle());
         return;
       }
       if(mode==='home'||mode==='return')return tableau(d,t);
@@ -242238,8 +242599,7 @@ window.FarmImages=(()=>{
 
 ;
 /* farm-media-dock.js */
-/* One local decoder follows the player. The header moves on each screen
-   change, but the media and its file handle stay in the same document. */
+/* One local decoder stays alive while the farm header is behind a menu. */
 'use strict';
 window.FarmMediaDock=(()=>{
   let current=null;
@@ -242259,7 +242619,7 @@ window.FarmMediaDock=(()=>{
   expand.setAttribute('aria-controls',bar.id);
   function label(button,text){button.title=text;button.setAttribute('aria-label',text);}
   function position(){
-    const box=dock.getBoundingClientRect(),bottom=Math.max(box.bottom,dock.closest('#farm-return')?.getBoundingClientRect().bottom||0);
+    const box=dock.getBoundingClientRect(),bottom=dock.parentElement.getBoundingClientRect().bottom;
     bar.style.left=Math.max(6,Math.min(box.left,innerWidth-bar.offsetWidth-6))+'px';
     bar.style.top=Math.max(4,Math.min(bottom+6,innerHeight-bar.offsetHeight-4))+'px';
   }
@@ -242287,16 +242647,16 @@ window.FarmMediaDock=(()=>{
     label(toggle,video.paused?'Play':'Pause');
     progress();FarmScore.refresh();
   }
-  // Dialog contents are replaced on navigation. Put the two buttons inside
-  // the live header so the modal's focus trap never makes them unreachable.
   const allowed=()=>FarmFamilyKeys.authorized()||window.FarmNameless?.active;
   function mount(){
     if(!current)return;
     if(!allowed()){stop();return;}
-    const anchor=modal.open?modalContent.querySelector('.dialog-head :is(.game-return,.admin-back,h2)'):
-      document.querySelector(FarmGame.isOpen()?'.farm-head .farm-brand':'#admin-back');
-    if(!anchor||anchor.nextElementSibling===dock)return;
-    controls(false);anchor.after(dock);
+    // Cartridges temporarily move the entire farm into a dialog. Leave
+    // menus alone and return to the same spot when the farm comes back.
+    const brand=document.querySelector('#farm-game > .farm-head > .farm-brand');
+    if(!bar.hidden&&(modal.open||!FarmGame.isOpen()))controls(false);
+    if(!brand||brand.closest('dialog'))dock.remove();
+    else if(brand.nextElementSibling!==dock)brand.after(dock);
   }
   const navigation=new MutationObserver(mount);
   function hide(){
@@ -242353,7 +242713,8 @@ window.FarmMediaDock=(()=>{
     mount();transport();
     navigation.observe(document.body,{attributes:true,attributeFilter:['class','data-invite-only']});
     navigation.observe(modal,{attributes:true,attributeFilter:['open']});
-    navigation.observe(modalContent,{childList:true});
+    const farm=document.getElementById('farm-game');
+    if(farm)navigation.observe(farm,{attributes:true,attributeFilter:['class']});
     for(const event of ['play','pause','loadedmetadata'])video.addEventListener(event,transport,options);
     video.addEventListener('timeupdate',progress,options);
     video.addEventListener('ended',()=>{
@@ -242516,7 +242877,7 @@ window.FarmHomeMovies=(()=>{
     const seek=find('.movie-strip input'),hint=find('.movie-stage output'),tools=find('.movie-tools');
     const levels=find('.movie-volume'),slider=levels.querySelector('input');
     const rates=[1,1.25,1.5,2,.5,.75];
-    let disposed=false,soundtrack,url='',speed=0,fade,tap,drag,level=1,hideTimer,minimized=false;
+    let disposed=false,soundtrack,url='',started=false,speed=0,fade,tap,drag,level=1,hideTimer,minimized=false;
     const label=(id,text,glyph)=>{
       const b=at(id);
       if(b.title!==text){b.title=text;b.setAttribute('aria-label',text);b.innerHTML=icon(glyph);}
@@ -242544,12 +242905,16 @@ window.FarmHomeMovies=(()=>{
       if(visible&&!minimized&&!video.paused&&!video.ended&&!drag)
         hideTimer=setTimeout(()=>{if(!tools.querySelector(':focus-visible'))controls(false);},2750);
     }
+    function loaded(){
+      if(!url||started)return;
+      started=true;ready?.();
+    }
     function play(){
       const source=url;
       video.play().catch(error=>{
         if(source!==url||video.error||error.name==='AbortError')return;
         if(error.name!=='NotAllowedError'){failed();return;}
-        ready?.();show('Tap Play to start.');
+        loaded();show('Tap Play to start.');
       });
     }
     function release(){
@@ -242566,22 +242931,31 @@ window.FarmHomeMovies=(()=>{
       find('.movie-title').textContent=name;
       video.setAttribute('aria-label',name);
       seek.max=0;seek.disabled=true;find('.movie-clock span').textContent='0:00';
-      video.src=url=src;
+      started=false;video.src=url=src;
       soundtrack=FarmSoundtrack.bind(movie,{url:handle,title:name,play,volume,end:()=>step?.(1,true)});
       video.playbackRate=rates[speed];transport();play();
     }
-    video.onloadedmetadata=()=>{
-      if(!audio&&!video.videoWidth){video.pause();failed();return;}
+    function dimensions(){
       player.classList.toggle('movie-tall',!audio&&video.videoHeight>video.videoWidth);
+    }
+    if(!audio)video.onresize=dimensions;
+    video.onloadedmetadata=()=>{
+      // A WebView can expose duration before the first decoded frame has
+      // dimensions. Let the video resize event correct the layout.
+      dimensions();
       if(track?.start>0&&track.start<video.duration)video.currentTime=track.start;
-      video.playbackRate=rates[speed];
+      video.playbackRate=rates[speed];loaded();
     };
     video.ondurationchange=()=>{
       const end=video.duration;
       seek.disabled=!Number.isFinite(end)||end<=0;
       seek.max=seek.disabled?0:end;find('.movie-clock span').textContent=stamp(end);
     };
-    video.onplaying=()=>{if(url){ready?.();controls(true);transport();}};
+    video.onplaying=()=>{
+      if(!url)return;
+      if(!audio&&!video.videoWidth){video.pause();failed();return;}
+      dimensions();loaded();controls(true);transport();
+    };
     video.onplay=()=>{player.dataset.score='mute';};
     video.ontimeupdate=video.onvolumechange=transport;
     video.onpause=()=>{delete player.dataset.score;controls(true);transport();};
@@ -242702,7 +243076,7 @@ window.FarmHomeMovies=(()=>{
     function dispose(){
       if(disposed)return;
       disposed=true;landscape.removeEventListener('change',rotate);
-      video.onloadedmetadata=video.onplaying=video.onerror=video.onpause=video.onended=null;
+      video.onresize=video.onloadedmetadata=video.onplaying=video.onerror=video.onpause=video.onended=null;
       release();mixer?.close().catch(()=>{});
     }
     if(audio)FarmRecords.art(find('.tube-art'),track);
@@ -242824,6 +243198,10 @@ window.FarmVideos=(()=>{
         const cover=document.createElement('canvas');
         cover.width=144;cover.height=96;cover.setAttribute('aria-hidden','true');
         FarmRecords.art(cover,item.track);
+        api.manage(box,b,item.track,item.format,(_,id)=>{
+          if(session?.movie.video.dataset.tubeCopy===id)closePlayer(false);
+          refresh();
+        });
         const artist=document.createElement('small');artist.textContent=item.track.where;
         title.append(artist);b.append(cover);
       }
@@ -242928,6 +243306,7 @@ window.FarmVideos=(()=>{
             if(!FarmSoundtrack.isLocal(url)||!url.startsWith('/tube-movies/'))throw Error('Video unavailable.');
             if(ticket!==request){FarmTubes.releaseVideo(url);return;}
             lease=url;
+            if(item.track)movie.video.dataset.tubeCopy=result.copyId;
           }
           movie.load(item.name,url,handle||url);
         }catch(e){
@@ -242983,6 +243362,7 @@ window.FarmVideos=(()=>{
       trail.push(tab);selectTab(b.dataset.reels);
     };
     FarmNavigation.onBack(()=>{
+      if(api.dismiss(box))return true;
       if(slot.querySelector('.reel-theater')){slot.querySelector('[data-movie=size]').click();return true;}
       if(session?.tab===tab){closePlayer(true);return true;}
       if(!trail.length)return false;
@@ -242990,7 +243370,7 @@ window.FarmVideos=(()=>{
     },box);
     const watch=new MutationObserver(()=>{
       if(active())return;
-      watch.disconnect();events.abort();clearTimeout(timer);revision++;
+      watch.disconnect();events.abort();clearTimeout(timer);revision++;api.dismiss(box);
       closePlayer(true);
     });
     function observe(){
