@@ -8,6 +8,7 @@ window.FarmDevices=(()=>{
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['YHWH','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],wobot:['Wobot','#193137'],record:['Record','#a43f4b'],
+    fish:['Fish','#177eac'],trees:['Trees','#a5dcf6'],rocks:['Rocks','#dc9d58'],
     cloudflare:['Cloudflare','#183957'],
     updates:[window.FarmNameless?.active?'Update All':'Updates','#357ac1'],videos:['Videos','#ca612d'],images:['Images','#537bc3'],invite:['Invite','#257763'],
     globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],grep:['grep','#12635f'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
@@ -127,12 +128,60 @@ window.FarmDevices=(()=>{
       r(5,6,10,7,'#90d4ff');r(12,12,2,2,'#90d4ff');
       r(3,4,10,6,'#fff');r(4,10,2,2,'#fff');r(6,10,1,1,'#fff');
       for(let x=5;x<=9;x+=2)r(x,7,1,1,'#1668cd');
-    }else if(id==='what'){
-      ['...*****...','..*.....*..','.*.**....*.','*..**.....*','*..*......*','*...*.....*','*....*.**.*','.*....***.*','.*.......*.','.*..*...*..','****.***...'].forEach((line,y)=>{
-        [...line].forEach((c,x)=>{if(c==='*')r(3+x,3+y,1,1,'#fff')});
-      });
+    }else if(id==='what'||id==='gpt'){
+      // Both marks use a 24-pixel stamp in the same 36-pixel tile.
+      // Rotate the top half of the knot 180° to keep the six loops even.
+      const chat=id==='what',ink=chat?'#fff':'#111116';
+      const rows=chat?[
+        '........########........',
+        '......############......',
+        '....####........####....',
+        '...###............###...',
+        '..###..............###..',
+        '..##...###..........##..',
+        '.###..####..........###.',
+        '.##...#####..........##.',
+        '.##...#####..........##.',
+        '##....####............##',
+        '##.....##.............##',
+        '##.....###............##',
+        '##......###...##......##',
+        '##.......###.####.....##',
+        '.##.......########...##.',
+        '.##........#######...##.',
+        '.###.........#####..###.',
+        '..##...........##...##..',
+        '..##...............##...',
+        '.###...##........###....',
+        '.##..######....####.....',
+        '.#################......',
+        '#####....#######........',
+        '##......................'
+      ]:[
+        '.......#####............',
+        '......############......',
+        '.....##.....##...###....',
+        '....##.......##....##...',
+        '....##........##...##...',
+        '...#######....##....##..',
+        '..###...###...##....##..',
+        '.##.......###.##....##..',
+        '.##........#####....###.',
+        '##.......###..##...####.',
+        '##.....###....##...##.##',
+        '##...#####....##.###..##'
+      ];
+      d.save();d.resetTransform();
+      rows.forEach((row,y)=>[...row].forEach((v,x)=>{
+        if(v!=='#')return;
+        r(6+x,5+y,1,1,ink);
+        if(!chat)r(29-x,28-y,1,1,ink);
+      }));
+      d.restore();
     }else if(id==='historyDog'){
       FarmHistoryArt.icon(d);
+    }else if(['fish','trees','rocks'].includes(id)){
+      FarmFieldIcons.draw(id,d,el.width);
     }else if(id==='cloudflare'){
       // Sun over a two-tone cloud and a short terminal prompt.
       r(9,3,4,7,'#ffc04f');r(8,4,6,5,'#ffc04f');r(7,5,8,3,'#ffe186');
@@ -141,29 +190,6 @@ window.FarmDevices=(()=>{
       r(4,12,1,1,'#fff5d9');r(5,13,1,1,'#fff5d9');r(4,14,1,1,'#fff5d9');r(7,14,4,1,'#8fdfd0');
     }else if(id==='wobot'){
       FarmWobot.paint(d);
-    }else if(id==='gpt'){
-      // A finer pixel grid leaves six open loops even on the smallest phone.
-      // Turn the top half through 180° to complete the knot.
-      const knot=[
-        '........#####.............',
-        '......##############......',
-        '.....###.....########.....',
-        '....###.......###..###....',
-        '....##.........##....##...',
-        '....######......##...###..',
-        '..##########....##....##..',
-        '.###.....####...##....##..',
-        '.##........####.##....##..',
-        '##.......#########....###.',
-        '##.....####....###....####',
-        '##....####......##...##.##',
-        '##..######......##..###.##'
-      ];
-      d.save();d.resetTransform();
-      knot.forEach((row,y)=>[...row].forEach((v,x)=>{
-        if(v==='#'){r(5+x,4+y,1,1,'#111116');r(30-x,29-y,1,1,'#111116');}
-      }));
-      d.restore();
     }else if(id==='telepathy'){
       // Two hearts, one shared glint. Double the pixel grid for the interlock.
       d.save();d.scale(.5,.5);
@@ -359,7 +385,7 @@ window.FarmDevices=(()=>{
       if(note)b.title=note;
       b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Delete':'F');
       b.onclick=slot==='phone'?()=>launch(id,click,grid,b):click;
-      icon.width=icon.height=['gpt','abcHouse','switch','telepathy'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
+      icon.width=icon.height=['gpt','what','abcHouse','switch','telepathy','fish','trees','rocks'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
       const caption=document.createTextNode('');
       b.append(icon,caption);
       function draw(){
@@ -576,6 +602,7 @@ window.FarmDevices=(()=>{
       switch:()=>open('switch'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score','library'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
+    for(const id of ['fish','trees','rocks'])actions[id]=()=>FarmFieldGuides.open(id);
     // Only offer Wobot the apps present on this phone. Opening one still uses
     // its normal screen, permissions and Back stack. No borrowed phones.
     actions.wobot=()=>FarmWobot.open(ids.filter(id=>id!=='wobot').map(id=>({id,name:apps[id][0],open:actions[id]})));
@@ -607,8 +634,8 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
-    if(window.FarmNameless?.active)return quick(root,['abcHouse','btsHouse','historyDog','system','updates','wobot','cloudflare','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
-    quick(root,['abcHouse','btsHouse','historyDog','invite','system','gpt','wobot','cloudflare',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas',
+    if(window.FarmNameless?.active)return quick(root,['abcHouse','btsHouse','historyDog','system','updates','wobot','cloudflare','fish','trees','rocks','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
+    quick(root,['abcHouse','btsHouse','historyDog','invite','system','gpt','wobot','cloudflare','fish','trees','rocks',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas',
       'dates','field','grep',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){

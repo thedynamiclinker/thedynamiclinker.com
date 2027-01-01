@@ -44701,6 +44701,7 @@ window.FarmDevices=(()=>{
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['YHWH','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],wobot:['Wobot','#193137'],record:['Record','#a43f4b'],
+    fish:['Fish','#177eac'],trees:['Trees','#a5dcf6'],rocks:['Rocks','#dc9d58'],
     cloudflare:['Cloudflare','#183957'],
     updates:[window.FarmNameless?.active?'Update All':'Updates','#357ac1'],videos:['Videos','#ca612d'],images:['Images','#537bc3'],invite:['Invite','#257763'],
     globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],grep:['grep','#12635f'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
@@ -44820,12 +44821,60 @@ window.FarmDevices=(()=>{
       r(5,6,10,7,'#90d4ff');r(12,12,2,2,'#90d4ff');
       r(3,4,10,6,'#fff');r(4,10,2,2,'#fff');r(6,10,1,1,'#fff');
       for(let x=5;x<=9;x+=2)r(x,7,1,1,'#1668cd');
-    }else if(id==='what'){
-      ['...*****...','..*.....*..','.*.**....*.','*..**.....*','*..*......*','*...*.....*','*....*.**.*','.*....***.*','.*.......*.','.*..*...*..','****.***...'].forEach((line,y)=>{
-        [...line].forEach((c,x)=>{if(c==='*')r(3+x,3+y,1,1,'#fff')});
-      });
+    }else if(id==='what'||id==='gpt'){
+      // Both marks use a 24-pixel stamp in the same 36-pixel tile.
+      // Rotate the top half of the knot 180° to keep the six loops even.
+      const chat=id==='what',ink=chat?'#fff':'#111116';
+      const rows=chat?[
+        '........########........',
+        '......############......',
+        '....####........####....',
+        '...###............###...',
+        '..###..............###..',
+        '..##...###..........##..',
+        '.###..####..........###.',
+        '.##...#####..........##.',
+        '.##...#####..........##.',
+        '##....####............##',
+        '##.....##.............##',
+        '##.....###............##',
+        '##......###...##......##',
+        '##.......###.####.....##',
+        '.##.......########...##.',
+        '.##........#######...##.',
+        '.###.........#####..###.',
+        '..##...........##...##..',
+        '..##...............##...',
+        '.###...##........###....',
+        '.##..######....####.....',
+        '.#################......',
+        '#####....#######........',
+        '##......................'
+      ]:[
+        '.......#####............',
+        '......############......',
+        '.....##.....##...###....',
+        '....##.......##....##...',
+        '....##........##...##...',
+        '...#######....##....##..',
+        '..###...###...##....##..',
+        '.##.......###.##....##..',
+        '.##........#####....###.',
+        '##.......###..##...####.',
+        '##.....###....##...##.##',
+        '##...#####....##.###..##'
+      ];
+      d.save();d.resetTransform();
+      rows.forEach((row,y)=>[...row].forEach((v,x)=>{
+        if(v!=='#')return;
+        r(6+x,5+y,1,1,ink);
+        if(!chat)r(29-x,28-y,1,1,ink);
+      }));
+      d.restore();
     }else if(id==='historyDog'){
       FarmHistoryArt.icon(d);
+    }else if(['fish','trees','rocks'].includes(id)){
+      FarmFieldIcons.draw(id,d,el.width);
     }else if(id==='cloudflare'){
       // Sun over a two-tone cloud and a short terminal prompt.
       r(9,3,4,7,'#ffc04f');r(8,4,6,5,'#ffc04f');r(7,5,8,3,'#ffe186');
@@ -44834,29 +44883,6 @@ window.FarmDevices=(()=>{
       r(4,12,1,1,'#fff5d9');r(5,13,1,1,'#fff5d9');r(4,14,1,1,'#fff5d9');r(7,14,4,1,'#8fdfd0');
     }else if(id==='wobot'){
       FarmWobot.paint(d);
-    }else if(id==='gpt'){
-      // A finer pixel grid leaves six open loops even on the smallest phone.
-      // Turn the top half through 180° to complete the knot.
-      const knot=[
-        '........#####.............',
-        '......##############......',
-        '.....###.....########.....',
-        '....###.......###..###....',
-        '....##.........##....##...',
-        '....######......##...###..',
-        '..##########....##....##..',
-        '.###.....####...##....##..',
-        '.##........####.##....##..',
-        '##.......#########....###.',
-        '##.....####....###....####',
-        '##....####......##...##.##',
-        '##..######......##..###.##'
-      ];
-      d.save();d.resetTransform();
-      knot.forEach((row,y)=>[...row].forEach((v,x)=>{
-        if(v==='#'){r(5+x,4+y,1,1,'#111116');r(30-x,29-y,1,1,'#111116');}
-      }));
-      d.restore();
     }else if(id==='telepathy'){
       // Two hearts, one shared glint. Double the pixel grid for the interlock.
       d.save();d.scale(.5,.5);
@@ -45052,7 +45078,7 @@ window.FarmDevices=(()=>{
       if(note)b.title=note;
       b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Delete':'F');
       b.onclick=slot==='phone'?()=>launch(id,click,grid,b):click;
-      icon.width=icon.height=['gpt','abcHouse','switch','telepathy'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
+      icon.width=icon.height=['gpt','what','abcHouse','switch','telepathy','fish','trees','rocks'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
       const caption=document.createTextNode('');
       b.append(icon,caption);
       function draw(){
@@ -45269,6 +45295,7 @@ window.FarmDevices=(()=>{
       switch:()=>open('switch'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score','library'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
+    for(const id of ['fish','trees','rocks'])actions[id]=()=>FarmFieldGuides.open(id);
     // Only offer Wobot the apps present on this phone. Opening one still uses
     // its normal screen, permissions and Back stack. No borrowed phones.
     actions.wobot=()=>FarmWobot.open(ids.filter(id=>id!=='wobot').map(id=>({id,name:apps[id][0],open:actions[id]})));
@@ -45300,8 +45327,8 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
-    if(window.FarmNameless?.active)return quick(root,['abcHouse','btsHouse','historyDog','system','updates','wobot','cloudflare','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
-    quick(root,['abcHouse','btsHouse','historyDog','invite','system','gpt','wobot','cloudflare',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas',
+    if(window.FarmNameless?.active)return quick(root,['abcHouse','btsHouse','historyDog','system','updates','wobot','cloudflare','fish','trees','rocks','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
+    quick(root,['abcHouse','btsHouse','historyDog','invite','system','gpt','wobot','cloudflare','fish','trees','rocks',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas',
       'dates','field','grep',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
@@ -237917,6 +237944,712 @@ window.FarmWobot=(()=>{
 })();
 
 ;
+/* farm-field-icons.js */
+// Transparent 28 × 26 sprites inside the phone's stepped 36 × 36 tiles.
+'use strict';
+window.FarmFieldIcons=(()=>{
+  const ink='#20223b',cream='#fff6ce';
+  const fish={
+    colors:{x:ink,d:'#9d3440',r:'#ee5031',o:'#ff8a2e',y:'#ffcc51',w:cream,
+      b:'#8ae6fd',a:'#245a89',h:'#fff'},
+    rows:[
+      '............................',
+      '............................',
+      '.......................abb..',
+      '......................bh..b.',
+      '......................b...b.',
+      '..........xxxx.........bbb..',
+      '..........xrrrxx............',
+      '...........xroorx....bb.....',
+      '............xoyorx...bb.....',
+      '.xx.......xxxxxxxxxxx.......',
+      '.xox....xxryyyyyyooorxx.....',
+      '.xyox..xroowwwwwyyyooorx....',
+      '..xyoxxrooyyyyyoooooxxyrx...',
+      '..xrooroororooooooyxhxwoxx..',
+      '...xroooroooorooooyxxxyoox..',
+      '....xrooooroooodooyyyyxoxx..',
+      '...xroooroooxxxooordoooxx...',
+      '..xroodooooxryyooyroowwxx...',
+      '..xyoxxoooyxroyyyrwwwyyx....',
+      '.xyox..xoyyxrrywwwwwwxx.....',
+      '.xrx....xxyxxdwwwwwxx.......',
+      '.xx.......xxxxxxxxx.........',
+      '.............xyorx..........',
+      '..............xrx...........',
+      '...............x............',
+      '............................'
+    ]
+  };
+  const trees={
+    colors:{x:ink,d:'#1d543e',g:'#3c9345',l:'#83c740',y:'#d8ee65',
+      p:'#18465a',f:'#217674',t:'#39a385',s:'#72d68a',
+      w:'#864027',b:'#c77634',h:'#ffc361'},
+    rows:[
+      '...................xx.......',
+      '..................xssx......',
+      '.................xstftx.....',
+      '.................xttffx.....',
+      '.......xxxx.....xstffpfx....',
+      '.....xxyyylxx..xsttffppfx...',
+      '....xyyyllllgx.xxxtfpfxxx...',
+      '...xyllyllgglgx.xttffpfx....',
+      '..xyllgglllgggxxtstffpfpx...',
+      '..xylyllllggdgxstttfffpppx..',
+      '.xyylllggggggdgxxxffpfxxxx..',
+      '.xllgggllgddgdgxsstffpftx...',
+      '.xgllgllggdgdddxtttfffppfx..',
+      '..xgggggddggddxsttfffppppfx.',
+      '..xdddgdwddgddgxxffpfppxxxx.',
+      '...xxddwwdxddxxxttfffppfx...',
+      '.....xxxwbxxx.xtstfffpppfx..',
+      '.......xwbx..xstttffffpppfx.',
+      '.......xwbx.xsttftffppfppppx',
+      '.......xwbx.xxxxxpppppfxxxxx',
+      '....l..xwbx......xxwbxx.....',
+      '..xyg.xwbwwx..ly..xwbx..lg..',
+      '.xlyllghhlggxgylggxwblgglyx.',
+      'xggggggggggglgggggggggggggdx',
+      '.xxxdddddddddddddddddddxxxx.',
+      '....xxxxxxxxxxxxxxxxxxx.....'
+    ]
+  };
+  const rocks={
+    colors:{x:ink,d:'#394055',p:'#515c72',s:'#72849b',b:'#95aabd',
+      h:'#c5dae0',w:'#f3fff7',g:'#f9d367',c:cream},
+    rows:[
+      '............................',
+      '............................',
+      '....................c.......',
+      '...........xxxxxxxx.c.......',
+      '.........xxwwwhhhhccwcc.....',
+      '.......xxwwhhhhhhbbbcxx.....',
+      '......xwwhhhhhhbbbbbcspx....',
+      '.....xwhhhhcgbbbbbsbsspx....',
+      '.....xhhhcgwbbbbbsbssppx....',
+      '....xwhhcgbbbbbbsbssspppx...',
+      '....xhbcgbbbbbbsspssspppx...',
+      '...xbscgbbbbbbssppsspppppx..',
+      '...xwhcchhhhhhspppsspppppx..',
+      '...xhbbgcbbbbbppppsspppddx..',
+      '...xhbbswcbbbbpppppspppddx..',
+      '...xhbbcgssbbbppppppppdddx..',
+      '...xbcggsssbbsppppppppdddx..',
+      '...xgsssssssssppppppdddddx..',
+      '...xspppppppppddddddxxxxxx..',
+      '...xpppddddddddddddxwhhbssx.',
+      '....xxxxxxxxxxxxxxxbhbspppx.',
+      '..................xssppdddx.',
+      '..xxxx.............xxxxxxx..',
+      '.xwhbsx.......xxx...........',
+      'xhbssppx.....xhbpx..........',
+      '.xxxxxx.......xxx...........'
+    ]
+  };
+  const guides={fish,trees,rocks};
+  function draw(id,d,size=d.canvas.width){
+    const {rows,colors}=guides[id];
+    d.save();
+    d.setTransform(size/36,0,0,size/36,0,0);
+    rows.forEach((row,y)=>{
+      for(let x=0;x<row.length;x++){
+        const color=colors[row[x]];
+        if(!color)continue;
+        d.fillStyle=color;
+        d.fillRect(x+4,y+4,1,1);
+      }
+    });
+    d.restore();
+  }
+  return {draw};
+})();
+
+;
+/* farm-field-reading.js */
+// Each pair tells the same story twice. A bar marks one complete thought
+// in the short reading. Keep the names and numbers in the game catalogs.
+'use strict';
+window.FarmFieldReading=(()=>{
+  const fish={
+    intro:[
+      ['Where do I cast?',
+        'You might catch a bluegill in a town pond and never see one at the beach a few streets away. To find a fish, start by asking which kind of water it lives in.',
+        'Grug catch bluegill in town pond.|Grug go to beach.|Same town.|Where bluegill go?|Fish live in water.|Grug should ask which water.'],
+      ['How far up does the sea go?',
+        'The guide groups inland lakes, ponds and rivers under fresh water and the sea under salt water. Tidal water covers particular bays and stretches of river. A tide can lift a river much farther upstream than salt water travels. That is why the tidal Thames in London and the Huangpu in Shanghai each have their own list, separate from the local ponds.',
+        'Pond, lake, inland river.|Fresh water.|Sea.|Salt water.|Now watch river rise with tide.|Water can rise far past where salt reach.|So some bays and river stretches get own list.|Try Thames in London.|Or Huangpu in Shanghai.'],
+      ['How big is this pond?',
+        'A single pond on the map can represent an entire watershed. The list includes fish recorded in the region, including introduced species and fish people stocked deliberately.',
+        'Grug draw whole valley.|No room left for phone.|So one pond stand for many waters.|Some kinds native to these waters.|Some came from far away.|People even put fish here on purpose.'],
+      ['What can I catch?',
+        'Each cast gives every species listed for that water the same chance, regardless of season or real abundance. A missing category means the game has no catches for that combination of place and water.',
+        'In game, each fish name get one ticket.|Grug cast.|Game pick one ticket.|Rare fish get same chance as common fish.|Even in wrong season.|No list for that water?|No tickets.'],
+      ['What does a record prove?',
+        'A survey can document fish in protected waters. Check local fishing rules before fishing in the real place.',
+        'Scientist see fish in protected bay.|Good evidence fish live there.|Can Grug fish there too?|Different question.|Check local rules first.'],
+      ['How do I fish?',
+        'Equip the rod and press Y to find water or cast from shore. Hold to build power and release to cast. Tap when the float dives. Hold to raise the net and release to lower it. Keep the fish inside until the meter fills.',
+        'Equip rod.|Press Y to find water.|At shore, press Y.|Hold to wind up.|Let go.|Wait for float to dive.|Now tap!|Hold to lift net.|Let go to lower net.|Keep fish inside till bar fills.']
+    ],
+    edmonton:['The North Saskatchewan River runs through Edmonton. Alberta’s inventory records goldeye, sauger and mountain whitefish there.',
+      'North Saskatchewan River run through Edmonton.|Alberta count fish in river.|Find goldeye, sauger and mountain whitefish.'],
+    waterloo:['The Grand River and its tributaries in southern Ontario supply the local freshwater list.',
+      'Follow little streams in southern Ontario.|Little streams feed Grand River.|Grug count fish from both.'],
+    austin:['Lake Pflugerville’s stocking records show that people put bluegill, largemouth bass and channel catfish into the lake.',
+      'How fish get in Lake Pflugerville?|People put some there.|Which ones?|Bluegill, largemouth bass and channel catfish.|People kept receipts.'],
+    seattle:['Lake Washington has yellow perch and coastal cutthroat trout. Across the city, Puget Sound has salmon and lingcod.',
+      'Grug start at Lake Washington.|Yellow perch and coastal cutthroat trout.|Cross Seattle to Puget Sound.|Now salmon and lingcod.|Grug still in Seattle.'],
+    bodega:['Shore and wharf records from Sonoma County include jacksmelt, rockfish and surfperches. This stop represents the coast.',
+      'Grug stand on Sonoma wharf.|Jacksmelt below.|Rockfish too.|And surfperches.|Here Grug fish in sea.'],
+    santabarbara:['The Santa Barbara and Isla Vista lists draw on Lake Cachuma, the kelp beds off the Channel Islands and the Southern California surf. The surf records also inform coastal stops farther south.',
+      'Start inland at Lake Cachuma.|Go past Isla Vista to surf.|Keep going to Channel Islands kelp.|Three places to look for fish.|Surf records help with towns farther south too.'],
+    losangeles:['The Castaic Lake assessment supplies freshwater records for Los Angeles County, including the Pasadena guide. The Los Angeles coast adds a separate group of surf fish.',
+      'Castaic Lake tell Grug about county lakes.|Pasadena use same lake records.|But Los Angeles reach sea too.|So Grug add fish from surf.'],
+    pasadena:['The inland fish come from the Castaic Lake assessment for Los Angeles County. The coast has a separate list in Los Angeles.',
+      'Grug borrow lake records from Castaic.|Same county as Los Angeles.|Want surf fish?|Go to coast.'],
+    escondido:['The freshwater list combines Escondido lake records with surveys of San Diego County reservoirs.',
+      'Grug check Escondido lakes.|Then check reservoirs in rest of county.|All fresh water here.'],
+    carlsbad:['San Diego County reservoirs supply the freshwater list. The beach draws on Southern California surf records.',
+      'Reservoir fish come from San Diego County records.|Beach fish come from Southern California surf.|Grug need two lists.'],
+    lajolla:['The county’s reservoirs account for the freshwater fish. The coastal list includes kelp-bed fish, yellowtail and surf fish recorded in Southern California.',
+      'County reservoirs give Grug lake fish.|At La Jolla, look in kelp.|Look for yellowtail too.|Then check surf on way back.'],
+    sandiego:['Compare the county reservoirs with the Pacific surf. In between, Mission Bay’s sand flats and eelgrass beds supply the tidal list.',
+      'County reservoir.|Pacific surf.|Grug know those two.|What about Mission Bay?|Sand flats here.|Eelgrass there.|Bay get own list.'],
+    saltlake:['Fish the Jordan River and stocked freshwater ponds. The open Great Salt Lake is ordinarily too salty for fish.',
+      'Grug go to Salt Lake City.|Grug bring rod to Great Salt Lake.|Small problem.|Open lake usually too salty for fish.|Try Jordan River.|Or freshwater ponds where people put fish.'],
+    rockyriver:['The lower Rocky River and Lake Erie share fish. A rainbow trout that grows in the lake and runs up the river is called a steelhead.',
+      'Rainbow trout grow big in Lake Erie.|Then swim up Rocky River.|Now people call fish steelhead.|Same species.|Longer commute.'],
+    woodstock:['The North Fork of the Shenandoah River supports sunfishes and smallmouth bass near Woodstock, Virginia.',
+      'Find Woodstock in Virginia.|Find North Fork of Shenandoah.|Look for sunfish and smallmouth bass.'],
+    newyork:['Central Park Lake provides the inland records. New York City’s marine records cover the tidal harbor and the Atlantic shore.',
+      'Grug fish Central Park Lake.|Then harbor.|Then Atlantic shore.|Three kinds of water.|Still New York.'],
+    boone:['Brook trout are native to these North Carolina mountain streams. People introduced brown trout and rainbow trout.',
+      'Grug in North Carolina mountains.|Brook trout here first.|People bring brown trout.|People bring rainbow trout too.|Now Grug count three kinds of mountain trout.'],
+    charlotte:['Lake Norman supports white perch, Alabama bass and several catfish, including blue and channel catfish.',
+      'Grug at Lake Norman in North Carolina.|Catch Alabama bass.|Fish care little about state names.|White perch live here too.|Blue catfish.|Channel catfish.'],
+    chapel:['Jordan Lake records include white catfish, black crappie and largemouth bass.',
+      'White catfish.|Black crappie.|Largemouth bass.|All three in Jordan Lake.'],
+    greenville:['A Tar River survey recorded flier, warmouth and redbreast sunfish, among other species.',
+      'Grug read Tar River survey.|Find flier.|Find warmouth.|Find redbreast sunfish.|Yes, flier is fish.'],
+    wilmington:['The city ponds and freshwater Cape Fear reaches supply the inland fish. Downriver, the estuary holds spotted seatrout, red drum and Atlantic croaker. Schools of Spanish mackerel and bluefish move along the Atlantic shore.',
+      'Grug start at park pond.|Fresh water.|Up the Cape Fear, fresh water too.|Follow river toward sea.|Now Grug reach estuary.|Spotted seatrout, red drum and Atlantic croaker.|Keep going to Wrightsville Beach.|Schools of Spanish mackerel and bluefish swim by.'],
+    'alumni-ilam':['In Christchurch, the Ōtākaro / Avon River survey recorded two native bullies and introduced brown trout.',
+      'Ōtākaro and Avon mean same river here.|Survey find two native bullies.|Both fish.|People brought brown trout.'],
+    'alumni-gw':['Near George Washington University, the National Park Service records bluegill, largemouth bass and black crappie in Constitution Gardens Lake.',
+      'Grug check lake near George Washington University.|Constitution Gardens Lake.|Park Service find bluegill.|Largemouth bass.|Black crappie.'],
+    'alumni-hopkins':['Maryland’s Lake Roland fisheries report records yellow bullhead, white sucker and black crappie near Baltimore.',
+      'Grug read Lake Roland report near Baltimore.|Yellow bullhead.|White sucker.|Black crappie.|Very colorful report.'],
+    'alumni-miami':['The southeast Florida canal records include three introduced cichlids. Despite its name, the butterfly peacock bass is one of them.',
+      'Grug find butterfly peacock bass in Florida canal.|Butterfly?|Peacock?|Actually cichlid.|All three cichlids here came from elsewhere.'],
+    'alumni-sonoma':['Sonoma State students saw threespine stickleback, California roach and a green sunfish in Copeland Creek. They called the sunfish Sunny.',
+      'Sonoma State students look in Copeland Creek.|Find threespine stickleback and California roach.|Also one green sunfish.|Students name fish Sunny.'],
+    london:['The ponds on Hampstead Heath and the tidal Thames have separate fish communities. Compare the pond perch with the flounder in the river.',
+      'Grug find perch in ponds on Hampstead Heath.|Walk to Thames.|Tide come up river.|Now Grug might catch flounder.'],
+    paris:['Records from the Seine in and around Paris include zander, Wels catfish and northern pike.',
+      'Seine run through Paris.|Zander swim through Paris.|So do Wels catfish and northern pike.'],
+    hyderabad:['Ameenpur Lake surveys and Telangana reservoir records document the three major Indian carps, rohu, catla and mrigal.',
+      'Grug check Ameenpur Lake and Telangana reservoirs.|Find three major Indian carps.|Rohu.|Catla.|Mrigal.'],
+    seoul:['Surveys of the Han River and its tributaries, together with records of riverside catches, supply Seoul’s list.',
+      'Grug ask scientists who surveyed Han River.|Ask about little rivers feeding it too.|Then ask people holding rods on bank.'],
+    pyongyang:['The Taedong River angling account is supplemented by Yalu River records of catfish and carp. Here 붕어 means wild goldfish, Carassius auratus, also recorded in China as 鲫.',
+      'Grug check catches on Taedong.|Then carp and catfish records on Yalu.|Korean name 붕어.|Chinese name 鲫.|Here both mean wild goldfish.|Carassius auratus.'],
+    changchun:['A winter catch at Jingyuetan included four kinds of carp. The game keeps all four available year-round.',
+      'People fish Jingyuetan in winter.|Catch four kinds of carp.|Grug keep all four in game all year.'],
+    beijing:['City monitoring and the Liangshui River assessment include small fish such as rosy bitterling and topmouth gudgeon.',
+      'How small can fish be and still count?|Beijing count rosy bitterling.|Count topmouth gudgeon too.|Check Liangshui River survey.'],
+    shanghai:['The inland and tidal lists draw on observations from Huangpu tributaries and the main river. The marine list comes from farther offshore, beyond the Yangtze mouth.',
+      'Start in streams feeding Huangpu.|Go to main river at Bund.|Tide reach here.|Want open sea fish?|Keep going past mouth of Yangtze.'],
+    fujian:['The Jiulong basin supplies freshwater records. In marine surveys off Xiamen, a croaker, a ponyfish and a goby were among the most abundant fish.',
+      'Jiulong basin give Grug river fish.|Which fish show up a lot off Xiamen?|Croaker.|Ponyfish.|Goby.'],
+    yunnan:['Dianchi monitoring and basin research include the Oriental weatherfish, which is a loach.',
+      'Grug check fish records from Lake Dianchi.|Check nearby waters too.|Find Oriental weatherfish.|What kind of fish is that?|A loach.']
+  };
+  const trees={
+    intro:[
+      ['How hard is hardwood?',
+        'The name tells you about the tree’s ancestry. Here the flowering broadleaf trees yield hardwood, and the conifers yield softwood. A softwood can be harder than a hardwood.',
+        'Grug have two logs.|One hardwood.|One softwood.|Which one harder?|Trick question.|Name tell Grug about tree’s ancestors.|Flowering broadleaf tree give hardwood here.|Conifer give softwood.|Harder log could be either one.'],
+      ['Who dropped all these needles?',
+        'The coast redwood in Sonoma County is a conifer. So are the bald cypress and the dawn redwood, even though both of those trees shed their needles every year.',
+        'Coast redwood in Sonoma grow cones.|Softwood.|Bald cypress grow cones too.|So do dawn redwood.|Last two lose needles every year.|Still conifers.|Tree can drop needles and keep family.'],
+      ['Which trees belong here?',
+        'The guide includes forest trees, street trees and other planted trees. Each place shows a few regional examples. The number, color and placement of the trees on the map are artistic choices.',
+        'One tree grow in woods.|Someone plant another by street.|Both live here.|Grug draw a few.|Grug pick colors and spots.|Whole forest would hide town.'],
+      ['Where does the wood go?',
+        'Equip the axe and press Y until the tree falls. Walk near the logs to collect them. The backpack counts wood together for crafting. Your field notes record each kind.',
+        'Equip axe.|Press Y till tree fall.|Walk near logs.|Logs come to Grug.|Backpack count all wood together for crafting.|Field notes remember each kind of tree.']
+    ],
+    edmonton:['White spruce grows in Edmonton’s ravines. Balsam poplar and trembling aspen are two of the broadleaf trees in the regional list.',
+      'Go down into Edmonton ravine.|Look for white spruce.|See needles?|Now look at trembling aspen and balsam poplar.|Broad leaves.'],
+    seattle:['Seattle’s tree walks include conifers and broadleaf trees. Red alder is the hardwood among these three.',
+      'Douglas-fir and western redcedar both conifers.|Red alder has broad leaves.|Which log go in hardwood pile?|Red alder.'],
+    bodega:['Look inland from Bodega Bay for Sonoma County’s coast redwood groves. California bay laurel is the broadleaf tree in this group.',
+      'Grug stand at Bodega Bay.|Want redwoods?|Turn around.|Groves grow inland in Sonoma County.|Bay laurel give hardwood here.'],
+    santabarbara:['East Anapamu Street has a distinctive row of Italian stone pines. The regional list also includes coast live oak and California sycamore.',
+      'Where Grug find Italian stone pine?|Italy seem reasonable.|Also East Anapamu Street in Santa Barbara.|Whole row of them.|Local list have coast live oak and California sycamore.'],
+    losangeles:['The oak woodlands of Los Angeles include coast live oak. California bay laurel and hollyleaf cherry join it in this guide.',
+      'Grug walk into oak woodland.|Find coast live oak, as expected.|Look for California bay laurel and hollyleaf cherry too.'],
+    pasadena:['California sycamore and white alder grow along the Arroyo Seco.',
+      'Follow Arroyo Seco.|Look along banks.|California sycamore and white alder grow there.'],
+    escondido:['The city’s habitat study records Engelmann oak along the canal. Compare it with the coast live oak nearby.',
+      'Walk beside canal.|Find Engelmann oak.|Grug almost write down “oak” and go home.|But coast live oak here too.'],
+    carlsbad:['Willows follow the drainage channels around Carlsbad. The local list pairs arroyo willow with sycamore and live oak.',
+      'Want arroyo willow?|Follow path water take.|Look in drainage channels around Carlsbad.|Also on list, sycamore and live oak.'],
+    lajolla:['Torrey pines grow on the coastal bluffs north of La Jolla. Nearby canyons supply a different mix of trees.',
+      'Walk north along coast.|Look up on bluffs for Torrey pine.|Go down into canyon.|Different trees.'],
+    sandiego:['Coast live oak and arroyo willow grow in San Diego’s canyons, including the Rose Canyon area.',
+      'Grug go into Rose Canyon.|Look for coast live oak.|Look for arroyo willow too.'],
+    saltlake:['Bigtooth maple grows in the canyons. Gambel oak and Douglas-fir round out this sample of the Wasatch landscape.',
+      'Grug go up canyon.|Find bigtooth maple.|Also look for Gambel oak and Douglas-fir.'],
+    austin:['The Austin and Pflugerville landscape includes Texas live oak, pecan, cedar elm and Ashe juniper. Cedar elm is a hardwood despite the word “cedar” in its name.',
+      'Grug see cedar elm.|Which word matter?|Elm.|Put log with pecan and Texas live oak.|Hardwood pile.|Ashe juniper go in softwood pile.'],
+    waterloo:['Sugar maple and American beech grow in the Waterloo region. Eastern white pine is the conifer on this list.',
+      'Sugar maple and beech grow here.|Both give hardwood.|Eastern white pine grow here too.|That one give softwood.'],
+    rockyriver:['American sycamore, eastern cottonwood and black willow represent the trees of the floodplain below the shale cliffs.',
+      'Look down from shale cliffs.|See flat ground by river?|River flood there.|Sycamore, cottonwood and willow grow there.'],
+    newyork:['London plane is a familiar New York street tree. The city also has pin oak and Norway maple.',
+      'Grug see London plane on street.|Then pin oak.|Then Norway maple.|Grug check map.|Still in New York.'],
+    woodstock:['Look for chestnut oak on ridges above Virginia’s Shenandoah Valley. Northern red oak is another local oak.',
+      'Grug climb ridge above Shenandoah Valley.|Find chestnut oak.|Also northern red oak.|Two oaks.|One ridge.'],
+    boone:['Eastern hemlock grows in mountain ravines. White pine is another conifer here, while sweet birch and red maple are hardwoods.',
+      'Grug find eastern hemlock in ravine.|Hemlock and white pine give softwood.|Sweet birch and red maple give hardwood.'],
+    charlotte:['Willow oak and loblolly pine are prominent local trees. A willow oak is an oak, as is the swamp white oak.',
+      'Grug read willow oak.|Willow or oak?|Oak.|Swamp white oak too.|Loblolly pine get own pile.'],
+    chapel:['Tulip poplar and white oak grow above the Chapel Hill pluton. The local woodland also includes northern red oak and loblolly pine.',
+      'Look up.|Tulip poplar and white oak.|Northern red oak and loblolly pine too.|Look down.|Somewhere below feet sits Chapel Hill pluton.|Rocks app explain that part.'],
+    wilmington:['Southern live oak produces hardwood. Bald cypress sheds its needles every year, but it belongs with loblolly pine among Wilmington’s softwoods.',
+      'Bald cypress lose needles every year.|Grug think tree behaving like hardwood.|Tree grow cones anyway.|Put cypress with loblolly pine.|Southern live oak get hardwood pile.'],
+    greenville:['Swamp tupelo grows on wet ground. Bald cypress also occurs here, giving you a hardwood and a softwood to compare.',
+      'Grug find swamp tupelo on wet ground.|Hardwood.|Bald cypress grow here too.|Softwood.|Wet feet tell Grug very little about wood.'],
+    london:['English oak and silver birch share the city with London plane. All three are broadleaf trees.',
+      'London plane.|English oak.|Silver birch.|Three trees.|All three give hardwood.'],
+    paris:['Horse chestnuts line Parisian avenues. The guide also includes London plane and linden.',
+      'Grug go to Paris.|Look along avenues for horse chestnut.|Also find linden.|And London plane.|Tree travel well.'],
+    hyderabad:['A historic tamarind stands beside the Musi River. Neem and copperpod are also part of the city’s tree population.',
+      'Follow Musi River.|Look for old tamarind by bank.|Then look around city for neem and copperpod.'],
+    yunnan:['Pine forest grows above Kunming. Yunnan pine and Chinese white pine are conifers, while camphor is a broadleaf tree.',
+      'Look above Kunming.|Pine forest.|Grug find Yunnan pine.|Also Chinese white pine.|Two conifers.|Camphor tree belong in hardwood pile.'],
+    fujian:['Chinese banyans grow on Xiamen Island. Camphor is another regional broadleaf tree, and Masson pine is a conifer.',
+      'Grug go to Xiamen Island.|Look for banyan.|Banyan and camphor give hardwood.|Masson pine give softwood.'],
+    shanghai:['Dawn redwoods have been planted in Shanghai. These conifers shed their needles every year.',
+      'People plant dawn redwoods in Shanghai.|Needles fall every year.|Grug check for cones.|Still conifer.'],
+    beijing:['Beijing has two official city trees, the Chinese scholar tree and the Oriental arborvitae. One is a broadleaf tree and the other a conifer.',
+      'Beijing need city tree.|Pick Chinese scholar tree.|Hardwood.|Also pick Oriental arborvitae.|Softwood.|Why pick one when city can have two?'],
+    changchun:['Siberian elm and Korean spruce grow in Changchun, China, above sedimentary beds dating to the Cretaceous.',
+      'Siberian elm.|Korean spruce.|Grug in Changchun, China.|Trees pay little attention to borders.|Below both, layers of sediment from Cretaceous.'],
+    seoul:['Japanese zelkova and Korean red pine grow in Seoul’s parks. The guide also includes Yoshino cherry.',
+      'Walk through parks in Seoul.|Look for Japanese zelkova and Korean red pine.|Add Yoshino cherry to list.'],
+    pyongyang:['Willows grow along the river in Pyongyang. Korean red pine is found in the surrounding region.',
+      'Grug look along river for willow.|Look farther out for Korean red pine.'],
+    'alumni-ilam':['Tōtara grows on the Ilam campus in Christchurch. Kahikatea is another conifer, while kōwhai is a flowering broadleaf tree.',
+      'Grug see tōtara on Ilam campus in Christchurch.|Tōtara and kahikatea grow cones.|Kōwhai grow flowers.'],
+    'alumni-gw':['Look for willow oaks in Foggy Bottom around George Washington University. Black gum and Japanese zelkova appear in the same regional guide.',
+      'Grug go to Foggy Bottom.|Find willow oaks near university.|Look for black gum and zelkova too.'],
+    'alumni-hopkins':['American beech and black cherry are part of Baltimore’s urban forest, along with American elm.',
+      'What grow in Baltimore forest?|Beech, black cherry and elm.|Where forest?|Right in city.'],
+    'alumni-miami':['The Coral Gables trees include West Indian mahogany and gumbo limbo, both growing above the Miami Limestone.',
+      'Grug find West Indian mahogany.|Then gumbo limbo.|Yes, that whole thing name of one tree.|Miami Limestone underneath both.'],
+    'alumni-sonoma':['Coast redwoods grow in circles on the Sonoma State campus. Nearby oak woodlands provide a hardwood example in California black oak.',
+      'Grug stand inside circle of coast redwoods.|Right on Sonoma State campus.|All that wood.|All softwood.|Want hardwood?|Look for California black oak.']
+  };
+  const rocks={
+    intro:[
+      ['Did the rock grow here?',
+        'A rock can come from a nearby ridge, a river cliff or the bedrock beneath a city. Ice can carry a boulder far from its source. Each map shows a few regional examples. Their colors, positions and frequency are choices made for the game.',
+        'Grug find boulder.|Where boulder come from?|Maybe ridge.|Maybe river cliff.|Maybe rock under city.|Maybe ice drag it here from very far away.|Grug put a few local examples on map.|Grug pick colors, spots and how many.'],
+      ['Which mineral leaves the scratch?',
+        'The Mohs scale ranks minerals by which can scratch which. Gypsum ranks 2, calcite 3, feldspar 6 and quartz 7. A piece of quartz can scratch calcite.',
+        'Grug rub quartz on calcite.|Quartz leave scratch.|Swap rocks.|Calcite lose again.|Grug put minerals in order.|People call this Mohs scale.|Gypsum 2.|Calcite 3.|Feldspar 6.|Quartz 7.'],
+      ['How many swings?',
+        'Most rocks contain a mixture of minerals. The game uses scratch hardness as a starting point for its own resistance scale, from 2 to 7. Those numbers describe how much work a typical rock takes in the game. A large boulder or a stronger player can change the number of swings.',
+        'Grug ask how hard to scratch one mineral.|Then Grug try to break whole rock.|Most rocks mix several minerals.|Game start with scratch scale.|Then make own rule for breaking rocks.|Resistance go from 2 to 7.|Big rock can take more swings.|Strong Grug need fewer.'],
+      ['Why does chalk crumble?',
+        'Chalk and dense limestone can both be made mostly of calcite. How firmly the grains are cemented together matters. So do weathering and cracks.',
+        'Grug have crumbly chalk.|Grug have dense limestone.|Both can be mostly calcite.|How well grains stick together?|How much weather got at rock?|Any cracks?|Now Grug know where to hit.'],
+      ['How do I collect stone?',
+        'Equip the pickaxe, face a rock and press Y until the rock breaks. Move close to gather the pieces. The backpack counts stone for crafting, and your field notes record the variety.',
+        'Equip pickaxe.|Face rock.|Press Y till rock break.|Walk near pieces.|Backpack count stone for crafting.|Field notes remember which kind.']
+    ],
+    edmonton:['The North Saskatchewan River banks expose sandstone and ironstone in Edmonton’s river valley.',
+      'Grug want to see under Edmonton.|North Saskatchewan River already did digging.|Look for sandstone and ironstone in banks.'],
+    seattle:['Glaciers carried quartzite south into the Puget Lowland. A loose boulder can tell you about the path of the ice as well as the local geology.',
+      'Quartzite boulder come from north.|Grug look for wagon tracks.|Wrong idea.|Glacier brought it south into Puget Lowland.'],
+    bodega:['Look for quartz diorite at Bodega Head. Sandstone and chert represent other rocks from the surrounding Coast Ranges.',
+      'Go out to Bodega Head.|Look for quartz diorite.|Sandstone and chert come from wider Coast Ranges.'],
+    santabarbara:['Shale occurs along the coastal plain. The guide also includes sandstone and siltstone.',
+      'Grug walk coastal plain.|Look for shale.|Sandstone and siltstone here too.'],
+    losangeles:['Griffith Park has a distinctive rock called Feliz granodiorite. Compare its name with the other local example, quartz diorite.',
+      'Grug go to Griffith Park.|Find rock with own local name.|Feliz granodiorite.|Quartz diorite on list too.'],
+    pasadena:['In the Arroyo Seco basin, the guide features gneiss, granodiorite and diorite. All three have the same resistance in the game.',
+      'Start in Arroyo Seco basin.|Look for gneiss, granodiorite and diorite.|All three take same work in game.'],
+    escondido:['Tonalite occurs in the hills around Escondido. The other regional example is granodiorite.',
+      'Grug look up at Escondido hills.|Some of that rock called tonalite.|Some called granodiorite.'],
+    carlsbad:['Layers of marine sediment occur near the coast. Sandstone and siltstone preserve different sizes of sediment grains.',
+      'Sea leave layers of sediment.|Sand grains bigger than silt grains.|One make sandstone.|Other make siltstone.'],
+    lajolla:['The coastal cliffs expose layers of sedimentary rock. Sandstone, mudstone and conglomerate represent sand, mud and coarser pebbles.',
+      'Look at layers in sea cliffs.|Sand turn to sandstone.|Mud turn to mudstone.|See pebbles stuck together?|That one called conglomerate.'],
+    sandiego:['San Diego’s coastal geology includes conglomerate, sandstone and mudstone. Conglomerate contains larger fragments than the grains in sandstone or mudstone.',
+      'Grug see little stones inside bigger stone.|Call that conglomerate.|Sandstone and mudstone have much smaller grains.'],
+    saltlake:['Quartzite occurs in the Wasatch Range. The local list also includes limestone and quartz monzonite. In the game, quartz monzonite ranks one point below quartzite.',
+      'Look toward Wasatch Range.|Find limestone and quartzite.|Compare quartzite with quartz monzonite.|Longer name lose by one point in game.'],
+    austin:['The Austin and Pflugerville area is limestone and chalk country. Chert also occurs in local limestone. In the game, Austin Chalk has a resistance of 2 and chert has a resistance of 7.',
+      'Grug hit Austin Chalk.|Two points of work.|Grug find chert in limestone.|Seven points.|Grug miss chalk.'],
+    waterloo:['The Grand River region includes dolostone and shale. Dolostone has the higher resistance of the two in the game.',
+      'Look along Grand River.|Find dolostone and shale.|In game, shale give way first.'],
+    rockyriver:['The cliffs above the Rocky River floodplain expose shale. Cleveland shale and Berea sandstone take their names from places in Ohio.',
+      'Grug stand on floodplain.|Look up at shale cliffs.|Cleveland shale.|Berea sandstone.|Both carry Ohio place names.'],
+    newyork:['Manhattan schist is part of the bedrock beneath New York City. The regional guide also includes gneiss and marble.',
+      'What under Manhattan?|Among other things, Manhattan schist.|Grug appreciate helpful name.|Gneiss and marble here too.'],
+    woodstock:['The Shenandoah Valley contains carbonate rocks, including limestone and dolostone. Shale is also represented here.',
+      'Shenandoah Valley have carbonate rocks.|Limestone one kind.|Dolostone another.|Shale get separate entry.'],
+    boone:['Amphibolite occurs near the headwaters of the New River. Gneiss and granite are two other regional rocks.',
+      'Follow New River upstream.|Near headwaters, look for amphibolite.|Grug add gneiss and granite too.'],
+    charlotte:['The Charlotte Belt contains intrusive igneous rocks. Granite, diorite and gabbro all formed as molten rock cooled underground.',
+      'Melted rock cool underground.|People call result intrusive rock.|Charlotte Belt have plenty.|Granite, diorite and gabbro all fit.'],
+    chapel:['The Chapel Hill pluton is a large body of rock that cooled from magma underground. Granite, granodiorite and diorite represent the regional geology.',
+      'Big blob of molten rock sit underground.|Blob cool.|Now one big body of rock.|Geologist call it pluton.|Chapel Hill have one underfoot.|Grug put three rocks on local list.|Granite, granodiorite and diorite.'],
+    wilmington:['At Snow’s Cut, you can see the broken shells cemented together in a rock called coquina. Castle Hayne limestone is another regional example.',
+      'Grug pick up rock at Snow’s Cut.|Look closer.|Shell.|Another shell.|Whole lot of shells stuck together.|Called coquina.|Castle Hayne limestone in region too.'],
+    greenville:['Shell limestone lies beneath the Coastal Plain around Greenville. Marl is a second, less resistant example in the game.',
+      'Under Coastal Plain, Grug find shell limestone.|Marl here too.|In game, marl break first.'],
+    london:['The London Basin contains chalk and flint gravel. Chalk and flint sit at opposite ends of the game’s resistance scale, at 2 and 7 respectively.',
+      'London Basin have chalk.|Also flint gravel.|Chalk get 2.|Flint get 7.|Same basin.|Very different day for pickaxe.'],
+    paris:['The limestone quarries beneath Paris expose a part of the city that is hard to see from street level. The guide includes Lutetian limestone and gypsum.',
+      'Grug walk streets of Paris.|Under street, old limestone quarries.|Grug put Lutetian limestone and gypsum on list.'],
+    hyderabad:['Dolerite dykes cut across older granite near Hyderabad. Molten rock entered cracks in the granite and cooled there.',
+      'First granite.|Then crack in granite.|Melted rock fill crack and cool.|Now strip of dolerite cut across granite.|People call strip dyke.|Grug know which rock came first.'],
+    yunnan:['Water slowly dissolves rock in the Stone Forest, producing a landscape called karst. Limestone and dolostone are soluble examples. The regional list also includes basalt.',
+      'Yunnan have Stone Forest.|What carve stone?|Water dissolve a little rock.|Then a little more.|People call landscape karst.|Limestone and dolostone can do this.|Basalt here too.'],
+    fujian:['Fujian’s coastal geology includes granite around Xiamen and volcanic rocks elsewhere in the region. Tuff forms from volcanic ash.',
+      'Look for granite around Xiamen.|Elsewhere in Fujian, look for volcanic rock.|Ash can turn into rock too.|Called tuff.'],
+    shanghai:['The hills at Sheshan, southwest of central Shanghai, preserve volcanic rocks. The guide includes rhyolite, tuff and volcanic breccia.',
+      'Grug look for volcanic rock in Shanghai.|Go southwest to Sheshan hills.|Look for rhyolite, tuff and volcanic breccia.'],
+    beijing:['The mountains around Beijing supply examples of limestone, dolostone and granite.',
+      'Grug look beyond city to mountains.|Find limestone and dolostone.|Find granite too.'],
+    changchun:['Cretaceous sedimentary beds underlie the region. The game represents them with mudstone, sandstone and shale.',
+      'Under Changchun, layers of old sediment.|How old?|Cretaceous.|Grug use mudstone, sandstone and shale.'],
+    seoul:['Granite and banded gneiss occur beneath Seoul. The bands give the gneiss its descriptive name.',
+      'Grug see stripes in gneiss.|People call rock banded gneiss.|Granite under Seoul too.'],
+    pyongyang:['The coalfield around Pyongyang contains anthracite, a type of coal. The game also includes limestone.',
+      'Look around Pyongyang coalfield.|Find anthracite.|Fancy word for one kind of coal.|Limestone here too.'],
+    'alumni-ilam':['Rivers carried gravel from the Southern Alps onto the Canterbury Plains. Greywacke represents that material, while basalt represents the nearby volcanic Port Hills.',
+      'Rivers carry gravel down from Southern Alps.|Drop gravel on Canterbury Plains.|Look for greywacke there.|For basalt, look toward Port Hills.'],
+    'alumni-gw':['Rock Creek Park exposes schist in Washington, DC. The regional guide also includes gneiss.',
+      'Grug look for rock in Washington.|Try Rock Creek Park.|Name work.|Find schist.|Gneiss in region too.'],
+    'alumni-hopkins':['Baltimore lies along the Piedmont, where crystalline rocks include gneiss, granite and gabbro.',
+      'Grug look at Piedmont near Baltimore.|Find rocks made of crystals.|Gneiss, granite and gabbro.'],
+    'alumni-miami':['Miami Limestone has two varieties here. Oolitic limestone contains tiny rounded grains called ooids. The other variety contains the remains of small animals called bryozoans.',
+      'Grug look close at Miami Limestone.|Tiny round grains?|Those ooids.|That rock Miami oolite.|Other kind full of bits of tiny animals.|Animals called bryozoans.'],
+    'alumni-sonoma':['The Sonoma Mountains contain volcanic rocks. The guide represents them with basalt and volcanic tuff.',
+      'Look toward Sonoma Mountains.|Grug find basalt.|Also tuff.|Both came from volcanoes.']
+  };
+  return {fish,trees,rocks};
+})();
+
+;
+/* farm-field-sources.js */
+// Generated from docs/fish.md and docs/field.md by tools/field-sources.py.
+'use strict';
+window.FarmFieldSources={
+  fish:{
+    "edmonton":[["North Saskatchewan inventory","https://open.alberta.ca/dataset/4f6fb605-f342-46ea-b531-d018fd81d70f/resource/6ed3f865-3b09-42ad-b475-3ad95c414c32/download/neahdappendixe.pdf#page=153"]],
+    "waterloo":[["Grand River and tributaries","https://explorewaterloo.ca/fishing/"]],
+    "austin":[["Lake Pflugerville stocking records","https://tpwd.texas.gov/fishboat/fish/action/stock_bywater.php?WB_code=1973"]],
+    "seattle":[["Lake Washington","https://wdfw.wa.gov/fishing/locations/lowland-lakes/lake-washington"],["Puget Sound","https://wdfw.wa.gov/fishing/locations/marine-areas/seattle-bremerton-area"]],
+    "bodega":[["Sonoma shore and wharf records","https://files.eric.ed.gov/fulltext/ED156521.pdf#page=44"]],
+    "santabarbara":[["Lake Cachuma","https://www.waterwisesb.org/cd-parks-cachuma-lake-fishing"],["Channel Islands kelp","https://wildlife.ca.gov/Conservation/Marine/MPAs/Carrington-Point"],["Southern California surf","https://marinespecies.wildlife.ca.gov/california-corbina/the-species/"]],
+    "losangeles":[["Castaic Lake assessment","https://water.ca.gov/-/media/DWR-Website/Web-Pages/Programs/State-Water-Project/SWP-Facilities/Files/Castaic-Tower-Bridge-FINAL-IS-MND-508.pdf#page=51"],["Southern California surf","https://marinespecies.wildlife.ca.gov/california-corbina/the-species/"]],
+    "pasadena":[["Castaic Lake assessment","https://water.ca.gov/-/media/DWR-Website/Web-Pages/Programs/State-Water-Project/SWP-Facilities/Files/Castaic-Tower-Bridge-FINAL-IS-MND-508.pdf#page=51"]],
+    "escondido":[["County reservoirs","https://www.sandiego.gov/reservoirs-lakes/fishing-hunting"],["Escondido lakes","https://www.escondido.gov/618/Lakes-Division"]],
+    "carlsbad":[["County reservoirs","https://www.sandiego.gov/reservoirs-lakes/fishing-hunting"],["Southern California surf","https://marinespecies.wildlife.ca.gov/california-corbina/the-species/"]],
+    "lajolla":[["County reservoirs","https://www.sandiego.gov/reservoirs-lakes/fishing-hunting"],["La Jolla kelp beds","https://cmbc.ucsd.edu/wp-content/uploads/sites/399/2015/07/Hastings-et-al-2014-Fishes-of-La-Jolla-MPAs-.pdf#page=28"],["yellowtail habitat","https://wildlife.ca.gov/Conservation/Marine/MPAs/South-La-Jolla"],["Southern California surf","https://marinespecies.wildlife.ca.gov/california-corbina/the-species/"]],
+    "sandiego":[["County reservoirs","https://www.sandiego.gov/reservoirs-lakes/fishing-hunting"],["Mission Bay sand flats","https://www.sandiego.gov/sites/default/files/mission_bay_park_master_plan_2023.pdf#page=332"],["eelgrass","https://www.sandiego.gov/sites/default/files/2023-11/De%20Anza%20Natural%20Final%20PEIR%20Part%201.pdf#page=146"],["Southern California surf","https://marinespecies.wildlife.ca.gov/california-corbina/the-species/"]],
+    "saltlake":[["Jordan River","https://ffsl.utah.gov/wp-content/uploads/Galena_cmp.pdf#page=22"],["stocked ponds","https://dwrapps.utah.gov/fishstocking/"],["open Great Salt Lake","https://geology.utah.gov/popular/great-salt-lake/commonly-asked-questions/?s="]],
+    "rockyriver":[["Lower Rocky River and Lake Erie","https://www.clevelandmetroparks.com/parks/recreation/fishing-report/may-21-2026"]],
+    "woodstock":[["North Fork Shenandoah","https://dwr.virginia.gov/waterbody/shenandoah-river-north-fork/"]],
+    "newyork":[["Central Park Lake survey","https://extapps.dec.ny.gov/docs/fish_marine_pdf/tb219001.pdf#page=1"],["New York City marine fish","https://dec.ny.gov/sites/default/files/2024-01/nycfishnmap.pdf#page=1"]],
+    "boone":[["North Carolina mountain trout","https://www.ncwildlife.gov/troutfishingtipspdf/download?attachment=#page=1"]],
+    "charlotte":[["Lake Norman","https://www.ncwildlife.gov/hybrid-striped-bass-lake-norman-2025-final-report/download?attachment=#page=5"]],
+    "chapel":[["Jordan Lake","https://www.ncwildlife.gov/media/3778/download#page=1"]],
+    "greenville":[["Tar River survey","https://www.ncwildlife.gov/media/2893/download?attachment=#page=2"]],
+    "wilmington":[["City park ponds","https://www.wilmingtonnc.gov/files/assets/city/v/1/parks-amp-rec/documents/bingo-guide_public-2025.pdf#page=20"],["Cape Fear freshwater reaches","https://www.ncwildlife.gov/species/blue-catfish"],["spotted seatrout","https://www.deq.nc.gov/about/divisions/marine-fisheries/public-information-and-education/species-profiles/spotted-seatrout-original"],["red drum","https://www.deq.nc.gov/about/divisions/marine-fisheries/public-information-and-education/species-profiles/red-drum"],["Atlantic croaker","https://www.deq.nc.gov/about/divisions/marine-fisheries/public-information-and-education/species-profiles/atlantic-croaker"],["Spanish mackerel","https://www.deq.nc.gov/about/divisions/marine-fisheries/public-information-and-education/species-profiles/spanish-mackerel"],["bluefish","https://www.deq.nc.gov/about/divisions/marine-fisheries/public-information-and-education/species-profiles/bluefish"]],
+    "alumni-ilam":[["Ōtākaro / Avon River survey","https://ccc.govt.nz/assets/Documents/Environment/Water/Monitoring-Reports/2025/Instream.2025_Avon-Ecology.pdf#page=37"]],
+    "alumni-gw":[["National Park Service","https://home.nps.gov/nama/learn/nature/fishing.htm"]],
+    "alumni-hopkins":[["Maryland's Lake Roland fisheries report","https://www.lakeroland.org/wp-content/uploads/2024/05/Maryland-Department-of-Natural-Resources-Lake-Roland-Fish-Study-2023.pdf#page=1"]],
+    "alumni-miami":[["southeast canal fisheries","https://myfwc.com/fishing/freshwater/sites-forecasts/bream/"],["butterfly peacock bass","https://myfwc.com/fishing/freshwater/fishing-tips/butterfly-peacock-bass/"]],
+    "alumni-sonoma":[["Copeland Creek field observations","https://resteco.wordpress.com/tag/copeland-creek/"]],
+    "london":[["Hampstead Heath ponds","https://www.cityoflondon.gov.uk/things-to-do/green-spaces/hampstead-heath/activities-at-hampstead-heath/fishing-at-hampstead-heath"],["tidal Thames","https://www.zsl.org/what-we-do/conservation/protecting-species/animals-in-the-thames"]],
+    "paris":[["Seine in and around Paris","https://www.peche9275.fr/la-seine/"]],
+    "hyderabad":[["Ameenpur Lake survey","https://krishikosh.egranth.ac.in/server/api/core/bitstreams/74f79fed-0f7a-40ae-8a6a-6774397fbfdf/content#page=7"],["Telangana reservoir fisheries","https://wanaparthy.telangana.gov.in/fishery-department/"]],
+    "seoul":[["Han River and tributary surveys","https://parks.seoul.go.kr/content.do?key=2604070054"],["riverside catches","https://imnews.imbc.com/replay/2010/nwdesk/article/2656774_30521.html"]],
+    "pyongyang":[["Taedong angler account","https://imnews.imbc.com/replay/2002/nwdesk/article/1895258_30761.html"],["Yalu catfish","https://dfz.jl.gov.cn/jltc/201807/t20180709_5217587.html"],["carp","https://nync.ln.gov.cn/nync/index/lnsnyfzfwzx/zxdt/2023121214215524284/index.shtml"],["붕어","https://english.ksfme.or.kr/_common/do.php?a=full&aidx=35053&b=12&bidx=3146"]],
+    "changchun":[["Jingyuetan winter catch","https://www.jl.gov.cn/szfzt/gzlfz/gzdt/202502/t20250202_3359762.html"]],
+    "beijing":[["City monitoring","https://sthjj.beijing.gov.cn/bjhrb/index/xxgk69/zfxxgk43/fdzdgknr2/ywdt28/xwfb/325871852/index.html"],["Liangshui River assessment","https://www.bmilpc.com/zh/files/file/20240514/20240514141933_557.pdf#page=54"]],
+    "shanghai":[["Huangpu tributary survey","https://www.sciengine.com/doi/10.7541/2023.2022.0164"],["main river observations","https://www.thepaper.cn/newsDetail_forward_24557516"],["offshore sector beyond the Yangtze mouth","https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2026.1840433/full"]],
+    "fujian":[["Jiulong basin inventory","https://oss.fjhb.org/202503/19/153230/747/%E4%B9%9D%E9%BE%99%E6%B1%9F%E5%8D%97%E6%BA%AA%E6%B5%81%E5%9F%9F%E4%B8%8B%E6%B8%B8%E6%B2%B3%E9%81%93%E7%BB%BC%E5%90%88%E6%95%B4%E6%B2%BB%EF%BC%88%E4%B8%80%E6%9C%9F%EF%BC%89%E5%B7%A5%E7%A8%8B%E7%8E%AF%E8%AF%84%E6%8A%A5%E5%91%8A%E4%B9%A6%EF%BC%88%E5%BE%81%E6%B1%82%E6%84%8F%E8%A7%81%E7%A8%BF%EF%BC%89.pdf#page=98"],["Xiamen marine surveys","https://www.mdpi.com/2410-3888/9/9/354"]],
+    "yunnan":[["Dianchi fish monitoring","https://m.kunming.cn/news/c/2016-09-15/4362996.shtml"],["basin research","https://www.hjgcjsxb.org.cn/cn/article/doi/10.12153/j.issn.1674-991X.20250007"]],
+  },
+  trees:{
+    "intro":[["US Forest Service","https://research.fs.usda.gov/download/treesearch/7164.pdf#page=25"],["Bald cypress","https://research.fs.usda.gov/silvics/baldcypress"],["Dawn redwood","https://plants.ces.ncsu.edu/plants/metasequoia-glyptostroboides/"],["Wood classes","https://extension.psu.edu/hardwood-or-hard-wood"]],
+    "edmonton":[["City biodiversity report","https://www.edmonton.ca/sites/default/files/public-files/assets/PDF/BIO_DIVERSITY_REPORT_-_high_res_August2008.pdf#page=14"],["Aspen","https://www.edmonton.ca/sites/default/files/public-files/documents/northeast-river-valley-park-strategic-plan-report-appendix-b.pdf#page=38"]],
+    "seattle":[["City tree walk","https://seattle.gov/Documents/Departments/Trees/GetInvovled/TreeWalks/NE_JacksonParkTreeHike%20_Leg2.pdf#page=7"]],
+    "bodega":[["Sonoma Land Trust","https://sonomalandtrust.org/projects/monte-rio-redwoods-expansion/"],["State Parks","https://www.parks.ca.gov/?page_id=22257"]],
+    "santabarbara":[["City landmarks","https://santabarbaraca.gov/sites/default/files/documents/Services/EPV%20Guidelines/EPV%20Guidelines.pdf#page=70"],["Botanic garden","https://sbbotanicgarden.org/wp-content/uploads/2022/05/Water-Wise_Native_Plants_web_optimized.pdf#page=3"]],
+    "losangeles":[["National Park Service","https://www.nps.gov/samo/learn/nature/oak-woodland.htm"]],
+    "pasadena":[["City trail guide","https://www.cityofpasadena.net/parks-and-rec/wp-content/uploads/sites/33/Aroyo-Seco-Trail-Guide.pdf#page=1"]],
+    "escondido":[["City habitat study","https://www.escondido.gov/DocumentCenter/View/1451/Appendix-E---Rare-Plant-Survey-PDF#page=10"]],
+    "carlsbad":[["City preserves","https://www.carlsbadca.gov/home/showpublisheddocument/5439/637547911222970000#page=36"]],
+    "lajolla":[["Torrey pines","https://www.sandiego.gov/sites/default/files/2025-07/ucpu-biological-resources-report.pdf#page=51"],["Rose Canyon","https://www.sandiego.gov/park-and-recreation/parks/osp/rosecan1"]],
+    "sandiego":[["Rose Canyon","https://www.sandiego.gov/park-and-recreation/parks/osp/rosecan1"],["City habitat survey","https://www.sandiego.gov/sites/default/files/prnrmpmarianbearmemorialpark.pdf#page=18"]],
+    "saltlake":[["Utah State University","https://extension.usu.edu/employee/files/ez-plug/2011_Spring_Celebration_Shopping_Guide_1_1.pdf#page=23"]],
+    "austin":[["Austin urban forest","https://www.austintexas.gov/climate/programs/urban-forest-youth-education"],["Live oak","https://services.austintexas.gov/edims/document.cfm?id=453764#page=1"]],
+    "waterloo":[["Spongy Lake","https://storymaps.arcgis.com/stories/b73b7a5185a04deb851107263fed7bcf"]],
+    "rockyriver":[["Cleveland Metroparks","https://www.clevelandmetroparks.com/Parks/Visit/Parks/Rocky-River-Reservation"],["Cleveland floodplains","https://case.edu/ech/articles/f/flora-and-fauna"]],
+    "newyork":[["NYC Parks","https://static.nycgovparks.org/images/pagefiles/144/Street-Tree-ID-Guide-2019__5dbb0cf5d6925.pdf#page=2"]],
+    "woodstock":[["Shenandoah trees","https://www.nps.gov/shen/learn/nature/treesandshrubs.htm"]],
+    "boone":[["US Forest Service","https://research.fs.usda.gov/download/treesearch/41020.pdf#page=112"]],
+    "charlotte":[["City tree list","https://www.charlottenc.gov/files/sharedassets/city/v/1/growth-and-development/getting-started/documents/ctm-1.0-initial-version.pdf#page=24"]],
+    "chapel":[["Briar Chapel survey","https://cms6ftp.visioninternet.com/chathamcountync/planning%20board/attachments/2004/BriarChapel/Briar%20Chapel%20EI%20Final.pdf#page=29"]],
+    "wilmington":[["Heritage trees","https://www.wilmingtonnc.gov/files/ef02489d-a828-4cdf-8274-5572754d8499/Heritage-Tree-List-2025.pdf#page=2"]],
+    "greenville":[["Pitt County soil survey","https://www.pittcountync.gov/ArchiveCenter/ViewFile/Item/246#page=86"]],
+    "london":[["Greater London Authority","https://www.london.gov.uk/sites/default/files/valuing_londons_urban_forest_-_results_of_the_i-tree_eco_project_footnote_101.pdf#page=30"]],
+    "paris":[["Ville de Paris","https://www.paris.fr/pages/le-saviez-vous-chaque-arbre-de-paris-a-une-carte-d-identite-6597"]],
+    "hyderabad":[["Telangana tree survey","https://www.newindianexpress.com/states/telangana/2017/Jan/12/tree-cover-outside-forests-in-telangana-is-just-621-percent-report-1558776.html"],["Tamarind","https://timesofindia.indiatimes.com/city/hyderabad/historic-tamarind-tree-honoured/articleshow/3538429.cms"]],
+    "yunnan":[["Kunming Basin","https://www.tandfonline.com/doi/pdf/10.1080/00380768.1996.10416314#page=3"],["Avenue trees","https://pmc.ncbi.nlm.nih.gov/articles/PMC10097214/"]],
+    "fujian":[["Xiamen trees","https://epa.oszk.hu/02500/02583/00099/pdf/EPA02583_applied_ecology_2026_1_959987.pdf#page=3"],["Masson pine","https://www.yrdzwkx.com/EN/article/downloadArticleFile.do?attachType=PDF&id=1315#page=1"],["Banyan","https://www.yrdzwkx.com/CN/article/downloadArticleFile.do?attachType=PDF&id=1249#page=3"]],
+    "shanghai":[["Changning","https://english.shanghai.gov.cn/en-ExperienceChangning/20250402/c177fd56094b4eb2b1b9320478d4333d.html"],["City habitat guide","https://www.shanghai.gov.cn/cmsres/8c/8cf5035cb82141f590b312d2df4efe1e/a86dd100866d335668c7e08dc4d25ab8.pdf#page=19"]],
+    "beijing":[["City symbols","https://english.beijing.gov.cn/beijinginfo/facts/citytreesandflowers/202005/t20200513_1895998.html"],["Urban trees","https://bpb-ap-se2.wpmucdn.com/sites.rmit.edu.au/dist/b/55/files/2018/04/Urban-forestry-Beijing-1dsqgjf.pdf#page=4"]],
+    "changchun":[["Tree survey","https://www.mdpi.com/1999-4907/13/12/1997"]],
+    "seoul":[["Seoul park survey","https://www.mdpi.com/1999-4907/10/11/960"]],
+    "pyongyang":[["Street tree survey","https://rcin.org.pl/Content/156034/PDF/KOR001_148436.pdf#page=13"],["Regional flora","https://publicaciones.hegoa.ehu.es/downloads/18730/%2Fsystem%2Fpdf%2F2905%2FBosques_del_mundo.pdf#page=133"]],
+    "alumni-ilam":[["Campus flora","https://www.canterbury.ac.nz/content/dam/uoc-main-site/documents/pdfs/reports/UC-Sustainability-Report-2016.pdf#page=11"],["Riccarton Bush","https://letstalk.ccc.govt.nz/waipuna-halswell-hornby-riccarton-community-board/roots-christchurch"]],
+    "alumni-gw":[["George Washington University","https://gwtoday.gwu.edu/foggy-bottom-campus-gets-23-new-trees"]],
+    "alumni-hopkins":[["Baltimore Ecosystem Study","https://research.fs.usda.gov/sites/default/files/2023-02/nrs-baltimore-ef.pdf#page=2"]],
+    "alumni-miami":[["Gifford Arboretum","https://arboretum.as.miami.edu/_assets/pdf/arboretum-catalog.pdf#page=47"]],
+    "alumni-sonoma":[["Sonoma State","https://caps.sonoma.edu/sites/default/files/2023-11/SSU_green_spaces_map.pdf#page=1"],["Oak woodland","https://cei.sonoma.edu/oak-woodland-360-view"]],
+  },
+  rocks:{
+    "intro":[["National Park Service scale","https://www.nps.gov/articles/mohs-hardness-scale.htm"]],
+    "edmonton":[["River valley study","https://www.edmonton.ca/sites/default/files/public-files/documents/ribbon-of-green-central-reach-report.pdf#page=27"]],
+    "seattle":[["Seattle bedrock","https://www.seattle.gov/Documents/Departments/SDCI/About/LandslideStudy.pdf#page=12"],["Glacial erratics","https://iafi.org/glacial-erratics-of-the-puget-lowland/"]],
+    "bodega":[["USGS headland","https://pubs.usgs.gov/tei/837/report.pdf#page=27"],["Coast Ranges","https://pubs.usgs.gov/gf/193/text.pdf#page=4"]],
+    "santabarbara":[["USGS coastal map","https://pubs.usgs.gov/of/2007/1403/downloads/pdf/OF07-1403_pamphlet.pdf#page=33"]],
+    "losangeles":[["USGS Geolex","https://ngmdb.usgs.gov/Geolex/UnitRefs/FelizRefs_12892.html"]],
+    "pasadena":[["Arroyo Seco basin","https://www.arroyoseco.org/PWA_final_report.pdf#page=27"]],
+    "escondido":[["City geology","https://www.escondido.gov/DocumentCenter/View/977/205-Geology-and-Soils-PDF#page=2"]],
+    "carlsbad":[["City coastal study","https://library.carlsbadca.gov/home/showpublisheddocument/15410/638340090363970000#page=5"]],
+    "lajolla":[["Sea cliff field guide","https://spodds2.sites.stanford.edu/sites/g/files/sbiybj25641/files/media/file/2010_lajolla_spodds_fieldguidebook.pdf#page=56"]],
+    "sandiego":[["Coastal geology","https://www.mendocino.edu/sites/default/files/documents/ca_coastal_national_monument_geology.pdf#page=48"]],
+    "saltlake":[["Utah Geological Survey","https://ugspub.nr.utah.gov/publications/maps/m-54a.pdf#page=2"]],
+    "austin":[["Waller Creek","https://sustainability.utexas.edu/campus-sustainability/self-guided-green-tours/walking-waller-creek-self-guided-tour"],["Edwards chert","https://library.ctr.utexas.edu/ctr-publications/0-5825-1.pdf#page=73"]],
+    "waterloo":[["University of Waterloo","https://uwaterloo.ca/wat-on-earth/news/elora-and-fergus-geology"]],
+    "rockyriver":[["Watershed plan","https://www.myrockyriver.org/_files/ugd/e62f4a_296ef6e0c9254a3c96ee874514c753e4.pdf#page=51"]],
+    "newyork":[["American Museum of Natural History","https://www.amnh.org/content/download/59221/959699/file/biodiversity-assessment-handbook-for-new-york-city.pdf#page=19"]],
+    "woodstock":[["Virginia ecoregions","https://www.vdh.virginia.gov/content/uploads/sites/20/2016/05/Virginia-Site-and-Soil-Evaluation-Curriculum_2014.pdf#page=121"]],
+    "boone":[["US Fish and Wildlife Service","https://www.fws.gov/rivers/sites/rivers/files/2023-01/new-sf-study-eis.pdf#page=119"]],
+    "charlotte":[["USGS Rocky River basin","https://nc.water.usgs.gov/reports/wri034147/pdf/report.pdf#page=19"]],
+    "chapel":[["NC Geological Survey","https://www.deq.nc.gov/energy-mineral-and-land-resources/geological-survey/geologic-geopdfs/ncgs-ofr-2004-01-chapel-hill/download#page=1"]],
+    "wilmington":[["New Hanover County","https://www.nhcgov.com/DocumentCenter/View/1255/Conservation-Resources-in-New-Hanover-County-PDF#page=33"]],
+    "greenville":[["Greenville subsurface","https://files.nc.gov/ncdeq/Energy%20Mineral%20and%20Land%20Resources/Geological%20Survey/Bulletins_NCGS/NCGS_Bulletin_73_Geology_and_Ground_Water_Greenville_rs.pdf#page=16"]],
+    "london":[["British Geological Survey","https://www.bgs.ac.uk/geology-projects/engineering-geology-maps/engineering-geological-studies-of-bedrock-formations/lambeth-group/"]],
+    "paris":[["Paris Catacombs","https://www.catacombes.paris.fr/sites/default/files/2018-12/pm_catacombes_depliant.pdf#page=1"]],
+    "hyderabad":[["Central Ground Water Board","https://www.cgwb.gov.in/cgwbpnm/public/uploads/documents/1743586655783642514file.pdf#page=58"]],
+    "yunnan":[["Stone Forest Geopark","https://space.ustc.edu.cn/meetings/splasma/mr2016/hotel.php"]],
+    "fujian":[["Xiamen coast","https://www.pemsea.org/sites/default/files/2023-12/mppeas-tr-1996-06.pdf#page=21"],["Fujian volcanics","https://chinalex.geolex.org/displayInfo.php?formation=Xiadu+Fm"]],
+    "shanghai":[["Shanghai terrain","https://swj.sh.gov.cn/cmsres/22/22b9acae56fd4731b719e6d5bb3c47bb/2b7daec9f28c833cfd4ba8276393f55d.pdf#page=9"],["Sheshan samples","https://www.shbs.org.cn/en/campus-life/campus-news/85.html"]],
+    "beijing":[["Mountain geology","https://www.tandfonline.com/doi/10.1080/19475705.2026.2746179"]],
+    "changchun":[["Northern Changchun","https://pmc.ncbi.nlm.nih.gov/articles/PMC9368171/"]],
+    "seoul":[["Seoul geology","https://openaccess.city.ac.uk/id/eprint/7727/1/Mechanical_behaviour_of_compacted_decomposed_granite_soil.pdf#page=22"]],
+    "pyongyang":[["City geography","https://kfausa.org/wp-content/uploads/2020/04/Panorma-of-Pyongyang.pdf#page=7"],["National Atlas of Korea","https://nationalatlas.ngii.go.kr/pages/download.php?dir=%2Fnationalatlas%2Fus_2%2Fpdf&file=LITHOSPHERE_1-2-Rocks+and+Minerals.pdf#page=7"]],
+    "alumni-ilam":[["Canterbury Plains","https://resources.ccc.govt.nz/files/policiesreportsstrategies/chapter9-naturalandculturalheritage-s32-appendix3.3-landscapecharacterdescriptions-christchurchcitylandscapestudy.pdf#page=34"],["Port Hills","https://www.building.govt.nz/assets/Uploads/resolving-problems/determinations/2014/2014-047.pdf#page=12"]],
+    "alumni-gw":[["National Park Service","https://irma.nps.gov/DataStore/FileSource/Get/663763?filename=rocr_gri_rpt_body_print.pdf#page=25"]],
+    "alumni-hopkins":[["Maryland Geological Survey","https://www.mgs.md.gov/publications/report_pages/BULL_4.html"]],
+    "alumni-miami":[["USGS Geolex","https://ngmdb.usgs.gov/Geolex/UnitRefs/MiamiRefs_2749.html"],["USGS aquifer study","https://pubs.usgs.gov/of/1995/0337/report.pdf#page=14"]],
+    "alumni-sonoma":[["USGS Santa Rosa Plain","https://pubs.usgs.gov/sir/2013/5118/pdf/sir20135118.pdf#page=48"]],
+  },
+};
+
+;
+/* farm-field-guides.js */
+// Three local reading apps share a reader and use the same specimens as play.
+'use strict';
+window.FarmFieldGuides=(()=>{
+  const titles={fish:'Fish',trees:'Trees',rocks:'Rocks'};
+  const examples={fish:'Bluegill, Thames…',trees:'Redwood, oak…',rocks:'Chalk, granite…'};
+  const places={
+    austin:'Austin & Pflugerville, TX',santabarbara:'Santa Barbara & Isla Vista, CA',
+    pyongyang:'Pyongyang · 평양',bodega:'Bodega Bay, CA',
+    'alumni-sonoma':'Sonoma State · Rohnert Park, CA','alumni-gw':'George Washington University · Washington, DC',
+    'alumni-ilam':'Ilam · Christchurch, NZ','alumni-hopkins':'Johns Hopkins · Baltimore, MD',
+    'alumni-miami':'University of Miami · Coral Gables, FL'
+  };
+  const waters={fresh:'Fresh water',tidal:'Tidal water',salt:'Salt water'};
+  const clean=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const el=(tag,style,text)=>{
+    const node=document.createElement(tag);
+    if(style)node.className=style;
+    if(text)node.textContent=text;
+    return node;
+  };
+  function local(){
+    const area=FarmGame.inspect().area||'outside';
+    if(area.startsWith('alumni-'))return area;
+    if(area.startsWith('bodega-'))return 'bodega';
+    return FarmTowns.cityFor(area)||FarmTowns.key;
+  }
+  function groups(app,id){
+    if(app==='fish')return Object.entries(waters).map(([key,label])=>
+      [label,FarmFish.list(id,key).map(name=>({name}))]);
+    const region=FarmField.all(id);
+    if(app==='trees')return [[true,'Hardwood'],[false,'Softwood']].map(([kind,label])=>
+      [label,region.trees.filter(t=>t.hardwood===kind)]);
+    return [['Rock · game resistance',region.rocks]];
+  }
+  function references(list){
+    if(!list?.length)return;
+    const refs=el('details','field-refs');
+    const native=window.AncestralNative&&AncestralNative.platform!=='web';
+    refs.append(el('summary','','Sources · '+list.length));
+    for(const [name,url] of list){
+      const link=el('a','',name+(native?' · Copy link':' ↗'));
+      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+      // As in the Cloudflare reader, native WebViews keep their local page.
+      if(native)link.onclick=async e=>{
+        e.preventDefault();
+        try{
+          if(window.AncestralGPT?.copy)AncestralGPT.copy(link.href,false);
+          else await navigator.clipboard.writeText(link.href);
+          toast('Link copied');
+        }catch{
+          const input=el('textarea');input.value=link.href;input.readOnly=true;
+          link.after(input);input.focus();input.select();input.onblur=()=>input.remove();
+        }
+      };
+      refs.append(link);
+    }
+    return refs;
+  }
+  function open(app){
+    const notes=FarmFieldReading[app],links=FarmFieldSources[app];
+    const ids=Object.keys(notes).filter(id=>id!=='intro');
+    const current=local(),home=ids.includes(current)?current:'austin';
+    const labels={...Object.fromEntries(FarmTowns.all.map(t=>[t.id,t.place])),...places};
+    ids.sort((a,b)=>labels[a].localeCompare(labels[b],'en'));
+    const entries=ids.map(id=>{
+      const rows=groups(app,id).filter(([,items])=>items.length);
+      const terms=rows.flatMap(([label,items])=>[label,...items.map(t=>t.name)]);
+      const index=clean([labels[id],...notes[id],...terms,...links[id].map(([name])=>name)].join(' '));
+      return {id,rows,index};
+    });
+    showModal(titles[app],'farm-guide',
+      '<div id="field-reader" data-guide="'+app+'">'+
+        '<div class="field-nav"><select id="field-place" aria-label="Choose a place"></select>'+
+        '<button type="button" id="field-find">Find</button><button type="button" id="field-why">Why?</button></div>'+
+        '<div class="field-nav" hidden><input type="search" id="field-query" autocomplete="off" spellcheck="false" aria-label="Search all places">'+
+        '<button type="button" id="field-done">Done</button></div>'+
+        '<article class="field-scroll" tabindex="0"></article></div>',()=>{});
+    const root=modal.querySelector('#editor'),by=name=>root.querySelector('#field-'+name);
+    const page=root.querySelector('.field-scroll'),place=by('place'),query=by('query'),find=by('find'),why=by('why');
+    const header=modal.querySelector('.dialog-head'),title=header.querySelector('h2');
+    const toggle=el('label','field-mode');
+    toggle.innerHTML='<input type="checkbox" id="field-grug"> Grug';
+    const grug=toggle.firstElementChild;
+    title.after(toggle);
+    const icon=el('canvas');
+    icon.width=icon.height=36;icon.setAttribute('aria-hidden','true');
+    FarmDevices.appIcon(icon,app);title.prepend(icon);
+    const short={...Object.fromEntries(FarmTowns.all.map(t=>[t.id,t.name])),pyongyang:'Pyongyang',
+      'alumni-gw':'Washington, DC','alumni-miami':'Coral Gables','alumni-hopkins':'Baltimore'};
+    for(const id of ids)place.add(new Option(short[id]||labels[id].split(' · ')[0],id));
+    place.value=home;query.placeholder=examples[app];
+    const read=pair=>grug.checked?pair[1].split('|').join('\n\n'):pair[0];
+    const prose=pair=>el('p','field-prose',read(pair));
+    let view='local',savedTop=0,savedOpen=false;
+    function specimens(rows){
+      for(const [group,items] of rows){
+        const caption=el('h3','field-group',group);
+        if(app==='rocks')caption.textContent=grug.checked?'Rock · work to break':'Rock · game resistance';
+        page.append(caption);
+        const list=el('ul','field-list');
+        for(const item of items){
+          const row=el('li','field-specimen',item.name);
+          row.dataset.name=item.name;
+          if(item.color)row.style.setProperty('--swatch',item.color);
+          if(item.mohs){
+            const n=el('span','field-rank',String(item.mohs));
+            n.setAttribute('aria-label','Resistance '+item.mohs+' of 7');
+            n.style.setProperty('--amount',100*item.mohs/7+'%');row.append(n);
+          }
+          list.append(row);
+        }
+        page.append(list);
+      }
+    }
+    function render(){
+      page.replaceChildren();
+      const search=view==='find',intro=view==='intro';
+      place.parentElement.hidden=search;query.parentElement.hidden=!search;
+      why.textContent=intro?'Done':'Why?';
+      why.setAttribute('aria-expanded',String(intro));
+      if(search){
+        const keys=clean(query.value).split(' ');
+        const matches=entries.filter(t=>keys.every(k=>t.index.includes(k)));
+        page.append(el('h3','field-group',matches.length+' '+(matches.length===1?'place':'places')));
+        if(!matches.length)page.append(prose(['No matches. Try a shorter search.','Grug find nothing.|Try shorter word.']));
+        for(const {id,rows} of matches){
+          const b=el('button','field-match',labels[id]);b.type='button';b.dataset.place=id;
+          const names=[...new Set(rows.flatMap(([,items])=>items.map(t=>t.name)))];
+          const hits=names.filter(name=>keys.some(k=>k&&clean(name).includes(k)));
+          b.append(el('small','',(hits.length?hits:names).join(' · ')));
+          b.onclick=()=>{place.value=id;show('local');place.focus({preventScroll:true});};
+          page.append(b);
+        }
+      }else if(intro){
+        for(const [heading,normal,short] of notes.intro)
+          page.append(el('h3','field-idea',heading),prose([normal,short]));
+      }else{
+        page.append(el('h3','field-idea',labels[place.value]),prose(notes[place.value]));
+        specimens(entries.find(t=>t.id===place.value).rows);
+      }
+      const refs=!search&&references(links[intro?'intro':place.value]);
+      if(refs)page.append(refs);
+    }
+    function show(next,restore=false){
+      if(view==='local'&&next!=='local'){
+        savedTop=page.scrollTop;savedOpen=!!page.querySelector('details')?.open;
+      }
+      view=next;render();
+      if(restore&&savedOpen)page.querySelector('details').open=true;
+      page.scrollTop=restore?savedTop:0;
+      if(next==='find'){query.focus();query.select();}
+    }
+    function back(){
+      if(view==='local')return false;
+      const action=view==='find'?find:why;
+      show('local',true);action.focus({preventScroll:true});return true;
+    }
+    place.onchange=()=>show('local');
+    why.onclick=()=>view==='intro'?back():show('intro');
+    find.onclick=()=>show('find');
+    by('done').onclick=back;
+    query.oninput=()=>{render();page.scrollTop=0;};
+    FarmNavigation.onBack(back,root);
+    FarmGrug.bind(grug,()=>{
+      // Anchor on the same paragraph, list or source as the text reflows.
+      const top=node=>node.getBoundingClientRect().top-page.getBoundingClientRect().top;
+      const index=[...page.children].findIndex(n=>top(n)+n.offsetHeight>0);
+      const offset=index>=0?top(page.children[index]):0;
+      const expanded=page.querySelector('details')?.open;
+      render();
+      if(expanded)page.querySelector('details').open=true;
+      if(index>=0)page.scrollTop+=top(page.children[index])-offset;
+    });
+    render();
+  }
+  return {open};
+})();
+
+;
 /* farm-cloudflare-book.js */
 /* Offline field guide. Pair each paragraph with its Grug reading so a
    language switch can keep the exact same place in either edition. */
@@ -242377,13 +243110,17 @@ window.FarmWhat=(()=>{
   const stamp=at=>new Date(at).toDateString()===new Date().toDateString()?time(at):new Date(at).toLocaleDateString();
   const name=(data,id)=>id===data.self?'You':data.people.find(p=>p.id===id)?.name||'Former member';
   const status=n=>!n?'':'<span class="wt-check c'+n+'" role="img" aria-label="'+['','Sent','Delivered','Read'][n]+'">✓'+(n>1?'<i>✓</i>':'')+'</span>';
-  const face=(title,photo)=>'<span class="wt-face">'+(/^data:image\/(png|jpeg|webp);base64,/i.test(photo||'')?'<img alt="" src="'+esc(photo)+'">':esc([...title][0]?.toUpperCase()||'?'))+'</span>';
+  const portrait=(title,image,pixel=false)=>'<button type="button" class="wt-face'+(pixel?' wt-character':'')+
+    '" data-name="'+esc(title)+'" aria-label="View picture of '+esc(title)+'">'+image+'</button>';
+  const face=(title,photo)=>/^data:image\/(png|jpeg|webp);base64,/i.test(photo||'')
+    ?portrait(title,'<img alt="" src="'+esc(photo)+'">')
+    :'<span class="wt-face">'+esc([...title][0]?.toUpperCase()||'?')+'</span>';
   const {words}=FarmGrug;
   function character(data,id){
     const me=id===data.self,role=me?FarmLife.role:data.people.find(p=>p.id===id)?.role;
     const image=me&&FarmLife.profile?avatar(FarmLife.profile,'wt-player'):
       role&&FarmLife.names[role]?FarmPage.portrait(role):'';
-    return image?'<span class="wt-face wt-character">'+image+'</span>':face(name(data,id));
+    return image?portrait(name(data,id),image,true):face(name(data,id));
   }
   // Cache only within the open inbox. Polling returns a revision instead
   // of an image for each group, even when there are 100 conversations.
@@ -242403,6 +243140,13 @@ window.FarmWhat=(()=>{
     const $=s=>root.querySelector(s),alive=()=>root.isConnected&&modal.open&&key()===owner;
     const warn=m=>{if(alive())$('.wt-warn').textContent=m?.message||m||'';};
     const resume=f=>root.closest('form')?.addEventListener('farm-resume',f);
+    // Group pictures arrive after the row is drawn and may change on a poll.
+    root.addEventListener('click',e=>{
+      const b=e.target.closest('button.wt-face');
+      if(!b||!alive()||$('#wt-send')?.disabled)return;
+      const img=b.querySelector('img');
+      if(img)showPicture(b.dataset.name,img.src,b.classList.contains('wt-character'));
+    });
     function poll(f,delay){
       let timer,busy=false;
       async function update(){
@@ -242416,12 +243160,20 @@ window.FarmWhat=(()=>{
     }
     return {$,warn,alive,poll,resume,root};
   }
+  function showPicture(title,src,pixel=false){
+    FarmNavigation.push();
+    const view=page(title,'<button type="button" class="wt-preview" aria-label="Close picture"><img class="wt-full" alt=""></button>');
+    const img=view.$('.wt-full');
+    img.alt=title;img.src=src;
+    if(pixel)img.style.imageRendering='pixelated';
+    view.$('.wt-preview').onclick=()=>FarmNavigation.pop();
+  }
   const button=(id,label)=>'<button type="button" class="wt-action" id="wt-'+id+'">'+label+'</button>';
   function row(box,avatar,title,line,click,tail=''){
-    const b=document.createElement('button');
-    b.type='button';b.className='wt-row';
-    b.innerHTML=avatar+'<span><strong>'+esc(title)+'</strong><small>'+line+'</small></span>'+tail;
-    b.onclick=click;box.append(b);
+    const item=document.createElement('div');
+    item.className='wt-row';
+    item.innerHTML=avatar+'<button type="button" class="wt-open"><span><strong>'+esc(title)+'</strong><small>'+line+'</small></span>'+tail+'</button>';
+    item.querySelector('.wt-open').onclick=click;box.append(item);
   }
   // Tie background delivery to an already authenticated foreground sync.
   // Never infer that somebody has seen a message from a notification.
@@ -242531,7 +243283,7 @@ window.FarmWhat=(()=>{
       (notify?.whatConfigure?'<label><input type="checkbox" id="wt-alert"><span></span></label>' :'')+
       (notify?.whatFast?'<label><input type="checkbox" id="wt-fast"><span></span></label>':'')+'</section>');
     function labels(){
-      $('.wt-options small').textContent=words('Few words. Whole game.','Use simple wording throughout Ancestral.');
+      $('.wt-options small').textContent=words('Talk simple.','Use simple wording throughout Ancestral.');
       $('#wt-read + span').textContent=words('Blue checks when I read','Read receipts for direct chats');
       const alert=$('#wt-alert + span');
       if(alert)alert.textContent=words('Tell me about new messages','Background notifications');
@@ -242582,13 +243334,14 @@ window.FarmWhat=(()=>{
       for(const p of (matches||data.people).filter(includes))
         row(box,character(data,p.id),p.name,'What?',()=>chat(data,{peer:p.id},p.name));
       if(!matches)for(const p of FarmPeople.list().filter(includes))if(p.phone||p.email)
-        row(box,p.role?'<span class="wt-face wt-character">'+FarmPage.portrait(p.role)+'</span>':face(p.name,p.photo),p.name,esc(p.phone||p.email),()=>match(data,p,alive,warn));
+        row(box,p.role?portrait(p.name,FarmPage.portrait(p.role),true):face(p.name,p.photo),p.name,esc(p.phone||p.email),()=>match(data,p,alive,warn));
       if(!box.children.length)box.textContent='No matching people. Invite a friend to start chatting.';
     }
     filter.oninput=paint;resume(paint);paint();
   }
   function group(data){
-    const {$,warn,root}=page('New group','<input placeholder="Group name" aria-label="Group name" maxlength="48"><div class="wt-list">'+data.people.map(p=>'<label><input type="checkbox" value="'+esc(p.id)+'">'+character(data,p.id)+esc(p.name)+'</label>').join('')+'</div>'+button('start','Continue'));
+    const {$,warn,root}=page('New group','<input placeholder="Group name" aria-label="Group name" maxlength="48"><div class="wt-list">'+data.people.map(p=>
+      '<div class="wt-member">'+character(data,p.id)+'<label><input type="checkbox" value="'+esc(p.id)+'">'+esc(p.name)+'</label></div>').join('')+'</div>'+button('start','Continue'));
     $('#wt-start').onclick=()=>{
       const participants=[...root.querySelectorAll('input:checked')].map(b=>b.value),title=$('input').value.trim();
       if(!title||participants.length<2)return warn('Name the group and choose at least two people.');
@@ -242789,12 +243542,7 @@ window.FarmWhat=(()=>{
           const img=new Image();img.alt='Photo';img.src=content;
           await img.decode();
           b.replaceChildren(img);b.setAttribute('aria-label','View photo');
-          b.onclick=()=>{
-            if(!alive())return;
-            FarmNavigation.push();
-            const view=page('Photo','<img class="wt-full" alt="Photo">');
-            view.$('.wt-full').src=img.src;
-          };
+          b.onclick=()=>{if(alive())showPicture('Photo',img.src);};
         }else{
           const audio=document.createElement('audio');audio.controls=true;
           const bytes=Uint8Array.from(atob(content.split(',')[1]),c=>c.charCodeAt(0));
@@ -242827,7 +243575,7 @@ window.FarmWhat=(()=>{
             (m.media?'<button type="button">'+(m.media==='photo'?'View photo':'Play voice note')+'</button>':'')+
             '<div dir="auto">'+esc(m.body)+'</div><footer></footer>';
           if(after)after.after(el);else log.prepend(el);
-          const b=el.querySelector('button');
+          const b=el.querySelector(':scope > button');
           if(b)b.onclick=()=>loadMedia(b,m);
           if(m.media==='photo'){
             b.className='wt-thumb';
