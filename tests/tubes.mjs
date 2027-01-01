@@ -24,6 +24,7 @@ for (const [version, name, type] of [
   ['v12', 'Chandelier-Yahweh-V3.mp4', 'video/mp4'],
   ['v12', 'Take-Me-to-Church-Yahweh-V3.mp4', 'video/mp4'],
   ['v9', 'From-Gods-Perspective-YHWH.mp4', 'video/mp4'],
+  ['v16', 'I-Drink-Your-Milkshake-YHWH-V2.mp4', 'video/mp4'],
   ['v10', 'I-Drink-Your-Milkshake-YHWH.mp4', 'video/mp4'],
   ['v4', 'Chandelier-Yahweh.mp4', 'video/mp4'],
   ['v5', 'Chandelier-Yahweh-V2.mp4', 'video/mp4'],
@@ -31,7 +32,7 @@ for (const [version, name, type] of [
   ['v4', 'Take-Me-to-Church-Yahweh.mp4', 'video/mp4'],
   ['v3', 'Chandelier-Starlight.mp4', 'video/mp4']
 ]) {
-  const inCreator = ['v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12', 'v14', 'v15', 'v18'].includes(version);
+  const inCreator = ['v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12', 'v14', 'v15', 'v18', 'v16'].includes(version);
   const path = '/ancestral/tubes/' + version + '/' + name;
   test(name + ' only offers opt-in attachments for Creator', async () => {
     const preview = {async fetch(request) {
@@ -141,6 +142,7 @@ for (const [revision, file] of [
   ['v12', 'Chandelier-Yahweh-V3.mp4'],
   ['v12', 'Take-Me-to-Church-Yahweh-V3.mp4'],
   ['v9', 'From-Gods-Perspective-YHWH.mp4'],
+  ['v16', 'I-Drink-Your-Milkshake-YHWH-V2.mp4'],
   ['v10', 'I-Drink-Your-Milkshake-YHWH.mp4']
 ]) test('the public Worker routes ' + file + ' and hides its backing blocks', async () => {
   const root = 'https://thedynamiclinker.com/ancestral/tubes/' + revision + '/';
@@ -171,6 +173,12 @@ for (const [revision, file] of [
     assert.equal(movie.headers.get('etag'), '"1932b85236438b25156cd2131e9d82571f3d1d41bd4cf0448d4414f422cd05ad"');
     assert.equal(movie.headers.get('content-length'), '302155075');
     assert.equal((await read('Elastic-Heart-Yahweh.mp4')).status, 404);
+  }
+  if (revision === 'v16') {
+    assert.equal(movie.headers.get('etag'), '"318a83ec841c45f30b2bc52fbebfab5c35eda8be408d9d2c3087e6ade912c0a4"');
+    assert.equal(movie.headers.get('content-length'), '107619378');
+    assert.equal((await read('I-Drink-Your-Milkshake-YHWH.mp4')).status, 404);
+    assert.equal((await read('I-Drink-Your-Milkshake-YHWH-V3.mp4')).status, 404);
   }
   if (revision === 'v10') {
     assert.equal(movie.headers.get('etag'), '"c4413a652071794411095e2fa628d60948dcf6286301476570048276a325fa68"');

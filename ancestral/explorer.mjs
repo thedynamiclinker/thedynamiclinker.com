@@ -4,7 +4,7 @@ import {weather} from './weather.mjs';
 const file=/^\/(?:(?:app|homestead|browser-bridge|desktop)\.js|(?:handoff|homestead|desktop|farm-bts-ideas)\.css|manifest\.webmanifest|ancestral-checkpoint\.json|(?:apple-touch-icon|icon-192|icon-512)\.png|art\/[\w.-]+\.png|fonts\/[\w.-]+\.(?:woff2?|ttf|txt))$/;
 const gameMedia=/^\/(?:six-music\/[a-z-]+\.opus|art\/(?:abc|pup|puppy-love|manila-folder|six|side-b|sunrise)-[\w-]+\.webp)$/;
 const historyDog=/^\/art\/(?:dog-[a-z-]+|dynasty-[0-8])\.webp$/;
-const creatorPoster=/^\/art\/creator-(?:(?:chandelier|church)-[123]|(?:100-years|milk-honey)-[12]|bound-2-1|elastic-heart-[12]|gods-perspective-1|milkshake-1|my-eyes-1)\.webp$/;
+const creatorPoster=/^\/art\/creator-(?:(?:chandelier|church)-[123]|(?:100-years|milk-honey)-[12]|bound-2-1|elastic-heart-[12]|gods-perspective-1|milkshake-[12]|my-eyes-1)\.webp$/;
 const creatorFilms=[
   'https://ld0.org/ancestral/tubes/v4/Chandelier-Yahweh.mp4',
   'https://ld0.org/ancestral/tubes/v5/Chandelier-Yahweh-V2.mp4',
@@ -21,6 +21,7 @@ const creatorFilms=[
   'https://ld0.org/ancestral/tubes/v11/Elastic-Heart-YHWH-Abraham-V2.mp4',
   'https://ld0.org/ancestral/tubes/v9/From-Gods-Perspective-YHWH.mp4',
   'https://ld0.org/ancestral/tubes/v10/I-Drink-Your-Milkshake-YHWH.mp4',
+  'https://ld0.org/ancestral/tubes/v16/I-Drink-Your-Milkshake-YHWH-V2.mp4',
   'https://ld0.org/ancestral/tubes/v14/My-Eyes.mp4'
 ].join(' ');
 const security={
