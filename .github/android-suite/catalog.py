@@ -208,6 +208,8 @@ def main(attempt=0):
         cloud = next(row for row in rows if row['packageName'] == CONFIG['cloud']['package'])
         if cloud['versionCode'] < 113:
             page = re.sub(r'<!-- suite-setup -->.*?<!-- /suite-setup -->', '', page, flags=re.S)
+        # An old page can have the right APK versions but a different updater shortcut.
+        actions = re.search(r'<div class="suite-setup">.*?</div>', page, re.S)
         (stage/'index.html').write_text(page)
         shutil.copyfile(HERE/'catalog.mjs', stage/'catalog.mjs')
         (stage/'wrangler.json').write_text(json.dumps({
@@ -230,6 +232,8 @@ def main(attempt=0):
                         content = response.read().decode()
                         if 'YHWH for Android' not in content or ('scheme=yhwh-cloud-updates;' in content) != ('scheme=yhwh-cloud-updates;' in page):
                             raise ValueError('Catalog mismatch on '+host)
+                        if actions and actions[0] not in content:
+                            raise ValueError('Incorrect updater links on '+host)
                         if content.count('download="ancestral.apk"') != 1 or 'ancestral-history' in content:
                             raise ValueError('Expected one current Ancestral download on '+host)
                         if not all(f'data-sha256="{r["sha256"]}"' in content for r in rows):

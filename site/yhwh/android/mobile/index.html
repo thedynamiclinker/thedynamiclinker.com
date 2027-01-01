@@ -17,9 +17,10 @@
     .downloads { max-width: 42rem; }
     h1 { font-size: clamp(2.1rem, 7.5vw, 4.5rem); line-height: 1.08; }
     p { margin-block: 1rem 2.25rem; color: var(--root-muted); }
-    .suite-setup { display: flex; flex-wrap: wrap; gap: .8rem 1.25rem; align-items: center; margin-block: .75rem 1.25rem; }
+    .suite-setup { display: flex; flex-wrap: wrap; gap: .25rem clamp(.75rem, 4vw, 1.25rem); align-items: center; margin-block: .75rem 1rem; }
+    .suite-setup a { padding-block: .7rem; font-size: clamp(.9rem, 4.5vw, 1rem); }
     .suite-hint { margin: 0 0 .75rem; font-size: .95rem; line-height: 1.5; }
-    .suite-setup a:first-child { display: inline-block; padding: .7rem 1rem; color: var(--root-bg); background: var(--root-accent); font-weight: 700; }
+    .suite-setup a:first-child { padding-inline: 1rem; color: var(--root-bg); background: var(--root-accent); font-weight: 700; }
     .apk {
       display: flex;
       align-items: center;
@@ -55,14 +56,15 @@
       <!-- suite-setup -->
       <div class="suite-setup">
         <a href="intent://suite/#Intent;scheme=yhwh-cloud-updates;package=com.thedynamiclinker.yhwh.cloud.preview;S.browser_fallback_url=https%3A%2F%2Fld0.org%2Fyhwh%2Fandroid%2Fyhwh-cloud.apk;end">Update All</a>
-        <a href="/yhwh/android/yhwh-cloud.apk" download="yhwh-cloud.apk">Set up updates</a>
+        <a href="intent://suite/#Intent;scheme=yhwh-cloud-updates;package=com.thedynamiclinker.yhwh.cloud.preview;S.browser_fallback_url=https%3A%2F%2Fld0.org%2Fyhwh%2Fandroid%2Fyhwh-cloud.apk;end">Open installed updater</a>
       </div>
-      <p class="suite-hint">Wobot is included. To add apps you don’t have yet, tap <strong>Install</strong> beside one or turn on <strong>Include new apps</strong> for all of them. If an app is missing, update YHWH Cloud with <strong>Set up updates</strong>.</p>
+      <p class="suite-hint">Both links open YHWH Cloud. Review the list, then tap <strong>Update All</strong> to install your updates.</p>
+      <p class="suite-hint">First time or missing an app? <a href="/yhwh/android/yhwh-cloud.apk" download="yhwh-cloud.apk">Download YHWH Cloud (APK)</a>.</p>
       <details>
         <summary>How to update all your apps</summary>
         <ol>
-          <li>Tap <strong>Update All</strong> above or open <strong>YHWH Cloud → Settings → Update All</strong>.</li>
-          <li>Tap <strong>Install</strong> beside a new app, or turn on <strong>Include new apps</strong> to select the missing apps in this list for this visit.</li>
+          <li>Use either link above or open <strong>YHWH Cloud → Settings → Update All</strong>.</li>
+          <li>To add an app such as Wobot, tap <strong>Install</strong> beside it. Turn on <strong>Include new apps</strong> to select all missing apps for this visit.</li>
           <li>Uncheck any apps you want to skip. Tap <strong>Update All</strong>, <strong>Update &amp; install</strong> or <strong>Install selected</strong> and confirm in Android.</li>
         </ol>
         <p><strong>Check for updates automatically</strong> checks the list on an unmetered connection. Keep the screen open while your selected apps download. Android asks before installing.</p>
