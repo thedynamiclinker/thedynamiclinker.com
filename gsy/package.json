@@ -1,0 +1,9 @@
+{
+  "name": "gsy-worker",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "stripe": "23.4.0",
+    "zxcvbn": "4.4.2"
+  }
+}
