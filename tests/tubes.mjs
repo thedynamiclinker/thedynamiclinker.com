@@ -15,13 +15,14 @@ for (const [version, name, type] of [
   ['v6', 'Bound-2-Yahweh.mp4', 'video/mp4'],
   ['v7', '100-Years-Yahweh.mp4', 'video/mp4'],
   ['v7', 'Milk-and-Honey-Yahweh.mp4', 'video/mp4'],
+  ['v8', 'Elastic-Heart-Yahweh.mp4', 'video/mp4'],
   ['v4', 'Chandelier-Yahweh.mp4', 'video/mp4'],
   ['v5', 'Chandelier-Yahweh-V2.mp4', 'video/mp4'],
   ['v5', 'Take-Me-to-Church-Yahweh-V2.mp4', 'video/mp4'],
   ['v4', 'Take-Me-to-Church-Yahweh.mp4', 'video/mp4'],
   ['v3', 'Chandelier-Starlight.mp4', 'video/mp4']
 ]) {
-  const inCreator = ['v4', 'v5', 'v6', 'v7'].includes(version);
+  const inCreator = ['v4', 'v5', 'v6', 'v7', 'v8'].includes(version);
   const path = '/ancestral/tubes/' + version + '/' + name;
   test(name + ' only offers opt-in attachments for Creator', async () => {
     const preview = {async fetch(request) {
@@ -121,13 +122,24 @@ for (const [version, name, type] of [
 for (const [revision, file] of [
   ['v6', 'Bound-2-Yahweh.mp4'],
   ['v7', '100-Years-Yahweh.mp4'],
-  ['v7', 'Milk-and-Honey-Yahweh.mp4']
+  ['v7', 'Milk-and-Honey-Yahweh.mp4'],
+  ['v8', 'Elastic-Heart-Yahweh.mp4']
 ]) test('the public Worker routes ' + file + ' and hides its backing blocks', async () => {
   const root = 'https://thedynamiclinker.com/ancestral/tubes/' + revision + '/';
   const read = (name, method = 'HEAD') => worker.fetch(new Request(root + name, {method}), {});
   for (const other of [file + '.part0', 'other.mp4', 'Chandelier-Yahweh-V2.mp4'])
     assert.equal((await read(other)).status, 404);
+  if (revision === 'v8') {
+    for (const other of ['100-Years-Yahweh.mp4', 'Milk-and-Honey-Yahweh.mp4', 'Elastic-Heart-Yahweh-V2.mp4'])
+      assert.equal((await read(other)).status, 404);
+  }
   const movie = await read(file);
+  if (revision === 'v7') {
+    const original = file.startsWith('100-Years') ?
+      '271e9c185f939a71f6ad4255e06dc9fcc1f6003c79a36ccd46bba650eca70eda' :
+      'c3f0c0c7e7041a4c27954f01028d1f8d227a00230dc5706964ca3e82ea47cb88';
+    assert.equal(movie.headers.get('etag'), '"'+original+'"');
+  }
   assert.equal(movie.status, 200);
   assert.equal(movie.headers.get('content-type'), 'video/mp4');
   assert.equal(movie.headers.get('content-disposition'), null);

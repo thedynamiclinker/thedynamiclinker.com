@@ -3,6 +3,7 @@
 const block = 10 * 1024 * 1024;
 const base = "/ancestral/tubes/v2/";
 const films = new Map([
+  ["/ancestral/tubes/v8/Elastic-Heart-Yahweh.mp4", [178990560, "video/mp4", "2823d38c0352be579f74c58742383ac59e7edca73b83212b04b0b5a0bc800c79"]],
   ["/ancestral/tubes/v7/100-Years-Yahweh.mp4", [59380169, "video/mp4", "271e9c185f939a71f6ad4255e06dc9fcc1f6003c79a36ccd46bba650eca70eda"]],
   ["/ancestral/tubes/v7/Milk-and-Honey-Yahweh.mp4", [58205859, "video/mp4", "c3f0c0c7e7041a4c27954f01028d1f8d227a00230dc5706964ca3e82ea47cb88"]],
   ["/ancestral/tubes/v6/Bound-2-Yahweh.mp4", [187858481, "video/mp4", "cc9f8e966b7551d58cd7d6748f3f97f61d9781cb0df6cec2c21f908bf2552cf0"]],
@@ -19,7 +20,7 @@ export async function tubeDownload(request, assets, path) {
   const film = films.get(path);
   if (!film) return new Response(null, {status: 404});
   // Only registered, immutable Creator films support embedded playback and saving.
-  const creator = /^\/ancestral\/tubes\/v[4-7]\//.test(path);
+  const creator = /^\/ancestral\/tubes\/v[4-8]\//.test(path);
   const access = creator ? {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Expose-Headers": "Content-Range, Accept-Ranges, ETag"

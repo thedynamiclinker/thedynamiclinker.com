@@ -13,6 +13,7 @@ test('the public host isolates compiled assets from private services',async()=>{
   for(const path of ['/', '/app.js','/homestead.js','/homestead.css','/farm-bts-ideas.css','/fonts/Ancestral-Han.woff','/art/seed.png',
     '/ancestral-checkpoint.json','/desktop.js','/desktop.css','/art/abc-yard.webp','/six-music/robo.opus',
     '/art/creator-chandelier-1.webp','/art/creator-church-2.webp','/art/creator-bound-2-1.webp','/art/creator-100-years-1.webp','/art/creator-milk-honey-1.webp',
+    '/art/creator-elastic-heart-1.webp',
     '/art/dog-petie.webp','/art/dog-briarwood-farm.webp','/art/dynasty-0.webp','/art/dynasty-8.webp']){
     const res=await read(path+'?discard=this');
     assert.equal(res.status,200);
@@ -26,6 +27,7 @@ test('the public host isolates compiled assets from private services',async()=>{
     assert.ok(allowed.includes('https://ld0.org/ancestral/tubes/v6/Bound-2-Yahweh.mp4'));
     assert.ok(allowed.includes('https://ld0.org/ancestral/tubes/v7/Milk-and-Honey-Yahweh.mp4'));
     assert.ok(allowed.includes('https://ld0.org/ancestral/tubes/v7/100-Years-Yahweh.mp4'));
+    assert.ok(allowed.includes('https://ld0.org/ancestral/tubes/v8/Elastic-Heart-Yahweh.mp4'));
     assert.ok(!allowed.includes('https://ld0.org'));
     assert.match(res.headers.get('Content-Security-Policy'),/connect-src https:\/\/ancestral\.run\/ancestral-checkpoint\.json https:\/\/ancestral\.run\/weather\/;/);
     assert.equal(res.headers.get('Cache-Control'),'no-cache, must-revalidate');
@@ -35,7 +37,7 @@ test('the public host isolates compiled assets from private services',async()=>{
   const count=hits.length;
   for(const path of ['/api/together','/yhwh/ios/ancestral/api/together','/api/ancestral/v1/send','/ancestral/invite/','/sw.js','/root-source.json','/fonts/../api/books/','/%2Fapi%2Ftogether',
     '/coo-release.json','/art/creator-church-3.webp','/art/creator-bound-2-2.webp','/art/creator-100-years-2.webp','/art/creator-milk-honey-2.webp',
-    '/art/creator-other-1.webp','/art/young-about.webp','/ancestral-checkpoint.json/other','/six-music/other.json',
+    '/art/creator-elastic-heart-2.webp','/art/creator-other-1.webp','/art/young-about.webp','/ancestral-checkpoint.json/other','/six-music/other.json',
     '/art/dog-petie.json','/art/dog/other.webp','/art/dynasty-notes.webp','/art/dynasty-9.webp']){
     assert.equal((await read(path)).status,404);
     assert.equal((await read(path,'POST')).status,405);
