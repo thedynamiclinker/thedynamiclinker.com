@@ -50,8 +50,10 @@ simulated delivery. **Verify Ancestral Worker access** checks secret rotation
 on a temporary Worker that has no routes or production data.
 
 Public game characters can carry their stable cast slug in `profile.castId`.
-The slug helps contacts on other devices match a player to the cast. It has
-no effect on permission checks. Keep local phonebook identifiers private.
+The slug helps contacts on other devices match a player to the cast. It
+grants no account permissions. The Wilmington house recognizes Susie and
+Mark by matching the signed-in player to the household adult's saved cast
+assignment. Keep local phonebook identifiers private.
 
 ## Delivery
 

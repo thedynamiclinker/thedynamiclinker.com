@@ -81,3 +81,90 @@ test('Only the pinned device may assign. Replays, wrong roles, expired invites, 
   store.get('trust:invitation:'+stale.ticket).until=0;
   await send(m,'trust-claim',stale,410);
 });
+
+test('Wilmington doors close at 8:30 Eastern for just the family visit, including active footsteps',async t=>{
+  const mark='4'.repeat(64),susie='5'.repeat(64),visitor='6'.repeat(64);
+  const role=k=>'p'+k.slice(0,12);
+  const start=Date.UTC(2026,11,31,1,29,59);
+  t.mock.timers.enable({apis:['Date'],now:start});
+  store.clear();
+  env.ANCESTRAL_OWNER_SHA256=digest(root);
+  obj=new AncestralPorch(ctx,env);
+  id=(await send(root,'family-me')).id;
+  const book=store.get('family');
+  book.seats={mei:{devices:[digest(m)]},ramya:{devices:[digest(r)]}};
+  book.tablet={owner:digest(root),device:digest(tablet),account:'tablet'};
+  book.players={};book.identities={};
+  for(const [device,castId] of [[mark,'mark'],[susie,'susie'],[visitor,'a-friend']]){
+    const card={account:device.slice(0,32),profile:{...profile('Mark'),castId}};
+    book.players[role(device)]={...card,device:digest(device)};
+    book.identities[role(device)]={...card,issuer:'jason'};
+  }
+  const pose=(place,extra={})=>({place,day:20261230,face:'up',x:11,y:12,preview:false,age:3,...extra});
+  const sync=(key,place,extra={},p={})=>send(key,'sync',{position:pose(place,p),...extra});
+  const inside='parents-up';
+  const lines=[];
+  for(const [key,k] of [[root,'jason'],[visitor,role(visitor)]]){
+    const response=await sync(key,inside,{wantMotion:true});
+    assert.ok(response.motion);
+    if(key===visitor)assert.equal(response.presence.place,inside);
+    const seat=obj.steps.seats.get(k),frames=[];
+    const ws={send:s=>frames.push(JSON.parse(s)),close(){}};
+    lines.push({line:seat.line={seat,ws,credit:15,last:start},frames});
+  }
+  const move=i=>obj.steps.receive(lines[i].line,JSON.stringify({position:pose(inside)}));
+  move(0);move(1);
+  assert.deepEqual(lines.map(x=>x.frames.length),[1,1]);
+  t.mock.timers.tick(1000);
+  move(0);move(1);
+  assert.deepEqual(lines.map(x=>x.frames.length),[1,1]);
+  assert.equal((await sync(root,inside)).visitors[role(visitor)],undefined);
+  for(const k of [m,r,tablet,mark,susie]){
+    const response=await sync(k,'parents-loft');
+    assert.equal(response.wilmingtonResident,true);
+    assert.equal(response.wilmingtonStay,false);
+    assert.equal(response.presence.place,inside);
+  }
+  for(const place of ['parents',inside,'parents-loft']){
+    const denied=await sync(visitor,place,{castId:'mark',wilmingtonStay:true,follow:'jason'});
+    assert.equal(denied.wilmingtonResident,false);
+    assert.equal(denied.following,'');
+    assert.equal(denied.presence,null);
+    assert.deepEqual(denied.visitors,{});
+  }
+  await sync(visitor,'parents-yard');
+  assert.equal((await sync(root,inside)).visitors[role(visitor)].place,'parents-yard');
+  for(const [min,open] of [[44,false],[45,true]]){
+    t.mock.timers.setTime(Date.UTC(2027,0,2,11,min));
+    await sync(root,inside);
+    assert.equal(!!(await sync(visitor,inside)).presence,open);
+  }
+
+  // No accidental carry-over from the scheduled trip. Summer uses EDT.
+  t.mock.timers.setTime(Date.UTC(2027,6,3,0,30));
+  assert.equal((await sync(root,inside)).wilmingtonStay,false);
+  assert.equal((await sync(visitor,inside,{wilmingtonStay:true})).presence.place,inside);
+  assert.equal((await sync(tablet,inside,{wilmingtonStay:true})).wilmingtonStay,false);
+  assert.equal((await sync(m,'parents-yard')).wilmingtonStay,false);
+  const replay={preview:true,day:20261231,minutes:1230};
+  assert.equal((await sync(visitor,inside,{},replay)).presence,null);
+  assert.equal((await sync(r,inside,{wilmingtonStay:true},replay)).wilmingtonStay,false);
+  assert.equal((await sync(visitor,inside)).visitors.ramya,undefined);
+  assert.equal((await sync(r,'parents-loft')).wilmingtonStay,true);
+  assert.equal((await sync(visitor,inside)).presence,null);
+  assert.equal((await sync(root,'outside',{},{townId:'austin'})).wilmingtonStay,true);
+  assert.equal((await sync(r,'rabbit',{},replay)).wilmingtonStay,true);
+  assert.equal((await sync(r,'parents')).wilmingtonStay,true);
+  assert.equal((await sync(m,'upstairs')).wilmingtonStay,false);
+  assert.equal((await sync(root,'neighbor-street',{wilmingtonStay:true})).wilmingtonStay,false);
+  assert.equal((await sync(root,inside,{wilmingtonStay:true})).wilmingtonStay,true);
+  obj=new AncestralPorch(ctx,env);
+  assert.equal((await sync(visitor,inside)).wilmingtonStay,true);
+  assert.equal((await sync(root,'crossroads:wilmington')).wilmingtonStay,true);
+  assert.equal((await sync(m,'airport:paris')).wilmingtonStay,false);
+  assert.equal((await sync(m,inside,{wilmingtonStay:true})).wilmingtonStay,true);
+  assert.equal((await sync(r,inside,{wilmingtonStay:false})).wilmingtonStay,false);
+  assert.equal((await sync(r,inside,{wilmingtonStay:true})).wilmingtonStay,true);
+  t.mock.timers.tick(36*3600000);
+  assert.equal((await sync(visitor,inside)).wilmingtonStay,false);
+});

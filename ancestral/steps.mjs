@@ -20,7 +20,7 @@ export class Steps {
     for(const role of this.seats.keys())this.drop(role);
     for(const line of this.pending)this.end(line);
   }
-  observe(role,device,data,p,until){
+  observe(role,device,data,p,until,canShare){
     const now=Date.now(),tab=data.session;
     let seat=this.seats.get(role);
     if(!p||typeof tab!=='string'||!/^[a-f0-9]{24}$/.test(tab)||!Number.isSafeInteger(data.tick)||until<=now){
@@ -36,7 +36,7 @@ export class Steps {
       this.seats.set(role,seat);
     }
     if(seat.place!==p.place||seat.day!==p.day)delete seat.ticket;
-    Object.assign(seat,{place:p.place,day:p.day,until});
+    Object.assign(seat,{place:p.place,day:p.day,until,canShare});
     if(offer){
       seat.ticket=token();
       seat.expiry=Math.min(now+maxHandshake,until);
@@ -131,10 +131,13 @@ export class Steps {
     if(!p)return this.end(line);
     // An in-flight step can cross a doorway before or after the HTTP sync.
     if(p.place!==place||p.day!==day)return;
+    // A house can close between two authorized HTTP steps.
+    if(line.seat.canShare&&!line.seat.canShare(p,now))return;
     this.foos.observe(role,{...line.seat,position:p},true);
     for(const seat of this.seats.values()){
       const peer=seat.line;
       if(!peer||peer===line||seat.place!==place||seat.day!==day||!this.live(peer,now))continue;
+      if(seat.canShare&&!seat.canShare(p,now))continue;
       this.send(peer,{role,position:p});
     }
   }
