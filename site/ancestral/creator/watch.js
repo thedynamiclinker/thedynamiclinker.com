@@ -4,8 +4,8 @@ const options=[...document.querySelectorAll('nav a')];
 function select(autoplay=false){
   const current=new URLSearchParams(location.search).get('film');
   const pick=options.find(a=>new URL(a.href).searchParams.get('film')===current)||
-    options.find(a=>a.dataset.film==='Chandelier-Yahweh-V2');
-  const version=pick.dataset.film.endsWith('-V2')?2:1;
+    options.find(a=>a.dataset.film==='Chandelier-Yahweh-V3')||options[0];
+  const version=Number(/-V(\d+)$/.exec(pick.dataset.film)?.[1]||1);
   const title=pick.parentNode.getAttribute('aria-label')+' · V'+version;
   const revision=pick.dataset.revision||version+3;
   const path='../tubes/v'+revision+'/'+pick.dataset.film+'.mp4';

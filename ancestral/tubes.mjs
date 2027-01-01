@@ -3,6 +3,8 @@
 const block = 10 * 1024 * 1024;
 const base = "/ancestral/tubes/v2/";
 const films = new Map([
+  ["/ancestral/tubes/v12/Take-Me-to-Church-Yahweh-V3.mp4", [120706889, "video/mp4", "d095bb4eb716620f3a686595648b4974d800306619a2feeac2ee3176cc970f60"]],
+  ["/ancestral/tubes/v12/Chandelier-Yahweh-V3.mp4", [245724426, "video/mp4", "231cf6e3e37ab00b9efab356be83120db5f452c0dbf72b6aab7a49e581be002e"]],
   ["/ancestral/tubes/v11/Elastic-Heart-YHWH-Abraham-V2.mp4", [302155075, "video/mp4", "1932b85236438b25156cd2131e9d82571f3d1d41bd4cf0448d4414f422cd05ad"]],
   ["/ancestral/tubes/v10/I-Drink-Your-Milkshake-YHWH.mp4", [55746533, "video/mp4", "c4413a652071794411095e2fa628d60948dcf6286301476570048276a325fa68"]],
   ["/ancestral/tubes/v9/From-Gods-Perspective-YHWH.mp4", [204210610, "video/mp4", "e850a0b6d4f049ebd0b8bb839623a686b58c84e4eb895016dcb96f8ecf743bbe"]],
