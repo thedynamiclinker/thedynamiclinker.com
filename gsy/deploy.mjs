@@ -75,8 +75,7 @@ async function cloud(token, path, method='GET', body) {
 }
 
 async function target() {
-  // Restrict every lookup to this domain, service or database. The zone, never
-  // an unrelated site's account setting, determines the Workers account.
+  // Prefer an exact active zone match on the normal deployment path.
   const candidates = new Set([process.env.GSY_CLOUDFLARE_API_TOKEN,
     process.env.CLOUDFLARE_ALIAS_API_TOKEN, process.env.CLOUDFLARE_API_TOKEN].filter(Boolean));
   for (const token of candidates) {
@@ -94,7 +93,24 @@ async function target() {
       return {api,token,account,zone,attached:domains.length>0};
     } catch (e) { console.warn(e.message); }
   }
-  if (gateway && !process.env.GSY_CLOUDFLARE_API_TOKEN) return null;
+  if (gateway && !process.env.GSY_CLOUDFLARE_API_TOKEN) {
+    // The registrar also hosts our ld0.org alias. A Workers deploy token can
+    // have Custom Domains access without listing all zones. Ask Workers to
+    // validate the exact zone name under its own permissions, like Wrangler.
+    // Never move a domain, replace a record, or deploy an extra account DB.
+    const token = process.env.CLOUDFLARE_ALIAS_API_TOKEN;
+    if (!token) return null;
+    const account = '2ee45c470cb2be89e84790986ab373a5'; // wrangler.aliases.jsonc
+    const api = (path,method,body) => cloud(token,'/accounts/'+account+path,method,body);
+    try {
+      const [domains, services] = await Promise.all([
+        api('/workers/domains?hostname='+host), api('/workers/domains?service='+name)
+      ]);
+      check([...domains,...services].every(d=>d.hostname===host && d.service===name),
+        'Conflicting Worker assignment. No custom domains will be moved.');
+      return {api,token,account,zone:null,attached:domains.length>0};
+    } catch (e) { console.warn(e.message); return null; }
+  }
   throw new Error('No configured token has access to the active '+host+' zone and Worker. Check GSY_CLOUDFLARE_API_TOKEN (Zone Read, Workers Scripts Write, and domain permissions).');
 }
 
@@ -134,10 +150,25 @@ async function publish() {
   } finally { rmSync(dir,{recursive:true,force:true}); }
   // Wrangler deploy in CI silently overrides existing DNS records. Use its
   // domain endpoint directly with all overrides off, only on first setup.
-  if (!attached) await api('/workers/scripts/'+name+'/domains/records','PUT',{
-    origins:[{hostname:host,zone_id:zone.id}], override_scope:false,
-    override_existing_origin:false, override_existing_dns_record:false
-  });
+  if (!attached) {
+    const base = '/workers/scripts/'+name+'/domains/';
+    const origins = [zone ? {hostname:host,zone_id:zone.id} : {hostname:host,zone_name:host}];
+    try {
+      if (!zone) {
+        const plan = await api(base+'changeset?replace_state=true','POST',origins);
+        check(plan.added?.length===1 && plan.added[0].hostname===host &&
+          !plan.removed?.length && !plan.updated?.length && !plan.conflicting?.length,
+          'Cloudflare did not confirm a single new, conflict-free custom domain.');
+        console.log('Cloudflare validated the new custom domain for '+host+'.');
+      }
+      await api(base+'records','PUT',{origins,override_scope:false,
+        override_existing_origin:false,override_existing_dns_record:false});
+    } catch (e) {
+      if (zone) throw e;
+      console.warn('::warning::'+e.message+' Connect the registrar account to finish the short address.');
+      return false;
+    }
+  }
   return true;
 }
 
