@@ -1,7 +1,11 @@
 {
-  "version": "0.330.0",
-  "summary": "LuTube and ABC House on Android now prepare updates while you play. Look for the dot when an update is ready.",
+  "version": "0.331.0",
+  "summary": "Find To Do on your phone. Tap a task to write notes and check off each line as you record the family voices.",
   "history": [
+    {
+      "version": "0.330.0",
+      "summary": "LuTube and ABC House on Android now prepare updates while you play. Look for the dot when an update is ready."
+    },
     {
       "version": "0.329.2",
       "summary": "Canceling the voice file picker keeps ABC House Settings open. You can try Daddy and Mommy without importing anything."
