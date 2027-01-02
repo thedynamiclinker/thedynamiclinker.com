@@ -1,0 +1,4 @@
+<resources>
+    <!-- Launchers without screen metrics get a native adaptive icon, including in the round slot. -->
+    <item type="mipmap" name="launcher">@mipmap/adaptive_launcher</item>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <!-- Tablet launchers at 600 dp and above use the full adaptive icon. -->
+    <item type="mipmap" name="launcher">@mipmap/adaptive_launcher</item>
+</resources>

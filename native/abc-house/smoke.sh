@@ -11,6 +11,12 @@ mkdir -p "$out"
 "$tools/aapt2" dump badging "$apk" > "$out/badging.txt"
 grep -F "package: name='$pkg'" "$out/badging.txt"
 grep -F "launchable-activity: name='$pkg.MainActivity'" "$out/badging.txt"
+"$tools/aapt2" dump resources "$apk" > "$out/resources.txt"
+"$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk" > "$out/manifest.txt"
+grep -F 'android:roundIcon(' "$out/manifest.txt"
+grep -F 'res/mipmap-anydpi-v26/adaptive_launcher.xml' "$out/resources.txt"
+grep -E '\(sw600dp(-v26)?\) @mipmap/adaptive_launcher' "$out/resources.txt"
+grep -E '\(sw1dp(-v26)?\) @mipmap/abc_house' "$out/resources.txt"
 if grep -F 'android.permission.INTERNET' "$out/badging.txt"; then
     echo 'ABC House should run entirely from the APK.' >&2
     exit 1
@@ -44,6 +50,9 @@ adb shell wm size 1280x800
 adb shell wm density 160
 # Have the package manager commit the entire APK before testing its launcher.
 adb install --no-incremental "$tmp/test.apk"
+# Check the resource Android actually resolves with the emulator's tablet metrics.
+adb shell cmd overlay lookup "$pkg" "$pkg:mipmap/launcher" | tee "$out/selected-icon.txt"
+grep -F 'adaptive_launcher.xml' "$out/selected-icon.txt"
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 user=$(adb shell am get-current-user | tr -d '\r')

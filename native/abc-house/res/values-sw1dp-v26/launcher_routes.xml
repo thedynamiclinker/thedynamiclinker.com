@@ -1,0 +1,4 @@
+<resources>
+    <!-- A reported phone width keeps the original bitmap. Tablet widths override this below. -->
+    <item type="mipmap" name="launcher">@mipmap/abc_house</item>
+</resources>

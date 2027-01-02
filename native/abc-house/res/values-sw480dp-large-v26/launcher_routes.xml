@@ -1,0 +1,4 @@
+<resources>
+    <!-- Compact tablets can report a large display below 600 dp. -->
+    <item type="mipmap" name="launcher">@mipmap/adaptive_launcher</item>
+</resources>
