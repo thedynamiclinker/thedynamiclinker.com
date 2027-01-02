@@ -483,3 +483,79 @@ test('What? streams admin files privately, posts once, supports ranges and keeps
   db.exec('UPDATE what_downloads SET expires=0');
   assert.equal((await route(owner.token)).status,403);
 });
+
+test('What? search and notification lookup stay inside the mailbox, with no read side effects',async t=>{
+  const {api}=await fixture(t);
+  const [mei,ramya]=(await api(0,'list')).people.map(p=>p.id);
+  const old=await api(0,'send',{peer:mei,nonce:'a'.repeat(24),body:'Meet by the DAM. 你好'});
+  const hidden=await api(0,'send',{peer:ramya,nonce:'b'.repeat(24),body:'Meet by the dam.'});
+  for(let i=0;i<30;i++)await api(0,'send',{peer:mei,nonce:String(i).padStart(24,'0'),body:'Meet here'});
+  const search=params=>api(1,'list',params);
+  assert.deepEqual((await search({locate:hidden.id})).matches,[]);
+  assert.equal((await search({locate:old.id})).matches[0].room,old.room);
+  assert.deepEqual((await search({search:'dam'})).matches.map(m=>m.id),[old.id]);
+  assert.equal((await search({search:'你好'})).matches.length,1);
+  assert.equal((await search({search:'Jason'})).matches.length,1);
+  assert.equal((await search({search:'%'})).matches.length,0);
+  const first=await search({search:'meet'});
+  assert.ok(first.more);
+  const last=await search({search:'meet',before:first.matches.at(-1).id});
+  assert.equal(last.more,false);assert.equal(last.matches.at(-1).id,old.id);
+  assert.equal((await api(1,'list')).threads[0].unread,31);
+  assert.equal((await api(0,'thread',{room:old.room})).messages.at(-1).status,1);
+  await api(1,'list',{locate:0},400);
+});
+
+test('What? mute silences only this recipient and room, across devices and expiration',async t=>{
+  const {api,db,drain,wakes,restart}=await fixture(t);
+  const [mei,ramya]=(await api(0,'list')).people.map(p=>p.id);
+  const {room}=await api(0,'send',{participants:[mei,ramya],title:'First',body:'hello',nonce:'1'.repeat(24)});
+  const key=(await api(1,'bell-key')).public;
+  const {alertKey}=await api(1,'bell',{endpoint:'https://web.push.apple.com/test/one',public:key});
+  const web=()=>api(1,'alert',{key:alertKey,as:undefined,accountId:undefined,session:undefined});
+  await api(3,'settings',{room,mute:1},403);
+  await api(1,'settings',{room,mute:7},400);
+  for(const mute of [1,24,168,-1]){
+    const {mutedUntil}=await api(1,'settings',{room,mute});
+    assert.ok(mutedUntil>Date.now());
+    assert.equal((await api(1,'thread',{room})).mutedUntil,mutedUntil);
+  }
+  await restart();
+  const hidden=await api(0,'send',{room,nonce:'2'.repeat(24),body:'hello'});
+  await drain();assert.equal(wakes.length,0);
+  assert.deepEqual((await web()).unreadIds,[]);
+  assert.ok((await api(1,'list',{alertsOnly:true})).pending.some(p=>p.id===hidden.id));
+  assert.deepEqual((await api(1,'list',{alertsOnly:true})).unreadIds,[]);
+  assert.ok((await api(2,'list')).unreadIds.includes(hidden.id));
+  const other=await api(0,'send',{peer:mei,nonce:'3'.repeat(24),body:'hello'});
+  db.exec('UPDATE what_mutes SET until=0');
+  const after=await api(0,'send',{room,nonce:'4'.repeat(24),body:'hello'});
+  assert.deepEqual((await web()).unreadIds,[other.id,after.id]);
+  assert.equal((await api(1,'list')).threads.find(t=>t.id===room).unread,3);
+  assert.equal((await api(1,'settings',{room,mute:0})).mutedUntil,0);
+});
+
+test('What? album publishes six photos atomically with one id, including retries',async t=>{
+  const {api,restart}=await fixture(t);
+  const [peer]=(await api(0,'list')).people.map(p=>p.id);
+  const album={peer,nonce:'6'.repeat(24),albumSize:6};
+  const image=i=>'data:image/jpeg;base64,/9j/AAAAAAA'+i;
+  const final={...album,body:'At the zoo',media:image(0)};
+  for(let photo=1;photo<=5;photo++){
+    await api(0,'send',final,400);
+    const piece={...album,media:image(photo),photo};
+    await api(0,'send',piece);await api(0,'send',piece);
+    assert.equal((await api(1,'list')).pending.length,0);
+  }
+  await api(0,'send',{...album,photo:4,media:image(2)},409);
+  const result=await api(0,'send',final),{id,room}=result;
+  await restart();
+  assert.deepEqual(await api(0,'send',final),result);
+  assert.deepEqual((await api(1,'list')).unreadIds,[id]);
+  assert.equal((await api(1,'thread',{room})).messages[0].albumSize,6);
+  for(let photo=0;photo<6;photo++){
+    const fields={room,message:id,photo:photo||undefined};
+    assert.equal((await api(1,'media',fields)).content,image(photo));
+    await api(2,'media',fields,403);
+  }
+});

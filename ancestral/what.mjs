@@ -15,6 +15,15 @@ const pageSize=28;
 const singleEmoji=/^(?!\p{Emoji_Modifier})(?:\p{RGI_Emoji}|[\p{Emoji}&&\p{Extended_Pictographic}]\uFE0F?)$/v;
 const schema=`
  CREATE TABLE IF NOT EXISTS what_settings (account TEXT PRIMARY KEY, receipts INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS what_mutes (
+   account TEXT, room TEXT, until INTEGER NOT NULL, through INTEGER NOT NULL, PRIMARY KEY(account,room)
+ );
+ CREATE TABLE IF NOT EXISTS what_album (
+   sender TEXT, nonce TEXT, room TEXT, photo INTEGER, total INTEGER, content TEXT NOT NULL, at INTEGER, message INTEGER,
+   PRIMARY KEY(sender,nonce,photo)
+ );
+ CREATE INDEX IF NOT EXISTS what_album_item ON what_album(message,photo);
+ CREATE INDEX IF NOT EXISTS what_album_temp ON what_album(at) WHERE message IS NULL;
  CREATE TABLE IF NOT EXISTS what_rooms (id TEXT PRIMARY KEY, title TEXT NOT NULL, latest INTEGER);
  CREATE TABLE IF NOT EXISTS what_pictures (room TEXT PRIMARY KEY, version TEXT NOT NULL, content TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS what_members (room TEXT, account TEXT, PRIMARY KEY(room,account));
@@ -56,7 +65,9 @@ export async function transfer(family,data){
 // Delivery is shared across devices. Each phone needs the unread IDs even
 // after another device has confirmed delivery. Only recipients have receipts.
 function unreadIds(sql,self){
-  return sql.exec(`SELECT message FROM what_receipts WHERE account=? AND seen IS NULL
+  return sql.exec(`SELECT r.message FROM what_receipts r JOIN what_messages m ON m.id=r.message
+    LEFT JOIN what_mutes q ON q.account=r.account AND q.room=m.room
+    WHERE r.account=? AND r.seen IS NULL AND r.message>coalesce(q.through,0)
     ORDER BY message DESC LIMIT 512`,self).toArray().map(r=>r.message).reverse();
 }
 export async function unregisterWhat(family,device,expected){
@@ -146,7 +157,7 @@ export async function what(family,book,me,role,account,roles,data){
   if(op==='what-bell')return bell(family,me,self,data,
     one('SELECT max(message) AS latest FROM what_receipts WHERE account=?',self).latest||0);
   const receipts=one('SELECT receipts FROM what_settings WHERE account=?',self)?.receipts!==0;
-  if(op==='what-settings'){
+  if(op==='what-settings'&&data.mute===undefined){
     if(typeof data.receipts!=='boolean')return fail('Choose a read receipt setting.');
     sql.exec('INSERT OR REPLACE INTO what_settings VALUES (?,?)',self,+data.receipts);
     return reply({receipts:data.receipts});
@@ -189,11 +200,29 @@ export async function what(family,book,me,role,account,roles,data){
     WHEN NOT EXISTS(SELECT 1 FROM what_receipts r WHERE r.message=m.id AND r.delivered IS NULL) THEN 2
     ELSE 1 END AS status`;
   const members=room=>query('SELECT account FROM what_members WHERE room=? ORDER BY account',room).map(x=>x.account);
+  if(op==='what-list'&&(data.search!==undefined||data.locate!==undefined)){
+    // A search never acknowledges a message. Scope both search and an alert
+    // tap to memberships in this mailbox, including chats beyond the inbox cap.
+    const find=data.locate!==undefined,before=data.before??Number.MAX_SAFE_INTEGER;
+    if(find?(!Number.isSafeInteger(data.locate)||data.locate<1):
+        (!clean(data.search,128)||!Number.isSafeInteger(before)||before<=0))return fail('Check your search.');
+    const q=find?'':data.search.trim().toLowerCase();
+    const direct=find?[]:people.filter(p=>p.name.toLowerCase().includes(q)).map(p=>[self,p.id].sort().join('.'));
+    const matches=query(`SELECT m.id,m.room,m.body,m.sender,m.at,c.title,c.latest,
+      (SELECT group_concat(account) FROM what_members WHERE room=m.room) AS ids
+      FROM what_messages m JOIN what_members u ON u.room=m.room JOIN what_rooms c ON c.id=u.room
+      WHERE u.account=? AND ${find?'m.id=?':`m.id<? AND (instr(lower(m.body),?)>0 OR
+        (m.id=c.latest AND (instr(lower(c.title),?)>0 OR c.id IN (SELECT value FROM json_each(?)))))`}
+      ORDER BY m.id DESC LIMIT ?`,self,...(find?[data.locate]:[before,q,q,JSON.stringify(direct)]),pageSize+1);
+    for(const m of matches)m.ids=m.ids.split(',');
+    return reply({self,matches:matches.slice(0,pageSize),more:matches.length>pageSize});
+  }
   if(op==='what-list'){
     const pending=query(`SELECT m.id,m.room,m.sender,m.body,m.at FROM what_receipts r
       JOIN what_messages m ON m.id=r.message WHERE r.account=? AND r.delivered IS NULL ORDER BY r.message LIMIT ?`,self,pageSize);
     if(data.alertsOnly===true)return reply({self,unreadIds:unreadIds(sql,self),pending,threads:[]});
-    const threads=query(`SELECT c.id,c.title,(SELECT version FROM what_pictures WHERE room=c.id) AS picture,m.sender,substr(m.body,1,120) AS preview,m.at,m.id AS latest,${status},
+    const threads=query(`SELECT c.id,c.title,
+      (SELECT until FROM what_mutes WHERE account=u.account AND room=c.id) AS mutedUntil,(SELECT version FROM what_pictures WHERE room=c.id) AS picture,m.sender,substr(m.body,1,120) AS preview,m.at,m.id AS latest,${status},
       (SELECT count(*) FROM what_receipts r JOIN what_messages x ON x.id=r.message WHERE r.account=? AND r.seen IS NULL AND x.room=c.id) AS unread,
       (SELECT group_concat(account) FROM what_members WHERE room=c.id) AS ids
       FROM what_members u JOIN what_rooms c ON c.id=u.room JOIN what_messages m ON m.id=c.latest
@@ -212,6 +241,16 @@ export async function what(family,book,me,role,account,roles,data){
   const existing=one('SELECT title FROM what_rooms WHERE id=?',room);
   const ids=existing?members(room):group?[...new Set([self,...data.participants])]:dm?[self,peer.id]:[];
   if(!ids.includes(self)||!existing&&!dm&&!group)return fail('Chat unavailable.',403);
+  if(op==='what-settings'){
+    if(!existing||![0,1,24,168,-1].includes(data.mute))return fail('Choose a mute duration.');
+    const mutedUntil=data.mute<0?Number.MAX_SAFE_INTEGER:data.mute?now+data.mute*3600000:0;
+    // Keep muted messages out of all devices' notification cursors even after
+    // expiry. The ordinary inbox, unread counts and receipts are independent.
+    const through=mutedUntil?one('SELECT latest FROM what_rooms WHERE id=?',room).latest:
+      one('SELECT through FROM what_mutes WHERE account=? AND room=?',self,room)?.through||0;
+    sql.exec('INSERT OR REPLACE INTO what_mutes VALUES (?,?,?,?)',self,room,mutedUntil,through);
+    return reply({mutedUntil});
+  }
   if(op==='what-download')return downloadFile(family,me,self,room,data.message);
   // Check membership above for reads as well as edits. A picture never
   // becomes a message or a public URL. Polls carry only its revision.
@@ -251,6 +290,11 @@ export async function what(family,book,me,role,account,roles,data){
     if(!existing||!Number.isSafeInteger(data.message))return fail('Choose an attachment.');
     const file=one('SELECT f.kind,f.content FROM what_media f JOIN what_messages m ON m.id=f.message WHERE m.room=? AND m.id=?',room,data.message);
     if(!file||file.kind==='movie'||file.kind==='file')return fail('Attachment unavailable.',404);
+    if(data.photo!==undefined){
+      if(file.kind!=='photo'||!Number.isInteger(data.photo)||data.photo<1||data.photo>11)return fail('Choose a photo.');
+      const item=one('SELECT content FROM what_album WHERE message=? AND photo=?',data.message,data.photo);
+      return item?reply(item):fail('Photo unavailable.',404);
+    }
     if(file.kind!=='video'||data.preview===true)return reply({content:file.content||null});
     const part=data.part??0;
     if(!Number.isInteger(part)||part<0||part>=75)return fail('Invalid part.');
@@ -263,6 +307,7 @@ export async function what(family,book,me,role,account,roles,data){
       return fail('Check message numbers.');
     if(!Number.isSafeInteger(before)||before<=0)return fail('Invalid page.');
     const messages=query(`SELECT m.id,m.sender,m.at,m.body,m.nonce,${status},m.quote,(SELECT kind FROM what_media WHERE message=m.id) AS media,
+      (SELECT total FROM what_album WHERE message=m.id AND photo=1) AS albumSize,
       f.name AS fileName,f.size AS fileSize,f.type AS fileType,
       substr(q.body,1,120) AS excerpt,q.sender AS author,r.seen,
       (SELECT max(delivered) FROM what_receipts WHERE message=m.id) AS deliveredAt,
@@ -291,7 +336,7 @@ export async function what(family,book,me,role,account,roles,data){
     const typing=(family.whatTyping??=new Map());
     if(data.typing===true)typing.set(self,{room,until:now+4000});
     const picture=existing?.title?one('SELECT version FROM what_pictures WHERE room=?',room)?.version:null;
-    const packet={room,ids,title:existing?.title||'',picture:picture||null,messages:page,more:messages.length>pageSize,watched,
+    const packet={room,ids,mutedUntil:one('SELECT until FROM what_mutes WHERE account=? AND room=?',self,room)?.until||0,title:existing?.title||'',picture:picture||null,messages:page,more:messages.length>pageSize,watched,
       unreadIds:unreadIds(sql,self),
       typing:ids.filter(id=>id!==self&&typing.get(id)?.room===room&&typing.get(id).until>now)};
     // A full group reacting to long messages can exceed the native 256 KiB
@@ -314,6 +359,30 @@ export async function what(family,book,me,role,account,roles,data){
   const {part,parts}=data;
   let kind,file,body=data.body;
   const previous=one('SELECT * FROM what_messages WHERE sender=? AND nonce=?',self,nonce);
+  // Stage photos 1..N-1. The first photo and caption commit the entire
+  // album as one message, one notification, and one set of read receipts.
+  const {albumSize,photo}=data;
+  if(albumSize!==undefined||photo!==undefined){
+    if(!Number.isInteger(albumSize)||albumSize<2||albumSize>12||parts!==undefined||part!==undefined||
+       data.upload!==undefined||typeof media!=='string'||media.length>160000||
+       !/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(media))return fail('Invalid photo album.');
+    if(photo!==undefined){
+      if(!Number.isInteger(photo)||photo<1||photo>=albumSize)return fail('Choose a photo.');
+      const old=one('SELECT room,total,content FROM what_album WHERE sender=? AND nonce=? AND photo=?',self,nonce,photo);
+      if(old){
+        if(old.room!==room||old.total!==albumSize||old.content!==media)return fail('Photo number already used.',409);
+        return reply({photo});
+      }
+      if(previous)return fail('Message number already used.',409);
+      sql.exec('DELETE FROM what_album WHERE message IS NULL AND at<?',now-30*60000);
+      if(one('SELECT count(*) AS n FROM what_album WHERE sender=? AND message IS NULL',self).n>=66)
+        return fail('Wait for the current uploads to finish.',429);
+      sql.exec('INSERT INTO what_album VALUES (?,?,?,?,?,?,?,NULL)',self,nonce,room,photo,albumSize,media,now);
+      return reply({photo});
+    }
+    const pieces=query('SELECT room,total FROM what_album WHERE sender=? AND nonce=?',self,nonce);
+    if(pieces.length!==albumSize-1||pieces.some(p=>p.total!==albumSize||p.room!==room))return fail('Incomplete album.');
+  }else if(one('SELECT 1 FROM what_album WHERE sender=? AND nonce=?',self,nonce))return fail('Album number already used.',409);
   if(data.upload!==undefined){
     if(media!==undefined||parts!==undefined||part!==undefined)return fail('Choose one attachment.');
     file=await stagedFile(family,me,self,room,ids,data,previous);
@@ -374,12 +443,15 @@ export async function what(family,book,me,role,account,roles,data){
     const {id}=one('INSERT INTO what_messages(room,sender,nonce,body,at,quote) VALUES(?,?,?,?,?,?) RETURNING id',room,self,nonce,body,now,quote);
     if(kind)sql.exec('INSERT INTO what_media VALUES (?,?,?)',id,kind,media||'');
     if(file)attachFile(sql,id,file);
+    if(albumSize)sql.exec('UPDATE what_album SET message=? WHERE sender=? AND nonce=?',id,self,nonce);
     if(kind==='video')sql.exec('UPDATE what_video SET message=? WHERE sender=? AND nonce=? AND room=? AND parts=?',id,self,nonce,room,parts);
     sql.exec('INSERT INTO what_receipts(message,account) SELECT ?,account FROM what_members WHERE room=? AND account<>?',id,room,self);
     sql.exec('UPDATE what_rooms SET latest=? WHERE id=?',id,room);
+    sql.exec('UPDATE what_mutes SET through=? WHERE room=? AND until>?',id,room,now);
     return id;
   });
   family.whatTyping?.delete(self);
-  wake(family,book,users,ids,self);
+  const muted=new Set(query('SELECT account FROM what_mutes WHERE room=? AND until>?',room,now).map(x=>x.account));
+  wake(family,book,users,ids.filter(id=>!muted.has(id)),self);
   return reply({room,id,at:now});
 }
