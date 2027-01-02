@@ -51,6 +51,64 @@ window.ABCStandalone=true;
   async function register(snapshot){
     return navigator.serviceWorker.register(home+'sw.js?set='+snapshot.id,{scope:home,updateViaCache:'none'});
   }
+  function waitForWorker(worker,allowWaiting=false){
+    return new Promise(resolve=>{
+      function check(){
+        if(worker.state==='activated'||worker.state==='redundant'||(allowWaiting&&worker.state==='installed')){
+          worker.removeEventListener('statechange',check);resolve();
+        }
+      }
+      worker.addEventListener('statechange',check);check();
+    });
+  }
+  function applyUpdate(worker){
+    return new Promise((resolve,reject)=>{
+      const channel=new MessageChannel();
+      const timer=setTimeout(()=>{channel.port1.close();reject(Error('Update timed out'));},10000);
+      channel.port1.onmessage=e=>{
+        clearTimeout(timer);channel.port1.close();resolve(e.data==='applying');
+      };
+      worker.postMessage({kind:'abc-apply'},[channel.port2]);
+    });
+  }
+  function setupUpdates(){
+    const box=document.querySelector('#abc-update');
+    if(!box||bts)return;
+    const status=box.querySelector('p'),button=box.querySelector('button');
+    if(native){
+      box.hidden=false;
+      box.querySelector('a').hidden=false;
+      status.textContent='If an update downloads, open it and tap Update in Android.';
+      return;
+    }
+    if(!('serviceWorker' in navigator))return;
+    box.hidden=false;button.hidden=false;
+    button.onclick=async()=>{
+      button.disabled=true;
+      status.textContent='Checking for updates…';
+      try{
+        const registration=await register(await latest());
+        // A launcher change can share the same game snapshot.
+        if(!registration.installing&&!registration.waiting)await registration.update();
+        const worker=registration.installing||registration.waiting;
+        if(!worker){status.textContent='ABC House is up to date.';return;}
+        status.textContent='Preparing games for offline play…';
+        await waitForWorker(worker,true);
+        if(worker.state==='redundant')throw Error('Incomplete update');
+        // A player who resumed during the download can finish playing.
+        if(entry.hidden){status.textContent='Update ready. Tap Update ABC House to finish.';return;}
+        resume.disabled=true;
+        if(worker.state==='installed'&&!await applyUpdate(worker)){
+          status.textContent='Close other ABC House windows, then try again.';return;
+        }
+        await waitForWorker(worker);
+        if(worker.state!=='activated')throw Error('Activation failed');
+        location.reload();
+      }catch{
+        status.textContent='Couldn’t update. Check your connection and try again.';
+      }finally{button.disabled=false;resume.disabled=false;}
+    };
+  }
   async function getAssets(){
     // A native wrapper can serve the very same two directories from its
     // read-only Android asset loader. Its signed package is the snapshot.
@@ -80,16 +138,7 @@ window.ABCStandalone=true;
     try{
       const registration=await register(snapshot);
       const worker=registration.installing;
-      if(worker&&!registration.active){
-        await new Promise(resolve=>{
-          function check(){
-            if(worker.state==='activated'||worker.state==='redundant'){
-              worker.removeEventListener('statechange',check);resolve();
-            }
-          }
-          worker.addEventListener('statechange',check);check();
-        });
-      }
+      if(worker&&!registration.active)await waitForWorker(worker);
     }catch{/* Private browsers may still play online using integrity-checked scripts. */}
     finally{sw.removeEventListener('message',progress);}
     return snapshot;
@@ -152,6 +201,7 @@ window.ABCStandalone=true;
     if(sudoku.every(key=>files[key]))modules.push(...sudoku.filter(key=>!modules.includes(key)));
     await Promise.all(modules.filter(key=>files[key]).map(key=>load(key,files[key])));
     resume.onclick=openHouse;
+    setupUpdates();
     openHouse();
     const dialog=document.getElementById('abc-house');
     if(!native)browserBack(dialog);

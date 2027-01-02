@@ -5,7 +5,7 @@ const id=new URL(self.location.href).searchParams.get('set');
 const prefix=bts?'bts-house-offline-':'abc-house-offline-';
 // Change this revision when changing the launcher itself. Each COO asset
 // update already changes the snapshot id independently of the shell.
-const cacheName=prefix+(bts?'6-':'5-')+id;
+const cacheName=prefix+'6-'+id;
 const shared=['/abc-house/shell.css','/abc-house/catalog.js','/abc-house/start.js'];
 const shell=shared.concat(['','manifest.webmanifest','icon.svg','icon-180.png',
                             'icon-192.png','icon-512.png'].map(file=>home+file));
@@ -54,7 +54,20 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
   try{await install();}
   catch(error){await caches.delete(cacheName);throw error;}
 })()));
-// A waiting update never replaces code while a child has the game open.
+// Only the landing screen can request early activation, and only if this
+// window is the only ABC House client. Otherwise wait for all games to close.
+if(!bts)self.addEventListener('message',e=>{
+  const scope=self.registration.scope;
+  if(e.data?.kind!=='abc-apply'||!e.source?.url?.startsWith(scope)||!e.ports[0])return;
+  e.waitUntil((async()=>{
+    const windows=await clients.matchAll({type:'window',includeUncontrolled:true});
+    if(windows.some(w=>w.url.startsWith(scope)&&w.id!==e.source.id)){
+      e.ports[0].postMessage('busy');return;
+    }
+    await self.skipWaiting();
+    e.ports[0].postMessage('applying');
+  })());
+});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   await clients.claim();
   for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==cacheName)await caches.delete(key);

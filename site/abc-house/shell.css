@@ -13,6 +13,14 @@ dialog::backdrop {background:#3256637a}
 #entry p {margin:0 0 .7em;max-width:25em}
 #entry button {font:inherit;color:#fff;padding:.6em 1.4em;background:#116d69;border:0;border-radius:2em;box-shadow:0 4px 0 #174e55}
 #entry a {display:flex;align-items:center;min-height:48px;margin-top:.65em;padding:0 1em;color:inherit}
+#abc-update {margin-top:1rem}
+#abc-update :is(a,button) {display:inline-flex;align-items:center;min-height:48px;margin:0;padding:.5em 1.2em;border:2px solid #116d69;border-radius:2em;background:#fff9e8;color:#115753;box-shadow:none;text-decoration:none}
+#abc-update p {margin:.65em auto 0;font-size:.9rem;font-weight:500;max-width:23em}
+#abc-update p:empty {display:none}
+@media(max-height:400px){
+  #entry:has(#abc-update:not([hidden])) img {display:none}
+  #entry:has(#abc-update:not([hidden])) h1 {margin-top:0}
+}
 #entry :is(a,button):focus-visible {outline:3px solid #183652;outline-offset:5px}
 @media(prefers-reduced-motion:no-preference){
   #entry img {animation:entry-bob 1.5s ease-in-out infinite alternate}

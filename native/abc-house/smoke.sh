@@ -127,8 +127,11 @@ PY
         read -r x y <<< "$point"
         adb shell input tap "$x" "$y"
         capture games 'Sudoku|Family Fling'
+        adb shell input keyevent KEYCODE_BACK
+        capture landing 'Update ABC House'
+        grep -qi 'Resume ABC House' "$out/landing.xml"
         adb shell pidof "$pkg"
-        echo 'ABC House opened the yard and switched to Page 2 offline.'
+        echo 'ABC House opened the yard, Page 2 and the update screen offline.'
         exit 0
     fi
 done

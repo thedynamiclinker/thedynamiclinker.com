@@ -138,9 +138,25 @@ with sync_playwright() as pw:
         back()
         expect(page.locator('#resume')).to_be_visible()
         expect(page.locator('#ancestral')).to_be_hidden()
+        update = page.get_by_role('link', name='Update ABC House')
+        expect(update).to_have_attribute('href', '/abc-house/update')
+        expect(page.locator('#abc-update p')).to_contain_text('open it and tap Update')
+        for width, height in [(320, 568), (740, 320)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            expect(update).to_be_in_viewport(ratio=1)
+            expect(page.locator('#resume')).to_be_in_viewport(ratio=1)
+            expect(page.locator('#abc-update p')).to_be_in_viewport(ratio=1)
+        # The Android host consumes the local link, leaving the game in place.
+        update.evaluate("""a => a.onclick = e => {
+            e.preventDefault();
+            window.updating = e.isTrusted && a.href;
+        }""")
+        update.tap()
+        assert page.evaluate('updating') == origin + 'abc-house/update'
         assert not page.evaluate('handleBack()')
         page.tap('#resume')
         expect(yard).to_be_visible()
+        expect(update).to_be_hidden()
         assert not errors, errors
 
-print('PASS offline ABC House, arithmetic, Dress Luna, matching, voices, tracing, Cutie Sort, Cat Sudoku, Family Fling, saves and Back')
+print('PASS offline ABC House, arithmetic, Dress Luna, matching, voices, tracing, Cutie Sort, Cat Sudoku, Family Fling, saves, Back and update link')
