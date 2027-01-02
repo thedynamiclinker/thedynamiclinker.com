@@ -161,6 +161,29 @@ for(const family of [true,false])test((family?'Family':'Legacy pair')+' relays v
   await send(host,snapshot,410);
 });
 
+test('Yayayay House games stay at the downstairs table, including when a player switches tables',async t=>{
+  const {post,alert}=await fixture(t);
+  const position={...table,place:'rabbit',x:227,y:288};
+  await post(host,'sync',{position:{...position,x:260}});
+  await post(host,'foosball-invite',{},409);
+  await post(host,'sync',{position});
+  const match=(await post(host,'foosball-invite')).foos.id;
+  assert.deepEqual((await post(guest,'sync')).foos.position,position);
+  assert.match((await post(guest,'foosball-accept',{match},409)).error,/Update Ancestral/);
+  await post(guest,'foosball-accept',{match,table:'rabbit'});
+  const kick=()=>post(guest,'foosball-frame',{match,frame:input});
+  await post(guest,'sync'); // Still at Pine Valley.
+  await kick();
+  await post(guest,'sync',{position});
+  assert.equal((await post(host,'foosball-frame',{match,frame:snapshot})).frame,null);
+  assert.deepEqual((await kick()).frame,snapshot);
+  assert.equal((await post(guest,'sync')).foos,null);
+  t.mock.timers.tick(3001);
+  await post(host,'foosball-invite');
+  await post(host,'sync');
+  assert.equal((await alert()).kind,'cancel');
+});
+
 test('The host session cannot be extended by game traffic. Socket departure, heartbeat expiry, restart and takeover cancel offers',async t=>{
   const {post,socket,invite,alert,restart}=await fixture(t);
   const a=await socket(host);

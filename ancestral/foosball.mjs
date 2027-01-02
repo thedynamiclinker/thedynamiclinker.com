@@ -16,7 +16,8 @@ function deal(m,side=-1){
   m.quiz={r:(last?.r||0)+1,score,side,choices,target,done};
   m.ready=Date.now()+(last?1000:1800);
 }
-const atTable=p=>p?.place==='food-pine-valley'&&Math.hypot(p.x-36,p.y-220)<=32;
+const atTable=p=>p?.place==='rabbit'?Math.hypot(p.x-227,p.y-288)<=32:
+  p?.place==='food-pine-valley'&&Math.hypot(p.x-36,p.y-220)<=32;
 const same=(a,b)=>a&&b&&a.device===b.device&&a.tab===b.tab;
 const away='Sorry, they walked away. Maybe next time.';
 const storageKey='foos:offers';
@@ -144,7 +145,7 @@ export class Foosball {
     if(!side)return; // An invited guest can be anywhere until they accept.
     if(!same(side,seat)||seat.until<=Date.now())return this.end(m,host);
     const p=seat.position;
-    if(m.offer.game!=='abc'&&(!atGame(m.offer.game,p)||p.day!==m.position.day)){
+    if(m.offer.game!=='abc'&&(!atGame(m.offer.game,p)||p.place!==m.position.place||p.day!==m.position.day)){
       if(host||side.arrived)this.end(m,host);
       return;
     }
@@ -197,8 +198,9 @@ export class Foosball {
     if(!m||m.offer.id!==match||!this.view(role,account))return fail(away,410);
     const host=m.host===role;
     if(op==='foosball-accept'&&!host){
-      // Older clients echo an unfamiliar game name but still assume a table.
-      if(data.game!==m.offer.game||data.game==='tilt'&&data.cabinet!=='dance')
+      // Older clients assume all table invitations lead to Pine Valley.
+      if(data.game!==m.offer.game||data.game==='tilt'&&data.cabinet!=='dance'||
+        m.position?.place==='rabbit'&&data.table!=='rabbit')
         return fail('Update Ancestral to join this game.');
       if(!m.g){
         m.g={tab:session,device,account,until:now+10000};
