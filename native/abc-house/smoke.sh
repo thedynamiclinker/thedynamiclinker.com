@@ -137,8 +137,16 @@ PY
         tap_button voices 'Import voices'
         capture picker 'com\.(google\.)?android\.documentsui'
         adb shell input keyevent KEYCODE_BACK
-        capture cancelled 'Import voices'
-        tap_button cancelled 'Done'
+        # Back on DocumentsUI can also dismiss the nested WebView dialog.
+        # In either case verify Settings remains usable without an import.
+        capture cancelled 'Import voices|Page 2'
+        if grep -qi 'Import voices' "$out/cancelled.xml"; then
+            tap_button cancelled 'Done'
+        else
+            tap_button cancelled 'Settings'
+            capture reopened 'Import voices'
+            tap_button reopened 'Done'
+        fi
         capture returned 'Page 2'
         echo 'Family voice settings opened the Android file picker and handled cancellation.'
         tap_button returned 'Page 2'
