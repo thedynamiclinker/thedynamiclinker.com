@@ -190180,7 +190180,20 @@ window.ABCAlphabet=(()=>{
       synth.speak(utterance);
     }catch{current=null;unavailable();}
   }
-  return {decks,speak,stop,fallback};
+  function short(deck,row){
+    // Short Latin equivalents for the quiz, not the traditional names.
+    const equivalents={
+      Hebrew:Object.fromEntries('Alef:A Bet:B Gimel:G Dalet:D He:H Vav:V Zayin:Z Het:KH Tet:T Yod:Y Kaf:K Lamed:L Mem:M Nun:N Samekh:S Ayin:A Pe:P Tsadi:TS Qof:Q Resh:R Shin:SH Tav:T'.split(' ').map(x=>x.split(':'))),
+      Greek:Object.fromEntries('Alpha:A Beta:B Gamma:G Delta:D Epsilon:E Zeta:Z Eta:E Theta:TH Iota:I Kappa:K Lambda:L Mu:M Nu:N Xi:KS Omicron:O Pi:P Rho:R Sigma:S Tau:T Upsilon:Y Phi:F Chi:KH Psi:PS Omega:O'.split(' ').map(x=>x.split(':'))),
+      Cyrillic:Object.fromEntries('Ah:A Beh:B Veh:V Geh:G Deh:D Ye:YE Yo:YO Zhe:ZH Ze:Z Ee:I Short-I:Y Ka:K El:L Em:M En:N Oh:O Pe:P Er:R Es:S Te:T Oo:U Ef:F Kha:KH Tse:TS Che:CH Sha:SH Shcha:SHCH Hard-sign:Ъ Y:Y Soft-sign:Ь Eh:E Yu:YU Ya:YA'.split(' ').map(x=>x.split(':'))),
+      Hangul:Object.fromEntries('giyeok:G nieun:N digeut:D rieul:R mieum:M bieup:B siot:S ieung:NG jieut:J chieut:CH kieuk:K tieut:T pieup:P hieut:H ssanggiyeok:KK ssangdigeut:TT ssangbieup:PP ssangsiot:SS ssangjieut:JJ'.split(' ').map(x=>x.split(':')))
+    };
+    const family=deck[4];
+    const map=equivalents[['Paleo-Hebrew','Proto-Sinaitic'].includes(family)?'Hebrew':family];
+    const name=row[1].replace(/^Final /,'');
+    return map?.[name]||map?.[name.replace(' ','-')]||name.toUpperCase();
+  }
+  return {decks,speak,stop,fallback,short};
 })();
 
 ;
@@ -195712,15 +195725,15 @@ window.ABCScripts=(()=>{
   }
   function label(deck,row){
     if(lesson(deck)&&['Syllables','Blocks'].includes(deck[0]))return row[2];
+    if(lesson(deck))return row[1];
     if(!deck[4])return row[1]+' · '+row[2];
-    if(row[1]==='Bet')return 'Bet (B)';
-    return row[1];
+    return ABCAlphabet.short(deck,row);
   }
   function group(name){
     if(api.korean&&name==='Hangul')return api.meaning;
     return name==='Hanzi'?api.meaning:alphabets.filter(d=>script(d)===name);
   }
-  function open(tools){
+  function open(tools,quick=false){
     if(panel)return;
     api=tools;selected=api.selection;selections=[];
     names=Object.keys(samples).filter(name=>!api.korean||name!=='Hanzi');
@@ -195729,7 +195742,7 @@ window.ABCScripts=(()=>{
     panel.oncancel=e=>{e.preventDefault();ABCHouse.back();};
     panel.onclick=e=>{if(e.target===panel)back();};
     document.body.append(panel);
-    menu();panel.showModal();
+    if(quick)quiz(false,true);else menu();panel.showModal();
   }
   function frame(title){
     api.stop();
@@ -195787,9 +195800,25 @@ window.ABCScripts=(()=>{
     active.autofocus=true;
     if(panel.open)active.focus();
   }
-  function quiz(mixed){
+  function quiz(mixed,quick=false){
     playing=true;
     let scripts=[],pages=[];
+    if(quick){
+      const chosen=(api.quizDecks||[]).map(i=>alphabets[i]).filter(Boolean);
+      if(!chosen.length)chosen.push(selected);
+      const random=api.random;
+      let pool=[];
+      const next=()=>{
+        if(!pool.length){
+          pool=chosen.flatMap(deck=>deck[1].map((row,index)=>[deck,index]));
+          if(random)pool=shuffle(pool);
+        }
+        const [deck,index]=pool.shift();
+        question(deck,index,false,next);
+      };
+      next();
+      return;
+    }
     const first=selected===api.selection?api.page:null;
     function next(){
       // One pass through every script before repeating. A name game stays
@@ -195829,7 +195858,7 @@ window.ABCScripts=(()=>{
     $('clue').textContent=mixed?caption:name;
     const prompt=()=>{
       if(mixed){
-        if(deck[4]&&!lesson(deck))api.speak('This is '+ABCAlphabet.fallback(alphabets.indexOf(deck),row)+'. Which writing system?');
+        if(deck[4]&&!lesson(deck))api.speak('This is '+ABCAlphabet.short(deck,row)+'. Which writing system?');
         else speakCard(deck,row);
       }else api.speak(what);
     };
@@ -195853,7 +195882,7 @@ window.ABCScripts=(()=>{
       const text=mixed?option:deck[2]==='en-US'?option[2]:label(deck,option);
       pick.textContent=text;
       hear.setAttribute('aria-label','Hear '+text);
-      hear.onclick=()=>mixed?api.speak(option):speakCard(deck,option);
+      hear.onclick=()=>mixed?api.speak(option):deck[4]&&!lesson(deck)&&deck[2]!=='en-US'?api.speak(text):speakCard(deck,option);
       pick.onclick=()=>{
         if(solved||pick.disabled)return;
         if(option!==answer){
@@ -195868,8 +195897,9 @@ window.ABCScripts=(()=>{
         $('clue').textContent=caption+' · '+name;
         $('result').textContent='★ +3 tickets';
         api.award();
-        $('model').onclick=()=>speakCard(deck,row);
-        speakCard(deck,row);
+        const sayAnswer=()=>deck[4]&&!lesson(deck)&&deck[2]!=='en-US'&&!mixed?api.speak(caption):speakCard(deck,row);
+        $('model').onclick=sayAnswer;
+        sayAnswer();
         $('next').focus({preventScroll:true});
       };
       $('choices').append(line);
@@ -196413,11 +196443,12 @@ window.ABCHouse=(()=>{
     clear();guide();resume();save();ABCFamily.newCard();
     if(speak)listen('both',true);
   }
-  function explore(which){
+  function explore(which,quick=false){
     // Browsing or playing a quiz must not change the child's tracing page.
     ABCScripts.open({
       meaning,hanzi,korean:bts(),traditional:book.traditional,stop,say,speak,readLetter,
       selection:decks[which],page:which===deck?card:null,
+      quizDecks:book.quizDecks?.length?book.quizDecks:[which],random:book.quizRandom,
       award(){book.tickets+=3;save();},
       trace(chosen,index,reopen){
         rememberTrace({reopen});
@@ -196434,7 +196465,7 @@ window.ABCHouse=(()=>{
           deck=which;show(index);
         }
       }
-    });
+    },quick);
   }
   function library(which=deck){
     stop();cancelStroke();
@@ -196442,6 +196473,7 @@ window.ABCHouse=(()=>{
     const shelf=$('library');
     shelf.hidden=false;
     shelf.dataset.deck=which;
+    shelf.classList.remove('abc-options-open');
     $('cards').setAttribute('aria-pressed','true');
     const sections=$('sections');
     shelf.innerHTML='<div class="abc-tabs"></div><div class="abc-picks"></div>';
@@ -196454,6 +196486,48 @@ window.ABCHouse=(()=>{
     more.onclick=()=>explore(which);
     header.append(sections,more);
     shelf.prepend(header);
+    if(sound()&&!bts()){
+      const row=document.createElement('div');row.className='abc-quick';
+      const toggle=document.createElement('button');toggle.type='button';toggle.textContent='Alphabets ▾';toggle.setAttribute('aria-expanded','false');
+      const ok=document.createElement('button');ok.type='button';ok.textContent='OK';ok.id='abc-deck-ok';
+      const quiz=document.createElement('button');quiz.type='button';quiz.textContent='Quiz';quiz.id='abc-quick-quiz';
+      const options=document.createElement('div');options.className='abc-quiz-options';options.hidden=true;
+      const settings=document.createElement('div');settings.className='abc-quiz-order';
+      const random=document.createElement('button');random.type='button';
+      const updateRandom=()=>{random.textContent=book.quizRandom?'Random ✓':'In order ✓';random.setAttribute('aria-pressed',String(book.quizRandom));};
+      random.onclick=()=>{book.quizRandom=!book.quizRandom;updateRandom();save();};updateRandom();
+      const all=document.createElement('button');all.type='button';all.textContent='All';all.onclick=()=>{
+        book.quizDecks=ABCAlphabet.decks.map((_,i)=>i);refresh();save();
+      };
+      const only=document.createElement('button');only.type='button';only.textContent='Only this';only.onclick=()=>{
+        book.quizDecks=[which];refresh();save();
+      };
+      settings.append(random,all,only);options.append(settings);
+      const choose=document.createElement('select');choose.setAttribute('aria-label','Open alphabet');
+      for(const [index,[name]] of ABCAlphabet.decks.entries()){
+        const option=document.createElement('option');option.value=index;option.textContent=name;choose.append(option);
+      }
+      choose.value=which;choose.onchange=()=>{book.quizDecks=[Number(choose.value)];save();library(Number(choose.value));};
+      options.append(choose);
+      const checks=document.createElement('div');checks.className='abc-quiz-checks';options.append(checks);
+      const refresh=()=>{
+        const chosen=book.quizDecks?.length?book.quizDecks:[which];
+        for(const checkbox of checks.querySelectorAll('input'))checkbox.checked=chosen.includes(Number(checkbox.value));
+      };
+      ABCAlphabet.decks.forEach(([name],i)=>{
+        const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.value=i;
+        input.onchange=()=>{
+          const chosen=new Set(book.quizDecks?.length?book.quizDecks:[which]);
+          if(input.checked)chosen.add(i);else chosen.delete(i);
+          book.quizDecks=chosen.size?[...chosen]:[which];refresh();save();
+        };
+        label.append(input,name);checks.append(label);
+      });refresh();
+      toggle.onclick=()=>{options.hidden=!options.hidden;toggle.setAttribute('aria-expanded',String(!options.hidden));shelf.classList.toggle('abc-options-open',!options.hidden);};
+      ok.onclick=()=>{deck=which;if(!book.quizDecks?.length)book.quizDecks=[which];show(0,false);};
+      quiz.onclick=()=>{if(!book.quizDecks?.length)book.quizDecks=[which];save();explore(which,true);};
+      row.append(toggle,quiz,ok);tabs.after(row,options);shelf.classList.add('abc-quick-shelf');
+    }else shelf.classList.remove('abc-quick-shelf','abc-options-open');
     tabs.classList.toggle('abc-wide-tabs',decks.length===4);
     shelf.classList.toggle('abc-letters',sound()||bts());
     if(!sound()&&!bts()){
@@ -196474,11 +196548,11 @@ window.ABCHouse=(()=>{
     // Retain the familiar first page. Extra writing systems open in
     // smaller groups so their tabs never push the cards off a phone.
     decks.forEach(([name,words],i)=>{
-      if(sound()&&(which<6?i>=6:decks[i][4]!==decks[which][4]))return;
+      if(sound()&&i>=6&&decks[i][4]!==decks[which][4])return;
       const b=document.createElement('button');b.type='button';
       b.textContent=name+' · '+words.length;
       b.setAttribute('aria-pressed',String(i===which));
-      b.onclick=()=>{if(which!==i){rememberTrace();library(i);}};
+      b.onclick=()=>{if(which!==i){rememberTrace();if(sound()&&!bts()){book.quizDecks=[i];save();}library(i);}};
       tabs.append(b);
     });
     tabs.style.setProperty('--decks',decks.length===4?4:Math.min(3,tabs.childElementCount));
@@ -196486,7 +196560,7 @@ window.ABCHouse=(()=>{
       const b=document.createElement('button');b.type='button';
       b.innerHTML='<span></span><small></small><em></em>';
       b.children[0].lang=lang(which);b.children[0].style.fontFamily=font(which);
-      b.children[0].textContent=glyph(ch);b.children[1].textContent=en;b.children[2].textContent=sound()?'':zh;
+      b.children[0].textContent=glyph(ch);b.children[1].textContent=sound()?ABCAlphabet.short(decks[which],decks[which][1][i]):en;b.children[2].textContent=sound()?'':zh;
       if(bts()&&!sound()&&which===2){
         const group=document.createElement('div');
         group.className='ot7-syllable';
@@ -196744,7 +196818,8 @@ window.ABCHouse=(()=>{
     book={tickets:Number.isSafeInteger(saved?.tickets)&&saved.tickets>0?saved.tickets:0,
       stamps:Array.isArray(saved?.stamps)?saved.stamps.filter(c=>stamps.has(c)):[],
       deck:saved?.deck,card:saved?.card,soundDeck:saved?.soundDeck,soundCard:saved?.soundCard,
-      traditional:saved?.traditional===true};
+      traditional:saved?.traditional===true,quizRandom:saved?.quizRandom!==false,
+      quizDecks:Array.isArray(saved?.quizDecks)?saved.quizDecks.filter(i=>Number.isInteger(i)&&ABCAlphabet.decks[i]):[]};
     // The old name deck opened with stage names. Restore a surviving
     // syllable by its glyph, never an unrelated card at the old position.
     if(bts()&&book.deck===2){
@@ -239132,7 +239207,7 @@ window.FarmReturnPixel=(()=>{
 
 ;
 /* farm-return-tablet.js */
-/* The passenger's tablet is a local toy. Each ride starts on LooTube.
+/* The passenger's tablet is a local toy. Each ride starts on LuTube.
    It never launches a phone app, starts a download or changes a saved game. */
 'use strict';
 window.FarmReturnTablet=(()=>{
@@ -239170,7 +239245,7 @@ window.FarmReturnTablet=(()=>{
     const root=show('Luna’s Pixel Tablet',
       '<div class="lt-device" role="group" aria-label="White Google Pixel Tablet">'+
         '<div class="lt-display" role="group" data-travel-tablet="">'+
-          '<div class="lt-bar"><div class="lt-brand"><img src="lutube/icon.png" alt=""><span>Loo<b>Tube</b></span></div>'+
+          '<div class="lt-bar"><div class="lt-brand"><img src="lutube/icon.png" alt=""><span>Lu<b>Tube</b></span></div>'+
             '<div class="lt-abc"><b>A</b><b>B</b><b>C</b> House</div><span>Hi, Luna!</span></div>'+
           '<div class="lt-video"><button type="button" class="lt-picture">'+
             canvas(160,90,'Luna’s movie')+'<span class="lt-progress"></span></button>'+
@@ -239186,10 +239261,10 @@ window.FarmReturnTablet=(()=>{
     function update(){
       const abc=state.app==='abc';
       display.dataset.travelTablet=state.app;
-      display.setAttribute('aria-label',abc?'ABC House':'LooTube');
-      toggle.textContent=abc?'Watch LooTube':'Play ABC House';
+      display.setAttribute('aria-label',abc?'ABC House':'LuTube');
+      toggle.textContent=abc?'Watch LuTube':'Play ABC House';
       get('.life-speaker p').textContent=(speaker==='luna'?'':names[speaker]+', ')+
-        (abc?'Luna, game time!':'I love LooTube!');
+        (abc?'Luna, game time!':'I love LuTube!');
       if(abc)ask();else title();
     }
     function swap(){
