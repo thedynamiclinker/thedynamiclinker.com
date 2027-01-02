@@ -25,6 +25,15 @@ def back():
     assert page.evaluate('handleBack()')
 
 
+def wait_for_audio(check, arg=None):
+    # Keep the app's script-src policy in effect while audio is decoded.
+    for _ in range(150):
+        if page.evaluate(check, arg):
+            return
+        page.wait_for_timeout(50)
+    raise AssertionError(f'Missing offline audio for {arg or "welcome"}')
+
+
 with sync_playwright() as pw:
     with pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),
                             args=['--autoplay-policy=no-user-gesture-required']) as browser:
@@ -41,6 +50,9 @@ with sync_playwright() as pw:
         settings.tap()
         expect(option).to_be_checked()
         expect(page.get_by_role('button', name='Import voices')).to_be_visible()
+        page.locator('[data-family-pack]').dispatch_event('cancel', {'bubbles': True, 'cancelable': False})
+        expect(option).to_be_visible()
+        expect(option).to_be_checked()
         page.evaluate('''() => { window.spoken = [];
             window.AncestralNative = {speakQuest: (id, line) => spoken.push([id, line])};
             const decode = AudioContext.prototype.decodeAudioData, buffers = new WeakMap();
@@ -59,8 +71,8 @@ with sync_playwright() as pw:
         }''')
         for who, name in [('jason', 'Daddy'), ('mei', 'Mommy')]:
             page.tap(f'[data-voice-person={who}]')
-            page.wait_for_function('([id,line]) => played.has(ABCSounds.parents?.[id][line])',
-                                   arg=[who, name + ' is home.'])
+            wait_for_audio('([id,line]) => played.has(ABCSounds.parents?.[id][line])',
+                           [who, name + ' is home.'])
             assert page.evaluate('id => Object.keys(ABCSounds.parents[id]).length', who) == 25
         page.tap('[data-voice-person=ramya]')
         assert page.evaluate('spoken.at(-1)') == ['abcRamya', 'Ramya is home.']
@@ -74,7 +86,7 @@ with sync_playwright() as pw:
         option.check()
         page.tap('#abc-settings-done')
         page.tap('#abc-hello')
-        page.wait_for_function('!!ABCSounds.everly?.welcome')
+        wait_for_audio('!!ABCSounds.everly?.welcome')
         for age in (3, 4):
             page.tap(f'button[data-age="{age}"]')
             page.tap('[data-visit=count]')
