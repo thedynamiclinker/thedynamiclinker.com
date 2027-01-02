@@ -82951,6 +82951,21 @@ window.FarmNeighbors=(()=>{
     const pine=FarmKin.pine(t),large=year>=2001&&year<=2016;
     return {year,pine,large,roxy:large&&FarmDogs.location('roxy',t)==='neighbor-scott'};
   }
+  // Temporary House visit. Keep the deck in Wilmington, outside the standalone app.
+  function houseIdeas(){
+    if(FarmGame.presence()?.place!=='neighbor-scott'||household().pine)return null;
+    return [
+      'Luna, can you find Ashley?',
+      'Luna, can you find Grandma Sheila’s red ball?',
+      'Luna, can you give Papa Scott a high five?',
+      'Luna, can you tell Mommy “I love you”?',
+      'Luna, can you go find Daddy and Mommy and make them kiss?',
+      'Luna, can you give Ramya a hug?',
+      'Luna, can you spin around five times?',
+      'Luna, can you find a white couch and flop on it?',
+      'Luna, can you go get one of your chicken nuggets and eat it?'
+    ];
+  }
   const hayesBirthday='2026-08-22';
   function hayesMonths(t=FarmDay.time()){
     const [year,month,day]=hayesBirthday.split('-').map(Number);
@@ -83068,7 +83083,11 @@ window.FarmNeighbors=(()=>{
       }
       person.neighbor=place;person.neighborKey=k;return person;
     });
-    if(place==='scott')group.push(...FarmDogs.locals(id,t));
+    if(place==='scott'){
+      group.push(...FarmDogs.locals(id,t));
+      if(household(t).year>=2026)group.push({id:'past:ashley',name:'Ashley',neighbor:place,
+        neighborKey:'ashley',pet:{species:'cat',breed:'black'}});
+    }
     const guest=place==='screening'?guestFor(t):null;
     if(Object.hasOwn(tickets,guest)){
       const [age,sex,avatar]=tickets[guest];
@@ -83149,6 +83168,8 @@ window.FarmNeighbors=(()=>{
   function meet(person){
     if(person.ride)return FarmSideRide.meet(person);
     const place=person.neighbor,k=person.neighborKey;
+    if(k==='ashley')return scene('Ashley','Good kitty! Ashley purrs and bats a red ball under the white couch.',[
+      ['Play ABC House',()=>{closeModal();ABCHouse.open();},'abc-visit'],['Bye, Ashley!',()=>closeModal(),'done']]);
     const s=read(),visits={...s.visits},d=day();
     const before=visits[k];visits[k]=before===undefined?d:before;
     write({visits});
@@ -83582,7 +83603,7 @@ window.FarmNeighbors=(()=>{
       k&&window.FarmSideRide?.gifted(k==='gage'?'campbell':'gage')&&FarmSideRide.giftLink(k),exit]);
   }
   FarmLife.register({susie,'street-paper':()=>paper()});
-  return {has,make,locals,visitors,meet,use,walk,day,read,write,drawing,customer,waitress};
+  return {has,make,locals,visitors,houseIdeas,meet,use,walk,day,read,write,drawing,customer,waitress};
 })();
 
 ;
@@ -192592,7 +192613,7 @@ window.ABCPorch=(()=>{
     }
     return cards;
   }
-  function realWorld(stage,key,book,tools){
+  function realWorld(stage,key,book,tools,visitIdeas){
     const isHouse=key==='house',selected=new Set();
     const arrow=symbol('M11 7 20 16l-9 9M3 16h17');
     const tick=symbol('M5 17l7 7L27 8');
@@ -192645,7 +192666,7 @@ window.ABCPorch=(()=>{
       </section>`;
       const say=stage.querySelector('.ah-say'),bubble=say.firstElementChild,friend=say.lastElementChild;
       const [previous,again,next]=stage.querySelector('.ah-play-actions').children;
-      let index=(book.rounds[key]||0)%cards.length;
+      let index=visitIdeas?0:(book.rounds[key]||0)%cards.length;
       function deal(){
         const [id,line]=cards[index];
         bubble.textContent=line;
@@ -192654,18 +192675,22 @@ window.ABCPorch=(()=>{
         // The old pig-3 pack holds the original recordings, including
         // the ones now in the upper half. Unrecorded lines use local speech.
         say.onclick=again.onclick=()=>{
-          if(!isHouse)tools.speak(line);
+          if(visitIdeas)tools.speak(line,true);
+          else if(!isHouse)tools.speak(line);
           else tools.say([line===movie?'directions':'pig-3',line]);
         };
-        book.rounds[key]=(index+1)%cards.length;
-        tools.save();
+        if(!visitIdeas){
+          book.rounds[key]=(index+1)%cards.length;
+          tools.save();
+        }
         say.onclick();
       }
       previous.onclick=()=>{index=(index+cards.length-1)%cards.length;deal();};
       next.onclick=()=>{index=(index+1)%cards.length;deal();};
       deal();
     }
-    if(isHouse)show([...(ABCHouse.age()===4?houseFour:houseThree),movie].map(line=>['pig',line]));
+    if(visitIdeas)show(visitIdeas.map(line=>['pig',line]));
+    else if(isHouse)show([...(ABCHouse.age()===4?houseFour:houseThree),movie].map(line=>['pig',line]));
     else choose();
   }
   function attach(d,tools){
@@ -192711,7 +192736,7 @@ window.ABCPorch=(()=>{
       b.innerHTML=`<span>${art}</span><b>${label}</b>`;
       board.append(b);
     }
-    let book,cleanup,where,host,timer,focus,restoreHost;
+    let book,cleanup,where,host,timer,focus,restoreHost,houseIdeas;
     const puppies=cast.querySelector('[data-visit=puppies]'),dress=doll.parentElement;
     const pig=cast.querySelector('[data-host=pig]');
     const group=document.createElement('button');
@@ -192851,7 +192876,7 @@ window.ABCPorch=(()=>{
       }
       if(outside){
         title.textContent=key==='house'?'House':'Family';
-        realWorld(newGame,key,book,tools);
+        realWorld(newGame,key,book,tools,key==='house'&&houseIdeas);
         return;
       }
       if(key==='angry')return;
@@ -192898,7 +192923,8 @@ window.ABCPorch=(()=>{
       }
     }
     for(const b of yard.querySelectorAll('[data-visit]'))b.onclick=()=>visit(b.dataset.visit);
-    return {greet(){bounce(together.firstChild);},start(saved){
+    return {greet(){bounce(together.firstChild);},start(saved,ideas){
+      houseIdeas=ideas;
       const four=window.ABCHouse.age()===4;
       const band=ABCHouse.bts(),sign=porch.querySelector('.ah-sign');
       board.querySelector('[data-visit=angry], [data-visit=fling]')?.remove();
@@ -196433,7 +196459,8 @@ window.ABCHouse=(()=>{
     resetGames(book);$('practice').hidden=false;
     selectSection(saved?.section);
     FarmGame.pause(true);
-    porch.start(book);
+    const visit=!bts()&&!window.ABCStandalone&&window.FarmNeighbors?.houseIdeas?.();
+    porch.start(book,visit);
     if(!dialog.open)dialog.showModal();
     if(bts()&&!music&&window.AngryBTS?.houseMusic){
       music=AngryBTS.houseMusic(dialog,owner);
@@ -196448,7 +196475,8 @@ window.ABCHouse=(()=>{
     window.speechSynthesis?.getVoices();
     const opening=book;
     show(card,false);
-    if(!bts()&&!greeted&&FarmLife.role==='luna'){
+    if(visit)porch.classic('house');
+    else if(!bts()&&!greeted&&FarmLife.role==='luna'){
       greeted=true;
       say(['everly','welcome']);
       porch.greet();
