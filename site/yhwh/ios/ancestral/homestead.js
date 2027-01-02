@@ -229617,7 +229617,13 @@ window.FarmSanDiegoArt=(()=>{
     if(o.id==='elephant'||o.id==='rhino'||o.id==='piglet'){
       e(x,y-2,29,6,o.id==='elephant'?'#5ac5c2':'#ae623d');r(x-21,y-3,6,1,white);
     }
-    sign(x,y+5,o.label.split(' ·')[0].toUpperCase(),party?'#713657':safari?'#81412e':pine);
+    if(safari){
+      const [genus,species]=o.label.toUpperCase().split(' ');
+      a.box(x-35,y+5,70,20,'#66392d',ink,gold);
+      a.text(x,y+9,genus,white);
+      a.text(x,y+16,species,'#ffda86');
+      for(const dx of [-31,30])r(x+dx,y+14,2,2,gold);
+    }else sign(x,y+5,o.label.split(' ·')[0].toUpperCase(),party?'#713657':pine);
   }
   function map(id,t,w,h,targets,stamps){
     const a=kit(w,h),city=id==='san-diego-city',safari=id==='safari-park',party=id==='san-diego-friends';
@@ -229745,6 +229751,16 @@ window.FarmSanDiego=(()=>{
     [plaza]:['peppa','bluey','judy','george','bingo','nick'],
     [park]:['giraffe','elephant','rhino','fox','bunny','panda']
   };
+  // The Safari Park naturalist and Luna disagree on the nomenclature.
+  // Keep their invented names local to this trail, with the same stamp IDs.
+  const safari={
+    giraffe:{name:'Alticollis frondiphaga',alias:'giraffe',hello:'I get the leaves nobody else can reach. How high can you reach, Luna?'},
+    elephant:{name:'Trombonasus pluvialis',alias:'Xiang (象)',hello:'Hi, Luna! I’m an elephant. Want a shower from my trunk?'},
+    rhino:{name:'Cornufrons luticola',alias:'rhino',hello:'I take a bath to get the mud ON. Want to help?'},
+    fox:{name:'Vulpella silentipes',alias:'fox',hello:'You can’t hear my feet, but you can see where they’ve been. Follow my tracks!'},
+    bunny:{name:'Gluteolus lanatus',alias:'fluff butt',hello:'Hi, Luna! Can you wiggle your nose and hop like a bunny?'},
+    panda:{name:'Anulicauda rubra',alias:'red panda',hello:'I sleep under a stripy blanket that grows out of my bottom. Can you find it?'}
+  };
   // Display name, first meeting, tap action and the three beats of the game.
   const friends={
     bunny:['Fluffbutts','Hi, Luna! We’re the Fluffbutts! Can you hop like a bunny?','Hop!','One little hop!','Two little hops!','Three! A big bunny hop for Luna!'],
@@ -229773,11 +229789,15 @@ window.FarmSanDiego=(()=>{
     const targets=[],blocks=[];
     function door(to,label,sign,x,y,width,height,exit=false){
       const dir=city&&!exit?'up':'down';
-      targets.push({kind:'portal',to,id:exit?'exit':to,label,sign,x,y,dir,arrival:{x,y:y+(dir==='up'?24:-29)},
+      // Enter just below the taller plaques so the player doesn't cover a name.
+      const arrival={x,y:y+(dir==='up'?24:id===park?-14:-29)};
+      targets.push({kind:'portal',to,id:exit?'exit':to,label,sign,x,y,dir,arrival,
         hitbox:{x:x-width/2,y:y-height+(dir==='down'?10:0),w:width,h:height}});
     }
     function look(key,label,x,y,w,h){
-      targets.push({kind:'look',sanDiego:id,id:key,label,verb:key==='book'?'Open':'Greet',x,y,hitbox:{x:x-w/2,y:y-h,w,h}});
+      // The second line of the park plaque extends below the usual target.
+      const hitbox={x:x-w/2,y:y-h,w,h:h+(id===park?5:0)};
+      targets.push({kind:'look',sanDiego:id,id:key,label,verb:key==='book'?'Open':'Greet',x,y,hitbox});
     }
     if(city){
       door('crossroads','Airport & footpaths','AIRPORT',198,246,80,31,true);
@@ -229795,7 +229815,7 @@ window.FarmSanDiego=(()=>{
       door(right,places[right],right===park?'SAFARI PARK':'ZOO',210,244,62,29);
       trails[id].forEach((key,i)=>{
         const x=54+i%3*92,y=i<3?115:198;
-        look(key,friends[key][0],x,y,80,69);
+        look(key,id===park?safari[key].name:friends[key][0],x,y,80,69);
         if(i>=3)blocks.push({key,x:x-28,y:y-36,w:56,h:27});
       });
     }
@@ -229824,7 +229844,7 @@ window.FarmSanDiego=(()=>{
     }
   }
   function speak(line,root){
-    const spoken=line.replaceAll('Xiang','Shyahng');
+    const spoken=line.replace(' (象)','').replaceAll('Xiang','Shyahng');
     const quiet=()=>{root.querySelector('.zoo-voice').textContent='No English voice is available on this device.';};
     if(window.AncestralNative?.speakZoo)return AncestralNative.speakZoo(spoken);
     const voice=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^en\b/i.test(v.lang));
@@ -229836,7 +229856,10 @@ window.FarmSanDiego=(()=>{
   }
   function use(o){
     if(o.id==='book')return book(o.sanDiego);
-    const key=o.id,[name,hello,action,...lines]=friends[key],seen=stamps();
+    const key=o.id,[,greeting,action,...lines]=friends[key],seen=stamps();
+    const entry=o.sanDiego===park?safari[key]:null;
+    const alias=entry?'Also known in some circles as a '+entry.alias+'.':'';
+    const hello=entry?entry.hello:greeting;
     if(!seen.includes(key)){
       seen.push(key);set('zooStamps',seen);
       if(seen.length===keys.length)FarmLife.event('san-diego-stamps','Luna’s stamp book is full. Fifteen friends at the zoo!');
@@ -229851,9 +229874,10 @@ window.FarmSanDiego=(()=>{
     }
     // Warm up the list on browsers that enumerate installed voices asynchronously.
     if(!window.AncestralNative?.speakZoo)window.speechSynthesis?.getVoices();
-    const root=show(name,'<button type="button" class="zoo-play" aria-label="'+escAttr(action)+'">'+canvas(158,79,name)+'</button>'+
+    const root=show(o.label,'<button type="button" class="zoo-play" aria-label="'+escAttr(action)+'">'+canvas(158,79,o.label)+'</button>'+
+      (entry?'<p class="zoo-alias">'+esc(alias)+'</p>':'')+
       '<p class="zoo-line" aria-live="polite">'+esc(hello)+'</p><small class="zoo-voice" role="status"></small>',[
-        [action,play,'play'],['Listen',()=>speak(hello,root),'listen'],
+        [action,play,'play'],['Listen',()=>speak(entry?alias+' '+hello:hello,root),'listen'],
         ['★ Stamps '+seen.length+'/'+keys.length,()=>book(o.sanDiego),'book'],['Back to the trail',closeModal,'leave']
       ],'zoo');
     root.querySelector('.zoo-play').onclick=play;
