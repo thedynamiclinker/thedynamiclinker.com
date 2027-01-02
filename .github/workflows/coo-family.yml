@@ -208,3 +208,4 @@ jobs:
       - run: |
           echo "::error::See the native input check. Other verified apps can still publish."
           exit 1
+# Jan 2 release catch-up: rerun signing after the 0.314.0 archive landed.
