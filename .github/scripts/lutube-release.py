@@ -158,7 +158,7 @@ def publish():
     api['run'](api['tools']('zipalign'), '-c', '4', source)
     package, code = api['metadata'](source)
     info = api['output'](api['tools']('aapt2'), 'dump', 'badging', source).splitlines()
-    check(package == PACKAGE and code >= 1 and (code != 1 or "versionName='1.0.0'" in info[0].split()) and
+    check(package == PACKAGE and code >= 2 and (code != 2 or "versionName='1.1.0'" in info[0].split()) and
           'application-debuggable' not in info and "native-code: 'arm64-v8a'" in info, 'Unexpected LuTube build')
     check(subprocess.run([api['tools']('apksigner'), 'verify', source], capture_output=True).returncode != 0,
           'LuTube must arrive unsigned')

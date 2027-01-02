@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
           repository: new-human-shell/ancestral
           # Pin the same shared player, catalog and downloader used by Ancestral.
-          ref: c9afe1acafc5b2aa2a23ddecdea5ccbfc8def6de
+          ref: e3659d0433b54a537bf989c4ea4530c75bda338c
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /ios/scripts/tubes/
@@ -33,7 +33,12 @@ jobs:
         with:
           python-version: '3.13'
       - name: Build LuTube with the shared offline library for iPhone and iPad
-        run: bash lutube/ios/build.sh
+        run: |
+          set -euo pipefail
+          bash lutube/ios/build.sh
+          unzip -p "$RUNNER_TEMP/LuTube-unsigned.ipa" Payload/LuTube.app/Info.plist > "$RUNNER_TEMP/LuTube.plist"
+          test "$(plutil -extract CFBundleShortVersionString raw "$RUNNER_TEMP/LuTube.plist")" = 1.1.0
+          test "$(plutil -extract CFBundleVersion raw "$RUNNER_TEMP/LuTube.plist")" -ge 2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: lutube-ios
