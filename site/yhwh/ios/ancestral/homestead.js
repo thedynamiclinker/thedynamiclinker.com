@@ -19132,7 +19132,8 @@ window.FarmHouses=(()=>{
       prop('basket',242,312,15,9);look('library',294,266,'Bookcases','Four shelves deep, from picture books to physics. A bookmark pokes out of a favorite story.',box(247,219,91,41));
       frame(339,223,28,34,'#462635',wood);
       dynasty(344,228,353,266,box(338,219,31,41));
-      area('Library',230,221,154,111);
+      FarmFoosball.install(id,FarmPlacesArt.kit(canvas),targets,blocks);
+      area('Library',206,221,178,111);
       stairs(304,206,'upstairs',true);
       // A south-facing bedroom. Cool reflected light across the quilt at night.
       paper(217,159,'#8ec8ab','#60ae91');windowAt(241);windowAt(350);
@@ -176298,28 +176299,6 @@ window.FarmPineValley=(()=>{
       box(x-7,87,15,10,'#32313b',ink,'#5c5b66');r(x-5,95,11,1,'#6a6972');
     }
   }
-  function foosball(a){
-    const {r,e,line,box}=a;
-    e(35,208,23,6,shadow);
-    for(const x of [18,43]){
-      line(x,191,x-3,210,ink,4);line(x+4,190,x+8,211,ink,4);
-      line(x+5,191,x+8,209,'#735045',2);
-    }
-    box(17,193,36,13,'#754d49',ink,honey);r(19,201,32,2,'#432e3a');
-    box(14,173,42,26,'#b8b3be',ink,ivory);box(16,175,38,20,'#468660',ink);
-    r(18,177,34,1,ice);r(18,192,34,1,ice);r(34,176,1,18,ivory);
-    e(35,185,4,4,ivory);e(35,185,3,3,'#468660');
-    for(const [x,left,n] of [[19,true,1],[23,true,2],[27,false,3],[32,true,5],[37,false,5],[42,true,3],[46,false,2],[50,false,1]]){
-      r(x,170,1,28,'#cccfd3');r(x,170,1,3,ink);
-      r(x-1,left?167:195,3,6,wood);r(x,left?168:196,2,4,sun);
-      for(let i=0;i<n;i++){
-        const y=176+Math.round(16*(i+.5)/n);
-        r(x-1,y-1,3,3,ink);r(x-1,y-1,2,2,left?'#ff5448':'#6457bc');
-      }
-    }
-    r(31,194,8,3,ink);r(39,181,2,2,ivory);
-    e(15,213,6,3,ink);e(15,211,6,3,red);r(12,205,6,6,red);e(15,205,6,2,ink);
-  }
   function room(a,t){
     const {w,h,r,e,f,box,sign,line}=a;
     windows(a,t);ceiling(a);
@@ -176354,7 +176333,6 @@ window.FarmPineValley=(()=>{
       box(x,130,21,22,pine,ink,ice);box(x+3,140,15,9,jade,ink,ice);
     }
     a.table(45,156,15);
-    foosball(a);
     // The white leaflet spinner and the two-sided rolling shelves.
     box(100,135,17,27,ivory,ink,paper);r(107,161,3,5,ink);r(102,166,13,2,ink);
     for(const x of [102,109])for(let y=138;y<162;y+=8){
@@ -176470,7 +176448,6 @@ window.FarmPineValley=(()=>{
       ['adult','Adult · Reading room',317,110,305,26,70,40],
       ['computers','Computers',348,110,305,66,70,37],
       ['spinner','Book selections',107,177,99,132,20,36],
-      ['foosball','Play foosball',36,220,11,166,47,48],
       ['sandbox','Play in the sandbox',197,184,145,134,68,41],
       ['nest','The Nest · Family storytime',248,166,216,126,65,47],
       ['quiet','Sandpiper · Quiet reading',334,175,304,118,61,48],
@@ -176479,8 +176456,9 @@ window.FarmPineValley=(()=>{
       ['shelf-south','Pick up a book',331,232,299,181,62,40]
     ])targets.push({id:key,label,kind:'look',pineValley:true,x,y,hitbox:{x:u,y:v,w:width,h:height}});
     const blocks=[[9,90,208,10],[305,90,67,9],[14,132,62,24],[99,137,18,30],
-      [146,140,66,34],[305,135,58,30],[15,177,40,34],[63,191,68,29],[218,207,60,21],[300,191,60,29]]
+      [146,140,66,34],[305,135,58,30],[63,191,68,29],[218,207,60,21],[300,191,60,29]]
       .map(([x,y,w,h])=>({x,y,w,h}));
+    FarmFoosball.install(id,FarmPlacesArt.kit(floor),targets,blocks);
     return {name:'Pine Valley Library',w,h,blocks,seats,targets,spawn,spots,
       bounds:{x:9,y:90,w:w-18,h:h-99},
       stepActor(a){
@@ -176549,7 +176527,6 @@ window.FarmPineValley=(()=>{
     if(target.id==='desk')return meet();
     if(target.id==='nest')return story();
     if(target.id==='sandbox')return sandbox();
-    if(target.id==='foosball')return FarmFoosball.table();
     if(target.id==='puzzles')return puzzles();
     if(target.id==='shelf'||target.id==='adult')return read();
     if(target.id==='quiet')return show('Sandpiper',text('A table by the window. All you can hear is somebody turning a very thin page.'),
@@ -200692,6 +200669,7 @@ window.FarmGame=(()=>{
       if(t.fromWires&&window.FarmWires?.use?.(t,area))return;
       if(t.fromSky&&window.FarmSkyTown?.use?.(t))return;
       if(t.nocturneHome&&window.FarmNocturne?.useHome?.(t))return;
+      if(t.id==='foosball')return FarmFoosball.table();
       if(area==='cowboys')return FarmCowboys.look(t,time);
       if(elsewhere(area)&&FarmElsewhere.use(t,time))return;
       if(window.FarmChildWorld?.look?.(t,area,time))return;
@@ -240139,7 +240117,8 @@ window.FarmFoosballGame=(()=>{
       // the final score together with the winner from the other table.
       if(s.winner===m.side+1&&s.score[m.side]===5&&s.score[1-m.side]<5){
         const bead=m.side?'blue':'red';
-        FarmLife.event('foosball-five','At Pine Valley I slid the last '+bead+' bead across. Five to '+s.score[1-m.side]+'.');
+        const venue=FarmGame.presence()?.place==='rabbit'?'Yayayay House':'Pine Valley';
+        FarmLife.event('foosball-five','At '+venue+' I slid the last '+bead+' bead across. Five to '+s.score[1-m.side]+'.');
       }
       root.querySelector('.foos-play').hidden=true;
       root.querySelector('.foos-end').hidden=false;
@@ -240222,15 +240201,64 @@ window.FarmFoosballGame=(()=>{
 
 ;
 /* farm-foosball.js */
-/* The physical table in Pine Valley. The invitation ID only locates a match.
+/* The tables at Pine Valley and Yayayay House. The invitation ID only locates a match.
    The current installation has to own the invited seat before it can travel. */
 'use strict';
 window.FarmFoosball=(()=>{
-  const {show,text,fine}=FarmPage,place='food-pine-valley';
+  const {show,text,fine}=FarmPage;
+  const pine='food-pine-valley';
+  const tables={
+    [pine]:{x:36,y:220,name:'Pine Valley Library'},
+    rabbit:{x:227,y:288,name:'Yayayay House'}
+  };
+  // The same anchor drives the art, solid footprint, tap and multiplayer arrival.
+  function install(place,{d,r,e,line,box},targets,blocks){
+    const {x,y}=tables[place];
+    targets.push({kind:'look',id:'foosball',label:'Play foosball',x,y,hitbox:{x:x-25,y:y-54,w:47,h:48}});
+    blocks.push({key:'foosball',x:x-21,y:y-43,w:40,h:34});
+    const ink='#26354a',ice='#a1e6db',wood='#aa5938',honey='#e49b52',sun='#ffd372',
+      red='#ca3346',ivory='#fff5e3',shadow='#37273c47';
+    d.save();d.translate(x-36,y-220);
+    e(35,208,23,6,shadow);
+    for(const x of [18,43]){
+      line(x,191,x-3,210,ink,4);line(x+4,190,x+8,211,ink,4);
+      line(x+5,191,x+8,209,'#735045',2);
+    }
+    box(17,193,36,13,'#754d49',ink,honey);r(19,201,32,2,'#432e3a');
+    box(14,173,42,26,'#b8b3be',ink,ivory);box(16,175,38,20,'#468660',ink);
+    r(18,177,34,1,ice);r(18,192,34,1,ice);r(34,176,1,18,ivory);
+    e(35,185,4,4,ivory);e(35,185,3,3,'#468660');
+    for(const [x,left,n] of [[19,true,1],[23,true,2],[27,false,3],[32,true,5],[37,false,5],[42,true,3],[46,false,2],[50,false,1]]){
+      r(x,170,1,28,'#cccfd3');r(x,170,1,3,ink);
+      r(x-1,left?167:195,3,6,wood);r(x,left?168:196,2,4,sun);
+      for(let i=0;i<n;i++){
+        const y=176+Math.round(16*(i+.5)/n);
+        r(x-1,y-1,3,3,ink);r(x-1,y-1,2,2,left?'#ff5448':'#6457bc');
+      }
+    }
+    r(31,194,8,3,ink);r(39,181,2,2,ivory);
+    e(15,213,6,3,ink);e(15,211,6,3,red);r(12,205,6,6,red);e(15,205,6,2,ink);
+    d.restore();
+  }
   const game=()=>window.FarmFoosballGame;
   const title=k=>FarmLife.names[k]||'A player';
   const valid=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
-  const nearby=p=>p?.place===place&&Math.hypot(p.x-36,p.y-220)<=32;
+  function nearby(p,place=p?.place){
+    const spot=tables[place];
+    return !!spot&&p?.place===place&&Math.hypot(p.x-spot.x,p.y-spot.y)<=32;
+  }
+  const venue=m=>tables[m.position?.place]?.name||tables[pine].name;
+  function arrive(place){
+    if(place==='rabbit'){
+      const {x,y}=tables.rabbit;
+      if(!FarmGame.standWhere({scene:'inside',house:'home',map:place,x,y,face:'up'}))return false;
+    }else FarmGame.visitPlace(pine,'foosball');
+    return nearby(FarmGame.presence(),place);
+  }
+  function visit(place){
+    FarmFollow.end();
+    if(arrive(place))table();
+  }
   const request=(op,fields)=>FarmTogether.foosball(op,fields);
   const quit=['Leave',()=>closeModal(),'leave'];
   const rail='<div class="foos-surface foos-preview"><canvas width="324" height="110" role="img" aria-label="The wooden rail and players"></canvas></div>';
@@ -240267,7 +240295,7 @@ window.FarmFoosball=(()=>{
     b.type='button';b.id='foosball-invite';b.dataset.match=id;
     b.textContent=(m.name||title(m.host))+(abc(m)?' invited you to ABC House':' invited you to play foosball');
     const detail=document.createElement('small');
-    detail.textContent=abc(m)?'Join the picture race':'Play now · Pine Valley Library';
+    detail.textContent=abc(m)?'Join the picture race':'Play now · '+venue(m);
     b.append(detail);b.onclick=()=>openInvite(id);stage.append(b);
   }
   function status(message){
@@ -240291,7 +240319,7 @@ window.FarmFoosball=(()=>{
       },'foos-npc'],['Invite a player',players,'foos-invite'],FarmTogether.active()&&alerts]);
   }
   function players(){
-    const roles=FarmTogether.members(),here=k=>nearby(FarmTogether.pose(k));
+    const roles=FarmTogether.members(),place=FarmGame.presence()?.place,here=k=>nearby(FarmTogether.pose(k),place);
     if(!roles.length)return page('Invite a player',text('Connect with someone in family play to invite them here.'),[
       ['Invite to Ancestral',()=>FarmInvites.picker(),'foos-family'],['Back',()=>FarmNavigation.pop()||table(),'foos-table']]);
     roles.sort((a,b)=>Number(here(b))-Number(here(a))||title(a).localeCompare(title(b)));
@@ -240306,14 +240334,15 @@ window.FarmFoosball=(()=>{
       if(mine())return page('Waiting for '+title(peer()),rail+
         text('You can close this and stay beside the table. Walking away cancels the invitation.'),[
           ['Wait here',closeModal,'foos-wait'],['Cancel invitation',()=>leave(id),'foos-cancel']]);
-      return page('Foosball at Pine Valley',text((current.name||title(peer()))+' invited you to play.'),[
+      return page('Foosball at '+venue(current),text((current.name||title(peer()))+' invited you to play.'),[
         ['Join at the table',()=>openInvite(id),'foos-join'],['Decline',()=>leave(id),'foos-decline'],alerts]);
     }
     const here=nearby(FarmGame.presence());
-    page('Foosball',text('At Pine Valley Library in Wilmington, go left past the blue shelf. Look below the green chairs.'),[
-      here?['Play foosball',table,'foos-table']:FarmSpaceTime.allowed()&&['Go to the table',()=>{
-        FarmFollow.end();FarmGame.visitPlace(place,'foosball');table();
-      },'foos-go'],alerts,quit]);
+    const travel=!here&&FarmSpaceTime.allowed();
+    page('Foosball',text('At Yayayay House, look beside the downstairs bookcases across from Luna’s playroom. At Pine Valley Library in Wilmington, go left past the blue shelf and look below the green chairs.'),[
+      here&&['Play foosball',table,'foos-table'],
+      travel&&FarmLife.household&&[tables.rabbit.name,()=>visit('rabbit'),'foos-home'],
+      travel&&[tables[pine].name,()=>visit(pine),'foos-go'],alerts,quit]);
   }
   async function invite(other,kind){
     const race=kind==='abc';
@@ -240332,7 +240361,7 @@ window.FarmFoosball=(()=>{
         if(!abc(foos)||!ABCDuel.waiting(other))return leave(foos.id);
         return ABCDuel.pending(foos);
       }
-      if(!nearby(FarmGame.presence()))return leave(foos.id);
+      if(!nearby(FarmGame.presence(),foos.position.place))return leave(foos.id);
       if(modal.open&&modal.dataset.kind==='life-foosball-lobby')inbox();
     }catch(e){if(serial===ticket){if(race)ABCDuel.error(e.message);else status(e.message);}}
     finally{if(serial===ticket)busy=false;}
@@ -240352,7 +240381,7 @@ window.FarmFoosball=(()=>{
     if(walked)status('You left the table. Invitation cancelled.');
   }
   function move(p){
-    if(current&&!abc(current)&&mine()&&!nearby(p)&&!busy)leave(current.id,true);
+    if(current&&!abc(current)&&mine()&&!nearby(p,current.position?.place)&&!busy)leave(current.id,true);
   }
   function away(){
     if(activeId||mine())stop();
@@ -240380,15 +240409,14 @@ window.FarmFoosball=(()=>{
     if(FarmYears.age()!==age){FarmDay.rememberVisit();FarmLife.set('age',age);}
     FarmDay.restoreClock(p.preview?{previewDate:date.toISOString().slice(0,10),preview:p.minutes,ticking:!!p.ticking}:
       {previewDate:null,preview:null});
-    FarmGame.visitPlace(place,'foosball');
-    if(!nearby(FarmGame.presence()))throw Error('Couldn’t reach the table.');
+    if(!arrive(p.place))throw Error('Couldn’t reach the table.');
   }
   async function accept(id){
     if(joining||busy)return;
     const ticket=serial;
     pendingTap='';joining=id;busy=true;
     try{
-      const {foos}=await request('accept',{match:id,game:current?.game});
+      const {foos}=await request('accept',{match:id,game:current?.game,table:current?.position?.place});
       if(ticket!==serial)return;
       if(foos?.id!==id||foos.guest!==FarmLife.role||foos.stage!=='playing')throw Error(cancelled);
       // Back or Decline can win the race with the response.
@@ -240455,7 +240483,7 @@ window.FarmFoosball=(()=>{
       return ABCDuel.live(m,mine()?0:1,title(peer()));
     }
     if(activeId===m.id)return;
-    if(!nearby(FarmGame.presence()))return leave(m.id);
+    if(!nearby(FarmGame.presence(),m.position?.place))return leave(m.id);
     pendingTap='';button()?.remove();start(m);
   }
   // Use the existing authenticated motion socket. Fall back to one in-flight
@@ -240578,7 +240606,7 @@ window.FarmFoosball=(()=>{
   window.addEventListener('hashchange',deepLink);
   // Clear the fragment before the sign-in and family auto-resume load handlers.
   deepLink();
-  return {table,inbox,openInvite,sync,move,receive,reset,away,hasBell,
+  return {install,visit,table,inbox,openInvite,sync,move,receive,reset,away,hasBell,
     raceOffer:()=>current,raceInvite:k=>invite(k,'abc'),raceExit:leave,settings};
 })();
 
@@ -256356,10 +256384,10 @@ window.FarmSpaceTime=(()=>{
     add(entries.get('wilmington'),'jarrod-christmas','Jarrod’s house · Christmas 2026',
       ()=>FarmGame.visitPlace('neighbor-jarrod-up'),
       'Jarrod Jason Six Feet Apart quest RPG Christmas upstairs bedroom').preset='2026-12-25 17:59';
-    add(entries.get('wilmington'),'pine-foosball','Foosball',()=>{
-      FarmGame.visitPlace('food-pine-valley','foosball');
-      FarmFoosball.table();
-    },'Pine Valley table soccer table football');
+    add(entries.get('wilmington'),'pine-foosball','Foosball',()=>FarmFoosball.visit('food-pine-valley'),
+      'Pine Valley table soccer table football');
+    if(FarmLife.household)add(entries.get('austin'),'home-foosball','Foosball · Yayayay House',()=>FarmFoosball.visit('rabbit'),
+      'Yayaya House Pflugerville library table soccer table football');
     const london=entries.get('london');
     const city=add(london,'square-mile','City of London',()=>FarmLondon.travel('city'),'financial district square mile','city');
     for(const s of FarmLondon.nodes){
