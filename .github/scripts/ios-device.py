@@ -11,6 +11,8 @@ import zipfile
 
 # These paths are the build inputs, so unrelated hub commits never discard an IPA.
 APPS = {
+    "LuTube": ("lutube-ios.yml", "lutube-ios", "org.rootenterprise.lutube",
+               [".github/workflows/lutube-ios.yml"]),
     "YTDL": ("ytdl-ios.yml", "ytdl-ios", "org.rootenterprise.ytdl",
              [".github/workflows/ytdl-ios.yml", "native/ytdl-ios"]),
     "BTSIdeas": ("bts-ideas-ios.yml", "bts-ideas-ios", "org.rootenterprise.btsideas",
@@ -88,7 +90,7 @@ def publish(app):
             if path.is_file() and path.read_bytes() == ipa.read_bytes():
                 print(f"{app} is current")
                 return
-            if app in ("BTSHouse", "BTSIdeas", "GoStrokeYourself", "YTDL") and path.is_file():
+            if app in ("BTSHouse", "BTSIdeas", "GoStrokeYourself", "YTDL", "LuTube") and path.is_file():
                 def build_number(file):
                     with zipfile.ZipFile(file) as archive:
                         return int(plistlib.loads(archive.read(f"Payload/{app}.app/Info.plist"))["CFBundleVersion"])
@@ -104,7 +106,9 @@ def publish(app):
             if subprocess.run(["git", "push", "origin", "HEAD:master"]).returncode == 0:
                 # Pushes by GITHUB_TOKEN do not trigger the normal hub workflow.
                 output("gh", "workflow", "run", "publish-hub.yml", "--ref", "master")
-                output("gh", "workflow", "run", "coo-family.yml", "--ref", "master")
+                # LuTube is available for personal signing only.
+                if app != "LuTube":
+                    output("gh", "workflow", "run", "coo-family.yml", "--ref", "master")
                 return
             time.sleep(attempt + 1)
         raise RuntimeError("Could not fast-forward the hub")
