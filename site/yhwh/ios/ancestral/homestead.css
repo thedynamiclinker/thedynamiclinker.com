@@ -1158,6 +1158,32 @@ body { background:var(--light) url("art/paper-grain.png") repeat; }
   #modal .pocket-main .pocket-dock:has(~.pocket-pins){margin-bottom:3px}
 }
 
+/* Keep the two destinations beside each other, even in a busy dialogue. */
+#modal .phone-gift{
+  --case:#193a3a;--edge:#102833;--accent:#ffdc79;--key:#b9f6d9;
+  display:grid;gap:9px;margin:10px 0 0;padding:10px;background:var(--case);color:#fff9e9;
+  border:2px solid var(--edge);border-radius:6px;box-shadow:inset 0 2px #ffffff25,0 2px var(--edge);
+  font:19px/1.04 var(--farm-pixel)
+}
+#modal[data-kind=life-seoul-booth] .phone-gift{--case:#402568;--edge:#24163c;--accent:#ffe193;--key:#e4cdff}
+#modal[data-kind=life-seoul-booth] .phone-gift:first-child{--case:#29214d;--key:#93f5dc}
+#modal .phone-gift>div:first-child{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center}
+#modal .phone-gift strong{color:var(--accent);font-size:1.32em;font-weight:400}
+#modal .phone-gift canvas{width:48px;image-rendering:pixelated;grid-row:span 2}
+#modal .gift-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#modal .gift-actions button{
+  min-height:48px;padding:5px 8px;text-align:center;white-space:pre-line;font:20px/1 var(--farm-pixel);
+  color:#24163c;background:var(--key);border-color:var(--edge);box-shadow:inset 0 2px #ffffff85
+}
+#modal .gift-actions button+button{background:#ffe5a6}
+#modal .gift-actions button:is(:active,:focus-visible){background:#fff;outline:2px solid #fff}
+@media(max-height:650px){
+  #modal .phone-gift{margin-top:6px;padding:6px;gap:5px;font-size:17px}
+  #modal[data-kind=life-seoul-booth] .life-actions{margin-top:8px}
+  #modal .gift-actions button{padding:2px 5px;min-height:44px;font-size:18px}
+  #modal .phone-gift canvas{width:40px}
+}
+
 /* farm-desk.css */
 /* The desktop stays inside a single system dialog. The screen scrolls,
    leaving all window controls reachable when the phone keyboard opens. */
@@ -7977,15 +8003,6 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps.pocket-pins butto
   padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
-#modal .seoul-feature .life-option{
-  background:#482578;color:#fff6fd;border-color:#2a1544;
-  box-shadow:inset 0 2px #9165bf;padding:12px;font-size:21px;line-height:1.08;
-}
-#modal .seoul-feature .life-option small{color:#e3d0ff;font-size:18px;line-height:1.06}
-#modal .seoul-feature .life-option:is(:focus-visible,:active){background:#315548;border-color:#13352b;box-shadow:inset 0 2px #61ceb1}
-#modal .seoul-feature .life-option:is(:focus-visible,:active) small{color:white}
-#modal .seoul-feature canvas{float:left;width:54px;height:54px;margin:0 10px 0 0;image-rendering:pixelated}
-
 /* farm-hospital.css */
 /* The two brass fixtures are part of the game, including its normal back button. */
 body.farm-active #modal:is([data-kind=life-nh-lift],[data-kind=life-nh-desk]){
@@ -8027,9 +8044,6 @@ body.farm-active #modal:is([data-kind=life-nh-lift],[data-kind=life-nh-desk]){
 #modal .nh-speaker p{margin:4px 0 0;line-height:1.1}
 #modal .nh-speaker strong{color:#15584f;font-weight:400}
 #modal .nh-speaker canvas{width:100%;border:3px solid #523238;box-shadow:0 3px #ae7950;image-rendering:pixelated}
-#modal .nh-offer{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:14px 0 0;padding:12px;background:#193a3a;color:#fff5cc;border:2px solid #302635;font:19px/1.08 var(--farm-pixel)}
-#modal .nh-offer strong{color:#ffcd62;font-size:1.28em;font-weight:400}
-#modal .nh-offer canvas{width:54px;image-rendering:pixelated;grid-row:span 2;align-self:center}
 #modal [data-choice^=stroke-]{color:#fff7d6;background:#156257;border-color:#203d3d;box-shadow:inset 0 2px #54a684,0 2px #2d342a;text-align:center}
 @media(max-width:380px){
   #modal .nh-panel button{grid-template-columns:38px 52px 1fr;gap:5px;padding:5px 4px;min-height:58px;font-size:20px}
@@ -8734,6 +8748,113 @@ body.farm-active #modal[data-kind=life-cartridge]{width:min(456px,97%);max-heigh
   .cy-head canvas{width:26px;height:26px}
   .cy-book .yh-title{font-size:22px}
   .cy-book .yh-row button,.cy-book .cy-tags button{font-size:18px;padding-inline:1px}
+}
+
+/* farm-review.css */
+#modal[data-kind=life-admin-questions] {
+  width:min(98vw,560px);max-width:98vw;height:min(96dvh,760px);max-height:96dvh;
+  border:3px solid #392739;border-radius:4px;overflow:hidden;
+  background:#fff1ce;box-shadow:0 4px #301d2b;
+}
+#modal[data-kind=life-admin-questions] .dialog-inner{
+  height:100%;padding:0;display:grid;grid-template-rows:auto minmax(0,1fr);
+}
+#modal[data-kind=life-admin-questions] .dialog-head{
+  margin:0;padding:3px 8px;background:#183b43;border-bottom:2px solid #102d33;
+  box-shadow:inset 0 2px #34616a;
+}
+#modal[data-kind=life-admin-questions] #modal-title{
+  font:400 27px/1 var(--farm-pixel);color:#fff3ca;text-shadow:0 2px #162b47;letter-spacing:normal;
+}
+#modal[data-kind=life-admin-questions] .dialog-head :is(.game-return,.close){
+  background:transparent;color:#fff3ca;box-shadow:none;border:0;
+}
+#modal[data-kind=life-admin-questions] :is(#editor,.little-life){
+  height:100%;min-height:0;min-width:0;margin:0;padding:0;
+}
+#modal[data-kind=life-admin-questions] .life-actions:empty{display:none}
+#modal #aq{
+  display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;min-width:0;color:#372534;
+  background:linear-gradient(#fff1ceb0,#ffecbda0),url('art/paper-grain.png') 0 0/64px 64px,#fff1ce;
+}
+#aq,#aq *{
+  box-sizing:border-box;font:400 21px/1.07 var(--farm-pixel);letter-spacing:normal;
+  text-shadow:none;text-transform:none;overflow-wrap:anywhere;
+}
+#modal #aq button{
+  color:#40273a;background:#ffe2a2;border:2px solid #563b3e;border-radius:5px;min-height:39px;
+  padding:6px 12px;box-shadow:inset 0 2px #fff5ca,0 2px #8f5f45;margin:0;white-space:normal;
+}
+#modal #aq button.aq-dark,#modal #aq button[aria-pressed=true]{
+  background:#185e58;color:#fffbdb;border-color:#163e41;box-shadow:inset 0 2px #45827a,0 2px #163e41;
+}
+#modal #aq button.aq-gold{background:#ffd16a;box-shadow:inset 0 2px #ffefaf,0 2px #643f33}
+#modal #aq button:disabled{opacity:.58}
+#modal #aq button:active:enabled{transform:translateY(2px);box-shadow:none}
+#aq .aq-bar{
+  display:flex;align-items:center;gap:12px;padding:9px 14px;background:#12645c;color:#fff6d4;
+  border-bottom:3px solid #183b43;box-shadow:inset 0 2px #358778;
+}
+#aq .aq-bar img{width:48px;height:48px;image-rendering:pixelated}
+#aq .aq-stats{flex:auto;min-width:0}
+#aq-count{font-size:23px}
+#aq .aq-track{height:11px;border:2px solid #102c34;background:#173c43;margin-top:5px}
+#aq .aq-track div{height:100%;background:#ffcf64;box-shadow:inset 0 2px #fff0a7}
+#modal #aq #aq-email{display:flex;align-items:center;gap:8px;min-height:42px}
+#aq-email:before{
+  content:'';display:block;width:20px;height:14px;border:2px solid #412437;
+  background:linear-gradient(144deg,transparent 43%,#412437 44% 56%,transparent 57%) right top/50% 75% no-repeat,
+    linear-gradient(36deg,transparent 43%,#412437 44% 56%,transparent 57%) left top/50% 75% no-repeat,#fff5d6;
+}
+#aq .aq-content{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 20px 24px;text-align:left}
+#aq .aq-row,#aq .aq-area{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#aq .aq-area{margin:22px 0 6px;justify-content:start}
+#aq strong,#aq .aq-area strong{color:#135852}
+#aq .aq-area span{background:#eed099;color:#643e33;padding:3px 8px;border-radius:4px;font-size:19px}
+#aq h2{font-size:31px;line-height:1.02;color:#3e2432;margin:10px 0 18px}
+#aq .aq-choices{display:grid;gap:11px}
+#modal #aq .aq-choices button{
+  background:#fff9e6;display:flex;align-items:center;gap:10px;text-align:left;
+  padding:10px;min-height:56px;box-shadow:inset 0 -3px #f4dfb5,0 2px #a8704e;
+}
+#modal #aq .aq-choices button[aria-pressed=true]{
+  background:#d9f3d6;color:#124b46;box-shadow:inset 0 -3px #b6d7b9,0 2px #2e716c;
+}
+#aq .aq-num{
+  flex:none;display:grid;place-items:center;width:28px;height:28px;
+  background:#23685e;color:#fff6d4;box-shadow:0 2px #163e41;border-radius:3px;
+}
+#aq .aq-label{flex:auto;min-width:0;font-size:23px}
+#aq .aq-label strong{display:block;font-size:18px;margin-bottom:3px}
+#aq .aq-guess{flex:none;font-size:17px;background:#ffe096;color:#753a25;padding:4px 6px;border-radius:3px}
+#modal #aq textarea{
+  display:block;width:100%;resize:vertical;background:#fff8e4;color:#352432;
+  padding:9px;margin:18px 0 12px;border:2px solid #9b7157;border-radius:4px;
+  box-shadow:inset 0 2px #eed8b7;user-select:text;-webkit-user-select:text;
+}
+#aq textarea::placeholder{color:#74534a;opacity:1}
+#aq .aq-hint{color:#6c473e;font-size:19px}
+#aq .aq-tabs{margin:16px 0}
+#modal #aq .aq-tabs button{flex:auto;padding:5px}
+#aq pre{font:14px/1.25 monospace;white-space:pre-wrap;color:#16473f}
+#aq .aq-error{color:#942b32}
+#modal #aq :is(#aq-import,#aq-finish){margin-top:15px}
+@media(max-width:430px),(max-height:690px){
+  #aq .aq-bar{padding:7px 9px;gap:8px}
+  #aq .aq-bar img{width:38px;height:38px}
+  #aq-count{font-size:20px}
+  #aq .aq-content{padding:10px 12px 16px}
+  #aq .aq-area{margin:14px 0 4px}
+  #aq h2{font-size:27px;margin:6px 0 12px}
+  #aq .aq-label{font-size:21px}
+  #modal #aq .aq-choices button{padding:8px;gap:7px;min-height:48px}
+  #modal #aq textarea{margin:14px 0 8px;padding:6px}
+}
+@media(max-width:369px){
+  #modal #aq #aq-email{font-size:0;gap:0;padding:8px}
+  #aq .aq-guess{font-size:16px}
+  #aq .aq-content{padding:9px}
+  #aq .aq-label,#aq-count{font-size:19px}
 }
 
 /* farm-admin.css */

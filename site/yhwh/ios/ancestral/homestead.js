@@ -45542,6 +45542,7 @@ window.FarmHistoryDog=(()=>{
 window.FarmDevices=(()=>{
   const {group,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
+    admin:['Admin','#12645c'],
     goStrokeYourself:['Stroke','#ffbf32','Go Stroke Yourself'],onTimeGame:['On Time','#178c99'],
     historyDog:['history.dog','#194d41'],abcHouse:['ABC House','#ffd054'],btsHouse:['BTS House','#8549be'],btsIdeas:['BTS Ideas','#462576'],telepathy:['Telepathy','#44217c'],
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
@@ -45645,8 +45646,9 @@ window.FarmDevices=(()=>{
     appIcon(icon,id,star);
     return icon;
   }
+  let rabbit;
   function appIcon(el,id,star){
-    const fine=id==='system'||id==='spacetime'||id==='btsIdeas';
+    const fine=id==='admin'||id==='system'||id==='spacetime'||id==='btsIdeas';
     if(fine&&el.width!==72)el.width=el.height=72;
     const d=el.getContext('2d'),{rect:r,ellipse:e}=FarmArt.brush(d);
     const scale=el.width/18;d.setTransform(scale,0,0,scale,0,0);
@@ -45655,7 +45657,11 @@ window.FarmDevices=(()=>{
     r(2,1,14,16,'#172336');r(1,3,16,12,'#172336');r(2,1,14,15,color);r(1,3,16,11,color);
     r(3,1,12,1,'#ffffff66');r(3,15,12,1,'#00000030');
     const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
-    if(id==='score'){
+    if(id==='admin'){
+      if(!rabbit){rabbit=new Image();rabbit.src='art/admin-rabbit.png';}
+      if(rabbit.naturalWidth)d.drawImage(rabbit,2,1.5,14,14);
+      else if(!rabbit.complete)rabbit.addEventListener('load',()=>appIcon(el,id,star),{once:true});
+    }else if(id==='score'){
       // Inset the play mark on the white tile, using the same grid as What? and GPT.
       d.save();d.scale(.5,.5);
       const red='#f51632';
@@ -46213,6 +46219,50 @@ window.FarmDevices=(()=>{
       FarmNavigation.replace();home();
     }
   });
+  // Locations share the two destinations. A browser handoff must never
+  // write to the current character's inventory or borrow another save.
+  const downloads={btsHouse:'bts-house',btsIdeas:'bts-ideas',abcHouse:'abc-house',goStrokeYourself:'go-stroke-yourself'};
+  function visitDownload(url){
+    if(window.AncestralNative?.openBook)AncestralNative.openBook(url);
+    else window.open(url,'_blank','noopener,noreferrer');
+  }
+  function realPhone(id){
+    if(id==='telepathy')return visitDownload('https://ld0.org/yhwh/ios/ancestral/telepathy/');
+    if(!Object.hasOwn(downloads,id)||id==='goStrokeYourself'&&!strokeApp.allowed())return;
+    const slug=downloads[id],name=apps[id][2]||apps[id][0];
+    const open=path=>()=>{
+      if(id!=='goStrokeYourself'||strokeApp.allowed())visitDownload('https://ld0.org/'+path);
+    };
+    const android=['Download for Android',open('yhwh/android/'+slug+'.apk'),'gift-android','Open the APK to finish installing.'];
+    const apple=['iPhone or iPad',open('yhwh/ios/#'+slug),'gift-apple','See install options for '+name+'.'];
+    const ios=window.AncestralNative?.platform==='ios'||/iPhone|iPad|iPod/.test(navigator.userAgent);
+    show(name,fine('Install on your real phone. The first download needs internet.'),[
+      ...(ios?[apple,android]:[android,apple]),
+      ['Open in browser',open(slug+'/'),'gift-browser','Choose Add to Home Screen from the browser menu or Share.'],
+      ['Back',handleBack,'gift-back']
+    ],'real-phone');
+  }
+  function gift(root,id,description,installed,activate,key,externalKey){
+    const name=apps[id][2]||apps[id][0];
+    const card=document.createElement('section');
+    card.className='phone-gift';card.dataset.gift=id;card.setAttribute('aria-label',name);
+    card.innerHTML='<div><strong>'+esc(name)+'</strong><span>'+esc(description)+'</span></div><div class="gift-actions"></div>';
+    card.firstChild.prepend(iconCanvas(id));
+    const buttons=card.lastChild;
+    function refresh(){
+      const verb=installed()?'Open':'Install';
+      buttons.firstChild.textContent=verb+' on\nin-game phone';
+      buttons.firstChild.setAttribute('aria-label',verb+' '+name+' on my in-game phone');
+    }
+    FarmPage.actions([
+      ['',()=>{activate();refresh();},key],
+      ['Install on\nreal phone',()=>realPhone(id),externalKey]
+    ],buttons);
+    refresh();
+    buttons.lastChild.setAttribute('aria-label','Install '+name+' on my real phone');
+    root.querySelector('.life-actions').before(card);
+    root.closest('form').addEventListener('farm-resume',refresh);
+  }
   // A personal in-game shortcut. Keep the standalone app's save in its own
   // origin and follow its current release instead of bundling a second copy.
   const strokeApp=(()=>{
@@ -46229,13 +46279,13 @@ window.FarmDevices=(()=>{
     }
     function open(){
       if(!installed())return false;
-      if(window.AncestralNative?.openBook)AncestralNative.openBook(url);
-      else window.open(url,'_blank','noopener,noreferrer');
+      visitDownload(url);
       return true;
     }
     return {allowed,installed,install,open};
   })();
   function quick(root,ids){
+    if(window.FarmReview?.allowed())ids.splice(ids.indexOf('system')+1,0,'admin');
     if(FarmABCTablets.installed())ids.push('abcHouse');
     if(window.FarmCartridge?.owned())ids.push('onTimeGame');
     if(strokeApp.installed())ids.push('goStrokeYourself');
@@ -46243,13 +46293,14 @@ window.FarmDevices=(()=>{
     if(FarmTelepathy.installed())ids.push('telepathy');
     root.closest('form').addEventListener('farm-resume',()=>{
       // A suspended launcher may have missed an invitation or a family install.
-      if(FarmABCTablets.installed()!==ids.includes('abcHouse')||
+      if(!!window.FarmReview?.allowed()!==ids.includes('admin')||
+        FarmABCTablets.installed()!==ids.includes('abcHouse')||
         !!window.FarmCartridge?.owned()!==ids.includes('onTimeGame')||
         strokeApp.installed()!==ids.includes('goStrokeYourself')||
         FarmBtsIdeas.installed()!==ids.includes('btsIdeas')||
         FarmTelepathy.installed()!==ids.includes('telepathy')){FarmNavigation.replace();home();}
     });
-    const actions={cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),telepathy:()=>FarmTelepathy.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
+    const actions={admin:()=>FarmReview.open(),cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),telepathy:()=>FarmTelepathy.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),creator:()=>FarmCreator.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,sms:()=>FarmSMS.open(),what:()=>FarmWhat.open(),email:()=>FarmEmail.open(),messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       switch:()=>open('switch'),visit:()=>open('visit'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score','library'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
@@ -46689,7 +46740,7 @@ window.FarmDevices=(()=>{
     return home(id);
   }
   FarmLife.register({phone,song:()=>music('mei'),borrow,family,journal,map,photos,cat,solomon,wallpaper,margins,research,calendar});
-  return {home,strokeApp,restorePhone,phoneBack,invitePage,inviteBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,iconCanvas,
+  return {home,gift,realPhone,strokeApp,restorePhone,phoneBack,invitePage,inviteBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,iconCanvas,
     get sortByColor(){return sortByColor();},
     set sortByColor(enabled){set('phoneSortByColor',enabled===true);}
   };
@@ -81293,28 +81344,27 @@ window.FarmHospital=(()=>{
     const name=info?'Evelyn':f.id==='heart'?'Kit':f.id==='body'?'Lou':'Pearl';
     const title=stroke?'Stroke Ward':info?'Information':f.name;
     const line=!stroke?f.line:!allowed?'Welcome to Stroke. I’m Anita. Would you like to meet the other nurses?':
-      justInstalled?'All set. Look for Stroke on your phone. If you need anything else, I’m right here.':
-      ready?'You still have Go Stroke Yourself on your phone. Would you like me to open it for you?':
+      justInstalled?'All set. Look for Stroke on your in-game phone. If you need anything else, I’m right here.':
+      ready?'You still have Go Stroke Yourself on your in-game phone. Would you like me to open it for you?':
       nurses[0].line;
-    const offer=allowed?'<div class="nh-offer"><strong>Go Stroke Yourself</strong><span>'+
-      (ready?'On your Ancestral phone · Opens in your browser':'Recovery ideas, new studies and dirty jokes. Free on your Ancestral phone.')+'</span></div>':'';
     const rows=[];
-    if(allowed)rows.push(ready?['Open Go Stroke Yourself',()=>app().open(),'stroke-open']:
-      ['Add to my phone',()=>{
-        if(!app().install()){desk(f,false,true);return;}
-        FarmScore.chime();
-        desk(f,true);
-      },'stroke-install']);
     if(allowed)rows.push([nurses[0].ask,()=>talk(0,true),'ward-ask']);
     if(stroke)rows.push(team);
     if(info)rows.push(['Take the elevator',()=>{closeModal();FarmGame.walkTo({kind:'look',id:'nhrmc-elevator'});},'take-lift']);
     rows.push(leave);
     const speaker=stroke?badge(0,line):'<div class="nh-speaker"><canvas width="40" height="44" aria-hidden="true"></canvas><div><strong>'+name+' · '+f.desk+'</strong>'+FarmPage.text(line)+'</div></div>';
-    const root=FarmPage.show(title,speaker+offer+
+    const root=FarmPage.show(title,speaker+
       (failed?FarmPage.fine('Couldn’t save this right now. Please try again.'):''),
       rows,'nh-desk');
     FarmHospitalArt.portrait(root.querySelector('canvas'),f);
-    if(allowed)root.querySelector('.nh-offer').prepend(FarmDevices.iconCanvas('goStrokeYourself'));
+    if(allowed)FarmDevices.gift(root,'goStrokeYourself',
+      ready?'Stroke opens in your browser.':'Recovery ideas, new studies and dirty jokes.',
+      app().installed,()=>{
+        if(app().installed())return app().open();
+        if(!app().install())return desk(f,false,true);
+        FarmScore.chime();
+        desk(f,true);
+      },ready?'stroke-open':'stroke-install','stroke-real');
   }
   function use(t){
     const f=visible(find(t.ward));
@@ -196776,14 +196826,16 @@ window.FarmABCTablets=(()=>{
   }
   const install=()=>installed()||FarmLife.merge({abcHouseInstalled:true});
   function play(){
-    if(installed())return window.ABCHouse.open();
-    const {show,canvas,animate,text}=FarmPage;
+    const {show,canvas,animate}=FarmPage;
     const leave=()=>FarmNavigation.pop()||closeModal();
-    const root=show('ABC House',canvas(144,48,'The yellow ABC tablet on a desk beside a stack of books')+
-      text('Trace letters, count and match. Your progress goes with you.'),[
-      ['Play here',()=>{leave();window.ABCHouse.open();},'abc-play'],
-      ['Add to my phone',()=>{if(install()){leave();toast('ABC House added to your phone.');}},'abc-install','Free · Play anywhere, even offline']
+    const open=()=>{leave();window.ABCHouse.open();};
+    const root=show('ABC House',canvas(144,48,'The yellow ABC tablet on a desk beside a stack of books'),[
+      !installed()&&['Play here',open,'abc-play','Keep your progress without installing.']
     ],'abc-tablet');
+    FarmDevices.gift(root,'abcHouse','Trace letters, count and match.',installed,()=>{
+      if(installed())return open();
+      if(install()){leave();toast('ABC House added to your in-game phone.');}
+    },installed()?'abc-open':'abc-install','abc-real');
     animate(root,(p,n,d)=>{
       const {rect:r,ellipse:e}=p;
       r(0,0,144,48,'#8accc1');r(0,30,144,3,'#9c5d42');r(0,33,144,15,'#e3ac68');
@@ -202186,6 +202238,8 @@ window.FarmOverworldArt=(()=>{
         f([[6,-32],[14,-33],[7,-22]],pink);line(5,-39,7,-22,pearl);
         bunting(-13,-12,24);
       }
+    }else if(icon==='stadium'){
+      return FarmSeoul.exterior(a,0,0,{small:true});
     }else if(icon==='dome'||icon==='tower'){
       if(icon==='dome'){
         e(0,-12,15,15,ink);e(0,-12,14,14,blue);e(-3,-13,11,12,'#94b6bd');
@@ -203031,8 +203085,8 @@ window.FarmOverworld=(()=>{
       make('pyongyang-yalu','압록강','boat','압록강 · 장춘 방면','Yalu Amnok River Changchun China'),
       make('pyongyang-dmz','판문점','citygate','판문점 · 비무장지대','DMZ Panmunjom demilitarized zone')
     ],'Pyongyang North Korea DPRK FNJ 북한');
-    area('roads','seoul','Seoul','dome','Seoul · 서울','town',[
-      make('seoul-concert','BTS concert','dome','BTS concert · BTS House','Korea Seoul ICN music Hangul ARMY'),
+    area('roads','seoul','Seoul','stadium','Seoul · 서울','town',[
+      make('seoul-concert','BTS concert','stadium','BTS concert · BTS House','Korea Seoul ICN music Hangul ARMY stadium'),
       make('seoul-river','Han River','port','Han River · Seoul','Korea Hangang bridge')
     ]);
     area('roads','hyderabad','Hyderabad','dome','Hyderabad · హైదరాబాద్','town',[
@@ -222440,6 +222494,13 @@ const Homestead = (() => {
     FarmDay.sync();
     const p=player();
     FarmGame.open({profile:p, houses:forPlayer(p), watch:FarmDay.showClock, enterSettings:() => settings(), talk, phone, manage, homes:p.story||p.invited?FarmDay.showClock:directory, controls});
+    // The standalone game hands two-phone play back to the signed-in web
+    // player. Consume just this request without pinning an in-game icon.
+    if(window.AncestralNative?.platform==='web'&&location.search==='?play=telepathy'&&
+       !location.hash&&FarmFamilyKeys.authorized()){
+      history.replaceState(history.state,'',location.pathname);
+      FarmTelepathy.open();
+    }
   }
 
   function refresh() {
@@ -225925,16 +225986,22 @@ window.FarmSeoulStadium=(()=>{
         else if(type==='stage'){
           for(let j=-1;j<=1;j++){r(u+5*j-1,y-16,3,6,base);e(u+5*j,y-17-j*3,3,3,tint[j+1]);}
         }else{
-          box(u-7,y-26,14,17,violet,trim);r(u-4,y-22,9,3,milk);r(u-2,y-24,5,8,milk);
+          // A pair of phones with download arrows on the screens.
+          const shell=u<x?mint:pink;
+          box(u-6,y-29,13,20,grape,shell,milk);
+          r(u-3,y-27,7,1,shell);r(u-2,y-12,5,1,shell);
+          r(u-1,y-24,3,7,milk);
+          for(let i=0;i<4;i++)r(u-3+i,y-20+i,7-2*i,1,milk);
+          r(u-4,y-15,9,1,shell);
         }
       }
       r(x-36,y-9,72,3,trim);
       for(let j=-32;j<32;j+=8)r(x+j,y-6,4,5,trim);
     }
     box(x-38,y-55,76,18,base,ink,trim);
-    text(x,y-51,labels[type],milk,['booth','wc','pair'].includes(type)?1:2);
-    if(type==='wc'||type==='booth'||type==='pair')
-      text(x,y-44,type==='wc'?'WC':type==='booth'?'GIFT BOOTH':'PAIR HERE',trim);
+    text(x,y-51,labels[type],milk,['wc','pair'].includes(type)?1:2);
+    if(type==='wc'||type==='pair')
+      text(x,y-44,type==='wc'?'WC':'PAIR HERE',trim);
     for(let dx=-34;dx<36;dx+=8)r(x+dx,y-38,4,2,trim);
     r(x-35,y,70,2,'#241335');
   }
@@ -225942,9 +226009,9 @@ window.FarmSeoulStadium=(()=>{
   function make(){
     const base=canvas(w,h),a=kit(base),{r,box,line,text}=a,screen=canvas(480,300),crowd=fans();
     const targets=[],blocks=[],N=FarmArt.noise;
-    function look(id,action,label,x,y,width,height,angle){
+    function look(id,action,label,x,y,width,height,angle,center=x){
       targets.push({kind:'look',id,seoul:true,action,label,verb:label,x,y,angle,
-        hitbox:{x:x-width/2,y:y-height,w:width,h:height}});
+        hitbox:{x:center-width/2,y:y-height,w:width,h:height}});
     }
     function stand(id,type,x,y){
       shop(a,x,y,type);
@@ -225978,13 +226045,13 @@ window.FarmSeoulStadium=(()=>{
     box(mid-109,2,218,138,grape,ink,violet);
     box(mid-99,14,198,124,ink,pink,milk);
     text(mid,6,'SEOUL     ARIRANG     70 000 SEATS',milk);
-    box(mid-66,143,132,47,'#742bbb',ink,milk);
-    text(mid,154,'WATCH SHOW',milk,2);text(mid,175,'FLOOR   -   UPPER DECK',gold);
-    // Put the screen behind the nearer counters in tap order, even where
-    // their canopies cover the two bottom corners of the video board.
-    look('watch','watch','Watch the concert',mid,201,218,201,0);
-    stand('stage','stage',mid-113,190);
-    stand('booth','booth',mid+113,190);
+    // All three entrances land within arm's reach of the center counter.
+    // Screen taps walk to the sign on the right, clear of the booth.
+    box(mid+42,143,96,47,'#742bbb',ink,milk);
+    text(mid+90,152,'WATCH SHOW',milk,2);text(mid+90,170,'FLOOR - UPPER DECK',gold);
+    look('watch','watch','Watch the concert',mid+66,201,248,201,0,mid+14);
+    stand('stage','stage',mid-90,190);
+    stand('booth','booth',mid,205);
     for(const dir of [-1,1]){
       const east=dir>0,side=east?'east':'west',x=mid+dir*339;
       for(let i=0;i<9;i++)r(x-39-i,149+i*5,78+i*2,4,i%2?grape:'#714898');
@@ -226210,7 +226277,6 @@ window.mountBTSIdeas=(root,options={})=>{
    this character, not to the owner of the real device or a borrowed phone. */
 'use strict';
 window.FarmBtsIdeas=(()=>{
-  const url='https://ld0.org/bts-ideas/';
   const installed=()=>FarmLife.get('btsIdeasInstalled')===true;
   let reader=null;
 
@@ -226249,7 +226315,7 @@ window.FarmBtsIdeas=(()=>{
     }
     reader={dialog,close};
     dialog.querySelector('[data-ideas=back]').onclick=back;
-    dialog.querySelector('[data-ideas=real]').onclick=()=>openURL(url);
+    dialog.querySelector('[data-ideas=real]').onclick=()=>openURL('https://ld0.org/bts-ideas/');
     dialog.oncancel=e=>{e.preventDefault();back();};
     dialog.onclose=close;
     // Outside the shadow tree the keyboard target is the host. Don't let
@@ -226265,29 +226331,17 @@ window.FarmBtsIdeas=(()=>{
       });
     }catch(error){
       close();
-      toast('BTS Ideas could not open. Try Get on Android or iPhone at the booth.');
+      toast('BTS Ideas could not open. Try Install on real phone at the booth.');
       console.error(error);
     }
   }
   function installAndOpen(){
     // The family Ideas page can be opened before a first walk.
     if(!FarmLife.profile)FarmLife.start({profile:state.profile});
-    if(!installed())FarmLife.set('btsIdeasInstalled',true);
+    if(!installed()&&!FarmLife.merge({btsIdeasInstalled:true}))return;
     open();
   }
-  function shelf(){
-    const {show,text,fine}=FarmPage;
-    const root=show('BTS Ideas',text('18 ideas for ARMY. Explore the research, business plans and a playable Hangul puzzle.')+
-      fine('Free to keep. The guide works offline. Sources and real phone downloads need internet.'),[
-      [installed()?'Open BTS Ideas':'Install on my in-game phone',()=>{
-        installAndOpen();
-        const b=root.querySelector('[data-choice=ideas-open]');
-        if(installed()&&b)b.textContent='Open BTS Ideas';
-      },'ideas-open'],
-      ['Get on Android or iPhone',()=>openURL(url),'ideas-real','Opens ld0.org in your browser'],
-      ['Back to the booth',handleBack,'ideas-booth']]);
-  }
-  return {shelf,installed,installAndOpen,open,back};
+  return {installed,installAndOpen,open,back};
 })();
 
 ;
@@ -226643,10 +226697,11 @@ window.FarmTelepathyMap=(()=>{
 
 ;
 /* farm-telepathy.js */
-/* Telepathy lives entirely inside the in-game phone. A meeting place is a
-   choice on this map. It never moves an avatar or publishes a Follow target. */
+/* A meeting place is a choice on this map. It never moves an avatar or
+   publishes a Follow target. The standalone local game needs no account. */
 'use strict';
 window.FarmTelepathy=(()=>{
+  const localOnly=document.currentScript?.hasAttribute('data-local-only');
   const places=['Practice room','Dumpling shop','Stadium','Han River','Karaoke','Night market','Rooftop'];
   const prompts=['Sulking','Midnight snack','An encore','Purple rain','Lachimolala','A secret handshake',
     'We missed the last train','The first snow','A song for just us','One more take','The dumpling incident',
@@ -226693,6 +226748,7 @@ window.FarmTelepathy=(()=>{
     if(notice&&e.target.tagName==='DIALOG')signal(notice.offer);
   },true);
   function watch(){
+    if(localOnly)return;
     clearTimeout(inboxTimer);
     if(!document.hidden)inboxTimer=setTimeout(inbox,2500);
   }
@@ -226937,6 +226993,7 @@ window.FarmTelepathy=(()=>{
       case 'end':s.confirm=true;return render(s);
       case 'stay':s.confirm=false;return render(s);
       case 'leave':
+        if(localOnly)return close(s);
         if(!s.local)return send(s,'leave');
         cleanRound(s);s.local=false;s.room=null;s.error='';render(s);
         if(ownSeat())send(s,'status');
@@ -226954,7 +227011,7 @@ window.FarmTelepathy=(()=>{
       case 'retry':s.error='';status(s);return send(s,'status');
     }
   }
-  function open(){
+  function open(clue=''){
     if(view)return;
     clearNotice();clearTimeout(inboxTimer);++epoch;
     const dialog=document.createElement('dialog');
@@ -226963,7 +227020,7 @@ window.FarmTelepathy=(()=>{
       '<div class="tp-error" role="status" hidden><span></span>'+button('retry','Refresh','tp-link')+'</div>'+
       '<div class="tp-body"></div></div><div class="tp-busy-text" role="status" hidden>Sending…</div>';
     const find=k=>dialog.querySelector('.tp-'+k);
-    const s=view={dialog,account:account(),profile:FarmLife.profile,focus:document.activeElement,
+    const s=view={dialog,account:localOnly?null:account(),focus:document.activeElement,
       head:find('head'),clip:find('clip'),body:find('body'),errorEl:find('error'),
       request:0,failures:0,room:null,local:false,error:'',sending:false};
     cleanRound(s);document.body.append(dialog);
@@ -226982,13 +227039,15 @@ window.FarmTelepathy=(()=>{
       if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();e.target.blur();}
       if(e.key!=='Escape'&&e.key!=='BrowserBack')e.stopPropagation();
     };
-    render(s);dialog.showModal();
-    if(ownSeat())send(s,'status');
+    if(localOnly)onePhone(s,clue);
+    else render(s);
+    dialog.showModal();
+    if(!localOnly&&ownSeat())send(s,'status');
   }
   function installAndOpen(){
     if(!FarmLife.profile)FarmLife.start({profile:state.profile});
     if(!installed()){
-      FarmLife.set('telepathyInstalled',true);
+      if(!FarmLife.merge({telepathyInstalled:true}))return;
       document.dispatchEvent(new Event('telepathy-installed'));
     }
     open();
@@ -227016,38 +227075,21 @@ window.FarmSeoul=(()=>{
     cream='#fff5da',mint='#84ffe1',blue='#453977';
   const colors=[mint,rose,'#86ccff','#ffa255',gold,lilac,'#ff8c7c'];
   const still=matchMedia('(prefers-reduced-motion: reduce)');
-  const home='https://ld0.org/bts-house/';
   function play(){
     return ABCHouse.open('btsHouse');
   }
-  function outside(){
-    const {show,text,fine}=FarmPage;
-    show('For grown-ups',text('Open BTS House in your browser. Choose Add to Home Screen to install it. The first visit needs internet.')+
-      fine(home)+fine('The standalone game has its own save.'),[
-      ['Open in browser',()=>{
-        if(window.AncestralNative?.openBook)AncestralNative.openBook(home);
-        else window.open(home,'_blank','noopener,noreferrer');
-      },'bts-browser'],['Back to the booth',handleBack,'booth']]);
-  }
   function booth(){
-    const {show,actions}=FarmPage;
-    const root=show('BTS gift booth','<div class="seoul-feature"></div>',[
-      ['Play BTS House',play,'bts-open'],
-      ['Get the real BTS House app',outside,'bts-real','For grown-ups · Free'],
-      ['BTS Ideas',FarmBtsIdeas.shelf,'bts-ideas','18 app ideas · In game, Android and iPhone'],
-      ['Back to the show',handleBack,'leave']]);
-    // Keep the two-player game up front without hiding the other gifts.
-    const feature=root.querySelector('.seoul-feature');
-    const label=()=>FarmTelepathy.installed()?'Open Telepathy':'Install Telepathy';
-    actions([[label(),()=>{
-      FarmTelepathy.installAndOpen();
-      title.data=label();
-    },'telepathy','Free in Ancestral · Two phones, one clue. Will you meet?']],feature);
-    const button=feature.querySelector('button'),title=button.firstChild;
-    const icon=document.createElement('canvas');
-    icon.width=icon.height=36;icon.setAttribute('aria-hidden','true');
-    FarmDevices.appIcon(icon,'telepathy',false);
-    button.prepend(icon);
+    const root=FarmPage.show('BTS gift booth','',[
+      ['Back to the show',handleBack,'leave']
+    ],'seoul-booth');
+    const {gift}=FarmDevices;
+    gift(root,'telepathy','One clue, seven places. Will you meet?',
+      FarmTelepathy.installed,FarmTelepathy.installAndOpen,'telepathy','telepathy-real');
+    // BTS House already ships on every phone, including older saves.
+    gift(root,'btsHouse','Learn Hangul and play Angry BTS.',
+      ()=>true,play,'bts-open','bts-real');
+    gift(root,'btsIdeas','Explore 18 ideas for ARMY and try a Hangul puzzle.',
+      FarmBtsIdeas.installed,FarmBtsIdeas.installAndOpen,'ideas-open','ideas-real');
   }
 
   // A call and response with no beat deadline. A parent can play the
@@ -227125,6 +227167,84 @@ window.FarmSeoul=(()=>{
     light();
   }
 
+  // Anchor the steps to the town portal. Draw the little skyline and map
+  // version on their own pixel grid so the rim and light banks stay sharp.
+  function exterior({d,r,e,f,box,line,text},x,y,{small=false,night=false}={}){
+    const silver=night?'#9986d7':'#c9cdff',steel=night?'#564e85':'#706da2',violet='#823acc',white='#fffaff';
+    d.save();d.translate(x,y);
+    if(small){
+      for(const u of [-16,16]){
+        r(u-1,-33,3,13,ink);r(u,-33,1,13,silver);
+        box(u-5,-37,11,6,blue,ink);
+        for(let j=-3;j<=3;j+=3)r(u+j-1,-36,2,3,cream);
+      }
+      e(0,-9,19,7,ink);f([[-23,-22],[23,-22],[19,-8],[-19,-8]],ink);
+      for(const u of [-18,-13,-8,8,13,18]){
+        const v=Math.round(u*.85);
+        line(u,-19,v,-5-Math.round(v*v/44),silver,2);
+      }
+      e(0,-21,23,9,ink);e(0,-22,22,8,silver);e(0,-22,19,6,violet);
+      e(0,-20,15,4,ink);
+      for(let j=-12;j<=12;j+=4)r(j,-25+Math.round(j*j/60),2,2,j%8?rose:cream);
+      box(-9,-14,19,10,plum,ink,rose);text(0,-11,'BTS',white);
+      r(-4,-4,9,4,ink);r(-6,-1,13,2,silver);
+      d.restore();return;
+    }
+    e(0,-10,46,10,'#281c4266');
+    // Lattice floodlight towers and fluttering pennants behind the bowl.
+    for(const s of [-1,1]){
+      const u=s*34;
+      for(const dx of [-3,2])r(u+dx,-70,2,26,ink);
+      for(let j=-69;j<-51;j+=6){
+        line(u-2,j,u+2,j+5,steel);line(u+2,j,u-2,j+5,silver);
+      }
+      box(u-10,-80,21,12,blue,ink,silver);
+      for(let i=-7;i<=5;i+=4)for(const j of [-77,-73])r(u+i,j,3,3,white);
+      if(night)e(u,-74,18,15,'#ffeaff25');
+      e(u,-74,13,9,night?'#fff5ce66':'#fff5ce36');
+      r(s*13,-77,2,20,ink);
+      f([[s*13,-76],[s*23,-73],[s*13,-69]],plum);
+      f([[s*13,-76],[s*21,-73],[s*13,-71]],rose);
+    }
+    // The glass concourse and its ribs taper toward the oval foundation.
+    e(0,-20,40,14,ink);f([[-46,-46],[46,-46],[40,-19],[-40,-19]],ink);
+    for(let i=-40;i<=40;i++){
+      const v=-20+Math.round(13*Math.sqrt(1-i*i/1600));
+      r(i,-44,1,v+44,Math.abs(i)<31?blue:plum);
+      r(i,v-12,1,4,violet);r(i,v-13,1,1,rose);r(i,v-4,1,3,ink);
+    }
+    for(const s of [-1,1])for(const u of [12,20,27,33,37,40]){
+      const v=-20+Math.round(13*Math.sqrt(1-u*u/1600));
+      line(s*u-1,v-2,s*(u+5)-1,-45,steel,3);
+      line(s*u-1,v-2,s*(u+5)-1,-45,silver,1);
+    }
+    // Overhanging roof, tiers of lights, and seven spots across the stage.
+    e(0,-44,46,18,ink);e(0,-45,45,17,rose);
+    e(0,-47,46,17,ink);e(0,-47,44,16,silver);
+    for(let i=0;i<28;i++){
+      const theta=i*Math.PI/14,c=Math.cos(theta),s=Math.sin(theta);
+      line(c*37,-47+s*11,c*44,-47+s*16,s<0?white:steel);
+    }
+    e(0,-47,38,12,ink);e(0,-47,36,11,violet);e(0,-44,30,7,ink);
+    for(let i=-32;i<=32;i+=2){
+      const v=-47-Math.round(9*Math.sqrt(1-i*i/1089));
+      for(let row=0;row<3;row++)r(i,v+2*row,1,1,colors[FarmArt.noise(i,row)%7]);
+    }
+    for(let i=-3;i<=3;i++){
+      line(i*3,-41,i*5,-51,colors[i+3]+'88',2);
+      r(i*3,-43,2,2,white);
+    }
+    box(-11,-20,23,14,ink,silver);
+    for(const u of [-8,-3,2,7])r(u,-16,2,9,lilac);
+    for(let j=0;j<3;j++){
+      r(-12-j*2,-7+j*2,25+j*4,2,steel);r(-12-j*2,-7+j*2,25+j*4,1,silver);
+      r(-5-j,-7+j*2,11+j*2,2,violet);
+    }
+    box(-27,-30,55,14,plum,ink,rose);text(0,-25,'BTS CONCERT',white);
+    for(let i=-24;i<=24;i+=4)r(i,-18,2,1,gold);
+    d.restore();
+  }
+
   // Han River skyline doubles as the view from the airport footpath.
   function river(a,t){
     const {r,e,f,box,text,line,fade}=a;
@@ -227138,6 +227258,7 @@ window.FarmSeoul=(()=>{
     e(77,74,66,31,'#35446c');e(86,76,51,28,'#213557');
     r(75,7,2,45,cream);r(75,12,2,4,rose);r(73,30,6,21,cream);
     box(68,21,16,10,plum,ink,gold);r(70,24,12,3,rose);r(74,6,4,2,gold);
+    exterior(a,140,72,{small:true,night:t.night});
     fade(73,126,['#474784','#4b70a4','#448db2','#699abe']);
     for(let x=0;x<280;x+=5)r(x,79+FarmArt.noise(x,77)%38,5,1,x%3?lilac:gold);
     for(let x=0;x<280;x+=40){
@@ -227152,7 +227273,7 @@ window.FarmSeoul=(()=>{
     return {name:'Han River',look:{x:140,y:131,label:'Across the Han River',line:'Follow the purple lights to the BTS concert.'},
       animate(p,clock){
         const x=Math.floor((clock*12)%314)-26;
-        p.rect(x,100,25,4,cream);p.rect(x+5,95,14,5,rose);p.rect(x+6,96,10,2,ink);
+        p.rect(x,97,25,4,cream);p.rect(x+5,92,14,5,rose);p.rect(x+6,93,10,2,ink);
       }};
   }
   function make(id,t){
@@ -227160,13 +227281,14 @@ window.FarmSeoul=(()=>{
     const w=280,h=247,canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
     const a=FarmPlacesArt.kit(canvas),{box,text}=a;
     const targets=[],blocks=[];
-    function gate(to,label,x,y,dir='up',wide=58){
+    function gate(to,label,x,y,dir,wide,rise){
       targets.push({kind:'portal',id:to==='crossroads'?'exit':to,to,label,dir,x,y,arrival:{x,y:y+(dir==='up'?18:-20)},
-        hitbox:{x:x-wide/2,y:y-(dir==='up'?34:11),w:wide,h:dir==='up'?36:26}});
+        hitbox:{x:x-wide/2,y:y-rise,w:wide,h:rise+(dir==='up'?2:15)}});
     }
     const motion=river(a,t).animate;
-    gate('crossroads','Seoul · town square',140,180,'down',70);
-    gate('seoul-concert','BTS concert',140,128,'up',72);
+    gate('crossroads','Seoul · town square',140,180,'down',70,11);
+    // Touch either the far-bank stadium or its sign on this side.
+    gate('seoul-concert','BTS concert',140,128,'up',72,94);
     box(108,173,64,14,blue,ink,gold);text(140,178,'SEOUL',cream);
     return {w,h,name:'Seoul · Han River',targets,blocks,spots:{},seats:[],
       bounds:{x:8,y:123,w:264,h:64},spawn:{x:140,y:153},
@@ -227178,7 +227300,7 @@ window.FarmSeoul=(()=>{
     if(o.id==='watch'||o.action==='watch')return FarmSeoulShow.watch(o.angle);
     return FarmSeoulStadium.visit(o);
   }
-  return {has,play,make,river,locals:()=>[],use};
+  return {has,play,exterior,make,river,locals:()=>[],use};
 })();
 
 ;
@@ -235994,7 +236116,7 @@ window.FarmJunction=(()=>{
     yunnan:['court','gate','#397956','willow','field'],
     beijing:['gate','court','#b43129','willow','stone'],
     pyongyang:['deco','college','#bd343b','willow','stone'],
-    seoul:['market','deco','#984bb4','willow','pool'],
+    seoul:['market','stadium','#984bb4','willow','pool'],
     hyderabad:['minaret','market','#257770','palm','dust']
   };
   const ink='#402637',dark='#663440',oak='#9c5238',sun='#ffca6d',milk='#fff1ba',navy='#26495e';
@@ -236620,6 +236742,7 @@ window.FarmJunction=(()=>{
       d.restore();
     }
     const clocks=[];
+    let stadium;
     for(const [i,site] of sites.entries()){
       const {x,y,name}=site;
       const kind=site.kind==='left'?left:site.kind==='right'?right:site.kind;
@@ -236630,6 +236753,7 @@ window.FarmJunction=(()=>{
         plaque(x,y-11,name,navy);continue;
       }
       if(kind==='hospital'){hospital(x,y);continue;}
+      if(kind==='stadium'){stadium=site;continue;}
       if(kind==='teeter'){FarmLongLeaf.front(a,x,y,t);continue;}
       if(kind==='school'){school(site);continue;}
       if(kind==='jarrod'||kind==='parents'){
@@ -236813,6 +236937,8 @@ window.FarmJunction=(()=>{
       if(t.christmas)for(const {kind,x,y} of sites)if(kind==='parents')FarmWilmingtonLights.street(a,x,y);
       for(const [x,y] of lamps){e(x,y,13,12,'#ffc45031');e(x,y,7,7,'#ffd77045');r(x-1,y-2,3,5,milk);}
     }
+    // Keep the floodlights and marquee bright after the night tint.
+    if(stadium)FarmSeoul.exterior(a,stadium.x,stadium.y,{night});
     airportSign(airport);
     if(c.id==='pyongyang'){
       // The arrival fork is just out of sight of both doorways on a phone.
@@ -249606,7 +249732,15 @@ window.FarmEmail=(()=>{
     el.autocomplete='off';
     return el;
   }
-  function open(person,alert=false){
+  function compose({subject='',body=''}){
+    open(null,false,{subject,body});
+  }
+  function mailSent(id){
+    if(active()&&current.mailID===id&&id){
+      if(!FarmNavigation.pop())closeModal();
+    }
+  }
+  function open(person,alert=false,prepared=null){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(!FarmFamilyKeys.authorized()||FarmLife.visiting)return toast('Open Email on your own phone.');
     const {words}=FarmGrug;
@@ -249669,9 +249803,12 @@ window.FarmEmail=(()=>{
           (p.name+' '+p.email).toLowerCase().includes(needle));
         for(const p of people.slice(0,all?100:5)){
           button(matches,p.name+' · '+p.email,()=>{
-            const previous=field.value.split(',');
-            if(!all||!previous.at(-1).includes('@'))previous.pop();
-            field.value=previous.map(s=>s.trim()).filter(Boolean).concat(p.email).join(', ');
+            if(field.type==='email')field.value=p.email;
+            else{
+              const previous=field.value.split(',');
+              if(!all||!previous.at(-1).includes('@'))previous.pop();
+              field.value=previous.map(s=>s.trim()).filter(Boolean).concat(p.email).join(', ');
+            }
             matches.replaceChildren();
             onSelect?.();
           });
@@ -249681,6 +249818,120 @@ window.FarmEmail=(()=>{
       }
       field.oninput=()=>show();
       return ()=>matches.childElementCount?matches.replaceChildren():show(true);
+    }
+    // A reviewable draft from another app. No inbox fetch, saved-draft
+    // replacement or automatic send. Only the address can be remembered.
+    function review(){
+      screen(null);
+      const key='ancestral.email.me.v1.'+state.owner;
+      let self=account.address||'',assigned=false,edited=false;
+      if(!self&&state.owner)try{self=localStorage.getItem(key)||'';}catch{}
+      const to=input(box,'To',self,'Email address','email');
+      to.maxLength=254;to.autocomplete='email';to.autocapitalize='none';to.spellcheck=false;
+      const show=contacts(box,to,()=>{edited=true;update();}),top=line(box);
+      to.addEventListener('input',()=>{edited=true;});
+      const valid=()=>{
+        if(to.value.trim()&&to.checkValidity())return true;
+        note.textContent='Enter an email address.';to.focus();return false;
+      };
+      const me=button(top,'Me',()=>{
+        if(!ready())return;
+        to.value=self;
+        box.querySelector('.em-suggestions').replaceChildren();
+        update();
+      });
+      button(top,'Contacts',show);
+      const remember=button(top,'',e=>{
+        if(!e.isTrusted||!ready()||!state.owner||account.address||assigned)return;
+        if(!self&&!valid())return;
+        try{
+          if(self)localStorage.removeItem(key);
+          else localStorage.setItem(key,to.value.trim());
+          self=self?'':to.value.trim();
+          note.textContent=self?'Address saved on this device.':'Saved address removed.';
+          update();
+        }catch{note.textContent='Couldn’t save your address on this device.';}
+      });
+      const web=!bridge&&!ios;
+      const send=button(top,'',async e=>{
+        if(!e.isTrusted||!ready()||!valid())return;
+        const data={to:to.value.trim(),subject:subject.value,body:body.value};
+        if(data.subject.length>2048||data.body.length>120000){
+          note.textContent='This message is too long. Use Copy message to keep the full text.';return;
+        }
+        if(account.address){
+          return action('send',data,()=>{
+            if(!FarmNavigation.pop())closeModal();
+            toast('Email sent.');
+          },'Sending…',send);
+        }
+        if(bridge)return action('compose',data,()=>{},'Opening email…',send);
+        if(ios){
+          state.mailID=Date.now()+'-'+(++sequence);
+          ios(data.to,data.subject,data.body,state.mailID);
+          return;
+        }
+        const url=mailto();
+        if(url.length<=1800){location.href=url;return;}
+        if(mailto(false).length>1800){note.textContent='Shorten the subject before opening your email app.';return;}
+        send.disabled=true;
+        const copied=await copyMessage();
+        send.disabled=false;
+        if(copied&&ready()&&url===mailto())openEmpty();
+      },'em-main');
+      const subject=input(box,'Subject',prepared.subject),body=input(box,'Message',prepared.body,'Write an email','textarea');
+      const footer=line(box);
+      button(footer,'Copy message',e=>{if(e.isTrusted&&ready())copyMessage();});
+      const manual=button(footer,'Open mail to paste',e=>{
+        if(e.isTrusted&&ready()&&valid())openEmpty();
+      });
+      manual.hidden=true;
+      const info=node(box,'p','em-info');
+      function mailto(includeBody=true){
+        return 'mailto:'+encodeURIComponent(to.value.trim()).replace('%40','@')+'?subject='+encodeURIComponent(subject.value)+
+          (includeBody?'&body='+encodeURIComponent(body.value):'');
+      }
+      function openEmpty(){
+        note.textContent='Paste the message into your email app before sending.';
+        location.href=mailto(false);
+      }
+      async function copyMessage(){
+        try{
+          if(window.AncestralGPT?.copy)AncestralGPT.copy(body.value,false);
+          else if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(body.value);
+          else{body.focus();body.select();if(!document.execCommand('copy'))throw Error();}
+          if(ready())note.textContent='Message copied.';
+          return true;
+        }catch{
+          if(!ready())return false;
+          body.focus();body.select();manual.hidden=!web;
+          note.textContent='Select Copy, then paste the message into your email app.';
+          return false;
+        }
+      }
+      function update(){
+        me.hidden=!self;
+        remember.hidden=!!account.address||assigned||!state.owner;
+        remember.textContent=self?'Forget my address':'Remember as me';
+        const long=web&&mailto().length>1800;
+        send.textContent=account.address?'Send':long?'Copy & open mail':'Open in email app';
+        info.textContent=account.address?'From '+account.address:long?
+          'Paste the copied message into your email app, then review and send.':'Review and send in your email app.';
+      }
+      if(web)box.addEventListener('input',update);
+      update();
+      // Don't delay the editor or overwrite a recipient typed while offline.
+      // The lookup sends no subject, body or contact query.
+      if(!self&&state.owner&&FarmLife.role===state.owner&&navigator.onLine){
+        FarmJoin.identity('identity-list').then(result=>{
+          if(!ready()||self||state.owner!==FarmLife.role||!Array.isArray(result?.assignments))return;
+          const address=FarmTrust.contact(result.assignments.find(p=>p?.role===state.owner)?.email);
+          if(!address?.includes('@'))return;
+          self=address;assigned=true;
+          if(!edited&&!to.value)to.value=self;
+          update();
+        }).catch(()=>{});
+      }
     }
     function external(){
       screen(null);
@@ -249736,6 +249987,7 @@ window.FarmEmail=(()=>{
     }
     function connected(status){
       account=status;
+      if(prepared)return review();
       if(!account.address)return setup();
       if(shortcut){
         const to=shortcut;shortcut='';
@@ -249744,9 +249996,9 @@ window.FarmEmail=(()=>{
     }
     function start(){
       screen(null);
-      if(!bridge)return external();
+      if(!bridge)return prepared?review():external();
       button(box,'Try again',start);
-      button(box,'Account',settings);
+      if(!prepared)button(box,'Account',settings);
       action('status',{},connected,'Opening email…');
     }
     function settings(){
@@ -249995,7 +250247,7 @@ window.FarmEmail=(()=>{
     }
     open(null,true);
   }
-  return {open,receive,active,back,openAlert};
+  return {open,compose,mailSent,receive,active,back,openAlert};
 })();
 
 ;
@@ -258708,6 +258960,280 @@ window.FarmYahweh=(()=>{
 
 
 ;
+/* farm-admin-questions.js */
+/* In priority order. The first option is the agent's prediction, never an
+   answer. Keep IDs stable across releases. Use a new ID if meaning changes. */
+'use strict';
+window.FarmAdminQuestions=[
+  {"id":"what-alert","area":"What?","q":"When you tap a message alert, where should you land?","options":["The exact message in its chat","The first unread message in that chat","Keep opening the chat list"]},
+  {"id":"update-details","area":"Updates","q":"What would you like to know before installing an update?","options":["What changed since my version","Just the latest changes","Keep versions and status"]},
+  {"id":"phone-find","area":"Phone","q":"How should you find one app among all those icons?","options":["Add a search button","Group apps by job","Keep scrolling and stars"]},
+  {"id":"settings-home","area":"Settings","q":"What should the top gear and the phone’s System app open?","options":["One shared settings screen","Quick switches plus All settings","Keep the two menus"]},
+  {"id":"follow-live","area":"Follow","q":"If Luna goes offline while you follow her, what should happen?","options":["Label her offline and follow her game character","Pause until she returns","Keep following with the same label"]},
+  {"id":"grug-voice","area":"Grug","q":"How should Cloudflare lessons sound with Grug on?","options":["Use simple words and normal grammar","Keep lines like “Grug want faster game”","Let me switch voices in the lessons"]},
+  {"id":"trip-plans","area":"Travel","q":"How should your next real trip get into Ancestral?","options":["Let me pick flights from my calendar","Let me enter dates and stops","Keep building each trip into a release"]},
+  {"id":"backup","area":"Saves","q":"How should you move your game and family records to a new phone?","options":["One backup with both","A checklist for both files","Keep the separate backup menus"]},
+  {"id":"what-send","area":"What?","q":"If the signal drops when you send a message, what should happen?","options":["Queue it and let me cancel","Ask me before retrying","Keep manual retries"]},
+  {"id":"local-time","area":"Clock","q":"When you land in Seoul, which time should you see?","options":["Show Seoul and home time","Switch to Seoul time","Keep the shared home clock"]},
+  {"id":"find-apps","area":"Map","q":"What should a map search for Telepathy or Stroke do?","options":["Guide me all the way to the booth or desk","Show the building","Keep searches focused on places"]},
+  {"id":"zoo-voice","area":"San Diego Zoo","q":"What should Listen read after an animal does a trick?","options":["The line on screen","The whole scene","Keep repeating the first greeting"]},
+  {"id":"tubes-default","area":"Tubes","q":"If you have the latest 16-bit video, what should a tap play?","options":["Play the 16-bit cut","Remember my choice for each song","Keep asking me each time"]},
+  {"id":"media-resume","area":"Videos","q":"After closing a video halfway, what should the next tap do?","options":["Resume with a Start over button","Ask where to start","Keep starting over"]},
+  {"id":"what-search","area":"What?","q":"What should Search chats look through?","options":["All messages and chat names","One open chat at a time","Keep names and previews"]},
+  {"id":"save-spots","area":"Space Time","q":"How many places and times should Save @ remember?","options":["Let me name several bookmarks","Keep my last five jumps","Keep one @"]},
+  {"id":"grug-label","area":"Settings","q":"What should the plain-language switch say?","options":["Grug · Talk simple","Use simple words","Keep Grug and its current descriptions"]},
+  {"id":"ride-pins","area":"Cars","q":"Which destinations should Cars show first?","options":["My pinned places and recent stops","The nearest destinations","Airport first, then the alphabetical list"]},
+  {"id":"zoo-languages","area":"Zoo","q":"How should Luna hear animal names at the zoo?","options":["Say each name in English and Mandarin","Let her switch languages with a tap","Keep the English voice"]},
+  {"id":"updates-name","area":"Updates","q":"What should the update button say across the game?","options":["Update All everywhere","Updates everywhere","Keep the two labels by edition"]},
+  {"id":"face-chat","area":"Faces","q":"What should a linked friend’s profile let you do?","options":["Open their What? chat","Choose how to contact them","Keep messaging in other apps"]},
+  {"id":"what-photos","area":"What?","q":"How should you send six photos at once?","options":["Pick once and send an album","Pick once and send six messages","Keep picking one at a time"]},
+  {"id":"what-mute","area":"What?","q":"How should you quiet one busy chat?","options":["Mute for an hour, a day or longer","Allow mentions only","Keep one switch for all chats"]},
+  {"id":"drafts","area":"SMS","q":"If you leave SMS mid-sentence, what should stay?","options":["A private draft per conversation","Ask before dropping the draft","Keep drafts for this visit only"]},
+  {"id":"creator-queue","area":"Creator","q":"While one video saves, what should tapping another download do?","options":["Queue the next video","Offer to switch downloads","Keep the button disabled"]},
+  {"id":"future-letter","area":"Luna","q":"What could you tuck inside a letter for grown-up Luna?","options":["A voice recording and a picture","A song from the game","Keep letters text only"]},
+  {"id":"stay-dates","area":"Wilmington","q":"How should a stay at Susie and Mark’s end?","options":["Let me pick a checkout date","When we leave Wilmington","Keep renewing the 36-hour stay on visits"]},
+  {"id":"which-world","area":"Inboxes","q":"How should a new player learn what New World and Old World mean?","options":["Add “Ancestral” and “All messages” below them","Rename the tabs to say what they show","Keep just the two world names"]},
+  {"id":"contacts-search","area":"Contacts","q":"When you search for a name, which contacts should appear?","options":["All tabs with labels","Show a count on each tab","Keep this tab and a hint"]},
+  {"id":"jarrod-talk","area":"Jarrod","q":"What should tapping Jarrod at home do?","options":["Offer a chat, music, or Six Feet Apart","Resume my latest story save","Open Six Feet Apart directly"]},
+  {"id":"controls-size","area":"Controls","q":"How should the D-pad and action buttons fit your thumbs?","options":["Let me resize both sides","Offer small, regular and large","Keep automatic sizing"]},
+  {"id":"keep-route","area":"Directions","q":"If you take a car partway to a marked destination, what should the arrow do?","options":["Keep guiding me from the drop-off","Ask whether to keep the route","Clear it after every ride"]},
+  {"id":"phone-groups","area":"Phone","q":"How would you organize apps after the five pinned slots fill up?","options":["Drag icons into folders","Add a second row of pins","Keep five pins and stars"]},
+  {"id":"update-progress","area":"Updates","q":"While Android downloads an update, what should you see in Updates?","options":["Percent and MB left","A progress bar","Keep the status sentence"]},
+  {"id":"music-all","area":"Music","q":"What belongs in All before you search?","options":["Songs and the game soundtrack","Add a separate tab for game music","Keep songs only"]},
+  {"id":"quest-recap","area":"Six Feet Apart","q":"What should you get when you load a save after a week away?","options":["A short recap and my next goal","The last few lines of dialogue","Just put me back in the game"]},
+  {"id":"find-eras","area":"Space Time","q":"How should you find the old Wrightsville Beach outings?","options":["Offer a jump to a time when everyone is there","Show the right days and hours on the map","Leave them for me to stumble on"]},
+  {"id":"what-speed","area":"What?","q":"How should long voice notes play?","options":["Offer normal, 1.5× and 2× speed","Give me a skip-silence switch","Keep normal speed and seeking"]},
+  {"id":"reset-words","area":"Mini games","q":"What should a button that throws away a round say?","options":["Start over, then ask me first","Start over, with one tap to undo","Keep each game’s Reset or Restart wording"]},
+  {"id":"faces-order","area":"Faces","q":"How should you keep favorite people easy to find?","options":["Pin them below the family row","Add a Recent strip","Keep the set page order"]},
+  {"id":"tool-hint","area":"Tools","q":"What should happen when you tap a tree with the wrong tool?","options":["Select the axe, then wait for a tap","Offer an axe button","Keep the text hint"]},
+  {"id":"lab-date","area":"Santa Barbara","q":"When the old lab is locked, how much of a clue should the door give you?","options":["Offer a trip to a Wednesday lab meeting","Show the years the lab was open","Keep the notice as the clue"]},
+  {"id":"fish-speed","area":"Fishing","q":"What should make one fish harder to reel in than another?","options":["Its species and how it moves","A difficulty setting","Keep using the length of its name"]},
+  {"id":"nature-finds","area":"Nature","q":"Where should you see which fish, trees and rocks you’ve found?","options":["Mark them in Nature by town","Add a collection page to Nature","Keep Backpack field notes"]},
+  {"id":"movie-night","area":"Wilmington","q":"What else should Susie’s backyard cinema play?","options":["A video from Creator or my phone","A slideshow of in-game photos","Keep The Travelling Hat as the only show"]},
+  {"id":"shortcuts","area":"Navigation","q":"How should the back arrow tell you where it goes?","options":["Show the destination beside it","Name it only on a long press","Keep the arrow alone"]},
+  {"id":"dance-practice","area":"Tilt arcade","q":"How should you practice a tough stretch of Neon Tides?","options":["Loop a section at half speed","Slow down the whole song","Keep full-speed runs"]},
+  {"id":"fight-hints","area":"Six Feet Apart","q":"After the same boss beats you twice, what would help?","options":["Explain the attack that beat me","Offer a practice round","Keep the current retry choices"]},
+  {"id":"airport-return","area":"Flights","q":"What should a used ticket let you do?","options":["Book the return trip in one tap","Fly the same route again from its starting city","Just browse the old stubs"]},
+  {"id":"secret-doors","area":"Exploration","q":"How should the map handle secret trips hidden in postcards and tickets?","options":["Mark the ones I’ve discovered","Show a question mark near every hidden route","Keep the clues on the ground"]}
+];
+
+;
+/* farm-review.js */
+/* Admin answers belong to the signed-in adult on this device, independent
+   of the character, save slot or date. Only an explicit email shares them. */
+'use strict';
+window.FarmReview=(()=>{
+  const {node,button}=FarmInbox;
+  const allowed=()=>!!(window.FarmSixChurch?.admin()&&FarmFamilyKeys.authorized()&&
+    ['jason','mei','ramya'].includes(FarmFamilyKeys.seat())&&!FarmTogether.playOnly()&&!FarmJoin.current()?.paused);
+  const valid=(s,n)=>typeof s==='string'&&!!s.trim()&&s.length<=n&&!/[\u0000-\u001f]/.test(s);
+  function validate(rows,existing){
+    if(!Array.isArray(rows)||!rows.length||existing.length+rows.length>100)
+      throw Error('Paste a list of questions. Up to 100 fit here in total.');
+    const ids=new Set(existing.map(q=>q.id));
+    return rows.map((row,i)=>{
+      const {id,area,q,options}=row||{};
+      if(typeof id!=='string'||!/^[a-z0-9][a-z0-9-]{0,47}$/.test(id)||ids.has(id))
+        throw Error('Question '+(i+1)+' needs a new ID. Use lowercase letters, numbers and dashes.');
+      if(!valid(area,40)||!valid(q,180)||!Array.isArray(options)||options.length<2||options.length>5||
+        !options.every(o=>valid(o,120))||new Set(options.map(o=>o.trim())).size!==options.length)
+        throw Error('Check the area, question and 2 to 5 different choices for question '+(i+1)+'.');
+      ids.add(id);
+      return {id,area,q,options};
+    });
+  }
+
+  function open(){
+    if(!allowed())return;
+    const owner=FarmFamilyKeys.seat(),key='ancestral.admin-questions.v1.'+owner;
+    const questions=FarmAdminQuestions.slice();
+    let raw,data;
+    try{
+      raw=localStorage.getItem(key);
+      data=raw?JSON.parse(raw):{answers:{},extra:[]};
+      if(data.extra.length)questions.push(...validate(data.extra,questions));
+      if(!data.answers||typeof data.answers!=='object')throw Error();
+    }catch{return toast('Could not read your Admin answers. Your saved copy is untouched.');}
+
+    const root=FarmPage.show('Admin','<div id="aq"></div>',[],'admin-questions');
+    const box=root.querySelector('#aq'),form=root.closest('form');
+    const bar=node(box,'div','aq-bar'),logo=node(bar,'img');
+    logo.src='art/admin-rabbit.png';logo.alt='';
+    const stats=node(bar,'div','aq-stats'),count=node(stats,'div');
+    count.id='aq-count';count.setAttribute('aria-live','polite');
+    const meter=node(node(stats,'div','aq-track'),'div');
+    const email=button(bar,'Email',draft,'aq-gold');
+    email.id='aq-email';email.setAttribute('aria-label','Email my answers');
+    const content=node(box,'div','aq-content'),history=[];
+    let index=next(-1),view='question',filter='All';
+
+    function active(){
+      if(!box.isConnected||!modal.open)return false;
+      if(!allowed()||owner!==FarmFamilyKeys.seat()){closeModal();return false;}
+      return true;
+    }
+    function save(){
+      if(!active())return false;
+      try{
+        if(localStorage.getItem(key)!==raw){toast('Answers changed elsewhere. Open Admin again.');closeModal();return false;}
+        const value=JSON.stringify(data);
+        localStorage.setItem(key,value);
+        raw=value;
+        return true;
+      }catch{
+        toast('Out of space. This edit was not saved.');
+        data=raw?JSON.parse(raw):{answers:{},extra:[]};
+        return false;
+      }
+    }
+    const totals=()=>{
+      const n=questions.filter(done).length;
+      return n+' answered · '+(questions.length-n)+' remaining';
+    };
+    function done(q){return q.options[data.answers[q.id]?.choice]!==undefined;}
+    function next(start){
+      for(let i=1;i<=questions.length;i++){
+        const n=(start+i)%questions.length;
+        if(!done(questions[n]))return n;
+      }
+      return -1;
+    }
+    function draft(){
+      if(!active())return;
+      const answered=questions.filter(done);
+      if(!answered.length)return;
+      const hits=answered.filter(q=>data.answers[q.id].choice===0).length;
+      const subject='Ancestral Admin · '+totals();
+      const lines=[subject,'Admin account: '+owner,'First choice predicted correctly on '+hits+' of '+answered.length+' questions.',
+        'These are review decisions, including requests to keep things as they are. Notes belong to the person answering.'];
+      questions.forEach(({id,area,q,options},i)=>{
+        const a=data.answers[id];
+        if(!done(questions[i]))return;
+        lines.push('',(i+1)+'. '+area+' ['+id+']',q,'Answer '+(a.choice+1)+': '+options[a.choice],
+          'Prediction (1): '+options[0]);
+        if(a.note?.trim())lines.push('Note: '+a.note.trim());
+      });
+      FarmEmail.compose({subject,body:lines.join('\n')});
+    }
+    function page(name){
+      view=name;
+      content.replaceChildren();
+      content.scrollTop=0;
+      count.textContent=totals();
+      const n=questions.filter(done).length;
+      email.disabled=!n;
+      meter.style.width=100*n/questions.length+'%';
+    }
+    function go(i){
+      if(!active())return;
+      if(i!==index&&index>=0)history.push(index);
+      index=i;
+      show();
+    }
+    function show(){
+      page('question');
+      const q=questions[index];
+      const nav=node(content,'div','aq-row');
+      const prev=button(nav,'Previous',()=>{index=history.pop();show();});
+      prev.id='aq-prev';prev.disabled=!history.length;
+      button(nav,'All questions',list).id='aq-list';
+      if(!q){
+        node(content,'h2','','All caught up.');
+        node(content,'div','aq-hint','Your answers are saved on this phone. Email them to yourself or review them here.');
+        button(content,'Email my answers',draft,'aq-gold').id='aq-finish';
+        return;
+      }
+      const answer=data.answers[q.id]||{},answered=done(q);
+      const section=node(content,'div','aq-area');
+      node(section,'span','',String(index+1).padStart(2,'0')+' / '+questions.length);
+      node(section,'strong','',q.area);
+      node(content,'h2','',q.q).id='aq-question';
+      const choices=node(content,'div','aq-choices');
+      q.options.forEach((option,i)=>{
+        const b=button(choices,'',()=>{
+          data.answers[q.id]={choice:i,note:note.value};
+          if(save())go(next(index));
+        });
+        b.dataset.aqOption=i;
+        b.setAttribute('aria-pressed',String(i===answer.choice));
+        node(b,'span','aq-num',i+1);
+        node(b,'span','aq-label',option);
+        if(!i)node(b,'span','aq-guess','My guess');
+      });
+      const note=node(content,'textarea');
+      note.id='aq-note';note.rows=2;note.maxLength=450;
+      note.placeholder='Optional note before you choose';
+      note.setAttribute('aria-label','Optional note');
+      note.value=answer.note||'';
+      note.oninput=()=>{
+        data.answers[q.id]={choice:answer.choice,note:note.value};
+        if(!save())note.value=data.answers[q.id]?.note||'';
+      };
+      const foot=node(content,'div','aq-row');
+      if(answered)button(foot,'Clear answer',()=>{
+        data.answers[q.id]={note:note.value};
+        if(save())show();
+      }).id='aq-clear';
+      else node(foot,'span','aq-hint','Tap a choice to save and go on.');
+      button(foot,answered?'Continue':'Skip',()=>go(next(index)),'aq-dark').id='aq-skip';
+    }
+    function list(){
+      page('list');
+      const head=node(content,'div','aq-row');
+      button(head,'Back',show);
+      button(head,'Add questions',add,'aq-dark').id='aq-add';
+      const tabs=node(content,'div','aq-row aq-tabs');
+      for(const label of ['All','Remaining','Answered']){
+        button(tabs,label,()=>{filter=label;list();}).setAttribute('aria-pressed',String(filter===label));
+      }
+      const rows=node(content,'div','aq-choices');
+      questions.forEach((q,i)=>{
+        const answered=done(q);
+        if(filter!=='All'&&answered!==(filter==='Answered'))return;
+        const b=button(rows,'',()=>go(i));
+        b.dataset.aqIndex=i;
+        node(b,'span','aq-num',i+1);
+        const text=node(b,'span','aq-label');
+        node(text,'strong','',q.area+(answered?' · Answered':''));
+        node(text,'span','',q.q);
+      });
+      if(!rows.childElementCount)node(rows,'div','aq-hint',filter==='Answered'?'No answers yet.':'All caught up.');
+    }
+    function add(){
+      page('add');
+      button(content,'Back',list);
+      node(content,'h2','','Questions from an agent');
+      node(content,'div','aq-hint','Paste a JSON list. Put the best guess first in each set of 2 to 5 choices. New questions stay on this phone.');
+      node(content,'pre','',JSON.stringify([{id:'map-rain',area:'Map',q:'Show rain on the map?',options:['Yes','No']}],null,2));
+      const input=node(content,'textarea');
+      input.id='aq-json';input.rows=4;input.maxLength=100000;input.placeholder='Paste questions here';input.spellcheck=false;
+      input.setAttribute('aria-label','JSON questions');
+      const error=node(content,'div','aq-error');
+      error.setAttribute('role','alert');
+      button(content,'Add to my questions',()=>{
+        let rows;
+        try{rows=validate(JSON.parse(input.value),questions);}
+        catch(e){error.textContent=e instanceof SyntaxError?'Paste a valid JSON list.':e.message;return;}
+        data.extra.push(...rows);
+        if(!save())return;
+        const start=questions.length;
+        questions.push(...rows);
+        filter='All';
+        go(start);
+      },'aq-dark').id='aq-import';
+    }
+    FarmNavigation.onBack(()=>{
+      if(view==='question')return false;
+      if(view==='add')list();else show();
+      return true;
+    },box);
+    form.addEventListener('farm-resume',active);
+    show();
+  }
+  return {allowed,open};
+})();
+
+;
 /* farm-admin.js */
 /* The device owner's real profiles, inbox and projects, reached through
    the in-game phone. They keep using the existing family store and editors.
@@ -261992,6 +262518,7 @@ window.FarmFamilyIdeas=(()=>{
     let action='';
     if(p.logo==='bts-ideas')action=btn(FarmBtsIdeas.installed()?'Open BTS Ideas':'Install &amp; open BTS Ideas','family-guide','','small green');
     if(p.logo==='abc-house'||p.logo==='bts-house')action=btn('Open '+p.title,'family-house',p.logo,'small green');
+    if(action)action+=btn('Install on real phone','family-download',p.logo,'small');
     if(p.localId)action+=btn('Details','open-project',p.localId,'small');
     return `<details class="family-idea" data-idea="${escAttr(p.logo||p.id)}" ${query.trim()?'open':''}>
       <summary class="card-top">${logo(p)}<span class="idea-name">${esc(p.title)}</span><span class="badge ${escAttr(p.stage)}">${esc(p.stage)}</span></summary>
