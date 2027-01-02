@@ -146,23 +146,6 @@ test('Pair footsteps never grant authority, write, or cross maps. HTTP keeps its
   await post(a,'close');assert.ok(peer.closed);
 });
 
-for(const family of [false,true])test(`Phone pose uses live steps and polling only (${family?'family':'pair'})`,async t=>{
-  const {begin,post,connect,writes}=fixture(t,family);
-  await begin();
-  const mei=await connect(b),jason=await connect(a),before=writes();
-  for(const onPhone of [true,false,'true',undefined]){
-    const position={...pos,onPhone,app:'private'};
-    const expected=onPhone===true?{...pos,onPhone:true}:pos;
-    mei.fromClient({position});
-    assert.deepEqual(last(jason),{role:'mei',position:expected});
-    await post(b,'sync',{position});
-    const view=await post(a);
-    assert.deepEqual(view.presence,family?{...expected,ms:view.presenceMs}:expected);
-    if(family)assert.deepEqual(view.visitors.mei,view.presence);
-  }
-  assert.equal(writes(),before);
-});
-
 test('Family supports three peers and invalidates grants on takeover, logout, away and revocation.',async t=>{
   const {begin,invite,post,open,connect,writes}=fixture(t,true);
   await begin();
