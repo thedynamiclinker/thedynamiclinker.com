@@ -252,24 +252,71 @@
     count.onchange=()=>{preferences.count=Number(count.value);savePreferences();};
     countLine.hidden=preferences.format!=='choice';
   }
+  // Update progress is independent of the video queue. Never replace a video,
+  // an open question or a parent's other controls when the download advances.
+  let appUpdate={phase:'checking'};
+  window.luUpdate=(phase,version,percent)=>{
+    appUpdate={phase,version,percent};
+    const settings=$('#settings');
+    settings.classList.toggle('update-ready',phase==='ready');
+    if(phase==='ready')settings.setAttribute('aria-description','LuTube update ready');
+    else settings.removeAttribute('aria-description');
+    showAppUpdate();
+  };
+  function showAppUpdate(){
+    const box=$('.app-update.android');
+    if(!box)return;
+    const {phase,version,percent}=appUpdate;
+    const name=version?'LuTube '+version:'LuTube';
+    const states={
+      checking:['Checking…','Looking for a new version.',true],
+      current:['Check again','LuTube is up to date.'],
+      downloading:['Downloading…',name+' is downloading in the background.',true],
+      ready:['Update LuTube',name+' is ready to install.'],
+      installing:['Installing…','Android is updating LuTube.',true],
+      failed:['Try again','Couldn’t update LuTube. Check your connection and try again.']
+    };
+    const [label,message,busy]=states[phase] || states.failed;
+    const button=box.querySelector('button'), progress=box.querySelector('progress');
+    button.disabled=!!busy;
+    button.querySelector('span').textContent=label;
+    const hint=box.querySelector('small');
+    if(hint.textContent!==message)hint.textContent=message;
+    progress.hidden=phase!=='downloading';
+    if(percent>=0)progress.value=percent;
+    else progress.removeAttribute('value');
+  }
   function updateSettings(root){
     if(!native&&!inPhone)return;
     const embedded=state.embedded||inPhone, ios=state.platform==='ios';
     const box=append(root,'section','',null,'app-update');
-    const label=embedded?'Update Ancestral':ios?'Download LuTube for iOS':'Update LuTube';
-    const explanation=embedded?'LuTube updates with Ancestral.':ios
-      ? 'This download needs personal signing before installation.'
-      : 'If an update downloads, open it and tap Update in Android.';
-    const button=append(box,'button',label,()=>{
-      if(!embedded&&offline()){hint.textContent='Connect to the internet and try again.';return;}
-      hint.textContent=explanation;
+    const signing='This download needs personal signing before installation.';
+    const button=append(box,'button','',()=>{
+      if(!embedded&&ios){
+        if(offline()){hint.textContent='Connect to the internet and try again.';return;}
+        hint.textContent=signing;
+      }
       if(native)send('update');
       else parent.postMessage('lu-update',location.origin);
     },'action');
-    button.insertAdjacentHTML('afterbegin',icon('failed'));
+    button.innerHTML=icon('failed');
+    const label=append(button,'span','');
     if(state.appVersion)append(box,'span','v'+state.appVersion);
-    const hint=append(box,'small',explanation);
+    const hint=append(box,'small','');
     hint.setAttribute('role','status');
+    if(embedded){
+      label.textContent='Update Ancestral';
+      hint.textContent='LuTube updates with Ancestral.';
+    }else if(ios){
+      label.textContent='Download LuTube for iOS';
+      hint.textContent=signing;
+    }else{
+      box.classList.add('android');
+      const progress=append(box,'progress','');
+      progress.max=100;
+      progress.setAttribute('aria-label','LuTube update download');
+      showAppUpdate();
+    }
   }
   function pickFolder(){
     const root=dialog('Grown-ups');
