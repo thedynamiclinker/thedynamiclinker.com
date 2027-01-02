@@ -19,18 +19,18 @@ const err=(error,status=400)=>ok({error},status);
 const pin=/^[0-9a-f]{64}$/;
 const tab=/^[0-9a-f]{24}$/;
 const lease=10000;
-const hour=3600000,departure=Date.UTC(2027,0,2,21,11);
+const departure=Date.UTC(2027,0,2,21,11);
 const indoors=p=>['parents','parents-up','parents-loft'].includes(p?.place);
 const atHouse=p=>indoors(p)||p?.place==='parents-yard';
 const present=p=>p&&!p.preview&&(!p.age||p.age===3);
 const night=m=>m>=1230||m<405;
 const eastern=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',hour:'2-digit',minute:'2-digit'});
-function closed(until,now,p){
+function closed(staying,now,p){
   if(!indoors(p))return false;
   if(p.preview&&p.day>=20261220&&p.day<=20270102&&
       (p.day<20270102||p.minutes<971)&&night(p.minutes))return true;
   // A time-machine clock cannot reopen a closed house in the live world.
-  if(!(until>now||now>=Date.UTC(2026,11,20,5)&&now<departure))return false;
+  if(!(staying||now>=Date.UTC(2026,11,20,5)&&now<departure))return false;
   const [h,m]=eastern.format(now).split(':').map(Number);
   return night(h*60+m);
 }
@@ -43,15 +43,15 @@ function resident(book,role){
     (card.issuer==='jason'||guests.some(k=>card.issuer&&book.identities[k]?.account===card.issuer))&&
     ['susie','mark'].includes(card.profile?.castId)&&card.profile.castId===player.profile?.castId;
 }
-// Store just the end of a later family stay. A walk through Wilmington,
+// A stay ends when a family member leaves town or an adult ends it. A walk through Wilmington,
 // a change of floor, a missing heartbeat or a preview cannot end it.
-function visitUntil(online,until,now,role,p,data){
-  if(now<departure||!players.includes(role)||!present(p)||!['sync','take'].includes(data.op))return until;
+function visiting(online,staying,now,role,p,data){
+  if(now<departure||!players.includes(role)||!present(p)||!['sync','take'].includes(data.op))return staying;
   const adult=roles.includes(role);
   const destination=p.townId||/^(?:airport|crossroads|town-walk):([a-z]+)$/.exec(p.place)?.[1];
   const departed=p.place!=='outside'&&!atHouse(p)&&destination&&destination!=='wilmington';
-  if((adult&&data.wilmingtonStay===false)||['rabbit','upstairs'].includes(p.place)||departed)return 0;
-  if(!atHouse(p))return until;
+  if((adult&&data.wilmingtonStay===false)||['rabbit','upstairs'].includes(p.place)||departed)return false;
+  if(!atHouse(p))return staying;
   const here=k=>{
     const v=online[k];
     return v?.until>now&&present(v.position)&&atHouse(v.position);
@@ -59,9 +59,7 @@ function visitUntil(online,until,now,role,p,data){
   // Only an arrival starts a group visit. Ending it while everyone is
   // still inside must survive their next heartbeat.
   const arrived=!here(role)&&players.every(k=>k===role||here(k));
-  if(!until&&!arrived&&!(adult&&data.wilmingtonStay===true))return 0;
-  // Keep writes off the movement path between hourly renewals.
-  return until>now+35*hour?until:now+36*hour;
+  return staying||arrived||adult&&data.wilmingtonStay===true;
 }
 export class Family {
   constructor(db,env,position,digest,steps,ctx,push){
@@ -274,14 +272,17 @@ export class Family {
       this.online[as]={device:member,tab:session,tick:data.tick,until:0,position:null};
       return ok({away:true});
     }
-    const until=visitUntil(this.online,book.wilmingtonUntil>now?book.wilmingtonUntil:0,now,as,requested,data);
-    let changed=until!==(book.wilmingtonUntil||0);
+    // Retain only unexpired visits from older saves. Offline time no
+    // longer counts as an implicit departure from Wilmington.
+    const staying=visiting(this.online,book.wilmingtonStay===true||book.wilmingtonUntil>now,now,as,requested,data);
+    let changed=staying!==!!book.wilmingtonStay||book.wilmingtonUntil!=null;
     if(changed){
-      if(until)book.wilmingtonUntil=until;
-      else delete book.wilmingtonUntil;
+      delete book.wilmingtonUntil;
+      if(staying)book.wilmingtonStay=true;
+      else delete book.wilmingtonStay;
     }
     const wilmingtonResident=resident(book,as);
-    const blocked=!wilmingtonResident&&closed(until,now,requested);
+    const blocked=!wilmingtonResident&&closed(staying,now,requested);
     const position=blocked?null:requested;
     if(op==='send'){
       if(!linked(other))return err('That player hasn’t joined yet.',409);
@@ -302,11 +303,11 @@ export class Family {
       if(data.yes===true)entry.agreed=true;else book.letters.splice(book.letters.indexOf(entry),1);
       book.seq++;changed=true;
     }
-    this.wilmingtonUntil=until;
+    this.wilmingtonStay=staying;
     // A guest's last position can outlast bedtime by one lease. Remove
     // the pose before resolving any follow trails, retaining the session.
     for(const [k,v] of Object.entries(this.online)){
-      if(!resident(book,k)&&closed(until,now,v.position))v.position=null;
+      if(!resident(book,k)&&closed(staying,now,v.position))v.position=null;
     }
     const seat={device:member,tab:session,tick:data.tick,until:now+lease,position};
     // Space Time follows the assigned character, even on a play-only link.
@@ -314,14 +315,14 @@ export class Family {
     const trail=arrive(this.online,as,seat,data,now,canFollow?Infinity:0);
     this.foos.observe(as,seat);
     const canShare=!wilmingtonResident&&indoors(requested)?
-      (p,n)=>!closed(this.wilmingtonUntil,n,requested)&&!closed(this.wilmingtonUntil,n,p):null;
+      (p,n)=>!closed(this.wilmingtonStay,n,requested)&&!closed(this.wilmingtonStay,n,p):null;
     const motion=this.steps.observe(as,member,data,requested,now+lease,canShare);
     const yard=syncYard(book,playersByRole[as]?.slot??players.indexOf(as),data,now);
     const visitors={};
     for(const role of roster){
       const v=this.online[role];
       if(role===as||!v?.position||v.until<=now)continue;
-      if(!wilmingtonResident&&indoors(v.position)&&(blocked||closed(until,now,v.position)))continue;
+      if(!wilmingtonResident&&indoors(v.position)&&(blocked||closed(staying,now,v.position)))continue;
       visitors[role]={...v.position,ms:v.until-now};
     }
     // Reuse the existing letters. A sync by a different selected peer must
@@ -333,7 +334,7 @@ export class Family {
       else letters.entries=mine.filter(e=>e.who===other||e.to===other);
     }
     const result=ok({state:'together',...trail,motion,as,other,now,visitors,seq:book.seq,...letters,world:1,yard:yard.reply,
-      wilmingtonStay:until>now,wilmingtonResident,
+      wilmingtonStay:staying,wilmingtonResident,
       people,roster,profiles,...manageable,foos:this.foos.view(as,accountId),
       telepathy:await telepathyHint(this,book,as,accountId,now),
       presence:visitors[other]||null,presenceMs:visitors[other]?.ms||0});

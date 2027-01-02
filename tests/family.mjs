@@ -165,6 +165,12 @@ test('Wilmington doors close at 8:30 Eastern for just the family visit, includin
   assert.equal((await sync(m,inside,{wilmingtonStay:true})).wilmingtonStay,true);
   assert.equal((await sync(r,inside,{wilmingtonStay:false})).wilmingtonStay,false);
   assert.equal((await sync(r,inside,{wilmingtonStay:true})).wilmingtonStay,true);
-  t.mock.timers.tick(36*3600000);
+  t.mock.timers.tick(72*3600000);
+  obj=new AncestralPorch(ctx,env);
+  const afterWeekend=await sync(visitor,inside);
+  assert.equal(afterWeekend.wilmingtonStay,true);
+  assert.equal(afterWeekend.presence,null);
+  assert.equal((await sync(r,'crossroads:wilmington')).wilmingtonStay,true);
+  assert.equal((await sync(m,'airport:charlotte')).wilmingtonStay,false);
   assert.equal((await sync(visitor,inside)).wilmingtonStay,false);
 });
