@@ -61,6 +61,7 @@ const gateways = new Map([
 // The native updater rejects redirects. Serve the archives from the exact
 // website commit that supplied coo-release.json, even during a rapid rollout.
 const ancestralArchives = new Map([
+  ["/yhwh/ios/LuTube-unsigned.ipa", "application/octet-stream"],
   ["/yhwh/ios/Wobot-unsigned.ipa", "application/octet-stream"],
   ["/yhwh/ios/Ancestral-unsigned.ipa", "application/octet-stream"],
   ["/yhwh/ios/Ancestral-Xcode.zip", "application/zip"],

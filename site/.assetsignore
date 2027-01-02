@@ -4,3 +4,5 @@ yhwh/ios/Ancestral-unsigned.ipa
 yhwh/ios/Wobot-unsigned.ipa
 # The COO workflow privately signs and serves YTDL.
 yhwh/ios/YTDL-unsigned.ipa
+# Serve the unsigned LuTube runtime through the same revision-pinned Worker as Wobot.
+yhwh/ios/LuTube-unsigned.ipa

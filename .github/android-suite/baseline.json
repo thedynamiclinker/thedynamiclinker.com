@@ -160,5 +160,14 @@
     "code": 1,
     "signer": "75dec5c070b69b9adde72937a94a0fe43685681e657c871008018611e4889569",
     "sha256": "091cc46dee3957d836d6b991bf7aa5cc9a9bae91cc53cd300953ff6c3f04de4e"
+  },
+  "lutube": {
+    "label": "LuTube",
+    "file": "lutube.apk",
+    "package": "org.ld0.lutube",
+    "version": "1.0.0",
+    "code": 1,
+    "signer": "9cf4b78127c2a090e44c71df50461c918c58f05ebf3772a6400550630833243a",
+    "sha256": "a75221e0b1bd3ef96f409f5ca7545551f6493263f3c713b6c38f25aee9af81f4"
   }
 }

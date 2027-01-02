@@ -97,13 +97,16 @@ const apps = [
   "yhwh-weather", "yhwh-cloud", "we-board", "nostalgia", "optimal",
 ];
 
-test("ABC House and BTS House open independently and each native app has install controls and signing identifiers", () => {
+test("ABC House and BTS House open independently and family builds are distinct from personal downloads", () => {
   const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
   const ios = read("site/yhwh/ios/index.html");
   const validator = read("tools/ios-family-manifest.py");
   const cards = Array.from(ios.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/g), match => match[1]);
-  assert.equal(cards.length, apps.length + 1);
-  const web = cards.filter(html => !html.includes('class="family-install"'));
+  assert.equal(cards.length, apps.length + 2);
+  const personal = cards.filter(html => html.includes('href="/yhwh/ios/LuTube-unsigned.ipa"'));
+  assert.equal(personal.length, 1);
+  assert.doesNotMatch(personal[0], /data-app=|class="family-install"|itms-services:/);
+  const web = cards.filter(html => html !== personal[0] && !html.includes('class="family-install"'));
   assert.equal(web.length, 1);
   assert.ok(web[0].includes('class="app" href="/abc-house/"'));
   assert.ok(web[0].includes('src="/abc-house/icon-192.png"'));
