@@ -1,7 +1,11 @@
 {
-  "version": "0.332.0",
-  "summary": "Find foosball just right of the Yayayay House front door, across from Lulu’s playroom. Explore the new kitchen, living room and upstairs bedroom hall.",
+  "version": "0.332.1",
+  "summary": "If your phone needs an update to launch LuTube, you can now go Back to your phone and open To Do.",
   "history": [
+    {
+      "version": "0.332.0",
+      "summary": "Find foosball just right of the Yayayay House front door, across from Lulu’s playroom. Explore the new kitchen, living room and upstairs bedroom hall."
+    },
     {
       "version": "0.331.0",
       "summary": "Find To Do on your phone. Tap a task to write notes and check off each line as you record the family voices."

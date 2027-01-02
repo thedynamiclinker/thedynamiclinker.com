@@ -881,7 +881,7 @@ window.FarmDevices=(()=>{
     actions.todo=()=>FarmTodo.open();
     actions.lutube=()=>{
       if(window.AncestralNative?.openLuTube)AncestralNative.openLuTube();
-      else say('LuTube','Open LuTube in the current version of Ancestral.');
+      else scene('LuTube','Update Ancestral to open LuTube on this phone.');
     };
     actions.onTimeGame=()=>FarmCartridge.play();
     actions.goStrokeYourself=strokeApp.open;
