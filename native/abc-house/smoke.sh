@@ -17,10 +17,9 @@ grep -F 'android:roundIcon(' "$out/manifest.txt"
 grep -F 'res/mipmap-anydpi-v26/adaptive_launcher.xml' "$out/resources.txt"
 grep -E '\(sw600dp(-v26)?\) @mipmap/adaptive_launcher' "$out/resources.txt"
 grep -E '\(sw1dp(-v26)?\) @mipmap/abc_house' "$out/resources.txt"
-if grep -F 'android.permission.INTERNET' "$out/badging.txt"; then
-    echo 'ABC House should run entirely from the APK.' >&2
-    exit 1
-fi
+grep -F 'org.rootenterprise.ancestral.LuTubeUpdates$Result' "$out/manifest.txt"
+diff -u <(printf '%s\n' android.permission.{INTERNET,REQUEST_INSTALL_PACKAGES,UPDATE_PACKAGES_WITHOUT_USER_ACTION}) \
+    <(sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" "$out/badging.txt" | LC_ALL=C sort)
 
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
@@ -145,7 +144,7 @@ PY
         tap_button returned 'Page 2'
         capture games 'Sudoku|Family Fling'
         adb shell input keyevent KEYCODE_BACK
-        capture landing 'Update ABC House'
+        capture landing 'Check for updates|Update ABC House|Checking for updates'
         grep -qi 'Resume ABC House' "$out/landing.xml"
         adb shell pidof "$pkg"
         echo 'ABC House opened the yard, Page 2 and the update screen offline.'

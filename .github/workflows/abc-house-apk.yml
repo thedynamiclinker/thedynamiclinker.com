@@ -34,6 +34,16 @@ jobs:
             /site/yhwh/ios/ancestral/farm-age.js
             /site/yhwh/ios/ancestral/lutube/parent-voices.js
             /site/yhwh/ios/ancestral/coo-release.json
+      - name: Use the same self-updater as standalone LuTube
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: new-human-shell/ancestral
+          ref: 8af86160df4b6a06725098de015335466689fd25
+          path: ancestral
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /app/src/main/java/org/rootenterprise/ancestral/LuTubeUpdates.java
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24'

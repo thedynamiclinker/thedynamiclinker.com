@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
-import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Insets;
@@ -26,6 +25,9 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
+import org.json.JSONObject;
+import org.rootenterprise.ancestral.LuTubeUpdates;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -42,6 +44,7 @@ public final class MainActivity extends Activity {
     private static final String JSON = "application/json";
     private WebView game;
     private Narrator narrator;
+    private LuTubeUpdates updates;
     private ValueCallback<Uri[]> picker;
 
     @Override protected void onCreate(Bundle state) {
@@ -72,6 +75,11 @@ public final class MainActivity extends Activity {
         game.setWebChromeClient(new MediaPicker());
         narrator = new Narrator(game);
         game.addJavascriptInterface(narrator, "AncestralNative");
+        updates = new LuTubeUpdates(this, (phase, version, percent) -> {
+            if (isFinishing() || isDestroyed() || !ENTRY.equals(game.getUrl())) return;
+            game.evaluateJavascript("window.abcUpdateStatus?.(" + JSONObject.quote(phase) + ","
+                    + JSONObject.quote(version) + "," + percent + ")", null);
+        });
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
@@ -92,26 +100,13 @@ public final class MainActivity extends Activity {
         return "application/octet-stream";
     }
 
-    // Only Android's browser sees the release URL. No WebView input goes into it.
-    private void checkForUpdate() {
-        try {
-            PackageInfo app = getPackageManager().getPackageInfo(getPackageName(), 0);
-            long version = Build.VERSION.SDK_INT >= 28 ? app.getLongVersionCode() : app.versionCode;
-            Uri uri = Uri.parse("https://ld0.org/yhwh/android/mobile/update/abc-house/" + version);
-            startActivity(new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE));
-        } catch (PackageManager.NameNotFoundException | ActivityNotFoundException | SecurityException e) {
-            Toast.makeText(this, "Couldn’t check for updates. Make sure a browser is enabled.",
-                    Toast.LENGTH_LONG).show();
-        }
-    }
-
     private final class Assets extends WebViewClient {
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             if (!request.isForMainFrame()) return true;
             String url = request.getUrl().toString();
             if (UPDATE.equals(url) && request.hasGesture() && !request.isRedirect()
                     && "GET".equals(request.getMethod()) && ENTRY.equals(view.getUrl())) {
-                checkForUpdate();
+                updates.tap();
             }
             return !ENTRY.equals(url);
         }
@@ -136,7 +131,10 @@ public final class MainActivity extends Activity {
         }
 
         @Override public void onPageFinished(WebView view, String url) {
-            if (ENTRY.equals(url)) checkYard(40);
+            if (ENTRY.equals(url)) {
+                updates.replay();
+                checkYard(40);
+            }
         }
     }
 
@@ -268,15 +266,18 @@ public final class MainActivity extends Activity {
         super.onResume();
         narrator.resume();
         game.onResume();
+        updates.resume();
     }
 
     @Override protected void onPause() {
+        updates.pause();
         narrator.pause();
         game.onPause();
         super.onPause();
     }
 
     @Override protected void onDestroy() {
+        updates.close();
         finishPicker(null);
         narrator.close();
         ((ViewGroup)game.getParent()).removeView(game);

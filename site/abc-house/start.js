@@ -76,13 +76,37 @@ window.ABCStandalone=true;
     if(!box||bts)return;
     const status=box.querySelector('p'),button=box.querySelector('button');
     if(native){
-      box.hidden=false;
-      box.querySelector('a').hidden=false;
-      status.textContent='If an update downloads, open it and tap Update in Android.';
-      return;
+      const link=box.querySelector('a'),progress=document.createElement('progress');
+      progress.max=100;
+      progress.setAttribute('aria-label','ABC House download');
+      box.append(progress);
+      link.hidden=false;
+      // A trusted tap on the local link is the only install request. The
+      // native host owns the package, release URL, verification and installer.
+      link.addEventListener('click',e=>{
+        if(link.getAttribute('aria-disabled')==='true')e.preventDefault();
+      });
+      window.abcUpdateStatus=(phase,version,percent)=>{
+        const ready=phase==='ready',downloading=phase==='downloading';
+        const busy=downloading||phase==='checking'||phase==='installing';
+        const edition=version?'Version '+version:'Update';
+        document.body.classList.toggle('abc-update-ready',ready);
+        link.setAttribute('aria-disabled',String(busy));
+        link.textContent=ready?'Update ABC House':downloading?'Downloading…':
+          phase==='checking'?'Checking for updates…':phase==='installing'?'Installing…':'Check for updates';
+        progress.hidden=!downloading;
+        if(percent>=0)progress.value=percent;
+        else progress.removeAttribute('value');
+        status.textContent=ready?edition+' is ready.':
+          downloading?edition+(percent>=0?' · '+percent+'%':''):
+          phase==='current'?'ABC House is up to date.':
+          phase==='failed'?'Couldn’t update. Try again later.':'';
+      };
+      window.abcUpdateStatus('checking','',-1);
+      return box;
     }
     if(!('serviceWorker' in navigator))return;
-    box.hidden=false;button.hidden=false;
+    button.hidden=false;
     button.onclick=async()=>{
       button.disabled=true;
       status.textContent='Checking for updates…';
@@ -108,6 +132,7 @@ window.ABCStandalone=true;
         status.textContent='Couldn’t update. Check your connection and try again.';
       }finally{button.disabled=false;resume.disabled=false;}
     };
+    return box;
   }
   async function getAssets(){
     // A native wrapper can serve the very same two directories from its
@@ -191,6 +216,9 @@ window.ABCStandalone=true;
     watch.observe(caption,{attributeFilter:['hidden']});
   }
   async function launch(){
+    // Install the status handler before the async game modules. The Android
+    // check can finish while the yard is still loading.
+    const updateBox=setupUpdates();
     const {files}=await getAssets();
     const modules=[...styles,...scripts];
     // The Seoul booth links here too. Keep older offline snapshots playable.
@@ -201,7 +229,7 @@ window.ABCStandalone=true;
     if(sudoku.every(key=>files[key]))modules.push(...sudoku.filter(key=>!modules.includes(key)));
     await Promise.all(modules.filter(key=>files[key]).map(key=>load(key,files[key])));
     resume.onclick=openHouse;
-    setupUpdates();
+    if(updateBox)updateBox.hidden=false;
     openHouse();
     const dialog=document.getElementById('abc-house');
     if(!native)browserBack(dialog);

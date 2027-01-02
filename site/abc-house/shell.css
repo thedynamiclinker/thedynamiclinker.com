@@ -17,6 +17,12 @@ dialog::backdrop {background:#3256637a}
 #abc-update :is(a,button) {display:inline-flex;align-items:center;min-height:48px;margin:0;padding:.5em 1.2em;border:2px solid #116d69;border-radius:2em;background:#fff9e8;color:#115753;box-shadow:none;text-decoration:none}
 #abc-update p {margin:.65em auto 0;font-size:.9rem;font-weight:500;max-width:23em}
 #abc-update p:empty {display:none}
+#abc-update a[aria-disabled=true] {background:transparent;cursor:default}
+#abc-update progress {display:block;width:min(12rem,80vw);margin:.35rem auto 0;accent-color:#116d69}
+.abc-update-ready #abc-house[data-page=yard] #abc-exit {position:relative}
+.abc-update-ready #abc-house[data-page=yard] #abc-exit::after {
+  content:"";position:absolute;top:0;right:0;width:11px;height:11px;border-radius:50%;background:#116d69;border:2px solid #fff9e8
+}
 @media(max-height:400px){
   #entry:has(#abc-update:not([hidden])) img {display:none}
   #entry:has(#abc-update:not([hidden])) h1 {margin-top:0}

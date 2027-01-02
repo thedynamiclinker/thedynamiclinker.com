@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: new-human-shell/ancestral
-          ref: dfbfbe681bf13e3c0d12b425018e2e5b9e2cfeef
+          ref: 8af86160df4b6a06725098de015335466689fd25
           path: ancestral
           persist-credentials: false
           sparse-checkout-cone-mode: false

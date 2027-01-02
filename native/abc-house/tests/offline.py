@@ -187,14 +187,42 @@ with sync_playwright() as pw:
         back()
         expect(page.locator('#resume')).to_be_visible()
         expect(page.locator('#ancestral')).to_be_hidden()
-        update = page.get_by_role('link', name='Update ABC House')
+        update = page.locator('#abc-update a')
+        status = page.locator('#abc-update p')
+        progress = page.locator('#abc-update progress')
+        expect(update).to_have_text('Checking for updates…')
         expect(update).to_have_attribute('href', '/abc-house/update')
-        expect(page.locator('#abc-update p')).to_contain_text('open it and tap Update')
+        expect(update).to_have_attribute('aria-disabled', 'true')
+        page.evaluate("abcUpdateStatus('current', '1.8.0', -1)")
+        expect(update).to_have_text('Check for updates')
+        expect(update).to_have_attribute('aria-disabled', 'false')
+        expect(status).to_contain_text('up to date')
+        page.evaluate("abcUpdateStatus('failed', '', -1)")
+        expect(status).to_contain_text('Try again')
+        expect(update).to_have_attribute('aria-disabled', 'false')
+        page.evaluate("abcUpdateStatus('downloading', '1.8.1', -1)")
+        expect(progress).to_be_visible()
+        assert progress.get_attribute('value') is None
+        page.evaluate("abcUpdateStatus('downloading', '1.8.1', 57)")
+        expect(progress).to_have_attribute('value', '57')
+        expect(status).to_contain_text('57%')
+        update.tap(force=True)
+        assert page.url == origin + 'abc-house/index.html'
+        page.tap('#resume')
+        page.evaluate("abcUpdateStatus('ready', '1.8.1', 100)")
+        expect(yard).to_be_visible()
+        expect(update).to_be_hidden()
+        assert page.locator('#abc-exit').evaluate("b=>getComputedStyle(b,'::after').width") == '11px'
+        page.tap('#abc-exit')
+        expect(progress).to_be_hidden()
+        expect(status).to_have_text('Version 1.8.1 is ready.')
+        expect(update).to_have_text('Update ABC House')
+        expect(update).to_have_attribute('aria-disabled', 'false')
         for width, height in [(320, 568), (740, 320)]:
             page.set_viewport_size({'width': width, 'height': height})
             expect(update).to_be_in_viewport(ratio=1)
             expect(page.locator('#resume')).to_be_in_viewport(ratio=1)
-            expect(page.locator('#abc-update p')).to_be_in_viewport(ratio=1)
+            expect(status).to_be_in_viewport(ratio=1)
         # The Android host consumes the local link, leaving the game in place.
         update.evaluate("""a => a.onclick = e => {
             e.preventDefault();
@@ -202,10 +230,15 @@ with sync_playwright() as pw:
         }""")
         update.tap()
         assert page.evaluate('updating') == origin + 'abc-house/update'
+        page.evaluate("abcUpdateStatus('installing', '1.8.1', 100)")
+        expect(update).to_have_attribute('aria-disabled', 'true')
+        expect(update).to_have_text('Installing…')
+        page.evaluate("abcUpdateStatus('ready', '1.8.1', 100)")
+        expect(update).to_have_attribute('aria-disabled', 'false')
         assert not page.evaluate('handleBack()')
         page.tap('#resume')
         expect(yard).to_be_visible()
         expect(update).to_be_hidden()
         assert not errors, errors
 
-print('PASS offline ABC House, arithmetic, Dress Luna, matching, voices, tracing, Cutie Sort, Cat Sudoku, Family Fling, saves, Back and update link')
+print('PASS offline ABC House, arithmetic, Dress Luna, matching, voices, tracing, Cutie Sort, Cat Sudoku, Family Fling, saves, Back and background update states')

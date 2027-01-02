@@ -21,6 +21,11 @@ INPUTS = {'native/abc-house', 'site/abc-house', '.github/workflows/abc-house-apk
           '.github/scripts/android-previews.py', '.github/scripts/wobot-release.py', BASELINE}
 MAX_APK = 64 * 1024**2
 ASSETS = 'assets/yhwh/ios/ancestral/'
+UPDATE_PERMISSIONS = {
+    'android.permission.INTERNET',
+    'android.permission.REQUEST_INSTALL_PACKAGES',
+    'android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION',
+}
 
 
 def check(condition, message):
@@ -123,9 +128,11 @@ def publish():
     api['run'](api['tools']('zipalign'), '-c', '4', source)
     package, code = api['metadata'](source)
     info = api['output'](api['tools']('aapt2'), 'dump', 'badging', source).splitlines()
-    check(package == PACKAGE and code >= 1 and (code != 1 or "versionName='1.0.0'" in info[0].split()) and
-          'application-debuggable' not in info and
-          not any(line.startswith(('uses-permission:', 'native-code:')) for line in info), 'Unexpected ABC House build')
+    check(package == PACKAGE and code >= 16 and 'application-debuggable' not in info and
+          not any(line.startswith('native-code:') for line in info), 'Unexpected ABC House build')
+    permissions = [line for line in info if line.startswith('uses-permission')]
+    check(sorted(permissions) == sorted(f"uses-permission: name='{name}'" for name in UPDATE_PERMISSIONS),
+          'ABC House must request only its three update permissions')
     check(subprocess.run([api['tools']('apksigner'), 'verify', source], capture_output=True).returncode != 0,
           'ABC House must arrive unsigned')
     catalog = json.loads(Path(BASELINE).read_text())

@@ -5,7 +5,7 @@ const id=new URL(self.location.href).searchParams.get('set');
 const prefix=bts?'bts-house-offline-':'abc-house-offline-';
 // Change this revision when changing the launcher itself. Each COO asset
 // update already changes the snapshot id independently of the shell.
-const cacheName=prefix+'7-'+id;
+const cacheName=prefix+(bts?'7-':'8-')+id;
 const shared=['/abc-house/shell.css','/abc-house/catalog.js','/abc-house/start.js'];
 const shell=shared.concat(['','manifest.webmanifest','icon.svg','icon-180.png',
                             'icon-192.png','icon-512.png'].map(file=>home+file));

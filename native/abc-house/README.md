@@ -7,9 +7,9 @@ the app's local data. The web edition and Ancestral keep separate saves.
 
 The build reuses the web launcher and the verified game files from
 `site/yhwh/ios/ancestral`. The WebView only loads the files inside the APK.
-The app requests no Android permissions. Recorded prompts are bundled,
-and other clues use installed Android voices. Play side by side on one
-tablet or use Ancestral for invitations to other devices.
+Only the native updater needs internet and package installation permissions.
+Recorded prompts are bundled, and other clues use installed Android voices.
+Play side by side on one tablet or use Ancestral for invitations to other devices.
 
 ## Family voices
 
@@ -23,10 +23,11 @@ stays separate from drawings, tickets and game saves.
 
 ## Update ABC House
 
-Press Back from the yard and choose **Update ABC House** below Resume.
-On Android this opens the browser to compare the installed version with
-the latest signed release. If a download starts, open the finished download
-and tap **Update**. Keep the existing app installed to preserve its saves.
+On Android the app checks for a new release when you open it. Downloads run
+in the background over Wi-Fi or mobile data. A dot on **Back** means a verified
+update is ready. Press **Back** from the yard, then **Update ABC House** below
+Resume. Android may ask you to allow installs from ABC House or confirm the
+update. Keep the existing app installed to preserve its saves.
 
 The installed web edition checks for a new offline copy and verifies its
 game files before switching. Close other ABC House windows before updating.
@@ -34,6 +35,10 @@ If you tap Resume while files are downloading, you can finish playing and
 tap Update ABC House again later.
 
 ## Check a build
+
+The Android updater is shared with LuTube. Use the Ancestral revision pinned
+in `.github/workflows/abc-house-apk.yml`. Set `ANCESTRAL_SOURCE` to its
+checkout if it is outside `ancestral/` or `../ancestral/`.
 
 From the repository root with Android SDK 35, build tools 35.0.0, JDK 21
 and Node 24 installed, run the following commands. The browser test uses
