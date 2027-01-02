@@ -12069,12 +12069,11 @@ window.FarmWilmingtonLiving=(a,{detail,pager,line,photo,fern})=>{
     line(554,207,562,205,linen,3);line(556,211,561,209,gold);
     frame(542,200,6,12,'#398b57',pine);r(543,197,4,4,leaf);r(544,203,1,7,mint);
     r(530,200,7,11,rose[2]);r(529,199,9,3,red);r(531,203,3,6,rose[3]);
-    // Red case and handle, with space for the moving tablet picture.
-    r(531,214,18,3,red);r(533,212,14,3,scarlet);
-    frame(527,216,26,20,red,dark);r(528,217,24,2,scarlet);r(528,219,2,16,scarlet);
+    // The white Pixel Tablet, with the camera on its long edge.
+    frame(527,216,26,20,ivory,dark);r(528,217,24,1,'#fff');r(528,234,24,1,'#c2ceda');
+    r(539,218,2,1,steel);
     frame(530,219,20,14,'#80d5e6',dark);r(531,229,18,3,mint);
-    r(539,233,2,1,ivory);
-    detail('peppa','Luna’s red tablet',519,239,527,212,26,24);
+    detail('peppa','Luna’s Pixel Tablet',519,239,527,216,26,20);
     // Picture book below the tablet. Tap the snacks for the table close-up
     // or the three hardcovers beside the tablet for the family archive.
     frame(530,236,17,7,ivory,wood);r(532,237,12,2,honey);r(535,239,6,2,steel);
@@ -15180,10 +15179,9 @@ window.FarmHomeLiving=(id,k)=>{
     path([29,34,35,39,24,87,26,182,43,215],ice,3);path([207,32,196,41,206,81],lime,3);
   }
   function tablet(one=false){
-    o(116,57,106,53,wine);o(116,54,101,50,red);o(116,50,81,36,wine);o(116,46,78,33,wood);
-    for(let x=60;x<188;x+=7)r(x,7+Math.floor((x-116)**2/500),2,6,wine);
-    pad(3,44,234,193,red,coral,wine);pad(14,54,212,166,navy,bark,ink);
-    o(120,59,3,2,blue);r(119,58,1,1,sky);
+    pad(6,47,228,181,'#f9f7f2',white,'#b8c5d0');
+    o(120,56,3,3,navy);r(119,55,1,1,sky);
+    frame(19,63,202,149,navy,ink);
     if(one){
       r(21,65,198,145,'#82d6c5');
       for(let j=0;j<9;j++)r(21,65+16*j,198,8,'#f2ffcf21');
@@ -15193,7 +15191,7 @@ window.FarmHomeLiving=(id,k)=>{
       frame(89,105,52,73,red,wine,2);text('1',91,116,48,49,white);
       sparkle(78,139,6);sparkle(163,114,4);text('One',35,187,170,17,navy);
     }else sprite('peppa-show',21,65,198,145);
-    p([[21,65],[70,65],[37,210],[21,210]],'#fffad42a');r(91,225,58,3,wine);
+    p([[21,65],[70,65],[37,210],[21,210]],'#fffad42a');
   }
   function play(){
     r(0,0,240,240,'#51ade8');
@@ -18310,9 +18308,9 @@ window.FarmScarborough=(()=>{
   ]);
   place('fly-guy','Hi! Fly Guy',table+'Picture books/Fly Guy','fly-guy','harry coffee',['Hi! Fly Guy · Tedd Arnold']);
   place('snacks','Snack time',table+'Chips','snacks','peppa coffee',['Kettle Brand · Air Fried']);
-  place('peppa','Luna’s red tablet',table+'Red tablet','peppa','peppa-show one coffee broadcast',['Peppa Pig']);
-  place('peppa-show','Peppa Pig',table+'Red tablet','pigs','peppa coffee');
-  place('one','One',table+'Red tablet/Earlier','one','peppa coffee',['Numberblocks · One']);
+  place('peppa','Luna’s Pixel Tablet',table+'Pixel Tablet','peppa','peppa-show one coffee broadcast',['Peppa Pig']);
+  place('peppa-show','Peppa Pig',table+'Pixel Tablet','pigs','peppa coffee');
+  place('one','One',table+'Pixel Tablet/Earlier','one','peppa coffee',['Numberblocks · One']);
   place('sofa-blue','Blue sofa',den+'Sofa','sofa-blue','coffee flower rug');
   place('rug','Flowers underfoot',den+'Rug','rug','coffee chaise');
   place('chaise','Cream chaise',den+'Chaise','chaise','aquarium rug mantel living');
@@ -201062,6 +201060,17 @@ window.FarmGame=(()=>{
     },memory,loft);
   }
   const contactCard=t=>t.kind==='person'&&!t.species&&!t.online&&!t.snapshot&&!model.visiting&&FarmYard.selected==='card';
+  // Her screen is visible from the other seats, including across the aisle.
+  function watchingTablet(actor){
+    if(!time?.returnTrip||(actor===player?FarmLife.role:actor.role)!=='luna'||actor.walking||
+        !(FarmReturnTrip.isRide(area)||FarmReturnCabins.has(area)))return false;
+    const seat=map.spots.luna;
+    return seat&&Math.round(actor.x)===seat.x&&Math.round(actor.y)===seat.y;
+  }
+  function lookAtTablet(){
+    clearInput();
+    FarmReturnTablet.open(area);
+  }
   function interact(t,local=false){
     if(t.kind==='seeds')return pickSeeds(t);
     if(t.abcTablet){
@@ -201072,6 +201081,7 @@ window.FarmGame=(()=>{
     if(t.snapshot)return FarmElsewhere.talk({id:t.id,person:t.snapshot},time);
     if(t.kind==='person'){
       if(!visibleActors().includes(t))return;
+      if(watchingTablet(t))return lookAtTablet();
       // Story conversations return early. Turn to the speaker first, without
       // rotating a sleeping, seated, scripted or remote character.
       if(!sitting&&!t.bed&&!t.carried&&dist(player,t)>.01){
@@ -201624,6 +201634,8 @@ window.FarmGame=(()=>{
     // screen edge. It should never start a walk or wait for a path.
     const tablet=map?.abcTablets?.find(({hitbox:b})=>p.x>=b.x&&p.x<b.x+b.w&&p.y>=b.y&&p.y<b.y+b.h);
     if(tablet)return interact(tablet);
+    if(watchingTablet(player)&&Math.abs(p.x-player.x)<=11&&p.y>=player.y-25&&p.y<=player.y+9)
+      return lookAtTablet();
     const bag=seedBags.find(b=>clock>=b.lands&&Math.abs(p.x-b.x)<=12&&p.y>=b.y-23&&p.y<=b.y+3);
     if(bag)return approach(bag,bag);
     if(Math.hypot(p.x-camera.x-12,p.y-camera.y-30)<=10){
@@ -201688,6 +201700,7 @@ window.FarmGame=(()=>{
     approach(hit,p);
   }
   function approach(hit,p){
+    if(hit?.kind==='person'&&watchingTablet(hit))return lookAtTablet();
     FarmFollow.stop();
     ui.canvas.focus({preventScroll:true});
     if(sitting?.kind==='bed'&&!sitting.asleep&&hit&&(hit.bed||['baby-monitor','master-tv'].includes(hit.id))){
@@ -202024,6 +202037,8 @@ window.FarmGame=(()=>{
       if(FarmReturnTrip.isRide(area)&&travelSeat===map.spots.luna){
         p.rect(x-4,y-5,2,6,'#454454');p.rect(x+3,y-5,2,6,'#454454');p.rect(x-2,y,6,2,'#b4a78e');
       }
+      if(travelSeat===map.spots.luna&&time.returnTrip)
+        FarmReturnPixel.draw(d,x,y,animTime,FarmReturnTablet.app(area));
       return;
     }
     if(still?.draw&&prayer?.target!==actor)return still.draw(d,p,src,x,y,animTime);
@@ -202167,12 +202182,13 @@ window.FarmGame=(()=>{
         });
         ui.labels.append(label);ui.nameTags.set(a.id,label);
       }
-      const title=sign?'Read porch sign':'Walk to '+(a.person.name||'family member');
+      const tablet=watchingTablet(a);
+      const title=tablet?'Look at Luna’s tablet':sign?'Read porch sign':'Walk to '+(a.person.name||'family member');
       if(label.getAttribute('aria-label')!==title)label.setAttribute('aria-label',title);
-      label.style.width=Math.max(zoom<1?10:26,(sign?22:18)*pixelScale)+'px';
-      label.style.height=Math.max(zoom<1?12:30,(sign?22:a.species?17:30-headOffset(a))*pixelScale)+'px';
+      label.style.width=Math.max(zoom<1?10:26,(tablet||sign?22:18)*pixelScale)+'px';
+      label.style.height=Math.max(zoom<1?12:30,(tablet?34:sign?22:a.species?17:30-headOffset(a))*pixelScale)+'px';
       label.style.left=(a.x-camera.x)*pixelScale+'px';
-      label.style.top=(a.y-camera.y+1)*pixelScale+'px';
+      label.style.top=(a.y-camera.y+(tablet?9:1))*pixelScale+'px';
       label.style.zIndex=String(Math.round(a.y));
     }
     // Share the canvas hit box with a real, labelled Android touch target.
@@ -239067,7 +239083,161 @@ window.FarmReturnScreen=(()=>{
       if(++frame===end){running=false;refresh();}else paint();
     },80);
   }
-  return {open,serve};
+  return {open,serve,shorts:films,frames:end};
+})();
+
+;
+/* farm-return-pixel.js */
+/* Luna's travel tablet. The seated three-year-old sprite's chin ends
+   three pixels above the seat, so the white bezel starts just below it. */
+'use strict';
+window.FarmReturnPixel=(()=>{
+  const letters=[['25755','#ff99ab'],['65656','#ffdc61'],['34443','#91ffd4']];
+  function draw(d,x,y,clock,app){
+    const ink='#242139',white='#fffdf6',rim='#c2d0de';
+    const r=(u,v,w,h,color)=>{d.fillStyle=color;d.fillRect(x+u,y+v,w,h);};
+    d.save();
+    // Rounded porcelain shell, a cool lower edge and a pinhole camera.
+    r(-7,-2,14,11,ink);r(-9,0,18,7,ink);r(-8,-1,16,9,ink);
+    r(-7,-1,14,9,white);r(-8,0,16,7,white);
+    r(-7,7,14,1,rim);r(0,-1,1,1,'#7c8294');
+    r(-6,0,12,7,'#272052');
+    if(app==='abc'){
+      // The same three block letters as the ABC House icon, one hopping.
+      const beat=Math.floor(clock*3)%6;
+      letters.forEach(([rows,color],i)=>{
+        const top=beat===i*2?0:1;
+        for(let j=0;j<5;j++)for(let k=0;k<3;k++)
+          if(rows[j]&(4>>k))r(-6+i*4+k,top+j,1,1,color);
+      });
+    }else{
+      // LuTube's play mark over a moving sky and a tiny playback bar.
+      r(-6,0,12,5,'#5875cc');r(-6,3,12,2,'#6ed9e7');
+      const cloud=Math.floor(clock*3)%10-5;
+      r(cloud,1,2,1,'#e1f4ff');
+      r(-2,0,1,5,'#ffdc67');r(-1,1,2,3,'#ffdc67');r(1,2,1,1,'#ffdc67');
+      r(-6,6,12,1,'#716397');r(-6,6,1+Math.floor(clock*2)%12,1,'#ffdc67');
+    }
+    // Both thumbs curl around the glass. A little tap from the right.
+    const tap=clock%4<.25?1:0;
+    for(const left of [true,false]){
+      const u=left?-10:6-tap;
+      r(u,1,4,4,'#683647');r(u+1,1,2,3,'#f3be98');
+      r(u+(left?2:0),1,2,2,'#ffdab0');
+    }
+    d.restore();
+  }
+  return {draw};
+})();
+
+;
+/* farm-return-tablet.js */
+/* The passenger's tablet is a local toy. Each ride starts on LooTube.
+   It never launches a phone app, starts a download or changes a saved game. */
+'use strict';
+window.FarmReturnTablet=(()=>{
+  const trips=new Map();
+  const names={jason:'Daddy',mei:'Mommy',ramya:'Ramya',luna:'Luna'};
+  const app=id=>trips.get(id)?.app||'lutube';
+  function flight(a,t){
+    const {r,e,f,fade}=a;
+    fade(0,90,['#5499e5','#68baf1','#9ae0f7','#ffefbd']);
+    e(135,19,13,13,'#fff8c7');e(135,19,10,10,'#ffe173');
+    for(let i=0;i<7;i++){
+      const x=185-(t+73*i)%210,y=12+i*10;
+      e(x,y,15,3,'#e6f5ff');e(x+3,y-2,9,4,'#fffdf7');e(x-3,y-4,6,5,'#fffdf7');
+    }
+    for(let i=0;i<7;i++){
+      const x=195-(t*2+57*i)%225,y=65+i%3*7;
+      f([[x-38,90],[x,y],[x+36,90]],i%2?'#548faf':'#6ab8bd');
+      f([[x-7,y+5],[x,y],[x+7,y+5],[x+2,y+4],[x-1,y+6]],'#f1fbff');
+    }
+    const x=Math.round(46+12*Math.sin(t*.04189)),y=Math.round(40+7*Math.cos(t*.08378));
+    for(let i=0;i<4;i++)r(x-9-7*i,y+5,5,1,'#e8f9fa');
+    FarmFlights.aircraft(a,x,y);
+  }
+
+  function open(id){
+    const speaker=FarmLife.role;
+    const state=trips.get(id)||{app:'lutube',movie:FarmReturnTrip.isRide(id)?2:0,frame:0};
+    trips.set(id,state);
+    const films=[['Up in the clouds',flight],...FarmReturnScreen.shorts];
+    const people=Object.keys(names);
+    const faces=people.map(k=>'<button type="button" data-friend="'+k+'"><span>'+
+      (k==='luna'?ABCDressing.lunaHead():ABCFamilyArt.portrait(k,'wave',true))+
+      '</span>'+names[k]+'</button>').join('');
+    const {show,canvas,say,animate}=FarmPage;
+    const root=show('Luna’s Pixel Tablet',
+      '<div class="lt-device" role="group" aria-label="White Google Pixel Tablet">'+
+        '<div class="lt-display" role="group" data-travel-tablet="">'+
+          '<div class="lt-bar"><div class="lt-brand"><img src="lutube/icon.png" alt=""><span>Loo<b>Tube</b></span></div>'+
+            '<div class="lt-abc"><b>A</b><b>B</b><b>C</b> House</div><span>Hi, Luna!</span></div>'+
+          '<div class="lt-video"><button type="button" class="lt-picture">'+
+            canvas(160,90,'Luna’s movie')+'<span class="lt-progress"></span></button>'+
+            '<button type="button" class="lt-next" aria-label="Play the next video"><span></span><b>Next ▸</b></button></div>'+
+          '<div class="lt-game"><div class="lt-question" aria-live="polite"></div><div class="lt-friends">'+faces+'</div></div>'+
+        '</div></div>'+say('luna',''),[
+        ['Play ABC House',swap,'tablet-switch']
+      ],'cabin');
+    const get=s=>root.querySelector(s),display=get('.lt-display'),toggle=get('[data-choice=tablet-switch]');
+    const video=get('.lt-picture'),progress=get('.lt-progress'),prompt=get('.lt-question');
+    const art=FarmPlacesArt.kit(video.querySelector('canvas'));
+    let paused=false,turn=people.indexOf(speaker),won=false;
+    function update(){
+      const abc=state.app==='abc';
+      display.dataset.travelTablet=state.app;
+      display.setAttribute('aria-label',abc?'ABC House':'LooTube');
+      toggle.textContent=abc?'Watch LooTube':'Play ABC House';
+      get('.life-speaker p').textContent=(speaker==='luna'?'':names[speaker]+', ')+
+        (abc?'Luna, game time!':'I love LooTube!');
+      if(abc)ask();else title();
+    }
+    function swap(){
+      state.app=state.app==='abc'?'lutube':'abc';
+      paused=false;update();
+    }
+    function title(){
+      const name=films[state.movie][0];
+      get('.lt-next span').textContent=name;
+      video.setAttribute('aria-label',(paused?'Play ':'Pause ')+name);
+      video.classList.toggle('lt-paused',paused);
+    }
+    function next(){
+      state.movie=(state.movie+1)%films.length;
+      state.frame=0;paused=false;title();
+    }
+    video.onclick=()=>{paused=!paused;title();};
+    get('.lt-next').onclick=next;
+    function ask(){
+      won=false;
+      prompt.textContent='Can you find '+names[people[turn]]+'?';
+      for(const b of root.querySelectorAll('[data-friend]'))b.classList.remove('lt-found');
+    }
+    for(const b of root.querySelectorAll('[data-friend]')){
+      b.onclick=()=>{
+        if(won)return;
+        const key=b.dataset.friend;
+        if(key!==people[turn]){
+          prompt.textContent='That’s '+names[key]+'. Find '+names[people[turn]]+'!';
+          return;
+        }
+        won=true;b.classList.add('lt-found');
+        prompt.textContent='★ You found '+names[key]+'! ★';
+        setTimeout(()=>{
+          if(!root.isConnected||!won)return;
+          turn=(turn+1)%people.length;ask();
+        },1400);
+      };
+    }
+    update();
+    animate(root,()=>{
+      if(state.app==='abc'||paused)return;
+      if(state.frame>=FarmReturnScreen.frames)next();
+      films[state.movie][1](art,state.frame++);
+      progress.style.transform='scaleX('+state.frame/FarmReturnScreen.frames+')';
+    },80);
+  }
+  return {app,open};
 })();
 
 ;
@@ -240653,7 +240823,7 @@ window.FarmFlights=(()=>{
         for(let i=0;i<3;i++)p.rect(109+10*i,72,2,1,i===Math.floor(clock*3)%3?cream:orange);
       }};
   }
-  return {map,open,use,has,resume,family,schedule,calendar};
+  return {map,open,use,has,resume,family,schedule,calendar,aircraft};
 })();
 
 ;
