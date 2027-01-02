@@ -36,8 +36,8 @@ PUBLISHERS = {
                '0d6996a7bb978e2b24804aded3aece1fa4520e770ed9dfea83823e4c7478f7ea'),
     'optimal': ('optimal', '645067729b2c587d7cce0695313eabdc8a477e5a',
                 '797301e828b6f653f32939b25b7fd4801254a2fcd68a40cb5147288a637c4968'),
-    'ancestral': ('ancestral', '650f0d667a0d164b62ce3b70586283840e4ad727',
-                  '180626b468851788adb0fae71676ffe4e8d453b6a9f97e033113d77255ca9dc8'),
+    'ancestral': ('ancestral', '8531d499b9b22a4e518fbe9db893a8feb9e720a1',
+                  '23a2f3b1cf838fda80b0653adbb2e454dd21335ed48b5e897f04b8536c122613'),
 }
 SHARED_SHA = 'd34c675d7b706e9572e668090f110f4e48450a4354c60abde42a7205a904520e'
 WORKER_REF = '2f4db333cf60380e0e7a0229b8f0b852d4b2b65f'
