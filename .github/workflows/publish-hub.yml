@@ -69,3 +69,4 @@ jobs:
               sleep 5
             done
           done
+# Jan 2 release catch-up: publish the latest committed site artifacts.
